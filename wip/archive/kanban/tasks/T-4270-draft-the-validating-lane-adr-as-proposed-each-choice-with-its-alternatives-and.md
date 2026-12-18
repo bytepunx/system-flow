@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 132
-      output: 56178
-      cache_read: 7237023
-      cache_write: 298362
-      cost: 4.478
+      input: 106
+      output: 38343
+      cache_read: 7185657
+      cache_write: 281862
+      cost: 4.1826
 ---
 # T-4270 Draft the validating lane ADR as proposed, each choice with its alternatives and a recommendation, and ask the operator the open ones on one thread on S-1008
 

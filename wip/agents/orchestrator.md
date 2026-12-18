@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2515.8881
-accrued_seconds: 1626150
-tasks_completed: 5748
-last_run: 2026-12-18T01:36:21Z
+accrued_cost: 2517.3621
+accrued_seconds: 1626487
+tasks_completed: 5760
+last_run: 2026-12-18T17:23:52Z
 ---
 
 # Orchestrator activity
@@ -40276,6 +40276,90 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1010
 - Seconds: 62
 - Cost: 0.1566 USD, estimated
+
+### 2026-12-18T01:36:51Z
+
+- Summary: Published flai 1.127.15 -> 1.127.16 (tag flai/v1.127.16, pushed), bundling S-1010 (patch), under release policy threshold: count 1 at or over the threshold of 1 (value 0 of 1000; S-1010 unvalued).
+- Items: S-1010
+- Seconds: 30
+- Cost: 0.0434 USD, estimated
+
+### 2026-12-18T01:37:18Z
+
+- Summary: I accepted and published S-1010. Nothing could go to ready, so the ready column is still empty.
+- Items: none
+- Seconds: 27
+- Cost: 0.1889 USD, estimated
+
+### 2026-12-18T01:37:50Z
+
+- Summary: release-due S-1010: did not publish; release_evaluate (threshold policy, value 1000 USD / count 1) is not met: pending 0 stories, value 0, count 0. No accepted story waits for a release, so S-1010's acceptance is already covered by a release.
+- Items: S-1010
+- Seconds: 7
+- Cost: 0.0852 USD, estimated
+
+### 2026-12-18T01:38:14Z
+
+- Summary: I didn't publish a release for S-1010, because no accepted story is waiting to be released.
+- Items: none
+- Seconds: 24
+- Cost: 0.2028 USD, estimated
+
+### 2026-12-18T05:14:48Z
+
+- Summary: Answered TH-1540, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1008
+- Seconds: 9
+- Cost: 0.0866 USD, estimated
+
+### 2026-12-18T05:15:33Z
+
+- Summary: TH-1540: operator confirmed time_lost_per_cycle 4h on E-0041 and had already set it (2026-12-18T05:13:50Z, by alex); set nothing under set_cost_of_delay, replied, and resolved the planner's thread.
+- Items: E-0041, S-1008, TH-1540
+- Seconds: 45
+- Cost: 0.0277 USD, estimated
+
+### 2026-12-18T05:16:02Z
+
+- Summary: I closed TH-1540 without changing anything. E-0041 already had the cost of delay you confirmed.
+- Items: none
+- Seconds: 29
+- Cost: 0.2457 USD, estimated
+
+### 2026-12-18T17:17:50Z
+
+- Summary: Answered TH-1541, citing design/digest/D-0774-plan-for-s-1008-three-tasks-in-two-layers-forecast-1h30m-cost-of-delay-waiting.md
+- Items: S-1008
+- Seconds: 32
+- Cost: 0.1105 USD, estimated
+
+### 2026-12-18T17:18:51Z
+
+- Summary: TH-1541: the operator confirmed rewording S-1008's goal, criterion 3, and T-4272 (D-0774). S-1008 is in progress, so flai plan --candidates does not list it and no planner was started. Replied with the reword for S-1008's agent to make and left the thread open so it sees it; no figure involved.
+- Items: S-1008, T-4272
+- Seconds: 61
+- Cost: 0.0280 USD, estimated
+
+### 2026-12-18T17:19:18Z
+
+- Summary: You confirmed my recommendation on TH-1541, so the reword of S-1008 is decided (recorded as D-0774). I started no planner. S-1008 is in progress, so `flai plan --candidates` doesn't list it, and the rewording now falls to the story's own agent.
+- Items: none
+- Seconds: 27
+- Cost: 0.2274 USD, estimated
+
+### 2026-12-18T17:23:14Z
+
+- Summary: TH-1546 (S-1008): operator alex answered "take recommendations" for choices 3, 4, 5, 7, 9 and gave the merge-queue reason; agent-S-1008 restarted and is recording it in ADR-0394 (T-4271). Nothing owed by the orchestrator: no reply, no resolve, no cost of delay.
+- Items: S-1008
+- Seconds: 8
+- Cost: 0.0827 USD, estimated
+
+### 2026-12-18T17:23:52Z
+
+- Summary: I took no action on TH-1546 because nothing there is mine to do. You already answered it: "take recommendations" for choices 3, 4, 5, 7 and 9, plus your reason for turning the merge queue off.
+- Items: none
+- Seconds: 38
+- Cost: 0.1451 USD, estimated
 
 ## Refusals
 

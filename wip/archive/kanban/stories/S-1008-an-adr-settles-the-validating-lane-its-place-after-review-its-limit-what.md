@@ -3,11 +3,11 @@ id: S-1008
 type: story
 nature: research
 title: "An ADR settles the validating lane: its place after review, its limit, what approves a story into it, and how it relates to the merge queue"
-status: in-progress
+status: done
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:56:23Z
-updated: 2026-12-18T00:38:44Z
+updated: 2026-12-18T18:00:49Z
 transitions:
   - to: ready
     at: 2026-12-18T00:26:42Z
@@ -15,8 +15,15 @@ transitions:
   - to: in-progress
     at: 2026-12-18T00:26:48Z
     by: agent-S-1008
+  - to: review
+    at: 2026-12-18T17:25:33Z
+    by: agent-S-1008
+  - to: done
+    at: 2026-12-18T18:00:49Z
+    by: alex
 blocked:
   - from: 2026-12-18T00:38:44Z
+    until: 2026-12-18T17:22:29Z
     reason: awaiting the operator on TH-1546
 tags: [cli, template]
 topics: [workflow, merge-queue, acceptance, metrics]
@@ -28,25 +35,26 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 717
+  seconds: 903
   priced_by: harness
   turns:
     - day: 2026-12-18
-      ceremony: 1
-      work: 16
+      ceremony: 2
+      hand_edits: 2
+      work: 42
   subagents:
     - type: general-purpose
       runs: 1
       calls: 55
-      cost: 3.9262
+      cost: 3.6672
       last: 2026-12-18T00:27:57Z
   models:
     - model: claude-opus-5-5
-      input: 156
-      output: 66499
-      cache_read: 8566662
-      cache_write: 353179
-      cost: 5.3007
+      input: 218
+      output: 78794
+      cache_read: 14766429
+      cache_write: 579223
+      cost: 8.5952
   strategic:
     - kind: planner
       seconds: 641
@@ -59,15 +67,15 @@ usage:
           cache_write: 177427
           cost: 3.3777
     - kind: orchestrator
-      seconds: 168
+      seconds: 300
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 61
-          output: 370
-          cache_read: 2270875
-          cache_write: 273080
-          cost: 0.9307
+          input: 90
+          output: 587
+          cache_read: 2958617
+          cache_write: 461323
+          cost: 1.2524
 forecast:
   duration: 1h30m
   delivery: 2026-12-18T17:53:00Z
@@ -82,11 +90,11 @@ finalized:
 
 ## Goal
 
-The operator and flai agree on what the validating lane is before anything is built. An accepted ADR answers each choice below, with the operator's answer recorded on a thread, and `design/system/workflow.md` gains a section describing the lane as decided, marked as not yet built.
+The operator and flai agree on what the validating lane is before anything is built. An accepted ADR answers each choice below, with the operator's answer recorded on a thread, and `design/system/workflow.md` gains a section describing the lane as decided.
 
 ## Acceptance criteria
 
-- [ ] An ADR under `design/adrs/` is accepted that decides each of these, with the alternatives considered:
+- [x] An ADR under `design/adrs/` is accepted that decides each of these, with the alternatives considered:
   - the lane's name, kind (`waiting`), and place: after review, and the only state the transition with the `accept` effect leaves from;
   - its WIP limit: a `limit: true` state whose value `wip/kanban/board.md` keeps and `flai board limit` sets, 1 in the template and the baseline;
   - what approves a story into it: either the move review to validating itself, refused while the lane is full, or an approval kept in review (as enqueueing is today, ADR-0225) from which flai serve pulls in pull order. If the second, say whether the approved stories show as their own column (a `queue`-kind state such as `approved`) or as a mark on the review card;
@@ -98,8 +106,8 @@ The operator and flai agree on what the validating lane is before anything is bu
   - the order in which the lane takes stories: the pull order of review, oldest first, or the project's `orchestration.policy`;
   - what a project with no workflow file, or a file without the lane, keeps: today's behaviour, unchanged;
   - what rework means for the metrics story of this epic, so that `design/system/metrics.md` can define it under its own ADR.
-- [ ] Each choice the ADR cannot settle alone was asked of the operator on a thread on this story, and the ADR cites the answer.
-- [ ] `design/system/workflow.md` has a section `### The validating lane (E-0041)` saying what the ADR decided and which story of E-0041 builds each part.
+- [x] Each choice the ADR cannot settle alone was asked of the operator on a thread on this story, and the ADR cites the answer.
+- [x] `design/system/workflow.md` has a section `### The validating lane (E-0041)` saying what the ADR decided and linking the ADR's table of which story of E-0041 builds each part.
 
 ## Tasks
 - T-4270 Draft the validating lane ADR as proposed, each choice with its alternatives and a recommendation, and ask the operator the open ones on one thread on S-1008

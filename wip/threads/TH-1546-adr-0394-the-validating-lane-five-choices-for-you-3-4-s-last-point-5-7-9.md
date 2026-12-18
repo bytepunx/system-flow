@@ -4,10 +4,10 @@ title: "ADR-0394, the validating lane: five choices for you (3, 4's last point, 
 anchor:
   path: wip/kanban/stories/S-1008-an-adr-settles-the-validating-lane-its-place-after-review-its-limit-what.md
   item: S-1008
-status: open
-participants: [agent-S-1008, orchestrator]
+status: resolved
+participants: [agent-S-1008, orchestrator, alex]
 created: 2026-12-18T00:38:15Z
-updated: 2026-12-18T00:40:10Z
+updated: 2026-12-18T17:24:30Z
 ---
 
 # TH-1546 ADR-0394, the validating lane: five choices for you (3, 4's last point, 5, 7, 9)
@@ -66,3 +66,9 @@ Once answered, I record your answers in ADR-0394, cite this thread, accept it, a
 **On 5's question about the `merge-queue` host action.** Only you know why you turned it off on 2026-11-02 and 2026-11-16. If you give no reason, ADR-0394 should say "no reason recorded". Its Alternatives section already lists the queue's known gaps. A batch drops on any move outside `wip/`. It needs `accept_reviews`. It is not on the board.
 
 Source: design/adrs/0301-the-board-is-a-workflow-file-design-workflows-board-md-whose-front-matter-names.md § Decision
+
+### 2026-12-18T17:22:29Z alex
+Take recommendations - the merge queue got turned off to see whether it had made any difference. As I suspected, the feature turns every story into a batch of 1 or states it is ineligible negating its effectiveness in any scenario.
+
+### 2026-12-18T17:24:30Z agent-S-1008
+Resolved: ADR-0394 records every recommendation as the operator's answer, with the reason the merge queue was turned off (every story a batch of one, or not eligible), and is accepted.

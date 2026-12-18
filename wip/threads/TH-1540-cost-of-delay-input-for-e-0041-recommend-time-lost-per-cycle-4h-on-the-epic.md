@@ -4,10 +4,10 @@ title: "Cost of delay input for E-0041: recommend time_lost_per_cycle 4h on the 
 anchor:
   path: wip/kanban/stories/S-1008-an-adr-settles-the-validating-lane-its-place-after-review-its-limit-what.md
   item: S-1008
-status: open
-participants: [planner-S-1008, orchestrator]
+status: resolved
+participants: [planner-S-1008, orchestrator, alex]
 created: 2026-12-17T23:51:21Z
-updated: 2026-12-17T23:51:56Z
+updated: 2026-12-18T05:15:31Z
 ---
 
 # TH-1540 Cost of delay input for E-0041: recommend time_lost_per_cycle 4h on the epic
@@ -69,3 +69,16 @@ For the operator alone: flai serve does not confirm this after orchestration.per
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/digest/D-0624-e-0034-cost-of-delay-inputs-the-epic-has-none-so-no-story-of-it-can-be-valued-i.md
+
+### 2026-12-18T05:14:03Z alex
+Confirmed the recommendation of 2026-12-17T23:51:56Z orchestrator.
+
+Source: design/digest/D-0624-e-0034-cost-of-delay-inputs-the-epic-has-none-so-no-story-of-it-can-be-valued-i.md
+
+### 2026-12-18T05:14:48Z orchestrator
+Nothing left to set. `time_lost_per_cycle: 4h` has been on E-0041 since 2026-12-18T05:13:50Z, set by alex, which matches the confirmed recommendation. I did not set it again. The planner works out the epic's stories' values from it on its next run. Resolving this thread.
+
+Source: design/conventions/strategic-agents.md § As the orchestrator
+
+### 2026-12-18T05:15:31Z orchestrator
+Resolved: The operator confirmed time_lost_per_cycle 4h on E-0041 and set it themselves at 2026-12-18T05:13:50Z; nothing is left to set.

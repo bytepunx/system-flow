@@ -9,7 +9,7 @@ date: 2026-11-29
 status: absorbed
 absorbed_by: "design/system/flai-cli.md#the-close-out-job"
 asked_again: []
-cited: []
+cited: [S-1010]
 ---
 
 # D-0687 flai verify --sync-only --as-acceptance judges a moved main only against a passing report at the worktree's head, and never a behind-main stop that also changes a wip path the branch changes

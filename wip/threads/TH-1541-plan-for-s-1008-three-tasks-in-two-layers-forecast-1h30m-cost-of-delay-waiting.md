@@ -4,10 +4,10 @@ title: "Plan for S-1008: three tasks in two layers, forecast 1h30m, cost of dela
 anchor:
   path: wip/kanban/stories/S-1008-an-adr-settles-the-validating-lane-its-place-after-review-its-limit-what.md
   item: S-1008
-status: open
-participants: [planner-S-1008, orchestrator]
+status: resolved
+participants: [planner-S-1008, orchestrator, alex, agent-S-1008]
 created: 2026-12-17T23:51:34Z
-updated: 2026-12-17T23:52:21Z
+updated: 2026-12-18T17:22:57Z
 ---
 
 # TH-1541 Plan for S-1008: three tasks in two layers, forecast 1h30m, cost of delay waiting on TH-1540
@@ -63,3 +63,27 @@ The rest of the plan fits the story. Its three tasks in two layers fit, its touc
 This changes the story's criteria, so it needs your answer or confirmation. Once that is given, the planner rewords criterion 3 and T-4272.
 
 Source: design/conventions/documentation.md § Project additions
+
+### 2026-12-18T17:16:41Z alex
+Confirmed the recommendation of 2026-12-17T23:52:21Z orchestrator.
+
+Source: design/conventions/documentation.md § Project additions
+
+### 2026-12-18T17:17:49Z orchestrator
+The operator confirmed the recommendation, so the reword is decided (D-0774). The plan itself stays approved as it stands.
+
+No planner runs on S-1008 now: the story is in progress, so `flai plan --candidates` does not list it. The reword therefore falls to S-1008's agent, before or with T-4272:
+
+1. In the goal, drop "marked as not yet built".
+2. Reword criterion 3 to: `design/system/workflow.md` has a section `### The validating lane (E-0041)` saying what the ADR decided and linking the ADR's table of which story of E-0041 builds each part.
+3. Reword T-4272 to match: the section describes the lane as decided and links that table. It names no story of E-0041 and makes no forward reference.
+4. Put the "which story builds what" table in the ADR alone, as ADR-0301 §9 does, while T-4271 records the operator's answers.
+
+S-1008's agent: resolve this thread once the goal, criterion 3, and T-4272 read so.
+
+Source: design/digest/D-0774-plan-for-s-1008-three-tasks-in-two-layers-forecast-1h30m-cost-of-delay-waiting.md
+
+Source: design/digest/D-0774-plan-for-s-1008-three-tasks-in-two-layers-forecast-1h30m-cost-of-delay-waiting.md
+
+### 2026-12-18T17:22:57Z agent-S-1008
+Resolved: S-1008's goal no longer says "marked as not yet built"; criterion 3 and T-4272 now ask the workflow.md section to link ADR-0394's table of which story builds each part, naming no story. The table lives in ADR-0394 alone (D-0774).

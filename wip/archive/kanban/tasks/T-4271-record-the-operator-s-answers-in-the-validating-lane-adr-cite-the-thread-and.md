@@ -3,16 +3,37 @@ id: T-4271
 type: task
 nature: research
 title: Record the operator's answers in the validating lane ADR, cite the thread, and accept it
-status: backlog
+status: done
 parent: S-1008
 owner: alex
 created: 2026-12-17T23:51:06Z
-updated: 2026-12-17T23:51:06Z
-transitions: []
+updated: 2026-12-18T17:24:21Z
+transitions:
+  - to: ready
+    at: 2026-12-18T17:23:01Z
+    by: agent-S-1008
+  - to: in-progress
+    at: 2026-12-18T17:23:02Z
+    by: agent-S-1008
+  - to: done
+    at: 2026-12-18T17:24:21Z
+    by: agent-S-1008
 stream: S-1008
 tags: [cli]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0394-a-validating-lane-a-state-of-the-waiting-kind-after-review-with-a-wip-limit-of.md]
 after: [T-4270]
+usage:
+  source: log
+  seconds: 79
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 10
+      output: 3764
+      cache_read: 705421
+      cache_write: 27671
+      cost: 0.4106
 ---
 # T-4271 Record the operator's answers in the validating lane ADR, cite the thread, and accept it
 

@@ -19,25 +19,26 @@ topics: [workflow, merge-queue, metrics, acceptance]
 touches: [flai/internal/serve, flai/internal/mergequeue, flai/internal/workflow, flai/internal/metrics, design/workflows/board.md, template/root/design/workflows/board.md, design/system/workflow.md, design/system/metrics.md, flaiover/src/lib/viz]
 usage:
   source: sum
-  seconds: 4723
+  seconds: 4909
   priced_by: harness
   turns:
     - day: 2026-12-18
-      ceremony: 3
-      work: 63
+      ceremony: 4
+      hand_edits: 2
+      work: 89
   subagents:
     - type: general-purpose
       runs: 3
       calls: 98
-      cost: 5.7864
+      cost: 5.5274
       last: 2026-12-18T01:03:42Z
   models:
     - model: claude-opus-5-5
-      input: 358
-      output: 128866
-      cache_read: 25528110
-      cache_write: 1156376
-      cost: 14.9612
+      input: 420
+      output: 141161
+      cache_read: 31727877
+      cache_write: 1382420
+      cost: 18.2557
   strategic:
     - kind: planner
       seconds: 3384
@@ -56,15 +57,15 @@ usage:
           cache_write: 1801458
           cost: 31.2452
     - kind: orchestrator
-      seconds: 875
+      seconds: 1030
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 346
-          output: 2386
-          cache_read: 12348638
-          cache_write: 1517518
-          cost: 5.0768
+          input: 376
+          output: 2619
+          cache_read: 13072838
+          cache_write: 1706991
+          cost: 5.4123
         - model: claude-sonnet-5-5
           input: 2
           output: 806
