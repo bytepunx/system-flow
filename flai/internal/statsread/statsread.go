@@ -62,24 +62,24 @@ import (
 // reads that warn are logged even when another read fails.
 func Read(r execx.Runner, repo *workitem.Repo, log *slog.Logger) ([]*workitem.Item, metrics.Options, error) {
 	var (
-		wg                                            sync.WaitGroup
-		items                                         []*workitem.Item
-		activities                                    []*workitem.Activity
-		roles                                         []string
-		threadList                                    []*threads.Thread
-		issueList                                     []*issues.Issue
-		board                                         *workitem.Board
-		commits                                       map[string][]string
-		commitsKey                                    string
-		generation                                    uint64
-		convs                                         []*messages.Conversation
-		conflicts                                     []storygit.Conflict
-		queue                                         []mergequeue.Event
-		queueLogged, digestUnreadable                 bool
-		entries                                       []digest.Entry
-		forged                                        map[string][]forge.StatusEvent
-		errItems, errActivities, errRoles, errThreads error
-		errIssues, errBoard, errConflicts             error
+		wg                                             sync.WaitGroup
+		items                                          []*workitem.Item
+		activities                                     []*workitem.Activity
+		roles                                          []string
+		threadList                                     []*threads.Thread
+		issueList                                      []*issues.Issue
+		board                                          *workitem.Board
+		commits                                        map[string][]string
+		commitsKey                                     string
+		generation                                     uint64
+		convs                                          []*messages.Conversation
+		conflicts                                      []storygit.Conflict
+		queue                                          []mergequeue.Event
+		queueLogged, queueUnreadable, digestUnreadable bool
+		entries                                        []digest.Entry
+		forged                                         map[string][]forge.StatusEvent
+		errItems, errActivities, errRoles, errThreads  error
+		errIssues, errBoard, errConflicts              error
 	)
 	cacheDir := repo.CacheDir()
 	wg.Go(func() {
@@ -108,10 +108,10 @@ func Read(r execx.Runner, repo *workitem.Repo, log *slog.Logger) ([]*workitem.It
 	wg.Go(func() {
 		if conflicts, errConflicts = storygit.ReadConflicts(cacheDir); errConflicts != nil {
 			log.Warn("cannot read the conflict log", "component", "stats", "err", errConflicts.Error(),
-				"detail", "coordination's conflicts are left out and coordination.logged is false; correct or remove the line the error names in "+storygit.ConflictsPath(cacheDir))
+				"detail", "coordination's conflicts and rework's send-backs are left out and coordination.logged is false; correct or remove the line the error names in "+storygit.ConflictsPath(cacheDir))
 		}
 	})
-	wg.Go(func() { queue, queueLogged = queueEvents(cacheDir, log) })
+	wg.Go(func() { queue, queueLogged, queueUnreadable = queueEvents(cacheDir, log) })
 	wg.Go(func() {
 		var err error
 		if entries, err = digest.List(repo); err != nil {
@@ -164,29 +164,30 @@ func Read(r execx.Runner, repo *workitem.Repo, log *slog.Logger) ([]*workitem.It
 	opt.Root, opt.ItemsGeneration, opt.CommitsKey = repo.Root, generation, commitsKey
 	opt.Conversations = convs
 	opt.Conflicts, opt.ConflictsUnreadable = conflicts, errConflicts != nil
-	opt.QueueEvents, opt.QueueLogged = queue, queueLogged
+	opt.QueueEvents, opt.QueueLogged, opt.QueueUnreadable = queue, queueLogged, queueUnreadable
 	opt.Owner = repo.Manifest.Owner
 	opt.Entries, opt.DigestUnreadable = entries, digestUnreadable
 	opt.Forge = forged
 	return items, opt, nil
 }
 
-// queueEvents reads the merge queue's event log under cacheDir, and whether
-// it is there and could be read: a missing log is no warning, and an empty
-// one is a log with no events. A log that cannot be read is warned of on log,
-// so that flai stats never fails on it (S-0404).
-func queueEvents(cacheDir string, log *slog.Logger) ([]mergequeue.Event, bool) {
+// queueEvents reads the merge queue's event log under cacheDir, whether it
+// is there and could be read, and whether it is there and could not be: a
+// missing log is no warning, and an empty one is a log with no events. A log
+// that cannot be read is warned of on log, so that flai stats never fails on
+// it (S-0404), and leaves out the rework's values it feeds (ADR-0396).
+func queueEvents(cacheDir string, log *slog.Logger) (events []mergequeue.Event, logged, unreadable bool) {
 	path := mergequeue.EventsPath(cacheDir)
 	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
-		return nil, false
+		return nil, false, false
 	}
 	events, err := mergequeue.ReadEvents(cacheDir)
 	if err != nil {
 		log.Warn("cannot read the merge queue's event log", "component", "stats", "err", err.Error(),
-			"detail", "the queue section is left out; correct or remove the line the error names in "+path)
-		return nil, false
+			"detail", "the queue section, and rework's revalidations and send-backs, are left out; correct or remove the line the error names in "+path)
+		return nil, false, true
 	}
-	return events, true
+	return events, true, false
 }
 
 // CloseOuts reads flai serve's host journal at path, the journal.jsonl of the
@@ -209,7 +210,7 @@ func CloseOuts(path string, repo *workitem.Repo, log *slog.Logger) *metrics.Clos
 	}
 	if err != nil {
 		log.Warn("cannot read flai serve's journal", "component", "stats", "err", err.Error(),
-			"detail", "the close-outs section is left out; correct or remove the line the error names in "+path)
+			"detail", "the close-outs section, and rework's revalidations, job time, and repeated stories, are left out; correct or remove the line the error names in "+path)
 		return nil
 	}
 	if skipped.count > 0 {

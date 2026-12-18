@@ -151,6 +151,48 @@ func TestPrintQueueStatsComesAfterTheWaitingAndSkipsAnEmptyQueue(t *testing.T) {
 	}
 }
 
+// S-1009, ADR-0396: the rework section prints a line per week after the
+// close-outs, an en dash for each value that is absent, who asked and the
+// causes only where they count one, the times to the minute, and the
+// repeated stories after the weeks; it prints nothing when the section is
+// absent or counts nothing.
+func TestPrintReworkPrintsAWeekPerLineAndAnEnDashForWhatIsAbsent(t *testing.T) {
+	t.Parallel()
+	var out bytes.Buffer
+	a := &app{configPath: configOf(t), out: &out}
+	printRework(a, nil)
+	printRework(a, &metrics.Rework{Weeks: []metrics.ReworkWeek{{Week: "2026-W50", Start: "2026-12-07"}}})
+	if out.Len() != 0 {
+		t.Errorf("an absent or empty section prints:\n%s", out.String())
+	}
+	per, jobs := 1.5, int64(41870)
+	repeated := []metrics.RepeatedStory{{ID: "S-0940", Revalidations: 6}, {ID: "S-0905", Revalidations: 4}}
+	none := []metrics.RepeatedStory{}
+	rep := &metrics.Report{
+		WindowStart: "2026-11-20T00:00:00Z", Type: workitem.Story, WindowDays: 28,
+		CloseOuts: &metrics.CloseOuts{Weeks: []metrics.CloseOutWeek{{Week: "2026-W49", Start: "2026-11-30", Passed: 1}}},
+		Rework: &metrics.Rework{Weeks: []metrics.ReworkWeek{
+			{Week: "2026-W49", Start: "2026-11-30", Landed: 2, Revalidations: &metrics.Revalidations{Total: 3, By: metrics.RequesterCounts{Flai: 2, Operator: 1}, Outcome: metrics.OutcomeCounts{Passed: 3}},
+				RevalidationsPerLanded: &per, SentBack: &metrics.SentBackCauses{Total: 2, Conflict: 1, Hand: 1}, ReworkSeconds: 9120, JobSeconds: &jobs, Repeated: &repeated},
+			{Week: "2026-W50", Start: "2026-12-07", ReworkSeconds: 0, Revalidations: &metrics.Revalidations{}, SentBack: &metrics.SentBackCauses{}, JobSeconds: new(int64), Repeated: &none},
+			{Week: "2026-W51", Start: "2026-12-14", Landed: 1},
+		}},
+	}
+	printSummary(a, rep, false)
+	text := out.String()
+	want := "\nrework:\n" +
+		"  2026-W49  2026-11-30  landed 2 · revalidations 3 (flai 2, operator 1) · 1.50 per landed · sent back 2 (conflict 1, hand 1) · rework 2h32m · jobs 11h37m\n" +
+		"  2026-W50  2026-12-07  landed 0 · revalidations 0 · – per landed · sent back 0 · rework 0m · jobs 0m\n" +
+		"  2026-W51  2026-12-14  landed 1 · revalidations – · – per landed · sent back – · rework 0m · jobs –\n" +
+		"  2026-W49  repeated  S-0940 6 · S-0905 4\n"
+	if !strings.HasSuffix(text, want) {
+		t.Errorf("the rework section:\n%s\nwant it to end with:\n%s", text, want)
+	}
+	if closeOuts := strings.Index(text, "\nclose-outs:\n"); closeOuts < 0 || closeOuts > strings.Index(text, "\nrework:\n") {
+		t.Errorf("the rework section is not after the close-outs:\n%s", text)
+	}
+}
+
 // S-0552: the batches' text names the verification runs, and them per story
 // landed only when a story landed; ADR-0282: and the batches dropped only
 // when one was.
@@ -249,8 +291,13 @@ func testStatsReportsTheDigest(t *testing.T) {
 		"  2026-W40  2026-09-28  threads 1 · stories 0 · – per story · asked again – · curator runs 0\n" +
 		"  entries  active 0 · compacted 0 · absorbed 0\n" +
 		"  curator  runs 0 · never run\n"
-	if code != 0 || !strings.HasSuffix(out, wantText) {
-		t.Errorf("no digest folder and no curator run: %d %s, want it to end in %q, got\n%s", code, errOut, wantText, out)
+	if code != 0 || !strings.Contains(out, wantText) {
+		t.Errorf("no digest folder and no curator run: %d %s, want it to hold %q, got\n%s", code, errOut, wantText, out)
+	}
+	// the two stories landed in week 39, so rework follows the digest
+	// (ADR-0396)
+	if i := strings.Index(out, "\nrework:\n"); i < strings.Index(out, "\ndigest:\n") || !strings.Contains(out[i:], "  2026-W39  2026-09-21  landed 2 · ") {
+		t.Errorf("want a rework section after the digest with week 39's two landed, got\n%s", out)
 	}
 
 	// a curator run in week 39 reaches weeks 38 and 39, not 40: with no
@@ -265,8 +312,8 @@ func testStatsReportsTheDigest(t *testing.T) {
 	wantText = "\ndigest:\n" + week38 +
 		"  2026-W39  2026-09-21  threads 3 · stories 2 · 1.50 per story · asked again 0 · curator runs 1\n" + week40 +
 		"  entries  active 0 · compacted 0 · absorbed 0\n" + curator
-	if code != 0 || !strings.HasSuffix(out, wantText) {
-		t.Errorf("no digest folder: %d %s, want it to end in %q, got\n%s", code, errOut, wantText, out)
+	if code != 0 || !strings.Contains(out, wantText) {
+		t.Errorf("no digest folder: %d %s, want it to hold %q, got\n%s", code, errOut, wantText, out)
 	}
 
 	// an entry dated before the agent's thread lists it, a repeat; one of
@@ -290,8 +337,8 @@ func testStatsReportsTheDigest(t *testing.T) {
 	wantText = "\ndigest:\n" + week38 +
 		"  2026-W39  2026-09-21  threads 3 · stories 2 · 1.50 per story · asked again 2 · curator runs 1\n" + week40 +
 		"  entries  active 1 · compacted 1 · absorbed 1\n" + curator
-	if code != 0 || !strings.HasSuffix(out, wantText) {
-		t.Errorf("with repeats: %d %s, want it to end in %q, got\n%s", code, errOut, wantText, out)
+	if code != 0 || !strings.Contains(out, wantText) {
+		t.Errorf("with repeats: %d %s, want it to hold %q, got\n%s", code, errOut, wantText, out)
 	}
 
 	out, errOut, code = runInAt(t, root, at, "stats", "--since", "14d", "--json")

@@ -58,7 +58,14 @@ entries by status, ADR-0200; with no digest folder, no repeats and no
 entries). It carries closeouts too (by the week, the close-outs flai serve
 ran as jobs by verdict, those answered from the record, and the p50 and p85
 of their durations, from the serve journal on this host, ADR-0229), absent
-without that journal, and with a warning when it cannot be read.
+without that journal, and with a warning when it cannot be read. It carries
+rework (by the week, the stories landed, the revalidations of stories
+waiting for their acceptance by who asked and how they ended, per story
+landed, the send-backs out of waiting by cause, the agent's rework time and
+the jobs' time, and the stories landed with three or more revalidations;
+with each item's rework, from the transitions, the serve journal, the
+conflict log, and the merge queue's event log, ADR-0396), whose values a
+source that cannot be read feeds are absent, with a warning.
 What strategic agents spent on items is reported apart from what agents did,
 under usage.strategic and each item's usage.strategic, beside the project's
 usage.cost_per_agent_hour and each item's expected_cost (ADR-0083). Each
@@ -154,6 +161,103 @@ func printSummary(a *app, rep *metrics.Report, pullRequest bool) {
 	printCoordination(a, rep.Coordination)
 	printDigest(a, rep.Digest)
 	printCloseOuts(a, rep.CloseOuts)
+	printRework(a, rep.Rework)
+}
+
+// printRework prints, for each week of the window, the stories landed, the
+// revalidations by who asked, per story landed, the send-backs by cause, and
+// the rework and job time, an en dash for a value that is absent; then, for
+// each week that has any, the stories landed with three or more
+// revalidations (S-1009, ADR-0396). Who asked and the causes are printed
+// only where they count one. It prints nothing when the section is absent
+// or no week counts a landing, a revalidation, or a send-back.
+func printRework(a *app, r *metrics.Rework) {
+	if r == nil || !slices.ContainsFunc(r.Weeks, reworkCounts) {
+		return
+	}
+	fmt.Fprintln(a.out, "\nrework:")
+	for _, w := range r.Weeks {
+		fmt.Fprintf(a.out, "  %s  %s  landed %d · revalidations %s · %s per landed · sent back %s · rework %s · jobs %s\n",
+			w.Week, w.Start, w.Landed, revalidationsText(w.Revalidations), perLandedText(w.RevalidationsPerLanded),
+			reworkSentBackText(w.SentBack), minutes(w.ReworkSeconds), jobsText(w.JobSeconds))
+	}
+	for _, w := range r.Weeks {
+		if w.Repeated == nil || len(*w.Repeated) == 0 {
+			continue
+		}
+		stories := make([]string, 0, len(*w.Repeated))
+		for _, s := range *w.Repeated {
+			stories = append(stories, fmt.Sprintf("%s %d", s.ID, s.Revalidations))
+		}
+		fmt.Fprintf(a.out, "  %s  repeated  %s\n", w.Week, strings.Join(stories, " · "))
+	}
+}
+
+// reworkCounts says whether a week counts a landing, a revalidation, or a
+// send-back.
+func reworkCounts(w metrics.ReworkWeek) bool {
+	return w.Landed > 0 || (w.Revalidations != nil && w.Revalidations.Total > 0) || (w.SentBack != nil && w.SentBack.Total > 0)
+}
+
+// revalidationsText is the total and, in brackets, who asked, each that
+// counts one; an en dash when absent.
+func revalidationsText(r *metrics.Revalidations) string {
+	if r == nil {
+		return "–"
+	}
+	return countsText(r.Total, []string{"flai", "orchestrator", "operator", "agent"}, []int{r.By.Flai, r.By.Orchestrator, r.By.Operator, r.By.Agent})
+}
+
+// reworkSentBackText is the total and, in brackets, the causes, each that
+// counts one; an en dash when absent.
+func reworkSentBackText(s *metrics.SentBackCauses) string {
+	if s == nil {
+		return "–"
+	}
+	return countsText(s.Total, []string{metrics.CauseConflict, metrics.CauseSuite, metrics.CauseKluster, metrics.CauseQueue, metrics.CauseReview, metrics.CauseHand},
+		[]int{s.Conflict, s.Suite, s.Kluster, s.Queue, s.Review, s.Hand})
+}
+
+// countsText is total, then the names whose count is above 0 with their
+// counts in brackets, none when every one is 0.
+func countsText(total int, names []string, counts []int) string {
+	var parts []string
+	for i, n := range counts {
+		if n > 0 {
+			parts = append(parts, fmt.Sprintf("%s %d", names[i], n))
+		}
+	}
+	if len(parts) == 0 {
+		return fmt.Sprint(total)
+	}
+	return fmt.Sprintf("%d (%s)", total, strings.Join(parts, ", "))
+}
+
+// perLandedText is the revalidations per story landed to two places, an en
+// dash when absent.
+func perLandedText(v *float64) string {
+	if v == nil {
+		return "–"
+	}
+	return fmt.Sprintf("%.2f", *v)
+}
+
+// jobsText is the job time to the minute, an en dash when absent.
+func jobsText(s *int64) string {
+	if s == nil {
+		return "–"
+	}
+	return minutes(*s)
+}
+
+// minutes is a number of seconds as a Go duration cut to the minute,
+// without its seconds: 2h32m, 45m, 0m.
+func minutes(seconds int64) string {
+	d := (time.Duration(seconds) * time.Second).Truncate(time.Minute)
+	if h := int(d.Hours()); h > 0 {
+		return fmt.Sprintf("%dh%dm", h, int(d.Minutes())-60*h)
+	}
+	return fmt.Sprintf("%dm", int(d.Minutes()))
 }
 
 // printCloseOuts prints, for each week of the window, the close-outs flai

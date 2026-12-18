@@ -436,7 +436,7 @@ func TestReadWarnsOfAConflictLogItCannotRead(t *testing.T) {
 	}
 	warned := false
 	for _, ev := range warnings(t, &logged) {
-		warned = warned || (ev["level"] == "WARN" && ev["component"] == "stats" && ev["err"] != nil && ev["detail"] != nil && strings.Contains(ev["err"].(string), "conflict log"))
+		warned = warned || (ev["level"] == "WARN" && ev["component"] == "stats" && ev["err"] != nil && strings.Contains(ev["err"].(string), "conflict log") && strings.Contains(fmt.Sprint(ev["detail"]), "rework's send-backs"))
 	}
 	if !warned {
 		t.Errorf("no warning of the bad log: %s", logged.String())
@@ -450,8 +450,8 @@ func TestReadLoadsTheMergeQueuesEventLog(t *testing.T) {
 	repo := project(t)
 	var logged bytes.Buffer
 	_, opt, err := Read(execx.System{}, repo, slog.New(slog.NewJSONHandler(&logged, nil)))
-	if err != nil || opt.QueueLogged || opt.QueueEvents != nil {
-		t.Errorf("a missing log: %v, logged %v, %v", err, opt.QueueLogged, opt.QueueEvents)
+	if err != nil || opt.QueueLogged || opt.QueueUnreadable || opt.QueueEvents != nil {
+		t.Errorf("a missing log: %v, logged %v, unreadable %v, %v", err, opt.QueueLogged, opt.QueueUnreadable, opt.QueueEvents)
 	}
 	for _, ev := range warnings(t, &logged) {
 		if strings.Contains(fmt.Sprint(ev["msg"]), "merge queue") {
@@ -460,7 +460,7 @@ func TestReadLoadsTheMergeQueuesEventLog(t *testing.T) {
 	}
 
 	writeFile(t, mergequeue.EventsPath(repo.CacheDir()), "")
-	if _, opt, err = Read(execx.System{}, repo, slog.New(slog.DiscardHandler)); err != nil || !opt.QueueLogged || len(opt.QueueEvents) != 0 {
+	if _, opt, err = Read(execx.System{}, repo, slog.New(slog.DiscardHandler)); err != nil || !opt.QueueLogged || opt.QueueUnreadable || len(opt.QueueEvents) != 0 {
 		t.Errorf("an empty log: %v, logged %v, %v", err, opt.QueueLogged, opt.QueueEvents)
 	}
 
@@ -477,12 +477,12 @@ func TestReadLoadsTheMergeQueuesEventLog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if opt.QueueLogged || opt.QueueEvents != nil {
-		t.Errorf("a bad log: logged %v, %v", opt.QueueLogged, opt.QueueEvents)
+	if opt.QueueLogged || !opt.QueueUnreadable || opt.QueueEvents != nil {
+		t.Errorf("a bad log: logged %v, unreadable %v, %v", opt.QueueLogged, opt.QueueUnreadable, opt.QueueEvents)
 	}
 	warned := false
 	for _, ev := range warnings(t, &logged) {
-		warned = warned || (ev["level"] == "WARN" && ev["component"] == "stats" && ev["err"] != nil && ev["detail"] != nil && strings.Contains(ev["err"].(string), "merge queue's event log"))
+		warned = warned || (ev["level"] == "WARN" && ev["component"] == "stats" && ev["err"] != nil && strings.Contains(ev["err"].(string), "merge queue's event log") && strings.Contains(fmt.Sprint(ev["detail"]), "rework's revalidations and send-backs"))
 	}
 	if !warned {
 		t.Errorf("no warning of the bad log: %s", logged.String())
@@ -648,10 +648,36 @@ func TestCloseOutsReadsTheServeJournal(t *testing.T) {
 	}
 	warned := false
 	for _, ev := range warnings(t, &logged) {
-		warned = warned || (ev["level"] == "WARN" && ev["component"] == "stats" && ev["detail"] != nil && ev["err"] != nil)
+		warned = warned || (ev["level"] == "WARN" && ev["component"] == "stats" && ev["err"] != nil && strings.Contains(fmt.Sprint(ev["detail"]), "rework's revalidations"))
 	}
 	if !warned {
 		t.Errorf("no warning of the journal that cannot be read: %s", logged.String())
+	}
+}
+
+// S-1009, ADR-0396: CloseOuts passes on every entry of the journal, the
+// started ones and those of rebase and resolve and of state jobs with who
+// asked, which the rework section reads; and Read passes on whether the
+// queue's log could be read.
+func TestCloseOutsPassesEveryJobEntryWithWhoAsked(t *testing.T) {
+	t.Parallel()
+	repo := project(t)
+	root := filepath.Dir(repo.CacheDir())
+	path := filepath.Join(t.TempDir(), "serve", "journal.jsonl")
+	lines := []string{
+		`{"at":"2026-10-01T10:00:00Z","action":"close-out","method":"resolve.job","project":"t","root":"` + root + `","by":"flai","outcome":"started","detail":"S-0001 job S-0001-1"}`,
+		`{"at":"2026-10-01T10:05:00Z","action":"close-out","method":"resolve.job","project":"t","root":"` + root + `","by":"flai","outcome":"done","detail":"S-0001 job S-0001-1","duration_ms":300000,"verdict":"passed"}`,
+		`{"at":"2026-10-01T11:00:00Z","action":"close-out","method":"state.job","project":"t","root":"` + root + `","by":"orchestrator","outcome":"failed","detail":"S-0002 job S-0002-1 on entering validating","duration_ms":1000,"verdict":"failed"}`,
+	}
+	writeFile(t, path, strings.Join(lines, "\n")+"\n")
+	j := CloseOuts(path, repo, slog.New(slog.DiscardHandler))
+	if j == nil || len(j.Entries) != 3 {
+		t.Fatalf("a journal: %+v", j)
+	}
+	for i, want := range []struct{ method, outcome, by string }{{"resolve.job", "started", "flai"}, {"resolve.job", "done", "flai"}, {"state.job", "failed", "orchestrator"}} {
+		if e := j.Entries[i]; e.Method != want.method || e.Outcome != want.outcome || e.By != want.by {
+			t.Errorf("entry %d: %+v, want %+v", i, e, want)
+		}
 	}
 }
 
