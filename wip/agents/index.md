@@ -1,12 +1,14 @@
 ---
 title: Active streams
-updated: 2026-12-18T18:00:51Z
+updated: 2026-12-18T18:01:22Z
 ---
 
 # Active streams
 
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
+| [S-1009](S-1009.md) | flai stats and the Charts page report per week every rework of a story waiting for acceptance: each rebase and re-verification, each send-back by cause, and the time it cost | in-progress | agent-S-1009 | 2026-12-18T18:00:56Z |
+| [S-1011](S-1011.md) | flai reads the state the acceptance leaves from by its role, not the name review, and leaves stories in a waiting state before it alone | in-progress | agent-S-1011 | 2026-12-18T18:00:56Z |
 
 ## Strategic agents
 

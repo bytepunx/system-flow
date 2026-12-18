@@ -7,7 +7,7 @@ status: backlog
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:57:44Z
-updated: 2026-12-18T18:00:51Z
+updated: 2026-12-18T18:01:20Z
 transitions: []
 tags: [cli]
 topics: [metrics, workflow, acceptance]
@@ -43,13 +43,15 @@ usage:
           cache_read: 1396899
           cache_write: 123607
           cost: 0.5577
-draft: true
 forecast:
   duration: 1h
   delivery: 2026-12-19T18:29:00Z
   basis: "Its own forecast of 1h; 17th in the pull order with an in-progress limit of 2, behind S-1009, S-1011, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1012 and S-1013."
   by: flai
   at: 2026-12-18T18:00:51Z
+finalized:
+  by: alex
+  at: 2026-12-18T18:01:20Z
 ---
 # S-1014 Compare rework, lead time, and throughput in the weeks before and after the validating lane, and recommend keeping, changing, or dropping it
 
