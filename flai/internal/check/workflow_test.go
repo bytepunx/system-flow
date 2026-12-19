@@ -634,3 +634,92 @@ func TestTheSuitesAVerifyWhenNamesAreHeldAgainstTheTiers(t *testing.T) {
 		t.Errorf("a when on suites the tiers have: %+v", got)
 	}
 }
+
+// laneProject is cancelledProject with mq appended to its system-flow.yaml
+// and, when lane is true, the workflow testdata's board with the validating
+// lane as its workflow file, opened again so both are read.
+func laneProject(t *testing.T, lane bool, mq string) *workitem.Repo {
+	t.Helper()
+	root := cancelledProject(t).Root
+	mf := filepath.Join(root, "system-flow.yaml")
+	data, err := os.ReadFile(mf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, mf, string(data)+mq)
+	if lane {
+		board, err := os.ReadFile(filepath.Join("..", "workflow", "testdata", "validating-board.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		writeFile(t, filepath.Join(root, filepath.FromSlash(boardRel)), string(board))
+	}
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return repo
+}
+
+// laneQueueFindings are the workflow.lane-merge-queue findings of repo.
+func laneQueueFindings(t *testing.T, repo *workitem.Repo) []Finding {
+	t.Helper()
+	var got []Finding
+	for _, f := range workflowFindings(t, repo) {
+		if f.Rule == codeLaneQueue {
+			got = append(got, f)
+		}
+	}
+	return got
+}
+
+// S-1013: while the workflow has the validating lane, each merge_queue key
+// system-flow.yaml sets gets one advisory workflow.lane-merge-queue on its
+// line, naming the key and the lane's state (ADR-0394 choice 5); a project
+// without the lane, or one that sets neither key, gets none.
+func TestTheLaneAdvisesTheMergeQueueKeysDoNothing(t *testing.T) {
+	const both = "merge_queue:\n  batch_max: 2\n  coalesce: 90s\n"
+	cases := []struct {
+		name string
+		lane bool
+		mq   string
+		want map[string]int // key to its line
+	}{
+		{"the lane with batch_max", true, "merge_queue:\n  batch_max: 2\n", map[string]int{"batch_max": 9}},
+		{"the lane with coalesce", true, "merge_queue:\n  coalesce: 0\n", map[string]int{"coalesce": 9}},
+		{"the lane with both", true, both, map[string]int{"batch_max": 9, "coalesce": 10}},
+		{"no lane with both", false, both, nil},
+		{"the lane with neither", true, "", nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := laneQueueFindings(t, laneProject(t, tc.lane, tc.mq))
+			if len(got) != len(tc.want) {
+				t.Fatalf("got %d findings, want %d: %+v", len(got), len(tc.want), got)
+			}
+			for key, line := range tc.want {
+				f, ok := hasFinding(got, codeLaneQueue, "merge_queue."+key+" has no effect while "+boardRel+" has the validating lane, state validating", "lands one story at a time within its own limit", "Remove merge_queue."+key+" from system-flow.yaml")
+				if !ok {
+					t.Errorf("no advice on merge_queue.%s: %+v", key, got)
+					continue
+				}
+				if f.Path != "system-flow.yaml" || f.Line != line || f.Level != Warning || !f.advisory {
+					t.Errorf("merge_queue.%s: got %s:%d %s advisory=%v, want system-flow.yaml:%d, an advisory warning", key, f.Path, f.Line, f.Level, f.advisory, line)
+				}
+			}
+		})
+	}
+}
+
+// S-1013: --strict passes over the advice, as over every advisory.
+func TestStrictPassesOverTheLaneMergeQueueAdvice(t *testing.T) {
+	repo := laneProject(t, true, "merge_queue:\n  batch_max: 2\n  coalesce: 90s\n")
+	c := &checker{repo: repo, res: &Result{}}
+	c.laneMergeQueue(repo.Flow())
+	if c.res.Warnings != 2 || c.res.Advisory != 2 {
+		t.Fatalf("want two advisory warnings, got %d warnings, %d advisory: %+v", c.res.Warnings, c.res.Advisory, c.res.Findings)
+	}
+	if !c.res.OK(true) {
+		t.Errorf("--strict should pass over the advice: %+v", c.res.Findings)
+	}
+}

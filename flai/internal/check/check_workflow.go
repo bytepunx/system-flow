@@ -8,6 +8,10 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/goccy/go-yaml"
+	"github.com/goccy/go-yaml/parser"
+
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -17,8 +21,10 @@ import (
 // the workflow package's, which judges the workflow; workflow.item, a
 // finding on an item; and workflow.suite and workflow.suite-unnamed, which
 // hold the suites the file names against the manifest's test tiers
-// (ADR-0312 §9). The last two are flai check's alone: no workflow.Finding
-// carries them, so neither refuses the file (ADR-0307 §2).
+// (ADR-0312 §9); and workflow.lane-merge-queue, the advice that the merge
+// queue's keys do nothing while the workflow has the validating lane
+// (ADR-0394 choice 5). The last three are flai check's alone: no
+// workflow.Finding carries them, so none refuses the file (ADR-0307 §2).
 const (
 	codeState        = workflow.CodeState
 	codeUnreachable  = workflow.CodeUnreachable
@@ -28,6 +34,7 @@ const (
 	codeItem         = "workflow.item"
 	codeSuite        = "workflow.suite"
 	codeSuiteUnnamed = "workflow.suite-unnamed"
+	codeLaneQueue    = "workflow.lane-merge-queue"
 )
 
 // workflowRel is the path, relative to the root, of the project's workflow
@@ -43,7 +50,9 @@ func (c *checker) workflowRel() string {
 // parse is one error under its problem's code, workflow.file, workflow.rule,
 // or workflow.timer, and nothing else is checked on it; a workflow that
 // parses is held to what flai needs to run it, as workflow.Findings judges
-// it, each finding on its entry's or its key's line in the file.
+// it, each finding on its entry's or its key's line in the file. The workflow
+// the project runs, the file when flai runs it, is then held against the
+// manifest's merge queue keys (laneMergeQueue).
 func (c *checker) workflow() {
 	rel := c.workflowRel()
 	abs := filepath.Join(c.repo.Root, filepath.FromSlash(rel))
@@ -53,6 +62,7 @@ func (c *checker) workflow() {
 		for _, f := range c.repo.Flow().Findings() {
 			c.add(flowLevel(f), f.Code, abs, 1, "%s", f.Message)
 		}
+		c.laneMergeQueue(c.repo.Flow())
 		return
 	case err != nil:
 		c.add(Error, workflow.CodeFile, abs, 1, "%s cannot be read: %v; make it readable, or remove it to run the baseline workflow flai carries", rel, err)
@@ -74,7 +84,63 @@ func (c *checker) workflow() {
 	}
 	if !refused {
 		c.suites(w, abs)
+		c.laneMergeQueue(w)
 	}
+}
+
+// laneMergeQueue advises workflow.lane-merge-queue once for each of
+// merge_queue.batch_max and merge_queue.coalesce that system-flow.yaml sets
+// while w, the workflow the project runs, has the validating lane for
+// stories (Workflow.Lane, ADR-0394 choice 5): the lane lands one story at a
+// time within its own limit and the merge queue builds no batch, so neither
+// key does anything. It is on the key's line, else merge_queue's, and
+// advisory, as a setting kept for a workflow without the lane is no fault a
+// story's agent can clear. A key left unset, which reads as its default, gets
+// nothing, nor does a project whose workflow has no lane. The merge-queue
+// host action is the host's, not the repository's, so it is left out.
+func (c *checker) laneMergeQueue(w workflow.Workflow) {
+	lane, ok := w.Lane(workflow.TypeStory)
+	if !ok {
+		return
+	}
+	mq := c.repo.Manifest.MergeQueue
+	var keys []string
+	if mq.BatchMax != nil {
+		keys = append(keys, "batch_max")
+	}
+	if strings.TrimSpace(mq.Coalesce) != "" {
+		keys = append(keys, "coalesce")
+	}
+	mf := filepath.Join(c.repo.Root, manifest.File)
+	for _, k := range keys {
+		c.advise(codeLaneQueue, mf, mergeQueueKeyLine(mf, k), "merge_queue.%s has no effect while %s has the validating lane, state %s: the lane lands one story at a time within its own limit, and the merge queue builds no batch. Remove merge_queue.%s from %s, or keep it for a workflow without the lane (ADR-0394 choice 5)", k, c.workflowRel(), lane.State, k, manifest.File)
+	}
+}
+
+// mergeQueueKeyLine is the line of key in the merge_queue block of the
+// manifest file mf, else of merge_queue itself, else 1.
+func mergeQueueKeyLine(mf, key string) int {
+	fallback := keyLine(mf, "merge_queue")
+	data, err := os.ReadFile(mf)
+	if err != nil {
+		return fallback
+	}
+	file, err := parser.ParseBytes(data, 0)
+	if err != nil {
+		return fallback
+	}
+	path, err := yaml.PathString("$.merge_queue." + key)
+	if err != nil {
+		return fallback
+	}
+	node, err := path.FilterFile(file)
+	if err != nil || node == nil {
+		return fallback
+	}
+	if tok := node.GetToken(); tok != nil {
+		return tok.Position.Line
+	}
+	return fallback
 }
 
 // suites holds the suites the project's workflow file w, at abs, names
