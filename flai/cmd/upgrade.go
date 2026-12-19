@@ -15,6 +15,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/prompt"
 	"github.com/bytepunx/system-flow/flai/internal/template"
 	"github.com/bytepunx/system-flow/flai/internal/upgrade"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 func newUpgradeCmd(a *app) *cobra.Command {
@@ -64,32 +65,12 @@ nothing is changed. --var re-applies the version the project is at.`,
   flai upgrade --var team=billing   # a variable the template added, or a new value for one`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			repo, err := a.project()
-			if err != nil {
-				return err
-			}
-			mf := repo.Manifest
-			// An unreadable lock stops only an upgrade that has work to do.
-			lk, lkErr := lock.Load(repo.Root)
-			if lkErr != nil {
-				lk = nil
-			}
-			at := projectVersion(mf.Template, lk)
-			target, ok, err := a.pickTarget(mf.Template, lk, tplRepo, ref, relock, dryRun, at)
+			u, ok, err := a.resolveUpgrade(tplRepo, ref, relock, dryRun)
 			if err != nil || !ok {
 				return err
 			}
-			// The manifest records the repo when --template names another,
-			// and the ref when the one applied is not the one it names.
-			fields := templateFields{repo: tplRepo != "", ref: tplRepo != "" || target.Ref != mf.Template.Ref}
-			if tplRepo == "" {
-				tplRepo = mf.Template.Repo
-			}
-			src, m, err := a.resolveTemplate(tplRepo, target.Ref, false)
-			if err != nil {
-				return err
-			}
-			target.Version = m.Version
+			repo, mf, lk, lkErr, at := u.repo, u.repo.Manifest, u.lk, u.lkErr, u.at
+			target, fields, src, m := u.target, u.fields, u.src, u.m
 			if !a.jsonOut {
 				fmt.Fprintf(a.out, "template %s at %s: %s\n", targetLabel(src), m.Version, target.Reason)
 			}
@@ -118,16 +99,15 @@ nothing is changed. --var re-applies the version the project is at.`,
 				// --relock rewrites a lock it cannot read, without its values.
 				a.logger().Warn("lock unreadable, relocking without its recorded variables", "component", "cmd", "err", lkErr)
 			}
-			vals, defaulted, err := upgradeVars(m, mf, lk, given)
+			opt, defaulted, err := u.options(given)
 			if err != nil {
 				return err
 			}
 			if !a.jsonOut {
 				for _, name := range defaulted {
-					fmt.Fprintf(a.out, "%s has no recorded value: rendering with its default %q (flai upgrade --var %s=value sets it)\n", name, vals[name], name)
+					fmt.Fprintf(a.out, "%s has no recorded value: rendering with its default %q (flai upgrade --var %s=value sets it)\n", name, opt.Vars[name], name)
 				}
 			}
-			opt := template.Options{Vars: vals, Layout: mf.Layout, Source: src}
 			if relock {
 				l, err := upgrade.Relock(repo.Root, m, src, opt, a.now())
 				if err != nil {
@@ -239,7 +219,69 @@ nothing is changed. --var re-applies the version the project is at.`,
 	f.BoolVar(&replaceAll, "replace-all", false, "replace every conflicting project file with the template's")
 	f.BoolVar(&relock, "relock", false, "record the current files at the template's version without changing them")
 	f.StringArrayVar(&vars, "var", nil, "set a template variable the manifest does not hold, name=value (repeatable); recorded in the lock")
+	c.AddCommand(newUpgradeDiffCmd(a))
 	return c
+}
+
+// upgradeSource is what flai upgrade and flai upgrade diff resolve before
+// they render: the project, its lock, the version it is at, the template
+// version to apply and why, and the template checked out at it.
+type upgradeSource struct {
+	repo   *workitem.Repo
+	lk     *lock.Lock // nil without a lock or when it is unreadable
+	lkErr  error      // why the lock could not be read
+	at     string     // the template version the project is at
+	target upgradeTarget
+	fields templateFields // the manifest's template fields an upgrade rewrites
+	src    template.Source
+	m      template.Manifest
+}
+
+// resolveUpgrade opens the project and its lock and resolves the template
+// version to apply, as pickTarget decides from tplRepo (--template), ref
+// (--ref), relock, and dryRun, and checks the template out at it. ok is
+// false when nothing is to be applied, which pickTarget has said. An
+// unreadable lock is no error here: it stops only an upgrade that has work
+// to do, so lkErr carries it.
+func (a *app) resolveUpgrade(tplRepo, ref string, relock, dryRun bool) (u upgradeSource, ok bool, err error) {
+	repo, err := a.project()
+	if err != nil {
+		return u, false, err
+	}
+	mf := repo.Manifest
+	lk, lkErr := lock.Load(repo.Root)
+	if lkErr != nil {
+		lk = nil
+	}
+	at := projectVersion(mf.Template, lk)
+	target, ok, err := a.pickTarget(mf.Template, lk, tplRepo, ref, relock, dryRun, at)
+	if err != nil || !ok {
+		return u, false, err
+	}
+	// The manifest records the repo when --template names another,
+	// and the ref when the one applied is not the one it names.
+	fields := templateFields{repo: tplRepo != "", ref: tplRepo != "" || target.Ref != mf.Template.Ref}
+	if tplRepo == "" {
+		tplRepo = mf.Template.Repo
+	}
+	src, m, err := a.resolveTemplate(tplRepo, target.Ref, false)
+	if err != nil {
+		return u, false, err
+	}
+	target.Version = m.Version
+	return upgradeSource{repo: repo, lk: lk, lkErr: lkErr, at: at, target: target, fields: fields, src: src, m: m}, true, nil
+}
+
+// options resolves every template variable as upgradeVars does, with the
+// --var values given, and the render options for the template; defaulted
+// names the variables that took their default.
+func (u upgradeSource) options(given map[string]string) (opt template.Options, defaulted []string, err error) {
+	mf := u.repo.Manifest
+	vals, defaulted, err := upgradeVars(u.m, mf, u.lk, given)
+	if err != nil {
+		return template.Options{}, nil, err
+	}
+	return template.Options{Vars: vals, Layout: mf.Layout, Source: u.src}, defaulted, nil
 }
 
 // askConflict prompts for one conflict, with a diff on request.

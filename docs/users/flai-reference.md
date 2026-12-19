@@ -1,6 +1,6 @@
 ---
 title: flai command reference
-updated: 2026-12-18
+updated: 2026-12-19
 status: active
 ---
 
@@ -6653,6 +6653,43 @@ Flags:
 | `--replace-all` | replace every conflicting project file with the template's |
 | `--template` string | template git URL or local directory (default: the manifest's template.repo) |
 | `--var` stringArray | set a template variable the manifest does not hold, name=value (repeatable); recorded in the lock |
+
+Subcommands:
+
+- [diff](#flai-upgrade-diff): Show what a template upgrade would do to each file, line by line
+
+#### flai upgrade diff
+
+Show what a template upgrade would do to each file, line by line.
+
+```text
+flai upgrade diff [<path>] [flags]
+```
+
+Show what flai upgrade would do, classing each line of the result as ADR-0398 says. It reads and prints only: it changes no file, writes no lock or manifest, and needs no clean tree.
+
+The three versions of a file are the base, the template the lock records rendered again in memory; the project's file on disk; and the new template. No base is rendered when there is no lock, when the template is a local directory, or when the ref the lock records is gone from the template's remote; a file has none when the base does not render it or renders it otherwise than the lock records. The output says which. The version applied is chosen as flai upgrade chooses it, from --ref, --template, and system-flow.yaml; where flai upgrade would ask which version to apply, this says so and stops.
+
+With a path, relative to the project's root: the file's class in the upgrade's plan, then every line of the result with its class (template, project, conflict, and the dropped lines project-dropped and template-dropped, numbered "-" as they are not in the file), "~" on a line held at another place, and #n on a line in block n; then each block with its base, template, and project text. A file the upgrade merges, replaces, or reports as a conflict is the project's changes layered over the new template against the base, and a file it replaces, which the project has not changed since the lock recorded it, has the project's file as its base; an added file is the template's; the board's workflow file, which the upgrade never writes (ADR-0307 §4), and a file the upgrade leaves as it is are the project's file, classed. A retired file the upgrade removes or retains has no lines: its class and why are said.
+
+With no path: every file the upgrade would change, with its class in the plan and its count of lines per class. --json prints the same as an object.
+
+Examples:
+
+```bash
+flai upgrade diff                        # every file the upgrade would change, with its line counts
+flai upgrade diff CLAUDE.md              # one file's lines, classed, and its blocks
+flai upgrade diff --ref 1.0.60 CLAUDE.md # against a chosen release
+flai --json upgrade diff design/conventions/git.md
+```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--ref` string | template branch, tag, or commit to compare with; 1.0.60 matches v1.0.60 (default: the version flai upgrade would apply) |
+| `--template` string | template git URL or local directory (default: the manifest's template.repo) |
+| `--var` stringArray | set a template variable the manifest does not hold, name=value (repeatable), as flai upgrade takes it |
 
 ### flai verify
 
