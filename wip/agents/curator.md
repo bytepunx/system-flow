@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 574.9254
-accrued_seconds: 96760
-tasks_completed: 425
-last_run: 2026-12-18T20:13:17Z
+accrued_cost: 576.6385
+accrued_seconds: 97022
+tasks_completed: 426
+last_run: 2026-12-19T04:35:53Z
 ---
 
 # Curator activity
@@ -3410,3 +3410,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 482
 - Cost: 0.7274 USD, estimated
+
+### 2026-12-19T04:35:53Z
+
+- Summary: Merged S-1012 and S-1013 into D-0690 and absorbed D-0673 into `design/system/workflow.md` § What a state's `runs` starts (S-0810). I wrote no new entries, and `flai digest compact` compacted none.
+- Trigger: accepted S-1013
+- Items: D-0673, D-0690
+- Seconds: 262
+- Cost: 1.7131 USD, estimated

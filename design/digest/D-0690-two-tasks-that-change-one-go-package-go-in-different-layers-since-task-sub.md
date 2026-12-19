@@ -2,9 +2,9 @@
 id: D-0690
 title: Two tasks that change one Go package go in different layers, since task sub-agents editing one package at once break each other's builds and collide on test helper names
 kind: decision
-sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-0995, S-1011]
+sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013]
 topics: [planning, go, code]
-paths: [flai/internal/mcpserver, flai/internal/check, flai/internal/storygit, flai/internal/serve, flai/internal/kluster, flai/cmd, flai/internal/guard]
+paths: [flai/internal/mcpserver, flai/internal/check, flai/internal/storygit, flai/internal/serve, flai/internal/kluster, flai/cmd, flai/internal/guard, flai/internal/hostapi]
 date: 2026-11-29
 status: active
 absorbed_by: ""
@@ -123,4 +123,24 @@ collision). Separate worktrees would cost a merge per task for tasks of about
 
 Its layer's tests then passed over all three tasks' edits together: "ran go-test over 61 packages including serve and cmd with all three tasks' edits in the worktree, and passed." So tasks of one package that share no file may also share a layer in one worktree, when each sub-agent is told to wait and rerun on a build failure outside its touches and to name its test helpers so no sibling's collide, and the story's agent runs the tests over all of them before the layer closes.
 
-Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011.
+S-1012 and S-1013 took the fourth way again. From S-1012's narrative (`wip/archive/agents/S-1012.md`, Decisions):
+
+```text
+A layer's tasks share the story's worktree, though flai/cmd imports the
+packages the other task of its layer changes: each layer's tasks are told that
+a build failure outside their touches may be the sibling's half-done edit, to
+wait and run again (delegation.md § As a task sub-agent). Task worktrees would
+need a hand merge back, which git.md's sync rule leaves to flai.
+```
+
+From S-1013's narrative (`wip/archive/agents/S-1013.md`, Decisions), on two tasks of one package in one layer:
+
+```text
+T-4297 and T-4298 both change flai/internal/hostapi. Their files differ, so
+they run together, but each sub-agent is told to name its test helpers after
+its task so that the package's helpers do not collide.
+```
+
+Naming each test helper after its task, as S-1013 did, is a concrete way to keep the helpers of one package's parallel tasks apart.
+
+Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013.

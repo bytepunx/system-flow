@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:57:44Z
-updated: 2026-12-19T04:31:46Z
+updated: 2026-12-19T04:35:24Z
 transitions:
   - to: ready
     at: 2026-12-18T18:01:36Z
@@ -15,6 +15,9 @@ transitions:
   - to: in-progress
     at: 2026-12-19T04:31:46Z
     by: agent-S-1014
+blocked:
+  - from: 2026-12-19T04:35:24Z
+    reason: "the after weeks, 2026-W52 and W53, have not happened yet: no figure after the validating lane exists until 2027-01-04; unblock on or after that date (TH-1550 asks whether to measure later, past the holidays)"
 tags: [cli]
 topics: [metrics, workflow, acceptance]
 touches: [design/experiments/S-1014-compare-rework-lead-time-and-throughput-in-the-weeks-before-and-after-the-validating-lane.md, design/experiments/README.md]
@@ -25,9 +28,19 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 252
+  priced_by: harness
+  turns:
+    - day: 2026-12-19
+      work: 22
+  models:
+    - model: claude-opus-5-5
+      input: 50
+      output: 19085
+      cache_read: 2387554
+      cache_write: 124498
+      cost: 1.8554
   strategic:
     - kind: planner
       seconds: 220
@@ -40,15 +53,15 @@ usage:
           cache_write: 238231
           cost: 3.3725
     - kind: orchestrator
-      seconds: 132
+      seconds: 174
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 43
-          output: 309
-          cache_read: 1575415
-          cache_write: 132739
-          cost: 0.6266
+          input: 55
+          output: 399
+          cache_read: 1927646
+          cache_write: 199584
+          cost: 0.7808
 forecast:
   duration: 1h
   delivery: 2026-12-19T06:33:00Z
@@ -67,7 +80,7 @@ The operator knows whether the validating lane did what E-0041 set out to do, fr
 
 ## Acceptance criteria
 
-- [ ] The results document under `design/experiments/` states the hypothesis before reading any after figure: with the lane at limit 1, `revalidations_per_landed` falls to 1.1 or below (from about 1.4 between 2026-11-20 and 2026-12-17), no story landed needs three or more revalidations (14 did then), `job_seconds` per story landed falls, and throughput and the review-to-done p85 get no more than 10% worse.
+- [x] The results document under `design/experiments/` states the hypothesis before reading any after figure: with the lane at limit 1, `revalidations_per_landed` falls to 1.1 or below (from about 1.4 between 2026-11-20 and 2026-12-17), no story landed needs three or more revalidations (14 did then), `job_seconds` per story landed falls, and throughput and the review-to-done p85 get no more than 10% worse.
 - [ ] It gives, for each week before and after, from `flai stats --json`: `rework.weeks[]` (`landed`, `revalidations` by trigger and outcome, `sent_back` by cause, `rework_seconds`, `job_seconds`, `repeated`), the throughput, the `review` timer and the time in the validating lane, and the ready wait. It names the command and window that produced each figure.
 - [ ] It looks at the stories the lane sent back, by cause, and says whether any of them would have landed under the old board, and at the longest waits in review for approval, and says whether the lane's limit, not the approvals, was the constraint.
 - [ ] It recommends adopt, adapt (saying what to change, such as a limit of 2, or different `runs`), or drop, and the operator's choice at acceptance is recorded in the story's Notes. Any change it recommends is filed as an issue or a draft story under E-0041.

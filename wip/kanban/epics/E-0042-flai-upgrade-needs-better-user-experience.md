@@ -3,12 +3,66 @@ id: E-0042
 type: epic
 nature: feature
 title: flai upgrade needs better user experience
-status: backlog
+status: in-progress
 owner: alex
 created: 2026-12-19T19:30:15Z
-updated: 2026-12-19T19:30:15Z
-transitions: []
+updated: 2026-12-19T19:52:59Z
+transitions:
+  - to: ready
+    at: 2026-12-19T19:52:51Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-19T19:52:59Z
+    by: agent-S-1015
 tags: [dashboard, cli]
+usage:
+  source: sum
+  seconds: 443
+  priced_by: harness
+  turns:
+    - day: 2026-12-19
+      ceremony: 2
+      work: 37
+  models:
+    - model: claude-opus-5-5
+      input: 88
+      output: 33074
+      cache_read: 10160702
+      cache_write: 330564
+      cost: 5.3385
+  strategic:
+    - kind: planner
+      seconds: 1165
+      estimated: true
+      models:
+        - model: claude-haiku-5-5
+          input: 74
+          output: 40407
+          cache_read: 2929075
+          cache_write: 131125
+          cost: 0.1972
+        - model: claude-opus-5-5
+          input: 122
+          output: 93889
+          cache_read: 16274355
+          cache_write: 371132
+          cost: 8.1022
+    - kind: orchestrator
+      seconds: 232
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 72
+          output: 499
+          cache_read: 2913188
+          cache_write: 353064
+          cost: 1.2029
+        - model: claude-sonnet-5-5
+          input: 4
+          output: 40
+          cache_read: 14243
+          cache_write: 36518
+          cost: 0.0429
 cost_of_delay:
   inputs:
     penalty_per_week: 500
@@ -38,5 +92,15 @@ We need to build an interactive experience that:
 6. per file, the operator can accept the state of the file as it is on disk and once all files are accepted, (include an accept all button as well) the agent should commit the changes on the branch and then merge those onto the main branch with a commit that summarizes the template upgrade.
 
 ## Stories
+- S-1015 An ADR fixes how an assisted template upgrade runs on its own branch, with a merge agent and a review page, and settles its choices with the operator
+- S-1016 flai upgrade diff shows each line of a template upgrade with its provenance against the previous template version
+- S-1017 A template upgrade runs on its own branch and worktree, each file is approved one by one or all at once, and the finished upgrade lands on main in one summarising commit
+- S-1018 A merger agent layers a project's own changes over the new template in an upgrade's worktree, block by block, and records how it settled each
+- S-1019 The dashboard drives a template upgrade session through upgrade host methods behind the template upgrade host action
+- S-1020 The dashboard's Upgrade page lists an upgrade's files in a rail with their approval status and colours each line by its provenance
+- S-1021 A block of a template upgrade is restored, its erasure approved, or its merge discussed with the merger, through flai upgrade block and an upgrade.block host method
+- S-1022 On the Upgrade page, a collapsible block under each deep pink, red, and orange section restores, approves, or discusses it with the merger, and a settled block turns gold
 
 ## Notes
+- 2026-12-19T19:52:51Z: moved to ready: follows S-1015, which moved to ready
+- 2026-12-19T19:52:59Z: moved to in-progress: follows S-1015, which moved to in-progress

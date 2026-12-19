@@ -3,15 +3,36 @@ id: T-4302
 type: task
 nature: experiment
 title: Write the results document's hypothesis, success measure, and windows before any after figure is read, and commit it
-status: backlog
+status: done
 parent: S-1014
 owner: alex
 created: 2026-12-18T00:45:46Z
-updated: 2026-12-18T00:45:46Z
-transitions: []
+updated: 2026-12-19T04:34:52Z
+transitions:
+  - to: ready
+    at: 2026-12-19T04:34:16Z
+    by: agent-S-1014
+  - to: in-progress
+    at: 2026-12-19T04:34:17Z
+    by: agent-S-1014
+  - to: done
+    at: 2026-12-19T04:34:52Z
+    by: agent-S-1014
 stream: S-1014
 tags: [cli]
 touches: [design/experiments/S-1014-compare-rework-lead-time-and-throughput-in-the-weeks-before-and-after-the-validating-lane.md]
+usage:
+  source: log
+  seconds: 35
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 5
+      output: 1946
+      cache_read: 243503
+      cache_write: 12697
+      cost: 0.1892
 ---
 # T-4302 Write the results document's hypothesis, success measure, and windows before any after figure is read, and commit it
 

@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2521.1449
-accrued_seconds: 1627412
-tasks_completed: 5784
-last_run: 2026-12-19T04:08:46Z
+accrued_cost: 2523.8313
+accrued_seconds: 1628026
+tasks_completed: 5801
+last_run: 2026-12-19T20:54:02Z
 ---
 
 # Orchestrator activity
@@ -40528,6 +40528,125 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 23
 - Cost: 0.1520 USD, estimated
+
+### 2026-12-19T04:32:25Z
+
+- Summary: Published release for S-1013 under threshold policy (count 1 >= threshold 1; value 0 vs 1000): flai 1.129.0->1.130.0 (flai/v1.130.0), flaiover 0.75.9->0.75.10 (flaiover/v0.75.10), template 1.1.86->1.1.87 (v1.1.87, 06bb63b); pushed
+- Items: S-1013
+- Seconds: 24
+- Cost: 0.0980 USD, estimated
+
+### 2026-12-19T04:32:55Z
+
+- Summary: S-1013 is now released and pushed. The release policy is `threshold`, and it was met: 1 accepted story was waiting, which reached the threshold of 1.
+- Items: none
+- Seconds: 30
+- Cost: 0.1857 USD, estimated
+
+### 2026-12-19T04:36:39Z
+
+- Summary: Recommended an answer on TH-1550, citing design/adrs/0396-flai-stats-reports-per-week-under-rework-the-revalidations-of-each-story.md § Alternatives considered
+- Items: S-1014
+- Seconds: 42
+- Cost: 0.1542 USD, estimated
+
+### 2026-12-19T04:37:04Z
+
+- Summary: Recommended on TH-1550 (S-1014), escalated to the operator under answer_threads autonomous since reading an experiment's threshold is an unrecorded decision: read criterion 1's 1.1 as revalidations_per_landed <= 0.10 (ADR-0396 leaves out the entry validation), keep W52-W53 as the after window, and report landings per week so a holiday fall is flagged as a confound.
+- Items: S-1014, TH-1550
+- Seconds: 25
+- Cost: 0.0000 USD
+
+### 2026-12-19T04:37:32Z
+
+- Summary: I posted a recommendation on TH-1550 (story S-1014) and did not answer it outright. Choosing how an experiment's threshold is read is a decision nobody has recorded yet, so under `answer_threads: autonomous` it goes to you.
+- Items: none
+- Seconds: 28
+- Cost: 0.2531 USD, estimated
+
+### 2026-12-19T19:53:47Z
+
+- Summary: Drafts S-1015..S-1022: nothing to finalize, the operator finalized all eight (19:52:48-19:53:08Z) and moved S-1016..S-1022 to ready. Ordered the ready column with flai order --by wsjf --apply: S-1017 54.55/h, S-1020 54.55/h, S-1019, S-1021, S-1022, S-1018, S-1016 54.54/h (the after chain on S-1015 holds them all meanwhile). Promoted nothing: S-0241, promote_candidates' only candidate (rank 1, 12.5/h), stays blocked in backlog per TH-1165.
+- Items: S-1015, S-1016, S-1017, S-1018, S-1019, S-1020, S-1021, S-1022, S-0241
+- Seconds: 51
+- Cost: 0.3610 USD, estimated
+
+### 2026-12-19T19:54:20Z
+
+- Summary: Recommended an answer on TH-1552, citing design/conventions/work-management.md § When in doubt
+- Items: none
+- Seconds: 33
+- Cost: 0.1000 USD, estimated
+
+### 2026-12-19T19:54:45Z
+
+- Summary: TH-1552 (E-0042 plan, planned:E-0042): recommended taking the plan as it stands, keeping S-1018 whole unless it grows, re-planning S-1018/S-1021 only if S-1015's ADR picks a formula agent, and adding no assistant-session story now. These are scope calls, so I posted a recommendation, not an answer (autonomous); source work-management.md § When in doubt.
+- Items: E-0042, S-1018, S-1021
+- Seconds: 25
+- Cost: 0.0000 USD
+
+### 2026-12-19T19:55:14Z
+
+- Summary: I handled every reason flai serve started me for. Most of the work had already been done by the operator.
+- Items: none
+- Seconds: 29
+- Cost: 0.2998 USD, estimated
+
+### 2026-12-19T19:56:22Z
+
+- Summary: Recommended an answer on TH-1553, citing design/adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md
+- Items: S-1015
+- Seconds: 58
+- Cost: 0.3079 USD, estimated
+
+### 2026-12-19T19:56:54Z
+
+- Summary: TH-1553 (S-1015's seven ADR choices): recommended all as the agent recommended (1a-7a), citing ADR-0207, ADR-0015 and E-0042's outcomes; a recommendation, not an answer, since they are design decisions not yet recorded and S-1015 criterion 9 needs the operator.
+- Items: S-1015, E-0042
+- Seconds: 32
+- Cost: 0.1481 USD, estimated
+
+### 2026-12-19T19:57:16Z
+
+- Summary: Ready reordered: ran flai order --by wsjf --apply; order unchanged (S-1017 54.55/h first, S-1016 54.54/h last; all held by after). Drafts S-1017, S-1018, S-1021: nothing to finalize, alex finalized them and they are in ready. Not promoting promote_candidates' S-0241 (12.5/h, rank 1): it is blocked, its Notes say not to move it until a headless session offers forks, and alex moved it back to backlog on 2026-11-01 (TH-1165).
+- Items: S-1017, S-1018, S-1021, S-0241
+- Seconds: 22
+- Cost: 0.0000 USD
+
+### 2026-12-19T19:57:54Z
+
+- Summary: I've posted a recommendation on TH-1553 and reapplied the ready order, which came out unchanged. The three draft reasons needed nothing.
+- Items: none
+- Seconds: 38
+- Cost: 0.2375 USD, estimated
+
+### 2026-12-19T20:51:38Z
+
+- Summary: TH-1553 (S-1015): the operator questioned choice 6. My recommendation (6c, two-way compare with no base; only lines differing on both sides open a block) was refused because S-1015's agent had already answered and resolved the thread with the same design (ADR-0398 §2, choices 1-5 and 7 as recommended). Nothing more is owed.
+- Items: S-1015
+- Seconds: 46
+- Cost: 0.2139 USD, estimated
+
+### 2026-12-19T20:52:36Z
+
+- Summary: I had nothing to do on TH-1553: S-1015's agent had already answered your question on choice 6 and resolved the thread, about a minute before my reply would have landed.
+- Items: none
+- Seconds: 58
+- Cost: 0.0722 USD, estimated
+
+### 2026-12-19T20:53:39Z
+
+- Summary: Enqueued S-1015 at a857c612 (verify passed at branch head; verifier matched all 10 criteria to ADR-0398, design/adrs/README.md, design/system/template.md); first in the merge queue; cost of delay value 40.91 USD/week. TH-1553 already resolved by S-1015's agent after the operator's answer: nothing owed.
+- Items: S-1015
+- Seconds: 50
+- Cost: 0.2550 USD, estimated
+
+### 2026-12-19T20:54:02Z
+
+- Summary: ready-empty: promoted nothing. promote_candidates lists only S-0241 (rank 1, wsjf 12.5/h), but it is blocked and its Notes say not to move it to ready until a headless session offers forks (TH-1165). The E-0042 ready stories are held after S-1015, now enqueued; order_ready not run since the ready column did not change.
+- Items: S-0241
+- Seconds: 23
+- Cost: 0.0000 USD
 
 ## Refusals
 

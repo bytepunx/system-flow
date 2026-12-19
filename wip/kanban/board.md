@@ -6,7 +6,15 @@ wip_limits:
   ready: 10
   in-progress: 2
   review: 2
-order: []
+  validating: 1
+order:
+  - S-1017
+  - S-1020
+  - S-1019
+  - S-1021
+  - S-1022
+  - S-1018
+  - S-1016
 ---
 
 # Board

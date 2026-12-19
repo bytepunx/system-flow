@@ -6,8 +6,8 @@ sources: [S-0810]
 topics: [verify, workflow, flai, go, code]
 paths: [flai/internal/serve/statejob.go, flai/internal/verify/select.go, flai/cmd/verify.go]
 date: 2026-11-21
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/workflow.md#what-a-states-runs-starts-s-0810"
 asked_again: []
 cited: []
 ---
