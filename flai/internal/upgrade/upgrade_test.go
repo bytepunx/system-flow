@@ -583,6 +583,130 @@ func TestUpgradeAddsTheWorkflowFileAndKeepsTheProjects(t *testing.T) {
 	})
 }
 
+// S-1013: when the template's board gained states since the lock recorded
+// it, flai upgrade keeps the project's file byte for byte and names, beside
+// the baseline's change, each state the project's board lacks, with its
+// kind, once per change; a board on either side that does not parse keeps
+// the notice without the list (ADR-0307 §4, ADR-0394 choice 10).
+func TestUpgradeNamesTheStatesTheTemplatesBoardGained(t *testing.T) {
+	const board = "design/workflows/board.md"
+	const old = "---\ntitle: Board\nupdated: 2026-12-18\nstatus: active\nstates:\n" +
+		"  - {name: backlog, kind: queue, initial: true}\n" +
+		"  - {name: review, kind: waiting, limit: true}\n" +
+		"  - {name: done, kind: accepted}\n" +
+		"  - {name: cancelled, kind: cancelled}\n" +
+		"transitions:\n" +
+		"  - {from: backlog, to: review}\n" +
+		"  - {from: review, to: done}\n" +
+		"  - {from: backlog, to: cancelled}\n" +
+		"---\n\nThe board.\n"
+	// with is old with the named state lines after review's, and a move
+	// into and out of each.
+	with := func(states ...string) string {
+		lines, moves := "", ""
+		for _, s := range states {
+			lines += "  - " + s + "\n"
+			name, _, _ := strings.Cut(strings.TrimPrefix(s, "{name: "), ",")
+			moves += "  - {from: review, to: " + name + "}\n  - {from: " + name + ", to: done}\n"
+		}
+		out := strings.Replace(old, "  - {name: done, kind: accepted}\n", lines+"  - {name: done, kind: accepted}\n", 1)
+		return strings.Replace(out, "---\n\nThe board.", moves+"---\n\nThe board.", 1)
+	}
+	const validating = "{name: validating, kind: waiting, limit: true}"
+	const parked = "{name: parked, kind: queue}"
+	const archive = "{name: archiving, kind: active}"
+	notice := "the template's baseline " + board + " changed: the project's file is kept, carry the change over to it in a story"
+	for _, b := range []string{old, with(validating), with(validating, parked, archive)} {
+		if _, prob := workflow.Parse(board, b); prob != nil {
+			t.Fatalf("a test board does not parse: %s\n%s", prob, b)
+		}
+	}
+
+	// project is a rendered project whose own workflow file is own, with the
+	// lock recording the template's old board for it.
+	project := func(t *testing.T, own string) (string, *lock.Lock) {
+		t.Helper()
+		root, lk := render(t)
+		p := filepath.Join(root, filepath.FromSlash(board))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(own), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		lk.Files[board] = lock.Hash([]byte(old))
+		return root, lk
+	}
+
+	t.Run("a gained state is named once and the project's file is not written", func(t *testing.T) {
+		own := strings.Replace(old, "The board.", "The project's board.", 1)
+		root, lk := project(t, own)
+		plan, c, src, m := boardPlan(t, root, with(validating), lk)
+		said := Describe(plan)
+		want := notice + "; the template's board gained the state validating (a waiting state with a WIP limit), which the project's board lacks: carry it over in a story"
+		if c.Class != Keep || !strings.Contains(said, want) {
+			t.Fatalf("class %s, want keep and the gained state named:\n%s", c.Class, said)
+		}
+		written, err := Apply(root, plan, Policy{board: "replace"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if slices.Contains(written, board) {
+			t.Errorf("written %v", written)
+		}
+		if b, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(board))); string(b) != own {
+			t.Errorf("the project's file was written:\n%s", b)
+		}
+		nl := NewLock(plan, src, m.Version, time.Now())
+		again, err := Compute(root, m, src, template.Options{Vars: vars(), Source: src}, nl, m.Version)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if said := Describe(again); again.Count(Keep) != 0 || strings.Contains(said, notice) || strings.Contains(said, "validating") {
+			t.Errorf("the second upgrade at the same template says it again: %s", said)
+		}
+	})
+
+	t.Run("each state the project lacks is named, and none it has", func(t *testing.T) {
+		root, lk := project(t, with(validating))
+		plan, c, _, _ := boardPlan(t, root, with(validating, parked, archive), lk)
+		said := Describe(plan)
+		want := notice + "; the template's board gained the states parked (a queue state) and archiving (an active state), which the project's board lacks: carry them over in a story"
+		if c.Class != Keep || !strings.Contains(said, want) || strings.Contains(said, "validating") {
+			t.Errorf("class %s, want keep naming parked and archiving and not validating:\n%s", c.Class, said)
+		}
+	})
+
+	t.Run("a project that has every state gets no list", func(t *testing.T) {
+		own := strings.Replace(with(validating), "The board.", "The project's board.", 1)
+		root, lk := project(t, own)
+		plan, c, _, _ := boardPlan(t, root, with(validating), lk)
+		if said := Describe(plan); c.Class != Keep || !strings.Contains(said, notice) || strings.Contains(said, "gained") {
+			t.Errorf("class %s, want keep with the notice and no list:\n%s", c.Class, said)
+		}
+	})
+
+	t.Run("a board that does not parse keeps the notice without the list", func(t *testing.T) {
+		const unparsed = "---\ntitle: Board\n---\n\nno states\n"
+		for name, sides := range map[string][2]string{
+			"the project's":  {unparsed, with(validating)},
+			"the template's": {old, unparsed},
+		} {
+			root, lk := project(t, sides[0])
+			plan, c, _, _ := boardPlan(t, root, sides[1], lk)
+			if said := Describe(plan); c.Class != Keep || !strings.Contains(said, notice) || strings.Contains(said, "gained") {
+				t.Errorf("%s does not parse: class %s, want keep with the notice and no list:\n%s", name, c.Class, said)
+			}
+			if _, err := Apply(root, plan, Policy{board: "replace"}); err != nil {
+				t.Fatal(err)
+			}
+			if b, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(board))); string(b) != sides[0] {
+				t.Errorf("%s does not parse: the project's file changed:\n%s", name, b)
+			}
+		}
+	})
+}
+
 // S-0806: a project whose workflow file is the baseline of a template from
 // before ADR-0312, untouched since, keeps it byte for byte when flai upgrade
 // runs from a template whose baseline gives a transition's verify, a state's

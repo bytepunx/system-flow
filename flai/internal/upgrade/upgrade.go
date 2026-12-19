@@ -47,6 +47,10 @@ type Change struct {
 	Why     string      `json:"why,omitempty"` // why a retired file is retained
 	topics  []string    // the template's topics on a marker file, for the lock
 	Note    string      `json:"note,omitempty"` // what upgrade says of the workflow file it adds with the tests' queue and when written in (ADR-0323 §4, ADR-0359 §5)
+
+	// gained is, on a Keep, each state the template's board has that the
+	// project's lacks (ADR-0394 choice 10).
+	gained []workflow.State
 }
 
 // Plan is the whole upgrade.
@@ -117,6 +121,7 @@ func Compute(root string, m template.Manifest, src template.Source, opt template
 			c.Class = Same
 			if was := recordedHash(lk, c.Path); was != "" && was != c.NewHash && !bytes.Equal(existing, c.content) {
 				c.Class = Keep
+				c.gained = gained(c.Path, c.content, existing)
 			}
 		case bytes.Equal(existing, c.content):
 			c.Class = Same
@@ -159,6 +164,56 @@ func Compute(root string, m template.Manifest, src template.Source, opt template
 // says so once per change.
 func kept(m template.Manifest, opt template.Options) string {
 	return workflow.Rel(designDir(m, opt))
+}
+
+// gained is each state of the template's workflow file, at rel, that the
+// project's lacks, in the template's board order: one whose name and
+// aliases the project's board names neither as a state nor as an alias.
+// It is nil when either file does not parse, so the notice keeps to the
+// baseline having changed (ADR-0394 choice 10).
+func gained(rel string, tpl, own []byte) []workflow.State {
+	tw, prob := workflow.Parse(rel, string(tpl))
+	if prob != nil {
+		return nil
+	}
+	pw, prob := workflow.Parse(rel, string(own))
+	if prob != nil {
+		return nil
+	}
+	has := func(name string) bool { _, ok := pw.State(name); return ok }
+	var out []workflow.State
+	for _, s := range tw.States {
+		if !has(s.Name) && !slices.ContainsFunc(s.Aliases, has) {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// statesGained says which states the template's board gained that the
+// project's lacks, each with its kind and whether it has a WIP limit, and
+// that the operator carries them over in a story; empty for none.
+func statesGained(states []workflow.State) string {
+	if len(states) == 0 {
+		return ""
+	}
+	named := make([]string, len(states))
+	for i, s := range states {
+		article := "a"
+		if strings.ContainsRune("aeiou", rune(s.Kind[0])) {
+			article = "an"
+		}
+		limit := ""
+		if s.Limit {
+			limit = " with a WIP limit"
+		}
+		named[i] = fmt.Sprintf("%s (%s %s state%s)", s.Name, article, s.Kind, limit)
+	}
+	list, noun, them := named[0], "state", "it"
+	if n := len(named); n > 1 {
+		list, noun, them = strings.Join(named[:n-1], ", ")+" and "+named[n-1], "states", "them"
+	}
+	return fmt.Sprintf("the template's board gained the %s %s, which the project's board lacks: carry %s over in a story", noun, list, them)
 }
 
 // designDir is the project's design folder: the layout the options give,
@@ -440,9 +495,10 @@ func Relock(root string, m template.Manifest, src template.Source, opt template.
 
 // Describe renders a one-line summary. When the template's baseline
 // workflow changed, it says the project's file is kept and that the
-// operator carries the change over in a story (ADR-0307 §4). It names each
-// file the template no longer ships: removed, or retained and why
-// (ADR-0316 §5).
+// operator carries the change over in a story (ADR-0307 §4), and names each
+// state the template's board gained that the project's lacks (ADR-0394
+// choice 10). It names each file the template no longer ships: removed, or
+// retained and why (ADR-0316 §5).
 func Describe(plan *Plan) string {
 	s := fmt.Sprintf("%s -> %s: %d add, %d merge, %d replace, %d conflict, %d unchanged", plan.From, plan.To,
 		plan.Count(Add), plan.Count(Merge), plan.Count(Replace), plan.Count(Conflict), plan.Count(Same))
@@ -454,6 +510,9 @@ func Describe(plan *Plan) string {
 		}
 		if c.Class == Keep {
 			s += fmt.Sprintf("; the template's baseline %s changed: the project's file is kept, carry the change over to it in a story", c.Path)
+			if g := statesGained(c.gained); g != "" {
+				s += "; " + g
+			}
 		}
 		switch c.Class {
 		case Remove:
