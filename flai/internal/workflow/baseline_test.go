@@ -1,6 +1,7 @@
 package workflow
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
 	"os"
@@ -13,18 +14,168 @@ import (
 // package.
 var templateBoard = filepath.Join("..", "..", "..", "template", "root", "design", filepath.FromSlash(File))
 
-// S-0755: the template ships the baseline flai carries as its
-// design/workflows/board.md, byte for byte, front matter and body
-// (ADR-0301 §7), so a project made from it runs what a project without it
-// runs.
-func TestBaselineIsTheTemplatesBoard(t *testing.T) {
+// S-1013 (ADR-0394 choice 10): the template ships the baseline flai carries
+// with the validating lane after review, and the baseline keeps none. The
+// lane is read by its role: validating, of the waiting kind with a limit,
+// entered from review, and the only state a story's or an epic's acceptance
+// leaves from. Its runs are the integration and smoke suites and the
+// cluster's steps review runs on the baseline. Its acceptance is the
+// baseline's with kluster-verified added, its send-back is review's, and it
+// returns an epic or a story to review with a reason. Taken out, with the
+// baseline's acceptance and review's runs, the two files are the same in
+// every other state, transition, timer, and verify_at, in order, so that
+// they cannot drift apart in anything but the lane.
+func TestTheTemplatesBoardIsTheBaselineWithTheLane(t *testing.T) {
+	base := Baseline()
+	for _, typ := range Types {
+		if lane, ok := base.Lane(typ); ok {
+			t.Errorf("%s: the baseline has the lane %+v, want none (ADR-0394 choice 10)", typ, lane)
+		}
+	}
 	shipped, err := os.ReadFile(templateBoard)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(shipped) != baselineFile {
-		t.Errorf("the template's %s is not the embedded baseline, front matter and body; run: cp flai/internal/workflow/baseline/board.md template/root/design/%s", File, File)
+	tpl, prob := Parse("design/"+File, string(shipped))
+	if prob != nil {
+		t.Fatalf("the template's %s: %s", File, prob)
 	}
+
+	lane, ok := tpl.Lane(TypeStory)
+	if !ok || lane.State != "validating" || lane.Approve != "review" {
+		t.Fatalf("the template's lane for a story: %+v %v, want validating entered from review", lane, ok)
+	}
+	// an epic follows its stories into the lane by a move anyone makes, so
+	// it is approved in no state of its own and has no lane of its own
+	if got, ok := tpl.Lane(TypeTask); ok {
+		t.Errorf("the template has the lane %+v for a task, want none", got)
+	}
+	st, _ := tpl.State(lane.State)
+	if st.Kind != KindWaiting || !st.Limit || st.Title != "Validating" {
+		t.Errorf("the lane: %+v, want Validating, of the waiting kind with a limit", st)
+	}
+	baseReview, _ := base.State(lane.Approve)
+	if st.Runs == nil || st.Runs.Suites == nil || st.Runs.Suites.All || !slices.Equal(st.Runs.Suites.Names, []string{"integration", "smoke"}) || baseReview.Runs == nil || !slices.Equal(st.Runs.Kluster, baseReview.Runs.Kluster) {
+		t.Errorf("the lane runs %+v, want the integration and smoke suites and the baseline review's cluster steps %+v", st.Runs, baseReview.Runs)
+	}
+	for _, typ := range []string{TypeEpic, TypeStory} {
+		if from := tpl.AcceptFrom(typ); !slices.Equal(from, []string{lane.State}) {
+			t.Errorf("%s: the acceptance leaves from %v, want the lane alone", typ, from)
+		}
+	}
+
+	// the lane's own transitions, each pinned against the baseline's
+	enters := map[string][]string{
+		TypeStory: {RuleChildrenClosed, RuleCriteriaTicked},
+		TypeEpic:  {RuleCriteriaTicked}, // ADR-0397 §5
+	}
+	for typ, rules := range enters {
+		tr, ok := tpl.Find(typ, lane.Approve, lane.State)
+		by := []string{ByAnyone}
+		if typ == TypeStory {
+			by = []string{ByFlai, ByOperator}
+		}
+		if !ok || !slices.Equal(tr.By, by) || !slices.Equal(ruleNames(tr), rules) || len(tr.Effects) != 0 || tr.Verify != nil {
+			t.Errorf("%s: the move into the lane is %+v %v, want by %v with the rules %v, no effect, no verify", typ, tr, ok, by, rules)
+		}
+	}
+	for _, typ := range []string{TypeEpic, TypeStory} {
+		tr, _ := tpl.WithEffect(typ, EffectAccept)
+		want, _ := base.WithEffect(typ, EffectAccept)
+		want.From = []string{lane.State}
+		want.Rules = append(slices.Clone(want.Rules), RuleRef{Rule: RuleKlusterVerified})
+		if got, w := shape(t, tr), shape(t, want); got != w {
+			t.Errorf("%s: the acceptance is %s, want the baseline's from the lane with kluster-verified added, %s", typ, got, w)
+		}
+		back, _ := tpl.Find(typ, lane.State, "in-progress")
+		want, _ = base.Find(typ, lane.Approve, "in-progress")
+		want.From = []string{lane.State}
+		if got, w := shape(t, back), shape(t, want); got != w {
+			t.Errorf("%s: the lane's send-back is %s, want review's, %s", typ, got, w)
+		}
+		ret, ok := tpl.Find(typ, lane.State, lane.Approve)
+		if !ok || !slices.Equal(ret.By, []string{ByAnyone}) || !slices.Equal(ruleNames(ret), []string{RuleReasonGiven}) || len(ret.Effects) != 0 {
+			t.Errorf("%s: the return to review is %+v %v, want reason-given and no effect", typ, ret, ok)
+		}
+	}
+	if _, ok := tpl.Find(TypeTask, lane.Approve, lane.State); ok {
+		t.Error("a task moves into the lane; it goes from review to done")
+	}
+
+	// the rest: the template without the lane is the baseline without its
+	// acceptance and review's runs
+	rest := tpl.Clone()
+	rest.States = slices.DeleteFunc(rest.States, func(s State) bool { return s.Name == lane.State })
+	var dropped int
+	rest.Transitions = slices.DeleteFunc(rest.Transitions, func(tr Transition) bool {
+		lone := slices.Equal(tr.From, []string{lane.State})
+		if lone || tr.To == lane.State {
+			dropped++
+			return true
+		}
+		return false
+	})
+	for i := range rest.Transitions {
+		rest.Transitions[i].From = slices.DeleteFunc(rest.Transitions[i].From, func(s string) bool { return s == lane.State })
+	}
+	if dropped != 5 {
+		t.Errorf("the template has %d transitions into or out of the lane alone, want 5: two in, the acceptance, the send-back, the return", dropped)
+	}
+	was := base.Clone()
+	was.Transitions = slices.DeleteFunc(was.Transitions, func(tr Transition) bool { return slices.Contains(tr.Effects, EffectAccept) })
+	for i := range was.States {
+		if was.States[i].Name == lane.Approve {
+			was.States[i].Runs = nil
+		}
+	}
+	rest.Path, rest.Updated, was.Path, was.Updated = "", "", "", ""
+	if got, want := shape(t, rest), shape(t, was); got != want {
+		t.Errorf("the template's board without the lane is not the baseline without its acceptance and review's runs:\n template %s\n baseline %s", got, want)
+	}
+}
+
+// ruleNames is the names of the rules tr lists, in its order.
+func ruleNames(tr Transition) []string {
+	var names []string
+	for _, r := range tr.Rules {
+		names = append(names, r.Rule)
+	}
+	return names
+}
+
+// shape is v as JSON without the file lines it was read from, so that two
+// workflows written on different lines compare as the same.
+func shape(t *testing.T, v any) string {
+	t.Helper()
+	data, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tree any
+	if err := json.Unmarshal(data, &tree); err != nil {
+		t.Fatal(err)
+	}
+	var drop func(any)
+	drop = func(n any) {
+		switch n := n.(type) {
+		case map[string]any:
+			delete(n, "line")
+			delete(n, "when_line")
+			for _, e := range n {
+				drop(e)
+			}
+		case []any:
+			for _, e := range n {
+				drop(e)
+			}
+		}
+	}
+	drop(tree)
+	out, err := json.Marshal(tree)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(out)
 }
 
 // todaysMoves is the transition map workitem enforced before the board was

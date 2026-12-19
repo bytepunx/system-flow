@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-// repositoryBoard is this repository's own workflow file: the baseline with
-// suite keys, and no lane.
+// repositoryBoard is this repository's own workflow file: the template's,
+// with the validating lane, and suite keys (S-1013).
 var repositoryBoard = filepath.Join("..", "..", "..", "design", "workflows", "board.md")
 
 // loadBoard is the workflow file at path, changed by each pair of old and
@@ -46,6 +46,7 @@ func TestLaneOnTheValidatingBoard(t *testing.T) {
 	}{
 		{"validating", "validating", loadValidating(t)},
 		{"renamed", "checking", loadBoard(t, validatingBoard, "validating", "checking")},
+		{"this repository's board", "validating", loadBoard(t, repositoryBoard)},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			w := c.w
@@ -80,7 +81,7 @@ func TestLaneOnTheValidatingBoard(t *testing.T) {
 
 // S-1012, ADR-0394 choice 10: a workflow with no state of the lane's role
 // has no lane: the baseline, the workflow package's and flai cmd's worked
-// examples, this repository's board, and the fixture once its validating
+// examples, and the fixture once its validating
 // has no limit or is a state an agent may move a story into.
 func TestNoLane(t *testing.T) {
 	for _, c := range []struct {
@@ -90,7 +91,6 @@ func TestNoLane(t *testing.T) {
 		{"baseline", Baseline()},
 		{"e2e-board.md", loadBoard(t, filepath.Join("testdata", "e2e-board.md"))},
 		{"e2e-suites-board.md, whose integration has no limit", loadBoard(t, filepath.Join("..", "..", "cmd", "testdata", "e2e-suites-board.md"))},
-		{"this repository's board", loadBoard(t, repositoryBoard)},
 		{"validating with no limit", loadBoard(t, validatingBoard, "kind: waiting, limit: true, runs:", "kind: waiting, runs:")},
 		{"validating an agent moves into", loadBoard(t, validatingBoard, "types: [story], by: [flai, operator], ", "types: [story], ")},
 	} {
@@ -104,20 +104,22 @@ func TestNoLane(t *testing.T) {
 	}
 }
 
-// S-1012: this repository's board, which has no lane, runs the cluster's
-// deploy and checks on entry into review and nothing elsewhere, as before.
+// S-1013: this repository's board, which has the lane, runs the integration
+// and smoke suites and the cluster's deploy and checks on entry into
+// validating and nothing elsewhere: review runs nothing any more.
 func TestStateRunsOnTheRepositoryBoard(t *testing.T) {
 	w := loadBoard(t, repositoryBoard)
 	for _, s := range w.Names() {
 		r := w.StateRuns(s)
-		if s != "review" {
+		if s != "validating" {
 			if r != nil {
 				t.Errorf("%s runs %+v, want nothing", s, r)
 			}
 			continue
 		}
-		if r == nil || !slices.Equal(r.Kluster, KlusterSteps) || r.Suites != nil || r.Line == 0 {
-			t.Errorf("review runs %+v, want kluster %v and no suite, on its line", r, KlusterSteps)
+		names, all := r.SuiteNames()
+		if !slices.Equal(r.Kluster, KlusterSteps) || !slices.Equal(names, []string{"integration", "smoke"}) || all || r.Line == 0 {
+			t.Errorf("validating runs %+v, want kluster %v and the integration and smoke suites, on its line", r, KlusterSteps)
 		}
 	}
 }

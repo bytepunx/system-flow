@@ -135,8 +135,9 @@ func TestSuitesE2EReviewNeedsTheFastSuitesAndTheSlowOnesRunInIntegrationAndAtThe
 		if err != nil {
 			t.Fatalf("the template renders no workflow file: %v", err)
 		}
-		// the fixture is the template's board with integration added: the
-		// same states otherwise, in the same order, with the same kinds
+		// the fixture is the template's board without its validating lane,
+		// the baseline, with integration added: the same states otherwise,
+		// in the same order, with the same kinds (S-1013)
 		base, prob := workflow.Parse("design/workflows/board.md", string(rendered))
 		if prob != nil {
 			t.Fatalf("the template's workflow file: %s", prob)
@@ -152,14 +153,17 @@ func TestSuitesE2EReviewNeedsTheFastSuitesAndTheSlowOnesRunInIntegrationAndAtThe
 			}
 		}
 		for _, s := range base.States {
-			want = append(want, s.Name+"/"+s.Kind)
+			if s.Name != e2eTemplateLane {
+				want = append(want, s.Name+"/"+s.Kind)
+			}
 		}
 		if !slices.Equal(rest, want) {
-			t.Errorf("the fixture's states but integration are %v; the template's are %v", rest, want)
+			t.Errorf("the fixture's states but integration are %v; the template's but its lane are %v", rest, want)
 		}
 		if err := os.WriteFile(file, board, 0o644); err != nil {
 			t.Fatal(err)
 		}
+		e2eDropTheTemplatesLaneLimit(t, p.root)
 
 		// the project's tiers are the template's, each running the stub with
 		// its suite, and the behaviour tier leaves tests/ to the slow suites,
@@ -465,6 +469,29 @@ var (
 // after what comes before it there.
 const repositoryWhen = `, when: {integration: ["flai/**", "template/**"], smoke: ["flai/**", "template/**"]}}`
 
+// repositoryBoardWithoutLane is this repository's workflow file as it was
+// before S-1013 gave it the validating lane: the acceptance leaves review,
+// which runs the cluster's deploy and checks, and the merge queue can batch.
+func repositoryBoardWithoutLane(t *testing.T, board string) string {
+	t.Helper()
+	for _, r := range [][2]string{
+		{"  - {name: review, kind: waiting, limit: true}\n", "  - {name: review, kind: waiting, limit: true, runs: {kluster: [deploy, checks]}}\n"},
+		{"  - {name: validating, title: Validating, kind: waiting, limit: true, runs: {suites: [integration, smoke], kluster: [deploy, checks]}}\n", ""},
+		{"  - {from: review, to: validating, types: [story], by: [flai, operator], rules: [children-closed, criteria-ticked]}\n", ""},
+		{"  - {from: review, to: validating, types: [epic], rules: [criteria-ticked]}\n", ""},
+		{"  - {from: validating, to: in-progress, effects: [send-back], rules: [reason-given, not-blocked, task-after]}\n", ""},
+		{"  - {from: validating, to: review, types: [epic, story], rules: [reason-given]}\n", ""},
+		{"{from: validating, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked, kluster-verified]", "{from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked]"},
+		{"{from: [review, validating], to: cancelled", "{from: review, to: cancelled"},
+	} {
+		if !strings.Contains(board, r[0]) {
+			t.Fatalf("this repository's workflow file has no %q", r[0])
+		}
+		board = strings.Replace(board, r[0], r[1], 1)
+	}
+	return board
+}
+
 // repositoryKeys are the keys S-0927 took out of this repository's
 // integration and smoke tiers.
 const repositoryKeys = "    queue: true\n    when: [\"flai/**\", \"template/**\"]\n"
@@ -526,7 +553,8 @@ func repositoryTiers(rep verify.Report) []string {
 }
 
 // S-0927 criterion 2, ADR-0359: with the merge queue able to batch, a copy
-// of this repository's manifest and workflow file runs what the same copy
+// of this repository's manifest and workflow file, its validating lane taken
+// out (S-1013) so that the merge queue can batch, runs what the same copy
 // ran with queue and when on the integration and smoke tiers and no when in
 // the file: a close-out runs both for a story that changes flai/ or
 // template/ and leaves both to the batch for one that changes only
@@ -564,7 +592,9 @@ func TestRepositoryBoardRunsIntegrationAndSmokeAsTheirKeysDid(t *testing.T) {
 	type run struct{ closeOut, batch []string }
 	runs := func(t *testing.T, change func(m, board string) (string, string), changed string) run {
 		t.Helper()
-		root, worktree := repositoryFixture(t, change)
+		root, worktree := repositoryFixture(t, func(m, board string) (string, string) {
+			return change(m, repositoryBoardWithoutLane(t, board))
+		})
 		git := changedGit{changed: changed + "\n"}
 		out, errOut, code := runVerify(t, root, git, "verify", "S-004", "--json")
 		if code != 0 {
@@ -610,6 +640,35 @@ func TestRepositoryBoardRunsIntegrationAndSmokeAsTheirKeysDid(t *testing.T) {
 				}
 				if want := tier + " " + string(verify.Passed); !slices.Contains(got.batch, want) || !slices.Contains(unconditioned.closeOut, want) {
 					t.Errorf("the batch runs %q, and the close-out with no verify.when %q; want %q in both", got.batch, unconditioned.closeOut, want)
+				}
+			}
+		})
+	}
+}
+
+// S-1013, ADR-0394 choice 5: with its validating lane, the merge queue builds
+// no batch, so the when on this repository's verify leaves nothing to one: a
+// close-out runs integration and smoke for every story whose paths select
+// their tiers, scripts/integration.sh included, and the lane's job runs them
+// again over main.
+func TestRepositoryBoardWithTheLaneLeavesNoTierToABatch(t *testing.T) {
+	t.Parallel()
+	for _, changed := range []string{"flai/x.go", "template/x.md", "scripts/integration.sh"} {
+		t.Run(changed, func(t *testing.T) {
+			root, _ := repositoryFixture(t, func(m, board string) (string, string) { return m, board })
+			out, errOut, code := runVerify(t, root, changedGit{changed: changed + "\n"}, "verify", "S-004", "--json")
+			if code != 0 {
+				t.Fatalf("flai verify: exit %d\n%s%s", code, out, errOut)
+			}
+			got := repositoryTiers(decodeReport(t, out))
+			for _, tier := range []string{"integration", "smoke"} {
+				if !slices.ContainsFunc(got, func(s string) bool { return strings.HasPrefix(s, tier+" "+string(verify.Passed)) }) {
+					t.Errorf("the close-out runs %q, want %s passed among them", got, tier)
+				}
+			}
+			for _, s := range got {
+				if strings.Contains(s, string(verify.Queued)) {
+					t.Errorf("the close-out leaves %q to a batch the lane never builds", s)
 				}
 			}
 		})

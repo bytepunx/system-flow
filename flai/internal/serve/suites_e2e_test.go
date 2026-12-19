@@ -232,6 +232,16 @@ func newSuitesE2EProject(t *testing.T, flai string, o suitesE2EOptions) *suitesE
 	if err := os.WriteFile(filepath.Join(root, "design", "workflows", "board.md"), []byte(o.board), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// the template's validating lane (ADR-0394) is not on o.board, so its
+	// limit leaves the project's wip/kanban/board.md with it (S-1013)
+	bpath := filepath.Join(root, "wip", "kanban", "board.md")
+	b, err := os.ReadFile(bpath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(bpath, []byte(strings.Replace(string(b), "  validating: 1\n", "", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	mpath := filepath.Join(root, manifest.File)
 	m, err := os.ReadFile(mpath)
 	if err != nil {

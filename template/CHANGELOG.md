@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-1013 The template's board gains the validating lane after review, with the WIP limit 1: `design/workflows/board.md` has the state `validating`, the acceptance leaves from it alone, and `wip/kanban/board.md` sets its limit. `flai upgrade` keeps your project's own `design/workflows/board.md` and says once that the template's board gained the lane; carry it over in a story (minor, ADR-0394).
+
 ## 1.1.86 - 2026-12-17
 
 - S-0988 A planner's touches for a removal story miss the callers of what it removes (patch).

@@ -263,6 +263,14 @@ func (c *checker) history(it *workitem.Item) {
 		t, found := flow.Find(it.Type, prevState, tr.To)
 		follows := found && !slices.Equal(t.By, []string{workflow.ByCascade})
 		cascaded := found && t.Allows(workflow.ByCascade) && workitem.CancelledWithIn(flow, c.byID, it, tr.At) != ""
+		// An archived item's acceptance from a waiting state the acceptance
+		// no longer leaves, review before the board gained the validating
+		// lane (ADR-0394), was the acceptance of the board it was accepted
+		// on. The archive is not edited, so it is not reported (S-1013).
+		if !follows && it.Archived && flow.Kind(tr.To) == workflow.KindAccepted && flow.Kind(prevState) == workflow.KindWaiting {
+			prevState = tr.To
+			continue
+		}
 		if !follows && via != "" && flow.Kind(tr.To) == workflow.KindAccepted && flow.Kind(prevState) == workflow.KindActive {
 			c.add(Error, "item.sequence", p, keyLine(p, "transitions"), "transitions[%d]: a %s must go through %s before %s", i, it.Type, via, tr.To)
 		} else if !follows && !cascaded {

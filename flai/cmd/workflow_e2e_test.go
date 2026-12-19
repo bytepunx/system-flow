@@ -244,8 +244,9 @@ func TestWorkflowE2EAStateAddedInTheTemplatesWorkflowFileIsFollowed(t *testing.T
 		if err != nil {
 			t.Fatalf("the template renders no workflow file: %v", err)
 		}
-		// the fixture is the template's board with testing added: the same
-		// states otherwise, in the same order, with the same kinds
+		// the fixture is the template's board without its validating lane,
+		// the baseline, with testing added: the same states otherwise, in
+		// the same order, with the same kinds (S-1013)
 		base, prob := workflow.Parse("design/workflows/board.md", string(rendered))
 		if prob != nil {
 			t.Fatalf("the template's workflow file: %s", prob)
@@ -262,14 +263,17 @@ func TestWorkflowE2EAStateAddedInTheTemplatesWorkflowFileIsFollowed(t *testing.T
 		}
 		var want []string
 		for _, s := range base.States {
-			want = append(want, s.Name+"/"+s.Kind)
+			if s.Name != e2eTemplateLane {
+				want = append(want, s.Name+"/"+s.Kind)
+			}
 		}
 		if !slices.Equal(rest, want) {
-			t.Errorf("the fixture's states but testing are %v; the template's are %v", rest, want)
+			t.Errorf("the fixture's states but testing are %v; the template's but its lane are %v", rest, want)
 		}
 		if err := os.WriteFile(file, board, 0o644); err != nil {
 			t.Fatal(err)
 		}
+		e2eDropTheTemplatesLaneLimit(t, p.root)
 
 		repo, err := workitem.Open(p.root)
 		if err != nil {
@@ -562,4 +566,27 @@ func TestWorkflowE2EAStateAddedInTheTemplatesWorkflowFileIsFollowed(t *testing.T
 		}
 		report("stats.get", string(got.Data))
 	})
+}
+
+// e2eTemplateLane is the validating lane the template's board has after
+// review (ADR-0394), which a fixture board made from the baseline lacks.
+const e2eTemplateLane = "validating"
+
+// e2eDropTheTemplatesLaneLimit takes the lane's limit out of the rendered
+// project's wip/kanban/board.md, once a fixture board without the lane took
+// the place of the template's, so that no limit names a state it lacks.
+func e2eDropTheTemplatesLaneLimit(t *testing.T, root string) {
+	t.Helper()
+	path := filepath.Join(root, "wip", "kanban", "board.md")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	limit := "  " + e2eTemplateLane + ": 1\n"
+	if !strings.Contains(string(data), limit) {
+		t.Fatalf("the template's wip/kanban/board.md sets no %q", limit)
+	}
+	if err := os.WriteFile(path, []byte(strings.Replace(string(data), limit, "", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
 }
