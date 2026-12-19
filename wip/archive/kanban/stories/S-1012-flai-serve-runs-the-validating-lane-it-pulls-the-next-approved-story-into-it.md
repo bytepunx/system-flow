@@ -74,15 +74,21 @@ usage:
           cache_write: 651102
           cost: 13.227
     - kind: orchestrator
-      seconds: 175
+      seconds: 254
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 92
-          output: 592
-          cache_read: 3422535
-          cache_write: 427693
-          cost: 1.412
+          input: 108
+          output: 744
+          cache_read: 3979947
+          cache_write: 526361
+          cost: 1.6533
+        - model: claude-sonnet-5-5
+          input: 4
+          output: 28
+          cache_read: 13993
+          cache_write: 40007
+          cost: 0.0456
 cost_of_delay:
   value: 195.35
   by: planner-S-1012
