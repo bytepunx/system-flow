@@ -1,12 +1,13 @@
 ---
 title: Active streams
-updated: 2026-12-19T04:31:24Z
+updated: 2026-12-19T04:31:46Z
 ---
 
 # Active streams
 
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
+| [S-1014](S-1014.md) | Compare rework, lead time, and throughput in the weeks before and after the validating lane, and recommend keeping, changing, or dropping it | in-progress | agent-S-1014 | 2026-12-19T04:31:46Z |
 
 ## Strategic agents
 

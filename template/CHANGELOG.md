@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.87 - 2026-12-19
+
+- S-1013 The template and this repository's board gain the validating lane with a limit of 1, and the dashboard's board and review page show it (patch).
 - S-1013 The template's board gains the validating lane after review, with the WIP limit 1: `design/workflows/board.md` has the state `validating`, the acceptance leaves from it alone, and `wip/kanban/board.md` sets its limit. `flai upgrade` keeps your project's own `design/workflows/board.md` and says once that the template's board gained the lane; carry it over in a story (minor, ADR-0394).
 - S-1013 `work-management.md`'s rule on an `overlapped` change names a story in progress. A story in `review` still gets the change, and where `design/workflows/board.md` has the validating lane its agent does nothing with it and runs no `flai stream sync` while the story waits: the lane rebases and verifies the story over main at its turn, and sends it back when that fails. `flai upgrade` brings the rule (patch, ADR-0394).
 
