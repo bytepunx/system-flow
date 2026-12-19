@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-19T19:52:56Z
+updated: 2026-12-19T19:52:59Z
 ---
 
 # Active streams
@@ -8,6 +8,7 @@ updated: 2026-12-19T19:52:56Z
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
 | [S-1014](S-1014.md) | Compare rework, lead time, and throughput in the weeks before and after the validating lane, and recommend keeping, changing, or dropping it | in-progress | agent-S-1014 | 2026-12-19T04:35:29Z |
+| [S-1015](S-1015.md) | An ADR fixes how an assisted template upgrade runs on its own branch, with a merge agent and a review page, and settles its choices with the operator | in-progress | agent-S-1015 | 2026-12-19T19:52:59Z |
 
 ## Strategic agents
 
