@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:39Z
-updated: 2026-12-19T01:36:35Z
+updated: 2026-12-19T04:31:24Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go]
@@ -52,10 +52,10 @@ usage:
 draft: true
 forecast:
   duration: 1h
-  delivery: 2026-12-19T18:08:00Z
-  basis: "Its own forecast of 1h; 11th in the pull order with an in-progress limit of 2, behind S-1013, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002 and S-1003."
+  delivery: 2026-12-19T17:40:00Z
+  basis: "Its own forecast of 1h; 10th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002 and S-1003."
   by: flai
-  at: 2026-12-19T01:36:35Z
+  at: 2026-12-19T04:31:24Z
 ---
 # S-1004 task_done runs the steps its story role's loop names, in an order flai check validates, with today's as the baseline
 

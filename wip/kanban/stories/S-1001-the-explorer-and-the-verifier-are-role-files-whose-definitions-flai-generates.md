@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:08:57Z
-updated: 2026-12-19T01:36:35Z
+updated: 2026-12-19T04:31:24Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions, go]
@@ -46,10 +46,10 @@ usage:
 draft: true
 forecast:
   duration: 1h34m
-  delivery: 2026-12-19T15:59:00Z
-  basis: "Its own forecast of 1h34m; 8th in the pull order with an in-progress limit of 2, behind S-1013, S-1014, S-0241, S-0997, S-0998, S-0999 and S-1000."
+  delivery: 2026-12-19T15:32:00Z
+  basis: "Its own forecast of 1h34m; 7th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-0997, S-0998, S-0999 and S-1000."
   by: flai
-  at: 2026-12-19T01:36:35Z
+  at: 2026-12-19T04:31:24Z
 ---
 # S-1001 The explorer and the verifier are role files whose definitions flai generates, and the story role names the sub-agents it may hand work to
 
