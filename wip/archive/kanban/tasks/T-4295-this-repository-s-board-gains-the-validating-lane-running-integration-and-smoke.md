@@ -3,15 +3,36 @@ id: T-4295
 type: task
 nature: feature
 title: This repository's board gains the validating lane, running integration and smoke for the stories whose paths select them
-status: backlog
+status: done
 parent: S-1013
 owner: alex
 created: 2026-12-18T00:38:30Z
-updated: 2026-12-18T00:38:30Z
-transitions: []
+updated: 2026-12-19T02:45:27Z
+transitions:
+  - to: ready
+    at: 2026-12-19T01:39:17Z
+    by: agent-S-1013
+  - to: in-progress
+    at: 2026-12-19T01:39:17Z
+    by: agent-S-1013
+  - to: done
+    at: 2026-12-19T02:45:27Z
+    by: agent-S-1013
 stream: S-1013
 tags: [template]
 touches: [design/workflows/board.md, design/workflows/README.md]
+usage:
+  source: log
+  seconds: 3970
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 263
+      output: 13525
+      cache_read: 2354772
+      cache_write: 100339
+      cost: 1.31
 ---
 # T-4295 This repository's board gains the validating lane, running integration and smoke for the stories whose paths select them
 

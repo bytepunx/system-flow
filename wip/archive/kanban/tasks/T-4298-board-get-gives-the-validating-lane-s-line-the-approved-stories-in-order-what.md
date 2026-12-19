@@ -3,15 +3,36 @@ id: T-4298
 type: task
 nature: feature
 title: "board.get gives the validating lane's line: the approved stories in order, what holds each, and the last send-back out of the lane with its cause and log"
-status: backlog
+status: done
 parent: S-1013
 owner: alex
 created: 2026-12-18T00:38:48Z
-updated: 2026-12-18T00:38:48Z
-transitions: []
+updated: 2026-12-19T02:13:02Z
+transitions:
+  - to: ready
+    at: 2026-12-19T01:39:18Z
+    by: agent-S-1013
+  - to: in-progress
+    at: 2026-12-19T01:39:18Z
+    by: agent-S-1013
+  - to: done
+    at: 2026-12-19T02:13:02Z
+    by: agent-S-1013
 stream: S-1013
 tags: [cli, dashboard]
 touches: [flai/internal/hostapi/lane.go, flai/internal/hostapi/lane_test.go, flai/internal/hostapi/hostapi.go]
+usage:
+  source: log
+  seconds: 2024
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 828
+      output: 42601
+      cache_read: 7416731
+      cache_write: 316034
+      cost: 4.126
 ---
 # T-4298 board.get gives the validating lane's line: the approved stories in order, what holds each, and the last send-back out of the lane with its cause and log
 

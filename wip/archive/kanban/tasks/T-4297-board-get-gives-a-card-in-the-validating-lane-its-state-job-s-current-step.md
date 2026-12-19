@@ -3,15 +3,36 @@ id: T-4297
 type: task
 nature: feature
 title: "board.get gives a card in the validating lane its state job's current step: rebase, suites, cluster, or landing"
-status: backlog
+status: done
 parent: S-1013
 owner: alex
 created: 2026-12-18T00:38:41Z
-updated: 2026-12-18T00:38:41Z
-transitions: []
+updated: 2026-12-19T02:59:00Z
+transitions:
+  - to: ready
+    at: 2026-12-19T01:39:18Z
+    by: agent-S-1013
+  - to: in-progress
+    at: 2026-12-19T01:39:18Z
+    by: agent-S-1013
+  - to: done
+    at: 2026-12-19T02:59:00Z
+    by: agent-S-1013
 stream: S-1013
 tags: [cli, dashboard]
-touches: [flai/internal/hostapi/board_rebase.go, flai/internal/hostapi/board_rebase_test.go]
+touches: [flai/internal/hostapi/board_rebase.go, flai/internal/hostapi/board_rebase_test.go, flai/internal/workitem/boardview.go]
+usage:
+  source: log
+  seconds: 4782
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 517
+      output: 26584
+      cache_read: 4628256
+      cache_write: 197214
+      cost: 2.5748
 ---
 # T-4297 board.get gives a card in the validating lane its state job's current step: rebase, suites, cluster, or landing
 

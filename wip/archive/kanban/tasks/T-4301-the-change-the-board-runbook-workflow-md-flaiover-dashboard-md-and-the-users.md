@@ -3,16 +3,37 @@ id: T-4301
 type: task
 nature: feature
 title: The change-the-board runbook, workflow.md, flaiover-dashboard.md, and the users' guides describe the validating lane as built
-status: backlog
+status: done
 parent: S-1013
 owner: alex
 created: 2026-12-18T00:39:20Z
-updated: 2026-12-18T00:39:20Z
-transitions: []
+updated: 2026-12-19T03:16:59Z
+transitions:
+  - to: ready
+    at: 2026-12-19T03:09:37Z
+    by: agent-S-1013
+  - to: in-progress
+    at: 2026-12-19T03:09:37Z
+    by: agent-S-1013
+  - to: done
+    at: 2026-12-19T03:16:59Z
+    by: agent-S-1013
 stream: S-1013
 tags: [template, dashboard, cli]
 touches: [docs/operators/runbooks/change-the-board.md, design/system/workflow.md, design/system/flaiover-dashboard.md, docs/users/flaiover.md, docs/users/flai.md]
-after: [T-4294, T-4295, T-4296, T-4299, T-4300]
+after: [T-4294, T-4295, T-4296, T-4299, T-4300, T-4308, T-4309]
+usage:
+  source: log
+  seconds: 442
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 974
+      output: 50108
+      cache_read: 8723740
+      cache_write: 371727
+      cost: 4.8532
 ---
 # T-4301 The change-the-board runbook, workflow.md, flaiover-dashboard.md, and the users' guides describe the validating lane as built
 

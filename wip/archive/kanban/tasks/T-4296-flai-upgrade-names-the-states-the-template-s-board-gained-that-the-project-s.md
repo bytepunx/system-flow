@@ -3,15 +3,36 @@ id: T-4296
 type: task
 nature: improvement
 title: flai upgrade names the states the template's board gained that the project's board lacks, once per change, and never writes the project's file
-status: backlog
+status: done
 parent: S-1013
 owner: alex
 created: 2026-12-18T00:38:35Z
-updated: 2026-12-18T00:38:55Z
-transitions: []
+updated: 2026-12-19T02:12:28Z
+transitions:
+  - to: ready
+    at: 2026-12-19T01:39:17Z
+    by: agent-S-1013
+  - to: in-progress
+    at: 2026-12-19T01:39:17Z
+    by: agent-S-1013
+  - to: done
+    at: 2026-12-19T02:12:28Z
+    by: agent-S-1013
 stream: S-1013
 tags: [cli, template]
 touches: [flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go]
+usage:
+  source: log
+  seconds: 1991
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 125
+      output: 6422
+      cache_read: 1117996
+      cache_write: 47639
+      cost: 0.622
 ---
 # T-4296 flai upgrade names the states the template's board gained that the project's board lacks, once per change, and never writes the project's file
 

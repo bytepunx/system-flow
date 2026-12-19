@@ -3,16 +3,37 @@ id: T-4300
 type: task
 nature: feature
 title: The review page shows whether a story is approved and its place in the lane's line or what holds it, and the cause and log of a send-back out of the lane
-status: backlog
+status: done
 parent: S-1013
 owner: alex
 created: 2026-12-18T00:39:09Z
-updated: 2026-12-18T00:39:09Z
-transitions: []
+updated: 2026-12-19T02:59:24Z
+transitions:
+  - to: ready
+    at: 2026-12-19T02:45:42Z
+    by: agent-S-1013
+  - to: in-progress
+    at: 2026-12-19T02:45:42Z
+    by: agent-S-1013
+  - to: done
+    at: 2026-12-19T02:59:24Z
+    by: agent-S-1013
 stream: S-1013
 tags: [dashboard]
-touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, design/components/flaiover/src/lib/components/MergeQueue.examples.json, "flaiover/src/routes/review/[id]/+page.svelte"]
+touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts]
 after: [T-4298]
+usage:
+  source: log
+  seconds: 822
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 478
+      output: 24588
+      cache_read: 4280785
+      cache_write: 182408
+      cost: 2.3815
 ---
 # T-4300 The review page shows whether a story is approved and its place in the lane's line or what holds it, and the cause and log of a send-back out of the lane
 

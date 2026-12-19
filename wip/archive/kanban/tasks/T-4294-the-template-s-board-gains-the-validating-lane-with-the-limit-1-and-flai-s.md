@@ -3,15 +3,36 @@ id: T-4294
 type: task
 nature: feature
 title: The template's board gains the validating lane with the limit 1, and flai's embedded baseline follows as S-1008's ADR decides
-status: backlog
+status: done
 parent: S-1013
 owner: alex
 created: 2026-12-18T00:38:22Z
-updated: 2026-12-18T00:38:22Z
-transitions: []
+updated: 2026-12-19T02:45:17Z
+transitions:
+  - to: ready
+    at: 2026-12-19T01:39:16Z
+    by: agent-S-1013
+  - to: in-progress
+    at: 2026-12-19T01:39:16Z
+    by: agent-S-1013
+  - to: done
+    at: 2026-12-19T02:45:17Z
+    by: agent-S-1013
 stream: S-1013
 tags: [template, cli]
-touches: [template/root/design/workflows/board.md, template/root/wip/kanban/board.md.tmpl, template/CHANGELOG.md, flai/internal/workflow/baseline/board.md, flai/internal/workflow/baseline_test.go, flai/cmd/lane_template_test.go, design/system/template.md]
+touches: [template/root/design/workflows/board.md, template/root/wip/kanban/board.md.tmpl, template/CHANGELOG.md, flai/internal/workflow/baseline_test.go, flai/cmd/lane_template_test.go, design/system/template.md, flai/cmd/workflow_e2e_test.go, flai/cmd/suites_e2e_test.go, flai/internal/check/check_items.go, flai/internal/check/sequence_test.go, flai/internal/serve/suites_e2e_test.go, flai/internal/workflow/lane_test.go]
+usage:
+  source: log
+  seconds: 3961
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 757
+      output: 38978
+      cache_read: 6785973
+      cache_write: 289157
+      cost: 3.7751
 ---
 # T-4294 The template's board gains the validating lane with the limit 1, and flai's embedded baseline follows as S-1008's ADR decides
 

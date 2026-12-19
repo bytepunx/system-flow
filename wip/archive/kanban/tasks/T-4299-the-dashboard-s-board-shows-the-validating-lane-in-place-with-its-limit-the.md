@@ -3,16 +3,37 @@ id: T-4299
 type: task
 nature: feature
 title: The dashboard's board shows the validating lane in place with its limit, the card in it names its job's current step, and an approved review card shows its approval
-status: backlog
+status: done
 parent: S-1013
 owner: alex
 created: 2026-12-18T00:39:02Z
-updated: 2026-12-18T00:40:38Z
-transitions: []
+updated: 2026-12-19T03:09:06Z
+transitions:
+  - to: ready
+    at: 2026-12-19T02:59:30Z
+    by: agent-S-1013
+  - to: in-progress
+    at: 2026-12-19T02:59:31Z
+    by: agent-S-1013
+  - to: done
+    at: 2026-12-19T03:09:06Z
+    by: agent-S-1013
 stream: S-1013
 tags: [dashboard]
 touches: [flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, design/components/flaiover/src/lib/components/BoardCard.examples.json, flaiover/src/lib/server/board.ts, flaiover/src/routes/board/board.svelte.test.ts, flaiover/src/lib/server/lane.test.ts]
 after: [T-4297, T-4298]
+usage:
+  source: log
+  seconds: 575
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 796
+      output: 40945
+      cache_read: 7128423
+      cache_write: 303749
+      cost: 3.9657
 ---
 # T-4299 The dashboard's board shows the validating lane in place with its limit, the card in it names its job's current step, and an approved review card shows its approval
 

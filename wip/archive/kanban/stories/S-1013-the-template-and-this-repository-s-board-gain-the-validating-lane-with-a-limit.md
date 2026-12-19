@@ -3,11 +3,11 @@ id: S-1013
 type: story
 nature: feature
 title: The template and this repository's board gain the validating lane with a limit of 1, and the dashboard's board and review page show it
-status: in-progress
+status: done
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:57:32Z
-updated: 2026-12-19T01:36:52Z
+updated: 2026-12-19T04:31:23Z
 transitions:
   - to: ready
     at: 2026-12-18T18:01:33Z
@@ -15,9 +15,15 @@ transitions:
   - to: in-progress
     at: 2026-12-19T01:36:52Z
     by: agent-S-1013
+  - to: review
+    at: 2026-12-19T04:07:20Z
+    by: agent-S-1013
+  - to: done
+    at: 2026-12-19T04:31:23Z
+    by: alex
 tags: [cli, dashboard, template]
 topics: [workflow, acceptance, merge-queue, metrics]
-touches: [design/workflows/board.md, template/root/design/workflows/board.md, template/root/wip/kanban/board.md.tmpl, template/CHANGELOG.md, docs/operators/runbooks/change-the-board.md, design/system/workflow.md, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, flaiover/src/routes/review, design/system/flaiover-dashboard.md, design/workflows/README.md, flai/internal/workflow/baseline/board.md, flai/internal/workflow/baseline_test.go, flai/cmd/lane_template_test.go, design/system/template.md, flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, flai/internal/hostapi/board_rebase.go, flai/internal/hostapi/board_rebase_test.go, flai/internal/hostapi/lane.go, flai/internal/hostapi/lane_test.go, flai/internal/hostapi/hostapi.go, flaiover/src/lib/server/board.ts, flaiover/src/lib/server/lane.test.ts, flaiover/src/routes/board/board.svelte.test.ts, design/components/flaiover/src/lib/components/BoardCard.examples.json, design/components/flaiover/src/lib/components/MergeQueue.examples.json, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, "flaiover/src/routes/review/[id]/+page.svelte", docs/users/flaiover.md, docs/users/flai.md]
+touches: [design/workflows/board.md, template/root/design/workflows/board.md, template/root/wip/kanban/board.md.tmpl, template/CHANGELOG.md, docs/operators/runbooks/change-the-board.md, design/system/workflow.md, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, design/system/flaiover-dashboard.md, design/workflows/README.md, flai/internal/workflow/baseline/board.md, flai/internal/workflow/baseline_test.go, flai/cmd/lane_template_test.go, design/system/template.md, flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, flai/internal/hostapi/board_rebase.go, flai/internal/hostapi/board_rebase_test.go, flai/internal/hostapi/lane.go, flai/internal/hostapi/lane_test.go, flai/internal/hostapi/hostapi.go, flaiover/src/lib/server/board.ts, flaiover/src/lib/server/lane.test.ts, flaiover/src/routes/board/board.svelte.test.ts, design/components/flaiover/src/lib/components/BoardCard.examples.json, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, docs/users/flaiover.md, docs/users/flai.md, flai/internal/check/check_workflow.go, flai/internal/check/workflow_test.go, flai/cmd/suites_e2e_test.go, flai/cmd/workflow_e2e_test.go, flai/internal/check/check_items.go, flai/internal/check/sequence_test.go, flai/internal/serve/suites_e2e_test.go, flai/internal/workflow/lane_test.go, flai/internal/workitem/boardview.go, design/conventions/work-management.md, template/root/design/conventions/work-management.md, flai/internal/workitem/board.go, flai/internal/workitem/boardview_test.go]
 after: [S-1012, S-1009]
 agent:
   harness: claude-code
@@ -25,9 +31,28 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 9054
+  priced_by: harness
+  turns:
+    - day: 2026-12-19
+      ceremony: 7
+      test_runs: 1
+      hand_edits: 1
+      work: 134
+  subagents:
+    - type: general-purpose
+      runs: 10
+      calls: 361
+      cost: 19.5013
+      last: 2026-12-19T03:09:55Z
+  models:
+    - model: claude-opus-5-5
+      input: 6569
+      output: 338080
+      cache_read: 58859426
+      cache_write: 2508057
+      cost: 32.7444
   strategic:
     - kind: planner
       seconds: 713
@@ -46,15 +71,15 @@ usage:
           cache_write: 312787
           cost: 5.4363
     - kind: orchestrator
-      seconds: 123
+      seconds: 148
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 37
-          output: 264
-          cache_read: 1503168
-          cache_write: 159355
-          cost: 0.6097
+          input: 53
+          output: 392
+          cache_read: 2043485
+          cache_write: 268340
+          cost: 0.8486
 forecast:
   duration: 3h
   delivery: 2026-12-19T04:59:00Z
@@ -73,12 +98,12 @@ A new project, and this one, have the lane: review, then validating with a limit
 
 ## Acceptance criteria
 
-- [ ] `template/root/design/workflows/board.md` and this repository's `design/workflows/board.md` have the lane as S-1008's ADR decides: a `validating` state of the `waiting` kind with `limit: true` after review, its `runs` (the slow suites and the cluster's steps; for this repository `integration` and `smoke` for stories whose paths select them, as the `when` on today's acceptance does), the `accept` transition leaving from it, and its `send-back` transition. The template's `wip/kanban/board.md` gives it the limit 1.
-- [ ] Whether flai's embedded baseline gains the lane is as the ADR decides. Either way, `flai upgrade` never changes a project's own file (ADR-0307 §4), and says once that the template's board gained the lane.
-- [ ] `flai check --strict` passes on the template and on this repository with the lane. `flai board limit validating 2` sets the limit, and the board, `board.get`, and the dashboard show it.
-- [ ] The dashboard's board shows the lane in place, with its limit, and on the card in it the job's current step (rebase, suites, cluster, landing). The review page shows whether a story is approved and its place in line, or what holds it, and for a story sent back from the lane, the cause and the log.
-- [ ] `docs/operators/runbooks/change-the-board.md` has a section on the lane: what it does, how to set its limit, what a limit above 1 trades away, and how to take it out again. `design/system/workflow.md` and `design/system/flaiover-dashboard.md` describe it as built.
-- [ ] The change to this repository's `design/workflows/board.md` is accepted by the operator alone (ADR-0301 §7). Before acceptance, the story's Notes record that S-1009's `rework` section has at least two whole weeks of figures from before the lane.
+- [x] `template/root/design/workflows/board.md` and this repository's `design/workflows/board.md` have the lane as S-1008's ADR decides: a `validating` state of the `waiting` kind with `limit: true` after review, its `runs` (the slow suites and the cluster's steps; for this repository `integration` and `smoke` for stories whose paths select them, as the `when` on today's acceptance does), the `accept` transition leaving from it, and its `send-back` transition. The template's `wip/kanban/board.md` gives it the limit 1.
+- [x] Whether flai's embedded baseline gains the lane is as the ADR decides. Either way, `flai upgrade` never changes a project's own file (ADR-0307 §4), and says once that the template's board gained the lane.
+- [x] `flai check --strict` passes on the template and on this repository with the lane. `flai board limit validating 2` sets the limit, and the board, `board.get`, and the dashboard show it.
+- [x] The dashboard's board shows the lane in place, with its limit, and on the card in it the job's current step (rebase, suites, cluster, landing). The review page shows whether a story is approved and its place in line, or what holds it, and for a story sent back from the lane, the cause and the log.
+- [x] `docs/operators/runbooks/change-the-board.md` has a section on the lane: what it does, how to set its limit, what a limit above 1 trades away, and how to take it out again. `design/system/workflow.md` and `design/system/flaiover-dashboard.md` describe it as built.
+- [x] The change to this repository's `design/workflows/board.md` is accepted by the operator alone (ADR-0301 §7). Before acceptance, the story's Notes record that S-1009's `rework` section has at least two whole weeks of figures from before the lane.
 
 ## Tasks
 - T-4294 The template's board gains the validating lane with the limit 1, and flai's embedded baseline follows as S-1008's ADR decides
@@ -89,6 +114,9 @@ A new project, and this one, have the lane: review, then validating with a limit
 - T-4299 The dashboard's board shows the validating lane in place with its limit, the card in it names its job's current step, and an approved review card shows its approval
 - T-4300 The review page shows whether a story is approved and its place in the lane's line or what holds it, and the cause and log of a send-back out of the lane
 - T-4301 The change-the-board runbook, workflow.md, flaiover-dashboard.md, and the users' guides describe the validating lane as built
+- T-4308 flai check advises that the merge queue's keys do nothing while the workflow has the validating lane
+- T-4309 work-management.md's rule on the overlapped notice names a story in progress, and a story waiting for the lane does nothing with it
+- T-4310 flai board gives the validating lane the limit 1 when wip/kanban/board.md sets none, as flai serve does
 
 ## Notes
 
@@ -151,6 +179,19 @@ Figures:
 
 - Forecast: 3h, raised from `flai forecast`'s 1h23m (size 42). Eight tasks span four flai packages, two flaiover components with their server and tests, the template, and five documents. The close-out runs `template`, `integration`, `smoke`, and `flaiover`, about 17 minutes. S-1012, of like size, is forecast at 3h. Delivery is `flai forecast`'s 2026-12-19T04:58Z plus the 1h37m added.
 - Cost of delay: no value yet. Neither S-1013 nor E-0041 has inputs, so `flai cod` cannot work one out. TH-1540 already asks the operator for an input on E-0041 and recommends `time_lost_per_cycle: 4h`, so no second question is asked here. Once the input is set, the value is written on the next plan.
+
+### The weeks before the lane (criterion 6)
+
+Read by agent-S-1013 on 2026-12-19, before this repository's board gained the lane, with the installed flai 1.128.0, `flai stats --json`, whose `rework` section reads the host's serve journal. Four whole weeks before the lane have figures, more than the two criterion 6 asks:
+
+| Week | Landed | Revalidations | Send-backs | Job time |
+|------|--------|---------------|------------|----------|
+| 2026-W47 | 4 | 7 | 4, all `conflict` | 2107 s |
+| 2026-W48 | 31 | 4 | 1, `conflict` | 2287 s |
+| 2026-W49 | 13 | 0 | 0 | 0 s |
+| 2026-W50 | 81 | 22 (18 by flai) | 2, `conflict` | 9725 s |
+
+2026-W51, the week the lane goes in, is not whole yet. The tree's flai, run through `scripts/flai.sh` with `.flai-cache/config.json`, reads no serve journal, so it reports the landings and send-backs and no revalidations; S-1014 reads the figures with the host's flai.
 
 ### From S-1012
 
