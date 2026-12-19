@@ -1514,3 +1514,125 @@ describe("a lane's runs below its title (S-0814)", () => {
 		});
 	});
 });
+
+// S-1013: the validating lane, a state of the waiting kind with a WIP limit after review, is laid out
+// in place with its limit, offers its limit in its lane menu as any limited state does (S-0756), and
+// its card names its state job's step; an approved story in review says who approved it and its
+// place in the line, which board.ts puts on its card from board.get's lane.
+describe('a board for a workflow with the validating lane (S-1013)', () => {
+	let c: ReturnType<typeof mount> | undefined;
+	const story = (id: string, status: string, more: object = {}) => ({
+		id,
+		type: 'story',
+		title: id,
+		nature: 'feature',
+		status,
+		blocked: false,
+		age_seconds: 0,
+		...more
+	});
+	const validating = {
+		name: 'validating',
+		title: 'Validating',
+		kind: 'waiting',
+		wip_limit: 2,
+		takes_limit: true,
+		runs: { suites: { names: ['integration', 'smoke'] }, kluster: ['deploy', 'checks'] }
+	};
+	const lanes = [...baselineFlow.lanes.slice(0, 4), validating, ...baselineFlow.lanes.slice(4)];
+	beforeEach(() => {
+		resetForTests();
+		vi.stubGlobal('WebSocket', FakeWebSocket);
+		localStorage.clear();
+		for (const t of itemTypes) boardTypes.set(t, true);
+		boardNatures.shown = new BoardNatures().shown;
+		api.mockImplementation(async (url: string) => {
+			if (url === '/api/board')
+				return answer({
+					lanes,
+					transitions: baselineFlow.transitions,
+					wip_limits: { ready: 5, 'in-progress': 2, review: 3, validating: 2 },
+					order: [],
+					writable: true,
+					columns: {
+						review: [
+							story('S-0002', 'review', {
+								approval: {
+									lane: 'validating',
+									by: 'olive',
+									at: '2026-12-18T09:00:00Z',
+									place: 1,
+									eligible: true
+								}
+							}),
+							story('S-0003', 'review')
+						],
+						validating: [
+							story('S-0001', 'validating', {
+								lane_step: { step: 'suites', name: 'integration', job: 'st-1' }
+							})
+						]
+					}
+				});
+			if (url === '/api/publish') return answer({ plans: [], push_enabled: false });
+			return answer({ enabled: false });
+		});
+	});
+	afterEach(() => {
+		if (c) unmount(c);
+		c = undefined;
+		api.mockReset();
+		vi.unstubAllGlobals();
+		document.body.innerHTML = '';
+		localStorage.clear();
+		laneCollapse.setLanes(baselineFlow.lanes);
+		laneCollapse.open = new LaneCollapse(baselineFlow.lanes).open;
+	});
+	const open = async () => {
+		c = mount(BoardPage, { target: document.body });
+		await settle();
+	};
+	const lane = (name: string) => document.querySelector<HTMLElement>(`[data-lane="${name}"]`)!;
+	const labels = () => {
+		const items = document.querySelectorAll('[data-testid="lane-menu"] [role="menuitem"]');
+		return [...items].map((b) => b.textContent!.trim());
+	};
+
+	it('lays validating out between review and done, with its WIP count against its limit', async () => {
+		await open();
+		const shown = [...document.querySelectorAll<HTMLElement>('section[data-lane]')];
+		expect(shown.map((l) => l.dataset.lane)).toEqual([
+			'backlog',
+			'ready',
+			'in-progress',
+			'review',
+			'validating',
+			'done',
+			'cancelled'
+		]);
+		const heading = lane('validating').querySelector('h2')!.textContent!.replace(/\s+/g, ' ');
+		expect(heading).toContain('Validating');
+		expect(heading).toContain('1/2');
+	});
+
+	it('offers the limit in its lane menu, as for any limited state', async () => {
+		await open();
+		lane('validating').dispatchEvent(
+			new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 })
+		);
+		flushSync();
+		expect(labels()).toContain('Change WIP limit…');
+	});
+
+	it('names the step of the card in the lane, and the approval and place of the approved card in review', async () => {
+		await open();
+		const inLane = lane('validating').querySelector('[data-testid="lane-step"]')!;
+		expect(inLane.textContent).toBe('running integration');
+		const card = (id: string) => document.querySelector(`a[data-id="${id}"]`)!;
+		expect(card('S-0002').querySelector('[data-testid="approval"]')!.textContent).toBe(
+			'approved by olive, 1st in line'
+		);
+		expect(card('S-0003').querySelector('[data-testid="approval"]')).toBeNull();
+		expect(card('S-0003').querySelector('[data-testid="lane-step"]')).toBeNull();
+	});
+});

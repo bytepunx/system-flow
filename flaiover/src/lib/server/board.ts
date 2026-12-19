@@ -4,9 +4,12 @@ import type { TaskSummary } from '$lib/taskplan';
 import type { Share } from '$lib/activity';
 import type { MergeQueueState } from '$lib/components/MergeQueue.svelte';
 import type { Lane, Move } from '$lib/lanes';
+import type { LaneView } from '$lib/review';
 import type {
+	CardApproval,
 	CardCloseOut,
 	CardJob,
+	CardLaneStep,
 	CardRebase,
 	StorySummary
 } from '$lib/components/BoardCard.svelte';
@@ -43,6 +46,11 @@ export type Card = {
 	deploy?: CardJob;
 	/** A story's running checks run (ADR-0357 §1); absent when none runs. */
 	checks?: CardJob;
+	/** The step of its state job a story in the validating lane is on (S-1013); absent otherwise. */
+	lane_step?: CardLaneStep;
+	/** An approved story's turn in the validating lane's line, from the board's lane, on its card in
+	 * the state before the lane (S-1013); absent otherwise. */
+	approval?: CardApproval;
 };
 
 export type Board = {
@@ -56,12 +64,23 @@ export type Board = {
 	columns: Record<string, Card[]>;
 	/** The merge queue beside the board (S-0398); absent from an older flai or when flai could not read it. */
 	queue?: MergeQueueState;
+	/** The validating lane (S-1013); absent where the workflow has none, and from an older flai. */
+	lane?: LaneView;
 };
 
 /** A card as flai's board.get gives it (internal/workitem BoardCard). */
 type FlaiCard = Omit<
 	Card,
-	'age_seconds' | 'tasks' | 'shared' | 'rebase' | 'stories' | 'closeout' | 'deploy' | 'checks'
+	| 'age_seconds'
+	| 'tasks'
+	| 'shared'
+	| 'rebase'
+	| 'stories'
+	| 'closeout'
+	| 'deploy'
+	| 'checks'
+	| 'lane_step'
+	| 'approval'
 > & {
 	age_in_column_seconds: number;
 	tasks?: TaskSummary | null;
@@ -71,6 +90,7 @@ type FlaiCard = Omit<
 	closeout?: CardCloseOut | null;
 	deploy?: CardJob | null;
 	checks?: CardJob | null;
+	lane_step?: CardLaneStep | null;
 };
 type FlaiBoard = {
 	lanes: Lane[] | null;
@@ -79,13 +99,16 @@ type FlaiBoard = {
 	wip_limits: Record<string, number>;
 	order: string[] | null;
 	queue?: MergeQueueState | null;
+	lane?: LaneView | null;
 };
 
 /**
  * The board is flai's: its lanes, the moves between them, limits, pull order, and the order of the
  * ordered lanes come from board.get over the channel (S-0073, S-0753), the same code as flai board.
  * Age is counted from entered_at here so that `now` means the same thing it always did to callers
- * and tests.
+ * and tests. The validating lane, where the workflow has one, is passed on as board.get gives it,
+ * and each approved story in its line carries its turn on its card in the state before the lane, so
+ * that the card can say it (S-1013).
  */
 export async function board(repo: Repo, now = new Date()): Promise<Board> {
 	// Kept until flai says a file changed, like everything else asked: the board's one moving part,
@@ -93,6 +116,18 @@ export async function board(repo: Repo, now = new Date()): Promise<Board> {
 	const b = await repo.boardView<FlaiBoard>();
 	const lanes = b.lanes ?? [];
 	const columns: Record<string, Card[]> = Object.fromEntries(lanes.map((l) => [l.name, []]));
+	const lane = b.lane ?? undefined;
+	const turns = new Map((lane?.line ?? []).map((t) => [t.story, t]));
+	// an approved story's turn, on its card while it waits in the state before the lane
+	const approval = (c: FlaiCard): { approval?: CardApproval } => {
+		const t = lane && c.type === 'story' && c.status === lane.approve ? turns.get(c.id) : undefined;
+		if (!lane || !t) return {};
+		const reasons = t.reasons?.length ? { reasons: t.reasons } : {};
+		const { by, at } = t.approved;
+		return {
+			approval: { lane: lane.state, by, at, place: t.place, eligible: t.eligible, ...reasons }
+		};
+	};
 	for (const [state, cards] of Object.entries(b.columns ?? {})) {
 		columns[state] = (cards ?? []).map((c) => ({
 			id: c.id,
@@ -114,7 +149,9 @@ export async function board(repo: Repo, now = new Date()): Promise<Board> {
 			...(c.stories ? { stories: c.stories } : {}),
 			...(c.closeout ? { closeout: c.closeout } : {}),
 			...(c.deploy ? { deploy: c.deploy } : {}),
-			...(c.checks ? { checks: c.checks } : {})
+			...(c.checks ? { checks: c.checks } : {}),
+			...(c.lane_step ? { lane_step: c.lane_step } : {}),
+			...approval(c)
 		}));
 	}
 	return {
@@ -125,6 +162,7 @@ export async function board(repo: Repo, now = new Date()): Promise<Board> {
 		// flai on the host does the writing (S-0075): a board that could be read can be written.
 		writable: true,
 		columns,
-		...(b.queue ? { queue: b.queue } : {})
+		...(b.queue ? { queue: b.queue } : {}),
+		...(lane ? { lane } : {})
 	};
 }

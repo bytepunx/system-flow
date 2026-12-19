@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount, type ComponentProps } from 'svelte';
 import BoardCard from './BoardCard.svelte';
 import { addedStateFlow, baselineFlow } from '$lib/lanes.fixture';
+import { localTime } from '$lib/localtime';
+import type { Flow } from '$lib/lanes';
 
 vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string>) =>
@@ -18,6 +20,16 @@ const base = {
 };
 
 type Props = ComponentProps<typeof BoardCard>;
+
+/** The baseline with the validating lane, of the waiting kind, between review and done (S-1013). */
+const validatingFlow: Flow = {
+	lanes: [
+		...baselineFlow.lanes.slice(0, 4),
+		{ name: 'validating', title: 'Validating', kind: 'waiting', wip_limit: 1, takes_limit: true },
+		...baselineFlow.lanes.slice(4)
+	],
+	transitions: baselineFlow.transitions
+};
 
 function render(card: Props['card'], props: Partial<Props> = {}) {
 	const component = mount(BoardCard, {
@@ -544,6 +556,129 @@ describe('BoardCard', () => {
 		it('says nothing on a card without a rebase step', () => {
 			component = render({ ...base, status: 'review' });
 			expect(line()).toBeNull();
+		});
+	});
+
+	// S-1013: a story in the validating lane says the step its state job is on
+	describe('the validating lane’s step', () => {
+		const line = () => document.querySelector<HTMLElement>('[data-testid="lane-step"]');
+		const started = '2026-12-18T10:15:00Z';
+		const shown = (lane_step: NonNullable<Props['card']['lane_step']>) => {
+			component = render({ ...base, status: 'validating', lane_step }, { flow: validatingFlow });
+			const el = line()!;
+			const out = { text: el.textContent, title: el.getAttribute('title') };
+			unmount(component);
+			component = undefined;
+			return out;
+		};
+
+		it('says each step in words, with its job and when it started on hover', () => {
+			expect(shown({ step: 'rebase', job: 'st-1', started })).toEqual({
+				text: 'rebasing over main',
+				title: `state job st-1, since ${localTime(started)}`
+			});
+			expect(shown({ step: 'suites', name: 'integration', job: 'st-1', started }).text).toBe(
+				'running integration'
+			);
+			expect(shown({ step: 'suites', name: 'all', job: 'st-1' })).toEqual({
+				text: 'running every suite',
+				title: 'state job st-1'
+			});
+			expect(shown({ step: 'cluster', name: 'deploy', job: 'st-1' }).text).toBe('cluster: deploy');
+			expect(shown({ step: 'cluster', name: 'checks', job: 'st-1' }).text).toBe('cluster: checks');
+			expect(shown({ step: 'landing', job: 'st-1', started })).toEqual({
+				text: 'landing',
+				title: `state job st-1 passed at ${localTime(started)}`
+			});
+			expect(shown({ step: 'restarting', job: 'st-1', started })).toEqual({
+				text: 'restarting: main moved',
+				title: `state job st-1 ended at ${localTime(started)}: main moved, the approval kept`
+			});
+		});
+
+		it('sits in the details row where a rebase step would, at the size and weight of the other marks', () => {
+			component = render(
+				{
+					...base,
+					status: 'validating',
+					lane_step: { step: 'suites', name: 'smoke', job: 'st-2' }
+				},
+				{ flow: validatingFlow }
+			);
+			const el = line()!;
+			expect(el.parentElement).toBe(details());
+			expect(el.className).toContain('font-semibold');
+			expect(el.className).toContain('text-info');
+			expect(el.className).not.toMatch(sizeClass);
+		});
+
+		it('says nothing on a card outside the lane, nor on a task', () => {
+			component = render({ ...base, status: 'review' }, { flow: validatingFlow });
+			expect(line()).toBeNull();
+			unmount(component);
+			component = render(
+				{
+					...base,
+					id: 'T-0001',
+					type: 'task',
+					status: 'validating',
+					lane_step: { step: 'rebase', job: 'st-3' }
+				},
+				{ flow: validatingFlow }
+			);
+			expect(line()).toBeNull();
+		});
+	});
+
+	// S-1013: an approved story waiting in review for the validating lane says who approved it and
+	// its place in the line
+	describe('an approval for the validating lane', () => {
+		const mark = () => document.querySelector<HTMLElement>('[data-testid="approval"]');
+		const queueMark = () => document.querySelector<HTMLElement>('[data-testid="queue-mark"]');
+		const at = '2026-12-18T09:00:00Z';
+		const approval = { lane: 'validating', by: 'olive', at, place: 2, eligible: true };
+		const inReview = { ...base, status: 'review' };
+
+		it('says who approved it and its place, with when and the lane on hover, in place of a queue mark', () => {
+			component = render({ ...inReview, approval }, { flow: validatingFlow, queue: { place: 1 } });
+			const el = mark()!;
+			expect(el.textContent).toBe('approved by olive, 2nd in line');
+			expect(el.getAttribute('title')).toBe(
+				`approved by olive at ${localTime(at)}; 2nd in line for validating`
+			);
+			expect(el.className).toContain('text-good');
+			expect(el.parentElement).toBe(details());
+			expect(el.className).not.toMatch(sizeClass);
+			expect(queueMark()).toBeNull();
+		});
+
+		it('says a story the lane passes over is not eligible, with every reason on hover and for a screen reader', () => {
+			const reasons = [
+				{ kind: 'verify_missing', text: 'S-0048 has no flai verify result' },
+				{ kind: 'thread_open', text: 'thread TH-0001 is not resolved' }
+			];
+			component = render(
+				{ ...inReview, approval: { ...approval, place: 1, eligible: false, reasons } },
+				{ flow: validatingFlow }
+			);
+			const el = mark()!;
+			expect(el.className).toContain('text-warn');
+			expect(el.getAttribute('title')).toBe(
+				`approved by olive at ${localTime(at)}; 1st in line for validating, not eligible:\nS-0048 has no flai verify result\nthread TH-0001 is not resolved`
+			);
+			expect(el.querySelector('.sr-only')!.textContent).toBe(
+				': S-0048 has no flai verify result; thread TH-0001 is not resolved'
+			);
+			expect(el.textContent).toBe(
+				'approved by olive, 1st in line, not eligible: S-0048 has no flai verify result; thread TH-0001 is not resolved'
+			);
+		});
+
+		it('leaves a review card with no approval as it was, its queue mark included', () => {
+			component = render(inReview, { flow: validatingFlow, queue: { place: 1 } });
+			expect(mark()).toBeNull();
+			expect(queueMark()!.textContent).toBe('queue 1');
+			expect(document.querySelector('[data-testid="lane-step"]')).toBeNull();
 		});
 	});
 

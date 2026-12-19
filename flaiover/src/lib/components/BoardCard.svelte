@@ -1,4 +1,8 @@
 <script lang="ts" module>
+	import { localTime } from '$lib/localtime';
+	import { ordinal } from '$lib/review';
+	import type { QueueReason } from './MergeQueue.svelte';
+
 	/** The step of rebase and resolve a story is on, as flai's board.get gives its card (S-0867). */
 	export type CardRebase = {
 		/** rebasing, closing out, resolving conflicts, or fixing. */
@@ -61,6 +65,76 @@
 	export function rebaseSentBack(r: CardRebase): boolean {
 		return r.step === 'resolving conflicts' || r.step === 'fixing';
 	}
+
+	/** The step of its validating lane's state job a story in the lane is on, as flai's board.get
+	 * gives its card (S-1013, workitem.CardLaneStep). */
+	export type CardLaneStep = {
+		/** rebase, suites, cluster, landing, or restarting. */
+		step: string;
+		/** For suites, the suite's name, or all for every suite; for cluster, deploy or checks. */
+		name?: string;
+		/** The state job the step is of. */
+		job: string;
+		/** When the step started, in RFC 3339; for landing and restarting, when the job ended. */
+		started?: string;
+	};
+
+	/** The card's line for a lane step: what the story's state job is doing, in words. */
+	export function laneStepLine(s: CardLaneStep): string {
+		switch (s.step) {
+			case 'rebase':
+				return 'rebasing over main';
+			case 'suites':
+				if (!s.name) return 'running suites';
+				return s.name === 'all' ? 'running every suite' : `running ${s.name}`;
+			case 'cluster':
+				return s.name ? `cluster: ${s.name}` : 'cluster';
+			case 'landing':
+				return 'landing';
+			case 'restarting':
+				return 'restarting: main moved';
+			default:
+				return s.step;
+		}
+	}
+
+	/** The lane step's tooltip: its state job, and when the step started or the job ended. */
+	export function laneStepTitle(s: CardLaneStep): string {
+		const job = `state job ${s.job}`;
+		if (!s.started) return job;
+		const at = localTime(s.started);
+		if (s.step === 'landing') return `${job} passed at ${at}`;
+		if (s.step === 'restarting') return `${job} ended at ${at}: main moved, the approval kept`;
+		return `${job}, since ${at}`;
+	}
+
+	/** An approved story's turn in the validating lane's line, from board.get's lane (S-1013,
+	 * hostapi.LaneTurn), as board.ts puts it on the story's card in the state before the lane. */
+	export type CardApproval = {
+		/** The lane's state the story waits for. */
+		lane: string;
+		/** Who approved it, and when, in RFC 3339. */
+		by: string;
+		at: string;
+		/** Its place in the line, from 1. */
+		place: number;
+		/** Whether the lane takes it at its turn; one that is not keeps its place, with reasons. */
+		eligible: boolean;
+		reasons?: QueueReason[];
+	};
+
+	/** The card's line for an approval: who approved it and its place in the line. */
+	export function approvalLine(a: CardApproval): string {
+		return `approved by ${a.by}, ${ordinal(a.place)} in line`;
+	}
+
+	/** The approval's tooltip: who approved it and when, its place, and, when the lane passes it
+	 * over at its turn, every reason, one a line. */
+	export function approvalTitle(a: CardApproval): string {
+		const head = `approved by ${a.by} at ${localTime(a.at)}; ${ordinal(a.place)} in line for ${a.lane}`;
+		if (a.eligible) return head;
+		return [`${head}, not eligible:`, ...(a.reasons ?? []).map((r) => r.text)].join('\n');
+	}
 </script>
 
 <script lang="ts">
@@ -82,7 +156,10 @@
 	// `N: r|p|d`, in words on hover and for a screen reader (S-0870). Beside the ID, the item's agent
 	// indicators: its story's agent, its close-out while it runs, and each role run under way on it,
 	// such as the planner's on an epic or a story it plans (S-0874), and its deploy and its checks run
-	// while each runs (ADR-0357).
+	// while each runs (ADR-0357). A story in the validating lane says the step its state job is on,
+	// beside where a rebase step would be, with the job and when the step started on hover; an
+	// approved story waiting for the lane says who approved it and its place in the line in place of
+	// a merge-queue mark, with when on hover and, when the lane passes it over, every reason (S-1013).
 	import { resolve } from '$app/paths';
 	import { age } from '$lib/age';
 	import { stripeFor, tintFor } from '$lib/cardcolour';
@@ -121,6 +198,8 @@
 		closeout?: CardCloseOut;
 		deploy?: CardJob;
 		checks?: CardJob;
+		lane_step?: CardLaneStep;
+		approval?: CardApproval;
 	};
 
 	let {
@@ -165,7 +244,9 @@
 	const shared = $derived(card.type === 'story' ? (card.shared ?? []) : []);
 	const talks = $derived(asked.length > 0 || shared.length > 0);
 	const inReview = $derived(card.type === 'story' && isWaiting(flow, card.status));
-	const queueMark = $derived(inReview ? queue : undefined);
+	const approval = $derived(inReview ? card.approval : undefined);
+	const queueMark = $derived(inReview && !approval ? queue : undefined);
+	const laneStep = $derived(card.type === 'story' ? card.lane_step : undefined);
 	const queueReasons = $derived(
 		queueMark && 'reasons' in queueMark ? queueMark.reasons.map((r) => r.text) : []
 	);
@@ -231,6 +312,19 @@
 				data-testid="rebase"
 				title={card.rebase.job ? `rebase and resolve job ${card.rebase.job}` : undefined}
 				>{rebaseLine(card.rebase)}</span
+			>{/if}
+		{#if laneStep}<span
+				class="font-semibold text-info"
+				data-testid="lane-step"
+				title={laneStepTitle(laneStep)}>{laneStepLine(laneStep)}</span
+			>{/if}
+		{#if approval}<span
+				class="font-semibold {approval.eligible ? 'text-good' : 'text-warn'}"
+				data-testid="approval"
+				title={approvalTitle(approval)}
+				>{approvalLine(approval)}{#if !approval.eligible}, not eligible<span class="sr-only"
+						>: {(approval.reasons ?? []).map((r) => r.text).join('; ')}</span
+					>{/if}</span
 			>{/if}
 		{#if queueMark && 'place' in queueMark}<span
 				class="font-semibold text-good"

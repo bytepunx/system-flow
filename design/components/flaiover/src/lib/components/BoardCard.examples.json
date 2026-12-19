@@ -821,6 +821,308 @@
         }
       },
       "width": 320
+    },
+    {
+      "name": "A story in the validating lane, its state job running a suite",
+      "props": {
+        "card": {
+          "id": "S-1013",
+          "title": "The board and the review page show the validating lane",
+          "type": "story",
+          "nature": "feature",
+          "parent": "E-0021",
+          "blocked": false,
+          "status": "validating",
+          "age_seconds": 900,
+          "lane_step": {
+            "step": "suites",
+            "name": "integration",
+            "job": "st-20261218-1",
+            "started": "2026-12-18T10:00:06Z"
+          }
+        },
+        "flow": {
+          "lanes": [
+            {
+              "name": "backlog",
+              "title": "backlog",
+              "kind": "queue",
+              "ordered": true,
+              "initial": true
+            },
+            {
+              "name": "ready",
+              "title": "ready",
+              "kind": "queue",
+              "wip_limit": 5,
+              "takes_limit": true,
+              "ordered": true
+            },
+            {
+              "name": "in-progress",
+              "title": "in-progress",
+              "kind": "active",
+              "wip_limit": 2,
+              "takes_limit": true
+            },
+            {
+              "name": "review",
+              "title": "review",
+              "kind": "waiting",
+              "wip_limit": 3,
+              "takes_limit": true
+            },
+            {
+              "name": "validating",
+              "title": "Validating",
+              "kind": "waiting",
+              "wip_limit": 1,
+              "takes_limit": true
+            },
+            {
+              "name": "done",
+              "title": "done",
+              "kind": "accepted"
+            },
+            {
+              "name": "cancelled",
+              "title": "cancelled",
+              "kind": "cancelled"
+            }
+          ],
+          "transitions": []
+        }
+      },
+      "width": 320
+    },
+    {
+      "name": "A story in the validating lane, landing",
+      "props": {
+        "card": {
+          "id": "S-1012",
+          "title": "flai serve pulls approved stories into the validating lane",
+          "type": "story",
+          "nature": "feature",
+          "parent": "E-0021",
+          "blocked": false,
+          "status": "validating",
+          "age_seconds": 1800,
+          "lane_step": {
+            "step": "landing",
+            "job": "st-20261218-2",
+            "started": "2026-12-18T10:09:00Z"
+          }
+        },
+        "flow": {
+          "lanes": [
+            {
+              "name": "backlog",
+              "title": "backlog",
+              "kind": "queue",
+              "ordered": true,
+              "initial": true
+            },
+            {
+              "name": "ready",
+              "title": "ready",
+              "kind": "queue",
+              "wip_limit": 5,
+              "takes_limit": true,
+              "ordered": true
+            },
+            {
+              "name": "in-progress",
+              "title": "in-progress",
+              "kind": "active",
+              "wip_limit": 2,
+              "takes_limit": true
+            },
+            {
+              "name": "review",
+              "title": "review",
+              "kind": "waiting",
+              "wip_limit": 3,
+              "takes_limit": true
+            },
+            {
+              "name": "validating",
+              "title": "Validating",
+              "kind": "waiting",
+              "wip_limit": 1,
+              "takes_limit": true
+            },
+            {
+              "name": "done",
+              "title": "done",
+              "kind": "accepted"
+            },
+            {
+              "name": "cancelled",
+              "title": "cancelled",
+              "kind": "cancelled"
+            }
+          ],
+          "transitions": []
+        }
+      },
+      "width": 320
+    },
+    {
+      "name": "A story approved in review, second in line for the validating lane",
+      "props": {
+        "card": {
+          "id": "S-1014",
+          "title": "flai serve sends a story back out of the validating lane",
+          "type": "story",
+          "nature": "feature",
+          "parent": "E-0021",
+          "blocked": false,
+          "status": "review",
+          "age_seconds": 3600,
+          "approval": {
+            "lane": "validating",
+            "by": "olive",
+            "at": "2026-12-18T09:00:00Z",
+            "place": 2,
+            "eligible": true
+          }
+        },
+        "flow": {
+          "lanes": [
+            {
+              "name": "backlog",
+              "title": "backlog",
+              "kind": "queue",
+              "ordered": true,
+              "initial": true
+            },
+            {
+              "name": "ready",
+              "title": "ready",
+              "kind": "queue",
+              "wip_limit": 5,
+              "takes_limit": true,
+              "ordered": true
+            },
+            {
+              "name": "in-progress",
+              "title": "in-progress",
+              "kind": "active",
+              "wip_limit": 2,
+              "takes_limit": true
+            },
+            {
+              "name": "review",
+              "title": "review",
+              "kind": "waiting",
+              "wip_limit": 3,
+              "takes_limit": true
+            },
+            {
+              "name": "validating",
+              "title": "Validating",
+              "kind": "waiting",
+              "wip_limit": 1,
+              "takes_limit": true
+            },
+            {
+              "name": "done",
+              "title": "done",
+              "kind": "accepted"
+            },
+            {
+              "name": "cancelled",
+              "title": "cancelled",
+              "kind": "cancelled"
+            }
+          ],
+          "transitions": []
+        }
+      },
+      "width": 320
+    },
+    {
+      "name": "A story approved in review that the validating lane passes over",
+      "props": {
+        "card": {
+          "id": "S-1015",
+          "title": "The lane's landing refuses a story whose thread is open",
+          "type": "story",
+          "nature": "feature",
+          "parent": "E-0021",
+          "blocked": false,
+          "status": "review",
+          "age_seconds": 5400,
+          "approval": {
+            "lane": "validating",
+            "by": "olive",
+            "at": "2026-12-18T08:30:00Z",
+            "place": 1,
+            "eligible": false,
+            "reasons": [
+              {
+                "kind": "thread_open",
+                "text": "thread TH-0001 is not resolved",
+                "threads": [
+                  "TH-0001"
+                ]
+              }
+            ]
+          }
+        },
+        "flow": {
+          "lanes": [
+            {
+              "name": "backlog",
+              "title": "backlog",
+              "kind": "queue",
+              "ordered": true,
+              "initial": true
+            },
+            {
+              "name": "ready",
+              "title": "ready",
+              "kind": "queue",
+              "wip_limit": 5,
+              "takes_limit": true,
+              "ordered": true
+            },
+            {
+              "name": "in-progress",
+              "title": "in-progress",
+              "kind": "active",
+              "wip_limit": 2,
+              "takes_limit": true
+            },
+            {
+              "name": "review",
+              "title": "review",
+              "kind": "waiting",
+              "wip_limit": 3,
+              "takes_limit": true
+            },
+            {
+              "name": "validating",
+              "title": "Validating",
+              "kind": "waiting",
+              "wip_limit": 1,
+              "takes_limit": true
+            },
+            {
+              "name": "done",
+              "title": "done",
+              "kind": "accepted"
+            },
+            {
+              "name": "cancelled",
+              "title": "cancelled",
+              "kind": "cancelled"
+            }
+          ],
+          "transitions": []
+        }
+      },
+      "width": 320
     }
   ]
 }
