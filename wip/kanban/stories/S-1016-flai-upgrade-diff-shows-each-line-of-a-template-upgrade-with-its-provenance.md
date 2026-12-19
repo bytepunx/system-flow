@@ -3,12 +3,15 @@ id: S-1016
 type: story
 nature: feature
 title: flai upgrade diff shows each line of a template upgrade with its provenance against the previous template version
-status: backlog
+status: ready
 parent: E-0042
 owner: alex
 created: 2026-12-19T19:38:12Z
-updated: 2026-12-19T19:52:54Z
-transitions: []
+updated: 2026-12-19T19:53:44Z
+transitions:
+  - to: ready
+    at: 2026-12-19T19:53:14Z
+    by: alex
 tags: [cli, template]
 topics: [template, cli, go]
 touches: [flai/internal/upgrade/base.go, flai/internal/upgrade/base_test.go, flai/internal/upgrade/provenance.go, flai/internal/upgrade/provenance_test.go, flai/cmd/upgrade.go, flai/cmd/upgrade_diff.go, flai/cmd/upgrade_diff_test.go, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, design/system/template.md, design/system/flai-cli.md]
@@ -24,10 +27,10 @@ cost_of_delay:
   at: 2026-12-19T19:47:27Z
 forecast:
   duration: 50m
-  delivery: 2026-12-20T16:18:00Z
-  basis: flai's 38m for size 19 from 187 large-band stories, raised for a three-way line merge with five classes and a base rendered from an old ref with three fallbacks.
-  by: planner-E-0042
-  at: 2026-12-19T19:47:27Z
+  delivery: 2026-12-20T07:52:00Z
+  basis: "Its own forecast of 50m; 7th in the pull order with an in-progress limit of 2, behind S-1014, S-1015, S-1017, S-1020, S-1019, S-1021, S-1022 and S-1018."
+  by: flai
+  at: 2026-12-19T19:53:44Z
 finalized:
   by: alex
   at: 2026-12-19T19:52:54Z

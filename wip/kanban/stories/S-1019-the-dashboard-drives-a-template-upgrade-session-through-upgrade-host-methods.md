@@ -3,12 +3,15 @@ id: S-1019
 type: story
 nature: feature
 title: The dashboard drives a template upgrade session through upgrade host methods behind the template upgrade host action
-status: backlog
+status: ready
 parent: E-0042
 owner: alex
 created: 2026-12-19T19:38:56Z
-updated: 2026-12-19T19:53:01Z
-transitions: []
+updated: 2026-12-19T19:53:44Z
+transitions:
+  - to: ready
+    at: 2026-12-19T19:53:20Z
+    by: alex
 tags: [cli, dashboard, template]
 topics: [template, cli, go, dashboard]
 touches: [flai/internal/hostapi/upgrade.go, flai/internal/hostapi/upgrade_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_actions.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/writes_test.go, flai/internal/serve/upgradehost.go, flai/internal/serve/upgradehost_test.go, flai/internal/serve/serve.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md]
@@ -24,10 +27,10 @@ cost_of_delay:
   at: 2026-12-19T19:48:11Z
 forecast:
   duration: 1h20m
-  delivery: 2026-12-20T21:06:00Z
-  basis: "S-0954, the assistant's five host methods with serve's implementation and notifications, took 1h25m against its 39m forecast; flai gives 34m for size 17."
-  by: planner-E-0042
-  at: 2026-12-19T19:48:11Z
+  delivery: 2026-12-20T04:30:00Z
+  basis: "Its own forecast of 1h20m; 3rd in the pull order with an in-progress limit of 2, behind S-1014, S-1015, S-1017 and S-1020."
+  by: flai
+  at: 2026-12-19T19:53:44Z
 finalized:
   by: alex
   at: 2026-12-19T19:53:01Z

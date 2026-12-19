@@ -3,12 +3,15 @@ id: S-1018
 type: story
 nature: feature
 title: A merger agent layers a project's own changes over the new template in an upgrade's worktree, block by block, and records how it settled each
-status: backlog
+status: ready
 parent: E-0042
 owner: alex
 created: 2026-12-19T19:38:44Z
-updated: 2026-12-19T19:52:59Z
-transitions: []
+updated: 2026-12-19T19:53:44Z
+transitions:
+  - to: ready
+    at: 2026-12-19T19:53:18Z
+    by: alex
 tags: [cli, template, agents]
 topics: [template, cli, go, strategic-agents]
 touches: [flai/internal/upgrade/resolve.go, flai/internal/upgrade/resolve_test.go, flai/cmd/upgrade_resolve.go, flai/cmd/upgrade_resolve_test.go, template/root/design/workflows/roles/merger.md, design/workflows/roles/merger.md, flai/internal/roles/baseline/merger.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md, flai/internal/roles/baseline.go, flai/internal/roles/roles.go, flai/internal/conventions/conventions.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/cmd/guard.go, flai/internal/serve/role.go, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/hostapi/writes_actions.go, flai/cmd/serve_actions.go, flai/cmd/serve_actions_test.go, docs/operators/settings.md, docs/operators/index.md, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md, design/system/strategic-agents.md]
@@ -24,10 +27,10 @@ cost_of_delay:
   at: 2026-12-19T19:47:59Z
 forecast:
   duration: 2h
-  delivery: 2026-12-20T19:35:00Z
-  basis: "S-0953, the last built-in role with a launcher, guard rules, and role files, took 2h24m against its 53m forecast; flai gives 1h9m for size 35."
-  by: planner-E-0042
-  at: 2026-12-19T19:47:59Z
+  delivery: 2026-12-20T08:15:00Z
+  basis: "Its own forecast of 2h; 6th in the pull order with an in-progress limit of 2, behind S-1014, S-1015, S-1017, S-1020, S-1019, S-1021 and S-1022."
+  by: flai
+  at: 2026-12-19T19:53:44Z
 finalized:
   by: alex
   at: 2026-12-19T19:52:59Z

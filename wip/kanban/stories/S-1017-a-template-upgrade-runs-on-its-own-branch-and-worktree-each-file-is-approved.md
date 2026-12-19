@@ -3,12 +3,15 @@ id: S-1017
 type: story
 nature: feature
 title: A template upgrade runs on its own branch and worktree, each file is approved one by one or all at once, and the finished upgrade lands on main in one summarising commit
-status: backlog
+status: ready
 parent: E-0042
 owner: alex
 created: 2026-12-19T19:38:26Z
-updated: 2026-12-19T19:52:56Z
-transitions: []
+updated: 2026-12-19T19:53:44Z
+transitions:
+  - to: ready
+    at: 2026-12-19T19:53:16Z
+    by: alex
 tags: [cli, template]
 topics: [template, cli, go, git]
 touches: [flai/internal/upgrade/session.go, flai/internal/upgrade/session_test.go, flai/internal/upgrade/upgrade.go, flai/internal/upgrade/approve.go, flai/internal/upgrade/approve_test.go, flai/internal/upgrade/finish.go, flai/internal/upgrade/finish_test.go, flai/cmd/upgrade.go, flai/cmd/upgrade_session.go, flai/cmd/upgrade_session_test.go, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, docs/operators/runbooks/migrate.md, design/system/template.md, design/system/flai-cli.md]
@@ -24,10 +27,10 @@ cost_of_delay:
   at: 2026-12-19T19:47:43Z
 forecast:
   duration: 1h
-  delivery: 2026-12-20T17:26:00Z
-  basis: flai's 50m for size 25 from 187 large-band stories, raised because the branch, worktree, and landing on main are tested against real git repositories.
-  by: planner-E-0042
-  at: 2026-12-19T19:47:43Z
+  delivery: 2026-12-20T03:00:00Z
+  basis: "Its own forecast of 1h; 1st in the pull order with an in-progress limit of 2, behind S-1014 and S-1015."
+  by: flai
+  at: 2026-12-19T19:53:44Z
 finalized:
   by: alex
   at: 2026-12-19T19:52:56Z

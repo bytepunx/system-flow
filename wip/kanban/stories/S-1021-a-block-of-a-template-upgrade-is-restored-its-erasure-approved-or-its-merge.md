@@ -3,12 +3,15 @@ id: S-1021
 type: story
 nature: feature
 title: A block of a template upgrade is restored, its erasure approved, or its merge discussed with the merger, through flai upgrade block and an upgrade.block host method
-status: backlog
+status: ready
 parent: E-0042
 owner: alex
 created: 2026-12-19T19:39:33Z
-updated: 2026-12-19T19:53:06Z
-transitions: []
+updated: 2026-12-19T19:53:44Z
+transitions:
+  - to: ready
+    at: 2026-12-19T19:53:27Z
+    by: alex
 tags: [cli, template, agents]
 topics: [template, cli, go, strategic-agents]
 touches: [flai/internal/upgrade/blocks.go, flai/internal/upgrade/blocks_test.go, flai/cmd/upgrade_block.go, flai/cmd/upgrade_block_test.go, template/root/design/workflows/roles/merger.md, design/workflows/roles/merger.md, flai/internal/roles/baseline/merger.md, template/CHANGELOG.md, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/hostapi/upgrade.go, flai/internal/hostapi/upgrade_test.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/serve/upgradehost.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md, design/system/strategic-agents.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md]
@@ -24,10 +27,10 @@ cost_of_delay:
   at: 2026-12-19T19:48:42Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-20T22:49:00Z
-  basis: "Four areas, the session, the command, the merger's resume rule, and the host API, where S-0954's host methods alone took 1h25m; flai gives 58m for size 29."
-  by: planner-E-0042
-  at: 2026-12-19T19:48:42Z
+  delivery: 2026-12-20T06:11:00Z
+  basis: "Its own forecast of 1h30m; 4th in the pull order with an in-progress limit of 2, behind S-1014, S-1015, S-1017, S-1020 and S-1019."
+  by: flai
+  at: 2026-12-19T19:53:44Z
 finalized:
   by: alex
   at: 2026-12-19T19:53:06Z

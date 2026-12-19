@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:13Z
-updated: 2026-12-19T04:31:24Z
+updated: 2026-12-19T19:53:44Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions, go]
@@ -46,10 +46,10 @@ usage:
 draft: true
 forecast:
   duration: 1h45m
-  delivery: 2026-12-19T17:30:00Z
-  basis: "Its own forecast of 1h45m; 8th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-0997, S-0998, S-0999, S-1000 and S-1001."
+  delivery: 2026-12-20T19:58:00Z
+  basis: "Its own forecast of 1h45m; 14th in the pull order with an in-progress limit of 2, behind S-1014, S-1015, S-1017, S-1020, S-1019, S-1021, S-1022, S-1018, S-1016, S-0241, S-0997, S-0998, S-0999, S-1000 and S-1001."
   by: flai
-  at: 2026-12-19T04:31:24Z
+  at: 2026-12-19T19:53:44Z
 ---
 # S-1002 flai guard reads what the story's agent and its sub-agents may do from their role files, above a floor no file loosens
 

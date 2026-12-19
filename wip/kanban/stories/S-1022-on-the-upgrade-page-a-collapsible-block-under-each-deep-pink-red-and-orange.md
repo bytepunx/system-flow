@@ -3,12 +3,15 @@ id: S-1022
 type: story
 nature: feature
 title: On the Upgrade page, a collapsible block under each deep pink, red, and orange section restores, approves, or discusses it with the merger, and a settled block turns gold
-status: backlog
+status: ready
 parent: E-0042
 owner: alex
 created: 2026-12-19T19:39:44Z
-updated: 2026-12-19T19:53:08Z
-transitions: []
+updated: 2026-12-19T19:53:44Z
+transitions:
+  - to: ready
+    at: 2026-12-19T19:53:29Z
+    by: alex
 tags: [dashboard, template]
 topics: [template, dashboard, sveltekit]
 touches: [flaiover/src/lib/components/UpgradeBlock.svelte, flaiover/src/lib/components/UpgradeBlock.svelte.test.ts, design/components/flaiover/src/lib/components/UpgradeBlock.examples.json, flaiover/src/lib/components/UpgradeFile.svelte, flaiover/src/lib/components/UpgradeFile.svelte.test.ts, design/components/flaiover/src/lib/components/UpgradeFile.examples.json, flaiover/src/routes/api/upgrade/block/+server.ts, flaiover/src/lib/upgrade.ts, flaiover/src/lib/upgrade.test.ts, flaiover/src/lib/server/repo.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
@@ -24,10 +27,10 @@ cost_of_delay:
   at: 2026-12-19T19:48:51Z
 forecast:
   duration: 45m
-  delivery: 2026-12-20T23:42:00Z
-  basis: "One component with a conversation that follows notifications, like the assistant page's chat that S-0955 built in 47m; flai gives 36m for size 17."
-  by: planner-E-0042
-  at: 2026-12-19T19:48:51Z
+  delivery: 2026-12-20T07:02:00Z
+  basis: "Its own forecast of 45m; 5th in the pull order with an in-progress limit of 2, behind S-1014, S-1015, S-1017, S-1020, S-1019 and S-1021."
+  by: flai
+  at: 2026-12-19T19:53:44Z
 finalized:
   by: alex
   at: 2026-12-19T19:53:08Z

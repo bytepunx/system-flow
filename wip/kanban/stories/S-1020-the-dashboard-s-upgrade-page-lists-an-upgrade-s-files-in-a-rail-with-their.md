@@ -3,12 +3,15 @@ id: S-1020
 type: story
 nature: feature
 title: The dashboard's Upgrade page lists an upgrade's files in a rail with their approval status and colours each line by its provenance
-status: backlog
+status: ready
 parent: E-0042
 owner: alex
 created: 2026-12-19T19:39:14Z
-updated: 2026-12-19T19:53:03Z
-transitions: []
+updated: 2026-12-19T19:53:44Z
+transitions:
+  - to: ready
+    at: 2026-12-19T19:53:25Z
+    by: alex
 tags: [dashboard, template]
 topics: [template, dashboard, sveltekit]
 touches: [flaiover/src/routes/upgrade/+page.svelte, flaiover/src/routes/api/upgrade/+server.ts, flaiover/src/routes/api/upgrade/file/+server.ts, flaiover/src/lib/upgrade.ts, flaiover/src/lib/upgrade.test.ts, flaiover/src/lib/server/repo.ts, flaiover/src/lib/components/UpgradeRail.svelte, flaiover/src/lib/components/UpgradeRail.svelte.test.ts, flaiover/src/lib/components/UpgradeFile.svelte, flaiover/src/lib/components/UpgradeFile.svelte.test.ts, design/components/flaiover/src/lib/components/UpgradeRail.examples.json, design/components/flaiover/src/lib/components/UpgradeFile.examples.json, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
@@ -24,10 +27,10 @@ cost_of_delay:
   at: 2026-12-19T19:48:26Z
 forecast:
   duration: 1h
-  delivery: 2026-12-20T22:17:00Z
-  basis: "Between S-0955's page with a rail, 47m, and S-0757's page with a live job log, 1h5m, since this page adds six line classes in two themes and live following; flai gives 46m."
-  by: planner-E-0042
-  at: 2026-12-19T19:48:26Z
+  delivery: 2026-12-20T03:00:00Z
+  basis: "Its own forecast of 1h; 2nd in the pull order with an in-progress limit of 2, behind S-1014, S-1015 and S-1017."
+  by: flai
+  at: 2026-12-19T19:53:44Z
 finalized:
   by: alex
   at: 2026-12-19T19:53:03Z
