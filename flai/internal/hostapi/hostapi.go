@@ -467,7 +467,9 @@ func MethodsFor(version string, now func() time.Time, host Host) map[string]chan
 		// move with the suites its verify needs, and verify_at's points with
 		// theirs (ADR-0312 §2, §4, §6, S-0814), and each story card in
 		// progress or in review with the step of rebase and resolve it is on
-		// as rebase (S-0867). all adds epics and tasks.
+		// as rebase (S-0867), and, where the workflow has the validating lane,
+		// the lane as lane: its line of approved stories, its holds, and its
+		// send-backs (S-1013, lane.go). all adds epics and tasks.
 		"board.get": func(ctx context.Context, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
 			var in struct {
 				All bool `json:"all"`
@@ -501,7 +503,8 @@ func MethodsFor(version string, now func() time.Time, host Host) map[string]chan
 			done = perf.Track(ctx, "rebase.read")
 			boardRebase(repo, &v)
 			done()
-			return mergequeue.OnBoard(ctx, r, repo, v, slog.Default()), nil
+			b := mergequeue.OnBoard(ctx, r, repo, v, slog.Default())
+			return laneOnBoard(ctx, host, p, repo, items, b, slog.Default()), nil
 		},
 
 		// items.list: by type and state; the archive and the bodies on request.
