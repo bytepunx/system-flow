@@ -13,6 +13,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -399,5 +400,180 @@ func TestBoardRebaseGivesACardItsRunningDeployAndChecksRun(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// cardStepLab is a rebase lab whose project runs S-1011's workflow file,
+// whose validating lane is validating, entered from review.
+func cardStepLab(t *testing.T) *rebaseLab {
+	t.Helper()
+	l := newRebaseLab(t)
+	data, err := os.ReadFile(filepath.Join("..", "workflow", "testdata", "validating-board.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	flow, problem := workflow.Parse("design/workflows/board.md", string(data))
+	if problem != nil {
+		t.Fatal(problem)
+	}
+	if lane, ok := flow.Lane(workflow.TypeStory); !ok || lane.State != "validating" {
+		t.Fatalf("the fixture's lane %+v, want validating", lane)
+	}
+	l.repo.Workflow = &flow
+	return l
+}
+
+// cardStepJob is a state job of an entry into state at entry with steps.
+func cardStepJob(state string, entry time.Time, steps ...closeout.StateStep) closeout.Job {
+	return closeout.Job{Kind: closeout.KindState, State: state, Entry: entry, StateSteps: steps}
+}
+
+// S-1013: board.get gives a story card in the validating lane the step of
+// its state job for that entry it is on: the rebase, a suite with its name,
+// the cluster's deploy or checks, each with when it started; landing once
+// the job passed and the story is still in the lane; restarting once main's
+// move ended the job with the approval kept (ADR-0397 §4), each with when the
+// job ended. A job of an earlier entry, a job that sent the story back, a
+// running job between steps, and no job give none; a story in review gets
+// its rebase step as before and no lane step.
+func TestBoardRebaseGivesACardInTheLaneItsStateJobStep(t *testing.T) {
+	l := cardStepLab(t)
+	entry := l.at(-60)
+	done := func(name, kind string) closeout.StateStep {
+		return closeout.StateStep{Kind: kind, Name: name, Started: l.at(1), Ended: l.at(2), Outcome: closeout.StepPassed}
+	}
+	running := func(name, kind string, at int) closeout.StateStep {
+		return closeout.StateStep{Kind: kind, Name: name, Started: l.at(at)}
+	}
+	pending := func(name, kind string) closeout.StateStep { return closeout.StateStep{Kind: kind, Name: name} }
+	rebase, suite, kl := closeout.StateStepRebase, closeout.StateStepSuite, closeout.StateStepKluster
+	ended := func(j closeout.Job, verdict, outcome string) closeout.Job {
+		j.Ended, j.Verdict, j.Outcome = l.at(90), verdict, outcome
+		return j
+	}
+
+	l.job("S-0401", cardStepJob("validating", entry, running(closeout.StepRebase, rebase, 1), pending("integration", suite), pending("smoke", suite)))
+	l.job("S-0402", cardStepJob("validating", entry, done(closeout.StepRebase, rebase), running("integration", suite, 3), pending("smoke", suite)))
+	l.job("S-0403", cardStepJob("validating", entry, done(closeout.StepRebase, rebase), done("integration", suite), running("deploy", kl, 5), pending("checks", kl)))
+	l.job("S-0404", cardStepJob("validating", entry, done(closeout.StepRebase, rebase), done("deploy", kl), running("checks", kl, 7)))
+	l.job("S-0405", ended(cardStepJob("validating", entry, done(closeout.StepRebase, rebase), done("integration", suite)), closeout.VerdictPassed, closeout.OutcomeStayedInState))
+	l.job("S-0406", ended(cardStepJob("validating", entry, done(closeout.StepRebase, rebase), running("integration", suite, 3)), closeout.VerdictStopped, closeout.OutcomeMainMoved))
+	// a job of an earlier entry into the lane, still recorded as running
+	l.job("S-0407", cardStepJob("validating", entry.Add(-time.Hour), done(closeout.StepRebase, rebase), running("integration", suite, 3)))
+	l.job("S-0408", ended(cardStepJob("validating", entry, done(closeout.StepRebase, rebase)), closeout.VerdictStopped, closeout.OutcomeSentBack))
+	// running, between its rebase and its first suite
+	l.job("S-0409", cardStepJob("validating", entry, done(closeout.StepRebase, rebase), pending("integration", suite)))
+	// no job: S-0410
+	// in review, a state job of review running its rebase
+	l.job("S-0411", cardStepJob(workitem.Review, entry, running(closeout.StepRebase, rebase, 1)))
+
+	card := func(id, status string) workitem.BoardCard {
+		return workitem.BoardCard{ID: id, Type: workitem.Story, Status: status, EnteredAt: entry.Format(workitem.TimeFormat)}
+	}
+	lane := func(id string) workitem.BoardCard { return card(id, "validating") }
+	v := workitem.BoardView{Columns: map[string][]workitem.BoardCard{
+		"validating": {lane("S-0401"), lane("S-0402"), lane("S-0403"), lane("S-0404"), lane("S-0405"), lane("S-0406"),
+			lane("S-0407"), lane("S-0408"), lane("S-0409"), lane("S-0410")},
+		workitem.Review: {card("S-0411", workitem.Review)},
+	}}
+
+	boardRebase(l.repo, &v)
+
+	job := func(id string) string { return id + "-20261203T090000Z" }
+	at := func(s int) string { return l.at(s).Format(time.RFC3339) }
+	want := map[string]*workitem.CardLaneStep{
+		"S-0401": {Step: workitem.LaneRebase, Job: job("S-0401"), Started: at(1)},
+		"S-0402": {Step: workitem.LaneSuites, Name: "integration", Job: job("S-0402"), Started: at(3)},
+		"S-0403": {Step: workitem.LaneCluster, Name: "deploy", Job: job("S-0403"), Started: at(5)},
+		"S-0404": {Step: workitem.LaneCluster, Name: "checks", Job: job("S-0404"), Started: at(7)},
+		"S-0405": {Step: workitem.LaneLanding, Job: job("S-0405"), Started: at(90)},
+		"S-0406": {Step: workitem.LaneRestarting, Job: job("S-0406"), Started: at(90)},
+	}
+	for st, cards := range v.Columns {
+		for _, c := range cards {
+			w := want[c.ID]
+			switch {
+			case w == nil && c.LaneStep != nil:
+				t.Errorf("%s in %s has lane step %+v, want none", c.ID, st, *c.LaneStep)
+			case w != nil && (c.LaneStep == nil || *c.LaneStep != *w):
+				t.Errorf("%s in %s has lane step %+v, want %+v", c.ID, st, c.LaneStep, *w)
+			}
+			if c.ID == "S-0411" && (c.Rebase == nil || *c.Rebase != (workitem.CardRebase{Step: workitem.RebaseRebasing, Job: job("S-0411")})) {
+				t.Errorf("S-0411 in review has rebase %+v, want rebasing as before", c.Rebase)
+			}
+		}
+	}
+}
+
+// S-1013: a project with no validating lane gives no card a lane step, even
+// one whose state job runs a suite in review.
+func TestBoardRebaseGivesNoLaneStepWithoutALane(t *testing.T) {
+	l := newRebaseLab(t)
+	entry := l.at(-60)
+	l.job("S-0421", cardStepJob(workitem.Review, entry,
+		closeout.StateStep{Kind: closeout.StateStepRebase, Name: closeout.StepRebase, Started: l.at(1), Ended: l.at(2), Outcome: closeout.StepPassed},
+		closeout.StateStep{Kind: closeout.StateStepSuite, Name: "all", Started: l.at(3)}))
+	v := workitem.BoardView{Columns: map[string][]workitem.BoardCard{
+		workitem.Review: {{ID: "S-0421", Type: workitem.Story, Status: workitem.Review, EnteredAt: entry.Format(workitem.TimeFormat)}},
+	}}
+
+	boardRebase(l.repo, &v)
+
+	if c := v.Columns[workitem.Review][0]; c.LaneStep != nil {
+		t.Errorf("S-0421 in review on the baseline has lane step %+v, want none", *c.LaneStep)
+	}
+}
+
+// S-1013: board.get answers the step of a story in the validating lane as
+// lane_step, with its step, name, job, and start, for its entry into the
+// lane, and leaves lane_step out of every other card.
+func TestBoardGetAnswersTheLaneStep(t *testing.T) {
+	p, repo := laneFixture(t)
+	gantry := laneReview(t, repo, "Gantry", t0.Add(2*time.Hour))
+	laneMove(t, repo, gantry, "", t0.Add(3*time.Hour), "validating")
+	it, err := repo.Get(gantry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := closeout.Dir(repo.CacheDir())
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	started := t0.Add(3*time.Hour + time.Minute)
+	job := cardStepJob("validating", it.EnteredAt().UTC(),
+		closeout.StateStep{Kind: closeout.StateStepRebase, Name: closeout.StepRebase, Started: started, Ended: started.Add(time.Second), Outcome: closeout.StepPassed},
+		closeout.StateStep{Kind: closeout.StateStepSuite, Name: "integration", Started: started.Add(2 * time.Second)},
+		closeout.StateStep{Kind: closeout.StateStepSuite, Name: "smoke"})
+	job.ID, job.Story, job.By, job.Started = gantry+"-20260920T110100Z", gantry, "flai", started
+	if err := closeout.WriteJob(dir, job); err != nil {
+		t.Fatal(err)
+	}
+
+	var v struct {
+		Columns map[string][]map[string]json.RawMessage
+	}
+	if err := call(t, p, "board.get", `{}`, &v); err != nil {
+		t.Fatal(err)
+	}
+	seen := 0
+	for st, col := range v.Columns {
+		for _, c := range col {
+			var id string
+			_ = json.Unmarshal(c["id"], &id)
+			raw, ok := c["lane_step"]
+			switch {
+			case id == gantry:
+				seen++
+				want := `{"step":"suites","name":"integration","job":"` + job.ID + `","started":"2026-09-20T11:01:02Z"}`
+				if string(raw) != want {
+					t.Errorf("%s in %s has lane_step %s, want %s", id, st, raw, want)
+				}
+			case ok:
+				t.Errorf("%s in %s has lane_step %s, want none", id, st, raw)
+			}
+		}
+	}
+	if seen != 1 {
+		t.Errorf("%s is on the board %d times, want once", gantry, seen)
 	}
 }

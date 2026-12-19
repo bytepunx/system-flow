@@ -19,13 +19,15 @@ import (
 // and resolve the story is on (cardRebase), so that its card can say it
 // (S-0867), and CloseOut to its own close-out job while that runs
 // (cardCloseOut, S-0874), and Deploy and Checks to its running deploy and
-// checks run (cardDeploy, cardChecks, ADR-0357 §1). It reads each story's job
-// records, a running job's log, the thread of a rebase and resolve job that
-// sent its story back, and its checks state, and the project's kluster job
-// and its namespace's record once for every card; a card in any other state
-// is not read.
+// checks run (cardDeploy, cardChecks, ADR-0357 §1), and LaneStep, on a story
+// in the workflow's validating lane, to the step of its state job it is on
+// (cardLaneStep, S-1013). It reads each story's job records, a running job's
+// log, the thread of a rebase and resolve job that sent its story back, and
+// its checks state, and the project's kluster job and its namespace's record
+// once for every card; a card in any other state is not read.
 func boardRebase(repo *workitem.Repo, v *workitem.BoardView) {
 	wf := repo.Flow()
+	lane, hasLane := wf.Lane(workflow.TypeStory)
 	root := filepath.Dir(repo.CacheDir())
 	deployNS, deploy := runningDeploy(root)
 	open := func(id string) bool {
@@ -47,6 +49,9 @@ func boardRebase(repo *workitem.Repo, v *workitem.BoardView) {
 				col[i].CloseOut = cardCloseOut(repo.CacheDir(), col[i].ID)
 				col[i].Deploy = cardDeploy(deployNS, deploy, col[i].ID)
 				col[i].Checks = cardChecks(root, col[i].ID)
+				if hasLane && st == lane.State {
+					col[i].LaneStep = cardLaneStep(repo.CacheDir(), col[i])
+				}
 			}
 		}
 	}
@@ -95,6 +100,63 @@ func cardRebase(cacheDir, story string, active bool, threadOpen func(id string) 
 		return &workitem.CardRebase{Step: workitem.RebaseResolvingConflicts, Job: j.ID}
 	}
 	return &workitem.CardRebase{Step: workitem.RebaseFixing, Tier: j.StoppedAt, Job: j.ID}
+}
+
+// cardLaneStep is the step of its validating lane's state job that c, a
+// story card in the lane, is on, from the story's last state job under the
+// project's cache dir, when that job is of c's entry into the lane, its state
+// c's status and its entry c's EnteredAt (S-1013):
+//
+//   - a job running gives the step that has started and not ended, with when
+//     it started: LaneRebase for the rebase, LaneSuites with the suite's name
+//     for a suite, and LaneCluster with deploy or checks for a cluster step;
+//   - a job that passed, ending as closeout.OutcomeStayedInState, gives
+//     LaneLanding, since the story is still in the lane;
+//   - a job that main's move ended (closeout.OutcomeMainMoved, ADR-0397 §4),
+//     which kept the approval, gives LaneRestarting until flai serve starts
+//     the next job for the same entry;
+//
+// with when the job ended for the last two. A job of an earlier entry or of
+// another state, a running job between steps, one that ended any other way,
+// and no job give nil.
+func cardLaneStep(cacheDir string, c workitem.BoardCard) *workitem.CardLaneStep {
+	j, ok, err := closeout.ReadStateJob(cacheDir, c.ID)
+	if err != nil {
+		slog.Default().Warn("the story's state job not read; the card's lane step left out", "component", "hostapi", "story", c.ID, "err", err)
+		return nil
+	}
+	if !ok || j.State != c.Status || j.Entry.IsZero() || j.Entry.UTC().Format(workitem.TimeFormat) != c.EnteredAt {
+		return nil
+	}
+	if !j.Running() {
+		step := ""
+		switch {
+		case j.Verdict == closeout.VerdictPassed && j.Outcome == closeout.OutcomeStayedInState:
+			step = workitem.LaneLanding
+		case j.Outcome == closeout.OutcomeMainMoved:
+			step = workitem.LaneRestarting
+		default:
+			return nil
+		}
+		return &workitem.CardLaneStep{Step: step, Job: j.ID, Started: j.Ended.UTC().Format(time.RFC3339)}
+	}
+	at := slices.IndexFunc(j.StateSteps, func(s closeout.StateStep) bool { return !s.Started.IsZero() && s.Ended.IsZero() })
+	if at < 0 {
+		return nil
+	}
+	s := j.StateSteps[at]
+	out := &workitem.CardLaneStep{Job: j.ID, Started: s.Started.UTC().Format(time.RFC3339)}
+	switch s.Kind {
+	case closeout.StateStepRebase:
+		out.Step = workitem.LaneRebase
+	case closeout.StateStepSuite:
+		out.Step, out.Name = workitem.LaneSuites, s.Name
+	case closeout.StateStepKluster:
+		out.Step, out.Name = workitem.LaneCluster, s.Name
+	default:
+		return nil
+	}
+	return out
 }
 
 // runningResolve is the step of story's running rebase and resolve job id,

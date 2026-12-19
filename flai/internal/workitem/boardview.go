@@ -69,6 +69,48 @@ type BoardCard struct {
 	// its card to say (ADR-0357 §1). NewBoardView leaves it nil; the host's
 	// board.get fills it.
 	Checks *CardJob `json:"checks,omitempty"`
+	// LaneStep is, for a story in its workflow's validating lane, the step
+	// of its state job it is on, for its card to say (S-1013). NewBoardView
+	// leaves it nil; the host's board.get fills it.
+	LaneStep *CardLaneStep `json:"lane_step,omitempty"`
+}
+
+// The steps of the validating lane a story's card shows, as
+// CardLaneStep.Step names them (S-1013).
+const (
+	// LaneRebase is the lane's state job rebasing the story's branch onto
+	// the main branch.
+	LaneRebase = "rebase"
+	// LaneSuites is the state job running one of the lane's suites, or
+	// every suite.
+	LaneSuites = "suites"
+	// LaneCluster is the state job running a cluster step, the deploy or
+	// the checks.
+	LaneCluster = "cluster"
+	// LaneLanding is a state job that passed, with the story still in the
+	// lane, waiting for flai serve to land it.
+	LaneLanding = "landing"
+	// LaneRestarting is a state job that main's move ended with the
+	// approval kept (ADR-0397 §4), before flai serve starts the next job
+	// for the same entry.
+	LaneRestarting = "restarting"
+)
+
+// CardLaneStep is the step of its validating lane's state job a story is
+// on, as its board card shows it (S-1013).
+type CardLaneStep struct {
+	// Step is LaneRebase, LaneSuites, LaneCluster, LaneLanding, or
+	// LaneRestarting.
+	Step string `json:"step"`
+	// Name is, for LaneSuites, the suite's name, or all for every suite, and
+	// for LaneCluster the cluster step's, deploy or checks; "" for any other
+	// step.
+	Name string `json:"name,omitempty"`
+	// Job is the id of the state job the step is of.
+	Job string `json:"job"`
+	// Started is when the step started, in RFC 3339, and for LaneLanding and
+	// LaneRestarting when the job ended; "" when it is not known.
+	Started string `json:"started,omitempty"`
 }
 
 // CardJob is a story's running deploy or checks run, as its board card shows
