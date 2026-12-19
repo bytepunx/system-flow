@@ -19,6 +19,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
 	"github.com/bytepunx/system-flow/flai/internal/metrics"
+	"github.com/bytepunx/system-flow/flai/internal/preview"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -27,7 +28,8 @@ import (
 // place of flai accept --lane: it records each landing, refuses it with
 // refusal while that is set, and otherwise lands the story as flai accept
 // does, moving it to done and recording its approval landed. What main's
-// checkout holds the landing on, it answers from moved and overwritten.
+// checkout holds the landing on, it answers from moved, at main's head
+// movedTo, and overwritten.
 type landLab struct {
 	*laneLab
 	git *resolveGit
@@ -36,6 +38,7 @@ type landLab struct {
 	landings    []string // dir story by job
 	refusal     error
 	moved       string
+	movedTo     string
 	overwritten []string
 }
 
@@ -46,10 +49,13 @@ func newLandLab(t *testing.T) *landLab {
 	lab.git = lab.pass.o.Git.(laneGit).resolveGit
 	lab.fake.answer = passing(lab.verifyLab)
 	lab.pass.landing.accept = lab.accept
-	lab.pass.landing.mainMoved = func(execx.Runner, *workitem.Repo, *workitem.Item, closeout.Job) string {
+	lab.pass.landing.mainMoved = func(execx.Runner, *workitem.Repo, *workitem.Item, closeout.Job) preview.LaneMove {
 		lab.lmu.Lock()
 		defer lab.lmu.Unlock()
-		return lab.moved
+		if lab.moved == "" {
+			return preview.LaneMove{}
+		}
+		return preview.LaneMove{Main: "main", From: "main-0", To: lab.movedTo, Paths: []string{"flai/x.go"}, Why: lab.moved}
 	}
 	lab.pass.landing.overwrites = func(execx.Runner, *workitem.Repo, string) ([]string, error) {
 		lab.lmu.Lock()
@@ -318,27 +324,83 @@ func TestALandingHeldByUncommittedFilesLandsOnceTheyAreClean(t *testing.T) {
 }
 
 // ADR-0394 choice 6: a landing main's move by paths that overlap the story
-// refuses leaves the story in the lane, unlanded, its approval kept, with
-// nothing sent back or returned, logged once (the hook laneMainMoved).
-func TestALandingMainsMoveRefusesLeavesTheStoryInTheLane(t *testing.T) {
+// refuses restarts the job that passed: its record ends main moved, its
+// approval kept, nothing sent back, returned, or landed, no thread, and
+// lane.restarted journalled once; the next look runs a new job for the same
+// entry. Main's move restarts the entry once per head of main: the new job's
+// landing, refused at the same head, restarts nothing and is logged once,
+// and a later look neither restarts nor runs a job again; a move to a new
+// head restarts it once more, and once main no longer refuses it, it lands.
+func TestALandingMainsMoveRestartsItsJobOncePerHeadOfMain(t *testing.T) {
 	t.Parallel()
 	lab := newLandLab(t)
-	lab.set(func() { lab.moved = "main moved since the job verified the story by flai/x.go" })
-	lab.inLaneWithJob("alex", nil)
-	lab.lookOnce()
-	lab.lookOnce()
-	if status, _ := lab.laneStatus(lab.story); status != "validating" || len(lab.landed()) != 0 {
-		t.Fatalf("%s is %s after %d landings, want it left in the lane", lab.story, status, len(lab.landed()))
+	lab.set(func() { lab.moved, lab.movedTo = "main moved since the job verified the story by flai/x.go", "main-1" })
+	first := lab.inLaneWithJob("alex", nil)
+	restarted := func(want int) []hostapi.Entry {
+		t.Helper()
+		got := lab.laneEntries(laneRestartedMethod)
+		if len(got) != want {
+			t.Fatalf("lane.restarted = %+v, want %d:\n%s", got, want, lab.logs.String())
+		}
+		return got
 	}
-	if !lab.approved(lab.story) {
-		t.Error("the approval was withdrawn")
+	got := restarted(1)
+	wantDetail := lab.story + " job " + first.ID + " step=landing: restarted in validating, approval kept: main moved from main-0 to main-1 by paths that overlap " + lab.story + "'s change: flai/x.go"
+	if got[0].By != queueAuthor || got[0].Outcome != "done" || got[0].Action != closeOutAction || got[0].Detail != wantDetail {
+		t.Errorf("lane.restarted = %+v, want by %s: %q", got[0], queueAuthor, wantDetail)
 	}
-	if n := len(lab.laneJournal()); n != 1 {
-		t.Errorf("the lane's journal = %+v, want the entry alone", lab.laneJournal())
+	if first.Verdict != closeout.VerdictPassed || first.Outcome != closeout.OutcomeMainMoved || !strings.Contains(first.Reason, "main moved from main-0 to main-1") {
+		t.Errorf("the restarted job = %+v, want it passed and ended %q", first, closeout.OutcomeMainMoved)
+	}
+	stays := func() {
+		t.Helper()
+		if status, _ := lab.laneStatus(lab.story); status != "validating" || len(lab.landed()) != 0 {
+			t.Fatalf("%s is %s after %d landings, want it left in the lane", lab.story, status, len(lab.landed()))
+		}
+		if !lab.approved(lab.story) {
+			t.Error("the approval was withdrawn")
+		}
+		if n := lab.sentBackFromLane() + len(lab.laneEntries(laneSentBackMethod)) + len(lab.laneEntries(laneReturnedMethod)); n != 0 {
+			t.Errorf("main's move sent back or returned the story %d times", n)
+		}
+		if th := lab.threadsOn(); len(th) != 0 {
+			t.Errorf("main's move opened threads: %+v", th)
+		}
+	}
+	stays()
+
+	lab.lookOnce()
+	again, _ := lab.stateJob()
+	if again.Running() || !again.Entry.Equal(first.Entry) || again.Outcome != closeout.OutcomeStayedInState {
+		t.Fatalf("the job after the restart: %+v, want one for the same entry that passed", again)
+	}
+	restarted(1)
+	if n := len(lab.stateJournal()); n != 4 {
+		t.Errorf("the state jobs' journal has %d entries, want two jobs' starts and ends", n)
+	}
+	lab.lookOnce()
+	restarted(1)
+	if n := len(lab.stateJournal()); n != 4 {
+		t.Errorf("a later look at the same head of main ran a job again: %d entries", n)
 	}
 	if n := strings.Count(lab.logs.String(), "reason="+landMainMoved); n != 1 {
-		t.Errorf("main's move was logged %d times, want once:\n%s", n, lab.logs.String())
+		t.Errorf("main's move to a head restarted at already was logged %d times, want once:\n%s", n, lab.logs.String())
 	}
+	stays()
+
+	lab.set(func() { lab.movedTo = "main-2" })
+	lab.lookOnce()
+	restarted(2)
+	lab.lookOnce()
+	restarted(2)
+	stays()
+
+	lab.set(func() { lab.moved = "" })
+	lab.lookOnce()
+	if status, _ := lab.laneStatus(lab.story); status != workitem.Done || len(lab.landed()) != 1 {
+		t.Fatalf("%s is %s after %d landings, want it landed once main no longer refuses it", lab.story, status, len(lab.landed()))
+	}
+	restarted(2)
 }
 
 // sentBackFromLane counts the lab's story's moves to in-progress by flai.

@@ -1164,21 +1164,58 @@ func laneJobUnpassed(it *workitem.Item, j closeout.Job, job string) string {
 }
 
 // LaneMainMoved is why the main branch is neither where state job j verified
-// story it, an ancestor of the head it rebased the story to, nor moved since
-// only by paths the acceptance's gate passes over, as verify.BehindMainWhen,
-// the gate verify_behind_main's own judgement, finds for the suites the job
-// ran, or those the acceptance needs when it ran none (ADR-0394 choice 6,
-// ADR-0395); "" when it is either. A main it cannot find, or a move it cannot
-// judge, is a reason, so the landing never goes on unread. flai serve reads
-// it too, to tell a landing main's move refuses, which leaves the story in
-// the lane, from one refused for the story's own reason (ADR-0394 choice 7).
+// story it nor moved since only by paths the acceptance's gate passes over,
+// as LaneMainMove judges it; "" when it is either. flai serve reads it too,
+// through LaneMainMove, to tell a landing main's move refuses, which
+// restarts the story's job in the lane, from one refused for the story's
+// own reason (ADR-0394 choices 6 and 7).
 func LaneMainMoved(r execx.Runner, repo *workitem.Repo, it *workitem.Item, j closeout.Job) string {
+	return LaneMainMove(r, repo, it, j).Why
+}
+
+// LaneMove is how the main branch moved since a validating lane's state job
+// rebased a story over it, as LaneMainMove judges it.
+type LaneMove struct {
+	// Main is the main branch, From the commit the move was judged from, and
+	// To the commit main is at; each "" when it was not read.
+	Main, From, To string
+	// Paths are the paths main brought in since From that overlap the
+	// story's change set (verify.BehindMainResult.Overlap), in main's order.
+	Paths []string
+	// Why is why the move restarts the job, "" when it does not.
+	Why string
+}
+
+// LaneMainMove judges the main branch's move since state job j rebased story
+// it over it (ADR-0394 choice 6, ADR-0395): none when main is an ancestor of
+// the head the job rebased the story to, or, while the job runs, of the
+// commit its rebase ran over (j.Base); a move when what main brought in
+// since j.Base, or since the merge base the story's last flai verify
+// recorded when j has none, has paths that overlap the story's change set,
+// or sends back a tier of the suites the job ran, or those the acceptance
+// needs when it ran none, as verify.BehindMainSince, the gate
+// verify_behind_main's own judgement, finds. Paths under flai's folders the
+// branch does not change, and paths outside the change set, are passed over
+// (ADR-0342 §4, ADR-0303). A main it cannot find, or a move it cannot judge,
+// is a move, so the landing never goes on unread. The acceptance's lane
+// landing and flai serve's state job and landing share it.
+func LaneMainMove(r execx.Runner, repo *workitem.Repo, it *workitem.Item, j closeout.Job) LaneMove {
 	main, err := storygit.MainBranch(r, repo.MainRoot)
 	if err != nil {
-		return fmt.Sprintf("cannot find the main branch to check that it is where state job %s verified %s: %v; check out the main branch in the main checkout", j.ID, it.ID, err)
+		return LaneMove{Why: fmt.Sprintf("cannot find the main branch to check that it is where state job %s verified %s: %v; check out the main branch in the main checkout", j.ID, it.ID, err)}
 	}
-	if _, err := r.Run(repo.MainRoot, "git", "merge-base", "--is-ancestor", "refs/heads/"+main, j.Commit); err == nil {
-		return ""
+	m := LaneMove{Main: main}
+	if out, err := r.Run(repo.MainRoot, "git", "rev-parse", "--verify", "--quiet", "refs/heads/"+main+"^{commit}"); err == nil {
+		m.To = strings.TrimSpace(out)
+	}
+	at, verified := j.Commit, fmt.Sprintf("verified %s at %s over it", it.ID, short(j.Commit))
+	if at == "" {
+		at, verified = j.Base, fmt.Sprintf("rebased %s over it at %s", it.ID, short(j.Base))
+	}
+	if at != "" {
+		if _, err := r.Run(repo.MainRoot, "git", "merge-base", "--is-ancestor", "refs/heads/"+main, at); err == nil {
+			return m
+		}
 	}
 	var need *workflow.Suites
 	if runs := repo.Flow().StateRuns(j.State); runs != nil {
@@ -1187,14 +1224,24 @@ func LaneMainMoved(r execx.Runner, repo *workitem.Repo, it *workitem.Item, j clo
 	if need == nil {
 		need = workitem.AcceptSuites(repo.Flow(), it.Type)
 	}
-	behind := verify.BehindMainWhen(r, repo, it.ID, need, false)
+	// with no suite to judge, the gate still reads the paths and their
+	// overlap, sending back no tier
+	judged := need
+	if judged == nil {
+		judged = &workflow.Suites{}
+	}
+	behind := verify.BehindMainSince(r, repo, it.ID, judged, j.Base)
+	m.From, m.Paths = behind.From, behind.Overlap
 	switch {
 	case behind.Why != "":
-		return fmt.Sprintf("%s moved since state job %s verified %s at %s over it: %s; flai serve runs the job again at the new head of %s (ADR-0394 choice 6)", main, j.ID, it.ID, short(j.Commit), behind.Why, main)
+		m.Why = fmt.Sprintf("%s moved since state job %s %s: %s; flai serve runs the job again at the new head of %s (ADR-0394 choice 6)", main, j.ID, verified, behind.Why, main)
 	case need != nil && !behind.Reported:
-		return fmt.Sprintf("%s moved since state job %s verified %s at %s over it, and no passing flai verify of %s says what the job ran, so whether what %s brought in reaches it cannot be judged; flai serve runs the job again at the new head of %s (ADR-0394 choice 6)", main, j.ID, it.ID, short(j.Commit), it.ID, main, main)
+		m.Why = fmt.Sprintf("%s moved since state job %s %s, and no passing flai verify of %s says what the job ran, so whether what %s brought in reaches it cannot be judged; flai serve runs the job again at the new head of %s (ADR-0394 choice 6)", main, j.ID, verified, it.ID, main, main)
+	case len(behind.Overlap) > 0:
+		m.Why = fmt.Sprintf("%s moved since state job %s %s, and %d of the %d paths %s brought in since %s overlap its change set: %s; flai serve runs the job again at the new head of %s (ADR-0394 choice 6)",
+			main, j.ID, verified, len(behind.Overlap), behind.Brought, main, short(behind.From), workitem.Shorten(behind.Overlap, 3), main)
 	}
-	return ""
+	return m
 }
 
 // threadsToResolve sets on res the threads still open or answered on what

@@ -35,9 +35,9 @@ import (
 //
 // A landing flai accept refuses is judged as the merge queue judges a
 // batch's (mergequeue.Land, ADR-0234), with what the acceptance's own gates
-// read: main moved by paths that overlap the story (preview.LaneMainMoved),
-// which leaves the story in the lane for a later task to restart its job
-// (laneMainMoved); the story's change would overwrite files the main
+// read: main moved by paths that overlap the story (preview.LaneMainMove),
+// which restarts its job in the lane at main's new head (laneMainMoved,
+// lane_restart.go); the story's change would overwrite files the main
 // checkout has not committed (mergequeue.OverwrittenBy), or the landing's
 // preflight finds something on the main checkout, either of which leaves
 // the story in the lane, the preflight's hold followed by the lane's pull
@@ -83,8 +83,9 @@ const (
 	// and lands on a look that finds them clean.
 	landDirtyMain = "dirty_main"
 	// landMainMoved is a landing main's move by paths that overlap the story
-	// refuses (ADR-0394 choice 6): the story stays in the lane, its approval
-	// kept, and the hook laneMainMoved decides what follows.
+	// refuses (ADR-0394 choice 6) that restarts nothing, as its entry was
+	// restarted at that head of main already or the head cannot be read:
+	// the story stays in the lane, its approval kept (laneMainMoved).
 	landMainMoved = "main_moved"
 	// landNotRun is a landing that did not run, or whose refusal could not
 	// be acted on: the story stays in the lane and a later look tries again,
@@ -141,10 +142,11 @@ func flaiLaneLander(run commandRunner, exe func() (string, error)) laneLander {
 type laneLanding struct {
 	// accept lands a story; flaiLaneLander but in a test.
 	accept laneLander
-	// mainMoved is why main moved since the job verified the story by paths
-	// the acceptance's gate does not pass over; preview.LaneMainMoved but in
-	// a test.
-	mainMoved func(r execx.Runner, repo *workitem.Repo, it *workitem.Item, j closeout.Job) string
+	// mainMoved is how main moved since the job rebased the story over it,
+	// with why when by paths the acceptance's gate does not pass over, as
+	// the job judges it while it runs and the landing once it passed;
+	// preview.LaneMainMove but in a test.
+	mainMoved func(r execx.Runner, repo *workitem.Repo, it *workitem.Item, j closeout.Job) preview.LaneMove
 	// overwrites are the files the main checkout has not committed that the
 	// story's change would overwrite; mergequeue.OverwrittenBy but in a test.
 	overwrites func(r execx.Runner, repo *workitem.Repo, story string) ([]string, error)
@@ -153,12 +155,36 @@ type laneLanding struct {
 	// said is, by story, the outcome and the job of the wait last logged,
 	// so that a wait that stands is logged once.
 	said map[string]string
+	// restarts is, by story, the entry into the lane and the head of main
+	// its state job was last restarted at, so that an entry is restarted
+	// once per head (lane_restart.go).
+	restarts map[string]string
 }
 
 // newLaneLanding is the lane's landing as flai serve runs it.
 func newLaneLanding() *laneLanding {
-	return &laneLanding{accept: flaiLaneLander(runCommand, os.Executable), mainMoved: preview.LaneMainMoved, overwrites: mergequeue.OverwrittenBy,
-		said: map[string]string{}}
+	return &laneLanding{accept: flaiLaneLander(runCommand, os.Executable), mainMoved: preview.LaneMainMove, overwrites: mergequeue.OverwrittenBy,
+		said: map[string]string{}, restarts: map[string]string{}}
+}
+
+// restartedAt is the head of main story's entry into the lane at entry was
+// last restarted at, "" when it was not.
+func (l *laneLanding) restartedAt(story string, entry time.Time) string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	at, head, _ := strings.Cut(l.restarts[story], " ")
+	if at != entry.UTC().Format(time.RFC3339Nano) {
+		return ""
+	}
+	return head
+}
+
+// markRestarted records that story's entry into the lane at entry was
+// restarted at main's head head.
+func (l *laneLanding) markRestarted(story string, entry time.Time, head string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.restarts[story] = entry.UTC().Format(time.RFC3339Nano) + " " + head
 }
 
 // saidOnce reports whether key is new for story, recording it.
@@ -179,11 +205,21 @@ func (l *laneLanding) saidKey(story string) string {
 	return l.said[story]
 }
 
-// forget forgets what was logged of story's wait, once it left the lane.
+// forget forgets what was logged of story's wait, once main's move restarted
+// its job, so that the next job's wait is logged again.
 func (l *laneLanding) forget(story string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	delete(l.said, story)
+}
+
+// left forgets what was logged of story's wait and its restarts, once it
+// left the lane.
+func (l *laneLanding) left(story string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	delete(l.said, story)
+	delete(l.restarts, story)
 }
 
 // laneOf is flow's validating lane for stories when state is it, by its name
@@ -343,8 +379,8 @@ func (p *verifyPass) landLane(ctx context.Context, j closeout.Job) {
 // look.
 func (p *verifyPass) landHeldByMain(repo *workitem.Repo, it *workitem.Item, j closeout.Job) bool {
 	git := gitOf(p.o)
-	if why := p.landing.mainMoved(git, repo, it, j); why != "" {
-		p.laneMainMoved(it, j, why)
+	if m := p.landing.mainMoved(git, repo, it, j); m.Why != "" {
+		p.laneMainMoved(it, j, m)
 		return true
 	}
 	paths, err := p.landing.overwrites(git, repo, it.ID)
@@ -357,15 +393,6 @@ func (p *verifyPass) landHeldByMain(repo *workitem.Repo, it *workitem.Item, j cl
 		return false
 	}
 	return true
-}
-
-// laneMainMoved is the hook for main's move since state job j verified story
-// it in the lane by paths that overlap the story's change, as why says
-// (ADR-0394 choice 6): for now the story stays in the lane, unlanded, its
-// approval kept and nothing sent back, logged once for the job; a later
-// task restarts the job here, at main's new head.
-func (p *verifyPass) laneMainMoved(it *workitem.Item, j closeout.Job, why string) {
-	p.landWaits(it.ID, landMainMoved, j.ID, why+"; it stays in the validating lane, its approval kept", nil)
 }
 
 // landWaits logs, once while it stands for job, why story's landing waits,
@@ -388,7 +415,7 @@ func (p *verifyPass) landWaits(story, reason, job, why string, err error) {
 // accept --lane recorded the approval as landed in the merge queue's state,
 // so nothing is withdrawn here.
 func (p *verifyPass) laneLanded(repo *workitem.Repo, lane workflow.Lane, it *workitem.Item, j closeout.Job, a mergequeue.Enqueued) {
-	p.landing.forget(it.ID)
+	p.landing.left(it.ID)
 	at := p.o.Now().UTC()
 	commit := mainHeadOf(gitOf(p.o), repo)
 	p.journal(hostapi.Entry{At: at.Format(time.RFC3339), Method: laneLandedMethod, By: a.By, Outcome: "done",
@@ -410,7 +437,7 @@ func (p *verifyPass) laneReturn(repo *workitem.Repo, lane workflow.Lane, it *wor
 		p.landWaits(it.ID, landRefused, j.ID, fmt.Sprintf("flai accept refused the landing for the story's own reason (%v), and flai could not return it to %s, so it stays in %s: the operator moves it with flai move %s %s", refusal, lane.Approve, lane.State, it.ID, lane.Approve), err)
 		return
 	}
-	p.landing.forget(it.ID)
+	p.landing.left(it.ID)
 	withdrawn := withdrawApproval(p.o, p.e, repo, it.ID, at)
 	p.journal(hostapi.Entry{At: at.Format(time.RFC3339), Method: laneReturnedMethod, By: queueAuthor, Outcome: "done",
 		Detail: fmt.Sprintf("%s job %s returned from %s to %s, %s: %v", it.ID, j.ID, lane.State, lane.Approve, approvalText(withdrawn), refusal)})

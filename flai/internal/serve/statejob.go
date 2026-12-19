@@ -55,7 +55,12 @@ import (
 // story's branch moves off the head it waits at, which the kluster pass,
 // deploying the branch's head, will never deploy, ends the job there, as
 // closeout.OutcomeMoved, moving nothing, and the next look starts a job for
-// the same entry at the new head (S-0923).
+// the same entry at the new head (S-0923). A job in the validating lane
+// judges main's moves since the commit its rebase ran over at each step's
+// end and at each poll of a cluster step, and one that overlaps the story
+// ends it as closeout.OutcomeMainMoved, moving nothing, and the next look
+// starts a job for the same entry at main's new head (lane_restart.go,
+// ADR-0394 choice 6); no other state's job judges main.
 
 const (
 	// stateEvery is how often the verify pass looks for a story that entered
@@ -78,9 +83,10 @@ const (
 
 // lookStates starts a state job for each story, not archived, that is in a
 // state whose runs name something and whose entry into it has had no job,
-// or one that flai serve's restart interrupted or that ended as its branch
-// moved (closeout.OutcomeMoved); a story a job of which runs is left to it
-// and looked at again at a later look. While an upgrade waits on the drain
+// or one that flai serve's restart interrupted, that ended as its branch
+// moved (closeout.OutcomeMoved), or that main's move restarted in the
+// validating lane (closeout.OutcomeMainMoved); a story a job of which runs
+// is left to it and looked at again at a later look. While an upgrade waits on the drain
 // it starts none: the entries run once it lifts (ADR-0320).
 func (p *verifyPass) lookStates(ctx context.Context) {
 	if _, holding := p.drain.holding(); holding {
@@ -127,16 +133,17 @@ func (p *verifyPass) busy(story string) bool {
 }
 
 // entryHadJob reports whether story's entry into state at entry had a state
-// job that was neither interrupted nor ended as the story's branch moved; a
-// state job that cannot be read is taken as none, so that the next one
-// writes over it.
+// job that was neither interrupted nor ended as the story's branch or, in
+// the validating lane, main moved; a state job that cannot be read is taken
+// as none, so that the next one writes over it.
 func (p *verifyPass) entryHadJob(story, state string, entry time.Time) bool {
 	j, ok, err := closeout.ReadStateJob(filepath.Join(p.e.Root, ".flai-cache"), story)
 	if err != nil {
 		p.o.Logger.Warn("state job not read", "component", "serve", "root", p.e.Root, "story", story, "err", err.Error())
 		return false
 	}
-	return ok && j.State == state && j.Entry.Equal(entry) && j.Verdict != closeout.VerdictInterrupted && j.Outcome != closeout.OutcomeMoved
+	return ok && j.State == state && j.Entry.Equal(entry) && j.Verdict != closeout.VerdictInterrupted &&
+		j.Outcome != closeout.OutcomeMoved && j.Outcome != closeout.OutcomeMainMoved
 }
 
 // stateStep is a step of a state job with how it runs.
@@ -180,6 +187,18 @@ type stateJob struct {
 	// moved is the move of the story's branch off the head a cluster step
 	// waited at, which ended the job; nil while none did.
 	moved *headMove
+	// item is the story as the job started, which main's moves are judged
+	// for.
+	item *workitem.Item
+	// lane is true for a job in the validating lane, which alone judges
+	// main's moves while it runs (lane_restart.go).
+	lane bool
+	// over is the commit of main the job's rebase ran over, once it passed,
+	// in the lane; judged is main's head when main's move was last judged.
+	over, judged string
+	// restart is main's move that ended the job in the lane; nil while none
+	// did.
+	restart *laneRestart
 }
 
 // headMove is a move of a story's branch, seen while the state job's
@@ -202,8 +221,9 @@ func newStateJob(p *verifyPass, repo *workitem.Repo, it *workitem.Item, entry ti
 	story := it.ID
 	j := &stateJob{
 		branchRebase: branchRebase{p: p, story: story, id: story + "-" + stamp, worktree: repo.WorktreePath(story), by: storygit.SentBackAuthor, source: closeout.SourceState},
-		stamp:        stamp, state: it.Status, entry: entry, agent: p.containerAgentOf(repo, story),
+		stamp:        stamp, state: it.Status, entry: entry, agent: p.containerAgentOf(repo, story), item: it,
 	}
+	_, j.lane = laneOf(repo.Flow(), it.Status)
 	j.container = j.agent != nil
 	j.plan(repo, it, runs)
 	return j
@@ -362,13 +382,15 @@ func (p *verifyPass) runState(ctx context.Context, dir string, j *stateJob, job 
 	failed := -1
 	for i := range j.steps {
 		s := &j.steps[i]
-		if s.run == nil || failed >= 0 || j.moved != nil {
+		if s.run == nil || failed >= 0 || j.moved != nil || j.restart != nil {
 			switch {
 			case s.run == nil:
 			case failed >= 0:
 				s.Reason = j.steps[failed].Label() + " failed before it"
-			default:
+			case j.moved != nil:
 				s.Reason = fmt.Sprintf("%s ended before it, as %s moved from %s to %s", j.moved.step, storygit.Branch(story), short(j.moved.from), short(j.moved.to))
+			default:
+				s.Reason = fmt.Sprintf("the job ended at %s, as %s", j.restart.step, mainMoveText(story, j.restart.move))
 			}
 			s.Ended, s.Outcome = p.o.Now().UTC(), closeout.StepSkipped
 			line(closeout.EndedLine(closeout.SourceState, story, closeout.LineStep, closeout.StepSkipped, s.Label(), s.Ended))
@@ -387,8 +409,17 @@ func (p *verifyPass) runState(ctx context.Context, dir string, j *stateJob, job 
 			outcome, reason = closeout.StepFailed, fmt.Sprintf("%s; stopped at the %s limit", reason, p.limit)
 		}
 		s.Ended, s.Outcome, s.Reason = p.o.Now().UTC(), outcome, reason
-		if outcome == closeout.StepFailed {
+		switch {
+		case outcome == closeout.StepFailed:
 			failed = i
+		case j.moved == nil:
+			// in the lane, main's move is judged from the commit the
+			// rebase ran over, at each step's end
+			if s.Kind == closeout.StateStepRebase && outcome == closeout.StepPassed {
+				j.recordBase()
+				job.Base = j.over
+			}
+			j.mainMoved(s.Label())
 		}
 		line(closeout.EndedLine(closeout.SourceState, story, closeout.LineStep, s.Outcome, s.Label(), s.Ended))
 		write()
@@ -401,6 +432,8 @@ func (p *verifyPass) runState(ctx context.Context, dir string, j *stateJob, job 
 		code, job.Verdict, job.StoppedAt = 1, closeout.VerdictStopped, j.steps[failed].Label()
 	case j.moved != nil:
 		code, job.Verdict, job.StoppedAt = 1, closeout.VerdictStopped, j.moved.step
+	case j.restart != nil:
+		code, job.Verdict, job.StoppedAt = 1, closeout.VerdictStopped, j.restart.step
 	}
 	job.Ended, job.ExitCode, job.DurationMS, job.Commit = ended, &code, ended.Sub(job.Started).Milliseconds(), p.head(j.worktree)
 	// a project that cannot be opened is nil, which settle sends nothing back for
@@ -413,6 +446,11 @@ func (p *verifyPass) runState(ctx context.Context, dir string, j *stateJob, job 
 		detail += " on " + job.Thread
 	}
 	p.journal(hostapi.Entry{At: ended.Format(time.RFC3339), Method: stateMethod, By: job.By, Outcome: closeOutOutcome(job.Verdict), Verdict: job.Verdict, DurationMS: job.DurationMS, Detail: detail})
+	// a job main's move ended in the lane is journalled restarted after its
+	// own end, which flai stats counts as the revalidation
+	if job.Outcome == closeout.OutcomeMainMoved {
+		p.journalRestart(job, j.restart.move, j.restart.step)
+	}
 	p.o.Logger.Info("state job ended", "component", "serve", "root", p.e.Root, "story", story, "state", job.State, "job_id", job.ID,
 		"verdict", job.Verdict, "stopped_at", job.StoppedAt, "duration_ms", job.DurationMS, "outcome", job.Outcome, "thread", job.Thread)
 	// a job that passed in the validating lane lands its story, recorded as
@@ -510,6 +548,12 @@ func (j *stateJob) awaitKluster(ctx context.Context, out io.Writer, step string,
 		// worktree's, which a rebase in it detaches meanwhile
 		if now, err := kluster.StoryHead(gitOf(p.o), j.worktree, j.story); err == nil && now != head {
 			reason := j.movedOff(step, head, now)
+			fmt.Fprintf(out, "state: kluster %s %s: %s\n", step, closeout.StepSkipped, reason)
+			return closeout.StepSkipped, reason
+		}
+		// in the lane, main's move is judged at each poll too
+		if label := (closeout.StateStep{Kind: closeout.StateStepKluster, Name: step}).Label(); j.mainMoved(label) {
+			reason := fmt.Sprintf("%s; a state job for the same entry starts at the new head", mainMoveText(j.story, j.restart.move))
 			fmt.Fprintf(out, "state: kluster %s %s: %s\n", step, closeout.StepSkipped, reason)
 			return closeout.StepSkipped, reason
 		}
@@ -695,14 +739,20 @@ func outputTail(said, story string, n int) string {
 // repo nil, and job's reason says so. A cluster step that failed moves
 // nothing: the kluster pass sends the story back itself, with its own
 // thread, so that it is sent back once. A job that ended as the story's
-// branch moved off the head its cluster step waited at moves nothing and
-// opens no thread either: the next look runs the entry again at the new
-// head. A story sent back out of the validating lane has its approval
-// withdrawn and the send-back journalled, with its cause (laneSentBack);
-// one that passed there is landed by runState once the job is recorded
-// (landLane), and in any other state it stays.
+// branch moved off the head its cluster step waited at, or as main moved by
+// paths that overlap the story while it ran in the validating lane
+// (endForRestart), moves nothing and opens no thread either: the next look
+// runs the entry again at the new head. A story sent back out of the
+// validating lane has its approval withdrawn and the send-back journalled,
+// with its cause (laneSentBack); one that passed there is landed by
+// runState once the job is recorded (landLane), and in any other state it
+// stays.
 func (j *stateJob) settle(repo *workitem.Repo, job *closeout.Job, failed int) {
 	p, story, state := j.p, j.story, j.state
+	if r := j.restart; r != nil && failed < 0 && j.moved == nil {
+		p.endForRestart(job, r.move)
+		return
+	}
 	if m := j.moved; m != nil && failed < 0 {
 		job.Outcome = closeout.OutcomeMoved
 		job.Reason = fmt.Sprintf("state job %s on entering %s ended at its %s: %s; flai moved nothing, so %s stays in %s", job.ID, state, m.step, m.why, story, state)

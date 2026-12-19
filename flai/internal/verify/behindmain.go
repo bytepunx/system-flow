@@ -78,6 +78,23 @@ func BehindMain(r execx.Runner, repo *workitem.Repo, id string, need *workflow.S
 // verify_behind_main and flai serve's look for stories behind main (S-1010)
 // call it, so both read the same paths, leave-outs, and overlap.
 func BehindMainWhen(r execx.Runner, repo *workitem.Repo, id string, need *workflow.Suites, batches bool) BehindMainResult {
+	return behindMainSince(r, repo, id, need, batches, "")
+}
+
+// BehindMainSince is BehindMain judged from the commit of the main branch
+// from rather than from the merge base the story's last flai verify report
+// recorded, the report still giving the change set and the tiers it ran: a
+// validating lane's state job judges main's moves since the commit its
+// rebase ran over, which does not move with each look, as ADR-0282 §3 says
+// of a batch, with the gate's own paths, leave-outs, and overlap (ADR-0394
+// choice 6). An empty from judges as BehindMain.
+func BehindMainSince(r execx.Runner, repo *workitem.Repo, id string, need *workflow.Suites, from string) BehindMainResult {
+	return behindMainSince(r, repo, id, need, false, from)
+}
+
+// behindMainSince is BehindMainWhen judged from from, or from the report's
+// merge base when from is "".
+func behindMainSince(r execx.Runner, repo *workitem.Repo, id string, need *workflow.Suites, batches bool, from string) BehindMainResult {
 	if need == nil {
 		return BehindMainResult{}
 	}
@@ -87,6 +104,9 @@ func BehindMainWhen(r execx.Runner, repo *workitem.Repo, id string, need *workfl
 	}
 	if !ok || !rep.Passed {
 		return BehindMainResult{}
+	}
+	if from != "" {
+		rep.MergeBase = from
 	}
 	return behindMainOf(r, repo, storyCheckout(repo, id), rep, need, batches)
 }

@@ -98,6 +98,13 @@ const (
 	// opening no thread, and the next look starts a state job for the same
 	// entry at the new head (S-0923).
 	OutcomeMoved = "head moved"
+	// OutcomeMainMoved is a validating lane's state job that main's move,
+	// since the commit its rebase ran over (Job.Base), by paths that overlap
+	// the story's change ended, or that main's move refused the landing of
+	// once it passed (ADR-0394 choice 6): it moved nothing, opened no thread,
+	// and kept the approval, and the next look starts a state job for the
+	// same entry at main's new head.
+	OutcomeMainMoved = "main moved"
 )
 
 // The kinds of a state job's steps, in the order they run: the rebase, each
@@ -241,8 +248,8 @@ type Job struct {
 	DurationMS int64     `json:"duration_ms,omitempty"`
 	// Outcome is how a resolve job ended, OutcomeStayed, OutcomeSentBack, or
 	// OutcomeLeft, or a state job, OutcomeStayedInState, OutcomeSentBack,
-	// OutcomeNotSentBack, or OutcomeMoved; "" for a close-out, for a job
-	// while it runs, and for one interrupted.
+	// OutcomeNotSentBack, OutcomeMoved, or OutcomeMainMoved; "" for a
+	// close-out, for a job while it runs, and for one interrupted.
 	Outcome string `json:"outcome,omitempty"`
 	// Thread is the send-back thread a resolve or state job opened; "" when
 	// it sent nothing back.
@@ -257,6 +264,12 @@ type Job struct {
 	// entered it, the transition's time, which keys the job: one per entry.
 	State string    `json:"state,omitempty"`
 	Entry time.Time `json:"entry,omitzero"`
+	// Base is the commit of the main branch a validating lane's state job's
+	// rebase ran over, the merge base of the rebased branch and main, from
+	// which main's moves are judged while the job runs and when it lands
+	// (ADR-0394 choice 6); "" for any other job, for one whose rebase did not
+	// pass or ran nothing, and when git could not say it.
+	Base string `json:"base,omitempty"`
 	// StateSteps are a state job's steps in the order they run, each as it
 	// stands.
 	StateSteps []StateStep `json:"state_steps,omitempty"`
