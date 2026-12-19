@@ -1,7 +1,7 @@
 ---
 id: ADR-0398
 title: "An assisted template upgrade runs as a session on its own branch and worktree, compares each file across the old template, the project, and the new template, has a merger agent layer the project's changes over the new template block by block, keeps per-file approvals and per-block decisions under .flai-cache, and lands on main in one summarising merge commit once every file is approved"
-status: proposed
+status: accepted
 date: 2026-12-19
 supersedes: []
 superseded_by: []
@@ -28,14 +28,14 @@ The epic asks for an interactive flow:
 
 ### Choices for the operator
 
-TH-1553 asks the operator seven choices. Each is recorded here with the recommendation first; the decision below follows the recommendations until the answers come.
+TH-1553 asked the operator seven choices, each with a recommendation. The orchestrator recommended all seven as recommended. The operator answered choice 6 otherwise and left the other six as recommended: "I do not want to see every line/block as different when there are bound to be matching contents between a project and new template's files. Can we avoid showing blocks as different when their equivalent content exists in the template and the project?" §2 records that answer: content that both the project and the template hold is never a block, with a base or without one.
 
 1. **The merge agent.** A new built-in role, `merger`, started by `flai serve` behind a new host action, `template-upgrade` (recommended); or a story made from a formula whose story agent merges.
 2. **A session's state.** Under `.flai-cache/upgrade/` in the main checkout, never committed (recommended); or committed on the upgrade branch as a file the finishing commit removes.
 3. **A block's discussion.** A conversation kept with the session's state, which the merger answers through flai (recommended); or a thread with a new anchor of path and line range.
 4. **Deep pink and red.** Deep pink is a project line the merge drops, red a template line the merge drops (recommended).
 5. **Landing on main.** A merge commit, `--no-ff`, whose message is the summary (recommended); or one squashed commit.
-6. **No base.** Every line that differs from the new template is orange and opens a block (recommended); or the session refuses to start and names `flai upgrade --relock`.
+6. **No base.** Every line that differs from the new template is orange and opens a block (recommended); or the session refuses to start and names `flai upgrade --relock`. Answered otherwise: content both sides hold is matched however it moved or was wrapped, a run only one side holds is kept, and only a run both sides changed apart is orange.
 7. **Names.** `flai upgrade` keeps its flags and gains the session's subcommands, the host methods are `upgrade.*`, and every name the operator sees says "template upgrade" (recommended); or a new top-level command, `flai template-upgrade`.
 
 ## Decision
@@ -63,7 +63,15 @@ Each file the template renders is compared across three versions:
 - A base file counts only when its sha256 equals the hash the lock records for that path. Otherwise that file has no base: the render is not what the template wrote, because a variable or a rule changed.
 - No base can be rendered for the whole project when there is no lock, when the template is a local directory, which holds only its current version, or when the lock's ref is gone from the remote. `start` says which, and the session runs with no base for every file.
 - Where a file has a base, flai merges base, project, and template line by line, as `git merge-file` does. Each hunk the merge settles is written into the worktree's file. Each hunk where both sides changed the same base lines is a conflict: the template's text stays on disk, and the hunk opens an orange block.
-- Where a file has no base, every line of the project's file that differs from the template's is orange, in one block per run of differing lines (choice 6).
+- Content both the project and the template hold is never a block (choice 6). Before flai classes a line, it matches the two files' lines by content, wherever they stand:
+  - lines equal once trailing whitespace, indentation, and line endings are set aside are equal;
+  - a markdown paragraph, list item, or table row is equal to another when their words are the same in the same order, however they are wrapped;
+  - a run of lines one side holds at one place and the other side at another is moved, not changed: it is shown at the template's place, as a `template` line marked moved, with no block.
+- Where a file has no base, flai compares the project's file with the template's after that matching:
+  - a run only the template holds stays on disk as `template` lines;
+  - a run only the project holds is written into the worktree's file at its place, as `project` lines;
+  - only a run where the two sides hold different lines at the same place is orange, one block per run.
+  The approval shows each kept run by its colour, so a template line the project had deleted, or a project line the template had removed, is seen before the file is approved.
 - A file only the project changed comes back whole: base and template agree, so the merge takes the project's lines.
 
 ### 3. Line classes
@@ -76,7 +84,7 @@ flai classes each line of a worktree file, and each line a merge dropped, from t
 | `project` | green | `user-pen` | the project added or changed against the base and that the file keeps |
 | `project-dropped` | deep pink | `user-minus` | the project added or changed and the file no longer holds. Shown in its block, not on disk |
 | `template-dropped` | red | `file-minus` | the new template has and the file no longer holds. Shown in its block, not on disk |
-| `conflict` | orange | `triangle-alert` | lies in a section both sides changed, or that differs with no base, and that no one has settled |
+| `conflict` | orange | `triangle-alert` | lies in a section both sides changed, or, with no base, where the two sides hold different lines at the same place, and that no one has settled |
 | `settled` | gold | `check-check` | lies in a block that has a decision |
 
 - Deep pink and red should be rare: a clean merge drops nothing. Each run of such lines opens a block, as an orange section does (choice 4).
@@ -145,7 +153,7 @@ A decided block may be opened again with `--reopen`, which keeps its conversatio
 - A template upgrade no longer forces a choice between losing the template's change and losing the project's. A three-way merge settles most files with no agent, and the merger and the operator settle the rest where they can see each line's source.
 - The operator can take a template upgrade from the dashboard, which removes the shell trip I-0487 records.
 - One new built-in role ships in the template and in flai's baseline, and one new host action joins the operator's switches. `flai check` validates `merger.md` as it validates the other roles.
-- A project with no lock, a local template directory, or a ref gone from the remote gets no base: every difference is a block for the merger or the operator. `flai upgrade --relock` still writes a lock for a project assembled by hand, and the next upgrade has a base.
+- A project with no lock, a local template directory, or a ref gone from the remote gets no base: only a run where the two sides hold different lines at the same place is a block. A run one side alone holds is kept without asking, so a line one side deleted on purpose comes back from the other, shown by its colour until the file is approved. `flai upgrade --relock` still writes a lock for a project assembled by hand, and the next upgrade has a base.
 - `.flai-cache/upgrade/` is lost with the cache. The branch and its first commit survive, so `abandon` and a new `start` recover.
 - The upgrade's history on main is a merge with two parents. Its branch keeps two commits: the template as rendered, and the project's changes layered over it, so a reader can tell the template's change from the merge's.
 - `CLAUDE.md` and the conventions merge as before; the base now shows a project line above the marker that the merge drops as deep pink, which was lost silently.
@@ -156,6 +164,8 @@ A decided block may be opened again with `--reopen`, which keeps its conversatio
 - **State committed on the upgrade branch** (choice 2b). It would survive a lost cache, but every approval would be a commit, and the finishing commit must remove a file that never belonged in the project.
 - **A thread per block** (choice 3b). The thread anchor holds a path and a heading only. It would have to widen to a line range, and it anchors on main's files, not the worktree's, whose lines move as the merge goes.
 - **One squashed commit on main** (choice 5b). Simpler history, but it hides the difference between the template as rendered and the project's changes layered over it.
+- **With no base, every line that differs from the new template is orange** (choice 6a, the first recommendation). The operator declined it on TH-1553: a project's file and the new template's share most of their content, and a block for every difference would hide the few that matter.
+- **With no base, a block for a run only one side holds.** It would ask before keeping a line one side may have deleted on purpose, but it would open a block for every line the new template adds, which is most of an upgrade's change.
 - **Refusing to start without a base** (choice 6b). Safer in one sense, but it sends the operator to the shell for `--relock`, and a relock at the current version would class every project change as the template's.
 - **A top-level `flai template-upgrade` command** (choice 7b). It keeps the name apart, but splits one feature over two commands.
 - **Refusing to approve a file with an open block.** It would protect a project's lines from a careless approve-all, but the epic asks that a file be approved as it is on disk. The approval names each block it settles, and `finish` lists them in the summary.
