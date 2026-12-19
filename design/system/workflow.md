@@ -1,6 +1,6 @@
 ---
 title: Workflow and board policies
-updated: 2026-12-18
+updated: 2026-12-19
 status: active
 topics: [all]
 ---
@@ -361,6 +361,91 @@ The passes that rebase, resolve, verify, send back, or wake the orchestrator rea
 | Order | First approved, first in; then entry into review; then ID. An approved story not eligible at its turn is passed over and keeps its place. |
 | No lane | A project with no workflow file, or one without the lane, keeps today's behaviour, the merge queue's included. flai's embedded baseline gains no lane, and flai reads the lane by role, never by its name. |
 | Rework | A revalidation, a send-back by cause, rework time, and job time, as the ADR's choice 11 defines them for `metrics.md`. |
+
+#### How flai serve runs the lane
+
+`flai serve` runs the lane for each served project whose workflow has one (S-1012, [ADR-0397](../adrs/0397-flai-serve-lands-a-story-from-the-validating-lane-with-flai-accept-lane-on-its.md)). It reads the lane by its role: the first state in board order that the acceptance leaves from, of the `waiting` kind with `limit: true`, that a transition enters from the state a story waits for its approval in. Epics have no lane of their own: an epic follows its stories into the lane and counts in no limit. The functions are in [The validating lane pass](flai-cli.md#the-validating-lane-pass).
+
+**Approvals.** An approval is the merge queue's enqueue of a story in review: who approved it and when, and for the orchestrator the commit its verifier passed and its evidence.
+
+- An acceptance of a story in review is its approval, and lands nothing. This holds for the operator's acceptance by `flai accept`, `flai move <story> done`, the board, and the dashboard, and for the orchestrator's by `flai accept --by orchestrator` and the MCP `accept`.
+- `flai queue add` and the MCP `queue_add` approve a story too, and `flai queue remove` withdraws an approval.
+- An approval of a story approved already changes nothing.
+- The orchestrator approves only with `--verified` and `--evidence`, under its acceptance's conditions ([ADR-0093](../adrs/0093-with-accept-reviews-on-the-orchestrator-accepts-a-story-in-review-through-flai.md)).
+- A story whose branch changes the workflow file is approved by the operator alone. The orchestrator's approval of it is refused. The merge queue lists it eligible, so the lane lands it on the operator's approval.
+- The merge queue refuses to approve a story in the lane, which needs no approval.
+
+**The order.** The lane takes approved stories first approved first, then by when each last entered review, then by ID. An approved story that is not eligible at its turn is passed over and keeps its place. A story is eligible as the merge queue judges it ([What waits on an acceptance](#what-waits-on-an-acceptance-s-0296)), less the kluster gate: the lane deploys the story on its entry, and the acceptance judges the deploy there.
+
+**The pull.**
+
+- At each look for state jobs, every ten seconds, `flai serve` counts the stories in the lane against its WIP limit.
+- The limit is the one `wip/kanban/board.md` gives the lane, and 1 where it gives none or 0.
+- While the lane has room, `flai serve` moves the first eligible approved story from review into the lane, as `flai`, and the next while room is left.
+- The move's reason names the approver, when they approved, and how much of the limit the lane then holds.
+- A move the workflow's rules refuse leaves the story in review with its approval and its place, and is logged once.
+- The story's state job starts at the next look.
+- Nothing is pulled while an upgrade waits on the drain of `flai serve`'s jobs.
+
+**The preflight.** Before it pulls, the lane runs the landing's preflight on the main checkout, as the merge queue does before a batch ([ADR-0234](../adrs/0234-before-it-builds-a-batch-the-merge-queue-runs-the-landing-s-preflight-on-the.md)). A finding holds the lane, which pulls and lands nothing. `flai serve` keeps one thread to the operator open on the hold, `The validating lane is held: the main checkout has files a landing would fail on`. The look that finds main clean clears the hold, resolves the thread, and pulls again.
+
+**The held pull.**
+
+- `flai queue hold` holds the lane's pull, and `flai serve` moves no story into the lane until `flai queue resume`.
+- While the pull is held, an acceptance of a story in review is refused, whoever accepts, since the lane would not pull its approval.
+- `flai queue add` still approves while the pull is held.
+- `--without-queue-tiers` and `--without-kluster` are refused for a story in review, held or not.
+- The operator lands a story by hand by holding the pull, moving the story into the lane with `flai move`, and accepting it there.
+- `flai serve` lands no story in the lane that has no approval: such a story is the operator's to accept once its job passes.
+
+**The landing.**
+
+- Once the state job of the story's entry into the lane passes, `flai serve` lands the story with `flai accept <story> --by <approver> --lane <job>` in the main checkout, as the merge queue lands a batch's story ([ADR-0176](../adrs/0176-the-merge-queue-lands-each-story-of-a-passing-batch-through-flai-accept-batch.md)).
+- The acceptance records the approver as who accepted.
+- The landing takes the job's verification in place of a close-out, and is gated on neither `queue_tiers`, `verify_behind_main`, nor `verify_suites`.
+- It still waits for the kluster gate while the `kluster` host action is on.
+- Its own gate refuses it unless the story is in the lane; the job is its latest, ran for this entry, and passed; its branch is at the head the job verified; and main is where the job verified it, or moved since only by paths that restart nothing, as the restarts below say.
+- The landing records the approval landed in the merge queue's state.
+- A landing that could not run is tried again at a later look.
+
+**Each failure, where it goes, and the room it frees.** Main's state is judged before the story's: a landing refused while main moved, or the main checkout is not clean, waits in the lane.
+
+| Failure | Where the story goes | Its approval | The lane's room |
+|---------|----------------------|--------------|-----------------|
+| The rebase stops on paths the sync steps do not settle, inside `claims.shared` or not | Sent back to in-progress, with a thread naming the paths | Withdrawn | Freed at once |
+| A suite fails | Sent back, with a thread naming the suite, its last lines, and its log | Withdrawn | Freed at once |
+| The cluster's deploy or checks fail | Sent back once by the kluster pass, with its own thread | Withdrawn | Freed at once |
+| The landing is refused for the story's own reason, such as a thread opened on it or an unticked criterion | Returned to review, by the workflow's transition with no effect, with the reason | Withdrawn | Freed at once |
+| The landing's preflight finds the main checkout not clean | Stays in the lane, which holds with its one thread to the operator | Kept | Held until main is clean |
+| The story's change would overwrite files the main checkout has not committed (`dirty_main`) | Stays in the lane, logged, with no thread | Kept | Held until the files are clean |
+| Main moved by paths that overlap the story | Stays in the lane, and its job restarts | Kept | Held by the new job |
+
+A story that stayed in the lane lands on the look that finds nothing holding it, with no new state job. A return to review the workflow refuses leaves the story in the lane, logged, and its job's landing is not tried again.
+
+**Which moves of main restart the job.**
+
+- The state job records `Base`, the commit of main its rebase ran over. `Base` does not move with each look.
+- At each step's end, and at each poll of a cluster step's wait, while main's head moved since the last judgement, the job judges main's move since `Base` with the gate's own reading ([ADR-0395](../adrs/0395-flai-serve-asks-on-its-own-for-a-story-s-rebase-and-resolve-only-when-main.md)).
+- A move goes on when each path main brought in is under flai's folders and unchanged by the branch, or outside the story's change set by [ADR-0303](../adrs/0303-an-acceptance-s-verify-behind-main-sends-back-only-the-tiers-selected-by-the.md)'s overlap rule. So `wip`-only commits, digest entries, analysis reports, issue files, and packages the story neither changes nor imports restart nothing.
+- Any path that overlaps the story's change set restarts the job, whether it selects a tier or not.
+- A move the judgement cannot read restarts it too, and so does a move when no passing `flai verify` of the story gives its change set.
+- A restart ends the job `stopped`, outcome `main moved`, its later steps skipped. It sends nothing back, opens no thread, and keeps the approval.
+- The next look starts a new state job for the same entry at main's new head.
+- A job that passed but whose landing main's move refuses restarts the same way.
+- An entry restarts once per head of main: a move to a head it restarted at already restarts nothing, so a rebase that cannot reach main's head never loops.
+- Each restarted job's own `state.job` entry is a revalidation ([metrics.md](metrics.md#rework-e-0041)).
+
+**The journal.** Each event of the lane is journalled under its own method: `lane.entered`, `lane.hold`, `lane.landed`, `lane.returned`, `lane.sent_back` with its `cause=`, and `lane.restarted`. Their forms are in ADR-0397 §7.
+
+**The merge queue under the lane.**
+
+- While the workflow has the lane, the merge queue builds, lands, and bisects no batch, and its pass logs `merge queue not run` with the reason `lane`.
+- The `merge-queue` host action, `merge_queue.batch_max`, and `merge_queue.coalesce` have no effect.
+- `flai verify` leaves no tier to a batch.
+- `flai queue` names the lane and why the queue builds no batch, lists the stories waiting in review, and gives no window.
+- The orchestrator's start prompt tells it to approve each story it has verified with `queue_add`.
+
+**A project with no lane.** A project with no workflow file, or one whose file has no lane, keeps the merge queue, its host action, its keys, and an acceptance of a story in review that lands it. The baseline flai carries has no lane.
 
 ### What a close-out's Go tests run (S-0722)
 
