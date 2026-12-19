@@ -100,6 +100,8 @@ function backend(over: {
 	queue?: () => unknown;
 	/** An enqueue (POST) or a dequeue (DELETE), /api/items/[id]/queue. */
 	queueWrite?: (method: string) => unknown;
+	/** The validating lane board.get carries beside the board (S-1013); none when absent. */
+	lane?: unknown;
 }) {
 	let statusIdx = 0;
 	api.mockImplementation(async (url: string, init?: { method?: string; body?: string }) => {
@@ -176,7 +178,11 @@ function backend(over: {
 				}
 			);
 		if (url.startsWith('/api/board'))
-			return json({ writable: true, ...(over.flow ?? baselineFlow) });
+			return json({
+				writable: true,
+				...(over.flow ?? baselineFlow),
+				...(over.lane ? { lane: over.lane } : {})
+			});
 		if (url.startsWith('/api/docs/file')) return json({ body: over.narrative ?? NARRATIVE });
 		if (url.startsWith('/api/threads')) return json([]);
 		if (url.startsWith('/api/items/')) return json({ item: over.item ?? STORY, children: [] });
@@ -3209,6 +3215,218 @@ describe('Review', () => {
 
 	// S-0461: what decides Accept stays on top, and below it a sidebar scrolls to each section the
 	// page shows, in its order, and to each changed file, whose panel choosing it opens.
+	describe('the validating lane (S-1013)', () => {
+		// The baseline with validating after review: the acceptance leaves from it alone, and a
+		// send-back takes a story from it to in-progress (ADR-0394 § Decision 1).
+		const accept = baselineFlow.transitions.find((t) => t.effects.includes('accept'))!;
+		const back = baselineFlow.transitions.find((t) => t.effects.includes('send-back'))!;
+		const validatingFlow: Flow = {
+			lanes: [
+				...baselineFlow.lanes.slice(0, 4),
+				{
+					name: 'validating',
+					title: 'validating',
+					kind: 'waiting',
+					wip_limit: 1,
+					takes_limit: true
+				},
+				...baselineFlow.lanes.slice(4)
+			],
+			transitions: [
+				...baselineFlow.transitions.filter((t) => t !== accept),
+				{ ...accept, from: ['review'], to: 'validating', effects: [], by: ['operator'] },
+				{ ...accept, from: ['validating'] },
+				{ ...back, from: ['validating'] }
+			]
+		};
+		const at = '2026-12-18T10:00:00Z';
+		const lane = (over: Record<string, unknown> = {}) => ({
+			state: 'validating',
+			approve: 'review',
+			limit: 1,
+			stories: ['S-0040'],
+			held: false,
+			holds: [],
+			line: [],
+			sent_back: [],
+			...over
+		});
+		const turn = (story: string, place: number, over: Record<string, unknown> = {}) => ({
+			story,
+			title: story,
+			entered_review: at,
+			approved: { story, by: 'alex', at },
+			place,
+			eligible: true,
+			...over
+		});
+		const text = (testid: string) =>
+			document.querySelector(`[data-testid="${testid}"]`)?.textContent?.replace(/\s+/g, ' ').trim();
+
+		it('says who approved a story in review and when, and its place in the line', async () => {
+			backend({
+				flow: validatingFlow,
+				lane: lane({ line: [turn('S-0039', 1), turn('S-0041', 2)] }),
+				queue: () =>
+					json({
+						enabled: true,
+						queue: {
+							mode: 'local',
+							eligible: [],
+							ineligible: [],
+							enqueued: [{ story: 'S-0041', by: 'alex', at }]
+						}
+					})
+			});
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			const box = document.querySelector('[data-testid="review-lane"]')!;
+			expect(box.getAttribute('data-where')).toBe('line');
+			expect(text('lane-approval')).toBe(`Approved by alex at ${localTime(at)}.`);
+			expect(text('lane-place')).toBe('2nd in line for validating.');
+			expect(text('lane-room')).toBe('The lane holds 1 of its limit of 1.');
+			expect(document.querySelector('[data-testid="lane-holds"]')).toBeNull();
+			// the approval is the merge queue's enqueue: the button withdraws it, and no enqueue line repeats it
+			expect(button('Withdraw approval')).toBeTruthy();
+			expect(document.querySelector('[data-testid="queue-enqueued"]')).toBeNull();
+		});
+
+		it('says what holds the lane’s pull, in flai’s words, with the preflight’s thread, and why the lane passes the story over', async () => {
+			const preflight =
+				'the landing’s preflight found the main checkout not clean, so the validating lane pulls no story into validating until it is: docs/a.md; thread TH-0009 (ADR-0234)';
+			backend({
+				flow: validatingFlow,
+				lane: lane({
+					held: true,
+					holds: [
+						{
+							kind: 'hold',
+							by: 'alex',
+							since: at,
+							text: 'flai queue hold holds the validating lane’s pull'
+						},
+						{
+							kind: 'preflight',
+							since: at,
+							thread: 'TH-0009',
+							paths: ['docs/a.md'],
+							text: preflight
+						}
+					],
+					line: [
+						turn('S-0041', 1, {
+							eligible: false,
+							reasons: [{ kind: 'thread_open', text: 'thread TH-0001 is not resolved' }]
+						})
+					]
+				})
+			});
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			const holds = [...document.querySelectorAll('[data-testid="lane-hold"]')];
+			expect(holds.map((h) => h.getAttribute('data-kind'))).toEqual(['hold', 'preflight']);
+			expect(holds[0].textContent).toContain('flai queue hold holds the validating lane’s pull');
+			expect(holds[1].textContent).toContain(preflight);
+			expect(holds[1].querySelector('a')?.getAttribute('href')).toBe('/threads?thread=TH-0009');
+			expect(text('lane-passed-over')).toContain('thread TH-0001 is not resolved');
+			expect(text('lane-place')).toBe('1st in line for validating.');
+		});
+
+		it('names the step the job of a story in the lane is on', async () => {
+			backend({
+				flow: validatingFlow,
+				item: { ...STORY, status: 'validating' },
+				lane: lane({ stories: ['S-0041'] }),
+				resolveStatus: () =>
+					json({
+						id: 'S-0041',
+						job: {
+							id: 'S-0041-20261218T100000Z',
+							story: 'S-0041',
+							kind: 'state',
+							by: 'flai',
+							started: at,
+							state: 'validating',
+							log: '.flai-cache/verify/jobs/S-0041.state.log',
+							running: true,
+							state_steps: [
+								{ kind: 'rebase', name: 'rebase', started: at, ended: at, outcome: 'passed' },
+								{ kind: 'suite', name: 'integration', started: at }
+							]
+						}
+					})
+			});
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(
+				document.querySelector('[data-testid="review-lane"]')?.getAttribute('data-where')
+			).toBe('lane');
+			expect(text('lane-step')).toBe('Its job S-0041-20261218T100000Z is at suite integration.');
+			expect(document.querySelector('[data-testid="lane-approval"]')).toBeNull();
+		});
+
+		it('shows a send-back out of the lane with its cause, step, thread, and log', async () => {
+			const log = '.flai-cache/verify/jobs/S-0041.state.log';
+			backend({
+				flow: validatingFlow,
+				item: { ...STORY, status: 'in-progress' },
+				lane: lane({
+					stories: [],
+					sent_back: [
+						{
+							story: 'S-0041',
+							kind: 'sent_back',
+							job: 'S-0041-20261218T100000Z',
+							cause: 'suite',
+							step: 'suite:integration',
+							from: 'validating',
+							to: 'in-progress',
+							thread: 'TH-0010',
+							withdrawn: 'alex',
+							at,
+							log,
+							detail: 'S-0041 job S-0041-20261218T100000Z cause=suite step=suite:integration: …'
+						}
+					]
+				})
+			});
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			const exit = document.querySelector('[data-testid="lane-exit"]')!;
+			expect(exit.getAttribute('data-kind')).toBe('sent_back');
+			expect(exit.textContent).toContain(
+				`Sent back from validating to in-progress at ${localTime(at)}: a suite failed, at the step suite:integration.`
+			);
+			expect(exit.textContent).toContain('The approval by alex was withdrawn.');
+			expect(
+				document.querySelector('[data-testid="lane-exit-thread"] a')?.getAttribute('href')
+			).toBe('/threads?thread=TH-0010');
+			expect(
+				document
+					.querySelector('[data-testid="lane-exit-log"] [data-testid="log-link"]')
+					?.getAttribute('data-path')
+			).toBe(log);
+			expect(document.querySelector('[data-testid="lane-room"]')).toBeNull();
+		});
+
+		it('renders as before with no lane', async () => {
+			backend({
+				queue: () =>
+					json({
+						enabled: true,
+						queue: { mode: 'local', eligible: [], ineligible: [], enqueued: [] }
+					})
+			});
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(document.querySelector('[data-testid="review-accept"]')).toBeTruthy();
+			expect(document.querySelector('[data-testid="review-lane"]')).toBeNull();
+			expect(document.querySelector('[data-testid="queue-button"]')?.textContent?.trim()).toBe(
+				'Enqueue'
+			);
+		});
+	});
+
 	describe('the sidebar (S-0461)', () => {
 		const FILES = {
 			...DIFF,

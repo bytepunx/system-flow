@@ -2,6 +2,7 @@
 
 import { localTime } from './localtime';
 import { holdReload } from './reloadhold';
+import type { QueueEntry, QueueReason } from './components/MergeQueue.svelte';
 
 export type Criterion = { text: string; checked: boolean };
 
@@ -571,7 +572,8 @@ export type ResolveJob = {
 	 * Once a resolve job ended, stayed in review, sent back, or left review (ADR-0325), when its
 	 * story was moved out of review while it ran; once a state job ended, stayed in its
 	 * state, sent back, not sent back, or head moved (ADR-0358), when its story's branch moved off
-	 * the head it waited at; absent for one interrupted.
+	 * the head it waited at, or, in a validating lane, main moved, when flai serve restarts it over
+	 * main's new head with the approval kept (ADR-0397 §4); absent for one interrupted.
 	 */
 	outcome?: string;
 	thread?: string;
@@ -619,7 +621,8 @@ export type ResolveStatus = { id: string; job?: ResolveJob };
  * How a job ended, as the review page says it: not-sent-back is a state job a step of which failed
  * that moved nothing; left-review is a resolve job whose story was moved out of review while it ran
  * (ADR-0325); head-moved is a state job whose story's branch moved off the head it waited at, no
- * step of which failed (ADR-0358).
+ * step of which failed (ADR-0358); main-moved is a validating lane's job flai serve stopped and
+ * starts again because main moved by paths that overlap the story's change (ADR-0397 §4).
  */
 export type JobEndKind =
 	| 'stayed'
@@ -627,6 +630,7 @@ export type JobEndKind =
 	| 'not-sent-back'
 	| 'left-review'
 	| 'head-moved'
+	| 'main-moved'
 	| 'interrupted'
 	| 'closed-out';
 /** A job's end as the review page shows it: what came of it, why, and what it names. */
@@ -724,8 +728,9 @@ function waitOf(w: JobWait): string {
 
 /**
  * How an ended state job came out (S-0810): interrupted at the step it was on, sent back by its
- * state's send-back move with what failed, its branch moved off the head it waited at, a step
- * failed and nothing was sent back, or every step that ran passed and the story stayed in the state.
+ * state's send-back move with what failed, its branch moved off the head it waited at, restarted
+ * in a validating lane as main moved (ADR-0397 §4), a step failed and nothing was sent back, or
+ * every step that ran passed and the story stayed in the state.
  */
 function stateEndOf(job: ResolveJob, base: Omit<JobEnd, 'kind' | 'headline'>): JobEnd {
 	const state = job.state ?? '';
@@ -749,6 +754,12 @@ function stateEndOf(job: ResolveJob, base: Omit<JobEnd, 'kind' | 'headline'>): J
 			kind: 'head-moved',
 			headline:
 				'Ended as the branch’s head moved: nothing failed, and flai serve starts the job again at the new head'
+		};
+	if (job.outcome === 'main moved')
+		return {
+			...base,
+			kind: 'main-moved',
+			headline: `Restarted in ${state} as main moved by paths that overlap the story’s change: nothing was sent back, the approval is kept, and flai serve starts the job again over main’s new head`
 		};
 	if (job.verdict !== 'passed' || job.outcome === 'not sent back')
 		return { ...base, kind: 'not-sent-back', headline: `Not sent back: ${failedStep(job)}` };
@@ -1265,4 +1276,202 @@ export function klusterWaiting(w: KlusterWait): string {
 	const what = checks ? 'deployed and checked' : 'deployed';
 	const once = checks ? 'its deploy and checks pass' : 'its deploy passes';
 	return `${w.story} is not stuck: it waits for its namespace${ns} to be ${what} at ${at}. flai serve deploys and checks one story at a time, and Accept turns on once ${once} there; reload the page to see them.`;
+}
+
+/** Who approved a story for the validating lane, and when (mergequeue.Enqueued, ADR-0394 choice 3). */
+export type LaneApproval = {
+	story: string;
+	by: string;
+	at: string;
+	/** The head the orchestrator's verifier passed; absent for anyone else. */
+	verified?: string;
+	/** The orchestrator's evidence; absent for anyone else. */
+	evidence?: string;
+};
+/**
+ * An approved story in the lane's line (hostapi.LaneTurn, ADR-0394 choice 9): the merge queue's
+ * entry for it, its approval, its place from 1, and whether the lane takes it at its turn; one
+ * that is not eligible carries the queue's reasons and keeps its place.
+ */
+export type LaneTurn = QueueEntry & { approved: LaneApproval; place: number; eligible: boolean };
+/**
+ * A hold on the lane's pull (hostapi.LaneHold): flai queue hold's, with who and since when, or the
+ * landing preflight's, with the main checkout's files and its thread; text is flai's sentence.
+ */
+export type LaneHold = {
+	kind: 'hold' | 'preflight' | string;
+	by?: string;
+	since?: string;
+	thread?: string;
+	paths?: string[];
+	text: string;
+};
+/**
+ * A story's last send-back or return out of the lane, as flai serve journalled it (hostapi.LaneExit,
+ * ADR-0397 §7): the job, the cause and step of a send-back, the states, the thread, whose approval
+ * it withdrew, why a return's landing was refused, when, and the failed step's log as log.read
+ * takes it.
+ */
+export type LaneExit = {
+	story: string;
+	kind: 'sent_back' | 'returned' | string;
+	job: string;
+	/** conflict, suite, or kluster, for a send-back. */
+	cause?: string;
+	/** rebase, suite:<name>, or kluster:<step>, for a send-back. */
+	step?: string;
+	from: string;
+	to: string;
+	thread?: string;
+	withdrawn?: string;
+	reason?: string;
+	at: string;
+	log?: string;
+	detail: string;
+};
+/**
+ * The validating lane as board.get carries it (hostapi.LaneView, S-1013): its state, the state
+ * approved stories wait in, its limit, the stories in it, the holds on its pull, the line, and the
+ * send-backs and returns out of it of the stories still open. Absent where the workflow has none.
+ */
+export type LaneView = {
+	state: string;
+	approve: string;
+	limit: number;
+	stories: string[];
+	held: boolean;
+	holds: LaneHold[];
+	line: LaneTurn[];
+	sent_back: LaneExit[];
+};
+
+/** A send-back or return out of the lane as the review page says it. */
+export type LaneExitView = {
+	kind: string;
+	/** What happened, from where to where, when, and, for a send-back, why and at which step. */
+	headline: string;
+	/** Whose approval it withdrew, or that it had none, in a sentence. */
+	approval: string;
+	/** Why a return's landing was refused, in flai's words; empty for a send-back. */
+	reason: string;
+	job: string;
+	thread: string;
+	/** The failed step's log as log.read takes it; empty when the journal names none. */
+	log: string;
+};
+
+/**
+ * Where a story stands with the validating lane, as the review page says it: line, approved and
+ * waiting in the state before the lane; unapproved, waiting there without an approval; lane, in
+ * the lane; out, sent back out of it to another state.
+ */
+export type LaneStanding = {
+	lane: string;
+	where: 'line' | 'unapproved' | 'lane' | 'out';
+	/** Who approved it and when, or that it is not approved and how it is; empty in the lane or out of it. */
+	approval: string;
+	/** Its place in the line, such as 2nd in line for validating; empty when it is not in the line. */
+	place: string;
+	/** How full the lane is against its limit. */
+	room: string;
+	/** Why the lane passes over an approved story at its turn, the merge queue's reasons. */
+	passedOver: QueueReason[];
+	/** What holds the lane's pull, in flai's words, for a story waiting for it. */
+	holds: LaneHold[];
+	/** In the lane, the step its job is on, in a sentence; empty otherwise. */
+	step: string;
+	/** Its last send-back or return out of the lane, since it last entered it. */
+	exit: LaneExitView | null;
+};
+
+/** 1st, 2nd, 3rd, 4th, 11th, 21st. */
+export function ordinal(n: number): string {
+	const teen = n % 100 >= 11 && n % 100 <= 13;
+	const suffix = teen ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10];
+	return `${n}${suffix ?? 'th'}`;
+}
+
+/** A send-back's cause in words (ADR-0397 §7); one this page does not know is named as it is. */
+const LANE_CAUSE: Record<string, string> = {
+	conflict: 'its rebase onto main stopped on conflicts',
+	suite: 'a suite failed',
+	kluster: 'the cluster’s deploy or checks failed'
+};
+
+function laneExitView(e: LaneExit): LaneExitView {
+	const when = localTime(e.at);
+	const cause = e.cause ? (LANE_CAUSE[e.cause] ?? e.cause) : '';
+	const headline =
+		e.kind === 'returned'
+			? `Returned from ${e.from} to ${e.to} at ${when}: its landing was refused for its own reason`
+			: `Sent back from ${e.from} to ${e.to} at ${when}: ${cause || 'a step failed'}${e.step ? `, at the step ${e.step}` : ''}`;
+	return {
+		kind: e.kind,
+		headline,
+		approval: e.withdrawn
+			? `The approval by ${e.withdrawn} was withdrawn.`
+			: 'It had no approval to withdraw.',
+		reason: e.reason ?? '',
+		job: e.job,
+		thread: e.thread ?? '',
+		log: e.log ?? ''
+	};
+}
+
+/** The step a running job of the lane is on, in a sentence; empty when none runs. */
+function laneStep(lane: LaneView, job: ResolveJob | null | undefined): string {
+	if (!job || job.kind !== 'state' || job.state !== lane.state || !job.running)
+		return `No job of it is running in ${lane.state}.`;
+	const on = (job.state_steps ?? []).find((s) => s.started && !s.ended);
+	const step = on ? stateStepLabel(on) : job.step;
+	return step ? `Its job ${job.id} is at ${step}.` : `Its job ${job.id} is running.`;
+}
+
+/**
+ * Where story, in status, stands with lane (S-1013): approved, by whom and when, and its place in
+ * the line, with why the lane passes it over at its turn, or not approved, and what holds the
+ * lane's pull; in the lane, the step of its job, job being the story's last job as resolve.status
+ * answers it; and its last send-back or return out of the lane with its cause, step, thread, and
+ * log. Null with no lane, or for a story in neither state that has not left the lane.
+ */
+export function laneStanding(
+	lane: LaneView | null | undefined,
+	story: string,
+	status: string,
+	job?: ResolveJob | null
+): LaneStanding | null {
+	if (!lane) return null;
+	const exit = lane.sent_back.find((e) => e.story === story);
+	const waiting = status === lane.approve;
+	const inLane = status === lane.state;
+	if (!waiting && !inLane && !exit) return null;
+	const base: LaneStanding = {
+		lane: lane.state,
+		where: 'out',
+		approval: '',
+		place: '',
+		room: `The lane holds ${lane.stories.length} of its limit of ${lane.limit}.`,
+		passedOver: [],
+		holds: [],
+		step: '',
+		exit: exit ? laneExitView(exit) : null
+	};
+	if (inLane) return { ...base, where: 'lane', step: laneStep(lane, job) };
+	if (!waiting) return base;
+	const turn = lane.line.find((t) => t.story === story);
+	if (!turn)
+		return {
+			...base,
+			where: 'unapproved',
+			approval: `Not approved for ${lane.state}: accepting it here approves it, and flai serve takes approved stories into ${lane.state} in the order they were approved.`,
+			holds: lane.holds
+		};
+	return {
+		...base,
+		where: 'line',
+		approval: `Approved by ${turn.approved.by} at ${localTime(turn.approved.at)}.`,
+		place: `${ordinal(turn.place)} in line for ${lane.state}`,
+		passedOver: turn.eligible ? [] : (turn.reasons ?? []),
+		holds: lane.holds
+	};
 }

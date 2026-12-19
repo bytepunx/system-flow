@@ -16,6 +16,7 @@
 		jobView,
 		klusterView,
 		klusterWaiting,
+		laneStanding,
 		readNdjson,
 		resolveClears,
 		runState,
@@ -27,6 +28,8 @@
 		type KlusterView,
 		type CloseoutProgress,
 		type JobEndKind,
+		type LaneStanding,
+		type LaneView,
 		type ResolveJob,
 		type ResolveStarted,
 		type ResolveStatus,
@@ -271,6 +274,16 @@
 	let queueBusy = $state(false);
 	let queueRefusal = $state<QueueRefusal | null>(null);
 
+	// The validating lane (S-1013): board.get's lane, absent where the workflow has none, and then
+	// the page is as it was. Where the story stands with it: approved and its place in the line, or
+	// what holds the lane's pull; in the lane, its job's step; and a send-back out of it.
+	let lane = $state<LaneView | null>(null);
+	const standing = $derived(item ? laneStanding(lane, item.id, item.status, resolveJob) : null);
+	// An exit's log, read as the job's is (ADR-0300).
+	function readExitLog(offset: number): Promise<LogPart> {
+		return readLog(standing?.exit?.log ?? '', offset);
+	}
+
 	function sleep(ms: number): Promise<void> {
 		return new Promise((r) => setTimeout(r, ms));
 	}
@@ -312,6 +325,7 @@
 		'not-sent-back': 'text-danger',
 		'left-review': 'text-warn',
 		'head-moved': 'text-warn',
+		'main-moved': 'text-warn',
 		interrupted: 'text-warn',
 		'closed-out': ''
 	};
@@ -534,8 +548,9 @@
 		queueEnabled = false;
 		queueState = null;
 		queueRefusal = null;
+		lane = null;
 		// The board is read beside the item: what loads next depends on the item's state's kind.
-		type Board = Partial<Flow> & { writable?: boolean };
+		type Board = Partial<Flow> & { writable?: boolean; lane?: LaneView | null };
 		const board: Promise<Board> = api('/api/board')
 			.then(async (r) => (r.ok ? await r.json() : {}))
 			.catch(() => ({}));
@@ -548,6 +563,7 @@
 		const b = await board;
 		writable = b.writable === true;
 		flow = { lanes: b.lanes ?? [], transitions: b.transitions ?? [] };
+		lane = b.lane ?? null;
 		get<{ body: string }>(`/api/docs/file?path=${encodeURIComponent(`wip/agents/${target}.md`)}`)
 			.then(async (d) => {
 				narrative = d.body;
@@ -1202,6 +1218,98 @@
 	</div>
 {/snippet}
 
+<!-- Where the story stands with the validating lane (S-1013, ADR-0394, ADR-0397). -->
+{#snippet laneBox(s: LaneStanding)}
+	<section
+		class="mb-4 rounded border border-line bg-surface p-3 text-sm"
+		data-testid="review-lane"
+		data-where={s.where}
+	>
+		<h2 class="mb-2 font-medium">The {s.lane} lane</h2>
+		{#if s.approval}
+			<p data-testid="lane-approval">{s.approval}</p>
+		{/if}
+		{#if s.place}
+			<p class="mt-1 font-medium" data-testid="lane-place">{s.place}.</p>
+		{/if}
+		{#if s.step}
+			<p data-testid="lane-step">{s.step}</p>
+		{/if}
+		{#if s.where !== 'out'}
+			<p class="mt-1 text-xs text-muted" data-testid="lane-room">{s.room}</p>
+		{/if}
+		{#if s.passedOver.length}
+			<div class="mt-2 text-warn" data-testid="lane-passed-over">
+				<p class="font-medium">The lane passes it over at its turn, and it keeps its place:</p>
+				<ul class="mt-1 ml-4 list-disc">
+					{#each s.passedOver as r, i (i)}<li data-kind={r.kind}>{r.text}</li>{/each}
+				</ul>
+			</div>
+		{/if}
+		{#if s.holds.length}
+			<div
+				class="mt-2 rounded border border-warn bg-warn-soft p-2 text-warn"
+				data-testid="lane-holds"
+			>
+				<p class="font-medium">The lane pulls no story while it is held:</p>
+				<ul class="mt-1 ml-4 list-disc space-y-1">
+					{#each s.holds as h, i (i)}
+						<li data-testid="lane-hold" data-kind={h.kind}>
+							{h.text}{#if h.since}
+								<span class="text-xs">(since {localTime(h.since)})</span>{/if}
+							{#if h.thread}
+								<!-- eslint-disable svelte/no-navigation-without-resolve -- the page is resolve()d; the rule does not follow the thread added to it -->
+								<a
+									class="font-mono underline"
+									href={resolve('/threads') + `?thread=${encodeURIComponent(h.thread)}`}
+									>{h.thread}</a
+								>
+								<!-- eslint-enable svelte/no-navigation-without-resolve -->
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+		{#if s.exit}
+			{@const x = s.exit}
+			<div class="mt-2" data-testid="lane-exit" data-kind={x.kind}>
+				<p class="font-medium {x.kind === 'returned' ? 'text-warn' : 'text-danger'}">
+					{x.headline}.
+				</p>
+				<p class="mt-1">{x.approval} Its job was <code class="font-mono">{x.job}</code>.</p>
+				{#if x.reason}
+					<p class="mt-1" data-testid="lane-exit-reason">{x.reason}</p>
+				{/if}
+				{#if x.thread}
+					<p class="mt-1" data-testid="lane-exit-thread">
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- the page is resolve()d; the rule does not follow the thread added to it -->
+						<a
+							class="font-mono underline"
+							href={resolve('/threads') + `?thread=${encodeURIComponent(x.thread)}`}>{x.thread}</a
+						>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						names what failed for its agent.
+					</p>
+				{/if}
+				{#if x.log}
+					<div class="mt-2" data-testid="lane-exit-log">
+						<p class="text-xs text-muted">The failed step's log: <LogLink path={x.log} /></p>
+						<div class="mt-1">
+							<LogFeed
+								step={x.log}
+								label="Log of the failed step"
+								outcome="failed"
+								read={readExitLog}
+							/>
+						</div>
+					</div>
+				{/if}
+			</div>
+		{/if}
+	</section>
+{/snippet}
+
 <!-- A refusal's text, each file it names a control that opens the editor at its line (S-0378). -->
 {#snippet linked(segments: LinkSegment[])}
 	{#each segments as s, i (i)}
@@ -1727,6 +1835,9 @@
 		<!-- A job a state's runs started, of a story the Acceptance section is left out for (S-0814). -->
 		<section class="mb-4 text-sm" data-testid="review-state-job">{@render jobBox(item.id)}</section>
 	{/if}
+	{#if standing}
+		{@render laneBox(standing)}
+	{/if}
 
 	<!-- What decides Accept stays above the sections (S-0461): the cards, the blockers, and the
 	     buttons, with what each step of an acceptance did. -->
@@ -1922,11 +2033,13 @@
 							disabled={running || queueBusy}
 							data-testid="queue-button"
 							onclick={() => queueWrite(enqueuedAs ? 'DELETE' : 'POST')}
-							>{enqueuedAs ? 'Dequeue' : 'Enqueue'}</button
+							>{#if lane}{enqueuedAs ? 'Withdraw approval' : 'Approve'}{:else}{enqueuedAs
+									? 'Dequeue'
+									: 'Enqueue'}{/if}</button
 						>
 					{/if}
 				</div>
-				{#if queueOffered && enqueuedAs}
+				{#if queueOffered && enqueuedAs && !lane}
 					<p class="mt-2 text-xs text-muted" data-testid="queue-enqueued">
 						In the merge queue, enqueued by {enqueuedAs.by} at {localTime(enqueuedAs.at)}.
 					</p>

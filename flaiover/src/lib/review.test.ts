@@ -9,6 +9,8 @@ import {
 	jobView,
 	klusterView,
 	klusterWaiting,
+	laneStanding,
+	ordinal,
 	patchLines,
 	patchRuns,
 	readNdjson,
@@ -20,6 +22,9 @@ import {
 	type AcceptState,
 	type JobStep,
 	type KlusterEvidence,
+	type LaneExit,
+	type LaneTurn,
+	type LaneView,
 	type ResolveJob,
 	type StateJobStep,
 	type VerifyReport
@@ -1538,5 +1543,194 @@ describe('klusterWaiting (I-0438)', () => {
 			checks: { commit: HEAD, outcome: 'interrupted', head: atHead, passed_at_head: false }
 		});
 		expect(wait(checks)).toContain('is not stuck');
+	});
+});
+
+describe('the validating lane (S-1013)', () => {
+	const at = '2026-12-18T10:00:00Z';
+	const lane = (over: Partial<LaneView> = {}): LaneView => ({
+		state: 'validating',
+		approve: 'review',
+		limit: 1,
+		stories: ['S-0040'],
+		held: false,
+		holds: [],
+		line: [],
+		sent_back: [],
+		...over
+	});
+	const turn = (story: string, place: number, over: Partial<LaneTurn> = {}): LaneTurn => ({
+		story,
+		title: story,
+		entered_review: at,
+		approved: { story, by: 'alex', at },
+		place,
+		eligible: true,
+		...over
+	});
+	const sentBack: LaneExit = {
+		story: 'S-0041',
+		kind: 'sent_back',
+		job: 'S-0041-20261218T100000Z',
+		cause: 'kluster',
+		step: 'kluster:checks',
+		from: 'validating',
+		to: 'in-progress',
+		thread: 'TH-0010',
+		withdrawn: 'alex',
+		at,
+		log: '~/.flai/serve/kluster/s-0041-checks.log',
+		detail: 'S-0041 job S-0041-20261218T100000Z cause=kluster step=kluster:checks: …'
+	};
+
+	it('says who approved a story in review, when, and its place in the line', () => {
+		const s = laneStanding(
+			lane({ line: [turn('S-0039', 1), turn('S-0041', 2)] }),
+			'S-0041',
+			'review'
+		);
+		expect(s).toEqual({
+			lane: 'validating',
+			where: 'line',
+			approval: `Approved by alex at ${localTime(at)}.`,
+			place: '2nd in line for validating',
+			room: 'The lane holds 1 of its limit of 1.',
+			passedOver: [],
+			holds: [],
+			step: '',
+			exit: null
+		});
+	});
+
+	it('gives what holds the lane’s pull and why the lane passes an approved story over', () => {
+		const holds = [
+			{
+				kind: 'hold',
+				by: 'alex',
+				since: at,
+				text: 'flai queue hold holds the validating lane’s pull'
+			}
+		];
+		const reasons = [{ kind: 'thread_open', text: 'thread TH-0001 is not resolved' }];
+		const s = laneStanding(
+			lane({ held: true, holds, line: [turn('S-0041', 1, { eligible: false, reasons })] }),
+			'S-0041',
+			'review'
+		);
+		expect(s?.holds).toEqual(holds);
+		expect(s?.passedOver).toEqual(reasons);
+		expect(s?.place).toBe('1st in line for validating');
+		const unapproved = laneStanding(lane({ held: true, holds }), 'S-0041', 'review');
+		expect(unapproved?.where).toBe('unapproved');
+		expect(unapproved?.approval).toMatch(
+			/^Not approved for validating: accepting it here approves it/
+		);
+		expect(unapproved?.holds).toEqual(holds);
+	});
+
+	it('names the step a story in the lane’s job is on', () => {
+		const job: ResolveJob = {
+			id: 'S-0041-20261218T100000Z',
+			story: 'S-0041',
+			kind: 'state',
+			by: 'flai',
+			started: at,
+			state: 'validating',
+			log: '.flai-cache/verify/jobs/S-0041.state.log',
+			running: true,
+			state_steps: [
+				{ kind: 'rebase', name: 'rebase', started: at, ended: at, outcome: 'passed' },
+				{ kind: 'kluster', name: 'deploy', started: at }
+			]
+		};
+		const l = lane({ stories: ['S-0041'] });
+		const s = laneStanding(l, 'S-0041', 'validating', job);
+		expect(s?.where).toBe('lane');
+		expect(s?.step).toBe('Its job S-0041-20261218T100000Z is at kluster deploy.');
+		expect(s?.holds).toEqual([]);
+		expect(laneStanding(l, 'S-0041', 'validating', { ...job, running: false })?.step).toBe(
+			'No job of it is running in validating.'
+		);
+	});
+
+	it('gives a send-back out of the lane with its cause, step, thread, and log', () => {
+		const s = laneStanding(lane({ sent_back: [sentBack] }), 'S-0041', 'in-progress');
+		expect(s?.where).toBe('out');
+		expect(s?.exit).toEqual({
+			kind: 'sent_back',
+			headline: `Sent back from validating to in-progress at ${localTime(at)}: the cluster’s deploy or checks failed, at the step kluster:checks`,
+			approval: 'The approval by alex was withdrawn.',
+			reason: '',
+			job: 'S-0041-20261218T100000Z',
+			thread: 'TH-0010',
+			log: '~/.flai/serve/kluster/s-0041-checks.log'
+		});
+		const returned = laneStanding(
+			lane({
+				sent_back: [
+					{
+						story: 'S-0041',
+						kind: 'returned',
+						job: 'S-0041-20261218T100000Z',
+						from: 'validating',
+						to: 'review',
+						reason: 'thread TH-0011 is open on S-0041',
+						at,
+						detail: ''
+					}
+				]
+			}),
+			'S-0041',
+			'review'
+		);
+		expect(returned?.where).toBe('unapproved');
+		expect(returned?.exit?.headline).toBe(
+			`Returned from validating to review at ${localTime(at)}: its landing was refused for its own reason`
+		);
+		expect(returned?.exit?.approval).toBe('It had no approval to withdraw.');
+		expect(returned?.exit?.reason).toBe('thread TH-0011 is open on S-0041');
+	});
+
+	it('is nothing with no lane, or for a story in neither state that did not leave the lane', () => {
+		expect(laneStanding(undefined, 'S-0041', 'review')).toBeNull();
+		expect(laneStanding(null, 'S-0041', 'review')).toBeNull();
+		expect(laneStanding(lane(), 'S-0041', 'in-progress')).toBeNull();
+	});
+
+	it('says a job main’s move restarted kept the approval and sent nothing back (ADR-0397 §4)', () => {
+		const v = jobView({
+			id: 'S-0041-20261218T100000Z',
+			story: 'S-0041',
+			kind: 'state',
+			by: 'flai',
+			started: at,
+			ended: at,
+			state: 'validating',
+			verdict: 'stopped',
+			outcome: 'main moved',
+			log: '.flai-cache/verify/jobs/S-0041.state.log',
+			running: false
+		});
+		expect(v.end?.kind).toBe('main-moved');
+		expect(v.end?.headline).toBe(
+			'Restarted in validating as main moved by paths that overlap the story’s change: nothing was sent back, the approval is kept, and flai serve starts the job again over main’s new head'
+		);
+	});
+
+	it('counts places as ordinals', () => {
+		expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111].map(ordinal)).toEqual([
+			'1st',
+			'2nd',
+			'3rd',
+			'4th',
+			'11th',
+			'12th',
+			'13th',
+			'21st',
+			'22nd',
+			'23rd',
+			'101st',
+			'111th'
+		]);
 	});
 });
