@@ -79,7 +79,7 @@ func TestRoundTripRepositoryItems(t *testing.T) {
 	if len(items) < 20 {
 		t.Fatalf("expected the bootstrapped items, got %d", len(items))
 	}
-	for _, p := range roundTripProblems(items) {
+	for _, p := range roundTripProblems(r.Flow(), items) {
 		t.Error(p)
 	}
 	for _, typ := range Types {
@@ -95,8 +95,8 @@ func TestRoundTripRepositoryItems(t *testing.T) {
 // in a worktree wip/ is the live main checkout, where agents rewrite items
 // while the test runs (I-0079): Save writes atomically, so one read is one
 // whole version. A file gone since the list was archived or removed, and is
-// skipped.
-func roundTripProblems(items []*Item) []string {
+// skipped. Each item is judged against w, the workflow its repository runs.
+func roundTripProblems(w workflow.Workflow, items []*Item) []string {
 	var problems []string
 	for _, listed := range items {
 		data, err := os.ReadFile(listed.Path)
@@ -112,7 +112,7 @@ func roundTripProblems(items []*Item) []string {
 			problems = append(problems, fmt.Sprintf("%s: %v", listed.Path, err))
 			continue
 		}
-		if err := it.Validate(); err != nil {
+		if err := it.ValidateIn(w); err != nil {
 			problems = append(problems, fmt.Sprintf("%s: %v", listed.Path, err))
 		}
 		if got := it.Marshal(); got != string(data) {
@@ -151,7 +151,7 @@ func TestRoundTripItemsRewrittenSinceTheList(t *testing.T) {
 	if err := os.Remove(items[1].Path); err != nil {
 		t.Fatal(err)
 	}
-	if problems := roundTripProblems(items); len(problems) > 0 {
+	if problems := roundTripProblems(r.Flow(), items); len(problems) > 0 {
 		t.Errorf("round trip reported %d problems, want none:\n%s", len(problems), strings.Join(problems, "\n"))
 	}
 }
@@ -169,7 +169,7 @@ func TestRoundTripReportsAnUnreadableFile(t *testing.T) {
 	if err := os.Mkdir(items[0].Path, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if problems := roundTripProblems(items); len(problems) != 1 {
+	if problems := roundTripProblems(r.Flow(), items); len(problems) != 1 {
 		t.Errorf("round trip reported %q, want one problem for the unreadable file", problems)
 	}
 }
