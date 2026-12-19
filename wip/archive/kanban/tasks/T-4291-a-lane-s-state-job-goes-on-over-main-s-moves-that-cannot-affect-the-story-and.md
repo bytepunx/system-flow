@@ -3,16 +3,37 @@ id: T-4291
 type: task
 nature: feature
 title: A lane's state job goes on over main's moves that cannot affect the story, and restarts at main's new head on any other, journalled as a revalidation
-status: backlog
+status: done
 parent: S-1012
 owner: alex
 created: 2026-12-18T00:20:20Z
-updated: 2026-12-18T18:07:45Z
-transitions: []
+updated: 2026-12-19T00:33:26Z
+transitions:
+  - to: ready
+    at: 2026-12-19T00:08:40Z
+    by: agent-S-1012
+  - to: in-progress
+    at: 2026-12-19T00:08:40Z
+    by: agent-S-1012
+  - to: done
+    at: 2026-12-19T00:33:26Z
+    by: agent-S-1012
 stream: S-1012
 tags: [cli]
-touches: [flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go]
+touches: [flai/internal/serve/statejob.go, flai/internal/serve/lane_restart.go, flai/internal/serve/lane_restart_test.go, flai/internal/serve/lane_land.go, flai/internal/serve/lane_land_test.go, flai/internal/verify/behindmain.go, flai/internal/closeout/closeout.go, flai/internal/preview/accept.go]
 after: [T-4290]
+usage:
+  source: log
+  seconds: 1486
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 269
+      output: 46601
+      cache_read: 8218694
+      cache_write: 672938
+      cost: 6.1554
 ---
 # T-4291 A lane's state job goes on over main's moves that cannot affect the story, and restarts at main's new head on any other, journalled as a revalidation
 

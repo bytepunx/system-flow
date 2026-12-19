@@ -3,15 +3,36 @@ id: T-4286
 type: task
 nature: feature
 title: "The workflow reads the validating lane by its role: the limited waiting state the acceptance leaves from, its runs, and where a story is approved"
-status: backlog
+status: done
 parent: S-1012
 owner: alex
 created: 2026-12-18T00:19:42Z
-updated: 2026-12-18T18:08:09Z
-transitions: []
+updated: 2026-12-18T21:42:15Z
+transitions:
+  - to: ready
+    at: 2026-12-18T20:07:11Z
+    by: agent-S-1012
+  - to: in-progress
+    at: 2026-12-18T20:07:13Z
+    by: agent-S-1012
+  - to: done
+    at: 2026-12-18T21:42:14Z
+    by: agent-S-1012
 stream: S-1012
 tags: [cli]
-touches: [flai/internal/workflow/lane.go, flai/internal/workflow/lane_test.go, flai/internal/workflow/testdata/validating-board.md, flai/internal/workflow/runs.go]
+touches: [flai/internal/workflow/lane.go, flai/internal/workflow/lane_test.go, flai/internal/workflow/testdata/validating-board.md]
+usage:
+  source: log
+  seconds: 5701
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 95
+      output: 16444
+      cache_read: 2900134
+      cache_write: 237460
+      cost: 2.1721
 ---
 # T-4286 The workflow reads the validating lane by its role: the limited waiting state the acceptance leaves from, its runs, and where a story is approved
 

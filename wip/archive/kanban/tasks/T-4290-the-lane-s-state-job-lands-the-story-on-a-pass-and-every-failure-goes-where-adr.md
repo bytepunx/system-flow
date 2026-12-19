@@ -3,16 +3,37 @@ id: T-4290
 type: task
 nature: feature
 title: The lane's state job lands the story on a pass, and every failure goes where ADR-0394 choice 7 says, withdrawing the approval and freeing the lane at once
-status: backlog
+status: done
 parent: S-1012
 owner: alex
 created: 2026-12-18T00:20:12Z
-updated: 2026-12-18T18:07:37Z
-transitions: []
+updated: 2026-12-19T00:00:32Z
+transitions:
+  - to: ready
+    at: 2026-12-18T23:26:54Z
+    by: agent-S-1012
+  - to: in-progress
+    at: 2026-12-18T23:26:54Z
+    by: agent-S-1012
+  - to: done
+    at: 2026-12-19T00:00:31Z
+    by: agent-S-1012
 stream: S-1012
 tags: [cli]
-touches: [flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go]
+touches: [flai/internal/serve/statejob.go, flai/internal/serve/kluster.go, flai/internal/serve/lane_land.go, flai/internal/serve/lane_land_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/mergequeue.go, flai/internal/mergequeue/land.go, flai/internal/preview/accept.go]
 after: [T-4287, T-4288]
+usage:
+  source: log
+  seconds: 2017
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 357
+      output: 61982
+      cache_read: 10931343
+      cache_write: 895047
+      cost: 8.1871
 ---
 # T-4290 The lane's state job lands the story on a pass, and every failure goes where ADR-0394 choice 7 says, withdrawing the approval and freeing the lane at once
 

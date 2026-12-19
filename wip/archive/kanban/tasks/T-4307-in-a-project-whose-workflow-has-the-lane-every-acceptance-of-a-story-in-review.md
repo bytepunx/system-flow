@@ -3,16 +3,37 @@ id: T-4307
 type: task
 nature: feature
 title: In a project whose workflow has the lane, every acceptance of a story in review is its approval, the operator's and the orchestrator's alike, and the orchestrator is told to approve
-status: backlog
+status: done
 parent: S-1012
 owner: alex
 created: 2026-12-18T18:07:59Z
-updated: 2026-12-18T18:07:59Z
-transitions: []
+updated: 2026-12-18T23:26:11Z
+transitions:
+  - to: ready
+    at: 2026-12-18T22:35:26Z
+    by: agent-S-1012
+  - to: in-progress
+    at: 2026-12-18T22:35:27Z
+    by: agent-S-1012
+  - to: done
+    at: 2026-12-18T23:26:11Z
+    by: agent-S-1012
 stream: S-1012
 tags: [cli]
-touches: [flai/cmd/accept.go, flai/cmd/accept_approve_test.go, flai/internal/serve/orchestrate.go, flai/internal/serve/orchestrate_test.go, docs/users/flai.md]
+touches: [flai/cmd/accept.go, flai/cmd/accept_approve_test.go, flai/cmd/move.go, flai/internal/serve/orchestrate.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/orchestrate_test.go, flai/internal/preview/accept.go, flai/internal/preview/orchestrator.go, flai/internal/mcpserver/queue.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, docs/users/flai.md, docs/users/flai-reference.md]
 after: [T-4287, T-4289]
+usage:
+  source: log
+  seconds: 3044
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 455
+      output: 78977
+      cache_read: 13928588
+      cache_write: 1140458
+      cost: 10.4318
 ---
 # T-4307 In a project whose workflow has the lane, every acceptance of a story in review is its approval, the operator's and the orchestrator's alike, and the orchestrator is told to approve
 

@@ -19,14 +19,18 @@ topics: [workflow, merge-queue, metrics, acceptance]
 touches: [flai/internal/serve, flai/internal/mergequeue, flai/internal/workflow, flai/internal/metrics, design/workflows/board.md, template/root/design/workflows/board.md, design/system/workflow.md, design/system/metrics.md, flaiover/src/lib/viz]
 usage:
   source: sum
-  seconds: 17435
+  seconds: 37220
   priced_by: harness
   turns:
     - day: 2026-12-18
-      ceremony: 11
+      ceremony: 16
       test_runs: 1
-      hand_edits: 4
-      work: 225
+      hand_edits: 5
+      work: 309
+    - day: 2026-12-19
+      ceremony: 4
+      hand_edits: 2
+      work: 27
   subagents:
     - type: fork
       runs: 4
@@ -34,17 +38,17 @@ usage:
       cost: 13.3688
       last: 2026-12-18T18:56:36Z
     - type: general-purpose
-      runs: 7
-      calls: 229
-      cost: 12.1344
-      last: 2026-12-18T18:23:57Z
+      runs: 16
+      calls: 789
+      cost: 75.5276
+      last: 2026-12-19T00:43:53Z
   models:
     - model: claude-opus-5-5
-      input: 15138
-      output: 482050
-      cache_read: 113678135
-      cache_write: 4049070
-      cost: 57.2221
+      input: 18648
+      output: 1091043
+      cache_read: 221082021
+      cache_write: 12843188
+      cost: 137.6625
   strategic:
     - kind: planner
       seconds: 3883
@@ -63,15 +67,15 @@ usage:
           cache_write: 2118081
           cost: 36.2151
     - kind: orchestrator
-      seconds: 1334
+      seconds: 1447
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 438
-          output: 3122
-          cache_read: 15532496
-          cache_write: 1980202
-          cost: 6.4163
+          input: 454
+          output: 3279
+          cache_read: 16183160
+          cache_write: 2031940
+          cost: 6.6746
         - model: claude-sonnet-5-5
           input: 10
           output: 1761

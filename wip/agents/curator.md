@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 574.1980
-accrued_seconds: 96278
-tasks_completed: 424
-last_run: 2026-12-18T19:31:47Z
+accrued_cost: 574.9254
+accrued_seconds: 96760
+tasks_completed: 425
+last_run: 2026-12-18T20:13:17Z
 ---
 
 # Curator activity
@@ -3402,3 +3402,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0690
 - Seconds: 85
 - Cost: 1.0402 USD, estimated
+
+### 2026-12-18T20:13:17Z
+
+- Summary: Nothing new to take in: all six S-1009 candidates are progress notes or are already stated in ADR-0396 and `design/system/metrics.md` § Rework, so I wrote and merged no entries, absorbed none of the 105 active entries (the only design changes since the last run were S-1009's rework definitions, which no entry covers), and `flai digest compact` compacted none.
+- Trigger: accepted S-1009
+- Items: none
+- Seconds: 482
+- Cost: 0.7274 USD, estimated

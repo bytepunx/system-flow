@@ -3,16 +3,37 @@ id: T-4289
 type: task
 nature: feature
 title: In a project whose workflow has the lane, the merge queue builds no batch and its approvals and eligibility serve the lane, in approval order
-status: backlog
+status: done
 parent: S-1012
 owner: alex
 created: 2026-12-18T00:20:03Z
-updated: 2026-12-18T18:07:06Z
-transitions: []
+updated: 2026-12-18T22:25:13Z
+transitions:
+  - to: ready
+    at: 2026-12-18T21:42:26Z
+    by: agent-S-1012
+  - to: in-progress
+    at: 2026-12-18T21:42:28Z
+    by: agent-S-1012
+  - to: done
+    at: 2026-12-18T22:25:12Z
+    by: agent-S-1012
 stream: S-1012
 tags: [cli]
-touches: [flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go]
+touches: [flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, flai/cmd/verify.go, flai/internal/hostapi/reads.go, flai/internal/mergequeue/preflight.go, flai/internal/serve/autoresolve.go, flai/internal/serve/orchestrate_hold.go]
 after: [T-4286]
+usage:
+  source: log
+  seconds: 2564
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 359
+      output: 62363
+      cache_read: 10998469
+      cache_write: 900543
+      cost: 8.2373
 ---
 # T-4289 In a project whose workflow has the lane, the merge queue builds no batch and its approvals and eligibility serve the lane, in approval order
 

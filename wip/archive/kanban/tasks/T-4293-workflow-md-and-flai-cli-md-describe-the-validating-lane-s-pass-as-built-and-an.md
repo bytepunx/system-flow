@@ -3,16 +3,37 @@ id: T-4293
 type: task
 nature: feature
 title: workflow.md and flai-cli.md describe the validating lane's pass as built, and an ADR records what the build decided beyond ADR-0394
-status: backlog
+status: done
 parent: S-1012
 owner: alex
 created: 2026-12-18T00:20:34Z
-updated: 2026-12-18T18:08:16Z
-transitions: []
+updated: 2026-12-19T01:19:46Z
+transitions:
+  - to: ready
+    at: 2026-12-19T00:43:10Z
+    by: agent-S-1012
+  - to: in-progress
+    at: 2026-12-19T00:43:12Z
+    by: agent-S-1012
+  - to: done
+    at: 2026-12-19T01:19:46Z
+    by: agent-S-1012
 stream: S-1012
 tags: [cli]
-touches: [design/system/workflow.md, design/system/flai-cli.md, design/adrs/README.md]
+touches: [design/system/workflow.md, design/system/flai-cli.md, design/adrs/README.md, design/adrs/0397-flai-serve-lands-a-story-from-the-validating-lane-with-flai-accept-lane-on-its.md]
 after: [T-4289, T-4291, T-4307]
+usage:
+  source: log
+  seconds: 2194
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 283
+      output: 49059
+      cache_read: 8652252
+      cache_write: 708437
+      cost: 6.4801
 ---
 # T-4293 workflow.md and flai-cli.md describe the validating lane's pass as built, and an ADR records what the build decided beyond ADR-0394
 

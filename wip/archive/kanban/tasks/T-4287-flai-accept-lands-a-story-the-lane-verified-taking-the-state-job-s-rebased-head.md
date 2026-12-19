@@ -3,15 +3,36 @@ id: T-4287
 type: task
 nature: feature
 title: flai accept lands a story the lane verified, taking the state job's rebased head in place of --verified and waiting for no verify_behind_main
-status: backlog
+status: done
 parent: S-1012
 owner: alex
 created: 2026-12-18T00:19:49Z
-updated: 2026-12-18T18:07:25Z
-transitions: []
+updated: 2026-12-18T21:41:50Z
+transitions:
+  - to: ready
+    at: 2026-12-18T20:07:12Z
+    by: agent-S-1012
+  - to: in-progress
+    at: 2026-12-18T20:07:13Z
+    by: agent-S-1012
+  - to: done
+    at: 2026-12-18T21:41:50Z
+    by: agent-S-1012
 stream: S-1012
 tags: [cli]
-touches: [flai/cmd/accept.go, flai/cmd/accept_lane_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md]
+touches: [flai/cmd/accept.go, flai/cmd/accept_lane_test.go, flai/cmd/accept_resolve.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/preview/orchestrator.go, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md]
+usage:
+  source: log
+  seconds: 5677
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 707
+      output: 122596
+      cache_read: 21621371
+      cache_write: 1770335
+      cost: 16.1934
 ---
 # T-4287 flai accept lands a story the lane verified, taking the state job's rebased head in place of --verified and waiting for no verify_behind_main
 

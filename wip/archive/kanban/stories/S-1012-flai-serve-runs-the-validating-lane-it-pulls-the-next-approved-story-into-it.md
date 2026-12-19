@@ -3,11 +3,11 @@ id: S-1012
 type: story
 nature: feature
 title: "flai serve runs the validating lane: it pulls the next approved story into it within its limit, rebases and verifies it once, and lands it on a pass"
-status: in-progress
+status: done
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:57:16Z
-updated: 2026-12-18T20:05:35Z
+updated: 2026-12-19T01:36:33Z
 transitions:
   - to: ready
     at: 2026-12-18T18:01:28Z
@@ -15,9 +15,15 @@ transitions:
   - to: in-progress
     at: 2026-12-18T20:05:35Z
     by: agent-S-1012
+  - to: review
+    at: 2026-12-19T01:34:41Z
+    by: agent-S-1012
+  - to: done
+    at: 2026-12-19T01:36:33Z
+    by: orchestrator
 tags: [cli]
 topics: [workflow, merge-queue, acceptance, metrics]
-touches: [flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/mergequeue/batch.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/log.go, flai/internal/workflow/runs.go, flai/internal/workflow/testdata, design/system/workflow.md, design/system/flai-cli.md, design/adrs, design/adrs/README.md, flai/internal/workflow/lane.go, flai/internal/workflow/lane_test.go, flai/internal/workflow/testdata/validating-board.md, flai/internal/serve/lane.go, flai/internal/serve/lane_test.go, flai/internal/serve/lane_rework_test.go, flai/internal/serve/verifyjob.go, flai/internal/mergequeue/eligible_test.go, flai/cmd/accept.go, flai/cmd/accept_lane_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/cmd/accept_approve_test.go, flai/internal/serve/orchestrate.go, flai/internal/serve/orchestrate_test.go]
+touches: [flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/mergequeue/batch.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/log.go, flai/internal/workflow/testdata, design/system/workflow.md, design/system/flai-cli.md, design/adrs, design/adrs/README.md, flai/internal/workflow/lane.go, flai/internal/workflow/lane_test.go, flai/internal/workflow/testdata/validating-board.md, flai/internal/serve/lane.go, flai/internal/serve/lane_test.go, flai/internal/serve/lane_rework_test.go, flai/internal/serve/verifyjob.go, flai/internal/mergequeue/eligible_test.go, flai/cmd/accept.go, flai/cmd/accept_lane_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, flai/internal/serve/kluster.go, flai/cmd/accept_approve_test.go, flai/internal/serve/orchestrate.go, flai/internal/serve/orchestrate_test.go, flai/cmd/accept_resolve.go, flai/internal/preview/orchestrator.go, flai/cmd/verify.go, flai/internal/hostapi/reads.go, flai/internal/mergequeue/preflight.go, flai/internal/serve/autoresolve.go, flai/internal/serve/orchestrate_hold.go, flai/internal/workitem/board.go, flai/internal/workitem/boardview_test.go, flai/cmd/move.go, flai/internal/mcpserver/queue.go, flai/internal/serve/lane_land.go, flai/internal/serve/lane_land_test.go, flai/internal/closeout/closeout.go, flai/internal/serve/lane_restart.go, flai/internal/serve/lane_restart_test.go, flai/internal/verify/behindmain.go]
 after: [S-1008, S-1009, S-1011]
 agent:
   harness: claude-code
@@ -25,9 +31,31 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 19785
+  priced_by: harness
+  turns:
+    - day: 2026-12-18
+      ceremony: 5
+      hand_edits: 1
+      work: 84
+    - day: 2026-12-19
+      ceremony: 4
+      hand_edits: 2
+      work: 27
+  subagents:
+    - type: general-purpose
+      runs: 9
+      calls: 560
+      cost: 63.3932
+      last: 2026-12-19T00:43:53Z
+  models:
+    - model: claude-opus-5-5
+      input: 3510
+      output: 608993
+      cache_read: 107403886
+      cache_write: 8794118
+      cost: 80.4404
   strategic:
     - kind: planner
       seconds: 1506
@@ -77,14 +105,14 @@ Getting a story onto main is one step at a time, run by flai serve with no model
 
 ## Acceptance criteria
 
-- [ ] With a workflow file whose acceptance leaves from a `validating` state with `limit: true`, flai serve moves an approved story from review into it only while the lane is under its limit, by the ADR's order, and records who approved it as who accepts it.
-- [ ] Entering the lane runs its state job once (S-0810): the rebase, then the suites, then the cluster's steps. A pass lands the story through `flai accept`, as the merge queue's landing does (ADR-0176), with no further `verify_behind_main` wait, since the job verified it over the main it lands on.
-- [ ] While a story validates, main moving by commits that change only `wip/`, or only `design/digest/`, `design/analysis/`, or `design/issues/` paths the branch does not change, or only paths that do not overlap the story's change set, does not restart the job, and the landing goes on over them (ADR-0282, ADR-0303). Any other move of main restarts the job at the new head, and that restart is journalled as a revalidation.
-- [ ] A rebase that stops, a suite that fails, and a kluster failure send the story back to in-progress along the lane's `send-back` transition, with a reason and a thread naming the cause, the step, and the log, as today's send-backs do; the lane's room frees at once for the next story. A stop only inside the shared paths does as the ADR decides.
-- [ ] Every event the lane makes (entered, job started, restarted with why, landed, sent back with cause) is journalled in a form S-1009's `rework` section reads, and a test holds the two together.
-- [ ] How this relates to the merge queue is as the ADR decides: either the lane runs on the merge queue's code with a batch size equal to its limit, or the queue is held off for a project whose workflow has the lane. Never two mechanisms landing at once.
-- [ ] A project with no lane in its workflow file behaves as before; the existing serve and merge-queue tests pass unchanged.
-- [ ] `design/system/workflow.md` and `design/system/flai-cli.md` describe the lane's pass.
+- [x] With a workflow file whose acceptance leaves from a `validating` state with `limit: true`, flai serve moves an approved story from review into it only while the lane is under its limit, by the ADR's order, and records who approved it as who accepts it.
+- [x] Entering the lane runs its state job once (S-0810): the rebase, then the suites, then the cluster's steps. A pass lands the story through `flai accept`, as the merge queue's landing does (ADR-0176), with no further `verify_behind_main` wait, since the job verified it over the main it lands on.
+- [x] While a story validates, main moving by commits that change only `wip/`, or only `design/digest/`, `design/analysis/`, or `design/issues/` paths the branch does not change, or only paths that do not overlap the story's change set, does not restart the job, and the landing goes on over them (ADR-0282, ADR-0303). Any other move of main restarts the job at the new head, and that restart is journalled as a revalidation.
+- [x] A rebase that stops, a suite that fails, and a kluster failure send the story back to in-progress along the lane's `send-back` transition, with a reason and a thread naming the cause, the step, and the log, as today's send-backs do; the lane's room frees at once for the next story. A stop only inside the shared paths does as the ADR decides.
+- [x] Every event the lane makes (entered, job started, restarted with why, landed, sent back with cause) is journalled in a form S-1009's `rework` section reads, and a test holds the two together.
+- [x] How this relates to the merge queue is as the ADR decides: either the lane runs on the merge queue's code with a batch size equal to its limit, or the queue is held off for a project whose workflow has the lane. Never two mechanisms landing at once.
+- [x] A project with no lane in its workflow file behaves as before; the existing serve and merge-queue tests pass unchanged.
+- [x] `design/system/workflow.md` and `design/system/flai-cli.md` describe the lane's pass.
 
 ## Tasks
 - T-4286 The workflow reads the validating lane by its role: the limited waiting state the acceptance leaves from, its runs, and where a story is approved
@@ -176,3 +204,18 @@ Figures:
 
 - Forecast: 3h30m, raised from `flai forecast`'s 1h27m (117 s per unit of size over 184 done feature stories, size 44: 8 criteria, 36 touches). It was 3h; ADR-0394 adds approvals at every acceptance entry (T-4307), the preflight and the held pull, and four failure routes where there were two. Nine tasks run in six layers across five packages. The close-out of a `flai/` change runs `integration` and `smoke`, about 13 minutes. Delivery is `flai forecast`'s 2026-12-18T21:56Z plus the 2h03m added.
 - Cost of delay: 195.35 USD a week, as `flai cod S-1012` works it out. It is S-1012's share of E-0041's 600 USD a week, from the operator's `time_lost_per_cycle: 4h` on the epic (TH-1540), by its 3h30m of the 10h45m forecast over the epic's five open stories without inputs. It stands: the share follows the forecast, and the story has no input of its own.
+
+### Accepted by the orchestrator
+
+- Verified: d53cd292ef5bf6efc9007066056cb40228a49389
+- At: 2026-12-19T01:36:33Z
+
+Verdict: pass — all 8 criteria are met in the diff, and the close-out passed at the current head d53cd29.
+- 1: flai/internal/workflow/lane.go, flai/internal/workflow/lane_test.go, flai/internal/workflow/testdata/validating-board.md, flai/internal/serve/lane.go, flai/internal/serve/lane_test.go, flai/internal/serve/verifyjob.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, flai/cmd/accept.go, flai/cmd/accept_approve_test.go, flai/internal/serve/orchestrate.go, flai/internal/mcpserver/queue.go
+- 2: flai/cmd/accept.go, flai/cmd/accept_lane_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/serve/lane_land.go, flai/internal/serve/lane_land_test.go, flai/internal/serve/statejob.go
+- 3: flai/internal/serve/lane_restart.go, flai/internal/serve/lane_restart_test.go, flai/internal/verify/behindmain.go, flai/internal/closeout/closeout.go, flai/internal/serve/statejob.go
+- 4: flai/internal/serve/lane_land.go, flai/internal/serve/lane_land_test.go, flai/internal/serve/statejob.go, flai/internal/serve/kluster.go, flai/internal/mergequeue/land.go
+- 5: flai/internal/serve/lane_rework_test.go, flai/internal/serve/lane.go, flai/internal/serve/lane_land.go, flai/internal/serve/lane_restart.go
+- 6: flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/preflight.go, flai/internal/serve/autoresolve.go, flai/internal/serve/orchestrate_hold.go, design/adrs/0397-flai-serve-lands-a-story-from-the-validating-lane-with-flai-accept-lane-on-its.md
+- 7: flai/internal/serve/mergequeue_test.go, flai/internal/workitem/board.go, flai/internal/workitem/boardview_test.go, flai/cmd/verify.go, flai/internal/hostapi/reads.go
+- 8: design/system/workflow.md, design/system/flai-cli.md, design/adrs/README.md, design/adrs/0397-flai-serve-lands-a-story-from-the-validating-lane-with-flai-accept-lane-on-its.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md

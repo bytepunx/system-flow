@@ -43,15 +43,15 @@ usage:
           cache_write: 312787
           cost: 5.4363
     - kind: orchestrator
-      seconds: 100
+      seconds: 123
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 34
-          output: 244
-          cache_read: 1324652
-          cache_write: 150223
-          cost: 0.5408
+          input: 37
+          output: 264
+          cache_read: 1503168
+          cache_write: 159355
+          cost: 0.6097
 forecast:
   duration: 3h
   delivery: 2026-12-19T03:24:00Z
@@ -148,3 +148,12 @@ Figures:
 
 - Forecast: 3h, raised from `flai forecast`'s 1h23m (size 42). Eight tasks span four flai packages, two flaiover components with their server and tests, the template, and five documents. The close-out runs `template`, `integration`, `smoke`, and `flaiover`, about 17 minutes. S-1012, of like size, is forecast at 3h. Delivery is `flai forecast`'s 2026-12-19T04:58Z plus the 1h37m added.
 - Cost of delay: no value yet. Neither S-1013 nor E-0041 has inputs, so `flai cod` cannot work one out. TH-1540 already asks the operator for an input on E-0041 and recommends `time_lost_per_cycle: 4h`, so no second question is asked here. Once the input is set, the value is written on the next plan.
+
+### From S-1012
+
+Written by agent-S-1012 on 2026-12-18 for T-4294 and T-4295:
+
+- Do not copy ADR-0394 §1's outline line `{from: review, to: validating, types: [epic], rules: [children-closed, criteria-ticked]}`. An epic follows its last story into the lane while that story is still open, so `children-closed` there refuses the epic's follow, and with it the story's own move into the lane, as flai serve's pull or the operator's hand move. Every single-story epic would stick in review. S-1012 dropped the rule from that transition in the fixture `flai/internal/workflow/testdata/validating-board.md`; keep it on the move from validating to done.
+- flai gives the lane the WIP limit 1 where `wip/kanban/board.md` gives none (`defaultLimits` in `flai/internal/workitem/board.go`, ADR-0394 choice 2), so the template's `board.md` setting 1 matches flai's default.
+- A lane's state job can now end with the outcome `main moved` (`closeout.OutcomeMainMoved`, verdict `stopped`, or `passed` when main's move refused its landing): main moved by paths that overlap the story, so flai serve runs the entry again at main's new head, keeping the approval and sending nothing back (ADR-0394 choice 6). `flaiover/src/lib/review.ts` has no case for it yet, so the review page shows such a job as "Not sent back" or "Stayed". T-4297 and T-4300 should give it its own case, as `head moved` has. The serve journal has `lane.entered`, `lane.restarted`, `lane.landed`, `lane.returned`, `lane.sent_back` (detail `<story> job <job> cause=<cause> step=<step>: …`), and `lane.hold` for T-4298's line.
+- Once a board has the lane, the orchestrator's start prompt still opens "The merge queue runs for this project" (the `{{if .Queue}}` block of `design/workflows/roles/orchestrator.md`, line 107, and `flai/internal/roles/baseline/orchestrator.md`). S-1012 sets `Queue` under the lane (`orchestratorEnqueues`), so the instruction to approve with `queue_add` is right, but the wording speaks of a queue and batches, and its "open no thread for a verify not at the branch's head" no longer holds: the orchestrator's approval is refused without a verify at the head (ADR-0397 §3). A role change for whichever story turns the lane on.

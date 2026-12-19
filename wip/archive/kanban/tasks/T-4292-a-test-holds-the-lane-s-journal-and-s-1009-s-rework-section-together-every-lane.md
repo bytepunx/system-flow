@@ -3,16 +3,37 @@ id: T-4292
 type: task
 nature: feature
 title: "A test holds the lane's journal and S-1009's rework section together: every lane event counts where the section says it does"
-status: backlog
+status: done
 parent: S-1012
 owner: alex
 created: 2026-12-18T00:20:28Z
-updated: 2026-12-18T00:20:28Z
-transitions: []
+updated: 2026-12-19T01:19:37Z
+transitions:
+  - to: ready
+    at: 2026-12-19T00:43:10Z
+    by: agent-S-1012
+  - to: in-progress
+    at: 2026-12-19T00:43:11Z
+    by: agent-S-1012
+  - to: done
+    at: 2026-12-19T01:19:37Z
+    by: agent-S-1012
 stream: S-1012
 tags: [cli]
 touches: [flai/internal/serve/lane_rework_test.go]
 after: [T-4291]
+usage:
+  source: log
+  seconds: 2186
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 183
+      output: 31834
+      cache_read: 5614274
+      cache_write: 459691
+      cost: 4.2048
 ---
 # T-4292 A test holds the lane's journal and S-1009's rework section together: every lane event counts where the section says it does
 

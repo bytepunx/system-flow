@@ -3,16 +3,37 @@ id: T-4288
 type: task
 nature: feature
 title: flai serve pulls the first approved, eligible story from review into the lane while it is under its limit and its pull is not held, and records who approved it
-status: backlog
+status: done
 parent: S-1012
 owner: alex
 created: 2026-12-18T00:19:57Z
-updated: 2026-12-18T18:07:16Z
-transitions: []
+updated: 2026-12-18T23:25:35Z
+transitions:
+  - to: ready
+    at: 2026-12-18T22:35:25Z
+    by: agent-S-1012
+  - to: in-progress
+    at: 2026-12-18T22:35:27Z
+    by: agent-S-1012
+  - to: done
+    at: 2026-12-18T23:25:35Z
+    by: agent-S-1012
 stream: S-1012
 tags: [cli]
-touches: [flai/internal/serve/lane.go, flai/internal/serve/lane_test.go, flai/internal/serve/verifyjob.go]
+touches: [flai/internal/serve/lane.go, flai/internal/serve/lane_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/mergequeue.go, flai/internal/workitem/board.go, flai/internal/workitem/boardview_test.go, flai/internal/workflow/testdata/validating-board.md]
 after: [T-4286, T-4289]
+usage:
+  source: log
+  seconds: 3008
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 493
+      output: 85525
+      cache_read: 15083536
+      cache_write: 1235024
+      cost: 11.2968
 ---
 # T-4288 flai serve pulls the first approved, eligible story from review into the lane while it is under its limit and its pull is not held, and records who approved it
 
