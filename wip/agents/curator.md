@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 576.6385
-accrued_seconds: 97022
-tasks_completed: 426
-last_run: 2026-12-19T04:35:53Z
+accrued_cost: 577.3145
+accrued_seconds: 97072
+tasks_completed: 427
+last_run: 2026-12-19T20:55:51Z
 ---
 
 # Curator activity
@@ -3418,3 +3418,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0673, D-0690
 - Seconds: 262
 - Cost: 1.7131 USD, estimated
+
+### 2026-12-19T20:55:51Z
+
+- Summary: I merged S-1015 into D-0776 and absorbed D-0776 into `design/adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md` § 2. The three versions and the merge base. I wrote no new entries, and `flai digest compact` compacted none.
+- Trigger: accepted S-1015
+- Items: D-0430, D-0433, D-0538, D-0591, D-0612, D-0776
+- Seconds: 50
+- Cost: 0.6760 USD, estimated

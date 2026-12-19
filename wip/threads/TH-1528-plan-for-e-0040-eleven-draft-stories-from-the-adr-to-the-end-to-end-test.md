@@ -4,10 +4,10 @@ title: "Plan for E-0040: eleven draft stories, from the ADR to the end-to-end te
 anchor:
   path: wip/kanban/epics/E-0040-configure-the-story-s-agent-through-data-files-its-prompts-sub-agents-grants.md
   item: E-0040
-status: open
-participants: [planner-E-0040, orchestrator]
+status: answered
+participants: [planner-E-0040, orchestrator, flai serve]
 created: 2026-12-17T21:16:57Z
-updated: 2026-12-17T21:18:07Z
+updated: 2026-12-19T21:18:51Z
 ---
 
 # TH-1528 Plan for E-0040: eleven draft stories, from the ADR to the end-to-end test
@@ -90,5 +90,10 @@ E-0040 now has 11 draft stories, each with tasks, touches, and a forecast. Cost 
 - **`.claude/agents` links:** S-1001 changes `.claude/agents/explorer.md` and `verifier.md`, which Claude Code protects. As with ADR-0236, you make those links. Until you do, `accept` blocks S-1001.
 
 **Alternative:** keep the epic's nine stories as listed, without the splits. S-0999 and S-1000 would then become one story of about 1h16m, and S-1006 would wait for S-1005.
+
+Source: design/digest/D-0384-plan-for-e-0029-six-draft-stories-their-order-their-tasks-and-the-assumptions.md
+
+### 2026-12-19T21:18:51Z flai serve
+Confirmed the recommendation of 2026-12-17T21:18:07Z orchestrator after 48h with no answer from the operator (orchestration.permissions.confirm_after).
 
 Source: design/digest/D-0384-plan-for-e-0029-six-draft-stories-their-order-their-tasks-and-the-assumptions.md

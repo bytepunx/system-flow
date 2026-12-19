@@ -9,7 +9,7 @@ date: 2026-11-13
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0785, S-0946, S-0948, S-0954, S-0958, S-0983, S-0984, S-0985, T-3354, T-4037, T-4057, T-4185, T-4212, T-4213, T-4216, TH-1468]
+cited: [S-0785, S-0946, S-0948, S-0954, S-0958, S-0983, S-0984, S-0985, S-1019, S-1021, T-3354, T-4037, T-4057, T-4185, T-4212, T-4213, T-4216, T-4328, T-4329, T-4338, TH-1468]
 ---
 
 # D-0612 A host API method the dashboard calls touches writes_methods.go to register it, guardreads_test.go to list it as a read or a write, and flaiover's agent.ts REQUIRED_METHODS, which hostapi's contract_test.go checks against flai's table

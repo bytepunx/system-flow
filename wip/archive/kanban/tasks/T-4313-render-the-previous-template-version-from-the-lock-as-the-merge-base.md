@@ -3,15 +3,36 @@ id: T-4313
 type: task
 nature: feature
 title: Render the previous template version from the lock as the merge base
-status: backlog
+status: done
 parent: S-1016
 owner: alex
 created: 2026-12-19T19:41:59Z
-updated: 2026-12-19T19:41:59Z
-transitions: []
+updated: 2026-12-19T21:39:35Z
+transitions:
+  - to: ready
+    at: 2026-12-19T20:57:43Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-19T20:57:43Z
+    by: system-flow
+  - to: done
+    at: 2026-12-19T21:39:35Z
+    by: agent-S-1016
 stream: S-1016
 tags: [cli, template]
 touches: [flai/internal/upgrade/base.go, flai/internal/upgrade/base_test.go]
+usage:
+  source: log
+  seconds: 2512
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 30
+      output: 23794
+      cache_read: 2541400
+      cache_write: 109341
+      cost: 1.6423
 ---
 # T-4313 Render the previous template version from the lock as the merge base
 

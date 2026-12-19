@@ -2,12 +2,12 @@
 id: D-0776
 title: "S-1015: seven choices for the assisted template upgrade ADR: 6 - I do not want to see every line/block as different when there are bound to be matching contents between a project and new template's…"
 kind: recommendation
-sources: [TH-1553]
+sources: [TH-1553, S-1015]
 topics: [template, cli, dashboard, flai, go, flaiover, sveltekit, conventions, code, all]
 paths: [design/adrs/README.md, design/system/template.md, design/adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md]
 date: 2026-12-19
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md#2-the-three-versions-and-the-merge-base"
 asked_again: []
 cited: []
 ---
@@ -48,4 +48,6 @@ The operator's answer:
 6 - I do not want to see every line/block as different when there are bound to be matching contents between a project and new template's files. Can we avoid showing blocks as different when their equivalent content exists in the template and the project?
 ```
 
-Source: TH-1553.
+S-1015 read the reply as choice 6 otherwise and choices 1 to 5 and 7 as recommended, since it named only 6. ADR-0398 records it: content both the project and the new template hold matches however it moved or was wrapped, a run one side alone holds is kept, and with no base only a run where both sides hold different lines at one place is orange and opens a block.
+
+Sources: TH-1553, S-1015 (wip/archive/agents/S-1015.md, Decisions).

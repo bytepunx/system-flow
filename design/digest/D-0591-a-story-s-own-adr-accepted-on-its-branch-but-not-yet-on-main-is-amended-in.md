@@ -9,7 +9,7 @@ date: 2026-11-11
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0767, S-0813, S-1010, T-3662]
+cited: [S-0767, S-0813, S-1010, S-1015, T-3662]
 ---
 
 # D-0591 A story's own ADR, accepted on its branch but not yet on main, is amended in place when the story's work changes it, rather than refined by a second ADR

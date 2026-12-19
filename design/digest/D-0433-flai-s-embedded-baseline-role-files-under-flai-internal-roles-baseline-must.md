@@ -9,7 +9,7 @@ date: 2026-10-31
 status: absorbed
 absorbed_by: "design/adrs/0250-a-role-file-s-start-prompt-is-a-text-template-in-its-front-matter-s-start-field.md#consequences"
 asked_again: []
-cited: [E-0040]
+cited: [E-0040, S-1018, S-1021, T-4324, T-4337]
 ---
 
 # D-0433 flai's embedded baseline role files under flai/internal/roles/baseline must equal the template's role files byte for byte, so a change to a template role file is copied there in the same story

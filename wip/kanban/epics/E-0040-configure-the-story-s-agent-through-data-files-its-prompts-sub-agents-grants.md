@@ -32,15 +32,15 @@ usage:
           cache_write: 1382110
           cost: 39.0886
     - kind: orchestrator
-      seconds: 826
+      seconds: 858
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 438
-          output: 2974
-          cache_read: 14836056
-          cache_write: 2556189
-          cost: 6.3295
+          input: 450
+          output: 3047
+          cache_read: 15158487
+          cache_write: 2599230
+          cost: 6.4642
 ---
 # E-0040 Configure the story's agent through data files: its prompts, sub-agents, grants, starts, and task loop
 

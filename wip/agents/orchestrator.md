@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2523.8313
-accrued_seconds: 1628026
-tasks_completed: 5801
-last_run: 2026-12-19T20:54:02Z
+accrued_cost: 2525.0486
+accrued_seconds: 1628213
+tasks_completed: 5808
+last_run: 2026-12-19T23:07:49Z
 ---
 
 # Orchestrator activity
@@ -40647,6 +40647,56 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-0241
 - Seconds: 23
 - Cost: 0.0000 USD
+
+### 2026-12-19T20:54:33Z
+
+- Summary: S-1015 is in the merge queue, and I handled all three reasons I was started for.
+- Items: none
+- Seconds: 31
+- Cost: 0.2344 USD, estimated
+
+### 2026-12-19T21:18:51Z
+
+- Summary: flai serve confirmed the orchestrator's recommendation of 2026-12-17T21:18:07Z on TH-1528 after 48h with no answer from the operator (orchestration.permissions.confirm_after)
+- Trigger: orchestration.permissions.confirm_after
+- Items: TH-1528, E-0040
+- Seconds: 0
+- Cost: 0.0000 USD
+
+### 2026-12-19T21:20:00Z
+
+- Summary: TH-1528: flai serve confirmed my recommendation to approve E-0040's plan (11 drafts S-0997..S-1007, with the planner's splits). Nothing more to do on it. E-0040 is not in flai plan --candidates, so no replan. flai promote --drafts lists all 11 drafts as incomplete, each lacking only a cost of delay value, so none finalized. They wait on TH-1527, where my operator-only recommendation of time_lost_per_cycle 10h on E-0040 is still unanswered. I leave TH-1528 open because it was opened by the epic's planner, not a story's planner.
+- Items: E-0040, TH-1528, TH-1527
+- Seconds: 32
+- Cost: 0.1347 USD, estimated
+
+### 2026-12-19T21:20:32Z
+
+- Summary: E-0040's plan is approved. After 48 hours with no answer from you, flai serve confirmed my recommendation on TH-1528 to accept the 11 draft stories (S-0997 to S-1007) and the planner's splits.
+- Items: none
+- Seconds: 32
+- Cost: 0.0792 USD, estimated
+
+### 2026-12-19T23:06:53Z
+
+- Summary: Ready-empty: did not promote S-0241, promote_candidates' only candidate (rank 1, wsjf 12.5/h). It is blocked, the operator moved it back to backlog on 2026-11-01, and its Notes say not to move it to ready until a headless session offers forks (TH-1165 stands). Every ready story is held after S-1016 in review; accepting S-1016 releases S-1017.
+- Items: S-0241, S-1016, S-1017
+- Seconds: 36
+- Cost: 0.3508 USD, estimated
+
+### 2026-12-19T23:07:21Z
+
+- Summary: Enqueued S-1016 in the merge queue, 1st of 1 enqueued, at d8f9e497 (branch head; close-out passed every step at that commit; verifier matched all 7 criteria to changed files; accept dry-run listed no blocker). Cost of delay value 45.45 USD/week. Landing it releases S-1017, held after it at the top of the pull order.
+- Items: S-1016
+- Seconds: 28
+- Cost: 0.0707 USD, estimated
+
+### 2026-12-19T23:07:49Z
+
+- Summary: I enqueued S-1016 in the merge queue at its branch head, d8f9e49. It is the only story in the queue.
+- Items: none
+- Seconds: 28
+- Cost: 0.3475 USD, estimated
 
 ## Refusals
 
