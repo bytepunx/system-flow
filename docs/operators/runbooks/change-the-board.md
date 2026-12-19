@@ -1,6 +1,6 @@
 ---
 title: "Runbook: change the board"
-updated: 2026-12-15
+updated: 2026-12-19
 status: active
 ---
 
@@ -11,7 +11,7 @@ The board's states, the moves between them, the rules each move passes, and the 
 ## Before you start
 
 1. Open a story for the change, and name `design/workflows/board.md` in its touches. Work in its worktree.
-2. Find the file. A project with no `design/workflows/board.md` runs the baseline flai carries, which is the template's file byte for byte. To change it, add the file first, in the story's worktree:
+2. Find the file. A project with no `design/workflows/board.md` runs the baseline flai carries. The template's file is that baseline with the validating lane after review ([Run stories onto main through the validating lane](#run-stories-onto-main-through-the-validating-lane)). To change the board, add the file first, in the story's worktree:
    - copy `root/design/workflows/board.md` from the template repository, or
    - let `flai upgrade` add it, which it does for a project that lacks it.
 3. Edit the front matter only. It is the whole workflow, and it replaces the baseline whole: flai merges nothing into it. The body is prose for people; flai reads none of it. Every field and its allowed values are in ADR-0301 §1, and the keys that name test suites in [ADR-0312](../../../design/adrs/0312-a-tier-belongs-to-a-suite-and-the-workflow-file-names-the-suites-a-transition.md).
@@ -61,6 +61,8 @@ The board's states, the moves between them, the rules each move passes, and the 
 3. For a WIP limit, give the state `limit: true`. The value is not in the workflow file: it stays in `wip/kanban/board.md`, which `flai board limit` and the board's lane menu set. A state with `limit: true` and no value there has no limit. `flai board limit <state> <n>` takes any state with `limit: true`, one you add or rename included, and refuses a state without it. A limit in `wip/kanban/board.md` on a state without `limit: true`, an alias of one, or a name the workflow lacks is dropped by the board's next write, so `flai check` reports it as `board.wip-state` at its line: give the state `limit: true` or remove the line.
 
    An added state of the `active` kind runs the story's agent as `in-progress` does, but `flai serve` stops the story's dev server there, since it still reads the baseline's kinds for that ([I-0402](../../../design/issues/I-0402-flai-serve-stops-the-dev-server-of-a-story-in-a-state-a-project-s-workflow-adds.md)).
+
+4. Adding a state needs nothing else, even when the acceptance moves to leave from it, as it moves from `review` to `validating` when you add the lane. Your archived items keep the acceptance they recorded from the old state, and you edit none of them. `flai check`'s `item.sequence` passes over an archived item's acceptance from a waiting state the acceptance no longer leaves. An item still under `wip/kanban` is judged against the new board, as before.
 
 ## Add a rule to a move
 
@@ -257,7 +259,7 @@ The keys need a flai that knows them. The first publish from the flai release th
 
 ## Run suites and the cluster in a state
 
-A state's `runs` is what `flai serve` runs each time a story enters the state, with no agent ([what a state's runs starts](../../../design/system/workflow.md#what-a-states-runs-starts-s-0810)). It runs one job per entry. The job rebases the story's branch onto main, runs each suite the state names, then the cluster's steps it names. A story entering a state whose `runs` names `deploy` is deployed there into its kluster namespace, and its checks run there when `runs` names `checks` ([kluster.md](../../../design/system/kluster.md#what-happens-when)). No other state deploys it. The baseline names the cluster's steps on review alone, so on the baseline a story is deployed when it enters review.
+A state's `runs` is what `flai serve` runs each time a story enters the state, with no agent ([what a state's runs starts](../../../design/system/workflow.md#what-a-states-runs-starts-s-0810)). It runs one job per entry. The job rebases the story's branch onto main, runs each suite the state names, then the cluster's steps it names. A story entering a state whose `runs` names `deploy` is deployed there into its kluster namespace, and its checks run there when `runs` names `checks` ([kluster.md](../../../design/system/kluster.md#what-happens-when)). No other state deploys it. The baseline names the cluster's steps on review alone, so on the baseline a story is deployed when it enters review. The template's board names them on the validating lane alone.
 
 An `integration` state between `review` and `done`, which runs the `integration` suite and deploys and checks the story on the cluster before you accept it:
 
@@ -283,6 +285,61 @@ Here `review` gives no `runs`, so a story entering it runs nothing and is not de
 - **The `kluster-verified` rule** is checked by the move whose transition names it, at the severity it gives. The baseline names it at `warn` on `in-progress` to `review`. Give it `{rule: kluster-verified, severity: refuse}` to stop a move whose namespace is not deployed and checked at the head ([Add a rule to a move](#add-a-rule-to-a-move)).
 
 `flai serve` keeps the job's record and log under `.flai-cache/verify/jobs/`, as `S-nnnn.state.json` and `S-nnnn.state.log` ([the close-out job](../../../design/system/flai-cli.md#the-close-out-job)).
+
+## Run stories onto main through the validating lane
+
+The template's board has the validating lane, `validating`, after `review` ([ADR-0394](../../../design/adrs/0394-a-validating-lane-a-state-of-the-waiting-kind-after-review-with-a-wip-limit-of.md)). It is a state of the `waiting` kind with a WIP limit, and the only state a story's or an epic's acceptance leaves from. It lands stories on main one at a time, each verified over the main it lands on, so the stories waiting in review are no longer rebased and verified again each time another lands.
+
+- **Approval.** A story waits in `review` for your approval. Your acceptance of a story in review approves it and lands nothing, from `flai accept`, `flai move <story> done`, the board, or the review page. So does the orchestrator's under `accept_reviews`, and `flai queue add`. `flai queue remove` withdraws an approval.
+- **The pull.** `flai serve` moves approved stories into the lane, first approved first, while the lane is under its limit. No agent may make that move; you may, by hand.
+- **The job.** On entry, the lane's state job rebases the story onto main, runs the `integration` and `smoke` suites, then the cluster's deploy and checks. When they pass, `flai serve` lands the story as its approver, with `flai accept <story> --lane <job>`.
+- **Main moving.** When main moves by paths that overlap the story's change, the job starts again over main's new head. The approval is kept, and nothing is sent back.
+- **Failures.** A rebase that stops, a failing suite, or a failed deploy or checks run sends the story back to `in-progress` with a thread for its agent, and frees the lane at once. A landing refused for the story's own reason, such as an open thread, returns it to `review` without its approval.
+- **The merge queue.** While the board has the lane, the merge queue builds no batch, and `merge_queue.batch_max` and `merge_queue.coalesce` do nothing. `flai check` advises `workflow.lane-merge-queue` on each of them in `system-flow.yaml`; remove them, or keep them for a board without the lane. `--strict` passes over the advice. `flai queue hold` holds the lane's pull.
+
+How `flai serve` runs it, step by step, is in [the validating lane](../../../design/system/workflow.md#the-validating-lane-e-0041). What you see of it on the dashboard is under [Board](../../users/flaiover.md#board) and [Reviewing a story](../../users/flaiover.md#reviewing-a-story).
+
+To carry the lane over to a board of your own, change these lines of the baseline's front matter as the template's file does:
+
+```yaml
+states:
+  # ... backlog, ready, and in-progress as in the baseline
+  - {name: review, kind: waiting, limit: true}
+  - {name: validating, title: Validating, kind: waiting, limit: true, runs: {suites: [integration, smoke], kluster: [deploy, checks]}}
+  # ... done and cancelled as in the baseline
+transitions:
+  # ... the baseline's other moves, less its review -> done for epics and stories and its review -> cancelled
+  - {from: review, to: validating, types: [story], by: [flai, operator], rules: [children-closed, criteria-ticked]}
+  - {from: review, to: validating, types: [epic], rules: [criteria-ticked]}
+  - {from: validating, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked, kluster-verified], verify: all}
+  - {from: validating, to: in-progress, effects: [send-back], rules: [reason-given, not-blocked, task-after]}
+  - {from: validating, to: review, types: [epic, story], rules: [reason-given]}
+  - {from: [review, validating], to: cancelled, by: [cascade], effects: [cancel], rules: [reason-given]}
+```
+
+`review` runs nothing here: the cluster deploys the story when it enters the lane. An epic follows its last story into the lane, so the epic's move there has no `children-closed` rule; its acceptance keeps it. A task never enters the lane.
+
+### Set the lane's limit
+
+The lane's limit lives in `wip/kanban/board.md`, as every limit does. Set it with `flai board limit validating <n>`, or **Change WIP limit…** in the lane's menu on the dashboard's board. A lane with no limit set, or 0, has the limit 1. `flai serve` never pulls past it; a move by hand past it warns and is made.
+
+`wip/kanban/board.md` is the main checkout's. Set the limit there once the story that adds the lane is accepted: until then main's board has no such state, and the board's next write drops a limit set for it. Meanwhile the lane has 1.
+
+### What a limit above 1 trades away
+
+With a limit of 1, each story is rebased, verified, and landed over the main it lands on, and nothing lands under it. With 2 or more, the stories in the lane run their jobs side by side. Each landing moves main under the others, and they can overtake and stale each other again, as stories in review do on a board without the lane. A job whose story main's move overlaps starts again, so a higher limit can spend more on restarted jobs than it saves in waiting. Raise it only when the lane's wait is longer than its restarts would cost.
+
+### Take the lane out
+
+In a story, as for any change to the board:
+
+1. Move the transition with the `accept` effect back to leave from `review`: `{from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked], verify: all}`.
+2. Remove the `validating` state and every move into or out of it, and take it out of the cascade's `from`.
+3. Put `validating` in `review`'s `aliases`, so that an item whose history names it reads as having been in review ([Remove a state with items in it](#remove-a-state-with-items-in-it), ADR-0301 §6).
+4. Give the cluster's steps back to review, `runs: {kluster: [deploy, checks]}`, and `kluster-verified` back to the move to review alone, if you want them as the baseline has them.
+5. Once the story is accepted, remove the lane's line from `wip_limits` in `wip/kanban/board.md`. `flai check` reports it as `board.wip-state` until then, and the board's next write drops it.
+
+The merge queue then builds batches again, under its host action and its keys.
 
 ## Run suites before a publish
 
@@ -341,6 +398,12 @@ Every command on main refuses, and `flai serve` logs the finding once. Run `flai
 the template's baseline design/workflows/board.md changed: the project's file is kept, carry the change over to it in a story
 ```
 
-Compare the template's file with yours, and carry over what you want in a story, as above.
+When the template's board has a state yours lacks, by its name or an alias, the same line names it, with its kind and whether it has a WIP limit. For the lane:
+
+```text
+the template's baseline design/workflows/board.md changed: the project's file is kept, carry the change over to it in a story; the template's board gained the state validating (a waiting state with a WIP limit), which the project's board lacks: carry it over in a story
+```
+
+Compare the template's file with yours, and carry over what you want in a story, as above. The lane's lines are under [Run stories onto main through the validating lane](#run-stories-onto-main-through-the-validating-lane).
 
 The template's file gained `verify`, `runs`, and `verify_at` in S-0806. A file you kept from before gives none of them, and flai reads it as giving the baseline's: every suite at `warn` on the move to review, every suite on the acceptance, the cluster's deploy and checks on each state an acceptance leaves from, which is review in the baseline, and every suite at the batch and in CI. It runs what it ran before, and `flai check` warns about no suite. Once you give any one of the keys, flai reads the file as it is written, and a key you leave out names nothing, so carry all three over together ([Name the suites a step runs](#name-the-suites-a-step-runs)).
