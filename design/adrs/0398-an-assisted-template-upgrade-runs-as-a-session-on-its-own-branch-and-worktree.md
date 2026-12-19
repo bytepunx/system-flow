@@ -6,6 +6,7 @@ date: 2026-12-19
 supersedes: []
 superseded_by: []
 refines: [ADR-0015]
+topics: [template, cli, dashboard]
 ---
 
 # ADR-0398 An assisted template upgrade runs as a session on its own branch and worktree, compares each file across the old template, the project, and the new template, has a merger agent layer the project's changes over the new template block by block, keeps per-file approvals and per-block decisions under .flai-cache, and lands on main in one summarising merge commit once every file is approved
