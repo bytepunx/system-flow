@@ -563,6 +563,57 @@ func TestTheLaneStartsWithTheLimitOne(t *testing.T) {
 	}
 }
 
+// S-1013, ADR-0394 choice 2: a board that sets limits but none for the
+// lane, one written before the workflow gained it, gives the lane the limit
+// 1, as flai serve pulls by, and keeps a limit it sets; a workflow without
+// the lane gains no limit for it.
+func TestLoadBoardGivesTheLaneTheLimitOneWhenTheBoardSetsNone(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "workflow", "testdata", "validating-board.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	flow, problem := workflow.Parse("design/workflows/board.md", string(data))
+	if problem != nil {
+		t.Fatal(problem)
+	}
+	r := newProject(t)
+	r.Workflow = &flow
+	path := filepath.Join(r.KanbanDir(), BoardFile)
+	limits := "  ready: 4\n  in-progress: 2\n  review: 2\n"
+	for _, c := range []struct {
+		name, limits string
+		want         map[string]int
+	}{
+		{"none for the lane", limits, map[string]int{Ready: 4, InProgress: 2, Review: 2, "validating": 1}},
+		{"the lane's own", limits + "  validating: 2\n", map[string]int{Ready: 4, InProgress: 2, Review: 2, "validating": 2}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if err := os.WriteFile(path, []byte("---\ntitle: Board\nupdated: 2026-12-19\nstatus: active\nwip_limits:\n"+c.limits+"order: []\n---\n\n# Board\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			b, err := r.LoadBoard()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(b.WIPLimits, c.want) {
+				t.Errorf("limits %v, want %v", b.WIPLimits, c.want)
+			}
+		})
+	}
+	base := baselineFlow
+	r.Workflow = &base
+	if err := os.WriteFile(path, []byte("---\ntitle: Board\nupdated: 2026-12-19\nstatus: active\nwip_limits:\n"+limits+"order: []\n---\n\n# Board\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	b, err := r.LoadBoard()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := b.WIPLimits["validating"]; ok {
+		t.Errorf("the baseline, which has no lane, gains a limit for it: %v", b.WIPLimits)
+	}
+}
+
 func TestBoardLimitsFollowTheWorkflow(t *testing.T) {
 	if got, want := defaultLimits(baselineFlow), map[string]int{Ready: 5, InProgress: 2, Review: 3}; !reflect.DeepEqual(got, want) {
 		t.Errorf("the baseline's default limits %v, want %v", got, want)

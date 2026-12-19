@@ -104,7 +104,23 @@ func (r *Repo) LoadBoard() (*Board, error) {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	limitsByName(b.WIPLimits, given.WIPLimits, flow)
+	laneLimitOrDefault(b.WIPLimits, flow)
 	return b, nil
+}
+
+// laneLimitOrDefault gives the workflow's validating lane defaultLaneLimit in
+// limits when the board sets it none, under its name or an alias, as flai
+// serve pulls by (ADR-0394 choice 2): a board written before its workflow
+// gained the lane, or one whose line for it was taken out, shows and enforces
+// the limit 1, not none, and the next write of the board records it (S-1013).
+func laneLimitOrDefault(limits map[string]int, w workflow.Workflow) {
+	lane, ok := w.Lane(workflow.TypeStory)
+	if !ok {
+		return
+	}
+	if _, set := limits[lane.State]; !set {
+		limits[lane.State] = defaultLaneLimit
+	}
 }
 
 // limitsByName moves into limits, under a limited state's name, the limit
