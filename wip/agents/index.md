@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-19T23:08:33Z
+updated: 2026-12-19T23:08:45Z
 ---
 
 # Active streams
@@ -8,6 +8,7 @@ updated: 2026-12-19T23:08:33Z
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
 | [S-1014](S-1014.md) | Compare rework, lead time, and throughput in the weeks before and after the validating lane, and recommend keeping, changing, or dropping it | in-progress | agent-S-1014 | 2026-12-19T04:35:29Z |
+| [S-1017](S-1017.md) | A template upgrade runs on its own branch and worktree, each file is approved one by one or all at once, and the finished upgrade lands on main in one summarising commit | in-progress | agent-S-1017 | 2026-12-19T23:08:45Z |
 
 ## Strategic agents
 
