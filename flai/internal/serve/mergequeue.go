@@ -141,12 +141,19 @@ func flaiAccepter(run commandRunner, exe func() (string, error)) func(dir string
 			if err == nil {
 				return nil
 			}
-			if said := lastLines(string(stderr), acceptSaid); said != "" {
-				return fmt.Errorf("flai %s: %w: %s", strings.Join(args, " "), err, said)
-			}
-			return fmt.Errorf("flai %s: %w", strings.Join(args, " "), err)
+			return acceptFailed(args, stderr, err)
 		}
 	}
+}
+
+// acceptFailed is the error of a landing's flai accept, run with args, that
+// failed with err, having written stderr on standard error: the command and
+// err, with its last lines on standard error when it wrote any.
+func acceptFailed(args []string, stderr []byte, err error) error {
+	if said := lastLines(string(stderr), acceptSaid); said != "" {
+		return fmt.Errorf("flai %s: %w: %s", strings.Join(args, " "), err, said)
+	}
+	return fmt.Errorf("flai %s: %w", strings.Join(args, " "), err)
 }
 
 // acceptEnv is env as a landing's flai accept has it: without the variables

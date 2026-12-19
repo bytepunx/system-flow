@@ -43,7 +43,8 @@ import (
 // nothing on entering review and sends nothing back. The job's state is
 // S-nnnn.state.json and its output S-nnnn.state.log, apart from the
 // close-out's, and its progress lines are the state job's own and flai
-// verify's. A job that passes leaves the story in the state; a rebase that
+// verify's. A job that passes leaves the story in the state, but in the
+// validating lane, where flai serve lands it (lane_land.go); a rebase that
 // stops or a suite that fails sends it back as flai by the state's
 // send-back transition, with the send back's thread
 // (sendback.StateJobTitle) that flai serve starts its agent on, unless the
@@ -406,7 +407,6 @@ func (p *verifyPass) runState(ctx context.Context, dir string, j *stateJob, job 
 	repo, _ := openRepo(p.o, p.e.Root)
 	j.settle(repo, &job, failed)
 	write()
-	p.forgetState(story)
 	duration := time.Duration(job.DurationMS) * time.Millisecond
 	detail := fmt.Sprintf("%s job %s on entering %s: %s%s in %s; %s", story, job.ID, job.State, job.Verdict, atStep(job.StoppedAt), duration.Round(time.Second), job.Outcome)
 	if job.Thread != "" {
@@ -415,6 +415,13 @@ func (p *verifyPass) runState(ctx context.Context, dir string, j *stateJob, job 
 	p.journal(hostapi.Entry{At: ended.Format(time.RFC3339), Method: stateMethod, By: job.By, Outcome: closeOutOutcome(job.Verdict), Verdict: job.Verdict, DurationMS: job.DurationMS, Detail: detail})
 	p.o.Logger.Info("state job ended", "component", "serve", "root", p.e.Root, "story", story, "state", job.State, "job_id", job.ID,
 		"verdict", job.Verdict, "stopped_at", job.StoppedAt, "duration_ms", job.DurationMS, "outcome", job.Outcome, "thread", job.Thread)
+	// a job that passed in the validating lane lands its story, recorded as
+	// ended first, for flai accept --lane to read, and the story still the
+	// pass's busy one meanwhile (ADR-0394 § Decision 2, step 4)
+	if job.Outcome == closeout.OutcomeStayedInState {
+		p.landLane(ctx, job)
+	}
+	p.forgetState(story)
 }
 
 // forgetState marks story's state job as no longer running.
@@ -690,7 +697,10 @@ func outputTail(said, story string, n int) string {
 // thread, so that it is sent back once. A job that ended as the story's
 // branch moved off the head its cluster step waited at moves nothing and
 // opens no thread either: the next look runs the entry again at the new
-// head.
+// head. A story sent back out of the validating lane has its approval
+// withdrawn and the send-back journalled, with its cause (laneSentBack);
+// one that passed there is landed by runState once the job is recorded
+// (landLane), and in any other state it stays.
 func (j *stateJob) settle(repo *workitem.Repo, job *closeout.Job, failed int) {
 	p, story, state := j.p, j.story, j.state
 	if m := j.moved; m != nil && failed < 0 {
@@ -750,6 +760,13 @@ func (j *stateJob) settle(repo *workitem.Repo, job *closeout.Job, failed int) {
 		return
 	}
 	job.Outcome = closeout.OutcomeSentBack
+	// a send-back out of the validating lane withdraws the story's approval
+	// and frees the lane at once (ADR-0394 choice 7)
+	if _, lane := laneOf(repo.Flow(), state); lane {
+		defer func() {
+			laneSentBack(p.o, p.e, repo, story, job.ID, laneCause(s), laneStep(s), state, t.To, job.Thread, log)
+		}()
+	}
 	th, err := sendback.Thread(repo, story, sendback.StateJobTitle(story, state, what), j.threadText(job, s, log, t.To), now)
 	if err != nil {
 		job.Reason += fmt.Sprintf("; but its thread could not be opened (%v): tell its agent with flai thread new --on %s", err, story)

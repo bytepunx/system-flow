@@ -1071,7 +1071,7 @@ func (o AcceptOptions) landsVerified() bool { return o.Batch != "" || o.Lane != 
 // run for its entry into the state it is in, or did not pass; the story's
 // branch is not at the head the job rebased and verified; or the main branch
 // moved since by paths the acceptance's gate does not pass over
-// (laneMainMoved). A job that cannot be read is a reason too. When it may, it
+// (LaneMainMoved). A job that cannot be read is a reason too. When it may, it
 // sets res.Verified to the head the job verified.
 func laneLanding(r execx.Runner, repo *workitem.Repo, it *workitem.Item, res *Acceptance) []string {
 	job := res.Lane
@@ -1099,7 +1099,7 @@ func laneLanding(r execx.Runner, repo *workitem.Repo, it *workitem.Item, res *Ac
 	case head != j.Commit:
 		return []string{fmt.Sprintf("%s is at %s, not at %s, the head state job %s rebased and verified; the branch moved since, so %s lands once a job verifies its new head", branch, short(head), short(j.Commit), job, it.ID)}
 	}
-	if why := laneMainMoved(r, repo, it, j); why != "" {
+	if why := LaneMainMoved(r, repo, it, j); why != "" {
 		return []string{why}
 	}
 	res.Verified = j.Commit
@@ -1163,14 +1163,16 @@ func laneJobUnpassed(it *workitem.Item, j closeout.Job, job string) string {
 	return ""
 }
 
-// laneMainMoved is why the main branch is neither where state job j verified
+// LaneMainMoved is why the main branch is neither where state job j verified
 // story it, an ancestor of the head it rebased the story to, nor moved since
 // only by paths the acceptance's gate passes over, as verify.BehindMainWhen,
 // the gate verify_behind_main's own judgement, finds for the suites the job
 // ran, or those the acceptance needs when it ran none (ADR-0394 choice 6,
 // ADR-0395); "" when it is either. A main it cannot find, or a move it cannot
-// judge, is a reason, so the landing never goes on unread.
-func laneMainMoved(r execx.Runner, repo *workitem.Repo, it *workitem.Item, j closeout.Job) string {
+// judge, is a reason, so the landing never goes on unread. flai serve reads
+// it too, to tell a landing main's move refuses, which leaves the story in
+// the lane, from one refused for the story's own reason (ADR-0394 choice 7).
+func LaneMainMoved(r execx.Runner, repo *workitem.Repo, it *workitem.Item, j closeout.Job) string {
 	main, err := storygit.MainBranch(r, repo.MainRoot)
 	if err != nil {
 		return fmt.Sprintf("cannot find the main branch to check that it is where state job %s verified %s: %v; check out the main branch in the main checkout", j.ID, it.ID, err)

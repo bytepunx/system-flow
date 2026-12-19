@@ -170,6 +170,9 @@ type verifyPass struct {
 	// lane is what the validating lane's pull keeps between looks
 	// (lookLane).
 	lane lanePull
+	// landing is how the validating lane lands a story its state job
+	// verified, and what it logged of each story waiting to land (landLane).
+	landing *laneLanding
 	// notify tells the dashboard of a rebase and resolve job's steps
 	// (tellResolve), as the project's client's Notify; nil tells nothing.
 	notify func(method string, params any) bool
@@ -202,7 +205,7 @@ func newVerifyPass(o Options, e Entry, wg *sync.WaitGroup, drain *jobDrain) *ver
 		auto:    autoResolve{every: autoResolveEvery, asked: map[string]string{}},
 		waits:   jobWaits{every: jobWaitEvery},
 		running: map[string]string{}, states: map[string]string{}, stops: map[string]jobStop{}, recorded: recordedFor(o, e), keepAt: verify.KeepAt}
-	p.lane = newLanePull(p)
+	p.lane, p.landing = newLanePull(p), newLaneLanding()
 	return p
 }
 
@@ -260,7 +263,8 @@ func (p *verifyPass) dir() string { return closeout.Dir(filepath.Join(p.e.Root, 
 // entered a state whose runs name something (lookStates), and then pulls
 // approved stories into the validating lane while it has room (lookLane),
 // so that a story's state job starts at the next such look after its
-// entry, asks, every
+// entry, and lands each story in the lane whose job passed and which has
+// not landed, as one the main checkout held (lookLanding), asks, every
 // auto.every once they are, for the rebase and resolve of each story in a
 // state its acceptance leaves from behind the main branch (lookBehind),
 // reports, every waits.every
@@ -278,6 +282,7 @@ func (p *verifyPass) look(ctx context.Context) {
 		p.statesAt = now
 		p.lookStates(ctx)
 		p.lookLane(ctx)
+		p.lookLanding(ctx)
 	}
 	if now := p.o.Now(); p.swept && now.Sub(p.auto.at) >= p.auto.every {
 		p.auto.at = now

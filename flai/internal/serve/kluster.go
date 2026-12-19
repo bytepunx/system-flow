@@ -21,6 +21,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/metrics"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -1518,7 +1519,7 @@ func (p *klusterPass) runChecks(ctx context.Context, repo *workitem.Repo, j klus
 	p.o.Logger.Warn("kluster checks failed", "component", "serve", "root", p.e.Root, "story", j.story, "namespace", ns, "commit", commit, "outcome", run.Outcome, "check", check, "log", run.Log, "by", j.asker())
 	if !j.asked() {
 		reason := fmt.Sprintf("flai serve's checks of %s against its kluster namespace ended %s, at %s, at commit %s", j.story, run.Outcome, check, short(j.head))
-		p.sendBack(repo, j, ns, checksFailureTitle(j.story), reason, func(to, unsent string) string { return checksFailureText(j, ns, run, to, unsent) })
+		p.sendBack(repo, j, ns, checksFailureTitle(j.story), reason, workflow.KlusterChecks, run.Log, func(to, unsent string) string { return checksFailureText(j, ns, run, to, unsent) })
 	}
 	return &run, nil
 }
@@ -1645,7 +1646,7 @@ func (p *klusterPass) up(ctx context.Context, root string, m manifest.Manifest) 
 // the one open, and sends the story back, to in-progress in the baseline.
 func (p *klusterPass) failed(repo *workitem.Repo, j klusterJob, ns string, f klusterFailure) {
 	reason := fmt.Sprintf("flai serve's kluster %s of %s failed %s, at commit %s", j.kind, j.story, f.where(), short(j.head))
-	p.sendBack(repo, j, ns, klusterFailureTitle(j.story), reason, func(to, unsent string) string { return klusterFailureText(j, ns, f, to, unsent) })
+	p.sendBack(repo, j, ns, klusterFailureTitle(j.story), reason, workflow.KlusterDeploy, f.log, func(to, unsent string) string { return klusterFailureText(j, ns, f, to, unsent) })
 }
 
 // sendBack opens the thread titled title on j's story, or adds to the one
@@ -1657,8 +1658,11 @@ func (p *klusterPass) failed(repo *workitem.Repo, j klusterJob, ns string, f klu
 // pass tried for namespace ns (ADR-0254 §5a, ADR-0301, ADR-0312 §4). It moves
 // nothing when the kluster action went off meanwhile, the story is no longer
 // in such a state at j.head, or the workflow has no send back out of its
-// state, and the thread says so.
-func (p *klusterPass) sendBack(repo *workitem.Repo, j klusterJob, ns, title, reason string, text func(to, unsent string) string) {
+// state, and the thread says so. A story it sends back out of the
+// validating lane has its approval withdrawn and the send-back journalled
+// once, with the cause kluster, its step, the cluster's step, and log, the
+// step's log (laneSentBack, ADR-0394 choice 7).
+func (p *klusterPass) sendBack(repo *workitem.Repo, j klusterJob, ns, title, reason, step, log string, text func(to, unsent string) string) {
 	fresh, it, to, unsent := p.inKlusterStateAt(j)
 	th := p.report(repo, j.story, title, text(to, unsent))
 	if unsent != "" {
@@ -1669,9 +1673,13 @@ func (p *klusterPass) sendBack(repo *workitem.Repo, j klusterJob, ns, title, rea
 		return // no thread to send it back on: report warned of it
 	}
 	now := p.o.Now()
+	from := it.Status
 	if _, err := fresh.Transition(it, to, sendBackBy, reason, now); err != nil {
 		p.o.Logger.Warn("story not sent back after its kluster failure", "component", "serve", "root", p.e.Root, "story", j.story, "to", to, "thread", th.ID, "err", err.Error())
 		return
+	}
+	if _, lane := laneOf(fresh.Flow(), from); lane {
+		laneSentBack(p.o, p.e, fresh, j.story, "", metrics.CauseKluster, laneStep(closeout.StateStep{Kind: closeout.StateStepKluster, Name: step}), from, to, th.ID, log)
 	}
 	root := mainCheckout(fresh)
 	t, _ := readKlusterTried(root, ns)

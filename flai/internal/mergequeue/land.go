@@ -389,7 +389,7 @@ func Land(ctx context.Context, d Deps, accept Accepter, repo *workitem.Repo) (bo
 			reason := fmt.Sprintf("%s is no longer enqueued, so merge queue batch %s does not land it; the stories not landed are batched again from the main branch", story, batch.ID)
 			return landed, dropBatch(repo, batch.ID, reason, queueBy, d.Now())
 		}
-		held, err := overwrittenBy(d.Runner, repo, story)
+		held, err := OverwrittenBy(d.Runner, repo, story)
 		if err != nil {
 			return landed, err
 		}
@@ -441,12 +441,14 @@ func Land(ctx context.Context, d Deps, accept Accepter, repo *workitem.Repo) (bo
 	}
 }
 
-// overwrittenBy lists the files the main checkout of repo has not committed
+// OverwrittenBy lists the files the main checkout of repo has not committed
 // outside the shared set that story's change, its branch from the commit it
 // shares with the main branch, would overwrite, read through r (ADR-0178). A
 // file in the shared set, under wip, design, or the shared paths, holds the
-// story back from nothing: the landing commits it (ADR-0248).
-func overwrittenBy(r execx.Runner, repo *workitem.Repo, story string) ([]string, error) {
+// story back from nothing: the landing commits it (ADR-0248). flai serve's
+// landing of a story the validating lane verified reads it too, to hold the
+// story in the lane rather than return it to review (ADR-0394 choice 7).
+func OverwrittenBy(r execx.Runner, repo *workitem.Repo, story string) ([]string, error) {
 	what := "check which uncommitted files of the main checkout landing " + story + " would overwrite"
 	_, head, err := mainHead(r, repo, what)
 	if err != nil {
