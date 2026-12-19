@@ -4504,6 +4504,44 @@ The board's workflow file, `design/workflows/board.md`, is the one exception ([A
 
 The lock also records the value of every template variable, and upgrade renders with them, so a variable your template's fork added keeps its value. The project's name, key, description, owner, and repository URL come from `system-flow.yaml`; edit them there. A variable the new template version adds takes its default, which the upgrade names, or the value you give with `--var`. `--var` also changes a recorded value, and on a project already at the template's version it re-applies that version. A required variable with no value is named and nothing changes: run the upgrade again with `--var name=value`. A project made by an older flai has no recorded values, so its first upgrade names the variables that took their default; pass `--var` for any whose value it was made with differs.
 
+### Each line's provenance
+
+```bash
+flai upgrade diff                    # each file the upgrade would change, with its lines counted per class
+flai upgrade diff CLAUDE.md          # one file: each line with where it came from, then its blocks
+flai upgrade diff CLAUDE.md --json   # the same as data
+```
+
+`flai upgrade diff` shows what an upgrade would make of each file, line by line, and changes nothing ([ADR-0398](../../design/adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md)). It takes `--ref`, `--template`, and `--var` as `flai upgrade` does. It compares three versions of a file: the base, which is the template version your project is at, rendered again from what `system-flow.lock.yaml` records; your file; and the new template's file. It merges your changes over the new template against the base, as `git merge-file` does, and gives each line of the result a class:
+
+| Class | The line |
+|-------|----------|
+| `template` | comes from the new template and you did not change it, new lines included; `~` marks a line that moved |
+| `project` | you added or changed it, and the result keeps it |
+| `project-dropped` | you added or changed it, and the result drops it; shown with `-` for its line number, since it is not in the file |
+| `template-dropped` | the new template has it, and the result drops it; shown with `-` too |
+| `conflict` | you and the template both changed it at the same place; the template's text stands until someone settles it |
+
+Each conflict, and each run of dropped lines, is a block, listed after the lines with its base, template, and project text. Lines that both you and the template hold are matched however they were indented, rewrapped, or moved, so they are never a block. For a file both changed at one place, with a local template, the output reads:
+
+```text
+plain.txt: conflict, 9.9.9 -> 10.0.0
+base: none: the template is a local directory, which holds only its current version
+lines: 1 template, 1 conflict
+
+   1 conflict           #1  | verbatim v2
+   2 template               | the shared tail of the file
+
+block 1: conflict, after line 0
+  base: (none)
+  template:
+    verbatim v2
+  project:
+    edited by the project
+```
+
+A file has a base only when the old template renders it to the hash the lock recorded. No file has one when there is no lock, when the template is a local directory, which holds only its current version, or when the lock's ref is gone from the template's remote; the header says which. With no base, a run only one side holds is kept, as `template` or `project` lines, and only a run where your file and the template hold different lines at the same place is a conflict. The board's workflow file, which upgrade never writes, is shown as your file, classed against the template's. `--json` gives `path`, `class`, `from_version`, `to_version`, `base`, `file_base_reason`, `lines`, `blocks`, and `counts`; with no path, `files`, each with its `path`, `class`, and `counts`.
+
 ## Publish a template
 
 ```bash
