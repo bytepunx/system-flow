@@ -128,19 +128,19 @@ func openSession(t *testing.T, p channel.Project) {
 	}
 }
 
-func TestUpgradeMethodsAreTwoReadsAndFourWritesUnderTheTemplateUpgradeAction(t *testing.T) {
+func TestUpgradeMethodsAreTwoReadsAndFiveWritesUnderTheTemplateUpgradeAction(t *testing.T) {
 	specs := upgradeSpecs(systemGit)
 	for _, name := range []string{"upgrade.status", "upgrade.file"} {
 		if sp := specs[name]; sp.action != "" || !sp.reads || sp.do == nil {
 			t.Errorf("%s is a read, answered in this process whatever the action says: %+v", name, sp)
 		}
 	}
-	for _, name := range []string{"upgrade.start", "upgrade.approve", "upgrade.finish", "upgrade.abandon"} {
+	for _, name := range []string{"upgrade.start", "upgrade.approve", "upgrade.block", "upgrade.finish", "upgrade.abandon"} {
 		if sp := specs[name]; sp.action != ActionTemplateUpgrade || sp.reads || sp.do != nil || sp.describe == nil || sp.exits[1] != Rule {
 			t.Errorf("%s is a write under the template-upgrade action that runs flai upgrade, its exit 1 a Rule: %+v", name, sp)
 		}
 	}
-	for name, long := range map[string]bool{"upgrade.start": true, "upgrade.finish": true, "upgrade.approve": false, "upgrade.abandon": false} {
+	for name, long := range map[string]bool{"upgrade.start": true, "upgrade.finish": true, "upgrade.approve": false, "upgrade.block": false, "upgrade.abandon": false} {
 		if got := specs[name].detachTimeout > 0; got != long {
 			t.Errorf("%s detached %v, want %v: a start and a finish can outlast the request's connection", name, got, long)
 		}
@@ -265,6 +265,63 @@ func TestUpgradeFileAnswersAFilesLinesAndBlocks(t *testing.T) {
 	}
 }
 
+// S-1021, ADR-0398 §3, §6: upgrade.file answers each block's conversation,
+// oldest first, and classes settled the lines of a block whose decision
+// settles it, as flai upgrade status <path> --json prints them.
+func TestUpgradeFileAnswersABlocksConversationAndItsSettledLines(t *testing.T) {
+	p := dock(t, "https://example.test/template.git")
+	openSession(t, p)
+	said := []upgrade.Message{
+		{Author: "olive", At: "2026-12-19T10:05:00Z", Text: "keep the project's rule"},
+		{Author: "merger", At: "2026-12-19T10:06:00Z", Text: "kept it in place of the template's"},
+	}
+	for _, m := range said {
+		at, err := time.Parse(time.RFC3339, m.At)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := upgrade.Say(p.Root, "CLAUDE.md", 1, m.Text, m.Author, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var fb upgrade.FileBlocks
+	if e := askUpgrade(t, nil, nil, Host{}, p, "upgrade.file", `{"path":"CLAUDE.md"}`, &fb); e != nil {
+		t.Fatal(e)
+	}
+	if len(fb.Blocks) != 1 || mustJSON(t, fb.Blocks[0].Conversation) != mustJSON(t, said) {
+		t.Fatalf("upgrade.file answered the blocks %+v, want block 1 with its conversation of two messages %+v", fb.Blocks, said)
+	}
+	if classes(fb.Lines)[upgrade.ClassSettled] != 0 {
+		t.Errorf("an open block's lines are classed settled: %+v", fb.Lines)
+	}
+	if _, err := upgrade.Restore(p.Root, "CLAUDE.md", 1, "olive", t0); err != nil {
+		t.Fatal(err)
+	}
+	if e := askUpgrade(t, nil, nil, Host{}, p, "upgrade.file", `{"path":"CLAUDE.md"}`, &fb); e != nil {
+		t.Fatal(e)
+	}
+	if fb.Blocks[0].Decision != upgrade.DecisionRestored || len(fb.Blocks[0].Conversation) != 2 {
+		t.Errorf("block 1 once restored: %+v, want restored with its conversation kept", fb.Blocks[0])
+	}
+	if classes(fb.Lines)[upgrade.ClassSettled] == 0 {
+		t.Errorf("a restored block's lines are not classed settled: %+v", fb.Lines)
+	}
+	for _, l := range fb.Lines {
+		if l.Text == "project rule" && l.Class != upgrade.ClassSettled {
+			t.Errorf("the project's line restored is classed %q, want settled: %+v", l.Class, fb.Lines)
+		}
+	}
+}
+
+// classes counts lines by class.
+func classes(lines []upgrade.Line) map[string]int {
+	out := map[string]int{}
+	for _, l := range lines {
+		out[l.Class]++
+	}
+	return out
+}
+
 // mustJSON is v as JSON.
 func mustJSON(t *testing.T, v any) string {
 	t.Helper()
@@ -284,6 +341,7 @@ func TestUpgradeWritesAreRefusedWithTheirHostActionOff(t *testing.T) {
 		"upgrade.approve": `{"all":true,"request_id":"req-00000002"}`,
 		"upgrade.finish":  `{"request_id":"req-00000003"}`,
 		"upgrade.abandon": `{"request_id":"req-00000004"}`,
+		"upgrade.block":   `{"path":"CLAUDE.md","block":1,"action":"say","text":"keep it","request_id":"req-00000005"}`,
 	} {
 		journal := []Entry{}
 		rec := &recorder{}
@@ -314,11 +372,21 @@ func TestUpgradeWritesRunTheSessionsCommands(t *testing.T) {
 			`{"session":{"from":"1.0.2","to":"1.1.0"},"commit":"abc1234"}`, "landed the template upgrade from 1.0.2 to 1.1.0 on main as abc1234"},
 		"upgrade.abandon": {`{"request_id":"req-00000004"}`, "upgrade abandon --json", `{"from":"1.0.2","to":"1.1.0"}`,
 			"abandoned the template upgrade from 1.0.2 to 1.1.0; main is as it was"},
+		// S-1021: each of a block's three actions, restore and approve answering the decision recorded, say
+		// the message added and the block's conversation
+		"upgrade.block restore": {`{"path":"CLAUDE.md","block":2,"action":"restore","request_id":"req-00000006"}`, "upgrade block --restore --json -- CLAUDE.md 2",
+			`{"path":"CLAUDE.md","block":2,"kind":"conflict","decision":"restored","by":"olive"}`, "restored block 2 of CLAUDE.md in the template upgrade; it is settled"},
+		"upgrade.block approve": {`{"path":"CLAUDE.md","block":1,"action":"approve","request_id":"req-00000007"}`, "upgrade block --approve --json -- CLAUDE.md 1",
+			`{"path":"CLAUDE.md","block":1,"kind":"project-dropped","decision":"approved","by":"olive"}`, "approved block 1 of CLAUDE.md in the template upgrade; it is settled"},
+		"upgrade.block say": {`{"path":"CLAUDE.md","block":1,"action":"say","text":"keep the build line","request_id":"req-00000008"}`, "upgrade block --say=keep the build line --json -- CLAUDE.md 1",
+			`{"path":"CLAUDE.md","block":1,"message":{"author":"olive","text":"keep the build line"},"conversation":[{"author":"merger"},{"author":"olive"}]}`,
+			"added olive's message to the conversation on block 1 of CLAUDE.md in the template upgrade, 2 message(s) now"},
 	} {
 		journal := []Entry{}
 		rec := &recorder{ran: Ran{Stdout: []byte(c.out)}}
 		var w Written
-		if e := askUpgrade(t, nil, rec.run, upgradeHost(true, &journal), p, name, c.params, &w); e != nil {
+		method, _, _ := strings.Cut(name, " ")
+		if e := askUpgrade(t, nil, rec.run, upgradeHost(true, &journal), p, method, c.params, &w); e != nil {
 			t.Fatalf("%s: %v", name, e)
 		}
 		if len(rec.runs) != 1 || strings.Join(rec.runs[0].Args, " ") != c.args || rec.runs[0].Dir != p.Root {

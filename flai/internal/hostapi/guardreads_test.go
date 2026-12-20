@@ -123,6 +123,7 @@ var hostAPIWrites = []string{
 	"thread.resolve",           // write threads
 	"upgrade.abandon",          // removes the template upgrade's worktree, branch, and session
 	"upgrade.approve",          // writes the template upgrade's session
+	"upgrade.block",            // writes the template upgrade's worktree, session, or a block's conversation
 	"upgrade.file",             // reads, but may send an approved file back to pending, saving the session
 	"upgrade.finish",           // commits and merges the template upgrade on main
 	"upgrade.start",            // opens a template upgrade session: a branch, a worktree, a commit

@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"sort"
 	"sync"
 	"time"
 
@@ -19,9 +21,10 @@ const (
 	// session's template version, and the step: started, file (a file of the
 	// session written in its worktree, with its path), status (a file's
 	// approval changed, with its path and status), block (a block's decision
-	// recorded, with its path, block number, and decision), finished, or
-	// abandoned, wherever the change was made: from the dashboard, in a
-	// shell, or by the merger (ADR-0398).
+	// recorded, with its path, block number, and decision), said (a message
+	// added to a block's conversation, with its path and block number),
+	// finished, or abandoned, wherever the change was made: from the
+	// dashboard, in a shell, or by the merger (ADR-0398).
 	UpgradeChanged = "upgrade"
 	// upgradeWatchEvery is how often the upgrade watch looks.
 	upgradeWatchEvery = time.Second
@@ -33,6 +36,7 @@ const (
 	upgradeFile      = "file"
 	upgradeStatus    = "status"
 	upgradeBlock     = "block"
+	upgradeSaid      = "said"
 	upgradeFinished  = "finished"
 	upgradeAbandoned = "abandoned"
 )
@@ -49,10 +53,11 @@ type upgradeNote struct {
 }
 
 // upgradeWatch looks every second at one served project's template upgrade
-// session, its session.json and the files it holds in its worktree, compares
-// them with its last look, and tells the dashboard of each change: a session
-// started, a file written, a file's status changed, a block's decision
-// recorded, and the session finished or abandoned. It judges from the files,
+// session, its session.json, the files it holds in its worktree, and its
+// blocks' conversations, compares them with its last look, and tells the
+// dashboard of each change: a session started, a file written, a file's
+// status changed, a block's decision recorded, a message added to a block's
+// conversation, and the session finished or abandoned. It judges from the files,
 // read only, so that a change made in a shell or by the merger is told as
 // one made from the dashboard is.
 type upgradeWatch struct {
@@ -80,6 +85,16 @@ type sessionLook struct {
 	paths    []string // the session's files, in its order
 	files    map[string]*sessionFile
 	blocks   map[blockRef]upgrade.Decision
+	talks    map[blockRef]*talkLook
+}
+
+// talkLook is a block's conversation as the watch last saw it: how many
+// messages it holds, and its file's modification time and size, which say
+// whether to read it again.
+type talkLook struct {
+	mod   time.Time
+	size  int64
+	count int
 }
 
 // blockRef names a block of a session's file.
@@ -189,12 +204,14 @@ func (w *upgradeWatch) newSessionLook(s *upgrade.Session) *sessionLook {
 	for _, d := range s.Decisions {
 		l.blocks[blockRef{d.Path, d.Block}] = d
 	}
+	l.talks, _ = w.talked(s, nil)
 	return l
 }
 
 // updated is what changed in l's session, now s, file by file in the
 // session's order, each written before its status, then block by block in
-// the order the decisions are recorded; it brings l up to s. A file the
+// the order the decisions are recorded, then each block whose conversation
+// gained a message, by path and block; it brings l up to s. A file the
 // session gains is told as written.
 func (w *upgradeWatch) updated(l *sessionLook, s *upgrade.Session) []upgradeNote {
 	var notes []upgradeNote
@@ -230,7 +247,69 @@ func (w *upgradeWatch) updated(l *sessionLook, s *upgrade.Session) []upgradeNote
 		blocks[ref] = d
 	}
 	l.blocks = blocks
+	var said []blockRef
+	l.talks, said = w.talked(s, l.talks)
+	for _, ref := range said {
+		note(upgradeNote{Step: upgradeSaid, Path: ref.path, Block: ref.block})
+	}
 	return notes
+}
+
+// talked reads the conversations of session s's blocks, each kept in the
+// main checkout as <path>/<n>.jsonl under the session's conversations
+// folder, against seen, as the last look saw them, and answers them now and
+// the blocks whose conversation holds more messages than seen did, sorted by
+// path and block, each as talkNow judges it. One of a path s does not hold,
+// or whose file is not named <n>.jsonl, is passed over, as the merger's
+// watch passes it over.
+func (w *upgradeWatch) talked(s *upgrade.Session, seen map[blockRef]*talkLook) (map[blockRef]*talkLook, []blockRef) {
+	dir := filepath.Join(upgrade.StatePath(w.e.Root), upgrade.ConversationsDir)
+	now := map[blockRef]*talkLook{}
+	var said []blockRef
+	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			n, ok := conversationBlock(d.Name())
+			rel, relErr := filepath.Rel(dir, filepath.Dir(p))
+			if ref := (blockRef{filepath.ToSlash(rel), n}); ok && relErr == nil && s.File(ref.path) != nil {
+				talk, gained := w.talkNow(ref, d, seen[ref])
+				if talk != nil {
+					now[ref] = talk
+				}
+				if gained {
+					said = append(said, ref)
+				}
+			}
+		}
+		return nil
+	})
+	sort.Slice(said, func(i, j int) bool {
+		if said[i].path != said[j].path {
+			return said[i].path < said[j].path
+		}
+		return said[i].block < said[j].block
+	})
+	return now, said
+}
+
+// talkNow is the conversation on block ref, its file d, as it is now, given
+// old, as the last look saw it, nil for none, and whether it holds more
+// messages than old did. It is read again only once its file's modification
+// time or size changed; one that cannot be read is old, judged again at the
+// next look.
+func (w *upgradeWatch) talkNow(ref blockRef, d fs.DirEntry, old *talkLook) (*talkLook, bool) {
+	info, err := d.Info()
+	if err != nil || old != nil && info.ModTime().Equal(old.mod) && info.Size() == old.size {
+		return old, false
+	}
+	talk, err := upgrade.Conversation(w.e.Root, ref.path, ref.block)
+	if err != nil {
+		return old, false
+	}
+	before := 0
+	if old != nil {
+		before = old.count
+	}
+	return &talkLook{mod: info.ModTime(), size: info.Size(), count: len(talk)}, len(talk) > before
 }
 
 // ended tells of l's session, no longer open: finished when the record

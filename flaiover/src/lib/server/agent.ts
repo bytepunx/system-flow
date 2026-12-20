@@ -279,7 +279,10 @@ export const REQUIRED_METHODS = [
 	'upgrade.start',
 	'upgrade.approve',
 	'upgrade.finish',
-	'upgrade.abandon'
+	'upgrade.abandon',
+	// S-1021: a block restored, approved as it is, or talked about on its conversation, behind the
+	// template-upgrade host action (ADR-0398 §5, §6)
+	'upgrade.block'
 ];
 
 /**
@@ -291,7 +294,8 @@ export const REQUIRED_METHODS = [
 export const METHOD_RELEASES: readonly { method: string; release: string }[] = [
 	{ method: 'assistant.', release: '1.122.0' },
 	{ method: 'tests.manual', release: '1.127.11' },
-	{ method: 'upgrade.', release: '1.134.0' }
+	{ method: 'upgrade.', release: '1.134.0' },
+	{ method: 'upgrade.block', release: '1.135.0' }
 ];
 
 /** The release that brings every one of missing, as METHOD_RELEASES says; none when it names none. */
@@ -323,6 +327,7 @@ export const UPGRADE_STEPS = [
 	'file',
 	'status',
 	'block',
+	'said',
 	'finished',
 	'abandoned'
 ] as const;
@@ -330,8 +335,9 @@ export type UpgradeStep = (typeof UPGRADE_STEPS)[number];
 
 /**
  * What flai serve says of a change to a project's template upgrade session (ADR-0398): the session's
- * template version and the step, with the file's path for file, status, and block, its new status for
- * status, and the block's number and decision for block.
+ * template version and the step, with the file's path for file, status, block, and said, its new status
+ * for status, the block's number for block and said, and its decision for block; said is a message
+ * added to the block's conversation.
  */
 export interface UpgradeNotice {
 	to: string;

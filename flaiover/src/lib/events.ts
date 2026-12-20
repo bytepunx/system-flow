@@ -42,14 +42,15 @@ export const UPGRADE_STEPS = [
 	'file',
 	'status',
 	'block',
+	'said',
 	'finished',
 	'abandoned'
 ] as const;
 export type UpgradeStep = (typeof UPGRADE_STEPS)[number];
 
 /** A change to the template upgrade session: the version applied and the step, with the file's
- * path for file, status, and block, its new status for status, and the block's number and decision
- * for block. */
+ * path for file, status, block, and said, its new status for status, the block's number and decision
+ * for block, and the block's number for said, a message added to its conversation. */
 export type UpgradeNotice = {
 	to: string;
 	step: UpgradeStep;

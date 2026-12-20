@@ -250,3 +250,73 @@ func TestTheUpgradeWatchDoesNotLookWithNoDashboard(t *testing.T) {
 		t.Errorf("the watch looked with no dashboard: %+v", lab.w.session)
 	}
 }
+
+// say appends a message by author to the conversation on block n of path,
+// as flai upgrade block --say does, moving its file's modification time on.
+func (lab *upgradeWatchLab) say(path string, n int, author, text string) {
+	lab.t.Helper()
+	p := filepath.Join(upgrade.StatePath(lab.root), upgrade.ConversationsDir, filepath.FromSlash(path), fmt.Sprintf("%d.jsonl", n))
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		lab.t.Fatal(err)
+	}
+	b, err := json.Marshal(upgrade.Message{Author: author, At: "2026-12-20T10:05:00Z", Text: text})
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	f, err := os.OpenFile(p, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	if _, err := f.Write(append(b, '\n')); err != nil {
+		lab.t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		lab.t.Fatal(err)
+	}
+	lab.at = lab.at.Add(time.Second)
+	if err := os.Chtimes(p, lab.at, lab.at); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// S-1021, ADR-0398 §6: a message added to a block's conversation is told as
+// said, naming the file and the block, once a look however many messages it
+// gained, the blocks in order by path and number; a conversation the watch
+// already saw, or of a path the session does not hold, tells nothing.
+func TestTheUpgradeWatchTellsAMessageOnABlocksConversation(t *testing.T) {
+	t.Parallel()
+	lab := newUpgradeWatchLab(t)
+	lab.session("2.0.0", "2026-12-20T10:00:00Z")
+	lab.say("b.txt", 2, "operator", "said before the watch looked")
+	sameLines(t, lab.look(), nil)
+
+	lab.say("b.txt", 1, "operator", "keep the project's line")
+	sameLines(t, lab.look(), []string{"2.0.0 said b.txt #1"})
+	sameLines(t, lab.look(), nil)
+
+	lab.say("b.txt", 1, "merger", "kept it")
+	sameLines(t, lab.look(), []string{"2.0.0 said b.txt #1"})
+
+	lab.say("b.txt", 2, "operator", "and this one")
+	lab.say("b.txt", 2, "merger", "done")
+	lab.say("a.txt", 3, "operator", "and here")
+	sameLines(t, lab.look(), []string{"2.0.0 said a.txt #3", "2.0.0 said b.txt #2"})
+
+	lab.say("gone.txt", 1, "operator", "not the session's")
+	sameLines(t, lab.look(), nil)
+}
+
+// S-1021, ADR-0398 §5: a block restored or approved by the operator, which
+// settles it, is told as its decision recorded.
+func TestTheUpgradeWatchTellsASettledBlock(t *testing.T) {
+	t.Parallel()
+	lab := newUpgradeWatchLab(t)
+	s := lab.session("2.0.0", "2026-12-20T10:00:00Z")
+	sameLines(t, lab.look(), nil)
+	s.Decide(upgrade.Decision{Path: "b.txt", Block: 1, Kind: "conflict", Hash: "h1", Decision: upgrade.DecisionRestored, Note: "restored by operator", By: "operator", At: "2026-12-20T10:01:00Z"})
+	lab.save(s)
+	sameLines(t, lab.look(), []string{"2.0.0 block b.txt restored #1"})
+	s.Decide(upgrade.Decision{Path: "a.txt", Block: 2, Kind: "project-dropped", Hash: "h2", Decision: upgrade.DecisionApproved, Note: "approved as it is on disk by operator", By: "operator", At: "2026-12-20T10:02:00Z"})
+	lab.save(s)
+	sameLines(t, lab.look(), []string{"2.0.0 block a.txt approved #2"})
+}

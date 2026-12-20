@@ -124,13 +124,16 @@ describe('listen (S-0154, ADR-0182)', () => {
 		socket.emit({ type: 'upgrade', to: '1.2.0', step: 'started' });
 		const status = { step: 'status', path: 'CLAUDE.md', status: 'approved' };
 		const block = { step: 'block', path: 'a.md', block: 2, decision: 'merged' };
+		const said = { step: 'said', path: 'a.md', block: 2 };
 		socket.emit({ type: 'upgrade', to: '1.2.0', ...status });
 		socket.emit({ type: 'upgrade', to: '1.2.0', ...block });
+		socket.emit({ type: 'upgrade', to: '1.2.0', ...said });
 		socket.emit({ type: 'upgrade', to: '1.2.0', step: 'paused' });
 		expect(notices).toEqual([
 			{ to: '1.2.0', step: 'started' },
 			{ to: '1.2.0', ...status },
-			{ to: '1.2.0', ...block }
+			{ to: '1.2.0', ...block },
+			{ to: '1.2.0', ...said }
 		]);
 		stopF();
 

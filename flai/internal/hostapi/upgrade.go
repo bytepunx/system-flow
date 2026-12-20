@@ -3,12 +3,13 @@ package hostapi
 // The template upgrade session (S-1019, ADR-0398 §8): upgrade.status and
 // upgrade.file, reads under no host action, answer the template version the
 // project is at, the newest the template offers, and the open session with
-// its files, and one file's lines and blocks, from the session's own code,
-// flai/internal/upgrade, in the main checkout; upgrade.start,
-// upgrade.approve, upgrade.finish, and upgrade.abandon, writes under the
-// template-upgrade host action, run flai upgrade start, approve, finish, and
-// abandon in the main checkout, so that the session's own command runs and
-// its refusal is the answer. upgrade.status lists the template's tags with
+// its files, and one file's lines and blocks with each block's conversation,
+// from the session's own code, flai/internal/upgrade, in the main checkout;
+// upgrade.start, upgrade.approve, upgrade.block (S-1021), upgrade.finish,
+// and upgrade.abandon, writes under the template-upgrade host action, run
+// flai upgrade start, approve, block, finish, and abandon in the main
+// checkout, so that the session's own command runs and its refusal is the
+// answer. upgrade.status lists the template's tags with
 // git, and both reads may send an approved file changed on disk back to
 // pending, saving the session, so neither is on guard.HostAPIReads.
 
@@ -21,6 +22,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -294,6 +296,56 @@ func upgradeApproveArgs(_ channel.Project, raw json.RawMessage) ([]string, strin
 	return args, "", nil
 }
 
+// The actions upgrade.block takes, each run as its flai upgrade block flag.
+const (
+	blockRestore = "restore"
+	blockApprove = "approve"
+	blockSay     = "say"
+)
+
+// upgradeBlockArgs is upgrade.block's command line: flai upgrade block with
+// the action given as its flag, --restore, --approve, or --say with the
+// text, then the file's path and the block's number. The text is given for
+// say alone, and not blank.
+func upgradeBlockArgs(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+	in, e := strictParams[struct {
+		Path      string  `json:"path"`
+		Block     int     `json:"block"`
+		Action    string  `json:"action"`
+		Text      *string `json:"text"`
+		RequestID string  `json:"request_id"`
+	}](raw, `give path, a file of the template upgrade as upgrade.status lists it, block, its block's number from 1 as upgrade.file lists it, and action, restore, approve, or say, with text for say alone, such as {"path":"CLAUDE.md","block":2,"action":"say","text":"keep the project's build line"}`)
+	if e != nil {
+		return nil, "", e
+	}
+	rel, e := upgradePath(in.Path)
+	if e != nil {
+		return nil, "", e
+	}
+	if in.Block < 1 {
+		return nil, "", bad("block %d is not a block of %s: give its number from 1, as upgrade.file lists the file's blocks", in.Block, rel)
+	}
+	var flag string
+	switch in.Action {
+	case blockRestore, blockApprove:
+		if in.Text != nil {
+			return nil, "", bad("text goes with the say action alone: leave it out to %s block %d of %s, or give action say to add it to the block's conversation", in.Action, in.Block, rel)
+		}
+		flag = "--" + in.Action
+	case blockSay:
+		if in.Text == nil || strings.TrimSpace(*in.Text) == "" {
+			return nil, "", bad("say needs text, not blank: give what you have to say about block %d of %s", in.Block, rel)
+		}
+		if strings.ContainsRune(*in.Text, 0) {
+			return nil, "", bad("the text to say on block %d of %s holds a NUL byte: give text alone", in.Block, rel)
+		}
+		flag = "--say=" + strings.TrimSpace(*in.Text)
+	default:
+		return nil, "", bad("%q is not an action on a block: give restore to put back the lines the merge dropped, approve to keep the block as it is on disk, or say with text to add to its conversation", in.Action)
+	}
+	return []string{"upgrade", "block", flag, "--", rel, strconv.Itoa(in.Block)}, "", nil
+}
+
 // upgradeFinishArgs is upgrade.finish's command line: flai upgrade finish,
 // its merge commit ended by the dashboard's trailer, as every commit the
 // dashboard asks for is, and each trailer given.
@@ -365,6 +417,23 @@ func describeUpgradeApprove(data json.RawMessage) string {
 	return fmt.Sprintf("approved %d file(s) of the template upgrade: %s", len(a.Approved), strings.Join(a.Approved, ", "))
 }
 
+// describeUpgradeBlock says what upgrade.block did to which block: the
+// decision it recorded, or the message it added to the block's conversation.
+func describeUpgradeBlock(data json.RawMessage) string {
+	var b struct {
+		Path     string            `json:"path"`
+		Block    int               `json:"block"`
+		Decision string            `json:"decision"`
+		Message  upgrade.Message   `json:"message"`
+		Talk     []upgrade.Message `json:"conversation"`
+	}
+	_ = json.Unmarshal(data, &b)
+	if b.Decision != "" {
+		return fmt.Sprintf("%s block %d of %s in the template upgrade; it is settled", b.Decision, b.Block, b.Path)
+	}
+	return fmt.Sprintf("added %s's message to the conversation on block %d of %s in the template upgrade, %d message(s) now", b.Message.Author, b.Block, b.Path, len(b.Talk))
+}
+
 // describeUpgradeFinish says which commit upgrade.finish landed on main.
 func describeUpgradeFinish(data json.RawMessage) string {
 	var f struct {
@@ -389,7 +458,7 @@ var upgradeExits = map[int]int{1: Rule}
 // upgradeSpecs are the template upgrade session's methods (ADR-0398 §8).
 // upgrade.status and upgrade.file are reads, answered in this process
 // whatever the host action says, upgrade.status listing the template's tags
-// with git(ctx); the four writes run flai upgrade in the main checkout under
+// with git(ctx); the five writes run flai upgrade in the main checkout under
 // the template-upgrade host action, start and finish detached from the
 // request's connection, since each can outlast it.
 func upgradeSpecs(git func(ctx context.Context) execx.Runner) map[string]spec {
@@ -412,6 +481,9 @@ func upgradeSpecs(git func(ctx context.Context) execx.Runner) map[string]spec {
 		// upgrade.approve: files approved as the worktree holds them.
 		"upgrade.approve": {action: ActionTemplateUpgrade, exits: upgradeExits,
 			describe: describeUpgrade(describeUpgradeApprove), build: upgradeApproveArgs},
+		// upgrade.block: a block restored, approved as it is, or talked about.
+		"upgrade.block": {action: ActionTemplateUpgrade, exits: upgradeExits,
+			describe: describeUpgrade(describeUpgradeBlock), build: upgradeBlockArgs},
 		// upgrade.finish: the session landed on main.
 		"upgrade.finish": {action: ActionTemplateUpgrade, exits: upgradeExits, progress: true, detachTimeout: upgradeLongWrite,
 			describe: describeUpgrade(describeUpgradeFinish), build: upgradeFinishArgs},
