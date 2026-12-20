@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2525.9124
-accrued_seconds: 1628375
-tasks_completed: 5813
-last_run: 2026-12-20T00:47:37Z
+accrued_cost: 2526.6017
+accrued_seconds: 1628506
+tasks_completed: 5817
+last_run: 2026-12-20T02:39:22Z
 ---
 
 # Orchestrator activity
@@ -40732,6 +40732,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 34
 - Cost: 0.2150 USD, estimated
+
+### 2026-12-20T00:49:29Z
+
+- Summary: Published flai 1.131.0 → 1.132.0 (tag flai/v1.132.0, pushed) bundling S-1017; release policy threshold met: count 1 at or over threshold 1 (value 54.55 USD of 1000).
+- Items: S-1017
+- Seconds: 16
+- Cost: 0.0793 USD, estimated
+
+### 2026-12-20T00:49:56Z
+
+- Summary: I published flai 1.132.0, which releases S-1017.
+- Items: none
+- Seconds: 27
+- Cost: 0.1688 USD, estimated
+
+### 2026-12-20T02:38:53Z
+
+- Summary: Enqueued S-1018 in the merge queue (1st, only entry) at 07d8e47: close-out passed every suite at the branch head, accept preview listed no blocker, verifier matched all 7 criteria to changed files; wsjf value 109.09/wk over 2h
+- Items: S-1018
+- Seconds: 59
+- Cost: 0.3574 USD, estimated
+
+### 2026-12-20T02:39:22Z
+
+- Summary: Ready-empty: promoted nothing. Only candidate S-0241 (rank 1, wsjf 12.5/h) is blocked and its Notes say not to move it to ready until a headless session offers forks (TH-1165 says so already). All 11 E-0040 drafts are incomplete (no cost of delay value, awaiting the operator on TH-1527), so none finalized. Ready column unchanged, no reorder needed; S-1019 to S-1022 wait on S-1018, now enqueued.
+- Items: S-0241
+- Seconds: 29
+- Cost: 0.0838 USD, estimated
 
 ## Refusals
 
