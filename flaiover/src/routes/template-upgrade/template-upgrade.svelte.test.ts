@@ -6,11 +6,15 @@
 // all, Finish, and Abandon, each disabled when it has nothing to do and every one while a write
 // runs, Finish naming its merge commit and Abandon asking first; flai's refusals word for word; and
 // flai serve's upgrade notices reading the status, and the file in view when it is named, again.
+// S-1022: each block of the file in view posts its actions to /api/upgrade/block and shows the
+// file the answer gives, disabled while the host action is off, as the status says, or another
+// write runs; a said notice brings the merger's reply into the block.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type { Listener } from '$lib/events';
 import type {
 	SessionStatus,
+	UpgradeBlock,
 	UpgradeFile,
 	UpgradeFileStatus,
 	UpgradeFinished,
@@ -90,7 +94,30 @@ const fileOf = (s: UpgradeFileStatus, note = ''): UpgradeFile => ({
 	lines: [
 		{ number: 1, text: `# ${s.path}${note}`, class: 'template' },
 		{ number: 2, text: 'ours', class: 'project' }
-	]
+	],
+	...host.view[s.path]
+});
+
+// A file with one open conflict, its template line on disk.
+const CONFLICTED = 'design/conventions/git.md';
+const conflict = (over: Partial<UpgradeBlock> = {}): UpgradeBlock => ({
+	id: 1,
+	kind: 'conflict',
+	after: 1,
+	base: ['Branch per task.'],
+	template: ['Branch per story.'],
+	project: ['Branch per feature.'],
+	hash: 'cafe',
+	decision: 'open',
+	conversation: [],
+	...over
+});
+const conflicted = (): Partial<UpgradeFile> => ({
+	lines: [
+		{ number: 1, text: '# Git', class: 'template' },
+		{ number: 2, text: 'Branch per story.', class: 'conflict', block: 1 }
+	],
+	blocks: [conflict()]
 });
 
 /** flai on the host: the status it answers, how it answers each write, and what it was asked. */
@@ -101,7 +128,11 @@ const host = {
 	files: null as UpgradeFileStatus[] | null,
 	note: '',
 	refuse: {} as Record<string, { status: number; body: unknown }>,
-	hold: null as Promise<void> | null
+	hold: null as Promise<void> | null,
+	/** Whether the template-upgrade host action is on, as GET /api/upgrade says. */
+	enabled: true,
+	/** What upgrade.file answers for a file beyond its two plain lines: its blocks and their lines. */
+	view: {} as Record<string, Partial<UpgradeFile>>
 };
 type Sent = { method: string; url: string; body: Record<string, unknown> | undefined };
 let sent: Sent[] = [];
@@ -157,8 +188,9 @@ function backend() {
 			if (!f) return answer(404, { error: `no file ${path}` });
 			return answer(200, fileOf(f, host.note));
 		}
-		if (method === 'GET') return answer(200, status());
+		if (method === 'GET') return answer(200, { ...status(), enabled: host.enabled });
 		if (host.hold) await host.hold;
+		if (route === '/api/upgrade/block') return blockAnswer(body);
 		const refusal = host.refuse[body.action];
 		if (refusal) return answer(refusal.status, refusal.body);
 		switch (body.action) {
@@ -187,9 +219,29 @@ function backend() {
 	});
 }
 
+/** upgrade.block on the host: a refusal under host.refuse.block, else the block acted on. */
+function blockAnswer(body: Record<string, unknown>) {
+	const refusal = host.refuse.block;
+	if (refusal) return answer(refusal.status, refusal.body);
+	const path = body.path as string;
+	const view = host.view[path];
+	const b = view?.blocks?.find((x) => x.id === body.block);
+	const f = host.files?.find((x) => x.path === path);
+	if (!b || !f) return answer(400, { error: `no block ${body.block} of ${path}` });
+	const at = '2026-12-20T10:00:00Z';
+	if (body.action === 'say') {
+		b.conversation = [...b.conversation, { author: 'alex', at, text: body.text as string }];
+	} else {
+		b.decision = body.action === 'restore' ? 'restored' : 'approved';
+		b.by = 'alex';
+		f.block_counts = { open: 0, merged: 0, [b.decision]: 1 };
+	}
+	return answer(200, { action: body.action, data: {}, file: fileOf(f), status: status() });
+}
+
 const posts = () => sent.filter((s) => s.method === 'POST').map((s) => s.body);
 const reads = (url: string) => sent.filter((s) => s.method === 'GET' && s.url === url).length;
-type Notice = { to: string; step: string; path?: string };
+type Notice = { to: string; step: string; path?: string; block?: number };
 const notify = (notice: Notice) => {
 	for (const l of events.listeners) (l as { upgrade?: (n: Notice) => void }).upgrade?.(notice);
 };
@@ -212,7 +264,9 @@ describe('the Template upgrade page (S-1020)', () => {
 			files: null,
 			note: '',
 			refuse: {},
-			hold: null
+			hold: null,
+			enabled: true,
+			view: {}
 		});
 		backend();
 	});
@@ -424,6 +478,148 @@ describe('the Template upgrade page (S-1020)', () => {
 		await settle();
 		expect(one('upgrade-session')).toBeNull();
 		expect(one('upgrade-start')).not.toBeNull();
+	});
+
+	describe('the blocks of the file in view (S-1022)', () => {
+		const block = () => one('upgrade-block')!;
+		const act = (a: string) => block().querySelector<HTMLButtonElement>(`[data-action="${a}"]`)!;
+		const blockPosts = () =>
+			sent.filter((s) => s.method === 'POST' && s.url === '/api/upgrade/block').map((s) => s.body);
+		const conflictedSession = () => {
+			host.files = [
+				fileStatus(CONFLICTED, {
+					class: 'conflict',
+					counts: { template: 1, conflict: 1 },
+					block_counts: { open: 1, merged: 0 }
+				})
+			];
+			host.view[CONFLICTED] = conflicted();
+		};
+
+		it('posts a block’s action with the file and the block, and shows the file it answers', async () => {
+			conflictedSession();
+			await show();
+			expect(block().dataset.class).toBe('conflict');
+			expect(act('restore').disabled).toBe(false);
+			act('approve').click();
+			await settle();
+			expect(blockPosts()).toEqual([{ path: CONFLICTED, block: 1, action: 'approve' }]);
+			// the answer's file is shown at once: the block gold, its line on disk gold too
+			expect(block().dataset.class).toBe('settled');
+			expect(block().querySelector('[data-decided]')!.textContent).toBe('Approved by alex');
+			const line = one('upgrade-file-lines')!.querySelector<HTMLElement>('[data-block="1"]')!;
+			expect(line.dataset.lineClass).toBe('settled');
+			// and the answer's status: the rail says the file's blocks are all settled
+			expect(railFile(CONFLICTED).querySelector('[data-all-settled]')).not.toBeNull();
+			expect(reads(`/api/upgrade/file?path=${encodeURIComponent(CONFLICTED)}`)).toBe(1);
+		});
+
+		it('sends what the operator says to the merger, with its text', async () => {
+			conflictedSession();
+			await show();
+			act('say').click();
+			flushSync();
+			const draft = block().querySelector<HTMLTextAreaElement>('[data-talk-draft]')!;
+			draft.value = 'Why per story?';
+			draft.dispatchEvent(new Event('input', { bubbles: true }));
+			flushSync();
+			block().querySelector<HTMLButtonElement>('[data-talk-send]')!.click();
+			await settle();
+			expect(blockPosts()).toEqual([
+				{ path: CONFLICTED, block: 1, action: 'say', text: 'Why per story?' }
+			]);
+			const said = [...block().querySelectorAll('[data-message-text]')].map((m) => m.textContent);
+			expect(said).toEqual(['Why per story?']);
+		});
+
+		it("brings the merger's reply into the block when a said notice names the file", async () => {
+			conflictedSession();
+			await show();
+			const reread = `/api/upgrade/file?path=${encodeURIComponent(CONFLICTED)}`;
+			expect(reads(reread)).toBe(1);
+			const reply = { author: 'merger', at: '2026-12-20T10:01:00Z', text: 'The template asks it.' };
+			host.view[CONFLICTED].blocks![0].conversation = [reply];
+			notify({ to: '1.1.88', step: 'said', path: CONFLICTED, block: 1 });
+			await settle();
+			expect(reads(reread)).toBe(2);
+			const said = [...block().querySelectorAll('[data-message-text]')].map((m) => m.textContent);
+			expect(said).toEqual(['The template asks it.']);
+			expect(block().querySelector<HTMLElement>('[data-talk]')!.hidden).toBe(false);
+
+			// the merger rewrote the block and settled it: the file read again shows its new lines
+			host.view[CONFLICTED] = {
+				lines: [
+					{ number: 1, text: '# Git', class: 'template' },
+					{ number: 2, text: 'Branch per story or feature.', class: 'project' }
+				],
+				blocks: [conflict({ decision: 'merged', by: 'merger', conversation: [reply] })]
+			};
+			notify({ to: '1.1.88', step: 'file', path: CONFLICTED });
+			await settle();
+			expect(text(one('upgrade-file-lines'))).toContain('Branch per story or feature.');
+			expect(block().dataset.class).toBe('settled');
+		});
+
+		it('disables the blocks’ writes, naming the action, while the status says it is off', async () => {
+			conflictedSession();
+			host.enabled = false;
+			await show();
+			expect(act('restore').disabled).toBe(true);
+			expect(act('approve').disabled).toBe(true);
+			expect(block().querySelector('[data-off] code')!.textContent).toBe('template-upgrade');
+			expect(blockPosts()).toEqual([]);
+		});
+
+		it('shows the host action off when a block write is refused with 403', async () => {
+			conflictedSession();
+			host.refuse.block = {
+				status: 403,
+				body: { error: OFF, action: 'template-upgrade', enable: ENABLE }
+			};
+			await show();
+			act('restore').click();
+			await settle();
+			expect(text(one('upgrade-off'))).toContain('The template-upgrade host action is off');
+			expect(act('restore').disabled).toBe(true);
+			expect(block().querySelector('[data-off]')).not.toBeNull();
+			expect(block().querySelector('[data-error]')).toBeNull();
+		});
+
+		it("shows flai's refusal of a block write in the block, word for word", async () => {
+			conflictedSession();
+			const why = 'restore block 1 of design/conventions/git.md: the block changed on disk';
+			host.refuse.block = { status: 400, body: { error: why } };
+			await show();
+			act('restore').click();
+			await settle();
+			expect(block().querySelector('[data-error]')!.textContent).toBe(why);
+			expect(one('upgrade-error')).toBeNull();
+			expect(act('restore').disabled).toBe(false);
+		});
+
+		it('disables the page’s buttons while a block write runs, and the blocks’ while a page write does', async () => {
+			conflictedSession();
+			let release = () => {};
+			host.hold = new Promise<void>((r) => (release = r));
+			await show();
+			act('restore').click();
+			await settle();
+			expect(act('restore').textContent!.trim()).toBe('Restoring…');
+			for (const id of ['upgrade-accept-all', 'upgrade-accept', 'upgrade-abandon'])
+				expect(button(id).disabled, id).toBe(true);
+			release();
+			await settle();
+			expect(button('upgrade-accept').disabled).toBe(false);
+
+			host.hold = new Promise<void>((r) => (release = r));
+			button('upgrade-accept').click();
+			await settle();
+			expect(act('restore').disabled).toBe(true);
+			expect(act('approve').disabled).toBe(true);
+			release();
+			await settle();
+			expect(act('restore').disabled).toBe(false);
+		});
 	});
 
 	it('says to upgrade flai on the host when it is too old', async () => {

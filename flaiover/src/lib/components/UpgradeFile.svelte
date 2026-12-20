@@ -1,18 +1,29 @@
 <script module lang="ts">
-	import type { BlockKind, LineClass, UpgradeBlock, UpgradeFile, UpgradeLine } from '$lib/upgrade';
+	import type {
+		BlockAction,
+		LineClass,
+		UpgradeBlock as Block,
+		UpgradeFile,
+		UpgradeLine
+	} from '$lib/upgrade';
 	import { blockClass } from '$lib/upgrade';
 
 	type LineRow = { kind: 'line'; key: string; line: UpgradeLine };
-	type BlockRow = { kind: 'block'; key: string; block: UpgradeBlock; disk: UpgradeLine[] };
+	type BlockRow = { kind: 'block'; key: string; block: Block; disk: UpgradeLine[] };
 	type Row = LineRow | BlockRow;
 	type Shown = { number?: number; text: string; moved?: boolean };
-	type Side = { label: string; lines: Shown[] };
+	// A line as drawn: in its own class, or in its block's while a matched run holds it.
+	type Drawn = { key: string; line: Shown; cls: LineClass; block?: number };
+	// What the view draws, in order: a run of lines that scrolls across, or a block's own box.
+	type LinesGroup = { kind: 'lines'; key: string; lines: Drawn[] };
+	type BlockGroup = { kind: 'block'; key: string; block: Block };
+	type Group = LinesGroup | BlockGroup;
 
 	const BLOCK_KINDS: readonly string[] = ['conflict', 'project-dropped', 'template-dropped'];
 
 	// The side of a block whose lines the file on disk stands for: the template's that stay on disk
 	// in a conflict or that the merge dropped, or the project's that the merge dropped.
-	function diskSide(b: UpgradeBlock): string[] {
+	function diskSide(b: Block): string[] {
 		return b.kind === 'project-dropped' ? b.project : b.template;
 	}
 
@@ -28,7 +39,7 @@
 	}
 
 	// A block's row, with the run of lines on disk that holds it, if any.
-	function blockRow(b: UpgradeBlock, disk: UpgradeLine[]): BlockRow {
+	function blockRow(b: Block, disk: UpgradeLine[]): BlockRow {
 		return { kind: 'block', key: `b${b.id}`, block: b, disk };
 	}
 
@@ -55,7 +66,7 @@
 			while (j < lines.length && lines[j].block === l.block && lines[j].class === l.class) j++;
 			const run = lines.slice(i, j);
 			const texts = run.map((r) => r.text);
-			const fits = (s: UpgradeBlock) => s.kind === l.class && holds(texts, diskSide(s));
+			const fits = (s: Block) => s.kind === l.class && holds(texts, diskSide(s));
 			const b = file.blocks.find((s) => !used.includes(s.id) && fits(s));
 			if (b) {
 				used.push(b.id);
@@ -80,45 +91,31 @@
 		return placed;
 	}
 
-	// What a block shows, in reading order: the lines the merge dropped, or a conflict's template
-	// lines with the project's under them; the lines on disk when a run there holds the block.
-	function sides(b: UpgradeBlock, disk: UpgradeLine[]): Side[] {
-		const plain = (ts: string[]): Shown[] => ts.map((text) => ({ text }));
-		const held = (ts: string[]) => (disk.length ? disk : plain(ts));
-		if (b.kind === 'project-dropped') {
-			return [{ label: "The project's, dropped", lines: held(b.project) }];
+	// The rows as drawn: each run of lines together, a block's matched run among them in the
+	// block's class, its kind's while open and gold once settled, and the block's own box beneath
+	// the run that holds it, or at its place when no run does.
+	function groups(rs: Row[]): Group[] {
+		const out: Group[] = [];
+		let run: Drawn[] = [];
+		let after = 'top';
+		const flush = () => {
+			if (run.length) out.push({ kind: 'lines', key: `lines-${after}`, lines: run });
+			run = [];
+		};
+		for (const r of rs) {
+			if (r.kind === 'line') {
+				run.push({ key: r.key, line: r.line, cls: r.line.class });
+				continue;
+			}
+			const cls = blockClass(r.block);
+			const block = r.block.id;
+			r.disk.forEach((l, k) => run.push({ key: `${r.key}-${k}`, line: l, cls, block }));
+			flush();
+			out.push({ kind: 'block', key: r.key, block: r.block });
+			after = r.key;
 		}
-		if (b.kind === 'template-dropped') {
-			return [{ label: "The new template's, dropped", lines: held(b.template) }];
-		}
-		const template = disk.length ? "The new template's, on disk" : "The new template's";
-		return [
-			{ label: template, lines: held(b.template) },
-			{ label: "The project's, not on disk", lines: plain(b.project) }
-		];
-	}
-
-	const KIND_TITLE: Record<BlockKind, string> = {
-		conflict: 'Conflict: both sides changed this section',
-		'project-dropped': "The project's lines the merge dropped",
-		'template-dropped': "The new template's lines the merge dropped"
-	};
-
-	const DECISION_TITLE: Record<UpgradeBlock['decision'], string> = {
-		open: 'Open',
-		merged: 'Merged',
-		restored: 'Restored',
-		approved: 'Approved'
-	};
-
-	// A block's decision in words, with who made it.
-	function decided(b: UpgradeBlock): string {
-		return b.by ? `${DECISION_TITLE[b.decision]} by ${b.by}` : DECISION_TITLE[b.decision];
-	}
-
-	// A block's accessible name: its number, its kind, and its decision.
-	function blockName(b: UpgradeBlock): string {
-		return `Block ${b.id}: ${KIND_TITLE[b.kind]}, ${DECISION_TITLE[b.decision].toLowerCase()}`;
+		flush();
+		return out;
 	}
 
 	// How many recorded decisions match no block, in words.
@@ -130,36 +127,55 @@
 
 	const MOVED =
 		'Moved: the project holds this template line at another place; it is shown where the new template has it';
+
+	// What a block's action says when the view was given no onblock to take it.
+	const UNHANDLED = 'This view takes no block actions.';
 </script>
 
 <script lang="ts">
-	// The Template upgrade page's file view (S-1020, ADR-0398 §2, §3): the file in view with its
-	// path and approval, a legend of the six classes of line, and each line with its number, its
-	// class's icon named by the class's label, so colour is never the only signal, and its text in
-	// the class's colour. Each block stands at its place in its class, gold once decided: the lines
-	// the merge dropped, or a conflict's template lines on disk with the project's under them. The
-	// block actions are S-1022's: blockActions renders them in each block, and actions renders the
-	// page's controls for the file, such as Accept, in its header.
+	// The Template upgrade page's file view (S-1020, S-1022, ADR-0398 §2, §3): the file in view
+	// with its path and approval, a legend of the six classes of line, and each line with its
+	// number, its class's icon named by the class's label, so colour is never the only signal, and
+	// its text in the class's colour. A run of a block's lines on disk stays among the lines, in its kind's
+	// colour while the block is open and gold once settled, with the block's UpgradeBlock beneath
+	// it: its versions, its note, its actions, and its conversation; a block no run holds stands at
+	// its place. onblock takes a block's actions; actions renders the page's controls for the file,
+	// such as Accept, in its header.
 	import type { Snippet } from 'svelte';
 	import type { LucideIcon } from '@lucide/svelte';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import CircleDashedIcon from '@lucide/svelte/icons/circle-dashed';
+	import UpgradeBlock from '$lib/components/UpgradeBlock.svelte';
 	import { CLASS_LOOK, LINE_CLASSES, type FileApproval } from '$lib/upgrade';
 
 	let {
 		file,
 		actions,
-		blockActions
+		onblock,
+		hostActionOn = true,
+		hostAction = 'template-upgrade',
+		busy = false
 	}: {
 		/** The file in view, as upgrade.file answers it. */
 		file: UpgradeFile;
 		/** The page's controls for the file, shown in its header. */
 		actions?: Snippet;
-		/** A block's controls, shown at the foot of each block. */
-		blockActions?: Snippet<[UpgradeBlock]>;
+		/** Asks upgrade.block for an action on a block, say with its text; rejects with the why. */
+		onblock?: (block: Block, action: BlockAction, text?: string) => Promise<void>;
+		/** Whether the host action that lets the dashboard write a template upgrade is on. */
+		hostActionOn?: boolean;
+		/** The host action's name, as flai names it. */
+		hostAction?: string;
+		/** Whether a write of the page is under way, disabling every block's write buttons. */
+		busy?: boolean;
 	} = $props();
 
-	const shown = $derived(rows(file));
+	const drawn = $derived(groups(rows(file)));
+
+	// A block's actions go to onblock with the block; with none, they are refused with why.
+	function act(b: Block, action: BlockAction, text?: string): Promise<void> {
+		return onblock ? onblock(b, action, text) : Promise.reject(new Error(UNHANDLED));
+	}
 
 	const STATUS: Record<FileApproval, { icon: LucideIcon; label: string; text: string }> = {
 		pending: { icon: CircleDashedIcon, label: 'Pending', text: 'text-warn' },
@@ -210,21 +226,32 @@
 		</p>
 	{/if}
 
-	{#if shown.length}
+	{#if drawn.length}
 		<div
-			class="overflow-x-auto rounded border border-line bg-surface p-1 font-mono text-xs leading-snug"
+			class="flex flex-col gap-1 rounded border border-line bg-surface p-1 text-xs leading-snug"
 			data-testid="upgrade-file-lines"
 		>
-			<!-- as wide as the longest line, so a block's edge goes round the whole of it -->
-			<div class="w-max min-w-full">
-				{#each shown as r (r.key)}
-					{#if r.kind === 'line'}
-						{@render line(r.line, r.line.class)}
-					{:else}
-						{@render block(r.block, r.disk)}
-					{/if}
-				{/each}
-			</div>
+			{#each drawn as g (g.key)}
+				{#if g.kind === 'lines'}
+					<div class="overflow-x-auto font-mono" data-lines>
+						<!-- as wide as the longest line, so each line's edge and colour go across it -->
+						<div class="w-max min-w-full">
+							{#each g.lines as d (d.key)}
+								{@render line(d)}
+							{/each}
+						</div>
+					</div>
+				{:else}
+					{@const b = g.block}
+					<UpgradeBlock
+						block={b}
+						onaction={(action, text) => act(b, action, text)}
+						{hostActionOn}
+						{hostAction}
+						{busy}
+					/>
+				{/if}
+			{/each}
 		</div>
 	{:else}
 		<p class="text-xs text-muted" data-testid="upgrade-file-empty">
@@ -233,66 +260,30 @@
 	{/if}
 </article>
 
-{#snippet icon(cls: LineClass)}
-	{@const look = CLASS_LOOK[cls]}
+{#snippet line(d: Drawn)}
+	{@const look = CLASS_LOOK[d.cls]}
+	{@const l = d.line}
 	<div
-		class="flex w-5 shrink-0 items-center justify-center {look.text}"
-		role="img"
-		aria-label={look.label}
-		title={look.label}
-		data-icon={cls}
+		class="flex border-l-2 {look.border}"
+		data-line-class={d.cls}
+		data-number={l.number}
+		data-block={d.block}
 	>
-		<look.icon class="size-3.5" aria-hidden="true" />
-	</div>
-{/snippet}
-
-{#snippet line(l: Shown, cls: LineClass)}
-	{@const look = CLASS_LOOK[cls]}
-	<div class="flex border-l-2 {look.border}" data-line-class={cls} data-number={l.number}>
 		<div class="w-10 shrink-0 pr-2 text-right text-muted select-none" data-gutter>
 			{l.number ?? ''}
 		</div>
-		{@render icon(cls)}
+		<div
+			class="flex w-5 shrink-0 items-center justify-center {look.text}"
+			role="img"
+			aria-label={look.label}
+			title={look.label}
+			data-icon={d.cls}
+		>
+			<look.icon class="size-3.5" aria-hidden="true" />
+		</div>
 		<div class="pr-2 whitespace-pre {look.text}" data-text>{l.text || ' '}</div>
 		{#if l.moved}
 			<div class="shrink-0 pr-2 font-sans text-muted" title={MOVED} data-moved>moved</div>
-		{/if}
-	</div>
-{/snippet}
-
-{#snippet block(b: UpgradeBlock, disk: UpgradeLine[])}
-	{@const cls = blockClass(b)}
-	{@const look = CLASS_LOOK[cls]}
-	<div
-		class="my-1 rounded-sm border bg-raised {look.border}"
-		role="group"
-		aria-label={blockName(b)}
-		data-block={b.id}
-		data-block-kind={b.kind}
-		data-block-class={cls}
-		data-decision={b.decision}
-	>
-		<div class="flex flex-wrap items-center gap-x-2 pr-2 font-sans {look.text}" data-block-head>
-			{@render icon(cls)}
-			<div class="font-medium">Block {b.id}</div>
-			<div>{KIND_TITLE[b.kind]}</div>
-			<div class="text-ink-soft" data-decision-label>{decided(b)}</div>
-		</div>
-		{#if b.note}
-			<p class="px-2 pb-0.5 font-sans whitespace-pre-wrap text-ink-soft" data-block-note>
-				{b.note}
-			</p>
-		{/if}
-		{#each sides(b, disk) as side (side.label)}
-			<p class="px-2 pt-0.5 font-sans text-muted" data-side={side.label}>{side.label}</p>
-			{#each side.lines as l, n (n)}
-				{@render line(l, cls)}
-			{:else}
-				<p class="px-2 font-sans text-muted">No lines.</p>
-			{/each}
-		{/each}
-		{#if blockActions}
-			<div class="px-2 py-1 font-sans" data-block-actions>{@render blockActions(b)}</div>
 		{/if}
 	</div>
 {/snippet}

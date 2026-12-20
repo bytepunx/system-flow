@@ -7,8 +7,12 @@ import UserMinusIcon from '@lucide/svelte/icons/user-minus';
 import UserPenIcon from '@lucide/svelte/icons/user-pen';
 import {
 	CLASS_LOOK,
+	DECISION_TITLE,
+	KIND_TITLE,
 	LINE_CLASSES,
 	allApproved,
+	allSettled,
+	decided,
 	approvalCounts,
 	BLOCK_ACTIONS,
 	blockChoices,
@@ -156,5 +160,44 @@ describe('fileClasses', () => {
 		const restored = file({ block_counts: { open: 0, merged: 0, restored: 1 } });
 		expect(fileClasses(restored)).toEqual(['settled']);
 		expect(fileClasses(file({ counts: { settled: 3 } }))).toEqual(['settled']);
+	});
+});
+
+describe('allSettled (S-1022)', () => {
+	it('says a file with blocks, none of them open, is all settled', () => {
+		const counts = (block_counts: UpgradeFileStatus['block_counts']) =>
+			allSettled(file({ block_counts }));
+		expect(counts({ open: 0, merged: 2 })).toBe(true);
+		expect(counts({ open: 0, merged: 0, restored: 1, approved: 1 })).toBe(true);
+	});
+
+	it('says no file with an open block, nor one with no blocks, is all settled', () => {
+		const counts = (block_counts: UpgradeFileStatus['block_counts']) =>
+			allSettled(file({ block_counts }));
+		expect(counts({ open: 1, merged: 3, approved: 2 })).toBe(false);
+		expect(counts({ open: 0, merged: 0 })).toBe(false);
+		expect(counts({ open: 0, merged: 0, approved: 0 })).toBe(false);
+	});
+});
+
+describe('a block in words (S-1022)', () => {
+	it('names each kind and each decision', () => {
+		expect(Object.keys(KIND_TITLE).sort()).toEqual([
+			'conflict',
+			'project-dropped',
+			'template-dropped'
+		]);
+		expect(DECISION_TITLE).toEqual({
+			open: 'Open',
+			merged: 'Merged',
+			restored: 'Restored',
+			approved: 'Approved'
+		});
+	});
+
+	it('says who made a decision when the block says', () => {
+		expect(decided({ decision: 'open' })).toBe('Open');
+		expect(decided({ decision: 'merged', by: 'merger' })).toBe('Merged by merger');
+		expect(decided({ decision: 'approved', by: 'alex' })).toBe('Approved by alex');
 	});
 });

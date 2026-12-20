@@ -119,6 +119,60 @@
       }
     },
     {
+      "name": "Files whose blocks are all settled, beside one with a block still open",
+      "width": 320,
+      "props": {
+        "selected": "design/conventions/git.md",
+        "files": [
+          {
+            "path": "design/conventions/git.md",
+            "class": "conflict",
+            "status": "pending",
+            "counts": {
+              "template": 90,
+              "project": 10,
+              "settled": 6
+            },
+            "block_counts": {
+              "open": 0,
+              "merged": 2,
+              "restored": 1
+            }
+          },
+          {
+            "path": "design/conventions/code-quality.md",
+            "class": "merge",
+            "status": "approved",
+            "counts": {
+              "template": 60,
+              "settled": 2
+            },
+            "block_counts": {
+              "open": 0,
+              "merged": 0,
+              "approved": 1
+            },
+            "approved_by": "alex",
+            "approved_at": "2026-12-20T10:02:00Z"
+          },
+          {
+            "path": "CLAUDE.md",
+            "class": "merge",
+            "status": "pending",
+            "counts": {
+              "template": 48,
+              "conflict": 3,
+              "settled": 2
+            },
+            "block_counts": {
+              "open": 1,
+              "merged": 1
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "Every file approved",
       "width": 320,
       "props": {

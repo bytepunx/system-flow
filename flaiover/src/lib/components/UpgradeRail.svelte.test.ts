@@ -167,6 +167,27 @@ describe('UpgradeRail (S-1020)', () => {
 		expect(classIcons('settled.md').map((i) => i.class)).toEqual(['template', 'settled']);
 	});
 
+	it('says in words and the settled icon when a file’s blocks are all settled (S-1022)', () => {
+		show({
+			files: [
+				file('done.md', {
+					counts: { settled: 4 },
+					block_counts: { open: 0, merged: 1, approved: 1 }
+				}),
+				file('half.md', { counts: { conflict: 2 }, block_counts: { open: 1, merged: 1 } }),
+				file('plain.md')
+			]
+		});
+		const settled = fileButton('done.md')!.querySelector<HTMLElement>('[data-all-settled]')!;
+		expect(settled.textContent!.trim()).toBe('All blocks settled');
+		const icon = settled.querySelector('svg.lucide-check-check')!;
+		expect(icon.classList.contains(CLASS_LOOK.settled.text)).toBe(true);
+		expect(icon.getAttribute('aria-hidden')).toBe('true');
+		// a file with an open block, or with no blocks, says nothing of it
+		expect(fileButton('half.md')!.querySelector('[data-all-settled]')).toBeNull();
+		expect(fileButton('plain.md')!.querySelector('[data-all-settled]')).toBeNull();
+	});
+
 	it('marks the file in view current and no other', () => {
 		show({ files: FILES, selected: 'design/README.md' });
 		const current = [...document.querySelectorAll('[aria-current]')];

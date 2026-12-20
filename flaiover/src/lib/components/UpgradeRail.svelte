@@ -42,15 +42,23 @@
 </script>
 
 <script lang="ts">
-	// The Template upgrade page's rail (S-1020, ADR-0398 §3, §5): the session's files as a file
-	// explorer shows them, folders collapsible, each file with its approval, pending or approved, in
-	// words and an icon, and an icon per class of line it holds, each named by its class's label so
-	// colour is never the only signal. The file in view is current; choosing a file calls onselect.
+	// The Template upgrade page's rail (S-1020, S-1022, ADR-0398 §3, §5): the session's files as a
+	// file explorer shows them, folders collapsible, each file with its approval, pending or approved,
+	// in words and an icon, and an icon per class of line it holds, each named by its class's label so
+	// colour is never the only signal. A file whose blocks are all settled says so under its name, in
+	// words and the settled icon. The file in view is current; choosing a file calls onselect.
 	import type { LucideIcon } from '@lucide/svelte';
+	import CheckCheckIcon from '@lucide/svelte/icons/check-check';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import CircleDashedIcon from '@lucide/svelte/icons/circle-dashed';
-	import { CLASS_LOOK, approvalCounts, fileClasses, type FileApproval } from '$lib/upgrade';
+	import {
+		CLASS_LOOK,
+		allSettled,
+		approvalCounts,
+		fileClasses,
+		type FileApproval
+	} from '$lib/upgrade';
 
 	let {
 		files,
@@ -132,7 +140,7 @@
 					{@const current = n.path === selected}
 					<button
 						type="button"
-						class="flex w-full items-center gap-1.5 rounded px-1 text-left {current
+						class="flex w-full flex-wrap items-center gap-x-1.5 rounded px-1 text-left {current
 							? 'bg-raised font-medium text-ink'
 							: 'text-ink-soft hover:text-ink'}"
 						aria-current={current ? 'true' : undefined}
@@ -156,6 +164,19 @@
 							{/each}
 						</span>
 						<span class="shrink-0 text-xs text-muted" data-status-label>{status.label}</span>
+						{#if allSettled(n.file)}
+							<!-- on a line of its own, under the name -->
+							<span
+								class="flex basis-full items-center gap-1 pl-5 text-xs text-muted"
+								data-all-settled
+							>
+								<CheckCheckIcon
+									class="size-3.5 shrink-0 {CLASS_LOOK.settled.text}"
+									aria-hidden="true"
+								/>
+								All blocks settled
+							</span>
+						{/if}
 					</button>
 				{/if}
 			</li>

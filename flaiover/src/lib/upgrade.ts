@@ -1,8 +1,9 @@
 // The Template upgrade page's model (S-1020): a template upgrade session as flai's upgrade.status
 // and upgrade.file answer it (S-1019, ADR-0398 §5, §8), what its writes answer, each class of line
 // with its colour token and its Lucide icon (ADR-0398 §3), and what the page derives from them:
-// whether Finish may be pressed, the counts of pending and approved files, and the classes a file
-// holds for the rail. flai's Go types in flai/internal/upgrade and flai/internal/hostapi/upgrade.go
+// whether Finish may be pressed, the counts of pending and approved files, the classes a file holds
+// and whether its blocks are all settled for the rail, and a block's kind and decision in words.
+// flai's Go types in flai/internal/upgrade and flai/internal/hostapi/upgrade.go
 // are the reference. Nothing here reads or writes.
 //
 // The colour classes are written out whole, as cardcolour.ts's are, because Tailwind only generates
@@ -131,6 +132,12 @@ export type UpgradeStatus = {
 	session: SessionStatus | null;
 };
 
+/**
+ * What GET /api/upgrade answers: upgrade.status's answer, with whether the template-upgrade host
+ * action is on (project.info's host_actions), false when flai cannot say (S-1022).
+ */
+export type UpgradeView = UpgradeStatus & { enabled: boolean };
+
 /** One line of a file, or one line a block says the file dropped (Go's upgrade.Line). */
 export type UpgradeLine = {
 	/** Its 1-based line on disk; absent for a dropped line. */
@@ -251,6 +258,26 @@ export function blockChoices(kind: BlockKind): BlockActionChoice[] {
 	];
 }
 
+/** Each block kind in words, as a block's heading and accessible name say it. */
+export const KIND_TITLE: Readonly<Record<BlockKind, string>> = {
+	conflict: 'Conflict: both sides changed this section',
+	'project-dropped': "The project's lines the merge dropped",
+	'template-dropped': "The new template's lines the merge dropped"
+};
+
+/** Each block decision in words. */
+export const DECISION_TITLE: Readonly<Record<BlockDecision, string>> = {
+	open: 'Open',
+	merged: 'Merged',
+	restored: 'Restored',
+	approved: 'Approved'
+};
+
+/** A block's decision in words, with who made it when it says: "Merged by merger", or "Open". */
+export function decided(b: Pick<UpgradeBlock, 'decision' | 'by'>): string {
+	return b.by ? `${DECISION_TITLE[b.decision]} by ${b.by}` : DECISION_TITLE[b.decision];
+}
+
 /** How a class of line is shown: its token, its Tailwind classes, its icon, and what it means. */
 export type ClassLook = {
 	/** The colour token's name, --color-<token> in routes/layout.css. */
@@ -344,4 +371,13 @@ export function allApproved(s: Pick<SessionStatus, 'files'> | null): boolean {
 export function fileClasses(f: Pick<UpgradeFileStatus, 'counts' | 'block_counts'>): LineClass[] {
 	const decided = Object.entries(f.block_counts).some(([d, n]) => d !== 'open' && (n ?? 0) > 0);
 	return LINE_CLASSES.filter((c) => (f.counts[c] ?? 0) > 0 || (c === 'settled' && decided));
+}
+
+/**
+ * Whether a file has blocks and every one of them is settled, none open, from its block_counts as
+ * upgrade.status answers them (S-1022): the rail then says the file's blocks are all settled.
+ */
+export function allSettled(f: Pick<UpgradeFileStatus, 'block_counts'>): boolean {
+	const total = Object.values(f.block_counts).reduce((n, c) => n + (c ?? 0), 0);
+	return total > 0 && f.block_counts.open === 0;
 }

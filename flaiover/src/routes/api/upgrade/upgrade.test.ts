@@ -8,7 +8,8 @@ import type {
 	UpgradeFinished,
 	UpgradeSaid,
 	UpgradeSession,
-	UpgradeStatus
+	UpgradeStatus,
+	UpgradeView
 } from '$lib/upgrade';
 
 // /api/upgrade, /api/upgrade/file, and /api/upgrade/block ask flai's upgrade.status, upgrade.file,
@@ -173,6 +174,28 @@ describe('/api/upgrade and /api/upgrade/file (S-1020)', () => {
 		script['upgrade.status'] = { data: status({ session: null }) };
 		expect(((await (await get()).json()) as UpgradeStatus).session).toBeNull();
 		expect(asks('upgrade.status')).toHaveLength(2);
+	});
+
+	it('answers whether the template-upgrade host action is on, from project.info (S-1022)', async () => {
+		const enabled = async () => ((await (await get()).json()) as UpgradeView).enabled;
+		// project.info names no host actions: off
+		expect(await enabled()).toBe(false);
+		script['project.info'] = {
+			data: { name: 'p', key: 'p', host_actions: { 'template-upgrade': true, plan: false } }
+		};
+		expect(await enabled()).toBe(true);
+		script['project.info'] = {
+			data: { name: 'p', key: 'p', host_actions: { 'template-upgrade': false, plan: true } }
+		};
+		// asked afresh each time, so a change of the action shows at the next read
+		expect(await enabled()).toBe(false);
+	});
+
+	it('reads the host action as off when flai cannot answer project.info, and answers the status', async () => {
+		script['project.info'] = { error: new AgentError(502, 'flai went away') };
+		const r = await get();
+		expect(r.status).toBe(200);
+		expect(await r.json()).toMatchObject({ ...status(), enabled: false });
 	});
 
 	it("answers a file's lines and blocks, asking flai with its path", async () => {

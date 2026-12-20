@@ -1,18 +1,6 @@
 <script module lang="ts">
-	import type { BlockAction, BlockDecision, BlockKind, UpgradeBlock } from '$lib/upgrade';
-
-	const KIND_TITLE: Record<BlockKind, string> = {
-		conflict: 'Conflict: both sides changed this section',
-		'project-dropped': "The project's lines the merge dropped",
-		'template-dropped': "The new template's lines the merge dropped"
-	};
-
-	const DECISION_TITLE: Record<BlockDecision, string> = {
-		open: 'Open',
-		merged: 'Merged',
-		restored: 'Restored',
-		approved: 'Approved'
-	};
+	import type { BlockAction, BlockDecision, UpgradeBlock } from '$lib/upgrade';
+	import { KIND_TITLE, decided } from '$lib/upgrade';
 
 	// What a button says while its write runs.
 	const RUNNING: Record<BlockAction, string> = {
@@ -20,11 +8,6 @@
 		approve: 'Approving…',
 		say: 'Sending…'
 	};
-
-	// A block's decision in words, with who made it.
-	function decided(b: UpgradeBlock): string {
-		return b.by ? `${DECISION_TITLE[b.decision]} by ${b.by}` : DECISION_TITLE[b.decision];
-	}
 
 	// The three versions a block came from, in the order shown, each with its label.
 	function versions(b: UpgradeBlock): { key: string; label: string; lines: string[] }[] {

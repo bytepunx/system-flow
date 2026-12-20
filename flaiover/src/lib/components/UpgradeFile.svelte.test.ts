@@ -1,13 +1,14 @@
-// S-1020: the Template upgrade page's file view shows the file in view with its path and approval,
-// a legend of the six classes of line, and each line with its number, its class's icon named by
-// the class's label, and its text in the class's colour; each block stands at its place in its
-// class, gold once decided: the lines the merge dropped, or a conflict's template lines with the
-// project's under them.
-import { afterEach, describe, expect, it } from 'vitest';
+// S-1020, S-1022: the Template upgrade page's file view shows the file in view with its path and
+// approval, a legend of the six classes of line, and each line with its number, its class's icon
+// named by the class's label, and its text in the class's colour. A run of a block's lines stays in
+// the file, in its kind's colour while the block is open and gold once settled, with the block
+// beneath it, whose actions reach onblock; a block no run holds stands at its place.
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import {
 	CLASS_LOOK,
 	LINE_CLASSES,
+	type BlockKind,
 	type LineClass,
 	type UpgradeBlock,
 	type UpgradeFile as FileAnswer
@@ -73,11 +74,17 @@ const root = () => document.querySelector('[data-testid="upgrade-file"]') as HTM
 const status = () => document.querySelector('[data-testid="upgrade-file-status"]') as HTMLElement;
 const lineAt = (n: number) =>
 	document.querySelector<HTMLElement>(`[data-testid="upgrade-file-lines"] [data-number="${n}"]`);
-const blockOf = (id: number) => document.querySelector<HTMLElement>(`[data-block="${id}"]`);
+const blocks = () => [...document.querySelectorAll<HTMLElement>('[data-testid="upgrade-block"]')];
+const blockOf = (id: number) =>
+	document.querySelector<HTMLElement>(`[data-testid="upgrade-block"][data-id="${id}"]`);
+/** The lines on disk of a block's matched run, in the file. */
+const runOf = (id: number) => [
+	...document.querySelectorAll<HTMLElement>(`[data-line-class][data-block="${id}"]`)
+];
 const rowsOf = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('[data-line-class]')];
 const textOf = (row: HTMLElement) => row.querySelector('[data-text]')!.textContent;
-const sidesOf = (el: HTMLElement) =>
-	[...el.querySelectorAll<HTMLElement>('[data-side]')].map((s) => s.dataset.side);
+const actionOf = (id: number, a: string) =>
+	blockOf(id)!.querySelector<HTMLButtonElement>(`[data-action="${a}"]`)!;
 
 /** What a line row says of itself: its class, its colours, its icon and its name, its text. */
 const look = (row: HTMLElement) => {
@@ -98,14 +105,23 @@ const look = (row: HTMLElement) => {
 	};
 };
 
-/** The view's rows in order: L<n> for a numbered line, B<id> for a block, else a line's text. */
+// A block's write buttons, which the host action being off or a write under way disables.
+const WRITES = '[data-action="restore"], [data-action="approve"]';
+
+/** What the view draws in order: L<n> for a numbered line, B<id> for a block, else its text. */
 const order = () => {
-	const shown = document.querySelector('[data-testid="upgrade-file-lines"] > div')!;
-	return [...shown.children].map((c) => {
+	const box = document.querySelector('[data-testid="upgrade-file-lines"]')!;
+	return [...box.children].flatMap((c) => {
 		const e = c as HTMLElement;
-		if (e.dataset.block) return `B${e.dataset.block}`;
-		return e.dataset.number ? `L${e.dataset.number}` : textOf(e);
+		if (e.dataset.testid === 'upgrade-block') return [`B${e.dataset.id}`];
+		return rowsOf(e).map((r) => (r.dataset.number ? `L${r.dataset.number}` : textOf(r)));
 	});
+};
+
+// Lets an action's promise settle and the block follow it.
+const settle = async () => {
+	for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+	flushSync();
 };
 
 describe('UpgradeFile (S-1020)', () => {
@@ -192,7 +208,7 @@ describe('UpgradeFile (S-1020)', () => {
 		expect(lineAt(2)!.querySelector('[data-gutter]')!.textContent).toBe('2');
 		expect(text.textContent).toBe('  Commit small, often, and alone.');
 		expect(text.classList.contains('whitespace-pre')).toBe(true);
-		const dropped = rowsOf(blockOf(2)!)[0];
+		const [dropped] = runOf(2);
 		expect(dropped.dataset.number).toBeUndefined();
 		expect(dropped.querySelector('[data-gutter]')!.textContent).toBe('');
 	});
@@ -205,52 +221,63 @@ describe('UpgradeFile (S-1020)', () => {
 		expect(lineAt(1)!.querySelector('[data-moved]')).toBeNull();
 	});
 
-	it('shows each block at its place: a conflict at its lines, a run where it was dropped', () => {
+	it('draws each block beneath its run of lines, or where it was dropped', () => {
 		show({ file: MIXED });
-		expect(order()).toEqual(['L1', 'L2', 'L3', 'B1', 'B2', 'L6', 'B3']);
+		expect(order()).toEqual([
+			'L1',
+			'L2',
+			'L3',
+			'L4',
+			'L5',
+			'B1',
+			'Squash on merge.',
+			'B2',
+			'L6',
+			'Push tags.',
+			'B3'
+		]);
 	});
 
-	it('shows a conflict’s template lines on disk, numbered, and the project’s below', () => {
+	it.each<[number, BlockKind]>([
+		[1, 'conflict'],
+		[2, 'project-dropped'],
+		[3, 'template-dropped']
+	])('keeps block %i’s lines in the file in its %s colour while it is open', (id, kind) => {
 		show({ file: MIXED });
-		const b = blockOf(1)!;
-		expect(b.dataset.blockKind).toBe('conflict');
-		expect(b.dataset.blockClass).toBe('conflict');
+		const run = runOf(id);
+		expect(run.length).toBeGreaterThan(0);
+		for (const r of run)
+			expect(look(r)).toMatchObject({ class: kind, border: true, textColour: true });
+		const b = blockOf(id)!;
+		expect(b.dataset.kind).toBe(kind);
+		expect(b.dataset.class).toBe(kind);
 		expect(b.dataset.decision).toBe('open');
-		expect(b.classList.contains(CLASS_LOOK.conflict.border)).toBe(true);
-		expect(b.getAttribute('role')).toBe('group');
-		expect(b.getAttribute('aria-label')).toBe(
-			'Block 1: Conflict: both sides changed this section, open'
-		);
-		expect(sidesOf(b)).toEqual(["The new template's, on disk", "The project's, not on disk"]);
-		const shown = rowsOf(b).map((r) => [r.dataset.number, textOf(r), r.dataset.lineClass]);
-		expect(shown).toEqual([
-			['4', 'Branch per story.', 'conflict'],
-			['5', 'Rebase before merge.', 'conflict'],
-			[undefined, 'Branch per feature.', 'conflict']
-		]);
-		const head = b.querySelector('[data-block-head] [role="img"]')!;
-		expect(head.getAttribute('aria-label')).toBe(CLASS_LOOK.conflict.label);
+		expect(b.classList.contains(CLASS_LOOK[kind].border)).toBe(true);
 	});
 
-	it('shows the dropped project lines in deep pink and the dropped template lines in red', () => {
-		show({ file: MIXED });
-		const pink = blockOf(2)!;
-		expect(pink.dataset.blockClass).toBe('project-dropped');
-		expect(pink.classList.contains(CLASS_LOOK['project-dropped'].border)).toBe(true);
-		expect(sidesOf(pink)).toEqual(["The project's, dropped"]);
-		expect(rowsOf(pink).map((r) => [textOf(r), r.dataset.lineClass])).toEqual([
-			['Squash on merge.', 'project-dropped']
+	it('numbers a conflict’s template lines on disk; its block shows the three versions and the note', () => {
+		const noted = MIXED.blocks.map((b) => (b.id === 1 ? { ...b, note: 'Both renamed it.' } : b));
+		show({ file: { ...MIXED, blocks: noted } });
+		expect(runOf(1).map((r) => [r.dataset.number, textOf(r)])).toEqual([
+			['4', 'Branch per story.'],
+			['5', 'Rebase before merge.']
 		]);
-		const red = blockOf(3)!;
-		expect(red.dataset.blockClass).toBe('template-dropped');
-		expect(red.classList.contains(CLASS_LOOK['template-dropped'].border)).toBe(true);
-		expect(sidesOf(red)).toEqual(["The new template's, dropped"]);
-		expect(rowsOf(red).map((r) => [textOf(r), r.dataset.lineClass])).toEqual([
-			['Push tags.', 'template-dropped']
+		const b = blockOf(1)!;
+		const versions = [...b.querySelectorAll<HTMLElement>('[data-version]')].map((v) => [
+			v.dataset.version,
+			[...v.querySelectorAll('[data-version-line]')].map((l) => l.textContent)
 		]);
+		expect(versions).toEqual([
+			['base', ['Branch per task.']],
+			['template', ['Branch per story.', 'Rebase before merge.']],
+			['project', ['Branch per feature.']]
+		]);
+		expect(b.querySelector('[data-note]')!.textContent).toBe('Both renamed it.');
+		// the block draws its versions, not the file's lines a second time
+		expect(rowsOf(b)).toEqual([]);
 	});
 
-	it('turns a decided block gold, saying the decision, who made it, and the note', () => {
+	it('turns a settled block and its lines gold, saying the decision and who made it', () => {
 		const decide = (b: UpgradeBlock): UpgradeBlock => {
 			if (b.id === 1) return { ...b, decision: 'approved', by: 'alex' };
 			if (b.id === 2) return { ...b, decision: 'merged', by: 'merger', note: 'Kept as a rule.' };
@@ -259,18 +286,21 @@ describe('UpgradeFile (S-1020)', () => {
 		show({ file: { ...MIXED, blocks: MIXED.blocks.map(decide) } });
 		for (const id of [1, 2]) {
 			const b = blockOf(id)!;
-			const head = b.querySelector('[data-block-head] [role="img"]')!;
-			expect(b.dataset.blockClass).toBe('settled');
+			expect(b.dataset.class).toBe('settled');
 			expect(b.classList.contains(CLASS_LOOK.settled.border)).toBe(true);
-			expect(head.getAttribute('aria-label')).toBe(CLASS_LOOK.settled.label);
-			expect(rowsOf(b).every((r) => r.dataset.lineClass === 'settled')).toBe(true);
+			const run = runOf(id);
+			expect(run.length).toBeGreaterThan(0);
+			for (const r of run)
+				expect(look(r)).toMatchObject({ class: 'settled', icon: 'settled', textColour: true });
+			// settled, it starts folded
+			expect(b.querySelector('[data-toggle]')!.getAttribute('aria-expanded')).toBe('false');
 		}
-		const said = (id: number, what: string) => blockOf(id)!.querySelector(what)!.textContent;
-		expect(blockOf(1)!.dataset.blockKind).toBe('conflict');
-		expect(said(1, '[data-decision-label]')).toBe('Approved by alex');
-		expect(said(2, '[data-decision-label]')).toBe('Merged by merger');
-		expect(said(2, '[data-block-note]')!.trim()).toBe('Kept as a rule.');
-		expect(blockOf(3)!.dataset.blockClass).toBe('template-dropped');
+		const said = (id: number) => blockOf(id)!.querySelector('[data-decided]')!.textContent;
+		expect(blockOf(1)!.dataset.kind).toBe('conflict');
+		expect(said(1)).toBe('Approved by alex');
+		expect(said(2)).toBe('Merged by merger');
+		expect(blockOf(3)!.dataset.class).toBe('template-dropped');
+		expect(runOf(3).map((r) => r.dataset.lineClass)).toEqual(['template-dropped']);
 	});
 
 	it('stands a block no run on disk holds after its line, as flai upgrade start left it', () => {
@@ -292,10 +322,8 @@ describe('UpgradeFile (S-1020)', () => {
 		];
 		show({ file: file({ lines, blocks: [merged] }) });
 		expect(order()).toEqual(['L1', 'B1', 'L2', 'L3']);
-		const b = blockOf(1)!;
-		expect(b.dataset.blockClass).toBe('settled');
-		expect(sidesOf(b)).toEqual(["The new template's", "The project's, not on disk"]);
-		expect(rowsOf(b).map(textOf)).toEqual(['Branch per story.', 'Branch per feature.']);
+		expect(blockOf(1)!.dataset.class).toBe('settled');
+		expect(runOf(1)).toEqual([]);
 		expect(lineAt(2)!.dataset.lineClass).toBe('project');
 	});
 
@@ -305,26 +333,101 @@ describe('UpgradeFile (S-1020)', () => {
 			{ text: 'Gone.', class: 'template-dropped', block: 1 }
 		];
 		show({ file: file({ lines }) });
-		expect(document.querySelector('[data-block]')).toBeNull();
+		expect(blocks()).toEqual([]);
 		expect(order()).toEqual(['L1', 'Gone.']);
 		expect(rowsOf(root())[1].dataset.lineClass).toBe('template-dropped');
 	});
 
-	it('leaves each block a place for its actions and the header one for the file’s', () => {
-		show({ file: MIXED });
-		expect(document.querySelector('[data-block-actions]')).toBeNull();
-		expect(document.querySelector('[data-testid="upgrade-file-actions"]')).toBeNull();
-		expect(document.querySelector('button')).toBeNull();
+	it('shows a block’s conversation with the merger', () => {
+		const talk = [
+			{ author: 'alex', at: '2026-12-20T09:00:00Z', text: 'Why drop it?' },
+			{ author: 'merger', at: '2026-12-20T09:01:00Z', text: 'The template merges instead.' }
+		];
+		const talked = MIXED.blocks.map((b) => (b.id === 2 ? { ...b, conversation: talk } : b));
+		show({ file: { ...MIXED, blocks: talked } });
+		const texts = (id: number) =>
+			[...blockOf(id)!.querySelectorAll('[data-message-text]')].map((m) => m.textContent);
+		expect(texts(2)).toEqual(['Why drop it?', 'The template merges instead.']);
+		expect(blockOf(2)!.querySelector<HTMLElement>('[data-talk]')!.hidden).toBe(false);
+		expect(texts(1)).toEqual([]);
+	});
 
+	it('gives each block’s actions to onblock with the block, and the header the file’s', async () => {
+		const onblock = vi.fn(async () => {});
 		const actions = createRawSnippet(() => ({ render: () => '<span data-accept>Accept</span>' }));
-		const blockActions = createRawSnippet((b: () => UpgradeBlock) => ({
-			render: () => `<span data-for>${b().id}</span>`
-		}));
-		show({ file: MIXED, actions, blockActions });
+		show({ file: MIXED, actions, onblock });
 		const header = document.querySelector('[data-testid="upgrade-file-actions"]')!;
 		expect(header.querySelector('[data-accept]')).not.toBeNull();
-		const each = [...document.querySelectorAll('[data-block-actions] [data-for]')];
-		expect(each.map((e) => e.textContent)).toEqual(['1', '2', '3']);
+
+		actionOf(2, 'restore').click();
+		await settle();
+		expect(onblock).toHaveBeenCalledExactlyOnceWith(MIXED.blocks[1], 'restore', undefined);
+		actionOf(1, 'approve').click();
+		await settle();
+		expect(onblock).toHaveBeenLastCalledWith(MIXED.blocks[0], 'approve', undefined);
+
+		actionOf(3, 'say').click();
+		flushSync();
+		const draft = blockOf(3)!.querySelector<HTMLTextAreaElement>('[data-talk-draft]')!;
+		draft.value = 'Keep the tag push?';
+		draft.dispatchEvent(new Event('input', { bubbles: true }));
+		flushSync();
+		blockOf(3)!.querySelector<HTMLButtonElement>('[data-talk-send]')!.click();
+		await settle();
+		expect(onblock).toHaveBeenLastCalledWith(MIXED.blocks[2], 'say', 'Keep the tag push?');
+	});
+
+	it('shows in the block what onblock rejects with, and refuses actions with no onblock', async () => {
+		show({ file: MIXED, onblock: async () => Promise.reject(new Error('no block 2')) });
+		actionOf(2, 'approve').click();
+		await settle();
+		expect(blockOf(2)!.querySelector('[data-error]')!.textContent).toBe('no block 2');
+
+		show({ file: MIXED });
+		expect(document.querySelector('[data-testid="upgrade-file-actions"]')).toBeNull();
+		actionOf(1, 'restore').click();
+		await settle();
+		expect(blockOf(1)!.querySelector('[data-error]')!.textContent).toBe(
+			'This view takes no block actions.'
+		);
+	});
+
+	it('disables every block’s writes while the host action is off, naming it, or a write runs', () => {
+		const writes = () =>
+			blocks().flatMap((b) => [...b.querySelectorAll<HTMLButtonElement>(WRITES)]);
+		show({ file: MIXED, hostActionOn: false });
+		expect(writes()).toHaveLength(6);
+		expect(writes().every((w) => w.disabled)).toBe(true);
+		for (const b of blocks())
+			expect(b.querySelector('[data-off] code')!.textContent).toBe('template-upgrade');
+
+		show({ file: MIXED, busy: true });
+		expect(writes().every((w) => w.disabled)).toBe(true);
+		expect(document.querySelector('[data-off]')).toBeNull();
+
+		show({ file: MIXED });
+		expect(writes().every((w) => !w.disabled)).toBe(true);
+	});
+
+	it('keeps each block’s fold when the file is read again, keyed by its number', () => {
+		const props = $state({ file: MIXED });
+		if (c) unmount(c);
+		c = mount(UpgradeFile, { target: document.body, props });
+		flushSync();
+		const toggle = () => blockOf(2)!.querySelector<HTMLButtonElement>('[data-toggle]')!;
+		toggle().click();
+		flushSync();
+		expect(toggle().getAttribute('aria-expanded')).toBe('false');
+		// a read of the file again answers a new object with the same blocks and a new line
+		props.file = {
+			...MIXED,
+			lines: [{ number: 1, text: '# Git, again', class: 'template' }, ...MIXED.lines.slice(1)],
+			blocks: MIXED.blocks.map((b) => ({ ...b }))
+		};
+		flushSync();
+		expect(textOf(lineAt(1)!)).toBe('# Git, again');
+		expect(toggle().getAttribute('aria-expanded')).toBe('false');
+		expect(blockOf(1)!.querySelector('[data-toggle]')!.getAttribute('aria-expanded')).toBe('true');
 	});
 
 	it('says when the file has no lines on disk, and how many decisions match no block', () => {

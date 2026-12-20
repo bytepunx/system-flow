@@ -7,11 +7,16 @@
 	// choosing it, the first pending file chosen on arrival. Accept approves the file in view as it
 	// is on disk, Accept all every pending file, Finish lands the session on main once every file is
 	// approved and names its merge commit, and Abandon ends it after a confirmation. While a write
-	// runs its button says so and every other is disabled. flai's refusals are shown word for word;
-	// a 403 says the template-upgrade host action is off and how to turn it on, and a 501 says to
-	// upgrade flai on the host. The page follows flai serve's upgrade notices: each reads the status
-	// again, and the file in view again when the notice names it or names no file. A reconnection,
-	// which the events stream tells as a change of the project, reads both again.
+	// runs its button says so and every other is disabled. Each block of the file in view takes its
+	// actions through POST /api/upgrade/block (S-1022), whose answer is the file and the status after
+	// it; while a block's write runs the page's buttons are disabled, and while a page write runs the
+	// blocks' are. flai's refusals are shown word for word, a block's in the block; a 403 says the
+	// template-upgrade host action is off and how to turn it on, and a 501 says to upgrade flai on
+	// the host. Whether the action is on comes with the status, so the blocks' writes are disabled
+	// before one is tried. The page follows flai serve's upgrade notices: each reads the status again, and
+	// the file in view again when the notice names it or names no file, as a said notice of a block's
+	// conversation does. A reconnection, which the events stream tells as a change of the project,
+	// reads both again.
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { api } from '$lib/api';
@@ -22,14 +27,20 @@
 	import {
 		allApproved,
 		approvalCounts,
+		type BlockAction,
+		type UpgradeBlock,
+		type UpgradeBlockDone,
 		type UpgradeDone,
 		type UpgradeFile as UpgradeFileView,
 		type UpgradeFinished,
-		type UpgradeStatus
+		type UpgradeStatus,
+		type UpgradeView
 	} from '$lib/upgrade';
 
 	/** A write the page asks for, by the button that asks for it. */
 	type Write = 'start' | 'accept' | 'accept-all' | 'finish' | 'abandon';
+	/** A write under way: one of the page's, or a block's, which the block itself says it runs. */
+	type Busy = Write | 'block';
 
 	const BUSY: Record<Write, string> = {
 		start: 'Starting…',
@@ -48,7 +59,9 @@
 	// flai's refusal or error for the last write, word for word.
 	let actionError = $state<string | null>(null);
 	// The write under way, whose button says so while every other is disabled.
-	let busy = $state<Write | null>(null);
+	let busy = $state<Busy | null>(null);
+	// Whether the template-upgrade host action is on, as the status read last said, or a write found.
+	let hostOn = $state(true);
 	// Whether the operator is asked to confirm Abandon.
 	let confirming = $state(false);
 	// What the last Finish or Abandon came to, kept once the session is gone.
@@ -97,6 +110,7 @@
 			}
 			if (!r.ok) throw new Error(body.error ?? r.statusText);
 			tooOld = error = null;
+			hostOn = (body as UpgradeView).enabled !== false;
 			take(body as UpgradeStatus);
 		} catch (e) {
 			if (n === statusRead) error = `Could not read the template upgrade: ${errorText(e)}`;
@@ -156,6 +170,7 @@
 			const got = await r.json().catch(() => ({}));
 			if (r.ok) {
 				refused = null;
+				hostOn = true;
 				const done = got as UpgradeDone;
 				take(done.status);
 				return done;
@@ -164,7 +179,10 @@
 				tooOld = got.error ?? r.statusText;
 				return null;
 			}
-			if (r.status === 403) refused = { action: got.action ?? '', enable: got.enable ?? '' };
+			if (r.status === 403) {
+				refused = { action: got.action ?? '', enable: got.enable ?? '' };
+				hostOn = false;
+			}
 			actionError = got.error ?? r.statusText;
 		} catch (e) {
 			actionError = errorText(e);
@@ -172,6 +190,55 @@
 			busy = null;
 		}
 		return null;
+	}
+
+	/**
+	 * Asks upgrade.block for an action on a block of a file, say with its text. Its answer's file and
+	 * status are shown unless a newer read of either began meanwhile. A 403 shows the host action off
+	 * and resolves, the block then saying so; another refusal rejects with flai's words, which the
+	 * block shows.
+	 */
+	async function blockAction(
+		path: string,
+		block: UpgradeBlock,
+		action: BlockAction,
+		text?: string
+	) {
+		const [sn, fn] = [statusRead, fileRead];
+		busy = 'block';
+		try {
+			const body = { path, block: block.id, action, ...(text === undefined ? {} : { text }) };
+			const r = await api('/api/upgrade/block', {
+				method: 'POST',
+				headers: json,
+				body: JSON.stringify(body)
+			});
+			const got = await r.json().catch(() => ({}));
+			if (r.ok) {
+				const done = got as UpgradeBlockDone;
+				refused = null;
+				hostOn = true;
+				if (fn === fileRead && selected === path) {
+					fileRead++;
+					file = done.file;
+					fileError = null;
+				}
+				if (sn === statusRead) take(done.status);
+				return;
+			}
+			if (r.status === 501) {
+				tooOld = got.error ?? r.statusText;
+				return;
+			}
+			if (r.status === 403) {
+				refused = { action: got.action ?? '', enable: got.enable ?? '' };
+				hostOn = false;
+				return;
+			}
+			throw new Error(got.error ?? r.statusText);
+		} finally {
+			busy = null;
+		}
 	}
 
 	async function start() {
@@ -265,7 +332,8 @@
 		>
 			<p>
 				The <code>{refused.action || 'template-upgrade'}</code> host action is off, so the dashboard
-				cannot start, approve, finish, or abandon a template upgrade. Turn it on on the
+				cannot start, approve, finish, or abandon a template upgrade, nor settle or discuss its
+				blocks. Turn it on on the
 				<a class="underline" href={features} data-testid="upgrade-features">Features</a> page.
 			</p>
 			{#if refused.enable}
@@ -354,7 +422,12 @@
 					</p>
 				{:else if file}
 					{@const shown = file}
-					<UpgradeFile file={shown}>
+					<UpgradeFile
+						file={shown}
+						onblock={(b, action, text) => blockAction(shown.path, b, action, text)}
+						hostActionOn={hostOn}
+						busy={!!busy}
+					>
 						{#snippet actions()}
 							<button
 								type="button"
