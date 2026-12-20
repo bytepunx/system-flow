@@ -1,0 +1,162 @@
+{
+  "examples": [
+    {
+      "name": "A session with pending and approved files, one in view",
+      "width": 320,
+      "props": {
+        "selected": "design/conventions/git.md",
+        "files": [
+          {
+            "path": "CLAUDE.md",
+            "class": "merge",
+            "status": "pending",
+            "counts": {
+              "template": 48,
+              "project": 6,
+              "conflict": 3
+            },
+            "block_counts": {
+              "open": 1,
+              "merged": 0
+            }
+          },
+          {
+            "path": ".github/workflows/system-flow-check.yml",
+            "class": "replace",
+            "status": "approved",
+            "counts": {
+              "template": 31
+            },
+            "block_counts": {
+              "open": 0,
+              "merged": 0
+            },
+            "approved_by": "alex",
+            "approved_at": "2026-12-19T20:14:02Z"
+          },
+          {
+            "path": "design/conventions/git.md",
+            "class": "merge",
+            "status": "pending",
+            "counts": {
+              "template": 90,
+              "project": 12
+            },
+            "block_counts": {
+              "open": 0,
+              "merged": 0
+            }
+          },
+          {
+            "path": "design/conventions/code-quality.md",
+            "class": "merge",
+            "status": "approved",
+            "counts": {
+              "template": 60,
+              "project": 18
+            },
+            "block_counts": {
+              "open": 0,
+              "merged": 1
+            },
+            "approved_by": "alex",
+            "approved_at": "2026-12-19T20:15:40Z"
+          },
+          {
+            "path": "design/conventions/delegation.md",
+            "class": "add",
+            "status": "pending",
+            "counts": {
+              "template": 74
+            },
+            "block_counts": {
+              "open": 0,
+              "merged": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A file holding every class of line",
+      "width": 320,
+      "props": {
+        "selected": "design/conventions/work-management.md",
+        "files": [
+          {
+            "path": "design/conventions/work-management.md",
+            "class": "conflict",
+            "status": "pending",
+            "counts": {
+              "template": 120,
+              "project": 14,
+              "project-dropped": 2,
+              "template-dropped": 3,
+              "conflict": 5,
+              "settled": 4
+            },
+            "block_counts": {
+              "open": 2,
+              "merged": 1,
+              "restored": 1
+            }
+          },
+          {
+            "path": "design/conventions/README.md",
+            "class": "merge",
+            "status": "approved",
+            "counts": {
+              "template": 40,
+              "settled": 2
+            },
+            "block_counts": {
+              "open": 0,
+              "merged": 0,
+              "erased": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Every file approved",
+      "width": 320,
+      "props": {
+        "files": [
+          {
+            "path": "Makefile",
+            "class": "merge",
+            "status": "approved",
+            "counts": {
+              "template": 22,
+              "project": 4
+            },
+            "block_counts": {
+              "open": 0,
+              "merged": 0
+            }
+          },
+          {
+            "path": "scripts/check.sh",
+            "class": "replace",
+            "status": "approved",
+            "counts": {
+              "template": 15
+            },
+            "block_counts": {
+              "open": 0,
+              "merged": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A session with no files",
+      "width": 320,
+      "props": {
+        "files": []
+      }
+    }
+  ]
+}
