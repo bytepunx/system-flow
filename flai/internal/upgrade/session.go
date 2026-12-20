@@ -28,6 +28,7 @@ const (
 	WorktreeDir = "worktree"            // the upgrade branch's worktree
 	BaseDir     = "base"                // each file's merge base, the old template's, at its path
 	TemplateDir = "template"            // each file as the new template renders it, at its path
+	ProjectDir  = "project"             // each file as main held it when the session started, at its path
 	FinishedDir = "finished"            // finished sessions, kept for the record
 )
 
@@ -129,6 +130,13 @@ func BaseCopy(root, path string) ([]byte, bool, error) { return readCopy(root, B
 // when the template renders none, as for a removed file.
 func TemplateCopy(root, path string) ([]byte, bool, error) {
 	return readCopy(root, TemplateDir, path)
+}
+
+// ProjectCopy reads the project's file Start kept for path, as main held it
+// when the session started, and false when main had none, as for an added
+// file.
+func ProjectCopy(root, path string) ([]byte, bool, error) {
+	return readCopy(root, ProjectDir, path)
 }
 
 func readCopy(root, folder, path string) ([]byte, bool, error) {
@@ -249,7 +257,7 @@ func AppliedSubject(to string) string {
 // its worktree under Dir, applies the template there as flai upgrade
 // --replace-all does, with the lock and the manifest's template fields,
 // commits that as the branch's first commit, keeps each changed file's
-// base and new template copies, and saves the session with every changed
+// base, new template, and project copies, and saves the session with every changed
 // file pending. It refuses while a session is open, while the main checkout
 // has uncommitted files outside the folders flai writes, and when the
 // branch or the worktree's folder exists. A start that fails once the
@@ -318,6 +326,26 @@ func apply(o StartOptions, branch, wt, head string) (*Session, error) {
 	if err != nil {
 		return nil, fmt.Errorf("plan the template upgrade to v%s in %s: %w", to, wt, err)
 	}
+	// the worktree holds main's files until Apply writes over them
+	project := map[string]rawFile{}
+	for _, c := range plan.Changes {
+		if c.Class == Same || c.Class == Keep || c.Class == Retain {
+			continue
+		}
+		p := filepath.Join(wt, filepath.FromSlash(c.Path))
+		b, err := os.ReadFile(p)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("read the project's %s in %s to keep it beside the session: %w", c.Path, wt, err)
+		}
+		mode := fs.FileMode(0o644)
+		if info, err := os.Stat(p); err == nil {
+			mode = info.Mode().Perm()
+		}
+		project[c.Path] = rawFile{content: b, mode: mode}
+	}
 	policy := Policy{}
 	for _, p := range plan.Conflicts() {
 		policy[p] = "replace"
@@ -373,6 +401,11 @@ func apply(o StartOptions, branch, wt, head string) (*Session, error) {
 		f := File{Path: c.Path, Class: c.Class, Status: StatusPending}
 		if r, ok := rendered[c.Path]; ok && c.Class != Remove {
 			if err := writeCopy(o.Root, TemplateDir, c.Path, r.content, r.mode); err != nil {
+				return nil, err
+			}
+		}
+		if p, ok := project[c.Path]; ok {
+			if err := writeCopy(o.Root, ProjectDir, c.Path, p.content, p.mode); err != nil {
 				return nil, err
 			}
 		}
