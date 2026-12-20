@@ -3,15 +3,18 @@ id: S-1020
 type: story
 nature: feature
 title: The dashboard's Upgrade page lists an upgrade's files in a rail with their approval status and colours each line by its provenance
-status: ready
+status: in-progress
 parent: E-0042
 owner: alex
 created: 2026-12-19T19:39:14Z
-updated: 2026-12-20T03:57:54Z
+updated: 2026-12-20T03:58:10Z
 transitions:
   - to: ready
     at: 2026-12-19T19:53:25Z
     by: alex
+  - to: in-progress
+    at: 2026-12-20T03:58:10Z
+    by: agent-S-1020
 tags: [dashboard, template]
 topics: [template, dashboard, sveltekit]
 touches: [flaiover/src/routes/upgrade/+page.svelte, flaiover/src/routes/api/upgrade/+server.ts, flaiover/src/routes/api/upgrade/file/+server.ts, flaiover/src/lib/upgrade.ts, flaiover/src/lib/upgrade.test.ts, flaiover/src/lib/server/repo.ts, flaiover/src/lib/components/UpgradeRail.svelte, flaiover/src/lib/components/UpgradeRail.svelte.test.ts, flaiover/src/lib/components/UpgradeFile.svelte, flaiover/src/lib/components/UpgradeFile.svelte.test.ts, design/components/flaiover/src/lib/components/UpgradeRail.examples.json, design/components/flaiover/src/lib/components/UpgradeFile.examples.json, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]

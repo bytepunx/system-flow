@@ -8,7 +8,6 @@ wip_limits:
   review: 2
   validating: 1
 order:
-  - S-1020
   - S-1021
   - S-1022
 ---
