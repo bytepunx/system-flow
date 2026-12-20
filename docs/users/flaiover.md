@@ -1001,12 +1001,24 @@ The page shows the template version the project is at, and the newest the templa
    - **Red**, a file with a minus: the new template's, which the merge dropped.
    - **Orange**, a warning triangle: a conflict, where your project and the template both changed the same lines, which no one has settled.
    - **Gold**, a double tick: in a block that has a decision, such as one the merger settled.
-5. **Look at the blocks.** Dropped lines and conflicts stand in boxed blocks at their place in the file, each with its number, what it is, and its decision. A conflict shows the new template's lines and your project's under them. A block turns gold once it is decided, with the merger's note on how it settled it. A line marked **moved** is a template line your project keeps at another place.
+5. **Look at the blocks.** Under each run of deep pink, red, or orange lines stands its block, with its number, what it is, and its decision. A block turns gold once it is decided, with the merger's note on how it settled it, and so do its lines. [Settle a block](#settle-a-block) says what you can do with one. A line marked **moved** is a template line your project keeps at another place.
 6. **Accept the files.** Click **Accept** above a file to approve it as it is now. Click **Accept all** to approve every pending file at once. Accepting a file with an open block keeps the file as it is, so the lines the merge dropped stay out of it. A file that changes after you accept it goes back to pending.
 7. **Finish.** **Finish** works once every file is approved. It lands the upgrade on main in one merge commit, and the page names the commit. It can take some minutes, since flai checks the project first. When flai refuses, the page shows why, such as a file that went back to pending.
 8. **Or abandon.** **Abandon** ends the upgrade without landing it. The page asks first, since every approval and decision is lost, and main stays as it was.
 
 The page follows the upgrade as it goes, with nothing to refresh: as the merger writes a file or settles a block, the list and the file shown change. While a button's action runs, the button says so and the others wait. Your flai on the host needs to be as new as the dashboard for this page; with an older one, the page says to upgrade it.
+
+### Settle a block
+
+A block is a run of lines the merge dropped, or a conflict, that you and the merger finish together, as on a code review page. Click a block's heading to fold it open or closed. An open block starts unfolded, and a settled one folded.
+
+Unfolded, a block shows the merger's note, then the three versions it came from: the base, as the old template had it; the new template's; and your project's. Under them are its buttons. Hold the pointer over a button to read what it does.
+
+- **Restore original** puts the dropped lines back in the file: your project's for a conflict or deep pink lines, and the new template's for red lines.
+- **Approve erasure** keeps the file as it is, without the dropped lines. On a conflict it says **Approve merge**, and keeps the merge as it is on disk.
+- **Discuss** opens the block's conversation with the merger. Write in the box and click **Send**. The merger answers in the conversation, and when it rewrites the block's lines, the file changes on the page, with nothing to refresh.
+
+A block you restore or approve, or the merger merges, is settled: it turns gold, its lines turn gold, and it folds closed. Its heading says the decision and who made it, such as Approved by alex. You can open it again and choose otherwise. A file whose blocks are all settled says **All blocks settled** in the list. Settling needs the `template-upgrade` host action, as accepting does. While it is off, the buttons are greyed out and the block says so; you can still read its conversation.
 
 ## License
 
