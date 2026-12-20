@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-20T00:48:05Z
+updated: 2026-12-20T00:48:18Z
 ---
 
 # Active streams
@@ -8,6 +8,7 @@ updated: 2026-12-20T00:48:05Z
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
 | [S-1014](S-1014.md) | Compare rework, lead time, and throughput in the weeks before and after the validating lane, and recommend keeping, changing, or dropping it | in-progress | agent-S-1014 | 2026-12-19T04:35:29Z |
+| [S-1018](S-1018.md) | A merger agent layers a project's own changes over the new template in an upgrade's worktree, block by block, and records how it settled each | in-progress | agent-S-1018 | 2026-12-20T00:48:18Z |
 
 ## Strategic agents
 

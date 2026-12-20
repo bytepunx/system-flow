@@ -2,9 +2,9 @@
 id: D-0690
 title: Two tasks that change one Go package go in different layers, since task sub-agents editing one package at once break each other's builds and collide on test helper names
 kind: decision
-sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013]
+sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016]
 topics: [planning, go, code]
-paths: [flai/internal/mcpserver, flai/internal/check, flai/internal/storygit, flai/internal/serve, flai/internal/kluster, flai/cmd, flai/internal/guard, flai/internal/hostapi]
+paths: [flai/internal/mcpserver, flai/internal/check, flai/internal/storygit, flai/internal/serve, flai/internal/kluster, flai/cmd, flai/internal/guard, flai/internal/hostapi, flai/internal/upgrade]
 date: 2026-11-29
 status: active
 absorbed_by: ""
@@ -143,4 +143,14 @@ its task so that the package's helpers do not collide.
 
 Naming each test helper after its task, as S-1013 did, is a concrete way to keep the helpers of one package's parallel tasks apart.
 
-Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013.
+S-1016 kept the planner's layer of two tasks of package `flai/internal/upgrade` together, from its narrative (`wip/archive/agents/S-1016.md`, Decisions):
+
+```text
+Kept the planner's plan: layer 1 holds T-4313 (base.go, the base rendered from
+the lock) and T-4314 (provenance.go, the merge and the classes), which share no
+path and read nothing of each other, so they run together.
+```
+
+Its narrative records no collision between them. So two new files of one package whose code does not call each other's are the lightest case for one layer.
+
+Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016.

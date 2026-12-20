@@ -3,15 +3,18 @@ id: S-1018
 type: story
 nature: feature
 title: A merger agent layers a project's own changes over the new template in an upgrade's worktree, block by block, and records how it settled each
-status: ready
+status: in-progress
 parent: E-0042
 owner: alex
 created: 2026-12-19T19:38:44Z
-updated: 2026-12-20T00:48:05Z
+updated: 2026-12-20T00:48:18Z
 transitions:
   - to: ready
     at: 2026-12-19T19:53:18Z
     by: alex
+  - to: in-progress
+    at: 2026-12-20T00:48:18Z
+    by: agent-S-1018
 tags: [cli, template, agents]
 topics: [template, cli, go, strategic-agents]
 touches: [flai/internal/upgrade/resolve.go, flai/internal/upgrade/resolve_test.go, flai/cmd/upgrade_resolve.go, flai/cmd/upgrade_resolve_test.go, template/root/design/workflows/roles/merger.md, design/workflows/roles/merger.md, flai/internal/roles/baseline/merger.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, template/CHANGELOG.md, flai/internal/roles/baseline.go, flai/internal/roles/roles.go, flai/internal/conventions/conventions.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/cmd/guard.go, flai/internal/serve/role.go, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/hostapi/writes_actions.go, flai/cmd/serve_actions.go, flai/cmd/serve_actions_test.go, docs/operators/settings.md, docs/operators/index.md, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md, design/system/strategic-agents.md]

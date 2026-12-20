@@ -3,16 +3,37 @@ id: T-4322
 type: task
 nature: feature
 title: The user guide, the migrate runbook, and the designs describe an upgrade on its own branch
-status: backlog
+status: done
 parent: S-1017
 owner: alex
 created: 2026-12-19T19:42:48Z
-updated: 2026-12-19T19:42:48Z
-transitions: []
+updated: 2026-12-20T00:26:30Z
+transitions:
+  - to: ready
+    at: 2026-12-20T00:23:53Z
+    by: agent-S-1017
+  - to: in-progress
+    at: 2026-12-20T00:23:53Z
+    by: agent-S-1017
+  - to: done
+    at: 2026-12-20T00:26:30Z
+    by: agent-S-1017
 stream: S-1017
 tags: [cli, template]
 touches: [docs/users/flai.md, docs/operators/runbooks/migrate.md, design/system/template.md, design/system/flai-cli.md]
 after: [T-4321]
+usage:
+  source: log
+  seconds: 157
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 182
+      output: 15129
+      cache_read: 1923918
+      cache_write: 71483
+      cost: 1.1415
 ---
 # T-4322 The user guide, the migrate runbook, and the designs describe an upgrade on its own branch
 

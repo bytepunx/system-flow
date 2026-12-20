@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 577.3145
-accrued_seconds: 97072
-tasks_completed: 427
-last_run: 2026-12-19T20:55:51Z
+accrued_cost: 578.6337
+accrued_seconds: 97316
+tasks_completed: 428
+last_run: 2026-12-19T23:12:44Z
 ---
 
 # Curator activity
@@ -3426,3 +3426,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0430, D-0433, D-0538, D-0591, D-0612, D-0776
 - Seconds: 50
 - Cost: 0.6760 USD, estimated
+
+### 2026-12-19T23:12:44Z
+
+- Summary: Wrote no new entries. Merged S-1016 into D-0683 (with I-0504), D-0690 and D-0554, and closed an unclosed code fence in D-0554. Absorbed none, and `flai digest compact` compacted none (it updated one entry's citers). The template design already covers S-1016's other five decisions.
+- Trigger: accepted S-1016
+- Items: D-0554, D-0683, D-0690, D-0776
+- Seconds: 244
+- Cost: 1.3192 USD, estimated

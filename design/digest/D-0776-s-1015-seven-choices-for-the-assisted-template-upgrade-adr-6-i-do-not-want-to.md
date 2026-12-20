@@ -9,7 +9,7 @@ date: 2026-12-19
 status: absorbed
 absorbed_by: "design/adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md#2-the-three-versions-and-the-merge-base"
 asked_again: []
-cited: []
+cited: [S-1016]
 ---
 
 # D-0776 S-1015: seven choices for the assisted template upgrade ADR: 6 - I do not want to see every line/block as different when there are bound to be matching contents between a project and new template's…

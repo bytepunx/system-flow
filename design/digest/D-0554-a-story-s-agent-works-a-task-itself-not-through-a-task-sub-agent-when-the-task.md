@@ -2,7 +2,7 @@
 id: D-0554
 title: A story's agent works a task itself, not through a task sub-agent, when the task is a few lines in a file it has already read, since a hand-off would cost more reading than the edit
 kind: decision
-sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969, S-0970, S-0971, S-0973, S-0972, S-0974, S-0975, S-0977, S-0976, S-0979, S-0988, S-0990, S-0996]
+sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969, S-0970, S-0971, S-0973, S-0972, S-0974, S-0975, S-0977, S-0976, S-0979, S-0988, S-0990, S-0996, S-1016]
 topics: [delegation, code, testing]
 paths: [design/conventions/delegation.md]
 date: 2026-11-10
@@ -144,6 +144,7 @@ S-0988, which added `flai touches suggest --refs` (I-0469) in five tasks of four
 
 ```text
 T-4188 and T-4189 are worked by the story's agent directly, being short and sequential in code already read; T-4190 and T-4191 go to task sub-agents in one layer.
+```
 
 S-0990, a remediation of I-0471 in five tasks of four layers, wrote its ADR task itself, as S-0910 did, from its Decisions (`wip/archive/agents/S-0990.md`):
 
@@ -151,4 +152,10 @@ S-0990, a remediation of I-0471 in five tasks of four layers, wrote its ADR task
 T-4177, the ADR, is written by the story's agent itself rather than a sub-agent: it is the story's decision, and it is short.
 ```
 
-Sources: S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969, S-0970, S-0971, S-0973, S-0972, S-0974, S-0975, S-0977, S-0976, S-0979, S-0988, S-0990 (`wip/archive/agents/<story>.md`, Decisions).
+S-1016, which added `flai upgrade diff`, wrote its last task, the documents, itself, from its Decisions (`wip/archive/agents/S-1016.md`):
+
+```text
+T-4317 was written by the story's agent, not a sub-agent: three short subsections faster to write than to brief.
+```
+
+Sources: S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969, S-0970, S-0971, S-0973, S-0972, S-0974, S-0975, S-0977, S-0976, S-0979, S-0988, S-0990, S-0996, S-1016 (`wip/archive/agents/<story>.md`, Decisions).

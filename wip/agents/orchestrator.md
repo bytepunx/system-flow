@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2525.0486
-accrued_seconds: 1628213
-tasks_completed: 5808
-last_run: 2026-12-19T23:07:49Z
+accrued_cost: 2525.9124
+accrued_seconds: 1628375
+tasks_completed: 5813
+last_run: 2026-12-20T00:47:37Z
 ---
 
 # Orchestrator activity
@@ -40697,6 +40697,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 28
 - Cost: 0.3475 USD, estimated
+
+### 2026-12-19T23:09:27Z
+
+- Summary: Published flai 1.130.0 → 1.131.0 (tag flai/v1.131.0, pushed), bundling S-1016; policy threshold met: count 1 at threshold 1, value 45.45 USD under 1000.
+- Items: S-1016
+- Seconds: 17
+- Cost: 0.0584 USD, estimated
+
+### 2026-12-19T23:09:53Z
+
+- Summary: I published flai 1.131.0, which carries S-1016.
+- Items: none
+- Seconds: 26
+- Cost: 0.1573 USD, estimated
+
+### 2026-12-20T00:46:40Z
+
+- Summary: Enqueued S-1017 in the merge queue, 1st and only enqueued, verified at 6a3dc6b (close-out passed every step at the branch head; verifier matched all 9 criteria to changed files). Value 54.55 USD/week; landing it unholds S-1018 and S-1019 in ready.
+- Items: S-1017
+- Seconds: 62
+- Cost: 0.4331 USD, estimated
+
+### 2026-12-20T00:47:03Z
+
+- Summary: ready-empty: promoted nothing. promote_candidates' only candidate, S-0241 (rank 1, 12.5/h wsjf), is blocked and its Notes forbid ready until a headless session offers forks; the operator moved it back to backlog, and TH-1165 already says so. The 5 ready stories are held on after S-1017 (now enqueued); E-0040's drafts lack a cost of delay value pending TH-1527.
+- Items: S-0241
+- Seconds: 23
+- Cost: 0.0000 USD
+
+### 2026-12-20T00:47:37Z
+
+- Summary: I've put S-1017 in the merge queue, and it has already moved on to the validating lane. I promoted nothing to ready.
+- Items: none
+- Seconds: 34
+- Cost: 0.2150 USD, estimated
 
 ## Refusals
 

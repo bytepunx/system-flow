@@ -3,16 +3,37 @@ id: T-4320
 type: task
 nature: feature
 title: Finishing a session commits on the upgrade branch and lands it on main with one summarising commit
-status: backlog
+status: done
 parent: S-1017
 owner: alex
 created: 2026-12-19T19:42:33Z
-updated: 2026-12-19T19:42:40Z
-transitions: []
+updated: 2026-12-20T00:01:46Z
+transitions:
+  - to: ready
+    at: 2026-12-19T23:24:01Z
+    by: agent-S-1017
+  - to: in-progress
+    at: 2026-12-19T23:24:01Z
+    by: agent-S-1017
+  - to: done
+    at: 2026-12-20T00:01:46Z
+    by: agent-S-1017
 stream: S-1017
 tags: [cli, template]
 touches: [flai/internal/upgrade/finish.go, flai/internal/upgrade/finish_test.go]
 after: [T-4318]
+usage:
+  source: log
+  seconds: 2265
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 414
+      output: 34441
+      cache_read: 4379706
+      cache_write: 162728
+      cost: 2.5985
 ---
 # T-4320 Finishing a session commits on the upgrade branch and lands it on main with one summarising commit
 

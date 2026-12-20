@@ -3,16 +3,37 @@ id: T-4319
 type: task
 nature: feature
 title: A session's status counts each file's classes, and a file is approved as it is on disk, one by one or all at once
-status: backlog
+status: done
 parent: S-1017
 owner: alex
 created: 2026-12-19T19:42:29Z
-updated: 2026-12-19T19:42:29Z
-transitions: []
+updated: 2026-12-20T00:01:25Z
+transitions:
+  - to: ready
+    at: 2026-12-19T23:24:01Z
+    by: agent-S-1017
+  - to: in-progress
+    at: 2026-12-19T23:24:01Z
+    by: agent-S-1017
+  - to: done
+    at: 2026-12-20T00:01:25Z
+    by: agent-S-1017
 stream: S-1017
 tags: [cli, template]
-touches: [flai/internal/upgrade/approve.go, flai/internal/upgrade/approve_test.go]
+touches: [flai/internal/upgrade/approve.go, flai/internal/upgrade/approve_test.go, flai/internal/upgrade/session.go]
 after: [T-4318]
+usage:
+  source: log
+  seconds: 2244
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 361
+      output: 30039
+      cache_read: 3819937
+      cache_write: 141930
+      cost: 2.2664
 ---
 # T-4319 A session's status counts each file's classes, and a file is approved as it is on disk, one by one or all at once
 
