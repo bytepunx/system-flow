@@ -3,10 +3,10 @@ id: S-1023
 type: story
 nature: remediation
 title: "The dashboard's Template upgrade page fails on every project: flai's upgrade host methods refuse the project field the dashboard adds to every call"
-status: validating
+status: done
 owner: alex
 created: 2026-12-20T12:13:25Z
-updated: 2026-12-20T13:33:36Z
+updated: 2026-12-20T13:34:16Z
 transitions:
   - to: ready
     at: 2026-12-20T12:31:03Z
@@ -20,6 +20,9 @@ transitions:
   - to: validating
     at: 2026-12-20T13:33:36Z
     by: flai
+  - to: done
+    at: 2026-12-20T13:34:16Z
+    by: orchestrator
 tags: []
 touches: [flai/internal/channel/channel.go, flai/internal/channel/channel_test.go, flai/internal/hostapi/upgrade_test.go, flai/internal/hostapi/settings_test.go, design/system/dashboard-host-channel.md, design/issues/I-0507-the-dashboard-s-template-upgrade-page-fails-on-every-project-flai-s-upgrade.md, design/issues/summary.md]
 agent:
@@ -128,3 +131,14 @@ Cost of delay value 37.50 USD a week stands as `flai cod` gives it from the oper
 
 No `after`: the story reads no other open story's output.
 - 2026-12-20T13:33:36Z: moved to validating: approved by orchestrator at 2026-12-20T13:32:55Z; flai serve pulled it into the validating lane validating, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 8a4e1e7d8f2cde727fde94b018f7d36838572b19
+- Lane: S-1023-20261220T133337Z
+- Enqueued verified: 8a4e1e7d8f2cde727fde94b018f7d36838572b19
+- At: 2026-12-20T13:34:16Z
+
+Verdict: accept. Both criteria met at 8a4e1e7; every changed file is within the story's touches; flai verify passed every step at the head.
+- 1: flai/internal/channel/channel.go, flai/internal/channel/channel_test.go, flai/internal/hostapi/upgrade_test.go, flai/internal/hostapi/settings_test.go, design/system/dashboard-host-channel.md
+- 2: design/issues/I-0507-the-dashboard-s-template-upgrade-page-fails-on-every-project-flai-s-upgrade.md, design/issues/summary.md
