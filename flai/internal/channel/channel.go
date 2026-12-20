@@ -849,23 +849,38 @@ func (c *Client) serveOnce(ctx context.Context, allow bool) error {
 
 // call finds the method and checks the project before anything runs.
 // project in a call's params is the channel's project key alone, which the
-// dashboard stamps on every call, so no method may take a parameter of that
-// name: it would get the key, not its own argument (I-0163).
+// dashboard stamps on every call. The channel checks it and then removes it
+// from the params before dispatch, so a method never sees it, one that
+// decodes strictly does not refuse it, and no method may take a parameter
+// of that name (I-0163, I-0507).
 func (c *Client) call(ctx context.Context, m message) (any, *Error) {
 	method, ok := c.Methods[m.Method]
 	if !ok {
 		return nil, &Error{Code: CodeMethodNotFound, Message: "flai offers no method " + m.Method}
 	}
-	var p struct {
-		Project string `json:"project"`
-	}
+	var obj map[string]json.RawMessage
+	var project string
 	if len(m.Params) > 0 {
-		if err := json.Unmarshal(m.Params, &p); err != nil {
+		if err := json.Unmarshal(m.Params, &obj); err != nil {
 			return nil, &Error{Code: CodeInvalidParams, Message: "params must be an object"}
 		}
+		if raw, ok := obj["project"]; ok {
+			if err := json.Unmarshal(raw, &project); err != nil {
+				return nil, &Error{Code: CodeInvalidParams, Message: "project must be a string"}
+			}
+		}
 	}
-	if p.Project != c.Project.Key {
-		return nil, &Error{Code: CodeUnknownProject, Message: fmt.Sprintf("this flai does not serve project %q on this connection", p.Project)}
+	if project != c.Project.Key {
+		return nil, &Error{Code: CodeUnknownProject, Message: fmt.Sprintf("this flai does not serve project %q on this connection", project)}
 	}
-	return method(ctx, c.Project, m.Params)
+	params := m.Params
+	if obj != nil {
+		delete(obj, "project")
+		out, err := json.Marshal(obj)
+		if err != nil {
+			return nil, &Error{Code: CodeInternal, Message: "params: " + err.Error()}
+		}
+		params = out
+	}
+	return method(ctx, c.Project, params)
 }

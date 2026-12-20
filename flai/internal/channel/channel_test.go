@@ -220,6 +220,34 @@ func TestHandshakeAndProjectInfo(t *testing.T) {
 	}
 }
 
+// I-0507: the channel removes project from a call's params once it has
+// checked it, so a method that decodes strictly does not refuse it.
+func TestTheMethodGetsTheParamsWithoutProject(t *testing.T) {
+	d := newFakeDashboard(t, "s3cret")
+	got := make(chan string, 1)
+	c := &Client{URL: d.srv.URL, Key: []byte("s3cret"), ReleaseKeys: d.keys, Project: project(t), Version: "test",
+		Methods: map[string]Method{"record": func(_ context.Context, _ Project, params json.RawMessage) (any, *Error) {
+			got <- string(params)
+			return "ok", nil
+		}}}
+	runClient(t, c)
+	conn := waitProven(t, d)
+	for i, tc := range []struct{ params, want string }{
+		{`{"project":"harbour","x":1}`, `{"x":1}`},
+		{`{"project":"harbour"}`, `{}`},
+	} {
+		if answer := d.ask(conn, fmt.Sprint(i+1), "record", tc.params); answer.Error != nil {
+			t.Fatalf("%s: %+v", tc.params, answer.Error)
+		}
+		if params := <-got; params != tc.want {
+			t.Errorf("%s: the method got %s, want %s", tc.params, params, tc.want)
+		}
+	}
+	if answer := d.ask(conn, "3", "record", `{"project":5}`); answer.Error == nil || answer.Error.Code != CodeInvalidParams {
+		t.Errorf("a project that is not a string: %+v", answer)
+	}
+}
+
 func TestAnImpostorGetsNothingAndIsNamed(t *testing.T) {
 	d := newFakeDashboard(t, "not-the-key")
 	c := startClient(t, d.srv.URL, "s3cret", project(t), d.keys)
