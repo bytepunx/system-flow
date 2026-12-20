@@ -1,13 +1,13 @@
 ---
 title: Strategic agents
-updated: 2026-12-17
+updated: 2026-12-20
 status: active
-topics: [planning, orchestration, analysis, assistant]
+topics: [planning, orchestration, analysis, assistant, template]
 ---
 
 # Strategic agents
 
-The planner, the orchestrator, the analyzer, and the curator are agents that work above a story (E-0016). What each does and never does is the convention [strategic-agents.md](../conventions/strategic-agents.md). This document is how flai runs them. The planner runs when the operator asks for it and, behind the `plan` host action, on its own. The orchestrator runs, one run per project at a time, while the `orchestrate` host action is on, for the reasons the project's events give, and ends ([ADR-0209](../adrs/0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md)). The analyzer runs, one per project at a time, behind the `analyze` host action, when the operator asks for it and on a schedule, and writes one report under `design/analysis/`. The curator runs, one per project at a time, behind the `curate` host action, when the operator asks for it, after each acceptance, and on a schedule, and keeps the digest through `flai digest` alone. A role a project defines in a role file of its own runs, one run per item at a time, behind the host action its file names, when the operator asks for it and on the events and schedules its trigger names (S-0418) ([A role a project defines](#a-role-a-project-defines-s-0417)). The operator's assistant, a fifth built-in role, runs one turn of a conversation for each message the operator sends, behind the `assistant` host action, as a child of the process that takes the message; it answers the operator and works no story ([The assistant](#the-assistant-s-0953)).
+The planner, the orchestrator, the analyzer, and the curator are agents that work above a story (E-0016). What each does and never does is the convention [strategic-agents.md](../conventions/strategic-agents.md). This document is how flai runs them. The planner runs when the operator asks for it and, behind the `plan` host action, on its own. The orchestrator runs, one run per project at a time, while the `orchestrate` host action is on, for the reasons the project's events give, and ends ([ADR-0209](../adrs/0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md)). The analyzer runs, one per project at a time, behind the `analyze` host action, when the operator asks for it and on a schedule, and writes one report under `design/analysis/`. The curator runs, one per project at a time, behind the `curate` host action, when the operator asks for it, after each acceptance, and on a schedule, and keeps the digest through `flai digest` alone. A role a project defines in a role file of its own runs, one run per item at a time, behind the host action its file names, when the operator asks for it and on the events and schedules its trigger names (S-0418) ([A role a project defines](#a-role-a-project-defines-s-0417)). The operator's assistant, a fifth built-in role, runs one turn of a conversation for each message the operator sends, behind the `assistant` host action, as a child of the process that takes the message; it answers the operator and works no story ([The assistant](#the-assistant-s-0953)). The merger, a sixth, runs once for each template upgrade session `flai upgrade start` opens, behind the `template-upgrade` host action, and carries the project's own changes over the new template in the session's worktree ([The merger](#the-merger-s-1018)).
 
 | Part | Planner | Orchestrator | Analyzer | Curator | Assistant |
 |------|---------|--------------|----------|---------|-----------|
@@ -20,7 +20,7 @@ The planner, the orchestrator, the analyzer, and the curator are agents that wor
 
 Each role is also written down as data: one file, `design/workflows/roles/<name>.md`, under the design folder's `workflows/` ([ADR-0207](../adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md), [repository-layout.md](repository-layout.md)). The ADR holds the fields, the triggers, the conditions, and the calls each permission gates; this section says how flai uses them.
 
-- **Where.** The template ships `planner.md`, `orchestrator.md`, `analyzer.md`, `curator.md`, and since S-0953 `assistant.md` ([The assistant](#the-assistant-s-0953)), and the folder's `README.md`, which lists them. A role file the template does not ship is the project's own. `roles.Load` in `flai/internal/roles` reads every `*.md` in the folder but `README.md`.
+- **Where.** The template ships `planner.md`, `orchestrator.md`, `analyzer.md`, `curator.md`, and since S-0953 `assistant.md` ([The assistant](#the-assistant-s-0953)), and since S-1018 `merger.md` ([The merger](#the-merger-s-1018)), and the folder's `README.md`, which lists them. A role file the template does not ship is the project's own. `roles.Load` in `flai/internal/roles` reads every `*.md` in the folder but `README.md`.
 - **What it holds.** The front matter names the role (`name`, `role`), the fields of its harness definition (`definition`: `description`, `tools`, `model`), the host action that gates it (`action`), what starts it (`trigger`), the items a run takes (`item`), its `topics`, whether it may work a story (`works_story`), how its usage is charged (`charge`), and the calls the guard allows it beyond the reads every agent has: flai's MCP tools (`tools`), flai's commands (`commands`), the folders it may edit (`files`), `permissions`, and what one run is told (`start`). The body is the definition's prompt, with the baseline marker; a project adds its own below it.
 - **Its indicator (S-0874, [ADR-0340](../adrs/0340-a-role-file-may-name-an-indicator-a-hue-and-an-icon-from-vocabularies-flai.md)).** The optional `indicator` says how the dashboard shows a run of the role under way on an item: `{hue: <hue>, icon: <icon>, label: <words>}`. The hue is one of `roles.IndicatorHues` and the icon one of `roles.IndicatorIcons`, the lists the roles [README](../workflows/roles/README.md#the-indicator) gives; the label is the words a screen reader and a tooltip give, such as `planning`. The baseline planner names `{hue: blue, icon: brain, label: planning}`; the other baseline roles name none. `agent.status` carries it on the role's entry under `roles` as `indicator`, null when the file names none (`serve.RoleStates`, `hostapi.RoleState`); a built-in role whose file names none takes the baseline's, as the next `flai upgrade` would write it (`hostapi.ProjectRoles`, S-0875). A role a project defines adds its own indicator here, with no change to flai or the dashboard.
 - **Its charge (S-0425).** Strategic usage is per role ([ADR-0249](../adrs/0249-strategic-usage-is-per-role-a-role-s-activity-is-charged-by-its-role-file-s.md), [metrics.md](metrics.md#strategic-usage)). A role's activity is charged, under the role's name in `usage.strategic`, by the rule its file names in `charge`: `item`, to the item its run was started for and the items above it; `named`, evenly to the epics, stories, and tasks its entry names and the items above them; `issues`, evenly to the issues its entry names; `none`, to nothing. The baseline files give the planner `item`, the orchestrator `named`, the analyzer `issues`, and the curator `none`, and a built-in role with no file keeps that rule. What no item or issue takes stays in the role's project strategic total, which `flai stats` reports per role.
@@ -1346,3 +1346,78 @@ A watch in flai serve (`assistantWatch`) reads the project's `assistant` runs in
 - The reply is appended when the turn ends, not as it is written.
 - A turn does not wait for the operator. It ends with its question, and the next message starts the turn that goes on.
 - `manage_deployments` through the MCP tools asks flai serve, which holds the request to the `kluster` and `checks` host actions. `flai kluster deploy` without `--job` runs in the assistant's shell as it does in the operator's, and asks for neither.
+
+## The merger (S-1018)
+
+The merger carries a project's own changes over the new template in a template upgrade session's worktree, block by block, records how it settled each block, and ends (S-1018, [ADR-0398](../adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md) §4). It is the sixth built-in role, `merger`, verb `merge`. A session is what `flai upgrade start` opens ([template.md](template.md#the-upgrade-session)). Start applies the new template in the worktree as `flai upgrade --replace-all` does and layers nothing back, so each place where the project had changed a file is a block. The merger rewrites the worktree's files so that the project's intent holds over the new template, and leaves to the operator each block only they can settle. The operator reviews its merge, approves each file, and finishes the session. The merger commits, approves, finishes, and abandons nothing, writes no work item or thread, and charges nothing.
+
+### The merger's role file
+
+Its role file is `design/workflows/roles/merger.md`. flai carries its baseline in `flai/internal/roles/baseline/`, the template ships it, and this repository keeps a copy, as for the assistant ([Its role file](#its-role-file)). The project's copy holds it, or flai's baseline copy when the project lacks one or it does not parse (`roles.Builtin`). `flai upgrade` brings the file to a project that lacks it.
+
+| Field | Value |
+|-------|-------|
+| `action` | `template-upgrade` |
+| `trigger` | `[asked]`: a session starts it, and nothing else |
+| `item`, `works_story`, `charge` | `none`, `false`, `none` |
+| `topics` | `[template]` |
+| `start` | names the worktree, has it prime with role `merge` and run `flai upgrade status --json`, merge each file block by block and record each block, and end with a one-line summary that names the files it merged and the blocks it left open |
+| `definition.tools` | `Read`, `Grep`, `Glob`, `Edit`, `Write`, `Bash`, and flai's MCP tools `prime`, `doc_get`, `doc_search`, and `activity_log` |
+| `tools` | `activity_log` |
+| `commands` | `flai upgrade status`, `flai upgrade resolve` |
+| `files` | `.flai-cache/upgrade/worktree/` |
+| `permissions` | none |
+
+No convention names the role: like the assistant's, it is in neither `conventions.Roles` nor `conventions.StrategicRoles`, and `flai prime --role merge` takes it from its role file.
+
+### What starts the merger
+
+A watch per served project in `flai serve` (`mergerWatch`, `internal/serve/merger.go`) reads the main checkout's `.flai-cache/upgrade/session.json` every 2 seconds. While the `template-upgrade` host action is on for the project and a session is open, it starts the merger once for that session, with the trigger `asked`, since the session's start is what asks for it. A session is told from another by its branch and its `started_at`. A merger run recorded that started in the session's second or later holds off a second start, whoever started it, so a restart of `flai serve` does not start it again. While the action is off the watch starts nothing; a session still open when the action is turned on is merged then. Without `flai serve`, or with the action off, the session works without the merger, and the operator settles every block.
+
+The checks (`mergerCheck`) refuse a start, saying why:
+
+- while the `template-upgrade` action is off for the project;
+- while no template upgrade session is open;
+- while a merger runs for the project, naming it: one merger runs per project at a time;
+- while `roles.merger.agent` has `enabled: false`;
+- when nothing can start its agent, such as the `command` harness with no command set.
+
+A refusal is logged once in flai serve's log, and the watch tries again at its next look. A start the host's budget state holds records nothing and is made at a later look ([flai-cli.md](flai-cli.md#the-hosts-budget-state)). `serve.Merge` makes the same checks for a run the operator asks for. No command or host method calls it yet, so a session's start is the one thing that starts the merger.
+
+### The merger's agent
+
+`roles.merger.agent` in `system-flow.yaml`, merged over the project's `agent` as a defined role's agent is (`Manifest.RoleAgent`, [A defined role's agent](#a-defined-roles-agent)), gives the merger's harness, model, config, and roles. With neither set, the host's command starts it, then flai's built-in `claude-code` ([ADR-0261](../adrs/0261-a-story-or-strategic-agent-that-names-no-harness-falls-back-after-the-project-s.md)). `flai manifest set roles.merger.agent.enabled false` turns it off.
+
+### How the merger runs
+
+The launcher starts it as it starts a defined role (`roleRun`), with its role file given as a built-in role's, so that it runs as its own definition.
+
+- **Where.** In the project's main checkout, as every strategic role's session runs. Its start prompt names the worktree, and its one `files` entry is the worktree's folder, so the guard's root and the role file's paths stay the main checkout's. What it writes in the worktree is left uncommitted there; `flai upgrade finish` commits it on the session's branch.
+- **As whom.** `FLAI_AGENT` is `merger`. The environment carries `FLAI_ROLE=merge`, `FLAI_SESSION`, and `FLAI_STARTED_BY=flai-serve`, and no `FLAI_ITEM` or `FLAI_STORY`. `roleEnv` refuses a merger request that names a story or an item.
+- **claude-code.** It runs with `--agent merger` over the definition flai generates from its role file, passed in `--agents`, and is told its file's start prompt, rendered by `harness.Prompt` over the run's fields with the project's `### Start prompt` additions ([Role files](#role-files-s-0414)).
+- **Not in a container.** The `container` harness refuses role `merge`, which is none of the strategic roles it runs, as it refuses the assistant's.
+
+The run is recorded in `serve/agents.json` under `roles`, by its name, `merger`, on no item, and settled and judged as a defined role's run is ([A defined role's run and how it ended](#a-defined-roles-run-and-how-it-ended)). Its log is `serve/agents/<key>-merger-<start>.log`. Each start, failure to start, and end is a journal entry under the `template-upgrade` action. Its activity is logged in `wip/agents/merger.md`, with the run's final line as the summary, and charges nothing.
+
+### How the merger records blocks
+
+The merger lists the session's files with `flai upgrade status --json` and takes each pending file whose class is `merge`, `replace`, or `conflict` and that has blocks. `flai upgrade status <path>` lists a file's blocks as `flai upgrade start` left it: each block's number, its kind, its base, template, and project text, and its decision. The blocks are classed from the three copies start kept under `.flai-cache/upgrade/base/`, `template/`, and `project/`, with the template's copy as the result, so a block's number never changes while the merger rewrites the worktree's file. The merger reads the three copies and the worktree's file, and rewrites the worktree's file so that the project's own changes, such as its build and test commands and its own text, hold over the new template, keeping the template's changes too.
+
+It records each block it settled with `flai upgrade resolve <path> <block> --note "<how>"`, which sets the block's decision to `merged`. A block where both sides changed the same lines in ways only the operator can choose between it leaves as the template has it, and records with `--open --note "<why>"`: the decision stays `open`, with the note. A block in a `.claude/` folder or a `.mcp.json` is always left open with a note. `resolve` writes the decision, its note, the agent, the time, and the block's hash under `decisions` in `session.json`; an empty note is refused, and a later resolve of the block replaces the earlier one ([template.md](template.md#the-upgrade-session)). The run ends when every block of every file has a decision or an open note.
+
+### What the merger leaves to the operator
+
+Committing, approving, finishing, and abandoning are the operator's. `flai upgrade status` shows how many blocks are open and merged per file, and `status <path>` shows each block's note, so the operator reviews the merge in the worktree, settles what is left open, approves each file as it is on disk, and finishes. `flai upgrade approve` does not hold back a file with an open block: it approves the file as it is on disk. A block has no conversation yet, and no command restores a block, approves its erasure, or says something to the merger on it (`flai upgrade block`, ADR-0398 §6), so the merger records a block it cannot settle with `--open` and its note, rather than saying why on the block's conversation as ADR-0398 §4 has it. No host method drives the session or asks for a merger run yet, so the dashboard cannot.
+
+### The merger's guard
+
+With `FLAI_ROLE=merge`, `flai guard` holds the session's own calls to the merger's role file, the project's or flai's baseline copy, as it holds a defined role, under the file's name.
+
+| Kind | Passes | Refused |
+|------|--------|---------|
+| File tools | `Edit` and `Write` on a file under `.flai-cache/upgrade/worktree/` | every other file, the session's state and the main checkout's files among them; a file in a `.git` or `.claude` folder, or a `.mcp.json`, below the worktree |
+| flai MCP tools | `prime`, `doc_get`, `doc_search`, and `activity_log` | every other tool, `item_edit` and `thread_open` among them |
+| flai commands | `flai upgrade status` and `flai upgrade resolve`, and flai's reads | `flai upgrade start`, `approve`, `finish`, and `abandon`, and every other command that writes |
+| git | the reads | `git commit`, `git push`, and every other git write |
+
+A shell command that writes a file is held to the worktree's folder, as `Edit` and `Write` are ([ADR-0351](../adrs/0351-flai-guard-holds-a-strategic-role-s-shell-command-to-the-folders-its-role-file.md)): a redirection into the worktree passes, and one into `session.json` or the worktree's `.mcp.json` is refused. The shield over `.git`, `.claude`, and `.mcp.json` below a `files` entry holds for every role's file, not only the merger's (`shieldedUnder`). Each refusal ends by telling the merger to edit only files in the worktree, never under `.claude/` or `.mcp.json`, to record each block with `flai upgrade resolve`, or with `--open --note` when only the operator can settle it, and that committing, approving, finishing, and abandoning are the operator's, citing the role file and ADR-0398. The guard roots the merger at the project's main checkout even when its session stands in the worktree, a linked worktree with a manifest of its own (`mergersProject`), so the worktree's copy of its role file, which it may edit, never holds it.

@@ -1,6 +1,6 @@
 ---
 title: flai CLI
-updated: 2026-12-19
+updated: 2026-12-20
 status: active
 ---
 
@@ -4546,7 +4546,10 @@ A file has a base only when the old template renders it to the hash the lock rec
 
 ```bash
 flai upgrade start                # the upgrade on its own branch and worktree; takes --ref, --template, and --var
-flai upgrade status               # each file with its status, its class, and its lines per class
+flai upgrade status               # each file with its status, its class, its lines per class, and its blocks open and merged
+flai upgrade status CLAUDE.md     # one file's blocks as start left it, each with its decision and note, then its lines on disk
+flai upgrade resolve CLAUDE.md 1 --note "kept the project's build line"   # record how a block was settled
+flai upgrade resolve Makefile 2 --open --note "both renamed the test target"   # leave a block open, saying why
 flai upgrade approve CLAUDE.md    # approve a file as it is in the worktree
 flai upgrade approve --all        # every pending file
 flai upgrade finish               # land the upgrade on main in one merge commit
@@ -4556,6 +4559,10 @@ flai upgrade abandon              # end the session and leave main as it was
 A session runs an upgrade without touching main until you finish it ([ADR-0398](../../design/adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md)). `flai upgrade start` refuses while a session is open or the main checkout has uncommitted files outside the folders flai writes, naming them. It cuts the branch `template-upgrade/v<to>` from main, adds its worktree at `.flai-cache/upgrade/worktree`, applies the new template there as `flai upgrade --replace-all` does, and commits that as the branch's first commit. Each file the upgrade changed starts pending. The session's state is `.flai-cache/upgrade/session.json`, and beside it are each file's base, new template, and project copies, under `base/`, `template/`, and `project/`; none of it is committed. Every subcommand works on the main checkout, from wherever in the repository you run it.
 
 The start takes the template's file wherever you had changed it, so settle what the project needs back in the worktree before you approve a file: `.flai-cache/upgrade/project/<path>` holds your file as main had it, and `flai upgrade diff <path>` in the main checkout shows each line's provenance. `flai upgrade approve` records a file as it is on disk; a file changed after its approval goes back to pending.
+
+Each place where the start took the template's text over yours is a block. `flai upgrade status <path>` lists a file's blocks as `flai upgrade start` left it: each block's number, its kind, its base, template, and project text, and its decision, then the file's lines as the worktree holds them now, each with its class. The blocks are classed from the copies start kept, so a block keeps its number however the worktree's file is rewritten. `flai upgrade resolve <path> <block> --note "<how>"` records a block as `merged`, with the note, who resolved it, and when, in `session.json`. With `--open` the block stays open, and the note says why it is left for you. An empty note is refused, and resolving a block again replaces its decision. A decision whose block no longer matches is listed by `status <path>` as stale and applied to no block. `flai upgrade status` counts each file's blocks open and merged, and the session's in its header.
+
+With the `template-upgrade` host action on, `flai serve` starts the merger, a built-in role, once for each session you start ([The template-upgrade host action](../operators/index.md#the-template-upgrade-host-action-the-merger-s-1018)). It reads each file's base, template, and project copies, rewrites the worktree's file so that your project's own changes, such as its build and test commands, hold over the new template, and records each block with `flai upgrade resolve`. It leaves open, with a note, each block where you and the template changed the same lines in ways only you can choose between, and every block in `.claude/` or `.mcp.json`. It edits only files in the worktree, and commits, approves, finishes, and abandons nothing: review its merge with `flai upgrade status <path>`, settle what it left open, then approve and finish. Its activity is in `wip/agents/merger.md`.
 
 `flai upgrade finish` refuses while a file is pending, naming it. It commits the worktree on the branch with the manifest's template fields and the lock, and merges main into the branch if main moved since the start; a path that conflicts goes back to pending, so resolve it in the worktree, approve it, and finish again. It runs `flai check --strict` on the worktree, then lands the branch with `git merge --no-ff` in one commit, `chore: upgrade the template from v<from> to v<to>`, whose body lists the paths added, merged, replaced, removed, and settled by hand; each `--trailer` ends it with a line. It removes the worktree and the branch, keeps the session in `.flai-cache/upgrade/finished/v<to>.json`, and pushes nothing. `flai upgrade abandon` removes the worktree, the branch, and the state, and changes nothing on main. `flai upgrade` with no subcommand upgrades the working tree in place, as above.
 
