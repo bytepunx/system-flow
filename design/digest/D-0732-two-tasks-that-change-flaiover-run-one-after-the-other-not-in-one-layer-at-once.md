@@ -2,7 +2,7 @@
 id: D-0732
 title: Two tasks that change flaiover run one after the other, not in one layer at once, since its vitest and svelte-check tiers run over the whole project and a sibling's half-done edit fails the other's tests
 kind: decision
-sources: [S-0921, S-0947, S-0949, S-0956, S-0955, S-1020]
+sources: [S-0921, S-0947, S-0949, S-0956, S-0955, S-1020, S-1022]
 topics: [planning, flaiover, sveltekit, code]
 paths: [flaiover/src]
 date: 2026-12-09
@@ -73,4 +73,15 @@ project. T-4333 composes the two components and T-4334 describes the page
 T-4333 builds.
 ```
 
-Sources: S-0921, S-0947, S-0949, S-0956, S-0955, S-1020.
+S-1022's agent kept its planner's chain on this entry: three flaiover tasks, each using the one before it (the types, then the component, then its placement on the page), then the docs task that describes the blocks the third builds. From S-1022's narrative (`wip/archive/agents/S-1022.md`, Decisions):
+
+```text
+Kept the planner's four tasks and their words, chained T-4340 → T-4341 →
+T-4342 → T-4343, one per layer, citing D-0732: T-4340, T-4341, and T-4342 all
+change flaiover, whose vitest and svelte-check tiers run over the whole
+project, and each uses the one before it (types, then the component, then its
+placement). T-4343 describes the blocks as T-4342 builds them, so it waits for
+it.
+```
+
+Sources: S-0921, S-0947, S-0949, S-0956, S-0955, S-1020, S-1022.
