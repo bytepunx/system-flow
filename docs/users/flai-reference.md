@@ -1,6 +1,6 @@
 ---
 title: flai command reference
-updated: 2026-12-19
+updated: 2026-12-20
 status: active
 ---
 
@@ -6629,6 +6629,8 @@ The difference: add new files, merge marker files (CLAUDE.md, conventions) above
 
 Each template variable is rendered with, in order: --var; the manifest's own field for project\_name, project\_key, description, owner, and repo\_url; the value system-flow.lock.yaml recorded; the template's default, named in the output when taken. A required variable with none of these is named and nothing is changed. --var re-applies the version the project is at.
 
+With no subcommand it upgrades in place, as above. Its subcommands start, status, approve, finish, and abandon run an upgrade as a session on a branch and worktree of its own instead, which lands on main in one merge commit once every file is approved (ADR-0398).
+
 Examples:
 
 ```bash
@@ -6656,7 +6658,55 @@ Flags:
 
 Subcommands:
 
+- [abandon](#flai-upgrade-abandon): End the template upgrade session without landing it
+- [approve](#flai-upgrade-approve): Approve files of the template upgrade as they are in its worktree
 - [diff](#flai-upgrade-diff): Show what a template upgrade would do to each file, line by line
+- [finish](#flai-upgrade-finish): Land the template upgrade on main once every file is approved
+- [start](#flai-upgrade-start): Start a template upgrade session on its own branch and worktree
+- [status](#flai-upgrade-status): Show the open template upgrade session and each file's status
+
+#### flai upgrade abandon
+
+End the template upgrade session without landing it.
+
+```text
+flai upgrade abandon
+```
+
+End the open template upgrade session without landing it, per ADR-0398 §7. It removes the upgrade's worktree and its branch, and deletes the session's state under .flai-cache/upgrade, all but the finished sessions kept for the record. Main and the main checkout's files are as they were.
+
+It works on the main checkout, from wherever in the repository it runs. With no session open it exits 1 saying so. It prints what it removed; --json prints the session it ended.
+
+Examples:
+
+```bash
+flai upgrade abandon
+```
+
+#### flai upgrade approve
+
+Approve files of the template upgrade as they are in its worktree.
+
+```text
+flai upgrade approve <path>... | --all [flags]
+```
+
+Approve each path of the open template upgrade session as the file is on disk in the upgrade's worktree, per ADR-0398 §5, recording its hash, who approved it, and when; --all approves every pending file. A path is given from the project's root, as flai upgrade status lists it; one the session does not hold is refused before anything is approved. A file changed on disk after its approval goes back to pending.
+
+It works on the main checkout, from wherever in the repository it runs. It prints the paths approved, or that none was pending. --json prints them as {"approved": [...]}.
+
+Examples:
+
+```bash
+flai upgrade approve CLAUDE.md design/conventions/git.md
+flai upgrade approve --all
+```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--all` | approve every pending file of the template upgrade |
 
 #### flai upgrade diff
 
@@ -6690,6 +6740,82 @@ Flags:
 | `--ref` string | template branch, tag, or commit to compare with; 1.0.60 matches v1.0.60 (default: the version flai upgrade would apply) |
 | `--template` string | template git URL or local directory (default: the manifest's template.repo) |
 | `--var` stringArray | set a template variable the manifest does not hold, name=value (repeatable), as flai upgrade takes it |
+
+#### flai upgrade finish
+
+Land the template upgrade on main once every file is approved.
+
+```text
+flai upgrade finish [flags]
+```
+
+Land the open template upgrade session on main, per ADR-0398 §7. It refuses while a file is pending, naming the files, after sending back to pending each approved file changed on disk since. It commits the worktree on the upgrade branch with the lock's applied time and the manifest's template fields, and merges main into the branch when main moved since the session started; a path that conflicts goes back to pending and it stops. It runs flai check --strict on the worktree and refuses on a finding that fails it.
+
+It merges the branch into main with --no-ff in the main checkout, in one commit whose subject is "chore: upgrade the template from v&lt;from&gt; to v&lt;to&gt;" and whose body lists the paths added, merged, replaced, removed, and settled by hand, ended by each --trailer. It then removes the worktree and the branch and keeps the session under .flai-cache/upgrade/finished/v&lt;to&gt;.json. It pushes nothing.
+
+It works on the main checkout, from wherever in the repository it runs. It prints the merge commit, its message, and the record's path. --json prints the same as an object.
+
+Examples:
+
+```bash
+flai upgrade finish
+flai upgrade finish --trailer "Co-Authored-By: Name <name@example.com>"
+```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--trailer` stringArray | trailer line that ends the merge commit's message (repeatable) |
+
+#### flai upgrade start
+
+Start a template upgrade session on its own branch and worktree.
+
+```text
+flai upgrade start [flags]
+```
+
+Start a template upgrade session, per ADR-0398. It resolves the version to apply as flai upgrade does, from --ref, --template, and system-flow.yaml, and refuses when the project is at that version already and no --var is given, and when the lock cannot be read.
+
+It works on the main checkout, from wherever in the repository it runs. It refuses while a session is open, and while the main checkout has uncommitted files outside the folders flai writes, naming them. It cuts the branch template-upgrade/v&lt;to&gt; from main's head commit, adds its worktree at .flai-cache/upgrade/worktree, applies the new template there as flai upgrade --replace-all --force applies it, with the lock and the manifest's template fields, and commits that on the branch. Main and the main checkout's files are not changed.
+
+It renders the old template again as the merge base, as flai upgrade diff does, and says whether it could, or why not. It prints the branch, the worktree, the versions, and each file the upgrade changed with its class, every one pending, then the next steps: flai upgrade status, approve, finish, or abandon. --json prints the session.
+
+Examples:
+
+```bash
+flai upgrade start
+flai upgrade start --ref 1.0.60
+flai upgrade start --var team=billing   # re-apply the version the project is at with a new value
+```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--ref` string | template branch, tag, or commit to apply, as flai upgrade takes it; 1.0.60 matches v1.0.60 (default: the version flai upgrade would apply) |
+| `--template` string | template git URL or local directory (default: the manifest's template.repo) |
+| `--var` stringArray | set a template variable the manifest does not hold, name=value (repeatable), as flai upgrade takes it; re-applies the version the project is at |
+
+#### flai upgrade status
+
+Show the open template upgrade session and each file's status.
+
+```text
+flai upgrade status
+```
+
+Show the template upgrade session open in the main checkout, per ADR-0398 §5 and §8: its versions, branch, and worktree, how many files are pending and approved, and each file with its status, its class from flai upgrade start, and its count of lines per class as the worktree holds it now. An approved file changed on disk since its approval goes back to pending first.
+
+It works on the main checkout, from wherever in the repository it runs. With no session open it exits 1 saying so. --json prints the same as an object.
+
+Examples:
+
+```bash
+flai upgrade status
+flai --json upgrade status
+```
 
 ### flai verify
 

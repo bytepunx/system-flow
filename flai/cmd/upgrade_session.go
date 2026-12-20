@@ -1,0 +1,417 @@
+package cmd
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"path/filepath"
+	"strings"
+
+	"github.com/spf13/cobra"
+
+	"github.com/bytepunx/system-flow/flai/internal/check"
+	"github.com/bytepunx/system-flow/flai/internal/template"
+	"github.com/bytepunx/system-flow/flai/internal/upgrade"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
+)
+
+// addUpgradeSessionCmds adds the subcommands of a template upgrade session
+// (ADR-0398 §8) to flai upgrade.
+func addUpgradeSessionCmds(c *cobra.Command, a *app) {
+	c.AddCommand(newUpgradeStartCmd(a), newUpgradeStatusCmd(a), newUpgradeApproveCmd(a), newUpgradeFinishCmd(a), newUpgradeAbandonCmd(a))
+}
+
+// sessionMain opens the project and answers its main checkout, where a
+// template upgrade session keeps its state, from wherever in the repository
+// flai runs: a story's worktree or the upgrade's own. what names the command
+// for the refusal when the main checkout is not here.
+func (a *app) sessionMain(what string) (*workitem.Repo, error) {
+	repo, err := a.project()
+	if err != nil {
+		return nil, err
+	}
+	if err := repo.RequireMain(what); err != nil {
+		return nil, err
+	}
+	return mainCheckoutRepo(repo)
+}
+
+// sessionRoot is the main checkout's root, as sessionMain finds it.
+func (a *app) sessionRoot(what string) (string, error) {
+	repo, err := a.sessionMain(what)
+	if err != nil {
+		return "", err
+	}
+	return repo.Root, nil
+}
+
+// sessionVersions names a session's versions, from and to.
+func sessionVersions(s *upgrade.Session) string {
+	return fmt.Sprintf("from %s to %s", s.From, s.To)
+}
+
+func newUpgradeStartCmd(a *app) *cobra.Command {
+	var tplRepo, ref string
+	var vars []string
+	c := &cobra.Command{
+		Use:   "start",
+		Short: "Start a template upgrade session on its own branch and worktree",
+		Long: `Start a template upgrade session, per ADR-0398. It resolves the version
+to apply as flai upgrade does, from --ref, --template, and system-flow.yaml,
+and refuses when the project is at that version already and no --var is
+given, and when the lock cannot be read.
+
+It works on the main checkout, from wherever in the repository it runs. It
+refuses while a session is open, and while the main checkout has uncommitted
+files outside the folders flai writes, naming them. It cuts the branch
+template-upgrade/v<to> from main's head commit, adds its worktree at
+.flai-cache/upgrade/worktree, applies the new template there as flai upgrade
+--replace-all --force applies it, with the lock and the manifest's template
+fields, and commits that on the branch. Main and the main checkout's files
+are not changed.
+
+It renders the old template again as the merge base, as flai upgrade diff
+does, and says whether it could, or why not. It prints the branch, the
+worktree, the versions, and each file the upgrade changed with its class,
+every one pending, then the next steps: flai upgrade status, approve, finish,
+or abandon. --json prints the session.`,
+		Example: `  flai upgrade start
+  flai upgrade start --ref 1.0.60
+  flai upgrade start --var team=billing   # re-apply the version the project is at with a new value`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			given, err := givenVars(vars)
+			if err != nil {
+				return err
+			}
+			main, err := a.sessionMain("flai upgrade start")
+			if err != nil {
+				return err
+			}
+			u, ok, err := a.resolveUpgradeIn(main, tplRepo, ref, false, false)
+			if err != nil || !ok {
+				return err
+			}
+			if !a.jsonOut {
+				fmt.Fprintf(a.out, "template %s at %s: %s\n", targetLabel(u.src), u.m.Version, u.target.Reason)
+			}
+			if u.m.Version == u.at && len(given) == 0 {
+				return fmt.Errorf("already at template %s: nothing to upgrade; --var re-applies it with a new value", u.m.Version)
+			}
+			if u.lkErr != nil {
+				return u.lkErr
+			}
+			opt, defaulted, err := u.options(given)
+			if err != nil {
+				return err
+			}
+			if !a.jsonOut {
+				for _, name := range defaulted {
+					fmt.Fprintf(a.out, "%s has no recorded value: rendering with its default %q (flai upgrade start --var %s=value sets it)\n", name, opt.Vars[name], name)
+				}
+			}
+			base, err := upgrade.RenderBase(a.runner, main.Root, a.templateCacheDir(), main.Manifest, u.lk)
+			if err != nil {
+				return err
+			}
+			now := a.now()
+			s, err := upgrade.Start(upgrade.StartOptions{
+				Runner:   a.runner,
+				Root:     main.Root,
+				Manifest: u.m,
+				Source:   u.src,
+				Options:  opt,
+				Lock:     u.lk,
+				From:     u.at,
+				Base:     base,
+				Vars:     lockVars(opt.Vars),
+				WriteFields: func(path string) error {
+					return writeTemplateFields(path, u.src, u.fields, u.m.Version, now)
+				},
+				By:  a.movedBy(""),
+				Now: now,
+			})
+			if err != nil {
+				return err
+			}
+			if a.jsonOut {
+				return a.printJSON(s)
+			}
+			printStarted(a.out, s, base)
+			return nil
+		},
+	}
+	f := c.Flags()
+	f.StringVar(&tplRepo, "template", "", "template git URL or local directory (default: the manifest's template.repo)")
+	f.StringVar(&ref, "ref", "", "template branch, tag, or commit to apply, as flai upgrade takes it; 1.0.60 matches v1.0.60 (default: the version flai upgrade would apply)")
+	f.StringArrayVar(&vars, "var", nil, "set a template variable the manifest does not hold, name=value (repeatable), as flai upgrade takes it; re-applies the version the project is at")
+	return c
+}
+
+// printStarted writes a session start opened: its branch, worktree,
+// versions, base, files, and the next steps.
+func printStarted(w io.Writer, s *upgrade.Session, base *upgrade.Base) {
+	fmt.Fprintf(w, "started a template upgrade %s\n", sessionVersions(s))
+	fmt.Fprintf(w, "branch:   %s\n", s.Branch)
+	fmt.Fprintf(w, "worktree: %s\n", s.Worktree)
+	fmt.Fprintf(w, "base:     %s\n", baseLabel(base))
+	if len(s.Files) == 0 {
+		fmt.Fprintln(w, "the upgrade changed no file")
+	} else {
+		fmt.Fprintf(w, "%d file(s), each pending:\n", len(s.Files))
+	}
+	for _, f := range s.Files {
+		fmt.Fprintf(w, "  %-9s %s\n", f.Class, f.Path)
+	}
+	fmt.Fprintln(w, "next:")
+	fmt.Fprintln(w, "  flai upgrade status              the files, their status, and their lines per class")
+	fmt.Fprintln(w, "  flai upgrade approve <path>...   approve files as they are in the worktree (--all for every pending one)")
+	fmt.Fprintln(w, "  flai upgrade finish              land the branch on main once every file is approved")
+	fmt.Fprintln(w, "  flai upgrade abandon             end the session without landing it")
+}
+
+func newUpgradeStatusCmd(a *app) *cobra.Command {
+	return &cobra.Command{
+		Use:   "status",
+		Short: "Show the open template upgrade session and each file's status",
+		Long: `Show the template upgrade session open in the main checkout, per ADR-0398
+§5 and §8: its versions, branch, and worktree, how many files are pending and
+approved, and each file with its status, its class from flai upgrade start,
+and its count of lines per class as the worktree holds it now. An approved
+file changed on disk since its approval goes back to pending first.
+
+It works on the main checkout, from wherever in the repository it runs. With
+no session open it exits 1 saying so. --json prints the same as an object.`,
+		Example: `  flai upgrade status
+  flai --json upgrade status`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			root, err := a.sessionRoot("flai upgrade status")
+			if err != nil {
+				return err
+			}
+			st, err := upgrade.StatusOf(root)
+			if err != nil {
+				return err
+			}
+			if a.jsonOut {
+				return a.printJSON(st)
+			}
+			printStatus(a.out, st)
+			return nil
+		},
+	}
+}
+
+// printStatus writes a session's header line and one line per file: its
+// status, class, path, and count of lines per class.
+func printStatus(w io.Writer, st *upgrade.Status) {
+	s := st.Session
+	fmt.Fprintf(w, "template upgrade %s on %s in %s: %d pending, %d approved\n", sessionVersions(s), s.Branch, s.Worktree, st.Pending, st.Approved)
+	width := 0
+	for _, f := range st.Files {
+		width = max(width, len(f.Path))
+	}
+	for _, f := range st.Files {
+		fmt.Fprintf(w, "  %-8s %-9s %-*s  %s\n", f.Status, f.Class, width, f.Path, countsLabel(f.Counts))
+	}
+}
+
+// upgradeApproveArgs checks that approve was given paths or --all, not both
+// and not neither.
+func upgradeApproveArgs(paths []string, all bool) error {
+	switch {
+	case all && len(paths) > 0:
+		return fmt.Errorf("approve in the template upgrade: give paths or --all, not both (%s); --all approves every pending file", strings.Join(paths, ", "))
+	case !all && len(paths) == 0:
+		return errors.New("approve in the template upgrade: give the paths to approve, as flai upgrade status lists them, or --all for every pending file")
+	}
+	return nil
+}
+
+func newUpgradeApproveCmd(a *app) *cobra.Command {
+	var all bool
+	c := &cobra.Command{
+		Use:   "approve <path>... | --all",
+		Short: "Approve files of the template upgrade as they are in its worktree",
+		Long: `Approve each path of the open template upgrade session as the file is on
+disk in the upgrade's worktree, per ADR-0398 §5, recording its hash, who
+approved it, and when; --all approves every pending file. A path is given
+from the project's root, as flai upgrade status lists it; one the session
+does not hold is refused before anything is approved. A file changed on disk
+after its approval goes back to pending.
+
+It works on the main checkout, from wherever in the repository it runs. It
+prints the paths approved, or that none was pending. --json prints them as
+{"approved": [...]}.`,
+		Example: `  flai upgrade approve CLAUDE.md design/conventions/git.md
+  flai upgrade approve --all`,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := upgradeApproveArgs(args, all); err != nil {
+				return err
+			}
+			root, err := a.sessionRoot("flai upgrade approve")
+			if err != nil {
+				return err
+			}
+			by, now := a.movedBy(""), a.now()
+			var approved []string
+			if all {
+				approved, err = upgrade.ApproveAll(root, by, now)
+			} else {
+				approved, err = upgrade.Approve(root, args, by, now)
+			}
+			if err != nil {
+				return err
+			}
+			if a.jsonOut {
+				return a.printJSON(map[string]any{"approved": approved})
+			}
+			if len(approved) == 0 {
+				fmt.Fprintln(a.out, "no file was pending: nothing approved")
+				return nil
+			}
+			fmt.Fprintf(a.out, "approved %d file(s):\n", len(approved))
+			for _, p := range approved {
+				fmt.Fprintf(a.out, "  %s\n", p)
+			}
+			return nil
+		},
+	}
+	c.Flags().BoolVar(&all, "all", false, "approve every pending file of the template upgrade")
+	return c
+}
+
+func newUpgradeFinishCmd(a *app) *cobra.Command {
+	var trailers []string
+	c := &cobra.Command{
+		Use:   "finish",
+		Short: "Land the template upgrade on main once every file is approved",
+		Long: `Land the open template upgrade session on main, per ADR-0398 §7. It
+refuses while a file is pending, naming the files, after sending back to
+pending each approved file changed on disk since. It commits the worktree on
+the upgrade branch with the lock's applied time and the manifest's template
+fields, and merges main into the branch when main moved since the session
+started; a path that conflicts goes back to pending and it stops. It runs
+flai check --strict on the worktree and refuses on a finding that fails it.
+
+It merges the branch into main with --no-ff in the main checkout, in one
+commit whose subject is "chore: upgrade the template from v<from> to v<to>"
+and whose body lists the paths added, merged, replaced, removed, and settled
+by hand, ended by each --trailer. It then removes the worktree and the
+branch and keeps the session under .flai-cache/upgrade/finished/v<to>.json.
+It pushes nothing.
+
+It works on the main checkout, from wherever in the repository it runs. It
+prints the merge commit, its message, and the record's path. --json prints
+the same as an object.`,
+		Example: `  flai upgrade finish
+  flai upgrade finish --trailer "Co-Authored-By: Name <name@example.com>"`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			root, err := a.sessionRoot("flai upgrade finish")
+			if err != nil {
+				return err
+			}
+			s, err := upgrade.Load(root)
+			if err != nil {
+				return err
+			}
+			now := a.now()
+			src := template.Source{Repo: s.Repo, Ref: s.Ref, Local: template.IsLocal(s.Repo)}
+			if src.Local {
+				src.Dir = s.Repo
+			}
+			f, err := upgrade.Finish(upgrade.FinishOptions{
+				Runner: a.runner,
+				Root:   root,
+				WriteFields: func(path string) error {
+					return writeTemplateFields(path, src, templateFields{}, s.To, now)
+				},
+				Check:    a.checkUpgradeWorktree,
+				Trailers: trailers,
+				By:       a.movedBy(""),
+				Now:      now,
+			})
+			var pending *upgrade.PendingError
+			if errors.As(err, &pending) {
+				return &exitError{code: 1, msg: pending.Error()}
+			}
+			if err != nil {
+				return err
+			}
+			if a.jsonOut {
+				return a.printJSON(f)
+			}
+			fmt.Fprintf(a.out, "landed the template upgrade %s on main as %s\n\n", sessionVersions(f.Session), f.Commit)
+			fmt.Fprintln(a.out, strings.TrimRight(f.Message, "\n"))
+			fmt.Fprintf(a.out, "\nrecord: %s\n", f.Record)
+			return nil
+		},
+	}
+	c.Flags().StringArrayVar(&trailers, "trailer", nil, "trailer line that ends the merge commit's message (repeatable)")
+	return c
+}
+
+// checkUpgradeWorktree runs flai check --strict on the project in the
+// template upgrade's worktree wt, in process, and answers an error naming
+// the findings that fail it.
+func (a *app) checkUpgradeWorktree(wt string) error {
+	repo, err := a.openProjectAt(wt, workitem.OpenUnchecked)
+	if err != nil {
+		return fmt.Errorf("open the project in %s to run flai check --strict: %w", wt, err)
+	}
+	res, err := check.RunScoped(repo, a.runner, a.now())
+	if err != nil {
+		return fmt.Errorf("run flai check --strict in %s: %w", wt, err)
+	}
+	if res.OK(true) {
+		return nil
+	}
+	const shown = 10
+	var lines []string
+	for _, f := range res.Findings {
+		if f.Outside || (f.Level != "error" && f.Level != "warning") {
+			continue
+		}
+		if len(lines) == shown {
+			lines = append(lines, "…")
+			break
+		}
+		lines = append(lines, fmt.Sprintf("%s:%d: %s: %s: %s", f.Path, f.Line, f.Level, f.Rule, f.Message))
+	}
+	return fmt.Errorf("flai check --strict finds %d error(s) and %d warning(s) (run it in %s for all of them):\n  %s", res.Errors, res.Warnings, filepath.Clean(wt), strings.Join(lines, "\n  "))
+}
+
+func newUpgradeAbandonCmd(a *app) *cobra.Command {
+	return &cobra.Command{
+		Use:   "abandon",
+		Short: "End the template upgrade session without landing it",
+		Long: `End the open template upgrade session without landing it, per ADR-0398
+§7. It removes the upgrade's worktree and its branch, and deletes the
+session's state under .flai-cache/upgrade, all but the finished sessions kept
+for the record. Main and the main checkout's files are as they were.
+
+It works on the main checkout, from wherever in the repository it runs. With
+no session open it exits 1 saying so. It prints what it removed; --json
+prints the session it ended.`,
+		Example: `  flai upgrade abandon`,
+		Args:    cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			root, err := a.sessionRoot("flai upgrade abandon")
+			if err != nil {
+				return err
+			}
+			s, err := upgrade.Abandon(a.runner, root)
+			if err != nil {
+				return err
+			}
+			if a.jsonOut {
+				return a.printJSON(s)
+			}
+			fmt.Fprintf(a.out, "abandoned the template upgrade %s, started %s by %s\n", sessionVersions(s), s.StartedAt, s.StartedBy)
+			fmt.Fprintf(a.out, "removed the branch %s, the worktree %s, and the session's state under %s (finished sessions kept); main is as it was\n", s.Branch, s.Worktree, filepath.Join(root, filepath.FromSlash(upgrade.Dir)))
+			return nil
+		},
+	}
+}

@@ -55,7 +55,12 @@ Each template variable is rendered with, in order: --var; the manifest's own
 field for project_name, project_key, description, owner, and repo_url; the
 value system-flow.lock.yaml recorded; the template's default, named in the
 output when taken. A required variable with none of these is named and
-nothing is changed. --var re-applies the version the project is at.`,
+nothing is changed. --var re-applies the version the project is at.
+
+With no subcommand it upgrades in place, as above. Its subcommands start,
+status, approve, finish, and abandon run an upgrade as a session on a branch
+and worktree of its own instead, which lands on main in one merge commit
+once every file is approved (ADR-0398).`,
 		Example: `  flai upgrade --dry-run
   flai upgrade
   flai upgrade --ref 1.0.60         # a chosen release, recorded in system-flow.yaml
@@ -220,6 +225,7 @@ nothing is changed. --var re-applies the version the project is at.`,
 	f.BoolVar(&relock, "relock", false, "record the current files at the template's version without changing them")
 	f.StringArrayVar(&vars, "var", nil, "set a template variable the manifest does not hold, name=value (repeatable); recorded in the lock")
 	c.AddCommand(newUpgradeDiffCmd(a))
+	addUpgradeSessionCmds(c, a)
 	return c
 }
 
@@ -248,6 +254,12 @@ func (a *app) resolveUpgrade(tplRepo, ref string, relock, dryRun bool) (u upgrad
 	if err != nil {
 		return u, false, err
 	}
+	return a.resolveUpgradeIn(repo, tplRepo, ref, relock, dryRun)
+}
+
+// resolveUpgradeIn is resolveUpgrade for the project repo, which a template
+// upgrade session gives as the main checkout.
+func (a *app) resolveUpgradeIn(repo *workitem.Repo, tplRepo, ref string, relock, dryRun bool) (u upgradeSource, ok bool, err error) {
 	mf := repo.Manifest
 	lk, lkErr := lock.Load(repo.Root)
 	if lkErr != nil {
