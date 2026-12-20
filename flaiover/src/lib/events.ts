@@ -27,11 +27,37 @@ export type Listener = {
 	/** A turn of the operator's assistant started, wrote more of its reply, or ended (flai serve's
 	 * `assistant`, ADR-0374 §3): `text`, sent with the step text, is the whole reply so far. */
 	assistant?: (conversation: string, step: AssistantStep, text?: string) => void;
+	/** The project's template upgrade session changed (flai serve's `upgrade`, ADR-0398): it
+	 * started, a file was written, approved, or had a block decided, or it finished or was abandoned. */
+	upgrade?: (notice: UpgradeNotice) => void;
 };
 
 /** The steps of an assistant turn a tab is told of. */
 export const ASSISTANT_STEPS = ['started', 'text', 'ended'] as const;
 export type AssistantStep = (typeof ASSISTANT_STEPS)[number];
+
+/** The steps of a template upgrade session a tab is told of. */
+export const UPGRADE_STEPS = [
+	'started',
+	'file',
+	'status',
+	'block',
+	'finished',
+	'abandoned'
+] as const;
+export type UpgradeStep = (typeof UPGRADE_STEPS)[number];
+
+/** A change to the template upgrade session: the version applied and the step, with the file's
+ * path for file, status, and block, its new status for status, and the block's number and decision
+ * for block. */
+export type UpgradeNotice = {
+	to: string;
+	step: UpgradeStep;
+	path?: string;
+	block?: number;
+	status?: string;
+	decision?: string;
+};
 
 /** The first wait before opening a dropped socket again, doubled after each drop until a `ready`. */
 export const RETRY_MS = 1000;
@@ -84,6 +110,10 @@ function receive(s: Stream, data: unknown) {
 		step?: unknown;
 		conversation?: unknown;
 		text?: unknown;
+		to?: unknown;
+		block?: unknown;
+		status?: unknown;
+		decision?: unknown;
 	};
 	try {
 		m = JSON.parse(text(data)) ?? {};
@@ -115,6 +145,15 @@ function receive(s: Stream, data: unknown) {
 		if (!conversation || !step) return;
 		const reply = typeof m.text === 'string' ? m.text : undefined;
 		for (const x of [...s.listeners]) x.assistant?.(conversation, step, reply);
+	} else if (m.type === 'upgrade') {
+		const step = UPGRADE_STEPS.find((st) => st === m.step);
+		if (!step) return;
+		const notice: UpgradeNotice = { to: text(m.to), step };
+		if (typeof m.path === 'string') notice.path = m.path;
+		if (typeof m.status === 'string') notice.status = m.status;
+		if (typeof m.decision === 'string') notice.decision = m.decision;
+		if (typeof m.block === 'number') notice.block = m.block;
+		for (const x of [...s.listeners]) x.upgrade?.(notice);
 	}
 }
 

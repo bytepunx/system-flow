@@ -171,6 +171,7 @@ describe('the nav rail (S-0458)', () => {
 			'File System',
 			'Projects',
 			'Harnesses',
+			'Template upgrade',
 			'Host'
 		]);
 		const host = pages('configuration').querySelector('[data-rail-page="host"]')!;
@@ -230,6 +231,7 @@ describe('the nav rail (S-0458)', () => {
 			'/settings/file-system?project=harbour',
 			'/settings/projects?project=harbour',
 			'/settings/harnesses?project=harbour',
+			'/template-upgrade?project=harbour',
 			'/host?project=harbour'
 		]);
 		expect(document.querySelector('[data-rail-license]')!.getAttribute('href')).toBe(

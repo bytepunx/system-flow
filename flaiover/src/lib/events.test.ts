@@ -118,6 +118,22 @@ describe('listen (S-0154, ADR-0182)', () => {
 		]);
 		stopE();
 
+		// ADR-0398: a template upgrade session's notice, with what its step carries; an unknown step is dropped
+		const notices: unknown[] = [];
+		const stopF = listen({ upgrade: (n) => notices.push(n) });
+		socket.emit({ type: 'upgrade', to: '1.2.0', step: 'started' });
+		const status = { step: 'status', path: 'CLAUDE.md', status: 'approved' };
+		const block = { step: 'block', path: 'a.md', block: 2, decision: 'merged' };
+		socket.emit({ type: 'upgrade', to: '1.2.0', ...status });
+		socket.emit({ type: 'upgrade', to: '1.2.0', ...block });
+		socket.emit({ type: 'upgrade', to: '1.2.0', step: 'paused' });
+		expect(notices).toEqual([
+			{ to: '1.2.0', step: 'started' },
+			{ to: '1.2.0', ...status },
+			{ to: '1.2.0', ...block }
+		]);
+		stopF();
+
 		stopA();
 		stopA(); // twice is once
 		expect(socket.closed).toBe(false);

@@ -7,6 +7,7 @@
 // agent images (S-0757) and its manual test tiers (S-0985).
 // The Flow group lists the Assistant page of the operator's conversations beneath Board (S-0955),
 // and the Issues page beneath the Inbox (S-0964), then the Formulas page (S-0984).
+// The Configuration group lists the Template upgrade page before Host (S-1020, ADR-0398 §8).
 import { resolve } from '$app/paths';
 import type { LucideIcon } from '@lucide/svelte';
 // Each icon by its own module, so dev and tests load the icons used and not the whole library.
@@ -26,6 +27,7 @@ import FolderKanbanIcon from '@lucide/svelte/icons/folder-kanban';
 import FolderTreeIcon from '@lucide/svelte/icons/folder-tree';
 import HammerIcon from '@lucide/svelte/icons/hammer';
 import InboxIcon from '@lucide/svelte/icons/inbox';
+import LayoutTemplateIcon from '@lucide/svelte/icons/layout-template';
 import MailIcon from '@lucide/svelte/icons/mail';
 import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
 import MicroscopeIcon from '@lucide/svelte/icons/microscope';
@@ -124,6 +126,7 @@ export type PageKey =
 	| 'file-system'
 	| 'projects'
 	| 'harnesses'
+	| 'template-upgrade'
 	| 'host'
 	/** The page of a role other than the orchestrator, the planner, and the analyzer (S-0420). */
 	| `role:${string}`;
@@ -414,8 +417,9 @@ export const SITE_MENU: MenuGroup[] = [
 		icon: SettingsIcon,
 		// The Configuration pages (S-0459, TH-0553), each a page of the settings below /settings; the
 		// settingspages slugs are their keys. /settings itself, which goes on to one of them, and an
-		// unknown page below it are in the group with no page. The Host page (S-0489) is the one page
-		// of the group that is not a settings page: it stays at /host, which the host-flai pill links.
+		// unknown page below it are in the group with no page. Two pages of the group are not settings
+		// pages: Template upgrade (S-1020) at /template-upgrade, and Host (S-0489), which stays at
+		// /host, which the host-flai pill links.
 		pages: [
 			{
 				key: 'features',
@@ -451,6 +455,15 @@ export const SITE_MENU: MenuGroup[] = [
 				icon: PlugIcon,
 				path: '/settings/harnesses',
 				href: resolve('/settings/[page]', { page: 'harnesses' })
+			},
+			// The project's template upgrade, a session from start to finish through flai under the
+			// template-upgrade host action (S-1020, ADR-0398).
+			{
+				key: 'template-upgrade',
+				label: 'Template upgrade',
+				icon: LayoutTemplateIcon,
+				path: '/template-upgrade',
+				href: resolve('/template-upgrade')
 			},
 			{ key: 'host', label: 'Host', icon: ServerIcon, path: '/host', href: resolve('/host') }
 		],

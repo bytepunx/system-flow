@@ -12,6 +12,7 @@ import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 import ContainerIcon from '@lucide/svelte/icons/container';
 import FlaskConicalIcon from '@lucide/svelte/icons/flask-conical';
 import InboxIcon from '@lucide/svelte/icons/inbox';
+import LayoutTemplateIcon from '@lucide/svelte/icons/layout-template';
 import ServerCogIcon from '@lucide/svelte/icons/server-cog';
 import RocketIcon from '@lucide/svelte/icons/rocket';
 import ShipWheelIcon from '@lucide/svelte/icons/ship-wheel';
@@ -40,7 +41,10 @@ describe('the nav rail (S-0458)', () => {
 			['Design', ['System', 'Components']],
 			['Ops', ['Klusters', 'Deployments', 'Agent images', 'Tests']],
 			['Documentation', ['System', 'Conventions', 'ADRs', 'Search']],
-			['Configuration', ['Features', 'Agents', 'File System', 'Projects', 'Harnesses', 'Host']]
+			[
+				'Configuration',
+				['Features', 'Agents', 'File System', 'Projects', 'Harnesses', 'Template upgrade', 'Host']
+			]
 		]);
 	});
 
@@ -87,6 +91,7 @@ describe('the nav rail (S-0458)', () => {
 				'/settings/file-system',
 				'/settings/projects',
 				'/settings/harnesses',
+				'/template-upgrade',
 				'/host'
 			]
 		]);
@@ -274,6 +279,25 @@ describe('the nav rail (S-0458)', () => {
 	it('places the Host page, which is not a settings page, in Configuration (S-0489)', () => {
 		expect(locate('/host')).toEqual({ group: 'configuration', page: 'host', child: null });
 		expect(locate('/hosts')).toEqual({ group: null, page: null, child: null });
+	});
+
+	it('places the Template upgrade page in Configuration, before Host (S-1020)', () => {
+		const configuration = SITE_MENU.find((g) => g.key === 'configuration')!;
+		const keys = configuration.pages.map((p) => p.key);
+		expect(keys.indexOf('template-upgrade')).toBe(keys.indexOf('host') - 1);
+		expect(configuration.pages[keys.indexOf('template-upgrade')]).toMatchObject({
+			key: 'template-upgrade',
+			label: 'Template upgrade',
+			icon: LayoutTemplateIcon,
+			path: '/template-upgrade',
+			href: '/template-upgrade'
+		});
+		expect(locate('/template-upgrade')).toEqual({
+			group: 'configuration',
+			page: 'template-upgrade',
+			child: null
+		});
+		expect(locate('/template-upgrades')).toEqual({ group: null, page: null, child: null });
 	});
 
 	it('places /settings, which goes on to a page, and an unknown page in Configuration only', () => {
