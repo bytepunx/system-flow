@@ -117,12 +117,12 @@ func TestResolveRecordsMergedWithItsNoteAndStatusShowsIt(t *testing.T) {
 		t.Errorf("block 2 is %s, want open", fb.Blocks[1].Decision)
 	}
 	for _, l := range fb.Lines {
-		if l.Number == 1 && l.Class != ClassProject {
-			t.Errorf("the merger's line on disk is %+v, want a project line", l)
+		if l.Number == 1 && l.Class != ClassSettled {
+			t.Errorf("the merger's line on disk is %+v, want a settled line of its merged block", l)
 		}
 	}
-	if fb.Counts[ClassProject] != 1 {
-		t.Errorf("the lines on disk count %v, want the merger's project line", fb.Counts)
+	if fb.Counts[ClassSettled] != 2 || fb.Counts[ClassProject] != 0 {
+		t.Errorf("the lines on disk count %v, want the merger's line and the template line it replaced settled", fb.Counts)
 	}
 
 	st, err := StatusOf(root)

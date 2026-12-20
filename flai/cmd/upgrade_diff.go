@@ -17,7 +17,7 @@ import (
 )
 
 // lineClasses is the order flai upgrade diff names the line classes in.
-var lineClasses = []string{upgrade.ClassTemplate, upgrade.ClassProject, upgrade.ClassConflict, upgrade.ClassProjectDropped, upgrade.ClassTemplateDropped}
+var lineClasses = []string{upgrade.ClassTemplate, upgrade.ClassProject, upgrade.ClassConflict, upgrade.ClassProjectDropped, upgrade.ClassTemplateDropped, upgrade.ClassSettled}
 
 func newUpgradeDiffCmd(a *app) *cobra.Command {
 	var tplRepo, ref string

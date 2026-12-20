@@ -79,8 +79,8 @@ func TestUpgradeResolveRecordsAndStatusShowsIt(t *testing.T) {
 		"blocks 0 open, 1 merged, as flai upgrade start left the file\n",
 		"\nblock 1: conflict, merged\n  base: (none)\n  template:\n    verbatim v2\n  project:\n    edited by the project\n  note: kept the project's first line\n  by ",
 		" at " + resolveAt + "\n",
-		"\nlines on disk: 1 template, 1 project, 1 template-dropped\n",
-		lineRow(upgrade.Line{Number: 1, Text: "edited by the project", Class: upgrade.ClassProject}) + "\n",
+		"\nlines on disk: 1 template, 2 settled\n",
+		lineRow(upgrade.Line{Number: 1, Text: "edited by the project", Class: upgrade.ClassSettled}) + "\n",
 		lineRow(upgrade.Line{Number: 2, Text: "the shared tail of the file", Class: upgrade.ClassTemplate}) + "\n",
 	} {
 		if !strings.Contains(out, want) {
@@ -92,7 +92,7 @@ func TestUpgradeResolveRecordsAndStatusShowsIt(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("upgrade status: %d %s", code, errOut)
 	}
-	if !strings.Contains(out, ": 1 pending, 0 approved; blocks 0 open, 1 merged\n") || !strings.Contains(out, "  pending  conflict  plain.txt  1 template, 1 project, 1 template-dropped; blocks 0 open, 1 merged\n") {
+	if !strings.Contains(out, ": 1 pending, 0 approved; blocks 0 open, 1 merged\n") || !strings.Contains(out, "  pending  conflict  plain.txt  1 template, 2 settled; blocks 0 open, 1 merged\n") {
 		t.Errorf("status lacks the block counts:\n%s", out)
 	}
 }

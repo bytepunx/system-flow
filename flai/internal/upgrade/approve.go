@@ -115,8 +115,9 @@ func diskProvenance(s *Session, f File, sd sides) (*Provenance, error) {
 
 // inspect reads f of s from the copies Start kept in the main checkout at
 // root and from the worktree: its status, its blocks as Start left it with
-// their decisions, the decisions that match none of them, and its lines on
-// disk.
+// their decisions and conversations, the decisions that match none of them,
+// and its lines on disk, those in the place of a settled block classed
+// settled.
 func inspect(root string, s *Session, f File) (*FileBlocks, error) {
 	sd, err := readSides(root, f)
 	if err != nil {
@@ -126,7 +127,12 @@ func inspect(root string, s *Session, f File) (*FileBlocks, error) {
 	if err != nil {
 		return nil, err
 	}
-	blocks, stale := startBlocks(s, f, sd)
+	start := startProvenance(sd)
+	blocks, stale, err := startBlocks(root, s, f, start)
+	if err != nil {
+		return nil, err
+	}
+	settle(start, disk, blocks)
 	lines := disk.Lines
 	if lines == nil {
 		lines = []Line{}

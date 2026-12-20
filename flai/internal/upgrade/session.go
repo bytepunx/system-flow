@@ -30,6 +30,10 @@ const (
 	TemplateDir = "template"            // each file as the new template renders it, at its path
 	ProjectDir  = "project"             // each file as main held it when the session started, at its path
 	FinishedDir = "finished"            // finished sessions, kept for the record
+
+	// ConversationsDir holds each block's conversation, one JSON line per
+	// message, at <file's path>/<block number>.jsonl.
+	ConversationsDir = "conversations"
 )
 
 // A file's approval status in a session (ADR-0398 §5).
@@ -39,10 +43,14 @@ const (
 )
 
 // A block's decision in a session (ADR-0398 §5): open until someone settles
-// it, merged once the merger has.
+// it, merged once the merger has, restored once the operator has put the
+// dropped side back, approved once the operator has approved it as it is on
+// disk.
 const (
-	DecisionOpen   = "open"
-	DecisionMerged = "merged"
+	DecisionOpen     = "open"
+	DecisionMerged   = "merged"
+	DecisionRestored = "restored"
+	DecisionApproved = "approved"
 )
 
 // BranchPrefix begins the name of every template upgrade branch.
@@ -83,7 +91,7 @@ type Decision struct {
 	Block    int    `json:"block"`    // the block's number among the file's blocks as Start left it, from 1
 	Kind     string `json:"kind"`     // the block's kind: conflict, project-dropped, or template-dropped
 	Hash     string `json:"hash"`     // BlockHash of the block decided, so that a decision never applies to another block
-	Decision string `json:"decision"` // DecisionOpen or DecisionMerged
+	Decision string `json:"decision"` // DecisionOpen, DecisionMerged, DecisionRestored, or DecisionApproved
 	Note     string `json:"note"`     // how it was settled, or why it was left to the operator
 	By       string `json:"by"`       // who decided
 	At       string `json:"at"`       // when, RFC3339 in UTC

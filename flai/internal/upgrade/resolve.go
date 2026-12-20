@@ -8,14 +8,16 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/lock"
 )
 
-// StartBlock is a block of a file as Start left the file, with its decision.
+// StartBlock is a block of a file as Start left the file, with its decision
+// and its conversation.
 type StartBlock struct {
 	Block
-	Hash     string `json:"hash"`     // BlockHash of the block
-	Decision string `json:"decision"` // DecisionOpen when none is recorded
-	Note     string `json:"note,omitempty"`
-	By       string `json:"by,omitempty"`
-	At       string `json:"at,omitempty"`
+	Hash         string    `json:"hash"`     // BlockHash of the block
+	Decision     string    `json:"decision"` // DecisionOpen when none is recorded
+	Note         string    `json:"note,omitempty"`
+	By           string    `json:"by,omitempty"`
+	At           string    `json:"at,omitempty"`
+	Conversation []Message `json:"conversation"` // what was said about the block, oldest first
 }
 
 // FileBlocks is one file of a session: its status, its blocks as Start left
@@ -42,18 +44,32 @@ func BlockHash(b Block) string {
 	return lock.Hash([]byte(sb.String()))
 }
 
-// startBlocks classes the file as Start left it, the new template's text, or
-// no text for a file the template removes, against the sides Start kept of
-// f, and answers its blocks with their decisions from s, and the decisions
-// on f whose block number it lacks or whose block's hash is not theirs.
-// Since it reads only the kept copies, a block's number never changes during
-// a session, however the worktree's file is rewritten.
-func startBlocks(s *Session, f File, sd sides) ([]StartBlock, []Decision) {
+// startProvenance classes the file as Start left it, the new template's
+// text, or no text for a file the template removes, against the sides Start
+// kept, and answers nil when Start kept no copy at all.
+func startProvenance(sd sides) *Provenance {
+	if sd.none() {
+		return nil
+	}
+	return Classify(sd.base, sd.hasBase, sd.template, sd.project, sd.template)
+}
+
+// startBlocks answers the blocks of start, f as Start left it, with their
+// decisions from s and their conversations from the main checkout at root,
+// and the decisions on f whose block number start lacks or whose block's
+// hash is not theirs. Since start is classed from the kept copies alone, a
+// block's number never changes during a session, however the worktree's
+// file is rewritten.
+func startBlocks(root string, s *Session, f File, start *Provenance) ([]StartBlock, []Decision, error) {
 	blocks := []StartBlock{}
 	matched := map[int]bool{}
-	if !sd.none() {
-		for _, b := range Classify(sd.base, sd.hasBase, sd.template, sd.project, sd.template).Blocks {
-			sb := StartBlock{Block: b, Hash: BlockHash(b), Decision: DecisionOpen}
+	if start != nil {
+		for _, b := range start.Blocks {
+			talk, err := Conversation(root, f.Path, b.ID)
+			if err != nil {
+				return nil, nil, err
+			}
+			sb := StartBlock{Block: b, Hash: BlockHash(b), Decision: DecisionOpen, Conversation: talk}
 			if d := s.Decision(f.Path, b.ID); d != nil && d.Hash == sb.Hash {
 				sb.Decision, sb.Note, sb.By, sb.At = d.Decision, d.Note, d.By, d.At
 				matched[b.ID] = true
@@ -67,10 +83,11 @@ func startBlocks(s *Session, f File, sd sides) ([]StartBlock, []Decision) {
 			stale = append(stale, d)
 		}
 	}
-	return blocks, stale
+	return blocks, stale, nil
 }
 
-// blockCounts counts blocks per decision, open and merged always present.
+// blockCounts counts blocks per decision, open and merged always present,
+// restored and approved only when a block has that decision.
 func blockCounts(blocks []StartBlock) map[string]int {
 	n := map[string]int{DecisionOpen: 0, DecisionMerged: 0}
 	for _, b := range blocks {
@@ -111,49 +128,11 @@ func Resolve(root, path string, n int, note string, open bool, by string, now ti
 	if note == "" {
 		return nil, fmt.Errorf("resolve block %d of %s in the template upgrade: the note is empty; say with --note how the block was settled, or, with --open, why it is left to the operator", n, path)
 	}
-	var out Decision
-	_, err := Update(root, func(s *Session) (bool, error) {
-		clean, err := sessionPath(s, path, "resolve a block of")
-		if err != nil {
-			return false, err
-		}
-		f := s.File(clean)
-		sd, err := readSides(root, *f)
-		if err != nil {
-			return false, err
-		}
-		blocks, _ := startBlocks(s, *f, sd)
-		var b *StartBlock
-		for i := range blocks {
-			if blocks[i].ID == n {
-				b = &blocks[i]
-			}
-		}
-		if b == nil {
-			if len(blocks) == 0 {
-				return false, fmt.Errorf("resolve block %d of %s in the template upgrade: the file has no blocks as flai upgrade start left it, so there is none to resolve; flai upgrade status %s shows the file", n, clean, clean)
-			}
-			return false, fmt.Errorf("resolve block %d of %s in the template upgrade: the file has blocks 1 to %d as flai upgrade start left it; flai upgrade status %s lists them", n, clean, len(blocks), clean)
-		}
-		decision := DecisionMerged
-		if open {
-			decision = DecisionOpen
-		}
-		out = Decision{
-			Path:     clean,
-			Block:    n,
-			Kind:     b.Kind,
-			Hash:     b.Hash,
-			Decision: decision,
-			Note:     note,
-			By:       by,
-			At:       now.UTC().Format(time.RFC3339),
-		}
-		s.Decide(out)
-		return true, nil
-	})
-	if err != nil {
-		return nil, err
+	decision := DecisionMerged
+	if open {
+		decision = DecisionOpen
 	}
-	return &out, nil
+	return decide(root, path, n, "resolve", func(_ *Session, l *located) (Decision, error) {
+		return l.decision(decision, note, by, now), nil
+	})
 }
