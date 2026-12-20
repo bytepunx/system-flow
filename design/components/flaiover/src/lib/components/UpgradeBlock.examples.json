@@ -1,0 +1,170 @@
+{
+  "examples": [
+    {
+      "name": "An open conflict",
+      "width": 640,
+      "props": {
+        "block": {
+          "id": 1,
+          "kind": "conflict",
+          "after": 4,
+          "base": [
+            "- Branch per task, named task/T-nnnn."
+          ],
+          "template": [
+            "- Branch per story, named story/S-nnnn.",
+            "- Rebase on main before the merge."
+          ],
+          "project": [
+            "- Branch per feature, named feature/<slug>."
+          ],
+          "hash": "9f2c41d07a3b",
+          "decision": "open",
+          "conversation": [],
+          "note": "Both sides renamed the branch: the new template per story, the project per feature."
+        }
+      }
+    },
+    {
+      "name": "An open block of the project's lines the merge dropped",
+      "width": 640,
+      "props": {
+        "block": {
+          "id": 2,
+          "kind": "project-dropped",
+          "after": 6,
+          "base": [],
+          "template": [],
+          "project": [
+            "- Squash a story's commits on merge."
+          ],
+          "hash": "51ab0e7c2d94",
+          "decision": "open",
+          "conversation": [],
+          "note": "The new template merges with a merge commit, so the project's squash rule no longer applies."
+        }
+      }
+    },
+    {
+      "name": "An open block of the new template's lines the merge dropped",
+      "width": 640,
+      "props": {
+        "block": {
+          "id": 3,
+          "kind": "template-dropped",
+          "after": 7,
+          "base": [],
+          "template": [
+            "- Push tags with the release."
+          ],
+          "project": [],
+          "hash": "c3e8f6a12b70",
+          "decision": "open",
+          "conversation": [],
+          "note": "The project pushes tags from CI, so the merge kept its own release section."
+        }
+      }
+    },
+    {
+      "name": "A conflict with its conversation with the merger",
+      "width": 640,
+      "props": {
+        "block": {
+          "id": 1,
+          "kind": "conflict",
+          "after": 4,
+          "base": [
+            "- Branch per task, named task/T-nnnn."
+          ],
+          "template": [
+            "- Branch per story, named story/S-nnnn.",
+            "- Rebase on main before the merge."
+          ],
+          "project": [
+            "- Branch per feature, named feature/<slug>."
+          ],
+          "hash": "9f2c41d07a3b",
+          "decision": "open",
+          "conversation": [
+            {
+              "author": "alex",
+              "at": "2026-12-20T09:00:00Z",
+              "text": "Why drop the feature branch? We name branches by feature."
+            },
+            {
+              "author": "merger",
+              "at": "2026-12-20T09:01:30Z",
+              "text": "The new template names a story's branch story/S-nnnn, and flai story start opens it. Restore the original to keep feature/<slug>, or approve the merge to follow the template."
+            }
+          ],
+          "note": "Both sides renamed the branch: the new template per story, the project per feature."
+        }
+      }
+    },
+    {
+      "name": "The template-upgrade host action off",
+      "width": 640,
+      "props": {
+        "block": {
+          "id": 1,
+          "kind": "conflict",
+          "after": 4,
+          "base": [
+            "- Branch per task, named task/T-nnnn."
+          ],
+          "template": [
+            "- Branch per story, named story/S-nnnn.",
+            "- Rebase on main before the merge."
+          ],
+          "project": [
+            "- Branch per feature, named feature/<slug>."
+          ],
+          "hash": "9f2c41d07a3b",
+          "decision": "open",
+          "conversation": [],
+          "note": "Both sides renamed the branch: the new template per story, the project per feature."
+        },
+        "hostActionOn": false,
+        "hostAction": "template-upgrade"
+      }
+    },
+    {
+      "name": "A settled block, approved, folded closed in gold",
+      "width": 640,
+      "props": {
+        "block": {
+          "id": 1,
+          "kind": "conflict",
+          "after": 4,
+          "base": [
+            "- Branch per task, named task/T-nnnn."
+          ],
+          "template": [
+            "- Branch per story, named story/S-nnnn.",
+            "- Rebase on main before the merge."
+          ],
+          "project": [
+            "- Branch per feature, named feature/<slug>."
+          ],
+          "hash": "9f2c41d07a3b",
+          "decision": "approved",
+          "conversation": [
+            {
+              "author": "alex",
+              "at": "2026-12-20T09:00:00Z",
+              "text": "Why drop the feature branch? We name branches by feature."
+            },
+            {
+              "author": "merger",
+              "at": "2026-12-20T09:01:30Z",
+              "text": "The new template names a story's branch story/S-nnnn, and flai story start opens it. Restore the original to keep feature/<slug>, or approve the merge to follow the template."
+            }
+          ],
+          "note": "Both sides renamed the branch: the new template per story, the project per feature.",
+          "by": "alex",
+          "at": "2026-12-20T09:05:12Z"
+        }
+      }
+    }
+  ]
+}
