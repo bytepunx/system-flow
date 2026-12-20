@@ -1,6 +1,6 @@
 ---
 title: flaiover dashboard
-updated: 2026-12-19
+updated: 2026-12-20
 status: active
 ---
 
@@ -41,7 +41,7 @@ The nav rail lists six groups. Each page is a section below.
 | Design | System (the [Design system](#design-system)), [Components](#components) |
 | Ops | [Klusters](#klusters), [Deployments](#deployments), [Agent images](#agent-images), [Tests](#tests) |
 | Documentation | System and Conventions, which open those folders in [Docs](#docs); [ADRs](#adrs); [Search](#search) |
-| Configuration | [Features](#features), [Agents](#agents), [File System](#file-system), [Projects](#projects), and [Harnesses](#harnesses), the five pages of the [Settings](#settings); then [Host](#host) |
+| Configuration | [Features](#features), [Agents](#agents), [File System](#file-system), [Projects](#projects), and [Harnesses](#harnesses), the five pages of the [Settings](#settings); then [Template upgrade](#template-upgrade) and [Host](#host) |
 
 Click a group to show or hide its pages. An open group's icon is coloured and a closed group's is grey. A closed group still shows its pages' numbers, so the Inbox count stands beside Flow. The page you are on is bold and coloured, and its group opens when you arrive. The browser remembers which groups you opened and closed. [License](#license) is at the foot of the rail. Under it are the versions running, one to a line: `flai`, the flai on the host that serves the dashboard, and `dashboard`, the dashboard itself. While no flai is connected only the dashboard's shows.
 
@@ -862,7 +862,7 @@ Each area has **Versions** beside its check, to go back to an earlier release or
 
 ## Settings
 
-The settings are five pages of the rail's Configuration group, which lists [Host](#host) after them. Together they show how flai on the host is set up for this project and, once the operator allows it, change it. Each page has its own address:
+The settings are five pages of the rail's Configuration group, which lists [Template upgrade](#template-upgrade) and [Host](#host) after them. Together they show how flai on the host is set up for this project and, once the operator allows it, change it. Each page has its own address:
 
 | Page | Address | Sections |
 |------|---------|----------|
@@ -984,6 +984,29 @@ Right-click a tile, long-press it on a phone or tablet, or press its **⋯** but
 Add, Clone, Enable, Disable, and Delete change this project's list alone. Save and Back to the defaults change this project's entry, which no other project reads ([ADR-0261](../../design/adrs/0261-a-story-or-strategic-agent-that-names-no-harness-falls-back-after-the-project-s.md)); tick **Save for every project on this host** above the rail to change the host-wide entry instead, which every project with none of its own reads. Every change needs the `settings` host action, `flai serve enable settings` for this project, and `flai serve enable settings --all-projects` for every project. While it is off, the page says so and names the command, the rail offers no menu, and Add harness, Save, and Back to the defaults cannot be pressed. Test is a read and works either way. When flai refuses a change, its reason shows beside the field it names, and the marked field's tab says `(fix)`.
 
 Below the harnesses is the host's command, for agents whose harness falls back to it: the name its agents work as and the command, one argument a line, with **Save** and **Remove the command**, and beside each whether the value is this project's, every project's, or not set. The keys behind each field are in the [settings index](../operators/settings.md#flai-configuration).
+
+## Template upgrade
+
+Template upgrade upgrades the project to a newer version of its template. The upgrade runs on a branch and worktree of its own, and main does not change until you finish it ([An upgrade on its own branch](flai.md#an-upgrade-on-its-own-branch)). Find it in the rail's Configuration group, before Host, at `/template-upgrade`.
+
+The page shows the template version the project is at, and the newest the template offers. When flai cannot tell the newest, it says why. You can read the page at any time; starting, accepting, finishing, and abandoning need the `template-upgrade` host action.
+
+1. **Turn on the host action.** On the [Features](#features) page, tick `template-upgrade` under Host actions; or on the host, run `flai serve enable template-upgrade` in the project. With it on, `flai serve` also starts the merger for each upgrade you start: an agent that carries your project's own changes back over the new template, block by block ([The template-upgrade host action](../operators/index.md#the-template-upgrade-host-action-the-merger-s-1018)). If you start an upgrade while the action is off, the page says so, links Features, and names the command.
+2. **Start.** Click **Start template upgrade**. It is greyed out while the project is already at the newest. flai applies the new template on the upgrade's branch, and the page lists every file the upgrade changes.
+3. **Read the files.** The files are listed at the left, or above the file on a phone, in folders as a file explorer shows them; click a folder to fold it. Each file says whether it is **Pending** or **Approved**, and shows an icon for each kind of line it holds. The top of the list counts the files pending and approved. Click a file to show it beside the list. The page opens on the first pending file.
+4. **Read the colours.** Each line of the file shown has its number, an icon, and its text in a colour, as the legend above the lines says. Hold the pointer over an icon to read what it means.
+   - **Blue**, a template icon: from the new template, and your project had not changed it.
+   - **Green**, a person with a pen: your project's own, kept.
+   - **Deep pink**, a person with a minus: your project's own, which the merge dropped.
+   - **Red**, a file with a minus: the new template's, which the merge dropped.
+   - **Orange**, a warning triangle: a conflict, where your project and the template both changed the same lines, which no one has settled.
+   - **Gold**, a double tick: in a block that has a decision, such as one the merger settled.
+5. **Look at the blocks.** Dropped lines and conflicts stand in boxed blocks at their place in the file, each with its number, what it is, and its decision. A conflict shows the new template's lines and your project's under them. A block turns gold once it is decided, with the merger's note on how it settled it. A line marked **moved** is a template line your project keeps at another place.
+6. **Accept the files.** Click **Accept** above a file to approve it as it is now. Click **Accept all** to approve every pending file at once. Accepting a file with an open block keeps the file as it is, so the lines the merge dropped stay out of it. A file that changes after you accept it goes back to pending.
+7. **Finish.** **Finish** works once every file is approved. It lands the upgrade on main in one merge commit, and the page names the commit. It can take some minutes, since flai checks the project first. When flai refuses, the page shows why, such as a file that went back to pending.
+8. **Or abandon.** **Abandon** ends the upgrade without landing it. The page asks first, since every approval and decision is lost, and main stays as it was.
+
+The page follows the upgrade as it goes, with nothing to refresh: as the merger writes a file or settles a block, the list and the file shown change. While a button's action runs, the button says so and the others wait. Your flai on the host needs to be as new as the dashboard for this page; with an older one, the page says to upgrade it.
 
 ## License
 
