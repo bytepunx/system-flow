@@ -6,6 +6,14 @@ import type { Agent } from '$lib/agent';
 import type { CostOfDelay, Forecast } from '$lib/planning';
 import { planFrom, type FlaiPlan, type TaskPlan } from '$lib/taskplan';
 import type { ExpectedCost } from '$lib/usage';
+import type {
+	UpgradeAction,
+	UpgradeApproved,
+	UpgradeFile,
+	UpgradeFinished,
+	UpgradeSession,
+	UpgradeStatus
+} from '$lib/upgrade';
 import type { Waiver } from '$lib/waivers';
 import { posix, resolve } from 'node:path';
 import { EventEmitter } from 'node:events';
@@ -1329,6 +1337,62 @@ export class Repo extends EventEmitter {
 	}
 
 	/**
+	 * The project's template upgrade, flai's upgrade.status (S-1019, ADR-0398 §8): the version it is
+	 * at, the newest the template offers, and the open session with its files, or none. A read under
+	 * no host action, asked afresh each time: it lists the template's tags, and may send an approved
+	 * file changed on disk back to pending.
+	 */
+	async upgradeStatus(): Promise<UpgradeStatus> {
+		return upgraded('show the template upgrade', () => this.ask<UpgradeStatus>('upgrade.status'));
+	}
+
+	/** One file of the open template upgrade, flai's upgrade.file: its lines with their classes and its blocks. */
+	async upgradeFile(path: string): Promise<UpgradeFile> {
+		return upgraded(`show ${path} of the template upgrade`, () =>
+			this.ask<UpgradeFile>('upgrade.file', { path })
+		);
+	}
+
+	/**
+	 * Start a template upgrade session, flai's upgrade.start under the template-upgrade host action:
+	 * the template rendered twice and merged on a branch and worktree of its own, which can take
+	 * minutes, so the write waits as long as flai lets it run.
+	 */
+	async upgradeStart(p: UpgradeStartParams = {}): Promise<UpgradeSession> {
+		const { data } = await upgraded('start a template upgrade', () =>
+			this.write<UpgradeSession>('upgrade.start', p, { timeoutMs: UPGRADE_LONG_WRITE })
+		);
+		return data;
+	}
+
+	/** Approve files of the template upgrade as they are on disk, or all pending, flai's upgrade.approve. */
+	async upgradeApprove(p: UpgradeApproveParams): Promise<UpgradeApproved> {
+		const { data } = await upgraded('approve files of the template upgrade', () =>
+			this.write<UpgradeApproved>('upgrade.approve', p)
+		);
+		return data;
+	}
+
+	/**
+	 * Land the template upgrade on main, flai's upgrade.finish under the template-upgrade host action:
+	 * it runs flai check --strict on the worktree and merges, so the write waits as upgradeStart does.
+	 */
+	async upgradeFinish(p: UpgradeFinishParams = {}): Promise<UpgradeFinished> {
+		const { data } = await upgraded('finish the template upgrade', () =>
+			this.write<UpgradeFinished>('upgrade.finish', p, { timeoutMs: UPGRADE_LONG_WRITE })
+		);
+		return data;
+	}
+
+	/** End the template upgrade without landing it, flai's upgrade.abandon: main is as it was. */
+	async upgradeAbandon(): Promise<UpgradeSession> {
+		const { data } = await upgraded('abandon the template upgrade', () =>
+			this.write<UpgradeSession>('upgrade.abandon')
+		);
+		return data;
+	}
+
+	/**
 	 * Listen for flai's word that a file changed, and for its return: a flai that comes back may have
 	 * missed changes, so everything asked is forgotten and open pages are told to look again.
 	 */
@@ -1511,6 +1575,88 @@ export function klusterLogParam(query: URLSearchParams): KlusterLogTarget {
 			`offset must be a whole number of bytes, 0 or more, not ${JSON.stringify(raw)}`
 		);
 	return { namespace, step, offset: Number(raw) };
+}
+
+/**
+ * How long upgrade.start and upgrade.finish may take: flai runs each detached from the request for
+ * up to 15 minutes (hostapi's upgradeLongWrite), rendering the template twice or checking and merging.
+ */
+const UPGRADE_LONG_WRITE = 15 * 60 * 1000;
+
+/** upgrade.start's params: the template version to apply and its variables, name=value each. */
+export type UpgradeStartParams = { ref?: string; vars?: string[] };
+/** upgrade.approve's params: the paths to approve, or all for every pending file. */
+export type UpgradeApproveParams = { paths: string[] } | { all: true };
+/** upgrade.finish's params: lines to end the merge commit with, beside the dashboard's own. */
+export type UpgradeFinishParams = { trailers?: string[] };
+
+/** A template upgrade write POST /api/upgrade asks for, with its params. */
+export type UpgradeRequest =
+	| { action: 'start'; params: UpgradeStartParams }
+	| { action: 'approve'; params: UpgradeApproveParams }
+	| { action: 'finish'; params: UpgradeFinishParams }
+	| { action: 'abandon' };
+
+/** Whether v is a list of strings. */
+const strings = (v: unknown): v is string[] =>
+	Array.isArray(v) && v.every((s) => typeof s === 'string');
+
+/**
+ * The template upgrade write a POST /api/upgrade body asks for (S-1020): action start, approve,
+ * finish, or abandon, with start's ref and vars, approve's paths or all, and finish's trailers, each
+ * of its type, else 400 before flai is asked. What a value means, a ref or a path the session holds,
+ * is flai's to check.
+ */
+export function upgradeRequest(body: unknown): UpgradeRequest {
+	const b = (body ?? {}) as Record<string, unknown>;
+	const action = b.action as UpgradeAction;
+	switch (action) {
+		case 'start': {
+			if (b.ref !== undefined && typeof b.ref !== 'string')
+				throw new RepoError(400, 'ref must be a template version such as 1.0.60, or left out');
+			if (b.vars !== undefined && !strings(b.vars))
+				throw new RepoError(400, 'vars must be a list of template variables, name=value each');
+			const params: UpgradeStartParams = {};
+			if (b.ref) params.ref = b.ref as string;
+			if (b.vars) params.vars = b.vars as string[];
+			return { action, params };
+		}
+		case 'approve': {
+			if (b.all === true && b.paths === undefined) return { action, params: { all: true } };
+			if (!b.all && strings(b.paths) && b.paths.length > 0)
+				return { action, params: { paths: b.paths } };
+			throw new RepoError(
+				400,
+				'give paths, the files to approve as GET /api/upgrade lists them, or all true for every pending file, not both'
+			);
+		}
+		case 'finish': {
+			if (b.trailers !== undefined && !strings(b.trailers))
+				throw new RepoError(
+					400,
+					'trailers must be a list of lines such as Key: value, or left out'
+				);
+			return { action, params: b.trailers ? { trailers: b.trailers } : {} };
+		}
+		case 'abandon':
+			return { action };
+		default:
+			throw new RepoError(
+				400,
+				`action must be start, approve, finish, or abandon, not ${JSON.stringify(b.action ?? null)}`
+			);
+	}
+}
+
+/** The file GET /api/upgrade/file reads, from its query's path, else 400 before flai is asked. */
+export function upgradePathParam(query: URLSearchParams): string {
+	const path = query.get('path');
+	if (!path)
+		throw new RepoError(
+			400,
+			'path must be a file of the template upgrade, as GET /api/upgrade lists it'
+		);
+	return path;
 }
 
 export function klusterStoryParam(value: unknown): string {
