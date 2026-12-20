@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { HUES } from './indicators';
+import { LINE_CLASSES } from './upgrade';
 
 function lum(hex: string): number {
 	const c = hex.replace('#', '');
@@ -76,6 +77,16 @@ const shownPairs: [string, string][] = natures.flatMap((n): [string, string][] =
 const hues = [...HUES];
 const dotPairs: [string, string][] = hues.map((h): [string, string] => [`on-dot-${h}`, `dot-${h}`]);
 
+// A template upgrade's line classes (S-1020, ADR-0398 §3): each line, its icon, and its block's
+// lines are text in their class's colour on the ground, the file view's surface, and the raised
+// fill, and no two classes share a colour.
+const upgradeClasses = [...LINE_CLASSES];
+const upgradePairs: [string, string][] = upgradeClasses.flatMap((c): [string, string][] => [
+	[`upgrade-${c}`, 'ground'],
+	[`upgrade-${c}`, 'surface'],
+	[`upgrade-${c}`, 'raised']
+]);
+
 describe.each([
 	['light', light],
 	['dark', dark]
@@ -101,7 +112,8 @@ describe.each([
 			...natures.map((n) => `nature-${n}`),
 			...natures.map((n) => `nature-${n}-shown`),
 			...types.map((t) => `type-${t}`),
-			...hues.flatMap((h) => [`dot-${h}`, `on-dot-${h}`])
+			...hues.flatMap((h) => [`dot-${h}`, `on-dot-${h}`]),
+			...upgradeClasses.map((c) => `upgrade-${c}`)
 		]) {
 			expect(t[k], k).toMatch(/^#[0-9a-f]{6}$/);
 		}
@@ -131,6 +143,12 @@ describe.each([
 	});
 	it('gives every indicator hue a dot of its own', () => {
 		expect(new Set(hues.map((h) => t[`dot-${h}`])).size).toBe(hues.length);
+	});
+	it.each(upgradePairs)('%s on %s reads at AA (4.5:1) in a template upgrade file', (fg, bg) => {
+		expect(contrast(t[fg], t[bg])).toBeGreaterThanOrEqual(4.5);
+	});
+	it('gives every template upgrade line class a colour of its own', () => {
+		expect(new Set(upgradeClasses.map((c) => t[`upgrade-${c}`])).size).toBe(upgradeClasses.length);
 	});
 });
 

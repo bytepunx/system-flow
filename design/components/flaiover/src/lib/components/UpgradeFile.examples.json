@@ -1,0 +1,352 @@
+{
+  "examples": [
+    {
+      "name": "Every class: template, moved, project, an open conflict, and both kinds of dropped lines",
+      "width": 760,
+      "props": {
+        "file": {
+          "path": "design/conventions/git.md",
+          "class": "merge",
+          "status": "pending",
+          "counts": {
+            "template": 3,
+            "project": 1,
+            "conflict": 2,
+            "project-dropped": 1,
+            "template-dropped": 1
+          },
+          "block_counts": {
+            "open": 3,
+            "merged": 0
+          },
+          "lines": [
+            {
+              "number": 1,
+              "text": "# Git",
+              "class": "template"
+            },
+            {
+              "number": 2,
+              "text": "",
+              "class": "template"
+            },
+            {
+              "number": 3,
+              "text": "- Commit small, often, and alone.",
+              "class": "template",
+              "moved": true
+            },
+            {
+              "number": 4,
+              "text": "- Sign every commit with the project's key.",
+              "class": "project"
+            },
+            {
+              "number": 5,
+              "text": "- Branch per story, named story/S-nnnn.",
+              "class": "conflict",
+              "block": 1
+            },
+            {
+              "number": 6,
+              "text": "- Rebase on main before the merge.",
+              "class": "conflict",
+              "block": 1
+            },
+            {
+              "text": "- Squash a story's commits on merge.",
+              "class": "project-dropped",
+              "block": 2
+            },
+            {
+              "number": 7,
+              "text": "- Tag each release.",
+              "class": "template"
+            },
+            {
+              "text": "- Push tags with the release.",
+              "class": "template-dropped",
+              "block": 3
+            }
+          ],
+          "blocks": [
+            {
+              "id": 1,
+              "kind": "conflict",
+              "after": 4,
+              "base": [
+                "- Branch per task."
+              ],
+              "template": [
+                "- Branch per story, named story/S-nnnn.",
+                "- Rebase on main before the merge."
+              ],
+              "project": [
+                "- Branch per feature, named feat/<slug>."
+              ],
+              "hash": "3f1c",
+              "decision": "open"
+            },
+            {
+              "id": 2,
+              "kind": "project-dropped",
+              "after": 6,
+              "base": [],
+              "template": [],
+              "project": [
+                "- Squash a story's commits on merge."
+              ],
+              "hash": "9a20",
+              "decision": "open"
+            },
+            {
+              "id": 3,
+              "kind": "template-dropped",
+              "after": 7,
+              "base": [],
+              "template": [
+                "- Push tags with the release."
+              ],
+              "project": [],
+              "hash": "c47e",
+              "decision": "open"
+            }
+          ],
+          "stale": []
+        }
+      }
+    },
+    {
+      "name": "A conflict block, in the dark theme",
+      "theme": "dark",
+      "width": 640,
+      "props": {
+        "file": {
+          "path": "CLAUDE.md",
+          "class": "merge",
+          "status": "pending",
+          "counts": {
+            "template": 2,
+            "conflict": 1
+          },
+          "block_counts": {
+            "open": 1,
+            "merged": 0
+          },
+          "lines": [
+            {
+              "number": 1,
+              "text": "# system-flow",
+              "class": "template"
+            },
+            {
+              "number": 2,
+              "text": "",
+              "class": "template"
+            },
+            {
+              "number": 3,
+              "text": "Read design/conventions/README.md first.",
+              "class": "conflict",
+              "block": 1
+            }
+          ],
+          "blocks": [
+            {
+              "id": 1,
+              "kind": "conflict",
+              "after": 2,
+              "base": [
+                "Read the conventions first."
+              ],
+              "template": [
+                "Read design/conventions/README.md first."
+              ],
+              "project": [
+                "Read the conventions, then wip/agents/index.md."
+              ],
+              "hash": "11ab",
+              "decision": "open"
+            }
+          ],
+          "stale": []
+        }
+      }
+    },
+    {
+      "name": "Dropped blocks: the project's lines and the template's",
+      "width": 640,
+      "props": {
+        "file": {
+          "path": "design/conventions/code-quality.md",
+          "class": "merge",
+          "status": "pending",
+          "counts": {
+            "template": 2,
+            "project-dropped": 2,
+            "template-dropped": 1
+          },
+          "block_counts": {
+            "open": 2,
+            "merged": 0
+          },
+          "lines": [
+            {
+              "number": 1,
+              "text": "# Code quality",
+              "class": "template"
+            },
+            {
+              "text": "- Go: standard library testing only.",
+              "class": "project-dropped",
+              "block": 1
+            },
+            {
+              "text": "- golangci-lint v2.",
+              "class": "project-dropped",
+              "block": 1
+            },
+            {
+              "number": 2,
+              "text": "- Lint clean.",
+              "class": "template"
+            },
+            {
+              "text": "- Report test results as they are.",
+              "class": "template-dropped",
+              "block": 2
+            }
+          ],
+          "blocks": [
+            {
+              "id": 1,
+              "kind": "project-dropped",
+              "after": 1,
+              "base": [],
+              "template": [],
+              "project": [
+                "- Go: standard library testing only.",
+                "- golangci-lint v2."
+              ],
+              "hash": "5d02",
+              "decision": "open"
+            },
+            {
+              "id": 2,
+              "kind": "template-dropped",
+              "after": 2,
+              "base": [],
+              "template": [
+                "- Report test results as they are."
+              ],
+              "project": [],
+              "hash": "77e1",
+              "decision": "open"
+            }
+          ],
+          "stale": []
+        }
+      }
+    },
+    {
+      "name": "Settled blocks: one merged by the merger, one whose erasure is approved, the file approved",
+      "width": 640,
+      "props": {
+        "file": {
+          "path": "design/conventions/git.md",
+          "class": "merge",
+          "status": "approved",
+          "approved_by": "alex",
+          "approved_at": "2026-12-19T20:14:02Z",
+          "counts": {
+            "template": 2,
+            "project": 1,
+            "template-dropped": 1
+          },
+          "block_counts": {
+            "open": 0,
+            "merged": 1,
+            "erased": 1
+          },
+          "lines": [
+            {
+              "number": 1,
+              "text": "# Git",
+              "class": "template"
+            },
+            {
+              "number": 2,
+              "text": "- Branch per story or feature, named story/S-nnnn.",
+              "class": "project"
+            },
+            {
+              "number": 3,
+              "text": "- Tag each release.",
+              "class": "template"
+            },
+            {
+              "text": "- Push tags with the release.",
+              "class": "template-dropped",
+              "block": 1
+            }
+          ],
+          "blocks": [
+            {
+              "id": 1,
+              "kind": "conflict",
+              "after": 1,
+              "base": [
+                "- Branch per task."
+              ],
+              "template": [
+                "- Branch per story, named story/S-nnnn."
+              ],
+              "project": [
+                "- Branch per feature, named feat/<slug>."
+              ],
+              "hash": "3f1c",
+              "decision": "merged",
+              "note": "Kept the template's naming and the project's feature branches in one rule.",
+              "by": "merger",
+              "at": "2026-12-19T20:11:40Z"
+            },
+            {
+              "id": 2,
+              "kind": "template-dropped",
+              "after": 3,
+              "base": [],
+              "template": [
+                "- Push tags with the release."
+              ],
+              "project": [],
+              "hash": "c47e",
+              "decision": "erased",
+              "by": "alex",
+              "at": "2026-12-19T20:13:10Z"
+            }
+          ],
+          "stale": []
+        }
+      }
+    },
+    {
+      "name": "A file the upgrade removes: no lines on disk",
+      "width": 480,
+      "props": {
+        "file": {
+          "path": "scripts/old-check.sh",
+          "class": "remove",
+          "status": "pending",
+          "counts": {},
+          "block_counts": {
+            "open": 0,
+            "merged": 0
+          },
+          "lines": [],
+          "blocks": [],
+          "stale": []
+        }
+      }
+    }
+  ]
+}

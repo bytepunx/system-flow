@@ -68,6 +68,15 @@
 	--t-type-epic: #8f7fd6;
 	--t-type-story: #4fb0c8;
 	--t-type-task: #b3a392;
+	/* A template upgrade's line classes (S-1020, ADR-0398 §3): contrast blue, green, deep pink,
+	   red, orange, and gold, each read as text at 4.5:1 or more on the ground, the surface, and
+	   the raised fill, which theme.test.ts checks. An icon beside each line says the class too. */
+	--t-upgrade-template: #1d4ed8;
+	--t-upgrade-project: #166534;
+	--t-upgrade-project-dropped: #b3136e;
+	--t-upgrade-template-dropped: #c01530;
+	--t-upgrade-conflict: #a84300;
+	--t-upgrade-settled: #7a6200;
 }
 [data-theme='dark'] {
 	color-scheme: dark;
@@ -122,6 +131,12 @@
 	--t-type-epic: #a99be0;
 	--t-type-story: #7cc4d6;
 	--t-type-task: #c9bcae;
+	--t-upgrade-template: #60a5fa;
+	--t-upgrade-project: #4ade80;
+	--t-upgrade-project-dropped: #f472c4;
+	--t-upgrade-template-dropped: #f87171;
+	--t-upgrade-conflict: #fb923c;
+	--t-upgrade-settled: #facc15;
 }
 
 @theme inline {
@@ -176,6 +191,12 @@
 	--color-type-epic: var(--t-type-epic);
 	--color-type-story: var(--t-type-story);
 	--color-type-task: var(--t-type-task);
+	--color-upgrade-template: var(--t-upgrade-template);
+	--color-upgrade-project: var(--t-upgrade-project);
+	--color-upgrade-project-dropped: var(--t-upgrade-project-dropped);
+	--color-upgrade-template-dropped: var(--t-upgrade-template-dropped);
+	--color-upgrade-conflict: var(--t-upgrade-conflict);
+	--color-upgrade-settled: var(--t-upgrade-settled);
 }
 
 /* Rendered markdown wears the same tokens. */
