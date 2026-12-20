@@ -58,7 +58,7 @@ output when taken. A required variable with none of these is named and
 nothing is changed. --var re-applies the version the project is at.
 
 With no subcommand it upgrades in place, as above. Its subcommands start,
-status, approve, finish, and abandon run an upgrade as a session on a branch
+status, approve, block, finish, and abandon run an upgrade as a session on a branch
 and worktree of its own instead, which lands on main in one merge commit
 once every file is approved (ADR-0398).`,
 		Example: `  flai upgrade --dry-run

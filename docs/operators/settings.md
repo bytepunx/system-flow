@@ -444,6 +444,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--allow-unsigned` | [flai dashboard](../users/flai-reference.md#flai-dashboard) |
 | `--api` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness) |
 | `--apply` | [flai order](../users/flai-reference.md#flai-order), [flai release](../users/flai-reference.md#flai-release) |
+| `--approve` | [flai upgrade block](../users/flai-reference.md#flai-upgrade-block) |
 | `--as-acceptance` | [flai verify](../users/flai-reference.md#flai-verify) |
 | `--asked-again` | [flai digest edit](../users/flai-reference.md#flai-digest-edit) |
 | `--at` | [flai test](../users/flai-reference.md#flai-test) |
@@ -595,12 +596,14 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--require-pending` | [flai release](../users/flai-reference.md#flai-release) |
 | `--reset` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness), [flai serve forge](../users/flai-reference.md#flai-serve-forge) |
 | `--resolve` | [flai accept](../users/flai-reference.md#flai-accept) |
+| `--restore` | [flai upgrade block](../users/flai-reference.md#flai-upgrade-block) |
 | `--revenue-per-week` | [flai edit](../users/flai-reference.md#flai-edit), [flai epic new](../users/flai-reference.md#flai-epic-new), [flai issue bump](../users/flai-reference.md#flai-issue-bump), [flai issue new](../users/flai-reference.md#flai-issue-new), [flai story new](../users/flai-reference.md#flai-story-new) |
 | `--role` | [flai prime](../users/flai-reference.md#flai-prime) |
 | `--role-config` | [flai agent set](../users/flai-reference.md#flai-agent-set), [flai edit](../users/flai-reference.md#flai-edit), [flai story new](../users/flai-reference.md#flai-story-new) |
 | `--role-harness` | [flai agent set](../users/flai-reference.md#flai-agent-set), [flai edit](../users/flai-reference.md#flai-edit), [flai story new](../users/flai-reference.md#flai-story-new) |
 | `--role-model` | [flai agent set](../users/flai-reference.md#flai-agent-set), [flai edit](../users/flai-reference.md#flai-edit), [flai story new](../users/flai-reference.md#flai-story-new) |
 | `--rotate` | [flai dashboard token](../users/flai-reference.md#flai-dashboard-token), [flai mcp token](../users/flai-reference.md#flai-mcp-token) |
+| `--say` | [flai upgrade block](../users/flai-reference.md#flai-upgrade-block) |
 | `--settled` | [flai message reply](../users/flai-reference.md#flai-message-reply) |
 | `--setup` | [flai components config](../users/flai-reference.md#flai-components-config) |
 | `--show` | [flai edit](../users/flai-reference.md#flai-edit) |

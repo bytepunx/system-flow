@@ -18,7 +18,7 @@ import (
 // addUpgradeSessionCmds adds the subcommands of a template upgrade session
 // (ADR-0398 §8) to flai upgrade.
 func addUpgradeSessionCmds(c *cobra.Command, a *app) {
-	c.AddCommand(newUpgradeStartCmd(a), newUpgradeStatusCmd(a), newUpgradeApproveCmd(a), newUpgradeResolveCmd(a), newUpgradeFinishCmd(a), newUpgradeAbandonCmd(a))
+	c.AddCommand(newUpgradeStartCmd(a), newUpgradeStatusCmd(a), newUpgradeApproveCmd(a), newUpgradeBlockCmd(a), newUpgradeResolveCmd(a), newUpgradeFinishCmd(a), newUpgradeAbandonCmd(a))
 }
 
 // sessionMain opens the project and answers its main checkout, where a
@@ -165,6 +165,7 @@ func printStarted(w io.Writer, s *upgrade.Session, base *upgrade.Base) {
 	}
 	fmt.Fprintln(w, "next:")
 	fmt.Fprintln(w, "  flai upgrade status [<path>]     the files, their status, and their lines per class, or one file's blocks")
+	fmt.Fprintln(w, "  flai upgrade block <path> <n>    restore a block, approve it as it is, or --say something about it")
 	fmt.Fprintln(w, "  flai upgrade approve <path>...   approve files as they are in the worktree (--all for every pending one)")
 	fmt.Fprintln(w, "  flai upgrade finish              land the branch on main once every file is approved")
 	fmt.Fprintln(w, "  flai upgrade abandon             end the session without landing it")
@@ -176,18 +177,21 @@ func newUpgradeStatusCmd(a *app) *cobra.Command {
 		Short: "Show the open template upgrade session, each file's status, or one file's blocks",
 		Long: `Show the template upgrade session open in the main checkout, per ADR-0398
 §5 and §8: its versions, branch, and worktree, how many files are pending and
-approved, how many blocks are open and merged, and each file with its status,
-its class from flai upgrade start, its count of lines per class as the
-worktree holds it now, and its count of blocks open and merged. An approved
-file changed on disk since its approval goes back to pending first.
+approved, how many blocks are open and merged, and restored and approved when
+any is, and each file with its status, its class from flai upgrade start, its
+count of lines per class as the worktree holds it now, and its count of
+blocks per decision likewise. An approved file changed on disk since its
+approval goes back to pending first.
 
 With a path, from the project's root, it shows that file: its blocks as flai
 upgrade start left the file, each with its number, kind, base, template, and
-project text, decision, and note, as flai upgrade resolve records them; any
-recorded decision whose block no longer matches, applied to none; then the
-file's lines as the worktree holds them now, each with its class. A block's
-number is the one flai upgrade resolve takes, and never changes during a
-session.
+project text, decision, and note, as flai upgrade resolve and flai upgrade
+block record them, and its conversation, each message with its author and
+time, oldest first; any recorded decision whose block no longer matches,
+applied to none; then the file's lines as the worktree holds them now, each
+with its class, settled in the place of a block merged, restored, or
+approved. A block's number is the one flai upgrade resolve and flai upgrade
+block take, and never changes during a session.
 
 It works on the main checkout, from wherever in the repository it runs. With
 no session open it exits 1 saying so. --json prints the same as an object.`,

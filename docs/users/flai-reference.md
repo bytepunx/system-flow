@@ -6629,7 +6629,7 @@ The difference: add new files, merge marker files (CLAUDE.md, conventions) above
 
 Each template variable is rendered with, in order: --var; the manifest's own field for project\_name, project\_key, description, owner, and repo\_url; the value system-flow.lock.yaml recorded; the template's default, named in the output when taken. A required variable with none of these is named and nothing is changed. --var re-applies the version the project is at.
 
-With no subcommand it upgrades in place, as above. Its subcommands start, status, approve, finish, and abandon run an upgrade as a session on a branch and worktree of its own instead, which lands on main in one merge commit once every file is approved (ADR-0398).
+With no subcommand it upgrades in place, as above. Its subcommands start, status, approve, block, finish, and abandon run an upgrade as a session on a branch and worktree of its own instead, which lands on main in one merge commit once every file is approved (ADR-0398).
 
 Examples:
 
@@ -6660,6 +6660,7 @@ Subcommands:
 
 - [abandon](#flai-upgrade-abandon): End the template upgrade session without landing it
 - [approve](#flai-upgrade-approve): Approve files of the template upgrade as they are in its worktree
+- [block](#flai-upgrade-block): Restore a template upgrade's block, approve it as it is, or add to its conversation
 - [diff](#flai-upgrade-diff): Show what a template upgrade would do to each file, line by line
 - [finish](#flai-upgrade-finish): Land the template upgrade on main once every file is approved
 - [resolve](#flai-upgrade-resolve): Record how a block of a template upgrade's file was settled, with a note
@@ -6708,6 +6709,40 @@ Flags:
 | Flag | Meaning |
 |------|---------|
 | `--all` | approve every pending file of the template upgrade |
+
+#### flai upgrade block
+
+Restore a template upgrade's block, approve it as it is, or add to its conversation.
+
+```text
+flai upgrade block <path> <block> --restore | --approve | --say <text> [flags]
+```
+
+Act on one block of a file in the open template upgrade session, per ADR-0398 §5 and §6. A block is named by its file, from the project's root, and its number among the file's blocks as flai upgrade start left the file, as flai upgrade status &lt;path&gt; lists them; those numbers never change during a session. Give exactly one action.
+
+--restore puts back, at the block's place in the worktree's file, the lines the merge dropped: the project's lines of a conflict or a project-dropped block, the template's of a template-dropped one. It records the block restored, so its lines are settled, and sends the file back to pending if it was approved and the restore changed it.
+
+--approve keeps the block as it is on disk, changing nothing, and records it approved, so its lines are settled: the operator accepts the erasure or the merge it holds.
+
+--say adds a message to the block's conversation, kept with the session's state, leaving its decision as it is. While the template-upgrade host action is on, the message asks flai serve for a merger run, and the merger answers it, rewriting the block in the worktree when the message asks for that.
+
+Each action records its author, FLAI\_AGENT or the operator's login, and its time. It refuses, writing nothing, with no session open, a path the session does not hold, a block number the file does not have, no action or more than one, and empty --say text. It works on the main checkout, from wherever in the repository it runs. It prints what it did; --json prints the decision recorded for --restore and --approve, and for --say the block, the message added, and the block's conversation.
+
+Examples:
+
+```bash
+flai upgrade block CLAUDE.md 2 --restore
+flai upgrade block Makefile 1 --approve
+flai upgrade block CLAUDE.md 1 --say "keep the project's build line and the template's new test line"
+```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--approve` | keep the block as it is on disk and record it approved |
+| `--restore` | put back the lines the merge dropped and record the block restored |
+| `--say` string | add this message to the block's conversation |
 
 #### flai upgrade diff
 
@@ -6835,9 +6870,9 @@ Show the open template upgrade session, each file's status, or one file's blocks
 flai upgrade status [<path>]
 ```
 
-Show the template upgrade session open in the main checkout, per ADR-0398 §5 and §8: its versions, branch, and worktree, how many files are pending and approved, how many blocks are open and merged, and each file with its status, its class from flai upgrade start, its count of lines per class as the worktree holds it now, and its count of blocks open and merged. An approved file changed on disk since its approval goes back to pending first.
+Show the template upgrade session open in the main checkout, per ADR-0398 §5 and §8: its versions, branch, and worktree, how many files are pending and approved, how many blocks are open and merged, and restored and approved when any is, and each file with its status, its class from flai upgrade start, its count of lines per class as the worktree holds it now, and its count of blocks per decision likewise. An approved file changed on disk since its approval goes back to pending first.
 
-With a path, from the project's root, it shows that file: its blocks as flai upgrade start left the file, each with its number, kind, base, template, and project text, decision, and note, as flai upgrade resolve records them; any recorded decision whose block no longer matches, applied to none; then the file's lines as the worktree holds them now, each with its class. A block's number is the one flai upgrade resolve takes, and never changes during a session.
+With a path, from the project's root, it shows that file: its blocks as flai upgrade start left the file, each with its number, kind, base, template, and project text, decision, and note, as flai upgrade resolve and flai upgrade block record them, and its conversation, each message with its author and time, oldest first; any recorded decision whose block no longer matches, applied to none; then the file's lines as the worktree holds them now, each with its class, settled in the place of a block merged, restored, or approved. A block's number is the one flai upgrade resolve and flai upgrade block take, and never changes during a session.
 
 It works on the main checkout, from wherever in the repository it runs. With no session open it exits 1 saying so. --json prints the same as an object.
 

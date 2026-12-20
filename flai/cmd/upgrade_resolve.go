@@ -74,18 +74,29 @@ func printResolved(w io.Writer, d *upgrade.Decision) {
 	fmt.Fprintf(w, "  note: %s\n", d.Note)
 }
 
-// blocksLabel names a file's or a session's count of blocks per decision.
+// blocksLabel names a file's or a session's count of blocks per decision:
+// open and merged always, restored and approved when a block has them.
 func blocksLabel(counts map[string]int) string {
-	open, merged := counts[upgrade.DecisionOpen], counts[upgrade.DecisionMerged]
-	if open+merged == 0 {
+	total := 0
+	for _, n := range counts {
+		total += n
+	}
+	if total == 0 {
 		return "no blocks"
 	}
-	return fmt.Sprintf("blocks %d open, %d merged", open, merged)
+	label := fmt.Sprintf("blocks %d open, %d merged", counts[upgrade.DecisionOpen], counts[upgrade.DecisionMerged])
+	for _, d := range []string{upgrade.DecisionRestored, upgrade.DecisionApproved} {
+		if n := counts[d]; n > 0 {
+			label += fmt.Sprintf(", %d %s", n, d)
+		}
+	}
+	return label
 }
 
 // printFileBlocks writes one file of a session: its status, its blocks as
-// flai upgrade start left it with their decisions and notes, the decisions
-// that match no block, and its lines on disk with their classes.
+// flai upgrade start left it with their decisions, notes, and
+// conversations, the decisions that match no block, and its lines on disk
+// with their classes.
 func printFileBlocks(w io.Writer, s *upgrade.Session, fb *upgrade.FileBlocks) {
 	fmt.Fprintf(w, "%s: %s, %s, in the template upgrade %s\n", fb.Path, fb.Class, fb.Status, sessionVersions(s))
 	fmt.Fprintf(w, "%s, as flai upgrade start left the file\n", blocksLabel(fb.BlockCounts))
@@ -107,6 +118,12 @@ func printFileBlocks(w io.Writer, s *upgrade.Session, fb *upgrade.FileBlocks) {
 		if b.Note != "" {
 			fmt.Fprintf(w, "  note: %s\n", b.Note)
 			fmt.Fprintf(w, "  by %s at %s\n", b.By, b.At)
+		}
+		if len(b.Conversation) > 0 {
+			fmt.Fprintln(w, "  conversation:")
+			for _, m := range b.Conversation {
+				fmt.Fprintf(w, "    %s at %s: %s\n", m.Author, m.At, strings.ReplaceAll(m.Text, "\n", "\n      "))
+			}
 		}
 	}
 	for _, d := range fb.Stale {
