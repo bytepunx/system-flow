@@ -2,12 +2,12 @@
 id: I-0507
 title: "The dashboard's Template upgrade page fails on every project: flai's upgrade host methods refuse the project field the dashboard adds to every call"
 class: defect
-status: open
+status: closed
 count: 1
 cost: 15m
 first_reported: 2026-12-20T08:43:10Z
 last_reported: 2026-12-20T08:43:10Z
-updated: 2026-12-20T12:13:25Z
+updated: 2026-12-20T13:10:20Z
 ---
 
 # I-0507 The dashboard's Template upgrade page fails on every project: flai's upgrade host methods refuse the project field the dashboard adds to every call
@@ -23,3 +23,4 @@ The operator opened Template upgrade (/template-upgrade) in the dashboard on a p
 ## Remediation
 
 Story S-1023 remediates this issue, created from it at 2026-12-20T12:13:25Z.
+Closed 2026-12-20T13:10:20Z: S-1023 fixed it. Client.call in flai/internal/channel/channel.go checks the project key and then removes it from a call's params before dispatch, so the strict decoders of the upgrade.* methods and settings.harness_test no longer refuse it. TestUpgradeMethodsAnswerThroughTheChannelWithTheProjectKeyInTheirParams and TestSettingsHarnessTestAnswersThroughTheChannelWithTheProjectKeyInItsParams in flai/internal/hostapi reproduce the dashboard's call through a real channel. They fail on the old channel.go and pass now.
