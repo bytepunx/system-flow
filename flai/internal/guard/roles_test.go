@@ -875,6 +875,75 @@ func TestTheAssistantWhoseFileDoesNotParseFailsClosed(t *testing.T) {
 	}
 }
 
+// ADR-0398 §4: the merger, FLAI_ROLE=merge, is a built-in role held to its
+// role file, flai's baseline when the project has none: it edits files in the
+// upgrade session's worktree alone, never one under a .claude folder or a
+// .mcp.json there, runs flai upgrade status and resolve and flai's reads, and
+// is refused every other write, its session's state, the main checkout's
+// files, the session commands that are the operator's, and git's writes
+// among them, each refusal telling it how to record a block instead.
+func TestTheMergerIsHeldToTheUpgradeWorktreeAndItsRoleFile(t *testing.T) {
+	if !BuiltInFromFile(RoleMerge) || !HeldByFile(RoleMerge) || !DefinedRole(RoleMerge) {
+		t.Fatalf("the merger is not a built-in role held to its file")
+	}
+	root := t.TempDir()
+	worktree := filepath.Join(root, ".flai-cache", "upgrade", "worktree")
+	if err := os.MkdirAll(filepath.Join(worktree, "design"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	merger := Guard{Commands: append(slices.Clone(g.Commands), "upgrade"), Role: RoleMerge, Root: root, Design: "design", Agent: "merger"}
+	project := merger
+	project.RoleFile = builtInFile(t, "merger")
+	ends := "record each block with flai upgrade resolve <path> <block>"
+	for _, gr := range []Guard{merger, project} {
+		for _, c := range []struct {
+			name  string
+			call  Call
+			allow bool
+			want  string
+		}{
+			{"a write in the worktree", Call{Kind: FileWrite, Name: "Write", Path: filepath.Join(worktree, "CLAUDE.md")}, true, ""},
+			{"an edit deep in the worktree", Call{Kind: FileWrite, Name: "Edit", Path: filepath.Join(worktree, "design", "conventions", "git.md")}, true, ""},
+			{"a relative write in the worktree", Call{Kind: FileWrite, Name: "Write", Path: ".flai-cache/upgrade/worktree/Makefile"}, true, ""},
+			{"the worktree's .claude/settings.json", Call{Kind: FileWrite, Name: "Write", Path: filepath.Join(worktree, ".claude", "settings.json")}, false, "it edits nothing in a .git or .claude folder, nor a .mcp.json, even under .flai-cache/upgrade/worktree/"},
+			{"the worktree's .mcp.json", Call{Kind: FileWrite, Name: "Edit", Path: filepath.Join(worktree, ".mcp.json")}, false, "nor a .mcp.json"},
+			{"the worktree's .git file", Call{Kind: FileWrite, Name: "Write", Path: filepath.Join(worktree, ".git")}, false, "in a .git or .claude folder"},
+			{"a file of the main checkout", Call{Kind: FileWrite, Name: "Write", Path: filepath.Join(root, "design", "system", "x.md")}, false, "it edits only a file under .flai-cache/upgrade/worktree/"},
+			{"the session's state", Call{Kind: FileWrite, Name: "Write", Path: filepath.Join(root, ".flai-cache", "upgrade", "session.json")}, false, "it edits only a file under .flai-cache/upgrade/worktree/"},
+			{"a way out of the worktree", Call{Kind: FileWrite, Name: "Write", Path: filepath.Join(worktree, "..", "session.json")}, false, "it edits only a file under .flai-cache/upgrade/worktree/"},
+			{"flai upgrade resolve", Call{Kind: Shell, Command: "flai upgrade resolve a.md 1 --note x"}, true, ""},
+			{"flai upgrade resolve --open", Call{Kind: Shell, Command: `flai upgrade resolve design/x.md 2 --open --note "both changed it"`}, true, ""},
+			{"flai upgrade status", Call{Kind: Shell, Command: "flai upgrade status"}, true, ""},
+			{"flai upgrade status of a file", Call{Kind: Shell, Command: "flai upgrade status --json CLAUDE.md"}, true, ""},
+			{"flai's reads and git's", Call{Kind: Shell, Command: "flai board && git diff --stat && cat .flai-cache/upgrade/project/CLAUDE.md"}, true, ""},
+			{"a redirect in the worktree", Call{Kind: Shell, Command: "cat .flai-cache/upgrade/template/CLAUDE.md > .flai-cache/upgrade/worktree/CLAUDE.md"}, true, ""},
+			{"flai upgrade finish", Call{Kind: Shell, Command: "flai upgrade finish"}, false, `the role merger cannot run "flai upgrade finish": its role file lists no such call.`},
+			{"flai upgrade approve --all", Call{Kind: Shell, Command: "flai upgrade approve --all"}, false, `the role merger cannot run "flai upgrade approve --all": its role file lists no such call.`},
+			{"flai upgrade abandon", Call{Kind: Shell, Command: "flai upgrade abandon"}, false, "its role file lists no such call"},
+			{"flai upgrade start", Call{Kind: Shell, Command: "flai upgrade start"}, false, "its role file lists no such call"},
+			{"git commit", Call{Kind: Shell, Command: "git commit -m merged"}, false, `the role merger cannot run "git commit -m merged": `},
+			{"git push", Call{Kind: Shell, Command: "git -C .flai-cache/upgrade/worktree push"}, false, "cannot run"},
+			{"a redirect into the session's state", Call{Kind: Shell, Command: "echo {} > .flai-cache/upgrade/session.json"}, false, "this writes .flai-cache/upgrade/session.json, and it edits only a file under .flai-cache/upgrade/worktree/"},
+			{"tee into the worktree's .mcp.json", Call{Kind: Shell, Command: "tee .flai-cache/upgrade/worktree/.mcp.json < /tmp/x"}, false, "nor a .mcp.json"},
+			{"prime", Call{Kind: FlaiTool, Tool: "prime"}, true, ""},
+			{"doc_get", Call{Kind: FlaiTool, Tool: "doc_get"}, true, ""},
+			{"doc_search", Call{Kind: FlaiTool, Tool: "doc_search"}, true, ""},
+			{"activity_log", Call{Kind: FlaiTool, Tool: "activity_log"}, true, ""},
+			{"item_edit", Call{Kind: FlaiTool, Tool: "item_edit", Args: Args{ID: "S-0001"}}, false, "the role merger cannot call item_edit: its role file lists no such call."},
+			{"thread_open", Call{Kind: FlaiTool, Tool: "thread_open", Args: Args{ID: "S-0001"}}, false, "the role merger cannot call thread_open: "},
+		} {
+			c.call.Role = RoleMerge
+			v := Decide(gr, c.call)
+			switch {
+			case c.allow && v.Outcome != Allow:
+				t.Errorf("%s (file %v): refused: %s", c.name, gr.RoleFile != nil, v.Reason)
+			case !c.allow && (v.Outcome != Deny || !strings.Contains(v.Reason, c.want) || !strings.Contains(v.Reason, ends) || !strings.Contains(v.Reason, "ADR-0398).")):
+				t.Errorf("%s (file %v): %+v, want a refusal with %q that says how to record a block", c.name, gr.RoleFile != nil, v, c.want)
+			}
+		}
+	}
+}
+
 // orchestrating is a guard in an orchestrator session under permissions p,
 // held to file, flai's baseline file when nil, its threads told apart by
 // orchestratorOpeners.

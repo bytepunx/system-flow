@@ -32,11 +32,18 @@ import (
 // FLAI_ROLE (ADR-0373 § 5).
 const RoleAssist = "assist"
 
+// RoleMerge is the merger's role, as flai serve sets it in FLAI_ROLE when a
+// template upgrade session starts (ADR-0398 §4). Its role file holds it to
+// edits under the session's worktree and to flai upgrade status and resolve,
+// and every refusal tells it how to record a block instead.
+const RoleMerge = "merge"
+
 // DefinedRole says whether role is one a project's role file defines, which
 // the guard holds to the file: neither "", nor the planner's, the
 // orchestrator's, the analyzer's, or the curator's, nor the verb of the
 // story's agent or its sub-agents, which no role file takes. The assistant's
-// is one, as well as a built-in role (BuiltInFromFile), so that it is held
+// and the merger's are, as well as built-in roles (BuiltInFromFile), so that
+// each is held
 // to its own name and named by its file's name, as a defined role is, while
 // flai's baseline file holds it when the project has none of its own.
 func DefinedRole(role string) bool {
@@ -52,13 +59,15 @@ func DefinedRole(role string) bool {
 // before the file held it, the zero Verdict when that rule would allow the
 // call. The orchestrator's names the call and the permission that would
 // allow it, which flai guard logs in its activity document. The assistant's
-// allows every call, so that its file words each of its refusals.
+// and the merger's allow every call, so that their files word each of their
+// refusals (ADR-0373 § 5, ADR-0398 §4).
 var explains = map[string]func(Guard, Call) Verdict{
 	RolePlan:        worded(Guard.plan),
 	RoleOrchestrate: Guard.orchestrate,
 	RoleAnalyze:     worded(Guard.analyze),
 	RoleCurate:      worded(Guard.curate),
 	RoleAssist:      func(Guard, Call) Verdict { return Verdict{} },
+	RoleMerge:       func(Guard, Call) Verdict { return Verdict{} },
 }
 
 // worded is a rule that words a refusal as a plain one, a Verdict that names
@@ -69,7 +78,7 @@ func worded(rule func(Guard, Call) string) func(Guard, Call) Verdict {
 
 // BuiltInFromFile says whether role is a built-in role the guard holds to its
 // role file: the planner's, the orchestrator's, the analyzer's, the
-// curator's, or the assistant's.
+// curator's, the assistant's, or the merger's.
 func BuiltInFromFile(role string) bool {
 	_, ok := explains[role]
 	return ok
@@ -83,12 +92,14 @@ func HeldByFile(role string) bool { return DefinedRole(role) || BuiltInFromFile(
 // input, which ungated-edit leaves out; a value it lets through.
 var costFlags = append(slices.Clone(costInputFlags), "--clear-cost-of-delay")
 
-// askOperatorOnRole ends a defined role's refusal, and tellOperator the
-// assistant's, whose operator reads its answer; fixesRoleFile ends either
-// while its file cannot hold it.
+// askOperatorOnRole ends a defined role's refusal, tellOperator the
+// assistant's, whose operator reads its answer, and leaveOpen the merger's,
+// which opens no thread and leaves to the operator what it cannot settle;
+// fixesRoleFile ends any while its file cannot hold it.
 const (
 	askOperatorOnRole = "Ask the operator with thread_open on the item if it needs doing"
 	tellOperator      = "Tell the operator in your answer what you could not do, and do not work around it"
+	leaveOpen         = "Edit only files in the upgrade session's worktree, never under .claude/ or .mcp.json, and record each block with flai upgrade resolve <path> <block> --note \"<how>\", or, when only the operator can settle it, with --open --note \"<why>\"; committing, approving, finishing, and abandoning the session are the operator's, so do not work around it"
 	fixesRoleFile     = "Say so in your final summary, for the operator to fix the role file"
 )
 
@@ -250,11 +261,14 @@ func (h held) shellWrite(line string) (call, what, why, needs string) {
 // hold the role, why is the file's problem.
 func (h held) refused(call, what, why, needs string) Verdict {
 	end, source := askOperatorOnRole, "ADR-0207"
-	if h.file.Role == RoleAssist {
+	switch h.file.Role {
+	case RoleAssist:
 		end, source = tellOperator, "ADR-0373"
 		if needs != "" {
 			end = asksAssistant(needs)
 		}
+	case RoleMerge:
+		end, source = leaveOpen, "ADR-0398"
 	}
 	if h.file.Path != "" {
 		source = h.file.Path + ", " + source
@@ -724,10 +738,57 @@ func (h held) self(name string) bool {
 // entry holds it: a folder under which the file lies, as under resolves it,
 // with {design} the design folder. An entry that is the root, leaves it, or
 // reaches .git, .claude, or the role files' workflows folder holds nothing,
-// so that no role widens itself.
+// so that no role widens itself, and no entry holds a file in a .git or
+// .claude folder below it, nor a .mcp.json, such as those of the template
+// upgrade session's worktree, which the merger edits (ADR-0398 §4).
 func (h held) edit(file string) string {
+	if dir, ok := h.shieldedUnder(file); ok {
+		return "it edits nothing in a .git or .claude folder, nor a .mcp.json, even under " + dir + "/, which its role file names: those are the operator's"
+	}
+	return h.editable(file)
+}
+
+// shieldedUnder is the folder of a files entry that file lies under, as
+// under says, where its path below the folder passes through a .git or a
+// .claude folder or names a .mcp.json, read as the call names it and with its
+// links resolved; false when there is none.
+func (h held) shieldedUnder(file string) (string, bool) {
+	if h.g.Root == "" || file == "" {
+		return "", false
+	}
+	abs := file
+	if !filepath.IsAbs(abs) {
+		abs = filepath.Join(h.g.Root, abs)
+	}
+	abs = filepath.Clean(abs)
+	for _, dir := range h.folders() {
+		if !h.g.under(dir, file) {
+			continue
+		}
+		folder := filepath.Join(h.g.Root, filepath.FromSlash(dir))
+		for _, pair := range [][2]string{{folder, abs}, {resolved(folder), resolved(abs)}} {
+			if rel, err := filepath.Rel(pair[0], pair[1]); err == nil && shielded(filepath.ToSlash(rel)) {
+				return dir, true
+			}
+		}
+	}
+	return "", false
+}
+
+// shielded says whether rel, a slash-separated path below a folder, is or
+// passes through a .git or a .claude, such as a worktree's .git file, or
+// names a .mcp.json.
+func shielded(rel string) bool {
+	parts := strings.Split(rel, "/")
+	return parts[len(parts)-1] == ".mcp.json" || slices.ContainsFunc(parts, func(p string) bool { return p == ".git" || p == ".claude" })
+}
+
+// folders are the folders the file's files entries name, as edit reads them,
+// with {design} the design folder: those that are the root, leave it, or
+// reach .git, .claude, or the role files' workflows folder left out.
+func (h held) folders() []string {
 	guarded := []string{".git", ".claude", path.Join(h.g.Design, path.Dir(roles.Folder))}
-	var folders []string
+	var out []string
 	for _, f := range h.file.Files {
 		if strings.Contains(f, "{design}") && h.g.Design == "" {
 			continue
@@ -738,6 +799,16 @@ func (h held) edit(file string) string {
 		}) {
 			continue
 		}
+		out = append(out, dir)
+	}
+	return out
+}
+
+// editable says why the role's file refuses an edit of file, or "" when a
+// files entry's folder holds it.
+func (h held) editable(file string) string {
+	var folders []string
+	for _, dir := range h.folders() {
 		if h.g.under(dir, file) {
 			return ""
 		}

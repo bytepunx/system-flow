@@ -584,9 +584,24 @@ func (a *app) assistantsProject(g *guard.Guard) (*workitem.Repo, error) {
 	return a.guardProject()
 }
 
+// mergersProject is the project whose upgrade session the merger merges: its
+// main checkout, where flai serve starts it, even once it changed to the
+// session's worktree, a linked worktree of the project with a manifest of its
+// own (ADR-0398 §4). Its files entries are read from the main checkout's
+// root, and its role file is the main checkout's, never the worktree's copy,
+// which it edits.
+func (a *app) mergersProject() (*workitem.Repo, error) {
+	repo, err := a.guardProject()
+	if err != nil || !repo.IsWorktree() {
+		return repo, err
+	}
+	return workitem.Open(repo.MainRoot)
+}
+
 // guardRole gives g what it needs to hold a session to its role file
 // (S-0416, ADR-0207): flai's subcommands from root's tree and, from the
-// project the hook runs in, its root and design folder, the analyzer's
+// project the hook runs in, the merger's main checkout of it
+// (mergersProject), its root and design folder, the analyzer's
 // reports folder, the threads' openers, the file whose role is g.Role, and
 // the manifest's roles.<name>.permissions of it; the orchestrator's stay in
 // orchestration.permissions, which the caller reads. For a role a project
@@ -607,9 +622,12 @@ func (a *app) guardRole(g *guard.Guard, root *cobra.Command) {
 	builtIn := guard.BuiltInFromFile(g.Role)
 	var repo *workitem.Repo
 	var err error
-	if g.Role == guard.RoleAssist {
+	switch g.Role {
+	case guard.RoleAssist:
 		repo, err = a.assistantsProject(g)
-	} else {
+	case guard.RoleMerge:
+		repo, err = a.mergersProject()
+	default:
 		repo, err = a.guardProject()
 	}
 	if err != nil {
