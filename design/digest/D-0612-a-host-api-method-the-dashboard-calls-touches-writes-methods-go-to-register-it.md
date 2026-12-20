@@ -2,14 +2,14 @@
 id: D-0612
 title: A host API method the dashboard calls touches writes_methods.go to register it, guardreads_test.go to list it as a read or a write, and flaiover's agent.ts REQUIRED_METHODS, which hostapi's contract_test.go checks against flai's table
 kind: decision
-sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002, S-0954, T-4037, T-4061, S-0986, T-4201, S-0985, T-4216, S-0983, T-4212]
+sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002, S-0954, T-4037, T-4061, S-0986, T-4201, S-0985, T-4216, S-0983, T-4212, S-1019, T-4328, T-4329]
 topics: [flai, flaiover, dashboard, planning]
-paths: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/writes_actions.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flai/internal/hostapi/writes_test.go, design/system/flai-cli.md, flai/internal/serve/assistanthost.go, flai/internal/hostapi/writes_host.go, docs/operators/settings.md]
+paths: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/writes_actions.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flai/internal/hostapi/writes_test.go, design/system/flai-cli.md, flai/internal/serve/assistanthost.go, flai/internal/hostapi/writes_host.go, docs/operators/settings.md, flai/internal/hostapi/upgrade.go, flai/internal/serve/upgradehost.go]
 date: 2026-11-13
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0785, S-0946, S-0948, S-0954, S-0958, S-0983, S-0984, S-0985, S-1019, S-1021, T-3354, T-4037, T-4057, T-4185, T-4212, T-4213, T-4216, T-4328, T-4329, T-4338, TH-1468]
+cited: [S-0785, S-0946, S-0948, S-0954, S-0958, S-0983, S-0984, S-0985, S-1019, S-1021, T-3354, T-4037, T-4057, T-4185, T-4212, T-4213, T-4216, T-4328, T-4338, TH-1468]
 ---
 
 # D-0612 A host API method the dashboard calls touches writes_methods.go to register it, guardreads_test.go to list it as a read or a write, and flaiover's agent.ts REQUIRED_METHODS, which hostapi's contract_test.go checks against flai's table
@@ -83,3 +83,15 @@ S-0983 named these files from the start when it added the host methods `host.pru
 > Chose the host host action for host.prune, as ADR-0390 did for host.autostart: the prune works on the whole host. host.prune_list runs docker, so it stays off guard.HostAPIReads (D-0538, D-0612).
 
 So a host method that works on the whole host goes under the `host` host action, whose description in `writes_actions.go` then names it, and a read that runs docker stays off `guard.HostAPIReads`, as a read that runs programs does.
+
+S-1019 added the template upgrade host methods `upgrade.status`, `upgrade.file`, `upgrade.start`, `upgrade.approve`, `upgrade.finish`, and `upgrade.abandon` (T-4328, T-4329, [ADR-0398](../adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md) §8). Its planner followed the two-layer pattern above, a `Host` interface in hostapi and its implementation in serve, but the story's agent found the methods need none of flai serve's state. Its narrative, `wip/archive/agents/S-1019.md`, records under Decisions:
+
+> T-4328 answers upgrade.status and upgrade.file in hostapi from flai/internal/upgrade, lock, manifest, and template, with no Host interface: serve can no more import flai/cmd than hostapi can, so a Host would only have moved the same code, and this way the reads also work under flai hostapi with no flai serve. This departs from D-0612's two-layer pattern for a serve-backed method, since these methods need none of serve's state.
+>
+> Rescoped T-4329 to flai/internal/serve/upgradewatch.go, the watch and notifications, since no Host is left to implement. S-1021's touches name flai/internal/serve/upgradehost.go, which this story does not make; its upgrade.block can join upgradeSpecs in hostapi/upgrade.go the same way.
+
+So the `Host` interface and its file under `flai/internal/serve/` are for a method backed by state in flai serve's process alone. A method that reads or runs what a command does, from packages hostapi may import, is answered in hostapi itself, in one task, and works under `flai hostapi` on a terminal too. The upgrade methods are registered in `upgradeSpecs` in `flai/internal/hostapi/upgrade.go`, and there is no `flai/internal/serve/upgradehost.go`: a later upgrade method, such as S-1021's `upgrade.block`, joins `upgradeSpecs`.
+
+S-1019 also wrote its `METHOD_RELEASES` row for the release likely to ship it, not the current one as S-0985 did:
+
+> METHOD_RELEASES names upgrade. with 1.134.0, the minor release after the newest tag flai/v1.133.0, the release likely to ship S-1019 (D-0612 records S-0985 writing the current one).

@@ -7,11 +7,11 @@ status: backlog
 parent: S-1021
 owner: alex
 created: 2026-12-19T19:44:03Z
-updated: 2026-12-19T19:44:03Z
+updated: 2026-12-20T04:59:10Z
 transitions: []
 stream: S-1021
 tags: [cli, template]
-touches: [flai/internal/upgrade/blocks.go, flai/internal/upgrade/blocks_test.go]
+touches: [flai/internal/upgrade/blocks.go, flai/internal/upgrade/blocks_test.go, flai/internal/upgrade/approve.go, flai/internal/upgrade/resolve.go, flai/internal/upgrade/session.go]
 ---
 # T-4335 A session restores a block, approves it as it is, or adds an entry to its conversation, and counts a settled block apart
 

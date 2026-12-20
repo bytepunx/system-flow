@@ -3,15 +3,18 @@ id: S-1021
 type: story
 nature: feature
 title: A block of a template upgrade is restored, its erasure approved, or its merge discussed with the merger, through flai upgrade block and an upgrade.block host method
-status: ready
+status: in-progress
 parent: E-0042
 owner: alex
 created: 2026-12-19T19:39:33Z
-updated: 2026-12-20T03:57:54Z
+updated: 2026-12-20T04:56:31Z
 transitions:
   - to: ready
     at: 2026-12-19T19:53:27Z
     by: alex
+  - to: in-progress
+    at: 2026-12-20T04:56:31Z
+    by: agent-S-1021
 tags: [cli, template, agents]
 topics: [template, cli, go, strategic-agents]
 touches: [flai/internal/upgrade/blocks.go, flai/internal/upgrade/blocks_test.go, flai/cmd/upgrade_block.go, flai/cmd/upgrade_block_test.go, template/root/design/workflows/roles/merger.md, design/workflows/roles/merger.md, flai/internal/roles/baseline/merger.md, template/CHANGELOG.md, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/hostapi/upgrade.go, flai/internal/hostapi/upgrade_test.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/serve/upgradehost.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md, design/system/strategic-agents.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md]

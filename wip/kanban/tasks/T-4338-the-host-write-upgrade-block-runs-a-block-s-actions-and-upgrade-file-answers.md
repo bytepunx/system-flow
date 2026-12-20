@@ -7,12 +7,12 @@ status: backlog
 parent: S-1021
 owner: alex
 created: 2026-12-19T19:44:18Z
-updated: 2026-12-19T19:44:18Z
+updated: 2026-12-20T04:59:14Z
 transitions: []
 stream: S-1021
 tags: [cli, dashboard]
-touches: [flai/internal/hostapi/upgrade.go, flai/internal/hostapi/upgrade_test.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/serve/upgradehost.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md]
-after: [T-4335]
+touches: [flai/internal/hostapi/upgrade.go, flai/internal/hostapi/upgrade_test.go, flai/internal/hostapi/writes_actions.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/serve/upgradewatch.go, flai/internal/serve/upgradewatch_test.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md]
+after: [T-4336, T-4337]
 ---
 # T-4338 The host write upgrade.block runs a block's actions, and upgrade.file answers its conversation
 

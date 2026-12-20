@@ -3,16 +3,37 @@ id: T-4333
 type: task
 nature: feature
 title: The Upgrade page joins the site menu, starts a session, follows it live, and accepts, finishes, or abandons it
-status: backlog
+status: done
 parent: S-1020
 owner: alex
 created: 2026-12-19T19:43:53Z
-updated: 2026-12-19T19:43:53Z
-transitions: []
+updated: 2026-12-20T04:45:50Z
+transitions:
+  - to: ready
+    at: 2026-12-20T04:30:36Z
+    by: agent-S-1020
+  - to: in-progress
+    at: 2026-12-20T04:30:36Z
+    by: agent-S-1020
+  - to: done
+    at: 2026-12-20T04:45:50Z
+    by: agent-S-1020
 stream: S-1020
 tags: [dashboard]
-touches: [flaiover/src/routes/upgrade/+page.svelte, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts]
+touches: [flaiover/src/routes/template-upgrade/+page.svelte, flaiover/src/routes/template-upgrade/template-upgrade.svelte.test.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, flaiover/src/lib/events.ts, flaiover/src/lib/events.test.ts, flaiover/src/lib/components/NavRail.svelte.test.ts]
 after: [T-4331, T-4332]
+usage:
+  source: log
+  seconds: 914
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 199
+      output: 72064
+      cache_read: 13324714
+      cache_write: 297906
+      cost: 5.8621
 ---
 # T-4333 The Upgrade page joins the site menu, starts a session, follows it live, and accepts, finishes, or abandons it
 

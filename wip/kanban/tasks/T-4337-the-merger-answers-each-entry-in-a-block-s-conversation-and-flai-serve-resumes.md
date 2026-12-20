@@ -7,11 +7,11 @@ status: backlog
 parent: S-1021
 owner: alex
 created: 2026-12-19T19:44:13Z
-updated: 2026-12-19T19:44:13Z
+updated: 2026-12-20T04:59:12Z
 transitions: []
 stream: S-1021
 tags: [cli, template, agents]
-touches: [template/root/design/workflows/roles/merger.md, design/workflows/roles/merger.md, flai/internal/roles/baseline/merger.md, template/CHANGELOG.md, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go]
+touches: [template/root/design/workflows/roles/merger.md, design/workflows/roles/merger.md, flai/internal/roles/baseline/merger.md, template/CHANGELOG.md, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go]
 after: [T-4335]
 ---
 # T-4337 The merger answers each entry in a block's conversation, and flai serve resumes it on one

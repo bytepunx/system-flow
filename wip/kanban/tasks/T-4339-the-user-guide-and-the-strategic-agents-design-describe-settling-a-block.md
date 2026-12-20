@@ -7,12 +7,12 @@ status: backlog
 parent: S-1021
 owner: alex
 created: 2026-12-19T19:44:21Z
-updated: 2026-12-19T19:44:21Z
+updated: 2026-12-20T04:59:14Z
 transitions: []
 stream: S-1021
 tags: [cli, template]
-touches: [docs/users/flai.md, design/system/strategic-agents.md]
-after: [T-4336, T-4337, T-4338]
+touches: [docs/users/flai.md, design/system/strategic-agents.md, design/system/template.md]
+after: [T-4338]
 ---
 # T-4339 The user guide and the strategic agents design describe settling a block
 

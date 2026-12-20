@@ -3,16 +3,37 @@ id: T-4332
 type: task
 nature: feature
 title: UpgradeFile colours each line by its class with an icon beside it
-status: backlog
+status: done
 parent: S-1020
 owner: alex
 created: 2026-12-19T19:43:48Z
-updated: 2026-12-19T19:43:48Z
-transitions: []
+updated: 2026-12-20T04:29:40Z
+transitions:
+  - to: ready
+    at: 2026-12-20T04:13:41Z
+    by: agent-S-1020
+  - to: in-progress
+    at: 2026-12-20T04:13:42Z
+    by: agent-S-1020
+  - to: done
+    at: 2026-12-20T04:29:40Z
+    by: agent-S-1020
 stream: S-1020
 tags: [dashboard]
-touches: [flaiover/src/lib/components/UpgradeFile.svelte, flaiover/src/lib/components/UpgradeFile.svelte.test.ts, design/components/flaiover/src/lib/components/UpgradeFile.examples.json]
-after: [T-4330]
+touches: [flaiover/src/lib/components/UpgradeFile.svelte, flaiover/src/lib/components/UpgradeFile.svelte.test.ts, design/components/flaiover/src/lib/components/UpgradeFile.examples.json, flaiover/src/routes/layout.css, flaiover/src/lib/theme.test.ts]
+after: [T-4331]
+usage:
+  source: log
+  seconds: 958
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 162
+      output: 58843
+      cache_read: 10880123
+      cache_write: 243252
+      cost: 4.7866
 ---
 # T-4332 UpgradeFile colours each line by its class with an icon beside it
 
