@@ -1,0 +1,422 @@
+package hostapi
+
+// The template upgrade session (S-1019, ADR-0398 §8): upgrade.status and
+// upgrade.file, reads under no host action, answer the template version the
+// project is at, the newest the template offers, and the open session with
+// its files, and one file's lines and blocks, from the session's own code,
+// flai/internal/upgrade, in the main checkout; upgrade.start,
+// upgrade.approve, upgrade.finish, and upgrade.abandon, writes under the
+// template-upgrade host action, run flai upgrade start, approve, finish, and
+// abandon in the main checkout, so that the session's own command runs and
+// its refusal is the answer. upgrade.status lists the template's tags with
+// git, and both reads may send an approved file changed on disk back to
+// pending, saving the session, so neither is on guard.HostAPIReads.
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"path"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/bytepunx/system-flow/flai/internal/channel"
+	"github.com/bytepunx/system-flow/flai/internal/config"
+	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/lock"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/template"
+	"github.com/bytepunx/system-flow/flai/internal/upgrade"
+)
+
+// upgradeLongWrite is how long upgrade.start and upgrade.finish may run,
+// detached from the request's connection: a start fetches and renders the
+// template twice, the new one and the old as the merge base, and a finish
+// runs flai check --strict on the worktree and merges.
+const upgradeLongWrite = 15 * time.Minute
+
+// UpgradeStatus is upgrade.status's answer.
+type UpgradeStatus struct {
+	// At is the template version the project is at: its lock's, or its
+	// manifest's template.version without a lock, as flai upgrade reads it.
+	At string `json:"at"`
+	// Newest is the newest version the template offers: its newest release
+	// tag's for a git template, or a local template directory's
+	// template.yaml version; "" when it cannot be told, with why in
+	// NewestWhy.
+	Newest string `json:"newest"`
+	// NewestRef is the tag Newest is released as, such as v1.0.60; "" for a
+	// local template or when Newest is "".
+	NewestRef string `json:"newest_ref"`
+	// NewestWhy says why Newest is "", such as a template with no release
+	// tags or a listing that failed; "" when Newest is told.
+	NewestWhy string `json:"newest_why,omitempty"`
+	// Template is the template's repository as the manifest names it.
+	Template string `json:"template"`
+	// Session is the open session as flai upgrade status --json prints it,
+	// its worktree from the project's root; nil when none is open.
+	Session *upgrade.Status `json:"session"`
+}
+
+// strictParams reads params into v, refusing what is not an object and any
+// field v does not name, with hint saying what to give.
+func strictParams[T any](raw json.RawMessage, hint string) (T, *channel.Error) {
+	var v T
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 {
+		return v, nil
+	}
+	if trimmed[0] != '{' {
+		return v, bad("params are an object: %s", hint)
+	}
+	dec := json.NewDecoder(bytes.NewReader(trimmed))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&v); err != nil {
+		return v, bad("params: %s; %s", strings.TrimPrefix(err.Error(), "json: "), hint)
+	}
+	return v, nil
+}
+
+// upgradePath checks a path of the session, as upgrade.status lists it, and
+// answers it cleaned with forward slashes: from the project's root, never
+// absolute, climbing out, a flag, or more than one line.
+func upgradePath(v string) (string, *channel.Error) {
+	clean := path.Clean(filepath.ToSlash(v))
+	if v == "" || strings.ContainsAny(v, "\x00\n\r") || filepath.IsAbs(v) || strings.HasPrefix(clean, "/") ||
+		clean == "." || clean == ".." || strings.HasPrefix(clean, "../") || strings.HasPrefix(clean, "-") {
+		return "", bad("%q is not a path of the template upgrade: give one from the project's root as upgrade.status lists it, with no .. and no leading -", v)
+	}
+	return clean, nil
+}
+
+// upgradeStatusParams checks upgrade.status's params: none.
+func upgradeStatusParams(raw json.RawMessage) *channel.Error {
+	_, e := strictParams[struct{}](raw, "upgrade.status takes no params; give {}")
+	return e
+}
+
+// upgradeFileParams checks upgrade.file's params and answers its path.
+func upgradeFileParams(raw json.RawMessage) (string, *channel.Error) {
+	in, e := strictParams[struct {
+		Path string `json:"path"`
+	}](raw, `give path alone, a file of the template upgrade as upgrade.status lists it, such as {"path":"CLAUDE.md"}`)
+	if e != nil {
+		return "", e
+	}
+	return upgradePath(in.Path)
+}
+
+// upgradeAt is the template version the project at root is at, as flai
+// upgrade reads it: its lock's, or mt's version when the lock is absent,
+// names none, or cannot be read.
+func upgradeAt(root string, mt manifest.Template) string {
+	lk, err := lock.Load(root)
+	if err != nil {
+		lk = nil
+	}
+	return upgrade.ProjectVersion(mt, lk)
+}
+
+// localTemplate is the directory repo names, from the project's root at root
+// when relative, and whether it is one; a URL is none.
+func localTemplate(root, repo string) (string, bool) {
+	if strings.Contains(repo, "://") || strings.HasPrefix(repo, "git@") {
+		return "", false
+	}
+	dir := config.ExpandHome(repo)
+	if !filepath.IsAbs(dir) {
+		dir = filepath.Join(root, dir)
+	}
+	return dir, template.IsLocal(dir)
+}
+
+// newestTemplate is the newest version the template repo offers the project
+// at root, the tag it is released as, and why neither can be told: a local
+// directory's template.yaml version, or a git template's newest release
+// tag, listed with r.
+func newestTemplate(r execx.Runner, root, repo string) (version, ref, why string) {
+	if repo == "" {
+		return "", "", "the project's " + manifest.File + " names no template.repo, so no newer template can be looked for"
+	}
+	if dir, ok := localTemplate(root, repo); ok {
+		m, err := template.LoadManifest(dir)
+		if err != nil {
+			return "", "", hostRelative(root, fmt.Sprintf("cannot read the local template %s: %v", repo, err))
+		}
+		return m.Version, "", ""
+	}
+	rm, err := template.ListRemote(r, repo)
+	if err != nil {
+		return "", "", hostRelative(root, err.Error())
+	}
+	tag, ok := rm.Latest()
+	if !ok {
+		return "", "", "the template " + repo + " has no release tags, so none is newer than another"
+	}
+	return tag.Version, tag.Name, ""
+}
+
+// upgradeShown is st as the dashboard is shown it: the session's worktree
+// and base reason with no path of the host's under root.
+func upgradeShown(root string, st *upgrade.Status) *upgrade.Status {
+	s := *st.Session
+	s.Worktree = hostRelative(root, s.Worktree)
+	s.BaseReason = hostRelative(root, s.BaseReason)
+	s.Repo = hostRelative(root, s.Repo)
+	out := *st
+	out.Session = &s
+	return &out
+}
+
+// upgradeStatusDo answers upgrade.status: the version the project is at,
+// the newest the template offers, its tags listed with git(ctx), and the
+// open session, or none, whatever the host action says. Its build has
+// checked its params.
+func upgradeStatusDo(git func(ctx context.Context) execx.Runner) func(context.Context, Host, channel.Project, json.RawMessage) (any, *channel.Error) {
+	return func(ctx context.Context, _ Host, p channel.Project, _ json.RawMessage) (any, *channel.Error) {
+		m, err := manifest.Load(filepath.Join(p.Root, manifest.File))
+		if err != nil {
+			return nil, failed(errors.New(hostRelative(p.Root, err.Error())))
+		}
+		out := UpgradeStatus{At: upgradeAt(p.Root, m.Template), Template: hostRelative(p.Root, m.Template.Repo)}
+		out.Newest, out.NewestRef, out.NewestWhy = newestTemplate(git(ctx), p.Root, m.Template.Repo)
+		st, err := upgrade.StatusOf(p.Root)
+		switch {
+		case errors.Is(err, upgrade.ErrNoSession):
+		case err != nil:
+			return nil, failed(errors.New(hostRelative(p.Root, err.Error())))
+		default:
+			out.Session = upgradeShown(p.Root, st)
+		}
+		return out, nil
+	}
+}
+
+// upgradeFileDo answers upgrade.file: a file of the open session, its blocks
+// as flai upgrade start left it with their decisions and notes, and its
+// lines as the worktree holds it now, each with its class, as flai upgrade
+// status <path> --json prints them. With no session open it is refused, and
+// a path the session does not hold is not found.
+func upgradeFileDo(_ context.Context, _ Host, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
+	rel, e := upgradeFileParams(raw)
+	if e != nil {
+		return nil, e
+	}
+	s, err := upgrade.Load(p.Root)
+	if err == nil && s.File(rel) == nil {
+		return nil, &channel.Error{Code: NotFound, Message: fmt.Sprintf("the template upgrade from %s to %s did not change %s, so it is not among the session's files: give a path upgrade.status lists", s.From, s.To, rel)}
+	}
+	var fb *upgrade.FileBlocks
+	if err == nil {
+		fb, err = upgrade.StartBlocks(p.Root, rel)
+	}
+	switch {
+	case errors.Is(err, upgrade.ErrNoSession):
+		return nil, &channel.Error{Code: Rule, Message: err.Error()}
+	case err != nil:
+		return nil, failed(errors.New(hostRelative(p.Root, err.Error())))
+	}
+	return fb, nil
+}
+
+var (
+	// templateRef is a template ref upgrade.start passes as --ref: a branch,
+	// a tag, or a commit, never a flag.
+	templateRef = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/+-]{0,199}$`)
+	// templateVar is a template variable as upgrade.start passes it as
+	// --var: a name of one word, =, and a value of one line.
+	templateVar = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.-]*=[^\x00\n\r]*$`)
+	// trailerLine is a trailer upgrade.finish ends the merge commit with,
+	// such as Co-Authored-By: Name <name@example.com>.
+	trailerLine = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9-]*: [^\x00\n\r]+$`)
+)
+
+// upgradeStartArgs is upgrade.start's command line: flai upgrade start,
+// with --ref for the ref given and --var for each variable, as the shell
+// takes them.
+func upgradeStartArgs(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+	in, e := strictParams[struct {
+		Ref       string   `json:"ref"`
+		Vars      []string `json:"vars"`
+		RequestID string   `json:"request_id"`
+	}](raw, `give ref, the template version to apply, and vars, name=value each, both optional, such as {"ref":"1.0.60","vars":["team=billing"]}`)
+	if e != nil {
+		return nil, "", e
+	}
+	args := []string{"upgrade", "start"}
+	if in.Ref != "" {
+		if !templateRef.MatchString(in.Ref) || strings.Contains(in.Ref, "..") {
+			return nil, "", bad("%q is not a template ref: give a release such as 1.0.60, a tag, a branch, or a commit, or leave ref out for the version flai upgrade would apply", in.Ref)
+		}
+		args = append(args, "--ref="+in.Ref)
+	}
+	for _, v := range in.Vars {
+		if !templateVar.MatchString(v) {
+			return nil, "", bad("%q is not a template variable: give name=value, the name one word and the value one line, such as team=billing", v)
+		}
+		args = append(args, "--var="+v)
+	}
+	return args, "", nil
+}
+
+// upgradeApproveArgs is upgrade.approve's command line: flai upgrade approve
+// with the paths given, or --all, refused when given both or neither, as
+// flai upgrade approve refuses them.
+func upgradeApproveArgs(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+	in, e := strictParams[struct {
+		Paths     []string `json:"paths"`
+		All       bool     `json:"all"`
+		RequestID string   `json:"request_id"`
+	}](raw, `give paths, the files to approve as upgrade.status lists them, or all true for every pending file, such as {"paths":["CLAUDE.md"]}`)
+	if e != nil {
+		return nil, "", e
+	}
+	switch {
+	case in.All && len(in.Paths) > 0:
+		return nil, "", bad("give paths or all, not both: all approves every pending file of the template upgrade")
+	case in.All:
+		return []string{"upgrade", "approve", "--all"}, "", nil
+	case len(in.Paths) == 0:
+		return nil, "", bad("give the paths to approve, as upgrade.status lists them, or all true for every pending file")
+	}
+	args := []string{"upgrade", "approve", "--"}
+	for _, v := range in.Paths {
+		rel, e := upgradePath(v)
+		if e != nil {
+			return nil, "", e
+		}
+		args = append(args, rel)
+	}
+	return args, "", nil
+}
+
+// upgradeFinishArgs is upgrade.finish's command line: flai upgrade finish,
+// its merge commit ended by the dashboard's trailer, as every commit the
+// dashboard asks for is, and each trailer given.
+func upgradeFinishArgs(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+	in, e := strictParams[struct {
+		Trailers  []string `json:"trailers"`
+		RequestID string   `json:"request_id"`
+	}](raw, `give trailers, the lines that end the merge commit, optional, such as {"trailers":["Co-Authored-By: Name <name@example.com>"]}`)
+	if e != nil {
+		return nil, "", e
+	}
+	args := []string{"upgrade", "finish", "--trailer=" + Trailer}
+	for _, v := range in.Trailers {
+		if !trailerLine.MatchString(v) {
+			return nil, "", bad("%q is not a trailer: give one line, Key: value, such as Co-Authored-By: Name <name@example.com>", v)
+		}
+		args = append(args, "--trailer="+v)
+	}
+	return args, "", nil
+}
+
+// upgradeAbandonArgs is upgrade.abandon's command line: flai upgrade
+// abandon, which takes nothing.
+func upgradeAbandonArgs(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+	if _, e := strictParams[struct {
+		RequestID string `json:"request_id"`
+	}](raw, "upgrade.abandon takes nothing but its request_id"); e != nil {
+		return nil, "", e
+	}
+	return []string{"upgrade", "abandon"}, "", nil
+}
+
+// upgradeVersions names a session's versions as flai upgrade prints them.
+func upgradeVersions(s upgrade.Session) string {
+	return fmt.Sprintf("from %s to %s", s.From, s.To)
+}
+
+// describeUpgrade says for the journal what a template upgrade write did,
+// said from flai's answer; flai's refusal, a Rule, is refused.
+func describeUpgrade(said func(data json.RawMessage) string) func(res any, err *channel.Error) (outcome, detail string) {
+	return func(res any, err *channel.Error) (string, string) {
+		if err != nil && err.Code == Rule {
+			return "refused", err.Message
+		}
+		if err != nil {
+			return "failed", err.Message
+		}
+		w, _ := res.(Written)
+		return "done", said(w.Data)
+	}
+}
+
+// describeUpgradeStart says which session upgrade.start opened.
+func describeUpgradeStart(data json.RawMessage) string {
+	var s upgrade.Session
+	_ = json.Unmarshal(data, &s)
+	return fmt.Sprintf("started the template upgrade %s on %s, %d file(s) pending", upgradeVersions(s), s.Branch, len(s.Files))
+}
+
+// describeUpgradeApprove says which files upgrade.approve approved.
+func describeUpgradeApprove(data json.RawMessage) string {
+	var a struct {
+		Approved []string `json:"approved"`
+	}
+	_ = json.Unmarshal(data, &a)
+	if len(a.Approved) == 0 {
+		return "no file of the template upgrade was pending: nothing approved"
+	}
+	return fmt.Sprintf("approved %d file(s) of the template upgrade: %s", len(a.Approved), strings.Join(a.Approved, ", "))
+}
+
+// describeUpgradeFinish says which commit upgrade.finish landed on main.
+func describeUpgradeFinish(data json.RawMessage) string {
+	var f struct {
+		Session upgrade.Session `json:"session"`
+		Commit  string          `json:"commit"`
+	}
+	_ = json.Unmarshal(data, &f)
+	return fmt.Sprintf("landed the template upgrade %s on main as %s", upgradeVersions(f.Session), f.Commit)
+}
+
+// describeUpgradeAbandon says which session upgrade.abandon ended.
+func describeUpgradeAbandon(data json.RawMessage) string {
+	var s upgrade.Session
+	_ = json.Unmarshal(data, &s)
+	return fmt.Sprintf("abandoned the template upgrade %s; main is as it was", upgradeVersions(s))
+}
+
+// upgradeExits are the template upgrade commands' refusals: each exits 1
+// with why, which the dashboard is answered as a Rule in flai's words.
+var upgradeExits = map[int]int{1: Rule}
+
+// upgradeSpecs are the template upgrade session's methods (ADR-0398 §8).
+// upgrade.status and upgrade.file are reads, answered in this process
+// whatever the host action says, upgrade.status listing the template's tags
+// with git(ctx); the four writes run flai upgrade in the main checkout under
+// the template-upgrade host action, start and finish detached from the
+// request's connection, since each can outlast it.
+func upgradeSpecs(git func(ctx context.Context) execx.Runner) map[string]spec {
+	return map[string]spec{
+		// upgrade.status: the version the project is at, the newest the
+		// template offers, and the open session with its files, their
+		// statuses, and their lines' counts per class.
+		"upgrade.status": {reads: true, build: func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+			return nil, "", upgradeStatusParams(raw)
+		}, do: upgradeStatusDo(git)},
+		// upgrade.file: a file's lines with their classes, and its blocks with
+		// their decisions and notes.
+		"upgrade.file": {reads: true, build: func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+			_, e := upgradeFileParams(raw)
+			return nil, "", e
+		}, do: upgradeFileDo},
+		// upgrade.start: a session opened on its own branch and worktree.
+		"upgrade.start": {action: ActionTemplateUpgrade, exits: upgradeExits, progress: true, detachTimeout: upgradeLongWrite,
+			describe: describeUpgrade(describeUpgradeStart), build: upgradeStartArgs},
+		// upgrade.approve: files approved as the worktree holds them.
+		"upgrade.approve": {action: ActionTemplateUpgrade, exits: upgradeExits,
+			describe: describeUpgrade(describeUpgradeApprove), build: upgradeApproveArgs},
+		// upgrade.finish: the session landed on main.
+		"upgrade.finish": {action: ActionTemplateUpgrade, exits: upgradeExits, progress: true, detachTimeout: upgradeLongWrite,
+			describe: describeUpgrade(describeUpgradeFinish), build: upgradeFinishArgs},
+		// upgrade.abandon: the session ended without landing.
+		"upgrade.abandon": {action: ActionTemplateUpgrade, exits: upgradeExits,
+			describe: describeUpgrade(describeUpgradeAbandon), build: upgradeAbandonArgs},
+	}
+}

@@ -270,7 +270,16 @@ export const REQUIRED_METHODS = [
 	'assistant.get',
 	'assistant.send',
 	'assistant.read',
-	'assistant.delete'
+	'assistant.delete',
+	// S-1019: the template upgrade session, its state and a file's lines and blocks read under no host
+	// action, and started, approved, finished, and abandoned behind the template-upgrade host action
+	// (ADR-0398)
+	'upgrade.status',
+	'upgrade.file',
+	'upgrade.start',
+	'upgrade.approve',
+	'upgrade.finish',
+	'upgrade.abandon'
 ];
 
 /**
@@ -281,7 +290,8 @@ export const REQUIRED_METHODS = [
  */
 export const METHOD_RELEASES: readonly { method: string; release: string }[] = [
 	{ method: 'assistant.', release: '1.122.0' },
-	{ method: 'tests.manual', release: '1.127.11' }
+	{ method: 'tests.manual', release: '1.127.11' },
+	{ method: 'upgrade.', release: '1.134.0' }
 ];
 
 /** The release that brings every one of missing, as METHOD_RELEASES says; none when it names none. */

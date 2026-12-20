@@ -121,6 +121,12 @@ var hostAPIWrites = []string{
 	"thread.new",               // write threads
 	"thread.reply",             // write threads
 	"thread.resolve",           // write threads
+	"upgrade.abandon",          // removes the template upgrade's worktree, branch, and session
+	"upgrade.approve",          // writes the template upgrade's session
+	"upgrade.file",             // reads, but may send an approved file back to pending, saving the session
+	"upgrade.finish",           // commits and merges the template upgrade on main
+	"upgrade.start",            // opens a template upgrade session: a branch, a worktree, a commit
+	"upgrade.status",           // reads, but lists the template's tags with git, running programs (D-0538), and may save the session
 	"verify.run",               // run tiers; verify records its verdict and may commit
 }
 

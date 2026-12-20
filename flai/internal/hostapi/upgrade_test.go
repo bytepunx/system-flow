@@ -1,0 +1,344 @@
+package hostapi
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/bytepunx/system-flow/flai/internal/channel"
+	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/lock"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/template"
+	"github.com/bytepunx/system-flow/flai/internal/upgrade"
+)
+
+// fakeGit answers git ls-remote with out, or err, and records each call.
+type fakeGit struct {
+	out   string
+	err   error
+	calls []string
+}
+
+func (g *fakeGit) Run(dir, name string, args ...string) (string, error) {
+	g.calls = append(g.calls, strings.Join(append([]string{name}, args...), " "))
+	return g.out, g.err
+}
+
+func (g *fakeGit) RunInput(dir, name, _ string, args ...string) (string, error) {
+	return g.Run(dir, name, args...)
+}
+
+func (g *fakeGit) LookPath(name string) (string, error) { return "/usr/bin/" + name, nil }
+
+// lsRemote is git ls-remote --symref's answer for a template with three
+// release tags, a tag that is no release, and its default branch.
+const lsRemote = "ref: refs/heads/main\tHEAD\n" +
+	"1111111111111111111111111111111111111111\tHEAD\n" +
+	"1111111111111111111111111111111111111111\trefs/heads/main\n" +
+	"2222222222222222222222222222222222222222\trefs/tags/v1.0.3\n" +
+	"3333333333333333333333333333333333333333\trefs/tags/v1.1.0\n" +
+	"3333333333333333333333333333333333333333\trefs/tags/v1.1.0^{}\n" +
+	"4444444444444444444444444444444444444444\trefs/tags/v1.0.10\n" +
+	"5555555555555555555555555555555555555555\trefs/tags/nightly\n"
+
+// dock is a project whose manifest names the template repo at version 1.0.2.
+func dock(t *testing.T, repo string) channel.Project {
+	t.Helper()
+	root := t.TempDir()
+	m := "version: 1\nname: Dock\nkey: dock\nowner: olive\n" +
+		"template:\n  repo: " + repo + "\n  ref: \"\"\n  version: 1.0.2\n  applied: 2026-12-01T00:00:00Z\n" +
+		"layout:\n  design: design\n  docs: docs\n  wip: wip\n"
+	if err := os.WriteFile(filepath.Join(root, manifest.File), []byte(m), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return channel.Project{Key: "dock", Name: "Dock", Root: root}
+}
+
+// upgradeHost is a host whose template-upgrade action is on when on says
+// so, journalling into journal.
+func upgradeHost(on bool, journal *[]Entry) Host {
+	return Host{
+		Enabled: func(action, _ string) bool { return on && action == ActionTemplateUpgrade },
+		Record:  func(e Entry) { *journal = append(*journal, e) },
+	}
+}
+
+// askUpgrade calls method of the template upgrade's methods in p with
+// params, listing the template's tags with git and running flai with run,
+// and decodes its answer into into, failing when the answer names a path of
+// the host under p.Root.
+func askUpgrade(t *testing.T, git execx.Runner, run Runner, host Host, p channel.Project, method, params string, into any) *channel.Error {
+	t.Helper()
+	m := methodsFrom(upgradeSpecs(func(context.Context) execx.Runner { return git }), run, func() time.Time { return t0 }, host)[method]
+	if m == nil {
+		t.Fatalf("no method %s", method)
+	}
+	res, e := m(context.Background(), p, json.RawMessage(params))
+	if e != nil {
+		return e
+	}
+	data, err := json.Marshal(res)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), p.Root) {
+		t.Errorf("%s names a path on the host:\n%s", method, data)
+	}
+	if into != nil {
+		if err := json.Unmarshal(data, into); err != nil {
+			t.Fatalf("%s: %v\n%s", method, err, data)
+		}
+	}
+	return nil
+}
+
+// openSession writes a session in p's main checkout from 1.0.2 to 1.1.0
+// whose one file, CLAUDE.md, changed on both sides at its second line, as
+// flai upgrade start leaves it: its base, template, and project copies kept,
+// and the worktree's file the new template's.
+func openSession(t *testing.T, p channel.Project) {
+	t.Helper()
+	copies := map[string]string{
+		upgrade.BaseDir:     "# Dock\nold rule\nend\n",
+		upgrade.TemplateDir: "# Dock\ntemplate rule\nend\n",
+		upgrade.ProjectDir:  "# Dock\nproject rule\nend\n",
+		upgrade.WorktreeDir: "# Dock\ntemplate rule\nend\n",
+	}
+	for dir, text := range copies {
+		full := filepath.Join(upgrade.StatePath(p.Root), dir, "CLAUDE.md")
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s := &upgrade.Session{From: "1.0.2", To: "1.1.0", Ref: "v1.1.0", Repo: "https://example.test/template.git",
+		Branch: upgrade.BranchName("1.1.0"), Worktree: upgrade.WorktreePath(p.Root), StartCommit: "abc1234", AppliedCommit: "def5678",
+		StartedBy: "olive", StartedAt: "2026-12-19T10:00:00Z", BaseRendered: true,
+		Files: []upgrade.File{{Path: "CLAUDE.md", Class: "conflict", Status: upgrade.StatusPending, HasBase: true}}}
+	if err := upgrade.Save(p.Root, s); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestUpgradeMethodsAreTwoReadsAndFourWritesUnderTheTemplateUpgradeAction(t *testing.T) {
+	specs := upgradeSpecs(systemGit)
+	for _, name := range []string{"upgrade.status", "upgrade.file"} {
+		if sp := specs[name]; sp.action != "" || !sp.reads || sp.do == nil {
+			t.Errorf("%s is a read, answered in this process whatever the action says: %+v", name, sp)
+		}
+	}
+	for _, name := range []string{"upgrade.start", "upgrade.approve", "upgrade.finish", "upgrade.abandon"} {
+		if sp := specs[name]; sp.action != ActionTemplateUpgrade || sp.reads || sp.do != nil || sp.describe == nil || sp.exits[1] != Rule {
+			t.Errorf("%s is a write under the template-upgrade action that runs flai upgrade, its exit 1 a Rule: %+v", name, sp)
+		}
+	}
+	for name, long := range map[string]bool{"upgrade.start": true, "upgrade.finish": true, "upgrade.approve": false, "upgrade.abandon": false} {
+		if got := specs[name].detachTimeout > 0; got != long {
+			t.Errorf("%s detached %v, want %v: a start and a finish can outlast the request's connection", name, got, long)
+		}
+	}
+}
+
+// ADR-0398 §8: upgrade.status answers the version the project is at, its
+// lock's over its manifest's, and the newest release tag of a git template,
+// listed with git ls-remote, with no session open.
+func TestUpgradeStatusAnswersTheVersionsWithNoSessionOpen(t *testing.T) {
+	p := dock(t, "https://example.test/template.git")
+	git := &fakeGit{out: lsRemote}
+	var st UpgradeStatus
+	if e := askUpgrade(t, git, nil, Host{}, p, "upgrade.status", `{}`, &st); e != nil {
+		t.Fatal(e)
+	}
+	if st.At != "1.0.2" || st.Newest != "1.1.0" || st.NewestRef != "v1.1.0" || st.NewestWhy != "" || st.Template != "https://example.test/template.git" || st.Session != nil {
+		t.Errorf("upgrade.status answered %+v, want at 1.0.2 (the manifest's), newest 1.1.0 as v1.1.0, and no session", st)
+	}
+	if len(git.calls) != 1 || !strings.HasPrefix(git.calls[0], "git ls-remote --symref https://example.test/template.git") {
+		t.Errorf("listed the tags with %v, want one git ls-remote of the template", git.calls)
+	}
+	if err := lock.Save(p.Root, &lock.Lock{Template: lock.Template{Repo: "https://example.test/template.git", Version: "1.0.3"}}); err != nil {
+		t.Fatal(err)
+	}
+	if e := askUpgrade(t, git, nil, Host{}, p, "upgrade.status", ``, &st); e != nil || st.At != "1.0.3" {
+		t.Errorf("with a lock at 1.0.3: %+v %v, want at the lock's version", st, e)
+	}
+}
+
+// A local template directory, named from the project's root, offers the
+// version its template.yaml names, with no git run.
+func TestUpgradeStatusReadsALocalTemplatesVersion(t *testing.T) {
+	p := dock(t, "./template")
+	dir := filepath.Join(p.Root, "template")
+	if err := os.MkdirAll(filepath.Join(dir, template.RootDir), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, template.ManifestFile), []byte("version: 2.4.0\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git := &fakeGit{}
+	var st UpgradeStatus
+	if e := askUpgrade(t, git, nil, Host{}, p, "upgrade.status", `{}`, &st); e != nil {
+		t.Fatal(e)
+	}
+	if st.Newest != "2.4.0" || st.NewestRef != "" || st.NewestWhy != "" || len(git.calls) != 0 {
+		t.Errorf("a local template: %+v, git %v; want newest 2.4.0 from its template.yaml, with no git run", st, git.calls)
+	}
+}
+
+// When the newest version cannot be told, upgrade.status says why and still
+// answers the rest.
+func TestUpgradeStatusSaysWhyItCannotTellTheNewest(t *testing.T) {
+	p := dock(t, "https://example.test/template.git")
+	openSession(t, p)
+	for name, c := range map[string]struct {
+		git  *fakeGit
+		want string
+	}{
+		"a listing that fails": {&fakeGit{err: errors.New("could not resolve host")}, "could not resolve host"},
+		"no release tags":      {&fakeGit{out: "ref: refs/heads/main\tHEAD\n1111111111111111111111111111111111111111\trefs/heads/main\n"}, "has no release tags"},
+	} {
+		var st UpgradeStatus
+		if e := askUpgrade(t, c.git, nil, Host{}, p, "upgrade.status", `{}`, &st); e != nil {
+			t.Fatalf("%s: %v", name, e)
+		}
+		if st.Newest != "" || !strings.Contains(st.NewestWhy, c.want) || st.At != "1.0.2" || st.Session == nil {
+			t.Errorf("%s: %+v, want no newest, why saying %q, and the rest answered", name, st, c.want)
+		}
+	}
+}
+
+// upgrade.status answers the open session as flai upgrade status --json
+// prints it, upgrade.StatusOf, with its worktree from the project's root.
+func TestUpgradeStatusAnswersTheOpenSession(t *testing.T) {
+	p := dock(t, "https://example.test/template.git")
+	openSession(t, p)
+	var st UpgradeStatus
+	if e := askUpgrade(t, &fakeGit{out: lsRemote}, nil, Host{}, p, "upgrade.status", `{}`, &st); e != nil {
+		t.Fatal(e)
+	}
+	want, err := upgrade.StatusOf(p.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want.Session.Worktree = ".flai-cache/upgrade/worktree"
+	if got, wanted := mustJSON(t, st.Session), mustJSON(t, want); got != wanted {
+		t.Errorf("the session answered\n  %s\nwant\n  %s", got, wanted)
+	}
+	if st.Session == nil || len(st.Session.Files) != 1 || st.Session.Files[0].Status != upgrade.StatusPending || st.Session.Pending != 1 || len(st.Session.Files[0].Counts) == 0 {
+		t.Errorf("the session's file, its status, and its counts per class: %+v", st.Session)
+	}
+}
+
+// upgrade.file answers a file's lines with their classes and its blocks with
+// their decisions, as flai upgrade status <path> --json prints them; a path
+// the session does not hold is not found, and with no session open it is
+// refused.
+func TestUpgradeFileAnswersAFilesLinesAndBlocks(t *testing.T) {
+	p := dock(t, "https://example.test/template.git")
+	if e := askUpgrade(t, nil, nil, Host{}, p, "upgrade.file", `{"path":"CLAUDE.md"}`, nil); e == nil || e.Code != Rule || !strings.Contains(e.Message, "no template upgrade session is open") {
+		t.Errorf("with no session open: %+v, want a Rule saying none is", e)
+	}
+	openSession(t, p)
+	var fb upgrade.FileBlocks
+	if e := askUpgrade(t, nil, nil, Host{}, p, "upgrade.file", `{"path":"./CLAUDE.md"}`, &fb); e != nil {
+		t.Fatal(e)
+	}
+	want, err := upgrade.StartBlocks(p.Root, "CLAUDE.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, wanted := mustJSON(t, fb), mustJSON(t, want); got != wanted {
+		t.Errorf("upgrade.file answered\n  %s\nwant\n  %s", got, wanted)
+	}
+	if len(fb.Blocks) == 0 || fb.Blocks[0].Decision != upgrade.DecisionOpen || len(fb.Lines) == 0 || fb.Lines[0].Class == "" {
+		t.Errorf("CLAUDE.md, changed on both sides, has an open block and classed lines: %+v", fb)
+	}
+	if e := askUpgrade(t, nil, nil, Host{}, p, "upgrade.file", `{"path":"README.md"}`, nil); e == nil || e.Code != NotFound || !strings.Contains(e.Message, "upgrade.status lists") {
+		t.Errorf("a path the session does not hold: %+v, want not found", e)
+	}
+}
+
+// mustJSON is v as JSON.
+func mustJSON(t *testing.T, v any) string {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// ADR-0398 §4: with the template-upgrade host action off, each write is
+// refused, saying what enables it, journalled as disabled, and runs nothing.
+func TestUpgradeWritesAreRefusedWithTheirHostActionOff(t *testing.T) {
+	p := dock(t, "https://example.test/template.git")
+	for name, params := range map[string]string{
+		"upgrade.start":   `{"ref":"1.1.0","request_id":"req-00000001"}`,
+		"upgrade.approve": `{"all":true,"request_id":"req-00000002"}`,
+		"upgrade.finish":  `{"request_id":"req-00000003"}`,
+		"upgrade.abandon": `{"request_id":"req-00000004"}`,
+	} {
+		journal := []Entry{}
+		rec := &recorder{}
+		e := askUpgrade(t, nil, rec.run, upgradeHost(false, &journal), p, name, params, nil)
+		if e == nil || e.Code != Disabled || !strings.Contains(e.Message, "flai serve enable template-upgrade") || len(rec.runs) != 0 {
+			t.Errorf("%s with the action off: %+v, ran %d command(s)", name, e, len(rec.runs))
+		}
+		if len(journal) != 1 || journal[0].Action != ActionTemplateUpgrade || journal[0].Outcome != "disabled" || journal[0].Method != name {
+			t.Errorf("%s journalled %+v, want one disabled entry", name, journal)
+		}
+	}
+}
+
+// Each write runs its flai upgrade command in the main checkout and answers
+// its --json, journalled with what it did; the command's refusal, exit 1, is
+// a Rule in flai's words, journalled as refused.
+func TestUpgradeWritesRunTheSessionsCommands(t *testing.T) {
+	p := dock(t, "https://example.test/template.git")
+	for name, c := range map[string]struct {
+		params, args, out, detail string
+	}{
+		"upgrade.start": {`{"request_id":"req-00000001"}`, "upgrade start --json",
+			`{"from":"1.0.2","to":"1.1.0","branch":"template-upgrade/v1.1.0","files":[{"path":"CLAUDE.md"}]}`,
+			"started the template upgrade from 1.0.2 to 1.1.0 on template-upgrade/v1.1.0, 1 file(s) pending"},
+		"upgrade.approve": {`{"all":true,"request_id":"req-00000002"}`, "upgrade approve --all --json", `{"approved":["CLAUDE.md","docs/a.md"]}`,
+			"approved 2 file(s) of the template upgrade: CLAUDE.md, docs/a.md"},
+		"upgrade.finish": {`{"request_id":"req-00000003"}`, "upgrade finish --trailer=" + Trailer + " --json",
+			`{"session":{"from":"1.0.2","to":"1.1.0"},"commit":"abc1234"}`, "landed the template upgrade from 1.0.2 to 1.1.0 on main as abc1234"},
+		"upgrade.abandon": {`{"request_id":"req-00000004"}`, "upgrade abandon --json", `{"from":"1.0.2","to":"1.1.0"}`,
+			"abandoned the template upgrade from 1.0.2 to 1.1.0; main is as it was"},
+	} {
+		journal := []Entry{}
+		rec := &recorder{ran: Ran{Stdout: []byte(c.out)}}
+		var w Written
+		if e := askUpgrade(t, nil, rec.run, upgradeHost(true, &journal), p, name, c.params, &w); e != nil {
+			t.Fatalf("%s: %v", name, e)
+		}
+		if len(rec.runs) != 1 || strings.Join(rec.runs[0].Args, " ") != c.args || rec.runs[0].Dir != p.Root {
+			t.Errorf("%s ran %+v, want %q in the main checkout", name, rec.runs, c.args)
+		}
+		if string(w.Data) != c.out {
+			t.Errorf("%s answered %s, want flai's %s", name, w.Data, c.out)
+		}
+		if len(journal) != 1 || journal[0].Outcome != "done" || journal[0].Detail != c.detail {
+			t.Errorf("%s journalled %+v, want done: %s", name, journal, c.detail)
+		}
+	}
+	refusal := "finish the template upgrade: 1 file(s) pending: CLAUDE.md; approve them with flai upgrade approve"
+	journal := []Entry{}
+	rec := &recorder{ran: Ran{Exit: 1, Events: []map[string]any{{"level": "FATAL", "err": refusal}}}}
+	e := askUpgrade(t, nil, rec.run, upgradeHost(true, &journal), p, "upgrade.finish", `{"request_id":"req-00000005"}`, nil)
+	if e == nil || e.Code != Rule || e.Message != refusal {
+		t.Errorf("flai's refusal: %+v, want a Rule in flai's words", e)
+	}
+	if len(journal) != 1 || journal[0].Outcome != "refused" || journal[0].Detail != refusal {
+		t.Errorf("flai's refusal journalled %+v, want refused with its words", journal)
+	}
+}

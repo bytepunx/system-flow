@@ -369,6 +369,15 @@ func merge(tpl, project []byte, was []string) []byte {
 	return []byte("---\n" + topics.SetInFrontMatter(fm, own) + strings.TrimPrefix(string(out), "---\n"+fm))
 }
 
+// ProjectVersion is the template version a project is at: its lock's, or
+// the manifest's when there is no lock or the lock names none.
+func ProjectVersion(mf manifest.Template, lk *lock.Lock) string {
+	if lk != nil && lk.Template.Version != "" {
+		return lk.Template.Version
+	}
+	return mf.Version
+}
+
 // Topics reads the topics on a marker file's front matter: nil for a file
 // without the marker, without front matter, or without topics.
 func Topics(content []byte) []string {

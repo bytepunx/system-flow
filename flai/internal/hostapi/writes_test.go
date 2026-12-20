@@ -96,6 +96,14 @@ var good = map[string]struct {
 	"test.run":        {`{"paths":["flai/internal/verify"," docs "],"all":true,"max":3,` + rid + `}`, "test --all --max=3 --json -- flai/internal/verify docs", ""},
 	// S-0985, ADR-0391 §6: the manual tiers, their schedules, and their last runs
 	"tests.manual": {`{}`, "test --manual --json", ""},
+	// S-1019, ADR-0398 §8: the template upgrade session, its reads answered in flai serve's process, its
+	// writes the flai upgrade commands under the template-upgrade host action
+	"upgrade.status":  {`{}`, "", ""},
+	"upgrade.file":    {`{"path":"CLAUDE.md"}`, "", ""},
+	"upgrade.start":   {`{"ref":"1.2.0","vars":["team=billing","motto=--not a flag"],` + rid + `}`, "upgrade start --ref=1.2.0 --var=team=billing --var=motto=--not a flag --json", ""},
+	"upgrade.approve": {`{"paths":["CLAUDE.md","design/conventions/./git.md"],` + rid + `}`, "upgrade approve --json -- CLAUDE.md design/conventions/git.md", ""},
+	"upgrade.finish":  {`{"trailers":["Co-Authored-By: Olive <olive@example.test>"],` + rid + `}`, "upgrade finish --trailer=" + Trailer + " --trailer=Co-Authored-By: Olive <olive@example.test> --json", ""},
+	"upgrade.abandon": {`{` + rid + `}`, "upgrade abandon --json", ""},
 	// S-0270: flai verify for a story, and its last report, which flai serve
 	// answers in its own process, with no command line (S-0662)
 	"verify.run":     {`{"id":"S-0001","max":3,` + rid + `}`, "verify S-0001 --max=3 --json", ""},
@@ -359,6 +367,20 @@ var refused = map[string][]string{
 	"assistant.send":   {`{"text":" \n ",` + rid + `}`, `{"id":"a/b","text":"hi",` + rid + `}`, `{"text":"hi"}`, `{"text":["hi"],` + rid + `}`},
 	"assistant.read":   {`{"id":"",` + rid + `}`, `{"id":"c-1","at":"yesterday",` + rid + `}`, `{"id":"c-1"}`},
 	"assistant.delete": {`{` + rid + `}`, `{"id":"c 1",` + rid + `}`, `{"id":"c-1"}`},
+	// S-1019: no field the method does not name, a path of the session from the project's root, a ref and
+	// variables that are no flag, paths or all but not both, trailers of one line; refused before flai runs
+	"upgrade.status": {`"--force"`, `[]`, `{"path":"CLAUDE.md"}`, `{` + rid + `}`},
+	"upgrade.file": {`{}`, `{"path":""}`, `{"path":"../x"}`, `{"path":"a/../../x"}`, `{"path":"/etc/passwd"}`, `{"path":"-x"}`, `{"path":"a\nb"}`,
+		`{"path":["CLAUDE.md"]}`, `{"path":"CLAUDE.md","all":true}`},
+	"upgrade.start": {`{"ref":"--help",` + rid + `}`, `{"ref":"1.2.0 --force",` + rid + `}`, `{"ref":"a..b",` + rid + `}`, `{"vars":["team"],` + rid + `}`,
+		`{"vars":["=billing"],` + rid + `}`, `{"vars":["--template=x=1"],` + rid + `}`, `{"vars":["team=a\nb"],` + rid + `}`, `{"vars":"team=billing",` + rid + `}`,
+		`{"force":true,` + rid + `}`, `["--force"]`, `{"ref":"1.2.0"}`},
+	"upgrade.approve": {`{` + rid + `}`, `{"paths":[],` + rid + `}`, `{"paths":["CLAUDE.md"],"all":true,` + rid + `}`, `{"paths":["../x"],` + rid + `}`,
+		`{"paths":["/etc/passwd"],` + rid + `}`, `{"paths":[""],` + rid + `}`, `{"paths":["--all"],` + rid + `}`, `{"paths":"CLAUDE.md",` + rid + `}`,
+		`{"all":"yes",` + rid + `}`, `{"all":true}`},
+	"upgrade.finish": {`{"trailers":["not a trailer"],` + rid + `}`, `{"trailers":["Signed-off-by: a\nb"],` + rid + `}`, `{"trailers":["--no-verify: x"],` + rid + `}`,
+		`{"trailers":"Signed-off-by: a",` + rid + `}`, `{"push":true,` + rid + `}`, `{}`},
+	"upgrade.abandon": {`"--force"`, `{"keep":true,` + rid + `}`, `{}`},
 	// S-0417: a role's name in kebab case, an item's ID, each input's name one word and its value one line, inputs in a list
 	"role.run": {
 		`{"name":"--help",` + rid + `}`, `{"name":"Reviewer",` + rid + `}`, `{"item":"S-0001",` + rid + `}`, `{"name":"reviewer","item":"--help",` + rid + `}`,
@@ -386,16 +408,24 @@ func (r *recorder) run(_ context.Context, run Run) (Ran, error) {
 // hostFor is a host nobody has touched, except for a method that is itself a
 // host action, which can only show what it runs with that action enabled.
 func hostFor(name string) Host {
-	action := specs()[name].action
+	action := coveredSpecs()[name].action
 	if action == "" {
 		return Host{}
 	}
 	return Host{Enabled: func(a, _ string) bool { return a == action }}
 }
 
+// coveredSpecs are the methods good and refused cover with every call: the
+// specs, the formulas' (S-0984), and the template upgrade's (S-1019).
+func coveredSpecs() map[string]spec {
+	out := specs()
+	maps.Copy(out, formulaSpecs())
+	maps.Copy(out, upgradeSpecs(systemGit))
+	return out
+}
+
 func TestEveryWriteIsCovered(t *testing.T) {
-	covered := specs()
-	maps.Copy(covered, formulaSpecs())
+	covered := coveredSpecs()
 	for name := range covered {
 		if _, ok := good[name]; !ok {
 			t.Errorf("%s has no valid call in good: add one with the command line it must become", name)
@@ -412,7 +442,7 @@ func TestEveryWriteIsCovered(t *testing.T) {
 func TestWritesBecomeTheCommandLinesTheDashboardUsedToRun(t *testing.T) {
 	p := withDocs(t) // owner: olive
 	for name, c := range good {
-		if specs()[name].do != nil {
+		if coveredSpecs()[name].do != nil {
 			continue // answered in flai serve's process, with no command line; its own test covers it
 		}
 		rec := &recorder{ran: Ran{Stdout: []byte(`{"ok":true}`)}}
@@ -576,7 +606,7 @@ func TestARepeatedWriteIsAnsweredFromTheJournal(t *testing.T) {
 	p := withDocs(t)
 	now := time.Date(2026, 9, 20, 9, 0, 0, 0, time.UTC)
 	for name, c := range good {
-		if specs()[name].reads {
+		if coveredSpecs()[name].reads {
 			continue
 		}
 		rec := &recorder{ran: Ran{Stdout: []byte(`{"n":1}`)}}
@@ -3361,7 +3391,7 @@ func TestVerifyStatusAnswersTheReportsSuitesAtTheHead(t *testing.T) {
 func TestADetachedWriteSurvivesItsOwnConnectionDying(t *testing.T) {
 	p := withDocs(t)
 	calls := map[string]string{}
-	for _, name := range []string{"dashboard.restart", "dashboard.upgrade", "dashboard.stop", "checks.run", "test.run", "verify.run", "host.process", "host.upgrade", "host.autostart", "host.prune"} {
+	for _, name := range []string{"dashboard.restart", "dashboard.upgrade", "dashboard.stop", "checks.run", "test.run", "verify.run", "host.process", "host.upgrade", "host.autostart", "host.prune", "upgrade.start", "upgrade.finish"} {
 		calls[name] = good[name].params
 	}
 	// S-0298: an upgrade to a chosen release is as detached as one to the newest.

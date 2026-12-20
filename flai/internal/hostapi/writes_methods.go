@@ -26,11 +26,13 @@ func writeMethods(run Runner, now func() time.Time, host Host) map[string]channe
 	maps.Copy(out, methodsFrom(formulaSpecs(), run, now, host))
 	maps.Copy(out, methodsFrom(assistantSpecs(now), run, now, host))
 	maps.Copy(out, methodsFrom(queueSpecs(now, systemGit), run, now, host))
+	maps.Copy(out, methodsFrom(upgradeSpecs(systemGit), run, now, host))
 	return out
 }
 
 // systemGit is the git the merge queue's writes read the stories' branches
-// with: this host's, timed on ctx.
+// with, and upgrade.status lists the template's tags with: this host's,
+// timed on ctx.
 func systemGit(ctx context.Context) execx.Runner { return execx.Timed(ctx, execx.System{}) }
 
 // queueSpecs are the merge queue's writes under the merge-queue host action

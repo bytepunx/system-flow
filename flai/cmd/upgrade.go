@@ -265,7 +265,7 @@ func (a *app) resolveUpgradeIn(repo *workitem.Repo, tplRepo, ref string, relock,
 	if lkErr != nil {
 		lk = nil
 	}
-	at := projectVersion(mf.Template, lk)
+	at := upgrade.ProjectVersion(mf.Template, lk)
 	target, ok, err := a.pickTarget(mf.Template, lk, tplRepo, ref, relock, dryRun, at)
 	if err != nil || !ok {
 		return u, false, err
@@ -363,15 +363,6 @@ func (c versionConflict) String() string {
 // command that applies each choice.
 func (c versionConflict) refusal() error {
 	return &exitError{code: 1, msg: fmt.Sprintf("%s; nothing was changed. Run one of:\n  flai upgrade --ref %s   # the version %s names\n  flai upgrade --ref %s   # the newest release\nor run flai upgrade in a terminal, without --yes, to be asked", c, c.Edited.Ref, manifest.File, c.Newest.Ref)}
-}
-
-// projectVersion is the template version a project is at: the lock's, or
-// the manifest's when there is no lock.
-func projectVersion(mf manifest.Template, lk *lock.Lock) string {
-	if lk != nil && lk.Template.Version != "" {
-		return lk.Template.Version
-	}
-	return mf.Version
 }
 
 // manifestEdited reports whether system-flow.yaml names another template ref
