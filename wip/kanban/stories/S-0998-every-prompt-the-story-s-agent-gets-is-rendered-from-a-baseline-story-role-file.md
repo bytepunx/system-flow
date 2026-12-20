@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:07:50Z
-updated: 2026-12-20T08:14:03Z
+updated: 2026-12-20T13:34:17Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go]
@@ -52,10 +52,10 @@ usage:
 draft: true
 forecast:
   duration: 1h30m
-  delivery: 2026-12-20T15:54:00Z
+  delivery: 2026-12-20T21:14:00Z
   basis: "Its own forecast of 1h30m; 3rd in the pull order with an in-progress limit of 2, behind S-1014, S-0241 and S-0997."
   by: flai
-  at: 2026-12-20T08:14:03Z
+  at: 2026-12-20T13:34:17Z
 ---
 # S-0998 Every prompt the story's agent gets is rendered from a baseline story role file, byte for byte as today
 
