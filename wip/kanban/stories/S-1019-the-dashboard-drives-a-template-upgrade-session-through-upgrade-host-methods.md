@@ -3,15 +3,18 @@ id: S-1019
 type: story
 nature: feature
 title: The dashboard drives a template upgrade session through upgrade host methods behind the template upgrade host action
-status: ready
+status: in-progress
 parent: E-0042
 owner: alex
 created: 2026-12-19T19:38:56Z
-updated: 2026-12-20T02:40:08Z
+updated: 2026-12-20T02:40:27Z
 transitions:
   - to: ready
     at: 2026-12-19T19:53:20Z
     by: alex
+  - to: in-progress
+    at: 2026-12-20T02:40:27Z
+    by: agent-S-1019
 tags: [cli, dashboard, template]
 topics: [template, cli, go, dashboard]
 touches: [flai/internal/hostapi/upgrade.go, flai/internal/hostapi/upgrade_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_actions.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/writes_test.go, flai/internal/serve/upgradehost.go, flai/internal/serve/upgradehost_test.go, flai/internal/serve/serve.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md]

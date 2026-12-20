@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.88 - 2026-12-20
+
+- S-1018 A merger agent layers a project's own changes over the new template in an upgrade's worktree, block by block, and records how it settled each (patch).
 - S-1018 The template ships the merger's role file, `design/workflows/roles/merger.md`, a sixth built-in role behind the `template-upgrade` host action. When a template upgrade session starts, `flai serve` starts the merger on the session's worktree: it carries your project's own changes over the new template, block by block, records each with `flai upgrade resolve`, and leaves open, with a note, each block it cannot settle. It edits only the worktree, and commits, approves, and finishes nothing. `flai upgrade` brings the role file. Upgrade flai to the release that carries S-1018 with it: an older flai does not know the role or `flai upgrade resolve` (minor, ADR-0398).
 
 ## 1.1.87 - 2026-12-19

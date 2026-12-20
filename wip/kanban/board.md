@@ -9,7 +9,6 @@ wip_limits:
   validating: 1
 order:
   - S-1020
-  - S-1019
   - S-1021
   - S-1022
 ---
