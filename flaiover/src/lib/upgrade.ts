@@ -31,8 +31,12 @@ export type LineClass = (typeof LINE_CLASSES)[number];
 /** A block's kind: a section both sides changed, or a run of lines the merge dropped. */
 export type BlockKind = 'conflict' | 'project-dropped' | 'template-dropped';
 
-/** A block's decision: open until settled; merged by the merger; restored or erased by the operator. */
-export type BlockDecision = 'open' | 'merged' | 'restored' | 'erased';
+/**
+ * A block's decision (Go's upgrade.Decision* constants): open until settled; merged by the merger;
+ * restored, its dropped lines put back, or approved as it is on disk, accepting the erasure or the
+ * merge it holds, by the operator.
+ */
+export type BlockDecision = 'open' | 'merged' | 'restored' | 'approved';
 
 /** A file's approval in the session. */
 export type FileApproval = 'pending' | 'approved';
@@ -139,7 +143,13 @@ export type UpgradeLine = {
 	block?: number;
 };
 
-/** A block of a file as flai upgrade start left the file, with its decision (Go's upgrade.StartBlock). */
+/** One thing said in a block's conversation (Go's upgrade.Message); at is RFC 3339 in UTC. */
+export type UpgradeMessage = { author: string; at: string; text: string };
+
+/**
+ * A block of a file as flai upgrade start left the file, with its decision and its conversation
+ * (Go's upgrade.StartBlock).
+ */
 export type UpgradeBlock = {
 	/** Its number among the file's blocks, from 1, fixed for the session. */
 	id: number;
@@ -154,6 +164,8 @@ export type UpgradeBlock = {
 	note?: string;
 	by?: string;
 	at?: string;
+	/** What was said about the block, oldest first; empty when nothing was. */
+	conversation: UpgradeMessage[];
 };
 
 /** upgrade.file's answer: a file's status, its blocks, the decisions that match none, and its lines (Go's upgrade.FileBlocks). */
@@ -190,6 +202,54 @@ export type UpgradeDone =
 	| { action: 'approve'; data: UpgradeApproved; status: UpgradeStatus }
 	| { action: 'finish'; data: UpgradeFinished; status: UpgradeStatus }
 	| { action: 'abandon'; data: UpgradeSession; status: UpgradeStatus };
+
+/** The actions upgrade.block takes on a block, as its action param names them (S-1021). */
+export const BLOCK_ACTIONS = ['restore', 'approve', 'say'] as const;
+export type BlockAction = (typeof BLOCK_ACTIONS)[number];
+
+/** upgrade.block's answer to say: the block, the message added, and its conversation, oldest first. */
+export type UpgradeSaid = {
+	path: string;
+	block: number;
+	message: UpgradeMessage;
+	conversation: UpgradeMessage[];
+};
+
+/**
+ * What POST /api/upgrade/block answers: the action, flai's answer to it, the decision recorded for
+ * restore and approve or the message for say, and the file and the status after it.
+ */
+export type UpgradeBlockDone =
+	| { action: 'restore' | 'approve'; data: BlockRecord; file: UpgradeFile; status: UpgradeStatus }
+	| { action: 'say'; data: UpgradeSaid; file: UpgradeFile; status: UpgradeStatus };
+
+/** One action a block offers: what upgrade.block is asked, its button's words, and what it does. */
+export type BlockActionChoice = { action: BlockAction; label: string; hint: string };
+
+/**
+ * The actions a block of a kind offers, in the order shown: Restore original, which puts back the
+ * project's lines of a conflict or a project-dropped block and the template's of a template-dropped
+ * one; Approve erasure, or Approve merge for a conflict, which keeps the block as it is on disk; and
+ * Discuss, which adds to its conversation with the merger. flai's upgrade.block takes all three on
+ * every kind, and on a settled block again, so a decision can be changed.
+ */
+export function blockChoices(kind: BlockKind): BlockActionChoice[] {
+	const whose = kind === 'template-dropped' ? "the new template's" : "the project's";
+	const kept = kind === 'conflict' ? 'merge' : 'erasure';
+	return [
+		{
+			action: 'restore',
+			label: 'Restore original',
+			hint: `Put ${whose} lines back in the file, settling the block`
+		},
+		{
+			action: 'approve',
+			label: kind === 'conflict' ? 'Approve merge' : 'Approve erasure',
+			hint: `Keep the block as it is on disk, accepting the ${kept}, settling the block`
+		},
+		{ action: 'say', label: 'Discuss', hint: 'Talk about the block with the merger' }
+	];
+}
 
 /** How a class of line is shown: its token, its Tailwind classes, its icon, and what it means. */
 export type ClassLook = {

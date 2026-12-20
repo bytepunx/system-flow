@@ -23,6 +23,7 @@ const block = (over: BlockOver): UpgradeBlock => ({
 	project: [],
 	hash: `h${over.id}`,
 	decision: 'open',
+	conversation: [],
 	...over
 });
 
@@ -160,7 +161,7 @@ describe('UpgradeFile (S-1020)', () => {
 			kind: kind as UpgradeBlock['kind'],
 			template: theirs ? [] : ['a line'],
 			project: theirs ? ['a line'] : ['the project’s'],
-			decision: cls === 'settled' ? 'erased' : 'open'
+			decision: cls === 'settled' ? 'approved' : 'open'
 		});
 		const line = {
 			number: dropped ? undefined : 1,
@@ -251,7 +252,7 @@ describe('UpgradeFile (S-1020)', () => {
 
 	it('turns a decided block gold, saying the decision, who made it, and the note', () => {
 		const decide = (b: UpgradeBlock): UpgradeBlock => {
-			if (b.id === 1) return { ...b, decision: 'erased', by: 'alex' };
+			if (b.id === 1) return { ...b, decision: 'approved', by: 'alex' };
 			if (b.id === 2) return { ...b, decision: 'merged', by: 'merger', note: 'Kept as a rule.' };
 			return b;
 		};
@@ -266,7 +267,7 @@ describe('UpgradeFile (S-1020)', () => {
 		}
 		const said = (id: number, what: string) => blockOf(id)!.querySelector(what)!.textContent;
 		expect(blockOf(1)!.dataset.blockKind).toBe('conflict');
-		expect(said(1, '[data-decision-label]')).toBe('Erasure approved by alex');
+		expect(said(1, '[data-decision-label]')).toBe('Approved by alex');
 		expect(said(2, '[data-decision-label]')).toBe('Merged by merger');
 		expect(said(2, '[data-block-note]')!.trim()).toBe('Kept as a rule.');
 		expect(blockOf(3)!.dataset.blockClass).toBe('template-dropped');

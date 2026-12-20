@@ -85,6 +85,7 @@
                 "- Branch per feature, named feat/<slug>."
               ],
               "hash": "3f1c",
+              "conversation": [],
               "decision": "open"
             },
             {
@@ -97,6 +98,7 @@
                 "- Squash a story's commits on merge."
               ],
               "hash": "9a20",
+              "conversation": [],
               "decision": "open"
             },
             {
@@ -109,6 +111,7 @@
               ],
               "project": [],
               "hash": "c47e",
+              "conversation": [],
               "decision": "open"
             }
           ],
@@ -166,6 +169,7 @@
                 "Read the conventions, then wip/agents/index.md."
               ],
               "hash": "11ab",
+              "conversation": [],
               "decision": "open"
             }
           ],
@@ -229,6 +233,7 @@
                 "- golangci-lint v2."
               ],
               "hash": "5d02",
+              "conversation": [],
               "decision": "open"
             },
             {
@@ -241,6 +246,7 @@
               ],
               "project": [],
               "hash": "77e1",
+              "conversation": [],
               "decision": "open"
             }
           ],
@@ -266,7 +272,7 @@
           "block_counts": {
             "open": 0,
             "merged": 1,
-            "erased": 1
+            "approved": 1
           },
           "lines": [
             {
@@ -305,6 +311,7 @@
                 "- Branch per feature, named feat/<slug>."
               ],
               "hash": "3f1c",
+              "conversation": [],
               "decision": "merged",
               "note": "Kept the template's naming and the project's feature branches in one rule.",
               "by": "merger",
@@ -320,7 +327,8 @@
               ],
               "project": [],
               "hash": "c47e",
-              "decision": "erased",
+              "conversation": [],
+              "decision": "approved",
               "by": "alex",
               "at": "2026-12-19T20:13:10Z"
             }

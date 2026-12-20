@@ -7,10 +7,13 @@ import type { CostOfDelay, Forecast } from '$lib/planning';
 import { planFrom, type FlaiPlan, type TaskPlan } from '$lib/taskplan';
 import type { ExpectedCost } from '$lib/usage';
 import type {
+	BlockAction,
+	BlockRecord,
 	UpgradeAction,
 	UpgradeApproved,
 	UpgradeFile,
 	UpgradeFinished,
+	UpgradeSaid,
 	UpgradeSession,
 	UpgradeStatus
 } from '$lib/upgrade';
@@ -1384,6 +1387,23 @@ export class Repo extends EventEmitter {
 		return data;
 	}
 
+	/**
+	 * Act on one block of a file of the template upgrade, flai's upgrade.block under the
+	 * template-upgrade host action (S-1021): restore puts back the lines the merge dropped and approve
+	 * keeps the block as it is on disk, each answering the decision recorded; say adds text to the
+	 * block's conversation and answers the message with the conversation.
+	 */
+	upgradeBlock(p: UpgradeBlockParams & { action: 'say' }): Promise<UpgradeSaid>;
+	upgradeBlock(p: UpgradeBlockParams & { action: 'restore' | 'approve' }): Promise<BlockRecord>;
+	upgradeBlock(p: UpgradeBlockParams): Promise<BlockRecord | UpgradeSaid>;
+	async upgradeBlock(p: UpgradeBlockParams): Promise<BlockRecord | UpgradeSaid> {
+		const { data } = await upgraded(
+			`${p.action} block ${p.block} of ${p.path} in the template upgrade`,
+			() => this.write<BlockRecord | UpgradeSaid>('upgrade.block', p)
+		);
+		return data;
+	}
+
 	/** End the template upgrade without landing it, flai's upgrade.abandon: main is as it was. */
 	async upgradeAbandon(): Promise<UpgradeSession> {
 		const { data } = await upgraded('abandon the template upgrade', () =>
@@ -1590,6 +1610,11 @@ export type UpgradeApproveParams = { paths: string[] } | { all: true };
 /** upgrade.finish's params: lines to end the merge commit with, beside the dashboard's own. */
 export type UpgradeFinishParams = { trailers?: string[] };
 
+/** upgrade.block's params: the file, its block's number from 1, and the action, with text for say alone. */
+export type UpgradeBlockParams =
+	| { path: string; block: number; action: Exclude<BlockAction, 'say'> }
+	| { path: string; block: number; action: 'say'; text: string };
+
 /** A template upgrade write POST /api/upgrade asks for, with its params. */
 export type UpgradeRequest =
 	| { action: 'start'; params: UpgradeStartParams }
@@ -1644,6 +1669,46 @@ export function upgradeRequest(body: unknown): UpgradeRequest {
 			throw new RepoError(
 				400,
 				`action must be start, approve, finish, or abandon, not ${JSON.stringify(b.action ?? null)}`
+			);
+	}
+}
+
+/**
+ * The block action a POST /api/upgrade/block body asks for (S-1022): path a file of the session, block
+ * its block's number from 1, and action restore, approve, or say, with text, not blank, for say alone,
+ * else 400 before flai is asked. Whether the session holds the path and the block is flai's to check.
+ */
+export function upgradeBlockRequest(body: unknown): UpgradeBlockParams {
+	const b = (body ?? {}) as Record<string, unknown>;
+	if (typeof b.path !== 'string' || !b.path)
+		throw new RepoError(
+			400,
+			'path must be a file of the template upgrade, as GET /api/upgrade lists it'
+		);
+	if (typeof b.block !== 'number' || !Number.isInteger(b.block) || b.block < 1)
+		throw new RepoError(
+			400,
+			`block must be the block's number from 1, as GET /api/upgrade/file lists it, not ${JSON.stringify(b.block ?? null)}`
+		);
+	const { path, block } = b as { path: string; block: number };
+	const action = b.action as BlockAction;
+	switch (action) {
+		case 'restore':
+		case 'approve':
+			if (b.text !== undefined)
+				throw new RepoError(
+					400,
+					`text goes with the say action alone: leave it out to ${action} the block`
+				);
+			return { path, block, action };
+		case 'say':
+			if (typeof b.text !== 'string' || !b.text.trim())
+				throw new RepoError(400, 'say needs text, not blank: what you have to say about the block');
+			return { path, block, action, text: b.text };
+		default:
+			throw new RepoError(
+				400,
+				`action must be restore, approve, or say, not ${JSON.stringify(b.action ?? null)}`
 			);
 	}
 }

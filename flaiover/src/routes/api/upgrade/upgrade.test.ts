@@ -2,16 +2,19 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AgentError } from '$lib/server/agent';
 import { Repo, useRepo, type Ask } from '$lib/server/repo';
 import type {
+	BlockRecord,
 	UpgradeFile,
 	UpgradeFileStatus,
 	UpgradeFinished,
+	UpgradeSaid,
 	UpgradeSession,
 	UpgradeStatus
 } from '$lib/upgrade';
 
-// /api/upgrade and /api/upgrade/file ask flai's upgrade.status, upgrade.file, upgrade.start,
-// upgrade.approve, upgrade.finish, and upgrade.abandon (S-1019, ADR-0398 §8) of a stubbed host: a
-// real session renders the template and runs git, which the flai side's tests do.
+// /api/upgrade, /api/upgrade/file, and /api/upgrade/block ask flai's upgrade.status, upgrade.file,
+// upgrade.start, upgrade.approve, upgrade.block, upgrade.finish, and upgrade.abandon (S-1019, S-1021,
+// ADR-0398 §8) of a stubbed host: a real session renders the template and runs git, which the flai
+// side's tests do.
 type Handler = (event: never) => Promise<Response>;
 
 const ENABLE = 'flai serve enable template-upgrade';
@@ -81,7 +84,8 @@ const file: UpgradeFile = {
 			template: ['new'],
 			project: ['ours'],
 			hash: 'cafe',
-			decision: 'open'
+			decision: 'open',
+			conversation: []
 		}
 	],
 	stale: [],
@@ -106,7 +110,13 @@ const finished: UpgradeFinished = {
 let asked: { method: string; params: Record<string, unknown> }[] = [];
 let script: Record<string, { data?: unknown; error?: unknown }> = {};
 // the reads answer raw, as flai's do; the writes as commands do
-const WRITES = new Set(['upgrade.start', 'upgrade.approve', 'upgrade.finish', 'upgrade.abandon']);
+const WRITES = new Set([
+	'upgrade.start',
+	'upgrade.approve',
+	'upgrade.block',
+	'upgrade.finish',
+	'upgrade.abandon'
+]);
 const host = (async (method: string, params: Record<string, unknown> = {}) => {
 	asked.push({ method, params });
 	const s = script[method];
@@ -307,5 +317,141 @@ describe('/api/upgrade and /api/upgrade/file (S-1020)', () => {
 			expect(error).toContain('the host flai is too old');
 			expect(error).toContain('flai self-upgrade');
 		}
+	});
+});
+
+describe('/api/upgrade/block (S-1022)', () => {
+	let POST: Handler;
+	const post = (body: unknown) =>
+		POST({
+			request: new Request('http://x/api/upgrade/block', {
+				method: 'POST',
+				body: JSON.stringify(body)
+			})
+		} as never);
+	const asks = (method: string) => asked.filter((a) => a.method === method);
+	const PATH = 'design/conventions/git.md';
+
+	const decided = (decision: 'restored' | 'approved'): BlockRecord => ({
+		path: PATH,
+		block: 1,
+		kind: 'conflict',
+		hash: 'cafe',
+		decision,
+		note: `${decision} by alex`,
+		by: 'alex',
+		at: '2026-12-20T10:00:00Z'
+	});
+	const message = { author: 'alex', at: '2026-12-20T10:00:00Z', text: "keep the project's line" };
+	const said: UpgradeSaid = { path: PATH, block: 1, message, conversation: [message] };
+
+	beforeAll(async () => {
+		POST = (await import('./block/+server')).POST as unknown as Handler;
+	});
+	beforeEach(() => {
+		asked = [];
+		script = {
+			'project.info': { data: { name: 'p', key: 'p' } },
+			'upgrade.status': { data: status() },
+			'upgrade.file': { data: file }
+		};
+		useRepo(new Repo('/nowhere', host));
+	});
+	afterAll(() => useRepo(null));
+
+	it('restores and approves a block, answering the decision, the file, and the status', async () => {
+		for (const [action, decision] of [
+			['restore', 'restored'],
+			['approve', 'approved']
+		] as const) {
+			asked = [];
+			script['upgrade.block'] = { data: decided(decision) };
+			const r = await post({ path: PATH, block: 1, action });
+			expect(r.status).toBe(200);
+			expect(await r.json()).toMatchObject({
+				action,
+				data: decided(decision),
+				file,
+				status: status()
+			});
+			const [block] = asks('upgrade.block');
+			expect(block.params).toMatchObject({ path: PATH, block: 1, action });
+			expect(block.params).not.toHaveProperty('text');
+			expect(typeof block.params.request_id).toBe('string');
+			expect(asks('upgrade.file')).toEqual([{ method: 'upgrade.file', params: { path: PATH } }]);
+			expect(asks('upgrade.status')).toHaveLength(1);
+		}
+	});
+
+	it("says on a block, answering the message and the block's conversation", async () => {
+		script['upgrade.block'] = { data: said };
+		const r = await post({ path: PATH, block: 1, action: 'say', text: message.text });
+		expect(r.status).toBe(200);
+		expect(await r.json()).toMatchObject({ action: 'say', data: said, file });
+		expect(asks('upgrade.block')[0].params).toMatchObject({
+			path: PATH,
+			block: 1,
+			action: 'say',
+			text: message.text
+		});
+	});
+
+	it('refuses a body that asks for no block action it knows with 400 before flai is asked', async () => {
+		for (const body of [
+			null,
+			{},
+			{ block: 1, action: 'restore' },
+			{ path: '', block: 1, action: 'restore' },
+			{ path: PATH, action: 'restore' },
+			{ path: PATH, block: 0, action: 'restore' },
+			{ path: PATH, block: 1.5, action: 'restore' },
+			{ path: PATH, block: '1', action: 'restore' },
+			{ path: PATH, block: 1 },
+			{ path: PATH, block: 1, action: 'erase' },
+			{ path: PATH, block: 1, action: 'approve', text: 'fine' },
+			{ path: PATH, block: 1, action: 'say' },
+			{ path: PATH, block: 1, action: 'say', text: '  ' },
+			{ path: PATH, block: 1, action: 'say', text: 7 }
+		]) {
+			const r = await post(body);
+			expect(r.status, JSON.stringify(body)).toBe(400);
+			expect(typeof (await r.json()).error).toBe('string');
+		}
+		expect(asks('upgrade.block')).toEqual([]);
+	});
+
+	it('answers 403 with the command that enables the action while it is off', async () => {
+		script['upgrade.block'] = { error: disabled() };
+		for (const body of [
+			{ path: PATH, block: 1, action: 'restore' },
+			{ path: PATH, block: 1, action: 'approve' },
+			{ path: PATH, block: 1, action: 'say', text: 'why?' }
+		]) {
+			const r = await post(body);
+			expect(r.status).toBe(403);
+			const got = await r.json();
+			expect(got).toMatchObject({ action: 'template-upgrade', enable: ENABLE });
+			expect(got.error).toContain(ENABLE);
+		}
+		expect(asks('upgrade.file')).toEqual([]);
+	});
+
+	it("answers flai's refusal word for word as 400", async () => {
+		const none = `restore block 9 of ${PATH} in the template upgrade: the file has blocks 1 to 1 as flai upgrade start left it; flai upgrade status ${PATH} lists them`;
+		script['upgrade.block'] = { error: new AgentError(502, none, -32011) };
+		const r = await post({ path: PATH, block: 9, action: 'restore' });
+		expect(r.status).toBe(400);
+		expect((await r.json()).error).toBe(none);
+		expect(asks('upgrade.file')).toEqual([]);
+		expect(asks('upgrade.status')).toEqual([]);
+	});
+
+	it('answers 501 telling to upgrade a host flai without upgrade.block', async () => {
+		delete script['upgrade.block'];
+		const r = await post({ path: PATH, block: 1, action: 'approve' });
+		expect(r.status).toBe(501);
+		const error = (await r.json()).error as string;
+		expect(error).toContain('the host flai is too old');
+		expect(error).toContain('flai self-upgrade');
 	});
 });

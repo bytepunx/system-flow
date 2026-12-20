@@ -112,7 +112,7 @@
             "block_counts": {
               "open": 0,
               "merged": 0,
-              "erased": 1
+              "approved": 1
             }
           }
         ]

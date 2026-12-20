@@ -10,8 +10,12 @@ import {
 	LINE_CLASSES,
 	allApproved,
 	approvalCounts,
+	BLOCK_ACTIONS,
+	blockChoices,
 	blockClass,
 	fileClasses,
+	type BlockKind,
+	type UpgradeBlock,
 	type UpgradeFileStatus
 } from './upgrade';
 
@@ -66,8 +70,50 @@ describe('blockClass', () => {
 		expect(blockClass({ kind: 'conflict', decision: 'open' })).toBe('conflict');
 		expect(blockClass({ kind: 'project-dropped', decision: 'open' })).toBe('project-dropped');
 		expect(blockClass({ kind: 'template-dropped', decision: 'open' })).toBe('template-dropped');
-		for (const decision of ['merged', 'restored', 'erased'] as const)
+		for (const decision of ['merged', 'restored', 'approved'] as const)
 			expect(blockClass({ kind: 'conflict', decision })).toBe('settled');
+	});
+
+	it('takes a block as upgrade.file answers it, with its conversation', () => {
+		const b: UpgradeBlock = {
+			id: 2,
+			kind: 'project-dropped',
+			after: 4,
+			base: ['old'],
+			template: [],
+			project: ['ours'],
+			hash: 'cafe',
+			decision: 'approved',
+			note: 'approved as it is on disk by alex',
+			by: 'alex',
+			at: '2026-12-20T10:00:00Z',
+			conversation: [{ author: 'alex', at: '2026-12-20T09:59:00Z', text: 'why drop it?' }]
+		};
+		expect(blockClass(b)).toBe('settled');
+	});
+});
+
+describe('blockChoices (S-1022)', () => {
+	const KINDS: BlockKind[] = ['project-dropped', 'template-dropped', 'conflict'];
+
+	it("offers each kind upgrade.block's three actions, as it takes them, in the order shown", () => {
+		expect(BLOCK_ACTIONS).toEqual(['restore', 'approve', 'say']);
+		for (const k of KINDS) expect(blockChoices(k).map((c) => c.action)).toEqual(BLOCK_ACTIONS);
+	});
+
+	it('names Approve merge for a conflict and Approve erasure for a dropped block', () => {
+		const labels = (k: BlockKind) => blockChoices(k).map((c) => c.label);
+		expect(labels('project-dropped')).toEqual(['Restore original', 'Approve erasure', 'Discuss']);
+		expect(labels('template-dropped')).toEqual(['Restore original', 'Approve erasure', 'Discuss']);
+		expect(labels('conflict')).toEqual(['Restore original', 'Approve merge', 'Discuss']);
+	});
+
+	it("says whose lines Restore original puts back: the template's for a template-dropped block", () => {
+		const restore = (k: BlockKind) => blockChoices(k)[0].hint;
+		expect(restore('template-dropped')).toContain("the new template's");
+		expect(restore('project-dropped')).toContain("the project's");
+		expect(restore('conflict')).toContain("the project's");
+		for (const k of KINDS) for (const c of blockChoices(k)) expect(c.hint).not.toBe('');
 	});
 });
 
@@ -105,8 +151,10 @@ describe('fileClasses', () => {
 		expect(fileClasses(open)).toEqual(['project']);
 		const merged = file({ counts: { project: 1 }, block_counts: { open: 1, merged: 1 } });
 		expect(fileClasses(merged)).toEqual(['project', 'settled']);
-		const erased = file({ block_counts: { open: 0, merged: 0, erased: 1 } });
-		expect(fileClasses(erased)).toEqual(['settled']);
+		const approved = file({ block_counts: { open: 0, merged: 0, approved: 1 } });
+		expect(fileClasses(approved)).toEqual(['settled']);
+		const restored = file({ block_counts: { open: 0, merged: 0, restored: 1 } });
+		expect(fileClasses(restored)).toEqual(['settled']);
 		expect(fileClasses(file({ counts: { settled: 3 } }))).toEqual(['settled']);
 	});
 });

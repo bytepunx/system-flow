@@ -108,7 +108,7 @@
 		open: 'Open',
 		merged: 'Merged',
 		restored: 'Restored',
-		erased: 'Erasure approved'
+		approved: 'Approved'
 	};
 
 	// A block's decision in words, with who made it.
