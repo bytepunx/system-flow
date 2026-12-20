@@ -3,15 +3,18 @@ id: S-1022
 type: story
 nature: feature
 title: On the Upgrade page, a collapsible block under each deep pink, red, and orange section restores, approves, or discusses it with the merger, and a settled block turns gold
-status: ready
+status: in-progress
 parent: E-0042
 owner: alex
 created: 2026-12-19T19:39:44Z
-updated: 2026-12-20T07:24:56Z
+updated: 2026-12-20T07:25:23Z
 transitions:
   - to: ready
     at: 2026-12-19T19:53:29Z
     by: alex
+  - to: in-progress
+    at: 2026-12-20T07:25:23Z
+    by: agent-S-1022
 tags: [dashboard, template]
 topics: [template, dashboard, sveltekit]
 touches: [flaiover/src/lib/components/UpgradeBlock.svelte, flaiover/src/lib/components/UpgradeBlock.svelte.test.ts, design/components/flaiover/src/lib/components/UpgradeBlock.examples.json, flaiover/src/lib/components/UpgradeFile.svelte, flaiover/src/lib/components/UpgradeFile.svelte.test.ts, design/components/flaiover/src/lib/components/UpgradeFile.examples.json, flaiover/src/routes/api/upgrade/block/+server.ts, flaiover/src/lib/upgrade.ts, flaiover/src/lib/upgrade.test.ts, flaiover/src/lib/server/repo.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
