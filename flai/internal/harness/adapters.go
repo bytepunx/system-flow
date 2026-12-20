@@ -393,12 +393,12 @@ func disallowedRoles(disabled []string) []string {
 
 // claudeCodeStrategic are the names of the definitions a strategic agent's
 // session runs as, by its role: the planner's (S-0208), the orchestrator's
-// (S-0218), the analyzer's (S-0223), the curator's (S-0431), and the
-// assistant's (ADR-0373). flai
+// (S-0218), the analyzer's (S-0223), the curator's (S-0431), the
+// assistant's (ADR-0373), and the merger's (ADR-0398 §4). flai
 // generates each from the role's file (roles.Generate), and reads nothing
 // under .claude/ for it (ADR-0236). roleEnv refuses any other role before
 // they are looked up.
-var claudeCodeStrategic = map[string]string{conventions.RolePlan: "planner", conventions.RoleOrchestrate: "orchestrator", conventions.RoleAnalyze: "analyzer", conventions.RoleCurate: "curator", conventions.RoleAssist: "assistant"}
+var claudeCodeStrategic = map[string]string{conventions.RolePlan: "planner", conventions.RoleOrchestrate: "orchestrator", conventions.RoleAnalyze: "analyzer", conventions.RoleCurate: "curator", conventions.RoleAssist: "assistant", conventions.RoleMerge: "merger"}
 
 // subAgents is the --agents JSON that runs each of the agent's roles on its
 // own model (S-0189): the project's definition of the role's sub-agent, in

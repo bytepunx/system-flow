@@ -90,7 +90,7 @@ func TestHostActionPush(t *testing.T) {
 		t.Fatalf("disabled: %d %s", code, out)
 	}
 
-	if _, errOut, code := runIn(t, root, "serve", "enable", "pull"); code == 0 || !strings.Contains(errOut, "there are: agent, analyze, assistant, auto-approve, auto-publish, auto-upgrade, checks, components, curate, dashboard, forge, formula, host, kluster, manual-tests, merge-queue, orchestrate, plan, push") {
+	if _, errOut, code := runIn(t, root, "serve", "enable", "pull"); code == 0 || !strings.Contains(errOut, "there are: agent, analyze, assistant, auto-approve, auto-publish, auto-upgrade, checks, components, curate, dashboard, forge, formula, host, kluster, manual-tests, merge-queue, orchestrate, plan, push, settings, template-upgrade") {
 		t.Errorf("an action there is not: %d %s", code, errOut)
 	}
 	out, _, code = runIn(t, root, "serve", "enable", "push")
@@ -506,6 +506,42 @@ func TestServeFormulaAction(t *testing.T) {
 		t.Errorf("the settings page lists it, on: %v", a)
 	}
 	if out, errOut, code := runIn(t, root, "serve", "disable", "formula"); code != 0 || !strings.Contains(out, "formula disabled for t") {
+		t.Fatalf("disable: %d %s %s", code, out, errOut)
+	}
+	if enabled() {
+		t.Error("disabled, the host's configuration still has it on")
+	}
+}
+
+// ADR-0398 §4: template-upgrade is off until the operator enables it, flai
+// serve actions names it and what it means, and enable and disable turn it
+// on and off for the project, and flai serve's say about its agents with it.
+func TestServeTemplateUpgradeAction(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	a := &app{configPath: configOf(t)}
+	enabled := func() bool {
+		t.Helper()
+		cfg, _, err := a.loadConfig()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cfg.ActionEnabled(hostapi.ActionTemplateUpgrade, root)
+	}
+	if out, _, _ := runIn(t, root, "serve", "actions"); !strings.Contains(out, "template-upgrade: off everywhere") || !strings.Contains(out, "start the merger") || !strings.Contains(out, "roles.merger.agent") {
+		t.Errorf("actions names it and what it means: %s", out)
+	}
+	if enabled() || a.agentConfig(root).TemplateUpgrade {
+		t.Error("template-upgrade is on by default")
+	}
+	if out, errOut, code := runIn(t, root, "serve", "enable", "template-upgrade"); code != 0 || !strings.Contains(out, "template-upgrade enabled for t") {
+		t.Fatalf("enable: %d %s %s", code, out, errOut)
+	}
+	if !enabled() || !a.agentConfig(root).TemplateUpgrade {
+		t.Error("enabled, the host's configuration or flai serve's say does not say so")
+	}
+	if out, errOut, code := runIn(t, root, "serve", "disable", "template-upgrade"); code != 0 || !strings.Contains(out, "template-upgrade disabled for t") {
 		t.Fatalf("disable: %d %s %s", code, out, errOut)
 	}
 	if enabled() {

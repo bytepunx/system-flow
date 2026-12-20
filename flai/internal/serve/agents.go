@@ -77,6 +77,10 @@ type AgentConfig struct {
 	// project: the operator may send its assistant a message, which runs a
 	// turn (ADR-0373).
 	Assistant bool
+	// TemplateUpgrade is whether the template-upgrade host action is enabled
+	// for the project: flai serve starts the merger for each template
+	// upgrade session, and the operator may ask for a run (ADR-0398 §4).
+	TemplateUpgrade bool
 	// RoleActions are whether each host action that a role the project
 	// defines names in its file is enabled for the project, by action: the
 	// operator may have the role started while its action is (S-0417,

@@ -54,6 +54,7 @@ var builtinRoles = map[string]string{
 	workitem.ActivityAnalyzer:     "flai analyze",
 	workitem.ActivityCurator:      "flai curate",
 	assistantName:                 "flai assistant send",
+	roles.Merger:                  "flai upgrade start",
 }
 
 // FormulaTrigger is the trigger of a role's run that the agent of story, an
@@ -272,6 +273,16 @@ func roleItem(repo *workitem.Repo, f roles.Role, item string) (string, error) {
 // recorded: held is that state, nil when it was not held (spawnGatedWith,
 // S-0534).
 func (l *launcher) role(ctx context.Context, cfg AgentConfig, f roles.Role, item string, agent *manifest.Agent, inputs []harness.Input, trigger string) (started bool, held *Budget) {
+	return l.roleRun(ctx, cfg, f, item, agent, inputs, trigger, false)
+}
+
+// roleRun is role, for f a role the project defines, or, with builtin, a
+// built-in role started from its role file, the project's or the baseline's,
+// as the merger is (ADR-0398 §4): the harness is then asked for the built-in
+// role by its verb, given its file as Builtin (builtinFile), so that it runs
+// as its own definition, and the run is recorded, judged, journalled, and
+// logged as a defined role's run is.
+func (l *launcher) roleRun(ctx context.Context, cfg AgentConfig, f roles.Role, item string, agent *manifest.Agent, inputs []harness.Input, trigger string, builtin bool) (started bool, held *Budget) {
 	now := l.now().UTC()
 	run := &AgentRun{Item: item, Agent: harness.RoleAgent(f.Name, item), Role: f.Role, RoleName: f.Name, Action: f.Action,
 		Started: now.Format(time.RFC3339), Session: newSession(), Trigger: trigger}
@@ -297,14 +308,18 @@ func (l *launcher) role(ctx context.Context, cfg AgentConfig, f roles.Role, item
 	if err != nil {
 		return fail(err)
 	}
-	spec, keys, err := l.startOf(on.cfg, run, adapter, name, harness.Request{Role: f.Role, RoleFile: &f, Item: item, Inputs: inputs, Root: l.entry.Root, Project: l.entry.Key, Agent: on.agent,
-		Name: run.Agent, Flai: cfg.Flai, Session: run.Session})
+	req := harness.Request{Role: f.Role, Item: item, Inputs: inputs, Root: l.entry.Root, Project: l.entry.Key, Agent: on.agent,
+		Name: run.Agent, Flai: cfg.Flai, Session: run.Session}
+	if !builtin {
+		req.RoleFile = &f // a built-in role's file is given by builtinFile
+	}
+	spec, keys, err := l.startOf(on.cfg, run, adapter, name, req)
 	if w := startWait(nil); errors.As(err, &w) {
 		// held for its image job or the project's HTTP MCP server, with what
 		// started it, and made again once the wait is over (holdFor, S-0751,
 		// I-0476): no failure is recorded
 		l.holdFor(ctx, run, w, func(ctx context.Context) bool {
-			_, held := l.role(ctx, cfg, f, item, agent, inputs, trigger)
+			_, held := l.roleRun(ctx, cfg, f, item, agent, inputs, trigger, builtin)
 			return held != nil
 		})
 		return true, nil

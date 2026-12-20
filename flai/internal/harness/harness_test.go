@@ -4165,3 +4165,36 @@ func TestADefinedRoleIsRefusedWhatItsFileDoesNotTake(t *testing.T) {
 		}
 	}
 }
+
+// ADR-0398 §4: claude-code starts the merger as its own definition, the
+// baseline's when the start gives no role file, with its start prompt
+// rendered over the run, in role merge alone; a merger given a story or an
+// item is refused.
+func TestClaudeCodeStartsTheMerger(t *testing.T) {
+	r := Request{Role: "merge", Root: t.TempDir(), Project: "flow", Agent: &manifest.Agent{Harness: ClaudeCode, Model: "claude-opus-5-5"}, Name: "merger", Flai: "/usr/local/bin/flai"}
+	st, err := (claudeCode{}).Start(r, Host{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := st.Argv[2]; !strings.Contains(p, "You are merger, the merger, started by flai serve") || !strings.Contains(p, "in the project at "+r.Root) {
+		t.Errorf("prompt: %s", p)
+	}
+	if got := after(st.Argv, "--agent"); got != "merger" {
+		t.Errorf("--agent = %q (%q)", got, st.Argv)
+	}
+	var agents map[string]map[string]any
+	if err := json.Unmarshal([]byte(after(st.Argv, "--agents")), &agents); err != nil {
+		t.Fatalf("--agents: %v in %v", err, st.Argv)
+	}
+	if len(agents) != 1 || !reflect.DeepEqual(agents["merger"], baselineAgent(t, "merge", "claude-opus-5-5")) {
+		t.Errorf("--agents %v", agents)
+	}
+	if want := []string{"FLAI_ROLE=merge"}; !slices.Equal(st.Env, want) {
+		t.Errorf("env %q, want %q", st.Env, want)
+	}
+	for _, bad := range []Request{{Role: "merge", Story: "S-0104"}, {Role: "merge", Item: "S-0104"}} {
+		if _, err := roleEnv(bad); err == nil || !strings.Contains(err.Error(), "the merger was given") {
+			t.Errorf("roleEnv(%+v) = %v, want refused", bad, err)
+		}
+	}
+}

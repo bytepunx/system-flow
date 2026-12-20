@@ -72,9 +72,10 @@ type Request struct {
 	// conventions.RoleOrchestrate when it is the orchestrator,
 	// conventions.RoleAnalyze when it is the analyzer,
 	// conventions.RoleCurate when it is the curator,
-	// conventions.RoleAssist when it is the operator's assistant, the verb
-	// its file's role names when it is a role the project defines, and empty
-	// when it works a story.
+	// conventions.RoleAssist when it is the operator's assistant,
+	// conventions.RoleMerge when it is the template upgrade's merger, the
+	// verb its file's role names when it is a role the project defines, and
+	// empty when it works a story.
 	Role string
 	// Message is the operator's message an assistant's turn answers, its
 	// prompt word for word (ADR-0373 § 4); empty for any other agent, which
@@ -712,8 +713,9 @@ func options(harness string, config map[string]string, takes map[string]option) 
 // and, answered, to run a failed step again (answeredStep). A story's agent
 // is told the folders outside the project the operator grants it, and that
 // every other outside path is refused (outside, ADR-0289). A strategic
-// role, the planner, the orchestrator, the analyzer, the curator, or a role
-// the project defines, is asked what its role file's start prompt says,
+// role, the planner, the orchestrator, the analyzer, the curator, the
+// merger, or a role the project defines, is asked what its role file's start
+// prompt says,
 // rendered over the run's fields (startPrompt, ADR-0250). The operator's
 // assistant is asked the operator's message, word for word, with nothing
 // of flai's around it (ADR-0373 § 4): what flai tells the turn goes beside
@@ -731,7 +733,7 @@ func Prompt(r Request) (string, error) {
 		return startPrompt(r)
 	}
 	switch r.Role {
-	case conventions.RolePlan, conventions.RoleOrchestrate, conventions.RoleAnalyze, conventions.RoleCurate:
+	case conventions.RolePlan, conventions.RoleOrchestrate, conventions.RoleAnalyze, conventions.RoleCurate, conventions.RoleMerge:
 		return startPrompt(r)
 	case conventions.RoleAssist:
 		if strings.TrimSpace(r.Message) == "" {
@@ -1055,9 +1057,10 @@ const ReasonsEnv = "FLAI_REASONS"
 // roleEnv tells a strategic agent's session its role, which flai guard reads
 // to hold it to its work: the planner's its item as well (S-0208), the
 // orchestrator's, the analyzer's, and the curator's nothing more, since each
-// works the whole project (S-0218, S-0223, S-0431), and the assistant's
+// works the whole project (S-0218, S-0223, S-0431), the assistant's
 // nothing more either, since it answers the operator about the whole
-// project (ADR-0373 § 5). Nothing for an agent working a story. A role flai
+// project (ADR-0373 § 5), and the merger's nothing more, since it merges the
+// project's one template upgrade session (ADR-0398 §4). Nothing for an agent working a story. A role flai
 // does not start, a strategic agent with a story of its own, a planner with
 // no epic or story to plan, an orchestrator, an analyzer, a curator, or the
 // assistant given an item, an analyzer with a
@@ -1112,8 +1115,14 @@ func roleEnv(r Request) ([]string, error) {
 			env = append(env, "FLAI_IMPORT_ROOTS="+strings.Join(r.ImportRoots, string(os.PathListSeparator)))
 		}
 		return env, nil
+	case r.Role == conventions.RoleMerge && r.Story != "":
+		return nil, fmt.Errorf("the merger was given story %s to work; it merges the project's template upgrade session and works no story, so start it with none", r.Story)
+	case r.Role == conventions.RoleMerge && r.Item != "":
+		return nil, fmt.Errorf("the merger was given %s; it merges the project's template upgrade session, so start it with no item", r.Item)
+	case r.Role == conventions.RoleMerge:
+		return []string{"FLAI_ROLE=" + r.Role}, nil
 	case !slices.Contains(conventions.StrategicRoles, r.Role):
-		return nil, fmt.Errorf("flai cannot start an agent in role %q; it starts the planner, role %s, the orchestrator, role %s, the analyzer, role %s, the curator, role %s, the assistant, role %s, a role a project defines, from its role file, and an agent for a story", r.Role, conventions.RolePlan, conventions.RoleOrchestrate, conventions.RoleAnalyze, conventions.RoleCurate, conventions.RoleAssist)
+		return nil, fmt.Errorf("flai cannot start an agent in role %q; it starts the planner, role %s, the orchestrator, role %s, the analyzer, role %s, the curator, role %s, the assistant, role %s, the merger, role %s, a role a project defines, from its role file, and an agent for a story", r.Role, conventions.RolePlan, conventions.RoleOrchestrate, conventions.RoleAnalyze, conventions.RoleCurate, conventions.RoleAssist, conventions.RoleMerge)
 	case r.Role == conventions.RoleCurate && r.Story != "":
 		return nil, fmt.Errorf("the curator was given story %s to work; it works no story of its own, so start it with none", r.Story)
 	case r.Role == conventions.RoleCurate && r.Item != "":

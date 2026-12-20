@@ -181,8 +181,8 @@ func TestAgentsAreTheManifestsAgents(t *testing.T) {
 		t.Errorf("Agents = %+v, want the planner's and the reviewer's", got)
 	}
 	m.Agent = &manifest.Agent{Harness: harness.ClaudeCode}
-	if got := Agents(m); len(got) != 7 || got[0] != m.Agent {
-		t.Errorf("Agents = %+v, want the project's and six roles'", got)
+	if got := Agents(m); len(got) != 8 || got[0] != m.Agent {
+		t.Errorf("Agents = %+v, want the project's and seven roles'", got)
 	}
 }
 

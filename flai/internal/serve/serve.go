@@ -849,6 +849,10 @@ func Run(ctx context.Context, o Options) error {
 			aw := newAssistantWatch(o.Dir, e, &forgeLooks)
 			aw.notify = r.client.Notify
 			aw.start(cctx)
+			// the merger is started once for each template upgrade session
+			// flai upgrade start opens, behind the template-upgrade host
+			// action, looked for every few seconds (ADR-0398 §4)
+			newMergerWatch(o, e, starter, &forgeLooks).start(cctx)
 			// the stories in review are deployed into the project's kluster,
 			// one job at a time, behind the kluster host action (S-0579); an
 			// upgrade waits for the job running, as for a close-out (ADR-0335 §4)

@@ -916,7 +916,8 @@ func (l *launcher) disabledRoles() []string {
 }
 
 // builtinFile gives the start of a built-in role, the planner, the
-// orchestrator, the analyzer, or the curator, the role file it runs from:
+// orchestrator, the analyzer, the curator, or the merger, the role file it
+// runs from:
 // the project's under its design folder, else the baseline flai carries
 // (roles.Builtin), so that its definition's prompt is the file's body with
 // the project's additions below the marker (S-0419, ADR-0207 §4). Nothing for
