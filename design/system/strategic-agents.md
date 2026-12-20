@@ -1358,13 +1358,13 @@ Its role file is `design/workflows/roles/merger.md`. flai carries its baseline i
 | Field | Value |
 |-------|-------|
 | `action` | `template-upgrade` |
-| `trigger` | `[asked]`: a session starts it, and nothing else |
+| `trigger` | `[asked]`: a session starts it, and a message on a block's conversation starts it again |
 | `item`, `works_story`, `charge` | `none`, `false`, `none` |
 | `topics` | `[template]` |
-| `start` | names the worktree, has it prime with role `merge` and run `flai upgrade status --json`, merge each file block by block and record each block, and end with a one-line summary that names the files it merged and the blocks it left open |
+| `start` | names the worktree, has it prime with role `merge` and run `flai upgrade status --json`, merge each file block by block and record each block, answer each block whose conversation awaits it, and end with a one-line summary that names the files it merged, the blocks it left open, and the conversations it answered |
 | `definition.tools` | `Read`, `Grep`, `Glob`, `Edit`, `Write`, `Bash`, and flai's MCP tools `prime`, `doc_get`, `doc_search`, and `activity_log` |
 | `tools` | `activity_log` |
-| `commands` | `flai upgrade status`, `flai upgrade resolve` |
+| `commands` | `flai upgrade status`, `flai upgrade resolve`, `flai upgrade block` |
 | `files` | `.flai-cache/upgrade/worktree/` |
 | `permissions` | none |
 
@@ -1374,6 +1374,14 @@ No convention names the role: like the assistant's, it is in neither `convention
 
 A watch per served project in `flai serve` (`mergerWatch`, `internal/serve/merger.go`) reads the main checkout's `.flai-cache/upgrade/session.json` every 2 seconds. While the `template-upgrade` host action is on for the project and a session is open, it starts the merger once for that session, with the trigger `asked`, since the session's start is what asks for it. A session is told from another by its branch and its `started_at`. A merger run recorded that started in the session's second or later holds off a second start, whoever started it, so a restart of `flai serve` does not start it again. While the action is off the watch starts nothing; a session still open when the action is turned on is merged then. Without `flai serve`, or with the action off, the session works without the merger, and the operator settles every block.
 
+Once the merger has been started for a session, the same watch starts it again for the blocks whose conversation awaits it ([ADR-0398](../adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md) §4, §6):
+
+- **What awaits it.** A block's conversation awaits the merger when its last message is not the merger's and was said in or after the second the newest merger run started. The watch reads each conversation under `.flai-cache/upgrade/conversations/`, passing over a path the session does not hold (`awaitingBlocks`). A message the last run saw and left unanswered asks for nothing, and a restart of `flai serve` asks nothing again for it.
+- **Once per message.** The watch keeps, per block, how many messages its conversation held when the watch last started the merger for it, so each message asks for one run at most.
+- **Never while a run runs.** The watch starts no run while a merger run runs, since that run may answer the message. One run answers every block that awaits it.
+- **A fresh session.** Each run starts a new harness session, as every defined role's run does: `roleRun` resumes none, so the merger reads the conversation again each time.
+- **The same checks.** A start on a message passes the checks below, as a session's start does, and its log line names the blocks it was started for.
+
 The checks (`mergerCheck`) refuse a start, saying why:
 
 - while the `template-upgrade` action is off for the project;
@@ -1382,7 +1390,7 @@ The checks (`mergerCheck`) refuse a start, saying why:
 - while `roles.merger.agent` has `enabled: false`;
 - when nothing can start its agent, such as the `command` harness with no command set.
 
-A refusal is logged once in flai serve's log, and the watch tries again at its next look. A start the host's budget state holds records nothing and is made at a later look ([flai-cli.md](flai-cli.md#the-hosts-budget-state)). `serve.Merge` makes the same checks for a run the operator asks for. No command or host method calls it yet, so a session's start is the one thing that starts the merger.
+A refusal is logged once in flai serve's log, and the watch tries again at its next look. A start the host's budget state holds records nothing and is made at a later look ([flai-cli.md](flai-cli.md#the-hosts-budget-state)). `serve.Merge` makes the same checks for a run the operator asks for. No command or host method calls it, so a session's start and a message on a block's conversation are what start the merger.
 
 ### The merger's agent
 
@@ -1403,11 +1411,13 @@ The run is recorded in `serve/agents.json` under `roles`, by its name, `merger`,
 
 The merger lists the session's files with `flai upgrade status --json` and takes each pending file whose class is `merge`, `replace`, or `conflict` and that has blocks. `flai upgrade status <path>` lists a file's blocks as `flai upgrade start` left it: each block's number, its kind, its base, template, and project text, and its decision. The blocks are classed from the three copies start kept under `.flai-cache/upgrade/base/`, `template/`, and `project/`, with the template's copy as the result, so a block's number never changes while the merger rewrites the worktree's file. The merger reads the three copies and the worktree's file, and rewrites the worktree's file so that the project's own changes, such as its build and test commands and its own text, hold over the new template, keeping the template's changes too.
 
-It records each block it settled with `flai upgrade resolve <path> <block> --note "<how>"`, which sets the block's decision to `merged`. A block where both sides changed the same lines in ways only the operator can choose between it leaves as the template has it, and records with `--open --note "<why>"`: the decision stays `open`, with the note. A block in a `.claude/` folder or a `.mcp.json` is always left open with a note. `resolve` writes the decision, its note, the agent, the time, and the block's hash under `decisions` in `session.json`; an empty note is refused, and a later resolve of the block replaces the earlier one ([template.md](template.md#the-upgrade-session)). The run ends when every block of every file has a decision or an open note.
+It records each block it settled with `flai upgrade resolve <path> <block> --note "<how>"`, which sets the block's decision to `merged`. A block where both sides changed the same lines in ways only the operator can choose between it leaves as the template has it, and records with `--open --note "<why>"`: the decision stays `open`, with the note. A block in a `.claude/` folder or a `.mcp.json` is always left open with a note. `resolve` writes the decision, its note, the agent, the time, and the block's hash under `decisions` in `session.json`; an empty note is refused, and a later resolve of the block replaces the earlier one ([template.md](template.md#the-upgrade-session)). The run ends when every block of every file has a decision or an open note, and no block's conversation awaits it.
+
+The merger answers a block's conversation in the same run. `flai upgrade status <path>` prints each block's conversation, each message with its author and time, and `--json` carries it. For each block whose last message is not its own, it reads the conversation and replies with `flai upgrade block <path> <block> --say "<reply>"`, which adds its message as `merger`. When the operator asks for a change, it rewrites the block's section in the worktree, records the block with `flai upgrade resolve <path> <block> --note "<how>"`, and says what it did on the conversation. Its reply is the last message, so the block no longer awaits it.
 
 ### What the merger leaves to the operator
 
-Committing, approving, finishing, and abandoning are the operator's. `flai upgrade status` shows how many blocks are open and merged per file, and `status <path>` shows each block's note, so the operator reviews the merge in the worktree, settles what is left open, approves each file as it is on disk, and finishes. `flai upgrade approve` does not hold back a file with an open block: it approves the file as it is on disk. A block has no conversation yet, and no command restores a block, approves its erasure, or says something to the merger on it (`flai upgrade block`, ADR-0398 §6), so the merger records a block it cannot settle with `--open` and its note, rather than saying why on the block's conversation as ADR-0398 §4 has it. No host method drives the session or asks for a merger run yet, so the dashboard cannot.
+Committing, approving, finishing, and abandoning are the operator's. `flai upgrade status` shows how many blocks are open and merged per file, and `status <path>` shows each block's note, so the operator reviews the merge in the worktree, settles what is left open, approves each file as it is on disk, and finishes. `flai upgrade approve` does not hold back a file with an open block: it approves the file as it is on disk. Restoring a block and approving it as it is, `flai upgrade block --restore` and `--approve`, are the operator's too ([template.md](template.md#the-upgrade-session)). The merger records a block it cannot settle with `--open` and its note, and the operator answers it, or asks it to merge otherwise, on the block's conversation with `flai upgrade block --say`, or the host write `upgrade.block` with action `say`.
 
 ### The merger's guard
 
@@ -1417,7 +1427,9 @@ With `FLAI_ROLE=merge`, `flai guard` holds the session's own calls to the merger
 |------|--------|---------|
 | File tools | `Edit` and `Write` on a file under `.flai-cache/upgrade/worktree/` | every other file, the session's state and the main checkout's files among them; a file in a `.git` or `.claude` folder, or a `.mcp.json`, below the worktree |
 | flai MCP tools | `prime`, `doc_get`, `doc_search`, and `activity_log` | every other tool, `item_edit` and `thread_open` among them |
-| flai commands | `flai upgrade status` and `flai upgrade resolve`, and flai's reads | `flai upgrade start`, `approve`, `finish`, and `abandon`, and every other command that writes |
+| flai commands | `flai upgrade status`, `flai upgrade resolve`, and `flai upgrade block` with `--say` and no other flag but `--json`, and flai's reads | `flai upgrade block` with `--restore` or `--approve`, `flai upgrade start`, `approve`, `finish`, and `abandon`, and every other command that writes |
 | git | the reads | `git commit`, `git push`, and every other git write |
 
-A shell command that writes a file is held to the worktree's folder, as `Edit` and `Write` are ([ADR-0351](../adrs/0351-flai-guard-holds-a-strategic-role-s-shell-command-to-the-folders-its-role-file.md)): a redirection into the worktree passes, and one into `session.json` or the worktree's `.mcp.json` is refused. The shield over `.git`, `.claude`, and `.mcp.json` below a `files` entry holds for every role's file, not only the merger's (`shieldedUnder`). Each refusal ends by telling the merger to edit only files in the worktree, never under `.claude/` or `.mcp.json`, to record each block with `flai upgrade resolve`, or with `--open --note` when only the operator can settle it, and that committing, approving, finishing, and abandoning are the operator's, citing the role file and ADR-0398. The guard roots the merger at the project's main checkout even when its session stands in the worktree, a linked worktree with a manifest of its own (`mergersProject`), so the worktree's copy of its role file, which it may edit, never holds it.
+A shell command that writes a file is held to the worktree's folder, as `Edit` and `Write` are ([ADR-0351](../adrs/0351-flai-guard-holds-a-strategic-role-s-shell-command-to-the-folders-its-role-file.md)): a redirection into the worktree passes, and one into `session.json` or the worktree's `.mcp.json` is refused. The shield over `.git`, `.claude`, and `.mcp.json` below a `files` entry holds for every role's file, not only the merger's (`shieldedUnder`). Each refusal ends by telling the merger to edit only files in the worktree, never under `.claude/` or `.mcp.json`, to record each block with `flai upgrade resolve`, or with `--open --note` when only the operator can settle it, to answer a block's conversation with `flai upgrade block --say`, and that restoring and approving a block, and committing, approving, finishing, and abandoning the session, are the operator's, citing the role file and ADR-0398. The guard roots the merger at the project's main checkout even when its session stands in the worktree, a linked worktree with a manifest of its own (`mergersProject`), so the worktree's copy of its role file, which it may edit, never holds it.
+
+The role file names `flai upgrade block` plainly, and the guard holds the merger's call to talking (`saysOnly` in `internal/guard/roles.go`): it passes only with `--say` and its text, with `--json` the one other flag. Any other flag, `--restore` and `--approve` among them, is refused, saying that restoring and approving a block are the operator's. The rule sits beside the merger's other rules rather than as a condition its role file names, since no condition flai implements qualifies `flai upgrade block`, and the merger is the one role that runs it.

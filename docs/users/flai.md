@@ -4566,6 +4566,26 @@ With the `template-upgrade` host action on, `flai serve` starts the merger, a bu
 
 `flai upgrade finish` refuses while a file is pending, naming it. It commits the worktree on the branch with the manifest's template fields and the lock, and merges main into the branch if main moved since the start; a path that conflicts goes back to pending, so resolve it in the worktree, approve it, and finish again. It runs `flai check --strict` on the worktree, then lands the branch with `git merge --no-ff` in one commit, `chore: upgrade the template from v<from> to v<to>`, whose body lists the paths added, merged, replaced, removed, and settled by hand; each `--trailer` ends it with a line. It removes the worktree and the branch, keeps the session in `.flai-cache/upgrade/finished/v<to>.json`, and pushes nothing. `flai upgrade abandon` removes the worktree, the branch, and the state, and changes nothing on main. `flai upgrade` with no subcommand upgrades the working tree in place, as above.
 
+### Settling a block
+
+```bash
+flai upgrade block CLAUDE.md 2 --restore    # put back the lines the merge dropped
+flai upgrade block Makefile 1 --approve     # keep the block as it is on disk
+flai upgrade block CLAUDE.md 1 --say "keep the project's build line and the template's new test line"
+```
+
+A block is one place in a file where the merge dropped lines or met a conflict. You name it by its file and its number, as `flai upgrade status <path>` lists the file's blocks. The number stays the same for the whole session, however the worktree's file is rewritten. Each action records who took it and when, and `--json` prints what it recorded.
+
+- **`--restore`** writes the dropped lines back at the block's place in the worktree's file. For a conflict or a dropped project line, those are your project's lines; for a dropped template line, they are the template's. It records the block `restored`. A file you had approved goes back to pending when the restore changes it.
+- **`--approve`** changes nothing on disk and records the block `approved`: you accept the block as it stands, whether that is the merge's text or the loss of the lines the merge dropped.
+- **`--say`** adds a message to the block's conversation and leaves its decision as it is. The conversation is kept in `.flai-cache/upgrade/conversations/<path>/<block>.jsonl`, beside `session.json`, and is never committed.
+
+A block whose decision is `merged`, `restored`, or `approved` is settled. Its lines count as `settled`, shown in gold on the dashboard, in `flai upgrade status`. `flai upgrade status <path>` lists each block's decision and its conversation, each message with its author and time, and the header counts the blocks restored and approved when there are any.
+
+With the `template-upgrade` host action on, the merger answers what you say. When the last message on a block's conversation is not the merger's, `flai serve` starts the merger again. The merger reads the conversation and replies on it. When you ask for a change, it rewrites the block in the worktree and records the block with `flai upgrade resolve`. With the action off, your message is kept, and nothing answers it. The merger only talks: restoring and approving a block are yours.
+
+`flai upgrade approve <path>` does not wait for a file's blocks to be settled. It approves the file as it is on disk, open blocks included.
+
 ## Publish a template
 
 ```bash

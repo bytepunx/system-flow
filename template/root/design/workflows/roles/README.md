@@ -15,7 +15,7 @@ The trigger column says what each baseline file's `trigger` names. `flai serve` 
 | [analyzer.md](analyzer.md) | `analyze` | `analyze` | Asked; `analysis.schedule` |
 | [curator.md](curator.md) | `curate` | `curate` | Asked; an acceptance; `digest.schedule` |
 | [assistant.md](assistant.md) | `assist` | `assistant` | Asked: each message the operator sends runs one turn ([ADR-0373](../../adrs/0373-the-operator-s-assistant-is-a-built-in-role-behind-the-assistant-host-action.md)). It has no `start`: a turn's prompt is the message |
-| [merger.md](merger.md) | `merge` | `template-upgrade` | Asked: a template upgrade session starts it on the session's worktree, `.flai-cache/upgrade/worktree/`, its one `files` entry ([ADR-0398](../../adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md)). It records each block with `flai upgrade resolve` |
+| [merger.md](merger.md) | `merge` | `template-upgrade` | Asked: a template upgrade session starts it on the session's worktree, `.flai-cache/upgrade/worktree/`, its one `files` entry ([ADR-0398](../../adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md)), and a message on a block's conversation starts it again. It records each block with `flai upgrade resolve`, and answers a block's conversation with `flai upgrade block --say` |
 
 ## The indicator
 
@@ -80,7 +80,7 @@ A `trigger` entry is `asked`, `{event: <event>, when?: <condition>}`, or `{sched
 | Analyzer | `{schedule: <setting>}` | Once each time the setting comes round, for all three focuses, or the formula `analysis.formula` names |
 | Curator | `{event: accepted}`; `{schedule: <setting>}` | Once for the acceptances seen meanwhile, and once each time the setting comes round |
 | Assistant | `asked` alone | Once for each message the operator sends, by the process that takes the message |
-| Merger | `asked` alone | Once when a template upgrade session asks for it |
+| Merger | `asked` alone | Once when a template upgrade session asks for it, and again when the last message on one of its blocks' conversations is not the merger's |
 
 `flai check` reports `roles.file` for an entry a built-in role's launcher does not serve, naming those it serves. It also reports a schedule entry without `when: each-ready-story` on a role that takes an item, since such a run has no item to be on, and one under `when: each-ready-story` on a role whose `item` does not list `story`, which no ready story could start. A role you define that takes stories, under `{schedule: <setting>, when: each-ready-story}`, is started once for each ready story, in pull order, each time the setting comes round. Taking an entry out of a file stops the role's starts on it: a planner's file without `{schedule: planning.schedule, when: each-ready-story}` queues nothing when `planning.schedule` comes round. Replaying the forecasts after an acceptance, a cancellation, or a reorder is flai's own work under `planning.replan`, and no entry gates it.
 
