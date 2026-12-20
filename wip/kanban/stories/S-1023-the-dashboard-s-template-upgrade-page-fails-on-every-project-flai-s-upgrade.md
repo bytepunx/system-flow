@@ -6,7 +6,7 @@ title: "The dashboard's Template upgrade page fails on every project: flai's upg
 status: backlog
 owner: alex
 created: 2026-12-20T12:13:25Z
-updated: 2026-12-20T12:13:25Z
+updated: 2026-12-20T12:13:37Z
 transitions: []
 tags: []
 agent:
@@ -14,12 +14,14 @@ agent:
   model: claude-opus-5-5
   config:
     effort: high
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 15m
     by: flai
     at: 2026-12-20T12:13:25Z
+finalized:
+  by: alex
+  at: 2026-12-20T12:13:37Z
 ---
 # S-1023 The dashboard's Template upgrade page fails on every project: flai's upgrade host methods refuse the project field the dashboard adds to every call
 
