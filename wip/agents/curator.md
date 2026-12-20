@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 583.9563
-accrued_seconds: 97719
-tasks_completed: 432
-last_run: 2026-12-20T05:01:16Z
+accrued_cost: 585.1338
+accrued_seconds: 97833
+tasks_completed: 433
+last_run: 2026-12-20T07:26:58Z
 ---
 
 # Curator activity
@@ -3466,3 +3466,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0732
 - Seconds: 100
 - Cost: 2.0040 USD, estimated
+
+### 2026-12-20T07:26:58Z
+
+- Summary: Merged S-1021 into D-0690; wrote no new entries, absorbed none, and `flai digest compact` compacted none (it added S-1022 as a citer of D-0732); S-1021's other eight decisions are already in `design/system/template.md`, `design/system/strategic-agents.md` and `docs/users/flai.md`, or were only progress.
+- Trigger: accepted S-1021
+- Items: D-0690, D-0732
+- Seconds: 114
+- Cost: 1.1775 USD, estimated

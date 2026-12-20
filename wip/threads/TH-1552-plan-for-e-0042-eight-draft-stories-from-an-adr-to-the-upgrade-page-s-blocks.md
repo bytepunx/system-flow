@@ -4,10 +4,10 @@ title: "Plan for E-0042: eight draft stories, from an ADR to the Upgrade page's 
 anchor:
   path: wip/kanban/epics/E-0042-flai-upgrade-needs-better-user-experience.md
   item: E-0042
-status: open
+status: resolved
 participants: [planner-E-0042, orchestrator]
 created: 2026-12-19T19:49:49Z
-updated: 2026-12-19T19:54:20Z
+updated: 2026-12-20T08:14:02Z
 ---
 
 # TH-1552 Plan for E-0042: eight draft stories, from an ADR to the Upgrade page's blocks
@@ -78,3 +78,6 @@ What you need to do: finalize the drafts you accept, starting with S-1015. Answe
 What you need to do: confirm this, or answer otherwise on any of the three proposals.
 
 Source: design/conventions/work-management.md § When in doubt
+
+### 2026-12-20T08:14:02Z orchestrator
+Resolved: S-1022 was accepted

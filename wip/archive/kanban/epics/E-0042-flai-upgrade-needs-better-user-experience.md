@@ -3,10 +3,10 @@ id: E-0042
 type: epic
 nature: feature
 title: flai upgrade needs better user experience
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-19T19:30:15Z
-updated: 2026-12-19T19:52:59Z
+updated: 2026-12-20T08:14:02Z
 transitions:
   - to: ready
     at: 2026-12-19T19:52:51Z
@@ -14,32 +14,41 @@ transitions:
   - to: in-progress
     at: 2026-12-19T19:52:59Z
     by: agent-S-1015
+  - to: review
+    at: 2026-12-20T08:13:14Z
+    by: flai
+  - to: validating
+    at: 2026-12-20T08:13:14Z
+    by: flai
+  - to: done
+    at: 2026-12-20T08:14:02Z
+    by: orchestrator
 tags: [dashboard, cli]
 usage:
   source: sum
-  seconds: 37397
+  seconds: 40160
   priced_by: harness
   turns:
     - day: 2026-12-19
       ceremony: 3
       work: 131
     - day: 2026-12-20
-      ceremony: 10
+      ceremony: 11
       test_runs: 4
-      work: 294
+      work: 350
   subagents:
     - type: general-purpose
-      runs: 25
-      calls: 1056
-      cost: 59.4674
-      last: 2026-12-20T06:58:14Z
+      runs: 28
+      calls: 1190
+      cost: 66.5258
+      last: 2026-12-20T07:47:24Z
   models:
     - model: claude-opus-5-5
-      input: 9326
-      output: 1263741
-      cache_read: 228628838
-      cache_write: 7888418
-      cost: 118.2944
+      input: 9724
+      output: 1435577
+      cache_read: 258897859
+      cache_write: 8621473
+      cost: 132.3806
   strategic:
     - kind: planner
       seconds: 1165
@@ -58,21 +67,21 @@ usage:
           cache_write: 371132
           cost: 8.1022
     - kind: orchestrator
-      seconds: 690
+      seconds: 772
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 220
-          output: 1449
-          cache_read: 8019820
-          cache_write: 1124141
-          cost: 3.3715
+          input: 247
+          output: 1673
+          cache_read: 8929784
+          cache_write: 1249908
+          cost: 3.7542
         - model: claude-sonnet-5-5
-          input: 48
-          output: 1175
-          cache_read: 507405
-          cache_write: 262095
-          cost: 0.6521
+          input: 52
+          output: 1207
+          cache_read: 521118
+          cache_write: 296661
+          cost: 0.693
 cost_of_delay:
   inputs:
     penalty_per_week: 500
@@ -114,3 +123,6 @@ We need to build an interactive experience that:
 ## Notes
 - 2026-12-19T19:52:51Z: moved to ready: follows S-1015, which moved to ready
 - 2026-12-19T19:52:59Z: moved to in-progress: follows S-1015, which moved to in-progress
+- 2026-12-20T08:13:14Z: moved to review: follows S-1022, which moved to validating
+- 2026-12-20T08:13:14Z: moved to validating: follows S-1022, which moved to validating
+- 2026-12-20T08:14:02Z: moved to done: follows S-1022, which moved to done

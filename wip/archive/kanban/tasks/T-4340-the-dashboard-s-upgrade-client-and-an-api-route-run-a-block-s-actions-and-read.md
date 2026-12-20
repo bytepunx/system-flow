@@ -3,15 +3,36 @@ id: T-4340
 type: task
 nature: feature
 title: The dashboard's upgrade client and an API route run a block's actions and read its conversation
-status: backlog
+status: done
 parent: S-1022
 owner: alex
 created: 2026-12-19T19:44:28Z
-updated: 2026-12-19T19:44:28Z
-transitions: []
+updated: 2026-12-20T07:35:09Z
+transitions:
+  - to: ready
+    at: 2026-12-20T07:26:42Z
+    by: agent-S-1022
+  - to: in-progress
+    at: 2026-12-20T07:26:43Z
+    by: agent-S-1022
+  - to: done
+    at: 2026-12-20T07:35:09Z
+    by: agent-S-1022
 stream: S-1022
 tags: [dashboard]
-touches: [flaiover/src/routes/api/upgrade/block/+server.ts, flaiover/src/lib/upgrade.ts, flaiover/src/lib/upgrade.test.ts, flaiover/src/lib/server/repo.ts]
+touches: [flaiover/src/routes/api/upgrade/block/+server.ts, flaiover/src/routes/api/upgrade/upgrade.test.ts, flaiover/src/lib/upgrade.ts, flaiover/src/lib/upgrade.test.ts, flaiover/src/lib/server/repo.ts, flaiover/src/lib/components/UpgradeFile.svelte, flaiover/src/lib/components/UpgradeFile.svelte.test.ts, design/components/flaiover/src/lib/components/UpgradeFile.examples.json, design/components/flaiover/src/lib/components/UpgradeRail.examples.json]
+usage:
+  source: log
+  seconds: 506
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 78
+      output: 33868
+      cache_read: 5965833
+      cache_write: 144481
+      cost: 2.7763
 ---
 # T-4340 The dashboard's upgrade client and an API route run a block's actions and read its conversation
 

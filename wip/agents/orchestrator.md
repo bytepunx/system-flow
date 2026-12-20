@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2529.7598
-accrued_seconds: 1629001
-tasks_completed: 5832
-last_run: 2026-12-20T07:24:31Z
+accrued_cost: 2530.4488
+accrued_seconds: 1629181
+tasks_completed: 5837
+last_run: 2026-12-20T08:13:30Z
 ---
 
 # Orchestrator activity
@@ -40865,6 +40865,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 32
 - Cost: 0.2972 USD, estimated
+
+### 2026-12-20T07:26:04Z
+
+- Summary: Published S-1021 under threshold policy (count 1 >= threshold 1; value 81.82 USD < 1000): flai 1.134.0→1.135.0 (flai/v1.135.0), flaiover 0.76.0→0.76.1 (flaiover/v0.76.1), template 1.1.88→1.1.89 (system-flow-template v1.1.89, 8ea177c); pushed, no warnings.
+- Items: S-1021
+- Seconds: 28
+- Cost: 0.1286 USD, estimated
+
+### 2026-12-20T07:26:37Z
+
+- Summary: I published S-1021 and pushed the release with no warnings. The release policy is `threshold`, and it was met: 1 accepted story was unreleased, which reaches the count threshold of 1. Its value of 81.82 USD is under the 1000 USD value threshold, but meeting the count is enough.
+- Items: none
+- Seconds: 33
+- Cost: 0.0955 USD, estimated
+
+### 2026-12-20T08:12:15Z
+
+- Summary: Enqueued S-1022 at 9d9d6c3 in the merge queue, 1st and only entry: close-out passed every step at the branch head, verifier matched all six criteria to changed files; cost of delay 40.91/week
+- Items: S-1022
+- Seconds: 44
+- Cost: 0.2752 USD, estimated
+
+### 2026-12-20T08:12:58Z
+
+- Summary: ready-empty: promoted nothing. flai promote --candidates (wsjf) lists no candidates; S-0997..S-1007 are drafts with no cost of delay value, waiting on the operator at TH-1527, so none can be finalized. E-0042's plan candidate (TH-1553) needs no planner: the operator's change to choice 6 was settled in ADR-0398 by S-1015, not a change to the plan. Ready holds S-0241 alone (blocked), nothing to order.
+- Items: S-0241, S-0997, E-0040, E-0042
+- Seconds: 43
+- Cost: 0.0792 USD, estimated
+
+### 2026-12-20T08:13:30Z
+
+- Summary: I put S-1022 in the merge queue, and it has moved on to the validating lane. Nothing could be promoted to ready.
+- Items: none
+- Seconds: 32
+- Cost: 0.1105 USD, estimated
 
 ## Refusals
 
