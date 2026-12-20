@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:08:24Z
-updated: 2026-12-20T00:48:05Z
+updated: 2026-12-20T02:40:08Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go]
@@ -46,10 +46,10 @@ usage:
 draft: true
 forecast:
   duration: 50m
-  delivery: 2026-12-20T14:25:00Z
-  basis: "Its own forecast of 50m; 9th in the pull order with an in-progress limit of 2, behind S-1014, S-1020, S-1019, S-1021, S-1022, S-1018, S-0241, S-0997 and S-0998."
+  delivery: 2026-12-20T15:13:00Z
+  basis: "Its own forecast of 50m; 8th in the pull order with an in-progress limit of 2, behind S-1014, S-1020, S-1019, S-1021, S-1022, S-0241, S-0997 and S-0998."
   by: flai
-  at: 2026-12-20T00:48:05Z
+  at: 2026-12-20T02:40:08Z
 ---
 # S-0999 A project adds to what its story's agent is told, per situation, below the marker, and flai role list, show, and definition cover the story role
 
