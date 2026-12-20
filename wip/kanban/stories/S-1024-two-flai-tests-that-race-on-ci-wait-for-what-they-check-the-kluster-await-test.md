@@ -1,0 +1,113 @@
+---
+id: S-1024
+type: story
+nature: remediation
+title: "Two flai tests that race on CI wait for what they check: the kluster Await test's write, and the held MCP start's journal entry"
+status: ready
+owner: alex
+created: 2026-12-20T22:00:31Z
+updated: 2026-12-20T22:07:45Z
+transitions:
+  - to: ready
+    at: 2026-12-20T22:07:41Z
+    by: orchestrator
+tags: [flai]
+topics: [testing]
+touches: [flai/internal/kluster/request_test.go, flai/internal/serve/mcpwait_test.go, design/issues/I-0508-testawaitwaitsforthejobtoend-fails-on-ci-when-the-test-ends-before-its.md, design/issues/I-0509-testastartwhosemcpservernevercomesfailspastthebound-reads-the-journal-before.md, design/issues/summary.md]
+agent:
+  harness: claude-code
+  model: claude-opus-5-5
+  config:
+    effort: high
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 253
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 62
+          output: 24381
+          cache_read: 5522125
+          cache_write: 233828
+          cost: 3.4629
+    - kind: orchestrator
+      seconds: 154
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 28
+          output: 267
+          cache_read: 905695
+          cache_write: 139146
+          cost: 0.3867
+cost_of_delay:
+  inputs:
+    time_lost_per_cycle: 10m
+    by: orchestrator
+    at: 2026-12-20T22:03:36Z
+  value: 25
+  by: planner-S-1024
+  at: 2026-12-20T22:05:25Z
+forecast:
+  duration: 40m
+  delivery: 2026-12-20T22:53:00Z
+  basis: "Its own forecast of 40m; 1st in the pull order with an in-progress limit of 2, behind S-1014."
+  by: flai
+  at: 2026-12-20T22:07:45Z
+finalized:
+  by: orchestrator
+  at: 2026-12-20T22:07:15Z
+---
+# S-1024 Two flai tests that race on CI wait for what they check: the kluster Await test's write, and the held MCP start's journal entry
+
+## Goal
+
+The push of e58208021 failed on GitHub in two places, each because of a test that races, not a fault in flai: the release flai verify job for flai/v1.135.1 (I-0508) and the flai workflow's ubuntu -race test job (I-0509). Each test waits for what it checks, so that neither fails on a slow or loaded runner.
+
+- I-0508: `TestAwaitWaitsForTheJobToEnd` (`flai/internal/kluster/request_test.go`) returns while its goroutine is still inside `WriteAskedJob`. `atomicfile.WriteFile` renames the file and then syncs its folder. `Await` sees the ended job as soon as the rename lands, and the test returns. `t.TempDir`'s cleanup then removes the folder, so the goroutine's folder sync fails and reports through `t.Errorf`.
+- I-0509: `TestAStartWhoseMCPServerNeverComesFailsPastTheBound` (`flai/internal/serve/mcpwait_test.go`) counts the journal's failed entries as soon as the run reads failed. `launcher.startFailed` records the run (`l.told`) before it journals it (`l.record`), so the count can be 0.
+
+## Acceptance criteria
+
+- [ ] `TestAwaitWaitsForTheJobToEnd` waits for its goroutine to end, with a done channel or a WaitGroup, before it returns. No `t.Errorf` can then come during cleanup.
+- [ ] `TestAStartWhoseMCPServerNeverComesFailsPastTheBound` waits for the failed journal entry, or for the log line written after it, before it counts the entries, and it still asks for exactly one.
+- [ ] Each failure is reproduced on main's test before its fix, and the fixed test passes the same stress run, with `GOMAXPROCS=1 go test -race -count=N -run <test>` beside a pinned CPU load, as D-0492 records. `flai/internal/serve` runs with `-skip '^TestGateway'`.
+- [ ] I-0508 and I-0509 are closed, with what fixed them.
+- [ ] `flai test` passes.
+
+## Tasks
+
+- T-4348 TestAwaitWaitsForTheJobToEnd waits for the goroutine that ends the job before it returns
+- T-4349 TestAStartWhoseMCPServerNeverComesFailsPastTheBound waits for the failed journal entry before it counts the entries
+- T-4350 I-0508 and I-0509 are closed with what fixed them
+
+## Notes
+
+The failed runs are 50631999902 (release flai, tag flai/v1.135.1) and 50632000097 (flai, main). The other jobs passed on the same commit, including the whole suite on macOS. The production code is unchanged: in `startFailed`, writing the run before the journal is not a defect anyone else can see.
+
+### Planning
+
+Touches, file by file:
+
+| Touch | From | Why |
+|-------|------|-----|
+| `flai/internal/kluster/request_test.go` | declared | holds `TestAwaitWaitsForTheJobToEnd` (T-4348) |
+| `flai/internal/serve/mcpwait_test.go` | declared | holds `TestAStartWhoseMCPServerNeverComesFailsPastTheBound`; the `waitFor`, `entries`, and `logged` helpers it needs are in `agents_test.go` already (T-4349) |
+| `design/issues/I-0508-…` | declared | closed by T-4350 |
+| `design/issues/I-0509-…` | declared | closed by T-4350 |
+| `design/issues/summary.md` | layout | `flai issue close` writes it again (T-4350) |
+
+`flai touches suggest S-1024` listed only production and other test files that changed with these in 7 of 5225 commits: `flai/internal/kluster/request.go`, `flai/internal/serve/kluster_requests.go`, and the kluster command, MCP, and inbox files. None is kept: the story changes no production code, and `agents_start.go`'s `startFailed` stays as it is. No folder touch is kept. The story names no `after`: it reads no other story's output.
+
+Forecast: `flai forecast` gave 26m, the median of 168 s per unit of size over 89 done remediation stories on claude-opus-5-5, times size 9 (5 criteria, 4 touches). Raised to 40m: each test needs two `-race` stress runs on one CPU under load, one on main's test and one on the fix, and D-0492 records loads that did not reproduce at first and needed S-0651's tighter one (S-0795). The delivery moves by the same 14m, to 2026-12-21T12:25:00Z, behind the 12 stories ahead in the pull order.
+
+Cost of delay: 25 USD a week, as `flai cod S-1024` works it out from the orchestrator's input on TH-1559, `time_lost_per_cycle: 10m`: 10m lost per 168h cycle at 150 USD an hour, one cycle a week. It stands unadjusted: the races fire on some pushes, not every one, so one red run a week is a fair rate.
+
+Tasks, in two layers:
+
+1. T-4348 (kluster test) and T-4349 (serve test) run together: no `after` between them and no file in common.
+2. T-4350 closes I-0508 and I-0509 after both, quoting each fix and its stress run's figures from their Notes.

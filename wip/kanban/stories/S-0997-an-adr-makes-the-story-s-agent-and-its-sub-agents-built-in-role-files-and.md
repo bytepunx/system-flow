@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:07:13Z
-updated: 2026-12-20T13:34:17Z
+updated: 2026-12-20T22:07:45Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions]
@@ -51,10 +51,10 @@ usage:
 draft: true
 forecast:
   duration: 45m
-  delivery: 2026-12-20T19:34:00Z
-  basis: "Its own forecast of 45m; 2nd in the pull order with an in-progress limit of 2, behind S-1014 and S-0241."
+  delivery: 2026-12-21T04:47:00Z
+  basis: "Its own forecast of 45m; 3rd in the pull order with an in-progress limit of 2, behind S-1014, S-1024 and S-0241."
   by: flai
-  at: 2026-12-20T13:34:17Z
+  at: 2026-12-20T22:07:45Z
 ---
 # S-0997 An ADR makes the story's agent and its sub-agents built-in role files, and settles the epic's six choices with the operator
 
