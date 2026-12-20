@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-1021 The merger answers each message on a block's conversation with `flai upgrade block <path> <block> --say`, rewrites the block's section when you ask it to and records it with `flai upgrade resolve`, and never restores or approves a block, which `flai guard` holds it to. `flai serve` starts it again when you write on a block's conversation, once no merger runs, and each message starts it once at most. `flai upgrade` brings the role file. Upgrade flai to the release that carries S-1021 with it: an older flai does not know `flai upgrade block` (minor, ADR-0398).
+
 ## 1.1.88 - 2026-12-20
 
 - S-1018 A merger agent layers a project's own changes over the new template in an upgrade's worktree, block by block, and records how it settled each (patch).

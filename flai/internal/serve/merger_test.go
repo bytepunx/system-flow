@@ -4,9 +4,12 @@ package serve
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -152,6 +155,153 @@ func TestTheMergerIsNotStartedWhileTemplateUpgradeIsOff(t *testing.T) {
 		t.Errorf("turning the action on started %d runs for the open session, want one", n)
 	}
 	lab.mergerEnded()
+}
+
+// labClock is a clock a test moves on by hand, for the launcher's now.
+type labClock struct {
+	mu sync.Mutex
+	at time.Time
+}
+
+func (c *labClock) now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.at
+}
+
+// add moves the clock on by d and answers the new time.
+func (c *labClock) add(d time.Duration) time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.at = c.at.Add(d)
+	return c.at
+}
+
+// sessionWith adds the file at path, pending and of class merge, to the
+// session open in the lab's main checkout.
+func (lab *agentLab) sessionWith(path string) {
+	lab.t.Helper()
+	s, err := upgrade.Load(lab.root)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	s.Files = append(s.Files, upgrade.File{Path: path, Class: upgrade.Merge, Status: upgrade.StatusPending})
+	if err := upgrade.Save(lab.root, s); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// say adds a message by author at at to the conversation on block n of the
+// file at path, as flai upgrade block --say leaves it.
+func (lab *agentLab) say(path string, n int, author string, at time.Time) {
+	lab.t.Helper()
+	p := filepath.Join(upgrade.StatePath(lab.root), upgrade.ConversationsDir, filepath.FromSlash(path), fmt.Sprintf("%d.jsonl", n))
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		lab.t.Fatal(err)
+	}
+	line, err := json.Marshal(upgrade.Message{Author: author, At: at.UTC().Format(time.RFC3339), Text: "about block " + strconv.Itoa(n)})
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	f, err := os.OpenFile(p, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	if _, err := f.Write(append(line, '\n')); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// ADR-0398 §4, §6: once the merger has been started for the session, a
+// message by the merger on a block's conversation asks for no run; the
+// operator's asks for one, once no run is running; and one operator message
+// asks for one run at most: neither another look once that run has ended
+// without answering it, nor another flai serve's look, as after a restart,
+// starts another. A second operator message asks for another.
+func TestAnOperatorMessageOnABlockStartsTheMergerOnce(t *testing.T) {
+	lab := mergerLab(t)
+	clock := &labClock{at: time.Now().UTC().Truncate(time.Second)}
+	lab.l.now = clock.now
+	lab.hold()
+	lab.openSession("2.0.0", clock.now())
+	lab.sessionWith("CLAUDE.md")
+	w := lab.mergerWatchOf()
+	w.look(context.Background())
+	if n := lab.mergerStarts(); n != 1 {
+		t.Fatalf("the session started %d merger runs, want one", n)
+	}
+	lab.release(roles.Merger)
+	lab.mergerEnded()
+
+	lab.say("CLAUDE.md", 1, roles.Merger, clock.add(5*time.Second))
+	w.look(context.Background())
+	if n := lab.mergerStarts(); n != 1 {
+		t.Fatalf("a message by the merger started %d runs in all, want none beyond the first", n)
+	}
+
+	lab.say("CLAUDE.md", 1, "alex", clock.add(5*time.Second))
+	lab.say("design/x.md", 2, "alex", clock.now()) // a path the session does not hold
+	if err := os.Remove(filepath.Join(lab.outDir, "release-"+roles.Merger)); err != nil {
+		t.Fatal(err)
+	}
+	clock.add(5 * time.Second)
+	w.look(context.Background())
+	if n := lab.mergerStarts(); n != 2 {
+		t.Fatalf("the operator's message started %d runs in all, want two", n)
+	}
+	lab.logs.mu.Lock()
+	logged := lab.logs.buf.String()
+	lab.logs.mu.Unlock()
+	if !strings.Contains(logged, "blocks=\"CLAUDE.md block 1\"") {
+		t.Errorf("the start for the conversation does not name its block:\n%s", logged)
+	}
+	lab.say("CLAUDE.md", 1, "alex", clock.add(time.Second)) // said while it runs
+	w.look(context.Background())
+	if n := lab.mergerStarts(); n != 2 {
+		t.Errorf("a look while the merger runs started %d runs in all, want two", n)
+	}
+	lab.release(roles.Merger)
+	lab.mergerEnded()
+
+	// the message said while it ran asks for one more run, and no more
+	if err := os.Remove(filepath.Join(lab.outDir, "release-"+roles.Merger)); err != nil {
+		t.Fatal(err)
+	}
+	clock.add(5 * time.Second)
+	w.look(context.Background())
+	if n := lab.mergerStarts(); n != 3 {
+		t.Fatalf("the message said while the merger ran started %d runs in all, want three", n)
+	}
+	lab.release(roles.Merger)
+	lab.mergerEnded()
+	clock.add(5 * time.Second)
+	w.look(context.Background())
+	lab.mergerWatchOf().look(context.Background()) // another flai serve, after a restart
+	if n := lab.mergerStarts(); n != 3 {
+		t.Errorf("the operator's message left unanswered started %d runs in all, want three", n)
+	}
+}
+
+// ADR-0398 §4: with the template-upgrade host action off, the operator's
+// message on a block's conversation starts no merger.
+func TestAnOperatorMessageStartsNoMergerWhileTemplateUpgradeIsOff(t *testing.T) {
+	lab := mergerLab(t)
+	clock := &labClock{at: time.Now().UTC().Truncate(time.Second)}
+	lab.l.now = clock.now
+	lab.openSession("2.0.0", clock.now())
+	lab.sessionWith("CLAUDE.md")
+	w := lab.mergerWatchOf()
+	w.look(context.Background())
+	lab.mergerEnded()
+	lab.cfg.TemplateUpgrade = false
+	lab.say("CLAUDE.md", 1, "alex", clock.add(5*time.Second))
+	clock.add(5 * time.Second)
+	w.look(context.Background())
+	lab.mergerWatchOf().look(context.Background())
+	if n := lab.mergerStarts(); n != 1 {
+		t.Errorf("the operator's message started %d runs in all with the action off, want none beyond the first", n)
+	}
 }
 
 // ADR-0398 §4: the operator's asking starts the merger through the same

@@ -878,10 +878,11 @@ func TestTheAssistantWhoseFileDoesNotParseFailsClosed(t *testing.T) {
 // ADR-0398 §4: the merger, FLAI_ROLE=merge, is a built-in role held to its
 // role file, flai's baseline when the project has none: it edits files in the
 // upgrade session's worktree alone, never one under a .claude folder or a
-// .mcp.json there, runs flai upgrade status and resolve and flai's reads, and
-// is refused every other write, its session's state, the main checkout's
-// files, the session commands that are the operator's, and git's writes
-// among them, each refusal telling it how to record a block instead.
+// .mcp.json there, runs flai upgrade status and resolve, flai upgrade block
+// with --say alone (say-only), and flai's reads, and is refused every other
+// write, its session's state, the main checkout's files, the session and
+// block commands that are the operator's, and git's writes among them, each
+// refusal telling it how to record a block instead.
 func TestTheMergerIsHeldToTheUpgradeWorktreeAndItsRoleFile(t *testing.T) {
 	if !BuiltInFromFile(RoleMerge) || !HeldByFile(RoleMerge) || !DefinedRole(RoleMerge) {
 		t.Fatalf("the merger is not a built-in role held to its file")
@@ -917,6 +918,12 @@ func TestTheMergerIsHeldToTheUpgradeWorktreeAndItsRoleFile(t *testing.T) {
 			{"flai upgrade status of a file", Call{Kind: Shell, Command: "flai upgrade status --json CLAUDE.md"}, true, ""},
 			{"flai's reads and git's", Call{Kind: Shell, Command: "flai board && git diff --stat && cat .flai-cache/upgrade/project/CLAUDE.md"}, true, ""},
 			{"a redirect in the worktree", Call{Kind: Shell, Command: "cat .flai-cache/upgrade/template/CLAUDE.md > .flai-cache/upgrade/worktree/CLAUDE.md"}, true, ""},
+			{"flai upgrade block --say", Call{Kind: Shell, Command: `flai upgrade block x 1 --say "hi"`}, true, ""},
+			{"flai upgrade block --json --say=", Call{Kind: Shell, Command: `flai upgrade block design/x.md 2 --json --say="kept the project's test command"`}, true, ""},
+			{"flai upgrade block --restore", Call{Kind: Shell, Command: "flai upgrade block x 1 --restore"}, false, `the role merger cannot run "flai upgrade block x 1 --restore": it may run flai upgrade block only with --say "<reply>", and --json, since restoring and approving a block are the operator's.`},
+			{"flai upgrade block --approve", Call{Kind: Shell, Command: "flai upgrade block x 1 --approve"}, false, "it may run flai upgrade block only with --say"},
+			{"flai upgrade block --say and --approve", Call{Kind: Shell, Command: "flai upgrade block x 1 --say ok --approve"}, false, "it may run flai upgrade block only with --say"},
+			{"flai upgrade block with no flag", Call{Kind: Shell, Command: "flai upgrade block x 1"}, false, "it may run flai upgrade block only with --say"},
 			{"flai upgrade finish", Call{Kind: Shell, Command: "flai upgrade finish"}, false, `the role merger cannot run "flai upgrade finish": its role file lists no such call.`},
 			{"flai upgrade approve --all", Call{Kind: Shell, Command: "flai upgrade approve --all"}, false, `the role merger cannot run "flai upgrade approve --all": its role file lists no such call.`},
 			{"flai upgrade abandon", Call{Kind: Shell, Command: "flai upgrade abandon"}, false, "its role file lists no such call"},

@@ -4,6 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -32,6 +37,18 @@ import (
 // look. While the action is off the watch starts nothing, and a session
 // still open when it is turned on is merged then. Merge starts one when the
 // operator asks, through the same checks.
+//
+// Once the merger has been started for the session, each message on a
+// block's conversation that is not the merger's own asks for a run, as
+// ADR-0398 §4, §6 have it: the watch starts the merger again, once no run is
+// running, when the last message on a block's conversation is someone
+// else's and was said in or after the second the newest merger run started,
+// so that a message the last run saw and left unanswered asks for nothing,
+// and a restart of flai serve asks nothing again for it. The watch also
+// keeps, per block, how many messages it held when it last asked, so that
+// each message asks for one run at most. One run answers every block
+// awaiting it. The run starts a new harness session, as every defined role's
+// run does: roleRun resumes none.
 //
 // Its run is recorded, judged, journalled under the template-upgrade action,
 // and settled as a defined role's run is (roleRun), in serve/agents.json
@@ -156,7 +173,9 @@ func mergedFor(run *AgentRun, s *upgrade.Session) bool {
 }
 
 // mergerWatch starts the merger once for each template upgrade session of
-// one served project while the template-upgrade host action is on.
+// one served project, and again for the messages on its blocks'
+// conversations that await it, while the template-upgrade host action is
+// on.
 type mergerWatch struct {
 	o       Options
 	e       Entry
@@ -170,12 +189,15 @@ type mergerWatch struct {
 	merged string
 	// said are the refusals and holds logged, so that each is logged once.
 	said map[string]bool
+	// asked is how many messages each block's conversation held when the
+	// watch last started the merger for it, by blockKey.
+	asked map[string]int
 }
 
 // newMergerWatch is the merger's watch for project e, starting it with
 // starter, the project's launcher.
 func newMergerWatch(o Options, e Entry, starter *launcher, wg *sync.WaitGroup) *mergerWatch {
-	return &mergerWatch{o: o, e: e, starter: starter, wg: wg, every: mergerWatchEvery, said: map[string]bool{}}
+	return &mergerWatch{o: o, e: e, starter: starter, wg: wg, every: mergerWatchEvery, said: map[string]bool{}, asked: map[string]int{}}
 }
 
 // start looks now and then every few seconds in the background until ctx
@@ -197,9 +219,10 @@ func (w *mergerWatch) start(ctx context.Context) {
 
 // look starts the merger for the project's open template upgrade session
 // when the template-upgrade host action is on and the merger has not been
-// started for that session, unless the checks refuse it, which is logged
-// once and tried again at the next look. A start the budget state holds is
-// logged once and made again at a later look.
+// started for that session, or, once it has, when a block's conversation
+// awaits it and no merger runs (awaited), unless the checks refuse it, which
+// is logged once and tried again at the next look. A start the budget state
+// holds is logged once and made again at a later look.
 func (w *mergerWatch) look(ctx context.Context) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -215,12 +238,15 @@ func (w *mergerWatch) look(ctx context.Context) {
 		return
 	}
 	key := sessionKey(s)
-	if key == w.merged {
-		return
-	}
-	if mergedFor(mergerRun(w.o.Dir.AgentStates()[w.e.Root]), s) {
+	run := mergerRun(w.o.Dir.AgentStates()[w.e.Root])
+	if key != w.merged && mergedFor(run, s) {
 		w.merged = key
-		return
+	}
+	var wait []awaiting
+	if key == w.merged {
+		if wait = w.awaited(s, run); len(wait) == 0 {
+			return
+		}
 	}
 	ms, err := mergerCheck(w.o, w.e)
 	var no *Refused
@@ -239,6 +265,137 @@ func (w *mergerWatch) look(ctx context.Context) {
 		return
 	}
 	w.merged = key
+	for _, b := range wait {
+		w.asked[b.key(key)] = b.said
+	}
+	if len(wait) > 0 {
+		w.starter.log("merger started for the blocks whose conversation awaits it", "session", key, "blocks", blocksSaid(wait))
+	}
+}
+
+// awaited are the blocks of session s whose conversation awaits the merger
+// and that the watch has not asked a run for since their last message, when
+// run, the newest merger run, is not running; none while it runs, since the
+// run may answer them, or when the conversations cannot be read, which is
+// logged once.
+func (w *mergerWatch) awaited(s *upgrade.Session, run *AgentRun) []awaiting {
+	if run.running() {
+		return nil
+	}
+	since := ""
+	if run != nil {
+		since = run.Started
+	}
+	all, err := awaitingBlocks(w.e.Root, s, since)
+	if err != nil {
+		w.once("template upgrade conversations not read", "session", sessionKey(s), "err", err)
+		return nil
+	}
+	key := sessionKey(s)
+	var out []awaiting
+	for _, b := range all {
+		if b.said > w.asked[b.key(key)] {
+			out = append(out, b)
+		}
+	}
+	return out
+}
+
+// awaiting is a block whose conversation awaits the merger: its file, its
+// number as flai upgrade start left the file, and how many messages its
+// conversation holds.
+type awaiting struct {
+	path  string
+	block int
+	said  int
+}
+
+// key is the block's key in session, by sessionKey, and its file and
+// number.
+func (b awaiting) key(session string) string {
+	return fmt.Sprintf("%s\x00%s\x00%d", session, b.path, b.block)
+}
+
+// blocksSaid are the blocks as a log names them, <path> block <n>, joined
+// by commas.
+func blocksSaid(bs []awaiting) string {
+	out := make([]string, len(bs))
+	for i, b := range bs {
+		out[i] = fmt.Sprintf("%s block %d", b.path, b.block)
+	}
+	return strings.Join(out, ", ")
+}
+
+// awaitingBlocks are the blocks of session s, in the main checkout at root,
+// whose conversation's last message is not the merger's and was said in or
+// after the second since, when the newest merger run started ("" for none),
+// sorted by path and block. A conversation of a path the session does not
+// hold, or whose file is not named <n>.jsonl, is passed over; one that
+// cannot be read is an error.
+func awaitingBlocks(root string, s *upgrade.Session, since string) ([]awaiting, error) {
+	dir := filepath.Join(upgrade.StatePath(root), upgrade.ConversationsDir)
+	var out []awaiting
+	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if errors.Is(err, fs.ErrNotExist) && p == dir {
+			return filepath.SkipDir
+		}
+		if err != nil || d.IsDir() {
+			return err
+		}
+		n, ok := conversationBlock(d.Name())
+		if !ok {
+			return nil
+		}
+		rel, err := filepath.Rel(dir, filepath.Dir(p))
+		if err != nil {
+			return err
+		}
+		path := filepath.ToSlash(rel)
+		if s.File(path) == nil {
+			return nil
+		}
+		talk, err := upgrade.Conversation(root, path, n)
+		if err != nil || len(talk) == 0 {
+			return err
+		}
+		if last := talk[len(talk)-1]; last.Author != roles.Merger && !saidBefore(last.At, since) {
+			out = append(out, awaiting{path: path, block: n, said: len(talk)})
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read the template upgrade's block conversations under %s: %w", dir, err)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].path != out[j].path {
+			return out[i].path < out[j].path
+		}
+		return out[i].block < out[j].block
+	})
+	return out, nil
+}
+
+// conversationBlock is the block number a conversation's file name,
+// <n>.jsonl, gives, and whether it is one.
+func conversationBlock(name string) (int, bool) {
+	stem, ok := strings.CutSuffix(name, ".jsonl")
+	n, err := strconv.Atoi(stem)
+	return n, ok && err == nil && n > 0
+}
+
+// saidBefore reports whether a message said at at, RFC3339, was said before
+// the second since started; never when since is "". Times that do not parse
+// are compared as text.
+func saidBefore(at, since string) bool {
+	if since == "" {
+		return false
+	}
+	said, err1 := time.Parse(time.RFC3339, at)
+	started, err2 := time.Parse(time.RFC3339, since)
+	if err1 != nil || err2 != nil {
+		return at < since
+	}
+	return said.Before(started.Truncate(time.Second))
 }
 
 // once logs msg with args the first time they are seen: as a warning for an

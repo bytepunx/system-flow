@@ -99,7 +99,7 @@ var costFlags = append(slices.Clone(costInputFlags), "--clear-cost-of-delay")
 const (
 	askOperatorOnRole = "Ask the operator with thread_open on the item if it needs doing"
 	tellOperator      = "Tell the operator in your answer what you could not do, and do not work around it"
-	leaveOpen         = "Edit only files in the upgrade session's worktree, never under .claude/ or .mcp.json, and record each block with flai upgrade resolve <path> <block> --note \"<how>\", or, when only the operator can settle it, with --open --note \"<why>\"; committing, approving, finishing, and abandoning the session are the operator's, so do not work around it"
+	leaveOpen         = "Edit only files in the upgrade session's worktree, never under .claude/ or .mcp.json, and record each block with flai upgrade resolve <path> <block> --note \"<how>\", or, when only the operator can settle it, with --open --note \"<why>\"; answer a block's conversation with flai upgrade block <path> <block> --say \"<reply>\"; restoring and approving a block, and committing, approving, finishing, and abandoning the session, are the operator's, so do not work around it"
 	fixesRoleFile     = "Say so in your final summary, for the operator to fix the role file"
 )
 
@@ -499,6 +499,9 @@ func (h held) rules() rules {
 				func(e roles.Call, perm string, p manifest.Permissions) bool {
 					return h.commandHolds(e, perm, p, cmd, sub, rest)
 				})
+			if why == "" && h.file.Role == RoleMerge && cmd == "upgrade" && sub == "block" && !saysOnly(rest) {
+				return sayOnly, ""
+			}
 			if why == noSuchCall && cmd == "formula" && sub == "run" {
 				why = h.formulasOnly(es)
 			}
@@ -514,6 +517,34 @@ func (h held) rules() rules {
 
 // noSuchCall is judge's reason when no entry names the call.
 const noSuchCall = "its role file lists no such call"
+
+// sayOnly is the merger's refusal of a flai upgrade block its role file names
+// but that does more than talk on a block's conversation (ADR-0398 §4).
+const sayOnly = "it may run flai upgrade block only with --say \"<reply>\", and --json, since restoring and approving a block are the operator's"
+
+// saysOnly says whether the words after flai, rest, of a flai upgrade block
+// give --say and no other flag but --json: ADR-0398 §4's say-only, which
+// holds the merger to talking on a block's conversation. It is held here,
+// beside the merger's other rules, rather than as a condition its role file
+// names, since roles.Conditions has none that qualifies flai upgrade block and
+// the merger is the one role that runs it.
+func saysOnly(rest []string) bool {
+	said := false
+	for i := 0; i < len(rest); i++ {
+		flag, _, valued := strings.Cut(rest[i], "=")
+		switch {
+		case !strings.HasPrefix(flag, "-"), flag == "--json":
+		case flag == "--say":
+			if !valued {
+				i++ // its value is the next word
+			}
+			said = valued || i < len(rest)
+		default:
+			return false
+		}
+	}
+	return said
+}
 
 // formulaRunFlags are the flags a role's flai formula run <name> entry lets
 // the run give (S-0422): --ready, --input, --autocommit, and flai's --json
