@@ -4542,6 +4542,23 @@ block 1: conflict, after line 0
 
 A file has a base only when the old template renders it to the hash the lock recorded. No file has one when there is no lock, when the template is a local directory, which holds only its current version, or when the lock's ref is gone from the template's remote; the header says which. With no base, a run only one side holds is kept, as `template` or `project` lines, and only a run where your file and the template hold different lines at the same place is a conflict. The board's workflow file, which upgrade never writes, is shown as your file, classed against the template's. `--json` gives `path`, `class`, `from_version`, `to_version`, `base`, `file_base_reason`, `lines`, `blocks`, and `counts`; with no path, `files`, each with its `path`, `class`, and `counts`.
 
+### An upgrade on its own branch
+
+```bash
+flai upgrade start                # the upgrade on its own branch and worktree; takes --ref, --template, and --var
+flai upgrade status               # each file with its status, its class, and its lines per class
+flai upgrade approve CLAUDE.md    # approve a file as it is in the worktree
+flai upgrade approve --all        # every pending file
+flai upgrade finish               # land the upgrade on main in one merge commit
+flai upgrade abandon              # end the session and leave main as it was
+```
+
+A session runs an upgrade without touching main until you finish it ([ADR-0398](../../design/adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md)). `flai upgrade start` refuses while a session is open or the main checkout has uncommitted files outside the folders flai writes, naming them. It cuts the branch `template-upgrade/v<to>` from main, adds its worktree at `.flai-cache/upgrade/worktree`, applies the new template there as `flai upgrade --replace-all` does, and commits that as the branch's first commit. Each file the upgrade changed starts pending. The session's state is `.flai-cache/upgrade/session.json`, and beside it are each file's base, new template, and project copies, under `base/`, `template/`, and `project/`; none of it is committed. Every subcommand works on the main checkout, from wherever in the repository you run it.
+
+The start takes the template's file wherever you had changed it, so settle what the project needs back in the worktree before you approve a file: `.flai-cache/upgrade/project/<path>` holds your file as main had it, and `flai upgrade diff <path>` in the main checkout shows each line's provenance. `flai upgrade approve` records a file as it is on disk; a file changed after its approval goes back to pending.
+
+`flai upgrade finish` refuses while a file is pending, naming it. It commits the worktree on the branch with the manifest's template fields and the lock, and merges main into the branch if main moved since the start; a path that conflicts goes back to pending, so resolve it in the worktree, approve it, and finish again. It runs `flai check --strict` on the worktree, then lands the branch with `git merge --no-ff` in one commit, `chore: upgrade the template from v<from> to v<to>`, whose body lists the paths added, merged, replaced, removed, and settled by hand; each `--trailer` ends it with a line. It removes the worktree and the branch, keeps the session in `.flai-cache/upgrade/finished/v<to>.json`, and pushes nothing. `flai upgrade abandon` removes the worktree, the branch, and the state, and changes nothing on main. `flai upgrade` with no subcommand upgrades the working tree in place, as above.
+
 ## Publish a template
 
 ```bash

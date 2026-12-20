@@ -1,6 +1,6 @@
 ---
 title: "Runbook: migrate"
-updated: 2026-12-12
+updated: 2026-12-19
 status: active
 ---
 
@@ -83,6 +83,45 @@ git diff --stat            # one reviewable change; commit it
 ```
 
 `flai upgrade` applies the template's newest release, or the one `--ref` names, and records it in `system-flow.yaml` ([ADR-0103](../../../design/adrs/0103-flai-new-import-and-upgrade-follow-the-template-s-releases-the-newest-version.md)). In a script, pass `--ref <tag>`: when `system-flow.yaml` was edited to name another release, a run without a terminal exits 1 rather than choose, and `--keep-all` never overwrites a project's edit. A project assembled by hand, with no `system-flow.lock.yaml`, runs `flai upgrade --relock` first. How files are classified is in [the flai guide](../../users/flai.md#upgrade-to-a-newer-template). Updating flai itself does not upgrade a project.
+
+### On its own branch, file by file
+
+A session keeps main as it is until the upgrade lands, in one merge commit ([ADR-0398](../../../design/adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md)). Each command works on the main checkout, from wherever in the repository it runs.
+
+1. On a clean main checkout, start it. It cuts the branch `template-upgrade/v<to>` from main, applies the template in the worktree `.flai-cache/upgrade/worktree` as `flai upgrade --replace-all` does, commits that, and lists each changed file, pending:
+
+   ```bash
+   flai upgrade start             # or --ref <tag>
+   ```
+
+2. Read each file's status, its class, and its lines per class:
+
+   ```bash
+   flai upgrade status
+   ```
+
+3. In the worktree, put back what the project had changed in each file. The start took the template's file, and `.flai-cache/upgrade/project/<path>` holds the project's as main had it; `flai upgrade diff <path>` in the main checkout shows each line's provenance.
+
+4. Approve each file as it is on disk, one by one or all at once. A file changed after its approval goes back to pending:
+
+   ```bash
+   flai upgrade approve CLAUDE.md design/conventions/git.md
+   flai upgrade approve --all
+   ```
+
+5. Finish. It refuses while a file is pending. It commits the worktree with the manifest's template fields and the lock, merges main into the branch if main moved, runs `flai check --strict`, and lands the branch on main with `git merge --no-ff`, subject `chore: upgrade the template from v<from> to v<to>`. When the merge of main conflicts on a path, that path goes back to pending and finish stops; so does a check finding. Fix it in the worktree, approve the file, and finish again.
+
+   ```bash
+   flai upgrade finish            # --trailer "Co-Authored-By: ..." for each trailer line
+   ```
+
+6. Review the merge commit, then push it as the project publishes; finish pushes nothing. The session's record stays in `.flai-cache/upgrade/finished/v<to>.json`.
+
+To drop the upgrade at any step, abandon it. It removes the worktree, the branch, and the session's state, and main is as it was:
+
+```bash
+flai upgrade abandon
+```
 
 ## Work item IDs from three digits to four
 
