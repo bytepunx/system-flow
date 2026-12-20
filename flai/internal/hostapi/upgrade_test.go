@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/channel"
+	"github.com/bytepunx/system-flow/flai/internal/channel/channeltest"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/lock"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
@@ -408,5 +409,62 @@ func TestUpgradeWritesRunTheSessionsCommands(t *testing.T) {
 	}
 	if len(journal) != 1 || journal[0].Outcome != "refused" || journal[0].Detail != refusal {
 		t.Errorf("flai's refusal journalled %+v, want refused with its words", journal)
+	}
+}
+
+// serveChannel serves methods for p through a channel.Client connected to a
+// stand-in dashboard and answers the dashboard's side of the connection, so
+// that each call reaches its method as the dashboard sends it, with the
+// project's key as project in its params.
+func serveChannel(t *testing.T, p channel.Project, methods map[string]channel.Method) *channeltest.Conn {
+	t.Helper()
+	dash := channeltest.New(t, "s3cret")
+	client := &channel.Client{URL: dash.URL, Key: []byte("s3cret"), Project: p, Methods: methods,
+		Version: "test", PingEvery: time.Hour, MinBackoff: 10 * time.Millisecond, MaxBackoff: 40 * time.Millisecond, ReleaseKeys: dash.Keys}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		client.Run(ctx)
+	}()
+	t.Cleanup(func() {
+		cancel()
+		<-done
+	})
+	return dash.Wait(t)
+}
+
+// I-0507: the dashboard sends every call through the channel with the
+// project's key as project in its params, and the template upgrade's
+// methods decode their params strictly, so each was refused with params:
+// unknown field "project" until the channel removed the key after checking
+// it. Each method, called through the channel as the dashboard calls it,
+// with the template-upgrade action on and an open session, is answered.
+func TestUpgradeMethodsAnswerThroughTheChannelWithTheProjectKeyInTheirParams(t *testing.T) {
+	p := dock(t, "https://example.test/template.git")
+	openSession(t, p)
+	// stub answers each write as flai upgrade --json would, keeping nothing,
+	// since the channel runs each call on a goroutine of its own
+	stub := func(context.Context, Run) (Ran, error) { return Ran{Stdout: []byte(`{}`)}, nil }
+	host := Host{Enabled: func(action, _ string) bool { return action == ActionTemplateUpgrade }, Record: func(Entry) {}}
+	conn := serveChannel(t, p, methodsFrom(upgradeSpecs(func(context.Context) execx.Runner { return &fakeGit{out: lsRemote} }), stub, func() time.Time { return t0 }, host))
+	for _, c := range []struct{ method, params string }{
+		{"upgrade.status", `{"project":"dock"}`},
+		{"upgrade.file", `{"project":"dock","path":"CLAUDE.md"}`},
+		{"upgrade.start", `{"project":"dock","ref":"1.1.0","vars":["team=billing"],"request_id":"req-00000011"}`},
+		{"upgrade.approve", `{"project":"dock","paths":["CLAUDE.md"],"request_id":"req-00000012"}`},
+		{"upgrade.block", `{"project":"dock","path":"CLAUDE.md","block":1,"action":"say","text":"keep it","request_id":"req-00000013"}`},
+		{"upgrade.finish", `{"project":"dock","trailers":["Co-Authored-By: Olive <olive@example.test>"],"request_id":"req-00000014"}`},
+		{"upgrade.abandon", `{"project":"dock","request_id":"req-00000015"}`},
+	} {
+		res, e := conn.Ask(t, c.method, c.params)
+		switch {
+		case e != nil && strings.Contains(e.Message, `unknown field "project"`):
+			t.Errorf("%s refused the project key the dashboard adds to every call: %+v", c.method, e)
+		case e != nil:
+			t.Errorf("%s %s through the channel: %+v", c.method, c.params, e)
+		case strings.Contains(string(res), p.Root):
+			t.Errorf("%s names a path on the host:\n%s", c.method, res)
+		}
 	}
 }

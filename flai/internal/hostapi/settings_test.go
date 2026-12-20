@@ -406,3 +406,25 @@ func TestSettingsHarnessTestAsksFlaiServeAgentHarnessTest(t *testing.T) {
 		t.Errorf("settings.harness_test is a read under no host action: %+v", sp)
 	}
 }
+
+// I-0507: settings.harness_test decodes its params strictly, name alone, and
+// the dashboard sends every call through the channel with the project's key
+// as project in its params, so the probe was refused until the channel
+// removed the key after checking it. Called through the channel as the
+// dashboard calls it, it runs the probe for the harness named.
+func TestSettingsHarnessTestAnswersThroughTheChannelWithTheProjectKeyInItsParams(t *testing.T) {
+	p := harbour(t)
+	passed := `{"harness":"claude-code","type":"claude-code","passed":true,"checks":[]}`
+	// stub answers as flai serve agent harness test --json would, keeping
+	// nothing, since the channel runs each call on a goroutine of its own
+	stub := func(context.Context, Run) (Ran, error) { return Ran{Stdout: []byte(passed)}, nil }
+	conn := serveChannel(t, p, writeMethods(stub, time.Now, Host{Record: func(Entry) {}}))
+	res, e := conn.Ask(t, "settings.harness_test", `{"name":"claude-code","project":"harbour"}`)
+	if e != nil {
+		t.Fatalf("settings.harness_test through the channel: %+v", e)
+	}
+	var w Written
+	if err := json.Unmarshal(res, &w); err != nil || string(w.Data) != passed {
+		t.Errorf("settings.harness_test answered %s (%v), want the probe's object %s", res, err, passed)
+	}
+}
