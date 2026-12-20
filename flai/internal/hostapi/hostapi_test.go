@@ -954,7 +954,7 @@ func TestAgentStreamReadsAnyRoleByName(t *testing.T) {
 		t.Errorf("asked the host for %v", asked)
 	}
 	_, e := m(context.Background(), p, json.RawMessage(`{"role":"auditor"}`))
-	if e == nil || e.Code != channel.CodeInvalidParams || !strings.Contains(e.Message, "one of analyzer, assistant, curator, orchestrator, planner, pusher, reviewer; not \"auditor\"") {
+	if e == nil || e.Code != channel.CodeInvalidParams || !strings.Contains(e.Message, "one of analyzer, assistant, curator, merger, orchestrator, planner, pusher, reviewer; not \"auditor\"") {
 		t.Errorf("a role the project does not run: %+v", e)
 	}
 	if len(asked) != 8 {
@@ -974,7 +974,7 @@ func TestProjectRolesAddTheBaselineOfEachBuiltInRole(t *testing.T) {
 		}
 		return out
 	}
-	if got := names(); !slices.Equal(got, []string{"analyzer:analyze", "assistant:assistant", "curator:curate", "orchestrator:orchestrate", "planner:plan"}) {
+	if got := names(); !slices.Equal(got, []string{"analyzer:analyze", "assistant:assistant", "curator:curate", "merger:template-upgrade", "orchestrator:orchestrate", "planner:plan"}) {
 		t.Errorf("with no role files: %v", got)
 	}
 	withRoles(t, p)
@@ -982,7 +982,7 @@ func TestProjectRolesAddTheBaselineOfEachBuiltInRole(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(p.Root, "design", "workflows", "roles", "planner.md"), []byte(planner), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got := names(); !slices.Equal(got, []string{"analyzer:analyze", "assistant:assistant", "curator:curate", "orchestrator:orchestrate", "planner:plan", "pusher:push", "reviewer:review"}) {
+	if got := names(); !slices.Equal(got, []string{"analyzer:analyze", "assistant:assistant", "curator:curate", "merger:template-upgrade", "orchestrator:orchestrate", "planner:plan", "pusher:push", "reviewer:review"}) {
 		t.Errorf("with role files: %v", got)
 	}
 	for _, f := range ProjectRoles(p.Root) {

@@ -2473,6 +2473,26 @@
         "seconds": 0
       },
       "log": []
+    },
+    {
+      "kind": "merger",
+      "cost": 0,
+      "seconds": 0,
+      "activities": 0,
+      "last_run": "",
+      "items": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "issues": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "project": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "log": []
     }
   ],
   "strategic_issues": [],
@@ -6918,6 +6938,26 @@
         "seconds": 0
       },
       "log": []
+    },
+    {
+      "kind": "merger",
+      "cost": 0,
+      "seconds": 0,
+      "activities": 0,
+      "last_run": "",
+      "items": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "issues": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "project": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "log": []
     }
   ],
   "strategic_issues": [],
@@ -10279,6 +10319,26 @@
     },
     {
       "kind": "curator",
+      "cost": 0,
+      "seconds": 0,
+      "activities": 0,
+      "last_run": "",
+      "items": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "issues": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "project": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "log": []
+    },
+    {
+      "kind": "merger",
       "cost": 0,
       "seconds": 0,
       "activities": 0,
@@ -15553,6 +15613,26 @@
     },
     {
       "kind": "curator",
+      "cost": 0,
+      "seconds": 0,
+      "activities": 0,
+      "last_run": "",
+      "items": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "issues": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "project": {
+        "cost": 0,
+        "seconds": 0
+      },
+      "log": []
+    },
+    {
+      "kind": "merger",
       "cost": 0,
       "seconds": 0,
       "activities": 0,

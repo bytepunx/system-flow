@@ -13,6 +13,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/roles"
 )
 
 // scheduledReviewer is reviewerRole on no item, started on its own schedule
@@ -40,10 +41,10 @@ func TestDefinedRoleSettingsListARolesAgentScheduleAndPermissions(t *testing.T) 
 	}
 	m := manifest.Manifest{Roles: map[string]manifest.RoleSettings{"reviewer": {Schedule: "daily", Permissions: manifest.Permissions{Publish: true}}}}
 	got := DefinedRoleSettings(p.Root, m)
-	if len(got) != 1 {
-		t.Fatalf("want the reviewer alone, got %+v", got)
+	if len(got) != 2 || got[0].Name != roles.Merger || got[1].Name != "reviewer" {
+		t.Fatalf("want the baseline merger, whose agent is roles.merger.agent, and the reviewer, got %+v", got)
 	}
-	r := got[0]
+	r := got[1]
 	if r.Name != "reviewer" || r.Title != "Reviewer" || r.Action != "review" || r.Path != "design/workflows/roles/reviewer.md" || !strings.HasPrefix(r.Description, "Reviews a story") {
 		t.Errorf("the role: %+v", r)
 	}
@@ -74,8 +75,9 @@ func TestDefinedRoleSettingsListARolesAgentScheduleAndPermissions(t *testing.T) 
 			t.Errorf("JSON %s lacks %s", out, want)
 		}
 	}
-	if got := DefinedRoleSettings(harbour(t).Root, manifest.Manifest{}); got == nil || len(got) != 0 {
-		t.Errorf("with only the built-in roles: %#v, want none", got)
+	// the merger is the one built-in role whose agent is roles.<name>.agent (ADR-0398 §4)
+	if got := DefinedRoleSettings(harbour(t).Root, manifest.Manifest{}); len(got) != 1 || got[0].Name != roles.Merger || len(got[0].Settings) != 1 || got[0].Settings[0].Key != "roles.merger.agent" {
+		t.Errorf("with only the built-in roles: %#v, want the merger and its agent alone", got)
 	}
 }
 

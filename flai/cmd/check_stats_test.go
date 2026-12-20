@@ -70,7 +70,7 @@ func TestCheckSummaryNamesTheAdvisoryWarnings(t *testing.T) {
 	if err := os.MkdirAll(roleDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"planner", "orchestrator", "analyzer", "curator", "assistant"} {
+	for _, name := range []string{"planner", "orchestrator", "analyzer", "curator", "assistant", "merger"} {
 		data, err := os.ReadFile(filepath.Join("../../template/root/design/workflows/roles", name+".md"))
 		if err != nil {
 			t.Fatal(err)

@@ -23,10 +23,10 @@ func TestADefinedRolesPermissionNamesTheStateItsToConditionNames(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := DefinedRoleSettings(p.Root, manifest.Manifest{})
-	if len(got) != 1 || len(got[0].Settings) == 0 {
-		t.Fatalf("want the reviewer and its settings, got %+v", got)
+	if len(got) != 2 || got[1].Name != "reviewer" || len(got[1].Settings) == 0 {
+		t.Fatalf("want the baseline merger, then the reviewer and its settings, got %+v", got)
 	}
-	s := got[0].Settings[len(got[0].Settings)-1]
+	s := got[1].Settings[len(got[1].Settings)-1]
 	if want := []string{"item_move when {to: backlog}", "flai move when {to: backlog}"}; s.Key != "roles.reviewer.permissions.publish" || !slices.Equal(s.Allows, want) {
 		t.Errorf("the permission: %+v, want it to allow %v", s, want)
 	}

@@ -2760,7 +2760,7 @@ func generatedDefinition(t *testing.T, root, name string) []byte {
 // no copy under .claude/agents (ADR-0236).
 func TestTheTemplatesDefinitionsRead(t *testing.T) {
 	template := filepath.Join("..", "..", "..", "template", "root")
-	for _, def := range []string{"explorer", "verifier", "planner", "orchestrator", "analyzer", "curator", "assistant"} {
+	for _, def := range []string{"explorer", "verifier", "planner", "orchestrator", "analyzer", "curator", "assistant", "merger"} {
 		var data []byte
 		switch def {
 		case "explorer", "verifier":

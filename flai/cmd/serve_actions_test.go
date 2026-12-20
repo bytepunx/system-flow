@@ -2574,9 +2574,11 @@ func TestSettingsShowAndSaveADefinedRolesSettings(t *testing.T) {
 		return st.Editable, st.Roles, len(st.Settings)
 	}
 	editable, rs, n := read()
-	if editable || n != len(manifest.Settings()) || len(rs) != 1 || rs[0].Name != "reviewer" || rs[0].Action != "review" {
-		t.Fatalf("strategic: editable %v, %d settings, roles %+v; want false, %d, the reviewer alone", editable, n, rs, len(manifest.Settings()))
+	// the baseline merger's agent is roles.merger.agent (ADR-0398 §4), so it is listed before the reviewer
+	if editable || n != len(manifest.Settings()) || len(rs) != 2 || rs[0].Name != "merger" || rs[1].Name != "reviewer" || rs[1].Action != "review" {
+		t.Fatalf("strategic: editable %v, %d settings, roles %+v; want false, %d, the merger and the reviewer", editable, n, rs, len(manifest.Settings()))
 	}
+	rs = rs[1:]
 	var keys []string
 	for _, s := range rs[0].Settings {
 		keys = append(keys, s.Key+":"+s.Kind)
@@ -2598,7 +2600,7 @@ func TestSettingsShowAndSaveADefinedRolesSettings(t *testing.T) {
 	}
 	editable, rs, _ = read()
 	got := map[string]string{}
-	for _, s := range rs[0].Settings {
+	for _, s := range rs[len(rs)-1].Settings {
 		got[s.Key] = fmt.Sprintf("%s/%v", s.Value, s.Set)
 	}
 	if !editable || got["roles.reviewer.agent"] != `{"model":"claude-sonnet-5"}/true` || got["roles.reviewer.schedule"] != `"daily"/true` || got["roles.reviewer.permissions.publish"] != "true/true" {
@@ -3311,8 +3313,8 @@ func TestAgentStatusCarriesEveryRoleByName(t *testing.T) {
 	if err := json.Unmarshal(raw, &got); err != nil {
 		t.Fatal(err)
 	}
-	if names := slices.Sorted(maps.Keys(got.Roles)); !slices.Equal(names, []string{"analyzer", "assistant", "curator", "orchestrator", "planner", "reviewer"}) {
-		t.Fatalf("roles %v, want the five built-in ones and reviewer: %s", names, raw)
+	if names := slices.Sorted(maps.Keys(got.Roles)); !slices.Equal(names, []string{"analyzer", "assistant", "curator", "merger", "orchestrator", "planner", "reviewer"}) {
+		t.Fatalf("roles %v, want the six built-in ones and reviewer: %s", names, raw)
 	}
 	pids := func(runs []runOf) []int {
 		out := []int{}

@@ -237,13 +237,13 @@ func TestHarnessUseGivesEachHarnessItsAgents(t *testing.T) {
 	want := map[string][]string{
 		config.DefaultHarness: {},
 		"Careful":             {"agent.roles.explore", "planning.agent", "roles.reviewer.agent"},
-		"Fast":                {"agent", "agent.roles.verify", "analysis.agent", "assistant.agent", "digest.agent", "orchestration.agent"},
+		"Fast":                {"agent", "agent.roles.verify", "analysis.agent", "assistant.agent", "digest.agent", "orchestration.agent", "roles.merger.agent"},
 		"Spare":               {},
 	}
 	if !reflect.DeepEqual(users, want) {
 		t.Errorf("used_by: %v, want %v", users, want)
 	}
-	if got.AgentsCount != 9 || len(got.Agents) != 9 || got.Error != "" {
+	if got.AgentsCount != 10 || len(got.Agents) != 10 || got.Error != "" {
 		t.Fatalf("the project's agents and their count: %d %+v %s", got.AgentsCount, got.Agents, got.Error)
 	}
 	if p := got.Agents[3]; p != (config.AgentUse{Key: "planning.agent", Harness: "Careful", Resolved: "Careful", Enabled: false}) {
@@ -269,7 +269,7 @@ func TestServeAgentHarnessRemoveRefusesAHarnessInUse(t *testing.T) {
 	}
 	inProcess(t)
 	out, errOut, code := runIn(t, root, "hostapi", "settings.harness", `{"name":"Fast","remove":true,"request_id":"3f0c1a52-7d3b-4f0e-9a51-0c2d4e6f8a44"}`)
-	if code == 0 || !strings.Contains(out+errOut, "is used by agent, agent.roles.verify, analysis.agent, assistant.agent, digest.agent, orchestration.agent, so it is not removed") {
+	if code == 0 || !strings.Contains(out+errOut, "is used by agent, agent.roles.verify, analysis.agent, assistant.agent, digest.agent, orchestration.agent, roles.merger.agent, so it is not removed") {
 		t.Errorf("settings.harness remove of a harness in use: %d %s %s", code, out, errOut)
 	}
 	if _, ok := ownHarnesses(t, root)["Fast"]; !ok {
