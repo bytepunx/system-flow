@@ -471,7 +471,9 @@ func TestAwaitWaitsForTheJobToEnd(t *testing.T) {
 	if err != nil || ended || !got.Running() {
 		t.Errorf("a job that outlasts the wait: %+v %v %v", got, ended, err)
 	}
+	written := make(chan struct{})
 	go func() {
+		defer close(written)
 		time.Sleep(20 * time.Millisecond)
 		done := j
 		done.EndedAt, done.Outcome, done.Commit = time.Now().UTC(), OutcomePassed, commitA
@@ -480,6 +482,10 @@ func TestAwaitWaitsForTheJobToEnd(t *testing.T) {
 		}
 	}()
 	got, ended, err = Await(context.Background(), root, "S-0660", j.ID, 5*time.Second, 5*time.Millisecond)
+	// Await sees the job end once the rename lands, while the write may still
+	// be syncing the folder: wait for it, so the test cannot end and remove the
+	// folder under it (I-0508).
+	<-written
 	if err != nil || !ended || got.Outcome != OutcomePassed || got.Commit != commitA {
 		t.Errorf("a job that ends within the wait: %+v %v %v", got, ended, err)
 	}
