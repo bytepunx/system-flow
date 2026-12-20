@@ -38,6 +38,13 @@ const (
 	StatusApproved = "approved"
 )
 
+// A block's decision in a session (ADR-0398 §5): open until someone settles
+// it, merged once the merger has.
+const (
+	DecisionOpen   = "open"
+	DecisionMerged = "merged"
+)
+
 // BranchPrefix begins the name of every template upgrade branch.
 const BranchPrefix = "template-upgrade/"
 
@@ -63,6 +70,43 @@ type Session struct {
 	BaseRendered  bool   `json:"base_rendered"`         // whether a merge base was rendered for the project
 	BaseReason    string `json:"base_reason,omitempty"` // why none was
 	Files         []File `json:"files"`                 // each path the upgrade changed
+
+	// Decisions records how blocks were settled, each block named by its
+	// file and its number among the file's blocks as Start left it.
+	Decisions []Decision `json:"decisions,omitempty"`
+}
+
+// Decision is how one block of a file, as Start left the file, was settled
+// (ADR-0398 §5).
+type Decision struct {
+	Path     string `json:"path"`     // the file's path from the project's root
+	Block    int    `json:"block"`    // the block's number among the file's blocks as Start left it, from 1
+	Kind     string `json:"kind"`     // the block's kind: conflict, project-dropped, or template-dropped
+	Hash     string `json:"hash"`     // BlockHash of the block decided, so that a decision never applies to another block
+	Decision string `json:"decision"` // DecisionOpen or DecisionMerged
+	Note     string `json:"note"`     // how it was settled, or why it was left to the operator
+	By       string `json:"by"`       // who decided
+	At       string `json:"at"`       // when, RFC3339 in UTC
+}
+
+// Decision returns the session's decision on block n of path, or nil when
+// none is recorded.
+func (s *Session) Decision(path string, n int) *Decision {
+	for i := range s.Decisions {
+		if d := &s.Decisions[i]; d.Path == path && d.Block == n {
+			return d
+		}
+	}
+	return nil
+}
+
+// Decide records d, replacing the session's decision on the same block.
+func (s *Session) Decide(d Decision) {
+	if old := s.Decision(d.Path, d.Block); old != nil {
+		*old = d
+		return
+	}
+	s.Decisions = append(s.Decisions, d)
 }
 
 // File is one path the upgrade changed, with its approval.
@@ -184,20 +228,61 @@ func Load(root string) (*Session, error) {
 // Save writes s as the session of the main checkout at root, in one step,
 // under the session's own lock.
 func Save(root string, s *Session) error {
-	b, err := json.MarshalIndent(s, "", "  ")
-	if err != nil {
-		return fmt.Errorf("encode the template upgrade session to %s: %w", s.To, err)
-	}
-	dir := StatePath(root)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return fmt.Errorf("create the template upgrade session's folder %s: %w", dir, err)
-	}
-	unlock, err := filelock.Lock(lockPath(root), lockWait)
+	unlock, err := lockSession(root)
 	if err != nil {
 		return fmt.Errorf("save the template upgrade session: %w", err)
 	}
 	defer unlock()
-	p := filepath.Join(dir, SessionFile)
+	return write(root, s)
+}
+
+// Update loads the session open in the main checkout at root, lets change
+// change it, and writes it when change reports a change, all under the
+// session's own lock, so that writers that each change a part of the session
+// keep each other's changes. A change that fails writes nothing. It answers
+// the session as change left it, and ErrNoSession when none is open.
+func Update(root string, change func(*Session) (bool, error)) (*Session, error) {
+	// no lock file is made for a project with no session
+	if _, err := Load(root); err != nil {
+		return nil, err
+	}
+	unlock, err := lockSession(root)
+	if err != nil {
+		return nil, fmt.Errorf("change the template upgrade session: %w", err)
+	}
+	defer unlock()
+	s, err := Load(root)
+	if err != nil {
+		return nil, err
+	}
+	changed, err := change(s)
+	if err != nil {
+		return nil, err
+	}
+	if changed {
+		if err := write(root, s); err != nil {
+			return nil, err
+		}
+	}
+	return s, nil
+}
+
+// lockSession takes the session's own lock in the main checkout at root.
+func lockSession(root string) (func(), error) {
+	dir := StatePath(root)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, fmt.Errorf("create the template upgrade session's folder %s: %w", dir, err)
+	}
+	return filelock.Lock(lockPath(root), lockWait)
+}
+
+// write writes s as session.json in one step; the caller holds the lock.
+func write(root string, s *Session) error {
+	b, err := json.MarshalIndent(s, "", "  ")
+	if err != nil {
+		return fmt.Errorf("encode the template upgrade session to %s: %w", s.To, err)
+	}
+	p := filepath.Join(StatePath(root), SessionFile)
 	if err := atomicfile.WriteFile(p, append(b, '\n'), 0o644); err != nil {
 		return fmt.Errorf("write the template upgrade session %s: %w", p, err)
 	}

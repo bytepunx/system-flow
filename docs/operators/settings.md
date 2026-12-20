@@ -553,9 +553,9 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--no-git` | [flai new](../users/flai-reference.md#flai-new) |
 | `--no-restart` | [flai dashboard token](../users/flai-reference.md#flai-dashboard-token) |
 | `--no-serve` | [flai dashboard](../users/flai-reference.md#flai-dashboard) |
-| `--note` | [flai issue bump](../users/flai-reference.md#flai-issue-bump), [flai issue new](../users/flai-reference.md#flai-issue-new) |
+| `--note` | [flai issue bump](../users/flai-reference.md#flai-issue-bump), [flai issue new](../users/flai-reference.md#flai-issue-new), [flai upgrade resolve](../users/flai-reference.md#flai-upgrade-resolve) |
 | `--on` | [flai thread list](../users/flai-reference.md#flai-thread-list), [flai thread new](../users/flai-reference.md#flai-thread-new) |
-| `--open` | [flai dashboard](../users/flai-reference.md#flai-dashboard) |
+| `--open` | [flai dashboard](../users/flai-reference.md#flai-dashboard), [flai upgrade resolve](../users/flai-reference.md#flai-upgrade-resolve) |
 | `--open-stories` | [flai issue list](../users/flai-reference.md#flai-issue-list) |
 | `--operator-only` | [flai thread new](../users/flai-reference.md#flai-thread-new), [flai thread reply](../users/flai-reference.md#flai-thread-reply) |
 | `--output` | [flai formula stop](../users/flai-reference.md#flai-formula-stop) |

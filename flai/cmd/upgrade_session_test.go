@@ -191,19 +191,19 @@ func TestUpgradeSessionStartsAndApproves(t *testing.T) {
 		t.Fatalf("status --json after start: %d pending, %d approved, %+v", st.Pending, st.Approved, st.Files)
 	}
 	header := "template upgrade from 9.9.9 to 10.0.0 on " + upgrade.BranchName("10.0.0") + " in " + upgrade.WorktreePath(dest) + ": "
-	if !strings.HasPrefix(out, header+fmt.Sprintf("%d pending, 0 approved\n", len(st.Files))) {
+	if !strings.HasPrefix(out, header+fmt.Sprintf("%d pending, 0 approved; %s\n", len(st.Files), blocksLabel(st.BlockCounts))) {
 		t.Errorf("status's header:\n%s", out)
 	}
 	for _, f := range st.Files {
 		if f.Status != upgrade.StatusPending {
 			t.Errorf("%s is %s after start, want pending", f.Path, f.Status)
 		}
-		row := regexp.MustCompile(`(?m)^  pending  ` + regexp.QuoteMeta(f.Class) + ` +` + regexp.QuoteMeta(f.Path) + ` {2,}` + regexp.QuoteMeta(countsLabel(f.Counts)) + `$`)
+		row := regexp.MustCompile(`(?m)^  pending  ` + regexp.QuoteMeta(f.Class) + ` +` + regexp.QuoteMeta(f.Path) + ` {2,}` + regexp.QuoteMeta(countsLabel(f.Counts)+"; "+blocksLabel(f.BlockCounts)) + `$`)
 		if !row.MatchString(out) {
 			t.Errorf("status lacks the row of %s (%s, %s):\n%s", f.Path, f.Class, countsLabel(f.Counts), out)
 		}
 	}
-	if c := sessionFile(t, st, "plain.txt"); c.Class != upgrade.Conflict || c.Counts[upgrade.ClassConflict] == 0 {
+	if c := sessionFile(t, st, "plain.txt"); c.Class != upgrade.Conflict || c.Counts[upgrade.ClassConflict] == 0 || c.BlockCounts[upgrade.DecisionOpen] != 1 {
 		t.Errorf("plain.txt in status: %+v", c)
 	}
 	if a := sessionFile(t, st, "new.txt"); a.Class != upgrade.Add || a.Counts[upgrade.ClassTemplate] != 1 {

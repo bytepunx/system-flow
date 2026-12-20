@@ -18,7 +18,7 @@ import (
 // addUpgradeSessionCmds adds the subcommands of a template upgrade session
 // (ADR-0398 §8) to flai upgrade.
 func addUpgradeSessionCmds(c *cobra.Command, a *app) {
-	c.AddCommand(newUpgradeStartCmd(a), newUpgradeStatusCmd(a), newUpgradeApproveCmd(a), newUpgradeFinishCmd(a), newUpgradeAbandonCmd(a))
+	c.AddCommand(newUpgradeStartCmd(a), newUpgradeStatusCmd(a), newUpgradeApproveCmd(a), newUpgradeResolveCmd(a), newUpgradeFinishCmd(a), newUpgradeAbandonCmd(a))
 }
 
 // sessionMain opens the project and answers its main checkout, where a
@@ -164,7 +164,7 @@ func printStarted(w io.Writer, s *upgrade.Session, base *upgrade.Base) {
 		fmt.Fprintf(w, "  %-9s %s\n", f.Class, f.Path)
 	}
 	fmt.Fprintln(w, "next:")
-	fmt.Fprintln(w, "  flai upgrade status              the files, their status, and their lines per class")
+	fmt.Fprintln(w, "  flai upgrade status [<path>]     the files, their status, and their lines per class, or one file's blocks")
 	fmt.Fprintln(w, "  flai upgrade approve <path>...   approve files as they are in the worktree (--all for every pending one)")
 	fmt.Fprintln(w, "  flai upgrade finish              land the branch on main once every file is approved")
 	fmt.Fprintln(w, "  flai upgrade abandon             end the session without landing it")
@@ -172,23 +172,48 @@ func printStarted(w io.Writer, s *upgrade.Session, base *upgrade.Base) {
 
 func newUpgradeStatusCmd(a *app) *cobra.Command {
 	return &cobra.Command{
-		Use:   "status",
-		Short: "Show the open template upgrade session and each file's status",
+		Use:   "status [<path>]",
+		Short: "Show the open template upgrade session, each file's status, or one file's blocks",
 		Long: `Show the template upgrade session open in the main checkout, per ADR-0398
 §5 and §8: its versions, branch, and worktree, how many files are pending and
-approved, and each file with its status, its class from flai upgrade start,
-and its count of lines per class as the worktree holds it now. An approved
+approved, how many blocks are open and merged, and each file with its status,
+its class from flai upgrade start, its count of lines per class as the
+worktree holds it now, and its count of blocks open and merged. An approved
 file changed on disk since its approval goes back to pending first.
+
+With a path, from the project's root, it shows that file: its blocks as flai
+upgrade start left the file, each with its number, kind, base, template, and
+project text, decision, and note, as flai upgrade resolve records them; any
+recorded decision whose block no longer matches, applied to none; then the
+file's lines as the worktree holds them now, each with its class. A block's
+number is the one flai upgrade resolve takes, and never changes during a
+session.
 
 It works on the main checkout, from wherever in the repository it runs. With
 no session open it exits 1 saying so. --json prints the same as an object.`,
 		Example: `  flai upgrade status
+  flai upgrade status CLAUDE.md
   flai --json upgrade status`,
-		Args: cobra.NoArgs,
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			root, err := a.sessionRoot("flai upgrade status")
 			if err != nil {
 				return err
+			}
+			if len(args) == 1 {
+				fb, err := upgrade.StartBlocks(root, args[0])
+				if err != nil {
+					return err
+				}
+				if a.jsonOut {
+					return a.printJSON(fb)
+				}
+				s, err := upgrade.Load(root)
+				if err != nil {
+					return err
+				}
+				printFileBlocks(a.out, s, fb)
+				return nil
 			}
 			st, err := upgrade.StatusOf(root)
 			if err != nil {
@@ -204,16 +229,17 @@ no session open it exits 1 saying so. --json prints the same as an object.`,
 }
 
 // printStatus writes a session's header line and one line per file: its
-// status, class, path, and count of lines per class.
+// status, class, path, count of lines per class, and count of blocks per
+// decision.
 func printStatus(w io.Writer, st *upgrade.Status) {
 	s := st.Session
-	fmt.Fprintf(w, "template upgrade %s on %s in %s: %d pending, %d approved\n", sessionVersions(s), s.Branch, s.Worktree, st.Pending, st.Approved)
+	fmt.Fprintf(w, "template upgrade %s on %s in %s: %d pending, %d approved; %s\n", sessionVersions(s), s.Branch, s.Worktree, st.Pending, st.Approved, blocksLabel(st.BlockCounts))
 	width := 0
 	for _, f := range st.Files {
 		width = max(width, len(f.Path))
 	}
 	for _, f := range st.Files {
-		fmt.Fprintf(w, "  %-8s %-9s %-*s  %s\n", f.Status, f.Class, width, f.Path, countsLabel(f.Counts))
+		fmt.Fprintf(w, "  %-8s %-9s %-*s  %s; %s\n", f.Status, f.Class, width, f.Path, countsLabel(f.Counts), blocksLabel(f.BlockCounts))
 	}
 }
 
