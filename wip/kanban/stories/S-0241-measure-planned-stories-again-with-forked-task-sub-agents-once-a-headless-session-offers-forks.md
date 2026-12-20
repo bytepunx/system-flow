@@ -3,10 +3,10 @@ id: S-0241
 type: story
 nature: experiment
 title: Measure planned stories again with forked task sub-agents once a headless session offers forks
-status: backlog
+status: ready
 owner: arobson
 created: 2026-10-02T17:14:07Z
-updated: 2026-12-20T04:59:28Z
+updated: 2026-12-20T07:23:42Z
 transitions:
   - to: ready
     at: 2026-10-30T00:10:25Z
@@ -14,6 +14,9 @@ transitions:
   - to: backlog
     at: 2026-11-01T23:44:38Z
     by: alex
+  - to: ready
+    at: 2026-12-20T07:23:42Z
+    by: orchestrator
 blocked:
   - from: 2026-10-08T07:08:56Z
     reason: No candidate solutions yet
@@ -31,15 +34,15 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 10074
+      seconds: 10096
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 869
-          output: 7618
-          cache_read: 51858264
-          cache_write: 3170656
-          cost: 14.8708
+          input: 873
+          output: 7632
+          cache_read: 52071502
+          cache_write: 3174460
+          cost: 14.951
         - model: claude-sonnet-5-5
           input: 60
           output: 1360

@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2528.7277
-accrued_seconds: 1628833
-tasks_completed: 5827
-last_run: 2026-12-20T04:58:32Z
+accrued_cost: 2529.4626
+accrued_seconds: 1628969
+tasks_completed: 5831
+last_run: 2026-12-20T07:23:59Z
 ---
 
 # Orchestrator activity
@@ -40830,6 +40830,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 30
 - Cost: 0.3873 USD, estimated
+
+### 2026-12-20T05:00:21Z
+
+- Summary: Published flaiover 0.75.11 → 0.76.0 (minor), tag flaiover/v0.76.0, pushed, bundling S-1020; threshold policy met: count 1 ≥ threshold 1 (value 54.55 USD vs 1000).
+- Items: S-1020
+- Seconds: 15
+- Cost: 0.0794 USD, estimated
+
+### 2026-12-20T05:00:46Z
+
+- Summary: I published flaiover 0.76.0 with S-1020 in it and pushed tag `flaiover/v0.76.0`.
+- Items: none
+- Seconds: 25
+- Cost: 0.1693 USD, estimated
+
+### 2026-12-20T07:23:15Z
+
+- Summary: Enqueued S-1021 in the merge queue at a1e5276 (1st and only in queue): close-out passed every step at the branch head, verifier matched all 8 criteria to changed files, accept preview listed no blocker; cost of delay value 81.82/week
+- Items: S-1021
+- Seconds: 52
+- Cost: 0.3259 USD, estimated
+
+### 2026-12-20T07:23:59Z
+
+- Summary: Ready was empty of pullable work: promoted S-0241 to ready (the only promote candidate, rank 1, wsjf 12.5/h; ready 2/10), ordered ready by wsjf (S-1022 54.55/h, S-0241 12.5/h). Finalized no draft: E-0040's 11 drafts (S-0997..S-1007) lack only a cost of delay value, which waits on the operator's answer on TH-1527, already raised; no new threads opened.
+- Items: S-0241, S-1022
+- Seconds: 44
+- Cost: 0.1603 USD, estimated
 
 ## Refusals
 

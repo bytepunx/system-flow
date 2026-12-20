@@ -9,6 +9,7 @@ wip_limits:
   validating: 1
 order:
   - S-1022
+  - S-0241
 ---
 
 # Board

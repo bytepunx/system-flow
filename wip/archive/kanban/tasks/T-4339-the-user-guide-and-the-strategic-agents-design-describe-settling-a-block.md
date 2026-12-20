@@ -3,16 +3,37 @@ id: T-4339
 type: task
 nature: feature
 title: The user guide and the strategic agents design describe settling a block
-status: backlog
+status: done
 parent: S-1021
 owner: alex
 created: 2026-12-19T19:44:21Z
-updated: 2026-12-20T04:59:14Z
-transitions: []
+updated: 2026-12-20T07:01:16Z
+transitions:
+  - to: ready
+    at: 2026-12-20T06:57:41Z
+    by: agent-S-1021
+  - to: in-progress
+    at: 2026-12-20T06:57:41Z
+    by: agent-S-1021
+  - to: done
+    at: 2026-12-20T07:01:16Z
+    by: agent-S-1021
 stream: S-1021
 tags: [cli, template]
-touches: [docs/users/flai.md, design/system/strategic-agents.md, design/system/template.md]
+touches: [docs/users/flai.md, design/system/strategic-agents.md, design/system/template.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/flaiover-dashboard.md]
 after: [T-4338]
+usage:
+  source: log
+  seconds: 215
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 48
+      output: 17323
+      cache_read: 3115518
+      cache_write: 154365
+      cost: 1.8351
 ---
 # T-4339 The user guide and the strategic agents design describe settling a block
 

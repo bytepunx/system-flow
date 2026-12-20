@@ -3,16 +3,37 @@ id: T-4337
 type: task
 nature: feature
 title: The merger answers each entry in a block's conversation, and flai serve resumes it on one
-status: backlog
+status: done
 parent: S-1021
 owner: alex
 created: 2026-12-19T19:44:13Z
-updated: 2026-12-20T04:59:12Z
-transitions: []
+updated: 2026-12-20T06:19:38Z
+transitions:
+  - to: ready
+    at: 2026-12-20T05:34:30Z
+    by: agent-S-1021
+  - to: in-progress
+    at: 2026-12-20T05:34:30Z
+    by: agent-S-1021
+  - to: done
+    at: 2026-12-20T06:19:38Z
+    by: agent-S-1021
 stream: S-1021
 tags: [cli, template, agents]
 touches: [template/root/design/workflows/roles/merger.md, design/workflows/roles/merger.md, flai/internal/roles/baseline/merger.md, template/CHANGELOG.md, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go]
 after: [T-4335]
+usage:
+  source: log
+  seconds: 2708
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 104
+      output: 37582
+      cache_read: 6759141
+      cache_write: 334897
+      cost: 3.9812
 ---
 # T-4337 The merger answers each entry in a block's conversation, and flai serve resumes it on one
 

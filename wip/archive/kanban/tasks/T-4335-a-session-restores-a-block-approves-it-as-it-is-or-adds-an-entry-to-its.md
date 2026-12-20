@@ -3,11 +3,11 @@ id: T-4335
 type: task
 nature: feature
 title: A session restores a block, approves it as it is, or adds an entry to its conversation, and counts a settled block apart
-status: in-progress
+status: done
 parent: S-1021
 owner: alex
 created: 2026-12-19T19:44:03Z
-updated: 2026-12-20T04:59:49Z
+updated: 2026-12-20T05:34:07Z
 transitions:
   - to: ready
     at: 2026-12-20T04:59:48Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-20T04:59:49Z
     by: agent-S-1021
+  - to: done
+    at: 2026-12-20T05:34:06Z
+    by: agent-S-1021
 stream: S-1021
 tags: [cli, template]
-touches: [flai/internal/upgrade/blocks.go, flai/internal/upgrade/blocks_test.go, flai/internal/upgrade/approve.go, flai/internal/upgrade/resolve.go, flai/internal/upgrade/session.go]
+touches: [flai/internal/upgrade/blocks.go, flai/internal/upgrade/blocks_test.go, flai/internal/upgrade/approve.go, flai/internal/upgrade/resolve.go, flai/internal/upgrade/session.go, flai/cmd/upgrade_diff.go, flai/cmd/upgrade_resolve_test.go, flai/internal/upgrade/resolve_test.go]
+usage:
+  source: log
+  seconds: 2057
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 64
+      output: 22943
+      cache_read: 4126354
+      cache_write: 204449
+      cost: 2.4304
 ---
 # T-4335 A session restores a block, approves it as it is, or adds an entry to its conversation, and counts a settled block apart
 

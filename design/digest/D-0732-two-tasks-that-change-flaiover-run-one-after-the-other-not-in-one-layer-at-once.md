@@ -2,14 +2,14 @@
 id: D-0732
 title: Two tasks that change flaiover run one after the other, not in one layer at once, since its vitest and svelte-check tiers run over the whole project and a sibling's half-done edit fails the other's tests
 kind: decision
-sources: [S-0921, S-0947, S-0949, S-0956, S-0955]
+sources: [S-0921, S-0947, S-0949, S-0956, S-0955, S-1020]
 topics: [planning, flaiover, sveltekit, code]
 paths: [flaiover/src]
 date: 2026-12-09
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0947, S-0949, S-0950, S-0955, S-0956, T-4017, T-4045]
+cited: [S-0947, S-0949, S-0950, S-0955, S-0956, S-1020, T-4017, T-4045]
 ---
 
 # D-0732 Two tasks that change flaiover run one after the other, not in one layer at once, since its vitest and svelte-check tiers run over the whole project and a sibling's half-done edit fails the other's tests
@@ -63,4 +63,14 @@ file, but both change flaiover, whose vitest and svelte-check tiers run over the
 whole project, so a sibling's half-done edit would fail the other's tests.
 ```
 
-Sources: S-0921, S-0947, S-0949, S-0956, S-0955.
+S-1020's agent re-planned its planner's layers into a chain on this entry: two flaiover tasks that share no file, a rail and a file view, then the page that composes them, then the docs task that describes that page. From S-1020's narrative (`wip/archive/agents/S-1020.md`, Decisions):
+
+```text
+Re-planned the layers into a chain, citing D-0732: T-4330 → T-4331 → T-4332 →
+T-4333 → T-4334, one per layer. T-4331 and T-4332 share no file, but both
+change flaiover, whose vitest and svelte-check tiers run over the whole
+project. T-4333 composes the two components and T-4334 describes the page
+T-4333 builds.
+```
+
+Sources: S-0921, S-0947, S-0949, S-0956, S-0955, S-1020.
