@@ -215,6 +215,37 @@ describe('the live events socket (ADR-0182)', () => {
 		await vi.waitFor(() => expect(reg.listenerCount('assistant')).toBe(0));
 	});
 
+	// ADR-0398: heard at the registry, by project, and let go of with the socket
+	it("sends the project's template upgrade session changes, and not another project's", async () => {
+		await serve();
+		const c = await client();
+		expect(await c.next()).toEqual({ type: 'ready' });
+		const reg = registry();
+		expect(reg.listenerCount('upgrade')).toBe(1);
+		reg.emit('upgrade', 'lighthouse', { to: '9.0.0', step: 'started' });
+		reg.emit('upgrade', 'harbour', { to: '2.0.0', step: 'started' });
+		expect(await c.next()).toEqual({ type: 'upgrade', to: '2.0.0', step: 'started' });
+		reg.emit('upgrade', 'harbour', {
+			to: '2.0.0',
+			step: 'block',
+			path: 'b.txt',
+			block: 1,
+			decision: 'open'
+		});
+		expect(await c.next()).toEqual({
+			type: 'upgrade',
+			to: '2.0.0',
+			step: 'block',
+			path: 'b.txt',
+			block: 1,
+			decision: 'open'
+		});
+		reg.emit('upgrade', 'harbour', { to: '2.0.0', step: 'abandoned' });
+		expect(await c.next()).toEqual({ type: 'upgrade', to: '2.0.0', step: 'abandoned' });
+		c.ws.close();
+		await vi.waitFor(() => expect(reg.listenerCount('upgrade')).toBe(0));
+	});
+
 	it("follows the project the URL names, and only that project's Repo", async () => {
 		await serve();
 		const other = new FakeRepo();

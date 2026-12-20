@@ -849,6 +849,12 @@ func Run(ctx context.Context, o Options) error {
 			aw := newAssistantWatch(o.Dir, e, &forgeLooks)
 			aw.notify = r.client.Notify
 			aw.start(cctx)
+			// the template upgrade page follows the session as it starts, as
+			// its files are written, approved, and their blocks resolved, and
+			// as it is finished or abandoned, wherever it was changed (ADR-0398)
+			uw := newUpgradeWatch(e, o.Logger, &forgeLooks)
+			uw.notify = r.client.Notify
+			uw.start(cctx)
 			// the merger is started once for each template upgrade session
 			// flai upgrade start opens, behind the template-upgrade host
 			// action, looked for every few seconds (ADR-0398 §4)

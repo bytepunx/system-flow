@@ -317,6 +317,50 @@ export function tooOld(flai: string, missing: readonly string[]): string {
 export const ASSISTANT_STEPS = ['started', 'text', 'ended'] as const;
 export type AssistantStep = (typeof ASSISTANT_STEPS)[number];
 
+/** The steps of a template upgrade session flai serve tells the dashboard of (ADR-0398). */
+export const UPGRADE_STEPS = [
+	'started',
+	'file',
+	'status',
+	'block',
+	'finished',
+	'abandoned'
+] as const;
+export type UpgradeStep = (typeof UPGRADE_STEPS)[number];
+
+/**
+ * What flai serve says of a change to a project's template upgrade session (ADR-0398): the session's
+ * template version and the step, with the file's path for file, status, and block, its new status for
+ * status, and the block's number and decision for block.
+ */
+export interface UpgradeNotice {
+	to: string;
+	step: UpgradeStep;
+	path?: string;
+	block?: number;
+	status?: string;
+	decision?: string;
+}
+
+/** The notice an 'upgrade' notification's params carry, or null when they cannot be read as one. */
+export function upgradeNotice(params: unknown): UpgradeNotice | null {
+	const p = params as Record<string, unknown> | undefined;
+	const step = UPGRADE_STEPS.find((s) => s === p?.step);
+	if (!p || !step || typeof p.to !== 'string') return null;
+	const n: UpgradeNotice = { to: p.to, step };
+	for (const k of ['path', 'status', 'decision'] as const) {
+		const v = p[k];
+		if (v === undefined) continue;
+		if (typeof v !== 'string') return null;
+		n[k] = v;
+	}
+	if (p.block !== undefined) {
+		if (typeof p.block !== 'number') return null;
+		n.block = p.block;
+	}
+	return n;
+}
+
 /**
  * agent.status's answer as the strategic agents' pages read it (S-0228): each item's newest planner
  * run, and the project's newest orchestrator run, with whether the operator holds it stopped, and
@@ -508,7 +552,8 @@ function same(a: string, b: string): boolean {
  * project's kluster job reached it, and 'checks' with a story's ID and the step, started, a check's
  * name, or ended, when flai serve says that story's checks run reached it (ADR-0357), and 'assistant'
  * with a conversation's ID, the step, started, text, or ended, and for text the reply so far, when
- * flai serve says a turn of the operator's assistant reached it (ADR-0374 §3). An AgentHub never does
+ * flai serve says a turn of the operator's assistant reached it (ADR-0374 §3), and 'upgrade' with an
+ * UpgradeNotice when flai serve says the project's template upgrade session changed (ADR-0398). An AgentHub never does
  * its own handshake: a registry proves the shared credential and hands it a socket already proven,
  * so "no host flai has ever named this project" (unknown) can be told apart from "flai is not
  * connected right now" (this hub exists, `status().connected` is false).
@@ -731,6 +776,13 @@ export class AgentHub extends EventEmitter {
 			this.emit('assistant', p.conversation, step, p.text);
 			return;
 		}
+		// the project's template upgrade session started, a file of it was written, approved, or had a
+		// block resolved, or it was finished or abandoned, wherever that was done (ADR-0398)
+		if (m.method === 'upgrade' && m.id === undefined) {
+			const n = upgradeNotice(m.params);
+			if (n) this.emit('upgrade', n);
+			return;
+		}
 		// flai serve no longer serves the project, and is about to close (S-0121)
 		if (m.method === 'removed' && m.id === undefined) {
 			this.removed = true;
@@ -819,7 +871,7 @@ class UnknownProjectHub extends AgentHub {
  * or asked for a project it has never heard from, answers as AgentHub always has: 503 unconfigured,
  * or (new) 404 unknown.
  *
- * Every hub's 'connected', 'gone', 'change', 'agent', 'resolve', 'kluster', 'checks', and 'assistant' are re-emitted here with the project's key first
+ * Every hub's 'connected', 'gone', 'change', 'agent', 'resolve', 'kluster', 'checks', 'assistant', and 'upgrade' are re-emitted here with the project's key first
  * (S-0095), so a listener can follow a project that has not connected yet, or follow "the one
  * project" before there is one, instead of binding to whichever hub it happened to resolve first.
  */
@@ -874,6 +926,7 @@ export class AgentRegistry extends EventEmitter {
 			h.on('assistant', (conversation: string, step: AssistantStep, text?: string) =>
 				this.emit('assistant', key, conversation, step, text)
 			);
+			h.on('upgrade', (n: UpgradeNotice) => this.emit('upgrade', key, n));
 		}
 		return h;
 	}

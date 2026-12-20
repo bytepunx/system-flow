@@ -596,6 +596,49 @@ describe('AgentRegistry and AgentHub', () => {
 		expect(projects).toEqual(heard.map((args) => ['harbour', ...args]));
 	});
 
+	// ADR-0398: a template upgrade session changes outside what the dashboard asked for too.
+	it("passes on flai serve's word that the template upgrade session changed, by its project, and drops what it cannot read", async () => {
+		const { registry, hub, url } = await setup();
+		const heard: unknown[][] = [];
+		hub.on('upgrade', (...args: unknown[]) => heard.push(args));
+		const projects: unknown[][] = [];
+		registry.on('upgrade', (...args: unknown[]) => projects.push(args));
+		const flai = await connect(url, KEY);
+		cleanup.push(() => flai.ws.terminate());
+		const send = (m: object) => flai.ws.send(JSON.stringify({ jsonrpc: '2.0', ...m }));
+		const session = { project: 'harbour', to: '2.0.0' };
+		send({ method: 'upgrade', params: { ...session, step: 'started' } });
+		send({ method: 'upgrade', params: { ...session, step: 'file', path: 'a.txt' } });
+		send({
+			method: 'upgrade',
+			params: { ...session, step: 'status', path: 'a.txt', status: 'approved' }
+		});
+		send({
+			method: 'upgrade',
+			params: { ...session, step: 'block', path: 'b.txt', block: 2, decision: 'merged' }
+		});
+		send({ method: 'upgrade', params: { ...session, step: 'finished' } });
+		// no version, a step that is none of the six, a path or a block of the wrong type, and not a
+		// notification: none is announced
+		send({ method: 'upgrade', params: { project: 'harbour', step: 'started' } });
+		send({ method: 'upgrade', params: { ...session, step: 'paused' } });
+		send({ method: 'upgrade', params: { ...session, step: 'file', path: 7 } });
+		send({
+			method: 'upgrade',
+			params: { ...session, step: 'block', path: 'b.txt', block: '2' }
+		});
+		send({ id: 96, method: 'upgrade', params: { ...session, step: 'abandoned' } });
+		await new Promise((r) => setTimeout(r, 50));
+		expect(heard).toEqual([
+			[{ to: '2.0.0', step: 'started' }],
+			[{ to: '2.0.0', step: 'file', path: 'a.txt' }],
+			[{ to: '2.0.0', step: 'status', path: 'a.txt', status: 'approved' }],
+			[{ to: '2.0.0', step: 'block', path: 'b.txt', block: 2, decision: 'merged' }],
+			[{ to: '2.0.0', step: 'finished' }]
+		]);
+		expect(projects).toEqual(heard.map((args) => ['harbour', ...args]));
+	});
+
 	// S-0954: a flai older than the assistant's methods is told which release brings them
 	it('names the release that brings the methods a flai lacks, when it knows it', () => {
 		const assistant = REQUIRED_METHODS.filter((m) => m.startsWith('assistant.'));

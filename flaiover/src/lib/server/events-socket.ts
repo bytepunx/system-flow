@@ -6,7 +6,14 @@
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { concerns, defaultProjectKey, registry, withProject, type AssistantStep } from './agent';
+import {
+	concerns,
+	defaultProjectKey,
+	registry,
+	withProject,
+	type AssistantStep,
+	type UpgradeNotice
+} from './agent';
 import { allowedHosts, allowsOrigin } from './allowed-hosts';
 import { authenticate, decide } from './auth';
 import { log } from './log';
@@ -26,7 +33,8 @@ export type EventMessage =
 	| { type: 'resolve'; story: string; step: string }
 	| { type: 'kluster'; story: string; kind: string; step: string }
 	| { type: 'checks'; story: string; step: string }
-	| { type: 'assistant'; conversation: string; step: AssistantStep; text?: string };
+	| { type: 'assistant'; conversation: string; step: AssistantStep; text?: string }
+	| ({ type: 'upgrade' } & UpgradeNotice);
 
 /** The request's headers as a fetch Headers, which authenticate and decide read. */
 function headersOf(req: IncomingMessage): Headers {
@@ -128,6 +136,10 @@ export class EventsSocket {
 			if (concerns(key, from))
 				send({ type: 'assistant', conversation, step, ...(text !== undefined ? { text } : {}) });
 		};
+		// so is a change to the project's template upgrade session (ADR-0398)
+		const upgraded = (from: string, n: UpgradeNotice) => {
+			if (concerns(key, from)) send({ type: 'upgrade', ...n });
+		};
 		let answered = true;
 		const ping = setInterval(() => {
 			if (!answered) return void ws.terminate();
@@ -146,6 +158,7 @@ export class EventsSocket {
 			r.off('kluster', kluster);
 			r.off('checks', checks);
 			reg.off('assistant', assistant);
+			reg.off('upgrade', upgraded);
 			this.open.delete(ws);
 		};
 		this.open.set(ws, teardown);
@@ -156,6 +169,7 @@ export class EventsSocket {
 		r.on('kluster', kluster);
 		r.on('checks', checks);
 		reg.on('assistant', assistant);
+		reg.on('upgrade', upgraded);
 		send({ type: 'ready' });
 	}
 }

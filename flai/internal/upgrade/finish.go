@@ -405,10 +405,17 @@ func finishLand(r execx.Runner, root string, s *Session, main, msg string) (stri
 	return strings.TrimSpace(head), nil
 }
 
+// FinishedPath is where flai upgrade finish keeps the record of the session
+// that landed template version to in the main checkout at root.
+func FinishedPath(root, to string) string {
+	return filepath.Join(StatePath(root), FinishedDir, "v"+strings.TrimPrefix(to, "v")+".json")
+}
+
 // finishKeep writes the finished session under FinishedDir and answers its
 // path.
 func finishKeep(o FinishOptions, s *Session, commit string) (string, error) {
-	dir := filepath.Join(StatePath(o.Root), FinishedDir)
+	p := FinishedPath(o.Root, s.To)
+	dir := filepath.Dir(p)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", fmt.Errorf("create the folder of finished template upgrades %s: %w", dir, err)
 	}
@@ -416,7 +423,6 @@ func finishKeep(o FinishOptions, s *Session, commit string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("encode the finished template upgrade to v%s: %w", strings.TrimPrefix(s.To, "v"), err)
 	}
-	p := filepath.Join(dir, "v"+strings.TrimPrefix(s.To, "v")+".json")
 	if err := atomicfile.WriteFile(p, append(b, '\n'), 0o644); err != nil {
 		return "", fmt.Errorf("write the finished template upgrade %s: %w", p, err)
 	}
