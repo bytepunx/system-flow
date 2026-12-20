@@ -126,6 +126,15 @@ func TestAStartWhoseMCPServerNeverComesFailsPastTheBound(t *testing.T) {
 	if r.Error != want || r.Why != "could not be started: "+want || r.PID != 0 || r.MCPHeld {
 		t.Errorf("the start past the bound: %+v\nwant the error %q", r, want)
 	}
+	// startFailed records the run before it journals it (I-0509).
+	waitFor(t, "the failed start was journalled", func() bool {
+		for _, e := range lab.entries() {
+			if e.Outcome == "failed" {
+				return true
+			}
+		}
+		return false
+	})
 	failed := 0
 	for _, e := range lab.entries() {
 		if e.Outcome == "failed" {
