@@ -13,3 +13,4 @@ Only the analyzer writes here, and it adds a row below for each report it writes
 | [2026-12-02-all.md](2026-12-02-all.md) | all | 2026-11-02 to 2026-12-02 | active |
 | [2026-12-07-all.md](2026-12-07-all.md) | all | 2026-11-07 to 2026-12-07 | active |
 | [2026-12-14-all.md](2026-12-14-all.md) | all | 2026-11-14 to 2026-12-14 | active |
+| [2026-12-21-all.md](2026-12-21-all.md) | all | 2026-11-21 to 2026-12-21 | active |

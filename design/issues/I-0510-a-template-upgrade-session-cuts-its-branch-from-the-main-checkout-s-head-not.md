@@ -3,11 +3,29 @@ id: I-0510
 title: A template upgrade session cuts its branch from the main checkout's HEAD, not main, and fails on git's lock error when a branch named template-upgrade exists
 class: defect
 status: open
-count: 1
+count: 2
 cost: 30m
 first_reported: 2026-12-20T22:23:56Z
-last_reported: 2026-12-20T22:23:56Z
-updated: 2026-12-20T22:23:56Z
+last_reported: 2026-12-21T07:55:10Z
+updated: 2026-12-21T07:55:10Z
+usage:
+  strategic:
+    - kind: analyzer
+      seconds: 63
+      estimated: true
+      models:
+        - model: claude-fable-5-2
+          input: 9
+          output: 5800
+          cache_read: 662491
+          cache_write: 27739
+          cost: 0.8084
+        - model: claude-haiku-5-5
+          input: 26
+          output: 8302
+          cache_read: 1183320
+          cache_write: 34193
+          cost: 0.0658
 ---
 
 # I-0510 A template upgrade session cuts its branch from the main checkout's HEAD, not main, and fails on git's lock error when a branch named template-upgrade exists
@@ -20,4 +38,13 @@ A template upgrade session cuts its branch from the main checkout's HEAD, not ma
 ### 2026-12-20T22:23:56Z
 The operator ran the dashboard's template upgrade on authstar with flai 1.135.1. It failed with git's own words: "cannot lock ref 'refs/heads/template-upgrade/v1.1.89': 'refs/heads/template-upgrade' exists". authstar's main checkout had been on a branch named template-upgrade since 2026-12-19, left over from an earlier replace-all upgrade made by hand. Two faults in flai/internal/upgrade/session.go. (1) The session takes `git rev-parse HEAD` as its start (line 382). flai upgrade session start's help says "main's head commit", so on a checkout that is on another branch, the session would build on that branch's commits, here a replace-all that removed the project's test scripts. (2) A branch named template-upgrade, or any other ref in the way of template-upgrade/v<to>, is not checked first, so the operator gets git's raw lock error. The session should refuse while the main checkout is not on main, and should name the branch in the way and what to do with it.
 
+### 2026-12-21T07:55:10Z
+Report: design/analysis/2026-12-21-all.md.
+Confirmed in the code by the analysis of 2026-12-21: the session reads HEAD of the main checkout, whatever branch it is on, and cuts the upgrade's branch from it.
+
+## Impact
+Read at e0ad3d9e6: flai/internal/upgrade/session.go line 382 runs `git rev-parse HEAD` in the project's root, the main checkout, and line 397 runs `git worktree add -q -b <branch> <worktree> <head>` with it. ADR-0398 has the branch made from main's head commit. I-0490's instance of 2026-12-20 records what followed in authstar: the main checkout on template-upgrade for a day, and S-0114 and S-0120 sent back.
+
 ## Remediation
+
+Found by the analysis in [2026-12-21-all.md](../analysis/2026-12-21-all.md).

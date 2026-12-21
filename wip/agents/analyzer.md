@@ -1,9 +1,9 @@
 ---
 kind: analyzer
-accrued_cost: 72.2615
-accrued_seconds: 5212
-tasks_completed: 7
-last_run: 2026-12-14T06:18:40Z
+accrued_cost: 79.2545
+accrued_seconds: 5715
+tasks_completed: 8
+last_run: 2026-12-21T07:56:59Z
 ---
 
 # Analyzer activity
@@ -67,3 +67,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: I-0470, I-0471, I-0472, I-0473, I-0474, I-0475, I-0476, I-0477, I-0478, I-0479
 - Seconds: 975
 - Cost: 9.2511 USD, estimated
+
+### 2026-12-21T07:56:59Z
+
+- Summary: Wrote `design/analysis/2026-12-21-all.md` (window 2026-11-21 to 2026-12-21, 53 stories landed in W51, validating lane landed its first nine): filed I-0512 (S-1014, blocked until 2027-01-04, holds one of two in-progress lanes), I-0513 (CLAUDE.md and the strategic-agents convention predate the validating lane, the assistant and the merger) and I-0514 (a role-file or formula change is not held for the operator at acceptance; read, not run), bumped I-0478, I-0479, I-0483, I-0506 and I-0510, and the operator's next step is to answer TH-1527, on which E-0040's eleven drafts wait.
+- Trigger: formula analysis-cadence S-1025
+- Items: I-0478, I-0479, I-0483, I-0506, I-0510, I-0512, I-0513, I-0514
+- Seconds: 503
+- Cost: 6.9930 USD, estimated

@@ -3,11 +3,14 @@ id: S-1026
 type: story
 nature: remediation
 title: When the validation lane is enabled the review page's action button needs to change
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-21T07:54:22Z
-updated: 2026-12-21T07:54:22Z
-transitions: []
+updated: 2026-12-21T07:54:23Z
+transitions:
+  - to: ready
+    at: 2026-12-21T07:54:23Z
+    by: alex
 tags: [dashboard]
 touches: [flaiover/src, flai/cmd]
 agent:
