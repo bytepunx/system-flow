@@ -96,6 +96,12 @@ describe('acceptLabel', () => {
 		expect(acceptLabel(2, true)).toBe('Accepting…');
 		expect(acceptLabel(0, true)).toBe('Accepting…');
 	});
+	// ADR-0399: with the validating lane the acceptance is an approval, which makes no story
+	it('says Approve while accepting is the story’s approval', () => {
+		expect(acceptLabel(0, false, true)).toBe('Approve');
+		expect(acceptLabel(2, false, true)).toBe('Approve');
+		expect(acceptLabel(0, true, true)).toBe('Approving…');
+	});
 });
 
 describe('issueDocPath', () => {

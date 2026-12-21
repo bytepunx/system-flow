@@ -1184,6 +1184,8 @@ export type AcceptState = {
 	inReview: boolean;
 	/** An acceptance is running. */
 	accepting: boolean;
+	/** The acceptance is the story's approval for the validating lane, which tests it later (ADR-0399). */
+	approving?: boolean;
 	/** A Rebase and resolve, or a job a state's runs started, of the story is running. */
 	jobRunning: boolean;
 	accepted: boolean;
@@ -1203,15 +1205,17 @@ export type AcceptState = {
 /**
  * What holds the review page's Accept, each in words, in the order the page shows them; none when
  * Accept is on. flai's rule that a story's criteria be ticked is named by each unticked criterion.
+ * An approval waits for no job of the story: the lane pulls it once its tests passed (ADR-0399).
  */
 export function acceptHolds(s: AcceptState): string[] {
 	const holds: string[] = [];
 	if (!s.writable) holds.push('flai is not available to this dashboard');
 	if (!s.inReview) holds.push(`${s.story} is not in review`);
-	if (s.accepting) holds.push('the acceptance is running');
-	if (s.jobRunning) holds.push(`a job of ${s.story} is running`);
+	if (s.accepting) holds.push(`the ${s.approving ? 'approval' : 'acceptance'} is running`);
+	if (s.jobRunning && !s.approving) holds.push(`a job of ${s.story} is running`);
 	if (s.accepted) holds.push(`${s.story} is accepted`);
-	if (!s.previewed) holds.push('what accepting would do is not worked out yet');
+	if (!s.previewed)
+		holds.push(`what ${s.approving ? 'approving' : 'accepting'} would do is not worked out yet`);
 	const unticked = s.criteria
 		.map((c, i) => ({ ...c, n: i + 1 }))
 		.filter((c) => !c.checked)
@@ -1463,7 +1467,7 @@ export function laneStanding(
 		return {
 			...base,
 			where: 'unapproved',
-			approval: `Not approved for ${lane.state}: accepting it here approves it, and flai serve takes approved stories into ${lane.state} in the order they were approved.`,
+			approval: `Not approved for ${lane.state}: approving it puts it in line, and flai serve takes approved stories into ${lane.state} in the order they were approved.`,
 			holds: lane.holds
 		};
 	return {

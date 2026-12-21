@@ -113,6 +113,10 @@
 		resolvable?: boolean;
 		/** What it clears, by code: unverified, verify_behind_main, verify_suites. */
 		resolves?: string[];
+		/** The validating lane, when accepting is the story's approval for it and lands nothing (ADR-0399). */
+		approves?: string;
+		/** What the lane waits for before it pulls the story once approved, such as a flai verify still running. */
+		approval_waits?: string[];
 		plan?: {
 			level: string;
 			commits: string[];
@@ -279,6 +283,12 @@
 	// what holds the lane's pull; in the lane, its job's step; and a send-back out of it.
 	let lane = $state<LaneView | null>(null);
 	const standing = $derived(item ? laneStanding(lane, item.id, item.status, resolveJob) : null);
+	// In the state before the lane, accepting is the story's approval: it lands nothing, and the lane
+	// tests and lands the story (ADR-0399). One approved already is offered its withdrawal instead.
+	const approving = $derived(
+		standing?.where === 'unapproved' || standing?.where === 'line' || !!preview?.approves
+	);
+	const approved = $derived(standing?.where === 'line');
 	// An exit's log, read as the job's is (ADR-0300).
 	function readExitLog(offset: number): Promise<LogPart> {
 		return readLog(standing?.exit?.log ?? '', offset);
@@ -296,7 +306,8 @@
 	// Where the send-back moves the story; none when the workflow offers a person no such move.
 	const backTo = $derived(item ? sendBackMove(flow, item.status, item.type)?.to : undefined);
 	const backToTitle = $derived(stateTitle(flow, backTo));
-	const chosen = $derived(issues.filter((r) => r.checked));
+	// An approval makes no story: the issues the story recorded are on its branch until it lands.
+	const chosen = $derived(approving ? [] : issues.filter((r) => r.checked));
 	// Another refusal's text, each file it names opening the editor on the story's branch.
 	const refusal = $derived(failure ? linkSegments(failure, { story: id }) : []);
 	const unsaved = $derived(unsavedFiles(findings, saved));
@@ -336,6 +347,7 @@
 			writable,
 			inReview,
 			accepting: running,
+			approving,
 			jobRunning: resolveRunning,
 			accepted: !!result,
 			previewed: !!preview,
@@ -369,6 +381,8 @@
 	const queueOffered = $derived(
 		writable && inReview && !result && queueEnabled && !!queueState && !queueState.off
 	);
+	// With the lane the main button approves, so this one only withdraws the approval.
+	const queueButton = $derived(queueOffered && (!approving || approved));
 
 	// a forge blocker's kind in plain words, and what its url opens (ADR-0169)
 	const forgeKind: Record<string, string> = {
@@ -624,6 +638,12 @@
 		}
 	}
 
+	// Where the story stands with the lane, after an approval or its withdrawal.
+	async function loadLane(target: string) {
+		const b = await get<{ lane?: LaneView | null }>('/api/board').catch(() => null);
+		if (b && target === id) lane = b.lane ?? null;
+	}
+
 	// The queue as flai reads it now; one that cannot be read offers nothing.
 	async function loadQueue(target: string) {
 		try {
@@ -646,6 +666,7 @@
 			const body = await r.json().catch(() => ({}));
 			if (!r.ok) queueRefusal = refusalOf(body, r.statusText);
 			await loadQueue(id);
+			if (lane) await Promise.all([loadLane(id), loadPreview(id)]);
 		} catch (e) {
 			queueRefusal = { text: e instanceof Error ? e.message : String(e), reasons: [] };
 		} finally {
@@ -1002,6 +1023,7 @@
 	async function accept() {
 		if (!canAccept) return;
 		const toMake = chosen;
+		let approval = '';
 		running = true;
 		failure = null;
 		findings = [];
@@ -1023,8 +1045,12 @@
 				if (l.event === 'progress')
 					progress = [...progress, { step: String(l.step), msg: String(l.msg) }];
 				else if (l.event === 'warning') warnings = [...warnings, String(l.msg)];
-				else if (l.event === 'done') result = (l.result ?? {}) as typeof result;
-				else if (l.event === 'error') {
+				else if (l.event === 'done') {
+					const done = (l.result ?? {}) as typeof result & { queue?: { lane?: string } };
+					// an approval leaves the story in review, for the lane to land (ADR-0399)
+					if (done.queue?.lane) approval = done.queue.lane;
+					else result = done;
+				} else if (l.event === 'error') {
 					// a rebase that stopped sent the story back to its agent (ADR-0248)
 					sentBack = sentBackOf(l.data, String(l.error));
 					if (sentBack) return;
@@ -1032,7 +1058,8 @@
 					findings = findingsOf(l.data);
 				}
 			});
-			if (!result && !failure && !sentBack) failure = 'the acceptance ended without a result';
+			if (approval) await Promise.all([loadLane(id), loadQueue(id), loadPreview(id)]);
+			else if (!result && !failure && !sentBack) failure = 'the acceptance ended without a result';
 		} catch (e) {
 			failure = e instanceof Error ? e.message : String(e);
 		} finally {
@@ -1481,7 +1508,11 @@
 		<section id="review-release" class="mt-4 rounded border border-line bg-surface p-3 text-sm">
 			<h2 class="mb-2 font-medium">
 				Release plan
-				<span class="text-xs font-normal text-muted">what accepting does</span>
+				<span class="text-xs font-normal text-muted"
+					>{approving
+						? 'what the lane does once it has tested the story'
+						: 'what accepting does'}</span
+				>
 			</h2>
 			{#if preview}
 				<ul class="ml-4 list-disc space-y-1">
@@ -1544,7 +1575,9 @@
 			<h2 class="mb-2 font-medium">
 				Issues
 				<span class="text-xs font-normal text-muted"
-					>a backlog story is made for each one checked</span
+					>{approving
+						? `approving makes no backlog story: make one on the Issues page`
+						: 'a backlog story is made for each one checked'}</span
 				>
 			</h2>
 			{#if issuesError}
@@ -1554,11 +1587,13 @@
 					{#each issues as row (row.id)}
 						<li>
 							<label class="flex items-baseline gap-2">
-								<input
-									type="checkbox"
-									bind:checked={row.checked}
-									disabled={running || !!result || !writable}
-								/>
+								{#if !approving}
+									<input
+										type="checkbox"
+										bind:checked={row.checked}
+										disabled={running || !!result || !writable}
+									/>
+								{/if}
 								<span>
 									<a class="underline" href={resolve('/docs/[...path]', { path: row.doc })}
 										>{row.id}</a
@@ -1900,7 +1935,11 @@
 						class="mb-2 rounded border border-danger bg-danger-soft p-2 text-danger"
 						role="alert"
 					>
-						<p class="font-medium">This cannot be accepted from here yet:</p>
+						<p class="font-medium">
+							{#if approved}The lane cannot land this yet:{:else}This cannot be {approving
+									? 'approved'
+									: 'accepted'} from here yet:{/if}
+						</p>
 						<ul class="mt-1 ml-4 list-disc">
 							{#each blockers as b (b)}<li>{b}</li>{/each}
 						</ul>
@@ -1908,6 +1947,14 @@
 						{#if klusterWait}
 							<p class="mt-2" data-testid="kluster-waiting">{klusterWait}</p>
 						{/if}
+					</div>
+				{/if}
+				{#if preview.approval_waits?.length && !approved}
+					<div class="mb-2 text-muted" data-testid="approval-waits">
+						<p class="font-medium">You can approve it now. The lane takes it once this clears:</p>
+						<ul class="mt-1 ml-4 list-disc">
+							{#each preview.approval_waits as w (w)}<li>{w}</li>{/each}
+						</ul>
 					</div>
 				{/if}
 				{#if preview.worktree_uncommitted?.length}
@@ -2006,7 +2053,9 @@
 				<AcceptFindings id={item.id} status={item.status} {findings} {saved} onsaved={fileSaved} />
 			{:else if failure}
 				<div class="mt-3 rounded border border-danger bg-danger-soft p-2 text-danger" role="alert">
-					<p class="font-medium">Not accepted. {item.id} is {item.status}. flai said:</p>
+					<p class="font-medium">
+						Not {approving ? 'approved' : 'accepted'}. {item.id} is {item.status}. flai said:
+					</p>
 					<pre class="mt-1 font-mono text-xs whitespace-pre-wrap">{@render linked(refusal)}</pre>
 					{#if resolveAt === 'failure'}{@render resolveOffer(item.id)}{/if}
 				</div>
@@ -2014,28 +2063,29 @@
 
 			{#if writable && inReview && !result}
 				<div class="mt-3 flex flex-wrap gap-2">
-					<button
-						type="button"
-						class="rounded bg-primary px-3 py-1 text-on-primary disabled:opacity-50"
-						disabled={!canAccept}
-						onclick={accept}>{acceptLabel(chosen.length, running)}</button
-					>
+					{#if !approved}
+						<button
+							type="button"
+							class="rounded bg-primary px-3 py-1 text-on-primary disabled:opacity-50"
+							disabled={!canAccept}
+							data-testid="accept-button"
+							onclick={accept}>{acceptLabel(chosen.length, running, approving)}</button
+						>
+					{/if}
 					<button
 						type="button"
 						class="rounded border border-line-strong px-3 py-1"
 						disabled={running || !backTo}
 						onclick={() => (sendingBack = !sendingBack)}>Send back</button
 					>
-					{#if queueOffered}
+					{#if queueButton}
 						<button
 							type="button"
 							class="rounded border border-line-strong px-3 py-1 disabled:opacity-50"
 							disabled={running || queueBusy}
 							data-testid="queue-button"
-							onclick={() => queueWrite(enqueuedAs ? 'DELETE' : 'POST')}
-							>{#if lane}{enqueuedAs ? 'Withdraw approval' : 'Approve'}{:else}{enqueuedAs
-									? 'Dequeue'
-									: 'Enqueue'}{/if}</button
+							onclick={() => queueWrite(approving || enqueuedAs ? 'DELETE' : 'POST')}
+							>{approving ? 'Withdraw approval' : enqueuedAs ? 'Dequeue' : 'Enqueue'}</button
 						>
 					{/if}
 				</div>

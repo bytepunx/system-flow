@@ -3332,6 +3332,76 @@ describe('Review', () => {
 			expect(text('lane-place')).toBe('1st in line for validating.');
 		});
 
+		// S-1026, ADR-0399: accepting a story in review approves it, whatever its tests are doing
+		it('approves an unapproved story, with its verify unfinished, and then offers the withdrawal', async () => {
+			const waits =
+				'S-0041 has no flai verify result yet, and close-out job S-0041-1 runs: S-0041 is eligible once it passes';
+			let line: unknown[] = [];
+			const over = {
+				flow: validatingFlow,
+				issues: [
+					{ id: 'I-0001', title: 'A leak', class: 'defect', status: 'open', path: 'I-0001-a.md' }
+				],
+				get lane() {
+					return lane({ line });
+				},
+				queue: () =>
+					json({
+						enabled: true,
+						queue: {
+							mode: 'local',
+							eligible: [],
+							ineligible: [],
+							enqueued: line.length ? [{ story: 'S-0041', by: 'alex', at }] : []
+						}
+					}),
+				preview: () => ({
+					branch: 'story/S-0041',
+					approves: 'validating',
+					approval_waits: line.length ? [] : [waits]
+				}),
+				accept: () => {
+					line = [turn('S-0041', 1)];
+					return ndjson([
+						{
+							event: 'done',
+							result: { id: 'S-0041', status: 'review', queue: { lane: 'validating' } }
+						}
+					]);
+				}
+			};
+			backend(over);
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(button('Accept')).toBeUndefined();
+			expect(document.querySelector('[data-testid="queue-button"]')).toBeNull();
+			expect(text('approval-waits')).toContain(waits);
+			expect(button('Approve').disabled).toBe(false);
+
+			button('Approve').click();
+			await settle();
+			expect(calls('/accept')).toHaveLength(1);
+			// approved, not accepted: it stays in review for the lane to land, and makes no story
+			expect(document.querySelector('[data-testid="accepted"]')).toBeNull();
+			expect(text('lane-approval')).toBe(`Approved by alex at ${localTime(at)}.`);
+			expect(button('Approve')).toBeUndefined();
+			expect(button('Withdraw approval')).toBeTruthy();
+			expect(calls('/api/issues/I-0001/story')).toHaveLength(0);
+		});
+
+		it('holds Approve on what refuses the approval, naming it', async () => {
+			const held = 'the validating lane’s pull is held (flai queue hold by alex)';
+			backend({
+				flow: validatingFlow,
+				lane: lane(),
+				preview: { branch: 'story/S-0041', approves: 'validating', blockers: [held] }
+			});
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(button('Approve').disabled).toBe(true);
+			expect(text('review-accept')).toContain(`This cannot be approved from here yet: ${held}`);
+		});
+
 		it('names the step the job of a story in the lane is on', async () => {
 			backend({
 				flow: validatingFlow,
@@ -3420,6 +3490,7 @@ describe('Review', () => {
 			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
 			await settle();
 			expect(document.querySelector('[data-testid="review-accept"]')).toBeTruthy();
+			expect(button('Accept').disabled).toBe(false);
 			expect(document.querySelector('[data-testid="review-lane"]')).toBeNull();
 			expect(document.querySelector('[data-testid="queue-button"]')?.textContent?.trim()).toBe(
 				'Enqueue'

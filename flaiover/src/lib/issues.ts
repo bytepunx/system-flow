@@ -122,8 +122,12 @@ export function issueRows(story: string, main: Issue[], own: Issue[]): IssueRow[
 	return rows.sort((a, b) => Number(b.recorded) - Number(a.recorded) || num(a.id) - num(b.id));
 }
 
-/** The accept button's words: it also makes stories when any issue is checked. */
-export function acceptLabel(checked: number, running: boolean): string {
+/**
+ * The accept button's words: it also makes stories when any issue is checked. With approving, the
+ * acceptance is the story's approval for the validating lane, which makes none (ADR-0399).
+ */
+export function acceptLabel(checked: number, running: boolean, approving = false): string {
+	if (approving) return running ? 'Approving…' : 'Approve';
 	if (running) return 'Accepting…';
 	return checked > 0 ? 'Accept and Create Stories' : 'Accept';
 }

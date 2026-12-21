@@ -1414,6 +1414,18 @@ describe('acceptHolds (S-0866)', () => {
 		).toEqual(['S-0065 has unchecked acceptance criteria']);
 	});
 
+	// ADR-0399, S-1026: the validating lane tests the story after its approval
+	it('holds an approval on no running job, and on what flai refuses it for', () => {
+		const approving = { ...clear, approving: true };
+		expect(acceptHolds({ ...approving, jobRunning: true })).toEqual([]);
+		const held = 'the validating lane’s pull is held (flai queue hold by alex)';
+		expect(acceptHolds({ ...approving, blockers: [held] })).toEqual([held]);
+		expect(acceptHolds({ ...approving, accepting: true, previewed: false })).toEqual([
+			'the approval is running',
+			'what approving would do is not worked out yet'
+		]);
+	});
+
 	it('names every other part of what holds Accept', () => {
 		expect(
 			acceptHolds({
@@ -1623,7 +1635,7 @@ describe('the validating lane (S-1013)', () => {
 		const unapproved = laneStanding(lane({ held: true, holds }), 'S-0041', 'review');
 		expect(unapproved?.where).toBe('unapproved');
 		expect(unapproved?.approval).toMatch(
-			/^Not approved for validating: accepting it here approves it/
+			/^Not approved for validating: approving it puts it in line, and flai serve takes/
 		);
 		expect(unapproved?.holds).toEqual(holds);
 	});
