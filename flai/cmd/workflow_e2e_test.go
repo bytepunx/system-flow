@@ -570,7 +570,7 @@ func TestWorkflowE2EAStateAddedInTheTemplatesWorkflowFileIsFollowed(t *testing.T
 
 // e2eTemplateLane is the validating lane the template's board has after
 // review (ADR-0394), which a fixture board made from the baseline lacks.
-const e2eTemplateLane = "validating"
+const e2eTemplateLane = "validate"
 
 // e2eDropTheTemplatesLaneLimit takes the lane's limit out of the rendered
 // project's wip/kanban/board.md, once a fixture board without the lane took

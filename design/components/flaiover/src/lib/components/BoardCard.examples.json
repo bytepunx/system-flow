@@ -832,7 +832,7 @@
           "nature": "feature",
           "parent": "E-0021",
           "blocked": false,
-          "status": "validating",
+          "status": "validate",
           "age_seconds": 900,
           "lane_step": {
             "step": "suites",
@@ -873,8 +873,8 @@
               "takes_limit": true
             },
             {
-              "name": "validating",
-              "title": "Validating",
+              "name": "validate",
+              "title": "validate",
               "kind": "waiting",
               "wip_limit": 1,
               "takes_limit": true
@@ -905,7 +905,7 @@
           "nature": "feature",
           "parent": "E-0021",
           "blocked": false,
-          "status": "validating",
+          "status": "validate",
           "age_seconds": 1800,
           "lane_step": {
             "step": "landing",
@@ -945,8 +945,8 @@
               "takes_limit": true
             },
             {
-              "name": "validating",
-              "title": "Validating",
+              "name": "validate",
+              "title": "validate",
               "kind": "waiting",
               "wip_limit": 1,
               "takes_limit": true
@@ -980,7 +980,7 @@
           "status": "review",
           "age_seconds": 3600,
           "approval": {
-            "lane": "validating",
+            "lane": "validate",
             "by": "olive",
             "at": "2026-12-18T09:00:00Z",
             "place": 2,
@@ -1019,8 +1019,8 @@
               "takes_limit": true
             },
             {
-              "name": "validating",
-              "title": "Validating",
+              "name": "validate",
+              "title": "validate",
               "kind": "waiting",
               "wip_limit": 1,
               "takes_limit": true
@@ -1054,7 +1054,7 @@
           "status": "review",
           "age_seconds": 5400,
           "approval": {
-            "lane": "validating",
+            "lane": "validate",
             "by": "olive",
             "at": "2026-12-18T08:30:00Z",
             "place": 1,
@@ -1102,8 +1102,8 @@
               "takes_limit": true
             },
             {
-              "name": "validating",
-              "title": "Validating",
+              "name": "validate",
+              "title": "validate",
               "kind": "waiting",
               "wip_limit": 1,
               "takes_limit": true

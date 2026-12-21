@@ -686,6 +686,16 @@ func TestUpgradeNamesTheStatesTheTemplatesBoardGained(t *testing.T) {
 		}
 	})
 
+	// S-1026: the template renamed its lane validate, with validating as the
+	// alias, so a project whose board has it under the old name lacks nothing
+	t.Run("a state the template renamed is not named as gained", func(t *testing.T) {
+		root, lk := project(t, with(validating))
+		plan, c, _, _ := boardPlan(t, root, with("{name: validate, aliases: [validating], kind: waiting, limit: true}"), lk)
+		if said := Describe(plan); c.Class != Keep || !strings.Contains(said, notice) || strings.Contains(said, "gained") {
+			t.Errorf("class %s, want keep with the notice and no list:\n%s", c.Class, said)
+		}
+	})
+
 	t.Run("a board that does not parse keeps the notice without the list", func(t *testing.T) {
 		const unparsed = "---\ntitle: Board\n---\n\nno states\n"
 		for name, sides := range map[string][2]string{

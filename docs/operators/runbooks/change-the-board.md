@@ -1,6 +1,6 @@
 ---
 title: "Runbook: change the board"
-updated: 2026-12-19
+updated: 2026-12-21
 status: active
 ---
 
@@ -62,7 +62,7 @@ The board's states, the moves between them, the rules each move passes, and the 
 
    An added state of the `active` kind runs the story's agent as `in-progress` does, but `flai serve` stops the story's dev server there, since it still reads the baseline's kinds for that ([I-0402](../../../design/issues/I-0402-flai-serve-stops-the-dev-server-of-a-story-in-a-state-a-project-s-workflow-adds.md)).
 
-4. Adding a state needs nothing else, even when the acceptance moves to leave from it, as it moves from `review` to `validating` when you add the lane. Your archived items keep the acceptance they recorded from the old state, and you edit none of them. `flai check`'s `item.sequence` passes over an archived item's acceptance from a waiting state the acceptance no longer leaves. An item still under `wip/kanban` is judged against the new board, as before.
+4. Adding a state needs nothing else, even when the acceptance moves to leave from it, as it moves from `review` to `validate` when you add the lane. Your archived items keep the acceptance they recorded from the old state, and you edit none of them. `flai check`'s `item.sequence` passes over an archived item's acceptance from a waiting state the acceptance no longer leaves. An item still under `wip/kanban` is judged against the new board, as before.
 
 ## Add a rule to a move
 
@@ -288,7 +288,7 @@ Here `review` gives no `runs`, so a story entering it runs nothing and is not de
 
 ## Run stories onto main through the validating lane
 
-The template's board has the validating lane, `validating`, after `review` ([ADR-0394](../../../design/adrs/0394-a-validating-lane-a-state-of-the-waiting-kind-after-review-with-a-wip-limit-of.md)). It is a state of the `waiting` kind with a WIP limit, and the only state a story's or an epic's acceptance leaves from. It lands stories on main one at a time, each verified over the main it lands on, so the stories waiting in review are no longer rebased and verified again each time another lands.
+The template's board has the validating lane, `validate`, after `review` ([ADR-0394](../../../design/adrs/0394-a-validating-lane-a-state-of-the-waiting-kind-after-review-with-a-wip-limit-of.md)). It is a state of the `waiting` kind with a WIP limit, and the only state a story's or an epic's acceptance leaves from. It lands stories on main one at a time, each verified over the main it lands on, so the stories waiting in review are no longer rebased and verified again each time another lands.
 
 - **Approval.** A story waits in `review` for your approval. Your acceptance of a story in review approves it and lands nothing, from `flai accept`, `flai move <story> done`, the board, or the review page. So does the orchestrator's under `accept_reviews`, and `flai queue add`. `flai queue remove` withdraws an approval.
 - **The pull.** `flai serve` moves approved stories into the lane, first approved first, while the lane is under its limit. No agent may make that move; you may, by hand.
@@ -305,23 +305,32 @@ To carry the lane over to a board of your own, change these lines of the baselin
 states:
   # ... backlog, ready, and in-progress as in the baseline
   - {name: review, kind: waiting, limit: true}
-  - {name: validating, title: Validating, kind: waiting, limit: true, runs: {suites: [integration, smoke], kluster: [deploy, checks]}}
+  - {name: validate, aliases: [validating], kind: waiting, limit: true, runs: {suites: [integration, smoke], kluster: [deploy, checks]}}
   # ... done and cancelled as in the baseline
 transitions:
   # ... the baseline's other moves, less its review -> done for epics and stories and its review -> cancelled
-  - {from: review, to: validating, types: [story], by: [flai, operator], rules: [children-closed, criteria-ticked]}
-  - {from: review, to: validating, types: [epic], rules: [criteria-ticked]}
-  - {from: validating, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked, kluster-verified], verify: all}
-  - {from: validating, to: in-progress, effects: [send-back], rules: [reason-given, not-blocked, task-after]}
-  - {from: validating, to: review, types: [epic, story], rules: [reason-given]}
-  - {from: [review, validating], to: cancelled, by: [cascade], effects: [cancel], rules: [reason-given]}
+  - {from: review, to: validate, types: [story], by: [flai, operator], rules: [children-closed, criteria-ticked]}
+  - {from: review, to: validate, types: [epic], rules: [criteria-ticked]}
+  - {from: validate, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked, kluster-verified], verify: all}
+  - {from: validate, to: in-progress, effects: [send-back], rules: [reason-given, not-blocked, task-after]}
+  - {from: validate, to: review, types: [epic, story], rules: [reason-given]}
+  - {from: [review, validate], to: cancelled, by: [cascade], effects: [cancel], rules: [reason-given]}
 ```
 
 `review` runs nothing here: the cluster deploys the story when it enters the lane. An epic follows its last story into the lane, so the epic's move there has no `children-closed` rule; its acceptance keeps it. A task never enters the lane.
 
+### Rename a lane named validating
+
+The template first named the lane `validating`, titled Validating. A board that still has that name works as before, and `flai upgrade` does not say it lacks the state. To take the new name, in a story, once no story is in the lane:
+
+1. Give the state's line the name `validate` and `aliases: [validating]`, and remove its `title`, as above. A column with no title shows the state's name.
+2. Write `validate` in every move that names `validating`.
+
+Leave the limit in `wip/kanban/board.md` as it is: flai reads a limit under `validating` as the limit of `validate`, and the board's next write names it `validate`. `flai move <story> validating` still takes the old name; `flai board limit` takes `validate` alone ([Rename a state](#rename-a-state)).
+
 ### Set the lane's limit
 
-The lane's limit lives in `wip/kanban/board.md`, as every limit does. Set it with `flai board limit validating <n>`, or **Change WIP limit…** in the lane's menu on the dashboard's board. A lane with no limit set, or 0, has the limit 1. `flai serve` never pulls past it; a move by hand past it warns and is made.
+The lane's limit lives in `wip/kanban/board.md`, as every limit does. Set it with `flai board limit validate <n>`, or **Change WIP limit…** in the lane's menu on the dashboard's board. A lane with no limit set, or 0, has the limit 1. `flai serve` never pulls past it; a move by hand past it warns and is made.
 
 `wip/kanban/board.md` is the main checkout's. Set the limit there once the story that adds the lane is accepted: until then main's board has no such state, and the board's next write drops a limit set for it. Meanwhile the lane has 1.
 
@@ -334,8 +343,8 @@ With a limit of 1, each story is rebased, verified, and landed over the main it 
 In a story, as for any change to the board:
 
 1. Move the transition with the `accept` effect back to leave from `review`: `{from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked], verify: all}`.
-2. Remove the `validating` state and every move into or out of it, and take it out of the cascade's `from`.
-3. Put `validating` in `review`'s `aliases`, so that an item whose history names it reads as having been in review ([Remove a state with items in it](#remove-a-state-with-items-in-it), ADR-0301 §6).
+2. Remove the `validate` state and every move into or out of it, and take it out of the cascade's `from`.
+3. Put `validate`, and its alias `validating`, in `review`'s `aliases`, so that an item whose history names either reads as having been in review ([Remove a state with items in it](#remove-a-state-with-items-in-it), ADR-0301 §6).
 4. Give the cluster's steps back to review, `runs: {kluster: [deploy, checks]}`, and `kluster-verified` back to the move to review alone, if you want them as the baseline has them.
 5. Once the story is accepted, remove the lane's line from `wip_limits` in `wip/kanban/board.md`. `flai check` reports it as `board.wip-state` until then, and the board's next write drops it.
 
@@ -401,7 +410,7 @@ the template's baseline design/workflows/board.md changed: the project's file is
 When the template's board has a state yours lacks, by its name or an alias, the same line names it, with its kind and whether it has a WIP limit. For the lane:
 
 ```text
-the template's baseline design/workflows/board.md changed: the project's file is kept, carry the change over to it in a story; the template's board gained the state validating (a waiting state with a WIP limit), which the project's board lacks: carry it over in a story
+the template's baseline design/workflows/board.md changed: the project's file is kept, carry the change over to it in a story; the template's board gained the state validate (a waiting state with a WIP limit), which the project's board lacks: carry it over in a story
 ```
 
 Compare the template's file with yours, and carry over what you want in a story, as above. The lane's lines are under [Run stories onto main through the validating lane](#run-stories-onto-main-through-the-validating-lane).

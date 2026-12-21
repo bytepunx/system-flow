@@ -1,6 +1,6 @@
 ---
 title: Workflow and board policies
-updated: 2026-12-19
+updated: 2026-12-21
 status: active
 topics: [all]
 ---
@@ -17,7 +17,7 @@ This is the Lean part. The board is `wip/kanban`, the columns are the states of 
 | ready | 5 | stories |
 | in-progress | 2 | stories |
 | review | 3 | stories |
-| validating | 1, on a board with the validating lane; 1 too where `wip/kanban/board.md` gives it none | stories |
+| validate | 1, on a board with the validating lane; 1 too where `wip/kanban/board.md` gives it none | stories |
 | done | none; a story reaches done only by acceptance, which archives it | all |
 
 Limits apply to stories. Tasks inherit their story's column budget. Epics are not limited; there should rarely be more than a handful open. `flai check` warns when a limit is exceeded. It does not block, because an agent finishing a story is more valuable than a hard stop, but the warning is recorded in the narrative. `flai check --strict` fails on ready or in-progress over its limit, but passes over review over its limit: only an acceptance clears it, the operator's or the orchestrator's ([What waits on an acceptance](#what-waits-on-an-acceptance-s-0296)), so it must not stop a story's close-out. It counts in the result's `advisory` and the summary line says so. A full review holds the pull instead (S-0243, [ADR-0073](../adrs/0073-a-full-review-holds-the-pull-and-flai-check-strict-passes-over-review-over-its.md)). `--strict` passes over `epic.lags-stories` for the same reason: an epic behind its stories is the operator's to move, not a story's agent's (S-0200, [An epic follows its stories](#an-epic-follows-its-stories)). The summary line counts them, with `narrative.state` (S-0271): `(N that --strict passes over: review over its limit, an epic behind its stories, and a built-in role file the project lacks, which only the operator clears, or a narrative not yet written, which flai stream state writes, or component examples left unchecked for want of node, a Svelte sub-project, or a sub-project's svelte, or the project's image layer not built or left unchecked for want of docker, which only building it clears, or a host-wide checks list the host configuration still holds, which only the operator moves or clears, or a story in progress keeping a folder touch or a story three or more open stories name in after, which only their stories clear, or two stories in progress whose claims overlap, which the trial merge judged (ADR-0230))`. A check scoped to a story leaves the image layer's findings out unless the story changes `system-flow.yaml` or the layer's Dockerfile (S-0582, [ADR-0255](../adrs/0255-a-check-scoped-to-a-story-leaves-out-the-agent-image-findings-only-the-host.md)).
@@ -195,7 +195,7 @@ Tasks are not part of ready. The agent that pulls the story writes them once it 
 | backlog, ready, or in-progress to cancelled | Human | Reason appended to the item's notes. Everything open under the item is cancelled with it ([ADR-0028](../adrs/0028-cancelling-an-item-cancels-everything-open-under-it.md)), and every thread open or answered on any of it is resolved (S-0929, [ADR-0365](../adrs/0365-no-thread-stays-open-on-a-finished-item-and-none-opens-on-one.md)) |
 | review to cancelled | Only a parent's cancellation | An item in review is accepted or sent back; it is cancelled only with its epic or story. An epic in review has no parent: it is moved back to in-progress first, or its stories are accepted |
 
-The checks behind the required actions are named rules from the vocabulary flai implements, `flai/internal/workflow/rules.go` ([ADR-0301 §4](../adrs/0301-the-board-is-a-workflow-file-design-workflows-board-md-whose-front-matter-names.md)). Each transition of the baseline lists them, and `Repo.Move` runs them in that order (S-0738). A rule checks only the item types it names, and refuses the move or warns and lets it through by its default severity, unless the transition sets another. A workflow file naming a rule the vocabulary lacks is refused when it is read, under `workflow.rule`, naming the rule and the transition. The tables below are the baseline's. A board with the validating lane, as the template's, accepts from `validating` in place of `review` and adds the lane's moves ([below](#the-lane-in-the-template-on-this-board-and-on-the-dashboard)).
+The checks behind the required actions are named rules from the vocabulary flai implements, `flai/internal/workflow/rules.go` ([ADR-0301 §4](../adrs/0301-the-board-is-a-workflow-file-design-workflows-board-md-whose-front-matter-names.md)). Each transition of the baseline lists them, and `Repo.Move` runs them in that order (S-0738). A rule checks only the item types it names, and refuses the move or warns and lets it through by its default severity, unless the transition sets another. A workflow file naming a rule the vocabulary lacks is refused when it is read, under `workflow.rule`, naming the rule and the transition. The tables below are the baseline's. A board with the validating lane, as the template's, accepts from `validate` in place of `review` and adds the lane's moves ([below](#the-lane-in-the-template-on-this-board-and-on-the-dashboard)).
 
 | Transition | Types | Rules, in order |
 |------------|-------|-----------------|
@@ -353,7 +353,7 @@ The passes that rebase, resolve, verify, send back, or wake the orchestrator rea
 
 | Choice | Decided |
 |--------|---------|
-| Name, kind, place | `validating`, of the `waiting` kind, after review and before done. The transition with the `accept` effect leaves from it alone. Its `runs` names the slow suites and the cluster's steps, and the `kluster-verified` rule moves to the acceptance. Tasks do not enter it; an epic follows its stories into it. |
+| Name, kind, place | `validate`, of the `waiting` kind, after review and before done. ADR-0394 named it `validating`; S-1026 renamed it and kept the old name as its alias (ADR-0301 §6). The transition with the `accept` effect leaves from it alone. Its `runs` names the slow suites and the cluster's steps, and the `kluster-verified` rule moves to the acceptance. Tasks do not enter it; an epic follows its stories into it. |
 | Limit | `limit: true`. Its value is in `wip/kanban/board.md`, set by `flai board limit`, and is 1 when the board sets none. flai serve never pulls past it; a move by hand over it warns. |
 | Approval | An approval kept while the story waits in review, as the merge queue's enqueue is ([ADR-0225](../adrs/0225-while-the-merge-queue-batches-and-is-not-held-the-operator-s-acceptance-of-a.md)), shown as a mark on the review card. The operator's acceptance of a story in review is its approval. flai serve pulls the next approved story whenever the lane has room. |
 | Who approves | The operator, and the orchestrator under `accept_reviews` by [ADR-0093](../adrs/0093-with-accept-reviews-on-the-orchestrator-accepts-a-story-in-review-through-flai.md)'s conditions. The landing records the approver as who accepted. A story that changes `design/workflows/board.md` is approved by the operator alone, and the lane lands it on that approval. |
@@ -456,11 +456,11 @@ A story that stayed in the lane lands on the look that finds nothing holding it,
 
 **The template's files.**
 
-- `root/design/workflows/board.md` is the baseline with the lane added after review, as ADR-0394 decides it. `validating`, titled Validating, is of the `waiting` kind with `limit: true`, and its `runs` names `integration`, `smoke`, and the cluster's `deploy` and `checks`. Review runs nothing, since the cluster deploys the story on its entry into the lane.
+- `root/design/workflows/board.md` is the baseline with the lane added after review, as ADR-0394 decides it. `validate`, with the alias `validating` and no title, is of the `waiting` kind with `limit: true`, and its `runs` names `integration`, `smoke`, and the cluster's `deploy` and `checks`. Review runs nothing, since the cluster deploys the story on its entry into the lane.
 - A story moves from review into the lane by `flai` or the operator alone, under `children-closed` and `criteria-ticked`. An epic's move there has `criteria-ticked` alone, since its last story is still open when the epic follows it (ADR-0397 §5).
-- The transition with the `accept` effect leaves from `validating` alone, with `kluster-verified` added to its rules and `verify: all`. Out of the lane a story or an epic is sent back to in-progress, returned to review with a reason, or cancelled with its parent. A task never enters it, and goes from review to done.
+- The transition with the `accept` effect leaves from `validate` alone, with `kluster-verified` added to its rules and `verify: all`. Out of the lane a story or an epic is sent back to in-progress, returned to review with a reason, or cancelled with its parent. A task never enters it, and goes from review to done.
 - The body says the same for the operator, and how to set the lane's limit.
-- `root/wip/kanban/board.md.tmpl` gives the lane `validating: 1` beside `ready: 5`, `in-progress: 2`, and `review: 3`. A lane whose limit `wip/kanban/board.md` does not set has 1 (`defaultLimits` in `flai/internal/workitem/board.go`), so the two agree.
+- `root/wip/kanban/board.md.tmpl` gives the lane `validate: 1` beside `ready: 5`, `in-progress: 2`, and `review: 3`. A lane whose limit `wip/kanban/board.md` does not set has 1 (`defaultLimits` in `flai/internal/workitem/board.go`), so the two agree.
 - flai's embedded baseline, `flai/internal/workflow/baseline/board.md`, has no lane (ADR-0394 choice 10). `TestTheTemplatesBoardIsTheBaselineWithTheLane` holds the template's file to the baseline but for the lane's state, its moves, and the cluster's steps that move from review to it.
 
 **This repository's board.** `design/workflows/board.md` is the template's with this repository's `when` kept on the `verify` of the move to review and of the acceptance ([What stands in place of queue and when](#what-stands-in-place-of-queue-and-when-s-0813)). Its lane's `runs` takes no `when`: the lane's job runs the tiers of `integration` and `smoke` that the story's paths select, so a story that changes neither `flai/` nor `template/` runs neither there. Its limit is in this repository's `wip/kanban/board.md`, which is main's, and is 1 until the operator sets another.
@@ -468,7 +468,7 @@ A story that stayed in the lane lands on the look that finds nothing holding it,
 **The upgrade.** `flai upgrade` keeps a project's own board as it is (ADR-0307 §4). When the template's board changed since the lock recorded it, the upgrade's line names each state the template's board has that the project's lacks, by name or alias, with its kind and whether it has a WIP limit, once per change:
 
 ```text
-the template's baseline design/workflows/board.md changed: the project's file is kept, carry the change over to it in a story; the template's board gained the state validating (a waiting state with a WIP limit), which the project's board lacks: carry it over in a story
+the template's baseline design/workflows/board.md changed: the project's file is kept, carry the change over to it in a story; the template's board gained the state validate (a waiting state with a WIP limit), which the project's board lacks: carry it over in a story
 ```
 
 A board on either side that does not parse keeps the line without the list (`gained` and `statesGained` in `flai/internal/upgrade`). How an operator carries the lane over is the runbook's [Run stories onto main through the validating lane](../../docs/operators/runbooks/change-the-board.md#run-stories-onto-main-through-the-validating-lane).

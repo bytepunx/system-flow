@@ -239,7 +239,7 @@ func newSuitesE2EProject(t *testing.T, flai string, o suitesE2EOptions) *suitesE
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(bpath, []byte(strings.Replace(string(b), "  validating: 1\n", "", 1)), 0o644); err != nil {
+	if err := os.WriteFile(bpath, []byte(strings.Replace(string(b), "  validate: 1\n", "", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	mpath := filepath.Join(root, manifest.File)

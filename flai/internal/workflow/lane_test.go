@@ -46,7 +46,7 @@ func TestLaneOnTheValidatingBoard(t *testing.T) {
 	}{
 		{"validating", "validating", loadValidating(t)},
 		{"renamed", "checking", loadBoard(t, validatingBoard, "validating", "checking")},
-		{"this repository's board", "validating", loadBoard(t, repositoryBoard)},
+		{"this repository's board", "validate", loadBoard(t, repositoryBoard)},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			w := c.w
@@ -106,12 +106,12 @@ func TestNoLane(t *testing.T) {
 
 // S-1013: this repository's board, which has the lane, runs the integration
 // and smoke suites and the cluster's deploy and checks on entry into
-// validating and nothing elsewhere: review runs nothing any more.
+// validate and nothing elsewhere: review runs nothing any more.
 func TestStateRunsOnTheRepositoryBoard(t *testing.T) {
 	w := loadBoard(t, repositoryBoard)
 	for _, s := range w.Names() {
 		r := w.StateRuns(s)
-		if s != "validating" {
+		if s != "validate" {
 			if r != nil {
 				t.Errorf("%s runs %+v, want nothing", s, r)
 			}
@@ -119,7 +119,7 @@ func TestStateRunsOnTheRepositoryBoard(t *testing.T) {
 		}
 		names, all := r.SuiteNames()
 		if !slices.Equal(r.Kluster, KlusterSteps) || !slices.Equal(names, []string{"integration", "smoke"}) || all || r.Line == 0 {
-			t.Errorf("validating runs %+v, want kluster %v and the integration and smoke suites, on its line", r, KlusterSteps)
+			t.Errorf("validate runs %+v, want kluster %v and the integration and smoke suites, on its line", r, KlusterSteps)
 		}
 	}
 }

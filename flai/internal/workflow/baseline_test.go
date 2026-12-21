@@ -42,8 +42,8 @@ func TestTheTemplatesBoardIsTheBaselineWithTheLane(t *testing.T) {
 	}
 
 	lane, ok := tpl.Lane(TypeStory)
-	if !ok || lane.State != "validating" || lane.Approve != "review" {
-		t.Fatalf("the template's lane for a story: %+v %v, want validating entered from review", lane, ok)
+	if !ok || lane.State != "validate" || lane.Approve != "review" {
+		t.Fatalf("the template's lane for a story: %+v %v, want validate entered from review", lane, ok)
 	}
 	// an epic follows its stories into the lane by a move anyone makes, so
 	// it is approved in no state of its own and has no lane of its own
@@ -51,8 +51,8 @@ func TestTheTemplatesBoardIsTheBaselineWithTheLane(t *testing.T) {
 		t.Errorf("the template has the lane %+v for a task, want none", got)
 	}
 	st, _ := tpl.State(lane.State)
-	if st.Kind != KindWaiting || !st.Limit || st.Title != "Validating" {
-		t.Errorf("the lane: %+v, want Validating, of the waiting kind with a limit", st)
+	if st.Kind != KindWaiting || !st.Limit || st.Title != lane.State || !slices.Equal(st.Aliases, []string{"validating"}) {
+		t.Errorf("the lane: %+v, want its name as its title, the alias validating, and the waiting kind with a limit", st)
 	}
 	baseReview, _ := base.State(lane.Approve)
 	if st.Runs == nil || st.Runs.Suites == nil || st.Runs.Suites.All || !slices.Equal(st.Runs.Suites.Names, []string{"integration", "smoke"}) || baseReview.Runs == nil || !slices.Equal(st.Runs.Kluster, baseReview.Runs.Kluster) {

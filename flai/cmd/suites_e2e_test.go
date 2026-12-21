@@ -476,13 +476,13 @@ func repositoryBoardWithoutLane(t *testing.T, board string) string {
 	t.Helper()
 	for _, r := range [][2]string{
 		{"  - {name: review, kind: waiting, limit: true}\n", "  - {name: review, kind: waiting, limit: true, runs: {kluster: [deploy, checks]}}\n"},
-		{"  - {name: validating, title: Validating, kind: waiting, limit: true, runs: {suites: [integration, smoke], kluster: [deploy, checks]}}\n", ""},
-		{"  - {from: review, to: validating, types: [story], by: [flai, operator], rules: [children-closed, criteria-ticked]}\n", ""},
-		{"  - {from: review, to: validating, types: [epic], rules: [criteria-ticked]}\n", ""},
-		{"  - {from: validating, to: in-progress, effects: [send-back], rules: [reason-given, not-blocked, task-after]}\n", ""},
-		{"  - {from: validating, to: review, types: [epic, story], rules: [reason-given]}\n", ""},
-		{"{from: validating, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked, kluster-verified]", "{from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked]"},
-		{"{from: [review, validating], to: cancelled", "{from: review, to: cancelled"},
+		{"  - {name: validate, aliases: [validating], kind: waiting, limit: true, runs: {suites: [integration, smoke], kluster: [deploy, checks]}}\n", ""},
+		{"  - {from: review, to: validate, types: [story], by: [flai, operator], rules: [children-closed, criteria-ticked]}\n", ""},
+		{"  - {from: review, to: validate, types: [epic], rules: [criteria-ticked]}\n", ""},
+		{"  - {from: validate, to: in-progress, effects: [send-back], rules: [reason-given, not-blocked, task-after]}\n", ""},
+		{"  - {from: validate, to: review, types: [epic, story], rules: [reason-given]}\n", ""},
+		{"{from: validate, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked, kluster-verified]", "{from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked]"},
+		{"{from: [review, validate], to: cancelled", "{from: review, to: cancelled"},
 	} {
 		if !strings.Contains(board, r[0]) {
 			t.Fatalf("this repository's workflow file has no %q", r[0])

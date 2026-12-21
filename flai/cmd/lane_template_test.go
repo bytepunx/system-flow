@@ -24,7 +24,7 @@ type laneTemplateBoard struct {
 // S-1013 criteria 1 and 3: a project rendered from the template runs the
 // validating lane after review, passes flai check --strict, starts the lane
 // with the limit 1 from its wip/kanban/board.md, takes the limit 2 from
-// flai board limit validating 2, and has the limit 1 again when its board
+// flai board limit validate 2, and has the limit 1 again when its board
 // sets none, as flai's default for a lane. It needs real git and the
 // template, so it skips under -short and runs in the integration tier.
 func TestLaneTemplateRendersTheValidatingLaneWithTheLimitOne(t *testing.T) {
@@ -52,8 +52,8 @@ func TestLaneTemplateRendersTheValidatingLaneWithTheLimitOne(t *testing.T) {
 		t.Fatalf("the project does not open: %v", err)
 	}
 	lane, ok := repo.Flow().Lane(workflow.TypeStory)
-	if !ok || lane.State != "validating" || lane.Approve != "review" {
-		t.Fatalf("the rendered project's lane: %+v %v, want validating entered from review", lane, ok)
+	if !ok || lane.State != "validate" || lane.Approve != "review" {
+		t.Fatalf("the rendered project's lane: %+v %v, want validate entered from review", lane, ok)
 	}
 	p.must(t, "config", "set", "author", "olive")
 	gitIn(t, p.root, "init", "-q", "-b", "main")
@@ -67,8 +67,8 @@ func TestLaneTemplateRendersTheValidatingLaneWithTheLimitOne(t *testing.T) {
 	}
 
 	// board is the board as flai board --json gives it, after it checks that
-	// validating comes right after review and that the text board shows
-	// validating with the same limit
+	// validate comes right after review and that the text board shows
+	// validate with the same limit
 	board := func(limit int) {
 		t.Helper()
 		var b laneTemplateBoard
@@ -79,21 +79,21 @@ func TestLaneTemplateRendersTheValidatingLaneWithTheLimitOne(t *testing.T) {
 		at := -1
 		for i, l := range b.Lanes {
 			names = append(names, l.Name)
-			if l.Name == "validating" {
+			if l.Name == "validate" {
 				at = i
 			}
 		}
 		if at < 1 || b.Lanes[at-1].Name != "review" {
-			t.Fatalf("the board's columns are %v, want validating right after review", names)
+			t.Fatalf("the board's columns are %v, want validate right after review", names)
 		}
-		if l := b.Lanes[at]; l.Kind != workflow.KindWaiting || !l.TakesLimit || l.WIPLimit != limit || l.Title != "Validating" {
-			t.Errorf("the board's validating column: %+v, want Validating, of the waiting kind, with the limit %d", l, limit)
+		if l := b.Lanes[at]; l.Kind != workflow.KindWaiting || !l.TakesLimit || l.WIPLimit != limit || l.Title != "validate" {
+			t.Errorf("the board's validate column: %+v, want validate as its title, of the waiting kind, with the limit %d", l, limit)
 		}
-		if got := b.WIPLimits["validating"]; got != limit {
-			t.Errorf("the board's limits %v give validating %d, want %d", b.WIPLimits, got, limit)
+		if got := b.WIPLimits["validate"]; got != limit {
+			t.Errorf("the board's limits %v give validate %d, want %d", b.WIPLimits, got, limit)
 		}
-		if text := p.must(t, "board"); !strings.Contains(text, fmt.Sprintf("validating [waiting] (0/%d)\n", limit)) {
-			t.Errorf("flai board does not show validating with the limit %d:\n%s", limit, text)
+		if text := p.must(t, "board"); !strings.Contains(text, fmt.Sprintf("validate [waiting] (0/%d)\n", limit)) {
+			t.Errorf("flai board does not show validate with the limit %d:\n%s", limit, text)
 		}
 	}
 
@@ -102,24 +102,31 @@ func TestLaneTemplateRendersTheValidatingLaneWithTheLimitOne(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(data), "  validating: 1\n") {
-		t.Errorf("the rendered wip/kanban/board.md does not set validating to 1:\n%s", data)
+	if !strings.Contains(string(data), "  validate: 1\n") {
+		t.Errorf("the rendered wip/kanban/board.md does not set validate to 1:\n%s", data)
 	}
 	board(1)
 
-	if out := p.must(t, "board", "limit", "validating", "2"); !strings.Contains(out, "validating: WIP limit 2") {
-		t.Errorf("flai board limit validating 2: %s", out)
+	if out := p.must(t, "board", "limit", "validate", "2"); !strings.Contains(out, "validate: WIP limit 2") {
+		t.Errorf("flai board limit validate 2: %s", out)
 	}
 	if data, err = os.ReadFile(file); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(data), "  validating: 2\n") {
+	if !strings.Contains(string(data), "  validate: 2\n") {
 		t.Errorf("wip/kanban/board.md does not carry the limit 2:\n%s", data)
 	}
 	board(2)
 
+	// S-1026: the lane's old name is its alias, so a limit a board still
+	// keeps under it is the lane's
+	if err := os.WriteFile(file, []byte(strings.Replace(string(data), "  validate: 2\n", "  validating: 2\n", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	board(2)
+
 	// with no limit set, the lane takes flai's default, 1, not none
-	if err := os.WriteFile(file, []byte(strings.Replace(string(data), "  validating: 2\n", "", 1)), 0o644); err != nil {
+	if err := os.WriteFile(file, []byte(strings.Replace(string(data), "  validate: 2\n", "", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	board(1)
