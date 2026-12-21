@@ -3,10 +3,10 @@ id: S-1024
 type: story
 nature: remediation
 title: "Two flai tests that race on CI wait for what they check: the kluster Await test's write, and the held MCP start's journal entry"
-status: validating
+status: in-progress
 owner: alex
 created: 2026-12-20T22:00:31Z
-updated: 2026-12-21T07:49:51Z
+updated: 2026-12-21T07:50:23Z
 transitions:
   - to: ready
     at: 2026-12-20T22:07:41Z
@@ -19,6 +19,9 @@ transitions:
     by: agent-S-1024
   - to: validating
     at: 2026-12-21T07:49:51Z
+    by: flai
+  - to: in-progress
+    at: 2026-12-21T07:50:23Z
     by: flai
 blocked:
   - from: 2026-12-20T23:02:17Z
@@ -163,3 +166,4 @@ Tasks, in two layers:
 1. T-4348 (kluster test) and T-4349 (serve test) run together: no `after` between them and no file in common.
 2. T-4350 closes I-0508 and I-0509 after both, quoting each fix and its stress run's figures from their Notes.
 - 2026-12-21T07:49:51Z: moved to validating: approved by orchestrator at 2026-12-21T07:49:13Z; flai serve pulled it into the validating lane validating, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+- 2026-12-21T07:50:23Z: moved to in-progress: the rebase of story/S-1024 onto main stopped on conflicts in design/issues/I-0508-testawaitwaitsforthejobtoend-fails-on-ci-when-the-test-ends-before-its.md, design/issues/summary.md, which the acceptance of S-1024 by orchestrator cannot settle, so it aborted the rebase; its agent settles it in the worktree and syncs it with flai stream sync S-1024
