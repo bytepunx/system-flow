@@ -407,6 +407,45 @@ func TestAcceptPreviewListsTheQueueTiersWhileTheQueueBatches(t *testing.T) {
 	}
 }
 
+// ADR-0399, S-1026: with the validating lane, accept.preview of a story in
+// review previews the operator's approval, naming the lane, which the review
+// page enables its button from, with the kluster host action on and no flai
+// verify run; while flai queue hold holds the lane's pull it has that
+// blocker.
+func TestAcceptPreviewOfAStoryBeforeTheLaneIsItsApproval(t *testing.T) {
+	p, repo := laneFixture(t)
+	id := laneReview(t, repo, "Bollards", t0.Add(2*time.Hour))
+	preview := func() (got struct {
+		Data struct {
+			Approves string   `json:"approves"`
+			Blockers []string `json:"blockers"`
+			Waits    []string `json:"approval_waits"`
+		} `json:"data"`
+	}) {
+		t.Helper()
+		host := Host{Enabled: func(action, _ string) bool { return action == ActionKluster || action == ActionChecks }}
+		out, rerr := readMethods(time.Now, host)["accept.preview"](context.Background(), p, json.RawMessage(`{"id":"`+id+`"}`))
+		if rerr != nil {
+			t.Fatalf("accept.preview: %+v", rerr)
+		}
+		data, err := json.Marshal(out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(data, &got); err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if got := preview().Data; got.Approves != "validating" || len(got.Blockers) != 0 || len(got.Waits) != 1 || !strings.Contains(got.Waits[0], "has no flai verify result") {
+		t.Errorf("the approval of a story with no verify yet: %+v", got)
+	}
+	laneState(t, repo, `{"enqueued":[],"outcomes":[],"held":true,"held_by":"olive","held_at":"2026-09-20T10:00:00Z"}`)
+	if got := preview().Data; len(got.Blockers) != 1 || !strings.Contains(got.Blockers[0], "flai queue hold by olive") {
+		t.Errorf("the approval while the lane's pull is held: %+v", got)
+	}
+}
+
 // acceptPreview is accept.preview's answer for S-0001 at p, with the
 // merge-queue host action on or off.
 func acceptPreview(t *testing.T, p channel.Project, on bool) map[string]any {

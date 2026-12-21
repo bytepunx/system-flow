@@ -1601,3 +1601,81 @@ func TestALaneLandingOfAStoryOnlyTheOperatorAcceptsNeedsTheOperator(t *testing.T
 		t.Errorf("the orchestrator's approval does not land it: %+v", blockers)
 	}
 }
+
+// ADR-0399, S-1026: the operator's acceptance of a story waiting in the state
+// before the validating lane is previewed as its approval: it names the lane,
+// and neither the kluster gate, a main that outran the verify, nor a verify
+// not finished holds it, since the lane settles those. A verify that failed
+// and a pull flai queue hold holds do. The orchestrator's preview keeps the
+// kluster gate and names no approval, and without Approval the story is
+// refused, as a landing.
+func TestTheOperatorsApprovalIsHeldByNothingTheLaneSettles(t *testing.T) {
+	at := time.Date(2026, 12, 21, 8, 0, 0, 0, time.UTC)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	repo, s, answers, _, report := behindMainFixture(t, at)
+	w, p := workflow.Parse("design/workflows/board.md", laneBoard)
+	if p != nil {
+		t.Fatalf("the lane's workflow does not parse: %s", p)
+	}
+	repo.Workflow = &w
+	repo.Manifest.Kluster = &manifest.Kluster{Config: "kluster.yaml"}
+	git := headsGit{withGit{answers}, "refs/heads/story/" + s.ID + "\t\t\t\tcommit\t" + forgeHead + "\nrefs/heads/main\t*\t\t\tcommit\t" + forgeOther}
+	accept := func(opts AcceptOptions) *Acceptance {
+		t.Helper()
+		opts.KlusterOn, opts.ChecksOn = true, true
+		res, err := AcceptWith(git, repo, s, "alex", at, log, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// what the scripted git does not answer holds any acceptance
+		res.Blockers = slices.DeleteFunc(res.Blockers, func(b string) bool {
+			return strings.Contains(b, "no answer") || strings.HasPrefix(b, "git has no committer identity")
+		})
+		return res
+	}
+	approval := AcceptOptions{Approval: true}
+
+	// passed at the head, over a main that has since changed what it tested
+	report(true, []string{"flai/internal/guard/roles_test.go"})
+	if res := accept(approval); len(res.Blockers) != 0 || res.Approves != "validating" || len(res.ApprovalWaits) != 0 || res.KlusterBlocker != nil || res.VerifyBehindMainBlocker != nil || res.Resolvable {
+		t.Errorf("an approval the lane verifies must not be held: %q, approves %q, waits %q", res.Blockers, res.Approves, res.ApprovalWaits)
+	}
+	if res := accept(AcceptOptions{Approval: true, Orchestrator: true}); res.KlusterBlocker == nil || res.Approves != "" {
+		t.Errorf("the orchestrator's approval keeps its acceptance's conditions: %+v, approves %q", res.KlusterBlocker, res.Approves)
+	}
+	if _, err := AcceptWith(git, repo, s, "alex", at, log, AcceptOptions{}); err == nil || !strings.Contains(err.Error(), "a story is accepted from validating") {
+		t.Errorf("without Approval a story in review is refused as a landing: %v", err)
+	}
+
+	report(false, nil)
+	if res := accept(approval); len(res.Blockers) != 1 || !strings.Contains(res.Blockers[0], "the last flai verify of "+s.ID+" failed") {
+		t.Errorf("a failed verify must hold the approval: %q", res.Blockers)
+	}
+	if err := os.Remove(verify.ReportPath(repo, s.ID)); err != nil {
+		t.Fatal(err)
+	}
+	if res := accept(approval); len(res.Blockers) != 0 || len(res.ApprovalWaits) != 1 || !strings.Contains(res.ApprovalWaits[0], "has no flai verify result") {
+		t.Errorf("a verify not run holds no approval, and the lane waits for it: %q, waits %q", res.Blockers, res.ApprovalWaits)
+	}
+
+	if _, err := mergequeue.Hold(repo, "alex", at); err != nil {
+		t.Fatal(err)
+	}
+	if res := accept(approval); len(res.Blockers) != 1 || !strings.HasPrefix(res.Blockers[0], "the validating lane's pull is held (flai queue hold by alex)") {
+		t.Errorf("a held pull must hold the approval: %q", res.Blockers)
+	}
+}
+
+// headsGit is git answered from the map it wraps, with refs for any
+// for-each-ref of the branches, as storygit.ReadHeads reads them.
+type headsGit struct {
+	withGit
+	refs string
+}
+
+func (g headsGit) Run(dir, name string, args ...string) (string, error) {
+	if len(args) > 0 && args[0] == "for-each-ref" {
+		return g.refs, nil
+	}
+	return g.withGit.Run(dir, name, args...)
+}

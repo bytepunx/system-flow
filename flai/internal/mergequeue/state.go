@@ -18,6 +18,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/filelock"
 	"github.com/bytepunx/system-flow/flai/internal/release"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -416,6 +417,10 @@ type Change struct {
 	By      string    `json:"by"`
 	At      time.Time `json:"at"`
 	State   State     `json:"state"`
+	// Waits is, for the operator's approval of a story for the validating
+	// lane, what the lane waits for before it pulls the story: the reasons
+	// it is not eligible yet that refuse no approval (ApprovalOf).
+	Waits []Reason `json:"waits,omitempty"`
 }
 
 // The actions a Change names.
@@ -454,7 +459,9 @@ func (r *Refusal) Error() string {
 // story not in review or not eligible, it is refused with a *Refusal naming
 // why. While the workflow has the validating lane, the enqueue is the
 // story's approval, of a story in the state before the lane, and one in the
-// lane already is refused (ADR-0394 §3).
+// lane already is refused (ADR-0394 §3); and an approval that waits only for
+// the story's flai verify to finish is kept, with Change.Waits saying so
+// (ADR-0399).
 func Add(r execx.Runner, repo *workitem.Repo, story, by string, at time.Time) (Change, error) {
 	return AddWith(r, repo, story, by, at, AddOptions{})
 }
@@ -469,6 +476,49 @@ type AddOptions struct {
 	// eligible, and not enqueued already; an error from it refuses the
 	// enqueue, as it is, and nothing changes.
 	Vouch func(it *workitem.Item) error
+}
+
+// verifyUnfinished are the kinds of the reasons that say a story's flai
+// verify has not finished at the head of its branch, not that it failed: they
+// refuse the merge queue's enqueue and the orchestrator's approval, but not
+// the operator's approval for the validating lane, which pulls the story once
+// they clear (ADR-0399).
+var verifyUnfinished = []string{KindVerifyMissing, KindVerifyRunning, KindVerifyStale, KindVerifySuites}
+
+// ApprovalOf is what the operator's approval of story meets in q, the queue
+// of a workflow with the validating lane (ADR-0399): refused, the reasons
+// that refuse it, and waits, those that let it be kept and that the lane
+// waits for before it pulls the story, a flai verify not finished at the head
+// of its branch. A story approved already has nothing refused, since
+// approving it again changes nothing.
+func (q Queue) ApprovalOf(story string) (refused, waits []Reason) {
+	_, approved := (&State{Enqueued: q.Enqueued}).EnqueuedAs(story)
+	for _, e := range q.Ineligible {
+		if !sameStory(e.Story, story) {
+			continue
+		}
+		for _, reason := range e.Reasons {
+			switch {
+			case slices.Contains(verifyUnfinished, reason.Kind):
+				waits = append(waits, reason)
+			case !approved:
+				refused = append(refused, reason)
+			}
+		}
+	}
+	return refused, waits
+}
+
+// LaneHeldText is why an acceptance of story id, waiting for its approval in
+// the state before lane, is refused while flai queue hold, by heldBy when
+// known, holds the lane's pull, and how the operator lands it by hand
+// (ADR-0394, ADR-0397 §2).
+func LaneHeldText(id string, lane workflow.Lane, heldBy string) string {
+	held := "flai queue hold"
+	if heldBy != "" {
+		held += " by " + heldBy
+	}
+	return fmt.Sprintf("the validating lane's pull is held (%s), so %s's acceptance in %s, which is its approval, is refused: to land it by hand, the operator moves it into the lane with flai move %s %s and accepts it there with flai accept %s; flai queue resume lets the lane pull approved stories again (ADR-0394)", held, id, lane.Approve, id, lane.State, id)
 }
 
 // AddWith is Add with what o adds: o.Verified and o.Evidence recorded with
@@ -499,11 +549,15 @@ func AddWith(r execx.Runner, repo *workitem.Repo, story, by string, at time.Time
 		return ch, err
 	}
 	if _, ok := (&State{Enqueued: q.Enqueued}).EnqueuedAs(it.ID); !ok {
-		for _, e := range q.Ineligible {
-			if sameStory(e.Story, it.ID) {
-				return ch, &Refusal{Story: it.ID, Text: fmt.Sprintf("%s is not enqueued: it is not eligible for the merge queue", it.ID), Reasons: e.Reasons}
-			}
+		refused, waits := q.ApprovalOf(it.ID)
+		if q.Lane == "" || o.Vouch != nil {
+			// only the operator's approval for the lane may wait
+			refused, waits = slices.Concat(waits, refused), nil
 		}
+		if len(refused) > 0 {
+			return ch, &Refusal{Story: it.ID, Text: fmt.Sprintf("%s is not enqueued: it is not eligible for the merge queue", it.ID), Reasons: refused}
+		}
+		ch.Waits = waits
 		if o.Vouch != nil {
 			if err := o.Vouch(it); err != nil {
 				return ch, err

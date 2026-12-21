@@ -93,6 +93,12 @@ eligible, naming every reason flai queue gives, and under acceptance.mode
 pull-request, where the queue does not run. A story enqueued already keeps
 its place and who enqueued it, and nothing changes.
 
+With the validating lane, the enqueue is the story's approval. The operator's
+is kept while the story's flai verify has not finished at the head of its
+branch: none yet, one running, one from before the head moved, or one that
+left out a suite. The answer says what the lane waits for, with --json under
+waits, and the lane pulls the story once it clears (ADR-0399).
+
 The orchestrator enqueues a story it has verified in place of accepting it,
 with --by orchestrator, while orchestration.permissions.accept_reviews is on
 (ADR-0093). It gives --verified, the commit its verifier checked, and
@@ -243,6 +249,9 @@ func (a *app) printQueueChange(ch mergequeue.Change) error {
 			return nil
 		}
 		fmt.Fprintf(a.out, "%s enqueued by %s at %s, %d in the queue\n", ch.Story, ch.By, at, len(st.Enqueued))
+		for _, w := range ch.Waits {
+			fmt.Fprintf(a.out, "the lane pulls it once this clears: %s\n", w.Text)
+		}
 	case mergequeue.ActionRemove:
 		line := fmt.Sprintf("%s removed from the merge queue by %s at %s", ch.Story, ch.By, at)
 		if st.HoldsStory(ch.Story) && st.Batch.Dropped != nil {

@@ -82,6 +82,44 @@ func TestTheOperatorsAcceptanceInReviewApprovesItForTheLane(t *testing.T) {
 	}
 }
 
+// ADR-0399, S-1026: the operator's --dry-run of a story in review previews
+// its approval, naming the lane and approving nothing; a story whose flai
+// verify is from before its branch's head is approved, saying what the lane
+// waits for; and while the lane's pull is held the preview has the refusal
+// the approval gives.
+func TestTheOperatorsDryRunInReviewPreviewsItsApproval(t *testing.T) {
+	t.Parallel()
+	root, head := approveLaneProject(t, false)
+	mainBefore := gitIn(t, root, "rev-parse", "main")
+	if res := dryRunAccept(t, root); len(res.Blockers) != 0 || res.Approves != "validating" || len(res.ApprovalWaits) != 0 || res.Queue != nil {
+		t.Errorf("the dry run must preview an approval nothing holds: %q, approves %q, waits %q, queue %+v", res.Blockers, res.Approves, res.ApprovalWaits, res.Queue)
+	}
+	out, errOut, code := runInAt(t, root, landedAt, "accept", "S-0001", "--by", "alex", "--dry-run")
+	if want := "would approve S-0001 for the validating lane validating"; code != 0 || !strings.Contains(out, want) || strings.Contains(out, "would merge") {
+		t.Errorf("the dry run's text must say %q and no merge: %d %s\n%s", want, code, errOut, out)
+	}
+	if _, err := os.Stat(mergequeue.StatePath(filepath.Join(root, ".flai-cache"))); err == nil {
+		t.Error("a dry run must approve nothing")
+	}
+
+	writeQueueState(t, root, mergequeue.State{Held: true, HeldBy: "alex", HeldAt: landedAt})
+	if res := dryRunAccept(t, root); len(res.Blockers) != 1 || !strings.HasPrefix(res.Blockers[0], "the validating lane's pull is held (flai queue hold by alex)") {
+		t.Errorf("a held pull must block the previewed approval: %q", res.Blockers)
+	}
+	writeQueueState(t, root, mergequeue.State{})
+
+	storeS0001SuitesVerify(t, root, mainBefore, mainBefore, []string{"behavior", "integration"})
+	waits := "the last flai verify of S-0001 passed at " + mainBefore[:7]
+	if res := dryRunAccept(t, root); len(res.Blockers) != 0 || len(res.ApprovalWaits) != 1 || !strings.HasPrefix(res.ApprovalWaits[0], waits) {
+		t.Errorf("a verify from before the head %s must hold no approval: %q, waits %q", head, res.Blockers, res.ApprovalWaits)
+	}
+	out, errOut, code = runInAt(t, root, landedAt, "accept", "S-0001", "--by", "alex")
+	if code != 0 || !strings.HasPrefix(out, "approved S-0001") || !strings.Contains(out, "the lane pulls it once this clears: "+waits) {
+		t.Errorf("the approval must be kept, saying what the lane waits for: %d %s\n%s", code, errOut, out)
+	}
+	assertApprovedOnly(t, root, mainBefore, "alex", "", "")
+}
+
 // S-1012, ADR-0394 §4, ADR-0093: the orchestrator's acceptance of a story in
 // review, with accept_reviews on, is its approval, kept with the commit its
 // verifier passed and its evidence; its dry run previews it against its

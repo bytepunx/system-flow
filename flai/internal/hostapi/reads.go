@@ -218,7 +218,9 @@ func readMethods(now func() time.Time, host Host) map[string]channel.Method {
 		// enqueue, while the queue batches and is not held, it lists no
 		// verify_behind_main and names the stale tiers the batch runs
 		// instead; a queue state that cannot be read counts as held
-		// (ADR-0308).
+		// (ADR-0308). For a story waiting in the state before the validating
+		// lane it previews the operator's approval, naming the lane under
+		// approves, and holds on none of these (ADR-0399).
 		"accept.preview": func(ctx context.Context, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
 			id, e := idOnly(raw)
 			if e != nil {
@@ -236,7 +238,7 @@ func readMethods(now func() time.Time, host Host) map[string]channel.Method {
 					st, err := mergequeue.ReadState(repo.CacheDir())
 					held = err != nil || st.Held
 				}
-				return preview.AcceptWith(r, repo, it, by, now(), log, preview.AcceptOptions{QueueBatches: batches, QueueHeld: held,
+				return preview.AcceptWith(r, repo, it, by, now(), log, preview.AcceptOptions{Approval: true, QueueBatches: batches, QueueHeld: held,
 					KlusterOn: host.enabled(ActionKluster, p.Root), ChecksOn: host.enabled(ActionChecks, p.Root)})
 			})
 		},

@@ -100,6 +100,15 @@ type Acceptance struct {
 	// verification the acceptance takes, when it is the lane's landing
 	// (ADR-0394 § Decision 2).
 	Lane string `json:"lane,omitempty"`
+	// Approves is the workflow's validating lane when the acceptance
+	// previewed is the operator's approval of a story waiting in the state
+	// before it, which lands nothing: the lane pulls the story, verifies it,
+	// and lands it (ADR-0394 §3); "" for an acceptance that lands. Blockers
+	// are then what holds the approval, and ApprovalWaits what the lane
+	// waits for before it pulls the approved story: its flai verify not
+	// finished at the head of its branch, which holds no approval (ADR-0399).
+	Approves      string   `json:"approves,omitempty"`
+	ApprovalWaits []string `json:"approval_waits,omitempty"`
 	// Evidence is the orchestrator's evidence, when given.
 	Evidence *Evidence `json:"evidence,omitempty"`
 	// Protected are the files the story's branch changes on a path Claude
@@ -353,6 +362,14 @@ func Accept(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by string, n
 // at another commit than its last report is named beside the blockers, which
 // it does not change (I-0384), and so, for a blocked acceptance, is the job of
 // the story that runs and what it waits on (S-0923).
+//
+// With opts.Approval, the operator's acceptance of a story in the state
+// before the validating lane is previewed as its approval, Approves
+// (ADR-0399): none of queue_tiers, verify_behind_main, verify_suites, and
+// kluster gates it, since the lane rebases the story, runs its suites and the
+// cluster's steps, and lands it; approvalGate adds what refuses the approval;
+// and it offers no rebase and resolve, which a story before the lane is
+// refused.
 func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by string, now time.Time, log *slog.Logger, opts AcceptOptions) (*Acceptance, error) {
 	// Without git (a project that is not a repository) acceptance is the
 	// transition and the archive; with git it also merges and commits.
@@ -361,6 +378,9 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 		return nil, fmt.Errorf("%s is a task; accept its story instead", it.ID)
 	}
 	res := &Acceptance{ID: it.ID, Status: it.Status, DryRun: true, Orchestrator: opts.Orchestrator}
+	// the orchestrator's approval keeps its acceptance's conditions
+	// (ADR-0394 §4)
+	approves := approval(repo.Flow(), it, opts) && !opts.Orchestrator
 	// the main checkout's git status is read once, for every question the
 	// preview asks of it (S-0609)
 	dirty := &mainStatus{r: r, root: repo.MainRoot}
@@ -501,15 +521,21 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 		last = readLastVerify(r, repo, it.ID, res.Branch, log)
 		res.VerifyRunning, res.VerifyRunningWhy = last.rep.Running, verifyRunningWhy(it.ID, last)
 	}
-	// while the merge queue batches, the operator's acceptance waits for the
-	// tiers it leaves to the batch to run at the story's head (ADR-0221)
-	queueTiersGate(repo, it, res, opts, last)
-	// a verify main has outrun since does not vouch for the head the
-	// acceptance lands, whoever accepts but the queue (ADR-0291)
-	verifyBehindMainGate(r, repo, it, res, opts)
-	// a suite the acceptance needs that the last verify did not run does not
-	// vouch for the story, whoever accepts but the queue (ADR-0312 §3)
-	verifySuitesGate(repo, it, res, opts, last)
+	if approves {
+		// the lane verifies the story before it lands it (ADR-0399)
+		approvalGate(r, repo, it, res)
+	} else {
+		// while the merge queue batches, the operator's acceptance waits for
+		// the tiers it leaves to the batch to run at the story's head
+		// (ADR-0221)
+		queueTiersGate(repo, it, res, opts, last)
+		// a verify main has outrun since does not vouch for the head the
+		// acceptance lands, whoever accepts but the queue (ADR-0291)
+		verifyBehindMainGate(r, repo, it, res, opts)
+		// a suite the acceptance needs that the last verify did not run does
+		// not vouch for the story, whoever accepts but the queue (ADR-0312 §3)
+		verifySuitesGate(repo, it, res, opts, last)
+	}
 	// the queue's landing takes the batch's verification of the story's
 	// rebased head (ADR-0176), and the lane's landing its state job's
 	// (ADR-0394); for the orchestrator, in place of its own
@@ -535,13 +561,17 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 		}
 	}
 	// while the kluster host action is on, a change the cluster has not run
-	// at the story's head is not shipped, whoever accepts it (ADR-0254 §5a)
-	klusterGate(r, repo, it, res, opts)
+	// at the story's head is not shipped, whoever accepts it (ADR-0254 §5a);
+	// the lane deploys and checks the story the operator approves
+	if !approves {
+		klusterGate(r, repo, it, res, opts)
+	}
 	// a file outside the shared set the story's change would overwrite
 	// refuses every acceptance that merges here but the queue's landing,
 	// which holds such a story back itself (ADR-0178, ADR-0248); the
-	// orchestrator's dry run reads the code among its own blockers
-	if res.Branch != "" && opts.Batch == "" {
+	// orchestrator's dry run reads the code among its own blockers, and the
+	// operator's approval is judged by approvalGate
+	if res.Branch != "" && opts.Batch == "" && !approves {
 		if b := dirtyMainBlocker(r, repo, it.ID, res.Uncommitted); b != nil {
 			if opts.Orchestrator {
 				res.OrchestratorBlockers = append(res.OrchestratorBlockers, *b)
@@ -557,6 +587,11 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 	// waits on, as far as the records go (S-0923)
 	if it.Type == workitem.Story && !res.Resumed && len(res.Blockers) > 0 {
 		res.Waits = waitChain(repo, it.ID, log)
+	}
+	if approves {
+		// an open thread refuses the approval, so it resolves none, and a
+		// rebase and resolve is refused before the lane (ADR-0394 choice 8)
+		return res, nil
 	}
 	// what a rebase and resolve clears, by the rule the orchestrator's
 	// request is taken on (ADR-0331 §2, I-0438)
@@ -1136,6 +1171,40 @@ func Approving(w workflow.Workflow, it *workitem.Item) bool {
 // which the preview judges as an acceptance (ADR-0394 §3, §4).
 func approval(w workflow.Workflow, it *workitem.Item, opts AcceptOptions) bool {
 	return opts.Approval && Approving(w, it)
+}
+
+// approvalGate adds to res, the preview of the operator's approval of story
+// it for the validating lane (ADR-0399), the lane, what refuses the approval
+// as flai accept does, and what the lane waits for before it pulls the story:
+// refused are a pull flai queue hold holds, pull-request acceptance, under
+// which nothing is approved, and each reason the merge queue refuses the
+// story for, but unticked criteria a workflow rule names already. A queue
+// that cannot be read holds the approval, which would meet it unread.
+func approvalGate(r execx.Runner, repo *workitem.Repo, it *workitem.Item, res *Acceptance) {
+	lane, _ := repo.Flow().Lane(it.Type)
+	res.Approves = lane.State
+	q, err := mergequeue.Compute(r, repo)
+	switch {
+	case err != nil:
+		res.Blockers = append(res.Blockers, fmt.Sprintf("cannot tell whether %s can be approved for the validating lane %s: %v", it.ID, lane.State, err))
+		return
+	case q.Off:
+		res.Blockers = append(res.Blockers, fmt.Sprintf("%s cannot be approved for the validating lane %s: %s", it.ID, lane.State, q.OffReason))
+		return
+	case q.Held:
+		res.Blockers = append(res.Blockers, mergequeue.LaneHeldText(it.ID, lane, q.HeldBy))
+	}
+	named := slices.ContainsFunc(res.Blockers, func(b string) bool { return strings.Contains(b, "acceptance criteri") })
+	refused, waits := q.ApprovalOf(it.ID)
+	for _, reason := range refused {
+		if reason.Kind == mergequeue.KindCriteriaUnticked && named {
+			continue
+		}
+		res.Blockers = append(res.Blockers, reason.Text)
+	}
+	for _, reason := range waits {
+		res.ApprovalWaits = append(res.ApprovalWaits, reason.Text)
+	}
 }
 
 // laneJobUnpassed is why j, story it's latest state job, is not the state job

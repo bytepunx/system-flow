@@ -264,9 +264,16 @@ only the operator accepts is refused to it (ADR-0394 §4). A story approved
 already is answered so, changing nothing; with --json, queue adds lane.
 While flai queue hold holds the lane's pull, the approval is refused, and so
 are --without-queue-tiers and --without-kluster: the operator lands a story
-by hand by moving it into the lane and accepting it there. --dry-run
-approves nothing; the orchestrator's previews its approval's conditions. A
-story in the lane already lands as above.
+by hand by moving it into the lane and accepting it there. The operator's
+approval does not wait for flai verify to finish: a story with none yet, one
+running, one from before its branch's head, or one that left out a suite is
+approved, and the lane pulls it once a flai verify passed at its head. One
+that failed is refused (ADR-0399). --dry-run approves nothing and previews
+the approval: with --json, approves names the lane, blockers lists what holds
+the approval, and approval_waits what the lane would wait for. No kluster,
+verify_behind_main, or suite blocker is among them, since the lane settles
+those; the orchestrator's previews its approval's conditions. A story in the
+lane already lands as above.
 
 While the merge-queue host action is on and the queue batches
 (accept_reviews on, under local acceptance) and is not held, the operator's
@@ -473,6 +480,10 @@ type acceptQueued struct {
 	// approval, which flai serve pulls into the lane and lands from it in the
 	// order approved (ADR-0394 §3); "" for the merge queue's batch.
 	Lane string `json:"lane,omitempty"`
+	// Waits is what the lane waits for before it pulls the story this
+	// acceptance approved: its flai verify not finished at the head of its
+	// branch (ADR-0399).
+	Waits []string `json:"waits,omitempty"`
 	// approve is the state the approved story waits in, before Lane, for
 	// the text output.
 	approve string
@@ -605,6 +616,9 @@ func (a *app) approveAccepted(repo *workitem.Repo, it *workitem.Item, o acceptOp
 			return nil, err
 		}
 		q.Enqueued, st = ch.Changed, ch.State
+		for _, w := range ch.Waits {
+			q.Waits = append(q.Waits, w.Text)
+		}
 	}
 	if e, ok := st.EnqueuedAs(it.ID); ok {
 		q.By, q.At = e.By, e.At
@@ -619,11 +633,7 @@ func (a *app) approveAccepted(repo *workitem.Repo, it *workitem.Item, o acceptOp
 // st records it (ADR-0394): an approval the lane would not pull is no
 // acceptance, and the operator lands the story by hand from the lane.
 func laneHeld(id string, lane workflow.Lane, st mergequeue.State) error {
-	held := "flai queue hold"
-	if st.HeldBy != "" {
-		held += " by " + st.HeldBy
-	}
-	return fmt.Errorf("rule: the validating lane's pull is held (%s), so %s's acceptance in %s, which is its approval, is refused: to land it by hand, the operator moves it into the lane with flai move %s %s and accepts it there with flai accept %s; flai queue resume lets the lane pull approved stories again (ADR-0394)", held, id, lane.Approve, id, lane.State, id)
+	return fmt.Errorf("rule: %s", mergequeue.LaneHeldText(id, lane, st.HeldBy))
 }
 
 // acceptItem runs the acceptance flow for a story or an epic.
@@ -1502,7 +1512,7 @@ func (a *app) acceptance(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 		// neither the queue's landing nor the lane's is gated, so the queue
 		// is not read for them
 		batches := o.batch == "" && o.lane == "" && a.queueBatches(mainRootOf(repo))
-		opts := preview.AcceptOptions{Batch: o.batch, Lane: o.lane, QueueBatches: batches, WithoutQueueTiers: o.withoutQueueTiers,
+		opts := preview.AcceptOptions{Batch: o.batch, Lane: o.lane, Approval: approves, QueueBatches: batches, WithoutQueueTiers: o.withoutQueueTiers,
 			KlusterOn: klusterOn, ChecksOn: checksOn, WithoutKluster: o.withoutKluster}
 		if batches {
 			// the queue never lands a change to the workflow file, so the
@@ -1822,9 +1832,15 @@ func (a *app) printAccept(acc *accepted) error {
 		case res.OperatorOnly != "":
 			fmt.Fprintln(a.out, res.OperatorOnly)
 		}
-		if res.Remote != nil {
+		for _, w := range res.ApprovalWaits {
+			fmt.Fprintf(a.out, "the lane would pull it once this clears: %s\n", w)
+		}
+		switch {
+		case res.Approves != "":
+			fmt.Fprintf(a.out, "would approve %s for the validating lane %s, which verifies it over main and lands it; the approval merges and moves nothing\n", res.ID, res.Approves)
+		case res.Remote != nil:
 			fmt.Fprintln(a.out, remotePlanLine(res))
-		} else if res.Branch != "" {
+		case res.Branch != "":
 			fmt.Fprintf(a.out, "would merge %s into the main branch and remove its worktree\n", res.Branch)
 		}
 		if res.CommitOnly {
@@ -1913,7 +1929,11 @@ func queuedLine(id string, q *acceptQueued) string {
 		// the approval of a story waiting for the validating lane (ADR-0394 §3)
 		lands := fmt.Sprintf("flai serve pulls it into %s in the order approved while the lane has room, verifies it there over main, and lands it as its approver; nothing merged or moved, flai queue shows it, and flai queue remove %s withdraws it", q.Lane, id)
 		if q.Enqueued {
-			return fmt.Sprintf("approved %s for the validating lane %s%s as %s, and it stays in %s: %s", id, q.Lane, place, q.By, q.approve, lands)
+			line := fmt.Sprintf("approved %s for the validating lane %s%s as %s, and it stays in %s: %s", id, q.Lane, place, q.By, q.approve, lands)
+			for _, w := range q.Waits {
+				line += "\nthe lane pulls it once this clears: " + w
+			}
+			return line
 		}
 		return fmt.Sprintf("%s is approved for the validating lane %s already%s, by %s at %s, and stays in %s: %s", id, q.Lane, place, q.By, q.At.Format(time.RFC3339), q.approve, lands)
 	}

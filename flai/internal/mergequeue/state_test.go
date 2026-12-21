@@ -591,3 +591,48 @@ func TestPreflightLookHoldsTheLanesPullInTheQueuesState(t *testing.T) {
 		t.Fatalf("main clean: may pull %v, hold %+v after %d preflights; want the hold cleared by a second", ok, st.Preflight, runs)
 	}
 }
+
+// ADR-0399, S-1026: under the validating lane the operator's approval of a
+// story whose flai verify has not finished at the head of its branch is kept,
+// with what the lane waits for, and the story stays ineligible, so the lane
+// does not pull it. A verify that failed refuses the approval, as does an
+// unfinished one the enqueue the orchestrator vouches for, and any enqueue in
+// a workflow with no lane.
+func TestUnderTheLaneTheOperatorsApprovalDoesNotWaitForTheVerify(t *testing.T) {
+	repo := runBoard(t, project(t, ""), laneBoard)
+	g := scriptedGit{}
+	missing, _ := story(t, repo, "Missing", []bool{true}, t0.Add(time.Hour))
+	stale, _ := story(t, repo, "Stale", []bool{true}, t0.Add(time.Hour))
+	passed(t, repo, g, stale.ID, "0ld")
+	g.head(stale.ID, "n3w")
+	failed, _ := story(t, repo, "Failed", []bool{true}, t0.Add(time.Hour))
+	if err := verify.SaveReport(repo, verify.Report{Story: failed.ID, Commit: "bad", StoppedAt: "go-test"}); err != nil {
+		t.Fatal(err)
+	}
+	g.head(failed.ID, "bad")
+
+	var refused *Refusal
+	vouch := AddOptions{Verified: "c0ffee", Evidence: "Verdict: pass", Vouch: func(*workitem.Item) error { return nil }}
+	if _, err := AddWith(g, repo, missing.ID, "orchestrator", t1, vouch); !errors.As(err, &refused) || len(refused.Reasons) != 1 || refused.Reasons[0].Kind != KindVerifyMissing {
+		t.Errorf("the orchestrator's approval with no verify: %v; want it refused as %s", err, KindVerifyMissing)
+	}
+	for id, kind := range map[string]string{missing.ID: KindVerifyMissing, stale.ID: KindVerifyStale} {
+		ch, err := Add(g, repo, id, "alex", t1)
+		if err != nil || !ch.Changed || len(ch.Waits) != 1 || ch.Waits[0].Kind != kind {
+			t.Errorf("approve %s: %+v, %v; want it kept, waiting for %s", id, ch, err, kind)
+		}
+	}
+	if _, err := Add(g, repo, failed.ID, "alex", t1); !errors.As(err, &refused) || len(refused.Reasons) != 1 || refused.Reasons[0].Kind != KindVerifyFailed {
+		t.Errorf("approve %s, its verify failed: %v; want it refused as %s", failed.ID, err, KindVerifyFailed)
+	}
+	q := compute(t, g, repo)
+	if len(q.Eligible) != 0 || len(q.Approvals()) != 2 {
+		t.Errorf("eligible %v, approvals %+v; want none eligible and two approved", ids(q.Eligible), q.Approvals())
+	}
+
+	batched := project(t, "")
+	unverified, _ := story(t, batched, "Unverified", []bool{true}, t0.Add(time.Hour))
+	if _, err := Add(g, batched, unverified.ID, "alex", t1); !errors.As(err, &refused) || refused.Reasons[0].Kind != KindVerifyMissing {
+		t.Errorf("enqueue with no lane and no verify: %v; want it refused as %s", err, KindVerifyMissing)
+	}
+}
