@@ -3,12 +3,18 @@ id: T-4351
 type: task
 nature: improvement
 title: Run the analyzer and write its report
-status: backlog
+status: in-progress
 parent: S-1025
 owner: alex
 created: 2026-12-21T06:00:06Z
-updated: 2026-12-21T06:00:06Z
-transitions: []
+updated: 2026-12-21T07:48:29Z
+transitions:
+  - to: ready
+    at: 2026-12-21T07:48:29Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-21T07:48:29Z
+    by: system-flow
 stream: S-1025
 tags: []
 ---

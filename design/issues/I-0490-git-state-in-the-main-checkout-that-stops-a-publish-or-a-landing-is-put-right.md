@@ -3,10 +3,11 @@ id: I-0490
 title: Git state in the main checkout that stops a publish or a landing is put right only in a shell
 class: efficiency
 status: open
-count: 1
+count: 2
+cost: 30m
 first_reported: 2026-12-16T16:26:27Z
-last_reported: 2026-12-16T16:26:27Z
-updated: 2026-12-16T16:26:27Z
+last_reported: 2026-12-20T22:23:59Z
+updated: 2026-12-20T22:23:59Z
 ---
 
 # I-0490 Git state in the main checkout that stops a publish or a landing is put right only in a shell
@@ -19,5 +20,8 @@ Git state in the main checkout that stops a publish or a landing is put right on
 ### 2026-12-16T16:26:27Z
 Story: S-0977.
 When the remote's main moved, a publish is refused until the operator fetches, rebases, and publishes again. When the main checkout holds uncommitted changes, the merge queue holds a story as dirty_main and its panel gives git stash push -- <files> to copy. Changing to pull-request acceptance asks for git push origin main first. The dashboard names the state and the command and can do none of them. Found while listing what the operator still does in a shell (ADR-0385); the cost of one occurrence was not measured.
+
+### 2026-12-20T22:23:59Z
+authstar's main checkout had been on a leftover branch, template-upgrade, since 2026-12-19, holding a replace-all upgrade commit, so S-0114 and S-0120 were sent back and the dashboard's template upgrade failed. Putting the checkout back on main takes the operator's shell: committing flai's uncommitted wip, reverting the commit, fast-forwarding main, and deleting the branch. Neither the dashboard nor flai warns that the main checkout is off main, or offers to put it back. The assistant could not do it either: flai guard allows it only git's reads and a few writes, and its rules leave a clone with local changes to the operator.
 
 ## Remediation

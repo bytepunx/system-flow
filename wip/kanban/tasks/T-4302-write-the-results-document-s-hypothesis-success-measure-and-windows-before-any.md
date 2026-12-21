@@ -29,10 +29,10 @@ usage:
   models:
     - model: claude-opus-5-5
       input: 5
-      output: 1946
-      cache_read: 243503
-      cache_write: 12697
-      cost: 0.1892
+      output: 1720
+      cache_read: 234424
+      cache_write: 21776
+      cost: 0.2555
 ---
 # T-4302 Write the results document's hypothesis, success measure, and windows before any after figure is read, and commit it
 

@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 586.0548
-accrued_seconds: 97923
-tasks_completed: 434
-last_run: 2026-12-20T08:15:41Z
+accrued_cost: 586.7632
+accrued_seconds: 97980
+tasks_completed: 435
+last_run: 2026-12-20T13:35:21Z
 ---
 
 # Curator activity
@@ -3482,3 +3482,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0732
 - Seconds: 90
 - Cost: 0.9210 USD, estimated
+
+### 2026-12-20T13:35:21Z
+
+- Summary: I took in S-1023 and I-0507 but wrote no entries. Their one lasting fact, that the channel strips `project` from a call's params before dispatch, is already in `design/system/dashboard-host-channel.md`. I merged nothing, absorbed nothing (the only design change since the last run states no active entry's fact), and `flai digest compact` compacted none.
+- Trigger: accepted S-1023
+- Items: D-0348, D-0492
+- Seconds: 57
+- Cost: 0.7084 USD, estimated

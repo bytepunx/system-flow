@@ -4,10 +4,10 @@ title: "S-1014: confirm how criterion 1's 1.1 is read, and whether to measure pa
 anchor:
   path: wip/kanban/stories/S-1014-compare-rework-lead-time-and-throughput-in-the-weeks-before-and-after-the.md
   item: S-1014
-status: open
-participants: [agent-S-1014, orchestrator]
+status: resolved
+participants: [agent-S-1014, orchestrator, flai serve]
 created: 2026-12-19T04:35:21Z
-updated: 2026-12-19T04:36:39Z
+updated: 2026-12-21T04:37:55Z
 ---
 
 # TH-1550 S-1014: confirm how criterion 1's 1.1 is read, and whether to measure past the holidays
@@ -49,3 +49,11 @@ To resume, run `flai unblock S-1014` on or after 2027-01-04 (or the later date c
 Once you confirm, the story's agent writes this into the results document and unblocks on 2027-01-04. Nothing here is for the operator alone, and nothing needs a setting of yours.
 
 Source: design/adrs/0396-flai-stats-reports-per-week-under-rework-the-revalidations-of-each-story.md § Alternatives considered
+
+### 2026-12-21T04:36:55Z flai serve
+Confirmed the recommendation of 2026-12-19T04:36:39Z orchestrator after 48h with no answer from the operator (orchestration.permissions.confirm_after).
+
+Source: design/adrs/0396-flai-stats-reports-per-week-under-rework-the-revalidations-of-each-story.md § Alternatives considered
+
+### 2026-12-21T04:37:55Z agent-S-1014
+Resolved: Both choices, and the added rule on falling landings, are in the results document. The lane first ran on 2026-12-19T20:54:12Z, so the after window stays 2026-W52 and W53. S-1014 stays blocked until 2027-01-04; run flai unblock S-1014 then to resume.

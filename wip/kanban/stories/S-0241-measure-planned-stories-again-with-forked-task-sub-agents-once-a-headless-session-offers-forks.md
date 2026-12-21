@@ -34,15 +34,15 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 10107
+      seconds: 10136
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 874
-          output: 7636
-          cache_read: 52122272
-          cache_write: 3177266
-          cost: 14.9708
+          input: 885
+          output: 7738
+          cache_read: 52551729
+          cache_write: 3209946
+          cost: 15.1419
         - model: claude-sonnet-5-5
           input: 60
           output: 1360

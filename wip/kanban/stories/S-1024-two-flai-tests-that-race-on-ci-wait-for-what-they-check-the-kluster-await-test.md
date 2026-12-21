@@ -3,10 +3,10 @@ id: S-1024
 type: story
 nature: remediation
 title: "Two flai tests that race on CI wait for what they check: the kluster Await test's write, and the held MCP start's journal entry"
-status: in-progress
+status: validating
 owner: alex
 created: 2026-12-20T22:00:31Z
-updated: 2026-12-21T07:46:57Z
+updated: 2026-12-21T07:49:51Z
 transitions:
   - to: ready
     at: 2026-12-20T22:07:41Z
@@ -14,8 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-12-20T22:07:47Z
     by: agent-S-1024
+  - to: review
+    at: 2026-12-21T07:47:55Z
+    by: agent-S-1024
+  - to: validating
+    at: 2026-12-21T07:49:51Z
+    by: flai
 blocked:
   - from: 2026-12-20T23:02:17Z
+    until: 2026-12-21T07:47:08Z
     reason: awaiting the operator on TH-1561
 tags: [flai]
 topics: [testing]
@@ -27,7 +34,7 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 3212
+  seconds: 3258
   priced_by: harness
   turns:
     - day: 2026-12-20
@@ -35,19 +42,23 @@ usage:
       test_runs: 2
       hand_edits: 2
       work: 32
+    - day: 2026-12-21
+      ceremony: 1
+      hand_edits: 1
+      work: 6
   subagents:
     - type: general-purpose
       runs: 2
       calls: 37
-      cost: 0.9959
+      cost: 1.1704
       last: 2026-12-20T22:09:18Z
   models:
     - model: claude-opus-5-5
-      input: 160
-      output: 42538
-      cache_read: 9786824
-      cache_write: 509328
-      cost: 6.1827
+      input: 180
+      output: 46055
+      cache_read: 12132349
+      cache_write: 813409
+      cost: 9.1548
   strategic:
     - kind: planner
       seconds: 253
@@ -60,15 +71,21 @@ usage:
           cache_write: 233828
           cost: 3.4629
     - kind: orchestrator
-      seconds: 220
+      seconds: 262
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 53
-          output: 459
-          cache_read: 1725639
-          cache_write: 220566
-          cost: 0.7204
+          input: 65
+          output: 531
+          cache_read: 1990908
+          cache_write: 402477
+          cost: 0.886
+        - model: claude-sonnet-5-5
+          input: 6
+          output: 44
+          cache_read: 49050
+          cache_write: 42514
+          cost: 0.0776
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
@@ -105,7 +122,7 @@ The push of e58208021 failed on GitHub in two places, each because of a test tha
 
 - [x] `TestAwaitWaitsForTheJobToEnd` waits for its goroutine to end, with a done channel or a WaitGroup, before it returns. No `t.Errorf` can then come during cleanup.
 - [x] `TestAStartWhoseMCPServerNeverComesFailsPastTheBound` waits for the failed journal entry, or for the log line written after it, before it counts the entries, and it still asks for exactly one.
-- [ ] Each failure is reproduced on main's test before its fix, and the fixed test passes the same stress run, with `GOMAXPROCS=1 go test -race -count=N -run <test>` beside a pinned CPU load, as D-0492 records. `flai/internal/serve` runs with `-skip '^TestGateway'`.
+- [x] Each failure is reproduced on main's test before its fix, and the fixed test passes the same stress run, with `GOMAXPROCS=1 go test -race -count=N -run <test>` beside a pinned CPU load, as D-0492 records. `flai/internal/serve` runs with `-skip '^TestGateway'`.
 - [x] I-0508 and I-0509 are closed, with what fixed them.
 - [x] `flai test` passes.
 
@@ -121,7 +138,7 @@ The failed runs are 50631999902 (release flai, tag flai/v1.135.1) and 5063200009
 
 ### Criterion 3
 
-Criterion 3 is left unticked, and its waiver asked of the operator, because I-0508 did not reproduce under the stress run it names. Main's `TestAwaitWaitsForTheJobToEnd`, race-built with `GOMAXPROCS=1` and pinned to one CPU, failed 0 times at counts up to 2000, beside 8 or 40 busy loops, at `GOMAXPROCS` 1 and 4, on tmpfs and on ext4. It reproduced only with `go test -overlay` putting a 100 ms sleep between `atomicfile`'s rename and its folder sync: main's test then failed at once with I-0508's error, and the fixed test passed 5 of 5. The fixed test passed the stress run, at count 2000 beside 40 loops, with 0 failures. I-0509 meets the criterion: main's test failed 2 of 100 beside 40 loops, and the fixed test failed 0 of 100. The figures are in T-4348's and T-4349's Notes.
+Criterion 3 is ticked on the operator's word on TH-1561, which accepts the overlay run below as I-0508's reproduction; the operator also recorded a waiver of it. I-0508 did not reproduce under the stress run the criterion names. Main's `TestAwaitWaitsForTheJobToEnd`, race-built with `GOMAXPROCS=1` and pinned to one CPU, failed 0 times at counts up to 2000, beside 8 or 40 busy loops, at `GOMAXPROCS` 1 and 4, on tmpfs and on ext4. It reproduced only with `go test -overlay` putting a 100 ms sleep between `atomicfile`'s rename and its folder sync: main's test then failed at once with I-0508's error, and the fixed test passed 5 of 5. The fixed test passed the stress run, at count 2000 beside 40 loops, with 0 failures. I-0509 meets the criterion: main's test failed 2 of 100 beside 40 loops, and the fixed test failed 0 of 100. The figures are in T-4348's and T-4349's Notes.
 
 ### Planning
 
@@ -145,3 +162,4 @@ Tasks, in two layers:
 
 1. T-4348 (kluster test) and T-4349 (serve test) run together: no `after` between them and no file in common.
 2. T-4350 closes I-0508 and I-0509 after both, quoting each fix and its stress run's figures from their Notes.
+- 2026-12-21T07:49:51Z: moved to validating: approved by orchestrator at 2026-12-21T07:49:13Z; flai serve pulled it into the validating lane validating, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

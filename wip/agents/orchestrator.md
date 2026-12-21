@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2531.8757
-accrued_seconds: 1629506
-tasks_completed: 5847
-last_run: 2026-12-20T13:33:30Z
+accrued_cost: 2535.1149
+accrued_seconds: 1630124
+tasks_completed: 5869
+last_run: 2026-12-21T07:49:39Z
 ---
 
 # Orchestrator activity
@@ -40970,6 +40970,161 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 30
 - Cost: 0.1237 USD, estimated
+
+### 2026-12-20T13:35:13Z
+
+- Summary: Published flai 1.135.0 -> 1.135.1 (tag flai/v1.135.1, pushed) bundling S-1023, under release policy threshold: count 1 at or over threshold 1 (value 37.5 USD/week, value threshold 1000).
+- Items: S-1023
+- Seconds: 18
+- Cost: 0.0986 USD, estimated
+
+### 2026-12-20T13:35:40Z
+
+- Summary: I published flai 1.135.1, which contains S-1023 (the fix for the dashboard's Template upgrade page). The tag `flai/v1.135.1` is pushed.
+- Items: none
+- Seconds: 27
+- Cost: 0.2395 USD, estimated
+
+### 2026-12-20T22:03:41Z
+
+- Summary: Answered TH-1559, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1024
+- Seconds: 17
+- Cost: 0.0829 USD, estimated
+
+### 2026-12-20T22:04:43Z
+
+- Summary: Set S-1024's first cost of delay input, time_lost_per_cycle 10m (the planner's recommendation on TH-1559; backlog story, no epic, no inputs), under plan_backlog_stories; replied and resolved TH-1559. The planner works out the value on its next run.
+- Items: S-1024, TH-1559
+- Seconds: 62
+- Cost: 0.0246 USD, estimated
+
+### 2026-12-20T22:05:11Z
+
+- Summary: I set S-1024's first cost of delay input to `time_lost_per_cycle: 10m`, as its planner recommended on TH-1559. I replied on the thread and resolved it.
+- Items: none
+- Seconds: 28
+- Cost: 0.2874 USD, estimated
+
+### 2026-12-20T22:06:30Z
+
+- Summary: Answered TH-1560, citing design/conventions/work-management.md
+- Items: S-1024
+- Seconds: 26
+- Cost: 0.1699 USD, estimated
+
+### 2026-12-20T22:06:54Z
+
+- Summary: Approved and resolved TH-1560, planner-S-1024's plan for S-1024, under plan_backlog_stories. The plan has 3 tasks in 2 layers, and its touches are exactly the union of its tasks' touches. Forecast 40m, cost of delay value 25/week, WSJF 37.5/h.
+- Items: S-1024
+- Seconds: 24
+- Cost: 0.0722 USD, estimated
+
+### 2026-12-20T22:07:19Z
+
+- Summary: Finalized draft S-1024 under finalize_drafts. flai promote --drafts lists it complete at position 1, WSJF 37.5/h. Its criteria, touches, forecast of 40m, and value of 25/week are consistent.
+- Items: S-1024
+- Seconds: 25
+- Cost: 0.0371 USD, estimated
+
+### 2026-12-20T22:07:46Z
+
+- Summary: Promoted S-1024 to ready under promote_to_ready. It is flai promote --candidates' only candidate, rank 1 at WSJF 37.5/h, and ready was at 1 of 10. Then ran flai order --by wsjf --apply. The order is now S-1024 (37.5/h), then S-0241 (12.5/h).
+- Items: S-1024, S-0241
+- Seconds: 27
+- Cost: 0.1141 USD, estimated
+
+### 2026-12-20T22:08:15Z
+
+- Summary: S-1024 is approved, finalized, promoted to ready, and already being worked: its agent started it and moved it to in-progress.
+- Items: none
+- Seconds: 29
+- Cost: 0.0843 USD, estimated
+
+### 2026-12-20T22:08:52Z
+
+- Summary: planned:S-1024: the planner's plan thread TH-1560 and cost of delay thread TH-1559 are resolved already and S-1024 is in progress, so nothing is owed. ready: applied flai order --by wsjf; the ready column holds only S-0241 (12.5/h), first. promote_candidates lists none (all eleven backlog stories are E-0040 drafts without a value), and in-progress is full at 2 of 2.
+- Items: S-1024, S-0241
+- Seconds: 33
+- Cost: 0.2279 USD, estimated
+
+### 2026-12-20T22:09:19Z
+
+- Summary: I handled both reasons for this run. Neither needed any work beyond re-applying the pull order.
+- Items: none
+- Seconds: 27
+- Cost: 0.1628 USD, estimated
+
+### 2026-12-20T23:02:16Z
+
+- Summary: Recommended an answer on TH-1561, citing design/digest/D-0492-a-remediation-of-a-test-that-fails-only-under-load-reproduces-it-with-go-test.md
+- Items: S-1024
+- Seconds: 35
+- Cost: 0.1626 USD, estimated
+
+### 2026-12-20T23:02:43Z
+
+- Summary: TH-1561 (answer_threads autonomous): posted a recommendation to the operator, because a criterion is the operator's call. Recommended accepting the go test -overlay run as I-0508's reproduction and having S-1024's agent tick criterion 3, as D-0492's precedents allow (S-0795, S-0941). A waiver alone would not let S-1024 land: ADR-0379 item 6 still refuses done while any criterion is unticked. The opener marked the thread operator-only, so flai serve will not confirm it.
+- Items: S-1024
+- Seconds: 27
+- Cost: 0.0000 USD
+
+### 2026-12-20T23:03:13Z
+
+- Summary: S-1024 still needs your decision on criterion 3. It is blocked on TH-1561, and its agent has stopped until you answer.
+- Items: none
+- Seconds: 30
+- Cost: 0.1695 USD, estimated
+
+### 2026-12-21T04:36:55Z
+
+- Summary: flai serve confirmed the orchestrator's recommendation of 2026-12-19T04:36:39Z on TH-1550 after 48h with no answer from the operator (orchestration.permissions.confirm_after)
+- Trigger: orchestration.permissions.confirm_after
+- Items: TH-1550, S-1014
+- Seconds: 0
+- Cost: 0.0000 USD
+
+### 2026-12-21T04:37:45Z
+
+- Summary: TH-1550: flai serve confirmed my recommendation of 2026-12-19 after 48h with no operator answer. S-1014's agent has already written it into the results document: 1.1 read as revalidations_per_landed at most 0.10, after window 2026-W52 and W53, and the rule on falling landings. The window does not move, since S-1015 entered validating on 2026-12-19, before 2026-12-21. No reply owed and nothing changed by me; no policy figure applies. The thread is the agent's, so I leave its resolution to it. S-1014 stays blocked until 2027-01-04.
+- Items: S-1014, TH-1550
+- Seconds: 14
+- Cost: 0.1113 USD, estimated
+
+### 2026-12-21T04:38:47Z
+
+- Summary: TH-1550 is settled. You had not answered after 48 hours, so `flai serve` confirmed my recommendation of 2026-12-19. S-1014's agent has written it into the results document, and I changed nothing in this run except the activity log.
+- Items: none
+- Seconds: 62
+- Cost: 0.2196 USD, estimated
+
+### 2026-12-21T07:47:58Z
+
+- Summary: TH-1561 on S-1024 needed no reply: alex confirmed my recommendation at 2026-12-21T07:47:12Z (the overlay run counts as I-0508's reproduction, D-0492), and agent-S-1024 resolved the thread at 07:47:30Z. S-1024's five criteria are ticked; it is still in progress, and its agent moves it to review once its close-out passes on the rebased branch. Its value is 25 USD a week, its forecast 40m. Changed nothing.
+- Items: S-1024
+- Seconds: 10
+- Cost: 0.0769 USD, estimated
+
+### 2026-12-21T07:48:39Z
+
+- Summary: TH-1561 needed no reply from me. You had confirmed my recommendation at 07:47Z, so the overlay run counts as I-0508's reproduction. S-1024's agent then ticked criterion 3 and resolved the thread.
+- Items: none
+- Seconds: 41
+- Cost: 0.2672 USD, estimated
+
+### 2026-12-21T07:49:15Z
+
+- Summary: Enqueued S-1024 for acceptance at 8498e7aa2, 1st and only story in the queue: its close-out passed at the branch's head and the verifier matched all five criteria to changed files, criterion 3 on the operator's word and waiver on TH-1561. Policy figure: cost of delay value 25 a week, forecast 40m. The validating lane lands it.
+- Items: S-1024
+- Seconds: 32
+- Cost: 0.1663 USD, estimated
+
+### 2026-12-21T07:49:39Z
+
+- Summary: S-1024 is approved and first in the queue at commit `8498e7aa2`. It has not landed yet: the validating lane verifies it over main and lands it.
+- Items: none
+- Seconds: 24
+- Cost: 0.4645 USD, estimated
 
 ## Refusals
 

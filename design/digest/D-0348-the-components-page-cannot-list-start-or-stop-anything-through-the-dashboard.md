@@ -9,7 +9,7 @@ date: 2026-10-21
 status: compacted
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-1023, TH-1555]
 ---
 
 # D-0348 The Components page cannot list, start, or stop anything through the dashboard, because the channel's project key and the components methods' sub-project share the one params field project
