@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.90 - 2026-12-21
+
+- S-1026 When the validation lane is enabled the review page's action button needs to change (patch).
 - S-1026 The validating lane's state is named `validate` in the template's `design/workflows/board.md`, with no title, so its column reads `validate` as every other column reads its state's name, and `wip/kanban/board.md` sets its limit under that name. `validating` stays as its alias: an item, a limit in `wip/kanban/board.md`, and `flai move` that name it still work, and `flai board limit` takes `validate`. `flai upgrade` keeps your project's own `design/workflows/board.md`, and a board whose lane is still named `validating` works as before; the runbook on changing the board says how to rename it (patch, ADR-0301).
 
 ## 1.1.89 - 2026-12-20
