@@ -3,26 +3,51 @@ id: S-1024
 type: story
 nature: remediation
 title: "Two flai tests that race on CI wait for what they check: the kluster Await test's write, and the held MCP start's journal entry"
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-20T22:00:31Z
-updated: 2026-12-20T22:07:45Z
+updated: 2026-12-21T07:46:57Z
 transitions:
   - to: ready
     at: 2026-12-20T22:07:41Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-20T22:07:47Z
+    by: agent-S-1024
+blocked:
+  - from: 2026-12-20T23:02:17Z
+    reason: awaiting the operator on TH-1561
 tags: [flai]
 topics: [testing]
-touches: [flai/internal/kluster/request_test.go, flai/internal/serve/mcpwait_test.go, design/issues/I-0508-testawaitwaitsforthejobtoend-fails-on-ci-when-the-test-ends-before-its.md, design/issues/I-0509-testastartwhosemcpservernevercomesfailspastthebound-reads-the-journal-before.md, design/issues/summary.md]
+touches: [flai/internal/kluster/request_test.go, flai/internal/serve/mcpwait_test.go, design/issues/I-0508-testawaitwaitsforthejobtoend-fails-on-ci-when-the-test-ends-before-its.md, design/issues/I-0509-testastartwhosemcpservernevercomesfailspastthebound-reads-the-journal-before.md, design/issues/summary.md, design/issues/I-0511-issues-a-story-was-made-from-stay-uncommitted-in-the-main-checkout-so-issue.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3212
+  priced_by: harness
+  turns:
+    - day: 2026-12-20
+      ceremony: 1
+      test_runs: 2
+      hand_edits: 2
+      work: 32
+  subagents:
+    - type: general-purpose
+      runs: 2
+      calls: 37
+      cost: 0.9959
+      last: 2026-12-20T22:09:18Z
+  models:
+    - model: claude-opus-5-5
+      input: 160
+      output: 42538
+      cache_read: 9786824
+      cache_write: 509328
+      cost: 6.1827
   strategic:
     - kind: planner
       seconds: 253
@@ -35,15 +60,15 @@ usage:
           cache_write: 233828
           cost: 3.4629
     - kind: orchestrator
-      seconds: 154
+      seconds: 220
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 28
-          output: 267
-          cache_read: 905695
-          cache_write: 139146
-          cost: 0.3867
+          input: 53
+          output: 459
+          cache_read: 1725639
+          cache_write: 220566
+          cost: 0.7204
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
@@ -61,6 +86,11 @@ forecast:
 finalized:
   by: orchestrator
   at: 2026-12-20T22:07:15Z
+waivers:
+  - criterion: "Each failure is reproduced on main's test before its fix, and the fixed test passes the same stress run, with `GOMAXPROCS=1 go test -race -count=N -run <test>` beside a pinned CPU load, as D-0492 records. `flai/internal/serve` runs with `-skip '^TestGateway'`."
+    reason: The failure is not reproduced after the patch even though it wasn't something we could observe in the test runs
+    by: alex
+    at: 2026-12-21T07:46:57Z
 ---
 # S-1024 Two flai tests that race on CI wait for what they check: the kluster Await test's write, and the held MCP start's journal entry
 
@@ -73,11 +103,11 @@ The push of e58208021 failed on GitHub in two places, each because of a test tha
 
 ## Acceptance criteria
 
-- [ ] `TestAwaitWaitsForTheJobToEnd` waits for its goroutine to end, with a done channel or a WaitGroup, before it returns. No `t.Errorf` can then come during cleanup.
-- [ ] `TestAStartWhoseMCPServerNeverComesFailsPastTheBound` waits for the failed journal entry, or for the log line written after it, before it counts the entries, and it still asks for exactly one.
+- [x] `TestAwaitWaitsForTheJobToEnd` waits for its goroutine to end, with a done channel or a WaitGroup, before it returns. No `t.Errorf` can then come during cleanup.
+- [x] `TestAStartWhoseMCPServerNeverComesFailsPastTheBound` waits for the failed journal entry, or for the log line written after it, before it counts the entries, and it still asks for exactly one.
 - [ ] Each failure is reproduced on main's test before its fix, and the fixed test passes the same stress run, with `GOMAXPROCS=1 go test -race -count=N -run <test>` beside a pinned CPU load, as D-0492 records. `flai/internal/serve` runs with `-skip '^TestGateway'`.
-- [ ] I-0508 and I-0509 are closed, with what fixed them.
-- [ ] `flai test` passes.
+- [x] I-0508 and I-0509 are closed, with what fixed them.
+- [x] `flai test` passes.
 
 ## Tasks
 
@@ -88,6 +118,10 @@ The push of e58208021 failed on GitHub in two places, each because of a test tha
 ## Notes
 
 The failed runs are 50631999902 (release flai, tag flai/v1.135.1) and 50632000097 (flai, main). The other jobs passed on the same commit, including the whole suite on macOS. The production code is unchanged: in `startFailed`, writing the run before the journal is not a defect anyone else can see.
+
+### Criterion 3
+
+Criterion 3 is left unticked, and its waiver asked of the operator, because I-0508 did not reproduce under the stress run it names. Main's `TestAwaitWaitsForTheJobToEnd`, race-built with `GOMAXPROCS=1` and pinned to one CPU, failed 0 times at counts up to 2000, beside 8 or 40 busy loops, at `GOMAXPROCS` 1 and 4, on tmpfs and on ext4. It reproduced only with `go test -overlay` putting a 100 ms sleep between `atomicfile`'s rename and its folder sync: main's test then failed at once with I-0508's error, and the fixed test passed 5 of 5. The fixed test passed the stress run, at count 2000 beside 40 loops, with 0 failures. I-0509 meets the criterion: main's test failed 2 of 100 beside 40 loops, and the fixed test failed 0 of 100. The figures are in T-4348's and T-4349's Notes.
 
 ### Planning
 
