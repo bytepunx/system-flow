@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 31
-      output: 7906
-      cache_read: 2082659
-      cache_write: 139631
-      cost: 1.5715
+      input: 22
+      output: 4480
+      cache_read: 2142056
+      cache_write: 71146
+      cost: 1.0282
 ---
 # T-4348 TestAwaitWaitsForTheJobToEnd waits for the goroutine that ends the job before it returns
 

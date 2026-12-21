@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 30
-      output: 7750
-      cache_read: 2041485
-      cache_write: 136871
-      cost: 1.5405
+      input: 22
+      output: 4391
+      cache_read: 2099708
+      cache_write: 69739
+      cost: 1.0079
 ---
 # T-4349 TestAStartWhoseMCPServerNeverComesFailsPastTheBound waits for the failed journal entry before it counts the entries
 

@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 22
-      output: 5660
-      cache_read: 1490942
-      cache_write: 99960
-      cost: 1.125
+      input: 16
+      output: 3207
+      cache_read: 1533463
+      cache_write: 50932
+      cost: 0.7361
 ---
 # T-4350 I-0508 and I-0509 are closed with what fixed them
 

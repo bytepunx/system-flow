@@ -3,10 +3,10 @@ id: S-1024
 type: story
 nature: remediation
 title: "Two flai tests that race on CI wait for what they check: the kluster Await test's write, and the held MCP start's journal entry"
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-20T22:00:31Z
-updated: 2026-12-21T07:50:23Z
+updated: 2026-12-21T08:06:05Z
 transitions:
   - to: ready
     at: 2026-12-20T22:07:41Z
@@ -23,6 +23,15 @@ transitions:
   - to: in-progress
     at: 2026-12-21T07:50:23Z
     by: flai
+  - to: review
+    at: 2026-12-21T08:04:53Z
+    by: agent-S-1024
+  - to: validating
+    at: 2026-12-21T08:05:31Z
+    by: flai
+  - to: done
+    at: 2026-12-21T08:06:05Z
+    by: orchestrator
 blocked:
   - from: 2026-12-20T23:02:17Z
     until: 2026-12-21T07:47:08Z
@@ -37,7 +46,7 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 3258
+  seconds: 4129
   priced_by: harness
   turns:
     - day: 2026-12-20
@@ -48,20 +57,20 @@ usage:
     - day: 2026-12-21
       ceremony: 1
       hand_edits: 1
-      work: 6
+      work: 46
   subagents:
     - type: general-purpose
       runs: 2
       calls: 37
-      cost: 1.1704
+      cost: 0.7658
       last: 2026-12-20T22:09:18Z
   models:
     - model: claude-opus-5-5
-      input: 180
-      output: 46055
-      cache_read: 12132349
-      cache_write: 813409
-      cost: 9.1548
+      input: 262
+      output: 53191
+      cache_read: 25432292
+      cache_write: 844704
+      cost: 12.2082
   strategic:
     - kind: planner
       seconds: 253
@@ -167,3 +176,19 @@ Tasks, in two layers:
 2. T-4350 closes I-0508 and I-0509 after both, quoting each fix and its stress run's figures from their Notes.
 - 2026-12-21T07:49:51Z: moved to validating: approved by orchestrator at 2026-12-21T07:49:13Z; flai serve pulled it into the validating lane validating, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
 - 2026-12-21T07:50:23Z: moved to in-progress: the rebase of story/S-1024 onto main stopped on conflicts in design/issues/I-0508-testawaitwaitsforthejobtoend-fails-on-ci-when-the-test-ends-before-its.md, design/issues/summary.md, which the acceptance of S-1024 by orchestrator cannot settle, so it aborted the rebase; its agent settles it in the worktree and syncs it with flai stream sync S-1024
+- 2026-12-21T08:05:31Z: moved to validating: approved by orchestrator at 2026-12-21T07:49:13Z; flai serve pulled it into the validating lane validating, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 82a9ad09d8a53639b6b16d2b654998e16dd08d44
+- Lane: S-1024-20261221T080532Z
+- Enqueued verified: 8498e7aa2bf59b2cb2967bbc2b294b1429be4626
+- At: 2026-12-21T08:06:05Z
+
+Verdict: pass at 8498e7aa2bf59b2cb2967bbc2b294b1429be4626. The diff meets every criterion. Criterion 3 rests on the operator's word on TH-1561 and their waiver for I-0508, which was reproduced with an overlay rather than under load. The verifier did not rerun the stress runs; their figures are the story agent's.
+
+- 1: flai/internal/kluster/request_test.go
+- 2: flai/internal/serve/mcpwait_test.go
+- 3: design/issues/I-0508-testawaitwaitsforthejobtoend-fails-on-ci-when-the-test-ends-before-its.md, design/issues/I-0509-testastartwhosemcpservernevercomesfailspastthebound-reads-the-journal-before.md
+- 4: design/issues/I-0508-testawaitwaitsforthejobtoend-fails-on-ci-when-the-test-ends-before-its.md, design/issues/I-0509-testastartwhosemcpservernevercomesfailspastthebound-reads-the-journal-before.md, design/issues/summary.md
+- 5: flai/internal/kluster/request_test.go, flai/internal/serve/mcpwait_test.go

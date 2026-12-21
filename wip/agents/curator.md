@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 586.7632
-accrued_seconds: 97980
-tasks_completed: 435
-last_run: 2026-12-20T13:35:21Z
+accrued_cost: 587.8187
+accrued_seconds: 98060
+tasks_completed: 436
+last_run: 2026-12-21T08:01:09Z
 ---
 
 # Curator activity
@@ -3490,3 +3490,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0348, D-0492
 - Seconds: 57
 - Cost: 0.7084 USD, estimated
+
+### 2026-12-21T08:01:09Z
+
+- Summary: I merged TH-1561 into D-0492 (also under `asked_again`) and rewrote D-0780 around its lasting fact, that a `go test -overlay` run can stand in for a race no load reproduces; wrote no new entries, absorbed none, `flai digest compact` compacted none, and S-1025's one decision was only progress.
+- Trigger: accepted S-1025
+- Items: D-0492, D-0581, D-0780
+- Seconds: 80
+- Cost: 1.0555 USD, estimated
