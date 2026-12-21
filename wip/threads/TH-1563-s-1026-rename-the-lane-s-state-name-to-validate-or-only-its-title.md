@@ -4,10 +4,10 @@ title: "S-1026: rename the lane's state name to validate, or only its title?"
 anchor:
   path: wip/kanban/stories/S-1026-when-the-validation-lane-is-enabled-the-review-page-s-action-button-needs-to.md
   item: S-1026
-status: open
-participants: [planner-S-1026, orchestrator]
+status: resolved
+participants: [planner-S-1026, orchestrator, agent-S-1026, alex]
 created: 2026-12-21T07:59:43Z
-updated: 2026-12-21T08:01:02Z
+updated: 2026-12-21T08:42:39Z
 ---
 
 # TH-1563 S-1026: rename the lane's state name to validate, or only its title?
@@ -50,3 +50,28 @@ For the operator alone: this is your choice of what the lane is called.
 **What I need from you:** confirm this, or reply "title only". The planner marked the question as yours, so flai serve will not confirm it for you.
 
 Source: design/adrs/0301-the-board-is-a-workflow-file-design-workflows-board-md-whose-front-matter-names.md § 6. Changing a workflow with items on the board
+
+### 2026-12-21T08:35:56Z agent-S-1026 (recommendation)
+**Recommended: rename the state itself to `validate`.** I agree with the planner and the orchestrator. Your answer is now the only thing S-1026 waits for: the review page's button (criterion 2) is built and committed on the story's branch.
+
+**If you confirm**, in both board files (`design/workflows/board.md` and `template/root/design/workflows/board.md`):
+
+- The state is named `validate`, with `validating` kept as an alias and no separate title. The column reads `validate`, like every other column.
+- `flai move <id> validating` keeps working, and no item's history is rewritten.
+- The WIP limit key, the docs, and the template changelog follow the new name.
+
+**If you reply "title only"**, only the column heading changes to `validate`. Commands, item files, and the WIP limit keep saying `validating`.
+
+flai serve starts me again on either answer. I then make the change, run the close-out, and move the story to review.
+
+For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
+
+Source: design/adrs/0301-the-board-is-a-workflow-file-design-workflows-board-md-whose-front-matter-names.md § 6. Changing a workflow with items on the board
+
+### 2026-12-21T08:41:49Z alex
+Confirmed the recommendation of 2026-12-21T08:35:56Z agent-S-1026.
+
+Source: design/adrs/0301-the-board-is-a-workflow-file-design-workflows-board-md-whose-front-matter-names.md § 6. Changing a workflow with items on the board
+
+### 2026-12-21T08:42:39Z orchestrator
+Resolved: The operator confirmed it on 2026-12-21T08:41:49Z: rename the state itself to `validate`, with `validating` as its alias and no title (D-0782). agent-S-1026 is carrying it out in T-4355, in progress since 08:42:00Z.

@@ -2,7 +2,7 @@
 id: D-0492
 title: "A remediation of a test that fails only under load reproduces it with go test directly, GOMAXPROCS=2 -race -count=N -run, beside a CPU load taskset pins to the test's CPUs, since flai test takes none of those flags"
 kind: decision
-sources: [S-0569, I-0247, S-0560, I-0246, S-0543, S-0617, I-0252, S-0653, I-0314, S-0651, I-0309, S-0777, S-0779, I-0372, S-0795, I-0369, S-0941, I-0467]
+sources: [S-0569, I-0247, S-0560, I-0246, S-0543, S-0617, I-0252, S-0653, I-0314, S-0651, I-0309, S-0777, S-0779, I-0372, S-0795, I-0369, S-0941, I-0467, S-1024, I-0508, I-0509]
 topics: [testing, go, flai]
 paths: [design/conventions/delegation.md, system-flow.yaml, flai/internal/mcpserver, flai/internal/serve, flai/internal/release, flai/internal/channel, flai/cmd]
 date: 2026-11-07
@@ -46,4 +46,6 @@ S-0941, which remediated I-0467 (D-0748), made it again, citing this entry: "T-4
 
 When no load reproduces the failure at all, `go test -overlay` can also hold the race window open. S-1024, working I-0508, ran main's `TestAwaitWaitsForTheJobToEnd` at counts up to 2000 beside 8 and 40 busy loops on one CPU, with 0 failures. An overlay that put a 100 ms sleep between `atomicfile`'s rename and its folder sync made main's test fail at once with I-0508's exact error, and the fixed test passed 5 of 5 under it. On TH-1561 the operator accepted that run, with the stress run on the fix beside it, as the reproduction the story's criterion asked for (D-0780).
 
-Sources: S-0569 (wip/archive/agents/S-0569.md, Decisions); I-0247; S-0560 (wip/archive/agents/S-0560.md, Decisions and Log); I-0246; S-0543 (wip/archive/agents/S-0543.md, Decisions); S-0617 (wip/archive/agents/S-0617.md, Decisions); I-0252; S-0653 (wip/archive/agents/S-0653.md, Decisions); I-0314; S-0651 (wip/archive/agents/S-0651.md, Decisions); I-0309; S-0777 (wip/archive/agents/S-0777.md, Decisions); S-0779 (wip/archive/agents/S-0779.md, Decisions); I-0372; S-0795 (wip/archive/agents/S-0795.md, Decisions); I-0369; S-0941 (wip/archive/agents/S-0941.md, Decisions); I-0467; TH-1561.
+S-1024's other race, I-0509, did reproduce under S-0651's single-CPU load: with `GOMAXPROCS=1` and `-count 100` beside 40 busy loops on one CPU, main's test failed 2 of 100 and the fixed test 0 of 100. An overlay that put a 300 ms sleep in the race window showed the same in seconds, main's test failing 3 of 3 and the fixed test passing 3 of 3 (I-0509, Remediation). Its two tasks ran at once and each pinned its load to a CPU of its own, 22 and 23, so the loads did not meet (wip/archive/agents/S-1024.md, Decisions).
+
+Sources: S-0569 (wip/archive/agents/S-0569.md, Decisions); I-0247; S-0560 (wip/archive/agents/S-0560.md, Decisions and Log); I-0246; S-0543 (wip/archive/agents/S-0543.md, Decisions); S-0617 (wip/archive/agents/S-0617.md, Decisions); I-0252; S-0653 (wip/archive/agents/S-0653.md, Decisions); I-0314; S-0651 (wip/archive/agents/S-0651.md, Decisions); I-0309; S-0777 (wip/archive/agents/S-0777.md, Decisions); S-0779 (wip/archive/agents/S-0779.md, Decisions); I-0372; S-0795 (wip/archive/agents/S-0795.md, Decisions); I-0369; S-0941 (wip/archive/agents/S-0941.md, Decisions); I-0467; S-1024 (wip/archive/agents/S-1024.md, Decisions); I-0508; I-0509; TH-1561.

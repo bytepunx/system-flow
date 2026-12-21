@@ -2,7 +2,7 @@
 id: D-0780
 title: "S-1024: waive criterion 3 for I-0508, which load alone did not reproduce: Recommended: the second answer"
 kind: answer
-sources: [TH-1561, I-0508]
+sources: [TH-1561, I-0508, S-1024]
 topics: [testing, go, flai]
 paths: [flai/internal/kluster/request_test.go, flai/internal/atomicfile, design/issues/I-0508-testawaitwaitsforthejobtoend-fails-on-ci-when-the-test-ends-before-its.md, design/adrs/0379-the-move-to-review-refuses-an-unticked-criterion-the-operator-has-not-waived.md]
 date: 2026-12-21

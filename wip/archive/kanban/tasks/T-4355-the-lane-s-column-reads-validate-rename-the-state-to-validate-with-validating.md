@@ -3,15 +3,47 @@ id: T-4355
 type: task
 nature: remediation
 title: "The lane's column reads validate: rename the state to validate with validating as its alias, or set only its title, as TH-1563 settles"
-status: backlog
+status: done
 parent: S-1026
 owner: alex
 created: 2026-12-21T08:05:25Z
-updated: 2026-12-21T08:05:25Z
-transitions: []
+updated: 2026-12-21T09:02:18Z
+transitions:
+  - to: ready
+    at: 2026-12-21T08:42:00Z
+    by: agent-S-1026
+  - to: in-progress
+    at: 2026-12-21T08:42:00Z
+    by: agent-S-1026
+  - to: done
+    at: 2026-12-21T09:02:18Z
+    by: agent-S-1026
 stream: S-1026
 tags: [workflow, template, lane]
-touches: [design/workflows/board.md, template/root/design/workflows/board.md, wip/kanban/board.md, template/root/wip/kanban/board.md.tmpl, template/CHANGELOG.md, design/system/workflow.md, docs/users/flaiover.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/runbooks/change-the-board.md]
+touches: [design/workflows/board.md, template/root/design/workflows/board.md, wip/kanban/board.md, template/root/wip/kanban/board.md.tmpl, template/CHANGELOG.md, design/system/workflow.md, docs/users/flaiover.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/runbooks/change-the-board.md, flai/internal/workflow/baseline_test.go, flai/internal/workflow/lane_test.go, flai/cmd/lane_template_test.go, flai/cmd/suites_e2e_test.go, design/components/flaiover/src/lib/components/BoardCard.examples.json, design/system/flaiover-dashboard.md, flai/cmd/workflow_e2e_test.go, flai/internal/serve/suites_e2e_test.go, flai/internal/upgrade/upgrade_test.go]
+usage:
+  source: log
+  seconds: 1218
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 26
+      output: 9937
+      cache_read: 1498704
+      cache_write: 81165
+      cost: 1.1479
+  strategic:
+    - kind: orchestrator
+      seconds: 3
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 2
+          output: 15
+          cache_read: 64550
+          cache_write: 22951
+          cost: 0.0325
 ---
 # T-4355 The lane's column reads validate: rename the state to validate with validating as its alias, or set only its title, as TH-1563 settles
 
@@ -39,7 +71,7 @@ Either way:
 
 - Run `flai check --strict` on the main checkout's items with the new board. It must report no item whose status or history names an unknown state.
 - Run the flai tests that read the template's board or this repository's board, such as `flai/internal/workflow` and `flai/internal/upgrade`, and widen this task's touches to any test you change.
-- The merge queue and the lane never land a change to the workflow file (ADR-0301 §7). Say in the story's narrative that the operator lands S-1026 by hand.
+- The story changes the workflow file, so the operator alone approves it, and the lane lands it on that approval (ADR-0394 §4).
 
 Waits for no task.
 

@@ -3,15 +3,47 @@ id: T-4353
 type: task
 nature: remediation
 title: With the validating lane on, accept.preview and the operator's flai accept --dry-run preview a story's approval in review instead of refusing it
-status: backlog
+status: done
 parent: S-1026
 owner: alex
 created: 2026-12-21T08:00:30Z
-updated: 2026-12-21T08:00:30Z
-transitions: []
+updated: 2026-12-21T08:30:21Z
+transitions:
+  - to: ready
+    at: 2026-12-21T08:08:01Z
+    by: agent-S-1026
+  - to: in-progress
+    at: 2026-12-21T08:08:01Z
+    by: agent-S-1026
+  - to: done
+    at: 2026-12-21T08:30:21Z
+    by: agent-S-1026
 stream: S-1026
 tags: [flai, accept, lane]
-touches: [flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flai/cmd/accept.go, flai/cmd/accept_lane_test.go, docs/users/flai-reference.md]
+touches: [flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flai/cmd/accept.go, flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, docs/users/flai-reference.md, design/adrs/0399-the-operator-s-approval-of-a-story-for-the-validating-lane-does-not-wait-for.md, design/adrs/README.md, flai/cmd/accept_approve_test.go, flai/cmd/queue.go, flai/internal/preview/orchestrator.go]
+usage:
+  source: log
+  seconds: 1340
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 5688
+      output: 16320
+      cache_read: 2315987
+      cache_write: 170870
+      cost: 2.1793
+  strategic:
+    - kind: orchestrator
+      seconds: 4
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 2
+          output: 15
+          cache_read: 64551
+          cache_write: 22951
+          cost: 0.0325
 ---
 # T-4353 With the validating lane on, accept.preview and the operator's flai accept --dry-run preview a story's approval in review instead of refusing it
 

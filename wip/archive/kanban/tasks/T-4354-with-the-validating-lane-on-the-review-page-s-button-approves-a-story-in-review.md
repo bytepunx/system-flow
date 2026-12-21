@@ -3,16 +3,48 @@ id: T-4354
 type: task
 nature: remediation
 title: With the validating lane on, the review page's button approves a story in review once the approval preview has no blockers, and says Approve
-status: backlog
+status: done
 parent: S-1026
 owner: alex
 created: 2026-12-21T08:00:44Z
-updated: 2026-12-21T08:00:44Z
-transitions: []
+updated: 2026-12-21T08:33:43Z
+transitions:
+  - to: ready
+    at: 2026-12-21T08:30:49Z
+    by: agent-S-1026
+  - to: in-progress
+    at: 2026-12-21T08:30:49Z
+    by: agent-S-1026
+  - to: done
+    at: 2026-12-21T08:33:43Z
+    by: agent-S-1026
 stream: S-1026
 tags: [flaiover, dashboard, lane]
-touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/issues.ts, docs/users/flaiover.md, design/system/flaiover-dashboard.md]
+touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/issues.ts, docs/users/flaiover.md, design/system/flaiover-dashboard.md, flaiover/src/lib/issues.test.ts]
 after: [T-4353]
+usage:
+  source: log
+  seconds: 174
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 4308
+      output: 12359
+      cache_read: 1753849
+      cache_write: 129396
+      cost: 1.6503
+  strategic:
+    - kind: orchestrator
+      seconds: 3
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 2
+          output: 15
+          cache_read: 64550
+          cache_write: 22951
+          cost: 0.0325
 ---
 # T-4354 With the validating lane on, the review page's button approves a story in review once the approval preview has no blockers, and says Approve
 

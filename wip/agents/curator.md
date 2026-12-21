@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 587.8187
-accrued_seconds: 98060
-tasks_completed: 436
-last_run: 2026-12-21T08:01:09Z
+accrued_cost: 588.8702
+accrued_seconds: 98228
+tasks_completed: 437
+last_run: 2026-12-21T08:09:01Z
 ---
 
 # Curator activity
@@ -3498,3 +3498,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0492, D-0581, D-0780
 - Seconds: 80
 - Cost: 1.0555 USD, estimated
+
+### 2026-12-21T08:09:01Z
+
+- Summary: I wrote one new entry, D-0781 (a story does not copy an issue file still untracked in the main checkout into its worktree, since the acceptance then stops on a rebase conflict), and merged S-1024 into D-0492 and D-0780; I absorbed none, `flai digest compact` compacted none, and S-1024's other two decisions were only progress.
+- Trigger: accepted S-1024
+- Items: D-0492, D-0780, D-0781
+- Seconds: 168
+- Cost: 1.0515 USD, estimated
