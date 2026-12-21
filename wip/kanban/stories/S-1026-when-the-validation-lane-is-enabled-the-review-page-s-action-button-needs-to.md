@@ -6,7 +6,7 @@ title: When the validation lane is enabled the review page's action button needs
 status: in-progress
 owner: alex
 created: 2026-12-21T07:54:22Z
-updated: 2026-12-21T08:05:57Z
+updated: 2026-12-21T08:06:08Z
 transitions:
   - to: ready
     at: 2026-12-21T07:54:23Z
@@ -45,6 +45,12 @@ cost_of_delay:
   value: 37.5
   by: planner-S-1026
   at: 2026-12-21T08:01:14Z
+forecast:
+  duration: 1h30m
+  delivery: 2026-12-21T09:35:00Z
+  basis: "flai forecast's 1h (median 137 s per unit over 123 large remediation stories, size 26 from 24 touches) raised by 30m: the change spans Go and the dashboard with tests in both, and a workflow rename needs flai check over every item's history."
+  by: planner-S-1026
+  at: 2026-12-21T08:06:08Z
 ---
 # S-1026 When the validation lane is enabled the review page's action button needs to change
 

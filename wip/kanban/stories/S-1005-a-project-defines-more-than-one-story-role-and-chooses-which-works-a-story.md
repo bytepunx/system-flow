@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:58Z
-updated: 2026-12-21T07:59:42Z
+updated: 2026-12-21T08:06:06Z
 transitions: []
 tags: [cli, dashboard, template]
 topics: [cli, dashboard, template, go]
@@ -52,10 +52,10 @@ usage:
 draft: true
 forecast:
   duration: 1h30m
-  delivery: 2026-12-21T22:02:00Z
-  basis: "Its own forecast of 1h30m; 11th in the pull order with an in-progress limit of 2, behind S-1014, S-1024, S-0241, S-1026, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003 and S-1004."
+  delivery: 2026-12-21T22:54:00Z
+  basis: "Its own forecast of 1h30m; 10th in the pull order with an in-progress limit of 2, behind S-1014, S-1026, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003 and S-1004."
   by: flai
-  at: 2026-12-21T07:59:42Z
+  at: 2026-12-21T08:06:06Z
 ---
 # S-1005 A project defines more than one story role and chooses which works a story, shown in flai role list, item_get, and the dashboard
 
