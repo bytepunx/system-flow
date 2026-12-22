@@ -1,6 +1,6 @@
 ---
 title: Operators guide
-updated: 2026-12-20
+updated: 2026-12-22
 status: active
 ---
 
@@ -818,6 +818,31 @@ The merger reads each file's three copies, the old template's, the new template'
 **From the dashboard.** The action also lets the dashboard start a session, approve its files, land it on main, and abandon it, through the host methods `upgrade.start`, `upgrade.approve`, `upgrade.finish`, and `upgrade.abandon`, each running its `flai upgrade` command in the main checkout and refused as that command refuses. Turn it on, and a holder of the dashboard token can land a template upgrade on main with its merge commit. The reads, `upgrade.status` and `upgrade.file`, need no host action. Each journal entry of the four is under `template-upgrade`.
 
 **Where to look.** The run is kept in `serve/agents.json` under `roles`, as `merger`; its output is in `serve/agents/<key>-merger-<time>.log`, and what it did and cost in `wip/agents/merger.md`, whose entry is the run's one-line summary of the files it merged and the blocks it left open. `flai hostapi agent.status` shows the run under `roles`. The journal has each start, failure to start, and end under `template-upgrade`, and flai serve's log says once why a session's merger was not started, such as another merger running. While the merger's provider is out of budget, the start waits until the hold ends ([When a provider is out of budget](#when-a-provider-is-out-of-budget-s-0534)).
+
+### The rebase-merge host action: the merger on a story's rebase (S-1027)
+
+A story's rebase onto main can stop on conflicts flai cannot settle: in the story's own `flai stream sync` or `flai task done`, in a rebase and resolve job, in the job a state runs, the validating lane's among them, or in `flai accept`. With `rebase-merge` on, each of them leaves that rebase waiting in the story's worktree and records it as a rebase merge under `.flai-cache/merge/S-nnnn/`, and `flai serve` starts the merger, on your machine, as you, to settle the conflicting paths there ([ADR-0400](../../design/adrs/0400-a-story-s-rebase-that-stops-on-conflicts-flai-cannot-settle-becomes-a-rebase.md)). It is a host action of its own, beside `template-upgrade`, off until you enable it:
+
+```bash
+flai serve enable rebase-merge             # for the project in the working directory; --all-projects for every project
+flai upgrade status --story S-0042         # a story's merge: its round, its files, and what waits
+flai upgrade status --story S-0042 a.go    # one file's blocks, with the merger's note on each
+flai upgrade block --story S-0042 a.go 1 --approve   # settle a block it left open
+flai serve journal                         # every merger started, or that could not be
+flai serve disable rebase-merge            # each place that rebases behaves as before
+```
+
+**Understand what enabling it means.** Each stop that reaches the merger spends what one agent session costs, on the merger's agent (`roles.merger.agent` in `system-flow.yaml` over `agent`) and the harnesses and command you set with `flai serve agent`. `flai serve` starts it once for each stop, a round, and again on each message a block's conversation gains. One merger runs per project at a time, for a template upgrade session or for one story's merge, and it does not count against the in-progress limit. Whoever can move a story's branch so that its rebase conflicts then starts the merger on this host. `flai manifest set roles.merger.agent.enabled false` turns it off while the action stays on.
+
+The merger edits the round's conflicting paths in that story's worktree under `.flai-cache/worktrees/`, and nothing else, never in a `.git` or `.claude` folder or a `.mcp.json`. It records how it settled each block with `flai upgrade resolve --story`, leaves open with a note each block only you can choose for, and answers on a block's conversation with `flai upgrade block --story --say`. It stages, commits, continues, and aborts nothing. `flai guard` holds it to that, narrowing the run to the paths of the story `FLAI_MERGE_STORY` names ([Settings index](settings.md)).
+
+**You settle only what it leaves open.** A file whose blocks are all settled is approved at once, so a file the merger settles whole needs no one. For a block it left open, restore it, approve it as it is, or ask the merger on its conversation to merge it otherwise, with `flai upgrade block --story` ([A story's rebase merge](../users/flai.md#a-storys-rebase-merge)). Once every file is approved, flai stages them, and the story's next sync continues the rebase. The story goes back to in-progress, or stays there, and its agent closes out again over the rebased branch.
+
+**With the action off.** No merge is recorded and no merger runs on a story's rebase. The story's own sync leaves the rebase for its agent to resolve, and the jobs and `flai accept` abort it and send the story back, as before. The same holds while no `flai serve` serves the project or the merger's agent is disabled; each place says why the merger did not take the stop.
+
+**From the dashboard.** The action also lets the dashboard restore a block of a story's merge, approve it as it is, or talk about it on its conversation, through the host method `merge.block`, which runs `flai upgrade block --story` in the main checkout and is journalled under `rebase-merge`. The reads, `merge.status` and `merge.file`, need no host action.
+
+**Where to look.** A run is kept in `serve/agents.json` under `roles`, as `merger`, with `merge` naming the story; its output is in `serve/agents/<key>-merger-<time>.log`, and what it did in `wip/agents/merger.md`. The journal has each start, failure to start, and end under `rebase-merge`. The merge's state is under `.flai-cache/merge/S-nnnn/`, never committed, and a finished one under `.flai-cache/merge/finished/`. If the cache is lost, the rebase still waits in the worktree: `git rebase --abort` there and a fresh sync recover.
 
 ### Strategic agents in a container (S-0509)
 

@@ -1,6 +1,6 @@
 ---
 title: Template repository
-updated: 2026-12-20
+updated: 2026-12-22
 status: active
 topics: [template]
 ---
@@ -179,6 +179,16 @@ A block is named by its file and its number among the file's blocks as `Start` l
 A block whose decision is `merged`, `restored`, or `approved` is settled. `settle` classes each line on disk in its place `settled`, the gold class, in `StatusOf`'s counts, in `flai upgrade status <path>`, and in the host read `upgrade.file`, whatever its class would be otherwise. `StatusOf` counts each file's blocks per decision, and `StartBlocks` gives each block's conversation with its decision, which `flai upgrade status <path>` prints and `upgrade.file` answers. The host write `upgrade.block`, under the `template-upgrade` host action, runs `flai upgrade block` with `{path, block, action, text}`, action `restore`, `approve`, or `say`, with text for `say` alone.
 
 The merger, a built-in role behind the `template-upgrade` host action, merges each session ([strategic-agents.md § The merger](strategic-agents.md#the-merger-s-1018)). `flai serve` starts it once for each session it finds open in `session.json`, in the main checkout, and again when the last message on a block's conversation is not its own. It reads each file's three copies, rewrites the worktree's file so that the project's own changes hold over the new template, and records each block with `Resolve`: `merged` with how it settled it, or `open` with why only the operator can. It answers a block's conversation with `flai upgrade block --say`. `flai guard` holds it to files under `.flai-cache/upgrade/worktree/`, never a `.git` or `.claude` folder or a `.mcp.json` there, to `flai upgrade status` and `resolve`, and to `flai upgrade block` with `--say`. It restores, approves, commits, finishes, and abandons nothing; the operator reviews its merge, approves each file, and finishes.
+
+#### A story's rebase merge on the same model (S-1027)
+
+[ADR-0400](../adrs/0400-a-story-s-rebase-that-stops-on-conflicts-flai-cannot-settle-becomes-a-rebase.md). A story's rebase onto main that stops on conflicts flai cannot settle is kept on the session's model, as a rebase merge. The session code works over a `Store` (`session.go`), the upgrade's or a story's (`RebaseStore` in `rebase.go`), so `Resolve`, `Say`, `Restore`, and `ApproveBlock` serve both, and the commands reach a story's merge with `--story S-nnnn` ([flai-cli.md](flai-cli.md#a-storys-rebase-merge-in-the-sync-the-jobs-and-the-acceptance-s-1027)). The upgrade session and its `session.json` are unchanged.
+
+- **Where it is kept.** `.flai-cache/merge/S-nnnn/` in the main checkout, git-ignored with the cache, holds the merge's `session.json`, each conflicting path's copies under `base/`, `main/`, and `story/`, and the round's conversations under `conversations/`.
+- **What it records.** `RecordRebase` records the story, its worktree, its branch, the commit of main the rebase replays it onto, and the story's commit whose replay stopped. It takes each unmerged path's copies from the stop's index stages: base from stage 1, main from stage 2, the side laid down first and so the template's part, and story from stage 3, the project's part. It writes the three-way merge of each text file into the worktree in place of git's conflict markers, as the session's start merges a file, so a section both sides changed apart holds main's text and opens a conflict block. A binary file is left as git left it, pending. The same stop recorded again changes nothing.
+- **Rounds.** A later stop of the same rebase opens the merge's next round. The earlier round's copies and conversations move under `rounds/<n>/`, and its files and decisions stay in `session.json` under `rounds`. A merge left open by another rebase of the story is finished as `superseded` first.
+- **Approval.** A decision that settles a file's last open block approves the file at once, which the upgrade's store never does (`approvesSettled`). A file whose merge left no block is approved when the stop is recorded. `StageRebase` stages every file with `git add` in the story's worktree once all are approved, and refuses while one is pending, naming it. `Refresh` sends an approved file back to pending when its content in the worktree changed since.
+- **The end.** `FinishRebase` records the outcome, `completed` or `aborted`, and moves the merge under `.flai-cache/merge/finished/S-nnnn/<time>/`.
 
 ## Publishing a template
 

@@ -1,6 +1,6 @@
 ---
 title: Strategic agents
-updated: 2026-12-20
+updated: 2026-12-22
 status: active
 topics: [planning, orchestration, analysis, assistant, template]
 ---
@@ -1351,6 +1351,8 @@ A watch in flai serve (`assistantWatch`) reads the project's `assistant` runs in
 
 The merger carries a project's own changes over the new template in a template upgrade session's worktree, block by block, records how it settled each block, and ends (S-1018, [ADR-0398](../adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md) §4). It is the sixth built-in role, `merger`, verb `merge`. A session is what `flai upgrade start` opens ([template.md](template.md#the-upgrade-session)). Start applies the new template in the worktree as `flai upgrade --replace-all` does and layers nothing back, so each place where the project had changed a file is a block. The merger rewrites the worktree's files so that the project's intent holds over the new template, and leaves to the operator each block only they can settle. The operator reviews its merge, approves each file, and finishes the session. The merger commits, approves, finishes, and abandons nothing, writes no work item or thread, and charges nothing.
 
+The merger also settles a story's rebase onto main that stopped on conflicts flai cannot settle, in the story's worktree, behind a host action of its own ([The merger on a story's rebase merge](#the-merger-on-a-storys-rebase-merge-s-1027)).
+
 ### The merger's role file
 
 Its role file is `design/workflows/roles/merger.md`. flai carries its baseline in `flai/internal/roles/baseline/`, the template ships it, and this repository keeps a copy, as for the assistant ([Its role file](#its-role-file)). The project's copy holds it, or flai's baseline copy when the project lacks one or it does not parse (`roles.Builtin`). `flai upgrade` brings the file to a project that lacks it.
@@ -1433,3 +1435,46 @@ With `FLAI_ROLE=merge`, `flai guard` holds the session's own calls to the merger
 A shell command that writes a file is held to the worktree's folder, as `Edit` and `Write` are ([ADR-0351](../adrs/0351-flai-guard-holds-a-strategic-role-s-shell-command-to-the-folders-its-role-file.md)): a redirection into the worktree passes, and one into `session.json` or the worktree's `.mcp.json` is refused. The shield over `.git`, `.claude`, and `.mcp.json` below a `files` entry holds for every role's file, not only the merger's (`shieldedUnder`). Each refusal ends by telling the merger to edit only files in the worktree, never under `.claude/` or `.mcp.json`, to record each block with `flai upgrade resolve`, or with `--open --note` when only the operator can settle it, to answer a block's conversation with `flai upgrade block --say`, and that restoring and approving a block, and committing, approving, finishing, and abandoning the session, are the operator's, citing the role file and ADR-0398. The guard roots the merger at the project's main checkout even when its session stands in the worktree, a linked worktree with a manifest of its own (`mergersProject`), so the worktree's copy of its role file, which it may edit, never holds it.
 
 The role file names `flai upgrade block` plainly, and the guard holds the merger's call to talking (`saysOnly` in `internal/guard/roles.go`): it passes only with `--say` and its text, with `--json` the one other flag. Any other flag, `--restore` and `--approve` among them, is refused, saying that restoring and approving a block are the operator's. The rule sits beside the merger's other rules rather than as a condition its role file names, since no condition flai implements qualifies `flai upgrade block`, and the merger is the one role that runs it.
+
+### The merger on a story's rebase merge (S-1027)
+
+[ADR-0400](../adrs/0400-a-story-s-rebase-that-stops-on-conflicts-flai-cannot-settle-becomes-a-rebase.md). A story's rebase onto main that stops on conflicts flai cannot settle becomes a rebase merge, which the merger settles in the story's worktree behind the `rebase-merge` host action. The merge is kept on the upgrade session's model, its blocks, decisions, and conversations, under `.flai-cache/merge/S-nnnn/` ([template.md § The upgrade session](template.md#the-upgrade-session)). The merger works it with the upgrade's own commands, `flai upgrade status`, `resolve`, and `block`, each with `--story S-nnnn`.
+
+**What records a merge.** Four places rebase a story's branch: the agent's `flai stream sync` and `task_done`'s sync, the rebase and resolve job, the validating lane's state job, and `flai accept` ([flai-cli.md § A story's rebase merge in the sync, the jobs, and the acceptance](flai-cli.md#a-storys-rebase-merge-in-the-sync-the-jobs-and-the-acceptance-s-1027)). When the rebase stops on paths that the sync's own merges do not settle, each asks `serve.MergerCanRun` (`internal/serve/merger.go`). While it answers yes, the place records the stop with `upgrade.RecordRebase` and leaves the rebase waiting in the worktree, in place of aborting it or leaving it to the agent.
+
+**When the merger can run.** `serve.MergerCanRun` answers yes while all of these hold:
+
+- a flai serve runs on the host and serves the project, read from the state it writes every few seconds;
+- the `rebase-merge` host action is on for the project;
+- the merger's agent can be started: `roles.merger.agent` is not `enabled: false`, and a harness can start it.
+
+A merger already running does not make it answer no: the merge waits its turn. Each no names the reason and what turns it on, such as `flai serve enable rebase-merge`.
+
+**What starts it.** The watch that starts the merger for a template upgrade session, `mergerWatch`, also reads each open merge under `.flai-cache/merge/` (`upgrade.RebaseMerges`) at each look while `rebase-merge` is on.
+
+- **Once per round.** It starts the merger once for each round of a merge. A round is told from another by its story, when its merge started, and its number (`roundKey`). A merger run recorded for the story that started in the round's stop's second or after holds off a second start, so a restart of `flai serve` does not start it again.
+- **Again on a message.** Once started for a round, it starts the merger again for the round's blocks whose conversation awaits it, by the session's rules ([What starts the merger](#what-starts-the-merger)): once per message, and never while a merger runs.
+- **One at a time.** One merger runs per project, for the session or for one story's merge. The watch looks at the session first, then at the stories in the order of their folders, and starts one run at most per look.
+- **The checks.** `mergerCheckFor` refuses a story's start while `rebase-merge` is off and while no merge is open for the story, and for the session's other reasons: a merger running, its agent disabled, or nothing to start it.
+
+**The run.** It is the same role, in the same main checkout, recorded in `serve/agents.json` under `roles` as `merger`, on no item, with `merge` naming the story. It is journalled under `rebase-merge`, which replaces the role file's action for that run; `roles.BuiltinActions` maps both actions to the merger.
+
+- **Its inputs** are the story, its worktree, the round, and the round's conflicting paths, each path not yet approved marked `(pending)` (`mergeInputs`). The role file's start prompt names them in its story case, the one with inputs, and tells the merger to name `--story` on every `flai upgrade` command.
+- **Its environment** adds `FLAI_MERGE_STORY=<story>` beside `FLAI_ROLE=merge`. `roleEnv` refuses the variable to any agent but the merger, and refuses a value that is not a story's ID.
+- **Its work.** For each open block it reads the three copies under `.flai-cache/merge/<story>/`, `base/`, `main/`, and `story/`, and rewrites the section in the worktree's file so that the story's change holds over main. It records the block with `flai upgrade resolve --story S-nnnn <path> <block> --note "<how>"`, or with `--open --note "<why>"` when only the operator can settle it. It answers a block's conversation with `flai upgrade block --story S-nnnn <path> <block> --say "<reply>"`.
+- **What it leaves.** It stages, commits, continues, and aborts nothing, and restores and approves no block.
+
+**The guard.** `flai guard` reads `FLAI_MERGE_STORY` in its hook's environment and reads the story's merge from the main checkout (`mergeScope` in `cmd/guard.go`, `mergeEdit` and `mergeStory` in `internal/guard/roles.go`).
+
+| Run | Passes | Refused |
+|-----|--------|---------|
+| On a story's merge | `Edit` and `Write` on the current round's conflicting paths in that story's worktree; `flai upgrade resolve` and `block` with `--story` naming that story | every other file of the worktree, every other story's worktree, and every file elsewhere, each refusal naming the round's paths; `--story` naming another story, or none; every file, when the merge is not open or cannot be read |
+| On the template upgrade session | as before ([The merger's guard](#the-mergers-guard)) | every file under `.flai-cache/worktrees/`; `flai upgrade resolve` and `block` with `--story` |
+
+Each refusal on a story's run ends by telling the merger to edit only the round's conflicting paths, to record each block with `--story`, that flai stages the files and the story's sync continues the rebase, and to work around nothing, citing ADR-0400.
+
+**The role file.** flai's baseline and the template's `merger.md` name `.flai-cache/worktrees/` in `files` beside `.flai-cache/upgrade/worktree/`, and the guard narrows that folder for each run as above. The file's body has a section of its own for a story's rebase merge. This repository's own copy names `.flai-cache/upgrade/worktree/` alone. A guard older than S-1027's, such as the installed flai's, does not narrow `files`, and with `.flai-cache/worktrees/` there it would let a merger run edit every story's worktree.
+
+**Approval.** A file of a story's merge is approved as soon as none of its blocks is open, by whoever settled its last block: a file the merger settles whole needs no one (approval B). A file whose three-way merge left no block is approved when the stop is recorded. An open block waits for the operator, who restores it, approves it, or asks the merger on its conversation to merge it otherwise. Once every file of the round is approved, the `flai upgrade resolve` or `block` that approved the last one stages them with `git add` in the story's worktree. The story's next `flai stream sync` then continues the rebase, as it continues one the agent resolved and staged ([ADR-0294](../adrs/0294-flai-stream-sync-continues-a-rebase-whose-stop-the-agent-resolved-and-staged.md)). A later stop it cannot settle opens the merge's next round, and the merger is started for it. Once the rebase completes, the sync finishes the merge as `completed` and moves it under `.flai-cache/merge/finished/`.
+
+**The fallback.** While `serve.MergerCanRun` answers no, no merge is recorded and each place keeps its behaviour from before S-1027: the agent's sync leaves the stop for the agent to resolve, and the rebase and resolve job, the lane's state job, and `flai accept` abort the rebase and send the story back. Each says why the merger did not take the stop. A stop that cannot be recorded falls back the same way, and the sync puts git's conflict back in each path first.
