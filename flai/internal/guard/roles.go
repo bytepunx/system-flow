@@ -33,10 +33,26 @@ import (
 const RoleAssist = "assist"
 
 // RoleMerge is the merger's role, as flai serve sets it in FLAI_ROLE when a
-// template upgrade session starts (ADR-0398 §4). Its role file holds it to
-// edits under the session's worktree and to flai upgrade status and resolve,
-// and every refusal tells it how to record a block instead.
+// template upgrade session starts (ADR-0398 §4), or a story's rebase stops
+// on conflicts (ADR-0400 §3). Its role file holds it to edits under the
+// session's worktree and to flai upgrade status and resolve, and every
+// refusal tells it how to record a block instead.
 const RoleMerge = "merge"
+
+// MergeStoryEnv names the story whose rebase merge the merger's run
+// settles, as flai serve sets it beside FLAI_ROLE=merge (ADR-0400 §3); unset
+// for its run on a template upgrade session. With it set, the guard holds
+// the run to the conflicting paths of that story's current round in its
+// worktree, read from the merge in the main checkout, and to --story with
+// that story on flai upgrade resolve and block.
+const MergeStoryEnv = "FLAI_MERGE_STORY"
+
+// StoryWorktrees is the folder below the main checkout that holds the
+// stories' worktrees, one <story>/ each, which the merger's role file names
+// among its files: the guard narrows it to the conflicting paths of the
+// story its run was started for, and refuses it all to its run on a
+// template upgrade session (ADR-0400 §3).
+const StoryWorktrees = ".flai-cache/worktrees"
 
 // DefinedRole says whether role is one a project's role file defines, which
 // the guard holds to the file: neither "", nor the planner's, the
@@ -100,6 +116,7 @@ const (
 	askOperatorOnRole = "Ask the operator with thread_open on the item if it needs doing"
 	tellOperator      = "Tell the operator in your answer what you could not do, and do not work around it"
 	leaveOpen         = "Edit only files in the upgrade session's worktree, never under .claude/ or .mcp.json, and record each block with flai upgrade resolve <path> <block> --note \"<how>\", or, when only the operator can settle it, with --open --note \"<why>\"; answer a block's conversation with flai upgrade block <path> <block> --say \"<reply>\"; restoring and approving a block, and committing, approving, finishing, and abandoning the session, are the operator's, so do not work around it"
+	leaveOpenStory    = "Edit only the round's conflicting paths in %[1]s's worktree, never under .claude/ or .mcp.json, and record each block with flai upgrade resolve --story %[1]s <path> <block> --note \"<how>\", or, when only the operator can settle it, with --open --note \"<why>\"; answer a block's conversation with flai upgrade block --story %[1]s <path> <block> --say \"<reply>\"; restoring and approving a block are the operator's, and flai stages the files and the story's sync continues the rebase, so stage, commit, continue, and abort nothing, and do not work around it"
 	fixesRoleFile     = "Say so in your final summary, for the operator to fix the role file"
 )
 
@@ -269,6 +286,9 @@ func (h held) refused(call, what, why, needs string) Verdict {
 		}
 	case RoleMerge:
 		end, source = leaveOpen, "ADR-0398"
+		if m := h.g.Merge; m != nil {
+			end, source = fmt.Sprintf(leaveOpenStory, m.Story), "ADR-0400"
+		}
 	}
 	if h.file.Path != "" {
 		source = h.file.Path + ", " + source
@@ -502,6 +522,11 @@ func (h held) rules() rules {
 			if why == "" && h.file.Role == RoleMerge && cmd == "upgrade" && sub == "block" && !saysOnly(rest) {
 				return sayOnly, ""
 			}
+			if why == "" && h.file.Role == RoleMerge && cmd == "upgrade" && (sub == "resolve" || sub == "block") {
+				if why := h.mergeStory(sub, rest); why != "" {
+					return why, ""
+				}
+			}
 			if why == noSuchCall && cmd == "formula" && sub == "run" {
 				why = h.formulasOnly(es)
 			}
@@ -527,13 +552,19 @@ const sayOnly = "it may run flai upgrade block only with --say \"<reply>\", and 
 // holds the merger to talking on a block's conversation. It is held here,
 // beside the merger's other rules, rather than as a condition its role file
 // names, since roles.Conditions has none that qualifies flai upgrade block and
-// the merger is the one role that runs it.
+// the merger is the one role that runs it. --story and its story, which
+// select a story's rebase merge (ADR-0400 §8), count as no other flag:
+// mergeStory holds which story they name.
 func saysOnly(rest []string) bool {
 	said := false
 	for i := 0; i < len(rest); i++ {
 		flag, _, valued := strings.Cut(rest[i], "=")
 		switch {
 		case !strings.HasPrefix(flag, "-"), flag == "--json":
+		case flag == "--story":
+			if !valued {
+				i++ // its value is the next word
+			}
 		case flag == "--say":
 			if !valued {
 				i++ // its value is the next word
@@ -544,6 +575,43 @@ func saysOnly(rest []string) bool {
 		}
 	}
 	return said
+}
+
+// mergeStory says why the merger may not run flai upgrade sub, resolve or
+// block, with the words after flai, rest, or "" when it may (ADR-0400 §3):
+// its run on a story's rebase merge names that story with --story, and no
+// other, and its run on a template upgrade session names none.
+func (h held) mergeStory(sub string, rest []string) string {
+	named := storyFlag(rest)
+	switch m := h.g.Merge; {
+	case m == nil && named != "":
+		return fmt.Sprintf("its run merges the template upgrade session, and was not started for %s's rebase merge, so it runs flai upgrade %s without --story", named, sub)
+	case m != nil && workitem.CanonicalID(named) != workitem.CanonicalID(m.Story):
+		return fmt.Sprintf("its run settles %[1]s's rebase merge, so it runs flai upgrade %[2]s with --story %[1]s, and on no other merge", m.Story, sub)
+	}
+	return ""
+}
+
+// storyFlag is the story the words after flai, rest, give --story, as
+// --story <id> or --story=<id>, the last when given twice; "" when they give
+// none.
+func storyFlag(rest []string) string {
+	story := ""
+	for i := 0; i < len(rest); i++ {
+		flag, value, valued := strings.Cut(rest[i], "=")
+		if flag != "--story" {
+			continue
+		}
+		if !valued {
+			if i+1 >= len(rest) {
+				return ""
+			}
+			i++
+			value = rest[i]
+		}
+		story = value
+	}
+	return story
 }
 
 // formulaRunFlags are the flags a role's flai formula run <name> entry lets
@@ -776,7 +844,62 @@ func (h held) edit(file string) string {
 	if dir, ok := h.shieldedUnder(file); ok {
 		return "it edits nothing in a .git or .claude folder, nor a .mcp.json, even under " + dir + "/, which its role file names: those are the operator's"
 	}
+	if h.file.Role == RoleMerge {
+		if why, judged := h.mergeEdit(file); judged {
+			return why
+		}
+	}
 	return h.editable(file)
+}
+
+// mergeEdit says why the merger's role file, as its run narrows it, refuses
+// an edit of file, and whether it judged the file (ADR-0400 §3). Its run on
+// a story's rebase merge edits only the conflicting paths of the merge's
+// current round in that story's worktree, each under StoryWorktrees, and
+// judges every file; its run on a template upgrade session edits no file
+// under StoryWorktrees, and leaves every other file to its files.
+func (h held) mergeEdit(file string) (string, bool) {
+	m := h.g.Merge
+	inWorktrees := h.g.under(StoryWorktrees, file)
+	switch {
+	case m == nil && inWorktrees:
+		return "it edits a story's worktree under " + StoryWorktrees + "/ only in a run flai serve started for that story's rebase merge, and this run merges the template upgrade session", true
+	case m == nil:
+		return "", false
+	case m.Problem != "":
+		return "it edits only the conflicting paths of " + m.Story + "'s rebase merge, and " + m.Problem, true
+	case len(m.Files) == 0:
+		return "it edits only the conflicting paths of " + m.Story + "'s rebase merge, and no file of it could be read", true
+	}
+	if inWorktrees && slices.ContainsFunc(m.Files, func(f string) bool { return h.sameFile(f, file) }) {
+		return "", true
+	}
+	var rels []string
+	for _, f := range m.Files {
+		rel := f
+		if r, err := filepath.Rel(h.g.Root, f); err == nil && filepath.IsLocal(r) {
+			rel = filepath.ToSlash(r)
+		}
+		rels = append(rels, rel)
+	}
+	if inWorktrees && !h.g.under(path.Join(StoryWorktrees, m.Story), file) {
+		return "it edits no story's worktree but " + m.Story + "'s, whose rebase merge its run settles, and there only the round's conflicting paths: " + strings.Join(rels, ", "), true
+	}
+	return "it edits only the conflicting paths of " + m.Story + "'s rebase merge round, in its worktree: " + strings.Join(rels, ", "), true
+}
+
+// sameFile says whether want, an absolute path, and file, as a call names
+// it, from the project's root when it is relative, are the same file: the
+// same clean path, or the same once their links are resolved.
+func (h held) sameFile(want, file string) bool {
+	if h.g.Root == "" || file == "" {
+		return false
+	}
+	if !filepath.IsAbs(file) {
+		file = filepath.Join(h.g.Root, file)
+	}
+	file, want = filepath.Clean(file), filepath.Clean(want)
+	return file == want || resolved(file) == resolved(want)
 }
 
 // shieldedUnder is the folder of a files entry that file lies under, as
@@ -816,7 +939,9 @@ func shielded(rel string) bool {
 
 // folders are the folders the file's files entries name, as edit reads them,
 // with {design} the design folder: those that are the root, leave it, or
-// reach .git, .claude, or the role files' workflows folder left out.
+// reach .git, .claude, or the role files' workflows folder left out, and,
+// for the merger's run on a template upgrade session, StoryWorktrees, which
+// only its run on a story's rebase merge edits in (ADR-0400 §3).
 func (h held) folders() []string {
 	guarded := []string{".git", ".claude", path.Join(h.g.Design, path.Dir(roles.Folder))}
 	var out []string
@@ -828,6 +953,9 @@ func (h held) folders() []string {
 		if dir == "." || !filepath.IsLocal(filepath.FromSlash(dir)) || slices.ContainsFunc(guarded, func(g string) bool {
 			return dir == g || strings.HasPrefix(dir, g+"/") || strings.HasPrefix(g, dir+"/")
 		}) {
+			continue
+		}
+		if h.file.Role == RoleMerge && h.g.Merge == nil && dir == StoryWorktrees {
 			continue
 		}
 		out = append(out, dir)

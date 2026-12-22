@@ -535,6 +535,7 @@ func (a *app) agentConfig(root string) serve.AgentConfig {
 		Curate:           cfg.ActionEnabled(hostapi.ActionCurate, root),
 		Assistant:        cfg.ActionEnabled(hostapi.ActionAssistant, root),
 		TemplateUpgrade:  cfg.ActionEnabled(hostapi.ActionTemplateUpgrade, root),
+		RebaseMerge:      cfg.ActionEnabled(hostapi.ActionRebaseMerge, root),
 		Command:          agent.Command,
 		Harnesses:        hosts,
 		Listed:           cfg.Agent.ProjectHarnesses(root),

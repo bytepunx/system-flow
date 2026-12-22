@@ -81,6 +81,11 @@ type AgentConfig struct {
 	// for the project: flai serve starts the merger for each template
 	// upgrade session, and the operator may ask for a run (ADR-0398 §4).
 	TemplateUpgrade bool
+	// RebaseMerge is whether the rebase-merge host action is enabled for the
+	// project: flai serve starts the merger for each round of a story's
+	// rebase merge, and the places that rebase a story record one while the
+	// merger can run (ADR-0400 §1, §7).
+	RebaseMerge bool
 	// RoleActions are whether each host action that a role the project
 	// defines names in its file is enabled for the project, by action: the
 	// operator may have the role started while its action is (S-0417,
@@ -358,6 +363,12 @@ type AgentRun struct {
 	// Conversation is the conversation with the operator's assistant whose
 	// turn this run is, by its id (ADR-0373 § 4); empty on every other run.
 	Conversation string `json:"conversation,omitempty"`
+	// Merge is the story whose rebase merge a merger run was started to
+	// settle (ADR-0400 §3), journalled under the rebase-merge host action;
+	// empty on its run for a template upgrade session, and on every other
+	// run. Item stays empty, so that the run is still the merger's on no
+	// item.
+	Merge string `json:"merge,omitempty"`
 	// Outcome is set once it has ended; Why says what went wrong, or what it
 	// waits for, and Thread is the question to the operator it ended waiting
 	// on.

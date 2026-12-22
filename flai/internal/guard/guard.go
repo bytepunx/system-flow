@@ -381,6 +381,21 @@ type Guard struct {
 	ProjectScript   func(name string) bool
 	GitDir          func(folder string) (string, error)
 	Folder          func(name string) bool
+	// Merge holds the merger's run on a story's rebase merge to that story's
+	// conflicting paths (ADR-0400 §3); nil for its run on a template upgrade
+	// session, and for every other role.
+	Merge *MergeScope
+}
+
+// MergeScope is what holds the merger's run on a story's rebase merge
+// (ADR-0400 §3): the story, as FLAI_MERGE_STORY names it, and the files of
+// the merge's current round the run may edit, each absolute in the story's
+// worktree, as flai guard reads them from the merge in the main checkout.
+// Problem says why it read none, "" when it read them.
+type MergeScope struct {
+	Story   string
+	Files   []string
+	Problem string
 }
 
 // NoValue are the flags that take no value of each of flai's commands, by the

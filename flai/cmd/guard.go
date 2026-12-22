@@ -16,6 +16,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/guard"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
+	"github.com/bytepunx/system-flow/flai/internal/upgrade"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -513,6 +514,11 @@ func guardFor(root *cobra.Command) guard.Guard {
 		g.Allowed = guard.AllowedIn(os.Getenv(guard.AllowEnv))
 		g.ImportRoots = guard.ImportRootsIn(os.Getenv(guard.ImportRootsEnv))
 	}
+	if story := os.Getenv(guard.MergeStoryEnv); g.Role == guard.RoleMerge && story != "" {
+		// flai serve set it on the merger's run for a story's rebase merge;
+		// guardRole reads the merge's files (ADR-0400 §3)
+		g.Merge = &guard.MergeScope{Story: story, Problem: "its rebase merge was not read, since the project could not be"}
+	}
 	for _, sub := range root.Commands() {
 		g.Commands = append(g.Commands, sub.Name())
 	}
@@ -587,9 +593,10 @@ func (a *app) assistantsProject(g *guard.Guard) (*workitem.Repo, error) {
 // mergersProject is the project whose upgrade session the merger merges: its
 // main checkout, where flai serve starts it, even once it changed to the
 // session's worktree, a linked worktree of the project with a manifest of its
-// own (ADR-0398 §4). Its files entries are read from the main checkout's
-// root, and its role file is the main checkout's, never the worktree's copy,
-// which it edits.
+// own (ADR-0398 §4), or to the worktree of the story whose rebase merge it
+// settles (ADR-0400 §3). Its files entries and the merge are read from the
+// main checkout's root, and its role file is the main checkout's, never the
+// worktree's copy, which it may edit.
 func (a *app) mergersProject() (*workitem.Repo, error) {
 	repo, err := a.guardProject()
 	if err != nil || !repo.IsWorktree() {
@@ -653,6 +660,9 @@ func (a *app) guardRole(g *guard.Guard, root *cobra.Command) {
 	// states, its own workflow file's when it has one (ADR-0307)
 	flow := repo.Flow()
 	g.Root, g.Design, g.Opener, g.Workflow = repo.Root, design, guard.ThreadOpener(repo), &flow
+	if g.Merge != nil {
+		mergeScope(g.Merge, repo.Root)
+	}
 	if g.Role == guard.RoleAnalyze {
 		g.Reports = analysis.Dir(repo.Manifest)
 	}
@@ -685,6 +695,23 @@ func (a *app) guardRole(g *guard.Guard, root *cobra.Command) {
 		why = append(why, fmt.Sprintf("no role file under %s has role %s", roles.Dir(design), g.Role))
 	}
 	g.RoleProblem = strings.Join(why, "; ") + "; run flai check"
+}
+
+// mergeScope reads into m the files of the current round of m.Story's
+// rebase merge in the main checkout at root, each absolute in the story's
+// worktree, which the merger's run may edit (ADR-0400 §3); a merge that is
+// not open, or cannot be read, leaves none, with Problem saying why, so that
+// the run edits no file.
+func mergeScope(m *guard.MergeScope, root string) {
+	rebase, err := upgrade.LoadRebase(root, m.Story)
+	if err != nil {
+		m.Files, m.Problem = nil, fmt.Sprintf("its rebase merge could not be read: %v", err)
+		return
+	}
+	m.Files, m.Problem = nil, ""
+	for _, f := range rebase.Files {
+		m.Files = append(m.Files, filepath.Join(rebase.Worktree, filepath.FromSlash(f.Path)))
+	}
 }
 
 // guardAutoApprove reports whether the operator enabled auto-approve for the

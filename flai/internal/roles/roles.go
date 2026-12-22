@@ -63,7 +63,8 @@ const Orchestrator = "orchestrator"
 const Assistant = "assistant"
 
 // Merger is the template upgrade's merger's role name, which flai serve
-// starts on an upgrade session's worktree (ADR-0398 §4).
+// starts on an upgrade session's worktree (ADR-0398 §4), and on a story's
+// rebase merge in the story's worktree (ADR-0400 §3).
 const Merger = "merger"
 
 var (
@@ -81,8 +82,11 @@ var (
 	Schedules = []string{"planning.schedule", "analysis.schedule", "digest.schedule", "orchestration.schedule"}
 	// BuiltinActions are the built-in roles' host actions, each only its
 	// role's, by role name: the four of ADR-0207, then the assistant's
-	// (ADR-0373), then the merger's (ADR-0398 §4).
-	BuiltinActions = map[string]string{"plan": "planner", "orchestrate": Orchestrator, "analyze": "analyzer", "curate": "curator", "assistant": "assistant", "template-upgrade": Merger}
+	// (ADR-0373), then the merger's two, the template upgrade's (ADR-0398 §4)
+	// and a story's rebase merge's (ADR-0400 §7). The merger's file names
+	// the first as its action; flai serve journals its run on a story's
+	// rebase merge under the second.
+	BuiltinActions = map[string]string{"plan": "planner", "orchestrate": Orchestrator, "analyze": "analyzer", "curate": "curator", "assistant": "assistant", "template-upgrade": Merger, "rebase-merge": Merger}
 	// ReservedActions are host actions that are no role's.
 	ReservedActions = []string{"push", "forge", "auto-publish", "auto-approve", "auto-upgrade", "agent", "dashboard", "checks", "host", "settings", "components", "merge-queue", "formula"}
 	// ReservedNames are the sub-agents' definitions, which no role takes.

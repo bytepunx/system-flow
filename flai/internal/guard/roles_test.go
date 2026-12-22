@@ -912,6 +912,8 @@ func TestTheMergerIsHeldToTheUpgradeWorktreeAndItsRoleFile(t *testing.T) {
 			{"a file of the main checkout", Call{Kind: FileWrite, Name: "Write", Path: filepath.Join(root, "design", "system", "x.md")}, false, "it edits only a file under .flai-cache/upgrade/worktree/"},
 			{"the session's state", Call{Kind: FileWrite, Name: "Write", Path: filepath.Join(root, ".flai-cache", "upgrade", "session.json")}, false, "it edits only a file under .flai-cache/upgrade/worktree/"},
 			{"a way out of the worktree", Call{Kind: FileWrite, Name: "Write", Path: filepath.Join(worktree, "..", "session.json")}, false, "it edits only a file under .flai-cache/upgrade/worktree/"},
+			{"a story's worktree", Call{Kind: FileWrite, Name: "Write", Path: filepath.Join(root, ".flai-cache", "worktrees", "S-0007", "README.md")}, false, "it edits a story's worktree under .flai-cache/worktrees/ only in a run flai serve started for that story's rebase merge"},
+			{"flai upgrade resolve --story", Call{Kind: Shell, Command: "flai upgrade resolve --story S-0007 a.md 1 --note x"}, false, "its run merges the template upgrade session, and was not started for S-0007's rebase merge"},
 			{"flai upgrade resolve", Call{Kind: Shell, Command: "flai upgrade resolve a.md 1 --note x"}, true, ""},
 			{"flai upgrade resolve --open", Call{Kind: Shell, Command: `flai upgrade resolve design/x.md 2 --open --note "both changed it"`}, true, ""},
 			{"flai upgrade status", Call{Kind: Shell, Command: "flai upgrade status"}, true, ""},
@@ -948,6 +950,76 @@ func TestTheMergerIsHeldToTheUpgradeWorktreeAndItsRoleFile(t *testing.T) {
 				t.Errorf("%s (file %v): %+v, want a refusal with %q that says how to record a block", c.name, gr.RoleFile != nil, v, c.want)
 			}
 		}
+	}
+}
+
+// ADR-0400 §3: the merger's run on a story's rebase merge, FLAI_MERGE_STORY
+// set, edits the conflicting paths of that story's round in its worktree
+// alone, never one under a .claude folder there, and is refused every other
+// file of the story's worktree, every other story's worktree, the upgrade
+// session's worktree, and the merge's state; it runs flai upgrade resolve
+// and block with --story and its story alone, block with --say alone, and
+// is refused git's writes, each refusal telling it how to record a block of
+// the story's merge instead. A merge it could not read leaves it no file.
+func TestTheMergerOnAStorysRebaseMergeIsHeldToItsConflictingPaths(t *testing.T) {
+	root := t.TempDir()
+	story := filepath.Join(root, ".flai-cache", "worktrees", "S-0007")
+	other := filepath.Join(root, ".flai-cache", "worktrees", "S-0008")
+	for _, dir := range []string{filepath.Join(story, "flai"), other} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	scope := &MergeScope{Story: "S-0007", Files: []string{filepath.Join(story, "flai", "a.go"), filepath.Join(story, "README.md"), filepath.Join(story, ".claude", "settings.json")}}
+	merger := Guard{Commands: append(slices.Clone(g.Commands), "upgrade"), Role: RoleMerge, Root: root, Design: "design", Agent: "merger", Merge: scope}
+	project := merger
+	project.RoleFile = builtInFile(t, "merger")
+	ends := "record each block with flai upgrade resolve --story S-0007 <path> <block>"
+	for _, gr := range []Guard{merger, project} {
+		for _, c := range []struct {
+			name  string
+			call  Call
+			allow bool
+			want  string
+		}{
+			{"an edit of a conflicting path", Call{Kind: FileWrite, Name: "Edit", Path: filepath.Join(story, "flai", "a.go")}, true, ""},
+			{"a relative write of a conflicting path", Call{Kind: FileWrite, Name: "Write", Path: ".flai-cache/worktrees/S-0007/README.md"}, true, ""},
+			{"a redirect into a conflicting path", Call{Kind: Shell, Command: "cat .flai-cache/merge/S-0007/story/README.md > .flai-cache/worktrees/S-0007/README.md"}, true, ""},
+			{"another story's worktree", Call{Kind: FileWrite, Name: "Write", Path: filepath.Join(other, "README.md")}, false, "it edits no story's worktree but S-0007's, whose rebase merge its run settles, and there only the round's conflicting paths: .flai-cache/worktrees/S-0007/flai/a.go"},
+			{"a file of the story's that does not conflict", Call{Kind: FileWrite, Name: "Edit", Path: filepath.Join(story, "flai", "b.go")}, false, "it edits only the conflicting paths of S-0007's rebase merge round, in its worktree: .flai-cache/worktrees/S-0007/flai/a.go, .flai-cache/worktrees/S-0007/README.md"},
+			{"a conflicting path under .claude", Call{Kind: FileWrite, Name: "Write", Path: filepath.Join(story, ".claude", "settings.json")}, false, "it edits nothing in a .git or .claude folder, nor a .mcp.json, even under .flai-cache/worktrees/"},
+			{"the story's worktree's .git file", Call{Kind: FileWrite, Name: "Write", Path: filepath.Join(story, ".git")}, false, "in a .git or .claude folder"},
+			{"the upgrade session's worktree", Call{Kind: FileWrite, Name: "Write", Path: filepath.Join(root, ".flai-cache", "upgrade", "worktree", "CLAUDE.md")}, false, "it edits only the conflicting paths of S-0007's rebase merge round"},
+			{"the merge's state", Call{Kind: FileWrite, Name: "Write", Path: filepath.Join(root, ".flai-cache", "merge", "S-0007", "session.json")}, false, "it edits only the conflicting paths of S-0007's rebase merge round"},
+			{"a redirect into another story's worktree", Call{Kind: Shell, Command: "echo x > .flai-cache/worktrees/S-0008/README.md"}, false, "this writes .flai-cache/worktrees/S-0008/README.md, and it edits no story's worktree but S-0007's"},
+			{"flai upgrade status --story", Call{Kind: Shell, Command: "flai upgrade status --story S-0007 --json"}, true, ""},
+			{"flai upgrade resolve --story", Call{Kind: Shell, Command: "flai upgrade resolve --story S-0007 flai/a.go 1 --note x"}, true, ""},
+			{"flai upgrade resolve --story= --open", Call{Kind: Shell, Command: `flai upgrade resolve README.md 2 --story=S-0007 --open --note "both changed it"`}, true, ""},
+			{"flai upgrade block --story --say", Call{Kind: Shell, Command: `flai upgrade block --story S-0007 README.md 2 --say "kept the story's line"`}, true, ""},
+			{"flai upgrade block --story= --json --say=", Call{Kind: Shell, Command: `flai upgrade block README.md 2 --story=S-0007 --json --say="kept it"`}, true, ""},
+			{"flai upgrade resolve on another story", Call{Kind: Shell, Command: "flai upgrade resolve --story S-0008 a.md 1 --note x"}, false, "its run settles S-0007's rebase merge, so it runs flai upgrade resolve with --story S-0007, and on no other merge"},
+			{"flai upgrade resolve with no story", Call{Kind: Shell, Command: "flai upgrade resolve a.md 1 --note x"}, false, "so it runs flai upgrade resolve with --story S-0007"},
+			{"flai upgrade block --say with no story", Call{Kind: Shell, Command: "flai upgrade block a.md 1 --say hi"}, false, "so it runs flai upgrade block with --story S-0007"},
+			{"flai upgrade block --story --restore", Call{Kind: Shell, Command: "flai upgrade block --story S-0007 README.md 2 --restore"}, false, "it may run flai upgrade block only with --say"},
+			{"flai upgrade block --story --approve", Call{Kind: Shell, Command: "flai upgrade block --story=S-0007 README.md 2 --approve"}, false, "it may run flai upgrade block only with --say"},
+			{"git add in the story's worktree", Call{Kind: Shell, Command: "git -C .flai-cache/worktrees/S-0007 add README.md"}, false, "cannot run"},
+			{"git rebase --continue", Call{Kind: Shell, Command: "git -C .flai-cache/worktrees/S-0007 rebase --continue"}, false, "cannot run"},
+			{"git commit", Call{Kind: Shell, Command: "git commit -m merged"}, false, "cannot run"},
+		} {
+			c.call.Role = RoleMerge
+			v := Decide(gr, c.call)
+			switch {
+			case c.allow && v.Outcome != Allow:
+				t.Errorf("%s (file %v): refused: %s", c.name, gr.RoleFile != nil, v.Reason)
+			case !c.allow && (v.Outcome != Deny || !strings.Contains(v.Reason, c.want) || !strings.Contains(v.Reason, ends) || !strings.Contains(v.Reason, "ADR-0400).")):
+				t.Errorf("%s (file %v): %+v, want a refusal with %q that says how to record a block of S-0007's merge", c.name, gr.RoleFile != nil, v, c.want)
+			}
+		}
+	}
+	unread := merger
+	unread.Merge = &MergeScope{Story: "S-0007", Problem: "its rebase merge could not be read: no rebase merge is open"}
+	if v := Decide(unread, Call{Role: RoleMerge, Kind: FileWrite, Name: "Edit", Path: filepath.Join(story, "flai", "a.go")}); v.Outcome != Deny || !strings.Contains(v.Reason, "its rebase merge could not be read") {
+		t.Errorf("an edit with the merge unread: %+v", v)
 	}
 }
 

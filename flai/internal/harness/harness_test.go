@@ -3282,7 +3282,7 @@ func TestTheAssistantsTurnIsToldItsRoleAlone(t *testing.T) {
 		{"the assistant was given E-0025; it answers the operator about the whole project, so start its turn with no item", func(r *Request) { r.Item = "E-0025" }},
 		{`only the analyzer takes a focus; start this agent without "risk"`, func(r *Request) { r.Focus = "risk" }},
 		{`only the curator takes a since; start this agent without "2026-10-20"`, func(r *Request) { r.Since = "2026-10-20" }},
-		{"only a role a project defines takes inputs", func(r *Request) { r.Inputs = []Input{{Name: "x", Value: "y"}} }},
+		{"only a role a project defines, and the merger on a story's rebase merge, take inputs", func(r *Request) { r.Inputs = []Input{{Name: "x", Value: "y"}} }},
 		{"only the orchestrator is started for reasons", func(r *Request) { r.Reasons = []string{"asked"} }},
 	} {
 		x := assistReq("hi", nil)
@@ -4159,7 +4159,7 @@ func TestADefinedRoleIsRefusedWhatItsFileDoesNotTake(t *testing.T) {
 	for name, x := range map[string]Request{"story": req(nil), "planner": planReq("E-0016", nil)} {
 		x.Inputs = []Input{{Name: "depth", Value: "thorough"}}
 		for an, ad := range map[string]Adapter{ClaudeCode: claudeCode{}, Command: command{}} {
-			if _, err := ad.Start(x, Host{Program: "run"}); err == nil || !strings.Contains(err.Error(), "only a role a project defines takes inputs") {
+			if _, err := ad.Start(x, Host{Program: "run"}); err == nil || !strings.Contains(err.Error(), "only a role a project defines, and the merger on a story's rebase merge, take inputs") {
 				t.Errorf("%s: a %s with inputs: %v", an, name, err)
 			}
 		}
@@ -4195,6 +4195,44 @@ func TestClaudeCodeStartsTheMerger(t *testing.T) {
 	for _, bad := range []Request{{Role: "merge", Story: "S-0104"}, {Role: "merge", Item: "S-0104"}} {
 		if _, err := roleEnv(bad); err == nil || !strings.Contains(err.Error(), "the merger was given") {
 			t.Errorf("roleEnv(%+v) = %v, want refused", bad, err)
+		}
+	}
+}
+
+// ADR-0400 §3: the merger started for a story's rebase merge is told the
+// story, its worktree, the round, and its conflicting paths as its inputs,
+// which its start prompt names with --story, and its environment names the
+// story to flai guard in FLAI_MERGE_STORY; no other agent is started for a
+// story's merge, and the merger takes inputs only for one.
+func TestClaudeCodeStartsTheMergerOnAStorysRebaseMerge(t *testing.T) {
+	r := Request{Role: "merge", Root: t.TempDir(), Project: "flow", Agent: &manifest.Agent{Harness: ClaudeCode, Model: "claude-opus-5-5"}, Name: "merger", Flai: "/usr/local/bin/flai",
+		MergeStory: "S-0007", Inputs: []Input{{Name: "story", Value: "S-0007"}, {Name: "worktree", Value: ".flai-cache/worktrees/S-0007"}, {Name: "round", Value: "1"}, {Name: "paths", Value: "flai/a.go (pending)"}}}
+	st, err := (claudeCode{}).Start(r, Host{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := st.Argv[2]
+	for _, want := range []string{"You are merger, the merger, started by flai serve on this host because a story's rebase onto main stopped on conflicts", "- story: S-0007\n", "- worktree: .flai-cache/worktrees/S-0007\n", "- paths: flai/a.go (pending)", "flai upgrade resolve --story <story> <path> <block> --note"} {
+		if !strings.Contains(p, want) {
+			t.Errorf("prompt without %q:\n%s", want, p)
+		}
+	}
+	if strings.Contains(p, "a template upgrade session is open") {
+		t.Errorf("the story's prompt names the template upgrade session:\n%s", p)
+	}
+	if want := []string{"FLAI_ROLE=merge", "FLAI_MERGE_STORY=S-0007"}; !slices.Equal(st.Env, want) {
+		t.Errorf("env %q, want %q", st.Env, want)
+	}
+	for _, c := range []struct {
+		r    Request
+		want string
+	}{
+		{Request{Role: "curate", MergeStory: "S-0007"}, "only the merger is started for a story's rebase merge"},
+		{Request{Role: "merge", Inputs: []Input{{Name: "story", Value: "S-0007"}}}, "only a role a project defines, and the merger on a story's rebase merge, take inputs"},
+		{Request{Role: "merge", MergeStory: "S-7; rm"}, "which is not a story's ID"},
+	} {
+		if _, err := roleEnv(c.r); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("roleEnv(%+v) = %v, want %q", c.r, err, c.want)
 		}
 	}
 }

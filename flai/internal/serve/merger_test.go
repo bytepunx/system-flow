@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
@@ -56,11 +57,16 @@ func (lab *agentLab) mergerWatchOf() *mergerWatch {
 	return newMergerWatch(lab.o, Entry{Key: "t", Name: "t", Root: lab.root}, lab.l, &sync.WaitGroup{})
 }
 
-// mergerStarts counts the merger runs started, from the journal.
-func (lab *agentLab) mergerStarts() int {
+// mergerStarts counts the merger runs started for a template upgrade
+// session, from the journal.
+func (lab *agentLab) mergerStarts() int { return lab.mergerStartsUnder(hostapi.ActionTemplateUpgrade) }
+
+// mergerStartsUnder counts the merger runs started under the host action,
+// from the journal.
+func (lab *agentLab) mergerStartsUnder(action string) int {
 	n := 0
 	for _, e := range lab.entries() {
-		if e.Action == hostapi.ActionTemplateUpgrade && e.Outcome == "done" && strings.Contains(e.Detail, "started ") && strings.Contains(e.Detail, "the role merger") {
+		if e.Action == action && e.Outcome == "done" && strings.Contains(e.Detail, "started ") && strings.Contains(e.Detail, "the role merger") {
 			n++
 		}
 	}
@@ -195,7 +201,15 @@ func (lab *agentLab) sessionWith(path string) {
 // file at path, as flai upgrade block --say leaves it.
 func (lab *agentLab) say(path string, n int, author string, at time.Time) {
 	lab.t.Helper()
-	p := filepath.Join(upgrade.StatePath(lab.root), upgrade.ConversationsDir, filepath.FromSlash(path), fmt.Sprintf("%d.jsonl", n))
+	lab.sayIn(upgrade.StatePath(lab.root), path, n, author, at)
+}
+
+// sayIn adds a message by author at at to the conversation on block n of the
+// file at path, in the merge whose state is under dir, as flai upgrade block
+// --say leaves it.
+func (lab *agentLab) sayIn(dir, path string, n int, author string, at time.Time) {
+	lab.t.Helper()
+	p := filepath.Join(dir, upgrade.ConversationsDir, filepath.FromSlash(path), fmt.Sprintf("%d.jsonl", n))
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		lab.t.Fatal(err)
 	}
@@ -338,4 +352,217 @@ func TestMergeStartsTheMergerWhenAsked(t *testing.T) {
 		r := mergerRun(lab.state())
 		return r != nil && r.Ended != ""
 	})
+}
+
+// rebaseLab is a mergerLab with the rebase-merge host action on and the
+// template-upgrade one off.
+func rebaseLab(t *testing.T) *agentLab {
+	t.Helper()
+	lab := mergerLab(t)
+	lab.cfg.TemplateUpgrade, lab.cfg.RebaseMerge = false, true
+	return lab
+}
+
+// openRebase records round of story's rebase merge in the lab's main
+// checkout, as a stop of its rebase leaves it, started at started and
+// stopped at stopped, with each of paths a pending conflicting file.
+func (lab *agentLab) openRebase(story string, round int, started, stopped time.Time, paths ...string) {
+	lab.t.Helper()
+	m := upgrade.RebaseMerge{Story: story, Worktree: filepath.Join(lab.root, ".flai-cache", "worktrees", story), Branch: "story/" + story,
+		Main: "0123abc", Replayed: fmt.Sprintf("feed%03d", round), Round: round, StartedBy: "flai", StartedAt: started.UTC().Format(time.RFC3339),
+		StoppedAt: stopped.UTC().Format(time.RFC3339), Files: []upgrade.File{}}
+	for _, p := range paths {
+		m.Files = append(m.Files, upgrade.File{Path: p, Class: upgrade.Conflict, Status: upgrade.StatusPending})
+	}
+	data, err := json.MarshalIndent(m, "", "  ")
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	dir := upgrade.RebasePath(lab.root, story)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		lab.t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, upgrade.SessionFile), data, 0o644); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// ADR-0400 §3: a round of a story's rebase merge starts the merger once, in
+// the project's main checkout, as the merger in role merge, given the story
+// in FLAI_MERGE_STORY and the merge as its inputs, recorded on no item with
+// the story as its merge and journalled under the rebase-merge action; a
+// look while it runs, a look once it ended, and another flai serve's look,
+// as after a restart, start none for the same round, and the merge's next
+// round starts another.
+func TestARoundOfAStorysRebaseMergeStartsTheMergerOnce(t *testing.T) {
+	lab := rebaseLab(t)
+	clock := &labClock{at: time.Now().UTC().Truncate(time.Second)}
+	lab.l.now = clock.now
+	lab.hold()
+	w := lab.mergerWatchOf()
+	w.look(context.Background())
+	if n := lab.mergerStartsUnder(hostapi.ActionRebaseMerge); n != 0 {
+		t.Fatalf("started %d merger runs with no rebase merge open", n)
+	}
+	started := clock.now()
+	lab.openRebase("S-0007", 1, started, started, "flai/a.go", "README.md")
+	w.look(context.Background())
+	if n := lab.mergerStartsUnder(hostapi.ActionRebaseMerge); n != 1 {
+		t.Fatalf("started %d merger runs for the round, want one", n)
+	}
+	run := mergerRun(lab.state())
+	if run == nil || run.Agent != roles.Merger || run.Role != conventions.RoleMerge || run.RoleName != roles.Merger || run.Action != hostapi.ActionRebaseMerge ||
+		run.Merge != "S-0007" || run.Item != "" || run.Story != "" || run.Trigger != TriggerAsked || run.PID == 0 {
+		t.Fatalf("run = %+v", run)
+	}
+	got := lab.roleGiven(roles.Merger)
+	real, _ := filepath.EvalSymlinks(lab.root)
+	for _, want := range []string{"dir: " + real + "\n", "agent: merger\n", "role: merge\n", "item: unset\n", "story: unset\n", "merge: S-0007\n",
+		`{"name":"story","value":"S-0007"}`, `{"name":"worktree","value":".flai-cache/worktrees/S-0007"}`, `{"name":"round","value":"1"}`,
+		`{"name":"paths","value":"flai/a.go (pending), README.md (pending)"}`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the merger was given\n%s\nwithout %q", got, want)
+		}
+	}
+	w.look(context.Background())
+	if n := lab.mergerStartsUnder(hostapi.ActionRebaseMerge); n != 1 {
+		t.Errorf("a second look while it runs started %d runs in all", n)
+	}
+	lab.release(roles.Merger)
+	lab.mergerEnded()
+	clock.add(5 * time.Second)
+	w.look(context.Background())
+	lab.mergerWatchOf().look(context.Background()) // another flai serve, after a restart
+	if n := lab.mergerStartsUnder(hostapi.ActionRebaseMerge); n != 1 {
+		t.Errorf("the same round started %d runs in all once the first ended", n)
+	}
+	if err := os.Remove(filepath.Join(lab.outDir, "release-"+roles.Merger)); err != nil {
+		t.Fatal(err)
+	}
+	lab.openRebase("S-0007", 2, started, clock.add(5*time.Second), "flai/b.go")
+	w.look(context.Background())
+	if n := lab.mergerStartsUnder(hostapi.ActionRebaseMerge); n != 2 {
+		t.Errorf("the merge's next round started %d runs in all, want two", n)
+	}
+	if n := lab.mergerStarts(); n != 0 {
+		t.Errorf("%d runs journalled under the template-upgrade action", n)
+	}
+	lab.release(roles.Merger)
+	lab.mergerEnded()
+}
+
+// ADR-0400 §3, ADR-0398 §4, §6: once the merger has been started for a
+// round, a message by the merger on a block's conversation asks for no run;
+// the operator's asks for one, once no run is running, and one at most:
+// neither another look once that run has ended without answering it, nor
+// another flai serve's look, starts another. Another story's open round
+// then starts a run for that story.
+func TestAnOperatorMessageOnARebaseBlockStartsTheMergerOnce(t *testing.T) {
+	lab := rebaseLab(t)
+	clock := &labClock{at: time.Now().UTC().Truncate(time.Second)}
+	lab.l.now = clock.now
+	lab.hold()
+	lab.openRebase("S-0007", 1, clock.now(), clock.now(), "flai/a.go")
+	w := lab.mergerWatchOf()
+	w.look(context.Background())
+	if n := lab.mergerStartsUnder(hostapi.ActionRebaseMerge); n != 1 {
+		t.Fatalf("the round started %d merger runs, want one", n)
+	}
+	lab.release(roles.Merger)
+	lab.mergerEnded()
+
+	dir := upgrade.RebasePath(lab.root, "S-0007")
+	lab.sayIn(dir, "flai/a.go", 1, roles.Merger, clock.add(5*time.Second))
+	w.look(context.Background())
+	if n := lab.mergerStartsUnder(hostapi.ActionRebaseMerge); n != 1 {
+		t.Fatalf("a message by the merger started %d runs in all, want none beyond the first", n)
+	}
+
+	lab.sayIn(dir, "flai/a.go", 1, "alex", clock.add(5*time.Second))
+	lab.sayIn(dir, "design/x.md", 2, "alex", clock.now()) // a path the round does not hold
+	if err := os.Remove(filepath.Join(lab.outDir, "release-"+roles.Merger)); err != nil {
+		t.Fatal(err)
+	}
+	clock.add(5 * time.Second)
+	w.look(context.Background())
+	if n := lab.mergerStartsUnder(hostapi.ActionRebaseMerge); n != 2 {
+		t.Fatalf("the operator's message started %d runs in all, want two", n)
+	}
+	if run := mergerRun(lab.state()); run.Merge != "S-0007" {
+		t.Errorf("the run for the message settles %q's merge", run.Merge)
+	}
+	lab.logs.mu.Lock()
+	logged := lab.logs.buf.String()
+	lab.logs.mu.Unlock()
+	if !strings.Contains(logged, `blocks="flai/a.go block 1"`) || !strings.Contains(logged, "story=S-0007") {
+		t.Errorf("the start for the conversation does not name its story and block:\n%s", logged)
+	}
+	lab.release(roles.Merger)
+	lab.mergerEnded()
+	clock.add(5 * time.Second)
+	w.look(context.Background())
+	lab.mergerWatchOf().look(context.Background()) // another flai serve, after a restart
+	if n := lab.mergerStartsUnder(hostapi.ActionRebaseMerge); n != 2 {
+		t.Errorf("the operator's message left unanswered started %d runs in all, want two", n)
+	}
+	lab.openRebase("S-0008", 1, clock.now(), clock.now(), "web/x.ts")
+	w.look(context.Background())
+	if n, run := lab.mergerStartsUnder(hostapi.ActionRebaseMerge), mergerRun(lab.state()); n != 3 || run.Merge != "S-0008" {
+		t.Errorf("another story's round started %d runs in all, the newest for %q; want three, for S-0008", n, run.Merge)
+	}
+	lab.mergerEnded()
+}
+
+// ADR-0400 §1, §6, §7: with the rebase-merge host action off, a round of a
+// story's rebase merge starts no merger, and MergerCanRun says the merger
+// cannot run, and why: no flai serve, a flai serve that serves another
+// project, the action off, or the merger's agent turned off; with flai serve
+// serving the project and the action on, it can, and the open round is
+// merged once the action is turned on.
+func TestTheMergerIsNotStartedOnARebaseMergeWhileRebaseMergeIsOff(t *testing.T) {
+	lab := rebaseLab(t)
+	lab.cfg.RebaseMerge = false
+	lab.openRebase("S-0007", 1, time.Now(), time.Now(), "flai/a.go")
+	w := lab.mergerWatchOf()
+	w.look(context.Background())
+	if n := lab.mergerStartsUnder(hostapi.ActionRebaseMerge); n != 0 || mergerRun(lab.state()) != nil {
+		t.Fatalf("started %d merger runs with the action off", n)
+	}
+	if _, err := mergerCheckFor(lab.o, Entry{Key: "t", Name: "t", Root: lab.root}, "S-0007"); err == nil || !strings.Contains(err.Error(), "flai serve enable rebase-merge") {
+		t.Errorf("the checks with the action off: %v", err)
+	}
+
+	if ok, why := MergerCanRun(lab.o, lab.root); ok || !strings.Contains(why, "flai serve is not running on this host") {
+		t.Errorf("MergerCanRun with no flai serve: %v, %q", ok, why)
+	}
+	serving := func(roots ...string) {
+		st := Status{PID: os.Getpid(), Updated: time.Now().UTC().Format(time.RFC3339), Connections: map[string]channel.State{}}
+		for _, r := range roots {
+			st.Connections[r] = channel.State{}
+		}
+		if err := lab.o.Dir.write(lab.o.Dir.status(), st); err != nil {
+			t.Fatal(err)
+		}
+	}
+	serving(t.TempDir())
+	if ok, why := MergerCanRun(lab.o, lab.root); ok || !strings.Contains(why, "does not serve the project at "+lab.root) {
+		t.Errorf("MergerCanRun under a flai serve of another project: %v, %q", ok, why)
+	}
+	serving(lab.root)
+	if ok, why := MergerCanRun(lab.o, lab.root); ok || why != "the rebase-merge host action is off for this project: flai serve enable rebase-merge" {
+		t.Errorf("MergerCanRun with the action off: %v, %q", ok, why)
+	}
+	lab.cfg.RebaseMerge = true
+	if ok, why := MergerCanRun(lab.o, lab.root); !ok || why != "" {
+		t.Errorf("MergerCanRun with flai serve serving the project and the action on: %v, %q", ok, why)
+	}
+	w.look(context.Background())
+	if n := lab.mergerStartsUnder(hostapi.ActionRebaseMerge); n != 1 {
+		t.Errorf("turning the action on started %d runs for the open round, want one", n)
+	}
+	lab.mergerEnded()
+	lab.manifestAdds("roles:\n  merger:\n    agent:\n      enabled: false\n")
+	if ok, why := MergerCanRun(lab.o, lab.root); ok || !strings.Contains(why, "the merger's agent is turned off: roles.merger.agent.enabled is false") {
+		t.Errorf("MergerCanRun with the merger's agent off: %v, %q", ok, why)
+	}
 }

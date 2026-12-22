@@ -118,7 +118,17 @@ type Request struct {
 	// Inputs are a defined role's run's inputs, in the order given, which
 	// its prompt names (S-0417); none for any other agent. Pilot's start
 	// request carries them, since the checkout it mounts does not (S-0705).
+	// The merger's run on a story's rebase merge takes them too, naming the
+	// story, its worktree, and the round's conflicting paths for its start
+	// prompt (ADR-0400 §3).
 	Inputs []Input `json:"inputs,omitempty"`
+	// MergeStory is the story whose rebase merge the merger's run settles,
+	// checked by the caller (ADR-0400 §3); empty for its run on a template
+	// upgrade session, and for any other agent, which roleEnv refuses one.
+	// Its environment names the story to flai guard in FLAI_MERGE_STORY,
+	// which holds the run to that story's conflicting paths. Never read from
+	// a start request.
+	MergeStory string `json:"-"`
 	// Item is the epic or story the planner plans, or a defined role runs
 	// on, checked by the caller; empty when the agent works a story,
 	// orchestrates, analyzes, or curates, or a defined role runs on none.
@@ -1088,14 +1098,17 @@ func roleEnv(r Request) ([]string, error) {
 	if len(r.Permitted) > 0 && !r.assists() {
 		return nil, fmt.Errorf("only the assistant is told the permissions on in its settings; start this agent without %s", strings.Join(r.Permitted, ", "))
 	}
+	if r.MergeStory != "" && (r.RoleFile != nil || r.Role != conventions.RoleMerge) {
+		return nil, fmt.Errorf("only the merger is started for a story's rebase merge; start this agent without %s", r.MergeStory)
+	}
 	if r.RoleFile != nil {
 		return definedEnv(r)
 	}
 	switch {
 	case r.Role == "" && r.Focus == "" && r.Since == "" && len(r.Inputs) == 0:
 		return nil, nil
-	case len(r.Inputs) > 0:
-		return nil, fmt.Errorf("only a role a project defines takes inputs; start this agent without them")
+	case len(r.Inputs) > 0 && r.MergeStory == "":
+		return nil, fmt.Errorf("only a role a project defines, and the merger on a story's rebase merge, take inputs; start this agent without them")
 	case r.Role != conventions.RoleAnalyze && r.Focus != "":
 		return nil, fmt.Errorf("only the analyzer takes a focus; start this agent without %q", r.Focus)
 	case r.Role != conventions.RoleCurate && r.Since != "":
@@ -1116,9 +1129,15 @@ func roleEnv(r Request) ([]string, error) {
 		}
 		return env, nil
 	case r.Role == conventions.RoleMerge && r.Story != "":
-		return nil, fmt.Errorf("the merger was given story %s to work; it merges the project's template upgrade session and works no story, so start it with none", r.Story)
+		return nil, fmt.Errorf("the merger was given story %s to work; it merges the project's template upgrade session, or a story's rebase merge, and works no story, so start it with none", r.Story)
 	case r.Role == conventions.RoleMerge && r.Item != "":
-		return nil, fmt.Errorf("the merger was given %s; it merges the project's template upgrade session, so start it with no item", r.Item)
+		return nil, fmt.Errorf("the merger was given %s; it merges the project's template upgrade session, or a story's rebase merge, so start it with no item", r.Item)
+	case r.Role == conventions.RoleMerge && r.MergeStory != "" && !mergeStoryID.MatchString(r.MergeStory):
+		return nil, fmt.Errorf("the merger was started for the rebase merge of %q, which is not a story's ID; give one as S-nnnn", r.MergeStory)
+	case r.Role == conventions.RoleMerge && r.MergeStory != "":
+		// guard.MergeStoryEnv, which flai guard reads in the hook's
+		// environment (ADR-0400 §3)
+		return []string{"FLAI_ROLE=" + r.Role, "FLAI_MERGE_STORY=" + r.MergeStory}, nil
 	case r.Role == conventions.RoleMerge:
 		return []string{"FLAI_ROLE=" + r.Role}, nil
 	case !slices.Contains(conventions.StrategicRoles, r.Role):
@@ -1196,6 +1215,10 @@ func definedEnv(r Request) ([]string, error) {
 	}
 	return env, nil
 }
+
+// mergeStoryID is the form of the story a merger's run on a story's rebase
+// merge names, which goes into its environment (ADR-0400 §3).
+var mergeStoryID = regexp.MustCompile(`^S-[0-9]+$`)
 
 // answeredSince asks the agent to read the threads written to since its
 // story was begun, when there are any.

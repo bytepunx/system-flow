@@ -273,7 +273,7 @@ func roleItem(repo *workitem.Repo, f roles.Role, item string) (string, error) {
 // recorded: held is that state, nil when it was not held (spawnGatedWith,
 // S-0534).
 func (l *launcher) role(ctx context.Context, cfg AgentConfig, f roles.Role, item string, agent *manifest.Agent, inputs []harness.Input, trigger string) (started bool, held *Budget) {
-	return l.roleRun(ctx, cfg, f, item, agent, inputs, trigger, false)
+	return l.roleRun(ctx, cfg, f, item, agent, inputs, trigger, false, "")
 }
 
 // roleRun is role, for f a role the project defines, or, with builtin, a
@@ -281,11 +281,13 @@ func (l *launcher) role(ctx context.Context, cfg AgentConfig, f roles.Role, item
 // as the merger is (ADR-0398 §4): the harness is then asked for the built-in
 // role by its verb, given its file as Builtin (builtinFile), so that it runs
 // as its own definition, and the run is recorded, judged, journalled, and
-// logged as a defined role's run is.
-func (l *launcher) roleRun(ctx context.Context, cfg AgentConfig, f roles.Role, item string, agent *manifest.Agent, inputs []harness.Input, trigger string, builtin bool) (started bool, held *Budget) {
+// logged as a defined role's run is. merge is the story whose rebase merge
+// the merger's run settles, which its run records and its harness is given
+// (ADR-0400 §3), "" for every other run.
+func (l *launcher) roleRun(ctx context.Context, cfg AgentConfig, f roles.Role, item string, agent *manifest.Agent, inputs []harness.Input, trigger string, builtin bool, merge string) (started bool, held *Budget) {
 	now := l.now().UTC()
 	run := &AgentRun{Item: item, Agent: harness.RoleAgent(f.Name, item), Role: f.Role, RoleName: f.Name, Action: f.Action,
-		Started: now.Format(time.RFC3339), Session: newSession(), Trigger: trigger}
+		Started: now.Format(time.RFC3339), Session: newSession(), Trigger: trigger, Merge: merge}
 	if agent != nil {
 		run.Model = agent.Model
 	}
@@ -309,7 +311,7 @@ func (l *launcher) roleRun(ctx context.Context, cfg AgentConfig, f roles.Role, i
 		return fail(err)
 	}
 	req := harness.Request{Role: f.Role, Item: item, Inputs: inputs, Root: l.entry.Root, Project: l.entry.Key, Agent: on.agent,
-		Name: run.Agent, Flai: cfg.Flai, Session: run.Session}
+		Name: run.Agent, Flai: cfg.Flai, Session: run.Session, MergeStory: merge}
 	if !builtin {
 		req.RoleFile = &f // a built-in role's file is given by builtinFile
 	}
@@ -319,7 +321,7 @@ func (l *launcher) roleRun(ctx context.Context, cfg AgentConfig, f roles.Role, i
 		// started it, and made again once the wait is over (holdFor, S-0751,
 		// I-0476): no failure is recorded
 		l.holdFor(ctx, run, w, func(ctx context.Context) bool {
-			_, held := l.roleRun(ctx, cfg, f, item, agent, inputs, trigger, builtin)
+			_, held := l.roleRun(ctx, cfg, f, item, agent, inputs, trigger, builtin, merge)
 			return held != nil
 		})
 		return true, nil

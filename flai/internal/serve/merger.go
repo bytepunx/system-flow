@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/harness"
+	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
 	"github.com/bytepunx/system-flow/flai/internal/upgrade"
@@ -57,6 +59,29 @@ import (
 // wip/agents/merger.md, which charges nothing. One merger runs per project
 // at a time. It is no story's agent: the in-progress limit does not count
 // it, and it holds no story back.
+//
+// The same watch starts the merger on a story's rebase merge (ADR-0400 §3),
+// behind the rebase-merge host action: a story's rebase that stopped on
+// conflicts flai could not settle, recorded under .flai-cache/merge/S-nnnn/
+// in the main checkout. It starts the merger once for each round of each
+// open merge, a round told from another by its story, when the merge
+// started, and its number, and again for the blocks of the round whose
+// conversation awaits it, by the template upgrade's rules: once per message,
+// and never while a merger runs. Its run is the same role in the same main
+// checkout, given the story's merge as its inputs, the story, its worktree,
+// the round, and the round's conflicting paths, which its start prompt
+// names, and FLAI_MERGE_STORY, by which flai guard holds it to those paths
+// of that story's worktree. It records the story as Merge and is journalled
+// under the rebase-merge action. A merger run recorded for the story that
+// started in the round's stop's second or after, the newest or one of its
+// role's past runs, holds off a second start for the round, so that a
+// restart of flai serve does not start it again. One merger runs per
+// project at a time, for the session or for one story's merge: the watch
+// looks at the session first, and starts one run at most per look.
+//
+// MergerCanRun is what the places that rebase a story ask before they record
+// a rebase merge (ADR-0400 §1, §6): whether flai serve serves the project,
+// the rebase-merge action is on, and the merger's agent can be started.
 
 // mergerWatchEvery is how often the merger's watch looks for a new session.
 const mergerWatchEvery = 2 * time.Second
@@ -93,81 +118,247 @@ func Merge(ctx context.Context, o Options, e Entry, trigger string) (*AgentRun, 
 // mergerRun is the newest merger run st records, nil before the first.
 func mergerRun(st AgentState) *AgentRun { return st.Roles[roles.Merger][""] }
 
+// mergerRunFor is the newest merger run st records for story's rebase merge,
+// or, for story "", for a template upgrade session: the newest run, else the
+// newest of the merger's past runs that names it as Merge; nil when none
+// does.
+func mergerRunFor(st AgentState, story string) *AgentRun {
+	if run := mergerRun(st); run != nil && run.Merge == story {
+		return run
+	}
+	for _, run := range st.PastRoles[roles.Merger] {
+		if run != nil && run.Merge == story {
+			return run
+		}
+	}
+	return nil
+}
+
 // mergerStart is what the merger is started with once the checks pass: the
-// operator's say, its role file, the session it merges, and its agent.
+// operator's say, its role file, the session it merges or the story's
+// rebase merge it settles, and its agent.
 type mergerStart struct {
 	cfg     AgentConfig
 	file    roles.Role
-	session *upgrade.Session
+	session *upgrade.Session     // the template upgrade session; nil for a story's merge
+	rebase  *upgrade.RebaseMerge // the story's rebase merge; nil for the session
 	agent   *manifest.Agent
 }
 
-// mergerCheck makes the checks before the merger is started in project e,
-// and returns what it is started with. It is refused, as a *Refused, while
-// the template-upgrade host action is off, while no template upgrade session
-// is open, while a merger runs for the project, naming it, while its manifest
-// turns roles.merger.agent off, and when nothing can start it; a session, a
-// project, or a role file that cannot be read is an error.
-func mergerCheck(o Options, e Entry) (mergerStart, error) {
+// mergerCheck makes the checks before the merger is started in project e for
+// its template upgrade session, and returns what it is started with. It is
+// refused, as a *Refused, while the template-upgrade host action is off,
+// while no template upgrade session is open, while a merger runs for the
+// project, naming it, while its manifest turns roles.merger.agent off, and
+// when nothing can start it; a session, a project, or a role file that
+// cannot be read is an error.
+func mergerCheck(o Options, e Entry) (mergerStart, error) { return mergerCheckFor(o, e, "") }
+
+// mergerCheckFor is mergerCheck for story's rebase merge, or, for story "",
+// for the template upgrade session (ADR-0400 §3): for a story it is refused
+// while the rebase-merge host action is off and while no rebase merge is
+// open for the story, and otherwise for the same reasons, and the role file
+// it answers names the rebase-merge action, under which its run is
+// journalled.
+func mergerCheckFor(o Options, e Entry, story string) (mergerStart, error) {
 	var cfg AgentConfig
 	if o.Agent != nil {
 		cfg = o.Agent(e.Root)
 	}
-	if !cfg.TemplateUpgrade {
-		return mergerStart{}, refused("the template-upgrade host action is off for this project: flai serve enable template-upgrade")
-	}
-	s, err := upgrade.Load(e.Root)
-	if errors.Is(err, upgrade.ErrNoSession) {
-		return mergerStart{}, refused("no template upgrade session is open in this project, and the merger merges one: start one with flai upgrade start")
-	}
-	if err != nil {
-		return mergerStart{}, err
+	var ms mergerStart
+	switch {
+	case story == "" && !cfg.TemplateUpgrade:
+		return mergerStart{}, refused("the template-upgrade host action is off for this project: %s", hostapi.EnableCommand(hostapi.ActionTemplateUpgrade))
+	case story == "":
+		s, err := upgrade.Load(e.Root)
+		if errors.Is(err, upgrade.ErrNoSession) {
+			return mergerStart{}, refused("no template upgrade session is open in this project, and the merger merges one: start one with flai upgrade start")
+		}
+		if err != nil {
+			return mergerStart{}, err
+		}
+		ms.session = s
+	case !cfg.RebaseMerge:
+		return mergerStart{}, refused("%s", rebaseMergeOff)
+	default:
+		m, err := upgrade.LoadRebase(e.Root, story)
+		if errors.Is(err, upgrade.ErrNoRebaseMerge) {
+			return mergerStart{}, refused("no rebase merge is open for %s in this project, and the merger settles one: a rebase of %s that stops on conflicts flai cannot settle records one", story, story)
+		}
+		if err != nil {
+			return mergerStart{}, err
+		}
+		ms.rebase = m
 	}
 	if run := mergerRun(o.Dir.AgentStates()[e.Root]); run.running() {
 		return mergerStart{}, refused("the merger is already running for this project (%s, pid %d, started %s; log %s); one merger runs per project at a time", startedBy(run), run.PID, run.Started, run.Log)
 	}
-	repo, err := openRepo(o, e.Root)
+	f, agent, err := mergerAgent(o, e.Root, cfg)
 	if err != nil {
 		return mergerStart{}, err
+	}
+	if ms.rebase != nil {
+		f.Action = hostapi.ActionRebaseMerge
+	}
+	ms.cfg, ms.file, ms.agent = cfg, f, agent
+	return ms, nil
+}
+
+// rebaseMergeOff is the refusal of the merger on a story's rebase merge while
+// the rebase-merge host action is off.
+var rebaseMergeOff = "the rebase-merge host action is off for this project: " + hostapi.EnableCommand(hostapi.ActionRebaseMerge)
+
+// mergerAgent is the merger's role file in the project at root, the
+// project's or the baseline flai carries, and the agent it is started with,
+// cfg's say over roles.merger.agent; refused, as a *Refused, while the
+// manifest turns roles.merger.agent off and when nothing can start it. A
+// project or a role file that cannot be read is an error.
+func mergerAgent(o Options, root string, cfg AgentConfig) (roles.Role, *manifest.Agent, error) {
+	repo, err := openRepo(o, root)
+	if err != nil {
+		return roles.Role{}, nil, err
 	}
 	f, _, err := roles.Builtin(repo.Root, repo.Manifest.Layout["design"], roles.Merger)
 	if err != nil {
-		return mergerStart{}, err
+		return roles.Role{}, nil, err
 	}
 	if err := agentOff("the merger", "roles."+roles.Merger+".agent", repo.Manifest.Roles[roles.Merger].Agent); err != nil {
-		return mergerStart{}, err
+		return roles.Role{}, nil, err
 	}
 	// flai's built-in default when nothing names a harness and no command is
 	// set (ADR-0261)
 	agent := cfg.startAgent(repo.Manifest.RoleAgent(roles.Merger))
 	if err := cfg.refuseUnstartable("the merger", agent); err != nil {
-		return mergerStart{}, err
+		return roles.Role{}, nil, err
 	}
-	return mergerStart{cfg: cfg, file: f, session: s, agent: agent}, nil
+	return f, agent, nil
+}
+
+// MergerCanRun says whether the merger can run now for a story's rebase
+// merge in the project whose main checkout is root, and, when it cannot,
+// why, in words that end with what turns it on (ADR-0400 §1, §6). It cannot
+// while no flai serve runs on this host under o.Dir, or the one that runs
+// does not serve the project, read from the state flai serve writes there
+// every few seconds; while the rebase-merge host action is off for the
+// project, as o.Agent says; while the project's manifest turns
+// roles.merger.agent off; and while nothing can start the merger's agent,
+// such as the command harness with no command set; a project or a role file
+// that cannot be read says so. A merger running now does not keep it from
+// running: the merge waits for its turn. A place that rebases a story
+// records a rebase merge only while it can, and keeps today's behaviour
+// otherwise. Inside flai serve the first check passes, since flai serve
+// writes its own state.
+func MergerCanRun(o Options, root string) (bool, string) {
+	now := time.Now
+	if o.Now != nil {
+		now = o.Now
+	}
+	st, alive := o.Dir.ReadStatus(now())
+	switch {
+	case !alive:
+		return false, "flai serve is not running on this host, and it starts the merger: flai serve start, or flai host start"
+	case !servesRoot(st, root):
+		return false, fmt.Sprintf("the flai serve running on this host (pid %d) does not serve the project at %s, and it starts the merger: flai serve project add %s", st.PID, root, root)
+	}
+	var cfg AgentConfig
+	if o.Agent != nil {
+		cfg = o.Agent(root)
+	}
+	if !cfg.RebaseMerge {
+		return false, rebaseMergeOff
+	}
+	if _, _, err := mergerAgent(o, root, cfg); err != nil {
+		var no *Refused
+		if errors.As(err, &no) {
+			return false, no.Why
+		}
+		return false, "the merger cannot be started: " + err.Error()
+	}
+	return true, ""
+}
+
+// servesRoot says whether the flai serve whose state is st serves the
+// project whose main checkout is root: whether it keeps a connection for
+// it, by root as given or with its links resolved.
+func servesRoot(st Status, root string) bool {
+	if _, ok := st.Connections[root]; ok {
+		return true
+	}
+	real, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return false
+	}
+	for served := range st.Connections {
+		if other, err := filepath.EvalSymlinks(served); err == nil && other == real {
+			return true
+		}
+	}
+	return false
 }
 
 // merge starts the merger as ms says, records the run with trigger, journals
-// it under the template-upgrade action, and says whether it started, as a
-// defined role's start does (roleRun). A start the budget state of its
-// provider holds is not made and nothing is recorded: held is that state.
+// it under its file's action, template-upgrade, or rebase-merge for a
+// story's merge, and says whether it started, as a defined role's start does
+// (roleRun). Its run on a story's merge is given the merge as its inputs and
+// records the story. A start the budget state of its provider holds is not
+// made and nothing is recorded: held is that state.
 func (l *launcher) merge(ctx context.Context, ms mergerStart, trigger string) (started bool, held *Budget) {
-	return l.roleRun(ctx, ms.cfg, ms.file, "", ms.agent, nil, trigger, true)
+	if m := ms.rebase; m != nil {
+		return l.roleRun(ctx, ms.cfg, ms.file, "", ms.agent, mergeInputs(l.entry.Root, m), trigger, true, m.Story)
+	}
+	return l.roleRun(ctx, ms.cfg, ms.file, "", ms.agent, nil, trigger, true, "")
+}
+
+// mergeInputs are the inputs of the merger's run on the rebase merge m in
+// the main checkout at root, which its start prompt names (ADR-0400 §3): the
+// story; its worktree, from root when it lies below it; the round; and the
+// round's conflicting paths, joined by commas, each marked pending until it
+// is approved.
+func mergeInputs(root string, m *upgrade.RebaseMerge) []harness.Input {
+	worktree := m.Worktree
+	if rel, err := filepath.Rel(root, worktree); err == nil && filepath.IsLocal(rel) {
+		worktree = filepath.ToSlash(rel)
+	}
+	paths := make([]string, len(m.Files))
+	for i, f := range m.Files {
+		paths[i] = f.Path
+		if f.Status != upgrade.StatusApproved {
+			paths[i] += " (pending)"
+		}
+	}
+	return []harness.Input{
+		{Name: "story", Value: m.Story},
+		{Name: "worktree", Value: worktree},
+		{Name: "round", Value: strconv.Itoa(m.Round)},
+		{Name: "paths", Value: strings.Join(paths, ", ")},
+	}
 }
 
 // sessionKey tells one template upgrade session from another: its branch
 // and when it started.
 func sessionKey(s *upgrade.Session) string { return s.Branch + " " + s.StartedAt }
 
-// mergedFor reports whether run, the newest merger run, was started for
-// session s: in the second s started or after.
-func mergedFor(run *AgentRun, s *upgrade.Session) bool {
+// roundKey tells one round of a story's rebase merge from another: the
+// story, when its merge started, and the round's number.
+func roundKey(m *upgrade.RebaseMerge) string {
+	return m.Story + " " + m.StartedAt + " round " + strconv.Itoa(m.Round)
+}
+
+// mergedFor reports whether run, the newest merger run for the template
+// upgrade session, was started for session s: in the second s started or
+// after.
+func mergedFor(run *AgentRun, s *upgrade.Session) bool { return startedSince(run, s.StartedAt) }
+
+// startedSince reports whether run was started in the second at, RFC3339,
+// or after; never for no run. Times that do not parse are compared as text.
+func startedSince(run *AgentRun, at string) bool {
 	if run == nil {
 		return false
 	}
 	started, err1 := time.Parse(time.RFC3339, run.Started)
-	opened, err2 := time.Parse(time.RFC3339, s.StartedAt)
+	opened, err2 := time.Parse(time.RFC3339, at)
 	if err1 != nil || err2 != nil {
-		return run.Started >= s.StartedAt
+		return run.Started >= at
 	}
 	return !started.Before(opened.Truncate(time.Second))
 }
@@ -175,7 +366,9 @@ func mergedFor(run *AgentRun, s *upgrade.Session) bool {
 // mergerWatch starts the merger once for each template upgrade session of
 // one served project, and again for the messages on its blocks'
 // conversations that await it, while the template-upgrade host action is
-// on.
+// on; and once for each round of each story's rebase merge, and again for
+// the messages that await it on that round's blocks, while the rebase-merge
+// host action is on.
 type mergerWatch struct {
 	o       Options
 	e       Entry
@@ -187,6 +380,9 @@ type mergerWatch struct {
 	// merged is the session, by sessionKey, the merger was last started
 	// for, or seen started for; "" before the first.
 	merged string
+	// rounds are the rounds of stories' rebase merges, by roundKey, the
+	// merger was started for, or seen started for.
+	rounds map[string]bool
 	// said are the refusals and holds logged, so that each is logged once.
 	said map[string]bool
 	// asked is how many messages each block's conversation held when the
@@ -197,7 +393,7 @@ type mergerWatch struct {
 // newMergerWatch is the merger's watch for project e, starting it with
 // starter, the project's launcher.
 func newMergerWatch(o Options, e Entry, starter *launcher, wg *sync.WaitGroup) *mergerWatch {
-	return &mergerWatch{o: o, e: e, starter: starter, wg: wg, every: mergerWatchEvery, said: map[string]bool{}, asked: map[string]int{}}
+	return &mergerWatch{o: o, e: e, starter: starter, wg: wg, every: mergerWatchEvery, rounds: map[string]bool{}, said: map[string]bool{}, asked: map[string]int{}}
 }
 
 // start looks now and then every few seconds in the background until ctx
@@ -217,81 +413,164 @@ func (w *mergerWatch) start(ctx context.Context) {
 	}()
 }
 
-// look starts the merger for the project's open template upgrade session
-// when the template-upgrade host action is on and the merger has not been
-// started for that session, or, once it has, when a block's conversation
-// awaits it and no merger runs (awaited), unless the checks refuse it, which
-// is logged once and tried again at the next look. A start the budget state
-// holds is logged once and made again at a later look.
+// look starts the merger at most once: for the project's open template
+// upgrade session while the template-upgrade host action is on
+// (lookSession), else for a round of a story's rebase merge while the
+// rebase-merge host action is on (lookRebases).
 func (w *mergerWatch) look(ctx context.Context) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	if w.o.Agent == nil || !w.o.Agent(w.e.Root).TemplateUpgrade {
+	if w.o.Agent == nil {
 		return
 	}
+	cfg := w.o.Agent(w.e.Root)
+	if cfg.TemplateUpgrade && w.lookSession(ctx) {
+		return
+	}
+	if cfg.RebaseMerge {
+		w.lookRebases(ctx)
+	}
+}
+
+// lookSession starts the merger for the project's open template upgrade
+// session when the merger has not been started for that session, or, once
+// it has, when a block's conversation awaits it and no merger runs
+// (awaited), unless the checks refuse it, which is logged once and tried
+// again at the next look, and says whether it started it. A start the
+// budget state holds is logged once and made again at a later look.
+func (w *mergerWatch) lookSession(ctx context.Context) bool {
 	s, err := upgrade.Load(w.e.Root)
 	if errors.Is(err, upgrade.ErrNoSession) {
-		return
+		return false
 	}
 	if err != nil {
 		w.once("template upgrade session not read", "err", err)
-		return
+		return false
 	}
 	key := sessionKey(s)
-	run := mergerRun(w.o.Dir.AgentStates()[w.e.Root])
-	if key != w.merged && mergedFor(run, s) {
+	st := w.o.Dir.AgentStates()[w.e.Root]
+	own := mergerRunFor(st, "")
+	if key != w.merged && mergedFor(own, s) {
 		w.merged = key
 	}
 	var wait []awaiting
 	if key == w.merged {
-		if wait = w.awaited(s, run); len(wait) == 0 {
-			return
+		dir := filepath.Join(upgrade.StatePath(w.e.Root), upgrade.ConversationsDir)
+		holds := func(path string) bool { return s.File(path) != nil }
+		talk := func(path string, n int) ([]upgrade.Message, error) { return upgrade.Conversation(w.e.Root, path, n) }
+		if wait = w.awaited(key, mergerRun(st), own, dir, holds, talk); len(wait) == 0 {
+			return false
 		}
 	}
 	ms, err := mergerCheck(w.o, w.e)
+	if !w.checked(err, "session", key) {
+		return false
+	}
+	if !w.started(ctx, ms, key, wait, "session", key) {
+		return false
+	}
+	w.merged = key
+	return true
+}
+
+// lookRebases starts the merger for the first round of a story's rebase
+// merge, in the order of the stories' folders, that it has not been started
+// for, or, once it has, whose blocks' conversations await it while no
+// merger runs, as lookSession does for the session: a refusal is logged
+// once and the round tried again at the next look, and a start the budget
+// state holds is logged once and made again at a later look. One start at
+// most is made per look.
+func (w *mergerWatch) lookRebases(ctx context.Context) {
+	merges, err := upgrade.RebaseMerges(w.e.Root)
+	if err != nil {
+		w.once("rebase merges not read", "err", err)
+		return
+	}
+	st := w.o.Dir.AgentStates()[w.e.Root]
+	for _, m := range merges {
+		key := roundKey(m)
+		own := mergerRunFor(st, m.Story)
+		if !w.rounds[key] && startedSince(own, m.StoppedAt) {
+			w.rounds[key] = true
+		}
+		var wait []awaiting
+		if w.rounds[key] {
+			store := upgrade.RebaseStore(w.e.Root, m.Story)
+			dir := filepath.Join(upgrade.RebasePath(w.e.Root, m.Story), upgrade.ConversationsDir)
+			holds := func(path string) bool { return m.File(path) != nil }
+			talk := func(path string, n int) ([]upgrade.Message, error) { return upgrade.ConversationIn(store, path, n) }
+			if wait = w.awaited(key, mergerRun(st), own, dir, holds, talk); len(wait) == 0 {
+				continue
+			}
+		}
+		ms, err := mergerCheckFor(w.o, w.e, m.Story)
+		if !w.checked(err, "story", m.Story, "round", m.Round) {
+			continue
+		}
+		if !w.started(ctx, ms, key, wait, "story", m.Story, "round", m.Round) {
+			return
+		}
+		w.rounds[key] = true
+		return
+	}
+}
+
+// checked says whether err, what the checks before a start answered, lets
+// the merger start, logging a refusal or an error once with args.
+func (w *mergerWatch) checked(err error, args ...any) bool {
 	var no *Refused
 	switch {
 	case errors.As(err, &no):
-		w.once("merger not started", "session", key, "reason", no.Why)
-		return
+		w.once("merger not started", append(args, "reason", no.Why)...)
+		return false
 	case err != nil:
-		w.once("merger not started", "session", key, "err", err)
-		return
+		w.once("merger not started", append(args, "err", err)...)
+		return false
 	}
+	return true
+}
+
+// started starts the merger as ms says for the session or round key, and
+// says whether it started: a start the budget state holds is logged once
+// with args. Once started, it notes how many messages each block of wait
+// held, and logs the blocks it was started for when there are any.
+func (w *mergerWatch) started(ctx context.Context, ms mergerStart, key string, wait []awaiting, args ...any) bool {
 	w.starter.mu.Lock()
 	defer w.starter.mu.Unlock()
 	if _, held := w.starter.merge(ctx, ms, TriggerAsked); held != nil {
-		w.starter.heldOnce(w.said, "merger held", *held, "session", key)
-		return
+		w.starter.heldOnce(w.said, "merger held", *held, args...)
+		return false
 	}
-	w.merged = key
 	for _, b := range wait {
 		w.asked[b.key(key)] = b.said
 	}
 	if len(wait) > 0 {
-		w.starter.log("merger started for the blocks whose conversation awaits it", "session", key, "blocks", blocksSaid(wait))
+		w.starter.log("merger started for the blocks whose conversation awaits it", append(args, "blocks", blocksSaid(wait))...)
 	}
+	return true
 }
 
-// awaited are the blocks of session s whose conversation awaits the merger
-// and that the watch has not asked a run for since their last message, when
-// run, the newest merger run, is not running; none while it runs, since the
-// run may answer them, or when the conversations cannot be read, which is
-// logged once.
-func (w *mergerWatch) awaited(s *upgrade.Session, run *AgentRun) []awaiting {
-	if run.running() {
+// awaited are the blocks of the session or round key whose conversation,
+// under dir, awaits the merger and that the watch has not asked a run for
+// since their last message, when latest, the newest merger run, is not
+// running; none while it runs, since the run may answer them, or when the
+// conversations cannot be read, which is logged once. A message awaits the
+// merger when it was said in or after the second own, the newest merger run
+// for the same session or story, started. holds says whether the session or
+// round holds a path, and talk reads a block's conversation.
+func (w *mergerWatch) awaited(key string, latest, own *AgentRun, dir string, holds func(string) bool, talk func(string, int) ([]upgrade.Message, error)) []awaiting {
+	if latest.running() {
 		return nil
 	}
 	since := ""
-	if run != nil {
-		since = run.Started
+	if own != nil {
+		since = own.Started
 	}
-	all, err := awaitingBlocks(w.e.Root, s, since)
+	all, err := awaitingBlocks(dir, since, holds, talk)
 	if err != nil {
-		w.once("template upgrade conversations not read", "session", sessionKey(s), "err", err)
+		w.once("block conversations not read", "merge", key, "err", err)
 		return nil
 	}
-	key := sessionKey(s)
 	var out []awaiting
 	for _, b := range all {
 		if b.said > w.asked[b.key(key)] {
@@ -302,16 +581,16 @@ func (w *mergerWatch) awaited(s *upgrade.Session, run *AgentRun) []awaiting {
 }
 
 // awaiting is a block whose conversation awaits the merger: its file, its
-// number as flai upgrade start left the file, and how many messages its
-// conversation holds.
+// number as flai upgrade start, or the rebase's stop, left the file, and how
+// many messages its conversation holds.
 type awaiting struct {
 	path  string
 	block int
 	said  int
 }
 
-// key is the block's key in session, by sessionKey, and its file and
-// number.
+// key is the block's key in the session or round, by sessionKey or
+// roundKey, and its file and number.
 func (b awaiting) key(session string) string {
 	return fmt.Sprintf("%s\x00%s\x00%d", session, b.path, b.block)
 }
@@ -326,14 +605,14 @@ func blocksSaid(bs []awaiting) string {
 	return strings.Join(out, ", ")
 }
 
-// awaitingBlocks are the blocks of session s, in the main checkout at root,
-// whose conversation's last message is not the merger's and was said in or
-// after the second since, when the newest merger run started ("" for none),
-// sorted by path and block. A conversation of a path the session does not
-// hold, or whose file is not named <n>.jsonl, is passed over; one that
-// cannot be read is an error.
-func awaitingBlocks(root string, s *upgrade.Session, since string) ([]awaiting, error) {
-	dir := filepath.Join(upgrade.StatePath(root), upgrade.ConversationsDir)
+// awaitingBlocks are the blocks whose conversations lie under dir, one
+// <path>/<n>.jsonl each, whose last message is not the merger's and was
+// said in or after the second since, when the newest merger run for the
+// same session or story started ("" for none), sorted by path and block. A
+// conversation of a path holds says the session or round does not hold, or
+// whose file is not named <n>.jsonl, is passed over; one that talk cannot
+// read is an error.
+func awaitingBlocks(dir, since string, holds func(string) bool, talk func(string, int) ([]upgrade.Message, error)) ([]awaiting, error) {
 	var out []awaiting
 	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
 		if errors.Is(err, fs.ErrNotExist) && p == dir {
@@ -351,20 +630,20 @@ func awaitingBlocks(root string, s *upgrade.Session, since string) ([]awaiting, 
 			return err
 		}
 		path := filepath.ToSlash(rel)
-		if s.File(path) == nil {
+		if !holds(path) {
 			return nil
 		}
-		talk, err := upgrade.Conversation(root, path, n)
-		if err != nil || len(talk) == 0 {
+		msgs, err := talk(path, n)
+		if err != nil || len(msgs) == 0 {
 			return err
 		}
-		if last := talk[len(talk)-1]; last.Author != roles.Merger && !saidBefore(last.At, since) {
-			out = append(out, awaiting{path: path, block: n, said: len(talk)})
+		if last := msgs[len(msgs)-1]; last.Author != roles.Merger && !saidBefore(last.At, since) {
+			out = append(out, awaiting{path: path, block: n, said: len(msgs)})
 		}
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("read the template upgrade's block conversations under %s: %w", dir, err)
+		return nil, fmt.Errorf("read the block conversations under %s: %w", dir, err)
 	}
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].path != out[j].path {

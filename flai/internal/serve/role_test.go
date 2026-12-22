@@ -110,7 +110,7 @@ func roleLab(t *testing.T) *agentLab {
 	stub := filepath.Join(lab.outDir, "role-agent")
 	d := lab.outDir
 	script := "#!/bin/sh\n" +
-		"{ echo \"dir: $(pwd)\"; echo \"agent: $FLAI_AGENT\"; echo \"role: $FLAI_ROLE\"; echo \"item: ${FLAI_ITEM-unset}\"; echo \"inputs: ${FLAI_INPUTS-unset}\"; echo \"story: ${FLAI_STORY-unset}\"; echo \"session: $FLAI_SESSION\"; echo \"by: $FLAI_STARTED_BY\"; echo \"args:\"; printf '%s\\n' \"$@\"; echo \"end of args\"; } > \"" + d + "/role-$FLAI_AGENT.txt\"\n" +
+		"{ echo \"dir: $(pwd)\"; echo \"agent: $FLAI_AGENT\"; echo \"role: $FLAI_ROLE\"; echo \"item: ${FLAI_ITEM-unset}\"; echo \"inputs: ${FLAI_INPUTS-unset}\"; echo \"story: ${FLAI_STORY-unset}\"; echo \"merge: ${FLAI_MERGE_STORY-unset}\"; echo \"session: $FLAI_SESSION\"; echo \"by: $FLAI_STARTED_BY\"; echo \"args:\"; printf '%s\\n' \"$@\"; echo \"end of args\"; } > \"" + d + "/role-$FLAI_AGENT.txt\"\n" +
 		"[ -f \"" + d + "/stream-$FLAI_AGENT\" ] && cat \"" + d + "/stream-$FLAI_AGENT\"\n" +
 		"while [ -f \"" + d + "/hold\" ] && [ ! -f \"" + d + "/release-$FLAI_AGENT\" ]; do sleep 0.05; done\n" +
 		"touch \"" + d + "/ended-$$\"\n" +
