@@ -54,23 +54,22 @@ func startProvenance(sd sides) *Provenance {
 	return Classify(sd.base, sd.hasBase, sd.template, sd.project, sd.template)
 }
 
-// startBlocks answers the blocks of start, f as Start left it, with their
-// decisions from s and their conversations from the main checkout at root,
-// and the decisions on f whose block number start lacks or whose block's
-// hash is not theirs. Since start is classed from the kept copies alone, a
-// block's number never changes during a session, however the worktree's
-// file is rewritten.
-func startBlocks(root string, s *Session, f File, start *Provenance) ([]StartBlock, []Decision, error) {
+// startBlocks answers the blocks of start, f as the session's start left it,
+// with their decisions from l and their conversations from st, and the
+// decisions on f whose block number start lacks or whose block's hash is not
+// theirs. Since start is classed from the kept copies alone, a block's number
+// never changes during a session, however the worktree's file is rewritten.
+func startBlocks(st Store, l ledger, f File, start *Provenance) ([]StartBlock, []Decision, error) {
 	blocks := []StartBlock{}
 	matched := map[int]bool{}
 	if start != nil {
 		for _, b := range start.Blocks {
-			talk, err := Conversation(root, f.Path, b.ID)
+			talk, err := readConversation(st, f.Path, b.ID)
 			if err != nil {
 				return nil, nil, err
 			}
 			sb := StartBlock{Block: b, Hash: BlockHash(b), Decision: DecisionOpen, Conversation: talk}
-			if d := s.Decision(f.Path, b.ID); d != nil && d.Hash == sb.Hash {
+			if d := l.Decision(f.Path, b.ID); d != nil && d.Hash == sb.Hash {
 				sb.Decision, sb.Note, sb.By, sb.At = d.Decision, d.Note, d.By, d.At
 				matched[b.ID] = true
 			}
@@ -78,7 +77,7 @@ func startBlocks(root string, s *Session, f File, start *Provenance) ([]StartBlo
 		}
 	}
 	stale := []Decision{}
-	for _, d := range s.Decisions {
+	for _, d := range l.ledgerDecisions() {
 		if d.Path == f.Path && !matched[d.Block] {
 			stale = append(stale, d)
 		}
@@ -104,15 +103,20 @@ func blockCounts(blocks []StartBlock) map[string]int {
 // disk. It refuses a path the session does not hold, and answers
 // ErrNoSession when no session is open.
 func StartBlocks(root, path string) (*FileBlocks, error) {
-	s, err := Update(root, refresh)
+	return StartBlocksIn(TemplateStore(root), path)
+}
+
+// StartBlocksIn is StartBlocks for the session st keeps.
+func StartBlocksIn(st Store, path string) (*FileBlocks, error) {
+	l, err := st.update(refreshLedger)
 	if err != nil {
 		return nil, err
 	}
-	clean, err := sessionPath(s, path, "show")
+	clean, err := sessionPath(st, l, path, "show")
 	if err != nil {
 		return nil, err
 	}
-	return inspect(root, s, *s.File(clean))
+	return inspect(st, l, *l.File(clean))
 }
 
 // Resolve records the decision on block n of the file at path, as Start left
@@ -124,15 +128,22 @@ func StartBlocks(root, path string) (*FileBlocks, error) {
 // number the file does not have, writing nothing, and answers the decision
 // recorded, or ErrNoSession when no session is open.
 func Resolve(root, path string, n int, note string, open bool, by string, now time.Time) (*Decision, error) {
+	return ResolveIn(TemplateStore(root), path, n, note, open, by, now)
+}
+
+// ResolveIn is Resolve for the session st keeps. In a story's rebase merge, a
+// merged decision that leaves every block of the file settled approves the
+// file as it is on disk.
+func ResolveIn(st Store, path string, n int, note string, open bool, by string, now time.Time) (*Decision, error) {
 	note = strings.TrimSpace(note)
 	if note == "" {
-		return nil, fmt.Errorf("resolve block %d of %s in the template upgrade: the note is empty; say with --note how the block was settled, or, with --open, why it is left to the operator", n, path)
+		return nil, fmt.Errorf("resolve block %d of %s in %s: the note is empty; say with --note how the block was settled, or, with --open, why it is left to the operator", n, path, st.words().name)
 	}
 	decision := DecisionMerged
 	if open {
 		decision = DecisionOpen
 	}
-	return decide(root, path, n, "resolve", func(_ *Session, l *located) (Decision, error) {
+	return decide(st, path, n, "resolve", func(_ ledger, l *located) (Decision, error) {
 		return l.decision(decision, note, by, now), nil
 	})
 }

@@ -56,22 +56,22 @@ func (l *located) decision(decision, note, by string, now time.Time) Decision {
 	}
 }
 
-// locate finds block n of the file at p, as Start left the file, in s of
-// the main checkout at root, refusing an absolute path, a path s does not
+// locate finds block n of the file at p, as the session's start left the
+// file, in l, which st keeps, refusing an absolute path, a path l does not
 // hold, and a block number the file does not have; verb names the action for
 // the refusals.
-func locate(root string, s *Session, p string, n int, verb string) (*located, error) {
-	clean, err := sessionPath(s, p, verb+" a block of")
+func locate(st Store, l ledger, p string, n int, verb string) (*located, error) {
+	clean, err := sessionPath(st, l, p, verb+" a block of")
 	if err != nil {
 		return nil, err
 	}
-	f := s.File(clean)
-	sd, err := readSides(root, *f)
+	f := l.File(clean)
+	sd, err := readSides(st, *f)
 	if err != nil {
 		return nil, err
 	}
-	start := startProvenance(sd)
-	blocks, _, err := startBlocks(root, s, *f, start)
+	start := st.start(sd)
+	blocks, _, err := startBlocks(st, l, *f, start)
 	if err != nil {
 		return nil, err
 	}
@@ -80,33 +80,65 @@ func locate(root string, s *Session, p string, n int, verb string) (*located, er
 			return &located{path: clean, start: start, block: b}, nil
 		}
 	}
+	w := st.words()
 	if len(blocks) == 0 {
-		return nil, fmt.Errorf("%s block %d of %s in the template upgrade: the file has no blocks as flai upgrade start left it, so there is none to %s; flai upgrade status %s shows the file", verb, n, clean, verb, clean)
+		return nil, fmt.Errorf("%s block %d of %s in %s: the file has no blocks as %s left it, so there is none to %s; %s %s shows the file", verb, n, clean, w.name, w.origin, verb, w.status, clean)
 	}
-	return nil, fmt.Errorf("%s block %d of %s in the template upgrade: the file has blocks 1 to %d as flai upgrade start left it; flai upgrade status %s lists them", verb, n, clean, len(blocks), clean)
+	return nil, fmt.Errorf("%s block %d of %s in %s: the file has blocks 1 to %d as %s left it; %s %s lists them", verb, n, clean, w.name, len(blocks), w.origin, w.status, clean)
 }
 
-// decide locates block n of the file at p in the session open in the main
-// checkout at root, lets choose make its decision, and records that, all
-// under the session's lock; a refusal or a failure of choose writes nothing to
-// the session. It answers the decision recorded, or ErrNoSession.
-func decide(root, p string, n int, verb string, choose func(*Session, *located) (Decision, error)) (*Decision, error) {
+// decide locates block n of the file at p in the session st keeps, lets
+// choose make its decision, and records that, all under the session's lock;
+// a refusal or a failure of choose writes nothing to the session. Where st
+// approves settled files, a decision that leaves every block of the file
+// settled approves the file as it is on disk, by the decision's maker. It
+// answers the decision recorded, or the error that no session is open.
+func decide(st Store, p string, n int, verb string, choose func(ledger, *located) (Decision, error)) (*Decision, error) {
 	var out Decision
-	_, err := Update(root, func(s *Session) (bool, error) {
-		l, err := locate(root, s, p, n, verb)
+	_, err := st.update(func(l ledger) (bool, error) {
+		loc, err := locate(st, l, p, n, verb)
 		if err != nil {
 			return false, err
 		}
-		if out, err = choose(s, l); err != nil {
+		if out, err = choose(l, loc); err != nil {
 			return false, err
 		}
-		s.Decide(out)
+		l.Decide(out)
+		if st.approvesSettled() {
+			if err := approveSettled(st, l, loc.path, out.By, out.At); err != nil {
+				return false, err
+			}
+		}
 		return true, nil
 	})
 	if err != nil {
 		return nil, err
 	}
 	return &out, nil
+}
+
+// approveSettled approves the file at path of l as it is on disk, by by at
+// at, when it has blocks and every one is settled; an open block leaves the
+// file as it is, for the operator.
+func approveSettled(st Store, l ledger, path, by, at string) error {
+	f := l.File(path)
+	sd, err := readSides(st, *f)
+	if err != nil {
+		return err
+	}
+	blocks, _, err := startBlocks(st, l, *f, st.start(sd))
+	if err != nil {
+		return err
+	}
+	if len(blocks) == 0 || slices.ContainsFunc(blocks, func(b StartBlock) bool { return !settles(b.Decision) }) {
+		return nil
+	}
+	h, err := DiskHash(l.ledgerWorktree(), path)
+	if err != nil {
+		return fmt.Errorf("approve %s in %s once its blocks are settled: %w", path, st.words().name, err)
+	}
+	f.Status, f.ApprovedHash, f.ApprovedBy, f.ApprovedAt = StatusApproved, h, by, at
+	return nil
 }
 
 // Restore writes block n of the file at path, as Start left the file, back
@@ -119,12 +151,18 @@ func decide(root, p string, n int, verb string, choose func(*Session, *located) 
 // a path the session does not hold and a block number the file does not
 // have, writing nothing, and answers the decision recorded, or ErrNoSession.
 func Restore(root, path string, n int, by string, now time.Time) (*Decision, error) {
-	return decide(root, path, n, "restore", func(s *Session, l *located) (Decision, error) {
-		if err := restoreOnDisk(s.Worktree, l); err != nil {
+	return RestoreIn(TemplateStore(root), path, n, by, now)
+}
+
+// RestoreIn is Restore for the session st keeps; in a story's rebase merge
+// the project's lines are the story's and the template's are the upstream's.
+func RestoreIn(st Store, path string, n int, by string, now time.Time) (*Decision, error) {
+	return decide(st, path, n, "restore", func(l ledger, loc *located) (Decision, error) {
+		if err := restoreOnDisk(st, l.ledgerWorktree(), loc); err != nil {
 			return Decision{}, err
 		}
-		s.Refresh()
-		return l.decision(DecisionRestored, "restored by "+by, by, now), nil
+		l.Refresh()
+		return loc.decision(DecisionRestored, "restored by "+by, by, now), nil
 	})
 }
 
@@ -134,8 +172,13 @@ func Restore(root, path string, n int, by string, now time.Time) (*Decision, err
 // operator accepts the erasure or the merge it holds. It refuses as Restore
 // does, writing nothing, and answers the decision recorded, or ErrNoSession.
 func ApproveBlock(root, path string, n int, by string, now time.Time) (*Decision, error) {
-	return decide(root, path, n, "approve", func(_ *Session, l *located) (Decision, error) {
-		return l.decision(DecisionApproved, "approved as it is on disk by "+by, by, now), nil
+	return ApproveBlockIn(TemplateStore(root), path, n, by, now)
+}
+
+// ApproveBlockIn is ApproveBlock for the session st keeps.
+func ApproveBlockIn(st Store, path string, n int, by string, now time.Time) (*Decision, error) {
+	return decide(st, path, n, "approve", func(_ ledger, loc *located) (Decision, error) {
+		return loc.decision(DecisionApproved, "approved as it is on disk by "+by, by, now), nil
 	})
 }
 
@@ -145,19 +188,24 @@ func ApproveBlock(root, path string, n int, by string, now time.Time) (*Decision
 // text, a path the session does not hold, and a block number the file does
 // not have, writing nothing, and answers the message added, or ErrNoSession.
 func Say(root, path string, n int, text, by string, now time.Time) (*Message, error) {
+	return SayIn(TemplateStore(root), path, n, text, by, now)
+}
+
+// SayIn is Say for the session st keeps.
+func SayIn(st Store, path string, n int, text, by string, now time.Time) (*Message, error) {
 	text = strings.TrimSpace(text)
 	if text == "" {
-		return nil, fmt.Errorf("talk about block %d of %s in the template upgrade: the text is empty; say what you have to say about the block", n, path)
+		return nil, fmt.Errorf("talk about block %d of %s in %s: the text is empty; say what you have to say about the block", n, path, st.words().name)
 	}
 	var out Message
-	_, err := Update(root, func(s *Session) (bool, error) {
-		l, err := locate(root, s, path, n, "talk about")
+	_, err := st.update(func(l ledger) (bool, error) {
+		loc, err := locate(st, l, path, n, "talk about")
 		if err != nil {
 			return false, err
 		}
 		out = Message{Author: by, At: now.UTC().Format(time.RFC3339), Text: text}
 		// the conversation is a file of its own: the session is not written
-		return false, appendMessage(conversationPath(root, l.path, n), out)
+		return false, appendMessage(conversationPath(st, loc.path, n), out)
 	})
 	if err != nil {
 		return nil, err
@@ -169,17 +217,29 @@ func Say(root, path string, n int, text, by string, now time.Time) (*Message, er
 // main checkout at root, oldest first; none said is an empty conversation.
 // It refuses an absolute path or one that leaves the project.
 func Conversation(root, path string, n int) ([]Message, error) {
-	clean, err := conversationFile(path, n)
+	return ConversationIn(TemplateStore(root), path, n)
+}
+
+// ConversationIn is Conversation for the session st keeps.
+func ConversationIn(st Store, path string, n int) ([]Message, error) {
+	clean, err := conversationFile(st, path, n)
 	if err != nil {
 		return nil, err
 	}
-	p := conversationPath(root, clean, n)
+	return readConversation(st, clean, n)
+}
+
+// readConversation reads the conversation on block n of the file at the
+// clean path in the session st keeps, oldest first.
+func readConversation(st Store, clean string, n int) ([]Message, error) {
+	name := st.words().name
+	p := conversationPath(st, clean, n)
 	b, err := os.ReadFile(p)
 	if errors.Is(err, fs.ErrNotExist) {
 		return []Message{}, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("read the conversation on block %d of %s in the template upgrade, %s: %w", n, clean, p, err)
+		return nil, fmt.Errorf("read the conversation on block %d of %s in %s, %s: %w", n, clean, name, p, err)
 	}
 	out := []Message{}
 	for i, line := range strings.Split(string(b), "\n") {
@@ -188,7 +248,7 @@ func Conversation(root, path string, n int) ([]Message, error) {
 		}
 		var m Message
 		if err := json.Unmarshal([]byte(line), &m); err != nil {
-			return nil, fmt.Errorf("parse line %d of the conversation on block %d of %s in the template upgrade, %s: %w; repair or remove the line", i+1, n, clean, p, err)
+			return nil, fmt.Errorf("parse line %d of the conversation on block %d of %s in %s, %s: %w; repair or remove the line", i+1, n, clean, name, p, err)
 		}
 		out = append(out, m)
 	}
@@ -197,18 +257,19 @@ func Conversation(root, path string, n int) ([]Message, error) {
 
 // conversationFile answers p cleaned and with forward slashes, refusing an
 // absolute path or one that leaves the project.
-func conversationFile(p string, n int) (string, error) {
+func conversationFile(st Store, p string, n int) (string, error) {
 	local := filepath.Clean(filepath.FromSlash(p))
 	if !filepath.IsLocal(local) {
-		return "", fmt.Errorf("read the conversation on block %d of %s in the template upgrade: the path is absolute or leaves the project; give it from the project's root as flai upgrade status lists it", n, p)
+		w := st.words()
+		return "", fmt.Errorf("read the conversation on block %d of %s in %s: the path is absolute or leaves the project; give it from the project's root as %s lists it", n, p, w.name, w.status)
 	}
 	return filepath.ToSlash(local), nil
 }
 
 // conversationPath is where the conversation on block n of the file at the
-// clean path lies in the main checkout at root.
-func conversationPath(root, clean string, n int) string {
-	return filepath.Join(StatePath(root), ConversationsDir, filepath.FromSlash(clean), fmt.Sprintf("%d.jsonl", n))
+// clean path lies in the session st keeps.
+func conversationPath(st Store, clean string, n int) string {
+	return filepath.Join(st.dir(), ConversationsDir, filepath.FromSlash(clean), fmt.Sprintf("%d.jsonl", n))
 }
 
 // appendMessage appends m to the conversation file at p as one JSON line,
@@ -235,9 +296,11 @@ func appendMessage(p string, m Message) error {
 	return nil
 }
 
-// restoreOnDisk writes l's block back into the worktree's file, as
-// restored answers it, creating the file when it is absent.
-func restoreOnDisk(worktree string, l *located) error {
+// restoreOnDisk writes l's block back into its file in worktree, the
+// worktree of the session st keeps, as restored answers it, creating the
+// file when it is absent.
+func restoreOnDisk(st Store, worktree string, l *located) error {
+	in := st.words().worktree
 	p := filepath.Join(worktree, filepath.FromSlash(l.path))
 	disk, err := os.ReadFile(p)
 	mode := fs.FileMode(0o644)
@@ -245,7 +308,7 @@ func restoreOnDisk(worktree string, l *located) error {
 	case errors.Is(err, fs.ErrNotExist):
 		disk = nil
 	case err != nil:
-		return fmt.Errorf("read %s in the template upgrade's worktree %s to restore block %d: %w", l.path, worktree, l.block.ID, err)
+		return fmt.Errorf("read %s in %s %s to restore block %d: %w", l.path, in, worktree, l.block.ID, err)
 	default:
 		if info, err := os.Stat(p); err == nil {
 			mode = info.Mode().Perm()
@@ -256,10 +319,10 @@ func restoreOnDisk(worktree string, l *located) error {
 		return nil
 	}
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-		return fmt.Errorf("create the folder of %s in the template upgrade's worktree %s to restore block %d: %w", l.path, worktree, l.block.ID, err)
+		return fmt.Errorf("create the folder of %s in %s %s to restore block %d: %w", l.path, in, worktree, l.block.ID, err)
 	}
 	if err := atomicfile.WriteFile(p, out, mode); err != nil {
-		return fmt.Errorf("write %s in the template upgrade's worktree %s to restore block %d: %w", l.path, worktree, l.block.ID, err)
+		return fmt.Errorf("write %s in %s %s to restore block %d: %w", l.path, in, worktree, l.block.ID, err)
 	}
 	return nil
 }

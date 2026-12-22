@@ -100,21 +100,30 @@ type Decision struct {
 // Decision returns the session's decision on block n of path, or nil when
 // none is recorded.
 func (s *Session) Decision(path string, n int) *Decision {
-	for i := range s.Decisions {
-		if d := &s.Decisions[i]; d.Path == path && d.Block == n {
+	return findDecision(s.Decisions, path, n)
+}
+
+// Decide records d, replacing the session's decision on the same block.
+func (s *Session) Decide(d Decision) { s.Decisions = decideIn(s.Decisions, d) }
+
+// findDecision is the decision in ds on block n of path, or nil.
+func findDecision(ds []Decision, path string, n int) *Decision {
+	for i := range ds {
+		if d := &ds[i]; d.Path == path && d.Block == n {
 			return d
 		}
 	}
 	return nil
 }
 
-// Decide records d, replacing the session's decision on the same block.
-func (s *Session) Decide(d Decision) {
-	if old := s.Decision(d.Path, d.Block); old != nil {
+// decideIn answers ds with d recorded, replacing the decision on the same
+// block.
+func decideIn(ds []Decision, d Decision) []Decision {
+	if old := findDecision(ds, d.Path, d.Block); old != nil {
 		*old = d
-		return
+		return ds
 	}
-	s.Decisions = append(s.Decisions, d)
+	return append(ds, d)
 }
 
 // File is one path the upgrade changed, with its approval.
@@ -130,10 +139,13 @@ type File struct {
 
 // File returns the session's file at path, or nil when the upgrade did not
 // change it.
-func (s *Session) File(path string) *File {
-	for i := range s.Files {
-		if s.Files[i].Path == path {
-			return &s.Files[i]
+func (s *Session) File(path string) *File { return findFile(s.Files, path) }
+
+// findFile is the file in files at path, or nil.
+func findFile(files []File, path string) *File {
+	for i := range files {
+		if files[i].Path == path {
+			return &files[i]
 		}
 	}
 	return nil
@@ -142,14 +154,19 @@ func (s *Session) File(path string) *File {
 // Refresh sends back to pending every approved file whose content on disk in
 // the worktree is no longer the content approved, or cannot be read, and
 // reports whether it changed any. The caller saves the session.
-func (s *Session) Refresh() bool {
+func (s *Session) Refresh() bool { return refreshFiles(s.Files, s.Worktree) }
+
+// refreshFiles sends back to pending every approved file of files whose
+// content on disk in worktree is no longer the content approved, or cannot be
+// read, and reports whether it changed any.
+func refreshFiles(files []File, worktree string) bool {
 	changed := false
-	for i := range s.Files {
-		f := &s.Files[i]
+	for i := range files {
+		f := &files[i]
 		if f.Status != StatusApproved {
 			continue
 		}
-		if h, err := DiskHash(s.Worktree, f.Path); err == nil && h == f.ApprovedHash {
+		if h, err := DiskHash(worktree, f.Path); err == nil && h == f.ApprovedHash {
 			continue
 		}
 		f.Status, f.ApprovedHash, f.ApprovedBy, f.ApprovedAt = StatusPending, "", "", ""
@@ -157,6 +174,111 @@ func (s *Session) Refresh() bool {
 	}
 	return changed
 }
+
+// ledgerFiles is the session's files, to change in place.
+func (s *Session) ledgerFiles() []File { return s.Files }
+
+// ledgerDecisions is the session's decisions.
+func (s *Session) ledgerDecisions() []Decision { return s.Decisions }
+
+// ledgerWorktree is the upgrade branch's worktree.
+func (s *Session) ledgerWorktree() string { return s.Worktree }
+
+// notHeld refuses p, which the session does not hold, for what.
+func (s *Session) notHeld(what, p string) error {
+	return fmt.Errorf("%s %s in the template upgrade to v%s: the upgrade did not change it, so it is not among the session's files; flai upgrade status lists the files", what, p, strings.TrimPrefix(s.To, "v"))
+}
+
+// Store is where a merge session keeps its state and how its blocks are
+// found: the template upgrade's (TemplateStore) or a story's rebase merge
+// (RebaseStore). The block, decision, conversation, and approval calls take
+// either.
+type Store interface {
+	// dir is the session's folder, which holds its session.json, its kept
+	// copies, and its conversations.
+	dir() string
+	// sideFolder is the folder under dir that keeps each file's copy of side.
+	sideFolder(s side) string
+	// update loads the session under its lock, lets change change it, and
+	// writes it when change reports a change, as Update does.
+	update(change func(ledger) (bool, error)) (ledger, error)
+	// start classes a file as the session's start left it from its kept
+	// copies, nil when none was kept, so that a block's number never changes.
+	start(sd sides) *Provenance
+	// words names the session in what the calls say.
+	words() storeWords
+	// approvesSettled says whether a decision that settles a file's last
+	// open block approves the file at once.
+	approvesSettled() bool
+}
+
+// ledger is what the block, decision, and approval calls read and change of
+// a session's record, whichever Store keeps it.
+type ledger interface {
+	File(path string) *File
+	Decision(path string, n int) *Decision
+	Decide(d Decision)
+	Refresh() bool
+	ledgerFiles() []File
+	ledgerDecisions() []Decision
+	ledgerWorktree() string
+	notHeld(what, p string) error
+}
+
+// side is one of the three copies a session keeps of each file.
+type side int
+
+// The three copies: the merge base, the side whose text the session starts
+// from (the new template, or the rebase's upstream), and the side layered
+// over it (the project, or the story's commit being replayed).
+const (
+	sideBase side = iota
+	sideTemplate
+	sideProject
+)
+
+// storeWords is how a Store's session is named in what the calls say.
+type storeWords struct {
+	name     string // the session, as "the template upgrade"
+	origin   string // what left each file as its blocks are numbered, as "flai upgrade start"
+	status   string // the command that lists the files, as "flai upgrade status"
+	worktree string // the session's worktree, as "the template upgrade's worktree"
+}
+
+// upgradeStore is the template upgrade session's Store in the main checkout
+// at root.
+type upgradeStore struct{ root string }
+
+// TemplateStore is the Store of the template upgrade session in the main
+// checkout at root.
+func TemplateStore(root string) Store { return upgradeStore{root: root} }
+
+func (u upgradeStore) dir() string { return StatePath(u.root) }
+
+func (upgradeStore) sideFolder(s side) string {
+	return [...]string{BaseDir, TemplateDir, ProjectDir}[s]
+}
+
+func (u upgradeStore) update(change func(ledger) (bool, error)) (ledger, error) {
+	s, err := Update(u.root, func(s *Session) (bool, error) { return change(s) })
+	if err != nil {
+		return nil, err
+	}
+	return s, nil
+}
+
+func (upgradeStore) start(sd sides) *Provenance { return startProvenance(sd) }
+
+func (upgradeStore) words() storeWords {
+	return storeWords{
+		name:     "the template upgrade",
+		origin:   "flai upgrade start",
+		status:   "flai upgrade status",
+		worktree: "the template upgrade's worktree",
+	}
+}
+
+func (upgradeStore) approvesSettled() bool { return false }
 
 // BranchName is the upgrade branch for template version to.
 func BranchName(to string) string {
@@ -192,12 +314,18 @@ func ProjectCopy(root, path string) ([]byte, bool, error) {
 }
 
 func readCopy(root, folder, path string) ([]byte, bool, error) {
-	b, err := os.ReadFile(filepath.Join(StatePath(root), folder, filepath.FromSlash(path)))
+	return readKept(TemplateStore(root), folder, path)
+}
+
+// readKept reads the copy of path st keeps in folder, and false when it
+// keeps none.
+func readKept(st Store, folder, path string) ([]byte, bool, error) {
+	b, err := os.ReadFile(filepath.Join(st.dir(), folder, filepath.FromSlash(path)))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, false, nil
 	}
 	if err != nil {
-		return nil, false, fmt.Errorf("read the template upgrade's %s copy of %s: %w", folder, path, err)
+		return nil, false, fmt.Errorf("read %s's %s copy of %s: %w", st.words().name, folder, path, err)
 	}
 	return b, true, nil
 }
