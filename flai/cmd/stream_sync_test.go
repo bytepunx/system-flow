@@ -23,6 +23,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/proc"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/upgrade"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -92,6 +93,7 @@ func TestAsTester(t *testing.T) {
 		testSyncListsPathsChangedOutsideANarrowedClaim,
 		testSyncRefusesUncommittedChanges,
 		testSyncConflictListsPathsAndHowToContinueOrAbort,
+		testSyncHandsAStopToTheMergerAndContinuesOnceItIsApproved,
 		testSyncRunAgainContinuesAResolvedStopAndSettlesTheStopsAfterIt,
 		testSyncOnAReadOnlyGitDirNamesGitsErrorAndTheWayBack,
 		testSyncOnAReadOnlyGitDirSaysTheTrialMergeDidNotRun,
@@ -712,6 +714,71 @@ func testSyncConflictListsPathsAndHowToContinueOrAbort(t *testing.T) {
 	syncJSON()
 	if !inProgress() {
 		t.Fatal("the --json sync did not stop on the conflicts")
+	}
+}
+
+// ADR-0400 §5: while the merger can run, flai stream sync records its stop
+// on a conflict as the story's rebase merge and reports that the merger has
+// it, naming the merge, what waits, and what happens next, in the line
+// scripts/close-out.sh repeats; run again with the block open, it refuses,
+// and --json names the merge and its pending file; once the merger resolved
+// the block, the sync continues the rebase and says so.
+func testSyncHandsAStopToTheMergerAndContinuesOnceItIsApproved(t *testing.T) {
+	root := syncProject(t)
+	wt := openSyncStory(t, root, 1, "docs")
+	commitIn(t, wt, "docs/guide.md", "branch's line\n")
+	_ = os.WriteFile(filepath.Join(root, "docs", "guide.md"), []byte("main's line\n"), 0o644)
+	gitIn(t, root, "commit", "-q", "-am", "docs: guide on main")
+	sync := func(args ...string) (string, string, int) {
+		t.Helper()
+		a := &app{configPath: configOf(t), cwd: wt, mergerCan: func(string) (bool, string) { return true, "" }}
+		return runWithApp(t, a, append(args, "stream", "sync", "S-0001")...)
+	}
+
+	out, errOut, code := sync()
+	if code == 0 {
+		t.Fatalf("the stopped sync succeeded: %s", out)
+	}
+	for _, want := range []string{
+		"story/S-0001 was not synced: the rebase onto main stopped on conflicts in 1 path, which the merger has:\n  docs/guide.md\n",
+		"\nThe merger has it: S-0001's rebase merge, round 1, 1 of 1 files wait: docs/guide.md; flai upgrade status --story S-0001 shows them\n",
+		"To continue: the merger settles the conflicts in .flai-cache/worktrees/S-0001",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the report lacks %q:\n%s", want, out)
+		}
+	}
+	if !strings.Contains(errOut, "stopped on conflicts in docs/guide.md, which the merger has; the merger settles") {
+		t.Errorf("error: %s", errOut)
+	}
+	if !storygit.RebaseInProgress(execx.System{}, wt) {
+		t.Fatal("the rebase is not left waiting for the merger")
+	}
+
+	out, _, code = sync("--json")
+	var res struct {
+		OK        bool                  `json:"ok"`
+		Conflicts []string              `json:"conflicts"`
+		Merge     *storygit.MergeReport `json:"merge"`
+		Continue  string                `json:"continue"`
+	}
+	if err := json.Unmarshal([]byte(out), &res); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if code == 0 || res.OK || res.Merge == nil || res.Merge.Recorded || res.Merge.Story != "S-0001" || strings.Join(res.Merge.Pending, ",") != "docs/guide.md" ||
+		!strings.Contains(res.Continue, "1 file(s) of S-0001's rebase merge are not approved yet: docs/guide.md") {
+		t.Fatalf("json with the block open: %d %s", code, out)
+	}
+
+	_ = os.WriteFile(filepath.Join(wt, "docs", "guide.md"), []byte("main's line\nbranch's line\n"), 0o644)
+	if _, err := upgrade.ResolveIn(upgrade.RebaseStore(root, "S-0001"), "docs/guide.md", 1, "kept both lines", false, "merger", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if out, errOut, code := sync(); code != 0 || !strings.Contains(out, "story/S-0001 is rebased onto main: the sync continued the rebase whose rebase merge was approved") {
+		t.Fatalf("once approved: %d %s %s", code, out, errOut)
+	}
+	if got := gitIn(t, wt, "show", "HEAD:docs/guide.md"); got != "main's line\nbranch's line" {
+		t.Errorf("docs/guide.md on the branch: %q", got)
 	}
 }
 

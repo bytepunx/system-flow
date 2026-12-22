@@ -143,13 +143,27 @@ commit_outstanding() {
 
 # sync_round runs flai stream sync for the next round, saying why: the main
 # branch moved during the run, or the branch was behind it when the close-out
-# was asked for.
+# was asked for. A sync that stops ends the close-out there, its output shown
+# as it comes and kept, so that the last line names the merger's state: while
+# the merger has the rebase's conflicts, the line the sync printed for it, and
+# what to do once every file is approved, in place of resolving them; while it
+# cannot take them, why, beside how to resolve them (ADR-0400 §5).
 sync_round() {
   round=$((round + 1))
   step="flai stream sync"
   hint="; resolve each conflicting path flai stream sync lists above in the worktree, git add it, run flai stream sync $story again, which continues the rebase, and run this again"
   echo "close-out: $1; flai stream sync $story (round $round of $rounds)"
-  flai stream sync "$story"
+  { rc=0; flai stream sync "$story" || rc=$?; echo "$rc" >"$tmp/status"; } | tee "$tmp/sync"
+  rc="$(cat "$tmp/status")"
+  [ "$rc" -ne 0 ] || return 0
+  merger="$(grep -m 1 '^The merger has it: ' "$tmp/sync" || :)"
+  off="$(grep -m 1 '^The merger does not have it: ' "$tmp/sync" || :)"
+  if [ -n "$merger" ]; then
+    hint="; the merger has the rebase's conflicts (${merger#The merger has it: }): leave the conflicting paths alone while it settles them, and the operator settles a block it leaves open; once every file is approved, run flai stream sync $story, which continues the rebase, and run this again"
+  elif [ -n "$off" ]; then
+    hint="$hint (the merger does not have them: ${off#The merger does not have it: })"
+  fi
+  exit "$rc"
 }
 
 while :; do

@@ -128,7 +128,7 @@ version behind it (ADR-0142).`,
 			res, err := taskdone.Run(cmd.Context(), taskdone.Options{
 				Repo: repo, Runner: a.runner, Task: args[0], Message: message, LogEntry: logEntry,
 				Agent: agent, Session: session, Now: a.now, Version: buildinfo.Version, Logger: a.logger(),
-				Job: os.Getenv(closeout.JobEnv),
+				Job: os.Getenv(closeout.JobEnv), MergerCanRun: func() (bool, string) { return a.mergerCanRun(repo) },
 			})
 			if err != nil {
 				return err

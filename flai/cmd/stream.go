@@ -223,6 +223,24 @@ refused, touching nothing, naming those paths; so is a rebase that is not the
 story branch's own, or whose state does not record where it started, which
 git rebase --abort and a fresh sync clear.
 
+While the merger can run for the project (flai serve runs, the rebase-merge
+host action is on, and roles.merger.agent is not off), a stop on conflicts
+the sync cannot settle goes to the merger instead (ADR-0400): the sync records
+it as the story's rebase merge, which flai upgrade status --story S-nnnn
+shows, leaves the rebase waiting, and reports that the merger has it, with
+its round and the files that wait, on a line that begins "The merger has
+it: ". Leave the conflicting paths alone: the merger settles each block, and
+the operator one it leaves open. Run while a file of the merge is not
+approved, the sync refuses, naming the files that wait; once every file is
+approved, it stages them, continues the rebase, says so, and finishes the
+merge, and a later stop of the same rebase opens the merge's next round. A
+merge left open with no rebase waiting, as after git rebase --abort, is
+finished by the next sync. While the merger cannot run, the stop is yours as
+above, and the report says why on a line that begins "The merger does not
+have it: ". With --json, merge names the merge (story, round, recorded,
+files, pending, status), merge_finished how a merge the sync finished ended,
+and merger_off why the merger did not take the stop.
+
 A stop whose only conflicting paths are generated files, which today are
 design/issues/summary.md and the ADR index, design/adrs/README.md, and issue
 files under design/issues, does not wait for you (ADR-0098, ADR-0126,
@@ -307,8 +325,9 @@ so does the MCP tool verify's close-out.`,
 			if err != nil {
 				return err
 			}
+			agent, _ := agentIdentity()
 			res, err := storygit.Sync(storygit.SyncOptions{Runner: a.runner, Repo: repo, Story: it, Now: a.now(), Files: issues.SyncFiles(repo, it.ID, a.runner, a.now), Fix: a.checkoutFix(cmd.Context()),
-				Install: verify.SyncInstall(cmd.Context(), verify.OS{}, a.errOut, a.logger()), Job: os.Getenv(closeout.JobEnv), Log: a.logger()})
+				Install: verify.SyncInstall(cmd.Context(), verify.OS{}, a.errOut, a.logger()), Job: os.Getenv(closeout.JobEnv), Merger: a.syncMerger(repo, it.ID, agent), Log: a.logger()})
 			// conflicts is null here unless the rebase waits, as it always was
 			if err != nil {
 				if a.jsonOut {
@@ -321,14 +340,15 @@ so does the MCP tool verify's close-out.`,
 				if a.jsonOut {
 					_ = a.printJSON(map[string]any{"story": it.ID, "branch": res.Branch, "base": res.Base, "worktree": res.Worktree, "ok": false,
 						"uncommitted": res.Uncommitted, "conflicts": res.Conflicts, "rebase_in_progress": res.RebaseInProgress(),
-						"rebase_error": res.RebaseError, "continue": res.Continue, "abort": res.Abort, "abort_unsafe": res.AbortUnsafe})
+						"rebase_error": res.RebaseError, "continue": res.Continue, "abort": res.Abort, "abort_unsafe": res.AbortUnsafe,
+						"merge": res.Merge, "merge_finished": res.MergeFinished, "merger_off": res.MergerOff})
 				} else {
 					fmt.Fprint(a.out, stop.Report())
 				}
 				return stop
 			}
 			if a.jsonOut {
-				return a.printJSON(map[string]any{"story": it.ID, "branch": res.Branch, "base": res.Base, "conflicts": nil, "ok": true, "resumed": res.Resumed,
+				return a.printJSON(map[string]any{"story": it.ID, "branch": res.Branch, "base": res.Base, "conflicts": nil, "ok": true, "resumed": res.Resumed, "merge_finished": res.MergeFinished,
 					"merged": res.Merged, "regenerated_at_head": res.RegeneratedAtHead, "changelogs": res.Changelogs, "folded": res.Folded, "fixed": res.Fixed, "installs": res.Installs,
 					"branches": res.Branches, "trial_merge_skipped": res.TrialMergeSkipped, "trial_merge_failed": res.TrialMergeFailed, "outside_touches": res.Outside})
 			}

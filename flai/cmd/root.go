@@ -50,6 +50,10 @@ type app struct {
 	// answer a merge it hands over; zero fields are RequestMerge's defaults,
 	// and tests shorten them.
 	acceptWait serve.MergeWait
+	// mergerCan says whether the merger can run for the project whose main
+	// checkout is root, and why not (ADR-0400), serve.MergerCanRun over
+	// flai serve's options on this host when nil; tests answer it here.
+	mergerCan func(root string) (bool, string)
 }
 
 // Execute runs the CLI and returns the process exit code.

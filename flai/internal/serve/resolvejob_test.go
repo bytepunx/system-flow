@@ -2,6 +2,7 @@ package serve
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -21,6 +22,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/upgrade"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -1179,5 +1181,127 @@ func TestValidatingLaneResolveRunsForAStoryInValidatingAndLeavesItThere(t *testi
 	}
 	if status, _ := lab.status(); status != "validating" {
 		t.Errorf("the story is %s; want it left in validating", status)
+	}
+}
+
+// stoppedSync answers the job's sync as one whose rebase stopped on
+// conflicts, leaving it waiting in the worktree, and every other command by
+// passing.
+func stoppedSync(lab *verifyLab) func(argv []string, out io.Writer) int {
+	return func(argv []string, out io.Writer) int {
+		if strings.Join(argv, " ") == syncArgv(lab.story) {
+			_, _ = io.WriteString(out, "flai stream sync: the rebase stopped on conflicts\n")
+			_ = os.MkdirAll(filepath.Join(lab.worktree, "rebase-merge"), 0o755)
+			return 1
+		}
+		return 0
+	}
+}
+
+// mergerOn has the lab's pass find the merger able to run and record a
+// stop as a rebase merge of round 1 whose every path in paths is pending,
+// counting each record in *recorded.
+func (lab *verifyLab) mergerOn(recorded *int, paths ...string) {
+	lab.pass.mergerCan = func() (bool, string) { return true, "" }
+	lab.pass.recordMerge = func(story, worktree string) (*upgrade.RebaseMerge, error) {
+		*recorded++
+		if story != lab.story || worktree != lab.worktree {
+			lab.t.Errorf("recorded %s's stop in %s, want %s's in %s", story, worktree, lab.story, lab.worktree)
+		}
+		m := &upgrade.RebaseMerge{Story: story, Worktree: worktree, Round: 1}
+		for _, p := range paths {
+			m.Files = append(m.Files, upgrade.File{Path: p, Status: upgrade.StatusPending})
+		}
+		return m, nil
+	}
+}
+
+// mergerOff has the lab's pass find the merger unable to run, saying why,
+// and fails the test on a record.
+func (lab *verifyLab) mergerOff(why string) {
+	lab.pass.mergerCan = func() (bool, string) { return false, why }
+	lab.pass.recordMerge = func(string, string) (*upgrade.RebaseMerge, error) {
+		lab.t.Error("a stop was recorded for a merger that cannot run")
+		return nil, errors.New("the merger cannot run")
+	}
+}
+
+// ADR-0400 §5: while the merger can run, a rebase and resolve whose rebase
+// stops on conflicts records the stop as the story's rebase merge and does
+// not abort it: the rebase waits in the worktree, the close-out does not
+// run, and the story is sent back with a thread, which flai serve starts its
+// agent on, saying the merger has the conflicts and naming the merge.
+func TestARebaseAndResolveHandsItsConflictsToTheMergerWhileItCanRun(t *testing.T) {
+	t.Parallel()
+	lab, fake, git := newResolveLab(t)
+	git.conflicts = []string{"flai/cmd/a.go", "docs/b.md"}
+	fake.answer = stoppedSync(lab)
+	recorded := 0
+	lab.mergerOn(&recorded, git.conflicts...)
+	lab.start()
+	lab.askResolve()
+	job := lab.endedJob()
+	if got := argvs(fake.ran()); len(got) != 1 {
+		t.Errorf("the close-out ran after the conflicts: %q", got)
+	}
+	if git.aborted() || recorded != 1 {
+		t.Errorf("aborted %v, recorded %d; want the stop recorded once and not aborted", git.aborted(), recorded)
+	}
+	if _, err := os.Stat(filepath.Join(lab.worktree, "rebase-merge")); err != nil {
+		t.Error("the rebase does not wait in the worktree for the merger")
+	}
+	if job.Outcome != closeout.OutcomeSentBack || job.Thread == "" || job.StoppedAt != closeout.StepRebase || !slices.Equal(job.Conflicts, git.conflicts) ||
+		!strings.Contains(job.Reason, "which the merger has: "+lab.story+"'s rebase merge, round 1, 2 of 2 files wait: flai/cmd/a.go, docs/b.md") {
+		t.Errorf("the ended job: %+v", job)
+	}
+	if status, by := lab.status(); status != workitem.InProgress || by != storygit.SentBackAuthor {
+		t.Errorf("the story is %s, last moved by %s; want it sent back to in-progress by %s", status, by, storygit.SentBackAuthor)
+	}
+	ths := lab.threadsOn()
+	if len(ths) != 1 || ths[0].ID != job.Thread || !strings.HasPrefix(ths[0].Title, storygit.SentBackPrefix) {
+		t.Fatalf("the send back's thread: %+v", ths)
+	}
+	text := ths[0].Entries()[0].Text
+	for _, s := range []string{"`flai/cmd/a.go`", "The merger has them: " + lab.story + "'s rebase merge, round 1", "flai upgrade status --story " + lab.story,
+		"flai upgrade resolve --story " + lab.story, "flai upgrade block --story " + lab.story, "`flai stream sync " + lab.story + "` refuses", job.ID} {
+		if !strings.Contains(text, s) {
+			t.Errorf("the thread's text lacks %q:\n%s", s, text)
+		}
+	}
+	if strings.Contains(text, "flai aborted the rebase") {
+		t.Errorf("the thread says the rebase was aborted:\n%s", text)
+	}
+	started := false
+	for _, th := range acceptSentBackThreads(lab.repo) {
+		started = started || th.ID == job.Thread
+	}
+	if !started {
+		t.Error("flai serve does not start the story's agent on the send back's thread")
+	}
+	if !strings.Contains(lab.logged(), "resolve: the merger has the conflicts: ") {
+		t.Errorf("the job's log does not say the merger has the conflicts:\n%s", lab.logged())
+	}
+}
+
+// ADR-0400 §6: while the merger cannot run, a rebase and resolve aborts its
+// stopped rebase and sends the story back as before, recording nothing, and
+// its log says why the merger does not take the conflicts.
+func TestARebaseAndResolveAbortsItsConflictsWhileTheMergerCannotRun(t *testing.T) {
+	t.Parallel()
+	lab, fake, git := newResolveLab(t)
+	git.conflicts = []string{"flai/cmd/a.go"}
+	fake.answer = stoppedSync(lab)
+	lab.mergerOff("the rebase-merge host action is off")
+	lab.start()
+	lab.askResolve()
+	job := lab.endedJob()
+	if !git.aborted() || job.Outcome != closeout.OutcomeSentBack || strings.Contains(job.Reason, "merger") {
+		t.Errorf("aborted %v; the ended job: %+v", git.aborted(), job)
+	}
+	if text := lab.threadsOn()[0].Entries()[0].Text; !strings.Contains(text, "flai aborted the rebase") {
+		t.Errorf("the thread does not say the rebase was aborted:\n%s", text)
+	}
+	if !strings.Contains(lab.logged(), "resolve: the merger does not take the conflicts: the rebase-merge host action is off") {
+		t.Errorf("the job's log does not say why the merger does not take them:\n%s", lab.logged())
 	}
 }

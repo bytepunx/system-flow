@@ -471,8 +471,9 @@ func (p *verifyPass) forgetState(story string) {
 }
 
 // runRebase is the job's rebase step: this flai's flai stream sync of the
-// story in its worktree, a rebase that stops on conflicts aborted, as the
-// Rebase and resolve job runs it.
+// story in its worktree, a rebase that stops on conflicts aborted, or handed
+// to the merger while it can run (ADR-0400 §5), as the Rebase and resolve
+// job runs it.
 func (j *stateJob) runRebase(ctx context.Context, out io.Writer) (bool, string) {
 	if info, err := os.Stat(j.worktree); err != nil || !info.IsDir() {
 		return false, fmt.Sprintf("%s has no worktree at %s, so its branch cannot be rebased nor its suites run: open it with flai stream open %s", j.story, j.worktree, j.story)
@@ -484,6 +485,8 @@ func (j *stateJob) runRebase(ctx context.Context, out io.Writer) (bool, string) 
 		return false, fmt.Sprintf("flai stream sync %s could not rebase %s onto %s: %v", j.story, branch, base, err)
 	case code == 0:
 		return true, fmt.Sprintf("rebased %s onto %s", branch, base)
+	case j.merge != nil:
+		return false, fmt.Sprintf("the rebase of %s onto %s stopped on conflicts in %s, which the merger has: %s; the rebase waits in the worktree", branch, base, workitem.Shorten(j.conflicts, 10), j.merge.Waits())
 	case len(j.conflicts) > 0 || j.waits != "":
 		state := "which flai aborted, so the branch is as it was"
 		if j.waits != "" {
@@ -732,9 +735,11 @@ func outputTail(said, story string, n int) string {
 // that failed or -1: none failed leaves the story in the state; one that
 // failed sends the story, read again, back by the state's send-back
 // transition, as storygit.SentBackAuthor, with the send back's thread naming
-// the state, the step, its findings or the paths in conflict, and the job's
-// log, recording both in job. A story that left the state, or entered it
-// again, since the entry the job ran for is left as it is, as is one in a
+// the state, the step, its findings or the paths in conflict, with the
+// rebase merge the merger has them in when the job handed them to it
+// (ADR-0400 §5), and the job's log, recording both in job. A story that
+// left the state, or entered it again, since the entry the job ran for is
+// left as it is, as is one in a
 // state with no send-back transition or a project that could not be opened,
 // repo nil, and job's reason says so. A cluster step that failed moves
 // nothing: the kluster pass sends the story back itself, with its own
@@ -770,6 +775,9 @@ func (j *stateJob) settle(repo *workitem.Repo, job *closeout.Job, failed int) {
 	what := s.Label() + " failed"
 	if s.Kind == closeout.StateStepRebase && len(j.conflicts) > 0 {
 		what = "the rebase stopped on conflicts in " + workitem.Shorten(j.conflicts, 3)
+		if j.merge != nil {
+			what += ", which the merger has"
+		}
 	}
 	reason := fmt.Sprintf("state job %s on entering %s: %s: %s; its output is in %s", job.ID, state, what, s.Reason, log)
 	job.Outcome, job.Reason = closeout.OutcomeNotSentBack, reason
@@ -832,10 +840,15 @@ func (j *stateJob) settle(repo *workitem.Repo, job *closeout.Job, failed int) {
 // job's step s failed: the state, the step, the paths in conflict or the
 // last lines of what the suite printed, where the job's output is, and how
 // the agent fixes it and brings the story back to the state, where the job
-// runs again.
+// runs again; a rebase whose conflicts the job handed to the merger says
+// so, as the rebase and resolve job's thread does (ADR-0400 §5).
 func (j *stateJob) threadText(job *closeout.Job, s closeout.StateStep, log, back string) string {
 	var b strings.Builder
 	story, branch := j.story, storygit.Branch(j.story)
+	if s.Kind == closeout.StateStepRebase && j.merge != nil {
+		return j.mergerText(branch, j.base(), log, back, fmt.Sprintf("job %s, which runs what the workflow's state %s runs each time a story enters it,", job.ID, j.state),
+			fmt.Sprintf("move %s on until it is in %s again; flai serve resolves this thread once %s is back in %s, and runs the state's job again.", story, j.state, story, j.state))
+	}
 	fmt.Fprintf(&b, "flai serve's job %s, which runs what the workflow's state %s runs each time a story enters it, stopped at its step %s: %s.\n\n", job.ID, j.state, s.Label(), s.Reason)
 	switch {
 	case len(j.conflicts) > 0:

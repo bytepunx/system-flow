@@ -22,6 +22,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/host"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
+	"github.com/bytepunx/system-flow/flai/internal/upgrade"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -176,6 +177,13 @@ type verifyPass struct {
 	// notify tells the dashboard of a rebase and resolve job's steps
 	// (tellResolve), as the project's client's Notify; nil tells nothing.
 	notify func(method string, params any) bool
+	// mergerCan says whether the merger can run for the project, and why
+	// not, which a job's rebase that stops on conflicts asks before it hands
+	// them to the merger (ADR-0400); MergerCanRun over the pass's options
+	// when nil. recordMerge records the stop waiting in the story's worktree
+	// as its rebase merge; upgrade.RecordRebase when nil. Tests answer both.
+	mergerCan   func() (bool, string)
+	recordMerge func(story, worktree string) (*upgrade.RebaseMerge, error)
 
 	mu sync.Mutex
 	// running is counted in drain: track adds to it and forget and

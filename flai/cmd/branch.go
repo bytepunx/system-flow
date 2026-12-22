@@ -94,6 +94,13 @@ type syncStopped struct {
 	// worktree, so git rebase --abort alone leaves HEAD detached and Abort
 	// names the way back (I-0272).
 	AbortUnsafe bool
+	// Merge is the story's rebase merge the merger has, when the sync handed
+	// the stop to it or found the merge waiting on files not approved
+	// (ADR-0400); the rebase waits for it, not for the agent.
+	Merge *storygit.MergeReport
+	// MergerOff is why the stop on conflicts was left to the agent and not
+	// handed to the merger (ADR-0400 §6).
+	MergerOff string
 }
 
 // headline says why the branch was not synced, with what names the paths:
@@ -101,6 +108,10 @@ type syncStopped struct {
 func (s *syncStopped) headline(paths string) string {
 	b := storyBranch(s.Story)
 	switch {
+	case s.Merge != nil && s.Found:
+		return fmt.Sprintf("%s was not synced: the merger has the rebase waiting in %s, with %s not approved yet", b, s.Worktree, paths)
+	case s.Merge != nil:
+		return fmt.Sprintf("%s was not synced: the rebase onto %s stopped on conflicts in %s, which the merger has", b, s.Base, paths)
 	case s.Found && paths != "":
 		return fmt.Sprintf("%s was not synced: a rebase is already in progress in %s, with %s unresolved", b, s.Worktree, paths)
 	case s.Found:
@@ -125,14 +136,17 @@ func (s *syncStopped) Error() string {
 	switch {
 	case !s.RebaseInProgress:
 		return msg + fmt.Sprintf("; commit them on %s, then sync again", storyBranch(s.Story))
+	case s.Merge != nil:
+		return msg + "; " + s.Continue
 	case s.Said != "" || s.AbortUnsafe || s.Found:
 		return msg + "; " + s.Continue + "; to abort: " + s.Abort
 	}
 	return msg + fmt.Sprintf("; in %s, resolve them, git add them, and run flai stream sync %s again, or git rebase --abort", s.Worktree, s.Story)
 }
 
-// Report is why, each path on a line of its own, and the steps to continue
-// and abort, for flai stream sync to print.
+// Report is why, each path on a line of its own, the line that says the
+// merger has the stop or why it does not (ADR-0400), and the steps to
+// continue and abort, for flai stream sync to print.
 func (s *syncStopped) Report() string {
 	var b strings.Builder
 	paths := s.paths()
@@ -143,6 +157,12 @@ func (s *syncStopped) Report() string {
 	}
 	for _, p := range paths {
 		b.WriteString("  " + p + "\n")
+	}
+	if s.Merge != nil {
+		b.WriteString(s.Merge.Line() + "\n")
+	}
+	if s.MergerOff != "" {
+		b.WriteString("The merger does not have it: " + s.MergerOff + "\n")
 	}
 	b.WriteString("To continue: " + s.Continue + "\n")
 	if s.Abort != "" {

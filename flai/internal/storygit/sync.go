@@ -451,6 +451,11 @@ type SyncOptions struct {
 	// as flai accept and the merge queue call Rebase, a rebase in progress is
 	// refused.
 	Resume bool
+	// Merger hands a stop on conflicts the rebase cannot settle to the
+	// merger while it can run, and continues the rebase once every file of
+	// the story's rebase merge is approved (ADR-0400); nil leaves every stop
+	// to the agent.
+	Merger *Merger
 	// Log takes what Sync does and what it could not; nil discards it.
 	Log *slog.Logger
 }
@@ -533,6 +538,18 @@ type SyncResult struct {
 	TrialMergeFailed string `json:"trial_merge_failed,omitempty"`
 	// Outside is the paths the branch changed outside the story's claim.
 	Outside []string `json:"outside_touches"`
+	// Merge is the story's rebase merge the merger has, when this sync
+	// handed its stop on conflicts to the merger or found the merge open
+	// with files not approved yet; the rebase waits in the worktree
+	// (ADR-0400).
+	Merge *MergeReport `json:"merge,omitempty"`
+	// MergeFinished is how the story's rebase merge this sync found open
+	// ended, MergeCompleted or MergeAborted, when it ended it.
+	MergeFinished string `json:"merge_finished,omitempty"`
+	// MergerOff is why a stop on conflicts was left to the agent and not
+	// handed to the merger: it cannot run, or the stop could not be
+	// recorded (ADR-0400 §6). "" when it was handed, or no Merger was given.
+	MergerOff string `json:"merger_off,omitempty"`
 }
 
 // RebaseInProgress reports whether the result leaves a rebase waiting in the
@@ -551,7 +568,10 @@ func (s SyncResult) RebaseInProgress() bool {
 // sections, and Go files it merges by top-level declarations it resolves and
 // continues (ADR-0098, ADR-0126, ADR-0175, ADR-0326); on any other conflict,
 // or a shared file its merge does not settle, the rebase is left in progress
-// for the agent. Once a rebase that wrote a
+// for the agent, or, while o.Merger can run, for the merger, recorded as the
+// story's rebase merge, which a later sync continues once every file of it
+// is approved, refusing until then with what waits (ADR-0400). Once a
+// rebase that wrote a
 // generated file again at a stop finishes, it writes every generated file
 // again at the branch's head, from the files there, and commits those that
 // differ from the head's, so that a later commit replayed cleanly over a file
@@ -664,7 +684,11 @@ func jobKind(j closeout.Job) string {
 // the branch whose stop the agent resolved and staged, settles the stops
 // after it as its own rebase does, and runs the same steps after the clean
 // rebase, against the commit that rebase is onto and from the branch's head
-// before it, both read from git's rebase state (ADR-0294). It writes no line
+// before it, both read from git's rebase state (ADR-0294). With o.Merger, a
+// stop on conflicts it cannot settle goes to the merger while it can run, a
+// waiting rebase whose rebase merge has files not approved is refused naming
+// them, and the merge is finished once its rebase completes, or found
+// finished or aborted outside the sync (ADR-0400). It writes no line
 // of the conflict log, which its caller writes with where the stop was met.
 func Rebase(o SyncOptions) (SyncResult, error) {
 	if o.Log == nil {
@@ -688,6 +712,9 @@ func Rebase(o SyncOptions) (SyncResult, error) {
 		}
 		return stopped(o, res, StopRebaseInProgress, Conflicts(o.Runner, path), ""), nil
 	}
+	// ADR-0400: a merge left open while no rebase waits is one whose rebase
+	// was finished or aborted outside the sync
+	settleGoneMerge(o, path, &res)
 	dirty, err := Uncommitted(o.Runner, path)
 	if err != nil {
 		return res, err
@@ -735,6 +762,20 @@ func resume(o SyncOptions, path string, res SyncResult) (SyncResult, error) {
 		res.Continue = fmt.Sprintf("in %s, %s, so the sync cannot continue it: run git rebase --abort there, then run %s again to rebase afresh", res.Worktree, err, again(o))
 		return res, nil
 	}
+	// ADR-0400 §4: a stop the merger has is resolved once every file of the
+	// story's rebase merge is approved, and flai stages them
+	merge, open := openMerge(o)
+	if open && len(merge.Pending) > 0 {
+		res = stopped(o, res, StopRebaseInProgress, merge.Pending, "")
+		res.Merge = mergeReport(o.Story.ID, merge, false)
+		res.Continue = mergerWaits(o, merge.Pending)
+		return res, nil
+	}
+	if open {
+		if err := o.Merger.Stage(); err != nil {
+			return res, fmt.Errorf("stage the approved files of %s's rebase merge in %s: %w; then run %s again", o.Story.ID, res.Worktree, err, again(o))
+		}
+	}
 	unresolved, err := unresolvedPaths(o.Runner, path)
 	if err != nil {
 		return res, err
@@ -750,7 +791,7 @@ func resume(o SyncOptions, path string, res SyncResult) (SyncResult, error) {
 		oldBase = ""
 	}
 	res.Resumed = true
-	o.Log.Info("rebase resolved by the agent continued", "component", "git", "story", o.Story.ID, "onto", w.onto)
+	o.Log.Info("rebase resolved by the agent continued", "component", "git", "story", o.Story.ID, "onto", w.onto, "merge", open)
 	if rerr := ContinueRebase(o.Runner, path); rerr != nil {
 		if waits, err := settleStops(o, path, rerr, &res); waits || err != nil {
 			return res, err
@@ -761,29 +802,47 @@ func resume(o SyncOptions, path string, res SyncResult) (SyncResult, error) {
 
 // settleStops settles, with continueOverGenerated, the rebase in the story's
 // worktree at path that stopped with rerr, git's error, and answers whether
-// it is left waiting for the agent, *res then saying why. An error is a
-// rebase git failed without stopping, or a continue that did.
+// it is left waiting for the agent, or for the merger, which handToMerger
+// hands a stop on conflicts to while it can run (ADR-0400), *res then saying
+// why; a stop the merger's record settled whole it continues, and settles
+// the stops after it the same way. An error is a rebase git failed without
+// stopping, or a continue that did.
 func settleStops(o SyncOptions, path string, rerr error, res *SyncResult) (waits bool, err error) {
-	if !RebaseInProgress(o.Runner, path) {
-		return false, rerr
-	}
-	s, err := continueOverGenerated(o, path, res)
-	if err != nil {
-		return false, err
-	}
-	switch {
-	case s.Waits && len(s.Conflicts) > 0:
-		*res = stopped(o, *res, StopConflicts, s.Conflicts, "")
-	case s.Waits:
-		// I-0272: nothing conflicts, so git's error is what stopped it, the
-		// rebase's own when no continue stopped it since
-		said := s.Said
-		if said == "" {
-			said = gitSaid(rerr)
+	for {
+		if !RebaseInProgress(o.Runner, path) {
+			return false, rerr
 		}
-		*res = stopped(o, *res, StopGitError, nil, said)
+		s, err := continueOverGenerated(o, path, res)
+		if err != nil {
+			return false, err
+		}
+		switch {
+		case s.Waits && len(s.Conflicts) > 0:
+			*res = stopped(o, *res, StopConflicts, s.Conflicts, "")
+			// ADR-0400: the merger takes the stop while it can run; one whose
+			// files flai's merge settled whole is continued here
+			next, err := handToMerger(o, path, res)
+			if err != nil {
+				return true, err
+			}
+			if next {
+				res.Stopped, res.Conflicts, res.Continue, res.Abort, res.AbortUnsafe = "", []string{}, "", "", ""
+				if rerr = ContinueRebase(o.Runner, path); rerr == nil {
+					return false, nil
+				}
+				continue
+			}
+		case s.Waits:
+			// I-0272: nothing conflicts, so git's error is what stopped it, the
+			// rebase's own when no continue stopped it since
+			said := s.Said
+			if said == "" {
+				said = gitSaid(rerr)
+			}
+			*res = stopped(o, *res, StopGitError, nil, said)
+		}
+		return s.Waits, nil
 	}
-	return s.Waits, nil
 }
 
 // afterClean runs the steps after a clean rebase of the story's branch in its
@@ -792,6 +851,10 @@ func settleStops(o SyncOptions, path string, rerr error, res *SyncResult) (waits
 // started the rebase or continued it (ADR-0294).
 func afterClean(o SyncOptions, path, onto, oldBase, oldHead string, res SyncResult) (SyncResult, error) {
 	res.Synced = true
+	// ADR-0400 §4: the rebase the merger's merge waited on has completed
+	if _, open := openMerge(o); open {
+		finishMerge(o, MergeCompleted, &res)
+	}
 	// first, so that every step after it reads the generated files as the
 	// head's own files render them, and the fold finds them current
 	if err := regenerateAtHead(o, path, &res); err != nil {

@@ -6,7 +6,9 @@ import (
 	"path"
 	"strings"
 
+	"github.com/bytepunx/system-flow/flai/internal/serve"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
+	"github.com/bytepunx/system-flow/flai/internal/upgrade"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -21,13 +23,42 @@ func syncStoppedFrom(res storygit.SyncResult) *syncStopped {
 		Story: res.Story, Base: res.Base, Worktree: res.Worktree, Uncommitted: res.Uncommitted,
 		RebaseInProgress: res.RebaseInProgress(), Found: res.Stopped == storygit.StopRebaseInProgress,
 		Conflicts: res.Conflicts, Said: res.RebaseError, Continue: res.Continue, Abort: res.Abort, AbortUnsafe: res.AbortUnsafe != "",
+		Merge: res.Merge, MergerOff: res.MergerOff,
 	}
+}
+
+// mergerCanRun says whether the merger can run for repo's project now, and
+// why not (ADR-0400 §1, §6): serve.MergerCanRun over flai serve's options on
+// this host, or the test's answer.
+func (a *app) mergerCanRun(repo *workitem.Repo) (bool, string) {
+	return a.mergerCanAt(mainRootOf(repo))
+}
+
+// mergerCanAt is mergerCanRun for the project whose main checkout is root,
+// as the MCP server's task_done asks it.
+func (a *app) mergerCanAt(root string) (bool, string) {
+	if a.mergerCan != nil {
+		return a.mergerCan(root)
+	}
+	return serve.MergerCanRun(a.serveOptions(), root)
+}
+
+// syncMerger is the merger a sync of story id's branch hands a stop on
+// conflicts to while it can run, and through which it continues the rebase
+// once every file of the story's rebase merge is approved (ADR-0400); by
+// records who recorded a stop.
+func (a *app) syncMerger(repo *workitem.Repo, id, by string) *storygit.Merger {
+	return upgrade.SyncMerger(a.runner, mainRootOf(repo), id, repo.WorktreePath(id), by, a.now, func() (bool, string) { return a.mergerCanRun(repo) })
 }
 
 // rebasedLine says that the sync rebased the branch onto the main branch,
 // and that it did so by continuing the rebase whose stop the agent resolved
-// and staged, when it did (ADR-0294).
+// and staged, or whose rebase merge was approved, when it did (ADR-0294,
+// ADR-0400).
 func rebasedLine(res storygit.SyncResult) string {
+	if res.Resumed && res.MergeFinished == storygit.MergeCompleted {
+		return fmt.Sprintf("%s is rebased onto %s: the sync continued the rebase whose rebase merge was approved, and finished the merge (ADR-0400)", res.Branch, res.Base)
+	}
 	if res.Resumed {
 		return fmt.Sprintf("%s is rebased onto %s: the sync continued the rebase whose stop you resolved", res.Branch, res.Base)
 	}
@@ -64,6 +95,9 @@ func printSyncChecks(w io.Writer, story *workitem.Item, res storygit.SyncResult)
 // state that waits reads "in" before its name (ADR-0301).
 func printSyncChecksOn(w io.Writer, wf workflow.Workflow, story *workitem.Item, res storygit.SyncResult) {
 	mine := storyBranch(story.ID)
+	if res.MergeFinished != "" && !res.Resumed {
+		fmt.Fprintf(w, "%s's rebase merge was open with no rebase waiting in %s, so the sync finished it as %s (ADR-0400)\n", story.ID, res.Worktree, res.MergeFinished)
+	}
 	for _, p := range res.Merged {
 		fmt.Fprintf(w, "merged %s: kept both sides' %s\n", p, mergedWhat(p))
 	}

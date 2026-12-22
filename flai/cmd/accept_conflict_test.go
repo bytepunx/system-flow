@@ -15,6 +15,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/upgrade"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -742,5 +743,118 @@ func backToReviewBehindMain(t *testing.T, root, id string) {
 	}
 	if _, err := repo.TransitionAll(it, workitem.Review, "t", "", time.Date(2026, 9, 15, 21, 0, 0, 0, time.UTC), false); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// mainChangesFeature commits main's own cli/feature.go in the main checkout
+// at root, whose one line differs from the story's, so that the acceptance's
+// rebase of S-0001 stops on it and the merger keeps a block of it open, and
+// answers main's head before the acceptance.
+func mainChangesFeature(t *testing.T, root string) string {
+	t.Helper()
+	_ = os.WriteFile(filepath.Join(root, "cli", "feature.go"), []byte("package feature\n"), 0o644)
+	gitIn(t, root, "add", "cli/feature.go")
+	gitIn(t, root, "commit", "-q", "-m", "feat: main's feature")
+	return gitIn(t, root, "rev-parse", "main")
+}
+
+// ADR-0400 §5: while the merger can run, an acceptance whose rebase stops on
+// a conflict it cannot settle does not abort it: it records the stop as the
+// story's rebase merge, leaves the rebase waiting in the story's worktree on
+// its branch, the main checkout untouched but for the send back's commit,
+// and sends the story back with a thread saying the merger has the
+// conflict. While the merge is open the story cannot go to review again.
+func TestAnAcceptanceHandsTheConflictsToTheMergerWhileItCanRun(t *testing.T) {
+	t.Parallel()
+	root, _ := orchestratedStoryInReview(t, false)
+	wt := filepath.Join(root, ".flai-cache", "worktrees", "S-0001")
+	mainBefore := mainChangesFeature(t, root)
+	asked := ""
+	a := &app{configPath: configOf(t), cwd: root, clock: func() time.Time { return time.Date(2026, 9, 15, 21, 0, 0, 0, time.UTC) },
+		mergerCan: func(at string) (bool, string) { asked = at; return true, "" }}
+
+	_, errOut, code := runWithApp(t, a, "accept", "S-0001", "--by", "alex")
+	if code == 0 {
+		t.Fatalf("the send back is not an acceptance: %d %s", code, errOut)
+	}
+	for _, want := range []string{"S-0001 was sent back to in-progress", "stopped on conflicts in cli/feature.go",
+		"the merger has them: S-0001's rebase merge, round 1, 1 of 1 files wait: cli/feature.go", "the rebase waits in .flai-cache/worktrees/S-0001"} {
+		if !strings.Contains(errOut, want) {
+			t.Errorf("the refusal must say %q:\n%s", want, errOut)
+		}
+	}
+	if real, _ := filepath.EvalSymlinks(root); asked != root && asked != real {
+		t.Errorf("the merger was asked about %q, want the main checkout %s", asked, root)
+	}
+	if !storygit.RebaseInProgress(execx.System{}, wt) {
+		t.Fatal("the rebase does not wait in the story's worktree for the merger")
+	}
+	if storygit.RebaseInProgress(execx.System{}, root) {
+		t.Error("the main checkout is left mid-rebase")
+	}
+	m, err := upgrade.LoadRebase(root, "S-0001")
+	if err != nil || m.Worktree != wt || m.Branch != "story/S-0001" || len(m.Files) != 1 || m.Files[0].Path != "cli/feature.go" {
+		t.Fatalf("the merge: %+v, %v", m, err)
+	}
+	sentBackMergingNothing(t, root, mainBefore, "S-0001")
+
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	story, err := repo.Get("S-0001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if last := story.Transitions[len(story.Transitions)-1]; story.Status != workitem.InProgress || last.By != "flai" {
+		t.Errorf("the story is sent back by flai: %s, last %+v", story.Status, last)
+	}
+	if !strings.Contains(story.Body, "so the merger has the conflicts: S-0001's rebase merge") {
+		t.Errorf("the reason must say the merger has the conflicts:\n%s", story.Body)
+	}
+	all, err := threads.For(repo, "S-0001")
+	if err != nil || len(all) != 1 || all[0].Title != "Acceptance sent back: story/S-0001 stopped rebasing onto main on conflicts in cli/feature.go" {
+		t.Fatalf("threads: %+v, %v", all, err)
+	}
+	text := all[0].Entries()[0].Text
+	for _, want := range []string{"The merger has them: S-0001's rebase merge, round 1", "The rebase waits in `.flai-cache/worktrees/S-0001`, on `story/S-0001`",
+		"flai upgrade resolve --story S-0001", "`flai stream sync S-0001` refuses"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the thread must say %q:\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "aborted") {
+		t.Errorf("the thread says the rebase was aborted:\n%s", text)
+	}
+
+	// S-1027 criterion 1: the open merge's rebase, waiting in the worktree,
+	// keeps the story out of review (the worktree's unmerged path refuses it
+	// before the rebased rule does)
+	if _, errOut, code := runIn(t, root, "move", "S-0001", "review"); code == 0 || !strings.Contains(errOut, "rule: ") {
+		t.Errorf("the move to review with the merge open: %d %s", code, errOut)
+	}
+	if story, _ = repo.Get("S-0001"); story.Status != workitem.InProgress {
+		t.Errorf("the story moved to %s with its merge open", story.Status)
+	}
+}
+
+// ADR-0400 §6: while the merger cannot run, the acceptance aborts its
+// stopped rebase and sends the story back as before, recording no merge.
+func TestAnAcceptanceAbortsTheRebaseWhileTheMergerCannotRun(t *testing.T) {
+	t.Parallel()
+	root, head := orchestratedStoryInReview(t, false)
+	wt := filepath.Join(root, ".flai-cache", "worktrees", "S-0001")
+	mainChangesFeature(t, root)
+	a := &app{configPath: configOf(t), cwd: root, mergerCan: func(string) (bool, string) { return false, "the rebase-merge host action is off" }}
+
+	_, errOut, code := runWithApp(t, a, "accept", "S-0001", "--by", "alex")
+	if code == 0 || !strings.Contains(errOut, "flai aborted the rebase, so story/S-0001 and main are as they were") || strings.Contains(errOut, "the merger has them") {
+		t.Fatalf("the send back: %d %s", code, errOut)
+	}
+	if storygit.RebaseInProgress(execx.System{}, wt) || gitIn(t, wt, "rev-parse", "HEAD") != head {
+		t.Error("the rebase was not aborted back to the branch's head")
+	}
+	if _, err := upgrade.LoadRebase(root, "S-0001"); err == nil {
+		t.Error("a merge was recorded while the merger cannot run")
 	}
 }

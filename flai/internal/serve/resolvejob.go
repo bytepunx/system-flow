@@ -13,6 +13,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
+	"github.com/bytepunx/system-flow/flai/internal/upgrade"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -32,7 +33,10 @@ import (
 // Only a rebase that stops on conflicts, which the job aborts, or a step that
 // fails sends the story back to in-progress, with the send back's thread by
 // flai (package sendback) naming the paths, or the step, its findings, and
-// the log, which flai serve starts the story's agent on (ADR-0248). A move of
+// the log, which flai serve starts the story's agent on (ADR-0248). While the
+// merger can run, a rebase that stops on conflicts is not aborted: the job
+// records the stop as the story's rebase merge, leaves the rebase waiting
+// for the merger, and its send back's thread says so (ADR-0400 §5). A move of
 // the story out of every state its acceptance leaves from stops the job,
 // which then sends nothing back (ADR-0325).
 
@@ -99,6 +103,10 @@ type branchRebase struct {
 	// one the sync found there, which the job leaves as it found it, or one
 	// it could not abort; "" when it aborted it, or none stopped.
 	waits string
+	// merge is the story's rebase merge the job handed the rebase's stop to,
+	// which waits in the worktree for the merger (ADR-0400 §5); nil when the
+	// job aborted it, or none stopped.
+	merge *upgrade.RebaseMerge
 }
 
 // resolveJob is one rebase and resolve job of a story: its run, the job's
@@ -172,7 +180,8 @@ func (r *resolveJob) left(ctx context.Context, step string) bool {
 // rebase runs this flai's flai stream sync of the story in its worktree, its
 // output to out, and answers its exit code. When the sync stops with a
 // rebase waiting, it reads the paths in conflict and aborts the rebase, but
-// one it found waiting before the sync, which it leaves as it was. When the
+// one it found waiting before the sync, which it leaves as it was, and one
+// it hands to the merger while the merger can run (ADR-0400 §5). When the
 // verify pass ends ctx during the sync because the story left review, it
 // aborts the rebase the sync left waiting in the same way, reading no paths
 // in conflict (ADR-0325 §2); when ctx ends otherwise, as with flai serve, it
@@ -212,13 +221,72 @@ func (r *branchRebase) rebase(ctx context.Context, out io.Writer) (int, error) {
 		fmt.Fprintf(out, "%s: %s\n", r.source, r.waits)
 		return code, nil
 	}
+	if !left && len(r.conflicts) > 0 && r.handToMerger(out) {
+		return code, nil
+	}
 	if err := storygit.AbortRebase(git, r.worktree, branch); err != nil {
 		r.waits = fmt.Sprintf("flai could not abort the rebase: %v", err)
 		fmt.Fprintf(out, "%s: %s\n", r.source, r.waits)
 		return code, nil
 	}
 	fmt.Fprintf(out, "%s: flai aborted the rebase of %s, so the branch is as it was\n", r.source, branch)
+	r.finishAborted(out)
 	return code, nil
+}
+
+// handToMerger hands the rebase the job's sync left waiting on conflicts in
+// the story's worktree to the merger, while it can run (ADR-0400 §5): it
+// records the stop as the story's rebase merge, which the sync may have
+// recorded already, and leaves the rebase waiting, saying so in out. It
+// answers whether it did; while the merger cannot run, or the stop cannot be
+// recorded, it says why in out, and the job aborts the rebase as before
+// (ADR-0400 §6).
+func (r *branchRebase) handToMerger(out io.Writer) bool {
+	p := r.p
+	if ok, why := p.mergerCanRun(); !ok {
+		fmt.Fprintf(out, "%s: the merger does not take the conflicts: %s\n", r.source, why)
+		return false
+	}
+	m, err := p.recordRebase(r.story, r.worktree)
+	if err != nil {
+		fmt.Fprintf(out, "%s: the rebase's stop could not be recorded for the merger: %v\n", r.source, err)
+		p.o.Logger.Warn("rebase stop not handed to the merger; the job aborts it", "component", "serve", "root", p.e.Root, "story", r.story, "job_id", r.id, "err", err.Error())
+		return false
+	}
+	r.merge = m
+	fmt.Fprintf(out, "%s: the merger has the conflicts: %s; flai left the rebase waiting in %s\n", r.source, m.Waits(), r.worktree)
+	p.o.Logger.Info("rebase stop handed to the merger", "component", "serve", "root", p.e.Root, "story", r.story, "job_id", r.id, "round", m.Round, "pending", m.Pending())
+	return true
+}
+
+// finishAborted finishes as aborted the story's rebase merge that the job's
+// sync recorded before the job aborted its rebase, if it did (ADR-0400 §2);
+// one it cannot finish is said in out, and the next sync finishes it.
+func (r *branchRebase) finishAborted(out io.Writer) {
+	if _, err := upgrade.LoadRebase(r.p.e.Root, r.story); err != nil {
+		return
+	}
+	if _, err := upgrade.FinishRebase(r.p.e.Root, r.story, upgrade.RebaseAborted, r.p.o.Now()); err != nil && !errors.Is(err, upgrade.ErrNoRebaseMerge) {
+		fmt.Fprintf(out, "%s: %s's rebase merge was not finished as aborted: %v\n", r.source, r.story, err)
+	}
+}
+
+// mergerCanRun says whether the merger can run for the pass's project, and
+// why not (ADR-0400 §1).
+func (p *verifyPass) mergerCanRun() (bool, string) {
+	if p.mergerCan != nil {
+		return p.mergerCan()
+	}
+	return MergerCanRun(p.o, p.e.Root)
+}
+
+// recordRebase records the stop of story's rebase waiting in worktree as its
+// rebase merge in the pass's project, as flai serve (ADR-0400 §2).
+func (p *verifyPass) recordRebase(story, worktree string) (*upgrade.RebaseMerge, error) {
+	if p.recordMerge != nil {
+		return p.recordMerge(story, worktree)
+	}
+	return upgrade.RecordRebase(upgrade.RebaseOptions{Runner: gitOf(p.o), Root: p.e.Root, Story: story, Worktree: worktree, By: storygit.SentBackAuthor, Now: p.o.Now()})
 }
 
 // settle sets how job ended once runJob gave it its verdict: a job the
@@ -226,8 +294,10 @@ func (r *branchRebase) rebase(ctx context.Context, out io.Writer) (int, error) {
 // it was at, sending nothing back (stopped); a rebase that did not end clean
 // is stopped at closeout.StepRebase; a passing close-out leaves the story in
 // review, or records that it left review; anything else sends it back,
-// naming the paths in conflict, or the step, its findings in rep, the
-// story's verify report, when newest, the job's own, and the job's log.
+// naming the paths in conflict, and the rebase merge the merger has them in
+// when the job handed them to it (ADR-0400 §5), or the step, its findings in
+// rep, the story's verify report, when newest, the job's own, and the job's
+// log.
 func (r *resolveJob) settle(repo *workitem.Repo, job *closeout.Job, rep verify.Report, newest bool) {
 	if r.leftAt != "" {
 		r.stopped(repo, job)
@@ -246,6 +316,14 @@ func (r *resolveJob) settle(repo *workitem.Repo, job *closeout.Job, rep verify.R
 	var reason, title string
 	var text func(back string) string
 	switch {
+	case r.merge != nil:
+		reason = fmt.Sprintf("rebase and resolve job %s: the rebase of %s onto %s stopped on conflicts in %s, which the merger has: %s; the rebase waits in the worktree, and once every file is approved its agent continues it with flai stream sync %s and closes out again (ADR-0400)",
+			job.ID, branch, base, workitem.Shorten(r.conflicts, 10), r.merge.Waits(), r.story)
+		title = storygit.SentBackTitle(branch, base, r.conflicts)
+		text = func(back string) string {
+			return r.mergerText(branch, base, log, back, "rebase and resolve job "+job.ID+askedBy(job),
+				fmt.Sprintf("move %s to review again; flai serve resolves this thread once %s is back in review.", r.story, r.story))
+		}
 	case len(r.conflicts) > 0 || r.waits != "":
 		state := "which flai aborted, so the branch is as it was"
 		if r.waits != "" {
@@ -400,7 +478,8 @@ func (r *resolveJob) sendBack(repo *workitem.Repo, job *closeout.Job, reason, ti
 	job.Thread = th.ID
 	p.o.Logger.Info("story sent back from rebase and resolve", "component", "serve", "root", p.e.Root, "story", r.story, "job_id", job.ID,
 		"to", back, "stopped_at", job.StoppedAt, "paths", r.conflicts, "thread", th.ID)
-	if logged {
+	// a stop the merger has is the merger's to settle, not the operator's
+	if logged && r.merge == nil {
 		r.escalateRepeat(repo, job, th.ID, met)
 	}
 	writes.Commit(p.o.Logger, it.Path, th.Path)
@@ -489,6 +568,28 @@ func (r *resolveJob) conflictText(job *closeout.Job, branch, base, log, back str
 	fmt.Fprintf(&b, "then close out again, with the MCP tool `verify` or `flai verify %s --job`, and move %s to review again. "+
 		"flai serve resolves this thread once %s is back in review. The job's whole output is in `%s`.",
 		story, story, story, log)
+	return b.String()
+}
+
+// mergerText is what the send back's thread tells the story's agent when
+// job's rebase of branch onto base stopped on conflicts that the job, which
+// who names, handed to the merger (ADR-0400 §5): each path, the rebase merge
+// that holds them and what waits, that the rebase waits in the worktree, that
+// the agent leaves the paths to the merger and the operator, and how it
+// continues the rebase once every file is approved, closes out, and comes
+// back, as until says; back is where flai moved the story.
+func (r *branchRebase) mergerText(branch, base, log, back, who, until string) string {
+	var b strings.Builder
+	story := r.story
+	fmt.Fprintf(&b, "flai serve's %s rebased `%s` onto `%s`, and the rebase stopped on conflicts that the merge of the issue files, the ADR index, the issue summary, the shared markdown files, and the Go files whose sides only add declarations did not settle, in:\n\n", who, branch, base)
+	for _, path := range r.conflicts {
+		fmt.Fprintf(&b, "- `%s`\n", path)
+	}
+	fmt.Fprintf(&b, "\nThe merger has them: %s. The rebase waits in `%s`, and flai moved %s back to %s. "+
+		"The merger settles the conflicts in the worktree and records each block with `flai upgrade resolve --story %s`; the operator settles a block it leaves open with `flai upgrade block --story %s`. "+
+		"This thread is for %s's agent, which leaves the conflicting paths alone meanwhile: `flai stream sync %s` refuses, naming what waits, until every file is approved, and once they are, flai stages them and `flai stream sync %s` continues the rebase. "+
+		"Then close out again, with the MCP tool `verify` or `flai verify %s --job`, and %s `%s` shows what waits. The job's whole output is in `%s`.",
+		r.merge.Waits(), r.worktree, story, back, story, story, story, story, story, story, until, storygit.MergeStatus(story), log)
 	return b.String()
 }
 

@@ -1045,3 +1045,64 @@ func TestAStateJobsFailedClusterStepSendsTheStoryBackOnce(t *testing.T) {
 		})
 	}
 }
+
+// ADR-0400 §5: while the merger can run, a state job whose rebase stops on
+// conflicts records the stop as the story's rebase merge and does not abort
+// it; the suites after it are skipped, and the story is sent back along the
+// state's send-back transition with a thread saying the merger has the
+// conflicts and naming the merge.
+func TestAStateJobHandsItsConflictsToTheMergerWhileItCanRun(t *testing.T) {
+	t.Parallel()
+	lab, fake, git := newStateLab(t)
+	git.conflicts = []string{"flai/cmd/a.go", "docs/b.md"}
+	fake.answer = stoppedSync(lab)
+	recorded := 0
+	lab.mergerOn(&recorded, git.conflicts...)
+	lab.moveStory(integration)
+	lab.lookOnce()
+	if got := argvs(fake.ran()); len(got) != 1 {
+		t.Errorf("a suite ran after the conflicts: %q", got)
+	}
+	if git.aborted() || recorded != 1 {
+		t.Errorf("aborted %v, recorded %d; want the stop recorded once and not aborted", git.aborted(), recorded)
+	}
+	if _, err := os.Stat(filepath.Join(lab.worktree, "rebase-merge")); err != nil {
+		t.Error("the rebase does not wait in the worktree for the merger")
+	}
+	job, _ := lab.stateJob()
+	if job.Outcome != closeout.OutcomeSentBack || job.Thread == "" || job.StoppedAt != closeout.StepRebase || !slices.Equal(job.Conflicts, git.conflicts) ||
+		!strings.Contains(job.StateSteps[0].Reason, "which the merger has: "+lab.story+"'s rebase merge, round 1, 2 of 2 files wait") {
+		t.Errorf("the state job: %+v", job)
+	}
+	if status, by := lab.status(); status != workitem.InProgress || by != storygit.SentBackAuthor {
+		t.Errorf("the story is %s, last moved by %s; want it sent back to in-progress by %s", status, by, storygit.SentBackAuthor)
+	}
+	ths := lab.threadsOn()
+	if len(ths) != 1 || ths[0].ID != job.Thread ||
+		ths[0].Title != sendback.StateJobTitle(lab.story, integration, "the rebase stopped on conflicts in flai/cmd/a.go, docs/b.md, which the merger has") {
+		t.Fatalf("the send back's thread: %+v", ths)
+	}
+	text := ths[0].Entries()[0].Text
+	for _, s := range []string{"The merger has them: " + lab.story + "'s rebase merge", "flai upgrade status --story " + lab.story, "`flai stream sync " + lab.story + "` refuses",
+		"once " + lab.story + " is back in " + integration, closeout.StateLogSuffix} {
+		if !strings.Contains(text, s) {
+			t.Errorf("the thread's text lacks %q:\n%s", s, text)
+		}
+	}
+}
+
+// ADR-0400 §6: while the merger cannot run, a state job aborts its stopped
+// rebase and sends the story back as before, recording nothing.
+func TestAStateJobAbortsItsConflictsWhileTheMergerCannotRun(t *testing.T) {
+	t.Parallel()
+	lab, fake, git := newStateLab(t)
+	git.conflicts = []string{"flai/cmd/a.go"}
+	fake.answer = stoppedSync(lab)
+	lab.mergerOff("flai serve is not running on this host")
+	lab.moveStory(integration)
+	lab.lookOnce()
+	job, _ := lab.stateJob()
+	if !git.aborted() || job.Outcome != closeout.OutcomeSentBack || strings.Contains(job.Reason, "merger") || !strings.Contains(job.StateSteps[0].Reason, "which flai aborted") {
+		t.Errorf("aborted %v; the state job: %+v", git.aborted(), job)
+	}
+}

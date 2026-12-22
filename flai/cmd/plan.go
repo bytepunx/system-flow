@@ -199,8 +199,13 @@ func forOrchestrator(thread string) func(context.Context, serve.Options, serve.E
 // and flai mcp's plan alike: flai serve's options on this host, and the
 // project in its main checkout.
 func (a *app) planOn(repo *workitem.Repo) (serve.Options, serve.Entry) {
-	o := serve.Options{Dir: a.serveDir(), Logger: a.logger(), Now: a.now, Agent: a.agentConfig, Host: a.host(), ImportRoots: a.importRoots}
-	return o, serve.Entry{Key: repo.Manifest.Key, Name: repo.Manifest.Name, Root: mainRootOf(repo)}
+	return a.serveOptions(), serve.Entry{Key: repo.Manifest.Key, Name: repo.Manifest.Name, Root: mainRootOf(repo)}
+}
+
+// serveOptions is flai serve's options on this host, as a command outside
+// flai serve starts or asks of one of its agents with them.
+func (a *app) serveOptions() serve.Options {
+	return serve.Options{Dir: a.serveDir(), Logger: a.logger(), Now: a.now, Agent: a.agentConfig, Host: a.host(), ImportRoots: a.importRoots}
 }
 
 // mcpPlan starts the planner for item for flai mcp's tool plan (S-0208), as

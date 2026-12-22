@@ -138,6 +138,11 @@ type Options struct {
 	// every inbox (S-0534); nil, as a test or a server with no host has it,
 	// reads none.
 	Budgets BudgetRead
+	// MergerCan says whether the merger can run for the project whose main
+	// checkout is root, and why not: while it can, task_done's sync hands a
+	// stop on conflicts it cannot settle to the merger (ADR-0400). nil, as a
+	// test or a server with no host has it, leaves every stop to the agent.
+	MergerCan func(root string) (bool, string)
 	// PermissionPoll is how often a held permission_prompt reads its thread
 	// for the operator's answer; a second when zero.
 	PermissionPoll time.Duration
@@ -280,6 +285,8 @@ type server struct {
 	permissionHold time.Duration
 	// budgets reads the host's budget state for the inbox (S-0534)
 	budgets BudgetRead
+	// mergerCan is Options' MergerCan
+	mergerCan func(root string) (bool, string)
 	// permPoll, flaiExe, subprojectEnv, releases, closeOutWait, and
 	// klusterWait are Options' PermissionPoll, FlaiExecutable,
 	// SubprojectEnv, Releases, CloseOutWait, and KlusterWait
@@ -297,7 +304,7 @@ type server struct {
 
 // newServer is the server for one project, with the defaults filled in.
 func newServer(opt Options, repo *workitem.Repo) *server {
-	s := &server{repo: repo, agent: opt.Agent, now: opt.Now, poll: opt.Poll, maxWait: opt.MaxWait, after: opt.After, beat: opt.Heartbeat, runner: opt.Runner, closing: opt.Closing, agents: opt.Agents, plans: opt.Plans, analyses: opt.Analyses, curations: opt.Curations, roles: opt.Roles, activities: opt.Activities, version: opt.Version, autoApprove: opt.AutoApprove, hostAction: opt.HostAction, servedAgent: opt.ServedAgent, publish: opt.Publish, accepter: opt.Accept, relativePaths: opt.RelativePaths, logger: opt.Logger, installed: opt.Installed, permissionHold: permissionHoldOf(opt), budgets: opt.Budgets, permPoll: opt.PermissionPoll, flaiExe: opt.FlaiExecutable, subprojectEnv: opt.SubprojectEnv, releases: opt.Releases, closeOutWait: opt.CloseOutWait, klusterWait: opt.KlusterWait}
+	s := &server{repo: repo, agent: opt.Agent, now: opt.Now, poll: opt.Poll, maxWait: opt.MaxWait, after: opt.After, beat: opt.Heartbeat, runner: opt.Runner, closing: opt.Closing, agents: opt.Agents, plans: opt.Plans, analyses: opt.Analyses, curations: opt.Curations, roles: opt.Roles, activities: opt.Activities, version: opt.Version, autoApprove: opt.AutoApprove, hostAction: opt.HostAction, servedAgent: opt.ServedAgent, publish: opt.Publish, accepter: opt.Accept, relativePaths: opt.RelativePaths, logger: opt.Logger, installed: opt.Installed, permissionHold: permissionHoldOf(opt), budgets: opt.Budgets, permPoll: opt.PermissionPoll, flaiExe: opt.FlaiExecutable, subprojectEnv: opt.SubprojectEnv, releases: opt.Releases, closeOutWait: opt.CloseOutWait, klusterWait: opt.KlusterWait, mergerCan: opt.MergerCan}
 	if repo.Git == nil {
 		repo.Git = opt.Runner // item_move asks git whether a story's worktree is committed (S-0140)
 	}

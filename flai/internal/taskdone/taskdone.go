@@ -34,6 +34,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/messages"
 	"github.com/bytepunx/system-flow/flai/internal/release"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
+	"github.com/bytepunx/system-flow/flai/internal/upgrade"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -85,6 +86,12 @@ type Options struct {
 	// do not refuse for that job (I-0424). Empty refuses for any job of the
 	// story's.
 	Job string
+	// MergerCanRun says whether the merger can run for the project now, and
+	// why not: while it can, the sync hands a stop on conflicts it cannot
+	// settle to the merger and continues the rebase once every file of the
+	// story's rebase merge is approved (ADR-0400). nil leaves every stop to
+	// the agent.
+	MergerCanRun func() (bool, string)
 }
 
 // Result is what each step did, nil for a step not reached, and the step
@@ -476,18 +483,32 @@ func (r *run) commit() error {
 // waitingRebase is the commit step's answer to a rebase waiting in the
 // worktree: nil, committing nothing, when it is the story's branch's own and
 // its stop is resolved and staged, so that the sync step continues it
-// (ADR-0294); otherwise a refusal naming the paths left unresolved, or why
-// the sync cannot continue it at all.
+// (ADR-0294), or the merger has it in the story's rebase merge, so that the
+// sync step continues it once every file is approved and says what waits
+// before (ADR-0400); otherwise a refusal naming the paths left unresolved,
+// or why the sync cannot continue it at all.
 func (r *run) waitingRebase() error {
 	unresolved, err := storygit.ResolvedStop(r.o.Runner, r.wt, storygit.Branch(r.story.ID))
 	switch {
 	case err != nil:
 		return fmt.Errorf("a rebase is unfinished in %s that the sync cannot continue: %w; undo it with git rebase --abort there, then run %s again", r.rel(r.wt), err, r.again())
+	case len(unresolved) > 0 && r.mergeOpen():
+		// ADR-0400 §4: the paths are the merger's; the sync step continues
+		// the rebase once every file is approved, and says what waits before
+		r.logger.Info("the merger has the waiting rebase; nothing committed, the sync reports it", "component", "taskdone", "task", r.task.ID)
+		return nil
 	case len(unresolved) > 0:
 		return fmt.Errorf("a rebase is unfinished in %s on %s: resolve each of them, git add it, then run %s again, which continues the rebase; or undo it with git rebase --abort there", r.rel(r.wt), strings.Join(unresolved, ", "), r.again())
 	}
 	r.logger.Info("a resolved rebase waits; nothing committed, the sync continues it", "component", "taskdone", "task", r.task.ID)
 	return nil
+}
+
+// mergeOpen says whether a rebase merge is open for the story in the main
+// checkout, which the merger settles (ADR-0400).
+func (r *run) mergeOpen() bool {
+	_, err := upgrade.LoadRebase(mainRoot(r.o.Repo), r.story.ID)
+	return err == nil
 }
 
 // fix runs the project's fix commands over the paths the commit step is
@@ -628,6 +649,7 @@ func (r *run) sync() error {
 		Runner: r.o.Runner, Repo: r.o.Repo, Story: r.story, Now: r.o.Now(),
 		Files: issues.SyncFiles(r.o.Repo, r.story.ID, r.o.Runner, r.o.Now), Fix: r.o.Fix,
 		Install: verify.SyncInstall(context.Background(), verify.OS{}, os.Stderr, r.logger), Again: r.again(), Job: r.o.Job, Log: r.logger,
+		Merger: upgrade.SyncMerger(r.o.Runner, mainRoot(r.o.Repo), r.story.ID, r.o.Repo.WorktreePath(r.story.ID), r.o.Agent, r.o.Now, r.o.MergerCanRun),
 	})
 	r.res.Sync = &res
 	if err != nil {
@@ -649,8 +671,15 @@ func (r *run) sync() error {
 // rebaseStopped is the error of a sync that left a rebase waiting in the
 // worktree: one it found, one it stopped on conflicts, or one git stopped
 // with no path in conflict, which names what git said in place of conflicts
-// (I-0272).
+// (I-0272); a rebase the merger has names its rebase merge and what waits
+// (ADR-0400).
 func rebaseStopped(res storygit.SyncResult) error {
+	switch {
+	case res.Merge != nil && res.Stopped == storygit.StopRebaseInProgress:
+		return fmt.Errorf("the sync refused %s: the merger has the rebase waiting there, with %s not approved yet; %s; %s", res.Worktree, orNothing(res.Conflicts), res.Merge.Line(), res.Continue)
+	case res.Merge != nil:
+		return fmt.Errorf("the rebase of %s onto %s stopped on conflicts in %s, which the merger has; %s; %s", res.Branch, res.Base, orNothing(res.Conflicts), res.Merge.Line(), res.Continue)
+	}
 	switch res.Stopped {
 	case storygit.StopRebaseInProgress:
 		return fmt.Errorf("the sync refused %s: a rebase waits there, unresolved on %s; %s, or %s", res.Worktree, orNothing(res.Conflicts), res.Continue, res.Abort)

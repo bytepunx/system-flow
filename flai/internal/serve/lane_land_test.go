@@ -518,6 +518,29 @@ func TestALaneRebaseThatStopsSendsBackWithCauseConflict(t *testing.T) {
 	lab.checkSentBack(next, metrics.CauseConflict, closeout.StepRebase)
 }
 
+// ADR-0400 §5: a rebase that stops in the lane while the merger can run is
+// recorded as the story's rebase merge and left waiting, and the story is
+// sent back with the lane's send-back, cause conflict, its approval
+// withdrawn; the lane's room frees at once.
+func TestALaneRebaseHandedToTheMergerSendsBackWithCauseConflict(t *testing.T) {
+	t.Parallel()
+	lab := newLandLab(t)
+	next := lab.laneStory("Next")
+	lab.git.conflicts = []string{"flai/cmd/a.go"}
+	lab.fake.answer = stoppedSync(lab.verifyLab)
+	recorded := 0
+	lab.mergerOn(&recorded, lab.git.conflicts...)
+	lab.laneApprove(lab.story, "alex", time.Now())
+	lab.laneApprove(next, "alex", time.Now().Add(time.Minute))
+	lab.laneLook()
+	lab.pass.lookStates(context.Background())
+	lab.wg.Wait()
+	if recorded != 1 || lab.git.aborted() {
+		t.Errorf("recorded %d, aborted %v; want the stop recorded once and not aborted", recorded, lab.git.aborted())
+	}
+	lab.checkSentBack(next, metrics.CauseConflict, closeout.StepRebase)
+}
+
 // ADR-0394 choice 7 and 11: a suite that fails in the lane sends the story
 // back with cause suite, naming the suite as its step.
 func TestALaneSuiteThatFailsSendsBackWithCauseSuite(t *testing.T) {

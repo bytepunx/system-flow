@@ -27,6 +27,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/upgrade"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -932,6 +933,9 @@ type sentBack struct {
 	Base      string   `json:"base"`
 	Conflicts []string `json:"conflicts"`
 	Thread    string   `json:"thread"`
+	// Merge is the story's rebase merge the acceptance handed its stop to,
+	// which waits in the story's worktree for the merger (ADR-0400 §5).
+	Merge *storygit.MergeReport `json:"merge,omitempty"`
 }
 
 // Error is the send back's text.
@@ -945,7 +949,12 @@ func (e *sentBack) Error() string { return e.Reason }
 // thread on it naming them and the branch, for flai serve to start its agent
 // on, and commits what the move and the thread wrote to the main checkout on
 // the main branch, by path, a commit that fails only warned of (S-0922); the
-// answer is a *sentBack saying so. A rebase the sync found already in
+// answer is a *sentBack saying so. While the merger can run, it does not
+// abort that rebase, which stopped in the story's worktree: it records the
+// stop as the story's rebase merge and leaves the rebase waiting there for
+// the merger, on the story's branch, and the reason and the thread say so,
+// in place of naming the abort (ADR-0400 §5); a stop it cannot record is
+// aborted as before. A rebase the sync found already in
 // progress in the worktree, which the acceptance did not start, is left as it
 // is and the story sent back the same way, for its agent to finish or abort:
 // no acceptance tells the operator to resolve one. When met, the conflict
@@ -967,35 +976,57 @@ func (a *app) sendBackUnsettled(repo *workitem.Repo, it *workitem.Item, by strin
 		stopped += " on conflicts in " + workitem.Shorten(stop.Conflicts, 10)
 	}
 	did := "it aborted the rebase"
-	if stop.Found {
+	var merge *upgrade.RebaseMerge
+	if !stop.Found {
+		merge = a.handAcceptStop(repo, it.ID, by, stop)
+	}
+	switch {
+	case stop.Found:
 		did = "it left that rebase as it found it"
-	} else if aerr := storygit.AbortRebase(a.runner, repo.WorktreePath(it.ID), branch); aerr != nil {
-		return fmt.Errorf("%w; %s could not send %s back to %s, since %w", err, who, it.ID, back, aerr)
+	case merge != nil:
+		did = fmt.Sprintf("the merger has the conflicts: %s; the rebase waits in %s", merge.Waits(), stop.Worktree)
+	default:
+		if aerr := storygit.AbortRebase(a.runner, repo.WorktreePath(it.ID), branch); aerr != nil {
+			return fmt.Errorf("%w; %s could not send %s back to %s, since %w", err, who, it.ID, back, aerr)
+		}
 	}
 	reason := fmt.Sprintf("%s, which %s cannot settle, so %s; its agent settles it in the worktree and syncs it with flai stream sync %s", stopped, who, did, it.ID)
+	if merge != nil {
+		reason = fmt.Sprintf("%s, which %s cannot settle, so %s; once every file is approved, its agent continues it with flai stream sync %s and closes out again (ADR-0400)", stopped, who, did, it.ID)
+	}
 	// what the send back writes is committed on the main branch, so that the
 	// agent's sync rebases onto what the next acceptance sees (S-0922)
 	writes := sendback.Begin(a.runner, repo, it.ID)
 	if _, merr := repo.Transition(it, back, storygit.SentBackAuthor, reason, a.now()); merr != nil {
 		return fmt.Errorf("%s, and %s could not move %s back to %s: %w; the operator moves it with flai move %s %s --reason %q", stopped, who, it.ID, back, merr, it.ID, back, reason)
 	}
-	th, terr := a.openSentBack(repo, it.ID, branch, who, stop)
+	th, terr := a.openSentBack(repo, it.ID, branch, who, stop, merge)
 	if terr != nil {
 		writes.Commit(a.logger(), it.Path)
 		return fmt.Errorf("%s was sent back to %s: %s, and %s; but its thread could not be opened: %w; tell its agent with flai thread new --on %s", it.ID, back, stopped, did, terr, it.ID)
 	}
 	a.logger().Info("story sent back from its acceptance", "component", "accept", "item", it.ID, "by", by, "branch", branch, "paths", stop.Conflicts, "found", stop.Found, "thread", th.ID)
-	repeats := a.escalateRepeat(repo, th.ID, met)
+	// a stop the merger has is the merger's to settle, not the operator's
+	repeats := ""
+	if merge == nil {
+		repeats = a.escalateRepeat(repo, th.ID, met)
+	}
 	writes.Commit(a.logger(), it.Path, th.Path)
 	state := fmt.Sprintf("flai aborted the rebase, so %s and %s are as they were", branch, stop.Base)
 	if stop.Found {
 		state = fmt.Sprintf("flai left the rebase in %s as it found it", stop.Worktree)
 	}
-	return &sentBack{
+	sb := &sentBack{
 		ID: it.ID, SentBack: true, Branch: branch, Base: stop.Base, Conflicts: nonNil(stop.Conflicts), Thread: th.ID,
 		Reason: fmt.Sprintf("%s was sent back to %s: %s, which %s cannot settle; %s, and its agent resolves them on %s (ADR-0248)%s",
 			it.ID, back, stopped, who, state, th.ID, repeats),
 	}
+	if merge != nil {
+		sb.Merge = merge.Report(true)
+		sb.Reason = fmt.Sprintf("%s was sent back to %s: %s, which %s cannot settle; the merger has them: %s; the rebase waits in %s, and once every file is approved its agent continues it with flai stream sync %s and closes out again, told on %s (ADR-0400)",
+			it.ID, back, stopped, who, merge.Waits(), stop.Worktree, it.ID, th.ID)
+	}
+	return sb
 }
 
 // escalateRepeat asks the operator on the send back's thread id when met,
@@ -1032,8 +1063,12 @@ func acceptanceBy(story, by string) string {
 // openSentBack opens the thread that tells story's agent of the send back of
 // its branch by who over stop (ADR-0248), or adds the same words to the one
 // still open from an earlier send back.
-func (a *app) openSentBack(repo *workitem.Repo, story, branch, who string, stop *syncStopped) (*threads.Thread, error) {
-	return sendback.Thread(repo, story, storygit.SentBackTitle(branch, stop.Base, stop.Conflicts), sentBackText(story, branch, who, stop), a.now())
+func (a *app) openSentBack(repo *workitem.Repo, story, branch, who string, stop *syncStopped, merge *upgrade.RebaseMerge) (*threads.Thread, error) {
+	text := sentBackText(story, branch, who, stop)
+	if merge != nil {
+		text = sentBackMergerText(story, branch, who, stop, merge)
+	}
+	return sendback.Thread(repo, story, storygit.SentBackTitle(branch, stop.Base, stop.Conflicts), text, a.now())
 }
 
 // sentBackText is what the send back's thread tells story's agent: what
