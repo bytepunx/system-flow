@@ -1,6 +1,6 @@
 ---
 title: flai command reference
-updated: 2026-12-21
+updated: 2026-12-22
 status: active
 ---
 
@@ -6631,7 +6631,7 @@ The difference: add new files, merge marker files (CLAUDE.md, conventions) above
 
 Each template variable is rendered with, in order: --var; the manifest's own field for project\_name, project\_key, description, owner, and repo\_url; the value system-flow.lock.yaml recorded; the template's default, named in the output when taken. A required variable with none of these is named and nothing is changed. --var re-applies the version the project is at.
 
-With no subcommand it upgrades in place, as above. Its subcommands start, status, approve, block, finish, and abandon run an upgrade as a session on a branch and worktree of its own instead, which lands on main in one merge commit once every file is approved (ADR-0398).
+With no subcommand it upgrades in place, as above. Its subcommands start, status, approve, block, finish, and abandon run an upgrade as a session on a branch and worktree of its own instead, which lands on main in one merge commit once every file is approved (ADR-0398). status, resolve, and block take --story S-nnnn to work on that story's rebase merge instead, a rebase onto main stopped on conflicts, which continues once every file is approved (ADR-0400).
 
 Examples:
 
@@ -6662,12 +6662,12 @@ Subcommands:
 
 - [abandon](#flai-upgrade-abandon): End the template upgrade session without landing it
 - [approve](#flai-upgrade-approve): Approve files of the template upgrade as they are in its worktree
-- [block](#flai-upgrade-block): Restore a template upgrade's block, approve it as it is, or add to its conversation
+- [block](#flai-upgrade-block): Restore a block of a template upgrade or a story's rebase merge, approve it as it is, or add to its conversation
 - [diff](#flai-upgrade-diff): Show what a template upgrade would do to each file, line by line
 - [finish](#flai-upgrade-finish): Land the template upgrade on main once every file is approved
-- [resolve](#flai-upgrade-resolve): Record how a block of a template upgrade's file was settled, with a note
+- [resolve](#flai-upgrade-resolve): Record how a block of a template upgrade's file, or of a story's rebase merge, was settled, with a note
 - [start](#flai-upgrade-start): Start a template upgrade session on its own branch and worktree
-- [status](#flai-upgrade-status): Show the open template upgrade session, each file's status, or one file's blocks
+- [status](#flai-upgrade-status): Show the open template upgrade session or a story's rebase merge, each file's status, or one file's blocks
 
 #### flai upgrade abandon
 
@@ -6714,10 +6714,10 @@ Flags:
 
 #### flai upgrade block
 
-Restore a template upgrade's block, approve it as it is, or add to its conversation.
+Restore a block of a template upgrade or a story's rebase merge, approve it as it is, or add to its conversation.
 
 ```text
-flai upgrade block <path> <block> --restore | --approve | --say <text> [flags]
+flai upgrade block <path> <block> --restore | --approve | --say <text> [--story S-nnnn] [flags]
 ```
 
 Act on one block of a file in the open template upgrade session, per ADR-0398 §5 and §6. A block is named by its file, from the project's root, and its number among the file's blocks as flai upgrade start left the file, as flai upgrade status &lt;path&gt; lists them; those numbers never change during a session. Give exactly one action.
@@ -6728,7 +6728,9 @@ Act on one block of a file in the open template upgrade session, per ADR-0398 §
 
 --say adds a message to the block's conversation, kept with the session's state, leaving its decision as it is. While the template-upgrade host action is on, the message asks flai serve for a merger run, and the merger answers it, rewriting the block in the worktree when the message asks for that.
 
-Each action records its author, FLAI\_AGENT or the operator's login, and its time. It refuses, writing nothing, with no session open, a path the session does not hold, a block number the file does not have, no action or more than one, and empty --say text. It works on the main checkout, from wherever in the repository it runs. It prints what it did; --json prints the decision recorded for --restore and --approve, and for --say the block, the message added, and the block's conversation.
+With --story S-nnnn it acts on a block of that story's rebase merge, per ADR-0400 §4 and §8, numbered as the rebase's stop left the file: --restore puts back the story's lines of a conflict, in place of main's. A file is approved once none of its blocks is open, and once every file of the merge is approved a restore or an approve stages them in the story's worktree, so that the story's next flai stream sync continues the rebase, and says so. While the rebase-merge host action is on, a message asks flai serve for a merger run in the story's worktree.
+
+Each action records its author, FLAI\_AGENT or the operator's login, and its time. It refuses, writing nothing, with no session open, a path the session does not hold, a block number the file does not have, no action or more than one, and empty --say text. It works on the main checkout, from wherever in the repository it runs. It prints what it did; --json prints the decision recorded for --restore and --approve, and for --say the block, the message added, and the block's conversation; with --story, the story too, and for --restore and --approve the paths staged.
 
 Examples:
 
@@ -6736,6 +6738,7 @@ Examples:
 flai upgrade block CLAUDE.md 2 --restore
 flai upgrade block Makefile 1 --approve
 flai upgrade block CLAUDE.md 1 --say "keep the project's build line and the template's new test line"
+flai upgrade block --story S-0042 flai/cmd/root.go 1 --say "keep both flags, the story's after main's"
 ```
 
 Flags:
@@ -6745,6 +6748,7 @@ Flags:
 | `--approve` | keep the block as it is on disk and record it approved |
 | `--restore` | put back the lines the merge dropped and record the block restored |
 | `--say` string | add this message to the block's conversation |
+| `--story` string | work on this story's rebase merge, S-nnnn, in place of the template upgrade session |
 
 #### flai upgrade diff
 
@@ -6808,23 +6812,26 @@ Flags:
 
 #### flai upgrade resolve
 
-Record how a block of a template upgrade's file was settled, with a note.
+Record how a block of a template upgrade's file, or of a story's rebase merge, was settled, with a note.
 
 ```text
-flai upgrade resolve <path> <block> --note <text> [--open] [flags]
+flai upgrade resolve <path> <block> --note <text> [--open] [--story S-nnnn] [flags]
 ```
 
 Record the decision on one block of a file in the open template upgrade session, per ADR-0398 §4 and §5: the merger runs it for each block it settles in the upgrade's worktree. A block is named by its file, from the project's root, and its number among the file's blocks as flai upgrade start left the file, as flai upgrade status &lt;path&gt; lists them; those numbers never change during a session, however the worktree's file is rewritten.
 
 Without --open the block's decision is merged, and --note says how it was settled. With --open the block stays open for the operator, and --note says why it was left to them. Resolving a block again replaces its decision. The decision records the block's hash, so a decision whose block no longer matches is reported by flai upgrade status &lt;path&gt; and applied to no block.
 
-It refuses, writing nothing, with no session open, a path the session does not hold, a block number the file does not have, and an empty note. It works on the main checkout, from wherever in the repository it runs. It prints the block and its decision; --json prints the decision recorded.
+With --story S-nnnn it records the decision in that story's rebase merge, per ADR-0400 §3 and §4: the merger runs it for each block it settles in the story's worktree, the block numbered as the rebase's stop left the file. A merged decision that leaves every block of the file settled approves the file as it is on disk, and once every file of the merge is approved it stages them in the story's worktree, so that the story's next flai stream sync continues the rebase, and says so.
+
+It refuses, writing nothing, with no session open, a path the session does not hold, a block number the file does not have, and an empty note. It works on the main checkout, from wherever in the repository it runs. It prints the block and its decision; --json prints the decision recorded, and with --story the story and the paths staged too.
 
 Examples:
 
 ```bash
 flai upgrade resolve CLAUDE.md 1 --note "kept the project's build line over the template's"
 flai upgrade resolve Makefile 2 --open --note "the project and the template name the test target differently"
+flai upgrade resolve --story S-0042 flai/cmd/root.go 1 --note "kept the story's new flag beside main's"
 ```
 
 Flags:
@@ -6833,6 +6840,7 @@ Flags:
 |------|---------|
 | `--note` string | how the block was settled, or with --open why it is left to the operator (required) |
 | `--open` | keep the block open for the operator, recording the note saying why |
+| `--story` string | work on this story's rebase merge, S-nnnn, in place of the template upgrade session |
 
 #### flai upgrade start
 
@@ -6866,15 +6874,17 @@ Flags:
 
 #### flai upgrade status
 
-Show the open template upgrade session, each file's status, or one file's blocks.
+Show the open template upgrade session or a story's rebase merge, each file's status, or one file's blocks.
 
 ```text
-flai upgrade status [<path>]
+flai upgrade status [<path>] [flags]
 ```
 
 Show the template upgrade session open in the main checkout, per ADR-0398 §5 and §8: its versions, branch, and worktree, how many files are pending and approved, how many blocks are open and merged, and restored and approved when any is, and each file with its status, its class from flai upgrade start, its count of lines per class as the worktree holds it now, and its count of blocks per decision likewise. An approved file changed on disk since its approval goes back to pending first.
 
 With a path, from the project's root, it shows that file: its blocks as flai upgrade start left the file, each with its number, kind, base, template, and project text, decision, and note, as flai upgrade resolve and flai upgrade block record them, and its conversation, each message with its author and time, oldest first; any recorded decision whose block no longer matches, applied to none; then the file's lines as the worktree holds them now, each with its class, settled in the place of a block merged, restored, or approved. A block's number is the one flai upgrade resolve and flai upgrade block take, and never changes during a session.
+
+With --story S-nnnn it shows that story's rebase merge in place of the template upgrade session, per ADR-0400 §8: the merge's round, the story's branch and the commit of main it rebases onto, and the story's worktree, then its files and their blocks as above. A block's copies are base, main, and story, and its numbers are those the rebase's stop left. With no merge open for the story it exits 1 saying so; --json prints the merge under rebase, and a file with the story added.
 
 It works on the main checkout, from wherever in the repository it runs. With no session open it exits 1 saying so. --json prints the same as an object.
 
@@ -6884,7 +6894,14 @@ Examples:
 flai upgrade status
 flai upgrade status CLAUDE.md
 flai --json upgrade status
+flai upgrade status --story S-0042 flai/cmd/root.go
 ```
+
+Flags:
+
+| Flag | Meaning |
+|------|---------|
+| `--story` string | work on this story's rebase merge, S-nnnn, in place of the template upgrade session |
 
 ### flai verify
 

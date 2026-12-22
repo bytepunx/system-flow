@@ -193,3 +193,89 @@ func TestUpgradeBlockRefusesWritingNothing(t *testing.T) {
 		t.Errorf("a refused --say wrote a conversation: %v", err)
 	}
 }
+
+// S-1027, ADR-0400 §8: flai upgrade block --story --say adds to the
+// conversation on a block of the story's merge, in text and --json with the
+// story, kept with the merge, leaving the block and the worktree as they
+// are; status --story <path> shows it.
+func TestUpgradeBlockSayOnAStorysRebaseMerge(t *testing.T) {
+	t.Parallel()
+	dest, wt := rebaseProjectAlone(t)
+	before := read(t, filepath.Join(wt, "plain.txt"))
+
+	out, errOut, code := runIn(t, dest, "--json", "upgrade", "block", "--story", rebaseStoryID, "plain.txt", "2", "--say", "keep the story's closing")
+	var said blockSaid
+	if err := json.Unmarshal([]byte(out), &said); code != 0 || err != nil {
+		t.Fatalf("block --story --say --json: %d %v %s\n%s", code, err, errOut, out)
+	}
+	by := said.Message.Author
+	if said.Story != rebaseStoryID || said.Path != "plain.txt" || said.Block != 2 || by == "" || said.Message.Text != "keep the story's closing" || len(said.Conversation) != 1 {
+		t.Errorf("block --story --say --json: %+v", said)
+	}
+	out, errOut, code = runIn(t, dest, "upgrade", "block", "--story", rebaseStoryID, "./plain.txt", "2", "--say", "and main's too")
+	if code != 0 || out != "plain.txt block 2: added "+by+"'s message to its conversation, 2 messages now\n" {
+		t.Fatalf("block --story --say: %d %s\n%s", code, errOut, out)
+	}
+	if _, err := os.Stat(filepath.Join(upgrade.RebasePath(dest, rebaseStoryID), upgrade.ConversationsDir, "plain.txt", "2.jsonl")); err != nil {
+		t.Errorf("the conversation is not kept with the story's merge: %v", err)
+	}
+	if got := read(t, filepath.Join(wt, "plain.txt")); got != before {
+		t.Errorf("--say changed the story's plain.txt:\n%s", got)
+	}
+	out, _, _ = runIn(t, dest, "upgrade", "status", "--story", rebaseStoryID, "plain.txt")
+	want := "\nblock 2: conflict, open\n"
+	talk := "  conversation:\n    " + by + " at " + resolveAt + ": keep the story's closing\n    " + by + " at " + resolveAt + ": and main's too\n"
+	if !strings.Contains(out, want) || !strings.Contains(out, talk) {
+		t.Errorf("status --story plain.txt after two --say lacks block 2 open with its conversation:\n%s", out)
+	}
+	if _, errOut, code := runIn(t, dest, "upgrade", "block", "--story", rebaseStoryID, "plain.txt", "2"); code != 1 || !strings.Contains(errOut, "act on block 2 of plain.txt in S-0042's rebase merge: no action given") {
+		t.Errorf("block --story with no action: %d %s", code, errOut)
+	}
+	if _, errOut, code := runIn(t, dest, "upgrade", "block", "--story", "S-1", "plain.txt", "2", "--say", "x"); code != 1 || !strings.Contains(errOut, "S-0001: no rebase merge is open") {
+		t.Errorf("block --story of a story with no merge: %d %s", code, errOut)
+	}
+}
+
+// S-1027, ADR-0400 §2, §4: flai upgrade block --story --restore puts the
+// story's lines back in place of main's, and, while another block is open,
+// stages nothing.
+func TestUpgradeBlockRestoreOnAStorysRebaseMerge(t *testing.T) {
+	t.Parallel()
+	dest, wt := rebaseProjectAlone(t)
+	out, errOut, code := runIn(t, dest, "upgrade", "block", "--story", rebaseStoryID, "plain.txt", "1", "--restore")
+	if code != 0 || out != "plain.txt block 1 (conflict): restored: the story's lines are back in the worktree; it is settled\n" {
+		t.Fatalf("block --story --restore: %d %s\n%s", code, errOut, out)
+	}
+	if got := read(t, filepath.Join(wt, "plain.txt")); !strings.HasPrefix(got, "the story's first line\n") || !strings.HasSuffix(got, "main's fifth line\n") {
+		t.Errorf("the story's plain.txt after restoring block 1:\n%s", got)
+	}
+	if st := rebaseStatus(t, dest); st.Pending != 1 || st.BlockCounts[upgrade.DecisionRestored] != 1 || st.BlockCounts[upgrade.DecisionOpen] != 1 {
+		t.Errorf("status --story after a restore: %+v", st)
+	}
+}
+
+// S-1027, ADR-0400 §4: flai upgrade block --story --approve on the last open
+// block approves the file and stages it in the story's worktree, and --json
+// names what it staged.
+func TestUpgradeBlockApproveStagesTheStorysMerge(t *testing.T) {
+	t.Parallel()
+	if testing.Short() {
+		t.Skip("integration: runs real git")
+	}
+	dest, wt := rebaseProjectAlone(t)
+	gitIn(t, wt, "init", "-q", ".")
+	if _, errOut, code := runIn(t, dest, "upgrade", "block", "--story", rebaseStoryID, "plain.txt", "1", "--approve"); code != 0 {
+		t.Fatalf("approve block 1: %d %s", code, errOut)
+	}
+	out, errOut, code := runIn(t, dest, "--json", "upgrade", "block", "--story", rebaseStoryID, "plain.txt", "2", "--approve")
+	var d storyDecision
+	if err := json.Unmarshal([]byte(out), &d); code != 0 || err != nil {
+		t.Fatalf("approve block 2 --json: %d %v %s\n%s", code, err, errOut, out)
+	}
+	if d.Story != rebaseStoryID || len(d.Staged) != 1 || d.Staged[0] != "plain.txt" || d.Decision == nil || d.Decision.Decision != upgrade.DecisionApproved {
+		t.Errorf("approve block 2 --json: %s", out)
+	}
+	if staged := gitIn(t, wt, "diff", "--cached", "--name-only"); staged != "plain.txt" {
+		t.Errorf("staged %q, want plain.txt", staged)
+	}
+}

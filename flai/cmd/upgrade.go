@@ -60,7 +60,10 @@ nothing is changed. --var re-applies the version the project is at.
 With no subcommand it upgrades in place, as above. Its subcommands start,
 status, approve, block, finish, and abandon run an upgrade as a session on a branch
 and worktree of its own instead, which lands on main in one merge commit
-once every file is approved (ADR-0398).`,
+once every file is approved (ADR-0398). status, resolve, and block take
+--story S-nnnn to work on that story's rebase merge instead, a rebase onto
+main stopped on conflicts, which continues once every file is approved
+(ADR-0400).`,
 		Example: `  flai upgrade --dry-run
   flai upgrade
   flai upgrade --ref 1.0.60         # a chosen release, recorded in system-flow.yaml

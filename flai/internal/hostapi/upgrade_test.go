@@ -468,3 +468,163 @@ func TestUpgradeMethodsAnswerThroughTheChannelWithTheProjectKeyInTheirParams(t *
 		}
 	}
 }
+
+// mergeStory is the story whose rebase merge these tests read and act on.
+const mergeStory = "S-0042"
+
+// openRebaseMerge writes in p's main checkout story S-0042's rebase merge as
+// a stop on CLAUDE.md leaves it: its base, main, and story copies kept, and
+// the story's worktree holding main's text where both changed the second
+// line, one conflict block.
+func openRebaseMerge(t *testing.T, p channel.Project) {
+	t.Helper()
+	wt := filepath.Join(p.Root, ".flai-cache", "worktrees", mergeStory)
+	dir := upgrade.RebasePath(p.Root, mergeStory)
+	for full, text := range map[string]string{
+		filepath.Join(dir, upgrade.BaseDir, "CLAUDE.md"):  "# Dock\nold rule\nend\n",
+		filepath.Join(dir, upgrade.MainDir, "CLAUDE.md"):  "# Dock\nmain's rule\nend\n",
+		filepath.Join(dir, upgrade.StoryDir, "CLAUDE.md"): "# Dock\nthe story's rule\nend\n",
+		filepath.Join(wt, "CLAUDE.md"):                    "# Dock\nmain's rule\nend\n",
+	} {
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m := upgrade.RebaseMerge{Story: mergeStory, Worktree: wt, Branch: "story/" + mergeStory, Main: "abc1234", Replayed: "def5678", Round: 1,
+		StartedBy: "olive", StartedAt: "2026-12-22T10:00:00Z", StoppedAt: "2026-12-22T10:00:00Z",
+		Files: []upgrade.File{{Path: "CLAUDE.md", Class: upgrade.Conflict, Status: upgrade.StatusPending, HasBase: true}}}
+	b, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, upgrade.SessionFile), b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// mergeHost is a host whose rebase-merge action is on when on says so,
+// journalling into journal.
+func mergeHost(on bool, journal *[]Entry) Host {
+	return Host{
+		Enabled: func(action, _ string) bool { return on && action == ActionRebaseMerge },
+		Record:  func(e Entry) { *journal = append(*journal, e) },
+	}
+}
+
+// ADR-0400 §8: merge.status and merge.file are reads under no host action,
+// and merge.block is a write under rebase-merge, not template-upgrade, that
+// runs flai upgrade block --story, its exit 1 a Rule.
+func TestMergeMethodsAreTwoReadsAndAWriteUnderTheRebaseMergeAction(t *testing.T) {
+	specs := upgradeSpecs(systemGit)
+	for _, name := range []string{"merge.status", "merge.file"} {
+		if sp := specs[name]; sp.action != "" || !sp.reads || sp.do == nil {
+			t.Errorf("%s is a read, answered in this process whatever the action says: %+v", name, sp)
+		}
+	}
+	if sp := specs["merge.block"]; sp.action != ActionRebaseMerge || sp.reads || sp.do != nil || sp.describe == nil || sp.exits[1] != Rule || sp.detachTimeout != 0 {
+		t.Errorf("merge.block is a write under the rebase-merge action that runs flai upgrade, its exit 1 a Rule: %+v", sp)
+	}
+	if !DashboardSees(ActionRebaseMerge) || !strings.Contains(Actions[ActionRebaseMerge], "story's worktree") {
+		t.Errorf("the dashboard is not told what rebase-merge lets flai do: %q", Actions[ActionRebaseMerge])
+	}
+}
+
+// ADR-0400 §8: merge.status answers no merge for a story with none open, and
+// a story's open merge as flai upgrade status --story --json prints it,
+// upgrade.StatusIn, with its worktree from the project's root.
+func TestMergeStatusAnswersAStorysRebaseMerge(t *testing.T) {
+	p := dock(t, "https://example.test/template.git")
+	var st MergeStatus
+	if e := askUpgrade(t, nil, nil, Host{}, p, "merge.status", `{"story":"S-0042"}`, &st); e != nil || st.Story != mergeStory || st.Merge != nil {
+		t.Fatalf("with no merge open: %+v %v, want the story and no merge", st, e)
+	}
+	openRebaseMerge(t, p)
+	if e := askUpgrade(t, nil, nil, Host{}, p, "merge.status", `{"story":"S-0042"}`, &st); e != nil {
+		t.Fatal(e)
+	}
+	want, err := upgrade.StatusIn(upgrade.RebaseStore(p.Root, mergeStory))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want.Rebase.Worktree = ".flai-cache/worktrees/S-0042"
+	if got, wanted := mustJSON(t, st.Merge), mustJSON(t, want); got != wanted {
+		t.Errorf("the merge answered\n  %s\nwant\n  %s", got, wanted)
+	}
+	if st.Merge == nil || st.Merge.Session != nil || st.Merge.Rebase.Story != mergeStory || st.Merge.Pending != 1 || st.Merge.BlockCounts[upgrade.DecisionOpen] != 1 {
+		t.Errorf("the story's merge, one pending file with one open block: %+v", st.Merge)
+	}
+	if e := askUpgrade(t, nil, nil, Host{}, p, "merge.status", `{"story":"S-0043"}`, &st); e != nil || st.Story != "S-0043" || st.Merge != nil {
+		t.Errorf("another story: %+v %v, want it and no merge", st, e)
+	}
+}
+
+// ADR-0400 §8: merge.file answers a file of a story's merge, its blocks with
+// the main and story sides and their conversations, as flai upgrade status
+// --story <path> --json prints it, the story with it; a path the merge does
+// not hold is not found, and a story with none open is refused.
+func TestMergeFileAnswersAFilesLinesAndBlocks(t *testing.T) {
+	p := dock(t, "https://example.test/template.git")
+	if e := askUpgrade(t, nil, nil, Host{}, p, "merge.file", `{"story":"S-0042","path":"CLAUDE.md"}`, nil); e == nil || e.Code != Rule || !strings.Contains(e.Message, "no rebase merge is open") {
+		t.Errorf("with no merge open: %+v, want a Rule saying none is", e)
+	}
+	openRebaseMerge(t, p)
+	if _, err := upgrade.SayIn(upgrade.RebaseStore(p.Root, mergeStory), "CLAUDE.md", 1, "keep the story's rule", "olive", t0); err != nil {
+		t.Fatal(err)
+	}
+	var got MergeFile
+	if e := askUpgrade(t, nil, nil, Host{}, p, "merge.file", `{"story":"S-0042","path":"./CLAUDE.md"}`, &got); e != nil {
+		t.Fatal(e)
+	}
+	want, err := upgrade.StartBlocksIn(upgrade.RebaseStore(p.Root, mergeStory), "CLAUDE.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mustJSON(t, got.FileBlocks) != mustJSON(t, want) || got.Story != mergeStory {
+		t.Errorf("merge.file answered\n  %s\nwant the story and\n  %s", mustJSON(t, got), mustJSON(t, want))
+	}
+	if len(got.Blocks) != 1 || got.Blocks[0].Decision != upgrade.DecisionOpen || got.Blocks[0].Template[0] != "main's rule" || got.Blocks[0].Project[0] != "the story's rule" || len(got.Blocks[0].Conversation) != 1 {
+		t.Errorf("CLAUDE.md has one open block, main's rule over the story's, with its conversation: %+v", got.Blocks)
+	}
+	if e := askUpgrade(t, nil, nil, Host{}, p, "merge.file", `{"story":"S-0042","path":"README.md"}`, nil); e == nil || e.Code != NotFound || !strings.Contains(e.Message, "merge.status lists") {
+		t.Errorf("a path the merge does not hold: %+v, want not found", e)
+	}
+}
+
+// ADR-0400 §7: with the rebase-merge host action off, merge.block is refused,
+// saying what enables it, journalled as disabled, and runs nothing, even
+// with template-upgrade on; on, it runs flai upgrade block --story in the
+// main checkout and is journalled with what it did.
+func TestMergeBlockIsRefusedWithItsHostActionOff(t *testing.T) {
+	p := dock(t, "https://example.test/template.git")
+	params := `{"story":"S-0042","path":"CLAUDE.md","block":1,"action":"approve","request_id":"req-00000021"}`
+	for name, host := range map[string]func(*[]Entry) Host{
+		"off":                    func(j *[]Entry) Host { return mergeHost(false, j) },
+		"template-upgrade alone": func(j *[]Entry) Host { return upgradeHost(true, j) },
+	} {
+		journal := []Entry{}
+		rec := &recorder{}
+		e := askUpgrade(t, nil, rec.run, host(&journal), p, "merge.block", params, nil)
+		if e == nil || e.Code != Disabled || !strings.Contains(e.Message, "flai serve enable rebase-merge") || len(rec.runs) != 0 {
+			t.Errorf("%s: %+v, ran %d command(s), want refused as disabled", name, e, len(rec.runs))
+		}
+		if len(journal) != 1 || journal[0].Action != ActionRebaseMerge || journal[0].Outcome != "disabled" || journal[0].Method != "merge.block" {
+			t.Errorf("%s journalled %+v, want one disabled entry under rebase-merge", name, journal)
+		}
+	}
+	journal := []Entry{}
+	rec := &recorder{ran: Ran{Stdout: []byte(`{"story":"S-0042","staged":["CLAUDE.md"],"path":"CLAUDE.md","block":1,"kind":"conflict","decision":"approved","by":"olive"}`)}}
+	var w Written
+	if e := askUpgrade(t, nil, rec.run, mergeHost(true, &journal), p, "merge.block", params, &w); e != nil {
+		t.Fatal(e)
+	}
+	if len(rec.runs) != 1 || strings.Join(rec.runs[0].Args, " ") != "upgrade block --story=S-0042 --approve --json -- CLAUDE.md 1" || rec.runs[0].Dir != p.Root {
+		t.Errorf("ran %+v, want flai upgrade block --story in the main checkout", rec.runs)
+	}
+	want := "approved block 1 of CLAUDE.md in S-0042's rebase merge; it is settled; every file is approved, and 1 staged in the story's worktree for its next sync to continue the rebase"
+	if len(journal) != 1 || journal[0].Outcome != "done" || journal[0].Detail != want {
+		t.Errorf("journalled %+v, want done: %s", journal, want)
+	}
+}

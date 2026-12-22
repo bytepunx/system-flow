@@ -12,6 +12,14 @@ package hostapi
 // answer. upgrade.status lists the template's tags with
 // git, and both reads may send an approved file changed on disk back to
 // pending, saving the session, so neither is on guard.HostAPIReads.
+//
+// A story's rebase merge (S-1027, ADR-0400 §8) has methods of its own on the
+// same code: merge.status and merge.file, reads under no host action,
+// answer the story's merge with its files, and one file's lines and blocks,
+// and merge.block, a write under the rebase-merge host action, runs flai
+// upgrade block --story in the main checkout. The reads may send an approved
+// file changed on disk back to pending, saving the merge, so neither is on
+// guard.HostAPIReads either.
 
 import (
 	"bytes"
@@ -87,10 +95,16 @@ func strictParams[T any](raw json.RawMessage, hint string) (T, *channel.Error) {
 // answers it cleaned with forward slashes: from the project's root, never
 // absolute, climbing out, a flag, or more than one line.
 func upgradePath(v string) (string, *channel.Error) {
+	return sessionFilePath(v, "the template upgrade", "upgrade.status")
+}
+
+// sessionFilePath checks a path of a session, named by what, as the method
+// lister lists it, and answers it as upgradePath does.
+func sessionFilePath(v, what, lister string) (string, *channel.Error) {
 	clean := path.Clean(filepath.ToSlash(v))
 	if v == "" || strings.ContainsAny(v, "\x00\n\r") || filepath.IsAbs(v) || strings.HasPrefix(clean, "/") ||
 		clean == "." || clean == ".." || strings.HasPrefix(clean, "../") || strings.HasPrefix(clean, "-") {
-		return "", bad("%q is not a path of the template upgrade: give one from the project's root as upgrade.status lists it, with no .. and no leading -", v)
+		return "", bad("%q is not a path of %s: give one from the project's root as %s lists it, with no .. and no leading -", v, what, lister)
 	}
 	return clean, nil
 }
@@ -303,6 +317,17 @@ const (
 	blockSay     = "say"
 )
 
+// blockParams are a block action's params, upgrade.block's and, with its
+// story, merge.block's.
+type blockParams struct {
+	Story     string  `json:"story"`
+	Path      string  `json:"path"`
+	Block     int     `json:"block"`
+	Action    string  `json:"action"`
+	Text      *string `json:"text"`
+	RequestID string  `json:"request_id"`
+}
+
 // upgradeBlockArgs is upgrade.block's command line: flai upgrade block with
 // the action given as its flag, --restore, --approve, or --say with the
 // text, then the file's path and the block's number. The text is given for
@@ -322,28 +347,63 @@ func upgradeBlockArgs(_ channel.Project, raw json.RawMessage) ([]string, string,
 	if e != nil {
 		return nil, "", e
 	}
+	tail, e := blockAction(blockParams{Path: rel, Block: in.Block, Action: in.Action, Text: in.Text}, "upgrade.file")
+	if e != nil {
+		return nil, "", e
+	}
+	return append([]string{"upgrade", "block"}, tail...), "", nil
+}
+
+// mergeBlockArgs is merge.block's command line: flai upgrade block --story
+// with the story given, then as upgrade.block's (ADR-0400 §8).
+func mergeBlockArgs(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+	in, e := strictParams[blockParams](raw, `give story, the story whose rebase merge holds the block, path, a file of its merge as merge.status lists it, block, its block's number from 1 as merge.file lists it, and action, restore, approve, or say, with text for say alone, such as {"story":"S-0042","path":"flai/cmd/root.go","block":1,"action":"say","text":"keep both flags"}`)
+	if e != nil {
+		return nil, "", e
+	}
+	story, e := mergeStoryParam(in.Story)
+	if e != nil {
+		return nil, "", e
+	}
+	if in.Path, e = sessionFilePath(in.Path, story+"'s rebase merge", "merge.status"); e != nil {
+		return nil, "", e
+	}
+	tail, e := blockAction(in, "merge.file")
+	if e != nil {
+		return nil, "", e
+	}
+	return append([]string{"upgrade", "block", "--story=" + story}, tail...), "", nil
+}
+
+// blockAction is what follows flai upgrade block for in's action on block
+// in.Block of in.Path, already checked: the action's flag, --restore,
+// --approve, or --say with the text, then --, the path, and the block's
+// number. The text is given for say alone, and not blank; lister is the
+// method that lists the file's blocks.
+func blockAction(in blockParams, lister string) ([]string, *channel.Error) {
+	rel := in.Path
 	if in.Block < 1 {
-		return nil, "", bad("block %d is not a block of %s: give its number from 1, as upgrade.file lists the file's blocks", in.Block, rel)
+		return nil, bad("block %d is not a block of %s: give its number from 1, as %s lists the file's blocks", in.Block, rel, lister)
 	}
 	var flag string
 	switch in.Action {
 	case blockRestore, blockApprove:
 		if in.Text != nil {
-			return nil, "", bad("text goes with the say action alone: leave it out to %s block %d of %s, or give action say to add it to the block's conversation", in.Action, in.Block, rel)
+			return nil, bad("text goes with the say action alone: leave it out to %s block %d of %s, or give action say to add it to the block's conversation", in.Action, in.Block, rel)
 		}
 		flag = "--" + in.Action
 	case blockSay:
 		if in.Text == nil || strings.TrimSpace(*in.Text) == "" {
-			return nil, "", bad("say needs text, not blank: give what you have to say about block %d of %s", in.Block, rel)
+			return nil, bad("say needs text, not blank: give what you have to say about block %d of %s", in.Block, rel)
 		}
 		if strings.ContainsRune(*in.Text, 0) {
-			return nil, "", bad("the text to say on block %d of %s holds a NUL byte: give text alone", in.Block, rel)
+			return nil, bad("the text to say on block %d of %s holds a NUL byte: give text alone", in.Block, rel)
 		}
 		flag = "--say=" + strings.TrimSpace(*in.Text)
 	default:
-		return nil, "", bad("%q is not an action on a block: give restore to put back the lines the merge dropped, approve to keep the block as it is on disk, or say with text to add to its conversation", in.Action)
+		return nil, bad("%q is not an action on a block: give restore to put back the lines the merge dropped, approve to keep the block as it is on disk, or say with text to add to its conversation", in.Action)
 	}
-	return []string{"upgrade", "block", flag, "--", rel, strconv.Itoa(in.Block)}, "", nil
+	return []string{flag, "--", rel, strconv.Itoa(in.Block)}, nil
 }
 
 // upgradeFinishArgs is upgrade.finish's command line: flai upgrade finish,
@@ -417,10 +477,14 @@ func describeUpgradeApprove(data json.RawMessage) string {
 	return fmt.Sprintf("approved %d file(s) of the template upgrade: %s", len(a.Approved), strings.Join(a.Approved, ", "))
 }
 
-// describeUpgradeBlock says what upgrade.block did to which block: the
-// decision it recorded, or the message it added to the block's conversation.
+// describeUpgradeBlock says what upgrade.block or merge.block did to which
+// block: the decision it recorded, and for a story's rebase merge the files
+// it staged once every one was approved, or the message it added to the
+// block's conversation.
 func describeUpgradeBlock(data json.RawMessage) string {
 	var b struct {
+		Story    string            `json:"story"`
+		Staged   []string          `json:"staged"`
 		Path     string            `json:"path"`
 		Block    int               `json:"block"`
 		Decision string            `json:"decision"`
@@ -428,10 +492,18 @@ func describeUpgradeBlock(data json.RawMessage) string {
 		Talk     []upgrade.Message `json:"conversation"`
 	}
 	_ = json.Unmarshal(data, &b)
-	if b.Decision != "" {
-		return fmt.Sprintf("%s block %d of %s in the template upgrade; it is settled", b.Decision, b.Block, b.Path)
+	session := "the template upgrade"
+	if b.Story != "" {
+		session = b.Story + "'s rebase merge"
 	}
-	return fmt.Sprintf("added %s's message to the conversation on block %d of %s in the template upgrade, %d message(s) now", b.Message.Author, b.Block, b.Path, len(b.Talk))
+	if b.Decision == "" {
+		return fmt.Sprintf("added %s's message to the conversation on block %d of %s in %s, %d message(s) now", b.Message.Author, b.Block, b.Path, session, len(b.Talk))
+	}
+	said := fmt.Sprintf("%s block %d of %s in %s; it is settled", b.Decision, b.Block, b.Path, session)
+	if len(b.Staged) > 0 {
+		said += fmt.Sprintf("; every file is approved, and %d staged in the story's worktree for its next sync to continue the rebase", len(b.Staged))
+	}
+	return said
 }
 
 // describeUpgradeFinish says which commit upgrade.finish landed on main.
@@ -460,7 +532,10 @@ var upgradeExits = map[int]int{1: Rule}
 // whatever the host action says, upgrade.status listing the template's tags
 // with git(ctx); the five writes run flai upgrade in the main checkout under
 // the template-upgrade host action, start and finish detached from the
-// request's connection, since each can outlast it.
+// request's connection, since each can outlast it. A story's rebase merge's
+// methods (ADR-0400 §8) are here too: merge.status and merge.file, reads
+// answered in this process, and merge.block, which runs flai upgrade block
+// --story in the main checkout under the rebase-merge host action.
 func upgradeSpecs(git func(ctx context.Context) execx.Runner) map[string]spec {
 	return map[string]spec{
 		// upgrade.status: the version the project is at, the newest the
@@ -490,5 +565,125 @@ func upgradeSpecs(git func(ctx context.Context) execx.Runner) map[string]spec {
 		// upgrade.abandon: the session ended without landing.
 		"upgrade.abandon": {action: ActionTemplateUpgrade, exits: upgradeExits,
 			describe: describeUpgrade(describeUpgradeAbandon), build: upgradeAbandonArgs},
+		// merge.status: a story's rebase merge with its files, their statuses,
+		// and their blocks' counts per decision, or none open (ADR-0400 §8).
+		"merge.status": {reads: true, build: func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+			_, e := mergeStatusParams(raw)
+			return nil, "", e
+		}, do: mergeStatusDo},
+		// merge.file: a file of a story's rebase merge, its lines with their
+		// classes and its blocks with their decisions and conversations.
+		"merge.file": {reads: true, build: func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+			_, _, e := mergeFileParams(raw)
+			return nil, "", e
+		}, do: mergeFileDo},
+		// merge.block: a block of a story's rebase merge restored, approved as
+		// it is, or talked about, under the rebase-merge host action.
+		"merge.block": {action: ActionRebaseMerge, exits: upgradeExits,
+			describe: describeUpgrade(describeUpgradeBlock), build: mergeBlockArgs},
 	}
+}
+
+// MergeStatus is merge.status's answer.
+type MergeStatus struct {
+	// Story is the story asked about.
+	Story string `json:"story"`
+	// Merge is the story's open rebase merge as flai upgrade status --story
+	// --json prints it, its worktree from the project's root; nil when none
+	// is open.
+	Merge *upgrade.Status `json:"merge"`
+}
+
+// MergeFile is merge.file's answer: the file as flai upgrade status --story
+// <path> --json prints it, the story with it.
+type MergeFile struct {
+	Story string `json:"story"`
+	*upgrade.FileBlocks
+}
+
+// mergeStoryParam checks a story's ID as merge.* takes it: S-nnnn, as flai
+// writes it.
+func mergeStoryParam(v string) (string, *channel.Error) {
+	if !storyID.MatchString(v) {
+		return "", bad("%q is not a story's ID: give the story whose rebase merge to read or act on as flai writes it, such as S-0042", v)
+	}
+	return v, nil
+}
+
+// mergeStatusParams checks merge.status's params and answers its story.
+func mergeStatusParams(raw json.RawMessage) (string, *channel.Error) {
+	in, e := strictParams[struct {
+		Story string `json:"story"`
+	}](raw, `give story alone, the story whose rebase merge to read, such as {"story":"S-0042"}`)
+	if e != nil {
+		return "", e
+	}
+	return mergeStoryParam(in.Story)
+}
+
+// mergeFileParams checks merge.file's params and answers its story and path.
+func mergeFileParams(raw json.RawMessage) (string, string, *channel.Error) {
+	in, e := strictParams[struct {
+		Story string `json:"story"`
+		Path  string `json:"path"`
+	}](raw, `give story, the story whose rebase merge to read, and path, a file of its merge as merge.status lists it, such as {"story":"S-0042","path":"flai/cmd/root.go"}`)
+	if e != nil {
+		return "", "", e
+	}
+	story, e := mergeStoryParam(in.Story)
+	if e != nil {
+		return "", "", e
+	}
+	rel, e := sessionFilePath(in.Path, story+"'s rebase merge", "merge.status")
+	return story, rel, e
+}
+
+// mergeStatusDo answers merge.status: the story's open rebase merge, as flai
+// upgrade status --story --json prints it, with its worktree from the
+// project's root, or none, whatever the host action says.
+func mergeStatusDo(_ context.Context, _ Host, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
+	story, e := mergeStatusParams(raw)
+	if e != nil {
+		return nil, e
+	}
+	st, err := upgrade.StatusIn(upgrade.RebaseStore(p.Root, story))
+	switch {
+	case errors.Is(err, upgrade.ErrNoRebaseMerge):
+		return MergeStatus{Story: story}, nil
+	case err != nil:
+		return nil, failed(errors.New(hostRelative(p.Root, err.Error())))
+	}
+	m := *st.Rebase
+	m.Worktree = hostRelative(p.Root, m.Worktree)
+	out := *st
+	out.Rebase = &m
+	return MergeStatus{Story: story, Merge: &out}, nil
+}
+
+// mergeFileDo answers merge.file: a file of the story's open rebase merge,
+// its blocks as the rebase's stop left it with their decisions, notes, and
+// conversations, and its lines as the story's worktree holds it now, each
+// with its class, as flai upgrade status --story <path> --json prints them.
+// With no merge open for the story it is refused, and a path the merge does
+// not hold is not found.
+func mergeFileDo(_ context.Context, _ Host, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
+	story, rel, e := mergeFileParams(raw)
+	if e != nil {
+		return nil, e
+	}
+	m, err := upgrade.LoadRebase(p.Root, story)
+	if err == nil && m.File(rel) == nil {
+		return nil, &channel.Error{Code: NotFound, Message: fmt.Sprintf("%s's rebase merge, round %d, holds no %s: its rebase's stop did not leave it unmerged; give a path merge.status lists", story, m.Round, rel)}
+	}
+	var fb *upgrade.FileBlocks
+	if err == nil {
+		fb, err = upgrade.StartBlocksIn(upgrade.RebaseStore(p.Root, story), rel)
+	}
+	switch {
+	case errors.Is(err, upgrade.ErrNoRebaseMerge):
+		return nil, &channel.Error{Code: Rule, Message: err.Error()}
+	case err != nil:
+		return nil, failed(errors.New(hostRelative(p.Root, err.Error())))
+	}
+	return MergeFile{Story: story, FileBlocks: fb}, nil
 }

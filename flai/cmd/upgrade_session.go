@@ -50,6 +50,61 @@ func sessionVersions(s *upgrade.Session) string {
 	return fmt.Sprintf("from %s to %s", s.From, s.To)
 }
 
+// storyFlagHelp is the --story flag's help on flai upgrade status, resolve,
+// and block (ADR-0400 §8).
+const storyFlagHelp = "work on this story's rebase merge, S-nnnn, in place of the template upgrade session"
+
+// mergeStory is the story --story names, as flai writes its ID, refusing
+// what is not a story's ID; "" when --story is not given, for the template
+// upgrade session. what names the command for the refusal.
+func mergeStory(story, what string) (string, error) {
+	if story == "" {
+		return "", nil
+	}
+	id := workitem.CanonicalID(story)
+	if !storyIDName.MatchString(id) {
+		return "", fmt.Errorf("%s --story %s: it is not a story's ID; give the story whose rebase merge to work on as S-nnnn", what, story)
+	}
+	return id, nil
+}
+
+// sessionStore is the session the command works on in the main checkout at
+// root: the story's rebase merge, or the template upgrade session when story
+// is "".
+func sessionStore(root, story string) upgrade.Store {
+	if story == "" {
+		return upgrade.TemplateStore(root)
+	}
+	return upgrade.RebaseStore(root, story)
+}
+
+// rebaseLabel names a story's rebase merge in what the commands print: its
+// story, its round, its branch, and the commit of main it rebases onto.
+func rebaseLabel(m *upgrade.RebaseMerge) string {
+	return fmt.Sprintf("%s's rebase merge, round %d, of %s onto %s", m.Story, m.Round, m.Branch, shortCommit(m.Main))
+}
+
+// stageIfApproved stages every file of story's rebase merge in the main
+// checkout at root once each is approved (ADR-0400 §4), and answers the
+// paths staged, none while a file is pending.
+func (a *app) stageIfApproved(root, story string) ([]string, error) {
+	all, _, err := upgrade.AllApproved(upgrade.RebaseStore(root, story))
+	if err != nil || !all {
+		return nil, err
+	}
+	return upgrade.StageRebase(a.runner, root, story)
+}
+
+// printStaged says that every file of story's rebase merge is approved and
+// staged in the story's worktree, so that its next sync continues the rebase;
+// nothing when none was staged.
+func printStaged(w io.Writer, story string, staged []string) {
+	if len(staged) == 0 {
+		return
+	}
+	fmt.Fprintf(w, "every file of %s's rebase merge is approved: staged %s in its worktree (%s); the next flai stream sync continues the rebase\n", story, plural(len(staged), "file"), strings.Join(staged, ", "))
+}
+
 func newUpgradeStartCmd(a *app) *cobra.Command {
 	var tplRepo, ref string
 	var vars []string
@@ -171,10 +226,19 @@ func printStarted(w io.Writer, s *upgrade.Session, base *upgrade.Base) {
 	fmt.Fprintln(w, "  flai upgrade abandon             end the session without landing it")
 }
 
+// storyFileBlocks is one file of a story's rebase merge as flai upgrade
+// status --story <path> --json prints it: the file as for the template
+// upgrade, with the story added.
+type storyFileBlocks struct {
+	Story string `json:"story"`
+	*upgrade.FileBlocks
+}
+
 func newUpgradeStatusCmd(a *app) *cobra.Command {
-	return &cobra.Command{
+	var story string
+	c := &cobra.Command{
 		Use:   "status [<path>]",
-		Short: "Show the open template upgrade session, each file's status, or one file's blocks",
+		Short: "Show the open template upgrade session or a story's rebase merge, each file's status, or one file's blocks",
 		Long: `Show the template upgrade session open in the main checkout, per ADR-0398
 §5 and §8: its versions, branch, and worktree, how many files are pending and
 approved, how many blocks are open and merged, and restored and approved when
@@ -193,51 +257,89 @@ with its class, settled in the place of a block merged, restored, or
 approved. A block's number is the one flai upgrade resolve and flai upgrade
 block take, and never changes during a session.
 
+With --story S-nnnn it shows that story's rebase merge in place of the
+template upgrade session, per ADR-0400 §8: the merge's round, the story's
+branch and the commit of main it rebases onto, and the story's worktree,
+then its files and their blocks as above. A block's copies are base, main,
+and story, and its numbers are those the rebase's stop left. With no merge
+open for the story it exits 1 saying so; --json prints the merge under
+rebase, and a file with the story added.
+
 It works on the main checkout, from wherever in the repository it runs. With
 no session open it exits 1 saying so. --json prints the same as an object.`,
 		Example: `  flai upgrade status
   flai upgrade status CLAUDE.md
-  flai --json upgrade status`,
+  flai --json upgrade status
+  flai upgrade status --story S-0042 flai/cmd/root.go`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			id, err := mergeStory(story, "flai upgrade status")
+			if err != nil {
+				return err
+			}
 			root, err := a.sessionRoot("flai upgrade status")
 			if err != nil {
 				return err
 			}
+			st := sessionStore(root, id)
 			if len(args) == 1 {
-				fb, err := upgrade.StartBlocks(root, args[0])
-				if err != nil {
-					return err
-				}
-				if a.jsonOut {
-					return a.printJSON(fb)
-				}
-				s, err := upgrade.Load(root)
-				if err != nil {
-					return err
-				}
-				printFileBlocks(a.out, s, fb)
-				return nil
+				return a.printSessionFile(root, id, st, args[0])
 			}
-			st, err := upgrade.StatusOf(root)
+			status, err := upgrade.StatusIn(st)
 			if err != nil {
 				return err
 			}
 			if a.jsonOut {
-				return a.printJSON(st)
+				return a.printJSON(status)
 			}
-			printStatus(a.out, st)
+			printStatus(a.out, status)
 			return nil
 		},
 	}
+	c.Flags().StringVar(&story, "story", "", storyFlagHelp)
+	return c
+}
+
+// printSessionFile prints the file at p of the session st keeps in the main
+// checkout at root, story's rebase merge or, with story "", the template
+// upgrade session.
+func (a *app) printSessionFile(root, story string, st upgrade.Store, p string) error {
+	fb, err := upgrade.StartBlocksIn(st, p)
+	if err != nil {
+		return err
+	}
+	if story == "" {
+		if a.jsonOut {
+			return a.printJSON(fb)
+		}
+		s, err := upgrade.Load(root)
+		if err != nil {
+			return err
+		}
+		printFileBlocks(a.out, upgradeView(s), fb)
+		return nil
+	}
+	if a.jsonOut {
+		return a.printJSON(storyFileBlocks{Story: story, FileBlocks: fb})
+	}
+	m, err := upgrade.LoadRebase(root, story)
+	if err != nil {
+		return err
+	}
+	printFileBlocks(a.out, rebaseView(m), fb)
+	return nil
 }
 
 // printStatus writes a session's header line and one line per file: its
 // status, class, path, count of lines per class, and count of blocks per
 // decision.
 func printStatus(w io.Writer, st *upgrade.Status) {
-	s := st.Session
-	fmt.Fprintf(w, "template upgrade %s on %s in %s: %d pending, %d approved; %s\n", sessionVersions(s), s.Branch, s.Worktree, st.Pending, st.Approved, blocksLabel(st.BlockCounts))
+	if m := st.Rebase; m != nil {
+		fmt.Fprintf(w, "%s in %s, replaying %s: %d pending, %d approved; %s\n", rebaseLabel(m), m.Worktree, shortCommit(m.Replayed), st.Pending, st.Approved, blocksLabel(st.BlockCounts))
+	} else {
+		s := st.Session
+		fmt.Fprintf(w, "template upgrade %s on %s in %s: %d pending, %d approved; %s\n", sessionVersions(s), s.Branch, s.Worktree, st.Pending, st.Approved, blocksLabel(st.BlockCounts))
+	}
 	width := 0
 	for _, f := range st.Files {
 		width = max(width, len(f.Path))

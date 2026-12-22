@@ -106,6 +106,11 @@ var good = map[string]struct {
 	"upgrade.abandon": {`{` + rid + `}`, "upgrade abandon --json", ""},
 	// S-1021: a block restored, approved as it is, or talked about
 	"upgrade.block": {`{"path":"./CLAUDE.md","block":2,"action":"say","text":" --keep the build line\nand the test line ",` + rid + `}`, "upgrade block --say=--keep the build line\nand the test line --json -- CLAUDE.md 2", ""},
+	// S-1027, ADR-0400 §8: a story's rebase merge, its reads answered in flai serve's process, its block
+	// action flai upgrade block --story under the rebase-merge host action
+	"merge.status": {`{"story":"S-0042"}`, "", ""},
+	"merge.file":   {`{"story":"S-0042","path":"flai/cmd/root.go"}`, "", ""},
+	"merge.block":  {`{"story":"S-0042","path":"./flai/cmd/root.go","block":1,"action":"restore",` + rid + `}`, "upgrade block --story=S-0042 --restore --json -- flai/cmd/root.go 1", ""},
 	// S-0270: flai verify for a story, and its last report, which flai serve
 	// answers in its own process, with no command line (S-0662)
 	"verify.run":     {`{"id":"S-0001","max":3,` + rid + `}`, "verify S-0001 --max=3 --json", ""},
@@ -391,6 +396,14 @@ var refused = map[string][]string{
 		`{"path":"CLAUDE.md","block":1,"action":"say","text":" \n ",` + rid + `}`, `{"path":"CLAUDE.md","block":1,"action":"say","text":"a\u0000b",` + rid + `}`,
 		`{"path":"CLAUDE.md","block":1,"action":"restore","text":"why",` + rid + `}`, `{"path":"CLAUDE.md","block":1,"action":"approve","text":"",` + rid + `}`,
 		`{"path":"CLAUDE.md","block":1,"action":"approve","all":true,` + rid + `}`, `{"path":"CLAUDE.md","block":1,"action":"approve"}`},
+	// S-1027: a story's ID as flai writes it, a path of its merge, and the block's checks as upgrade.block's
+	"merge.status": {`{}`, `{"story":"s-42"}`, `{"story":"S-0042 --json"}`, `{"story":"--help"}`, `{"story":"S-0042","path":"x"}`, `"S-0042"`},
+	"merge.file": {`{"path":"CLAUDE.md"}`, `{"story":"S-0042"}`, `{"story":"S-0042","path":"../x"}`, `{"story":"S-0042","path":"-x"}`,
+		`{"story":"../S-0042","path":"CLAUDE.md"}`, `{"story":"S-0042","path":"CLAUDE.md","block":1}`},
+	"merge.block": {`{"path":"CLAUDE.md","block":1,"action":"approve",` + rid + `}`, `{"story":"--all","path":"CLAUDE.md","block":1,"action":"approve",` + rid + `}`,
+		`{"story":"S-0042","path":"../x","block":1,"action":"approve",` + rid + `}`, `{"story":"S-0042","path":"CLAUDE.md","block":0,"action":"approve",` + rid + `}`,
+		`{"story":"S-0042","path":"CLAUDE.md","block":1,"action":"merge",` + rid + `}`, `{"story":"S-0042","path":"CLAUDE.md","block":1,"action":"say","text":" ",` + rid + `}`,
+		`{"story":"S-0042","path":"CLAUDE.md","block":1,"action":"restore","text":"why",` + rid + `}`, `{"story":"S-0042","path":"CLAUDE.md","block":1,"action":"approve"}`},
 	// S-0417: a role's name in kebab case, an item's ID, each input's name one word and its value one line, inputs in a list
 	"role.run": {
 		`{"name":"--help",` + rid + `}`, `{"name":"Reviewer",` + rid + `}`, `{"item":"S-0001",` + rid + `}`, `{"name":"reviewer","item":"--help",` + rid + `}`,

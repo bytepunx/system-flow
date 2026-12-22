@@ -4590,6 +4590,16 @@ With the `template-upgrade` host action on, the merger answers what you say. Whe
 
 `flai upgrade approve <path>` does not wait for a file's blocks to be settled. It approves the file as it is on disk, open blocks included.
 
+### A story's rebase merge
+
+```bash
+flai upgrade status --story S-0042                       # the story's merge, its files, and their blocks
+flai upgrade status --story S-0042 flai/cmd/root.go      # one file's blocks, main's and the story's lines
+flai upgrade block --story S-0042 flai/cmd/root.go 1 --say "keep both flags"
+```
+
+A story's rebase onto main that stops on conflicts flai cannot settle can become a rebase merge, with the same blocks, decisions, and conversations as an upgrade session ([ADR-0400](../../design/adrs/0400-a-story-s-rebase-that-stops-on-conflicts-flai-cannot-settle-becomes-a-rebase.md)). `flai upgrade status`, `resolve`, and `block` take `--story S-nnnn` to work on it in place of the upgrade session; without the flag they work on the upgrade session as before. A block's three copies are base, main, and story, numbered as the rebase's stop left the file, and `--restore` puts back the story's lines. The merge is kept under `.flai-cache/merge/S-nnnn/`, and `--json` prints what it prints for an upgrade, with the story added. A file is approved as soon as none of its blocks is open. Once every file is approved, the `resolve` or `block` that approved the last one stages them in the story's worktree and says so, and the story's next `flai stream sync` continues the rebase.
+
 ## Publish a template
 
 ```bash
