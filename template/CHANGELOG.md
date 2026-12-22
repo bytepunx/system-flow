@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.1.91 - 2026-12-22
+
+- S-1027 Use the merger agent when rebasing runs into conflicts (patch).
+
 ## 1.1.90 - 2026-12-21
 
 - S-1026 When the validation lane is enabled the review page's action button needs to change (patch).
