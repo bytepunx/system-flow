@@ -237,6 +237,47 @@ func TestALandingRefusedForTheStorysOwnReasonReturnsItToReview(t *testing.T) {
 	}
 }
 
+// S-1027: flai accept --lane whose rebase stops on conflicts sends the story
+// back to in-progress itself and exits refusing (sendBackUnsettled). The
+// landing reads the story again, so it never returns that story to review:
+// it stays in in-progress, its approval withdrawn, journalled once as
+// lane.sent_back with cause conflict at the rebase, and nothing returned.
+func TestALandingWhoseAcceptSentTheStoryBackLeavesItInProgress(t *testing.T) {
+	t.Parallel()
+	lab := newLandLab(t)
+	lab.pass.landing.accept = func(_ context.Context, _, story, _, _ string) error {
+		it, err := lab.repo.Get(story)
+		if err != nil {
+			return err
+		}
+		if _, err := lab.repo.Transition(it, workitem.InProgress, sendBackBy, "the rebase of story/"+story+" onto main stopped on conflicts in flai/x.go", time.Now()); err != nil {
+			return err
+		}
+		return &laneRefusal{err: errors.New("flai accept: exit status 4: " + story + " was sent back to in-progress")}
+	}
+	j := lab.inLaneWithJob("alex", nil)
+
+	status, last := lab.laneStatus(lab.story)
+	if status != workitem.InProgress || last.By != sendBackBy {
+		t.Fatalf("%s is %s, moved by %s; want it left in in-progress as accept sent it back:\n%s", lab.story, status, last.By, lab.logs.String())
+	}
+	if lab.approved(lab.story) {
+		t.Error("the approval of a story accept sent back was not withdrawn")
+	}
+	if n := len(lab.laneEntries(laneReturnedMethod)); n != 0 {
+		t.Errorf("a story accept sent back was journalled returned %d times", n)
+	}
+	got := lab.laneEntries(laneSentBackMethod)
+	want := lab.story + " job " + j.ID + " cause=" + metrics.CauseConflict + " step=" + closeout.StepRebase + ": sent back from validating to in-progress, approval by alex withdrawn"
+	if len(got) != 1 || got[0].By != queueAuthor || !strings.HasPrefix(got[0].Detail, want) {
+		t.Fatalf("lane.sent_back = %+v, want one starting %q", got, want)
+	}
+	lab.lookOnce()
+	if status, _ := lab.laneStatus(lab.story); status != workitem.InProgress {
+		t.Errorf("%s is %s after a later look, want it left in in-progress", lab.story, status)
+	}
+}
+
 // ADR-0394 choice 7, ADR-0234: a landing flai accept refuses while the
 // landing's preflight finds the main checkout not clean leaves the story in
 // the lane, its approval kept, and holds the lane with one thread to the

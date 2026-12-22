@@ -2749,3 +2749,94 @@ func TestVerifyWithoutWhenRunsTheTiersAsGiven(t *testing.T) {
 		t.Fatalf("passed %v, tiers %v, want %v", rep.Passed, got, want)
 	}
 }
+
+// S-1027: RebaseCheck answers the rebased rule as the rebase and sync steps
+// judge the branch: an unfinished rebase in the story's worktree, or a
+// commit of main that changes code, stops the move, naming it; main's
+// commits that change only flai's folders the branch does not change, and a
+// branch that contains main, do not; a story with no worktree or no branch
+// passes; and with no git there is no check.
+func TestRebaseCheckJudgesTheBranchAsTheSyncStepDoes(t *testing.T) {
+	for _, tc := range []struct {
+		name, diff, commits, status    string
+		rebasing, noWorktree, noBranch bool
+		want                           string
+	}{
+		{name: "main gained code", diff: "flai/a.go\nwip/kanban/board.md", commits: "a1a1a1a",
+			want: "the branch does not contain main, 1 commit behind it, which changes paths outside " + flaiFoldersText + ": flai/a.go"},
+		{name: "main gained only wip paths", diff: "wip/kanban/board.md", commits: "b2b2b2b\na1a1a1a"},
+		{name: "main gained a wip path the branch changes too", diff: "wip/agents/S-004.md", commits: "a1a1a1a", status: "M wip/agents/S-004.md",
+			want: "the branch does not contain main, 1 commit behind it, which changes paths under " + flaiFoldersText + " the branch changes too: wip/agents/S-004.md"},
+		{name: "a rebase is unfinished", rebasing: true, want: "a rebase is unfinished in its worktree .flai-cache/worktrees/S-004"},
+		{name: "the branch contains main"},
+		{name: "no worktree", noWorktree: true, diff: "flai/a.go", commits: "a1a1a1a"},
+		{name: "no branch", noBranch: true, diff: "flai/a.go", commits: "a1a1a1a"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newVerifyFixture(t)
+			wt := f.opts.Project.WorktreePath("S-004")
+			if !tc.noWorktree {
+				if err := os.MkdirAll(wt, 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc.rebasing {
+				if err := os.MkdirAll(filepath.Join(wt, ".git", "rebase-merge"), 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if !tc.noBranch {
+				f.git.out["rev-parse --verify --quiet refs/heads/story/S-004"] = ""
+			}
+			f.git.out["rev-parse --abbrev-ref HEAD"] = "main"
+			f.git.out["diff --no-renames --name-only HEAD...main"] = tc.diff
+			f.git.out["rev-list --abbrev-commit HEAD..main"] = tc.commits
+			f.git.out["status --porcelain --untracked-files=all"] = tc.status
+			got, err := RebaseCheck(f.git, f.opts.Project)("S-004")
+			if err != nil || got != tc.want {
+				t.Errorf("RebaseCheck = %q, %v; want %q", got, err, tc.want)
+			}
+		})
+	}
+	t.Run("a main branch git cannot name is an error", func(t *testing.T) {
+		f := newVerifyFixture(t)
+		if err := os.MkdirAll(f.opts.Project.WorktreePath("S-004"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		f.git.out["rev-parse --verify --quiet refs/heads/story/S-004"] = ""
+		if _, err := RebaseCheck(f.git, f.opts.Project)("S-004"); err == nil || !strings.Contains(err.Error(), "find the main branch its branch must contain") {
+			t.Errorf("RebaseCheck's error = %v, want one saying the main branch was not found", err)
+		}
+	})
+	if RebaseCheck(nil, newVerifyFixture(t).opts.Project) != nil {
+		t.Error("RebaseCheck with no git is a check, want none")
+	}
+}
+
+// S-1027: against real git, the story's branch is refused while main has a
+// code commit it lacks and while a rebase onto it stops unfinished, passes
+// while main gains only wip/ paths, and passes once it has rebased.
+func TestRebaseCheckOnARealBranch(t *testing.T) {
+	f := newRebaseFixture(t)
+	check := RebaseCheck(execx.System{}, f.opts.Project)
+	judge := func(want string) {
+		t.Helper()
+		got, err := check("S-004")
+		if err != nil || !strings.HasPrefix(got, want) || (want == "") != (got == "") {
+			t.Errorf("RebaseCheck = %q, %v; want %q", got, err, want)
+		}
+	}
+	judge("")
+	f.commitOnMain(t, "wip/notes.txt")
+	judge("")
+	f.commitOnMain(t, "other/notes.txt")
+	judge("the branch does not contain main, 2 commits behind it, which change paths outside " + flaiFoldersText + ": other/notes.txt")
+	f.rebase(t)
+	judge("")
+	writeFile(t, f.root, "flai/x.go", "package x // main's\n")
+	runGit(t, f.root, "commit", "-q", "-am", "main changes x")
+	if _, err := (execx.System{}).Run(f.worktree, "git", "rebase", "-q", "main"); err == nil {
+		t.Fatal("the rebase onto main's change of flai/x.go did not stop")
+	}
+	judge("a rebase is unfinished in its worktree .flai-cache/worktrees/S-004")
+}

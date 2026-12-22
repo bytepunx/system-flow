@@ -312,7 +312,7 @@ func TestBaselineRulesAreTodays(t *testing.T) {
 	}{
 		{TypeStory, "backlog", "ready", []string{"criteria-present", "not-draft", "after-done"}},
 		{TypeStory, "ready", "in-progress", []string{"not-blocked", "not-held", "task-after"}},
-		{TypeStory, "in-progress", "review", []string{"has-task", "no-open-question", "clean-worktree", "criteria-ticked", "kluster-verified"}},
+		{TypeStory, "in-progress", "review", []string{"has-task", "no-open-question", "clean-worktree", "rebased", "criteria-ticked", "kluster-verified"}},
 		{TypeEpic, "review", "done", []string{"children-closed", "criteria-ticked"}},
 		{TypeStory, "review", "done", []string{"children-closed", "criteria-ticked"}},
 		{TypeTask, "review", "done", []string{"children-closed"}},
@@ -349,9 +349,12 @@ func TestBaselineRulesAreTodays(t *testing.T) {
 	}
 	tr, _ := w.Find(TypeStory, "in-progress", "review")
 	if sev := tr.Rules[3].SeverityOf(); sev != SeverityRefuse {
+		t.Errorf("rebased to review is %s, want its default, refuse (S-1027)", sev)
+	}
+	if sev := tr.Rules[4].SeverityOf(); sev != SeverityRefuse {
 		t.Errorf("criteria-ticked to review is %s, want its default, refuse (ADR-0379)", sev)
 	}
-	if sev := tr.Rules[4].SeverityOf(); sev != SeverityWarn {
+	if sev := tr.Rules[5].SeverityOf(); sev != SeverityWarn {
 		t.Errorf("kluster-verified to review is %s, want its default, warn", sev)
 	}
 	tr, _ = w.Find(TypeStory, "review", "done")

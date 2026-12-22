@@ -1224,44 +1224,133 @@ func (v *storyRun) addNote(note string) {
 // folders are judged as the acceptance's verify_behind_main judges them
 // (asAcceptance, ADR-0330).
 func (v *storyRun) behind() []Finding {
-	paths, commits, err := BaseChanges(v.opts.Git, v.worktree, v.base)
+	b, err := BranchBehind(v.opts.Git, v.worktree, v.base, storygit.FlaiFolders(v.opts.Project.Manifest), v.paths)
 	if err != nil {
 		return []Finding{{Name: StepSync, Message: fmt.Sprintf("cannot tell whether the branch contains %s: %v; check that %s is a branch of the repository", v.base, err, v.base)}}
 	}
-	if len(commits) == 0 {
+	stop := b.Stops()
+	if stop == "" {
+		if note := b.PassedOver(); note != "" {
+			v.note = note
+		}
 		return nil
 	}
-	folders := storygit.FlaiFolders(v.opts.Project.Manifest)
-	var outside, shared []string
-	for _, p := range paths {
+	fix := fmt.Sprintf("run flai stream sync %s, resolve what it reports, and verify again", v.story)
+	// a path under flai's folders both change is a conflict the sync must
+	// resolve, whatever the gate would send back
+	if len(b.Outside) > 0 && len(b.Shared) == 0 && v.syncOnly && v.opts.AsAcceptance {
+		return v.asAcceptance(stop, fix)
+	}
+	return []Finding{{Name: StepSync, Message: stop + "; " + fix}}
+}
+
+// Behind is what the main branch has that a story's branch lacks, as the
+// sync step judges it (ADR-0135, ADR-0342).
+type Behind struct {
+	// Base is the main branch.
+	Base string
+	// Commits are the short hashes of Base's commits the branch lacks,
+	// newest first.
+	Commits []string
+	// Folders are flai's folders (storygit.FlaiFolders).
+	Folders []string
+	// Outside are the paths Base changed since the branch left it outside
+	// Folders, and Shared those under Folders that the branch changes too.
+	Outside, Shared []string
+}
+
+// BranchBehind reads what base has that the checkout at dir lacks: its
+// commits, and the paths they change outside folders or under them that
+// paths, what the branch changes against base (ChangedPaths), holds too.
+func BranchBehind(r execx.Runner, dir, base string, folders, paths []string) (Behind, error) {
+	changed, commits, err := BaseChanges(r, dir, base)
+	if err != nil {
+		return Behind{}, err
+	}
+	b := Behind{Base: base, Commits: commits, Folders: folders}
+	if len(commits) == 0 {
+		return b, nil
+	}
+	for _, p := range changed {
 		switch {
 		case !storygit.InFolders(p, folders):
-			outside = append(outside, p)
-		case slices.Contains(v.paths, p):
-			shared = append(shared, p)
+			b.Outside = append(b.Outside, p)
+		case slices.Contains(paths, p):
+			b.Shared = append(b.Shared, p)
 		}
 	}
-	named := foldersText(folders)
-	behind := fmt.Sprintf("the branch does not contain %s, %s behind it", v.base, plural(len(commits), "commit"))
-	fix := fmt.Sprintf("run flai stream sync %s, resolve what it reports, and verify again", v.story)
-	change := "change"
-	if len(commits) == 1 {
-		change = "changes"
+	return b, nil
+}
+
+// Stops says why the branch must take in Base before it goes on, as a
+// sentence fragment: it lacks commits of Base that change paths outside
+// Folders, or under them that the branch changes too. It is "" when the
+// branch lacks no commit of Base, or only commits it passes over.
+func (b Behind) Stops() string {
+	if len(b.Commits) == 0 {
+		return ""
 	}
+	named := foldersText(b.Folders)
+	behind := fmt.Sprintf("the branch does not contain %s, %s behind it", b.Base, plural(len(b.Commits), "commit"))
 	switch {
-	case len(outside) > 0:
-		stop := fmt.Sprintf("%s, which %s paths outside %s: %s", behind, change, named, few(outside, 3))
-		// a path under flai's folders both change is a conflict the sync
-		// must resolve, whatever the gate would send back
-		if v.syncOnly && v.opts.AsAcceptance && len(shared) == 0 {
-			return v.asAcceptance(stop, fix)
-		}
-		return []Finding{{Name: StepSync, Message: stop + "; " + fix}}
-	case len(shared) > 0:
-		return []Finding{{Name: StepSync, Message: fmt.Sprintf("%s, which %s paths under %s the branch changes too: %s; %s", behind, change, named, few(shared, 3), fix)}}
+	case len(b.Outside) > 0:
+		return fmt.Sprintf("%s, which %s paths outside %s: %s", behind, b.change(), named, few(b.Outside, 3))
+	case len(b.Shared) > 0:
+		return fmt.Sprintf("%s, which %s paths under %s the branch changes too: %s", behind, b.change(), named, few(b.Shared, 3))
 	}
-	v.note = fmt.Sprintf("passed over %s of %s that %s only paths under %s the branch does not change: %s", plural(len(commits), "commit"), v.base, change, named, few(commits, 10))
-	return nil
+	return ""
+}
+
+// PassedOver names the commits of Base the branch lacks that Stops passes
+// over; "" when there are none or Stops does not pass over them.
+func (b Behind) PassedOver() string {
+	if len(b.Commits) == 0 || b.Stops() != "" {
+		return ""
+	}
+	return fmt.Sprintf("passed over %s of %s that %s only paths under %s the branch does not change: %s", plural(len(b.Commits), "commit"), b.Base, b.change(), foldersText(b.Folders), few(b.Commits, 10))
+}
+
+// change is the verb for what Commits did, agreeing with their number.
+func (b Behind) change() string {
+	if len(b.Commits) == 1 {
+		return "changes"
+	}
+	return "change"
+}
+
+// RebaseCheck is the workitem.RebaseCheck of a move in project, reading git
+// with r: why the story's branch has not rebased onto the main branch, as
+// Verify's rebase and sync steps judge it short of the trial merge over the
+// main checkout's pending files. It is "" for a story with no worktree or no
+// branch, as in a project that is not a git repository; there is no check
+// with no r.
+func RebaseCheck(r execx.Runner, project *workitem.Repo) workitem.RebaseCheck {
+	if r == nil {
+		return nil
+	}
+	return func(story string) (string, error) {
+		worktree := project.WorktreePath(story)
+		root := mainRoot(project)
+		if !isDir(worktree) || !storygit.BranchExists(r, root, storygit.Branch(story)) {
+			return "", nil
+		}
+		if storygit.RebaseInProgress(r, worktree) {
+			return fmt.Sprintf("a rebase is unfinished in its worktree %s", project.RelToMain(worktree)), nil
+		}
+		base, err := storygit.MainBranch(r, root)
+		if err != nil {
+			return "", fmt.Errorf("find the main branch its branch must contain: %w", err)
+		}
+		paths, err := ChangedPaths(r, worktree, base)
+		if err != nil {
+			return "", err
+		}
+		b, err := BranchBehind(r, worktree, base, storygit.FlaiFolders(project.Manifest), paths)
+		if err != nil {
+			return "", fmt.Errorf("tell whether its branch contains %s: %w", base, err)
+		}
+		return b.Stops(), nil
+	}
 }
 
 // foldersText names flai's folders for a message, each with a trailing

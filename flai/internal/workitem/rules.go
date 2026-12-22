@@ -32,7 +32,24 @@ type MoveOptions struct {
 	// Kluster answers the kluster-verified rule on a transition that names
 	// it (ADR-0312); without one the rule passes saying nothing.
 	Kluster KlusterCheck
+	// Rebase answers the rebased rule on a transition that names it; without
+	// one the rule passes saying nothing.
+	Rebase RebaseCheck
 }
+
+// MoveChecks answer the rules whose record is the host's or git's rather
+// than the item files': flai move and item_move pass them with a move.
+type MoveChecks struct {
+	Kluster KlusterCheck
+	Rebase  RebaseCheck
+}
+
+// RebaseCheck answers the rebased rule for a story: why its branch has not
+// rebased onto the main branch, as a sentence fragment, or "" when it has or
+// it has no branch. The check reads git, which workitem leaves to its caller;
+// an error is a check that could not be made, which warns and lets the move
+// through, whatever the rule's severity.
+type RebaseCheck func(story string) (string, error)
 
 // KlusterVerdict is what a KlusterCheck found of a story's kluster namespace
 // at its branch's head, in the words a move says of it.
@@ -315,6 +332,26 @@ var ruleChecks = map[string]func(c *moveCheck) *finding{
 			return nil
 		}
 		return &finding{refusal: v.Refusal, warning: v.Warning}
+	},
+	// A story whose branch lacks main's code, or stopped mid-rebase, is not
+	// what the operator would accept: its acceptance's rebase would stop on
+	// it later, when its agent has gone (S-1027).
+	workflow.RuleRebased: func(c *moveCheck) *finding {
+		if c.opt.Rebase == nil {
+			return nil
+		}
+		id := c.it.ID
+		why, err := c.opt.Rebase(id)
+		switch {
+		case err != nil:
+			return &finding{warning: fmt.Sprintf("%s went to %s, but whether its branch has rebased onto the main branch was not read: %v", id, c.to, err), unchecked: true}
+		case why == "":
+			return nil
+		}
+		return &finding{
+			refusal: fmt.Sprintf("%s cannot go to %s until its branch has rebased onto the main branch: %s; run flai stream sync %s, resolve what it lists, and move it again", id, c.to, why, id),
+			warning: fmt.Sprintf("%s goes to %s though its branch has not rebased onto the main branch: %s; run flai stream sync %s and resolve what it lists", id, c.to, why, id),
+		}
 	},
 	workflow.RuleChildrenClosed: func(c *moveCheck) *finding {
 		for _, ch := range Children(c.opt.Items, c.it.ID) {

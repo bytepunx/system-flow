@@ -37,6 +37,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/perf"
 	"github.com/bytepunx/system-flow/flai/internal/search"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -860,10 +861,11 @@ func (s *server) itemMove(_ context.Context, _ *mcp.CallToolRequest, in ItemMove
 	}
 	// finalize is false: a move finalizes no draft; the orchestrator
 	// finalizes a complete one with item_edit (S-0219)
-	// the kluster-verified rule reads the namespace where the transition
-	// names it (ADR-0312)
+	// the kluster-verified rule reads the namespace, and the rebased rule
+	// the story's branch, where the transition names them (ADR-0312, S-1027)
 	k := NewReviewKluster(s.runner, s.repo, s.hostAction)
-	res, err := s.repo.TransitionChecked(it, in.To, s.agent, in.Reason, s.now(), false, k.Check)
+	checks := workitem.MoveChecks{Kluster: k.Check, Rebase: verify.RebaseCheck(s.runner, s.repo)}
+	res, err := s.repo.TransitionChecked(it, in.To, s.agent, in.Reason, s.now(), false, checks)
 	if err != nil {
 		return nil, ItemMoveOut{}, err
 	}

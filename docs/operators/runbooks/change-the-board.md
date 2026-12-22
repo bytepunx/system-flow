@@ -1,6 +1,6 @@
 ---
 title: "Runbook: change the board"
-updated: 2026-12-21
+updated: 2026-12-22
 status: active
 ---
 
@@ -50,7 +50,7 @@ The board's states, the moves between them, the rules each move passes, and the 
      # in place of the baseline's in-progress -> review
      - from: in-progress
        to: qa
-       rules: [has-task, no-open-question, clean-worktree, criteria-ticked]
+       rules: [has-task, no-open-question, clean-worktree, rebased, criteria-ticked]
      - {from: qa, to: review, rules: [kluster-verified]}
      - {from: qa, to: in-progress, effects: [send-back], rules: [reason-given]}
      - {from: qa, to: cancelled, by: [cascade], effects: [cancel], rules: [reason-given]}
@@ -102,7 +102,7 @@ transitions:
   - {from: ready, to: in-progress, effects: [pull], rules: [not-blocked, not-held, task-after]}
   - from: in-progress
     to: review
-    rules: [has-task, no-open-question, clean-worktree, criteria-ticked]
+    rules: [has-task, no-open-question, clean-worktree, rebased, criteria-ticked]
     verify: [static, behavior]
   - {from: review, to: integration, types: [epic, story], rules: [children-closed, criteria-ticked], verify: [static, behavior]}
   - {from: integration, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked, kluster-verified], verify: [static, behavior]}
@@ -214,7 +214,7 @@ transitions:
   # ... the baseline's other moves
   - from: in-progress
     to: review
-    rules: [has-task, no-open-question, clean-worktree, criteria-ticked, kluster-verified]
+    rules: [has-task, no-open-question, clean-worktree, rebased, criteria-ticked, kluster-verified]
     verify: {suites: [static, behavior], severity: warn}
   - {from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked], verify: [static, behavior]}
 verify_at: {batch: [static, behavior], publish: [integration, smoke], ci: all}
@@ -227,7 +227,7 @@ transitions:
   # ... the baseline's other moves
   - from: in-progress
     to: review
-    rules: [has-task, no-open-question, clean-worktree, criteria-ticked, kluster-verified]
+    rules: [has-task, no-open-question, clean-worktree, rebased, criteria-ticked, kluster-verified]
     verify: {suites: all, severity: warn, when: {integration: ["src/**"], smoke: ["src/**"]}}
   - {from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked], verify: {suites: all, when: {integration: ["src/**"], smoke: ["src/**"]}}}
 verify_at: {batch: all, ci: all}

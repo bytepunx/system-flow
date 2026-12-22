@@ -9,7 +9,8 @@ import (
 
 // S-0738, S-0807: the vocabulary names ADR-0301 §4's rules, each with the
 // types it applies to and its default severity, in the ADR's order, then
-// ADR-0312 §2's verified, for stories, refusing by default.
+// ADR-0312 §2's verified, then S-1027's rebased, each for stories, refusing
+// by default.
 func TestVocabularyIsTheADRs(t *testing.T) {
 	want := []struct {
 		name, severity string
@@ -30,6 +31,7 @@ func TestVocabularyIsTheADRs(t *testing.T) {
 		{"after-done", SeverityWarn, []string{TypeStory}},
 		{"task-after", SeverityWarn, []string{TypeTask}},
 		{"verified", SeverityRefuse, []string{TypeStory}},
+		{"rebased", SeverityRefuse, []string{TypeStory}},
 	}
 	if len(Vocabulary) != len(want) {
 		t.Fatalf("vocabulary has %d rules, want %d: %v", len(Vocabulary), len(want), RuleNames())
@@ -170,7 +172,7 @@ func TestVerifyOf(t *testing.T) {
 func TestMoveRules(t *testing.T) {
 	base := Baseline()
 	got := moveRules(t, base, "in-progress", "review")
-	want := []RuleRef{{Rule: RuleHasTask}, {Rule: RuleNoOpenQuestion}, {Rule: RuleCleanWorktree},
+	want := []RuleRef{{Rule: RuleHasTask}, {Rule: RuleNoOpenQuestion}, {Rule: RuleCleanWorktree}, {Rule: RuleRebased},
 		{Rule: RuleCriteriaTicked}, {Rule: RuleKlusterVerified}, {Rule: RuleVerified, Severity: SeverityWarn}}
 	if !slices.Equal(got, want) {
 		t.Errorf("the baseline's move to review runs %v, want %v", got, want)

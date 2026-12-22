@@ -1,6 +1,6 @@
 ---
 title: Workflow and board policies
-updated: 2026-12-21
+updated: 2026-12-22
 status: active
 topics: [all]
 ---
@@ -201,7 +201,7 @@ The checks behind the required actions are named rules from the vocabulary flai 
 |------------|-------|-----------------|
 | backlog to ready, in-progress to ready | all | `criteria-present`, `not-draft`, `after-done` |
 | ready to in-progress | all | `not-blocked`, `not-held`, `task-after` |
-| in-progress to review | all | `has-task`, `no-open-question`, `clean-worktree`, `criteria-ticked`, `kluster-verified`, `verified` (warn, from its `verify`) |
+| in-progress to review | all | `has-task`, `no-open-question`, `clean-worktree`, `rebased`, `criteria-ticked`, `kluster-verified`, `verified` (warn, from its `verify`) |
 | review to done | epic, story | `children-closed`, `criteria-ticked` |
 | review to done, in-progress to done | task | `children-closed` |
 | review to in-progress | all | `reason-given`, `not-blocked`, `task-after` |
@@ -219,6 +219,7 @@ The checks behind the required actions are named rules from the vocabulary flai 
 | `criteria-ticked` | Every acceptance criterion is ticked or, on a transition into a state of any kind but `accepted`, waived by the operator ([below](#a-criterion-the-operator-waives-s-0969)) | story | refuse |
 | `kluster-verified` | The story's kluster namespace is deployed at its branch's head and its checks passed there, while the `checks` host action is on (ADR-0292). The move evaluates it only on a transition that names it, at the rule's severity: `flai move` and `item_move` give `Repo.Move` the check through `MoveOptions.Kluster` (`mcpserver.ReviewKluster`), since the namespace's record is the host's. It passes, saying nothing, with no `kluster:` block, no deploy in it, the `kluster` host action off, or `kluster.agent_namespaces` 0 (ADR-0312 §5, S-0810). A record it cannot read warns and lets the move through. A move through `Repo.TransitionAll`, which gives no check, passes it | story | warn |
 | `verified` | The story's last `flai verify` passed, at its branch's head, the suites the transition's `verify` lists ([below](#what-the-move-and-the-close-out-read-s-0807)); a transition with `verify` runs it at `verify`'s severity, last unless its `rules` place it, and the one with the `accept` effect never runs it (ADR-0312 §2, §3) | story | refuse |
+| `rebased` | The story's branch contains the main branch, and no rebase is unfinished in its worktree (S-1027). It passes over main's commits that change only paths under flai's folders the branch does not change, as the close-out's sync step does ([ADR-0135](../adrs/0135-the-sync-step-of-flai-verify-and-the-close-out-s-last-check-pass-over-commits.md), [ADR-0342](../adrs/0342-the-close-out-s-sync-step-its-last-check-its-reuse-across-a-clean-rebase-and.md)). A refusal names the commits' paths outside those folders, or under them that the branch changes too, and says to run `flai stream sync S-nnnn`, resolve what it lists, and move again. `flai move` and `item_move` give `Repo.Move` the check through `MoveOptions.Rebase` (`verify.RebaseCheck`), since it reads git. A story with no worktree or no branch, as in a project that is not a git repository, passes. A check that could not be made, such as a main branch git cannot name, warns and lets the move through. A move through `Repo.TransitionAll`, which gives no check, passes it | story | refuse |
 | `children-closed` | Every child is done or cancelled | epic, story | refuse |
 | `reason-given` | The move gives a reason; a cascade gives its parent's | all | refuse |
 | `parent-open` | The item's parent is not cancelled | all | refuse |
@@ -420,6 +421,7 @@ The passes that rebase, resolve, verify, send back, or wake the orchestrator rea
 | The rebase stops on paths the sync steps do not settle, inside `claims.shared` or not | Sent back to in-progress, with a thread naming the paths | Withdrawn | Freed at once |
 | A suite fails | Sent back, with a thread naming the suite, its last lines, and its log | Withdrawn | Freed at once |
 | The cluster's deploy or checks fail | Sent back once by the kluster pass, with its own thread | Withdrawn | Freed at once |
+| `flai accept --lane`'s own rebase stops on conflicts it cannot settle | Sent back to in-progress by `flai accept`, with its thread; flai serve reads the story again and returns nothing (S-1027) | Withdrawn, journalled as `lane.sent_back` with `cause=conflict` | Freed at once |
 | The landing is refused for the story's own reason, such as a thread opened on it or an unticked criterion | Returned to review, by the workflow's transition with no effect, with the reason | Withdrawn | Freed at once |
 | The landing's preflight finds the main checkout not clean | Stays in the lane, which holds with its one thread to the operator | Kept | Held until main is clean |
 | The story's change would overwrite files the main checkout has not committed (`dirty_main`) | Stays in the lane, logged, with no thread | Kept | Held until the files are clean |

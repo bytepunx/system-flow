@@ -1,6 +1,6 @@
 ---
 title: Board
-updated: 2026-12-21
+updated: 2026-12-22
 status: active
 states:
   - {name: backlog, kind: queue, initial: true, order: true}
@@ -15,7 +15,7 @@ transitions:
   - {from: ready, to: in-progress, effects: [pull], rules: [not-blocked, not-held, task-after]}
   - from: in-progress
     to: review
-    rules: [has-task, no-open-question, clean-worktree, criteria-ticked, kluster-verified]
+    rules: [has-task, no-open-question, clean-worktree, rebased, criteria-ticked, kluster-verified]
     verify: {suites: all, severity: warn}
   - {from: review, to: validate, types: [story], by: [flai, operator], rules: [children-closed, criteria-ticked]}
   - {from: review, to: validate, types: [epic], rules: [criteria-ticked]}
@@ -47,6 +47,8 @@ This is the project's board: its states, the transitions between them, the rules
 The lane's limit lives in `wip/kanban/board.md`, as every limit does. A lane whose limit that file does not set has the limit 1. `flai board limit validate <n>` changes it, and so does the lane's menu on the dashboard's board. flai serve never pulls past the limit.
 
 `verify` on a transition names the test suites a move by it needs its last `flai verify` to have passed, `all` for every suite, and `warn` lets the move go with a warning; `runs` on a state names what flai runs when a story enters it, suites and the cluster's deploy and checks; `verify_at` names the suites the merge queue's batch, the publish, and CI run (ADR-0312 §8). A move by a transition with `verify` needs those suites passed at the story's head, and the close-out runs the suites the moves out of the story's state need. The mapping form of `verify` may also give `when`, path patterns for each suite it conditions, such as `when: {integration: ["src/**"]}`. While the merge queue can batch, a move then needs such a suite only for a story whose claim or changed paths match one of its patterns, and leaves the suite's tiers to the batch otherwise, as ADR-0359 states it. Once any transition's `verify` gives `when`, flai ignores `queue` and `when` on every test tier in `system-flow.yaml`. This file gives no `when`, and a flai older than the release that reads it refuses a file that gives it. A state's `runs` starts flai serve's state job when a story enters the state, which runs its suites and the cluster's steps and sends the story back when one fails.
+
+The move to review refuses a story whose branch has not rebased onto the main branch, as `rebased` says. It refuses while a rebase is unfinished in the story's worktree, and while the branch lacks a commit of main that changes paths outside flai's folders, or under them that the branch changes too. `flai stream sync` rebases the branch onto main and lists what stops it.
 
 The move to review refuses a story with an acceptance criterion neither ticked nor waived by the operator, as `criteria-ticked` at its default says (ADR-0379). `{rule: criteria-ticked, severity: warn}` warns instead.
 

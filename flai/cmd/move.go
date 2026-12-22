@@ -13,6 +13,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -151,10 +152,12 @@ word and records it in its Notes (ADR-0254).`,
 			draft, from := it.Draft, it.Status
 			// --yes is the operator's say that a draft story is finished (S-0199)
 			// the kluster-verified rule reads what the story's namespace
-			// shows at its head where the transition names it, as item_move
-			// does (ADR-0292 §6, ADR-0312)
+			// shows at its head, and the rebased rule whether its branch
+			// contains main, where the transition names them, as item_move
+			// does (ADR-0292 §6, ADR-0312, S-1027)
 			k := mcpserver.NewReviewKluster(a.runner, repo, a.hostActionOn)
-			res, err := repo.TransitionChecked(it, args[1], a.movedBy(by), reason, a.now(), a.yes, k.Check)
+			checks := workitem.MoveChecks{Kluster: k.Check, Rebase: verify.RebaseCheck(a.runner, repo)}
+			res, err := repo.TransitionChecked(it, args[1], a.movedBy(by), reason, a.now(), a.yes, checks)
 			if err != nil {
 				return err
 			}

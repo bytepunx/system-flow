@@ -236,9 +236,7 @@ func TestAnAcceptanceByHandSendsBackAStoryWhoseRebaseItCannotSettle(t *testing.T
 	// back in review, the dashboard's acceptance, --json, sends it back again
 	// as the refusal sent_back, writing on the same thread; later, since an
 	// entry at the same time by the same author joins the last
-	if _, errOut, code := runIn(t, root, "move", "S-0001", "review"); code != 0 {
-		t.Fatal(errOut)
-	}
+	backToReviewBehindMain(t, root, "S-0001")
 	later := time.Date(2026, 9, 15, 21, 5, 0, 0, time.UTC)
 	out, errOut, code := runInAt(t, root, later, "accept", "S-0001", "--by", "alex", "--json")
 	if code != exitDocRefused {
@@ -297,9 +295,7 @@ func TestASendBackAfterMainChangedIsNoRepeat(t *testing.T) {
 	if _, errOut, code := runIn(t, root, "accept", "S-0001", "--by", "alex"); code == 0 || !strings.Contains(errOut, "S-0001 was sent back to in-progress") {
 		t.Fatalf("the first acceptance must send S-0001 back: %d %s", code, errOut)
 	}
-	if _, errOut, code := runIn(t, root, "move", "S-0001", "review"); code != 0 {
-		t.Fatal(errOut)
-	}
+	backToReviewBehindMain(t, root, "S-0001")
 	_ = os.WriteFile(filepath.Join(root, "cli", "other.go"), []byte("package cli\n\n// another change\n"), 0o644)
 	gitIn(t, root, "add", "cli/other.go")
 	gitIn(t, root, "commit", "-q", "-m", "feat: another change")
@@ -727,5 +723,24 @@ func TestASendBackOverARebaseFoundInProgressLeavesItToTheAgent(t *testing.T) {
 	if !strings.Contains(text, "flai aborted the rebase, so `story/S-0001` and `main` are as they were") ||
 		!strings.Contains(text, "`git add` it, and run `flai stream sync S-0001` again, which continues the rebase") || strings.Contains(text, "rebase --continue") {
 		t.Errorf("the thread text of a stop the acceptance made does not say the rebase was aborted and how the sync continues it:\n%s", text)
+	}
+}
+
+// backToReviewBehindMain moves story id, sent back by an acceptance whose
+// rebase stopped, to review again through the repository, which runs no
+// rebased check, as for a story that reached review before main moved on:
+// flai move refuses it while its branch lacks main (S-1027).
+func backToReviewBehindMain(t *testing.T, root, id string) {
+	t.Helper()
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	it, err := repo.Get(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.TransitionAll(it, workitem.Review, "t", "", time.Date(2026, 9, 15, 21, 0, 0, 0, time.UTC), false); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -6,9 +6,9 @@ import "slices"
 // vocabulary lacks under (ADR-0301 §4).
 const CodeRule = "workflow.rule"
 
-// The rules a transition may list (ADR-0301 §4), and verified, which a
-// transition's verify gives (ADR-0312 §2). flai implements each; a workflow
-// file names one and cannot define one.
+// The rules a transition may list (ADR-0301 §4), verified, which a
+// transition's verify gives (ADR-0312 §2), and rebased (S-1027). flai
+// implements each; a workflow file names one and cannot define one.
 const (
 	RuleCriteriaPresent = "criteria-present"
 	RuleNotDraft        = "not-draft"
@@ -25,6 +25,7 @@ const (
 	RuleAfterDone       = "after-done"
 	RuleTaskAfter       = "task-after"
 	RuleVerified        = "verified"
+	RuleRebased         = "rebased"
 )
 
 // Rule is one rule of the vocabulary: its name, what it checks, the item
@@ -42,7 +43,7 @@ func (r Rule) Applies(typ string) bool {
 }
 
 // Vocabulary is every rule flai implements, in ADR-0301 §4's order, then
-// ADR-0312's.
+// ADR-0312's, then rebased.
 var Vocabulary = []Rule{
 	{RuleCriteriaPresent, "The body has ## Acceptance criteria with at least one checkbox (ADR-0021).", []string{TypeStory}, SeverityRefuse},
 	{RuleNotDraft, "The story is not a draft, or the move finalizes it.", []string{TypeStory}, SeverityRefuse},
@@ -59,6 +60,7 @@ var Vocabulary = []Rule{
 	{RuleAfterDone, "Every story the story names in after is accepted (ADR-0279).", []string{TypeStory}, SeverityWarn},
 	{RuleTaskAfter, "Every task the task names in after is closed (S-0176).", []string{TypeTask}, SeverityWarn},
 	{RuleVerified, "The story's last flai verify passed, at its branch's head, every tier its paths select of the suites the transition's verify lists; a transition with verify runs it at verify's severity (ADR-0312 §2).", []string{TypeStory}, SeverityRefuse},
+	{RuleRebased, "The story's branch contains the main branch, but for main's commits that change only flai's folders the branch does not change, and no rebase is unfinished in its worktree (ADR-0135, ADR-0342).", []string{TypeStory}, SeverityRefuse},
 }
 
 // LookupRule is the vocabulary's rule of that name.

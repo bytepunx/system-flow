@@ -353,6 +353,9 @@ func (p *verifyPass) landLane(ctx context.Context, j closeout.Job) {
 		p.landWaits(story, landNotRun, j.ID, "flai accept could not run to land the story; a later look tries again", err)
 		return
 	}
+	if p.laneLeftByAccept(repo, lane, it, j, err) {
+		return
+	}
 	// judged as the merge queue judges a batch's landing that failed: main's
 	// state first, then the story's own reason (mergequeue.Land, ADR-0234)
 	if p.landHeldByMain(repo, it, j) {
@@ -422,6 +425,28 @@ func (p *verifyPass) laneLanded(repo *workitem.Repo, lane workflow.Lane, it *wor
 		Detail: fmt.Sprintf("%s job %s landed from %s at %s, approved by %s at %s", it.ID, j.ID, lane.State, orUnknown(commit), a.By, a.At.UTC().Format(time.RFC3339))})
 	p.o.Logger.Info("story landed from the validating lane", "component", "serve", "root", p.e.Root, "key", p.e.Key, "story", it.ID, "job_id", j.ID,
 		"approved_by", a.By, "commit", commit)
+}
+
+// laneLeftByAccept reports whether story it, whose landing on its state job
+// j flai accept refused with refusal, is no longer in the lane, read again
+// from the repository: flai accept sent it back itself, as it does when its
+// rebase stops on conflicts it cannot settle (S-1027). Such a story is not
+// returned to the state before the lane, which would undo the send-back;
+// its approval is withdrawn and the send-back journalled, as every send-back
+// out of the lane is (laneSentBack). A story that cannot be read again is
+// left where it is, logged once, and a later look tries again.
+func (p *verifyPass) laneLeftByAccept(repo *workitem.Repo, lane workflow.Lane, it *workitem.Item, j closeout.Job, refusal error) bool {
+	fresh, err := repo.Get(it.ID)
+	if err != nil {
+		p.landWaits(it.ID, landNotRun, j.ID, fmt.Sprintf("flai accept refused the landing (%v), and the story could not be read again to tell whether it sent the story back; a later look tries again", refusal), err)
+		return true
+	}
+	if _, in := laneOf(repo.Flow(), fresh.Status); in {
+		return false
+	}
+	p.landing.left(it.ID)
+	laneSentBack(p.o, p.e, repo, it.ID, j.ID, metrics.CauseConflict, closeout.StepRebase, lane.State, fresh.Status, "", "")
+	return true
 }
 
 // laneReturn returns story it, whose landing on its state job j flai accept

@@ -52,7 +52,7 @@ func warnOfCriteria(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	text := strings.Replace(string(data), "clean-worktree, criteria-ticked,", "clean-worktree, {rule: criteria-ticked, severity: warn},", 1)
+	text := strings.Replace(string(data), "rebased, criteria-ticked,", "rebased, {rule: criteria-ticked, severity: warn},", 1)
 	if text == string(data) {
 		t.Fatal("the baseline's move to review lost its criteria-ticked rule")
 	}
@@ -1317,4 +1317,69 @@ func TestVerifiedJudgesASuiteVerifysWhenLeftToTheMergeQueue(t *testing.T) {
 		suite("integration", verifiedHead, "integration", "failed"))
 	_, err = moveWith(t, r, s, Review, MoveOptions{})
 	refused(t, err, "rule: "+notVerified("every suite", "at 1111111 it did not pass integration (0 of 1 tiers passed)"))
+}
+
+// rebaseAnswer is a RebaseCheck that answers why and err, recording each
+// story it is asked of in asked.
+func rebaseAnswer(why string, err error, asked *[]string) RebaseCheck {
+	return func(story string) (string, error) {
+		*asked = append(*asked, story)
+		return why, err
+	}
+}
+
+// S-1027: the baseline's move to review refuses a story whose branch has
+// not rebased onto main, as the move's RebaseCheck says, and names what to
+// do; a branch the check finds rebased moves; a check that could not be made
+// warns and moves; with no check the rule says nothing; and a file that
+// gives the rule warn warns.
+func TestMoveChecksRebasedWithTheMovesCheck(t *testing.T) {
+	const behind = "the branch does not contain main, 1 commit behind it, which changes paths outside flai's folders (wip/): flai/a.go"
+	t.Run("a branch that lacks main's code is refused", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		var asked []string
+		_, err := moveWith(t, r, s, Review, MoveOptions{Rebase: rebaseAnswer(behind, nil, &asked)})
+		refused(t, err, "rule: S-0001 cannot go to review until its branch has rebased onto the main branch: "+behind+"; run flai stream sync S-0001, resolve what it lists, and move it again")
+		if s.Status != InProgress || !slices.Equal(asked, []string{"S-0001"}) {
+			t.Errorf("status %s, asked of %v; want in-progress, asked of S-0001", s.Status, asked)
+		}
+	})
+	t.Run("an unfinished rebase is refused", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		var asked []string
+		_, err := moveWith(t, r, s, Review, MoveOptions{Rebase: rebaseAnswer("a rebase is unfinished in its worktree .flai-cache/worktrees/S-0001", nil, &asked)})
+		refused(t, err, "rule: S-0001 cannot go to review until its branch has rebased onto the main branch: a rebase is unfinished in its worktree .flai-cache/worktrees/S-0001; run flai stream sync S-0001, resolve what it lists, and move it again")
+	})
+	t.Run("a rebased branch moves", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		var asked []string
+		w, err := moveWith(t, r, s, Review, MoveOptions{Rebase: rebaseAnswer("", nil, &asked)})
+		letThrough(t, w, err)
+		if len(asked) != 1 {
+			t.Errorf("the check was asked %d times, want once", len(asked))
+		}
+	})
+	t.Run("a check that could not be made warns and moves", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		var asked []string
+		w, err := moveWith(t, r, s, Review, MoveOptions{Rebase: rebaseAnswer("", errors.New("no main branch"), &asked)})
+		letThrough(t, w, err, "S-0001 went to review, but whether its branch has rebased onto the main branch was not read: no main branch")
+	})
+	t.Run("the baseline says nothing without a check", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		w, err := moveWith(t, r, s, Review, MoveOptions{})
+		letThrough(t, w, err)
+	})
+	t.Run("a file that says warn warns", func(t *testing.T) {
+		r := repoWithWorkflow(t, strings.Replace(otherWorkflow, "{from: in-progress, to: testing}", "{from: in-progress, to: testing, rules: [{rule: rebased, severity: warn}]}", 1))
+		s := storyInProgress(t, r, "- [x] one\n")
+		var asked []string
+		w, err := moveWith(t, r, s, "testing", MoveOptions{Rebase: rebaseAnswer(behind, nil, &asked)})
+		letThrough(t, w, err, "S-0001 goes to testing though its branch has not rebased onto the main branch: "+behind+"; run flai stream sync S-0001 and resolve what it lists")
+	})
 }
