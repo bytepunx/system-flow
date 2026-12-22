@@ -3,11 +3,11 @@ id: I-0510
 title: A template upgrade session cuts its branch from the main checkout's HEAD, not main, and fails on git's lock error when a branch named template-upgrade exists
 class: defect
 status: open
-count: 2
-cost: 30m
+count: 3
+cost: 23m
 first_reported: 2026-12-20T22:23:56Z
-last_reported: 2026-12-21T07:55:10Z
-updated: 2026-12-21T07:55:10Z
+last_reported: 2026-12-21T10:18:17Z
+updated: 2026-12-21T10:18:17Z
 usage:
   strategic:
     - kind: analyzer
@@ -41,6 +41,10 @@ The operator ran the dashboard's template upgrade on authstar with flai 1.135.1.
 ### 2026-12-21T07:55:10Z
 Report: design/analysis/2026-12-21-all.md.
 Confirmed in the code by the analysis of 2026-12-21: the session reads HEAD of the main checkout, whatever branch it is on, and cuts the upgrade's branch from it.
+
+### 2026-12-21T10:18:17Z
+Project: system-flow.
+Happened again on authstar with flai 1.135.3: the operator started the dashboard's template upgrade to 1.1.90 and got git's raw lock error on refs/heads/template-upgrade/v1.1.90, because the main checkout is still on the branch template-upgrade left by a replace-all upgrade made by hand on 2026-12-19. 1.135.3 changes neither fault. flai offers no way out from the dashboard or a command: the operator has to commit the checkout's wip, put it back on main, carry the wip over, and rename the old branch in a shell. Renaming the old branch alone would hide the error and cut the upgrade from the replace-all commit, since the session starts at HEAD. Two story branches were also rebased onto the old branch and hold its replace-all commit, so an ordinary rebase onto main would carry it along and land it with the story.
 
 ## Impact
 Read at e0ad3d9e6: flai/internal/upgrade/session.go line 382 runs `git rev-parse HEAD` in the project's root, the main checkout, and line 397 runs `git worktree add -q -b <branch> <worktree> <head>` with it. ADR-0398 has the branch made from main's head commit. I-0490's instance of 2026-12-20 records what followed in authstar: the main checkout on template-upgrade for a day, and S-0114 and S-0120 sent back.

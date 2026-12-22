@@ -1,12 +1,12 @@
 ---
 title: Board
-updated: 2026-12-21
+updated: 2026-12-22
 status: active
 wip_limits:
   ready: 10
   in-progress: 2
   review: 2
-  validating: 1
+  validate: 1
 order:
   - S-0241
 ---

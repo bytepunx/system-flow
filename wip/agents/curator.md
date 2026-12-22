@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 588.8702
-accrued_seconds: 98228
-tasks_completed: 437
-last_run: 2026-12-21T08:09:01Z
+accrued_cost: 590.2663
+accrued_seconds: 98436
+tasks_completed: 438
+last_run: 2026-12-21T09:56:56Z
 ---
 
 # Curator activity
@@ -3506,3 +3506,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0492, D-0780, D-0781
 - Seconds: 168
 - Cost: 1.0515 USD, estimated
+
+### 2026-12-21T09:56:56Z
+
+- Summary: I took in S-1026 and TH-1563: I merged S-1026 into D-0707, D-0740, D-0743 and D-0782, absorbed D-0782 into `design/system/workflow.md` § The validating lane (E-0041), and wrote no new entries, since S-1026's other lasting decisions are already in ADR-0399 and the design and docs; `flai digest compact` compacted none.
+- Trigger: accepted S-1026
+- Items: D-0707, D-0740, D-0743, D-0782
+- Seconds: 208
+- Cost: 1.3961 USD, estimated

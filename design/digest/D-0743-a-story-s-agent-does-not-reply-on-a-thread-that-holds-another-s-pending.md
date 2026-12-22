@@ -2,9 +2,9 @@
 id: D-0743
 title: "A story's agent does not reply on a thread that holds another's pending recommendation to the operator, since a plain reply from anyone but the opener marks it answered and the recommendation can no longer be confirmed; it asks on a thread of its own"
 kind: decision
-sources: [S-0917, TH-1419, TH-1433, S-0978, TH-1499, TH-1500]
+sources: [S-0917, TH-1419, TH-1433, S-0978, TH-1499, TH-1500, S-1026, TH-1563, I-0515]
 topics: [flai, all]
-paths: [flai/internal/threads/threads.go]
+paths: [flai/internal/threads/threads.go, flai/internal/serve/agents_activity.go]
 date: 2026-12-10
 status: active
 absorbed_by: ""
@@ -28,4 +28,8 @@ A thread of the agent's own has one cost. Its session waits on that thread alone
 
 S-0978's agent met the same case. Its planner's question on TH-1499 held the orchestrator's recommendation, so the agent asked the same three choices on TH-1500, a thread of its own, and said why there: "`flai serve` starts me again only for an answer on a thread I opened." The operator answered TH-1499 first, which did not start the agent. They confirmed TH-1500 two minutes later, and that did. The orchestrator had pointed them to it on TH-1499, since it may not confirm its own recommendation. So the agent's thread asks for the confirmation on that thread, and the reply on the planner's thread names the one still to confirm.
 
-Sources: S-0917's narrative, § Decisions; TH-1419; TH-1433; S-0978's narrative, § Decisions; TH-1499; TH-1500.
+S-1026's agent took a second way on TH-1563, which its planner had opened and on which the orchestrator's recommendation awaited the operator. It added a recommendation of its own there, saying the same and marked for the operator alone as the question was. A recommendation leaves the thread's status as it was, and the newest one is the one the operator confirms. Its narrative says why: "so the operator has one question to answer and flai serve sees this agent as waiting (I-0515)." The operator confirmed it, and flai serve started the agent again within a second.
+
+So an agent that would only repeat the pending recommendation adds its own to that thread, and needs no second thread. An agent that writes nothing and ends is judged failed and started again with nothing to do, since `awaitsAnswer` in `flai/internal/serve/agents_activity.go` counts a thread only when its last entry is the agent's, or when the agent opened it and a recommendation is pending ([I-0515](../issues/I-0515-flai-serve-restarts-a-story-s-agent-that-ended-waiting-on-a-thread-its-planner.md), open on 2026-12-21).
+
+Sources: S-0917's narrative, § Decisions; TH-1419; TH-1433; S-0978's narrative, § Decisions; TH-1499; TH-1500; S-1026's narrative, `wip/archive/agents/S-1026.md` § Decisions; TH-1563; I-0515.

@@ -2,7 +2,7 @@
 id: D-0740
 title: "Plan for S-0917: a transition's verify gains when, which carries a queue tier's when over and retires queue and when: Recommended: approve the plan, and move T-3888 to a story of its own with `after…"
 kind: answer
-sources: [TH-1419, TH-1433, S-0917, S-0927, TH-1440]
+sources: [TH-1419, TH-1433, S-0917, S-0927, TH-1440, S-1026, TH-1564]
 topics: [flai, planning, release]
 paths: [design/workflows/board.md, system-flow.yaml, flai/internal/workflow/fields.go, flai/internal/workflow/migrate.go]
 date: 2026-12-10
@@ -32,4 +32,6 @@ S-0927 then landed the file. The orchestrator held it in backlog on TH-1440, ask
 
 Only the operator accepts such a story. The acceptance preview's blocker is `workflow_file`, since the branch changes `design/workflows/board.md` (ADR-0301 §7, TH-1441).
 
-Sources: TH-1419, TH-1433, TH-1440; S-0927's narrative, § Decisions.
+On a board with the validating lane, as this repository has now, such a story is not landed by hand. The operator alone still approves it, and the lane lands it on that approval ([ADR-0394](../adrs/0394-a-validating-lane-a-state-of-the-waiting-kind-after-review-with-a-wip-limit-of.md) choice 4, refining ADR-0301 §7). S-1026's planner wrote into its plan (TH-1564) and T-4355 that the operator lands it by hand, and its agent and the orchestrator both corrected it.
+
+Sources: TH-1419, TH-1433, TH-1440; S-0927's narrative, § Decisions; TH-1564; S-1026's narrative, `wip/archive/agents/S-1026.md` § Decisions.
