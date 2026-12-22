@@ -1,6 +1,6 @@
 ---
 title: flai CLI
-updated: 2026-12-21
+updated: 2026-12-22
 status: active
 ---
 
@@ -785,7 +785,7 @@ flai move S-0001 ready          # needs acceptance criteria; tasks are not requi
 flai move S-0001 in-progress    # warns if the WIP limit is exceeded; an agent starts a story with flai story start
 flai move T-0001 in-progress    # warns while a task of its after is open
 flai move T-0001 done           # tasks may skip review; an agent closes one with flai task done
-flai move S-0001 review         # needs at least one task and nothing uncommitted in the story's worktree
+flai move S-0001 review         # needs at least one task, nothing uncommitted in the story's worktree, and its branch rebased onto main
 flai move S-0001 done --by alex # needs every task closed and every criterion checked
 flai move S-0001 in-progress --reason "tests missing"     # from review
 flai move S-0002 cancelled --reason "superseded by S-0005"
@@ -794,6 +794,8 @@ flai move S-0003 backlog        # back from ready, or reopened from cancelled
 flai move S-0004 ready          # back from in-progress; it goes last in the ready order
 flai move S-0005 ready --yes    # a draft: finalizes it as it moves
 ```
+
+The move to review refuses a story whose branch lacks a commit of main that changes paths outside flai's folders (`wip/`, and the design folder's `digest/`, `analysis/`, and `issues/`), or under them that the branch changes too, and one whose worktree holds an unfinished rebase, by the rule `rebased` ([Transitions and who makes them](../../design/system/workflow.md#transitions-and-who-makes-them)). Run `flai stream sync S-0001`, resolve what it lists, and move it again.
 
 An item moves back one column from ready, in-progress, review, or cancelled, and never out of done ([ADR-0055](../../design/adrs/0055-a-story-moves-back-one-column-from-ready-in-progress-review-or-cancelled-and.md)). A reopened item is refused while its parent is cancelled; move the parent back first. What its cancellation cancelled under it stays cancelled. Until it closes again it has no completed time, lead time, or cycle time in `flai stats`.
 
@@ -2624,7 +2626,7 @@ A tier's `queue` and `when` are retired ([ADR-0323](../../design/adrs/0323-a-tie
 ```yaml
   - from: in-progress
     to: review
-    rules: [has-task, no-open-question, clean-worktree, criteria-ticked, kluster-verified]
+    rules: [has-task, no-open-question, clean-worktree, rebased, criteria-ticked, kluster-verified]
     verify: {suites: [static, behavior], severity: warn}
 verify_at: {batch: all, ci: all}
 ```
@@ -2636,7 +2638,7 @@ To have the close-out run a suite for a story that touches some paths, and leave
 ```yaml
   - from: in-progress
     to: review
-    rules: [has-task, no-open-question, clean-worktree, criteria-ticked, kluster-verified]
+    rules: [has-task, no-open-question, clean-worktree, rebased, criteria-ticked, kluster-verified]
     verify: {suites: all, severity: warn, when: {e2e: ["src/**"]}}
   - {from: review, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked], verify: {suites: all, when: {e2e: ["src/**"]}}}
 ```

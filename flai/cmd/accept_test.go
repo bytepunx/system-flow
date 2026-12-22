@@ -186,11 +186,13 @@ func pushedStoryInReview(t *testing.T) (root string) {
 	gitIn(t, wt, "add", "-A")
 	gitIn(t, wt, "commit", "-q", "-m", "docs: [S-0001] x")
 	gitIn(t, wt, "push", "-q", "-u", "origin", "story/S-0001")
-	_ = os.WriteFile(filepath.Join(root, "design", "y.md"), []byte("main's\n"), 0o644)
-	gitIn(t, root, "add", "design/y.md")
-	gitIn(t, root, "commit", "-q", "-m", "docs: main's y")
+	// the story goes to review while its branch contains main (S-1027), and
+	// main moves on while it waits there
 	if _, errOut, code := runIn(t, root, "move", "S-0001", "review"); code != 0 {
 		t.Fatal(errOut)
 	}
+	_ = os.WriteFile(filepath.Join(root, "design", "y.md"), []byte("main's\n"), 0o644)
+	gitIn(t, root, "add", "design/y.md")
+	gitIn(t, root, "commit", "-q", "-m", "docs: main's y")
 	return root
 }
