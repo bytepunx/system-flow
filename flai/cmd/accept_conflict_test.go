@@ -727,10 +727,10 @@ func TestASendBackOverARebaseFoundInProgressLeavesItToTheAgent(t *testing.T) {
 	}
 }
 
-// backToReviewBehindMain moves story id, sent back by an acceptance whose
-// rebase stopped, to review again through the repository, which runs no
-// rebased check, as for a story that reached review before main moved on:
-// flai move refuses it while its branch lacks main (S-1027).
+// backToReviewBehindMain moves story id to review through the repository,
+// which runs no rebased check, as for a story that reached review before
+// main moved on, or one an acceptance whose rebase stopped sent back: flai
+// move refuses it while its branch lacks main (S-1027).
 func backToReviewBehindMain(t *testing.T, root, id string) {
 	t.Helper()
 	repo, err := workitem.Open(root)

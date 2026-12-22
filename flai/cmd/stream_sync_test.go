@@ -1557,12 +1557,15 @@ func issueStoryInReview(t *testing.T, root, id, task string) {
 	for _, args := range [][]string{
 		{"task", "new", "Do it", "--story", id},
 		{"move", task, "ready"}, {"move", task, "in-progress"}, {"move", task, "done"},
-		{"move", id, "review"},
 	} {
 		if _, errOut, code := runIn(t, root, args...); code != 0 {
 			t.Fatalf("flai %v: %s", args, errOut)
 		}
 	}
+	// The story reached review before main moved on, as a story in review
+	// does while other stories are accepted: flai move would now refuse it
+	// by the rebased rule (S-1027), which these tests do not exercise.
+	backToReviewBehindMain(t, root, id)
 }
 
 // issueSync is what flai stream sync --json says of the issue files its

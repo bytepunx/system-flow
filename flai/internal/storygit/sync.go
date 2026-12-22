@@ -769,6 +769,13 @@ func resume(o SyncOptions, path string, res SyncResult) (SyncResult, error) {
 		res = stopped(o, res, StopRebaseInProgress, merge.Pending, "")
 		res.Merge = mergeReport(o.Story.ID, merge, false)
 		res.Continue = mergerWaits(o, merge.Pending)
+		// ADR-0400 §6: a merger that can no longer run leaves the merge
+		// waiting on no one, so the agent is told the way back to its own
+		// resolution: abort, and the next sync leaves the stop to it
+		if ok, why := o.Merger.CanRun(); !ok {
+			res.MergerOff = why
+			res.Continue += fmt.Sprintf("; the merger cannot run now, so to resolve the conflicts yourself, abort the rebase and run %s again, which leaves its stop to you while the merger cannot run", again(o))
+		}
 		return res, nil
 	}
 	if open {

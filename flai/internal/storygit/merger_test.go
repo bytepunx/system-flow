@@ -146,6 +146,22 @@ func TestSyncHandsAStopToTheMergerAndContinuesOnceEveryFileIsApproved(t *testing
 		t.Fatal("the refused sync touched the rebase")
 	}
 
+	// the merger can no longer run: still refused, the rebase as it was, and
+	// the agent told why and the way back to resolving the stop itself
+	m.can, m.why = false, "the rebase-merge host action is off for this project"
+	res, err = Sync(mergerOptions(syncOptions(repo, story), m))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Synced || res.Stopped != StopRebaseInProgress || res.MergerOff != m.why || m.staged != 0 ||
+		!strings.Contains(res.Continue, "the merger cannot run now, so to resolve the conflicts yourself, abort the rebase and run flai stream sync S-0001 again") {
+		t.Fatalf("with the merger off and the file pending: %+v", res)
+	}
+	if !RebaseInProgress(execx.System{}, wt) {
+		t.Fatal("the refused sync touched the rebase")
+	}
+	m.can, m.why = true, ""
+
 	// every file approved: staged, continued, and the merge finished
 	m.approve("main's guide and the branch's\n")
 	res, err = Sync(mergerOptions(syncOptions(repo, story), m))
