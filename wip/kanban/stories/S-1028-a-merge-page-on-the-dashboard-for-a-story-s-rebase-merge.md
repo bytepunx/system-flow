@@ -6,7 +6,7 @@ title: A merge page on the dashboard for a story's rebase merge
 status: backlog
 owner: alex
 created: 2026-12-22T13:57:36Z
-updated: 2026-12-22T14:02:46Z
+updated: 2026-12-22T17:47:07Z
 transitions: []
 tags: [dashboard]
 topics: [workflow]
@@ -52,10 +52,10 @@ cost_of_delay:
   at: 2026-12-22T14:01:50Z
 forecast:
   duration: 2h30m
-  delivery: 2026-12-23T08:15:00Z
-  basis: "Adjusted from flai forecast's 5m (size 5 from 4 criteria and 1 folder touch): the story repeats S-1019's routes and S-1020's page, which took 1h to 1.25h, for a story's rebase merge, with the block view shared rather than written again, plus about 30m for the card field and live notice in flai, 30m for the card and review links, and 20m for the design and docs."
-  by: planner-S-1028
-  at: 2026-12-22T14:01:50Z
+  delivery: 2026-12-23T10:44:00Z
+  basis: "Its own forecast of 2h30m; 13th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
+  by: flai
+  at: 2026-12-22T17:47:07Z
 finalized:
   by: orchestrator
   at: 2026-12-22T14:02:46Z

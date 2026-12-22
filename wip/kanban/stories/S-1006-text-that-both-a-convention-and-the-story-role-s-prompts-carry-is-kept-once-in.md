@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:10:16Z
-updated: 2026-12-21T09:53:22Z
+updated: 2026-12-22T17:47:07Z
 transitions: []
 tags: [template, conventions]
 topics: [template, conventions, cli]
@@ -52,10 +52,10 @@ usage:
 draft: true
 forecast:
   duration: 54m
-  delivery: 2026-12-21T23:07:00Z
+  delivery: 2026-12-23T07:00:00Z
   basis: "Its own forecast of 54m; 11th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004 and S-1005."
   by: flai
-  at: 2026-12-21T09:53:22Z
+  at: 2026-12-22T17:47:07Z
 ---
 # S-1006 Text that both a convention and the story role's prompts carry is kept once, in the convention or in the role's body
 
