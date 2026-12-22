@@ -3,10 +3,10 @@ id: S-1027
 type: story
 nature: improvement
 title: Use the merger agent when rebasing runs into conflicts
-status: validate
+status: done
 owner: alex
 created: 2026-12-22T12:35:08Z
-updated: 2026-12-22T17:33:04Z
+updated: 2026-12-22T17:47:06Z
 transitions:
   - to: ready
     at: 2026-12-22T12:35:10Z
@@ -20,6 +20,9 @@ transitions:
   - to: validate
     at: 2026-12-22T17:33:04Z
     by: flai
+  - to: done
+    at: 2026-12-22T17:47:06Z
+    by: orchestrator
 tags: [cli]
 topics: [workflow, template, acceptance]
 touches: [flai/cmd, flai/internal/workflow/rules.go, flai/internal/workflow/rules_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/transition.go, flai/internal/mcpserver/server.go, flai/internal/workflow/baseline/board.md, template/root/design/workflows/board.md, design/system/workflow.md, flai/internal/serve/lane_land.go, flai/internal/serve/lane_land_test.go, flai/internal/storygit/sync.go, flai/internal/taskdone/taskdone.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/upgrade/rebase.go, flai/internal/upgrade/rebase_test.go, flai/internal/upgrade/session.go, flai/internal/upgrade/blocks.go, flai/internal/upgrade/resolve.go, flai/internal/upgrade/approve.go, flai/internal/roles/roles.go, flai/internal/roles/baseline/merger.md, design/workflows/roles/merger.md, template/root/design/workflows/roles/merger.md, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/hostapi/upgrade.go, flai/internal/hostapi/upgrade_test.go, flai/internal/hostapi/writes_actions.go, scripts/close-out.sh, design/system/strategic-agents.md, design/system/flai-cli.md, design/system/template.md, design/adrs/README.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/index.md, docs/operators/runbooks/change-the-board.md, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/internal/workflow/baseline_test.go, design/issues/I-0518-an-older-flai-refuses-to-open-a-project-whose-board-names-a-rule-a-newer-flai.md, design/issues/summary.md, design/adrs/0400-a-story-s-rebase-that-stops-on-conflicts-flai-cannot-settle-becomes-a-rebase.md, docs/operators/settings.md, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, flai/internal/mcpserver/task.go, flai/internal/serve/verifyjob.go, flai/internal/storygit/merger.go, flai/internal/storygit/merger_test.go, flai/internal/taskdone/merger_test.go, flai/internal/upgrade/syncmerger.go, flai/internal/upgrade/syncmerger_test.go, flai/internal/verify/rebased_merge_test.go, template/root/scripts/close-out.sh, flai/internal/guard/guard.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/serve/agents.go, flai/internal/serve/role.go, flai/internal/serve/role_test.go, design/issues/I-0519-the-close-out-commits-edits-made-while-its-tiers-ran-and-records-its-pass-at.md]
@@ -163,3 +166,14 @@ The installed flai, 1.135.3, runs this repository's MCP server, guard, and `flai
 - `design/workflows/board.md`: add `rebased` after `clean-worktree` on the move from in-progress to review, as the baseline and the template boards have it. The installed flai refuses to open a project whose board names a rule it does not know (I-0518). Until then, criterion 1 holds for every project on the baseline or template board, and here only through the close-out's sync step.
 - `design/workflows/roles/merger.md`: add `.flai-cache/worktrees/` to `files`, as the baseline and template copies have it. The installed guard does not narrow that entry to one story's conflicting paths, so a template upgrade merger could edit any story's worktree.
 - 2026-12-22T17:33:04Z: moved to validate: approved by orchestrator at 2026-12-22T17:32:31Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 707c8082dcfb7fb832a3f6910a2e0db3bfe1f73e
+- Lane: S-1027-20261222T173305Z
+- Enqueued verified: 707c8082dcfb7fb832a3f6910a2e0db3bfe1f73e
+- At: 2026-12-22T17:47:06Z
+
+Verdict: pass, close-out passed every step at 707c8082 and the diff meets both criteria
+- 1: flai/internal/workflow/rules.go, flai/internal/workitem/rules.go, flai/internal/workitem/transition.go, flai/cmd/move.go, flai/internal/mcpserver/server.go, flai/internal/serve/lane_land.go, flai/internal/verify/story.go, flai/internal/storygit/sync.go, scripts/close-out.sh, flai/internal/workflow/baseline/board.md, template/root/design/workflows/board.md, design/system/workflow.md
+- 2: flai/internal/upgrade/rebase.go, flai/internal/upgrade/syncmerger.go, flai/internal/upgrade/blocks.go, flai/internal/upgrade/approve.go, flai/internal/upgrade/session.go, flai/cmd/upgrade_session.go, flai/cmd/upgrade_resolve.go, flai/cmd/upgrade_block.go, flai/internal/hostapi/upgrade.go, flai/internal/serve/merger.go, flai/internal/guard/roles.go, flai/internal/roles/baseline/merger.md, flai/internal/storygit/merger.go, flai/internal/taskdone/taskdone.go, flai/internal/serve/resolvejob.go, flai/internal/serve/statejob.go, flai/cmd/accept_merger.go, flai/cmd/stream_sync.go, design/adrs/0400-a-story-s-rebase-that-stops-on-conflicts-flai-cannot-settle-becomes-a-rebase.md
