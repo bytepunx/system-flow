@@ -3,18 +3,54 @@ id: S-1029
 type: story
 nature: improvement
 title: When a story lands, flai rebases each open story it overlaps at once, and settles its conflicts without sending it back
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-23T03:29:31Z
-updated: 2026-12-23T03:29:31Z
-transitions: []
-tags: []
+updated: 2026-12-23T03:39:23Z
+transitions:
+  - to: ready
+    at: 2026-12-23T03:39:16Z
+    by: orchestrator
+tags: [cli, template]
+topics: [workflow, acceptance, merge-queue, template]
+touches: [design/adrs/0401-when-a-story-lands-flai-rebases-each-open-story-it-overlaps-at-once.md, design/adrs/README.md, flai/internal/workflow/review.go, flai/internal/workflow/review_test.go, flai/internal/serve/autoresolve.go, flai/internal/serve/autoresolve_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/kinds.go, flai/internal/serve/kinds_test.go, flai/internal/serve/landsync.go, flai/internal/serve/landsync_test.go, flai/internal/serve/serve.go, flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/lane_land.go, flai/internal/serve/lane_land_test.go, flai/cmd/accept.go, flai/cmd/accept_conflict_test.go, flai/internal/serve/landrebase_test.go, design/system/workflow.md, design/system/flai-cli.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md, docs/operators/runbooks/change-the-board.md, docs/operators/index.md, docs/users/flai.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
-draft: true
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 83
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 32
+          output: 218
+          cache_read: 864300
+          cache_write: 168870
+          cost: 0.3861
+cost_of_delay:
+  inputs:
+    time_lost_per_cycle: 2h
+    by: orchestrator
+    at: 2026-12-23T03:32:24Z
+  value: 300
+  by: planner-S-1029
+  at: 2026-12-23T03:37:46Z
+forecast:
+  duration: 5h
+  delivery: 2026-12-23T10:14:00Z
+  basis: "Its own forecast of 5h; 1st in the pull order with an in-progress limit of 2, behind S-1014."
+  by: flai
+  at: 2026-12-23T03:39:23Z
+finalized:
+  by: orchestrator
+  at: 2026-12-23T03:38:34Z
 ---
 # S-1029 When a story lands, flai rebases each open story it overlaps at once, and settles its conflicts without sending it back
 
@@ -36,6 +72,14 @@ Seen in authstar on 2026-12-22, the day it took up the validating lane. Its E-00
 - [ ] A new ADR supersedes ADR-0394 choice 8(a) with this behaviour, and amends ADR-0400 §5's lane row. `design/system/workflow.md`, `design/system/flai-cli.md`, `work-management.md`'s rule on the `overlapped` notice, and the operators guide say what flai now does when a story lands.
 
 ## Tasks
+- T-4369 Write the ADR: a landing rebases each open story it overlaps, and a conflict stays with the story where it waits
+- T-4370 flai serve asks for the rebase of each story waiting before the lane that a landing overlaps, once per main head
+- T-4371 A conflicted rebase of a story in review goes to the merger with the story kept in review, and the lane holds the story until it is settled
+- T-4372 flai serve syncs each in-progress story a landing overlaps when its worktree is clean and idle, and tells its agent what landed and what the sync did
+- T-4373 While the merger cannot run, flai serve starts the story's agent on a thread of its own for a conflicted rebase, with the story kept in review
+- T-4374 The lane's entry rebase hands a conflict to the merger or the story's agent, and sends the story back only when neither can settle it
+- T-4375 A real-git test in flai/internal/serve reproduces authstar's two stories in review that add lines at the same place
+- T-4376 The design, the convention, the template, and the operators guide say what flai does to each open story when a story lands
 
 ## Notes
 
@@ -44,3 +88,29 @@ Raised by authstar's operator on 2026-12-22, after an analysis of authstar's 36 
 Related: S-0867 (rebase and resolve, automatic, escalates to an agent only on conflict), S-0792 and S-1010 (re-verify only when main's change overlaps the story), and S-1027/S-1028 (the merger on a rebase's conflicts). ADR-0394 choice 8 took the opposite path to save re-verifies. S-1010's narrowed trigger already keeps those few, so this story reuses it rather than reverting to rebasing on every main commit.
 
 In authstar the `rebase-merge` host action is off (`flai serve actions`), so on 2026-12-22 the lane aborted the conflicted rebases instead of handing them to the merger. Turning it on would not have kept the stories out of in-progress, since ADR-0400 §5 still sends them back.
+
+### Planning
+
+Touches, where each came from:
+
+| Touch | Source |
+|-------|--------|
+| `design/adrs/0401-…md`, `design/adrs/README.md` | Criterion 7. 0401 is the next free number today. The file name is a prediction, and `flai task done` narrows the touch to the file written. |
+| `flai/internal/serve/autoresolve.go` and its test, `flai/internal/workflow/review.go` and its test | Criterion 1 and the goal. Layout: `lookBehind` takes its candidates from `AwaitsAcceptance`, so with the lane only the lane's state is asked. `AwaitsApproval` in `review.go` names review. |
+| `flai/internal/serve/resolvejob.go` and its test | Criteria 2 and 3. Co-change with `autoresolve.go`. Layout: `handToMerger` and `settle` send back today, even when the merger has the conflict. |
+| `flai/internal/serve/merger.go` and its test | Criterion 3. Layout: `lookRebases` starts the merger on a story's rebase merge. |
+| `flai/internal/mergequeue/eligible.go` and its test | Criterion 3: the hold from the lane. Layout: `ComputeWith` holds the eligibility reasons the lane reads. |
+| `flai/internal/serve/agents_restart.go`, `kinds.go`, and their tests | Criterion 3's fallback. Layout: every send-back start gates on `isActive`, so none starts an agent for a story in review. |
+| `flai/internal/serve/landsync.go` and its test (new), `flai/internal/serve/serve.go`, `flai/internal/itemedit/notice.go` and its test | Criterion 4. Layout: no flai serve code syncs a story in progress today. The `overlapped` notice is written by `RecordOverlap` in `notice.go`. |
+| `flai/internal/serve/statejob.go`, `lane_land.go`, `flai/cmd/accept.go`, and their tests | Criterion 5. Co-change with `resolvejob.go` and `accept_overlap.go`. Layout: `runRebase` and `settle` in `statejob.go`, and `flai accept --lane`'s own conflict send-back. |
+| `flai/internal/serve/landrebase_test.go` (new) | Criterion 6, following the real-git helpers in `resolvejob_test.go` and `flai/cmd/accept_conflict_test.go`. |
+| `design/system/workflow.md`, `design/system/flai-cli.md`, `design/conventions/work-management.md`, `docs/operators/runbooks/change-the-board.md`, `docs/operators/index.md` | Criterion 7 and design. |
+| `template/root/design/conventions/work-management.md`, `template/CHANGELOG.md` | Design: a convention change lands in the template in the same story, with its changelog line (co-change 11%). |
+| `docs/users/flai.md` | Co-change, 43%: the user guide describes what flai serve does to a story in review. |
+
+No folder touch. No `after`: S-1010, S-1011, S-1012, S-1027, and S-1028, whose output this story builds on, are all done.
+
+Figures:
+
+- Forecast 5h, raised from `flai forecast`'s 1h17m. Its rate is the median over 242 improvement stories, while this one is as wide as S-1027 (4.7h of agent time) and S-1012 (5.5h). Each had an ADR, changes to flai serve's jobs, real-git tests, and design docs. Delivery is moved out by the same 3h43m.
+- Cost of delay 300 USD a week, from `flai cod`. The input is `time_lost_per_cycle: 2h`, at the project's 150 USD an hour and a 168h cycle. The orchestrator set it on TH-1578, as the planner recommended: about six authstar send-backs a week at about 20 minutes each. The value stands as worked out.
