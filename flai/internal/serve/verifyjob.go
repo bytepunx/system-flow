@@ -294,6 +294,13 @@ func (p *verifyPass) look(ctx context.Context) {
 	if now := p.o.Now(); p.swept && now.Sub(p.statesAt) >= p.stateEvery {
 		p.statesAt = now
 		p.lookStates(ctx)
+		// a landing moved main: ask the rebases of the stories waiting before
+		// the lane that it overlaps before the lane pulls one of them, whose
+		// request then holds it as rebase_unsettled (ADR-0401 §1, §3)
+		if p.mainMoved() {
+			p.auto.at = now
+			p.lookBehind(ctx)
+		}
 		p.lookLane(ctx)
 		p.lookLanding(ctx)
 	}

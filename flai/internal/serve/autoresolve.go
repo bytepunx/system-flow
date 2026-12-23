@@ -82,6 +82,21 @@ type autoResolve struct {
 	// asked is the head of the main branch each story waiting before the
 	// validating lane was asked for at, by story.
 	asked map[string]string
+	// seen is the head of the main branch mainMoved last read.
+	seen string
+}
+
+// mainMoved reports whether the main branch's head moved since it last
+// looked, the first look included, so that the look asks the rebases a
+// landing calls for before the lane pulls a story it overlaps (ADR-0401 §1).
+// A head it cannot read is no move.
+func (p *verifyPass) mainMoved() bool {
+	_, head, err := mainHead(gitOf(p.o), p.e.Root)
+	if err != nil || head == p.auto.seen {
+		return false
+	}
+	p.auto.seen = head
+	return true
 }
 
 // lookBehind writes a rebase and resolve request by flai for each story

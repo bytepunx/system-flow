@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
@@ -476,7 +477,9 @@ func TestTheVerifyPassAsksForARebaseAndResolveOnItsOwnAndTellsTheDashboardItsSte
 	lab.pass.notify = tells.notify
 	t.Cleanup(lab.wg.Wait)
 	ctx := context.Background()
-	lab.pass.auto.at = time.Now()
+	// main's head is where the pass last read it, so the look asks no
+	// rebase ahead of the interval (mainMoved)
+	lab.pass.auto.at, lab.pass.auto.seen = time.Now(), "main-1"
 	lab.pass.look(ctx)
 	if n := len(lab.askedEntries()); n != 0 || len(fake.ran()) != 0 {
 		t.Fatalf("looked within %s of the last look: %d asks, ran %q", autoResolveEvery, n, argvs(fake.ran()))
@@ -630,5 +633,66 @@ func TestBeforeLaneTheEnqueueSkipHoldsOnlyWithoutTheLane(t *testing.T) {
 				t.Fatalf("a request written: %v, want %v", ok, c.asked > 0)
 			}
 		})
+	}
+}
+
+// mainMovedLook runs one look of the lab's pass on the validating lane's
+// board, the lab's story approved in review and behind main, at main-2, by a
+// path its branch changes, with the look for state jobs, and so the lane's
+// pull, due and the look for stories behind main not due on its own; seen is
+// the head of main the pass last read. It answers whether a request of the
+// story waited when the lane worked out which approved stories it may pull,
+// and how many asks the journal held then and holds once the look ends.
+func mainMovedLook(t *testing.T, seen string) (waited bool, askedAtPull, asked int) {
+	t.Helper()
+	lab, _, git := newBehindLab(t)
+	lab.verifiedOverStory()
+	lab.validatingLaneResolveBoard()
+	lab.beforeLaneApprove()
+	git.moveMain("main-2", []string{"c0ffee2"}, []string{"flai/story.go"})
+	pulls := 0
+	lab.pass.lane.queue = func(execx.Runner, *workitem.Repo, time.Time) (mergequeue.Queue, error) {
+		pulls++
+		waited, askedAtPull = requestWaits(lab.pass.dir(), lab.story), len(lab.askedEntries())
+		return mergequeue.Queue{}, nil
+	}
+	lab.pass.lane.preflight = func(context.Context, *workitem.Repo) (mergequeue.PreflightReport, error) {
+		return mergequeue.PreflightReport{}, nil
+	}
+	t.Cleanup(lab.wg.Wait)
+	lab.pass.auto.seen = seen
+	lab.pass.statesAt, lab.pass.auto.at = time.Time{}, time.Now()
+	lab.lookOnce()
+	if pulls != 1 {
+		t.Fatalf("the lane worked out its pull %d times in the look, want once", pulls)
+	}
+	return waited, askedAtPull, len(lab.askedEntries())
+}
+
+// S-1029 criterion 1, ADR-0401 §1, §3: a look in which the lane's pull is
+// due, and in which main's head moved since the pass last read it, asks the
+// rebase and resolve of a story waiting before the lane that the landing
+// overlaps before the lane works out its pull, though the look for stories
+// behind main is not due on its own, so that the request holds the story as
+// rebase_unsettled while the lane looks.
+func TestMainMovedAsksTheRebaseBeforeTheLanePulls(t *testing.T) {
+	t.Parallel()
+	waited, atPull, asked := mainMovedLook(t, "main-1")
+	if !waited || atPull != 1 {
+		t.Fatalf("when the lane looked, a request waited %v, %d asks journaled; want the story's request asked before it", waited, atPull)
+	}
+	if asked != 1 {
+		t.Fatalf("%d asks journaled in the look, want one", asked)
+	}
+}
+
+// S-1029, ADR-0401 §1: a look in which the lane's pull is due and main's
+// head has not moved since the pass last read it does not look for stories
+// behind main ahead of its own interval.
+func TestMainMovedNotLeavesTheLookForStoriesBehindMainToItsInterval(t *testing.T) {
+	t.Parallel()
+	waited, atPull, asked := mainMovedLook(t, "main-2")
+	if waited || atPull != 0 || asked != 0 {
+		t.Fatalf("with main where the pass last read it: a request waited %v at the lane's pull, %d asks then, %d once the look ended; want none", waited, atPull, asked)
 	}
 }
