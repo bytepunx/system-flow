@@ -356,6 +356,7 @@
 	});
 	const END_TONE: Record<JobEndKind, string> = {
 		stayed: 'text-good',
+		held: 'text-warn',
 		'sent-back': 'text-danger',
 		'not-sent-back': 'text-danger',
 		'left-review': 'text-warn',
@@ -1295,7 +1296,9 @@
 							>{end.thread}</a
 						>
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
-						{#if resolveView.state}
+						{#if end.kind === 'held'}
+							names the conflicts for its agent, which continues the rebase while {storyId} stays in review.
+						{:else if resolveView.state}
 							names what failed for its agent.
 						{:else}
 							names it for its agent, which moves {storyId} to review again.

@@ -941,6 +941,49 @@ describe('a close-out or Rebase and resolve job (S-0804)', () => {
 		});
 	});
 
+	it('says a job whose conflicts the merger or the agent took kept the story in review, held', () => {
+		const reason =
+			'the rebase of story/S-0041 onto main stopped on conflicts in docs/a.md, so S-0041 stays in review, held from the validating lane until its agent has continued the rebase and a close-out has passed at its head; it is not sent back (ADR-0401 §3)';
+		const v = jobView(
+			ended({
+				verdict: 'stopped',
+				stopped_at: 'rebase',
+				outcome: 'stayed in review',
+				thread: 'TH-0043',
+				conflicts: ['docs/a.md'],
+				reason
+			})
+		);
+		expect(v.end).toEqual({
+			kind: 'held',
+			headline:
+				'Stayed in review: the rebase stopped on conflicts, which the merger or the story’s agent settles before S-0041 can be accepted',
+			reason,
+			thread: 'TH-0043',
+			conflicts: ['docs/a.md'],
+			stoppedAt: 'rebase'
+		});
+	});
+
+	it('says a lane job whose rebase stopped returned the story to review with its approval kept', () => {
+		const v = jobView(
+			ended({
+				kind: 'state',
+				state: 'validate',
+				verdict: 'stopped',
+				stopped_at: 'rebase',
+				outcome: 'stayed in review',
+				conflicts: ['docs/a.md']
+			})
+		);
+		expect(v.end).toMatchObject({
+			kind: 'held',
+			headline:
+				'Returned to review from validate: the rebase stopped on conflicts, which the merger or the story’s agent settles; the approval is kept',
+			conflicts: ['docs/a.md']
+		});
+	});
+
 	it('says a job sent back on conflicts names the paths and the thread', () => {
 		const v = jobView(
 			ended({

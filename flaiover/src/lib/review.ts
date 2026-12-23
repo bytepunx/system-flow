@@ -618,14 +618,17 @@ export type JobRoundReason = { round: number; why: string };
 export type ResolveStatus = { id: string; job?: ResolveJob };
 
 /**
- * How a job ended, as the review page says it: not-sent-back is a state job a step of which failed
- * that moved nothing; left-review is a resolve job whose story was moved out of review while it ran
+ * How a job ended, as the review page says it: held is a job whose rebase stopped on conflicts that
+ * the merger or the story's agent took, with the story kept in review, or returned there from the
+ * validating lane with its approval kept (ADR-0401 §3, §5); not-sent-back is a state job a step of
+ * which failed that moved nothing; left-review is a resolve job whose story was moved out of review while it ran
  * (ADR-0325); head-moved is a state job whose story's branch moved off the head it waited at, no
  * step of which failed (ADR-0358); main-moved is a validating lane's job flai serve stopped and
  * starts again because main moved by paths that overlap the story's change (ADR-0397 §4).
  */
 export type JobEndKind =
 	| 'stayed'
+	| 'held'
 	| 'sent-back'
 	| 'not-sent-back'
 	| 'left-review'
@@ -640,7 +643,7 @@ export type JobEnd = {
 	reason: string;
 	/** The send-back thread, when the job opened one. */
 	thread: string;
-	/** The paths the rebase stopped on, which the job aborted. */
+	/** The paths the rebase stopped on, which the job aborted, or left to the merger or the agent. */
 	conflicts: string[];
 	/** The step a close-out stopped at; empty when none. */
 	stoppedAt: string;
@@ -727,13 +730,20 @@ function waitOf(w: JobWait): string {
 }
 
 /**
- * How an ended state job came out (S-0810): interrupted at the step it was on, sent back by its
+ * How an ended state job came out (S-0810): returned to review from the validating lane on a
+ * rebase's conflicts the merger or the agent took (ADR-0401 §5), interrupted at the step it was on, sent back by its
  * state's send-back move with what failed, its branch moved off the head it waited at, restarted
  * in a validating lane as main moved (ADR-0397 §4), a step failed and nothing was sent back, or
  * every step that ran passed and the story stayed in the state.
  */
 function stateEndOf(job: ResolveJob, base: Omit<JobEnd, 'kind' | 'headline'>): JobEnd {
 	const state = job.state ?? '';
+	if (job.outcome === 'stayed in review' && job.verdict !== 'interrupted')
+		return {
+			...base,
+			kind: 'held',
+			headline: `Returned to review from ${state}: the rebase stopped on conflicts, which the merger or the story’s agent settles; the approval is kept`
+		};
 	if (job.verdict === 'interrupted')
 		return {
 			...base,
@@ -804,6 +814,12 @@ function endOf(job: ResolveJob): JobEnd {
 			headline: `Interrupted: flai serve restarted while job ${job.id} ran; nothing was sent back`
 		};
 	if (job.outcome === 'left review') return leftReviewOf(job, base);
+	if (job.outcome === 'stayed in review' && job.verdict !== 'passed')
+		return {
+			...base,
+			kind: 'held',
+			headline: `Stayed in review: the rebase stopped on conflicts, which the merger or the story’s agent settles before ${job.story} can be accepted`
+		};
 	if (job.outcome === 'stayed in review')
 		return {
 			...base,
