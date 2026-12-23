@@ -1,6 +1,6 @@
 ---
 title: flaiover dashboard
-updated: 2026-12-21
+updated: 2026-12-23
 status: active
 ---
 
@@ -1021,6 +1021,24 @@ Unfolded, a block shows the merger's note, then the three versions it came from:
 - **Discuss** opens the block's conversation with the merger. Write in the box and click **Send**. The merger answers in the conversation, and when it rewrites the block's lines, the file changes on the page, with nothing to refresh.
 
 A block you restore or approve, or the merger merges, is settled: it turns gold, its lines turn gold, and it folds closed. Its heading says the decision and who made it, such as Approved by alex. You can open it again and choose otherwise. A file whose blocks are all settled says **All blocks settled** in the list. Settling needs the `template-upgrade` host action, as accepting does. While it is off, the buttons are greyed out and the block says so; you can still read its conversation.
+
+## Merge page
+
+A story's rebase onto main can stop on conflicts flai cannot settle. With the `rebase-merge` host action on, the merger takes them, and the stop becomes the story's rebase merge ([ADR-0400](../../design/adrs/0400-a-story-s-rebase-that-stops-on-conflicts-flai-cannot-settle-becomes-a-rebase.md)). The merge page, at `/merge/S-nnnn`, is where you settle what the merger leaves open. It is not in the rail. Reach it from the story:
+
+- **The board card.** While the merge is open, the card shows a link: `merging: 2 blocks wait for you` in the warning colour, or `merging, as the merger works` while no block waits. Hold the pointer over it to read the round and how many files are not yet approved. The link goes once the rebase completes.
+- **The review page.** While the merge is open, a notice under the header says the rebase stopped on conflicts, the round, and how many blocks wait for you. Its **Open the merge page** link leads there.
+
+The page shows the merge as the [Template upgrade](#template-upgrade) page shows an upgrade, with main in the template's place and the story in your project's:
+
+1. **Read the merge.** A line names the story, with links to its item page and its review page. It gives the round, the story's commit being replayed onto main, main's commit, the branch, and who started the merge. Under it, the page counts the blocks that wait for you.
+2. **Read the files.** The conflicting files are listed at the left, as on the Template upgrade page. The page opens on the first file with a block that waits for you. The colours are the same: blue lines are main's, unchanged by the story; green lines are the story's, kept; and orange lines are a conflict.
+3. **Settle each open block.** Each block has **Discuss**, **Restore original**, and **Approve**, as [Settle a block](#settle-a-block) says. **Restore original** puts back the story's lines in place of main's. An open block waits for you: the rebase does not go on while one is open.
+4. **Let the rebase go on.** There is nothing to accept or finish. A file is approved once none of its blocks is open, and once every file is, flai continues the rebase. The page says so.
+
+The page follows the merge with nothing to refresh: as the merger writes a file or settles a block, the list and the file shown change. The review page's notice goes as soon as the rebase completes. With no merge open, the page says so and links the story's item page and review page.
+
+Settling and discussing need the `rebase-merge` host action. On the [Features](#features) page, tick `rebase-merge` under Host actions; or on the host, run `flai serve enable rebase-merge` in the project ([The rebase-merge host action](../operators/index.md#the-rebase-merge-host-action-the-merger-on-a-storys-rebase-s-1027)). While it is off, the page says so and links Features, and the buttons are greyed out; you can still read the files and the conversations. Your flai on the host needs to be as new as the dashboard for this page; with an older one, the page says to upgrade it.
 
 ## License
 
