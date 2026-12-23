@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:08:57Z
-updated: 2026-12-23T01:20:14Z
+updated: 2026-12-23T02:05:02Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions, go]
@@ -51,10 +51,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 1h35m
-  delivery: 2026-12-23T13:14:00Z
-  basis: "flai forecast's 1h35m for size 48 (118 s per unit over 195 done feature stories in the large band), kept; delivery is flai's playout from the pull order, 6th behind S-1014, S-1028, S-0241, S-0997, S-0998, S-0999 and S-1000."
-  by: planner-S-1001
-  at: 2026-12-23T01:20:14Z
+  delivery: 2026-12-23T12:07:00Z
+  basis: "Its own forecast of 1h35m; 6th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-0997, S-0998, S-0999 and S-1000."
+  by: flai
+  at: 2026-12-23T02:05:02Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:57Z

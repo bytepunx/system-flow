@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:58Z
-updated: 2026-12-23T01:41:40Z
+updated: 2026-12-23T02:05:02Z
 transitions: []
 tags: [cli, dashboard, template]
 topics: [cli, dashboard, template, go]
@@ -51,10 +51,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 1h35m
-  delivery: 2026-12-23T17:09:00Z
-  basis: "1h35m set by the planner under flai's 1h43m (size 52, 118 s per unit over 195 stories): eleven touches are one-line additions, three launcher files added on revisit are real work; delivery is flai's 17:17 playout less the 8m taken off."
-  by: planner-S-1005
-  at: 2026-12-23T01:41:40Z
+  delivery: 2026-12-23T16:01:00Z
+  basis: "Its own forecast of 1h35m; 10th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003 and S-1004."
+  by: flai
+  at: 2026-12-23T02:05:02Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:47Z

@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:39Z
-updated: 2026-12-23T01:37:45Z
+updated: 2026-12-23T02:05:02Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go]
@@ -57,10 +57,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 1h
-  delivery: 2026-12-23T15:21:00Z
-  basis: "1h set by the planner over flai's 50m (size 25, 118 s per unit over 195 stories): the step list and the hand-off each render in a host and a container variant byte for byte against S-0998's golden test, and flai-reference.md is regenerated; delivery is flai's 15:11 playout moved by the 10m added."
-  by: planner-S-1004
-  at: 2026-12-23T01:37:45Z
+  delivery: 2026-12-23T14:16:00Z
+  basis: "Its own forecast of 1h; 9th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002 and S-1003."
+  by: flai
+  at: 2026-12-23T02:05:02Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:51Z

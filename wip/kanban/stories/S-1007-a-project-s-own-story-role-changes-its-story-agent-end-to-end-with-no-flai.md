@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:10:29Z
-updated: 2026-12-23T01:47:36Z
+updated: 2026-12-23T02:05:02Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions]
@@ -51,10 +51,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 45m
-  delivery: 2026-12-23T20:20:00Z
-  basis: "Planner's 45m over flai forecast's 21m (101 s per unit, size 12, only 6 stories in the medium band): the test wires the launcher, the guard, and task_done through a stub harness, and the runbook covers six parts; delivery is flai forecast's 19:56Z, 12th in the pull order, moved by the 24m added."
-  by: planner-S-1007
-  at: 2026-12-23T01:47:36Z
+  delivery: 2026-12-23T22:00:00Z
+  basis: "Its own forecast of 45m; 12th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005 and S-1006."
+  by: flai
+  at: 2026-12-23T02:05:02Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:39Z

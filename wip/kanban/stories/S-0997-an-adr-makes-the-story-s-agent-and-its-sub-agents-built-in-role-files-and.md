@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:07:13Z
-updated: 2026-12-23T00:43:09Z
+updated: 2026-12-23T02:05:02Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions]
@@ -50,10 +50,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 45m
-  delivery: 2026-12-23T05:54:00Z
-  basis: "45m set by the planner over flai's 21m (size 12, 101 s per unit over 6 stories), as S-0736's ADR, with a rewrite after the operator's answers; delivery is flai's 05:30 playout moved by the 24m added."
-  by: planner-S-0997
-  at: 2026-12-23T00:43:09Z
+  delivery: 2026-12-23T08:05:00Z
+  basis: "Its own forecast of 45m; 2nd in the pull order with an in-progress limit of 2, behind S-1014 and S-0241."
+  by: flai
+  at: 2026-12-23T02:05:02Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:10Z

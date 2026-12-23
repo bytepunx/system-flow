@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:10:16Z
-updated: 2026-12-23T01:44:34Z
+updated: 2026-12-23T02:05:02Z
 transitions: []
 tags: [template, conventions]
 topics: [template, conventions, cli]
@@ -51,10 +51,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 54m
-  delivery: 2026-12-23T16:27:00Z
-  basis: "flai forecast's 54m for size 27 (118 s per unit over 241 done improvement stories), kept: template copies inflate the size about as much as reading eight conventions adds; delivery is flai's playout, 12th in the pull order."
-  by: planner-S-1006
-  at: 2026-12-23T01:44:34Z
+  delivery: 2026-12-23T15:20:00Z
+  basis: "Its own forecast of 54m; 11th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004 and S-1005."
+  by: flai
+  at: 2026-12-23T02:05:02Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:45Z
