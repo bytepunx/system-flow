@@ -136,7 +136,8 @@ export class EventsSocket {
 			if (concerns(key, from))
 				send({ type: 'assistant', conversation, step, ...(text !== undefined ? { text } : {}) });
 		};
-		// so is a change to the project's template upgrade session (ADR-0398)
+		// so is a change to the project's template upgrade session (ADR-0398) or to a story's rebase
+		// merge, sent with its story (S-1028, ADR-0400)
 		const upgraded = (from: string, n: UpgradeNotice) => {
 			if (concerns(key, from)) send({ type: 'upgrade', ...n });
 		};

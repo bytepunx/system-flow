@@ -137,6 +137,21 @@ describe('listen (S-0154, ADR-0182)', () => {
 		]);
 		stopF();
 
+		// S-1028: a notice with a story is its rebase merge's, heard by merge and never by upgrade
+		const upgrades: unknown[] = [];
+		const merges: unknown[] = [];
+		const stopG = listen({ upgrade: (n) => upgrades.push(n), merge: (n) => merges.push(n) });
+		socket.emit({ type: 'upgrade', story: 'S-0042', step: 'started' });
+		socket.emit({ type: 'upgrade', story: 'S-0042', ...block });
+		socket.emit({ type: 'upgrade', story: 'S-0042', step: 'paused' });
+		socket.emit({ type: 'upgrade', to: '1.2.0', step: 'finished' });
+		expect(merges).toEqual([
+			{ story: 'S-0042', step: 'started' },
+			{ story: 'S-0042', ...block }
+		]);
+		expect(upgrades).toEqual([{ to: '1.2.0', step: 'finished' }]);
+		stopG();
+
 		stopA();
 		stopA(); // twice is once
 		expect(socket.closed).toBe(false);

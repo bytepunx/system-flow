@@ -639,6 +639,37 @@ describe('AgentRegistry and AgentHub', () => {
 		expect(projects).toEqual(heard.map((args) => ['harbour', ...args]));
 	});
 
+	// S-1028, ADR-0400: a story's rebase merge is told by the same notification, with its story and no version
+	it("passes on flai serve's word that a story's rebase merge changed, with its story", async () => {
+		const { registry, hub, url } = await setup();
+		const heard: unknown[][] = [];
+		hub.on('upgrade', (...args: unknown[]) => heard.push(args));
+		const projects: unknown[][] = [];
+		registry.on('upgrade', (...args: unknown[]) => projects.push(args));
+		const flai = await connect(url, KEY);
+		cleanup.push(() => flai.ws.terminate());
+		const send = (m: object) => flai.ws.send(JSON.stringify({ jsonrpc: '2.0', ...m }));
+		const merge = { project: 'harbour', story: 'S-0042' };
+		send({ method: 'upgrade', params: { ...merge, step: 'started' } });
+		send({
+			method: 'upgrade',
+			params: { ...merge, step: 'block', path: 'a.go', block: 1, decision: 'open' }
+		});
+		send({ method: 'upgrade', params: { ...merge, step: 'said', path: 'a.go', block: 1 } });
+		// an empty story names nothing, and a story of the wrong type is none: neither is announced
+		send({ method: 'upgrade', params: { project: 'harbour', story: '', step: 'started' } });
+		send({ method: 'upgrade', params: { project: 'harbour', story: 42, step: 'started' } });
+		send({ method: 'upgrade', params: { ...merge, step: 'finished' } });
+		await new Promise((r) => setTimeout(r, 50));
+		expect(heard).toEqual([
+			[{ story: 'S-0042', step: 'started' }],
+			[{ story: 'S-0042', step: 'block', path: 'a.go', block: 1, decision: 'open' }],
+			[{ story: 'S-0042', step: 'said', path: 'a.go', block: 1 }],
+			[{ story: 'S-0042', step: 'finished' }]
+		]);
+		expect(projects).toEqual(heard.map((args) => ['harbour', ...args]));
+	});
+
 	// S-0954: a flai older than the assistant's methods is told which release brings them
 	it('names the release that brings the methods a flai lacks, when it knows it', () => {
 		const assistant = REQUIRED_METHODS.filter((m) => m.startsWith('assistant.'));

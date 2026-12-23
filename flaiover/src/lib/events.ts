@@ -27,9 +27,13 @@ export type Listener = {
 	/** A turn of the operator's assistant started, wrote more of its reply, or ended (flai serve's
 	 * `assistant`, ADR-0374 §3): `text`, sent with the step text, is the whole reply so far. */
 	assistant?: (conversation: string, step: AssistantStep, text?: string) => void;
-	/** The project's template upgrade session changed (flai serve's `upgrade`, ADR-0398): it
-	 * started, a file was written, approved, or had a block decided, or it finished or was abandoned. */
+	/** The project's template upgrade session changed (flai serve's `upgrade` with no story,
+	 * ADR-0398): it started, a file was written, approved, or had a block decided, or it finished or
+	 * was abandoned. */
 	upgrade?: (notice: UpgradeNotice) => void;
+	/** A story's rebase merge changed, as a template upgrade session does (flai serve's `upgrade`
+	 * with a story, S-1028, ADR-0400). */
+	merge?: (notice: MergeNotice) => void;
 };
 
 /** The steps of an assistant turn a tab is told of. */
@@ -48,17 +52,22 @@ export const UPGRADE_STEPS = [
 ] as const;
 export type UpgradeStep = (typeof UPGRADE_STEPS)[number];
 
-/** A change to the template upgrade session: the version applied and the step, with the file's
- * path for file, status, block, and said, its new status for status, the block's number and decision
- * for block, and the block's number for said, a message added to its conversation. */
-export type UpgradeNotice = {
-	to: string;
+/** A change to a template upgrade session or a rebase merge: the step, with the file's path for
+ * file, status, block, and said, its new status for status, the block's number and decision for
+ * block, and the block's number for said, a message added to its conversation. */
+export type UpgradeChange = {
 	step: UpgradeStep;
 	path?: string;
 	block?: number;
 	status?: string;
 	decision?: string;
 };
+
+/** A change to the template upgrade session, with the version applied. */
+export type UpgradeNotice = UpgradeChange & { to: string };
+
+/** A change to a story's rebase merge, with the story's ID. */
+export type MergeNotice = UpgradeChange & { story: string };
 
 /** The first wait before opening a dropped socket again, doubled after each drop until a `ready`. */
 export const RETRY_MS = 1000;
@@ -149,12 +158,15 @@ function receive(s: Stream, data: unknown) {
 	} else if (m.type === 'upgrade') {
 		const step = UPGRADE_STEPS.find((st) => st === m.step);
 		if (!step) return;
-		const notice: UpgradeNotice = { to: text(m.to), step };
-		if (typeof m.path === 'string') notice.path = m.path;
-		if (typeof m.status === 'string') notice.status = m.status;
-		if (typeof m.decision === 'string') notice.decision = m.decision;
-		if (typeof m.block === 'number') notice.block = m.block;
-		for (const x of [...s.listeners]) x.upgrade?.(notice);
+		const change: UpgradeChange = { step };
+		if (typeof m.path === 'string') change.path = m.path;
+		if (typeof m.status === 'string') change.status = m.status;
+		if (typeof m.decision === 'string') change.decision = m.decision;
+		if (typeof m.block === 'number') change.block = m.block;
+		// a notice with a story is its rebase merge's, never the template upgrade session's
+		const story = text(m.story);
+		if (story) for (const x of [...s.listeners]) x.merge?.({ ...change, story });
+		else for (const x of [...s.listeners]) x.upgrade?.({ ...change, to: text(m.to) });
 	}
 }
 

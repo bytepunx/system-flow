@@ -340,13 +340,15 @@ export const UPGRADE_STEPS = [
 export type UpgradeStep = (typeof UPGRADE_STEPS)[number];
 
 /**
- * What flai serve says of a change to a project's template upgrade session (ADR-0398): the session's
- * template version and the step, with the file's path for file, status, block, and said, its new status
+ * What flai serve says of a change to a project's template upgrade session (ADR-0398), with the
+ * session's template version in to, or to a story's rebase merge (S-1028, ADR-0400), with the story
+ * in story and no to: the step, with the file's path for file, status, block, and said, its new status
  * for status, the block's number for block and said, and its decision for block; said is a message
  * added to the block's conversation.
  */
 export interface UpgradeNotice {
-	to: string;
+	to?: string;
+	story?: string;
 	step: UpgradeStep;
 	path?: string;
 	block?: number;
@@ -354,13 +356,16 @@ export interface UpgradeNotice {
 	decision?: string;
 }
 
-/** The notice an 'upgrade' notification's params carry, or null when they cannot be read as one. */
+/**
+ * The notice an 'upgrade' notification's params carry, or null when they cannot be read as one: one
+ * that names neither a template version nor a story, or a field of the wrong type, is none.
+ */
 export function upgradeNotice(params: unknown): UpgradeNotice | null {
 	const p = params as Record<string, unknown> | undefined;
 	const step = UPGRADE_STEPS.find((s) => s === p?.step);
-	if (!p || !step || typeof p.to !== 'string') return null;
-	const n: UpgradeNotice = { to: p.to, step };
-	for (const k of ['path', 'status', 'decision'] as const) {
+	if (!p || !step || (!p.to && !p.story)) return null;
+	const n: UpgradeNotice = { step };
+	for (const k of ['to', 'story', 'path', 'status', 'decision'] as const) {
 		const v = p[k];
 		if (v === undefined) continue;
 		if (typeof v !== 'string') return null;
@@ -565,7 +570,8 @@ function same(a: string, b: string): boolean {
  * name, or ended, when flai serve says that story's checks run reached it (ADR-0357), and 'assistant'
  * with a conversation's ID, the step, started, text, or ended, and for text the reply so far, when
  * flai serve says a turn of the operator's assistant reached it (ADR-0374 §3), and 'upgrade' with an
- * UpgradeNotice when flai serve says the project's template upgrade session changed (ADR-0398). An AgentHub never does
+ * UpgradeNotice when flai serve says the project's template upgrade session or a story's rebase merge
+ * changed (ADR-0398, ADR-0400). An AgentHub never does
  * its own handshake: a registry proves the shared credential and hands it a socket already proven,
  * so "no host flai has ever named this project" (unknown) can be told apart from "flai is not
  * connected right now" (this hub exists, `status().connected` is false).
@@ -788,8 +794,9 @@ export class AgentHub extends EventEmitter {
 			this.emit('assistant', p.conversation, step, p.text);
 			return;
 		}
-		// the project's template upgrade session started, a file of it was written, approved, or had a
-		// block resolved, or it was finished or abandoned, wherever that was done (ADR-0398)
+		// the project's template upgrade session, or a story's rebase merge, started, a file of it was
+		// written, approved, or had a block resolved, or it was finished or abandoned, wherever that was
+		// done (ADR-0398, ADR-0400)
 		if (m.method === 'upgrade' && m.id === undefined) {
 			const n = upgradeNotice(m.params);
 			if (n) this.emit('upgrade', n);
