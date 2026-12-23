@@ -102,6 +102,8 @@ function backend(over: {
 	queueWrite?: (method: string) => unknown;
 	/** The validating lane board.get carries beside the board (S-1013); none when absent. */
 	lane?: unknown;
+	/** The story's rebase merge, GET /api/merge/[id] (S-1028), afresh on each read; 501 when absent. */
+	merge?: () => unknown;
 }) {
 	let statusIdx = 0;
 	api.mockImplementation(async (url: string, init?: { method?: string; body?: string }) => {
@@ -185,6 +187,8 @@ function backend(over: {
 			});
 		if (url.startsWith('/api/docs/file')) return json({ body: over.narrative ?? NARRATIVE });
 		if (url.startsWith('/api/threads')) return json([]);
+		if (url.startsWith('/api/merge/'))
+			return over.merge ? over.merge() : json({ error: 'flai is older than merge.status' }, 501);
 		if (url.startsWith('/api/items/')) return json({ item: over.item ?? STORY, children: [] });
 		return json({});
 	});
@@ -3677,6 +3681,124 @@ describe('Review', () => {
 			expect(panel('review-file-docs-a-md')!.textContent).toContain('+three');
 			expect(document.querySelectorAll('[data-testid="diff-panel"]')).toHaveLength(1);
 			expect(scrolled).toContain('review-file-docs-a-md');
+		});
+	});
+
+	// S-1028: while a rebase merge of the story is open, the page says how many blocks wait for the
+	// operator and links the merge page, read as it loads and again on flai serve's notices of it.
+	describe('an open rebase merge', () => {
+		/** Stands in for the browser's WebSocket, as /api/events speaks through it. */
+		class FakeWebSocket {
+			static opened: FakeWebSocket[] = [];
+			onmessage: ((e: { data: string }) => void) | null = null;
+			constructor(public url: string) {
+				FakeWebSocket.opened.push(this);
+			}
+			close() {}
+			emit(message: object) {
+				this.onmessage?.({ data: JSON.stringify(message) });
+			}
+		}
+		const notice = (m: object) => FakeWebSocket.opened.at(-1)!.emit({ type: 'upgrade', ...m });
+		const gathered = async () => {
+			await new Promise((r) => setTimeout(r, GATHER_MS + 50));
+			await settle();
+		};
+		const shown = () => document.querySelector<HTMLElement>('[data-testid="review-merge"]');
+		const reads = () => api.mock.calls.filter(([url]) => url === '/api/merge/S-0041').length;
+		/** GET /api/merge/S-0041 with the merge open, its current round's blocks open as given. */
+		const view = (open: number) => ({
+			story: 'S-0041',
+			enabled: true,
+			merge: {
+				session: null,
+				rebase: { story: 'S-0041', round: 2, files: [] },
+				files: [],
+				pending: 1,
+				approved: 0,
+				block_counts: { open, merged: 3 }
+			}
+		});
+		beforeEach(() => {
+			FakeWebSocket.opened = [];
+			vi.stubGlobal('WebSocket', FakeWebSocket);
+		});
+		afterEach(() => {
+			vi.unstubAllGlobals();
+		});
+
+		it('says how many blocks wait for the operator and links the merge page', async () => {
+			backend({ merge: () => json(view(2)) });
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			const p = shown()!;
+			expect(p.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+				'Its rebase stopped on conflicts in round 2; the merger has them. 2 blocks wait for you. Open the merge page'
+			);
+			expect(p.className).toContain('text-warn');
+			const link = p.querySelector<HTMLAnchorElement>('[data-testid="review-merge-link"]')!;
+			expect(link.getAttribute('href')).toBe('/merge/S-0041');
+		});
+
+		it('says no block waits while the merger works them', async () => {
+			backend({ merge: () => json(view(0)) });
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(shown()!.textContent).toContain('No block waits for you yet.');
+			expect(shown()!.className).not.toContain('text-warn');
+		});
+
+		it('shows nothing with no merge open, nor when the read fails', async () => {
+			backend({ merge: () => json({ story: 'S-0041', enabled: true, merge: null }) });
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(reads()).toBe(1);
+			expect(shown()).toBeNull();
+			unmount(c);
+			api.mockReset();
+			// an older flai answers 501, and the rest of the page stands
+			backend({});
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(reads()).toBe(1);
+			expect(shown()).toBeNull();
+			expect(document.body.textContent).toContain('1 of 2 checked');
+		});
+
+		it('reads the merge again on its notices, and takes the notice down once it ended', async () => {
+			let open: number | null = null;
+			backend({
+				merge: () =>
+					json(open === null ? { story: 'S-0041', enabled: true, merge: null } : view(open))
+			});
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(shown()).toBeNull();
+			// the rebase stops after the page loaded
+			open = 1;
+			notice({ story: 'S-0041', step: 'started' });
+			await gathered();
+			expect(shown()!.textContent).toContain('1 block waits for you.');
+			// another story's merge is none of the page's
+			const before = reads();
+			notice({ story: 'S-0042', step: 'block', path: 'a.go', block: 1, decision: 'open' });
+			await gathered();
+			expect(reads()).toBe(before);
+			// the template upgrade session's notice, with no story, is not the story's merge
+			notice({ step: 'finished', to: '1.2.0' });
+			await settle();
+			expect(shown()).not.toBeNull();
+			// the rebase completed: the notice goes at once
+			notice({ story: 'S-0041', step: 'finished' });
+			await settle();
+			expect(shown()).toBeNull();
+			// and an abandoned one too
+			notice({ story: 'S-0041', step: 'status', path: 'a.go', status: 'approved' });
+			await gathered();
+			expect(shown()).not.toBeNull();
+			notice({ story: 'S-0041', step: 'abandoned' });
+			await settle();
+			expect(shown()).toBeNull();
 		});
 	});
 

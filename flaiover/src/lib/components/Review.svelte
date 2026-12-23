@@ -62,7 +62,8 @@
 	import VerifySuites, { verifyStep } from './VerifySuites.svelte';
 	import { changedComponents, componentFile, diffPaths } from '$lib/explorer/changed';
 	import type { Component, ComponentsCatalogue } from '$lib/server/repo';
-	import { debounced, listen } from '$lib/events';
+	import { debounced, listen, type MergeNotice } from '$lib/events';
+	import { mergeOpen, openBlocks, type MergeView, type RebaseStatus } from '$lib/merge';
 	import { onMount, tick } from 'svelte';
 
 	type Item = {
@@ -202,6 +203,12 @@
 	let now = $state(Date.now());
 	let resolveToken = 0;
 	const RESOLVE_EVERY = 2000;
+
+	// The story's open rebase merge (S-1028), as GET /api/merge/[id] answers it: while one is open
+	// the page says how many blocks wait for the operator and links the merge page. mergeToken
+	// passes over a read another one, or another story's load, came after.
+	let merge = $state<(MergeView & { merge: RebaseStatus }) | null>(null);
+	let mergeToken = 0;
 
 	// Issues (S-0198): the open issues no open story links, the story's own
 	// first and checked. Accepting makes a backlog story for each checked one,
@@ -563,6 +570,8 @@
 		queueState = null;
 		queueRefusal = null;
 		lane = null;
+		merge = null;
+		mergeToken++;
 		// The board is read beside the item: what loads next depends on the item's state's kind.
 		type Board = Partial<Flow> & { writable?: boolean; lane?: LaneView | null };
 		const board: Promise<Board> = api('/api/board')
@@ -596,6 +605,7 @@
 		if (item.type === 'story') {
 			void loadPullRequest(target);
 			void loadResolve(target, token);
+			void loadMerge(target);
 		}
 	}
 
@@ -705,6 +715,28 @@
 		}
 	}
 
+	// The story's rebase merge, read as the page loads and again on flai serve's notices of it: an
+	// open one is kept for the notice, and none, a failed read, or a 501 from an older flai shows none.
+	async function loadMerge(target: string) {
+		const token = ++mergeToken;
+		try {
+			const view = await get<MergeView>(`/api/merge/${target}`);
+			if (token === mergeToken) merge = mergeOpen(view) ? view : null;
+		} catch {
+			if (token === mergeToken) merge = null;
+		}
+	}
+
+	// flai serve's notice of the story's rebase merge (S-1028): one that ended, completed or
+	// abandoned, takes the notice down at once; any other has the merge read again, once for a burst.
+	function mergeMoved(notice: MergeNotice, again: () => void) {
+		if (notice.story !== id || item?.id !== id || item.type !== 'story') return;
+		if (notice.step === 'finished' || notice.step === 'abandoned') {
+			mergeToken++;
+			merge = null;
+		} else again();
+	}
+
 	// flai serve's resolve message says a job of the story started or moved on (ADR-0355): a state
 	// job, or a Rebase and resolve flai serve asked for on its own, that started after the page
 	// loaded is read as load reads one. While the page follows a job its own reads see it, and
@@ -726,7 +758,11 @@
 	}
 	onMount(() => {
 		const moved = debounced(klusterMoved);
+		const mergeAgain = debounced(() => {
+			if (item?.id === id) void loadMerge(id);
+		});
 		const stop = listen({
+			merge: (notice) => mergeMoved(notice, mergeAgain),
 			resolve: jobMoved,
 			kluster: (story) => {
 				if (story === id) moved();
@@ -738,6 +774,7 @@
 		return () => {
 			stop();
 			moved.stop();
+			mergeAgain.stop();
 		};
 	});
 
@@ -1864,6 +1901,26 @@
 		<p class="mb-4 rounded border border-line bg-surface p-3 text-sm" role="status">
 			{item.id} is {item.status}, not in review, so there is nothing to accept or send back. What
 			follows is how it stands.
+		</p>
+	{/if}
+	<!-- The story's rebase merge, open while the merger and the operator settle its conflicts (S-1028). -->
+	{#if merge}
+		{@const open = openBlocks(merge)}
+		<p
+			class="mb-4 rounded border p-3 text-sm {open
+				? 'border-warn bg-warn-soft text-warn'
+				: 'border-line bg-surface'}"
+			role="status"
+			data-testid="review-merge"
+		>
+			Its rebase stopped on conflicts in round {merge.merge.rebase.round}; the merger has them. {open
+				? `${open} ${open === 1 ? 'block waits' : 'blocks wait'} for you.`
+				: 'No block waits for you yet.'}
+			<a
+				class="underline"
+				href={resolve('/merge/[id]', { id: item.id })}
+				data-testid="review-merge-link">Open the merge page</a
+			>
 		</p>
 	{/if}
 	{#if jobAlone}

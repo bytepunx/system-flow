@@ -559,6 +559,63 @@ describe('BoardCard', () => {
 		});
 	});
 
+	// S-1028: a story with a rebase merge open links its merge page, under the card's link
+	describe('the open rebase merge', () => {
+		const link = () => document.querySelector<HTMLAnchorElement>('[data-testid="merge"]');
+
+		it('says how many blocks wait for the operator and links the merge page, beside the card’s link', () => {
+			const rebase = { step: 'resolving conflicts' };
+			component = render({
+				...base,
+				status: 'in-progress',
+				rebase,
+				merge: { round: 2, pending: 3, open: 2 }
+			});
+			const a = link()!;
+			expect(a.textContent).toBe('merging: 2 blocks wait for you');
+			expect(a.getAttribute('href')).toBe('/merge/S-0048');
+			expect(a.getAttribute('title')).toBe(
+				'round 2 of the rebase stopped on conflicts, 3 files not yet approved; opens the merge page'
+			);
+			expect(a.className).toContain('text-warn');
+			expect(a.className).not.toMatch(sizeClass);
+			// the row is the card's, beside its link and never in it, and the rebase line stays
+			const card = document.querySelector('a[data-id="S-0048"]')!;
+			expect(card.querySelectorAll('a')).toHaveLength(0);
+			expect(card.nextElementSibling).toBe(document.querySelector('[data-testid="talks"]'));
+			expect(document.querySelector('[data-testid="talks"]')!.contains(a)).toBe(true);
+			expect(document.querySelector('[data-testid="rebase"]')!.textContent).toBe(
+				'rebasing: resolving conflicts'
+			);
+			unmount(component);
+			component = render({ ...base, merge: { round: 1, pending: 1, open: 1 } });
+			expect(link()!.textContent).toBe('merging: 1 block waits for you');
+			expect(link()!.getAttribute('title')).toBe(
+				'round 1 of the rebase stopped on conflicts, 1 file not yet approved; opens the merge page'
+			);
+		});
+
+		it('says the merger works while no block waits for the operator', () => {
+			component = render({ ...base, merge: { round: 1, pending: 2, open: 0 } });
+			expect(link()!.textContent).toBe('merging, as the merger works');
+			expect(link()!.className).toContain('text-info');
+		});
+
+		it('shows nothing once the merge ends, nor on a task', () => {
+			component = render({ ...base, rebase: { step: 'resolving conflicts' } });
+			expect(link()).toBeNull();
+			expect(document.querySelector('[data-testid="talks"]')).toBeNull();
+			unmount(component);
+			component = render({
+				...base,
+				id: 'T-0001',
+				type: 'task',
+				merge: { round: 1, pending: 1, open: 1 }
+			});
+			expect(link()).toBeNull();
+		});
+	});
+
 	// S-1013: a story in the validating lane says the step its state job is on
 	describe('the validating lane’s step', () => {
 		const line = () => document.querySelector<HTMLElement>('[data-testid="lane-step"]');

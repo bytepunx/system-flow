@@ -10,6 +10,7 @@ import type {
 	CardCloseOut,
 	CardJob,
 	CardLaneStep,
+	CardMerge,
 	CardRebase,
 	StorySummary
 } from '$lib/components/BoardCard.svelte';
@@ -38,6 +39,8 @@ export type Card = {
 	shared?: Share[];
 	/** The step of rebase and resolve the story is on (S-0867); absent when none. */
 	rebase?: CardRebase;
+	/** The story's open rebase merge (S-1028); absent when none is open. */
+	merge?: CardMerge;
 	/** An epic's stories by where they are (S-0870); absent when it has none. */
 	stories?: StorySummary;
 	/** A story's own close-out job while it runs (S-0874); absent when none runs. */
@@ -75,6 +78,7 @@ type FlaiCard = Omit<
 	| 'tasks'
 	| 'shared'
 	| 'rebase'
+	| 'merge'
 	| 'stories'
 	| 'closeout'
 	| 'deploy'
@@ -86,6 +90,7 @@ type FlaiCard = Omit<
 	tasks?: TaskSummary | null;
 	shared?: Share[] | null;
 	rebase?: CardRebase | null;
+	merge?: CardMerge | null;
 	stories?: StorySummary | null;
 	closeout?: CardCloseOut | null;
 	deploy?: CardJob | null;
@@ -146,6 +151,7 @@ export async function board(repo: Repo, now = new Date()): Promise<Board> {
 			...(c.tasks ? { tasks: c.tasks } : {}),
 			...(c.shared?.length ? { shared: c.shared } : {}),
 			...(c.rebase ? { rebase: c.rebase } : {}),
+			...(c.merge ? { merge: c.merge } : {}),
 			...(c.stories ? { stories: c.stories } : {}),
 			...(c.closeout ? { closeout: c.closeout } : {}),
 			...(c.deploy ? { deploy: c.deploy } : {}),

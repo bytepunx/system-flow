@@ -40,6 +40,28 @@
 		return `rebasing: ${r.step}${tier}${round}`;
 	}
 
+	/** A story's open rebase merge, as flai's board.get gives its card (S-1028, workitem.CardMerge). */
+	export type CardMerge = {
+		/** The stop of the story's rebase the merge is on, from 1. */
+		round: number;
+		/** How many of the round's files are not yet approved. */
+		pending: number;
+		/** How many of the round's blocks are open, waiting for the operator. */
+		open: number;
+	};
+
+	/** The card's line for an open merge: the blocks that wait for the operator, or that the merger works. */
+	export function mergeLine(m: CardMerge): string {
+		if (m.open === 0) return 'merging, as the merger works';
+		return `merging: ${m.open} ${m.open === 1 ? 'block waits' : 'blocks wait'} for you`;
+	}
+
+	/** The merge line's tooltip: the rebase's round, the files not yet approved, and where it leads. */
+	export function mergeTitle(m: CardMerge): string {
+		const files = `${m.pending} ${m.pending === 1 ? 'file' : 'files'} not yet approved`;
+		return `round ${m.round} of the rebase stopped on conflicts, ${files}; opens the merge page`;
+	}
+
 	/** An epic's stories counted for its card, by where each is, as flai's board.get gives them (S-0870). */
 	export type StorySummary = {
 		/** Every story of the epic but a cancelled one, those in the backlog included. */
@@ -160,6 +182,8 @@
 	// beside where a rebase step would be, with the job and when the step started on hover; an
 	// approved story waiting for the lane says who approved it and its place in the line in place of
 	// a merge-queue mark, with when on hover and, when the lane passes it over, every reason (S-1013).
+	// While a rebase merge of the story is open, a line under the card's link, beside the asked and
+	// shared lines, says how many blocks wait for the operator and leads to its merge page (S-1028).
 	import { resolve } from '$app/paths';
 	import { age } from '$lib/age';
 	import { stripeFor, tintFor } from '$lib/cardcolour';
@@ -194,6 +218,7 @@
 		tasks?: TaskSummary;
 		shared?: Share[];
 		rebase?: CardRebase;
+		merge?: CardMerge;
 		stories?: StorySummary;
 		closeout?: CardCloseOut;
 		deploy?: CardJob;
@@ -242,7 +267,8 @@
 	);
 	const asked = $derived(activity?.hold?.asked ?? []);
 	const shared = $derived(card.type === 'story' ? (card.shared ?? []) : []);
-	const talks = $derived(asked.length > 0 || shared.length > 0);
+	const merge = $derived(card.type === 'story' ? card.merge : undefined);
+	const talks = $derived(asked.length > 0 || shared.length > 0 || !!merge);
 	const inReview = $derived(card.type === 'story' && isWaiting(flow, card.status));
 	const approval = $derived(inReview ? card.approval : undefined);
 	const queueMark = $derived(inReview && !approval ? queue : undefined);
@@ -384,5 +410,11 @@
 					>{/if}</span
 			>{/each}
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
+		{#if merge}<a
+				class="font-semibold underline {merge.open ? 'text-warn' : 'text-info'}"
+				href={resolve('/merge/[id]', { id: card.id })}
+				data-testid="merge"
+				title={mergeTitle(merge)}>{mergeLine(merge)}</a
+			>{/if}
 	</div>
 {/if}
