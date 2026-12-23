@@ -55,17 +55,18 @@ var resolveJobWait = closeout.Wait{}
 var notWithResolve = []string{"dry-run", "batch", "lane", "verified", "evidence", "without-queue-tiers", "without-kluster", "trailer"}
 
 // resolveAccept is flai accept <id> --resolve (ADR-0302, S-0804): the
-// request that flai serve rebase story it, in a state its acceptance leaves
-// from (review with the baseline), onto the main branch and close it out
-// again, with no agent, the operator's, or under
+// request that flai serve rebase story it, waiting before the validating
+// lane (review, with the baseline or the lane), onto the main branch and
+// close it out again, with no agent, the operator's, or under
 // orchestration.permissions.accept_reviews the orchestrator's (ADR-0331). It
 // accepts nothing, moves nothing, and opens no thread. It runs the preview
 // flai accept --dry-run runs, and when that lists a blocker asks flai serve
 // for a job of kind closeout.KindResolve and prints its answer at once; the
 // job sends the story back to its agent only when the rebase stops on
-// conflicts or a step of the close-out fails. A story in a state the
-// acceptance does not leave from, such as review before a validating lane,
-// is refused with the state or states it needs (ADR-0394, choice 8); so are
+// conflicts or a step of the close-out fails. A story in no state
+// workflow.BeforeLane gives, such as in-progress or the validating lane,
+// whose state job rebases it, is refused with the state or states it needs
+// (ADR-0401 §1, which lifts ADR-0394 choice 8's refusal of review); so are
 // one nothing holds and a request flai serve does not take or refuses, and so
 // is the orchestrator's request while accept_reviews is off or for a story
 // its verify does not hold.
@@ -81,12 +82,12 @@ func (a *app) resolveAccept(cmd *cobra.Command, repo *workitem.Repo, it *workite
 		o.by = workitem.ActivityOrchestrator
 	}
 	flow := repo.Flow()
-	in := strings.Join(flow.AcceptFrom(workflow.TypeStory), " or ")
+	in := strings.Join(flow.BeforeLane(workflow.TypeStory), " or ")
 	only := "flai accept --resolve asks flai serve to rebase and close out only a story in " + in + " whose acceptance something holds"
 	switch {
 	case it.Type != workitem.Story:
 		return a.resolveRefused(it.ID, fmt.Sprintf("%s is not a story: %s", it.ID, only))
-	case !flow.AwaitsAcceptance(workflow.TypeStory, it.Status):
+	case !flow.WaitsBeforeLane(workflow.TypeStory, it.Status):
 		return a.resolveRefused(it.ID, fmt.Sprintf("%s is in %s, not in %s: %s", it.ID, it.Status, in, only))
 	}
 	by := orDefault(o.by, a.author())

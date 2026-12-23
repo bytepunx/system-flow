@@ -422,12 +422,13 @@ func writeValidatingBoard(t *testing.T, root string) {
 	}
 }
 
-// S-1011, ADR-0394 choice 8: on a board whose acceptance leaves from
-// validating alone, flai accept --resolve refuses a story in review with exit
-// 4, naming validating, and asks flai serve nothing; once the story is in
-// validating it passes the state check and asks flai serve for its rebase
-// and resolve, saying the story stays in validating.
-func TestAcceptResolveOnAValidatingLaneRefusesAStoryInReview(t *testing.T) {
+// S-1029, ADR-0401 §1, which lifts ADR-0394 choice 8's refusal: on a board
+// whose acceptance leaves from validating alone, flai accept --resolve asks
+// flai serve for the rebase and resolve of a story in review, waiting before
+// the lane, saying the story stays in review; once the story is in
+// validating, which the lane's state job rebases, it is refused with exit 4,
+// naming review, and asks flai serve nothing.
+func TestAcceptResolveOnAValidatingLaneTakesAStoryInReview(t *testing.T) {
 	t.Parallel()
 	root, _, _ := heldStoryInReview(t)
 	writeValidatingBoard(t, root)
@@ -436,13 +437,22 @@ func TestAcceptResolveOnAValidatingLaneRefusesAStoryInReview(t *testing.T) {
 	repo := openProject(t, root)
 	cache := repo.CacheDir()
 
+	log := closeout.LogPath(cache, "S-0001")
+	const id = "S-0001-20261218T091000Z"
+	got := takeResolve(t, cache, func(r closeout.Request) closeout.Answer {
+		return closeout.Answer{Job: id, Story: r.Story, Started: true, Log: log}
+	})
 	out, code := resolveS0001(t, root, time.Date(2026, 12, 18, 9, 0, 0, 0, time.UTC))
-	want := resolveRefusal{ID: "S-0001", Reason: "S-0001 is in review, not in validating: flai accept --resolve asks flai serve to rebase and close out only a story in validating whose acceptance something holds"}
-	if code != exitDocRefused || refusedOf(t, out) != want {
-		t.Errorf("a story in review must be refused with exit %d, naming validating: %d\n%s", exitDocRefused, code, out)
+	if code != 0 {
+		t.Fatalf("flai accept --resolve on a story in review: %d\n%s", code, out)
 	}
-	if _, err := os.Stat(closeout.File(closeout.Dir(cache), "S-0001", closeout.RequestSuffix)); !os.IsNotExist(err) {
-		t.Errorf("a refused --resolve asked flai serve: %v", err)
+	if req := <-got; req.Story != "S-0001" || req.Kind != closeout.KindResolve || req.By != "alex" {
+		t.Errorf("the request flai serve read: %+v", req)
+	}
+	var ans resolveAnswer
+	if err := json.Unmarshal([]byte(out), &ans); err != nil || ans.Job != id || !ans.Started ||
+		!strings.Contains(ans.Reason, "and S-0001 stays in review, ready to accept,") {
+		t.Errorf("--json: %v\n%s", err, out)
 	}
 
 	it, err := repo.Get("S-0001")
@@ -453,21 +463,12 @@ func TestAcceptResolveOnAValidatingLaneRefusesAStoryInReview(t *testing.T) {
 	if err := repo.Save(it); err != nil {
 		t.Fatal(err)
 	}
-	log := closeout.LogPath(cache, "S-0001")
-	const id = "S-0001-20261218T091000Z"
-	got := takeResolve(t, cache, func(r closeout.Request) closeout.Answer {
-		return closeout.Answer{Job: id, Story: r.Story, Started: true, Log: log}
-	})
 	out, code = resolveS0001(t, root, time.Date(2026, 12, 18, 9, 10, 0, 0, time.UTC))
-	if code != 0 {
-		t.Fatalf("flai accept --resolve on a story in validating: %d\n%s", code, out)
+	want := resolveRefusal{ID: "S-0001", Reason: "S-0001 is in validating, not in review: flai accept --resolve asks flai serve to rebase and close out only a story in review whose acceptance something holds"}
+	if code != exitDocRefused || refusedOf(t, out) != want {
+		t.Errorf("a story in validating must be refused with exit %d, naming review: %d\n%s", exitDocRefused, code, out)
 	}
-	if req := <-got; req.Story != "S-0001" || req.Kind != closeout.KindResolve || req.By != "alex" {
-		t.Errorf("the request flai serve read: %+v", req)
-	}
-	var ans resolveAnswer
-	if err := json.Unmarshal([]byte(out), &ans); err != nil || ans.Job != id || !ans.Started ||
-		!strings.Contains(ans.Reason, "and S-0001 stays in validating, ready to accept,") {
-		t.Errorf("--json: %v\n%s", err, out)
+	if _, err := os.Stat(closeout.File(closeout.Dir(cache), "S-0001", closeout.RequestSuffix)); !os.IsNotExist(err) {
+		t.Errorf("a refused --resolve asked flai serve: %v", err)
 	}
 }

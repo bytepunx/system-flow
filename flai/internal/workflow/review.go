@@ -73,6 +73,39 @@ func (w Workflow) AwaitsApproval(typ, state string) bool {
 	return state != "" && slices.Contains(w.ApproveIn(typ), w.canonical(state))
 }
 
+// BeforeLane are the states in which an item of type typ waits before the
+// validating lane, in board order (ADR-0401 §1): those ApproveIn gives, and
+// those AcceptFrom gives that are not the lane's state. With the baseline,
+// which has no lane, that is review, where an item is approved and accepted;
+// with a lane after review, review alone. A landing that overlaps a story in
+// one of them asks for its rebase and resolve, and flai accept --resolve
+// takes a story in one of them.
+func (w Workflow) BeforeLane(typ string) []string {
+	lane, hasLane := w.Lane(typ)
+	in := map[string]bool{}
+	for _, s := range w.ApproveIn(typ) {
+		in[s] = true
+	}
+	for _, s := range w.AcceptFrom(typ) {
+		if !hasLane || s != lane.State {
+			in[s] = true
+		}
+	}
+	var out []string
+	for _, s := range w.States {
+		if in[s.Name] {
+			out = append(out, s.Name)
+		}
+	}
+	return out
+}
+
+// WaitsBeforeLane reports whether an item of type typ in state waits before
+// the validating lane: whether state is one BeforeLane gives.
+func (w Workflow) WaitsBeforeLane(typ, state string) bool {
+	return state != "" && slices.Contains(w.BeforeLane(typ), w.canonical(state))
+}
+
 // AgentIn are the states in which an item of type typ may have its agent
 // running or about to, in board order: those the pull takes it from, and
 // those of the active or waiting kind.

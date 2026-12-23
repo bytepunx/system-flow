@@ -589,8 +589,9 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 		res.Waits = waitChain(repo, it.ID, log)
 	}
 	if approves {
-		// an open thread refuses the approval, so it resolves none, and a
-		// rebase and resolve is refused before the lane (ADR-0394 choice 8)
+		// an open thread refuses the approval, so it resolves none, and flai
+		// serve rebases a story waiting for its approval on its own when main
+		// overlaps it (ADR-0401 §1), so the approval offers no rebase and resolve
 		return res, nil
 	}
 	// what a rebase and resolve clears, by the rule the orchestrator's

@@ -20,9 +20,10 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
-// Rebase and resolve on its own (S-0867, S-1010, ADR-0395): flai serve's
-// verify pass looks, every autoResolveEvery, for each story in a state its
-// acceptance leaves from, review with the baseline, whose branch lacks
+// Rebase and resolve on its own (S-0867, S-1010, ADR-0395, ADR-0401 §1):
+// flai serve's verify pass looks, every autoResolveEvery, for each story
+// waiting before the validating lane, in a state workflow.BeforeLane gives,
+// review with the baseline and with the lane alike, whose branch lacks
 // commits of the main branch that its acceptance would stop on, and asks for
 // its rebase and resolve as the operator's button does, by flai, so that
 // nobody has to. It judges them by the acceptance's own gate,
@@ -35,21 +36,22 @@ import (
 // story neither changes nor imports asks for nothing. A story with no passing
 // flai verify, which the gate cannot judge, is asked for when main brought in
 // a path outside flai's folders, or one under them its branch changes too
-// (ADR-0135). It asks once for each head of the
-// main branch: a job that passed, stopped, or failed is not asked again until
-// the main branch moves, or the story leaves that state and comes back. A
-// story in a waiting state before it, as review before a validating lane, is
-// never asked for before its turn (ADR-0394 choice 8). A story
-// a thread on it or one of its tasks holds, as an acceptance judges it, is
-// not asked for until the thread is resolved, and then once at the main
-// branch's head (ADR-0376): it waits on the operator's answer, not on a
-// rebase. The job tells the dashboard as it starts, moves from its rebase to
-// its close-out, and ends, with a resolve notification, so that a page
-// showing the story reads it again.
+// (ADR-0135). It asks once for each head of the main branch: a job that
+// passed, stopped, or failed is not asked again until the main branch moves,
+// or the story leaves that state and comes back. A story in the validating
+// lane is left to the lane's state job and is not asked for; with the lane, a
+// story's approval, its place in the merge queue's list, skips nothing
+// (ADR-0401 §1, which supersedes ADR-0394 choice 8(a)). A story a thread on
+// it or one of its tasks holds, as an acceptance judges it, is not asked for
+// until the thread is resolved, and then once at the main branch's head
+// (ADR-0376): it waits on the operator's answer, not on a rebase. The job
+// tells the dashboard as it starts, moves from its rebase to its close-out,
+// and ends, with a resolve notification, so that a page showing the story
+// reads it again.
 
 const (
-	// autoResolveEvery is how often the verify pass looks for a story in a
-	// state its acceptance leaves from behind the main branch.
+	// autoResolveEvery is how often the verify pass looks for a story
+	// waiting before the validating lane behind the main branch.
 	autoResolveEvery = 30 * time.Second
 	// autoResolveBy is who the rebase and resolve flai serve asks for on its
 	// own is asked by.
@@ -77,23 +79,26 @@ type autoResolve struct {
 	every time.Duration
 	// at is when it last looked.
 	at time.Time
-	// asked is the head of the main branch each story in a state its
-	// acceptance leaves from was asked for at, by story.
+	// asked is the head of the main branch each story waiting before the
+	// validating lane was asked for at, by story.
 	asked map[string]string
 }
 
-// lookBehind writes a rebase and resolve request by flai for each story in
-// a state the project's workflow says its acceptance leaves from, review
-// with the baseline and validating with a validating lane (ADR-0394 choice 8),
-// whose branch lacks commits of the main branch that behindMain says
-// its acceptance would stop on (S-1010), unless the story was asked
-// for at the main branch's head already, a job of it runs, a request of it
-// waits or is held, the merge queue holds it, a thread on it or one of its
-// tasks is not resolved or cannot be read (ADR-0376), or it has no worktree
-// or a rebase waits in it; and none at all while an upgrade waits on the
-// drain. A skip records no head, so a story a thread held is asked once at
-// main's head when the thread is resolved. It forgets the heads it asked
-// stories no longer in such a state at.
+// lookBehind writes a rebase and resolve request by flai for each story
+// waiting before the validating lane, in a state the project's workflow's
+// BeforeLane gives, review with the baseline and with the lane alike
+// (ADR-0401 §1), whose branch lacks commits of the main branch that
+// behindMain says its acceptance would stop on (S-1010), unless the story was
+// asked for at the main branch's head already, a job of it runs, a request of
+// it waits or is held, a thread on it or one of its tasks is not resolved or
+// cannot be read (ADR-0376), or it has no worktree or a rebase waits in it;
+// in a project without the lane, unless the merge queue enqueued it or its
+// batch holds it (ADR-0395 §2), where with the lane the enqueue is the
+// story's approval and skips nothing; and none at all while an upgrade waits
+// on the drain. A story in the lane is not asked for. A skip records no head,
+// so a story a thread held is asked once at main's head when the thread is
+// resolved. It forgets the heads it asked stories no longer in such a state
+// at.
 func (p *verifyPass) lookBehind(ctx context.Context) {
 	if _, holding := p.drain.holding(); holding {
 		return
@@ -108,20 +113,23 @@ func (p *verifyPass) lookBehind(ctx context.Context) {
 		return
 	}
 	flow := repo.Flow()
-	var accepting []string
+	var waiting []string
 	for _, it := range items {
-		if it.Type == workitem.Story && flow.AwaitsAcceptance(it.Type, it.Status) {
-			accepting = append(accepting, it.ID)
+		if it.Type == workitem.Story && flow.WaitsBeforeLane(it.Type, it.Status) {
+			waiting = append(waiting, it.ID)
 		}
 	}
 	for story := range p.auto.asked {
-		if !slices.Contains(accepting, story) {
+		if !slices.Contains(waiting, story) {
 			delete(p.auto.asked, story)
 		}
 	}
-	if len(accepting) == 0 {
+	if len(waiting) == 0 {
 		return
 	}
+	// with the lane the merge queue's list holds the stories' approvals, not
+	// a batch's (ADR-0394 §1), so it skips nothing (ADR-0401 §1)
+	_, lane := flow.Lane(workitem.Story)
 	git := gitOf(p.o)
 	base, head, err := mainHead(git, p.e.Root)
 	if err != nil {
@@ -138,14 +146,14 @@ func (p *verifyPass) lookBehind(ctx context.Context) {
 	// the operator's acceptance enqueues a story while the queue batches and
 	// is not held, as preview.AcceptOptions.Enqueues reads it
 	look := behindLook{base: base, batches: batches, enqueues: batches && !queue.Held}
-	for _, story := range accepting {
+	for _, story := range waiting {
 		if ctx.Err() != nil {
 			return
 		}
 		if p.auto.asked[story] == head || p.busy(story) || requestWaits(dir, story) {
 			continue
 		}
-		if _, enqueued := queue.EnqueuedAs(story); enqueued || queue.HoldsStory(story) {
+		if _, enqueued := queue.EnqueuedAs(story); !lane && (enqueued || queue.HoldsStory(story)) {
 			continue
 		}
 		if p.threadHolds(repo, story, items) {
@@ -198,7 +206,7 @@ func requestWaits(dir, story string) bool {
 }
 
 // behindLook is what one look for stories behind the main branch judges
-// every story in a state its acceptance leaves from by.
+// every story waiting before the validating lane by.
 type behindLook struct {
 	// base is the main branch.
 	base string

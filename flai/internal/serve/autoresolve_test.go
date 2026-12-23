@@ -508,29 +508,127 @@ func TestTheVerifyPassAsksForARebaseAndResolveOnItsOwnAndTellsTheDashboardItsSte
 	}
 }
 
-// S-1011 criterion 2, ADR-0394 choice 8: on a board whose acceptance leaves only
-// from validating, after review, a story in review behind main waits for its
-// approval and gets no rebase and resolve; once it is in validating, it gets
-// one by flai.
-func TestValidatingLaneResolveAsksOnlyForAStoryInValidating(t *testing.T) {
+// beforeLaneApprove puts the lab's story on the merge queue's list, by alex:
+// with the validating lane its approval (ADR-0394 §1), without it its place
+// in the queue.
+func (lab *verifyLab) beforeLaneApprove() {
+	lab.t.Helper()
+	data, err := json.Marshal(mergequeue.State{Enqueued: []mergequeue.Enqueued{{Story: lab.story, By: "alex", At: time.Now()}}})
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	lab.writeCache(mergequeue.StatePath(lab.repo.CacheDir()), string(data))
+}
+
+// S-1029 criteria 1 and 2, ADR-0401 §1: on a board with the validating lane
+// after review, a story in review that is approved, behind main by a path
+// its branch changes, gets one rebase and resolve request by flai, journaled
+// with why; it is not asked again at the same head of main, but is at main's
+// next head. A landing whose paths do not overlap the branch asks for
+// nothing.
+func TestBeforeLaneAnApprovedStoryInReviewIsAskedForOncePerMainHead(t *testing.T) {
 	t.Parallel()
-	lab, _, _ := newBehindLab(t)
+	t.Run("overlapping", func(t *testing.T) {
+		t.Parallel()
+		lab, _, git := newBehindLab(t)
+		lab.verifiedOverStory()
+		lab.validatingLaneResolveBoard()
+		lab.beforeLaneApprove()
+		git.moveMain("main-2", []string{"c0ffee2"}, []string{"flai/story.go"})
+		ctx := context.Background()
+		lab.pass.lookBehind(ctx)
+		req, ok := lab.autoRequest()
+		if !ok || req.Story != lab.story || req.Kind != closeout.KindResolve || req.By != autoResolveBy {
+			t.Fatalf("the request: %+v %v; want a rebase and resolve of %s in review by flai", req, ok, lab.story)
+		}
+		asked := lab.askedEntries()
+		if len(asked) != 1 || !strings.Contains(asked[0].Detail, "so its rebase could stop: flai/story.go") {
+			t.Fatalf("the journal of what flai serve asked: %+v", asked)
+		}
+		lab.pass.lookBehind(ctx)
+		lab.takeRequest()
+		lab.pass.lookBehind(ctx)
+		if _, ok := lab.autoRequest(); ok {
+			t.Fatal("asked again at the same head of main")
+		}
+		if n := len(lab.askedEntries()); n != 1 {
+			t.Fatalf("asked %d times at one head of main, want once", n)
+		}
+		git.moveMain("main-3", []string{"c0ffee3", "c0ffee2"}, []string{"flai/story.go", "flai/more.go"})
+		lab.pass.lookBehind(ctx)
+		if req, ok := lab.autoRequest(); !ok || req.By != autoResolveBy {
+			t.Fatalf("not asked at main's next head: %+v %v", req, ok)
+		}
+		if n := len(lab.askedEntries()); n != 2 {
+			t.Fatalf("asked %d times over two heads of main, want twice", n)
+		}
+	})
+	t.Run("not overlapping", func(t *testing.T) {
+		t.Parallel()
+		lab, _, git := newBehindLab(t)
+		lab.verifiedOverStory()
+		lab.validatingLaneResolveBoard()
+		lab.beforeLaneApprove()
+		git.moveMain("main-2", []string{"c0ffee2"}, []string{"design/digest/D-0001-x.md"})
+		lab.pass.lookBehind(context.Background())
+		if req, ok := lab.autoRequest(); ok {
+			t.Fatalf("asked for a landing that does not overlap the branch: %+v", req)
+		}
+		if n := len(lab.askedEntries()); n != 0 {
+			t.Fatalf("%d asks journaled, want none", n)
+		}
+	})
+}
+
+// S-1029 criterion 1, ADR-0401 §1: a story in the validating lane, behind
+// main by a path its branch changes, is left to the lane's state job and
+// gets no rebase and resolve request from the look.
+func TestBeforeLaneAStoryInTheLaneIsNotAskedFor(t *testing.T) {
+	t.Parallel()
+	lab, _, git := newBehindLab(t)
+	lab.verifiedOverStory()
 	lab.validatingLaneResolveBoard()
-	ctx := context.Background()
-	lab.pass.lookBehind(ctx)
+	lab.validatingLaneResolveValidate()
+	git.moveMain("main-2", []string{"c0ffee2"}, []string{"flai/story.go"})
+	lab.pass.lookBehind(context.Background())
 	if req, ok := lab.autoRequest(); ok {
-		t.Fatalf("asked for a story in review, before the validating lane: %+v", req)
+		t.Fatalf("asked for a story in the validating lane: %+v", req)
 	}
 	if n := len(lab.askedEntries()); n != 0 {
-		t.Fatalf("%d asks journaled for a story in review, want none", n)
+		t.Fatalf("%d asks journaled for a story in the lane, want none", n)
 	}
-	lab.validatingLaneResolveValidate()
-	lab.pass.lookBehind(ctx)
-	req, ok := lab.autoRequest()
-	if !ok || req.Story != lab.story || req.Kind != closeout.KindResolve || req.By != autoResolveBy {
-		t.Fatalf("the request: %+v %v; want a rebase and resolve of %s in validating by flai", req, ok, lab.story)
-	}
-	if n := len(lab.askedEntries()); n != 1 {
-		t.Fatalf("%d asks journaled for a story in validating, want one", n)
+}
+
+// S-1029, ADR-0401 §1, ADR-0395 §2: a story in review on the merge queue's
+// list, behind main by a path its branch changes, is asked for with the
+// validating lane, where the list holds approvals, and not without it, where
+// the queue's batch rebases it.
+func TestBeforeLaneTheEnqueueSkipHoldsOnlyWithoutTheLane(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name  string
+		lane  bool
+		asked int
+	}{
+		{name: "with the lane", lane: true, asked: 1},
+		{name: "without the lane"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			lab, _, git := newBehindLab(t)
+			lab.verifiedOverStory()
+			if c.lane {
+				lab.validatingLaneResolveBoard()
+			}
+			lab.beforeLaneApprove()
+			git.moveMain("main-2", []string{"c0ffee2"}, []string{"flai/story.go"})
+			lab.pass.lookBehind(context.Background())
+			if n := len(lab.askedEntries()); n != c.asked {
+				t.Fatalf("%d asks journaled, want %d", n, c.asked)
+			}
+			if _, ok := lab.autoRequest(); ok != (c.asked > 0) {
+				t.Fatalf("a request written: %v, want %v", ok, c.asked > 0)
+			}
+		})
 	}
 }

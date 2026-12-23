@@ -229,6 +229,50 @@ func TestApprovalAndAgentStates(t *testing.T) {
 	}
 }
 
+// S-1029, ADR-0401 §1: a story waits before the validating lane in review,
+// on the baseline, where review is approved and accepted in, and on the
+// lane's board, where validating is the lane and not before it; a board's
+// own waiting state that an agent moves stories on from is not.
+func TestBeforeLane(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		w      Workflow
+		before []string
+	}{
+		{"baseline", Baseline(), []string{"review"}},
+		{"validating", loadValidating(t), []string{"review"}},
+		{"renamed", mustParse(t, renamedFlow), []string{"awaiting"}},
+		{"verifying before review", mustParse(t, verifyingBeforeReview), []string{"review"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := c.w
+			if got := w.BeforeLane(TypeStory); !slices.Equal(got, c.before) {
+				t.Errorf("BeforeLane(story) = %v, want %v", got, c.before)
+			}
+			if got := w.BeforeLane(TypeTask); got != nil {
+				t.Errorf("BeforeLane(task) = %v: no task is accepted", got)
+			}
+			for _, s := range w.Names() {
+				if got, want := w.WaitsBeforeLane(TypeStory, s), slices.Contains(c.before, s); got != want {
+					t.Errorf("WaitsBeforeLane(story, %s) = %v, want %v", s, got, want)
+				}
+			}
+			if w.WaitsBeforeLane(TypeStory, "") || w.WaitsBeforeLane(TypeStory, "nowhere") {
+				t.Error("no state, or one the workflow lacks, waits before the lane")
+			}
+		})
+	}
+	w := loadValidating(t)
+	for i := range w.States {
+		if w.States[i].Name == "review" {
+			w.States[i].Aliases = []string{"approval"}
+		}
+	}
+	if !w.WaitsBeforeLane(TypeStory, "approval") {
+		t.Error("approval, review's alias, does not wait before the lane")
+	}
+}
+
 // S-1011: on the fixture, each of review and validating sends a story back
 // to in-progress, and the move from validating to review gives no effect.
 func TestValidatingLaneSendsBack(t *testing.T) {
