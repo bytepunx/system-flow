@@ -1,6 +1,6 @@
 ---
 title: flai CLI
-updated: 2026-12-22
+updated: 2026-12-23
 status: active
 topics: [cli]
 ---
@@ -832,6 +832,10 @@ Since S-0806 ([ADR-0312](../adrs/0312-a-tier-belongs-to-a-suite-and-the-workflow
 `board.wip-state` (S-0844, `checker.wipStates` in `check_items.go`, ADR-0301 §6) is a warning at a key's line under `wip_limits` in `wip/kanban/board.md` for each key that names no state with `limit: true`: an unlimited state, an alias of one, or a name the workflow lacks. `Board.Save` writes only the limited states' limits, so the board's next write would drop it. It is cleared by giving the state `limit: true` in the workflow file or removing the line. It does not run while the workflow file is refused. `LoadBoard` reads a limit keyed by an alias of a limited state as that state's, and the next write names the state. A check scoped to a story leaves it out as it does `board.wip-limit`, unless the story changes `wip/kanban/board.md`, when it is inside, or the workflow file, when it stays as a note outside.
 
 Front matter is parsed with goccy/go-yaml but written by a small purpose-built emitter, so timestamps stay unquoted, sequences stay indented, and a `flai` edit never rewrites lines it did not change. Item bodies come from the template's `items/` when the project's template is in the cache, else from copies embedded in the binary.
+
+### Actions a message carries (ADR-0402)
+
+flai makes the actions it puts on a thread entry it writes and on a refusal in `flai/internal/actions`, each a host API `method` with its `params`, a `label`, a `follow`, and an optional `confirm` ([ADR-0402](../adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md)). A test checks each method an action names against the host API's write table, and the host API adds `host_action` and `enabled` when it serves one; a run with no status of its own is read with `run.status {request_id}` and followed by the `run` notification. Which steps become actions, and which stay in a shell, is the inventory in [flaiover-dashboard.md](flaiover-dashboard.md#actions-a-message-carries-e-0043).
 
 ### pilot, the agent images' entrypoint (S-0507)
 
