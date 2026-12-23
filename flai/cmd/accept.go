@@ -251,7 +251,16 @@ with. A story only the operator accepts, one whose branch changes the
 workflow file or a path Claude Code protects, lands only as the operator.
 The story leaves the merge queue's approvals recorded as landed. It is
 refused beside --batch, with --without-queue-tiers or --without-kluster, and
-under FLAI_ROLE=orchestrate.
+under FLAI_ROLE=orchestrate. When its own rebase of the story's branch stops
+on conflicts, it does not send the story back while the merger or the
+story's agent can take them (ADR-0401 §5): it leaves the rebase waiting in
+the worktree, for the merger, or for the agent on the story's thread Rebase
+stopped: S-nnnn, which flai serve starts the agent on, and returns the story
+to the state before the lane as flai, its approval kept, and the lane takes
+it again once the rebase is finished and a close-out has passed at its head.
+It exits 4, with --json as {"refused": {...}} with returned, that state, and
+sent_back false. Only when neither the merger nor the agent can take them
+does it send the story back as above.
 
 With the validating lane in the workflow, an acceptance of a story in the
 state before it, review on the template, is its approval and lands nothing
@@ -367,10 +376,17 @@ once with the job; it moves nothing and opens no thread. The job rebases the
 story's branch onto the main branch as flai stream sync does, then runs the
 story's close-out at the rebased head, all of its output in the job's log. A
 clean rebase and a passing close-out leave the story in review, ready to
-accept. Only a rebase that stops on conflicts, which the job aborts, or a
-step of the close-out that fails sends the story back to in-progress, with
-the send-back thread of ADR-0248 naming the paths, or the step, its findings,
-and the log, which flai serve starts the story's agent on. A request while a
+accept. A rebase that stops on conflicts sends nothing back (ADR-0401 §3):
+the job leaves the rebase waiting in the worktree and the story in review,
+its approval kept, for the merger while it can run, and otherwise for the
+story's agent on the story's thread Rebase stopped: S-nnnn, which flai serve
+starts the agent on; flai serve asks the job again once the conflicts are
+settled, and the lane holds the story until a close-out has passed at its
+head. Only a step of the close-out that fails, or conflicts neither the
+merger nor the agent can take, which the job then aborts, send the story
+back to in-progress, with the send-back thread of ADR-0248 naming the paths,
+or the step, its findings, and the log, which flai serve starts the story's
+agent on. A request while a
 job of the story runs answers that job and starts nothing. With --json it
 prints {"id", "job", "started", "running", "log", "reason"}. A story not in
 review, one nothing holds, and a request flai serve does not take or refuses
@@ -413,8 +429,8 @@ story the operator's, refused with exit 4 naming the blockers (ADR-0331).`,
 	addAcceptFlags(c, &o)
 	c.Flags().BoolVar(&o.dryRun, "dry-run", false, "show what would block acceptance and change nothing")
 	c.Flags().StringVar(&o.batch, "batch", "", "the merge queue batch whose verification the acceptance takes, as flai serve lands it (ADR-0176)")
-	c.Flags().StringVar(&o.lane, "lane", "", "the validating lane's state job whose verification the acceptance takes, as flai serve lands the story it passed (ADR-0394)")
-	c.Flags().BoolVar(&resolve, "resolve", false, "accept nothing: ask flai serve to rebase a review story its acceptance blockers hold onto the main branch and close it out, sending it back to its agent only on conflicts or a failed step (S-0804)")
+	c.Flags().StringVar(&o.lane, "lane", "", "the validating lane's state job whose verification the acceptance takes, as flai serve lands the story it passed (ADR-0394); a conflicted rebase returns the story to review with the merger or its agent, sending it back only when neither can take it (ADR-0401)")
+	c.Flags().BoolVar(&resolve, "resolve", false, "accept nothing: ask flai serve to rebase a review story its acceptance blockers hold onto the main branch and close it out; conflicts leave it in review for the merger or else its agent on a Rebase stopped thread, and it is sent back only on a failed close-out or conflicts neither can take (S-0804, ADR-0401)")
 	return c
 }
 

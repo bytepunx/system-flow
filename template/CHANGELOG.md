@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-1029 `design/conventions/work-management.md`: the agent of a story in `review` still does nothing with an `overlapped` change, since `flai serve` rebases the story when main overlaps it and the merger settles a conflict; when `flai serve` starts the agent on a `Rebase stopped: S-nnnn` thread, it resolves each path, `git add`s it, runs `flai stream sync`, asks for the close-out, and ends with the story in review. The agent of a story in progress reads the `synced` change, saying whether `flai serve` already synced the story, and runs `flai stream sync` at once when that sync stopped.
+
 ## 1.1.91 - 2026-12-22
 
 - S-1027 Use the merger agent when rebasing runs into conflicts (patch).

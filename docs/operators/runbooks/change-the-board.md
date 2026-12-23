@@ -1,6 +1,6 @@
 ---
 title: "Runbook: change the board"
-updated: 2026-12-22
+updated: 2026-12-23
 status: active
 ---
 
@@ -288,13 +288,15 @@ Here `review` gives no `runs`, so a story entering it runs nothing and is not de
 
 ## Run stories onto main through the validating lane
 
-The template's board has the validating lane, `validate`, after `review` ([ADR-0394](../../../design/adrs/0394-a-validating-lane-a-state-of-the-waiting-kind-after-review-with-a-wip-limit-of.md)). It is a state of the `waiting` kind with a WIP limit, and the only state a story's or an epic's acceptance leaves from. It lands stories on main one at a time, each verified over the main it lands on, so the stories waiting in review are no longer rebased and verified again each time another lands.
+The template's board has the validating lane, `validate`, after `review` ([ADR-0394](../../../design/adrs/0394-a-validating-lane-a-state-of-the-waiting-kind-after-review-with-a-wip-limit-of.md)). It is a state of the `waiting` kind with a WIP limit, and the only state a story's or an epic's acceptance leaves from. It lands stories on main one at a time, each verified over the main it lands on.
 
 - **Approval.** A story waits in `review` for your approval. Your acceptance of a story in review approves it and lands nothing, from `flai accept`, `flai move <story> done`, the board, or the review page. So does the orchestrator's under `accept_reviews`, and `flai queue add`. `flai queue remove` withdraws an approval.
 - **The pull.** `flai serve` moves approved stories into the lane, first approved first, while the lane is under its limit. No agent may make that move; you may, by hand.
 - **The job.** On entry, the lane's state job rebases the story onto main, runs the `integration` and `smoke` suites, then the cluster's deploy and checks. When they pass, `flai serve` lands the story as its approver, with `flai accept <story> --lane <job>`.
 - **Main moving.** When main moves by paths that overlap the story's change, the job starts again over main's new head. The approval is kept, and nothing is sent back.
-- **Failures.** A rebase that stops, a failing suite, or a failed deploy or checks run sends the story back to `in-progress` with a thread for its agent, and frees the lane at once. A landing refused for the story's own reason, such as an open thread, returns it to `review` without its approval.
+- **When a story lands.** `flai serve` rebases each story waiting in `review` whose branch main's new paths overlap, at once, and syncs each story in progress the same way ([ADR-0401](../../../design/adrs/0401-when-main-s-head-moves-flai-serve-rebases-each-story-waiting-before-the.md)). A clean rebase leaves the story in `review` with its approval and its place in line, and its close-out runs again only the tiers main's overlapping paths select. A rebase that stops on conflicts goes to the merger while the `rebase-merge` host action is on, or else to the story's agent on a thread `Rebase stopped: S-nnnn`, and the story stays in `review`. Until the rebase is finished and a close-out has passed at its head, an approved story's card in review says why the lane passes it over: `rebase_unsettled`, then its stale verify. So a story usually enters the lane already rebased.
+- **Failures.** A failing suite, or a failed deploy or checks run, sends the story back to `in-progress` with a thread for its agent, and frees the lane at once. A rebase in the lane that stops on conflicts returns the story to `review` with its approval kept, frees the lane, and goes to the merger or the story's agent as above; it sends the story back only when neither can take it. A landing refused for the story's own reason, such as an open thread, returns it to `review` without its approval.
+- **Where you see it.** `flai serve journal` lists each rebase it asked or handed over under `resolve.job` (`asked`, `handed to the merger`, `handed to its agent`), each return from the lane under `lane.returned`, with `approval by <who> kept` for a conflict, and each sync of a story in progress under `stream.synced`. The board's lane gives each story's last exit from the lane, with `kept` naming whose approval a return kept. Nothing reaches you for a conflict alone: only the blocks the merger leaves open wait for you ([The rebase-merge host action](../index.md#the-rebase-merge-host-action-the-merger-on-a-storys-rebase-s-1027)).
 - **The merge queue.** While the board has the lane, the merge queue builds no batch, and `merge_queue.batch_max` and `merge_queue.coalesce` do nothing. `flai check` advises `workflow.lane-merge-queue` on each of them in `system-flow.yaml`; remove them, or keep them for a board without the lane. `--strict` passes over the advice. `flai queue hold` holds the lane's pull.
 
 How `flai serve` runs it, step by step, is in [the validating lane](../../../design/system/workflow.md#the-validating-lane-e-0041). What you see of it on the dashboard is under [Board](../../users/flaiover.md#board) and [Reviewing a story](../../users/flaiover.md#reviewing-a-story).
