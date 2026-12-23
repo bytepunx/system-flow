@@ -6,6 +6,7 @@ import type { Agent } from '$lib/agent';
 import type { CostOfDelay, Forecast } from '$lib/planning';
 import { planFrom, type FlaiPlan, type TaskPlan } from '$lib/taskplan';
 import type { ExpectedCost } from '$lib/usage';
+import type { MergeDecision, MergeFile, MergeSaid, MergeStatus } from '$lib/merge';
 import type {
 	BlockAction,
 	BlockRecord,
@@ -1413,6 +1414,43 @@ export class Repo extends EventEmitter {
 	}
 
 	/**
+	 * A story's rebase merge, flai's merge.status (S-1027, ADR-0400 §8): its round and its files with
+	 * their statuses and block counts, or merge null when none is open. A read under no host action,
+	 * asked afresh each time, since it may send an approved file changed on disk back to pending.
+	 */
+	async mergeStatus(story: string): Promise<MergeStatus> {
+		return upgraded(`show ${story}'s rebase merge`, () =>
+			this.ask<MergeStatus>('merge.status', { story })
+		);
+	}
+
+	/** One file of a story's rebase merge, flai's merge.file: its lines with their classes and its blocks. */
+	async mergeFile(story: string, path: string): Promise<MergeFile> {
+		return upgraded(`show ${path} of ${story}'s rebase merge`, () =>
+			this.ask<MergeFile>('merge.file', { story, path })
+		);
+	}
+
+	/**
+	 * Act on one block of a file of a story's rebase merge, flai's merge.block under the rebase-merge
+	 * host action, as upgradeBlock does in the template upgrade: restore and approve answer the
+	 * decision recorded, with the files staged once every one is approved; say answers the message.
+	 */
+	mergeBlock(story: string, p: UpgradeBlockParams & { action: 'say' }): Promise<MergeSaid>;
+	mergeBlock(
+		story: string,
+		p: UpgradeBlockParams & { action: 'restore' | 'approve' }
+	): Promise<MergeDecision>;
+	mergeBlock(story: string, p: UpgradeBlockParams): Promise<MergeDecision | MergeSaid>;
+	async mergeBlock(story: string, p: UpgradeBlockParams): Promise<MergeDecision | MergeSaid> {
+		const { data } = await upgraded(
+			`${p.action} block ${p.block} of ${p.path} in ${story}'s rebase merge`,
+			() => this.write<MergeDecision | MergeSaid>('merge.block', { story, ...p })
+		);
+		return data;
+	}
+
+	/**
 	 * Listen for flai's word that a file changed, and for its return: a flai that comes back may have
 	 * missed changes, so everything asked is forgotten and open pages are told to look again.
 	 */
@@ -1673,22 +1711,47 @@ export function upgradeRequest(body: unknown): UpgradeRequest {
 	}
 }
 
+/** How a request parser names the session a file or block is of in its refusals. */
+export type SessionWords = {
+	/** The session, as "the template upgrade". */
+	name: string;
+	/** The route that lists its files. */
+	files: string;
+	/** The route that lists a file's blocks. */
+	blocks: string;
+};
+
+/** The template upgrade's words, which the parsers use unless given others. */
+const TEMPLATE_UPGRADE: SessionWords = {
+	name: 'the template upgrade',
+	files: 'GET /api/upgrade',
+	blocks: 'GET /api/upgrade/file'
+};
+
+/** A story's rebase merge's words, for its file and block requests (S-1028). */
+export const rebaseMergeWords = (story: string): SessionWords => ({
+	name: `${story}'s rebase merge`,
+	files: `GET /api/merge/${story}`,
+	blocks: `GET /api/merge/${story}/file`
+});
+
 /**
- * The block action a POST /api/upgrade/block body asks for (S-1022): path a file of the session, block
- * its block's number from 1, and action restore, approve, or say, with text, not blank, for say alone,
- * else 400 before flai is asked. Whether the session holds the path and the block is flai's to check.
+ * The block action a POST /api/upgrade/block or /api/merge/[id]/block body asks for (S-1022,
+ * S-1028): path a file of the session, block its block's number from 1, and action restore,
+ * approve, or say, with text, not blank, for say alone, else 400 before flai is asked, its words
+ * naming the session as w does. Whether the session holds the path and the block is flai's to check.
  */
-export function upgradeBlockRequest(body: unknown): UpgradeBlockParams {
+export function upgradeBlockRequest(
+	body: unknown,
+	w: SessionWords = TEMPLATE_UPGRADE
+): UpgradeBlockParams {
 	const b = (body ?? {}) as Record<string, unknown>;
 	if (typeof b.path !== 'string' || !b.path)
-		throw new RepoError(
-			400,
-			'path must be a file of the template upgrade, as GET /api/upgrade lists it'
-		);
+		throw new RepoError(400, `path must be a file of ${w.name}, as ${w.files} lists it`);
 	if (typeof b.block !== 'number' || !Number.isInteger(b.block) || b.block < 1)
 		throw new RepoError(
 			400,
-			`block must be the block's number from 1, as GET /api/upgrade/file lists it, not ${JSON.stringify(b.block ?? null)}`
+			`block must be the block's number from 1, as ${w.blocks} lists it, not ${JSON.stringify(b.block ?? null)}`
 		);
 	const { path, block } = b as { path: string; block: number };
 	const action = b.action as BlockAction;
@@ -1713,15 +1776,27 @@ export function upgradeBlockRequest(body: unknown): UpgradeBlockParams {
 	}
 }
 
-/** The file GET /api/upgrade/file reads, from its query's path, else 400 before flai is asked. */
-export function upgradePathParam(query: URLSearchParams): string {
+/**
+ * The file GET /api/upgrade/file or /api/merge/[id]/file reads, from its query's path, else 400
+ * before flai is asked, its words naming the session as w does.
+ */
+export function upgradePathParam(
+	query: URLSearchParams,
+	w: SessionWords = TEMPLATE_UPGRADE
+): string {
 	const path = query.get('path');
-	if (!path)
+	if (!path) throw new RepoError(400, `path must be a file of ${w.name}, as ${w.files} lists it`);
+	return path;
+}
+
+/** The story a /api/merge/[id] route is of (S-1028): a story's ID, else 400 before flai is asked. */
+export function mergeStoryParam(value: string): string {
+	if (!/^S-\d+$/.test(value))
 		throw new RepoError(
 			400,
-			'path must be a file of the template upgrade, as GET /api/upgrade lists it'
+			`the story must be a story's ID such as S-0042, whose rebase merge to read or act on, not ${JSON.stringify(value)}`
 		);
-	return path;
+	return value;
 }
 
 export function klusterStoryParam(value: unknown): string {
