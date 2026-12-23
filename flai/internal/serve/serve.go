@@ -838,6 +838,10 @@ func Run(ctx context.Context, o Options) error {
 			// the dashboard reads a story again as its rebase and resolve job moves on (S-0867)
 			vp.notify = r.client.Notify
 			vp.start(cctx)
+			// each story in progress that main's new head overlaps is synced
+			// once per head while its worktree is clean and idle, and its
+			// agent told what landed and what the sync did (ADR-0401 §4)
+			newLandSync(vp).start(cctx)
 			// the dashboard reads the board, the Deployments page, and a
 			// story's review page again as a kluster job or a checks run
 			// starts, moves on, and ends, wherever it started (ADR-0357 §2)

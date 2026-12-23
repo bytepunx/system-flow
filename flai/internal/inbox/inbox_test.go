@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	ctxpack "github.com/bytepunx/system-flow/flai/internal/context"
+	"github.com/bytepunx/system-flow/flai/internal/itemedit"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -965,5 +966,62 @@ func TestAKlusterEventIsToldToItsStorysAgentAndToReadersWithNoStory(t *testing.T
 		if strings.Join(got, ",") != strings.Join(rd.want, ",") {
 			t.Errorf("%s with story %q was told of %v, want %v", rd.r.Agent, rd.story, got, rd.want)
 		}
+	}
+}
+
+// ADR-0401 §4: what flai serve's sync of a story in progress did as main's
+// head moved by paths its branch changes is a change of kind synced on the
+// story, news to its agent and to readers with no story of their own, never
+// to another story's agent, with main's head as its cause, the paths, and
+// the notice's own words; and it is told once.
+func TestASyncNoticeIsToldToItsStorysAgentAsAChangeOnTheStory(t *testing.T) {
+	f := setup(t)
+	other := f.storyIn(t, "Other", []string{"docs"}, workitem.Ready, workitem.InProgress)
+	type reader struct {
+		r     Reader
+		story string
+		want  []string
+	}
+	readers := []reader{
+		{Reader{Agent: "agent-own", Own: f.story.ID}, "", []string{f.story.ID}},
+		{Reader{Agent: "agent-given"}, other.ID, nil},
+		{Reader{Agent: "orchestrator"}, "", []string{f.story.ID}},
+	}
+	catchUp := func(rd reader) []Event {
+		t.Helper()
+		items, err := f.repo.List(true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		events, _, err := CatchUp(f.repo, rd.r, rd.story, false, f.clock, items)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return events
+	}
+	for _, rd := range readers {
+		catchUp(rd)
+	}
+	f.clock = t0.Add(10 * time.Minute)
+	n := itemedit.SyncNotice{At: t0.Add(5 * time.Minute).Format(workitem.TimeFormat), By: "flai", ID: f.story.ID, Title: "Story", Main: "main", Head: "0123456789abcdef",
+		Landed: []string{"S-0099"}, Paths: []string{"ci.yml", "docs/a.md"}, Outcome: itemedit.SyncClean, Onto: "0123456789abcdef"}
+	itemedit.RecordSync(f.repo, n)
+	for _, rd := range readers {
+		var got []string
+		for _, e := range catchUp(rd) {
+			if e.Kind != Synced {
+				continue
+			}
+			got = append(got, e.ID)
+			if e.Type != workitem.Story || e.Cause != n.Head || e.To != "ci.yml,docs/a.md" || e.By != "flai" || e.Summary != n.Summary() {
+				t.Errorf("%s was told %+v", rd.r.Agent, e)
+			}
+		}
+		if strings.Join(got, ",") != strings.Join(rd.want, ",") {
+			t.Errorf("%s with story %q was told of %v, want %v", rd.r.Agent, rd.story, got, rd.want)
+		}
+	}
+	if again := catchUp(readers[0]); len(again) != 0 {
+		t.Errorf("told once: %+v", again)
 	}
 }

@@ -481,6 +481,14 @@ const Edited = "edited"
 // other's: Cause is the other story, To the paths the claim gained (I-0059).
 const Overlapped = "overlapped"
 
+// Synced is the kind of the change to a story in progress when the main
+// branch's head moved by paths its branch changes and flai serve synced its
+// branch, or did not (ADR-0401 §4): Cause is main's new head, To the paths,
+// comma separated, and the summary says what landed and what the sync did.
+// It is news to the story's own agent and to readers with no story of their
+// own, never to another story's agent.
+const Synced = "synced"
+
 // Message is the kind, and the type, of the change that a message came to the
 // agent's story from the other story of a conversation, a new conversation or
 // a reply (S-0331): ID and Title are the conversation's, Cause the sender's
@@ -600,6 +608,16 @@ func CatchUp(repo *workitem.Repo, r Reader, story string, operator bool, now tim
 			summary = describeGrown(c, o.Grew, o.Reached)
 		}
 		noticed(Event{Change: c, Summary: summary})
+	}
+	// What flai serve's sync of a story in progress did as main's head moved
+	// by paths its branch changes (ADR-0401 §4): news to the story's agent,
+	// beside the overlapped change, and never to another story's.
+	for _, s := range itemedit.SyncNotices(repo) {
+		if own != "" && workitem.CanonicalID(s.ID) != workitem.CanonicalID(own) {
+			continue
+		}
+		c := workitem.Change{ID: s.ID, Type: workitem.Story, Title: s.Title, Kind: Synced, To: strings.Join(s.Paths, ","), By: s.By, Cause: s.Head, At: s.At}
+		noticed(Event{Change: c, Summary: s.Summary()})
 	}
 	// Messages to the agent's story (S-0331): one change for each open
 	// conversation whose newest entry by the other story is news, so that a

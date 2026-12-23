@@ -264,3 +264,112 @@ func Overlaps(repo *workitem.Repo) []Overlap {
 	warnUnread(path, err)
 	return all
 }
+
+// A SyncNotice tells a story in progress that the main branch's head moved
+// by paths its branch changes, and what flai serve's sync of its branch did
+// about it (ADR-0401 §4): rebased it cleanly onto a commit, stopped on
+// conflicts it aborted, so that no rebase waits under the working agent, or
+// did not run, and why. It is a log of its own beside the overlap notices,
+// not in it: a cut of a log keeps only the lines its own kind accepts, so a
+// cut of overlaps.jsonl would drop it, and one of its own the overlaps.
+type SyncNotice struct {
+	At    string `json:"at"`
+	By    string `json:"by"`    // who synced: flai, for flai serve
+	ID    string `json:"id"`    // the story in progress told
+	Title string `json:"title"` // its title
+	Main  string `json:"main"`  // the main branch
+	Head  string `json:"head"`  // the commit main's head moved to
+	// Landed are the stories that the commits main brought in name, as their
+	// subjects' [S-nnnn] tags do, in main's order, newest first.
+	Landed []string `json:"landed,omitempty"`
+	// Paths are what main brought in that the story's branch changes too, or,
+	// with a passing flai verify, that overlap its change set.
+	Paths   []string `json:"paths"`
+	Outcome string   `json:"outcome"`        // SyncClean, SyncStopped, or SyncNotRun
+	Onto    string   `json:"onto,omitempty"` // with SyncClean, the commit of main the branch is now on
+	// Conflicts are, with SyncStopped, the paths the rebase stopped on.
+	Conflicts []string `json:"conflicts,omitempty"`
+	// Why is, with SyncNotRun, why the sync did not run or what refused it;
+	// with SyncStopped, set only when the rebase could not be aborted, and
+	// then says so.
+	Why string `json:"why,omitempty"`
+}
+
+// The outcomes of a SyncNotice.
+const (
+	// SyncClean: the branch was rebased cleanly onto main.
+	SyncClean = "synced"
+	// SyncStopped: the rebase stopped on conflicts and was aborted.
+	SyncStopped = "stopped"
+	// SyncNotRun: the sync did not run, or refused, and the story is synced
+	// at its agent's next task_done or flai stream sync.
+	SyncNotRun = "not-run"
+)
+
+// SyncNoticesPath is where the sync notices of a repository are.
+func SyncNoticesPath(repo *workitem.Repo) string {
+	return filepath.Join(repo.CacheDir(), "syncs.jsonl")
+}
+
+// RecordSync appends a sync notice. A failure is logged at warn, as for
+// edits: the sync happened, or did not, and git has what it did.
+func RecordSync(repo *workitem.Repo, s SyncNotice) {
+	path := SyncNoticesPath(repo)
+	warnUnwritten(path, appendKept(path, s, validSync))
+}
+
+// validSync is whether s names a story, when, main's head, and an outcome
+// this flai knows.
+func validSync(s SyncNotice) bool {
+	switch s.Outcome {
+	case SyncClean, SyncStopped, SyncNotRun:
+		return s.ID != "" && s.At != "" && s.Head != ""
+	}
+	return false
+}
+
+// SyncNotices returns every sync notice kept, oldest first.
+func SyncNotices(repo *workitem.Repo) []SyncNotice {
+	path := SyncNoticesPath(repo)
+	all, err := readKept(path, validSync)
+	warnUnread(path, err)
+	return all
+}
+
+// Summary says the notice in words, for the story's agent: what landed on
+// main and what the sync did, and what is left for the agent to do.
+func (s SyncNotice) Summary() string {
+	head := s.Head
+	if len(head) > 12 {
+		head = head[:12]
+	}
+	main := s.Main
+	if main == "" {
+		main = "the main branch"
+	}
+	landed := ""
+	if len(s.Landed) > 0 {
+		landed = " with " + workitem.Shorten(s.Landed, 5)
+	}
+	what := fmt.Sprintf("%s moved to %s%s and changed %s, which %s %s changes too", main, head, landed, workitem.Shorten(s.Paths, 10), s.ID, s.Title)
+	if len(s.Paths) == 0 {
+		what = fmt.Sprintf("%s moved to %s%s, which %s %s must be rebased onto", main, head, landed, s.ID, s.Title)
+	}
+	switch s.Outcome {
+	case SyncClean:
+		onto := s.Onto
+		if len(onto) > 12 {
+			onto = onto[:12]
+		}
+		if onto == "" {
+			onto = head
+		}
+		return fmt.Sprintf("%s: flai synced %s cleanly onto %s. Run the tests before you go on", what, s.ID, onto)
+	case SyncStopped:
+		if s.Why != "" {
+			return fmt.Sprintf("%s: flai's sync of %s stopped on conflicts in %s, and %s. Settle it, then run flai stream sync %s", what, s.ID, workitem.Shorten(s.Conflicts, 10), s.Why, s.ID)
+		}
+		return fmt.Sprintf("%s: flai's sync of %s stopped on conflicts in %s and flai aborted it, so the branch is as it was. Your next task_done or flai stream sync %s meets the same stop", what, s.ID, workitem.Shorten(s.Conflicts, 10), s.ID)
+	}
+	return fmt.Sprintf("%s: flai did not sync %s, as %s. Your next task_done or flai stream sync %s syncs it", what, s.ID, s.Why, s.ID)
+}

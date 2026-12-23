@@ -1277,10 +1277,11 @@ func (s *server) snapshot() map[string]string {
 }
 
 // noticeLogs are the logs under .flai-cache whose lines arrive as events:
-// edits (S-0085), overlaps at acceptance (S-0132), and the events flai serve
+// edits (S-0085), overlaps at acceptance (S-0132), flai serve's syncs of
+// stories in progress as main moved (ADR-0401 §4), and the events flai serve
 // and flai accept log, planned, ready-empty, release-due, and agent (ADR-0211).
 func noticeLogs(repo *workitem.Repo) []string {
-	return []string{itemedit.NoticesPath(repo), itemedit.OverlapsPath(repo), inbox.EventsPath(repo)}
+	return []string{itemedit.NoticesPath(repo), itemedit.OverlapsPath(repo), itemedit.SyncNoticesPath(repo), inbox.EventsPath(repo)}
 }
 
 func diff(before, after map[string]string) []string {

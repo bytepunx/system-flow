@@ -1208,6 +1208,53 @@ func TestAnOverlapAtAcceptanceReachesTheAgent(t *testing.T) {
 	}
 }
 
+// ADR-0401 §4: flai serve's sync notice on the agent's story reaches it in
+// its inbox as a change of kind synced, and wakes wait_for_events, the log
+// not shown to it as a path.
+func TestASyncNoticeReachesTheAgentAndWakesWaitForEvents(t *testing.T) {
+	t.Parallel()
+	f := setupWith(t, holdLong)
+	if out, _ := f.call(t, "inbox", map[string]any{}); out == nil {
+		t.Fatal("first look")
+	}
+	at := f.clock.Add(30 * time.Second)
+	*f.clock = f.clock.Add(time.Minute)
+	n := itemedit.SyncNotice{At: at.Format(workitem.TimeFormat), By: "flai", ID: f.story.ID, Title: "Open", Main: "main", Head: "0123456789abcdef",
+		Paths: []string{"flai/cmd/a.go"}, Outcome: itemedit.SyncNotRun, Why: "its worktree has uncommitted changes: notes.txt"}
+	itemedit.RecordSync(f.repo, n)
+	out, _ := f.call(t, "inbox", map[string]any{})
+	changes := out["changes"].([]any)
+	if len(changes) != 1 {
+		t.Fatalf("one sync notice: %v", changes)
+	}
+	if c := changes[0].(map[string]any); c["kind"] != "synced" || c["id"] != f.story.ID || c["cause"] != n.Head || c["summary"] != n.Summary() {
+		t.Errorf("the change: %v", c)
+	}
+
+	*f.clock = f.clock.Add(time.Minute)
+	done := f.callHeld(t, "wait_for_events", map[string]any{"timeout_seconds": heldSeconds})
+	n.At, n.Head, n.Outcome, n.Why, n.Onto = f.clock.Format(workitem.TimeFormat), "fedcba9876543210", itemedit.SyncClean, "", "fedcba9876543210"
+	itemedit.RecordSync(f.repo, n)
+	select {
+	case a := <-done:
+		w := a.out
+		if a.failed != "" {
+			t.Fatalf("wait_for_events: %s", a.failed)
+		}
+		events := w["events"].([]any)
+		if w["timed_out"] == true || len(events) != 1 || events[0].(map[string]any)["cause"] != "fedcba9876543210" {
+			t.Errorf("wait: %v", w)
+		}
+		for _, p := range w["changed"].([]any) {
+			if strings.Contains(p.(string), ".flai-cache") {
+				t.Errorf("the log wakes the agent and is not shown to it as a path: %v", w["changed"])
+			}
+		}
+	case <-time.After(heldWait + 10*time.Second):
+		t.Fatal("wait_for_events never returned")
+	}
+}
+
 // ADR-0211 §4: an event flai serve or flai accept appends to the log wakes a
 // waiting agent, arrives with its fields, and the log is not shown to it as a
 // path.

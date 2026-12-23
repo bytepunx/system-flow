@@ -217,3 +217,54 @@ func TestOverlapsReadOldAndGrownNotices(t *testing.T) {
 		t.Errorf("a grown notice names no acceptance, so an older flai passes over it: %s", lines[len(lines)-1])
 	}
 }
+
+// ADR-0401 §4: a sync notice is a log of its own, read back as written; one
+// with an outcome this flai does not know, or no head, is not read; and its
+// summary says what landed and what the sync did, for each outcome.
+func TestSyncNoticesAreALogOfTheirOwnAndSayWhatTheSyncDid(t *testing.T) {
+	root := t.TempDir()
+	_ = os.WriteFile(filepath.Join(root, "system-flow.yaml"), []byte("version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n"), 0o644)
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if SyncNoticesPath(repo) == OverlapsPath(repo) || SyncNoticesPath(repo) == NoticesPath(repo) {
+		t.Fatal("a log of its own")
+	}
+	base := SyncNotice{At: "2026-12-23T04:00:00Z", By: "flai", ID: "S-0002", Title: "Open", Main: "main", Head: "0123456789abcdef", Landed: []string{"S-0001"}, Paths: []string{"ci.yml", "docs/a.md"}}
+	clean, stopped, notRun := base, base, base
+	clean.Outcome, clean.Onto = SyncClean, "0123456789abcdef"
+	stopped.Outcome, stopped.Conflicts = SyncStopped, []string{"ci.yml"}
+	notRun.Outcome, notRun.Why = SyncNotRun, "its worktree has uncommitted changes: notes.txt"
+	for _, s := range []SyncNotice{clean, stopped, notRun} {
+		RecordSync(repo, s)
+	}
+	RecordSync(repo, SyncNotice{At: "2026-12-23T04:00:01Z", ID: "S-0003", Head: "abc", Outcome: "rebased"})
+	RecordSync(repo, SyncNotice{At: "2026-12-23T04:00:01Z", ID: "S-0003", Outcome: SyncClean})
+	got := SyncNotices(repo)
+	if len(got) != 3 || got[0].Outcome != SyncClean || got[1].Conflicts[0] != "ci.yml" || got[2].Why == "" || got[0].Landed[0] != "S-0001" {
+		t.Fatalf("read: %+v", got)
+	}
+	if Overlaps(repo) != nil || Notices(repo) != nil {
+		t.Errorf("a sync notice is neither an overlap nor an edit: %+v %+v", Overlaps(repo), Notices(repo))
+	}
+	for _, c := range []struct {
+		s    SyncNotice
+		want []string
+	}{
+		{clean, []string{"main moved to 0123456789ab with S-0001 and changed ci.yml, docs/a.md, which S-0002 Open changes too", "flai synced S-0002 cleanly onto 0123456789ab"}},
+		{stopped, []string{"stopped on conflicts in ci.yml and flai aborted it, so the branch is as it was", "flai stream sync S-0002 meets the same stop"}},
+		{notRun, []string{"flai did not sync S-0002, as its worktree has uncommitted changes: notes.txt", "syncs it"}},
+	} {
+		for _, w := range c.want {
+			if s := c.s.Summary(); !strings.Contains(s, w) {
+				t.Errorf("%s summary %q lacks %q", c.s.Outcome, s, w)
+			}
+		}
+	}
+	unaborted := stopped
+	unaborted.Why = "flai could not abort the rebase: boom, so it waits in the worktree"
+	if s := unaborted.Summary(); !strings.Contains(s, "and flai could not abort the rebase: boom") || strings.Contains(s, "as it was") {
+		t.Errorf("a rebase not aborted: %s", s)
+	}
+}
