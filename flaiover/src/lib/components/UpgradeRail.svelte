@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import type { UpgradeFileStatus } from '$lib/upgrade';
+	import type { MergeSides, UpgradeFileStatus } from '$lib/upgrade';
 
 	type Folder = { kind: 'dir'; name: string; path: string; children: Entry[]; pending: number };
 	type Leaf = { kind: 'file'; name: string; path: string; file: UpgradeFileStatus };
@@ -46,7 +46,9 @@
 	// file explorer shows them, folders collapsible, each file with its approval, pending or approved,
 	// in words and an icon, and an icon per class of line it holds, each named by its class's label so
 	// colour is never the only signal. A file whose blocks are all settled says so under its name, in
-	// words and the settled icon. The file in view is current; choosing a file calls onselect.
+	// words and the settled icon. The file in view is current; choosing a file calls onselect. Its
+	// words name the merge's sides as sides does: a template upgrade's by default, or a story's
+	// rebase merge's (S-1028).
 	import type { LucideIcon } from '@lucide/svelte';
 	import CheckCheckIcon from '@lucide/svelte/icons/check-check';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
@@ -54,6 +56,7 @@
 	import CircleDashedIcon from '@lucide/svelte/icons/circle-dashed';
 	import {
 		CLASS_LOOK,
+		TEMPLATE_SIDES,
 		allSettled,
 		approvalCounts,
 		fileClasses,
@@ -63,7 +66,8 @@
 	let {
 		files,
 		selected,
-		onselect
+		onselect,
+		sides = TEMPLATE_SIDES
 	}: {
 		/** The session's files with their approvals and counts, as upgrade.status lists them. */
 		files: UpgradeFileStatus[];
@@ -71,6 +75,8 @@
 		selected?: string;
 		/** Called with a file's path when the operator chooses it. */
 		onselect?: (path: string) => void;
+		/** The words that name the merge's two sides. */
+		sides?: MergeSides;
 	} = $props();
 
 	const entries = $derived(tree(files));
@@ -86,11 +92,7 @@
 	};
 </script>
 
-<nav
-	class="flex flex-col gap-2 text-sm"
-	aria-label="The upgrade's files"
-	data-testid="upgrade-rail"
->
+<nav class="flex flex-col gap-2 text-sm" aria-label={sides.files} data-testid="upgrade-rail">
 	<p class="flex flex-wrap gap-x-3 text-xs text-muted" data-testid="upgrade-rail-counts">
 		{#each APPROVALS as s (s)}
 			{@const Icon = STATUS[s].icon}
@@ -157,8 +159,8 @@
 								<span
 									class="inline-flex {look.text}"
 									role="img"
-									aria-label={look.label}
-									title={look.label}
+									aria-label={sides.classes[c]}
+									title={sides.classes[c]}
 									data-class={c}><look.icon class="size-3.5" aria-hidden="true" /></span
 								>
 							{/each}

@@ -3,11 +3,14 @@
 // named by the class's label, and its text in the class's colour. A run of a block's lines stays in
 // the file, in its kind's colour while the block is open and gold once settled, with the block
 // beneath it, whose actions reach onblock; a block no run holds stands at its place.
+// S-1028: it names the merge's sides as its sides prop does, a template upgrade's by default.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import {
 	CLASS_LOOK,
 	LINE_CLASSES,
+	STORY_SIDES,
+	TEMPLATE_SIDES,
 	type BlockKind,
 	type LineClass,
 	type UpgradeBlock,
@@ -162,7 +165,7 @@ describe('UpgradeFile (S-1020)', () => {
 			const l = CLASS_LOOK[i.dataset.legend as LineClass];
 			expect(i.querySelector('[data-swatch]')!.classList.contains(l.bg)).toBe(true);
 			expect(i.querySelector('svg')!.classList.contains(l.text)).toBe(true);
-			expect(i.textContent!.trim()).toBe(l.label);
+			expect(i.textContent!.trim()).toBe(TEMPLATE_SIDES.classes[i.dataset.legend as LineClass]);
 		}
 	});
 
@@ -193,8 +196,8 @@ describe('UpgradeFile (S-1020)', () => {
 			icon: cls,
 			iconColour: true,
 			role: 'img',
-			label: CLASS_LOOK[cls].label,
-			title: CLASS_LOOK[cls].label,
+			label: TEMPLATE_SIDES.classes[cls],
+			title: TEMPLATE_SIDES.classes[cls],
 			drawn: true,
 			text: 'a line',
 			textColour: true
@@ -217,8 +220,43 @@ describe('UpgradeFile (S-1020)', () => {
 		show({ file: MIXED });
 		const moved = lineAt(2)!.querySelector<HTMLElement>('[data-moved]')!;
 		expect(moved.textContent).toBe('moved');
-		expect(moved.title).toMatch(/^Moved: /);
+		expect(moved.title).toBe(
+			'Moved: the project holds this template line at another place; it is shown where the new template has it'
+		);
 		expect(lineAt(1)!.querySelector('[data-moved]')).toBeNull();
+	});
+
+	it("names a story's sides in the legend, the lines, the moved mark, and the blocks, in the same colours", () => {
+		show({ file: MIXED, sides: STORY_SIDES });
+		const legend = [...document.querySelectorAll<HTMLElement>('[data-legend]')];
+		expect(legend.map((i) => i.textContent!.trim())).toEqual([
+			'From main, unchanged by the story',
+			"The story's, kept",
+			"The story's, dropped by the merge",
+			"Main's, dropped by the merge",
+			'A conflict no one has settled',
+			'In a block that has a decision'
+		]);
+		for (const i of legend) {
+			const l = CLASS_LOOK[i.dataset.legend as LineClass];
+			expect(i.querySelector('[data-swatch]')!.classList.contains(l.bg)).toBe(true);
+		}
+		expect(look(lineAt(1)!)).toMatchObject({
+			class: 'template',
+			border: true,
+			icon: 'template',
+			label: 'From main, unchanged by the story',
+			title: 'From main, unchanged by the story'
+		});
+		expect(look(lineAt(3)!).label).toBe("The story's, kept");
+		expect(lineAt(2)!.querySelector<HTMLElement>('[data-moved]')!.title).toBe(STORY_SIDES.moved);
+		const title = (id: number) => blockOf(id)!.querySelector('[data-kind-title]')!.textContent;
+		expect(title(2)).toBe("The story's lines the merge dropped");
+		expect(title(3)).toBe("Main's lines the merge dropped");
+		const labels = [...blockOf(1)!.querySelectorAll('[data-version-label]')].map(
+			(l) => l.textContent
+		);
+		expect(labels).toEqual(['Base, as main and the story last shared it', "Main's", "The story's"]);
 	});
 
 	it('draws each block beneath its run of lines, or where it was dropped', () => {

@@ -420,6 +420,135 @@
           "stale": []
         }
       }
+    },
+    {
+      "name": "A story's rebase merge: main's lines, the story's, a moved line, and a conflict",
+      "width": 760,
+      "props": {
+        "file": {
+          "path": "flai/internal/serve/serve.go",
+          "class": "conflict",
+          "status": "pending",
+          "counts": {
+            "template": 3,
+            "project": 1,
+            "conflict": 2
+          },
+          "block_counts": {
+            "open": 2,
+            "merged": 0
+          },
+          "blocks": [
+            {
+              "id": 1,
+              "kind": "conflict",
+              "after": 11,
+              "base": [
+                "func Serve(addr string) error {",
+                "\treturn http.ListenAndServe(addr, nil)"
+              ],
+              "template": [
+                "func Serve(ctx context.Context, addr string) error {",
+                "\tsrv := &http.Server{Addr: addr}"
+              ],
+              "project": [
+                "func Serve(addr string, log *slog.Logger) error {",
+                "\treturn http.ListenAndServe(addr, logged(log))"
+              ],
+              "hash": "9c1e",
+              "decision": "open",
+              "conversation": [
+                {
+                  "author": "merger",
+                  "at": "2026-12-22T10:04:00Z",
+                  "text": "Main added a context and the story a logger; both can be kept, but main's server needs the story's handler. Which comes first?"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "kind": "project-dropped",
+              "after": 14,
+              "base": [],
+              "template": [],
+              "project": [
+                "\tlog.Info(\"serving\", \"addr\", addr)"
+              ],
+              "hash": "41ab",
+              "decision": "open",
+              "conversation": []
+            }
+          ],
+          "stale": [],
+          "lines": [
+            {
+              "number": 10,
+              "text": "// Serve answers on addr until ctx ends.",
+              "class": "template"
+            },
+            {
+              "number": 11,
+              "text": "import \"log/slog\"",
+              "class": "template",
+              "moved": true
+            },
+            {
+              "number": 12,
+              "text": "func Serve(ctx context.Context, addr string) error {",
+              "class": "conflict",
+              "block": 1
+            },
+            {
+              "number": 13,
+              "text": "\tsrv := &http.Server{Addr: addr}",
+              "class": "conflict",
+              "block": 1
+            },
+            {
+              "number": 14,
+              "text": "\tdefer srv.Close()",
+              "class": "project"
+            },
+            {
+              "text": "\tlog.Info(\"serving\", \"addr\", addr)",
+              "class": "project-dropped",
+              "block": 2
+            },
+            {
+              "number": 15,
+              "text": "\treturn srv.ListenAndServe()",
+              "class": "template"
+            }
+          ]
+        },
+        "hostAction": "rebase-merge",
+        "sides": {
+          "classes": {
+            "template": "From main, unchanged by the story",
+            "project": "The story's, kept",
+            "project-dropped": "The story's, dropped by the merge",
+            "template-dropped": "Main's, dropped by the merge",
+            "conflict": "A conflict no one has settled",
+            "settled": "In a block that has a decision"
+          },
+          "kinds": {
+            "conflict": "Conflict: both sides changed this section",
+            "project-dropped": "The story's lines the merge dropped",
+            "template-dropped": "Main's lines the merge dropped"
+          },
+          "versions": {
+            "base": "Base, as main and the story last shared it",
+            "template": "Main's",
+            "project": "The story's"
+          },
+          "whose": {
+            "template": "main's",
+            "project": "the story's"
+          },
+          "files": "The merge's files",
+          "moved": "Moved: the story holds this line of main's at another place; it is shown where main has it"
+        }
+      }
     }
   ]
 }

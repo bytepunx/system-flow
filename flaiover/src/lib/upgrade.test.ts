@@ -8,8 +8,9 @@ import UserPenIcon from '@lucide/svelte/icons/user-pen';
 import {
 	CLASS_LOOK,
 	DECISION_TITLE,
-	KIND_TITLE,
 	LINE_CLASSES,
+	STORY_SIDES,
+	TEMPLATE_SIDES,
 	allApproved,
 	allSettled,
 	decided,
@@ -19,6 +20,7 @@ import {
 	blockClass,
 	fileClasses,
 	type BlockKind,
+	type MergeSides,
 	type UpgradeBlock,
 	type UpgradeFileStatus
 } from './upgrade';
@@ -62,10 +64,81 @@ describe('each class of line (ADR-0398 §3)', () => {
 			expect(look.text).toBe(`text-upgrade-${c}`);
 			expect(look.border).toBe(`border-upgrade-${c}`);
 			expect(look.bg).toBe(`bg-upgrade-${c}`);
-			expect(look.label).not.toBe('');
 		}
-		const labels = new Set(LINE_CLASSES.map((c) => CLASS_LOOK[c].label));
-		expect(labels.size).toBe(LINE_CLASSES.length);
+	});
+});
+
+describe('the words for the sides of a merge (S-1028)', () => {
+	const BOTH: [string, MergeSides][] = [
+		['a template upgrade', TEMPLATE_SIDES],
+		["a story's rebase merge", STORY_SIDES]
+	];
+	/** Every word a side's labels hold. */
+	const wordsOf = (s: MergeSides) => [
+		...Object.values(s.classes),
+		...Object.values(s.kinds),
+		...Object.values(s.versions),
+		...Object.values(s.whose),
+		s.files,
+		s.moved
+	];
+
+	it.each(BOTH)('names each class of line, kind, and version for %s, each its own', (_, sides) => {
+		const classes = LINE_CLASSES.map((c) => sides.classes[c]);
+		expect(new Set(classes).size).toBe(LINE_CLASSES.length);
+		expect(Object.keys(sides.kinds).sort()).toEqual([
+			'conflict',
+			'project-dropped',
+			'template-dropped'
+		]);
+		expect(Object.keys(sides.versions)).toEqual(['base', 'template', 'project']);
+		for (const w of wordsOf(sides)) expect(w).not.toBe('');
+	});
+
+	it("names a template upgrade's sides the new template and the project, as the Upgrade page does", () => {
+		expect(TEMPLATE_SIDES.classes).toEqual({
+			template: 'From the new template, unchanged by the project',
+			project: "The project's, kept",
+			'project-dropped': "The project's, dropped by the merge",
+			'template-dropped': "The new template's, dropped by the merge",
+			conflict: 'A conflict no one has settled',
+			settled: 'In a block that has a decision'
+		});
+		expect(TEMPLATE_SIDES.kinds).toEqual({
+			conflict: 'Conflict: both sides changed this section',
+			'project-dropped': "The project's lines the merge dropped",
+			'template-dropped': "The new template's lines the merge dropped"
+		});
+		expect(TEMPLATE_SIDES.versions).toEqual({
+			base: 'Base, as the template was',
+			template: "The new template's",
+			project: "The project's"
+		});
+		expect(TEMPLATE_SIDES.files).toBe("The upgrade's files");
+	});
+
+	it("names a story's sides main, on the template side, and the story, on the project side (ADR-0400 §2)", () => {
+		expect(STORY_SIDES.classes).toEqual({
+			template: 'From main, unchanged by the story',
+			project: "The story's, kept",
+			'project-dropped': "The story's, dropped by the merge",
+			'template-dropped': "Main's, dropped by the merge",
+			conflict: 'A conflict no one has settled',
+			settled: 'In a block that has a decision'
+		});
+		expect(STORY_SIDES.kinds).toEqual({
+			conflict: 'Conflict: both sides changed this section',
+			'project-dropped': "The story's lines the merge dropped",
+			'template-dropped': "Main's lines the merge dropped"
+		});
+		expect(STORY_SIDES.versions).toEqual({
+			base: 'Base, as main and the story last shared it',
+			template: "Main's",
+			project: "The story's"
+		});
+		expect(STORY_SIDES.whose).toEqual({ template: "main's", project: "the story's" });
+		expect(STORY_SIDES.files).toBe("The merge's files");
+		for (const w of wordsOf(STORY_SIDES)) expect(w).not.toMatch(/template|project/i);
 	});
 });
 
@@ -118,6 +191,21 @@ describe('blockChoices (S-1022)', () => {
 		expect(restore('project-dropped')).toContain("the project's");
 		expect(restore('conflict')).toContain("the project's");
 		for (const k of KINDS) for (const c of blockChoices(k)) expect(c.hint).not.toBe('');
+	});
+
+	it('names whose lines Restore original puts back as the sides given name them, the actions unchanged', () => {
+		const restore = (k: BlockKind) => blockChoices(k, STORY_SIDES)[0].hint;
+		expect(restore('template-dropped')).toBe(
+			"Put main's lines back in the file, settling the block"
+		);
+		expect(restore('project-dropped')).toContain("the story's");
+		expect(restore('conflict')).toContain("the story's");
+		for (const k of KINDS) {
+			const story = blockChoices(k, STORY_SIDES);
+			expect(story.map((c) => [c.action, c.label])).toEqual(
+				blockChoices(k).map((c) => [c.action, c.label])
+			);
+		}
 	});
 });
 
@@ -181,12 +269,7 @@ describe('allSettled (S-1022)', () => {
 });
 
 describe('a block in words (S-1022)', () => {
-	it('names each kind and each decision', () => {
-		expect(Object.keys(KIND_TITLE).sort()).toEqual([
-			'conflict',
-			'project-dropped',
-			'template-dropped'
-		]);
+	it('names each decision', () => {
 		expect(DECISION_TITLE).toEqual({
 			open: 'Open',
 			merged: 'Merged',

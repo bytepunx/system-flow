@@ -1,6 +1,12 @@
 <script module lang="ts">
-	import type { BlockAction, BlockDecision, UpgradeBlock } from '$lib/upgrade';
-	import { KIND_TITLE, decided } from '$lib/upgrade';
+	import type {
+		BlockAction,
+		BlockDecision,
+		BlockVersion,
+		MergeSides,
+		UpgradeBlock
+	} from '$lib/upgrade';
+	import { decided } from '$lib/upgrade';
 
 	// What a button says while its write runs.
 	const RUNNING: Record<BlockAction, string> = {
@@ -9,14 +15,8 @@
 		say: 'Sending…'
 	};
 
-	// The three versions a block came from, in the order shown, each with its label.
-	function versions(b: UpgradeBlock): { key: string; label: string; lines: string[] }[] {
-		return [
-			{ key: 'base', label: 'Base, as the template was', lines: b.base },
-			{ key: 'template', label: "The new template's", lines: b.template },
-			{ key: 'project', label: "The project's", lines: b.project }
-		];
-	}
+	// The three versions a block came from, in the order shown.
+	const VERSIONS: readonly BlockVersion[] = ['base', 'template', 'project'];
 
 	// The operator's choice of fold, with the decision the block had when it was made.
 	type Fold = { open: boolean; under: BlockDecision };
@@ -27,21 +27,24 @@
 	// header button that folds it, showing its class's icon, its number, its kind, and its decision
 	// with who made it, in its class's colour, gold once settled; unfolded, the merger's note, the
 	// three versions it came from, the actions blockChoices gives its kind, and its conversation
-	// with the merger, which Discuss shows. It starts unfolded while open and folded once settled;
-	// the operator's own toggle holds until the block goes from open to settled, which folds it.
+	// with the merger, which Discuss shows. Its words name the merge's sides as sides does: a
+	// template upgrade's by default, or a story's rebase merge's (S-1028). It starts unfolded while
+	// open and folded once settled; the operator's own toggle holds until the block goes from open
+	// to settled, which folds it.
 	// The page owns the writes: an action calls onaction, every write button is disabled while one
 	// runs or the host action is off, and what onaction throws is shown word for word.
 	import { resolve } from '$app/paths';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import { localTime } from '$lib/localtime';
-	import { CLASS_LOOK, blockChoices, blockClass } from '$lib/upgrade';
+	import { CLASS_LOOK, TEMPLATE_SIDES, blockChoices, blockClass } from '$lib/upgrade';
 
 	let {
 		block,
 		onaction,
 		hostActionOn = true,
 		hostAction = 'template-upgrade',
-		busy = false
+		busy = false,
+		sides = TEMPLATE_SIDES
 	}: {
 		/** The block, as upgrade.file answers it; passed again after each read of the file. */
 		block: UpgradeBlock;
@@ -53,6 +56,8 @@
 		hostAction?: string;
 		/** Whether another write of the page is under way, disabling every write button. */
 		busy?: boolean;
+		/** The words that name the merge's two sides. */
+		sides?: MergeSides;
 	} = $props();
 
 	const uid = $props.id();
@@ -63,7 +68,9 @@
 
 	const cls = $derived(blockClass(block));
 	const look = $derived(CLASS_LOOK[cls]);
-	const choices = $derived(blockChoices(block.kind));
+	const label = $derived(sides.classes[cls]);
+	const kind = $derived(sides.kinds[block.kind]);
+	const choices = $derived(blockChoices(block.kind, sides));
 
 	// The fold follows the decision until the operator toggles it; a block going from open to
 	// settled folds again, whatever the operator chose while it was open.
@@ -105,7 +112,7 @@
 <div
 	class="rounded-sm border bg-raised font-sans text-xs {look.border}"
 	role="group"
-	aria-label="Block {block.id}: {KIND_TITLE[block.kind]}, {decided(block)}"
+	aria-label="Block {block.id}: {kind}, {decided(block)}"
 	data-testid="upgrade-block"
 	data-id={block.id}
 	data-kind={block.kind}
@@ -124,14 +131,14 @@
 		<span
 			class="flex shrink-0 items-center"
 			role="img"
-			aria-label={look.label}
-			title={look.label}
+			aria-label={label}
+			title={label}
 			data-icon={cls}
 		>
 			<look.icon class="size-3.5" aria-hidden="true" />
 		</span>
 		<span class="font-medium" data-number>Block {block.id}</span>
-		<span data-kind-title>{KIND_TITLE[block.kind]}</span>
+		<span data-kind-title>{kind}</span>
 		<span data-decided>{decided(block)}</span>
 	</button>
 
@@ -140,15 +147,16 @@
 			<p class="whitespace-pre-wrap text-ink-soft" data-note>{block.note}</p>
 		{/if}
 
-		{#each versions(block) as v (v.key)}
-			<section data-version={v.key}>
-				<h3 class="text-muted" data-version-label>{v.label}</h3>
-				{#if v.lines.length}
+		{#each VERSIONS as v (v)}
+			{@const lines = block[v]}
+			<section data-version={v}>
+				<h3 class="text-muted" data-version-label>{sides.versions[v]}</h3>
+				{#if lines.length}
 					<div
 						class="overflow-x-auto rounded-sm border border-line bg-surface px-2 py-1 font-mono leading-snug text-ink"
 						data-version-text
 					>
-						{#each v.lines as l, n (n)}
+						{#each lines as l, n (n)}
 							<div class="whitespace-pre" data-version-line>{l || ' '}</div>
 						{/each}
 					</div>

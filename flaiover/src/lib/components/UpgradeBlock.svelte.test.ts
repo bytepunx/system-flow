@@ -2,9 +2,16 @@
 // settled, gold; open, it shows the three versions it came from and the merger's note, the actions
 // its kind offers, disabled while the host action is off or a write runs, and, behind Discuss, its
 // conversation with the merger and a box to add to it. The page owns the writes, through onaction.
+// S-1028: it names the merge's sides as its sides prop does, a template upgrade's by default.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
-import { CLASS_LOOK, type BlockKind, type UpgradeBlock as Block } from '$lib/upgrade';
+import {
+	CLASS_LOOK,
+	STORY_SIDES,
+	TEMPLATE_SIDES,
+	type BlockKind,
+	type UpgradeBlock as Block
+} from '$lib/upgrade';
 import { localTime } from '$lib/localtime';
 import UpgradeBlock from './UpgradeBlock.svelte';
 
@@ -92,7 +99,7 @@ describe('UpgradeBlock (S-1022)', () => {
 		expect(toggle().classList.contains(look.text)).toBe(true);
 		const icon = toggle().querySelector<HTMLElement>('[role="img"]')!;
 		expect(icon.dataset.icon).toBe(kind);
-		expect(icon.getAttribute('aria-label')).toBe(look.label);
+		expect(icon.getAttribute('aria-label')).toBe(TEMPLATE_SIDES.classes[kind]);
 		expect(said('[data-number]')).toBe('Block 2');
 		expect(said('[data-kind-title]')).toBe(title);
 		expect(said('[data-decided]')).toBe('Open');
@@ -296,7 +303,7 @@ describe('UpgradeBlock (S-1022)', () => {
 		expect(root().classList.contains(CLASS_LOOK.settled.border)).toBe(true);
 		expect(toggle().classList.contains(CLASS_LOOK.settled.text)).toBe(true);
 		expect(toggle().querySelector('[role="img"]')!.getAttribute('aria-label')).toBe(
-			CLASS_LOOK.settled.label
+			'In a block that has a decision'
 		);
 		expect(said('[data-decided]')).toBe('Approved by alex');
 		expect(toggle().getAttribute('aria-expanded')).toBe('false');
@@ -327,5 +334,51 @@ describe('UpgradeBlock (S-1022)', () => {
 		props.block = { ...CONFLICT, decision: 'approved', by: 'alex' };
 		flushSync();
 		expect(body().hidden).toBe(false);
+	});
+
+	it.each<[BlockKind, string, string, string]>([
+		[
+			'conflict',
+			'Conflict: both sides changed this section',
+			'A conflict no one has settled',
+			"the story's"
+		],
+		[
+			'project-dropped',
+			"The story's lines the merge dropped",
+			"The story's, dropped by the merge",
+			"the story's"
+		],
+		['template-dropped', "Main's lines the merge dropped", "Main's, dropped by the merge", "main's"]
+	])("names a story's %s in its own words, same colour and icon", (kind, title, label, whose) => {
+		show({ block: block({ id: 4, kind }), sides: STORY_SIDES });
+		const look = CLASS_LOOK[kind];
+		expect(root().classList.contains(look.border)).toBe(true);
+		expect(toggle().classList.contains(look.text)).toBe(true);
+		const icon = toggle().querySelector<HTMLElement>('[role="img"]')!;
+		expect(icon.dataset.icon).toBe(kind);
+		expect(icon.getAttribute('aria-label')).toBe(label);
+		expect(icon.title).toBe(label);
+		expect(said('[data-kind-title]')).toBe(title);
+		expect(root().getAttribute('aria-label')).toBe(`Block 4: ${title}, Open`);
+		expect(action('restore').title).toBe(`Put ${whose} lines back in the file, settling the block`);
+		expect(buttons().map((b) => b.label)).toEqual([
+			'Restore original',
+			kind === 'conflict' ? 'Approve merge' : 'Approve erasure',
+			'Discuss'
+		]);
+	});
+
+	it("labels a story's three versions base, main's, and the story's", () => {
+		show({ block: CONFLICT, sides: STORY_SIDES });
+		const labels = [...root().querySelectorAll<HTMLElement>('[data-version]')].map((v) => [
+			v.dataset.version,
+			v.querySelector('[data-version-label]')!.textContent
+		]);
+		expect(labels).toEqual([
+			['base', 'Base, as main and the story last shared it'],
+			['template', "Main's"],
+			['project', "The story's"]
+		]);
 	});
 });

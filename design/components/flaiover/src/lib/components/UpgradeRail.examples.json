@@ -211,6 +211,85 @@
       "props": {
         "files": []
       }
+    },
+    {
+      "name": "A story's rebase merge: its conflicting files, in main's and the story's words",
+      "width": 320,
+      "props": {
+        "selected": "flai/internal/serve/serve.go",
+        "files": [
+          {
+            "path": "flai/internal/serve/serve.go",
+            "class": "conflict",
+            "status": "pending",
+            "counts": {
+              "template": 3,
+              "project": 1,
+              "conflict": 2
+            },
+            "block_counts": {
+              "open": 2,
+              "merged": 0
+            }
+          },
+          {
+            "path": "design/system/flai-cli.md",
+            "class": "conflict",
+            "status": "pending",
+            "counts": {
+              "template": 40,
+              "template-dropped": 2,
+              "settled": 3
+            },
+            "block_counts": {
+              "open": 1,
+              "merged": 1
+            }
+          },
+          {
+            "path": "flaiover/src/lib/merge.ts",
+            "class": "conflict",
+            "status": "approved",
+            "counts": {
+              "template": 12,
+              "project": 8,
+              "settled": 4
+            },
+            "block_counts": {
+              "open": 0,
+              "merged": 1
+            },
+            "approved_by": "alex",
+            "approved_at": "2026-12-22T10:12:00Z"
+          }
+        ],
+        "sides": {
+          "classes": {
+            "template": "From main, unchanged by the story",
+            "project": "The story's, kept",
+            "project-dropped": "The story's, dropped by the merge",
+            "template-dropped": "Main's, dropped by the merge",
+            "conflict": "A conflict no one has settled",
+            "settled": "In a block that has a decision"
+          },
+          "kinds": {
+            "conflict": "Conflict: both sides changed this section",
+            "project-dropped": "The story's lines the merge dropped",
+            "template-dropped": "Main's lines the merge dropped"
+          },
+          "versions": {
+            "base": "Base, as main and the story last shared it",
+            "template": "Main's",
+            "project": "The story's"
+          },
+          "whose": {
+            "template": "main's",
+            "project": "the story's"
+          },
+          "files": "The merge's files",
+          "moved": "Moved: the story holds this line of main's at another place; it is shown where main has it"
+        }
+      }
     }
   ]
 }

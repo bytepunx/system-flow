@@ -1,10 +1,17 @@
 // S-1020: the Template upgrade page's rail lists the session's files as a file explorer does, folders
 // first and collapsible, each file with its approval in words and an icon and an icon per class of
 // line it holds, named by the class's label; the file in view is current, choosing a file calls
-// onselect, and the counts of pending and approved files head it.
+// onselect, and the counts of pending and approved files head it. S-1028: it names the merge's
+// sides as its sides prop does, a template upgrade's by default.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
-import { CLASS_LOOK, LINE_CLASSES, type UpgradeFileStatus } from '$lib/upgrade';
+import {
+	CLASS_LOOK,
+	LINE_CLASSES,
+	STORY_SIDES,
+	TEMPLATE_SIDES,
+	type UpgradeFileStatus
+} from '$lib/upgrade';
 import UpgradeRail from './UpgradeRail.svelte';
 
 const file = (path: string, over: Partial<UpgradeFileStatus> = {}): UpgradeFileStatus => ({
@@ -132,17 +139,44 @@ describe('UpgradeRail (S-1020)', () => {
 		expect(classIcons('CLAUDE.md')).toEqual([
 			{
 				class: 'template',
-				label: CLASS_LOOK.template.label,
-				title: CLASS_LOOK.template.label,
+				label: 'From the new template, unchanged by the project',
+				title: 'From the new template, unchanged by the project',
 				role: 'img'
 			},
 			{
 				class: 'conflict',
-				label: CLASS_LOOK.conflict.label,
-				title: CLASS_LOOK.conflict.label,
+				label: 'A conflict no one has settled',
+				title: 'A conflict no one has settled',
 				role: 'img'
 			}
 		]);
+		expect(rail().getAttribute('aria-label')).toBe("The upgrade's files");
+	});
+
+	it("names a story's files and classes in main's and the story's words, in the same colours", () => {
+		show({
+			files: [file('x.md', { counts: { template: 1, project: 2, 'template-dropped': 1 } })],
+			sides: STORY_SIDES
+		});
+		expect(rail().getAttribute('aria-label')).toBe("The merge's files");
+		expect(classIcons('x.md')).toEqual([
+			{
+				class: 'template',
+				label: 'From main, unchanged by the story',
+				title: 'From main, unchanged by the story',
+				role: 'img'
+			},
+			{ class: 'project', label: "The story's, kept", title: "The story's, kept", role: 'img' },
+			{
+				class: 'template-dropped',
+				label: "Main's, dropped by the merge",
+				title: "Main's, dropped by the merge",
+				role: 'img'
+			}
+		]);
+		const icons = [...fileButton('x.md')!.querySelectorAll<HTMLElement>('[data-class]')];
+		for (const i of icons)
+			expect(i.classList).toContain(CLASS_LOOK[i.dataset.class as keyof typeof CLASS_LOOK].text);
 	});
 
 	it('has an icon, in its colour, for each of the six classes of line', () => {
@@ -154,7 +188,9 @@ describe('UpgradeRail (S-1020)', () => {
 		expect(icons.map((i) => i.dataset.class)).toEqual([...LINE_CLASSES]);
 		for (const i of icons) {
 			const look = CLASS_LOOK[i.dataset.class as keyof typeof CLASS_LOOK];
-			expect(i.getAttribute('aria-label')).toBe(look.label);
+			expect(i.getAttribute('aria-label')).toBe(
+				TEMPLATE_SIDES.classes[i.dataset.class as keyof typeof CLASS_LOOK]
+			);
 			expect(i.classList).toContain(look.text);
 			expect(i.querySelector('svg')).not.toBeNull();
 		}

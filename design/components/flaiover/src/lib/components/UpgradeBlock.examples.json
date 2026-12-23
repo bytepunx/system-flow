@@ -165,6 +165,65 @@
           "at": "2026-12-20T09:05:12Z"
         }
       }
+    },
+    {
+      "name": "A story's rebase merge: an open conflict between main and the story",
+      "width": 640,
+      "props": {
+        "block": {
+          "id": 1,
+          "kind": "conflict",
+          "after": 11,
+          "base": [
+            "func Serve(addr string) error {",
+            "\treturn http.ListenAndServe(addr, nil)"
+          ],
+          "template": [
+            "func Serve(ctx context.Context, addr string) error {",
+            "\tsrv := &http.Server{Addr: addr}"
+          ],
+          "project": [
+            "func Serve(addr string, log *slog.Logger) error {",
+            "\treturn http.ListenAndServe(addr, logged(log))"
+          ],
+          "hash": "9c1e",
+          "decision": "open",
+          "conversation": [
+            {
+              "author": "merger",
+              "at": "2026-12-22T10:04:00Z",
+              "text": "Main added a context and the story a logger; both can be kept, but main's server needs the story's handler. Which comes first?"
+            }
+          ]
+        },
+        "hostAction": "rebase-merge",
+        "sides": {
+          "classes": {
+            "template": "From main, unchanged by the story",
+            "project": "The story's, kept",
+            "project-dropped": "The story's, dropped by the merge",
+            "template-dropped": "Main's, dropped by the merge",
+            "conflict": "A conflict no one has settled",
+            "settled": "In a block that has a decision"
+          },
+          "kinds": {
+            "conflict": "Conflict: both sides changed this section",
+            "project-dropped": "The story's lines the merge dropped",
+            "template-dropped": "Main's lines the merge dropped"
+          },
+          "versions": {
+            "base": "Base, as main and the story last shared it",
+            "template": "Main's",
+            "project": "The story's"
+          },
+          "whose": {
+            "template": "main's",
+            "project": "the story's"
+          },
+          "files": "The merge's files",
+          "moved": "Moved: the story holds this line of main's at another place; it is shown where main has it"
+        }
+      }
     }
   ]
 }

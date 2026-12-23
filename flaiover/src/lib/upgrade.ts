@@ -3,6 +3,8 @@
 // with its colour token and its Lucide icon (ADR-0398 §3), and what the page derives from them:
 // whether Finish may be pressed, the counts of pending and approved files, the classes a file holds
 // and whether its blocks are all settled for the rail, and a block's kind and decision in words.
+// The words that name the merge's two sides are the caller's (S-1028): a template upgrade's, the new
+// template and the project, by default, or a story's rebase merge's, main and the story (ADR-0400 §2).
 // flai's Go types in flai/internal/upgrade and flai/internal/hostapi/upgrade.go
 // are the reference. Nothing here reads or writes.
 //
@@ -236,12 +238,16 @@ export type BlockActionChoice = { action: BlockAction; label: string; hint: stri
 /**
  * The actions a block of a kind offers, in the order shown: Restore original, which puts back the
  * project's lines of a conflict or a project-dropped block and the template's of a template-dropped
- * one; Approve erasure, or Approve merge for a conflict, which keeps the block as it is on disk; and
- * Discuss, which adds to its conversation with the merger. flai's upgrade.block takes all three on
- * every kind, and on a settled block again, so a decision can be changed.
+ * one, each side named as sides names it; Approve erasure, or Approve merge for a conflict, which
+ * keeps the block as it is on disk; and Discuss, which adds to its conversation with the merger.
+ * flai's upgrade.block takes all three on every kind, and on a settled block again, so a decision
+ * can be changed.
  */
-export function blockChoices(kind: BlockKind): BlockActionChoice[] {
-	const whose = kind === 'template-dropped' ? "the new template's" : "the project's";
+export function blockChoices(
+	kind: BlockKind,
+	sides: MergeSides = TEMPLATE_SIDES
+): BlockActionChoice[] {
+	const whose = kind === 'template-dropped' ? sides.whose.template : sides.whose.project;
 	const kept = kind === 'conflict' ? 'merge' : 'erasure';
 	return [
 		{
@@ -258,11 +264,82 @@ export function blockChoices(kind: BlockKind): BlockActionChoice[] {
 	];
 }
 
-/** Each block kind in words, as a block's heading and accessible name say it. */
-export const KIND_TITLE: Readonly<Record<BlockKind, string>> = {
-	conflict: 'Conflict: both sides changed this section',
-	'project-dropped': "The project's lines the merge dropped",
-	'template-dropped': "The new template's lines the merge dropped"
+/** The three versions a block came from, by their keys in the block. */
+export type BlockVersion = 'base' | 'template' | 'project';
+
+/**
+ * The words that name a three-way merge's two sides wherever the views say them: the template side,
+ * laid down first, and the project side, whose intent is carried over (ADR-0398 §2, ADR-0400 §2).
+ * Only words: each class keeps the colour and the icon CLASS_LOOK gives it.
+ */
+export type MergeSides = {
+	/** Each class of line in words, for its icon's accessible name and the legend. */
+	classes: Readonly<Record<LineClass, string>>;
+	/** Each block kind in words, as a block's heading and accessible name say it. */
+	kinds: Readonly<Record<BlockKind, string>>;
+	/** Each version a block came from, as its heading says it. */
+	versions: Readonly<Record<BlockVersion, string>>;
+	/** Whose lines each side's are, as Restore original's hint says it. */
+	whose: Readonly<Record<'template' | 'project', string>>;
+	/** What the rail's files are, as its accessible name says it. */
+	files: string;
+	/** What a moved line's mark says it is. */
+	moved: string;
+};
+
+/** A template upgrade's sides, the views' default: the new template and the project (ADR-0398). */
+export const TEMPLATE_SIDES: MergeSides = {
+	classes: {
+		template: 'From the new template, unchanged by the project',
+		project: "The project's, kept",
+		'project-dropped': "The project's, dropped by the merge",
+		'template-dropped': "The new template's, dropped by the merge",
+		conflict: 'A conflict no one has settled',
+		settled: 'In a block that has a decision'
+	},
+	kinds: {
+		conflict: 'Conflict: both sides changed this section',
+		'project-dropped': "The project's lines the merge dropped",
+		'template-dropped': "The new template's lines the merge dropped"
+	},
+	versions: {
+		base: 'Base, as the template was',
+		template: "The new template's",
+		project: "The project's"
+	},
+	whose: { template: "the new template's", project: "the project's" },
+	files: "The upgrade's files",
+	moved:
+		'Moved: the project holds this template line at another place; it is shown where the new template has it'
+};
+
+/**
+ * A story's rebase merge's sides (ADR-0400 §2): main, index stage 2, on the template side, and the
+ * story, stage 3, on the project side; the base is the common ancestor, stage 1.
+ */
+export const STORY_SIDES: MergeSides = {
+	classes: {
+		template: 'From main, unchanged by the story',
+		project: "The story's, kept",
+		'project-dropped': "The story's, dropped by the merge",
+		'template-dropped': "Main's, dropped by the merge",
+		conflict: 'A conflict no one has settled',
+		settled: 'In a block that has a decision'
+	},
+	kinds: {
+		conflict: 'Conflict: both sides changed this section',
+		'project-dropped': "The story's lines the merge dropped",
+		'template-dropped': "Main's lines the merge dropped"
+	},
+	versions: {
+		base: 'Base, as main and the story last shared it',
+		template: "Main's",
+		project: "The story's"
+	},
+	whose: { template: "main's", project: "the story's" },
+	files: "The merge's files",
+	moved:
+		"Moved: the story holds this line of main's at another place; it is shown where main has it"
 };
 
 /** Each block decision in words. */
@@ -278,7 +355,7 @@ export function decided(b: Pick<UpgradeBlock, 'decision' | 'by'>): string {
 	return b.by ? `${DECISION_TITLE[b.decision]} by ${b.by}` : DECISION_TITLE[b.decision];
 }
 
-/** How a class of line is shown: its token, its Tailwind classes, its icon, and what it means. */
+/** How a class of line is shown: its token, its Tailwind classes, and its icon; MergeSides says what it means. */
 export type ClassLook = {
 	/** The colour token's name, --color-<token> in routes/layout.css. */
 	token: string;
@@ -289,8 +366,6 @@ export type ClassLook = {
 	/** The colour as a fill, for a swatch. */
 	bg: string;
 	icon: LucideIcon;
-	/** What a line of the class is, for the icon's accessible name and the legend. */
-	label: string;
 };
 
 /** Each class of line's look, as ADR-0398 §3 fixes its colour and its icon. */
@@ -300,48 +375,42 @@ export const CLASS_LOOK: Readonly<Record<LineClass, ClassLook>> = {
 		text: 'text-upgrade-template',
 		border: 'border-upgrade-template',
 		bg: 'bg-upgrade-template',
-		icon: LayoutTemplateIcon,
-		label: 'From the new template, unchanged by the project'
+		icon: LayoutTemplateIcon
 	},
 	project: {
 		token: 'upgrade-project',
 		text: 'text-upgrade-project',
 		border: 'border-upgrade-project',
 		bg: 'bg-upgrade-project',
-		icon: UserPenIcon,
-		label: "The project's, kept"
+		icon: UserPenIcon
 	},
 	'project-dropped': {
 		token: 'upgrade-project-dropped',
 		text: 'text-upgrade-project-dropped',
 		border: 'border-upgrade-project-dropped',
 		bg: 'bg-upgrade-project-dropped',
-		icon: UserMinusIcon,
-		label: "The project's, dropped by the merge"
+		icon: UserMinusIcon
 	},
 	'template-dropped': {
 		token: 'upgrade-template-dropped',
 		text: 'text-upgrade-template-dropped',
 		border: 'border-upgrade-template-dropped',
 		bg: 'bg-upgrade-template-dropped',
-		icon: FileMinusIcon,
-		label: "The new template's, dropped by the merge"
+		icon: FileMinusIcon
 	},
 	conflict: {
 		token: 'upgrade-conflict',
 		text: 'text-upgrade-conflict',
 		border: 'border-upgrade-conflict',
 		bg: 'bg-upgrade-conflict',
-		icon: TriangleAlertIcon,
-		label: 'A conflict no one has settled'
+		icon: TriangleAlertIcon
 	},
 	settled: {
 		token: 'upgrade-settled',
 		text: 'text-upgrade-settled',
 		border: 'border-upgrade-settled',
 		bg: 'bg-upgrade-settled',
-		icon: CheckCheckIcon,
-		label: 'In a block that has a decision'
+		icon: CheckCheckIcon
 	}
 };
 

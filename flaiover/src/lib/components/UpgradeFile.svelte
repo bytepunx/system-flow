@@ -2,6 +2,7 @@
 	import type {
 		BlockAction,
 		LineClass,
+		MergeSides,
 		UpgradeBlock as Block,
 		UpgradeFile,
 		UpgradeLine
@@ -125,9 +126,6 @@
 			: `${n} recorded decisions no longer match a block of the file, and stand for none.`;
 	}
 
-	const MOVED =
-		'Moved: the project holds this template line at another place; it is shown where the new template has it';
-
 	// What a block's action says when the view was given no onblock to take it.
 	const UNHANDLED = 'This view takes no block actions.';
 </script>
@@ -140,13 +138,14 @@
 	// colour while the block is open and gold once settled, with the block's UpgradeBlock beneath
 	// it: its versions, its note, its actions, and its conversation; a block no run holds stands at
 	// its place. onblock takes a block's actions; actions renders the page's controls for the file,
-	// such as Accept, in its header.
+	// such as Accept, in its header. Its words, and its blocks', name the merge's sides as sides
+	// does: a template upgrade's by default, or a story's rebase merge's (S-1028).
 	import type { Snippet } from 'svelte';
 	import type { LucideIcon } from '@lucide/svelte';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import CircleDashedIcon from '@lucide/svelte/icons/circle-dashed';
 	import UpgradeBlock from '$lib/components/UpgradeBlock.svelte';
-	import { CLASS_LOOK, LINE_CLASSES, type FileApproval } from '$lib/upgrade';
+	import { CLASS_LOOK, LINE_CLASSES, TEMPLATE_SIDES, type FileApproval } from '$lib/upgrade';
 
 	let {
 		file,
@@ -154,7 +153,8 @@
 		onblock,
 		hostActionOn = true,
 		hostAction = 'template-upgrade',
-		busy = false
+		busy = false,
+		sides = TEMPLATE_SIDES
 	}: {
 		/** The file in view, as upgrade.file answers it. */
 		file: UpgradeFile;
@@ -168,6 +168,8 @@
 		hostAction?: string;
 		/** Whether a write of the page is under way, disabling every block's write buttons. */
 		busy?: boolean;
+		/** The words that name the merge's two sides. */
+		sides?: MergeSides;
 	} = $props();
 
 	const drawn = $derived(groups(rows(file)));
@@ -215,7 +217,7 @@
 			<li class="flex items-center gap-1" data-legend={c}>
 				<div class="size-2.5 shrink-0 rounded-sm {look.bg}" aria-hidden="true" data-swatch></div>
 				<look.icon class="size-3.5 shrink-0 {look.text}" aria-hidden="true" />
-				{look.label}
+				{sides.classes[c]}
 			</li>
 		{/each}
 	</ul>
@@ -249,6 +251,7 @@
 						{hostActionOn}
 						{hostAction}
 						{busy}
+						{sides}
 					/>
 				{/if}
 			{/each}
@@ -263,6 +266,7 @@
 {#snippet line(d: Drawn)}
 	{@const look = CLASS_LOOK[d.cls]}
 	{@const l = d.line}
+	{@const label = sides.classes[d.cls]}
 	<div
 		class="flex border-l-2 {look.border}"
 		data-line-class={d.cls}
@@ -275,15 +279,15 @@
 		<div
 			class="flex w-5 shrink-0 items-center justify-center {look.text}"
 			role="img"
-			aria-label={look.label}
-			title={look.label}
+			aria-label={label}
+			title={label}
 			data-icon={d.cls}
 		>
 			<look.icon class="size-3.5" aria-hidden="true" />
 		</div>
 		<div class="pr-2 whitespace-pre {look.text}" data-text>{l.text || ' '}</div>
 		{#if l.moved}
-			<div class="shrink-0 pr-2 font-sans text-muted" title={MOVED} data-moved>moved</div>
+			<div class="shrink-0 pr-2 font-sans text-muted" title={sides.moved} data-moved>moved</div>
 		{/if}
 	</div>
 {/snippet}
