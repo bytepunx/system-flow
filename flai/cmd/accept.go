@@ -732,6 +732,11 @@ func (a *app) acceptItem(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 			// every acceptance that lands here sends a stop back to the
 			// story's agent; the queue's landing keeps its own send back
 			// (ADR-0248)
+			if o.lane != "" {
+				// the lane's landing returns the story to review with the
+				// stop while the merger or its agent takes it (ADR-0401 §5)
+				return nil, a.returnLaneStop(repo, it, res.By, err, met)
+			}
 			if o.batch == "" {
 				return nil, a.sendBackUnsettled(repo, it, res.By, err, met)
 			}
@@ -937,98 +942,15 @@ type sentBack struct {
 	// Merge is the story's rebase merge the acceptance handed its stop to,
 	// which waits in the story's worktree for the merger (ADR-0400 §5).
 	Merge *storygit.MergeReport `json:"merge,omitempty"`
+	// Returned is the state before the validating lane that flai accept
+	// --lane returned the story to, SentBack false, its approval kept, while
+	// the merger or its agent has the stop (ADR-0401 §5); Thread is then its
+	// agent's thread for the stop, "" while the merger has it.
+	Returned string `json:"returned,omitempty"`
 }
 
 // Error is the send back's text.
 func (e *sentBack) Error() string { return e.Reason }
-
-// sendBackUnsettled answers the acceptance of story it, by by, after err
-// (ADR-0248). When err is the acceptance's own rebase of the story's branch,
-// stopped on conflicts the merge steps did not settle, it aborts the rebase,
-// which leaves the branch and the main branch as they were, moves the story
-// back to in-progress as flai with a reason naming the paths, and opens one
-// thread on it naming them and the branch, for flai serve to start its agent
-// on, and commits what the move and the thread wrote to the main checkout on
-// the main branch, by path, a commit that fails only warned of (S-0922); the
-// answer is a *sentBack saying so. While the merger can run, it does not
-// abort that rebase, which stopped in the story's worktree: it records the
-// stop as the story's rebase merge and leaves the rebase waiting there for
-// the merger, on the story's branch, and the reason and the thread say so,
-// in place of naming the abort (ADR-0400 §5); a stop it cannot record is
-// aborted as before. A rebase the sync found already in
-// progress in the worktree, which the acceptance did not start, is left as it
-// is and the story sent back the same way, for its agent to finish or abort:
-// no acceptance tells the operator to resolve one. When met, the conflict
-// log's line of the stop, repeats an earlier send back of the story over the
-// same paths with only flai's commits on the main branch between, the thread
-// asks the operator too (sendback.Escalate, S-0922). Any other err is
-// answered as it is.
-func (a *app) sendBackUnsettled(repo *workitem.Repo, it *workitem.Item, by string, err error, met *storygit.Conflict) error {
-	var stop *syncStopped
-	if !errors.As(err, &stop) || !stop.RebaseInProgress {
-		return err
-	}
-	branch, who, back := storyBranch(it.ID), acceptanceBy(it.ID, by), sendback.Target(repo.Flow(), it)
-	stopped := fmt.Sprintf("the rebase of %s onto %s stopped", branch, stop.Base)
-	if stop.Found {
-		stopped = fmt.Sprintf("a rebase of %s was already in progress in %s", branch, stop.Worktree)
-	}
-	if len(stop.Conflicts) > 0 {
-		stopped += " on conflicts in " + workitem.Shorten(stop.Conflicts, 10)
-	}
-	did := "it aborted the rebase"
-	var merge *upgrade.RebaseMerge
-	if !stop.Found {
-		merge = a.handAcceptStop(repo, it.ID, by, stop)
-	}
-	switch {
-	case stop.Found:
-		did = "it left that rebase as it found it"
-	case merge != nil:
-		did = fmt.Sprintf("the merger has the conflicts: %s; the rebase waits in %s", merge.Waits(), stop.Worktree)
-	default:
-		if aerr := storygit.AbortRebase(a.runner, repo.WorktreePath(it.ID), branch); aerr != nil {
-			return fmt.Errorf("%w; %s could not send %s back to %s, since %w", err, who, it.ID, back, aerr)
-		}
-	}
-	reason := fmt.Sprintf("%s, which %s cannot settle, so %s; its agent settles it in the worktree and syncs it with flai stream sync %s", stopped, who, did, it.ID)
-	if merge != nil {
-		reason = fmt.Sprintf("%s, which %s cannot settle, so %s; once every file is approved, its agent continues it with flai stream sync %s and closes out again (ADR-0400)", stopped, who, did, it.ID)
-	}
-	// what the send back writes is committed on the main branch, so that the
-	// agent's sync rebases onto what the next acceptance sees (S-0922)
-	writes := sendback.Begin(a.runner, repo, it.ID)
-	if _, merr := repo.Transition(it, back, storygit.SentBackAuthor, reason, a.now()); merr != nil {
-		return fmt.Errorf("%s, and %s could not move %s back to %s: %w; the operator moves it with flai move %s %s --reason %q", stopped, who, it.ID, back, merr, it.ID, back, reason)
-	}
-	th, terr := a.openSentBack(repo, it.ID, branch, who, stop, merge)
-	if terr != nil {
-		writes.Commit(a.logger(), it.Path)
-		return fmt.Errorf("%s was sent back to %s: %s, and %s; but its thread could not be opened: %w; tell its agent with flai thread new --on %s", it.ID, back, stopped, did, terr, it.ID)
-	}
-	a.logger().Info("story sent back from its acceptance", "component", "accept", "item", it.ID, "by", by, "branch", branch, "paths", stop.Conflicts, "found", stop.Found, "thread", th.ID)
-	// a stop the merger has is the merger's to settle, not the operator's
-	repeats := ""
-	if merge == nil {
-		repeats = a.escalateRepeat(repo, th.ID, met)
-	}
-	writes.Commit(a.logger(), it.Path, th.Path)
-	state := fmt.Sprintf("flai aborted the rebase, so %s and %s are as they were", branch, stop.Base)
-	if stop.Found {
-		state = fmt.Sprintf("flai left the rebase in %s as it found it", stop.Worktree)
-	}
-	sb := &sentBack{
-		ID: it.ID, SentBack: true, Branch: branch, Base: stop.Base, Conflicts: nonNil(stop.Conflicts), Thread: th.ID,
-		Reason: fmt.Sprintf("%s was sent back to %s: %s, which %s cannot settle; %s, and its agent resolves them on %s (ADR-0248)%s",
-			it.ID, back, stopped, who, state, th.ID, repeats),
-	}
-	if merge != nil {
-		sb.Merge = merge.Report(true)
-		sb.Reason = fmt.Sprintf("%s was sent back to %s: %s, which %s cannot settle; the merger has them: %s; the rebase waits in %s, and once every file is approved its agent continues it with flai stream sync %s and closes out again, told on %s (ADR-0400)",
-			it.ID, back, stopped, who, merge.Waits(), stop.Worktree, it.ID, th.ID)
-	}
-	return sb
-}
 
 // escalateRepeat asks the operator on the send back's thread id when met,
 // the conflict log's line of the acceptance's stop, repeats an earlier send

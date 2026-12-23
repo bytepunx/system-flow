@@ -53,8 +53,11 @@ import (
 // or a suite that failed and the kluster pass's for a deploy or checks that
 // failed, withdraws the story's approval, as the merge queue's send-back
 // dequeues the story (mergequeue.SendBack), and is journalled once
-// (laneSentBack). In each case the story leaves the lane at once, so that
-// the lane's next look has its room.
+// (laneSentBack). A rebase that stops on conflicts the merger or the story's
+// agent takes, in the state job or in flai accept --lane at the landing, is
+// no send-back: the story returns to review with the stop and keeps its
+// approval (laneBackToReview, ADR-0401 §5). In each case the story leaves
+// the lane at once, so that the lane's next look has its room.
 
 const (
 	// laneLandedMethod is the journal method of a story the lane landed,
@@ -429,24 +432,57 @@ func (p *verifyPass) laneLanded(repo *workitem.Repo, lane workflow.Lane, it *wor
 
 // laneLeftByAccept reports whether story it, whose landing on its state job
 // j flai accept refused with refusal, is no longer in the lane, read again
-// from the repository: flai accept sent it back itself, as it does when its
-// rebase stops on conflicts it cannot settle (S-1027). Such a story is not
-// returned to the state before the lane, which would undo the send-back;
-// its approval is withdrawn and the send-back journalled, as every send-back
-// out of the lane is (laneSentBack). A story that cannot be read again is
-// left where it is, logged once, and a later look tries again.
+// from the repository: flai accept moved it itself, as it does when its
+// rebase stops on conflicts. One it returned to the state before the lane,
+// as it does when the merger or the story's agent takes the conflicts
+// (ADR-0401 §5), keeps its approval, and the return is journalled
+// (laneBackToReview), so that the lane takes it again in its approval order
+// once the stop is settled. One it sent back, as it does when neither can
+// take them (S-1027), is not returned to the state before the lane, which
+// would undo the send-back; its approval is withdrawn and the send-back
+// journalled, as every send-back out of the lane is (laneSentBack). A story
+// that cannot be read again is left where it is, logged once, and a later
+// look tries again.
 func (p *verifyPass) laneLeftByAccept(repo *workitem.Repo, lane workflow.Lane, it *workitem.Item, j closeout.Job, refusal error) bool {
 	fresh, err := repo.Get(it.ID)
 	if err != nil {
 		p.landWaits(it.ID, landNotRun, j.ID, fmt.Sprintf("flai accept refused the landing (%v), and the story could not be read again to tell whether it sent the story back; a later look tries again", refusal), err)
 		return true
 	}
-	if _, in := laneOf(repo.Flow(), fresh.Status); in {
+	flow := repo.Flow()
+	if _, in := laneOf(flow, fresh.Status); in {
 		return false
 	}
 	p.landing.left(it.ID)
+	if s, ok := flow.State(fresh.Status); ok && s.Name == lane.Approve {
+		laneBackToReview(p.o, p.e, repo, it.ID, j.ID, metrics.CauseConflict, closeout.StepRebase, lane.State, s.Name, refusal.Error())
+		return true
+	}
 	laneSentBack(p.o, p.e, repo, it.ID, j.ID, metrics.CauseConflict, closeout.StepRebase, lane.State, fresh.Status, "", "")
 	return true
+}
+
+// laneBackToReview journals lane.returned once for story, which flai
+// returned from the validating lane from to to, the state before it, with
+// its approval kept, as its state job job's step step, or flai accept --lane
+// at the landing, stopped for cause, with has saying who has the stop: the
+// merger or the story's agent on its thread (ADR-0401 §5). By flai serve,
+// with o's host, as project e, its detail "<story> job <job> returned from
+// <from> to <to>, <approval> kept: cause=<cause> step=<step>: <has>", the
+// approval read from the merge queue's state, "approval by <by>" or "no
+// approval".
+func laneBackToReview(o Options, e Entry, repo *workitem.Repo, story, job, cause, step, from, to, has string) {
+	at := o.Now().UTC()
+	kept := "no approval"
+	if st, err := mergequeue.ReadState(repo.CacheDir()); err == nil {
+		if a, ok := st.EnqueuedAs(story); ok {
+			kept = "approval by " + a.By
+		}
+	}
+	recordLane(o, e, hostapi.Entry{At: at.Format(time.RFC3339), Method: laneReturnedMethod, By: queueAuthor, Outcome: "done",
+		Detail: fmt.Sprintf("%s job %s returned from %s to %s, %s kept: cause=%s step=%s: %s", story, job, from, to, kept, cause, step, has)})
+	o.Logger.Info("story returned from the validating lane with its rebase's stop; its approval is kept", "component", "serve", "root", e.Root, "key", e.Key,
+		"story", story, "job_id", job, "cause", cause, "step", step, "to", to, "approval", kept)
 }
 
 // laneReturn returns story it, whose landing on its state job j flai accept

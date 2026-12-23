@@ -896,3 +896,171 @@ func TestAnAcceptanceAbortsTheRebaseWhileTheMergerCannotRun(t *testing.T) {
 		t.Error("a merge was recorded while the merger cannot run")
 	}
 }
+
+// laneConflictLanding is laneProject with S-0001 approved by alex and its
+// branch changing assets/y.txt beside cli/feature.go, verified and passed by
+// its state job laneJob at that head, and main then changing assets/y.txt
+// otherwise: a path that selects no tier and is outside the change set the
+// verify recorded, so the landing's gate passes over main's move and its
+// rebase stops on it. It answers the main checkout, the story's worktree,
+// the branch's head, and main's head before the landing.
+func laneConflictLanding(t *testing.T) (root, wt, head, mainBefore string) {
+	t.Helper()
+	root, _ = laneProject(t, false)
+	wt = filepath.Join(root, ".flai-cache", "worktrees", "S-0001")
+	base := gitIn(t, root, "rev-parse", "main")
+	if err := os.MkdirAll(filepath.Join(wt, "assets"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(wt, "assets", "y.txt"), []byte("the story's\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, wt, "add", "-A")
+	gitIn(t, wt, "commit", "-q", "-m", "feat: [S-0001] y")
+	head = gitIn(t, root, "rev-parse", "story/S-0001")
+	storeS0001SuitesVerify(t, root, head, base, []string{"behavior", "integration"})
+	writeLaneJob(t, root, head, nil)
+	approveS0001(t, root, "alex", "", "")
+	mainBefore = commitOnMain(t, root, "assets/y.txt", "main's\n", "feat: main's y")
+	return root, wt, head, mainBefore
+}
+
+// laneConflictReturnedToReview fails t unless flai accept --lane, whose
+// rebase stopped on assets/y.txt, returned S-0001 from validating to review
+// as flai, saying has, kept its approval, left the rebase waiting in wt,
+// merged nothing, and committed what the return wrote on main alone.
+func laneConflictReturnedToReview(t *testing.T, root, wt, mainBefore, has string) {
+	t.Helper()
+	story, err := openProject(t, root).Get("S-0001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if last := story.Transitions[len(story.Transitions)-1]; story.Status != workitem.Review || last.By != "flai" {
+		t.Errorf("S-0001 is %s, last %+v; want it returned to review by flai", story.Status, last)
+	}
+	if want := "moved to review: the rebase of story/S-0001 onto main at its landing from validating stopped on conflicts in assets/y.txt, " + has; !strings.Contains(story.Body, want) {
+		t.Errorf("the return's reason must say %q:\n%s", want, story.Body)
+	}
+	if st := readQueueState(t, root); len(st.Enqueued) != 1 || st.Enqueued[0].Story != "S-0001" || st.Enqueued[0].By != "alex" || len(st.Outcomes) != 0 {
+		t.Errorf("the approval must be kept: %+v", st)
+	}
+	if !storygit.RebaseInProgress(execx.System{}, wt) {
+		t.Error("the rebase does not wait in the story's worktree")
+	}
+	if storygit.RebaseInProgress(execx.System{}, root) {
+		t.Error("the main checkout is left mid-rebase")
+	}
+	sentBackMergingNothing(t, root, mainBefore, "S-0001")
+}
+
+// ADR-0401 §5, S-1029 criterion 5: while the merger can run, flai accept
+// --lane whose rebase stops on a conflict records the stop as the story's
+// rebase merge, leaves the rebase waiting, and returns the story from the
+// lane to review with its approval kept, opening no thread; with --json it
+// is the refusal with sent_back false, returned review, and the merge.
+// Before S-1029 it sent the story back to in-progress.
+func TestALaneLandingHandsItsConflictToTheMergerAndReturnsTheStoryToReview(t *testing.T) {
+	t.Parallel()
+	root, wt, _, mainBefore := laneConflictLanding(t)
+	a := &app{configPath: configOf(t), cwd: root, clock: func() time.Time { return landedAt },
+		mergerCan: func(string) (bool, string) { return true, "" },
+		agentCan: func(string, string) (bool, string) {
+			t.Error("the story's agent was asked about while the merger can run")
+			return false, ""
+		}}
+	out, errOut, code := runWithApp(t, a, "accept", "S-0001", "--by", "alex", "--lane", laneJob, "--json")
+	if code != exitDocRefused {
+		t.Fatalf("the return exits %d: %d %s\n%s", exitDocRefused, code, errOut, out)
+	}
+	var res struct {
+		Refused sentBack `json:"refused"`
+	}
+	if err := json.Unmarshal([]byte(out), &res); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	r := res.Refused
+	if r.ID != "S-0001" || r.SentBack || r.Returned != workitem.Review || r.Merge == nil || r.Thread != "" || !reflect.DeepEqual(r.Conflicts, []string{"assets/y.txt"}) ||
+		!strings.Contains(r.Reason, "S-0001 was returned to review with its approval kept") {
+		t.Errorf("--json must say the story was returned with the merge: %+v", r)
+	}
+	m, err := upgrade.LoadRebase(root, "S-0001")
+	if err != nil || m.Worktree != wt || len(m.Files) != 1 || m.Files[0].Path != "assets/y.txt" {
+		t.Fatalf("the merge: %+v, %v", m, err)
+	}
+	laneConflictReturnedToReview(t, root, wt, mainBefore, "which the merger has: S-0001's rebase merge, round 1")
+	if all, err := threads.For(openProject(t, root), "S-0001"); err != nil || len(all) != 0 {
+		t.Errorf("threads: %+v, %v; want none", all, err)
+	}
+}
+
+// ADR-0401 §5, S-1029 criterion 5: while the merger cannot run and flai
+// serve can start the story's agent, flai accept --lane whose rebase stops
+// on a conflict leaves the rebase waiting for the agent, opens the story's
+// thread of its own for it, Rebase stopped: S-0001, which flai serve starts
+// the agent on, and returns the story to review with its approval kept.
+func TestALaneLandingLeavesItsConflictToTheAgentAndReturnsTheStoryToReview(t *testing.T) {
+	t.Parallel()
+	root, wt, _, mainBefore := laneConflictLanding(t)
+	asked := ""
+	a := &app{configPath: configOf(t), cwd: root, clock: func() time.Time { return landedAt },
+		mergerCan: func(string) (bool, string) { return false, "the rebase-merge host action is off" },
+		agentCan:  func(_, story string) (bool, string) { asked = story; return true, "" }}
+	_, errOut, code := runWithApp(t, a, "accept", "S-0001", "--by", "alex", "--lane", laneJob)
+	if code == 0 || !strings.Contains(errOut, "S-0001 was returned to review with its approval kept") {
+		t.Fatalf("the return: %d %s", code, errOut)
+	}
+	if asked != "S-0001" {
+		t.Errorf("the story's agent was asked about for %q, want S-0001", asked)
+	}
+	if _, err := upgrade.LoadRebase(root, "S-0001"); err == nil {
+		t.Error("a merge was recorded while the merger cannot run")
+	}
+	all, err := threads.For(openProject(t, root), "S-0001")
+	if err != nil || len(all) != 1 || !all[0].Open() || all[0].Title != "Rebase stopped: S-0001" || all[0].Opener() != "flai" {
+		t.Fatalf("threads: %+v, %v; want the story's own for its rebase's stop", all, err)
+	}
+	text := all[0].Entries()[0].Text
+	for _, want := range []string{"landing of S-0001 from the validating lane validating", "- `assets/y.txt`", "it stays in review", "This thread is for S-0001's agent",
+		"`flai stream sync S-0001`", "Do not move S-0001 to in-progress for the conflict alone"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the thread must say %q:\n%s", want, text)
+		}
+	}
+	laneConflictReturnedToReview(t, root, wt, mainBefore, "which the merger cannot take, so S-0001's agent settles them on "+all[0].ID+", Rebase stopped: S-0001")
+	if got := gitIn(t, root, "show", "--name-only", "--format=", "main"); !strings.Contains(got, all[0].Path[len(root)+1:]) {
+		t.Errorf("the return's commit does not hold the thread %s:\n%s", all[0].Path, got)
+	}
+}
+
+// ADR-0401 §5: while neither the merger can run nor the story's agent can be
+// started, flai accept --lane whose rebase stops on a conflict aborts it and
+// sends the story back to in-progress with the send back's thread, as before
+// S-1029.
+func TestALaneLandingSendsBackAConflictNeitherCanTake(t *testing.T) {
+	t.Parallel()
+	root, wt, head, mainBefore := laneConflictLanding(t)
+	a := &app{configPath: configOf(t), cwd: root, clock: func() time.Time { return landedAt },
+		mergerCan: func(string) (bool, string) { return false, "the rebase-merge host action is off" },
+		agentCan: func(string, string) (bool, string) {
+			return false, "the agent host action is off for this project: flai serve enable agent"
+		}}
+	_, errOut, code := runWithApp(t, a, "accept", "S-0001", "--by", "alex", "--lane", laneJob)
+	if code == 0 || !strings.Contains(errOut, "S-0001 was sent back to in-progress") || !strings.Contains(errOut, "flai aborted the rebase") {
+		t.Fatalf("the send back: %d %s", code, errOut)
+	}
+	if storygit.RebaseInProgress(execx.System{}, wt) || gitIn(t, wt, "rev-parse", "HEAD") != head {
+		t.Error("the rebase was not aborted back to the branch's head")
+	}
+	story, err := openProject(t, root).Get("S-0001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if story.Status != workitem.InProgress {
+		t.Errorf("S-0001 is %s, want it sent back to in-progress", story.Status)
+	}
+	all, err := threads.For(openProject(t, root), "S-0001")
+	if err != nil || len(all) != 1 || !strings.HasPrefix(all[0].Title, storygit.SentBackPrefix) {
+		t.Errorf("threads: %+v, %v; want the send back's alone", all, err)
+	}
+	sentBackMergingNothing(t, root, mainBefore, "S-0001")
+}

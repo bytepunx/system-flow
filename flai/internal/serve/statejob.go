@@ -16,6 +16,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
+	"github.com/bytepunx/system-flow/flai/internal/metrics"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -44,8 +45,11 @@ import (
 // S-nnnn.state.json and its output S-nnnn.state.log, apart from the
 // close-out's, and its progress lines are the state job's own and flai
 // verify's. A job that passes leaves the story in the state, but in the
-// validating lane, where flai serve lands it (lane_land.go); a rebase that
-// stops or a suite that fails sends it back as flai by the state's
+// validating lane, where flai serve lands it (lane_land.go); in the lane a
+// rebase that stops on conflicts the merger or the story's agent takes
+// returns the story to review with them, its approval kept (ADR-0401 §5);
+// any other rebase that stops, or a suite that fails, sends it back as flai
+// by the state's
 // send-back transition, with the send back's thread
 // (sendback.StateJobTitle) that flai serve starts its agent on, unless the
 // story left the state or entered it again meanwhile, or the state has no
@@ -224,7 +228,10 @@ func newStateJob(p *verifyPass, repo *workitem.Repo, it *workitem.Item, entry ti
 		stamp:        stamp, state: it.Status, entry: entry, agent: p.containerAgentOf(repo, story), item: it,
 	}
 	_, j.lane = laneOf(repo.Flow(), it.Status)
-	j.container = j.agent != nil
+	// only the validating lane's story goes back to review with its stop,
+	// which its agent may then settle (ADR-0401 §5); elsewhere the story is
+	// sent back with it (ADR-0400 §5)
+	j.container, j.noAgent = j.agent != nil, !j.lane
 	j.plan(repo, it, runs)
 	return j
 }
@@ -472,8 +479,9 @@ func (p *verifyPass) forgetState(story string) {
 
 // runRebase is the job's rebase step: this flai's flai stream sync of the
 // story in its worktree, a rebase that stops on conflicts aborted, or handed
-// to the merger while it can run (ADR-0400 §5), as the Rebase and resolve
-// job runs it.
+// to the merger while it can run (ADR-0400 §5), or, in the validating lane,
+// left for the story's agent while the merger cannot run and flai serve can
+// start the agent (ADR-0401 §5), as the Rebase and resolve job runs it.
 func (j *stateJob) runRebase(ctx context.Context, out io.Writer) (bool, string) {
 	if info, err := os.Stat(j.worktree); err != nil || !info.IsDir() {
 		return false, fmt.Sprintf("%s has no worktree at %s, so its branch cannot be rebased nor its suites run: open it with flai stream open %s", j.story, j.worktree, j.story)
@@ -487,6 +495,9 @@ func (j *stateJob) runRebase(ctx context.Context, out io.Writer) (bool, string) 
 		return true, fmt.Sprintf("rebased %s onto %s", branch, base)
 	case j.merge != nil:
 		return false, fmt.Sprintf("the rebase of %s onto %s stopped on conflicts in %s, which the merger has: %s; the rebase waits in the worktree", branch, base, workitem.Shorten(j.conflicts, 10), j.merge.Waits())
+	case j.toAgent:
+		return false, fmt.Sprintf("the rebase of %s onto %s stopped on conflicts in %s, which the merger cannot take, so %s's agent settles them on a thread of its own, %s; the rebase waits in the worktree",
+			branch, base, workitem.Shorten(j.conflicts, 10), j.story, rebaseStoppedTitle(j.story))
 	case len(j.conflicts) > 0 || j.waits != "":
 		state := "which flai aborted, so the branch is as it was"
 		if j.waits != "" {
@@ -747,11 +758,14 @@ func outputTail(said, story string, n int) string {
 // branch moved off the head its cluster step waited at, or as main moved by
 // paths that overlap the story while it ran in the validating lane
 // (endForRestart), moves nothing and opens no thread either: the next look
-// runs the entry again at the new head. A story sent back out of the
-// validating lane has its approval withdrawn and the send-back journalled,
-// with its cause (laneSentBack); one that passed there is landed by
-// runState once the job is recorded (landLane), and in any other state it
-// stays.
+// runs the entry again at the new head. In the validating lane a rebase
+// that stopped on conflicts the merger has, or the story's agent took, sends
+// nothing back: the story goes back to review with them, its approval kept
+// (backToReview, ADR-0401 §5), and is sent back only when neither could take
+// them. A story sent back out of the validating lane has its approval
+// withdrawn and the send-back journalled, with its cause (laneSentBack); one
+// that passed there is landed by runState once the job is recorded
+// (landLane), and in any other state it stays.
 func (j *stateJob) settle(repo *workitem.Repo, job *closeout.Job, failed int) {
 	p, story, state := j.p, j.story, j.state
 	if r := j.restart; r != nil && failed < 0 && j.moved == nil {
@@ -770,17 +784,22 @@ func (j *stateJob) settle(repo *workitem.Repo, job *closeout.Job, failed int) {
 		return
 	}
 	job.Conflicts = j.conflicts
-	s := j.steps[failed].StateStep
 	log := closeout.File(p.dir(), story, closeout.StateLogSuffix)
-	what := s.Label() + " failed"
-	if s.Kind == closeout.StateStepRebase && len(j.conflicts) > 0 {
-		what = "the rebase stopped on conflicts in " + workitem.Shorten(j.conflicts, 3)
-		if j.merge != nil {
-			what += ", which the merger has"
+	var s closeout.StateStep
+	var what, reason string
+	explain := func() {
+		s = j.steps[failed].StateStep
+		what = s.Label() + " failed"
+		if s.Kind == closeout.StateStepRebase && len(j.conflicts) > 0 {
+			what = "the rebase stopped on conflicts in " + workitem.Shorten(j.conflicts, 3)
+			if j.merge != nil {
+				what += ", which the merger has"
+			}
 		}
+		reason = fmt.Sprintf("state job %s on entering %s: %s: %s; its output is in %s", job.ID, state, what, s.Reason, log)
+		job.Outcome, job.Reason = closeout.OutcomeNotSentBack, reason
 	}
-	reason := fmt.Sprintf("state job %s on entering %s: %s: %s; its output is in %s", job.ID, state, what, s.Reason, log)
-	job.Outcome, job.Reason = closeout.OutcomeNotSentBack, reason
+	explain()
 	if s.Kind == closeout.StateStepKluster {
 		// the kluster pass sends the story back after its own failure, once,
 		// with its own thread, whether or not it has done so yet
@@ -805,6 +824,15 @@ func (j *stateJob) settle(repo *workitem.Repo, job *closeout.Job, failed int) {
 		job.Reason = fmt.Sprintf("%s is in %s since %s, no longer in the entry into %s of %s that the job ran for, so flai left it as it is: %s",
 			story, it.Status, it.EnteredAt().UTC().Format(time.RFC3339), state, job.Entry.Format(time.RFC3339), reason)
 		return
+	}
+	// ADR-0401 §5: the lane's rebase that stopped on conflicts the merger, or
+	// else the story's agent, took goes back to review with them; the
+	// send-back is the fallback, when neither could
+	if s.Kind == closeout.StateStepRebase && j.lane && (j.merge != nil || j.toAgent) {
+		if j.backToReview(repo, it, job, failed, log) {
+			return
+		}
+		explain()
 	}
 	t, ok := repo.Flow().SendBack(it.Type, state)
 	if !ok {
@@ -834,6 +862,64 @@ func (j *stateJob) settle(repo *workitem.Repo, job *closeout.Job, failed int) {
 	job.Thread = th.ID
 	p.o.Logger.Info("story sent back from its state job", "component", "serve", "root", p.e.Root, "story", story, "job_id", job.ID,
 		"state", state, "to", t.To, "stopped_at", job.StoppedAt, "paths", j.conflicts, "thread", th.ID)
+}
+
+// backToReview returns story it, whose state job job in the validating lane
+// stopped at its rebase, failed, on conflicts the job handed to the merger or
+// left for the story's agent, from the lane to the state before it, by the
+// workflow's move with no effect, as flai, its approval kept, and journals it
+// (laneBackToReview, ADR-0401 §5). For the agent it first opens the story's
+// thread of its own for the stop (openRebaseStopped), naming the paths, the
+// commit of main, and the job's log, log, which flai serve starts the agent
+// on. The story leaves the lane at once, so that the lane's next look has its
+// room; it waits in review, held from the lane until the stop is settled and
+// a close-out has passed at its head, and the lane takes it again in its
+// approval order (ADR-0394 choice 9). The job's outcome is stayed in review,
+// its reason naming the merge or the thread. It answers false, having
+// aborted the rebase, only when the agent's thread could not be opened, for
+// settle to send the story back as the fallback; a move the workflow
+// refuses is recorded with the move the operator makes, the stop left with
+// whoever has it.
+func (j *stateJob) backToReview(repo *workitem.Repo, it *workitem.Item, job *closeout.Job, failed int, log string) bool {
+	p, story, state := j.p, j.story, j.state
+	lane, _ := laneOf(repo.Flow(), state)
+	branch, base := storygit.Branch(story), j.base()
+	warn := func(msg string, err error) {
+		p.o.Logger.Warn(msg, "component", "serve", "root", p.e.Root, "story", story, "job_id", job.ID, "err", err.Error())
+	}
+	has := ""
+	if j.merge != nil {
+		has = "which the merger has: " + j.merge.Waits()
+	} else {
+		th, err := j.openRebaseStopped(repo, j.rebaseStoppedText(fmt.Sprintf("job %s, which runs what the validating lane %s runs each time a story enters it,", job.ID, state),
+			branch, base, sendback.MainHead(gitOf(p.o), repo), lane.Approve, log))
+		if err != nil {
+			warn("lane rebase stop's thread for the story's agent not opened; the job aborts the rebase and sends the story back", err)
+			j.dropAgentStop(err)
+			left := "which flai aborted, so the branch is as it was"
+			if j.waits != "" {
+				left = "which still waits in the worktree: " + j.waits
+			}
+			j.steps[failed].Reason = fmt.Sprintf("the rebase of %s onto %s stopped on conflicts in %s, %s, as the thread for %s's agent could not be opened: %v",
+				branch, base, workitem.Shorten(j.conflicts, 10), left, story, err)
+			return false
+		}
+		job.Thread = th.ID
+		has = fmt.Sprintf("which the merger cannot take, so %s's agent settles them on %s, %s", story, th.ID, th.Title)
+	}
+	reason := fmt.Sprintf("state job %s on entering %s: the rebase of %s onto %s stopped on conflicts in %s, %s; the rebase waits in the worktree, so flai returned %s to %s with its approval kept: the lane holds it until the rebase is finished and a close-out has passed at its head, then takes it again in its approval order (ADR-0401 §5)",
+		job.ID, state, branch, base, workitem.Shorten(j.conflicts, 10), has, story, lane.Approve)
+	if _, err := repo.Transition(it, lane.Approve, workflow.MoverFlai, reason, p.o.Now()); err != nil {
+		job.Reason = fmt.Sprintf("%s; but flai could not move %s back to %s (%v), so it stays in %s: the operator moves it with flai move %s %s --reason <why>", reason, story, lane.Approve, err, state, story, lane.Approve)
+		warn("lane story not returned to review with its rebase's stop", err)
+		return true
+	}
+	job.Outcome, job.Reason = closeout.OutcomeStayed, reason
+	p.landing.left(story)
+	laneBackToReview(p.o, p.e, repo, story, job.ID, metrics.CauseConflict, closeout.StepRebase, state, lane.Approve, has)
+	p.o.Logger.Info("story returned from the validating lane to review with its rebase's stop", "component", "serve", "root", p.e.Root, "story", story, "job_id", job.ID,
+		"to", lane.Approve, "paths", j.conflicts, "merger", j.merge != nil, "thread", job.Thread)
+	return true
 }
 
 // threadText is what the send back's thread tells the story's agent when

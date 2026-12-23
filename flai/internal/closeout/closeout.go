@@ -75,7 +75,9 @@ const KindState = "state"
 // The ends of a resolve or state job, as its Outcome says.
 const (
 	// OutcomeStayed is a resolve job whose rebase was clean and whose
-	// close-out passed: the story stays in review.
+	// close-out passed, or whose conflicts the merger or the story's agent
+	// took: the story stays in review. A lane's state job whose conflicted
+	// rebase went back to review ends so too (ADR-0401 §3, §5).
 	OutcomeStayed = "stayed in review"
 	// OutcomeSentBack is one that sent the story back to in-progress, or a
 	// state job that sent it back by its state's send-back transition.

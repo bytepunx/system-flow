@@ -54,6 +54,11 @@ type app struct {
 	// checkout is root, and why not (ADR-0400), serve.MergerCanRun over
 	// flai serve's options on this host when nil; tests answer it here.
 	mergerCan func(root string) (bool, string)
+	// agentCan says whether flai serve can start story's agent in the
+	// project whose main checkout is root, and why not (ADR-0401 §5),
+	// serve.StoryAgentCanRun over flai serve's options on this host when nil;
+	// tests answer it here.
+	agentCan func(root, story string) (bool, string)
 }
 
 // Execute runs the CLI and returns the process exit code.

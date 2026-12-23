@@ -74,8 +74,10 @@ var (
 	// <thread>], <approval>; log <log>".
 	laneSentBackDetail = regexp.MustCompile(`^(\S+) job (\S+) cause=(\S+) step=(\S+): sent back from ([^\s,]+) to ([^\s,]+)(?: on ([^\s,]+))?, (no approval to withdraw|approval by (.+?) withdrawn); log (.*)$`)
 	// laneReturnedDetail is a lane.returned entry's detail: "<story> job
-	// <job> returned from <from> to <to>, <approval>: <refusal>".
-	laneReturnedDetail = regexp.MustCompile(`^(\S+) job (\S+) returned from ([^\s,]+) to ([^\s,]+), (no approval to withdraw|approval by (.+?) withdrawn): (.*)$`)
+	// <job> returned from <from> to <to>, <approval>: <reason>", where the
+	// approval is withdrawn for a refused landing, or kept for a conflicted
+	// rebase the merger or the story's agent took (ADR-0401 §5).
+	laneReturnedDetail = regexp.MustCompile(`^(\S+) job (\S+) returned from ([^\s,]+) to ([^\s,]+), (no approval to withdraw|approval by (.+?) withdrawn|approval by (.+?) kept): (.*)$`)
 )
 
 // LaneBoard is board.get's answer: the board with the merge queue beside it,
@@ -157,6 +159,9 @@ type LaneExit struct {
 	// Withdrawn is who approved the story, whose approval the exit
 	// withdrew; "" when it had none.
 	Withdrawn string `json:"withdrawn,omitempty"`
+	// Kept is who approved the story, whose approval a return kept, as
+	// when a conflicted rebase went back to review (ADR-0401 §5); "" else.
+	Kept string `json:"kept,omitempty"`
 	// Reason is why a return's landing was refused.
 	Reason string `json:"reason,omitempty"`
 	// At is when it left the lane, in UTC.
@@ -388,8 +393,8 @@ func laneExitOf(e Entry) (LaneExit, bool) {
 		if m == nil {
 			return LaneExit{}, false
 		}
-		x.Kind, x.Story, x.Job, x.From, x.To, x.Withdrawn, x.Reason =
-			LaneExitReturned, m[1], m[2], m[3], m[4], m[6], m[7]
+		x.Kind, x.Story, x.Job, x.From, x.To, x.Withdrawn, x.Kept, x.Reason =
+			LaneExitReturned, m[1], m[2], m[3], m[4], m[6], m[7], m[8]
 	default:
 		return LaneExit{}, false
 	}

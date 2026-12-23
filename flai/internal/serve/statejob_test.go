@@ -17,6 +17,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
+	"github.com/bytepunx/system-flow/flai/internal/metrics"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -1105,4 +1106,180 @@ func TestAStateJobAbortsItsConflictsWhileTheMergerCannotRun(t *testing.T) {
 	if !git.aborted() || job.Outcome != closeout.OutcomeSentBack || strings.Contains(job.Reason, "merger") || !strings.Contains(job.StateSteps[0].Reason, "which flai aborted") {
 		t.Errorf("aborted %v; the state job: %+v", git.aborted(), job)
 	}
+}
+
+// laneConflictLab is a lane lab whose story and a second, next, are approved
+// by alex in that order, and whose story's entry rebase stops on conflicts
+// in flai/cmd/a.go, leaving the rebase waiting in its worktree; it answers
+// the lab and next.
+func laneConflictLab(t *testing.T) (*landLab, string) {
+	t.Helper()
+	lab := newLandLab(t)
+	next := lab.laneStory("Next")
+	lab.git.conflicts = []string{"flai/cmd/a.go"}
+	lab.fake.answer = stoppedSync(lab.verifyLab)
+	lab.laneApprove(lab.story, "alex", time.Now())
+	lab.laneApprove(next, "alex", time.Now().Add(time.Minute))
+	return lab, next
+}
+
+// laneConflictEnter pulls the lab's story into the lane and runs its state
+// job, answering the job once it ended.
+func laneConflictEnter(lab *landLab) closeout.Job {
+	lab.t.Helper()
+	lab.laneLook()
+	if status, _ := lab.laneStatus(lab.story); status != "validating" {
+		lab.t.Fatalf("%s is %s, want it pulled into validating:\n%s", lab.story, status, lab.logs.String())
+	}
+	lab.pass.lookStates(context.Background())
+	lab.wg.Wait()
+	j, ok := lab.stateJob()
+	if !ok || j.Running() || j.State != "validating" {
+		lab.t.Fatalf("the state job of %s's entry into the lane: %+v %v", lab.story, j, ok)
+	}
+	return j
+}
+
+// laneConflictReturned fails the test unless the lab's story, whose entry
+// rebase stopped, is back in review, moved there by flai along the lane's
+// move with no effect, its approval kept and nothing sent back nor landed;
+// its job j stayed in review, stopped at its rebase, its reason saying has,
+// who has the conflicts; lane.returned is journalled once, naming the cause
+// and has, and no lane.sent_back; the rebase still waits in the worktree;
+// and the lane's room is free: with the story held, as the merge queue holds
+// a story whose rebase is unsettled, the lane pulls next.
+func laneConflictReturned(lab *landLab, j closeout.Job, next, has string) {
+	t := lab.t
+	t.Helper()
+	status, last := lab.laneStatus(lab.story)
+	if status != workitem.Review || last.By != workflow.MoverFlai {
+		t.Fatalf("%s is %s, last moved by %s; want it returned to review by flai:\n%s", lab.story, status, last.By, lab.logs.String())
+	}
+	if !lab.approved(lab.story) {
+		t.Error("the approval of a story returned to review with its stop was withdrawn")
+	}
+	if j.Outcome != closeout.OutcomeStayed || j.StoppedAt != closeout.StepRebase || !slices.Equal(j.Conflicts, lab.git.conflicts) ||
+		!strings.Contains(j.Reason, has) || !strings.Contains(j.Reason, "so flai returned "+lab.story+" to review with its approval kept") {
+		t.Errorf("the state job: %+v; want it stayed in review, saying %q", j, has)
+	}
+	it, err := lab.repo.Get(lab.story)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(it.Body, "moved to review: state job "+j.ID+" on entering validating: the rebase of story/"+lab.story+" onto main stopped on conflicts in flai/cmd/a.go, "+has) {
+		t.Errorf("the move's reason does not name who has the conflicts:\n%s", it.Body)
+	}
+	if n := lab.sentBackFromLane(); n != 0 || len(acceptSentBackThreads(lab.repo)) != 0 {
+		t.Errorf("the story was sent back %d times, with send back threads %+v", n, acceptSentBackThreads(lab.repo))
+	}
+	if lab.git.aborted() {
+		t.Error("the rebase was aborted")
+	}
+	if _, err := os.Stat(filepath.Join(lab.worktree, "rebase-merge")); err != nil {
+		t.Error("the rebase does not wait in the worktree")
+	}
+	got := lab.laneEntries(laneReturnedMethod)
+	want := lab.story + " job " + j.ID + " returned from validating to review, approval by alex kept: cause=" + metrics.CauseConflict + " step=" + closeout.StepRebase + ": " + has
+	if len(got) != 1 || got[0].By != queueAuthor || got[0].Outcome != "done" || got[0].Action != closeOutAction || !strings.HasPrefix(got[0].Detail, want) {
+		t.Errorf("lane.returned = %+v, want one starting %q", got, want)
+	}
+	if n := len(lab.laneEntries(laneSentBackMethod)); n != 0 {
+		t.Errorf("a return to review journalled %d send-backs", n)
+	}
+	if n := len(lab.landed()); n != 0 {
+		t.Errorf("a story whose rebase stopped was landed %d times", n)
+	}
+	lab.ineligible[lab.story] = true
+	lab.laneLook()
+	if status, _ := lab.laneStatus(next); status != "validating" {
+		t.Errorf("%s is %s, want it pulled once the return freed the lane", next, status)
+	}
+}
+
+// ADR-0401 §5, S-1029 criterion 5: while the merger can run, a lane entry
+// whose rebase stops on conflicts records the stop as the story's rebase
+// merge and leaves it waiting; the story goes back from the lane to review
+// with its approval kept, its reason naming the merge, and no thread is
+// opened, to its agent or the operator; the lane frees at once. Before
+// S-1029 the story was sent back to in-progress, its approval withdrawn.
+func TestALaneEntryRebaseHandedToTheMergerReturnsTheStoryToReview(t *testing.T) {
+	t.Parallel()
+	lab, next := laneConflictLab(t)
+	recorded := 0
+	lab.mergerOn(&recorded, lab.git.conflicts...)
+	j := laneConflictEnter(lab)
+	if recorded != 1 {
+		t.Errorf("the stop was recorded %d times, want once", recorded)
+	}
+	if !strings.Contains(j.StateSteps[0].Reason, "which the merger has: "+lab.story+"'s rebase merge, round 1") || j.Thread != "" {
+		t.Errorf("the rebase step: %+v, the job's thread %q", j.StateSteps[0], j.Thread)
+	}
+	if th := lab.threadsOn(); len(th) != 0 {
+		t.Errorf("threads were opened on the story: %+v", th)
+	}
+	laneConflictReturned(lab, j, next, "which the merger has: "+lab.story+"'s rebase merge, round 1, 1 of 1 files wait")
+}
+
+// ADR-0401 §5, S-1029 criterion 5: while the merger cannot run and flai
+// serve can start the story's agent, a lane entry whose rebase stops on
+// conflicts leaves the rebase waiting for the agent and opens the story's
+// thread of its own for it, Rebase stopped: S-nnnn, naming the paths and the
+// job's log, which flai serve starts the agent on; the story goes back to
+// review with its approval kept, its reason naming the thread, and the lane
+// frees at once. No send back's thread is opened, nor one to the operator.
+func TestALaneEntryRebaseLeftForTheAgentReturnsTheStoryToReview(t *testing.T) {
+	t.Parallel()
+	lab, next := laneConflictLab(t)
+	lab.agentFallbackOn()
+	j := laneConflictEnter(lab)
+	th := agentFallbackThread(lab.verifyLab)
+	if j.Thread != th.ID || !strings.Contains(j.StateSteps[0].Reason, "so "+lab.story+"'s agent settles them on a thread of its own, Rebase stopped: "+lab.story) {
+		t.Errorf("the job: %+v; want its thread %s and its rebase step saying the agent has the conflicts", j, th.ID)
+	}
+	text := th.Entries()[0].Text
+	for _, s := range []string{"`flai/cmd/a.go`", "`story/" + lab.story + "`", j.ID, "stays in review", "`flai stream sync " + lab.story + "`",
+		"Do not move " + lab.story + " to in-progress for the conflict alone", closeout.StateLogSuffix, "the operator does not"} {
+		if !strings.Contains(text, s) {
+			t.Errorf("the thread's text lacks %q:\n%s", s, text)
+		}
+	}
+	if th.Entries()[0].OperatorOnly || strings.Contains(text, "awaits the operator") {
+		t.Errorf("the thread is for the story's agent, not the operator:\n%s", text)
+	}
+	laneConflictReturned(lab, j, next, "which the merger cannot take, so "+lab.story+"'s agent settles them on "+th.ID+", Rebase stopped: "+lab.story)
+	started := false
+	for _, s := range rebaseStoppedThreads(lab.repo) {
+		started = started || s.ID == th.ID
+	}
+	if !started {
+		t.Error("flai serve does not start the story's agent on the thread")
+	}
+}
+
+// ADR-0401 §5, S-1029 criterion 5, ADR-0394 choice 7 and 11: while neither
+// the merger can run nor the story's agent can be started, a lane entry
+// whose rebase stops on conflicts aborts it and sends the story back to
+// in-progress along the lane's send-back, with the send back's thread, its
+// approval withdrawn, journalled once as lane.sent_back with cause conflict;
+// no thread for the agent is opened, and the lane frees at once.
+func TestALaneEntryRebaseNeitherCanTakeSendsTheStoryBack(t *testing.T) {
+	t.Parallel()
+	lab, next := laneConflictLab(t)
+	lab.mergerOff("the rebase-merge host action is off for this project: flai serve enable rebase-merge")
+	lab.pass.agentCan = func(string) (bool, string) {
+		return false, "the agent host action is off for this project: flai serve enable agent"
+	}
+	j := laneConflictEnter(lab)
+	if !lab.git.aborted() || j.Outcome != closeout.OutcomeSentBack || !strings.Contains(j.StateSteps[0].Reason, "which flai aborted") {
+		t.Errorf("aborted %v; the state job: %+v", lab.git.aborted(), j)
+	}
+	ths := lab.threadsOn()
+	if len(ths) != 1 || ths[0].ID != j.Thread || isRebaseStopped(ths[0]) ||
+		ths[0].Title != sendback.StateJobTitle(lab.story, "validating", "the rebase stopped on conflicts in flai/cmd/a.go") {
+		t.Errorf("want the send back's thread alone, got %+v", ths)
+	}
+	if n := len(lab.laneEntries(laneReturnedMethod)); n != 0 {
+		t.Errorf("a send-back journalled %d returns", n)
+	}
+	lab.checkSentBack(next, metrics.CauseConflict, closeout.StepRebase)
 }

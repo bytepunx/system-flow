@@ -394,3 +394,18 @@ func TestT4298ASendBacksLogIsAsLogReadTakesIt(t *testing.T) {
 		}
 	}
 }
+
+// TestALaneReturnThatKeptItsApprovalIsRead: a conflicted rebase the merger
+// or the story's agent took returns the story to review with its approval
+// kept, and board.get reads who approved it (ADR-0401 §5).
+func TestALaneReturnThatKeptItsApprovalIsRead(t *testing.T) {
+	x, ok := laneExitOf(Entry{At: "2026-12-23T00:00:00Z", Method: laneReturnedMethod,
+		Detail: "S-0007 job sj-4 returned from validate to review, approval by alex kept: cause=conflict step=rebase: the merger has its conflicts"})
+	if !ok {
+		t.Fatal("a return that kept its approval was not read")
+	}
+	if x.Kind != LaneExitReturned || x.Story != "S-0007" || x.Job != "sj-4" || x.From != "validate" || x.To != "review" ||
+		x.Kept != "alex" || x.Withdrawn != "" || x.Reason != "cause=conflict step=rebase: the merger has its conflicts" {
+		t.Errorf("return %+v", x)
+	}
+}
