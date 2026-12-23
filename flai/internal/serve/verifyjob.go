@@ -184,6 +184,11 @@ type verifyPass struct {
 	// as its rebase merge; upgrade.RecordRebase when nil. Tests answer both.
 	mergerCan   func() (bool, string)
 	recordMerge func(story, worktree string) (*upgrade.RebaseMerge, error)
+	// agentCan says whether flai serve can start a story's agent on a
+	// thread of its own for its rebase's stop, and why not, which a job's
+	// rebase asks while the merger cannot run (ADR-0401 §3, §5);
+	// StoryAgentCanRun over the pass's options when nil. Tests answer it.
+	agentCan func(story string) (bool, string)
 
 	mu sync.Mutex
 	// running is counted in drain: track adds to it and forget and

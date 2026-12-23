@@ -1567,3 +1567,223 @@ func TestARebaseAndResolveOfAStoryInReviewIsContinuedOnceItsMergeIsApproved(t *t
 		t.Errorf("the continuation was asked %d times, a request waiting %v; want it asked once", asked, requestWaits(lab.pass.dir(), lab.story))
 	}
 }
+
+// agentFallbackOn has the lab's pass find the merger unable to run, saying
+// why, and the story's agent able to be started.
+func (lab *verifyLab) agentFallbackOn() {
+	lab.mergerOff("the rebase-merge host action is off for this project: flai serve enable rebase-merge")
+	lab.pass.agentCan = func(story string) (bool, string) {
+		if story != lab.story {
+			lab.t.Errorf("asked whether %s's agent can run, want %s's", story, lab.story)
+		}
+		return true, ""
+	}
+}
+
+// agentFallbackThread is the lab's story's open thread for its rebase's stop
+// its agent settles, failing the test when there is not exactly one thread
+// on the story, and that one.
+func agentFallbackThread(lab *verifyLab) *threads.Thread {
+	lab.t.Helper()
+	ths := lab.threadsOn()
+	if len(ths) != 1 || !isRebaseStopped(ths[0]) || ths[0].Title != "Rebase stopped: "+lab.story || ths[0].Opener() != storygit.SentBackAuthor {
+		lab.t.Fatalf("want one open thread %q by %s on %s, got %+v", "Rebase stopped: "+lab.story, storygit.SentBackAuthor, lab.story, ths)
+	}
+	return ths[0]
+}
+
+// ADR-0401 §3, S-1029 criterion 3: while the merger cannot run and flai
+// serve can start the story's agent, a rebase and resolve whose rebase stops
+// on conflicts leaves the rebase waiting, does not run the close-out, and
+// keeps the story in review with its approval; it opens one thread of the
+// story's own, Rebase stopped: S-nnnn, for its agent, naming the paths, the
+// job's log, and what the agent does, which no send back's handling takes and
+// the operator is not asked on; the job's outcome is stayed in review, its
+// reason names the thread, and its journal says the agent has it. Before
+// S-1029 the rebase was aborted and the story sent back (ADR-0400 §6).
+func TestAgentFallbackLeavesAConflictedRebaseForTheStorysAgentAndTheStoryInReview(t *testing.T) {
+	t.Parallel()
+	lab, fake, git := newResolveLab(t)
+	git.conflicts = []string{"flai/cmd/a.go", "docs/b.md"}
+	fake.answer = stoppedSync(lab)
+	lab.agentFallbackOn()
+	staysInReviewApprove(lab)
+	lab.start()
+	lab.askResolve()
+	job := lab.endedJob()
+	if got := argvs(fake.ran()); len(got) != 1 {
+		t.Errorf("the close-out ran after the conflicts: %q", got)
+	}
+	if git.aborted() {
+		t.Error("the rebase was aborted; want it left for the story's agent")
+	}
+	if _, err := os.Stat(filepath.Join(lab.worktree, "rebase-merge")); err != nil {
+		t.Error("the rebase does not wait in the worktree for the story's agent")
+	}
+	th := agentFallbackThread(lab)
+	if job.Outcome != closeout.OutcomeStayed || job.Thread != th.ID || job.Verdict != closeout.VerdictStopped || job.StoppedAt != closeout.StepRebase ||
+		!slices.Equal(job.Conflicts, git.conflicts) || !strings.Contains(job.Reason, "which the merger cannot take, so the rebase waits in the worktree for "+lab.story+"'s agent, which flai serve starts on "+th.ID) ||
+		!strings.Contains(job.Reason, "so "+lab.story+" stays in review, held from the validating lane") {
+		t.Errorf("the ended job: %+v", job)
+	}
+	if status, by := lab.status(); status != workitem.Review || by != "agent-"+lab.story {
+		t.Errorf("the story is %s, last moved by %s; want it left in review", status, by)
+	}
+	if !staysInReviewApproved(lab) {
+		t.Error("the story's approval was not kept")
+	}
+	text := th.Entries()[0].Text
+	for _, s := range []string{"`flai/cmd/a.go`", "`docs/b.md`", "`story/" + lab.story + "`", "`main`", job.ID, "stays in review", "`flai stream sync " + lab.story + "`",
+		"`flai verify " + lab.story + " --job`", "Do not move " + lab.story + " to in-progress for the conflict alone", "`flai move " + lab.story + " in-progress --reason",
+		closeout.File(lab.pass.dir(), lab.story, closeout.LogSuffix), "the operator does not"} {
+		if !strings.Contains(text, s) {
+			t.Errorf("the thread's text lacks %q:\n%s", s, text)
+		}
+	}
+	if th.Entries()[0].OperatorOnly || strings.Contains(text, "awaits the operator") || len(acceptSentBackThreads(lab.repo)) != 0 {
+		t.Errorf("the thread is for the story's agent, not the operator, nor a send back's: send backs %d\n%s", len(acceptSentBackThreads(lab.repo)), text)
+	}
+	handed := false
+	for _, e := range lab.resolveJournal() {
+		handed = handed || (e.Outcome == resolveToAgent && strings.Contains(e.Detail, th.ID) && strings.HasSuffix(e.Detail, "; "+closeout.OutcomeStayed))
+	}
+	if !handed {
+		t.Errorf("the resolve job's journal does not say the agent has the stop: %+v", lab.resolveJournal())
+	}
+	log := lab.logged()
+	for _, s := range []string{"resolve: the merger does not take the conflicts: the rebase-merge host action is off", "resolve: " + lab.story + "'s agent has the conflicts, on a thread of its own"} {
+		if !strings.Contains(log, s) {
+			t.Errorf("the job's log lacks %q:\n%s", s, log)
+		}
+	}
+}
+
+// ADR-0401 §5: while neither the merger can run nor the story's agent can be
+// started, a rebase and resolve whose rebase stops on conflicts aborts it and
+// sends the story back with the send back's thread, as before S-1029, and
+// opens no thread for the agent; its log says why neither takes them.
+func TestAgentFallbackSendsTheStoryBackWhileItsAgentCannotBeStarted(t *testing.T) {
+	t.Parallel()
+	lab, fake, git := newResolveLab(t)
+	git.conflicts = []string{"flai/cmd/a.go"}
+	fake.answer = stoppedSync(lab)
+	lab.mergerOff("the rebase-merge host action is off for this project: flai serve enable rebase-merge")
+	lab.pass.agentCan = func(string) (bool, string) {
+		return false, "the agent host action is off for this project: flai serve enable agent"
+	}
+	lab.start()
+	lab.askResolve()
+	job := lab.endedJob()
+	if !git.aborted() || job.Outcome != closeout.OutcomeSentBack {
+		t.Errorf("aborted %v; the ended job: %+v", git.aborted(), job)
+	}
+	if status, by := lab.status(); status != workitem.InProgress || by != storygit.SentBackAuthor {
+		t.Errorf("the story is %s, last moved by %s; want it sent back", status, by)
+	}
+	ths := lab.threadsOn()
+	if len(ths) != 1 || !strings.HasPrefix(ths[0].Title, storygit.SentBackPrefix) || ths[0].ID != job.Thread {
+		t.Errorf("want the send back's thread alone, got %+v", ths)
+	}
+	if !strings.Contains(lab.logged(), "resolve: "+lab.story+"'s agent cannot be started for the conflicts either: the agent host action is off for this project") {
+		t.Errorf("the job's log does not say why the agent does not take them:\n%s", lab.logged())
+	}
+}
+
+// ADR-0401 §3, S-1029 criterion 3, on real git: while the merger cannot run,
+// a story in review whose rebase and resolve stops on a conflict stays in
+// review with the rebase waiting and its thread for its agent open, and the
+// merge queue holds it as rebase_unsettled. flai serve leaves the thread
+// open. Once its agent resolves the file, git adds it, and runs flai stream
+// sync, which continues the rebase, the hold is gone but the story is still
+// not eligible, its last verify not of the new head; flai serve still leaves
+// the thread open until a close-out has passed at the head, and then
+// resolves it.
+func TestAgentFallbackRebaseWaitsForTheStorysAgentHeldUntilItsCloseOutPasses(t *testing.T) {
+	t.Parallel()
+	lab, fake := staysInReviewLab(t)
+	lab.agentFallbackOn()
+	fake.answer = func(argv []string, out io.Writer) int {
+		if strings.Join(argv, " ") == syncArgv(lab.story) {
+			calls := fake.ran()
+			return lab.streamSync(out, envValue(calls[len(calls)-1].env, closeout.JobEnv))
+		}
+		return 0
+	}
+	git := execx.System{}
+	lab.start()
+	lab.askResolve()
+	job := lab.endedJob()
+	th := agentFallbackThread(lab)
+	if job.Outcome != closeout.OutcomeStayed || job.Thread != th.ID || job.StoppedAt != closeout.StepRebase || !slices.Equal(job.Conflicts, []string{staysInReviewNotes}) {
+		t.Fatalf("the job: %+v\n%s", job, lab.logged())
+	}
+	if status, by := lab.status(); status != workitem.Review || by != "agent-"+lab.story {
+		t.Errorf("the story is %s, last moved by %s; want it left in review", status, by)
+	}
+	if !storygit.RebaseInProgress(git, lab.worktree) {
+		t.Fatal("the rebase does not wait in the worktree for the story's agent")
+	}
+	if !staysInReviewApproved(lab) {
+		t.Error("the story's approval was not kept")
+	}
+	if kinds, unsettled := staysInReviewKinds(lab); !slices.Contains(kinds, mergequeue.KindRebaseUnsettled) || unsettled != mergequeue.UnsettledRebaseWaits {
+		t.Errorf("the queue holds %s by %v, %q; want rebase_unsettled, its rebase waiting", lab.story, kinds, unsettled)
+	}
+	l := newLauncher(lab.pass.o, lab.pass.e)
+	stillOpen := func(when string) {
+		t.Helper()
+		l.resolveRebaseStopped(lab.repo)
+		got, err := threads.Get(lab.repo, th.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !got.Open() {
+			t.Fatalf("the thread was resolved %s", when)
+		}
+	}
+	stillOpen("with the rebase waiting")
+
+	// its agent resolves the file, git adds it, and syncs, which continues
+	// the rebase
+	resolved := staysInReviewNotesText("main and the story rewrote the first line")
+	writeIn(t, lab.worktree, staysInReviewNotes, resolved)
+	runGit(t, lab.worktree, "add", staysInReviewNotes)
+	var out strings.Builder
+	if code := lab.streamSync(&out, ""); code != 0 {
+		t.Fatalf("the agent's sync answered %d:\n%s", code, out.String())
+	}
+	if storygit.RebaseInProgress(git, lab.worktree) {
+		t.Fatal("the agent's sync left the rebase waiting")
+	}
+	head := runGit(t, lab.worktree, "rev-parse", "HEAD")
+	if got := runGit(t, lab.worktree, "show", "HEAD:"+staysInReviewNotes); got+"\n" != resolved {
+		t.Errorf("%s at the branch's head:\n%s\nwant:\n%s", staysInReviewNotes, got, resolved)
+	}
+	kinds, unsettled := staysInReviewKinds(lab)
+	verifyHold := slices.ContainsFunc(kinds, func(k string) bool { return strings.HasPrefix(k, "verify_") })
+	if unsettled != "" || !verifyHold {
+		t.Errorf("once the rebase is continued the queue holds %s by %v, %q; want no rebase_unsettled, and a verify reason until a close-out passes at the head", lab.story, kinds, unsettled)
+	}
+	stillOpen("with no close-out passed at the head")
+
+	// a close-out from before the thread, at the head, resolves nothing
+	if err := verify.KeepAt(lab.repo, head, verify.Report{Story: lab.story, Commit: head, Passed: true, RanAt: time.Now().Add(-time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	stillOpen("by a close-out that began before it was opened")
+	if err := verify.KeepAt(lab.repo, head, verify.Report{Story: lab.story, Commit: head, Passed: true, RanAt: time.Now().Add(time.Second)}); err != nil {
+		t.Fatal(err)
+	}
+	l.resolveRebaseStopped(lab.repo)
+	got, err := threads.Get(lab.repo, th.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := got.Entries()
+	if got.Open() || entries[len(entries)-1].Author != storygit.SentBackAuthor || !strings.Contains(entries[len(entries)-1].Text, "its close-out passed at its branch's head "+short(head)) {
+		t.Errorf("the thread once a close-out passed at the head: %s %+v", got.Status, entries)
+	}
+	if status, _ := lab.status(); status != workitem.Review {
+		t.Errorf("the story is %s; want it still in review", status)
+	}
+}

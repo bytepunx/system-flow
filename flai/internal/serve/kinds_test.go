@@ -152,3 +152,31 @@ func TestTheLauncherOpensTheOptionsWorkflow(t *testing.T) {
 		t.Error("the launcher opened a folder with no manifest")
 	}
 }
+
+// ADR-0401 §3: a story waits before the validating lane, where flai serve
+// starts its agent on its rebase's stop with the story kept there, in a
+// state of the waiting kind that the acceptance leaves from or that is
+// approved in, short of the lane: awaiting on kindsFlow, which has no lane,
+// and review on the validating lane's board, but not validating, the lane,
+// nor a state of the active or queue kind.
+func TestKindsAStoryWaitsBeforeTheLaneOnlyInAWaitingStateShortOfIt(t *testing.T) {
+	kinds := *kindsWorkflow(t)
+	for state, want := range map[string]bool{"awaiting": true, "doing": false, "testing": false, "ready": false, "done": false} {
+		if got := isWaitingBeforeLane(kinds, state); got != want {
+			t.Errorf("isWaitingBeforeLane(kindsFlow, %s) = %v, want %v", state, got, want)
+		}
+	}
+	data, err := os.ReadFile(filepath.Join("..", "workflow", "testdata", "validating-board.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lane, p := workflow.Parse("design/workflows/board.md", string(data))
+	if p != nil {
+		t.Fatalf("the validating lane's board does not parse: %s", p)
+	}
+	for state, want := range map[string]bool{"review": true, "validating": false, "in-progress": false, "ready": false} {
+		if got := isWaitingBeforeLane(lane, state); got != want {
+			t.Errorf("isWaitingBeforeLane(validating board, %s) = %v, want %v", state, got, want)
+		}
+	}
+}

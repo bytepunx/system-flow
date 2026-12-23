@@ -81,6 +81,15 @@ func isWaiting(wf workflow.Workflow, state string) bool {
 	return wf.Kind(state) == workflow.KindWaiting
 }
 
+// isWaitingBeforeLane reports whether a story in state waits before the
+// validating lane, its kind waiting: review, with the lane or the baseline,
+// where a conflicted rebase stays with the story and flai serve starts its
+// agent on a thread of its own while the merger cannot run (ADR-0401 §3).
+// A state of the lane, or one the acceptance does not leave from, is not.
+func isWaitingBeforeLane(wf workflow.Workflow, state string) bool {
+	return isWaiting(wf, state) && wf.WaitsBeforeLane(workflow.TypeStory, state)
+}
+
 // isUnderway reports whether a story in state is pulled and not yet closed:
 // its kind is active or waiting.
 func isUnderway(wf workflow.Workflow, state string) bool {

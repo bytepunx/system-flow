@@ -18,6 +18,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/verifyrecord"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -116,6 +117,103 @@ func (l *launcher) startSentBack(ctx context.Context, cfg AgentConfig, repo *wor
 	l.startQueueSentBack(ctx, cfg, repo, st)
 	l.startAcceptSentBack(ctx, cfg, repo, st)
 	l.startKlusterSentBack(ctx, cfg, repo, st)
+	l.startRebaseStopped(ctx, cfg, repo, st)
+}
+
+// startRebaseStopped starts the agent of each story waiting before the
+// validating lane, in review with the lane or the baseline
+// (isWaitingBeforeLane), and not blocked, whose rebase stopped on conflicts
+// that flai serve left waiting in its worktree for it while the merger
+// cannot run, with the story's own thread for it (rebaseStoppedTitle) open
+// (ADR-0401 §3): told that the story stays where it is, and how it settles
+// the stop, continues the rebase, and asks for the close-out, in its last
+// run's session where it has one, and in a new one otherwise, a story flai
+// serve never ran an agent for included, since no session works a story in
+// review. It starts once per thread: only when the story's newest run
+// started before the thread was opened and has ended. Like startSentBack,
+// it spends no automatic restart, and it leaves alone a run the operator
+// stopped, a story that nothing can start, and one whose agent runs
+// elsewhere (refuseHarness).
+func (l *launcher) startRebaseStopped(ctx context.Context, cfg AgentConfig, repo *workitem.Repo, st AgentState) {
+	for _, th := range rebaseStoppedThreads(repo) {
+		it, err := repo.Get(th.Anchor.Item)
+		if err != nil || it.Type != workitem.Story || !isWaitingBeforeLane(repo.Flow(), it.Status) || it.IsBlocked() {
+			continue
+		}
+		at, err := time.Parse(time.RFC3339, th.Created)
+		if err != nil {
+			continue
+		}
+		run := st.Stories[it.ID]
+		if run != nil && (run.live() || run.Stopped != "" || !startedBefore(run, at)) {
+			continue
+		}
+		agent := cfg.storyAgent(repo, it) // the default under it, ADR-0251, and the built-in, ADR-0261
+		if cfg.refuseHarness(repo, it.ID, agent) != nil {
+			continue
+		}
+		s := readyStory{ID: it.ID, Agent: agent, SentBack: &harness.SentBack{Thread: th.ID, Stays: it.Status}}
+		if run != nil && run.Session != "" {
+			s.Resume, s.SentBack.Resumed = run, true
+		}
+		if l.start(ctx, cfg, s) {
+			l.log("agent started for its rebase's stop", "story", it.ID, "thread", th.ID, "stays", it.Status, "resumed", s.SentBack.Resumed)
+		}
+	}
+}
+
+// resolveRebaseStopped resolves, as flai, each story's open thread for a
+// rebase's stop its agent settles (rebaseStoppedTitle) once no rebase waits
+// in the story's worktree and a close-out that began after the thread was
+// opened has passed at its branch's head, as the verify record keeps it at
+// that commit (ADR-0401 §3), whatever state the story is in. A worktree
+// whose head git cannot read, or a record that cannot be read, resolves
+// nothing; a thread that cannot be resolved is warned of and tried again at
+// the next look.
+func (l *launcher) resolveRebaseStopped(repo *workitem.Repo) {
+	for _, th := range rebaseStoppedThreads(repo) {
+		id := th.Anchor.Item
+		at, err := time.Parse(time.RFC3339, th.Created)
+		if err != nil {
+			continue
+		}
+		worktree := repo.WorktreePath(id)
+		if storygit.RebaseInProgress(l.git, worktree) {
+			continue
+		}
+		out, err := l.git.Run(worktree, "git", "rev-parse", "HEAD")
+		head := strings.TrimSpace(out)
+		if err != nil || head == "" {
+			continue
+		}
+		rec, ok, err := verifyrecord.Read(verifyrecord.CommitPath(repo.CacheDir(), id, head))
+		if err != nil || !ok || !rec.Passed || rec.Commit != head || rec.RanAt.Before(at) {
+			continue
+		}
+		why := fmt.Sprintf("no rebase waits in %s's worktree, and its close-out passed at its branch's head %s, at %s", id, short(head), rec.RanAt.UTC().Format(time.RFC3339))
+		if _, err := threads.Resolve(repo, th.ID, storygit.SentBackAuthor, why, l.now()); err != nil {
+			l.warn("rebase stop's thread not resolved", "story", id, "thread", th.ID, "err", err.Error())
+			continue
+		}
+		l.log("rebase stop's thread resolved", "story", id, "thread", th.ID, "head", head)
+	}
+}
+
+// rebaseStoppedThreads are the open threads of stories' own for a rebase's
+// stop their agents settle (isRebaseStopped); none when the threads cannot
+// be read, which starts and resolves nothing.
+func rebaseStoppedThreads(repo *workitem.Repo) []*threads.Thread {
+	all, err := threads.List(repo)
+	if err != nil {
+		return nil
+	}
+	var out []*threads.Thread
+	for _, th := range all {
+		if isRebaseStopped(th) {
+			out = append(out, th)
+		}
+	}
+	return out
 }
 
 // startKlusterSentBack starts the agent of each story flai serve's kluster
@@ -299,6 +397,7 @@ func (l *launcher) resolveAcceptSentBack(repo *workitem.Repo) {
 		}
 		l.log("send back thread resolved", "story", it.ID, "thread", th.ID)
 	}
+	l.resolveRebaseStopped(repo)
 }
 
 // acceptSentBackThreads are the open threads flai accept opened on the

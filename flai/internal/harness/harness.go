@@ -312,6 +312,21 @@ type SentBack struct {
 	// it, sent the story back (ADR-0312 §4), with Acceptance set; the job
 	// runs again once the story is back there.
 	State string
+	// Stays is the state the story stays in, waiting before the validating
+	// lane, when flai did not send it back at all but started its agent on
+	// Thread, a thread of the story's own, because flai serve's rebase of its
+	// branch stopped on conflicts while the merger cannot run, and the rebase
+	// waits in its worktree (ADR-0401 §3). What, Queue, Acceptance, Kluster,
+	// ByHand, and State are unused then.
+	Stays string
+}
+
+// stays is what the agent of a story that Stays, started on its rebase's
+// stop, does: settle the stop in the worktree, continue the rebase with
+// flai stream sync, ask for the close-out, and end, the story left where it
+// is unless the agent cannot settle the stop (ADR-0401 §3).
+func (b *SentBack) stays(story string) string {
+	return fmt.Sprintf("flai serve's rebase of %[1]s's branch onto the main branch stopped on conflicts that the merger cannot take, and the rebase waits in %[1]s's worktree; flai did not send %[1]s back: it stays in %[2]s, and the validating lane holds it until the rebase is finished and a close-out has passed at its head. Thread %[3]s names the conflicting paths, the commit of the main branch, and the job's log: read it with the flai MCP tool thread_get (flai thread show %[3]s on the host); your inbox lists it, awaiting you. In the worktree, resolve each path, git add it, and run flai stream sync %[1]s, which continues the rebase; then ask for %[1]s's close-out with the flai MCP tool verify (flai verify %[1]s --job on the host), wait for its verified event, and end. Do not move %[1]s to in-progress for the conflict alone, and do not move it to review: it is there already. If you cannot settle the conflicts, send %[1]s back yourself with flai move %[1]s in-progress --reason \"<why>\", and then work it to review again. flai serve resolves %[3]s once no rebase waits in the worktree and a close-out has passed at the branch's head.", story, b.Stays, b.Thread)
 }
 
 // from is the state flai sent the story back from: the state whose job
@@ -767,6 +782,15 @@ If a change cannot be committed without the designer deciding something, ask wit
 		return fmt.Sprintf(`The designer has answered your question %[3]s on %[2]s. Read the answer with the flai MCP tool thread_get (or flai thread show %[3]s), then go on working %[2]s to review as before.%[5]s
 
 %[4]s`, r.Name, r.Story, r.Answered, rules(r), answeredStep(r)), nil
+	}
+	if b := r.SentBack; b != nil && b.Stays != "" {
+		begin := fmt.Sprintf("You are %[1]s, started by flai serve on this host for story %[2]s in the project at %[3]s, which is in %[4]s: work only its rebase's conflicts, and no other story.", r.Name, r.Story, r.Root, b.Stays)
+		if b.Resumed {
+			begin = fmt.Sprintf("flai serve started you again in this session for %[1]s, which is in %[2]s: work only its rebase's conflicts.", r.Story, b.Stays)
+		}
+		return fmt.Sprintf(`%[1]s %[2]s
+
+%[3]s`, begin, b.stays(r.Story), rules(r)), nil
 	}
 	if b := r.SentBack; b != nil && b.Resumed && b.ByHand != "" {
 		return fmt.Sprintf(`%[1]s sent %[2]s back from review to in-progress by hand; thread %[3]s holds why. Read it with the flai MCP tool thread_get (flai thread show %[3]s on the host); your inbox lists it, awaiting you. %[4]s

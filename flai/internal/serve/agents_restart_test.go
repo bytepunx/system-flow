@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
@@ -181,5 +182,123 @@ func TestARepeatedSendBacksThreadStaysOpenOnceTheStoryIsBackInReview(t *testing.
 	}
 	if last := got.Entries()[len(got.Entries())-1]; last.Author != storygit.SentBackAuthor || !strings.Contains(last.Text, sendback.RepeatLine) {
 		t.Errorf("the repeated send back's thread ends %+v, not the words for the operator", last)
+	}
+}
+
+// ADR-0401 §3, §5: the story's agent can be started only while a flai serve
+// that serves the project runs, the agent host action is on, the manifest
+// does not turn the story's agent off, and the operator has not stopped its
+// last run; each refusal names what turns it on.
+func TestAgentFallbackStoryAgentCanRunNamesWhatStopsIt(t *testing.T) {
+	t.Parallel()
+	lab := newAgentLab(t)
+	id := lab.backlog("Its agent may settle a rebase", nil)
+	o := lab.l.dir
+	opts := Options{Dir: o, Now: time.Now, Agent: func(string) AgentConfig { return lab.cfg }}
+	if ok, why := StoryAgentCanRun(opts, lab.root, id); ok || !strings.Contains(why, "flai serve is not running on this host") {
+		t.Errorf("with no flai serve: %v, %q", ok, why)
+	}
+	st := Status{PID: os.Getpid(), Updated: time.Now().UTC().Format(time.RFC3339), Connections: map[string]channel.State{lab.root: {}}}
+	if err := o.write(o.status(), st); err != nil {
+		t.Fatal(err)
+	}
+	if ok, why := StoryAgentCanRun(opts, lab.root, id); !ok || why != "" {
+		t.Errorf("with flai serve serving the project and the agent on: %v, %q", ok, why)
+	}
+	lab.cfg.Enabled = false
+	if ok, why := StoryAgentCanRun(opts, lab.root, id); ok || why != "the agent host action is off for this project: flai serve enable agent" {
+		t.Errorf("with the agent host action off: %v, %q", ok, why)
+	}
+	lab.cfg.Enabled = true
+	o.updateAgent(lab.root, func(s *AgentState) {
+		s.put(&AgentRun{Story: id, Agent: "builder-" + id, Started: time.Now().UTC().Format(time.RFC3339), Ended: time.Now().UTC().Format(time.RFC3339), Stopped: "alex"})
+	})
+	if ok, why := StoryAgentCanRun(opts, lab.root, id); ok || !strings.Contains(why, "the operator stopped "+id+"'s agent") {
+		t.Errorf("with its run stopped by the operator: %v, %q", ok, why)
+	}
+	o.updateAgent(lab.root, func(s *AgentState) { delete(s.Stories, id) })
+	data, err := os.ReadFile(filepath.Join(lab.root, "system-flow.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(lab.root, "system-flow.yaml"), append(data, []byte("agent:\n  enabled: false\n")...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if ok, why := StoryAgentCanRun(opts, lab.root, id); ok || !strings.Contains(why, "agent.enabled is false") {
+		t.Errorf("with the manifest's agent off: %v, %q", ok, why)
+	}
+}
+
+// ADR-0401 §3: a story in review whose rebase's stop flai serve left for its
+// agent, with the story's own thread Rebase stopped: S-nnnn open, gets its
+// agent started once, in its last session, on that thread, told the story
+// stays in review and how it settles the stop, with no words of a send back;
+// the story stays in review. The same story in review without the thread
+// gets no agent, and a second look after the run ends starts none again.
+func TestAgentFallbackStartsTheAgentOfAStoryInReviewOnItsRebaseStoppedThread(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.cfg.Command = nil
+	lab.cfg.Harnesses = map[string]harness.Host{harness.ClaudeCode: {Program: lab.stub}}
+	lab.hold()
+	id := lab.readyWith("Its rebase stopped in review", &manifest.Agent{Harness: harness.ClaudeCode})
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs", func() bool { return lab.run(id).live() })
+	first := lab.run(id)
+	lab.move(id, workitem.InProgress)
+	lab.move(id, workitem.Review)
+	lab.release(id)
+	waitFor(t, "it ends in review", func() bool { r := lab.run(id); return !r.live() && r.Outcome == OutcomeWorked })
+	lab.endedAgo(id, 3*time.Minute)
+	_ = os.Remove(filepath.Join(lab.outDir, "release-"+id))
+	ended := lab.run(id).Started
+
+	lab.l.look(ctx, false)
+	if r := lab.run(id); r.live() || r.Started != ended {
+		t.Fatalf("a story in review with no thread for its rebase's stop got its agent started: %+v", r)
+	}
+
+	th, err := threads.NewByFlai(lab.repo, threads.NewOptions{Title: rebaseStoppedTitle(id), On: id, Author: storygit.SentBackAuthor,
+		Text: "The rebase stopped on conflicts in `src/app.go`.", Now: time.Now().Add(-2 * time.Minute)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(acceptSentBackThreads(lab.repo)) != 0 {
+		t.Error("the thread for the rebase's stop is taken for an acceptance's send back")
+	}
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs for the rebase's stop", func() bool { r := lab.run(id); return r.live() && r.SentBack == th.ID })
+	if again := lab.run(id); again.Agent != first.Agent || again.Session != first.Session || again.AutoRestarts != 0 {
+		t.Errorf("the same agent, in its session, spending no restart: %+v, first %+v", again, first)
+	}
+	out := filepath.Join(lab.outDir, id+".txt")
+	waitFor(t, "the stub was told the thread", func() bool { got, _ := os.ReadFile(out); return strings.Contains(string(got), th.ID) })
+	got, _ := os.ReadFile(out)
+	for _, want := range []string{
+		"for " + id + ", which is in review: work only its rebase's conflicts",
+		"flai did not send " + id + " back: it stays in review",
+		"Thread " + th.ID + " names the conflicting paths",
+		"run flai stream sync " + id + ", which continues the rebase",
+		"flai verify " + id + " --job",
+		"Do not move " + id + " to in-progress for the conflict alone",
+		"flai move " + id + " in-progress --reason",
+		"--resume " + first.Session,
+	} {
+		if !strings.Contains(string(got), want) {
+			t.Errorf("the agent was given\n%s\nwithout %q", got, want)
+		}
+	}
+	if strings.Contains(string(got), "sent "+id+" back from") {
+		t.Errorf("the agent of a story kept in review was told of a send back:\n%s", got)
+	}
+	if st, _ := lab.repo.Get(id); st.Status != workitem.Review {
+		t.Errorf("the story is %s; want it kept in review", st.Status)
+	}
+	lab.release(id)
+	waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+	started := lab.run(id).Started
+	lab.l.look(ctx, false)
+	if r := lab.run(id); r.live() || r.Started != started {
+		t.Errorf("a second look started the agent again on the same thread: %+v", r)
 	}
 }
