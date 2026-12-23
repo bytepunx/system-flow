@@ -24,6 +24,8 @@ type upgradeWatchLab struct {
 	logs  *bytes.Buffer
 	w     *upgradeWatch
 	notes []string
+	// sent is the notifications of the last look as the watch sent them
+	sent []upgradeNote
 	// at moves each worktree file's modification time on, so the watch sees
 	// it change whatever the clock's granularity
 	at time.Time
@@ -43,7 +45,14 @@ func newUpgradeWatchLab(t *testing.T) *upgradeWatchLab {
 		if n.Project != "p" {
 			t.Errorf("told %+v naming the project %q, want p", n, n.Project)
 		}
-		line := n.To + " " + n.Step
+		who := n.To
+		if n.Story != "" {
+			who = n.Story
+			if n.To != "" {
+				t.Errorf("told %+v naming both a story and a template version", n)
+			}
+		}
+		line := who + " " + n.Step
 		for _, s := range []string{n.Path, n.Status, n.Decision} {
 			if s != "" {
 				line += " " + s
@@ -53,6 +62,7 @@ func newUpgradeWatchLab(t *testing.T) *upgradeWatchLab {
 			line += fmt.Sprintf(" #%d", n.Block)
 		}
 		lab.notes = append(lab.notes, line)
+		lab.sent = append(lab.sent, n)
 		return true
 	}
 	return lab
@@ -91,7 +101,14 @@ func (lab *upgradeWatchLab) save(s *upgrade.Session) {
 // write writes content as path in the session's worktree.
 func (lab *upgradeWatchLab) write(path, content string) {
 	lab.t.Helper()
-	p := filepath.Join(upgrade.WorktreePath(lab.root), filepath.FromSlash(path))
+	lab.writeIn(upgrade.WorktreePath(lab.root), path, content)
+}
+
+// writeIn writes content as path in worktree, moving its modification time
+// on.
+func (lab *upgradeWatchLab) writeIn(worktree, path, content string) {
+	lab.t.Helper()
+	p := filepath.Join(worktree, filepath.FromSlash(path))
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		lab.t.Fatal(err)
 	}
@@ -128,7 +145,7 @@ func (lab *upgradeWatchLab) end(s *upgrade.Session, finished bool) {
 
 // look looks and gives what the look told.
 func (lab *upgradeWatchLab) look() []string {
-	lab.notes = nil
+	lab.notes, lab.sent = nil, nil
 	lab.w.look()
 	return lab.notes
 }
@@ -255,7 +272,13 @@ func TestTheUpgradeWatchDoesNotLookWithNoDashboard(t *testing.T) {
 // as flai upgrade block --say does, moving its file's modification time on.
 func (lab *upgradeWatchLab) say(path string, n int, author, text string) {
 	lab.t.Helper()
-	p := filepath.Join(upgrade.StatePath(lab.root), upgrade.ConversationsDir, filepath.FromSlash(path), fmt.Sprintf("%d.jsonl", n))
+	lab.sayIn(filepath.Join(upgrade.StatePath(lab.root), upgrade.ConversationsDir), path, n, author, text)
+}
+
+// sayIn is say for the conversations kept under dir.
+func (lab *upgradeWatchLab) sayIn(dir, path string, n int, author, text string) {
+	lab.t.Helper()
+	p := filepath.Join(dir, filepath.FromSlash(path), fmt.Sprintf("%d.jsonl", n))
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		lab.t.Fatal(err)
 	}
@@ -319,4 +342,205 @@ func TestTheUpgradeWatchTellsASettledBlock(t *testing.T) {
 	s.Decide(upgrade.Decision{Path: "a.txt", Block: 2, Kind: "project-dropped", Hash: "h2", Decision: upgrade.DecisionApproved, Note: "approved as it is on disk by operator", By: "operator", At: "2026-12-20T10:02:00Z"})
 	lab.save(s)
 	sameLines(t, lab.look(), []string{"2.0.0 block a.txt approved #2"})
+}
+
+// mergeWorktree is story's worktree in the lab's project.
+func (lab *upgradeWatchLab) mergeWorktree(story string) string {
+	return filepath.Join(lab.root, ".flai-cache", "worktrees", story)
+}
+
+// openMerge records story's rebase merge, started at startedAt, as the first
+// stop of its rebase leaves it, with a.go and b.go pending, written in the
+// story's worktree.
+func (lab *upgradeWatchLab) openMerge(story, startedAt string) *upgrade.RebaseMerge {
+	lab.t.Helper()
+	m := &upgrade.RebaseMerge{Story: story, Worktree: lab.mergeWorktree(story), Branch: "story/" + story, Main: "0123abc",
+		Replayed: "feed001", Round: 1, StartedBy: "flai", StartedAt: startedAt, StoppedAt: startedAt,
+		Files: []upgrade.File{
+			{Path: "a.go", Class: upgrade.Conflict, Status: upgrade.StatusPending},
+			{Path: "b.go", Class: upgrade.Conflict, Status: upgrade.StatusPending},
+		}}
+	lab.writeIn(m.Worktree, "a.go", "a\n")
+	lab.writeIn(m.Worktree, "b.go", "b\n")
+	lab.saveMerge(m)
+	return m
+}
+
+// saveMerge writes m as its story's rebase merge.
+func (lab *upgradeWatchLab) saveMerge(m *upgrade.RebaseMerge) {
+	lab.t.Helper()
+	b, err := json.MarshalIndent(m, "", "  ")
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	dir := upgrade.RebasePath(lab.root, m.Story)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		lab.t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, upgrade.SessionFile), b, 0o644); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// sayMerge is say for story's rebase merge.
+func (lab *upgradeWatchLab) sayMerge(story, path string, n int, author, text string) {
+	lab.t.Helper()
+	lab.sayIn(filepath.Join(upgrade.RebasePath(lab.root, story), upgrade.ConversationsDir), path, n, author, text)
+}
+
+// finishMerge ends story's rebase merge as flai stream sync does once its
+// rebase completed or was aborted, as outcome says, at at.
+func (lab *upgradeWatchLab) finishMerge(story, outcome string, at time.Time) {
+	lab.t.Helper()
+	if _, err := upgrade.FinishRebase(lab.root, story, outcome, at); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// S-1028, ADR-0400: a story's rebase merge is told, naming the story, as it
+// opens, as a file of it is written in the story's worktree, as a file's
+// status changes, as a block's decision is recorded, as a message is said on
+// a block, as the next stop of its rebase opens its next round, and as its
+// rebase completes; a look at an unchanged merge tells nothing.
+func TestTheUpgradeWatchTellsAStorysRebaseMerge(t *testing.T) {
+	t.Parallel()
+	lab := newUpgradeWatchLab(t)
+	sameLines(t, lab.look(), nil)
+	m := lab.openMerge("S-0042", "2026-12-22T10:00:00Z")
+	sameLines(t, lab.look(), []string{"S-0042 started"})
+	sameLines(t, lab.look(), nil)
+
+	lab.writeIn(m.Worktree, "b.go", "merged\n")
+	sameLines(t, lab.look(), []string{"S-0042 file b.go"})
+	m.Files[0].Status = upgrade.StatusApproved
+	lab.saveMerge(m)
+	sameLines(t, lab.look(), []string{"S-0042 status a.go approved"})
+
+	m.Decide(upgrade.Decision{Path: "b.go", Block: 1, Kind: "conflict", Hash: "h1", Decision: upgrade.DecisionOpen, Note: "left", By: "merger", At: "2026-12-22T10:01:00Z"})
+	lab.saveMerge(m)
+	sameLines(t, lab.look(), []string{"S-0042 block b.go open #1"})
+	m.Decide(upgrade.Decision{Path: "b.go", Block: 1, Kind: "conflict", Hash: "h1", Decision: upgrade.DecisionRestored, Note: "restored by operator", By: "operator", At: "2026-12-22T10:02:00Z"})
+	lab.saveMerge(m)
+	sameLines(t, lab.look(), []string{"S-0042 block b.go restored #1"})
+
+	lab.sayMerge("S-0042", "b.go", 1, "operator", "keep the story's line")
+	sameLines(t, lab.look(), []string{"S-0042 said b.go #1"})
+	lab.sayMerge("S-0042", "gone.go", 1, "operator", "not the merge's")
+	sameLines(t, lab.look(), nil)
+
+	// the next stop of the same rebase keeps round 1's conversations aside
+	// and opens round 2, whose conversations start afresh
+	dir := upgrade.RebasePath(lab.root, "S-0042")
+	if err := os.MkdirAll(filepath.Join(dir, upgrade.RoundsDir, "1"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(dir, upgrade.ConversationsDir), filepath.Join(dir, upgrade.RoundsDir, "1", upgrade.ConversationsDir)); err != nil {
+		t.Fatal(err)
+	}
+	m.Round, m.Replayed, m.Decisions = 2, "feed002", nil
+	m.Files = []upgrade.File{{Path: "b.go", Class: upgrade.Conflict, Status: upgrade.StatusPending}}
+	lab.saveMerge(m)
+	sameLines(t, lab.look(), []string{"S-0042 started"})
+	lab.sayMerge("S-0042", "b.go", 1, "merger", "merged both")
+	sameLines(t, lab.look(), []string{"S-0042 said b.go #1"})
+
+	lab.finishMerge("S-0042", upgrade.RebaseCompleted, time.Date(2026, 12, 22, 11, 0, 0, 0, time.UTC))
+	sameLines(t, lab.look(), []string{"S-0042 finished"})
+	sameLines(t, lab.look(), nil)
+}
+
+// S-1028: a story's merge whose rebase was aborted, one superseded by
+// another rebase of the story between two looks, and one removed with no
+// record, even beside the record of an earlier rebase of the story that
+// completed, are abandoned; the stories' merges are told in the order of
+// the stories.
+func TestTheUpgradeWatchTellsARebaseMergeAbandoned(t *testing.T) {
+	t.Parallel()
+	lab := newUpgradeWatchLab(t)
+	lab.look()
+	lab.openMerge("S-0043", "2026-12-22T10:00:00Z")
+	lab.openMerge("S-0042", "2026-12-22T10:00:00Z")
+	sameLines(t, lab.look(), []string{"S-0042 started", "S-0043 started"})
+
+	lab.finishMerge("S-0042", upgrade.RebaseAborted, time.Date(2026, 12, 22, 11, 0, 0, 0, time.UTC))
+	sameLines(t, lab.look(), []string{"S-0042 abandoned"})
+
+	lab.openMerge("S-0043", "2026-12-22T12:00:00Z")
+	sameLines(t, lab.look(), []string{"S-0043 abandoned", "S-0043 started"})
+	lab.finishMerge("S-0043", upgrade.RebaseCompleted, time.Date(2026, 12, 22, 13, 0, 0, 0, time.UTC))
+	sameLines(t, lab.look(), []string{"S-0043 finished"})
+
+	lab.openMerge("S-0043", "2026-12-22T14:00:00Z")
+	sameLines(t, lab.look(), []string{"S-0043 started"})
+	if err := os.RemoveAll(upgrade.RebasePath(lab.root, "S-0043")); err != nil {
+		t.Fatal(err)
+	}
+	sameLines(t, lab.look(), []string{"S-0043 abandoned"})
+}
+
+// S-1028: the template upgrade session's notifications and a story's merge's
+// are told in one look, the session's first, each as its own: the session's
+// with its version and no story, as before rebase merges were told, and the
+// merge's with its story and no version.
+func TestTheUpgradeWatchTellsTheSessionAndAStorysMergeApart(t *testing.T) {
+	t.Parallel()
+	lab := newUpgradeWatchLab(t)
+	lab.look()
+	s := lab.session("2.0.0", "2026-12-20T10:00:00Z")
+	m := lab.openMerge("S-0042", "2026-12-22T10:00:00Z")
+	sameLines(t, lab.look(), []string{"2.0.0 started", "S-0042 started"})
+	b, err := json.Marshal(lab.sent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `[{"project":"p","step":"started","to":"2.0.0"},{"project":"p","story":"S-0042","step":"started"}]`; string(b) != want {
+		t.Errorf("sent %s, want %s", b, want)
+	}
+
+	lab.write("b.txt", "merged\n")
+	lab.writeIn(m.Worktree, "b.go", "merged\n")
+	s.Decide(upgrade.Decision{Path: "b.txt", Block: 1, Kind: "conflict", Hash: "h1", Decision: upgrade.DecisionMerged, Note: "merged", By: "merger", At: "2026-12-20T10:01:00Z"})
+	lab.save(s)
+	m.Decide(upgrade.Decision{Path: "b.go", Block: 2, Kind: "conflict", Hash: "h2", Decision: upgrade.DecisionApproved, Note: "approved", By: "operator", At: "2026-12-22T10:01:00Z"})
+	lab.saveMerge(m)
+	sameLines(t, lab.look(), []string{"2.0.0 file b.txt", "2.0.0 block b.txt merged #1", "S-0042 file b.go", "S-0042 block b.go approved #2"})
+	b, err = json.Marshal(lab.sent[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"project":"p","step":"block","to":"2.0.0","path":"b.txt","block":1,"decision":"merged"}`; string(b) != want {
+		t.Errorf("sent %s, want %s", b, want)
+	}
+	b, err = json.Marshal(lab.sent[3])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"project":"p","story":"S-0042","step":"block","path":"b.go","block":2,"decision":"approved"}`; string(b) != want {
+		t.Errorf("sent %s, want %s", b, want)
+	}
+}
+
+// S-1028: merges that cannot be listed are logged once, the last look kept,
+// and the session is told meanwhile; once they can be, their changes are
+// told.
+func TestTheUpgradeWatchLogsUnreadableMergesOnceAndStillTellsTheSession(t *testing.T) {
+	t.Parallel()
+	lab := newUpgradeWatchLab(t)
+	lab.look()
+	m := lab.openMerge("S-0042", "2026-12-22T10:00:00Z")
+	sameLines(t, lab.look(), []string{"S-0042 started"})
+
+	state := filepath.Join(upgrade.RebasePath(lab.root, "S-0042"), upgrade.SessionFile)
+	if err := os.WriteFile(state, []byte("{not json"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	lab.session("2.0.0", "2026-12-20T10:00:00Z")
+	sameLines(t, lab.look(), []string{"2.0.0 started"})
+	sameLines(t, lab.look(), nil)
+	if n := strings.Count(lab.logs.String(), `"msg":"rebase merges not read"`); n != 1 {
+		t.Errorf("logged the unreadable merges %d times, want once:\n%s", n, lab.logs)
+	}
+	m.Files[1].Status = upgrade.StatusApproved
+	lab.saveMerge(m)
+	sameLines(t, lab.look(), []string{"S-0042 status b.go approved"})
 }

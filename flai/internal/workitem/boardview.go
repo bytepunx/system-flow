@@ -57,6 +57,11 @@ type BoardCard struct {
 	// it is on, for its card to say (S-0867). NewBoardView leaves it nil; the
 	// host's board.get fills it.
 	Rebase *CardRebase `json:"rebase,omitempty"`
+	// Merge is, for a story whose rebase stopped on conflicts and is kept as
+	// a rebase merge (ADR-0400), that merge's round and what waits in it, for
+	// its card to link the merge page (S-1028). NewBoardView leaves it nil;
+	// the host's board.get fills it.
+	Merge *CardMerge `json:"merge,omitempty"`
 	// CloseOut is, for a story whose own close-out job runs, that job and
 	// the tier it runs, for its card to say (S-0874). NewBoardView leaves it
 	// nil; the host's board.get fills it.
@@ -213,6 +218,18 @@ type CardRebase struct {
 	Rounds int `json:"rounds,omitempty"`
 	// Job is the id of the job the step is of.
 	Job string `json:"job,omitempty"`
+}
+
+// CardMerge is a story's open rebase merge, as its board card shows it
+// (ADR-0400, S-1028).
+type CardMerge struct {
+	// Round is the stop of the story's rebase the merge is on, from 1.
+	Round int `json:"round"`
+	// Pending is how many of the round's files are not approved.
+	Pending int `json:"pending"`
+	// Open is how many of the round's blocks are open: left by the merger,
+	// or not yet settled, waiting for the operator.
+	Open int `json:"open"`
 }
 
 // Lane is one column of the board as its workflow defines it (ADR-0301 §2):
