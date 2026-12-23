@@ -1907,17 +1907,36 @@ func TestNoStateJobStartsWhileTheDrainHolds(t *testing.T) {
 	}
 }
 
-// S-1011, ADR-0394 choice 8, ADR-0325: on a board whose acceptance leaves only
-// from validating, the pass's look does not stop the rebase and resolve of a
-// story in validating; a move of the story out of validating, back to review,
-// a waiting state before it, stops the job during its close-out, with a
-// reason naming review, who moved it, and validating, and nothing is sent
-// back.
-func TestValidatingLaneResolveStopsAJobOnlyOnAMoveOutOfValidating(t *testing.T) {
+// ADR-0401 §1, ADR-0325: on a board whose acceptance leaves only from
+// validating, a lane after review, the pass's look does not stop the rebase
+// and resolve of a story in review, which waits before the lane; a move of
+// the story into validating, the lane, stops the job during its close-out,
+// with a reason naming validating, who moved it, and review, and nothing is
+// sent back. Before S-1029 the job ran for a story in validating and a move
+// back to review stopped it (ADR-0394 choice 8).
+func TestValidatingLaneResolveStopsAJobOnlyOnAMoveIntoTheLane(t *testing.T) {
 	t.Parallel()
 	lab, fake, _ := newResolveLab(t)
 	lab.validatingLaneResolveBoard()
-	lab.validatingLaneResolveValidate()
+	// the fixture's review→validating lets a story follow only with its
+	// stories closed and out of its epic
+	st, err := lab.repo.Get(lab.story)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.Parent = ""
+	if err := lab.repo.Save(st); err != nil {
+		t.Fatal(err)
+	}
+	for _, to := range []string{workitem.Ready, workitem.InProgress, workitem.Done} {
+		it, err := lab.repo.Get(lab.task())
+		if err == nil {
+			_, err = lab.repo.Transition(it, to, "agent-"+lab.story, "the test closes it", time.Now())
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
 	fake.answer = func(argv []string, _ io.Writer) int {
 		if strings.Join(argv, " ") == syncArgv(lab.story) {
 			_ = os.WriteFile(filepath.Join(lab.worktree, "HEAD"), []byte("head-r\n"), 0o644)
@@ -1936,12 +1955,12 @@ func TestValidatingLaneResolveStopsAJobOnlyOnAMoveOutOfValidating(t *testing.T) 
 	_, stoppable := lab.pass.stops[lab.story]
 	lab.pass.mu.Unlock()
 	if !stoppable {
-		t.Fatal("the rebase and resolve of a story in validating was stopped")
+		t.Fatal("the rebase and resolve of a story in review was stopped")
 	}
 	at := time.Date(2026, 12, 18, 9, 30, 0, 0, time.UTC)
-	st, err := lab.repo.Get(lab.story)
+	st, err = lab.repo.Get(lab.story)
 	if err == nil {
-		_, err = lab.repo.Transition(st, workitem.Review, "alex", "alex returns it to review", at)
+		_, err = lab.repo.Transition(st, "validating", "alex", "alex moves it into the lane", at)
 	}
 	if err != nil {
 		t.Fatal(err)
@@ -1950,10 +1969,10 @@ func TestValidatingLaneResolveStopsAJobOnlyOnAMoveOutOfValidating(t *testing.T) 
 	if job.Verdict != closeout.VerdictStopped || job.StoppedAt != closeout.StepCloseOut || job.Outcome != closeout.OutcomeLeft || job.Thread != "" {
 		t.Errorf("the ended job: %+v", job)
 	}
-	if want := lab.story + " is in review, moved there by alex at 2026-12-18T09:30:00Z, no longer in validating"; !strings.Contains(job.Reason, want) {
+	if want := lab.story + " is in validating, moved there by alex at 2026-12-18T09:30:00Z, no longer in review"; !strings.Contains(job.Reason, want) {
 		t.Errorf("the job's reason lacks %q: %s", want, job.Reason)
 	}
-	if status, by := lab.status(); status != workitem.Review || by != "alex" {
+	if status, by := lab.status(); status != "validating" || by != "alex" {
 		t.Errorf("the story is %s, last moved by %s; want it as alex left it", status, by)
 	}
 	if th := lab.threadsOn(); len(th) != 0 {

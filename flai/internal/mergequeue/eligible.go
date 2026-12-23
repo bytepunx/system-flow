@@ -8,8 +8,11 @@ package mergequeue
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -43,6 +46,20 @@ const (
 	KindDirtyMain        = "dirty_main"        // its change would overwrite files the main checkout has not committed outside the shared set (ADR-0178, ADR-0248)
 	KindKluster          = "kluster"           // the kluster host action is on and its namespace was not deployed, or its checks did not pass, at its head (ADR-0254 §5a)
 	KindWorkflowFile     = "workflow_file"     // its branch changes the workflow file, which the operator alone accepts (ADR-0301 §7)
+	KindRebaseUnsettled  = "rebase_unsettled"  // a rebase is unfinished in its worktree, or a rebase and resolve of it is asked for or runs (ADR-0401 §3)
+)
+
+// What holds a story as KindRebaseUnsettled, its reason's Unsettled
+// (ADR-0401 §3). The third hold the ADR names, no close-out passed at the
+// story's head since a conflicted rebase, is the verify reasons': a rebase
+// that replayed the story's commits onto main moved its head, so its last
+// flai verify is at another commit (KindVerifyStale), failed after the move
+// (KindVerifyFailed), or runs there (KindVerifyRunning), until a close-out
+// passes at the head.
+const (
+	UnsettledRebaseWaits    = "rebase_waits"    // a rebase waits unfinished in the story's worktree
+	UnsettledResolveAsked   = "resolve_asked"   // a rebase and resolve of the story is asked for, or held until flai serve restarts
+	UnsettledResolveRunning = "resolve_running" // a rebase and resolve job of the story runs
 )
 
 // Queue is the merge queue as it stands: the stories in review that are
@@ -169,6 +186,10 @@ type Reason struct {
 	// start, step, and the head it runs at, the branch's when the job has
 	// not written its own (I-0384).
 	Job *closeout.Progress `json:"job,omitempty"`
+	// Unsettled is, for KindRebaseUnsettled, what holds the story:
+	// UnsettledRebaseWaits, UnsettledResolveAsked, or
+	// UnsettledResolveRunning (ADR-0401 §3).
+	Unsettled string `json:"unsettled,omitempty"`
 }
 
 // OffUnderPullRequest is why the queue does not run under pull-request
@@ -245,6 +266,10 @@ type Actions struct {
 // before the lane, never one in the lane, and leaves out the kluster gate:
 // the lane deploys a story's namespace on its entry, and its acceptance
 // judges the deploy there (ADR-0394 §1, §5).
+// A story whose rebase is unsettled, unfinished in its worktree, or whose
+// rebase and resolve is asked for or runs, is not eligible, so that the
+// lane's pull passes over it with its place kept (KindRebaseUnsettled,
+// ADR-0401 §3).
 func ComputeWith(r execx.Runner, repo *workitem.Repo, now time.Time, act Actions) (Queue, error) {
 	q := Queue{Mode: repo.Manifest.Acceptance.ModeOrDefault(), Eligible: []Entry{}, Ineligible: []Entry{}, Enqueued: []Enqueued{}, Outcomes: []Outcome{}}
 	if repo.Manifest.Acceptance.PullRequest() {
@@ -324,6 +349,9 @@ func ComputeWith(r execx.Runner, repo *workitem.Repo, now time.Time, act Actions
 			e.Reasons = append(e.Reasons, *reason)
 		}
 		if reason := openThreads(all, items, it.ID); reason != nil {
+			e.Reasons = append(e.Reasons, *reason)
+		}
+		if reason := rebaseUnsettled(repo, it.ID); reason != nil {
 			e.Reasons = append(e.Reasons, *reason)
 		}
 		if reason := g.dirt.holds(r, repo, it.ID, e.Head); reason != nil {
@@ -826,6 +854,73 @@ func openThreads(all []*threads.Thread, items []*workitem.Item, story string) *R
 		return nil
 	}
 	return &Reason{Kind: KindThreadOpen, Threads: ids, Text: fmt.Sprintf("%s on %s or its tasks: resolve each before the queue takes it", plural(ids, "thread", "is not resolved", "are not resolved"), story)}
+}
+
+// rebaseUnsettled is the reason KindRebaseUnsettled of story, naming what
+// holds it, or nil when nothing does (ADR-0401 §3): a rebase that waits
+// unfinished in its worktree, as the merger or its agent settles it; a
+// rebase and resolve job of it that runs; or a request for one that waits
+// to be taken, or that flai serve holds until it restarts. It reads files
+// alone, the worktree's git directory and the project's jobs folder, so the
+// queue's git does not grow with the stories in review (S-0698). A file that
+// cannot be read holds nothing: the job and the rebase are told by their
+// files' being there.
+func rebaseUnsettled(repo *workitem.Repo, story string) *Reason {
+	branch := storygit.Branch(story)
+	if worktree := repo.WorktreePath(story); rebaseWaitsIn(worktree) {
+		return &Reason{Kind: KindRebaseUnsettled, Unsettled: UnsettledRebaseWaits, Text: fmt.Sprintf("a rebase of %s waits unfinished in %s: the merger, or %s's agent, settles its conflicts, and the lane takes %s once the rebase is continued and a close-out has passed at its head (ADR-0401 §3)", branch, worktree, story, story)}
+	}
+	cache := repo.CacheDir()
+	if j, ok, err := closeout.ReadJob(cache, story); err == nil && ok && j.Running() && j.Kind == closeout.KindResolve {
+		return &Reason{Kind: KindRebaseUnsettled, Unsettled: UnsettledResolveRunning, Text: fmt.Sprintf("rebase and resolve job %s of %s runs: the lane takes %s once it has rebased %s and its close-out has passed at the head (ADR-0401 §3)", j.ID, story, story, branch)}
+	}
+	dir := closeout.Dir(cache)
+	for _, suffix := range []string{closeout.RequestSuffix, closeout.HeldSuffix} {
+		data, err := os.ReadFile(closeout.File(dir, story, suffix))
+		if err != nil {
+			continue
+		}
+		var req closeout.Request
+		if json.Unmarshal(data, &req) != nil || req.Kind != closeout.KindResolve {
+			continue
+		}
+		return &Reason{Kind: KindRebaseUnsettled, Unsettled: UnsettledResolveAsked, Text: fmt.Sprintf("a rebase and resolve of %s is asked for and has not started: the lane takes %s once it has rebased %s and its close-out has passed at the head (ADR-0401 §3)", story, story, branch)}
+	}
+	return nil
+}
+
+// rebaseWaitsIn reports whether a rebase waits in the checkout at worktree,
+// as git keeps it there: a rebase-merge or rebase-apply folder in its git
+// directory, the folder its .git file names after gitdir: for a linked
+// worktree, or its .git folder. It reads files alone, and a checkout whose
+// git directory cannot be read has none waiting.
+func rebaseWaitsIn(worktree string) bool {
+	gitDir := filepath.Join(worktree, ".git")
+	info, err := os.Stat(gitDir)
+	if err != nil {
+		return false
+	}
+	if !info.IsDir() {
+		data, err := os.ReadFile(gitDir)
+		if err != nil {
+			return false
+		}
+		line, _, _ := strings.Cut(string(data), "\n")
+		named, ok := strings.CutPrefix(strings.TrimSpace(line), "gitdir:")
+		if named = strings.TrimSpace(named); !ok || named == "" {
+			return false
+		}
+		if !filepath.IsAbs(named) {
+			named = filepath.Join(worktree, named)
+		}
+		gitDir = named
+	}
+	for _, state := range []string{"rebase-merge", "rebase-apply"} {
+		if _, err := os.Stat(filepath.Join(gitDir, state)); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // dirt is the main checkout's uncommitted files outside the shared set and

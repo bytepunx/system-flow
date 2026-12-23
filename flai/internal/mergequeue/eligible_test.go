@@ -1476,3 +1476,131 @@ func TestUnderTheLaneTheKlusterGateHoldsNoStoryInReview(t *testing.T) {
 		t.Errorf("on the baseline: ineligible %+v, want %s held by %s", q.Ineligible, s.ID, KindKluster)
 	}
 }
+
+// staysInReviewReason is e's reason of kind KindRebaseUnsettled, or nil.
+func staysInReviewReason(e Entry) *Reason {
+	for i, r := range e.Reasons {
+		if r.Kind == KindRebaseUnsettled {
+			return &e.Reasons[i]
+		}
+	}
+	return nil
+}
+
+// staysInReviewEntry is story's entry in q, eligible or not.
+func staysInReviewEntry(t *testing.T, q Queue, story string) Entry {
+	t.Helper()
+	for _, e := range slices.Concat(q.Eligible, q.Ineligible) {
+		if e.Story == story {
+			return e
+		}
+	}
+	t.Fatalf("%s is not in the queue: %+v", story, q)
+	return Entry{}
+}
+
+// staysInReviewRequest writes story's request of kind in repo's jobs folder,
+// with suffix, closeout.RequestSuffix or HeldSuffix, and answers its path.
+func staysInReviewRequest(t *testing.T, repo *workitem.Repo, story, kind, suffix string) string {
+	t.Helper()
+	dir := closeout.Dir(repo.CacheDir())
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(closeout.Request{Story: story, Kind: kind, By: "flai", At: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := closeout.File(dir, story, suffix)
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+// ADR-0401 §3, S-1029 criterion 3: a story whose last flai verify passed at
+// its head is held as rebase_unsettled while a rebase waits unfinished in its
+// worktree, a linked worktree whose .git file names its git directory, saying
+// so; once the rebase is continued its head has moved, and the verify that
+// passed before it no longer holds at the head, so the story is held as
+// verify_stale until a close-out passes there, not as rebase_unsettled. A
+// rebase and resolve asked for, held until flai serve restarts, or running
+// holds it as rebase_unsettled too, each naming which; a close-out asked for
+// or ended jobs do not. With none of them and a pass at the head it is
+// eligible.
+func TestAStoryWhoseRebaseIsUnsettledIsHeldAsRebaseUnsettled(t *testing.T) {
+	repo := project(t, "")
+	g := scriptedGit{}
+	s, _ := story(t, repo, "Rebased", []bool{true}, t0.Add(time.Hour))
+	passed(t, repo, g, s.ID, "aaaa")
+	if q := compute(t, g, repo); !slices.Equal(ids(q.Eligible), []string{s.ID}) {
+		t.Fatalf("eligible %v, want %s before its rebase", ids(q.Eligible), s.ID)
+	}
+
+	worktree := repo.WorktreePath(s.ID)
+	gitDir := filepath.Join(repo.Root, ".git", "worktrees", s.ID)
+	for _, dir := range []string{worktree, filepath.Join(gitDir, "rebase-merge")} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(worktree, ".git"), []byte("gitdir: "+gitDir+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e := staysInReviewEntry(t, compute(t, g, repo), s.ID)
+	r := staysInReviewReason(e)
+	if r == nil || r.Unsettled != UnsettledRebaseWaits || !strings.Contains(r.Text, "a rebase of story/"+s.ID+" waits unfinished in "+worktree) || len(e.Reasons) != 1 {
+		t.Fatalf("while the rebase waits: %+v, want only rebase_unsettled, its rebase waiting", e.Reasons)
+	}
+
+	// the rebase is continued: the head moved, and no close-out passed there
+	if err := os.RemoveAll(filepath.Join(gitDir, "rebase-merge")); err != nil {
+		t.Fatal(err)
+	}
+	g.head(s.ID, "bbbb")
+	if e := staysInReviewEntry(t, compute(t, g, repo), s.ID); !slices.Equal(kinds(e), []string{KindVerifyStale}) {
+		t.Errorf("once the rebase is continued: %v, want verify_stale until a close-out passes at the head", kinds(e))
+	}
+
+	for _, c := range []struct {
+		suffix, unsettled, says string
+	}{
+		{closeout.RequestSuffix, UnsettledResolveAsked, "a rebase and resolve of " + s.ID + " is asked for"},
+		{closeout.HeldSuffix, UnsettledResolveAsked, "a rebase and resolve of " + s.ID + " is asked for"},
+	} {
+		path := staysInReviewRequest(t, repo, s.ID, closeout.KindResolve, c.suffix)
+		r := staysInReviewReason(staysInReviewEntry(t, compute(t, g, repo), s.ID))
+		if r == nil || r.Unsettled != c.unsettled || !strings.Contains(r.Text, c.says) {
+			t.Errorf("with a request %s: %+v, want rebase_unsettled %s", c.suffix, r, c.unsettled)
+		}
+		if err := os.Remove(path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	path := staysInReviewRequest(t, repo, s.ID, "", closeout.RequestSuffix)
+	if r := staysInReviewReason(staysInReviewEntry(t, compute(t, g, repo), s.ID)); r != nil {
+		t.Errorf("a close-out asked for holds the story as rebase_unsettled: %+v", r)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+
+	dir := closeout.Dir(repo.CacheDir())
+	job := closeout.Job{ID: s.ID + "-1", Story: s.ID, Kind: closeout.KindResolve, By: "flai", Started: t0, Head: "aaaa"}
+	if err := closeout.WriteJob(dir, job); err != nil {
+		t.Fatal(err)
+	}
+	r = staysInReviewReason(staysInReviewEntry(t, compute(t, g, repo), s.ID))
+	if r == nil || r.Unsettled != UnsettledResolveRunning || !strings.Contains(r.Text, "rebase and resolve job "+job.ID+" of "+s.ID+" runs") {
+		t.Errorf("while its rebase and resolve runs: %+v, want rebase_unsettled, its job running", r)
+	}
+	code := 0
+	job.Ended, job.ExitCode = t0.Add(time.Minute), &code
+	if err := closeout.WriteJob(dir, job); err != nil {
+		t.Fatal(err)
+	}
+	passed(t, repo, g, s.ID, "bbbb")
+	if q := compute(t, g, repo); !slices.Equal(ids(q.Eligible), []string{s.ID}) {
+		t.Errorf("once its close-out passed at the head: eligible %v, ineligible %+v; want %s eligible", ids(q.Eligible), q.Ineligible, s.ID)
+	}
+}

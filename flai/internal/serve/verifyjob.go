@@ -329,10 +329,9 @@ func (p *verifyPass) look(ctx context.Context) {
 }
 
 // stopLeft reads the state of the story of each rebase and resolve job whose
-// body runs and stops the job of each story no longer in a state the
-// project's workflow says its acceptance leaves from, review with the
-// baseline and validating with a validating lane (ADR-0394 choice 8), with
-// errLeftReview as the cause, which stops its process group (ADR-0325 §1). A
+// body runs and stops the job of each story that no longer waits before the
+// validating lane, in review with the lane or the baseline (Workflow.WaitsBeforeLane,
+// ADR-0401 §1), with errLeftReview as the cause, which stops its process group (ADR-0325 §1). A
 // story that cannot be read is not stopped.
 func (p *verifyPass) stopLeft() {
 	p.mu.Lock()
@@ -356,7 +355,7 @@ func (p *verifyPass) stopLeft() {
 			p.o.Logger.Warn("rebase and resolve's story not read", "component", "serve", "root", p.e.Root, "story", story, "job_id", id, "err", err.Error())
 			continue
 		}
-		if flow.AwaitsAcceptance(it.Type, it.Status) {
+		if flow.WaitsBeforeLane(it.Type, it.Status) {
 			continue
 		}
 		p.mu.Lock()

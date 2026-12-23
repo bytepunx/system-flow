@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -12,11 +13,14 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
+	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/upgrade"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // The template upgrade's merger (ADR-0398 §4): a built-in role behind the
@@ -78,6 +82,13 @@ import (
 // restart of flai serve does not start it again. One merger runs per
 // project at a time, for the session or for one story's merge: the watch
 // looks at the session first, and starts one run at most per look.
+//
+// Once every file of a round is approved, the watch asks, as flai, a rebase
+// and resolve of a story that waits before the validating lane, once per
+// round and whatever thread holds the story, while its rebase waits in its
+// worktree: the job's flai stream sync continues the rebase and its
+// close-out runs over the result, with the story kept where it waits
+// (ADR-0401 §3, lookContinuations).
 //
 // MergerCanRun is what the places that rebase a story ask before they record
 // a rebase merge (ADR-0400 §1, §6): whether flai serve serves the project,
@@ -388,12 +399,16 @@ type mergerWatch struct {
 	// asked is how many messages each block's conversation held when the
 	// watch last started the merger for it, by blockKey.
 	asked map[string]int
+	// continued are the rounds of stories' rebase merges, by roundKey, whose
+	// continuation the watch asked for (ADR-0401 §3).
+	continued map[string]bool
 }
 
 // newMergerWatch is the merger's watch for project e, starting it with
 // starter, the project's launcher.
 func newMergerWatch(o Options, e Entry, starter *launcher, wg *sync.WaitGroup) *mergerWatch {
-	return &mergerWatch{o: o, e: e, starter: starter, wg: wg, every: mergerWatchEvery, rounds: map[string]bool{}, said: map[string]bool{}, asked: map[string]int{}}
+	return &mergerWatch{o: o, e: e, starter: starter, wg: wg, every: mergerWatchEvery, rounds: map[string]bool{}, said: map[string]bool{}, asked: map[string]int{},
+		continued: map[string]bool{}}
 }
 
 // start looks now and then every few seconds in the background until ctx
@@ -413,13 +428,15 @@ func (w *mergerWatch) start(ctx context.Context) {
 	}()
 }
 
-// look starts the merger at most once: for the project's open template
-// upgrade session while the template-upgrade host action is on
-// (lookSession), else for a round of a story's rebase merge while the
-// rebase-merge host action is on (lookRebases).
+// look asks for the continuation of each story's rebase whose merge's round
+// is approved (lookContinuations), then starts the merger at most once: for
+// the project's open template upgrade session while the template-upgrade
+// host action is on (lookSession), else for a round of a story's rebase
+// merge while the rebase-merge host action is on (lookRebases).
 func (w *mergerWatch) look(ctx context.Context) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	w.lookContinuations()
 	if w.o.Agent == nil {
 		return
 	}
@@ -513,6 +530,103 @@ func (w *mergerWatch) lookRebases(ctx context.Context) {
 		w.rounds[key] = true
 		return
 	}
+}
+
+// lookContinuations asks, as flai, a rebase and resolve of each story
+// waiting before the validating lane whose rebase merge's round has every
+// file approved, once per round (ADR-0401 §3), through
+// askRebaseContinuation, which asks nothing while no rebase waits in the
+// story's worktree or a job of the story runs or is asked for: such a round
+// is looked at again at the next look. A thread on the story holds nothing
+// here, since the job finishes a rebase already begun. A story in progress
+// is its agent's to continue (ADR-0400 §4), and one in the lane the lane's.
+// Merges or a project that cannot be read are logged once.
+func (w *mergerWatch) lookContinuations() {
+	merges, err := upgrade.RebaseMerges(w.e.Root)
+	if err != nil {
+		w.once("rebase merges not read for their continuation", "err", err)
+		return
+	}
+	var repo *workitem.Repo
+	for _, m := range merges {
+		key := roundKey(m)
+		if w.continued[key] || len(m.Files) == 0 || len(m.Pending()) > 0 {
+			continue
+		}
+		if repo == nil {
+			if repo, err = openRepo(w.o, w.e.Root); err != nil {
+				w.once("project not read for the rebase merges' continuation", "err", err)
+				return
+			}
+		}
+		it, err := repo.Get(m.Story)
+		if err != nil || !repo.Flow().WaitsBeforeLane(it.Type, it.Status) {
+			continue
+		}
+		asked, why, err := askRebaseContinuation(w.o, w.e, m)
+		switch {
+		case err != nil:
+			w.once("rebase continuation not asked", "story", m.Story, "round", m.Round, "err", err)
+		case asked:
+			w.continued[key] = true
+		default:
+			w.once("rebase continuation not asked yet", "story", m.Story, "round", m.Round, "reason", why)
+		}
+	}
+}
+
+// askRebaseContinuation asks, as flai, a rebase and resolve of the story of
+// m, its rebase merge in project e whose round has every file approved, so
+// that the job's flai stream sync continues the rebase waiting in its
+// worktree and its close-out runs over the result (ADR-0401 §3): it writes
+// the story's request of kind closeout.KindResolve in the project's jobs
+// folder, as lookBehind's askBehind writes one, and journals that it asked.
+// It answers whether it asked, and, when it did not, why: no rebase waits in
+// the story's worktree, a job of the story runs, or a request of it waits or
+// is held, which the caller asks again for later. A request it cannot write
+// is an error. It does not judge the story's state or the merge's files: the
+// caller does, and T-4373 and T-4374 may call it for a merge they handed over.
+func askRebaseContinuation(o Options, e Entry, m *upgrade.RebaseMerge) (bool, string, error) {
+	story := m.Story
+	if !storygit.RebaseInProgress(gitOf(o), m.Worktree) {
+		return false, fmt.Sprintf("no rebase waits in %s", m.Worktree), nil
+	}
+	cache := filepath.Join(e.Root, ".flai-cache")
+	for _, read := range []func(string, string) (closeout.Job, bool, error){closeout.ReadJob, closeout.ReadStateJob} {
+		if j, ok, err := read(cache, story); err != nil {
+			return false, "", err
+		} else if ok && j.Running() {
+			return false, fmt.Sprintf("job %s of %s runs", j.ID, story), nil
+		}
+	}
+	dir := closeout.Dir(cache)
+	if requestWaits(dir, story) {
+		return false, fmt.Sprintf("a request of %s waits", story), nil
+	}
+	now := time.Now
+	if o.Now != nil {
+		now = o.Now
+	}
+	at := now().UTC()
+	req := closeout.Request{Story: story, Kind: closeout.KindResolve, By: autoResolveBy, At: at}
+	err := os.MkdirAll(dir, 0o755)
+	if err == nil {
+		err = writeNewRequest(dir, req)
+	}
+	switch {
+	case errors.Is(err, fs.ErrExist):
+		return false, fmt.Sprintf("a request of %s waits", story), nil
+	case err != nil:
+		return false, "", fmt.Errorf("write %s's rebase and resolve request in %s: %w", story, dir, err)
+	}
+	if o.Host.Record != nil {
+		o.Host.Record(hostapi.Entry{At: at.Format(time.RFC3339), Action: closeOutAction, Method: resolveMethod, Project: e.Key, Root: e.Root, By: autoResolveBy, Outcome: autoResolveAsked,
+			Detail: fmt.Sprintf("every file of %s is approved, so flai serve asked for its rebase and resolve, which continues the rebase waiting in %s and closes %s out (ADR-0401 §3)", m.Waits(), m.Worktree, story)})
+	}
+	if o.Logger != nil {
+		o.Logger.Info("rebase continuation asked", "component", "serve", "root", e.Root, "story", story, "round", m.Round)
+	}
+	return true, "", nil
 }
 
 // checked says whether err, what the checks before a start answered, lets

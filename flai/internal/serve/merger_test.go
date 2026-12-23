@@ -16,10 +16,14 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/channel"
+	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
+	"github.com/bytepunx/system-flow/flai/internal/storygit"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/upgrade"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // mergerLab is a roleLab with the template-upgrade host action on, whose
@@ -564,5 +568,136 @@ func TestTheMergerIsNotStartedOnARebaseMergeWhileRebaseMergeIsOff(t *testing.T) 
 	lab.manifestAdds("roles:\n  merger:\n    agent:\n      enabled: false\n")
 	if ok, why := MergerCanRun(lab.o, lab.root); ok || !strings.Contains(why, "the merger's agent is turned off: roles.merger.agent.enabled is false") {
 		t.Errorf("MergerCanRun with the merger's agent off: %v, %q", ok, why)
+	}
+}
+
+// staysInReviewGit answers git rev-parse --git-path <state> in a worktree
+// with that folder below it, as storygit.RebaseInProgress asks it, and fails
+// every other command.
+type staysInReviewGit struct{}
+
+func (staysInReviewGit) Run(dir, name string, args ...string) (string, error) {
+	if name == "git" && len(args) == 3 && args[0] == "rev-parse" && args[1] == "--git-path" {
+		return filepath.Join(dir, args[2]), nil
+	}
+	return "", fmt.Errorf("staysInReviewGit does not answer %s %s", name, strings.Join(args, " "))
+}
+
+func (g staysInReviewGit) RunInput(dir, name, _ string, args ...string) (string, error) {
+	return g.Run(dir, name, args...)
+}
+
+func (staysInReviewGit) LookPath(name string) (string, error) { return name, nil }
+
+// staysInReviewRound records round of story's rebase merge, as openRebase
+// does, with every path approved, and, when waits, a rebase waiting in the
+// story's worktree, as staysInReviewGit reads it.
+func staysInReviewRound(lab *agentLab, story string, round int, at time.Time, waits bool, paths ...string) {
+	lab.t.Helper()
+	lab.openRebase(story, round, at, at, paths...)
+	m, err := upgrade.LoadRebase(lab.root, story)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	for i := range m.Files {
+		m.Files[i].Status = upgrade.StatusApproved
+	}
+	data, err := json.MarshalIndent(m, "", "  ")
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(upgrade.RebasePath(lab.root, story), upgrade.SessionFile), data, 0o644); err != nil {
+		lab.t.Fatal(err)
+	}
+	if waits {
+		if err := os.MkdirAll(filepath.Join(m.Worktree, "rebase-merge"), 0o755); err != nil {
+			lab.t.Fatal(err)
+		}
+	}
+}
+
+// staysInReviewAsked is the rebase and resolve request of story waiting in
+// the lab's jobs folder, and whether one waits.
+func staysInReviewAsked(lab *agentLab, story string) (closeout.Request, bool) {
+	lab.t.Helper()
+	data, err := os.ReadFile(closeout.File(closeout.Dir(filepath.Join(lab.root, ".flai-cache")), story, closeout.RequestSuffix))
+	if errors.Is(err, os.ErrNotExist) {
+		return closeout.Request{}, false
+	}
+	var req closeout.Request
+	if err == nil {
+		err = json.Unmarshal(data, &req)
+	}
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	return req, true
+}
+
+// ADR-0401 §3, S-1029 criterion 3: once every file of a round of the rebase
+// merge of a story in review is approved, with its rebase waiting in its
+// worktree, the merger's watch asks its rebase and resolve, as flai, once
+// for the round, even while a thread holds the story, and journals that it
+// asked; the round's next one asks again. A round with a file pending, a
+// story in progress, which its agent continues, and a story in review with
+// no rebase waiting ask for nothing.
+func TestTheMergerWatchAsksTheRebaseContinuationOnceARoundIsApproved(t *testing.T) {
+	lab := rebaseLab(t)
+	at := time.Now().UTC().Truncate(time.Second)
+	review := lab.inProgress("Waits in review")
+	lab.move(review, workitem.Review)
+	if _, err := threads.New(lab.repo, threads.NewOptions{Title: "Which way", On: review, Author: "alex", Text: "Which?", Now: at}); err != nil {
+		t.Fatal(err)
+	}
+	working := lab.inProgress("Works")
+	idle := lab.inProgress("Rebased already")
+	lab.move(idle, workitem.Review)
+	o := lab.o
+	o.Git = staysInReviewGit{}
+	w := newMergerWatch(o, Entry{Key: "t", Name: "t", Root: lab.root}, lab.l, &sync.WaitGroup{})
+
+	lab.openRebase(review, 1, at, at, "flai/a.go")
+	if err := os.MkdirAll(filepath.Join(lab.root, ".flai-cache", "worktrees", review, "rebase-merge"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	w.lookContinuations()
+	if _, asked := staysInReviewAsked(lab, review); asked {
+		t.Fatal("the continuation was asked while a file of the round is pending")
+	}
+	staysInReviewRound(lab, review, 1, at, true, "flai/a.go")
+	staysInReviewRound(lab, working, 1, at, true, "flai/b.go")
+	staysInReviewRound(lab, idle, 1, at, false, "flai/c.go")
+	w.lookContinuations()
+	req, asked := staysInReviewAsked(lab, review)
+	if !asked || req.Story != review || req.Kind != closeout.KindResolve || req.By != storygit.SentBackAuthor {
+		t.Fatalf("the continuation's request: %+v, asked %v; want a rebase and resolve of %s by %s", req, asked, review, storygit.SentBackAuthor)
+	}
+	for _, story := range []string{working, idle} {
+		if _, asked := staysInReviewAsked(lab, story); asked {
+			t.Errorf("the continuation of %s was asked", story)
+		}
+	}
+	journalled := 0
+	for _, e := range lab.entries() {
+		if e.Action == closeOutAction && e.Method == resolveMethod && e.Outcome == autoResolveAsked && e.By == storygit.SentBackAuthor && strings.Contains(e.Detail, review+"'s rebase merge, round 1") {
+			journalled++
+		}
+	}
+	if journalled != 1 {
+		t.Errorf("the continuation was journalled %d times, want once: %+v", journalled, lab.entries())
+	}
+
+	// the verify pass takes the request; the same round asks no more
+	if err := os.Remove(closeout.File(closeout.Dir(filepath.Join(lab.root, ".flai-cache")), review, closeout.RequestSuffix)); err != nil {
+		t.Fatal(err)
+	}
+	w.lookContinuations()
+	if _, asked := staysInReviewAsked(lab, review); asked {
+		t.Error("the same round's continuation was asked twice")
+	}
+	staysInReviewRound(lab, review, 2, at.Add(time.Minute), true, "flai/d.go")
+	w.lookContinuations()
+	if _, asked := staysInReviewAsked(lab, review); !asked {
+		t.Error("the merge's next round asked no continuation")
 	}
 }

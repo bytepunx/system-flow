@@ -20,6 +20,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
+	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
@@ -1129,19 +1130,50 @@ func (lab *verifyLab) validatingLaneResolveValidate() {
 	lab.moveStory("validating")
 }
 
-// S-1011 criterion 2, ADR-0394 choice 8: on a board whose acceptance leaves only
-// from validating, after review, a rebase and resolve of a story in review,
-// which waits for its approval, is refused with words naming validating, the
-// state it needs, and nothing runs or is journaled. On the baseline the same
-// story in review may run.
-func TestValidatingLaneResolveRefusesAStoryInReview(t *testing.T) {
+// ADR-0401 §1, S-1029 criterion 1: on a board whose acceptance leaves only
+// from validating, a lane after review, a rebase and resolve of a story in
+// review, which waits before the lane, runs its rebase and its close-out,
+// and, both passing, leaves the story in review, which its reason names. On
+// the baseline the same story in review runs too. Before S-1029 a story in
+// review was refused there (ADR-0394 choice 8).
+func TestValidatingLaneResolveRunsForAStoryInReviewAndLeavesItThere(t *testing.T) {
 	t.Parallel()
 	lab, fake, _ := newResolveLab(t)
 	if why := resolveRefusal(lab.repo, lab.story); why != "" {
 		t.Fatalf("on the baseline a story in review is refused: %s", why)
 	}
 	lab.validatingLaneResolveBoard()
-	want := lab.story + " is in review, not in validating: rebase and resolve runs only for a story in validating, so nothing runs"
+	if why := resolveRefusal(lab.repo, lab.story); why != "" {
+		t.Fatalf("before the lane a story in review is refused: %s", why)
+	}
+	lab.start()
+	if a := lab.askResolve(); !a.Started || a.Refused() {
+		t.Fatalf("the answer: %+v", a)
+	}
+	job := lab.endedJob()
+	if job.Verdict != closeout.VerdictPassed || job.Outcome != closeout.OutcomeStayed || job.Thread != "" ||
+		!strings.Contains(job.Reason, "so "+lab.story+" stays in review, ready to accept") {
+		t.Errorf("the ended job: %+v", job)
+	}
+	if got := argvs(fake.ran()); len(got) != 2 || strings.Join(got[0], " ") != syncArgv(lab.story) || strings.Join(got[1], " ") != closeOutArgv(lab.story) {
+		t.Errorf("the job ran %q, want the sync, then the close-out", got)
+	}
+	if status, _ := lab.status(); status != workitem.Review {
+		t.Errorf("the story is %s; want it left in review", status)
+	}
+}
+
+// ADR-0401 §1: on a board whose acceptance leaves only from validating, a
+// rebase and resolve of a story in validating, the lane, is refused with
+// words naming review, where it runs, and nothing runs or is journaled: the
+// lane's state job rebases a story in the lane. Before S-1029 it ran there
+// (ADR-0394 choice 8).
+func TestValidatingLaneResolveRefusesAStoryInTheLane(t *testing.T) {
+	t.Parallel()
+	lab, fake, _ := newResolveLab(t)
+	lab.validatingLaneResolveBoard()
+	lab.validatingLaneResolveValidate()
+	want := lab.story + " is in validating, not in review: rebase and resolve runs only for a story in review, so nothing runs"
 	if why := resolveRefusal(lab.repo, lab.story); why != want {
 		t.Errorf("the refusal: %q, want %q", why, want)
 	}
@@ -1155,32 +1187,6 @@ func TestValidatingLaneResolveRefusesAStoryInReview(t *testing.T) {
 	}
 	if n := len(lab.resolveJournal()); n != 0 {
 		t.Errorf("a refusal journals nothing: %d entries", n)
-	}
-	if status, _ := lab.status(); status != workitem.Review {
-		t.Errorf("the story is %s; want it left in review", status)
-	}
-}
-
-// S-1011 criterion 2, ADR-0394 choice 8: on a board whose acceptance leaves only
-// from validating, a rebase and resolve of a story in validating runs its
-// rebase and its close-out, and, both passing, leaves the story in
-// validating, which its reason names.
-func TestValidatingLaneResolveRunsForAStoryInValidatingAndLeavesItThere(t *testing.T) {
-	t.Parallel()
-	lab, fake, _ := newResolveLab(t)
-	lab.validatingLaneResolveBoard()
-	lab.validatingLaneResolveValidate()
-	lab.start()
-	if a := lab.askResolve(); !a.Started || a.Refused() {
-		t.Fatalf("the answer: %+v", a)
-	}
-	job := lab.endedJob()
-	if job.Verdict != closeout.VerdictPassed || job.Outcome != closeout.OutcomeStayed || job.Thread != "" ||
-		!strings.Contains(job.Reason, "so "+lab.story+" stays in validating, ready to accept") {
-		t.Errorf("the ended job: %+v", job)
-	}
-	if got := argvs(fake.ran()); len(got) != 2 || strings.Join(got[0], " ") != syncArgv(lab.story) || strings.Join(got[1], " ") != closeOutArgv(lab.story) {
-		t.Errorf("the job ran %q, want the sync, then the close-out", got)
 	}
 	if status, _ := lab.status(); status != "validating" {
 		t.Errorf("the story is %s; want it left in validating", status)
@@ -1229,11 +1235,13 @@ func (lab *verifyLab) mergerOff(why string) {
 	}
 }
 
-// ADR-0400 §5: while the merger can run, a rebase and resolve whose rebase
-// stops on conflicts records the stop as the story's rebase merge and does
-// not abort it: the rebase waits in the worktree, the close-out does not
-// run, and the story is sent back with a thread, which flai serve starts its
-// agent on, saying the merger has the conflicts and naming the merge.
+// ADR-0401 §3, S-1029 criterion 3: while the merger can run, a rebase and
+// resolve whose rebase stops on conflicts records the stop as the story's
+// rebase merge and does not abort it: the rebase waits in the worktree, the
+// close-out does not run, and the story stays in review with its approval,
+// no thread opened and nobody started on one; the job's outcome is stayed in
+// review, and its reason and its journal entry name the merge. Before
+// S-1029 the story was sent back to in-progress with a thread (ADR-0400 §5).
 func TestARebaseAndResolveHandsItsConflictsToTheMergerWhileItCanRun(t *testing.T) {
 	t.Parallel()
 	lab, fake, git := newResolveLab(t)
@@ -1241,6 +1249,7 @@ func TestARebaseAndResolveHandsItsConflictsToTheMergerWhileItCanRun(t *testing.T
 	fake.answer = stoppedSync(lab)
 	recorded := 0
 	lab.mergerOn(&recorded, git.conflicts...)
+	staysInReviewApprove(lab)
 	lab.start()
 	lab.askResolve()
 	job := lab.endedJob()
@@ -1253,38 +1262,55 @@ func TestARebaseAndResolveHandsItsConflictsToTheMergerWhileItCanRun(t *testing.T
 	if _, err := os.Stat(filepath.Join(lab.worktree, "rebase-merge")); err != nil {
 		t.Error("the rebase does not wait in the worktree for the merger")
 	}
-	if job.Outcome != closeout.OutcomeSentBack || job.Thread == "" || job.StoppedAt != closeout.StepRebase || !slices.Equal(job.Conflicts, git.conflicts) ||
-		!strings.Contains(job.Reason, "which the merger has: "+lab.story+"'s rebase merge, round 1, 2 of 2 files wait: flai/cmd/a.go, docs/b.md") {
+	merge := "which the merger has: " + lab.story + "'s rebase merge, round 1, 2 of 2 files wait: flai/cmd/a.go, docs/b.md"
+	if job.Outcome != closeout.OutcomeStayed || job.Thread != "" || job.Verdict != closeout.VerdictStopped || job.StoppedAt != closeout.StepRebase ||
+		!slices.Equal(job.Conflicts, git.conflicts) || !strings.Contains(job.Reason, merge) || !strings.Contains(job.Reason, "so "+lab.story+" stays in review, held from the validating lane") {
 		t.Errorf("the ended job: %+v", job)
 	}
-	if status, by := lab.status(); status != workitem.InProgress || by != storygit.SentBackAuthor {
-		t.Errorf("the story is %s, last moved by %s; want it sent back to in-progress by %s", status, by, storygit.SentBackAuthor)
+	if status, by := lab.status(); status != workitem.Review || by != "agent-"+lab.story {
+		t.Errorf("the story is %s, last moved by %s; want it left in review", status, by)
 	}
-	ths := lab.threadsOn()
-	if len(ths) != 1 || ths[0].ID != job.Thread || !strings.HasPrefix(ths[0].Title, storygit.SentBackPrefix) {
-		t.Fatalf("the send back's thread: %+v", ths)
+	if th := lab.threadsOn(); len(th) != 0 {
+		t.Errorf("a conflict the merger has opens no thread, yet: %+v", th)
 	}
-	text := ths[0].Entries()[0].Text
-	for _, s := range []string{"`flai/cmd/a.go`", "The merger has them: " + lab.story + "'s rebase merge, round 1", "flai upgrade status --story " + lab.story,
-		"flai upgrade resolve --story " + lab.story, "merge page, `/merge/" + lab.story + "`", "`flai stream sync " + lab.story + "` refuses", job.ID} {
-		if !strings.Contains(text, s) {
-			t.Errorf("the thread's text lacks %q:\n%s", s, text)
-		}
+	if !staysInReviewApproved(lab) {
+		t.Error("the story's approval was not kept")
 	}
-	if strings.Contains(text, "flai aborted the rebase") {
-		t.Errorf("the thread says the rebase was aborted:\n%s", text)
+	var handed, done bool
+	for _, e := range lab.resolveJournal() {
+		handed = handed || (e.Outcome == resolveToMerger && strings.Contains(e.Detail, merge) && strings.HasSuffix(e.Detail, "; "+closeout.OutcomeStayed))
+		done = done || (e.Outcome != "started" && strings.HasSuffix(e.Detail, "; "+closeout.OutcomeStayed))
 	}
-	rebaseActionOnEntry(t, ths[0].Entries()[0], lab.story, "`flai stream sync "+lab.story+"` continues the rebase")
-	started := false
-	for _, th := range acceptSentBackThreads(lab.repo) {
-		started = started || th.ID == job.Thread
-	}
-	if !started {
-		t.Error("flai serve does not start the story's agent on the send back's thread")
+	if !handed || !done {
+		t.Errorf("the resolve job's journal does not name the merge and end stayed in review: %+v", lab.resolveJournal())
 	}
 	if !strings.Contains(lab.logged(), "resolve: the merger has the conflicts: ") {
 		t.Errorf("the job's log does not say the merger has the conflicts:\n%s", lab.logged())
 	}
+}
+
+// staysInReviewApprove approves the lab's story, as flai queue add enqueues
+// it, by alex.
+func staysInReviewApprove(lab *verifyLab) {
+	lab.t.Helper()
+	if _, err := mergequeue.Update(lab.repo.CacheDir(), func(st *mergequeue.State) error {
+		st.Enqueued = append(st.Enqueued, mergequeue.Enqueued{Story: lab.story, By: "alex", At: time.Now().UTC()})
+		return nil
+	}); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// staysInReviewApproved says whether the lab's story is still approved, by
+// alex, in the queue's state.
+func staysInReviewApproved(lab *verifyLab) bool {
+	lab.t.Helper()
+	st, err := mergequeue.ReadState(lab.repo.CacheDir())
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	en, ok := st.EnqueuedAs(lab.story)
+	return ok && en.By == "alex"
 }
 
 // ADR-0400 §6: while the merger cannot run, a rebase and resolve aborts its
@@ -1336,5 +1362,208 @@ func rebaseActionOnEntry(t *testing.T, e threads.Entry, story string, agent ...s
 		if strings.Contains(e.Text, no) {
 			t.Errorf("the entry's text gives the operator %q to type:\n%s", no, e.Text)
 		}
+	}
+}
+
+// staysInReviewNotes is the file the rebase of staysInReviewLab's story
+// stops on, its base, and its first line as main, the story, and the merger
+// write it.
+const staysInReviewNotes = "notes.txt"
+
+func staysInReviewNotesText(first string) string {
+	return first + "\nthe second line\nthe third line\nthe fourth line\nthe fifth line\nthe sixth line\n"
+}
+
+// staysInReviewLab makes the resolve lab's project a git repository on main
+// with the stub close-out and staysInReviewNotes committed, the story's
+// branch checked out from it in its worktree, and then the branch and main
+// each rewriting the file's first line, so that the story's rebase stops on
+// it with a conflict no merge of flai's settles. The story is in review,
+// approved; the pass finds the merger able to run and records the stop with
+// upgrade.RecordRebase, and the job's sync is staysInReviewSync. The job's
+// git is the system's.
+func staysInReviewLab(t *testing.T) (*verifyLab, *fakeCloseOut) {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("needs git")
+	}
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	lab, fake, _ := newResolveLab(t)
+	root := lab.repo.Root
+	if err := os.RemoveAll(lab.worktree); err != nil {
+		t.Fatal(err)
+	}
+	writeIn(t, root, ".gitignore", ".flai-cache/\n")
+	writeIn(t, root, closeOutScript, stubCloseOut)
+	writeIn(t, root, staysInReviewNotes, staysInReviewNotesText("the first line"))
+	runGit(t, root, "init", "-q", "-b", "main")
+	for _, kv := range [][2]string{{"user.name", "t"}, {"user.email", "t@example.com"}, {"commit.gpgsign", "false"}} {
+		runGit(t, root, "config", kv[0], kv[1])
+	}
+	runGit(t, root, "add", "-A")
+	runGit(t, root, "commit", "-q", "-m", "init")
+	runGit(t, root, "worktree", "add", "-q", "-b", storygit.Branch(lab.story), lab.worktree, "main")
+	writeIn(t, lab.worktree, staysInReviewNotes, staysInReviewNotesText("the story rewrote the first line"))
+	runGit(t, lab.worktree, "commit", "-q", "-am", "docs: ["+lab.story+"] the story's first line")
+	writeIn(t, root, staysInReviewNotes, staysInReviewNotesText("main rewrote the first line"))
+	runGit(t, root, "commit", "-q", "-am", "docs: main's first line")
+	lab.pass.o.Git = execx.System{}
+	lab.pass.mergerCan = func() (bool, string) { return true, "" }
+	staysInReviewApprove(lab)
+	fake.answer = func(argv []string, out io.Writer) int {
+		if strings.Join(argv, " ") == syncArgv(lab.story) {
+			calls := fake.ran()
+			return staysInReviewSync(lab, out, envValue(calls[len(calls)-1].env, closeout.JobEnv))
+		}
+		_, _ = io.WriteString(out, "close-out: "+lab.story+" passed every step; ready to move to review\n")
+		return 0
+	}
+	return lab, fake
+}
+
+// staysInReviewSync is lab.streamSync with the merger flai stream sync hands
+// a stop to while it can run, and continues the rebase through once every
+// file of the story's rebase merge is approved (upgrade.SyncMerger, ADR-0400).
+func staysInReviewSync(lab *verifyLab, out io.Writer, job string) int {
+	repo, err := workitem.Open(lab.worktree)
+	var it *workitem.Item
+	if err == nil {
+		it, err = repo.Get(lab.story)
+	}
+	if err != nil {
+		fmt.Fprintf(out, "flai stream sync: %v\n", err)
+		return 2
+	}
+	git := execx.System{}
+	merger := upgrade.SyncMerger(git, lab.repo.Root, lab.story, lab.worktree, storygit.SentBackAuthor, time.Now, func() (bool, string) { return true, "" })
+	res, err := storygit.Sync(storygit.SyncOptions{Runner: git, Repo: repo, Story: it, Now: time.Now(), Files: issues.SyncFiles(repo, it.ID, git, time.Now), Job: job, Merger: merger})
+	if err != nil {
+		fmt.Fprintf(out, "flai stream sync: %v\n", err)
+		return 2
+	}
+	fmt.Fprintf(out, "flai stream sync: synced %v, resumed %v, merge finished %q, conflicts: %s\n", res.Synced, res.Resumed, res.MergeFinished, strings.Join(res.Conflicts, ", "))
+	if !res.Synced {
+		return 1
+	}
+	return 0
+}
+
+// staysInReviewKinds are the kinds of the reasons the merge queue holds the
+// lab's story by, and what holds it as rebase_unsettled.
+func staysInReviewKinds(lab *verifyLab) ([]string, string) {
+	lab.t.Helper()
+	q, err := mergequeue.Compute(execx.System{}, lab.repo)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	var kinds []string
+	unsettled := ""
+	for _, e := range q.Ineligible {
+		if e.Story != lab.story {
+			continue
+		}
+		for _, r := range e.Reasons {
+			kinds = append(kinds, r.Kind)
+			if r.Kind == mergequeue.KindRebaseUnsettled {
+				unsettled = r.Unsettled
+			}
+		}
+	}
+	return kinds, unsettled
+}
+
+// ADR-0401 §3, S-1029 criterion 3: a story in review whose rebase and resolve
+// stops on a conflict, with the merger able to run, stays in review, its
+// approval kept and no thread opened, with its rebase merge recorded and the
+// rebase waiting, and the merge queue holds it as rebase_unsettled. Once the
+// merger settles the file, which approves it, the merger's watch asks the
+// rebase and resolve again, as flai, once: its sync continues the rebase,
+// finishing the merge, and its close-out passes, with the story still in
+// review and approved, and the hold gone.
+func TestARebaseAndResolveOfAStoryInReviewIsContinuedOnceItsMergeIsApproved(t *testing.T) {
+	t.Parallel()
+	lab, fake := staysInReviewLab(t)
+	root, git := lab.repo.Root, execx.System{}
+	lab.start()
+	lab.askResolve()
+	job := lab.endedJob()
+	if job.Outcome != closeout.OutcomeStayed || job.Thread != "" || job.StoppedAt != closeout.StepRebase ||
+		!strings.Contains(job.Reason, "which the merger has: "+lab.story+"'s rebase merge, round 1, 1 of 1 files wait: "+staysInReviewNotes) {
+		t.Fatalf("the first job: %+v\n%s", job, lab.logged())
+	}
+	if status, by := lab.status(); status != workitem.Review || by != "agent-"+lab.story {
+		t.Errorf("the story is %s, last moved by %s; want it left in review", status, by)
+	}
+	if th := lab.threadsOn(); len(th) != 0 || !staysInReviewApproved(lab) {
+		t.Errorf("threads %+v, approved %v; want none and the approval kept", th, staysInReviewApproved(lab))
+	}
+	if !storygit.RebaseInProgress(git, lab.worktree) {
+		t.Fatal("the rebase does not wait in the worktree for the merger")
+	}
+	m, err := upgrade.LoadRebase(root, lab.story)
+	if err != nil || m.Round != 1 || len(m.Pending()) != 1 {
+		t.Fatalf("the rebase merge: %+v, %v; want round 1 with %s pending", m, err, staysInReviewNotes)
+	}
+	if kinds, unsettled := staysInReviewKinds(lab); !slices.Contains(kinds, mergequeue.KindRebaseUnsettled) || unsettled != mergequeue.UnsettledRebaseWaits {
+		t.Errorf("the queue holds %s by %v, %q; want rebase_unsettled, its rebase waiting", lab.story, kinds, unsettled)
+	}
+	w := newMergerWatch(lab.pass.o, lab.pass.e, newLauncher(lab.pass.o, lab.pass.e), &sync.WaitGroup{})
+	w.look(context.Background())
+	if requestWaits(lab.pass.dir(), lab.story) || len(lab.verified()) != 1 {
+		t.Fatal("the continuation was asked before the merge's file was approved")
+	}
+
+	// the merger settles the block, which approves the file
+	resolved := staysInReviewNotesText("main and the story rewrote the first line")
+	writeIn(t, lab.worktree, staysInReviewNotes, resolved)
+	if _, err := upgrade.ResolveIn(upgrade.RebaseStore(root, lab.story), staysInReviewNotes, 1, "kept both", false, "merger", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	w.look(context.Background())
+	lab.awaitVerified(2)
+	waitFor(t, "the continuation's job ended", func() bool {
+		j, ok, err := closeout.ReadJob(lab.repo.CacheDir(), lab.story)
+		// the first was asked by alex; its id may be the same, as both may
+		// start in the same second
+		return err == nil && ok && j.By == storygit.SentBackAuthor && !j.Running()
+	})
+	again, _, _ := closeout.ReadJob(lab.repo.CacheDir(), lab.story)
+	head := runGit(t, lab.worktree, "rev-parse", "HEAD")
+	if again.By != storygit.SentBackAuthor || again.Outcome != closeout.OutcomeStayed || again.Verdict != closeout.VerdictPassed || again.Thread != "" ||
+		again.Commit != head || !strings.Contains(again.Reason, "stays in review, ready to accept") {
+		t.Errorf("the continuation's job: %+v\n%s", again, lab.logged())
+	}
+	if got := argvs(fake.ran()); len(got) != 3 || strings.Join(got[1], " ") != syncArgv(lab.story) || strings.Join(got[2], " ") != closeOutArgv(lab.story) {
+		t.Errorf("the jobs ran %q, want the first's sync, then the continuation's sync and close-out", got)
+	}
+	if storygit.RebaseInProgress(git, lab.worktree) {
+		t.Error("the continuation left the rebase waiting")
+	}
+	if _, err := upgrade.LoadRebase(root, lab.story); !errors.Is(err, upgrade.ErrNoRebaseMerge) {
+		t.Errorf("the rebase merge is still open: %v", err)
+	}
+	if got := runGit(t, lab.worktree, "show", "HEAD:"+staysInReviewNotes); got+"\n" != resolved {
+		t.Errorf("%s at the branch's head:\n%s\nwant:\n%s", staysInReviewNotes, got, resolved)
+	}
+	if status, by := lab.status(); status != workitem.Review || by != "agent-"+lab.story {
+		t.Errorf("the story is %s, last moved by %s; want it left in review", status, by)
+	}
+	if th := lab.threadsOn(); len(th) != 0 || !staysInReviewApproved(lab) {
+		t.Errorf("threads %+v, approved %v; want none and the approval kept", th, staysInReviewApproved(lab))
+	}
+	if _, unsettled := staysInReviewKinds(lab); unsettled != "" {
+		t.Errorf("the queue still holds %s as rebase_unsettled: %s", lab.story, unsettled)
+	}
+	asked := 0
+	for _, e := range lab.resolveJournal() {
+		if e.Outcome == autoResolveAsked && strings.Contains(e.Detail, "ADR-0401 §3") {
+			asked++
+		}
+	}
+	w.look(context.Background())
+	if asked != 1 || requestWaits(lab.pass.dir(), lab.story) {
+		t.Errorf("the continuation was asked %d times, a request waiting %v; want it asked once", asked, requestWaits(lab.pass.dir(), lab.story))
 	}
 }

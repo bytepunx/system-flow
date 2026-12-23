@@ -11,6 +11,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
+	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
@@ -23,9 +24,9 @@ import (
 // The Rebase and resolve job (S-0804): the operator's flai accept --resolve,
 // the review page's button, or the verify pass itself for a story behind the
 // main branch (lookBehind, S-0867), asks flai serve's verify pass for a job
-// of kind closeout.KindResolve on a story in a state its acceptance leaves
-// from, review with the baseline and validating with a validating lane
-// (ADR-0394 choice 8), and never on one waiting before it; and the job
+// of kind closeout.KindResolve on a story waiting before the validating
+// lane, review with the lane or the baseline, and never on one in the lane,
+// which is the lane's state job's (ADR-0401 §1, Workflow.WaitsBeforeLane); and the job
 // tells the dashboard of its steps (tellResolve). With no agent, the job
 // rebases the story's branch onto the main branch with this flai's flai
 // stream sync, then runs the story's close-out at the rebased head exactly as
@@ -37,9 +38,15 @@ import (
 // the log, which flai serve starts the story's agent on (ADR-0248). While the
 // merger can run, a rebase that stops on conflicts is not aborted: the job
 // records the stop as the story's rebase merge, leaves the rebase waiting
-// for the merger, and its send back's thread says so (ADR-0400 §5). A move of
-// the story out of every state its acceptance leaves from stops the job,
-// which then sends nothing back (ADR-0325).
+// for the merger, and the story stays where it waits, with its approval, no
+// thread, and the outcome stayed in review, which the job's reason and its
+// journal entry name the merge in (ADR-0401 §3). Once every file of the
+// merge's round is approved, the merger's watch asks the job again
+// (askRebaseContinuation), whose sync continues the rebase it finds waiting
+// and whose close-out runs over the result; a later stop the merger takes
+// again opens the merge's next round. A move of the story out of every
+// state where it waits before the lane stops the job, which then sends
+// nothing back (ADR-0325).
 
 // resolveFindings is how many of the stopped step's findings the send back's
 // thread lists; it counts the rest.
@@ -52,19 +59,25 @@ func resolveMessage(story string) string {
 }
 
 // resolveRefusal is why story's rebase and resolve does not run: it cannot
-// be read, or it is not in a state the project's workflow says its
-// acceptance leaves from, which the refusal names: review with the baseline;
-// "" when it may run.
+// be read, or it is not in a state where it waits before the validating
+// lane (Workflow.WaitsBeforeLane), which the refusal names: review, with the lane or
+// the baseline; "" when it may run (ADR-0401 §1).
 func resolveRefusal(repo *workitem.Repo, story string) string {
 	it, err := repo.Get(story)
 	if err != nil {
 		return fmt.Sprintf("flai serve could not read %s (%v), so its rebase and resolve does not run: run flai check, and ask again", story, err)
 	}
-	if flow := repo.Flow(); !flow.AwaitsAcceptance(it.Type, it.Status) {
-		in := acceptanceStates(flow)
+	if flow := repo.Flow(); !flow.WaitsBeforeLane(it.Type, it.Status) {
+		in := beforeLaneStates(flow)
 		return fmt.Sprintf("%s is in %s, not in %s: rebase and resolve runs only for a story in %s, so nothing runs", story, it.Status, in, in)
 	}
 	return ""
+}
+
+// beforeLaneStates names, for a text, the states a story waits before the
+// validating lane in: review with the lane or the baseline.
+func beforeLaneStates(flow workflow.Workflow) string {
+	return strings.Join(flow.BeforeLane(workflow.TypeStory), " or ")
 }
 
 // approveState is the first state a story waits in, under flow, for its
@@ -121,8 +134,8 @@ type resolveJob struct {
 	// rebased is whether the sync rebased the branch cleanly.
 	rebased bool
 	// leftAt is the step the job was at, closeout.StepRebase or StepCloseOut,
-	// when the verify pass stopped it because its story left the states its
-	// acceptance leaves from; "" when it did not.
+	// when the verify pass stopped it because its story left the states
+	// where it waits before the validating lane; "" when it did not.
 	leftAt string
 }
 
@@ -136,8 +149,8 @@ func newResolveJob(p *verifyPass, story, id, worktree, by string, container bool
 // each between the progress lines that say it started and how it ended. It
 // answers the sync's exit code when the rebase did not end clean, else the
 // close-out's. A step during which the verify pass stopped the job because
-// its story left the states its acceptance leaves from ends stopped, and no
-// step follows it.
+// its story left the states where it waits before the validating lane ends
+// stopped, and no step follows it.
 func (r *resolveJob) run(ctx context.Context, out io.Writer) (int, error) {
 	line := func(s string) { fmt.Fprintln(out, s) }
 	now := r.p.o.Now
@@ -182,7 +195,9 @@ func (r *resolveJob) left(ctx context.Context, step string) bool {
 // output to out, and answers its exit code. When the sync stops with a
 // rebase waiting, it reads the paths in conflict and aborts the rebase, but
 // one it found waiting before the sync, which it leaves as it was, and one
-// it hands to the merger while the merger can run (ADR-0400 §5). When the
+// it hands to the merger while the merger can run (ADR-0400 §5), a rebase it
+// found waiting on the story's open rebase merge included, as the
+// continuation finds it (ADR-0401 §3). When the
 // verify pass ends ctx during the sync because the story left review, it
 // aborts the rebase the sync left waiting in the same way, reading no paths
 // in conflict (ADR-0325 §2); when ctx ends otherwise, as with flai serve, it
@@ -217,6 +232,12 @@ func (r *branchRebase) rebase(ctx context.Context, out io.Writer) (int, error) {
 		r.conflicts = storygit.Conflicts(git, r.worktree)
 	}
 	branch := storygit.Branch(r.story)
+	// ADR-0401 §3: a rebase found waiting on the story's rebase merge, as the
+	// continuation asks the job for, that stops again, on a round not yet
+	// approved or the next one, stays the merger's
+	if found && !left && len(r.conflicts) > 0 && r.mergeOpen() && r.handToMerger(out) {
+		return code, nil
+	}
 	if found {
 		r.waits = fmt.Sprintf("a rebase of %s was already in progress in %s, which flai left as it found it", branch, r.worktree)
 		fmt.Fprintf(out, "%s: %s\n", r.source, r.waits)
@@ -260,6 +281,13 @@ func (r *branchRebase) handToMerger(out io.Writer) bool {
 	return true
 }
 
+// mergeOpen reports whether the story's rebase merge is open in the main
+// checkout (ADR-0400 §2).
+func (r *branchRebase) mergeOpen() bool {
+	_, err := upgrade.LoadRebase(r.p.e.Root, r.story)
+	return err == nil
+}
+
 // finishAborted finishes as aborted the story's rebase merge that the job's
 // sync recorded before the job aborted its rebase, if it did (ADR-0400 §2);
 // one it cannot finish is said in out, and the next sync finishes it.
@@ -291,14 +319,15 @@ func (p *verifyPass) recordRebase(story, worktree string) (*upgrade.RebaseMerge,
 }
 
 // settle sets how job ended once runJob gave it its verdict: a job the
-// verify pass stopped because its story left review is stopped at the step
-// it was at, sending nothing back (stopped); a rebase that did not end clean
-// is stopped at closeout.StepRebase; a passing close-out leaves the story in
-// review, or records that it left review; anything else sends it back,
-// naming the paths in conflict, and the rebase merge the merger has them in
-// when the job handed them to it (ADR-0400 §5), or the step, its findings in
-// rep, the story's verify report, when newest, the job's own, and the job's
-// log.
+// verify pass stopped because its story left the states where it waits
+// before the lane is stopped at the step it was at, sending nothing back
+// (stopped); a rebase that did not end clean is stopped at
+// closeout.StepRebase; a passing close-out leaves the story where it waits,
+// or records that it left; a rebase whose stop the job handed to the merger
+// leaves it there too, naming the merge (stayForMerger, ADR-0401 §3);
+// anything else sends it back, naming the paths in conflict, or the step,
+// its findings in rep, the story's verify report, when newest, the job's
+// own, and the job's log.
 func (r *resolveJob) settle(repo *workitem.Repo, job *closeout.Job, rep verify.Report, newest bool) {
 	if r.leftAt != "" {
 		r.stopped(repo, job)
@@ -313,18 +342,14 @@ func (r *resolveJob) settle(repo *workitem.Repo, job *closeout.Job, rep verify.R
 		r.stay(repo, job, fmt.Sprintf("the rebase of %s onto %s was clean and its close-out passed at %s", branch, base, short(job.Commit)))
 		return
 	}
+	if r.merge != nil {
+		r.stayForMerger(repo, job, branch, base)
+		return
+	}
 	log := closeout.File(r.p.dir(), r.story, closeout.LogSuffix)
 	var reason, title string
 	var text func(back string) string
 	switch {
-	case r.merge != nil:
-		reason = fmt.Sprintf("rebase and resolve job %s: the rebase of %s onto %s stopped on conflicts in %s, which the merger has: %s; the rebase waits in the worktree, and once every file is approved its agent continues it with flai stream sync %s and closes out again (ADR-0400)",
-			job.ID, branch, base, workitem.Shorten(r.conflicts, 10), r.merge.Waits(), r.story)
-		title = storygit.SentBackTitle(branch, base, r.conflicts)
-		text = func(back string) string {
-			return r.mergerText(branch, base, log, back, "rebase and resolve job "+job.ID+askedBy(job),
-				fmt.Sprintf("move %s to review again; flai serve resolves this thread once %s is back in review. %s", r.story, r.story, sendback.RebaseAgain(r.story)))
-		}
 	case len(r.conflicts) > 0 || r.waits != "":
 		state := "which flai aborted, so the branch is as it was"
 		if r.waits != "" {
@@ -354,13 +379,17 @@ func (r *resolveJob) settle(repo *workitem.Repo, job *closeout.Job, rep verify.R
 }
 
 // stay records in job, whose close-out passed, as passed words it, that the
-// story, read again, stays in its state, or, when it is no longer in a state
-// the project's workflow says its acceptance leaves from, review with the
-// baseline, that it left them: its state, who moved it there and when, and
-// the move that takes it back, to approveState. A story that cannot be read,
-// or whose project could not be opened, repo nil, is recorded as staying in
-// review.
+// story, read again, stays in its state, or, when it no longer waits before
+// the validating lane, review with the lane or the baseline, that it left:
+// its state, who moved it there and when, and the move that takes it back,
+// to approveState. A story that cannot be read, or whose project could not
+// be opened, repo nil, is recorded as staying in review.
 func (r *resolveJob) stay(repo *workitem.Repo, job *closeout.Job, passed string) {
+	r.stayAs(repo, job, passed, "ready to accept")
+}
+
+// stayAs is stay with until saying what the story waits for where it stays.
+func (r *resolveJob) stayAs(repo *workitem.Repo, job *closeout.Job, passed, until string) {
 	stays := workitem.Review
 	if repo != nil {
 		it, err := repo.Get(r.story)
@@ -368,23 +397,44 @@ func (r *resolveJob) stay(repo *workitem.Repo, job *closeout.Job, passed string)
 		switch {
 		case err != nil:
 			r.p.o.Logger.Warn("rebase and resolve's story not read", "component", "serve", "root", r.p.e.Root, "story", r.story, "job_id", job.ID, "err", err.Error())
-		case !flow.AwaitsAcceptance(it.Type, it.Status):
+		case !flow.WaitsBeforeLane(it.Type, it.Status):
 			back := approveState(flow)
 			job.Outcome = closeout.OutcomeLeft
 			job.Reason = fmt.Sprintf("%s, no longer in %s, so flai left it as it is: %s; flai move %s %s moves it back to %s, ready to accept",
-				leftReview(r.story, it), acceptanceStates(flow), passed, r.story, back, back)
+				leftReview(r.story, it), beforeLaneStates(flow), passed, r.story, back, back)
 			return
 		default:
 			stays = it.Status
 		}
 	}
 	job.Outcome = closeout.OutcomeStayed
-	job.Reason = fmt.Sprintf("%s, so %s stays in %s, ready to accept", passed, r.story, stays)
+	job.Reason = fmt.Sprintf("%s, so %s stays in %s, %s", passed, r.story, stays, until)
+}
+
+// resolveToMerger is the journal outcome, under resolveMethod, of a rebase
+// and resolve job that handed its rebase's stop to the merger and left the
+// story where it waits (ADR-0401 §3).
+const resolveToMerger = "handed to the merger"
+
+// stayForMerger records in job, whose rebase of branch onto base stopped on
+// conflicts the job handed to the merger, that the story, read again, stays
+// where it waits before the validating lane, its approval kept and no thread
+// opened, with the outcome stayed in review and a reason naming the merge
+// and what waits, and journals the same (ADR-0401 §3); a story that left
+// those states is recorded as left, as stay records it.
+func (r *resolveJob) stayForMerger(repo *workitem.Repo, job *closeout.Job, branch, base string) {
+	stopped := fmt.Sprintf("rebase and resolve job %s: the rebase of %s onto %s stopped on conflicts in %s, which the merger has: %s; the rebase waits in the worktree",
+		job.ID, branch, base, workitem.Shorten(r.conflicts, 10), r.merge.Waits())
+	r.stayAs(repo, job, stopped, "held from the validating lane until its merge is settled: once every file is approved, flai serve asks its rebase and resolve again, which continues the rebase and closes it out (ADR-0401 §3)")
+	p := r.p
+	p.journal(hostapi.Entry{Method: resolveMethod, By: autoResolveBy, Outcome: resolveToMerger, Detail: fmt.Sprintf("%s job %s: %s; %s", r.story, job.ID, job.Reason, job.Outcome)})
+	p.o.Logger.Info("rebase and resolve left its story waiting for the merger", "component", "serve", "root", p.e.Root, "story", r.story, "job_id", job.ID,
+		"round", r.merge.Round, "pending", r.merge.Pending(), "outcome", job.Outcome)
 }
 
 // stopped records in job, which the verify pass stopped at the step it was
-// at because its story left the states the project's workflow says its
-// acceptance leaves from, review with the baseline, that it stopped there
+// at because its story left the states where it waits before the
+// validating lane, review with the lane or the baseline, that it stopped there
 // with the outcome left review, and why: the story's state, read again, who
 // moved it there and when, and a rebase that still waits in the worktree
 // (ADR-0325 §3). Nothing is sent back. A story that cannot be read is said to
@@ -395,13 +445,13 @@ func (r *resolveJob) stopped(repo *workitem.Repo, job *closeout.Job) {
 	where := r.story + " left review"
 	if repo != nil {
 		flow := repo.Flow()
-		in := acceptanceStates(flow)
+		in := beforeLaneStates(flow)
 		where = r.story + " left " + in
 		it, err := repo.Get(r.story)
 		switch {
 		case err != nil:
 			r.p.o.Logger.Warn("rebase and resolve's story not read", "component", "serve", "root", r.p.e.Root, "story", r.story, "job_id", job.ID, "err", err.Error())
-		case flow.AwaitsAcceptance(it.Type, it.Status):
+		case flow.WaitsBeforeLane(it.Type, it.Status):
 			where = leftReview(r.story, it) + ", back in " + it.Status + " after it left it"
 		default:
 			where = leftReview(r.story, it) + ", no longer in " + in
@@ -413,9 +463,9 @@ func (r *resolveJob) stopped(repo *workitem.Repo, job *closeout.Job) {
 	}
 }
 
-// leftReview says where story, it, is now that it left the states its
-// acceptance leaves from: "S-nnnn is in
-// <state>, moved there by <by> at <time>", from its last transition.
+// leftReview says where story, it, is now that it left the states where it
+// waits before the validating lane: "S-nnnn is in <state>, moved there by
+// <by> at <time>", from its last transition.
 func leftReview(story string, it *workitem.Item) string {
 	s := fmt.Sprintf("%s is in %s", story, it.Status)
 	if n := len(it.Transitions); n > 0 {
@@ -433,9 +483,9 @@ func leftReview(story string, it *workitem.Item) string {
 // A send back over the job's rebase that stopped on conflicts writes its
 // line of the conflict log, and, when it repeats an earlier send back of the
 // story over the same paths with only flai's commits on the main branch
-// between, asks the operator on the thread too (S-0922). A story no longer in
-// a state the project's workflow says its acceptance leaves from, review with
-// the baseline, is left as it is, its outcome closeout.OutcomeLeft, and job's
+// between, asks the operator on the thread too (S-0922). A story that no
+// longer waits before the validating lane, in review with the lane or the
+// baseline, is left as it is, its outcome closeout.OutcomeLeft, and job's
 // reason says where it is; so is one in a project that could not be opened,
 // repo nil, with no outcome.
 func (r *resolveJob) sendBack(repo *workitem.Repo, job *closeout.Job, reason, title string, text func(back string) string) {
@@ -453,9 +503,9 @@ func (r *resolveJob) sendBack(repo *workitem.Repo, job *closeout.Job, reason, ti
 		warn("rebase and resolve's story not read", err)
 		return
 	}
-	if flow := repo.Flow(); !flow.AwaitsAcceptance(it.Type, it.Status) {
+	if flow := repo.Flow(); !flow.WaitsBeforeLane(it.Type, it.Status) {
 		job.Outcome = closeout.OutcomeLeft
-		job.Reason = fmt.Sprintf("%s, no longer in %s, so flai left it as it is: %s", leftReview(r.story, it), acceptanceStates(flow), reason)
+		job.Reason = fmt.Sprintf("%s, no longer in %s, so flai left it as it is: %s", leftReview(r.story, it), beforeLaneStates(flow), reason)
 		return
 	}
 	back := sendback.Target(repo.Flow(), it)
