@@ -269,6 +269,28 @@ describe('live changes per project (S-0095)', () => {
 		expect(await a.boardView()).toEqual({ board: 3 });
 	});
 
+	// S-1028: a story's rebase merge moving on reaches the Repo of its project, which asks flai for
+	// its board again, since the card reads the merge from board.get; a template upgrade's does not.
+	it("a Repo reads its board again when its flai says a story's rebase merge moved, and not for a template upgrade", async () => {
+		let boards = 0;
+		const a = withProject('alpha', () => repo());
+		await a.watch();
+		const fa = await connect(url, { key: 'alpha', name: 'Alpha' }, (method) =>
+			method === 'board.get' ? { board: ++boards } : undefined
+		);
+		flais.push(fa);
+		await settle();
+		expect(await a.boardView()).toEqual({ board: 1 });
+		const upgrade = (params: Record<string, unknown>) =>
+			fa.ws.send(JSON.stringify({ jsonrpc: '2.0', method: 'upgrade', params }));
+		upgrade({ project: 'alpha', to: '2.0.0', step: 'started' });
+		await settle();
+		expect(await a.boardView()).toEqual({ board: 1 });
+		upgrade({ project: 'alpha', story: 'S-0001', step: 'started' });
+		await settle();
+		expect(await a.boardView()).toEqual({ board: 2 });
+	});
+
 	it('the default Repo stops following a project once a second one connects', async () => {
 		const r = repo();
 		await r.watch();

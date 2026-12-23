@@ -29,7 +29,8 @@ import {
 	connectedWithin,
 	currentProjectKey,
 	defaultProjectKey,
-	registry
+	registry,
+	type UpgradeNotice
 } from './agent';
 import { log } from './log';
 import { kindOf, type Change, type ChangeKind } from '$lib/changes';
@@ -1487,6 +1488,13 @@ export class Repo extends EventEmitter {
 			if (!concerns(key, from)) return;
 			this.answers.delete('board');
 			this.emit('checks', story, step);
+		});
+		// a story's rebase merge opening, moving on, or ending changes no file the watcher sees, but its
+		// card reads it from board.get: the board is asked of flai again (S-1028). A template upgrade's
+		// notice names no story and is no card's.
+		reg.on('upgrade', (from: string, n: UpgradeNotice) => {
+			if (!concerns(key, from) || !n.story) return;
+			this.answers.delete('board');
 		});
 		reg.on('connected', (from: string) => {
 			if (concerns(key, from)) this.changed('system-flow.yaml');

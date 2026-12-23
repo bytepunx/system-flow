@@ -235,7 +235,9 @@
 		// starts or ends. A story's rebase and resolve job moving changes no file either, and flai serve
 		// says so: its card's step and its place in the merge queue are asked for again (S-0867). Nor
 		// does a story's deploy or checks run starting, moving on, or ending, and flai serve says so:
-		// the board is asked for again, for the card's deploying and checking dots (ADR-0357).
+		// the board is asked for again, for the card's deploying and checking dots (ADR-0357). Nor does
+		// a story's rebase merge opening, moving on, or ending: the board is asked for again, for the
+		// card's link to its merge page (S-1028).
 		const agents = debounced(() => void loadAgents());
 		const rebase = debounced(() => {
 			load();
@@ -254,7 +256,8 @@
 				agent: () => agents(),
 				resolve: () => rebase(),
 				kluster: () => jobs(),
-				checks: () => jobs()
+				checks: () => jobs(),
+				merge: () => jobs()
 			})
 		];
 		return () => {

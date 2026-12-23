@@ -158,6 +158,19 @@ describe('the board follows the work items (S-0161)', () => {
 		expect(counts()).toEqual({ board: 2, publish: 0, agents: 0 });
 	});
 
+	// S-1028: a story's rebase merge moving changes no project file, so the card's link to its merge
+	// page is asked for on flai serve's word; a template upgrade's notice is no card's
+	it("asks once for the board when flai serve says a story's rebase merge moved", async () => {
+		const events = await open();
+		events.emit('upgrade', { story: 'S-1028', step: 'started' });
+		events.emit('upgrade', { story: 'S-1028', step: 'block', path: 'a.go', block: 1 });
+		await settle(GATHER_MS + 50);
+		expect(counts()).toEqual({ board: 1, publish: 0, agents: 0 });
+		events.emit('upgrade', { to: '2.0.0', step: 'started' });
+		await settle(GATHER_MS + 50);
+		expect(counts()).toEqual({ board: 1, publish: 0, agents: 0 });
+	});
+
 	// ADR-0182: a socket does not resume, so what changed while it was down is asked for again.
 	it('asks for everything again once the events reconnect after a drop', async () => {
 		const events = await open();
