@@ -444,6 +444,10 @@ func (p *verifyPass) answer(ctx context.Context, repo *workitem.Repo, dir, story
 	id, running := p.running[story]
 	state := p.states[story]
 	p.mu.Unlock()
+	if running && id == landSyncJob {
+		return refused(fmt.Sprintf("flai serve is syncing %s's branch over the main branch in its worktree, as main moved (ADR-0401 §4), so no %s starts beside it: ask again in a moment; the sync's outcome reaches the story's inbox as a change of kind synced",
+			story, jobName(req.Kind)))
+	}
 	if running && state != "" {
 		return refused(fmt.Sprintf("flai serve's job %s for %s's entry into %s runs, rebasing its branch and running what %s runs in its worktree, so no %s starts beside it: ask again once it ended; its output is in %s",
 			id, story, state, state, jobName(req.Kind), closeout.File(dir, story, closeout.StateLogSuffix)))

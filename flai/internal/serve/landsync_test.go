@@ -323,3 +323,27 @@ func TestALandSyncRefusalSaysTheSyncsLastLine(t *testing.T) {
 		t.Errorf("cut: %d bytes", len(got))
 	}
 }
+
+// ADR-0401 §4: the sync of a landing claims its story's worktree among the
+// verify pass's running jobs, so that no job starts beside it, and gives the
+// claim back; it claims nothing while a job of the story runs.
+func TestLandSyncClaimsTheWorktreeWhileItSyncs(t *testing.T) {
+	s := &landSyncPass{p: &verifyPass{running: map[string]string{"S-0002": "S-0002-job"}}}
+	if id, ok := s.claim("S-0002"); ok || id != "S-0002-job" {
+		t.Errorf("claimed a worktree a job runs in: %q %v", id, ok)
+	}
+	if _, ok := s.claim("S-0001"); !ok || s.p.running["S-0001"] != landSyncJob {
+		t.Fatalf("the sync did not claim S-0001: %v", s.p.running)
+	}
+	if !s.p.busy("S-0001") {
+		t.Error("a story the sync claims is not busy to the verify pass")
+	}
+	if _, ok := s.claim("S-0001"); ok {
+		t.Error("claimed S-0001 twice")
+	}
+	s.release("S-0001")
+	s.release("S-0002")
+	if s.p.busy("S-0001") || !s.p.busy("S-0002") {
+		t.Errorf("release gave back the wrong claims: %v", s.p.running)
+	}
+}

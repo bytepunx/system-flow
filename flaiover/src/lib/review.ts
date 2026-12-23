@@ -1328,6 +1328,8 @@ export type LaneExit = {
 	to: string;
 	thread?: string;
 	withdrawn?: string;
+	/** Who approved a story whose return kept its approval: a conflicted rebase the merger or its agent took (ADR-0401 §5). */
+	kept?: string;
 	reason?: string;
 	at: string;
 	log?: string;
@@ -1407,14 +1409,18 @@ function laneExitView(e: LaneExit): LaneExitView {
 	const cause = e.cause ? (LANE_CAUSE[e.cause] ?? e.cause) : '';
 	const headline =
 		e.kind === 'returned'
-			? `Returned from ${e.from} to ${e.to} at ${when}: its landing was refused for its own reason`
+			? e.kept
+				? `Returned from ${e.from} to ${e.to} at ${when}: ${LANE_CAUSE.conflict}, which the merger or its agent settles while it waits there`
+				: `Returned from ${e.from} to ${e.to} at ${when}: its landing was refused for its own reason`
 			: `Sent back from ${e.from} to ${e.to} at ${when}: ${cause || 'a step failed'}${e.step ? `, at the step ${e.step}` : ''}`;
 	return {
 		kind: e.kind,
 		headline,
-		approval: e.withdrawn
-			? `The approval by ${e.withdrawn} was withdrawn.`
-			: 'It had no approval to withdraw.',
+		approval: e.kept
+			? `The approval by ${e.kept} was kept.`
+			: e.withdrawn
+				? `The approval by ${e.withdrawn} was withdrawn.`
+				: 'It had no approval to withdraw.',
 		reason: e.reason ?? '',
 		job: e.job,
 		thread: e.thread ?? '',

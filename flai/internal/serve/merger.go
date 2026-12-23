@@ -585,7 +585,7 @@ func (w *mergerWatch) lookContinuations() {
 // the story's worktree, a job of the story runs, or a request of it waits or
 // is held, which the caller asks again for later. A request it cannot write
 // is an error. It does not judge the story's state or the merge's files: the
-// caller does, and T-4373 and T-4374 may call it for a merge they handed over.
+// caller does.
 func askRebaseContinuation(o Options, e Entry, m *upgrade.RebaseMerge) (bool, string, error) {
 	story := m.Story
 	if !storygit.RebaseInProgress(gitOf(o), m.Worktree) {

@@ -302,3 +302,37 @@ func TestAgentFallbackStartsTheAgentOfAStoryInReviewOnItsRebaseStoppedThread(t *
 		t.Errorf("a second look started the agent again on the same thread: %+v", r)
 	}
 }
+
+// ADR-0401 §3: the agent of a story kept in review, started on its rebase's
+// stop, that ends failed before it settles it is restarted on its own, told
+// the same thread and kept in review, so that the story is not held from the
+// lane for good; one whose story has no such thread open is not.
+func TestAgentFallbackRestartsAnAgentThatEndedBeforeItSettledTheStop(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.cfg.AutoRestarts = 2
+	lab.hold()
+	th0 := time.Now().Add(-3 * time.Hour)
+	id := lab.putEnded("Its agent ended before the stop was settled", AgentRun{Outcome: OutcomeFailed})
+	lab.move(id, workitem.Review)
+	lab.endedAgo(id, time.Hour)
+	lab.l.look(ctx, false)
+	if r := lab.run(id); r.live() || r.AutoRestarts != 0 {
+		t.Fatalf("a story in review with no thread for its rebase's stop got its agent restarted: %+v", r)
+	}
+
+	th, err := threads.NewByFlai(lab.repo, threads.NewOptions{Title: rebaseStoppedTitle(id), On: id, Author: storygit.SentBackAuthor,
+		Text: "The rebase stopped on conflicts in `ci.yml`.", Now: th0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lab.l.look(ctx, false)
+	waitFor(t, "it is restarted for the rebase's stop", func() bool { r := lab.run(id); return r.live() && r.SentBack == th.ID })
+	if again := lab.run(id); again.AutoRestarts != 1 {
+		t.Errorf("restart 1 of 2 on the thread: %+v", again)
+	}
+	if st, _ := lab.repo.Get(id); st.Status != workitem.Review {
+		t.Errorf("the story is %s; want it kept in review", st.Status)
+	}
+	lab.release(id)
+}

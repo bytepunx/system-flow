@@ -463,15 +463,25 @@ func (l *launcher) restartEnded(ctx context.Context, cfg AgentConfig, repo *work
 			continue
 		}
 		it, err := repo.Get(id)
-		if err != nil || !isActive(repo.Flow(), it.Status) || it.IsBlocked() {
+		if err != nil || it.IsBlocked() {
 			continue
+		}
+		// a story waiting before the lane is restarted only while its agent
+		// still has its rebase's stop to settle, on that thread (ADR-0401 §3)
+		var stop *harness.SentBack
+		if !isActive(repo.Flow(), it.Status) {
+			th := openRebaseStoppedOn(repo, id)
+			if th == nil || !isWaitingBeforeLane(repo.Flow(), it.Status) {
+				continue
+			}
+			stop = &harness.SentBack{Thread: th.ID, Stays: it.Status, Resumed: run.Session != ""}
 		}
 		agent := cfg.storyAgent(repo, it) // the default under it, ADR-0251, and the built-in, ADR-0261
 		if cfg.refuseHarness(repo, it.ID, agent) != nil {
 			continue
 		}
 		if again {
-			l.start(ctx, cfg, readyStory{ID: id, Agent: agent, AutoRestarts: run.AutoRestarts, AfterLimit: true, Restart: restartWhy(run)})
+			l.start(ctx, cfg, restartOf(readyStory{ID: id, Agent: agent, AutoRestarts: run.AutoRestarts, AfterLimit: true, Restart: restartWhy(run)}, run, stop))
 			continue
 		}
 		if run.AutoRestarts >= cfg.AutoRestarts {
@@ -479,10 +489,23 @@ func (l *launcher) restartEnded(ctx context.Context, cfg AgentConfig, repo *work
 			continue
 		}
 		n := run.AutoRestarts + 1
-		if l.start(ctx, cfg, readyStory{ID: id, Agent: agent, AutoRestarts: n, Restart: restartWhy(run)}) {
+		if l.start(ctx, cfg, restartOf(readyStory{ID: id, Agent: agent, AutoRestarts: n, Restart: restartWhy(run)}, run, stop)) {
 			l.log("agent restarted on its own", "story", id, "restart", n, "limit", cfg.AutoRestarts)
 		}
 	}
+}
+
+// restartOf is s, the restart of run's story, told its rebase's stop again
+// and resuming run's session when stop is not nil, for a story waiting before
+// the lane whose agent ended before it settled the stop (ADR-0401 §3).
+func restartOf(s readyStory, run *AgentRun, stop *harness.SentBack) readyStory {
+	if stop != nil {
+		s.SentBack = stop
+		if run.Session != "" {
+			s.Resume = run
+		}
+	}
+	return s
 }
 
 // afterLimit says whether run is one whose story's agent flai serve starts

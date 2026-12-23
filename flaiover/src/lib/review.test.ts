@@ -1701,6 +1701,29 @@ describe('the validating lane (S-1013)', () => {
 		);
 		expect(returned?.exit?.approval).toBe('It had no approval to withdraw.');
 		expect(returned?.exit?.reason).toBe('thread TH-0011 is open on S-0041');
+		const kept = laneStanding(
+			lane({
+				sent_back: [
+					{
+						story: 'S-0041',
+						kind: 'returned',
+						job: 'S-0041-20261218T100000Z',
+						from: 'validating',
+						to: 'review',
+						kept: 'alex',
+						reason: 'cause=conflict step=rebase: the merger has its conflicts',
+						at,
+						detail: ''
+					}
+				]
+			}),
+			'S-0041',
+			'review'
+		);
+		expect(kept?.exit?.headline).toBe(
+			`Returned from validating to review at ${localTime(at)}: its rebase onto main stopped on conflicts, which the merger or its agent settles while it waits there`
+		);
+		expect(kept?.exit?.approval).toBe('The approval by alex was kept.');
 	});
 
 	it('is nothing with no lane, or for a story in neither state that did not leave the lane', () => {

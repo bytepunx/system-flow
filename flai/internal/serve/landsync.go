@@ -276,7 +276,12 @@ func (s *landSyncPass) sync(ctx context.Context, repo *workitem.Repo, git execx.
 		if !p.drain.begin() {
 			return false
 		}
-		s.run(ctx, git, story, worktree, container, &n)
+		if id, ok := s.claim(story); ok {
+			s.run(ctx, git, story, worktree, container, &n)
+			s.release(story)
+		} else {
+			n.Outcome, n.Why = itemedit.SyncNotRun, fmt.Sprintf("flai serve's job %s runs in its worktree", id)
+		}
 		p.drain.end()
 	}
 	n.At = p.o.Now().UTC().Format(workitem.TimeFormat)
@@ -285,6 +290,35 @@ func (s *landSyncPass) sync(ctx context.Context, repo *workitem.Repo, git execx.
 	p.journal(hostapi.Entry{Method: landSyncMethod, By: landSyncBy, Outcome: n.Outcome, Detail: detail})
 	p.o.Logger.Info("story in progress synced as the main branch moved", "component", "serve", "root", p.e.Root, "story", story, "main_head", head, "outcome", n.Outcome, "paths", ov.paths, "why", n.Why)
 	return true
+}
+
+// landSyncJob is what the verify pass's running jobs hold for a story while
+// the pass syncs it, so that no close-out or rebase and resolve job starts in
+// its worktree meanwhile, nor the sync's abort of a stopped rebase meets one.
+const landSyncJob = "the sync of a landing"
+
+// claim marks story's worktree as taken by the sync among the verify pass's
+// running jobs, and answers true, unless a job of it runs already, whose id
+// it answers.
+func (s *landSyncPass) claim(story string) (string, bool) {
+	p := s.p
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if id, running := p.running[story]; running {
+		return id, false
+	}
+	p.running[story] = landSyncJob
+	return "", true
+}
+
+// release gives back the claim on story's worktree.
+func (s *landSyncPass) release(story string) {
+	p := s.p
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.running[story] == landSyncJob {
+		delete(p.running, story)
+	}
 }
 
 // leftAlone says why story's worktree is not synced now: a rebase waits in

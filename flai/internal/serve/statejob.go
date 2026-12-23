@@ -916,9 +916,8 @@ func (j *stateJob) backToReview(repo *workitem.Repo, it *workitem.Item, job *clo
 	}
 	job.Outcome, job.Reason = closeout.OutcomeStayed, reason
 	p.landing.left(story)
+	// laneBackToReview journals and logs the return
 	laneBackToReview(p.o, p.e, repo, story, job.ID, metrics.CauseConflict, closeout.StepRebase, state, lane.Approve, has)
-	p.o.Logger.Info("story returned from the validating lane to review with its rebase's stop", "component", "serve", "root", p.e.Root, "story", story, "job_id", job.ID,
-		"to", lane.Approve, "paths", j.conflicts, "merger", j.merge != nil, "thread", job.Thread)
 	return true
 }
 
