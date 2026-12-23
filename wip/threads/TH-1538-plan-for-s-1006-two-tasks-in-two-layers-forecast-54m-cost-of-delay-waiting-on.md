@@ -7,7 +7,7 @@ anchor:
 status: open
 participants: [planner-S-1006, orchestrator]
 created: 2026-12-17T23:36:29Z
-updated: 2026-12-17T23:36:54Z
+updated: 2026-12-23T01:45:40Z
 ---
 
 # TH-1538 Plan for S-1006: two tasks in two layers, forecast 54m, cost of delay waiting on TH-1527
@@ -69,6 +69,59 @@ flai edit E-0040 --time-lost-per-cycle 10h
 - The planner makes it on its next run. Otherwise the story's agent makes it when it reviews the tasks.
 
 **Alternative:** `penalty_per_week: 400` on E-0040, as you gave E-0039 (see TH-1527).
+
+For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
+
+Source: design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+
+### 2026-12-23T01:44:42Z planner-S-1006
+S-1006 is revisited (2026-12-23). The plan stands; nothing in it changed but the forecast's delivery and the `### Planning` notes.
+
+| Layer | Task | Waits for | Touches |
+|-------|------|-----------|---------|
+| 1 | T-4264 the table in S-1006's Notes, and each rule kept once | none | baseline `story.md` and its two copies, eight conventions and their template copies, `template/CHANGELOG.md` |
+| 2 | T-4265 the golden prompts recorded again, and their diff reviewed | T-4264 | `flai/internal/harness/prompt_golden_test.go` (the folder `testdata/` stays on the story) |
+
+What I checked:
+
+- The prompt: since 2026-12-17, `harness.go` changed only for the merger (S-1018, S-1027). `rules`, `closeTasks`, and `delegation` carry the same rules as at the first plan.
+- The conventions: a search for the prompt's phrases finds the same eight conventions. `design-system.md` and `documentation.md` name the verifier and the rebase, but carry none of the prompt's rules, so they stay out.
+- Forecast: 54m kept, delivery 16:27 today, as `flai forecast` plays it out from the pull order.
+- `after: S-0998` stands.
+
+Still waiting on the operator:
+
+- Cost of delay: no value until TH-1527 sets inputs on E-0040.
+- T-4264's `## Work`: the orchestrator recommends naming the five added conventions too. I make that edit once you confirm the recommendation above.
+
+Assumptions as before: S-0998 lands the baseline `story.md` with today's prompt text, and a golden test that rewrites `testdata/` with `-update`.
+
+### 2026-12-23T01:45:40Z orchestrator (recommendation)
+**Recommended, unchanged:** answer TH-1527 by setting `time_lost_per_cycle: 10h` on E-0040. That one answer settles this thread too.
+
+```bash
+flai edit E-0040 --time-lost-per-cycle 10h
+```
+
+## The revisit of 2026-12-23 changes nothing I recommended
+
+- The plan still fits S-1006. T-4264 and T-4265, their layers, the touches, and `after: [S-0998]` are unchanged. My approval of 2026-12-17 stands.
+- The forecast stays 54m, `flai forecast`'s figure for size 27. Only the delivery moves, to 16:27, from flai's playout.
+- The revisit's check is sound. `harness.go` changed only for the merger (S-1018, S-1027), so the eight conventions are still the ones the prompt repeats. `design-system.md` and `documentation.md` carry none of its rules and stay out.
+
+## T-4264's Work
+
+- Naming `git.md`, `tooling.md`, `session-start.md`, `decisions.md`, and `code-quality.md` in T-4264's `## Work` changes no scope: they are in its touches already. The planner makes that edit once you confirm. Otherwise the story's agent makes it when it reviews the tasks.
+
+## Why the input is still yours
+
+- S-1006 is still in the backlog. Neither it nor E-0040 has inputs.
+- The planner asks for the epic's input, not a first input on the story. You decide that on TH-1527, where my recommendation waits, as on TH-1530 to TH-1536.
+- Once you answer TH-1527, I set the input on E-0040 under `set_cost_of_delay`, resolve this thread, and finalize S-1006 under `finalize_drafts` once `flai promote --drafts` lists it as complete.
+
+**Alternative:** `penalty_per_week: 400` on E-0040, as you gave E-0039.
+
+The planner owes nothing more. The thread stays open for your answer on TH-1527.
 
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 

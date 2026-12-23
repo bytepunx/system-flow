@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:39Z
-updated: 2026-12-23T00:39:51Z
+updated: 2026-12-23T01:37:45Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go]
@@ -24,7 +24,7 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 755
+      seconds: 897
       estimated: true
       models:
         - model: claude-haiku-5-5
@@ -34,21 +34,21 @@ usage:
           cache_write: 165818
           cost: 0.2382
         - model: claude-opus-5-5
-          input: 80
-          output: 17459
-          cache_read: 3184415
-          cache_write: 80330
-          cost: 1.629
+          input: 116
+          output: 27686
+          cache_read: 4307091
+          cache_write: 139868
+          cost: 2.5345
     - kind: orchestrator
-      seconds: 72
+      seconds: 118
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 45
-          output: 289
-          cache_read: 1708063
-          cache_write: 269164
-          cost: 0.7208
+          input: 55
+          output: 384
+          cache_read: 1965128
+          cache_write: 315039
+          cost: 0.8339
         - model: claude-sonnet-5-5
           input: 0
           output: 4
@@ -57,10 +57,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 1h
-  delivery: 2026-12-23T05:56:00Z
-  basis: "Its own forecast of 1h; 9th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002 and S-1003."
-  by: flai
-  at: 2026-12-22T17:47:07Z
+  delivery: 2026-12-23T15:21:00Z
+  basis: "1h set by the planner over flai's 50m (size 25, 118 s per unit over 195 stories): the step list and the hand-off each render in a host and a container variant byte for byte against S-0998's golden test, and flai-reference.md is regenerated; delivery is flai's 15:11 playout moved by the 10m added."
+  by: planner-S-1004
+  at: 2026-12-23T01:37:45Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:51Z
@@ -94,19 +94,19 @@ The task loop is data. The steps `task_done` runs (commit, sync, move, log, wide
 
 ### Planning
 
-Re-planned by planner-S-1004 on 2026-12-17, over planner-E-0040's plan.
+Re-planned by planner-S-1004 on 2026-12-17, over planner-E-0040's plan; revisited by planner-S-1004 on 2026-12-23.
 
-- Touches, all files, no folder:
+- Touches, all files, no folder, unchanged on the revisit:
   - `flai/internal/roles/story.go`, `story_test.go`: layout. The loop's vocabulary, its order check, and the template fields for the loop and the hand-off. S-0998 creates both files.
-  - `flai/internal/check/roles_test.go`: layout, added in this re-plan. Criterion 1 says `flai check` reports `roles.file`; S-0998's `check_roles.go` already reports the roles package's errors, so only its test changes, as in S-0999, S-1001, and S-1003.
+  - `flai/internal/check/roles_test.go`: layout, added in the re-plan. Criterion 1 says `flai check` reports `roles.file`; S-0998's `check_roles.go` already reports the roles package's errors, so only its test changes, as in S-0999, S-1001, and S-1003.
   - `baseline/story.md` and its template and repository copies: design (criterion 2), and layout for criterion 5, since after S-0998 the hand-off's text lives in the file's templates.
-  - `flai/internal/taskdone/taskdone.go`, `taskdone_test.go`, `flai/cmd/task_done.go`, `task_done_test.go`, `flai/internal/mcpserver/task.go`: layout. `Run` holds the steps as a slice literal (lines 231 to 243) over the step constants (43 to 52); `task_done.go`'s Long text numbers the steps; `task.go`'s `taskDoneInstructions` says "all seven in that order" and reaches the MCP instructions through `server.go` and `folder.go`, which need no change.
-  - `docs/users/flai-reference.md`: co-change (19%), kept in this re-plan. It is generated from `task_done.go`'s Short and Long, and `TestReferenceIsCurrent` fails until `make flai-reference` writes it again.
-  - `flai/internal/harness/harness.go`, `harness_test.go`: layout (criterion 5). Today the hand-off is in `rules` (the ready clause) and `delegation` (`preReview`), and `closeTasks` lists the steps, each in a host and a container variant; S-0998 moves their text into `story.md` and leaves the fields here.
+  - `flai/internal/taskdone/taskdone.go`, `taskdone_test.go`, `flai/cmd/task_done.go`, `task_done_test.go`, `flai/internal/mcpserver/task.go`: layout. `Run` holds the steps as a slice literal over the step constants (lines 45 to 52 on 2026-12-23); `task_done.go`'s Long text numbers the steps; `task.go`'s `taskDoneInstructions` says "all seven in that order" and reaches the MCP instructions through `server.go` and `folder.go`, which need no change. No commit has changed these files since the re-plan.
+  - `docs/users/flai-reference.md`: co-change, kept. It is generated from `task_done.go`'s Short and Long, and `TestReferenceIsCurrent` fails until `make flai-reference` writes it again.
+  - `flai/internal/harness/harness.go`, `harness_test.go`: layout (criterion 5). Today the hand-off is in `rules` (the ready clause) and `delegation` (`preReview`), and `closeTasks` lists the steps, each in a host and a container variant; S-0998 moves their text into `story.md` and leaves the fields here. S-1027's and S-1018's merger commits changed `harness.go` since the re-plan but not these functions.
   - `design/workflows/roles/README.md` and its template copy, `design/system/flai-cli.md` (the `flai task done` row and the `taskdone/` tree comment), `docs/users/flai.md` (the numbered steps and the MCP table row): design and docs (criterion 6).
-  - `template/CHANGELOG.md`: co-change (15%). The template's `story.md` changes.
-  - Left out from `flai touches suggest`: the operator guides and `settings.md` (14% to 20%), since no setting or flag changes; the dashboard's documents (12% to 13%); `workflow.md` and `strategic-agents.md` (11% to 13%), which S-1007's overview covers. Left out from the code search: `design/conventions/git.md` and `work-management.md` and their template copies, and `design/system/workflow.md`, which list the steps as the baseline runs them and stay true, since the baseline is today's loop (S-1006 owns the conventions' shared text); ADR-0107 and ADR-0142, accepted; comments in `hostapi/writes_items.go` and `buildinfo/buildinfo.go`, which describe the baseline.
+  - `template/CHANGELOG.md`: co-change. The template's `story.md` changes.
+  - Left out from `flai touches suggest` on the revisit: the operator guides `settings.md` and `index.md` (17% to 19%), since no setting or flag changes; the dashboard's documents (10% to 11%); `workflow.md` and `strategic-agents.md` (9% to 11%), which S-1007's overview covers; `project-manifest.md` (8%), since the manifest gains no key; `mcpserver/server.go` and `folder.go` (4%), which carry `taskDoneInstructions` unchanged. Left out from the code search: `design/conventions/git.md` and `work-management.md` and their template copies, and `design/system/workflow.md`, which list the steps as the baseline runs them and stay true, since the baseline is today's loop (S-1006 owns the conventions' shared text); ADR-0107 and ADR-0142, accepted; comments in `hostapi/writes_items.go` and `buildinfo/buildinfo.go`, which describe the baseline.
 - `after`: S-0998. This story adds the loop to the story role file and parser S-0998 writes (`flai/internal/roles/story.go`, `baseline/story.md`), and renders the hand-off through the templates and fields S-0998 moves out of `harness.go`. S-0998 waits for S-0997, whose ADR fixes the loop's vocabulary and which steps are fixed.
-- Tasks: T-4254 (the vocabulary), then T-4255 (the baseline loop), then T-4256 (`task_done`) and T-4257 (the prompt) together, sharing no path, then T-4258 (the documents). This re-plan widened T-4254 by `check/roles_test.go`, T-4256 by `flai-reference.md`, and T-4257 by `roles/story.go` and the three `story.md` copies, whose templates it changes to render the hand-off from fields.
-- Forecast 1h, over the 49m `flai forecast` gives for size 25 (117 s per unit over 184 done feature stories in the large band). The hand-off and the step list each have a host and a container variant that must render byte for byte against S-0998's golden test once they come from fields, and the generated `flai-reference.md` follows `task_done.go`'s text. The delivery is `flai forecast`'s 11:19 on 2026-12-18, moved by the 11m added.
-- Cost of delay: no value yet. `flai cod S-1004` finds no inputs on the story or on E-0040; TH-1527 asks the operator for them on the epic. Once they are set, this story's value is its share of E-0040's by forecast.
+- Tasks: T-4254 (the vocabulary), then T-4255 (the baseline loop), then T-4256 (`task_done`) and T-4257 (the prompt) together, sharing no path, then T-4258 (the documents). The revisit found all five standing as the re-plan left them.
+- Forecast 1h, over the 50m `flai forecast` gives for size 25 (118 s per unit over 195 done feature stories in the large band). The hand-off and the step list each have a host and a container variant that must render byte for byte against S-0998's golden test once they come from fields, and the generated `flai-reference.md` follows `task_done.go`'s text. The delivery is `flai forecast`'s 15:11 on 2026-12-23, moved by the 10m added, so 15:21; flai's replan writes it again.
+- Cost of delay: no value yet. `flai cod S-1004` still finds no inputs on the story or on E-0040. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended. Once they are set, this story's value is its share of E-0040's by forecast.

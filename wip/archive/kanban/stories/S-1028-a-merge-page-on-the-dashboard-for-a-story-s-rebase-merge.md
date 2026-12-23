@@ -3,14 +3,29 @@ id: S-1028
 type: story
 nature: improvement
 title: A merge page on the dashboard for a story's rebase merge
-status: backlog
+status: done
 owner: alex
 created: 2026-12-22T13:57:36Z
-updated: 2026-12-22T17:47:07Z
-transitions: []
+updated: 2026-12-23T02:05:01Z
+transitions:
+  - to: ready
+    at: 2026-12-23T00:39:30Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-23T00:42:03Z
+    by: agent-S-1028
+  - to: review
+    at: 2026-12-23T02:02:03Z
+    by: agent-S-1028
+  - to: validate
+    at: 2026-12-23T02:04:23Z
+    by: flai
+  - to: done
+    at: 2026-12-23T02:05:01Z
+    by: orchestrator
 tags: [dashboard]
 topics: [workflow]
-touches: [flaiover/src, flaiover/src/lib/upgrade.ts, flaiover/src/lib/upgrade.test.ts, flaiover/src/lib/components/UpgradeBlock.svelte, flaiover/src/lib/components/UpgradeBlock.svelte.test.ts, flaiover/src/lib/components/UpgradeFile.svelte, flaiover/src/lib/components/UpgradeFile.svelte.test.ts, flaiover/src/lib/components/UpgradeRail.svelte, flaiover/src/lib/components/UpgradeRail.svelte.test.ts, design/components/flaiover/src/lib/components/UpgradeBlock.examples.json, design/components/flaiover/src/lib/components/UpgradeFile.examples.json, design/components/flaiover/src/lib/components/UpgradeRail.examples.json, flaiover/src/lib/merge.ts, flaiover/src/lib/merge.test.ts, flaiover/src/lib/server/repo.ts, "flaiover/src/routes/api/merge/[id]/+server.ts", "flaiover/src/routes/api/merge/[id]/file/+server.ts", "flaiover/src/routes/api/merge/[id]/block/+server.ts", flaiover/src/routes/api/merge/merge.test.ts, flai/internal/workitem/boardview.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/board_merge.go, flai/internal/hostapi/board_merge_test.go, flai/internal/serve/upgradewatch.go, flai/internal/serve/upgradewatch_test.go, "flaiover/src/routes/merge/[id]/+page.svelte", flaiover/src/routes/merge/merge.svelte.test.ts, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/server/events-socket.ts, flaiover/src/lib/events.ts, flaiover/src/lib/events.test.ts, flaiover/src/lib/server/board.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
+touches: [flaiover/src, flaiover/src/lib/upgrade.ts, flaiover/src/lib/upgrade.test.ts, flaiover/src/lib/components/UpgradeBlock.svelte, flaiover/src/lib/components/UpgradeBlock.svelte.test.ts, flaiover/src/lib/components/UpgradeFile.svelte, flaiover/src/lib/components/UpgradeFile.svelte.test.ts, flaiover/src/lib/components/UpgradeRail.svelte, flaiover/src/lib/components/UpgradeRail.svelte.test.ts, design/components/flaiover/src/lib/components/UpgradeBlock.examples.json, design/components/flaiover/src/lib/components/UpgradeFile.examples.json, design/components/flaiover/src/lib/components/UpgradeRail.examples.json, flaiover/src/lib/merge.ts, flaiover/src/lib/merge.test.ts, flaiover/src/lib/server/repo.ts, "flaiover/src/routes/api/merge/[id]/+server.ts", "flaiover/src/routes/api/merge/[id]/file/+server.ts", "flaiover/src/routes/api/merge/[id]/block/+server.ts", flaiover/src/routes/api/merge/merge.test.ts, flai/internal/workitem/boardview.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/board_merge.go, flai/internal/hostapi/board_merge_test.go, flai/internal/serve/upgradewatch.go, flai/internal/serve/upgradewatch_test.go, "flaiover/src/routes/merge/[id]/+page.svelte", flaiover/src/routes/merge/merge.svelte.test.ts, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/server/events-socket.ts, flaiover/src/lib/events.ts, flaiover/src/lib/events.test.ts, flaiover/src/lib/server/board.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/components/flaiover/src/lib/components/BoardCard.examples.json]
 after: [S-1027]
 agent:
   harness: claude-code
@@ -18,30 +33,64 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 4815
+  priced_by: harness
+  turns:
+    - day: 2026-12-23
+      ceremony: 3
+      work: 80
+  subagents:
+    - type: explorer
+      runs: 1
+      calls: 14
+      cost: 0.129
+      last: 2026-12-23T00:43:07Z
+    - type: general-purpose
+      runs: 6
+      calls: 209
+      cost: 10.6104
+      last: 2026-12-23T01:37:24Z
+  models:
+    - model: claude-haiku-5-5
+      input: 30
+      output: 18081
+      cache_read: 1227493
+      cache_write: 150828
+      cost: 0.129
+    - model: claude-opus-5-5
+      input: 2579
+      output: 229575
+      cache_read: 35955940
+      cache_write: 1229426
+      cost: 19.1857
   strategic:
     - kind: planner
-      seconds: 293
+      seconds: 335
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 58
-          output: 27739
-          cache_read: 5386982
-          cache_write: 247591
-          cost: 3.6131
+          input: 74
+          output: 31236
+          cache_read: 5792589
+          cache_write: 322940
+          cost: 4.367
     - kind: orchestrator
-      seconds: 72
+      seconds: 147
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 26
-          output: 216
-          cache_read: 840801
-          cache_write: 166143
-          cost: 0.3744
+          input: 38
+          output: 273
+          cache_read: 1395890
+          cache_write: 272563
+          cost: 0.6215
+        - model: claude-sonnet-5-6
+          input: 10
+          output: 91
+          cache_read: 173045
+          cache_write: 109149
+          cost: 0
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 1h
@@ -70,10 +119,10 @@ S-1027 makes a story's rebase that stops on conflicts a rebase merge the merger 
 
 ## Acceptance criteria
 
-- [ ] A merge page per story shows each conflicting file of its rebase merge, and for each block the base, main's, and the story's text and the merger's decision or open note, through the host methods S-1027 adds
-- [ ] On a block the operator can talk to the merger, restore the block, or approve it, as on the Upgrade page; a block left open waits for the operator there
-- [ ] The story's board card and its review page link the merge page while a rebase merge is open for the story
-- [ ] The Upgrade page's block view is shared with the merge page rather than copied
+- [x] A merge page per story shows each conflicting file of its rebase merge, and for each block the base, main's, and the story's text and the merger's decision or open note, through the host methods S-1027 adds
+- [x] On a block the operator can talk to the merger, restore the block, or approve it, as on the Upgrade page; a block left open waits for the operator there
+- [x] The story's board card and its review page link the merge page while a rebase merge is open for the story
+- [x] The Upgrade page's block view is shared with the merge page rather than copied
 
 ## Tasks
 - T-4363 Share the Upgrade page's block, file, and rail views with a story's rebase merge
@@ -110,3 +159,17 @@ Figures:
 - Forecast 2h30m, adjusted from `flai forecast`'s 5m. That figure sizes the story at 5, from 4 criteria and 1 folder touch, which misses the work. The story repeats, for a story's rebase merge, the routes of S-1019 and the page of S-1020, which took 1h to 1.25h. The block view is shared rather than written again. On top of that come about 30m for the card's field and the live notice in flai, 30m for the card and review links, and 20m for the design and docs.
 - Delivery 2026-12-23T08:15Z. This is `flai forecast`'s 05:45Z, at 13th in the pull order with an in-progress limit of 2, moved by the 2h25m the forecast grew.
 - Cost of delay 150 USD a week, as `flai cod` works it out from the operator's 1h lost per 168h cycle at 150 USD an hour. It stands unadjusted: the input copies S-1027's, and the page delivers S-1027's split criterion.
+- 2026-12-23T02:04:23Z: moved to validate: approved by orchestrator at 2026-12-23T02:03:50Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 79aaa4c99d855c2fdc245b2d0dd7ffa1f927a8f6
+- Lane: S-1028-20261223T020424Z
+- Enqueued verified: 79aaa4c99d855c2fdc245b2d0dd7ffa1f927a8f6
+- At: 2026-12-23T02:05:01Z
+
+Verdict: passes — the diff meets all four acceptance criteria at 79aaa4c99d855c2fdc245b2d0dd7ffa1f927a8f6, and the close-out passed every step there.
+- 1: flaiover/src/routes/merge/[id]/+page.svelte, flaiover/src/lib/merge.ts, flaiover/src/lib/server/repo.ts, flaiover/src/routes/api/merge/[id]/+server.ts, flaiover/src/routes/api/merge/[id]/file/+server.ts, flaiover/src/routes/api/merge/[id]/block/+server.ts, flaiover/src/lib/upgrade.ts
+- 2: flaiover/src/routes/merge/[id]/+page.svelte, flaiover/src/routes/api/merge/[id]/block/+server.ts, flaiover/src/lib/components/UpgradeBlock.svelte, flai/internal/serve/upgradewatch.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/events-socket.ts, flaiover/src/lib/events.ts
+- 3: flai/internal/hostapi/board_merge.go, flai/internal/hostapi/hostapi.go, flai/internal/workitem/boardview.go, flaiover/src/lib/server/board.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/Review.svelte, flaiover/src/routes/board/+page.svelte
+- 4: flaiover/src/lib/components/UpgradeBlock.svelte, flaiover/src/lib/components/UpgradeFile.svelte, flaiover/src/lib/components/UpgradeRail.svelte, flaiover/src/routes/merge/[id]/+page.svelte

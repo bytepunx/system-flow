@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2542.5374
-accrued_seconds: 1631329
-tasks_completed: 5915
-last_run: 2026-12-22T17:33:03Z
+accrued_cost: 2549.6255
+accrued_seconds: 1632746
+tasks_completed: 5966
+last_run: 2026-12-23T02:04:16Z
 ---
 
 # Orchestrator activity
@@ -41447,6 +41447,363 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 28
 - Cost: 0.2954 USD, estimated
+
+### 2026-12-22T17:48:08Z
+
+- Summary: Published release under threshold policy (count 1 >= threshold 1, value 150 USD/week): flai 1.135.3→1.135.4 (flai/v1.135.4), flaiover 0.77.1→0.77.2 (flaiover/v0.77.2), template 1.1.90→1.1.91 (system-flow-template v1.1.91, 3b78f18), bundling S-1027.
+- Items: S-1027
+- Seconds: 23
+- Cost: 0.0809 USD, estimated
+
+### 2026-12-22T17:48:31Z
+
+- Summary: I published a release for S-1027 (Use the merger agent when rebasing runs into conflicts).
+- Items: none
+- Seconds: 23
+- Cost: 0.1697 USD, estimated
+
+### 2026-12-23T00:42:15Z
+
+- Summary: S-1000 draft edit: alex finalized it at 2026-12-23T00:40Z, so flai promote --drafts lists no drafts and there is nothing to finalize. promote_candidates lists no candidates: S-1000 is held (after S-0997, in backlog) and has no cost of delay value (TH-1527 asks the operator for E-0040's inputs). Nothing promoted, ready column unchanged.
+- Items: S-1000
+- Seconds: 14
+- Cost: 0.1485 USD, estimated
+
+### 2026-12-23T00:42:39Z
+
+- Summary: I did nothing for S-1000, because there was nothing to do: you finalized it yourself at 2026-12-23T00:40Z.
+- Items: none
+- Seconds: 24
+- Cost: 0.1691 USD, estimated
+
+### 2026-12-23T00:44:14Z
+
+- Summary: Recommended an answer on TH-1573, citing design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+- Items: S-0997
+- Seconds: 21
+- Cost: 0.1165 USD, estimated
+
+### 2026-12-23T00:44:36Z
+
+- Summary: TH-1573: approved S-0997's plan (3 tasks in 3 layers, 4 touches, 45m forecast fit its 8 criteria); recommended time_lost_per_cycle 10h on E-0040 (D-0622), operator_only, thread left open since the input is the epic's, not a backlog story's first, and TH-1527 already awaits the operator with the same
+- Items: S-0997, E-0040, TH-1573, TH-1527
+- Seconds: 22
+- Cost: 0.0000 USD
+
+### 2026-12-23T00:45:07Z
+
+- Summary: I approved the S-0997 plan on TH-1573, but the thread stays open because the cost of delay input needs your decision.
+- Items: none
+- Seconds: 31
+- Cost: 0.2040 USD, estimated
+
+### 2026-12-23T00:52:23Z
+
+- Summary: Recommended an answer on TH-1530, citing design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+- Items: S-0998
+- Seconds: 30
+- Cost: 0.1487 USD, estimated
+
+### 2026-12-23T00:52:54Z
+
+- Summary: TH-1530: approved S-0998's re-plan (five tasks, 18 touches, 1h30m forecast) and posted an operator-only recommendation to set time_lost_per_cycle 10h on E-0040 (D-0622); thread stays open because the planner asks for the epic's input, which is the operator's call and still waits on TH-1527. S-0998 has no value yet, so it ranks nowhere under wsjf.
+- Items: S-0998, E-0040
+- Seconds: 31
+- Cost: 0.0000 USD
+
+### 2026-12-23T00:53:26Z
+
+- Summary: I've approved S-0998's updated plan on TH-1530 but left the thread open, because its cost of delay still needs you to decide E-0040's input.
+- Items: none
+- Seconds: 32
+- Cost: 0.2077 USD, estimated
+
+### 2026-12-23T00:57:49Z
+
+- Summary: planned:S-0998: the planner's 2026-12-23 re-plan (T-4227 note added, forecast 1h30m, touches unchanged) is already answered by my recommendation of 00:52:23 on TH-1530; nothing new since. S-0998 stays a draft without a cost of delay value until the operator answers TH-1527 (E-0040's input); no action taken.
+- Items: S-0998, T-4227
+- Seconds: 16
+- Cost: 0.1367 USD, estimated
+
+### 2026-12-23T00:58:16Z
+
+- Summary: I took no action on S-0998. I had already answered its planner's re-plan, and nothing new has come in since.
+- Items: none
+- Seconds: 27
+- Cost: 0.1246 USD, estimated
+
+### 2026-12-23T01:00:43Z
+
+- Summary: Recommended an answer on TH-1531, citing design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+- Items: S-0999
+- Seconds: 24
+- Cost: 0.1400 USD, estimated
+
+### 2026-12-23T01:01:09Z
+
+- Summary: TH-1531: found S-0999's re-plan (4 tasks, 3 layers, 17 touches, 55m forecast) fits the story; recommended, for the operator alone, time_lost_per_cycle 10h on E-0040 via TH-1527 (D-0622); thread left open since the epic's input is the operator's
+- Items: S-0999, E-0040, TH-1531, TH-1527
+- Seconds: 26
+- Cost: 0.0000 USD
+
+### 2026-12-23T01:01:38Z
+
+- Summary: S-0999's re-plan is fine, but TH-1531 stays open because E-0040 still has no cost of delay input. Only you can set it.
+- Items: none
+- Seconds: 29
+- Cost: 0.1772 USD, estimated
+
+### 2026-12-23T01:12:20Z
+
+- Summary: planned:S-0999: no action. The planner re-planned S-0999 at 00:59 (tasks unchanged; T-4233 gains roles/definition.go and definition_test.go; forecast 55m) and wrote nothing after my recommendation on TH-1531 at 01:00:43, which already approves the plan. TH-1531 stays open on purpose: its only question is E-0040's cost of delay input, which is still waiting for the operator on TH-1527 (pending recommendation: time_lost_per_cycle 10h, for the operator alone). S-0999 has no value, so I neither finalized nor promoted it.
+- Items: S-0999, T-4232, T-4233, E-0040
+- Seconds: 26
+- Cost: 0.1929 USD, estimated
+
+### 2026-12-23T01:12:49Z
+
+- Summary: I took no action on planned:S-0999, because nothing has changed since my last review.
+- Items: none
+- Seconds: 29
+- Cost: 0.1635 USD, estimated
+
+### 2026-12-23T01:14:18Z
+
+- Summary: Recommended an answer on TH-1532, citing design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+- Items: S-1000
+- Seconds: 31
+- Cost: 0.1441 USD, estimated
+
+### 2026-12-23T01:14:46Z
+
+- Summary: TH-1532: approved planner-S-1000's second revisit of S-1000 (T-4237 after T-4236, forecast 46m from flai forecast, touches unchanged). Recommended again, for the operator alone, time_lost_per_cycle 10h on E-0040 via TH-1527, citing D-0622. Thread stays open: S-1000 is in the backlog with no value, and the epic's input is the operator's.
+- Items: S-1000, E-0040
+- Seconds: 28
+- Cost: 0.0000 USD
+
+### 2026-12-23T01:15:17Z
+
+- Summary: I approved the planner's latest change to S-1000. TH-1532 stays open because S-1000 still needs a cost of delay input that only you can set.
+- Items: none
+- Seconds: 31
+- Cost: 0.2236 USD, estimated
+
+### 2026-12-23T01:19:22Z
+
+- Summary: Reason planned:S-1000 (planner wrote T-4237, after: T-4236): nothing to do. My recommendation of 2026-12-23T01:14:18Z on TH-1532 already covers this revisit; the thread stays open on E-0040's cost of delay input (TH-1527), so S-1000 has no value and is no promote candidate.
+- Items: S-1000, T-4237
+- Seconds: 22
+- Cost: 0.1889 USD, estimated
+
+### 2026-12-23T01:19:55Z
+
+- Summary: I took no action on S-1000, because there was nothing new to act on.
+- Items: none
+- Seconds: 33
+- Cost: 0.3200 USD, estimated
+
+### 2026-12-23T01:21:44Z
+
+- Summary: Recommended an answer on TH-1533, citing design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+- Items: S-1001
+- Seconds: 33
+- Cost: 0.1416 USD, estimated
+
+### 2026-12-23T01:22:09Z
+
+- Summary: TH-1533: planner's second revisit of S-1001 (6 tasks, 5 layers, forecast 1h35m, touches unchanged) still fits; re-posted operator-only recommendation time_lost_per_cycle 10h on E-0040 via TH-1527 (D-0622); thread left open, epic input is the operator's
+- Items: S-1001, E-0040
+- Seconds: 25
+- Cost: 0.0000 USD
+
+### 2026-12-23T01:22:39Z
+
+- Summary: I answered TH-1533 and left it open: S-1001's cost of delay is still yours to decide, on TH-1527.
+- Items: none
+- Seconds: 30
+- Cost: 0.1974 USD, estimated
+
+### 2026-12-23T01:26:14Z
+
+- Summary: planned:S-1001: nothing to do. The planner's revisit (T-4241, T-4243, T-4244 widened; forecast 1h35m) was answered on TH-1533 at 01:21:44Z, and the thread's last entry is still that recommendation. The plan fits the story. TH-1533 stays open until the operator decides E-0040's cost of delay input on TH-1527 (time_lost_per_cycle 10h recommended); no value means no WSJF figure, so S-1001 stays a draft.
+- Items: S-1001, T-4241, T-4243, T-4244
+- Seconds: 22
+- Cost: 0.1763 USD, estimated
+
+### 2026-12-23T01:26:44Z
+
+- Summary: I made no changes for S-1001 this run. The planner's latest revisit is the one I already replied to on TH-1533 at 01:21:44Z, and nobody has written on the thread since.
+- Items: none
+- Seconds: 30
+- Cost: 0.2160 USD, estimated
+
+### 2026-12-23T01:28:05Z
+
+- Summary: Recommended an answer on TH-1534, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1002
+- Seconds: 32
+- Cost: 0.1601 USD, estimated
+
+### 2026-12-23T01:28:34Z
+
+- Summary: TH-1534: the S-1002 planner's revisit of 2026-12-23 changes nothing, so the plan stays approved (4 tasks in 4 layers, forecast 1h45m, after S-1001). Posted an operator-only recommendation again: set time_lost_per_cycle 10h on E-0040 by answering TH-1527. The epic's input is the operator's call under plan_backlog_stories, since neither S-1002 nor E-0040 has inputs. Left the thread open.
+- Items: S-1002, E-0040
+- Seconds: 29
+- Cost: 0.0000 USD
+
+### 2026-12-23T01:29:05Z
+
+- Summary: I've dealt with TH-1534. The plan for S-1002 still holds, but its cost of delay needs your decision on the epic, E-0040.
+- Items: none
+- Seconds: 31
+- Cost: 0.3371 USD, estimated
+
+### 2026-12-23T01:32:58Z
+
+- Summary: Recommended an answer on TH-1535, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1003
+- Seconds: 28
+- Cost: 0.1705 USD, estimated
+
+### 2026-12-23T01:33:24Z
+
+- Summary: TH-1535: the planner's 2026-12-23 revisit of S-1003 leaves the plan as it was (5 tasks, 4 layers, 31 touches, after S-0998, forecast 1h13m), so my approval stands. I recommended again, operator-only, that the operator set time_lost_per_cycle 10h on E-0040 via TH-1527, with penalty_per_week 400 as the alternative. S-1003 is in the backlog and neither it nor E-0040 has inputs, so the epic's input is the operator's. Thread left open.
+- Items: S-1003, E-0040
+- Seconds: 26
+- Cost: 0.0000 USD
+
+### 2026-12-23T01:33:54Z
+
+- Summary: The plan for S-1003 is still fine, but it can't move until you set a cost of delay input on E-0040. I left TH-1535 open with a recommendation that only you can confirm.
+- Items: none
+- Seconds: 30
+- Cost: 0.1873 USD, estimated
+
+### 2026-12-23T01:37:46Z
+
+- Summary: planned:S-1003: the planner's revisit (note on T-4252) changes nothing on the plan. TH-1535's last entry is already my recommendation of 01:32:58, which waits for the operator's answer on TH-1527 (time_lost_per_cycle 10h on E-0040). No new thread entry to settle and no input to set, so nothing done.
+- Items: S-1003, T-4252
+- Seconds: 16
+- Cost: 0.1237 USD, estimated
+
+### 2026-12-23T01:38:20Z
+
+- Summary: I made no change for planned:S-1003. The planner's revisit left the plan as it was: five tasks in four layers, 31 file touches, `after: S-0998`, and a 1h13m forecast. All it added was a note on T-4252.
+- Items: none
+- Seconds: 34
+- Cost: 0.3066 USD, estimated
+
+### 2026-12-23T01:38:49Z
+
+- Summary: Answered TH-1574, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1004
+- Seconds: 15
+- Cost: 0.0857 USD, estimated
+
+### 2026-12-23T01:39:20Z
+
+- Summary: Approved and resolved TH-1574, planner-S-1004's revisited plan (T-4254 to T-4258 in four layers, 19 touches, forecast 1h), under plan_backlog_stories; set no cost of delay, since the input belongs on E-0040 and waits on the operator in TH-1527 (recommended time_lost_per_cycle 10h).
+- Items: S-1004
+- Seconds: 31
+- Cost: 0.0274 USD, estimated
+
+### 2026-12-23T01:39:56Z
+
+- Summary: I approved the S-1004 plan and resolved TH-1574. My only reason is done, so I'm ending this run.
+- Items: none
+- Seconds: 36
+- Cost: 0.1727 USD, estimated
+
+### 2026-12-23T01:42:50Z
+
+- Summary: Answered TH-1575, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1005
+- Seconds: 14
+- Cost: 0.0866 USD, estimated
+
+### 2026-12-23T01:43:18Z
+
+- Summary: Approved and resolved TH-1575, planner-S-1005's revisited plan (five tasks, four layers, 1h35m forecast, three launcher touches added to T-4261), under plan_backlog_stories; S-1005's cost of delay still waits on the operator at TH-1527 (10h lost per cycle on E-0040 recommended).
+- Items: S-1005
+- Seconds: 28
+- Cost: 0.0291 USD, estimated
+
+### 2026-12-23T01:43:48Z
+
+- Summary: I approved the planner's revisited plan for S-1005 and resolved TH-1575. I was allowed to under `plan_backlog_stories`.
+- Items: none
+- Seconds: 30
+- Cost: 0.1066 USD, estimated
+
+### 2026-12-23T01:44:43Z
+
+- Summary: planned:S-1005 needed nothing more: the planner's revisit (T-4261 gained three launcher files, forecast 1h35m) was already approved and TH-1575 resolved under plan_backlog_stories. S-1005 cannot go to ready: it has no cost of delay value (E-0040's input waits on the operator on TH-1527), and after: S-0999, S-1002, S-1003, S-1004 are not done.
+- Items: S-1005, T-4261
+- Seconds: 24
+- Cost: 0.2654 USD, estimated
+
+### 2026-12-23T01:45:18Z
+
+- Summary: S-1005 needed nothing more from me, so I changed nothing on it.
+- Items: none
+- Seconds: 35
+- Cost: 0.2054 USD, estimated
+
+### 2026-12-23T01:45:40Z
+
+- Summary: Recommended an answer on TH-1538, citing design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+- Items: S-1006
+- Seconds: 18
+- Cost: 0.0922 USD, estimated
+
+### 2026-12-23T01:46:15Z
+
+- Summary: TH-1538: approved planner-S-1006's 2026-12-23 revisit (T-4264, T-4265, forecast 54m unchanged) and recommended again, operator only, time_lost_per_cycle 10h on E-0040 via TH-1527 (D-0622); thread stays open since the epic's input is the operator's
+- Items: S-1006, E-0040
+- Seconds: 35
+- Cost: 0.0000 USD
+
+### 2026-12-23T01:46:51Z
+
+- Summary: I approved the planner's revised plan for S-1006 on TH-1538, but it can't go further until you answer TH-1527: E-0040 still has no cost of delay input.
+- Items: none
+- Seconds: 36
+- Cost: 0.2882 USD, estimated
+
+### 2026-12-23T01:48:38Z
+
+- Summary: Answered TH-1576, citing no source
+- Items: S-1007
+- Seconds: 17
+- Cost: 0.1232 USD, estimated
+
+### 2026-12-23T01:49:06Z
+
+- Summary: Approved and resolved TH-1576 under plan_backlog_stories: S-1007's revisited plan (T-4266, T-4267 in one layer, 7 touches, forecast 45m) fits its five criteria; no cost of delay set, as the input is E-0040's and awaits the operator on TH-1527.
+- Items: S-1007
+- Seconds: 28
+- Cost: 0.0000 USD
+
+### 2026-12-23T01:49:41Z
+
+- Summary: I approved the planner's revisited plan for S-1007 and resolved TH-1576 (allowed under `plan_backlog_stories`). That was the only reason this run was started for.
+- Items: none
+- Seconds: 35
+- Cost: 0.2318 USD, estimated
+
+### 2026-12-23T02:03:55Z
+
+- Summary: Approved S-1028 for the validating lane with queue_add, verified at 79aaa4c99d855c2fdc245b2d0dd7ffa1f927a8f6. It is 1st in the queue, cost of delay 150 USD/week. The close-out passed every step at the branch head, the verifier matched all 4 criteria to changed files, and the accept dry run listed no blockers. Not a blocker: docs/users/flaiover.md (Merge page, step 3) says Restore always puts back the story's lines, but for a block of main's dropped lines it puts back main's.
+- Items: S-1028
+- Seconds: 75
+- Cost: 0.2471 USD, estimated
+
+### 2026-12-23T02:04:16Z
+
+- Summary: Ready-empty: promoted nothing. promote_candidates lists no candidates by wsjf. All 11 E-0040 backlog stories lack a cost of delay value: E-0040's input waits on the operator on TH-1527. Ten of them are also held by after. Ready holds only S-0241, which is blocked. The ready column did not change, so there was nothing to order.
+- Items: S-0997, S-0241
+- Seconds: 21
+- Cost: 0.0535 USD, estimated
 
 ## Refusals
 

@@ -3,10 +3,10 @@ id: TH-1570
 title: "The board is starved: nothing in ready can start and no backlog story can be promoted"
 anchor:
   path: wip/kanban/board.md
-status: open
+status: resolved
 participants: [flai serve]
 created: 2026-12-22T17:32:47Z
-updated: 2026-12-22T17:32:47Z
+updated: 2026-12-22T18:02:14Z
 ---
 
 # TH-1570 The board is starved: nothing in ready can start and no backlog story can be promoted
@@ -34,3 +34,6 @@ Each backlog story, in the pull order, and the decision it waits on:
 - S-1006 Text that both a convention and the story role's prompts carry is kept once, in the convention or in the role's body: a draft; finalize it. It waits on TH-1538 Plan for S-1006: two tasks in two layers, forecast 54m, cost of delay waiting on TH-1527.
 - S-1007 A project's own story role changes its story agent end to end with no flai release, and a runbook says how to change each part: a draft; finalize it.
 - S-1028 A merge page on the dashboard for a story's rebase merge: held by `after`; the root of its chain is S-1027 Use the merger agent when rebasing runs into conflicts (review).
+
+### 2026-12-22T18:02:14Z flai serve
+Resolved: S-1028 A merge page on the dashboard for a story's rebase merge can be promoted from the backlog, so the board is no longer starved.

@@ -9,7 +9,7 @@ date: 2026-12-09
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [T-4362]
 ---
 
 # D-0734 A story whose design or docs text would go into a table row another open story also edits writes it in a section of its own, since the trial merge conflicts on a row both change even in different words

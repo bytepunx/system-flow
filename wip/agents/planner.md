@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 1887.7314
-accrued_seconds: 224076
-tasks_completed: 454
-last_run: 2026-12-22T14:03:10Z
+accrued_cost: 1902.6786
+accrued_seconds: 227890
+tasks_completed: 466
+last_run: 2026-12-23T01:49:16Z
 ---
 
 # Planner activity
@@ -3622,3 +3622,99 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1028, T-4363, T-4364, T-4365, T-4366, T-4367, T-4368
 - Seconds: 293
 - Cost: 3.6131 USD, estimated
+
+### 2026-12-23T00:40:16Z
+
+- Summary: Failed to authenticate: OAuth session expired and could not be refreshed
+- Trigger: asked
+- Items: S-1028
+- Seconds: 42
+- Cost: 0.7539 USD, estimated
+
+### 2026-12-23T00:48:03Z
+
+- Summary: I re-planned S-0997, but it still has no cost of delay value: E-0040 has no inputs, so `flai cod` refuses.
+- Trigger: backlog
+- Items: S-0997
+- Seconds: 362
+- Cost: 0.9793 USD, estimated
+
+### 2026-12-23T00:56:30Z
+
+- Summary: I re-planned S-0998. Its five tasks stand, and I created none. The cost of delay value is still blank: E-0040, its epic, has no cost of delay input yet, and setting one is your decision.
+- Trigger: backlog
+- Items: S-0998, T-4227
+- Seconds: 476
+- Cost: 2.5366 USD, estimated
+
+### 2026-12-23T01:10:51Z
+
+- Summary: I re-planned S-0999 and added touches to T-4233, but the story still has no cost of delay value because E-0040 has no input yet; I'm ending this run to wait for it. The other three tasks (T-4232, T-4234, T-4235) keep their touches and `after`, and T-4232 gained a note.
+- Trigger: backlog
+- Items: S-0999, T-4232, T-4233
+- Seconds: 829
+- Cost: 1.8038 USD, estimated
+
+### 2026-12-23T01:17:59Z
+
+- Summary: S-1000's plan is complete except the cost of delay value, which still waits on the operator's input for E-0040 in TH-1527.
+- Trigger: backlog
+- Items: S-1000, T-4237
+- Seconds: 395
+- Cost: 1.1689 USD, estimated
+
+### 2026-12-23T01:24:52Z
+
+- Summary: I revisited S-1001's plan: the six tasks stand in five layers, three task bodies are sharper, and the forecast is updated. It still has no cost of delay value, because E-0040 has no inputs and TH-1527 is still unanswered.
+- Trigger: backlog
+- Items: S-1001, T-4241, T-4243, T-4244
+- Seconds: 382
+- Cost: 1.3170 USD, estimated
+
+### 2026-12-23T01:29:20Z
+
+- Summary: I revisited S-1002's plan and it still stands, but the story has no cost of delay value yet because the operator hasn't given E-0040 its input.
+- Trigger: backlog
+- Items: S-1002
+- Seconds: 246
+- Cost: 1.1292 USD, estimated
+
+### 2026-12-23T01:36:26Z
+
+- Summary: I revisited S-1003 and its plan stands: five tasks in four layers, 31 file touches, `after: S-0998`, and a 1h13m forecast. It still has no cost of delay value, because neither S-1003 nor E-0040 has inputs and that figure is yours to set.
+- Trigger: backlog
+- Items: S-1003, T-4252
+- Seconds: 408
+- Cost: 1.3772 USD, estimated
+
+### 2026-12-23T01:38:57Z
+
+- Summary: The orchestrator approved the S-1004 plan on TH-1574, so I'm finishing the run now. The cost of delay is still waiting on the operator in TH-1527.
+- Trigger: backlog
+- Items: S-1004
+- Seconds: 142
+- Cost: 0.9055 USD, estimated
+
+### 2026-12-23T01:42:57Z
+
+- Summary: I revisited the S-1005 plan: T-4261 gained three launcher files, and S-1005 got a new forecast of 1h35m. It has no cost of delay value yet, because E-0040 has no inputs and TH-1527 still waits on the operator. The orchestrator approved the plan on TH-1575; T-4259, T-4260, T-4262 and T-4263 are unchanged and no tasks were created.
+- Trigger: backlog
+- Items: S-1005, T-4261
+- Seconds: 212
+- Cost: 1.1526 USD, estimated
+
+### 2026-12-23T01:45:51Z
+
+- Summary: I re-checked S-1006's plan and it still holds. T-4264 and T-4265 keep their layers, and I created no tasks. S-1006 still has no cost of delay value, because TH-1527 is waiting on you.
+- Trigger: backlog
+- Items: S-1006
+- Seconds: 147
+- Cost: 1.0321 USD, estimated
+
+### 2026-12-23T01:49:16Z
+
+- Summary: I updated S-1007's forecast and planning notes and opened plan thread TH-1576. The orchestrator approved the plan there. S-1007 still has no cost of delay value, because E-0040 has no inputs yet.
+- Trigger: backlog
+- Items: S-1007
+- Seconds: 173
+- Cost: 0.7911 USD, estimated

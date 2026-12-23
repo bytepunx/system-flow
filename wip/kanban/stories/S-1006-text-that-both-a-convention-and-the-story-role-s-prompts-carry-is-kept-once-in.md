@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:10:16Z
-updated: 2026-12-23T00:39:45Z
+updated: 2026-12-23T01:44:34Z
 transitions: []
 tags: [template, conventions]
 topics: [template, conventions, cli]
@@ -24,25 +24,25 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 393
+      seconds: 540
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 66
-          output: 14438
-          cache_read: 2754164
-          cache_write: 90031
-          cost: 1.5601
+          input: 106
+          output: 23196
+          cache_read: 4108379
+          cache_write: 163273
+          cost: 2.5922
     - kind: orchestrator
-      seconds: 70
+      seconds: 88
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 43
-          output: 334
-          cache_read: 1493857
-          cache_write: 233825
-          cost: 0.6305
+          input: 51
+          output: 392
+          cache_read: 1681381
+          cache_write: 293210
+          cost: 0.7227
         - model: claude-sonnet-5-5
           input: 0
           output: 4
@@ -51,10 +51,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 54m
-  delivery: 2026-12-23T07:00:00Z
-  basis: "Its own forecast of 54m; 11th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004 and S-1005."
-  by: flai
-  at: 2026-12-22T17:47:07Z
+  delivery: 2026-12-23T16:27:00Z
+  basis: "flai forecast's 54m for size 27 (118 s per unit over 241 done improvement stories), kept: template copies inflate the size about as much as reading eight conventions adds; delivery is flai's playout, 12th in the pull order."
+  by: planner-S-1006
+  at: 2026-12-23T01:44:34Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:45Z
@@ -84,14 +84,15 @@ Each rule the story's agent follows is written once. Today the story agent's pro
 
 ### Planning
 
+- Revisited by planner-S-1006 on 2026-12-23: touches, `after`, and both tasks stand. Since the first plan, `harness.go` changed only for the merger (S-1018, S-1027), and `work-management.md` only in its overlapped rule (S-1013); none of it is a rule the story agent's prompt and a convention both carry.
 - Touches, all files but one folder:
   - `baseline/story.md` and its template and repository copies: declared, from design. The prompt's rules.
   - `flai/internal/harness/prompt_golden_test.go` and `flai/internal/harness/testdata/`: declared, from layout. The golden prompts S-0998 records, written again. The folder is kept as a folder touch: S-0998 names its files when it runs, one per situation, so no task here can name them yet.
   - `design/conventions/work-management.md`, `continuous-improvement.md`, `delegation.md`, and their template copies: declared, from design. Each loses or keeps the rule as the table says.
-  - `design/conventions/git.md`, `tooling.md`, `session-start.md`, `decisions.md`, `code-quality.md`, and their template copies: added by planner-S-1006, from layout. A search of the conventions for the prompt's phrases finds each carries one of its rules: `git.md` closing a task with `flai task done`, `flai stream sync`, and never rebasing by hand (`closeTasks`); `tooling.md` `flai test` on the changed paths and `flai stream state` (`delegation`, `rules`); `session-start.md` "a brief is not the document" and `flai stream state` (the prompt's opening); `decisions.md` `flai adr new --commit` (`rules`); `code-quality.md` never handing the close-out to a sub-agent (`delegation`). The table decides which of them change; `flai task done` drops any the branch leaves alone.
+  - `design/conventions/git.md`, `tooling.md`, `session-start.md`, `decisions.md`, `code-quality.md`, and their template copies: added by planner-S-1006, from layout. A search of the conventions for the prompt's phrases finds each carries one of its rules: `git.md` closing a task with `flai task done`, `flai stream sync`, and never rebasing by hand (`closeTasks`); `tooling.md` `flai test` on the changed paths and `flai stream state` (`delegation`, `rules`); `session-start.md` "a brief is not the document" and `flai stream state` (the prompt's opening); `decisions.md` `flai adr new --commit` (`rules`); `code-quality.md` never handing the close-out to a sub-agent and `permission_prompt` (`delegation`). The table decides which of them change; `flai task done` drops any the branch leaves alone. The revisit's search found the same eight and no other.
   - `template/CHANGELOG.md`: co-change (63% when planned for E-0040). The template's conventions and `story.md` change.
-  - Left out from `flai touches suggest`: `docs/users/flai.md` and `design/system/flai-cli.md` (44% to 51%), which describe commands this story does not change; `design/system/strategic-agents.md` and `strategic-agents.md` (18% to 19%), which hold the strategic roles' rules, not the story prompt's; `docs/operators/`, `template/template.yaml`, `workflow.md`, `project-manifest.md` (15% to 18%), which no moved rule reaches; `harness.go` and `harness_test.go` (12% to 13%), which hold no prompt text once S-0998 lands.
-- `after`: S-0998. This story reads the baseline `story.md` and the golden prompts S-0998 writes, and changes both.
-- Tasks: T-4264 (the table and the moves), then T-4265 (the golden prompts recorded again over T-4264's baseline). One task holds every move, since each changes the baseline `story.md`.
-- Forecast 54m, as `flai forecast` gives it for size 27 (118 s per unit over 239 done improvement stories in the large band). Kept: the template copies double the touch count without doubling the work, but reading eight conventions against the prompt's rules, `work-management.md` among them, is work the size does not count, and the two roughly cancel. Up from the 34m planned for E-0040 by the ten convention touches added.
-- Cost of delay: no value yet. `flai cod S-1006` finds no inputs on the story or on E-0040; TH-1527 asks the operator for them on the epic. Once they are set, this story's value is its share of E-0040's by forecast.
+  - Left out from `flai touches suggest`: `docs/users/flai.md` and `design/system/flai-cli.md` (43% to 49%), which describe commands this story does not change; `design/system/strategic-agents.md` and `strategic-agents.md` (16% to 17%), which hold the strategic roles' rules, not the story prompt's; `docs/operators/`, `template/template.yaml`, `workflow.md`, `project-manifest.md` (14% to 19%), which no moved rule reaches; `harness.go` and `harness_test.go` (10% to 11%), which hold no prompt text once S-0998 lands. `design-system.md` names the verifier and `documentation.md` the rebase, but neither carries a rule of the prompt, so both are left out.
+- `after`: S-0998. This story reads the baseline `story.md` and the golden prompts S-0998 writes, and changes both. `flai check` warns `wip.after-hub` on S-0998; this `after` is one it keeps.
+- Tasks: T-4264 (the table and the moves), then T-4265 (the golden prompts recorded again over T-4264's baseline). One task holds every move, since each changes the baseline `story.md`. TH-1538 proposes that T-4264's Work name the five added conventions too; the orchestrator recommends yes, and the edit waits for the operator's confirmation, since planner-E-0040 wrote the task.
+- Forecast 54m, as `flai forecast` gives it for size 27 (118 s per unit over 241 done improvement stories in the large band). Kept: the template copies double the touch count without doubling the work, but reading eight conventions against the prompt's rules, `work-management.md` among them, is work the size does not count, and the two roughly cancel. The delivery is flai's 16:27 playout from today's pull order, 12th behind S-1028 now too.
+- Cost of delay: no value yet. `flai cod S-1006` still finds no inputs on the story or on E-0040; TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended. Once they are set, this story's value is its share of E-0040's by forecast.

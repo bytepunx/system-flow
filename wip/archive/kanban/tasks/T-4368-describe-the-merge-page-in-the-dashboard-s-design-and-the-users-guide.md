@@ -3,20 +3,37 @@ id: T-4368
 type: task
 nature: feature
 title: Describe the merge page in the dashboard's design and the users' guide
-status: backlog
+status: done
 parent: S-1028
 owner: alex
 created: 2026-12-22T14:02:46Z
-updated: 2026-12-22T14:02:46Z
-transitions: []
+updated: 2026-12-23T01:44:49Z
+transitions:
+  - to: ready
+    at: 2026-12-23T01:36:54Z
+    by: agent-S-1028
+  - to: in-progress
+    at: 2026-12-23T01:36:54Z
+    by: agent-S-1028
+  - to: done
+    at: 2026-12-23T01:44:49Z
+    by: agent-S-1028
 stream: S-1028
 tags: [dashboard, docs]
 touches: [design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 after: [T-4366, T-4367]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 475
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 452
+      output: 40209
+      cache_read: 6297507
+      cache_write: 215328
+      cost: 3.3603
   strategic:
     - kind: orchestrator
       seconds: 3

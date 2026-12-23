@@ -2,14 +2,14 @@
 id: D-0783
 title: "S-1027 criterion 2: how should the merger agent and merge UX take over a story's rebase conflicts: Recommended: as recommended, option A, with B, all four places, and the split"
 kind: answer
-sources: [TH-1567]
+sources: [TH-1567, S-1027]
 topics: [workflow, template, acceptance, flai, cli, go, flaiover, dashboard, sveltekit, conventions, code, all]
 paths: [flaiover/src, flai/cmd, flai/internal/workflow/rules.go, flai/internal/workflow/rules_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/transition.go, flai/internal/mcpserver/server.go, flai/internal/workflow/baseline/board.md, design/workflows/board.md, template/root/design/workflows/board.md, design/system/workflow.md, flai/internal/serve/lane_land.go, flai/internal/serve/lane_land_test.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/internal/taskdone/taskdone.go, flai/internal/serve/resolvejob.go, flai/internal/serve/statejob.go, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/upgrade/session.go, flai/internal/upgrade/blocks.go, flai/internal/upgrade/resolve.go, flai/internal/roles/roles.go, flai/internal/roles/baseline/merger.md, design/workflows/roles/merger.md, template/root/design/workflows/roles/merger.md, flai/internal/guard/roles.go, flai/internal/hostapi/upgrade.go, flai/internal/hostapi/writes_actions.go, design/system/strategic-agents.md, design/system/flai-cli.md, design/system/template.md, design/adrs/README.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/index.md]
 date: 2026-12-22
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: design/adrs/0400-a-story-s-rebase-that-stops-on-conflicts-flai-cannot-settle-becomes-a-rebase.md
 asked_again: []
-cited: []
+cited: [S-1027, S-1028, TH-1568, TH-1569]
 ---
 
 # D-0783 S-1027 criterion 2: how should the merger agent and merge UX take over a story's rebase conflicts: Recommended: as recommended, option A, with B, all four places, and the split

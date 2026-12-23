@@ -7,12 +7,27 @@ status: backlog
 parent: S-1003
 owner: alex
 created: 2026-12-17T21:13:30Z
-updated: 2026-12-17T23:07:28Z
+updated: 2026-12-23T01:31:39Z
 transitions: []
 stream: S-1003
 tags: [cli]
 touches: [flai/internal/serve/agents.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_test.go, flai/internal/serve/agents_trigger_test.go, flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_test.go, flai/cmd/serve_agent.go]
 after: [T-4251]
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 8
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 4
+          output: 22
+          cache_read: 126041
+          cache_write: 39731
+          cost: 0.0619
 ---
 # T-4252 flai serve's story launcher starts and resumes a story's agent on its role's triggers, with auto_restarts from the manifest over the role
 
@@ -25,3 +40,6 @@ Read the project's story role, else the baseline, at each look, and gate each st
 - The tests pass, and every existing serve test passes unchanged.
 
 ## Notes
+
+- planner-S-1003, 2026-12-23: the `withProjectRestarts` test in `agents_test.go` checks the limit's sources, so the role's level likely needs a case there. TH-1535 proposes changing the Done when to "passes, with only the restart-limit test given the role's level"; the orchestrator recommended yes, and the operator has not confirmed it, so the Done when is unchanged.
+- The validating lane's send back (`laneSentBack` in `lane_land.go`) starts no agent itself; the agent starts through `startAcceptSentBack`, so the send back's gate covers it.

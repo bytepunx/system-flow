@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:07:13Z
-updated: 2026-12-23T00:40:10Z
+updated: 2026-12-23T00:43:09Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions]
@@ -23,25 +23,25 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 117
+      seconds: 479
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 36
-          output: 8378
-          cache_read: 1151133
-          cache_write: 58623
-          cost: 0.8669
+          input: 90
+          output: 18724
+          cache_read: 2780144
+          cache_write: 114424
+          cost: 1.8462
     - kind: orchestrator
-      seconds: 61
+      seconds: 93
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 28
-          output: 155
-          cache_read: 895841
-          cache_write: 115354
-          cost: 0.3678
+          input: 39
+          output: 239
+          cache_read: 1224190
+          cache_write: 171575
+          cost: 0.5111
         - model: claude-sonnet-5-5
           input: 1
           output: 4
@@ -50,10 +50,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 45m
-  delivery: 2026-12-22T23:47:00Z
-  basis: "Its own forecast of 45m; 2nd in the pull order with an in-progress limit of 2, behind S-1014 and S-0241."
-  by: flai
-  at: 2026-12-22T17:47:07Z
+  delivery: 2026-12-23T05:54:00Z
+  basis: "45m set by the planner over flai's 21m (size 12, 101 s per unit over 6 stories), as S-0736's ADR, with a rewrite after the operator's answers; delivery is flai's 05:30 playout moved by the 24m added."
+  by: planner-S-0997
+  at: 2026-12-23T00:43:09Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:10Z
@@ -88,13 +88,14 @@ Before any code reads a story role file, one accepted ADR settles what the file 
 
 ### Planning
 
-- Touches, all files:
+- Touches, all files, unchanged on the second revisit (2026-12-23):
   - `design/adrs/README.md`: co-change. `flai adr new` and `flai adr accept` write the index again.
   - `design/workflows/roles/README.md` and its template copy: design (criterion 8).
   - `template/CHANGELOG.md`: co-change (7%). The template's README changes, so the template's changelog takes a line under `## Unreleased`.
-  - No folder touch on `design/adrs`. The ADR file takes the number `flai adr new` gives it when the story runs. ADR-0207, ADR-0236, ADR-0250, and ADR-0060 do not change: the new ADR names them in `refines`.
+  - No folder touch on `design/adrs`. The ADR file takes the number `flai adr new` gives it when the story runs (the last is ADR-0400 today). ADR-0207, ADR-0236, ADR-0250, and ADR-0060 do not change: the new ADR names them in `refines`.
   - Left out from `flai touches suggest`: `docs/users/flai.md` (28%), `flai-cli.md` (27%), the operator guides, `strategic-agents.md`, `work-management.md`, and the rest of `design/system/`. They describe what is built, and the stories that build it change them. `flai/internal/harness/harness.go` (4%) is read for the situations, not changed.
+  - The roles folder now also holds `merger.md` (S-1018). It is a strategic role and changes nothing here; the README's new section sits beside its entry.
 - No `after`: the story reads no other story's output.
-- Tasks: T-4224 (the ADR, proposed), then T-4225 (the operator's answers and the acceptance), then T-4226 (the README). One task per layer: each reads the one before. Revisited by planner-S-0997: all three stand as written.
-- Forecast 45m, over the 21m `flai forecast` gives for size 12 (101 s per unit over only 6 stories in the medium band). The ADR settles as much as ADR-0207 or ADR-0301, whose story S-0736 was forecast 45m, and T-4225 waits on the operator in the middle; rewriting the ADR after the answers is agent time. The delivery is the 01:10 `flai forecast` plays out from the pull order, moved by the 24m added; flai's replan writes it again.
-- Cost of delay: no value yet. `flai cod` refuses: neither S-0997 nor E-0040 has inputs, and TH-1527 asks the operator for them on the epic.
+- Tasks: T-4224 (the ADR, proposed), then T-4225 (the operator's answers and the acceptance), then T-4226 (the README). One task per layer: each reads the one before. Revisited twice by planner-S-0997: all three stand as written.
+- Forecast 45m, over the 21m `flai forecast` gives for size 12 (101 s per unit over only 6 stories in the medium band). The ADR settles as much as ADR-0207 or ADR-0301, whose story S-0736 was forecast 45m, and T-4225 waits on the operator in the middle; rewriting the ADR after the answers is agent time. The delivery is the 05:30 `flai forecast` plays out from the pull order today, moved by the 24m added, so 05:54; flai's replan writes it again.
+- Cost of delay: no value yet. `flai cod` still refuses: neither S-0997 nor E-0040 has inputs. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended; the plan's thread on S-0997 asks again.

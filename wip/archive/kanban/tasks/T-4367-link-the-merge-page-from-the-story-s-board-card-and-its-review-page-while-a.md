@@ -3,20 +3,37 @@ id: T-4367
 type: task
 nature: feature
 title: Link the merge page from the story's board card and its review page while a rebase merge is open
-status: backlog
+status: done
 parent: S-1028
 owner: alex
 created: 2026-12-22T14:02:36Z
-updated: 2026-12-22T14:02:36Z
-transitions: []
+updated: 2026-12-23T01:43:34Z
+transitions:
+  - to: ready
+    at: 2026-12-23T01:30:53Z
+    by: agent-S-1028
+  - to: in-progress
+    at: 2026-12-23T01:30:53Z
+    by: agent-S-1028
+  - to: done
+    at: 2026-12-23T01:35:22Z
+    by: agent-S-1028
 stream: S-1028
 tags: [dashboard]
-touches: [flaiover/src/lib/server/board.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts]
+touches: [flaiover/src/lib/server/board.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/components/flaiover/src/lib/components/BoardCard.examples.json, flaiover/src/lib/server/project-events.test.ts, flaiover/src/lib/server/repo.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts]
 after: [T-4365, T-4366]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 269
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 238
+      output: 21148
+      cache_read: 3312160
+      cache_write: 113251
+      cost: 1.7673
   strategic:
     - kind: orchestrator
       seconds: 3

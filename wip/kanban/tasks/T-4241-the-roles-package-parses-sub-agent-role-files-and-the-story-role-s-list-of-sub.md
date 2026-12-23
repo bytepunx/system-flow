@@ -7,7 +7,7 @@ status: backlog
 parent: S-1001
 owner: alex
 created: 2026-12-17T21:12:34Z
-updated: 2026-12-17T22:50:35Z
+updated: 2026-12-23T01:19:15Z
 transitions: []
 stream: S-1001
 tags: [cli]
@@ -18,24 +18,25 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 3
+      seconds: 9
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 2
-          output: 14
-          cache_read: 62782
-          cache_write: 17925
-          cost: 0.0294
+          input: 5
+          output: 34
+          cache_read: 163558
+          cache_write: 35369
+          cost: 0.0735
 ---
 # T-4241 The roles package parses sub-agent role files and the story role's list of sub-agents, and checks them
 
 ## Work
 
-Parse a sub-agent role file in the ADR's format: `role: explore` or `verify` for the built-in ones, which `ReservedRoles` refuses today, and a project's own sub-agent roles as the ADR allows; its `definition` fields; and its body. Add the story role's list of the sub-agents it may hand work to. Report `roles.file` and `roles.definition` from `check_roles.go` for a file that breaks the rules, or a list that names a sub-agent no file defines. Waits for no task.
+Parse a sub-agent role file in the ADR's format: `role: explore` or `verify` for the built-in ones, which `ReservedRoles` refuses today, and a project's own sub-agent roles as the ADR allows; its `definition` fields; and its body. Make `Load` set the sub-agent roles aside from the strategic roles, as S-0998 sets the story role aside, so that `explore.md` and `verify.md` in `design/workflows/roles/` get no trigger, no strategic start, and no `roles.reserved` error, and the callers of `Load` and `Baseline` need no change. Add the story role's list of the sub-agents it may hand work to. Report `roles.file` and `roles.definition` from `check_roles.go` for a file that breaks the rules, or a list that names a sub-agent no file defines. Waits for no task.
 
 ## Done when
 
 - Tests parse valid sub-agent role files and a story role's list, and refuse each broken case.
+- A test shows `Load` returns no sub-agent role among the strategic roles.
 
 ## Notes

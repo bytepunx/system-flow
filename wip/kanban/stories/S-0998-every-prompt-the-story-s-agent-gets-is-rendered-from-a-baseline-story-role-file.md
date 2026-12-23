@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:07:50Z
-updated: 2026-12-23T00:40:05Z
+updated: 2026-12-23T00:51:03Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go]
@@ -24,25 +24,25 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 499
+      seconds: 975
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 62
-          output: 16282
-          cache_read: 2261884
-          cache_write: 74232
-          cost: 1.3721
+          input: 120
+          output: 34377
+          cache_read: 6395506
+          cache_write: 242695
+          cost: 3.9087
     - kind: orchestrator
-      seconds: 79
+      seconds: 125
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 32
-          output: 193
-          cache_read: 1035675
-          cache_write: 213443
-          cost: 0.454
+          input: 54
+          output: 391
+          cache_read: 1686358
+          cache_write: 328974
+          cost: 0.7395
         - model: claude-sonnet-5-5
           input: 1
           output: 4
@@ -51,10 +51,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 1h30m
-  delivery: 2026-12-23T01:27:00Z
-  basis: "Its own forecast of 1h30m; 3rd in the pull order with an in-progress limit of 2, behind S-1014, S-0241 and S-0997."
-  by: flai
-  at: 2026-12-22T17:47:07Z
+  delivery: 2026-12-23T10:25:00Z
+  basis: "1h30m set by the planner over flai's 50m (size 25, 118 s per unit over 195 stories): some 20 Prompt branches and the send back's variants must render byte for byte; delivery is flai's 09:45 playout moved by the 40m added."
+  by: planner-S-0998
+  at: 2026-12-23T00:51:03Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:05Z
@@ -90,19 +90,20 @@ The story's agent is told what it is told today, but from a file. flai carries a
 
 ### Planning
 
-- Touches, all files but one folder:
+- Touches, all files but one folder, unchanged on the second revisit (2026-12-23):
   - `flai/internal/harness/harness.go`, `harness_test.go`: layout. `Prompt` and its helpers, and about 40 prompt tests.
   - `flai/internal/harness/prompt_golden_test.go` and `flai/internal/harness/testdata/`: layout. The test of criterion 1 and its recorded prompts. The folder is kept as a folder touch: the test writes one file per situation, whose names the task cannot know before it lists the situations, and the folder does not exist yet. No other open story touches it but S-1006, which records the prompts again after this story.
-  - `flai/internal/roles/roles.go`, `roles_test.go`, `story.go`, `story_test.go`, `baseline.go`, `baseline_test.go`, `baseline/story.md`: layout. The story role's parse, its check, and its embedded baseline beside the five strategic ones.
+  - `flai/internal/roles/roles.go`, `roles_test.go`, `story.go`, `story_test.go`, `baseline.go`, `baseline_test.go`, `baseline/story.md`: layout. The story role's parse, its check, and its embedded baseline beside the six strategic ones.
   - `flai/internal/check/check_roles.go`: layout. Where `roles.file` is reported.
   - `template/root/design/workflows/roles/story.md`, `design/workflows/roles/story.md`: design (criterion 3).
   - `design/workflows/roles/README.md` and its template copy, `design/system/workflow-agents.md`: design (criterion 7). This story writes the README's `## The story role` section; each later story of E-0040 writes its own section.
-  - `template/CHANGELOG.md`: co-change (22%). The template gains `story.md`.
-  - Left out from `flai touches suggest`: `flai/internal/harness/adapters.go` (7%), which passes the prompt on unchanged; `flai/internal/serve/agents_test.go` (6%) and `agents.go`, which fill the `Request` the fields come from and need no change unless a field is missing; `docs/users/flai.md` and `design/system/flai-cli.md` (28% to 33%), whose `flai role` sections S-0999 changes when the commands cover the story role; the strategic and work-management conventions (14% to 16%), which S-1006 changes; and the guides, which S-1007 writes.
-  - Callers left out on purpose (re-planned by planner-S-0998): `roles.Load` reads every file in `design/workflows/roles/`, and `roles.Baseline` feeds the dashboard's role list (`flai/internal/hostapi/hostapi.go` `ProjectRoles`), the guard's built-in tools (`flai/internal/guard/writes.go`), and `flai check`'s `roles.baseline` and `roles.definition` (`check_roles.go`). The story role must stay out of both lists, or `story.md` in the folder turns into a strategic role with a trigger, a generated `.claude/agents/story.md`, and a `roles.reserved` error. So T-4228 makes `Load` set the story role aside and T-4229 embeds it apart from `baselineNames`; the callers then need no change and are not touched. S-0999 brings the story role into `flai role list`, `show`, and `definition`.
+  - `template/CHANGELOG.md`: co-change. The template gains `story.md`.
+  - Left out from `flai touches suggest`: `flai/internal/harness/adapters.go` (8%), which passes the prompt on unchanged; `flai/internal/serve/agents_test.go` (5%) and `agents.go`, which fill the `Request` the fields come from and need no change unless a field is missing; `docs/users/flai.md` and `design/system/flai-cli.md` (28% to 33%), whose `flai role` sections S-0999 changes when the commands cover the story role; the strategic and work-management conventions (14% to 16%), which S-1006 changes; `template/template.yaml` (12%), which names no role file; and the guides, which S-1007 writes.
+  - Callers left out on purpose: `roles.Load` reads every file in `design/workflows/roles/`, and its callers in `flai/internal/serve`, `flai/internal/hostapi`, `flai/internal/context/strategic.go`, and `check_roles.go` treat each as a strategic role. `roles.Baseline`, now six roles with `assistant` and `merger`, feeds the dashboard's role list (`hostapi.ProjectRoles`), the guard's built-in tools (`flai/internal/guard/writes.go`), `flai role`, and `flai check`'s `roles.baseline` and `roles.definition`. The story role must stay out of both lists, or `story.md` in the folder turns into a strategic role with a trigger, a generated `.claude/agents/story.md`, and a `roles.reserved` error. So T-4228 makes `Load` set the story role aside and T-4229 embeds it apart from `baselineNames`; the callers then need no change and are not touched. S-0999 brings the story role into `flai role list`, `show`, and `definition`.
   - `Begun.Said` stays in `harness.go`: `flai/internal/serve/agents_activity.go` and `agents_start.go` call it for the serve journal, so it is not prompt text this story removes.
+- Situations found on the second revisit: since the first plan, the send back carries the variants `Queue`, `Acceptance`, `Kluster`, and `State` (ADR-0312 §4), each with its own sentence in `SentBack.then` and its state in `SentBack.from`. They fall under criterion 1's "sent back by flai", and T-4227 records each, resumed and in a new session. `Prompt` also answers `probe`, an agent image trial, and the assistant's turn, and routes the strategic roles and the merger to `startPrompt`. None is the story's agent's prompt, so they stay as they are.
 - `after`: S-0997. This story writes the file in the format S-0997's ADR fixes: its fields, its situations, and the template fields.
 - Five open stories name this one in `after` (S-0999, S-1001, S-1003, S-1004, S-1006), and `flai check` warns `wip.after-hub`. Each adds to the file and parser this story writes, so each `after` stands.
-- Tasks: T-4227 (the golden test) and T-4228 (the parser) together, sharing no path; then T-4229 (the baseline file, which the parser must pass); then T-4230 (the render, against the golden test and the baseline); then T-4231 (the design).
-- Forecast 1h30m, over the 49m `flai forecast` gives for size 25 (117 s per unit over 184 done feature stories in the large band). The story agent's prompt is about 550 lines of `harness.go` across some 20 branches; turning it into templates that render byte for byte takes several rounds against the golden test, which the size does not show, and keeping the story role out of the strategic roles' lists adds tests the size does not count. The delivery is the one `flai forecast` played out on 2026-12-17 (05:19), moved by the 41m added; flai's replan writes it again.
-- Cost of delay: no value yet. `flai cod S-0998` finds no inputs on the story or on E-0040; TH-1527 asks the operator for them on the epic, and the plan's thread on this story asks again. Once they are set, this story's value is its share of E-0040's by forecast.
+- Tasks: T-4227 (the golden test) and T-4228 (the parser) together, sharing no path; then T-4229 (the baseline file, which the parser must pass); then T-4230 (the render, against the golden test and the baseline); then T-4231 (the design). Revisited by planner-S-0998 on 2026-12-23: all five stand.
+- Forecast 1h30m, over the 50m `flai forecast` gives for size 25 (118 s per unit over 195 done feature stories in the large band). The story agent's prompt is about 550 lines of `harness.go` across some 20 branches and the send back's variants; turning it into templates that render byte for byte takes several rounds against the golden test, which the size does not show, and keeping the story role out of the strategic roles' lists adds tests the size does not count. The delivery is the 09:45 `flai forecast` plays out from the pull order today, moved by the 40m added, so 10:25; flai's replan writes it again.
+- Cost of delay: no value yet. `flai cod S-0998` still finds no inputs on the story or on E-0040. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended, and TH-1530 asks again. Once they are set, this story's value is its share of E-0040's by forecast.

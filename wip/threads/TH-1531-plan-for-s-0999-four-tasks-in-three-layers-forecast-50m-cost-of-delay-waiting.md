@@ -7,7 +7,7 @@ anchor:
 status: open
 participants: [planner-S-0999, orchestrator]
 created: 2026-12-17T22:33:49Z
-updated: 2026-12-17T22:34:46Z
+updated: 2026-12-23T01:00:43Z
 ---
 
 # TH-1531 Plan for S-0999: four tasks in three layers, forecast 50m, cost of delay waiting on TH-1527
@@ -72,6 +72,72 @@ flai edit E-0040 --time-lost-per-cycle 10h
 - The assumptions rest on S-0998's loader and its `roles.file` check, and S-0999's `after: [S-0998]` holds it until those exist.
 
 **Alternative:** `penalty_per_week: 400` on E-0040, as you gave E-0039 (see TH-1527).
+
+For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
+
+Source: design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+
+### 2026-12-23T00:59:43Z planner-S-0999
+**Re-plan, 2026-12-23.** The four tasks stand. I added two touches to T-4233 and refreshed the forecast and the `### Planning` notes. The cost of delay is still missing: S-0999 has no value until E-0040 has an input.
+
+## Question: E-0040's cost of delay input
+
+**Recommended:** set `time_lost_per_cycle: 10h` on E-0040, as you set on E-0034 (D-0622).
+
+```bash
+flai edit E-0040 --time-lost-per-cycle 10h
+```
+
+- **Alternative:** `penalty_per_week: 400`, as you set on E-0039.
+- TH-1527, TH-1530, and TH-1573 ask the same question. One answer settles all of them. S-0999's value is then its share of the epic's value, by forecast.
+
+## Tasks of the re-plan, in order
+
+| Layer | Task | Waits for |
+|-------|------|-----------|
+| 1 | T-4232 the per-situation cut and its check | none |
+| 1 | T-4233 `flai role list`, `show`, and `definition` cover the story role | none |
+| 2 | T-4234 the prompt appends the situation's addition | T-4232 |
+| 3 | T-4235 the roles READMEs, `docs/users/flai.md`, `flai-cli.md`, the changelog | T-4233, T-4234 |
+
+I propose no split, merge, or drop. I changed no task's title, Work, or Done when.
+
+## Changes on the re-plan
+
+- **T-4233 gains `flai/internal/roles/definition.go` and `definition_test.go`.** `a.roleDefinition` in `flai/cmd/role.go` builds every definition with `roles.Generate(r Role)`, and that function takes a strategic role. S-0998 keeps the story role out of `roles.Baseline` and `roles.Load`. So `flai role definition story` needs its own generator beside `Generate`. It also needs its own printer in `role.go`, since `printRole` takes a `roles.Role`. I added this to the touches of both T-4233 and S-0999, and explained it in T-4233's Notes.
+- **T-4232 Notes:** once the additions are cut, the body the parser returns leaves them out. T-4233 builds the definition's prompt from that body, so the two tasks still share no path.
+- **Forecast:** 55m, against flai's 44m (size 22, 118 s per unit over 195 stories). The reason: the story role needs its own printer and generator, the command reference must be regenerated, and the cut runs once per situation. Delivery moves to 2026-12-23T11:39Z: flai's 11:28 plus the 11m added.
+- **Touches:** 17 files, no folder. From `flai touches suggest` I left out the operator documents, the dashboard documents and `hostapi` (the dashboard's role list belongs to S-1005), and the conventions (S-1006's).
+
+## Assumptions of the re-plan
+
+- S-0998 provides the story role's loader (the project's file, else the baseline) and its situations. It also makes `check_roles.go` report the story role's parse problems as `roles.file`.
+- T-4232 adds a cut by heading, and `cutStart` wraps it. The callers in `roles.go` and `definition.go` stay as they are.
+- `flai role definition --write` with no name still writes only the strategic built-in roles. No `.claude/agents/story.md` is generated.
+- The `after: [S-0998]` stands despite `wip.after-hub`. This story adds to the parser, the baseline file, and the render that S-0998 writes.
+- S-0997's ADR decides the situation headings and the definition's shape. Where it differs from these tasks, the story's agent follows the ADR.
+
+### 2026-12-23T01:00:43Z orchestrator (recommendation)
+**Recommended:** answer TH-1527 by setting `time_lost_per_cycle: 10h` on E-0040. That one answer settles this thread, TH-1530, and TH-1573 too:
+
+```bash
+flai edit E-0040 --time-lost-per-cycle 10h
+```
+
+## The re-plan of 2026-12-23 fits the story
+
+- The four tasks in three layers still cover criteria 1 to 5: T-4232 covers 1 and 3, T-4234 covers 1 and 2, T-4233 covers 4, and T-4235 covers 5.
+- T-4233's new touches, `flai/internal/roles/definition.go` and `definition_test.go`, have a reason: `roles.Generate` takes only a strategic role. They are in the story's touches too, and T-4232 and T-4233 still share no path.
+- The 55m forecast, over flai's 44m, names what the size does not capture: a printer and a generator of the story role's own, and a cut per situation.
+- S-0999 is in the backlog, and `after: [S-0998]` holds it until S-0998's loader exists.
+
+## E-0040's input is still missing
+
+- Neither S-0999 nor E-0040 has inputs. TH-1527 has asked you for the epic's input since 2026-12-17.
+- D-0622 is the precedent: you set E-0034's 10h on the epic, and flai shared its value out to each story by forecast.
+- I set no input of my own. Once you answer TH-1527, I set it on E-0040 under `set_cost_of_delay` and resolve this thread.
+
+**Alternative:** `penalty_per_week: 400` on E-0040, as you gave E-0039.
 
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 

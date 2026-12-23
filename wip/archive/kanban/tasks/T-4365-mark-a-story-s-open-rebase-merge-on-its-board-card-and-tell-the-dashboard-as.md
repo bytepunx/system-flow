@@ -3,19 +3,36 @@ id: T-4365
 type: task
 nature: feature
 title: Mark a story's open rebase merge on its board card and tell the dashboard as the merge changes
-status: backlog
+status: done
 parent: S-1028
 owner: alex
 created: 2026-12-22T14:02:16Z
-updated: 2026-12-22T14:02:16Z
-transitions: []
+updated: 2026-12-23T01:04:46Z
+transitions:
+  - to: ready
+    at: 2026-12-23T00:45:08Z
+    by: agent-S-1028
+  - to: in-progress
+    at: 2026-12-23T00:45:08Z
+    by: agent-S-1028
+  - to: done
+    at: 2026-12-23T01:04:46Z
+    by: agent-S-1028
 stream: S-1028
 tags: [dashboard, cli]
 touches: [flai/internal/workitem/boardview.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/board_merge.go, flai/internal/hostapi/board_merge_test.go, flai/internal/serve/upgradewatch.go, flai/internal/serve/upgradewatch_test.go]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1178
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 247
+      output: 21987
+      cache_read: 3443627
+      cache_write: 117746
+      cost: 1.8375
   strategic:
     - kind: orchestrator
       seconds: 3

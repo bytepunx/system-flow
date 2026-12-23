@@ -7,12 +7,27 @@ status: backlog
 parent: S-1005
 owner: alex
 created: 2026-12-17T21:14:12Z
-updated: 2026-12-17T21:14:12Z
+updated: 2026-12-23T01:40:34Z
 transitions: []
 stream: S-1005
 tags: [cli]
-touches: [flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/harness/adapters.go, flai/internal/serve/agents_start.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go]
+touches: [flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/harness/adapters.go, flai/internal/serve/agents.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_trigger_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go]
 after: [T-4260]
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 12
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 8
+          output: 45
+          cache_read: 315025
+          cache_write: 40398
+          cost: 0.1327
 ---
 # T-4261 The prompt, sub-agents, guard, launcher, and task loop of a story come from its resolved role
 

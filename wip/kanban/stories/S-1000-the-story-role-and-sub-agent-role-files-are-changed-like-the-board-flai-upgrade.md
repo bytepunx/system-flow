@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:08:38Z
-updated: 2026-12-23T00:40:00Z
+updated: 2026-12-23T01:12:48Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go]
@@ -24,25 +24,25 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 600
+      seconds: 995
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 74
-          output: 18477
-          cache_read: 3000951
-          cache_write: 84276
-          cost: 1.6442
+          input: 126
+          output: 31865
+          cache_read: 4787493
+          cache_write: 152228
+          cost: 2.8131
     - kind: orchestrator
-      seconds: 63
+      seconds: 130
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 47
-          output: 289
-          cache_read: 1476909
-          cache_write: 272043
-          cost: 0.636
+          input: 81
+          output: 493
+          cache_read: 2507424
+          cache_write: 534030
+          cost: 1.1175
         - model: claude-sonnet-5-5
           input: 1
           output: 4
@@ -50,11 +50,11 @@ usage:
           cache_write: 3453
           cost: 0.0065
 forecast:
-  duration: 45m
-  delivery: 2026-12-23T02:07:00Z
-  basis: "Its own forecast of 45m; 5th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-0997, S-0998 and S-0999."
-  by: flai
-  at: 2026-12-22T17:47:07Z
+  duration: 46m
+  delivery: 2026-12-23T11:33:00Z
+  basis: "flai forecast's 46m for size 23 (118 s per unit over 195 done feature stories in the large band), kept; delivery is flai's, 5th in the pull order behind S-1014, S-1028, S-0241, S-0997, S-0998 and S-0999."
+  by: planner-S-1000
+  at: 2026-12-23T01:12:48Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:00Z
@@ -88,7 +88,7 @@ The files that define the story's agent and its sub-agents are code the operator
 
 ### Planning
 
-- Touches, all files:
+- Touches, all files, unchanged on the second revisit (2026-12-23). The symbols named above are still where the Notes say.
   - `flai/internal/workflow/operatoronly.go`, `operatoronly_test.go`: layout, added by planner-S-1000. The one list of operator-only files, beside `workflow.Rel`. `flai/internal/preview` imports `flai/internal/mergequeue`, so the queue cannot call a helper in `preview` without a cycle. `workflow` is imported by `preview`, `mergequeue`, `docedit`, `upgrade`, and `roles` already, and imports none of them. `roles.Folder` is in `roles`, which imports `workflow`, so the helper spells the roles folder itself.
   - `flai/internal/upgrade/upgrade.go`, `upgrade_test.go`: layout. The board's `kept()` rule and the marker merge.
   - `flai/internal/preview/accept.go`, `accept_workflow_test.go`, `orchestrator.go`, `flai/cmd/accept.go`: layout. Where board.md's operator-only blocker is raised. `flai/cmd/accept.go` may not change if `ChangesWorkflowFile` keeps its signature; kept as declared.
@@ -97,9 +97,9 @@ The files that define the story's agent and its sub-agents are code the operator
   - `flai/internal/roles/roles.go`, `roles_test.go`: layout. The `files` check (criterion 4).
   - `design/system/template.md`, `docs/users/flai.md`: design and docs (criterion 6).
   - `design/system/flai-cli.md`: co-change. § The acceptance gate names the operator-only files.
-  - Left out from `flai touches suggest`: `flai-reference.md` and `settings.md` (16% to 22%), since the story adds no flag and no setting; the dashboard's documents, since the save's refusal text comes from flai; `template/CHANGELOG.md` (14%), since the story changes flai and no template file; `flai/internal/mcpserver/server.go` (4%); and the rest of `design/system/`, which S-0997's ADR and the stories that build the files describe.
+  - Left out from `flai touches suggest`: `docs/operators/index.md`, `flai-reference.md`, and `settings.md` (16% to 22%), since the story adds no flag and no setting; the dashboard's documents, since the save's refusal text comes from flai; `template/CHANGELOG.md` (14%), since the story changes flai and no template file; `flai/internal/mcpserver/server.go` and `flai/internal/hostapi/writes_test.go` (3% to 4%); and the rest of `design/system/`, which S-0997's ADR and the stories that build the files describe.
   - No folder touch.
 - `after`: S-0997. This story implements the upgrade and acceptance rules S-0997's ADR decides (choice 2): which files are operator-only, the three role files or the whole roles folder, and whether upgrade keeps them as it keeps `board.md` or merges them at the marker. It reads no file another story writes: it matches the files by path, so it may land before or after S-0998 and S-1001 create them.
-- Tasks, in three layers: T-4236 (acceptance, and the helper in `workflow`), T-4237 (upgrade), and T-4238 (the `files` check); then T-4239 (the queue and the save call the helper); then T-4240 (the documents). Revisited by planner-S-1000: T-4236 and T-4239 gain the helper's files in their touches; the rest stand as written. The plan's thread proposes that T-4237 read the same helper, after T-4236.
-- Forecast 45m, as `flai forecast` gives it for size 23 (117 s per unit over 184 done feature stories in the large band); up from 42m by the helper's two files. Kept: each rule widens one that exists for `board.md`, and the helper is one list. The delivery is `flai forecast`'s, 5th in the pull order behind S-0241, S-0997, S-0998, and S-0999.
-- Cost of delay: no value yet. `flai cod` refuses: neither S-1000 nor E-0040 has inputs, and TH-1527 asks the operator for them on the epic.
+- Tasks, in three layers: T-4236 (acceptance, and the helper in `workflow`) and T-4238 (the `files` check); then T-4237 (upgrade, reading the helper) and T-4239 (the queue and the save call the helper); then T-4240 (the documents). Second revisit by planner-S-1000: T-4237 now waits for T-4236, as TH-1532 proposed and the orchestrator agreed, so that upgrade and acceptance read one list; its Notes say so. The rest stand as written.
+- Forecast 46m, as `flai forecast` gives it for size 23 (118 s per unit over 195 done feature stories in the large band). Kept: each rule widens one that exists for `board.md`, and the helper is one list. The delivery is `flai forecast`'s, 5th in the pull order behind S-1014, S-1028, S-0241, S-0997, S-0998, and S-0999.
+- Cost of delay: no value yet. `flai cod` still refuses: neither S-1000 nor E-0040 has inputs. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended; TH-1532 asks again.

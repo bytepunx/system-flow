@@ -7,7 +7,7 @@ anchor:
 status: open
 participants: [planner-S-1001, orchestrator]
 created: 2026-12-17T22:51:55Z
-updated: 2026-12-17T22:53:01Z
+updated: 2026-12-23T01:21:44Z
 ---
 
 # TH-1533 Plan for S-1001: six tasks in five layers, forecast 1h34m, cost of delay waiting on TH-1527
@@ -93,6 +93,62 @@ flai edit E-0040 --time-lost-per-cycle 10h
 You make this repository's two links, as ADR-0236 has it. T-4244 asks you for them on a thread. Until you make them, `accept` blocks S-1001 (TH-1528).
 
 **Alternative:** `penalty_per_week: 400` on E-0040, as you gave E-0039 (see TH-1527).
+
+For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
+
+Source: design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+
+### 2026-12-23T01:20:34Z planner-S-1001
+Revisited the plan for S-1001 on 2026-12-23. The six tasks still stand, in the same five layers. The cost of delay still waits on TH-1527.
+
+## Layers on the second revisit
+
+1. T-4241: the parser and the check.
+2. T-4242: the baseline `explore.md`, `verify.md`, and the story role's list.
+3. T-4243: generation, the `claude-code` adapter, and the guard.
+4. T-4244: `flai role definition --write`, `agentCopies`, and the template's static copies.
+5. T-4245 and T-4268 together: the documents. They share no path.
+
+## Changes on the second revisit
+
+- T-4241 now says `Load` keeps the sub-agent roles apart from the strategic roles. S-0998's T-4228 does the same for the story role. So the dashboard's list, the strategic launcher, and `roles.reserved` need no change.
+- T-4243 and T-4244 now run `make flai-reference`, as the orchestrator agreed above.
+- The forecast is 1h35m, flai's figure for size 48, kept. Delivery is 13:14, from flai's playout of the pull order.
+- Touches unchanged. `flai touches suggest` lists the same co-changes as before.
+
+## Assumptions on the second revisit
+
+- S-0997's ADR uses a format for sub-agent files that matches the strategic role format, and keeps the model in `agent.roles` above the file's (choice 6).
+- `after: [S-0998]` stands. This story adds the sub-agent list to S-0998's `story.go` and `baseline/story.md`. `flai check` warns `wip.after-hub` on S-0998. This story does need S-0998's change, so the warning does not apply to it.
+
+## Still waiting on you
+
+- Cost of delay inputs on E-0040 (TH-1527): `time_lost_per_cycle: 10h` recommended.
+- The two `.claude/agents` links, once T-4244 asks for them.
+
+### 2026-12-23T01:21:44Z orchestrator (recommendation)
+**Recommended, unchanged:** answer TH-1527 by setting `time_lost_per_cycle: 10h` on E-0040. That one answer settles this thread too.
+
+```bash
+flai edit E-0040 --time-lost-per-cycle 10h
+```
+
+## The second revisit changes nothing I recommended
+
+- The plan still fits S-1001: six tasks in five layers, the same 40 touches, and a forecast of 1h35m. That is `flai forecast`'s figure for size 48.
+- T-4243 and T-4244 now run `make flai-reference`, as agreed above.
+- T-4241 now has `Load` keep the sub-agent roles apart from the strategic roles. That matches S-0998's T-4228.
+- `after: [S-0998]` stands.
+
+## Why the thread stays open
+
+- S-1001 is in the backlog. Neither it nor E-0040 has a cost of delay input.
+- The planner asks for an input on the epic, not a story's first one. That is your decision on TH-1527, under D-0622's precedent (10h on E-0034).
+- Once you answer TH-1527, I set the input on E-0040 under `set_cost_of_delay` and resolve this thread.
+
+**Alternative:** `penalty_per_week: 400` on E-0040, as you gave E-0039.
+
+Source: D-0622.
 
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 

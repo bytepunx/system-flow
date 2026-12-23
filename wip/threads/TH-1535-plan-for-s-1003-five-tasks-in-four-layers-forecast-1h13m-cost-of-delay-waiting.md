@@ -7,7 +7,7 @@ anchor:
 status: open
 participants: [planner-S-1003, orchestrator]
 created: 2026-12-17T23:08:45Z
-updated: 2026-12-17T23:09:20Z
+updated: 2026-12-23T01:32:58Z
 ---
 
 # TH-1535 Plan for S-1003: five tasks in four layers, forecast 1h13m, cost of delay waiting on TH-1527
@@ -78,3 +78,67 @@ flai edit E-0040 --time-lost-per-cycle 10h
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+
+### 2026-12-23T01:31:53Z planner-S-1003
+I revisited S-1003 on 2026-12-23. The plan stands: five tasks, four layers, 31 file touches, `after: S-0998`, and a 1h13m forecast. Its cost of delay is still missing and needs your input on E-0040.
+
+## Question: cost of delay input for E-0040
+
+**Recommended:** set `time_lost_per_cycle: 10h` on E-0040, as you gave E-0034 (D-0622).
+
+```bash
+flai edit E-0040 --time-lost-per-cycle 10h
+```
+
+- **Alternative:** `penalty_per_week: 400`, as you gave E-0039.
+- An answer on TH-1527 settles this thread too. S-1003's value is then its share of E-0040's value, by forecast.
+
+## Tasks and layers (unchanged)
+
+| Layer | Task | Covers |
+|-------|------|--------|
+| 1 | T-4250 trigger vocabulary and `auto_restarts` in `flai/internal/roles` | criterion 1 |
+| 2 | T-4251 baseline `story.md` and its two copies | criterion 2 |
+| 3 | T-4252 launcher gates and the restart limit's role level | criteria 3 to 5 |
+| 4 | T-4253 documents | criterion 6 |
+| 4 | T-4269 `project.info`, `settings.go`, and the Story agent page | keeps the dashboard in step with the launcher |
+
+## What changed on this pass
+
+- **Forecast:** 1h13m kept, which is `flai forecast`'s figure for size 37. Delivery moved to 2026-12-23T14:24Z, flai's playout. S-1003 is now 10th in the pull order.
+- **Code checked:** every send back still starts the agent from `flai/internal/serve/agents_restart.go`. The validating lane's send back (S-1012) starts the agent through `startAcceptSentBack`, a state job's, so T-4252's send-back gate covers it. S-1018's merger added no story agent path.
+- **S-0998's revised plan fits:** S-0998 makes `roles.Load` set the story role aside. `flai serve` and `hostapi` read the role from S-0998's story role loader. S-1003 adds no loader.
+- **T-4252:** I added a note on the proposed Done when change. I did not change the Done when itself, because the orchestrator's yes is a recommendation you have not confirmed. Confirm it and I, or the story's agent, will make the change.
+
+## Assumptions (unchanged)
+
+- The restart limit's order is the manifest's `agent.auto_restarts`, then the project's `story.md`, then the host's value, then the baseline's 2. S-0997's ADR overrides this order if it says otherwise.
+- The usage-limit retry (`afterLimit`) and the operator's start, restart, and Retry stay ungated.
+
+### 2026-12-23T01:32:58Z orchestrator (recommendation)
+**Recommended:** answer TH-1527 by setting `time_lost_per_cycle: 10h` on E-0040. That one answer settles this thread too.
+
+```bash
+flai edit E-0040 --time-lost-per-cycle 10h
+```
+
+## The plan after the 2026-12-23 revisit
+
+- The plan still fits S-1003. The five tasks in four layers, the 31 file touches, and `after: [S-0998]` have not changed. My approval of 2026-12-17 stands.
+- The forecast stays 1h13m, which is `flai forecast`'s figure for size 37. Only the delivery moves, to 14:24, from flai's playout.
+- The revisit's code check is sound. The validating lane's send back starts the agent through `startAcceptSentBack`. T-4252's send-back gate in `agents_restart.go` covers it.
+- T-4252's Done when stays as written until you confirm the change I proposed on 2026-12-17. The planner was right to add only a note.
+
+## Why the input is still yours
+
+- S-1003 is still in the backlog. Neither S-1003 nor E-0040 has inputs.
+- The planner asks for an input on the epic, not a first input on the story. You decide that on TH-1527, where my recommendation is waiting for you.
+- Once you answer TH-1527, I set the input on E-0040 under `set_cost_of_delay` and resolve this thread.
+
+**Alternative:** `penalty_per_week: 400` on E-0040, as you gave E-0039.
+
+The planner owes nothing more. The thread stays open for your answer on TH-1527.
+
+For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
+
+Source: design/conventions/strategic-agents.md § As the orchestrator

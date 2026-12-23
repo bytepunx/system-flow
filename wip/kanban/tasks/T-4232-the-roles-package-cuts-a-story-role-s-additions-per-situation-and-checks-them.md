@@ -7,7 +7,7 @@ status: backlog
 parent: S-0999
 owner: alex
 created: 2026-12-17T21:11:56Z
-updated: 2026-12-17T22:33:05Z
+updated: 2026-12-23T00:58:33Z
 transitions: []
 stream: S-0999
 tags: [cli]
@@ -18,15 +18,15 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 3
+      seconds: 10
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 3
-          output: 18
-          cache_read: 69784
-          cache_write: 22357
-          cost: 0.0335
+          input: 6
+          output: 35
+          cache_read: 177070
+          cache_write: 44505
+          cost: 0.0817
 ---
 # T-4232 The roles package cuts a story role's additions per situation and checks them
 
@@ -39,3 +39,5 @@ Cut the text under each situation's heading in `## Project additions` of `story.
 - Tests cut and render an addition for each situation, and refuse a bad one.
 
 ## Notes
+
+- Re-planned by planner-S-0999 on 2026-12-23, touches and `after` unchanged. The story role's body, as S-0998's parser returns it, leaves the situations' additions out once they are cut: T-4233 builds `flai role definition story`'s prompt from that body, and T-4234 appends each addition to its situation's prompt alone.

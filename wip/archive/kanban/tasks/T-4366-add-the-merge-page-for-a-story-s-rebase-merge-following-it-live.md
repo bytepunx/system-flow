@@ -3,20 +3,37 @@ id: T-4366
 type: task
 nature: feature
 title: Add the merge page for a story's rebase merge, following it live
-status: backlog
+status: done
 parent: S-1028
 owner: alex
 created: 2026-12-22T14:02:27Z
-updated: 2026-12-22T14:02:27Z
-transitions: []
+updated: 2026-12-23T01:29:09Z
+transitions:
+  - to: ready
+    at: 2026-12-23T01:16:17Z
+    by: agent-S-1028
+  - to: in-progress
+    at: 2026-12-23T01:16:17Z
+    by: agent-S-1028
+  - to: done
+    at: 2026-12-23T01:29:09Z
+    by: agent-S-1028
 stream: S-1028
 tags: [dashboard]
 touches: ["flaiover/src/routes/merge/[id]/+page.svelte", flaiover/src/routes/merge/merge.svelte.test.ts, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/server/events-socket.ts, flaiover/src/lib/events.ts, flaiover/src/lib/events.test.ts]
 after: [T-4363, T-4364, T-4365]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 772
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 626
+      output: 55700
+      cache_read: 8723654
+      cache_write: 298284
+      cost: 4.6549
   strategic:
     - kind: orchestrator
       seconds: 3

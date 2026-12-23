@@ -3,19 +3,42 @@ id: T-4363
 type: task
 nature: improvement
 title: Share the Upgrade page's block, file, and rail views with a story's rebase merge
-status: backlog
+status: done
 parent: S-1028
 owner: alex
 created: 2026-12-22T14:02:01Z
-updated: 2026-12-22T14:02:01Z
-transitions: []
+updated: 2026-12-23T01:05:08Z
+transitions:
+  - to: ready
+    at: 2026-12-23T00:45:07Z
+    by: agent-S-1028
+  - to: in-progress
+    at: 2026-12-23T00:45:07Z
+    by: agent-S-1028
+  - to: done
+    at: 2026-12-23T01:05:08Z
+    by: agent-S-1028
 stream: S-1028
 tags: [dashboard]
 touches: [flaiover/src/lib/upgrade.ts, flaiover/src/lib/upgrade.test.ts, flaiover/src/lib/components/UpgradeBlock.svelte, flaiover/src/lib/components/UpgradeBlock.svelte.test.ts, flaiover/src/lib/components/UpgradeFile.svelte, flaiover/src/lib/components/UpgradeFile.svelte.test.ts, flaiover/src/lib/components/UpgradeRail.svelte, flaiover/src/lib/components/UpgradeRail.svelte.test.ts, design/components/flaiover/src/lib/components/UpgradeBlock.examples.json, design/components/flaiover/src/lib/components/UpgradeFile.examples.json, design/components/flaiover/src/lib/components/UpgradeRail.examples.json]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1201
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-haiku-5-5
+      input: 30
+      output: 18081
+      cache_read: 1227493
+      cache_write: 150828
+      cost: 0.129
+    - model: claude-opus-5-5
+      input: 286
+      output: 25474
+      cache_read: 3989717
+      cache_write: 136419
+      cost: 2.1289
   strategic:
     - kind: orchestrator
       seconds: 3

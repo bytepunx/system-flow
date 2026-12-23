@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:13Z
-updated: 2026-12-23T00:39:55Z
+updated: 2026-12-23T01:26:38Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions, go]
@@ -24,25 +24,25 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 650
+      seconds: 896
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 76
-          output: 15310
-          cache_read: 3094657
-          cache_write: 80540
-          cost: 1.5698
+          input: 124
+          output: 28327
+          cache_read: 4723391
+          cache_write: 148400
+          cost: 2.699
     - kind: orchestrator
-      seconds: 65
+      seconds: 97
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 34
-          output: 288
-          cache_read: 1182397
-          cache_write: 266274
-          cost: 0.5274
+          input: 46
+          output: 416
+          cache_read: 1542784
+          cache_write: 335180
+          cost: 0.6875
         - model: claude-sonnet-5-5
           input: 1
           output: 4
@@ -51,10 +51,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 1h45m
-  delivery: 2026-12-23T05:44:00Z
-  basis: "Its own forecast of 1h45m; 7th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-0997, S-0998, S-0999, S-1000 and S-1001."
-  by: flai
-  at: 2026-12-22T17:47:07Z
+  delivery: 2026-12-23T15:09:00Z
+  basis: "flai forecast's 1h27m for size 44 (118 s per unit over 195 done feature stories in the large band), plus 18m for keeping every verdict across the guard's test files unchanged; delivery is flai's playout, 7th behind S-1014, S-1028, S-0241, S-0997, S-0998, S-0999, S-1000 and S-1001, moved by the 18m."
+  by: planner-S-1002
+  at: 2026-12-23T01:26:38Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:55Z
@@ -88,21 +88,22 @@ What the story's agent and each sub-agent may do is data. The story role's and e
 
 ### Planning
 
-- Touches, all files (re-planned by planner-S-1002):
+- Revisited on 2026-12-23 by planner-S-1002: the plan stands. `flai touches suggest` lists the same co-changes as on 2026-12-17, no guard or roles file this story names has moved, and S-1001's revisit kept `story.go` and the sub-agent parse where this plan reads them.
+- Touches, all files:
   - `flai/internal/roles/roles.go`, `roles_test.go`, `conditions.go`, `conditions_test.go`: layout. Grant validation and the floor's `Never` rows.
-  - `flai/internal/roles/story.go`, `story_test.go`: layout, added on re-plan. S-0998 sets the story role aside from `Load` there and S-1001 parses the sub-agent roles there, so `Validate` does not reach their grants until this story validates them beside the parse. Neither file exists yet.
-  - `flai/internal/check/check_roles.go`, `flai/internal/check/roles_test.go`: layout, added on re-plan. `flai check` runs `roles.Validate` over the strategic list only; the story and sub-agent roles set aside from it need their own call for `roles.grant` (criterion 1).
+  - `flai/internal/roles/story.go`, `story_test.go`: layout. S-0998 sets the story role aside from `Load` there and S-1001 parses the sub-agent roles there, so `Validate` does not reach their grants until this story validates them beside the parse. Neither file exists yet.
+  - `flai/internal/check/check_roles.go`, `flai/internal/check/roles_test.go`: layout. `flai check` runs `roles.Validate` over the strategic list only; the story and sub-agent roles set aside from it need their own call for `roles.grant` (criterion 1).
   - The three baseline files, their template and repository copies, and `baseline_test.go`: design (criterion 3).
   - `flai/internal/guard/call.go`, `call_test.go`, `roles.go`, `roles_test.go`, `guard_rules.go`, `guard_tables.go`, `guard_refusals.go`, `subagents_test.go`, `writes.go`: layout. The story agent's and sub-agents' rules move from tables to the files' entries.
-  - `flai/internal/guard/guard.go`, `guard_test.go`: co-change (18%). The `Guard` value carries the role files it judges by, and `subAgent`'s rules are there.
-  - `flai/cmd/guard.go`, `flai/cmd/guard_test.go`: layout, added on re-plan. The epic's plan left them out as passing the call on unchanged, but `cmd/guard.go` is where the hook loads a role's file into `Guard.RoleFile` (`roles.Load`, `roles.BaselineFor`), so it must load the story role and the sub-agent roles too, and its help describes the story agent's rules.
-  - `docs/users/flai-reference.md`: layout, added on re-plan. It is generated from the commands' help, and `reference_test.go` fails while it is stale once `flai guard`'s help changes.
+  - `flai/internal/guard/guard.go`, `guard_test.go`: co-change (18%). The `Guard` value carries the role files it judges by, and `subAgent`'s rules are there (`guard.go`, not `guard_rules.go` as the Notes above say).
+  - `flai/cmd/guard.go`, `flai/cmd/guard_test.go`: layout. `cmd/guard.go` is where the hook loads a role's file into `Guard.RoleFile` (`roles.Load`, `roles.BaselineFor`), so it must load the story role and the sub-agent roles too, and its help describes the story agent's rules.
+  - `docs/users/flai-reference.md`: layout. It is generated from the commands' help, and `reference_test.go` fails while it is stale once `flai guard`'s help changes.
   - `design/workflows/roles/README.md` and its template copy, `design/system/agent-adapters.md`: design (criterion 7). Its own README section.
   - `design/system/flai-cli.md`: co-change (26%). Its guard lines name where the grants come from.
   - `template/CHANGELOG.md`: co-change (12%). The template's role files change.
-  - Left out from `flai touches suggest`: the user and operator guides and `settings.md`, since no setting changes; `strategic-agents.md` (15%), which S-1007 writes.
-  - Left out on purpose: `flai/internal/guard/shared.go`, `hostconfig.go`, and `push.go`, which already refuse a sub-agent the shared paths, host settings, and pushes in Go. They are the floor as it stands; `Decide` keeps calling them before any file's entry, so they need no change unless the ADR moves a floor rule. `flai/internal/roles/baseline.go`, where S-0998 and S-1001 embed the three baselines this story only fills.
+  - Left out from `flai touches suggest`: the user and operator guides and `settings.md`, since no setting changes; `strategic-agents.md` (4% to 9%), which S-1007 writes.
+  - Left out on purpose: `flai/internal/guard/shared.go`, `hostconfig.go`, and `push.go`, which already refuse a sub-agent the shared paths, host settings, and pushes in Go. They are the floor as it stands; `Decide` keeps calling them before any file's entry, so they need no change unless the ADR moves a floor rule. `flai/internal/guard/subagents.go`, which records the sub-agents running in a session and holds no rule. `flai/internal/roles/baseline.go`, where S-0998 and S-1001 embed the three baselines this story only fills.
 - `after`: S-1001. This story reads the grants from the sub-agent role files and their parser S-1001 writes, and from the story role file and `story.go` S-0998 writes, which S-1001 follows. The floor is the one S-0997's ADR settles, which S-0998 follows.
-- Tasks: one per layer: T-4246 (validation and the floor), T-4247 (the baseline grants it validates), T-4248 (the guard and the hook read them), T-4249 (the documents).
-- Forecast 1h45m, over the 1h27m `flai forecast` gives for size 44 (117 s per unit over 184 done feature stories in the large band, 7 criteria and 37 touches). Moving the story agent's and sub-agents' rules from the guard's Go tables to the files, with every existing verdict across some 35 guard test files unchanged, is slower than the size suggests; the 18m added is the share the epic's plan added. The delivery is the one `flai forecast` played out, moved by the 18m added; flai's replan writes it again.
-- Cost of delay: no value yet. `flai cod S-1002` finds no inputs on the story or on E-0040. TH-1527 asks the operator for them on the epic; the plan's thread on this story asks again. Once they are set, this story's value is its share of E-0040's by forecast.
+- Tasks: one per layer, all four kept on revisit: T-4246 (validation and the floor), T-4247 (the baseline grants it validates), T-4248 (the guard and the hook read them), T-4249 (the documents).
+- Forecast 1h45m, over the 1h27m `flai forecast` gives for size 44 (118 s per unit over 195 done feature stories in the large band, 7 criteria and 37 touches). Moving the story agent's and sub-agents' rules from the guard's Go tables to the files, with every existing verdict across the guard's test files unchanged, is slower than the size suggests; the 18m added is the share the epic's plan added. The delivery, 15:09, is the one `flai forecast` played out today (14:51, 7th in the pull order), moved by the 18m added.
+- Cost of delay: no value yet. `flai cod S-1002` still finds no inputs on the story or on E-0040. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended, and TH-1534 asks again. Once they are set, this story's value is its share of E-0040's by forecast.

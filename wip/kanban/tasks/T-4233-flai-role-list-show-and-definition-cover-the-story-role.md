@@ -7,26 +7,26 @@ status: backlog
 parent: S-0999
 owner: alex
 created: 2026-12-17T21:11:58Z
-updated: 2026-12-17T22:33:06Z
+updated: 2026-12-23T00:58:26Z
 transitions: []
 stream: S-0999
 tags: [cli]
-touches: [flai/cmd/role.go, flai/cmd/role_test.go, docs/users/flai-reference.md]
+touches: [flai/cmd/role.go, flai/cmd/role_test.go, flai/internal/roles/definition.go, flai/internal/roles/definition_test.go, docs/users/flai-reference.md]
 usage:
   source: sum
   seconds: 0
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 3
+      seconds: 9
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 2
-          output: 18
-          cache_read: 69783
-          cache_write: 22357
-          cost: 0.0335
+          input: 5
+          output: 35
+          cache_read: 177069
+          cache_write: 44505
+          cost: 0.0817
 ---
 # T-4233 flai role list, show, and definition cover the story role
 
@@ -39,3 +39,7 @@ Make `newRoleListCmd` and `newRoleShowCmd` in `flai/cmd/role.go` list the story 
 - `flai role list`, `flai role show story`, and `flai role definition story` print the story role, and `role_test.go` covers each.
 
 ## Notes
+
+- Re-planned by planner-S-0999 on 2026-12-23: `flai/internal/roles/definition.go` and `definition_test.go` added to the touches. `a.roleDefinition` in `role.go` builds every definition with `roles.Generate(r Role)`, which takes a strategic role, and S-0998 keeps the story role out of `roles.Baseline` and `roles.Load`. So the story role's definition needs a generator of its own beside `Generate`, in the shape S-0997's ADR gives it. `printRole` likewise takes a `roles.Role`, so the story role needs a printer of its own in `role.go`.
+- Its prompt is the story role's body as S-0998's parser returns it. T-4232 makes that body leave out the situations' additions, so the two tasks still share no path; once both are done, a test of `flai role definition story` with an addition in the file proves the addition is not in the definition.
+- `flai role definition --write` with no name still writes only the strategic built-in roles: no `.claude/agents/story.md` is generated, since the story's agent is the session itself.

@@ -3,19 +3,36 @@ id: T-4364
 type: task
 nature: feature
 title: Read and write a story's rebase merge from the dashboard's server through S-1027's host methods
-status: backlog
+status: done
 parent: S-1028
 owner: alex
 created: 2026-12-22T14:02:08Z
-updated: 2026-12-22T14:02:08Z
-transitions: []
+updated: 2026-12-23T01:05:11Z
+transitions:
+  - to: ready
+    at: 2026-12-23T00:45:07Z
+    by: agent-S-1028
+  - to: in-progress
+    at: 2026-12-23T00:45:07Z
+    by: agent-S-1028
+  - to: done
+    at: 2026-12-23T01:05:11Z
+    by: agent-S-1028
 stream: S-1028
 tags: [dashboard]
 touches: [flaiover/src/lib/merge.ts, flaiover/src/lib/merge.test.ts, flaiover/src/lib/server/repo.ts, "flaiover/src/routes/api/merge/[id]/+server.ts", "flaiover/src/routes/api/merge/[id]/file/+server.ts", "flaiover/src/routes/api/merge/[id]/block/+server.ts", flaiover/src/routes/api/merge/merge.test.ts]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1204
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 247
+      output: 22023
+      cache_read: 3449306
+      cache_write: 117941
+      cost: 1.8405
   strategic:
     - kind: orchestrator
       seconds: 3
