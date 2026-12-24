@@ -55,7 +55,7 @@ Every time the dashboard shows is in your browser's time zone, such as `2026-10-
 
 At the right of the header the dashboard says whether a flai on the host has it connected: "host flai: connected" (hover for the version and since when), or "host flai: not connected" on a yellow ground. `flai dashboard` starts that process, `flai serve`, for you; `flai serve status` on the host says why it is not connected. Every page is read through it: the dashboard asks flai for the board, the items, the threads, the documents, the ADRs, the inbox, activity, and search, and flai tells it when a file changes, so a move made in a terminal shows on an open board in under a second. A page waits half a second for changes that arrive together and then asks once, and only for a change to what it shows: an agent's narrative or a thread reply does not make the board ask for itself again. Without it pages have nothing to show, and a yellow banner under the header says so on every page, with the commands that bring it back; the page recovers by itself when flai returns.
 
-Writes go the same way: a move, a new story, a saved document, an acceptance are asked of flai on the host, which does them with your own git identity and, for commits made for you, the dashboard's trailer. The dashboard's image holds no flai and no git. Throughout this guide, "when the dashboard can write" means while flai on the host has it connected. If the flai on the host is older than the dashboard, the banner says what it lacks and asks you to upgrade flai. If the connection is lost in the middle of an acceptance, the page says the acceptance may have completed on the host: reload the board before trying again.
+Writes go the same way: a move, a new story, a saved document, an acceptance are asked of flai on the host, which does them with your own git identity and, for commits made for you, the dashboard's trailer. The dashboard's image holds no flai and no git. Throughout this guide, "when the dashboard can write" means while flai on the host has it connected. If the flai on the host is older than the dashboard, the banner says what it cannot do yet and offers **Upgrade flai** ([Upgrade flai](#upgrade-flai)). When no flai is running, or the dashboard was started by a flai from before it needed one, the banner gives the commands to run in a shell on the host instead, since the dashboard has no flai to ask. If the connection is lost in the middle of an acceptance, the page says the acceptance may have completed on the host: reload the board before trying again.
 
 The dashboard and the flai on the host each check the other's release stamp when flai connects, and refuse a build that is not a release (S-0237). A development build of either carries no stamp and is refused, unless the operator allows unsigned builds on the host (see [Unsigned builds](#unsigned-builds)). When this dashboard refuses the flai on the host:
 
@@ -68,6 +68,7 @@ The dashboard and the flai on the host each check the other's release stamp when
 
 - The reason is `missing stamp`, `invalid signature`, or `wrong component <name>`. It says "a flai" in place of "flai 1.43.0" when the flai named no version.
 - The refusal stays until a signed flai for that project connects. While a flai is connected, no refusal is shown.
+- It offers no **Upgrade flai**: the dashboard refuses every call to an unsigned flai, so the commands above are run in a shell on the host.
 
 When it is flai that refuses this dashboard, the dashboard only sees no flai connect, and says "host flai: not connected". `flai serve status` on the host says "flai refused the dashboard: unsigned", with the reason. Either way, run a released dashboard and a released flai from the same release; the [operators guide](../operators/index.md#the-stamp-on-the-connection-s-0237) says how.
 
@@ -396,6 +397,15 @@ A page whose feature needs a host action you have off says so in one notice: `Th
 
 The notice shows on the review page for `checks`, on the merge queue for `merge-queue`, on the publish banner for `push`, on the Planner, Orchestrator, Analyzer, and Assistant pages, a role's page, and the Story agent, Explorer, and Verifier pages for their host action, on the Host page for `dashboard` and `host`, and on the Components page for `components`.
 
+### Upgrade flai
+
+A page that needs a newer flai than the one on the host says what this flai cannot do yet, such as "This flai cannot list the manual tiers yet; flai 1.127.11 or newer can.", and offers **Upgrade flai** under it. It shows in place of a page that cannot be shown, on a chart whose figures the flai does not send, on a role's cost and use per day, and in the banner when the flai lacks what every page needs.
+
+- **Upgrading.** **Upgrade flai** upgrades flai on the host to the newest release, as the [Host](#host) page's upgrade does. The line under it follows the upgrade to its end, while flai restarts, and says `Done` once flai answers on the new version.
+- **Reload.** Once the upgrade is done, **Reload** shows. Click it to load the page again from the new flai.
+- **With the host action off.** Upgrading needs the `host` host action. While it is off, the notice says so in the button's place and offers **Turn on** while the `settings` host action is on, or the command that turns `settings` on in a shell, as any [action button](#action-buttons) does.
+- **What stays in a shell.** With no flai running there is nothing to upgrade through, so the banner gives `flai dashboard` and `flai serve start` to run on the host. A flai the dashboard refused as unsigned is upgraded in a shell too ([Host flai](#host-flai)).
+
 ## Messages
 
 Messages shows the conversations between the agents of two stories in progress or in review, about the paths both touch: one asking the other who changes a file first, or flai telling both of a conflict it found at a sync. Each shows its two stories, linked, the paths it is about, which story it awaits, how long ago it was last written to, and its entries. Open conversations come first, newest first; tick **show closed** for those closed, by an agent or because one of the stories was accepted or cancelled. A conversation the two agents could not settle is marked **escalated**, with a link to the thread it opened for you: that thread is where you answer. When the agent of a story in progress shared paths with a ready story it held, the conversation shows the share under the paths it is about: which story shared which paths with which, who shared them and how long ago, and the split, who changes what. A link from a board card opens the page at its conversation.
@@ -424,7 +434,7 @@ Formulas runs the project's formulas, the processes written down as files under 
 - **A formula with a finding** from `flai check` shows the findings, and its form is disabled: it cannot be run until its file is put right, through a story you accept.
 - **A formula file that does not load** is listed above the formulas, with its path, its line, and why.
 
-Run works when the dashboard can write, and needs no host action: the `formula` host action is for the runs `flai serve` makes on a formula's schedule ([The formula host action](../operators/index.md#the-formula-host-action-a-formula-on-its-schedule-s-0422)). Your flai on the host needs to be as new as the dashboard for this page; with an older one, the page says to upgrade it.
+Run works when the dashboard can write, and needs no host action: the `formula` host action is for the runs `flai serve` makes on a formula's schedule ([The formula host action](../operators/index.md#the-formula-host-action-a-formula-on-its-schedule-s-0422)). Your flai on the host needs to be as new as the dashboard for this page; with an older one, the page says what it cannot do yet and offers [Upgrade flai](#upgrade-flai).
 
 ## A role's page
 
@@ -448,7 +458,7 @@ On **Overview**:
 
 - **The host action** its file names says whether `flai serve` runs the role here, and what starts it: when you Run it, on the events its file names, or when its schedule comes round. While it is off, the page shows the [host action notice](#a-host-action-that-is-off), with **Turn on** for that action.
 - **Running now** shows the run under way, if there is one: its item, when its run takes one, its agent, when it started, why it started, and its stream window, as the Activity page shows a story's agent's.
-- **Cost and use per day** shows what the role spent and the hours it worked over the window you last chose on Charts, from `flai stats` ([ADR-0249](../../design/adrs/0249-strategic-usage-is-per-role-a-role-s-activity-is-charged-by-its-role-file-s.md)): a line with its cost, hours, and days, **Cost** and **Use** to choose what the chart draws, and one bar per day in the colour the [strategic charts](#strategic) give the role. It says so when `flai stats` cannot be read, when the flai on the host is too old to send these figures, and when the role did nothing in the window.
+- **Cost and use per day** shows what the role spent and the hours it worked over the window you last chose on Charts, from `flai stats` ([ADR-0249](../../design/adrs/0249-strategic-usage-is-per-role-a-role-s-activity-is-charged-by-its-role-file-s.md)): a line with its cost, hours, and days, **Cost** and **Use** to choose what the chart draws, and one bar per day in the colour the [strategic charts](#strategic) give the role. It says so when `flai stats` cannot be read, and when the role did nothing in the window. When the flai on the host is too old to send these figures, it says so and offers [Upgrade flai](#upgrade-flai).
 - **The page's own sections** come last, such as the orchestrator's last decisions.
 
 On **Runs**:
@@ -665,7 +675,7 @@ On the Story agent, Explorer, and Verifier pages, while the operator has the `se
 Charts plots the flow metrics `flai stats` computes, so the numbers are the same in both places. You choose a chart from Charts in the nav rail, which lists them in four groups: flow, usage, planning, and strategic ([The header](#the-header)). The page has no list of its own and takes its whole width. It reads from the top down:
 
 1. The chart's title.
-2. Any notice that replaces or qualifies the chart: the flai on the host is older than the dashboard, no item carries usage yet, no story has a forecast, or flai cannot read the conflict log or git.
+2. Any notice that replaces or qualifies the chart: the flai on the host is older than the dashboard, with [Upgrade flai](#upgrade-flai); no item carries usage yet; no story has a forecast, with a form to set one; or flai cannot read the conflict log or git.
 3. The chart, with what belongs to it: the share bar of Time in State, the Longest waits table of Agent Waiting, and the figures a chart states, such as Strategic Cost's ratio, Coordination's shares, CoD by Order's saving, and the stories without a value.
 4. **About this chart**, the chart's explainer.
 5. The controls: the window and the controls the chart offers, with the summary strip at their end.
@@ -686,8 +696,8 @@ About this chart explains the chart in three short paragraphs: what it draws, ho
 | Concurrency | How much of the window had none, one, two, or more items in progress at once: a bar per number, as a percent of the window, with the bars past the board's in-progress limit in a colour of their own for stories. Under the bars, the mean number in progress while any was, and the ready wait, how long ready work waited to start, at p50 and p85 in hours. Choose the window and the item type ([Concurrency and the ready wait](../../design/system/metrics.md#concurrency-and-the-ready-wait-s-0551)) |
 | Agent Waiting | How long agents waited on someone else, mostly you, each week of the window: on their threads and in review, stacked, with review split into its time on checks and on reviewers when stories are accepted through pull requests, and the mean wait per item as a dashed line. The table under it lists the ten longest waits ([Agent waiting](#agent-waiting)) |
 | Merge Queue | How long stories waited in the merge queue each week of the window, from being enqueued to being landed or sent back: the mean and the longest, in hours. On the right-hand axis, the mean number of stories in the batches it built, and as bars the failed batches it bisected. Choose the window only. Says so when the flai on the host sends no merge queue, because the queue there has logged nothing yet or the flai is older ([Merge queue](../../design/system/metrics.md#merge-queue-s-0404)) |
-| Rework | How much work stories redid while they waited for your acceptance, each week of the window: bars of the stories sent back, stacked by why (a merge conflict, a failed suite, kluster, the merge queue, review, or moved back by hand), and a line of how many times a story was revalidated for each story landed. On the right-hand axis, the machine's time on those jobs and the agent's time on rework, in hours. A week with nothing landed has no rate, and a value flai could not read is left out: gaps, not 0. Under the chart, the window's stories with the most revalidations, each linked to its page. The table lists each week's values. Choose the window only. Says so when the flai on the host sends no rework, because it is older than the dashboard; upgrade it with `flai self-upgrade` ([Rework](../../design/system/metrics.md#rework-e-0041)) |
-| Digest | How many threads were opened to you for each story completed, each week of the window, as a bar. The threads that asked what a digest entry already answered, `asked again`, are stacked on the rest, `other threads`, so a bar's height is the week's threads per story. A week with no story completed has no rate, so it is a gap, not 0. A line on the right gives the curator's runs each week. Repeats are counted only in a week the curator has reached, so a later week has no `asked again` part: a gap, not 0. A line under the chart gives the digest's entries now: active, compacted, and absorbed. A note says when the curator has never run, so no repeat was measured: curate is off, or its first run is still to come. The table lists each week's start, threads to the operator, stories completed, threads per story, asked again, `-` in a week the curator has not reached, and curator runs. Choose the window only. Says so when the flai on the host sends no digest, because it could not read the digest there or is older than the dashboard; upgrade it with `flai self-upgrade` ([Digest](../../design/system/metrics.md#digest-s-0434)) |
+| Rework | How much work stories redid while they waited for your acceptance, each week of the window: bars of the stories sent back, stacked by why (a merge conflict, a failed suite, kluster, the merge queue, review, or moved back by hand), and a line of how many times a story was revalidated for each story landed. On the right-hand axis, the machine's time on those jobs and the agent's time on rework, in hours. A week with nothing landed has no rate, and a value flai could not read is left out: gaps, not 0. Under the chart, the window's stories with the most revalidations, each linked to its page. The table lists each week's values. Choose the window only. Says so when the flai on the host sends no rework, because it is older than the dashboard, and offers [Upgrade flai](#upgrade-flai) ([Rework](../../design/system/metrics.md#rework-e-0041)) |
+| Digest | How many threads were opened to you for each story completed, each week of the window, as a bar. The threads that asked what a digest entry already answered, `asked again`, are stacked on the rest, `other threads`, so a bar's height is the week's threads per story. A week with no story completed has no rate, so it is a gap, not 0. A line on the right gives the curator's runs each week. Repeats are counted only in a week the curator has reached, so a later week has no `asked again` part: a gap, not 0. A line under the chart gives the digest's entries now: active, compacted, and absorbed. A note says when the curator has never run, so no repeat was measured: curate is off, or its first run is still to come. The table lists each week's start, threads to the operator, stories completed, threads per story, asked again, `-` in a week the curator has not reached, and curator runs. Choose the window only. Says so when the flai on the host sends no digest, because it could not read the digest there or is older than the dashboard, and offers [Upgrade flai](#upgrade-flai) ([Digest](../../design/system/metrics.md#digest-s-0434)) |
 | Tokens / Min | Tokens per minute of agent work over time, one line per model |
 | Tokens / Day | The tokens spent on the items done each day, stacked by model, with the mean per day so far as a dashed line |
 | Tokens per item | The tokens an item took on average, over time: a line for epics, for stories, and for tasks |
@@ -722,7 +732,7 @@ Every usage chart but $ / Item lays what was spent out over time.
 
 The table view lists each hour, day, or week in which items were done, newest first, with every number the charts draw.
 
-These charts need a flai on the host as new as the dashboard. With an older one they say so: upgrade it with `flai self-upgrade`.
+These charts need a flai on the host as new as the dashboard. With an older one they say so and offer [Upgrade flai](#upgrade-flai).
 
 ### Planning
 
@@ -732,7 +742,7 @@ Forecast Accuracy, Delivery Accuracy, and Forecast Error / Model compare the pla
 - **The p50 and p85 lines.** Half the errors fall between the two p50 lines, and 85% between the two p85 lines. The closer together the lines, the better the forecasts. With no filter or one, they are the figures `flai stats --json` gives; with both, they are worked out from the points shown.
 - **The on-time share.** On Delivery Accuracy, each week's point on the right-hand axis is the share of that week's stories with a forecast date that were done on or before it. A week with no such story has no point, and the line breaks there; it does not drop to 0. Weeks start on Monday, UTC, and are drawn on their Monday's date.
 - **Filters.** Narrow a chart to one nature or one model. A story's model is its agent's model; a story without one is listed as `(none)`. Forecast Error / Model shows every model, so it offers only the nature.
-- **Which stories appear.** Only stories with a forecast. The planner sets one when it plans a story, or set it yourself with `flai edit <story> --forecast-duration 6h --forecast-delivery 2026-10-09T17:00:00Z` ([Drafts, cost of delay, and forecasts](flai.md#drafts-cost-of-delay-and-forecasts)). Until a story done in the window has one, the chart says so.
+- **Which stories appear.** Only stories with a forecast. The planner sets one when it plans a story ([Drafts, cost of delay, and forecasts](flai.md#drafts-cost-of-delay-and-forecasts)). Until a story done in the window has one, the chart says so and offers a form to set one in place: pick a story done in the window, type the duration it was expected to take, such as `6h`, and, if you know it, the UTC time it was expected by, such as `2026-10-09T17:00:00Z`, then choose **Set forecast**. The dashboard saves it to the story through flai and draws the chart again. When flai refuses the forecast, the form shows why, and nothing is changed.
 
 The summary strip, at the end of the controls, gives how many stories had a forecast, and the p50 and p85 of the forecast and delivery errors. The table view lists each story, newest first: when it was completed, its nature and model, its forecast, how long it took, and its forecast, delivery, and estimate errors.
 
@@ -754,7 +764,7 @@ Coordination, listed between Hold Time and Touches Drift, shows whether the agen
 - **Shares.** Beside the chart, the stories started on a share over the window, and the hold time they saved: how long each would have waited for the story holding it ([Asked about a hold](flai.md#asked-about-a-hold)).
 - **How to read it.** More conflicts found early than met late, and more conversations agreed than escalated, means the coordination of E-0018 works: stories find their conflicts while both are open and settle them between themselves.
 - **The conflict log.** The conflicts come from `.flai-cache/conflicts.jsonl` on the host, which flai writes from the release that brought it, so earlier weeks show none found or met. When flai cannot read the log, the chart says so and draws no conflicts; `flai stats` says why ([Flow metrics](flai.md#flow-metrics)).
-- **Controls.** It offers only the window, as the other charts of claims do. With a flai on the host older than the dashboard, it says to upgrade it.
+- **Controls.** It offers only the window, as the other charts of claims do. With a flai on the host older than the dashboard, it says so and offers [Upgrade flai](#upgrade-flai).
 
 ### Cost of delay
 
@@ -793,7 +803,7 @@ The strategic charts set what the strategic roles cost against the delivery they
 - **Strategic Use, in hours.** The bars are the hours each strategic role worked that day. The two lines cover the items completed that day: their mean cycle time, and their mean waiting time, the time each waited on its threads while in progress plus its time in review ([Waiting](../../design/system/metrics.md#waiting)). A day with nothing completed has no point.
 - **Reading Strategic Use.** The return on the strategic agents' time is the waiting and cycle-time lines falling while their bars rise.
 
-Under Strategic Cost, a line states the ratio, or why there is none. About this chart says how to read each of the two. The summary strip, at the end of the controls, gives what the strategic agents spent and worked over the window, and the items completed in it. The table view lists each day: each role's cost or hours, the total, the items completed, and the figures of the lines. When the flai on the host is too old to send these figures, the page says so; upgrade it with `flai self-upgrade`.
+Under Strategic Cost, a line states the ratio, or why there is none. About this chart says how to read each of the two. The summary strip, at the end of the controls, gives what the strategic agents spent and worked over the window, and the items completed in it. The table view lists each day: each role's cost or hours, the total, the items completed, and the figures of the lines. When the flai on the host is too old to send these figures, the page says so and offers [Upgrade flai](#upgrade-flai).
 
 ## Docs
 
@@ -1028,7 +1038,7 @@ The page shows the template version the project is at, and the newest the templa
 7. **Finish.** **Finish** works once every file is approved. It lands the upgrade on main in one merge commit, and the page names the commit. It can take some minutes, since flai checks the project first. When flai refuses, the page shows why, such as a file that went back to pending.
 8. **Or abandon.** **Abandon** ends the upgrade without landing it. The page asks first, since every approval and decision is lost, and main stays as it was.
 
-The page follows the upgrade as it goes, with nothing to refresh: as the merger writes a file or settles a block, the list and the file shown change. While a button's action runs, the button says so and the others wait. Your flai on the host needs to be as new as the dashboard for this page; with an older one, the page says to upgrade it.
+The page follows the upgrade as it goes, with nothing to refresh: as the merger writes a file or settles a block, the list and the file shown change. While a button's action runs, the button says so and the others wait. Your flai on the host needs to be as new as the dashboard for this page; with an older one, the page says what it cannot do yet and offers [Upgrade flai](#upgrade-flai).
 
 ### Settle a block
 
@@ -1058,7 +1068,7 @@ The page shows the merge as the [Template upgrade](#template-upgrade) page shows
 
 The page follows the merge with nothing to refresh: as the merger writes a file or settles a block, the list and the file shown change. The review page's notice goes as soon as the rebase completes. With no merge open, the page says so and links the story's item page and review page.
 
-Settling and discussing need the `rebase-merge` host action. On the [Features](#features) page, tick `rebase-merge` under Host actions; or on the host, run `flai serve enable rebase-merge` in the project ([The rebase-merge host action](../operators/index.md#the-rebase-merge-host-action-the-merger-on-a-storys-rebase-s-1027)). While it is off, the page says so and links Features, and the buttons are greyed out; you can still read the files and the conversations. Your flai on the host needs to be as new as the dashboard for this page; with an older one, the page says to upgrade it.
+Settling and discussing need the `rebase-merge` host action. On the [Features](#features) page, tick `rebase-merge` under Host actions; or on the host, run `flai serve enable rebase-merge` in the project ([The rebase-merge host action](../operators/index.md#the-rebase-merge-host-action-the-merger-on-a-storys-rebase-s-1027)). While it is off, the page says so and links Features, and the buttons are greyed out; you can still read the files and the conversations. Your flai on the host needs to be as new as the dashboard for this page; with an older one, the page says what it cannot do yet and offers [Upgrade flai](#upgrade-flai).
 
 ## License
 
@@ -1093,7 +1103,7 @@ The preview, the token sheet, and the contrast follow each change as you type. W
 
 **Unsaved changes are kept in this browser**, per project, as you make them. They are not on the host: another browser does not see them. Reload the page, or come back to it later, and they are restored over the saved tokens, with "Your unsaved changes, kept in this browser, are restored: save or discard them." A save or **Discard changes** drops them. A Design page open in another tab of this browser takes up your changes too, and the Components page shows them as tried tokens ([Tried and saved tokens](#tried-and-saved-tokens)).
 
-**Saving needs a flai that reads and saves the token file.** With a flai on the host older than the dashboard, the banner says what it lacks, and the page says "This flai cannot save the token file yet; upgrade flai on the host." You can still change tokens and see the preview, but Save is off. Your changes stay in this browser until you discard them.
+**Saving needs a flai that reads and saves the token file.** With a flai on the host older than the dashboard, the page says that this flai cannot save the token file yet and offers [Upgrade flai](#upgrade-flai). You can still change tokens and see the preview, but Save is off. Your changes stay in this browser until you discard them.
 
 ### Proposals
 
@@ -1164,7 +1174,7 @@ What the page can say:
 | The page says | What it means |
 |---------------|---------------|
 | The components host action is off, with the [host action notice](#a-host-action-that-is-off) | The action is off for this project: **Turn on components** turns it on, and the page reads its state again. The list still shows; the dev server cannot start |
-| This flai cannot show the components yet; upgrade flai on the host | The flai on the host is older than the dashboard. The line under it says what it lacks |
+| This flai cannot show the components yet, with **Upgrade flai** | The flai on the host is older than the dashboard. The notice names the release that can, where known ([Upgrade flai](#upgrade-flai)) |
 | An error in red under **Start** | The dev server did not start. flai's message is shown whole, with Vite's last lines of output. A sub-project without `vite` installed is refused with the fix: `npm install` or `pnpm install` in its folder |
 | Its last dev server failed, with its output | The last dev server failed to start or exited on its own. Its last lines stay until one starts again |
 | `<path>` did not render, in the frame's place | The component failed to import or render. The harness's message follows, and `at <file>:<line>:<column>` when it knows where. The frame comes back when the component renders again, such as after you save a fix, or when you pick another |
@@ -1191,7 +1201,7 @@ An example is a named set of a component's props, kept in the repository, so a c
 | An error with findings | flai refused the save, such as for an example whose props do not fit the component. Your name and the panel's props stay; fix them and save again |
 | The file changed while it was saved | Someone saved the file meanwhile. Save again to add yours to it as it is now |
 
-With a flai on the host older than examples, the page lists none and offers no **Save as example**: upgrade flai on the host with `flai self-upgrade`.
+With a flai on the host older than examples, the page lists none and offers no **Save as example** until flai on the host is upgraded.
 
 ### Tried and saved tokens
 
@@ -1246,7 +1256,7 @@ While the `settings` host action is off, one notice says so and what it allows, 
 
 **Up and Down.** **Up** brings the cluster up; it is offered while the cluster is not running. **Down** takes it down, which deletes it with everything deployed in it, so it first asks: choose **Take it down** or **Keep it**. flai serve runs either in the background on the host, one at a time, and each takes minutes. While one runs, the page says so, shows the end of its output, and checks again every few seconds. The buttons wait until it ends. Then the page shows how it ended, and kluster's error when it failed. When flai refuses, such as while another up or down runs, the page shows flai's sentence word for word.
 
-**When it cannot act.** While the kluster host action is off, the page says so in place of the buttons and points to step 2. A flai on the host older than the page says to upgrade flai on the host.
+**When it cannot act.** While the kluster host action is off, the page says so in place of the buttons and points to step 2. With a flai on the host older than the page, the page says what it cannot do yet and offers [Upgrade flai](#upgrade-flai).
 
 ### Deployments
 
@@ -1285,7 +1295,7 @@ The page reads the rows again as a deploy, a teardown, a promotion, or a checks 
 
 **Access.** Each namespace, a story's in progress or in review alike, lists its services, each with the host it answers on inside the cluster and its ports. **Start** on a port asks flai serve to forward it: flai runs `kubectl port-forward` on the host, bound to `0.0.0.0` on a free port, and the page links the forward at the host you reached the dashboard on and that port. **Stop** ends it. A forward that ended on its own shows the end of its output. While any forward runs, the page says once that it is reachable by anything that can reach the host's network, with no sign-in of its own. Forwards end when flai serve stops; a teardown from this page stops its namespace's forwards first. When flai cannot list the services, such as when `kubectl` is not installed on the host, the page says why.
 
-**When it cannot act.** While the host action is off the page says so and links the Klusters page's setup. With no `kluster:` block yet it shows only that notice. With no deploy command set, **Deploy** and **Promote** give way to **Set up deploys**, which opens **Setup**; **Run checks** and **Teardown** stay. A flai on the host older than the page says to upgrade it. With nothing deployed and no story in progress or in review, the page says so, and offers **Promote**.
+**When it cannot act.** While the host action is off the page says so and links the Klusters page's setup. With no `kluster:` block yet it shows only that notice. With no deploy command set, **Deploy** and **Promote** give way to **Set up deploys**, which opens **Setup**; **Run checks** and **Teardown** stay. With a flai on the host older than the page, the page says what it cannot do yet and offers [Upgrade flai](#upgrade-flai). With nothing deployed and no story in progress or in review, the page says so, and offers **Promote**.
 
 ### Agent images
 
@@ -1297,7 +1307,7 @@ Agent images, at `/ops/images`, shows the images the project's agents run in, an
 
 **A failed job.** It shows flai's cause and the step that failed, in red, and **Retry**, which starts a new job for the project's images. With no job running, waiting, or failed and an image missing or stale, **Make the images** starts one the same way. When flai refuses, the page shows its sentence word for word under the button: while a job that makes the same images waits or runs, the sentence names it and the page shows it; when the project's agents need no image flai makes, it says so.
 
-**When it cannot act.** Retry and Make the images need the `agent` host action on, the one that lets `flai serve` start agents (`flai serve enable agent`, or the Story agent's tile on the [Agents](#agents) settings page). While it is off, pressing either shows a notice that the action is off, with the command to run on the host, and both are disabled until you reload. The images and jobs show either way. A flai on the host older than the page says to upgrade it.
+**When it cannot act.** Retry and Make the images need the `agent` host action on, the one that lets `flai serve` start agents (`flai serve enable agent`, or the Story agent's tile on the [Agents](#agents) settings page). While it is off, pressing either shows a notice that the action is off, with the command to run on the host, and both are disabled until you reload. The images and jobs show either way. With a flai on the host older than the page, the page says what it cannot do yet and offers [Upgrade flai](#upgrade-flai).
 
 ### Tests
 
@@ -1309,7 +1319,7 @@ Tests, at `/ops/tests`, runs the project's manual test tiers and sets their sche
 
 **The schedule.** Type a tier's schedule and press **Save**: a five-field cron expression in UTC, such as `0 6 * * 1` for Mondays at 06:00, or `daily` for 00:00 UTC. **Clear** removes it, so the tier runs only when asked. The page writes the schedule to `system-flow.yaml` as `test_schedules.<tier>`, which needs the `settings` host action on. A schedule flai refuses shows its reason under the field.
 
-**When it cannot act.** Run now, and a schedule's runs, need the `manual-tests` host action on, which you turn on in [Features](#features). While it is off, the page says so, and Run now is disabled. A schedule you set while it is off is kept, and runs once you turn it on. A tier whose spend the page knows, such as `gateway`, says what a run spends on the provider's key, since each run, by hand or on the schedule, spends it. A scheduled run that fails opens a thread to you in the [Inbox](#inbox), resolved once the tier passes again. A flai on the host older than 1.127.11 lacks the page's methods, and the page says to upgrade it.
+**When it cannot act.** Run now, and a schedule's runs, need the `manual-tests` host action on, which you turn on in [Features](#features). While it is off, the page says so, and Run now is disabled. A schedule you set while it is off is kept, and runs once you turn it on. A tier whose spend the page knows, such as `gateway`, says what a run spends on the provider's key, since each run, by hand or on the schedule, spends it. A scheduled run that fails opens a thread to you in the [Inbox](#inbox), resolved once the tier passes again. A flai on the host older than 1.127.11 lacks the page's methods, and the page says so and offers [Upgrade flai](#upgrade-flai).
 
 ### A log
 
