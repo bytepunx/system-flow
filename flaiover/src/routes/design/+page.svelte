@@ -6,8 +6,8 @@
 	// Edit tokens (S-0383) changes the tokens in place, one TokenEditor per namespace, and the
 	// preview, the token sheet, and the contrast follow the edits before anything is saved. Save
 	// writes the edits into the token file's raw text, read through /api/design/tokens, and saves it
-	// through flai's file.save; flai's refusal, a change made meanwhile, or a flai too old to save is
-	// shown with the edits kept. A document change while editing refreshes only the saved tokens, and
+	// through flai's file.save; flai's refusal or a change made meanwhile is shown with the edits
+	// kept, and a flai too old to save draws UpgradeNotice (S-1038), the edits kept too. A document change while editing refreshes only the saved tokens, and
 	// leaving with unsaved changes asks first.
 	// The unsaved edits are kept in this browser per project (S-0441, ADR-0151): written on each
 	// change, restored over the saved tokens when the page loads again, and dropped once saved or
@@ -20,7 +20,8 @@
 	// read on the document change its merge makes. Request a change turns the operator's words into
 	// a ready story with topic design under the open epic they choose; which epics are open, and the
 	// lane the story is moved to, are read from the board's flow, /api/board (S-0838). Comparing
-	// waits while the tokens are being edited.
+	// waits while the tokens are being edited. A flai too old to list the proposals draws
+	// UpgradeNotice in their place.
 	import type { DesignContrast, DesignProposal, DesignSystem, DesignTheme } from '$lib/server/repo';
 	import { api } from '$lib/api';
 	import { onMount, tick } from 'svelte';
@@ -47,6 +48,8 @@
 	import ProposalCompare from '$lib/components/design/ProposalCompare.svelte';
 	import ProposeChange from '$lib/components/design/ProposeChange.svelte';
 	import DismissibleNotice from '$lib/components/DismissibleNotice.svelte';
+	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
+	import { needOf, type FlaiNeed } from '$lib/flaineed';
 	import { holdReload } from '$lib/reloadhold';
 
 	/** The token file as GET /api/design/tokens answers it: its raw text and its SHA-256. */
@@ -57,8 +60,8 @@
 	/** The proposal compared: its design system once read, or flai's refusal to read it. */
 	type Chosen = { id: string; design: DesignSystem | null; error: string | null };
 
-	const CANNOT_SAVE = 'This flai cannot save the token file yet; upgrade flai on the host.';
-	const CANNOT_LIST = 'This flai cannot list the proposals yet; upgrade flai on the host.';
+	const CANNOT_SAVE: FlaiNeed = { what: 'save the token file' };
+	const CANNOT_LIST: FlaiNeed = { what: 'list the proposals' };
 	// The token sheet's order; any other namespace follows in the token file's order.
 	const NAMESPACES = ['color', 'font', 'text', 'spacing', 'radius'];
 	const HEADINGS: Record<string, string> = {
@@ -80,7 +83,7 @@
 	let raw = $state<Raw | null>(null);
 	let rawError = $state<string | null>(null);
 	// The host's flai answered 501: it cannot read or save the token file, so nothing is saved.
-	let cannotSave = $state(false);
+	let cannotSave = $state<FlaiNeed | null>(null);
 	let message = $state('');
 	let saveError = $state<string | null>(null);
 	let findings = $state<Finding[]>([]);
@@ -97,7 +100,7 @@
 	let proposals = $state<DesignProposal[] | null>(null);
 	let proposalsError = $state<string | null>(null);
 	// The host's flai answered 501: it cannot list the proposals.
-	let cannotList = $state(false);
+	let cannotList = $state<FlaiNeed | null>(null);
 	let chosen = $state<Chosen | null>(null);
 	let epics = $state<Epic[]>([]);
 	let epicsError = $state<string | null>(null);
@@ -184,7 +187,7 @@
 			const body = await r.json().catch(() => ({}));
 			if (r.status === 501) {
 				raw = null;
-				cannotSave = true;
+				cannotSave = needOf(body) ?? CANNOT_SAVE;
 				return;
 			}
 			if (!r.ok) throw new Error(body.error ?? r.statusText);
@@ -201,13 +204,13 @@
 			const r = await api('/api/design/proposals');
 			const body = await r.json().catch(() => ({}));
 			if (r.status === 501) {
-				cannotList = true;
+				cannotList = needOf(body) ?? CANNOT_LIST;
 				proposals = null;
 				chosen = null;
 				return;
 			}
 			if (!r.ok) throw new Error(body.error ?? r.statusText);
-			cannotList = false;
+			cannotList = null;
 			proposalsError = null;
 			proposals = body as DesignProposal[];
 			if (chosen && !proposals.some((p) => p.id === chosen!.id)) chosen = null;
@@ -345,7 +348,7 @@
 				findings = data.findings ?? [];
 				saveError = data.error ?? 'flai refused this token file';
 			} else if (r.status === 501) {
-				cannotSave = true;
+				cannotSave = needOf(data) ?? CANNOT_SAVE;
 			} else if (!r.ok) {
 				saveError = data.error ?? r.statusText;
 			} else {
@@ -506,13 +509,9 @@
 						The preview and the token sheet follow each change; nothing is written until you save.
 					</p>
 					{#if cannotSave}
-						<p
-							class="mt-3 rounded border border-warn bg-warn-soft p-2 text-sm text-warn"
-							role="status"
-							data-testid="design-cannot-save"
-						>
-							{CANNOT_SAVE}
-						</p>
+						<div class="mt-3" data-testid="design-cannot-save">
+							<UpgradeNotice need={cannotSave} />
+						</div>
 					{/if}
 					{#if rawError}
 						<p class="mt-3 rounded border border-danger bg-danger-soft p-2 text-sm text-danger">
@@ -641,13 +640,9 @@
 			</p>
 		{/if}
 		{#if cannotList}
-			<p
-				class="mt-2 rounded border border-warn bg-warn-soft p-2 text-sm text-warn"
-				role="status"
-				data-testid="proposals-cannot-list"
-			>
-				{CANNOT_LIST}
-			</p>
+			<div class="mt-2" data-testid="proposals-cannot-list">
+				<UpgradeNotice need={cannotList} />
+			</div>
 		{:else if proposals === null}
 			{#if !proposalsError}<p class="mt-2 text-sm text-muted">Loading…</p>{/if}
 		{:else if !proposals.length}

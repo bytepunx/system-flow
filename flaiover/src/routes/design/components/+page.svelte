@@ -6,11 +6,10 @@
 	// sub-project's dev server, through the harness that dev server serves, in light, dark, or both
 	// side by side, at 375, 768, or 1280 pixels or the panel's own width. A stopped dev server is
 	// started from the page, and a failed start shows flai's message with Vite's last lines. The
-	// page offers the components host action's Turn on while it is off, and tells the operator to
-	// upgrade flai on the host when it is too old to answer. While open, the page asks again every
-	// minute, which keeps the host from stopping the dev server as idle and finds a component file
-	// added or removed, and on a change to the manifest, whose components key says which files are
-	// components.
+	// page offers the components host action's Turn on while it is off, and draws UpgradeNotice
+	// (S-1038) when flai is too old to answer. While open, the page asks again every minute, which
+	// keeps the host from stopping the dev server as idle and finds a component file added or removed,
+	// and on a change to the manifest, whose components key says which files are components.
 	// Beside the frame (S-0440), the props panel sets the component's props, which are sent to the
 	// harness whole on each change and kept in the URL as ?props=, base64url JSON, so that a link
 	// renders the same; the event log lists the calls of its function props. The frames show the
@@ -46,6 +45,8 @@
 		toValues
 	} from '$lib/explorer/controls';
 	import { api } from '$lib/api';
+	import { needOf, type FlaiNeed } from '$lib/flaineed';
+	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -80,8 +81,9 @@
 	let catalogue = $state<ComponentsCatalogue | null>(null);
 	let status = $state<ComponentsStatus | null>(null);
 	let error = $state<string | null>(null);
-	// The host's flai answered 501: its message, which says what it cannot do.
-	let tooOld = $state<string | null>(null);
+	// The host's flai answered 501: what it cannot do yet.
+	let tooOld = $state<FlaiNeed | null>(null);
+	const CANNOT: FlaiNeed = { what: 'show the components' };
 	// The host action was refused (403).
 	let refused = $state(false);
 	let startError = $state<string | null>(null);
@@ -236,7 +238,7 @@
 			// an answer for the source picked before is not this one's
 			if (from !== story) return;
 			if (r.status === 501) {
-				tooOld = body.error ?? r.statusText;
+				tooOld = needOf(body) ?? CANNOT;
 				return;
 			}
 			if (r.status === 403) {
@@ -283,7 +285,7 @@
 			});
 			const body = await r.json().catch(() => ({}));
 			if (r.ok) status = body as ComponentsStatus;
-			else if (r.status === 501) tooOld = body.error ?? r.statusText;
+			else if (r.status === 501) tooOld = needOf(body) ?? CANNOT;
 			else if (r.status === 403) refused = true;
 			else {
 				startError = body.error ?? r.statusText;
@@ -516,13 +518,8 @@
 	</p>
 {/if}
 {#if tooOld}
-	<div
-		class="mt-4 rounded border border-warn bg-warn-soft p-3 text-sm text-warn"
-		role="status"
-		data-testid="components-too-old"
-	>
-		<p>This flai cannot show the components yet; upgrade flai on the host.</p>
-		<p class="mt-1 text-xs">{tooOld}</p>
+	<div class="mt-4" data-testid="components-too-old">
+		<UpgradeNotice need={tooOld} />
 	</div>
 {:else if catalogue === null}
 	{#if refused}

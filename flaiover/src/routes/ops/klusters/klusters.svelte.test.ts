@@ -4,7 +4,8 @@
 // with no command to run and no file to edit but the one host step, turning settings on; then it
 // manages the cluster: its name, profile, provider, state, and age, Up, and Down once confirmed,
 // through /api/kluster, the job that runs and asked again until it ends, flai check's findings,
-// the nodes and pods, and turning the action off. flai's refusals are shown word for word.
+// the nodes and pods, and turning the action off. flai's refusals are shown word for word. A flai
+// too old for the kluster draws UpgradeNotice with Upgrade flai (S-1038).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type {
@@ -177,6 +178,7 @@ describe('Klusters page (S-0580, S-0586)', () => {
 		reads = [answer(status())];
 		writes = {};
 		gets = {
+			'/api/host': answer({ host_enabled: true }),
 			'/api/kluster/workloads': answer(WORKLOADS),
 			'/api/kluster/config': answer({ path: 'kluster.yaml', content: CONFIG, hash: HASH }),
 			'/api/items?type=epic&archived=false': answer([
@@ -567,10 +569,23 @@ describe('Klusters page (S-0580, S-0586)', () => {
 		expect(buttonNamed('Turn kluster on')).toBeDefined();
 	});
 
-	it('tells to upgrade flai on the host when it is too old', async () => {
-		reads = [answer({ error: 'the host flai is too old to show the kluster' }, 501)];
+	it('offers Upgrade flai when it is too old', async () => {
+		reads = [
+			answer(
+				{
+					error: 'This flai cannot show the kluster yet.',
+					needs_flai: { what: 'show the kluster', method: 'kluster.status' }
+				},
+				501
+			)
+		];
 		await show();
-		expect(q('kluster-too-old')!.textContent).toContain('upgrade flai on the host');
+		const notice = q('kluster-too-old')!.querySelector('[data-upgrade-notice]')!;
+		expect(notice.querySelector('[data-testid="upgrade-need"]')!.textContent).toBe(
+			'This flai cannot show the kluster yet.'
+		);
+		expect(buttonNamed('Upgrade flai')).toBeDefined();
+		expect(document.body.textContent).not.toContain('upgrade flai on the host');
 		expect(buttonNamed('Up')).toBeUndefined();
 	});
 });

@@ -9,13 +9,15 @@
 	// Clear write the tier's schedule, test_schedules.<tier>, through /api/settings's settings.manifest
 	// write, flai's refusal shown under the field. While manual-tests is off, as project.info says or
 	// a run's 403 does, the page says that it gates the runs and the schedule, links the Features page
-	// that turns it on, and disables Run now. A 501 says to upgrade flai on the host in place of the
-	// page.
+	// that turns it on, and disables Run now. A 501 draws UpgradeNotice in place of the page
+	// (S-1038).
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { api } from '$lib/api';
+	import { needOf, type FlaiNeed } from '$lib/flaineed';
 	import LogLink from '$lib/components/LogLink.svelte';
 	import LogText from '$lib/components/LogText.svelte';
+	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
 	import { localTime } from '$lib/localtime';
 	import {
 		MANUAL_TESTS_ACTION,
@@ -33,8 +35,9 @@
 
 	let data = $state<TestsView | null>(null);
 	let error = $state<string | null>(null);
-	// The host's flai answered 501: its message, which says what it cannot do.
-	let tooOld = $state<string | null>(null);
+	// The host's flai answered 501: what it cannot do yet.
+	let tooOld = $state<FlaiNeed | null>(null);
+	const CANNOT: FlaiNeed = { what: 'list or run the manual tiers' };
 	// A run was refused with 403: the command that enables the action, when flai gave one.
 	let refused = $state<{ enable: string } | null>(null);
 	// The tiers whose Run now this page posted and has had no answer for yet.
@@ -80,7 +83,7 @@
 			const r = await api('/api/tests');
 			const body = await r.json().catch(() => ({}));
 			if (r.status === 501) {
-				tooOld = body.error ?? r.statusText;
+				tooOld = needOf(body) ?? CANNOT;
 				return;
 			}
 			if (!r.ok) throw new Error(body.error ?? r.statusText);
@@ -117,7 +120,7 @@
 				return;
 			}
 			if (r.status === 501) {
-				tooOld = body.error ?? r.statusText;
+				tooOld = needOf(body) ?? CANNOT;
 				return;
 			}
 			if (r.status === 403) refused = { enable: body.enable ?? '' };
@@ -191,13 +194,8 @@
 	</p>
 {/if}
 {#if tooOld}
-	<div
-		class="mt-4 rounded border border-warn bg-warn-soft p-3 text-sm text-warn"
-		role="status"
-		data-testid="tests-too-old"
-	>
-		<p>This flai cannot list or run the manual tiers yet; upgrade flai on the host.</p>
-		<p class="mt-1 text-xs">{tooOld}</p>
+	<div class="mt-4" data-testid="tests-too-old">
+		<UpgradeNotice need={tooOld} />
 	</div>
 {:else if data === null}
 	{#if !error}

@@ -4,7 +4,8 @@
 // until it answers, and takes the tiers it answers; Save and Clear write test_schedules.<tier>
 // through /api/settings's settings.manifest write and show flai's refusal; while manual-tests is
 // off, or a run is refused with 403, it says the action gates the runs and the schedule, links the
-// Features page, names what a gateway run spends, and disables Run now; a 501 says to upgrade flai.
+// Features page, names what a gateway run spends, and disables Run now; a 501 draws UpgradeNotice
+// with Upgrade flai (S-1038).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type { ManualTier, TestsView } from '$lib/settings';
@@ -99,6 +100,7 @@ describe('Tests page (S-0985)', () => {
 			if (path === '/api/tests') return reads.length > 1 ? reads.shift()! : reads[0];
 			if (path === '/api/tests/run' && init?.method === 'POST') return run();
 			if (path === '/api/settings' && init?.method === 'POST') return settings;
+			if (path === '/api/host') return answer({ host_enabled: true });
 			throw new Error(`unexpected ${path}`);
 		});
 	});
@@ -243,15 +245,32 @@ describe('Tests page (S-0985)', () => {
 		expect(button('gateway', 'tier-run').disabled).toBe(true);
 	});
 
-	it("shows the read's problems, and says to upgrade a flai without tests.manual", async () => {
+	it("shows the read's problems, and offers Upgrade flai to a flai without tests.manual", async () => {
 		reads = [answer(view({ problems: ['test_schedules.nightly: nightly is not a manual tier'] }))];
 		await show();
 		expect(q('tests-problems')!.textContent).toContain('nightly is not a manual tier');
 		if (c) unmount(c);
 		document.body.innerHTML = '';
-		reads = [answer({ error: 'the host flai is too old to list the manual tiers' }, 501)];
+		reads = [
+			answer(
+				{
+					error: 'This flai cannot list or run the manual tiers yet.',
+					needs_flai: {
+						what: 'list or run the manual tiers',
+						method: 'tests.manual',
+						release: '1.100.0'
+					}
+				},
+				501
+			)
+		];
 		await show();
-		expect(q('tests-too-old')!.textContent).toContain('upgrade flai on the host');
+		const notice = q('tests-too-old')!.querySelector('[data-upgrade-notice]')!;
+		expect(notice.querySelector('[data-testid="upgrade-need"]')!.textContent).toBe(
+			'This flai cannot list or run the manual tiers yet; flai 1.100.0 or newer can.'
+		);
+		expect(notice.querySelector('[data-testid="action-button"]')!.textContent).toBe('Upgrade flai');
+		expect(document.body.textContent).not.toContain('upgrade flai on the host');
 		expect(q('tier')).toBeNull();
 	});
 });

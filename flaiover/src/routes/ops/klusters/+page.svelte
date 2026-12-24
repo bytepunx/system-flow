@@ -20,11 +20,13 @@
 	} from '$lib/server/repo';
 	import { argv, lines, type Refusal } from '$lib/settings';
 	import { api } from '$lib/api';
+	import { needOf, type FlaiNeed } from '$lib/flaineed';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import DeploySettings from '$lib/components/DeploySettings.svelte';
 	import LogLink from '$lib/components/LogLink.svelte';
 	import LogText from '$lib/components/LogText.svelte';
+	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
 
 	// How often the page asks again while an up or down runs; either takes minutes.
 	const POLL_MS = 3000;
@@ -34,8 +36,9 @@
 
 	let status = $state<KlusterStatus | null>(null);
 	let error = $state<string | null>(null);
-	// The host's flai answered 501: its message, which says what it cannot do.
-	let tooOld = $state<string | null>(null);
+	// The host's flai answered 501: what it cannot do yet.
+	let tooOld = $state<FlaiNeed | null>(null);
+	const CANNOT: FlaiNeed = { what: 'show the kluster' };
 	// flai's refusal or error for the last Up or Down, word for word.
 	let actionError = $state<string | null>(null);
 	// A write refused because the kluster host action is off (403).
@@ -101,7 +104,7 @@
 			const r = await api('/api/kluster');
 			const body = await r.json().catch(() => ({}));
 			if (r.status === 501) {
-				tooOld = body.error ?? r.statusText;
+				tooOld = needOf(body) ?? CANNOT;
 				return;
 			}
 			if (!r.ok) throw new Error(body.error ?? r.statusText);
@@ -174,7 +177,7 @@
 				status = body as KlusterStatus;
 				return;
 			}
-			if (r.status === 501) tooOld = body.error ?? r.statusText;
+			if (r.status === 501) tooOld = needOf(body) ?? CANNOT;
 			else {
 				if (r.status === 403) refusedOff = true;
 				actionError = body.error ?? r.statusText;
@@ -401,13 +404,8 @@
 	</p>
 {/if}
 {#if tooOld}
-	<div
-		class="mt-4 rounded border border-warn bg-warn-soft p-3 text-sm text-warn"
-		role="status"
-		data-testid="kluster-too-old"
-	>
-		<p>This flai cannot show the kluster yet; upgrade flai on the host.</p>
-		<p class="mt-1 text-xs">{tooOld}</p>
+	<div class="mt-4" data-testid="kluster-too-old">
+		<UpgradeNotice need={tooOld} />
 	</div>
 {:else if status === null}
 	{#if !error}

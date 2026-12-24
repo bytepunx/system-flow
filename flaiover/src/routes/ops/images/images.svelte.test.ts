@@ -5,8 +5,8 @@
 // every 3 s while a job runs or waits and stops once none does; a failed job's Retry, or Make the
 // images with nothing failed and an image missing, posts /api/images/retry and the page shows the
 // job it started; a refusal is shown word for word, the agent host action's off with the command
-// that turns it on and Retry disabled; a 501 says to upgrade flai; and a link to a job's card
-// scrolls to it.
+// that turns it on and Retry disabled; a 501 draws UpgradeNotice with Upgrade flai (S-1038); and a
+// link to a job's card scrolls to it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type { AgentImage, ImageJob, ImagesState } from '$lib/images';
@@ -131,6 +131,7 @@ describe('Agent images page (S-0757)', () => {
 					text: 'pulling one\n'
 				});
 			if (path === '/api/images/retry' && init?.method === 'POST') return retry;
+			if (path === '/api/host') return answer({ host_enabled: true });
 			throw new Error(`unexpected ${path}`);
 		});
 	});
@@ -302,14 +303,31 @@ describe('Agent images page (S-0757)', () => {
 		expect(retryOf(FAILED)!.disabled).toBe(false);
 	});
 
-	it('says to upgrade flai on the host when it is too old, in place of the page', async () => {
-		const old =
-			'the host flai is too old to show the agent images (unknown method images.get): upgrade flai on the host with flai self-upgrade';
-		reads = [answer({ error: old, project: 'acme' }, 501)];
+	it('offers Upgrade flai when it is too old, in place of the page', async () => {
+		reads = [
+			answer(
+				{
+					error: 'This flai cannot show the agent images yet (unknown method images.get).',
+					needs_flai: { what: 'show the agent images', method: 'images.get', release: '1.90.0' },
+					project: 'acme'
+				},
+				501
+			)
+		];
 		await show();
-		expect(q('images-too-old')!.textContent).toContain('upgrade flai on the host');
-		expect(q('images-too-old')!.textContent).toContain(old);
+		const notice = q('images-too-old')!.querySelector('[data-upgrade-notice]')!;
+		expect(notice.querySelector('[data-testid="upgrade-need"]')!.textContent).toBe(
+			'This flai cannot show the agent images yet; flai 1.90.0 or newer can.'
+		);
+		expect(notice.querySelector('[data-testid="action-button"]')!.textContent).toBe('Upgrade flai');
+		expect(document.body.textContent).not.toContain('upgrade flai on the host');
 		expect(q('images')).toBeNull();
+	});
+
+	it('says what it cannot do in its own words when the 501 names no need', async () => {
+		reads = [answer({ error: 'unknown method images.get' }, 501)];
+		await show();
+		expect(q('upgrade-need')!.textContent).toBe('This flai cannot show the agent images yet.');
 	});
 
 	it("scrolls to the job a story's agent links to once the jobs are drawn", async () => {

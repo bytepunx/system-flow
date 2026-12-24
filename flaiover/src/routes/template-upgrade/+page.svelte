@@ -11,8 +11,8 @@
 	// actions through POST /api/upgrade/block (S-1022), whose answer is the file and the status after
 	// it; while a block's write runs the page's buttons are disabled, and while a page write runs the
 	// blocks' are. flai's refusals are shown word for word, a block's in the block; a 403 says the
-	// template-upgrade host action is off and how to turn it on, and a 501 says to upgrade flai on
-	// the host. Whether the action is on comes with the status, so the blocks' writes are disabled
+	// template-upgrade host action is off and how to turn it on, and a 501 draws UpgradeNotice
+	// (S-1038). Whether the action is on comes with the status, so the blocks' writes are disabled
 	// before one is tried. The page follows flai serve's upgrade notices: each reads the status again, and
 	// the file in view again when the notice names it or names no file, as a said notice of a block's
 	// conversation does. A reconnection, which the events stream tells as a change of the project,
@@ -21,7 +21,9 @@
 	import { onMount } from 'svelte';
 	import { api } from '$lib/api';
 	import { listen } from '$lib/events';
+	import { needOf, type FlaiNeed } from '$lib/flaineed';
 	import LogText from '$lib/components/LogText.svelte';
+	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
 	import UpgradeFile from '$lib/components/UpgradeFile.svelte';
 	import UpgradeRail from '$lib/components/UpgradeRail.svelte';
 	import {
@@ -52,8 +54,9 @@
 
 	let data = $state<UpgradeStatus | null>(null);
 	let error = $state<string | null>(null);
-	// The host's flai answered 501: its message, which says what it cannot do.
-	let tooOld = $state<string | null>(null);
+	// The host's flai answered 501: what it cannot do yet.
+	let tooOld = $state<FlaiNeed | null>(null);
+	const CANNOT: FlaiNeed = { what: 'run a template upgrade' };
 	// A write was refused with 403: the host action and the command that enables it, as flai said.
 	let refused = $state<{ action: string; enable: string } | null>(null);
 	// flai's refusal or error for the last write, word for word.
@@ -105,7 +108,7 @@
 			const body = await r.json().catch(() => ({}));
 			if (n !== statusRead) return;
 			if (r.status === 501) {
-				tooOld = body.error ?? r.statusText;
+				tooOld = needOf(body) ?? CANNOT;
 				return;
 			}
 			if (!r.ok) throw new Error(body.error ?? r.statusText);
@@ -176,7 +179,7 @@
 				return done;
 			}
 			if (r.status === 501) {
-				tooOld = got.error ?? r.statusText;
+				tooOld = needOf(got) ?? CANNOT;
 				return null;
 			}
 			if (r.status === 403) {
@@ -227,7 +230,7 @@
 				return;
 			}
 			if (r.status === 501) {
-				tooOld = got.error ?? r.statusText;
+				tooOld = needOf(got) ?? CANNOT;
 				return;
 			}
 			if (r.status === 403) {
@@ -300,13 +303,8 @@
 	</p>
 {/if}
 {#if tooOld}
-	<div
-		class="mt-4 rounded border border-warn bg-warn-soft p-3 text-sm text-warn"
-		role="status"
-		data-testid="upgrade-too-old"
-	>
-		<p>This flai cannot run a template upgrade yet; upgrade flai on the host.</p>
-		<p class="mt-1 text-xs">{tooOld}</p>
+	<div class="mt-4" data-testid="upgrade-too-old">
+		<UpgradeNotice need={tooOld} />
 	</div>
 {:else if data === null}
 	{#if !error}

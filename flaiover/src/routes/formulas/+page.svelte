@@ -7,11 +7,14 @@
 	// default or refuses the run for a required one, and links the story and the tasks it made. A
 	// formula with a finding shows it and cannot be run; a formula file that does not load is listed
 	// with why. flai's refusal of a run shows word for word under its Run, with the findings of a
-	// story flai check refuses. A 501 says to upgrade flai on the host in place of the page.
+	// story flai check refuses. A 501 draws UpgradeNotice in place of the page (S-1038): what this
+	// flai cannot do yet, with an Upgrade flai button.
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { api } from '$lib/api';
+	import { needOf, type FlaiNeed } from '$lib/flaineed';
 	import LogText from '$lib/components/LogText.svelte';
+	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
 
 	/** A problem flai check finds in a formula file, formulas.Problem. */
 	type FormulaProblem = { path: string; line: number; code: string; message: string };
@@ -48,8 +51,9 @@
 
 	let data = $state<FormulaList | null>(null);
 	let error = $state<string | null>(null);
-	// The host's flai answered 501: its message, which says what it cannot do.
-	let tooOld = $state<string | null>(null);
+	// The host's flai answered 501: what it cannot do yet.
+	let tooOld = $state<FlaiNeed | null>(null);
+	const CANNOT: FlaiNeed = { what: 'list or run the formulas' };
 	// Each formula's fields as typed: its inputs by name, its epic, and Make it ready.
 	let values = $state<Record<string, Record<string, string>>>({});
 	let epics = $state<Record<string, string>>({});
@@ -69,7 +73,7 @@
 			const r = await api('/api/formulas');
 			const body = await r.json().catch(() => ({}));
 			if (r.status === 501) {
-				tooOld = body.error ?? r.statusText;
+				tooOld = needOf(body) ?? CANNOT;
 				return;
 			}
 			if (!r.ok) throw new Error(body.error ?? r.statusText);
@@ -113,7 +117,7 @@
 				return;
 			}
 			if (r.status === 501) {
-				tooOld = body.error ?? r.statusText;
+				tooOld = needOf(body) ?? CANNOT;
 				return;
 			}
 			refused[f.name] = {
@@ -145,13 +149,8 @@
 	</p>
 {/if}
 {#if tooOld}
-	<div
-		class="mt-4 rounded border border-warn bg-warn-soft p-3 text-sm text-warn"
-		role="status"
-		data-testid="formulas-too-old"
-	>
-		<p>This flai cannot list or run the formulas yet; upgrade flai on the host.</p>
-		<p class="mt-1 text-xs">{tooOld}</p>
+	<div class="mt-4" data-testid="formulas-too-old">
+		<UpgradeNotice need={tooOld} />
 	</div>
 {:else if data === null}
 	{#if !error}

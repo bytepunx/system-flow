@@ -9,6 +9,7 @@
 // S-1022: each block of the file in view posts its actions to /api/upgrade/block and shows the
 // file the answer gives, disabled while the host action is off, as the status says, or another
 // write runs; a said notice brings the merger's reply into the block.
+// S-1038: a flai too old for a template upgrade draws UpgradeNotice with Upgrade flai.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type { Listener } from '$lib/events';
@@ -622,12 +623,38 @@ describe('the Template upgrade page (S-1020)', () => {
 		});
 	});
 
-	it('says to upgrade flai on the host when it is too old', async () => {
-		api.mockImplementation(async () =>
-			answer(501, { error: 'flai 1.133.0 on the host is older than this dashboard' })
+	it('offers Upgrade flai when it is too old', async () => {
+		api.mockImplementation(async (url: string) =>
+			url === '/api/host'
+				? answer(200, { host_enabled: true })
+				: answer(501, {
+						error: 'This flai cannot run a template upgrade yet.',
+						needs_flai: {
+							what: 'run a template upgrade',
+							method: 'upgrade.status',
+							release: '1.134.0'
+						}
+					})
 		);
 		await show();
-		expect(text(one('upgrade-too-old'))).toContain('upgrade flai on the host');
+		const notice = one('upgrade-too-old')!.querySelector('[data-upgrade-notice]');
+		expect(text(notice!.querySelector('[data-testid="upgrade-need"]'))).toBe(
+			'This flai cannot run a template upgrade yet; flai 1.134.0 or newer can.'
+		);
+		expect(text(notice!.querySelector('[data-testid="action-button"]'))).toBe('Upgrade flai');
+		expect(document.body.textContent).not.toContain('upgrade flai on the host');
 		expect(one('upgrade-start')).toBeNull();
+	});
+
+	it('draws the host action gate in place of Upgrade flai while host is off', async () => {
+		api.mockImplementation(async (url: string) => {
+			if (url === '/api/host') return answer(200, { host_enabled: false });
+			if (url === '/api/settings') return answer(200, { here: false });
+			return answer(501, { error: 'flai 1.133.0 on the host is older than this dashboard' });
+		});
+		await show();
+		expect(text(one('upgrade-need'))).toBe('This flai cannot run a template upgrade yet.');
+		expect(one('action-off')).not.toBeNull();
+		expect(text(one('action-settings-off'))).toContain('flai serve enable settings');
 	});
 });

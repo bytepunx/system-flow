@@ -10,22 +10,25 @@
 	// With no job running, waiting, or failed and an image missing or stale, Make the images starts
 	// one the same way, so the page always offers a way to make them. A refusal is shown word for
 	// word; a 403 says the agent host action is off with the command that turns it on, and disables
-	// Retry; a 501 says to upgrade flai on the host in place of the page. A link to a job's card,
+	// Retry; a 501 draws UpgradeNotice in place of the page (S-1038). A link to a job's card,
 	// /ops/images#image-job-<id> as a story's agent gives it, scrolls to it once the jobs are drawn.
 	// A log path in a refusal or an error links the log page (S-0785).
 	import type { AgentImage, ImageJob as ImageJobRecord, ImageLog, ImagesState } from '$lib/images';
 	import { api } from '$lib/api';
+	import { needOf, type FlaiNeed } from '$lib/flaineed';
 	import { onMount, tick } from 'svelte';
 	import ImageJob from '$lib/components/ImageJob.svelte';
 	import LogText from '$lib/components/LogText.svelte';
+	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
 
 	// How often the page asks again while a job runs or waits; a job takes minutes.
 	const POLL_MS = 3000;
 
 	let data = $state<ImagesState | null>(null);
 	let error = $state<string | null>(null);
-	// The host's flai answered 501: its message, which says what it cannot do.
-	let tooOld = $state<string | null>(null);
+	// The host's flai answered 501: what it cannot do yet.
+	let tooOld = $state<FlaiNeed | null>(null);
+	const CANNOT: FlaiNeed = { what: 'show the agent images' };
 	// The agent host action was refused (403) on a retry: the action and the command that enables it.
 	let refused = $state<{ action: string; enable: string } | null>(null);
 	// flai's refusal or error for Make the images, word for word.
@@ -56,7 +59,7 @@
 			const r = await api('/api/images');
 			const body = await r.json().catch(() => ({}));
 			if (r.status === 501) {
-				tooOld = body.error ?? r.statusText;
+				tooOld = needOf(body) ?? CANNOT;
 				return;
 			}
 			if (!r.ok) throw new Error(body.error ?? r.statusText);
@@ -99,7 +102,7 @@
 			return;
 		}
 		if (r.status === 501) {
-			tooOld = body.error ?? r.statusText;
+			tooOld = needOf(body) ?? CANNOT;
 			return;
 		}
 		if (r.status === 403) refused = { action: body.action ?? 'agent', enable: body.enable ?? '' };
@@ -163,13 +166,8 @@
 	</p>
 {/if}
 {#if tooOld}
-	<div
-		class="mt-4 rounded border border-warn bg-warn-soft p-3 text-sm text-warn"
-		role="status"
-		data-testid="images-too-old"
-	>
-		<p>This flai cannot show the agent images yet; upgrade flai on the host.</p>
-		<p class="mt-1 text-xs">{tooOld}</p>
+	<div class="mt-4" data-testid="images-too-old">
+		<UpgradeNotice need={tooOld} />
 	</div>
 {:else if data === null}
 	{#if !error}

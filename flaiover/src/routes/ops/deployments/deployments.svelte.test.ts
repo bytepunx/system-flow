@@ -17,6 +17,7 @@
 // S-0921 (ADR-0357 §2): the page reads the deployments again when flai serve says a kluster job or
 // a checks run started, moved on, or ended, and reads each story's checks status for its row: once
 // as the row first shows, again on flai serve's word for that story, and while the run runs.
+// S-1038: a flai too old for the deployments draws UpgradeNotice with Upgrade flai.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type {
@@ -223,6 +224,7 @@ describe('Deployments page (S-0581)', () => {
 			if (path === '/api/kluster/deployments') return reads.length > 1 ? reads.shift()! : reads[0];
 			if (path === '/api/kluster') return status;
 			if (path === '/api/board') return board;
+			if (path === '/api/host') return answer({ host_enabled: true });
 			if (path.startsWith('/api/kluster/log?'))
 				return answer({ exists: true, offset: 0, next: 4, size: 4, text: 'log\n' });
 			if (path.startsWith('/api/items?')) return answer([]);
@@ -763,10 +765,29 @@ describe('Deployments page (S-0581)', () => {
 		expect(posts().map(([p]) => p)).toEqual(['/api/kluster/promote']);
 	});
 
-	it('says to upgrade a host flai older than kluster.deployments', async () => {
+	it('offers Upgrade flai to a host flai older than kluster.deployments', async () => {
+		reads = [
+			answer(
+				{
+					error: 'This flai cannot show the deployments yet.',
+					needs_flai: { what: 'show the deployments', method: 'kluster.deployments' }
+				},
+				501
+			)
+		];
+		await show();
+		const notice = q('deployments-too-old')!.querySelector('[data-upgrade-notice]')!;
+		expect(notice.querySelector('[data-testid="upgrade-need"]')!.textContent).toBe(
+			'This flai cannot show the deployments yet.'
+		);
+		expect(notice.querySelector('[data-testid="action-button"]')!.textContent).toBe('Upgrade flai');
+		expect(document.body.textContent).not.toContain('upgrade flai on the host');
+	});
+
+	it('says what it cannot do in its own words when the 501 names no need', async () => {
 		reads = [answer({ error: 'the host flai is too old to show the deployments' }, 501)];
 		await show();
-		expect(q('deployments-too-old')!.textContent).toContain('too old');
+		expect(q('upgrade-need')!.textContent).toBe('This flai cannot show the deployments yet.');
 	});
 
 	// S-0663: two stories in progress, one at its head and checked, one behind its head, beside one

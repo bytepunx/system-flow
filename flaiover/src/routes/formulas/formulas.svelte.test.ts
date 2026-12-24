@@ -3,7 +3,7 @@
 // placeholder, and required ones marked, and the formula files that do not load with why; Run
 // posts /api/formulas with the inputs typed, the epic, and Make it ready, and links the story and
 // tasks it made; a formula with a finding shows it and cannot be run; flai's refusal shows word for
-// word; a 501 says to upgrade flai.
+// word; a 501 draws UpgradeNotice with what this flai cannot do yet and Upgrade flai (S-1038).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 
@@ -120,6 +120,7 @@ describe('Formulas page (S-0984)', () => {
 		ran = answer(made);
 		api.mockReset();
 		api.mockImplementation(async (path: string, init?: RequestInit) => {
+			if (path === '/api/host') return answer({ host_enabled: true });
 			if (path !== '/api/formulas') throw new Error(`unexpected ${path}`);
 			return init?.method === 'POST' ? ran : read;
 		});
@@ -233,11 +234,29 @@ describe('Formulas page (S-0984)', () => {
 		expect(text(q('formula-refused-finding', f))).toBe('wip/kanban/stories/S-0990.md:3 r1: bad');
 	});
 
-	it('says to upgrade flai on the host when it is older than formula.list', async () => {
+	it('offers Upgrade flai when it is older than formula.list', async () => {
+		read = answer(
+			{
+				error: 'This flai cannot list or run the formulas yet.',
+				needs_flai: { what: 'list or run the formulas', method: 'formula.list', release: '1.120.0' }
+			},
+			501
+		);
+		await show();
+		const notice = q('formulas-too-old')!.querySelector('[data-upgrade-notice]');
+		expect(text(q('upgrade-need', notice!))).toBe(
+			'This flai cannot list or run the formulas yet; flai 1.120.0 or newer can.'
+		);
+		expect(qa('action-button', notice!).map(text)).toEqual(['Upgrade flai']);
+		expect(document.body.textContent).not.toContain('upgrade flai on the host');
+		expect(q('formula')).toBeNull();
+	});
+
+	it('says what it cannot do in its own words when the 501 names no need', async () => {
 		read = answer({ error: 'flai offers no method formula.list' }, 501);
 		await show();
-		expect(q('formulas-too-old')!.textContent).toContain('upgrade flai on the host');
-		expect(q('formula')).toBeNull();
+		expect(text(q('upgrade-need'))).toBe('This flai cannot list or run the formulas yet.');
+		expect(qa('action-button').map(text)).toEqual(['Upgrade flai']);
 	});
 
 	it('says when the project has no formula', async () => {

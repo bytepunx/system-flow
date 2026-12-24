@@ -11,7 +11,7 @@
 	// flai starts a merge, approves a file once none of its blocks is open, and continues the rebase
 	// once every file is (ADR-0400 §4). While no merge is open the page says so. With the rebase-merge
 	// host action off, as the status says or a write's 403 finds, the blocks' writes are disabled and
-	// a notice names the action and links the Features page; a 501 says to upgrade flai on the host.
+	// a notice names the action and links the Features page; a 501 draws UpgradeNotice (S-1038).
 	// The page follows flai serve's upgrade notices for its own story only, the merge listener of
 	// listen(): each reads the status again, and the file in view again when the notice names it or
 	// names no file. A reconnection, which the events stream tells as a change of the project, reads
@@ -21,7 +21,9 @@
 	import { onMount, untrack } from 'svelte';
 	import { api } from '$lib/api';
 	import { listen } from '$lib/events';
+	import { needOf, type FlaiNeed } from '$lib/flaineed';
 	import LogText from '$lib/components/LogText.svelte';
+	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
 	import UpgradeFile from '$lib/components/UpgradeFile.svelte';
 	import UpgradeRail from '$lib/components/UpgradeRail.svelte';
 	import {
@@ -39,8 +41,9 @@
 
 	let data = $state<MergeStatus | null>(null);
 	let error = $state<string | null>(null);
-	// The host's flai answered 501: its message, which says what it cannot do.
-	let tooOld = $state<string | null>(null);
+	// The host's flai answered 501: what it cannot do yet.
+	let tooOld = $state<FlaiNeed | null>(null);
+	const CANNOT: FlaiNeed = { what: "show a story's rebase merge" };
 	// A write was refused with 403: the host action and the command that enables it, as flai said.
 	let refused = $state<{ action: string; enable: string } | null>(null);
 	// Whether a block's write is under way, disabling every other block's.
@@ -77,7 +80,7 @@
 			const body = await r.json().catch(() => ({}));
 			if (n !== statusRead) return;
 			if (r.status === 501) {
-				tooOld = body.error ?? r.statusText;
+				tooOld = needOf(body) ?? CANNOT;
 				return;
 			}
 			if (!r.ok) throw new Error(body.error ?? r.statusText);
@@ -168,7 +171,7 @@
 				return;
 			}
 			if (r.status === 501) {
-				tooOld = got.error ?? r.statusText;
+				tooOld = needOf(got) ?? CANNOT;
 				return;
 			}
 			if (r.status === 403) {
@@ -228,13 +231,8 @@
 	</p>
 {/if}
 {#if tooOld}
-	<div
-		class="mt-4 rounded border border-warn bg-warn-soft p-3 text-sm text-warn"
-		role="status"
-		data-testid="merge-too-old"
-	>
-		<p>This flai cannot show a story's rebase merge yet; upgrade flai on the host.</p>
-		<p class="mt-1 text-xs">{tooOld}</p>
+	<div class="mt-4" data-testid="merge-too-old">
+		<UpgradeNotice need={tooOld} />
 	</div>
 {:else if data === null}
 	{#if !error}

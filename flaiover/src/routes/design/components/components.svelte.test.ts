@@ -2,7 +2,8 @@
 // the picked component from its dev server's harness in light, dark, or both at a chosen width,
 // sends it the theme and the component, sizes the frame from the harness, shows a harness error in
 // its place, starts a stopped dev server and shows a failed start's output, offers Turn on for
-// the host action, says to upgrade flai, and asks again every minute. S-0440: beside the frame,
+// the host action, draws UpgradeNotice for a flai too old (S-1038), and asks again every minute.
+// S-0440: beside the frame,
 // the props panel sends the component its props, a change as a props message, keeps them in the
 // URL, and shows a required prop without a value in the frame's place; the event log lists the
 // calls of its function props. S-0441: the frames are sent the tried tokens, the Design page's
@@ -379,12 +380,29 @@ describe('the components page (S-0439)', () => {
 		expect(q(`component-${BUTTON}`)).not.toBeNull();
 	});
 
-	it('says to upgrade flai on the host when it answers 501', async () => {
-		api.mockResolvedValue(
-			answer({ error: 'This flai cannot list the components; upgrade flai on the host.' }, 501)
+	it('offers Upgrade flai when it answers 501 with what it needs', async () => {
+		api.mockImplementation(async (url: string) =>
+			url === '/api/host'
+				? answer({ host_enabled: true })
+				: answer(
+						{
+							error: 'This flai cannot show the components yet.',
+							needs_flai: {
+								what: 'show the components',
+								method: 'components.list',
+								release: '1.60.0'
+							}
+						},
+						501
+					)
 		);
 		await show();
-		expect(q('components-too-old')!.textContent).toMatch(/upgrade flai on the host/);
+		const notice = q('components-too-old')!.querySelector('[data-upgrade-notice]')!;
+		expect(notice.querySelector('[data-testid="upgrade-need"]')!.textContent).toBe(
+			'This flai cannot show the components yet; flai 1.60.0 or newer can.'
+		);
+		expect(notice.querySelector('[data-testid="action-button"]')!.textContent).toBe('Upgrade flai');
+		expect(document.body.textContent).not.toContain('upgrade flai on the host');
 		expect(q('component-list')).toBeNull();
 	});
 

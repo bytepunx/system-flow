@@ -2,14 +2,15 @@
 // the live preview; tells a project with no token file so, with the command that writes one; and
 // reads it all again when a document changes, as the other pages follow theirs.
 // S-0383: in Edit mode the tokens change in place with the preview following before saving; Save
-// writes the edits into the token file through /api/design/tokens, and a refusal, a conflict, or a
-// flai too old to save is shown with the edits kept; Discard goes back to the saved tokens; leaving
-// with unsaved changes asks first.
+// writes the edits into the token file through /api/design/tokens, and a refusal or a conflict is
+// shown with the edits kept, and a flai too old to save draws UpgradeNotice (S-1038), the edits kept
+// too; Discard goes back to the saved tokens; leaving with unsaved changes asks first.
 // S-0441: the unsaved edits are kept in this browser per project, restored over the saved tokens
 // when the page loads again, and dropped on save and on discard.
 // S-0384: the page lists the open stories that propose a change to the design system, compares
 // the one chosen with the main branch's tokens, closes it when it leaves the list, and offers the
-// form that requests a change under an open epic.
+// form that requests a change under an open epic; a flai too old to list them draws UpgradeNotice
+// (S-1038).
 // S-0838 (I-0399): an epic is open by its lane's kind in the board's flow, not by its state's name.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -225,7 +226,15 @@ const CURRENT = RAW.replace(/,\s*"mono": \{[^}]*\}/, '');
 
 const PRIMARY = { colorSpace: 'srgb', components: [0.2, 0.4, 0.6], hex: '#336699' };
 const MONO = ['Fira Code', 'monospace'];
-const CANNOT_SAVE = 'This flai cannot save the token file yet; upgrade flai on the host.';
+const CANNOT_SAVE = 'This flai cannot save the token file yet.';
+/** The UpgradeNotice inside the element: its sentence and its action buttons' labels. */
+const noticeIn = (e: Element | null) => {
+	const n = e!.querySelector('[data-upgrade-notice]')!;
+	return {
+		need: n.querySelector('[data-testid="upgrade-need"]')!.textContent,
+		buttons: [...n.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent)
+	};
+};
 
 // Every test here mounts the whole page on flai's golden token set and renders its editors: up to
 // 3.2 s at a load of 25 to 60, nearly all in the page's own render, not the settles' timer turns,
@@ -265,6 +274,7 @@ describe('editing the design system on the design page (S-0383)', { timeout: 15_
 			if (url === guidanceUrl) return answer(guidanceDoc);
 			if (url === PROPOSALS || url === EPICS) return answer([]);
 			if (url === BOARD) return answer(baselineFlow);
+			if (url === '/api/host') return answer({ host_enabled: true });
 			if (url === '/api/design/tokens' && init?.method === 'PUT') {
 				const body = JSON.parse(String(init.body)) as Record<string, unknown>;
 				puts.push(body);
@@ -488,10 +498,14 @@ describe('editing the design system on the design page (S-0383)', { timeout: 15_
 		});
 	});
 
-	it('edits with the preview following when flai cannot read the token file, saying it cannot save', async () => {
+	it('edits with the preview following when flai cannot read the token file, offering Upgrade flai', async () => {
 		get = () => answer({ error: 'flai on the host is older than this dashboard' }, 501);
 		await edit();
-		expect(words(q('design-cannot-save'))).toBe(CANNOT_SAVE);
+		expect(noticeIn(q('design-cannot-save'))).toEqual({
+			need: CANNOT_SAVE,
+			buttons: ['Upgrade flai']
+		});
+		expect(document.body.textContent).not.toContain('upgrade flai on the host');
 		type('color.primary, light', '#336699');
 		await settle();
 		expect(preview().light).toContain('--ds-color-primary: #336699;');
@@ -500,14 +514,24 @@ describe('editing the design system on the design page (S-0383)', { timeout: 15_
 		expect(puts).toEqual([]);
 	});
 
-	it('keeps the edits and says it cannot save when the save answers 501', async () => {
-		put = () => answer({ error: 'flai on the host does not offer file.save' }, 501);
+	it('keeps the edits and offers Upgrade flai when the save answers 501 with what it needs', async () => {
+		put = () =>
+			answer(
+				{
+					error: 'This flai cannot save the token file yet.',
+					needs_flai: { what: 'save the token file', method: 'file.save', release: '1.40.0' }
+				},
+				501
+			);
 		await edit();
 		expect(q('design-cannot-save')).toBeNull();
 		type('color.primary, light', '#336699');
 		button('Save').click();
 		await settle();
-		expect(words(q('design-cannot-save'))).toBe(CANNOT_SAVE);
+		expect(noticeIn(q('design-cannot-save'))).toEqual({
+			need: 'This flai cannot save the token file yet; flai 1.40.0 or newer can.',
+			buttons: ['Upgrade flai']
+		});
 		expect(changedMarks()).toEqual(['edit-color.primary']);
 		expect(field('color.primary, light').value).toBe('#336699');
 		expect(button('Save').disabled).toBe(true);
@@ -720,6 +744,7 @@ describe('the proposals and the request for a change on the design page (S-0384)
 			if (url === PROPOSALS) return list();
 			if (url === EPICS) return answer(epicList);
 			if (url === BOARD) return answer(flow);
+			if (url === '/api/host') return answer({ host_enabled: true });
 			if (url.startsWith(STORY)) return story(decodeURIComponent(url.slice(STORY.length)));
 			return answer({ error: `unexpected ${url}` }, 404);
 		});
@@ -765,14 +790,24 @@ describe('the proposals and the request for a change on the design page (S-0384)
 		expect(q('propose-change')).not.toBeNull();
 	});
 
-	it("says the host's flai is too old to list the proposals when it answers 501", async () => {
+	it("offers Upgrade flai when the host's flai is too old to list the proposals", async () => {
 		await show();
-		list = () => answer({ error: 'flai on the host does not offer design.proposals' }, 501);
+		list = () =>
+			answer(
+				{
+					error: 'This flai cannot list the proposals yet.',
+					needs_flai: { what: 'list the proposals', method: 'design.proposals' }
+				},
+				501
+			);
 		followed.of.item();
 		await settle();
-		expect(words(q('proposals-cannot-list'))).toBe(
-			'This flai cannot list the proposals yet; upgrade flai on the host.'
+		const notice = q('proposals-cannot-list')!.querySelector('[data-upgrade-notice]')!;
+		expect(words(notice.querySelector('[data-testid="upgrade-need"]'))).toBe(
+			'This flai cannot list the proposals yet.'
 		);
+		expect(words(notice.querySelector('[data-testid="action-button"]'))).toBe('Upgrade flai');
+		expect(document.body.textContent).not.toContain('upgrade flai on the host');
 		expect(q('proposal-S-0390')).toBeNull();
 	});
 

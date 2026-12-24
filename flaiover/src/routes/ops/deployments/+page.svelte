@@ -50,6 +50,7 @@
 	} from '$lib/server/repo';
 	import type { SidebarEntry } from '$lib/pagesidebar.svelte';
 	import { api } from '$lib/api';
+	import { needOf, type FlaiNeed } from '$lib/flaineed';
 	import type { Flow } from '$lib/lanes';
 	import { isActive, isWaiting, kindOf, stateTitle } from '$lib/workflow';
 	import { localTime } from '$lib/localtime';
@@ -61,6 +62,7 @@
 	import LogFeed from '$lib/components/LogFeed.svelte';
 	import LogLink from '$lib/components/LogLink.svelte';
 	import LogText from '$lib/components/LogText.svelte';
+	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
 	import DeploySettings from '$lib/components/DeploySettings.svelte';
 	import DeploymentRow, { type ChecksStatus } from '$lib/components/DeploymentRow.svelte';
 
@@ -70,8 +72,9 @@
 
 	let data = $state<KlusterDeployments | null>(null);
 	let error = $state<string | null>(null);
-	// The host's flai answered 501: its message, which says what it cannot do.
-	let tooOld = $state<string | null>(null);
+	// The host's flai answered 501: what it cannot do yet.
+	let tooOld = $state<FlaiNeed | null>(null);
+	const CANNOT: FlaiNeed = { what: 'show the deployments' };
 	// The host action was refused (403) on a write.
 	let refused = $state(false);
 	// kluster.status, for the setup and whether the block names a deploy; null until read, or from a
@@ -259,7 +262,7 @@
 			const r = await api('/api/kluster/deployments');
 			const body = await r.json().catch(() => ({}));
 			if (r.status === 501) {
-				tooOld = body.error ?? r.statusText;
+				tooOld = needOf(body) ?? CANNOT;
 				return;
 			}
 			if (!r.ok) throw new Error(body.error ?? r.statusText);
@@ -343,7 +346,7 @@
 				picked = undefined;
 				return;
 			}
-			if (r.status === 501) tooOld = body.error ?? r.statusText;
+			if (r.status === 501) tooOld = needOf(body) ?? CANNOT;
 			else {
 				if (r.status === 403) refused = true;
 				actionError = body.error ?? r.statusText;
@@ -371,7 +374,7 @@
 				data = body as KlusterDeployments;
 				return;
 			}
-			if (r.status === 501) tooOld = body.error ?? r.statusText;
+			if (r.status === 501) tooOld = needOf(body) ?? CANNOT;
 			else {
 				if (r.status === 403) refused = true;
 				forwardSaid = { ...forwardSaid, [key]: body.error ?? r.statusText };
@@ -912,13 +915,8 @@
 	</p>
 {/if}
 {#if tooOld}
-	<div
-		class="mt-4 rounded border border-warn bg-warn-soft p-3 text-sm text-warn"
-		role="status"
-		data-testid="deployments-too-old"
-	>
-		<p>This flai cannot show the deployments yet; upgrade flai on the host.</p>
-		<p class="mt-1 text-xs">{tooOld}</p>
+	<div class="mt-4" data-testid="deployments-too-old">
+		<UpgradeNotice need={tooOld} />
 	</div>
 {:else if data === null}
 	{#if !error}
