@@ -435,7 +435,9 @@ func flowRefused(s *server, tool string, err error) *mcp.CallToolResult {
 // ThreadSummary is a thread without its entries.
 type ThreadSummary = inbox.ThreadSummary
 
-// ThreadDetail is a thread with its entries.
+// ThreadDetail is a thread with its entries. An entry of flai's own carries
+// its actions, the steps it offers the operator (ADR-0402 § 2), beside its
+// text, which a story's agent acts on and which holds no flai-actions block.
 type ThreadDetail struct {
 	ThreadSummary
 	Participants []string        `json:"participants"`

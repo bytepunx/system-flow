@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
@@ -251,6 +252,42 @@ func enabledActions(host Host, root string) map[string]bool {
 	}
 	for name := range DefinedActions(root) {
 		out[name] = host.enabled(name, root)
+	}
+	return out
+}
+
+// ServedAction is an action a thread entry carries as the host API serves it
+// (ADR-0402 § 1): the action as flai wrote it, with the host action its
+// method needs, "" for one no host action gates, and whether the operator has
+// that on for the project, so that the dashboard can say why a button is off.
+// Neither is written into the thread: both are read when it is served.
+type ServedAction struct {
+	actions.Action
+	HostAction string `json:"host_action"`
+	Enabled    bool   `json:"enabled"`
+}
+
+// ServedEntry is a thread entry as threads.list serves it: the entry, with its
+// actions as ServedAction.
+type ServedEntry struct {
+	threads.Entry
+	Actions []ServedAction `json:"actions,omitempty"`
+}
+
+// servedEntries are entries with each action served for the project at root:
+// its host action as its method's spec names it, and whether host has it on.
+// An action whose method is not a write the dashboard may call is served
+// disabled, with no host action.
+func servedEntries(host Host, root string, entries []threads.Entry) []ServedEntry {
+	out := make([]ServedEntry, 0, len(entries))
+	for _, e := range entries {
+		se := ServedEntry{Entry: e}
+		for _, a := range e.Actions {
+			action, write := writeAction(a.Method)
+			se.Actions = append(se.Actions, ServedAction{Action: a, HostAction: action,
+				Enabled: write && (action == "" || host.enabled(action, root))})
+		}
+		out = append(out, se)
 	}
 	return out
 }
@@ -661,7 +698,9 @@ func MethodsFor(version string, now func() time.Time, host Host) map[string]chan
 			out := []map[string]any{}
 			for _, th := range list {
 				if in.All || th.Open() {
-					out = append(out, threads.View(repo, th))
+					v := threads.View(repo, th)
+					v["entries"] = servedEntries(host, p.Root, th.Entries())
+					out = append(out, v)
 				}
 			}
 			return out, nil

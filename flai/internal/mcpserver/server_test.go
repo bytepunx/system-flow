@@ -17,6 +17,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
 	"github.com/bytepunx/system-flow/flai/internal/forge"
 	"github.com/bytepunx/system-flow/flai/internal/guard"
@@ -1687,6 +1688,39 @@ func TestAThreadReplyRecommendsCitingASource(t *testing.T) {
 	}
 	if logged != 0 {
 		t.Errorf("a story's agent's reply was logged %d times; only the orchestrator's is", logged)
+	}
+}
+
+// S-1031 criterion 3, ADR-0402 § 2: thread_get returns the actions an entry
+// of flai's own carries, and the entry's words, which a story's agent acts on,
+// as flai wrote them, without the flai-actions block.
+func TestThreadGetReturnsAnEntrysActionsBesideItsWords(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	words := "Your branch conflicts with main. Settle each file, git add it, and run flai stream sync, or git rebase --abort."
+	th, err := threads.New(f.repo, threads.NewOptions{Title: "Sent back", On: f.story.ID, Author: "flai", Text: words,
+		Actions: []actions.Action{actions.RebaseAndResolve(f.story.ID)}, Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, failed := f.call(t, "thread_get", map[string]any{"id": th.ID})
+	if failed != "" {
+		t.Fatal(failed)
+	}
+	entries := out["entry_list"].([]any)
+	e := entries[0].(map[string]any)
+	if e["text"] != words || strings.Contains(e["text"].(string), "flai-actions") {
+		t.Errorf("the entry's words: %q", e["text"])
+	}
+	as, _ := e["actions"].([]any)
+	if len(as) != 1 {
+		t.Fatalf("actions: %v", e)
+	}
+	a := as[0].(map[string]any)
+	params, _ := a["params"].(map[string]any)
+	follow, _ := a["follow"].(map[string]any)
+	if a["method"] != "accept.resolve" || a["label"] != "Rebase and resolve" || params["id"] != f.story.ID || follow["kind"] != "resolve" || follow["story"] != f.story.ID {
+		t.Errorf("action: %v", a)
 	}
 }
 

@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
@@ -681,6 +682,69 @@ func TestThreadsList(t *testing.T) {
 	_ = call(t, p, "threads.list", `{"on":"S-1"}`, &list)
 	if len(list) != 1 {
 		t.Errorf("threads on the story in short padding: %+v", list)
+	}
+}
+
+// S-1031 criterion 3, ADR-0402 § 1: threads.list serves each action a flai
+// entry carries with the host action its method needs and whether the
+// operator has it on for the project, which the thread's file does not hold;
+// the entry's text is served as written, without its flai-actions block.
+func TestThreadsListServesEachActionWithItsHostAction(t *testing.T) {
+	p := harbour(t)
+	repo, err := workitem.Open(p.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	deploy := actions.Action{Method: "kluster.deploy", Params: map[string]any{"id": "S-0001"}, Label: "Deploy", Follow: actions.Follow{Kind: actions.FollowKluster, Story: "S-0001"}}
+	th, err := threads.New(repo, threads.NewOptions{On: "S-0001", Title: "Sent back", Author: "flai", Text: "S-0001 conflicts with main.",
+		Actions: []actions.Action{actions.RebaseAndResolve("S-0001"), deploy}, Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(th.Path); strings.Contains(string(data), "host_action") || strings.Contains(string(data), `"enabled"`) {
+		t.Errorf("the thread's file holds what is only served:\n%s", data)
+	}
+	for on, want := range map[bool][2]bool{false: {true, false}, true: {true, true}} {
+		m := MethodsFor("test", func() time.Time { return t0.Add(time.Hour) }, Host{Enabled: func(action, root string) bool { return on && action == ActionKluster && root == p.Root }})
+		res, rerr := m["threads.list"](context.Background(), p, json.RawMessage(`{"on":"S-0001"}`))
+		if rerr != nil {
+			t.Fatal(rerr)
+		}
+		data, _ := json.Marshal(res)
+		type servedAction struct {
+			Method     string         `json:"method"`
+			Label      string         `json:"label"`
+			Params     map[string]any `json:"params"`
+			Follow     actions.Follow `json:"follow"`
+			HostAction string         `json:"host_action"`
+			Enabled    *bool          `json:"enabled"`
+		}
+		type entry struct {
+			Text    string
+			Actions []servedAction
+		}
+		type thread struct {
+			ID      string
+			Entries []entry
+		}
+		var list []thread
+		if err := json.Unmarshal(data, &list); err != nil {
+			t.Fatal(err)
+		}
+		i := slices.IndexFunc(list, func(x thread) bool { return x.ID == th.ID })
+		if i < 0 || len(list[i].Entries) != 1 {
+			t.Fatalf("kluster on %v: %s", on, data)
+		}
+		e := list[i].Entries[0]
+		if e.Text != "S-0001 conflicts with main." {
+			t.Errorf("the entry's text: %q", e.Text)
+		}
+		as := e.Actions
+		if len(as) != 2 || as[0].Method != "accept.resolve" || as[0].Label != "Rebase and resolve" || as[0].Params["id"] != "S-0001" ||
+			as[0].Follow.Kind != actions.FollowResolve || as[0].HostAction != "" || as[0].Enabled == nil || *as[0].Enabled != want[0] ||
+			as[1].Method != "kluster.deploy" || as[1].HostAction != ActionKluster || as[1].Enabled == nil || *as[1].Enabled != want[1] {
+			t.Errorf("kluster on %v: %s", on, data)
+		}
 	}
 }
 

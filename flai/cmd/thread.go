@@ -387,6 +387,11 @@ func newThreadShowCmd(a *app) *cobra.Command {
 					mark = " (recommendation)"
 				}
 				fmt.Fprintf(a.out, "\n%s %s%s\n%s\n", e.At, e.Author, mark, e.Text)
+				// the steps the entry offers the operator, which the
+				// dashboard draws as buttons (ADR-0402 § 2)
+				for _, act := range e.Actions {
+					fmt.Fprintf(a.out, "  action: %s (%s)\n", act.Label, act.Method)
+				}
 			}
 			return nil
 		},

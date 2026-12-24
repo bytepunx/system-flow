@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -163,6 +164,41 @@ func TestAThreadIsOpenedForTheOperatorAlone(t *testing.T) {
 		if len(es) != 1 || strings.Contains(es[0].Text, mark) != want || th.OpenedForOperatorAlone() != want {
 			t.Errorf("%s: opened for the operator alone %v, want %v:\n%s", id, th.OpenedForOperatorAlone(), want, th.Body)
 		}
+	}
+}
+
+// S-1031 criterion 3, ADR-0402 § 2: flai thread show prints each action an
+// entry of flai's own carries, its label and its method, after the entry's
+// text, and --json carries them as actions.
+func TestActionThreadShowPrintsEachActionsLabelAndMethod(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := threads.New(repo, threads.NewOptions{On: "system-flow.yaml", Title: "Sent back", Author: "flai", Text: "S-0001 conflicts with main.",
+		Actions: []actions.Action{actions.RebaseAndResolve("S-0001")}, Now: time.Date(2026, 9, 15, 21, 0, 0, 0, time.UTC)}); err != nil {
+		t.Fatal(err)
+	}
+	out, errOut, code := runIn(t, root, "thread", "show", "TH-0001")
+	if code != 0 || !strings.Contains(out, "S-0001 conflicts with main.\n  action: Rebase and resolve (accept.resolve)\n") || strings.Contains(out, "flai-actions") {
+		t.Errorf("show: %d %s\n%s", code, errOut, out)
+	}
+	out, errOut, code = runIn(t, root, "thread", "show", "TH-0001", "--json")
+	var got struct {
+		Entries []struct {
+			Text    string           `json:"text"`
+			Actions []actions.Action `json:"actions"`
+		} `json:"entries"`
+	}
+	if err := json.Unmarshal([]byte(out), &got); code != 0 || err != nil {
+		t.Fatalf("show --json: %d %v %s\n%s", code, err, errOut, out)
+	}
+	if len(got.Entries) != 1 || len(got.Entries[0].Actions) != 1 || got.Entries[0].Actions[0].Method != "accept.resolve" ||
+		got.Entries[0].Actions[0].Label != "Rebase and resolve" || got.Entries[0].Text != "S-0001 conflicts with main." {
+		t.Errorf("show --json: %s", out)
 	}
 }
 
