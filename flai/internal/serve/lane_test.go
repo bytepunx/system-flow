@@ -463,6 +463,43 @@ func TestAPreflightFindingHoldsTheLaneWithOneThreadUntilMainIsClean(t *testing.T
 	}
 }
 
+// S-1034 criteria 1, 6, and 7, ADR-0402: the lane's hold thread on files the
+// operator fixes carries no button; one whose findings may be the installed
+// flai's carries Publish and Upgrade flai, and names neither command for the
+// operator to type.
+func TestTheLanesHoldThreadCarriesPublishAndUpgradeWhenFlaiMayBeBehind(t *testing.T) {
+	t.Parallel()
+	lab := newLaneLab(t, true)
+	lab.laneApprove(lab.story, "alex", time.Now())
+	lab.dirty.Store(true)
+	lab.laneLook()
+	all := lab.laneHoldThreads()
+	if len(all) != 1 {
+		t.Fatalf("threads on the manifest = %+v, want the lane's hold thread", all)
+	}
+	if acts := all[0].Entries()[0].Actions; len(acts) != 0 {
+		t.Errorf("the lane's thread on files the operator fixes carries %+v, want no button", acts)
+	}
+
+	behind := behindHold().FlaiBehind
+	other := newLaneLab(t, true)
+	other.laneApprove(other.story, "alex", time.Now())
+	other.pass.lane.preflight = func(context.Context, *workitem.Repo) (mergequeue.PreflightReport, error) {
+		return mergequeue.PreflightReport{Findings: laneFindings, Behind: behind}, nil
+	}
+	other.laneLook()
+	all = other.laneHoldThreads()
+	if len(all) != 1 || all[0].Title != laneHoldTitle {
+		t.Fatalf("threads on the manifest = %+v, want the lane's hold thread:\n%s", all, other.logs.String())
+	}
+	opening := all[0].Entries()[0]
+	if !strings.Contains(opening.Text, "These findings may be the installed flai's") || !strings.Contains(opening.Text, "The lane pulls no approved story into it until then") {
+		t.Errorf("the lane's thread does not say its flai may be behind main, in the lane's words:\n%s", opening.Text)
+	}
+	holdNoCommand(t, opening.Text)
+	holdBehindActions(t, opening.Actions)
+}
+
 // ADR-0394 choice 10: a project whose workflow has no lane pulls nothing,
 // reads no queue, and runs no preflight.
 func TestAProjectWithNoLanePullsNothing(t *testing.T) {

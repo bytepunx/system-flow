@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/mdlint"
@@ -738,6 +739,9 @@ func TestAPreflightHoldIsJournalledOnceWithOneThreadToTheOperatorResolvedWhenItC
 			t.Errorf("the thread does not say %q:\n%s", want, body)
 		}
 	}
+	if acts := th.Entries()[0].Actions; len(acts) != 0 {
+		t.Errorf("the thread on files the operator fixes carries %+v, want no button", acts)
+	}
 	if got := lab.state().Preflight; got == nil || got.Thread != th.ID {
 		t.Fatalf("the hold = %+v, want its thread %s recorded", got, th.ID)
 	}
@@ -1309,7 +1313,7 @@ func TestAHoldWhoseFlaiIsBehindMainNamesTheInstalledFlaiAndTheRemedy(t *testing.
 		"The installed flai, flai `1.99.0`, built from commit `4d5e6f7a8b9c`, lacks 3 of main's commits under `flai/` since that commit; the newest flai release in main is `1.99.0`.",
 		"did not settle them: `the manifest names no flai.command,",
 		"Leave these files as they are, unless you see they are wrong",
-		"Publish the release with `flai release --pending` and install it with `flai host upgrade`.",
+		"**Publish** releases what is accepted and not yet released, and **Upgrade flai** then installs the newest release on the host",
 		"the first look after the install that finds main clean clears the hold, resolves this thread"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the thread does not say %q:\n%s", want, body)
@@ -1318,8 +1322,75 @@ func TestAHoldWhoseFlaiIsBehindMainNamesTheInstalledFlaiAndTheRemedy(t *testing.
 	if strings.Contains(body, "Fix them in the main checkout") {
 		t.Errorf("the thread asks the operator to fix files that may be right:\n%s", body)
 	}
+	opening := all[0].Entries()[0]
+	holdNoCommand(t, opening.Text)
+	holdBehindActions(t, opening.Actions)
 	if got := lab.entries(); len(got) != 1 || !strings.Contains(got[0].Detail, "; the running flai may be behind main: flai 1.99.0, built from commit 4d5e6f7, lacks 3 commits") {
 		t.Fatalf("journal = %+v, want the hold with its cause", got)
+	}
+}
+
+// holdNoCommand fails t when text, a hold thread's words to the operator,
+// tells them to type the release or the install, which its buttons do
+// (ADR-0402 § 3).
+func holdNoCommand(t *testing.T, text string) {
+	t.Helper()
+	for _, cmd := range []string{"flai release --pending", "flai host upgrade", "flai test", "flai queue"} {
+		if strings.Contains(text, cmd) {
+			t.Errorf("the thread names the command %q for the operator to type:\n%s", cmd, text)
+		}
+	}
+}
+
+// holdBehindActions fails t unless acts, the buttons of a hold thread whose
+// flai may be behind main, are Publish, then Upgrade flai to the newest
+// release, each asked first.
+func holdBehindActions(t *testing.T, acts []actions.Action) {
+	t.Helper()
+	if len(acts) != 2 {
+		t.Fatalf("the thread carries %d actions, want Publish and Upgrade flai: %+v", len(acts), acts)
+	}
+	if p := acts[0]; p.Method != "publish.run" || len(p.Params) != 0 || p.Label != "Publish" || p.Follow.Kind != actions.FollowRun || p.Confirm == "" {
+		t.Errorf("the first action is %+v, want publish.run with no params, labelled Publish, asked first and followed as a run", p)
+	}
+	if u := acts[1]; u.Method != "host.upgrade" || len(u.Params) != 0 || u.Label != "Upgrade flai" || u.Follow.Kind != actions.FollowUpgrade ||
+		!strings.Contains(u.Confirm, "the newest release") {
+		t.Errorf("the second action is %+v, want host.upgrade with no version, to the newest release, labelled Upgrade flai, asked first and followed as an upgrade", u)
+	}
+}
+
+// S-1034 criteria 1, 6, and 7, ADR-0402: the thread on a hold whose finding
+// is a tier failing on the main checkout's uncommitted files with no file
+// named carries Run the tier, test.run of that tier in the main checkout,
+// once for the tier, beside no button for a finding that names its file, and
+// names no command for the operator to type.
+func TestAHoldOnATierThatNamesNoFileCarriesRunTheTier(t *testing.T) {
+	lab := newQueueLab(t)
+	hold := &mergequeue.PreflightHold{Since: time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), Main: "0123456789abcdef", Findings: []verify.FileFinding{
+		{Tier: "gateway", Checkout: verify.CheckoutMain, Message: "the gateway tier fails on the main checkout's uncommitted files, and its output names no file"},
+		{Tier: "gateway", Checkout: verify.CheckoutMain, Message: "the gateway tier fails again"},
+		{Tier: "markdown", Checkout: verify.CheckoutMain, Path: "design/a.md", Line: 3, Rule: "MD051", Message: "Link fragments should be valid"},
+	}}
+	lab.pass.run = func(_ context.Context, _ mergequeue.Deps, repo *workitem.Repo) (bool, error) {
+		_, err := mergequeue.Update(repo.CacheDir(), func(s *mergequeue.State) error {
+			s.Preflight = hold
+			return nil
+		})
+		return false, err
+	}
+	lab.look()
+	all := lab.holdThreads()
+	if len(all) != 1 {
+		t.Fatalf("threads on the manifest = %+v, want one:\n%s", all, lab.logs.String())
+	}
+	opening := all[0].Entries()[0]
+	holdNoCommand(t, opening.Text)
+	if len(opening.Actions) != 1 {
+		t.Fatalf("the thread carries %+v, want Run the tier alone, once for the gateway tier", opening.Actions)
+	}
+	a := opening.Actions[0]
+	if a.Method != "test.run" || a.Params["tier"] != "gateway" || len(a.Params) != 1 || a.Label != "Run the tier" || a.Follow.Kind != actions.FollowRun {
+		t.Errorf("the thread's action is %+v, want test.run of the gateway tier in the main checkout, followed as a run", a)
 	}
 }
 

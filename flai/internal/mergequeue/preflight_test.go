@@ -326,6 +326,30 @@ func TestHeldLintKeepsFindingsWithNoFileOrUnderWip(t *testing.T) {
 	}
 }
 
+// ADR-0402: a failing tier whose output names no file is a finding naming
+// the tier alone, whose words say what happened and name no command for the
+// operator to type; a tier that names a file gets no such finding.
+func TestATierThatNamesNoFileIsAFindingNamingNoCommand(t *testing.T) {
+	res := verify.Result{Tiers: []verify.TierResult{
+		{Name: "gateway", State: verify.Failed},
+		{Name: "markdown", State: verify.Failed, Findings: []verify.Finding{{Name: "markdown", Path: "a.md", Line: 2, Message: "broken"}}},
+		{Name: "unit", State: verify.Passed},
+	}}
+	got := unfixedFindings(t.TempDir(), res)
+	var none []verify.FileFinding
+	for _, f := range got {
+		if f.Path == "" {
+			none = append(none, f)
+		}
+	}
+	if len(none) != 1 || none[0].Tier != "gateway" || none[0].Checkout != verify.CheckoutMain {
+		t.Fatalf("findings with no file %+v, want one of the gateway tier, in the main checkout, among %+v", none, got)
+	}
+	if msg := none[0].Message; strings.Contains(msg, "flai ") || !strings.Contains(msg, "gateway tier fails on the main checkout's uncommitted files") {
+		t.Errorf("message %q, want what happened, with no command to type", msg)
+	}
+}
+
 // A preflight that cannot read the main checkout's uncommitted files is an
 // error saying what it could not do.
 func TestAPreflightThatCannotRunIsAnError(t *testing.T) {

@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
@@ -729,7 +730,37 @@ func openHoldThread(repo *workitem.Repo, w holdWords, hold *mergequeue.Preflight
 	if len(open) > 0 {
 		return open[0], nil
 	}
-	return threads.New(repo, threads.NewOptions{Title: w.title, On: manifest.File, Author: queueAuthor, Text: w.text(hold), Now: now})
+	return threads.New(repo, threads.NewOptions{Title: w.title, On: manifest.File, Author: queueAuthor, Text: w.text(hold), Now: now, Actions: holdActions(hold)})
+}
+
+// holdActions are the buttons the thread to the operator for hold carries
+// (ADR-0402): Publish and Upgrade flai when its findings may be the installed
+// flai's (holdWords.behind), and Run the tier for each tier whose failure on
+// the main checkout's uncommitted files names no file, which only a run of
+// the tier there shows. A hold on files the operator fixes carries none.
+func holdActions(hold *mergequeue.PreflightHold) []actions.Action {
+	var out []actions.Action
+	if hold.FlaiBehind != nil {
+		out = append(out, actions.Publish(), upgradeToNewest())
+	}
+	var tiers []string
+	for _, f := range hold.Findings {
+		if f.Path == "" && f.Tier != "" && f.Tier != mergequeue.PreflightCheckTier && !slices.Contains(tiers, f.Tier) {
+			tiers = append(tiers, f.Tier)
+			out = append(out, actions.RunTier(f.Tier))
+		}
+	}
+	return out
+}
+
+// upgradeToNewest is Upgrade flai to the newest release, whichever it is once
+// Publish has run: host.upgrade with no version, which installs the newest,
+// asked first since the host restarts.
+func upgradeToNewest() actions.Action {
+	a := actions.UpgradeFlai("")
+	a.Params = map[string]any{}
+	a.Confirm = "Upgrade flai on the host to the newest release? flai restarts, and the dashboard reconnects once it is back."
+	return a
 }
 
 // openHoldThreads are the open threads flai serve opened on the manifest for
@@ -822,7 +853,9 @@ func (w holdWords) text(hold *mergequeue.PreflightHold) string {
 // flai's rather than the files', as b finds it: the installed flai, how many
 // of main's commits under the flai sub-project it lacks and since what, the
 // newest flai release, and why checking main again did not settle them;
-// then the remedy, and that the hold clears on its own after it (ADR-0311).
+// then the remedy, through the buttons holdActions carries, Publish and
+// Upgrade flai, naming no command to type (ADR-0402), and that the hold
+// clears on its own after it (ADR-0311).
 func (w holdWords) behind(b *mergequeue.FlaiBehind) string {
 	installed := "flai " + codeSpan(spanText(b.Running))
 	if b.Commit != "" {
@@ -853,7 +886,7 @@ func (w holdWords) behind(b *mergequeue.FlaiBehind) string {
 	}
 	s.WriteString(". Checking main again with a flai built from main did not settle them: " + codeSpan(spanText(b.Why)) + "\n\n")
 	fmt.Fprintf(&s, "Leave these files as they are, unless you see they are wrong: the %s changes none of them. ", w.subject)
-	s.WriteString("Publish the release with `flai release --pending` and install it with `flai host upgrade`. ")
+	s.WriteString("A flai released from main and installed on the host settles them: **Publish** releases what is accepted and not yet released, and **Upgrade flai** then installs the newest release on the host; the dashboard asks before each. ")
 	fmt.Fprintf(&s, "The %s %s until then. It looks again as the main checkout changes and as main's head moves, ", w.subject, w.stops)
 	fmt.Fprintf(&s, "and the first look after the install that finds main clean clears the hold, resolves this thread, and %s.", w.resumes)
 	return s.String()

@@ -241,14 +241,16 @@ func confirmLint(ctx context.Context, r execx.Runner, repo *workitem.Repo, paths
 // unfixedFindings are the findings of res's failing tiers, run in the
 // checkout at root, to be corrected in the main checkout, with one naming
 // the tier alone for a failing tier that gives none, so that a failure
-// whose output names no file still holds the queue.
+// whose output names no file still holds the queue. Its words say what
+// happened and name no command: the hold's thread carries the button that
+// runs the tier in the main checkout (ADR-0402).
 func unfixedFindings(root string, res verify.Result) []verify.FileFinding {
 	got := verify.FileFindings(root, verify.CheckoutMain, "", res)
 	for _, t := range res.Tiers {
 		if t.State != verify.Failed || slices.ContainsFunc(got, func(f verify.FileFinding) bool { return f.Tier == t.Name }) {
 			continue
 		}
-		got = append(got, verify.FileFinding{Tier: t.Name, Checkout: verify.CheckoutMain, Message: "the " + t.Name + " tier fails on the main checkout's uncommitted files and names no file; run flai test on them in the main checkout"})
+		got = append(got, verify.FileFinding{Tier: t.Name, Checkout: verify.CheckoutMain, Message: "the " + t.Name + " tier fails on the main checkout's uncommitted files, and its output names no file"})
 	}
 	return got
 }
