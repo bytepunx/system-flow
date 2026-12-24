@@ -539,12 +539,18 @@ func actionsData(acts []actions.Action) any {
 
 // serveActions are acts as the host API serves them for the project at root
 // (ADR-0402 § 1): each with the host action its method's spec names, and
-// whether host has it on; an action whose method is not a write the
-// dashboard may call is served disabled, with no host action.
+// whether host has it on; a method whose spec names none but needs one in
+// some projects, as accept.run needs forge under pull-request acceptance, is
+// served with the one it needs at root. An action whose method is not a
+// write the dashboard may call is served disabled, with no host action.
 func serveActions(host Host, root string, acts []actions.Action) []ServedAction {
 	out := make([]ServedAction, 0, len(acts))
 	for _, a := range acts {
-		action, write := writeAction(a.Method)
+		sp, write := writeSpec(a.Method)
+		action := sp.action
+		if write && action == "" && sp.needs != nil {
+			action = sp.needs(channel.Project{Root: root})
+		}
 		out = append(out, ServedAction{Action: a, HostAction: action,
 			Enabled: write && (action == "" || host.enabled(action, root))})
 	}

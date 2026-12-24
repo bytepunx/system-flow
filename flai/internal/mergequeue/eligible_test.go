@@ -1389,8 +1389,19 @@ func TestUnderTheLaneTheQueueTakesTheStoriesInReviewAndBuildsNoBatch(t *testing.
 	if q.Window != nil {
 		t.Errorf("window %+v, want none: the lane builds no batch", q.Window)
 	}
+	// B100: the approvals no_batch names come with it, one per story not
+	// approved yet.
+	var unapproved []actions.Action
+	for _, e := range q.Eligible {
+		if !e.Enqueued {
+			unapproved = append(unapproved, actions.Enqueue(e.Story))
+		}
+	}
+	if len(unapproved) == 0 || !reflect.DeepEqual(q.NoBatchActions, unapproved) {
+		t.Errorf("no batch actions %+v, want %+v", q.NoBatchActions, unapproved)
+	}
 	data, err := json.Marshal(q)
-	if err != nil || !strings.Contains(string(data), `"lane":"validating","no_batch":"the workflow has the validating lane validating`) {
+	if err != nil || !strings.Contains(string(data), `"lane":"validating","no_batch":"the workflow has the validating lane validating`) || !strings.Contains(string(data), `"no_batch_actions":[{"method":"queue.add"`) {
 		t.Errorf("as JSON: %v\n%s", err, data)
 	}
 }

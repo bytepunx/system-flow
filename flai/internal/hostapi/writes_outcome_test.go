@@ -345,3 +345,26 @@ func TestTurnOnServedRefusalServesTheActionsOfStructData(t *testing.T) {
 		}
 	}
 }
+
+// ADR-0402 § 1: an Accept is served with the host action its acceptance
+// needs in the project, none under local acceptance and forge under
+// pull-request acceptance, so that the dashboard draws it off while forge is.
+func TestServeActionsGivesAcceptTheForgeUnderPullRequestAcceptance(t *testing.T) {
+	p := withDocs(t)
+	host := Host{Enabled: func(string, string) bool { return false }}
+	accept := []actions.Action{actions.Accept("S-0001")}
+	if got := serveActions(host, p.Root, accept); got[0].HostAction != "" || !got[0].Enabled {
+		t.Errorf("under local acceptance: %+v, want no host action, enabled", got[0])
+	}
+	m := filepath.Join(p.Root, "system-flow.yaml")
+	data, err := os.ReadFile(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(m, append(data, "acceptance:\n  mode: pull-request\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := serveActions(host, p.Root, accept); got[0].HostAction != ActionForge || got[0].Enabled {
+		t.Errorf("under pull-request acceptance with forge off: %+v, want forge, disabled", got[0])
+	}
+}

@@ -82,6 +82,9 @@ type Queue struct {
 	// lane, and it has no Window.
 	Lane    string `json:"lane,omitempty"`
 	NoBatch string `json:"no_batch,omitempty"`
+	// NoBatchActions are the approvals NoBatch names as actions, the
+	// enqueue of each eligible story not approved yet (NoBatchActions).
+	NoBatchActions []actions.Action `json:"no_batch_actions,omitempty"`
 	// Eligible are the stories the queue would batch, or with the lane
 	// would let the lane pull once approved, by when they last entered
 	// review, oldest first, then by ID.
@@ -218,7 +221,8 @@ func NoBatchInLane(lane workflow.Lane) string {
 	return fmt.Sprintf("the workflow has the validating lane %s: flai serve pulls each approved story from %s into it, in the order they were approved, verifies it there over main, and lands it, so the merge queue builds no batch, and the merge-queue host action, merge_queue.batch_max, and merge_queue.coalesce have no effect; approve a story in %s with flai queue add (ADR-0394 §5)", lane.State, lane.Approve, lane.Approve)
 }
 
-// NoBatchActions are the approvals NoBatchInLane names as actions, for q, a
+// NoBatchActions are the approvals NoBatchInLane names as actions, which the
+// queue's answer carries beside NoBatch, for q, a
 // queue with the validating lane: the enqueue of each story eligible and not
 // approved yet; none without the lane.
 func NoBatchActions(q Queue) []actions.Action {
@@ -413,6 +417,7 @@ func ComputeWith(r execx.Runner, repo *workitem.Repo, now time.Time, act Actions
 		}
 	}
 	q.Window = filling(repo, q, g, now)
+	q.NoBatchActions = NoBatchActions(q)
 	return q, nil
 }
 
