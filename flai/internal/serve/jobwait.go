@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
@@ -18,9 +19,10 @@ import (
 // or a checks run, and its record says what it waits on and since when
 // (closeout.JobWait). Once a running job of the verify pass has waited past
 // jobWaitLimit, the pass opens a thread on the job's story, for the operator
-// alone, naming what the job waits on and what the operator can do, rather
-// than let it wait without a word; it resolves the thread once the job no
-// longer waits on that, or ended.
+// alone, naming what the job waits on and what the operator can do, with
+// the write whose run it waits on as a button (ADR-0402), rather than let it
+// wait without a word; it resolves the thread once the job no longer waits
+// on that, or ended.
 
 const (
 	// jobWaitLimit is how long a job waits on another before it is reported.
@@ -100,7 +102,7 @@ func (p *verifyPass) watchWaits(now time.Time) {
 			continue
 		}
 		th, err := threads.NewByFlai(repo, threads.NewOptions{Title: sendback.JobWaitTitle(j.Story, waitingJobName(j.Kind), j.ID), On: j.Story,
-			Author: jobWaitAuthor, Text: p.waitText(j, now), Now: now, OperatorOnly: true})
+			Author: jobWaitAuthor, Text: p.waitText(j, now), Now: now, OperatorOnly: true, Actions: waitActions(*j.WaitsOn)})
 		if err != nil {
 			p.o.Logger.Warn("job wait not reported", "component", "serve", "root", p.e.Root, "story", j.Story, "job_id", j.ID, "err", err.Error())
 			continue
@@ -175,7 +177,9 @@ func (p *verifyPass) waitEnded(repo *workitem.Repo, story, id string, j closeout
 
 // waitText is what the thread of job j's wait says at now: the job, what it
 // waits on and for how long, why it may not end, and what the operator can
-// do.
+// do, naming the button waitActions gives, where the dashboard shows the
+// kluster pass's record, and no command to type: the thread is the
+// operator's alone (ADR-0402 § 3).
 func (p *verifyPass) waitText(j closeout.Job, now time.Time) string {
 	w := *j.WaitsOn
 	job := fmt.Sprintf("%s's %s %s", j.Story, waitingJobName(j.Kind), j.ID)
@@ -190,14 +194,34 @@ func (p *verifyPass) waitText(j closeout.Job, now time.Time) string {
 	fmt.Fprintf(&b, "%s has waited %s on another job: %s. flai serve reports a job that waits past %s.\n\n",
 		job, timeoutText(now.Sub(w.Since).Truncate(time.Minute)), w.Describe(), timeoutText(jobWaitLimit))
 	fmt.Fprintf(&b, "It may not end soon: %s\n\nWhat you can do:\n\n", why)
-	fmt.Fprintf(&b, "- `flai kluster deployments` shows what the kluster pass deployed of %s and at which commit, and `flai checks status %s` its last checks run.\n", w.Story, w.Story)
+	fmt.Fprintf(&b, "- Ops › Deployments shows what the kluster pass deployed of %s and at which commit, and the Checks section of %s's review page its last checks run.\n", w.Story, w.Story)
+	if a := waitActions(w); len(a) > 0 {
+		fmt.Fprintf(&b, "- **%s** deploys it at its head now, unless another kluster job holds the cluster, and the job takes the deploy's record once it passes.\n", a[0].Label)
+	}
 	if j.Kind == closeout.KindState {
 		fmt.Fprintf(&b, "- A new commit on %s ends the job, and a state job starts at the new head.\n", storygit.Branch(j.Story))
-		fmt.Fprintf(&b, "- Sending %s back out of %s with `flai move %s <state> --reason \"<why>\"` ends the job.\n", j.Story, j.State, j.Story)
+		fmt.Fprintf(&b, "- Sending %s back out of %s, with a reason, from its card on the board ends the job.\n", j.Story, j.State)
 	}
 	fmt.Fprintf(&b, "- Otherwise the job ends at flai serve's limit of %s, its step failed.\n\n", timeoutText(p.limit))
 	b.WriteString("flai serve resolves this thread once the job no longer waits on it.")
 	return b.String()
+}
+
+// waitActions is the operator's step on the thread of the wait w: the write
+// whose run it waits on, the deploy of its story at its head for a deploy,
+// followed by ADR-0357's deploy indicator, whose record the job takes once
+// it passes. A wait on the checks carries none: checks.run runs the checks
+// in the story's worktree, and records no checks run against its namespace,
+// which is what the job waits on. A wait an upgrade holds carries none
+// either: the kluster pass holds every job until the upgrade, and a deploy
+// the button started beside it would run through the drain. Reads, such as
+// kluster.deployments, are no action (ADR-0402 § 1), and sending the story
+// back needs the operator's reason, so neither is one.
+func waitActions(w closeout.JobWait) []actions.Action {
+	if w.Held != "" || w.Kind != closeout.WaitKlusterDeploy {
+		return nil
+	}
+	return []actions.Action{actions.Deploy(w.Story)}
 }
 
 // waitingJobName is what a job of kind is called on its wait's thread.

@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
@@ -45,6 +46,8 @@ func lastEntry(t *testing.T, th *threads.Thread) threads.Entry {
 // than the limit is not, and a look again writes nothing more. Once the
 // kluster pass deployed the story and the job ended, the thread is resolved
 // saying so. Before S-0923 such a job waited 38 minutes without a word.
+// S-1033: the thread carries the operator's Deploy of the story, names it,
+// Ops › Deployments, and the review page, and no command to type.
 func TestAJobThatWaitsPastTheLimitIsReportedOnItsStorysThread(t *testing.T) {
 	t.Parallel()
 	lab, fake, git := newStateLab(t)
@@ -82,10 +85,16 @@ func TestAJobThatWaitsPastTheLimitIsReportedOnItsStorysThread(t *testing.T) {
 		t.Errorf("the thread is not marked for the operator alone:\n%s", opening.Text)
 	}
 	for _, want := range []string{job.ID, "run for the state integration", "has waited 38m", w.Describe(),
-		"has recorded no such deploy", "flai move " + lab.story + " <state>", "flai kluster deployments", "flai checks status " + lab.story} {
+		"has recorded no such deploy", "Ops › Deployments", "the Checks section of " + lab.story + "'s review page",
+		"**Deploy " + lab.story + "** deploys it at its head now", "Sending " + lab.story + " back out of integration, with a reason, from its card on the board"} {
 		if !strings.Contains(opening.Text, want) {
 			t.Errorf("the thread's text lacks %q:\n%s", want, opening.Text)
 		}
+	}
+	jobWaitActNoCommand(t, opening.Text)
+	klusterActSame(t, "the wait's thread", opening.Actions, []actions.Action{actions.Deploy(lab.story)})
+	if a := opening.Actions[0]; a.Method != "kluster.deploy" || a.Params["story"] != lab.story || a.Follow.Kind != actions.FollowKluster {
+		t.Errorf("the wait's action is %s %v followed by %s, want kluster.deploy of %s followed by kluster", a.Method, a.Params, a.Follow.Kind, lab.story)
 	}
 
 	lab.pass.watchWaits(w.Since.Add(39 * time.Minute))
@@ -108,7 +117,9 @@ func TestAJobThatWaitsPastTheLimitIsReportedOnItsStorysThread(t *testing.T) {
 // S-0923 criterion 3: a job that waits on something else resolves the
 // thread of its last wait, and its new wait past the limit gets a thread of
 // its own; a wait whose thread the operator resolved gets no other; a job
-// that no longer runs resolves its wait's thread.
+// that no longer runs resolves its wait's thread. S-1033: a wait an upgrade
+// holds, and a wait on the checks, carry no action, and a deploy's wait that
+// none holds carries the operator's Deploy.
 func TestAJobsWaitThreadIsOneForEachWaitAndEndsWithIt(t *testing.T) {
 	t.Parallel()
 	lab := newVerifyLab(t, false)
@@ -134,6 +145,8 @@ func TestAJobsWaitThreadIsOneForEachWaitAndEndsWithIt(t *testing.T) {
 	if len(first) != 1 || !strings.Contains(first[0].Entries()[0].Text, "flai serve waits to upgrade to flai 1.2.3") {
 		t.Fatalf("threads of the held wait: %d; want one naming the upgrade that holds it", len(first))
 	}
+	klusterActSame(t, "the held wait's thread", first[0].Entries()[0].Actions, nil)
+	jobWaitActNoCommand(t, first[0].Entries()[0].Text)
 
 	checks := closeout.JobWait{Kind: closeout.WaitKlusterChecks, Story: lab.story, Commit: "head-r", Since: since.Add(10 * time.Minute)}
 	job.WaitsOn = &checks
@@ -151,6 +164,7 @@ func TestAJobsWaitThreadIsOneForEachWaitAndEndsWithIt(t *testing.T) {
 	if len(got) != 2 || !got[1].Open() || !strings.Contains(got[1].Entries()[0].Text, checks.Describe()) {
 		t.Fatalf("threads once the checks waited past the limit: %d; want a second, open, on the checks", len(got))
 	}
+	klusterActSame(t, "the checks' wait's thread", got[1].Entries()[0].Actions, nil)
 	if _, err := threads.Resolve(lab.repo, got[1].ID, "alex", "seen", since.Add(27*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
@@ -167,6 +181,7 @@ func TestAJobsWaitThreadIsOneForEachWaitAndEndsWithIt(t *testing.T) {
 	if len(got) != 3 || !got[2].Open() || !strings.Contains(got[2].Entries()[0].Text, redeploy.Describe()) {
 		t.Fatalf("threads once the deploy at the new head waited past the limit: %d; want a third, open, on it", len(got))
 	}
+	klusterActSame(t, "the new deploy's wait's thread", got[2].Entries()[0].Actions, []actions.Action{actions.Deploy(lab.story)})
 
 	lab.pass.forgetState(lab.story)
 	job.WaitsOn, job.Ended, job.Verdict, job.Outcome = nil, since.Add(47*time.Minute), closeout.VerdictStopped, closeout.OutcomeMoved
@@ -178,6 +193,17 @@ func TestAJobsWaitThreadIsOneForEachWaitAndEndsWithIt(t *testing.T) {
 	for _, th := range lab.waitThreads() {
 		if th.Open() {
 			t.Errorf("%s %q is open once the job ended", th.ID, th.Title)
+		}
+	}
+}
+
+// jobWaitActNoCommand fails the test when text, a wait's thread for the
+// operator alone, names a command to type (ADR-0402 § 3).
+func jobWaitActNoCommand(t *testing.T, text string) {
+	t.Helper()
+	for _, cmd := range []string{"`flai ", "flai move", "flai kluster", "flai checks"} {
+		if strings.Contains(text, cmd) {
+			t.Errorf("the wait's thread names the command %q:\n%s", cmd, text)
 		}
 	}
 }

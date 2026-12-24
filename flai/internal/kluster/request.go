@@ -30,6 +30,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 )
 
@@ -255,6 +256,11 @@ type Answer struct {
 	// end to install, and then queues (ADR-0335 §4); an older flai ignores
 	// it.
 	Held bool `json:"held,omitempty"`
+	// Actions are the operator's steps a refusal's Reason names, such as
+	// turning a host action on or deploying the story first, as the
+	// dashboard draws them (ADR-0402 § 2); none for most answers, and an
+	// older flai ignores them.
+	Actions []actions.Action `json:"actions,omitempty"`
 }
 
 // Refused reports whether flai serve queued nothing for the request and
@@ -304,6 +310,11 @@ type AskedJob struct {
 	// restart interrupted the last, which is not asked again when it is
 	// interrupted too (ADR-0335 §3); an older flai ignores it.
 	Again bool `json:"again,omitempty"`
+	// Actions are the operator's steps the Error of a job that ended refused
+	// names, such as starting the cluster or deploying the story first, as
+	// the dashboard draws them (ADR-0402 § 2); none for most jobs, and an
+	// older flai ignores them.
+	Actions []actions.Action `json:"actions,omitempty"`
 }
 
 // ChecksResult is a checks run against a story's namespace, as its job's

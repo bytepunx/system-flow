@@ -2,13 +2,17 @@ package kluster
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 )
 
 // quick is a wait short enough for a test, with flai serve's answer allowed
@@ -134,6 +138,59 @@ func TestAskAnswersARefusal(t *testing.T) {
 	}
 	if !a.Refused() || a.Found() || a.Job != "" || a.Reason != reason {
 		t.Errorf("a refusal: %+v", a)
+	}
+}
+
+// S-1033 (ADR-0402 § 2): a refusal carries the operator's steps its reason
+// names, and the asker reads them back with the method and params as flai
+// serve wrote them; an answer with none writes no actions key.
+func TestKlusterRefActARefusalCarriesItsActionsToTheAsker(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	reason := "the kluster host action is off for this project: turning it on is the operator's, with **Turn on kluster** or flai serve enable kluster"
+	want := []actions.Action{actions.TurnOn("kluster")}
+	serve(t, root, func(r Request) Answer { return Answer{Kind: r.Kind, Story: r.Story, Reason: reason, Actions: want} })
+	a, err := Ask(context.Background(), root, Request{Story: "S-0660", Kind: KindDeploy, By: "agent-S-0660"}, quick)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !a.Refused() || a.Reason != reason {
+		t.Errorf("a refusal: %+v", a)
+	}
+	klusterRefActSame(t, "the refusal", a.Actions, want)
+	if a := a.Actions; len(a) == 1 && (a[0].Method != "settings.action" || a[0].Params["action"] != "kluster" || a[0].Params["on"] != true) {
+		t.Errorf("the refusal's action is %s %v, want settings.action turning kluster on", a[0].Method, a[0].Params)
+	}
+	data, err := json.Marshal(Answer{Kind: KindDeploy, Story: "S-0661", Reason: "no"})
+	if err != nil || strings.Contains(string(data), "actions") {
+		t.Errorf("an answer with no actions writes the key: %s %v", data, err)
+	}
+}
+
+// S-1033 (ADR-0402 § 2): a job that ended refused keeps the operator's steps
+// its error names in its state, read back as written.
+func TestKlusterRefActAnEndedJobKeepsItsActions(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	queued := time.Date(2026, 12, 24, 7, 0, 0, 0, time.UTC)
+	want := []actions.Action{actions.Deploy("S-0662"), actions.RunChecks("S-0662")}
+	j := AskedJob{ID: JobID("S-0662", KindChecks, queued), Kind: KindChecks, Story: "S-0662", By: "agent-S-0662", QueuedAt: queued,
+		EndedAt: queued.Add(time.Minute), Outcome: OutcomeRefused, Error: "deploy it first", Actions: want}
+	if err := WriteAskedJob(root, j); err != nil {
+		t.Fatal(err)
+	}
+	got, ok, err := ReadAskedJob(root, "S-0662")
+	if err != nil || !ok {
+		t.Fatalf("the job: %v %v", ok, err)
+	}
+	klusterRefActSame(t, "the ended job's state", got.Actions, want)
+}
+
+// klusterRefActSame fails the test unless got is want, action for action.
+func klusterRefActSame(t *testing.T, what string, got, want []actions.Action) {
+	t.Helper()
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("%s carries %+v, want %+v", what, got, want)
 	}
 }
 

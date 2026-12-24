@@ -11,7 +11,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -130,7 +132,7 @@ func (p *klusterPass) takeRequest(repo *workitem.Repo, in kluster.AgentRequestFo
 	default:
 		a, queued = p.answerRequest(repo, in.Requests, file, req)
 		if req.Again && a.Refused() {
-			p.refusedAgain(repo, req, a.Reason)
+			p.refusedAgain(repo, req, a.Reason, a.Actions)
 		}
 	}
 	if err := in.Requests.WriteAnswer(a); err != nil {
@@ -139,19 +141,31 @@ func (p *klusterPass) takeRequest(repo *workitem.Repo, in kluster.AgentRequestFo
 	return queued
 }
 
-// refuse is the answer to the request in file, which queues nothing, for why.
-func (p *klusterPass) refuse(file kluster.Request, why string) kluster.Answer {
+// refuse is the answer to the request in file, which queues nothing, for why,
+// carrying acts, the operator's steps why names (ADR-0402 § 2).
+func (p *klusterPass) refuse(file kluster.Request, why string, acts ...actions.Action) kluster.Answer {
 	p.o.Logger.Info("kluster request refused", "component", "serve", "root", p.e.Root, "story", file.Story, "kind", file.Kind, "by", file.By, "reason", why)
-	return kluster.Answer{Story: file.Story, Kind: file.Kind, Reason: why}
+	return kluster.Answer{Story: file.Story, Kind: file.Kind, Reason: why, Actions: acts}
 }
 
 // answerRequest answers req, taken from the file in the folder in named by
 // file's story and kind, and reports whether it queued a job; a job it would
-// queue while an upgrade waits on the drain is held instead (hold).
+// queue while an upgrade waits on the drain is held instead (hold). The
+// story's agent reads a refusal, so its words keep the agent's commands, and
+// name the operator's buttons the answer carries beside them (ADR-0402 § 3):
+// Turn on kluster while the kluster host action is off or the manifest has
+// no kluster: block, which turning it on writes (ADR-0259); Turn on checks
+// while the checks host action is off; and Deploy then Run the checks while
+// the namespace is not deployed at the story branch's head. Naming checks,
+// and opening a worktree, carry none.
 func (p *klusterPass) answerRequest(repo *workitem.Repo, in kluster.Requests, file, req kluster.Request) (kluster.Answer, bool) {
 	refuse := func(format string, args ...any) (kluster.Answer, bool) {
 		return p.refuse(file, fmt.Sprintf(format, args...)), false
 	}
+	refuseWith := func(acts []actions.Action, format string, args ...any) (kluster.Answer, bool) {
+		return p.refuse(file, fmt.Sprintf(format, args...), acts...), false
+	}
+	turnOnKluster := []actions.Action{actions.TurnOn(hostapi.ActionKluster)}
 	if workitem.CanonicalID(req.Story) != file.Story || req.Kind != file.Kind {
 		return refuse("the request at %s names %s's %s, not %s's %s, so nothing is queued: ask again with the MCP tool or flai kluster %s %s --job", in.File(file.Story, file.Kind, kluster.TakenSuffix), req.Story, req.Kind, file.Story, file.Kind, file.Kind, file.Story)
 	}
@@ -161,9 +175,9 @@ func (p *klusterPass) answerRequest(repo *workitem.Repo, in kluster.Requests, fi
 	}
 	switch {
 	case m.Kluster == nil:
-		return refuse("the manifest has no kluster: block, so flai serve runs no kluster job for %s: turning the kluster host action on with flai serve enable kluster, which writes one, is the operator's. Say in %s's Notes which criteria you could not verify against a running system, and why", story, story)
+		return refuseWith(turnOnKluster, "the manifest has no kluster: block, so flai serve runs no kluster job for %s: turning the kluster host action on is the operator's, with **Turn on kluster** or flai serve enable kluster, which writes one. Say in %s's Notes which criteria you could not verify against a running system, and why", story, story)
 	case !p.on(m):
-		return refuse("the kluster host action is off for this project, so flai serve runs no kluster job for %s: turning it on with flai serve enable kluster is the operator's. Say in %s's Notes which criteria you could not verify against a running system, and why", story, story)
+		return refuseWith(turnOnKluster, "the kluster host action is off for this project, so flai serve runs no kluster job for %s: turning it on is the operator's, with **Turn on kluster** or flai serve enable kluster. Say in %s's Notes which criteria you could not verify against a running system, and why", story, story)
 	case kind != kluster.KindDeploy && kind != kluster.KindChecks && kind != kluster.KindTeardown:
 		return refuse("flai serve does not run a kluster %s job for a story's agent; ask for %s, %s, or %s", kind, kluster.KindDeploy, kluster.KindChecks, kluster.KindTeardown)
 	case kind != kluster.KindTeardown && !klusterDeployable(m):
@@ -172,8 +186,8 @@ func (p *klusterPass) answerRequest(repo *workitem.Repo, in kluster.Requests, fi
 	if kind == kluster.KindChecks {
 		// read at the head of the story's worktree: no run has a commit yet
 		// (ADR-0353 §1, §4)
-		if _, why := checksConfigOf(p.o, repo, story, ""); why != "" {
-			return refuse("%s, so flai serve runs no checks against %s's namespace. Say in %s's Notes which criteria you could not verify against a running system, and why", why, story, story)
+		if _, why, acts := checksConfigFor(p.o, repo, story, ""); why != "" {
+			return refuseWith(acts, "%s, so flai serve runs no checks against %s's namespace. Say in %s's Notes which criteria you could not verify against a running system, and why", why, story, story)
 		}
 	}
 	it, err := repo.Get(story)
@@ -235,7 +249,7 @@ func (p *klusterPass) answerRequest(repo *workitem.Repo, in kluster.Requests, fi
 		case err != nil:
 			return refuse("flai serve could not read whether %s's namespace is deployed at its head (%v), so nothing is queued: ask again, and say so on a thread on %s if it goes on", story, err, story)
 		case env == nil:
-			return refuse("%s, so %s's checks have nothing deployed at its head to run against and nothing is queued: %s", why, story, deployFirst(story))
+			return refuseWith(deployFirstActions(story), "%s, so %s's checks have nothing deployed at its head to run against and nothing is queued: %s", why, story, deployFirst(story))
 		}
 	}
 	if kind == kluster.KindDeploy && !recorded {
@@ -577,7 +591,8 @@ func (p *klusterPass) startAsked(j klusterJob) {
 }
 
 // endAsked writes how j, a job a story's agent asked for and the one
-// running, ended, marks it no longer running, and then appends its kluster
+// running, ended, with the operator's steps a refused end names (ADR-0402
+// § 2), marks it no longer running, and then appends its kluster
 // event to repo's event log, when repo is not nil: so that a request its
 // reader makes on reading it queues a new job rather than being answered this
 // one. A job that ended with no outcome, as flai serve stops under it, is left
@@ -589,7 +604,7 @@ func (p *klusterPass) endAsked(repo *workitem.Repo, j klusterJob, end klusterEnd
 	}
 	s := p.keptState(j)
 	s.EndedAt, s.Commit, s.Outcome = p.o.Now().UTC(), cmp.Or(end.commit, j.head), end.outcome
-	s.FailedStep, s.Error, s.Steps, s.Log, s.ExitCode, s.Checks = end.fail.step, end.fail.err, end.steps, end.log, nil, end.checks
+	s.FailedStep, s.Error, s.Steps, s.Log, s.ExitCode, s.Checks, s.Actions = end.fail.step, end.fail.err, end.steps, end.log, nil, end.checks, end.actions
 	if end.fail.step != "" {
 		code := end.fail.exit
 		s.ExitCode = &code
@@ -696,14 +711,15 @@ func (p *klusterPass) askAgain(repo *workitem.Repo, s kluster.AskedJob, now time
 }
 
 // refusedAgain ends req, a request flai serve wrote itself to ask again for
-// an interrupted job, which the pass refused for why: since no asker reads
-// its answer, it keeps the refusal as the story's job state, ended refused
-// with why as its error, and appends its kluster event (ADR-0335 §3).
-func (p *klusterPass) refusedAgain(repo *workitem.Repo, req kluster.Request, why string) {
+// an interrupted job, which the pass refused for why, naming acts: since no
+// asker reads its answer, it keeps the refusal as the story's job state,
+// ended refused with why as its error and acts as its actions, and appends
+// its kluster event (ADR-0335 §3).
+func (p *klusterPass) refusedAgain(repo *workitem.Repo, req kluster.Request, why string, acts []actions.Action) {
 	now := p.o.Now().UTC()
 	ns, _ := kluster.StoryNamespace(req.Story)
 	s := kluster.AskedJob{ID: kluster.JobID(req.Story, req.Kind, now), Kind: req.Kind, Story: req.Story, By: req.By, Namespace: ns,
-		QueuedAt: now, EndedAt: now, Outcome: kluster.OutcomeRefused, Error: why, Again: true}
+		QueuedAt: now, EndedAt: now, Outcome: kluster.OutcomeRefused, Error: why, Again: true, Actions: acts}
 	if err := p.writeAskedState(s); err != nil {
 		p.o.Logger.Warn("kluster job's end not written", "component", "serve", "root", p.e.Root, "story", s.Story, "job_id", s.ID, "err", err.Error())
 	}

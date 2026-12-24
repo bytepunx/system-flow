@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -172,17 +173,38 @@ func TestAStoryInProgressIsDeployedOnRequestAtItsHead(t *testing.T) {
 	}
 }
 
+// klusterRefActTurnOn is the operator's Turn on of hostAction, whatever the
+// story, for a table of refusals' actions.
+func klusterRefActTurnOn(hostAction string) func(string) []actions.Action {
+	return func(string) []actions.Action { return []actions.Action{actions.TurnOn(hostAction)} }
+}
+
+// klusterRefActOf is what wants gives the case name for story: the actions
+// its refusal carries, none when wants names no such case.
+func klusterRefActOf(wants map[string]func(string) []actions.Action, name, story string) []actions.Action {
+	if f := wants[name]; f != nil {
+		return f(story)
+	}
+	return nil
+}
+
 // ADR-0292 §1, §4: each request flai serve cannot run is refused at once,
-// saying why and what to do, and queues nothing.
+// saying why and what to do, and queues nothing. S-1033: the kluster host
+// action off, or no kluster: block, carries the operator's Turn on kluster
+// in the answer, named beside the agent's command; the rest carry none.
 func TestAKlusterRequestIsRefusedSayingWhy(t *testing.T) {
+	wants := map[string]func(string) []actions.Action{
+		"action off": klusterRefActTurnOn("kluster"),
+		"no block":   klusterRefActTurnOn("kluster"),
+	}
 	for _, c := range []struct {
 		name, block, kind string
 		set               func(lab *klusterLab, story string) string // the story to ask for
 		want              []string
 	}{
 		{"action off", klusterBlock, kluster.KindDeploy, func(lab *klusterLab, s string) string { lab.setOn(false); return s },
-			[]string{"host action is off", "flai serve enable kluster", "operator's"}},
-		{"no block", "", kluster.KindDeploy, nil, []string{"no kluster: block", "flai serve enable kluster", "operator's"}},
+			[]string{"host action is off", "flai serve enable kluster", "operator's", "**Turn on kluster**"}},
+		{"no block", "", kluster.KindDeploy, nil, []string{"no kluster: block", "flai serve enable kluster", "operator's", "**Turn on kluster**", "which writes one"}},
 		{"no deploy", klusterNoDeploy, kluster.KindDeploy, nil, []string{"not set up yet"}},
 		{"deploys before review off", klusterBlock + "  agent_namespaces: 0\n", kluster.KindDeploy, nil, []string{"deploys before review are off", "agent_namespaces is 0"}},
 		{"not in progress", klusterBlock, kluster.KindDeploy, func(lab *klusterLab, s string) string { lab.move(s, workitem.Ready); return s },
@@ -213,6 +235,7 @@ func TestAKlusterRequestIsRefusedSayingWhy(t *testing.T) {
 					t.Errorf("the refusal does not say %q:\n%s", w, a.Reason)
 				}
 			}
+			klusterActSame(t, "the answer to "+c.name, a.Actions, klusterRefActOf(wants, c.name, story))
 			if n := lab.queued(); n != 0 {
 				t.Errorf("a refused request queued %d jobs", n)
 			}
@@ -1139,8 +1162,22 @@ func TestAFailedAskedChecksRunOpensNoThreadAndItsEventNamesTheCheck(t *testing.T
 }
 
 // ADR-0292 §1: a checks request flai serve cannot run is refused at once,
-// saying why and what to do, and queues nothing.
+// saying why and what to do, and queues nothing. S-1033: a namespace not
+// deployed at the head carries the operator's Deploy then Run the checks,
+// the checks or the kluster host action off its Turn on, each named beside
+// the agent's command, and no checks named none, its words naming the
+// Features page.
 func TestAChecksRequestIsRefusedSayingWhy(t *testing.T) {
+	deployFirst := func(story string) []actions.Action {
+		return []actions.Action{actions.Deploy(story), actions.RunChecks(story)}
+	}
+	wants := map[string]func(string) []actions.Action{
+		"never deployed":           deployFirst,
+		"its deploy failed":        deployFirst,
+		"deployed at another head": deployFirst,
+		"checks action off":        klusterRefActTurnOn("checks"),
+		"kluster action off":       klusterRefActTurnOn("kluster"),
+	}
 	failingDeploy := func(lab *klusterLab, story string) {
 		ns, _ := kluster.StoryNamespace(story)
 		lab.kluster.fail = func(string, string) error {
@@ -1162,15 +1199,15 @@ func TestAChecksRequestIsRefusedSayingWhy(t *testing.T) {
 		set         func(lab *klusterLab, story string)
 		want        []string
 	}{
-		{"never deployed", klusterBlock, checks, nil, []string{"was never deployed", "deploy it first with flai kluster deploy", "--job", "kluster_deploy"}},
+		{"never deployed", klusterBlock, checks, nil, []string{"was never deployed", "deploy it first with flai kluster deploy", "--job", "kluster_deploy", "**Run the checks**"}},
 		{"its deploy failed", klusterBlock, checks, failingDeploy, []string{"ended failed, not passed", "deploy it first", "kluster_deploy"}},
 		{"deployed at another head", klusterBlock, checks, func(lab *klusterLab, s string) {
 			passingDeploy(lab, s)
 			lab.git.set(s, klHeadB)
 		}, []string{"deployed at " + short(klHeadA), "not at the story branch's head " + short(klHeadB), "deploy it first"}},
-		{"checks action off", klusterBlock, off, nil, []string{"checks host action is off", "flai serve enable checks", "operator's"}},
-		{"no checks named", klusterBlock, none, nil, []string{"no checks are named", "flai serve checks set", "operator's"}},
-		{"kluster action off", klusterBlock, checks, func(lab *klusterLab, _ string) { lab.setOn(false) }, []string{"kluster host action is off", "flai serve enable kluster"}},
+		{"checks action off", klusterBlock, off, nil, []string{"checks host action is off", "flai serve enable checks", "operator's", "**Turn on checks**"}},
+		{"no checks named", klusterBlock, none, nil, []string{"no checks are named", "flai serve checks set", "operator's", "the Checks section of the Features page", "checks: in the manifest"}},
+		{"kluster action off", klusterBlock, checks, func(lab *klusterLab, _ string) { lab.setOn(false) }, []string{"kluster host action is off", "flai serve enable kluster", "**Turn on kluster**"}},
 		{"no deploy", klusterNoDeploy, checks, nil, []string{"not set up yet", "runs no checks"}},
 		{"another column", klusterBlock, checks, func(lab *klusterLab, s string) {
 			passingDeploy(lab, s)
@@ -1198,6 +1235,7 @@ func TestAChecksRequestIsRefusedSayingWhy(t *testing.T) {
 					t.Errorf("the refusal does not say %q:\n%s", w, a.Reason)
 				}
 			}
+			klusterActSame(t, "the answer to "+c.name, a.Actions, klusterRefActOf(wants, c.name, story))
 			if n := lab.queued(); n != 0 {
 				t.Errorf("a refused request queued %d jobs", n)
 			}

@@ -2304,6 +2304,7 @@ func TestAChecksRunWhoseHealFailsRunsNoChecksAndNamesKlusterUp(t *testing.T) {
 		!strings.Contains(j.Error, "the operator's **Start the cluster**") {
 		t.Fatalf("the job's state = %+v, want it refused naming the heal's error, flai kluster up, and the operator's Start the cluster", j)
 	}
+	klusterActSame(t, "the refused job's state", j.Actions, []actions.Action{actions.StartCluster()})
 	// S-1033: the refused end carries the operator's Start the cluster
 	end, ok := lab.pass.healFor(context.Background(), lab.repo, klusterJob{kind: kluster.KindChecks, story: story, head: klHeadA, by: klAgent})
 	if ok {
@@ -2354,8 +2355,126 @@ func TestAChecksRunRefusedBeforeItRunsHealsNothing(t *testing.T) {
 	if n := lab.kluster.healed(); n != 0 {
 		t.Errorf("a refused checks run healed the kubeconfig %d times", n)
 	}
-	if j := lab.asked(story); j.Outcome != kluster.OutcomeRefused || !strings.Contains(j.Error, "not at the story branch's head") {
+	j := lab.asked(story)
+	if j.Outcome != kluster.OutcomeRefused || !strings.Contains(j.Error, "not at the story branch's head") {
 		t.Fatalf("the job's state = %+v, want it refused for the moved head", j)
+	}
+	// S-1033: the job's state keeps the operator's Deploy then Run the checks
+	klusterActSame(t, "the refused job's state", j.Actions, []actions.Action{actions.Deploy(story), actions.RunChecks(story)})
+}
+
+// S-1033 (B66): an asked job refused because the kluster host action was
+// turned off, or the kluster: block removed, while it waited keeps the
+// operator's Turn on kluster in its state; the agent reads its end, so its
+// words keep the command beside the button.
+func TestKlusterRefActAJobTurnedOffWhileItWaitedCarriesTurnOnKluster(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		off  func(lab *klusterLab)
+		says []string
+	}{
+		{"the action off", func(lab *klusterLab) { lab.setOn(false) }, []string{"turned off while the job waited", "**Turn on kluster**", "flai serve enable kluster"}},
+		{"the block removed", func(lab *klusterLab) { lab.setBlock("") }, []string{"was removed while the job waited", "**Turn on kluster**", "flai serve enable kluster", "which writes one"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lab := newKlusterLab(t, klusterBlock)
+			story := lab.inProgress("Off", klHeadA)
+			if a := lab.ask(story, kluster.KindDeploy, klAgent); !a.Started {
+				t.Fatalf("answer = %+v, want a deploy queued", a)
+			}
+			c.off(lab)
+			lab.drain()
+			j := lab.asked(story)
+			if j.Outcome != kluster.OutcomeRefused {
+				t.Fatalf("the job's state = %+v, want it refused", j)
+			}
+			for _, want := range c.says {
+				if !strings.Contains(j.Error, want) {
+					t.Errorf("the refusal does not say %q: %s", want, j.Error)
+				}
+			}
+			klusterActSame(t, "the refused job's state", j.Actions, []actions.Action{actions.TurnOn("kluster")})
+			if a := j.Actions[0]; a.Method != "settings.action" || a.Params["action"] != "kluster" || a.Params["on"] != true {
+				t.Errorf("the action is %s %v, want settings.action turning kluster on", a.Method, a.Params)
+			}
+		})
+	}
+}
+
+// S-1033 (B69): an asked checks run refused because the checks host action
+// went off while it waited carries the operator's Turn on checks, not the
+// deploy the namespace does not need, in its end and its state.
+func TestKlusterRefActAChecksRunWithTheChecksOffCarriesTurnOnChecks(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	cfg, _ := nsCheck(t, 0)
+	lab.withChecks(cfg)
+	story := lab.deployed("ChecksOff")
+	if a := lab.ask(story, kluster.KindChecks, klAgent); !a.Started {
+		t.Fatalf("answer = %+v, want a checks job queued", a)
+	}
+	off := cfg
+	off.Enabled = false
+	lab.pass.o.Checks = func(*workitem.Repo) (ChecksConfig, error) { return off, nil }
+	lab.drain()
+	j := lab.asked(story)
+	if j.Outcome != kluster.OutcomeRefused {
+		t.Fatalf("the job's state = %+v, want it refused", j)
+	}
+	for _, want := range []string{"checks host action is off", "**Turn on checks**", "flai serve enable checks", "ran no checks for " + story} {
+		if !strings.Contains(j.Error, want) {
+			t.Errorf("the refusal does not say %q: %s", want, j.Error)
+		}
+	}
+	if strings.Contains(j.Error, "deploy it first") {
+		t.Errorf("the refusal tells the agent to deploy first though the namespace is deployed: %s", j.Error)
+	}
+	klusterActSame(t, "the refused job's state", j.Actions, []actions.Action{actions.TurnOn("checks")})
+}
+
+// S-1033 (B66, B69, B70): the reason a state job's cluster step is skipped
+// is the operator's to read: the kluster or the checks host action off names
+// its Turn on button, which klusterSkipped gives, and no checks named names
+// the Features page, with no action, since naming a check needs its command;
+// none names a command to type.
+func TestKlusterRefActASkippedClusterStepNamesTheOperatorsButton(t *testing.T) {
+	cfg, _ := nsCheck(t, 0)
+	off, none := cfg, cfg
+	off.Enabled, none.Commands = false, nil
+	for _, c := range []struct {
+		name string
+		on   bool
+		cfg  ChecksConfig
+		step string
+		says []string
+		acts []actions.Action
+	}{
+		{"the kluster action off", false, cfg, workflow.KlusterDeploy, []string{"kluster host action is off", "**Turn on kluster**", "Features page"}, []actions.Action{actions.TurnOn("kluster")}},
+		{"the checks action off", true, off, workflow.KlusterChecks, []string{"checks host action is off", "**Turn on checks**", "Features page"}, []actions.Action{actions.TurnOn("checks")}},
+		{"no checks named", true, none, workflow.KlusterChecks, []string{"no checks are named", "the Checks section of the Features page", "checks: in the manifest"}, nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lab := newKlusterLab(t, klusterBlock)
+			lab.withChecks(c.cfg)
+			story := lab.inReview("Skipped", klHeadA)
+			lab.setOn(c.on)
+			it, err := lab.repo.Get(story)
+			if err != nil {
+				t.Fatal(err)
+			}
+			why, acts := klusterSkipped(lab.opts, lab.root, lab.repo, it, c.step)
+			for _, want := range c.says {
+				if !strings.Contains(why, want) {
+					t.Errorf("the skip does not say %q: %s", want, why)
+				}
+			}
+			if strings.Contains(why, "flai serve enable") || strings.Contains(why, "checks set") {
+				t.Errorf("the operator's skip names a command to type: %s", why)
+			}
+			klusterActSame(t, "the skip", acts, c.acts)
+			if got := klusterSkip(lab.opts, lab.root, lab.repo, it, c.step); got != why {
+				t.Errorf("klusterSkip says %q, klusterSkipped %q", got, why)
+			}
+		})
 	}
 }
 
