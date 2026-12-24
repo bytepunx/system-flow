@@ -2,9 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import HostAddresses from './HostAddresses.svelte';
 import type { SettingsView } from '$lib/settings';
+import type { Action, RunState } from '$lib/actions';
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
+// The host action notice's Turn on runs settings.action through run(), answered here.
+const run = vi.fn();
+vi.mock('$lib/actions', () => ({ run: (...args: unknown[]) => run(...args) }));
 
 const settle = async () => {
 	for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0));
@@ -47,13 +51,14 @@ function host(opts: {
 	save?: [number, unknown];
 }) {
 	let configured = opts.configured ?? '';
+	const state = { dashboardEnabled: opts.dashboardEnabled ?? true };
 	api.mockImplementation(async (path: string, init?: RequestInit) => {
 		if (path === '/api/dashboard') {
 			return answer(200, {
 				container: 'flaiover',
 				running: true,
 				allowed_hosts: opts.running ?? '',
-				dashboard_enabled: opts.dashboardEnabled ?? true
+				dashboard_enabled: state.dashboardEnabled
 			});
 		}
 		if (path === '/api/settings' && init?.method === 'POST') {
@@ -63,6 +68,7 @@ function host(opts: {
 		}
 		return answer(200, view(opts.everywhere ?? true, configured));
 	});
+	return state;
 }
 
 const posts = () =>
@@ -74,6 +80,7 @@ describe('HostAddresses (S-0489)', () => {
 		if (c) unmount(c);
 		c = undefined;
 		api.mockReset();
+		run.mockReset();
 		document.body.innerHTML = '';
 	});
 
@@ -119,19 +126,46 @@ describe('HostAddresses (S-0489)', () => {
 		const saved = q('host-addresses-saved')!.textContent!;
 		expect(saved).toContain('keeps its old list until it is restarted');
 		expect(saved).toContain('Restart in the Dashboard area above');
+		expect(q('host-addresses-dashboard-off')).toBeNull();
 		expect(q('host-addresses-refused')).toBeNull();
 	});
 
-	it('points to the Turn on above when Restart is not offered there, naming no command', async () => {
-		host({ dashboardEnabled: false });
+	it('offers Turn on dashboard under the saved message while Restart is not offered above, naming no command', async () => {
+		const state = host({ dashboardEnabled: false });
+		let onState: (s: RunState) => void = () => {};
+		run.mockImplementation((_a: Action, f: (s: RunState) => void) => {
+			onState = f;
+			f({ state: 'running' });
+			return () => {};
+		});
 		await open();
 		q<HTMLButtonElement>('host-addresses-save')!.click();
 		await settle();
-		const saved = q('host-addresses-saved')!.textContent!;
-		expect(saved).toContain(
-			'Restart in the Dashboard area above applies it once the dashboard host action is on: Turn on is there.'
+		expect(q('host-addresses-saved')!.textContent).toContain(
+			'Saved. The running dashboard keeps its old list until it is restarted, with Restart in the Dashboard area above once the dashboard host action is on.'
 		);
-		expect(saved).not.toContain('flai serve enable');
+		const off = q('host-addresses-dashboard-off')!;
+		expect(off.querySelector('[data-testid="host-action-notice"]')).not.toBeNull();
+		const turnOn = off.querySelector<HTMLButtonElement>('[data-testid="action-button"]')!;
+		expect(turnOn.textContent).toContain('Turn on dashboard');
+		expect(document.body.textContent).not.toContain('flai serve enable');
+
+		const reads = () => api.mock.calls.filter(([path]) => path === '/api/dashboard').length;
+		const before = reads();
+		turnOn.click();
+		flushSync();
+		expect(run.mock.calls[0][0]).toMatchObject({
+			method: 'settings.action',
+			params: { action: 'dashboard', on: true }
+		});
+		state.dashboardEnabled = true;
+		onState({ state: 'passed' });
+		await settle();
+		expect(reads()).toBe(before + 1);
+		expect(q('host-addresses-saved')!.textContent!.trim()).toBe(
+			'Saved. The running dashboard keeps its old list until it is restarted: Restart in the Dashboard area above applies it.'
+		);
+		expect(q('host-addresses-dashboard-off')).toBeNull();
 	});
 
 	it("shows flai's refusal under the field and says nothing was saved", async () => {

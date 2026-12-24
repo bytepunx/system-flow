@@ -288,7 +288,10 @@ describe('HostPanel', () => {
 		expect(document.querySelector('[data-testid="host-panel-reconnecting"]')).toBeNull();
 	});
 
-	it('says to reload once a restart gives up reconnecting, naming no command', async () => {
+	const checkAgain = () =>
+		document.querySelector<HTMLButtonElement>('[data-testid="host-panel-check-again"]');
+
+	it('offers Check again once a restart gives up reconnecting, naming no command, and shows the status once it answers', async () => {
 		api.mockResolvedValueOnce(status());
 		c = mount(HostPanel, { target: document.body, props: fast });
 		flushSync();
@@ -304,10 +307,60 @@ describe('HostPanel', () => {
 			{ timeout: 4000, interval: 5 }
 		);
 		const failed = document.querySelector('[data-testid="host-panel-failed"]')!.textContent;
-		expect(failed).toBe(
-			"Did not reconnect within a minute; reload this page to see the dashboard's status once it answers."
-		);
+		expect(failed).toBe('Did not reconnect within a minute.');
 		expect(failed).not.toContain('flai dashboard status');
+		expect(document.body.textContent).not.toContain('reload this page');
+		expect(checkAgain()!.textContent).toBe('Check again');
+
+		// still not answering: the message and Check again stay
+		checkAgain()!.click();
+		await settle();
+		expect(document.querySelector('[data-testid="host-panel-failed"]')).not.toBeNull();
+		expect(checkAgain()!.textContent).toBe('Check again');
+		expect(checkAgain()!.disabled).toBe(false);
+
+		// answering now: Check again reads the status, and the message goes
+		api.mockResolvedValue(status({ image: 'ghcr.io/bytepunx/flaiover:0.22.7' }));
+		const calls = api.mock.calls.length;
+		checkAgain()!.click();
+		flushSync();
+		expect(checkAgain()!.textContent).toBe('Checking…');
+		expect(checkAgain()!.disabled).toBe(true);
+		await settle();
+		expect(api.mock.calls.length).toBe(calls + 1);
+		expect(api).toHaveBeenLastCalledWith('/api/dashboard');
+		expect(document.querySelector('[data-testid="host-panel-failed"]')).toBeNull();
+		expect(checkAgain()).toBeNull();
+		expect(document.querySelector('[data-testid="host-panel-status"]')!.textContent).toContain(
+			'ghcr.io/bytepunx/flaiover:0.22.7'
+		);
+	});
+
+	it('offers Check again when the dashboard cannot be reached at all after a restart gives up', async () => {
+		api.mockResolvedValueOnce(status());
+		c = mount(HostPanel, { target: document.body, props: fast });
+		flushSync();
+		await settle();
+		api.mockImplementationOnce(() => new Promise(() => {}));
+		api.mockRejectedValue(new Error('network'));
+		document.querySelector<HTMLButtonElement>('[data-testid="host-panel-restart"]')!.click();
+		await vi.waitFor(
+			() => {
+				flushSync();
+				expect(checkAgain()).not.toBeNull();
+			},
+			{ timeout: 4000, interval: 5 }
+		);
+		expect(document.querySelector('[data-testid="host-panel-unreachable"]')).not.toBeNull();
+		expect(document.querySelector('[data-testid="host-panel-failed"]')!.textContent).toBe(
+			'Did not reconnect within a minute.'
+		);
+		api.mockResolvedValue(status());
+		checkAgain()!.click();
+		await settle();
+		expect(document.querySelector('[data-testid="host-panel-unreachable"]')).toBeNull();
+		expect(document.querySelector('[data-testid="host-panel-failed"]')).toBeNull();
+		expect(document.querySelector('[data-testid="host-panel-status"]')).not.toBeNull();
 	});
 
 	it('says what changed when an upgrade reconnects to a different version', async () => {

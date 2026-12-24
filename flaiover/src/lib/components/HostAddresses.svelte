@@ -4,10 +4,14 @@
 	// the list the running container was started with from dashboard.status. While the settings host
 	// action is on for every project the list is edited here through settings.dashboard_hosts, which
 	// runs flai config set on the host; until then it is shown with the command that allows it. The
-	// container keeps the list it was started with, so a saved list applies on the next restart.
+	// container keeps the list it was started with, so a saved list applies on the next restart,
+	// which the Dashboard area above offers once the dashboard host action is on: while it is off,
+	// the save's message carries that host action's notice, whose Turn on reads dashboard.status
+	// again (S-1037).
 	import { api } from '$lib/api';
 	import { allowed, type SettingsView } from '$lib/settings';
 	import { onMount } from 'svelte';
+	import HostActionNotice from './HostActionNotice.svelte';
 
 	/** What this area reads of GET /api/dashboard: allowed_hosts only for a running container. */
 	type Dashboard = { running: boolean; allowed_hosts?: string; dashboard_enabled: boolean };
@@ -24,7 +28,7 @@
 		"The address a request comes to is always accepted. List a tunnel's or a domain's host name to reach the dashboard through it.";
 	const RESTART = 'Restart in the Dashboard area above applies it.';
 	const RESTART_OFF =
-		'Restart in the Dashboard area above applies it once the dashboard host action is on: Turn on is there.';
+		'with Restart in the Dashboard area above once the dashboard host action is on.';
 
 	/** A normalized list, a,b, as it reads, a, b, or none. */
 	const named = (list: string | null) => list?.split(',').filter(Boolean).join(', ') || 'none';
@@ -39,8 +43,13 @@
 	);
 	const differs = $derived(view !== null && running !== null && running !== configured);
 
+	/** Whether Restart is offered in the Dashboard area above: the dashboard host action is on. */
+	const restartOn = $derived(dashboard?.dashboard_enabled === true);
+
 	function savedNote(): string {
-		return `Saved. The running dashboard keeps its old list until it is restarted: ${dashboard?.dashboard_enabled ? RESTART : RESTART_OFF}`;
+		return restartOn
+			? `Saved. The running dashboard keeps its old list until it is restarted: ${RESTART}`
+			: `Saved. The running dashboard keeps its old list until it is restarted, ${RESTART_OFF}`;
 	}
 
 	function differNote(): string {
@@ -146,6 +155,15 @@
 			<p class="mt-2 text-xs text-good" role="status" data-testid="host-addresses-saved">
 				{savedNote()}
 			</p>
+			{#if !restartOn}
+				<div class="mt-2" data-testid="host-addresses-dashboard-off">
+					<HostActionNotice
+						action="dashboard"
+						settings={view?.here}
+						onturnedon={() => void loadDashboard()}
+					/>
+				</div>
+			{/if}
 		{/if}
 	{:else}
 		<p class="mt-2 font-mono" data-testid="host-addresses-list">{named(configured)}</p>

@@ -7,7 +7,8 @@
 	// stop the very container answering the request that asked for them: the fetch is expected to
 	// end in a network error, not a clean response, so those two treat one as "proceeding" and
 	// poll this page's own status until the container is reachable again, rather than trusting
-	// the fetch to resolve cleanly. Versions (S-0298) lists the published releases, a read, and
+	// the fetch to resolve cleanly; a wait that gives up says so with Check again, which reads the
+	// status again (S-1037). Versions (S-0298) lists the published releases, a read, and
 	// deploys a chosen one as Upgrade does, with its tag: once, on this container, not pinned
 	// (ADR-0117, ADR-0118).
 	// A release with no digest list the host's flai can verify is listed as not deployable, with
@@ -87,6 +88,9 @@
 	let releases = $state<Release[] | null>(null);
 	let chosen = $state<Release | null>(null);
 	let failed = $state<string | null>(null);
+	// Set when failed says a reconnect wait gave up, so the panel offers Check again (S-1037).
+	let gaveUp = $state(false);
+	let checking = $state(false);
 
 	// ADR-0118: how long a release chosen here lasts, said with the result of deploying one.
 	const LASTS =
@@ -167,8 +171,23 @@
 			}
 		}
 		reconnecting = false;
-		failed =
-			"Did not reconnect within a minute; reload this page to see the dashboard's status once it answers.";
+		failed = 'Did not reconnect within a minute.';
+		gaveUp = true;
+	}
+
+	// Check again, after a reconnect wait gave up: reads the status again, and once the dashboard
+	// answers, drops the message so the panel shows its status as usual.
+	async function checkAgain() {
+		if (checking) return;
+		checking = true;
+		try {
+			if (await load()) {
+				failed = null;
+				gaveUp = false;
+			}
+		} finally {
+			checking = false;
+		}
 	}
 
 	// tag, given only with upgrade, deploys that published release in place of the configured one.
@@ -176,6 +195,7 @@
 		if (busy) return;
 		busy = action;
 		message = failed = null;
+		gaveUp = false;
 		checkResult = null;
 		releases = chosen = null;
 		const previousImage = status?.image;
@@ -260,6 +280,10 @@
 		<p class="mt-2 text-warn" data-testid="host-panel-unreachable">
 			Could not reach the dashboard.
 		</p>
+		{#if gaveUp}
+			<p class="mt-2 text-warn" role="status" data-testid="host-panel-failed">{failed}</p>
+			{@render checkAgainButton()}
+		{/if}
 	{:else if status}
 		<p class="mt-2" data-testid="host-panel-status">
 			{#if status.state === 'port-held'}
@@ -313,6 +337,7 @@
 			{/if}
 			{#if failed}
 				<p class="mt-2 text-warn" role="status" data-testid="host-panel-failed">{failed}</p>
+				{#if gaveUp}{@render checkAgainButton()}{/if}
 			{/if}
 			{#if releases}
 				{#if releases.length}
@@ -429,3 +454,16 @@
 </div>
 
 <HostCleanup />
+
+<!-- Check again, offered while failed says a reconnect wait gave up. -->
+{#snippet checkAgainButton()}
+	<p class="mt-2">
+		<button
+			type="button"
+			class="rounded border border-line px-2 py-1 disabled:opacity-60"
+			onclick={checkAgain}
+			disabled={checking}
+			data-testid="host-panel-check-again">{checking ? 'Checking…' : 'Check again'}</button
+		>
+	</p>
+{/snippet}

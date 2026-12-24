@@ -16,7 +16,9 @@
 	// service as /api/host reports it (what flai host status reports), running host or not, and
 	// switches it on or off, under the host host action too. Turning it off stops the service's
 	// host, which may be the one serve, and so this page, reaches flai through: like a serve stop,
-	// a lost connection counts as going ahead.
+	// a lost connection counts as going ahead. A wait for the host that gives up, after a serve
+	// restart, an upgrade, or turning start at boot off, says so with Check again, which reads
+	// /api/host again and drops the message once it answers (S-1037).
 	import { api } from '$lib/api';
 	import { onMount } from 'svelte';
 	import { localDate } from '$lib/localtime';
@@ -89,6 +91,10 @@
 	let releases = $state<Release[] | null>(null);
 	let chosen = $state<Release | null>(null);
 	let autostartFailed = $state<string | null>(null);
+	// Set while failed, or autostartFailed, says a wait for the host gave up: Check again is offered.
+	let failedGaveUp = $state(false);
+	let autostartGaveUp = $state(false);
+	let checking = $state<'failed' | 'autostart' | null>(null);
 	let lingerRefused = $state<string | null>(null);
 
 	const children = $derived(view?.running ? view.children : []);
@@ -157,11 +163,33 @@
 	async function waitForReconnect(
 		done: (v: Running) => string,
 		accept: (v: Running) => boolean = () => true,
-		gaveUp = 'The host did not answer again in time; reload this page to see its status once it does.'
+		gaveUp = 'The host did not answer again in time.'
 	) {
 		const v = await poll((v) => v.running && accept(v));
 		if (v?.running) message = done(v);
-		else failed = gaveUp;
+		else {
+			failed = gaveUp;
+			failedGaveUp = true;
+		}
+	}
+
+	// Check again, after a wait for the host gave up: reads /api/host again, and once it answers,
+	// drops that message, so the page shows what the host now says.
+	async function checkAgain(which: 'failed' | 'autostart') {
+		if (checking) return;
+		checking = which;
+		try {
+			if (!(await load())) return;
+			if (which === 'failed') {
+				failed = null;
+				failedGaveUp = false;
+			} else {
+				autostartFailed = null;
+				autostartGaveUp = false;
+			}
+		} finally {
+			checking = null;
+		}
 	}
 
 	function refusal(body: unknown): string {
@@ -172,6 +200,7 @@
 	function begin(what: string) {
 		busy = what;
 		message = failed = autostartFailed = lingerRefused = null;
+		failedGaveUp = autostartGaveUp = false;
 		checkResult = null;
 		releases = chosen = null;
 	}
@@ -253,7 +282,7 @@
 						? `Upgraded flai ${before ?? ''} to ${v.version}; serve and MCP restarted.`
 						: `Deployed flai ${v.version} over ${before ?? ''}; serve and MCP restarted.`,
 				(v) => v.version !== before,
-				`The host did not come back on ${version === undefined ? 'a newer flai' : `flai ${version}`} in time; reload this page once it answers to see the version it runs.`
+				`The host did not come back on ${version === undefined ? 'a newer flai' : `flai ${version}`} in time.`
 			);
 		} finally {
 			busy = null;
@@ -272,8 +301,8 @@
 			if (outcome === 'gone') {
 				const v = await poll((v) => !v.running || v.autostart?.installed === false);
 				if (!v) {
-					autostartFailed =
-						'The host did not answer again in time; reload this page once it answers to see whether start at boot is on.';
+					autostartFailed = 'The host did not answer again in time.';
+					autostartGaveUp = true;
 				} else if (!v.running) {
 					message =
 						'Start at boot is off, and the host the service ran stopped with it. Start one in a shell on the host with flai host start.';
@@ -337,6 +366,10 @@
 				<code class="rounded bg-ground px-1 text-ink">flai host start</code>.
 			{/if}
 		</p>
+		{#if failed && failedGaveUp}
+			<p class="mt-2 text-warn" role="status" data-testid="host-processes-failed">{failed}</p>
+			{@render checkAgainButton('failed', 'host-processes-check-again')}
+		{/if}
 	{:else}
 		<!-- Fixed layout (S-0113): Process and the actions keep set widths, and State, Version, and
 		     Restarts split the rest equally, padded apart; the MCP project list wraps under Process. -->
@@ -437,6 +470,7 @@
 		{/if}
 		{#if failed}
 			<p class="mt-2 text-warn" role="status" data-testid="host-processes-failed">{failed}</p>
+			{#if failedGaveUp}{@render checkAgainButton('failed', 'host-processes-check-again')}{/if}
 		{/if}
 		{#if releases}
 			{#if releases.length}
@@ -591,6 +625,9 @@
 				<p class="mt-1 text-warn" role="status" data-testid="host-processes-autostart-failed">
 					{autostartFailed}
 				</p>
+				{#if autostartGaveUp}
+					{@render checkAgainButton('autostart', 'host-processes-autostart-check-again')}
+				{/if}
 			{/if}
 		</div>
 	{/if}
@@ -607,3 +644,16 @@
 		</div>
 	{/if}
 </div>
+
+<!-- Check again, offered while a message says a wait for the host gave up. -->
+{#snippet checkAgainButton(which: 'failed' | 'autostart', testid: string)}
+	<p class="mt-2">
+		<button
+			type="button"
+			class="rounded border border-line px-2 py-1 disabled:opacity-60"
+			onclick={() => checkAgain(which)}
+			disabled={checking !== null}
+			data-testid={testid}>{checking === which ? 'Checking…' : 'Check again'}</button
+		>
+	</p>
+{/snippet}

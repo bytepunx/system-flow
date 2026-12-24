@@ -437,30 +437,66 @@ describe('HostProcesses', () => {
 		expect(turnOn()?.textContent).toContain('Turn on host');
 	});
 
-	it('says to reload once a serve restart gives up waiting, naming no command', async () => {
+	it('offers Check again once a serve restart gives up waiting, naming no command, and drops the message once the host answers', async () => {
 		await open(host(), short);
 		api.mockImplementationOnce(() => new Promise(() => {}));
 		api.mockResolvedValue(answer({}, false, 502));
 		q('host-processes-serve-restart')!.click();
 		await eventually(() =>
-			expect(text('host-processes-failed')).toBe(
-				'The host did not answer again in time; reload this page to see its status once it does.'
-			)
+			expect(text('host-processes-failed')).toBe('The host did not answer again in time.')
 		);
 		expect(text('host-processes-failed')).not.toContain('flai host status');
+		expect(document.body.textContent).not.toContain('reload this page');
+		expect(text('host-processes-check-again')).toBe('Check again');
+
+		// still not answering: the message and Check again stay
+		q('host-processes-check-again')!.click();
+		await settle();
+		expect(text('host-processes-failed')).toBe('The host did not answer again in time.');
+		expect(text('host-processes-check-again')).toBe('Check again');
+		expect(q('host-processes-check-again')!.disabled).toBe(false);
+
+		// answering now: Check again reads /api/host, and the message goes
+		api.mockResolvedValue(host({ pid: 4200 }));
+		const calls = api.mock.calls.length;
+		q('host-processes-check-again')!.click();
+		flushSync();
+		expect(text('host-processes-check-again')).toBe('Checking…');
+		expect(q('host-processes-check-again')!.disabled).toBe(true);
+		await settle();
+		expect(api.mock.calls.length).toBe(calls + 1);
+		expect(api).toHaveBeenLastCalledWith('/api/host');
+		expect(q('host-processes-failed')).toBeNull();
+		expect(q('host-processes-check-again')).toBeNull();
+		expect(text('host-processes-host')).toBe('1.9.0, pid 4200');
 	});
 
-	it('says to reload once an upgrade gives up waiting, naming no command', async () => {
+	it('offers Check again once an upgrade gives up waiting, naming no command', async () => {
 		await open(host(), short);
 		api.mockImplementationOnce(() => Promise.reject(new TypeError('network error')));
 		api.mockResolvedValue(answer({}, false, 502));
 		q('host-processes-upgrade')!.click();
 		await eventually(() =>
 			expect(text('host-processes-failed')).toBe(
-				'The host did not come back on a newer flai in time; reload this page once it answers to see the version it runs.'
+				'The host did not come back on a newer flai in time.'
 			)
 		);
 		expect(text('host-processes-failed')).not.toContain('flai host status');
+		expect(text('host-processes-check-again')).toBe('Check again');
+		api.mockResolvedValue(host({ version: '1.10.0' }));
+		q('host-processes-check-again')!.click();
+		await settle();
+		expect(q('host-processes-failed')).toBeNull();
+		expect(text('host-processes-host')).toBe('1.10.0, pid 4100');
+	});
+
+	it('offers no Check again for a refusal', async () => {
+		await open();
+		api.mockResolvedValueOnce(answer({ error: 'serve is not running' }, false));
+		q('host-processes-mcp-restart')!.click();
+		await settle();
+		expect(text('host-processes-failed')).toBe('serve is not running');
+		expect(q('host-processes-check-again')).toBeNull();
 	});
 
 	it('says how to start a host when none answers', async () => {
@@ -641,18 +677,31 @@ describe('HostProcesses', () => {
 			expect(api).toHaveBeenCalledTimes(2);
 		});
 
-		it('says to reload once turning it off gives up waiting, naming no command', async () => {
+		it('offers Check again once turning it off gives up waiting, naming no command', async () => {
 			await open(host({ autostart: service() }), short);
 			api.mockImplementationOnce(() => new Promise(() => {}));
 			api.mockResolvedValue(answer({}, false, 502));
 			toggle();
 			await eventually(() =>
 				expect(text('host-processes-autostart-failed')).toBe(
-					'The host did not answer again in time; reload this page once it answers to see whether start at boot is on.'
+					'The host did not answer again in time.'
 				)
 			);
 			expect(text('host-processes-autostart-failed')).not.toContain('flai host autostart status');
 			expect(text('host-processes-autostart-failed')).not.toContain('flai host status');
+			expect(document.body.textContent).not.toContain('reload this page');
+			expect(text('host-processes-autostart-check-again')).toBe('Check again');
+			expect(q('host-processes-check-again')).toBeNull();
+
+			api.mockResolvedValue(host({ autostart: service(off) }));
+			q('host-processes-autostart-check-again')!.click();
+			flushSync();
+			expect(text('host-processes-autostart-check-again')).toBe('Checking…');
+			await settle();
+			expect(api).toHaveBeenLastCalledWith('/api/host');
+			expect(q('host-processes-autostart-failed')).toBeNull();
+			expect(q('host-processes-autostart-check-again')).toBeNull();
+			expect(text('host-processes-autostart-state')).toBe('off');
 		});
 
 		it('hides the switch while the host action is off, offering its Turn on', async () => {
