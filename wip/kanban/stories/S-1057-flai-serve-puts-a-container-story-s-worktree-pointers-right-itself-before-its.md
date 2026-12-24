@@ -7,7 +7,7 @@ status: backlog
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:59:48Z
-updated: 2026-12-24T16:35:41Z
+updated: 2026-12-24T17:52:37Z
 transitions: []
 tags: [cli]
 topics: [dashboard, container, security]
@@ -45,10 +45,10 @@ usage:
           cost: 0.7605
 forecast:
   duration: 50m
-  delivery: 2026-12-25T14:28:00Z
-  basis: "Kept above flai forecast's 28m (size 14: 5 criteria, 9 touches): a guard on the git the host runs, tested before and during a job in the close-out, the Rebase and resolve job, the state job, and a record read; delivery is flai forecast's 14:06 at 33rd in the pull order, moved by the 22m the raise adds."
-  by: planner-S-1057
-  at: 2026-12-24T16:35:41Z
+  delivery: 2026-12-25T15:05:00Z
+  basis: "Its own forecast of 50m; 33rd in the pull order with an in-progress limit of 4, behind S-1014, S-1034, S-1035, S-0241, S-1036, S-1038, S-1039, S-1040, S-1041, S-1042, S-1043, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1044, S-1045, S-1046, S-1047, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055 and S-1056."
+  by: flai
+  at: 2026-12-24T17:52:37Z
 finalized:
   by: alex
   at: 2026-12-24T16:28:31Z

@@ -7,7 +7,7 @@ status: backlog
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:03:14Z
-updated: 2026-12-24T17:25:02Z
+updated: 2026-12-24T17:52:37Z
 transitions: []
 tags: [cli, dashboard, template, conventions]
 topics: [threads, acceptance, workflow, strategic-agents]
@@ -36,10 +36,10 @@ usage:
 draft: true
 forecast:
   duration: 1h30m
-  delivery: 2026-12-25T19:01:00Z
-  basis: "flai forecast's 44m at size 19, raised for the 41 touches the plan names: a move rule through two callers, three board files, the send-back's resolve with an S-1029 replay, the awaiting block, and conventions with the planner's role file."
-  by: planner-E-0045
-  at: 2026-12-24T17:25:02Z
+  delivery: 2026-12-25T18:57:00Z
+  basis: "Its own forecast of 1h30m; 41st in the pull order with an in-progress limit of 4, behind S-1014, S-1034, S-1035, S-0241, S-1036, S-1038, S-1039, S-1040, S-1041, S-1042, S-1043, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1044, S-1045, S-1046, S-1047, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1056, S-1057, S-1060, S-1061, S-1062, S-1063, S-1064, S-1065 and S-1066."
+  by: flai
+  at: 2026-12-24T17:52:37Z
 ---
 # S-1067 A story reaches review with no thread open on it, shows as awaiting the operator while one waits, and flai's send-back thread resolves when the story goes back to review, ending S-1029's deadlock
 

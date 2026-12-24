@@ -7,7 +7,7 @@ status: backlog
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:21Z
-updated: 2026-12-24T17:24:59Z
+updated: 2026-12-24T17:52:37Z
 transitions: []
 tags: [cli]
 topics: [threads, workflow, strategic-agents, orchestration]
@@ -36,10 +36,10 @@ usage:
 draft: true
 forecast:
   duration: 1h15m
-  delivery: 2026-12-25T16:31:00Z
-  basis: flai forecast's 26m at size 12, raised for the 21 touches the plan names and four kinds of owner, one of them, the planner's start on its own thread, new code.
-  by: planner-E-0045
-  at: 2026-12-24T17:24:59Z
+  delivery: 2026-12-25T17:18:00Z
+  basis: "Its own forecast of 1h15m; 37th in the pull order with an in-progress limit of 4, behind S-1014, S-1034, S-1035, S-0241, S-1036, S-1038, S-1039, S-1040, S-1041, S-1042, S-1043, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1044, S-1045, S-1046, S-1047, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1056, S-1057, S-1060, S-1061 and S-1062."
+  by: flai
+  at: 2026-12-24T17:52:37Z
 ---
 # S-1063 Any reply on a thread wakes the agent that owns it: the story's agent whatever state its story is in, and the orchestrator, planner, or role that opened it
 

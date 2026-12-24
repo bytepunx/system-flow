@@ -7,7 +7,7 @@ status: backlog
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:01:52Z
-updated: 2026-12-24T17:24:57Z
+updated: 2026-12-24T17:52:37Z
 transitions: []
 tags: [cli, conventions]
 topics: [threads, acceptance, workflow, strategic-agents]
@@ -35,10 +35,10 @@ usage:
 draft: true
 forecast:
   duration: 1h
-  delivery: 2026-12-25T15:04:00Z
-  basis: "flai forecast's 26m at size 13, raised for the 17 touches the plan names and the send-back, the agent start, and six failure paths to test; S-1039, a host method with a thread action, took about 1h."
-  by: planner-E-0045
-  at: 2026-12-24T17:24:57Z
+  delivery: 2026-12-25T15:38:00Z
+  basis: "Its own forecast of 1h; 35th in the pull order with an in-progress limit of 4, behind S-1014, S-1034, S-1035, S-0241, S-1036, S-1038, S-1039, S-1040, S-1041, S-1042, S-1043, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1044, S-1045, S-1046, S-1047, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1056, S-1057 and S-1060."
+  by: flai
+  at: 2026-12-24T17:52:37Z
 ---
 # S-1061 The operator's reply on a thread on a story in review sends the story back to in-progress and starts its agent on the thread
 
