@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/tierrun"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
@@ -606,9 +607,55 @@ func TestFlaiTestManualSaysAWrongScheduleAndListsTheTiers(t *testing.T) {
 	if len(list.Problems) != 1 || !strings.Contains(list.Problems[0], "test_schedules is not valid, so flai serve runs no manual tier on a schedule: test_schedules.broken") {
 		t.Errorf("problems %q, want the wrong entry named", list.Problems)
 	}
+	if want := []actions.Action{actions.RemoveSchedule("broken")}; actionsJSONT4493(t, list.Actions) != actionsJSONT4493(t, want) {
+		t.Errorf("actions %+v, want the removal of the wrong entry alone, %+v", list.Actions, want)
+	}
 	out, _, code := runIn(t, root, "test", "--manual")
 	if code != 0 || !strings.Contains(out, "gateway (suite gateway): schedule 0 6 * * 1, not kept while test_schedules is not valid; never run\n") || !strings.Contains(out, "\nproblem: test_schedules is not valid") {
 		t.Errorf("text: exit %d\n%s", code, out)
+	}
+}
+
+// actionsJSONT4493 is acts as JSON, to compare actions decoded from flai's
+// output, whose params decode as JSON's types, with those a constructor makes.
+func actionsJSONT4493(t *testing.T, acts []actions.Action) string {
+	t.Helper()
+	b, err := json.Marshal(acts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// B22, ADR-0402: the listing's problem with test_schedules carries the
+// removal of each entry that is wrong alone, a schedule cron does not read,
+// a tier that is not manual, or one tests does not declare, by the tier's
+// name: settings.manifest unsetting test_schedules.<tier>, asked first. An
+// entry that is right carries none, nor one whose key flai manifest set
+// cannot write; a listing with no problem carries no actions, and its JSON
+// no actions key.
+func TestFlaiTestManualOffersTheRemovalOfEachWrongScheduleT4493(t *testing.T) {
+	t.Parallel()
+	root := shTiersFixture(t, namedTiersManifest+"test_schedules:\n  gateway: \"0 6 * * 1\"\n  broken: \"every so often\"\n  smoke: daily\n  gone: daily\n  \"two words\": daily\n")
+	list := manualListingOf(t, root)
+	if len(list.Problems) != 1 {
+		t.Fatalf("problems %q, want the one about test_schedules", list.Problems)
+	}
+	want := []actions.Action{actions.RemoveSchedule("broken"), actions.RemoveSchedule("gone"), actions.RemoveSchedule("smoke")}
+	if actionsJSONT4493(t, list.Actions) != actionsJSONT4493(t, want) {
+		t.Fatalf("actions %+v, want %+v", list.Actions, want)
+	}
+	smoke := list.Actions[len(list.Actions)-1]
+	if unset, _ := smoke.Params["unset"].([]any); smoke.Method != "settings.manifest" || len(unset) != 1 || unset[0] != "test_schedules.smoke" || smoke.Confirm == "" || smoke.Follow.Kind != actions.FollowAnswer {
+		t.Errorf("removal %+v, want settings.manifest unsetting test_schedules.smoke, asked first, followed by its answer", smoke)
+	}
+
+	ok := shTiersFixture(t, namedTiersManifest+"test_schedules:\n  gateway: \"0 6 * * 1\"\n")
+	if list := manualListingOf(t, ok); len(list.Problems) != 0 || list.Actions != nil {
+		t.Errorf("a valid test_schedules: problems %q, actions %+v; want none", list.Problems, list.Actions)
+	}
+	if out, _, _ := runIn(t, ok, "test", "--manual", "--json"); strings.Contains(out, `"actions"`) {
+		t.Errorf("a listing with no actions prints the key:\n%s", out)
 	}
 }
 

@@ -8,11 +8,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/prompt"
 )
@@ -1280,6 +1282,18 @@ func TestKlusterExecRefusals(t *testing.T) {
 	}
 	if _, errOut, code := runKlusterExit(t, root, append([]string{"kluster", "exec", "S-0007"}, touch...)...); code == 0 || !strings.Contains(errOut, "S-0007's namespace s-0007 has no record") || !strings.Contains(errOut, "flai kluster deploy S-0007 --job") {
 		t.Errorf("no record: %d %s", code, errOut)
+	}
+	// B21, ADR-0402: the refusal of a namespace with no record carries the
+	// story's deploy, for kluster exec and kluster env alike, its words
+	// unchanged
+	for _, args := range [][]string{append([]string{"kluster", "exec", "S-0007"}, touch...), {"kluster", "env", "S-0007"}} {
+		err := runErrT4493(t, root, args...)
+		if err == nil || !strings.Contains(err.Error(), "S-0007's namespace s-0007 has no record at ") || !strings.HasSuffix(err.Error(), "; deploy it first with flai kluster deploy S-0007 --job") {
+			t.Errorf("%v: refusal %v", args, err)
+		}
+		if got := errorActions(err); !reflect.DeepEqual(got, []actions.Action{actions.Deploy("S-0007")}) {
+			t.Errorf("%v: actions %+v, want kluster.deploy for S-0007 alone", args, got)
+		}
 	}
 	if _, err := os.Stat(marker); err == nil {
 		t.Errorf("a refusal runs nothing")

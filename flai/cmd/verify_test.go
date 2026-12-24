@@ -5,13 +5,16 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
@@ -988,6 +991,9 @@ func TestVerifyLeavesTheQueueTiersToTheMergeQueueWhileItCanBatch(t *testing.T) {
 	if strings.Contains(out, "ran here") {
 		t.Errorf("text says the queue tiers ran here while the queue batches:\n%s", out)
 	}
+	if acts := verifyActionsT4493(t, root, "S-004"); acts != nil {
+		t.Errorf("actions %+v while the queue batches, want none", acts)
+	}
 
 	ran := "rebase:passed,sync:passed,narrative:passed,check:passed,tier unit:skipped,tier integration:passed,tier smoke:passed"
 	out, errOut, code = runVerify(t, root, verifyGit{}, "verify", "S-004", "--all")
@@ -1006,12 +1012,15 @@ func TestVerifyLeavesTheQueueTiersToTheMergeQueueWhileItCanBatch(t *testing.T) {
 		acceptReviews bool
 		roots         func(root string) []string
 		why           func(t *testing.T, root string) string
+		// acts are the actions the report carries, B18's Turn on for the
+		// host action, and none for what no button changes (ADR-0402)
+		acts []actions.Action
 	}{
-		{"the host action off", true, func(string) []string { return nil }, hostActionOff},
-		{"the host action on for another project", true, func(string) []string { return []string{"/elsewhere"} }, hostActionOff},
+		{"the host action off", true, func(string) []string { return nil }, hostActionOff, []actions.Action{actions.TurnOn("merge-queue")}},
+		{"the host action on for another project", true, func(string) []string { return []string{"/elsewhere"} }, hostActionOff, []actions.Action{actions.TurnOn("merge-queue")}},
 		{"accept_reviews off", false, this, func(*testing.T, string) string {
 			return "orchestration.permissions.accept_reviews is off in the main checkout's system-flow.yaml"
-		}},
+		}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := queueFixture(t, tc.acceptReviews, tc.roots)
@@ -1035,8 +1044,45 @@ func TestVerifyLeavesTheQueueTiersToTheMergeQueueWhileItCanBatch(t *testing.T) {
 			if out, _, _ := runVerify(t, root, verifyGit{}, "verify", "S-004", "--all"); strings.Contains(out, "ran here") {
 				t.Errorf("--all says why the queue tiers ran:\n%s", out)
 			}
+			if got := verifyActionsT4493(t, root, "S-004"); !reflect.DeepEqual(got, tc.acts) {
+				t.Errorf("actions %+v, want %+v", got, tc.acts)
+			}
+			if got := verifyActionsT4493(t, root, "S-004", "--record-issues"); !reflect.DeepEqual(got, tc.acts) {
+				t.Errorf("--record-issues: actions %+v, want %+v", got, tc.acts)
+			}
+			if got := verifyActionsT4493(t, root, "S-004", "--all"); got != nil {
+				t.Errorf("--all: actions %+v, want none, since no tier ran here for the queue's sake", got)
+			}
 		})
 	}
+}
+
+// verifyActionsT4493 are the actions flai verify --json prints beside the
+// story's report in dir, run with args, re-made from their method and
+// params, so that they compare with what a constructor makes; nil when the
+// output has no actions key.
+func verifyActionsT4493(t *testing.T, dir string, args ...string) []actions.Action {
+	t.Helper()
+	out, errOut, code := runVerify(t, dir, verifyGit{}, append([]string{"verify", "--json"}, args...)...)
+	if code != 0 {
+		t.Fatalf("flai verify %v: exit %d\n%s%s", args, code, out, errOut)
+	}
+	var got struct {
+		Steps   []json.RawMessage `json:"steps"`
+		Actions []actions.Action  `json:"actions"`
+	}
+	if err := json.Unmarshal([]byte(out), &got); err != nil || got.Steps == nil {
+		t.Fatalf("flai verify %v: not the report: %v\n%s", args, err, out)
+	}
+	for i, a := range got.Actions {
+		if a.Method == "settings.action" {
+			got.Actions[i] = actions.TurnOn(fmt.Sprint(a.Params["action"]))
+			if !reflect.DeepEqual(a.Params, map[string]any{"action": a.Params["action"], "on": true}) || a.Label != got.Actions[i].Label || a.Follow != got.Actions[i].Follow {
+				t.Errorf("flai verify %v: action %+v is not Turn on's", args, a)
+			}
+		}
+	}
+	return got.Actions
 }
 
 // hostActionOff is why the merge queue cannot batch for the project at root

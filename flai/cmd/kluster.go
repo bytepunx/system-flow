@@ -17,6 +17,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -924,7 +925,8 @@ func (a *app) klusterAgentEnv(arg string) (klusterAgent, error) {
 			return klusterAgent{}, kluster.ErrNoBlock
 		}
 		f, _ := kluster.AgentFolder(root, story)
-		return klusterAgent{}, fmt.Errorf("%s's namespace %s has no record at %s, so there are no variables or kubeconfig to run with; deploy it first with flai kluster deploy %s --job", story, ns, f.Record(ns), story)
+		// the deploy is the dashboard's step too (B21, ADR-0402)
+		return klusterAgent{}, withActions(fmt.Errorf("%s's namespace %s has no record at %s, so there are no variables or kubeconfig to run with; deploy it first with flai kluster deploy %s --job", story, ns, f.Record(ns), story), actions.Deploy(story))
 	}
 	if err != nil {
 		return klusterAgent{}, err

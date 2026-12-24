@@ -18,6 +18,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/check"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
@@ -361,10 +362,19 @@ type verifyOptions struct {
 }
 
 // verifyRecorded is flai verify --json with --record-issues: the report,
-// and the issues its notes were recorded in.
+// and the issues its notes were recorded in, with the report's actions.
 type verifyRecorded struct {
 	verify.Report
-	Recorded []recordedIssue `json:"recorded"`
+	Recorded []recordedIssue  `json:"recorded"`
+	Actions  []actions.Action `json:"actions,omitempty"`
+}
+
+// verifyReported is flai verify --json's report with the actions that let
+// the merge queue take the tiers its queue_off says ran here (B18, ADR-0402),
+// printed in place of the report alone while there are any.
+type verifyReported struct {
+	verify.Report
+	Actions []actions.Action `json:"actions,omitempty"`
 }
 
 // verifyStory runs verify.Verify for the story in its worktree, or with
@@ -375,6 +385,9 @@ func (a *app) verifyStory(cmd *cobra.Command, repo *workitem.Repo, story string,
 	if err != nil {
 		return &exitError{code: exitVerifyUnusable, msg: err.Error()}
 	}
+	// queueActs turn the merge queue on, when what keeps it from batching
+	// is a host action the dashboard can turn on
+	var queueActs []actions.Action
 	opts := verify.StoryOptions{
 		Story: id, Project: repo, Worktree: worktree, Git: a.runner, Fresh: o.fresh, AsAcceptance: o.asAcceptance,
 		RunOptions: verify.RunOptions{Max: o.max, Now: a.now},
@@ -385,7 +398,7 @@ func (a *app) verifyStory(cmd *cobra.Command, repo *workitem.Repo, story string,
 	if !o.all && !o.syncOnly && o.suites == nil {
 		// the report says why, when the queue cannot batch, so that a
 		// configuration without the host action is seen (S-0466)
-		opts.QueueOff = a.queueOff(mainRootOf(repo))
+		opts.QueueOff, queueActs = a.queueOffWith(mainRootOf(repo))
 		opts.LeaveToQueue = opts.QueueOff == ""
 		// the suites the moves out of the story's state need (ADR-0312 §2)
 		if opts.Suites, err = verify.StorySuites(repo, id); err != nil {
@@ -431,10 +444,17 @@ func (a *app) verifyStory(cmd *cobra.Command, repo *workitem.Repo, story string,
 			return &exitError{code: exitVerifyUnusable, msg: recordErr.Error()}
 		}
 	}
+	if rep.QueueOff == "" {
+		// no tier ran here for the queue's sake, so there is nothing to turn on
+		queueActs = nil
+	}
 	if a.jsonOut {
 		var v any = rep
-		if o.record {
-			v = verifyRecorded{Report: rep, Recorded: recorded}
+		switch {
+		case o.record:
+			v = verifyRecorded{Report: rep, Recorded: recorded, Actions: queueActs}
+		case len(queueActs) > 0:
+			v = verifyReported{Report: rep, Actions: queueActs}
 		}
 		if err := a.printJSON(v); err != nil {
 			return err
@@ -794,30 +814,44 @@ func (a *app) queueBatches(root string) bool {
 // on, so that flai verify can say why it runs the tiers marked queue
 // (S-0466); "" while the queue can batch.
 func (a *app) queueOff(root string) string {
+	why, _ := a.queueOffWith(root)
+	return why
+}
+
+// queueOffWith is queueOff's why, with the actions that let the queue batch
+// when a button can: Turn on for the merge-queue host action while it is off
+// (B18, ADR-0402). The rest carry none: a configuration or project that
+// cannot be read is fixed on the host, pull-request acceptance and
+// accept_reviews are the project's choices, and the validating lane is the
+// workflow's design, under which the approvals NoBatchInLane names are the
+// queue's own to offer (mergequeue.NoBatchActions), not a step of the story
+// verified.
+func (a *app) queueOffWith(root string) (string, []actions.Action) {
 	path := config.ResolvePath(a.configPath)
 	on, err := a.hostActionOn(hostapi.ActionMergeQueue, root)
 	if err != nil {
 		a.logger().Warn("configuration unreadable, so no tier is left to the merge queue", "component", "verify", "err", err.Error())
-		return fmt.Sprintf("the configuration %s cannot be read: %v", path, err)
+		return fmt.Sprintf("the configuration %s cannot be read: %v", path, err), nil
 	}
 	if !on {
-		return fmt.Sprintf("the %s host action is off for %s in the configuration %s; turn it on there with %s in a shell on the host, or run flai with --config naming the configuration flai serve reads", hostapi.ActionMergeQueue, root, path, hostapi.EnableCommand(hostapi.ActionMergeQueue))
+		return fmt.Sprintf("the %s host action is off for %s in the configuration %s; turn it on there with %s in a shell on the host, or run flai with --config naming the configuration flai serve reads", hostapi.ActionMergeQueue, root, path, hostapi.EnableCommand(hostapi.ActionMergeQueue)),
+			[]actions.Action{actions.TurnOn(hostapi.ActionMergeQueue)}
 	}
 	repo, err := workitem.Open(root)
 	if err != nil {
 		a.logger().Warn("project unreadable, so no tier is left to the merge queue", "component", "verify", "root", root, "err", err.Error())
-		return fmt.Sprintf("the project at %s cannot be read: %v", root, err)
+		return fmt.Sprintf("the project at %s cannot be read: %v", root, err), nil
 	}
 	switch {
 	case repo.Manifest.Acceptance.PullRequest():
-		return "acceptance.mode is pull-request, under which the merge queue does not run (ADR-0173)"
+		return "acceptance.mode is pull-request, under which the merge queue does not run (ADR-0173)", nil
 	case !mergequeue.Batches(true, repo.Manifest, workflow.Baseline()):
-		return "orchestration.permissions.accept_reviews is off in the main checkout's system-flow.yaml"
+		return "orchestration.permissions.accept_reviews is off in the main checkout's system-flow.yaml", nil
 	}
 	if lane, ok := repo.Flow().Lane(workflow.TypeStory); ok {
-		return mergequeue.NoBatchInLane(lane)
+		return mergequeue.NoBatchInLane(lane), nil
 	}
-	return ""
+	return "", nil
 }
 
 // orchestratorInRoleContainer reports whether this flai runs as the

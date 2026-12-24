@@ -3,6 +3,7 @@ package cmd
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/tierrun"
@@ -247,10 +249,13 @@ passed, started_at, ended_at, findings, omitted, and log.`,
 const manualFindings = 5
 
 // manualListing is flai test --manual's answer: each manual tier, in the
-// manifest's order, and what kept the listing from being whole (ADR-0391 §6).
+// manifest's order, and what kept the listing from being whole (ADR-0391 §6),
+// with the actions that fix a problem a button can: the removal of each
+// test_schedules entry found wrong (ADR-0402).
 type manualListing struct {
-	Tiers    []manualTier `json:"tiers"`
-	Problems []string     `json:"problems"`
+	Tiers    []manualTier     `json:"tiers"`
+	Problems []string         `json:"problems"`
+	Actions  []actions.Action `json:"actions,omitempty"`
 }
 
 // manualTier is one manual tier as flai test --manual lists it.
@@ -322,6 +327,7 @@ func manualTiers(root string, tiers []verify.Tier, m manifest.Manifest, now time
 	scheds, err := m.ManualSchedules()
 	if err != nil {
 		out.Problems = append(out.Problems, "test_schedules is not valid, so flai serve runs no manual tier on a schedule: "+err.Error()+"; fix the entry with flai manifest set test_schedules.<tier>=<schedule>, or remove it with an empty value")
+		out.Actions = wrongScheduleRemovals(m)
 	}
 	for _, t := range tiers {
 		if !t.Manual {
@@ -344,6 +350,27 @@ func manualTiers(root string, tiers []verify.Tier, m manifest.Manifest, now time
 			e.Next = &next
 		}
 		out.Tiers = append(out.Tiers, e)
+	}
+	return out
+}
+
+// wrongScheduleRemovals are the removal of each of m's test_schedules entries
+// that test_schedules would be refused for alone, by the tier's name, as the
+// listing's problem says to remove it: the right schedule is the operator's
+// to choose, which no button can supply. An entry whose key flai manifest
+// set cannot write, a tier's name with other characters than letters,
+// digits, _, and -, has no action.
+func wrongScheduleRemovals(m manifest.Manifest) []actions.Action {
+	var out []actions.Action
+	for _, name := range slices.Sorted(maps.Keys(m.TestSchedules)) {
+		alone := m
+		alone.TestSchedules = map[string]string{name: m.TestSchedules[name]}
+		if _, err := alone.ManualSchedules(); err == nil {
+			continue
+		}
+		if _, ok := manifest.SettingFor("test_schedules." + name); ok {
+			out = append(out, actions.RemoveSchedule(name))
+		}
 	}
 	return out
 }

@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -116,6 +117,32 @@ func testStreamOpenOfAStorySentBackSaysToTakeItUp(t *testing.T) {
 	if it := storyStartGet(t, root, "S-0001"); it.Status != workitem.InProgress {
 		t.Errorf("S-0001 is %s", it.Status)
 	}
+
+	// B19, ADR-0402: the refusal carries the story's start, the dashboard's
+	// step for taking it up, its words unchanged
+	if _, errOut, code := runIn(t, root, "move", "S-0001", workitem.Ready, "--reason", "sent back again"); code != 0 {
+		t.Fatalf("move S-0001 back again: %s", errOut)
+	}
+	err := runErrT4493(t, root, "stream", "open", "S-0001")
+	wt := filepath.Join(".flai-cache", "worktrees", "S-0001")
+	if want := "S-0001 is in progress, and its narrative and worktree exist already: take it up in " + wt + " with flai prime --story S-0001"; err == nil || err.Error() != want {
+		t.Errorf("refusal %v, want %q", err, want)
+	}
+	if got := errorActions(err); len(got) != 1 || got[0].Method != "agent.start" || got[0].Params["id"] != "S-0001" {
+		t.Errorf("actions %+v, want agent.start for S-0001 alone", got)
+	}
+}
+
+// runErrT4493 runs the CLI in dir with the clock fixed, as runIn does, and
+// answers the error the command returned, whose actions errorActions reads,
+// as the fatal event names them.
+func runErrT4493(t *testing.T, dir string, args ...string) error {
+	t.Helper()
+	var out, errOut bytes.Buffer
+	a := &app{configPath: configOf(t), out: &out, errOut: &errOut, cwd: dir, clock: func() time.Time { return time.Date(2026, 9, 15, 21, 0, 0, 0, time.UTC) }}
+	root := testRoot(t, a)
+	root.SetArgs(args)
+	return root.Execute()
 }
 
 // I-0427, ADR-0352: a story made from an issue that the main checkout holds

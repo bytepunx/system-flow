@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/mdlint"
@@ -94,7 +95,10 @@ too.`,
 				if moved != nil && errors.As(err, &exists) {
 					// A story sent back to ready keeps its narrative and
 					// worktree: moved, it is worked there again.
-					return fmt.Errorf("%s is in progress, and its narrative and worktree exist already: take it up in %s with flai prime --story %s", story.ID, relPath(repo.MainRoot, repo.WorktreePath(story.ID)), story.ID)
+					// The dashboard's step is the start of the story's
+					// agent, which takes it up in its worktree: story.start
+					// starts only a ready story (B19, ADR-0402).
+					return withActions(fmt.Errorf("%s is in progress, and its narrative and worktree exist already: take it up in %s with flai prime --story %s", story.ID, relPath(repo.MainRoot, repo.WorktreePath(story.ID)), story.ID), actions.StartAgent(story.ID))
 				}
 				if moved != nil {
 					return fmt.Errorf("%s is in progress, but its stream was not opened: %w; finish it with flai stream open %s", story.ID, err, story.ID)
