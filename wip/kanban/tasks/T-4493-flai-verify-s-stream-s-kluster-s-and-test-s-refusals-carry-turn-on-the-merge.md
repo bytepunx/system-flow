@@ -3,16 +3,37 @@ id: T-4493
 type: task
 nature: improvement
 title: flai verify's, stream's, kluster's, and test's refusals carry Turn on the merge queue, Start the story, Deploy, or Save the schedule in their output
-status: backlog
+status: done
 parent: S-1035
 owner: alex
 created: 2026-12-23T21:01:38Z
-updated: 2026-12-23T21:01:38Z
-transitions: []
+updated: 2026-12-24T18:47:01Z
+transitions:
+  - to: ready
+    at: 2026-12-24T18:08:54Z
+    by: agent-S-1035
+  - to: in-progress
+    at: 2026-12-24T18:08:54Z
+    by: agent-S-1035
+  - to: done
+    at: 2026-12-24T18:47:01Z
+    by: agent-S-1035
 stream: S-1035
 tags: [cli]
-touches: [flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/stream.go, flai/cmd/stream_open_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/test.go, flai/cmd/test_test.go]
+touches: [flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/stream.go, flai/cmd/stream_open_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/test.go, flai/cmd/test_test.go, flai/internal/actions/refusal_settings.go]
 after: [T-4404]
+usage:
+  source: log
+  seconds: 2287
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 314
+      output: 38753
+      cache_read: 7442802
+      cache_write: 299792
+      cost: 3.984
 ---
 # T-4493 flai verify's, stream's, kluster's, and test's refusals carry Turn on the merge queue, Start the story, Deploy, or Save the schedule in their output
 

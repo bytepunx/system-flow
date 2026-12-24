@@ -3,11 +3,11 @@ id: S-1037
 type: story
 nature: improvement
 title: Each page notice that says a host action is off is one component with a Turn on button, in place of flai serve enable to type
-status: validate
+status: done
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:56:08Z
-updated: 2026-12-24T17:54:21Z
+updated: 2026-12-24T21:08:42Z
 transitions:
   - to: ready
     at: 2026-12-23T04:26:10Z
@@ -27,6 +27,18 @@ transitions:
   - to: validate
     at: 2026-12-24T17:54:21Z
     by: flai
+  - to: in-progress
+    at: 2026-12-24T17:54:49Z
+    by: flai
+  - to: review
+    at: 2026-12-24T18:01:51Z
+    by: agent-S-1037
+  - to: validate
+    at: 2026-12-24T21:07:41Z
+    by: flai
+  - to: done
+    at: 2026-12-24T21:08:42Z
+    by: alex
 blocked:
   - from: 2026-12-24T17:50:40Z
     until: 2026-12-24T17:50:45Z
@@ -42,42 +54,42 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 4010
+  seconds: 4435
   priced_by: harness
   turns:
     - day: 2026-12-24
-      ceremony: 6
-      work: 129
+      ceremony: 8
+      work: 147
   subagents:
     - type: general-purpose
       runs: 6
       calls: 258
-      cost: 10.1519
+      cost: 9.6642
       last: 2026-12-24T17:36:59Z
   models:
     - model: claude-opus-5-5
-      input: 2557
-      output: 242191
-      cache_read: 50281647
-      cache_write: 1232171
-      cost: 22.8408
+      input: 2599
+      output: 245153
+      cache_read: 55876414
+      cache_write: 1250062
+      cost: 24.1623
   strategic:
     - kind: orchestrator
-      seconds: 283
+      seconds: 394
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 54
-          output: 305
-          cache_read: 2053671
-          cache_write: 216664
-          cost: 0.8624
+          input: 72
+          output: 390
+          cache_read: 2741940
+          cache_write: 272487
+          cost: 1.1456
         - model: claude-sonnet-5-6
-          input: 32
-          output: 174
-          cache_read: 1202780
-          cache_write: 280630
-          cost: 0.7536
+          input: 52
+          output: 245
+          cache_read: 1948088
+          cache_write: 412152
+          cost: 1.2054
 forecast:
   duration: 1h30m
   delivery: 2026-12-24T20:28:00Z
@@ -144,3 +156,5 @@ Figures:
 - Cost of delay: waiting for the epic's input on TH-1580.
 - 2026-12-24T17:29:23Z: moved to in-progress: Criterion 2 must be met correctly - add the missing button/action link and do not simply change the text.
 - 2026-12-24T17:54:21Z: moved to validate: approved by orchestrator at 2026-12-24T17:53:43Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+- 2026-12-24T17:54:49Z: moved to in-progress: state job S-1037-20261224T175422Z on entering validate: suite smoke failed: flai verify S-1037 --all --suite smoke exited 1: verify: S-1037 stopped at sync (failed); its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1037.state.log
+- 2026-12-24T21:07:41Z: moved to validate: approved by alex at 2026-12-24T21:07:07Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

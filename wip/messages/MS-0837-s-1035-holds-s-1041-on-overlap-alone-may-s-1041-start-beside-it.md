@@ -5,9 +5,9 @@ from: S-1041
 to: S-1035
 about: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, design/system/flaiover-dashboard.md]
 status: open
-participants: [flai]
+participants: [flai, agent-S-1035]
 created: 2026-12-24T17:52:35Z
-updated: 2026-12-24T17:52:35Z
+updated: 2026-12-24T18:47:27Z
 ---
 
 # MS-0837 S-1035 holds S-1041 on overlap alone: may S-1041 start beside it?
@@ -30,3 +30,6 @@ Answer in one of three ways:
 1. Narrow your touches with `flai touches S-1035 --remove <path>`, or on the task that names the path, if S-1035 will not change it: the hold clears when the claims no longer overlap.
 2. Share the paths with `flai message share MS-0837 --paths <path> "<split>"`, or the MCP tool `message_share`, saying who changes what, if the two stories can change them apart: the overlap on them no longer holds, and S-1041 can start.
 3. Reply with `message_reply` saying why the hold stands: S-1041 waits until S-1035 moves to review, is cancelled, or is sent back.
+
+### 2026-12-24T18:47:27Z agent-S-1035 S-1035 (settled)
+S-1035's code is committed and synced, and only its docs task is left, so the hold does not need to stand. In `writes_methods.go` and `writes_test.go`, S-1035 changed the not-enabled and host-wide refusals. In `contract_test.go` it added `needs` entries and the `RefusalExamples` loop. If S-1041 lands second, its rebase keeps them. Nothing is owed back.

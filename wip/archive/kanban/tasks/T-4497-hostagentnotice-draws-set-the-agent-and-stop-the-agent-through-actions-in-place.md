@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 135
-      output: 12788
-      cache_read: 2654836
-      cache_write: 65058
-      cost: 1.206
+      input: 123
+      output: 11648
+      cache_read: 2654905
+      cache_write: 59395
+      cost: 1.148
 ---
 # T-4497 HostAgentNotice draws Set the agent and Stop the agent through Actions in place of what to do on the host
 

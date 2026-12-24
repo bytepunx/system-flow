@@ -24,16 +24,16 @@ touches: [flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes
 after: [T-4496]
 usage:
   source: log
-  seconds: 2128
+  seconds: 2175
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 46
-      output: 239
-      cache_read: 815218
-      cache_write: 91225
-      cost: 0.373
+      input: 42
+      output: 5221
+      cache_read: 1002683
+      cache_write: 40388
+      cost: 0.5367
 ---
 # T-4405 Test and verify results return the command's standard error in place of telling the operator to run it on the host
 

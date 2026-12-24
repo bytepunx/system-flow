@@ -24,16 +24,16 @@ touches: [flai/internal/preview/accept.go, flai/internal/preview/accept_test.go,
 after: [T-4496]
 usage:
   source: log
-  seconds: 2127
+  seconds: 2128
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 174
-      output: 791
-      cache_read: 9182008
-      cache_write: 352896
-      cost: 3.9224
+      input: 395
+      output: 48801
+      cache_read: 9372597
+      cache_write: 377523
+      cost: 5.017
 ---
 # T-4494 The preview's and the merge queue's refusals carry Accept, Close out, Enqueue, Deploy, Tick, or Resume in the output accept and queue read
 

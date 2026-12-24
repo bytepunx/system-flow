@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 52
-      output: 4948
-      cache_read: 1027280
-      cache_write: 25174
-      cost: 0.4666
+      input: 48
+      output: 4507
+      cache_read: 1027307
+      cache_write: 22983
+      cost: 0.4442
 ---
 # T-4416 The dashboard user guide says what the host action notice shows and what Turn on does
 

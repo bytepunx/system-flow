@@ -9,7 +9,7 @@ date: 2026-10-07
 status: compacted
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [TH-1636]
 ---
 
 # D-0223 E-0015 plan: eight stories revisited, forecasts and touches set, value waits on TH-0312: accept proposed changes

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 2598
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 94
-      output: 609
-      cache_read: 4539616
-      cache_write: 268668
-      cost: 1.978
+      input: 336
+      output: 17728
+      cache_read: 4721210
+      cache_write: 168926
+      cost: 2.2719
 ---
 # T-4401 The lane's rebase thread carries Rebase and resolve, and the close-out's answers carry Start the story or Close out again
 

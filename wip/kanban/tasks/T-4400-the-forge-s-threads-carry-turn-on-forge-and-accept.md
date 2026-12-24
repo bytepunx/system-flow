@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 2593
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 66
-      output: 407
-      cache_read: 3609224
-      cache_write: 285567
-      cost: 1.6021
+      input: 272
+      output: 14360
+      cache_read: 3824251
+      cache_write: 136833
+      cost: 1.8403
 ---
 # T-4400 The forge's threads carry Turn on forge and Accept
 

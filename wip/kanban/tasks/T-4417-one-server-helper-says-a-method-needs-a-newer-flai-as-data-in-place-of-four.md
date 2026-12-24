@@ -3,15 +3,42 @@ id: T-4417
 type: task
 nature: improvement
 title: One server helper says a method needs a newer flai as data, in place of four copies of the upgrade text
-status: backlog
+status: done
 parent: S-1038
 owner: alex
 created: 2026-12-23T03:57:12Z
-updated: 2026-12-23T03:57:12Z
-transitions: []
+updated: 2026-12-24T18:05:55Z
+transitions:
+  - to: ready
+    at: 2026-12-24T17:56:45Z
+    by: agent-S-1038
+  - to: in-progress
+    at: 2026-12-24T17:56:48Z
+    by: agent-S-1038
+  - to: done
+    at: 2026-12-24T18:05:55Z
+    by: agent-S-1038
 stream: S-1038
 tags: [dashboard]
-touches: [flaiover/src/lib/server/upgrade.ts, flaiover/src/lib/server/upgrade.test.ts, flaiover/src/lib/server/repo.ts, flaiover/src/lib/server/repo.test.ts, flaiover/src/lib/server/images.ts, flaiover/src/lib/server/tests.ts, flaiover/src/lib/server/logs.ts]
+touches: [flaiover/src/lib/flaineed.ts, flaiover/src/lib/flaineed.test.ts, flaiover/src/lib/server/upgrade.ts, flaiover/src/lib/server/upgrade.test.ts, flaiover/src/lib/server/repo.ts, flaiover/src/lib/server/repo.test.ts, flaiover/src/lib/server/images.ts, flaiover/src/lib/server/tests.ts, flaiover/src/lib/server/logs.ts, flaiover/src/routes/api/components/components.test.ts, flaiover/src/routes/api/images/images.test.ts, flaiover/src/routes/api/kluster/kluster.test.ts, flaiover/src/routes/api/kluster/deployments.test.ts, flaiover/src/routes/api/kluster/log/log.test.ts, flaiover/src/routes/api/kluster/checks/checks.test.ts, flaiover/src/routes/api/kluster/forward/forward.test.ts, flaiover/src/routes/api/log/log.test.ts, flaiover/src/routes/api/merge/merge.test.ts, flaiover/src/routes/api/tests/tests.test.ts, flaiover/src/routes/api/upgrade/upgrade.test.ts]
+usage:
+  source: log
+  seconds: 547
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 238
+      output: 25526
+      cache_read: 4805159
+      cache_write: 121927
+      cost: 2.2332
+    - model: claude-sonnet-5-6
+      input: 34
+      output: 13265
+      cache_read: 1855614
+      cache_write: 169293
+      cost: 0.7415
 ---
 # T-4417 One server helper says a method needs a newer flai as data, in place of four copies of the upgrade text
 

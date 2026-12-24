@@ -9,7 +9,7 @@ date: 2026-12-24
 status: absorbed
 absorbed_by: "design/system/flaiover-dashboard.md#actions-a-message-carries-e-0043"
 asked_again: []
-cited: []
+cited: [S-1034]
 ---
 
 # D-0790 Where each new row of E-0043's inventory lands (A33–A38, B101–B166, C60–C64, and A19, B76): Recommended: all as recommended, with two points added

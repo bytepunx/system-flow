@@ -3,16 +3,37 @@ id: T-4492
 type: task
 nature: improvement
 title: flai move's, release's, and upgrade's refusals carry Open the thread, Turn on push, Publish again, or Upgrade the template in their output
-status: backlog
+status: done
 parent: S-1035
 owner: alex
 created: 2026-12-23T21:01:32Z
-updated: 2026-12-23T21:01:32Z
-transitions: []
+updated: 2026-12-24T18:46:54Z
+transitions:
+  - to: ready
+    at: 2026-12-24T18:08:54Z
+    by: agent-S-1035
+  - to: in-progress
+    at: 2026-12-24T18:08:54Z
+    by: agent-S-1035
+  - to: done
+    at: 2026-12-24T18:46:54Z
+    by: agent-S-1035
 stream: S-1035
 tags: [cli]
-touches: [flai/cmd/move.go, flai/cmd/move_test.go, flai/cmd/release.go, flai/cmd/release_pending_test.go, flai/cmd/release_moved_test.go, flai/cmd/release_push_action_test.go, flai/cmd/upgrade.go, flai/cmd/upgrade_test.go]
+touches: [flai/cmd/move.go, flai/cmd/move_test.go, flai/cmd/release.go, flai/cmd/release_pending_test.go, flai/cmd/release_moved_test.go, flai/cmd/release_push_action_test.go, flai/cmd/upgrade.go, flai/cmd/upgrade_test.go, flai/internal/actions/refusal_command.go]
 after: [T-4404]
+usage:
+  source: log
+  seconds: 2280
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 185
+      output: 22865
+      cache_read: 4391351
+      cache_write: 176881
+      cost: 2.3506
 ---
 # T-4492 flai move's, release's, and upgrade's refusals carry Open the thread, Turn on push, Publish again, or Upgrade the template in their output
 

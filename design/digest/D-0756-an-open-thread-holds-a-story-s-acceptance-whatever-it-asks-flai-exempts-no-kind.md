@@ -9,7 +9,7 @@ date: 2026-12-14
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-1062]
 ---
 
 # D-0756 An open thread holds a story's acceptance whatever it asks: flai exempts no kind of thread from the gate, so a thread that needlessly holds a story is removed at its source, by not asking the question

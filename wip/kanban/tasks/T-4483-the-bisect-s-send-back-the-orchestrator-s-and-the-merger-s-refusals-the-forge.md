@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 2540
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 146
-      output: 843
-      cache_read: 8645499
-      cache_write: 382180
-      cost: 3.7135
+      input: 632
+      output: 33285
+      cache_read: 8864160
+      cache_write: 317162
+      cost: 4.2655
 ---
 # T-4483 The bisect's send-back, the orchestrator's and the merger's refusals, the forge merge refusals, and the resolve job's refusals carry their actions
 

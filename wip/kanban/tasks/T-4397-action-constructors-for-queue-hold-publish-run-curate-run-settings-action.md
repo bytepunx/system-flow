@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 872
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 52
-      output: 272
-      cache_read: 2445445
-      cache_write: 105704
-      cost: 1.0494
+      input: 178
+      output: 9406
+      cache_read: 2504947
+      cache_write: 89628
+      cost: 1.2054
 ---
 # T-4397 Action constructors for queue.hold, publish.run, curate.run, settings.action, accept.run, story.start, and verify.run, checked against the host API
 

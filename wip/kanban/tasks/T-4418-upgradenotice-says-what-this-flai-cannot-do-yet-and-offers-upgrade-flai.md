@@ -3,15 +3,36 @@ id: T-4418
 type: task
 nature: improvement
 title: UpgradeNotice says what this flai cannot do yet and offers Upgrade flai, followed to its end, then Reload
-status: backlog
+status: done
 parent: S-1038
 owner: alex
 created: 2026-12-23T03:57:16Z
-updated: 2026-12-23T03:57:16Z
-transitions: []
+updated: 2026-12-24T18:07:43Z
+transitions:
+  - to: ready
+    at: 2026-12-24T17:56:46Z
+    by: agent-S-1038
+  - to: in-progress
+    at: 2026-12-24T17:56:48Z
+    by: agent-S-1038
+  - to: done
+    at: 2026-12-24T18:07:43Z
+    by: agent-S-1038
 stream: S-1038
 tags: [dashboard]
-touches: [flaiover/src/lib/components/UpgradeNotice.svelte, flaiover/src/lib/components/UpgradeNotice.svelte.test.ts, design/components/flaiover/src/lib/components/UpgradeNotice.examples.json]
+touches: [flaiover/src/lib/components/UpgradeNotice.svelte, flaiover/src/lib/components/UpgradeNotice.svelte.test.ts, design/components/flaiover/src/lib/components/UpgradeNotice.examples.json, flaiover/src/lib/components/Actions.svelte, flaiover/src/lib/components/Actions.svelte.test.ts]
+usage:
+  source: log
+  seconds: 655
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 193
+      output: 20747
+      cache_read: 3905673
+      cache_write: 99104
+      cost: 1.8151
 ---
 # T-4418 UpgradeNotice says what this flai cannot do yet and offers Upgrade flai, followed to its end, then Reload
 

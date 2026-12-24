@@ -24,16 +24,16 @@ touches: [design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md
 after: [T-4398, T-4399, T-4400, T-4401, T-4483]
 usage:
   source: log
-  seconds: 3
+  seconds: 6
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 2
-      output: 24
-      cache_read: 203976
-      cache_write: 298
-      cost: 0.084
+      input: 14
+      output: 753
+      cache_read: 200572
+      cache_write: 7177
+      cost: 0.0965
 ---
 # T-4402 The operators guide and the flai user guide say the queue, lane, curator, strategic agent, forge, and close-out threads carry buttons
 

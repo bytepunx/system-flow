@@ -9,7 +9,7 @@ date: 2026-12-24
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-1035]
 ---
 
 # D-0791 Criterion 5 not met: checksAt carries no settings.check, and klusterSkip's actions reach no thread: it appears all criteria have been met as they are checked, can you confirm?

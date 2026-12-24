@@ -3,11 +3,11 @@ id: S-1034
 type: story
 nature: improvement
 title: Threads flai writes about the merge queue, the lane, curation, strategic agents, the forge, and close-outs carry their steps as actions in place of commands to type
-status: in-progress
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:53:22Z
-updated: 2026-12-24T17:38:11Z
+updated: 2026-12-24T18:38:25Z
 transitions:
   - to: ready
     at: 2026-12-23T04:26:05Z
@@ -15,9 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-24T16:28:30Z
     by: agent-S-1034
+  - to: review
+    at: 2026-12-24T18:38:25Z
+    by: agent-S-1034
 tags: [cli]
 topics: [dashboard, workflow]
-touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/serve/lane_test.go, flai/internal/serve/curate.go, flai/internal/serve/curate_test.go, flai/internal/serve/role.go, flai/internal/serve/role_test.go, flai/internal/serve/plan.go, flai/internal/serve/plan_test.go, flai/internal/serve/analyze.go, flai/internal/serve/analyze_test.go, flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, flai/internal/mergequeue/bisect.go, flai/internal/mergequeue/bisect_test.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/orchestrate_hold_test.go, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/cmd/analyze_test.go, flai/cmd/assistant_test.go, flai/cmd/curate_test.go, flai/cmd/plan_test.go, flai/cmd/role_test.go, flai/internal/serve/assistanthost_test.go, flai/internal/mergequeue/preflight.go, flai/internal/mergequeue/preflight_test.go, flai/internal/forge/pullrequest.go, flai/internal/forge/pullrequest_test.go]
+touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/serve/lane_test.go, flai/internal/serve/curate.go, flai/internal/serve/curate_test.go, flai/internal/serve/role.go, flai/internal/serve/role_test.go, flai/internal/serve/plan.go, flai/internal/serve/plan_test.go, flai/internal/serve/analyze.go, flai/internal/serve/analyze_test.go, flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, flai/internal/mergequeue/bisect.go, flai/internal/mergequeue/bisect_test.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/orchestrate_hold_test.go, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/cmd/analyze_test.go, flai/cmd/assistant_test.go, flai/cmd/curate_test.go, flai/cmd/plan_test.go, flai/cmd/role_test.go, flai/internal/serve/assistanthost_test.go, flai/internal/mergequeue/preflight.go, flai/internal/mergequeue/preflight_test.go, flai/internal/forge/pullrequest.go, flai/internal/forge/pullrequest_test.go, design/issues/I-0538-flai-check-finds-narrative-state-outside-the-story-at-close-out.md, design/issues/summary.md]
 after: [S-1031]
 agent:
   harness: claude-code
@@ -26,26 +29,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 4917
-  estimated: true
-  priced_by: estimate
+  seconds: 7808
+  priced_by: harness
   turns:
     - day: 2026-12-24
-      ceremony: 3
-      work: 103
+      ceremony: 7
+      work: 195
   subagents:
     - type: general-purpose
       runs: 6
       calls: 274
-      cost: 11.4335
+      cost: 13.1328
       last: 2026-12-24T16:56:24Z
   models:
     - model: claude-opus-5-5
-      input: 784
-      output: 4514
-      cache_read: 44802003
-      cache_write: 2173598
-      cost: 19.3235
+      input: 5045
+      output: 265867
+      cache_read: 70802660
+      cache_write: 2533340
+      cost: 34.071
   strategic:
     - kind: orchestrator
       seconds: 7
@@ -75,13 +77,13 @@ The rest of section A of E-0043's inventory gets its buttons: the threads and no
 
 ## Acceptance criteria
 
-- [ ] The merge queue's and the lane's hold threads (`queuePass.look` and `holdWords.behind` in `flai/internal/serve/mergequeue.go`, and `flai/internal/serve/lane.go`) carry `queue.hold` (to resume), `host.upgrade`, or `publish.run`, as each text asks, followed by the merge queue on the board.
-- [ ] The curator's limit thread (`curateLimitText` in `flai/internal/serve/curate.go`) carries `curate.run`. The texts that tell the operator to turn on a strategic agent's host action (`flai/internal/serve/role.go`, `plan.go`, `analyze.go`, and `assistant.go`) carry `settings.action` for it, which the dashboard gates on `settings` as S-1032 draws it.
-- [ ] The forge's threads (`flai/internal/serve/forge.go`) carry `settings.action` for `forge` and `accept.run` where they say so. The step `flai forge push` keeps its words until its own story gives it a method.
-- [ ] The lane's rebase thread (`runRebase` and `threadText` in `flai/internal/serve/statejob.go`) carries `accept.resolve`. The close-out's answers (`verifyPass.answer` and `verifyPass.command` in `verifyjob.go`) carry `story.start` or `verify.run`, where the operator rather than the story's agent is meant to act.
-- [ ] The texts TH-1582 group 2c added (inventory rows A31, B52–B54, B58, B59, B85, and B86 in `design/system/flaiover-dashboard.md`) carry their actions: the bisect's texts in `flai/internal/mergequeue/bisect.go` carry `verify.run` and `queue.add`; `orchestrateOn` in `flai/internal/serve/orchestrate_hold.go` carries `settings.action` for `orchestrate`; `merger.go`'s refusals carry `settings.action` for `template-upgrade` or `rebase-merge`, or `upgrade.start`; `forgemerge.go`'s carry `settings.action` for `forge` and `accept.run`; and `resolvejob.go`'s `resolveRefusal` and `rebase` name no command for the operator.
-- [ ] The operator's words in each of these threads describe what happened and give no command to type. The words a story's agent acts on keep their commands (epic outcome 5).
-- [ ] Tests in each file's `_test.go` find the action with the right method and parameters. The operators guide and `docs/users/flai.md` say that these threads carry buttons.
+- [x] The merge queue's and the lane's hold threads (`queuePass.look` and `holdWords.behind` in `flai/internal/serve/mergequeue.go`, and `flai/internal/serve/lane.go`) carry `queue.hold` (to resume), `host.upgrade`, or `publish.run`, as each text asks, followed by the merge queue on the board.
+- [x] The curator's limit thread (`curateLimitText` in `flai/internal/serve/curate.go`) carries `curate.run`. The texts that tell the operator to turn on a strategic agent's host action (`flai/internal/serve/role.go`, `plan.go`, `analyze.go`, and `assistant.go`) carry `settings.action` for it, which the dashboard gates on `settings` as S-1032 draws it.
+- [x] The forge's threads (`flai/internal/serve/forge.go`) carry `settings.action` for `forge` and `accept.run` where they say so. The step `flai forge push` keeps its words until its own story gives it a method.
+- [x] The lane's rebase thread (`runRebase` and `threadText` in `flai/internal/serve/statejob.go`) carries `accept.resolve`. The close-out's answers (`verifyPass.answer` and `verifyPass.command` in `verifyjob.go`) carry `story.start` or `verify.run`, where the operator rather than the story's agent is meant to act.
+- [x] The texts TH-1582 group 2c added (inventory rows A31, B52–B54, B58, B59, B85, and B86 in `design/system/flaiover-dashboard.md`) carry their actions: the bisect's texts in `flai/internal/mergequeue/bisect.go` carry `verify.run` and `queue.add`; `orchestrateOn` in `flai/internal/serve/orchestrate_hold.go` carries `settings.action` for `orchestrate`; `merger.go`'s refusals carry `settings.action` for `template-upgrade` or `rebase-merge`, or `upgrade.start`; `forgemerge.go`'s carry `settings.action` for `forge` and `accept.run`; and `resolvejob.go`'s `resolveRefusal` and `rebase` name no command for the operator.
+- [x] The operator's words in each of these threads describe what happened and give no command to type. The words a story's agent acts on keep their commands (epic outcome 5).
+- [x] Tests in each file's `_test.go` find the action with the right method and parameters. The operators guide and `docs/users/flai.md` say that these threads carry buttons.
 
 ## Tasks
 - T-4397 Action constructors for queue.hold, publish.run, curate.run, settings.action, accept.run, story.start, and verify.run, checked against the host API

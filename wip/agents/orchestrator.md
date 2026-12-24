@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2596.1333
-accrued_seconds: 1641724
-tasks_completed: 6221
-last_run: 2026-12-24T17:53:49Z
+accrued_cost: 2597.4143
+accrued_seconds: 1642007
+tasks_completed: 6227
+last_run: 2026-12-24T18:04:49Z
 ---
 
 # Orchestrator activity
@@ -43589,6 +43589,48 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1037
 - Seconds: 147
 - Cost: 0.7845 USD, estimated
+
+### 2026-12-24T17:54:46Z
+
+- Summary: Published S-1029 under the threshold policy: count 1 of 1 met, value 300 of 1000 USD/week. Released flai 1.136.1→1.136.2 (flai/v1.136.2), flaiover 0.78.0→0.78.1 (flaiover/v0.78.1), and template 1.1.91→1.1.92 (system-flow-template v1.1.92 at f88ac74), and pushed them.
+- Items: S-1029
+- Seconds: 57
+- Cost: 0.0994 USD, estimated
+
+### 2026-12-24T17:55:31Z
+
+- Summary: I approved S-1037 for the validate lane, and flai has moved it there. I also published the release that S-1029's acceptance made due. Both are logged.
+- Items: none
+- Seconds: 45
+- Cost: 0.1900 USD, estimated
+
+### 2026-12-24T17:55:49Z
+
+- Summary: release-due S-1029: did not publish; threshold policy not met (count 0 of 1, value 0 of 1000 USD, nothing pending) because S-1029 is already released in cd062bce1 (flai/v1.136.2, flaiover/v0.78.1, template 1.1.92)
+- Items: S-1029
+- Seconds: 13
+- Cost: 0.1052 USD, estimated
+
+### 2026-12-24T17:56:18Z
+
+- Summary: I didn't publish for S-1029 because it had already been released.
+- Items: none
+- Seconds: 29
+- Cost: 0.0659 USD, estimated
+
+### 2026-12-24T18:04:21Z
+
+- Summary: Verified S-1037 at bf30ebb (close-out passed at the head, which contains main cd062bce; the verifier passes all 5 criteria). queue_add refused it with thread_open, because flai's TH-1638, about the validate smoke run that stopped at sync, is still open. Its concern is gone. Opened TH-1639 asking the operator to resolve TH-1638 so S-1037 can be approved.
+- Items: S-1037
+- Seconds: 111
+- Cost: 0.7350 USD, estimated
+
+### 2026-12-24T18:04:49Z
+
+- Summary: I could not approve S-1037. A stale thread, TH-1638, keeps it out of the queue, and only you can resolve that thread. The story itself is ready.
+- Items: none
+- Seconds: 28
+- Cost: 0.0855 USD, estimated
 
 ## Refusals
 

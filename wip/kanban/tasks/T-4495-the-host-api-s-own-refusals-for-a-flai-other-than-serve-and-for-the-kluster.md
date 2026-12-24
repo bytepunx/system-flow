@@ -3,16 +3,37 @@ id: T-4495
 type: task
 nature: improvement
 title: The host API's own refusals for a flai other than serve and for the kluster carry Start the cluster or Turn on checks
-status: backlog
+status: done
 parent: S-1035
 owner: alex
 created: 2026-12-23T21:01:50Z
-updated: 2026-12-23T21:01:50Z
-transitions: []
+updated: 2026-12-24T18:47:10Z
+transitions:
+  - to: ready
+    at: 2026-12-24T18:08:55Z
+    by: agent-S-1035
+  - to: in-progress
+    at: 2026-12-24T18:08:55Z
+    by: agent-S-1035
+  - to: done
+    at: 2026-12-24T18:47:10Z
+    by: agent-S-1035
 stream: S-1035
 tags: [cli]
 touches: [flai/internal/hostapi/components.go, flai/internal/hostapi/components_test.go, flai/internal/hostapi/images.go, flai/internal/hostapi/images_test.go, flai/internal/hostapi/assistant.go, flai/internal/hostapi/assistant_test.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go]
 after: [T-4403]
+usage:
+  source: log
+  seconds: 2295
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 231
+      output: 28522
+      cache_read: 5477875
+      cache_write: 220646
+      cost: 2.9322
 ---
 # T-4495 The host API's own refusals for a flai other than serve and for the kluster carry Start the cluster or Turn on checks
 

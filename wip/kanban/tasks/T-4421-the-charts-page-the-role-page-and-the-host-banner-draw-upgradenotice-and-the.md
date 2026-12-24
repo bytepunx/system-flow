@@ -3,16 +3,37 @@ id: T-4421
 type: task
 nature: improvement
 title: The charts page, the role page, and the host banner draw UpgradeNotice, and the charts page edits a forecast through item.edit
-status: backlog
+status: done
 parent: S-1038
 owner: alex
 created: 2026-12-23T03:57:36Z
-updated: 2026-12-23T03:57:36Z
-transitions: []
+updated: 2026-12-24T18:38:13Z
+transitions:
+  - to: ready
+    at: 2026-12-24T18:08:18Z
+    by: agent-S-1038
+  - to: in-progress
+    at: 2026-12-24T18:08:22Z
+    by: agent-S-1038
+  - to: done
+    at: 2026-12-24T18:38:13Z
+    by: agent-S-1038
 stream: S-1038
 tags: [dashboard]
-touches: ["flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts", flaiover/src/lib/components/RolePage.svelte, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/components/HostFlaiBanner.svelte, flaiover/src/lib/components/HostFlaiBanner.svelte.test.ts]
+touches: ["flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts", flaiover/src/lib/components/RolePage.svelte, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/components/HostFlaiBanner.svelte, flaiover/src/lib/components/HostFlaiBanner.svelte.test.ts, flaiover/src/routes/workflow/planner/planner.svelte.test.ts, flaiover/src/routes/workflow/analyzer/analyzer.svelte.test.ts, flaiover/src/routes/workflow/orchestrator/orchestrator.svelte.test.ts, "flaiover/src/routes/api/items/[id]/edit/+server.ts", "flaiover/src/routes/api/items/[id]/edit/edit.test.ts", flaiover/src/lib/components/ForecastEdit.svelte, flaiover/src/lib/components/ForecastEdit.svelte.test.ts, design/components/flaiover/src/lib/components/ForecastEdit.examples.json]
 after: [T-4417, T-4418]
+usage:
+  source: log
+  seconds: 1791
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 606
+      output: 65091
+      cache_read: 12253256
+      cache_write: 310917
+      cost: 5.6946
 ---
 # T-4421 The charts page, the role page, and the host banner draw UpgradeNotice, and the charts page edits a forecast through item.edit
 

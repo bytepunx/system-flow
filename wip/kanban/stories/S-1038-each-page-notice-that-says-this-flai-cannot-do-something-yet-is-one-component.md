@@ -3,11 +3,11 @@ id: S-1038
 type: story
 nature: improvement
 title: Each page notice that says this flai cannot do something yet is one component with an Upgrade flai button that follows the upgrade
-status: in-progress
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:57:05Z
-updated: 2026-12-24T17:54:01Z
+updated: 2026-12-24T19:01:22Z
 transitions:
   - to: ready
     at: 2026-12-23T04:26:12Z
@@ -15,9 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-24T17:54:01Z
     by: agent-S-1038
+  - to: review
+    at: 2026-12-24T19:01:22Z
+    by: agent-S-1038
 tags: [dashboard]
 topics: [dashboard, release]
-touches: [flaiover/src/lib/server/upgrade.ts, flaiover/src/lib/server/upgrade.test.ts, flaiover/src/lib/server/repo.ts, flaiover/src/lib/server/repo.test.ts, flaiover/src/lib/server/images.ts, flaiover/src/lib/server/tests.ts, flaiover/src/lib/server/logs.ts, flaiover/src/lib/components/UpgradeNotice.svelte, flaiover/src/lib/components/UpgradeNotice.svelte.test.ts, design/components/flaiover/src/lib/components/UpgradeNotice.examples.json, flaiover/src/routes/api/design/tokens/+server.ts, flaiover/src/routes/api/design/tokens/tokens.test.ts, flaiover/src/routes/api/components/examples/+server.ts, flaiover/src/routes/api/components/examples/examples.test.ts, flaiover/src/routes/api/agent/+server.ts, flaiover/src/routes/api/agent/agent.test.ts, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/routes/formulas/+page.svelte, flaiover/src/routes/formulas/formulas.svelte.test.ts, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/routes/design/components/+page.svelte, flaiover/src/routes/design/components/components.svelte.test.ts, "flaiover/src/routes/merge/[id]/+page.svelte", flaiover/src/routes/template-upgrade/+page.svelte, flaiover/src/routes/template-upgrade/template-upgrade.svelte.test.ts, flaiover/src/routes/ops/tests/+page.svelte, flaiover/src/routes/ops/tests/tests.svelte.test.ts, flaiover/src/routes/ops/klusters/+page.svelte, flaiover/src/routes/ops/klusters/klusters.svelte.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/routes/ops/images/+page.svelte, flaiover/src/routes/ops/images/images.svelte.test.ts, "flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts", flaiover/src/lib/components/RolePage.svelte, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/components/HostFlaiBanner.svelte, flaiover/src/lib/components/HostFlaiBanner.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
+touches: [flaiover/src/lib/server/upgrade.ts, flaiover/src/lib/server/upgrade.test.ts, flaiover/src/lib/server/repo.ts, flaiover/src/lib/server/repo.test.ts, flaiover/src/lib/server/images.ts, flaiover/src/lib/server/tests.ts, flaiover/src/lib/server/logs.ts, flaiover/src/lib/components/UpgradeNotice.svelte, flaiover/src/lib/components/UpgradeNotice.svelte.test.ts, design/components/flaiover/src/lib/components/UpgradeNotice.examples.json, flaiover/src/routes/api/design/tokens/+server.ts, flaiover/src/routes/api/design/tokens/tokens.test.ts, flaiover/src/routes/api/components/examples/+server.ts, flaiover/src/routes/api/components/examples/examples.test.ts, flaiover/src/routes/api/agent/+server.ts, flaiover/src/routes/api/agent/agent.test.ts, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/routes/formulas/+page.svelte, flaiover/src/routes/formulas/formulas.svelte.test.ts, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/routes/design/components/+page.svelte, flaiover/src/routes/design/components/components.svelte.test.ts, "flaiover/src/routes/merge/[id]/+page.svelte", flaiover/src/routes/template-upgrade/+page.svelte, flaiover/src/routes/template-upgrade/template-upgrade.svelte.test.ts, flaiover/src/routes/ops/tests/+page.svelte, flaiover/src/routes/ops/tests/tests.svelte.test.ts, flaiover/src/routes/ops/klusters/+page.svelte, flaiover/src/routes/ops/klusters/klusters.svelte.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/routes/ops/images/+page.svelte, flaiover/src/routes/ops/images/images.svelte.test.ts, "flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts", flaiover/src/lib/components/RolePage.svelte, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/components/HostFlaiBanner.svelte, flaiover/src/lib/components/HostFlaiBanner.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/lib/flaineed.test.ts, flaiover/src/lib/flaineed.ts, flaiover/src/routes/api/components/components.test.ts, flaiover/src/routes/api/images/images.test.ts, flaiover/src/routes/api/kluster/checks/checks.test.ts, flaiover/src/routes/api/kluster/deployments.test.ts, flaiover/src/routes/api/kluster/forward/forward.test.ts, flaiover/src/routes/api/kluster/kluster.test.ts, flaiover/src/routes/api/kluster/log/log.test.ts, flaiover/src/routes/api/log/log.test.ts, flaiover/src/routes/api/merge/merge.test.ts, flaiover/src/routes/api/tests/tests.test.ts, flaiover/src/routes/api/upgrade/upgrade.test.ts, flaiover/src/lib/components/Actions.svelte, flaiover/src/lib/components/Actions.svelte.test.ts, design/issues/I-0539-flaiover-s-write-tests-tear-the-main-checkout-s-flai-cache-serve-requests-json.md, design/issues/summary.md, flaiover/src/routes/merge/merge.svelte.test.ts, design/components/flaiover/src/lib/components/ForecastEdit.examples.json, flaiover/src/lib/components/ForecastEdit.svelte, flaiover/src/lib/components/ForecastEdit.svelte.test.ts, "flaiover/src/routes/api/items/[id]/edit/+server.ts", "flaiover/src/routes/api/items/[id]/edit/edit.test.ts", flaiover/src/routes/workflow/analyzer/analyzer.svelte.test.ts, flaiover/src/routes/workflow/orchestrator/orchestrator.svelte.test.ts, flaiover/src/routes/workflow/planner/planner.svelte.test.ts, flaiover/src/routes/api/design/+server.ts, flaiover/src/routes/api/design/design.test.ts, flaiover/src/routes/api/formulas/+server.ts, flaiover/src/routes/api/formulas/formulas.test.ts]
 after: [S-1032]
 agent:
   harness: claude-code
@@ -25,9 +28,37 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 4056
+  priced_by: harness
+  turns:
+    - day: 2026-12-24
+      ceremony: 5
+      work: 133
+  subagents:
+    - type: general-purpose
+      runs: 8
+      calls: 316
+      cost: 12.7062
+      last: 2026-12-24T18:39:15Z
+    - type: verifier
+      runs: 1
+      calls: 16
+      cost: 0.7415
+      last: 2026-12-24T18:49:36Z
+  models:
+    - model: claude-opus-5-5
+      input: 2695
+      output: 289600
+      cache_read: 54516608
+      cache_write: 1383319
+      cost: 25.3362
+    - model: claude-sonnet-5-6
+      input: 34
+      output: 13265
+      cache_read: 1855614
+      cache_write: 169293
+      cost: 0.7415
   strategic:
     - kind: orchestrator
       seconds: 7
@@ -59,11 +90,11 @@ This is the "upgrade" half of section C of E-0043's inventory.
 
 ## Acceptance criteria
 
-- [ ] One server helper, `lib/server/upgrade.ts`, says that a method needs a newer flai, with what it needs and the version, as data. `lib/server/repo.ts` (`upgraded()`), `lib/server/images.ts`, `lib/server/tests.ts`, and `lib/server/logs.ts` use it in place of their own copies, as do `routes/api/design/tokens`, `routes/api/components/examples`, `routes/api/agent`, and `lib/server/agent.ts`.
-- [ ] `UpgradeNotice.svelte` draws that need: what this flai cannot do yet, and **Upgrade flai** through `host.upgrade` while the `host` host action is on, following the upgrade to its end, then a **Reload**. With `host` off it says so, as S-1032's gate does.
-- [ ] Each page that says to upgrade flai on the host draws it instead: `routes/formulas`, `routes/design`, `routes/design/components`, `routes/merge/[id]`, `routes/template-upgrade`, `routes/ops/tests`, `routes/ops/klusters`, `routes/ops/deployments`, `routes/ops/images`, `routes/charts/[kind]`, and `RolePage.svelte`. `HostFlaiBanner.svelte` shows it for an older flai, and keeps `flai dashboard` and `flai serve start` for a flai that is not running, which stay in a shell.
-- [ ] The charts page edits a story's forecast through `item.edit` where it told the operator to run `flai edit <story> --forecast-duration`. Back-filling usage (`flai serve agent usage --all --write`) keeps its words until its own story gives it a method.
-- [ ] Tests cover the helper, the component, and each page, and the tests that pin the old text (`lib/server/agent.test.ts`, `HostFlaiBanner.svelte.test.ts`) are updated. `docs/users/flaiover.md` says what the notice does.
+- [x] One server helper, `lib/server/upgrade.ts`, says that a method needs a newer flai, with what it needs and the version, as data. `lib/server/repo.ts` (`upgraded()`), `lib/server/images.ts`, `lib/server/tests.ts`, and `lib/server/logs.ts` use it in place of their own copies, as do `routes/api/design/tokens`, `routes/api/components/examples`, `routes/api/agent`, and `lib/server/agent.ts`.
+- [x] `UpgradeNotice.svelte` draws that need: what this flai cannot do yet, and **Upgrade flai** through `host.upgrade` while the `host` host action is on, following the upgrade to its end, then a **Reload**. With `host` off it says so, as S-1032's gate does.
+- [x] Each page that says to upgrade flai on the host draws it instead: `routes/formulas`, `routes/design`, `routes/design/components`, `routes/merge/[id]`, `routes/template-upgrade`, `routes/ops/tests`, `routes/ops/klusters`, `routes/ops/deployments`, `routes/ops/images`, `routes/charts/[kind]`, and `RolePage.svelte`. `HostFlaiBanner.svelte` shows it for an older flai, and keeps `flai dashboard` and `flai serve start` for a flai that is not running, which stay in a shell.
+- [x] The charts page edits a story's forecast through `item.edit` where it told the operator to run `flai edit <story> --forecast-duration`. Back-filling usage (`flai serve agent usage --all --write`) keeps its words until its own story gives it a method.
+- [x] Tests cover the helper, the component, and each page, and the tests that pin the old text (`lib/server/agent.test.ts`, `HostFlaiBanner.svelte.test.ts`) are updated. `docs/users/flaiover.md` says what the notice does.
 
 ## Tasks
 - T-4417 One server helper says a method needs a newer flai as data, in place of four copies of the upgrade text

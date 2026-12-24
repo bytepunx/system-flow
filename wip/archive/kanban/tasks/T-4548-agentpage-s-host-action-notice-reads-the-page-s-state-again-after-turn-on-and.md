@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 426
-      output: 40323
-      cache_read: 8371447
-      cache_write: 205146
-      cost: 3.8028
+      input: 389
+      output: 36730
+      cache_read: 8371663
+      cache_write: 187290
+      cost: 3.6201
 ---
 # T-4548 AgentPage's host action notice reads the page's state again after Turn on, and the guide and design name no flai serve enable for these pages
 

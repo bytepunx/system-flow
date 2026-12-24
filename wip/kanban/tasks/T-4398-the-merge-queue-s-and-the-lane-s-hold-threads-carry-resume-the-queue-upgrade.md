@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 2591
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 82
-      output: 536
-      cache_read: 4051372
-      cache_write: 389998
-      cost: 1.827
+      input: 311
+      output: 16376
+      cache_read: 4360937
+      cache_write: 156036
+      cost: 2.0985
 ---
 # T-4398 The merge queue's and the lane's hold threads carry Resume the queue, Upgrade flai, or Publish
 

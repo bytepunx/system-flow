@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 1736
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 88
-      output: 533
-      cache_read: 6103019
-      cache_write: 119090
-      cost: 2.5596
+      input: 258
+      output: 31846
+      cache_read: 6116176
+      cache_write: 246356
+      cost: 3.2739
 ---
 # T-4496 Every host API write that runs a flai command returns the actions the command emitted in its refusal's data
 

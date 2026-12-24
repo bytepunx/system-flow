@@ -24,16 +24,16 @@ touches: [flai/cmd/accept.go, flai/cmd/accept_test.go, flai/cmd/accept_resolve.g
 after: [T-4496]
 usage:
   source: log
-  seconds: 2128
+  seconds: 2167
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 158
-      output: 778
-      cache_read: 7920368
-      cache_write: 180362
-      cost: 3.3325
+      input: 337
+      output: 41677
+      cache_read: 8004392
+      cache_write: 322413
+      cost: 4.2846
 ---
 # T-4404 flai accept's fixable refusals carry Accept again or Upgrade flai in the output accept.run reads
 

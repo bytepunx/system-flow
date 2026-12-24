@@ -3,11 +3,11 @@ id: S-1035
 type: story
 nature: improvement
 title: A refusal the host API returns carries its steps as actions, and one it could only explain on the host carries the command's own output
-status: in-progress
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:54:17Z
-updated: 2026-12-24T17:52:54Z
+updated: 2026-12-24T19:12:27Z
 transitions:
   - to: ready
     at: 2026-12-23T04:26:06Z
@@ -15,9 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-24T16:28:30Z
     by: agent-S-1035
+  - to: review
+    at: 2026-12-24T19:12:27Z
+    by: agent-S-1035
 tags: [cli]
 topics: [dashboard, acceptance]
-touches: [flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flai/cmd/accept.go, flai/cmd/accept_test.go, flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, flai/cmd/accept_remote.go, flai/cmd/accept_remote_test.go, flai/cmd/accept_markdown.go, flai/cmd/accept_markdown_test.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_items_test.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_describe_test.go, docs/users/flai-reference.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/users/flai.md, flai/cmd/move.go, flai/cmd/move_test.go, flai/cmd/release.go, flai/cmd/release_pending_test.go, flai/cmd/release_moved_test.go, flai/cmd/release_push_action_test.go, flai/cmd/upgrade.go, flai/cmd/upgrade_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/stream.go, flai/cmd/stream_open_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/test.go, flai/cmd/test_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/hostapi/components.go, flai/internal/hostapi/components_test.go, flai/internal/hostapi/images.go, flai/internal/hostapi/images_test.go, flai/internal/hostapi/assistant.go, flai/internal/hostapi/assistant_test.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go, flai/cmd/refusal.go, flai/cmd/refusal_test.go, flai/cmd/root.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_run.go, flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/internal/hostapi/contract_test.go, flai/cmd/accept_refusal.go]
+touches: [flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flai/cmd/accept.go, flai/cmd/accept_test.go, flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, flai/cmd/accept_remote.go, flai/cmd/accept_remote_test.go, flai/cmd/accept_markdown.go, flai/cmd/accept_markdown_test.go, flai/internal/hostapi/writes_items_test.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_describe_test.go, docs/users/flai-reference.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/users/flai.md, flai/cmd/move.go, flai/cmd/move_test.go, flai/cmd/release.go, flai/cmd/release_pending_test.go, flai/cmd/release_moved_test.go, flai/cmd/release_push_action_test.go, flai/cmd/upgrade.go, flai/cmd/upgrade_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/stream.go, flai/cmd/stream_open_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/test.go, flai/cmd/test_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/hostapi/components.go, flai/internal/hostapi/components_test.go, flai/internal/hostapi/images.go, flai/internal/hostapi/images_test.go, flai/internal/hostapi/assistant.go, flai/internal/hostapi/assistant_test.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go, flai/cmd/refusal.go, flai/cmd/refusal_test.go, flai/cmd/root.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_run.go, flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/internal/hostapi/contract_test.go, flai/cmd/accept_refusal.go, flai/internal/actions/refusal_command.go, flai/internal/actions/refusal_settings.go, flai/cmd/hostapi.go]
 after: [S-1031]
 agent:
   harness: claude-code
@@ -26,26 +29,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 5027
-  estimated: true
-  priced_by: estimate
+  seconds: 9856
+  priced_by: harness
   turns:
     - day: 2026-12-24
-      ceremony: 3
-      work: 69
+      ceremony: 8
+      work: 131
   subagents:
     - type: general-purpose
-      runs: 5
-      calls: 212
-      cost: 8.8798
-      last: 2026-12-24T17:17:46Z
+      runs: 10
+      calls: 418
+      cost: 20.7717
+      last: 2026-12-24T18:48:06Z
   models:
     - model: claude-opus-5-5
-      input: 598
-      output: 3225
-      cache_read: 34702558
-      cache_write: 1322307
-      cost: 14.8197
+      input: 2917
+      output: 360427
+      cache_read: 69222747
+      cache_write: 2788257
+      cost: 37.0535
   strategic:
     - kind: orchestrator
       seconds: 46
@@ -77,11 +79,11 @@ This is section B of E-0043's inventory, flai's half. S-1036 draws these actions
 
 ## Acceptance criteria
 
-- [ ] A refusal for a host action that is off (`notEnabled` in `flai/internal/hostapi/writes_outcome.go`, and its host-wide variant in `writes_methods.go`) carries a `settings.action` action for that host action, except for the host actions the operators guide keeps in a shell, which carry the guide's reason instead.
-- [ ] `flai accept`'s refusals that end "then run `flai accept <id>` again" (`flai/cmd/accept.go`, `accept_remote.go`, and `accept_markdown.go`) and `accept_resolve.go`'s "accept it with `flai accept`" and "upgrade with `flai self-upgrade`" carry `accept.run` or `host.upgrade`. They carry them in the output `accept.run` reads, and `accept.run` (`flai/internal/hostapi/writes_items.go`) returns them in its refusal's data. The CLI's own words for a shell user stay.
-- [ ] `testResult`, `verifyResult`, and `verifyStored` (`flai/internal/hostapi/writes_describe.go`) return the command's standard error, cut to a bounded length, in place of telling the operator to run it on the host to see why.
-- [ ] The refusals TH-1582 group 2d added (inventory rows B2, B12–B14, B16–B19, B21, B22, B29, B30, B32, B88, B90, B91, and B95–B100 in `design/system/flaiover-dashboard.md`) carry their actions: those of `flai move`, `flai release`, `flai upgrade`, `flai verify`, `flai stream open`, `flai kluster`, and `flai test` (`flai/cmd`), of the preview (`flai/internal/preview/accept.go`), of the merge queue (`flai/internal/mergequeue/state.go`, `land.go`, and `eligible.go`), and the host API's own in `components.go`, `images.go`, `assistant.go`, and `kluster.go`. Every write method that runs a flai command returns the actions the command emitted in its refusal's data. The `flai stream open` steps are S-1043's; `--without-queue-tiers` and `--without-kluster` stay in a shell, with their reasons.
-- [ ] Tests cover each refusal's actions and the returned output. `docs/users/flai-reference.md` (`### flai hostapi`) and the dashboard design's channel section describe a refusal's actions.
+- [x] A refusal for a host action that is off (`notEnabled` in `flai/internal/hostapi/writes_outcome.go`, and its host-wide variant in `writes_methods.go`) carries a `settings.action` action for that host action, except for the host actions the operators guide keeps in a shell, which carry the guide's reason instead.
+- [x] `flai accept`'s refusals that end "then run `flai accept <id>` again" (`flai/cmd/accept.go`, `accept_remote.go`, and `accept_markdown.go`) and `accept_resolve.go`'s "accept it with `flai accept`" and "upgrade with `flai self-upgrade`" carry `accept.run` or `host.upgrade`. They carry them in the output `accept.run` reads, and `accept.run` (`flai/internal/hostapi/writes_items.go`) returns them in its refusal's data. The CLI's own words for a shell user stay.
+- [x] `testResult`, `verifyResult`, and `verifyStored` (`flai/internal/hostapi/writes_describe.go`) return the command's standard error, cut to a bounded length, in place of telling the operator to run it on the host to see why.
+- [x] The refusals TH-1582 group 2d added (inventory rows B2, B12–B14, B16–B19, B21, B22, B29, B30, B32, B88, B90, B91, and B95–B100 in `design/system/flaiover-dashboard.md`) carry their actions: those of `flai move`, `flai release`, `flai upgrade`, `flai verify`, `flai stream open`, `flai kluster`, and `flai test` (`flai/cmd`), of the preview (`flai/internal/preview/accept.go`), of the merge queue (`flai/internal/mergequeue/state.go`, `land.go`, and `eligible.go`), and the host API's own in `components.go`, `images.go`, `assistant.go`, and `kluster.go`. Every write method that runs a flai command returns the actions the command emitted in its refusal's data. The `flai stream open` steps are S-1043's; `--without-queue-tiers` and `--without-kluster` stay in a shell, with their reasons.
+- [x] Tests cover each refusal's actions and the returned output. `docs/users/flai-reference.md` (`### flai hostapi`) and the dashboard design's channel section describe a refusal's actions.
 
 ## Tasks
 - T-4403 A refusal for a host action that is off carries Turn on for it, or the operators guide's reason for a shell-only one

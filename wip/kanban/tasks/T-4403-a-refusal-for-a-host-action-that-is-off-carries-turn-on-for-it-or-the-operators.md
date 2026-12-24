@@ -24,16 +24,16 @@ touches: [flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_
 after: [T-4496]
 usage:
   source: log
-  seconds: 2129
+  seconds: 2229
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 54
-      output: 231
-      cache_read: 1609682
-      cache_write: 191880
-      cost: 0.7411
+      input: 154
+      output: 18988
+      cache_read: 3646727
+      cache_write: 146888
+      cost: 1.952
 ---
 # T-4403 A refusal for a host action that is off carries Turn on for it, or the operators guide's reason for a shell-only one
 

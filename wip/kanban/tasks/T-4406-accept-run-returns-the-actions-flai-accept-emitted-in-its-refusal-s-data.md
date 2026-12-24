@@ -3,16 +3,37 @@ id: T-4406
 type: task
 nature: improvement
 title: accept.run returns the actions flai accept emitted in its refusal's data
-status: backlog
+status: done
 parent: S-1035
 owner: alex
 created: 2026-12-23T03:54:38Z
-updated: 2026-12-23T03:54:38Z
-transitions: []
+updated: 2026-12-24T18:46:32Z
+transitions:
+  - to: ready
+    at: 2026-12-24T18:08:53Z
+    by: agent-S-1035
+  - to: in-progress
+    at: 2026-12-24T18:08:53Z
+    by: agent-S-1035
+  - to: done
+    at: 2026-12-24T18:46:32Z
+    by: agent-S-1035
 stream: S-1035
 tags: [cli]
-touches: [flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_items_test.go]
+touches: [flai/internal/hostapi/writes_items_test.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go]
 after: [T-4404]
+usage:
+  source: log
+  seconds: 2259
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 78
+      output: 9611
+      cache_read: 1845931
+      cache_write: 74353
+      cost: 0.9881
 ---
 # T-4406 accept.run returns the actions flai accept emitted in its refusal's data
 

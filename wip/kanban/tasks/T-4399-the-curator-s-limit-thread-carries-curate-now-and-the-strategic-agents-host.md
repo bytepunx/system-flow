@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 2583
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 142
-      output: 859
-      cache_read: 8511046
-      cache_write: 349525
-      cost: 3.6448
+      input: 620
+      output: 32669
+      cache_read: 8700076
+      cache_write: 311291
+      cost: 4.1866
 ---
 # T-4399 The curator's limit thread carries Curate now, and the strategic agents' host action texts carry Turn on
 
