@@ -1,4 +1,5 @@
 // The host's settings as the dashboard's settings page sees them (S-0105), flai's settings.get.
+import type { Action } from '$lib/actions';
 import { agentFrom, configText, parseConfig, type Agent, type Role } from '$lib/agent';
 import { localTime } from '$lib/localtime';
 
@@ -140,11 +141,38 @@ export const CHECKS_SCOPE =
 export const OWN_CHECKS_TITLE =
 	"This project's own on this host, which run in place of the manifest's";
 
-/** What settles a host-wide list, the two commands below it (ADR-0341 §4). */
+/** What settles a host-wide list, the two actions below it (ADR-0341 §4). */
 export const HOSTWIDE_SETTLE =
-	'On the host, run the first to make it the own checks of each project named by its main checkout, or the second to remove it:';
-export const CHECKS_MOVE = 'flai serve checks move --to <root>';
-export const CHECKS_CLEAR = 'flai serve checks clear';
+	"Move the checks makes it this project's own checks. Clear the checks removes it for good.";
+
+/**
+ * The actions that settle a host-wide list, under the settings host action for every project,
+ * on as everywhere says: settings.checks_move, which moves it into this project's own checks, the
+ * project the request comes through; and settings.checks_clear, asked first as flai's
+ * actions.ChecksClear asks. Each shows its write's answer as its outcome.
+ */
+export function checksActions(everywhere: boolean): Action[] {
+	return [
+		{
+			method: 'settings.checks_move',
+			params: {},
+			label: 'Move the checks',
+			follow: { kind: 'answer' },
+			host_action: 'settings',
+			enabled: everywhere
+		},
+		{
+			method: 'settings.checks_clear',
+			params: {},
+			label: 'Clear the checks',
+			follow: { kind: 'answer' },
+			confirm:
+				'Clear the host-wide checks? The list and its timeout are removed for good and moved into no project.',
+			host_action: 'settings',
+			enabled: everywhere
+		}
+	];
+}
 
 /** The names of a list of checks, for a sentence. */
 function checkNames(list: NamedCommand[]): string {

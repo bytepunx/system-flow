@@ -442,26 +442,111 @@ describe('SettingsPanel (S-0105)', () => {
 			expect(field.placeholder).toBe('15');
 		});
 
-		it('says the host still holds a host-wide list, and the commands that settle it', async () => {
-			const v = own(false, false);
+		/** The view with a host-wide list the host still holds. */
+		const hostwide = (here: boolean, everywhere: boolean): SettingsView => {
+			const v = own(here, everywhere);
 			v.host!.checks_hostwide = {
 				commands: [{ name: 'golden', command: ['integration/scripts/scenario-golden-path.sh'] }],
 				timeout_minutes: 45
 			};
+			return v;
+		};
+		/** The notice's button with this label. */
+		const button = (label: string) =>
+			[...q('checks-hostwide')!.querySelectorAll<HTMLButtonElement>('button')].find(
+				(b) => b.textContent === label
+			);
+		/** How many times the page has read the settings. */
+		const reads = () =>
+			api.mock.calls.filter(([url, init]) => url === '/api/settings' && !init).length;
+
+		it('says the host still holds a host-wide list, and the actions that settle it', async () => {
+			const v = hostwide(true, true);
 			backend(v);
 			await show('features');
 			const notice = text('checks-hostwide');
 			expect(notice).toContain('The host still holds a host-wide list');
 			expect(notice).toContain('golden, a time limit of 45 minutes');
 			expect(notice).toContain('no run of this project reads it');
-			expect(notice).toContain('flai serve checks move --to <root>');
-			expect(notice).toContain('flai serve checks clear');
+			expect(button('Move the checks')).toBeDefined();
+			expect(button('Clear the checks')).toBeDefined();
+			expect(notice).not.toContain('flai serve checks');
 			// a flai whose runs still take it says so
 			v.host!.checks_applies = { ...v.host!.checks_applies!, source: 'host-wide' };
 			backend(v);
 			await show('features');
 			expect(text('checks-hostwide')).toContain("this project's runs take it while it is there");
 			expect(text('checks-applies')).toContain("(the host's host-wide list)");
+		});
+
+		it('moves the list into this project, and reads flai again once the move passes (S-1040)', async () => {
+			const v = hostwide(true, true);
+			const sent = backend(v);
+			const answers = api.getMockImplementation()!;
+			api.mockImplementation(async (url: string, init?: { method?: string; body?: string }) => {
+				if (url === '/api/actions') delete v.host!.checks_hostwide;
+				return answers(url, init);
+			});
+			await show('features');
+			const before = reads();
+			button('Move the checks')!.click();
+			await settle();
+			expect(sent).toContainEqual(
+				expect.objectContaining({
+					method: 'settings.checks_move',
+					params: {},
+					host_action: 'settings'
+				})
+			);
+			expect(reads()).toBe(before + 1);
+			expect(q('checks-hostwide')).toBeNull();
+		});
+
+		it('asks before it clears the list, then clears it and reads flai again (S-1040)', async () => {
+			const v = hostwide(true, true);
+			const sent = backend(v);
+			await show('features');
+			button('Clear the checks')!.click();
+			await settle();
+			expect(sent).toHaveLength(0);
+			expect(text('checks-hostwide')).toContain(
+				'Clear the host-wide checks? The list and its timeout are removed for good and moved into no project.'
+			);
+			const before = reads();
+			q<HTMLButtonElement>('action-confirm-yes')!.click();
+			await settle();
+			expect(sent).toContainEqual(
+				expect.objectContaining({ method: 'settings.checks_clear', params: {} })
+			);
+			expect(reads()).toBe(before + 1);
+			// the list the read still names keeps the notice, and the button shows the outcome
+			expect(text('checks-hostwide')).toContain('Done.');
+		});
+
+		it('draws no button while settings is not on for every project, and says it is turned on in a shell', async () => {
+			backend(hostwide(true, false));
+			await show('features');
+			expect(button('Move the checks')).toBeUndefined();
+			expect(button('Clear the checks')).toBeUndefined();
+			expect(q('checks-hostwide')!.querySelectorAll('[data-testid="action-off"]')).toHaveLength(2);
+			expect(text('checks-hostwide')).toContain('is turned on only in a shell on the host');
+		});
+
+		it('says a refused move beside its button, and reads nothing again (S-1040)', async () => {
+			const v = hostwide(true, true);
+			backend(v);
+			const answers = api.getMockImplementation()!;
+			api.mockImplementation(async (url: string, init?: { method?: string; body?: string }) =>
+				url === '/api/actions'
+					? answer(403, { error: 'settings is off for every project' })
+					: answers(url, init)
+			);
+			await show('features');
+			const before = reads();
+			button('Move the checks')!.click();
+			await settle();
+			expect(text('checks-hostwide')).toContain('settings is off for every project');
+			expect(reads()).toBe(before);
 		});
 
 		it('is read-only until settings is on for every project, though it changes this project alone', async () => {

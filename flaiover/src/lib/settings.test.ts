@@ -7,8 +7,10 @@ import {
 	HARNESS_TYPES,
 	SETTINGS_KINDS,
 	SETTINGS_READS,
+	HOSTWIDE_SETTLE,
 	agentBlock,
 	allowed,
+	checksActions,
 	componentList,
 	componentRows,
 	manifestRequest,
@@ -165,5 +167,39 @@ describe('an agent block written whole (S-0949, ADR-0372 § 4)', () => {
 			kind: 'manifest',
 			unset: ['planning.agent']
 		});
+	});
+});
+
+describe('the actions that settle a host-wide list (S-1040, ADR-0341 § 4)', () => {
+	it('moves it into this project and clears it, each followed to its answer', () => {
+		const [move, clear] = checksActions(true);
+		expect(move).toEqual({
+			method: 'settings.checks_move',
+			params: {},
+			label: 'Move the checks',
+			follow: { kind: 'answer' },
+			host_action: 'settings',
+			enabled: true
+		});
+		expect(clear).toEqual({
+			method: 'settings.checks_clear',
+			params: {},
+			label: 'Clear the checks',
+			follow: { kind: 'answer' },
+			confirm:
+				'Clear the host-wide checks? The list and its timeout are removed for good and moved into no project.',
+			host_action: 'settings',
+			enabled: true
+		});
+	});
+
+	it('is off while settings is not on for every project', () => {
+		expect(checksActions(false).map((a) => a.enabled)).toEqual([false, false]);
+	});
+
+	it('names the two actions and no command', () => {
+		expect(HOSTWIDE_SETTLE).toContain('Move the checks');
+		expect(HOSTWIDE_SETTLE).toContain('Clear the checks');
+		expect(HOSTWIDE_SETTLE).not.toContain('flai serve checks');
 	});
 });

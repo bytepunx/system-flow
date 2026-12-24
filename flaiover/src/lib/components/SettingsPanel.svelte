@@ -6,6 +6,8 @@
 	// through a shell, so nothing is quoted or split. It shows the sections of one Configuration page
 	// (S-0459, TH-0553), and the state of the settings host action on every one. The Features page's
 	// host actions leave out those that start an agent, which the Agents page turns on (S-0963).
+	// A host-wide checks list the host still holds is settled with Move the checks or Clear the
+	// checks, and the page reads flai again once either passes (S-1040).
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
 	import { rebase } from '$lib/form';
@@ -13,8 +15,7 @@
 	import {
 		allowed,
 		argv,
-		CHECKS_CLEAR,
-		CHECKS_MOVE,
+		checksActions,
 		CHECKS_SCOPE,
 		checksAppliesText,
 		fromLabel,
@@ -43,6 +44,7 @@
 		type SubProjectForm
 	} from '$lib/settings';
 	import { settingsPage, type SettingsPageSlug, type SettingsSection } from '$lib/settingspages';
+	import Actions from './Actions.svelte';
 	import AgentsPanel from './AgentsPanel.svelte';
 	import HarnessesPanel from './HarnessesPanel.svelte';
 
@@ -549,10 +551,14 @@
 					>
 						<p class="font-semibold text-warn">{held}</p>
 						<p class="mt-1">{HOSTWIDE_SETTLE}</p>
-						<ul class="mt-1 space-y-1">
-							<li><code class="rounded bg-surface px-1">{CHECKS_MOVE}</code></li>
-							<li><code class="rounded bg-surface px-1">{CHECKS_CLEAR}</code></li>
-						</ul>
+						<div class="mt-1">
+							<Actions
+								actions={checksActions(view.everywhere)}
+								onEnded={(_, end) => {
+									if (end.state === 'passed') void load();
+								}}
+							/>
+						</div>
 					</div>
 				{/if}
 				{#if h.checks_applies}

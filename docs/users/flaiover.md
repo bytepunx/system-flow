@@ -924,7 +924,7 @@ Checks are this project's own: the commands run on a story in review, each with 
 - The manifest's `checks:` and `checks_timeout_minutes`, which apply where the project sets none of its own.
 - The project's own checks, with **Save** to change one, **Remove** to delete it, and **Add check**, which takes a name and a command. The time limit, in minutes, bounds one run of every check together.
 
-A check is a program run on the host, so changing one needs the `settings` action on for every project. While the host still holds a host-wide list from before each project had its own, the section says so and names the two commands that settle it on the host: `flai serve checks move --to <root>`, which makes it the own checks of each project named, and `flai serve checks clear`, which removes it ([ADR-0341](../../design/adrs/0341-a-project-s-checks-and-timeout-are-named-in-its-manifest-and-may-be-overridden.md)).
+A check is a program run on the host, so changing one needs the `settings` action on for every project. While the host still holds a host-wide list from before each project had its own, the section says so and draws the two actions that settle it: **Move the checks**, which makes it this project's own checks, and **Clear the checks**, which asks first and then removes it for good. Each shows its outcome at its button, and the notice goes once the list is gone. Both need the `settings` action on for every project ([ADR-0341](../../design/adrs/0341-a-project-s-checks-and-timeout-are-named-in-its-manifest-and-may-be-overridden.md)).
 
 ### Agents
 
