@@ -35,6 +35,7 @@ import {
 	type UpgradeNotice
 } from './agent';
 import { log } from './log';
+import { newerFlai } from './upgrade';
 import { kindOf, type Change, type ChangeKind } from '$lib/changes';
 
 export type Layout = { design: string; docs: string; wip: string };
@@ -1186,7 +1187,7 @@ export class Repo extends EventEmitter {
 	 * not open or has no worktree.
 	 */
 	async components(story?: string): Promise<ComponentsCatalogue> {
-		return upgraded('list the components', () =>
+		return newerFlai('list the components', 'components.list', () =>
 			this.ask<ComponentsCatalogue>('components.list', story ? { story } : {})
 		);
 	}
@@ -1197,7 +1198,7 @@ export class Repo extends EventEmitter {
 	 * dev server from being stopped as idle. With story, that story's dev servers (S-0442).
 	 */
 	async componentsStatus(story?: string): Promise<ComponentsStatus> {
-		return upgraded('show the component dev servers', () =>
+		return newerFlai('show the component dev servers', 'components.status', () =>
 			this.ask<ComponentsStatus>('components.status', story ? { story } : {})
 		);
 	}
@@ -1211,7 +1212,7 @@ export class Repo extends EventEmitter {
 	 * sub_project, since project is the channel's key (S-0448).
 	 */
 	async componentsStart(project?: string, story?: string): Promise<ComponentServer> {
-		const { data } = await upgraded('start a component dev server', () =>
+		const { data } = await newerFlai('start a component dev server', 'components.start', () =>
 			this.write<ComponentServer>(
 				'components.start',
 				{ ...(project ? { sub_project: project } : {}), ...(story ? { story } : {}) },
@@ -1227,7 +1228,7 @@ export class Repo extends EventEmitter {
 	 * channel's key (S-0448).
 	 */
 	async componentsStop(project?: string, story?: string): Promise<ComponentStopped> {
-		const { data } = await upgraded('stop a component dev server', () =>
+		const { data } = await newerFlai('stop a component dev server', 'components.stop', () =>
 			this.write<ComponentStopped>('components.stop', {
 				...(project ? { sub_project: project } : {}),
 				...(story ? { story } : {})
@@ -1243,7 +1244,9 @@ export class Repo extends EventEmitter {
 	 * from the cluster, not from a file flai watches.
 	 */
 	async klusterStatus(): Promise<KlusterStatus> {
-		return upgraded('show the kluster', () => this.ask<KlusterStatus>('kluster.status'));
+		return newerFlai('show the kluster', 'kluster.status', () =>
+			this.ask<KlusterStatus>('kluster.status')
+		);
 	}
 
 	/**
@@ -1252,7 +1255,7 @@ export class Repo extends EventEmitter {
 	 * it ends.
 	 */
 	async klusterUp(): Promise<KlusterJob> {
-		const { data } = await upgraded('bring the kluster up', () =>
+		const { data } = await newerFlai('bring the kluster up', 'kluster.up', () =>
 			this.write<KlusterJob>('kluster.up')
 		);
 		return data;
@@ -1260,7 +1263,7 @@ export class Repo extends EventEmitter {
 
 	/** Start kluster down of the project's cluster, flai's kluster.down, as klusterUp starts up. */
 	async klusterDown(): Promise<KlusterJob> {
-		const { data } = await upgraded('take the kluster down', () =>
+		const { data } = await newerFlai('take the kluster down', 'kluster.down', () =>
 			this.write<KlusterJob>('kluster.down')
 		);
 		return data;
@@ -1271,7 +1274,7 @@ export class Repo extends EventEmitter {
 	 * read with kubectl once flai has the cluster's kubeconfig. Asked afresh each time.
 	 */
 	async klusterWorkloads(): Promise<KlusterWorkloads> {
-		return upgraded('show the kluster workloads', () =>
+		return newerFlai('show the kluster workloads', 'kluster.workloads', () =>
 			this.ask<KlusterWorkloads>('kluster.workloads')
 		);
 	}
@@ -1283,7 +1286,7 @@ export class Repo extends EventEmitter {
 	 * time: a deploy's record changes under .flai-cache, which flai does not announce.
 	 */
 	async klusterDeployments(): Promise<KlusterDeployments> {
-		return upgraded('show the deployments', () =>
+		return newerFlai('show the deployments', 'kluster.deployments', () =>
 			this.ask<KlusterDeployments>('kluster.deployments')
 		);
 	}
@@ -1293,7 +1296,9 @@ export class Repo extends EventEmitter {
 	 * whatever the kluster host action says, asked afresh each time so a page can follow it live.
 	 */
 	async klusterLog(t: KlusterLogTarget): Promise<KlusterLog> {
-		return upgraded("read a deployment step's log", () => this.ask<KlusterLog>('kluster.log', t));
+		return newerFlai("read a deployment step's log", 'kluster.log', () =>
+			this.ask<KlusterLog>('kluster.log', t)
+		);
 	}
 
 	/**
@@ -1301,7 +1306,7 @@ export class Repo extends EventEmitter {
 	 * (S-0581). flai answers the job at once and runs it in the background.
 	 */
 	async klusterDeploy(story: string): Promise<KlusterJob> {
-		const { data } = await upgraded(`deploy ${story}`, () =>
+		const { data } = await newerFlai(`deploy ${story}`, 'kluster.deploy', () =>
 			this.write<KlusterJob>('kluster.deploy', { story })
 		);
 		return data;
@@ -1312,7 +1317,7 @@ export class Repo extends EventEmitter {
 	 * kluster host action (S-0663): flai answers at once with what flai serve did with the request.
 	 */
 	async klusterChecks(story: string): Promise<KlusterAsked> {
-		const { data } = await upgraded(`run the checks of ${story}`, () =>
+		const { data } = await newerFlai(`run the checks of ${story}`, 'kluster.checks', () =>
 			this.write<KlusterAsked>('kluster.checks', { story })
 		);
 		return data;
@@ -1320,7 +1325,7 @@ export class Repo extends EventEmitter {
 
 	/** Start the teardown of a story's namespace, flai's kluster.teardown, as klusterDeploy starts. */
 	async klusterTeardown(story: string): Promise<KlusterJob> {
-		const { data } = await upgraded(`tear ${story} down`, () =>
+		const { data } = await newerFlai(`tear ${story} down`, 'kluster.teardown', () =>
 			this.write<KlusterJob>('kluster.teardown', { story })
 		);
 		return data;
@@ -1332,23 +1337,27 @@ export class Repo extends EventEmitter {
 	 * port of the host, and answers the forward once it forwards, or the one that runs.
 	 */
 	async klusterForwardStart(f: KlusterForwardTarget): Promise<KlusterForward> {
-		const { data } = await upgraded(`forward ${f.service} port ${f.port}`, () =>
-			this.write<KlusterForward>('kluster.forward.start', f)
+		const { data } = await newerFlai(
+			`forward ${f.service} port ${f.port}`,
+			'kluster.forward.start',
+			() => this.write<KlusterForward>('kluster.forward.start', f)
 		);
 		return data;
 	}
 
 	/** Stop a port-forward, flai's kluster.forward.stop, as klusterForwardStart starts one. */
 	async klusterForwardStop(f: KlusterForwardTarget): Promise<KlusterForward> {
-		const { data } = await upgraded(`stop forwarding ${f.service} port ${f.port}`, () =>
-			this.write<KlusterForward>('kluster.forward.stop', f)
+		const { data } = await newerFlai(
+			`stop forwarding ${f.service} port ${f.port}`,
+			'kluster.forward.stop',
+			() => this.write<KlusterForward>('kluster.forward.stop', f)
 		);
 		return data;
 	}
 
 	/** Start main's promotion into the default namespace, flai's kluster.promote. */
 	async klusterPromote(): Promise<KlusterJob> {
-		const { data } = await upgraded('promote main', () =>
+		const { data } = await newerFlai('promote main', 'kluster.promote', () =>
 			this.write<KlusterJob>('kluster.promote')
 		);
 		return data;
@@ -1361,12 +1370,14 @@ export class Repo extends EventEmitter {
 	 * file changed on disk back to pending.
 	 */
 	async upgradeStatus(): Promise<UpgradeStatus> {
-		return upgraded('show the template upgrade', () => this.ask<UpgradeStatus>('upgrade.status'));
+		return newerFlai('show the template upgrade', 'upgrade.status', () =>
+			this.ask<UpgradeStatus>('upgrade.status')
+		);
 	}
 
 	/** One file of the open template upgrade, flai's upgrade.file: its lines with their classes and its blocks. */
 	async upgradeFile(path: string): Promise<UpgradeFile> {
-		return upgraded(`show ${path} of the template upgrade`, () =>
+		return newerFlai(`show ${path} of the template upgrade`, 'upgrade.file', () =>
 			this.ask<UpgradeFile>('upgrade.file', { path })
 		);
 	}
@@ -1377,7 +1388,7 @@ export class Repo extends EventEmitter {
 	 * minutes, so the write waits as long as flai lets it run.
 	 */
 	async upgradeStart(p: UpgradeStartParams = {}): Promise<UpgradeSession> {
-		const { data } = await upgraded('start a template upgrade', () =>
+		const { data } = await newerFlai('start a template upgrade', 'upgrade.start', () =>
 			this.write<UpgradeSession>('upgrade.start', p, { timeoutMs: UPGRADE_LONG_WRITE })
 		);
 		return data;
@@ -1385,8 +1396,10 @@ export class Repo extends EventEmitter {
 
 	/** Approve files of the template upgrade as they are on disk, or all pending, flai's upgrade.approve. */
 	async upgradeApprove(p: UpgradeApproveParams): Promise<UpgradeApproved> {
-		const { data } = await upgraded('approve files of the template upgrade', () =>
-			this.write<UpgradeApproved>('upgrade.approve', p)
+		const { data } = await newerFlai(
+			'approve files of the template upgrade',
+			'upgrade.approve',
+			() => this.write<UpgradeApproved>('upgrade.approve', p)
 		);
 		return data;
 	}
@@ -1396,7 +1409,7 @@ export class Repo extends EventEmitter {
 	 * it runs flai check --strict on the worktree and merges, so the write waits as upgradeStart does.
 	 */
 	async upgradeFinish(p: UpgradeFinishParams = {}): Promise<UpgradeFinished> {
-		const { data } = await upgraded('finish the template upgrade', () =>
+		const { data } = await newerFlai('finish the template upgrade', 'upgrade.finish', () =>
 			this.write<UpgradeFinished>('upgrade.finish', p, { timeoutMs: UPGRADE_LONG_WRITE })
 		);
 		return data;
@@ -1412,8 +1425,9 @@ export class Repo extends EventEmitter {
 	upgradeBlock(p: UpgradeBlockParams & { action: 'restore' | 'approve' }): Promise<BlockRecord>;
 	upgradeBlock(p: UpgradeBlockParams): Promise<BlockRecord | UpgradeSaid>;
 	async upgradeBlock(p: UpgradeBlockParams): Promise<BlockRecord | UpgradeSaid> {
-		const { data } = await upgraded(
+		const { data } = await newerFlai(
 			`${p.action} block ${p.block} of ${p.path} in the template upgrade`,
+			'upgrade.block',
 			() => this.write<BlockRecord | UpgradeSaid>('upgrade.block', p)
 		);
 		return data;
@@ -1421,7 +1435,7 @@ export class Repo extends EventEmitter {
 
 	/** End the template upgrade without landing it, flai's upgrade.abandon: main is as it was. */
 	async upgradeAbandon(): Promise<UpgradeSession> {
-		const { data } = await upgraded('abandon the template upgrade', () =>
+		const { data } = await newerFlai('abandon the template upgrade', 'upgrade.abandon', () =>
 			this.write<UpgradeSession>('upgrade.abandon')
 		);
 		return data;
@@ -1433,14 +1447,14 @@ export class Repo extends EventEmitter {
 	 * asked afresh each time, since it may send an approved file changed on disk back to pending.
 	 */
 	async mergeStatus(story: string): Promise<MergeStatus> {
-		return upgraded(`show ${story}'s rebase merge`, () =>
+		return newerFlai(`show ${story}'s rebase merge`, 'merge.status', () =>
 			this.ask<MergeStatus>('merge.status', { story })
 		);
 	}
 
 	/** One file of a story's rebase merge, flai's merge.file: its lines with their classes and its blocks. */
 	async mergeFile(story: string, path: string): Promise<MergeFile> {
-		return upgraded(`show ${path} of ${story}'s rebase merge`, () =>
+		return newerFlai(`show ${path} of ${story}'s rebase merge`, 'merge.file', () =>
 			this.ask<MergeFile>('merge.file', { story, path })
 		);
 	}
@@ -1457,8 +1471,9 @@ export class Repo extends EventEmitter {
 	): Promise<MergeDecision>;
 	mergeBlock(story: string, p: UpgradeBlockParams): Promise<MergeDecision | MergeSaid>;
 	async mergeBlock(story: string, p: UpgradeBlockParams): Promise<MergeDecision | MergeSaid> {
-		const { data } = await upgraded(
+		const { data } = await newerFlai(
 			`${p.action} block ${p.block} of ${p.path} in ${story}'s rebase merge`,
+			'merge.block',
 			() => this.write<MergeDecision | MergeSaid>('merge.block', { story, ...p })
 		);
 		return data;
@@ -1847,20 +1862,6 @@ export function subProjectParam(value: unknown): string | undefined {
 			`project must be a sub-project's name in the manifest, not ${JSON.stringify(value)}; leave it out when one sub-project is Svelte`
 		);
 	return value.trim() || undefined;
-}
-
-/** Run fn, a host flai without the method it asks for told to upgrade (501), as /api/design/tokens does. */
-async function upgraded<T>(what: string, fn: () => Promise<T>): Promise<T> {
-	try {
-		return await fn();
-	} catch (e) {
-		if (e instanceof RepoError && e.status === 501)
-			throw new RepoError(
-				501,
-				`the host flai is too old to ${what} (${e.message}): upgrade flai on the host with flai self-upgrade`
-			);
-		throw e;
-	}
 }
 
 /** An item as flai marshals it: empty strings and nulls where the front matter had nothing. */

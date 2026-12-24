@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { resolve } from 'node:path';
 import { existsSync } from 'node:fs';
+import { NEEDS_FLAI } from '$lib/flaineed';
+import { AgentError } from './agent';
 import { Repo, RepoError, type Ask } from './repo';
 import { flaiAsk } from './testing';
 
@@ -174,5 +176,39 @@ describe('Repo.messages', () => {
 		r.changed('wip/kanban/stories/S-0002-x.md');
 		await both();
 		expect(lists(asked)).toHaveLength(2);
+	});
+});
+
+// S-1038: a host flai without a method answers what needs a newer flai as data, no shell command.
+describe('Repo on a host flai without the method', () => {
+	const ask = (async (method: string) => {
+		throw new AgentError(502, `method not found: ${method}`, -32601);
+	}) as Ask;
+	const old = new Repo('/nowhere', ask);
+	async function refusal(p: Promise<unknown>) {
+		try {
+			await p;
+		} catch (e) {
+			return e as RepoError;
+		}
+		throw new Error('it answered');
+	}
+
+	it('refuses a read with 501 and the need under needs_flai, the release named', async () => {
+		const e = await refusal(old.mergeStatus('S-0001'));
+		expect(e).toBeInstanceOf(RepoError);
+		expect(e.status).toBe(501);
+		const need = { what: "show S-0001's rebase merge", method: 'merge.status', release: '1.136.0' };
+		expect(e.data).toEqual({ [NEEDS_FLAI]: need });
+		expect(e.message).not.toContain('self-upgrade');
+	});
+	it('refuses a write the same way, with no release where none is named', async () => {
+		const e = await refusal(old.klusterUp());
+		expect(e.status).toBe(501);
+		const need = { what: 'bring the kluster up', method: 'kluster.up' };
+		expect(e.data).toEqual({ [NEEDS_FLAI]: need });
+		expect(e.message).toBe(
+			'This flai cannot bring the kluster up yet (method not found: kluster.up).'
+		);
 	});
 });

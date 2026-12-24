@@ -95,6 +95,11 @@ describe('/api/kluster/log (ADR-0263)', () => {
 		script = { 'project.info': { data: { name: 'p', key: 'p' } } };
 		const r = await get('?namespace=s-0595&step=build');
 		expect(r.status).toBe(501);
-		expect((await r.json()).error).toContain('the host flai is too old');
+		const body = await r.json();
+		expect(body.needs_flai).toMatchObject({
+			what: "read a deployment step's log",
+			method: 'kluster.log'
+		});
+		expect(body.error).not.toMatch(/self-upgrade|upgrade flai on the host/);
 	});
 });

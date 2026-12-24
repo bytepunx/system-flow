@@ -188,6 +188,11 @@ describe('/api/kluster/forward (S-0586)', () => {
 		script = { 'project.info': { data: { name: 'p', key: 'p' } } };
 		const r = await post({ namespace: 's-0586', service: 'web', port: 8080 });
 		expect(r.status).toBe(501);
-		expect((await r.json()).error).toContain('the host flai is too old');
+		const body = await r.json();
+		expect(body.needs_flai).toMatchObject({
+			what: 'forward web port 8080',
+			method: 'kluster.forward.start'
+		});
+		expect(body.error).not.toMatch(/self-upgrade|upgrade flai on the host/);
 	});
 });

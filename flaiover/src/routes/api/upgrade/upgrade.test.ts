@@ -329,16 +329,23 @@ describe('/api/upgrade and /api/upgrade/file (S-1020)', () => {
 
 	it('answers 501 telling to upgrade a host flai without the methods', async () => {
 		script = { 'project.info': { data: { name: 'p', key: 'p' } } };
-		for (const r of [
+		const needs = [
+			{ what: 'show the template upgrade', method: 'upgrade.status' },
+			{ what: 'show CLAUDE.md of the template upgrade', method: 'upgrade.file' },
+			{ what: 'start a template upgrade', method: 'upgrade.start' },
+			{ what: 'abandon the template upgrade', method: 'upgrade.abandon' }
+		];
+		const responses = [
 			await get(),
 			await getFile('?path=CLAUDE.md'),
 			await post({ action: 'start' }),
 			await post({ action: 'abandon' })
-		]) {
+		];
+		for (const [i, r] of responses.entries()) {
 			expect(r.status).toBe(501);
-			const error = (await r.json()).error as string;
-			expect(error).toContain('the host flai is too old');
-			expect(error).toContain('flai self-upgrade');
+			const body = await r.json();
+			expect(body.needs_flai).toMatchObject(needs[i]);
+			expect(body.error).not.toMatch(/self-upgrade|upgrade flai on the host/);
 		}
 	});
 });
@@ -473,8 +480,11 @@ describe('/api/upgrade/block (S-1022)', () => {
 		delete script['upgrade.block'];
 		const r = await post({ path: PATH, block: 1, action: 'approve' });
 		expect(r.status).toBe(501);
-		const error = (await r.json()).error as string;
-		expect(error).toContain('the host flai is too old');
-		expect(error).toContain('flai self-upgrade');
+		const body = await r.json();
+		expect(body.needs_flai).toMatchObject({
+			what: `approve block 1 of ${PATH} in the template upgrade`,
+			method: 'upgrade.block'
+		});
+		expect(body.error).not.toMatch(/self-upgrade|upgrade flai on the host/);
 	});
 });

@@ -186,6 +186,11 @@ describe('/api/kluster/checks (S-0663)', () => {
 		delete script['kluster.checks'];
 		const r = await post({ story: 'S-0005' });
 		expect(r.status).toBe(501);
-		expect((await r.json()).error).toContain('the host flai is too old');
+		const body = await r.json();
+		expect(body.needs_flai).toMatchObject({
+			what: 'run the checks of S-0005',
+			method: 'kluster.checks'
+		});
+		expect(body.error).not.toMatch(/self-upgrade|upgrade flai on the host/);
 	});
 });

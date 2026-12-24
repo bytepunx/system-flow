@@ -3,25 +3,17 @@
 
 import type { LogRead } from '$lib/logs';
 import { repo, RepoError } from './repo';
+import { newerFlai } from './upgrade';
 
 /** Which log to read, and from where: the query of GET /api/log. */
 export type LogTarget = { path: string; offset: number };
 
 /**
  * At most 64 KB of a log on the host from an offset, flai's log.read, so a page follows it live; a
- * host flai without the method told to upgrade (501).
+ * host flai without the method answers that it needs a newer flai (501).
  */
-export async function logRead(t: LogTarget): Promise<LogRead> {
-	try {
-		return await repo().ask<LogRead>('log.read', t);
-	} catch (e) {
-		if (e instanceof RepoError && e.status === 501)
-			throw new RepoError(
-				501,
-				`the host flai is too old to read a log (${e.message}): upgrade flai on the host with flai self-upgrade`
-			);
-		throw e;
-	}
+export function logRead(t: LogTarget): Promise<LogRead> {
+	return newerFlai('read a log', 'log.read', () => repo().ask<LogRead>('log.read', t));
 }
 
 /**

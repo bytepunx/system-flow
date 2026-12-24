@@ -4,35 +4,26 @@
 
 import type { ImageLog, ImageStarted, ImagesState } from '$lib/images';
 import { repo, RepoError } from './repo';
+import { newerFlai } from './upgrade';
 
 /** Which job's log to read, and from where: the query of GET /api/images with job. */
 export type ImageLogTarget = { id: string; offset: number };
-
-/** Run fn, a host flai without the images methods told to upgrade. */
-async function upgraded<T>(what: string, fn: () => Promise<T>): Promise<T> {
-	try {
-		return await fn();
-	} catch (e) {
-		if (e instanceof RepoError && e.status === 501)
-			throw new RepoError(
-				501,
-				`the host flai is too old to ${what} (${e.message}): upgrade flai on the host with flai self-upgrade`
-			);
-		throw e;
-	}
-}
 
 /**
  * The images the project's agents need with their state, and its image jobs, flai's images.get: a
  * read, whatever the agent host action says.
  */
 export function imagesGet(): Promise<ImagesState> {
-	return upgraded('show the agent images', () => repo().ask<ImagesState>('images.get'));
+	return newerFlai('show the agent images', 'images.get', () =>
+		repo().ask<ImagesState>('images.get')
+	);
 }
 
 /** At most 64 KB of an image job's log from an offset, flai's images.log, so a page follows it live. */
 export function imagesLog(t: ImageLogTarget): Promise<ImageLog> {
-	return upgraded("read an image job's log", () => repo().ask<ImageLog>('images.log', t));
+	return newerFlai("read an image job's log", 'images.log', () =>
+		repo().ask<ImageLog>('images.log', t)
+	);
 }
 
 /**
@@ -40,7 +31,7 @@ export function imagesLog(t: ImageLogTarget): Promise<ImageLog> {
  * action: queued in flai serve, answered at once with how many jobs wait or run before it.
  */
 export async function imagesEnsure(): Promise<ImageStarted> {
-	const { data } = await upgraded('start an image job', () =>
+	const { data } = await newerFlai('start an image job', 'images.ensure', () =>
 		repo().write<ImageStarted>('images.ensure')
 	);
 	return data;

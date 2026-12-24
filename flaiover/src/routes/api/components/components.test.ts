@@ -268,11 +268,17 @@ describe('/api/components (S-0439)', () => {
 	it('answers 501 telling to upgrade a host flai without the four methods', async () => {
 		script = { 'project.info': { data: { name: 'p', key: 'p' } } };
 		const responses = [await get(), await post(START), await post(STOP)];
-		for (const r of responses) {
+		const methods = [
+			['components.list', 'components.status'],
+			['components.start'],
+			['components.stop']
+		];
+		for (const [i, r] of responses.entries()) {
 			expect(r.status).toBe(501);
-			const error = (await r.json()).error as string;
-			expect(error).toContain('the host flai is too old');
-			expect(error).toContain('flai self-upgrade');
+			const body = await r.json();
+			expect(methods[i]).toContain(body.needs_flai.method);
+			expect(body.needs_flai.what).toEqual(expect.any(String));
+			expect(body.error).not.toMatch(/self-upgrade|upgrade flai on the host/);
 		}
 	});
 });

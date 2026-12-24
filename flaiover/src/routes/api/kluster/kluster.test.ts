@@ -163,11 +163,17 @@ describe('/api/kluster (S-0580)', () => {
 
 	it('answers 501 telling to upgrade a host flai without the three methods', async () => {
 		script = { 'project.info': { data: { name: 'p', key: 'p' } } };
-		for (const r of [await get(), await post(UP), await post(DOWN)]) {
+		const needs = [
+			{ what: 'show the kluster', method: 'kluster.status' },
+			{ what: 'bring the kluster up', method: 'kluster.up' },
+			{ what: 'take the kluster down', method: 'kluster.down' }
+		];
+		const responses = [await get(), await post(UP), await post(DOWN)];
+		for (const [i, r] of responses.entries()) {
 			expect(r.status).toBe(501);
-			const error = (await r.json()).error as string;
-			expect(error).toContain('the host flai is too old');
-			expect(error).toContain('flai self-upgrade');
+			const body = await r.json();
+			expect(body.needs_flai).toMatchObject(needs[i]);
+			expect(body.error).not.toMatch(/self-upgrade|upgrade flai on the host/);
 		}
 	});
 });
@@ -281,8 +287,11 @@ describe('/api/kluster setup and /api/kluster/workloads (S-0586)', () => {
 		delete script['kluster.workloads'];
 		const r = await get(WORKLOADS, '/api/kluster/workloads');
 		expect(r.status).toBe(501);
-		const error = (await r.json()).error as string;
-		expect(error).toContain('the host flai is too old');
-		expect(error).toContain('flai self-upgrade');
+		const body = await r.json();
+		expect(body.needs_flai).toMatchObject({
+			what: 'show the kluster workloads',
+			method: 'kluster.workloads'
+		});
+		expect(body.error).not.toMatch(/self-upgrade|upgrade flai on the host/);
 	});
 });

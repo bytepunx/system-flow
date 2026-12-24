@@ -213,11 +213,17 @@ describe('/api/images (S-0757)', () => {
 
 	it('answers 501 telling to upgrade a host flai without the images methods', async () => {
 		script = { 'project.info': { data: { name: 'p', key: 'p' } } };
-		for (const r of [await get(), await get(`?job=${ID}&offset=0`), await retry()]) {
+		const needs = [
+			{ what: 'show the agent images', method: 'images.get' },
+			{ what: "read an image job's log", method: 'images.log' },
+			{ what: 'start an image job', method: 'images.ensure' }
+		];
+		const responses = [await get(), await get(`?job=${ID}&offset=0`), await retry()];
+		for (const [i, r] of responses.entries()) {
 			expect(r.status).toBe(501);
-			const error = (await r.json()).error as string;
-			expect(error).toContain('the host flai is too old');
-			expect(error).toContain('flai self-upgrade');
+			const body = await r.json();
+			expect(body.needs_flai).toMatchObject(needs[i]);
+			expect(body.error).not.toMatch(/self-upgrade|upgrade flai on the host/);
 		}
 	});
 });

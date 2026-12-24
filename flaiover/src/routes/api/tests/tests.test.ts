@@ -149,11 +149,16 @@ describe('/api/tests (S-0985)', () => {
 
 	it('answers 501 telling to upgrade a host flai without tests.manual', async () => {
 		script = { 'project.info': info(true) };
-		for (const r of [await get(), await run({ tier: 'gateway' })]) {
+		const needs = [
+			{ what: 'list the manual tiers', method: 'tests.manual' },
+			{ what: 'run a tier by name', method: 'test.run' }
+		];
+		const responses = [await get(), await run({ tier: 'gateway' })];
+		for (const [i, r] of responses.entries()) {
 			expect(r.status).toBe(501);
-			const error = (await r.json()).error as string;
-			expect(error).toContain('the host flai is too old');
-			expect(error).toContain('flai self-upgrade');
+			const body = await r.json();
+			expect(body.needs_flai).toMatchObject(needs[i]);
+			expect(body.error).not.toMatch(/self-upgrade|upgrade flai on the host/);
 		}
 	});
 });

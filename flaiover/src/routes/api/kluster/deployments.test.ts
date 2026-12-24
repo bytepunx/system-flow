@@ -259,15 +259,23 @@ describe('/api/kluster/deployments (S-0581)', () => {
 
 	it('answers 501 telling to upgrade a host flai without the four methods', async () => {
 		script = { 'project.info': { data: { name: 'p', key: 'p' } } };
-		for (const r of [
+		const needs = [
+			{ what: 'show the deployments', method: 'kluster.deployments' },
+			{ what: 'deploy S-0581', method: 'kluster.deploy' },
+			{ what: 'tear S-0581 down', method: 'kluster.teardown' },
+			{ what: 'promote main', method: 'kluster.promote' }
+		];
+		const responses = [
 			await get(),
 			await post(DEPLOY, { story: 'S-0581' }),
 			await post(TEARDOWN, { story: 'S-0581' }),
 			await post(PROMOTE)
-		]) {
+		];
+		for (const [i, r] of responses.entries()) {
 			expect(r.status).toBe(501);
-			const error = (await r.json()).error as string;
-			expect(error).toContain('the host flai is too old');
+			const body = await r.json();
+			expect(body.needs_flai).toMatchObject(needs[i]);
+			expect(body.error).not.toMatch(/self-upgrade|upgrade flai on the host/);
 		}
 	});
 });

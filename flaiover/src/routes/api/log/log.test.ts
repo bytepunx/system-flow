@@ -109,8 +109,9 @@ describe('/api/log (S-0785)', () => {
 		script = { 'project.info': { data: { name: 'p', key: 'p' } } };
 		const r = await get(`?path=${encodeURIComponent(PATH)}`);
 		expect(r.status).toBe(501);
-		const error = (await r.json()).error as string;
-		expect(error).toContain('the host flai is too old to read a log');
-		expect(error).toContain('flai self-upgrade');
+		const body = await r.json();
+		expect(body.needs_flai).toMatchObject({ what: 'read a log', method: 'log.read' });
+		expect(body.error).toContain('cannot read a log');
+		expect(body.error).not.toMatch(/self-upgrade|upgrade flai on the host/);
 	});
 });

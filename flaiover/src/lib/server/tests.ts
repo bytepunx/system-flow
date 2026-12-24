@@ -5,23 +5,10 @@
 
 import { MANUAL_TESTS_ACTION, type ManualTiers, type TestsView, type TierRun } from '$lib/settings';
 import { repo, RepoError } from './repo';
+import { newerFlai } from './upgrade';
 
 // A run by name has no time limit of its own in flai test: the host API's ceiling for test.run.
 const RUN_TIMEOUT_MS = 2 * 60 * 60 * 1000;
-
-/** Run fn, a host flai without tests.manual or test.run's tier told to upgrade. */
-async function upgraded<T>(what: string, fn: () => Promise<T>): Promise<T> {
-	try {
-		return await fn();
-	} catch (e) {
-		if (e instanceof RepoError && e.status === 501)
-			throw new RepoError(
-				501,
-				`the host flai is too old to ${what} (${e.message}): upgrade flai on the host with flai self-upgrade`
-			);
-		throw e;
-	}
-}
 
 /** Whether the manual-tests host action is on for the project, project.info's; off when unasked. */
 async function manualTestsEnabled(): Promise<boolean> {
@@ -39,7 +26,9 @@ async function manualTestsEnabled(): Promise<boolean> {
  */
 export async function testsManual(): Promise<TestsView> {
 	const [{ data }, manual_tests_enabled] = await Promise.all([
-		upgraded('list the manual tiers', () => repo().run<ManualTiers>('tests.manual')),
+		newerFlai('list the manual tiers', 'tests.manual', () =>
+			repo().run<ManualTiers>('tests.manual')
+		),
 		manualTestsEnabled()
 	]);
 	return {
@@ -54,7 +43,7 @@ export async function testsManual(): Promise<TestsView> {
  * and answered once it ends, passed or failed, as flai test --json gives it.
  */
 export async function testRun(tier: string): Promise<TierRun> {
-	const { data } = await upgraded('run a tier by name', () =>
+	const { data } = await newerFlai('run a tier by name', 'test.run', () =>
 		repo().write<TierRun>('test.run', { tier }, { timeoutMs: RUN_TIMEOUT_MS })
 	);
 	return data;
