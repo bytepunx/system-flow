@@ -5,10 +5,12 @@ package serve
 import (
 	"errors"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
@@ -73,9 +75,10 @@ func (lab *hostWideLab) checksThread(when string) *threads.Thread {
 
 // I-0450, ADR-0341 §4: while the host holds a host-wide checks list, the look
 // of a project with the checks action on opens one thread to the operator on
-// system-flow.yaml, naming the list and the move and clear commands, records
-// it, and journals and warns once; later looks and a restart open nothing
-// more and journal nothing more.
+// system-flow.yaml, records it, and journals and warns once; later looks and
+// a restart open nothing more and journal nothing more. S-1040: the thread
+// carries Move the checks, into this project's main checkout, and Clear the
+// checks, says what each does, and names no command.
 func TestAHeldHostWideChecksListOpensOneThreadAndJournalsOnce(t *testing.T) {
 	lab := newHostWideLab(t, ChecksConfig{Enabled: true, Refused: hostWideRefusal})
 	lab.looks(1)
@@ -84,17 +87,30 @@ func TestAHeldHostWideChecksListOpensOneThreadAndJournalsOnce(t *testing.T) {
 	if !th.Open() || len(th.Entries()) != 1 {
 		t.Fatalf("the thread: open %v with %d entries, want open with one", th.Open(), len(th.Entries()))
 	}
-	text := th.Entries()[0].Text
+	opening := th.Entries()[0]
+	text := opening.Text
 	for _, want := range []string{
 		"This host's configuration holds a host-wide checks list, which reaches no project since ADR-0341: every checks run on this host, in this project too, is refused",
-		"> " + hostWideRefusal,
-		"run `flai serve checks move --to " + lab.root + "` in a shell on the host",
-		"`flai serve checks clear --host-wide`",
+		"**Move the checks** makes the list this project's own checks, in its main checkout `" + lab.root + "`, and removes it from the host.",
+		"It moves the list into this project alone.",
+		"**Clear the checks** removes the list for good",
 		"flai serve resolves this thread.",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the thread's text lacks %q:\n%s", want, text)
 		}
+	}
+	for _, unwanted := range []string{"flai serve checks", hostWideRefusal} {
+		if strings.Contains(text, unwanted) {
+			t.Errorf("the thread's text still names %q:\n%s", unwanted, text)
+		}
+	}
+	klusterActSame(t, "the checks thread", opening.Actions, []actions.Action{actions.ChecksMove(lab.root), actions.ChecksClear()})
+	if move := tierActOn(t, opening, "settings.checks_move"); move.Label != "Move the checks" || !reflect.DeepEqual(move.Params["to"], []any{lab.root}) {
+		t.Errorf("the move: %+v, want Move the checks into %s alone", move, lab.root)
+	}
+	if clearAct := tierActOn(t, opening, "settings.checks_clear"); clearAct.Label != "Clear the checks" || clearAct.Confirm == "" {
+		t.Errorf("the clear: %+v, want Clear the checks, asked first", clearAct)
 	}
 	if got := lab.checksRecord(); len(got) != 1 || got[lab.root] != th.ID {
 		t.Errorf("recorded %v, want %s for %s", got, th.ID, lab.root)

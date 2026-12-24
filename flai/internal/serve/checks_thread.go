@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
@@ -20,8 +21,8 @@ import (
 // I-0450). While the host configuration holds the retired host-wide checks
 // list or timeout, every checks run on the host is refused; flai serve keeps
 // one thread of its own open on system-flow.yaml in each project it serves
-// with the checks action on, naming the list and the move and clear commands,
-// and journals a warning when it opens it. Each project's launcher reconciles
+// with the checks action on, carrying the move into this project and the
+// clear as the operator's actions, and journals a warning when it opens it. Each project's launcher reconciles
 // at its look, which reads the host configuration again: it opens the thread
 // when the list is held and none is recorded, and resolves the recorded one
 // once the keys are gone or the checks action is turned off, then forgets it.
@@ -140,13 +141,15 @@ func (l *launcher) noteChecksThread(repo *workitem.Repo) {
 }
 
 // openChecksThread is the ID of the open thread on the held host-wide list,
-// found among open by its title, or opened with refused quoted, journalled
-// and warned of; "" when it could not be opened, which is warned of.
+// found among open by its title, or opened with the move into this project
+// and the clear as its actions, journalled and warned of with refused; ""
+// when it could not be opened, which is warned of.
 func (l *launcher) openChecksThread(repo *workitem.Repo, open map[string]*threads.Thread, refused string, now time.Time) string {
 	if th := openTitled(open, checksThreadTitle); th != nil {
 		return th.ID
 	}
-	th, err := threads.New(repo, threads.NewOptions{Title: checksThreadTitle, On: manifest.File, Author: readyEmptyAuthor, Text: l.checksThreadText(refused), Now: now})
+	th, err := threads.New(repo, threads.NewOptions{Title: checksThreadTitle, On: manifest.File, Author: readyEmptyAuthor, Text: l.checksThreadText(), Now: now,
+		Actions: []actions.Action{actions.ChecksMove(l.entry.Root), actions.ChecksClear()}})
 	if err != nil {
 		l.warn("checks thread: the thread on a host-wide checks list could not be opened, so the operator is not told here; the next look tries again", "err", err)
 		return ""
@@ -187,17 +190,17 @@ func openChecksThreads(repo *workitem.Repo) (map[string]*threads.Thread, error) 
 }
 
 // checksThreadText is the text of the thread on a held host-wide list: that
-// it reaches no project and every checks run here is refused, the refusal as
-// the host words it, naming the list and the two commands, the move command
-// for this project, and that flai serve resolves the thread once the keys are
-// gone.
-func (l *launcher) checksThreadText(refused string) string {
+// it reaches no project and every checks run here is refused, the host's
+// refusal in the thread's own words, what its two actions do, the move naming
+// this project's main checkout, and that flai serve resolves the thread once
+// the keys are gone. It names no command: the actions carry them.
+func (l *launcher) checksThreadText() string {
 	return fmt.Sprintf("This host's configuration holds a host-wide checks list, which reaches no project since ADR-0341: every checks run on this host, "+
-		"in this project too, is refused, with:\n\n> %s\n\n"+
-		"If the list was written for this project, run `flai serve checks move --to %s` in a shell on the host, naming any other project it was written for "+
-		"with a `--to` of its own; else remove it with `flai serve checks clear --host-wide`. "+
+		"in this project too, is refused until the list is moved into the projects it was written for, or removed.\n\n"+
+		"**Move the checks** makes the list this project's own checks, in its main checkout `%s`, and removes it from the host. "+
+		"It moves the list into this project alone. **Clear the checks** removes the list for good, moving it into no project. "+
 		"Once the host-wide keys are gone, each project runs its own checks, and flai serve resolves this thread.",
-		refused, shellWord(l.entry.Root))
+		l.entry.Root)
 }
 
 // checksSettledText is the resolving entry of the thread on the host-wide
