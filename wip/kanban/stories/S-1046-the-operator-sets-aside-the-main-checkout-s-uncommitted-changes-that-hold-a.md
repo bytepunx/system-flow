@@ -7,7 +7,7 @@ status: backlog
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:02:12Z
-updated: 2026-12-24T16:26:13Z
+updated: 2026-12-24T16:28:25Z
 transitions: []
 tags: [cli, dashboard]
 topics: [dashboard, merge-queue, release]
@@ -45,10 +45,10 @@ usage:
           cost: 0.919
 forecast:
   duration: 1h45m
-  delivery: 2026-12-25T12:09:00Z
-  basis: "Its own forecast of 1h45m; 25th in the pull order with an in-progress limit of 4, behind S-1014, S-0241, S-1034, S-1035, S-1036, S-1037, S-1038, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1039, S-1040, S-1041, S-1042, S-1043, S-1044 and S-1045."
+  delivery: 2026-12-25T11:43:00Z
+  basis: "Its own forecast of 1h45m; 25th in the pull order with an in-progress limit of 4, behind S-1014, S-0241, S-1034, S-1035, S-1036, S-1037, S-1038, S-1039, S-1040, S-1041, S-1042, S-1043, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1044 and S-1045."
   by: flai
-  at: 2026-12-24T16:26:13Z
+  at: 2026-12-24T16:28:25Z
 finalized:
   by: alex
   at: 2026-12-23T04:25:42Z
