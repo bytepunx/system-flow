@@ -4156,7 +4156,7 @@ Each of these refuses the acceptance before anything changes here, and the story
 
 A step that fails after the forge has merged says so. Run `flai accept S-0042` again: it finds the merge and makes no second one.
 
-A pull request someone merged on the forge, such as a reviewer, is accepted with no second merge: `flai accept` fetches and goes on from step 3. `flai serve` no longer pushes the branch of a merged pull request, and opens no other pull request for it.
+A pull request someone merged on the forge, such as a reviewer, is accepted with no second merge: `flai accept` fetches and goes on from step 3. `flai serve` no longer pushes the branch of a merged pull request, and opens no other pull request for it. When it finds the pull request merged while the story's push failure thread is open, it says so there, carrying **Accept** (`accept.run`), and resolves the thread.
 
 `--dry-run` prints `would merge pull request #12 through the remote by squash, then fetch main and bring the main branch up to origin's`, with `through flai serve` after the method when it would hand the merge over. For a merged pull request it prints `pull request #12 is merged on the forge already: would accept S-0042 with no second merge`. `--json` has `remote`: `{pull_request, head, method, already_merged, through_serve}`, and after the real run `outcome`, `sha`, `branch_deleted`, and `branch_reason`.
 
@@ -4413,6 +4413,8 @@ To clear it, fix the files it names in the main checkout, or commit or discard t
 
 The `flai check` the preflight runs is the installed flai's, which flai serve runs. When main's flai sources are newer than the installed flai, its check can report files that are right ([ADR-0311](../../design/adrs/0311-the-merge-queue-s-preflight-checks-main-again-with-a-flai-built-from-main-when.md)). So when it finds an error and main has commits under the manifest's `flai` sub-project, or anywhere in the tree when there is none, that the installed flai was not built from, the preflight checks main again with the manifest's `flai.command`, such as `scripts/flai.sh`. It holds only on what that check finds, and trusts it only when that command's flai is not behind main itself. When it cannot settle it that way, because there is no `flai.command`, the command gave no result, or its flai is behind too, the hold names the cause, `flai_behind` in `--json`. `flai queue` and the thread then say the findings may be the installed flai's rather than the files'. They name the installed flai's version and commit, how many of main's flai commits it lacks, the newest flai release, and why the second check did not settle it. The remedy is not to fix the files: publish the release with `flai release --pending` and install it with `flai host upgrade`. The first look after the install that finds main clean clears the hold. A hold that names no cause is a hold on the files.
 
+The thread carries these steps as buttons, which the dashboard draws beside its words ([ADR-0402](../../design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md)). While the installed flai is behind, it carries **Publish** (`publish.run`) and **Upgrade flai** (`host.upgrade` with no version, which installs the newest release). For each tier whose finding names no file, it carries **Run the tier** (`test.run`). Its words name the buttons and give no command to type. The other threads `flai serve` writes for the operator about the merge queue, the validating lane, the curator, the forge, and a story's rebase carry their steps the same way, as do its refusals to start a strategic agent whose host action is off ([The buttons on flai serve's threads and refusals](../operators/index.md#the-buttons-on-flai-serves-threads-and-refusals-s-1034)).
+
 While the hold stands, `flai serve` runs the preflight again on any change in the main checkout's manifest, `design/`, `docs/`, or `wip/`, on a move of main's head, and at least every 30 seconds. The look that finds main clean clears the hold, resolves the thread, and builds the batch.
 
 #### The batch
@@ -4450,7 +4452,7 @@ The orchestrator's landing needs no `--evidence`: it takes the evidence the orch
 A batch that failed is bisected to the first story it fails with. Main itself counts as passing. Each step verifies main with the batch's first stories, at the last one's rebased head in the batch, and halves what is in doubt. The step reads `bisecting 2 of 4`, then `bisecting 2 of 4, verifying <tier>`, and ends `bisected`. Then:
 
 - the failing story moves back to in-progress, by `flai`, with the reason `merge queue batch <id> fails with S-nnnn at <commit>: <what failed>` in its notes;
-- a thread on it by `flai serve`, `Merge queue batch <id> fails with S-nnnn at <tier>`, says what failed, at which commit, and what to do;
+- a thread on it by `flai serve`, `Merge queue batch <id> fails with S-nnnn at <tier>`, says what failed, at which commit, and what to do, and carries **Close out again** (`verify.run`) and **Enqueue S-nnnn** (`queue.add`) for the operator who takes the story through in place of its agent;
 - it leaves the queue, with the outcome `failing`;
 - the stories before it land as above, with no verification of their own: the bisection's step that passed with them is theirs; those after it stay enqueued for the next batch.
 

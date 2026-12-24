@@ -441,9 +441,9 @@ func forgeActsWant(t *testing.T, what string, got []actions.Action, want ...acti
 
 // S-1034 criteria 3, 6, and 7: a pull request found merged while the failure
 // thread is open writes an entry on it carrying Accept, whose words name no
-// flai accept, and the thread stays open until the story leaves review; the
-// failure's own words send the operator to the review page, not to flai
-// forge status.
+// flai accept, and resolves the thread, which would otherwise hold the
+// orchestrator's acceptance; the failure's own words send the operator to the
+// review page, not to flai forge status.
 func TestAMergedPullRequestCarriesAcceptOnTheOpenFailureThread(t *testing.T) {
 	git := &fakeGit{local: "b"}
 	lab := newForgeLab(t, "pull-request", git)
@@ -470,7 +470,7 @@ func TestAMergedPullRequestCarriesAcceptOnTheOpenFailureThread(t *testing.T) {
 		}
 		forgeActsWant(t, "the merged state", st.Actions, actions.Action{Method: "accept.run", Params: map[string]any{"id": lab.story}})
 		ths = lab.threadsOn()
-		if len(ths) != 1 || !ths[0].Open() || len(ths[0].Entries()) != 2 || st.Thread != ths[0].ID {
+		if len(ths) != 1 || ths[0].Open() || len(ths[0].Entries()) < 2 || st.Thread != "" {
 			t.Fatalf("look %d: the thread after the merge: %+v, state %+v", look+1, ths, st)
 		}
 	}
@@ -479,11 +479,6 @@ func TestAMergedPullRequestCarriesAcceptOnTheOpenFailureThread(t *testing.T) {
 		t.Errorf("the merge's words: %q", merged.Text)
 	}
 	forgeActsWant(t, "the merge's entry", merged.Actions, actions.Action{Method: "accept.run", Params: map[string]any{"id": lab.story}})
-
-	lab.move(lab.story, workitem.InProgress)
-	if st = lab.look(); st.Thread != "" || lab.threadsOn()[0].Open() {
-		t.Fatalf("the thread of a merged story that left review: state %+v", st)
-	}
 }
 
 // S-0393 criterion 5: a failure opens one thread on the story, naming the

@@ -311,9 +311,11 @@ To free it, commit the files, or set them aside with the command shown, `git sta
 **When the hold names the installed flai.** The installed flai can be older than main's flai sources and report files that are right. Then the preflight checks main again with the manifest's `flai.command`, a flai built from main, and holds only on what that finds ([ADR-0311](../../design/adrs/0311-the-merge-queue-s-preflight-checks-main-again-with-a-flai-built-from-main-when.md)). When that cannot settle it, the thread and `flai queue` say the findings may be the installed flai's rather than the files'. They name the installed flai's version and commit, how many of main's flai commits it lacks, the newest flai release, and why the second check did not settle it.
 
 1. Leave the named files as they are, unless you see they are wrong.
-2. Publish the release: `flai release --pending`.
-3. Install it: `flai host upgrade`.
+2. Publish the release with the thread's **Publish** button (`flai release --pending` in a shell).
+3. Install it with the thread's **Upgrade flai** button, which installs the newest release (`flai host upgrade` in a shell).
 4. The first look after the install that finds main clean clears the hold and resolves the thread.
+
+A finding from a tier that names no file comes with **Run the tier** for that tier on the thread, so that you can run it again in the main checkout.
 
 A hold that names no such cause is a hold on the files: fix them, or commit or discard them, as above.
 
@@ -891,6 +893,24 @@ The merger edits the round's conflicting paths in that story's worktree under `.
 **From the dashboard.** The action also lets the dashboard restore a block of a story's merge, approve it as it is, or talk about it on its conversation, through the host method `merge.block`, which runs `flai upgrade block --story` in the main checkout and is journalled under `rebase-merge`. The reads, `merge.status` and `merge.file`, need no host action.
 
 **Where to look.** A run is kept in `serve/agents.json` under `roles`, as `merger`, with `merge` naming the story; its output is in `serve/agents/<key>-merger-<time>.log`, and what it did in `wip/agents/merger.md`. The journal has each start, failure to start, and end under `rebase-merge`. The merge's state is under `.flai-cache/merge/S-nnnn/`, never committed, and a finished one under `.flai-cache/merge/finished/`. If the cache is lost, the rebase still waits in the worktree: `git rebase --abort` there and a fresh sync recover.
+
+### The buttons on flai serve's threads and refusals (S-1034)
+
+The threads `flai serve` writes about the merge queue, the validating lane, the curator, the forge, and a story's rebase, and its refusals to start a strategic agent, give each step that is yours as a button. The dashboard draws the button beside the words ([ADR-0402](../../design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md)). The words say what happened and name the button. They do not give you a command to type. Where a story's agent acts on the thread, its commands stay in the words beside the buttons. Each button needs the host action its method names.
+
+| Thread or refusal | Buttons | Where the run shows |
+|-------------------|---------|---------------------|
+| The merge queue is held on the main checkout, the installed flai being behind main | **Publish**, then **Upgrade flai**, each of which asks first | The publish banner, then the Host page |
+| The merge queue is held on a tier's finding that names no file | **Run the tier** | Ops › Tests |
+| A merge queue batch fails with a story | **Close out again** and **Enqueue S-nnnn**, for when you rather than the story's agent take it through | The review page's close-out, then the board's merge queue panel |
+| The lane's rebase of a story stopped on conflicts | **Rebase and resolve** | The review page's rebase and resolve |
+| The curator reached its limit | **Curate now** | The curator's page |
+| A strategic agent, a role you define, the orchestrator, the merger, or the forge is refused because its host action is off | **Turn on** for that host action, which needs `settings` on | The Features page |
+| A built-in role started as a role you define | Its own start: **Plan**, **Analyze now**, **Curate now**, **Start the orchestrator**, or **Start the template upgrade** | That agent's page |
+| The assistant is refused because the project's MCP server is not running | **Start the MCP server** | The Host page |
+| A story's pull request is found merged on the forge while its push failure thread is open | **Accept**, which asks first, on the entry that resolves the thread | The review page |
+
+The `flai forge push` step keeps its words until it has a method of its own. A close-out that cannot run because the story has no worktree names `flai stream open` and `flai story start` until the same is true for it.
 
 ### Strategic agents in a container (S-0509)
 

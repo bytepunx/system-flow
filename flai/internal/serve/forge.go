@@ -668,9 +668,10 @@ func (p *forgePass) look(ctx context.Context) {
 // adds an entry when the reason changes, and resolves it once a push
 // succeeds. A thread someone resolved while the same failure stands is not
 // opened again until the reason changes. A pull request found merged while
-// the thread is open adds an entry carrying Accept, and the thread stays
-// open, so the button stays in the inbox and on the review page, until the
-// story leaves review. Each entry carries the actions of the state's reason.
+// the thread is open adds an entry carrying Accept and resolves the thread:
+// the failure is over, the review page has its own Accept, and an open
+// thread would hold the orchestrator's acceptance (BlockThreadOpen). Each
+// entry carries the actions of the state's reason.
 func (p *forgePass) settle(repo *workitem.Repo, st ForgeState) {
 	if st.Outcome == ForgeSkipped {
 		return
@@ -680,14 +681,15 @@ func (p *forgePass) settle(repo *workitem.Repo, st ForgeState) {
 	next := st
 	switch {
 	case st.Outcome == ForgeMerged && th != nil:
-		next.Thread = th.ID
-		if st.ThreadReason != st.Reason {
-			if _, err := threads.ReplyWith(repo, th.ID, forgeAuthor, pushedNote(st), now, threads.Marks{Actions: st.Actions}); err != nil {
-				p.o.Logger.Warn("forge merge not written on its thread", "component", "serve", "root", p.e.Root, "story", st.Story, "thread", th.ID, "err", err.Error())
-				return
-			}
-			next.ThreadReason = st.Reason
+		if _, err := threads.ReplyWith(repo, th.ID, forgeAuthor, pushedNote(st), now, threads.Marks{Actions: st.Actions}); err != nil {
+			p.o.Logger.Warn("forge merge not written on its thread", "component", "serve", "root", p.e.Root, "story", st.Story, "thread", th.ID, "err", err.Error())
+			return
 		}
+		if _, err := threads.Resolve(repo, th.ID, forgeAuthor, "", now); err != nil {
+			p.o.Logger.Warn("forge failure thread not resolved", "component", "serve", "root", p.e.Root, "story", st.Story, "thread", th.ID, "err", err.Error())
+			return
+		}
+		next.Thread, next.ThreadReason = "", ""
 	case st.Outcome != ForgeFailed:
 		if th != nil {
 			if _, err := threads.Resolve(repo, th.ID, forgeAuthor, pushedNote(st), now); err != nil {
@@ -802,8 +804,8 @@ func failureText(st ForgeState) string {
 // found merged, that accepting the story is the operator's, with Accept.
 func pushedNote(st ForgeState) string {
 	if st.Outcome == ForgeMerged {
-		return fmt.Sprintf("flai serve found %s's pull request #%d merged on the forge, so it pushes %s no more. Accepting %s is the operator's, with **Accept** on its review page; this thread is resolved once %s leaves review.",
-			st.Story, st.PullRequest, storygit.Branch(st.Story), st.Story, st.Story)
+		return fmt.Sprintf("flai serve found %s's pull request #%d merged on the forge, so it pushes %s no more. Accepting %s is the operator's, with **Accept** on its review page.",
+			st.Story, st.PullRequest, storygit.Branch(st.Story), st.Story)
 	}
 	branch := fmt.Sprintf("origin's %s is at %s", storygit.Branch(st.Story), short(st.RemoteHead))
 	if st.Outcome == ForgePushed {
