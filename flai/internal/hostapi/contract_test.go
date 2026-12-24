@@ -142,8 +142,14 @@ func TestEveryActionFlaiMakesNamesAWriteTheDashboardMayCall(t *testing.T) {
 		// S-1040: the host-wide checks' writes, under settings for every project
 		"settings.checks_move":  ActionSettings,
 		"settings.checks_clear": ActionSettings,
+		// S-1042: a story's branch pushed to the forge, under forge
+		"forge.push": ActionForge,
 	}
-	p := withDocs(t)
+	local := withDocs(t)
+	// A method that refuses a project not under pull-request acceptance
+	// builds its action's params in one that is (S-1042).
+	pr := underPullRequest(t, withDocs(t))
+	inPullRequest := map[string]bool{"forge.push": true}
 	offered := Methods("test", nil)
 	for _, a := range append(actions.Examples(), actions.RefusalExamples()...) {
 		sp, ok := writeSpec(a.Method)
@@ -160,6 +166,10 @@ func TestEveryActionFlaiMakesNamesAWriteTheDashboardMayCall(t *testing.T) {
 		}
 		params["request_id"] = "contract-0001"
 		raw, _ := json.Marshal(params)
+		p := local
+		if inPullRequest[a.Method] {
+			p = pr
+		}
 		args, stdin, e := sp.build(p, raw)
 		if e != nil {
 			t.Errorf("%s refuses the params its action gives, %s: %s", a.Method, raw, e.Message)

@@ -373,6 +373,17 @@ func ChecksClear() Action {
 	}
 }
 
+// PushStory is the operator's push of story's branch to origin, its pull
+// request opened or updated: forge.push, followed through run.status.
+func PushStory(story string) Action {
+	return Action{
+		Method: "forge.push",
+		Params: map[string]any{"id": story},
+		Label:  "Push to the forge",
+		Follow: Follow{Kind: FollowRun},
+	}
+}
+
 // No constructor makes assistant.send: its message is the operator's own
 // words, which no button can supply, so flai writes no action for it.
 
@@ -406,5 +417,6 @@ func Examples() []Action {
 		StartOrchestrator(),
 		ChecksMove("/home/me/git/blog"),
 		ChecksClear(),
+		PushStory("S-0001"),
 	}
 }

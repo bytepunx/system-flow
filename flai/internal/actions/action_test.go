@@ -103,6 +103,7 @@ func TestEachConstructorGivesItsMethodParamsLabelFollowAndQuestion(t *testing.T)
 		{"StartOrchestrator", StartOrchestrator(), Action{Method: "orchestrate.start", Params: map[string]any{}, Label: "Start the orchestrator", Follow: Follow{Kind: FollowAgent}}},
 		{"ChecksMove", ChecksMove("/home/me/git/blog"), Action{Method: "settings.checks_move", Params: map[string]any{"to": []any{"/home/me/git/blog"}}, Label: "Move the checks", Follow: Follow{Kind: FollowAnswer}}},
 		{"ChecksClear", ChecksClear(), Action{Method: "settings.checks_clear", Params: map[string]any{}, Label: "Clear the checks", Follow: Follow{Kind: FollowAnswer}, Confirm: "Clear the host-wide checks? The list and its timeout are removed for good and moved into no project."}},
+		{"PushStory", PushStory("S-0123"), Action{Method: "forge.push", Params: map[string]any{"id": "S-0123"}, Label: "Push to the forge", Follow: Follow{Kind: FollowRun}}},
 	}
 	for _, c := range cases {
 		if !reflect.DeepEqual(c.got, c.want) {
@@ -114,7 +115,7 @@ func TestEachConstructorGivesItsMethodParamsLabelFollowAndQuestion(t *testing.T)
 func TestExamplesHoldOneActionOfEachConstructor(t *testing.T) {
 	want := []string{"accept.resolve", "kluster.deploy", "checks.run", "kluster.up", "kluster.teardown", "kluster.promote", "test.run", "images.ensure", "host.upgrade", "settings.action",
 		"budget.clear", "queue.hold", "queue.add", "publish.run", "accept.run", "story.start", "verify.run", "stream.open", "upgrade.start", "host.process", "curate.run", "plan.run", "analyze.run", "orchestrate.start",
-		"settings.checks_move", "settings.checks_clear"}
+		"settings.checks_move", "settings.checks_clear", "forge.push"}
 	var got []string
 	for _, a := range Examples() {
 		got = append(got, a.Method)

@@ -165,6 +165,8 @@ export const REQUIRED_METHODS = [
 	'run.status',
 	// S-0394: a story's pull request, its checks and reviews, as flai serve last read them (ADR-0167)
 	'forge.status',
+	// S-1042: a story's branch pushed to the forge, under the forge host action
+	'forge.push',
 	// S-0438: a sub-project's component dev server, started and stopped behind the components host action
 	'components.status',
 	'components.list',
@@ -322,7 +324,8 @@ export const METHOD_RELEASES: readonly { method: string; release: string }[] = [
 	{ method: 'settings.checks_move', release: '1.136.3' },
 	{ method: 'settings.checks_clear', release: '1.136.3' },
 	{ method: 'budget.clear', release: '1.136.3' },
-	{ method: 'usage.measure', release: '1.136.3' }
+	{ method: 'usage.measure', release: '1.136.3' },
+	{ method: 'forge.push', release: '1.136.3' }
 ];
 
 /** The release that brings every one of missing, as METHOD_RELEASES says; none when it names none. */
