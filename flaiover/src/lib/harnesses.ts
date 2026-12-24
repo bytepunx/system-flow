@@ -22,6 +22,7 @@ import {
 	type SettingsView
 } from '$lib/settings';
 import { configText } from '$lib/agent';
+import type { Refusal as HostRefusal } from '$lib/refusal';
 
 /** The search parameter of the page's address that holds the selected harness. */
 export const HARNESS_PARAM = 'harness';
@@ -533,18 +534,19 @@ export function removeQuestion(name: string): string {
 	return `Remove the harness ${name} from this project? Its settings are lost.`;
 }
 
-/** Whether the page may change harnesses, and if not what it says, naming the command to run. */
+/**
+ * Whether the page may change harnesses, and if not what it says, naming no command, and the
+ * refusal Refusal.svelte draws: the settings host action off, turned on only in a shell (S-1036).
+ */
 export function harnessGate(
 	view: SettingsView | null | undefined,
 	everywhere = false
-): { ok: boolean; enable: string; text: string } {
-	if (!view) return { ok: false, enable: '', text: '' };
-	const { ok, enable } = allowed(view, 'harness', everywhere);
+): { ok: boolean; text: string; refusal: HostRefusal } {
+	const { ok, refusal } = allowed(view, 'harness', everywhere);
+	if (!view) return { ok, text: '', refusal };
 	const whose = everywhere ? 'for every project' : 'for this project';
-	const text = ok
-		? ''
-		: `Changing a harness needs the settings host action ${whose}. Turn it on with: ${enable}`;
-	return { ok, enable, text };
+	const text = ok ? '' : `Changing a harness needs the settings host action ${whose}.`;
+	return { ok, text, refusal };
 }
 
 /** The field a check of a probe names, the one whose setting fixes it, by the harness's type. */

@@ -16,6 +16,8 @@ const settle = async () => {
 };
 const q = <T extends HTMLElement = HTMLElement>(id: string) =>
 	document.querySelector<T>(`[data-testid="${id}"]`);
+const labels = () =>
+	[...document.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent!.trim());
 const answer = (status: number, body: unknown) => ({
 	ok: status < 400,
 	status,
@@ -161,7 +163,8 @@ describe('StrategicSettings (S-0229)', () => {
 	}
 	function posts(status = 200, body: unknown = { set: [], unset: [], warnings: [] }) {
 		const sent: Record<string, unknown>[] = [];
-		api.mockImplementation(async (_url: string, init?: { body?: string }) => {
+		api.mockImplementation(async (url: string, init?: { body?: string }) => {
+			if (url === '/api/host') return answer(200, { host_enabled: true });
 			sent.push(JSON.parse(init!.body!));
 			return answer(status, body);
 		});
@@ -359,18 +362,23 @@ describe('StrategicSettings (S-0229)', () => {
 		expect(q<HTMLTextAreaElement>('input-planning.agent-config')!.value).toBe('effort');
 	});
 
-	it('is read-only, with the reason and the command, while settings is off', () => {
+	it('is read-only, with the reason and that settings is turned on only in a shell, while it is off', () => {
 		show('analysis', strategic(false));
 		const note = q('strategic-readonly')!;
 		expect(note.textContent).toContain('settings host action is off');
-		expect(note.textContent).toContain('flai serve enable settings');
+		expect(note.querySelector('[data-testid="refusal-shell-only"]')!.textContent).toContain(
+			'turned on only in a shell on the host'
+		);
+		expect(note.querySelector('[data-testid="refusal-why"]')).not.toBeNull();
+		expect(labels()).toEqual([]);
+		expect(document.body.textContent).not.toContain('flai serve enable');
 		const inputs = document.querySelectorAll<HTMLInputElement>('[data-testid^="input-"]');
 		expect(inputs.length).toBeGreaterThan(0);
 		for (const el of inputs) expect(el.disabled).toBe(true);
 		expect(q<HTMLButtonElement>('strategic-save')!.disabled).toBe(true);
 	});
 
-	it('says the command when the host answers Disabled', async () => {
+	it('says settings is turned on only in a shell, naming no command, when the host answers Disabled', async () => {
 		posts(403, {
 			error: 'the settings host action is off',
 			action: 'settings',
@@ -382,7 +390,54 @@ describe('StrategicSettings (S-0229)', () => {
 		await settle();
 		const said = q('strategic-said')!;
 		expect(said.textContent).toContain('the settings host action is off');
-		expect(said.textContent).toContain('flai serve enable settings');
+		expect(said.querySelector('[data-testid="refusal-shell-only"]')).not.toBeNull();
+		expect(labels()).toEqual([]);
+		expect(document.body.textContent).not.toContain('flai serve enable');
+	});
+
+	describe('a save refused for a host action (S-1036)', () => {
+		const OFF =
+			'the host action "plan" is not enabled for this project. On the host, in the project, run: flai serve enable plan';
+		const turnOn = (enabled: boolean) => ({
+			method: 'settings.action',
+			params: { action: 'plan', on: true },
+			label: 'Turn on plan',
+			follow: { kind: 'answer' },
+			host_action: 'settings',
+			enabled
+		});
+		const save = async (body: unknown) => {
+			posts(403, body);
+			show('planning', strategic(true));
+			type(q<HTMLInputElement>('input-planning.cycle')!, '72h');
+			q<HTMLButtonElement>('strategic-save')!.click();
+			await settle();
+		};
+
+		it('draws its Turn on as a button while settings is on', async () => {
+			await save({ error: OFF, action: 'plan', actions: [turnOn(true)] });
+			expect(q('refusal-message')!.textContent).toBe(
+				'the host action "plan" is not enabled for this project.'
+			);
+			expect(labels()).toEqual(['Turn on plan']);
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
+
+		it("offers Upgrade flai for an older flai's refusal with only the command", async () => {
+			await save({ error: OFF, enable: 'flai serve enable plan' });
+			expect(q('refusal-upgrade')).not.toBeNull();
+			expect(labels()).toEqual(['Upgrade flai']);
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
+
+		it('draws no Turn on while settings is off, but that it is turned on only in a shell', async () => {
+			await save({ error: OFF, action: 'plan', actions: [turnOn(false)] });
+			expect(labels()).toEqual([]);
+			expect(q('action-shell-only')!.textContent).toContain(
+				'settings is turned on only in a shell'
+			);
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
 	});
 });
 
@@ -458,7 +513,9 @@ describe('StrategicSettings for a role (S-0420)', () => {
 
 	it("shows a defined role's settings read-only while settings is off", () => {
 		show('reviewer', withReviewer(false));
-		expect(q('strategic-readonly')?.textContent).toContain('flai serve enable settings');
+		expect(q('strategic-readonly')?.textContent).toContain('settings host action is off');
+		expect(q('refusal-shell-only')).not.toBeNull();
+		expect(document.body.textContent).not.toContain('flai serve enable');
 		const inputs = document.querySelectorAll<HTMLInputElement>('[data-testid^="input-"]');
 		expect(inputs.length).toBe(5);
 		for (const el of inputs) expect(el.disabled).toBe(true);

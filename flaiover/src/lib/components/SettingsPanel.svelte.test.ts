@@ -28,6 +28,18 @@ const settle = async () => {
 };
 const q = <T extends HTMLElement = HTMLElement>(id: string) =>
 	document.querySelector<T>(`[data-testid="${id}"]`);
+const labels = () =>
+	[...document.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent!.trim());
+/** That an element says settings is turned on only in a shell, with Why, and names no command. */
+function shellOnly(el: Element) {
+	const line = el.querySelector('[data-testid="refusal-shell-only"]');
+	expect(line, 'the shell-only line').not.toBeNull();
+	expect(line!.textContent!.replace(/\s+/g, ' ')).toContain(
+		'The settings host action is turned on only in a shell on the host.'
+	);
+	expect(line!.querySelector('[data-testid="refusal-why"]')).not.toBeNull();
+	expect(el.textContent).not.toContain('flai serve enable');
+}
 const answer = (status: number, body: unknown) => ({
 	ok: status < 400,
 	status,
@@ -82,6 +94,7 @@ function backend(
 			return answer(status, res);
 		}
 		if (url === '/api/manifest') return answer(200, { name: 'Flow', projects: subprojects });
+		if (url === '/api/host') return answer(200, { host_enabled: true });
 		return answer(200, v);
 	});
 	return sent;
@@ -144,23 +157,26 @@ describe('SettingsPanel (S-0105)', () => {
 			expect(document.querySelectorAll('section[id]')).toHaveLength(0);
 		});
 
-		it('says settings are read-only, with the command, and gates its sections while settings is off', async () => {
+		it('says settings are read-only, turned on only in a shell, and gates its sections while settings is off', async () => {
 			backend(full());
 			await show(slug);
 			expect(q('settings-state')!.textContent).toContain('Settings are read-only');
-			expect(q('settings-state')!.textContent).toContain('flai serve enable settings');
+			shellOnly(q('settings-state')!);
+			expect(labels()).toEqual([]);
 			const gate = q('gate');
 			expect(gate, 'a gate on the page').not.toBeNull();
-			expect(gate!.textContent).toContain('flai serve enable settings');
+			// the Agents page's gate is AgentsPanel's own, which S-1036's next task changes
+			if (slug !== 'agents') shellOnly(gate!);
 		});
 
 		it('says what is changed here and what needs settings on everywhere, while it is on here', async () => {
 			backend(view(true, false));
 			await show(slug);
 			expect(q('settings-state')!.textContent).toContain("This project's settings can be changed");
-			expect(q('settings-state')!.textContent).toContain(
-				'flai serve enable settings --all-projects'
+			expect(q('settings-state')!.textContent!.replace(/\s+/g, ' ')).toContain(
+				'need the settings host action on for every project'
 			);
+			shellOnly(q('settings-state')!);
 		});
 
 		it('says when flai on the host keeps no settings, or fails to answer', async () => {
@@ -179,10 +195,11 @@ describe('SettingsPanel (S-0105)', () => {
 		});
 	});
 
-	it('shows everything read-only, with the command that allows changing it, while settings is off', async () => {
+	it('shows everything read-only, saying settings is turned on only in a shell, while it is off', async () => {
 		backend(view(false, false));
 		await show('features');
-		expect(q('settings-state')!.textContent).toContain('flai serve enable settings');
+		shellOnly(q('settings-state')!);
+		expect(document.body.textContent).not.toContain('flai serve enable');
 		expect(q<HTMLInputElement>('action-push')!.disabled).toBe(true);
 		expect(q('section-checks')!.textContent).toContain("the manifest's are used (unit)");
 		await show('agents');
@@ -207,7 +224,10 @@ describe('SettingsPanel (S-0105)', () => {
 		every.dispatchEvent(new Event('change', { bubbles: true }));
 		await settle();
 		expect(q<HTMLButtonElement>('save-agent')!.disabled).toBe(true);
-		expect(q('section-agent')!.textContent).toContain('flai serve enable settings --all-projects');
+		expect(q('section-agent')!.textContent).toContain(
+			'needs the settings host action on for every project'
+		);
+		shellOnly(q('section-agent')!.querySelector('[data-testid="gate"]')!);
 		await show('features');
 		expect(q<HTMLInputElement>('action-settings')!.disabled).toBe(true);
 		const push = q<HTMLInputElement>('action-push')!;
@@ -382,6 +402,76 @@ describe('SettingsPanel (S-0105)', () => {
 		expect(q('once-dashboard')!.textContent).toContain('http://x/login#token=abc');
 	});
 
+	describe('a change refused for a host action (S-1036)', () => {
+		const OFF =
+			'the host action "push" is not enabled for this project. On the host, in the project, run: flai serve enable push';
+		const turnOn = (enabled: boolean) => ({
+			method: 'settings.action',
+			params: { action: 'push', on: true },
+			label: 'Turn on push',
+			follow: { kind: 'answer' },
+			host_action: 'settings',
+			enabled
+		});
+		const addFolder = async (refusal: unknown) => {
+			backend(view(true, true), { import: [403, refusal] });
+			await show('file-system');
+			q<HTMLInputElement>('new-folder')!.value = '/srv/git';
+			q<HTMLInputElement>('new-folder')!.dispatchEvent(new Event('input', { bubbles: true }));
+			await settle();
+			q<HTMLButtonElement>('add-folder')!.click();
+			await settle();
+		};
+
+		it('draws its Turn on as a button while settings is on', async () => {
+			await addFolder({ error: OFF, action: 'push', actions: [turnOn(true)] });
+			const said = q('said-import')!;
+			expect(said.querySelector('[data-testid="refusal-message"]')!.textContent).toBe(
+				'the host action "push" is not enabled for this project.'
+			);
+			expect(labels()).toEqual(['Turn on push']);
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
+
+		it("offers Upgrade flai for an older flai's refusal with only the command", async () => {
+			await addFolder({ error: OFF, enable: 'flai serve enable push' });
+			expect(q('said-import')!.querySelector('[data-testid="refusal-upgrade"]')).not.toBeNull();
+			expect(labels()).toEqual(['Upgrade flai']);
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
+
+		it('draws no Turn on while settings is off, but that it is turned on only in a shell', async () => {
+			await addFolder({
+				error:
+					'the host action "settings" is not enabled for every project. On the host, run: flai serve enable settings --all-projects',
+				action: 'settings',
+				enable: 'flai serve enable settings --all-projects'
+			});
+			expect(labels()).toEqual([]);
+			shellOnly(q('said-import')!);
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
+
+		it("draws a host action toggle's refusal beside its row", async () => {
+			backend(view(true, false), {
+				action: [403, { error: OFF, action: 'push', actions: [turnOn(true)] }]
+			});
+			await show('features');
+			const push = q<HTMLInputElement>('action-push')!;
+			push.checked = true;
+			push.dispatchEvent(new Event('change', { bubbles: true }));
+			await settle();
+			const beside = q('action-push-said')!;
+			expect(beside.closest('li')!.contains(q('action-push'))).toBe(true);
+			expect(
+				[...beside.querySelectorAll('[data-testid="action-button"]')].map((b) =>
+					b.textContent!.trim()
+				)
+			).toEqual(['Turn on push']);
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
+	});
+
 	// S-0887, ADR-0341: the checks are the project's own on the host, beside its manifest's.
 	describe("the project's own checks (S-0887, ADR-0341)", () => {
 		/** A project with a check and a time limit of its own, and its manifest's beside them. */
@@ -553,7 +643,10 @@ describe('SettingsPanel (S-0105)', () => {
 			backend(own(true, false));
 			await show('features');
 			expect(q<HTMLButtonElement>('save-checks-timeout')!.disabled).toBe(true);
-			expect(text('section-checks')).toContain('flai serve enable settings --all-projects');
+			expect(text('section-checks')).toContain(
+				'needs the settings host action on for every project'
+			);
+			shellOnly(q('section-checks')!.querySelector('[data-testid="gate"]')!);
 		});
 
 		it('posts an add, a removal, and a time limit as check and checks_timeout', async () => {
@@ -660,9 +753,11 @@ describe('SettingsPanel (S-0105)', () => {
 				q('served-blog')!.querySelector<HTMLButtonElement>('[data-testid="remove-project"]')!
 					.disabled
 			).toBe(true);
-			expect(q('served-blog')!.querySelector('[data-testid="gate"]')!.textContent).toContain(
-				'flai serve enable settings'
+			const blogGate = q('served-blog')!.querySelector('[data-testid="gate"]')!;
+			expect(blogGate.textContent).toContain(
+				'To remove it here, the settings host action must be on'
 			);
+			shellOnly(blogGate);
 			// served from below an import folder: where it comes from, and Remove (S-0123)
 			expect(q('served-notes')!.textContent).toContain('below /home/me/git');
 			expect(
@@ -821,9 +916,7 @@ describe('SettingsPanel (S-0105)', () => {
 			expect(removeOf('design/adrs')).toBeNull();
 			expect(q('new-shared')).toBeNull();
 			expect(q('add-shared')).toBeNull();
-			expect(q('section-shared')!.querySelector('[data-testid="gate"]')!.textContent).toContain(
-				'flai serve enable settings'
-			);
+			shellOnly(q('section-shared')!.querySelector('[data-testid="gate"]')!);
 			expect(q('section-shared')!.textContent).toContain(
 				'An overlap inside a shared path holds no ready story'
 			);
@@ -1001,11 +1094,9 @@ describe('SettingsPanel (S-0105)', () => {
 			expect(web).toContain('tags: ui, app');
 			expect(q('subproject-api')!.textContent).toContain('go');
 			expect(q('subproject-api')!.textContent).not.toContain('tags:');
-			expect(section.querySelector('[data-testid="gate"]')!.textContent).toContain(
-				'flai serve enable settings'
-			);
+			shellOnly(section.querySelector('[data-testid="gate"]')!);
 			expect(section.querySelector('[data-testid="gate"]')!.textContent).not.toContain(
-				'--all-projects'
+				'for every project'
 			);
 			expect(button('web', 'edit-subproject')).toBeNull();
 			expect(button('web', 'remove-subproject')).toBeNull();

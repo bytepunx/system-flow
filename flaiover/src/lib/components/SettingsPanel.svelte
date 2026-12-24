@@ -1,17 +1,21 @@
 <script lang="ts">
 	// The host's settings for this project (S-0105), changed through flai once the operator has
 	// turned on the settings host action in a shell. Until then, and for the settings kept for every
-	// project until it is on everywhere, each section shows what is set and the command that allows
-	// changing it. Commands are written one argument a line: they are run as they stand, never
+	// project until it is on everywhere, each section shows what is set, and Refusal that settings is
+	// turned on only in a shell, with Why and no command (S-1036); a change flai refuses for a host
+	// action is drawn by Refusal, with the actions that resolve it, its Turn on reading the settings
+	// again once it passes. Commands are written one argument a line: they are run as they stand, never
 	// through a shell, so nothing is quoted or split. It shows the sections of one Configuration page
 	// (S-0459, TH-0553), and the state of the settings host action on every one. The Features page's
 	// host actions leave out those that start an agent, which the Agents page turns on (S-0963).
 	// A host-wide checks list the host still holds is settled with Move the checks or Clear the
 	// checks, and the page reads flai again once either passes (S-1040).
 	import { resolve } from '$app/paths';
+	import type { RunEnd } from '$lib/actions';
 	import { api } from '$lib/api';
 	import { rebase } from '$lib/form';
 	import { projectState } from '$lib/project.svelte';
+	import { refusalOf, type Refusal as HostRefusal } from '$lib/refusal';
 	import {
 		allowed,
 		argv,
@@ -24,9 +28,11 @@
 		hostwideText,
 		lines,
 		manifestChecksTitle,
+		ofHostAction,
 		OWN_CHECKS_TITLE,
 		ownChecksNone,
 		PER_PROJECT,
+		settingsOff,
 		sharedQuery,
 		sharedRefusal,
 		subprojectAdd,
@@ -47,6 +53,7 @@
 	import Actions from './Actions.svelte';
 	import AgentsPanel from './AgentsPanel.svelte';
 	import HarnessesPanel from './HarnessesPanel.svelte';
+	import Refusal from './Refusal.svelte';
 
 	/** page: the Configuration page whose sections are shown. */
 	let { page }: { page: SettingsPageSlug } = $props();
@@ -56,8 +63,8 @@
 	let view = $state<SettingsView | null>(null);
 	let error = $state<string | null>(null);
 	let busy = $state<string | null>(null);
-	/** What the last change in each section said, by section. */
-	let said = $state<Record<string, { ok: boolean; text: string }>>({});
+	/** What the last change in each section said, by section, a refusal for a host action whole. */
+	let said = $state<Record<string, { ok: boolean; text: string; refusal?: HostRefusal }>>({});
 	/**
 	 * Whether the Harnesses page saves for every project on the host, the host-wide fallback, in place
 	 * of this project's own entry (ADR-0261): off until the operator chooses it.
@@ -182,7 +189,8 @@
 			});
 			const body = await r.json().catch(() => ({}));
 			if (!r.ok) {
-				said[section] = { ok: false, text: body.error ?? r.statusText };
+				const text = body.error ?? r.statusText;
+				said[section] = { ok: false, text, refusal: ofHostAction(refusalOf(body, text)) };
 				return null;
 			}
 			said[section] = { ok: true, text: 'saved' };
@@ -194,9 +202,15 @@
 	}
 
 	const can = (kind: SettingsKind) =>
-		view
-			? allowed(view, kind, allProjects && PER_PROJECT.includes(kind))
-			: { ok: false, enable: '' };
+		allowed(view, kind, allProjects && PER_PROJECT.includes(kind));
+
+	/** A refusal's action ended in a section: once it passes, as a Turn on does, flai is read again. */
+	function turnedOn(section: string, end: RunEnd) {
+		if (end.state !== 'passed') return;
+		delete said[section];
+		if (section === 'actions') actionRefused = null;
+		void load();
+	}
 	/** The scope a save on the Harnesses page sends: nothing for this project, everywhere for all. */
 	const scope = (): Record<string, unknown> => (allProjects ? { everywhere: true } : {});
 
@@ -210,7 +224,7 @@
 	);
 
 	/** flai's refusal of the last toggle of a host action, said beside that action's row (S-0586). */
-	let actionRefused = $state<{ name: string; text: string } | null>(null);
+	let actionRefused = $state<{ name: string; text: string; refusal?: HostRefusal } | null>(null);
 	/** Whether flai holds the host action on for this project, as it last said. */
 	const actionOn = (name: string) => {
 		const a = view?.host?.actions.find((x) => x.name === name);
@@ -224,7 +238,7 @@
 			actionRefused = null;
 			return;
 		}
-		actionRefused = { name, text: said.actions?.text ?? '' };
+		actionRefused = { name, text: said.actions?.text ?? '', refusal: said.actions?.refusal };
 		delete said.actions;
 		box.checked = actionOn(name);
 		await load();
@@ -290,7 +304,8 @@
 	async function editShared(action: 'add' | 'remove', pattern: string) {
 		const body = await change('shared', 'shared', { action, pattern });
 		if (!body) {
-			said.shared = { ok: false, text: sharedRefusal(said.shared?.text ?? '') };
+			if (!said.shared?.refusal)
+				said.shared = { ok: false, text: sharedRefusal(said.shared?.text ?? '') };
 			return false;
 		}
 		const done = (action === 'add' ? body.added : body.removed) ?? [pattern];
@@ -374,12 +389,16 @@
 
 {#snippet gate(kind: SettingsKind)}
 	{#if view && !can(kind).ok}
-		<p class="text-xs text-muted" data-testid="gate">
-			Read-only here. On the host, run <code class="rounded bg-surface px-1"
-				>{can(kind).enable}</code
-			>
-			to change it from the dashboard.
-		</p>
+		{@const g = can(kind)}
+		<div class="text-xs text-muted" data-testid="gate">
+			<p>
+				Read-only here: changing it from the dashboard needs the settings host action on{g.refusal
+					.hostwide
+					? ' for every project'
+					: ''}.
+			</p>
+			<Refusal refusal={g.refusal} />
+		</div>
 	{/if}
 {/snippet}
 
@@ -445,7 +464,15 @@
 {/snippet}
 
 {#snippet result(section: string)}
-	{#if said[section]}
+	{#if said[section]?.refusal}
+		<div data-testid="said-{section}">
+			<Refusal
+				refusal={said[section].refusal}
+				settings={view?.here}
+				onEnded={(_, end) => turnedOn(section, end)}
+			/>
+		</div>
+	{:else if said[section]}
 		<p
 			class="text-xs {said[section].ok ? 'text-good' : 'text-danger'}"
 			role={said[section].ok ? 'status' : 'alert'}
@@ -473,14 +500,15 @@
 			{:else if view.here}
 				<p>
 					This project's settings can be changed here. Those kept for every project on the host need
-					<code class="rounded bg-surface px-1">{view.enable_everywhere}</code>.
+					the settings host action on for every project.
 				</p>
+				<Refusal refusal={settingsOff('', view.enable_everywhere, true)} />
 			{:else}
 				<p>
-					Settings are read-only. On the host, in the project, run
-					<code class="rounded bg-surface px-1">{view.enable}</code>, or
-					<code class="rounded bg-surface px-1">{view.enable_everywhere}</code> for every project.
+					Settings are read-only: the settings host action is off for this project, and for every
+					project.
 				</p>
+				<Refusal refusal={settingsOff('', view.enable)} />
 			{/if}
 			<p class="mt-1 text-xs text-muted">
 				With settings on, whoever holds the dashboard token can change what flai runs on the host,
@@ -525,7 +553,15 @@
 										changed only in a shell</span
 									>{/if}
 								<p class="text-xs text-muted">{a.means}</p>
-								{#if actionRefused?.name === a.name}
+								{#if actionRefused?.name === a.name && actionRefused.refusal}
+									<div data-testid="action-{a.name}-said">
+										<Refusal
+											refusal={actionRefused.refusal}
+											settings={view.here}
+											onEnded={(_, end) => turnedOn('actions', end)}
+										/>
+									</div>
+								{:else if actionRefused?.name === a.name}
 									<p class="text-xs text-danger" role="alert" data-testid="action-{a.name}-said">
 										{actionRefused.text}
 									</p>
@@ -866,11 +902,10 @@
 									>
 								{/if}
 								{#if !p.settings}
-									<p class="text-xs text-muted" data-testid="gate">
-										To remove it here, run
-										<code class="rounded bg-surface px-1">{view.enable}</code> on the host, in
-										{p.root}.
-									</p>
+									<div class="text-xs text-muted" data-testid="gate">
+										<p>To remove it here, the settings host action must be on in {p.root}.</p>
+										<Refusal refusal={settingsOff('', view.enable)} />
+									</div>
 								{/if}
 							</li>
 						{/each}
@@ -903,11 +938,10 @@
 										onclick={() => serveProject(p)}>Serve</button
 									>
 									{#if !p.settings}
-										<p class="text-xs text-muted" data-testid="gate">
-											To serve it here, run
-											<code class="rounded bg-surface px-1">{view.enable}</code> on the host, in
-											{p.root}.
-										</p>
+										<div class="text-xs text-muted" data-testid="gate">
+											<p>To serve it here, the settings host action must be on in {p.root}.</p>
+											<Refusal refusal={settingsOff('', view.enable)} />
+										</div>
 									{/if}
 								</li>
 							{/each}

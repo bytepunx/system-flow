@@ -3,15 +3,19 @@
 	// reached through a tunnel or a domain: the host's dashboard.allowed_hosts from settings.get, and
 	// the list the running container was started with from dashboard.status. While the settings host
 	// action is on for every project the list is edited here through settings.dashboard_hosts, which
-	// runs flai config set on the host; until then it is shown with the command that allows it. The
+	// runs flai config set on the host; until then it is shown read-only, and Refusal says settings is
+	// turned on only in a shell, with no command (S-1036), as it draws a save's refusal for a host
+	// action, with the actions that resolve it. The
 	// container keeps the list it was started with, so a saved list applies on the next restart,
 	// which the Dashboard area above offers once the dashboard host action is on: while it is off,
 	// the save's message carries that host action's notice, whose Turn on reads dashboard.status
 	// again (S-1037).
 	import { api } from '$lib/api';
-	import { allowed, type SettingsView } from '$lib/settings';
+	import { refusalOf, type Refusal as HostRefusal } from '$lib/refusal';
+	import { allowed, ofHostAction, type SettingsView } from '$lib/settings';
 	import { onMount } from 'svelte';
 	import HostActionNotice from './HostActionNotice.svelte';
+	import Refusal from './Refusal.svelte';
 
 	/** What this area reads of GET /api/dashboard: allowed_hosts only for a running container. */
 	type Dashboard = { running: boolean; allowed_hosts?: string; dashboard_enabled: boolean };
@@ -21,7 +25,8 @@
 	let error = $state<string | null>(null);
 	let hosts = $state('');
 	let saving = $state(false);
-	let refused = $state<string | null>(null);
+	/** What flai refused the save with, and the refusal whole when it is for a host action. */
+	let refused = $state<{ text: string; host?: HostRefusal } | null>(null);
 	let saved = $state(false);
 
 	const PURPOSE =
@@ -34,7 +39,7 @@
 	const named = (list: string | null) => list?.split(',').filter(Boolean).join(', ') || 'none';
 
 	const configured = $derived(view?.host?.allowed_hosts ?? '');
-	const can = $derived(view ? allowed(view, 'dashboard_hosts') : { ok: false, enable: '' });
+	const can = $derived(allowed(view, 'dashboard_hosts'));
 	/** The running container's list, or null when it is not running or its flai does not say. */
 	const running = $derived(
 		dashboard?.running && typeof dashboard.allowed_hosts === 'string'
@@ -94,13 +99,14 @@
 			});
 			const body = await r.json().catch(() => ({}));
 			if (!r.ok) {
-				refused = body.error ?? r.statusText;
+				const text = body.error ?? r.statusText;
+				refused = { text, host: ofHostAction(refusalOf(body, text)) };
 				return;
 			}
 			saved = true;
 			await loadSettings();
 		} catch (e) {
-			refused = e instanceof Error ? e.message : String(e);
+			refused = { text: e instanceof Error ? e.message : String(e) };
 		} finally {
 			saving = false;
 		}
@@ -136,9 +142,19 @@
 				data-testid="host-addresses-field"
 			/>
 		</label>
-		{#if refused}
+		{#if refused?.host}
+			<div class="mt-1" data-testid="host-addresses-refused">
+				<Refusal
+					refusal={refused.host}
+					settings={view.here}
+					onEnded={(_, end) => {
+						if (end.state === 'passed') refused = null;
+					}}
+				/>
+			</div>
+		{:else if refused}
 			<p class="mt-1 text-xs text-danger" role="alert" data-testid="host-addresses-refused">
-				{refused}
+				{refused.text}
 			</p>
 		{/if}
 		{@render differ()}
@@ -169,8 +185,11 @@
 		<p class="mt-2 font-mono" data-testid="host-addresses-list">{named(configured)}</p>
 		{@render differ()}
 		<div class="mt-2 text-xs text-muted" data-testid="host-addresses-gate">
-			<p>Read-only here. On the host, run this to change it from the dashboard:</p>
-			<p class="mt-1"><code class="rounded bg-ground px-1 text-ink">{can.enable}</code></p>
+			<p>
+				Read-only here: changing it from the dashboard needs the settings host action on for every
+				project.
+			</p>
+			<Refusal refusal={can.refusal} />
 		</div>
 	{/if}
 </div>

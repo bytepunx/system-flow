@@ -82,16 +82,21 @@
 	// editor, linted as the operator types with flai's markdown subset through /api/docs/lint as the
 	// document editor does (ADR-0145, S-0378). Save sends only that text, with the hash it was read
 	// with; flai commits it. While the settings host action is off the editor and Save are disabled
-	// and it says so with the command. A refusal, lint findings, a stale hash, or the gate, is said
-	// beside the editor.
+	// and it says so, and Refusal that it is turned on only in a shell, with no command (S-1036). A
+	// refusal, lint findings, a stale hash, or the gate, is said beside the editor; one for a host
+	// action, the gate's included, is drawn by Refusal, with the actions that resolve it.
 	import { untrack } from 'svelte';
 	import { api } from '$lib/api';
+	import { refusalOf, type Refusal as HostRefusal } from '$lib/refusal';
+	import { ofHostAction, settingsOff } from '$lib/settings';
+	import Refusal from './Refusal.svelte';
 
 	type LintFinding = { line: number; rule: string; alias?: string; message: string };
-	type Refusal = {
+	/** A save refused: flai's error, its lint findings, a stale hash, or, for a host action, whole. */
+	type SaveRefusal = {
 		error: string;
 		findings: LintFinding[];
-		enable?: string;
+		host?: HostRefusal;
 		conflict: boolean;
 	};
 
@@ -109,7 +114,7 @@
 	let text = $state(untrack(() => given?.additions ?? ''));
 	let loadError = $state<string | null>(null);
 	let busy = $state(false);
-	let refusal = $state<Refusal | null>(null);
+	let refusal = $state<SaveRefusal | null>(null);
 	let notice = $state<string | null>(null);
 	let lint = $state<LintFinding[]>([]);
 	let lintError = $state<string | null>(null);
@@ -199,10 +204,11 @@
 			});
 			const data = await r.json().catch(() => ({}));
 			if (!r.ok) {
+				const error = data.error ?? r.statusText;
 				refusal = {
-					error: data.error ?? r.statusText,
+					error,
 					findings: Array.isArray(data.findings) ? data.findings : [],
-					enable: typeof data.enable === 'string' ? data.enable : undefined,
+					host: ofHostAction(refusalOf(data, error)),
 					conflict: r.status === 409
 				};
 				return;
@@ -255,14 +261,16 @@
 				baseline.
 			</label>
 			{#if off}
-				<p
+				<div
 					class="mt-1 rounded border border-line-strong bg-raised p-3 text-xs"
 					data-testid="prompt-editor-off"
 				>
-					Read-only: the settings host action is off for this project, so the dashboard may not
-					change the assistant's prompt. On the host, in the project, run
-					<code class="rounded bg-surface px-1">{prompt.enable}</code> to edit it here.
-				</p>
+					<p>
+						Read-only: the settings host action is off for this project, so the dashboard may not
+						change the assistant's prompt.
+					</p>
+					<Refusal refusal={settingsOff('', prompt.enable)} />
+				</div>
 			{/if}
 			<textarea
 				id="prompt-editor-additions"
@@ -297,7 +305,14 @@
 			</section>
 		{/if}
 
-		{#if refusal}
+		{#if refusal?.host}
+			<div
+				class="rounded border border-danger bg-danger-soft p-2"
+				data-testid="prompt-editor-refusal"
+			>
+				<Refusal refusal={refusal.host} settings={prompt.editable} />
+			</div>
+		{:else if refusal}
 			<div
 				class="rounded border border-danger bg-danger-soft p-2 text-danger"
 				role="alert"
@@ -310,12 +325,6 @@
 							<li>{where(f)}: {f.rule}: {f.message}</li>
 						{/each}
 					</ul>
-				{/if}
-				{#if refusal.enable}
-					<p class="mt-1 text-xs">
-						On the host, in the project, run
-						<code class="rounded bg-surface px-1">{refusal.enable}</code>.
-					</p>
 				{/if}
 				{#if refusal.conflict}
 					<p class="mt-1 text-xs">

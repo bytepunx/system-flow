@@ -414,17 +414,23 @@ describe('Delete (S-0948)', () => {
 });
 
 describe('the settings host action (S-0948)', () => {
-	it('names the command that turns it on while it is off', () => {
+	it('says it is off, naming no command, with the refusal of settings while it is off (S-1036)', () => {
 		const enable = 'flai serve action enable settings';
-		expect(harnessGate(view())).toEqual({ ok: true, enable, text: '' });
+		expect(harnessGate(view())).toMatchObject({ ok: true, text: '' });
 		const off = { ...view(), here: false };
 		expect(harnessGate(off).text).toBe(
-			`Changing a harness needs the settings host action for this project. Turn it on with: ${enable}`
+			'Changing a harness needs the settings host action for this project.'
 		);
-		expect(harnessGate(view(), true)).toMatchObject({
-			ok: false,
-			enable: 'flai serve action enable settings --all-projects'
+		expect(harnessGate(off).refusal).toEqual({
+			message: '',
+			actions: [],
+			action: 'settings',
+			enable
 		});
+		const every = harnessGate(view(), true);
+		expect(every.ok).toBe(false);
+		expect(every.text).toBe('Changing a harness needs the settings host action for every project.');
+		expect(every.refusal).toMatchObject({ action: 'settings', hostwide: true });
 		expect(harnessGate(null).ok).toBe(false);
 	});
 });

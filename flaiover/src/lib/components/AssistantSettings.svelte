@@ -8,13 +8,24 @@
 	// which sets them. Below them is a switch for each of the assistant's permissions (S-0970), off
 	// until the operator turns it on, with what it lets the assistant do and what can go wrong; a
 	// flai before S-0970 lists none, and no heading shows. A refusal is said beside the switch, which
-	// goes back to what the manifest holds. While the settings host action is off every switch is
-	// disabled and the page names the command that turns it on.
+	// goes back to what the manifest holds; one for a host action is drawn by Refusal, with the
+	// actions that resolve it, its Turn on reading the settings again once it passes. While the
+	// settings host action is off every switch is disabled and the page says so, and Refusal that it
+	// is turned on only in a shell, with no command (S-1036).
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
 	import { permissionLabel } from '$lib/assistant';
 	import { agentTiles, enablementRequests, harnessText, modelText } from '$lib/agents';
-	import { allowed, type Refusal, type SettingsView, type StrategicSetting } from '$lib/settings';
+	import type { RunEnd } from '$lib/actions';
+	import { refusalOf, type Refusal as HostRefusal } from '$lib/refusal';
+	import {
+		allowed,
+		ofHostAction,
+		type Refusal as FieldRefusal,
+		type SettingsView,
+		type StrategicSetting
+	} from '$lib/settings';
+	import Refusal from './Refusal.svelte';
 
 	let {
 		view,
@@ -44,8 +55,8 @@
 
 	/** The switch last turned, by its key, and to what, until the settings are read again. */
 	let chosen = $state<{ key: string; to: boolean } | null>(null);
-	/** What flai answered it with, shown beside that switch. */
-	let said = $state<{ key: string; ok: boolean; text: string; enable?: string } | null>(null);
+	/** What flai answered it with, shown beside that switch, its refusal for a host action whole. */
+	let said = $state<{ key: string; ok: boolean; text: string; refusal?: HostRefusal } | null>(null);
 	let busy = $state(false);
 	$effect(() => {
 		void view;
@@ -77,18 +88,19 @@
 				});
 				const body: Record<string, unknown> = await r.json().catch(() => ({}));
 				if (!r.ok) {
-					const refused = Array.isArray(body.refused) ? (body.refused as Refusal[]) : [];
+					const refused = Array.isArray(body.refused) ? (body.refused as FieldRefusal[]) : [];
 					const why = refused.length
 						? refused.map((x) => x.reason).join('; ')
 						: typeof body.error === 'string'
 							? body.error
 							: r.statusText;
 					chosen = null;
+					const text = `Not saved: ${why}`;
 					said = {
 						key,
 						ok: false,
-						text: `Not saved: ${why}`,
-						enable: typeof body.enable === 'string' ? body.enable : undefined
+						text,
+						refusal: ofHostAction(refusalOf({ ...body, error: text }))
 					};
 					return;
 				}
@@ -105,19 +117,27 @@
 			if (wrote) onsaved?.();
 		}
 	}
+
+	/** A refusal's action ended: once it passes, as a Turn on does, the settings are read again. */
+	function turnedOn(_action: unknown, end: RunEnd) {
+		if (end.state !== 'passed') return;
+		said = null;
+		onsaved?.();
+	}
 </script>
 
 {#snippet answered(key: string, testid: string)}
-	{#if said?.key === key}
+	{#if said?.key === key && said.refusal}
+		<div class="mt-1" data-testid={testid}>
+			<Refusal refusal={said.refusal} settings={view.here} onEnded={turnedOn} />
+		</div>
+	{:else if said?.key === key}
 		<p
 			class="mt-1 text-xs {said.ok ? 'text-good' : 'text-danger'}"
 			role={said.ok ? 'status' : 'alert'}
 			data-testid={testid}
 		>
 			{said.text}
-			{#if said.enable}
-				On the host, in the project, run <code class="rounded bg-surface px-1">{said.enable}</code>.
-			{/if}
 		</p>
 	{/if}
 {/snippet}
@@ -125,14 +145,16 @@
 <section class="space-y-3 text-sm" data-testid="assistant-settings">
 	<h2 class="font-medium">Settings</h2>
 	{#if !gate.ok}
-		<p
+		<div
 			class="rounded border border-line-strong bg-raised p-3 text-xs"
 			data-testid="assistant-settings-readonly"
 		>
-			Read-only: the settings host action is off for this project, so the dashboard may not change
-			system-flow.yaml. On the host, in the project, run
-			<code class="rounded bg-surface px-1">{gate.enable}</code> to change them here.
-		</p>
+			<p>
+				Read-only: the settings host action is off for this project, so the dashboard may not change
+				system-flow.yaml.
+			</p>
+			<Refusal refusal={gate.refusal} />
+		</div>
 	{/if}
 
 	<div class="rounded border border-line p-2">

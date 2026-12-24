@@ -12,6 +12,8 @@ import {
 	allowed,
 	checksActions,
 	componentList,
+	ofHostAction,
+	settingsOff,
 	componentRows,
 	manifestRequest,
 	sameComponents,
@@ -86,8 +88,11 @@ describe('the harness change kinds (S-0948)', () => {
 	});
 
 	it("gates a harness change on the settings action, every project's when everywhere", () => {
-		expect(allowed(view, 'harness')).toEqual({ ok: true, enable: view.enable });
-		expect(allowed(view, 'harness', true)).toEqual({ ok: false, enable: view.enable_everywhere });
+		expect(allowed(view, 'harness')).toMatchObject({ ok: true, enable: view.enable });
+		expect(allowed(view, 'harness', true)).toMatchObject({
+			ok: false,
+			enable: view.enable_everywhere
+		});
 	});
 
 	it("names flai's harness types and the harness every project lists", () => {
@@ -201,5 +206,50 @@ describe('the actions that settle a host-wide list (S-1040, ADR-0341 § 4)', () 
 		expect(HOSTWIDE_SETTLE).toContain('Move the checks');
 		expect(HOSTWIDE_SETTLE).toContain('Clear the checks');
 		expect(HOSTWIDE_SETTLE).not.toContain('flai serve checks');
+	});
+});
+
+describe('the settings host action off, as a refusal (S-1036)', () => {
+	const view: SettingsView = {
+		here: false,
+		everywhere: false,
+		enable: 'flai serve enable settings',
+		enable_everywhere: 'flai serve enable settings --all-projects'
+	};
+
+	it('gives the refusal of settings, turned on only in a shell, with the command kept unshown', () => {
+		expect(allowed(view, 'manifest').refusal).toEqual({
+			message: '',
+			actions: [],
+			action: 'settings',
+			enable: view.enable
+		});
+		expect(allowed(view, 'dashboard_hosts').refusal).toEqual({
+			message: '',
+			actions: [],
+			action: 'settings',
+			enable: view.enable_everywhere,
+			hostwide: true
+		});
+		expect(allowed(null, 'manifest')).toEqual({
+			ok: false,
+			enable: '',
+			refusal: { message: '', actions: [], action: 'settings' }
+		});
+	});
+
+	it("words it with the page's sentence", () => {
+		expect(settingsOff('Read-only.', view.enable)).toEqual({
+			message: 'Read-only.',
+			actions: [],
+			action: 'settings',
+			enable: view.enable
+		});
+	});
+
+	it('keeps a refusal for a host action for Refusal, and leaves one in words alone', () => {
+		const off = { message: 'off.', actions: [], action: 'kluster' };
+		expect(ofHostAction(off)).toBe(off);
+		expect(ofHostAction({ message: 'no such key.', actions: [] })).toBeUndefined();
 	});
 });

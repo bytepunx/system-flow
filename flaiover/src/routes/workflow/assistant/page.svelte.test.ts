@@ -315,17 +315,25 @@ describe('the assistant’s page (S-0956)', () => {
 	});
 
 	describe('while the settings host action is off', () => {
-		it('says the settings are read-only, naming the command, and disables the switch', async () => {
+		it('says the settings are read-only, with no command, and disables the switch', async () => {
 			backend({ here: false });
 			await show('?tab=settings');
-			expect(text(one('assistant-settings-readonly'))).toContain(ENABLE);
+			const off = one('assistant-settings-readonly')!;
+			expect(text(off.querySelector('[data-testid="refusal-shell-only"]'))).toContain(
+				'turned on only in a shell'
+			);
+			expect(text(off)).not.toContain(ENABLE);
 			expect(one('assistant-settings-enabled')!.hasAttribute('disabled')).toBe(true);
 		});
 
-		it('says the prompt is read-only, naming the command, and disables the editor', async () => {
+		it('says the prompt is read-only, with no command, and disables the editor', async () => {
 			backend({ here: false });
 			await show('?tab=prompt');
-			expect(text(one('prompt-editor-off'))).toContain(ENABLE);
+			const off = one('prompt-editor-off')!;
+			expect(text(off.querySelector('[data-testid="refusal-shell-only"]'))).toContain(
+				'turned on only in a shell'
+			);
+			expect(text(off)).not.toContain(ENABLE);
 			expect(one('prompt-editor-additions')!.hasAttribute('disabled')).toBe(true);
 		});
 	});

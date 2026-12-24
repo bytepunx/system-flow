@@ -41,10 +41,13 @@ function backend(
 		if (url === '/api/assistant/prompt' && init?.method === 'PUT')
 			return put(JSON.parse(init.body!));
 		if (url === '/api/assistant/prompt') return json(prompt);
+		if (url === '/api/host') return json({ host_enabled: true });
 		return json({});
 	});
 }
 const q = <T extends Element>(id: string) => document.querySelector<T>(`[data-testid="${id}"]`);
+const labels = () =>
+	[...document.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent!.trim());
 const box = () => q<HTMLTextAreaElement>('prompt-editor-additions')!;
 const saveButton = () => q<HTMLButtonElement>('prompt-editor-save')!;
 function type(value: string) {
@@ -94,7 +97,7 @@ describe('PromptEditor', () => {
 		expect(saveButton().disabled).toBe(true);
 	});
 
-	it('disables the editor and Save while the settings host action is off, naming the command', async () => {
+	it('disables the editor and Save while the settings host action is off, naming no command', async () => {
 		backend({ ...PROMPT, editable: false });
 		c = mount(PromptEditor, {
 			target: document.body,
@@ -103,9 +106,12 @@ describe('PromptEditor', () => {
 		await settle();
 		expect(box().disabled).toBe(true);
 		expect(saveButton().disabled).toBe(true);
-		const off = q('prompt-editor-off')!.textContent!;
+		const off = q('prompt-editor-off')!.textContent!.replace(/\s+/g, ' ');
 		expect(off).toContain('settings host action is off');
-		expect(off).toContain('flai serve enable settings');
+		expect(off).toContain('The settings host action is turned on only in a shell on the host.');
+		expect(q('prompt-editor-off')!.querySelector('[data-testid="refusal-why"]')).not.toBeNull();
+		expect(labels()).toEqual([]);
+		expect(document.body.textContent).not.toContain('flai serve enable');
 		// given its prompt, it does not read it again
 		expect(api.mock.calls.some((call) => call[0] === '/api/assistant/prompt')).toBe(false);
 	});
@@ -192,11 +198,12 @@ describe('PromptEditor', () => {
 		expect(q('prompt-editor-refusal')).toBeNull();
 	});
 
-	it('says the gate refused a save, with the command', async () => {
+	it('says the gate refused a save, that settings is turned on only in a shell, and no command', async () => {
 		backend(PROMPT, () =>
 			json(
 				{
 					error: 'The settings host action is off for this project.',
+					action: 'settings',
 					enable: 'flai serve enable settings'
 				},
 				403
@@ -207,9 +214,57 @@ describe('PromptEditor', () => {
 		type('x\n');
 		saveButton().click();
 		await settle();
-		const alert = q('prompt-editor-refusal')!.textContent!;
-		expect(alert).toContain('settings host action is off');
-		expect(alert).toContain('flai serve enable settings');
+		const alert = q('prompt-editor-refusal')!;
+		expect(alert.textContent).toContain('settings host action is off');
+		expect(alert.querySelector('[data-testid="refusal-shell-only"]')).not.toBeNull();
+		expect(labels()).toEqual([]);
+		expect(document.body.textContent).not.toContain('flai serve enable');
+	});
+
+	describe('a save refused for a host action (S-1036)', () => {
+		const OFF =
+			'the host action "assistant" is not enabled for this project. On the host, in the project, run: flai serve enable assistant';
+		const turnOn = (enabled: boolean) => ({
+			method: 'settings.action',
+			params: { action: 'assistant', on: true },
+			label: 'Turn on assistant',
+			follow: { kind: 'answer' },
+			host_action: 'settings',
+			enabled
+		});
+		const save = async (body: unknown) => {
+			backend(PROMPT, () => json(body, 403));
+			c = mount(PromptEditor, { target: document.body, props: { prompt: PROMPT } });
+			await settle();
+			type('x\n');
+			saveButton().click();
+			await settle();
+		};
+
+		it('draws its Turn on as a button while settings is on', async () => {
+			await save({ error: OFF, action: 'assistant', actions: [turnOn(true)] });
+			expect(q('refusal-message')!.textContent).toBe(
+				'the host action "assistant" is not enabled for this project.'
+			);
+			expect(labels()).toEqual(['Turn on assistant']);
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
+
+		it("offers Upgrade flai for an older flai's refusal with only the command", async () => {
+			await save({ error: OFF, enable: 'flai serve enable assistant' });
+			expect(q('refusal-upgrade')).not.toBeNull();
+			expect(labels()).toEqual(['Upgrade flai']);
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
+
+		it('draws no Turn on while settings is off, but that it is turned on only in a shell', async () => {
+			await save({ error: OFF, action: 'assistant', actions: [turnOn(false)] });
+			expect(labels()).toEqual([]);
+			expect(q('action-shell-only')!.textContent).toContain(
+				'settings is turned on only in a shell'
+			);
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
 	});
 
 	it('says why the prompt could not be read', async () => {

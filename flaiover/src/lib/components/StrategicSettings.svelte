@@ -6,24 +6,31 @@
 	// allows. Each key shows what it does, and a permission what can go wrong while it is on, with an
 	// input by its kind, how to write it where that needs saying, and its default while it is unset. Save writes only the keys that changed
 	// through settings.manifest, an emptied one as an unset; flai's refusal keeps what was typed and
-	// says each reason under its field. While the settings host action is off every input is disabled
-	// and the panel says why. A role with no settings listed says so in a line.
+	// says each reason under its field; one for a host action is drawn by Refusal, with the actions
+	// that resolve it. While the settings host action is off every input is disabled and the panel
+	// says why, and Refusal that it is turned on only in a shell, with no command (S-1036). A role
+	// with no settings listed says so in a line.
 	import { untrack } from 'svelte';
 	import { api } from '$lib/api';
+	import type { RunEnd } from '$lib/actions';
 	import { rebase } from '$lib/form';
+	import { refusalOf, type Refusal as HostRefusal } from '$lib/refusal';
 	import {
+		ofHostAction,
+		settingsOff,
 		settingsPanel,
 		STRATEGIC_HINTS,
 		STRATEGIC_PLACEHOLDERS,
 		strategicChange,
 		strategicForm,
 		unchanged,
-		type Refusal,
+		type Refusal as FieldRefusal,
 		type StrategicBlock,
 		type StrategicForm,
 		type StrategicSetting,
 		type StrategicSettings
 	} from '$lib/settings';
+	import Refusal from './Refusal.svelte';
 
 	let {
 		block,
@@ -48,8 +55,8 @@
 
 	let before = $state<StrategicForm>(untrack(() => strategicForm(rows)));
 	let form = $state<StrategicForm>(untrack(() => strategicForm(rows)));
-	let refused = $state<Refusal[]>([]);
-	let said = $state<{ ok: boolean; text: string; enable?: string } | null>(null);
+	let refused = $state<FieldRefusal[]>([]);
+	let said = $state<{ ok: boolean; text: string; refusal?: HostRefusal } | null>(null);
 	let busy = $state(false);
 
 	// The settings read again, on a change to system-flow.yaml, a reconnect, or after a save, are
@@ -113,13 +120,10 @@
 			const body = await r.json().catch(() => ({}));
 			if (!r.ok) {
 				refused = Array.isArray(body.refused) ? body.refused : [];
-				said = {
-					ok: false,
-					text: refused.length
-						? 'Not saved: flai refused what is marked.'
-						: (body.error ?? r.statusText),
-					enable: typeof body.enable === 'string' ? body.enable : undefined
-				};
+				const text = refused.length
+					? 'Not saved: flai refused what is marked.'
+					: (body.error ?? r.statusText);
+				said = { ok: false, text, refusal: ofHostAction(refusalOf({ ...body, error: text })) };
 				return;
 			}
 			refused = [];
@@ -134,6 +138,13 @@
 		} finally {
 			busy = false;
 		}
+	}
+
+	/** A refusal's action ended: once it passes, as a Turn on does, the settings are read again. */
+	function turnedOn(_action: unknown, end: RunEnd) {
+		if (end.state !== 'passed') return;
+		said = null;
+		onsaved?.();
 	}
 </script>
 
@@ -197,14 +208,16 @@
 
 {#snippet editor()}
 	{#if off}
-		<p
+		<div
 			class="rounded border border-line-strong bg-raised p-3 text-xs"
 			data-testid="strategic-readonly"
 		>
-			Read-only: the settings host action is off for this project, so the dashboard may not change
-			system-flow.yaml. On the host, in the project, run
-			<code class="rounded bg-surface px-1">{strategic.enable}</code> to change them here.
-		</p>
+			<p>
+				Read-only: the settings host action is off for this project, so the dashboard may not change
+				system-flow.yaml.
+			</p>
+			<Refusal refusal={settingsOff('', strategic.enable)} />
+		</div>
 	{/if}
 	{#if elsewhere.length}
 		<div
@@ -344,16 +357,17 @@
 			Saved to system-flow.yaml and committed; an emptied field is removed, so its default applies.
 		</span>
 	</div>
-	{#if said}
+	{#if said?.refusal}
+		<div data-testid="strategic-said">
+			<Refusal refusal={said.refusal} settings={strategic.editable} onEnded={turnedOn} />
+		</div>
+	{:else if said}
 		<p
 			class="text-xs {said.ok ? 'text-good' : 'text-danger'}"
 			role={said.ok ? 'status' : 'alert'}
 			data-testid="strategic-said"
 		>
 			{said.text}
-			{#if said.enable}
-				On the host, in the project, run <code class="rounded bg-surface px-1">{said.enable}</code>.
-			{/if}
 		</p>
 	{/if}
 {/snippet}

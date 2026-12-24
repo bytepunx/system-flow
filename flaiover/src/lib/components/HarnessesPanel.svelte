@@ -9,11 +9,14 @@
 	// harness takes a name and a type. A refusal, the dashboard's before sending or flai's, is said
 	// beside the field it names; Test, a read, shows each check's outcome and a failed one's reason
 	// beside the field that fixes it. Every change needs the settings host action; while it is off
-	// the page names the command. What it shows and sends is $lib/harnesses's; this component lays
-	// it out and posts it.
+	// the page says so, and Refusal that it is turned on only in a shell, with no command (S-1036). A
+	// change flai refuses for a host action is drawn by Refusal, with the actions that resolve it,
+	// its Turn on reading the settings again once it passes. What it shows and sends is
+	// $lib/harnesses's; this component lays it out and posts it.
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import type { RunEnd } from '$lib/actions';
 	import { api } from '$lib/api';
 	import { rebase } from '$lib/form';
 	import {
@@ -21,9 +24,11 @@
 		type HarnessProbe,
 		type NamedHarness,
 		type NamedHarnessFrom,
-		type Refusal,
+		ofHostAction,
+		type Refusal as FieldRefusal,
 		type SettingsView
 	} from '$lib/settings';
+	import { refusalOf, type Refusal as HostRefusal } from '$lib/refusal';
 	import {
 		addChange,
 		cloneChange,
@@ -53,6 +58,7 @@
 	} from '$lib/harnesses';
 	import { longPress } from '../../routes/board/longpress';
 	import Menu, { type MenuClose, type MenuEntry, type MenuGroup } from './Menu.svelte';
+	import Refusal from './Refusal.svelte';
 	import Tabs from './Tabs.svelte';
 
 	let {
@@ -87,15 +93,15 @@
 
 	let busy = $state(false);
 	let testing = $state(false);
-	/** What the last action said, and the command that allows it when flai said the action is off. */
-	let said = $state<{ ok: boolean; text: string; enable?: string } | null>(null);
+	/** What the last action said, and flai's refusal when it refused for a host action. */
+	let said = $state<{ ok: boolean; text: string; refusal?: HostRefusal } | null>(null);
 	/** Save's refusals, each under the field it names, or beside Save when no field shown is it. */
-	let saveRefused = $state<Refusal[]>([]);
+	let saveRefused = $state<FieldRefusal[]>([]);
 	/** Whether the Add harness fields are open, what they hold, and what was refused of them. */
 	let adding = $state(false);
 	let addName = $state('');
 	let addType = $state('claude-code');
-	let addRefused = $state<Refusal[]>([]);
+	let addRefused = $state<FieldRefusal[]>([]);
 	/** The harness whose Clone is asking for a new name, the name typed, and why it was refused. */
 	let cloning = $state<string | null>(null);
 	let cloneName = $state('');
@@ -154,7 +160,7 @@
 	const tabs = $derived(groups.map((g) => ({ id: g.id, label: tabLabel(g) })));
 	/** Save's refusals that name no field the tabs show, said beside Save. */
 	const unplaced = $derived(saveRefused.filter((r) => !shownKeys.includes(r.field)));
-	const reasonsOf = (list: Refusal[]) => list.map((r) => r.reason);
+	const reasonsOf = (list: FieldRefusal[]) => list.map((r) => r.reason);
 
 	/** Writes a harness into the address, keeping its other parameters and its tab if it has it. */
 	function select(name: string) {
@@ -178,9 +184,10 @@
 	}
 
 	type Answer =
-		{ ok: true; body: Record<string, unknown> } | { ok: false; text: string; enable?: string };
+		| { ok: true; body: Record<string, unknown> }
+		| { ok: false; text: string; refusal?: HostRefusal };
 
-	/** One POST to /api/settings: flai's answer, or its refusal and the command that allows it. */
+	/** One POST to /api/settings: flai's answer, or its refusal, read whole when for a host action. */
 	async function post(body: object): Promise<Answer> {
 		try {
 			const r = await api('/api/settings', {
@@ -190,8 +197,8 @@
 			});
 			const res = await r.json().catch(() => ({}));
 			if (r.ok) return { ok: true, body: res };
-			const enable = typeof res.enable === 'string' ? res.enable : undefined;
-			return { ok: false, text: res.error ?? r.statusText, enable };
+			const text = res.error ?? r.statusText;
+			return { ok: false, text, refusal: ofHostAction(refusalOf(res, text)) };
 		} catch (e) {
 			return { ok: false, text: e instanceof Error ? e.message : String(e) };
 		}
@@ -212,11 +219,11 @@
 			for (const body of c) {
 				const r = await post(body);
 				if (!r.ok) {
-					// a refusal for the host action is said with its command; flai's beside its fields
-					saveRefused = r.enable ? [] : refusalFields(r.text);
+					// a refusal for a host action is drawn by Refusal; flai's beside its fields
+					saveRefused = r.refusal ? [] : refusalFields(r.text);
 					const marked = saveRefused.length > 0;
 					const text = marked ? 'Not saved: flai refused what is marked.' : r.text;
-					said = { ok: false, text, enable: r.enable };
+					said = { ok: false, text, refusal: r.refusal };
 					return;
 				}
 				took = true;
@@ -239,7 +246,7 @@
 		try {
 			const r = await post(body);
 			if (!r.ok) {
-				said = { ok: false, text: r.text, enable: r.enable };
+				said = { ok: false, text: r.text, refusal: r.refusal };
 				return false;
 			}
 			said = { ok: true, text: done };
@@ -259,8 +266,7 @@
 	}
 
 	/** flai's refusal of an add: a name or type beside its field, the rest beside Add. */
-	function addRefusal(text: string, enable?: string): Refusal[] {
-		if (enable) return [{ field: '', reason: text }];
+	function addRefusal(text: string): FieldRefusal[] {
 		const placed = (f: string) => f === 'name' || f === 'type';
 		return refusalFields(text).map((x) => (placed(x.field) ? x : { field: '', reason: x.reason }));
 	}
@@ -274,8 +280,13 @@
 		busy = true;
 		const r = await post(c);
 		busy = false;
+		if (!r.ok && r.refusal) {
+			addRefused = [];
+			said = { ok: false, text: r.text, refusal: r.refusal };
+			return;
+		}
 		if (!r.ok) {
-			addRefused = addRefusal(r.text, r.enable);
+			addRefused = addRefusal(r.text);
 			return;
 		}
 		adding = false;
@@ -295,6 +306,11 @@
 		busy = true;
 		const r = await post(c);
 		busy = false;
+		if (!r.ok && r.refusal) {
+			cloneRefused = [];
+			said = { ok: false, text: r.text, refusal: r.refusal };
+			return;
+		}
 		if (!r.ok) {
 			cloneRefused = refusalFields(r.text).map((x) => x.reason);
 			return;
@@ -319,7 +335,7 @@
 			const r = await post(testChange(h.name));
 			if (!r.ok) {
 				tested = null;
-				said = { ok: false, text: r.text };
+				said = { ok: false, text: r.text, refusal: r.refusal };
 				return;
 			}
 			const probe = r.body as unknown as HarnessProbe;
@@ -434,15 +450,19 @@
 		failed: 'text-danger',
 		skipped: 'text-muted'
 	};
-	/** The gate's sentence before its command, so the command can be set apart. */
-	const lead = (g: { text: string; enable: string }) =>
-		g.text.endsWith(g.enable) ? g.text.slice(0, g.text.length - g.enable.length) : `${g.text} `;
+	/** A refusal's action ended: once it passes, as a Turn on does, the settings are read again. */
+	async function turnedOn(_action: unknown, end: RunEnd) {
+		if (end.state !== 'passed') return;
+		said = null;
+		await onsaved?.();
+	}
 </script>
 
-{#snippet gateLine(g: { text: string; enable: string })}
-	<p class="rounded border border-line-strong bg-raised p-2 text-xs" data-testid="harnesses-gate">
-		{lead(g)}<code class="rounded bg-surface px-1">{g.enable}</code>
-	</p>
+{#snippet gateLine(g: { text: string; refusal: HostRefusal })}
+	<div class="rounded border border-line-strong bg-raised p-2 text-xs" data-testid="harnesses-gate">
+		<p>{g.text}</p>
+		<Refusal refusal={g.refusal} />
+	</div>
 {/snippet}
 
 {#snippet reasons(list: string[], testid: string)}
@@ -547,16 +567,17 @@
 {/snippet}
 
 {#snippet saidLine()}
-	{#if said}
+	{#if said?.refusal}
+		<div data-testid="harnesses-said">
+			<Refusal refusal={said.refusal} settings={view.here} onEnded={turnedOn} />
+		</div>
+	{:else if said}
 		<p
 			class="text-xs {tone(said.ok)}"
 			role={said.ok ? 'status' : 'alert'}
 			data-testid="harnesses-said"
 		>
 			{said.text}
-			{#if said.enable}
-				On the host, in the project, run <code class="rounded bg-surface px-1">{said.enable}</code>.
-			{/if}
 		</p>
 	{/if}
 {/snippet}

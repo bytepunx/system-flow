@@ -1,6 +1,8 @@
 // S-0956: the assistant's Settings tab: its enabled key turned on or off through flai, a refusal
 // said, its harness and model read-only with a link to the Agents settings page, and every input
-// disabled, naming the command, while the settings host action is off.
+// disabled while the settings host action is off. S-1036: a refusal for a host action is drawn by
+// Refusal, its Turn on a button, Upgrade flai for an older flai's, and that settings is turned on
+// only in a shell; no command is shown.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import AssistantSettings from './AssistantSettings.svelte';
@@ -23,6 +25,8 @@ const settle = async () => {
 const q = <T extends HTMLElement = HTMLElement>(id: string) =>
 	document.querySelector<T>(`[data-testid="${id}"]`);
 const text = (id: string) => q(id)?.textContent?.replace(/\s+/g, ' ').trim();
+const labels = () =>
+	[...document.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent!.trim());
 const answer = (status: number, body: unknown) => ({
 	ok: status < 400,
 	status,
@@ -172,7 +176,7 @@ describe('AssistantSettings (S-0956)', () => {
 		expect(onsaved).toHaveBeenCalledTimes(1);
 	});
 
-	it("says flai's refusal with the command, and puts the switch back", async () => {
+	it("says flai's refusal for the settings host action with no command, and puts the switch back", async () => {
 		api.mockResolvedValue(
 			answer(422, {
 				refused: [{ field: 'assistant.agent.enabled', reason: 'the manifest does not parse' }],
@@ -183,21 +187,81 @@ describe('AssistantSettings (S-0956)', () => {
 		const box = q<HTMLInputElement>('assistant-settings-enabled')!;
 		box.click();
 		await settle();
-		const said = q('assistant-settings-said')!;
-		expect(said.getAttribute('role')).toBe('alert');
-		expect(text('assistant-settings-said')).toBe(
-			`Not saved: the manifest does not parse On the host, in the project, run ${ENABLE}.`
+		expect(q('refusal')!.getAttribute('role')).toBe('alert');
+		expect(text('refusal-message')).toBe('Not saved: the manifest does not parse.');
+		expect(text('refusal-shell-only')).toContain(
+			'The settings host action is turned on only in a shell on the host.'
 		);
+		expect(labels()).toEqual([]);
+		expect(document.body.textContent).not.toContain('flai serve enable');
 		expect(box.checked).toBe(true);
 		expect(onsaved).not.toHaveBeenCalled();
 	});
 
-	it('is read-only while the settings host action is off, naming the command', async () => {
+	it('is read-only while the settings host action is off, saying it is turned on only in a shell', async () => {
 		await show(view({ here: false }));
 		expect(q<HTMLInputElement>('assistant-settings-enabled')!.disabled).toBe(true);
-		expect(text('assistant-settings-readonly')).toContain(`run ${ENABLE} to change them here`);
+		expect(text('assistant-settings-readonly')).toContain(
+			'Read-only: the settings host action is off for this project'
+		);
+		expect(
+			q('assistant-settings-readonly')!.querySelector('[data-testid="refusal-shell-only"]')
+		).not.toBeNull();
+		expect(text('refusal-shell-only')).toContain('turned on only in a shell on the host');
+		expect(q('refusal-why')).not.toBeNull();
+		expect(labels()).toEqual([]);
+		expect(document.body.textContent).not.toContain('flai serve enable');
 		expect(text('assistant-settings-harness')).toBe(`project's default: ${DEFAULT}`);
 		expect(q('assistant-settings-agents-link')).not.toBeNull();
+	});
+
+	describe('a refusal for a host action (S-1036)', () => {
+		const OFF =
+			'the host action "assistant" is not enabled for this project. On the host, in the project, run: flai serve enable assistant';
+		const turnOn = (enabled: boolean) => ({
+			method: 'settings.action',
+			params: { action: 'assistant', on: true },
+			label: 'Turn on assistant',
+			follow: { kind: 'answer' },
+			host_action: 'settings',
+			enabled
+		});
+		const refuse = (body: unknown) =>
+			api.mockImplementation(async (url: string) =>
+				url === '/api/host' ? answer(200, { host_enabled: true }) : answer(403, body)
+			);
+
+		it('draws its Turn on as a button while settings is on', async () => {
+			refuse({ error: OFF, action: 'assistant', actions: [turnOn(true)] });
+			await show(view());
+			q<HTMLInputElement>('assistant-settings-enabled')!.click();
+			await settle();
+			expect(text('refusal-message')).toBe(
+				'Not saved: the host action "assistant" is not enabled for this project.'
+			);
+			expect(labels()).toEqual(['Turn on assistant']);
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
+
+		it("offers Upgrade flai for an older flai's refusal with only the command", async () => {
+			refuse({ error: OFF, enable: 'flai serve enable assistant' });
+			await show(view());
+			q<HTMLInputElement>('assistant-settings-enabled')!.click();
+			await settle();
+			expect(q('refusal-upgrade')).not.toBeNull();
+			expect(labels()).toEqual(['Upgrade flai']);
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
+
+		it('draws no Turn on while settings is off, but that it is turned on only in a shell', async () => {
+			refuse({ error: OFF, action: 'assistant', actions: [turnOn(false)] });
+			await show(view());
+			q<HTMLInputElement>('assistant-settings-enabled')!.click();
+			await settle();
+			expect(labels()).toEqual([]);
+			expect(text('action-shell-only')).toContain('settings is turned on only in a shell');
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
 	});
 
 	describe("the assistant's permissions (S-0970)", () => {

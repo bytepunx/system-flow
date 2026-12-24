@@ -8,7 +8,10 @@ const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
 // The host action notice's Turn on runs settings.action through run(), answered here.
 const run = vi.fn();
-vi.mock('$lib/actions', () => ({ run: (...args: unknown[]) => run(...args) }));
+vi.mock('$lib/actions', async (actual) => ({
+	...(await actual<typeof import('$lib/actions')>()),
+	run: (...args: unknown[]) => run(...args)
+}));
 
 const settle = async () => {
 	for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0));
@@ -53,6 +56,7 @@ function host(opts: {
 	let configured = opts.configured ?? '';
 	const state = { dashboardEnabled: opts.dashboardEnabled ?? true };
 	api.mockImplementation(async (path: string, init?: RequestInit) => {
+		if (path === '/api/host') return answer(200, { host_enabled: true });
 		if (path === '/api/dashboard') {
 			return answer(200, {
 				container: 'flaiover',
@@ -90,16 +94,22 @@ describe('HostAddresses (S-0489)', () => {
 		await settle();
 	}
 
-	it('shows the list and the enabling command, and offers no Save, while settings is off host-wide', async () => {
+	it('shows the list, that settings is turned on only in a shell, and no Save, while settings is off host-wide', async () => {
 		host({ everywhere: false, configured: 'flow.example.com,board.example.net:8443' });
 		await open();
 		expect(q('host-addresses')!.querySelector('h2')!.textContent).toBe('Addresses');
 		expect(q('host-addresses-list')!.textContent).toContain(
 			'flow.example.com, board.example.net:8443'
 		);
-		expect(q('host-addresses-gate')!.textContent).toContain(
-			'flai serve enable settings --all-projects'
+		const gate = q('host-addresses-gate')!;
+		expect(gate.textContent!.replace(/\s+/g, ' ')).toContain(
+			'needs the settings host action on for every project'
 		);
+		expect(gate.querySelector('[data-testid="refusal-shell-only"]')!.textContent).toContain(
+			'turned on only in a shell on the host'
+		);
+		expect(gate.querySelector('[data-testid="refusal-why"]')).not.toBeNull();
+		expect(document.body.textContent).not.toContain('flai serve enable');
 		expect(q('host-addresses-field')).toBeNull();
 		expect(q('host-addresses-save')).toBeNull();
 		expect(document.querySelectorAll('button')).toHaveLength(0);
@@ -196,5 +206,54 @@ describe('HostAddresses (S-0489)', () => {
 		host({ configured: 'flow.example.com', running: 'flow.example.com' });
 		await open();
 		expect(q('host-addresses-differs')).toBeNull();
+	});
+
+	describe('a save refused for a host action (S-1036)', () => {
+		const OFF =
+			'the host action "settings" is not enabled for every project. On the host, run: flai serve enable settings --all-projects';
+		const turnOn = (enabled: boolean) => ({
+			method: 'settings.action',
+			params: { action: 'dashboard', on: true },
+			label: 'Turn on dashboard',
+			follow: { kind: 'answer' },
+			host_action: 'settings',
+			enabled
+		});
+		const labels = () =>
+			[...q('host-addresses-refused')!.querySelectorAll('[data-testid="action-button"]')].map((b) =>
+				b.textContent!.trim()
+			);
+		const save = async (body: unknown) => {
+			host({ save: [403, body] });
+			await open();
+			q<HTMLButtonElement>('host-addresses-save')!.click();
+			await settle();
+		};
+		const DASHBOARD_OFF =
+			'the host action "dashboard" is not enabled for this project. On the host, in the project, run: flai serve enable dashboard';
+
+		it('draws its Turn on as a button while settings is on', async () => {
+			await save({ error: DASHBOARD_OFF, action: 'dashboard', actions: [turnOn(true)] });
+			expect(q('refusal-message')!.textContent).toBe(
+				'the host action "dashboard" is not enabled for this project.'
+			);
+			expect(labels()).toEqual(['Turn on dashboard']);
+			expect(q('host-addresses-saved')).toBeNull();
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
+
+		it("offers Upgrade flai for an older flai's refusal with only the command", async () => {
+			await save({ error: DASHBOARD_OFF, enable: 'flai serve enable dashboard' });
+			expect(q('refusal-upgrade')).not.toBeNull();
+			expect(labels()).toEqual(['Upgrade flai']);
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
+
+		it('draws no Turn on while settings is off, but that it is turned on only in a shell', async () => {
+			await save({ error: OFF, enable: 'flai serve enable settings --all-projects' });
+			expect(labels()).toEqual([]);
+			expect(q('refusal-shell-only')!.textContent).toContain('turned on only in a shell');
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
 	});
 });

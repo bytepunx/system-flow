@@ -1,5 +1,6 @@
 // The host's settings as the dashboard's settings page sees them (S-0105), flai's settings.get.
 import type { Action } from '$lib/actions';
+import type { Refusal as HostRefusal } from '$lib/refusal';
 import { agentFrom, configText, parseConfig, type Agent, type Role } from '$lib/agent';
 import { localTime } from '$lib/localtime';
 
@@ -1035,18 +1036,49 @@ export function ownChecksNone(h: NonNullable<SettingsView['host']>): string {
 }
 
 /**
- * Whether the page may change a setting of this kind, and if not the command that allows it. A
- * PER_PROJECT setting saved for every project, everywhere, needs what a HOSTWIDE one does, and so
- * does a PROJECT_CHECKS one, which changes this project's alone.
+ * The settings host action off, as Refusal.svelte draws it (S-1036): that it is turned on only in
+ * a shell on the host, with Why, the operators guide's reason (ADR-0039), and no command. message is
+ * the page's own sentence, naming none; enable, the command, is kept for a reader of it and never
+ * shown; hostwide, that it must be on for every project.
+ */
+export function settingsOff(message = '', enable = '', hostwide = false): HostRefusal {
+	return {
+		message,
+		actions: [],
+		action: 'settings',
+		...(enable ? { enable } : {}),
+		...(hostwide ? { hostwide: true } : {})
+	};
+}
+
+/**
+ * A failed write's refusal, read with refusalOf, when it refuses for a host action, by the actions
+ * that resolve it or the host action it names, for Refusal.svelte to draw; else undefined, for a
+ * refusal said in its words alone.
+ */
+export function ofHostAction(r: HostRefusal): HostRefusal | undefined {
+	return r.action || r.actions.length ? r : undefined;
+}
+
+/**
+ * Whether the page may change a setting of this kind, and if not the refusal Refusal.svelte draws,
+ * the settings host action off, here or for every project, and the command that allows it, which
+ * the page no longer shows (S-1036). A PER_PROJECT setting saved for every project, everywhere,
+ * needs what a HOSTWIDE one does, and so does a PROJECT_CHECKS one, which changes this project's
+ * alone. With no view read yet nothing may be changed.
  */
 export function allowed(
-	view: SettingsView,
+	view: SettingsView | null | undefined,
 	kind: SettingsKind,
 	everywhere = false
-): { ok: boolean; enable: string } {
+): { ok: boolean; enable: string; refusal: HostRefusal } {
+	if (!view) return { ok: false, enable: '', refusal: settingsOff() };
 	const forEvery = everywhere && PER_PROJECT.includes(kind);
 	const hostwide = HOSTWIDE.includes(kind) || PROJECT_CHECKS.includes(kind) || forEvery;
-	return hostwide
-		? { ok: view.everywhere, enable: view.enable_everywhere }
-		: { ok: view.here, enable: view.enable };
+	const enable = hostwide ? view.enable_everywhere : view.enable;
+	return {
+		ok: hostwide ? view.everywhere : view.here,
+		enable,
+		refusal: settingsOff('', enable, hostwide)
+	};
 }

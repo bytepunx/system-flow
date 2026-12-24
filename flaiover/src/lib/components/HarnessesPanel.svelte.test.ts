@@ -3,7 +3,9 @@
 // tabs, its name and tab in the address; a tile's menu enables or disables, clones under a name it
 // asks for, and deletes once asked, Delete unavailable with why while an agent uses the harness;
 // Add harness and Save say a refusal beside its field; Test lays a failed check beside its field;
-// and while the settings host action is off nothing changes and the page names the command.
+// and while the settings host action is off nothing changes and the page says it is turned on
+// only in a shell, naming no command. S-1036: a change refused for a host action draws Refusal, its
+// Turn on a button, Upgrade flai for an older flai's refusal with only the command.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type { AgentUse, HarnessProbe, NamedHarness, SettingsView } from '$lib/settings';
@@ -107,8 +109,8 @@ function view(here = true): SettingsView {
 	return {
 		here,
 		everywhere: false,
-		enable: 'flai serve action enable settings',
-		enable_everywhere: 'flai serve action enable settings --all-projects',
+		enable: 'flai serve enable settings',
+		enable_everywhere: 'flai serve enable settings --all-projects',
 		host: {
 			actions: [],
 			agent: {
@@ -135,7 +137,8 @@ type Sent = { kind: string } & Record<string, unknown>;
 /** Answers each POST, by its kind, with answers[kind] or 200; records what was sent. */
 function backend(answers: Record<string, [number, unknown]> = {}) {
 	const sent: Sent[] = [];
-	api.mockImplementation(async (_url: string, init?: { body?: string }) => {
+	api.mockImplementation(async (url: string, init?: { body?: string }) => {
+		if (url === '/api/host') return answer(200, { host_enabled: true });
 		const body = JSON.parse(init!.body!) as Sent;
 		sent.push(body);
 		const [status, res] = answers[body.kind] ?? [200, { ok: true }];
@@ -481,16 +484,19 @@ describe('HarnessesPanel (S-0948)', () => {
 			checks: []
 		});
 
-		it('changes nothing and names the command that turns it on', async () => {
+		it('changes nothing, and says settings is turned on only in a shell, naming no command', async () => {
 			at.url = new URL('http://localhost/settings/harnesses?harness=Fast&tab=provider');
 			const sent = backend({ harness_test: [200, probe()] });
 			await show(view(false));
 			expect(q('harnesses-gate')!.textContent).toContain(
 				'Changing a harness needs the settings host action for this project.'
 			);
-			expect(q('harnesses-gate')!.querySelector('code')!.textContent).toBe(
-				'flai serve action enable settings'
+			expect(within(q('harnesses-gate')!, 'refusal-shell-only').textContent).toContain(
+				'host action is turned on only in a shell on the host.'
 			);
+			expect(within(q('harnesses-gate')!, 'refusal-why')).not.toBeNull();
+			expect(document.querySelectorAll('[data-testid="action-button"]')).toHaveLength(0);
+			expect(document.body.textContent).not.toContain('flai serve enable');
 			expect(q<HTMLButtonElement>('harness-add-open')!.disabled).toBe(true);
 			expect(q<HTMLInputElement>('harness-input-base_url')!.disabled).toBe(true);
 			expect(q<HTMLButtonElement>('harness-save')!.disabled).toBe(true);
@@ -502,6 +508,80 @@ describe('HarnessesPanel (S-0948)', () => {
 			q<HTMLButtonElement>('harness-test')!.click();
 			await settle();
 			expect(sent).toEqual([{ kind: 'harness_test', name: 'Fast' }]);
+		});
+	});
+
+	describe('a change refused for a host action (S-1036)', () => {
+		const OFF =
+			'the host action "kluster" is not enabled for this project. On the host, in the project, run: flai serve enable kluster';
+		const turnOn = (enabled: boolean) => ({
+			method: 'settings.action',
+			params: { action: 'kluster', on: true },
+			label: 'Turn on kluster',
+			follow: { kind: 'answer' },
+			host_action: 'settings',
+			enabled
+		});
+		const labels = () =>
+			[...document.querySelectorAll('[data-testid="action-button"]')].map((b) =>
+				b.textContent!.trim()
+			);
+		const saveRefused = async (refusal: Record<string, unknown>) => {
+			at.url = new URL('http://localhost/settings/harnesses?harness=Fast&tab=provider');
+			backend({ harness: [403, refusal] });
+			await show();
+			type(q<HTMLInputElement>('harness-input-base_url')!, 'https://litellm.example.com');
+			q<HTMLButtonElement>('harness-save')!.click();
+			await settle();
+		};
+
+		it('draws its Turn on as a button while settings is on', async () => {
+			await saveRefused({
+				error: OFF,
+				action: 'kluster',
+				enable: 'flai serve enable kluster',
+				actions: [turnOn(true)]
+			});
+			expect(within(q('harnesses-said')!, 'refusal-message').textContent).toBe(
+				'the host action "kluster" is not enabled for this project.'
+			);
+			expect(labels()).toEqual(['Turn on kluster']);
+			expect(q('harness-refused-base_url')).toBeNull();
+			expect(document.body.textContent).not.toContain('flai serve enable');
+			expect(onsaved).not.toHaveBeenCalled();
+		});
+
+		it("offers Upgrade flai for an older flai's refusal with only the command", async () => {
+			await saveRefused({ error: OFF, enable: 'flai serve enable kluster' });
+			expect(within(q('harnesses-said')!, 'refusal-upgrade')).not.toBeNull();
+			expect(labels()).toEqual(['Upgrade flai']);
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
+
+		it('draws no Turn on while settings is off, but that it is turned on only in a shell', async () => {
+			await saveRefused({
+				error:
+					'the host action "settings" is not enabled for this project. On the host, in the project, run: flai serve enable settings',
+				action: 'settings',
+				enable: 'flai serve enable settings'
+			});
+			expect(labels()).toEqual([]);
+			expect(within(q('harnesses-said')!, 'refusal-shell-only').textContent).toContain(
+				'turned on only in a shell on the host.'
+			);
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
+
+		it('says a refusal of an add for a host action beside the change, not under its fields', async () => {
+			backend({ harness: [403, { error: OFF, action: 'kluster', actions: [turnOn(true)] }] });
+			await show();
+			q<HTMLButtonElement>('harness-add-open')!.click();
+			await settle();
+			type(q<HTMLInputElement>('harness-add-name')!, 'Gateway');
+			q<HTMLButtonElement>('harness-add-yes')!.click();
+			await settle();
+			expect(q('harness-add-refused')).toBeNull();
+			expect(labels()).toEqual(['Turn on kluster']);
 		});
 	});
 });
