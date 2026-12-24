@@ -8,7 +8,8 @@
 // assistant's does with its runs.
 // S-0963: given its gate, the page is on only while the agent's tile on the Agents page is: Off
 // while its block is turned off there or its host action is off, saying which, with a link to the
-// tile that turns it on.
+// tile that turns it on. Once the host action's Turn on passes, the page is told to read its state
+// again.
 // S-0966: Runs lists a page of the past runs at a time, newest first, 25 unless the operator picks
 // another size, which is kept for the session, with the runs' pager under them.
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -307,6 +308,16 @@ describe('the agent page (S-0947)', () => {
 			);
 			expect(text(one('planner-action'))).not.toContain('flai serve enable');
 			expect(text(one('planner-current-none'))).toBe('No planner is running.');
+		});
+
+		it('have the page read its state again once the Turn on passes', async () => {
+			const onactionon = vi.fn();
+			await show('', { enabled: false, settingsOn: true, onactionon });
+			const notice = one('planner-action')!.querySelector('[data-testid="host-action-notice"]')!;
+			notice.querySelector<HTMLButtonElement>('[data-testid="action-button"]')!.click();
+			await settle();
+			expect(api.mock.calls.find(([url]) => url === '/api/actions')).toBeDefined();
+			expect(onactionon).toHaveBeenCalledOnce();
 		});
 
 		it('say the host action is off and link the tile that turns it on, host action and all', async () => {

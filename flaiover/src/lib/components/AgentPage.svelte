@@ -78,6 +78,7 @@
 		tabs = [],
 		runsTab = true,
 		activityPanel,
+		onactionon,
 		children
 	}: {
 		/** The agent, in the page's words and as the prefix of its test IDs. */
@@ -133,6 +134,8 @@
 		runsTab?: boolean;
 		/** What the Activity tab shows in place of the log, for an agent that keeps no activity document. */
 		activityPanel?: Snippet;
+		/** Reads the page's state again once the host action's Turn on passes. */
+		onactionon?: () => void;
 		/** Sections of the Overview tab after the rest. */
 		children?: Snippet;
 	} = $props();
@@ -205,7 +208,7 @@
 				<p class="mt-1 text-warn" data-testid="{kind}-action-off">
 					Off: flai serve starts no {kind} for this project.
 				</p>
-				<div class="mt-1"><HostActionNotice {action} /></div>
+				<div class="mt-1"><HostActionNotice {action} onturnedon={onactionon} /></div>
 			{/if}
 			{#if g.blockOff}
 				<p class="mt-1 text-warn" data-testid="{kind}-block-off">

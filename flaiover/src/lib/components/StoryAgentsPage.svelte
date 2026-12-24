@@ -7,7 +7,8 @@
 	// Agents page is (S-0963): its block is on there and so is the agent host action, and a
 	// sub-agent's needs the story agent's tile on too; it reads the tiles from /api/settings, on
 	// arrival and when system-flow.yaml changes, and says which is off and names the tile that turns
-	// it on. Its Runs are each story's newest run,
+	// it on; once the agent host action's Turn on passes, it reads the tiles again and asks the caller
+	// to read the view again. Its Runs are each story's newest run,
 	// with the story and how its agent stands; a sub-agent's Stories tab lists the stories whose
 	// usage records its runs (ADR-0370), newest first, with their title, status, runs, calls, cost,
 	// and newest run, or says none does yet, or that the flai on the host records none. The story
@@ -42,7 +43,8 @@
 		view,
 		error = null,
 		onpage,
-		onsaved
+		onsaved,
+		onchanged
 	}: {
 		/** What /api/agents/<name> answered for the agent. */
 		view: StoryAgentsView;
@@ -52,6 +54,8 @@
 		onpage: (asked: { page: number; size: number }) => void;
 		/** Called after a save that flai took, so that the caller reads the view again. */
 		onsaved?: () => void;
+		/** Called once the agent host action's Turn on passes, so that the caller reads the view again. */
+		onchanged?: () => void;
 	} = $props();
 
 	/** The command that sets the host's agent.auto_restarts, the fallback, run on the host. */
@@ -456,4 +460,8 @@
 	{runCells}
 	beforeActivity={runsUnderway}
 	tabs={sub ? [{ id: 'stories', label: 'Stories', panel: storiesPanel }] : []}
+	onactionon={() => {
+		void loadTiles();
+		onchanged?.();
+	}}
 />

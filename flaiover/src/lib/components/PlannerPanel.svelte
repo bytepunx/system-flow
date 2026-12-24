@@ -138,6 +138,7 @@
 <RolePage
 	{role}
 	activity={view.activity}
+	onchanged={onplanned}
 	title="Planner"
 	{intro}
 	page={view.activity_page}

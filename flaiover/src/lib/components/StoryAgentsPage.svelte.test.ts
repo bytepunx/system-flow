@@ -272,6 +272,35 @@ describe('the story agents’ pages (S-0950)', () => {
 			);
 		});
 
+		it('reads the tiles again and asks the view again once the Turn on passes', async () => {
+			at.url = new URL('http://localhost/agents/story-agent');
+			agents = [use('agent', { action: 'agent' })];
+			api.mockImplementation(async (url: string) => {
+				const body =
+					url === '/api/settings'
+						? { here: true, host: { agent: { name: '', command: [], harnesses: {}, agents } } }
+						: { entries: [], running: true, from: 0, next: 0, size: 0 };
+				return { ok: true, status: 200, statusText: '', json: async () => body };
+			});
+			const onchanged = vi.fn();
+			c = mount(StoryAgentsPage, {
+				target: document.body,
+				props: { view: storyAgent({ runs: [worked] }), onpage: () => {}, onchanged }
+			});
+			await settle();
+			expect(text(one('story-agent-state'))).toBe('Off');
+			agents = ALL_ON;
+			one('story-agent-action')!
+				.querySelector<HTMLButtonElement>(
+					'[data-testid="host-action-notice"] [data-testid="action-button"]'
+				)!
+				.click();
+			await settle();
+			expect(api.mock.calls.find(([url]) => url === '/api/actions')).toBeDefined();
+			expect(onchanged).toHaveBeenCalledOnce();
+			expect(text(one('story-agent-state'))).toBe('Idle');
+		});
+
 		it('reads the tiles again when system-flow.yaml changes', async () => {
 			agents = [use('agent', { enabled: false, action: 'agent', action_on: true })];
 			await show(storyAgent({ runs: [worked] }));

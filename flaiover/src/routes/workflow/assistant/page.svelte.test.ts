@@ -5,7 +5,8 @@
 // action is off; and a reload when flai serve says a run of the assistant started or ended.
 // S-0963: its Overview says how it stands as its tile on the Agents page does, read from the same
 // settings as its Settings tab, so that the two agree: Off while its block is turned off there or
-// the assistant host action is off, saying which, with a link to its tile.
+// the assistant host action is off, saying which, with a link to its tile. Once the assistant host
+// action's Turn on passes, it reads its runs and its settings again.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type { RoleView } from '$lib/roles';
@@ -251,6 +252,25 @@ describe('the assistant’s page (S-0956)', () => {
 			expect(text(one('assistant-turn-on'))).toBe(
 				'Turn the Assistant on at its tile on the Agents page, which turns the assistant host action on too.'
 			);
+		});
+
+		it('reads its runs and its settings again once the Turn on passes', async () => {
+			backend({ use: { action: 'assistant' } });
+			await show();
+			expect(text(one('assistant-state'))).toBe('Off');
+			const settingsReads = () => api.mock.calls.filter(([url]) => url === '/api/settings').length;
+			const [roles, settings] = [reads(), settingsReads()];
+			backend({ use: { action: 'assistant', action_on: true } });
+			one('assistant-action')!
+				.querySelector<HTMLButtonElement>(
+					'[data-testid="host-action-notice"] [data-testid="action-button"]'
+				)!
+				.click();
+			await settle();
+			expect(api.mock.calls.find(([url]) => url === '/api/actions')).toBeDefined();
+			expect(reads()).toBe(roles + 1);
+			expect(settingsReads()).toBe(settings + 1);
+			expect(text(one('assistant-state'))).toBe('Idle');
 		});
 
 		it('is on, as its Settings tab says, while its block and the action are', async () => {

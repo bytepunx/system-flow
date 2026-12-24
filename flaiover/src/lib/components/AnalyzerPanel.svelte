@@ -216,6 +216,7 @@
 <RolePage
 	{role}
 	activity={view.activity}
+	{onchanged}
 	title="Analyzer"
 	{intro}
 	page={view.activity_page}

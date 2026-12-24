@@ -11,7 +11,9 @@
 	// needs the settings host action: the Settings and Prompt tabs say so, naming the command, while
 	// it is off. Its state follows its tile on the Agents page, read from the same settings (S-0963):
 	// on only while its block is on there and so is the assistant host action, as the Settings tab
-	// says too. A reload that fails says so above what was last shown.
+	// says too. Once the assistant host action's Turn on passes, its runs and its settings are both
+	// read again, since its tile holds the host action's state. A reload that fails says so above
+	// what was last shown.
 	import { onMount } from 'svelte';
 	import { api } from '$lib/api';
 	import { debounced, follow, listen } from '$lib/events';
@@ -224,6 +226,10 @@
 			{ id: 'prompt', label: 'Prompt', panel: promptPanel }
 		]}
 		activityPanel={runsPanel}
+		onactionon={() => {
+			void load();
+			void loadSettings();
+		}}
 	/>
 {:else}
 	<h1 class="mb-4 text-2xl font-semibold">Assistant</h1>

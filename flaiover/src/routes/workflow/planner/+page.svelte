@@ -122,7 +122,10 @@
 	<PlannerPanel
 		{view}
 		{error}
-		onplanned={() => void load()}
+		onplanned={() => {
+			void load();
+			void loadSettings();
+		}}
 		onpage={(a) => {
 			asked = a;
 			void load();

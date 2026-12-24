@@ -341,6 +341,14 @@ describe('the role page (S-0420)', () => {
 		underRun.querySelector<HTMLButtonElement>('[data-testid="action-button"]')!.click();
 		await settle();
 		expect(changed).toBe(1);
+		// and so does the Overview's
+		one('reviewer-action')!
+			.querySelector<HTMLButtonElement>(
+				'[data-testid="host-action-notice"] [data-testid="action-button"]'
+			)!
+			.click();
+		await settle();
+		expect(changed).toBe(2);
 	});
 
 	describe('its state as its tile on the Agents page says (S-0963)', () => {

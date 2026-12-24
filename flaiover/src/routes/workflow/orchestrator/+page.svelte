@@ -121,7 +121,10 @@
 	<OrchestratorPanel
 		{view}
 		{error}
-		onchanged={() => void load()}
+		onchanged={() => {
+			void load();
+			void loadSettings();
+		}}
 		onpage={(a) => {
 			asked = a;
 			void load();

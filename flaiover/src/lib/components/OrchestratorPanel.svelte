@@ -168,6 +168,7 @@
 <RolePage
 	{role}
 	activity={view.activity}
+	{onchanged}
 	title="Orchestrator"
 	{intro}
 	page={view.activity_page}

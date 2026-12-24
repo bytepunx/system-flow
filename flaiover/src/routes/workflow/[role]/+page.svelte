@@ -158,7 +158,10 @@
 			void load(name);
 		}}
 		{error}
-		onchanged={() => void load(name)}
+		onchanged={() => {
+			void load(name);
+			void loadSettings();
+		}}
 		{settings}
 		{tiles}
 	/>

@@ -6,8 +6,8 @@
 	// changing a file; every page is asked again when system-flow.yaml changes, which sets the
 	// settings they show. A reload that fails says so above what was last shown. Its log is read a
 	// page at a time, first at the page size kept for the session; every reload asks the page asked
-	// last, and another agent starts again at its first page. A setting saved from the page asks it
-	// again at once.
+	// last, and another agent starts again at its first page. A setting saved from the page, or a
+	// passing Turn on of the agent host action, asks it again at once.
 	import { untrack } from 'svelte';
 	import { api } from '$lib/api';
 	import { debounced, follow, listen } from '$lib/events';
@@ -83,6 +83,7 @@
 			void load(name);
 		}}
 		onsaved={() => void load(name)}
+		onchanged={() => void load(name)}
 	/>
 {:else}
 	<h1 class="mb-4 text-2xl font-semibold">{title}</h1>
