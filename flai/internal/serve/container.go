@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/agentimage"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
@@ -34,7 +35,7 @@ import (
 // one is warned of); with one, a start, a story's or a strategic agent's,
 // that finds its images missing or stale waits for the job (holdFor),
 // unless the operator turned the project's job off (S-0759), which refuses
-// it naming flai image ensure and the setting, and,
+// it naming Make the image and the setting, and,
 // through the adapter, a
 // login the inner harness needs and the host has not set, and, once the HTTP
 // MCP server's URL and addresses are known, a server on loopback that listens
@@ -131,12 +132,12 @@ func containerImageOf(root string, cfg AgentConfig, inner string, strategic bool
 // once the job has ended (l.imageAfter) asks for no other: it is refused with
 // the job's error when the job failed, or flai serve stopped first, and
 // otherwise goes on as one with no image job does. With no image job, outside
-// flai serve's run, a missing image refuses the start, naming flai image
-// ensure, and a stale one is warned of with why, and the start goes on; so
-// does one whose state could not be told. With the project's image job turned
-// off, flai serve agent image auto off (cfg.ImagesByHand, ADR-0295 §7,
+// flai serve's run, a missing image refuses the start, naming the operator's
+// Make the image, and a stale one is warned of with why, and the start goes
+// on; so does one whose state could not be told. With the project's image job
+// turned off, flai serve agent image auto off (cfg.ImagesByHand, ADR-0295 §7,
 // S-0759), read at each start, a missing or stale image refuses the start,
-// asking for no job, naming flai image ensure and the setting (byHand).
+// asking for no job, naming Make the image and the setting (byHand).
 func (l *launcher) containerAllowed(cfg AgentConfig, run *AgentRun, agent *manifest.Agent, strategic bool) error {
 	after := l.imageAfter
 	if after != nil {
@@ -178,14 +179,34 @@ func (l *launcher) containerAllowed(cfg AgentConfig, run *AgentRun, agent *manif
 // at root that find the agent images they need, image the one the agent runs
 // in, missing or stale while the operator has turned flai serve's image job
 // off for the project (cfg.ImagesByHand, ADR-0295 §7, S-0759): it asks for no
-// job, names each image and its state, and says to run flai image ensure, or
-// to turn the job back on.
+// job, names each image and its state, and names the operator's Make the
+// image, which runs the job once, and Ops › Images, which says which images
+// are missing or stale (ADR-0402 § 3). Turning the job back on stays in a
+// shell, which the dashboard has no control for yet (I-0484), so it names
+// that command and why.
 func (j imageJudgement) byHand(root, image string) error {
 	why := j.why()
 	if why == "" {
 		why = image + " is missing or stale"
 	}
-	return fmt.Errorf("an agent image this start needs is not current (%s), and flai serve makes none for this project, since flai serve agent image auto off turned its image job off: run flai image ensure in the project at %s, which makes them, with the build command flai serve agent image command names when one is set, and flai image status says which are missing or stale; or turn the job back on with flai serve agent image auto on --project %s", why, root, root)
+	return &imageMakeRefusal{text: fmt.Sprintf("an agent image this start needs is not current (%s), and flai serve makes none on its own for the project at %s, since flai serve agent image auto off turned its image job off: **Make the image** makes them, with the project's own build command when one is set, and Ops › Images says which are missing or stale; or turn the job back on, which only a shell does for now, with flai serve agent image auto on --project %s", why, root, root)}
+}
+
+// imageMakeRefusal is a refusal of a start, a close-out, or the checks whose
+// agent image the operator's Make the image makes: its words, which name the
+// button, and the action, which Actions gives (ADR-0402). A caller that wraps
+// it with %w keeps the action within reach of errors.As.
+type imageMakeRefusal struct {
+	text string
+}
+
+// Error is the refusal's words.
+func (r *imageMakeRefusal) Error() string { return r.text }
+
+// Actions is the step the refusal names for the operator: Make the image, a
+// new image job for the project, followed on Ops › Images.
+func (r *imageMakeRefusal) Actions() []actions.Action {
+	return []actions.Action{actions.MakeImages()}
 }
 
 // imageJobEnded is why a start made again once j has ended cannot go on:
@@ -335,9 +356,9 @@ func containerImageJudged(docker execx.Runner, root string, cfg AgentConfig, age
 	judged := imageJudgement{statuses: statuses, unjudged: unjudged, images: images, present: present}
 	switch {
 	case !present[img.Ref] && img.Kind == agentimage.KindLayer:
-		judged.missing = fmt.Errorf("the image %[1]s, the project's layer for the inner harness %[2]s that agent.image.layer in %[3]s names, is not on this host (docker image inspect: No such image): run flai image ensure in the project, which builds it over the harness image it pulls or builds first, and flai image status says which agent images are missing or stale", img.Ref, inner, manifest.File)
+		judged.missing = &imageMakeRefusal{text: fmt.Sprintf("the image %[1]s, the project's layer for the inner harness %[2]s that agent.image.layer in %[3]s names, is not on this host (docker image inspect: No such image): **Make the image** builds it over the harness image it pulls or builds first, and Ops › Images says which agent images are missing or stale", img.Ref, inner, manifest.File)}
 	case !present[img.Ref]:
-		judged.missing = fmt.Errorf("the image %[1]s the container harness runs the inner harness %[2]s in is not on this host (docker image inspect: No such image): run flai image ensure in the project, which pulls or builds it, and flai image status says which agent images are missing or stale; or name an image of your own with flai serve agent harness container --image %[2]s=<image>", img.Ref, inner)
+		judged.missing = &imageMakeRefusal{text: fmt.Sprintf("the image %[1]s the container harness runs the inner harness %[2]s in is not on this host (docker image inspect: No such image): **Make the image** pulls or builds it, and Ops › Images says which agent images are missing or stale; or name an image of your own, which only a shell does for now, with flai serve agent harness container --image %[2]s=<image>", img.Ref, inner)}
 	}
 	if judged.made() {
 		judged.need = images

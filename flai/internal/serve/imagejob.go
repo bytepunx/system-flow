@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/agentimage"
 	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
@@ -111,13 +112,24 @@ type ImageJobError struct {
 	Err     error
 }
 
-// Error says which job failed, at which step, why, where its log is, and how to see it again.
+// Error says which job failed, at which step, why, and where its log is, and
+// names the operator's Make the image, which runs a new job (ADR-0402 § 3):
+// it names no command to type, since the step is the operator's, and a
+// story's agent in a container has no docker to run one with.
 func (e *ImageJobError) Error() string {
 	images := strings.Join(e.Images, ", ")
 	if e.Stopped {
-		return fmt.Sprintf("the image job %s, which makes %s for %s, was stopped as flai serve stopped before it ended; its log is %s; start again once flai serve runs, or run flai image ensure in the project by hand", e.ID, images, e.Root, e.Log)
+		return fmt.Sprintf("the image job %s, which makes %s for %s, was stopped as flai serve stopped before it ended; its log is %s, and Ops › Images shows it; start again once flai serve runs, or ask for a new job with **Make the image**", e.ID, images, e.Root, e.Log)
 	}
-	return fmt.Sprintf("the image job %s, which makes %s for %s, failed%s: %s; read its log %s, mend what it names, and run flai image ensure in the project to see it again", e.ID, images, e.Root, atStep(e.Step), e.Cause, e.Log)
+	return fmt.Sprintf("the image job %s, which makes %s for %s, failed%s: %s; its log is %s, and Ops › Images shows it: mend what it names, and run the job again with **Make the image**", e.ID, images, e.Root, atStep(e.Step), e.Cause, e.Log)
+}
+
+// Actions is the step the error names for the operator: Make the image, a new
+// image job for the project, followed on Ops › Images (ADR-0402). Whatever
+// puts the error in front of the operator, a thread entry or a refusal's
+// data, carries these beside its words.
+func (e *ImageJobError) Actions() []actions.Action {
+	return []actions.Action{actions.MakeImages()}
 }
 
 // Unwrap is the job's own error.

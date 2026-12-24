@@ -339,7 +339,7 @@ func TestContainerMCPNamesTheHostOffTheHostNetwork(t *testing.T) {
 // S-0508: flai serve refuses a container start that cannot succeed before
 // anything runs, saying what to do: docker not on PATH, the inner harness's
 // image not on this host when no image job can make it, outside flai serve's
-// run, naming flai image ensure and flai image status (S-0735, S-0751), a
+// run, naming Make the image and Ops › Images (S-0735, S-0751, S-1033), a
 // docker that cannot say whether it is, no login for an inner harness that
 // needs one, and no worktree to mount in a project git is not in use in. With
 // an image job, a missing image is made, not refused
@@ -357,11 +357,11 @@ func TestAContainerStartIsRefusedWhatItLacks(t *testing.T) {
 			lab.cfg.Harnesses[harness.Container] = harness.Host{Program: filepath.Join(t.TempDir(), "docker"), Login: lab.cfg.Harnesses[harness.Container].Login}
 		}, says: []string{"not on flai serve's PATH", "flai serve agent harness container --program"}},
 		{name: "no image", set: func(lab *agentLab) { _ = os.WriteFile(filepath.Join(lab.outDir, "no-image"), nil, 0o644) },
-			says: []string{"flai-agent-claude-code:local", "not on this host", "flai image status", "flai image ensure", "--image claude-code=<image>"}},
+			says: []string{"flai-agent-claude-code:local", "not on this host", "Ops › Images", "**Make the image**", "--image claude-code=<image>"}},
 		{name: "no layer image", set: func(lab *agentLab) {
 			layerManifest(lab)
 			_ = os.WriteFile(filepath.Join(lab.outDir, "no-image"), nil, 0o644)
-		}, says: []string{"flai-agent-t-claude-code:local", "not on this host", "agent.image.layer in system-flow.yaml", "flai image status", "flai image ensure"}},
+		}, says: []string{"flai-agent-t-claude-code:local", "not on this host", "agent.image.layer in system-flow.yaml", "Ops › Images", "**Make the image**"}},
 		{name: "docker cannot say", set: func(lab *agentLab) { _ = os.WriteFile(filepath.Join(lab.outDir, "inspect-fails"), nil, 0o644) },
 			says: []string{"flai-agent-claude-code:local", "Cannot connect to the Docker daemon", "start Docker"}},
 		{name: "no login", set: func(lab *agentLab) { lab.cfg.Harnesses[harness.Container] = harness.Host{} },
@@ -1466,7 +1466,7 @@ func TestContainerStartAfterAnUpgradeRenewsItsStaleImageThroughTheJob(t *testing
 }
 
 // S-0751, ADR-0295 §5: when the image job fails, the held run fails with the
-// job's cause, its failing step, and its log, naming flai image ensure, and
+// job's cause, its failing step, and its log, naming Make the image, and
 // not make agent-images; looks after it ask for no other job, and the next
 // start asks for a new one.
 func TestContainerStartWhoseImageJobFailsFailsWithItsCauseOnce(t *testing.T) {
@@ -1483,7 +1483,7 @@ func TestContainerStartWhoseImageJobFailsFailsWithItsCauseOnce(t *testing.T) {
 	waitFor(t, "the held run failed", func() bool { r := lab.run(id); return r != nil && r.Outcome == OutcomeFailed })
 	r := lab.run(id)
 	logPath := filepath.Join(lab.o.Dir.imageJobsDir(), job+imageJobLogSuffix)
-	for _, want := range []string{job, step, "manifest unknown", logPath, "flai image ensure"} {
+	for _, want := range []string{job, step, "manifest unknown", logPath, "**Make the image**"} {
 		if !strings.Contains(r.Error, want) || !strings.Contains(r.Why, want) {
 			t.Errorf("the failed run does not say %q: %+v", want, r)
 		}
@@ -1646,7 +1646,7 @@ func TestContainerStrategicStartWhoseImageJobFailsFailsOnce(t *testing.T) {
 	e.open()
 	waitFor(t, "the planner's start failed", func() bool { r := lab.planRun(epic); return r != nil && r.Outcome == OutcomeFailed })
 	r := lab.planRun(epic)
-	for _, want := range []string{job, step, "no space left on device", filepath.Join(lab.o.Dir.imageJobsDir(), job+imageJobLogSuffix), "flai image ensure"} {
+	for _, want := range []string{job, step, "no space left on device", filepath.Join(lab.o.Dir.imageJobsDir(), job+imageJobLogSuffix), "**Make the image**"} {
 		if !strings.Contains(r.Why, want) {
 			t.Errorf("the failed planner does not say %q: %s", want, r.Why)
 		}
@@ -1773,18 +1773,18 @@ func TestContainerStartHeldByAStoppedServeFailsAtTheNextLook(t *testing.T) {
 }
 
 // byHandRefusal checks that why, a refusal with the project's image job
-// turned off (S-0759), names each of wants, flai image ensure, and the
-// setting that turns the job back on, and never make agent-images.
+// turned off (S-0759), names each of wants, the operator's Make the image,
+// Ops › Images, and the setting that turns the job back on, which stays in a
+// shell, and gives no image command to type and never make agent-images
+// (S-1033).
 func byHandRefusal(t *testing.T, why string, wants ...string) {
 	t.Helper()
-	for _, want := range append(wants, "flai image ensure", "flai serve agent image auto off", "flai serve agent image auto on") {
+	for _, want := range append(wants, "**Make the image**", "Ops › Images", "flai serve agent image auto off", "flai serve agent image auto on") {
 		if !strings.Contains(why, want) {
 			t.Errorf("the refusal does not say %q: %s", want, why)
 		}
 	}
-	if strings.Contains(why, "make agent-images") {
-		t.Errorf("the refusal names make agent-images: %s", why)
-	}
+	imageActNoCommand(t, why)
 }
 
 // noImageJob checks that e was asked for no job and none was recorded.
@@ -1880,6 +1880,7 @@ func TestContainerImageAskedWithTheImageJobOffRefusesWithoutAJob(t *testing.T) {
 		t.Fatalf("asked with the job off: wait %+v, err %v", wait, err)
 	}
 	byHandRefusal(t, err.Error(), harness.DefaultImages[harness.ClaudeCode]+" is missing")
+	imageActMakes(t, err)
 	noImageJob(lab, e)
 
 	story := containerStory(lab, "Checked by hand", agent)
@@ -1892,6 +1893,7 @@ func TestContainerImageAskedWithTheImageJobOffRefusesWithoutAJob(t *testing.T) {
 		t.Fatalf("the checks' container with the job off: %+v", in)
 	}
 	byHandRefusal(t, in.Err.Error(), "runs in a container, so its checks run there")
+	imageActMakes(t, in.Err)
 	noImageJob(lab, e)
 
 	cfg.ImagesByHand = false
@@ -1901,5 +1903,53 @@ func TestContainerImageAskedWithTheImageJobOffRefusesWithoutAJob(t *testing.T) {
 	}
 	if _, err := imageJobWait(t, wait.job); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// S-1033 criterion 3: a refusal whose agent image is not on this host, with
+// no image job to make it, the harness image's and the project's layer's,
+// carries the operator's Make the image beside words that name it and Ops ›
+// Images, and no command to type, also once a close-out or the checks wrap
+// it; the refusal of an image of the operator's own, which flai never makes,
+// carries none.
+func TestTheMissingImageRefusalsCarryMakeTheImage(t *testing.T) {
+	agent := &manifest.Agent{Harness: harness.Container}
+	for _, c := range []struct {
+		name string
+		set  func(lab *agentLab)
+	}{
+		{name: "harness image", set: func(*agentLab) {}},
+		{name: "layer image", set: layerManifest},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lab, _ := containerLab(t)
+			c.set(lab)
+			_ = os.WriteFile(filepath.Join(lab.outDir, "no-image"), nil, 0o644)
+			_, _, err := containerImage(lab.l.docker, lab.root, lab.cfg, agent)
+			if err == nil {
+				t.Fatal("a missing image was not refused")
+			}
+			for _, want := range []string{"not on this host", "**Make the image**", "Ops › Images"} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("the refusal does not say %q: %s", want, err)
+				}
+			}
+			imageActNoCommand(t, err.Error())
+			imageActMakes(t, err)
+			imageActMakes(t, checksContainerFailed("S-0001", err, lab.l.docker).Err)
+		})
+	}
+
+	lab, _ := containerLab(t)
+	_ = os.WriteFile(filepath.Join(lab.outDir, "no-image"), nil, 0o644)
+	host := lab.cfg.Harnesses[harness.Container]
+	host.Images = map[string]string{harness.ClaudeCode: "mine:1"}
+	lab.cfg.Harnesses[harness.Container] = host
+	_, _, err := containerImage(lab.l.docker, lab.root, lab.cfg, agent)
+	if err == nil {
+		t.Fatal("an image of the operator's own that is missing was not refused")
+	}
+	if c := imageActCarrier(nil); errors.As(err, &c) {
+		t.Errorf("the refusal of an image of the operator's own carries %+v: %s", c.Actions(), err)
 	}
 }

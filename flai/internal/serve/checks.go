@@ -278,7 +278,7 @@ type CheckContainer struct {
 // serve starts it (ADR-0251, ADR-0261), runs on a harness of type container
 // (ADR-0372 § 2): its image, from that harness's settings, checked through
 // docker as an agent's start checks it, or why it
-// cannot run there, a missing image naming flai image ensure. It is nil for a
+// cannot run there, a missing image naming Make the image. It is nil for a
 // story whose agent runs on any other harness, or that cannot be read, whose
 // checks run on the host as before.
 func ChecksContainer(repo *workitem.Repo, story string, cfg AgentConfig, docker execx.Runner) *CheckContainer {
@@ -331,9 +331,9 @@ func checksContainerFailed(story string, err error, docker execx.Runner) *CheckC
 // asked for, rather than refuse a missing one (ADR-0295 §5). It is then the
 // job to wait for, after which the caller judges the image again with
 // containerImage; with jobs nil, or no image to make, it is containerImage's
-// host and image, or its refusal, naming flai image ensure. With the
+// host and image, or its refusal, naming Make the image. With the
 // project's image job turned off (cfg.ImagesByHand, S-0759) it asks for none
-// and refuses images missing or stale, naming flai image ensure and the
+// and refuses images missing or stale, naming Make the image and the
 // setting (imageJudgement.byHand).
 func containerImageAsked(docker execx.Runner, jobs *imageJobRunner, key, root string, cfg AgentConfig, agent *manifest.Agent) (harness.Host, string, *imageWait, error) {
 	host, image, judged, err := containerImageJudged(docker, root, cfg, agent, false)

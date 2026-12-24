@@ -1072,7 +1072,7 @@ func TestAContainerStorysCheckWithNoImageFailsAndRunsNothingOnTheHost(t *testing
 	if _, err := os.Stat(marker); err == nil {
 		t.Error("the check's program ran on the host")
 	}
-	if log, _ := os.ReadFile(run.Log); !strings.Contains(string(log), "flai image ensure") {
+	if log, _ := os.ReadFile(run.Log); !strings.Contains(string(log), "**Make the image**") {
 		t.Errorf("the log does not name the fix:\n%s", log)
 	}
 }
@@ -1168,7 +1168,7 @@ func TestAContainerStorysCheckFailsWithTheImageJobsCause(t *testing.T) {
 		t.Error("the check's program ran on the host")
 	}
 	log, _ := os.ReadFile(run.Log)
-	for _, want := range []string{job.ID(), step, "no space left on device", job.Log(), "flai image ensure", "nothing runs on the host"} {
+	for _, want := range []string{job.ID(), step, "no space left on device", job.Log(), "**Make the image**", "nothing runs on the host"} {
 		if !strings.Contains(string(log), want) {
 			t.Errorf("the log lacks %q:\n%s", want, log)
 		}

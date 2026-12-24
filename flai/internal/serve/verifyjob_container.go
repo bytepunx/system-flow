@@ -266,7 +266,7 @@ func (c *containerCloseOut) run(ctx context.Context, out io.Writer) (int, error)
 // and waits, then judges the image again (ADR-0295 §5): the close-out's
 // verdict, and its verified event, come after the job. A failed job is its
 // error, which names its cause, its step, and its log. With no image jobs a
-// missing image refuses, naming flai image ensure.
+// missing image refuses, naming Make the image.
 func (c *containerCloseOut) image(ctx context.Context, out io.Writer) (harness.Host, string, error) {
 	p, root, docker := c.p, c.p.e.Root, dockerOf(c.p.o)
 	host, image, wait, err := containerImageAsked(docker, p.o.imageJobs, p.e.Key, root, c.agent.cfg, c.agent.agent)

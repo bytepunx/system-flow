@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/agentimage"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
@@ -181,6 +182,39 @@ func (lab *imageJobLab) journal() []hostapi.Entry {
 		}
 	}
 	return out
+}
+
+// imageActCarrier is an error that carries the actions its words name for the
+// operator (ADR-0402).
+type imageActCarrier interface {
+	error
+	Actions() []actions.Action
+}
+
+// imageActMakes checks that err, or an error it wraps, carries one action,
+// the operator's Make the image: images.ensure with no params, labelled Make
+// the image, followed by the image job on Ops › Images (S-1033 criterion 3).
+func imageActMakes(t *testing.T, err error) {
+	t.Helper()
+	var c imageActCarrier
+	if !errors.As(err, &c) {
+		t.Fatalf("error %q carries no actions", err)
+	}
+	want := actions.Action{Method: "images.ensure", Params: map[string]any{}, Label: "Make the image", Follow: actions.Follow{Kind: actions.FollowImage}}
+	if got := c.Actions(); len(got) != 1 || !reflect.DeepEqual(got[0], want) {
+		t.Errorf("error %q carries %+v, want only %+v", err, got, want)
+	}
+}
+
+// imageActNoCommand checks that msg, words for the operator, gives no image
+// command to type (ADR-0402 § 3) and never make agent-images.
+func imageActNoCommand(t *testing.T, msg string) {
+	t.Helper()
+	for _, cmd := range []string{"flai image ensure", "flai image status", "make agent-images"} {
+		if strings.Contains(msg, cmd) {
+			t.Errorf("%q gives the command %s to type", msg, cmd)
+		}
+	}
 }
 
 // waitJob waits for j and fails the test if it takes long.
@@ -375,14 +409,13 @@ func TestImageJobFailureCarriesStepCauseAndLog(t *testing.T) {
 		t.Fatal("the failure does not unwrap to the ensure's error")
 	}
 	msg := err.Error()
-	for _, want := range []string{j.ID(), build.Step, j.Log(), "flai image ensure", "connection reset by peer"} {
+	for _, want := range []string{j.ID(), build.Step, j.Log(), "Ops › Images", "**Make the image**", "connection reset by peer"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("failure %q does not name %q", msg, want)
 		}
 	}
-	if strings.Contains(msg, "make agent-images") {
-		t.Errorf("failure %q names make agent-images", msg)
-	}
+	imageActNoCommand(t, msg)
+	imageActMakes(t, err)
 	rec := lab.readImageJob(j.ID())
 	if rec.Outcome != imageJobFailed || rec.Step != build.Step || rec.Cause == "" {
 		t.Fatalf("record %+v, want a failed job with its step and cause", rec)
@@ -415,6 +448,11 @@ func TestImageJobStopsWithFlaiServe(t *testing.T) {
 		if !errors.As(err, &stopped) || !stopped.Stopped || !strings.Contains(err.Error(), "flai serve stopped") {
 			t.Fatalf("job %s: error %v, want one saying flai serve stopped", j.ID(), err)
 		}
+		if !strings.Contains(err.Error(), "**Make the image**") {
+			t.Errorf("job %s: error %q does not name Make the image", j.ID(), err)
+		}
+		imageActNoCommand(t, err.Error())
+		imageActMakes(t, err)
 	}
 	late := lab.runner.request(imageJobNeed("/p/one", "a:1"))
 	if _, err := imageJobWait(t, late); err == nil {

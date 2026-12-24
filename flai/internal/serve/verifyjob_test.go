@@ -1331,7 +1331,7 @@ func TestAContainerStorysCloseOutWithChangesAndNoMessageStopsAtTheCommit(t *test
 // ADR-0274 §5: a container story whose image is not on this host is not
 // closed out on the host instead: the job runs nothing, its verdict is
 // failed, and its log and journal say how to build the image. With no image
-// jobs, outside flai serve's run, that is flai image ensure (ADR-0295).
+// jobs, outside flai serve's run, that is Make the image (images.ensure) (ADR-0295).
 func TestAContainerStorysCloseOutWithNoImageFailsAndRunsNothing(t *testing.T) {
 	t.Parallel()
 	lab, fake := newContainerLab(t, false)
@@ -1344,11 +1344,11 @@ func TestAContainerStorysCloseOutWithNoImageFailsAndRunsNothing(t *testing.T) {
 		t.Errorf("a story with no image ran %q", argvs(calls))
 	}
 	out, _ := os.ReadFile(closeout.LogPath(lab.repo.CacheDir(), lab.story))
-	if !strings.Contains(string(out), "nothing runs on the host") || !strings.Contains(string(out), "flai image ensure") {
+	if !strings.Contains(string(out), "nothing runs on the host") || !strings.Contains(string(out), "**Make the image**") {
 		t.Errorf("the job's log: %q", out)
 	}
 	entries := lab.journal()
-	if end := entries[len(entries)-1]; end.Verdict != closeout.VerdictFailed || !strings.Contains(end.Detail, "flai image ensure") {
+	if end := entries[len(entries)-1]; end.Verdict != closeout.VerdictFailed || !strings.Contains(end.Detail, "**Make the image**") {
 		t.Errorf("the end entry: %+v", end)
 	}
 }
@@ -1446,7 +1446,7 @@ func TestAContainerCloseOutsVerifyWaitsForTheImageJobAndPasses(t *testing.T) {
 
 // S-0751 criterion 4: a close-out whose image job fails fails, at its first
 // step, with the job's cause, its failing step, and its log, and runs
-// nothing; it names flai image ensure, not make agent-images.
+// nothing; it names Make the image, not make agent-images.
 func TestAContainerCloseOutsVerifyFailsWithTheImageJobsCauseAndLog(t *testing.T) {
 	t.Parallel()
 	step := "pull ghcr.io/bytepunx/flai-agent-claude-code"
@@ -1465,7 +1465,7 @@ func TestAContainerCloseOutsVerifyFailsWithTheImageJobsCauseAndLog(t *testing.T)
 	}
 	out, _ := os.ReadFile(closeout.LogPath(lab.repo.CacheDir(), lab.story))
 	said := string(out)
-	for _, want := range []string{"stopped at the container check", last.ID, step, "no space left on device", last.Log, "flai image ensure"} {
+	for _, want := range []string{"stopped at the container check", last.ID, step, "no space left on device", last.Log, "**Make the image**"} {
 		if !strings.Contains(said, want) {
 			t.Errorf("the job's log lacks %q: %q", want, said)
 		}
