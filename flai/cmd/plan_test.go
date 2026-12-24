@@ -27,7 +27,7 @@ func TestPlanStartsThePlannerForAnItem(t *testing.T) {
 	runIn(t, root, "epic", "new", "Epic")
 	runIn(t, root, "story", "new", "Slice", "--epic", "E-0001")
 	runIn(t, root, "task", "new", "Piece", "--story", "S-0001")
-	if _, errOut, code := runIn(t, root, "plan", "E-1"); code == 0 || !strings.Contains(errOut, "rule: the plan host action is off for this project: flai serve enable plan") {
+	if _, errOut, code := runIn(t, root, "plan", "E-1"); code == 0 || !strings.Contains(errOut, "rule: the plan host action is off for this project: turning it on is the operator's, with **Turn on plan**") {
 		t.Errorf("action off: %d %s", code, errOut)
 	}
 	out, _, code := runIn(t, root, "hostapi", "plan.run", `{"id":"S-0001","request_id":"3f0c1a52-7d3b-4f0e-9a51-0c2d4e6f8a30"}`)
@@ -90,7 +90,7 @@ func TestTheMCPServerStartsThePlannerUnderThePlanAction(t *testing.T) {
 	var out, errOut bytes.Buffer
 	a := &app{configPath: configOf(t), out: &out, errOut: &errOut, cwd: root, clock: func() time.Time { return time.Date(2026, 10, 3, 10, 0, 0, 0, time.UTC) }}
 	ctx := context.Background()
-	if _, err := a.mcpPlan(ctx, root, "E-0001", "agent-ops"); err == nil || !strings.Contains(err.Error(), "the plan host action is off for this project: flai serve enable plan") {
+	if _, err := a.mcpPlan(ctx, root, "E-0001", "agent-ops"); err == nil || !strings.Contains(err.Error(), "the plan host action is off for this project: turning it on is the operator's, with **Turn on plan**") {
 		t.Errorf("action off: %v", err)
 	}
 	runIn(t, root, "serve", "enable", "plan")

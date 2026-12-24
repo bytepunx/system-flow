@@ -251,8 +251,8 @@ func TestRoleRunStartsADefinedRole(t *testing.T) {
 		args []string
 		want string
 	}{
-		{[]string{"role", "run", "reviewer", "S-1"}, "rule: the review host action, which the role reviewer's file design/workflows/roles/reviewer.md names, is off for this project: flai serve enable review"},
-		{[]string{"role", "run", "planner", "S-1"}, "rule: planner is a built-in role, which flai starts with flai plan <item>"},
+		{[]string{"role", "run", "reviewer", "S-1"}, "rule: the review host action, which the role reviewer's file design/workflows/roles/reviewer.md names, is off for this project: turning it on is the operator's, with **Turn on review**"},
+		{[]string{"role", "run", "planner", "S-1"}, "rule: planner is a built-in role, which the operator starts with **Plan** on the epic's or the story's page"},
 		{[]string{"role", "run", "auditor"}, "rule: the project defines no role auditor; the roles it defines are reviewer"},
 		{[]string{"role", "run", "reviewer", "S-1", "--input", "focus"}, "is not name=value: give each input as its name"},
 	}
@@ -367,7 +367,7 @@ func TestTheMCPServerStartsADefinedRoleUnderItsAction(t *testing.T) {
 	a := &app{configPath: configOf(t), out: &bytes.Buffer{}, errOut: &bytes.Buffer{}, cwd: root, clock: func() time.Time { return time.Date(2026, 10, 28, 10, 0, 0, 0, time.UTC) }}
 	ctx := context.Background()
 	focus := []harness.Input{{Name: "focus", Value: "docs"}}
-	if _, err := a.mcpRoleRun(ctx, root, "reviewer", "S-1", focus, "agent-ops"); err == nil || !strings.Contains(err.Error(), "the review host action, which the role reviewer's file design/workflows/roles/reviewer.md names, is off for this project: flai serve enable review") {
+	if _, err := a.mcpRoleRun(ctx, root, "reviewer", "S-1", focus, "agent-ops"); err == nil || !strings.Contains(err.Error(), "the review host action, which the role reviewer's file design/workflows/roles/reviewer.md names, is off for this project: turning it on is the operator's, with **Turn on review**") {
 		t.Errorf("action off: %v", err)
 	}
 	if _, err := a.mcpRoleRun(ctx, root, "auditor", "", nil, "agent-ops"); err == nil || !strings.Contains(err.Error(), "the project defines no role auditor; the roles it defines are reviewer") {
@@ -706,14 +706,14 @@ func TestAFormulaInstancesAgentStartsTheAnalyzerForItsRoleStep(t *testing.T) {
 	}
 	runIn(t, root, "serve", "agent", "set", "--", "true")
 	// the operator's own asking is refused, naming the analyzer's command
-	if _, errOut, code := runIn(t, root, "role", "run", "analyzer", "S-1"); code == 0 || !strings.Contains(errOut, "rule: analyzer is a built-in role, which flai starts with flai analyze") {
+	if _, errOut, code := runIn(t, root, "role", "run", "analyzer", "S-1"); code == 0 || !strings.Contains(errOut, "rule: analyzer is a built-in role, which the operator starts with **Analyze now**") {
 		t.Errorf("flai role run analyzer by the operator: %d %s", code, errOut)
 	}
 	a := &app{configPath: cfg, out: &bytes.Buffer{}, errOut: &bytes.Buffer{}, cwd: root, clock: func() time.Time { return time.Date(2026, 11, 2, 10, 0, 0, 0, time.UTC) }}
 	ctx := context.Background()
 	t.Setenv("FLAI_STARTED_BY", "flai-serve")
 	t.Setenv("FLAI_STORY", "S-0001")
-	if _, err := a.mcpRoleRun(ctx, root, "analyzer", "S-1", nil, "agent-S-0001"); err == nil || !strings.Contains(err.Error(), "the analyze host action is off for this project: flai serve enable analyze") {
+	if _, err := a.mcpRoleRun(ctx, root, "analyzer", "S-1", nil, "agent-S-0001"); err == nil || !strings.Contains(err.Error(), "the analyze host action is off for this project: turning it on is the operator's, with **Turn on analyze**") {
 		t.Errorf("the analyze action off: %v", err)
 	}
 	runIn(t, root, "serve", "enable", "analyze")

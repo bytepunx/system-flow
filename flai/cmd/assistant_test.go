@@ -69,7 +69,7 @@ func TestAssistantRefusesWhileOffSayingWhich(t *testing.T) {
 			t.Errorf("after the refusals the conversations are %+v, %v; want the one, unchanged", list, err)
 		}
 	}
-	check("the assistant host action is off for this project: flai serve enable assistant")
+	check("the assistant host action is off for this project: turning it on is the operator's, with **Turn on assistant**")
 	if out, errOut, code := runIn(t, root, "serve", "enable", "assistant"); code != 0 {
 		t.Fatalf("enable: %d %s %s", code, out, errOut)
 	}

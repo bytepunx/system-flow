@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
 	"github.com/bytepunx/system-flow/flai/internal/digest"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
@@ -102,7 +103,7 @@ func curateCheck(o Options, e Entry, since string) (curateStart, error) {
 		cfg = o.Agent(e.Root)
 	}
 	if !cfg.Curate {
-		return curateStart{}, refused("the curate host action is off for this project: flai serve enable curate")
+		return curateStart{}, hostActionOff("the curate host action", hostapi.ActionCurate)
 	}
 	if since != "" && !sinceReads(since) {
 		return curateStart{}, refused("the curator takes a since as a YYYY-MM-DD day in UTC or an RFC 3339 time, such as 2026-10-01 or 2026-10-01T09:00:00Z, and %q is neither", since)
@@ -329,7 +330,7 @@ func (l *launcher) raiseCurateLimit(run *AgentRun, said string) string {
 	repo, err := workitem.Open(l.entry.Root)
 	var th *threads.Thread
 	if err == nil {
-		th, err = threads.New(repo, threads.NewOptions{Title: title, On: manifest.File, Author: limitAuthor, Text: curateLimitText(run, said), Now: at})
+		th, err = threads.New(repo, threads.NewOptions{Title: title, On: manifest.File, Author: limitAuthor, Text: curateLimitText(run, said), Now: at, Actions: []actions.Action{actions.Curate()}})
 	}
 	if err != nil {
 		entry.Outcome, entry.Detail = "failed", fmt.Sprintf("could not open a thread on %s for the curator's run started at %s, which ended on the harness's usage limit%s: %v", manifest.File, run.Started, what, err)
@@ -349,7 +350,9 @@ func (l *launcher) raiseCurateLimit(run *AgentRun, said string) string {
 
 // curateLimitText is the text of the thread raiseCurateLimit opens for run:
 // what happened, the run, said the harness's text at its end, and what
-// starts the curator again.
+// starts the curator again: the operator's Curate now, which the thread
+// carries beside the text (ADR-0402), and the next acceptance or the digest
+// schedule.
 func curateLimitText(run *AgentRun, said string) string {
 	lead := "The curator ended on the harness's usage limit, and the harness named no reset time."
 	if run.Retry {
@@ -363,7 +366,7 @@ func curateLimitText(run *AgentRun, said string) string {
 		}
 		text += fmt.Sprintf("The harness said:\n\n%[1]stext\n%[2]s\n%[1]s\n\n", fence, said)
 	}
-	text += "flai serve schedules no retry for this limit. `flai curate` starts the curator at any time."
+	text += "flai serve schedules no retry for this limit. **Curate now** starts the curator at any time."
 	if run.ResetsAt != "" {
 		return text + " The next acceptance, or `digest.schedule` coming round, starts it once the limit resets at " + run.ResetsAt + "."
 	}

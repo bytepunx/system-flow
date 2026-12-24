@@ -56,7 +56,7 @@ func TestAnalyzeStartsTheAnalyzerForTheProject(t *testing.T) {
 			_ = syscall.Kill(run.PID, syscall.SIGKILL)
 		}
 	})
-	if _, errOut, code := runIn(t, root, "analyze"); code == 0 || !strings.Contains(errOut, "rule: the analyze host action is off for this project: flai serve enable analyze") {
+	if _, errOut, code := runIn(t, root, "analyze"); code == 0 || !strings.Contains(errOut, "rule: the analyze host action is off for this project: turning it on is the operator's, with **Turn on analyze**") {
 		t.Errorf("action off: %d %s", code, errOut)
 	}
 	out, _, code := runIn(t, root, "hostapi", "analyze.run", `{"focus":"risk","request_id":"3f0c1a52-7d3b-4f0e-9a51-0c2d4e6f8a40"}`)
@@ -147,7 +147,7 @@ func TestTheMCPServerStartsTheAnalyzerUnderTheAnalyzeAction(t *testing.T) {
 	var out, errOut bytes.Buffer
 	a := &app{configPath: configOf(t), out: &out, errOut: &errOut, cwd: root, clock: func() time.Time { return time.Date(2026, 10, 6, 10, 0, 0, 0, time.UTC) }}
 	ctx := context.Background()
-	if _, err := a.mcpAnalyze(ctx, root, "risk", "agent-ops"); err == nil || !strings.Contains(err.Error(), "the analyze host action is off for this project: flai serve enable analyze") {
+	if _, err := a.mcpAnalyze(ctx, root, "risk", "agent-ops"); err == nil || !strings.Contains(err.Error(), "the analyze host action is off for this project: turning it on is the operator's, with **Turn on analyze**") {
 		t.Errorf("action off: %v", err)
 	}
 	runIn(t, root, "serve", "enable", "analyze")

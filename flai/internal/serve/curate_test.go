@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
 	"github.com/bytepunx/system-flow/flai/internal/digest"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
@@ -157,11 +158,24 @@ func (lab *agentLab) raisedOnce(run *AgentRun, title string, want ...string) {
 	}
 	started := "The run started at " + run.Started + ", started by asked."
 	said := []string{"No digest entry is written until the curator runs.", started, run.Log, "flai serve schedules no retry for this limit.",
-		"`flai curate` starts the curator at any time.", "The next acceptance, or `digest.schedule` coming round, starts it"}
+		"**Curate now** starts the curator at any time.", "The next acceptance, or `digest.schedule` coming round, starts it"}
 	for _, w := range append(said, want...) {
 		if !strings.Contains(th.Body, w) {
 			lab.t.Errorf("the thread's text does not name %q:\n%s", w, th.Body)
 		}
+	}
+	// S-1034: the thread carries the operator's Curate now, curate.run with
+	// no params followed on the curator's page, and names no command for it
+	es := th.Entries()
+	if len(es) != 1 {
+		lab.t.Fatalf("entries = %+v, want the opening one", es)
+	}
+	act := tierActOn(lab.t, es[0], "curate.run")
+	if len(es[0].Actions) != 1 || len(act.Params) != 0 || act.Label != "Curate now" || act.Follow.Kind != actions.FollowAgent {
+		lab.t.Errorf("actions = %+v, want Curate now alone, followed on the curator's page", es[0].Actions)
+	}
+	if strings.Contains(es[0].Text, "flai curate") {
+		lab.t.Errorf("the thread's text still names flai curate:\n%s", es[0].Text)
 	}
 	if data, err := os.ReadFile(lab.o.Dir.agents()); err != nil || !strings.Contains(string(data), `"limit_thread": "`+th.ID+`"`) {
 		lab.t.Errorf("serve/agents.json does not record the thread (%v):\n%s", err, data)
@@ -674,7 +688,8 @@ func TestTheCuratorIsRefusedWithWhy(t *testing.T) {
 	lab.onTheHostsCommand()
 	refusedFor("", "the curator's harness is the host's command, and none is set for this project: set it on the dashboard's Harnesses page, /settings/harnesses")
 	lab.cfg.Curate = false
-	refusedFor("2026-10-01", "the curate host action is off for this project: flai serve enable curate")
+	_, err := lab.curate("2026-10-01")
+	refusalCarries(t, err, "the curate host action is off for this project: turning it on is the operator's, with **Turn on curate** or the curate toggle on the Features page", "settings.action", turnOnParams("curate"), "flai serve enable")
 	if st := lab.state(); st.Curator != nil || len(lab.entries()) != 0 {
 		t.Errorf("a refusal was recorded: %+v %+v", st.Curator, lab.entries())
 	}

@@ -144,7 +144,7 @@ func planCheck(o Options, e Entry, item string) (planStart, error) {
 		cfg = o.Agent(e.Root)
 	}
 	if !cfg.Plan {
-		return planStart{}, refused("the plan host action is off for this project: flai serve enable plan")
+		return planStart{}, hostActionOff("the plan host action", hostapi.ActionPlan)
 	}
 	if strings.HasPrefix(item, "T-") {
 		return planStart{}, refused("%s is a task; the planner plans an epic or a story", item)

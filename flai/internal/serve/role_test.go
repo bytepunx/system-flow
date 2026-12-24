@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -122,6 +123,39 @@ func roleLab(t *testing.T) *agentLab {
 	lab.cfg.Command = []string{stub}
 	lab.cfg.RoleActions = map[string]bool{"review": true, "audit": true}
 	return lab
+}
+
+// refusalCarries checks that err is a *Refused whose words name want and
+// none of gone, the commands its action took the place of (ADR-0402 § 3),
+// and that it carries through Actions one action, of method with params, or
+// none when method is empty.
+func refusalCarries(t *testing.T, err error, want, method string, params map[string]any, gone ...string) {
+	t.Helper()
+	var no *Refused
+	if !errors.As(err, &no) || !strings.Contains(no.Why, want) {
+		t.Errorf("%v, want refused for %q", err, want)
+	}
+	var c imageActCarrier
+	if !errors.As(err, &c) {
+		t.Fatalf("%v carries no actions, want %q", err, method)
+	}
+	acts := c.Actions()
+	switch {
+	case method == "" && len(acts) != 0:
+		t.Errorf("%v carries %+v, want none", err, acts)
+	case method != "" && (len(acts) != 1 || acts[0].Method != method || !reflect.DeepEqual(acts[0].Params, params)):
+		t.Errorf("%v carries %+v, want one %s with %v", err, acts, method, params)
+	}
+	for _, g := range gone {
+		if strings.Contains(err.Error(), g) {
+			t.Errorf("the refusal still names %q: %v", g, err)
+		}
+	}
+}
+
+// turnOnParams are settings.action's params that turn action on.
+func turnOnParams(action string) map[string]any {
+	return map[string]any{"action": action, "on": true}
 }
 
 func (lab *agentLab) runRole(name, item string, inputs ...harness.Input) (*AgentRun, error) {
@@ -612,8 +646,18 @@ func TestADefinedRoleIsRefusedWithWhy(t *testing.T) {
 			t.Errorf("run %s %s: %v, want refused for %q", name, item, err, want)
 		}
 	}
-	refusedFor("planner", open, "planner is a built-in role, which flai starts with flai plan <item>")
-	refusedFor("curator", "", "curator is a built-in role, which flai starts with flai curate")
+	refusal := func(name, item string) error {
+		_, err := lab.runRole(name, item)
+		return err
+	}
+	// S-1034: a built-in role's refusal names the operator's step and no
+	// command, and carries the step where it has a button; the planner's
+	// item is not known where the refusal is made, so it carries none
+	refusalCarries(t, refusal("planner", open), "planner is a built-in role, which the operator starts with **Plan** on the epic's or the story's page, not as a role the project defines", "", nil, "flai plan")
+	refusalCarries(t, refusal("curator", ""), "curator is a built-in role, which the operator starts with **Curate now**", "curate.run", map[string]any{}, "flai curate")
+	refusalCarries(t, refusal("orchestrator", ""), "orchestrator is a built-in role, which the operator starts with the orchestrate host action on, and **Start the orchestrator** while it is held", "orchestrate.start", map[string]any{}, "flai serve enable")
+	refusalCarries(t, refusal("analyzer", ""), "analyzer is a built-in role, which the operator starts with **Analyze now**", "analyze.run", map[string]any{}, "flai analyze")
+	refusalCarries(t, refusal("merger", ""), "merger is a built-in role, which the operator starts with **Start the template upgrade**", "upgrade.start", map[string]any{}, "flai upgrade start")
 	refusedFor("nobody", open, "the project defines no role nobody; the roles it defines are auditor, reviewer")
 	refusedFor("broken", "", "the role file design/workflows/roles/broken.md does not load")
 	refusedFor("reviewer", "", "the role reviewer runs on an item, a story, as its file design/workflows/roles/reviewer.md says; give it one")
@@ -629,7 +673,7 @@ func TestADefinedRoleIsRefusedWithWhy(t *testing.T) {
 	lab.onTheHostsCommand()
 	refusedFor("reviewer", open, "the role reviewer's harness is the host's command, and none is set for this project: set it on the dashboard's Harnesses page, /settings/harnesses")
 	lab.cfg.RoleActions = map[string]bool{"audit": true}
-	refusedFor("reviewer", open, "the review host action, which the role reviewer's file design/workflows/roles/reviewer.md names, is off for this project: flai serve enable review")
+	refusalCarries(t, refusal("reviewer", open), "the review host action, which the role reviewer's file design/workflows/roles/reviewer.md names, is off for this project: turning it on is the operator's, with **Turn on review** or the review toggle on the Features page", "settings.action", turnOnParams("review"), "flai serve enable")
 	if st := lab.state(); len(st.Roles) != 0 || len(lab.entries()) != 0 {
 		t.Errorf("a refusal was recorded: %+v %+v", st.Roles, lab.entries())
 	}

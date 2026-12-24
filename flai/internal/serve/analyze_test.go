@@ -377,7 +377,8 @@ func TestTheAnalyzerIsRefusedWithWhy(t *testing.T) {
 	lab.onTheHostsCommand()
 	refusedFor("risk", "the analyzer's harness is the host's command, and none is set for this project: set it on the dashboard's Harnesses page, /settings/harnesses, or with flai serve agent set -- <program> [args...]")
 	lab.cfg.Analyze = false
-	refusedFor("risk", "the analyze host action is off for this project: flai serve enable analyze")
+	_, err := lab.analyze("risk", TriggerAsked)
+	refusalCarries(t, err, "the analyze host action is off for this project: turning it on is the operator's, with **Turn on analyze** or the analyze toggle on the Features page", "settings.action", turnOnParams("analyze"), "flai serve enable")
 	if st := lab.state(); st.Analyzer != nil || len(lab.entries()) != 0 {
 		t.Errorf("a refusal was recorded: %+v %+v", st.Analyzer, lab.entries())
 	}
@@ -531,15 +532,29 @@ func TestTheAnalyzerThroughRunRoleIsRefusedWithWhy(t *testing.T) {
 			t.Errorf("run %s on %q by %q: %v, want refused for %q", name, item, trigger, err, want)
 		}
 	}
-	refusedFor("analyzer", story, TriggerAsked, "analyzer is a built-in role, which flai starts with flai analyze, not as a role the project defines")
+	refusal := func(name, item, by string) error {
+		_, err := RunRole(context.Background(), lab.o, Entry{Key: "t", Name: "t", Root: lab.root}, name, item, nil, by)
+		return err
+	}
+	refusalCarries(t, refusal("analyzer", story, TriggerAsked), "analyzer is a built-in role, which the operator starts with **Analyze now**, not as a role the project defines", "analyze.run", map[string]any{}, "flai analyze")
 	refusedFor("analyzer", other, trigger, "the analyzer runs for a role step of a formula on its instance "+story+" alone, and was asked for on "+other+": give the item "+story)
 	refusedFor("analyzer", "", trigger, "and was asked for on no item")
-	for name, how := range map[string]string{"planner": "flai plan <item>", "orchestrator": "flai serve enable orchestrate", "curator": "flai curate"} {
-		refusedFor(name, story, trigger, name+" is a built-in role a role step cannot start: only the analyzer is started for a role step, through flai analyze's start; flai starts the "+name+" with "+how)
+	// S-1034: each names the operator's step and no command, and carries it:
+	// the planner's on the item asked for
+	for _, tc := range []struct {
+		name, how, method string
+		params            map[string]any
+		gone              string
+	}{
+		{"planner", "**Plan** on the epic's or the story's page", "plan.run", map[string]any{"id": story}, "flai plan"},
+		{"orchestrator", "the orchestrate host action on, and **Start the orchestrator** while it is held", "orchestrate.start", map[string]any{}, "flai serve enable"},
+		{"curator", "**Curate now**", "curate.run", map[string]any{}, "flai curate"},
+	} {
+		refusalCarries(t, refusal(tc.name, story, trigger), tc.name+" is a built-in role a role step cannot start: only the analyzer is started for a role step, through the analyzer's own start; the operator starts the "+tc.name+" with "+tc.how, tc.method, tc.params, tc.gone, "flai analyze")
 	}
-	refusedFor("analyzer", story, trigger+"; schedule daily", "analyzer is a built-in role, which flai starts with flai analyze")
+	refusalCarries(t, refusal("analyzer", story, trigger+"; schedule daily"), "analyzer is a built-in role, which the operator starts with **Analyze now**", "analyze.run", map[string]any{})
 	lab.cfg.Analyze = false
-	refusedFor("analyzer", story, trigger, "the analyze host action is off for this project: flai serve enable analyze")
+	refusalCarries(t, refusal("analyzer", story, trigger), "the analyze host action is off for this project: turning it on is the operator's, with **Turn on analyze** or the analyze toggle on the Features page", "settings.action", turnOnParams("analyze"), "flai serve enable")
 	if st := lab.state(); st.Analyzer != nil || len(lab.entries()) != 0 {
 		t.Errorf("a refusal was recorded: %+v %+v", st.Analyzer, lab.entries())
 	}

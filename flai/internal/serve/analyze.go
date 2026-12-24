@@ -158,7 +158,7 @@ func analyzeCheck(o Options, e Entry, focus string) (analyzeStart, error) {
 		cfg = o.Agent(e.Root)
 	}
 	if !cfg.Analyze {
-		return analyzeStart{}, refused("the analyze host action is off for this project: flai serve enable analyze")
+		return analyzeStart{}, hostActionOff("the analyze host action", hostapi.ActionAnalyze)
 	}
 	if focus != "" && !slices.Contains(harness.Focuses, focus) {
 		return analyzeStart{}, refused("the analyzer takes the focus %s, or none for all of them, and %q is none of them", strings.Join(harness.Focuses, ", "), focus)

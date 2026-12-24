@@ -82,10 +82,10 @@ func TestAssistantHostRefusedSendWritesNothing(t *testing.T) {
 	h := hostOf(lab, context.Background())
 	_, err := h.Send(context.Background(), "t", lab.root, "", "Hello", nil)
 	var no *hostapi.AssistantRefusal
-	if !errors.As(err, &no) || !strings.Contains(no.Why, "flai serve enable assistant") {
-		t.Fatalf("err = %v, want a refusal saying flai serve enable assistant", err)
+	if !errors.As(err, &no) || !strings.Contains(no.Why, "**Turn on assistant**") {
+		t.Fatalf("err = %v, want a refusal naming Turn on assistant", err)
 	}
-	if err := h.Check("t", lab.root); err == nil || !strings.Contains(err.Error(), "flai serve enable assistant") {
+	if err := h.Check("t", lab.root); err == nil || !strings.Contains(err.Error(), "**Turn on assistant**") {
 		t.Errorf("Check = %v, want the same refusal", err)
 	}
 	h.wait()

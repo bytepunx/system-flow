@@ -56,7 +56,7 @@ func TestCurateStartsTheCuratorForTheProject(t *testing.T) {
 			_ = syscall.Kill(run.PID, syscall.SIGKILL)
 		}
 	})
-	if _, errOut, code := runIn(t, root, "curate"); code == 0 || !strings.Contains(errOut, "rule: the curate host action is off for this project: flai serve enable curate") {
+	if _, errOut, code := runIn(t, root, "curate"); code == 0 || !strings.Contains(errOut, "rule: the curate host action is off for this project: turning it on is the operator's, with **Turn on curate**") {
 		t.Errorf("action off: %d %s", code, errOut)
 	}
 	out, _, code := runIn(t, root, "hostapi", "curate.run", `{"since":"2026-10-01","request_id":"3f0c1a52-7d3b-4f0e-9a51-0c2d4e6f8a50"}`)
@@ -147,7 +147,7 @@ func TestTheMCPServerStartsTheCuratorUnderTheCurateAction(t *testing.T) {
 	var out, errOut bytes.Buffer
 	a := &app{configPath: configOf(t), out: &out, errOut: &errOut, cwd: root, clock: func() time.Time { return time.Date(2026, 10, 23, 10, 0, 0, 0, time.UTC) }}
 	ctx := context.Background()
-	if _, err := a.mcpCurate(ctx, root, "2026-10-01", "agent-ops"); err == nil || !strings.Contains(err.Error(), "the curate host action is off for this project: flai serve enable curate") {
+	if _, err := a.mcpCurate(ctx, root, "2026-10-01", "agent-ops"); err == nil || !strings.Contains(err.Error(), "the curate host action is off for this project: turning it on is the operator's, with **Turn on curate**") {
 		t.Errorf("action off: %v", err)
 	}
 	runIn(t, root, "serve", "enable", "curate")

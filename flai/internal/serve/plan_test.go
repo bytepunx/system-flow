@@ -549,7 +549,8 @@ func TestThePlannerIsRefusedWithWhy(t *testing.T) {
 	lab.onTheHostsCommand()
 	refusedFor(lab.epic.ID, "the planner's harness is the host's command, and none is set for this project: set it on the dashboard's Harnesses page, /settings/harnesses")
 	lab.cfg.Plan = false
-	refusedFor(lab.epic.ID, "the plan host action is off for this project: flai serve enable plan")
+	_, err = lab.plan(lab.epic.ID)
+	refusalCarries(t, err, "the plan host action is off for this project: turning it on is the operator's, with **Turn on plan** or the plan toggle on the Features page", "settings.action", turnOnParams("plan"), "flai serve enable")
 	if st := lab.state(); len(st.Plans) != 0 || len(lab.entries()) != 0 {
 		t.Errorf("a refusal was recorded: %+v %+v", st.Plans, lab.entries())
 	}

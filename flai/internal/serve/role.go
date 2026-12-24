@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
@@ -44,17 +45,59 @@ import (
 // under, with the host action its file names as the entry's action.
 const MethodRole = "serve.role"
 
-// builtinRoles are the built-in roles, by name, each with how it is started
-// instead of by RunRole: they keep their own commands and start prompts, and
-// their definitions take their role files' bodies, the project's or the
-// baseline's, at the start every agent's run goes through (startOf, S-0419).
-var builtinRoles = map[string]string{
-	workitem.ActivityPlanner:      "flai plan <item>",
-	workitem.ActivityOrchestrator: "flai serve enable orchestrate",
-	workitem.ActivityAnalyzer:     "flai analyze",
-	workitem.ActivityCurator:      "flai curate",
-	assistantName:                 "flai assistant send",
-	roles.Merger:                  "flai upgrade start",
+// builtinRoles are the built-in roles, by name, each with how the operator
+// starts it instead of by RunRole: they keep their own commands and start
+// prompts, and their definitions take their role files' bodies, the
+// project's or the baseline's, at the start every agent's run goes through
+// (startOf, S-0419).
+var builtinRoles = map[string]builtinRole{
+	workitem.ActivityPlanner: {how: "**Plan** on the epic's or the story's page", acts: func(item string) []actions.Action {
+		if id := workitem.CanonicalID(item); planned.MatchString(id) {
+			return []actions.Action{actions.Plan(id)}
+		}
+		return nil
+	}},
+	workitem.ActivityOrchestrator: {how: "the orchestrate host action on, and **Start the orchestrator** while it is held", acts: func(string) []actions.Action {
+		return []actions.Action{actions.StartOrchestrator()}
+	}},
+	workitem.ActivityAnalyzer: {how: "**Analyze now**", acts: func(string) []actions.Action {
+		return []actions.Action{actions.Analyze("")}
+	}},
+	workitem.ActivityCurator: {how: "**Curate now**", acts: func(string) []actions.Action {
+		return []actions.Action{actions.Curate()}
+	}},
+	assistantName: {how: "a message on the Assistant page", acts: func(string) []actions.Action {
+		// no button sends a message: its words are the operator's own
+		return nil
+	}},
+	roles.Merger: {how: "**Start the template upgrade**", acts: func(string) []actions.Action {
+		return []actions.Action{actions.StartTemplateUpgrade()}
+	}},
+}
+
+// builtinRole is how the operator starts a built-in role: how, the step in
+// words that name its button or its page and no command (ADR-0402 § 3), and
+// acts, the actions that take the step for item, the item a start was asked
+// on, "" when none is known.
+type builtinRole struct {
+	how  string
+	acts func(item string) []actions.Action
+}
+
+// strategicRefused is refused's refusal of a strategic agent's start,
+// carrying acts, the steps its words name for the operator (ADR-0402 § 2):
+// errors.As still finds the *Refused in it, as every caller that tells a
+// refusal from a failure asks.
+func strategicRefused(acts []actions.Action, format string, args ...any) error {
+	return withActions(refused(format, args...), acts...)
+}
+
+// hostActionOff is the refusal of a strategic agent's start while action,
+// the host action it runs under, is off for the project, what naming it: it
+// says that turning it on is the operator's, with Turn on or its toggle on
+// the Features page, and carries Turn on (ADR-0402 § 3, § 4).
+func hostActionOff(what, action string) error {
+	return strategicRefused([]actions.Action{actions.TurnOn(action)}, "%s is off for this project: turning it on is the operator's, with **Turn on %s** or the %s toggle on the Features page", what, action, action)
 }
 
 // FormulaTrigger is the trigger of a role's run that the agent of story, an
@@ -104,8 +147,8 @@ func RunRole(ctx context.Context, o Options, e Entry, name, item string, inputs 
 		if name == workitem.ActivityAnalyzer {
 			return analyzeStep(ctx, o, e, story, item, inputs, trigger)
 		}
-		if how, builtin := builtinRoles[name]; builtin {
-			return nil, refused("%s is a built-in role a role step cannot start: only the analyzer is started for a role step, through %s's start; flai starts the %s with %s", name, builtinRoles[workitem.ActivityAnalyzer], name, how)
+		if b, builtin := builtinRoles[name]; builtin {
+			return nil, strategicRefused(b.acts(item), "%s is a built-in role a role step cannot start: only the analyzer is started for a role step, through the analyzer's own start; the operator starts the %s with %s", name, name, b.how)
 		}
 	}
 	rs, err := roleCheck(o, e, name, item)
@@ -173,7 +216,7 @@ func roleCheck(o Options, e Entry, name, item string) (roleStart, error) {
 		cfg = o.Agent(e.Root)
 	}
 	if !cfg.RoleActions[f.Action] {
-		return roleStart{}, refused("the %s host action, which the role %s's file %s names, is off for this project: flai serve enable %s", f.Action, f.Name, f.Path, f.Action)
+		return roleStart{}, hostActionOff(fmt.Sprintf("the %s host action, which the role %s's file %s names,", f.Action, f.Name, f.Path), f.Action)
 	}
 	if item, err = roleItem(repo, f, item); err != nil {
 		return roleStart{}, err
@@ -203,10 +246,12 @@ func onItem(item string) string {
 
 // definedRole is the role file of repo's project that gives the role name.
 // A built-in role's name, a name no file gives, and a file of that name that
-// does not load are refused, saying why and what to do.
+// does not load are refused, saying why and what to do; a built-in role's
+// refusal carries the operator's step that starts it, the planner's none,
+// since no item is known here.
 func definedRole(repo *workitem.Repo, name string) (roles.Role, error) {
-	if how, builtin := builtinRoles[name]; builtin {
-		return roles.Role{}, refused("%s is a built-in role, which flai starts with %s, not as a role the project defines", name, how)
+	if b, builtin := builtinRoles[name]; builtin {
+		return roles.Role{}, strategicRefused(b.acts(""), "%s is a built-in role, which the operator starts with %s, not as a role the project defines", name, b.how)
 	}
 	design := repo.Manifest.Layout["design"]
 	all, problems, err := roles.Load(repo.Root, design)

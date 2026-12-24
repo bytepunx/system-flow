@@ -286,24 +286,29 @@ func TestAFailedTurnIsSaidByFlaiNamingItsLog(t *testing.T) {
 // ADR-0373 §§ 2, 5: a turn is refused, saying which, with nothing written,
 // while the assistant host action is off, while assistant.agent is
 // disabled, and while the project's HTTP MCP server is not running.
-// CheckAssistant refuses the first two alone.
+// CheckAssistant refuses the first two alone. The first and the last carry
+// the operator's step in place of a command, Turn on assistant and Start the
+// MCP server (S-1034).
 func TestARefusedTurnWritesNothing(t *testing.T) {
 	for _, tc := range []struct {
 		name, want string
 		check      bool
 		set        func(lab *agentLab)
+		method     string
+		params     map[string]any
+		gone       string
 	}{
-		{"action off", "flai serve enable assistant", true, func(lab *agentLab) { lab.cfg.Assistant = false }},
+		{"action off", "the assistant host action is off for this project: turning it on is the operator's, with **Turn on assistant** or the assistant toggle on the Features page", true, func(lab *agentLab) { lab.cfg.Assistant = false }, "settings.action", turnOnParams("assistant"), "flai serve enable"},
 		{"agent disabled", "assistant.agent.enabled is false", true, func(lab *agentLab) {
 			if err := os.WriteFile(filepath.Join(lab.root, "system-flow.yaml"), []byte("version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\nassistant:\n  agent:\n    enabled: false\n"), 0o644); err != nil {
 				lab.t.Fatal(err)
 			}
-		}},
-		{"server down", "flai mcp start", false, func(lab *agentLab) {
+		}, "", nil, ""},
+		{"server down", "the assistant reaches flai through the project's HTTP MCP server, which is not running: flai host starts it for every project flai serve serves, and **Start the MCP server** starts it now; send the message again once it runs", false, func(lab *agentLab) {
 			if err := os.Remove(filepath.Join(lab.root, ".flai-cache", MCPStateFile)); err != nil {
 				lab.t.Fatal(err)
 			}
-		}},
+		}, "host.process", map[string]any{"process": "mcp", "action": "start"}, "flai mcp start"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			lab := assistantLab(t)
@@ -313,6 +318,9 @@ func TestARefusedTurnWritesNothing(t *testing.T) {
 			var no *Refused
 			if !errors.As(err, &no) || !strings.Contains(no.Why, tc.want) {
 				t.Fatalf("err = %v, want a refusal saying %q", err, tc.want)
+			}
+			if tc.method != "" {
+				refusalCarries(t, err, tc.want, tc.method, tc.params, tc.gone)
 			}
 			if err := CheckAssistant(lab.o, e); (err != nil) != tc.check {
 				t.Errorf("CheckAssistant = %v, want a refusal %v", err, tc.check)
@@ -432,9 +440,7 @@ func TestDeleteConversationIsRefusedWhileATurnRuns(t *testing.T) {
 	}
 	unlock()
 	lab.cfg.Assistant = false
-	if err := DeleteConversation(lab.o, e, c.ID); !errors.As(err, &no) || !strings.Contains(no.Why, "flai serve enable assistant") {
-		t.Errorf("the action off: %v, want its refusal", err)
-	}
+	refusalCarries(t, DeleteConversation(lab.o, e, c.ID), "the assistant host action is off for this project", "settings.action", turnOnParams("assistant"), "flai serve enable")
 	lab.cfg.Assistant = true
 	if err := DeleteConversation(lab.o, e, c.ID); err != nil {
 		t.Errorf("a turn whose process is gone: %v, want it deleted", err)
@@ -445,14 +451,13 @@ func TestDeleteConversationIsRefusedWhileATurnRuns(t *testing.T) {
 }
 
 // ADR-0373 § 1: the assistant is a built-in role, which a formula's role
-// step or flai role run does not start as a role the project defines.
+// step or flai role run does not start as a role the project defines; its
+// refusal names the Assistant page and carries no action, since no button
+// supplies the operator's message (S-1034).
 func TestTheAssistantIsABuiltinRole(t *testing.T) {
 	lab := newAgentLab(t)
 	_, err := definedRole(lab.repo, "assistant")
-	var no *Refused
-	if !errors.As(err, &no) || !strings.Contains(no.Why, "flai assistant send") {
-		t.Errorf("err = %v, want the refusal of a built-in role naming flai assistant send", err)
-	}
+	refusalCarries(t, err, "assistant is a built-in role, which the operator starts with a message on the Assistant page, not as a role the project defines", "", nil, "flai assistant send")
 }
 
 // readTurnEnd reads the last result of a stream-json log, skipping what is

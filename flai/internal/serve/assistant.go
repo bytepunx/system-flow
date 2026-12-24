@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/assistant"
 	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
@@ -80,7 +81,7 @@ func assistantOn(o Options, e Entry) (AgentConfig, *workitem.Repo, error) {
 		cfg = o.Agent(e.Root)
 	}
 	if !cfg.Assistant {
-		return AgentConfig{}, nil, refused("the assistant host action is off for this project: flai serve enable assistant")
+		return AgentConfig{}, nil, hostActionOff("the assistant host action", hostapi.ActionAssistant)
 	}
 	repo, err := workitem.Open(e.Root)
 	if err != nil {
@@ -127,7 +128,8 @@ type assistantStarter struct {
 
 // Check refuses a turn, as a *Refused, while CheckAssistant does, when
 // nothing can start the assistant's agent, while the project's HTTP MCP
-// server is not running, saying what to run, and while the budget state of
+// server is not running, carrying the operator's Start the MCP server
+// (ADR-0402), and while the budget state of
 // the agent's provider holds its start; it keeps the operator's say, the
 // agent, and the permissions on in the assistant's settings for the turn.
 func (s *assistantStarter) Check() error {
@@ -142,7 +144,7 @@ func (s *assistantStarter) Check() error {
 		return err
 	}
 	if _, running := mcpServerAt(repo.CacheDir(), s.l.now()); !running {
-		return refused("the assistant reaches flai through the project's HTTP MCP server, which is not running: flai host starts it for every project flai serve serves, or run flai mcp start in the project, then send the message again")
+		return strategicRefused([]actions.Action{actions.StartMCP()}, "the assistant reaches flai through the project's HTTP MCP server, which is not running: flai host starts it for every project flai serve serves, and **Start the MCP server** starts it now; send the message again once it runs")
 	}
 	if err := s.l.budgetRefusal(cfg, agent); err != nil {
 		return err
