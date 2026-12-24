@@ -2,7 +2,7 @@
 id: D-0731
 title: A flai serve event the browser must hear needs its own hop in flaiover's Repo, flaiover/src/lib/server/repo.ts, which re-emits only the event kinds it names
 kind: cause
-sources: [S-0921, S-1019, T-4329]
+sources: [S-0921, S-1019, T-4329, S-1032, T-4386]
 topics: [flaiover, dashboard, sveltekit, code]
 paths: [flaiover/src/lib/server/repo.ts, flaiover/src/lib/server/project-events.test.ts, flaiover/src/lib/server/events-socket.ts, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/server/events-socket.test.ts, flaiover/src/lib/events.ts]
 date: 2026-12-09
@@ -33,4 +33,8 @@ S-1019 met the same gap one step earlier, in flaiover's `AgentHub`, when T-4329 
 
 So a new flai serve notification also needs the hub in `flaiover/src/lib/server/agent.ts` to know its method, and `flaiover/src/lib/server/events-socket.ts` to relay it to the browser, each with its test, before the page's listener in `flaiover/src/lib/events.ts` can hear it.
 
-Sources: S-0921, S-1019.
+S-1032 met the gap a third time, for flai serve's `run` notification, and planned for it from the start by citing this entry. Its narrative, `wip/archive/agents/S-1032.md`, records under Decisions:
+
+> flai serve's `run` notification reaches no browser today: AgentHub, Repo.watch, and events-socket relay change, agent, resolve, kluster, checks, assistant, and upgrade only (D-0731). T-4386 adds the server hops and T-4387 the events.ts listener
+
+Sources: S-0921, S-1019, S-1032.
