@@ -69,11 +69,12 @@ func resolveMessage(story string) string {
 // resolveRefusal is why story's rebase and resolve does not run: it cannot
 // be read, or it is not in a state where it waits before the validating
 // lane (Workflow.WaitsBeforeLane), which the refusal names: review, with the lane or
-// the baseline; "" when it may run (ADR-0401 §1).
+// the baseline; "" when it may run (ADR-0401 §1). Its words say what happened
+// and name no command, as the operator reads them (ADR-0402 § 3).
 func resolveRefusal(repo *workitem.Repo, story string) string {
 	it, err := repo.Get(story)
 	if err != nil {
-		return fmt.Sprintf("flai serve could not read %s (%v), so its rebase and resolve does not run: run flai check, and ask again", story, err)
+		return fmt.Sprintf("flai serve could not read %s (%v), so its rebase and resolve does not run; ask again once its file reads", story, err)
 	}
 	if flow := repo.Flow(); !flow.WaitsBeforeLane(it.Type, it.Status) {
 		in := beforeLaneStates(flow)
@@ -219,12 +220,14 @@ func (r *resolveJob) left(ctx context.Context, step string) bool {
 // verify pass ends ctx during the sync because the story left review, it
 // aborts the rebase the sync left waiting in the same way, reading no paths
 // in conflict (ADR-0325 §2); when ctx ends otherwise, as with flai serve, it
-// leaves the worktree as the sync left it.
+// leaves the worktree as the sync left it. An executable it cannot find is
+// an error that names no command, as the operator reads it in the journal;
+// the send back's thread tells the story's agent to sync.
 func (r *branchRebase) rebase(ctx context.Context, out io.Writer) (int, error) {
 	p, root, git := r.p, r.p.e.Root, gitOf(r.p.o)
 	flai, err := p.exe()
 	if err != nil {
-		return -1, fmt.Errorf("this flai's executable is not known, so %s's branch cannot be rebased: run flai stream sync %s in its worktree yourself: %w", r.story, r.story, err)
+		return -1, fmt.Errorf("this flai's executable is not known, so flai serve could not rebase %s's branch: %w", r.story, err)
 	}
 	env := closeOutEnv(os.Environ(), r.by, r.id)
 	if r.container {

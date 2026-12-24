@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/mdlint"
@@ -391,14 +392,14 @@ func ResolveSentBack(d Deps, repo *workitem.Repo) ([]string, error) {
 }
 
 // openFailing opens the thread on the failing story of batch to its agent,
-// with text saying what failed, the result failed, or answers the open one
-// flai serve opened on it with the same title, as a send-back before this one
-// opened and could not record.
+// with text saying what failed, the result failed, and sentBackActions for the
+// operator, or answers the open one flai serve opened on it with the same
+// title, as a send-back before this one opened and could not record.
 func openFailing(repo *workitem.Repo, batch *Batch, failed Result, text string, now time.Time) (*threads.Thread, error) {
 	story := batch.Bisect.Failing
 	opt := threads.NewOptions{
 		Title: fmt.Sprintf("Merge queue batch %s fails with %s at %s", batch.ID, story, failed.StoppedAt),
-		On:    story, Author: sendBackAuthor, Text: text, Now: now,
+		On:    story, Author: sendBackAuthor, Text: text, Now: now, Actions: sentBackActions(story),
 	}
 	if open, err := threads.OpenByFlai(repo, story, sendBackAuthor, opt.Title); err == nil && len(open) > 0 {
 		return open[0], nil
@@ -448,10 +449,19 @@ func failingText(batch *Batch, failed Result, head Head, quote bool) string {
 
 // sentBackText says what to do once flai has sent story back from the state
 // it waited for its acceptance in, from, to the state to: review and
-// in-progress with the baseline.
+// in-progress with the baseline. The commands are the story's agent's; the
+// operator's close-out and enqueuing are sentBackActions' buttons, named by
+// their labels (ADR-0402 § 3).
 func sentBackText(story, from, to string) string {
-	return fmt.Sprintf("flai moved %s back to %s and took it out of the merge queue. Fix it on %s, run flai verify %s, move it to %s, and enqueue it again with flai queue add %s.",
-		story, to, codeSpan(storygit.Branch(story)), story, from, story)
+	act := sentBackActions(story)
+	return fmt.Sprintf("flai moved %s back to %s and took it out of the merge queue. Fix it on %s, run flai verify %s, move it to %s, and enqueue it again with flai queue add %s. The operator can close it out with **%s** and enqueue it with **%s**.",
+		story, to, codeSpan(storygit.Branch(story)), story, from, story, act[0].Label, act[1].Label)
+}
+
+// sentBackActions are the operator's steps on story once the queue has sent it
+// back: a new close-out, then its enqueuing in the merge queue again.
+func sentBackActions(story string) []actions.Action {
+	return []actions.Action{actions.CloseOut(story), actions.Enqueue(story)}
 }
 
 // codeSpan is s in a code span whose fence is longer than any run of

@@ -1787,3 +1787,29 @@ func TestAgentFallbackRebaseWaitsForTheStorysAgentHeldUntilItsCloseOutPasses(t *
 		t.Errorf("the story is %s; want it still in review", status)
 	}
 }
+
+// S-1034 criteria 5, 6, rows B58 and B59: a rebase and resolve of a story flai
+// serve cannot read is refused, and a rebase whose flai executable is not
+// known fails, each with words that say what happened and name no command for
+// the operator.
+func TestARebaseAndResolvesRefusalsNameNoCommand(t *testing.T) {
+	t.Parallel()
+	lab, _, _ := newResolveLab(t)
+	why := resolveRefusal(lab.repo, "S-9999")
+	if !strings.HasPrefix(why, "flai serve could not read S-9999 (") || !strings.HasSuffix(why, "so its rebase and resolve does not run; ask again once its file reads") {
+		t.Errorf("the refusal of a story not read: %q", why)
+	}
+	lab.pass.exe = func() (string, error) { return "", errors.New("no executable") }
+	r := &branchRebase{p: lab.pass, story: lab.story, worktree: lab.repo.WorktreePath(lab.story), source: closeout.SourceResolve}
+	code, err := r.rebase(context.Background(), io.Discard)
+	if code != -1 || err == nil || err.Error() != "this flai's executable is not known, so flai serve could not rebase "+lab.story+"'s branch: no executable" {
+		t.Errorf("the rebase with no executable: %d, %v", code, err)
+	}
+	for _, words := range []string{why, fmt.Sprint(err)} {
+		for _, command := range []string{"flai check", "flai stream sync"} {
+			if strings.Contains(words, command) {
+				t.Errorf("the words give %q to type: %s", command, words)
+			}
+		}
+	}
+}

@@ -97,6 +97,18 @@ func refusal(err error) string {
 	return ""
 }
 
+// orchestrateOffActs checks that err, the refusal while the orchestrate host
+// action is off, carries the operator's Turn on orchestrate, settings.action
+// for orchestrate, and that its words give no command to type (S-1034
+// criteria 5, 6).
+func orchestrateOffActs(t *testing.T, err error) {
+	t.Helper()
+	turnOnWant(t, "the refusal while orchestrate is off", carriedActs(t, err), "orchestrate")
+	if strings.Contains(err.Error(), "flai serve enable") {
+		t.Errorf("the refusal gives a command to type: %s", err)
+	}
+}
+
 // S-0228: the operator's stop ends the run flai serve waits for as its stop
 // of a story's agent does, holds the orchestrator stopped, logs the run's
 // activity as stopped from the dashboard, journals the stop, and the
@@ -105,9 +117,11 @@ func refusal(err error) string {
 func TestTheOperatorStopsTheOrchestratorAndItStaysStopped(t *testing.T) {
 	lab := newOrchestrateLab(t)
 	tl := (&told{}).of(lab)
-	if _, err := OrchestratorStop(lab.o, lab.entry()); !strings.Contains(refusal(err), "the orchestrate host action is off for this project, so flai serve runs no orchestrator to stop: flai serve enable orchestrate") {
+	_, err := OrchestratorStop(lab.o, lab.entry())
+	if !strings.Contains(refusal(err), "the orchestrate host action is off for this project, so flai serve runs no orchestrator to stop: **Turn on orchestrate** turns it on") {
 		t.Fatalf("off: %v", err)
 	}
+	orchestrateOffActs(t, err)
 	lab.cfg.Orchestrate = true
 	if _, err := OrchestratorStop(lab.o, lab.entry()); refusal(err) != "flai serve has started no orchestrator for this project, so there is none to stop" {
 		t.Fatalf("no run: %v", err)
@@ -157,9 +171,11 @@ func TestTheOperatorStopsTheOrchestratorAndItStaysStopped(t *testing.T) {
 func TestTheOperatorStartsTheHeldOrchestrator(t *testing.T) {
 	lab := newOrchestrateLab(t)
 	tl := (&told{}).of(lab)
-	if _, err := OrchestratorStart(context.Background(), lab.o, lab.entry()); !strings.Contains(refusal(err), "the orchestrate host action is off for this project, so flai serve runs no orchestrator to start") {
+	_, err := OrchestratorStart(context.Background(), lab.o, lab.entry())
+	if !strings.Contains(refusal(err), "the orchestrate host action is off for this project, so flai serve runs no orchestrator to start") {
 		t.Fatalf("off: %v", err)
 	}
+	orchestrateOffActs(t, err)
 	run := lab.orchestrating()
 	if _, err := OrchestratorStart(context.Background(), lab.o, lab.entry()); refusal(err) != "the orchestrator is running (pid "+strconv.Itoa(run.PID)+"): flai serve starts it again for what comes meanwhile once it has ended" {
 		t.Fatalf("running: %v", err)

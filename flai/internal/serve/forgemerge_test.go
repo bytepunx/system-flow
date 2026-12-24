@@ -2,6 +2,7 @@ package serve
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/forge"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -38,6 +40,56 @@ func (lab *forgeLab) merge(git *fakeGit, head string, method forge.MergeMethod) 
 		m.Git = git
 	}
 	return MergeStory(context.Background(), m)
+}
+
+// carriedActs are the actions err, or an error it wraps, carries for the
+// operator beside its words (ADR-0402); it fails t when it carries none.
+func carriedActs(t *testing.T, err error) []actions.Action {
+	t.Helper()
+	var carried interface{ Actions() []actions.Action }
+	if !errors.As(err, &carried) {
+		t.Fatalf("error %q carries no actions", err)
+	}
+	return carried.Actions()
+}
+
+// turnOnWant checks that acts, what what carries, begin with the operator's
+// Turn on for hostAction: settings.action turning it on, its answer followed.
+func turnOnWant(t *testing.T, what string, acts []actions.Action, hostAction string) {
+	t.Helper()
+	if len(acts) == 0 {
+		t.Fatalf("%s carries no action, want Turn on %s", what, hostAction)
+	}
+	a := acts[0]
+	if a.Method != "settings.action" || a.Params["action"] != hostAction || a.Params["on"] != true || a.Label != "Turn on "+hostAction || a.Follow.Kind != actions.FollowAnswer {
+		t.Errorf("%s carries %+v first, want settings.action turning %s on", what, a, hostAction)
+	}
+}
+
+// forgeMergeActsWant checks that acts, what a forge merge's refusal carries,
+// are Turn on forge and, with accept, the operator's Accept of story after
+// it: accept.run of story, asked first and followed through run.status; and
+// that words, the refusal's, give no command to type (S-1034 criteria 5, 6).
+func forgeMergeActsWant(t *testing.T, what, words string, acts []actions.Action, story string, accept bool) {
+	t.Helper()
+	turnOnWant(t, what, acts, "forge")
+	want := 1
+	if accept {
+		want = 2
+	}
+	if len(acts) != want {
+		t.Fatalf("%s carries %d actions, want %d: %+v", what, len(acts), want, acts)
+	}
+	if accept {
+		if a := acts[1]; a.Method != "accept.run" || a.Params["id"] != story || a.Follow.Kind != actions.FollowRun || a.Confirm == "" {
+			t.Errorf("%s carries %+v second, want accept.run of %s, asked first", what, a, story)
+		}
+	}
+	for _, command := range []string{"flai serve enable", "flai serve start", "flai accept"} {
+		if strings.Contains(words, command) {
+			t.Errorf("%s gives %q to type: %s", what, command, words)
+		}
+	}
 }
 
 // deletes are the pushes that deleted a branch on origin.
@@ -173,6 +225,15 @@ func TestMergeStoryRefusesBeforeAskingTheForge(t *testing.T) {
 		if a.Outcome != MergeRefused || !strings.Contains(a.Reason, "has no pull request") || len(lab.forge.merges) != 0 {
 			t.Fatalf("no pull request: %+v", a)
 		}
+		forgeMergeActsWant(t, "the refusal with no pull request", a.Reason, a.Actions, lab.story, false)
+	})
+	t.Run("no way to read the token", func(t *testing.T) {
+		lab, git := newMergeLab(t)
+		a := MergeStory(context.Background(), ForgeMerge{Repo: lab.repo, Story: lab.story, Head: headA, Git: git, NewForge: lab.pass.o.NewForge, Now: lab.pass.o.Now})
+		if a.Outcome != MergeRefused || !strings.Contains(a.Reason, "no way to read the github token") || len(lab.forge.merges) != 0 {
+			t.Fatalf("no way to read the token: %+v", a)
+		}
+		forgeMergeActsWant(t, "the refusal with no way to read the token", a.Reason, a.Actions, lab.story, true)
 	})
 	t.Run("local acceptance", func(t *testing.T) {
 		git := &fakeGit{local: headA}
@@ -326,9 +387,10 @@ func TestRequestMergeIsRefusedWithTheForgeHostActionOff(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if a.Outcome != MergeRefused || !strings.Contains(a.Reason, "forge host action is off") || !strings.Contains(a.Reason, "flai serve enable forge") {
+	if a.Outcome != MergeRefused || !strings.Contains(a.Reason, "forge host action is off") || !strings.Contains(a.Reason, "**Turn on forge** turns it on") {
 		t.Fatalf("the answer with the host action off: %+v", a)
 	}
+	forgeMergeActsWant(t, "the answer with the host action off", a.Reason, a.Actions, lab.story, false)
 	if len(lab.forge.mergesAsked()) != 0 || len(deletes(git)) != 0 {
 		t.Errorf("merged %v or deleted %v with the host action off", lab.forge.mergesAsked(), deletes(git))
 	}
@@ -339,13 +401,15 @@ func TestRequestMergeIsRefusedWithTheForgeHostActionOff(t *testing.T) {
 }
 
 // A request no flai serve takes is withdrawn once the wait for the take runs
-// out, saying how to start flai serve and turn the host action on.
+// out, saying that flai serve is not running and carrying the operator's Turn
+// on forge and Accept.
 func TestRequestMergeNotTakenIsWithdrawn(t *testing.T) {
 	lab, _ := newStatusLab(t)
 	_, err := RequestMerge(context.Background(), lab.repo, MergeRequest{Story: lab.story}, MergeWait{Take: 50 * time.Millisecond, Poll: 5 * time.Millisecond})
-	if err == nil || !strings.Contains(err.Error(), "did not take") || !strings.Contains(err.Error(), "flai serve start") || !strings.Contains(err.Error(), "flai serve enable forge") {
+	if err == nil || !strings.Contains(err.Error(), "did not take") || !strings.Contains(err.Error(), "flai serve is not running on this host") {
 		t.Fatalf("a request no one took: %v", err)
 	}
+	forgeMergeActsWant(t, "the request no one took", err.Error(), carriedActs(t, err), lab.story, true)
 	if _, err := os.Stat(MergeRequestPath(lab.repo, lab.story)); !os.IsNotExist(err) {
 		t.Errorf("the request was not withdrawn: %v", err)
 	}

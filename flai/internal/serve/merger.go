@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
@@ -170,7 +171,9 @@ func mergerCheck(o Options, e Entry) (mergerStart, error) { return mergerCheckFo
 // while the rebase-merge host action is off and while no rebase merge is
 // open for the story, and otherwise for the same reasons, and the role file
 // it answers names the rebase-merge action, under which its run is
-// journalled.
+// journalled. A refusal for a host action that is off carries the
+// operator's Turn on for it, and one for no session open the operator's
+// Start the template upgrade (ADR-0402).
 func mergerCheckFor(o Options, e Entry, story string) (mergerStart, error) {
 	var cfg AgentConfig
 	if o.Agent != nil {
@@ -179,18 +182,19 @@ func mergerCheckFor(o Options, e Entry, story string) (mergerStart, error) {
 	var ms mergerStart
 	switch {
 	case story == "" && !cfg.TemplateUpgrade:
-		return mergerStart{}, refused("the template-upgrade host action is off for this project: %s", hostapi.EnableCommand(hostapi.ActionTemplateUpgrade))
+		return mergerStart{}, actionOffRefusal(hostapi.ActionTemplateUpgrade, "the merger merges no template upgrade session")
 	case story == "":
 		s, err := upgrade.Load(e.Root)
 		if errors.Is(err, upgrade.ErrNoSession) {
-			return mergerStart{}, refused("no template upgrade session is open in this project, and the merger merges one: start one with flai upgrade start")
+			start := actions.StartTemplateUpgrade()
+			return mergerStart{}, withActions(refused("no template upgrade session is open in this project, and the merger merges one: **%s** opens one", start.Label), start)
 		}
 		if err != nil {
 			return mergerStart{}, err
 		}
 		ms.session = s
 	case !cfg.RebaseMerge:
-		return mergerStart{}, refused("%s", rebaseMergeOff)
+		return mergerStart{}, actionOffRefusal(hostapi.ActionRebaseMerge, "the merger settles no rebase merge")
 	default:
 		m, err := upgrade.LoadRebase(e.Root, story)
 		if errors.Is(err, upgrade.ErrNoRebaseMerge) {
@@ -215,9 +219,11 @@ func mergerCheckFor(o Options, e Entry, story string) (mergerStart, error) {
 	return ms, nil
 }
 
-// rebaseMergeOff is the refusal of the merger on a story's rebase merge while
-// the rebase-merge host action is off.
-var rebaseMergeOff = "the rebase-merge host action is off for this project: " + hostapi.EnableCommand(hostapi.ActionRebaseMerge)
+// rebaseMergeOff is why the merger cannot run on a story's rebase merge while
+// the rebase-merge host action is off, as MergerCanRun says it to the story's
+// agent and to the place that rebases: it names no command, since turning the
+// action on is the operator's step, which the merger's refusal carries.
+var rebaseMergeOff = "the rebase-merge host action is off for this project"
 
 // mergerAgent is the merger's role file in the project at root, the
 // project's or the baseline flai carries, and the agent it is started with,

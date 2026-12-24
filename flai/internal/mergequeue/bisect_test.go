@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
@@ -561,11 +562,12 @@ func TestTheFailingStoryIsSentBackOnceWithAThread(t *testing.T) {
 	if !th.Open() || th.Title != "Merge queue batch 20261019-160000 fails with "+failing+" at unit" {
 		t.Errorf("thread %q open %v", th.Title, th.Open())
 	}
-	for _, says := range []string{"`unit`", "`4e4e4e4e4e4e`", "`fa11fa11fa11`", "`ba5e00000000`", first, "TestFiles: f2.txt is there", "story/" + failing, "flai verify " + failing, "flai queue add " + failing} {
+	for _, says := range []string{"`unit`", "`4e4e4e4e4e4e`", "`fa11fa11fa11`", "`ba5e00000000`", first, "TestFiles: f2.txt is there", "story/" + failing, "flai verify " + failing, "flai queue add " + failing, "**Close out again**", "**Enqueue " + failing + "**"} {
 		if !strings.Contains(th.Body, says) {
 			t.Errorf("thread does not say %q:\n%s", says, th.Body)
 		}
 	}
+	sentBackActsWant(t, th, failing)
 
 	st, err := ReadState(repo.CacheDir())
 	if err != nil {
@@ -595,6 +597,29 @@ func TestTheFailingStoryIsSentBackOnceWithAThread(t *testing.T) {
 	}
 	if it2, _ := repo.Get(failing); len(it2.Transitions) != len(it.Transitions) || len(serveThreads(t, repo, failing)) != 1 {
 		t.Errorf("a second send-back moved %s or opened a thread", failing)
+	}
+}
+
+// S-1034 criterion 5: the send-back's thread carries, for the operator, a new
+// close-out of story, verify.run, and its enqueuing again, queue.add, beside
+// the commands its agent runs.
+func sentBackActsWant(t *testing.T, th *threads.Thread, story string) {
+	t.Helper()
+	entries := th.Entries()
+	if len(entries) == 0 {
+		t.Fatalf("thread %s has no entry", th.ID)
+	}
+	got := entries[0].Actions
+	if len(got) != 2 {
+		t.Fatalf("the send-back's entry carries %d actions, want the close-out and the enqueuing: %+v", len(got), got)
+	}
+	for i, want := range []struct{ method, follow string }{{"verify.run", actions.FollowCloseOut}, {"queue.add", actions.FollowQueue}} {
+		if a := got[i]; a.Method != want.method || a.Params["id"] != story || a.Follow.Kind != want.follow || a.Follow.Story != story {
+			t.Errorf("action %d is %+v, want %s of %s followed as %s", i, a, want.method, story, want.follow)
+		}
+	}
+	if strings.Contains(entries[0].Text, "flai-actions") {
+		t.Errorf("the entry's text keeps the actions block:\n%s", entries[0].Text)
 	}
 }
 
@@ -897,7 +922,7 @@ func failWith(t *testing.T, repo *workitem.Repo, res Result) {
 
 // sentBack fails t unless story is in-progress, out of the queue, and the
 // bisection of repo's batch is sent back, with one thread on story by flai
-// serve, whose body it answers.
+// serve carrying the operator's actions, whose body it answers.
 func sentBack(t *testing.T, repo *workitem.Repo, story string) string {
 	t.Helper()
 	it, err := repo.Get(story)
@@ -921,6 +946,7 @@ func sentBack(t *testing.T, repo *workitem.Repo, story string) string {
 	if len(ths) != 1 {
 		t.Fatalf("threads by flai serve on %s: %d, want 1", story, len(ths))
 	}
+	sentBackActsWant(t, ths[0], story)
 	return ths[0].Body
 }
 

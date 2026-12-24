@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -205,9 +206,42 @@ func OrchestratorStart(ctx context.Context, o Options, e Entry) (*AgentRun, erro
 
 // orchestrateOn refuses verb, stop or start, while the orchestrate host
 // action is off for project e: flai serve then runs no orchestrator to hold.
+// The refusal names the operator's Turn on orchestrate and carries it.
 func orchestrateOn(o Options, e Entry, verb string) error {
 	if o.Agent != nil && o.Agent(e.Root).Orchestrate {
 		return nil
 	}
-	return refused("the orchestrate host action is off for this project, so flai serve runs no orchestrator to %s: flai serve enable orchestrate turns it on, and starts it", verb)
+	return actionOffRefusal(hostapi.ActionOrchestrate, "flai serve runs no orchestrator to "+verb)
 }
+
+// actionOffRefusal is the refusal, a *Refused, of a step behind hostAction
+// while it is off for the project, saying what so leaves undone and naming
+// the operator's Turn on for it, which it carries (ADR-0402).
+func actionOffRefusal(hostAction, so string) error {
+	turnOn := actions.TurnOn(hostAction)
+	return withActions(refused("the %s host action is off for this project, so %s: **%s** turns it on", hostAction, so, turnOn.Label), turnOn)
+}
+
+// actionsError is an error whose words name steps for the operator, with
+// those steps as actions, which Actions gives (ADR-0402 § 2). It wraps the
+// error of its words, so that errors.As still finds a *Refused in it, and
+// whatever puts it in front of the operator, a refusal's data or a thread
+// entry, carries the actions beside the words.
+type actionsError struct {
+	err  error
+	acts []actions.Action
+}
+
+// withActions is err carrying acts for the operator.
+func withActions(err error, acts ...actions.Action) error {
+	return &actionsError{err: err, acts: acts}
+}
+
+// Error is the words of the error it wraps.
+func (e *actionsError) Error() string { return e.err.Error() }
+
+// Unwrap is the error of its words.
+func (e *actionsError) Unwrap() error { return e.err }
+
+// Actions are the operator's steps its words name.
+func (e *actionsError) Actions() []actions.Action { return e.acts }

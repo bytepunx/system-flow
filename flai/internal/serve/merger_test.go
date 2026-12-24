@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
@@ -142,6 +143,35 @@ func TestASessionStartStartsTheMergerOnce(t *testing.T) {
 	lab.mergerEnded()
 }
 
+// S-1034 criterion 5: with the template-upgrade host action on and no
+// template upgrade session open, Merge is refused with the operator's Start
+// the template upgrade, upgrade.start with no params followed on the Template
+// upgrade page, and its words give no command to type.
+func TestMergeWithNoSessionOpenCarriesStartTheTemplateUpgrade(t *testing.T) {
+	lab := mergerLab(t)
+	_, err := Merge(context.Background(), lab.o, Entry{Key: "t", Name: "t", Root: lab.root}, TriggerAsked)
+	var no *Refused
+	if !errors.As(err, &no) || no.Why != "no template upgrade session is open in this project, and the merger merges one: **Start the template upgrade** opens one" {
+		t.Fatalf("Merge with no session open: %v", err)
+	}
+	got := carriedActs(t, err)
+	if len(got) != 1 || got[0].Method != "upgrade.start" || len(got[0].Params) != 0 || got[0].Follow.Kind != actions.FollowTemplateUpgrade {
+		t.Errorf("Merge with no session open carries %+v, want upgrade.start alone", got)
+	}
+	mergerNoCommand(t, err.Error())
+}
+
+// mergerNoCommand checks that words, a merger's refusal for the operator,
+// give none of the commands they named before their actions (ADR-0402 § 3).
+func mergerNoCommand(t *testing.T, words string) {
+	t.Helper()
+	for _, command := range []string{"flai serve enable", "flai upgrade start"} {
+		if strings.Contains(words, command) {
+			t.Errorf("the refusal gives %q to type: %s", command, words)
+		}
+	}
+}
+
 // ADR-0398 §4: with the template-upgrade host action off, a session starts
 // no merger and Merge is refused, saying how to turn it on; once it is
 // turned on, the session still open is merged.
@@ -156,9 +186,11 @@ func TestTheMergerIsNotStartedWhileTemplateUpgradeIsOff(t *testing.T) {
 	}
 	_, err := Merge(context.Background(), lab.o, Entry{Key: "t", Name: "t", Root: lab.root}, TriggerAsked)
 	var no *Refused
-	if !errors.As(err, &no) || !strings.Contains(no.Why, "flai serve enable template-upgrade") {
+	if !errors.As(err, &no) || !strings.Contains(no.Why, "the template-upgrade host action is off for this project, so the merger merges no template upgrade session: **Turn on template-upgrade** turns it on") {
 		t.Errorf("Merge with the action off: %v", err)
 	}
+	turnOnWant(t, "Merge with template-upgrade off", carriedActs(t, err), "template-upgrade")
+	mergerNoCommand(t, err.Error())
 	lab.cfg.TemplateUpgrade = true
 	w.look(context.Background())
 	if n := lab.mergerStarts(); n != 1 {
@@ -532,8 +564,13 @@ func TestTheMergerIsNotStartedOnARebaseMergeWhileRebaseMergeIsOff(t *testing.T) 
 	if n := lab.mergerStartsUnder(hostapi.ActionRebaseMerge); n != 0 || mergerRun(lab.state()) != nil {
 		t.Fatalf("started %d merger runs with the action off", n)
 	}
-	if _, err := mergerCheckFor(lab.o, Entry{Key: "t", Name: "t", Root: lab.root}, "S-0007"); err == nil || !strings.Contains(err.Error(), "flai serve enable rebase-merge") {
+	_, err := mergerCheckFor(lab.o, Entry{Key: "t", Name: "t", Root: lab.root}, "S-0007")
+	if err == nil || !strings.Contains(err.Error(), "the rebase-merge host action is off for this project, so the merger settles no rebase merge: **Turn on rebase-merge** turns it on") {
 		t.Errorf("the checks with the action off: %v", err)
+	}
+	if err != nil {
+		turnOnWant(t, "the checks with rebase-merge off", carriedActs(t, err), "rebase-merge")
+		mergerNoCommand(t, err.Error())
 	}
 
 	if ok, why := MergerCanRun(lab.o, lab.root); ok || !strings.Contains(why, "flai serve is not running on this host") {
@@ -553,7 +590,7 @@ func TestTheMergerIsNotStartedOnARebaseMergeWhileRebaseMergeIsOff(t *testing.T) 
 		t.Errorf("MergerCanRun under a flai serve of another project: %v, %q", ok, why)
 	}
 	serving(lab.root)
-	if ok, why := MergerCanRun(lab.o, lab.root); ok || why != "the rebase-merge host action is off for this project: flai serve enable rebase-merge" {
+	if ok, why := MergerCanRun(lab.o, lab.root); ok || why != "the rebase-merge host action is off for this project" {
 		t.Errorf("MergerCanRun with the action off: %v, %q", ok, why)
 	}
 	lab.cfg.RebaseMerge = true

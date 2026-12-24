@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/forge"
@@ -65,9 +66,12 @@ type MergeAnswer struct {
 	// Method is the merge method asked for.
 	Method forge.MergeMethod `json:"method,omitempty"`
 	// Outcome is whether it merged, was merged already, or was refused, and
-	// Reason why when it was refused, saying what clears it.
-	Outcome MergeOutcome `json:"outcome"`
-	Reason  string       `json:"reason,omitempty"`
+	// Reason why when it was refused, saying what clears it; Actions are the
+	// operator's steps Reason names, such as Turn on forge and Accept
+	// (ADR-0402).
+	Outcome MergeOutcome     `json:"outcome"`
+	Reason  string           `json:"reason,omitempty"`
+	Actions []actions.Action `json:"actions,omitempty"`
 	// SHA is the commit the merge left at the head of the base branch;
 	// empty for a pull request merged before.
 	SHA string `json:"sha,omitempty"`
@@ -110,7 +114,8 @@ type ForgeMerge struct {
 // method, provided its head is still m.Head, and then deletes story/S-nnnn on
 // origin. A pull request merged before is answered as such, and its branch
 // deleted, without a second merge. Every failure is an answer refused with
-// its reason, saying what clears it, and changes nothing.
+// its reason, saying what clears it, and the operator's steps it names as
+// actions, and changes nothing.
 func MergeStory(ctx context.Context, m ForgeMerge) MergeAnswer {
 	now := time.Now
 	if m.Now != nil {
@@ -119,6 +124,10 @@ func MergeStory(ctx context.Context, m ForgeMerge) MergeAnswer {
 	a := MergeAnswer{Story: m.Story, Method: m.Method, At: now().UTC().Format(time.RFC3339)}
 	if err := m.merge(ctx, &a, now()); err != nil {
 		a.Outcome, a.Reason = MergeRefused, err.Error()
+		var carried interface{ Actions() []actions.Action }
+		if errors.As(err, &carried) {
+			a.Actions = carried.Actions()
+		}
 	}
 	return a
 }
@@ -194,11 +203,14 @@ func (m ForgeMerge) git() execx.Runner {
 }
 
 // adapter is the project's forge, bound to origin's repository, once the
-// token can be read.
+// token can be read. With no way to read it, it is refused with the
+// operator's Turn on forge and Accept, which flai serve's merge with its own
+// token needs.
 func (m ForgeMerge) adapter(git execx.Runner, root, story string) (forge.Forge, error) {
 	name := m.Repo.Manifest.Acceptance.ForgeOrDefault()
 	if m.Token.Read == nil {
-		return nil, fmt.Errorf("flai was given no way to read the %s token, so it merges nothing: accept with flai serve running on the host (flai serve start), which merges with its token", name)
+		turnOn, accept := actions.TurnOn(hostapi.ActionForge), actions.Accept(story)
+		return nil, withActions(fmt.Errorf("flai was given no way to read the %s token, so it merges nothing: flai serve on the host merges with its token while the forge host action is on; with forge on (**%s**), **%s** again", name, turnOn.Label, accept.Label), turnOn, accept)
 	}
 	if _, err := m.Token.Read(); err != nil {
 		return nil, fmt.Errorf("%s's pull request cannot be merged without the %s token, so flai merges nothing: %w (flai serve, and flai host that starts it, read it from the environment they started with)", story, name, err)
@@ -216,7 +228,8 @@ func (m ForgeMerge) adapter(git execx.Runner, root, story string) (forge.Forge, 
 // find is the story's pull request: the one numbered as flai's push record
 // or its kept status names it, or else the one open from its branch. A
 // numbered one that is closed gives way to one open from the branch, which
-// flai opened after it.
+// flai opened after it. With none, it is refused with the operator's Turn on
+// forge, behind which flai serve opens one.
 func (m ForgeMerge) find(ctx context.Context, f forge.Forge, story string) (forge.PullRequest, error) {
 	branch := storygit.Branch(story)
 	pushed, _, err := ReadForgeState(m.Repo, story)
@@ -246,8 +259,9 @@ func (m ForgeMerge) find(ctx context.Context, f forge.Forge, story string) (forg
 	case pr.Head == branch:
 		return pr, nil // closed, with none opened after it
 	}
-	return forge.PullRequest{}, fmt.Errorf("%s has no pull request on %s %s from %s, so flai merges nothing: flai serve pushes the branch and opens it while the story is in %s, behind the forge host action (flai serve enable forge); accept once it has",
-		story, f.Name(), f.Repository(), branch, acceptanceStates(m.Repo.Flow()))
+	turnOn := actions.TurnOn(hostapi.ActionForge)
+	return forge.PullRequest{}, withActions(fmt.Errorf("%s has no pull request on %s %s from %s, so flai merges nothing: flai serve pushes the branch and opens it while the story is in %s, behind the forge host action (**%s**); accept once it has",
+		story, f.Name(), f.Repository(), branch, acceptanceStates(m.Repo.Flow()), turnOn.Label), turnOn)
 }
 
 // mergeReason says why the forge did not merge, or could not be asked to
@@ -355,8 +369,9 @@ func (w MergeWait) orDefaults() MergeWait {
 // RequestMerge asks flai serve on the host to merge req.Story's pull request
 // and waits for its answer. A request flai serve does not take within w.Take
 // is withdrawn, and one it took but did not answer within w.Answer is an
-// error; either says what to do. A request withdrawn because ctx ended is
-// never merged after.
+// error; either says what to do, and the first carries the operator's Turn on
+// forge and Accept. A request withdrawn because ctx ended is never merged
+// after.
 func RequestMerge(ctx context.Context, repo *workitem.Repo, req MergeRequest, w MergeWait) (MergeAnswer, error) {
 	w = w.orDefaults()
 	request, taken, answer := MergeRequestPath(repo, req.Story), MergeTakenPath(repo, req.Story), MergeAnswerPath(repo, req.Story)
@@ -390,7 +405,8 @@ func RequestMerge(ctx context.Context, repo *workitem.Repo, req MergeRequest, w 
 			tookAt = time.Now()
 		case tookAt.IsZero() && time.Since(asked) >= w.Take:
 			if err := os.Remove(request); err == nil {
-				return MergeAnswer{}, fmt.Errorf("flai serve did not take the request to merge %s's pull request within %s, so nothing was merged: start flai serve on this host (flai serve start) with the forge host action on (flai serve enable forge), then accept again", req.Story, w.Take)
+				turnOn, accept := actions.TurnOn(hostapi.ActionForge), actions.Accept(req.Story)
+				return MergeAnswer{}, withActions(fmt.Errorf("flai serve did not take the request to merge %s's pull request within %s, so nothing was merged: flai serve is not running on this host for the project, and it merges while the forge host action is on; once it runs, with forge on (**%s**), **%s** again", req.Story, w.Take, turnOn.Label, accept.Label), turnOn, accept)
 			}
 			tookAt = time.Now() // taken as the wait ran out
 		case !tookAt.IsZero() && time.Since(tookAt) >= w.Answer:
@@ -492,10 +508,11 @@ func (p *mergePass) look(ctx context.Context) {
 }
 
 // answer merges the story's pull request as the request at taken asks, or
-// refuses, saying whether that was for the forge host action being off.
+// refuses, saying whether that was for the forge host action being off, a
+// refusal that carries the operator's Turn on forge.
 func (p *mergePass) answer(ctx context.Context, repo *workitem.Repo, story, taken string) (MergeAnswer, bool) {
-	refused := func(why string) MergeAnswer {
-		return MergeAnswer{Story: story, Outcome: MergeRefused, Reason: why, At: p.o.Now().UTC().Format(time.RFC3339)}
+	refused := func(why string, acts ...actions.Action) MergeAnswer {
+		return MergeAnswer{Story: story, Outcome: MergeRefused, Reason: why, Actions: acts, At: p.o.Now().UTC().Format(time.RFC3339)}
 	}
 	var req MergeRequest
 	data, err := os.ReadFile(taken)
@@ -509,7 +526,8 @@ func (p *mergePass) answer(ctx context.Context, repo *workitem.Repo, story, take
 		return refused(fmt.Sprintf("the request at %s names %s, not %s, so flai serve merged nothing: accept again", taken, req.Story, story)), false
 	}
 	if p.o.Host.Enabled == nil || !p.o.Host.Enabled(hostapi.ActionForge, p.e.Root) {
-		return refused("the forge host action is off for this project, so flai serve merges nothing: turn it on with flai serve enable forge"), true
+		turnOn := actions.TurnOn(hostapi.ActionForge)
+		return refused("the forge host action is off for this project, so flai serve merges nothing: **"+turnOn.Label+"** turns it on", turnOn), true
 	}
 	var token ForgeToken
 	if p.o.ForgeToken != nil {
