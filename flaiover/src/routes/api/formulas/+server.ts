@@ -4,15 +4,17 @@
 
 import { repo, RepoError } from '$lib/server/repo';
 import { respond } from '$lib/server/respond';
+import { newerFlai } from '$lib/server/upgrade';
 import type { RequestHandler } from './$types';
 
 /**
  * GET: flai's formula.list, a read under no host action, as it answers it: { formulas, unloaded },
  * each formula with its name, title, description, nature, path, inputs, steps, and findings, any
- * one of which keeps it from running, and each formula file that does not load with why. 501 when
- * the host flai is older than formula.list.
+ * one of which keeps it from running, and each formula file that does not load with why. 501
+ * { error, needs_flai } when the host flai is older than formula.list (S-1038).
  */
-export const GET: RequestHandler = () => respond(() => repo().ask('formula.list'));
+export const GET: RequestHandler = () =>
+	respond(() => newerFlai('list the formulas', 'formula.list', () => repo().ask('formula.list')));
 
 /** A run's input as the form gives it: the input's name and the value typed for it. */
 type RunInput = { name: string; value: string };
@@ -54,11 +56,13 @@ function runParams(body: unknown): Record<string, unknown> {
  * step, the inputs taken, and the commit. A body that is not that shape is 400 before flai is
  * asked; flai's refusal comes back in its words (ADR-0016): 400 for a rule, such as a formula with
  * a finding or a required input left out, and 422 with the findings for an item flai check
- * refuses.
+ * refuses; 501 { error, needs_flai } when the host flai is older than formula.run (S-1038).
  */
 export const POST: RequestHandler = ({ request }) =>
 	respond(async () => {
 		const params = runParams(await request.json().catch(() => null));
-		const { data } = await repo().write('formula.run', params);
+		const { data } = await newerFlai('run a formula', 'formula.run', () =>
+			repo().write('formula.run', params)
+		);
 		return data;
 	});

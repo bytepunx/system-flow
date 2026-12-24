@@ -176,9 +176,16 @@ describe('/api/formulas (S-0984)', () => {
 
 	it('answers 501 when the host flai is older than formula.list and formula.run', async () => {
 		script = { 'project.info': { answer: { name: 'p', key: 'p' } } };
-		for (const r of [await get(), await post({ name: 'release-check' })]) {
+		const answers = [
+			[await get(), 'list the formulas', 'formula.list'],
+			[await post({ name: 'release-check' }), 'run a formula', 'formula.run']
+		] as const;
+		for (const [r, what, method] of answers) {
 			expect(r.status).toBe(501);
-			expect((await r.json()).error).toContain('flai offers no method formula.');
+			const body = await r.json();
+			expect(body.error).toContain('flai offers no method formula.');
+			// the need the page draws Upgrade flai from (S-1038)
+			expect(body.needs_flai).toMatchObject({ what, method });
 		}
 	});
 });

@@ -169,6 +169,9 @@ describe.skipIf(!haveFlai)('design system endpoint', () => {
 		useRepo(new Repo(bare, older));
 		const r = await get();
 		expect(r.status).toBe(501);
-		expect((await r.json()).error).toContain('design.get');
+		const body = await r.json();
+		expect(body.error).toContain('design.get');
+		// the need the design page draws Upgrade flai from (S-1038)
+		expect(body.needs_flai).toMatchObject({ what: 'show the design system', method: 'design.get' });
 	});
 });

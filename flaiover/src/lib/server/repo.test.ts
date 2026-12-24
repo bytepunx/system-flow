@@ -211,4 +211,10 @@ describe('Repo on a host flai without the method', () => {
 			'This flai cannot bring the kluster up yet (method not found: kluster.up).'
 		);
 	});
+	it('names the need of the design proposals', async () => {
+		const proposals = await refusal(old.designProposals());
+		expect(proposals.data).toMatchObject({
+			[NEEDS_FLAI]: { what: 'list the design proposals', method: 'design.proposals' }
+		});
+	});
 });

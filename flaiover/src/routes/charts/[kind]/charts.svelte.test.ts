@@ -773,26 +773,29 @@ describe('the planning charts (S-0212)', () => {
 		]);
 	});
 
+	// a story still open, which flai lets a forecast be set on: it counts once the story is done
+	const open9 = () =>
+		story('S-0009', '2026-09-29T00:00:00Z', { status: 'in-progress', completed: undefined });
+	const noForecasts = () => ({
+		forecast: { count: 0, by_nature: {}, by_model: {} },
+		delivery: { count: 0, by_nature: {}, by_model: {} },
+		estimate: { ...spread(1, 3600), by_nature: {}, by_model: {} }
+	});
+
 	it('says how a forecast is set when no story in the window has one', async () => {
-		answered = {
-			items: [items[0]],
-			forecasts: {
-				forecast: { count: 0, by_nature: {}, by_model: {} },
-				delivery: { count: 0, by_nature: {}, by_model: {} },
-				estimate: { ...spread(1, 3600), by_nature: {}, by_model: {} }
-			}
-		};
+		answered = { items: [items[0], open9()], forecasts: noForecasts() };
 		await open('forecast-accuracy');
 		expect(text('[data-testid="forecast-none"]')).toContain(
-			'No story done in the window has a forecast. The planner sets one when it plans a story, or set one here:'
+			'No story done in the window has a forecast. The planner sets one when it plans a story; set one on an open story here, and it counts once the story is done:'
 		);
-		// the forecast is set in the page, on the stories done in the window, not with flai edit (S-1038)
+		// the forecast is set in the page, not with flai edit, and on an open story only, since flai
+		// edits no closed item (S-1038)
 		expect(text('[data-testid="forecast-none"]')).not.toContain('flai edit');
 		const picker = document.querySelector(
 			'[data-testid="forecast-none"] [data-testid="forecast-edit"]'
 		);
 		expect(picker).not.toBeNull();
-		expect(options('forecast-story')).toEqual(['S-0001 · Story S-0001']);
+		expect(options('forecast-story')).toEqual(['S-0009 · Story S-0009']);
 		expect(text('[data-testid="planning-summary"]')).toBe(
 			'0 stories with a forecast in the window · forecast error p50 - p85 - · delivery error p50 - p85 -'
 		);
@@ -811,25 +814,24 @@ describe('the planning charts (S-0212)', () => {
 		);
 	});
 
-	it('reads the report again once a forecast is set here, and draws it (S-1038)', async () => {
-		const none = {
-			forecast: { count: 0, by_nature: {}, by_model: {} },
-			delivery: { count: 0, by_nature: {}, by_model: {} },
-			estimate: { ...spread(1, 3600), by_nature: {}, by_model: {} }
-		};
-		answered = { items: [items[0]], forecasts: none };
+	it('offers no forecast edit when no story is open', async () => {
+		answered = { items: [items[0]], forecasts: noForecasts() };
+		await open('forecast-accuracy');
+		expect(text('[data-testid="forecast-none"]')).toBe(
+			'No story done in the window has a forecast. The planner sets one when it plans a story.'
+		);
+		expect(document.querySelector('[data-testid="forecast-edit"]')).toBeNull();
+	});
+
+	it('sets a forecast on an open story through item.edit (S-1038)', async () => {
+		answered = { items: [items[0], open9()], forecasts: noForecasts() };
 		const stats = api.getMockImplementation()!;
 		const puts: unknown[] = [];
 		api.mockImplementation(async (url: string, init?: RequestInit) => {
-			if (url !== '/api/items/S-0001/edit') return stats(url, init);
-			if (init?.method !== 'PUT') return answer({ id: 'S-0001', hash: 'c'.repeat(64) });
+			if (url !== '/api/items/S-0009/edit') return stats(url, init);
+			if (init?.method !== 'PUT') return answer({ id: 'S-0009', hash: 'c'.repeat(64) });
 			puts.push(JSON.parse(String(init.body)));
-			// flai's next report holds the forecast just set
-			answered = {
-				items: [{ ...items[0], forecast_seconds: 21600, forecast_error_seconds: 3600 }],
-				forecasts: { ...none, forecast: { ...spread(1, 3600), by_nature: {}, by_model: {} } }
-			};
-			return answer({ id: 'S-0001', changed: ['forecast'] });
+			return answer({ id: 'S-0009', changed: ['forecast'] });
 		});
 		await open('forecast-accuracy');
 		const duration = document.querySelector<HTMLInputElement>('[data-testid="forecast-duration"]')!;
@@ -841,15 +843,9 @@ describe('the planning charts (S-0212)', () => {
 			.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 		await settle();
 		expect(puts).toEqual([{ hash: 'c'.repeat(64), forecast: { duration: '6h' } }]);
-		expect(asked()).toEqual([
-			'/api/stats?since=30d&type=story&bucket=day',
-			'/api/stats?since=30d&type=story&bucket=day'
-		]);
-		expect(document.querySelector('[data-testid="forecast-none"]')).toBeNull();
-		expect(points()).toEqual([
-			['forecast error', ['S-0001']],
-			['estimate error', ['S-0001']]
-		]);
+		expect(text('[data-testid="forecast-saved"]')).toBe("S-0009's forecast is 6h.");
+		// the chart draws done stories only, so the report is not read again
+		expect(asked()).toEqual(['/api/stats?since=30d&type=story&bucket=day']);
 	});
 
 	it('says the flai on the host is older when it sends no forecast errors', async () => {

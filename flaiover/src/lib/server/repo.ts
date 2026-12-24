@@ -1141,7 +1141,9 @@ export class Repo extends EventEmitter {
 	 * branch's commits are not announced as changes.
 	 */
 	async designProposals(): Promise<DesignProposal[]> {
-		return this.ask<DesignProposal[]>('design.proposals');
+		return newerFlai('list the design proposals', 'design.proposals', () =>
+			this.ask<DesignProposal[]>('design.proposals')
+		);
 	}
 
 	/**

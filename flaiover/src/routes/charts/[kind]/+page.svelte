@@ -22,7 +22,6 @@
 		codWeekRows,
 		completedIn,
 		controls,
-		doneIn,
 		driftedIn,
 		errorFacets,
 		forecastRows,
@@ -146,15 +145,21 @@
 				(r) => r.forecast_seconds !== undefined || r.delivery_error_seconds !== undefined
 			)
 	);
-	/** The stories done in the window, which a forecast can be set on where none is (S-1038). */
+	/**
+	 * The open stories, which a forecast can be set on where none done in the window has one (S-1038):
+	 * flai edits no closed item, so a forecast is set before a story is done and counts once it is.
+	 * The report's items are every item of its type, open ones too.
+	 */
 	const unforecast = $derived(
-		report && forecastKind && !forecastSet
-			? doneIn(report).map((i) => ({ id: i.id, title: i.title }))
+		report && report.type === 'story' && forecastKind && !forecastSet
+			? report.items
+					.filter((i) => i.status !== 'done' && i.status !== 'cancelled')
+					.map((i) => ({ id: i.id, title: i.title }))
 			: []
 	);
 	/** What the charts say when none of those stories has a forecast, and how one is set. */
 	const forecastNone = $derived(
-		`No story done in the window has a forecast. The planner sets one when it plans a story${unforecast.length ? ', or set one here:' : '.'}`
+		`No story done in the window has a forecast. The planner sets one when it plans a story${unforecast.length ? '; set one on an open story here, and it counts once the story is done:' : '.'}`
 	);
 	/** flai's spread of an error under the filter; under nature and model, from the rows shown. */
 	const spread = (which: 'forecast' | 'delivery', field: ErrorField): ErrorSpread | undefined =>
@@ -388,8 +393,7 @@
 		<div class="mb-2" data-testid="forecast-none">
 			<p class="text-sm text-muted">{forecastNone}</p>
 			{#if unforecast.length}
-				<!-- the report read again draws the forecast just set (S-1038) -->
-				<ForecastEdit stories={unforecast} onSaved={() => void load()} />
+				<ForecastEdit stories={unforecast} />
 			{/if}
 		</div>
 	{:else if kind === 'coordination' && report && !hasCoordination(report)}
