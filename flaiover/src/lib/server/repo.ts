@@ -2,6 +2,7 @@
 // over the channel (ADR-0029), and the container holds no file of the project (ADR-0031). The
 // shapes mirror design/system/work-hierarchy.md and repository-layout.md; flai's Go
 // implementation is the reference.
+import type { Action } from '$lib/actions';
 import type { Agent } from '$lib/agent';
 import type { CostOfDelay, Forecast } from '$lib/planning';
 import { planFrom, type FlaiPlan, type TaskPlan } from '$lib/taskplan';
@@ -59,7 +60,15 @@ export type Transition = { to: string; at: string; by: string };
 export type Block = { from: string; until?: string; reason: string };
 
 // operator is set by /api/threads: whether the operator wrote the entry rather than an agent (S-0127).
-export type ThreadEntry = { at: string; author: string; text: string; operator?: boolean };
+// actions are the steps the entry offers as buttons, each with its host action and whether it is on,
+// as threads.list serves them (ADR-0402, S-1031).
+export type ThreadEntry = {
+	at: string;
+	author: string;
+	text: string;
+	operator?: boolean;
+	actions?: Action[];
+};
 export type Thread = {
 	id: string;
 	title: string;

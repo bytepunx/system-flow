@@ -11,6 +11,8 @@
 	import { follow } from '$lib/events';
 	import { localTime } from '$lib/localtime';
 	import type { StoryActivity } from '$lib/activity';
+	import { actionsOf } from '$lib/actions';
+	import Actions from './Actions.svelte';
 
 	type Source = { path: string; heading?: string };
 	type Entry = {
@@ -21,6 +23,8 @@
 		/** A recommendation the operator confirms to make it the answer, and what it cites (ADR-0090). */
 		recommendation?: boolean;
 		source?: Source | null;
+		/** The steps the entry offers as buttons, as threads.list serves them (ADR-0402); decoded before drawing. */
+		actions?: unknown;
 	};
 	type Thread = {
 		id: string;
@@ -319,6 +323,7 @@
 			     the neutral one, so who said what reads at a glance (S-0127). -->
 			<ol class="mt-2 space-y-2">
 				{#each t.entries.slice(hidden) as e (e.at + e.author)}
+					{@const actions = actionsOf(e.actions)}
 					<li
 						class="flex flex-col text-sm {e.operator ? 'items-end' : 'items-start'}"
 						data-from={e.operator ? 'operator' : 'agent'}
@@ -340,6 +345,13 @@
 								: 'border-line bg-raised'}"
 							{@attach markdownInto(body(e), '', { story })}
 						></div>
+						<!-- The entry's actions, under its text: each a button that runs its step and follows
+						     it to its outcome, or which host action it waits for (ADR-0402, S-1032). -->
+						{#if actions.length}
+							<div class="mt-1" data-entry-actions>
+								<Actions {actions} />
+							</div>
+						{/if}
 						{#if e.source}
 							<!-- eslint-disable svelte/no-navigation-without-resolve -- the path is resolve()d; the rule does not follow the heading added to it -->
 							<p class="mt-0.5 text-xs text-muted" data-source>

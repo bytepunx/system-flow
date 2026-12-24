@@ -562,4 +562,55 @@ describe('Threads', () => {
 			);
 		});
 	});
+
+	describe("an entry's actions (S-1032)", () => {
+		// flai's Rebase and resolve as threads.list serves it: no host action gates accept.resolve.
+		const rebase = {
+			method: 'accept.resolve',
+			params: { id: 'S-0001' },
+			label: 'Rebase and resolve',
+			follow: { kind: 'resolve', story: 'S-0001' },
+			host_action: '',
+			enabled: true
+		};
+		const sentBack = {
+			...thread('S-0001 needs a rebase.'),
+			entries: [
+				{ at: '2026-09-26T07:00:00Z', author: 'agent-S-0001', text: 'A question.' },
+				{
+					at: '2026-09-26T07:05:00Z',
+					author: 'flai',
+					text: 'S-0001 needs a rebase.',
+					actions: [rebase]
+				}
+			]
+		};
+		const entries = () => [...document.querySelectorAll('article > ol > li')] as HTMLElement[];
+		const buttons = (li: HTMLElement) =>
+			[...li.querySelectorAll('[data-testid="action-button"]')] as HTMLButtonElement[];
+
+		it('draws the button under the entry that carries the action, and none under one without', async () => {
+			api.mockResolvedValue({ ok: true, json: async () => [sentBack] });
+			c = mount(Threads, { target: document.body, props: { on: 'S-0001' } });
+			await settle();
+
+			const [question, flai] = entries();
+			expect(buttons(question)).toHaveLength(0);
+			expect(question.querySelector('[data-entry-actions]')).toBeNull();
+			expect(buttons(flai).map((b) => b.textContent?.trim())).toEqual(['Rebase and resolve']);
+		});
+
+		it('draws nothing for actions that do not read as actions', async () => {
+			const malformed = {
+				...sentBack,
+				entries: [{ ...sentBack.entries[1], actions: [{ label: 'no method' }, 'text'] }]
+			};
+			api.mockResolvedValue({ ok: true, json: async () => [malformed] });
+			c = mount(Threads, { target: document.body, props: { on: 'S-0001' } });
+			await settle();
+
+			expect(document.querySelector('[data-entry-actions]')).toBeNull();
+			expect(document.querySelector('[data-testid="action-button"]')).toBeNull();
+		});
+	});
 });

@@ -7,7 +7,7 @@ import { hasDraft } from '$lib/formdraft';
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
 vi.mock('$app/paths', () => ({
-	resolve: (route: string, params: Record<string, string>) =>
+	resolve: (route: string, params: Record<string, string> = {}) =>
 		route.replace('[...path]', params.path ?? '').replace('[id]', params.id ?? '')
 }));
 vi.mock('$lib/markdown', () => ({
