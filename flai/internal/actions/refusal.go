@@ -87,8 +87,10 @@ func WithActions(err error, acts ...Action) error {
 // for the contract test that holds every action flai makes to a write the
 // dashboard may call. The actions in Examples are not repeated here.
 func RefusalExamples() []Action {
-	return []Action{
+	out := []Action{
 		MoveIntoLane("S-0001", "review"),
 		TickCriteria("S-0001", strings.Repeat("a", 64), []int{1, 3}),
 	}
+	out = append(out, commandRefusalExamples()...)
+	return append(out, settingsRefusalExamples()...)
 }
