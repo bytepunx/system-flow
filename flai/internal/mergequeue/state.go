@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/filelock"
@@ -432,12 +433,30 @@ const (
 )
 
 // Refusal is a write to the queue refused: the story it was on, a sentence
-// saying why and what to do, and, for a story not eligible, every reason it
-// is not.
+// saying why and what to do, for a story not eligible, every reason it is
+// not, and Acts, the steps the sentence names as actions the dashboard draws
+// as buttons (ADR-0402). Its JSON's actions are Actions: Acts and each
+// reason's, once each, which the host API serves with their host actions.
 type Refusal struct {
-	Story   string   `json:"story,omitempty"`
-	Text    string   `json:"text"`
-	Reasons []Reason `json:"reasons,omitempty"`
+	Story   string           `json:"story,omitempty"`
+	Text    string           `json:"text"`
+	Reasons []Reason         `json:"reasons,omitempty"`
+	Acts    []actions.Action `json:"actions,omitempty"`
+}
+
+// Actions are the steps the refusal names for the operator: its own, then
+// its reasons', each once.
+func (r *Refusal) Actions() []actions.Action {
+	return actions.Union(r.Acts, ActionsOf(r.Reasons))
+}
+
+// MarshalJSON is the refusal with Actions as its actions, so that the host
+// API, which serves the actions its data names, serves its reasons' too.
+func (r *Refusal) MarshalJSON() ([]byte, error) {
+	type plain Refusal
+	p := plain(*r)
+	p.Acts = r.Actions()
+	return json.Marshal(p)
 }
 
 // Error is the refusal's sentence, with each reason by kind.
@@ -521,13 +540,19 @@ func LaneHeldText(id string, lane workflow.Lane, heldBy string) string {
 	return fmt.Sprintf("the validating lane's pull is held (%s), so %s's acceptance in %s, which is its approval, is refused: to land it by hand, the operator moves it into the lane with flai move %s %s and accepts it there with flai accept %s; flai queue resume lets the lane pull approved stories again (ADR-0394)", held, id, lane.Approve, id, lane.State, id)
 }
 
+// LaneHeldActions are the steps LaneHeldText names for story id as actions:
+// its move into lane's state, its acceptance there, and the queue resumed.
+func LaneHeldActions(id string, lane workflow.Lane) []actions.Action {
+	return []actions.Action{actions.MoveIntoLane(id, lane.State), actions.Accept(id), actions.ResumeQueue()}
+}
+
 // AddWith is Add with what o adds: o.Verified and o.Evidence recorded with
 // the story it enqueues, once o.Vouch, when set, passes it. A story enqueued
 // already keeps what it was enqueued with first.
 func AddWith(r execx.Runner, repo *workitem.Repo, story, by string, at time.Time, o AddOptions) (Change, error) {
 	ch := Change{Action: ActionAdd, Story: story, By: by, At: at.UTC()}
 	if repo.Manifest.Acceptance.PullRequest() {
-		return ch, &Refusal{Story: story, Text: fmt.Sprintf("%s is not enqueued: %s; accept it with flai accept %s", story, OffUnderPullRequest, story)}
+		return ch, &Refusal{Story: story, Text: fmt.Sprintf("%s is not enqueued: %s; accept it with flai accept %s", story, OffUnderPullRequest, story), Acts: []actions.Action{actions.Accept(story)}}
 	}
 	it, err := repo.Get(story)
 	if err != nil {

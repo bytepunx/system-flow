@@ -18,7 +18,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
+	"github.com/bytepunx/system-flow/flai/internal/docedit"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/itemedit"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
@@ -190,6 +192,20 @@ type Reason struct {
 	// UnsettledRebaseWaits, UnsettledResolveAsked, or
 	// UnsettledResolveRunning (ADR-0401 §3).
 	Unsettled string `json:"unsettled,omitempty"`
+	// Actions are the steps Text names as actions the dashboard draws as
+	// buttons (ADR-0402): for a flai verify missing, failed, or behind the
+	// head, its close-out again; for unticked criteria, their ticking; for
+	// the kluster gate, the namespace's deploy.
+	Actions []actions.Action `json:"actions,omitempty"`
+}
+
+// ActionsOf are the actions of reasons, in order, each once.
+func ActionsOf(reasons []Reason) []actions.Action {
+	lists := make([][]actions.Action, 0, len(reasons))
+	for _, r := range reasons {
+		lists = append(lists, r.Actions)
+	}
+	return actions.Union(lists...)
 }
 
 // OffUnderPullRequest is why the queue does not run under pull-request
@@ -200,6 +216,22 @@ const OffUnderPullRequest = "the merge queue runs under local acceptance only: u
 // has lane, naming it (ADR-0394 §5).
 func NoBatchInLane(lane workflow.Lane) string {
 	return fmt.Sprintf("the workflow has the validating lane %s: flai serve pulls each approved story from %s into it, in the order they were approved, verifies it there over main, and lands it, so the merge queue builds no batch, and the merge-queue host action, merge_queue.batch_max, and merge_queue.coalesce have no effect; approve a story in %s with flai queue add (ADR-0394 §5)", lane.State, lane.Approve, lane.Approve)
+}
+
+// NoBatchActions are the approvals NoBatchInLane names as actions, for q, a
+// queue with the validating lane: the enqueue of each story eligible and not
+// approved yet; none without the lane.
+func NoBatchActions(q Queue) []actions.Action {
+	if q.Lane == "" {
+		return nil
+	}
+	var out []actions.Action
+	for _, e := range q.Eligible {
+		if !e.Enqueued {
+			out = append(out, actions.Enqueue(e.Story))
+		}
+	}
+	return out
 }
 
 // Batches reports whether the merge queue can batch for a project, as flai
@@ -742,13 +774,13 @@ func (g gitState) verified(story string, last lastVerify, n need) (string, *Reas
 		case rep.Running != nil:
 			return "", runningReason(story, last, head)
 		case !last.ok:
-			return "", &Reason{Kind: KindVerifyMissing, Text: fmt.Sprintf("%s has no flai verify result: run flai verify %s at the head of its branch", story, story)}
+			return "", &Reason{Kind: KindVerifyMissing, Text: fmt.Sprintf("%s has no flai verify result: run flai verify %s at the head of its branch", story, story), Actions: closeOut(story)}
 		case len(notRun) > 0:
 			return "", &Reason{Kind: KindVerifySuites, Text: verify.SuitesNotRunText(story, notRun)}
 		case rep.Moved:
-			return "", &Reason{Kind: KindVerifyFailed, Text: fmt.Sprintf("the last flai verify of %s failed%s, at %s, before the head of %s moved to %s: close it out again at the head, with the MCP tool verify or flai verify %s --job", story, stoppedAt(rep), short(rep.Commit), branch, short(head), story)}
+			return "", &Reason{Kind: KindVerifyFailed, Text: fmt.Sprintf("the last flai verify of %s failed%s, at %s, before the head of %s moved to %s: close it out again at the head, with the MCP tool verify or flai verify %s --job", story, stoppedAt(rep), short(rep.Commit), branch, short(head), story), Actions: closeOut(story)}
 		}
-		return "", &Reason{Kind: KindVerifyFailed, Text: fmt.Sprintf("the last flai verify of %s failed%s, at %s: fix it and run flai verify %s again", story, stoppedAt(rep), short(rep.Commit), story)}
+		return "", &Reason{Kind: KindVerifyFailed, Text: fmt.Sprintf("the last flai verify of %s failed%s, at %s: fix it and run flai verify %s again", story, stoppedAt(rep), short(rep.Commit), story), Actions: closeOut(story)}
 	}
 	if !read {
 		return "", g.unread(story, "to check that flai verify passed there")
@@ -757,12 +789,18 @@ func (g gitState) verified(story string, last lastVerify, n need) (string, *Reas
 		if rep.Running != nil {
 			return head, runningReason(story, last, head)
 		}
-		return head, &Reason{Kind: KindVerifyStale, Text: fmt.Sprintf("the last flai verify of %s passed at %s, but the head of %s is %s: run flai verify %s again at the head", story, short(rep.Commit), branch, short(head), story)}
+		return head, &Reason{Kind: KindVerifyStale, Text: fmt.Sprintf("the last flai verify of %s passed at %s, but the head of %s is %s: run flai verify %s again at the head", story, short(rep.Commit), branch, short(head), story), Actions: closeOut(story)}
 	}
 	if len(notRun) > 0 {
 		return head, &Reason{Kind: KindVerifySuites, Text: verify.SuitesNotRunText(story, notRun)}
 	}
 	return head, nil
+}
+
+// closeOut is the action of a reason that asks for story's flai verify again
+// at the head of its branch: its close-out in its worktree.
+func closeOut(story string) []actions.Action {
+	return []actions.Action{actions.CloseOut(story)}
 }
 
 // unread is the reason KindBranchUnread of story, whose branch's head g did
@@ -815,7 +853,8 @@ func runningReason(story string, last lastVerify, head string) *Reason {
 }
 
 // unticked is the reason naming its unticked acceptance criteria, or nil
-// when every one is ticked.
+// when every one is ticked, with their ticking as its action while its file
+// can be read for the hash item.criteria checks.
 func unticked(it *workitem.Item) *Reason {
 	var ns []int
 	var names []string
@@ -832,7 +871,11 @@ func unticked(it *workitem.Item) *Reason {
 	if len(ns) > 1 {
 		what = "criteria " + strings.Join(names, ", ") + " are"
 	}
-	return &Reason{Kind: KindCriteriaUnticked, Criteria: ns, Text: fmt.Sprintf("acceptance %s unticked on %s: tick each one verified with flai criteria tick %s <n>", what, it.ID, it.ID)}
+	reason := &Reason{Kind: KindCriteriaUnticked, Criteria: ns, Text: fmt.Sprintf("acceptance %s unticked on %s: tick each one verified with flai criteria tick %s <n>", what, it.ID, it.ID)}
+	if data, err := os.ReadFile(it.Path); err == nil {
+		reason.Actions = []actions.Action{actions.TickCriteria(it.ID, docedit.Hash(string(data)), ns)}
+	}
+	return reason
 }
 
 // openThreads is the reason naming the threads not resolved on story or one
@@ -987,7 +1030,7 @@ func klusterHolds(r execx.Runner, repo *workitem.Repo, act Actions, story, head 
 	if act.Checks {
 		what = "its namespace's deploy and the checks run against it passed"
 	}
-	return &Reason{Kind: KindKluster, Text: fmt.Sprintf("%s: while the kluster host action is on, the queue batches %s only once %s at the head of its branch (ADR-0254 §5a); fix what failed and move it to %s again so that flai serve deploys it there, or deploy it with flai kluster deploy %s in a shell on the host", why, story, what, reviewIn(repo.Flow()), story)}
+	return &Reason{Kind: KindKluster, Text: fmt.Sprintf("%s: while the kluster host action is on, the queue batches %s only once %s at the head of its branch (ADR-0254 §5a); fix what failed and move it to %s again so that flai serve deploys it there, or deploy it with flai kluster deploy %s in a shell on the host", why, story, what, reviewIn(repo.Flow()), story), Actions: []actions.Action{actions.Deploy(story)}}
 }
 
 // changesWorkflowFile is the reason naming the project's workflow file when

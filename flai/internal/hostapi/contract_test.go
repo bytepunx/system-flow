@@ -131,6 +131,8 @@ func TestEveryActionFlaiMakesNamesAWriteTheDashboardMayCall(t *testing.T) {
 		"plan.run":          ActionPlan,
 		"analyze.run":       ActionAnalyze,
 		"orchestrate.start": ActionOrchestrate,
+		"item.move":         "",
+		"item.criteria":     "",
 	}
 	p := withDocs(t)
 	offered := Methods("test", nil)

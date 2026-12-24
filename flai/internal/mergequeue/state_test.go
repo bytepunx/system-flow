@@ -14,8 +14,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/release"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -350,6 +352,73 @@ func TestARefusalNamesEachReason(t *testing.T) {
 	}
 	if got := (&Refusal{Text: "nothing to remove"}).Error(); got != "nothing to remove" {
 		t.Errorf("refusal %q", got)
+	}
+}
+
+// ADR-0402: a refusal's actions are its own, then its reasons', each once,
+// and its JSON names them all as actions, which the host API serves; its
+// words are as they were.
+func TestARefusalCarriesItsActionsAndItsReasons(t *testing.T) {
+	r := &Refusal{Story: "S-0002", Text: "S-0002 is not enqueued", Acts: []actions.Action{actions.Accept("S-0002")}, Reasons: []Reason{
+		{Kind: KindVerifyMissing, Text: "no verify", Actions: []actions.Action{actions.CloseOut("S-0002")}},
+		{Kind: KindVerifyStale, Text: "stale", Actions: []actions.Action{actions.CloseOut("S-0002")}},
+		{Kind: KindKluster, Text: "not deployed", Actions: []actions.Action{actions.Deploy("S-0002")}},
+	}}
+	want := []actions.Action{actions.Accept("S-0002"), actions.CloseOut("S-0002"), actions.Deploy("S-0002")}
+	if got := r.Actions(); !reflect.DeepEqual(got, want) {
+		t.Errorf("actions %+v, want %+v", got, want)
+	}
+	if got := r.Error(); got != "S-0002 is not enqueued: verify_missing: no verify; verify_stale: stale; kluster: not deployed" {
+		t.Errorf("refusal %q", got)
+	}
+	raw, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var data struct {
+		Actions []actions.Action `json:"actions"`
+	}
+	if err := json.Unmarshal(raw, &data); err != nil || len(data.Actions) != 3 || data.Actions[0].Method != "accept.run" || data.Actions[1].Method != "verify.run" || data.Actions[2].Method != "kluster.deploy" {
+		t.Errorf("the refusal's JSON names actions %+v (%v), want accept.run, verify.run, kluster.deploy: %s", data.Actions, err, raw)
+	}
+	if raw, _ := json.Marshal(&Refusal{Text: "nothing to remove"}); strings.Contains(string(raw), "actions") {
+		t.Errorf("a refusal with no actions names none: %s", raw)
+	}
+}
+
+// B95: under pull-request acceptance an enqueue is refused with the story's
+// acceptance as its action.
+func TestUnderPullRequestAcceptanceTheEnqueueOffersTheAcceptance(t *testing.T) {
+	repo := project(t, "pull-request")
+	var refused *Refusal
+	_, err := Add(scriptedGit{}, repo, "S-0001", "alex", t1)
+	if !errors.As(err, &refused) || !strings.HasSuffix(refused.Text, "accept it with flai accept S-0001") {
+		t.Fatalf("enqueue under pull-request acceptance: %v; want it refused", err)
+	}
+	if got := refused.Actions(); !reflect.DeepEqual(got, []actions.Action{actions.Accept("S-0001")}) {
+		t.Errorf("the refusal carries %+v, want accept.run of S-0001", got)
+	}
+}
+
+// B2: the steps LaneHeldText names are the story's move into the lane, its
+// acceptance there, and the queue resumed.
+func TestTheLaneHeldOffersTheMoveTheAcceptanceAndTheResume(t *testing.T) {
+	lane := workflow.Lane{State: "validating", Approve: "review"}
+	got := LaneHeldActions("S-0003", lane)
+	if len(got) != 3 {
+		t.Fatalf("actions %+v, want three", got)
+	}
+	if a := got[0]; a.Method != "item.move" || a.Params["id"] != "S-0003" || a.Params["to"] != "validating" || a.Follow.Kind != actions.FollowLane {
+		t.Errorf("the move %+v, want item.move of S-0003 to validating, followed in the lane", a)
+	}
+	if !reflect.DeepEqual(got[1], actions.Accept("S-0003")) || !reflect.DeepEqual(got[2], actions.ResumeQueue()) {
+		t.Errorf("then %+v, want accept.run of S-0003 and queue.hold held false", got[1:])
+	}
+	text := LaneHeldText("S-0003", lane, "")
+	for _, w := range []string{"flai move S-0003 validating", "flai accept S-0003", "flai queue resume"} {
+		if !strings.Contains(text, w) {
+			t.Errorf("the words %q no longer say %q", text, w)
+		}
 	}
 }
 

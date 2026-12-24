@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/conflictmark"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
@@ -41,6 +42,14 @@ type Acceptance struct {
 	Merged   bool     `json:"merged"`
 	Archived int      `json:"archived"`
 	Blockers []string `json:"blockers,omitempty"` // what would stop acceptance before it changes anything
+	// Actions are the steps the blockers name that the dashboard can take
+	// as buttons (ADR-0402), each once: the acceptance through the host for
+	// a blocker that asks for a shell, the close-out and the enqueue for
+	// queue_tiers, the deploy for kluster, and what the merge queue's
+	// refusals name. A step only a shell takes, such as
+	// --without-queue-tiers or --without-kluster, has none (ADR-0221,
+	// ADR-0385 § 4).
+	Actions []actions.Action `json:"actions,omitempty"`
 	// CommitOnly says the item is done and archived but its acceptance
 	// commit is missing: only the commit and the notices are left (I-0100).
 	CommitOnly bool `json:"commit_only,omitempty"`
@@ -423,9 +432,11 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 		}
 		if _, err := r.Run(repo.MainRoot, "git", "var", "GIT_COMMITTER_IDENT"); err != nil {
 			res.Blockers = append(res.Blockers, "git has no committer identity here; set user.name and user.email (git config), or restart the dashboard with flai dashboard so it passes yours into the container")
+			res.addActions(actions.Accept(it.ID))
 		}
 	} else if _, err := os.Stat(filepath.Join(repo.MainRoot, ".git")); err == nil {
 		res.Blockers = append(res.Blockers, "this is a git repository but git cannot be run here; accept from a shell with flai accept "+it.ID)
+		res.addActions(actions.Accept(it.ID))
 	}
 	if res.CommitOnly {
 		// The merge, the transition, and the archive are behind it, so
@@ -479,6 +490,7 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 			if _, err := r.Run(wt, "git", "rev-parse", "--git-dir"); err != nil {
 				log.Warn("story worktree cannot be opened by git", "component", "git", "worktree", rel(repo.MainRoot, wt), "err", err)
 				res.Blockers = append(res.Blockers, fmt.Sprintf("git cannot open the story worktree %s from here: the paths git keeps for it do not exist in this environment, which happens when the dashboard sees the repository at a different path than the host does. Accept from a shell on the host with flai accept %s, or stop the dashboard and start it with flai dashboard, which mounts the repository at its host path", rel(repo.MainRoot, wt), it.ID))
+				res.addActions(actions.Accept(it.ID))
 			} else if dirty, err := repo.Uncommitted(it.ID); err == nil && len(dirty) > 0 {
 				res.WorktreeUncommitted = dirty
 				res.Blockers = append(res.Blockers, repo.UncommittedRule(it.ID, dirty, "accepting"))
@@ -697,6 +709,7 @@ func queueTiersGate(repo *workitem.Repo, it *workitem.Item, res *Acceptance, opt
 	b := QueueTiersBlocker(it.ID, res.QueueTiersWhy)
 	res.QueueTiersBlocker = &b
 	res.Blockers = append(res.Blockers, b.Message)
+	res.addActions(QueueTiersActions(it.ID)...)
 }
 
 // queueTiersNotRun is verify.QueueTiersNotRunOf for the suites need names and
@@ -810,6 +823,13 @@ func verifyRunningWhy(id string, last lastVerify) string {
 // the reason why gives, naming the ways out (ADR-0221).
 func QueueTiersBlocker(id, why string) Blocker {
 	return Blocker{Code: BlockQueueTiers, Message: fmt.Sprintf("%s's tiers marked queue have not run at its head: %s; while the merge queue batches, a hand acceptance waits for them: run flai verify %s --all, which reuses the tiers its last run passed at the same patch, enqueue it with flai queue add %s, or, as the operator in a shell, accept it with flai accept %s --without-queue-tiers (ADR-0221)", id, why, id, id, id)}
+}
+
+// QueueTiersActions are the steps QueueTiersBlocker names for story id that
+// the dashboard can take: its close-out and its enqueue. The acceptance
+// --without-queue-tiers stays in a shell (ADR-0221).
+func QueueTiersActions(id string) []actions.Action {
+	return []actions.Action{actions.CloseOut(id), actions.Enqueue(id)}
 }
 
 // verifyBehindMainGate sets on res the tiers story it's last passing flai verify
@@ -932,6 +952,7 @@ func klusterGate(r execx.Runner, repo *workitem.Repo, it *workitem.Item, res *Ac
 	}
 	b := KlusterBlocker(it.ID, res.KlusterWhy)
 	res.KlusterBlocker = &b
+	res.addActions(KlusterActions(it.ID)...)
 	if opts.Orchestrator {
 		res.OrchestratorBlockers = append(res.OrchestratorBlockers, b)
 		return
@@ -964,6 +985,19 @@ func klusterHeld(r execx.Runner, repo *workitem.Repo, id string, checksOn bool) 
 // action is on, for the reason why gives, naming the ways out (ADR-0254 §5a).
 func KlusterBlocker(id, why string) Blocker {
 	return Blocker{Code: BlockKluster, Message: fmt.Sprintf("the kluster host action is on, so %s is accepted only once its namespace was deployed at its head and, while the checks host action is on, the checks run against it passed there: %s; wait for flai serve to deploy it and run its checks, which flai kluster status shows, deploy it with flai kluster deploy %s in a shell on the host, or, as the operator in a shell, accept it with flai accept %s --without-kluster (ADR-0254)", id, why, id, id)}
+}
+
+// KlusterActions are the steps KlusterBlocker names for story id that the
+// dashboard can take: its namespace's deploy. flai kluster status is a read,
+// which the deploy's follow shows, and the acceptance --without-kluster
+// stays in a shell (ADR-0385 § 4).
+func KlusterActions(id string) []actions.Action {
+	return []actions.Action{actions.Deploy(id)}
+}
+
+// addActions adds acts to the acceptance's actions, each once.
+func (a *Acceptance) addActions(acts ...actions.Action) {
+	a.Actions = actions.Union(a.Actions, acts)
 }
 
 // waitChain is what story id's running job waits on, link by link (S-0923):
@@ -1083,11 +1117,12 @@ func doneBy(w workflow.Workflow, it *workitem.Item) string {
 // sets res.Verified to the story's rebased head in the batch, the commit the
 // batch verified (ADR-0176).
 func batchLanding(r execx.Runner, repo *workitem.Repo, id string, res *Acceptance) []string {
-	head, reasons, err := mergequeue.Landable(r, repo, id, res.Batch)
+	head, reasons, acts, err := mergequeue.LandableActs(r, repo, id, res.Batch)
 	switch {
 	case err != nil:
 		return []string{fmt.Sprintf("cannot check that %s may land from merge queue batch %s: %v", id, res.Batch, err)}
 	case len(reasons) > 0:
+		res.addActions(acts...)
 		return reasons
 	case head.Rebased == "":
 		return []string{fmt.Sprintf("merge queue batch %s kept no rebased head for %s, so the commit it verified is not known; the batch must be built again from the main branch", res.Batch, id)}
@@ -1194,6 +1229,7 @@ func approvalGate(r execx.Runner, repo *workitem.Repo, it *workitem.Item, res *A
 		return
 	case q.Held:
 		res.Blockers = append(res.Blockers, mergequeue.LaneHeldText(it.ID, lane, q.HeldBy))
+		res.addActions(mergequeue.LaneHeldActions(it.ID, lane)...)
 	}
 	named := slices.ContainsFunc(res.Blockers, func(b string) bool { return strings.Contains(b, "acceptance criteri") })
 	refused, waits := q.ApprovalOf(it.ID)
@@ -1202,6 +1238,7 @@ func approvalGate(r execx.Runner, repo *workitem.Repo, it *workitem.Item, res *A
 			continue
 		}
 		res.Blockers = append(res.Blockers, reason.Text)
+		res.addActions(reason.Actions...)
 	}
 	for _, reason := range waits {
 		res.ApprovalWaits = append(res.ApprovalWaits, reason.Text)

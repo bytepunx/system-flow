@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
@@ -37,16 +38,23 @@ type Accepter func(ctx context.Context, story, by, batch string) error
 // by (mainMovedBy, ADR-0282). Git is read through r. It is an error only
 // when the queue's state or the main branch cannot be read.
 func Landable(r execx.Runner, repo *workitem.Repo, story, batch string) (Head, []string, error) {
+	head, reasons, _, err := LandableActs(r, repo, story, batch)
+	return head, reasons, err
+}
+
+// LandableActs is Landable with the steps its reasons name as actions: for
+// a queue that holds no batch, the story's acceptance by hand.
+func LandableActs(r execx.Runner, repo *workitem.Repo, story, batch string) (Head, []string, []actions.Action, error) {
 	st, err := ReadState(repo.CacheDir())
 	if err != nil {
-		return Head{}, nil, err
+		return Head{}, nil, nil, err
 	}
 	b := st.Batch
 	if b == nil {
-		return Head{}, []string{fmt.Sprintf("the merge queue holds no batch, so %s cannot land as part of merge queue batch %s; flai serve lands the stories of the batch it verified, or accept %s by hand with flai accept %s", story, batch, story, story)}, nil
+		return Head{}, []string{fmt.Sprintf("the merge queue holds no batch, so %s cannot land as part of merge queue batch %s; flai serve lands the stories of the batch it verified, or accept %s by hand with flai accept %s", story, batch, story, story)}, []actions.Action{actions.Accept(story)}, nil
 	}
 	if b.ID != batch {
-		return Head{}, []string{fmt.Sprintf("the merge queue's batch is %s, not %s, so %s cannot land as part of %s; flai serve lands the stories of the batch the queue holds", b.ID, batch, story, batch)}, nil
+		return Head{}, []string{fmt.Sprintf("the merge queue's batch is %s, not %s, so %s cannot land as part of %s; flai serve lands the stories of the batch the queue holds", b.ID, batch, story, batch)}, nil, nil
 	}
 	head, hasHead := b.HeadOf(story)
 	var reasons []string
@@ -85,7 +93,7 @@ func Landable(r execx.Runner, repo *workitem.Repo, story, batch string) (Head, [
 	if l != nil && l.Head != "" {
 		main, at, err := mainHead(r, repo, fmt.Sprintf("check that %s may land from merge queue batch %s", story, b.ID))
 		if err != nil {
-			return head, reasons, err
+			return head, reasons, nil, err
 		}
 		if at != l.Head {
 			if why := mainMovedBy(r, repo, b, l.Head, at); why != "" {
@@ -93,7 +101,7 @@ func Landable(r execx.Runner, repo *workitem.Repo, story, batch string) (Head, [
 			}
 		}
 	}
-	return head, reasons, nil
+	return head, reasons, nil, nil
 }
 
 // branchMoved is why the story of head may not land when its branch is no
@@ -422,7 +430,7 @@ func Land(ctx context.Context, d Deps, accept Accepter, repo *workitem.Repo) (bo
 				return landed, fmt.Errorf("land %s from merge queue batch %s as %s: %w; and drop the batch: %w", story, batch.ID, en.By, err, derr)
 			}
 			d.Log.Warn("merge queue batch dropped; a landing failed", "component", "mergequeue", "batch", batch.ID, "story", story, "by", en.By)
-			return landed, fmt.Errorf("land %s from merge queue batch %s as %s: %w; the batch is dropped and its stories not landed are batched again from the main branch: fix what stopped the acceptance, or accept %s by hand with flai accept %s", story, batch.ID, en.By, err, story, story)
+			return landed, actions.WithActions(fmt.Errorf("land %s from merge queue batch %s as %s: %w; the batch is dropped and its stories not landed are batched again from the main branch: fix what stopped the acceptance, or accept %s by hand with flai accept %s", story, batch.ID, en.By, err, story, story), actions.Accept(story))
 		}
 		landed = true
 		_, head, err := mainHead(d.Runner, repo, fmt.Sprintf("record where landing %s from merge queue batch %s left the main branch", story, batch.ID))

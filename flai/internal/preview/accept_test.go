@@ -8,12 +8,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/forge"
@@ -257,6 +259,58 @@ func saveQueuedReport(t *testing.T, repo *workitem.Repo, id, commit string, inte
 	}
 }
 
+// hasActions reports whether got holds each of want, with its method,
+// params, label, follow, and question.
+func hasActions(got []actions.Action, want ...actions.Action) bool {
+	for _, w := range want {
+		if !slices.ContainsFunc(got, func(a actions.Action) bool { return reflect.DeepEqual(a, w) }) {
+			return false
+		}
+	}
+	return true
+}
+
+// B88: a blocker that sends the operator to a shell or to git's identity
+// carries the acceptance through the host as its action (ADR-0402): git with
+// no committer identity, and a repository git cannot be run in; their words
+// are as they were.
+func TestABlockerThatAsksForAShellCarriesTheAcceptanceThroughTheHost(t *testing.T) {
+	at := time.Date(2026, 10, 30, 3, 0, 0, 0, time.UTC)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	repo, s := forgeRepo(t, "local", at)
+	git := withGit{gitAnswers{
+		"rev-parse --is-inside-work-tree":                        "true",
+		"rev-parse --verify --quiet refs/heads/story/" + s.ID:    forgeHead,
+		"rev-parse --verify --quiet story/" + s.ID + "^{commit}": forgeHead,
+	}}
+	res, err := AcceptWith(git, repo, s, "alex", at, log, AcceptOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const identity = "git has no committer identity here; set user.name and user.email (git config), or restart the dashboard with flai dashboard so it passes yours into the container"
+	if !slices.Contains(res.Blockers, identity) || !hasActions(res.Actions, actions.Accept(s.ID)) {
+		t.Errorf("no committer identity: blockers %q, actions %+v; want the blocker and accept.run of %s", res.Blockers, res.Actions, s.ID)
+	}
+	if n := len(slices.DeleteFunc(slices.Clone(res.Actions), func(a actions.Action) bool { return a.Method != "accept.run" })); n != 1 {
+		t.Errorf("accept.run appears %d times in %+v, want once", n, res.Actions)
+	}
+
+	if err := os.Mkdir(filepath.Join(repo.MainRoot, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	res, err = AcceptWith(gitAnswers{}, repo, s, "alex", at, log, AcceptOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(res.Blockers, "this is a git repository but git cannot be run here; accept from a shell with flai accept "+s.ID) || !hasActions(res.Actions, actions.Accept(s.ID)) {
+		t.Errorf("git cannot be run: blockers %q, actions %+v; want the blocker and accept.run of %s", res.Blockers, res.Actions, s.ID)
+	}
+	raw, err := json.Marshal(res)
+	if err != nil || !strings.Contains(string(raw), `"method":"accept.run"`) {
+		t.Errorf("the preview's JSON names no accept.run: %s %v", raw, err)
+	}
+}
+
 // ADR-0221: while the merge queue batches, the preview of a hand acceptance,
 // as flai accept --dry-run prints it, lists the blocker queue_tiers for a
 // story whose last flai verify left integration to the queue at its branch's
@@ -283,10 +337,21 @@ func TestAHandAcceptanceWhileTheQueueBatchesListsTheQueueTiersBlocker(t *testing
 		!slices.Equal(res.QueueTiers, []string{"integration"}) || res.QueueTiersWhy == "" {
 		t.Errorf("the hand acceptance must list queue_tiers naming integration: %+v %q %q", res.QueueTiersBlocker, res.QueueTiers, res.Blockers)
 	}
+	// B90: the close-out and the enqueue it names are its actions; the
+	// acceptance --without-queue-tiers stays in a shell (ADR-0402, ADR-0221)
+	if !hasActions(res.Actions, actions.CloseOut(s.ID), actions.Enqueue(s.ID)) {
+		t.Errorf("queue_tiers carries actions %+v, want verify.run and queue.add of %s", res.Actions, s.ID)
+	}
+	if !reflect.DeepEqual(QueueTiersActions(s.ID), []actions.Action{actions.CloseOut(s.ID), actions.Enqueue(s.ID)}) {
+		t.Errorf("QueueTiersActions %+v, want verify.run and queue.add", QueueTiersActions(s.ID))
+	}
 
 	res, err = AcceptWith(git, repo, s, "alex", at, log, AcceptOptions{QueueBatches: true, WithoutQueueTiers: true})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if hasActions(res.Actions, actions.Enqueue(s.ID)) {
+		t.Errorf("--without-queue-tiers carries the enqueue: %+v", res.Actions)
 	}
 	if res.QueueTiersBlocker != nil || !slices.Equal(res.QueueTiers, []string{"integration"}) || slices.ContainsFunc(res.Blockers, func(b string) bool { return strings.HasPrefix(b, want) }) {
 		t.Errorf("--without-queue-tiers names the tiers and lists no blocker: %+v %q %q", res.QueueTiersBlocker, res.QueueTiers, res.Blockers)
@@ -498,6 +563,16 @@ func TestTheKlusterGateHoldsEveryAcceptanceWhileTheActionIsOn(t *testing.T) {
 	res := accept(on)
 	if b := res.KlusterBlocker; !held(res) || b.Code != BlockKluster || !strings.Contains(b.Message, never) || !strings.Contains(b.Message, "flai accept "+s.ID+" --without-kluster") || slices.Contains(res.OrchestratorBlockers, *b) {
 		t.Errorf("the operator's acceptance must list kluster: %+v %q", res.KlusterBlocker, res.Blockers)
+	}
+	// B91: the deploy it names is its action; flai kluster status is a read
+	// and --without-kluster stays in a shell (ADR-0402, ADR-0385 § 4)
+	for _, a := range res.Actions {
+		if strings.HasPrefix(a.Method, "kluster.") && a.Method != "kluster.deploy" {
+			t.Errorf("kluster carries %s, a read or another write than the deploy", a.Method)
+		}
+	}
+	if !hasActions(res.Actions, actions.Deploy(s.ID)) {
+		t.Errorf("kluster carries actions %+v, want kluster.deploy of %s", res.Actions, s.ID)
 	}
 	res = accept(AcceptOptions{KlusterOn: true, ChecksOn: true, Orchestrator: true})
 	if b := res.KlusterBlocker; !held(res) || !slices.Contains(res.OrchestratorBlockers, *b) {

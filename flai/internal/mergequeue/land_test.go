@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
@@ -447,6 +448,11 @@ func TestALandingThatFailsDropsTheBatch(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "merge stopped") || !strings.Contains(err.Error(), "flai accept "+a) {
 		t.Errorf("error %v, want the acceptance's, saying what to do", err)
 	}
+	// B96: the acceptance by hand it names is its action (ADR-0402)
+	var act interface{ Actions() []actions.Action }
+	if !errors.As(err, &act) || !reflect.DeepEqual(act.Actions(), []actions.Action{actions.Accept(a)}) {
+		t.Errorf("error %v carries no accept.run of %s", err, a)
+	}
 	st, rerr := ReadState(repo.CacheDir())
 	if rerr != nil {
 		t.Fatal(rerr)
@@ -554,6 +560,10 @@ func TestLandableAnswersTheRebasedHeadOrEveryReason(t *testing.T) {
 	}
 	_, reasons = landable(a, bt.ID)
 	says("no batch", reasons, "no batch", "flai accept "+a)
+	// B96: the acceptance by hand it names is its action (ADR-0402)
+	if _, again, acts, err := LandableActs(execx.System{}, repo, a, bt.ID); err != nil || !slices.Equal(again, reasons) || !reflect.DeepEqual(acts, []actions.Action{actions.Accept(a)}) {
+		t.Errorf("no batch: reasons %q, actions %+v, %v; want the same reason and accept.run of %s", again, acts, err, a)
+	}
 }
 
 // S-0400 criterion 1: flai accept --batch's record of a landing takes the

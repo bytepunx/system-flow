@@ -5,13 +5,16 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
+	"github.com/bytepunx/system-flow/flai/internal/docedit"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
@@ -341,6 +344,30 @@ func TestEachOtherStoryInReviewHasEveryReasonItIsNotEligible(t *testing.T) {
 				t.Errorf("%s's reason %q does not say %q", c.story, e.Reasons[0].Text, says)
 			}
 		}
+	}
+	// each reason that asks for flai verify again carries the close-out as
+	// its action, and one that waits on a running job none (ADR-0402)
+	for _, id := range []string{missing.ID, failed.ID, stale.ID, moved.ID} {
+		if got := byID[id].Reasons[0].Actions; !reflect.DeepEqual(got, []actions.Action{actions.CloseOut(id)}) {
+			t.Errorf("%s's reason carries %+v, want its close-out", id, got)
+		}
+	}
+	for _, id := range []string{syncing.ID, first.ID, noBranch.ID, threaded.ID} {
+		if got := byID[id].Reasons[0].Actions; len(got) != 0 {
+			t.Errorf("%s's reason carries %+v, want no action", id, got)
+		}
+	}
+	data, err := os.ReadFile(unticked.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := byID[unticked.ID].Reasons[0].Actions, []actions.Action{actions.TickCriteria(unticked.ID, docedit.Hash(string(data)), []int{2, 3})}; !reflect.DeepEqual(got, want) {
+		t.Errorf("the unticked reason carries %+v, want %+v", got, want)
+	} else if a := got[0]; a.Method != "item.criteria" || a.Params["id"] != unticked.ID || !slices.Equal(a.Params["tick"].([]int), []int{2, 3}) || a.Confirm == "" {
+		t.Errorf("the ticking %+v must be item.criteria of criteria 2 and 3, asked first", a)
+	}
+	if got := ActionsOf(byID[all.ID].Reasons); len(got) != 2 || got[0].Method != "verify.run" || got[1].Method != "item.criteria" {
+		t.Errorf("the actions of %s's reasons are %+v, want its close-out and its ticking", all.ID, got)
 	}
 	if got := byID[unticked.ID].Reasons[0].Criteria; !slices.Equal(got, []int{2, 3}) {
 		t.Errorf("unticked criteria %v, want [2 3]", got)
@@ -844,6 +871,9 @@ func TestTheKlusterGateHoldsAStoryOutOfTheQueue(t *testing.T) {
 			if !strings.Contains(e.Reasons[0].Text, w) {
 				t.Errorf("%s: reason %q does not say %q", name, e.Reasons[0].Text, w)
 			}
+		}
+		if got := e.Reasons[0].Actions; !reflect.DeepEqual(got, []actions.Action{actions.Deploy(s.ID)}) {
+			t.Errorf("%s: the reason carries %+v, want the deploy of %s", name, got, s.ID)
 		}
 		if picks := pick(q, "m1", 4); len(picks) != 0 {
 			t.Errorf("%s: batch %v, want none", name, ids(picks))
@@ -1602,5 +1632,22 @@ func TestAStoryWhoseRebaseIsUnsettledIsHeldAsRebaseUnsettled(t *testing.T) {
 	passed(t, repo, g, s.ID, "bbbb")
 	if q := compute(t, g, repo); !slices.Equal(ids(q.Eligible), []string{s.ID}) {
 		t.Errorf("once its close-out passed at the head: eligible %v, ineligible %+v; want %s eligible", ids(q.Eligible), q.Ineligible, s.ID)
+	}
+}
+
+// B100: with the validating lane, the approvals NoBatchInLane names are the
+// enqueue of each eligible story not approved yet; without it, none.
+func TestNoBatchInLaneOffersTheApprovalOfEachEligibleStory(t *testing.T) {
+	q := Queue{Lane: "validating", Eligible: []Entry{{Story: "S-0001"}, {Story: "S-0002", Enqueued: true}, {Story: "S-0003"}}}
+	want := []actions.Action{actions.Enqueue("S-0001"), actions.Enqueue("S-0003")}
+	if got := NoBatchActions(q); !reflect.DeepEqual(got, want) {
+		t.Errorf("actions %+v, want %+v", got, want)
+	}
+	q.Lane = ""
+	if got := NoBatchActions(q); len(got) != 0 {
+		t.Errorf("without the lane: actions %+v, want none", got)
+	}
+	if text := NoBatchInLane(workflow.Lane{State: "validating", Approve: "review"}); !strings.Contains(text, "approve a story in review with flai queue add") {
+		t.Errorf("the words %q no longer name flai queue add", text)
 	}
 }
