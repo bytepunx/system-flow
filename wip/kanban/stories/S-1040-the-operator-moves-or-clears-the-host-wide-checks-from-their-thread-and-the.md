@@ -3,12 +3,15 @@ id: S-1040
 type: story
 nature: improvement
 title: The operator moves or clears the host-wide checks from their thread and the settings page, through host API methods, in place of flai serve checks move and clear
-status: backlog
+status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:59:17Z
-updated: 2026-12-24T16:26:13Z
-transitions: []
+updated: 2026-12-24T16:28:15Z
+transitions:
+  - to: ready
+    at: 2026-12-24T16:28:15Z
+    by: alex
 tags: [cli, dashboard]
 topics: [dashboard, manifest]
 touches: [flai/internal/hostapi/checks_state.go, flai/internal/hostapi/checks_state_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, design/system/flai-cli.md, flai/internal/serve/checks_thread.go, flai/internal/serve/checks_thread_test.go, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flai/cmd/serve_checks.go, docs/operators/index.md, docs/users/flai-reference.md, design/issues/I-0487-upgrading-a-project-s-template-and-migrating-its-files-are-run-only-in-a-shell.md, design/issues/summary.md]

@@ -4,10 +4,10 @@ title: T-4501 of S-1058 changed paths S-1029's claim covers
 from: S-1058
 to: S-1029
 about: [design/system/flaiover-dashboard.md, docs/operators/index.md]
-status: open
-participants: [agent-S-1058]
+status: closed
+participants: [agent-S-1058, alex]
 created: 2026-12-24T06:33:16Z
-updated: 2026-12-24T16:24:00Z
+updated: 2026-12-24T16:28:22Z
 ---
 
 # MS-0820 T-4501 of S-1058 changed paths S-1029's claim covers
@@ -35,3 +35,6 @@ T-4503, Settle a Place for each new inventory row, and for A19 and B76, with the
 T-4504 of S-1058 changed paths S-1029's claim covers.
 
 T-4504, Add each new row kept in a shell or left a gap to the operators guide's shell list, and record an issue for each step no Place fits, committed fd9db1f on story/S-1058, `docs: [S-1058] the operators guide's shell list names docker start and the four steps I-0532–I-0535 record, and the inventory links each issue`, changing `design/system/flaiover-dashboard.md`, `docs/operators/index.md`. It reaches the main branch when S-1058 is accepted; `git show fd9db1f` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2026-12-24T16:28:22Z alex
+Closed: S-1058 was accepted

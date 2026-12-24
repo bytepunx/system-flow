@@ -3,12 +3,15 @@ id: S-1039
 type: story
 nature: improvement
 title: The operator clears a budget or login hold from its thread and the budget banner, through a host API method, in place of flai serve budget clear
-status: backlog
+status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:58:44Z
-updated: 2026-12-24T16:26:13Z
-transitions: []
+updated: 2026-12-24T16:28:13Z
+transitions:
+  - to: ready
+    at: 2026-12-24T16:28:13Z
+    by: alex
 tags: [cli, dashboard]
 topics: [dashboard, agents]
 touches: [flai/internal/hostapi/budget.go, flai/internal/hostapi/budget_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/budget_thread.go, flai/internal/serve/budget_thread_test.go, flai/internal/serve/budget.go, flai/internal/serve/budget_test.go, flai/internal/serve/start_test.go, flai/internal/serve/plan_test.go, flai/cmd/serve_budget.go, flaiover/src/lib/components/BudgetBanner.svelte, flaiover/src/lib/components/BudgetBanner.svelte.test.ts, docs/operators/index.md, docs/users/flai-reference.md, docs/users/flaiover.md, docs/users/flai.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/system/strategic-agents.md, design/issues/I-0483-a-budget-or-login-hold-is-cleared-early-only-in-a-shell-with-flai-serve-budget.md, design/issues/summary.md]

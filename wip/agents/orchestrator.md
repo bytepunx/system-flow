@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2589.3585
-accrued_seconds: 1640354
-tasks_completed: 6182
-last_run: 2026-12-24T16:25:48Z
+accrued_cost: 2589.7876
+accrued_seconds: 1640471
+tasks_completed: 6186
+last_run: 2026-12-24T16:27:49Z
 ---
 
 # Orchestrator activity
@@ -43315,6 +43315,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Summary: TH-1624: answered the operator's question. S-1033's criteria are ticked, but at the unchanged head 5fe5c86 criterion 5 is still only partly met (checksAt has no settings.check; klusterSkip's actions reach no thread, I-0531). Left S-1033 in review and gave the operator three options: send it back, reword the criterion, or waive the gap.
 - Items: S-1033
 - Seconds: 24
+- Cost: 0.0000 USD
+
+### 2026-12-24T16:26:39Z
+
+- Summary: Resolved TH-1624 after the operator accepted S-1033. Published under the threshold policy (2 pending, threshold 1; value 0 of 1000): flai 1.136.0→1.136.1 (S-1033, patch), flaiover 0.77.4→0.78.0 (S-1032, minor). Tags flai/v1.136.1 and flaiover/v0.78.0 pushed.
+- Items: S-1032, S-1033
+- Seconds: 51
+- Cost: 0.0924 USD, estimated
+
+### 2026-12-24T16:27:06Z
+
+- Summary: I published a release with S-1032 and S-1033, and closed TH-1624 after you accepted S-1033.
+- Items: none
+- Seconds: 27
+- Cost: 0.1684 USD, estimated
+
+### 2026-12-24T16:27:27Z
+
+- Summary: S-1058 in review: last flai verify passed at its branch head fa7fde7; alex already approved it into the merge queue (2026-12-24T16:27Z), which the validating lane lands, so no queue_add or accept from me (wsjf, value 75 USD/week over 1h).
+- Items: S-1058
+- Seconds: 17
+- Cost: 0.1683 USD, estimated
+
+### 2026-12-24T16:27:49Z
+
+- Summary: Release check after S-1033's release-due event: not publishing. Policy threshold, count 0 of 1, value 0 of 1000 USD, nothing pending; an earlier publish already released S-1033.
+- Items: S-1033
+- Seconds: 22
 - Cost: 0.0000 USD
 
 ## Refusals

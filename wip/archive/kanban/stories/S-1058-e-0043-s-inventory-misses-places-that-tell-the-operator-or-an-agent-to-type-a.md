@@ -3,11 +3,11 @@ id: S-1058
 type: story
 nature: remediation
 title: E-0043's inventory misses places that tell the operator or an agent to type a command
-status: review
+status: done
 parent: E-0043
 owner: alex
 created: 2026-12-24T04:21:23Z
-updated: 2026-12-24T16:25:45Z
+updated: 2026-12-24T16:28:22Z
 transitions:
   - to: ready
     at: 2026-12-24T04:26:26Z
@@ -18,6 +18,12 @@ transitions:
   - to: review
     at: 2026-12-24T16:25:45Z
     by: agent-S-1058
+  - to: validate
+    at: 2026-12-24T16:27:39Z
+    by: flai
+  - to: done
+    at: 2026-12-24T16:28:22Z
+    by: alex
 blocked:
   - from: 2026-12-24T06:35:20Z
     until: 2026-12-24T07:11:40Z
@@ -73,15 +79,15 @@ usage:
           cache_write: 276704
           cost: 4.0265
     - kind: orchestrator
-      seconds: 206
+      seconds: 223
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 68
-          output: 555
-          cache_read: 2252806
-          cache_write: 257069
-          cost: 0.9506
+          input: 80
+          output: 631
+          cache_read: 2633497
+          cache_write: 319833
+          cost: 1.1189
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m
@@ -146,3 +152,4 @@ Figures:
 
 - Forecast 1h, raised from `flai forecast`'s 19m. That rate is the median of 32 small remediation stories, and the size counts two criteria and four touches. The sweep is not small: I-0524 names `flai/cmd`, `serve`, `hostapi`, `mergequeue`, `kluster`, `mcpserver`, and nine more packages it did not reach, and about 30 files its partial sweep found. A grep finds a command named in strings in about 50 non-test files of `flai/cmd`, 26 of `serve`, and 14 of `mcpserver`, most of them help text for table D. S-1030 took 30m of agent time for 191 rows and an ADR. Delivery moved by the same 41m.
 - Cost of delay 75 USD a week, as `flai cod` gives from flai's input: 30m lost per 168h cycle at 150 USD an hour. No reason to adjust it.
+- 2026-12-24T16:27:39Z: moved to validate: approved by alex at 2026-12-24T16:27:01Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

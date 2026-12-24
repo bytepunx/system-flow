@@ -3,12 +3,15 @@ id: S-1042
 type: story
 nature: improvement
 title: The operator pushes a story's branch to the forge from its thread and its review page, through a host API method, in place of flai forge push
-status: backlog
+status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:00:26Z
-updated: 2026-12-24T16:26:13Z
-transitions: []
+updated: 2026-12-24T16:28:18Z
+transitions:
+  - to: ready
+    at: 2026-12-24T16:28:18Z
+    by: alex
 tags: [cli, dashboard]
 topics: [dashboard, acceptance]
 touches: [flai/internal/hostapi/forge_push.go, flai/internal/hostapi/forge_push_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flaiover/src/lib/components/ForgeStatus.svelte, flaiover/src/lib/components/ForgeStatus.svelte.test.ts, docs/users/flai-reference.md, docs/users/flaiover.md, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, design/components/flaiover/src/lib/components/ForgeStatus.examples.json, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, "flaiover/src/routes/api/items/[id]/forge/+server.ts", flai/cmd/forge.go, design/system/flaiover-dashboard.md]

@@ -4,10 +4,10 @@ title: "Where each new row of E-0043's inventory lands (A33–A38, B101–B166, 
 anchor:
   path: wip/kanban/stories/S-1058-e-0043-s-inventory-misses-places-that-tell-the-operator-or-an-agent-to-type-a.md
   item: S-1058
-status: answered
+status: resolved
 participants: [agent-S-1058, orchestrator, alex]
 created: 2026-12-24T06:35:02Z
-updated: 2026-12-24T16:22:45Z
+updated: 2026-12-24T16:26:54Z
 ---
 
 # TH-1620 Where each new row of E-0043's inventory lands (A33–A38, B101–B166, C60–C64, and A19, B76)
@@ -87,3 +87,6 @@ Source: design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-da
 Confirmed the recommendation of 2026-12-24T06:36:27Z orchestrator.
 
 Source: design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md § 4. A button whose host action is off
+
+### 2026-12-24T16:26:54Z alex
+Resolved.

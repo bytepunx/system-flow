@@ -3,12 +3,15 @@ id: S-1043
 type: story
 nature: improvement
 title: The operator opens a story's missing narrative from its thread and its item page, through a host API method, in place of flai stream open
-status: backlog
+status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:00:55Z
-updated: 2026-12-24T16:26:13Z
-transitions: []
+updated: 2026-12-24T16:28:20Z
+transitions:
+  - to: ready
+    at: 2026-12-24T16:28:20Z
+    by: alex
 tags: [cli, dashboard]
 topics: [dashboard, workflow]
 touches: [flai/internal/hostapi/writes_streams.go, flai/internal/hostapi/writes_streams_test.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", flai/cmd/stream.go, docs/operators/index.md, docs/users/flai-reference.md, docs/users/flai.md, docs/users/flaiover.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, design/issues/I-0491-the-host-s-state-is-backed-up-its-agent-credential-rotated-and-a-half-made.md, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/checks.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_describe_test.go, flai/internal/hostapi/components.go, flai/internal/hostapi/components_test.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go, flai/cmd/stream_open_test.go, flaiover/src/lib/actions.ts, flaiover/src/lib/actions.test.ts]

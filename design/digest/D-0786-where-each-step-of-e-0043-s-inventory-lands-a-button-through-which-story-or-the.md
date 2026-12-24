@@ -9,7 +9,7 @@ date: 2026-12-23
 status: absorbed
 absorbed_by: "design/system/flaiover-dashboard.md#actions-a-message-carries-e-0043"
 asked_again: []
-cited: [S-1058, T-4503, TH-1606, TH-1607, TH-1608, TH-1609, TH-1612, TH-1616]
+cited: [S-1058, T-4503, TH-1606, TH-1607, TH-1608, TH-1609, TH-1612, TH-1616, TH-1620]
 ---
 
 # D-0786 Where each step of E-0043's inventory lands: a button through which story, or the shell: Recommended: all as recommended, with one point added to group 6

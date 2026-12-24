@@ -9,7 +9,7 @@ date: 2026-12-09
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-1032, T-4386]
 ---
 
 # D-0731 A flai serve event the browser must hear needs its own hop in flaiover's Repo, flaiover/src/lib/server/repo.ts, which re-emits only the event kinds it names
