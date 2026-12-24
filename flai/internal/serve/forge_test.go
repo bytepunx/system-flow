@@ -14,8 +14,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/forge"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
+	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -388,7 +390,7 @@ func TestNothingIsPushedUnderLocalAcceptanceOrWithTheForgeHostActionOff(t *testi
 		t.Fatalf("the pass ran git %d times and opened %d requests under local acceptance", git.calls, lab.forge.opens)
 	}
 	st, err := PushStory(context.Background(), ForgePush{Repo: lab.repo, Story: lab.story, Git: git, Token: ForgeToken{Read: func() (string, error) { return "t", nil }}})
-	if err != nil || st.Outcome != ForgeSkipped || !strings.Contains(st.Reason, "acceptance.mode is local") {
+	if err != nil || st.Outcome != ForgeSkipped || !strings.Contains(st.Reason, "acceptance.mode is local") || len(st.Actions) != 0 {
 		t.Fatalf("the operator's push under local acceptance: %+v, %v", st, err)
 	}
 
@@ -403,18 +405,84 @@ func TestNothingIsPushedUnderLocalAcceptanceOrWithTheForgeHostActionOff(t *testi
 		t.Error("the pass recorded a push with the host action off")
 	}
 	st, err = PushStory(context.Background(), ForgePush{Repo: lab.repo, Story: lab.story, Git: git, Token: lab.pass.token("github"), NewForge: lab.pass.o.NewForge, HostAction: lab.pass.enabled})
-	if err != nil || st.Outcome != ForgeSkipped || !strings.Contains(st.Reason, "flai serve enable forge") {
+	if err != nil || st.Outcome != ForgeSkipped || !strings.Contains(st.Reason, "**Turn on forge**") || !strings.Contains(st.Reason, "flai forge push "+lab.story) {
 		t.Fatalf("a push that asks for the host action: %+v, %v", st, err)
 	}
+	// S-1034 criteria 3 and 6: the reason carries Turn on forge, and its
+	// words give the operator no command to type for it
+	if strings.Contains(st.Reason, "flai serve enable") {
+		t.Errorf("the reason still tells the operator to type flai serve enable: %s", st.Reason)
+	}
+	forgeActsWant(t, "the host action's skip", st.Actions, actions.Action{Method: "settings.action", Params: map[string]any{"action": hostapi.ActionForge, "on": true}})
 	// the operator's word needs no host action
 	st, err = PushStory(context.Background(), ForgePush{Repo: lab.repo, Story: lab.story, Git: git, Token: lab.pass.token("github"), NewForge: lab.pass.o.NewForge})
-	if err != nil || st.Outcome != ForgePushed || st.Request != RequestOpened {
+	if err != nil || st.Outcome != ForgePushed || st.Request != RequestOpened || len(st.Actions) != 0 {
 		t.Fatalf("the operator's push with the host action off: %+v, %v", st, err)
 	}
 	lab.move(lab.story, workitem.InProgress)
 	st, err = PushStory(context.Background(), ForgePush{Repo: lab.repo, Story: lab.story, Git: git, Token: lab.pass.token("github"), NewForge: lab.pass.o.NewForge})
-	if err != nil || st.Outcome != ForgeSkipped || !strings.Contains(st.Reason, "not in review") || st.PullRequest != 1 {
+	if err != nil || st.Outcome != ForgeSkipped || !strings.Contains(st.Reason, "not in review") || st.PullRequest != 1 || len(st.Actions) != 0 {
 		t.Fatalf("a push of a story not in review: %+v, %v", st, err)
+	}
+}
+
+// forgeActsWant fails t unless got are want, by method and params, in order.
+func forgeActsWant(t *testing.T, what string, got []actions.Action, want ...actions.Action) {
+	t.Helper()
+	if len(got) != len(want) {
+		t.Fatalf("%s carries %d actions, want %d: %+v", what, len(got), len(want), got)
+	}
+	for i := range want {
+		if got[i].Method != want[i].Method || fmt.Sprint(got[i].Params) != fmt.Sprint(want[i].Params) {
+			t.Errorf("%s's action %d is %s %v, want %s %v", what, i, got[i].Method, got[i].Params, want[i].Method, want[i].Params)
+		}
+	}
+}
+
+// S-1034 criteria 3, 6, and 7: a pull request found merged while the failure
+// thread is open writes an entry on it carrying Accept, whose words name no
+// flai accept, and the thread stays open until the story leaves review; the
+// failure's own words send the operator to the review page, not to flai
+// forge status.
+func TestAMergedPullRequestCarriesAcceptOnTheOpenFailureThread(t *testing.T) {
+	git := &fakeGit{local: "b"}
+	lab := newForgeLab(t, "pull-request", git)
+	if st := lab.look(); st.Outcome != ForgePushed || st.PullRequest != 1 {
+		t.Fatalf("the first look: %+v", st)
+	}
+	lab.forge.down = errors.New("connection refused")
+	st := lab.look()
+	ths := lab.threadsOn()
+	if st.Outcome != ForgeFailed || len(ths) != 1 || !ths[0].Open() || len(st.Actions) != 0 {
+		t.Fatalf("the forge down: %+v, threads %+v", st, ths)
+	}
+	failure := ths[0].Entries()[0]
+	if strings.Contains(failure.Text, "flai forge status") || !strings.Contains(failure.Text, lab.story+"'s review page") || len(failure.Actions) != 0 {
+		t.Fatalf("the failure's words: %q, actions %+v", failure.Text, failure.Actions)
+	}
+
+	lab.forge.down = nil
+	lab.forge.setState(storygit.Branch(lab.story), forge.PullRequestMerged)
+	for look := range 2 {
+		st = lab.look()
+		if st.Outcome != ForgeMerged || !strings.Contains(st.Reason, "**Accept**") || strings.Contains(st.Reason, "flai accept") {
+			t.Fatalf("look %d after the merge: %+v", look+1, st)
+		}
+		forgeActsWant(t, "the merged state", st.Actions, actions.Action{Method: "accept.run", Params: map[string]any{"id": lab.story}})
+		ths = lab.threadsOn()
+		if len(ths) != 1 || !ths[0].Open() || len(ths[0].Entries()) != 2 || st.Thread != ths[0].ID {
+			t.Fatalf("look %d: the thread after the merge: %+v, state %+v", look+1, ths, st)
+		}
+	}
+	merged := ths[0].Entries()[1]
+	if strings.Contains(merged.Text, "flai accept") || !strings.Contains(merged.Text, "**Accept**") {
+		t.Errorf("the merge's words: %q", merged.Text)
+	}
+	forgeActsWant(t, "the merge's entry", merged.Actions, actions.Action{Method: "accept.run", Params: map[string]any{"id": lab.story}})
+
+	lab.move(lab.story, workitem.InProgress)
+	if st = lab.look(); st.Thread != "" || lab.threadsOn()[0].Open() {
+		t.Fatalf("the thread of a merged story that left review: state %+v", st)
 	}
 }
 

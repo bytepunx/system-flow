@@ -133,10 +133,11 @@ func criteriaText(criteria []Criterion) string {
 }
 
 // verifyText is the outcome of the story's last flai verify and the commit
-// it ran at, or that it has none.
+// it ran at, or that it has none and where one is run: the forge draws no
+// button, so the words name the review page's Close out again.
 func verifyText(id string, v *VerifyResult) string {
 	if v == nil {
-		return fmt.Sprintf("No `flai verify` result is stored for %s; run `flai verify %s`.", id, id)
+		return fmt.Sprintf("No close-out result is stored for %s; **Close out again** on its review page runs one.", id)
 	}
 	outcome := "Passed"
 	if !v.Passed {

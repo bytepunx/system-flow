@@ -123,12 +123,17 @@ func TestPullRequestBodyWithNoVerifyResultSaysSo(t *testing.T) {
 		t.Fatalf("PullRequestBody(): %v", err)
 	}
 	for _, want := range []string{
-		"<!-- flai:verify -->\nNo `flai verify` result is stored for S-0393; run `flai verify S-0393`.\n<!-- /flai:verify -->",
+		"<!-- flai:verify -->\nNo close-out result is stored for S-0393; **Close out again** on its review page runs one.\n<!-- /flai:verify -->",
 		"<!-- flai:criteria -->\nThe story lists no acceptance criteria.\n<!-- /flai:criteria -->",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("PullRequestBody() =\n%s\nwant it to contain\n%s", got, want)
 		}
+	}
+	// S-1034 criterion 6: the forge draws no button, so the body names the
+	// review page's Close out again and gives no command to type
+	if strings.Contains(got, "run `flai verify") {
+		t.Errorf("PullRequestBody() still tells the reader to run flai verify:\n%s", got)
 	}
 }
 

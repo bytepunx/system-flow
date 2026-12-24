@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/forge"
@@ -83,9 +84,13 @@ const (
 type ForgeState struct {
 	// Story is the story's ID.
 	Story string `json:"story"`
-	// Outcome is what the last push did, and Reason why when it failed or was skipped.
-	Outcome ForgeOutcome `json:"outcome"`
-	Reason  string       `json:"reason,omitempty"`
+	// Outcome is what the last push did, and Reason why when it failed, was
+	// skipped, or found the pull request merged; Actions are the operator's
+	// steps Reason names, as data beside its words (ADR-0402), which the
+	// thread entry flai serve writes for the outcome carries.
+	Outcome ForgeOutcome     `json:"outcome"`
+	Reason  string           `json:"reason,omitempty"`
+	Actions []actions.Action `json:"actions,omitempty"`
 	// At is when the last push ran, RFC 3339.
 	At string `json:"at"`
 	// LocalHead and RemoteHead are story/S-nnnn here and on origin as the
@@ -198,9 +203,9 @@ func PushStory(ctx context.Context, p ForgePush) (ForgeState, error) {
 	if err != nil {
 		return ForgeState{}, err
 	}
-	st.Story, st.At, st.Reason, st.Request = it.ID, p.now().UTC().Format(time.RFC3339), "", ""
-	if why := p.skip(it); why != "" {
-		st.Outcome, st.Reason = ForgeSkipped, why
+	st.Story, st.At, st.Reason, st.Actions, st.Request = it.ID, p.now().UTC().Format(time.RFC3339), "", nil, ""
+	if why, acts := p.skip(it); why != "" {
+		st.Outcome, st.Reason, st.Actions = ForgeSkipped, why, acts
 		return st, writeForgeState(p.Repo, st)
 	}
 	err = p.push(ctx, it, &st)
@@ -213,19 +218,22 @@ func PushStory(ctx context.Context, p ForgePush) (ForgeState, error) {
 	return st, err
 }
 
-// skip is why the story is not pushed, or "" when it is.
-func (p ForgePush) skip(it *workitem.Item) string {
+// skip is why the story is not pushed, or "" when it is, with the
+// operator's steps it names as actions (ADR-0402): turning on the forge host
+// action while it is off; none for the rest.
+func (p ForgePush) skip(it *workitem.Item) (string, []actions.Action) {
 	switch {
 	case !p.Repo.Manifest.Acceptance.PullRequest():
 		return fmt.Sprintf("acceptance.mode is %s, so %s is accepted on this machine and flai pushes nothing: set acceptance.mode: pull-request in system-flow.yaml to have stories in %s pushed and their pull requests opened",
-			p.Repo.Manifest.Acceptance.ModeOrDefault(), it.ID, acceptanceStates(p.Repo.Flow()))
+			p.Repo.Manifest.Acceptance.ModeOrDefault(), it.ID, acceptanceStates(p.Repo.Flow())), nil
 	case p.HostAction != nil && !p.HostAction():
-		return fmt.Sprintf("the forge host action is off for this project, so flai serve pushes nothing: turn it on with flai serve enable forge, or push one story with flai forge push %s", it.ID)
+		return fmt.Sprintf("the forge host action is off for this project, so flai serve pushes nothing: turning it on is the operator's, with **Turn on forge** or the forge toggle on the Features page, or push one story with flai forge push %s", it.ID),
+			[]actions.Action{actions.TurnOn(hostapi.ActionForge)}
 	case !p.Repo.Flow().AwaitsAcceptance(it.Type, it.Status):
 		review := acceptanceStates(p.Repo.Flow())
-		return fmt.Sprintf("%s is %s, not in %s: flai pushes a story's branch and opens its pull request once the story is in %s", it.ID, it.Status, review, review)
+		return fmt.Sprintf("%s is %s, not in %s: flai pushes a story's branch and opens its pull request once the story is in %s", it.ID, it.Status, review, review), nil
 	}
-	return ""
+	return "", nil
 }
 
 func (p ForgePush) now() time.Time {
@@ -283,8 +291,9 @@ func (p ForgePush) push(ctx context.Context, it *workitem.Item, st *ForgeState) 
 	}
 	if merged {
 		st.Outcome, st.PullRequest, st.URL = ForgeMerged, pr.Number, pr.URL
-		st.Reason = fmt.Sprintf("%s's pull request #%d is merged on %s %s, so flai pushes %s no more and opens no other pull request for it: accept the story with flai accept %s",
+		st.Reason = fmt.Sprintf("%s's pull request #%d is merged on %s %s, so flai pushes %s no more and opens no other pull request for it: accepting %s is the operator's, with **Accept** on its review page",
 			it.ID, pr.Number, f.Name(), f.Repository(), branch, it.ID)
+		st.Actions = []actions.Action{actions.Accept(it.ID)}
 		return nil
 	}
 	local, err := git.Run(root, "git", "rev-parse", "--verify", "--quiet", "refs/heads/"+branch+"^{commit}")
@@ -658,7 +667,10 @@ func (p *forgePass) look(ctx context.Context) {
 // settle keeps the story's one failure thread: it opens it on a failure,
 // adds an entry when the reason changes, and resolves it once a push
 // succeeds. A thread someone resolved while the same failure stands is not
-// opened again until the reason changes.
+// opened again until the reason changes. A pull request found merged while
+// the thread is open adds an entry carrying Accept, and the thread stays
+// open, so the button stays in the inbox and on the review page, until the
+// story leaves review. Each entry carries the actions of the state's reason.
 func (p *forgePass) settle(repo *workitem.Repo, st ForgeState) {
 	if st.Outcome == ForgeSkipped {
 		return
@@ -667,6 +679,15 @@ func (p *forgePass) settle(repo *workitem.Repo, st ForgeState) {
 	now := p.o.Now()
 	next := st
 	switch {
+	case st.Outcome == ForgeMerged && th != nil:
+		next.Thread = th.ID
+		if st.ThreadReason != st.Reason {
+			if _, err := threads.ReplyWith(repo, th.ID, forgeAuthor, pushedNote(st), now, threads.Marks{Actions: st.Actions}); err != nil {
+				p.o.Logger.Warn("forge merge not written on its thread", "component", "serve", "root", p.e.Root, "story", st.Story, "thread", th.ID, "err", err.Error())
+				return
+			}
+			next.ThreadReason = st.Reason
+		}
 	case st.Outcome != ForgeFailed:
 		if th != nil {
 			if _, err := threads.Resolve(repo, th.ID, forgeAuthor, pushedNote(st), now); err != nil {
@@ -678,7 +699,7 @@ func (p *forgePass) settle(repo *workitem.Repo, st ForgeState) {
 	case th != nil:
 		next.Thread = th.ID
 		if st.ThreadReason != st.Reason {
-			if _, err := threads.Reply(repo, th.ID, forgeAuthor, failureText(st), now); err != nil {
+			if _, err := threads.ReplyWith(repo, th.ID, forgeAuthor, failureText(st), now, threads.Marks{Actions: st.Actions}); err != nil {
 				p.o.Logger.Warn("forge failure not written on its thread", "component", "serve", "root", p.e.Root, "story", st.Story, "thread", th.ID, "err", err.Error())
 				return
 			}
@@ -687,14 +708,14 @@ func (p *forgePass) settle(repo *workitem.Repo, st ForgeState) {
 	case st.Thread != "" && st.ThreadReason == st.Reason:
 		// resolved by someone while the same failure stands
 	default:
-		opened, err := threads.NewByFlai(repo, threads.NewOptions{Title: failureTitle(st.Story), On: st.Story, Author: forgeAuthor, Text: failureText(st), Now: now})
+		opened, err := threads.NewByFlai(repo, threads.NewOptions{Title: failureTitle(st.Story), On: st.Story, Author: forgeAuthor, Text: failureText(st), Now: now, Actions: st.Actions})
 		if err != nil {
 			p.o.Logger.Warn("forge failure thread not opened", "component", "serve", "root", p.e.Root, "story", st.Story, "err", err.Error())
 			return
 		}
 		next.Thread, next.ThreadReason = opened.ID, st.Reason
 	}
-	if next != st {
+	if next.Thread != st.Thread || next.ThreadReason != st.ThreadReason {
 		if err := writeForgeState(repo, next); err != nil {
 			p.o.Logger.Warn("forge failure thread not recorded", "component", "serve", "root", p.e.Root, "story", st.Story, "err", err.Error())
 		}
@@ -769,17 +790,20 @@ func failureTitle(story string) string {
 }
 
 // failureText names the reason, which says what clears it, in a block that
-// keeps its variable names and commands as they are.
+// keeps its variable names and commands as they are, and sends the operator
+// to the story's review page, where its pull request shows.
 func failureText(st ForgeState) string {
 	return fmt.Sprintf("flai serve could not push %s to origin or open or update its pull request:\n\n```text\n%s\n```\n\n"+
-		"It tries again every minute, and resolves this thread once the push and the pull request succeed. flai forge status %s says what it last did.",
+		"It tries again every minute, and resolves this thread once the push and the pull request succeed. %s's review page shows its pull request as flai serve last read it.",
 		storygit.Branch(st.Story), st.Reason, st.Story)
 }
 
-// pushedNote says what a push that succeeded did.
+// pushedNote says what a push that succeeded did, or, for a pull request
+// found merged, that accepting the story is the operator's, with Accept.
 func pushedNote(st ForgeState) string {
 	if st.Outcome == ForgeMerged {
-		return fmt.Sprintf("flai serve found %s's pull request #%d merged on the forge, so it pushes %s no more.", st.Story, st.PullRequest, storygit.Branch(st.Story))
+		return fmt.Sprintf("flai serve found %s's pull request #%d merged on the forge, so it pushes %s no more. Accepting %s is the operator's, with **Accept** on its review page; this thread is resolved once %s leaves review.",
+			st.Story, st.PullRequest, storygit.Branch(st.Story), st.Story, st.Story)
 	}
 	branch := fmt.Sprintf("origin's %s is at %s", storygit.Branch(st.Story), short(st.RemoteHead))
 	if st.Outcome == ForgePushed {
