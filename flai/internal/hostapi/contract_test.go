@@ -106,7 +106,16 @@ func TestTheDashboardReadsTheRoleEntryFlaiAnswers(t *testing.T) {
 // the host action the host API serves with it is the one its spec names.
 func TestEveryActionFlaiMakesNamesAWriteTheDashboardMayCall(t *testing.T) {
 	needs := map[string]string{ // method: the host action it needs, "" for none
-		"accept.resolve": "",
+		"accept.resolve":   "",
+		"kluster.deploy":   ActionKluster,
+		"checks.run":       ActionChecks,
+		"kluster.up":       ActionKluster,
+		"kluster.teardown": ActionKluster,
+		"kluster.promote":  ActionKluster,
+		"test.run":         ActionChecks,
+		"images.ensure":    ActionAgent,
+		"host.upgrade":     ActionHost,
+		"settings.action":  ActionSettings,
 	}
 	p := withDocs(t)
 	offered := Methods("test", nil)
@@ -135,6 +144,11 @@ func TestEveryActionFlaiMakesNamesAWriteTheDashboardMayCall(t *testing.T) {
 		}
 		if got, _ := writeAction(a.Method); got != want {
 			t.Errorf("%s needs the host action %q, the test expects %q", a.Method, got, want)
+		}
+		if sp.actionOf != nil {
+			if got := sp.actionOf(p, raw); got != want {
+				t.Errorf("%s with %s is the host action %q, the test expects %q", a.Method, raw, got, want)
+			}
 		}
 	}
 }

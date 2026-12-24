@@ -68,3 +68,39 @@ func TestEveryExampleFollowsAKindOfTheVocabulary(t *testing.T) {
 		}
 	}
 }
+
+func TestEachConstructorGivesItsMethodParamsLabelFollowAndQuestion(t *testing.T) {
+	cases := []struct {
+		name string
+		got  Action
+		want Action
+	}{
+		{"RebaseAndResolve", RebaseAndResolve("S-0123"), Action{Method: "accept.resolve", Params: map[string]any{"id": "S-0123"}, Label: "Rebase and resolve", Follow: Follow{Kind: FollowResolve, Story: "S-0123"}}},
+		{"Deploy", Deploy("S-0123"), Action{Method: "kluster.deploy", Params: map[string]any{"story": "S-0123"}, Label: "Deploy S-0123", Follow: Follow{Kind: FollowKluster, Story: "S-0123"}}},
+		{"RunChecks", RunChecks("S-0123"), Action{Method: "checks.run", Params: map[string]any{"id": "S-0123"}, Label: "Run the checks", Follow: Follow{Kind: FollowChecks, Story: "S-0123"}}},
+		{"StartCluster", StartCluster(), Action{Method: "kluster.up", Params: map[string]any{}, Label: "Start the cluster", Follow: Follow{Kind: FollowKluster}}},
+		{"TearDown", TearDown("S-0123"), Action{Method: "kluster.teardown", Params: map[string]any{"story": "S-0123"}, Label: "Tear down S-0123's namespace", Follow: Follow{Kind: FollowKluster, Story: "S-0123"}, Confirm: "Tear down S-0123's namespace and the deployment in it?"}},
+		{"Promote", Promote(), Action{Method: "kluster.promote", Params: map[string]any{}, Label: "Promote main", Follow: Follow{Kind: FollowKluster}, Confirm: "Deploy main's head into the default namespace, replacing what runs there?"}},
+		{"RunTier", RunTier("gateway"), Action{Method: "test.run", Params: map[string]any{"tier": "gateway"}, Label: "Run the tier", Follow: Follow{Kind: FollowRun}}},
+		{"MakeImages", MakeImages(), Action{Method: "images.ensure", Params: map[string]any{}, Label: "Make the image", Follow: Follow{Kind: FollowImage}}},
+		{"UpgradeFlai", UpgradeFlai("1.2.3"), Action{Method: "host.upgrade", Params: map[string]any{"version": "1.2.3"}, Label: "Upgrade flai", Follow: Follow{Kind: FollowUpgrade}, Confirm: "Upgrade flai on the host to 1.2.3? flai restarts, and the dashboard reconnects once it is back."}},
+		{"UpgradeFlai with a v", UpgradeFlai("v1.2.3"), Action{Method: "host.upgrade", Params: map[string]any{"version": "1.2.3"}, Label: "Upgrade flai", Follow: Follow{Kind: FollowUpgrade}, Confirm: "Upgrade flai on the host to 1.2.3? flai restarts, and the dashboard reconnects once it is back."}},
+		{"TurnOn", TurnOn("kluster"), Action{Method: "settings.action", Params: map[string]any{"action": "kluster", "on": true}, Label: "Turn on kluster", Follow: Follow{Kind: FollowAnswer}}},
+	}
+	for _, c := range cases {
+		if !reflect.DeepEqual(c.got, c.want) {
+			t.Errorf("%s gives\n%+v\nwant\n%+v", c.name, c.got, c.want)
+		}
+	}
+}
+
+func TestExamplesHoldOneActionOfEachConstructor(t *testing.T) {
+	want := []string{"accept.resolve", "kluster.deploy", "checks.run", "kluster.up", "kluster.teardown", "kluster.promote", "test.run", "images.ensure", "host.upgrade", "settings.action"}
+	var got []string
+	for _, a := range Examples() {
+		got = append(got, a.Method)
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("Examples names %v, want %v", got, want)
+	}
+}

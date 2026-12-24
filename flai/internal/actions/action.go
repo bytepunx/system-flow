@@ -8,6 +8,8 @@
 // it, read from the method's spec, when it serves the action (ADR-0402 § 1).
 package actions
 
+import "strings"
+
 // The follow kinds of ADR-0402 § 5: each names the read and the event the
 // dashboard uses to follow a run of the action's method.
 const (
@@ -74,8 +76,125 @@ func RebaseAndResolve(story string) Action {
 	}
 }
 
+// Deploy is the operator's deploy of story into its namespace: kluster.deploy,
+// followed by the deploy indicator of ADR-0357.
+func Deploy(story string) Action {
+	return Action{
+		Method: "kluster.deploy",
+		Params: map[string]any{"story": story},
+		Label:  "Deploy " + story,
+		Follow: Follow{Kind: FollowKluster, Story: story},
+	}
+}
+
+// RunChecks is the operator's run of the project's checks for story:
+// checks.run, followed by the checks indicator of ADR-0357.
+func RunChecks(story string) Action {
+	return Action{
+		Method: "checks.run",
+		Params: map[string]any{"id": story},
+		Label:  "Run the checks",
+		Follow: Follow{Kind: FollowChecks, Story: story},
+	}
+}
+
+// StartCluster is the operator's start of the project's cluster: kluster.up,
+// followed on Ops › Deployments.
+func StartCluster() Action {
+	return Action{
+		Method: "kluster.up",
+		Params: map[string]any{},
+		Label:  "Start the cluster",
+		Follow: Follow{Kind: FollowKluster},
+	}
+}
+
+// TearDown is the operator's teardown of story's namespace: kluster.teardown,
+// asked first since the namespace's deployment goes with it.
+func TearDown(story string) Action {
+	return Action{
+		Method:  "kluster.teardown",
+		Params:  map[string]any{"story": story},
+		Label:   "Tear down " + story + "'s namespace",
+		Follow:  Follow{Kind: FollowKluster, Story: story},
+		Confirm: "Tear down " + story + "'s namespace and the deployment in it?",
+	}
+}
+
+// Promote is the operator's deploy of main's head into the default namespace:
+// kluster.promote, asked first since it replaces what runs there.
+func Promote() Action {
+	return Action{
+		Method:  "kluster.promote",
+		Params:  map[string]any{},
+		Label:   "Promote main",
+		Follow:  Follow{Kind: FollowKluster},
+		Confirm: "Deploy main's head into the default namespace, replacing what runs there?",
+	}
+}
+
+// RunTier is the operator's run of the test tier named tier in the main
+// checkout: test.run, followed through run.status (ADR-0391 § 6).
+func RunTier(tier string) Action {
+	return Action{
+		Method: "test.run",
+		Params: map[string]any{"tier": tier},
+		Label:  "Run the tier",
+		Follow: Follow{Kind: FollowRun},
+	}
+}
+
+// MakeImages is the operator's new image job for the project's agent images:
+// images.ensure, followed by the image job on Ops › Images.
+func MakeImages() Action {
+	return Action{
+		Method: "images.ensure",
+		Params: map[string]any{},
+		Label:  "Make the image",
+		Follow: Follow{Kind: FollowImage},
+	}
+}
+
+// UpgradeFlai is the operator's upgrade of flai on the host to the release
+// version, a bare X.Y.Z, a leading v dropped: host.upgrade, asked first since
+// the host restarts, and followed on the Host page until it is back.
+func UpgradeFlai(version string) Action {
+	version = strings.TrimPrefix(version, "v")
+	return Action{
+		Method:  "host.upgrade",
+		Params:  map[string]any{"version": version},
+		Label:   "Upgrade flai",
+		Follow:  Follow{Kind: FollowUpgrade},
+		Confirm: "Upgrade flai on the host to " + version + "? flai restarts, and the dashboard reconnects once it is back.",
+	}
+}
+
+// TurnOn is the operator's turning on of hostAction for the project:
+// settings.action. Callers never pass settings, auto-approve, auto-upgrade, or
+// auto-publish, which are turned on in a shell alone (ADR-0402 § 4); the
+// constructor refuses nothing, and settings.action refuses them when run.
+func TurnOn(hostAction string) Action {
+	return Action{
+		Method: "settings.action",
+		Params: map[string]any{"action": hostAction, "on": true},
+		Label:  "Turn on " + hostAction,
+		Follow: Follow{Kind: FollowAnswer},
+	}
+}
+
 // Examples gives one action of each constructor, for the host API's test that
 // every method an action names is a write the dashboard may call.
 func Examples() []Action {
-	return []Action{RebaseAndResolve("S-0001")}
+	return []Action{
+		RebaseAndResolve("S-0001"),
+		Deploy("S-0001"),
+		RunChecks("S-0001"),
+		StartCluster(),
+		TearDown("S-0001"),
+		Promote(),
+		RunTier("gateway"),
+		MakeImages(),
+		UpgradeFlai("1.2.3"),
+		TurnOn("checks"),
+	}
 }
