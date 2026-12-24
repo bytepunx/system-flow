@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 332
-      output: 37034
-      cache_read: 7923576
-      cache_write: 287142
-      cost: 3.87
+      input: 325
+      output: 36455
+      cache_read: 7918030
+      cache_write: 288166
+      cost: 3.8879
 ---
 # T-4372 flai serve syncs each in-progress story a landing overlaps when its worktree is clean and idle, and tells its agent what landed and what the sync did
 

@@ -2,7 +2,7 @@
 id: D-0788
 title: "A design or docs line whose criteria ask it to name the unstarted story that removes a gap writes 'Gap. S-nnnn adds…', never 'Gap until S-nnnn'; a story's criteria do not override the documentation convention's ban on forward references"
 kind: decision
-sources: [TH-1606, TH-1615, I-0525, I-0526, S-1030]
+sources: [TH-1606, TH-1615, I-0525, I-0526, S-1030, S-1059]
 topics: [documentation, conventions]
 paths: [docs/operators/index.md, design/conventions/documentation.md]
 date: 2026-12-24
@@ -24,4 +24,10 @@ At the operator's send-back (TH-1615), S-1030's agent filed the finding as I-052
 
 So the criteria and the convention both hold. A line that must name an unstarted story states the gap in the present tense and names the story as the one that adds the fix: "Gap. S-nnnn adds a method …". It never says "until S-nnnn", and never words the fix as if it were built. The same review found that `design/system/flai-cli.md` described `flai/internal/actions` and `run.status` as if they existed (I-0526): `design/system` describes what is built, and a decided but unbuilt part is worded as what its ADR decides.
 
-Sources: TH-1606, I-0525, I-0526, and the Decisions of `wip/archive/agents/S-1030.md`.
+S-1059 made that rewording, and closed I-0525. From its Decisions (`wip/archive/agents/S-1059.md`):
+
+> Rows S-1030 wrote now read 'Gap. [S-nnnn] adds a method and a button for it'; the worktree-repair row names S-1057. … Line 123's 'Until S-0837' names a done story in the past tense and stays.
+
+So the ban is on a forward reference to a story not yet done. A line that names a done story in the past tense, such as "Until S-0837, …", records history and may stay.
+
+Sources: TH-1606, TH-1615, I-0525, I-0526, S-1059, and the Decisions of `wip/archive/agents/S-1030.md` and `wip/archive/agents/S-1059.md`.

@@ -3,18 +3,28 @@ id: S-1058
 type: story
 nature: remediation
 title: E-0043's inventory misses places that tell the operator or an agent to type a command
-status: ready
+status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-24T04:21:23Z
-updated: 2026-12-24T06:22:46Z
+updated: 2026-12-24T16:23:39Z
 transitions:
   - to: ready
     at: 2026-12-24T04:26:26Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-24T06:22:50Z
+    by: agent-S-1058
+blocked:
+  - from: 2026-12-24T06:35:20Z
+    until: 2026-12-24T07:11:40Z
+    reason: awaiting the operator on TH-1620
+  - from: 2026-12-24T07:12:26Z
+    until: 2026-12-24T16:22:45Z
+    reason: awaiting the operator on TH-1620
 tags: [dashboard, cli, docs]
 topics: [dashboard, cli]
-touches: [design/system/flaiover-dashboard.md, docs/operators/index.md, design/issues/I-0524-e-0043-s-inventory-misses-places-that-tell-the-operator-or-an-agent-to-type-a.md, design/issues/summary.md]
+touches: [design/system/flaiover-dashboard.md, docs/operators/index.md, design/issues/I-0524-e-0043-s-inventory-misses-places-that-tell-the-operator-or-an-agent-to-type-a.md, design/issues/summary.md, design/issues/I-0532-a-container-flai-serve-could-not-stop-is-stopped-only-in-a-shell-with-docker.md, design/issues/I-0533-the-adr-index-and-the-issues-summary-are-written-again-only-in-a-shell-with.md, design/issues/I-0534-a-role-s-harness-definition-is-written-again-only-in-a-shell-with-flai-role.md, design/issues/I-0535-the-dashboard-s-diff-view-cuts-patches-for-size-and-sends-the-operator-to-git.md]
 after: [S-1030]
 agent:
   harness: claude-code
@@ -22,9 +32,33 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 856
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-24
+      ceremony: 1
+      work: 46
+  subagents:
+    - type: explorer
+      runs: 4
+      calls: 69
+      cost: 0.8322
+      last: 2026-12-24T06:24:35Z
+  models:
+    - model: claude-haiku-5-5
+      input: 146
+      output: 160735
+      cache_read: 7003411
+      cache_write: 661820
+      cost: 0.8322
+    - model: claude-opus-5-5
+      input: 108
+      output: 54935
+      cache_read: 8408609
+      cache_write: 462435
+      cost: 5.4273
   strategic:
     - kind: planner
       seconds: 277
@@ -37,15 +71,15 @@ usage:
           cache_write: 276704
           cost: 4.0265
     - kind: orchestrator
-      seconds: 147
+      seconds: 206
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 42
-          output: 375
-          cache_read: 1558138
-          cache_write: 137548
-          cost: 0.6418
+          input: 68
+          output: 555
+          cache_read: 2252806
+          cache_write: 257069
+          cost: 0.9506
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m

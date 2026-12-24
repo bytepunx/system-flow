@@ -3,16 +3,37 @@ id: T-4504
 type: task
 nature: remediation
 title: Add each new row kept in a shell or left a gap to the operators guide's shell list, and record an issue for each step no Place fits
-status: backlog
+status: done
 parent: S-1058
 owner: alex
 created: 2026-12-24T04:26:23Z
-updated: 2026-12-24T04:26:23Z
-transitions: []
+updated: 2026-12-24T16:24:02Z
+transitions:
+  - to: ready
+    at: 2026-12-24T16:23:24Z
+    by: agent-S-1058
+  - to: in-progress
+    at: 2026-12-24T16:23:24Z
+    by: agent-S-1058
+  - to: done
+    at: 2026-12-24T16:24:02Z
+    by: agent-S-1058
 stream: S-1058
 tags: [docs]
-touches: [docs/operators/index.md, design/issues/summary.md]
+touches: [docs/operators/index.md, design/issues/summary.md, design/system/flaiover-dashboard.md]
 after: [T-4503]
+usage:
+  source: log
+  seconds: 34
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 10
+      output: 51
+      cache_read: 1233283
+      cache_write: 7113
+      cost: 0.7542
 ---
 # T-4504 Add each new row kept in a shell or left a gap to the operators guide's shell list, and record an issue for each step no Place fits
 

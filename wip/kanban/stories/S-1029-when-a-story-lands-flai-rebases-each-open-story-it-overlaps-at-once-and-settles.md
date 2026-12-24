@@ -6,7 +6,7 @@ title: When a story lands, flai rebases each open story it overlaps at once, and
 status: review
 owner: alex
 created: 2026-12-23T03:29:31Z
-updated: 2026-12-23T21:04:58Z
+updated: 2026-12-24T07:06:47Z
 transitions:
   - to: ready
     at: 2026-12-23T03:39:16Z
@@ -23,6 +23,15 @@ transitions:
   - to: review
     at: 2026-12-23T21:04:58Z
     by: agent-S-1029
+  - to: validate
+    at: 2026-12-24T06:41:41Z
+    by: flai
+  - to: in-progress
+    at: 2026-12-24T06:41:44Z
+    by: flai
+  - to: review
+    at: 2026-12-24T07:06:47Z
+    by: agent-S-1029
 tags: [cli, template]
 topics: [workflow, acceptance, merge-queue, template]
 touches: [design/adrs/README.md, flai/internal/workflow/review.go, flai/internal/workflow/review_test.go, flai/internal/serve/autoresolve.go, flai/internal/serve/autoresolve_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/kinds.go, flai/internal/serve/kinds_test.go, flai/internal/serve/landsync.go, flai/internal/serve/landsync_test.go, flai/internal/serve/serve.go, flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/lane_land.go, flai/internal/serve/lane_land_test.go, flai/cmd/accept.go, flai/cmd/accept_conflict_test.go, flai/internal/serve/landrebase_test.go, design/system/workflow.md, design/system/flai-cli.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md, docs/operators/runbooks/change-the-board.md, docs/operators/index.md, docs/users/flai.md, design/adrs/0401-when-main-s-head-moves-flai-serve-rebases-each-story-waiting-before-the.md, flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, flai/internal/preview/accept.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, flai/internal/harness/harness.go, flai/internal/serve/agents_start.go, flai/cmd/accept_stop.go, flai/cmd/root.go, flai/internal/closeout/closeout.go, flai/internal/hostapi/lane.go, flai/internal/hostapi/lane_test.go, docs/users/flai-reference.md, docs/users/flaiover.md, design/issues/I-0520-a-story-kept-in-review-on-a-rebase-s-stop-can-still-reach-a-send-back-or-a.md, design/issues/summary.md, flaiover/src/lib/review.test.ts, flaiover/src/lib/review.ts, design/system/flaiover-dashboard.md, design/system/strategic-agents.md, design/system/workflow-agents.md, flaiover/src/lib/components/Review.svelte]
@@ -33,13 +42,17 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 15193
+  seconds: 16691
   priced_by: harness
   turns:
     - day: 2026-12-23
       ceremony: 9
       test_runs: 11
       work: 154
+    - day: 2026-12-24
+      ceremony: 2
+      test_runs: 1
+      work: 20
   subagents:
     - type: explorer
       runs: 1
@@ -49,7 +62,7 @@ usage:
     - type: general-purpose
       runs: 9
       calls: 539
-      cost: 39.2494
+      cost: 39.4314
       last: 2026-12-23T06:12:13Z
     - type: verifier
       runs: 1
@@ -64,11 +77,11 @@ usage:
       cache_write: 158741
       cost: 0.1858
     - model: claude-opus-5-5
-      input: 4874
-      output: 543819
-      cache_read: 116351033
-      cache_write: 4216440
-      cost: 56.8271
+      input: 4922
+      output: 551756
+      cache_read: 119841569
+      cache_write: 4361477
+      cost: 58.8444
     - model: claude-sonnet-5-6
       input: 26
       output: 16095
@@ -93,21 +106,21 @@ usage:
           cache_write: 258857
           cost: 4.6699
     - kind: orchestrator
-      seconds: 480
+      seconds: 658
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 100
-          output: 761
-          cache_read: 3240288
-          cache_write: 473731
-          cost: 1.3945
+          input: 130
+          output: 893
+          cache_read: 4584318
+          cache_write: 559229
+          cost: 1.9365
         - model: claude-sonnet-5-6
-          input: 18
-          output: 72
-          cache_read: 706353
-          cache_write: 171210
-          cost: 0.8313
+          input: 46
+          output: 201
+          cache_read: 2289964
+          cache_write: 375740
+          cost: 2.0323
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 2h
@@ -189,3 +202,5 @@ Figures:
 - Forecast 5h, raised from `flai forecast`'s 1h17m. Its rate is the median over 242 improvement stories, while this one is as wide as S-1027 (4.7h of agent time) and S-1012 (5.5h). Each had an ADR, changes to flai serve's jobs, real-git tests, and design docs. Delivery is moved out by the same 3h43m.
 - Cost of delay 300 USD a week, from `flai cod`. The input is `time_lost_per_cycle: 2h`, at the project's 150 USD an hour and a 168h cycle. The orchestrator set it on TH-1578, as the planner recommended: about six authstar send-backs a week at about 20 minutes each. The value stands as worked out.
 - 2026-12-23T20:44:33Z: moved to in-progress: Please address the stale design documentation
+- 2026-12-24T06:41:41Z: moved to validate: approved by alex at 2026-12-24T06:41:08Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+- 2026-12-24T06:41:44Z: moved to in-progress: state job S-1029-20261224T064142Z on entering validate: the rebase stopped on conflicts in flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go: the rebase of story/S-1029 onto main stopped on conflicts in flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, which flai aborted, so the branch is as it was; its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1029.state.log

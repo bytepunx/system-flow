@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 196
-      output: 21839
-      cache_read: 4672593
-      cache_write: 169330
-      cost: 2.2821
+      input: 192
+      output: 21498
+      cache_read: 4669322
+      cache_write: 169934
+      cost: 2.2927
 ---
 # T-4370 flai serve asks for the rebase of each story waiting before the lane that a landing overlaps, once per main head
 

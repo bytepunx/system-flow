@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 643
-      output: 71761
-      cache_read: 15353409
-      cache_write: 556392
-      cost: 7.4988
+      input: 630
+      output: 70638
+      cache_read: 15342662
+      cache_write: 558376
+      cost: 7.5335
 ---
 # T-4375 A real-git test in flai/internal/serve reproduces authstar's two stories in review that add lines at the same place
 

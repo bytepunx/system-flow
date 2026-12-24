@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 554
-      output: 61773
-      cache_read: 13216449
-      cache_write: 478950
-      cost: 6.4551
+      input: 542
+      output: 60807
+      cache_read: 13207198
+      cache_write: 480659
+      cost: 6.485
 ---
 # T-4376 The design, the convention, the template, and the operators guide say what flai does to each open story when a story lands
 

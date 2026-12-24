@@ -3,16 +3,37 @@ id: T-4503
 type: task
 nature: research
 title: Settle a Place for each new inventory row, and for A19 and B76, with the operator on a thread, and write it in the table
-status: backlog
+status: done
 parent: S-1058
 owner: alex
 created: 2026-12-24T04:26:15Z
-updated: 2026-12-24T04:26:15Z
-transitions: []
+updated: 2026-12-24T16:23:07Z
+transitions:
+  - to: ready
+    at: 2026-12-24T06:34:46Z
+    by: agent-S-1058
+  - to: in-progress
+    at: 2026-12-24T06:34:46Z
+    by: agent-S-1058
+  - to: done
+    at: 2026-12-24T16:23:07Z
+    by: agent-S-1058
 stream: S-1058
 tags: [dashboard, cli, docs]
 touches: [design/system/flaiover-dashboard.md]
 after: [T-4502]
+usage:
+  source: log
+  seconds: 86
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 45
+      output: 23078
+      cache_read: 3303770
+      cache_write: 325079
+      cost: 2.2205
 ---
 # T-4503 Settle a Place for each new inventory row, and for A19 and B76, with the operator on a thread, and write it in the table
 

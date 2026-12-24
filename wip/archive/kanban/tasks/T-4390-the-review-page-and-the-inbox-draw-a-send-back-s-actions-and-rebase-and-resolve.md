@@ -3,16 +3,37 @@ id: T-4390
 type: task
 nature: feature
 title: The review page and the inbox draw a send-back's actions, and Rebase and resolve follows the job to its end there
-status: backlog
+status: done
 parent: S-1032
 owner: alex
 created: 2026-12-23T03:52:04Z
-updated: 2026-12-23T03:52:04Z
-transitions: []
+updated: 2026-12-24T07:06:31Z
+transitions:
+  - to: ready
+    at: 2026-12-24T06:51:46Z
+    by: agent-S-1032
+  - to: in-progress
+    at: 2026-12-24T06:51:46Z
+    by: agent-S-1032
+  - to: done
+    at: 2026-12-24T07:06:31Z
+    by: agent-S-1032
 stream: S-1032
 tags: [dashboard]
 touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/InboxView.svelte, flaiover/src/lib/components/Inbox.svelte.test.ts, flaiover/src/lib/server/inbox.ts, flaiover/src/lib/server/inbox.test.ts, design/components/flaiover/src/lib/components/InboxView.examples.json]
 after: [T-4388]
+usage:
+  source: log
+  seconds: 885
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 590
+      output: 65031
+      cache_read: 11317449
+      cache_write: 317998
+      cost: 5.4769
 ---
 # T-4390 The review page and the inbox draw a send-back's actions, and Rebase and resolve follows the job to its end there
 

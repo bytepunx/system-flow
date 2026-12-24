@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 115
-      output: 12815
-      cache_read: 2741742
-      cache_write: 99358
-      cost: 1.3391
+      input: 113
+      output: 12614
+      cache_read: 2739823
+      cache_write: 99712
+      cost: 1.3453
 ---
 # T-4369 Write the ADR: a landing rebases each open story it overlaps, and a conflict stays with the story where it waits
 

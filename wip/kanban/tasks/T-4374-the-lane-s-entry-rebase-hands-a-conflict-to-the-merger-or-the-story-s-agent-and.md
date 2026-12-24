@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 833
-      output: 92928
-      cache_read: 19882137
-      cache_write: 720508
-      cost: 9.7107
+      input: 816
+      output: 91474
+      cache_read: 19868221
+      cache_write: 723078
+      cost: 9.7557
 ---
 # T-4374 The lane's entry rebase hands a conflict to the merger or the story's agent, and sends the story back only when neither can settle it
 

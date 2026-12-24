@@ -3,12 +3,21 @@ id: T-4505
 type: task
 nature: remediation
 title: Close I-0524 with flai issue close, naming the rows added and where they were settled
-status: backlog
+status: done
 parent: S-1058
 owner: alex
 created: 2026-12-24T04:26:26Z
-updated: 2026-12-24T04:26:31Z
-transitions: []
+updated: 2026-12-24T16:24:32Z
+transitions:
+  - to: ready
+    at: 2026-12-24T16:24:23Z
+    by: agent-S-1058
+  - to: in-progress
+    at: 2026-12-24T16:24:23Z
+    by: agent-S-1058
+  - to: done
+    at: 2026-12-24T16:24:32Z
+    by: agent-S-1058
 stream: S-1058
 tags: [docs]
 touches: [design/issues/I-0524-e-0043-s-inventory-misses-places-that-tell-the-operator-or-an-agent-to-type-a.md, design/issues/summary.md]

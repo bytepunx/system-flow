@@ -3,18 +3,24 @@ id: S-1033
 type: story
 nature: improvement
 title: Threads flai writes about deploys, checks, test tiers, images, and flai upgrades carry their steps as actions in place of commands to type
-status: ready
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:52:41Z
-updated: 2026-12-24T06:22:46Z
+updated: 2026-12-24T07:57:09Z
 transitions:
   - to: ready
     at: 2026-12-23T04:26:03Z
     by: alex
+  - to: in-progress
+    at: 2026-12-24T06:24:40Z
+    by: agent-S-1033
+  - to: review
+    at: 2026-12-24T07:57:09Z
+    by: agent-S-1033
 tags: [cli]
 topics: [dashboard, kluster]
-touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/tier_schedule.go, flai/internal/serve/tier_schedule_test.go, flai/internal/serve/imagejob.go, flai/internal/serve/imagejob_test.go, flai/internal/serve/container.go, flai/internal/serve/container_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/jobwait.go, flai/internal/serve/jobwait_test.go]
+touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/tier_schedule.go, flai/internal/serve/tier_schedule_test.go, flai/internal/serve/imagejob.go, flai/internal/serve/imagejob_test.go, flai/internal/serve/container.go, flai/internal/serve/container_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/jobwait.go, flai/internal/serve/jobwait_test.go, design/issues/I-0530-the-image-refusals-carry-make-the-image-as-an-action-but-a-refused-agent-start.md, design/issues/summary.md, flai/internal/serve/outdated_test.go, flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, flai/internal/serve/plan_test.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go, flai/internal/kluster/request.go, flai/internal/kluster/request_test.go, flai/internal/serve/kluster_checks.go, design/issues/I-0531-the-kluster-request-answers-and-the-kluster-skip-carry-their-actions-but-the.md]
 after: [S-1031]
 agent:
   harness: claude-code
@@ -22,20 +28,43 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 5559
+  priced_by: harness
+  turns:
+    - day: 2026-12-24
+      ceremony: 7
+      work: 65
+  subagents:
+    - type: general-purpose
+      runs: 6
+      calls: 257
+      cost: 15.6003
+      last: 2026-12-24T07:35:49Z
+  models:
+    - model: claude-opus-5-5
+      input: 2421
+      output: 214549
+      cache_read: 42372847
+      cache_write: 1886961
+      cost: 23.4606
   strategic:
     - kind: orchestrator
-      seconds: 7
+      seconds: 134
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 3
-          output: 18
-          cache_read: 104987
-          cache_write: 16976
-          cost: 0.0457
+          input: 17
+          output: 99
+          cache_read: 597936
+          cache_write: 89761
+          cost: 0.2603
+        - model: claude-sonnet-5-6
+          input: 22
+          output: 116
+          cache_read: 1011923
+          cache_write: 154390
+          cost: 0.5957
 forecast:
   duration: 1h45m
   delivery: 2026-12-24T10:41:00Z
@@ -56,13 +85,13 @@ This is the first half of section A of E-0043's inventory: the rows whose runs a
 
 ## Acceptance criteria
 
-- [ ] The kluster threads (`healFor`, `deployFirst`, `heldText`, `klusterFailureText`, `teardownFailureText`, and `promoteFailureText` in `flai/internal/serve/kluster.go`) carry `kluster.deploy`, `checks.run`, or `kluster.up` for their story, as each text asks, followed by the ADR-0357 indicators.
-- [ ] The scheduled tier's thread (`tierThreadText` in `flai/internal/serve/tier_schedule.go`) carries `test.run` for its tier, followed on Ops › Tests.
-- [ ] The image threads and errors (`ImageJobError` in `flai/internal/serve/imagejob.go`, `byHand` and `containerImageJudged` in `container.go`) carry `images.ensure`, followed by the image job.
-- [ ] The upgrade thread (`upgradeText` in `flai/internal/serve/upgrade.go`) carries `host.upgrade` with the version, followed on the Host page.
-- [ ] The kluster refusals and the job wait thread that TH-1582 group 2b added (inventory rows A12 and B66–B73 in `design/system/flaiover-dashboard.md`) carry their actions: `klusterSkip`, `runIn`, `checksHostOf`, `checksAt`, and `deployOnce` in `kluster.go`, `answerRequest` in `flai/internal/serve/kluster_requests.go`, and `waitText` in `flai/internal/serve/jobwait.go` carry `settings.action` for `kluster` or `checks`, `settings.check`, `kluster.deploy`, `checks.run`, `kluster.up`, `kluster.deployments`, or `checks.status`, as each text asks. The `flai stream open` step of B71 and B73 is S-1043's.
-- [ ] The operator's words in each of these threads describe what happened and give no command to type. Where a story's agent acts on the thread, its words keep the command (epic outcome 5).
-- [ ] Tests in each file's `_test.go` find the action on the thread with the right method and parameters. The operators guide and `docs/users/flai.md` say that these threads carry buttons.
+- [x] The kluster threads (`healFor`, `deployFirst`, `heldText`, `klusterFailureText`, `teardownFailureText`, and `promoteFailureText` in `flai/internal/serve/kluster.go`) carry `kluster.deploy`, `checks.run`, or `kluster.up` for their story, as each text asks, followed by the ADR-0357 indicators.
+- [x] The scheduled tier's thread (`tierThreadText` in `flai/internal/serve/tier_schedule.go`) carries `test.run` for its tier, followed on Ops › Tests.
+- [x] The image threads and errors (`ImageJobError` in `flai/internal/serve/imagejob.go`, `byHand` and `containerImageJudged` in `container.go`) carry `images.ensure`, followed by the image job.
+- [x] The upgrade thread (`upgradeText` in `flai/internal/serve/upgrade.go`) carries `host.upgrade` with the version, followed on the Host page.
+- [x] The kluster refusals and the job wait thread that TH-1582 group 2b added (inventory rows A12 and B66–B73 in `design/system/flaiover-dashboard.md`) carry their actions: `klusterSkip`, `runIn`, `checksHostOf`, `checksAt`, and `deployOnce` in `kluster.go`, `answerRequest` in `flai/internal/serve/kluster_requests.go`, and `waitText` in `flai/internal/serve/jobwait.go` carry `settings.action` for `kluster` or `checks`, `settings.check`, `kluster.deploy`, `checks.run`, `kluster.up`, `kluster.deployments`, or `checks.status`, as each text asks. The `flai stream open` step of B71 and B73 is S-1043's.
+- [x] The operator's words in each of these threads describe what happened and give no command to type. Where a story's agent acts on the thread, its words keep the command (epic outcome 5).
+- [x] Tests in each file's `_test.go` find the action on the thread with the right method and parameters. The operators guide and `docs/users/flai.md` say that these threads carry buttons.
 
 ## Tasks
 - T-4392 Action constructors for kluster.deploy, checks.run, kluster.up, test.run, images.ensure, and host.upgrade, checked against the host API

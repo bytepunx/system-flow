@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 662
-      output: 73813
-      cache_read: 15792492
-      cache_write: 572303
-      cost: 7.7132
+      input: 648
+      output: 72658
+      cache_read: 15781438
+      cache_write: 574345
+      cost: 7.749
 ---
 # T-4371 A conflicted rebase of a story in review goes to the merger with the story kept in review, and the lane holds the story until it is settled
 

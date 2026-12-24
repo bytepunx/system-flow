@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 515
-      output: 57426
-      cache_read: 12286325
-      cache_write: 445244
-      cost: 6.0008
+      input: 504
+      output: 56527
+      cache_read: 12277725
+      cache_write: 446832
+      cost: 6.0286
 ---
 # T-4373 While the merger cannot run, flai serve starts the story's agent on a thread of its own for a conflicted rebase, with the story kept in review
 

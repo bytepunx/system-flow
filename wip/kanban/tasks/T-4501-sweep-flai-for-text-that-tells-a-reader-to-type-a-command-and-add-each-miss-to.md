@@ -3,15 +3,42 @@ id: T-4501
 type: task
 nature: research
 title: Sweep flai/ for text that tells a reader to type a command, and add each miss to the inventory's tables A, B, and D
-status: backlog
+status: done
 parent: S-1058
 owner: alex
 created: 2026-12-24T04:25:58Z
-updated: 2026-12-24T04:25:58Z
-transitions: []
+updated: 2026-12-24T06:33:18Z
+transitions:
+  - to: ready
+    at: 2026-12-24T06:23:40Z
+    by: agent-S-1058
+  - to: in-progress
+    at: 2026-12-24T06:23:41Z
+    by: agent-S-1058
+  - to: done
+    at: 2026-12-24T06:33:18Z
+    by: agent-S-1058
 stream: S-1058
 tags: [cli, docs]
 touches: [design/system/flaiover-dashboard.md]
+usage:
+  source: log
+  seconds: 577
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-haiku-5-5
+      input: 117
+      output: 128656
+      cache_read: 5605675
+      cache_write: 529734
+      cost: 0.6661
+    - model: claude-opus-5-5
+      input: 12
+      output: 7128
+      cache_read: 867673
+      cache_write: 29189
+      cost: 0.5497
 ---
 # T-4501 Sweep flai/ for text that tells a reader to type a command, and add each miss to the inventory's tables A, B, and D
 

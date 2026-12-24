@@ -3,16 +3,37 @@ id: T-4389
 type: task
 nature: feature
 title: The thread view draws each entry's actions
-status: backlog
+status: done
 parent: S-1032
 owner: alex
 created: 2026-12-23T03:51:54Z
-updated: 2026-12-23T03:51:54Z
-transitions: []
+updated: 2026-12-24T07:06:10Z
+transitions:
+  - to: ready
+    at: 2026-12-24T06:51:45Z
+    by: agent-S-1032
+  - to: in-progress
+    at: 2026-12-24T06:51:46Z
+    by: agent-S-1032
+  - to: done
+    at: 2026-12-24T07:06:10Z
+    by: agent-S-1032
 stream: S-1032
 tags: [dashboard]
-touches: [flaiover/src/lib/server/repo.ts, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, design/components/flaiover/src/lib/components/Threads.examples.json]
+touches: [flaiover/src/lib/server/repo.ts, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, design/components/flaiover/src/lib/components/Threads.examples.json, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/EditorDialog.svelte.test.ts]
 after: [T-4388]
+usage:
+  source: log
+  seconds: 864
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 164
+      output: 18045
+      cache_read: 3140367
+      cache_write: 88238
+      cost: 1.5197
 ---
 # T-4389 The thread view draws each entry's actions
 
