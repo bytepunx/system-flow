@@ -53,6 +53,7 @@
 	import Actions from './Actions.svelte';
 	import AgentsPanel from './AgentsPanel.svelte';
 	import HarnessesPanel from './HarnessesPanel.svelte';
+	import NotifySettings from './NotifySettings.svelte';
 	import Refusal from './Refusal.svelte';
 
 	/** page: the Configuration page whose sections are shown. */
@@ -685,6 +686,12 @@
 					>
 				</label>
 				{@render result('checks')}
+			</section>
+		{/if}
+
+		{#if shows('notify')}
+			<section data-testid="section-notify">
+				<NotifySettings {view} onsaved={() => load()} />
 			</section>
 		{/if}
 

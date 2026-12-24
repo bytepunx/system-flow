@@ -19,7 +19,8 @@ export const SETTINGS_KINDS = [
 	'dashboard_hosts',
 	'shared',
 	'manifest',
-	'subproject'
+	'subproject',
+	'notify'
 ] as const;
 export type SettingsKind = (typeof SETTINGS_KINDS)[number];
 
@@ -33,7 +34,58 @@ export type SettingsRead = (typeof SETTINGS_READS)[number];
  * host-wide fallback, and need settings on everywhere only when saved for every project (ADR-0261;
  * see PER_PROJECT). Nor are the checks: they are this project's alone (see PROJECT_CHECKS).
  */
-export const HOSTWIDE: readonly SettingsKind[] = ['import', 'dashboard_token', 'dashboard_hosts'];
+export const HOSTWIDE: readonly SettingsKind[] = [
+	'import',
+	'dashboard_token',
+	'dashboard_hosts',
+	'notify'
+];
+
+/**
+ * The host's reminder channel (S-1041), where flai serve sends a reminder of a thread awaiting the
+ * operator, as settings.get and settings.notify show it: whether a webhook is set and its scheme
+ * and host alone, and whether a shell command is set and the program it runs alone. Neither value
+ * is ever sent, since either may hold a secret.
+ */
+export type NotifyShown = {
+	url_set: boolean;
+	url_host: string;
+	command_set: boolean;
+	command_program: string;
+};
+
+/** What the Reminders section says of the webhook: set, to its scheme and host, or not set. */
+export function webhookText(n: NotifyShown): string {
+	if (!n.url_set) return 'not set';
+	return n.url_host ? `set, to ${n.url_host}` : 'set';
+}
+
+/** What the Reminders section says of the shell command: set, with the program it runs, or not set. */
+export function commandText(n: NotifyShown): string {
+	if (!n.command_set) return 'not set';
+	return n.command_program ? `set, runs ${n.command_program}` : 'set';
+}
+
+/**
+ * What /api/settings is posted to set the reminder channel (settings.notify): the webhook, the
+ * command, or both; or clear alone, which removes the channel.
+ */
+export type NotifyRequest = { kind: 'notify'; url?: string; command?: string; clear?: true };
+
+/**
+ * The set the Reminders form asks for: only the fields typed, a field left empty left as the host
+ * has it; null when neither is typed, so that nothing is sent.
+ */
+export function notifySet(url: string, command: string): NotifyRequest | null {
+	const r: NotifyRequest = { kind: 'notify' };
+	if (url.trim()) r.url = url.trim();
+	if (command.trim()) r.command = command.trim();
+	if (r.url === undefined && r.command === undefined) return null;
+	return r;
+}
+
+/** What /api/settings is posted to remove the reminder channel, webhook and command both. */
+export const NOTIFY_CLEAR: NotifyRequest = { kind: 'notify', clear: true };
 
 /**
  * Settings of this project alone, kept for it on the host (ADR-0341 §1, §2): its checks and their
@@ -466,6 +518,8 @@ export type SettingsView = {
 		 * dashboard.allowed_hosts, normalized and comma-separated; "" for none, absent from an older flai.
 		 */
 		allowed_hosts?: string;
+		/** The host's reminder channel with no secret in it (S-1041); absent from an older flai. */
+		notify?: NotifyShown;
 		error?: string;
 	};
 };

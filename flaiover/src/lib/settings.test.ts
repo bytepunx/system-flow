@@ -5,20 +5,25 @@ import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_HARNESS,
 	HARNESS_TYPES,
+	HOSTWIDE,
+	NOTIFY_CLEAR,
 	SETTINGS_KINDS,
 	SETTINGS_READS,
 	HOSTWIDE_SETTLE,
 	agentBlock,
 	allowed,
 	checksActions,
+	commandText,
 	componentList,
 	ofHostAction,
 	settingsOff,
 	componentRows,
 	manifestRequest,
+	notifySet,
 	sameComponents,
 	strategicChange,
 	strategicForm,
+	webhookText,
 	type SettingsView,
 	type StrategicSetting
 } from './settings';
@@ -251,5 +256,56 @@ describe('the settings host action off, as a refusal (S-1036)', () => {
 		const off = { message: 'off.', actions: [], action: 'kluster' };
 		expect(ofHostAction(off)).toBe(off);
 		expect(ofHostAction({ message: 'no such key.', actions: [] })).toBeUndefined();
+	});
+});
+
+describe('the reminder channel (S-1041)', () => {
+	const view: SettingsView = {
+		here: true,
+		everywhere: false,
+		enable: 'flai serve enable settings',
+		enable_everywhere: 'flai serve enable settings --all-projects'
+	};
+
+	it('is a host-wide setting, sent as notify, that needs settings on for every project', () => {
+		expect(SETTINGS_KINDS).toContain('notify');
+		expect(HOSTWIDE).toContain('notify');
+		expect(allowed(view, 'notify')).toEqual({
+			ok: false,
+			enable: view.enable_everywhere,
+			refusal: settingsOff('', view.enable_everywhere, true)
+		});
+		expect(allowed({ ...view, everywhere: true }, 'notify').ok).toBe(true);
+	});
+
+	it('says whether each is set, with the host and the program alone', () => {
+		const none = { url_set: false, url_host: '', command_set: false, command_program: '' };
+		expect(webhookText(none)).toBe('not set');
+		expect(commandText(none)).toBe('not set');
+		const both = {
+			url_set: true,
+			url_host: 'https://ntfy.sh',
+			command_set: true,
+			command_program: 'curl'
+		};
+		expect(webhookText(both)).toBe('set, to https://ntfy.sh');
+		expect(commandText(both)).toBe('set, runs curl');
+		expect(webhookText({ ...both, url_host: '' })).toBe('set');
+		expect(commandText({ ...both, command_program: '' })).toBe('set');
+	});
+
+	it('sends only the fields typed, trimmed, and nothing when neither is', () => {
+		expect(notifySet(' https://ntfy.sh/t ', '')).toEqual({
+			kind: 'notify',
+			url: 'https://ntfy.sh/t'
+		});
+		expect(notifySet('', 'curl -d @- x')).toEqual({ kind: 'notify', command: 'curl -d @- x' });
+		expect(notifySet('https://a.example', 'cat')).toEqual({
+			kind: 'notify',
+			url: 'https://a.example',
+			command: 'cat'
+		});
+		expect(notifySet('  ', '\t')).toBeNull();
+		expect(NOTIFY_CLEAR).toEqual({ kind: 'notify', clear: true });
 	});
 });

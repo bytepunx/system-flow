@@ -8,7 +8,7 @@ import {
 	type SettingsPage
 } from './settingspages';
 
-/** How many pages hold each section, and the sections pages name that are none of the nine. */
+/** How many pages hold each section, and the sections pages name that are none of the ten. */
 function homes(pages: readonly SettingsPage[]) {
 	const count = Object.fromEntries(SETTINGS_SECTIONS.map((s) => [s, 0]));
 	const unknown: string[] = [];
@@ -23,7 +23,7 @@ function homes(pages: readonly SettingsPage[]) {
 describe('the Configuration pages (S-0459)', () => {
 	it('are Features, Agents, File System, Projects, and Harnesses, each with its sections in order', () => {
 		expect(SETTINGS_PAGES.map((p) => [p.slug, p.title, p.sections])).toEqual([
-			['features', 'Features', ['actions', 'checks']],
+			['features', 'Features', ['actions', 'checks', 'notify']],
 			['agents', 'Agents', ['agents']],
 			['file-system', 'File System', ['shared', 'import']],
 			['projects', 'Projects', ['projects', 'sub-projects', 'tokens']],
@@ -31,9 +31,9 @@ describe('the Configuration pages (S-0459)', () => {
 		]);
 	});
 
-	it('puts each of the nine sections on exactly one page', () => {
-		expect(SETTINGS_SECTIONS).toHaveLength(9);
-		expect(new Set(SETTINGS_SECTIONS).size).toBe(9);
+	it('puts each of the ten sections on exactly one page', () => {
+		expect(SETTINGS_SECTIONS).toHaveLength(10);
+		expect(new Set(SETTINGS_SECTIONS).size).toBe(10);
 		const { count, unknown } = homes(SETTINGS_PAGES);
 		expect(unknown).toEqual([]);
 		for (const s of SETTINGS_SECTIONS) expect(count[s], s).toBe(1);
@@ -74,5 +74,10 @@ describe('the Configuration pages (S-0459)', () => {
 		expect(pageOfAnchor('#')).toBe('features');
 		expect(pageOfAnchor('#tokens')).toBe('features');
 		expect(pageOfAnchor('#sub-projects')).toBe('features');
+	});
+
+	it('shows the reminder channel on Features, after the checks (S-1041)', () => {
+		expect(SETTINGS_SECTIONS.indexOf('notify')).toBe(SETTINGS_SECTIONS.indexOf('checks') + 1);
+		expect(settingsPage('features')!.sections.at(-1)).toBe('notify');
 	});
 });

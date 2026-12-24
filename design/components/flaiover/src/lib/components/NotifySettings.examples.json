@@ -1,0 +1,114 @@
+{
+  "examples": [
+    {
+      "name": "Not set",
+      "props": {
+        "view": {
+          "here": true,
+          "everywhere": true,
+          "enable": "flai serve enable settings",
+          "enable_everywhere": "flai serve enable settings --all-projects",
+          "host": {
+            "actions": [],
+            "agent": { "name": "", "command": [], "harnesses": {} },
+            "checks": { "commands": [], "timeout_minutes": 0 },
+            "import_roots": [],
+            "notify": {
+              "url_set": false,
+              "url_host": "",
+              "command_set": false,
+              "command_program": ""
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Both set",
+      "props": {
+        "view": {
+          "here": true,
+          "everywhere": true,
+          "enable": "flai serve enable settings",
+          "enable_everywhere": "flai serve enable settings --all-projects",
+          "host": {
+            "actions": [],
+            "agent": { "name": "", "command": [], "harnesses": {} },
+            "checks": { "commands": [], "timeout_minutes": 0 },
+            "import_roots": [],
+            "notify": {
+              "url_set": true,
+              "url_host": "https://ntfy.sh",
+              "command_set": true,
+              "command_program": "curl"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Read-only until settings is on everywhere",
+      "props": {
+        "view": {
+          "here": true,
+          "everywhere": false,
+          "enable": "flai serve enable settings",
+          "enable_everywhere": "flai serve enable settings --all-projects",
+          "host": {
+            "actions": [],
+            "agent": { "name": "", "command": [], "harnesses": {} },
+            "checks": { "commands": [], "timeout_minutes": 0 },
+            "import_roots": [],
+            "notify": {
+              "url_set": true,
+              "url_host": "https://ntfy.sh",
+              "command_set": false,
+              "command_program": ""
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Too old a flai",
+      "props": {
+        "view": {
+          "here": true,
+          "everywhere": true,
+          "enable": "flai serve enable settings",
+          "enable_everywhere": "flai serve enable settings --all-projects",
+          "host": {
+            "actions": [],
+            "agent": { "name": "", "command": [], "harnesses": {} },
+            "checks": { "commands": [], "timeout_minutes": 0 },
+            "import_roots": []
+          }
+        }
+      }
+    },
+    {
+      "name": "Both set, dark",
+      "theme": "dark",
+      "props": {
+        "view": {
+          "here": true,
+          "everywhere": true,
+          "enable": "flai serve enable settings",
+          "enable_everywhere": "flai serve enable settings --all-projects",
+          "host": {
+            "actions": [],
+            "agent": { "name": "", "command": [], "harnesses": {} },
+            "checks": { "commands": [], "timeout_minutes": 0 },
+            "import_roots": [],
+            "notify": {
+              "url_set": true,
+              "url_host": "https://ntfy.sh",
+              "command_set": true,
+              "command_program": "curl"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

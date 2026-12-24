@@ -73,7 +73,13 @@ function view(here: boolean, everywhere: boolean): SettingsView {
 			checks: { commands: [], timeout_minutes: 15 },
 			manifest_checks: [{ name: 'unit', command: ['make', 'test'] }],
 			import_roots: ['/home/me/git'],
-			mcp: { running: true, url: 'http://127.0.0.1:4243/mcp' }
+			mcp: { running: true, url: 'http://127.0.0.1:4243/mcp' },
+			notify: {
+				url_set: true,
+				url_host: 'https://ntfy.sh',
+				command_set: false,
+				command_program: ''
+			}
 		}
 	};
 }
@@ -677,6 +683,47 @@ describe('SettingsPanel (S-0105)', () => {
 				{ kind: 'checks_timeout', minutes: 40 }
 			]);
 			expect(text('said-checks')).toContain('saved');
+		});
+	});
+
+	describe('the reminder channel (S-1041)', () => {
+		const text = (id: string) => q(id)!.textContent!.replace(/\s+/g, ' ');
+
+		it('shows it on Features after the checks, read-only until settings is on everywhere', async () => {
+			backend(view(true, false));
+			await show('features');
+			const section = q('section-notify')!;
+			expect(section.previousElementSibling?.getAttribute('data-testid')).toBe('section-checks');
+			expect(text('notify-webhook')).toBe('set, to https://ntfy.sh');
+			expect(text('notify-command')).toBe('not set');
+			expect(section.querySelector('[data-testid="gate"]')!.textContent).toContain(
+				'flai serve enable settings --all-projects'
+			);
+			expect(q('notify-save')).toBeNull();
+		});
+
+		it('saves through settings and reads the settings again', async () => {
+			const v = view(true, true);
+			const sent = backend(v);
+			await show('features');
+			const reads = () => api.mock.calls.filter(([u, i]) => u === '/api/settings' && !i).length;
+			const before = reads();
+			v.host!.notify = {
+				url_set: true,
+				url_host: 'https://ntfy.sh',
+				command_set: true,
+				command_program: 'curl'
+			};
+			const field = q<HTMLInputElement>('notify-command-field')!;
+			field.value = 'curl -d @- https://hook.example/x';
+			field.dispatchEvent(new Event('input', { bubbles: true }));
+			await settle();
+			q<HTMLButtonElement>('notify-save')!.click();
+			await settle();
+			expect(sent).toEqual([{ kind: 'notify', command: 'curl -d @- https://hook.example/x' }]);
+			expect(reads()).toBe(before + 1);
+			expect(text('notify-command')).toBe('set, runs curl');
+			expect(text('said-notify')).toContain('Saved the command');
 		});
 	});
 

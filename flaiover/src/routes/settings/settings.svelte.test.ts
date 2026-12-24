@@ -44,6 +44,7 @@ const VIEW = {
 		mcp: { running: false },
 		// said, so that the pages that hold them show them
 		shared: [],
+		notify: { url_set: false, url_host: '', command_set: false, command_program: '' },
 		planning: { plan: false, replan: 'deterministic', replan_set: false, schedule: '' }
 	}
 };
@@ -81,7 +82,7 @@ describe('the Configuration pages (S-0459)', () => {
 		const props = $state({ data: settingsPage('features')!, params: { page: 'features' } });
 		c = mount(SettingsPageView, { target: document.body, props });
 		await settle();
-		expect(shown()).toEqual(['section-actions', 'section-checks']);
+		expect(shown()).toEqual(['section-actions', 'section-checks', 'section-notify']);
 		props.data = settingsPage('harnesses')!;
 		props.params = { page: 'harnesses' };
 		await settle();
