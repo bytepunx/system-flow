@@ -3,15 +3,18 @@ id: S-1059
 type: story
 nature: remediation
 title: The operators guide's shell list names E-0043 stories with 'Gap until S-nnnn', a forward reference the documentation convention bans
-status: ready
+status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-24T04:21:24Z
-updated: 2026-12-24T06:16:25Z
+updated: 2026-12-24T06:16:58Z
 transitions:
   - to: ready
     at: 2026-12-24T04:31:37Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-24T06:16:58Z
+    by: agent-S-1059
 tags: [docs]
 touches: [docs/operators/index.md, design/issues/I-0525-the-operators-guide-s-shell-list-names-e-0043-stories-with-gap-until-s-nnnn-a.md, design/issues/summary.md]
 agent:

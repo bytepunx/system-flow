@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-24T06:16:25Z
+updated: 2026-12-24T06:16:58Z
 ---
 
 # Active streams
@@ -9,6 +9,7 @@ updated: 2026-12-24T06:16:25Z
 |--------|-------|--------|------------|---------|
 | [S-1014](S-1014.md) | Compare rework, lead time, and throughput in the weeks before and after the validating lane, and recommend keeping, changing, or dropping it | in-progress | agent-S-1014 | 2026-12-21T04:37:26Z |
 | [S-1029](S-1029.md) | When a story lands, flai rebases each open story it overlaps at once, and settles its conflicts without sending it back | review | agent-S-1029 | 2026-12-23T20:49:25Z |
+| [S-1059](S-1059.md) | The operators guide's shell list names E-0043 stories with 'Gap until S-nnnn', a forward reference the documentation convention bans | in-progress | agent-S-1059 | 2026-12-24T06:16:58Z |
 
 ## Strategic agents
 
