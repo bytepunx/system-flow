@@ -2,12 +2,12 @@
 id: I-0524
 title: E-0043's inventory misses places that tell the operator or an agent to type a command
 class: defect
-status: open
+status: closed
 count: 1
 cost: 30m
 first_reported: 2026-12-24T04:21:12Z
 last_reported: 2026-12-24T04:21:12Z
-updated: 2026-12-24T04:21:23Z
+updated: 2026-12-24T16:24:27Z
 ---
 
 # I-0524 E-0043's inventory misses places that tell the operator or an agent to type a command
@@ -24,3 +24,4 @@ TH-1606 (orchestrator's review of S-1030) found places that tell a reader to typ
 ## Remediation
 
 Story S-1058 remediates this issue, created from it at 2026-12-24T04:21:23Z.
+Closed 2026-12-24T16:24:27Z: S-1058 swept every non-test file of flai/ and flaiover/src and added each miss to design/system/flaiover-dashboard.md § Actions a message carries (E-0043): A33–A38, B101–B166, and C60–C64, with the places checked in table D, the misses this issue names among them. Their Places, with A19's (S-1034) and B76's (S-1035), were settled on TH-1620. The operators guide's shell list gained docker start (a step that needs root) and the four steps no Place fits, recorded as I-0532–I-0535.
