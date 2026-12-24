@@ -6,7 +6,17 @@ import {
 	type ComponentExample
 } from '$lib/server/repo';
 import { respond } from '$lib/server/respond';
+import { needsNewerFlai } from '$lib/server/upgrade';
+import type { FlaiNeed } from '$lib/flaineed';
 import type { RequestHandler } from './$types';
+
+/** What a host flai whose components.list names no examples_path cannot do yet: flai 1.56.0 brought
+ * it (S-0443). Such a flai has file.get and file.save already, which came before it (S-0383). */
+const EXAMPLES_NEED: FlaiNeed = {
+	what: 'keep component examples',
+	method: 'components.list',
+	release: '1.56.0'
+};
 
 type SaveBody = { project?: unknown; component?: unknown; example?: unknown; story?: unknown };
 
@@ -75,11 +85,7 @@ async function examplesFile(project: string, component: string, story?: string) 
 			404,
 			`${project} has no component ${component}${story ? ` in ${story}'s worktree` : ''}: pick one the catalogue lists`
 		);
-	if (!found.examples_path)
-		throw new RepoError(
-			501,
-			'the host flai is too old to keep examples: upgrade flai on the host with flai self-upgrade'
-		);
+	if (!found.examples_path) throw needsNewerFlai(EXAMPLES_NEED);
 	return { path: found.examples_path, held: (found.examples ?? []).length > 0 };
 }
 
@@ -98,7 +104,7 @@ async function examplesFile(project: string, component: string, story?: string) 
  * malformed body; 404 for a component the catalogue lacks; 409 { error, current, hash, diff } when
  * the file changed between the read and the save; 422 { error, findings } when flai refuses the
  * content, such as a components.examples finding, or { error } when the file is not an examples
- * file; 501 when the host flai is too old.
+ * file; 501 { error, needs_flai } when the host flai is too old (S-1038).
  */
 export const PUT: RequestHandler = ({ request }) =>
 	respond(async () => {

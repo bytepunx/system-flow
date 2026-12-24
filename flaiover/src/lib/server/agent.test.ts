@@ -24,6 +24,7 @@ import {
 	releaseBringing,
 	resetAgent,
 	tooOld,
+	tooOldNeed,
 	type RegistryOptions
 } from './agent';
 import { log } from './log';
@@ -710,11 +711,33 @@ describe('AgentRegistry and AgentHub', () => {
 		expect(releaseBringing(['accept.run', 'assistant.get'])).toBe('1.122.0');
 		expect(releaseBringing(['accept.run'])).toBeUndefined();
 		expect(releaseBringing([])).toBeUndefined();
+		// S-1038: the words name what the flai cannot do and the release that can, and no shell command
 		expect(tooOld('1.121.0', assistant)).toBe(
-			'flai 1.121.0 on the host is older than this dashboard and lacks 5 of the things it asks for (assistant.list, assistant.get, assistant.send, …); flai 1.122.0 brings them: upgrade flai on the host, then run flai serve stop and flai dashboard'
+			'flai 1.121.0 cannot show this project yet (it lacks 5 of the methods this dashboard asks for: assistant.list, assistant.get, assistant.send, …); flai 1.122.0 or newer can.'
 		);
 		expect(tooOld('1.7.0', ['checks.run', 'checks.cancel'])).toBe(
-			'flai 1.7.0 on the host is older than this dashboard and lacks 2 of the things it asks for (checks.run, checks.cancel); upgrade flai on the host, then run flai serve stop and flai dashboard'
+			'flai 1.7.0 cannot show this project yet (it lacks 2 of the methods this dashboard asks for: checks.run, checks.cancel).'
+		);
+		for (const words of [tooOld('1.121.0', assistant), tooOld('', ['checks.run'])])
+			expect(words).not.toMatch(/self-upgrade|upgrade flai on the host|flai serve stop/);
+	});
+
+	// S-1038: the same as data, for the host banner's Upgrade flai button
+	it('gives what a flai that lacks methods cannot do as a need', () => {
+		const assistant = REQUIRED_METHODS.filter((m) => m.startsWith('assistant.'));
+		expect(tooOldNeed('1.121.0', assistant)).toEqual({
+			what: 'show this project',
+			method: 'assistant.list',
+			release: '1.122.0',
+			flai: '1.121.0'
+		});
+		// no release METHOD_RELEASES names, and no version the flai gave
+		expect(tooOldNeed('', ['checks.run', 'checks.cancel'])).toEqual({
+			what: 'show this project',
+			method: 'checks.run'
+		});
+		expect(tooOld(undefined, ['checks.run'])).toBe(
+			'This flai cannot show this project yet (it lacks 1 of the methods this dashboard asks for: checks.run).'
 		);
 	});
 
@@ -738,9 +761,10 @@ describe('AgentRegistry and AgentHub', () => {
 			'assistant.read',
 			'assistant.delete'
 		]);
-		expect(tooOld(status.flai ?? '', status.missing ?? [])).toContain(
-			'lacks 5 of the things it asks for (assistant.list, assistant.get, assistant.send, …); flai 1.122.0 brings them: upgrade flai on the host'
+		expect(tooOld(status.flai, status.missing ?? [])).toContain(
+			'lacks 5 of the methods this dashboard asks for: assistant.list, assistant.get, assistant.send, …); flai 1.122.0 or newer can.'
 		);
+		expect(tooOldNeed(status.flai, status.missing ?? []).release).toBe('1.122.0');
 	});
 
 	it('says what a flai older than the dashboard does not offer', async () => {

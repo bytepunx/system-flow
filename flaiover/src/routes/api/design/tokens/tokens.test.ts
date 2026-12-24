@@ -67,15 +67,35 @@ describe('/api/design/tokens (S-0383)', () => {
 		expect(asks('file.get')).toEqual([]);
 	});
 
-	it('answers 501 to a read and a save on a host flai without file.get and file.save', async () => {
+	// S-1038: the 501 carries what the flai cannot do as data, and names no shell command
+	it('answers 501 with its need on a host flai without file.get and file.save', async () => {
 		const read = await get();
 		expect(read.status).toBe(501);
-		const error = (await read.json()).error;
-		expect(error).toContain('too old to read the design token file');
-		expect(error).toContain('upgrade');
+		const got = await read.json();
+		expect(got.needs_flai).toEqual({ what: 'read the design token file', method: 'file.get' });
+		expect(got.error).toContain('cannot read the design token file yet');
+		expect(got.error).not.toMatch(/self-upgrade|upgrade flai on the host|flai serve stop/);
 		const save = await put({ path: TOKENS, content: CONTENT, hash: HASH });
 		expect(save.status).toBe(501);
-		expect((await save.json()).error).toContain('too old to save the design token file');
+		const saved = await save.json();
+		expect(saved.needs_flai).toEqual({ what: 'save the design token file', method: 'file.save' });
+		expect(saved.error).not.toMatch(/self-upgrade|upgrade flai on the host|flai serve stop/);
+	});
+
+	it('answers 501 with its need on a host flai without design.get', async () => {
+		delete script['design.get'];
+		const read = await get();
+		expect(read.status).toBe(501);
+		expect((await read.json()).needs_flai).toEqual({
+			what: 'read the design token file',
+			method: 'design.get'
+		});
+		const save = await put({ path: TOKENS, content: CONTENT, hash: HASH });
+		expect(save.status).toBe(501);
+		expect((await save.json()).needs_flai).toEqual({
+			what: 'save the design token file',
+			method: 'design.get'
+		});
 	});
 
 	it('saves the token file through file.save on main and forgets design.get', async () => {

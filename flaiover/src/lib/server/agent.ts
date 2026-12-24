@@ -35,6 +35,7 @@ import {
 	type UnsignedSide
 } from './release';
 import type { PlanRun } from '$lib/activity';
+import { needWords, type FlaiNeed } from '$lib/flaineed';
 import type { BudgetHold } from '$lib/hostflai.svelte';
 import type { RoleState } from '$lib/roles';
 import type { AnalyzerRun, OrchestratorRun } from '$lib/strategic';
@@ -315,15 +316,29 @@ export function releaseBringing(missing: readonly string[]): string | undefined 
 }
 
 /**
- * What the operator is told of a connected flai that lacks some of REQUIRED_METHODS: it is older than
- * the dashboard, which of the methods it lacks, the release that brings them when METHOD_RELEASES
- * names one, and what to do.
+ * What a connected flai that lacks some of REQUIRED_METHODS cannot do yet, as data (S-1038): show
+ * this project, for want of the first method it lacks, with the release that brings them all when
+ * METHOD_RELEASES names one and the flai's version when it gave one.
  */
-export function tooOld(flai: string, missing: readonly string[]): string {
-	const some = `${missing.slice(0, 3).join(', ')}${missing.length > 3 ? ', …' : ''}`;
+export function tooOldNeed(flai: string | undefined, missing: readonly string[]): FlaiNeed {
+	const need: FlaiNeed = { what: 'show this project' };
+	if (missing[0]) need.method = missing[0];
 	const release = releaseBringing(missing);
-	const brings = release ? `flai ${release} brings them: ` : '';
-	return `flai ${flai} on the host is older than this dashboard and lacks ${missing.length} of the things it asks for (${some}); ${brings}upgrade flai on the host, then run flai serve stop and flai dashboard`;
+	if (release) need.release = release;
+	if (flai) need.flai = flai;
+	return need;
+}
+
+/**
+ * What the operator is told of a connected flai that lacks some of REQUIRED_METHODS: tooOldNeed in
+ * words, with how many of the methods it lacks and the first three.
+ */
+export function tooOld(flai: string | undefined, missing: readonly string[]): string {
+	const some = `${missing.slice(0, 3).join(', ')}${missing.length > 3 ? ', …' : ''}`;
+	return needWords(
+		tooOldNeed(flai, missing),
+		`it lacks ${missing.length} of the methods this dashboard asks for: ${some}`
+	);
 }
 
 /** The steps of an assistant turn flai serve tells the dashboard of (ADR-0374 §3). */

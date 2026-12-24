@@ -240,7 +240,15 @@ describe('/api/components/examples (S-0443)', () => {
 		serve(catalogue(undefined, null));
 		const old = await put(body());
 		expect(old.status).toBe(501);
-		expect((await old.json()).error).toContain('upgrade');
+		// S-1038: what the flai cannot do as data, and no shell command in its words
+		const got = await old.json();
+		expect(got.needs_flai).toEqual({
+			what: 'keep component examples',
+			method: 'components.list',
+			release: '1.56.0'
+		});
+		expect(got.error).toContain('cannot keep component examples yet');
+		expect(got.error).not.toMatch(/self-upgrade|upgrade flai on the host|flai serve stop/);
 		expect(asks('file.save')).toEqual([]);
 	});
 

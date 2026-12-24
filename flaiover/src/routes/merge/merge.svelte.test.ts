@@ -4,7 +4,8 @@
 // story's text and the merger's note or decision; Discuss, Restore original, and Approve posted to
 // /api/merge/[id]/block; how many blocks wait for the operator; no Start, Accept, Finish, or
 // Abandon; the rebase-merge host action off, as the status says or a write's 403 finds; no merge
-// open; and flai serve's notices for its own story read again, another story's not.
+// open; flai serve's notices for its own story read again, another story's not; and a flai too old
+// for merge.status drawn as UpgradeNotice with Upgrade flai (S-1038).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type { Listener, MergeNotice } from '$lib/events';
@@ -420,12 +421,36 @@ describe('the merge page (S-1028)', () => {
 		expect(reads(`/api/merge/${STORY}/file?path=${encodeURIComponent(CONFLICTED)}`)).toBe(2);
 	});
 
-	it('says to upgrade flai on the host when it is too old', async () => {
-		api.mockImplementation(async () =>
-			answer(501, { error: 'flai 1.135.0 on the host is older than this dashboard' })
+	it('offers Upgrade flai when it is too old', async () => {
+		api.mockImplementation(async (url: string) =>
+			url === '/api/host'
+				? answer(200, { host_enabled: true })
+				: answer(501, {
+						error: "This flai cannot show a story's rebase merge yet.",
+						needs_flai: {
+							what: "show a story's rebase merge",
+							method: 'merge.status',
+							release: '1.136.0'
+						}
+					})
 		);
 		await show();
-		expect(text(one('merge-too-old'))).toContain('upgrade flai on the host');
+		const notice = one('merge-too-old')!.querySelector('[data-upgrade-notice]');
+		expect(text(notice!.querySelector('[data-testid="upgrade-need"]'))).toBe(
+			"This flai cannot show a story's rebase merge yet; flai 1.136.0 or newer can."
+		);
+		expect(text(notice!.querySelector('[data-testid="action-button"]'))).toBe('Upgrade flai');
+		expect(document.body.textContent).not.toContain('upgrade flai on the host');
 		expect(one('merge-none')).toBeNull();
+	});
+
+	it('says what it cannot do in its own words when the 501 names no need', async () => {
+		api.mockImplementation(async (url: string) =>
+			url === '/api/host'
+				? answer(200, { host_enabled: true })
+				: answer(501, { error: 'flai 1.135.0 on the host is older than this dashboard' })
+		);
+		await show();
+		expect(text(one('upgrade-need'))).toBe("This flai cannot show a story's rebase merge yet.");
 	});
 });

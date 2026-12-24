@@ -90,6 +90,31 @@ describe('GET /api/agent', { timeout: 30000 }, () => {
 		expect(body.info).toEqual({ name: 'Harbour' });
 	});
 
+	// S-1038: a connected flai older than the dashboard is answered with its need, which the host
+	// banner draws with Upgrade flai, and words that name no shell command; project.info is not asked.
+	it('answers a flai that lacks methods with its need and no shell command', async () => {
+		const missing = ['assistant.list', 'assistant.get', 'assistant.send', 'assistant.read'];
+		const { body, ask } = await answerFor({ ...connected, flai: '1.121.0', missing });
+		expect(ask).not.toHaveBeenCalled();
+		expect(body.needs_flai).toEqual({
+			what: 'show this project',
+			method: 'assistant.list',
+			release: '1.122.0',
+			flai: '1.121.0'
+		});
+		expect(body.error).toBe(
+			'flai 1.121.0 cannot show this project yet (it lacks 4 of the methods this dashboard asks for: assistant.list, assistant.get, assistant.send, …); flai 1.122.0 or newer can.'
+		);
+		expect(body.error).not.toMatch(/self-upgrade|upgrade flai on the host|flai serve stop/);
+		expect(body.missing).toEqual(missing);
+	});
+
+	it('answers no need while the connected flai lacks nothing', async () => {
+		const ask = vi.fn(async () => ({ name: 'Harbour' }));
+		const { body } = await answerFor(connected, ask);
+		expect(body.needs_flai).toBeUndefined();
+	});
+
 	// S-0237: a flai refused as unsigned never connects, so the status alone would say "not
 	// connected"; the kept refusal becomes an error naming the flai, the reason, and what to do.
 	const refused = { at: '2026-10-12T10:00:00Z', reason: 'missing stamp', flai: '1.44.0' };
