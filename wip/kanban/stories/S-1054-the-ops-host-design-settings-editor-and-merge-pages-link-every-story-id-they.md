@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:21Z
-updated: 2026-12-24T06:22:46Z
+updated: 2026-12-24T16:24:44Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -46,10 +46,10 @@ usage:
 draft: true
 forecast:
   duration: 45m
-  delivery: 2026-12-25T18:26:00Z
-  basis: "Its own forecast of 45m; 36th in the pull order with an in-progress limit of 2, behind S-1014, S-1058, S-0241, S-1032, S-1033, S-1034, S-1035, S-1036, S-1037, S-1038, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1039, S-1040, S-1041, S-1042, S-1043, S-1044, S-1045, S-1046, S-1047, S-1048, S-1049, S-1050, S-1051, S-1052 and S-1053."
+  delivery: 2026-12-25T13:51:00Z
+  basis: "Its own forecast of 45m; 33rd in the pull order with an in-progress limit of 4, behind S-1014, S-1058, S-0241, S-1034, S-1035, S-1036, S-1037, S-1038, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1039, S-1040, S-1041, S-1042, S-1043, S-1044, S-1045, S-1046, S-1047, S-1048, S-1049, S-1050, S-1051, S-1052 and S-1053."
   by: flai
-  at: 2026-12-24T06:22:46Z
+  at: 2026-12-24T16:24:44Z
 ---
 # S-1054 The ops, host, design, settings, editor, and merge pages link every story ID they name
 
