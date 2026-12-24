@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 86
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 45
-      output: 23078
-      cache_read: 3303770
-      cache_write: 325079
-      cost: 2.2205
+      input: 39
+      output: 17641
+      cache_read: 3499541
+      cache_write: 129314
+      cost: 2.0874
 ---
 # T-4503 Settle a Place for each new inventory row, and for A19 and B76, with the operator on a thread, and write it in the table
 

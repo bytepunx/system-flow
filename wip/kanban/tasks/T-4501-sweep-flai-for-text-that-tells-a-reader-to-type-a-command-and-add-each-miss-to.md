@@ -25,7 +25,7 @@ usage:
   source: log
   seconds: 577
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-haiku-5-5
       input: 117
@@ -34,11 +34,11 @@ usage:
       cache_write: 529734
       cost: 0.6661
     - model: claude-opus-5-5
-      input: 12
-      output: 7128
-      cache_read: 867673
-      cache_write: 29189
-      cost: 0.5497
+      input: 10
+      output: 4360
+      cache_read: 864905
+      cache_write: 31960
+      cost: 0.5159
 ---
 # T-4501 Sweep flai/ for text that tells a reader to type a command, and add each miss to the inventory's tables A, B, and D
 

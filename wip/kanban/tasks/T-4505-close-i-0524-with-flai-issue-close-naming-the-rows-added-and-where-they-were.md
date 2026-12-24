@@ -22,6 +22,18 @@ stream: S-1058
 tags: [docs]
 touches: [design/issues/I-0524-e-0043-s-inventory-misses-places-that-tell-the-operator-or-an-agent-to-type-a.md, design/issues/summary.md]
 after: [T-4504]
+usage:
+  source: log
+  seconds: 9
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 5
+      output: 2468
+      cache_read: 489604
+      cache_write: 18092
+      cost: 0.292
 ---
 # T-4505 Close I-0524 with flai issue close, naming the rows added and where they were settled
 

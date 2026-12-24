@@ -26,7 +26,7 @@ usage:
   source: log
   seconds: 630
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-haiku-5-5
       input: 29
@@ -35,11 +35,11 @@ usage:
       cache_write: 132086
       cost: 0.1661
     - model: claude-opus-5-5
-      input: 23
-      output: 13465
-      cache_read: 1639003
-      cache_write: 55138
-      cost: 1.0383
+      input: 18
+      output: 8236
+      cache_read: 1633774
+      cache_write: 60371
+      cost: 0.9745
 ---
 # T-4502 Sweep flaiover/src for text that tells a reader to type a command, and add each miss to the inventory's tables C and D
 

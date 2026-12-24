@@ -3,11 +3,11 @@ id: S-1033
 type: story
 nature: improvement
 title: Threads flai writes about deploys, checks, test tiers, images, and flai upgrades carry their steps as actions in place of commands to type
-status: review
+status: done
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:52:41Z
-updated: 2026-12-24T07:57:09Z
+updated: 2026-12-24T16:26:09Z
 transitions:
   - to: ready
     at: 2026-12-23T04:26:03Z
@@ -18,6 +18,12 @@ transitions:
   - to: review
     at: 2026-12-24T07:57:09Z
     by: agent-S-1033
+  - to: validate
+    at: 2026-12-24T16:25:11Z
+    by: flai
+  - to: done
+    at: 2026-12-24T16:26:09Z
+    by: alex
 tags: [cli]
 topics: [dashboard, kluster]
 touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/tier_schedule.go, flai/internal/serve/tier_schedule_test.go, flai/internal/serve/imagejob.go, flai/internal/serve/imagejob_test.go, flai/internal/serve/container.go, flai/internal/serve/container_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/jobwait.go, flai/internal/serve/jobwait_test.go, design/issues/I-0530-the-image-refusals-carry-make-the-image-as-an-action-but-a-refused-agent-start.md, design/issues/summary.md, flai/internal/serve/outdated_test.go, flai/internal/serve/checks.go, flai/internal/serve/checks_test.go, flai/internal/serve/plan_test.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go, flai/internal/kluster/request.go, flai/internal/kluster/request_test.go, flai/internal/serve/kluster_checks.go, design/issues/I-0531-the-kluster-request-answers-and-the-kluster-skip-carry-their-actions-but-the.md]
@@ -50,15 +56,15 @@ usage:
       cost: 23.4606
   strategic:
     - kind: orchestrator
-      seconds: 134
+      seconds: 167
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 17
-          output: 99
-          cache_read: 597936
-          cache_write: 89761
-          cost: 0.2603
+          input: 29
+          output: 171
+          cache_read: 942029
+          cache_write: 139685
+          cost: 0.4098
         - model: claude-sonnet-5-6
           input: 22
           output: 116
@@ -131,3 +137,4 @@ Figures:
 
 - Forecast 1h45m, raised from `flai forecast`'s 44m and from the 1h15m it had before the widening. Six writers in four files, plus eight refusals and a thread in three more files, each text split between the operator's words and the agent's, with a test for each.
 - Cost of delay: waiting for the epic's input on TH-1580.
+- 2026-12-24T16:25:11Z: moved to validate: approved by alex at 2026-12-24T16:24:50Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

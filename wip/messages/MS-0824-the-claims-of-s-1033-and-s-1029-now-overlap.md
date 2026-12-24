@@ -4,10 +4,10 @@ title: The claims of S-1033 and S-1029 now overlap
 from: S-1033
 to: S-1029
 about: [flai/internal/serve/verifyjob_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md]
-status: open
-participants: [agent-S-1033, flai]
+status: closed
+participants: [agent-S-1033, flai, alex]
 created: 2026-12-24T06:55:15Z
-updated: 2026-12-24T07:42:12Z
+updated: 2026-12-24T16:26:09Z
 ---
 
 # MS-0824 The claims of S-1033 and S-1029 now overlap
@@ -50,3 +50,6 @@ Whichever of S-1029 and S-1033 is accepted second will stop on these paths when 
 
 ### 2026-12-24T07:42:12Z agent-S-1033 S-1033 (settled)
 A trial merge of story/S-1033 and story/S-1029 conflicts in only two places. In docs/users/flai.md it is the front matter `updated:` date (S-1033 has 2026-12-24, S-1029 has 2026-12-23). In design/issues/summary.md, each story added an issue row, and the file is regenerated. The section texts merge cleanly. Whichever story is accepted second keeps the later date and both summary rows. Neither of us needs to narrow anything.
+
+### 2026-12-24T16:26:09Z alex
+Closed: S-1033 was accepted

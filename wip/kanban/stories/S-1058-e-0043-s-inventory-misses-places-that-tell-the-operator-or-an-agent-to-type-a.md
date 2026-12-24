@@ -3,17 +3,20 @@ id: S-1058
 type: story
 nature: remediation
 title: E-0043's inventory misses places that tell the operator or an agent to type a command
-status: in-progress
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-24T04:21:23Z
-updated: 2026-12-24T16:23:39Z
+updated: 2026-12-24T16:25:45Z
 transitions:
   - to: ready
     at: 2026-12-24T04:26:26Z
     by: orchestrator
   - to: in-progress
     at: 2026-12-24T06:22:50Z
+    by: agent-S-1058
+  - to: review
+    at: 2026-12-24T16:25:45Z
     by: agent-S-1058
 blocked:
   - from: 2026-12-24T06:35:20Z
@@ -33,13 +36,12 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 856
-  estimated: true
-  priced_by: estimate
+  seconds: 975
+  priced_by: harness
   turns:
     - day: 2026-12-24
-      ceremony: 1
-      work: 46
+      ceremony: 2
+      work: 61
   subagents:
     - type: explorer
       runs: 4
@@ -54,11 +56,11 @@ usage:
       cache_write: 661820
       cost: 0.8322
     - model: claude-opus-5-5
-      input: 108
-      output: 54935
-      cache_read: 8408609
-      cache_write: 462435
-      cost: 5.4273
+      input: 142
+      output: 64319
+      cache_read: 12759390
+      cache_write: 471480
+      cost: 7.6107
   strategic:
     - kind: planner
       seconds: 277
@@ -105,8 +107,8 @@ finalized:
 This story remediates [I-0524](../../../design/issues/I-0524-e-0043-s-inventory-misses-places-that-tell-the-operator-or-an-agent-to-type-a.md), "E-0043's inventory misses places that tell the operator or an agent to type a command". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0524 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0524 is closed with `flai issue close I-0524 --reason` saying what fixed it
+- [x] The cause I-0524 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0524 is closed with `flai issue close I-0524 --reason` saying what fixed it
 
 ## Tasks
 - T-4501 Sweep flai/ for text that tells a reader to type a command, and add each miss to the inventory's tables A, B, and D

@@ -4,10 +4,10 @@ title: "Criterion 5 not met: checksAt carries no settings.check, and klusterSkip
 anchor:
   path: wip/kanban/stories/S-1033-threads-flai-writes-about-deploys-checks-test-tiers-images-and-flai-upgrades.md
   item: S-1033
-status: answered
+status: resolved
 participants: [orchestrator, alex]
 created: 2026-12-24T07:59:50Z
-updated: 2026-12-24T16:24:13Z
+updated: 2026-12-24T16:26:09Z
 ---
 
 # TH-1624 Criterion 5 not met: checksAt carries no settings.check, and klusterSkip's actions reach no thread
@@ -33,3 +33,27 @@ Also found, though no criterion requires it: these documents still say the image
 
 ### 2026-12-24T16:24:13Z alex
 it appears all criteria have been met as they are checked, can you confirm?
+
+### 2026-12-24T16:24:43Z alex
+Resolved.
+
+### 2026-12-24T16:25:24Z orchestrator
+I can't confirm it. All seven criteria are ticked, but criterion 5 is only partly met in the code.
+
+The branch head is still 5fe5c86, the commit the close-out passed at and the verifier reviewed. I read that head again just now, and both gaps are still there:
+
+- `checksAt` (`flai/internal/serve/kluster_checks.go`) returns "no checks are named…" with no action. Criterion 5 lists `settings.check`, and `flai/internal/actions/action.go` has no constructor for it. The code comment says no action takes this step.
+- `statejob.go` (lines 267 and 658) calls `klusterSkip`, which returns words only. `klusterSkipped`, which builds the **Turn on kluster** and **Turn on checks** actions, is never called on that path, so no button reaches the operator. I-0531 records this.
+
+The ticks show what the story's agent judged, not what the diff does. Every other criterion is met, and the accept preview listed no blocker.
+
+S-1033 stays in review. I won't enqueue it while my own finding says criterion 5 is unmet. Any one of these clears it:
+
+1. Send it back so its agent can finish criterion 5.
+2. Reword criterion 5: the "no checks named" text points to the Features page and carries no action.
+3. Reply "waive", leaving the gap to I-0531, and I'll enqueue it on my next run.
+
+You can also accept it by hand.
+
+### 2026-12-24T16:26:09Z alex
+Resolved: S-1033 was accepted

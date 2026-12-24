@@ -24,16 +24,16 @@ touches: [docs/operators/index.md, design/issues/summary.md, design/system/flaio
 after: [T-4503]
 usage:
   source: log
-  seconds: 34
+  seconds: 38
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 10
-      output: 51
-      cache_read: 1233283
-      cache_write: 7113
-      cost: 0.7542
+      input: 13
+      output: 6030
+      cache_read: 1196191
+      cache_write: 44201
+      cost: 0.7135
 ---
 # T-4504 Add each new row kept in a shell or left a gap to the operators guide's shell list, and record an issue for each step no Place fits
 
