@@ -1,0 +1,77 @@
+{
+  "examples": [
+    {
+      "name": "One on, one off with settings on",
+      "props": {
+        "settings": true,
+        "actions": [
+          {
+            "method": "checks.run",
+            "params": {
+              "story": "S-0123"
+            },
+            "label": "Run the checks",
+            "follow": {
+              "kind": "checks",
+              "story": "S-0123"
+            },
+            "host_action": "checks",
+            "enabled": true
+          },
+          {
+            "method": "kluster.deploy",
+            "params": {
+              "story": "S-0123"
+            },
+            "label": "Deploy S-0123",
+            "follow": {
+              "kind": "kluster",
+              "story": "S-0123"
+            },
+            "host_action": "kluster",
+            "enabled": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "Off with settings off",
+      "props": {
+        "settings": false,
+        "actions": [
+          {
+            "method": "kluster.deploy",
+            "params": {
+              "story": "S-0123"
+            },
+            "label": "Deploy S-0123",
+            "follow": {
+              "kind": "kluster",
+              "story": "S-0123"
+            },
+            "host_action": "kluster",
+            "enabled": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "A host action turned on only in a shell",
+      "props": {
+        "settings": true,
+        "actions": [
+          {
+            "method": "publish.run",
+            "params": {},
+            "label": "Publish",
+            "follow": {
+              "kind": "run"
+            },
+            "host_action": "auto-publish",
+            "enabled": false
+          }
+        ]
+      }
+    }
+  ]
+}

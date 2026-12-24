@@ -1,0 +1,39 @@
+{
+  "examples": [
+    {
+      "name": "A deploy",
+      "props": {
+        "action": {
+          "method": "kluster.deploy",
+          "params": {
+            "story": "S-0123"
+          },
+          "label": "Deploy S-0123",
+          "follow": {
+            "kind": "kluster",
+            "story": "S-0123"
+          },
+          "host_action": "kluster",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "name": "An acceptance that asks first",
+      "props": {
+        "action": {
+          "method": "accept.run",
+          "params": {
+            "id": "S-0123"
+          },
+          "label": "Accept S-0123",
+          "follow": {
+            "kind": "run",
+            "story": "S-0123"
+          },
+          "confirm": "Accept S-0123? This cannot be undone from the dashboard."
+        }
+      }
+    }
+  ]
+}
