@@ -58,7 +58,9 @@ named, when it was set, until when it holds, whether it holds a start now,
 and the probe that runs, with what it works and where. flai serve budget
 clear <key> lifts one now, and with no key every one, so that the next start
 on it goes; each clear is journalled (flai serve journal) and sent through
-the channel flai serve notify sets. A change of a harness's program, its
+the channel flai serve notify sets. The dashboard's Clear the hold, on the
+budget banner and on the thread a login hold opens, runs the same clear
+through the host API's budget.clear. A change of a harness's program, its
 arguments, or its login with flai serve agent harness clears the state of the
 old one on its own.`,
 		Example: `  flai serve budget
@@ -77,7 +79,13 @@ and the next start goes. A key with more than one word is one argument:
 quote it, as flai serve budget clear 'claude-code meclod'. Each state cleared
 is journalled, with method serve.budget, and its notice is sent through the
 channel flai serve notify sets, when one is set. A budget state's file that
-does not parse is replaced with none by a clear with no key.`,
+does not parse is replaced with none by a clear with no key.
+
+The dashboard's Clear the hold, on the budget banner and on the thread a
+login hold opens, runs the same clear through the host API's budget.clear,
+which needs the settings host action on for every project (flai serve enable
+settings --all-projects); its clear is journalled with why "cleared from the
+dashboard with Clear the hold".`,
 		Example: `  flai serve budget clear 'claude-code meclod'
   flai serve budget clear anthropic --json
   flai serve budget clear`,

@@ -4987,7 +4987,7 @@ When a run ends on its harness's usage limit, flai serve sets a budget state for
 
 A state holds until the reset the API reported, or else a backoff that starts at 5m and doubles up to 1h. Then one start goes through as the probe and every other waits while it runs: its end on anything but the limit clears the state, and its end on the limit holds it again.
 
-This command lists each state: its key, the limit and status the harness named, when it was set, until when it holds, whether it holds a start now, and the probe that runs, with what it works and where. flai serve budget clear &lt;key&gt; lifts one now, and with no key every one, so that the next start on it goes; each clear is journalled (flai serve journal) and sent through the channel flai serve notify sets. A change of a harness's program, its arguments, or its login with flai serve agent harness clears the state of the old one on its own.
+This command lists each state: its key, the limit and status the harness named, when it was set, until when it holds, whether it holds a start now, and the probe that runs, with what it works and where. flai serve budget clear &lt;key&gt; lifts one now, and with no key every one, so that the next start on it goes; each clear is journalled (flai serve journal) and sent through the channel flai serve notify sets. The dashboard's Clear the hold, on the budget banner and on the thread a login hold opens, runs the same clear through the host API's budget.clear. A change of a harness's program, its arguments, or its login with flai serve agent harness clears the state of the old one on its own.
 
 Examples:
 
@@ -5011,6 +5011,8 @@ flai serve budget clear [<key>]
 ```
 
 Removes the budget state kept under key, as flai serve budget lists it, or every state when no key is given, so that flai serve holds no start on it and the next start goes. A key with more than one word is one argument: quote it, as flai serve budget clear 'claude-code meclod'. Each state cleared is journalled, with method serve.budget, and its notice is sent through the channel flai serve notify sets, when one is set. A budget state's file that does not parse is replaced with none by a clear with no key.
+
+The dashboard's Clear the hold, on the budget banner and on the thread a login hold opens, runs the same clear through the host API's budget.clear, which needs the settings host action on for every project (flai serve enable settings --all-projects); its clear is journalled with why "cleared from the dashboard with Clear the hold".
 
 Examples:
 

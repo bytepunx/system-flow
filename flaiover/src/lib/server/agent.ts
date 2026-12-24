@@ -313,7 +313,8 @@ export const METHOD_RELEASES: readonly { method: string; release: string }[] = [
 	{ method: 'merge.', release: '1.136.0' },
 	{ method: 'run.status', release: '1.136.0' },
 	{ method: 'settings.checks_move', release: '1.136.3' },
-	{ method: 'settings.checks_clear', release: '1.136.3' }
+	{ method: 'settings.checks_clear', release: '1.136.3' },
+	{ method: 'budget.clear', release: '1.136.3' }
 ];
 
 /** The release that brings every one of missing, as METHOD_RELEASES says; none when it names none. */
