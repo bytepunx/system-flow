@@ -1,3 +1,16 @@
+<script lang="ts" module>
+	import type { Refusal as HostRefusal } from '$lib/refusal';
+
+	/** A request refused for a host action that is off: flai's refusal, its message the error's. */
+	class Refused extends Error {
+		refusal: HostRefusal;
+		constructor(refusal: HostRefusal) {
+			super(refusal.message);
+			this.refusal = refusal;
+		}
+	}
+</script>
+
 <script lang="ts">
 	// /assistant (S-0955): the operator's conversations with the project's assistant. The rail,
 	// PageSidebar's header, lists each conversation as a ConversationTile, newest activity first,
@@ -9,7 +22,9 @@
 	// system-flow.yaml, with no timer: a tile's running and unread marks, and the reply as it is
 	// written. A tile's menu, by right click, the menu key, or a long press, deletes its
 	// conversation after asking, and says why not while its turn runs. While the assistant is off the
-	// page says which is off and how to turn it on, as flai's why gives it, and the chat refuses.
+	// page says which is off and how to turn it on, as flai's why gives it, and the chat refuses. A
+	// request refused for a host action that is off is drawn by Refusal, with the actions that resolve
+	// it and no command; its message alone where the page says it in a sentence (S-1036).
 	import { onMount, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
@@ -32,10 +47,12 @@
 	} from '$lib/assistant';
 	import { listen } from '$lib/events';
 	import { hashId } from '$lib/pagesidebar.svelte';
+	import { refusalOf } from '$lib/refusal';
 	import AssistantChat from '$lib/components/AssistantChat.svelte';
 	import ConversationTile, { UNTITLED, type MenuAt } from '$lib/components/ConversationTile.svelte';
 	import Menu, { type MenuClose } from '$lib/components/Menu.svelte';
 	import PageSidebar from '$lib/components/PageSidebar.svelte';
+	import Refusal from '$lib/components/Refusal.svelte';
 
 	/** The hash of an empty new conversation; flai's ids are c-<time>-<hex>, never this. */
 	const NEW = 'new';
@@ -49,8 +66,8 @@
 	/** The conversation shown, as read. */
 	let conversation = $state<AssistantConversation | null>(null);
 	let conversationError = $state<string | null>(null);
-	/** What a send, a mark read, or a delete was refused with. */
-	let actionError = $state<string | null>(null);
+	/** What a send or a mark read was refused with. */
+	let actionError = $state<HostRefusal | null>(null);
 
 	/**
 	 * The conversation shown: undefined before the list is read, null for an empty new one, else the
@@ -76,23 +93,26 @@
 
 	const path = (id: string) => `/api/assistant/${encodeURIComponent(id)}`;
 
-	/** What flai refused a request with: its error, and the command that allows it, if given. */
-	function refusal(r: Response, body: Record<string, unknown>): string {
-		const error = typeof body.error === 'string' ? body.error : r.statusText || `HTTP ${r.status}`;
-		const enable = typeof body.enable === 'string' ? body.enable : '';
-		return enable && !error.includes(enable)
-			? `${error}: on the host, in the project, run ${enable}`
-			: error;
-	}
-
+	/**
+	 * Asks the host API and answers the body; a refusal naming a host action or the actions that
+	 * resolve it throws as Refused, any other as flai's error word for word.
+	 */
 	async function ask(url: string, init?: RequestInit) {
 		const r = await api(url, init);
 		const body: Record<string, unknown> = await r.json().catch(() => ({}));
-		if (!r.ok) throw new Error(refusal(r, body));
-		return body;
+		if (r.ok) return body;
+		const error = typeof body.error === 'string' ? body.error : r.statusText || `HTTP ${r.status}`;
+		const refusal = refusalOf(body, error);
+		if (refusal.action || refusal.actions.length) throw new Refused(refusal);
+		throw new Error(error);
 	}
 
 	const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+	/** What a request that failed says, led by what was not done: a Refused one's refusal. */
+	const failure = (lead: string, e: unknown): HostRefusal => {
+		const r = e instanceof Refused ? e.refusal : { message: message(e), actions: [] };
+		return { ...r, message: r.message ? `${lead}: ${r.message}` : `${lead}.` };
+	};
 	const json = (body: unknown): RequestInit => ({
 		headers: { 'content-type': 'application/json' },
 		body: JSON.stringify(body)
@@ -137,7 +157,7 @@
 		try {
 			await ask(path(c.id), { method: 'PUT', ...json({ at: readAt(c) }) });
 		} catch (e) {
-			actionError = `Could not mark “${c.title.trim() || UNTITLED}” read: ${message(e)}`;
+			actionError = failure(`Could not mark “${c.title.trim() || UNTITLED}” read`, e);
 		}
 	}
 
@@ -207,7 +227,7 @@
 			else if (typeof body.id === 'string') show(body.id);
 			return true;
 		} catch (e) {
-			actionError = `Not sent: ${message(e)}`;
+			actionError = failure('Not sent', e);
 			return false;
 		}
 	}
@@ -341,7 +361,14 @@
 	{/if}
 
 	{#if listError}{@render failed(listError, 'assistant-list-error')}{/if}
-	{#if actionError}{@render failed(actionError, 'assistant-error')}{/if}
+	{#if actionError}
+		<div
+			class="rounded border border-danger bg-danger-soft p-3 text-sm"
+			data-testid="assistant-error"
+		>
+			<Refusal refusal={actionError} />
+		</div>
+	{/if}
 
 	{#if loaded}
 		<PageSidebar label="Conversations" entries={[]} header={rail}>

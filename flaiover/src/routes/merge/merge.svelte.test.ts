@@ -34,7 +34,16 @@ import Page from './[id]/+page.svelte';
 
 const STORY = 'S-0042';
 const ENABLE = 'flai serve enable rebase-merge';
-const OFF = `the host action "rebase-merge" is not enabled for this project: ${ENABLE}`;
+const OFF = `the host action "rebase-merge" is not enabled for this project. On the host, in the project, run: ${ENABLE}`;
+/** flai's Turn on for rebase-merge, served with whether the settings host action is on (S-1035). */
+const turnOn = (enabled: boolean) => ({
+	method: 'settings.action',
+	params: { action: 'rebase-merge', on: true },
+	label: 'Turn on rebase-merge',
+	follow: { kind: 'answer' },
+	host_action: 'settings',
+	enabled
+});
 const CONFLICTED = 'flai/internal/serve/serve.go';
 const MERGED = 'README.md';
 const statusURL = `/api/merge/${STORY}`;
@@ -49,6 +58,8 @@ const one = <T extends HTMLElement = HTMLElement>(id: string) =>
 const railFile = (path: string) =>
 	one('upgrade-rail')!.querySelector<HTMLButtonElement>(`[data-upgrade-file="${path}"]`)!;
 const text = (el: Element | null) => el!.textContent!.replace(/\s+/g, ' ').trim();
+const refusalLabels = () =>
+	[...one('merge-refusal')!.querySelectorAll('[data-testid="action-button"]')].map(text);
 const answer = (status: number, body: unknown) => ({
 	ok: status < 400,
 	status,
@@ -152,6 +163,7 @@ function backend() {
 		}
 		if (route === statusURL) return answer(200, { ...status(), enabled: host.enabled });
 		if (route === blockURL) return blockAnswer(body!);
+		if (route === '/api/host') return answer(200, { host_enabled: true });
 		return answer(404, { error: `no route ${url}` });
 	});
 }
@@ -341,16 +353,49 @@ describe('the merge page (S-1028)', () => {
 	it('shows the host action off when a block write is refused with 403', async () => {
 		host.files = [fileStatus(CONFLICTED)];
 		host.blocks[CONFLICTED] = [block()];
-		host.refuse = { status: 403, body: { error: OFF, action: 'rebase-merge', enable: ENABLE } };
+		host.refuse = {
+			status: 403,
+			body: { error: OFF, action: 'rebase-merge', enable: ENABLE, actions: [turnOn(true)] }
+		};
 		await show();
 		expect(one('merge-off')).toBeNull();
 		act('restore').click();
 		await settle();
 		const off = text(one('merge-off'));
 		expect(off).toContain('The rebase-merge host action is off');
-		expect(off).toContain(`Or on the host, in the project, run ${ENABLE}.`);
+		expect(refusalLabels()).toEqual(['Turn on rebase-merge']);
+		expect(document.body.textContent).not.toContain('flai serve enable');
 		expect(act('restore').disabled).toBe(true);
 		expect(theBlock().querySelector('[data-error]')).toBeNull();
+	});
+
+	it("offers Upgrade flai, and no command, for an older flai's refusal with only the command", async () => {
+		host.files = [fileStatus(CONFLICTED)];
+		host.blocks[CONFLICTED] = [block()];
+		host.refuse = { status: 403, body: { error: OFF, action: 'rebase-merge', enable: ENABLE } };
+		await show();
+		act('restore').click();
+		await settle();
+		expect(text(one('upgrade-need'))).toBe(
+			'This flai cannot turn the rebase-merge host action on from the dashboard yet.'
+		);
+		expect(refusalLabels()).toEqual(['Upgrade flai']);
+		expect(document.body.textContent).not.toContain('flai serve enable');
+	});
+
+	it('draws no Turn on while the settings host action is off, but that it is turned on in a shell', async () => {
+		host.files = [fileStatus(CONFLICTED)];
+		host.blocks[CONFLICTED] = [block()];
+		host.refuse = {
+			status: 403,
+			body: { error: OFF, action: 'rebase-merge', enable: ENABLE, actions: [turnOn(false)] }
+		};
+		await show();
+		act('restore').click();
+		await settle();
+		expect(refusalLabels()).toEqual([]);
+		expect(text(one('action-shell-only'))).toContain('settings is turned on only in a shell');
+		expect(document.body.textContent).not.toContain('flai serve enable');
 	});
 
 	it("shows flai's refusal of a block write in the block, word for word", async () => {

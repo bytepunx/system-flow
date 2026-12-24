@@ -4,8 +4,12 @@
 // new one; following flai serve's assistant notices, a tile running, the reply as it is written,
 // and a tile unread once its turn ends; deleting after asking, refused while its turn runs or when
 // flai refuses; and the notice of an assistant that is off, with the send box refusing.
+// S-1036: a send refused for a host action that is off is drawn by Refusal and never names the
+// command: its Turn on; Upgrade flai for an older flai's refusal with only the command; and that
+// settings is turned on only in a shell while the Turn on's settings host action is off.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
+import type { Action } from '$lib/actions';
 import {
 	TURN_RUNS,
 	TURN_RUNS_DELETE,
@@ -35,6 +39,25 @@ vi.mock('$lib/events', () => ({
 import AssistantPage from './+page.svelte';
 
 const WHY = 'the assistant host action is off for this project: flai serve enable assistant';
+const ENABLE = 'flai serve enable assistant';
+const OFF_MESSAGE = 'the host action "assistant" is not enabled for this project.';
+/** The Turn on flai serves with its refusal, under the settings host action, on as enabled says. */
+const turnOn = (enabled: boolean): Action => ({
+	method: 'settings.action',
+	params: { action: 'assistant', on: true },
+	label: 'Turn on assistant',
+	follow: { kind: 'answer' },
+	host_action: 'settings',
+	enabled
+});
+/** flai's 403 for the assistant host action off: with its actions, or, from an older flai, without. */
+const refusedOff = (actions?: Action[]) =>
+	answer(403, {
+		error: `${OFF_MESSAGE} On the host, in the project, run: ${ENABLE}`,
+		action: 'assistant',
+		enable: ENABLE,
+		...(actions ? { actions } : {})
+	});
 
 const settle = async () => {
 	for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
@@ -95,6 +118,7 @@ function backend(conversations: Held[]) {
 		const body = init.body ? JSON.parse(String(init.body)) : undefined;
 		sent.push({ method, url, body });
 		const [route, query = ''] = url.split('?');
+		if (route === '/api/host') return answer(200, { host_enabled: true });
 		if (route === '/api/assistant') {
 			if (method === 'GET') {
 				if (host.listRefusal) return answer(500, { error: host.listRefusal });
@@ -331,15 +355,51 @@ describe('the Assistant page (S-0955)', () => {
 			]);
 		});
 
-		it('keeps the text and says why when flai refuses', async () => {
+		const refusalLabels = () =>
+			all('action-button', one('assistant-error')!).map((b) => b.textContent!.trim());
+
+		it('keeps the text and draws the refusal with its Turn on, and no command, when flai refuses', async () => {
 			backend(three());
 			await show();
-			api.mockImplementationOnce(async () =>
-				answer(403, { error: WHY, action: 'assistant', enable: 'flai serve enable assistant' })
-			);
+			api.mockImplementationOnce(async () => refusedOff([turnOn(true)]));
 			await send('Hello');
-			expect(text(one('assistant-error'))).toBe(`Not sent: ${WHY}`);
+			expect(text(one('refusal-message'))).toBe(`Not sent: ${OFF_MESSAGE}`);
+			expect(refusalLabels()).toEqual(['Turn on assistant']);
+			expect(one('assistant-error')!.textContent).not.toContain('flai serve enable');
 			expect(one<HTMLTextAreaElement>('chat-input')!.value).toBe('Hello');
+		});
+
+		it("offers Upgrade flai, and no command, for an older flai's refusal", async () => {
+			backend(three());
+			await show();
+			api.mockImplementationOnce(async () => refusedOff());
+			await send('Hello');
+			expect(text(one('refusal-message'))).toBe(`Not sent: ${OFF_MESSAGE}`);
+			expect(text(one('upgrade-need'))).toBe(
+				'This flai cannot turn the assistant host action on from the dashboard yet.'
+			);
+			expect(refusalLabels()).toEqual(['Upgrade flai']);
+			expect(one('assistant-error')!.textContent).not.toContain('flai serve enable');
+		});
+
+		it('draws no Turn on while the settings host action is off, but that it is turned on in a shell', async () => {
+			backend(three());
+			await show();
+			api.mockImplementationOnce(async () => refusedOff([turnOn(false)]));
+			await send('Hello');
+			expect(refusalLabels()).toEqual([]);
+			expect(text(one('action-shell-only'))).toContain('settings is turned on only in a shell');
+			expect(one('assistant-error')!.textContent).not.toContain('flai serve enable');
+		});
+
+		it('says a refusal that names no host action word for word', async () => {
+			backend(three());
+			await show();
+			const busy =
+				'a turn runs in conversation c-2: wait for its reply, then send the message again';
+			api.mockImplementationOnce(async () => answer(409, { error: busy }));
+			await send('Hello');
+			expect(text(one('assistant-error'))).toBe(`Not sent: ${busy}`);
 		});
 	});
 

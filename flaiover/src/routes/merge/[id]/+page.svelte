@@ -11,7 +11,8 @@
 	// flai starts a merge, approves a file once none of its blocks is open, and continues the rebase
 	// once every file is (ADR-0400 §4). While no merge is open the page says so. With the rebase-merge
 	// host action off, as the status says or a write's 403 finds, the blocks' writes are disabled and
-	// a notice names the action and links the Features page; a 501 draws UpgradeNotice (S-1038).
+	// a notice names the action and links the Features page, with a 403's refusal drawn by Refusal,
+	// its Turn on reading the status again once it passes (S-1036); a 501 draws UpgradeNotice (S-1038).
 	// The page follows flai serve's upgrade notices for its own story only, the merge listener of
 	// listen(): each reads the status again, and the file in view again when the notice names it or
 	// names no file. A reconnection, which the events stream tells as a change of the project, reads
@@ -19,10 +20,12 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { onMount, untrack } from 'svelte';
+	import type { RunEnd } from '$lib/actions';
 	import { api } from '$lib/api';
 	import { listen } from '$lib/events';
 	import { needOf, type FlaiNeed } from '$lib/flaineed';
 	import LogText from '$lib/components/LogText.svelte';
+	import Refusal from '$lib/components/Refusal.svelte';
 	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
 	import UpgradeFile from '$lib/components/UpgradeFile.svelte';
 	import UpgradeRail from '$lib/components/UpgradeRail.svelte';
@@ -35,6 +38,7 @@
 		type MergeStatus,
 		type MergeView
 	} from '$lib/merge';
+	import { refusalOf, type Refusal as HostRefusal } from '$lib/refusal';
 	import { STORY_SIDES, type BlockAction, type UpgradeBlock } from '$lib/upgrade';
 
 	const id = $derived(page.params.id ?? '');
@@ -44,8 +48,8 @@
 	// The host's flai answered 501: what it cannot do yet.
 	let tooOld = $state<FlaiNeed | null>(null);
 	const CANNOT: FlaiNeed = { what: "show a story's rebase merge" };
-	// A write was refused with 403: the host action and the command that enables it, as flai said.
-	let refused = $state<{ action: string; enable: string } | null>(null);
+	// A write was refused with 403: flai's refusal, with the actions that resolve it.
+	let refused = $state<HostRefusal | null>(null);
 	// Whether a block's write is under way, disabling every other block's.
 	let busy = $state(false);
 	// Whether the rebase-merge host action is on, as the status read last said, or a write found.
@@ -175,7 +179,7 @@
 				return;
 			}
 			if (r.status === 403) {
-				refused = { action: got.action ?? '', enable: got.enable ?? '' };
+				refused = refusalOf(got, r.statusText);
 				hostOn = false;
 				return;
 			}
@@ -183,6 +187,14 @@
 		} finally {
 			busy = false;
 		}
+	}
+
+	/** A refusal's action ended: once it passes, as a Turn on does, the status is read again. */
+	function turnedOn(_action: unknown, end: RunEnd) {
+		if (end.state !== 'passed') return;
+		refused = null;
+		hostOn = true;
+		void loadStatus();
 	}
 
 	// Another story's merge: forget what this page showed and read the new story's.
@@ -271,8 +283,10 @@
 				cannot settle or discuss the merge's blocks. Turn it on on the
 				<a class="underline" href={features} data-testid="merge-features">Features</a> page.
 			</p>
-			{#if refused?.enable}
-				<p class="mt-1">Or on the host, in the project, run <code>{refused.enable}</code>.</p>
+			{#if refused}
+				<div class="mt-2" data-testid="merge-refusal">
+					<Refusal refusal={refused} onEnded={turnedOn} />
+				</div>
 			{/if}
 		</div>
 	{/if}

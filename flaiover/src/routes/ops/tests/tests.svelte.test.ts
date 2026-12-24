@@ -6,12 +6,24 @@
 // off, or a run is refused with 403, it says the action gates the runs and the schedule, links the
 // Features page, names what a gateway run spends, and disables Run now; a 501 draws UpgradeNotice
 // with Upgrade flai (S-1038).
+// S-1036: a refusal for a host action that is off, a run's 403 or a schedule's while settings is
+// off, is drawn by Refusal and never names the command: a Turn on, which reads the tiers again once
+// it passes; Upgrade flai for an older flai's refusal with only the command; and that settings is
+// turned on only in a shell. A run's error is shown whole, its lines kept, as flai gives a failed
+// run's standard error (S-1035).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
+import type { Action, RunState } from '$lib/actions';
 import type { ManualTier, TestsView } from '$lib/settings';
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
+// what an action's button runs, so that a test decides how a Turn on ends
+const runAction = vi.fn();
+vi.mock('$lib/actions', async (actual) => ({
+	...(await actual<typeof import('$lib/actions')>()),
+	run: (...args: unknown[]) => runAction(...args)
+}));
 
 import TestsPage from './+page.svelte';
 
@@ -28,6 +40,29 @@ const settle = async () => {
 
 const LOG = '.flai-cache/tests/gateway/last.log';
 const ENABLE = 'flai serve enable manual-tests';
+const OFF_MESSAGE = 'the host action "manual-tests" is not enabled for this project.';
+/** The Turn on of a host action flai serves with its refusal, under settings, on as enabled says. */
+const turnOn = (action: string, enabled: boolean): Action => ({
+	method: 'settings.action',
+	params: { action, on: true },
+	label: `Turn on ${action}`,
+	follow: { kind: 'answer' },
+	host_action: 'settings',
+	enabled
+});
+/** flai's 403 for manual-tests off: with its actions, or, from an older flai, without. */
+const refusedOff = (actions?: Action[]) =>
+	answer(
+		{
+			error: `${OFF_MESSAGE} On the host, in the project, run: ${ENABLE}`,
+			action: 'manual-tests',
+			enable: ENABLE,
+			...(actions ? { actions } : {})
+		},
+		403
+	);
+const labels = (within: ParentNode) =>
+	[...within.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent!.trim());
 
 const gateway = (over: Partial<ManualTier> = {}): ManualTier => ({
 	name: 'gateway',
@@ -96,6 +131,7 @@ describe('Tests page (S-0985)', () => {
 		run = async () => answer(view());
 		settings = answer({});
 		api.mockReset();
+		runAction.mockReset();
 		api.mockImplementation(async (path: string, init?: RequestInit) => {
 			if (path === '/api/tests') return reads.length > 1 ? reads.shift()! : reads[0];
 			if (path === '/api/tests/run' && init?.method === 'POST') return run();
@@ -227,22 +263,102 @@ describe('Tests page (S-0985)', () => {
 		expect(button('race', 'tier-run').disabled).toBe(true);
 	});
 
-	it("says manual-tests is off when a run is refused with 403, with flai's command", async () => {
-		run = async () =>
-			answer(
-				{
-					error: `the host action "manual-tests" is not enabled for this project. On the host, in the project, run: ${ENABLE}`,
-					action: 'manual-tests',
-					enable: ENABLE
-				},
-				403
-			);
+	it('says manual-tests is off when a run is refused with 403, with its Turn on and no command', async () => {
+		run = async () => refusedOff([turnOn('manual-tests', true)]);
 		await show();
 		button('gateway', 'tier-run').click();
 		await settle();
-		expect(q('tests-off')!.textContent).toContain(ENABLE);
-		expect(q('tier-run-error', tier('gateway'))!.textContent).toContain(ENABLE);
+		const refusal = q('tests-refusal', q('tests-off')!)!;
+		expect(q('refusal-message', refusal)!.textContent).toBe(OFF_MESSAGE);
+		expect(labels(refusal)).toEqual(['Turn on manual-tests']);
+		expect(q('tier-run-error', tier('gateway'))).toBeNull();
 		expect(button('gateway', 'tier-run').disabled).toBe(true);
+		expect(document.body.textContent).not.toContain('flai serve enable');
+	});
+
+	it("reads the tiers again once the refusal's Turn on passes, and Run now comes back", async () => {
+		runAction.mockImplementation((_a: Action, f: (s: RunState) => void) => {
+			f({ state: 'passed', detail: 'turned on' });
+			return () => {};
+		});
+		run = async () => refusedOff([turnOn('manual-tests', true)]);
+		await show();
+		button('gateway', 'tier-run').click();
+		await settle();
+		const before = api.mock.calls.filter(([p]) => p === '/api/tests').length;
+		q('action-button', q('tests-refusal')!)!.click();
+		await settle();
+		expect(api.mock.calls.filter(([p]) => p === '/api/tests').length).toBe(before + 1);
+		expect(q('tests-off')).toBeNull();
+		expect(button('gateway', 'tier-run').disabled).toBe(false);
+	});
+
+	it("offers Upgrade flai, and no command, for an older flai's refusal of a run", async () => {
+		run = async () => refusedOff();
+		await show();
+		button('gateway', 'tier-run').click();
+		await settle();
+		const refusal = q('tests-refusal')!;
+		expect(q('upgrade-need', refusal)!.textContent).toBe(
+			'This flai cannot turn the manual-tests host action on from the dashboard yet.'
+		);
+		expect(labels(refusal)).toEqual(['Upgrade flai']);
+		expect(document.body.textContent).not.toContain('flai serve enable');
+	});
+
+	it('draws no Turn on for a refused run while settings is off, but that it is turned on in a shell', async () => {
+		run = async () => refusedOff([turnOn('manual-tests', false)]);
+		await show();
+		button('gateway', 'tier-run').click();
+		await settle();
+		const refusal = q('tests-refusal')!;
+		expect(labels(refusal)).toEqual([]);
+		expect(q('action-shell-only', refusal)!.textContent).toContain(
+			'settings is turned on only in a shell'
+		);
+		expect(document.body.textContent).not.toContain('flai serve enable');
+	});
+
+	it("says a schedule's save needs settings, turned on only in a shell, with no command", async () => {
+		settings = answer(
+			{
+				error:
+					'the host action "settings" is not enabled for this project. On the host, in the project, run: flai serve enable settings',
+				action: 'settings',
+				enable: 'flai serve enable settings',
+				reason: 'It is your consent, given on the host',
+				guide: 'docs/operators/index.md#what-you-still-do-in-a-shell'
+			},
+			403
+		);
+		await show();
+		button('gateway', 'tier-schedule-clear').click();
+		await settle();
+		const said = q('tier-schedule-said', tier('gateway'))!;
+		expect(q('refusal-shell-only', said)!.textContent).toContain(
+			'host action is turned on only in a shell on the host.'
+		);
+		expect(q('refusal-why', said)).not.toBeNull();
+		expect(labels(said)).toEqual([]);
+		expect(document.body.textContent).not.toContain('flai serve enable');
+	});
+
+	it("shows a run's error whole, its standard error's lines kept (S-1035)", async () => {
+		const why = [
+			'flai test answered without its result on standard output; its standard error:',
+			'panic: runtime error: index out of range',
+			'goroutine 1 [running]:'
+		].join('\n');
+		run = async () => answer({ error: why }, 500);
+		await show();
+		button('gateway', 'tier-run').click();
+		await settle();
+		const error = q('tier-run-error', tier('gateway'))!;
+		expect(error.tagName).toBe('PRE');
+		expect(error.className).toContain('whitespace-pre-wrap');
+		expect(error.textContent).toBe(why);
+		expect(error.textContent).not.toContain('flai test --json');
+		expect(button('gateway', 'tier-run').disabled).toBe(false);
 	});
 
 	it("shows the read's problems, and offers Upgrade flai to a flai without tests.manual", async () => {

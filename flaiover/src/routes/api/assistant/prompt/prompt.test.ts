@@ -183,15 +183,19 @@ describe('/api/assistant/prompt (S-0956)', () => {
 		});
 	});
 
-	it('refuses with 403 and the command while settings is off, before reading or saving', async () => {
+	it('refuses with 403 while settings is off, naming the action and no command, before reading or saving (S-1036)', async () => {
 		script['settings.get'] = {
 			data: { here: false, everywhere: false, enable: 'flai serve enable settings' }
 		};
 		const r = await put({ additions: 'x\n', hash: HASH });
 		expect(r.status).toBe(403);
 		const body = await r.json();
+		expect(body.error).toBe(
+			"The settings host action is off for this project, so the dashboard may not change the assistant's prompt."
+		);
+		expect(body.error).not.toContain('flai serve enable');
+		expect(body.action).toBe('settings');
 		expect(body.enable).toBe('flai serve enable settings');
-		expect(body.error).toContain('flai serve enable settings');
 		expect(asked.map((a) => a.method)).not.toContain('doc.show');
 		expect(saves()).toHaveLength(0);
 	});

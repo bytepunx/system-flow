@@ -9,16 +9,20 @@
 	// images.ensure under the agent host action, and the page takes the images and jobs it answers.
 	// With no job running, waiting, or failed and an image missing or stale, Make the images starts
 	// one the same way, so the page always offers a way to make them. A refusal is shown word for
-	// word; a 403 says the agent host action is off with the command that turns it on, and disables
-	// Retry; a 501 draws UpgradeNotice in place of the page (S-1038). A link to a job's card,
+	// word; a 403 says the agent host action is off, draws flai's refusal with Refusal, whose Turn on
+	// reads the images again once it passes (S-1036), and disables Retry and Make the images; a 501
+	// draws UpgradeNotice in place of the page (S-1038). A link to a job's card,
 	// /ops/images#image-job-<id> as a story's agent gives it, scrolls to it once the jobs are drawn.
 	// A log path in a refusal or an error links the log page (S-0785).
 	import type { AgentImage, ImageJob as ImageJobRecord, ImageLog, ImagesState } from '$lib/images';
+	import type { RunEnd } from '$lib/actions';
 	import { api } from '$lib/api';
 	import { needOf, type FlaiNeed } from '$lib/flaineed';
+	import { refusalOf, type Refusal as HostRefusal } from '$lib/refusal';
 	import { onMount, tick } from 'svelte';
 	import ImageJob from '$lib/components/ImageJob.svelte';
 	import LogText from '$lib/components/LogText.svelte';
+	import Refusal from '$lib/components/Refusal.svelte';
 	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
 
 	// How often the page asks again while a job runs or waits; a job takes minutes.
@@ -29,8 +33,9 @@
 	// The host's flai answered 501: what it cannot do yet.
 	let tooOld = $state<FlaiNeed | null>(null);
 	const CANNOT: FlaiNeed = { what: 'show the agent images' };
-	// The agent host action was refused (403) on a retry: the action and the command that enables it.
-	let refused = $state<{ action: string; enable: string } | null>(null);
+	// The agent host action was refused (403) on a retry: flai's refusal, with the actions that
+	// resolve it.
+	let refused = $state<HostRefusal | null>(null);
 	// flai's refusal or error for Make the images, word for word.
 	let makeError = $state<string | null>(null);
 	let making = $state(false);
@@ -91,8 +96,8 @@
 
 	/**
 	 * Starts a new image job through flai, taking the images and jobs the host answers; throws flai's
-	 * refusal word for word. While a job already makes the images, the page reads them again so that
-	 * job shows.
+	 * refusal word for word but a 403's, which the page draws once. While a job already makes the
+	 * images, the page reads them again so that job shows.
 	 */
 	async function ensure() {
 		const r = await api('/api/images/retry', { method: 'POST' });
@@ -105,7 +110,10 @@
 			tooOld = needOf(body) ?? CANNOT;
 			return;
 		}
-		if (r.status === 403) refused = { action: body.action ?? 'agent', enable: body.enable ?? '' };
+		if (r.status === 403) {
+			refused = refusalOf(body, r.statusText);
+			return;
+		}
 		if (body.job) void load();
 		throw new Error(body.error ?? r.statusText);
 	}
@@ -120,6 +128,13 @@
 		} finally {
 			making = false;
 		}
+	}
+
+	/** A refusal's action ended: once it passes, as a Turn on does, the images are read again. */
+	function turnedOn(_action: unknown, end: RunEnd) {
+		if (end.state !== 'passed') return;
+		refused = null;
+		void load();
 	}
 
 	onMount(() => {
@@ -180,13 +195,12 @@
 			role="status"
 			data-testid="images-off"
 		>
-			<p>The {refused.action} host action is off, so the dashboard cannot start an image job.</p>
-			{#if refused.enable}
-				<p class="mt-1">
-					On the host, in the project, run <code class="font-mono">{refused.enable}</code>, then
-					reload this page.
-				</p>
-			{/if}
+			<p>
+				The {refused.action ?? 'agent'} host action is off, so the dashboard cannot start an image job.
+			</p>
+			<div class="mt-2" data-testid="images-refusal">
+				<Refusal refusal={refused} onEnded={turnedOn} />
+			</div>
 		</div>
 	{/if}
 	{#if data.unjudged}

@@ -11,18 +11,20 @@
 	// actions through POST /api/upgrade/block (S-1022), whose answer is the file and the status after
 	// it; while a block's write runs the page's buttons are disabled, and while a page write runs the
 	// blocks' are. flai's refusals are shown word for word, a block's in the block; a 403 says the
-	// template-upgrade host action is off and how to turn it on, and a 501 draws UpgradeNotice
-	// (S-1038). Whether the action is on comes with the status, so the blocks' writes are disabled
+	// template-upgrade host action is off and draws flai's refusal with Refusal, its Turn on reading
+	// the status again once it passes (S-1036), and a 501 draws UpgradeNotice (S-1038). Whether the action is on comes with the status, so the blocks' writes are disabled
 	// before one is tried. The page follows flai serve's upgrade notices: each reads the status again, and
 	// the file in view again when the notice names it or names no file, as a said notice of a block's
 	// conversation does. A reconnection, which the events stream tells as a change of the project,
 	// reads both again.
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
+	import type { RunEnd } from '$lib/actions';
 	import { api } from '$lib/api';
 	import { listen } from '$lib/events';
 	import { needOf, type FlaiNeed } from '$lib/flaineed';
 	import LogText from '$lib/components/LogText.svelte';
+	import Refusal from '$lib/components/Refusal.svelte';
 	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
 	import UpgradeFile from '$lib/components/UpgradeFile.svelte';
 	import UpgradeRail from '$lib/components/UpgradeRail.svelte';
@@ -38,6 +40,7 @@
 		type UpgradeStatus,
 		type UpgradeView
 	} from '$lib/upgrade';
+	import { refusalOf, type Refusal as HostRefusal } from '$lib/refusal';
 
 	/** A write the page asks for, by the button that asks for it. */
 	type Write = 'start' | 'accept' | 'accept-all' | 'finish' | 'abandon';
@@ -57,9 +60,9 @@
 	// The host's flai answered 501: what it cannot do yet.
 	let tooOld = $state<FlaiNeed | null>(null);
 	const CANNOT: FlaiNeed = { what: 'run a template upgrade' };
-	// A write was refused with 403: the host action and the command that enables it, as flai said.
-	let refused = $state<{ action: string; enable: string } | null>(null);
-	// flai's refusal or error for the last write, word for word.
+	// A write was refused with 403: flai's refusal, with the actions that resolve it.
+	let refused = $state<HostRefusal | null>(null);
+	// flai's refusal or error for the last write but a 403, word for word.
 	let actionError = $state<string | null>(null);
 	// The write under way, whose button says so while every other is disabled.
 	let busy = $state<Busy | null>(null);
@@ -183,8 +186,9 @@
 				return null;
 			}
 			if (r.status === 403) {
-				refused = { action: got.action ?? '', enable: got.enable ?? '' };
+				refused = refusalOf(got, r.statusText);
 				hostOn = false;
+				return null;
 			}
 			actionError = got.error ?? r.statusText;
 		} catch (e) {
@@ -234,7 +238,7 @@
 				return;
 			}
 			if (r.status === 403) {
-				refused = { action: got.action ?? '', enable: got.enable ?? '' };
+				refused = refusalOf(got, r.statusText);
 				hostOn = false;
 				return;
 			}
@@ -242,6 +246,14 @@
 		} finally {
 			busy = null;
 		}
+	}
+
+	/** A refusal's action ended: once it passes, as a Turn on does, the status is read again. */
+	function turnedOn(_action: unknown, end: RunEnd) {
+		if (end.state !== 'passed') return;
+		refused = null;
+		hostOn = true;
+		void loadStatus();
 	}
 
 	async function start() {
@@ -334,9 +346,9 @@
 				blocks. Turn it on on the
 				<a class="underline" href={features} data-testid="upgrade-features">Features</a> page.
 			</p>
-			{#if refused.enable}
-				<p class="mt-1">Or on the host, in the project, run <code>{refused.enable}</code>.</p>
-			{/if}
+			<div class="mt-2" data-testid="upgrade-refusal">
+				<Refusal refusal={refused} onEnded={turnedOn} />
+			</div>
 		</div>
 	{/if}
 	{#if actionError}

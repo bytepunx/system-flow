@@ -361,16 +361,23 @@ describe('Klusters page (S-0580, S-0586)', () => {
 		expect(q('kluster-deploy-setup-link')!.getAttribute('href')).toBe('/ops/deployments#setup');
 	});
 
-	it('says once that settings is off, with the one host step, and saves nothing', async () => {
+	it('says once that settings is off, turned on only in a shell, with no command, and saves nothing', async () => {
 		reads = [answer(fresh({ settings_on: false }))];
 		await show();
 		const off = q('kluster-settings-off')!;
 		expect(off.textContent).toContain('The settings host action is off');
-		expect(off.textContent).toContain(SETTINGS_ENABLE);
+		const refusal = off.querySelector('[data-testid="kluster-settings-refusal"]')!;
+		expect(refusal.querySelector('[data-testid="refusal-shell-only"]')!.textContent).toContain(
+			'host action is turned on only in a shell on the host.'
+		);
+		expect(refusal.querySelector('[data-testid="refusal-why"]')!.getAttribute('href')).toBe(
+			'/docs/docs/operators/index.md#what-you-still-do-in-a-shell'
+		);
+		expect(refusal.querySelector('[data-testid="action-button"]')).toBeNull();
 		expect(buttonNamed('Turn kluster on')!.disabled).toBe(true);
-		// the one command the page names is the settings step
-		const text = document.body.textContent!.replace(off.textContent!, '');
-		expect(text).not.toMatch(COMMAND);
+		// the page names no command, the settings step's included (S-1036)
+		expect(document.body.textContent).not.toContain(SETTINGS_ENABLE);
+		expect(document.body.textContent).not.toMatch(COMMAND);
 		expect(document.querySelectorAll('[data-testid="kluster-settings-off"]')).toHaveLength(1);
 	});
 

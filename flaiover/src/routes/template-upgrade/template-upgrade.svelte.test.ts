@@ -10,8 +10,12 @@
 // file the answer gives, disabled while the host action is off, as the status says, or another
 // write runs; a said notice brings the merger's reply into the block.
 // S-1038: a flai too old for a template upgrade draws UpgradeNotice with Upgrade flai.
+// S-1036: a 403 draws flai's refusal with Refusal, never the command: its Turn on, which reads the
+// status again once it passes; Upgrade flai for an older flai's refusal with only the command; and
+// that settings is turned on only in a shell while the Turn on's settings host action is off.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
+import type { Action, RunState } from '$lib/actions';
 import type { Listener } from '$lib/events';
 import type {
 	SessionStatus,
@@ -25,6 +29,12 @@ import type {
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
+// what an action's button runs, so that a test decides how a Turn on ends
+const run = vi.fn();
+vi.mock('$lib/actions', async (actual) => ({
+	...(await actual<typeof import('$lib/actions')>()),
+	run: (...args: unknown[]) => run(...args)
+}));
 vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string> = {}) =>
 		route.replace(/\[(\w+)\]/g, (_, k: string) => params[k])
@@ -43,7 +53,22 @@ vi.mock('$lib/events', () => ({
 import Page from './+page.svelte';
 
 const ENABLE = 'flai serve enable template-upgrade';
-const OFF = `the host action "template-upgrade" is not enabled for this project: ${ENABLE}`;
+const OFF_MESSAGE = 'the host action "template-upgrade" is not enabled for this project.';
+const OFF = `${OFF_MESSAGE} On the host, in the project, run: ${ENABLE}`;
+/** The Turn on flai serves with its refusal, under the settings host action, on as enabled says. */
+const turnOn = (enabled: boolean): Action => ({
+	method: 'settings.action',
+	params: { action: 'template-upgrade', on: true },
+	label: 'Turn on template-upgrade',
+	follow: { kind: 'answer' },
+	host_action: 'settings',
+	enabled
+});
+/** flai's 403 for the host action off: with its actions, or, from an older flai, without. */
+const refusedOff = (actions?: Action[]) => ({
+	status: 403,
+	body: { error: OFF, action: 'template-upgrade', enable: ENABLE, ...(actions ? { actions } : {}) }
+});
 
 const settle = async () => {
 	for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
@@ -56,6 +81,9 @@ const button = (id: string) => one<HTMLButtonElement>(id)!;
 const railFile = (path: string) =>
 	one('upgrade-rail')!.querySelector<HTMLButtonElement>(`[data-upgrade-file="${path}"]`)!;
 const text = (el: Element | null) => el!.textContent!.replace(/\s+/g, ' ').trim();
+/** The labels of the action buttons the refusal draws. */
+const refusalLabels = () =>
+	[...one('upgrade-refusal')!.querySelectorAll('[data-testid="action-button"]')].map(text);
 const answer = (status: number, body: unknown) => ({
 	ok: status < 400,
 	status,
@@ -183,6 +211,7 @@ function backend() {
 		const body = init.body ? JSON.parse(String(init.body)) : undefined;
 		sent.push({ method, url, body });
 		const [route, query = ''] = url.split('?');
+		if (route === '/api/host') return answer(200, { host_enabled: true });
 		if (route === '/api/upgrade/file') {
 			const path = new URLSearchParams(query).get('path');
 			const f = host.files?.find((x) => x.path === path);
@@ -256,6 +285,7 @@ describe('the Template upgrade page (S-1020)', () => {
 
 	beforeEach(() => {
 		api.mockReset();
+		run.mockReset();
 		sent = [];
 		events.listeners = [];
 		Object.assign(host, {
@@ -312,28 +342,69 @@ describe('the Template upgrade page (S-1020)', () => {
 		expect(button('upgrade-start').disabled).toBe(false);
 	});
 
-	it('names the host action and how to turn it on when a write is refused with 403', async () => {
-		host.refuse.start = {
-			status: 403,
-			body: { error: OFF, action: 'template-upgrade', enable: ENABLE }
-		};
+	it('names the host action and draws its Turn on, no command, when a write is refused with 403', async () => {
+		host.refuse.start = refusedOff([turnOn(true)]);
 		await show();
 		expect(one('upgrade-off')).toBeNull();
 		button('upgrade-start').click();
 		await settle();
 		const off = text(one('upgrade-off'));
 		expect(off).toContain('The template-upgrade host action is off');
-		expect(off).toContain(`Or on the host, in the project, run ${ENABLE}.`);
 		expect(one<HTMLAnchorElement>('upgrade-features')!.getAttribute('href')).toBe(
 			'/settings/features'
 		);
-		expect(text(one('upgrade-error'))).toBe(OFF);
+		expect(text(one('refusal-message'))).toBe(OFF_MESSAGE);
+		expect(refusalLabels()).toEqual(['Turn on template-upgrade']);
+		expect(one('upgrade-error')).toBeNull();
+		expect(document.body.textContent).not.toContain('flai serve enable');
 		// turned on, the next press goes through and the notice goes
 		delete host.refuse.start;
 		button('upgrade-start').click();
 		await settle();
 		expect(one('upgrade-off')).toBeNull();
 		expect(one('upgrade-rail')).not.toBeNull();
+	});
+
+	it('reads the status again once the refusal’s Turn on passes, and the notice goes', async () => {
+		run.mockImplementation((_a: Action, f: (s: RunState) => void) => {
+			f({ state: 'passed', detail: 'turned on' });
+			return () => {};
+		});
+		host.refuse.start = refusedOff([turnOn(true)]);
+		await show();
+		button('upgrade-start').click();
+		await settle();
+		const before = reads('/api/upgrade');
+		one('upgrade-refusal')!
+			.querySelector<HTMLButtonElement>('[data-testid="action-button"]')!
+			.click();
+		await settle();
+		expect(run.mock.calls[0][0]).toMatchObject({ method: 'settings.action' });
+		expect(reads('/api/upgrade')).toBe(before + 1);
+		expect(one('upgrade-off')).toBeNull();
+	});
+
+	it("offers Upgrade flai, and no command, for an older flai's refusal with only the command", async () => {
+		host.refuse.start = refusedOff();
+		await show();
+		button('upgrade-start').click();
+		await settle();
+		expect(text(one('refusal-message'))).toBe(OFF_MESSAGE);
+		expect(text(one('upgrade-need'))).toBe(
+			'This flai cannot turn the template-upgrade host action on from the dashboard yet.'
+		);
+		expect(refusalLabels()).toEqual(['Upgrade flai']);
+		expect(document.body.textContent).not.toContain('flai serve enable');
+	});
+
+	it('draws no Turn on while the settings host action is off, but that it is turned on in a shell', async () => {
+		host.refuse.start = refusedOff([turnOn(false)]);
+		await show();
+		button('upgrade-start').click();
+		await settle();
+		expect(refusalLabels()).toEqual([]);
+		expect(text(one('action-shell-only'))).toContain('settings is turned on only in a shell');
+		expect(document.body.textContent).not.toContain('flai serve enable');
 	});
 
 	it('shows the rail beside the first pending file, and the file chosen in the rail', async () => {
@@ -573,14 +644,13 @@ describe('the Template upgrade page (S-1020)', () => {
 
 		it('shows the host action off when a block write is refused with 403', async () => {
 			conflictedSession();
-			host.refuse.block = {
-				status: 403,
-				body: { error: OFF, action: 'template-upgrade', enable: ENABLE }
-			};
+			host.refuse.block = refusedOff([turnOn(true)]);
 			await show();
 			act('restore').click();
 			await settle();
 			expect(text(one('upgrade-off'))).toContain('The template-upgrade host action is off');
+			expect(refusalLabels()).toEqual(['Turn on template-upgrade']);
+			expect(document.body.textContent).not.toContain('flai serve enable');
 			expect(act('restore').disabled).toBe(true);
 			expect(block().querySelector('[data-off]')).not.toBeNull();
 			expect(block().querySelector('[data-error]')).toBeNull();

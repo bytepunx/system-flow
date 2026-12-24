@@ -7,12 +7,22 @@
 // job it started; a refusal is shown word for word, the agent host action's off with the command
 // that turns it on and Retry disabled; a 501 draws UpgradeNotice with Upgrade flai (S-1038); and a
 // link to a job's card scrolls to it.
+// S-1036: the agent host action's refusal is drawn by Refusal and never names the command: its Turn
+// on, which reads the images again once it passes; Upgrade flai for an older flai's refusal with
+// only the command; and that settings is turned on only in a shell while it is off.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
+import type { Action, RunState } from '$lib/actions';
 import type { AgentImage, ImageJob, ImagesState } from '$lib/images';
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
+// what an action's button runs, so that a test decides how a Turn on ends
+const run = vi.fn();
+vi.mock('$lib/actions', async (actual) => ({
+	...(await actual<typeof import('$lib/actions')>()),
+	run: (...args: unknown[]) => run(...args)
+}));
 
 import ImagesPage from './+page.svelte';
 
@@ -28,10 +38,33 @@ const settle = async () => {
 };
 
 const ENABLE = 'flai serve enable agent';
-const OFF = [
-	'the host action "agent" is not enabled for this project.',
-	`On the host, in the project, run: ${ENABLE}`
-].join(' ');
+const OFF_MESSAGE = 'the host action "agent" is not enabled for this project.';
+const OFF = [OFF_MESSAGE, `On the host, in the project, run: ${ENABLE}`].join(' ');
+/** The Turn on flai serves with its refusal, under the settings host action, on as enabled says. */
+const turnOn = (enabled: boolean): Action => ({
+	method: 'settings.action',
+	params: { action: 'agent', on: true },
+	label: 'Turn on agent',
+	follow: { kind: 'answer' },
+	host_action: 'settings',
+	enabled
+});
+/** flai's 403 for the agent host action off: with its actions, or, from an older flai, without. */
+const refusedOff = (actions?: Action[]) =>
+	answer(
+		{
+			error: OFF,
+			action: 'agent',
+			enable: ENABLE,
+			project: 'acme',
+			...(actions ? { actions } : {})
+		},
+		403
+	);
+const labels = () =>
+	[
+		...document.querySelectorAll('[data-testid="images-refusal"] [data-testid="action-button"]')
+	].map((b) => b.textContent!.trim());
 const RUNNING = '20261113T093000Z-001';
 const FAILED = '20261113T080000Z-001';
 const NEXT = '20261113T100000Z-002';
@@ -118,6 +151,7 @@ describe('Agent images page (S-0757)', () => {
 		reads = [answer(state())];
 		retry = answer({});
 		api.mockReset();
+		run.mockReset();
 		api.mockImplementation(async (path: string, init?: RequestInit) => {
 			if (path === '/api/images') return reads.length > 1 ? reads.shift()! : reads[0];
 			if (path.startsWith('/api/images?job='))
@@ -270,17 +304,66 @@ describe('Agent images page (S-0757)', () => {
 		expect(q('images-make')).toBeNull();
 	});
 
-	it('shows the agent action refusal word for word, says how to turn it on, and disables Retry', async () => {
+	it('draws the agent action refusal with its Turn on, no command, and disables Retry', async () => {
 		reads = [answer(state({ ended: [failed()] }))];
-		retry = answer({ error: OFF, action: 'agent', enable: ENABLE, project: 'acme' }, 403);
+		retry = refusedOff([turnOn(true)]);
 		await show();
 		retryOf(FAILED)!.click();
 		await settle();
-		expect(retryError(FAILED)).toBe(OFF);
+		expect(retryError(FAILED)).toBeUndefined();
 		const off = q('images-off')!;
 		expect(off.textContent).toContain('The agent host action is off');
-		expect(off.querySelector('code')!.textContent).toBe(ENABLE);
+		expect(off.querySelector('[data-testid="refusal-message"]')!.textContent).toBe(OFF_MESSAGE);
+		expect(labels()).toEqual(['Turn on agent']);
 		expect(retryOf(FAILED)!.disabled).toBe(true);
+		expect(document.body.textContent).not.toContain('flai serve enable');
+	});
+
+	it("reads the images again once the refusal's Turn on passes, and Retry comes back", async () => {
+		run.mockImplementation((_a: Action, f: (s: RunState) => void) => {
+			f({ state: 'passed', detail: 'turned on' });
+			return () => {};
+		});
+		reads = [answer(state({ ended: [failed()] }))];
+		retry = refusedOff([turnOn(true)]);
+		await show();
+		retryOf(FAILED)!.click();
+		await settle();
+		const before = asked();
+		document
+			.querySelector<HTMLButtonElement>(
+				'[data-testid="images-refusal"] [data-testid="action-button"]'
+			)!
+			.click();
+		await settle();
+		expect(asked()).toBe(before + 1);
+		expect(q('images-off')).toBeNull();
+		expect(retryOf(FAILED)!.disabled).toBe(false);
+	});
+
+	it("offers Upgrade flai, and no command, for an older flai's refusal of Make the images", async () => {
+		retry = refusedOff();
+		await show();
+		(q('images-make') as HTMLButtonElement).click();
+		await settle();
+		expect(q('images-make-error')).toBeNull();
+		expect(q('upgrade-need')!.textContent).toBe(
+			'This flai cannot turn the agent host action on from the dashboard yet.'
+		);
+		expect(labels()).toEqual(['Upgrade flai']);
+		expect((q('images-make') as HTMLButtonElement).disabled).toBe(true);
+		expect(document.body.textContent).not.toContain('flai serve enable');
+	});
+
+	it('draws no Turn on while the settings host action is off, but that it is turned on in a shell', async () => {
+		reads = [answer(state({ ended: [failed()] }))];
+		retry = refusedOff([turnOn(false)]);
+		await show();
+		retryOf(FAILED)!.click();
+		await settle();
+		expect(labels()).toEqual([]);
+		expect(q('action-shell-only')!.textContent).toContain('settings is turned on only in a shell');
+		expect(document.body.textContent).not.toContain('flai serve enable');
 	});
 
 	it('shows a refusal while a job makes the images word for word, and reads the images again to show it', async () => {

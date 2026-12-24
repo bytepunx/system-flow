@@ -63,7 +63,8 @@ type SaveBody = { additions?: unknown; hash?: unknown };
 /**
  * PUT { additions, hash }: save the project's additions alone. No host method gates doc.save on the
  * settings action, so this route does, from settings.get as the Settings tab's writes are gated: 403
- * with the command while it is off. It reads the file again, rebuilds it with the front matter and
+ * while it is off, a refusal naming no command, with the settings action and, for an older page, its
+ * enable command as data (S-1036). It reads the file again, rebuilds it with the front matter and
  * the baseline exactly as read, the marker, and the new text, and lints the whole with doc.lint,
  * refusing 422 { error, findings } on any finding (a host flai without doc.lint leaves it to the
  * save's own check). Then doc.save with the client's hash commits it, so a change made since the
@@ -79,8 +80,8 @@ export const PUT: RequestHandler = ({ request }) =>
 		if (!g.editable)
 			throw new RepoError(
 				403,
-				`The settings host action is off for this project, so the dashboard may not change the assistant's prompt. Run ${g.enable} on the host, in the project.`,
-				{ enable: g.enable }
+				"The settings host action is off for this project, so the dashboard may not change the assistant's prompt.",
+				{ action: 'settings', enable: g.enable }
 			);
 		const { doc, parts } = await read();
 		const content = joinPrompt(parts, body.additions);

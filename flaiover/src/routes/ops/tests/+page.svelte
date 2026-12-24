@@ -7,25 +7,30 @@
 	// manual-tests host action, which answers once the run ends; meanwhile the tier shows running and
 	// the page reads the tiers again, so the run shows when it ends, whoever started it. Save and
 	// Clear write the tier's schedule, test_schedules.<tier>, through /api/settings's settings.manifest
-	// write, flai's refusal shown under the field. While manual-tests is off, as project.info says or
-	// a run's 403 does, the page says that it gates the runs and the schedule, links the Features page
-	// that turns it on, and disables Run now. A 501 draws UpgradeNotice in place of the page
-	// (S-1038).
+	// write, flai's refusal shown under the field, a host action's drawn by Refusal (S-1036). While
+	// manual-tests is off, as project.info says or a run's 403 does, the page says that it gates the
+	// runs and the schedule, links the Features page that turns it on, draws a 403's refusal with
+	// Refusal, its Turn on reading the tiers again once it passes, and disables Run now. A run's
+	// error is shown whole, its lines kept, such as the standard error of a flai test whose answer
+	// could not be read (S-1035). A 501 draws UpgradeNotice in place of the page (S-1038).
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
+	import type { RunEnd } from '$lib/actions';
 	import { api } from '$lib/api';
 	import { needOf, type FlaiNeed } from '$lib/flaineed';
 	import LogLink from '$lib/components/LogLink.svelte';
 	import LogText from '$lib/components/LogText.svelte';
+	import Refusal from '$lib/components/Refusal.svelte';
 	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
 	import { localTime } from '$lib/localtime';
+	import { refusalOf, type Refusal as HostRefusal } from '$lib/refusal';
 	import {
 		MANUAL_TESTS_ACTION,
 		STRATEGIC_PLACEHOLDERS,
 		testScheduleRequest,
 		tierSpend,
 		type ManualTier,
-		type Refusal,
+		type Refusal as FieldRefusal,
 		type TestFinding,
 		type TestsView
 	} from '$lib/settings';
@@ -38,16 +43,17 @@
 	// The host's flai answered 501: what it cannot do yet.
 	let tooOld = $state<FlaiNeed | null>(null);
 	const CANNOT: FlaiNeed = { what: 'list or run the manual tiers' };
-	// A run was refused with 403: the command that enables the action, when flai gave one.
-	let refused = $state<{ enable: string } | null>(null);
+	// A run was refused with 403: flai's refusal, with the actions that resolve it.
+	let refused = $state<HostRefusal | null>(null);
 	// The tiers whose Run now this page posted and has had no answer for yet.
 	let starting = $state<Record<string, boolean>>({});
-	// flai's refusal or error for a tier's Run now, word for word.
+	// flai's refusal or error for a tier's Run now but a 403, word for word and whole.
 	let runErrors = $state<Record<string, string>>({});
 	// Each tier's schedule as typed, and what its Save or Clear came to.
 	let drafts = $state<Record<string, string>>({});
 	let saving = $state<Record<string, boolean>>({});
-	let said = $state<Record<string, { ok: boolean; text: string; enable?: string }>>({});
+	// A write refused for a host action that is off, as the settings host action is, is its refusal.
+	let said = $state<Record<string, { ok: boolean; text: string; refusal?: HostRefusal }>>({});
 
 	const off = $derived(!!refused || (!!data && !data.manual_tests_enabled));
 	const runs = $derived(
@@ -103,7 +109,7 @@
 
 	/**
 	 * Runs a tier now through flai and takes the tiers it answers once the run ends; flai's refusal
-	 * is shown word for word, a 403 saying the manual-tests host action is off.
+	 * is shown word for word, a 403's as the manual-tests host action off.
 	 */
 	async function runNow(tier: string) {
 		starting[tier] = true;
@@ -123,7 +129,10 @@
 				tooOld = needOf(body) ?? CANNOT;
 				return;
 			}
-			if (r.status === 403) refused = { enable: body.enable ?? '' };
+			if (r.status === 403) {
+				refused = refusalOf(body, r.statusText);
+				return;
+			}
 			runErrors[tier] = body.error ?? r.statusText;
 		} catch (e) {
 			runErrors[tier] = errorText(e);
@@ -145,12 +154,13 @@
 			const body = await r.json().catch(() => ({}));
 			if (!r.ok) {
 				const why = Array.isArray(body.refused)
-					? (body.refused as Refusal[]).map((x) => x.reason)
+					? (body.refused as FieldRefusal[]).map((x) => x.reason)
 					: [];
+				const refusal = refusalOf(body, r.statusText);
 				said[tier] = {
 					ok: false,
 					text: why.length ? why.join('; ') : (body.error ?? r.statusText),
-					enable: typeof body.enable === 'string' ? body.enable : undefined
+					...(refusal.action || refusal.actions.length ? { refusal } : {})
 				};
 				return;
 			}
@@ -166,6 +176,13 @@
 		} finally {
 			delete saving[tier];
 		}
+	}
+
+	/** A refusal's action ended: once it passes, as a Turn on does, the tiers are read again. */
+	function turnedOn(_action: unknown, end: RunEnd) {
+		if (end.state !== 'passed') return;
+		refused = null;
+		void load();
 	}
 
 	onMount(() => {
@@ -213,10 +230,10 @@
 				tier runs, neither by Run now nor on its schedule. Turn it on on the
 				<a class="underline" href={features} data-testid="tests-features">Features</a> page.
 			</p>
-			{#if refused?.enable}
-				<p class="mt-1">
-					Or on the host, in the project, run <code class="font-mono">{refused.enable}</code>.
-				</p>
+			{#if refused}
+				<div class="mt-2" data-testid="tests-refusal">
+					<Refusal refusal={refused} onEnded={turnedOn} />
+				</div>
 			{/if}
 			{#each spends as s (s.name)}
 				<p class="mt-1" data-testid="tests-off-spend">
@@ -321,12 +338,13 @@
 							onclick={() => runNow(tier.name)}
 							data-testid="tier-run">Run now</button
 						>
-						{#if runErrors[tier.name]}
-							<p class="text-xs text-danger" role="alert" data-testid="tier-run-error">
-								<LogText text={runErrors[tier.name]} />
-							</p>
-						{/if}
 					</div>
+					{#if runErrors[tier.name]}
+						<pre
+							class="mt-2 text-xs whitespace-pre-wrap text-danger"
+							role="alert"
+							data-testid="tier-run-error"><LogText text={runErrors[tier.name]} /></pre>
+					{/if}
 
 					<div class="mt-3 text-sm">
 						<label class="block text-muted" for="schedule-{tier.name}">Schedule</label>
@@ -360,17 +378,20 @@
 							the <code class="font-mono">{MANUAL_TESTS_ACTION}</code> host action is on.
 						</p>
 						{#if said[tier.name]}
-							<p
-								class="mt-1 text-xs {said[tier.name].ok ? 'text-good-strong' : 'text-danger'}"
-								role={said[tier.name].ok ? 'status' : 'alert'}
-								data-testid="tier-schedule-said"
-							>
-								<LogText text={said[tier.name].text} />
-								{#if said[tier.name].enable}
-									On the host, in the project, run
-									<code class="font-mono">{said[tier.name].enable}</code>.
-								{/if}
-							</p>
+							{@const s = said[tier.name]}
+							{#if s.refusal}
+								<div class="mt-1" data-testid="tier-schedule-said">
+									<Refusal refusal={s.refusal} />
+								</div>
+							{:else}
+								<p
+									class="mt-1 text-xs {s.ok ? 'text-good-strong' : 'text-danger'}"
+									role={s.ok ? 'status' : 'alert'}
+									data-testid="tier-schedule-said"
+								>
+									<LogText text={s.text} />
+								</p>
+							{/if}
 						{/if}
 					</div>
 				</li>

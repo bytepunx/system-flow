@@ -9,8 +9,9 @@
 	// reports, turning the action off, and a link to Deployments. Every write goes through flai;
 	// flai's refusals and errors are shown word for word. The block's and the config's writes need
 	// the settings host action, which only the operator turns on, on the host (ADR-0039): with it off,
-	// the page says so once, in one place, with what to run there. A job's output log, and each log
-	// path in flai's refusals and errors, links the log page (S-0785).
+	// the page says so once, in one place, and that it is turned on only in a shell, with a Why link,
+	// through Refusal, and no command (S-1036). A job's output log, and each log path in flai's
+	// refusals and errors, links the log page (S-0785).
 	import type {
 		KlusterJob,
 		KlusterSetting,
@@ -18,14 +19,16 @@
 		KlusterWorkloads,
 		ProjectFile
 	} from '$lib/server/repo';
-	import { argv, lines, type Refusal } from '$lib/settings';
+	import { argv, lines, type Refusal as FieldRefusal } from '$lib/settings';
 	import { api } from '$lib/api';
 	import { needOf, type FlaiNeed } from '$lib/flaineed';
+	import { refusalOf as hostRefusal } from '$lib/refusal';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import DeploySettings from '$lib/components/DeploySettings.svelte';
 	import LogLink from '$lib/components/LogLink.svelte';
 	import LogText from '$lib/components/LogText.svelte';
+	import Refusal from '$lib/components/Refusal.svelte';
 	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
 
 	// How often the page asks again while an up or down runs; either takes minutes.
@@ -57,7 +60,7 @@
 	// DeploySettings', the form the Deployments page's Setup shares (ADR-0263).
 	let form = $state<Record<string, string>>({});
 	let before = $state<Record<string, string>>({});
-	let refused = $state<Refusal[]>([]);
+	let refused = $state<FieldRefusal[]>([]);
 	let saveSaid = $state<Record<string, Said>>({});
 
 	// Step 3: the config file, its profile, and the whole file as typed.
@@ -424,12 +427,11 @@
 				the dashboard to change the project's host actions and its manifest, here the kluster host
 				action and the kluster: block, whose commands flai runs on the host as you. Until it is on,
 				those steps are shown but cannot be saved. The config file's profile can be changed either
-				way.
+				way. Once it is on, reload this page.
 			</p>
-			<p class="mt-1">
-				On the host, in the project, run <code class="font-mono">{status.settings_enable}</code>,
-				then reload this page.
-			</p>
+			<div class="mt-2" data-testid="kluster-settings-refusal">
+				<Refusal refusal={hostRefusal({ action: 'settings', enable: status.settings_enable })} />
+			</div>
 		</div>
 	{/if}
 
