@@ -147,6 +147,11 @@ func (j *journal) put(key string, res any, err *channel.Error) {
 // Request is the record of one detached write, kept by its request ID from
 // before it acts, so that a repeat is answered and not done again even when
 // the write ended the flai serve that took it (S-0109).
+//
+// The same store keeps the run record of every write (ADR-0402 § 5), under a
+// key of its own (runKey): Method, and once the write ended, Ended, Outcome,
+// and Detail, which run.status serves. A record written before those fields
+// existed reads as it did.
 type Request struct {
 	Started time.Time      `json:"started"`
 	PID     int            `json:"pid"`   // the flai serve that took it
@@ -154,6 +159,62 @@ type Request struct {
 	Done    bool           `json:"done"`
 	Result  *Written       `json:"result,omitempty"`
 	Err     *channel.Error `json:"error,omitempty"`
+	Method  string         `json:"method,omitempty"`  // a run record's write method
+	Ended   time.Time      `json:"ended,omitzero"`    // when a run record's write ended
+	Outcome string         `json:"outcome,omitempty"` // done, failed, refused, or disabled, as the journal says
+	Detail  string         `json:"detail,omitempty"`  // the journal's line for it
+}
+
+// runKeeps bounds how long a run record of a write that has not ended is
+// kept: longer than any write runs, so that a record left by a flai serve
+// that stopped mid-write is forgotten in the end.
+const runKeeps = 3 * time.Hour
+
+// runKey is where the run record of the write with request ID id, asked of
+// the project at root, is kept: apart from a detached write's key, which
+// names its method too, since run.status is asked by the request ID alone.
+func runKey(root, id string) string { return "run|" + root + "|" + id }
+
+// runBegin records a write's run as begun, before it acts, unless a record
+// of that request is kept already, as it is for a repeat: that record is
+// left as it is, and false is returned.
+func (rs Requests) runBegin(key, method string, now time.Time) (bool, error) {
+	begun := false
+	err := rs(func(all map[string]Request) {
+		forgetOld(all, now)
+		if _, found := all[key]; !found {
+			all[key] = Request{Started: now, PID: os.Getpid(), Until: now.Add(runKeeps), Method: method}
+			begun = true
+		}
+	})
+	return begun, err
+}
+
+// runEnd records the end of a write's run, with its outcome and detail, and
+// keeps the record journalKeeps longer, for a page that reads it after.
+func (rs Requests) runEnd(key string, now time.Time, outcome, detail string) error {
+	return rs(func(all map[string]Request) {
+		forgetOld(all, now)
+		r, found := all[key]
+		if !found {
+			return
+		}
+		r.Done, r.Ended, r.Outcome, r.Detail, r.Until = true, now, outcome, detail, now.Add(journalKeeps)
+		all[key] = r
+	})
+}
+
+// runOf is the run record kept at key, and whether one is. It forgets
+// nothing: the next write forgets what is past its time.
+func (rs Requests) runOf(key string) (Request, bool, error) {
+	var (
+		r     Request
+		found bool
+	)
+	err := rs(func(all map[string]Request) {
+		r, found = all[key]
+	})
+	return r, found, err
 }
 
 // Requests changes the records of detached writes under a lock, and keeps

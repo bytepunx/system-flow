@@ -367,8 +367,14 @@ type Host struct {
 	// the context (S-0605). Nil when there are none.
 	Settings func(ctx context.Context, root string) any
 	// Requests keeps the records of detached writes where a restart of flai
-	// serve does not lose them (S-0109). Nil keeps them in memory.
+	// serve does not lose them (S-0109), and the run record of every write,
+	// which run.status serves (ADR-0402 § 5). Nil keeps them in memory.
 	Requests Requests
+	// Notify sends the dashboard a notification, such as RunChanged as a
+	// write's run record begins and ends (ADR-0402 § 5), and says whether it
+	// went. Nil where no dashboard is told: the run record is kept all the
+	// same.
+	Notify func(method string, params any) bool
 	// Components runs the sub-projects' component dev servers in flai
 	// serve's own process (S-0438, ADR-0163). Nil when nothing runs them
 	// here: components.status says none runs, and components.start refuses.

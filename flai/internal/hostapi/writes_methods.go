@@ -17,16 +17,16 @@ import (
 
 // writeMethods turns the specs into methods: validate, consult the journal,
 // run, and read the outcome the way the dashboard used to.
+// Every table shares one store of requests, the host's or one in memory, so
+// that run.status reads the run record of a write in any of them.
 func writeMethods(run Runner, now func() time.Time, host Host) map[string]channel.Method {
-	out := methodsFrom(specs(), run, now, host)
-	maps.Copy(out, methodsFrom(componentSpecs(), run, now, host))
-	maps.Copy(out, methodsFrom(klusterSpecs(), run, now, host))
-	maps.Copy(out, methodsFrom(imageSpecs(), run, now, host))
-	maps.Copy(out, methodsFrom(logSpecs(), run, now, host))
-	maps.Copy(out, methodsFrom(formulaSpecs(), run, now, host))
-	maps.Copy(out, methodsFrom(assistantSpecs(now), run, now, host))
-	maps.Copy(out, methodsFrom(queueSpecs(now, systemGit), run, now, host))
-	maps.Copy(out, methodsFrom(upgradeSpecs(systemGit), run, now, host))
+	if host.Requests == nil {
+		host.Requests = inMemory()
+	}
+	out := map[string]channel.Method{}
+	for _, table := range writeTables(now, systemGit) {
+		maps.Copy(out, methodsFrom(table, run, now, host))
+	}
 	return out
 }
 
@@ -207,12 +207,12 @@ func methodsFrom(table map[string]spec, run Runner, now func() time.Time, host H
 					return nil, e
 				}
 			}
+			var id struct {
+				RequestID string `json:"request_id"`
+			}
+			_ = json.Unmarshal(raw, &id)
 			key := ""
 			if !sp.reads {
-				var id struct {
-					RequestID string `json:"request_id"`
-				}
-				_ = json.Unmarshal(raw, &id)
 				if !requestID.MatchString(id.RequestID) {
 					return nil, bad("a write needs a request_id, so that a repeat after a lost connection is not done twice")
 				}
@@ -221,10 +221,27 @@ func methodsFrom(table map[string]spec, run Runner, now func() time.Time, host H
 					return was.res, was.err
 				}
 			}
-			var id struct {
-				RequestID string `json:"request_id"`
+			// Every write keeps a run record by its request ID, begun before
+			// it acts and ended with the journal's outcome, which run.status
+			// serves and the run notification announces (ADR-0402 § 5). A
+			// repeat finds the record of the request it repeats and leaves it.
+			ended := func(string, string) {}
+			if key != "" {
+				rkey := runKey(p.Root, id.RequestID)
+				begun, err := requests.runBegin(rkey, name, now())
+				if err != nil {
+					return nil, &channel.Error{Code: channel.CodeInternal, Message: "the run could not be recorded before acting, so it was not done: " + err.Error()}
+				}
+				if begun {
+					host.notifyRun(p, id.RequestID, RunRunning)
+					ended = func(outcome, detail string) {
+						// the write is done; a record that could not be ended
+						// is forgotten past its time, and run.status says running till then
+						_ = requests.runEnd(rkey, now(), outcome, detail)
+						host.notifyRun(p, id.RequestID, RunEnded)
+					}
+				}
 			}
-			_ = json.Unmarshal(raw, &id)
 			entry := Entry{At: now().UTC().Format(time.RFC3339), Method: name, Project: p.Key, Root: p.Root, By: owner(p), RequestID: id.RequestID}
 			which := "this project"
 			if sp.about != nil {
@@ -242,14 +259,18 @@ func methodsFrom(table map[string]spec, run Runner, now func() time.Time, host H
 			if action != "" && !host.enabled(action, entry.Root) {
 				entry.Action, entry.Outcome = action, "disabled"
 				host.record(entry)
-				return nil, notEnabled(action, which)
+				refusal := notEnabled(action, which)
+				ended("disabled", refusal.Message)
+				return nil, refusal
 			}
 			if (sp.hostwide || (sp.hostwideOf != nil && sp.hostwideOf(raw))) && !host.enabledEverywhere(sp.action) {
 				entry.Action, entry.Outcome = sp.action, "disabled"
 				host.record(entry)
-				return nil, &channel.Error{Code: Disabled,
+				refusal := &channel.Error{Code: Disabled,
 					Message: fmt.Sprintf("this setting is kept for every project on the host, so the host action %q must be enabled for every project. On the host run: %s", sp.action, EnableEverywhere(sp.action)),
 					Data:    map[string]any{"action": sp.action, "enable": EnableEverywhere(sp.action), "hostwide": true}}
+				ended("disabled", refusal.Message)
+				return nil, refusal
 			}
 			// A detached write is recorded before it acts, where a restart of
 			// flai serve does not lose it: its own success can end the serve
@@ -260,7 +281,9 @@ func methodsFrom(table map[string]spec, run Runner, now func() time.Time, host H
 			if detached {
 				was, found, err := requests.begin(key, now(), sp.detachTimeout+journalKeeps)
 				if err != nil {
-					return nil, &channel.Error{Code: channel.CodeInternal, Message: "the request could not be recorded before acting, so it was not done: " + err.Error()}
+					refusal := &channel.Error{Code: channel.CodeInternal, Message: "the request could not be recorded before acting, so it was not done: " + err.Error()}
+					ended("failed", refusal.Message)
+					return nil, refusal
 				}
 				if found {
 					return repeated(id.RequestID, was)
@@ -337,6 +360,9 @@ func methodsFrom(table map[string]spec, run Runner, now func() time.Time, host H
 					entry.Detail = sp.say(raw)
 				}
 				host.record(entry)
+				ended(entry.Outcome, entry.Detail)
+			} else {
+				ended(runOutcome(rerr))
 			}
 			return res, rerr
 		}

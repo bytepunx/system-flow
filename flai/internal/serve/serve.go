@@ -1043,10 +1043,18 @@ func defaultClient(o Options, e Entry, key []byte) *channel.Client {
 	if err != nil {
 		keys = nil // the client reads them again and logs why it cannot
 	}
-	return &channel.Client{URL: e.URL, Key: key, Project: channel.Project{Key: e.Key, Name: e.Name, Root: e.Root},
-		Methods: hostapi.MethodsFor(o.Version, o.Now, o.Host), Version: o.Version, Logger: o.Logger,
+	c := &channel.Client{URL: e.URL, Key: key, Project: channel.Project{Key: e.Key, Name: e.Name, Root: e.Root},
+		Version: o.Version, Logger: o.Logger,
 		Release:     channel.Release{Statement: buildinfo.ReleaseStatement, Signature: buildinfo.ReleaseSignature},
 		ReleaseKeys: keys}
+	// a write's run record is announced on this project's channel as it
+	// begins and as it ends (ADR-0402 § 5)
+	h := o.Host
+	if h.Notify == nil {
+		h.Notify = c.Notify
+	}
+	c.Methods = hostapi.MethodsFor(o.Version, o.Now, h)
+	return c
 }
 
 // slowPaths are the folders the watcher looks at on its slow tier (S-0606):

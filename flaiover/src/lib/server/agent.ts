@@ -158,6 +158,8 @@ export const REQUIRED_METHODS = [
 	'verify.status',
 	// S-0804: a story's last close-out or rebase and resolve job, with its steps and log
 	'resolve.status',
+	// S-1031: a write's run record by its request_id, which an action follows when its method has no status of its own (ADR-0402)
+	'run.status',
 	// S-0394: a story's pull request, its checks and reviews, as flai serve last read them (ADR-0167)
 	'forge.status',
 	// S-0438: a sub-project's component dev server, started and stopped behind the components host action

@@ -320,6 +320,14 @@ func hostSpecs() map[string]spec {
 			_, e := verifyStatusOf(raw)
 			return nil, "", e
 		}, do: resolveStatus},
+		// run.status: a read of the run record the host keeps for a write by
+		// the request ID the dashboard sent with it, running or ended, with
+		// its outcome (ADR-0402 § 5), which a button follows for a write with
+		// no status of its own. It runs nothing, so it is not gated.
+		"run.status": {reads: true, build: func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+			_, e := runStatusOf(raw)
+			return nil, "", e
+		}, do: runStatus},
 		// agent.restart: a new agent for a story whose agent dropped or
 		// failed (S-0116, ADR-0043); flai serve agent restart judges whether
 		// it may, and says why not.

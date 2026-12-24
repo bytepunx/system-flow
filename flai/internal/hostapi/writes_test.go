@@ -115,14 +115,16 @@ var good = map[string]struct {
 	// answers in its own process, with no command line (S-0662)
 	"verify.run":     {`{"id":"S-0001","max":3,` + rid + `}`, "verify S-0001 --max=3 --json", ""},
 	"resolve.status": {`{"id":"S-0001"}`, "", ""},
-	"verify.status":  {`{"id":"S-0001"}`, "", ""},
-	"agent.restart":  {`{"id":"S-0001",` + rid + `}`, "serve agent restart S-0001 --json", ""},
-	"agent.start":    {`{"id":"S-0001",` + rid + `}`, "serve agent start S-0001 --json", ""},
-	"agent.commit":   {`{"id":"S-0001",` + rid + `}`, "serve agent commit S-0001 --json", ""},
-	"agent.stop":     {`{"id":"S-0001",` + rid + `}`, "serve agent stop S-0001 --json", ""},
-	"plan.run":       {`{"id":"E-0001",` + rid + `}`, "plan E-0001 --json", ""},
-	"analyze.run":    {`{"focus":"risk",` + rid + `}`, "analyze --focus=risk --json", ""},
-	"curate.run":     {`{"since":"2026-10-01",` + rid + `}`, "curate --since=2026-10-01 --json", ""},
+	// S-1031, ADR-0402 § 5: a write's run record, answered in flai serve's process
+	"run.status":    {`{"request_id":"req-00000001"}`, "", ""},
+	"verify.status": {`{"id":"S-0001"}`, "", ""},
+	"agent.restart": {`{"id":"S-0001",` + rid + `}`, "serve agent restart S-0001 --json", ""},
+	"agent.start":   {`{"id":"S-0001",` + rid + `}`, "serve agent start S-0001 --json", ""},
+	"agent.commit":  {`{"id":"S-0001",` + rid + `}`, "serve agent commit S-0001 --json", ""},
+	"agent.stop":    {`{"id":"S-0001",` + rid + `}`, "serve agent stop S-0001 --json", ""},
+	"plan.run":      {`{"id":"E-0001",` + rid + `}`, "plan E-0001 --json", ""},
+	"analyze.run":   {`{"focus":"risk",` + rid + `}`, "analyze --focus=risk --json", ""},
+	"curate.run":    {`{"since":"2026-10-01",` + rid + `}`, "curate --since=2026-10-01 --json", ""},
 	// S-0228: the orchestrator held stopped, and started again
 	"orchestrate.stop":  {`{` + rid + `}`, "serve orchestrate stop --json", ""},
 	"orchestrate.start": {`{` + rid + `}`, "serve orchestrate start --json", ""},
@@ -234,6 +236,7 @@ var refused = map[string][]string{
 		`{"id":"S-0001","max":-1,` + rid + `}`, `{"id":"S-0001","max":"3",` + rid + `}`, `{"id":"S-0001"}`,
 	},
 	"resolve.status": {`{"id":"--help"}`, `{"id":"T-0001"}`, `{"id":"S-0001 --json"}`, `{}`, `[]`},
+	"run.status":     {`{"request_id":"--help"}`, `{"request_id":"req-1"}`, `{"request_id":"req-00000001 --json"}`, `{}`, `[]`},
 	"verify.status":  {`{"id":"--help"}`, `{"id":"T-0001"}`, `{"id":"S-0001 --json"}`, `{}`, `[]`},
 	"item.edit": {
 		`{"id":"S-0001","title":"no hash",` + rid + `}`,
