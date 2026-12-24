@@ -2,9 +2,12 @@ package hostapi
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/bytepunx/system-flow/flai/internal/channel"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // streamSpecs are the writes to narratives, threads, documents, files, and ADRs.
@@ -97,6 +100,21 @@ func streamSpecs() map[string]spec {
 				return nil, "", bad("current, next, context, decisions, or questions are required: the text to write under ## Current state, ## Next steps, or ## Context, or the bullets to append under ## Decisions or ## Open questions")
 			}
 			return append([]string{"stream", "state", in.ID}, texts...), "", nil
+		}},
+
+		// stream.open opens a story's narrative and checks its branch out in a
+		// worktree, or reopens one whose worktree is missing, as flai stream
+		// open does (S-1043): the operator's step for a story whose start was
+		// cut short. flai stream open starts a ready story first, so a story
+		// not in progress or in review is refused before it runs
+		// (streamOpenDir). No host action gates it, as none gates the other
+		// stream writes, and it ends with its answer (ADR-0402 § 5).
+		"stream.open": {dir: streamOpenDir, build: func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+			id, e := streamOpenStory(raw)
+			if e != nil {
+				return nil, "", e
+			}
+			return []string{"stream", "open", id}, "", nil
 		}},
 
 		"thread.new": one(func(p channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
@@ -375,4 +393,44 @@ func streamSpecs() map[string]spec {
 			return []string{"adr", "accept", n, "--autocommit", "--trailer=" + Trailer}, "", nil
 		}},
 	}
+}
+
+// streamOpenStory is the story stream.open names as id.
+func streamOpenStory(raw json.RawMessage) (string, *channel.Error) {
+	in, e := decode[struct {
+		ID string `json:"id"`
+	}](raw)
+	if e != nil {
+		return "", e
+	}
+	if e := needStory(in.ID); e != nil {
+		return "", e
+	}
+	return in.ID, nil
+}
+
+// streamOpenDir is the main checkout, where stream.open runs, once the story
+// it names is in progress or in review: a story no item has is NotFound, and
+// one in any other state is refused, since flai stream open would start a
+// ready one rather than open it.
+func streamOpenDir(p channel.Project, raw json.RawMessage) (string, *channel.Error) {
+	id, e := streamOpenStory(raw)
+	if e != nil {
+		return "", e
+	}
+	repo, err := openRepo(p.Root)
+	if err != nil {
+		return "", failed(fmt.Errorf("cannot read the project's work items to open %s's narrative: %s", id, hostRelative(p.Root, err.Error())))
+	}
+	it, err := repo.Get(id)
+	if errors.Is(err, workitem.ErrNotFound) {
+		return "", &channel.Error{Code: NotFound, Message: fmt.Sprintf("%s is not a work item here; name a story in progress or in review", id)}
+	}
+	if err != nil {
+		return "", failed(errors.New(hostRelative(p.Root, err.Error())))
+	}
+	if it.Archived || !activeOrWaiting(repo.Flow(), it.Status) {
+		return "", &channel.Error{Code: Rule, Message: fmt.Sprintf("%s is %s, and its narrative is opened only while it is in progress or in review; start a ready story with story.start, which opens its narrative and worktree", it.ID, it.Status)}
+	}
+	return p.Root, nil
 }

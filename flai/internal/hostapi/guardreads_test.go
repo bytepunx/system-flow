@@ -120,6 +120,7 @@ var hostAPIWrites = []string{
 	"story.start",              // move items, open worktrees, commit
 	"stream.answer",            // write narratives, threads, or a branch
 	"stream.log",               // write narratives, threads, or a branch
+	"stream.open",              // write narratives, threads, or a branch
 	"stream.state",             // write narratives, threads, or a branch
 	"task.done",                // move items, open worktrees, commit
 	"test.run",                 // run tiers; verify records its verdict and may commit

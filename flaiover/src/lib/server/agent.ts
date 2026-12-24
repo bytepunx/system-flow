@@ -120,6 +120,8 @@ export const REQUIRED_METHODS = [
 	'stream.log',
 	'stream.answer',
 	'stream.state',
+	// S-1043: the operator opens a story's missing narrative and worktree, as flai stream open does
+	'stream.open',
 	'thread.new',
 	'thread.reply',
 	'thread.resolve',

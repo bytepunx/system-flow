@@ -137,6 +137,8 @@ func TestEveryActionFlaiMakesNamesAWriteTheDashboardMayCall(t *testing.T) {
 		"thread.new":        "",
 		"settings.manifest": ActionSettings,
 		"agent.start":       ActionAgent,
+		// S-1043: opening a story's narrative, as the other stream writes, under none
+		"stream.open": "",
 		// S-1040: the host-wide checks' writes, under settings for every project
 		"settings.checks_move":  ActionSettings,
 		"settings.checks_clear": ActionSettings,

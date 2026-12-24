@@ -61,6 +61,7 @@ var good = map[string]struct {
 	"stream.log":         {`{"id":"S-0001","entry":"--not a flag",` + rid + `}`, "stream log S-0001 --json -- --not a flag", ""},
 	"stream.answer":      {`{"id":"S-0001","question":"--not a flag?","answer":"--also not",` + rid + `}`, "stream answer S-0001 --by=olive --json -- --not a flag? --also not", ""},
 	"stream.state":       {`{"id":"S-0001","current":"  --not a flag\n- T-1 done \n","next":"1. --json\n2. -",` + rid + `}`, "stream state S-0001 --current=--not a flag\n- T-1 done --next=1. --json\n2. - --json", ""},
+	"stream.open":        {`{"id":"` + storyInProgress + `",` + rid + `}`, "stream open " + storyInProgress + " --json", ""},
 	"thread.new":         {`{"on":"S-0001","heading":"Goal","title":"How deep?","text":"Eight metres?",` + rid + `}`, "thread new --on=S-0001 --by=olive --heading=Goal --json -- How deep? Eight metres?", ""},
 	"thread.reply":       {`{"id":"TH-0001","text":"Nine.","recommend":true,"source":" design/adrs/0090-x.md#Decision ",` + rid + `}`, "thread reply TH-0001 --by=olive --recommend --source=design/adrs/0090-x.md#Decision --json -- Nine.", ""},
 	"thread.confirm":     {`{"id":"TH-0001",` + rid + `}`, "thread confirm TH-0001 --by=olive --json", ""},
@@ -270,6 +271,7 @@ var refused = map[string][]string{
 	"accept.resolve":     {`{"id":"S-1 --yes",` + rid + `}`, `{"id":"E-0001",` + rid + `}`, `{"id":"--dry-run",` + rid + `}`},
 	"accept.run":         {`{"id":"S-1 --no-push",` + rid + `}`, `{"id":"S-0001","by":"alex",` + rid + `}`, `{"id":"S-0001","verified":"abc1234",` + rid + `}`, `{"id":"S-0001","evidence":"Verdict: pass",` + rid + `}`},
 	"stream.log":         {`{"id":"S-0001","entry":"  ",` + rid + `}`},
+	"stream.open":        {`{"id":"--help",` + rid + `}`, `{"id":"T-0001",` + rid + `}`, `{"id":"E-0001",` + rid + `}`, `{"id":"S-0001 --no-branch",` + rid + `}`, `{` + rid + `}`, `{"id":["S-0001"],` + rid + `}`},
 	"stream.answer":      {`{"id":"../../etc","question":"q","answer":"a",` + rid + `}`, `{"id":"S-0001","question":"  ","answer":"a",` + rid + `}`, `{"id":"S-0001","question":"q","answer":"  ",` + rid + `}`},
 	"thread.new":         {`{"on":"../secret.md","title":"t","text":"x",` + rid + `}`, `{"on":"--by=eve","title":"t","text":"x",` + rid + `}`, `{"on":"S-0001","title":"","text":"x",` + rid + `}`, `{"on":"src/main.go","title":"t","text":"x",` + rid + `}`},
 	"thread.reply":       {`{"id":"--by=eve","text":"x",` + rid + `}`, `{"id":"TH-0001","text":"",` + rid + `}`, `{"id":"TH-0001","text":"x","recommend":"--yes",` + rid + `}`},
@@ -480,7 +482,7 @@ func TestEveryWriteIsCovered(t *testing.T) {
 }
 
 func TestWritesBecomeTheCommandLinesTheDashboardUsedToRun(t *testing.T) {
-	p := withDocs(t) // owner: olive
+	p := withStoryInProgress(t) // owner: olive
 	for name, c := range good {
 		if coveredSpecs()[name].do != nil {
 			continue // answered in flai serve's process, with no command line; its own test covers it
@@ -643,7 +645,7 @@ func TestWhatIsNotDataNeverReachesACommandLine(t *testing.T) {
 }
 
 func TestARepeatedWriteIsAnsweredFromTheJournal(t *testing.T) {
-	p := withDocs(t)
+	p := withStoryInProgress(t)
 	now := time.Date(2026, 9, 20, 9, 0, 0, 0, time.UTC)
 	for name, c := range good {
 		if coveredSpecs()[name].reads {
