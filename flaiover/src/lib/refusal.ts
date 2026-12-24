@@ -1,0 +1,98 @@
+// A refusal of the host API, as the dashboard's API routes answer it (S-1036, ADR-0402): respond()
+// in lib/server/respond.ts returns flai's error data beside its message, { ...data, error }. flai
+// from S-1035 on puts the steps that resolve a refusal in data's actions, such as a Turn on for a
+// host action that is off; an older flai gives only the command that turns it on, enable, which
+// the dashboard no longer shows. refusalOf reads the body into a Refusal, with flai's sentence that
+// gives the command taken out of its message, and refusalCase says what Refusal.svelte draws.
+
+import { actionsOf, type Action } from '$lib/actions';
+
+/**
+ * A refusal: its message, without the sentence that gives the enable command; the actions that
+ * resolve it; and, for a host action that is off, which one, the command an older flai gave, the
+ * guide's reason, ending in its full stop, and section for one turned on only in a shell, and
+ * whether it must be on for every project.
+ */
+export type Refusal = {
+	message: string;
+	actions: Action[];
+	action?: string;
+	enable?: string;
+	reason?: string;
+	guide?: string;
+	hostwide?: boolean;
+};
+
+/**
+ * What a refusal draws: its actions; Upgrade flai, for a host action that is off whose refusal an
+ * older flai gave without a Turn on; that a host action is turned on only in a shell, with the
+ * guide's reason; or its message alone.
+ */
+export type RefusalCase = 'actions' | 'upgrade' | 'shell-only' | 'plain';
+
+/** The operators guide's section on each step kept to a shell on the host, and why (ADR-0385). */
+export const SHELL_GUIDE = 'docs/operators/index.md#what-you-still-do-in-a-shell';
+
+const COMMAND = /\bflai serve enable\s+([\w-]+)/;
+const RUN_SENTENCE = /^on the host\b.*\brun:/i;
+
+const text = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
+const ended = (s: string): string => (!s || /[.!?]$/.test(s) ? s : `${s}.`);
+
+/**
+ * message without each sentence that gives the command turning a host action on: one that contains
+ * enable, a flai serve enable command, or "On the host … run:"; the rest trimmed, ending in its
+ * full stop, or '' when nothing is left.
+ */
+export function withoutCommand(message: string, enable?: string): string {
+	return ended(
+		message
+			.trim()
+			.split(/(?<=[.!?])\s+/)
+			.filter((s) => !((enable && s.includes(enable)) || COMMAND.test(s) || RUN_SENTENCE.test(s)))
+			.join(' ')
+			.trim()
+	);
+}
+
+/**
+ * The Refusal a failed response's JSON body gives: its error, else fallback, as the message; its
+ * actions; and the host action it names, else the one its enable command turns on.
+ */
+export function refusalOf(body: unknown, fallback = ''): Refusal {
+	const b =
+		body !== null && typeof body === 'object' && !Array.isArray(body)
+			? (body as Record<string, unknown>)
+			: {};
+	const enable = text(b.enable);
+	const action = text(b.action) ?? enable?.match(COMMAND)?.[1];
+	const reason = ended(text(b.reason)?.trim() ?? '');
+	const guide = text(b.guide);
+	return {
+		message: withoutCommand(text(b.error) ?? fallback, enable),
+		actions: actionsOf(b.actions),
+		...(action ? { action } : {}),
+		...(enable ? { enable } : {}),
+		...(reason ? { reason } : {}),
+		...(guide ? { guide } : {}),
+		...(b.hostwide === true ? { hostwide: true } : {})
+	};
+}
+
+/** The Refusal a failed fetch Response gives, its status text the message when its body has none. */
+export async function refusalFrom(r: Response, fallback?: string): Promise<Refusal> {
+	const body: unknown = await r.json().catch(() => null);
+	return refusalOf(body, fallback ?? (r.statusText || `HTTP ${r.status}`));
+}
+
+/**
+ * What r draws, shellOnly being the host actions turned on only in a shell: its actions when it has
+ * any; shell-only for a host action in shellOnly or one flai gave the guide's reason for; upgrade
+ * for another host action an older flai refused with only its enable command; plain otherwise.
+ */
+export function refusalCase(r: Refusal, shellOnly: readonly string[]): RefusalCase {
+	if (r.actions.length) return 'actions';
+	if (r.reason || r.guide || (r.action && shellOnly.includes(r.action))) return 'shell-only';
+	if (r.action && r.enable) return 'upgrade';
+	return 'plain';
+}

@@ -1,0 +1,89 @@
+{
+  "examples": [
+    {
+      "name": "A Turn on while settings is on",
+      "props": {
+        "settings": true,
+        "refusal": {
+          "message": "the host action \"kluster\" is not enabled for this project.",
+          "action": "kluster",
+          "enable": "flai serve enable kluster",
+          "actions": [
+            {
+              "method": "settings.action",
+              "params": {
+                "action": "kluster",
+                "on": true
+              },
+              "label": "Turn on kluster",
+              "follow": {
+                "kind": "answer"
+              },
+              "host_action": "settings",
+              "enabled": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Settings off",
+      "props": {
+        "refusal": {
+          "message": "the host action \"kluster\" is not enabled for this project.",
+          "action": "kluster",
+          "enable": "flai serve enable kluster",
+          "actions": [
+            {
+              "method": "settings.action",
+              "params": {
+                "action": "kluster",
+                "on": true
+              },
+              "label": "Turn on kluster",
+              "follow": {
+                "kind": "answer"
+              },
+              "host_action": "settings",
+              "enabled": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "An older flai with only enable",
+      "props": {
+        "host": true,
+        "refusal": {
+          "message": "the host action \"kluster\" is not enabled for this project.",
+          "action": "kluster",
+          "enable": "flai serve enable kluster",
+          "actions": []
+        }
+      }
+    },
+    {
+      "name": "A host action turned on only in a shell",
+      "props": {
+        "refusal": {
+          "message": "the host action \"settings\" is not enabled for this project.",
+          "action": "settings",
+          "enable": "flai serve enable settings",
+          "reason": "It is your consent, given on the host, for the dashboard to change host actions and the manifest, whose commands run on your machine as you.",
+          "guide": "docs/operators/index.md#what-you-still-do-in-a-shell",
+          "actions": []
+        }
+      }
+    },
+    {
+      "name": "A message alone",
+      "props": {
+        "refusal": {
+          "message": "Merge refused: the story is not in review.",
+          "actions": []
+        }
+      }
+    }
+  ]
+}
