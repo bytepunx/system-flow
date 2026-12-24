@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:58:44Z
-updated: 2026-12-24T21:44:47Z
+updated: 2026-12-24T22:32:57Z
 transitions:
   - to: ready
     at: 2026-12-24T16:28:13Z
@@ -84,11 +84,11 @@ A budget or login hold that the operator wants to end early is cleared with a bu
 
 ## Acceptance criteria
 
-- [ ] A host API write method, such as `budget.clear`, clears the hold of one provider, or all, as `flai serve budget clear` does (`Dir.ClearBudgets` in `flai/internal/serve/budget.go`). It is registered with the host action S-1030 decides, and refused while that action is off.
-- [ ] The hold's thread (`flai/internal/serve/budget_thread.go`) and the texts `BudgetClearCommand` builds (`flai/internal/serve/budget.go`) carry the method as an action, labelled **Clear the hold**. The operator's words name no command.
-- [ ] `BudgetBanner.svelte` draws **Clear the hold** with S-1032's `Actions.svelte` in place of `flai serve budget clear <provider>`. After the click, the banner follows the hold until it is gone, as S-1030 decides it is followed.
-- [ ] Tests cover the method, refused and run; the thread's action; and the banner's button.
-- [ ] The operators guide's shell list drops the row for I-0483. `docs/users/flai-reference.md` lists the method. I-0483 is closed with this story.
+- [x] A host API write method, such as `budget.clear`, clears the hold of one provider, or all, as `flai serve budget clear` does (`Dir.ClearBudgets` in `flai/internal/serve/budget.go`). It is registered with the host action S-1030 decides, and refused while that action is off.
+- [x] The hold's thread (`flai/internal/serve/budget_thread.go`) and the texts `BudgetClearCommand` builds (`flai/internal/serve/budget.go`) carry the method as an action, labelled **Clear the hold**. The operator's words name no command.
+- [x] `BudgetBanner.svelte` draws **Clear the hold** with S-1032's `Actions.svelte` in place of `flai serve budget clear <provider>`. After the click, the banner follows the hold until it is gone, as S-1030 decides it is followed.
+- [x] Tests cover the method, refused and run; the thread's action; and the banner's button.
+- [x] The operators guide's shell list drops the row for I-0483. `docs/users/flai-reference.md` lists the method. I-0483 is closed with this story.
 
 ## Tasks
 - T-4423 A host API method clears a budget or login hold, behind the host action S-1030 names

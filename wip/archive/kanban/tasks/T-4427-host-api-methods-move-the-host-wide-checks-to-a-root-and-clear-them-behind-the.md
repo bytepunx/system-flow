@@ -23,16 +23,16 @@ tags: [cli]
 touches: [flai/internal/hostapi/checks_state.go, flai/internal/hostapi/checks_state_test.go, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md]
 usage:
   source: log
-  seconds: 1297
+  seconds: 1302
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 124
-      output: 689
-      cache_read: 7950798
-      cache_write: 166071
-      cost: 3.3385
+      input: 1431
+      output: 27612
+      cache_read: 8026848
+      cache_write: 267880
+      cost: 3.9056
 ---
 # T-4427 Host API methods move the host-wide checks to a root and clear them, behind the host action S-1030 names
 

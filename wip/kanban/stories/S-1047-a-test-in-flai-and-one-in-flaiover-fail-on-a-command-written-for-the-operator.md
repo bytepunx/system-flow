@@ -3,12 +3,15 @@ id: S-1047
 type: story
 nature: improvement
 title: A test in flai and one in flaiover fail on a command written for the operator to type that has no action and no row in the operators guide's shell list
-status: backlog
+status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:02:51Z
-updated: 2026-12-24T21:54:41Z
-transitions: []
+updated: 2026-12-24T22:33:59Z
+transitions:
+  - to: ready
+    at: 2026-12-24T22:33:59Z
+    by: alex
 tags: [cli, dashboard]
 topics: [dashboard, code]
 touches: [flai/internal/serve/operator_text_test.go, flaiover/src/lib/no-host-commands.test.ts, design/system/flaiover-dashboard.md, docs/operators/index.md]

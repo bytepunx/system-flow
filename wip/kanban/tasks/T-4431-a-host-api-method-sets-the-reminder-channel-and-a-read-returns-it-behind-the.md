@@ -3,11 +3,11 @@ id: T-4431
 type: task
 nature: improvement
 title: A host API method sets the reminder channel and a read returns it, behind the host action S-1030 names
-status: in-progress
+status: done
 parent: S-1041
 owner: alex
 created: 2026-12-23T03:59:59Z
-updated: 2026-12-24T21:53:44Z
+updated: 2026-12-24T22:31:56Z
 transitions:
   - to: ready
     at: 2026-12-24T21:53:44Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-24T21:53:44Z
     by: agent-S-1041
+  - to: done
+    at: 2026-12-24T22:31:55Z
+    by: agent-S-1041
 stream: S-1041
 tags: [cli]
-touches: [flai/internal/hostapi/notify.go, flai/internal/hostapi/notify_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/settings_test.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/cmd/serve_view.go, flai/cmd/serve_view_test.go]
+touches: [flai/internal/hostapi/notify.go, flai/internal/hostapi/notify_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/cmd/serve_view.go, flai/cmd/serve_view_test.go, flaiover/src/lib/server/agent.ts]
+usage:
+  source: log
+  seconds: 2291
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 112
+      output: 626
+      cache_read: 6994244
+      cache_write: 503985
+      cost: 3.0858
 ---
 # T-4431 A host API method sets the reminder channel and a read returns it, behind the host action S-1030 names
 

@@ -3,16 +3,37 @@ id: T-4430
 type: task
 nature: improvement
 title: The operators guide's I-0487 row drops the checks step, the flai reference lists the methods, and I-0487 records it
-status: backlog
+status: done
 parent: S-1040
 owner: alex
 created: 2026-12-23T03:59:38Z
-updated: 2026-12-23T06:31:56Z
-transitions: []
+updated: 2026-12-24T22:13:02Z
+transitions:
+  - to: ready
+    at: 2026-12-24T22:05:35Z
+    by: agent-S-1040
+  - to: in-progress
+    at: 2026-12-24T22:05:37Z
+    by: agent-S-1040
+  - to: done
+    at: 2026-12-24T22:13:02Z
+    by: agent-S-1040
 stream: S-1040
 tags: [docs]
-touches: [flai/cmd/serve_checks.go, docs/operators/index.md, docs/users/flai-reference.md, design/issues/I-0487-upgrading-a-project-s-template-and-migrating-its-files-are-run-only-in-a-shell.md, design/issues/summary.md]
+touches: [flai/cmd/serve_checks.go, docs/operators/index.md, docs/users/flai-reference.md, design/issues/I-0487-upgrading-a-project-s-template-and-migrating-its-files-are-run-only-in-a-shell.md]
 after: [T-4428, T-4429]
+usage:
+  source: log
+  seconds: 445
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 289
+      output: 5577
+      cache_read: 1621309
+      cache_write: 54108
+      cost: 0.7889
 ---
 # T-4430 The operators guide's I-0487 row drops the checks step, the flai reference lists the methods, and I-0487 records it
 

@@ -3,12 +3,21 @@ id: T-4424
 type: task
 nature: improvement
 title: The hold's thread and the budget texts carry Clear the hold in place of flai serve budget clear
-status: backlog
+status: done
 parent: S-1039
 owner: alex
 created: 2026-12-23T03:58:55Z
-updated: 2026-12-23T06:16:32Z
-transitions: []
+updated: 2026-12-24T22:10:40Z
+transitions:
+  - to: ready
+    at: 2026-12-24T21:58:45Z
+    by: agent-S-1039
+  - to: in-progress
+    at: 2026-12-24T21:58:45Z
+    by: agent-S-1039
+  - to: done
+    at: 2026-12-24T22:10:40Z
+    by: agent-S-1039
 stream: S-1039
 tags: [cli]
 touches: [flai/internal/serve/budget_thread.go, flai/internal/serve/budget_thread_test.go, flai/internal/serve/budget.go, flai/internal/serve/budget_test.go, flai/internal/serve/start_test.go, flai/internal/serve/plan_test.go]

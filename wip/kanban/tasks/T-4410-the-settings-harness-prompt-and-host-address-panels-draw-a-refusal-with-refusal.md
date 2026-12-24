@@ -7,12 +7,12 @@ status: backlog
 parent: S-1036
 owner: alex
 created: 2026-12-23T03:55:36Z
-updated: 2026-12-23T03:55:36Z
+updated: 2026-12-24T22:36:56Z
 transitions: []
 stream: S-1036
 tags: [dashboard]
 touches: [flaiover/src/lib/components/AssistantSettings.svelte, flaiover/src/lib/components/AssistantSettings.svelte.test.ts, flaiover/src/lib/components/StrategicSettings.svelte, flaiover/src/lib/components/StrategicSettings.svelte.test.ts, flaiover/src/lib/components/HarnessesPanel.svelte, flaiover/src/lib/components/HarnessesPanel.svelte.test.ts, flaiover/src/lib/harnesses.ts, flaiover/src/lib/harnesses.test.ts, flaiover/src/lib/components/PromptEditor.svelte, flaiover/src/lib/components/PromptEditor.svelte.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, flaiover/src/lib/components/HostAddresses.svelte, flaiover/src/lib/components/HostAddresses.svelte.test.ts]
-after: [T-4408]
+after: [T-4409]
 ---
 # T-4410 The settings, harness, prompt, and host address panels draw a refusal with Refusal.svelte
 

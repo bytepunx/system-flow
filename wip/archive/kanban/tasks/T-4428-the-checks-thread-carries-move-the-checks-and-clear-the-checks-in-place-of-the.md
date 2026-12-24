@@ -3,11 +3,11 @@ id: T-4428
 type: task
 nature: improvement
 title: The checks thread carries Move the checks and Clear the checks in place of the commands
-status: in-progress
+status: done
 parent: S-1040
 owner: alex
 created: 2026-12-23T03:59:30Z
-updated: 2026-12-24T21:51:12Z
+updated: 2026-12-24T22:03:37Z
 transitions:
   - to: ready
     at: 2026-12-24T21:51:12Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-24T21:51:12Z
     by: agent-S-1040
+  - to: done
+    at: 2026-12-24T22:03:37Z
+    by: agent-S-1040
 stream: S-1040
 tags: [cli]
 touches: [flai/internal/serve/checks_thread.go, flai/internal/serve/checks_thread_test.go]
 after: [T-4427]
+usage:
+  source: log
+  seconds: 745
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 302
+      output: 5818
+      cache_read: 1691178
+      cache_write: 56440
+      cost: 0.8229
 ---
 # T-4428 The checks thread carries Move the checks and Clear the checks in place of the commands
 

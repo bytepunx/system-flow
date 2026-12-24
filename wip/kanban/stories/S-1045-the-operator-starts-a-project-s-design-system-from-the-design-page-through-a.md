@@ -3,12 +3,15 @@ id: S-1045
 type: story
 nature: improvement
 title: The operator starts a project's design system from the design page, through a host API method, in place of flai design init
-status: backlog
+status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:01:45Z
-updated: 2026-12-24T21:54:41Z
-transitions: []
+updated: 2026-12-24T22:33:55Z
+transitions:
+  - to: ready
+    at: 2026-12-24T22:33:55Z
+    by: alex
 tags: [cli, dashboard]
 topics: [dashboard, design]
 touches: [flai/internal/hostapi/design.go, flai/internal/hostapi/design_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, docs/users/flai-reference.md, docs/users/flaiover.md, flai/cmd/design.go, flai/cmd/design_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, docs/users/flai.md, docs/operators/settings.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md]

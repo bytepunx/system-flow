@@ -3,12 +3,15 @@ id: S-1057
 type: story
 nature: improvement
 title: flai serve puts a container story's worktree pointers right itself before its close-out starts, in place of telling the operator to run git worktree repair
-status: backlog
+status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:59:48Z
-updated: 2026-12-24T21:54:41Z
-transitions: []
+updated: 2026-12-24T22:34:05Z
+transitions:
+  - to: ready
+    at: 2026-12-24T22:34:05Z
+    by: alex
 tags: [cli]
 topics: [dashboard, container, security]
 touches: [flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md]

@@ -7,12 +7,12 @@ status: backlog
 parent: S-1036
 owner: alex
 created: 2026-12-23T03:55:42Z
-updated: 2026-12-23T03:55:42Z
+updated: 2026-12-24T22:36:57Z
 transitions: []
 stream: S-1036
 tags: [dashboard]
 touches: [flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, flaiover/src/lib/components/StoryAgentsPage.svelte, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, flaiover/src/lib/components/AcceptFindings.svelte, flaiover/src/lib/components/AcceptFindings.svelte.test.ts, "flaiover/src/routes/api/items/[id]/accept/+server.ts", "flaiover/src/routes/api/items/[id]/accept/accept.test.ts"]
-after: [T-4408]
+after: [T-4410]
 ---
 # T-4411 The agents panels draw a refusal with Refusal.svelte, and a refused acceptance shows Accept again, Upgrade flai, or Reload
 

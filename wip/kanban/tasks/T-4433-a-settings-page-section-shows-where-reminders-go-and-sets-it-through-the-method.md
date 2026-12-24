@@ -3,16 +3,37 @@ id: T-4433
 type: task
 nature: improvement
 title: A settings page section shows where reminders go and sets it through the method
-status: backlog
+status: done
 parent: S-1041
 owner: alex
 created: 2026-12-23T04:00:07Z
-updated: 2026-12-23T06:37:16Z
-transitions: []
+updated: 2026-12-24T22:45:01Z
+transitions:
+  - to: ready
+    at: 2026-12-24T22:32:42Z
+    by: agent-S-1041
+  - to: in-progress
+    at: 2026-12-24T22:32:42Z
+    by: agent-S-1041
+  - to: done
+    at: 2026-12-24T22:45:01Z
+    by: agent-S-1041
 stream: S-1041
 tags: [dashboard]
-touches: [flaiover/src/lib/components/NotifySettings.svelte, flaiover/src/lib/components/NotifySettings.svelte.test.ts, design/components/flaiover/src/lib/components/NotifySettings.examples.json, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts]
+touches: [flaiover/src/lib/components/NotifySettings.svelte, flaiover/src/lib/components/NotifySettings.svelte.test.ts, design/components/flaiover/src/lib/components/NotifySettings.examples.json, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, flaiover/src/routes/settings/settings.svelte.test.ts]
 after: [T-4431]
+usage:
+  source: log
+  seconds: 738
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 107
+      output: 592
+      cache_read: 5847360
+      cache_write: 145696
+      cost: 2.4664
 ---
 # T-4433 A settings page section shows where reminders go and sets it through the method
 

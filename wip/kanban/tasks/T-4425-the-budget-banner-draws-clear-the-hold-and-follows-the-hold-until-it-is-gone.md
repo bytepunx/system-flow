@@ -3,12 +3,21 @@ id: T-4425
 type: task
 nature: improvement
 title: The budget banner draws Clear the hold and follows the hold until it is gone
-status: backlog
+status: done
 parent: S-1039
 owner: alex
 created: 2026-12-23T03:58:58Z
-updated: 2026-12-23T06:16:34Z
-transitions: []
+updated: 2026-12-24T22:11:03Z
+transitions:
+  - to: ready
+    at: 2026-12-24T21:58:46Z
+    by: agent-S-1039
+  - to: in-progress
+    at: 2026-12-24T21:58:47Z
+    by: agent-S-1039
+  - to: done
+    at: 2026-12-24T22:11:03Z
+    by: agent-S-1039
 stream: S-1039
 tags: [dashboard]
 touches: [flaiover/src/lib/components/BudgetBanner.svelte, flaiover/src/lib/components/BudgetBanner.svelte.test.ts, docs/users/flaiover.md]

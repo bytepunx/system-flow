@@ -3,12 +3,15 @@ id: S-1056
 type: story
 nature: improvement
 title: A refusal flai serve gives when it cannot start, restart, or commit an agent carries its steps as actions, in place of commands to type
-status: backlog
+status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:58:46Z
-updated: 2026-12-24T21:54:41Z
-transitions: []
+updated: 2026-12-24T22:34:01Z
+transitions:
+  - to: ready
+    at: 2026-12-24T22:34:01Z
+    by: alex
 tags: [cli]
 topics: [dashboard, agents]
 touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/agents_test.go, flai/internal/serve/mcpwait_test.go, flai/internal/serve/gateway_test.go, flai/internal/serve/usage.go, flai/internal/serve/usage_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_launch_test.go, flai/internal/serve/start.go, flai/internal/serve/start_test.go, flai/internal/serve/restart.go, flai/internal/serve/restart_test.go, flai/internal/serve/commit.go, flai/internal/serve/commit_test.go, flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_describe_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md]

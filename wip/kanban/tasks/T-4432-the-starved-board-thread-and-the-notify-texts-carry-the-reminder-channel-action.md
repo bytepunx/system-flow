@@ -3,16 +3,37 @@ id: T-4432
 type: task
 nature: improvement
 title: The starved-board thread and the notify texts carry the reminder channel action in place of flai serve notify set
-status: backlog
+status: done
 parent: S-1041
 owner: alex
 created: 2026-12-23T04:00:03Z
-updated: 2026-12-23T06:37:14Z
-transitions: []
+updated: 2026-12-24T22:45:36Z
+transitions:
+  - to: ready
+    at: 2026-12-24T22:32:41Z
+    by: agent-S-1041
+  - to: in-progress
+    at: 2026-12-24T22:32:42Z
+    by: agent-S-1041
+  - to: done
+    at: 2026-12-24T22:45:36Z
+    by: agent-S-1041
 stream: S-1041
 tags: [cli]
 touches: [flai/internal/serve/starved.go, flai/internal/serve/starved_test.go, flai/internal/serve/notify.go, flai/internal/serve/notify_test.go, flai/internal/serve/remind.go, flai/internal/serve/remind_test.go, flai/internal/serve/budget.go, flai/internal/serve/budget_test.go]
 after: [T-4431]
+usage:
+  source: log
+  seconds: 738
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 37
+      output: 168
+      cache_read: 1056169
+      cache_write: 47773
+      cost: 0.4544
 ---
 # T-4432 The starved-board thread and the notify texts carry the reminder channel action in place of flai serve notify set
 

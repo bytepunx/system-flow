@@ -3,12 +3,15 @@ id: S-1044
 type: story
 nature: improvement
 title: The operator back-fills agent usage from the charts page, through a host API method, in place of flai serve agent usage --all --write
-status: backlog
+status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:01:22Z
-updated: 2026-12-24T21:54:41Z
-transitions: []
+updated: 2026-12-24T22:33:53Z
+transitions:
+  - to: ready
+    at: 2026-12-24T22:33:53Z
+    by: alex
 tags: [cli, dashboard]
 topics: [dashboard, planning]
 touches: [flai/internal/hostapi/usage.go, flai/internal/hostapi/usage_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, "flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts", flai/cmd/serve_usage.go, docs/users/flai-reference.md, docs/users/flaiover.md, docs/operators/index.md, design/system/flaiover-dashboard.md]

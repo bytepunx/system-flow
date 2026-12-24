@@ -3,15 +3,24 @@ id: T-4426
 type: task
 nature: improvement
 title: The operators guide drops I-0483's shell row, the flai reference lists the method, and I-0483 is closed
-status: backlog
+status: done
 parent: S-1039
 owner: alex
 created: 2026-12-23T03:59:05Z
-updated: 2026-12-23T06:16:37Z
-transitions: []
+updated: 2026-12-24T22:32:30Z
+transitions:
+  - to: ready
+    at: 2026-12-24T22:22:10Z
+    by: agent-S-1039
+  - to: in-progress
+    at: 2026-12-24T22:22:10Z
+    by: agent-S-1039
+  - to: done
+    at: 2026-12-24T22:32:30Z
+    by: agent-S-1039
 stream: S-1039
 tags: [docs]
-touches: [docs/operators/index.md, docs/users/flai-reference.md, flai/cmd/serve_budget.go, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/system/strategic-agents.md, docs/users/flai.md, design/issues/I-0483-a-budget-or-login-hold-is-cleared-early-only-in-a-shell-with-flai-serve-budget.md, design/issues/summary.md]
+touches: [docs/operators/index.md, docs/users/flai-reference.md, flai/cmd/serve_budget.go, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/system/strategic-agents.md, docs/users/flai.md, design/issues/I-0483-a-budget-or-login-hold-is-cleared-early-only-in-a-shell-with-flai-serve-budget.md, design/issues/summary.md, flaiover/src/lib/server/agent.ts]
 after: [T-4424, T-4425]
 usage:
   source: sum

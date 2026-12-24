@@ -3,11 +3,11 @@ id: S-1040
 type: story
 nature: improvement
 title: The operator moves or clears the host-wide checks from their thread and the settings page, through host API methods, in place of flai serve checks move and clear
-status: in-progress
+status: done
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:59:17Z
-updated: 2026-12-24T21:50:38Z
+updated: 2026-12-24T22:49:03Z
 transitions:
   - to: ready
     at: 2026-12-24T16:28:15Z
@@ -15,9 +15,18 @@ transitions:
   - to: in-progress
     at: 2026-12-24T21:22:52Z
     by: agent-S-1040
+  - to: review
+    at: 2026-12-24T22:34:51Z
+    by: agent-S-1040
+  - to: validate
+    at: 2026-12-24T22:48:36Z
+    by: flai
+  - to: done
+    at: 2026-12-24T22:49:03Z
+    by: alex
 tags: [cli, dashboard]
 topics: [dashboard, manifest]
-touches: [flai/internal/hostapi/checks_state.go, flai/internal/hostapi/checks_state_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, design/system/flai-cli.md, flai/internal/serve/checks_thread.go, flai/internal/serve/checks_thread_test.go, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flai/cmd/serve_checks.go, docs/operators/index.md, docs/users/flai-reference.md, design/issues/I-0487-upgrading-a-project-s-template-and-migrating-its-files-are-run-only-in-a-shell.md, design/issues/summary.md, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/action_spec.go, flaiover/src/lib/server/agent.ts]
+touches: [flai/internal/hostapi/checks_state.go, flai/internal/hostapi/checks_state_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, design/system/flai-cli.md, flai/internal/serve/checks_thread.go, flai/internal/serve/checks_thread_test.go, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flai/cmd/serve_checks.go, docs/operators/index.md, docs/users/flai-reference.md, design/issues/I-0487-upgrading-a-project-s-template-and-migrating-its-files-are-run-only-in-a-shell.md, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/action_spec.go, flaiover/src/lib/server/agent.ts]
 after: [S-1031, S-1032]
 agent:
   harness: claude-code
@@ -26,26 +35,26 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1492
-  estimated: true
-  priced_by: estimate
+  seconds: 4330
+  priced_by: harness
   turns:
     - day: 2026-12-24
-      ceremony: 1
-      work: 36
+      ceremony: 4
+      hand_edits: 1
+      work: 109
   subagents:
     - type: general-purpose
-      runs: 1
-      calls: 53
-      cost: 2.3291
-      last: 2026-12-24T21:26:29Z
+      runs: 3
+      calls: 97
+      cost: 4.0701
+      last: 2026-12-24T21:51:45Z
   models:
     - model: claude-opus-5-5
-      input: 184
-      output: 1002
-      cache_read: 14115199
-      cache_write: 448231
-      cost: 5.9899
+      input: 5385
+      output: 103876
+      cache_read: 30197131
+      cache_write: 1007770
+      cost: 14.6931
   strategic:
     - kind: planner
       seconds: 90
@@ -86,10 +95,10 @@ When flai serve finds host-wide checks that belong under another project root, o
 ## Acceptance criteria
 
 - [x] Host API write methods, such as `checks.move` with the target root and `checks.clear`, do what `flai serve checks move --to` and `flai serve checks clear` do (`moveHostWideChecks` and `clearHostWideChecks` in `flai/cmd/serve_checks.go`). They are registered with the host action S-1030 decides, and refused while it is off.
-- [ ] The checks thread (`checksThreadText` in `flai/internal/serve/checks_thread.go`) carries the two methods as actions, with the root it proposes. The operator's words name no command.
-- [ ] The settings page (`SettingsPanel.svelte`, with the text `lib/settings.ts` builds) draws **Move the checks** and **Clear the checks** with S-1032's `Actions.svelte` in place of the commands, and shows the outcome.
-- [ ] Tests cover each method, refused and run; the thread's actions; and the page's buttons.
-- [ ] The operators guide's I-0487 row no longer names `flai serve checks move`. `docs/users/flai-reference.md` lists the methods. I-0487 records that its checks step is done. It stays open for `flai upgrade` and `flai migrate` unless S-1030 settled them.
+- [x] The checks thread (`checksThreadText` in `flai/internal/serve/checks_thread.go`) carries the two methods as actions, with the root it proposes. The operator's words name no command.
+- [x] The settings page (`SettingsPanel.svelte`, with the text `lib/settings.ts` builds) draws **Move the checks** and **Clear the checks** with S-1032's `Actions.svelte` in place of the commands, and shows the outcome.
+- [x] Tests cover each method, refused and run; the thread's actions; and the page's buttons.
+- [x] The operators guide's I-0487 row no longer names `flai serve checks move`. `docs/users/flai-reference.md` lists the methods. I-0487 records that its checks step is done. It stays open for `flai upgrade` and `flai migrate` unless S-1030 settled them.
 
 ## Tasks
 - T-4427 Host API methods move the host-wide checks to a root and clear them, behind the host action S-1030 names
@@ -132,3 +141,4 @@ Figures:
 
 - Forecast 1h15m, raised from `flai forecast`'s 50m (size 25: 5 criteria, 20 touches; it was 38m on the 14 touches declared before). The work spans two sub-projects: two host methods with their test tables, a thread action, a settings page change, the design, the user docs, a regenerated reference, and an issue updated. S-1020, a page with its route, took about 1h of agent time.
 - Cost of delay: no value yet. `flai cod` refuses it: neither S-1040 nor E-0043 has inputs. The operator's input on the epic is asked on TH-1580; the value follows from it by this story's forecast share.
+- 2026-12-24T22:48:36Z: moved to validate: approved by alex at 2026-12-24T22:48:32Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

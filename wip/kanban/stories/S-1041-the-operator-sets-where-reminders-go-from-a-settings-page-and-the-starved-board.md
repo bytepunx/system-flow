@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:59:51Z
-updated: 2026-12-24T21:50:57Z
+updated: 2026-12-24T22:45:54Z
 transitions:
   - to: ready
     at: 2026-12-24T16:28:17Z
@@ -17,7 +17,7 @@ transitions:
     by: agent-S-1041
 tags: [cli, dashboard]
 topics: [dashboard, orchestration]
-touches: [flai/internal/hostapi/notify.go, flai/internal/hostapi/notify_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/settings_test.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/cmd/serve_view.go, flai/cmd/serve_view_test.go, flai/internal/serve/starved.go, flai/internal/serve/starved_test.go, flai/internal/serve/notify.go, flai/internal/serve/notify_test.go, flai/internal/serve/remind.go, flai/internal/serve/remind_test.go, flai/internal/serve/budget.go, flai/internal/serve/budget_test.go, flaiover/src/lib/components/NotifySettings.svelte, flaiover/src/lib/components/NotifySettings.svelte.test.ts, design/components/flaiover/src/lib/components/NotifySettings.examples.json, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, docs/operators/index.md, docs/operators/settings.md, docs/users/flai-reference.md, docs/users/flaiover.md, docs/users/flai.md, design/issues/I-0482-the-reminder-channel-is-set-only-in-a-shell-with-flai-serve-notify.md, design/issues/summary.md, flai/cmd/serve_notify.go, design/system/workflow.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md]
+touches: [flai/internal/hostapi/notify.go, flai/internal/hostapi/notify_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/cmd/serve_view.go, flai/cmd/serve_view_test.go, flai/internal/serve/starved.go, flai/internal/serve/starved_test.go, flai/internal/serve/notify.go, flai/internal/serve/notify_test.go, flai/internal/serve/remind.go, flai/internal/serve/remind_test.go, flai/internal/serve/budget.go, flai/internal/serve/budget_test.go, flaiover/src/lib/components/NotifySettings.svelte, flaiover/src/lib/components/NotifySettings.svelte.test.ts, design/components/flaiover/src/lib/components/NotifySettings.examples.json, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, docs/operators/index.md, docs/operators/settings.md, docs/users/flai-reference.md, docs/users/flaiover.md, docs/users/flai.md, design/issues/I-0482-the-reminder-channel-is-set-only-in-a-shell-with-flai-serve-notify.md, design/issues/summary.md, flai/cmd/serve_notify.go, design/system/workflow.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, flaiover/src/lib/server/agent.ts, flaiover/src/routes/settings/settings.svelte.test.ts]
 after: [S-1031, S-1032]
 agent:
   harness: claude-code
@@ -25,9 +25,26 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3245
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-24
+      work: 38
+  subagents:
+    - type: general-purpose
+      runs: 3
+      calls: 117
+      cost: 5.1237
+      last: 2026-12-24T22:33:17Z
+  models:
+    - model: claude-opus-5-5
+      input: 322
+      output: 1863
+      cache_read: 19950071
+      cache_write: 985078
+      cost: 8.6158
   strategic:
     - kind: planner
       seconds: 238
@@ -67,10 +84,10 @@ Where reminders of threads awaiting the operator go is set only in a shell, with
 
 ## Acceptance criteria
 
-- [ ] A host API write method, such as `notify.set`, sets the reminder channel as `flai serve notify set` does (`flai/cmd/serve_notify.go`), and a read returns the channel as set, with no secret in it. Both are registered with the host action S-1030 decides, and the write is refused while it is off.
-- [ ] A settings page section, `NotifySettings.svelte` listed in `lib/settingspages.ts`, shows the channel and sets it through the method, and shows the outcome.
-- [ ] The starved-board thread (`starvedText` in `flai/internal/serve/starved.go`) and the notify texts in `flai/internal/serve/notify.go` carry the action S-1030 decides. The operator's words name no command.
-- [ ] Tests cover the method and the read, the section, and the thread's action.
+- [x] A host API write method, such as `notify.set`, sets the reminder channel as `flai serve notify set` does (`flai/cmd/serve_notify.go`), and a read returns the channel as set, with no secret in it. Both are registered with the host action S-1030 decides, and the write is refused while it is off.
+- [x] A settings page section, `NotifySettings.svelte` listed in `lib/settingspages.ts`, shows the channel and sets it through the method, and shows the outcome.
+- [x] The starved-board thread (`starvedText` in `flai/internal/serve/starved.go`) and the notify texts in `flai/internal/serve/notify.go` carry the action S-1030 decides. The operator's words name no command.
+- [x] Tests cover the method and the read, the section, and the thread's action.
 - [ ] The operators guide's shell list drops the row for I-0482. `docs/users/flai-reference.md` lists the methods, and `docs/users/flaiover.md` the section. I-0482 is closed with this story.
 
 ## Tasks

@@ -3,15 +3,36 @@ id: T-4408
 type: task
 nature: improvement
 title: lib/refusal.ts reads a refusal's actions, and Refusal.svelte draws its message and buttons, with an older flai's enable as a fallback
-status: backlog
+status: done
 parent: S-1036
 owner: alex
 created: 2026-12-23T03:55:20Z
-updated: 2026-12-23T03:55:20Z
-transitions: []
+updated: 2026-12-24T22:45:16Z
+transitions:
+  - to: ready
+    at: 2026-12-24T22:36:59Z
+    by: agent-S-1036
+  - to: in-progress
+    at: 2026-12-24T22:37:01Z
+    by: agent-S-1036
+  - to: done
+    at: 2026-12-24T22:45:16Z
+    by: agent-S-1036
 stream: S-1036
 tags: [dashboard]
 touches: [flaiover/src/lib/refusal.ts, flaiover/src/lib/refusal.test.ts, flaiover/src/lib/components/Refusal.svelte, flaiover/src/lib/components/Refusal.svelte.test.ts, design/components/flaiover/src/lib/components/Refusal.examples.json]
+usage:
+  source: log
+  seconds: 494
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 68
+      output: 390
+      cache_read: 3418364
+      cache_write: 105043
+      cost: 1.4501
 ---
 # T-4408 lib/refusal.ts reads a refusal's actions, and Refusal.svelte draws its message and buttons, with an older flai's enable as a fallback
 
