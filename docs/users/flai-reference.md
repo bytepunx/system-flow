@@ -2670,9 +2670,11 @@ Answer one method of the dashboard's API for this project, as flai serve would.
 flai hostapi [method] [params-json] [flags]
 ```
 
-Without arguments, list the methods flai serve offers a dashboard. With a method, and optionally its params as a JSON object, print the result as JSON. An error is printed as {"error": {"code", "message"}} with exit 2.
+Without arguments, list the methods flai serve offers a dashboard. With a method, and optionally its params as a JSON object, print the result as JSON. An error is printed as {"error": {"code", "message", "data"}} with exit 2, data left out when it has none.
 
 threads.list serves each action a thread entry of flai's own carries, the steps it offers the operator, with host\_action, the host action its method needs, and enabled, whether that is on for the project (ADR-0402). Every write keeps a run record by its request\_id, which run.status answers: its method, state (running or ended), started, ended, outcome (done, failed, refused, or disabled), and detail; flai serve also sends a run notification as each run begins and ends.
+
+A refusal's data carries the steps it names as actions, each served as threads.list serves an entry's, with host\_action and enabled: those the flai command it ran emitted, in its fatal event or its refused object, and the host API's own. A refusal for a host action that is off keeps action and enable, the command in a shell, for older dashboards, and adds Turn on &lt;action&gt; (settings.action); for settings, auto-approve, auto-upgrade, and auto-publish it carries no action, but reason, the operators guide's words, and guide, its section. When test.run, verify.run, or verify.status reads no result in the command's output, its refusal holds the command's standard error, its last 4000 bytes.
 
 With --timing, the request is timed as flai serve times it (S-0152), with no connection at all, and its "request answered" event, with the phases the time went to, is logged on stderr at info whatever it took.
 
