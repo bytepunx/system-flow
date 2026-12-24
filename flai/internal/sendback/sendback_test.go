@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
@@ -88,6 +89,60 @@ func TestThreadOpensOneThreadByFlaiAndWritesOnItWhileItIsOpen(t *testing.T) {
 	}
 	if third.ID == first.ID {
 		t.Errorf("a send back after the thread was resolved wrote on it: %s", third.ID)
+	}
+}
+
+// ADR-0402, S-1031: the actions a send back gives Thread ride on the entry
+// it writes, a new thread's first and a reply on the open one, and are read
+// back out of the entry's text; a send back with none writes none.
+func TestThreadCarriesTheSendBacksActionsOnTheEntryItWrites(t *testing.T) {
+	t.Parallel()
+	repo, st := newProject(t)
+	title := storygit.SentBackPrefix + "story/" + st.ID + " stopped rebasing onto main"
+	at := time.Now()
+	act := actions.RebaseAndResolve(st.ID)
+	if _, err := Thread(repo, st.ID, title, "first", at, act); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Thread(repo, st.ID, title, "second", at.Add(time.Minute), act); err != nil {
+		t.Fatal(err)
+	}
+	th, err := Thread(repo, st.ID, title, "third", at.Add(2*time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	read, err := threads.Get(repo, th.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	es := read.Entries()
+	if len(es) != 3 {
+		t.Fatalf("entries: %+v", es)
+	}
+	for i, e := range es[:2] {
+		if len(e.Actions) != 1 || e.Actions[0].Method != "accept.resolve" || e.Actions[0].Label != "Rebase and resolve" ||
+			e.Actions[0].Params["id"] != st.ID || e.Actions[0].Follow != (actions.Follow{Kind: actions.FollowResolve, Story: st.ID}) {
+			t.Errorf("entry %d's actions: %+v, want Rebase and resolve of %s", i, e.Actions, st.ID)
+		}
+		if strings.Contains(e.Text, "flai-actions") {
+			t.Errorf("entry %d's text keeps the actions block:\n%s", i, e.Text)
+		}
+	}
+	if es[0].Text != "first" || es[1].Text != "second" || len(es[2].Actions) != 0 {
+		t.Errorf("the entries' words or the plain send back's actions: %+v", es)
+	}
+}
+
+// ADR-0402 § 3: the words a send back gives its agent name the operator's
+// step by the label its action carries, and no command to type.
+func TestRebaseAgainNamesTheOperatorsStepByItsLabel(t *testing.T) {
+	t.Parallel()
+	got := RebaseAgain("S-0007")
+	if !strings.Contains(got, "the operator's **"+actions.RebaseAndResolve("S-0007").Label+"**") || !strings.Contains(got, "S-0007 is back in review") {
+		t.Errorf("RebaseAgain: %s", got)
+	}
+	if strings.Contains(got, "`") || strings.Contains(got, "flai ") {
+		t.Errorf("RebaseAgain gives the operator a command: %s", got)
 	}
 }
 

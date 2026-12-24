@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
@@ -322,7 +323,7 @@ func (r *resolveJob) settle(repo *workitem.Repo, job *closeout.Job, rep verify.R
 		title = storygit.SentBackTitle(branch, base, r.conflicts)
 		text = func(back string) string {
 			return r.mergerText(branch, base, log, back, "rebase and resolve job "+job.ID+askedBy(job),
-				fmt.Sprintf("move %s to review again; flai serve resolves this thread once %s is back in review.", r.story, r.story))
+				fmt.Sprintf("move %s to review again; flai serve resolves this thread once %s is back in review. %s", r.story, r.story, sendback.RebaseAgain(r.story)))
 		}
 	case len(r.conflicts) > 0 || r.waits != "":
 		state := "which flai aborted, so the branch is as it was"
@@ -468,7 +469,7 @@ func (r *resolveJob) sendBack(repo *workitem.Repo, job *closeout.Job, reason, ti
 	}
 	job.Outcome, job.Reason = closeout.OutcomeSentBack, reason
 	met, logged := r.logConflict(repo, now)
-	th, err := sendback.Thread(repo, r.story, title, text(back), now)
+	th, err := sendback.Thread(repo, r.story, title, text(back), now, actions.RebaseAndResolve(r.story))
 	if err != nil {
 		writes.Commit(p.o.Logger, it.Path)
 		job.Reason += fmt.Sprintf("; but its thread could not be opened (%v): tell its agent with flai thread new --on %s", err, r.story)
@@ -566,8 +567,8 @@ func (r *resolveJob) conflictText(job *closeout.Job, branch, base, log, back str
 			branch, base, story, back, story, story, story)
 	}
 	fmt.Fprintf(&b, "then close out again, with the MCP tool `verify` or `flai verify %s --job`, and move %s to review again. "+
-		"flai serve resolves this thread once %s is back in review. The job's whole output is in `%s`.",
-		story, story, story, log)
+		"flai serve resolves this thread once %s is back in review. %s The job's whole output is in `%s`.",
+		story, story, story, sendback.RebaseAgain(story), log)
 	return b.String()
 }
 
@@ -586,7 +587,7 @@ func (r *branchRebase) mergerText(branch, base, log, back, who, until string) st
 		fmt.Fprintf(&b, "- `%s`\n", path)
 	}
 	fmt.Fprintf(&b, "\nThe merger has them: %s. The rebase waits in `%s`, and flai moved %s back to %s. "+
-		"The merger settles the conflicts in the worktree and records each block with `flai upgrade resolve --story %s`; the operator settles a block it leaves open with `flai upgrade block --story %s`. "+
+		"The merger settles the conflicts in the worktree and records each block with `flai upgrade resolve --story %s`; the operator settles a block it leaves open on the dashboard's merge page, `/merge/%s`. "+
 		"This thread is for %s's agent, which leaves the conflicting paths alone meanwhile: `flai stream sync %s` refuses, naming what waits, until every file is approved, and once they are, flai stages them and `flai stream sync %s` continues the rebase. "+
 		"Then close out again, with the MCP tool `verify` or `flai verify %s --job`, and %s `%s` shows what waits. The job's whole output is in `%s`.",
 		r.merge.Waits(), r.worktree, story, back, story, story, story, story, story, story, until, storygit.MergeStatus(story), log)
@@ -620,8 +621,8 @@ func (r *resolveJob) stepText(job *closeout.Job, branch, base, log, back string,
 	fmt.Fprintf(&b, "flai moved %s back to %s. "+
 		"This thread is for %s's agent, which fixes it; the operator does not. "+
 		"In its worktree, run `flai stream sync %s`, fix what stopped it, close out again, with the MCP tool `verify` or `flai verify %s --job`, and move %s to review again. "+
-		"flai serve resolves this thread once %s is back in review.",
-		story, back, story, story, story, story, story)
+		"flai serve resolves this thread once %s is back in review. %s",
+		story, back, story, story, story, story, story, sendback.RebaseAgain(story))
 	return b.String()
 }
 

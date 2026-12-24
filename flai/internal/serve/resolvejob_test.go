@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
@@ -388,6 +389,7 @@ func TestARebaseAndResolveWhoseRebaseConflictsAbortsItAndSendsTheStoryBack(t *te
 			t.Errorf("the thread's text lacks %q:\n%s", s, text)
 		}
 	}
+	rebaseActionOnEntry(t, ths[0].Entries()[0], lab.story, "`git add` it", "`flai stream sync "+lab.story+"` again")
 	started := false
 	for _, th := range acceptSentBackThreads(lab.repo) {
 		started = started || th.ID == job.Thread
@@ -698,6 +700,7 @@ func TestARebaseAndResolveWhoseCloseOutStopsSendsTheStoryBackNamingTheStep(t *te
 	if strings.Contains(text, "TestCase10") {
 		t.Errorf("the thread lists more than ten findings:\n%s", text)
 	}
+	rebaseActionOnEntry(t, ths[0].Entries()[0], lab.story, "run `flai stream sync "+lab.story+"`, fix what stopped it")
 }
 
 // I-0386, ADR-0331, S-0845: a story in review whose branch is behind main,
@@ -1263,7 +1266,7 @@ func TestARebaseAndResolveHandsItsConflictsToTheMergerWhileItCanRun(t *testing.T
 	}
 	text := ths[0].Entries()[0].Text
 	for _, s := range []string{"`flai/cmd/a.go`", "The merger has them: " + lab.story + "'s rebase merge, round 1", "flai upgrade status --story " + lab.story,
-		"flai upgrade resolve --story " + lab.story, "flai upgrade block --story " + lab.story, "`flai stream sync " + lab.story + "` refuses", job.ID} {
+		"flai upgrade resolve --story " + lab.story, "merge page, `/merge/" + lab.story + "`", "`flai stream sync " + lab.story + "` refuses", job.ID} {
 		if !strings.Contains(text, s) {
 			t.Errorf("the thread's text lacks %q:\n%s", s, text)
 		}
@@ -1271,6 +1274,7 @@ func TestARebaseAndResolveHandsItsConflictsToTheMergerWhileItCanRun(t *testing.T
 	if strings.Contains(text, "flai aborted the rebase") {
 		t.Errorf("the thread says the rebase was aborted:\n%s", text)
 	}
+	rebaseActionOnEntry(t, ths[0].Entries()[0], lab.story, "`flai stream sync "+lab.story+"` continues the rebase")
 	started := false
 	for _, th := range acceptSentBackThreads(lab.repo) {
 		started = started || th.ID == job.Thread
@@ -1303,5 +1307,34 @@ func TestARebaseAndResolveAbortsItsConflictsWhileTheMergerCannotRun(t *testing.T
 	}
 	if !strings.Contains(lab.logged(), "resolve: the merger does not take the conflicts: the rebase-merge host action is off") {
 		t.Errorf("the job's log does not say why the merger does not take them:\n%s", lab.logged())
+	}
+}
+
+// rebaseActionOnEntry checks that e, an entry of the thread a rebase and
+// resolve job's send back of story writes, carries the operator's Rebase and
+// resolve of story as its one action (ADR-0402, S-1031), read out of its
+// text, which still names agent, the agent's commands, and the operator's
+// step by its label, and gives the operator no command to type.
+func rebaseActionOnEntry(t *testing.T, e threads.Entry, story string, agent ...string) {
+	t.Helper()
+	if len(e.Actions) != 1 {
+		t.Fatalf("the send back's entry carries %d actions, want Rebase and resolve alone: %+v", len(e.Actions), e.Actions)
+	}
+	a := e.Actions[0]
+	if a.Method != "accept.resolve" || a.Label != "Rebase and resolve" || a.Params["id"] != story || a.Follow != (actions.Follow{Kind: actions.FollowResolve, Story: story}) {
+		t.Errorf("the send back's action: %+v, want accept.resolve of %s followed by resolve", a, story)
+	}
+	if strings.Contains(e.Text, "flai-actions") {
+		t.Errorf("the entry's text keeps the actions block:\n%s", e.Text)
+	}
+	for _, want := range append([]string{"the operator's **Rebase and resolve**"}, agent...) {
+		if !strings.Contains(e.Text, want) {
+			t.Errorf("the entry's text lacks %q:\n%s", want, e.Text)
+		}
+	}
+	for _, no := range []string{"flai accept", "flai resolve"} {
+		if strings.Contains(e.Text, no) {
+			t.Errorf("the entry's text gives the operator %q to type:\n%s", no, e.Text)
+		}
 	}
 }

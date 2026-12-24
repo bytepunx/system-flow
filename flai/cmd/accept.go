@@ -14,6 +14,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/guard"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
@@ -1062,13 +1063,14 @@ func acceptanceBy(story, by string) string {
 
 // openSentBack opens the thread that tells story's agent of the send back of
 // its branch by who over stop (ADR-0248), or adds the same words to the one
-// still open from an earlier send back.
+// still open from an earlier send back. The entry carries the operator's
+// Rebase and resolve of story beside its words (ADR-0402).
 func (a *app) openSentBack(repo *workitem.Repo, story, branch, who string, stop *syncStopped, merge *upgrade.RebaseMerge) (*threads.Thread, error) {
 	text := sentBackText(story, branch, who, stop)
 	if merge != nil {
 		text = sentBackMergerText(story, branch, who, stop, merge)
 	}
-	return sendback.Thread(repo, story, storygit.SentBackTitle(branch, stop.Base, stop.Conflicts), text, a.now())
+	return sendback.Thread(repo, story, storygit.SentBackTitle(branch, stop.Base, stop.Conflicts), text, a.now(), actions.RebaseAndResolve(story))
 }
 
 // sentBackText is what the send back's thread tells story's agent: what
@@ -1095,15 +1097,15 @@ func sentBackText(story, branch, who string, stop *syncStopped) string {
 		fmt.Fprintf(&b, "flai moved %s back to in-progress. "+
 			"This thread is for %s's agent, which settles the conflicts; the operator does not. "+
 			"In its worktree, resolve each path that still conflicts, `git add` it, and run `flai stream sync %s`, which continues the rebase, or run `git rebase --abort` and then `flai stream sync %s`; "+
-			"then close out and move %s to review again. flai serve resolves this thread once %s is back in review.",
-			story, story, story, story, story, story)
+			"then close out and move %s to review again. flai serve resolves this thread once %s is back in review. %s",
+			story, story, story, story, story, story, sendback.RebaseAgain(story))
 		return b.String()
 	}
 	fmt.Fprintf(&b, "flai aborted the rebase, so `%s` and `%s` are as they were, and moved %s back to in-progress. "+
 		"This thread is for %s's agent, which settles the conflicts; the operator does not. "+
 		"In its worktree, run `flai stream sync %s`, resolve each path it stops on, `git add` it, and run `flai stream sync %s` again, which continues the rebase; "+
-		"then close out and move %s to review again. flai serve resolves this thread once %s is back in review.",
-		branch, stop.Base, story, story, story, story, story, story)
+		"then close out and move %s to review again. flai serve resolves this thread once %s is back in review. %s",
+		branch, stop.Base, story, story, story, story, story, story, sendback.RebaseAgain(story))
 	return b.String()
 }
 

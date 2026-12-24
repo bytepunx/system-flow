@@ -21,6 +21,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
@@ -44,24 +45,37 @@ func Target(w workflow.Workflow, it *workitem.Item) string {
 // titled title and saying text at now, or adds text to the one still open
 // from an earlier send back, which flai serve starts story's agent on
 // (ADR-0248). title begins with storygit.SentBackPrefix. On a story finished
-// meanwhile it is on system-flow.yaml (ADR-0365).
-func Thread(repo *workitem.Repo, story, title, text string, now time.Time) (*threads.Thread, error) {
+// meanwhile it is on system-flow.yaml (ADR-0365). acts are the operator's
+// steps the entry carries beside text, such as actions.RebaseAndResolve
+// (ADR-0402 § 2).
+func Thread(repo *workitem.Repo, story, title, text string, now time.Time, acts ...actions.Action) (*threads.Thread, error) {
 	all, err := threads.For(repo, story)
 	if err != nil {
 		return nil, err
 	}
+	marks := threads.Marks{Actions: acts}
 	for _, th := range all {
 		if th.Open() && th.Opener() == storygit.SentBackAuthor && strings.HasPrefix(th.Title, storygit.SentBackPrefix) {
-			return threads.Reply(repo, th.ID, storygit.SentBackAuthor, text, now)
+			return threads.ReplyWith(repo, th.ID, storygit.SentBackAuthor, text, now, marks)
 		}
 	}
 	// one on a story finished meanwhile is on system-flow.yaml
 	if open, err := threads.OpenByFlai(repo, story, storygit.SentBackAuthor, title); err != nil {
 		return nil, err
 	} else if len(open) > 0 {
-		return threads.Reply(repo, open[0].ID, storygit.SentBackAuthor, text, now)
+		return threads.ReplyWith(repo, open[0].ID, storygit.SentBackAuthor, text, now, marks)
 	}
-	return threads.NewByFlai(repo, threads.NewOptions{Title: title, On: story, Author: storygit.SentBackAuthor, Text: text, Now: now})
+	return threads.NewByFlai(repo, threads.NewOptions{Title: title, On: story, Author: storygit.SentBackAuthor, Text: text, Now: now, Actions: acts})
+}
+
+// RebaseAgain is what a send back's words tell story's agent of the
+// operator's step its thread carries beside them, the action
+// actions.RebaseAndResolve labels (ADR-0402 § 3): once story is back in
+// review, the operator can rebase it and close it out again without its
+// agent.
+func RebaseAgain(story string) string {
+	return fmt.Sprintf("Once %s is back in review, the operator's **%s** rebases it onto the main branch again and closes it out, with no agent, should the main branch move on before its acceptance.",
+		story, actions.RebaseAndResolve(story).Label)
 }
 
 // CommitSubject is the subject of the commit of what a send back of story

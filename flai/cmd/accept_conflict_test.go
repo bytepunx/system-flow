@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
@@ -233,6 +234,7 @@ func TestAnAcceptanceByHandSendsBackAStoryWhoseRebaseItCannotSettle(t *testing.T
 			t.Errorf("the thread must say %q:\n%s", want, text)
 		}
 	}
+	rebaseActionOnSendBack(t, all[0].Entries()[0], "S-0001", "`git add` it", "`flai stream sync S-0001`")
 
 	// back in review, the dashboard's acceptance, --json, sends it back again
 	// as the refusal sent_back, writing on the same thread; later, since an
@@ -264,6 +266,9 @@ func TestAnAcceptanceByHandSendsBackAStoryWhoseRebaseItCannotSettle(t *testing.T
 	if len(again) != 1 || len(again[0].Entries()) != 2 || again[0].Entries()[1].Author != "flai" {
 		t.Fatalf("the second send back writes on the open thread: %+v", again)
 	}
+	// the send back's words and the operator's question join one entry, and
+	// the send back's action is read out of its middle
+	rebaseActionOnSendBack(t, again[0].Entries()[1], "S-0001", "`git add` it", "`flai stream sync S-0001`")
 	if ask := again[0].Entries()[1]; !strings.Contains(ask.Text, "\n\n"+sendback.RepeatLine+"\n\n") || !strings.Contains(ask.Text, "`cli/feature.go`") || !sendback.IsRepeat(again[0]) || sendback.IsRepeat(all[0]) {
 		t.Errorf("the repeated send back does not ask the operator: %+v", ask)
 	}
@@ -719,11 +724,43 @@ func TestASendBackOverARebaseFoundInProgressLeavesItToTheAgent(t *testing.T) {
 	if strings.Contains(text, "aborted") || strings.Contains(text, "rebase --continue") {
 		t.Errorf("the thread text says flai aborted a rebase it did not start, or to continue it by hand:\n%s", text)
 	}
+	if !strings.Contains(text, sendback.RebaseAgain("S-0001")) {
+		t.Errorf("the thread text does not name the operator's Rebase and resolve:\n%s", text)
+	}
 	stop.Found = false
 	text = sentBackText("S-0001", "story/S-0001", "the acceptance of S-0001 by alex", stop)
 	if !strings.Contains(text, "flai aborted the rebase, so `story/S-0001` and `main` are as they were") ||
 		!strings.Contains(text, "`git add` it, and run `flai stream sync S-0001` again, which continues the rebase") || strings.Contains(text, "rebase --continue") {
 		t.Errorf("the thread text of a stop the acceptance made does not say the rebase was aborted and how the sync continues it:\n%s", text)
+	}
+}
+
+// rebaseActionOnSendBack checks that e, an entry of story's send back
+// thread, carries the operator's Rebase and resolve of story as its one
+// action (ADR-0402, S-1031), read out of its text, which still names agent,
+// the agent's commands, and the operator's step by its label, and gives the
+// operator no command to type.
+func rebaseActionOnSendBack(t *testing.T, e threads.Entry, story string, agent ...string) {
+	t.Helper()
+	if len(e.Actions) != 1 {
+		t.Fatalf("the send back's entry carries %d actions, want Rebase and resolve alone: %+v", len(e.Actions), e.Actions)
+	}
+	a := e.Actions[0]
+	if a.Method != "accept.resolve" || a.Label != "Rebase and resolve" || a.Params["id"] != story || a.Follow != (actions.Follow{Kind: actions.FollowResolve, Story: story}) {
+		t.Errorf("the send back's action: %+v, want accept.resolve of %s followed by resolve", a, story)
+	}
+	if strings.Contains(e.Text, "flai-actions") {
+		t.Errorf("the entry's text keeps the actions block:\n%s", e.Text)
+	}
+	for _, want := range append([]string{"the operator's **Rebase and resolve**"}, agent...) {
+		if !strings.Contains(e.Text, want) {
+			t.Errorf("the entry's text lacks %q:\n%s", want, e.Text)
+		}
+	}
+	for _, no := range []string{"flai accept", "flai resolve"} {
+		if strings.Contains(e.Text, no) {
+			t.Errorf("the entry's text gives the operator %q to type:\n%s", no, e.Text)
+		}
 	}
 }
 
@@ -823,6 +860,7 @@ func TestAnAcceptanceHandsTheConflictsToTheMergerWhileItCanRun(t *testing.T) {
 			t.Errorf("the thread must say %q:\n%s", want, text)
 		}
 	}
+	rebaseActionOnSendBack(t, all[0].Entries()[0], "S-0001", "`flai stream sync S-0001` continues the rebase")
 	if strings.Contains(text, "aborted") {
 		t.Errorf("the thread says the rebase was aborted:\n%s", text)
 	}
