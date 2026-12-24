@@ -593,9 +593,21 @@ describe("the role's cost and use per day (ADR-0249)", () => {
 		expect(setOption).not.toHaveBeenCalled();
 		unmount(c!);
 		document.body.innerHTML = '';
+		// S-1038: an older flai is upgraded from here, not in a shell
 		stats({ ...report, strategic_days: undefined });
+		const answered = api.getMockImplementation()!;
+		api.mockImplementation(async (url: string) =>
+			url === '/api/host' ? answer({ host_enabled: true }) : answered(url)
+		);
 		await show();
-		expect(text(one('reviewer-usage-older'))).toContain('flai self-upgrade');
+		const older = one('reviewer-usage-older')!;
+		expect(text(older.querySelector('[data-testid="upgrade-need"]'))).toBe(
+			"This flai cannot send the reviewer's cost and use per day yet."
+		);
+		expect(
+			[...older.querySelectorAll('[data-testid="action-button"]')].map((b) => text(b))
+		).toEqual(['Upgrade flai']);
+		expect(text(older)).not.toContain('self-upgrade');
 		unmount(c!);
 		document.body.innerHTML = '';
 		stats({ error: 'flai is away' }, 502);

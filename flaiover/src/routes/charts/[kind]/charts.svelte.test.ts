@@ -177,6 +177,18 @@ const expectOrder = (...parts: (string | Element | null)[]) => {
 		).toBeTruthy();
 };
 const EXPLAINER = '[data-testid="explainer"]';
+/**
+ * The sentence of the UpgradeNotice under the test ID, which a chart an older flai cannot draw
+ * shows in place of a shell command (S-1038), and whether the notice names flai self-upgrade.
+ */
+const upgrade = (testid: string) => {
+	const el = document.querySelector(`[data-testid="${testid}"]`);
+	return {
+		need: el?.querySelector('[data-testid="upgrade-need"]')?.textContent ?? null,
+		shell: el?.textContent?.includes('self-upgrade') ?? false
+	};
+};
+const cannot = (what: string) => ({ need: `This flai cannot ${what} yet.`, shell: false });
 const WINDOW = '[data-testid="window"]';
 
 describe('the charts page (S-0163)', () => {
@@ -321,8 +333,16 @@ describe('the charts page (S-0163)', () => {
 
 	it('says the flai on the host is older when it sends no spend over time', async () => {
 		older = true;
+		const answered = api.getMockImplementation()!;
+		api.mockImplementation(async (url: string) =>
+			url === '/api/host' ? answer({ host_enabled: true }) : answered(url)
+		);
 		await open('token-rate');
-		expect(text('[data-testid="spend-none"]')).toContain('flai self-upgrade');
+		expect(upgrade('spend-none')).toEqual(cannot('send the spend over time this chart draws'));
+		const buttons = document.querySelectorAll(
+			'[data-testid="spend-none"] [data-testid="action-button"]'
+		);
+		expect([...buttons].map((b) => b.textContent)).toEqual(['Upgrade flai']);
 		expect(document.querySelector('[data-testid="spend-note"]')).toBeNull();
 		expect(document.querySelectorAll('[data-testid="spend-table"] tbody tr').length).toBe(0);
 	});
@@ -404,7 +424,7 @@ describe('the charts page (S-0163)', () => {
 		unmount(c!);
 		waiting = undefined;
 		await open('agent-waiting');
-		expect(text('[data-testid="waiting-older"]')).toContain('flai self-upgrade');
+		expect(upgrade('waiting-older')).toEqual(cannot('send the waiting this chart draws'));
 		expect(document.querySelector('[data-testid="wait-table"]')).toBeNull();
 		expect(document.querySelector('[data-testid="wait-none"]')).toBeNull();
 	});
@@ -764,9 +784,15 @@ describe('the planning charts (S-0212)', () => {
 		};
 		await open('forecast-accuracy');
 		expect(text('[data-testid="forecast-none"]')).toContain(
-			'flai edit <story> --forecast-duration 6h --forecast-delivery <UTC time>'
+			'No story done in the window has a forecast. The planner sets one when it plans a story, or set one here:'
 		);
-		expect(text('[data-testid="forecast-none"]')).toContain('The planner sets one');
+		// the forecast is set in the page, on the stories done in the window, not with flai edit (S-1038)
+		expect(text('[data-testid="forecast-none"]')).not.toContain('flai edit');
+		const picker = document.querySelector(
+			'[data-testid="forecast-none"] [data-testid="forecast-edit"]'
+		);
+		expect(picker).not.toBeNull();
+		expect(options('forecast-story')).toEqual(['S-0001 · Story S-0001']);
 		expect(text('[data-testid="planning-summary"]')).toBe(
 			'0 stories with a forecast in the window · forecast error p50 - p85 - · delivery error p50 - p85 -'
 		);
@@ -785,10 +811,51 @@ describe('the planning charts (S-0212)', () => {
 		);
 	});
 
+	it('reads the report again once a forecast is set here, and draws it (S-1038)', async () => {
+		const none = {
+			forecast: { count: 0, by_nature: {}, by_model: {} },
+			delivery: { count: 0, by_nature: {}, by_model: {} },
+			estimate: { ...spread(1, 3600), by_nature: {}, by_model: {} }
+		};
+		answered = { items: [items[0]], forecasts: none };
+		const stats = api.getMockImplementation()!;
+		const puts: unknown[] = [];
+		api.mockImplementation(async (url: string, init?: RequestInit) => {
+			if (url !== '/api/items/S-0001/edit') return stats(url, init);
+			if (init?.method !== 'PUT') return answer({ id: 'S-0001', hash: 'c'.repeat(64) });
+			puts.push(JSON.parse(String(init.body)));
+			// flai's next report holds the forecast just set
+			answered = {
+				items: [{ ...items[0], forecast_seconds: 21600, forecast_error_seconds: 3600 }],
+				forecasts: { ...none, forecast: { ...spread(1, 3600), by_nature: {}, by_model: {} } }
+			};
+			return answer({ id: 'S-0001', changed: ['forecast'] });
+		});
+		await open('forecast-accuracy');
+		const duration = document.querySelector<HTMLInputElement>('[data-testid="forecast-duration"]')!;
+		duration.value = '6h';
+		duration.dispatchEvent(new Event('input', { bubbles: true }));
+		flushSync();
+		document
+			.querySelector('[data-testid="forecast-edit"]')!
+			.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+		await settle();
+		expect(puts).toEqual([{ hash: 'c'.repeat(64), forecast: { duration: '6h' } }]);
+		expect(asked()).toEqual([
+			'/api/stats?since=30d&type=story&bucket=day',
+			'/api/stats?since=30d&type=story&bucket=day'
+		]);
+		expect(document.querySelector('[data-testid="forecast-none"]')).toBeNull();
+		expect(points()).toEqual([
+			['forecast error', ['S-0001']],
+			['estimate error', ['S-0001']]
+		]);
+	});
+
 	it('says the flai on the host is older when it sends no forecast errors', async () => {
 		answered = { items: [], forecasts: undefined };
 		await open('delivery-accuracy');
-		expect(text('[data-testid="forecasts-older"]')).toContain('flai self-upgrade');
+		expect(upgrade('forecasts-older')).toEqual(cannot('send the forecast errors this chart draws'));
 		expect(document.querySelector('[data-testid="forecast-none"]')).toBeNull();
 		expect(document.querySelector('[data-testid="planning-summary"]')).toBeNull();
 	});
@@ -1241,7 +1308,7 @@ describe('the claims charts (S-0214)', () => {
 		answered = { items, claims };
 		await open('coordination');
 		expect(coordinationNotes()).toEqual(['coordination-older']);
-		expect(text('[data-testid="coordination-older"]')).toContain('flai self-upgrade');
+		expect(upgrade('coordination-older')).toEqual(cannot('send the coordination this chart draws'));
 		expect(document.querySelector('[data-testid="coordination-shares"]')).toBeNull();
 		expect(cells('coordination-table')).toEqual([]);
 		// the other claims charts are drawn as before
@@ -1254,7 +1321,9 @@ describe('the claims charts (S-0214)', () => {
 		answered = { items, claims: { limit: 2, days, drift: claims.drift } };
 		await open('parallelism');
 		expect(notes()).toEqual(['claims-older']);
-		expect(text('[data-testid="claims-older"]')).toContain('flai self-upgrade');
+		expect(upgrade('claims-older')).toEqual(
+			cannot('send the held stories and time held this chart draws')
+		);
 		expect(cells('parallelism-table').map((r) => r[2])).toEqual(['-', '-', '-']);
 		for (const kind of ['hold-time', 'touches-drift']) {
 			await go(kind);
@@ -1363,7 +1432,7 @@ describe('the claims charts (S-0214)', () => {
 		expect(queueNotes()).toEqual(['queue-none']);
 		expect(text('[data-testid="queue-none"]')).toContain('sends no merge queue');
 		expect(text('[data-testid="queue-none"]')).toContain('logged no event yet');
-		expect(text('[data-testid="queue-none"]')).toContain('flai self-upgrade');
+		expect(upgrade('queue-none')).toEqual(cannot('send the merge queue this chart draws'));
 		expect(drawn().series).toEqual([]);
 		expect(cells('queue-table')).toEqual([]);
 		// the other charts say nothing of it
@@ -1489,8 +1558,7 @@ describe('the claims charts (S-0214)', () => {
 		answered = { items };
 		await open('rework');
 		expect(reworkNotes()).toEqual(['rework-none']);
-		expect(text('[data-testid="rework-none"]')).toContain('sends no rework');
-		expect(text('[data-testid="rework-none"]')).toContain('flai self-upgrade');
+		expect(upgrade('rework-none')).toEqual(cannot('send the rework this chart draws'));
 		expect(drawn().series).toEqual([]);
 		expect(cells('rework-table')).toEqual([]);
 		// rework without a story of the window revalidated says so under the chart
@@ -1639,7 +1707,7 @@ describe('the claims charts (S-0214)', () => {
 		await open('digest');
 		expect(digestNotes()).toEqual(['digest-none']);
 		expect(text('[data-testid="digest-none"]')).toContain('sends no digest');
-		expect(text('[data-testid="digest-none"]')).toContain('flai self-upgrade');
+		expect(upgrade('digest-none')).toEqual(cannot('send the digest this chart draws'));
 		expect(drawn().series).toEqual([]);
 		expect(cells('digest-table')).toEqual([]);
 		// the other charts say nothing of it
@@ -1952,7 +2020,9 @@ describe('the strategic charts (S-0216)', () => {
 	it('says the flai on the host is older when it sends no strategic days', async () => {
 		answered = { items };
 		await open('strategic-use');
-		expect(text('[data-testid="strategic-older"]')).toContain('flai self-upgrade');
+		expect(upgrade('strategic-older')).toEqual(
+			cannot('send the strategic use per day this chart draws')
+		);
 		expect(document.querySelector('[data-testid="strategic-figures"]')).toBeNull();
 		expect(document.querySelector('[data-testid="strategic-summary"]')).toBeNull();
 		expect(rows()).toEqual([]);
@@ -2148,14 +2218,9 @@ describe('the cost of delay charts (S-0213)', () => {
 	});
 
 	it('says the flai on the host is older when it sends no cost of delay, order, or counts', async () => {
-		const older = (missing: string) =>
-			text('[data-testid="cod-none"]')?.startsWith(`The flai on the host ${missing}`) &&
-			text('[data-testid="cod-none"]')?.endsWith(
-				'it is older than the dashboard. Upgrade it with flai self-upgrade.'
-			);
 		cod = undefined;
 		await open('cod-outstanding');
-		expect(older('sends no cost of delay')).toBe(true);
+		expect(upgrade('cod-none')).toEqual(cannot('send the cost of delay this chart draws'));
 		expect(document.querySelector('[data-testid="cod-without-value"]')).toBeNull();
 		expect(rows('cod-day-table')).toEqual([]);
 		unmount(c!);
@@ -2163,7 +2228,9 @@ describe('the cost of delay charts (S-0213)', () => {
 
 		cod = { days: costOfDelay.days, weeks: costOfDelay.weeks };
 		await open('cod-order');
-		expect(older('sends no projection of the pull order')).toBe(true);
+		expect(upgrade('cod-none')).toEqual(
+			cannot('send the projection of the pull order this chart draws')
+		);
 		expect(document.querySelector('[data-testid="cod-saving"]')).toBeNull();
 		expect(rows('cod-order-table')).toEqual([]);
 		unmount(c!);
@@ -2178,7 +2245,7 @@ describe('the cost of delay charts (S-0213)', () => {
 			}))
 		};
 		await open('cod-incurred');
-		expect(older('does not count the items without a value')).toBe(true);
+		expect(upgrade('cod-none')).toEqual(cannot('count the items without a value'));
 		expect(document.querySelector('[data-testid="cod-without-value"]')).toBeNull();
 		expect(rows('cod-week-table').length).toBe(2);
 	});
@@ -2625,7 +2692,7 @@ describe("the charts of the workflow's own timers (S-0754)", () => {
 		expect(text('[data-testid="timer-none"]')).toContain(
 			'The report has no timer named testing-wait'
 		);
-		expect(text('[data-testid="timer-none"]')).toContain('flai self-upgrade');
+		expect(upgrade('timer-none')).toEqual(cannot('send the timers this chart draws'));
 		expectOrder('h1', '[data-testid="timer-none"]', chartEl());
 		const drawn = setOption.mock.calls.at(-1)![0] as Drawn;
 		expect(drawn.series).toEqual([]);

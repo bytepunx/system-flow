@@ -9,6 +9,8 @@
 	import ForecastTable from '$lib/components/ForecastTable.svelte';
 	import WaitTable from '$lib/components/WaitTable.svelte';
 	import ChartExplainer from '$lib/components/ChartExplainer.svelte';
+	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
+	import ForecastEdit from '$lib/components/ForecastEdit.svelte';
 	import {
 		bucketsFor,
 		bucketLabel,
@@ -20,6 +22,7 @@
 		codWeekRows,
 		completedIn,
 		controls,
+		doneIn,
 		driftedIn,
 		errorFacets,
 		forecastRows,
@@ -143,6 +146,16 @@
 				(r) => r.forecast_seconds !== undefined || r.delivery_error_seconds !== undefined
 			)
 	);
+	/** The stories done in the window, which a forecast can be set on where none is (S-1038). */
+	const unforecast = $derived(
+		report && forecastKind && !forecastSet
+			? doneIn(report).map((i) => ({ id: i.id, title: i.title }))
+			: []
+	);
+	/** What the charts say when none of those stories has a forecast, and how one is set. */
+	const forecastNone = $derived(
+		`No story done in the window has a forecast. The planner sets one when it plans a story${unforecast.length ? ', or set one here:' : '.'}`
+	);
 	/** flai's spread of an error under the filter; under nature and model, from the rows shown. */
 	const spread = (which: 'forecast' | 'delivery', field: ErrorField): ErrorSpread | undefined =>
 		report
@@ -181,13 +194,13 @@
 			: 'Items without a value now: none.';
 	});
 	const ordered = $derived(report ? orderSummary(report) : undefined);
-	/** What the host's flai is missing that this cost of delay chart needs; empty when nothing. */
+	/** What the host's flai cannot do yet that this cost of delay chart needs; empty when nothing. */
 	const codMissing = $derived.by(() => {
 		if (!codKind || !report) return '';
-		if (!hasCostOfDelay(report)) return 'sends no cost of delay, which this chart is drawn from';
+		if (!hasCostOfDelay(report)) return 'send the cost of delay this chart draws';
 		if (kind === 'cod-order' && !hasOrder(report))
-			return 'sends no projection of the pull order, which this chart is drawn from';
-		if (kind !== 'cod-order' && !unvalued) return 'does not count the items without a value';
+			return 'send the projection of the pull order this chart draws';
+		if (kind !== 'cod-order' && !unvalued) return 'count the items without a value';
 		return '';
 	});
 	const buckets = $derived(bucketsFor(since));
@@ -329,59 +342,60 @@
 {:else if option}
 	<h1 class="mb-2 text-xl font-semibold">{title}</h1>
 	{#if spendKind && report && !hasSpend(report)}
-		<p class="mb-2 text-sm text-muted" data-testid="spend-none">
-			The flai on the host sends no spend over time, which this chart is drawn from: it is older
-			than the dashboard. Upgrade it with <code>flai self-upgrade</code>.
-		</p>
+		<div class="mb-2" data-testid="spend-none">
+			<UpgradeNotice need={{ what: 'send the spend over time this chart draws' }} />
+		</div>
 	{:else if codMissing}
-		<p class="mb-2 text-sm text-muted" data-testid="cod-none">
-			The flai on the host {codMissing}: it is older than the dashboard. Upgrade it with
-			<code>flai self-upgrade</code>.
-		</p>
+		<div class="mb-2" data-testid="cod-none">
+			<UpgradeNotice need={{ what: codMissing }} />
+		</div>
 	{:else if usageKind && report && !report.items.some((i) => i.usage)}
 		<p class="mb-2 text-sm text-muted" data-testid="usage-none">
 			No {report.type} here carries usage yet. flai serve records the tokens and cost of the agents it
 			starts; <code>flai serve agent usage --all --write</code> fills in stories worked before.
 		</p>
 	{:else if forecastKind && report && !report.forecasts}
-		<p class="mb-2 text-sm text-muted" data-testid="forecasts-older">
-			The flai on the host sends no forecast errors, which this chart is drawn from: it is older
-			than the dashboard. Upgrade it with <code>flai self-upgrade</code>.
-		</p>
+		<div class="mb-2" data-testid="forecasts-older">
+			<UpgradeNotice need={{ what: 'send the forecast errors this chart draws' }} />
+		</div>
 	{:else if kind === 'agent-waiting' && report && !report.waiting}
-		<p class="mb-2 text-sm text-muted" data-testid="waiting-older">
-			The flai on the host sends no waiting, which this chart is drawn from: it is older than the
-			dashboard. Upgrade it with <code>flai self-upgrade</code>.
-		</p>
+		<div class="mb-2" data-testid="waiting-older">
+			<UpgradeNotice need={{ what: 'send the waiting this chart draws' }} />
+		</div>
 	{:else if kind === 'queue' && report && !hasQueue(report)}
-		<p class="mb-2 text-sm text-muted" data-testid="queue-none">
-			The flai on the host sends no merge queue, which this chart is drawn from: either the merge
-			queue there has logged no event yet, or the flai is older than the dashboard. Then upgrade it
-			with <code>flai self-upgrade</code>.
-		</p>
+		<div class="mb-2" data-testid="queue-none">
+			<p class="mb-2 text-sm text-muted">
+				The flai on the host sends no merge queue, which this chart is drawn from: either the merge
+				queue there has logged no event yet, or the flai is older than the dashboard, and then an
+				upgrade brings it.
+			</p>
+			<UpgradeNotice need={{ what: 'send the merge queue this chart draws' }} />
+		</div>
 	{:else if kind === 'rework' && report && !hasRework(report)}
-		<p class="mb-2 text-sm text-muted" data-testid="rework-none">
-			The flai on the host sends no rework, which this chart is drawn from: it is older than the
-			dashboard. Upgrade it with <code>flai self-upgrade</code>.
-		</p>
+		<div class="mb-2" data-testid="rework-none">
+			<UpgradeNotice need={{ what: 'send the rework this chart draws' }} />
+		</div>
 	{:else if kind === 'digest' && report && !hasDigest(report)}
-		<p class="mb-2 text-sm text-muted" data-testid="digest-none">
-			The flai on the host sends no digest, which this chart is drawn from: either it could not read
-			the digest there, which <code>flai stats</code> warns of, or it is older than the dashboard.
-			Then upgrade it with <code>flai self-upgrade</code>.
-		</p>
+		<div class="mb-2" data-testid="digest-none">
+			<p class="mb-2 text-sm text-muted">
+				The flai on the host sends no digest, which this chart is drawn from: either it could not
+				read the digest there, which flai stats warns of, or it is older than the dashboard, and
+				then an upgrade brings it.
+			</p>
+			<UpgradeNotice need={{ what: 'send the digest this chart draws' }} />
+		</div>
 	{:else if forecastKind && !forecastSet}
-		<p class="mb-2 text-sm text-muted" data-testid="forecast-none">
-			No story done in the window has a forecast. The planner sets one when it plans a story, or set
-			one with <code
-				>flai edit &lt;story&gt; --forecast-duration 6h --forecast-delivery &lt;UTC time&gt;</code
-			>.
-		</p>
+		<div class="mb-2" data-testid="forecast-none">
+			<p class="text-sm text-muted">{forecastNone}</p>
+			{#if unforecast.length}
+				<!-- the report read again draws the forecast just set (S-1038) -->
+				<ForecastEdit stories={unforecast} onSaved={() => void load()} />
+			{/if}
+		</div>
 	{:else if kind === 'coordination' && report && !hasCoordination(report)}
-		<p class="mb-2 text-sm text-muted" data-testid="coordination-older">
-			The flai on the host sends no coordination, which this chart is drawn from: it is older than
-			the dashboard. Upgrade it with <code>flai self-upgrade</code>.
-		</p>
+		<div class="mb-2" data-testid="coordination-older">
+			<UpgradeNotice need={{ what: 'send the coordination this chart draws' }} />
+		</div>
 	{:else if kind === 'coordination' && report?.coordination && !report.coordination.logged}
 		<p class="mb-2 text-sm text-muted" data-testid="conflicts-unread">
 			flai could not read the conflict log on the host, <code>.flai-cache/conflicts.jsonl</code>
@@ -389,27 +403,28 @@
 			why.
 		</p>
 	{:else if claimsKind && kind !== 'coordination' && report && !hasClaims(report)}
-		<p class="mb-2 text-sm text-muted" data-testid="claims-older">
-			The flai on the host sends no held stories or time held, which this chart is drawn from: it is
-			older than the dashboard. Upgrade it with <code>flai self-upgrade</code>.
-		</p>
+		<div class="mb-2" data-testid="claims-older">
+			<UpgradeNotice need={{ what: 'send the held stories and time held this chart draws' }} />
+		</div>
 	{:else if kind === 'touches-drift' && report?.claims && report.claims.drift === undefined}
 		<p class="mb-2 text-sm text-muted" data-testid="drift-none">
 			flai could not read git on the host, which touches drift is drawn from: install git there and
 			check that the project is a git repository. <code>flai stats</code> says why.
 		</p>
 	{:else if strategicKind && strategic.length === 0}
-		<p class="mb-2 text-sm text-muted" data-testid="strategic-older">
-			The flai on the host sends no strategic use per day, which this chart is drawn from: it is
-			older than the dashboard. Upgrade it with <code>flai self-upgrade</code>.
-		</p>
+		<div class="mb-2" data-testid="strategic-older">
+			<UpgradeNotice need={{ what: 'send the strategic use per day this chart draws' }} />
+		</div>
 	{:else if timerShown !== undefined && report && !timer}
-		<p class="mb-2 text-sm text-muted" data-testid="timer-none">
-			The report has no timer named <code>{timerShown}</code>, which this chart is drawn from:
-			either the workflow, <code>design/workflows/board.md</code>, defines none of that name, or the
-			flai on the host is older than the dashboard and sends no timers. Then upgrade it with
-			<code>flai self-upgrade</code>.
-		</p>
+		<div class="mb-2" data-testid="timer-none">
+			<p class="mb-2 text-sm text-muted">
+				The report has no timer named <code>{timerShown}</code>, which this chart is drawn from:
+				either the workflow, <code>design/workflows/board.md</code>, defines none of that name, or
+				the flai on the host is older than the dashboard and sends no timers, and then an upgrade
+				brings them.
+			</p>
+			<UpgradeNotice need={{ what: 'send the timers this chart draws' }} />
+		</div>
 	{:else if timer && report && !timer.types.includes(report.type)}
 		<p class="mb-2 text-sm text-muted" data-testid="timer-type">
 			{title} does not time {plural(report.type)}: it times {timer.types.map(plural).join(', ')}.

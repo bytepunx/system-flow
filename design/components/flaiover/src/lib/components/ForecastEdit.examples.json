@@ -1,0 +1,47 @@
+{
+  "examples": [
+    {
+      "name": "Stories done in the window",
+      "props": {
+        "stories": [
+          {
+            "id": "S-0007",
+            "title": "Charts read the window"
+          },
+          {
+            "id": "S-0009",
+            "title": "Forecasts are drawn"
+          },
+          {
+            "id": "S-0012",
+            "title": "The planner sets a forecast"
+          }
+        ]
+      }
+    },
+    {
+      "name": "One story",
+      "props": {
+        "stories": [
+          {
+            "id": "S-0042",
+            "title": "Set a forecast from the chart"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Stories without titles",
+      "props": {
+        "stories": [
+          {
+            "id": "S-0101"
+          },
+          {
+            "id": "S-0102"
+          }
+        ]
+      }
+    }
+  ]
+}

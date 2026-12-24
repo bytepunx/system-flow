@@ -16,7 +16,8 @@ import { ACTIVITY_PAGE_SIZE_KEY } from '$lib/strategic';
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
 vi.mock('$app/paths', () => ({
-	resolve: (route: string, params: Record<string, string>) => route.replace('[id]', params.id ?? '')
+	resolve: (route: string, params: Record<string, string> = {}) =>
+		route.replace('[id]', params.id ?? '')
 }));
 const at = vi.hoisted(() => ({ url: new URL('http://localhost/workflow/planner') }));
 vi.mock('$app/state', () => ({
@@ -339,6 +340,8 @@ describe('the planner page (S-0259)', () => {
 					return answer({ set: [], unset: [], warnings: [] });
 				}
 				if (url === '/api/settings') return answer(settingsGet());
+				// the host host action is on, so the upgrade notice reads no settings of its own (S-1038)
+				if (url === '/api/host') return answer({ host_enabled: true });
 				return answer({ entries: [], running: true, from: 0, next: 0, size: 0 });
 			});
 		const q = <T extends HTMLElement = HTMLElement>(id: string) =>

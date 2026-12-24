@@ -15,7 +15,7 @@ import type { Change, ChangeKind } from '$lib/changes';
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
 vi.mock('$app/paths', () => ({
-	resolve: (route: string, params: Record<string, string>) =>
+	resolve: (route: string, params: Record<string, string> = {}) =>
 		route.replace('[id]', params.id ?? '').replace('[...path]', params.path ?? '')
 }));
 const at = vi.hoisted(() => ({ url: new URL('http://localhost/workflow/analyzer') }));
@@ -133,11 +133,16 @@ const view = (over: Partial<AnalyzerView> = {}): AnalyzerView => ({
 	runs: [],
 	...over
 });
-/** Answers /api/analyzer with a, and every other request with the settings. */
+/**
+ * Answers /api/analyzer with a, /api/host with the host host action on, so that the upgrade notice
+ * of a flai that sends no strategic use reads no settings of its own (S-1038), and every other
+ * request with the settings.
+ */
 const backend = (a: AnalyzerView) =>
-	api.mockImplementation(async (url: string) =>
-		answer(200, url.startsWith('/api/analyzer') ? a : settingsGet())
-	);
+	api.mockImplementation(async (url: string) => {
+		if (url === '/api/host') return answer(200, { host_enabled: true });
+		return answer(200, url.startsWith('/api/analyzer') ? a : settingsGet());
+	});
 
 /** settings.get's answer with the agent's block on or off on the Agents page, its host action on (S-0963). */
 const gated = (enabled: boolean): SettingsView => {

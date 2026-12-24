@@ -1,5 +1,15 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
+
+// UpgradeNotice reads whether the host host action is on of /api/host and runs host.upgrade
+const api = vi.fn();
+vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
+vi.mock('$lib/actions', () => ({ run: vi.fn() }));
+vi.mock('$app/paths', () => ({
+	resolve: (route: string, params: Record<string, string> = {}) =>
+		route.replace(/\[(\.\.\.)?(\w+)\]/, (_, __, k) => params[k] ?? '')
+}));
+
 import HostFlaiBanner from './HostFlaiBanner.svelte';
 import { hostFlai } from '$lib/hostflai.svelte';
 import { projectState, resetForTests } from '$lib/project.svelte';
@@ -7,9 +17,16 @@ import { projectState, resetForTests } from '$lib/project.svelte';
 describe('HostFlaiBanner', () => {
 	afterEach(() => {
 		hostFlai.status = null;
+		api.mockReset();
 		document.body.innerHTML = '';
 	});
 	const banner = () => document.querySelector('[data-host-flai-banner]');
+	const settle = async () => {
+		for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+		flushSync();
+	};
+	const labels = () =>
+		[...document.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent);
 
 	it('says nothing until the status is known, and nothing while a flai is connected', () => {
 		const c = mount(HostFlaiBanner, { target: document.body });
@@ -30,6 +47,8 @@ describe('HostFlaiBanner', () => {
 		expect(text).toContain('flai dashboard');
 		expect(text).toContain('flai serve start');
 		expect(text).toContain('flai serve status');
+		// with no flai connected there is nothing to call host.upgrade through
+		expect(document.querySelector('[data-upgrade-notice]')).toBeNull();
 		unmount(c);
 	});
 
@@ -56,22 +75,33 @@ describe('HostFlaiBanner', () => {
 	// was upgraded reported as "not connected" to the operator, when /api/agent already carried the
 	// true story (connected: true, and why it cannot be used). A connected flai never gets the
 	// not-connected wording, whatever the reason it cannot be used.
-	it('tells a connected flai that lacks what the dashboard needs apart from one never connected', () => {
+	// S-1038: what it lacks comes as needs_flai beside the words, and the banner offers Upgrade flai
+	// in place of the shell steps the words name.
+	it('tells a connected flai that lacks what the dashboard needs apart from one never connected', async () => {
+		api.mockImplementation(async (path: string) => ({
+			ok: true,
+			json: async () => (path === '/api/host' ? { host_enabled: true } : {})
+		}));
 		const c = mount(HostFlaiBanner, { target: document.body });
 		hostFlai.status = {
 			configured: true,
 			connected: true,
 			flai: '1.7.0',
 			error:
-				'flai 1.7.0 on the host is older than this dashboard and lacks 2 of the things it asks for (checks.run, checks.cancel); upgrade flai on the host, then run flai serve stop and flai dashboard'
-		};
-		flushSync();
+				'flai 1.7.0 on the host is older than this dashboard and lacks 2 of the things it asks for (checks.run, checks.cancel); upgrade flai on the host, then run flai serve stop and flai dashboard',
+			needs_flai: { what: 'show this project', method: 'checks.run', flai: '1.7.0' }
+		} as typeof hostFlai.status;
+		await settle();
 		const text = banner()?.textContent ?? '';
 		expect(text).toContain('flai on the host is connected');
 		expect(text).not.toContain('No flai on the host is connected');
-		expect(text).toContain('1.7.0');
-		expect(text).toContain('checks.run');
-		expect(text).toContain('flai serve stop');
+		expect(document.querySelector('[data-testid="upgrade-need"]')?.textContent).toBe(
+			'flai 1.7.0 cannot show this project yet.'
+		);
+		expect(api).toHaveBeenCalledWith('/api/host');
+		expect(labels()).toEqual(['Upgrade flai']);
+		expect(text).not.toContain('flai serve stop');
+		expect(text).not.toContain('self-upgrade');
 		unmount(c);
 	});
 
@@ -84,6 +114,8 @@ describe('HostFlaiBanner', () => {
 		const text = banner()?.textContent ?? '';
 		expect(text).not.toContain('No flai on the host is connected');
 		expect(text).toContain('did not answer in time');
+		// no upgrade mends it, so it carries no need and gets no Upgrade flai
+		expect(document.querySelector('[data-upgrade-notice]')).toBeNull();
 		unmount(c);
 	});
 

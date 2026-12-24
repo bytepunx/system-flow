@@ -56,6 +56,7 @@
 	import HostActionNotice from './HostActionNotice.svelte';
 	import Chart from './Chart.svelte';
 	import LogText from './LogText.svelte';
+	import UpgradeNotice from './UpgradeNotice.svelte';
 
 	let {
 		role,
@@ -305,10 +306,9 @@
 		{:else if !report}
 			<p class="mt-2 text-muted">Loading…</p>
 		{:else if days.length === 0}
-			<p class="mt-2 text-muted" data-testid="{role.name}-usage-older">
-				The flai on the host sends no strategic use per day: it is older than the dashboard. Upgrade
-				it with <code>flai self-upgrade</code>.
-			</p>
+			<div class="mt-2" data-testid="{role.name}-usage-older">
+				<UpgradeNotice need={{ what: `send the ${role.name}'s cost and use per day` }} />
+			</div>
 		{:else if own.length === 0}
 			<p class="mt-2 text-muted" data-testid="{role.name}-usage-none">
 				No activity of the {role.name} ended in the last {since}.
