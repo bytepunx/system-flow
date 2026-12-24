@@ -7,7 +7,7 @@ status: backlog
 parent: E-0043
 owner: alex
 created: 2026-12-24T04:21:25Z
-updated: 2026-12-24T04:33:54Z
+updated: 2026-12-24T06:16:25Z
 transitions: []
 tags: [cli]
 touches: [design/system/flai-cli.md, design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md, design/issues/I-0526-design-system-flai-cli-md-describes-flai-internal-actions-run-status-and-the.md, design/issues/summary.md]
@@ -51,10 +51,10 @@ cost_of_delay:
   at: 2026-12-24T04:32:09Z
 forecast:
   duration: 30m
-  delivery: 2026-12-25T19:50:00Z
-  basis: "flai forecast's 7m (median 184 s per unit over 32 small remediation stories, size 2) raised to 30m: T-4508 checks five claims against main's code, which changes if S-1031 lands first, before rewording, and the close-out runs check and lint over four files; delivery is flai's 41st-in-pull-order date plus the extra time."
-  by: planner-S-1060
-  at: 2026-12-24T04:32:09Z
+  delivery: 2026-12-25T19:49:00Z
+  basis: "Its own forecast of 30m; 41st in the pull order with an in-progress limit of 2, behind S-1014, S-1059, S-1058, S-0241, S-1032, S-1033, S-1034, S-1035, S-1036, S-1037, S-1038, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1039, S-1040, S-1041, S-1042, S-1043, S-1044, S-1045, S-1046, S-1047, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1056 and S-1057."
+  by: flai
+  at: 2026-12-24T06:16:25Z
 finalized:
   by: orchestrator
   at: 2026-12-24T04:33:54Z
