@@ -86,21 +86,21 @@ For this dashboard's own build, the heading is `unsigned allowed: dashboard` and
 
 ### Out of budget
 
-When an agent's run ends on its usage limit, `flai serve` starts no agent on that provider or login, on any project, until the limit resets (S-0534, [ADR-0209](../../design/adrs/0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md) §5). The hold is named by its key: the provider, else the harness and its program, such as `claude-code meclod` (S-0720). While it holds one, a banner under the header says so on every page, one line per hold, with the time in your zone and the command that clears it by hand:
+When an agent's run ends on its usage limit, `flai serve` starts no agent on that provider or login, on any project, until the limit resets (S-0534, [ADR-0209](../../design/adrs/0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md) §5). The hold is named by its key: the provider, else the harness and its program, such as `claude-code meclod` (S-0720). While it holds one, a banner under the header says so on every page, one line per hold, with the time in your zone and a **Clear the hold** button under it (S-1039):
 
 ```text
-claude-code meclod is out of budget (usage_limit_reached) until 2026-10-29 04:00 EDT; flai serve holds every agent start on it until then. To clear the hold by hand, run flai serve budget clear 'claude-code meclod' on the host.
+claude-code meclod is out of budget (usage_limit_reached) until 2026-10-29 04:00 EDT; flai serve holds every agent start on it until then.
 ```
 
 When the run ended because the harness could not log in, such as on an expired Claude Code login, the hold is on its failed login, and the line says so and how to renew it ([ADR-0332](../../design/adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md)):
 
 ```text
-claude-code meclod login failed (authentication_failed); flai serve holds every agent start on it until 2026-10-29 04:05 EDT, when a probe tries the login again. Renew the harness’s login on the host, such as with claude /login for Claude Code, and the next probe clears the hold. To clear the hold by hand, run flai serve budget clear 'claude-code meclod' on the host.
+claude-code meclod login failed (authentication_failed); flai serve holds every agent start on it until 2026-10-29 04:05 EDT, when a probe tries the login again. Renew the harness’s login on the host, such as with claude /login for Claude Code, and the next probe clears the hold.
 ```
 
 While that probe runs, the line says `flai serve` holds every agent start on it while a probe runs to learn whether the login works again.
 
-Once the time has passed, `flai serve` starts one run to learn whether the limit has reset, and the line adds "A probe is running to learn whether the limit has reset." The banner has no X: it goes by itself once the hold ends, or once you clear it on the host with the command it names. Meanwhile **Start agent**, **Retry**, **Plan**, and the other starts are refused with the provider and the time. The [operators guide](../operators/index.md#when-a-provider-is-out-of-budget-s-0534) says what waits and how it ends.
+Once the time has passed, `flai serve` starts one run to learn whether the limit has reset, and the line adds "A probe is running to learn whether the limit has reset." **Clear the hold** clears that hold's key, as `flai serve budget clear` does on the host, and the next start on it goes. While it runs, the button says so; once flai answers, the banner reads the host again and the line goes with the hold. A hold stops starts on every project the host serves, so the button needs the settings host action on for every project. While it is not, the banner says so in the button's place, with the command that turns it on in a shell on the host, `flai serve enable settings --all-projects`. The banner has no X: it goes by itself once the hold ends, or once you clear it. Meanwhile **Start agent**, **Retry**, **Plan**, and the other starts are refused with the provider and the time. The [operators guide](../operators/index.md#when-a-provider-is-out-of-budget-s-0534) says what waits and how it ends.
 
 ## Notices
 
