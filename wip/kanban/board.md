@@ -5,18 +5,16 @@ status: active
 wip_limits:
   ready: 10
   in-progress: 4
-  review: 2
+  review: 4
   validate: 1
 order:
   - S-0241
-  - S-1042
-  - S-1043
-  - S-1044
   - S-1045
   - S-1046
   - S-1047
   - S-1056
   - S-1057
+  - S-1060
 ---
 
 # Board

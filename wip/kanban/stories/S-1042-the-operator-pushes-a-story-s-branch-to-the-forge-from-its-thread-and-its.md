@@ -3,18 +3,21 @@ id: S-1042
 type: story
 nature: improvement
 title: The operator pushes a story's branch to the forge from its thread and its review page, through a host API method, in place of flai forge push
-status: ready
+status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:00:26Z
-updated: 2026-12-24T22:49:07Z
+updated: 2026-12-24T23:47:05Z
 transitions:
   - to: ready
     at: 2026-12-24T16:28:18Z
     by: alex
+  - to: in-progress
+    at: 2026-12-24T23:14:22Z
+    by: agent-S-1042
 tags: [cli, dashboard]
 topics: [dashboard, acceptance]
-touches: [flai/internal/hostapi/forge_push.go, flai/internal/hostapi/forge_push_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flaiover/src/lib/components/ForgeStatus.svelte, flaiover/src/lib/components/ForgeStatus.svelte.test.ts, docs/users/flai-reference.md, docs/users/flaiover.md, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, design/components/flaiover/src/lib/components/ForgeStatus.examples.json, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, "flaiover/src/routes/api/items/[id]/forge/+server.ts", flai/cmd/forge.go, design/system/flaiover-dashboard.md]
+touches: [flai/internal/hostapi/forge_push.go, flai/internal/hostapi/forge_push_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flaiover/src/lib/components/ForgeStatus.svelte, flaiover/src/lib/components/ForgeStatus.svelte.test.ts, docs/users/flai-reference.md, docs/users/flaiover.md, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, design/components/flaiover/src/lib/components/ForgeStatus.examples.json, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, "flaiover/src/routes/api/items/[id]/forge/+server.ts", flai/cmd/forge.go, design/system/flaiover-dashboard.md, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/guardreads_test.go, flaiover/src/lib/server/agent.ts]
 after: [S-1031, S-1032]
 agent:
   harness: claude-code
@@ -22,9 +25,27 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1964
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-24
+      ceremony: 1
+      work: 39
+  subagents:
+    - type: general-purpose
+      runs: 1
+      calls: 37
+      cost: 1.568
+      last: 2026-12-24T23:18:29Z
+  models:
+    - model: claude-opus-5-5
+      input: 160
+      output: 1001
+      cache_read: 13691017
+      cache_write: 573930
+      cost: 5.8716
   strategic:
     - kind: planner
       seconds: 329

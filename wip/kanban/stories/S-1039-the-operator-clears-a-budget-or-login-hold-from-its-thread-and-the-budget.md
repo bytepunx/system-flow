@@ -3,11 +3,11 @@ id: S-1039
 type: story
 nature: improvement
 title: The operator clears a budget or login hold from its thread and the budget banner, through a host API method, in place of flai serve budget clear
-status: in-progress
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:58:44Z
-updated: 2026-12-24T22:32:57Z
+updated: 2026-12-24T23:14:16Z
 transitions:
   - to: ready
     at: 2026-12-24T16:28:13Z
@@ -15,9 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-24T21:12:12Z
     by: agent-S-1039
+  - to: review
+    at: 2026-12-24T23:14:16Z
+    by: agent-S-1039
 tags: [cli, dashboard]
 topics: [dashboard, agents]
-touches: [flai/internal/hostapi/budget.go, flai/internal/hostapi/budget_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/budget_thread.go, flai/internal/serve/budget_thread_test.go, flai/internal/serve/budget.go, flai/internal/serve/budget_test.go, flai/internal/serve/start_test.go, flai/internal/serve/plan_test.go, flai/cmd/serve_budget.go, flaiover/src/lib/components/BudgetBanner.svelte, flaiover/src/lib/components/BudgetBanner.svelte.test.ts, docs/operators/index.md, docs/users/flai-reference.md, docs/users/flaiover.md, docs/users/flai.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/system/strategic-agents.md, design/issues/I-0483-a-budget-or-login-hold-is-cleared-early-only-in-a-shell-with-flai-serve-budget.md, design/issues/summary.md, flai/cmd/serve_budget_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/guardreads_test.go, flaiover/src/lib/server/agent.ts]
+touches: [flai/internal/hostapi/budget.go, flai/internal/hostapi/budget_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/budget_thread.go, flai/internal/serve/budget_thread_test.go, flai/internal/serve/budget.go, flai/internal/serve/budget_test.go, flai/internal/serve/start_test.go, flai/internal/serve/plan_test.go, flai/cmd/serve_budget.go, flaiover/src/lib/components/BudgetBanner.svelte, flaiover/src/lib/components/BudgetBanner.svelte.test.ts, docs/operators/index.md, docs/users/flai-reference.md, docs/users/flaiover.md, docs/users/flai.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/system/strategic-agents.md, design/issues/I-0483-a-budget-or-login-hold-is-cleared-early-only-in-a-shell-with-flai-serve-budget.md, design/issues/summary.md, flai/cmd/serve_budget_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/guardreads_test.go, flaiover/src/lib/server/agent.ts, design/issues/I-0541-testchecksrunjobwaitsforafailingrun-panics-when-servekluster-s-goroutine.md]
 after: [S-1031, S-1032]
 agent:
   harness: claude-code
@@ -26,25 +29,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1957
-  estimated: true
-  priced_by: estimate
+  seconds: 7337
+  priced_by: harness
   turns:
     - day: 2026-12-24
-      work: 35
+      ceremony: 1
+      work: 121
   subagents:
     - type: general-purpose
-      runs: 1
-      calls: 35
-      cost: 1.5206
-      last: 2026-12-24T21:14:38Z
+      runs: 4
+      calls: 126
+      cost: 4.5484
+      last: 2026-12-24T22:22:37Z
   models:
     - model: claude-opus-5-5
-      input: 144
-      output: 874
-      cache_read: 8288487
-      cache_write: 425610
-      cost: 3.5842
+      input: 524
+      output: 123056
+      cache_read: 41631850
+      cache_write: 1101685
+      cost: 17.2917
   strategic:
     - kind: planner
       seconds: 765

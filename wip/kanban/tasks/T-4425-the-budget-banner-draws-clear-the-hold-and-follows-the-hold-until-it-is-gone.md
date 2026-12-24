@@ -23,9 +23,17 @@ tags: [dashboard]
 touches: [flaiover/src/lib/components/BudgetBanner.svelte, flaiover/src/lib/components/BudgetBanner.svelte.test.ts, docs/users/flaiover.md]
 after: [T-4423]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 736
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 50
+      output: 11727
+      cache_read: 3967417
+      cache_write: 104988
+      cost: 1.6479
   strategic:
     - kind: orchestrator
       seconds: 6

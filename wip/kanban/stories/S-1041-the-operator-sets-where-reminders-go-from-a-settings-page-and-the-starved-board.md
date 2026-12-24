@@ -3,17 +3,20 @@ id: S-1041
 type: story
 nature: improvement
 title: The operator sets where reminders go from a settings page and the starved-board thread, through a host API method, in place of flai serve notify set
-status: in-progress
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:59:51Z
-updated: 2026-12-24T22:45:54Z
+updated: 2026-12-24T23:24:40Z
 transitions:
   - to: ready
     at: 2026-12-24T16:28:17Z
     by: alex
   - to: in-progress
     at: 2026-12-24T21:50:57Z
+    by: agent-S-1041
+  - to: review
+    at: 2026-12-24T23:24:40Z
     by: agent-S-1041
 tags: [cli, dashboard]
 topics: [dashboard, orchestration]
@@ -26,25 +29,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 3245
-  estimated: true
-  priced_by: estimate
+  seconds: 5635
+  priced_by: harness
   turns:
     - day: 2026-12-24
-      work: 38
+      ceremony: 2
+      work: 88
   subagents:
     - type: general-purpose
-      runs: 3
-      calls: 117
-      cost: 5.1237
-      last: 2026-12-24T22:33:17Z
+      runs: 4
+      calls: 153
+      cost: 8.6361
+      last: 2026-12-24T22:46:20Z
   models:
     - model: claude-opus-5-5
-      input: 322
-      output: 1863
-      cache_read: 19950071
-      cache_write: 985078
-      cost: 8.6158
+      input: 2251
+      output: 138235
+      cache_read: 29392882
+      cache_write: 1380858
+      cost: 16.9114
   strategic:
     - kind: planner
       seconds: 238
@@ -88,7 +91,7 @@ Where reminders of threads awaiting the operator go is set only in a shell, with
 - [x] A settings page section, `NotifySettings.svelte` listed in `lib/settingspages.ts`, shows the channel and sets it through the method, and shows the outcome.
 - [x] The starved-board thread (`starvedText` in `flai/internal/serve/starved.go`) and the notify texts in `flai/internal/serve/notify.go` carry the action S-1030 decides. The operator's words name no command.
 - [x] Tests cover the method and the read, the section, and the thread's action.
-- [ ] The operators guide's shell list drops the row for I-0482. `docs/users/flai-reference.md` lists the methods, and `docs/users/flaiover.md` the section. I-0482 is closed with this story.
+- [x] The operators guide's shell list drops the row for I-0482. `docs/users/flai-reference.md` lists the methods, and `docs/users/flaiover.md` the section. I-0482 is closed with this story.
 
 ## Tasks
 - T-4431 A host API method sets the reminder channel and a read returns it, behind the host action S-1030 names

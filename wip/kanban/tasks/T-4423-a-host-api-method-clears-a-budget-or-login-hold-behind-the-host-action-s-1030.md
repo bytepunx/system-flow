@@ -23,16 +23,16 @@ tags: [cli]
 touches: [flai/internal/hostapi/budget.go, flai/internal/hostapi/budget_test.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/guardreads_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/cmd/serve_budget.go, flai/cmd/serve_budget_test.go, flaiover/src/lib/server/agent.ts]
 usage:
   source: log
-  seconds: 1832
+  seconds: 1833
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 106
-      output: 662
-      cache_read: 6376284
-      cache_write: 280936
-      cost: 2.7382
+      input: 83
+      output: 19383
+      cache_read: 6557457
+      cache_write: 173527
+      cost: 2.7236
 ---
 # T-4423 A host API method clears a budget or login hold, behind the host action S-1030 names
 

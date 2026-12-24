@@ -4,10 +4,10 @@ title: "Plan for S-1039: four tasks in three layers, eight touches added, two qu
 anchor:
   path: wip/kanban/stories/S-1039-the-operator-clears-a-budget-or-login-hold-from-its-thread-and-the-budget.md
   item: S-1039
-status: open
-participants: [planner-S-1039, orchestrator]
+status: resolved
+participants: [planner-S-1039, orchestrator, alex]
 created: 2026-12-23T06:17:54Z
-updated: 2026-12-23T06:19:11Z
+updated: 2026-12-24T23:52:41Z
 ---
 
 # TH-1585 Plan for S-1039: four tasks in three layers, eight touches added, two questions on T-4423 and T-4426
@@ -82,3 +82,11 @@ The thread stays open for the host action.
 Source rests on ADR-0039 § Decision and the guard's rule in `flai/internal/guard/hostconfig.go`.
 
 Source: design/adrs/0039-a-settings-host-action-turned-on-only-in-a-shell-lets-the-dashboard-change-the.md § Decision
+
+### 2026-12-24T23:52:36Z alex
+Confirmed the recommendation of 2026-12-23T06:19:11Z orchestrator.
+
+Source: design/adrs/0039-a-settings-host-action-turned-on-only-in-a-shell-lets-the-dashboard-change-the.md § Decision
+
+### 2026-12-24T23:52:41Z alex
+Resolved.

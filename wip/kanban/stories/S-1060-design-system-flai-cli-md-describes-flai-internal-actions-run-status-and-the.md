@@ -3,12 +3,15 @@ id: S-1060
 type: story
 nature: remediation
 title: design/system/flai-cli.md describes flai/internal/actions, run.status, and the run notification as if they exist
-status: backlog
+status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-24T04:21:25Z
-updated: 2026-12-24T22:49:07Z
-transitions: []
+updated: 2026-12-24T23:09:56Z
+transitions:
+  - to: ready
+    at: 2026-12-24T23:09:56Z
+    by: alex
 tags: [cli]
 touches: [design/system/flai-cli.md, design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md, design/issues/I-0526-design-system-flai-cli-md-describes-flai-internal-actions-run-status-and-the.md, design/issues/summary.md]
 agent:

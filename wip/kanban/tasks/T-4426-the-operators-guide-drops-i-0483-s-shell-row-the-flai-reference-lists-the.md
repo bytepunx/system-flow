@@ -23,9 +23,17 @@ tags: [docs]
 touches: [docs/operators/index.md, docs/users/flai-reference.md, flai/cmd/serve_budget.go, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/system/strategic-agents.md, docs/users/flai.md, design/issues/I-0483-a-budget-or-login-hold-is-cleared-early-only-in-a-shell-with-flai-serve-budget.md, design/issues/summary.md, flaiover/src/lib/server/agent.ts]
 after: [T-4424, T-4425]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 620
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 44
+      output: 10334
+      cache_read: 3496001
+      cache_write: 92513
+      cost: 1.4521
   strategic:
     - kind: orchestrator
       seconds: 5

@@ -23,9 +23,17 @@ tags: [cli]
 touches: [flai/internal/serve/budget_thread.go, flai/internal/serve/budget_thread_test.go, flai/internal/serve/budget.go, flai/internal/serve/budget_test.go, flai/internal/serve/start_test.go, flai/internal/serve/plan_test.go]
 after: [T-4423]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 715
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 21
+      output: 5024
+      cache_read: 1699567
+      cache_write: 44975
+      cost: 0.7059
   strategic:
     - kind: orchestrator
       seconds: 6

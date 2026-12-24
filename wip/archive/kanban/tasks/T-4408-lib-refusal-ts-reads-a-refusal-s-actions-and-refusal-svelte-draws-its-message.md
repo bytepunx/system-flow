@@ -23,16 +23,16 @@ tags: [dashboard]
 touches: [flaiover/src/lib/refusal.ts, flaiover/src/lib/refusal.test.ts, flaiover/src/lib/components/Refusal.svelte, flaiover/src/lib/components/Refusal.svelte.test.ts, design/components/flaiover/src/lib/components/Refusal.examples.json]
 usage:
   source: log
-  seconds: 494
+  seconds: 495
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 68
-      output: 390
-      cache_read: 3418364
-      cache_write: 105043
-      cost: 1.4501
+      input: 168
+      output: 18370
+      cache_read: 3516851
+      cache_write: 85248
+      cost: 1.5979
 ---
 # T-4408 lib/refusal.ts reads a refusal's actions, and Refusal.svelte draws its message and buttons, with an older flai's enable as a fallback
 

@@ -24,16 +24,16 @@ touches: [flaiover/src/lib/components/NotifySettings.svelte, flaiover/src/lib/co
 after: [T-4431]
 usage:
   source: log
-  seconds: 738
+  seconds: 739
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 107
-      output: 592
-      cache_read: 5847360
-      cache_write: 145696
-      cost: 2.4664
+      input: 451
+      output: 27684
+      cache_read: 5886361
+      cache_write: 276537
+      cost: 3.3868
 ---
 # T-4433 A settings page section shows where reminders go and sets it through the method
 

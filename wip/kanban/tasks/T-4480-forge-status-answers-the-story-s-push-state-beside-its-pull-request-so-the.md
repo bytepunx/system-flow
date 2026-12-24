@@ -3,31 +3,40 @@ id: T-4480
 type: task
 nature: improvement
 title: forge.status answers the story's push state beside its pull request, so the dashboard can tell when a push is due
-status: backlog
+status: in-progress
 parent: S-1042
 owner: alex
 created: 2026-12-23T06:41:33Z
-updated: 2026-12-23T06:41:33Z
-transitions: []
+updated: 2026-12-24T23:47:37Z
+transitions:
+  - to: ready
+    at: 2026-12-24T23:47:37Z
+    by: agent-S-1042
+  - to: in-progress
+    at: 2026-12-24T23:47:37Z
+    by: agent-S-1042
 stream: S-1042
 tags: [cli]
 touches: [flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go]
+after: [T-4435]
 ---
 # T-4480 forge.status answers the story's push state beside its pull request, so the dashboard can tell when a push is due
 
 ## Work
 
-Criterion 3 needs it. The review page cannot tell when a push is due today. `forge.status` (`flai/internal/hostapi/reads.go`, `storyPullRequest`) answers only the pull request flai serve last read, and a story never pushed has none. It waits for nothing in this story.
+Criteria 3 and 4 (what the button needs). Waits for T-4435, whose `actions.PushStory` it serves.
 
-- Add `push` to what `forge.status` answers. It is what flai last did for the story, as `flai forge status` reports it from `.flai-cache/forge/<story>.json`: outcome, reason, `local_head`, `remote_head`, `last_pushed`, and the failure thread. It is null when flai has pushed nothing for the story. Read the kept file only, never the forge, so the method still needs no host action.
-- `flai/internal/serve` imports `hostapi`, so `hostapi` cannot call `serve.ReadForgeState`. Read the file's JSON in `hostapi`, with the fields the dashboard needs, and give a path in a failure relative to the root as `keptPullRequest` does.
-- Keep `pull_request` as it is, so the items page and the review page that read it now are unchanged.
+- `forge.status` (`flai/internal/hostapi/reads.go`) answers, beside `story` and `pull_request`:
+  - `push`: what flai last did for the story's branch, read from `.flai-cache/forge/S-nnnn.json` (the file `serve.ForgeStatePath` names; `serve` imports `hostapi`, so read it here with a struct of the keys the page needs: `outcome`, `reason`, `at`, `last_pushed`, `pushed_at`, `forced`, `pull_request`, `url`, `thread`), or null when flai has pushed nothing.
+  - `push_due`: true when the project accepts through pull requests, the story is in a state its acceptance leaves from (`repo.Flow().AwaitsAcceptance`), and flai holds no push for it, or its last push failed or was skipped.
+  - `actions`: while `push_due`, `[actions.PushStory(id)]` served with its host action and whether it is on (`serveActions`, as `threads.list` serves an entry's); none otherwise.
+- Keep the read on the kept state alone: it never calls the forge or git.
 
 ## Done when
 
-- Tests in `reads_test.go` cover a story with a kept push state, one with none, and a kept file that cannot be read.
+- Tests in `reads_test.go` cover no push kept, a failed push (due, with the served action), a pushed story (not due), local acceptance (not due), and a story not in review (not due).
 - `flai test` on the changed paths passes.
 
 ## Notes
 
-Drafted by planner-S-1042.
+Revised by agent-S-1042: it now serves the action, so it waits for T-4435.

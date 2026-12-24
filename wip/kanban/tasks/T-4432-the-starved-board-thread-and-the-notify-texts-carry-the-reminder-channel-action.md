@@ -24,16 +24,16 @@ touches: [flai/internal/serve/starved.go, flai/internal/serve/starved_test.go, f
 after: [T-4431]
 usage:
   source: log
-  seconds: 738
+  seconds: 774
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 37
-      output: 168
-      cache_read: 1056169
-      cache_write: 47773
-      cost: 0.4544
+      input: 109
+      output: 6696
+      cache_read: 1423700
+      cache_write: 66884
+      cost: 0.8191
 ---
 # T-4432 The starved-board thread and the notify texts carry the reminder channel action in place of flai serve notify set
 

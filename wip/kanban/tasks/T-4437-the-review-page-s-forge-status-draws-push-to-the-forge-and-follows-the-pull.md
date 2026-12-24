@@ -7,7 +7,7 @@ status: backlog
 parent: S-1042
 owner: alex
 created: 2026-12-23T04:00:39Z
-updated: 2026-12-23T06:41:45Z
+updated: 2026-12-24T23:17:49Z
 transitions: []
 stream: S-1042
 tags: [dashboard]
@@ -18,15 +18,18 @@ after: [T-4435, T-4480]
 
 ## Work
 
-Criterion 3. It waits for T-4435, whose method the button runs.
+Criteria 3 and 4 (the button). Waits for T-4435, whose method the button runs, and T-4480, whose `forge.status` answer says when a push is due and serves its action.
 
-- `ForgeStatus.svelte`: where the story's branch is behind its pull request, or the pull request could not be read for want of a push, draw **Push to the forge** with S-1032's `Actions.svelte`. After the click, follow the pull request's status the component already shows.
+- `/api/items/[id]/forge/+server.ts`: its comment gives the answer's new keys, `push`, `push_due`, and `actions`.
+- `ForgeStatus.svelte`: takes the push state and its served actions as an optional prop. Where actions are given, it draws them with S-1032's `Actions.svelte`, above the pull request. When an action's run ends (`onEnded`), it asks its parent to read `forge.status` again, so the pull request's status follows the push. It says, in a line, what the last push did when it failed or was skipped (its reason), and when it pushed.
+- `Review.svelte`: passes the push state and actions from `/api/items/[id]/forge` to ForgeStatus, and reads that route again when ForgeStatus asks. Show ForgeStatus where a push is due even when no pull request has been read yet. The item page (`/items/[id]`) is left as it is: the prop is optional.
+- `design/components/flaiover/src/lib/components/ForgeStatus.examples.json`: an example with a push due and its action.
 
 ## Done when
 
-- Tests in `ForgeStatus.svelte.test.ts` find the button where a push is due, and none where it is not.
-- `flai test` on the changed paths passes.
+- `ForgeStatus.svelte.test.ts` finds Push to the forge where actions are given and none where not, and the read again after the run ends; `Review.svelte.test.ts` finds the button on a story with a push due and no pull request.
+- `flai test` on the changed paths passes, svelte-check included.
 
 ## Notes
 
-Drafted by planner-E-0043.
+Drafted by planner-E-0043; revised by agent-S-1042 for T-4480's served action.

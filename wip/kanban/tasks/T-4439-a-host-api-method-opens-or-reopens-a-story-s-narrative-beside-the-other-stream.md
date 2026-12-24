@@ -3,12 +3,18 @@ id: T-4439
 type: task
 nature: improvement
 title: A host API method opens or reopens a story's narrative, beside the other stream writes
-status: backlog
+status: in-progress
 parent: S-1043
 owner: alex
 created: 2026-12-23T04:01:02Z
-updated: 2026-12-23T06:47:44Z
-transitions: []
+updated: 2026-12-24T23:25:55Z
+transitions:
+  - to: ready
+    at: 2026-12-24T23:25:55Z
+    by: agent-S-1043
+  - to: in-progress
+    at: 2026-12-24T23:25:55Z
+    by: agent-S-1043
 stream: S-1043
 tags: [cli]
 touches: [flai/internal/hostapi/writes_streams.go, flai/internal/hostapi/writes_streams_test.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts]

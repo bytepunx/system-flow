@@ -3,16 +3,37 @@ id: T-4412
 type: task
 nature: improvement
 title: The dashboard user guide says what a refusal shows and what its buttons do
-status: backlog
+status: done
 parent: S-1036
 owner: alex
 created: 2026-12-23T03:55:48Z
-updated: 2026-12-23T04:09:11Z
-transitions: []
+updated: 2026-12-24T23:45:06Z
+transitions:
+  - to: ready
+    at: 2026-12-24T23:38:40Z
+    by: agent-S-1036
+  - to: in-progress
+    at: 2026-12-24T23:38:40Z
+    by: agent-S-1036
+  - to: done
+    at: 2026-12-24T23:45:06Z
+    by: agent-S-1036
 stream: S-1036
 tags: [docs]
 touches: [docs/users/flaiover.md, design/system/flaiover-dashboard.md]
 after: [T-4409, T-4410, T-4411]
+usage:
+  source: log
+  seconds: 386
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 291
+      output: 31900
+      cache_read: 6107269
+      cache_write: 148040
+      cost: 2.7749
 ---
 # T-4412 The dashboard user guide says what a refusal shows and what its buttons do
 
