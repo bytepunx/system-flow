@@ -234,3 +234,8 @@ roles:
       finalize_drafts: true
       promote_to_ready: true
       order_ready: true
+assistant:
+  agent:
+    model: claude-fable-5-2
+    config:
+      effort: medium
