@@ -3,15 +3,18 @@ id: S-1033
 type: story
 nature: improvement
 title: Threads flai writes about deploys, checks, test tiers, images, and flai upgrades carry their steps as actions in place of commands to type
-status: backlog
+status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:52:41Z
-updated: 2026-12-23T04:25:12Z
-transitions: []
+updated: 2026-12-23T20:56:38Z
+transitions:
+  - to: ready
+    at: 2026-12-23T04:26:03Z
+    by: alex
 tags: [cli]
 topics: [dashboard, kluster]
-touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/tier_schedule.go, flai/internal/serve/tier_schedule_test.go, flai/internal/serve/imagejob.go, flai/internal/serve/imagejob_test.go, flai/internal/serve/container.go, flai/internal/serve/container_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md]
+touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/tier_schedule.go, flai/internal/serve/tier_schedule_test.go, flai/internal/serve/imagejob.go, flai/internal/serve/imagejob_test.go, flai/internal/serve/container.go, flai/internal/serve/container_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/jobwait.go, flai/internal/serve/jobwait_test.go]
 after: [S-1031]
 agent:
   harness: claude-code
@@ -34,11 +37,11 @@ usage:
           cache_write: 16976
           cost: 0.0457
 forecast:
-  duration: 1h15m
+  duration: 1h45m
   delivery: 2026-12-25T11:32:00Z
-  basis: "Raised from flai forecast's 42m: six writers in four files, each text split between the operator's words and the agent's, after S-1031 supplies the type."
-  by: system-flow
-  at: 2026-12-23T04:12:20Z
+  basis: "Raised from flai forecast's 44m and from the earlier 1h15m: six writers in four files, plus the eight kluster refusals and the job wait thread TH-1582 group 2b added in kluster.go, kluster_requests.go, and jobwait.go, each split between the operator's words and the agent's."
+  by: planner-E-0043
+  at: 2026-12-23T20:56:38Z
 finalized:
   by: alex
   at: 2026-12-23T04:25:12Z
@@ -57,6 +60,7 @@ This is the first half of section A of E-0043's inventory: the rows whose runs a
 - [ ] The scheduled tier's thread (`tierThreadText` in `flai/internal/serve/tier_schedule.go`) carries `test.run` for its tier, followed on Ops › Tests.
 - [ ] The image threads and errors (`ImageJobError` in `flai/internal/serve/imagejob.go`, `byHand` and `containerImageJudged` in `container.go`) carry `images.ensure`, followed by the image job.
 - [ ] The upgrade thread (`upgradeText` in `flai/internal/serve/upgrade.go`) carries `host.upgrade` with the version, followed on the Host page.
+- [ ] The kluster refusals and the job wait thread that TH-1582 group 2b added (inventory rows A12 and B66–B73 in `design/system/flaiover-dashboard.md`) carry their actions: `klusterSkip`, `runIn`, `checksHostOf`, `checksAt`, and `deployOnce` in `kluster.go`, `answerRequest` in `flai/internal/serve/kluster_requests.go`, and `waitText` in `flai/internal/serve/jobwait.go` carry `settings.action` for `kluster` or `checks`, `settings.check`, `kluster.deploy`, `checks.run`, `kluster.up`, `kluster.deployments`, or `checks.status`, as each text asks. The `flai stream open` step of B71 and B73 is S-1043's.
 - [ ] The operator's words in each of these threads describe what happened and give no command to type. Where a story's agent acts on the thread, its words keep the command (epic outcome 5).
 - [ ] Tests in each file's `_test.go` find the action on the thread with the right method and parameters. The operators guide and `docs/users/flai.md` say that these threads carry buttons.
 
@@ -66,6 +70,7 @@ This is the first half of section A of E-0043's inventory: the rows whose runs a
 - T-4394 The scheduled tier's thread carries Run the tier, and the upgrade thread carries Upgrade flai
 - T-4395 The image threads and errors carry Make the image
 - T-4396 The operators guide and the flai user guide say the deploy, checks, tier, image, and upgrade threads carry buttons
+- T-4482 The kluster refusals, the kluster request answers, and the job wait thread carry Turn on, Deploy, Run the checks, or Start the cluster
 
 ## Notes
 
@@ -73,22 +78,27 @@ The epic's proposed story 2, flai's writers in section A, first half. S-1034 doe
 
 ### Planning
 
+Revisited by planner-E-0043 on 2026-12-23 for TH-1582 group 2b, which the operator confirmed: this story takes rows A8–A15, B66–B73, B77, and B78, and is widened to `jobwait.go` and `kluster_requests.go`. Criterion 5 and task T-4482 were added for the rows it did not cover; the other criteria are as they were.
+
 Touches, where each came from:
 
 | Touch | Source |
 |-------|--------|
-| `flai/internal/actions/action.go`, `action_test.go`, `flai/internal/hostapi/contract_test.go` | Criteria 1 to 4: the constructors this story's actions need, and their contract. One task writes them so that the writers do not each change `action.go`. |
-| `flai/internal/serve/kluster.go` and its test | Criterion 1. Layout: the six functions it names, and `klusterPass.report` and `clear`, which write the threads. |
+| `flai/internal/actions/action.go`, `action_test.go`, `flai/internal/hostapi/contract_test.go` | Criteria 1 to 5: the constructors this story's actions need, and their contract. One task writes them so that the writers do not each change `action.go`. |
+| `flai/internal/serve/kluster.go` and its test | Criteria 1 and 5. Layout: the six functions criterion 1 names, `klusterPass.report` and `clear`, which write the threads, and the refusals of rows B66, B68–B71. |
+| `flai/internal/serve/kluster_requests.go`, `jobwait.go`, and their tests | Declared by TH-1582 group 2b. Criterion 5: rows B67, B72, B73 (`answerRequest`) and A12 (`waitText`). |
 | `flai/internal/serve/tier_schedule.go`, `upgrade.go`, and their tests | Criteria 2 and 4. Layout: `tierThreadText` and `upgradeText`. |
 | `flai/internal/serve/imagejob.go`, `container.go`, and their tests | Criterion 3. Layout: `ImageJobError.Error`, `byHand`, and `containerImageJudged`. |
-| `docs/operators/index.md`, `docs/users/flai.md` | Criterion 6. |
+| `docs/operators/index.md`, `docs/users/flai.md` | Criterion 7. |
 | `design/system/flai-cli.md` | Co-change, 67%: flai serve's threads are described there. |
 
-Not taken: `docs/users/flai-reference.md` (23%), since no command or method changes, and `design/system/flaiover-dashboard.md` (17%), which S-1032 changes. No folder touch.
+Not taken: `docs/users/flai-reference.md` (20%), since no command or method changes, and `design/system/flaiover-dashboard.md` (16%), which S-1032 changes. No folder touch.
+
+Tasks in four layers: T-4392; then T-4393, T-4394, T-4395; then T-4482, which waits for T-4393 because both change `kluster.go`; then T-4396.
 
 `after`: S-1031. This story reads its action package and the thread functions (`NewByFlai`, `OpenByFlai`, `ReplyWith`) that take actions.
 
 Figures:
 
-- Forecast 1h15m, raised from `flai forecast`'s 42m. The work is mechanical once S-1031 has landed, but there are six writers in four files. Each text is split between the operator's words and the agent's, with a test for each.
+- Forecast 1h45m, raised from `flai forecast`'s 44m and from the 1h15m it had before the widening. Six writers in four files, plus eight refusals and a thread in three more files, each text split between the operator's words and the agent's, with a test for each.
 - Cost of delay: waiting for the epic's input on TH-1580.

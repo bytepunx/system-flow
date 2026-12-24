@@ -3,12 +3,15 @@ id: S-1032
 type: story
 nature: feature
 title: The dashboard draws a message's actions as buttons that run their step and follow it to its outcome, on threads, the review page, and the inbox
-status: backlog
+status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:51:18Z
-updated: 2026-12-23T04:25:07Z
-transitions: []
+updated: 2026-12-23T04:25:10Z
+transitions:
+  - to: ready
+    at: 2026-12-23T04:25:10Z
+    by: alex
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/routes/api/actions/+server.ts, flaiover/src/routes/api/actions/actions.test.ts, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/actions.ts, flaiover/src/lib/actions.test.ts, flaiover/src/lib/components/ActionButton.svelte, flaiover/src/lib/components/ActionButton.svelte.test.ts, flaiover/src/lib/components/Actions.svelte, flaiover/src/lib/components/Actions.svelte.test.ts, design/components/flaiover/src/lib/components/ActionButton.examples.json, design/components/flaiover/src/lib/components/Actions.examples.json, flaiover/src/lib/server/repo.ts, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, design/components/flaiover/src/lib/components/Threads.examples.json, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/InboxView.svelte, flaiover/src/lib/components/Inbox.svelte.test.ts, flaiover/src/lib/server/inbox.ts, flaiover/src/lib/server/inbox.test.ts, design/components/flaiover/src/lib/components/InboxView.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md]

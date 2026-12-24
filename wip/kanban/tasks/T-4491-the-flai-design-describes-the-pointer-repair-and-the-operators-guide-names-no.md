@@ -1,0 +1,31 @@
+---
+id: T-4491
+type: task
+nature: improvement
+title: The flai design describes the pointer repair, and the operators guide names no git worktree repair
+status: backlog
+parent: S-1057
+owner: alex
+created: 2026-12-23T21:00:04Z
+updated: 2026-12-23T21:00:38Z
+transitions: []
+stream: S-1057
+tags: [cli]
+touches: [design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md]
+after: [T-4489]
+---
+# T-4491 The flai design describes the pointer repair, and the operators guide names no git worktree repair
+
+## Work
+
+- `design/system/flai-cli.md`, where the close-out section describes `gitPointers`: say that flai serve writes the pointers from the main checkout before the job, only while no container of the story runs, logs what it found, and still refuses a change during the job.
+- `docs/operators/index.md`: drop any row or sentence that tells the operator to run `git worktree repair` for a close-out.
+- `docs/users/flai.md`: the close-out table's row that says the close-out is refused, naming `git worktree repair`, says instead what flai serve does.
+
+## Done when
+
+- [ ] The three documents match T-4489's behaviour, and the markdown lint passes.
+
+## Notes
+
+Second layer, beside T-4490. The other `git worktree repair` mentions in `docs/users/flai.md` (a missing registration, relative worktree paths) are not row A30's and stay.

@@ -7,7 +7,7 @@ status: backlog
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:02:51Z
-updated: 2026-12-23T04:25:46Z
+updated: 2026-12-23T07:01:13Z
 transitions: []
 tags: [cli, dashboard]
 topics: [dashboard, code]
@@ -23,22 +23,32 @@ usage:
   seconds: 0
   models: []
   strategic:
-    - kind: orchestrator
-      seconds: 2
+    - kind: planner
+      seconds: 70
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 0
-          output: 4
-          cache_read: 38666
-          cache_write: 5591
-          cost: 0.0166
+          input: 22
+          output: 3834
+          cache_read: 570953
+          cache_write: 37831
+          cost: 0.4936
+    - kind: orchestrator
+      seconds: 148
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 44
+          output: 365
+          cache_read: 1400846
+          cache_write: 171174
+          cost: 0.5913
 forecast:
-  duration: 1h15m
-  delivery: 2026-12-25T22:21:00Z
-  basis: "Raised from flai forecast's 20m: two source scanners, one with go/parser and one in vitest, each with a fixture and tuned to pass on main after E-0043's conversions."
-  by: system-flow
-  at: 2026-12-23T04:12:38Z
+  duration: 1h30m
+  delivery: 2026-12-25T22:40:00Z
+  basis: "Raised from flai forecast's 20m: two source scanners, go/parser and vitest, each with a fixture and tuned to pass on main, and ADR-0402 leaves the operator-text rule to T-4453."
+  by: planner-S-1047
+  at: 2026-12-23T07:01:13Z
 finalized:
   by: alex
   at: 2026-12-23T04:25:46Z
@@ -72,22 +82,26 @@ Touches, where each came from:
 
 | Touch | Source |
 |-------|--------|
-| `flai/internal/serve/operator_text_test.go` (new) | Criteria 1 and 3. Layout: a package test can read the module's sources from its own folder. |
-| `flaiover/src/lib/no-host-commands.test.ts` (new) | Criteria 2 and 3. Layout: `lib/server/no-project-files.test.ts` already scans sources this way. |
-| `design/system/flaiover-dashboard.md`, `docs/operators/index.md` | Criterion 5. |
+| `flai/internal/serve/operator_text_test.go` (new) | Declared. Criteria 1 and 3. Layout: a package test can read the module's sources from its own folder, and flai tests such as `flai/internal/context/design_test.go` already read the repository's documents. |
+| `flaiover/src/lib/no-host-commands.test.ts` (new) | Declared. Criteria 2 and 3. Layout: `lib/server/no-project-files.test.ts` already scans sources this way. |
+| `design/system/flaiover-dashboard.md`, `docs/operators/index.md` | Declared. Criterion 5. Design: ADR-0402 puts the actions section in the first and the shell list in the second. |
 
-Not taken: `docs/users/flaiover.md` (52%), `design/system/flai-cli.md` (48%), and `docs/users/flai.md` (48%). Nothing a user does changes, and the design and the operators guide say what the guard checks. No folder touch.
+Not taken from `flai touches suggest`: `docs/users/flaiover.md` (52%), `design/system/flai-cli.md` (48%), and `docs/users/flai.md` (48%). Nothing a user does changes, and the design and the operators guide say what the guard checks. Each fixture lives inside its test file, so no `testdata` file is predicted. No folder touch.
+
+ADR-0402, written by S-1030 (T-4378 done on its branch), chose tests, one in each sub-project, and no `flai check` rule. Criterion 4's alternative is not expected to apply.
 
 `after`: each named story writes text this guard reads, and the guard cannot pass on main before they land.
 
-- S-1030: the guard reads the operators guide's shell list, in the shape S-1030 settles, and its ADR's rule for telling operator text from agent text.
+- S-1030: the guard reads the operators guide's shell list, in the shape S-1030 settles, and ADR-0402's rule for the words beside an action (§ 3), by which it tells operator text from agent text.
 - S-1033 and S-1034: the guard reads flai serve's thread texts, which they convert to actions.
 - S-1035: the guard reads the host API's refusal texts and `flai accept`'s refusals, which it converts.
 - S-1036, S-1037, and S-1038: the guard reads the dashboard's refusal displays and notices, which they convert.
+
+The guard also reads S-1031's `flai/internal/actions` and S-1032's `flaiover/src/lib/actions.ts` and `Actions.svelte`, the one place each sub-project makes actions (ADR-0402 § 1, § 2). They are not named: every story above already waits for S-1031 or S-1032.
 
 The new-method stories S-1039 to S-1046 are not named. Their steps are gap rows in the shell list until they land, which the guard accepts.
 
 Figures:
 
-- Forecast 1h15m, raised from `flai forecast`'s 20m. Two source scanners, one built on `go/parser` and one in vitest, each need a fixture and tuning until they pass on main without false alarms.
-- Cost of delay: waiting for the epic's input on TH-1580.
+- Forecast 1h30m, raised from `flai forecast`'s 20m (130 s a unit over size 9) and from this story's earlier 1h15m. Two source scanners, one built on `go/parser` and one in vitest, each need a fixture and tuning until they pass on main without false alarms. ADR-0402 does not name a marker or a writer that tells operator text from agent text, so T-4453 settles that rule itself across about 190 inventoried places.
+- Cost of delay: no value yet. `flai cod` refuses: neither S-1047 nor E-0043 has inputs. TH-1580 asks the operator for `time_lost_per_cycle` on E-0043 and awaits them.

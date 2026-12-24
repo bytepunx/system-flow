@@ -7,11 +7,11 @@ status: backlog
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:01:45Z
-updated: 2026-12-23T04:25:40Z
+updated: 2026-12-23T06:54:50Z
 transitions: []
 tags: [cli, dashboard]
 topics: [dashboard, design]
-touches: [flai/internal/hostapi/design.go, flai/internal/hostapi/design_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, docs/users/flai-reference.md, docs/users/flaiover.md]
+touches: [flai/internal/hostapi/design.go, flai/internal/hostapi/design_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, docs/users/flai-reference.md, docs/users/flaiover.md, flai/cmd/design.go, flai/cmd/design_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, docs/users/flai.md, docs/operators/settings.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md]
 after: [S-1031, S-1032]
 agent:
   harness: claude-code
@@ -23,22 +23,32 @@ usage:
   seconds: 0
   models: []
   strategic:
-    - kind: orchestrator
-      seconds: 5
+    - kind: planner
+      seconds: 169
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 3
-          output: 24
-          cache_read: 107006
-          cache_write: 14805
-          cost: 0.0456
+          input: 50
+          output: 15762
+          cache_read: 1882909
+          cache_write: 89749
+          cost: 1.41
+    - kind: orchestrator
+      seconds: 69
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 19
+          output: 149
+          cache_read: 683338
+          cache_write: 87312
+          cost: 0.2893
 forecast:
-  duration: 45m
-  delivery: 2026-12-25T21:07:00Z
-  basis: "Raised from flai forecast's 24m: a host method that writes and commits files on main, a design page button, and docs."
-  by: system-flow
-  at: 2026-12-23T04:12:36Z
+  duration: 1h
+  delivery: 2026-12-25T22:00:00Z
+  basis: "Raised from flai forecast's 24m and the earlier 45m: flai design init needs --autocommit before the host method can commit, and the touches grew from 7 to 16 with the write-method table, REQUIRED_METHODS, and the generated reference; S-1044, a like method and page, stands at 1h."
+  by: planner-S-1045
+  at: 2026-12-23T06:54:50Z
 finalized:
   by: alex
   at: 2026-12-23T04:25:40Z
@@ -60,6 +70,7 @@ A project with no design system yet sees, on the design page, "run `flai design 
 - T-4446 A host API method starts the design system as flai design init does, refused when one exists
 - T-4447 The design page draws Start the design system and shows it once the run passes
 - T-4448 The flai reference lists the design init method and the dashboard guide its button
+- T-4481 flai design init commits what it writes with --autocommit and --trailer, as the dashboard's other writes do
 
 ## Notes
 
@@ -71,11 +82,19 @@ Touches, where each came from:
 
 | Touch | Source |
 |-------|--------|
-| `flai/internal/hostapi/design.go`, `design_test.go`, `contract_test.go` | Criterion 1. Layout: `design.go` holds the design reads and their spec list. D-0612 for `contract_test.go`. |
-| `flaiover/src/routes/design/+page.svelte`, `design.svelte.test.ts` | Criterion 2. S-1038 changes the same page; a trial merge judges it. |
-| `docs/users/flai-reference.md`, `docs/users/flaiover.md` | Criterion 4. |
+| `flai/internal/hostapi/design.go`, `design_test.go`, `contract_test.go` | Declared. Criterion 1. D-0612 for `contract_test.go`. |
+| `flaiover/src/routes/design/+page.svelte`, `design.svelte.test.ts` | Declared. Criterion 2. S-1038 changes the same page; a trial merge judges it. |
+| `docs/users/flai-reference.md`, `docs/users/flaiover.md` | Declared. Criterion 4. |
+| `flai/cmd/design.go`, `flai/cmd/design_test.go` | Layout. The host API runs flai commands with `build`'s arguments (`writes_spec.go`), and `flai design init` commits nothing. It needs `--autocommit` and `--trailer`, as `flai adr new` has them (T-4481). |
+| `flai/internal/hostapi/writes_methods.go` | Layout. The write specs are merged there; `designMethods` in `design.go` holds reads only. |
+| `flai/internal/hostapi/writes_test.go` | Layout. Its tables of every write method's arguments and bad params cover each new method. |
+| `flaiover/src/lib/server/agent.ts` | Layout. `REQUIRED_METHODS` and its release table list each host method the dashboard calls; the contract test reads it. |
+| `docs/users/flai.md` | Co-change, 38%, and layout: about line 1894 says `flai design init` commits nothing. |
+| `docs/operators/settings.md` | Layout. `scripts/flai-reference.sh` writes its flag index with the reference, and init gains two flags. |
+| `design/system/flai-cli.md` | Co-change, 33%. About line 685 lists `design.get` and `design.proposals` as the design's host methods. |
+| `design/system/flaiover-dashboard.md` | Co-change, 36%. The `/design` row says "with `flai design init`", and S-1030's inventory row C39 is this page's command. |
 
-Not taken: `docs/users/flai.md` (38%), `design/system/flaiover-dashboard.md` (36%), and `design/system/flai-cli.md` (33%). Their co-change comes through the host API files every method changes. No folder touch.
+Not taken: `flai/internal/designsystem`, whose `no_token_file` words name the command for `flai design show` too. No folder touch.
 
 `after`:
 
@@ -84,5 +103,5 @@ Not taken: `docs/users/flai.md` (38%), `design/system/flaiover-dashboard.md` (36
 
 Figures:
 
-- Forecast 45m, raised from `flai forecast`'s 24m. The method writes and commits files on main, which needs its refusal when they exist and a test of the commit.
-- Cost of delay: waiting for the epic's input on TH-1580.
+- Forecast 1h, raised from `flai forecast`'s 24m and the earlier 45m. T-4481 adds a commit to `flai design init` before the method can commit, and the touches grew from 7 to 16. S-1044, a like method and page, stands at 1h.
+- Cost of delay: no value. `flai cod` refuses, since neither S-1045 nor E-0043 has inputs. TH-1580 already asks the operator for `time_lost_per_cycle: 3h` on E-0043.

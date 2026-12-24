@@ -3,12 +3,15 @@ id: S-1038
 type: story
 nature: improvement
 title: Each page notice that says this flai cannot do something yet is one component with an Upgrade flai button that follows the upgrade
-status: backlog
+status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:57:05Z
-updated: 2026-12-23T04:25:23Z
-transitions: []
+updated: 2026-12-23T04:26:12Z
+transitions:
+  - to: ready
+    at: 2026-12-23T04:26:12Z
+    by: alex
 tags: [dashboard]
 topics: [dashboard, release]
 touches: [flaiover/src/lib/server/upgrade.ts, flaiover/src/lib/server/upgrade.test.ts, flaiover/src/lib/server/repo.ts, flaiover/src/lib/server/repo.test.ts, flaiover/src/lib/server/images.ts, flaiover/src/lib/server/tests.ts, flaiover/src/lib/server/logs.ts, flaiover/src/lib/components/UpgradeNotice.svelte, flaiover/src/lib/components/UpgradeNotice.svelte.test.ts, design/components/flaiover/src/lib/components/UpgradeNotice.examples.json, flaiover/src/routes/api/design/tokens/+server.ts, flaiover/src/routes/api/design/tokens/tokens.test.ts, flaiover/src/routes/api/components/examples/+server.ts, flaiover/src/routes/api/components/examples/examples.test.ts, flaiover/src/routes/api/agent/+server.ts, flaiover/src/routes/api/agent/agent.test.ts, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/routes/formulas/+page.svelte, flaiover/src/routes/formulas/formulas.svelte.test.ts, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/routes/design/components/+page.svelte, flaiover/src/routes/design/components/components.svelte.test.ts, "flaiover/src/routes/merge/[id]/+page.svelte", flaiover/src/routes/template-upgrade/+page.svelte, flaiover/src/routes/template-upgrade/template-upgrade.svelte.test.ts, flaiover/src/routes/ops/tests/+page.svelte, flaiover/src/routes/ops/tests/tests.svelte.test.ts, flaiover/src/routes/ops/klusters/+page.svelte, flaiover/src/routes/ops/klusters/klusters.svelte.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/routes/ops/images/+page.svelte, flaiover/src/routes/ops/images/images.svelte.test.ts, "flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts", flaiover/src/lib/components/RolePage.svelte, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/components/HostFlaiBanner.svelte, flaiover/src/lib/components/HostFlaiBanner.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]

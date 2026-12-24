@@ -7,11 +7,11 @@ status: backlog
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:01:22Z
-updated: 2026-12-23T04:25:38Z
+updated: 2026-12-23T06:51:43Z
 transitions: []
 tags: [cli, dashboard]
 topics: [dashboard, planning]
-touches: [flai/internal/hostapi/usage.go, flai/internal/hostapi/usage_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, "flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts", docs/users/flai-reference.md, docs/users/flaiover.md]
+touches: [flai/internal/hostapi/usage.go, flai/internal/hostapi/usage_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, "flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts", flai/cmd/serve_usage.go, docs/users/flai-reference.md, docs/users/flaiover.md, docs/operators/index.md, design/system/flaiover-dashboard.md]
 after: [S-1031, S-1032]
 agent:
   harness: claude-code
@@ -23,22 +23,32 @@ usage:
   seconds: 0
   models: []
   strategic:
-    - kind: orchestrator
-      seconds: 6
+    - kind: planner
+      seconds: 137
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 3
-          output: 24
-          cache_read: 107006
-          cache_write: 14805
-          cost: 0.0456
+          input: 40
+          output: 12743
+          cache_read: 1382422
+          cache_write: 73114
+          cost: 1.1164
+    - kind: orchestrator
+      seconds: 63
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 17
+          output: 99
+          cache_read: 579598
+          cache_write: 78780
+          cost: 0.2472
 forecast:
-  duration: 45m
-  delivery: 2026-12-25T20:22:00Z
-  basis: "Raised from flai forecast's 26m: a detached host method recorded by S-1031's run record, a charts page button that reloads the chart, and docs."
-  by: system-flow
-  at: 2026-12-23T04:12:34Z
+  duration: 1h
+  delivery: 2026-12-25T19:58:00Z
+  basis: "Raised from flai forecast's 34m: a detached host method followed through S-1031's run record, a charts page button that reloads the chart and its test, and a reference regenerated from command help with three docs."
+  by: planner-S-1044
+  at: 2026-12-23T06:51:43Z
 finalized:
   by: alex
   at: 2026-12-23T04:25:38Z
@@ -69,20 +79,25 @@ One of the epic's proposed story 5.
 
 Touches, where each came from:
 
-| Touch | Source |
-|-------|--------|
-| `flai/internal/hostapi/usage.go`, `usage_test.go` (new), `writes_methods.go`, `contract_test.go` | Criterion 1. Layout: a write spec's `build` runs the flai command, and `detachTimeout` lets a run outlive its request, as `checks.run` does. |
-| `flaiover/src/routes/charts/[kind]/+page.svelte`, `charts.svelte.test.ts` | Criterion 2. S-1038 changes the same page; a trial merge judges it. |
-| `docs/users/flai-reference.md`, `docs/users/flaiover.md` | Criterion 4. |
+| Touch | Task | Source |
+|-------|------|--------|
+| `flai/internal/hostapi/usage.go` (new), `usage_test.go` (new), `writes_methods.go`, `contract_test.go` | T-4443 | Declared. Criterion 1. Layout: `writeMethods` merges each file's specs with `maps.Copy`; `detachTimeout` lets a run outlive its request, as `checks.run` in `writes_host.go` does. |
+| `flai/internal/hostapi/writes_test.go` | T-4443 | Co-change, 5%, and layout: its table of every write method and its check of each detached spec (about line 3706) cover a new method. |
+| `flaiover/src/lib/server/agent.ts` | T-4443 | Co-change, 4%, and layout: the contract test in `contract_test.go` fails unless `REQUIRED_METHODS` lists the method, with the flai release that brings it. |
+| `flaiover/src/routes/charts/[kind]/+page.svelte`, `charts.svelte.test.ts` | T-4444 | Declared. Criterion 2; the command is at line 344, and `load()` reloads the chart. S-1038 changes the same page; a trial merge judges it. |
+| `flai/cmd/serve_usage.go` | T-4445 | Layout: `docs/users/flai-reference.md` is generated from command help (`scripts/flai-reference.sh`), so the method is named in `flai serve agent usage`'s help, as `analyze.run` is in `flai analyze`'s. |
+| `docs/users/flai-reference.md`, `docs/users/flaiover.md` | T-4445 | Declared. Criterion 4. |
+| `docs/operators/index.md` | T-4445 | Co-change, 16%, and layout: its agents section says `flai serve agent usage --all --write` measures every story; it gains the button. |
+| `design/system/flaiover-dashboard.md` | T-4445 | Co-change, 35%, and design: S-1030's inventory row C35 is this page's command, and its place names the method once it exists. |
 
-Not taken: `docs/users/flai.md` (37%), `design/system/flaiover-dashboard.md` (35%), and `design/system/flai-cli.md` (33%). Their co-change comes through `writes_methods.go`, which every host method changes. No folder touch.
+Not taken: `docs/users/flai.md` (37%), `design/system/flai-cli.md` (33%), and `docs/operators/settings.md` (27%). Their co-change comes through `writes_methods.go` and the reference script; the method adds no flag and no flai guide section. No folder touch.
 
 `after`:
 
-- S-1031: this story reads its run record, which follows a method with no status of its own.
+- S-1031: this story reads its run record (`run.status` and the `run` event, ADR-0402 as S-1030 drafts it), which follows a method with no status of its own.
 - S-1032: this story reads its `Actions.svelte` and `/api/actions` route, for the charts page's button.
 
 Figures:
 
-- Forecast 45m, raised from `flai forecast`'s 26m. A detached run followed through the run record, and a chart reloaded after it, are more than the size counts.
-- Cost of delay: waiting for the epic's input on TH-1580.
+- Forecast 1h, raised from `flai forecast`'s 34m (size 17: 4 criteria, 13 touches). A detached run followed through the run record, a chart reloaded after it with a test that drives the run to its end, and a reference regenerated from command help are more than the size counts. Delivery moved by the same 26m.
+- Cost of delay: no value. `flai cod` refuses: neither S-1044 nor E-0043 has inputs. TH-1580 asks the operator for `time_lost_per_cycle: 3h` on E-0043; the value is worked out once that is set.

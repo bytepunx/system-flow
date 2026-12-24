@@ -3,12 +3,15 @@ id: S-1031
 type: story
 nature: feature
 title: A thread entry flai writes carries its steps as actions beside its words, and the host API serves each with the status that follows it
-status: backlog
+status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:49:56Z
-updated: 2026-12-23T04:25:02Z
-transitions: []
+updated: 2026-12-23T04:25:05Z
+transitions:
+  - to: ready
+    at: 2026-12-23T04:25:05Z
+    by: alex
 tags: [cli]
 topics: [dashboard, workflow]
 touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/contract_test.go, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/finished.go, flai/internal/threads/finished_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, flai/internal/hostapi/action_status.go, flai/internal/hostapi/action_status_test.go, flai/internal/hostapi/writes_run.go, flai/internal/hostapi/writes_host.go, flai/internal/hostapi/guardreads_test.go, flai/cmd/accept.go, flai/cmd/accept_conflict_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/users/flai-reference.md, docs/users/flai.md]

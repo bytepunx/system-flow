@@ -1,0 +1,47 @@
+---
+id: T-4425
+type: task
+nature: improvement
+title: The budget banner draws Clear the hold and follows the hold until it is gone
+status: backlog
+parent: S-1039
+owner: alex
+created: 2026-12-23T03:58:58Z
+updated: 2026-12-23T06:16:34Z
+transitions: []
+stream: S-1039
+tags: [dashboard]
+touches: [flaiover/src/lib/components/BudgetBanner.svelte, flaiover/src/lib/components/BudgetBanner.svelte.test.ts, docs/users/flaiover.md]
+after: [T-4423]
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 6
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 2
+          output: 18
+          cache_read: 74492
+          cache_write: 15365
+          cost: 0.0337
+---
+# T-4425 The budget banner draws Clear the hold and follows the hold until it is gone
+
+## Work
+
+Criterion 3. It waits for T-4423, whose method the button runs.
+
+- `BudgetBanner.svelte` (about line 34): replace `flai serve budget clear <provider>` with S-1032's `Actions.svelte` and the method's action. After the click, the banner follows the hold as S-1030 decides, and hides once it is gone.
+
+## Done when
+
+- Tests in `BudgetBanner.svelte.test.ts` find the button, the running state, and the banner gone after the hold clears.
+- `flai test` on the changed paths passes.
+
+## Notes
+
+Drafted by planner-E-0043.

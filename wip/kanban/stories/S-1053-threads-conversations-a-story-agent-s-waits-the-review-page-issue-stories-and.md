@@ -1,0 +1,110 @@
+---
+id: S-1053
+type: story
+nature: improvement
+title: Threads, conversations, a story agent's waits, the review page, issue stories, and the ADR form link every ID they name, and a thread's or conversation's header is its permalink
+status: backlog
+parent: E-0044
+owner: alex
+created: 2026-12-23T05:53:08Z
+updated: 2026-12-23T07:25:13Z
+transitions: []
+tags: [dashboard]
+topics: [dashboard]
+touches: [flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/components/Messages.svelte, flaiover/src/lib/components/Messages.svelte.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/AgentStopConfirm.svelte, flaiover/src/lib/components/AgentStopConfirm.svelte.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/NewAdrForm.svelte.test.ts, design/system/flaiover-dashboard.md]
+after: [S-1048]
+agent:
+  harness: claude-code
+  model: claude-opus-5-5
+  config:
+    effort: high
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 179
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 38
+          output: 9202
+          cache_read: 1202808
+          cache_write: 60231
+          cost: 0.9066
+    - kind: orchestrator
+      seconds: 79
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 34
+          output: 203
+          cache_read: 1179037
+          cache_write: 136403
+          cost: 0.4952
+draft: true
+forecast:
+  duration: 50m
+  delivery: 2026-12-26T01:40:00Z
+  basis: "Raised slightly from flai forecast's 46m: seven components, one new test file, and two checkbox pickers whose link must not toggle the box. Delivery is flai forecast's of 2026-12-23, 35th in the pull order."
+  by: planner-S-1053
+  at: 2026-12-23T07:25:13Z
+---
+# S-1053 Threads, conversations, a story agent's waits, the review page, issue stories, and the ADR form link every ID they name, and a thread's or conversation's header is its permalink
+
+## Goal
+
+The item, review, issue, ADR, thread, and conversation views link every ID they show that does not name the view itself. A thread's header and a conversation's header become permalinks to themselves, as the operator settled on 2026-12-22.
+
+This is table C of E-0044's inventory, without its front matter row, and the two permalinks of table F.
+
+## Acceptance criteria
+
+- [ ] A thread's own ID in its header in `Threads.svelte` links to `/threads?thread=<id>`, and a conversation's own ID in its header in `Messages.svelte` links to `/messages#<id>`.
+- [ ] `Messages.svelte` links the story each entry was written from.
+- [ ] `StoryAgent.svelte` links the thread a waiting agent asked in and each conversation it waits in. `AgentStopConfirm.svelte` links the thread the agent waits on; the item it acts on stays text.
+- [ ] `Review.svelte` links the issues in the release plan, the issue a story was made from, and the issues no story could be made for. The reviewed story's own ID stays text, as table F says.
+- [ ] `IssueStories.svelte` links the issue a story was made from, the issues no story could be made for, each issue recorded on a story's branch, and the story named in its notes about a story's branch.
+- [ ] `NewAdrForm.svelte` links each ADR in its supersedes and refines pickers, and a click on the link opens the ADR in a new tab rather than toggling the box.
+- [ ] Component tests cover each of these. `AgentStopConfirm.svelte` gains a test file.
+- [ ] `design/system/flaiover-dashboard.md` gains one paragraph, `Thread and conversation headers`, under `### Links to artifact IDs`.
+
+## Tasks
+- T-4472 A thread's and a conversation's header are permalinks, and a conversation entry links the story it was written from
+- T-4473 A story agent's waits and the agent stop dialog link the thread and conversations they name
+- T-4474 The review page, issue stories, and the new ADR form link the issues, stories, and ADRs they name
+- T-4477 The dashboard design says a thread's and a conversation's header are permalinks
+
+## Notes
+
+The epic's proposed story 4. The front matter row of table C, on the documents page, goes with the markdown story, S-1051, since both render a document. The explorer found `IssueStories.svelte`'s notes about a story's branch outside the inventory.
+
+An ADR in the form's pickers opens in a new tab so the form keeps what the operator has typed.
+
+### Planning
+
+Revisited by planner-S-1053 on 2026-12-23: the plan of planner-E-0044 holds.
+
+Touches, where each came from:
+
+| Touch | Source |
+|-------|--------|
+| `Threads.svelte`, `Messages.svelte`, and their tests | Declared. Criteria 1, 2, and 7: table C's and table F's rows. |
+| `StoryAgent.svelte` and its test | Declared. Criterion 3: table C's rows. S-1049 changes its reasons, on other lines. |
+| `AgentStopConfirm.svelte` and `AgentStopConfirm.svelte.test.ts` (new test) | Declared. Criteria 3 and 7. The test file is still missing on main. |
+| `Review.svelte`, `IssueStories.svelte`, `NewAdrForm.svelte`, and their tests | Declared. Criteria 4, 5, 6, and 7: table C's rows and the explorer's two finds in `IssueStories.svelte`. |
+| `design/system/flaiover-dashboard.md` | Declared, design. Criterion 8. Its own paragraph under S-1048's section, which main does not have yet. |
+
+Not taken from co-change: `docs/users/flaiover.md` (61%), since S-1048 writes the user guide paragraph; `routes/items/[id]/+page.svelte` (8%), whose own heading ID stays text and whose block reason S-1050 changes; `lib/review.ts` (4%), since the review data does not change. The flai-side documents co-change lists (`flai-cli.md`, `docs/users/flai.md`, `docs/operators/index.md`) are not taken: the story changes no command.
+
+Not taken from layout: the components' `*.examples.json`. Each component already gets the IDs it links from its props (`AgentStopConfirm.svelte` reads its thread from `activity`, `NewAdrForm.svelte` its ADRs from its list), so no prop changes. No folder touch.
+
+Tasks and layers: T-4472, T-4473, and T-4474 together, with no path in common; T-4477 after T-4472, describing the permalinks.
+
+`after`: S-1048. This story reads its `IdLink.svelte`, `lib/idlinks.ts`, its `/go` route, through which issues and ADRs link, and its `### Links to artifact IDs` section in `design/system/flaiover-dashboard.md`, under which T-4477 writes.
+
+Figures:
+
+- Forecast 50m, `flai forecast`'s 46m raised a little for the new test file and the two checkbox pickers, whose link sits in the box's label and must not toggle it. Delivery is `flai forecast`'s, 2026-12-26.
+- Cost of delay: none yet. `flai cod` refuses it, since neither S-1053 nor E-0044 has inputs; the epic's input is asked on TH-1583, which awaits the operator.

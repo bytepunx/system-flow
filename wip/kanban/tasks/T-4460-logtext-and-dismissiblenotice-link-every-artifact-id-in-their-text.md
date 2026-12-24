@@ -1,0 +1,33 @@
+---
+id: T-4460
+type: task
+nature: improvement
+title: LogText and DismissibleNotice link every artifact ID in their text
+status: backlog
+parent: S-1049
+owner: alex
+created: 2026-12-23T05:55:13Z
+updated: 2026-12-23T05:55:13Z
+transitions: []
+stream: S-1049
+tags: [dashboard]
+touches: [flaiover/src/lib/components/LogText.svelte, flaiover/src/lib/components/LogText.svelte.test.ts, design/components/flaiover/src/lib/components/LogText.examples.json, flaiover/src/lib/components/DismissibleNotice.svelte, flaiover/src/lib/components/DismissibleNotice.svelte.test.ts, design/components/flaiover/src/lib/components/DismissibleNotice.examples.json]
+---
+# T-4460 LogText and DismissibleNotice link every artifact ID in their text
+
+## Work
+
+Criteria 1, 2, and 4 for these two components. It waits for nothing in this story; the story waits for S-1048's `lib/idlinks.ts` and `IdLink.svelte`.
+
+- Each plain run `splitLogPaths` leaves is split again with `splitIds`, and each ID is drawn with `IdLink`. One component does both, so the two share the order of the splits.
+- In `DismissibleNotice`, the ID split runs on the runs `linkSegments` leaves when `links` is given, and before `localTimes`, so times still render.
+- An example with IDs in each examples file.
+
+## Done when
+
+- Component tests find links for an `S-`, a `TH-`, and an `ADR-` ID in each, a log path holding an ID stays one log link, and a notice with `links` keeps its file buttons.
+- `flai test` on the changed paths passes.
+
+## Notes
+
+Drafted by planner-E-0044.

@@ -7,11 +7,11 @@ status: backlog
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:59:17Z
-updated: 2026-12-23T04:25:28Z
+updated: 2026-12-23T06:30:15Z
 transitions: []
 tags: [cli, dashboard]
 topics: [dashboard, manifest]
-touches: [flai/internal/hostapi/checks_state.go, flai/internal/hostapi/checks_state_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/checks_thread.go, flai/internal/serve/checks_thread_test.go, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, docs/operators/index.md, docs/users/flai-reference.md, design/issues/I-0487-upgrading-a-project-s-template-and-migrating-its-files-are-run-only-in-a-shell.md, design/issues/summary.md]
+touches: [flai/internal/hostapi/checks_state.go, flai/internal/hostapi/checks_state_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, design/system/flai-cli.md, flai/internal/serve/checks_thread.go, flai/internal/serve/checks_thread_test.go, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flai/cmd/serve_checks.go, docs/operators/index.md, docs/users/flai-reference.md, design/issues/I-0487-upgrading-a-project-s-template-and-migrating-its-files-are-run-only-in-a-shell.md, design/issues/summary.md]
 after: [S-1031, S-1032]
 agent:
   harness: claude-code
@@ -23,22 +23,32 @@ usage:
   seconds: 0
   models: []
   strategic:
-    - kind: orchestrator
-      seconds: 7
+    - kind: planner
+      seconds: 90
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 3
-          output: 18
-          cache_read: 115389
-          cache_write: 17900
-          cost: 0.0499
+          input: 32
+          output: 3465
+          cache_read: 702316
+          cache_write: 55847
+          cost: 0.4725
+    - kind: orchestrator
+      seconds: 82
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 27
+          output: 205
+          cache_read: 842224
+          cache_write: 127601
+          cost: 0.3638
 forecast:
-  duration: 1h
-  delivery: 2026-12-25T18:46:00Z
-  basis: "Raised from flai forecast's 38m: two host methods, a thread action, a settings page change, docs, and an issue updated, as S-1020's page with its route took about 1h."
+  duration: 1h15m
+  delivery: 2026-12-25T17:33:00Z
+  basis: "Raised from flai forecast's 50m: two host methods with their test tables, a thread action, a settings page change, the design and user docs, a regenerated reference, and an issue, in two sub-projects, as S-1020's page with its route took about 1h."
   by: system-flow
-  at: 2026-12-23T04:12:29Z
+  at: 2026-12-23T06:30:15Z
 finalized:
   by: alex
   at: 2026-12-23T04:25:28Z
@@ -69,23 +79,32 @@ One of the epic's proposed story 5.
 
 ### Planning
 
-Touches, where each came from:
+Revisited by planner-S-1040 on 2026-12-23. Touches, where each came from:
 
-| Touch | Source |
-|-------|--------|
-| `flai/internal/hostapi/checks_state.go`, `checks_state_test.go` (new), `writes_methods.go`, `contract_test.go` | Criterion 1. Layout: a write spec's `build` runs `flai serve checks move` or `clear`, and `writeMethods` merges the spec lists. D-0612 for `contract_test.go`. |
-| `flai/internal/serve/checks_thread.go` and its test | Criterion 2. Layout: `checksThreadText`. |
-| `flaiover/src/lib/components/SettingsPanel.svelte`, `lib/settings.ts`, and their tests | Criterion 3. Layout: `lib/settings.ts` builds the command text that `SettingsPanel.svelte` shows. S-1036 changes both files too; a trial merge judges it. |
-| `docs/operators/index.md`, `docs/users/flai-reference.md`, the I-0487 file, `design/issues/summary.md` | Criterion 5. |
+| Touch | Source | Task |
+|-------|--------|------|
+| `flai/internal/hostapi/checks_state.go`, `checks_state_test.go` (new), `writes_methods.go` | Declared. Criterion 1; layout: `writeMethods` merges each spec list. | T-4427 |
+| `flai/internal/hostapi/contract_test.go` | Declared. D-0612. | T-4427 |
+| `flai/internal/hostapi/writes_test.go`, `guardreads_test.go` | Layout, added: `writes_test.go` tables every write method's params and argv, refused and run, and `guardreads_test.go` lists every write method; `settings.checks_timeout` is in both. | T-4427 |
+| `design/system/flai-cli.md` | Design, added: its `flai hostapi` row names the settings write methods, `settings.check` and `settings.checks_timeout` among them. | T-4427 |
+| `flai/internal/serve/checks_thread.go` and its test | Declared. Criterion 2; layout: `checksThreadText`. | T-4428 |
+| `flaiover/src/lib/components/SettingsPanel.svelte`, `lib/settings.ts`, and their tests | Declared. Criterion 3; layout: `CHECKS_MOVE` and `CHECKS_CLEAR` in `lib/settings.ts`, drawn in the panel's `checks-hostwide` notice. S-1036 changes both files too; a trial merge judges it. | T-4429 |
+| `design/system/flaiover-dashboard.md` | Design and co-change (5%), added: its `/settings/:page` row says the notice names `flai serve checks move --to <root>` and `flai serve checks clear`. | T-4429 |
+| `docs/users/flaiover.md` | Co-change (5%), added: its checks section names the two commands. | T-4429 |
+| `flai/cmd/serve_checks.go` | Layout, added: `docs/users/flai-reference.md` is generated from the command help (`scripts/flai-reference.sh`), so the reference lists the methods only when a command's help names them. | T-4430 |
+| `docs/operators/index.md`, `docs/users/flai-reference.md`, the I-0487 file, `design/issues/summary.md` | Declared. Criterion 5. | T-4430 |
 
-Not taken: `docs/users/flai.md` (17%) and `design/system/flai-cli.md` (16%), weak co-change. No folder touch.
+Not taken:
+
+- `docs/users/flai.md` (17%), `docs/operators/settings.md` (11%), `design/system/project-manifest.md`, `flai/cmd/serve_settings.go`, `flai/cmd/check.go`, and `flai/internal/config/config.go`: they name `flai serve checks move` and `clear --host-wide` as what removes a key in a shell, and those commands stay.
+- No folder touch.
 
 `after`:
 
-- S-1031: this story reads its action type, for the thread's actions.
+- S-1031: this story reads its action type, for the thread's actions. S-1030's decision on the host action, which this story reads too, comes with it, since S-1031 waits for S-1030.
 - S-1032: this story reads its `Actions.svelte` and `/api/actions` route, for the page's buttons.
 
 Figures:
 
-- Forecast 1h, raised from `flai forecast`'s 38m. The work is two host methods, a thread action, a settings page change, docs, and an issue updated. S-1020, a page with its route, took about 1h of agent time.
-- Cost of delay: waiting for the epic's input on TH-1580.
+- Forecast 1h15m, raised from `flai forecast`'s 50m (size 25: 5 criteria, 20 touches; it was 38m on the 14 touches declared before). The work spans two sub-projects: two host methods with their test tables, a thread action, a settings page change, the design, the user docs, a regenerated reference, and an issue updated. S-1020, a page with its route, took about 1h of agent time.
+- Cost of delay: no value yet. `flai cod` refuses it: neither S-1040 nor E-0043 has inputs. The operator's input on the epic is asked on TH-1580; the value follows from it by this story's forecast share.

@@ -7,11 +7,11 @@ status: backlog
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:58:44Z
-updated: 2026-12-23T04:25:26Z
+updated: 2026-12-23T06:17:24Z
 transitions: []
 tags: [cli, dashboard]
 topics: [dashboard, agents]
-touches: [flai/internal/hostapi/budget.go, flai/internal/hostapi/budget_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/budget_thread.go, flai/internal/serve/budget_thread_test.go, flai/internal/serve/budget.go, flai/internal/serve/budget_test.go, flaiover/src/lib/components/BudgetBanner.svelte, flaiover/src/lib/components/BudgetBanner.svelte.test.ts, docs/operators/index.md, docs/users/flai-reference.md, design/issues/I-0483-a-budget-or-login-hold-is-cleared-early-only-in-a-shell-with-flai-serve-budget.md, design/issues/summary.md]
+touches: [flai/internal/hostapi/budget.go, flai/internal/hostapi/budget_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/budget_thread.go, flai/internal/serve/budget_thread_test.go, flai/internal/serve/budget.go, flai/internal/serve/budget_test.go, flai/internal/serve/start_test.go, flai/internal/serve/plan_test.go, flai/cmd/serve_budget.go, flaiover/src/lib/components/BudgetBanner.svelte, flaiover/src/lib/components/BudgetBanner.svelte.test.ts, docs/operators/index.md, docs/users/flai-reference.md, docs/users/flaiover.md, docs/users/flai.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/system/strategic-agents.md, design/issues/I-0483-a-budget-or-login-hold-is-cleared-early-only-in-a-shell-with-flai-serve-budget.md, design/issues/summary.md]
 after: [S-1031, S-1032]
 agent:
   harness: claude-code
@@ -23,22 +23,32 @@ usage:
   seconds: 0
   models: []
   strategic:
-    - kind: orchestrator
-      seconds: 7
+    - kind: planner
+      seconds: 765
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 3
-          output: 18
-          cache_read: 115390
-          cache_write: 17901
-          cost: 0.0499
+          input: 88
+          output: 23275
+          cache_read: 4421133
+          cache_write: 119069
+          cost: 2.3026
+    - kind: orchestrator
+      seconds: 70
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 31
+          output: 200
+          cache_read: 993463
+          cache_write: 136312
+          cost: 0.4236
 forecast:
   duration: 1h
-  delivery: 2026-12-25T18:04:00Z
-  basis: "Raised from flai forecast's 38m: a host method, a thread action, a banner button, docs, and an issue closed, as S-1020's page with its route took about 1h."
-  by: system-flow
-  at: 2026-12-23T04:12:28Z
+  delivery: 2026-12-25T16:23:00Z
+  basis: "Raised from flai forecast's 54m (size 27): a host method, a thread action, a banner button, and an issue closed, as S-1020's page with its route took about 1h; the eight docs and tests added quote one message, so they add little."
+  by: planner-S-1039
+  at: 2026-12-23T06:17:24Z
 finalized:
   by: alex
   at: 2026-12-23T04:25:26Z
@@ -69,23 +79,37 @@ One of the epic's proposed story 5, one story per new method.
 
 ### Planning
 
+Revisited by planner-S-1039 on 2026-12-23. It checked the plan against ADR-0402 and the inventory rows S-1030's branch assigns to this story (TH-1582 group 3): A27 (the clear part), B82, B83, and C55.
+
 Touches, where each came from:
 
 | Touch | Source |
 |-------|--------|
-| `flai/internal/hostapi/budget.go`, `budget_test.go` (new), `writes_methods.go`, `contract_test.go` | Criterion 1. Layout: a write spec's `build` runs a flai command, and `writeMethods` merges the spec lists. D-0612 names `contract_test.go` for a new method. |
-| `flai/internal/serve/budget_thread.go`, `budget.go`, and their tests | Criterion 2. Layout: the hold's thread and `BudgetClearCommand`. |
-| `flaiover/src/lib/components/BudgetBanner.svelte` and its test | Criterion 3. The button posts through S-1032's `/api/actions` route, so no route of its own is needed. |
-| `docs/operators/index.md`, `docs/users/flai-reference.md`, the I-0483 file, `design/issues/summary.md` | Criterion 5. |
+| `flai/internal/hostapi/budget.go`, `budget_test.go` (new), `writes_methods.go`, `contract_test.go` | Declared. Criterion 1. Layout: a write spec's `build` runs a flai command, and `writeMethods` merges the spec lists. D-0612 names `contract_test.go` for a new method. |
+| `flai/internal/serve/budget_thread.go`, `budget.go`, and their tests | Declared. Criterion 2. Rows A27 (`loginThreadText`), B82 (`budgetUnparsed.Error`), and B83 (`budgetHeldWhy`). |
+| `flai/internal/serve/start_test.go`, `plan_test.go` | Layout, added. `flai touches suggest --refs "budget clear"`: both assert `budgetHeldWhy`'s text, which row B83 changes. |
+| `flaiover/src/lib/components/BudgetBanner.svelte` and its test | Declared. Criterion 3, row C55. The button posts through S-1032's `/api/actions` route, so no route of its own is needed. |
+| `docs/users/flaiover.md` | Design, added. It quotes the banner's text, which criterion 3 changes. |
+| `docs/operators/index.md`, the I-0483 file, `design/issues/summary.md` | Declared. Criterion 5. |
+| `docs/users/flai-reference.md`, `flai/cmd/serve_budget.go` | Declared, and added. The reference is generated from the command help (`make flai-reference`), so it names the method only once `flai serve budget clear`'s help does. |
+| `design/system/flai-cli.md` | Design, added. Its `flai hostapi` row lists every method; it also says `budgetUnparsed` names the command. |
+| `design/system/flaiover-dashboard.md` | Design, added. Its § Out of budget describes the banner, and its inventory rows A27, B82, B83, and C55 say no method exists yet. |
+| `design/system/strategic-agents.md`, `docs/users/flai.md` | Design, added. `--refs "budget clear"`: they quote `budgetHeldWhy`'s text, four times and once. |
 
-Not taken: `docs/users/flai.md` (18%) and `design/system/flai-cli.md` (16%), weak co-change for one method. No folder touch.
+Not taken:
+
+- `flai/cmd/serve_harness.go`, which names `BudgetClearCommand`: it warns of a clear in a shell command's output, where the command stays.
+- `flai/internal/guard/hostconfig.go`: the guard keeps refusing `flai serve budget clear` to agents. The host API runs it in flai serve's own process, which the guard does not hold.
+- `flai/internal/serve/notify_test.go`: the clear's `why` from the shell command stays as it is. The method gives its own `why`.
+
+No folder touch.
 
 `after`:
 
-- S-1031: this story reads its action type, for the thread's action.
+- S-1031: this story reads its action type in `flai/internal/actions`, for the thread's action.
 - S-1032: this story reads its `Actions.svelte` and `/api/actions` route, for the banner's button.
 
 Figures:
 
-- Forecast 1h, raised from `flai forecast`'s 38m. The work is a host method, a thread action, a banner button, docs, and an issue closed. S-1020, a page with its route, took about 1h of agent time.
-- Cost of delay: waiting for the epic's input on TH-1580.
+- Forecast 1h, raised from `flai forecast`'s 54m (size 27: 5 criteria, 22 touches). The work is a host method, a thread action, a banner button, and an issue closed. S-1020, a page with its route, took about 1h of agent time. The eight added touches quote one message, so they add little.
+- Cost of delay: none yet. `flai cod` refuses, since neither this story nor E-0043 has inputs. The input is asked for on TH-1580, on the epic.

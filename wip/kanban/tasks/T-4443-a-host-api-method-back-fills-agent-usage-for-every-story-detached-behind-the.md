@@ -1,0 +1,47 @@
+---
+id: T-4443
+type: task
+nature: improvement
+title: A host API method back-fills agent usage for every story, detached, behind the host action S-1030 names
+status: backlog
+parent: S-1044
+owner: alex
+created: 2026-12-23T04:01:29Z
+updated: 2026-12-23T06:51:04Z
+transitions: []
+stream: S-1044
+tags: [cli]
+touches: [flai/internal/hostapi/usage.go, flai/internal/hostapi/usage_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts]
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 11
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 1
+          output: 5
+          cache_read: 59731
+          cache_write: 1222
+          cost: 0.0229
+---
+# T-4443 A host API method back-fills agent usage for every story, detached, behind the host action S-1030 names
+
+## Work
+
+Criterion 1. It waits for nothing in this story; the story waits for S-1031's run record and S-1032.
+
+- Add the spec in a new `usage.go`, merged in `writeMethods` (`flai/internal/hostapi/writes_methods.go`). Its `build` runs `flai serve agent usage --all --write` (`flai/cmd/serve_usage.go`). Give it a `detachTimeout`, as `checks.run` has, so the run continues past the request, and the run record S-1031 adds records its end.
+- Add it to the contract test.
+
+## Done when
+
+- Tests in `usage_test.go` cover a run that records its start and end, and the host action off.
+- `flai test` on the changed paths passes.
+
+## Notes
+
+Drafted by planner-E-0043.

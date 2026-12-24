@@ -7,11 +7,11 @@ status: backlog
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:59:51Z
-updated: 2026-12-23T04:25:30Z
+updated: 2026-12-23T06:38:11Z
 transitions: []
 tags: [cli, dashboard]
 topics: [dashboard, orchestration]
-touches: [flai/internal/hostapi/notify.go, flai/internal/hostapi/notify_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/starved.go, flai/internal/serve/starved_test.go, flai/internal/serve/notify.go, flai/internal/serve/notify_test.go, flaiover/src/lib/components/NotifySettings.svelte, flaiover/src/lib/components/NotifySettings.svelte.test.ts, design/components/flaiover/src/lib/components/NotifySettings.examples.json, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts, docs/operators/index.md, docs/operators/settings.md, docs/users/flai-reference.md, docs/users/flaiover.md, design/issues/I-0482-the-reminder-channel-is-set-only-in-a-shell-with-flai-serve-notify.md, design/issues/summary.md]
+touches: [flai/internal/hostapi/notify.go, flai/internal/hostapi/notify_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/settings_test.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/cmd/serve_view.go, flai/cmd/serve_view_test.go, flai/internal/serve/starved.go, flai/internal/serve/starved_test.go, flai/internal/serve/notify.go, flai/internal/serve/notify_test.go, flai/internal/serve/remind.go, flai/internal/serve/remind_test.go, flai/internal/serve/budget.go, flai/internal/serve/budget_test.go, flaiover/src/lib/components/NotifySettings.svelte, flaiover/src/lib/components/NotifySettings.svelte.test.ts, design/components/flaiover/src/lib/components/NotifySettings.examples.json, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, docs/operators/index.md, docs/operators/settings.md, docs/users/flai-reference.md, docs/users/flaiover.md, docs/users/flai.md, design/issues/I-0482-the-reminder-channel-is-set-only-in-a-shell-with-flai-serve-notify.md, design/issues/summary.md, flai/cmd/serve_notify.go, design/system/workflow.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md]
 after: [S-1031, S-1032]
 agent:
   harness: claude-code
@@ -23,22 +23,32 @@ usage:
   seconds: 0
   models: []
   strategic:
-    - kind: orchestrator
-      seconds: 6
+    - kind: planner
+      seconds: 238
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 3
-          output: 25
-          cache_read: 107007
-          cache_write: 14806
-          cost: 0.0456
+          input: 66
+          output: 22229
+          cache_read: 3384683
+          cache_write: 124011
+          cost: 2.1139
+    - kind: orchestrator
+      seconds: 55
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 31
+          output: 198
+          cache_read: 971513
+          cache_write: 131310
+          cost: 0.4138
 forecast:
-  duration: 1h30m
-  delivery: 2026-12-25T19:37:00Z
-  basis: "Raised from flai forecast's 46m: a write and a read, a new settings section with a form, a thread action, docs, and an issue closed."
-  by: system-flow
-  at: 2026-12-23T04:12:31Z
+  duration: 1h45m
+  delivery: 2026-12-25T18:18:00Z
+  basis: "Raised from flai forecast's 1h25m on 38 touches: a new settings section with its own form and examples file, a secret-free read, two sub-projects, and a regenerated reference weigh more than their touch count."
+  by: planner-S-1041
+  at: 2026-12-23T06:38:11Z
 finalized:
   by: alex
   at: 2026-12-23T04:25:30Z
@@ -69,24 +79,35 @@ One of the epic's proposed story 5. A channel's credential, if it has one, stays
 
 ### Planning
 
+Revisited by planner-S-1041. The four tasks and their layers stand.
+
 Touches, where each came from:
 
-| Touch | Source |
-|-------|--------|
-| `flai/internal/hostapi/notify.go`, `notify_test.go` (new), `writes_methods.go`, `contract_test.go` | Criterion 1. Layout: a read spec sits in a spec list with `reads: true`, as `resolve.status` does. D-0612 for `contract_test.go`. |
-| `NotifySettings.svelte`, its test, and its examples file (new), `lib/settingspages.ts` and its test | Criterion 2. Layout: the settings pages are named in `lib/settingspages.ts`. No page shows the channel today. |
-| `flai/internal/serve/starved.go`, `notify.go`, and their tests | Criterion 3. Layout: `starvedText`, and the notify texts near lines 283 and 332. |
-| `docs/operators/index.md`, `docs/users/flai-reference.md`, `docs/users/flaiover.md`, the I-0482 file, `design/issues/summary.md` | Criterion 5. |
-| `docs/operators/settings.md` | Co-change, 10%, and layout: the settings index says where each setting is changed, and the channel gains a page. |
+| Touch | Task | Source |
+|-------|------|--------|
+| `flai/internal/hostapi/notify.go`, `notify_test.go` (new), `writes_methods.go`, `contract_test.go` | T-4431 | Declared. Criterion 1. D-0612 for `contract_test.go`. |
+| `flai/internal/hostapi/settings.go`, `settings_test.go` | T-4431 | Layout: every write of the host configuration is a `settings.*` spec with `hostwide: true` under the `settings` action, such as `settings.check` and `settings.dashboard_hosts`. |
+| `flai/internal/hostapi/writes_test.go`, `guardreads_test.go` | T-4431 | Layout: both list every write method, as S-1040's plan found. |
+| `flai/cmd/serve_view.go`, `serve_view_test.go` | T-4431 | Layout: `hostSettings` builds the `host` block `settings.get` serves, where the read can ride with no new read method. |
+| `flai/internal/serve/starved.go`, `notify.go`, and their tests | T-4432 | Declared. Criterion 3. |
+| `flai/internal/serve/remind.go`, `budget.go`, and their tests | T-4432 | Layout: each warns "set one in a shell on the host with flai serve notify set", the same words criterion 3 removes. |
+| `NotifySettings.svelte`, its test, and its examples file (new), `lib/settingspages.ts` and its test | T-4433 | Declared. Criterion 2. |
+| `flaiover/src/lib/components/SettingsPanel.svelte` and its test | T-4433 | Layout: `SettingsPanel.svelte` draws each section named in `SETTINGS_SECTIONS`, so a new section is drawn there. |
+| `flaiover/src/lib/settings.ts` and its test | T-4433 | Layout: `SETTINGS_KINDS` and `SettingsView` type what `/api/settings` posts and reads. |
+| `docs/operators/index.md`, `docs/operators/settings.md`, `docs/users/flai-reference.md`, `docs/users/flaiover.md`, the I-0482 file, `design/issues/summary.md` | T-4434 | Declared. Criterion 5. |
+| `flai/cmd/serve_notify.go` | T-4434 | Layout: `scripts/flai-reference.sh` generates `flai-reference.md` and the flag index in `settings.md` from the command help. |
+| `docs/users/flai.md` | T-4434 | Co-change, 19%, and design: its host settings table (line 228) names only the command for `notify.url` and `notify.command`. |
+| `design/system/workflow.md` | T-4434 | Design: line 545 says the starved thread names `flai serve notify set`. |
+| `design/system/flai-cli.md`, `design/system/flaiover-dashboard.md` | T-4434 | Co-change, 17% and 12%, and design: they list the host API's settings methods and the settings sections. |
 
-Not taken: `docs/users/flai.md` (18%) and `design/system/flai-cli.md` (17%), weak co-change. No folder touch.
+No folder touch.
 
 `after`:
 
-- S-1031: this story reads its action type, for the thread's action.
-- S-1032: this story reads its `Actions.svelte` and `/api/actions` route, for the section's form.
+- S-1031: this story reads its action type in `flai/internal/actions`, for the starved thread's action.
+- S-1032: this story reads its `Actions.svelte` and `/api/actions` route, for the section's button and outcome, as S-1040 does (TH-1586).
 
 Figures:
 
-- Forecast 1h30m, raised from `flai forecast`'s 46m. Besides the method and the thread, there is a new settings section with a form, which S-1039 and S-1040 do not have.
-- Cost of delay: waiting for the epic's input on TH-1580.
+- Forecast 1h45m, raised from `flai forecast`'s 1h25m on 38 touches. A new settings section with its own form and examples file, a read that must leave out a secret, two sub-projects, and a regenerated reference weigh more than their touch count. The epic planner's 1h30m was set on 19 touches.
+- Cost of delay: no value. `flai cod` refuses it: neither S-1041 nor E-0043 has inputs. The input is asked on the epic in TH-1580, which awaits the operator, so it is not asked again here.
