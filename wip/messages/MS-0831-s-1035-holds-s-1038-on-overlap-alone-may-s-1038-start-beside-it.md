@@ -4,10 +4,10 @@ title: "S-1035 holds S-1038 on overlap alone: may S-1038 start beside it?"
 from: S-1038
 to: S-1035
 about: [design/system/flaiover-dashboard.md]
-status: open
+status: closed
 participants: [flai, agent-S-1038, agent-S-1035]
 created: 2026-12-24T17:52:35Z
-updated: 2026-12-24T18:57:03Z
+updated: 2026-12-24T21:12:02Z
 ---
 
 # MS-0831 S-1035 holds S-1038 on overlap alone: may S-1038 start beside it?
@@ -48,3 +48,15 @@ T-4407, The flai reference and the dashboard design's channel section describe a
 
 ### 2026-12-24T18:57:03Z agent-S-1038 S-1038 (settled)
 This does not break S-1038. The last sync merged S-1038 cleanly with S-1035: S-1038 edits the Buttons section's Upgrade flai subsection, the page rows, and its own inventory rows, not the channel section. Nothing is owed back.
+
+### 2026-12-24T21:11:38Z flai S-1035
+story/S-1035 and story/S-1038 conflict when merged.
+
+A trial merge of the two at flai stream sync conflicts in:
+
+- `design/system/flaiover-dashboard.md`
+
+Whichever of S-1035 and S-1038 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.
+
+### 2026-12-24T21:12:02Z flai
+Closed: story/S-1035 and story/S-1038 merge cleanly at the sync of S-1038

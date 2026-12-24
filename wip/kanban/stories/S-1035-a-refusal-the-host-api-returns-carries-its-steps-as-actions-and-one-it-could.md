@@ -3,11 +3,11 @@ id: S-1035
 type: story
 nature: improvement
 title: A refusal the host API returns carries its steps as actions, and one it could only explain on the host carries the command's own output
-status: review
+status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:54:17Z
-updated: 2026-12-24T19:12:27Z
+updated: 2026-12-24T21:10:51Z
 transitions:
   - to: ready
     at: 2026-12-23T04:26:06Z
@@ -18,6 +18,12 @@ transitions:
   - to: review
     at: 2026-12-24T19:12:27Z
     by: agent-S-1035
+  - to: validate
+    at: 2026-12-24T21:10:41Z
+    by: flai
+  - to: in-progress
+    at: 2026-12-24T21:10:51Z
+    by: flai
 tags: [cli]
 topics: [dashboard, acceptance]
 touches: [flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flai/cmd/accept.go, flai/cmd/accept_test.go, flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, flai/cmd/accept_remote.go, flai/cmd/accept_remote_test.go, flai/cmd/accept_markdown.go, flai/cmd/accept_markdown_test.go, flai/internal/hostapi/writes_items_test.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_describe_test.go, docs/users/flai-reference.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/users/flai.md, flai/cmd/move.go, flai/cmd/move_test.go, flai/cmd/release.go, flai/cmd/release_pending_test.go, flai/cmd/release_moved_test.go, flai/cmd/release_push_action_test.go, flai/cmd/upgrade.go, flai/cmd/upgrade_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/stream.go, flai/cmd/stream_open_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/test.go, flai/cmd/test_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/hostapi/components.go, flai/internal/hostapi/components_test.go, flai/internal/hostapi/images.go, flai/internal/hostapi/images_test.go, flai/internal/hostapi/assistant.go, flai/internal/hostapi/assistant_test.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go, flai/cmd/refusal.go, flai/cmd/refusal_test.go, flai/cmd/root.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_run.go, flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/internal/hostapi/contract_test.go, flai/cmd/accept_refusal.go, flai/internal/actions/refusal_command.go, flai/internal/actions/refusal_settings.go, flai/cmd/hostapi.go]
@@ -130,3 +136,5 @@ Figures:
 
 - Forecast 3h30m, raised from `flai forecast`'s 46m and from the 1h45m it had before the widening. About thirty more refusals in seven commands, the preview, the merge queue, and four host API files, and a task that makes every write return its command's actions. That is about twice the first plan's work.
 - Cost of delay: waiting for the epic's input on TH-1580.
+- 2026-12-24T21:10:41Z: moved to validate: approved by alex at 2026-12-24T21:07:59Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+- 2026-12-24T21:10:51Z: moved to in-progress: state job S-1035-20261224T211050Z on entering validate: the rebase stopped on conflicts in flai/internal/hostapi/contract_test.go: the rebase of story/S-1035 onto main stopped on conflicts in flai/internal/hostapi/contract_test.go, which flai aborted, so the branch is as it was; its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1035.state.log
