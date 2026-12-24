@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 121
-      output: 11451
-      cache_read: 2336301
-      cache_write: 58456
-      cost: 1.0726
+      input: 119
+      output: 11253
+      cache_read: 2336239
+      cache_write: 57250
+      cost: 1.0613
 ---
 # T-4413 HostActionNotice names a host action that is off and offers Turn on through Actions' gate
 

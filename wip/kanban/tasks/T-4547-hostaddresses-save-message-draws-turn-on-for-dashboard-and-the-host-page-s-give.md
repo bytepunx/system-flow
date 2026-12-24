@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 149
-      output: 14041
-      cache_read: 2864785
-      cache_write: 71680
-      cost: 1.3152
+      input: 146
+      output: 13798
+      cache_read: 2864709
+      cache_write: 70201
+      cost: 1.3013
 ---
 # T-4547 HostAddresses' save message draws Turn on for dashboard, and the Host page's give-up messages draw Check again, in place of text that points elsewhere
 

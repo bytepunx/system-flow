@@ -23,7 +23,7 @@ tags: [cli]
 touches: [flai/cmd/root.go, flai/cmd/refusal.go, flai/cmd/refusal_test.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_run.go]
 usage:
   source: log
-  seconds: 1734
+  seconds: 1736
   estimated: true
   priced_by: estimate
   models:
@@ -32,7 +32,7 @@ usage:
       output: 533
       cache_read: 6103019
       cache_write: 119090
-      cost: 2.5588
+      cost: 2.5596
 ---
 # T-4496 Every host API write that runs a flai command returns the actions the command emitted in its refusal's data
 

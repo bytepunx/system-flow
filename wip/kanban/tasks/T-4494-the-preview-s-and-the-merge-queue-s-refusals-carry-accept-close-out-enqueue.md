@@ -22,6 +22,18 @@ stream: S-1035
 tags: [cli]
 touches: [flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/internal/hostapi/contract_test.go]
 after: [T-4496]
+usage:
+  source: log
+  seconds: 2127
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 174
+      output: 791
+      cache_read: 9182008
+      cache_write: 352896
+      cost: 3.9224
 ---
 # T-4494 The preview's and the merge queue's refusals carry Accept, Close out, Enqueue, Deploy, Tick, or Resume in the output accept and queue read
 

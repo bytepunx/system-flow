@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 234
-      output: 22088
-      cache_read: 4506645
-      cache_write: 112761
-      cost: 2.069
+      input: 229
+      output: 21707
+      cache_read: 4506525
+      cache_write: 110434
+      cost: 2.0471
 ---
 # T-4415 The Host page's panels and the Components page draw HostActionNotice in place of flai serve enable
 

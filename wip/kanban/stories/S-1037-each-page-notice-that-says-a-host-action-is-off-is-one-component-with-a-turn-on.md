@@ -3,11 +3,11 @@ id: S-1037
 type: story
 nature: improvement
 title: Each page notice that says a host action is off is one component with a Turn on button, in place of flai serve enable to type
-status: review
+status: validate
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:56:08Z
-updated: 2026-12-24T17:50:45Z
+updated: 2026-12-24T17:54:21Z
 transitions:
   - to: ready
     at: 2026-12-23T04:26:10Z
@@ -24,6 +24,9 @@ transitions:
   - to: review
     at: 2026-12-24T17:50:29Z
     by: agent-S-1037
+  - to: validate
+    at: 2026-12-24T17:54:21Z
+    by: flai
 blocked:
   - from: 2026-12-24T17:50:40Z
     until: 2026-12-24T17:50:45Z
@@ -39,42 +42,42 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 3987
+  seconds: 4010
   priced_by: harness
   turns:
     - day: 2026-12-24
       ceremony: 6
-      work: 125
+      work: 129
   subagents:
     - type: general-purpose
       runs: 6
       calls: 258
-      cost: 10.2602
+      cost: 10.1519
       last: 2026-12-24T17:36:59Z
   models:
     - model: claude-opus-5-5
-      input: 2547
-      output: 240252
-      cache_read: 49019083
-      cache_write: 1226504
-      cost: 22.5041
+      input: 2557
+      output: 242191
+      cache_read: 50281647
+      cache_write: 1232171
+      cost: 22.8408
   strategic:
     - kind: orchestrator
-      seconds: 136
+      seconds: 283
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 32
-          output: 191
-          cache_read: 1096827
-          cache_write: 139645
-          cost: 0.4691
+          input: 54
+          output: 305
+          cache_read: 2053671
+          cache_write: 216664
+          cost: 0.8624
         - model: claude-sonnet-5-6
-          input: 16
-          output: 76
-          cache_read: 575978
-          cache_write: 142023
-          cost: 0.3624
+          input: 32
+          output: 174
+          cache_read: 1202780
+          cache_write: 280630
+          cost: 0.7536
 forecast:
   duration: 1h30m
   delivery: 2026-12-24T20:28:00Z
@@ -140,3 +143,4 @@ Figures:
 - Forecast 1h30m, raised from `flai forecast`'s 1h2m and from the 1h15m it had before the widening. The work is one component and eleven hard-coded notices, each with a test to change, plus two buttons in `HostAgentNotice.svelte`.
 - Cost of delay: waiting for the epic's input on TH-1580.
 - 2026-12-24T17:29:23Z: moved to in-progress: Criterion 2 must be met correctly - add the missing button/action link and do not simply change the text.
+- 2026-12-24T17:54:21Z: moved to validate: approved by orchestrator at 2026-12-24T17:53:43Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

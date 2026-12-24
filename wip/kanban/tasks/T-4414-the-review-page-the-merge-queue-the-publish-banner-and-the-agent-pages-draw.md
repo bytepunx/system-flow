@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 659
-      output: 62162
-      cache_read: 12682976
-      cache_write: 317340
-      cost: 5.8226
+      input: 645
+      output: 61088
+      cache_read: 12682640
+      cache_write: 310793
+      cost: 5.7612
 ---
 # T-4414 The review page, the merge queue, the publish banner, and the agent pages draw HostActionNotice in place of flai serve enable
 

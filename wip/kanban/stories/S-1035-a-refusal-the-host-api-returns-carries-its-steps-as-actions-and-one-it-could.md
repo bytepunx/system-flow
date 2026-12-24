@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:54:17Z
-updated: 2026-12-24T17:52:15Z
+updated: 2026-12-24T17:52:54Z
 transitions:
   - to: ready
     at: 2026-12-23T04:26:06Z
@@ -17,7 +17,7 @@ transitions:
     by: agent-S-1035
 tags: [cli]
 topics: [dashboard, acceptance]
-touches: [flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flai/cmd/accept.go, flai/cmd/accept_test.go, flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, flai/cmd/accept_remote.go, flai/cmd/accept_remote_test.go, flai/cmd/accept_markdown.go, flai/cmd/accept_markdown_test.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_items_test.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_describe_test.go, docs/users/flai-reference.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/users/flai.md, flai/cmd/move.go, flai/cmd/move_test.go, flai/cmd/release.go, flai/cmd/release_pending_test.go, flai/cmd/release_moved_test.go, flai/cmd/release_push_action_test.go, flai/cmd/upgrade.go, flai/cmd/upgrade_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/stream.go, flai/cmd/stream_open_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/test.go, flai/cmd/test_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/hostapi/components.go, flai/internal/hostapi/components_test.go, flai/internal/hostapi/images.go, flai/internal/hostapi/images_test.go, flai/internal/hostapi/assistant.go, flai/internal/hostapi/assistant_test.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go, flai/cmd/refusal.go, flai/cmd/refusal_test.go, flai/cmd/root.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_run.go, flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/internal/hostapi/contract_test.go]
+touches: [flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flai/cmd/accept.go, flai/cmd/accept_test.go, flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, flai/cmd/accept_remote.go, flai/cmd/accept_remote_test.go, flai/cmd/accept_markdown.go, flai/cmd/accept_markdown_test.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_items_test.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_describe_test.go, docs/users/flai-reference.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/users/flai.md, flai/cmd/move.go, flai/cmd/move_test.go, flai/cmd/release.go, flai/cmd/release_pending_test.go, flai/cmd/release_moved_test.go, flai/cmd/release_push_action_test.go, flai/cmd/upgrade.go, flai/cmd/upgrade_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/stream.go, flai/cmd/stream_open_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/cmd/test.go, flai/cmd/test_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/hostapi/components.go, flai/internal/hostapi/components_test.go, flai/internal/hostapi/images.go, flai/internal/hostapi/images_test.go, flai/internal/hostapi/assistant.go, flai/internal/hostapi/assistant_test.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go, flai/cmd/refusal.go, flai/cmd/refusal_test.go, flai/cmd/root.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/writes_run.go, flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/internal/hostapi/contract_test.go, flai/cmd/accept_refusal.go]
 after: [S-1031]
 agent:
   harness: claude-code
@@ -26,26 +26,26 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1963
+  seconds: 5027
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-24
-      ceremony: 1
-      work: 37
+      ceremony: 3
+      work: 69
   subagents:
     - type: general-purpose
-      runs: 1
-      calls: 31
-      cost: 1.0446
-      last: 2026-12-24T16:32:43Z
+      runs: 5
+      calls: 212
+      cost: 8.8798
+      last: 2026-12-24T17:17:46Z
   models:
     - model: claude-opus-5-5
-      input: 148
-      output: 911
-      cache_read: 11981324
-      cache_write: 428416
-      cost: 5.1034
+      input: 598
+      output: 3225
+      cache_read: 34702558
+      cache_write: 1322307
+      cost: 14.8197
   strategic:
     - kind: orchestrator
       seconds: 46

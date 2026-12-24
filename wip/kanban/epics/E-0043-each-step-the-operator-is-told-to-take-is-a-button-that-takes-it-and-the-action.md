@@ -19,7 +19,7 @@ topics: [dashboard]
 touches: [flaiover/src, flai/internal/hostapi, flai/internal/serve, flai/cmd, design/adrs, design/system/flaiover-dashboard.md, docs/operators/index.md]
 usage:
   source: sum
-  seconds: 28963
+  seconds: 32050
   estimated: true
   priced_by: estimate
   turns:
@@ -28,9 +28,9 @@ usage:
       hand_edits: 1
       work: 53
     - day: 2026-12-24
-      ceremony: 29
+      ceremony: 31
       hand_edits: 1
-      work: 559
+      work: 595
   subagents:
     - type: explorer
       runs: 7
@@ -43,9 +43,9 @@ usage:
       cost: 12.2863
       last: 2026-12-24T05:43:12Z
     - type: general-purpose
-      runs: 27
-      calls: 1191
-      cost: 61.0048
+      runs: 31
+      calls: 1372
+      cost: 68.7317
       last: 2026-12-24T17:36:59Z
   models:
     - model: claude-haiku-5-5
@@ -55,11 +55,11 @@ usage:
       cache_write: 1070933
       cost: 1.2828
     - model: claude-opus-5-5
-      input: 16367
-      output: 1128538
-      cache_read: 272887349
-      cache_write: 9934987
-      cost: 136.6311
+      input: 16827
+      output: 1132791
+      cache_read: 296871147
+      cache_write: 10834545
+      cost: 146.6841
   strategic:
     - kind: planner
       seconds: 13372
@@ -78,21 +78,21 @@ usage:
           cache_write: 2840010
           cost: 69.0075
     - kind: orchestrator
-      seconds: 3050
+      seconds: 3197
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 875
-          output: 6182
-          cache_read: 29520044
-          cache_write: 3657558
-          cost: 12.5175
+          input: 897
+          output: 6296
+          cache_read: 30476888
+          cache_write: 3734577
+          cost: 12.9108
         - model: claude-sonnet-5-6
-          input: 132
-          output: 655
-          cache_read: 5493238
-          cache_write: 888551
-          cost: 3.8224
+          input: 148
+          output: 753
+          cache_read: 6120040
+          cache_write: 1027158
+          cost: 4.2136
 ---
 # E-0043 Each step the operator is told to take is a button that takes it, and the action it starts shows while it runs
 

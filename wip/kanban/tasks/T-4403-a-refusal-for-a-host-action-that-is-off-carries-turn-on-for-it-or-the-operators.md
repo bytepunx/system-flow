@@ -3,11 +3,11 @@ id: T-4403
 type: task
 nature: improvement
 title: A refusal for a host action that is off carries Turn on for it, or the operators guide's reason for a shell-only one
-status: in-progress
+status: done
 parent: S-1035
 owner: alex
 created: 2026-12-23T03:54:23Z
-updated: 2026-12-24T17:16:45Z
+updated: 2026-12-24T17:53:54Z
 transitions:
   - to: ready
     at: 2026-12-24T17:16:45Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-24T17:16:45Z
     by: agent-S-1035
+  - to: done
+    at: 2026-12-24T17:53:54Z
+    by: agent-S-1035
 stream: S-1035
 tags: [cli]
 touches: [flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go]
 after: [T-4496]
+usage:
+  source: log
+  seconds: 2129
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 54
+      output: 231
+      cache_read: 1609682
+      cache_write: 191880
+      cost: 0.7411
 ---
 # T-4403 A refusal for a host action that is off carries Turn on for it, or the operators guide's reason for a shell-only one
 

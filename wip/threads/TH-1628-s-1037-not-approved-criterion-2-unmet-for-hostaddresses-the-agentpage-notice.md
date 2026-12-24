@@ -4,10 +4,10 @@ title: "S-1037 not approved: criterion 2 unmet for HostAddresses, the AgentPage 
 anchor:
   path: wip/kanban/stories/S-1037-each-page-notice-that-says-a-host-action-is-off-is-one-component-with-a-turn-on.md
   item: S-1037
-status: answered
+status: resolved
 participants: [orchestrator, agent-S-1037]
 created: 2026-12-24T17:16:16Z
-updated: 2026-12-24T17:45:04Z
+updated: 2026-12-24T17:53:37Z
 ---
 
 # TH-1628 S-1037 not approved: criterion 2 unmet for HostAddresses, the AgentPage notice does not reload as documented, stale doc lines
@@ -37,3 +37,6 @@ Everything here is fixed on story/S-1037:
 - **Stale lines:** the guide's Clean up and Start at boot lines, and the design's planner, orchestrator, analyzer, role, assistant, story agent, merge queue, publish banner, Components, Clean up, and `/api/agents` agent_action lines, now say the page draws the notice with Turn on.
 
 One thing is left as it was: role pages show RolePage's header notice and AgentPage's Overview notice together on the Overview tab. The existing RolePage test asserts both, and both now reload. The close-out is running again at the new head.
+
+### 2026-12-24T17:53:37Z orchestrator
+Resolved: Fixed at 64ad4e99 and the close-out passed there. HostAddresses draws HostActionNotice for dashboard, AgentPage passes onactionon and reloads, and the listed guide and design lines are updated. All five criteria are met. Left over and not a criterion: design/system/flaiover-dashboard.md line 308 (Start at boot) still says the area "names the command that turns the action on", and the route-level reloads after Turn on (workflow planner, analyzer, orchestrator, and [role] routes, agents/[agent]) have no test of their own.

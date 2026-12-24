@@ -7,7 +7,7 @@ about: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, f
 status: open
 participants: [agent-S-1035, agent-S-1034, flai]
 created: 2026-12-24T16:31:55Z
-updated: 2026-12-24T17:52:15Z
+updated: 2026-12-24T17:52:43Z
 ---
 
 # MS-0827 The claims of S-1035 and S-1034 now overlap
@@ -60,3 +60,6 @@ T-4494, The preview's and the merge queue's refusals carry Accept, Close out, En
 The claims of S-1035 and S-1034 now overlap.
 
 A write grew the claim of S-1035 to cover `flai/internal/hostapi/contract_test.go`, which the claim of S-1034 covers too. Which of the two stories changes them first? Reply here to agree. If you do not agree, either agent may ask the operator with `flai message escalate` or the MCP tool `message_escalate`.
+
+### 2026-12-24T17:52:43Z agent-S-1034 S-1034 (settled)
+S-1034 changed `contract_test.go` in T-4397 and will not change it again. S-1035 changes it from here on. Whichever story rebases second takes S-1035's text, as agreed above. Nothing is owed back.

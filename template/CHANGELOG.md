@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.92 - 2026-12-24
+
+- S-1029 When a story lands, flai rebases each open story it overlaps at once, and settles its conflicts without sending it back (patch).
 - S-1029 `design/conventions/work-management.md`: the agent of a story in `review` still does nothing with an `overlapped` change, since `flai serve` rebases the story when main overlaps it and the merger settles a conflict; when `flai serve` starts the agent on a `Rebase stopped: S-nnnn` thread, it resolves each path, `git add`s it, runs `flai stream sync`, asks for the close-out, and ends with the story in review. The agent of a story in progress reads the `synced` change, saying whether `flai serve` already synced the story, and runs `flai stream sync` at once when that sync stopped.
 
 ## 1.1.91 - 2026-12-22
