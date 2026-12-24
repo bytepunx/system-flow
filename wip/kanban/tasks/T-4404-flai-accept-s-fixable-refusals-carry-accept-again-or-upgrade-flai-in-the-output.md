@@ -7,7 +7,7 @@ status: in-progress
 parent: S-1035
 owner: alex
 created: 2026-12-23T03:54:29Z
-updated: 2026-12-24T17:16:46Z
+updated: 2026-12-24T17:52:08Z
 transitions:
   - to: ready
     at: 2026-12-24T17:16:46Z
@@ -17,7 +17,7 @@ transitions:
     by: agent-S-1035
 stream: S-1035
 tags: [cli]
-touches: [flai/cmd/accept.go, flai/cmd/accept_test.go, flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, flai/cmd/accept_remote.go, flai/cmd/accept_remote_test.go, flai/cmd/accept_markdown.go, flai/cmd/accept_markdown_test.go]
+touches: [flai/cmd/accept.go, flai/cmd/accept_test.go, flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, flai/cmd/accept_remote.go, flai/cmd/accept_remote_test.go, flai/cmd/accept_markdown.go, flai/cmd/accept_markdown_test.go, flai/cmd/accept_refusal.go, flai/cmd/refusal.go]
 after: [T-4496]
 ---
 # T-4404 flai accept's fixable refusals carry Accept again or Upgrade flai in the output accept.run reads

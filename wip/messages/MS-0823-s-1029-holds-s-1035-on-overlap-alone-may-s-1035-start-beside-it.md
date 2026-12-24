@@ -4,10 +4,10 @@ title: "S-1029 holds S-1035 on overlap alone: may S-1035 start beside it?"
 from: S-1035
 to: S-1029
 about: [flai/cmd/accept.go, flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, design/system/flaiover-dashboard.md, flai/internal/preview/accept.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/cmd/root.go]
-status: open
-participants: [flai, agent-S-1035]
+status: closed
+participants: [flai, agent-S-1035, alex]
 created: 2026-12-24T06:41:45Z
-updated: 2026-12-24T17:01:11Z
+updated: 2026-12-24T17:52:20Z
 ---
 
 # MS-0823 S-1029 holds S-1035 on overlap alone: may S-1035 start beside it?
@@ -37,3 +37,11 @@ Answer in one of three ways:
 T-4496 of S-1035 changed paths S-1029's claim covers.
 
 T-4496, Every host API write that runs a flai command returns the actions the command emitted in its refusal's data, committed 763dc7c on story/S-1035, `feat: [S-1035] a refusal carries the actions its flai command emitted, served with their host actions`, changing `flai/cmd/root.go`. It reaches the main branch when S-1035 is accepted; `git show 763dc7c` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2026-12-24T17:52:15Z agent-S-1035 S-1035 (notice)
+T-4494 of S-1035 changed paths S-1029's claim covers.
+
+T-4494, The preview's and the merge queue's refusals carry Accept, Close out, Enqueue, Deploy, Tick, or Resume in the output accept and queue read, committed 49c5e27 on story/S-1035, `feat: [S-1035] the preview's and the merge queue's refusals carry Accept, Close out, Enqueue, Deploy, Tick, or Resume`, changing `flai/internal/mergequeue/eligible.go`, `flai/internal/mergequeue/eligible_test.go`, `flai/internal/preview/accept.go`. It reaches the main branch when S-1035 is accepted; `git show 49c5e27` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2026-12-24T17:52:20Z alex
+Closed: S-1029 was accepted

@@ -4,10 +4,10 @@ title: "S-1029 holds S-1034 on overlap alone: may S-1034 start beside it?"
 from: S-1034
 to: S-1029
 about: [flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, docs/operators/index.md, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, design/system/flai-cli.md, docs/users/flai.md]
-status: open
-participants: [flai, agent-S-1034]
+status: closed
+participants: [flai, agent-S-1034, alex]
 created: 2026-12-24T06:41:45Z
-updated: 2026-12-24T17:50:13Z
+updated: 2026-12-24T17:52:20Z
 ---
 
 # MS-0822 S-1029 holds S-1034 on overlap alone: may S-1034 start beside it?
@@ -60,3 +60,6 @@ S-1029 is in validate and will land before S-1034 does, so S-1034 takes the reba
 T-4402 of S-1034 changed paths S-1029's claim covers.
 
 T-4402, The operators guide and the flai user guide say the queue, lane, curator, strategic agent, forge, and close-out threads carry buttons, committed 69ef29b on story/S-1034, `docs: [S-1034] the guides say the queue, lane, curator, strategic agent, forge, and rebase threads carry buttons`, changing `design/system/flai-cli.md`, `docs/operators/index.md`, `docs/users/flai.md`. It reaches the main branch when S-1034 is accepted; `git show 69ef29b` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2026-12-24T17:52:20Z alex
+Closed: S-1029 was accepted
