@@ -4,10 +4,10 @@ title: "S-1034 holds S-1042 on overlap alone: may S-1042 start beside it?"
 from: S-1042
 to: S-1034
 about: [flai/internal/hostapi/contract_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go]
-status: open
-participants: [flai, agent-S-1034]
+status: closed
+participants: [flai, agent-S-1034, alex]
 created: 2026-12-24T17:52:35Z
-updated: 2026-12-24T17:53:02Z
+updated: 2026-12-24T21:10:16Z
 shares:
   - holder: S-1034
     held: S-1042
@@ -44,3 +44,6 @@ S-1034 shares `flai/internal/hostapi/contract_test.go`, `flai/internal/serve/for
 > S-1034 is finished with these paths and only a rebase will touch them: its changes are committed and it is closing out. S-1042 changes them from here on. In forge.go, S-1034 left `skip`'s "push one story with flai forge push" words for S-1042 to replace with its button. ForgeState.Actions and the merged-PR Accept entry are S-1034's: keep them. If S-1042 lands second, its rebase keeps S-1034's constructors in action.go and its needs entries in contract_test.go.
 
 The overlap between the two on them no longer holds (ADR-0134).
+
+### 2026-12-24T21:10:16Z alex
+Closed: S-1034 was accepted

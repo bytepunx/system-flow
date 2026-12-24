@@ -4,10 +4,10 @@ title: "S-1034 holds S-1041 on overlap alone: may S-1041 start beside it?"
 from: S-1041
 to: S-1034
 about: [flai/internal/hostapi/contract_test.go, docs/operators/index.md]
-status: open
-participants: [flai, agent-S-1034]
+status: closed
+participants: [flai, agent-S-1034, alex]
 created: 2026-12-24T17:52:35Z
-updated: 2026-12-24T17:53:00Z
+updated: 2026-12-24T21:10:16Z
 shares:
   - holder: S-1034
     held: S-1041
@@ -44,3 +44,6 @@ S-1034 shares `flai/internal/hostapi/contract_test.go`, `docs/operators/index.md
 > S-1034 is finished with these paths and only a rebase will touch them: its changes are committed and it is closing out. S-1041 changes them from here on. If S-1041 lands second, its rebase keeps S-1034's needs entries in contract_test.go and its new operators-guide section.
 
 The overlap between the two on them no longer holds (ADR-0134).
+
+### 2026-12-24T21:10:16Z alex
+Closed: S-1034 was accepted

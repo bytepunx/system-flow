@@ -3,11 +3,11 @@ id: S-1034
 type: story
 nature: improvement
 title: Threads flai writes about the merge queue, the lane, curation, strategic agents, the forge, and close-outs carry their steps as actions in place of commands to type
-status: review
+status: done
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:53:22Z
-updated: 2026-12-24T18:38:25Z
+updated: 2026-12-24T21:10:16Z
 transitions:
   - to: ready
     at: 2026-12-23T04:26:05Z
@@ -18,6 +18,12 @@ transitions:
   - to: review
     at: 2026-12-24T18:38:25Z
     by: agent-S-1034
+  - to: validate
+    at: 2026-12-24T21:09:37Z
+    by: flai
+  - to: done
+    at: 2026-12-24T21:10:16Z
+    by: alex
 tags: [cli]
 topics: [dashboard, workflow]
 touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/serve/lane_test.go, flai/internal/serve/curate.go, flai/internal/serve/curate_test.go, flai/internal/serve/role.go, flai/internal/serve/role_test.go, flai/internal/serve/plan.go, flai/internal/serve/plan_test.go, flai/internal/serve/analyze.go, flai/internal/serve/analyze_test.go, flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, flai/internal/mergequeue/bisect.go, flai/internal/mergequeue/bisect_test.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/orchestrate_hold_test.go, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/cmd/analyze_test.go, flai/cmd/assistant_test.go, flai/cmd/curate_test.go, flai/cmd/plan_test.go, flai/cmd/role_test.go, flai/internal/serve/assistanthost_test.go, flai/internal/mergequeue/preflight.go, flai/internal/mergequeue/preflight_test.go, flai/internal/forge/pullrequest.go, flai/internal/forge/pullrequest_test.go, design/issues/I-0538-flai-check-finds-narrative-state-outside-the-story-at-close-out.md, design/issues/summary.md]
@@ -126,3 +132,4 @@ Figures:
 
 - Forecast 2h, raised from `flai forecast`'s 1h4m and from the 1h30m it had before the widening. There are writers in ten files, plus eight texts in five more files. Each text is split between the operator's words and the agent's, with a test for each.
 - Cost of delay: waiting for the epic's input on TH-1580.
+- 2026-12-24T21:09:37Z: moved to validate: approved by alex at 2026-12-24T21:07:44Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
