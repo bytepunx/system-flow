@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/release"
@@ -29,8 +30,9 @@ type upgradeLab struct {
 	auto     map[string]bool
 	refuse   error // what the host answers an ask with
 	writes   int
-	asked    []string // the releases the host was asked for
-	threads  []string // root: title, then text, of each thread opened
+	asked    []string           // the releases the host was asked for
+	threads  []string           // root: title, then text, of each thread opened
+	acts     [][]actions.Action // the actions each thread opened carries
 	journal  []hostapi.Entry
 	logs     syncBuffer
 	underNo  bool // flai serve runs under no host
@@ -63,8 +65,9 @@ func (lab *upgradeLab) restart() {
 		},
 		auto:    func(root string) bool { return lab.auto[root] },
 		writing: func() int { return lab.writes },
-		tell: func(e Entry, title, text string) (string, error) {
+		tell: func(e Entry, title, text string, acts []actions.Action) (string, error) {
 			lab.threads = append(lab.threads, e.Root+": "+title+"\n"+text)
+			lab.acts = append(lab.acts, acts)
 			return "TH-0001", nil
 		},
 		journal: func(e hostapi.Entry) { lab.journal = append(lab.journal, e) },
@@ -135,6 +138,29 @@ func (lab *upgradeLab) threadState(repo *workitem.Repo, id string) (bool, thread
 	}
 	entries := th.Entries()
 	return th.Open(), entries[len(entries)-1]
+}
+
+// upgradeActWants fails t unless acts, a thread's actions, hold Upgrade
+// flai to version alone: host.upgrade with the bare version, asked first,
+// and followed through the Host page's upgrade watch (ADR-0402).
+func upgradeActWants(t *testing.T, acts []actions.Action, version string) {
+	t.Helper()
+	if len(acts) != 1 {
+		t.Fatalf("the thread carries %d actions, want Upgrade flai alone: %+v", len(acts), acts)
+	}
+	a := acts[0]
+	if a.Method != "host.upgrade" || a.Params["version"] != version || len(a.Params) != 1 || a.Label != "Upgrade flai" || a.Follow.Kind != actions.FollowUpgrade || !strings.Contains(a.Confirm, version) {
+		t.Errorf("the thread's action is %+v, want host.upgrade to %s, labelled Upgrade flai, asked first and followed as an upgrade", a, version)
+	}
+}
+
+// upgradeActNoCommand fails t when text, a thread's words, tells the
+// operator to type the upgrade, which its button does (ADR-0402 § 3).
+func upgradeActNoCommand(t *testing.T, text string) {
+	t.Helper()
+	if strings.Contains(text, "flai host upgrade") || !strings.Contains(text, "**Upgrade flai**") {
+		t.Errorf("the thread names a command to upgrade with, or not its button:\n%s", text)
+	}
 }
 
 // publishing has flai serve look at the published releases before it opens
@@ -293,9 +319,11 @@ func TestARefusedUpgradeIsAskedAgainEveryQuarterHourAndToldAfterAnHour(t *testin
 	if len(lab.asked) != 5 {
 		t.Errorf("asked %d times in the hour, want at the start and every 15 minutes: %v", len(lab.asked), lab.asked)
 	}
-	if len(lab.threads) != 1 || !strings.Contains(lab.threads[0], "no signature that verifies") || !strings.Contains(lab.threads[0], "flai host upgrade --version 1.49.0") {
+	if len(lab.threads) != 1 || !strings.Contains(lab.threads[0], "no signature that verifies") {
 		t.Fatalf("an hour on, the operator is told the last refusal: %v", lab.threads)
 	}
+	upgradeActNoCommand(t, lab.threads[0])
+	upgradeActWants(t, lab.acts[0], "1.49.0")
 	for range 30 {
 		lab.after(time.Minute)
 		lab.look("harbour")
@@ -306,7 +334,9 @@ func TestARefusedUpgradeIsAskedAgainEveryQuarterHourAndToldAfterAnHour(t *testin
 }
 
 // ADR-0158: with auto-upgrade off, the operator is asked on one thread per
-// project and release, naming both versions and both ways to catch up; no
+// project and release, naming both versions and both ways to catch up, the
+// button Upgrade flai it carries and, in a shell, auto-upgrade (ADR-0402 §
+// 4); no
 // later look opens it again, nor does a restart of flai serve, which reads
 // the record; a newer release opens a new one.
 func TestWithAutoUpgradeOffTheOperatorIsAskedOncePerRelease(t *testing.T) {
@@ -320,11 +350,13 @@ func TestWithAutoUpgradeOffTheOperatorIsAskedOncePerRelease(t *testing.T) {
 		t.Fatalf("threads: %v", lab.threads)
 	}
 	th := lab.threads[0]
-	for _, want := range []string{"harbour: ", "1.48.0", "1.49.0", "flai host upgrade --version 1.49.0", "flai serve enable auto-upgrade"} {
+	for _, want := range []string{"harbour: ", "1.48.0", "1.49.0", "**Upgrade flai**", "flai serve enable auto-upgrade", "in a shell"} {
 		if !strings.Contains(th, want) {
 			t.Errorf("the thread says %q:\n%s", want, th)
 		}
 	}
+	upgradeActNoCommand(t, th)
+	upgradeActWants(t, lab.acts[0], "1.49.0")
 	for range 3 {
 		lab.after(time.Minute)
 		lab.look("harbour")
@@ -339,8 +371,9 @@ func TestWithAutoUpgradeOffTheOperatorIsAskedOncePerRelease(t *testing.T) {
 	lab.after(time.Minute)
 	lab.look("harbour")
 	if len(lab.threads) != 2 || !strings.Contains(lab.threads[1], "1.50.0") {
-		t.Errorf("a newer release asks again: %v", lab.threads)
+		t.Fatalf("a newer release asks again: %v", lab.threads)
 	}
+	upgradeActWants(t, lab.acts[1], "1.50.0")
 	if asks, err := lab.dir.upgradeAsks(); err != nil || asks["harbour"] != "1.50.0" {
 		t.Errorf("the record holds the release asked about: %v %v", asks, err)
 	}
@@ -356,8 +389,9 @@ func TestOutsideAHostTheOperatorIsAskedInstead(t *testing.T) {
 	lab.newest["harbour"] = "1.49.0"
 	lab.look("harbour")
 	if len(lab.threads) != 1 || !strings.Contains(lab.threads[0], "outside flai host") || strings.Contains(lab.threads[0], "flai serve enable auto-upgrade") {
-		t.Errorf("the operator is asked, told why: %v", lab.threads)
+		t.Fatalf("the operator is asked, told why: %v", lab.threads)
 	}
+	upgradeActWants(t, lab.acts[0], "1.49.0")
 }
 
 // ADR-0158: a development build is never behind, as FlaiOutdated holds, so
@@ -400,9 +434,10 @@ func TestTheUpgradeThreadWaitsForTheReleaseToBePublished(t *testing.T) {
 	lab.public["1.49.0"] = true
 	lab.after(time.Minute)
 	lab.look("harbour")
-	if len(lab.threads) != 1 || !strings.Contains(lab.threads[0], "flai host upgrade --version 1.49.0") {
+	if len(lab.threads) != 1 || !strings.Contains(lab.threads[0], "**Upgrade flai** installs flai 1.49.0") {
 		t.Fatalf("once published, the next look asks: %v", lab.threads)
 	}
+	upgradeActWants(t, lab.acts[0], "1.49.0")
 	if asks, err := lab.dir.upgradeAsks(); err != nil || asks["harbour"] != "1.49.0" {
 		t.Errorf("the record holds the release asked about: %v %v", asks, err)
 	}
@@ -776,6 +811,35 @@ func TestTheUpgradeThreadIsResolvedOnceItsReleaseIsInstalled(t *testing.T) {
 	}
 	if n := strings.Count(lab.logs.String(), `msg="flai upgrade thread resolved"`); n != 3 {
 		t.Errorf("resolved %d threads in all, want the two on the first start and the one on the second:\n%s", n, lab.logs.String())
+	}
+}
+
+// ADR-0402 § 2: the upgrade thread flai serve opens on the project's
+// system-flow.yaml carries Upgrade flai for the newest release, read back
+// from the thread as the dashboard reads it, beside words that name the
+// button and keep auto-upgrade's command, a shell step, as words.
+func TestTheUpgradeThreadCarriesUpgradeFlai(t *testing.T) {
+	lab := newUpgradeLab(t)
+	root, repo := lab.project()
+	lab.upgrader.tell = upgradeThread(lab.upgrader.now)
+	lab.newest[root] = "1.49.0"
+	lab.look(root)
+	all, err := threads.For(repo, manifest.File)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all) != 1 {
+		t.Fatalf("%d threads on system-flow.yaml, want the upgrade thread", len(all))
+	}
+	th := all[0]
+	opening := th.Entries()[0]
+	if th.Title != upgradeThreadTitle("1.48.0", "1.49.0") || opening.Author != upgradeAuthor {
+		t.Errorf("the thread is %q by %s", th.Title, opening.Author)
+	}
+	upgradeActWants(t, opening.Actions, "1.49.0")
+	upgradeActNoCommand(t, opening.Text)
+	if !strings.Contains(opening.Text, "flai serve enable auto-upgrade") || strings.Contains(opening.Text, "flai-actions") {
+		t.Errorf("the thread's words lose auto-upgrade's shell command, or show the actions block:\n%s", opening.Text)
 	}
 }
 

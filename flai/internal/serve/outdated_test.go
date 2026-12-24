@@ -130,7 +130,7 @@ func TestServeAsksTheOperatorWithAutoUpgradeOff(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(all) != 1 || all[0].Anchor.Path != manifest.File || !strings.Contains(all[0].Title, "1.27.0") || !strings.Contains(all[0].Body, "flai host upgrade --version 1.27.0") || !slices.Contains(all[0].Participants, "flai serve") {
+	if len(all) != 1 || all[0].Anchor.Path != manifest.File || !strings.Contains(all[0].Title, "1.27.0") || !strings.Contains(all[0].Body, "**Upgrade flai** installs flai 1.27.0") || !slices.Contains(all[0].Participants, "flai serve") {
 		t.Errorf("one thread on the manifest from flai serve: %+v; serve log:\n%s", all, logs.String())
 	}
 }

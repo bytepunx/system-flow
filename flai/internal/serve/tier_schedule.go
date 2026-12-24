@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/cron"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
@@ -237,7 +238,7 @@ func (s *tierScheduler) notice(tier, spec string, rec tierrun.Record, now time.T
 		return
 	}
 	th, err := threads.New(repo, threads.NewOptions{Title: tierThreadTitle(tier), On: manifest.File, Author: readyEmptyAuthor,
-		Text: tierThreadText(tier, spec, rec), Now: now, OperatorOnly: true})
+		Text: tierThreadText(tier, spec, rec), Now: now, OperatorOnly: true, Actions: tierThreadActions(tier)})
 	if err != nil {
 		s.starter.warn("manual tier thread: the thread on the failed run could not be opened, so the operator is not told here", "tier", tier, "err", err)
 		return
@@ -356,8 +357,9 @@ func tierLog(tier string, rec tierrun.Record) string {
 }
 
 // tierThreadText is the text of the thread on tier's failed run rec, on the
-// schedule spec: the run, its first findings, its log, how to clear it, and
-// that flai serve resolves it when a run passes.
+// schedule spec: the run, its first findings, its log, how to clear it with
+// the button tierThreadActions carries, Run the tier, and that flai serve
+// resolves it when a run passes. It names no command to type (ADR-0402 § 3).
 func tierThreadText(tier, spec string, rec tierrun.Record) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "The run of the manual tier `%s` that flai serve started at %s, on the schedule `test_schedules.%s` in system-flow.yaml gives it, `%s`, failed.\n\n",
@@ -391,7 +393,13 @@ func tierThreadText(tier, spec string, rec tierrun.Record) string {
 	}
 	fmt.Fprintf(&b, "Its whole output is in `%s` in the main checkout.\n\n", tierLog(tier, rec))
 	fmt.Fprintf(&b, "Fix what the findings name, such as adding credit to the provider's key the tier spends on, "+
-		"then run the tier again from Ops › Tests, or with `flai test %s` in a shell, or wait for its next scheduled time. "+
+		"then run it again with **Run the tier**, which runs `%s` in the main checkout and shows the run on Ops › Tests, or wait for its next scheduled time. "+
 		"flai serve resolves this thread when a run of `%s` passes, whoever starts it, and opens no other for the tier while this one is open.", tier, tier)
 	return b.String()
+}
+
+// tierThreadActions are the buttons the thread on tier's failed run carries:
+// Run the tier, for tier (ADR-0402).
+func tierThreadActions(tier string) []actions.Action {
+	return []actions.Action{actions.RunTier(tier)}
 }

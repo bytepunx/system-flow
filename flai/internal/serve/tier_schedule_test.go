@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
@@ -161,6 +162,19 @@ func (lab *tierScheduleLab) tierThreads() []*threads.Thread {
 	return all
 }
 
+// tierActOn answers the action of method that entry e carries, failing t
+// when it carries none.
+func tierActOn(t *testing.T, e threads.Entry, method string) actions.Action {
+	t.Helper()
+	for _, a := range e.Actions {
+		if a.Method == method {
+			return a
+		}
+	}
+	t.Fatalf("the entry carries no %s action, only %+v:\n%s", method, e.Actions, e.Text)
+	return actions.Action{}
+}
+
 // ADR-0391 § 3, § 5: a manual tier runs when its schedule comes round with
 // manual-tests on, and not with it off, as flai test <tier> --json in the
 // main checkout through this flai and in flai serve's environment, and its
@@ -248,7 +262,9 @@ func TestNoScheduledRunWhileOneOfTheTierIsUnderway(t *testing.T) {
 // ADR-0391 § 4: a failed scheduled run opens one thread to the operator on
 // system-flow.yaml naming the tier, its first findings, and its log; a second
 // failure, after a restart, adds none; and a run that passes, here one from
-// a shell, resolves it at the next look.
+// a shell, resolves it at the next look. ADR-0402 § 2, § 3: the thread carries
+// Run the tier for its tier, followed through run.status, and its words name
+// the button, not a command to type.
 func TestAFailedScheduledRunOpensOneThreadUntilARunPasses(t *testing.T) {
 	lab := newTierScheduleLab(t, "daily")
 	lab.kept(time.Date(2026, 11, 30, 0, 0, 30, 0, time.UTC), true)
@@ -259,14 +275,22 @@ func TestAFailedScheduledRunOpensOneThreadUntilARunPasses(t *testing.T) {
 		t.Fatalf("%d threads on system-flow.yaml after a failed run, want 1", len(ths))
 	}
 	th := ths[0]
-	text := th.Entries()[0].Text
+	opening := th.Entries()[0]
+	text := opening.Text
 	if th.Title != tierThreadTitle("gateway") || th.Opener() != readyEmptyAuthor || !th.OpenedForOperatorAlone() || !th.Open() {
 		t.Errorf("the thread is %q by %q, for the operator alone %v, open %v", th.Title, th.Opener(), th.OpenedForOperatorAlone(), th.Open())
 	}
-	for _, want := range []string{"`gateway`", "TestGatewayOpenRouter: 402 Payment Required: the key has no credit", "TestGatewayLiteLLM", "third finding", "and 1 more", ".flai-cache/tests/gateway/last.log", "Ops › Tests"} {
+	for _, want := range []string{"`gateway`", "TestGatewayOpenRouter: 402 Payment Required: the key has no credit", "TestGatewayLiteLLM", "third finding", "and 1 more", ".flai-cache/tests/gateway/last.log", "**Run the tier**", "Ops › Tests"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the thread does not say %q:\n%s", want, text)
 		}
+	}
+	if strings.Contains(text, "flai test") || strings.Contains(text, "in a shell") {
+		t.Errorf("the thread names a command for the operator to type:\n%s", text)
+	}
+	act := tierActOn(t, opening, "test.run")
+	if act.Params["tier"] != "gateway" || len(act.Params) != 1 || act.Label != "Run the tier" || act.Follow.Kind != actions.FollowRun {
+		t.Errorf("the thread's test.run is %+v, want Run the tier for gateway, followed through run.status", act)
 	}
 	if strings.Contains(text, "fourth finding") || strings.Contains(text, "more detail") {
 		t.Errorf("the thread quotes more than the first findings' first lines:\n%s", text)

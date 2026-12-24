@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
@@ -39,8 +40,9 @@ import (
 // A project behind it with auto-upgrade off, or
 // with it on while flai serve runs under no host, or whose release is still
 // not installed an hour after the first ask, gets one thread on its
-// system-flow.yaml, once per release, recorded under the serve directory so
-// that no later look and no restart opens it again. The thread waits until
+// system-flow.yaml, carrying the operator's Upgrade flai (ADR-0402), once per
+// release, recorded under the serve directory so that no later look and no
+// restart opens it again. The thread waits until
 // the release is published (ADR-0161): a release is tagged minutes before
 // its binaries are, and the host refuses one that is not, so each look asks
 // again until it is.
@@ -244,7 +246,7 @@ type upgrader struct {
 	auto      func(root string) bool
 	upgrade   HostUpgrade // nil when flai serve runs under no host
 	writing   func() int
-	tell      func(e Entry, title, text string) (thread string, err error)
+	tell      func(e Entry, title, text string, acts []actions.Action) (thread string, err error)
 	journal   func(hostapi.Entry)
 	published ReleasePublished // nil names a release without looking
 	// hold has the verify and kluster passes start no job while the
@@ -321,14 +323,14 @@ func resolveUpgradeThread(now func() time.Time) func(e Entry, id, why string) er
 }
 
 // upgradeThread opens the thread that asks the operator to upgrade, on the
-// project's manifest, as flai serve.
-func upgradeThread(now func() time.Time) func(e Entry, title, text string) (string, error) {
-	return func(e Entry, title, text string) (string, error) {
+// project's manifest, as flai serve, its opening entry carrying acts.
+func upgradeThread(now func() time.Time) func(e Entry, title, text string, acts []actions.Action) (string, error) {
+	return func(e Entry, title, text string, acts []actions.Action) (string, error) {
 		repo, err := workitem.Open(e.Root)
 		if err != nil {
 			return "", err
 		}
-		th, err := threads.New(repo, threads.NewOptions{Title: title, On: manifest.File, Author: upgradeAuthor, Text: text, Now: now()})
+		th, err := threads.New(repo, threads.NewOptions{Title: title, On: manifest.File, Author: upgradeAuthor, Text: text, Now: now(), Actions: acts})
 		if err != nil {
 			return "", err
 		}
@@ -546,7 +548,7 @@ func (u *upgrader) ask(ctx context.Context, e Entry, out *release.Outdated, why 
 	if published && !u.isPublished(ctx, e, out.Newest) {
 		return
 	}
-	id, err := u.tell(e, upgradeTitle(out), upgradeText(out, why))
+	id, err := u.tell(e, upgradeTitle(out), upgradeText(out, why), upgradeActions(out))
 	if err != nil {
 		u.log.Warn("flai upgrade not asked on a thread", "component", "serve", "project", e.Key, "running", out.Running, "newest", out.Newest, "err", err.Error())
 		return
@@ -679,16 +681,24 @@ func upgradeTitleRelease(title string) (string, bool) {
 	return m[2], true
 }
 
-// upgradeText asks the operator to upgrade: with auto-upgrade, why says why
-// flai serve did not; without, it offers auto-upgrade.
+// upgradeText asks the operator to upgrade, naming the button that does it,
+// Upgrade flai, which upgradeActions carries: with auto-upgrade, why says why
+// flai serve did not; without, it offers auto-upgrade, which stays in a shell
+// (ADR-0158 § 2, ADR-0402 § 4), so its command stays in the words.
 func upgradeText(out *release.Outdated, why string) string {
 	text := fmt.Sprintf("flai serve, and the MCP server it has flai host keep for this project, run flai %[1]s, older than flai %[2]s, the newest release tagged in this project's history. They may lack rules and fields the project already uses, and flai task done refuses while the minor version differs (ADR-0142).\n\n", out.Running, out.Newest)
 	if why != "" {
 		text += why + ".\n\n"
 	}
-	text += fmt.Sprintf("Upgrade it in a shell on the host with: flai host upgrade --version %s", out.Newest)
+	text += fmt.Sprintf("**Upgrade flai** installs flai %s on the host and restarts flai there; the dashboard asks first, and follows the upgrade on the Host page until flai is back", strings.TrimPrefix(out.Newest, "v"))
 	if why == "" {
-		text += "\n\nOr have flai serve upgrade the host whenever this project's history gets ahead of it: run flai serve enable auto-upgrade in the project (ADR-0158)"
+		text += ".\n\nOr have flai serve upgrade the host whenever this project's history gets ahead of it by turning on auto-upgrade for the project. That stays in a shell, since it lets flai serve replace flai on the host without asking (ADR-0158): run flai serve enable auto-upgrade in the project"
 	}
 	return text + ".\n\nflai serve asks once for each release: a newer one asks again."
+}
+
+// upgradeActions are the buttons the upgrade thread carries: Upgrade flai,
+// to out's newest release (ADR-0402).
+func upgradeActions(out *release.Outdated) []actions.Action {
+	return []actions.Action{actions.UpgradeFlai(out.Newest)}
 }
