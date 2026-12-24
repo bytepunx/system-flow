@@ -1,8 +1,10 @@
 <script lang="ts">
 	// What flai on the host did about starting an agent when a story became ready (S-0079): that it
 	// started one, for which story, by which command and when; that it could not; or why a ready
-	// story is waiting. It shows nothing while the operator has not enabled it. Starting, stopping,
-	// and configuring are done on the host; nothing here can.
+	// story is waiting. It shows nothing while the operator has not enabled it. While an agent
+	// runs it offers Stop the agent for its story, agent.stop through Actions (ADR-0402), which asks
+	// first and gates it on the agent host action; a failed start links the Harnesses page, where the
+	// agent's command is set (S-1037).
 	// The board asks once and passes what it heard (S-0104), so that its cards' dots and this notice
 	// share one answer; without it the notice asks for itself.
 	// The caret beside its bold title collapses it to that title (S-0150). The collapse is kept per
@@ -13,7 +15,9 @@
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
 	import { reasonParts, type HostAgent } from '$lib/activity';
+	import type { Action } from '$lib/actions';
 	import { localTime } from '$lib/localtime';
+	import Actions from './Actions.svelte';
 	import LogLink from './LogLink.svelte';
 
 	let { refresh = 0, status: given }: { refresh?: number; status?: HostAgent | null } = $props();
@@ -34,6 +38,23 @@
 	});
 
 	const st = $derived(status?.enabled ? status.state : undefined);
+
+	/** Stop the agent for the running agent's story: hard to undo, it asks first (ADR-0402 § 1). */
+	const stop = $derived.by((): Action[] => {
+		const story = st?.running?.story;
+		if (!story) return [];
+		return [
+			{
+				method: 'agent.stop',
+				params: { id: story },
+				label: 'Stop the agent',
+				follow: { kind: 'agent', story },
+				confirm: `Stop ${story}'s agent? It ends now and cannot be resumed.`,
+				host_action: 'agent',
+				enabled: status?.enabled === true
+			}
+		];
+	});
 
 	const KEY = 'flaiover-host-agent-collapsed';
 	function stored(): string | null {
@@ -103,14 +124,23 @@
 					<code class="rounded bg-surface px-1">{st.running.command}</code> as {st.running.agent},
 					{localTime(st.running.started)}. It is running on the host.{/if}
 			</p>
+			{#if open && stop.length}
+				<div class="mt-1 text-xs" data-testid="host-agent-stop">
+					<Actions actions={stop} />
+				</div>
+			{/if}
 		{:else if st.last?.error}
 			<p class="text-danger" data-testid="host-agent-failed">
 				{@render title('No agent could be started')}
 				{#if open}for {st.last.story}:
 					<code class="rounded bg-surface px-1">{st.last.command}</code>
-					{@render linked(st.last.error)} ({localTime(st.last.started)}). The operator sets the
-					command on the host with
-					<code class="rounded bg-surface px-1">flai serve agent set</code>.{/if}
+					{@render linked(st.last.error)} ({localTime(st.last.started)}). Set the agent's command on
+					the
+					<a
+						class="underline"
+						href={resolve('/settings/[page]', { page: 'harnesses' })}
+						data-testid="host-agent-set-command">Harnesses page</a
+					>.{/if}
 			</p>
 		{:else if st.last}
 			<p>
@@ -137,7 +167,6 @@
 				flai on the host starts each ready story's agent{#if st.command}, or <code
 						>{st.command}</code
 					> for a story that names no harness{/if}, while the in-progress limit leaves room.
-				Stopping an agent is done on the host; the dashboard cannot.
 			</p>
 		{/if}
 	</div>

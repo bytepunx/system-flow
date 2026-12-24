@@ -45,6 +45,8 @@ describe('HostAgentNotice (S-0079)', () => {
 		await show({ enabled: false, state: { command: 'claude', running: run } });
 		expect(api).toHaveBeenCalledWith('/api/host-agent');
 		expect(notice()).toBeNull();
+		// with the agent host action off there is no notice, so no Stop the agent nor its gate either
+		expect(document.querySelector('[data-testid="actions"]')).toBeNull();
 		unmount(c!);
 		c = undefined;
 		await show({ enabled: true, state: { command: 'claude' } });
@@ -56,10 +58,14 @@ describe('HostAgentNotice (S-0079)', () => {
 		// S-0329: started at 16:00 UTC, shown in the local zone, New York's under test
 		expect(text()).toContain('Agent started for S-0079 by claude as builder, 2026-09-20 12:00 EDT');
 		expect(text()).not.toContain('UTC');
-		expect(text()).toContain('Stopping an agent is done on the host; the dashboard cannot');
-		// its one button collapses it; nothing here acts on the agent
-		expect(document.querySelectorAll('button')).toHaveLength(1);
+		// S-1037: it names no command for the operator; its buttons collapse it and stop the agent
+		expect(text()).not.toContain('done on the host');
+		expect(text()).not.toContain('flai serve');
 		expect(toggle()).not.toBeNull();
+		expect(
+			[...document.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent)
+		).toEqual(['Stop the agent']);
+		expect(document.querySelectorAll('button')).toHaveLength(2);
 	});
 
 	it('says when a command could not be started, and why a ready story waits', async () => {
@@ -76,7 +82,14 @@ describe('HostAgentNotice (S-0079)', () => {
 		);
 		expect(text()).toContain('not found in $PATH (2026-09-20 12:00 EDT)');
 		expect(text()).not.toContain('UTC');
-		expect(text()).toContain('flai serve agent set');
+		// S-1037: in place of a command for the operator, the page that sets the agent's command
+		expect(text()).not.toContain('flai serve agent set');
+		expect(text()).not.toContain('on the host with');
+		const set = document.querySelector('[data-testid="host-agent-set-command"]')!;
+		expect(set.getAttribute('href')).toBe('/settings/harnesses');
+		expect(text()).toContain("Set the agent's command on the Harnesses page.");
+		// no agent is running, so nothing to stop
+		expect(document.querySelector('[data-testid="host-agent-stop"]')).toBeNull();
 		expect(document.querySelector('[data-testid="host-agent-waiting"]')!.textContent).toContain(
 			'leaves no room'
 		);
@@ -125,6 +138,50 @@ describe('HostAgentNotice (S-0079)', () => {
 		expect(text()).toContain(
 			'A ready story is waiting: S-0150 names harness nope, which flai cannot start: set the default agent on /settings/agents.'
 		);
+	});
+
+	// S-1037 (ADR-0402): a running agent's Stop the agent runs agent.stop for its story, after asking
+	it('stops the running agent through agent.stop once the operator says yes', async () => {
+		api.mockImplementation(async (url: string) =>
+			url === '/api/actions'
+				? answer({ request_id: 'r', data: { stopped: true } })
+				: answer({ enabled: true, state: { command: 'claude' } })
+		);
+		c = mount(HostAgentNotice, {
+			target: document.body,
+			props: { status: { enabled: true, state: { command: 'claude', running: run } } }
+		});
+		await settle();
+		const stop = document.querySelector<HTMLButtonElement>(
+			'[data-testid="host-agent-stop"] [data-testid="action-button"]'
+		)!;
+		expect(stop.textContent).toBe('Stop the agent');
+		stop.click();
+		await settle();
+		// stopping cannot be undone, so it asks first and posts nothing until yes
+		expect(document.querySelector('[data-testid="action-confirm"]')!.textContent).toContain(
+			"Stop S-0079's agent?"
+		);
+		expect(api.mock.calls.some(([url]) => url === '/api/actions')).toBe(false);
+		document.querySelector<HTMLButtonElement>('[data-testid="action-confirm-yes"]')!.click();
+		await settle();
+		const posted = api.mock.calls.find(([url]) => url === '/api/actions')!;
+		const body = JSON.parse((posted[1] as { body: string }).body);
+		expect(body).toMatchObject({
+			method: 'agent.stop',
+			params: { id: 'S-0079' },
+			host_action: 'agent'
+		});
+		expect(typeof body.request_id).toBe('string');
+	});
+
+	it('offers no Stop the agent once the agent has ended', async () => {
+		await show({
+			enabled: true,
+			state: { command: 'claude', last: { ...run, ended: '2026-09-20T16:30:00Z', exit: 0 } }
+		});
+		expect(document.querySelector('[data-testid="host-agent-stop"]')).toBeNull();
+		expect(text()).not.toContain('done on the host');
 	});
 
 	// S-0104: the board asks once and shares the answer with its cards
