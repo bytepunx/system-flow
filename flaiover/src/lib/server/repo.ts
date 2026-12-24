@@ -30,6 +30,7 @@ import {
 	currentProjectKey,
 	defaultProjectKey,
 	registry,
+	type RunState,
 	type UpgradeNotice
 } from './agent';
 import { log } from './log';
@@ -152,9 +153,11 @@ export type AskOptions = { timeoutMs?: number; onProgress?: (value: unknown) => 
 /**
  * A write's options. retry: false is for a write whose success ends the connection it came on
  * (restarting flai serve, S-0107): losing the connection is then the expected outcome, and the
- * flai that answers the retry has no record of the request, so it would do it again.
+ * flai that answers the retry has no record of the request, so it would do it again. request_id is the
+ * ID the write is sent with, for a caller that follows its run record before it answers (ADR-0402 § 5);
+ * a fresh one when none is given.
  */
-export type WriteOptions = AskOptions & { retry?: boolean };
+export type WriteOptions = AskOptions & { retry?: boolean; request_id?: string };
 export type Ask = <T>(
 	method: string,
 	params?: Record<string, unknown>,
@@ -876,7 +879,8 @@ function viaChannel(key: string): Ask {
  * (S-0073), and so are documents, narratives, the inbox, and search (S-0074): nothing here reads a
  * file of the project. A change forgets only the answers read from its kind of file (S-0161). It is
  * announced as 'change' with the repo-relative path and its kind, and a story's agent starting or
- * ending as 'agent' with the story's ID (S-0154).
+ * ending as 'agent' with the story's ID (S-0154), and a write's run record beginning or ending as 'run'
+ * with its request ID and state (ADR-0402 § 5).
  */
 export class Repo extends EventEmitter {
 	readonly root: string;
@@ -930,8 +934,8 @@ export class Repo extends EventEmitter {
 	 * its journal if it had already done it: a retry can never move, accept, or save twice.
 	 */
 	async write<T>(method: string, params: Record<string, unknown> = {}, opt?: WriteOptions) {
-		const body = { ...params, request_id: randomUUID() };
-		const { retry = true, ...rest } = opt ?? {};
+		const { retry = true, request_id = randomUUID(), ...rest } = opt ?? {};
+		const body = { ...params, request_id };
 		const timed = { timeoutMs: 60000, ...rest };
 		try {
 			return await this.source<Written<T>>(method, body, timed).catch(async (e) => {
@@ -1495,6 +1499,11 @@ export class Repo extends EventEmitter {
 		reg.on('upgrade', (from: string, n: UpgradeNotice) => {
 			if (!concerns(key, from) || !n.story) return;
 			this.answers.delete('board');
+		});
+		// a write's run record beginning or ending changes nothing remembered here: it is passed on for
+		// the button that follows it by its request ID (ADR-0402 § 5)
+		reg.on('run', (from: string, requestId: string, state: RunState) => {
+			if (concerns(key, from)) this.emit('run', requestId, state);
 		});
 		reg.on('connected', (from: string) => {
 			if (concerns(key, from)) this.changed('system-flow.yaml');

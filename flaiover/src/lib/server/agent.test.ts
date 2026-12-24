@@ -563,6 +563,31 @@ describe('AgentRegistry and AgentHub', () => {
 		]);
 	});
 
+	// ADR-0402 § 5: a write's run record begins and ends outside the project's files.
+	it("passes on flai serve's word that a write's run record began or ended, by its project, and drops what it cannot read", async () => {
+		const { registry, hub, url } = await setup();
+		const heard: string[] = [];
+		hub.on('run', (requestId: string, state: string) => heard.push(`${requestId} ${state}`));
+		const projects: string[] = [];
+		registry.on('run', (key: string, requestId: string, state: string) =>
+			projects.push(`${key} ${requestId} ${state}`)
+		);
+		const flai = await connect(url, KEY);
+		cleanup.push(() => flai.ws.terminate());
+		const send = (m: object) => flai.ws.send(JSON.stringify({ jsonrpc: '2.0', ...m }));
+		const id = '0b7c4a52-5d7e-4c1f-9a0e-3f1d2c4b5a69';
+		send({ method: 'run', params: { project: 'harbour', request_id: id, state: 'running' } });
+		send({ method: 'run', params: { project: 'harbour', request_id: id, state: 'ended' } });
+		// no request ID, a state flai does not send, and not a notification: none is announced
+		send({ method: 'run', params: { project: 'harbour', request_id: '', state: 'ended' } });
+		send({ method: 'run', params: { project: 'harbour', request_id: 7, state: 'ended' } });
+		send({ method: 'run', params: { project: 'harbour', request_id: id, state: 'done' } });
+		send({ id: 98, method: 'run', params: { request_id: id, state: 'ended' } });
+		await new Promise((r) => setTimeout(r, 50));
+		expect(heard).toEqual([`${id} running`, `${id} ended`]);
+		expect(projects).toEqual([`harbour ${id} running`, `harbour ${id} ended`]);
+	});
+
 	// ADR-0374 §3: an assistant turn starts, writes, and ends outside the project's files.
 	it("passes on flai serve's word that an assistant turn moved, by its project, and drops what it cannot read", async () => {
 		const { registry, hub, url } = await setup();
@@ -730,6 +755,25 @@ describe('AgentRegistry and AgentHub', () => {
 		const current = await connect(url, KEY);
 		cleanup.push(() => current.ws.terminate());
 		expect(hub.status().missing).toEqual([]);
+	});
+
+	// ADR-0402 § 1: the actions route runs only a method the connected flai offers
+	it('keeps every method the connected flai offered, off its status, and none once it is gone', async () => {
+		const { hub, url } = await setup();
+		expect(hub.offered()).toBeNull();
+		const offered = [...REQUIRED_METHODS, 'later.method'];
+		const flai = await connect(url, KEY, undefined, {}, offered);
+		cleanup.push(() => flai.ws.terminate());
+		expect(hub.offered()).toEqual(offered);
+		expect(hub.status()).not.toHaveProperty('methods');
+		flai.ws.terminate();
+		await new Promise((r) => setTimeout(r, 30));
+		expect(hub.offered()).toBeNull();
+	});
+
+	it('names flai 1.136.0 as the release that brings run.status (S-1031)', () => {
+		expect(REQUIRED_METHODS).toContain('run.status');
+		expect(releaseBringing(['run.status'])).toBe('1.136.0');
 	});
 
 	it('hands a request its progress, by the request ID', async () => {

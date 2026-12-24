@@ -192,6 +192,17 @@ describe('the live events socket (ADR-0182)', () => {
 		expect(await c.next()).toEqual({ type: 'checks', story: 'S-0921', step: 'ended' });
 	});
 
+	// ADR-0402 § 5: a write's run record, by the request ID the button sent it with
+	it("sends the project's run records beginning and ending, by request ID", async () => {
+		await serve();
+		const c = await client();
+		expect(await c.next()).toEqual({ type: 'ready' });
+		harbour.emit('run', 'r-1', 'running');
+		expect(await c.next()).toEqual({ type: 'run', request_id: 'r-1', state: 'running' });
+		harbour.emit('run', 'r-1', 'ended');
+		expect(await c.next()).toEqual({ type: 'run', request_id: 'r-1', state: 'ended' });
+	});
+
 	// ADR-0374 §3: heard at the registry, by project, and let go of with the socket
 	it("sends the project's assistant turns, with the reply so far, and not another project's", async () => {
 		await serve();
@@ -265,6 +276,7 @@ describe('the live events socket (ADR-0182)', () => {
 		expect(harbour.listenerCount('resolve')).toBe(1);
 		expect(harbour.listenerCount('kluster')).toBe(1);
 		expect(harbour.listenerCount('checks')).toBe(1);
+		expect(harbour.listenerCount('run')).toBe(1);
 		c.ws.close();
 		await vi.waitFor(() => {
 			expect(harbour.listenerCount('change')).toBe(0);
@@ -272,6 +284,7 @@ describe('the live events socket (ADR-0182)', () => {
 			expect(harbour.listenerCount('resolve')).toBe(0);
 			expect(harbour.listenerCount('kluster')).toBe(0);
 			expect(harbour.listenerCount('checks')).toBe(0);
+			expect(harbour.listenerCount('run')).toBe(0);
 		});
 	});
 
@@ -301,6 +314,7 @@ describe('the live events socket (ADR-0182)', () => {
 		expect(harbour.listenerCount('resolve')).toBe(0);
 		expect(harbour.listenerCount('kluster')).toBe(0);
 		expect(harbour.listenerCount('checks')).toBe(0);
+		expect(harbour.listenerCount('run')).toBe(0);
 		expect(await c.closed).toBe(CLOSE_GOING_AWAY);
 		await stopped;
 		expect(harbour.listenerCount('change')).toBe(0);

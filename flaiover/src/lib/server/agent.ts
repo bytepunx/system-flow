@@ -303,7 +303,8 @@ export const METHOD_RELEASES: readonly { method: string; release: string }[] = [
 	{ method: 'tests.manual', release: '1.127.11' },
 	{ method: 'upgrade.', release: '1.134.0' },
 	{ method: 'upgrade.block', release: '1.135.0' },
-	{ method: 'merge.', release: '1.136.0' }
+	{ method: 'merge.', release: '1.136.0' },
+	{ method: 'run.status', release: '1.136.0' }
 ];
 
 /** The release that brings every one of missing, as METHOD_RELEASES says; none when it names none. */
@@ -340,6 +341,10 @@ export const UPGRADE_STEPS = [
 	'abandoned'
 ] as const;
 export type UpgradeStep = (typeof UPGRADE_STEPS)[number];
+
+/** The states of a write's run record flai serve tells the dashboard of (ADR-0402 § 5). */
+export const RUN_STATES = ['running', 'ended'] as const;
+export type RunState = (typeof RUN_STATES)[number];
 
 /**
  * What flai serve says of a change to a project's template upgrade session (ADR-0398), with the
@@ -573,7 +578,8 @@ function same(a: string, b: string): boolean {
  * with a conversation's ID, the step, started, text, or ended, and for text the reply so far, when
  * flai serve says a turn of the operator's assistant reached it (ADR-0374 §3), and 'upgrade' with an
  * UpgradeNotice when flai serve says the project's template upgrade session or a story's rebase merge
- * changed (ADR-0398, ADR-0400). An AgentHub never does
+ * changed (ADR-0398, ADR-0400), and 'run' with a request ID and its RunState when flai serve says the
+ * run record of the write sent with that ID began or ended (ADR-0402 § 5). An AgentHub never does
  * its own handshake: a registry proves the shared credential and hands it a socket already proven,
  * so "no host flai has ever named this project" (unknown) can be told apart from "flai is not
  * connected right now" (this hub exists, `status().connected` is false).
@@ -581,6 +587,8 @@ function same(a: string, b: string): boolean {
 export class AgentHub extends EventEmitter {
 	private conn: WebSocket | null = null;
 	private info: ConnInfo | null = null;
+	/** Every method the connected flai's hello offered; read only while info is set. */
+	private methods: readonly string[] = [];
 	private pending = new Map<number, Pending>();
 	private nextId = 1;
 	private pingMs: number;
@@ -614,12 +622,18 @@ export class AgentHub extends EventEmitter {
 		return { configured: true, connected: true, ...rest, serves: project, ...refused };
 	}
 
+	/** Every method the connected flai offered in its hello (ADR-0402 § 1); null while none is connected. */
+	offered(): readonly string[] | null {
+		return this.conn && this.info ? this.methods : null;
+	}
+
 	/**
 	 * One connection per project (S-0184): a newer proven connection is refused with CLOSE_HELD while
 	 * the one the project has answers a ping, and replaces it when it does not. Resolves true when the
 	 * newer one was adopted. What it sends while it is being judged is kept and handled once it is.
+	 * methods are every method its hello offered.
 	 */
-	adopt(ws: WebSocket, info: ConnInfo): Promise<boolean> {
+	adopt(ws: WebSocket, info: ConnInfo, methods: readonly string[] = []): Promise<boolean> {
 		const held: Buffer[] = [];
 		const hold = (data: Buffer) => held.push(data);
 		ws.on('message', hold);
@@ -644,7 +658,7 @@ export class AgentHub extends EventEmitter {
 				this.conn.close(CLOSE_REPLACED, 'replaced: it did not answer');
 				this.drop(this.conn, 'replaced');
 			}
-			this.install(ws, info);
+			this.install(ws, info, methods);
 			for (const data of held) this.settle(data);
 			return true;
 		});
@@ -675,9 +689,10 @@ export class AgentHub extends EventEmitter {
 		});
 	}
 
-	private install(ws: WebSocket, info: ConnInfo): void {
+	private install(ws: WebSocket, info: ConnInfo, methods: readonly string[]): void {
 		this.conn = ws;
 		this.info = info;
+		this.methods = methods;
 		this.candidate = info.candidate === true;
 		this.removed = false;
 		if (info.signed) this.refused = null;
@@ -804,6 +819,15 @@ export class AgentHub extends EventEmitter {
 			if (n) this.emit('upgrade', n);
 			return;
 		}
+		// a write's run record began or ended, by the request ID the dashboard sent it with, which
+		// changes no file the dashboard is told of (ADR-0402 § 5)
+		if (m.method === 'run' && m.id === undefined) {
+			const p = m.params as { request_id?: unknown; state?: unknown } | undefined;
+			const state = RUN_STATES.find((s) => s === p?.state);
+			if (typeof p?.request_id === 'string' && p.request_id && state)
+				this.emit('run', p.request_id, state);
+			return;
+		}
 		// flai serve no longer serves the project, and is about to close (S-0121)
 		if (m.method === 'removed' && m.id === undefined) {
 			this.removed = true;
@@ -892,7 +916,7 @@ class UnknownProjectHub extends AgentHub {
  * or asked for a project it has never heard from, answers as AgentHub always has: 503 unconfigured,
  * or (new) 404 unknown.
  *
- * Every hub's 'connected', 'gone', 'change', 'agent', 'resolve', 'kluster', 'checks', 'assistant', and 'upgrade' are re-emitted here with the project's key first
+ * Every hub's 'connected', 'gone', 'change', 'agent', 'resolve', 'kluster', 'checks', 'assistant', 'upgrade', and 'run' are re-emitted here with the project's key first
  * (S-0095), so a listener can follow a project that has not connected yet, or follow "the one
  * project" before there is one, instead of binding to whichever hub it happened to resolve first.
  */
@@ -948,6 +972,7 @@ export class AgentRegistry extends EventEmitter {
 				this.emit('assistant', key, conversation, step, text)
 			);
 			h.on('upgrade', (n: UpgradeNotice) => this.emit('upgrade', key, n));
+			h.on('run', (requestId: string, state: RunState) => this.emit('run', key, requestId, state));
 		}
 		return h;
 	}
@@ -1110,19 +1135,22 @@ export class AgentRegistry extends EventEmitter {
 			// A repository offered for import answers only the import methods, by design: nothing
 			// of a project's is missing from it (S-0098).
 			const candidate = hello.kind === 'candidate';
-			void this.hub(projectKey).adopt(ws, {
-				since: new Date().toISOString(),
-				flai: String(hello.flai ?? ''),
-				project: { key: projectKey, name: String(hello.project?.name ?? '') },
-				missing: candidate
-					? []
-					: REQUIRED_METHODS.filter(
-							(m) => !(Array.isArray(hello.methods) ? hello.methods : []).includes(m)
-						),
-				candidate,
-				signed,
-				...(unsigned.length ? { unsigned } : {})
-			});
+			const methods = Array.isArray(hello.methods)
+				? hello.methods.filter((m): m is string => typeof m === 'string')
+				: [];
+			void this.hub(projectKey).adopt(
+				ws,
+				{
+					since: new Date().toISOString(),
+					flai: String(hello.flai ?? ''),
+					project: { key: projectKey, name: String(hello.project?.name ?? '') },
+					missing: candidate ? [] : REQUIRED_METHODS.filter((m) => !methods.includes(m)),
+					candidate,
+					signed,
+					...(unsigned.length ? { unsigned } : {})
+				},
+				methods
+			);
 		};
 		ws.on('message', onMessage);
 	}

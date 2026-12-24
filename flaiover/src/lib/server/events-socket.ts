@@ -12,6 +12,7 @@ import {
 	registry,
 	withProject,
 	type AssistantStep,
+	type RunState,
 	type UpgradeNotice
 } from './agent';
 import { allowedHosts, allowsOrigin } from './allowed-hosts';
@@ -34,7 +35,8 @@ export type EventMessage =
 	| { type: 'kluster'; story: string; kind: string; step: string }
 	| { type: 'checks'; story: string; step: string }
 	| { type: 'assistant'; conversation: string; step: AssistantStep; text?: string }
-	| ({ type: 'upgrade' } & UpgradeNotice);
+	| ({ type: 'upgrade' } & UpgradeNotice)
+	| { type: 'run'; request_id: string; state: RunState };
 
 /** The request's headers as a fetch Headers, which authenticate and decide read. */
 function headersOf(req: IncomingMessage): Headers {
@@ -128,6 +130,9 @@ export class EventsSocket {
 		const kluster = (story: string, kind: string, step: string) =>
 			send({ type: 'kluster', story, kind, step });
 		const checks = (story: string, step: string) => send({ type: 'checks', story, step });
+		// a write's run record began or ended, for the button that follows it (ADR-0402 § 5)
+		const run = (requestId: string, state: RunState) =>
+			send({ type: 'run', request_id: requestId, state });
 		// an assistant turn's notice is heard at the registry, by the project as the Repo was made for:
 		// it changes nothing the Repo remembers, so the Repo need not pass it on (ADR-0374 §3)
 		const key = project ?? defaultProjectKey;
@@ -158,6 +163,7 @@ export class EventsSocket {
 			r.off('resolve', resolve);
 			r.off('kluster', kluster);
 			r.off('checks', checks);
+			r.off('run', run);
 			reg.off('assistant', assistant);
 			reg.off('upgrade', upgraded);
 			this.open.delete(ws);
@@ -169,6 +175,7 @@ export class EventsSocket {
 		r.on('resolve', resolve);
 		r.on('kluster', kluster);
 		r.on('checks', checks);
+		r.on('run', run);
 		reg.on('assistant', assistant);
 		reg.on('upgrade', upgraded);
 		send({ type: 'ready' });

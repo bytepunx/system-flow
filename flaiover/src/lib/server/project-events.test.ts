@@ -291,6 +291,43 @@ describe('live changes per project (S-0095)', () => {
 		expect(await a.boardView()).toEqual({ board: 2 });
 	});
 
+	// ADR-0402 § 5: a write's run record beginning and ending reaches the Repo of its project, and no
+	// other, and leaves its board remembered, since no card reads a run record.
+	it("each Repo hears its own flai say a write's run record began or ended, and keeps its board", async () => {
+		let boards = 0;
+		const a = withProject('alpha', () => repo());
+		const b = withProject('beta', () => repo());
+		await a.watch();
+		await b.watch();
+		const heardA: string[] = [];
+		const heardB: string[] = [];
+		a.on('run', (id: string, state: string) => heardA.push(`${id} ${state}`));
+		b.on('run', (id: string, state: string) => heardB.push(`${id} ${state}`));
+
+		const fa = await connect(url, { key: 'alpha', name: 'Alpha' }, (method) =>
+			method === 'board.get' ? { board: ++boards } : undefined
+		);
+		const fb = await connect(url, { key: 'beta', name: 'Beta' });
+		flais.push(fa, fb);
+		await settle();
+		expect(await a.boardView()).toEqual({ board: 1 });
+		const run = (state: string) =>
+			fa.ws.send(
+				JSON.stringify({
+					jsonrpc: '2.0',
+					method: 'run',
+					params: { project: 'alpha', request_id: 'r-1', state }
+				})
+			);
+		run('running');
+		run('ended');
+		await settle();
+
+		expect(heardA).toEqual(['r-1 running', 'r-1 ended']);
+		expect(heardB).toEqual([]);
+		expect(await a.boardView()).toEqual({ board: 1 });
+	});
+
 	it('the default Repo stops following a project once a second one connects', async () => {
 		const r = repo();
 		await r.watch();
