@@ -2,12 +2,12 @@
 id: I-0525
 title: The operators guide's shell list names E-0043 stories with 'Gap until S-nnnn', a forward reference the documentation convention bans
 class: defect
-status: open
+status: closed
 count: 1
 cost: 10m
 first_reported: 2026-12-24T04:21:17Z
 last_reported: 2026-12-24T04:21:17Z
-updated: 2026-12-24T04:21:24Z
+updated: 2026-12-24T06:18:21Z
 ---
 
 # I-0525 The operators guide's shell list names E-0043 stories with 'Gap until S-nnnn', a forward reference the documentation convention bans
@@ -24,3 +24,4 @@ TH-1606: docs/operators/index.md § What you still do in a shell, rows written b
 ## Remediation
 
 Story S-1059 remediates this issue, created from it at 2026-12-24T04:21:24Z.
+Closed 2026-12-24T06:18:21Z: S-1059 rewrote the five rows of docs/operators/index.md § What you still do in a shell that read 'Gap until S-nnnn' (flai stream open, flai forge push, flai serve agent usage --all --write, flai design init, git worktree repair) into the present-tense form 'Gap. S-nnnn adds a method and a button for it', naming S-1043, S-1042, S-1044, S-1045, and S-1057. The I-0490 row also gained git remote add origin and git push origin --delete.
