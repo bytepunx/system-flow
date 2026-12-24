@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
@@ -1126,8 +1127,9 @@ type klusterFailure struct {
 // klusterEnd is how a story's job ended, for its state and its kluster event:
 // its outcome, empty when flai serve stopped under it and the next start ends
 // it interrupted; the commit it built or found; why it failed or was refused;
-// the steps and log of the namespace's record; and the checks run it ran,
-// nil when none did.
+// the steps and log of the namespace's record; the checks run it ran, nil
+// when none did; and the steps a refusal names for the operator, as actions
+// (ADR-0402), none for most ends.
 type klusterEnd struct {
 	outcome string
 	commit  string
@@ -1135,11 +1137,13 @@ type klusterEnd struct {
 	steps   []kluster.Step
 	log     string
 	checks  *kluster.ChecksResult
+	actions []actions.Action
 }
 
-// refusedEnd is a job that ran nothing, for why.
-func refusedEnd(why string) klusterEnd {
-	return klusterEnd{outcome: kluster.OutcomeRefused, fail: klusterFailure{exit: -1, err: why}}
+// refusedEnd is a job that ran nothing, for why, naming acts, the steps why
+// asks of the operator, if any.
+func refusedEnd(why string, acts ...actions.Action) klusterEnd {
+	return klusterEnd{outcome: kluster.OutcomeRefused, fail: klusterFailure{exit: -1, err: why}, actions: acts}
 }
 
 // notRun is j refused before it ran anything, for why, which is logged for a
@@ -1280,7 +1284,7 @@ func (p *klusterPass) checksJob(ctx context.Context, repo *workitem.Repo, j klus
 	case unread:
 		return refusedEnd(why + ". So flai serve ran no checks for " + j.story)
 	case why != "":
-		return refusedEnd(why + ", so flai serve ran no checks for " + j.story + ": " + deployFirst(j.story))
+		return refusedEnd(why+", so flai serve ran no checks for "+j.story+": "+deployFirst(j.story), deployFirstActions(j.story)...)
 	}
 	p.startAsked(j)
 	if end, ok := p.healFor(ctx, repo, j); !ok {
@@ -1318,7 +1322,7 @@ func (p *klusterPass) healFor(ctx context.Context, repo *workitem.Repo, j kluste
 		return klusterEnd{}, false // flai serve stops: the next start ends it interrupted
 	case err != nil:
 		p.o.Logger.Info("kluster checks not run", "component", "serve", "root", p.e.Root, "story", j.story, "err", err.Error())
-		return refusedEnd(fmt.Sprintf("flai serve could not heal the cluster's kubeconfig before the checks of %s: %v. Run flai kluster up, which writes the kubeconfig again, and ask again", j.story, err)), false
+		return refusedEnd(fmt.Sprintf("flai serve could not heal the cluster's kubeconfig before the checks of %s: %v. Run flai kluster up, or the operator's **Start the cluster**, which writes the kubeconfig again, and ask again", j.story, err), actions.StartCluster()), false
 	case healed:
 		p.o.Logger.Info("kluster kubeconfig healed before a checks run", "component", "serve", "root", p.e.Root, "story", j.story)
 	}
@@ -1326,9 +1330,16 @@ func (p *klusterPass) healFor(ctx context.Context, repo *workitem.Repo, j kluste
 }
 
 // deployFirst says what a story's agent does when its namespace is not
-// deployed at its head with a deploy that passed.
+// deployed at its head with a deploy that passed, naming the operator's
+// buttons deployFirstActions gives beside its commands (ADR-0402 § 3).
 func deployFirst(story string) string {
-	return fmt.Sprintf("deploy it first with flai kluster deploy %s --job, or the tool kluster_deploy, which runs the checks once the deploy passes, and ask for a checks run again once its kluster event says it passed", story)
+	return fmt.Sprintf("deploy it first with flai kluster deploy %[1]s --job, or the tool kluster_deploy, which runs the checks once the deploy passes, and ask for a checks run again once its kluster event says it passed; the operator's **Deploy %[1]s** and **Run the checks** do the same", story)
+}
+
+// deployFirstActions are the operator's steps deployFirst names for story:
+// its deploy, then its checks run against the namespace.
+func deployFirstActions(story string) []actions.Action {
+	return []actions.Action{actions.Deploy(story), actions.RunChecks(story)}
 }
 
 // checksEnded says how a checks run that did not pass ended, and where.
@@ -1519,7 +1530,7 @@ func (p *klusterPass) runChecks(ctx context.Context, repo *workitem.Repo, j klus
 	p.o.Logger.Warn("kluster checks failed", "component", "serve", "root", p.e.Root, "story", j.story, "namespace", ns, "commit", commit, "outcome", run.Outcome, "check", check, "log", run.Log, "by", j.asker())
 	if !j.asked() {
 		reason := fmt.Sprintf("flai serve's checks of %s against its kluster namespace ended %s, at %s, at commit %s", j.story, run.Outcome, check, short(j.head))
-		p.sendBack(repo, j, ns, checksFailureTitle(j.story), reason, workflow.KlusterChecks, run.Log, func(to, unsent string) string { return checksFailureText(j, ns, run, to, unsent) })
+		p.sendBack(repo, j, ns, checksFailureTitle(j.story), reason, workflow.KlusterChecks, run.Log, func(to, unsent string) string { return checksFailureText(j, ns, run, to, unsent) }, checksFailureActions(j.story))
 	}
 	return &run, nil
 }
@@ -1538,14 +1549,25 @@ func checksFailureTitle(story string) string {
 
 // checksFailureText names the outcome, the check it ended at, the namespace,
 // the commit, and the log, and says what flai serve did with the story, as
-// heldText does for to and unsent, and what happens next.
+// heldText does for to and unsent, what happens next, what the operator's
+// buttons of checksFailureActions do, and where the agent and the operator
+// see the run (ADR-0402 § 3).
 func checksFailureText(j klusterJob, ns string, run ChecksRun, to, unsent string) string {
 	log := "no log"
 	if run.Log != "" {
 		log = "`" + run.Log + "`"
 	}
-	return fmt.Sprintf("flai serve's checks of %s against its namespace `%s` at %s ended %s, at %s. Their log is %s.\n\n%s flai checks status %s shows the run.",
-		j.story, ns, j.head, run.Outcome, failedCheck(run), log, heldText(j.story, to, unsent, "a checks run against it passes"), j.story)
+	return fmt.Sprintf("flai serve's checks of %[1]s against its namespace `%[2]s` at %[3]s ended %[4]s, at %[5]s. Their log is %[6]s.\n\n%[7]s "+
+		"The operator's **Run the checks** runs them again against the namespace as it is deployed, when the cause was outside the story. "+
+		"Its agent sees the run with flai checks status %[1]s, and the operator in the Checks section of %[1]s's review page.",
+		j.story, ns, j.head, run.Outcome, failedCheck(run), log, heldText(j.story, to, unsent, "a checks run against it passes"))
+}
+
+// checksFailureActions are the operator's steps on a checks failure thread
+// of story: its checks run again against the namespace, and its deploy at
+// its head, which runs them once it passes.
+func checksFailureActions(story string) []actions.Action {
+	return []actions.Action{actions.RunChecks(story), actions.Deploy(story)}
 }
 
 // heldText says what flai serve did with story after a failure in its
@@ -1553,13 +1575,15 @@ func checksFailureText(j klusterJob, ns string, run ChecksRun, to, unsent string
 // namespace, or, with unsent, why it did not; and when it resolves the
 // thread, once what passes says passes. A story sent back is told that its
 // agent may ask for its deploy before review, and that the review deploys it
-// again only when that has not passed at its head (ADR-0292 §1, §3). An
-// empty to is a send back the workflow names no state for.
+// again only when that has not passed at its head (ADR-0292 §1, §3). The
+// agent's commands stay, and the operator's **Deploy** button, the thread's
+// action, is named beside them (ADR-0402 § 3). An empty to is a send back
+// the workflow names no state for.
 func heldText(story, to, unsent, passes string) string {
 	if unsent != "" {
-		return fmt.Sprintf("flai serve did not send %[1]s %[4]s: %[2]s. It deploys again at the story's next head in review, and resolves this thread once %[3]s.", story, unsent, passes, backTo(to))
+		return fmt.Sprintf("flai serve did not send %[1]s %[4]s: %[2]s. It deploys again at the story's next head in review, and resolves this thread once %[3]s. The operator's **Deploy %[1]s** deploys it at its committed head before then.", story, unsent, passes, backTo(to))
 	}
-	return fmt.Sprintf("flai serve sent %[1]s %[3]s, and keeps its namespace as the failure left it, so that its agent and the operator can look at what failed. The agent fixes the change or, when the cause is outside the story, says so on this thread. Before the story is back in review, its agent may ask flai serve to deploy it at its committed head, with the MCP tool kluster_deploy or flai kluster deploy %[1]s --job, which runs the checks once the deploy passes while the checks host action is on. Once %[1]s is back in review, at a new head or the same one, flai serve deploys it again in place only when its deploy, and its checks while the checks host action is on, have not passed at its head. flai serve resolves this thread once %[2]s, whether the agent or the review asked for it. Cancelling or accepting %[1]s tears the namespace down.", story, passes, backTo(to))
+	return fmt.Sprintf("flai serve sent %[1]s %[3]s, and keeps its namespace as the failure left it, so that its agent and the operator can look at what failed. The agent fixes the change or, when the cause is outside the story, says so on this thread. Before the story is back in review, its agent may ask flai serve to deploy it at its committed head, with the MCP tool kluster_deploy or flai kluster deploy %[1]s --job, which runs the checks once the deploy passes while the checks host action is on; the operator's **Deploy %[1]s** does the same. Once %[1]s is back in review, at a new head or the same one, flai serve deploys it again in place only when its deploy, and its checks while the checks host action is on, have not passed at its head. flai serve resolves this thread once %[2]s, whether the agent or the review asked for it. Cancelling or accepting %[1]s tears the namespace down.", story, passes, backTo(to))
 }
 
 // backTo says where a send back goes: back to to, or back when the workflow
@@ -1646,7 +1670,7 @@ func (p *klusterPass) up(ctx context.Context, root string, m manifest.Manifest) 
 // the one open, and sends the story back, to in-progress in the baseline.
 func (p *klusterPass) failed(repo *workitem.Repo, j klusterJob, ns string, f klusterFailure) {
 	reason := fmt.Sprintf("flai serve's kluster %s of %s failed %s, at commit %s", j.kind, j.story, f.where(), short(j.head))
-	p.sendBack(repo, j, ns, klusterFailureTitle(j.story), reason, workflow.KlusterDeploy, f.log, func(to, unsent string) string { return klusterFailureText(j, ns, f, to, unsent) })
+	p.sendBack(repo, j, ns, klusterFailureTitle(j.story), reason, workflow.KlusterDeploy, f.log, func(to, unsent string) string { return klusterFailureText(j, ns, f, to, unsent) }, []actions.Action{actions.Deploy(j.story)})
 }
 
 // sendBack opens the thread titled title on j's story, or adds to the one
@@ -1661,10 +1685,11 @@ func (p *klusterPass) failed(repo *workitem.Repo, j klusterJob, ns string, f klu
 // state, and the thread says so. A story it sends back out of the
 // validating lane has its approval withdrawn and the send-back journalled
 // once, with the cause kluster, its step, the cluster's step, and log, the
-// step's log (laneSentBack, ADR-0394 choice 7).
-func (p *klusterPass) sendBack(repo *workitem.Repo, j klusterJob, ns, title, reason, step, log string, text func(to, unsent string) string) {
+// step's log (laneSentBack, ADR-0394 choice 7). The thread's entry carries
+// acts, the operator's steps its text names (ADR-0402 § 2).
+func (p *klusterPass) sendBack(repo *workitem.Repo, j klusterJob, ns, title, reason, step, log string, text func(to, unsent string) string, acts []actions.Action) {
 	fresh, it, to, unsent := p.inKlusterStateAt(j)
-	th := p.report(repo, j.story, title, text(to, unsent))
+	th := p.report(repo, j.story, title, text(to, unsent), acts...)
 	if unsent != "" {
 		p.o.Logger.Info("story not sent back after its kluster failure", "component", "serve", "root", p.e.Root, "story", j.story, "commit", j.head, "why", unsent)
 		return
@@ -1799,7 +1824,7 @@ func (p *klusterPass) teardown(ctx context.Context, repo *workitem.Repo, j klust
 		p.journalJob(j, "failed", fmt.Sprintf("teardown of %s's namespace %s failed %s: %s", j.story, ns, f.where(), f.err))
 		p.o.Logger.Warn("kluster teardown failed", "component", "serve", "root", p.e.Root, "story", j.story, "namespace", ns, "step", f.step, "exit_code", f.exit, "log", f.log, "by", j.asker())
 		if !j.asked() {
-			p.report(repo, j.story, teardownFailureTitle(j.story), teardownFailureText(it, ns, r.Commit, f))
+			p.report(repo, j.story, teardownFailureTitle(j.story), teardownFailureText(it, ns, r.Commit, f), actions.TearDown(j.story))
 		}
 		end.outcome, end.fail, end.log = kluster.OutcomeFailed, f, f.log
 	default:
@@ -1851,7 +1876,7 @@ func (p *klusterPass) promote(ctx context.Context, repo *workitem.Repo) {
 		f := failureOf(r, err)
 		p.journal("failed", fmt.Sprintf("promotion of main into %s at %s failed %s: %s", ns, orUnresolved(r.Commit), f.where(), f.err))
 		p.o.Logger.Warn("kluster promotion failed", "component", "serve", "root", p.e.Root, "namespace", ns, "commit", r.Commit, "step", f.step, "exit_code", f.exit, "log", f.log)
-		p.report(repo, manifest.File, promoteFailureTitle(), promoteFailureText(ns, r.Commit, f))
+		p.report(repo, manifest.File, promoteFailureTitle(), promoteFailureText(ns, r.Commit, f), actions.Promote())
 	default:
 		p.paidPromotion()
 		p.journal("done", fmt.Sprintf("promoted main into %s at %s", ns, short(r.Commit)))
@@ -1861,18 +1886,19 @@ func (p *klusterPass) promote(ctx context.Context, repo *workitem.Repo) {
 }
 
 // report opens the thread titled title on on, an item or a path, or adds text
-// to the one open, and answers the thread; nil when none could be opened. On
+// to the one open, the entry carrying acts, the operator's steps text names
+// (ADR-0402 § 2), and answers the thread; nil when none could be opened. On
 // an item that is finished, as a torn down one often is, the thread is on
 // system-flow.yaml (ADR-0365).
-func (p *klusterPass) report(repo *workitem.Repo, on, title, text string) *threads.Thread {
+func (p *klusterPass) report(repo *workitem.Repo, on, title, text string, acts ...actions.Action) *threads.Thread {
 	now := p.o.Now()
 	if th := klusterThread(repo, on, title); th != nil {
-		if _, err := threads.Reply(repo, th.ID, forgeAuthor, text, now); err != nil {
+		if _, err := threads.ReplyWith(repo, th.ID, forgeAuthor, text, now, threads.Marks{Actions: acts}); err != nil {
 			p.o.Logger.Warn("kluster failure not written on its thread", "component", "serve", "root", p.e.Root, "on", on, "thread", th.ID, "err", err.Error())
 		}
 		return th
 	}
-	th, err := threads.NewByFlai(repo, threads.NewOptions{Title: title, On: on, Author: forgeAuthor, Text: text, Now: now})
+	th, err := threads.NewByFlai(repo, threads.NewOptions{Title: title, On: on, Author: forgeAuthor, Text: text, Now: now, Actions: acts})
 	if err != nil {
 		p.o.Logger.Warn("kluster failure thread not opened", "component", "serve", "root", p.e.Root, "on", on, "err", err.Error())
 		return nil
@@ -1930,10 +1956,12 @@ func klusterFailureTitle(story string) string {
 
 // klusterFailureText names the job, the step, its exit code, the commit, the
 // log, and the error, and says what flai serve did with the story, as
-// heldText does for to and unsent, and what happens next.
+// heldText does for to and unsent, what happens next, and where the agent
+// and the operator see the namespace's record (ADR-0402 § 3).
 func klusterFailureText(j klusterJob, ns string, f klusterFailure, to, unsent string) string {
 	exit, log := f.said()
-	return fmt.Sprintf("flai serve's %s of %s into the namespace `%s` at %s failed %s, with %s. Its log is %s.\n\n```text\n%s\n```\n\n%s flai kluster deployments shows the namespace's record.",
+	return fmt.Sprintf("flai serve's %s of %s into the namespace `%s` at %s failed %s, with %s. Its log is %s.\n\n```text\n%s\n```\n\n%s "+
+		"Its agent sees the namespace's record with flai kluster deployments, and the operator on Ops › Deployments.",
 		j.kind, j.story, ns, j.head, f.where(), exit, log, f.err, heldText(j.story, to, unsent, "a deploy passes"))
 }
 
@@ -1943,12 +1971,14 @@ func teardownFailureTitle(story string) string {
 
 // teardownFailureText names the story and where it stands, the namespace,
 // the commit deployed there, the step, its exit code, the log, and the error,
-// and says what happens next.
+// and says what happens next and what the operator's **Tear down** button,
+// the thread's action, does: the operator reads it, so it names no command
+// (ADR-0402 § 3).
 func teardownFailureText(it *workitem.Item, ns, commit string, f klusterFailure) string {
 	exit, log := f.said()
-	return fmt.Sprintf("flai serve's teardown of %s's namespace `%s`, deployed at %s, failed %s, with %s, once %s was %s. Its log is %s.\n\n```text\n%s\n```\n\n"+
-		"flai serve moves nothing, keeps the namespace's record, and tries again only once %s moves again. flai kluster teardown %s tears it down from a shell; this thread is resolved once a teardown passes.",
-		it.ID, ns, orUnresolved(commit), f.where(), exit, it.ID, it.Status, log, f.err, it.ID, it.ID)
+	return fmt.Sprintf("flai serve's teardown of %[1]s's namespace `%[2]s`, deployed at %[3]s, failed %[4]s, with %[5]s, once %[1]s was %[6]s. Its log is %[7]s.\n\n```text\n%[8]s\n```\n\n"+
+		"flai serve moves nothing, keeps the namespace's record, and tries again only once %[1]s moves again. **Tear down %[1]s's namespace** tears it down now, and Ops › Deployments shows how it goes. This thread is resolved once a teardown passes.",
+		it.ID, ns, orUnresolved(commit), f.where(), exit, it.Status, log, f.err)
 }
 
 func promoteFailureTitle() string {
@@ -1956,11 +1986,13 @@ func promoteFailureTitle() string {
 }
 
 // promoteFailureText names the namespace, main's commit, the step, its exit
-// code, the log, and the error, and says what happens next.
+// code, the log, and the error, and says what happens next and what the
+// operator's **Promote main** button, the thread's action, does: the operator
+// reads it, so it names no command (ADR-0402 § 3).
 func promoteFailureText(ns, commit string, f klusterFailure) string {
 	exit, log := f.said()
 	return fmt.Sprintf("flai serve's promotion of main into the default namespace `%s` at %s failed %s, with %s. Its log is %s.\n\n```text\n%s\n```\n\n"+
-		"The default namespace keeps what the failed promotion left, and flai serve moves nothing. The next acceptance promotes again, and flai kluster promote does from a shell; this thread is resolved once a promotion passes.",
+		"The default namespace keeps what the failed promotion left, and flai serve moves nothing. The next acceptance promotes again; **Promote main** promotes main's head now, and Ops › Deployments shows how it goes. This thread is resolved once a promotion passes.",
 		ns, orUnresolved(commit), f.where(), exit, log, f.err)
 }
 

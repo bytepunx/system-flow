@@ -9,11 +9,13 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
@@ -545,6 +547,36 @@ func (lab *klusterLab) titled(on, title string) []*threads.Thread {
 	return out
 }
 
+// klusterActLast fails the test unless the newest entry of th, read back
+// from its file, carries want, each with its method, params, label, and
+// follow (ADR-0402 § 2).
+func klusterActLast(t *testing.T, th *threads.Thread, want ...actions.Action) {
+	t.Helper()
+	entries := th.Entries()
+	if len(entries) == 0 {
+		t.Fatalf("thread %s has no entry", th.ID)
+	}
+	klusterActSame(t, "the newest entry of "+th.ID, entries[len(entries)-1].Actions, want)
+}
+
+// klusterActSame fails the test unless got is want, naming what carried it
+// and each action's method and params.
+func klusterActSame(t *testing.T, what string, got, want []actions.Action) {
+	t.Helper()
+	if len(got) != len(want) {
+		t.Fatalf("%s carries %d actions %+v, want %d %+v", what, len(got), got, len(want), want)
+	}
+	for i := range want {
+		g, w := got[i], want[i]
+		if g.Method != w.Method || !reflect.DeepEqual(g.Params, w.Params) {
+			t.Errorf("%s: action %d is %s %v, want %s %v", what, i, g.Method, g.Params, w.Method, w.Params)
+		}
+		if !reflect.DeepEqual(g, w) {
+			t.Errorf("%s: action %d = %+v, want %+v", what, i, g, w)
+		}
+	}
+}
+
 func (lab *klusterLab) entries() []hostapi.Entry {
 	lab.mu.Lock()
 	defer lab.mu.Unlock()
@@ -732,6 +764,17 @@ func TestAFailedDeployOpensOneThreadSendsTheStoryBackAndAPassResolvesIt(t *testi
 			t.Errorf("the failure thread does not name %q:\n%s", want, ths[0].Body)
 		}
 	}
+	// S-1033: the thread carries the operator's Deploy, named beside the
+	// agent's command, and says where each sees the record
+	klusterActLast(t, ths[0], actions.Deploy(story))
+	if got := ths[0].Entries()[0].Actions[0]; got.Method != "kluster.deploy" || got.Params["story"] != story {
+		t.Errorf("the failure thread's action is %s %v, want kluster.deploy for %s", got.Method, got.Params, story)
+	}
+	for _, want := range []string{"the operator's **Deploy " + story + "** does the same", "Its agent sees the namespace's record with flai kluster deployments, and the operator on Ops › Deployments"} {
+		if !strings.Contains(ths[0].Body, want) {
+			t.Errorf("the failure thread does not say %q:\n%s", want, ths[0].Body)
+		}
+	}
 	lab.sentBackBy(story, ths[0].ID, "flai serve's kluster deploy of "+story+" failed at the deploy step, at commit "+short(klHeadA))
 	if journal := lab.entries(); journal[len(journal)-1].Outcome != "done" || !strings.Contains(journal[len(journal)-1].Detail, "sent "+story+" back to in-progress on "+ths[0].ID) {
 		t.Errorf("the journal's last entry is %+v, want the send back", journal[len(journal)-1])
@@ -753,6 +796,7 @@ func TestAFailedDeployOpensOneThreadSendsTheStoryBackAndAPassResolvesIt(t *testi
 	if len(ths) != 1 || len(ths[0].Entries()) != 2 || !ths[0].Open() {
 		t.Fatalf("a failure at a new head should add an entry to the one open thread; threads %d", len(ths))
 	}
+	klusterActLast(t, ths[0], actions.Deploy(story))
 	lab.sentBackBy(story, ths[0].ID, "flai serve's kluster deploy of "+story+" failed at the deploy step, at commit "+short(klHeadB))
 
 	lab.git.set(story, klHeadC)
@@ -1174,10 +1218,16 @@ func TestAFailedTeardownOpensOneThreadAndIsNotTriedAgainUntilTheStoryMoves(t *te
 	if len(ths) != 1 {
 		t.Fatalf("threads after a failed teardown = %d, want 1", len(ths))
 	}
-	for _, want := range []string{"teardown step", "exit code 2", log, klHeadA, ns} {
+	for _, want := range []string{"teardown step", "exit code 2", log, klHeadA, ns, "**Tear down " + story + "'s namespace** tears it down now"} {
 		if !strings.Contains(ths[0].Body, want) {
 			t.Errorf("the teardown failure thread does not name %q:\n%s", want, ths[0].Body)
 		}
+	}
+	// S-1033: the operator reads it, so it carries Tear down and names no
+	// command to type
+	klusterActLast(t, ths[0], actions.TearDown(story))
+	if strings.Contains(ths[0].Body, "flai kluster teardown") {
+		t.Errorf("the teardown failure thread names a command for the operator:\n%s", ths[0].Body)
 	}
 	if got := lab.status(story); got != workitem.Ready {
 		t.Fatalf("the story is %s after a failed teardown, want it left ready", got)
@@ -1221,9 +1271,11 @@ func TestACancelledStorysFailedTeardownOpensOneThreadOnTheManifest(t *testing.T)
 
 	lab.move(story, workitem.Backlog)
 	lab.round()
-	if ths := lab.titled(manifest.File, teardownFailureTitle(story)); len(ths) != 1 || len(ths[0].Entries()) != 2 {
+	ths = lab.titled(manifest.File, teardownFailureTitle(story))
+	if len(ths) != 1 || len(ths[0].Entries()) != 2 {
 		t.Fatalf("a second failure should add to the one thread: %+v", ths)
 	}
+	klusterActLast(t, ths[0], actions.TearDown(story))
 	if ths := lab.titled(story, teardownFailureTitle(story)); len(ths) != 0 {
 		t.Fatalf("a second failure opened another thread on %s", story)
 	}
@@ -1249,10 +1301,16 @@ func TestAFailedPromotionOpensOneThreadOnTheManifestAndAPassResolvesIt(t *testin
 	if len(ths) != 1 {
 		t.Fatalf("threads on %s after a failed promotion = %d, want 1", manifest.File, len(ths))
 	}
-	for _, want := range []string{"deploy step", "exit code 4", log, klHeadC, "`t`"} {
+	for _, want := range []string{"deploy step", "exit code 4", log, klHeadC, "`t`", "**Promote main** promotes main's head now"} {
 		if !strings.Contains(ths[0].Body, want) {
 			t.Errorf("the promotion failure thread does not name %q:\n%s", want, ths[0].Body)
 		}
+	}
+	// S-1033: the operator reads it, so it carries Promote main and names no
+	// command to type
+	klusterActLast(t, ths[0], actions.Promote())
+	if strings.Contains(ths[0].Body, "flai kluster promote") {
+		t.Errorf("the promotion failure thread names a command for the operator:\n%s", ths[0].Body)
 	}
 	n := len(lab.kluster.all())
 	lab.round()
@@ -1523,6 +1581,14 @@ func TestFailingChecksAgainstTheNamespaceSendTheStoryBack(t *testing.T) {
 			t.Errorf("the thread does not name %q:\n%s", want, ths[0].Body)
 		}
 	}
+	// S-1033: the thread carries Run the checks and Deploy, and names them
+	klusterActLast(t, ths[0], actions.RunChecks(story), actions.Deploy(story))
+	for _, want := range []string{"The operator's **Run the checks** runs them again", "the operator's **Deploy " + story + "** does the same",
+		"Its agent sees the run with flai checks status " + story + ", and the operator in the Checks section of " + story + "'s review page"} {
+		if !strings.Contains(ths[0].Body, want) {
+			t.Errorf("the thread does not say %q:\n%s", want, ths[0].Body)
+		}
+	}
 	lab.sentBackBy(story, ths[0].ID, "flai serve's checks of "+story+" against its kluster namespace ended failed, at the check golden, at commit "+short(klHeadA))
 
 	n := len(lab.kluster.all())
@@ -1747,6 +1813,12 @@ func TestKlusterSendsNothingBackWhenTheWorkflowHasNoSendBack(t *testing.T) {
 	ths := lab.threadsOn(story)
 	if len(ths) != 1 || !strings.Contains(ths[0].Body, "no transition with the send-back effect out of awaiting") {
 		t.Fatalf("the failure thread should say the workflow has no send back: %d threads", len(ths))
+	}
+	// S-1033: a deploy failure not sent back carries Deploy too, and says
+	// what it does
+	klusterActLast(t, ths[0], actions.Deploy(story))
+	if want := "The operator's **Deploy " + story + "** deploys it at its committed head before then."; !strings.Contains(ths[0].Body, want) {
+		t.Errorf("the failure thread does not say %q:\n%s", want, ths[0].Body)
 	}
 }
 
@@ -2228,8 +2300,40 @@ func TestAChecksRunWhoseHealFailsRunsNoChecksAndNamesKlusterUp(t *testing.T) {
 		t.Error("the checks ran though the heal failed")
 	}
 	j := lab.asked(story)
-	if j.Outcome != kluster.OutcomeRefused || !strings.Contains(j.Error, "kluster status: exit status 1") || !strings.Contains(j.Error, "flai kluster up") {
-		t.Fatalf("the job's state = %+v, want it refused naming the heal's error and flai kluster up", j)
+	if j.Outcome != kluster.OutcomeRefused || !strings.Contains(j.Error, "kluster status: exit status 1") || !strings.Contains(j.Error, "flai kluster up") ||
+		!strings.Contains(j.Error, "the operator's **Start the cluster**") {
+		t.Fatalf("the job's state = %+v, want it refused naming the heal's error, flai kluster up, and the operator's Start the cluster", j)
+	}
+	// S-1033: the refused end carries the operator's Start the cluster
+	end, ok := lab.pass.healFor(context.Background(), lab.repo, klusterJob{kind: kluster.KindChecks, story: story, head: klHeadA, by: klAgent})
+	if ok {
+		t.Fatal("the heal that fails answered ok")
+	}
+	klusterActSame(t, "the refused heal's end", end.actions, []actions.Action{actions.StartCluster()})
+}
+
+// S-1033: an asked checks run refused because its namespace is not deployed
+// at the head says to deploy first, the agent's command beside the
+// operator's buttons, and its end carries Deploy then Run the checks.
+func TestKlusterActAChecksRunNotDeployedAtTheHeadCarriesDeployThenRunTheChecks(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	cfg, _ := nsCheck(t, 0)
+	lab.withChecks(cfg)
+	story := lab.deployed("Moved")
+	lab.git.set(story, klHeadB)
+
+	end := lab.pass.checksJob(context.Background(), lab.repo, klusterJob{kind: kluster.KindChecks, story: story, head: klHeadB, by: klAgent})
+	if end.outcome != kluster.OutcomeRefused {
+		t.Fatalf("the end = %+v, want it refused", end)
+	}
+	for _, want := range []string{"not at the story branch's head", "flai kluster deploy " + story + " --job", "kluster_deploy", "the operator's **Deploy " + story + "** and **Run the checks** do the same"} {
+		if !strings.Contains(end.fail.err, want) {
+			t.Errorf("the refusal does not say %q: %s", want, end.fail.err)
+		}
+	}
+	klusterActSame(t, "the refused checks run's end", end.actions, []actions.Action{actions.Deploy(story), actions.RunChecks(story)})
+	if a := end.actions[1]; a.Method != "checks.run" || a.Params["id"] != story {
+		t.Errorf("the second action is %s %v, want checks.run for %s", a.Method, a.Params, story)
 	}
 }
 
