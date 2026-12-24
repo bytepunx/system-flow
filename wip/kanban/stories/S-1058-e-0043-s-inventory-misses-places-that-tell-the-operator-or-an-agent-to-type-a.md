@@ -7,7 +7,7 @@ status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-24T04:21:23Z
-updated: 2026-12-24T04:26:31Z
+updated: 2026-12-24T04:31:44Z
 transitions:
   - to: ready
     at: 2026-12-24T04:26:26Z
@@ -26,16 +26,26 @@ usage:
   seconds: 0
   models: []
   strategic:
-    - kind: orchestrator
-      seconds: 33
+    - kind: planner
+      seconds: 277
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 13
-          output: 77
-          cache_read: 398525
-          cache_write: 53905
-          cost: 0.1712
+          input: 68
+          output: 22992
+          cache_read: 6763888
+          cache_write: 276704
+          cost: 4.0265
+    - kind: orchestrator
+      seconds: 131
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 39
+          output: 329
+          cache_read: 1403614
+          cache_write: 134252
+          cost: 0.5821
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m
@@ -46,10 +56,10 @@ cost_of_delay:
   at: 2026-12-24T04:25:38Z
 forecast:
   duration: 1h
-  delivery: 2026-12-24T05:44:00Z
-  basis: "Its own forecast of 1h; 1st in the pull order with an in-progress limit of 2, behind S-1014 and S-1031."
+  delivery: 2026-12-24T06:04:00Z
+  basis: "Its own forecast of 1h; 2nd in the pull order with an in-progress limit of 2, behind S-1014, S-1031 and S-1059."
   by: flai
-  at: 2026-12-24T04:26:31Z
+  at: 2026-12-24T04:31:44Z
 finalized:
   by: orchestrator
   at: 2026-12-24T04:25:50Z
