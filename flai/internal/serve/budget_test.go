@@ -799,11 +799,12 @@ func TestAClearOfAFileThatDoesNotParse(t *testing.T) {
 	if err := os.WriteFile(lab.dir.budgetFile(), []byte("{not json"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := lab.dir.Budgets(); err == nil || !strings.Contains(err.Error(), "clear it with flai serve budget clear") {
-		t.Errorf("reading a file that does not parse: %v, want an error naming flai serve budget clear", err)
+	clearAll := "a clear of every hold replaces it with none: flai serve budget clear with no key on the host, or the host API's budget.clear with no provider"
+	if _, err := lab.dir.Budgets(); err == nil || !strings.HasSuffix(err.Error(), "; "+clearAll) {
+		t.Errorf("reading a file that does not parse: %v, want an error naming the clear of every hold", err)
 	}
-	if _, err := lab.dir.ClearBudgets([]string{"claude-code"}); err == nil || !strings.Contains(err.Error(), "flai serve budget clear with no key replaces it") {
-		t.Errorf("a clear of a key: %v, want it refused naming the clear with no key", err)
+	if _, err := lab.dir.ClearBudgets([]string{"claude-code"}); err == nil || !strings.HasSuffix(err.Error(), "; "+clearAll) {
+		t.Errorf("a clear of a key: %v, want it refused naming the clear of every hold", err)
 	}
 	got, err := lab.dir.ClearBudgets(nil)
 	if err != nil || got.Unread == nil || len(got.Removed) != 0 {
@@ -887,16 +888,26 @@ func TestTheProbesClearNoticeCarriesWhy(t *testing.T) {
 	}
 }
 
-// S-0720: a held start names the command that clears the hold by hand, its
-// key quoted for the shell as the dashboard's banner quotes it, before the
-// reset and while the probe runs.
-func TestAHoldNamesTheCommandThatClearsIt(t *testing.T) {
-	b := Budget{Provider: "claude-code meclod", Limit: "usage_limit_reached", Until: budgetReset}
-	for _, now := range []time.Time{budgetAt, budgetReset} {
-		if got := budgetHeldWhy(b, now); !strings.HasSuffix(got, ", or clear it by hand with flai serve budget clear 'claude-code meclod'") {
-			t.Errorf("at %s: %q, want it to name the clear with the key quoted", now, got)
+// S-1039: a held start names the dashboard's Clear the hold, and no
+// command, as what clears the hold, before the reset and while the probe
+// runs, on a usage limit and on a failed login.
+func TestAHoldNamesClearTheHold(t *testing.T) {
+	for _, b := range []Budget{
+		{Provider: "claude-code meclod", Limit: "usage_limit_reached", Until: budgetReset},
+		{Provider: "claude-code meclod", Limit: usage.LoginFailed, Until: budgetReset},
+	} {
+		for _, now := range []time.Time{budgetAt, budgetReset} {
+			got := budgetHeldWhy(b, now)
+			if !strings.HasSuffix(got, ", or clear it with the dashboard's Clear the hold") || strings.Contains(got, "flai serve budget clear") {
+				t.Errorf("%s at %s: %q, want it to name Clear the hold and no command", b.Limit, now, got)
+			}
 		}
 	}
+}
+
+// S-0720: the command that clears a hold in a shell on the host quotes its
+// key for the shell.
+func TestBudgetClearCommandQuotesTheKey(t *testing.T) {
 	for key, want := range map[string]string{
 		"claude-code":                   "flai serve budget clear claude-code",
 		"anthropic":                     "flai serve budget clear anthropic",
@@ -975,15 +986,15 @@ func TestAHoldOnTheFailedLoginSaysTheLoginFailed(t *testing.T) {
 		name, got, want string
 	}{
 		{"login held", budgetHeldWhy(login, budgetAt), "held: claude-code meclod login failed (authentication_failed) until 2026-10-28T07:05:00Z; renew the harness's login, " +
-			"such as with claude /login on the host, and flai serve starts it at the next probe, or clear it by hand with flai serve budget clear 'claude-code meclod'"},
+			"such as with claude /login on the host, and flai serve starts it at the next probe, or clear it with the dashboard's Clear the hold"},
 		{"login probing", budgetHeldWhy(login, until), "held: claude-code meclod login failed (authentication_failed), a probe running since 2026-10-28T07:05:00Z " +
-			"to learn whether the login has been renewed; flai serve starts it when the probe ends clean, or clear it by hand with flai serve budget clear 'claude-code meclod'"},
+			"to learn whether the login has been renewed; flai serve starts it when the probe ends clean, or clear it with the dashboard's Clear the hold"},
 		{"login said", budgetSaid(login), "provider claude-code meclod, on the harness's failed login (authentication_failed), held until 2026-10-28T07:05:00Z, " +
 			"a backoff of 5m0s, the API naming no reset"},
 		{"limit held", budgetHeldWhy(limit, budgetAt), "held: claude-code meclod usage limit (usage_limit_reached) until 2026-10-28T07:05:00Z; " +
-			"flai serve starts it when the limit resets, or clear it by hand with flai serve budget clear 'claude-code meclod'"},
+			"flai serve starts it when the limit resets, or clear it with the dashboard's Clear the hold"},
 		{"limit probing", budgetHeldWhy(limit, until), "held: claude-code meclod usage limit (usage_limit_reached), a probe running since 2026-10-28T07:05:00Z " +
-			"to learn whether it has reset; flai serve starts it when the probe ends clean, or clear it by hand with flai serve budget clear 'claude-code meclod'"},
+			"to learn whether it has reset; flai serve starts it when the probe ends clean, or clear it with the dashboard's Clear the hold"},
 		{"limit said", budgetSaid(limit), "provider claude-code meclod, on usage_limit_reached (429), held until 2026-10-28T07:05:00Z, a backoff of 5m0s, the API naming no reset"},
 	} {
 		if c.got != c.want {

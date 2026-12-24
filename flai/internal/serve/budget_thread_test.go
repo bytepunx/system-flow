@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 )
 
@@ -92,8 +93,9 @@ func (lab *readyEmptyLab) recorded() budgetThreads {
 // I-0412, ADR-0332 §4: a failed-login state opens one thread to the operator
 // on system-flow.yaml in each project flai serve serves, at its look, naming
 // the key, when the state was set and by which run, how to renew the login,
-// and the command that lifts the hold by hand; each is recorded by project
-// and key. Later looks, the state's extension, and a restart of flai serve
+// and that Clear the hold lifts the hold, the entry carrying it as its action
+// (S-1039) and its words naming no command for it; each is recorded by
+// project and key. Later looks, the state's extension, and a restart of flai serve
 // open no second thread.
 func TestAFailedLoginOpensOneThreadInEachProjectOnce(t *testing.T) {
 	lab := newLoginLab(t)
@@ -115,11 +117,21 @@ func TestAFailedLoginOpensOneThreadInEachProjectOnce(t *testing.T) {
 			" by orchestrator's run started at " + at + " " + c.where + ".",
 			"Renew the harness's login on the host, such as with `claude /login` for Claude Code.",
 			"the next probe after the login is renewed ends clean, clears the hold, and resolves this thread.",
-			"To lift the hold by hand, run `flai serve budget clear 'claude-code meclod'` in a shell on the host.",
+			"To lift the hold now, **Clear the hold**.",
 		} {
 			if !strings.Contains(text, want) {
 				t.Errorf("%s: the thread's text lacks %q:\n%s", c.th.ID, want, text)
 			}
+		}
+		if strings.Contains(text, "flai serve budget clear") {
+			t.Errorf("%s: the thread's text names the command:\n%s", c.th.ID, text)
+		}
+		acts := c.th.Entries()[0].Actions
+		if len(acts) != 1 {
+			t.Fatalf("%s: the entry's actions = %+v, want Clear the hold alone", c.th.ID, acts)
+		}
+		if a := acts[0]; a.Method != "budget.clear" || a.Label != "Clear the hold" || a.Params["provider"] != loginKey || len(a.Params) != 1 || a.Follow.Kind != actions.FollowAnswer {
+			t.Errorf("%s: the entry's action = %+v, want budget.clear on %q labelled Clear the hold, followed by its answer", c.th.ID, a, loginKey)
 		}
 	}
 	want := budgetThreads{lab.root: {loginKey: mine.ID}, other.root: {loginKey: theirs.ID}}
@@ -202,7 +214,7 @@ func TestALoginHoldClearedByHandResolvesItsThread(t *testing.T) {
 	}
 	lab.clock = lab.clock.Add(time.Minute) // the next look, an entry of its own
 	lab.looks(1)
-	lab.resolvedLogin(th, "The login hold on `claude-code meclod` cleared outside this flai serve: by hand, with `flai serve budget clear`, "+
+	lab.resolvedLogin(th, "The login hold on `claude-code meclod` cleared outside this flai serve: by hand, from the dashboard's **Clear the hold** or on the host, "+
 		"or by a change of the harness's program, arguments, or login. Starts on it go again.")
 }
 
@@ -312,6 +324,6 @@ func TestALostLoginRecordResolvesTheThreadsByTheirTitles(t *testing.T) {
 		t.Errorf("not warned:\n%s", logged)
 	}
 	lab.logs.Reset()
-	lab.resolvedLogin(th, "The login hold on `claude-code meclod` cleared outside this flai serve: by hand, with `flai serve budget clear`, "+
+	lab.resolvedLogin(th, "The login hold on `claude-code meclod` cleared outside this flai serve: by hand, from the dashboard's **Clear the hold** or on the host, "+
 		"or by a change of the harness's program, arguments, or login. Starts on it go again.")
 }

@@ -316,6 +316,11 @@ func (b Budget) backoff() time.Duration {
 	return d
 }
 
+// budgetClearAll names the clear of every hold, which replaces a budget.json
+// that does not parse: no hold can be read from it, so the dashboard shows
+// none to clear one by one.
+const budgetClearAll = "a clear of every hold replaces it with none: flai serve budget clear with no key on the host, or the host API's budget.clear with no provider"
+
 // budgetUnparsed is a budget.json, at path, that does not parse, and why.
 type budgetUnparsed struct {
 	path string
@@ -323,7 +328,7 @@ type budgetUnparsed struct {
 }
 
 func (e *budgetUnparsed) Error() string {
-	return fmt.Sprintf("%s: %v; clear it with flai serve budget clear, and flai serve holds no start until a run ends on a usage limit again", e.path, e.err)
+	return fmt.Sprintf("%s: %v; flai serve holds no start until a run ends on a usage limit again; %s", e.path, e.err, budgetClearAll)
 }
 
 func (e *budgetUnparsed) Unwrap() error { return e.err }
@@ -394,8 +399,8 @@ func (d Dir) ClearBudgets(keys []string) (BudgetClear, error) {
 	case errors.As(err, &unparsed) && len(keys) == 0:
 		return BudgetClear{Unread: unparsed.err}, d.write(d.budgetFile(), map[string]Budget{})
 	case errors.As(err, &unparsed):
-		return BudgetClear{}, fmt.Errorf("clear the budget state of %s: %s does not parse: %w; flai serve budget clear with no key replaces it with none",
-			strings.Join(keys, ", "), unparsed.path, unparsed.err)
+		return BudgetClear{}, fmt.Errorf("clear the budget state of %s: %s does not parse: %w; %s",
+			strings.Join(keys, ", "), unparsed.path, unparsed.err, budgetClearAll)
 	case err != nil:
 		return BudgetClear{}, fmt.Errorf("clear the budget state: %w", err)
 	}
@@ -831,9 +836,9 @@ func (l *launcher) budgetHolds(key string) (Budget, bool) {
 	return b, held
 }
 
-// BudgetClearCommand is the command that clears the budget state of key by
-// hand, its key one word for the shell: flai serve budget clear
-// 'claude-code meclod'. The dashboard's banner quotes it by the same rule.
+// BudgetClearCommand is the command that clears the budget state of key in a
+// shell on the host, its key one word for the shell: flai serve budget clear
+// 'claude-code meclod'.
 func BudgetClearCommand(key string) string {
 	return "flai serve budget clear " + shellWord(key)
 }
@@ -851,19 +856,22 @@ func shellWord(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
+// budgetClearHold is how a held start's refusal names the operator's clear
+// of the hold, the dashboard's Clear the hold (actions.ClearHold).
+const budgetClearHold = "clear it with the dashboard's Clear the hold"
+
 // budgetHeldWhy says why a start on b's provider is held, as a start the
-// operator asks for by hand is refused and a held start is logged, and the
-// command that clears the hold by hand (BudgetClearCommand): such as "held:
+// operator asks for by hand is refused and a held start is logged, and that
+// the dashboard's Clear the hold clears it (budgetClearHold): such as "held:
 // claude-code meclod usage limit (usage_limit_reached) until
 // 2026-10-28T09:00:00Z; flai serve starts it when the limit resets, or clear
-// it by hand with flai serve budget clear 'claude-code meclod'", or, once
-// until has passed, that the probe runs. A hold on the harness's failed login
-// (ADR-0332) says the login failed and how to renew it: "held: claude-code
-// meclod login failed (authentication_failed) until 2026-10-28T09:00:00Z;
-// renew the harness's login, such as with claude /login on the host, and flai
-// serve starts it at the next probe, or clear it by hand with flai serve
-// budget clear 'claude-code meclod'", and its probe that it learns whether
-// the login has been renewed.
+// it with the dashboard's Clear the hold", or, once until has passed, that
+// the probe runs. A hold on the harness's failed login (ADR-0332) says the
+// login failed and how to renew it: "held: claude-code meclod login failed
+// (authentication_failed) until 2026-10-28T09:00:00Z; renew the harness's
+// login, such as with claude /login on the host, and flai serve starts it at
+// the next probe, or clear it with the dashboard's Clear the hold", and its
+// probe that it learns whether the login has been renewed.
 func budgetHeldWhy(b Budget, now time.Time) string {
 	limit := b.Limit
 	if limit == "" && b.Status != 0 {
@@ -873,18 +881,17 @@ func budgetHeldWhy(b Budget, now time.Time) string {
 		limit = " (" + limit + ")"
 	}
 	until := b.Until.UTC().Format(time.RFC3339)
-	byHand := BudgetClearCommand(b.Provider)
 	if b.login() {
 		if !now.Before(b.Until) {
-			return fmt.Sprintf("held: %s login failed%s, a probe running since %s to learn whether the login has been renewed; flai serve starts it when the probe ends clean, or clear it by hand with %s",
-				b.Provider, limit, until, byHand)
+			return fmt.Sprintf("held: %s login failed%s, a probe running since %s to learn whether the login has been renewed; flai serve starts it when the probe ends clean, or %s",
+				b.Provider, limit, until, budgetClearHold)
 		}
-		return fmt.Sprintf("held: %s login failed%s until %s; renew the harness's login, such as with claude /login on the host, and flai serve starts it at the next probe, or clear it by hand with %s",
-			b.Provider, limit, until, byHand)
+		return fmt.Sprintf("held: %s login failed%s until %s; renew the harness's login, such as with claude /login on the host, and flai serve starts it at the next probe, or %s",
+			b.Provider, limit, until, budgetClearHold)
 	}
 	if !now.Before(b.Until) {
-		return fmt.Sprintf("held: %s usage limit%s, a probe running since %s to learn whether it has reset; flai serve starts it when the probe ends clean, or clear it by hand with %s",
-			b.Provider, limit, until, byHand)
+		return fmt.Sprintf("held: %s usage limit%s, a probe running since %s to learn whether it has reset; flai serve starts it when the probe ends clean, or %s",
+			b.Provider, limit, until, budgetClearHold)
 	}
-	return fmt.Sprintf("held: %s usage limit%s until %s; flai serve starts it when the limit resets, or clear it by hand with %s", b.Provider, limit, until, byHand)
+	return fmt.Sprintf("held: %s usage limit%s until %s; flai serve starts it when the limit resets, or %s", b.Provider, limit, until, budgetClearHold)
 }

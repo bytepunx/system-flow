@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -22,11 +23,12 @@ import (
 // host's budget state holds a key on the harness's failed login, flai serve
 // keeps one thread of its own open on system-flow.yaml in each project it
 // serves, saying the login failed, when and by which run, how to renew it,
-// and how to lift the hold by hand. Each project's launcher reconciles at its
-// look: it opens a thread for each failed-login key its project has none
-// recorded for, and resolves each recorded thread whose key no longer holds a
-// failed-login state, then forgets it. Reconciling at each look, rather than
-// at the change, catches a clear made by hand in another process. The record
+// and that Clear the hold, its action (ADR-0402), lifts the hold. Each
+// project's launcher reconciles at its look: it opens a thread for each
+// failed-login key its project has none recorded for, and resolves each
+// recorded thread whose key no longer holds a failed-login state, then
+// forgets it. Reconciling at each look, rather than at the change, catches a
+// clear made in another process, by hand or from the dashboard. The record
 // is budget-threads.json in the serve folder, by project root and key, so a
 // thread is opened once: not again on an extension, nor after a restart. A
 // usage limit opens no thread: it resets on its own.
@@ -92,8 +94,8 @@ func (d Dir) keepLoginThreads(root string, kept map[string]string) error {
 // loginClears are why each failed-login state this process cleared was
 // cleared, by serve folder and key, kept from the clear until the key is set
 // again, so that every project's resolve says how it cleared. A clear by
-// another process, flai serve budget clear or a change of the harness, is
-// not in it.
+// another process, the dashboard's Clear the hold, flai serve budget clear on
+// the host, or a change of the harness, is not in it.
 var (
 	loginClearsMu sync.Mutex
 	loginClears   = map[Dir]map[string]string{}
@@ -199,7 +201,7 @@ func (l *launcher) noteLoginThreads(repo *workitem.Repo) {
 			kept[key] = th.ID
 			continue
 		}
-		th, err := threads.New(repo, threads.NewOptions{Title: loginThreadTitle(key), On: manifest.File, Author: readyEmptyAuthor, Text: l.loginThreadText(held[key]), Now: now})
+		th, err := threads.New(repo, threads.NewOptions{Title: loginThreadTitle(key), On: manifest.File, Author: readyEmptyAuthor, Text: l.loginThreadText(held[key]), Actions: []actions.Action{actions.ClearHold(key)}, Now: now})
 		if err != nil {
 			l.warn("login thread: the thread on a failed login could not be opened, so the operator is not told here; the next look tries again", "provider", key, "err", err)
 			continue
@@ -268,8 +270,8 @@ func loginThreadKey(th *threads.Thread, held map[string]Budget) (string, bool) {
 
 // loginThreadText is the text of the thread on b's failed login: the key,
 // when the state was set and by which run when it is known, how to renew the
-// login and what then clears the hold, and the command that lifts it by
-// hand.
+// login and what then clears the hold, and that Clear the hold, the action
+// the thread's entry carries, lifts it now.
 func (l *launcher) loginThreadText(b Budget) string {
 	var s strings.Builder
 	fmt.Fprintf(&s, "flai serve holds every start on `%s`, in every project this host serves: a run on it ended on the harness's failed login (%s), and the hold was set at %s",
@@ -283,7 +285,7 @@ func (l *launcher) loginThreadText(b Budget) string {
 	}
 	fmt.Fprintf(&s, ".\n\nRenew the harness's login on the host, such as with `claude /login` for Claude Code. flai serve lets one start through as a probe each time the hold's backoff passes, from %d minutes doubling up to %d; the next probe after the login is renewed ends clean, clears the hold, and resolves this thread.\n\n",
 		int(budgetBackoffFirst/time.Minute), int(budgetBackoffMax/time.Minute))
-	fmt.Fprintf(&s, "To lift the hold by hand, run `%s` in a shell on the host.", BudgetClearCommand(b.Provider))
+	s.WriteString("To lift the hold now, **Clear the hold**.")
 	return s.String()
 }
 
@@ -298,5 +300,5 @@ func (l *launcher) loginClearedText(key string, states []Budget) string {
 	if why, ok := l.dir.loginClearWhy(key); ok {
 		return fmt.Sprintf("The login hold on `%s` cleared: %s. Starts on it go again.", key, why)
 	}
-	return fmt.Sprintf("The login hold on `%s` cleared outside this flai serve: by hand, with `flai serve budget clear`, or by a change of the harness's program, arguments, or login. Starts on it go again.", key)
+	return fmt.Sprintf("The login hold on `%s` cleared outside this flai serve: by hand, from the dashboard's **Clear the hold** or on the host, or by a change of the harness's program, arguments, or login. Starts on it go again.", key)
 }
