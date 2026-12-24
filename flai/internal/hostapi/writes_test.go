@@ -145,6 +145,9 @@ var good = map[string]struct {
 	"settings.dashboard_token": {`{` + rid + `}`, "dashboard token --rotate --no-restart --json", ""},
 	// S-0489: the hosts the dashboard accepts, through flai config set, normalized
 	"settings.dashboard_hosts": {`{"hosts":" Flow.Example.com , ,board.example.net:8443 ",` + rid + `}`, "config set --json -- dashboard.allowed_hosts flow.example.com,board.example.net:8443", ""},
+	// S-1041: the host's reminder channel, through flai serve notify set, the URL trimmed as flai trims it
+	"settings.notify": {`{"url":" https://ntfy.sh/topic-s3cret ","command":"TOKEN=abc curl -d @- https://ntfy.sh/topic-s3cret",` + rid + `}`,
+		"serve notify set --url=https://ntfy.sh/topic-s3cret --command=TOKEN=abc curl -d @- https://ntfy.sh/topic-s3cret --json", ""},
 	// S-0295: the shared paths, changed under the settings action and checked by anyone
 	"settings.shared":       {`{"action":"add","pattern":" --docs/users/*.md ",` + rid + `}`, "shared add --autocommit --trailer=Co-Authored-By: flaiover <flaiover@localhost> --json -- --docs/users/*.md", ""},
 	"settings.shared_check": {`{"paths":["docs/users/flai.md"," --help "],"story":"S-0001"}`, "shared check --json -- docs/users/flai.md --help S-0001", ""},
@@ -336,6 +339,10 @@ var refused = map[string][]string{
 	"settings.dashboard_token": {`"--force"`, `{}`},
 	"settings.dashboard_hosts": {`{` + rid + `}`, `{"hosts":null,` + rid + `}`, `{"hosts":["flow.example.com"],` + rid + `}`, `{"hosts":"https://flow.example.com",` + rid + `}`,
 		`{"hosts":"flow.example.com\n--help",` + rid + `}`, `{"hosts":"flow.example.com:99999",` + rid + `}`, `{"hosts":"flow.example.com"}`},
+	// S-1041: something to set or clear, never both, each value not blank, the URL an http or https webhook with a host
+	"settings.notify": {`{` + rid + `}`, `{"clear":false,` + rid + `}`, `{"clear":true,"url":"https://ntfy.sh/t",` + rid + `}`, `{"clear":true,"command":"notify-send",` + rid + `}`,
+		`{"url":"  ",` + rid + `}`, `{"command":" \t",` + rid + `}`, `{"url":"ftp://ntfy.sh/t",` + rid + `}`, `{"url":"ntfy.sh/t",` + rid + `}`, `{"url":"https://ntfy.sh/t\n--help",` + rid + `}`,
+		`{"url":["https://ntfy.sh/t"],` + rid + `}`, `{"command":"a\u0000b",` + rid + `}`, `{"url":"https://ntfy.sh/t"}`},
 	"settings.shared": {`{"action":"--add","pattern":"x",` + rid + `}`, `{"pattern":"x",` + rid + `}`, `{"action":"add","pattern":"  ",` + rid + `}`,
 		`{"action":"remove","pattern":"a\nb",` + rid + `}`, `{"action":"add","pattern":["x"],` + rid + `}`, `{"action":"add","pattern":"x"}`},
 	"settings.manifest": {`{` + rid + `}`, `{"set":{},"unset":[],` + rid + `}`, `{"set":"planning.replan=agent",` + rid + `}`, `{"set":{"planning.replan":"agent"}}`,
@@ -497,7 +504,12 @@ func TestWritesBecomeTheCommandLinesTheDashboardUsedToRun(t *testing.T) {
 		if len(rec.runs) != 1 || strings.Join(rec.runs[0].Args, " ") != want || rec.runs[0].Stdin != c.stdin || rec.runs[0].Dir != p.Root {
 			t.Errorf("%s ran\n  %q\nwant\n  %q (stdin %q, dir %s)", name, strings.Join(rec.runs[0].Args, " "), want, rec.runs[0].Stdin, rec.runs[0].Dir)
 		}
-		if w, ok := res.(Written); !ok || string(w.Data) != `{"ok":true}` || w.Warnings == nil {
+		answer := `{"ok":true}`
+		if name == "settings.notify" {
+			// S-1041: answered the channel with no secret in it, not flai's answer; its own test covers it
+			answer = `{"url_set":false,"url_host":"","command_set":false,"command_program":""}`
+		}
+		if w, ok := res.(Written); !ok || string(w.Data) != answer || w.Warnings == nil {
 			t.Errorf("%s answered %#v", name, res)
 		}
 	}

@@ -173,7 +173,9 @@ func namedHarnesses(agent config.AgentStart, root string) []namedHarnessView {
 // hostSettings is the host's configuration as it applies to the project at
 // root, for the dashboard's settings page (S-0105) and its Host page
 // (S-0489). The tokens are not in it: a rotation answers with the new one,
-// once. It records three phases on ctx (S-0605): settings.config, the host
+// once. Nor is the reminder channel's URL or command, which may hold a
+// secret: notify says what is set as hostapi.ShowNotify shows it. It
+// records three phases on ctx (S-0605): settings.config, the host
 // configuration and what it says of the project; settings.served, the
 // projects flai serve serves; and settings.project, the project's own
 // manifest and MCP server.
@@ -241,6 +243,9 @@ func (a *app) hostSettings(ctx context.Context, root string) any {
 		"import_roots":  roots,
 		"projects":      projects,
 	}
+	// notify is the reminder channel settings.notify sets, with no secret in
+	// it: the webhook's scheme and host, the command's program (S-1041)
+	out["notify"] = hostapi.ShowNotify(cfg.Notify)
 	// the host-wide list and timeout, while the host still holds either
 	// (ADR-0341 §4)
 	if len(cfg.Checks.Commands) > 0 || cfg.Checks.TimeoutMinutes > 0 {

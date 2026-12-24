@@ -234,6 +234,8 @@ export const REQUIRED_METHODS = [
 	'settings.manifest',
 	// S-0489: the hosts the dashboard accepts, under the settings action enabled for every project
 	'settings.dashboard_hosts',
+	// S-1041: the host's reminder channel, under the settings action enabled for every project
+	'settings.notify',
 	// S-0491: a sub-project added, changed, or removed in the manifest, under the settings action
 	'settings.subproject',
 	// S-0116: a new agent for a story whose agent dropped or failed, gated by the agent host action

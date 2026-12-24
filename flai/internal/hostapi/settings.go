@@ -977,6 +977,17 @@ func settingsSpecs() map[string]spec {
 		// reason.
 		"settings.dashboard_hosts": {action: ActionSettings, hostwide: true, exits: map[int]int{1: Rule},
 			describe: settingsDone("the dashboard's accepted hosts changed"), say: sayArgs(dashboardHosts), build: dashboardHosts},
+
+		// settings.notify: the host's reminder channel (S-1041), the webhook,
+		// the shell command, or both, set as flai serve notify set sets them,
+		// each given and the other left, or removed with clear true as flai
+		// serve notify clear removes it. The channel serves every project, so
+		// it needs the settings action on for every project. Either value may
+		// hold a secret, so the journal names each as redactedValue and the
+		// answer is the channel as ShowNotify shows it (notify.go). flai exits
+		// 1 refusing the channel or the configuration: it is answered as a
+		// rule, with flai's reason.
+		"settings.notify": {action: ActionSettings, hostwide: true, exits: map[int]int{1: Rule}, asked: notifyAsked, build: notifyEdit},
 	}
 }
 

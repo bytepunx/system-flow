@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -94,6 +95,46 @@ func TestServeSettingsListTheProjectsNamedHarnesses(t *testing.T) {
 	} {
 		if code != 0 || !strings.Contains(out, want) {
 			t.Errorf("flai serve settings lacks %q: %d\n%s%s", want, code, out, errOut)
+		}
+	}
+}
+
+// S-1041: settings.get's host block says what reminder channel is set, the
+// webhook's scheme and host and the command's program, and never the URL's
+// path or query or the command whole, which may hold a secret.
+func TestServeSettingsShowTheReminderChannelWithNoSecret(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	notify := func() (string, map[string]any) {
+		t.Helper()
+		// the first read creates the configuration, and logs that it did
+		raw, err := json.Marshal((&app{configPath: configOf(t), runner: desktopDocker, out: io.Discard, errOut: io.Discard}).hostSettings(context.Background(), root))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got struct {
+			Notify map[string]any `json:"notify"`
+		}
+		if err := json.Unmarshal(raw, &got); err != nil {
+			t.Fatalf("%v\n%s", err, raw)
+		}
+		return string(raw), got.Notify
+	}
+	if _, n := notify(); n["url_set"] != false || n["url_host"] != "" || n["command_set"] != false || n["command_program"] != "" {
+		t.Errorf("no channel set: %+v", n)
+	}
+	if _, errOut, code := runIn(t, root, "serve", "notify", "set", "--url", "https://me:pw@ntfy.sh/topic-s3cret?auth=abc123",
+		"--command", "TOKEN=abc123 /usr/bin/curl -d @- https://ntfy.sh/topic-s3cret"); code != 0 {
+		t.Fatalf("flai serve notify set: %s", errOut)
+	}
+	raw, n := notify()
+	if n["url_set"] != true || n["url_host"] != "https://ntfy.sh" || n["command_set"] != true || n["command_program"] != "curl" {
+		t.Errorf("the channel as set, with no secret: %+v", n)
+	}
+	for _, secret := range []string{"topic-s3cret", "abc123", "me:pw"} {
+		if strings.Contains(raw, secret) {
+			t.Errorf("settings.get holds %q:\n%s", secret, raw)
 		}
 	}
 }

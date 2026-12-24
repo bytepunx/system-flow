@@ -27,6 +27,9 @@ func writeMethods(run Runner, now func() time.Time, host Host) map[string]channe
 	for _, table := range writeTables(now, systemGit) {
 		maps.Copy(out, methodsFrom(table, run, now, host))
 	}
+	// flai serve notify set answers the URL and the command whole; the
+	// dashboard is answered the channel with no secret in it (S-1041)
+	out["settings.notify"] = notifyAnswer(out["settings.notify"])
 	return out
 }
 
