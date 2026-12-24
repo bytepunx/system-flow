@@ -364,7 +364,14 @@ func newThreadShowCmd(a *app) *cobra.Command {
 	return &cobra.Command{
 		Use:   "show <id>",
 		Short: "Print a thread with its entries",
-		Args:  cobra.ExactArgs(1),
+		Long: `Print a thread with its entries, each with its time, author, and text.
+
+An entry of flai's own can carry actions, the steps it offers the operator,
+which the dashboard draws as buttons (ADR-0402): each is printed after the
+entry's text as "action: <label> (<method>)". With --json, each entry
+carries its actions, each with its method, params, label, follow, and
+confirm, as flai wrote them.`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			repo, err := a.project()
 			if err != nil {

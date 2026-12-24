@@ -28,6 +28,14 @@ func newHostAPICmd(a *app) *cobra.Command {
 method, and optionally its params as a JSON object, print the result as
 JSON. An error is printed as {"error": {"code", "message"}} with exit 2.
 
+threads.list serves each action a thread entry of flai's own carries, the
+steps it offers the operator, with host_action, the host action its method
+needs, and enabled, whether that is on for the project (ADR-0402). Every
+write keeps a run record by its request_id, which run.status answers: its
+method, state (running or ended), started, ended, outcome (done, failed,
+refused, or disabled), and detail; flai serve also sends a run notification
+as each run begins and ends.
+
 With --timing, the request is timed as flai serve times it (S-0152), with
 no connection at all, and its "request answered" event, with the phases
 the time went to, is logged on stderr at info whatever it took.`,
