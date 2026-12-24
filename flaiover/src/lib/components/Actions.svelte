@@ -3,7 +3,7 @@
 	import { api } from '$lib/api';
 	import type { Action } from '$lib/actions';
 	import { projectState } from '$lib/project.svelte';
-	import { withProject } from '$lib/sitemenu';
+	import { projectHref } from '$lib/projectlinks';
 	import { SETTINGS_ENABLE } from '$lib/storyagents';
 	import type { SettingsView } from '$lib/settings';
 	import ActionButton from './ActionButton.svelte';
@@ -35,7 +35,7 @@
 	});
 
 	const reasonHref = () =>
-		`${withProject(resolve('/docs/[...path]', { path: 'docs/operators/index.md' }), projectState.current)}#what-you-still-do-in-a-shell`;
+		`${projectHref(resolve('/docs/[...path]', { path: 'docs/operators/index.md' }), projectState.current)}#what-you-still-do-in-a-shell`;
 
 	export { hostActionGate };
 </script>

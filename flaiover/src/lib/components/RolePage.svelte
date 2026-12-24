@@ -52,7 +52,8 @@
 	import { theme } from '$lib/viz/palette';
 	import { hours, normalise, roleByDay, type Report, type RoleMeasure } from '$lib/viz/charts';
 	import { agentGate, type AgentTile } from '$lib/agents';
-	import AgentPage, { enableCommand, turnOnWords } from './AgentPage.svelte';
+	import AgentPage, { turnOnWords } from './AgentPage.svelte';
+	import HostActionNotice from './HostActionNotice.svelte';
 	import Chart from './Chart.svelte';
 	import LogText from './LogText.svelte';
 
@@ -270,13 +271,18 @@
 			<p class="mt-2 text-muted" data-testid="{role.name}-controls-off">
 				{#if !gate.actionOn}
 					The {role.action.name} host action is off for this project, so flai serve cannot run the {role.name}
-					here. {@render enableCommand(role.action.name)}
+					here.
 				{:else if gate.blockOff}
 					The {gate.blockOff.label} is turned off on the Agents page, so flai serve cannot run the {role.name}
 					here.
 				{/if}
 				{@render turnOnWords(gate, role.action.name)}
 			</p>
+			{#if !gate.actionOn}
+				<div class="mt-1">
+					<HostActionNotice action={role.action.name} onturnedon={onchanged} />
+				</div>
+			{/if}
 		{:else if offers.run && busy}
 			<p class="mt-2 text-muted" data-testid="{role.name}-run-busy">
 				A {role.name} is running; one runs at a time, so Run waits for it to end.

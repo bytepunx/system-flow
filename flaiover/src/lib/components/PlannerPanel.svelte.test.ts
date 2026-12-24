@@ -6,6 +6,8 @@
 // S-0963: given the project's agents as the Agents page shows them, it is on only while its tile
 // is: Off while its block is turned off there, though the host action is on, its controls disabled
 // saying so and linking its tile; Off while the tile says the host action is off.
+// ADR-0402 § 4: the plan host action off is named with its Turn on, and the page loads again once
+// it passes.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import type { PlanRun } from '$lib/activity';
@@ -188,18 +190,29 @@ describe('the planner panel (S-0259)', () => {
 		expect(one('planner-form-off')).toBeNull();
 	});
 
-	it('says the action is off with the command that turns it on, and disables the form saying why', async () => {
+	it('says the action is off with its Turn on, and disables the form saying why', async () => {
+		api.mockImplementation(async (url: string) =>
+			url === '/api/settings' ? answer({ here: true }) : answer({ ok: true })
+		);
 		await show(view({ plan_enabled: false }));
 		expect(text(one('planner-state'))).toBe('Off');
-		const off = one('planner-action-off')!;
-		expect(text(off)).toContain('On the host, in the project, run flai serve enable plan');
-		expect(off.querySelector('code')!.textContent).toBe('flai serve enable plan');
+		expect(text(one('planner-action-off'))).toBe(
+			'Off: flai serve starts no planner for this project.'
+		);
 		expect((one('planner-id') as HTMLInputElement).disabled).toBe(true);
 		expect((one('planner-plan') as HTMLButtonElement).disabled).toBe(true);
 		const why = one('planner-form-off')!;
 		expect(text(why)).toContain('The plan host action is off for this project');
 		expect(text(why)).toContain('which turns the plan host action on too');
-		expect(why.querySelector('code')!.textContent).toBe('flai serve enable plan');
+		expect(document.body.textContent).not.toContain('flai serve enable');
+		// the Overview's notice and the form's, each with its Turn on
+		const turnOns = all('action-button');
+		expect(turnOns.map((b) => text(b))).toEqual(['Turn on plan', 'Turn on plan']);
+		const formNotice = one('planner-ask')!.querySelectorAll('[data-testid="host-action-notice"]');
+		expect(formNotice).toHaveLength(1);
+		formNotice[0].querySelector<HTMLButtonElement>('[data-testid="action-button"]')!.click();
+		await settle();
+		expect(planned).toBe(1);
 	});
 
 	it('is Off, as its tile is, while its block is off on the Agents page, and disables the form', async () => {
@@ -220,7 +233,10 @@ describe('the planner panel (S-0259)', () => {
 	it('is Off, as its tile is, while its tile says the plan host action is off', async () => {
 		await show(view(), '', { tiles: tiles(true, false) });
 		expect(text(one('planner-state'))).toBe('Off');
-		expect(text(one('planner-action-off'))).toContain('flai serve enable plan');
+		expect(text(one('planner-action-off'))).toBe(
+			'Off: flai serve starts no planner for this project.'
+		);
+		expect(all('host-action-notice')).toHaveLength(2);
 		expect((one('planner-plan') as HTMLButtonElement).disabled).toBe(true);
 		expect(one('planner-turn-on')!.querySelector('a')!.getAttribute('href')).toBe(
 			'/settings/agents#planner'

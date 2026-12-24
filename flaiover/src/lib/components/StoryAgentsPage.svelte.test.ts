@@ -102,7 +102,7 @@ const storyAgent = (over: Partial<StoryAgentView> = {}): StoryAgentView => ({
 	name: 'story-agent',
 	title: 'Story agent',
 	settings_action: { enabled: true, command: 'flai serve enable settings' },
-	agent_action: { enabled: true, command: 'flai serve enable agent' },
+	agent_action: { enabled: true, action: 'agent' },
 	activity: {
 		kind: 'story-agent',
 		accrued_cost: 0,
@@ -137,7 +137,7 @@ const subAgent = (
 	name,
 	title: name === 'explorer' ? 'Explorer' : 'Verifier',
 	settings_action: { enabled: true, command: 'flai serve enable settings' },
-	agent_action: { enabled: true, command: 'flai serve enable agent' },
+	agent_action: { enabled: true, action: 'agent' },
 	activity: {
 		kind: name,
 		accrued_cost: 0,
@@ -237,13 +237,14 @@ describe('the story agents’ pages (S-0950)', () => {
 			);
 		});
 
-		it('is Off, naming the command, while the agent host action is off', async () => {
+		it('is Off, with Turn on for the agent host action, while it is off', async () => {
 			agents = [use('agent', { action: 'agent' })];
-			await show(
-				storyAgent({ agent_action: { enabled: false, command: 'flai serve enable agent' } })
-			);
+			await show(storyAgent({ agent_action: { enabled: false, action: 'agent' } }));
 			expect(text(one('story-agent-state'))).toBe('Off');
-			expect(text(one('story-agent-action-off'))).toContain('flai serve enable agent');
+			expect(text(one('story-agent-action-off'))).not.toContain('flai serve enable');
+			expect(text(one('host-action-notice'))).toContain(
+				'agent host action is off for this project'
+			);
 		});
 
 		it('is Off, as its tile is, while its block is off on the Agents page', async () => {
@@ -262,7 +263,10 @@ describe('the story agents’ pages (S-0950)', () => {
 			agents = [use('agent', { action: 'agent' })];
 			await show(storyAgent());
 			expect(text(one('story-agent-state'))).toBe('Off');
-			expect(text(one('story-agent-action-off'))).toContain('flai serve enable agent');
+			expect(text(one('story-agent-action-off'))).not.toContain('flai serve enable');
+			expect(text(one('host-action-notice'))).toContain(
+				'agent host action is off for this project'
+			);
 			expect(text(one('story-agent-turn-on'))).toBe(
 				'Turn the Story agent on at its tile on the Agents page, which turns the agent host action on too.'
 			);

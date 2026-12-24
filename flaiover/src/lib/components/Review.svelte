@@ -67,6 +67,7 @@
 	import { actionsOf, type Action } from '$lib/actions';
 	import Actions from './Actions.svelte';
 	import ActionButton from './ActionButton.svelte';
+	import HostActionNotice from './HostActionNotice.svelte';
 	import { onMount, tick } from 'svelte';
 
 	type Item = {
@@ -1651,7 +1652,7 @@
 					{/if}
 					<li data-testid="accept-stays-local">
 						Nothing is pushed: the accepted work stays local until it is published, from Publish on
-						the board or with <code>flai release --pending</code> on the host.
+						<a class="underline" href={resolve('/board')}>the board</a>.
 					</li>
 				</ul>
 			{:else if previewError}
@@ -1792,10 +1793,13 @@
 			{/if}
 
 			{#if !checksEnabled}
-				<p class="mt-2 text-muted">
-					Off: the operator turns this on in a shell on the host with
-					<code class="rounded bg-ground px-1 text-ink">flai serve enable checks</code>.
-				</p>
+				<div class="mt-2" data-testid="checks-off">
+					<HostActionNotice
+						action="checks"
+						what="Turning it on lets this page run the project's checks in the story's worktree."
+						onturnedon={() => void loadChecks(id)}
+					/>
+				</div>
 			{:else if writable && inReview}
 				<p class="mt-3 flex flex-wrap gap-2">
 					{#if checksRun?.running}
@@ -1930,8 +1934,8 @@
 					Nothing was released.
 				</p>{/if}
 			<p data-testid="accept-unpublished">
-				It stays local until it is published: Publish on the board, or
-				<code class="rounded bg-surface px-1 text-ink">flai release --pending</code> on the host.
+				It stays local until it is published: Publish on
+				<a class="underline" href={resolve('/board')}>the board</a>.
 			</p>
 			{#if creating}<p>Making stories for the checked issues…</p>{/if}
 			{#each made as m (m.issue)}

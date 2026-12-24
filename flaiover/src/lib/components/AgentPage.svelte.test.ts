@@ -160,7 +160,13 @@ describe('the agent page (S-0947)', () => {
 	});
 	const show = async (address: string, over: Record<string, unknown> = {}) => {
 		at.url = new URL(`http://localhost/workflow/planner${address}`);
-		api.mockResolvedValue(answer({ entries: [], running: true, from: 0, next: 0, size: 0 }));
+		// settings.get says whether the settings host action is on, for a host action's Turn on
+		const { settingsOn, ...props } = over;
+		api.mockImplementation(async (url: string) =>
+			url === '/api/settings'
+				? answer({ here: settingsOn === true })
+				: answer({ entries: [], running: true, from: 0, next: 0, size: 0 })
+		);
 		c = mount(AgentPage, {
 			target: document.body,
 			props: {
@@ -174,7 +180,7 @@ describe('the agent page (S-0947)', () => {
 				onpage: (a: { page: number; size: number }) => asked.push(a),
 				runs: [worked, failed],
 				stream: () => ({ story: '', plan: true }),
-				...over
+				...props
 			}
 		});
 		await settle();
@@ -289,11 +295,17 @@ describe('the agent page (S-0947)', () => {
 			expect(one('planner-activity')).toBeNull();
 		});
 
-		it('say the host action is off with the command that turns it on', async () => {
-			await show('', { enabled: false });
+		it('say the host action is off and offer its Turn on, naming no command', async () => {
+			await show('', { enabled: false, settingsOn: true });
 			expect(text(one('planner-action-off'))).toBe(
-				'Off: flai serve starts no planner for this project. On the host, in the project, run flai serve enable plan.'
+				'Off: flai serve starts no planner for this project.'
 			);
+			const notice = one('planner-action')!.querySelector('[data-testid="host-action-notice"]')!;
+			expect(notice.querySelector('code')!.textContent).toBe('plan');
+			expect(notice.querySelector('[data-testid="action-button"]')!.textContent).toContain(
+				'Turn on plan'
+			);
+			expect(text(one('planner-action'))).not.toContain('flai serve enable');
 			expect(text(one('planner-current-none'))).toBe('No planner is running.');
 		});
 
@@ -326,7 +338,12 @@ describe('the agent page (S-0947)', () => {
 		it('say both when the block and the host action are off', async () => {
 			const tiles = tilesOf([use('planning.agent', { enabled: false, action: 'plan' })]);
 			await show('', { gate: agentGate(tiles, true, PLANNER) });
-			expect(text(one('planner-action-off'))).toContain('flai serve enable plan');
+			expect(text(one('planner-action-off'))).toBe(
+				'Off: flai serve starts no planner for this project.'
+			);
+			expect(
+				one('planner-action')!.querySelector('[data-testid="host-action-notice"]')
+			).not.toBeNull();
 			expect(text(one('planner-block-off'))).toBe(
 				'The Planner is turned off on the Agents page too.'
 			);

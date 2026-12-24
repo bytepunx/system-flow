@@ -315,7 +315,7 @@ describe('/api/agents/[agent]', () => {
 				title: 'Explorer',
 				role: 'explore',
 				settings_action: { enabled: true, command: 'flai serve enable settings' },
-				agent_action: { enabled: true, command: 'flai serve enable agent' },
+				agent_action: { enabled: true, action: 'agent' },
 				settings: { harness: null, model: 'haiku', page: '/settings/agents' },
 				stories: [],
 				recorded: false,

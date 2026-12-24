@@ -108,6 +108,8 @@ function backend(over: {
 	threads?: () => unknown;
 	/** An action a button runs, POST /api/actions, given its body (ADR-0402). */
 	actions?: (body: Record<string, unknown>) => unknown;
+	/** Whether the settings host action is on, GET /api/settings's here; off when absent. */
+	settings?: boolean;
 }) {
 	let statusIdx = 0;
 	api.mockImplementation(async (url: string, init?: { method?: string; body?: string }) => {
@@ -116,6 +118,7 @@ function backend(over: {
 			return over.issueStory
 				? over.issueStory(made[1])
 				: json({ id: 'S-0099', title: 'x', issue: made[1], committed: true });
+		if (url === '/api/settings') return json({ here: over.settings === true });
 		if (url === '/api/queue')
 			return over.queue ? over.queue() : json({ enabled: false, queue: null });
 		if (url.endsWith('/queue') && (init?.method === 'POST' || init?.method === 'DELETE'))
@@ -235,7 +238,13 @@ describe('Review', () => {
 		expect(text).toContain('0.12.1 → 0.13.0');
 		// ADR-0067: accepting pushes nothing, and the page names no push command
 		const local = document.querySelector('[data-testid="accept-stays-local"]')!.textContent!;
-		expect(local.replace(/\s+/g, ' ')).toContain('stays local until it is published');
+		expect(local.replace(/\s+/g, ' ')).toContain(
+			'stays local until it is published, from Publish on the board.'
+		);
+		expect(local).not.toContain('flai release');
+		expect(
+			document.querySelector('[data-testid="accept-stays-local"] a')?.getAttribute('href')
+		).toBe('/board');
 		expect(text).not.toContain('flai push');
 		// hunks on demand, with + and - kept
 		expect(text).not.toContain('+three');
@@ -321,8 +330,12 @@ describe('Review', () => {
 		expect(text).toContain('Nothing was released');
 		const local = document.querySelector('[data-testid="accept-unpublished"]')!.textContent!;
 		expect(local.replace(/\s+/g, ' ')).toContain(
-			'stays local until it is published: Publish on the board, or flai release --pending'
+			'stays local until it is published: Publish on the board.'
 		);
+		expect(local).not.toContain('flai release');
+		expect(
+			document.querySelector('[data-testid="accept-unpublished"] a')?.getAttribute('href')
+		).toBe('/board');
 		expect(text).not.toContain('flai push');
 		expect(api.mock.calls.map(([u]) => u)).not.toContain('/api/unpushed');
 		expect(button('Accept')).toBeUndefined();
@@ -2150,13 +2163,40 @@ describe('Review', () => {
 	});
 
 	describe('checks (S-0082)', () => {
-		it('says checks are off and what enables them, and offers no button', async () => {
-			backend({ checksStatuses: [{ story: 'S-0041', running: false, checks_enabled: false }] });
+		it('says checks are off, offers their Turn on and no run, and names no command', async () => {
+			backend({
+				settings: true,
+				checksStatuses: [{ story: 'S-0041', running: false, checks_enabled: false }]
+			});
 			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
 			await settle();
 			const section = document.querySelector('[data-testid="checks-section"]')!;
-			expect(section.textContent).toContain('flai serve enable checks');
+			const off = section.querySelector('[data-testid="checks-off"]')!;
+			expect(off.querySelector('code')?.textContent).toBe('checks');
+			expect(off.textContent).toContain('is off for this project');
+			const turnOn = off.querySelector<HTMLButtonElement>('[data-testid="action-button"]');
+			expect(turnOn?.textContent).toContain('Turn on checks');
+			expect(section.textContent).not.toContain('flai serve enable');
 			expect(section.querySelector('[data-testid="checks-run"]')).toBeNull();
+		});
+
+		it('reads the checks again once their Turn on passes, and offers a run', async () => {
+			backend({
+				settings: true,
+				checksStatuses: [
+					{ story: 'S-0041', running: false, checks_enabled: false },
+					{ story: 'S-0041', running: false, checks_enabled: true }
+				],
+				actions: () => json({ ok: true })
+			});
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			const off = document.querySelector('[data-testid="checks-off"]')!;
+			off.querySelector<HTMLButtonElement>('[data-testid="action-button"]')!.click();
+			await settle();
+			await settle();
+			expect(document.querySelector('[data-testid="checks-off"]')).toBeNull();
+			expect(document.querySelector('[data-testid="checks-run"]')).not.toBeNull();
 		});
 
 		it('shows a run that finished before this page was opened, not nothing', async () => {

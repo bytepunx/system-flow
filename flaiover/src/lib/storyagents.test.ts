@@ -1,12 +1,13 @@
 // Behaviour tests for how the pages of the agents that work stories (S-0950) shape what flai
-// answers: the story's agent's runs and the log made of them, a sub-agent's role, and the settings
-// host action.
+// answers: the story's agent's runs and the log made of them, a sub-agent's role, the settings
+// host action, and the agent host action.
 
 import { describe, expect, it } from 'vitest';
 import type { AgentRun, HostAgent, StoryActivity } from './activity';
 import {
 	AGENTS_SETTINGS_PAGE,
 	SETTINGS_ENABLE,
+	agentAction,
 	agentRestarts,
 	type AgentRestarts,
 	emptyActivity,
@@ -68,6 +69,15 @@ describe('settingsAction', () => {
 			command: SETTINGS_ENABLE
 		});
 		expect(settingsAction(null).enabled).toBe(false);
+	});
+});
+
+describe('agentAction', () => {
+	it('names the agent host action, not the command that turns it on (ADR-0402 § 4)', () => {
+		expect(agentAction({ enabled: true })).toEqual({ enabled: true, action: 'agent' });
+		expect(agentAction({ enabled: false })).toEqual({ enabled: false, action: 'agent' });
+		expect(agentAction(null)).toEqual({ enabled: false, action: 'agent' });
+		expect(JSON.stringify(agentAction(null))).not.toContain('flai serve enable');
 	});
 });
 
@@ -186,7 +196,7 @@ describe('storyAgentView', () => {
 			name: 'story-agent',
 			title: 'Story agent',
 			settings_action: { enabled: true, command: SETTINGS_ENABLE },
-			agent_action: { enabled: true, command: 'flai serve enable agent' },
+			agent_action: { enabled: true, action: 'agent' },
 			settings: {
 				auto_restarts: { limit: 3, source: 'project' },
 				agent: { harness: 'claude-code', model: 'opus' }
@@ -256,7 +266,7 @@ describe('subAgentView', () => {
 			title: 'Explorer',
 			role: 'explore',
 			settings_action: { enabled: false, command: SETTINGS_ENABLE },
-			agent_action: { enabled: false, command: 'flai serve enable agent' },
+			agent_action: { enabled: false, action: 'agent' },
 			settings: { harness: 'claude-code', model: 'haiku', page: AGENTS_SETTINGS_PAGE },
 			stories: [],
 			recorded: false,

@@ -1,15 +1,17 @@
 <script lang="ts">
 	// At the top of the done column: everything accepted and unreleased since each component's
 	// last tag (S-0087), and a button to publish it — apply, tag, and push together, as the
-	// operator, when they have enabled the push action (flai serve enable push, S-0078; the same
-	// gate the old automatic push used). The plan is shown before it runs, same as an acceptance's
-	// preview; what happened after, success or flai's error verbatim, same as the review page.
+	// operator, when the push host action is on (S-0078; the same gate the old automatic push used);
+	// while it is off, the banner names it with a Turn on (ADR-0402 § 4). The plan is shown before
+	// it runs, same as an acceptance's preview; what happened after, success or flai's error
+	// verbatim, same as the review page.
 	// Publishing is the one way accepted work reaches the remote (ADR-0067). A clone missing
 	// release tags its remote has (S-0174), or behind its remote branch (S-0195), offers nothing to
 	// publish and names the command that brings it in step; a remote that could not be asked is a
 	// warning over the plan (S-0174). Accepted items no plan covers are named with why (I-0024).
 	import { api } from '$lib/api';
 	import DismissibleNotice from '$lib/components/DismissibleNotice.svelte';
+	import HostActionNotice from '$lib/components/HostActionNotice.svelte';
 	import { lagging, type RemoteTags, type Unplanned } from '$lib/publish';
 
 	type PendingItem = { id: string; title: string; level: string };
@@ -32,8 +34,8 @@
 		enabled: boolean;
 		remote?: RemoteTags | null;
 		unplanned?: Unplanned[];
-		/** Told after a publish attempt, success or not, so the board and the plan can be asked
-		 * again. */
+		/** Told after a publish attempt, success or not, and once the push host action is turned on
+		 * here, so the board and the plan can be asked again. */
 		onpublished?: () => void;
 	} = $props();
 
@@ -151,10 +153,13 @@
 				>
 			</p>
 		{:else}
-			<p class="mt-1">
-				Publishing from the board is off; the operator turns it on in a shell on the host with
-				<code class="rounded bg-surface px-1 text-ink">flai serve enable push</code>.
-			</p>
+			<div class="mt-1" data-testid="publish-off">
+				<HostActionNotice
+					action="push"
+					what="Publishing from the board is off until it is on."
+					onturnedon={onpublished}
+				/>
+			</div>
 		{/if}
 		{#if failed}
 			<p class="mt-1" data-testid="publish-refused">

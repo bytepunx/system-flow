@@ -6,8 +6,9 @@
 	// flai answered, and the page is asked to load again. Both are disabled, saying why, while the
 	// orchestrator is off: on only while its tile on the Agents page is (S-0963), while its block is
 	// on there and the orchestrate host action is on; the line under them says which is off and links
-	// the tile that turns it on. Its Overview has whether the orchestrate host action is on, off with the command
-	// that turns it on, or held; the run under way with its stream; and its last decisions, each with
+	// the tile that turns it on, and, while the orchestrate host action is off, names it with a Turn
+	// on (ADR-0402 § 4). Its Overview has whether the orchestrate host action is on, off with its
+	// Turn on, or held; the run under way with its stream; and its last decisions, each with
 	// its reason, the newest of its whole log whichever page of it is shown. Its runs, its settings,
 	// and its log a page at a time are tabs.
 	import { api } from '$lib/api';
@@ -15,7 +16,8 @@
 	import type { OrchestratorAction, OrchestratorRun, OrchestratorView } from '$lib/strategic';
 	import type { Snippet } from 'svelte';
 	import { agentGate, type AgentTile } from '$lib/agents';
-	import { enableCommand, turnOnWords } from './AgentPage.svelte';
+	import { turnOnWords } from './AgentPage.svelte';
+	import HostActionNotice from './HostActionNotice.svelte';
 	import LogText from './LogText.svelte';
 	import RolePage, { roleWithRuns } from './RolePage.svelte';
 
@@ -123,13 +125,16 @@
 		<p class="mt-2 text-muted" data-testid="orchestrator-controls-off">
 			{#if !gate.actionOn}
 				The orchestrate host action is off for this project, so flai serve runs no orchestrator to
-				stop or start. {@render enableCommand('orchestrate')}
+				stop or start.
 			{:else if gate.blockOff}
 				The {gate.blockOff.label} is turned off on the Agents page, so flai serve runs no orchestrator
 				to stop or start.
 			{/if}
 			{@render turnOnWords(gate, 'orchestrate')}
 		</p>
+		{#if !gate.actionOn}
+			<div class="mt-1"><HostActionNotice action="orchestrate" onturnedon={onchanged} /></div>
+		{/if}
 	{/if}
 	{#if said}
 		<p class="mt-2" role="status" data-testid="orchestrator-said"><LogText text={said} /></p>

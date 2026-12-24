@@ -1,5 +1,5 @@
-// S-0228: the analyzer's panel shows the analyze host action on, or off with the command that turns
-// it on; the run under way with its focus and its stream read by role; its log newest first, each
+// S-0228: the analyzer's panel shows the analyze host action on, or off with its Turn on (ADR-0402
+// § 4); the run under way with its focus and its stream read by role; its log newest first, each
 // entry with the report it wrote linked on the documents page; its runs with their focus, report,
 // cost, and outcome; and Run with a focus or none through /api/analyzer, saying what flai answered,
 // disabled, saying why, while the action is off or a run goes.
@@ -251,19 +251,33 @@ describe('the analyzer panel (S-0228)', () => {
 			expect(one('analyzer-run-busy')).toBeNull();
 		});
 
-		it('is off, with the command that turns it on, and Run disabled saying why', async () => {
-			await show(view({ enabled: false, runs: [worked] }));
-			const off = one('analyzer-action-off')!;
-			expect(text(off)).toBe(
-				'Off: flai serve starts no analyzer for this project. On the host, in the project, run flai serve enable analyze.'
+		it('is off, with its Turn on, and Run disabled saying why', async () => {
+			api.mockImplementation(async (url: string) =>
+				url === '/api/settings' ? answer({ here: true }) : answer({ ok: true })
 			);
-			expect(off.querySelector('code')!.textContent).toBe('flai serve enable analyze');
+			await show(view({ enabled: false, runs: [worked] }));
+			expect(text(one('analyzer-action-off'))).toBe(
+				'Off: flai serve starts no analyzer for this project.'
+			);
 			expect(button('analyzer-run')!.disabled).toBe(true);
 			expect((one('analyzer-focus') as HTMLSelectElement).disabled).toBe(true);
 			const why = one('analyzer-run-off')!;
 			expect(text(why)).toContain('The analyze host action is off for this project');
-			expect(why.querySelector('code')!.textContent).toBe('flai serve enable analyze');
 			expect(one('analyzer-action-on')).toBeNull();
+			expect(document.body.textContent).not.toContain('flai serve enable');
+			// the Overview's notice and the one under Run, each with its Turn on
+			const notices = all('host-action-notice');
+			expect(notices).toHaveLength(2);
+			for (const n of notices) {
+				expect(n.querySelector('code')!.textContent).toBe('analyze');
+				expect(text(n.querySelector('[data-testid="action-button"]'))).toBe('Turn on analyze');
+			}
+			// the one under Run follows it, and has the page load again once it passes
+			const underRun = notices.find((n) => !one('analyzer-action')!.contains(n))!;
+			expect(why.compareDocumentPosition(underRun) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+			underRun.querySelector<HTMLButtonElement>('[data-testid="action-button"]')!.click();
+			await settle();
+			expect(changed).toBe(1);
 		});
 
 		it('is Off, as its tile is, while its block is off on the Agents page, Run disabled', async () => {
@@ -284,7 +298,10 @@ describe('the analyzer panel (S-0228)', () => {
 		it('is Off, as its tile is, while its tile says the analyze host action is off', async () => {
 			await show(view({ runs: [worked] }), '', { tiles: tiles(true, false) });
 			expect(text(one('analyzer-state'))).toBe('Off');
-			expect(text(one('analyzer-action-off'))).toContain('flai serve enable analyze');
+			expect(text(one('analyzer-action-off'))).toBe(
+				'Off: flai serve starts no analyzer for this project.'
+			);
+			expect(all('host-action-notice')).toHaveLength(2);
 			expect(button('analyzer-run')!.disabled).toBe(true);
 		});
 

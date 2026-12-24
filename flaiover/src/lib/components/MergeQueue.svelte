@@ -200,9 +200,11 @@
 	// (S-0399). Under pull-request acceptance the queue does not run, and flai says why; a flai on the
 	// host too old to send the queue sends none. Each card in review carries its own mark, so the
 	// reasons of the stories not eligible are there. The hold switch holds and resumes the queue
-	// through flai's queue.hold, offered while the merge-queue host action is on. A red batch's
-	// bisection shows each step and the story it found failing, and each batched story is marked
-	// with what it comes to in the batch: landed, sent back, to land, or still enqueued (S-0400). A
+	// through flai's queue.hold, offered while the merge-queue host action is on; while it is off,
+	// the panel names it with a Turn on (ADR-0402 § 4) and has the page read the queue again once
+	// it passes. A red batch's bisection shows each step and the story it found failing, and each
+	// batched story is marked with what it comes to in the batch: landed, sent back, to land, or
+	// still enqueued (S-0400). A
 	// story whose change would overwrite the main checkout's uncommitted files is held back until they
 	// are clean, and the panel names it, its files, and the command that frees them (S-0402). While
 	// no batch is under way and the next one waits out merge_queue.coalesce, the panel says when that
@@ -212,6 +214,7 @@
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
 	import { localTime } from '$lib/localtime';
+	import HostActionNotice from './HostActionNotice.svelte';
 
 	type Props = {
 		/** The queue from board.get, or undefined when the flai on the host sent none. */
@@ -408,10 +411,13 @@
 			</div>
 		{/if}
 		{#if enabled === false}
-			<p class="mt-1" data-testid="merge-queue-disabled">
-				No batch runs: the operator turns the queue on in a shell on the host with
-				<code class="rounded bg-ground px-1 text-ink">flai serve enable merge-queue</code>.
-			</p>
+			<div class="mt-1" data-testid="merge-queue-disabled">
+				<HostActionNotice
+					action="merge-queue"
+					what="No batch runs until it is on."
+					onturnedon={onchanged}
+				/>
+			</div>
 		{/if}
 		{#if holdError}
 			<p class="mt-1 text-danger" role="alert" data-testid="merge-queue-hold-error">

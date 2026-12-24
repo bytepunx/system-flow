@@ -214,10 +214,13 @@ describe('the assistant’s page (S-0956)', () => {
 			expect(text(one('assistant-state'))).toBe('Idle');
 		});
 
-		it('names the command while the assistant host action is off', async () => {
+		it('names the assistant host action with its notice while it is off', async () => {
 			backend({ roles: view({ enabled: false }) });
 			await show();
-			expect(text(one('assistant-action-off'))).toContain('flai serve enable assistant');
+			expect(text(one('assistant-action-off'))).not.toContain('flai serve enable');
+			expect(text(one('host-action-notice'))).toContain(
+				'assistant host action is off for this project'
+			);
 			expect(text(one('assistant-state'))).toBe('Off');
 		});
 
@@ -241,7 +244,10 @@ describe('the assistant’s page (S-0956)', () => {
 			backend({ use: { action: 'assistant' } });
 			await show();
 			expect(text(one('assistant-state'))).toBe('Off');
-			expect(text(one('assistant-action-off'))).toContain('flai serve enable assistant');
+			expect(text(one('assistant-action-off'))).not.toContain('flai serve enable');
+			expect(text(one('host-action-notice'))).toContain(
+				'assistant host action is off for this project'
+			);
 			expect(text(one('assistant-turn-on'))).toBe(
 				'Turn the Assistant on at its tile on the Agents page, which turns the assistant host action on too.'
 			);

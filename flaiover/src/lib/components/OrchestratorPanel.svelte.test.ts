@@ -1,5 +1,5 @@
-// S-0228: the orchestrator's panel shows the orchestrate host action on, off with the command that
-// turns it on, or held after a Stop; the run under way with its stream read by role; its last
+// S-0228: the orchestrator's panel shows the orchestrate host action on, off with its Turn on
+// (ADR-0402 § 4), or held after a Stop; the run under way with its stream read by role; its last
 // decisions with their reasons above its whole log; its runs with their cost and outcome; and Stop
 // and Start through /api/orchestrator, each saying what flai answered, both disabled while the
 // action is off. S-0533: the settings it is given are reached without scrolling.
@@ -200,19 +200,32 @@ describe('the orchestrator panel (S-0228)', () => {
 			expect(one('orchestrator-controls-off')).toBeNull();
 		});
 
-		it('is off, with the command that turns it on, and Stop and Start disabled saying why', async () => {
-			await show(view({ enabled: false, runs: [stopped] }));
-			const off = one('orchestrator-action-off')!;
-			expect(text(off)).toContain(
-				'Off: flai serve starts no orchestrator for this project. On the host, in the project, run flai serve enable orchestrate'
+		it('is off, with its Turn on, and Stop and Start disabled saying why', async () => {
+			api.mockImplementation(async (url: string) =>
+				url === '/api/settings' ? answer({ here: true }) : answer({ ok: true })
 			);
-			expect(off.querySelector('code')!.textContent).toBe('flai serve enable orchestrate');
+			await show(view({ enabled: false, runs: [stopped] }));
+			expect(text(one('orchestrator-action-off'))).toBe(
+				'Off: flai serve starts no orchestrator for this project.'
+			);
 			expect(button('orchestrator-stop')!.disabled).toBe(true);
 			expect(button('orchestrator-start')!.disabled).toBe(true);
 			const why = one('orchestrator-controls-off')!;
 			expect(text(why)).toContain('The orchestrate host action is off for this project');
-			expect(why.querySelector('code')!.textContent).toBe('flai serve enable orchestrate');
 			expect(one('orchestrator-action-on')).toBeNull();
+			expect(document.body.textContent).not.toContain('flai serve enable');
+			// the Overview's notice and the one under Stop and Start, each with its Turn on
+			const notices = all('host-action-notice');
+			expect(notices).toHaveLength(2);
+			for (const n of notices) {
+				expect(n.querySelector('code')!.textContent).toBe('orchestrate');
+				expect(text(n.querySelector('[data-testid="action-button"]'))).toBe('Turn on orchestrate');
+			}
+			// the one under the controls has the page load again once it passes
+			const underControls = notices.find((n) => !one('orchestrator-action')!.contains(n))!;
+			underControls.querySelector<HTMLButtonElement>('[data-testid="action-button"]')!.click();
+			await settle();
+			expect(changed).toBe(1);
 		});
 
 		it('is Off, as its tile is, while its block is off on the Agents page, Stop and Start disabled', async () => {

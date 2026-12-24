@@ -6,8 +6,9 @@
 	// answered, and the page is asked to load again. Run is disabled, saying why, while the analyzer
 	// is off or a run goes: it is on only while its tile on the Agents page is (S-0963), while its
 	// block is on there and the analyze host action is on, and the line under Run says which is off
-	// and links the tile that turns it on. Its Overview has whether the analyze host action is on, or off with the
-	// command that turns it on, and the run under way with its focus and its stream; its runs, each
+	// and links the tile that turns it on, and, while the analyze host action is off, names it with
+	// a Turn on (ADR-0402 § 4). Its Overview has whether the analyze host action is on, or off with
+	// its Turn on, and the run under way with its focus and its stream; its runs, each
 	// with its focus and report, its settings, and its log a page at a time, each entry with the
 	// report it wrote linked on the documents page, are tabs.
 	import { resolve } from '$app/paths';
@@ -23,7 +24,8 @@
 	import type { Snippet } from 'svelte';
 	import LogText from './LogText.svelte';
 	import { agentGate, type AgentTile } from '$lib/agents';
-	import { enableCommand, turnOnWords } from './AgentPage.svelte';
+	import { turnOnWords } from './AgentPage.svelte';
+	import HostActionNotice from './HostActionNotice.svelte';
 	import RolePage, { roleWithRuns } from './RolePage.svelte';
 
 	let {
@@ -160,15 +162,16 @@
 	{#if !gate.on}
 		<p class="mt-2 text-muted" data-testid="analyzer-run-off">
 			{#if !gate.actionOn}
-				The analyze host action is off for this project, so flai serve cannot run the analyzer here. {@render enableCommand(
-					'analyze'
-				)}
+				The analyze host action is off for this project, so flai serve cannot run the analyzer here.
 			{:else if gate.blockOff}
 				The {gate.blockOff.label} is turned off on the Agents page, so flai serve cannot run the analyzer
 				here.
 			{/if}
 			{@render turnOnWords(gate, 'analyze')}
 		</p>
+		{#if !gate.actionOn}
+			<div class="mt-1"><HostActionNotice action="analyze" onturnedon={onchanged} /></div>
+		{/if}
 	{:else if view.run}
 		<p class="mt-2 text-muted" data-testid="analyzer-run-busy">
 			An analyzer is running, focus {focusWord(view.run.focus)}; one runs at a time, so Run waits

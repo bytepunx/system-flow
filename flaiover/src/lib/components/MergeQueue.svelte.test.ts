@@ -3,7 +3,8 @@
 // what each batched story comes to in the batch; S-0402: a story the main checkout's uncommitted
 // files hold back, with its files and the command that frees them; S-0552: the coalesce window the
 // next batch fills in; S-0549: the landing's preflight's hold, with its files, findings, and thread;
-// I-0384: a story whose close-out runs at its new head, with the job and its step.
+// I-0384: a story whose close-out runs at its new head, with the job and its step; ADR-0402 § 4:
+// the merge-queue host action off, named with its Turn on.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import MergeQueue, {
@@ -596,12 +597,19 @@ describe('MergeQueue', () => {
 			expect(onchanged).not.toHaveBeenCalled();
 		});
 
-		it('is offered only while the action is on and the dashboard can write, and says what enables it', () => {
-			render(running, { enabled: false, writable: true });
-			expect(el('merge-queue-hold')).toBeNull();
-			expect(text('merge-queue-disabled')).toBe(
-				'No batch runs: the operator turns the queue on in a shell on the host with flai serve enable merge-queue.'
+		it('is offered only while the action is on and the dashboard can write, and offers its Turn on', async () => {
+			api.mockImplementation(async (url: string) =>
+				url === '/api/settings' ? answer({ here: true }) : answer({}, 404)
 			);
+			render(running, { enabled: false, writable: true });
+			await settle();
+			expect(el('merge-queue-hold')).toBeNull();
+			expect(text('merge-queue-disabled')).toContain(
+				'The merge-queue host action is off for this project. No batch runs until it is on.'
+			);
+			expect(text('merge-queue-disabled')).not.toContain('flai serve enable');
+			const turnOn = el('merge-queue-disabled')!.querySelector('[data-testid="action-button"]');
+			expect(turnOn?.textContent).toContain('Turn on merge-queue');
 			unmount(component!);
 			render(running, { enabled: true, writable: false });
 			expect(el('merge-queue-hold')).toBeNull();

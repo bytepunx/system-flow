@@ -8,9 +8,6 @@
 	/** What the page reads of a strategic agent's run, whichever agent's it is. */
 	export type StrategicRun = RunSpan & StrategicFields & RunCosted & { trigger?: string };
 
-	/** The words and the command that turn a host action on, for a line that says it is off. */
-	export { enableCommand };
-
 	/**
 	 * The words, with a link, that name the tile on the Agents page that turns an agent on; a
 	 * snippet, so it stays in a component while the gate it is given is $lib/agents' (S-0963).
@@ -25,8 +22,8 @@
 	// Held while the operator holds it stopped, Running while a run is under way, Idle otherwise),
 	// holds the operator's controls, and says where the page reads from. A failed reload says so under
 	// the header, above what was last shown. Its sections are tabs: Overview, with the host action,
-	// which of the two is off, and the tile on the Agents page that turns it on, with the command that
-	// turns the action on, the run under way with its stream, and the
+	// which of the two is off, and the tile on the Agents page that turns it on, with the host
+	// action's Turn on (HostActionNotice, ADR-0402 § 4), the run under way with its stream, and the
 	// sections a page adds; Runs, each past run with its cost and how it went, a page at a time in the
 	// browser at the size kept for the session (S-0966), unless the page leaves it out; the tabs a
 	// page adds; Settings, when the page has any; and Activity, the agent's log one
@@ -50,6 +47,7 @@
 	} from '$lib/strategic';
 	import ActivityLog from './ActivityLog.svelte';
 	import AgentStream from './AgentStream.svelte';
+	import HostActionNotice from './HostActionNotice.svelte';
 	import LogText from './LogText.svelte';
 	import RunsPager from './RunsPager.svelte';
 	import Tabs from './Tabs.svelte';
@@ -189,11 +187,6 @@
 	const cost = (c: number, estimated: boolean) => `${dollars(c)}${estimated ? ' (estimated)' : ''}`;
 </script>
 
-{#snippet enableCommand(name: string)}
-	On the host, in the project, run
-	<code class="rounded bg-ground px-1 text-ink">flai serve enable {name}</code>.
-{/snippet}
-
 <!-- where an agent that is off is turned on: its tile on the Agents page (S-0963) -->
 {#snippet turnOnWords(at: AgentGate, hostAction: string)}
 	Turn the {at.turnOn.label} on at
@@ -210,8 +203,9 @@
 			<h2 class="font-semibold text-ink">The {action} host action</h2>
 			{#if !g.actionOn}
 				<p class="mt-1 text-warn" data-testid="{kind}-action-off">
-					Off: flai serve starts no {kind} for this project. {@render enableCommand(action)}
+					Off: flai serve starts no {kind} for this project.
 				</p>
+				<div class="mt-1"><HostActionNotice {action} /></div>
 			{/if}
 			{#if g.blockOff}
 				<p class="mt-1 text-warn" data-testid="{kind}-block-off">

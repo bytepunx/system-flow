@@ -49,8 +49,29 @@ describe('PublishBanner', () => {
 		expect(text).toContain('S-0101, S-0102');
 		expect(document.querySelectorAll('button')).toHaveLength(0);
 		expect(text).toContain('Publishing from the board is off');
-		expect(text).toContain('flai serve enable push');
+		expect(text).not.toContain('flai serve enable push');
 		expect(behind()).toBeNull();
+	});
+
+	it('names the push host action that is off with its Turn on, and has the board read again once it passes', async () => {
+		api.mockImplementation(async (url: string) =>
+			url === '/api/settings' ? answer({ here: true }) : answer({ ok: true })
+		);
+		const onpublished = vi.fn();
+		c = mount(PublishBanner, {
+			target: document.body,
+			props: { plans, enabled: false, onpublished }
+		});
+		await settle();
+		const off = document.querySelector<HTMLElement>('[data-testid="publish-off"]')!;
+		expect(off.querySelector('code')?.textContent).toBe('push');
+		expect(off.textContent).not.toContain('flai serve enable');
+		const turnOn = off.querySelector<HTMLButtonElement>('[data-testid="action-button"]')!;
+		expect(turnOn.textContent).toContain('Turn on push');
+		expect(document.querySelector('[data-testid="publish-now"]')).toBeNull();
+		turnOn.click();
+		await settle();
+		expect(onpublished).toHaveBeenCalledOnce();
 	});
 
 	it('offers a Publish button when the action is enabled, and reports success', async () => {

@@ -1,6 +1,6 @@
 // S-0420: the role page, from a fixture agent.status's roles with a role the project defines,
-// reviewer, which reviews a story: its host action on, with what its triggers say, or off with the
-// command that turns it on; the run under way with its item and its stream read by the role's name;
+// reviewer, which reviews a story: its host action on, with what its triggers say, or off with its
+// Turn on (ADR-0402 § 4); the run under way with its item and its stream read by the role's name;
 // its activity document; its runs with their item, cost, and outcome; Run with an item through
 // /api/roles/reviewer, saying what flai answered; Stop and Start for the orchestrator alone; and the
 // page's own controls and settings in their places. Then /workflow/<name>, which shows a role flai
@@ -315,14 +315,32 @@ describe('the role page (S-0420)', () => {
 		);
 	});
 
-	it('is off with the command that turns it on, and Run disabled saying why', async () => {
+	it('is off with its Turn on, and Run disabled saying why', async () => {
+		api.mockImplementation(async (url: string) =>
+			url === '/api/settings' ? answer({ here: true }) : answer({ ok: true })
+		);
 		await show(reviewer({ action: { name: 'review', enabled: false }, run: null, running: [] }));
-		expect(text(one('reviewer-action-off'))).toContain(
-			'Off: flai serve starts no reviewer for this project. On the host, in the project, run flai serve enable review'
+		expect(text(one('reviewer-action-off'))).toBe(
+			'Off: flai serve starts no reviewer for this project.'
 		);
 		expect(button('reviewer-run-now')!.disabled).toBe(true);
 		expect((one('reviewer-item') as HTMLInputElement).disabled).toBe(true);
-		expect(text(one('reviewer-controls-off'))).toContain('flai serve enable review');
+		expect(text(one('reviewer-controls-off'))).toContain(
+			'The review host action is off for this project'
+		);
+		expect(document.body.textContent).not.toContain('flai serve enable');
+		// the Overview's notice and the one under Run, each with its Turn on
+		const notices = all('host-action-notice');
+		expect(notices).toHaveLength(2);
+		for (const n of notices) {
+			expect(n.querySelector('code')!.textContent).toBe('review');
+			expect(text(n.querySelector('[data-testid="action-button"]')!)).toBe('Turn on review');
+		}
+		// the one under Run has the page load again once it passes
+		const underRun = notices.find((n) => !one('reviewer-action')!.contains(n))!;
+		underRun.querySelector<HTMLButtonElement>('[data-testid="action-button"]')!.click();
+		await settle();
+		expect(changed).toBe(1);
 	});
 
 	describe('its state as its tile on the Agents page says (S-0963)', () => {
@@ -374,7 +392,10 @@ describe('the role page (S-0420)', () => {
 			// the tile's word wins over the role's, read apart
 			await show(idle(), { tiles: t });
 			expect(text(one('reviewer-state'))).toBe('Off');
-			expect(text(one('reviewer-action-off'))).toContain('flai serve enable review');
+			expect(text(one('reviewer-action-off'))).toBe(
+				'Off: flai serve starts no reviewer for this project.'
+			);
+			expect(all('host-action-notice')).toHaveLength(2);
 			expect(one('reviewer-block-off')).toBeNull();
 			expect(text(one('reviewer-turn-on'))).toBe(
 				'Turn the Reviewer on at its tile on the Agents page, which turns the review host action on too.'

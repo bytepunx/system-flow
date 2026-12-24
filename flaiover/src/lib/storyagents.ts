@@ -84,11 +84,17 @@ export function settingsAction(info: ProjectInfo | null): SettingsAction {
 }
 
 /**
- * Whether the agent host action is on for the project, as agent.status says, and the command that
- * turns it on; off when flai could not be asked.
+ * Whether a host action is on for the project, and which host action that is, which a page that
+ * says it is off names with a Turn on (ADR-0402 § 4).
  */
-export function agentAction(status: HostAgent | null): SettingsAction {
-	return { enabled: status?.enabled === true, command: `flai serve enable ${AGENT_ACTION}` };
+export type HostActionState = { enabled: boolean; action: string };
+
+/**
+ * Whether the agent host action is on for the project, as agent.status says, and the host action;
+ * off when flai could not be asked.
+ */
+export function agentAction(status: HostAgent | null): HostActionState {
+	return { enabled: status?.enabled === true, action: AGENT_ACTION };
 }
 
 /**
@@ -180,7 +186,7 @@ type AgentViewBase<K extends StoryAgentName> = {
 	title: string;
 	settings_action: SettingsAction;
 	/** Whether flai serve starts story agents, and so their sub-agents, for the project. */
-	agent_action: SettingsAction;
+	agent_action: HostActionState;
 	/** One page of its log, newest first, with the totals of the whole log. */
 	activity: ActivityDocument<K>;
 	/** Which page of the log the activity holds. */

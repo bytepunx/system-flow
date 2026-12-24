@@ -4,17 +4,20 @@
 	// asks flai serve to plan an epic or a story. What flai answered the form is said in its status
 	// line, as PlanAction words it, and the page is asked to load again. The form is its own and
 	// stands for the role page's Run, which it does not show. Its Overview has whether the plan host
-	// action is on and how to turn it on, and the run under way with its item and its stream; its runs,
-	// each with its item and what it cost and how it went, its settings, and its log a page at a time
-	// are tabs; the rest is the role page's. The planner is on only while its tile on the Agents page
-	// is (S-0963): while its block is on there and the plan host action is on. While it is off, the
-	// form is disabled, says which of the two is off, and links the tile that turns it on.
+	// action is on, with its Turn on while it is off, and the run under way with its item and its
+	// stream; its runs, each with its item and what it cost and how it went, its settings, and its
+	// log a page at a time are tabs; the rest is the role page's. The planner is on only while its
+	// tile on the Agents page is (S-0963): while its block is on there and the plan host action is
+	// on. While it is off, the form is disabled, says which of the two is off, and links the tile
+	// that turns it on; while the plan host action is off, it names it with a Turn on (ADR-0402
+	// § 4), and the page loads again once that passes.
 	import { api } from '$lib/api';
 	import type { PlanRun } from '$lib/activity';
 	import type { PlannerView } from '$lib/planner';
 	import type { Snippet } from 'svelte';
 	import { agentGate, type AgentTile } from '$lib/agents';
-	import { enableCommand, turnOnWords } from './AgentPage.svelte';
+	import { turnOnWords } from './AgentPage.svelte';
+	import HostActionNotice from './HostActionNotice.svelte';
 	import LogText from './LogText.svelte';
 	import RolePage, { roleWithRuns } from './RolePage.svelte';
 
@@ -116,14 +119,15 @@
 		{#if !gate.on}
 			<p class="mt-2 text-muted" data-testid="planner-form-off">
 				{#if !gate.actionOn}
-					The plan host action is off for this project, so flai serve cannot plan here. {@render enableCommand(
-						'plan'
-					)}
+					The plan host action is off for this project, so flai serve cannot plan here.
 				{:else if gate.blockOff}
 					The {gate.blockOff.label} is turned off on the Agents page, so flai serve cannot plan here.
 				{/if}
 				{@render turnOnWords(gate, 'plan')}
 			</p>
+			{#if !gate.actionOn}
+				<div class="mt-1"><HostActionNotice action="plan" onturnedon={onplanned} /></div>
+			{/if}
 		{/if}
 		{#if said}
 			<p class="mt-2" role="status" data-testid="planner-said"><LogText text={said} /></p>
