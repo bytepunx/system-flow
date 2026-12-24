@@ -330,6 +330,9 @@ func methodsFrom(table map[string]spec, run Runner, now func() time.Time, host H
 					res, rerr = nil, e
 				}
 			}
+			// The refusal the caller gets, the journal keeps, and a repeat is
+			// answered with carries its actions served (ADR-0402 § 1).
+			rerr = servedRefusal(rerr, host, p.Root)
 			// A detached write's own ctx being cancelled is not news — it is
 			// the very connection this write's success can sever — so only
 			// the ordinary case still checks it: a cancelled, non-detached

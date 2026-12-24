@@ -2,12 +2,16 @@ package hostapi
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 )
 
@@ -71,5 +75,161 @@ func TestAccepterResolveAsksForTheOrchestratorsRebaseAndResolve(t *testing.T) {
 		if journal[i] != want[i] {
 			t.Errorf("entry %d:\n got %+v\nwant %+v", i, journal[i], want[i])
 		}
+	}
+}
+
+// ADR-0402 § 2: outcome passes the actions a failed command emitted into its
+// refusal's data, from its refused payload and from its fatal event, each
+// once, for a refusal with a payload, a rule, a missing item, and a failure;
+// a command that emitted none is refused as before.
+func TestOutcomeCarriesTheActionsTheCommandEmitted(t *testing.T) {
+	turnOn := map[string]any{"method": "settings.action", "params": map[string]any{"action": "checks", "on": true}, "label": "Turn on checks", "follow": map[string]any{"kind": "answer"}, "stray": "dropped"}
+	runChecks := map[string]any{"method": "checks.run", "params": map[string]any{"id": "S-0001"}, "label": "Run the checks", "follow": map[string]any{"kind": "checks", "story": "S-0001"}}
+	fatal := func(err string, acts ...any) []map[string]any {
+		ev := map[string]any{"level": "FATAL", "err": err}
+		if len(acts) > 0 {
+			ev["actions"] = acts
+		}
+		return []map[string]any{ev}
+	}
+	refused, _ := json.Marshal(map[string]any{"refused": map[string]any{"id": "S-0001", "actions": []any{turnOn}}})
+
+	_, e := outcome(Ran{Exit: 4, Stdout: refused, Events: fatal("refused: checks are off", turnOn, runChecks)}, nil, map[int]int{4: Refused})
+	data, _ := e.Data.(map[string]any)
+	acts, _ := data["actions"].([]actions.Action)
+	if e.Code != Refused || e.Message != "checks are off" || data["id"] != "S-0001" || len(acts) != 2 {
+		t.Fatalf("a refusal's payload and fatal event give one list: %+v", e)
+	}
+	if acts[0].Method != "settings.action" || acts[0].Params["action"] != "checks" || acts[1].Follow != (actions.Follow{Kind: actions.FollowChecks, Story: "S-0001"}) {
+		t.Errorf("actions decode as flai wrote them: %+v", acts)
+	}
+
+	for _, c := range []struct {
+		said string
+		code int
+	}{{"rule: S-0001 cannot move", Rule}, {"S-9999 not found", NotFound}, {"disk full", channel.CodeInternal}} {
+		_, e := outcome(Ran{Exit: 1, Events: fatal(c.said, runChecks)}, nil, nil)
+		data, _ := e.Data.(map[string]any)
+		if acts, _ := data["actions"].([]actions.Action); e.Code != c.code || len(data) != 1 || len(acts) != 1 || acts[0].Method != "checks.run" {
+			t.Errorf("%q carries the fatal event's actions: %+v", c.said, e)
+		}
+		if _, e := outcome(Ran{Exit: 1, Events: fatal(c.said)}, nil, nil); e.Code != c.code || e.Data != nil {
+			t.Errorf("%q with no actions has no data: %+v", c.said, e)
+		}
+	}
+
+	_, e = outcome(Ran{Exit: 4, Stdout: []byte(`{"refused":{"id":"S-0001"}}`), Events: fatal("refused: no")}, nil, map[int]int{4: Refused})
+	if got, _ := json.Marshal(e); string(got) != `{"code":`+strconv.Itoa(Refused)+`,"message":"no","data":{"id":"S-0001"}}` {
+		t.Errorf("a refusal with no actions is as before: %s", got)
+	}
+}
+
+// ADR-0402 § 1: a refusal's actions are served with the host action each
+// method's spec names and whether it is on for the project, as a thread
+// entry's are; a method that is not a write the dashboard calls is served
+// disabled, and the refusal it was given is left as it was.
+func TestServedRefusalSetsEachActionsHostActionAndWhetherItIsOn(t *testing.T) {
+	root := t.TempDir()
+	host := Host{Enabled: func(action, at string) bool { return action == ActionSettings && at == root }}
+	emitted := []any{
+		map[string]any{"method": "settings.action", "params": map[string]any{"action": "checks", "on": true}, "label": "Turn on checks", "follow": map[string]any{"kind": "answer"}},
+		map[string]any{"method": "checks.run", "params": map[string]any{"id": "S-0001"}, "label": "Run the checks", "follow": map[string]any{"kind": "checks"}},
+		map[string]any{"method": "no.such", "params": map[string]any{}, "label": "Nothing", "follow": map[string]any{"kind": "answer"}},
+	}
+	e := &channel.Error{Code: Refused, Message: "no", Data: map[string]any{"id": "S-0001", "actions": emitted}}
+	served := servedRefusal(e, host, root)
+	data := served.Data.(map[string]any)
+	acts, _ := data["actions"].([]ServedAction)
+	want := []struct {
+		hostAction string
+		enabled    bool
+	}{{ActionSettings, true}, {ActionChecks, false}, {"", false}}
+	if len(acts) != len(want) || data["id"] != "S-0001" {
+		t.Fatalf("served: %+v", served)
+	}
+	for i, w := range want {
+		if acts[i].HostAction != w.hostAction || acts[i].Enabled != w.enabled {
+			t.Errorf("action %d (%s): host_action %q enabled %v, want %q %v", i, acts[i].Method, acts[i].HostAction, acts[i].Enabled, w.hostAction, w.enabled)
+		}
+	}
+	if _, still := e.Data.(map[string]any)["actions"].([]any); !still {
+		t.Error("the refusal given is not changed")
+	}
+	if again := servedRefusal(served, host, root); len(again.Data.(map[string]any)["actions"].([]ServedAction)) != 3 {
+		t.Errorf("serving a served refusal serves it again: %+v", again)
+	}
+	plain := &channel.Error{Code: Rule, Message: "no"}
+	if servedRefusal(plain, host, root) != plain || servedRefusal(nil, host, root) != nil {
+		t.Error("a refusal with no actions is itself")
+	}
+}
+
+// ADR-0402 § 2: refusalWith adds the host API's own actions to a refusal's
+// data, served, keeping its keys and any actions it named, and makes data of
+// a refusal with none or with a struct of its own.
+func TestRefusalWithKeepsTheRefusalsKeys(t *testing.T) {
+	root := t.TempDir()
+	host := Host{Enabled: func(action, _ string) bool { return action == ActionSettings }}
+	off := notEnabled(ActionChecks, "this project")
+	with := refusalWith(off, host, root, actions.TurnOn(ActionChecks))
+	data := with.Data.(map[string]any)
+	acts, _ := data["actions"].([]ServedAction)
+	if with.Code != Disabled || with.Message != off.Message || data["action"] != ActionChecks || data["enable"] != EnableCommand(ActionChecks) || len(acts) != 1 {
+		t.Fatalf("refusalWith keeps the refusal: %+v", with)
+	}
+	if acts[0].Method != "settings.action" || acts[0].HostAction != ActionSettings || !acts[0].Enabled {
+		t.Errorf("the action is served: %+v", acts[0])
+	}
+	if _, had := off.Data.(map[string]any)["actions"]; had {
+		t.Error("the refusal given is not changed")
+	}
+	more := refusalWith(with, host, root, actions.RunChecks("S-0001"), actions.TurnOn(ActionChecks))
+	if acts := more.Data.(map[string]any)["actions"].([]ServedAction); len(acts) != 2 || acts[1].Method != "checks.run" {
+		t.Errorf("actions it named stay, each once: %+v", acts)
+	}
+	bare := refusalWith(&channel.Error{Code: Rule, Message: "no"}, host, root, actions.TurnOn(ActionChecks))
+	if data, _ := bare.Data.(map[string]any); len(data) != 1 || data["actions"] == nil {
+		t.Errorf("a refusal with no data gets data: %+v", bare)
+	}
+	type reasons struct {
+		Reasons []string `json:"reasons"`
+	}
+	typed := refusalWith(&channel.Error{Code: Refused, Message: "no", Data: reasons{Reasons: []string{"held"}}}, host, root, actions.TurnOn(ActionChecks))
+	if data, _ := typed.Data.(map[string]any); data["reasons"] == nil || data["actions"] == nil {
+		t.Errorf("a refusal with a struct keeps its keys: %+v", typed)
+	}
+	if same := refusalWith(off, host, root); same != off {
+		t.Error("no actions leave the refusal as it was")
+	}
+}
+
+func TestOutcomeKeepsTheCommandsStandardErrorOutOfTheAnswersJSON(t *testing.T) {
+	ran := Ran{Stdout: []byte(`{"ok":true}`), Events: []map[string]any{
+		{"level": "INFO", "msg": "started"},
+		{"level": "WARN", "msg": "careful", "detail": "the tier is slow"},
+		{"level": "ERROR", "msg": "tier failed", "err": "exit status 2"},
+	}}
+	res, e := outcome(ran, nil, nil)
+	if e != nil {
+		t.Fatalf("outcome: %v", e)
+	}
+	w := res.(Written)
+	if want := "started\nthe tier is slow\nexit status 2"; w.stderr != want {
+		t.Errorf("stderr = %q, want %q", w.stderr, want)
+	}
+	raw, err := json.Marshal(w)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"data":{"ok":true},"warnings":["the tier is slow"]}`; string(raw) != want {
+		t.Errorf("JSON = %s, want %s", raw, want)
+	}
+}
+
+func TestStderrOfKeepsTheTailOnAWholeCharacter(t *testing.T) {
+	long := strings.Repeat("é", stderrMax) // two bytes each
+	got := stderrOf(Ran{Events: []map[string]any{{"msg": "head"}, {"msg": long}}})
+	if len(got) > stderrMax || !utf8.ValidString(got) || !strings.HasSuffix(long, got) {
+		t.Errorf("stderrOf kept %d bytes, valid %v, a tail %v", len(got), utf8.ValidString(got), strings.HasSuffix(long, got))
 	}
 }

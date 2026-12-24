@@ -70,26 +70,38 @@ func run(args []string, out, errOut io.Writer) int {
 	a := &app{out: out, errOut: errOut}
 	root := newRootCmdWith(a)
 	root.SetArgs(args)
-	if err := root.Execute(); err != nil {
-		var ee *exitError
-		if errors.As(err, &ee) {
-			if ee.msg != "" {
-				a.fail(err)
-			}
-			return ee.code
-		}
-		a.fail(err)
-		return 1
-	}
-	return 0
+	return a.exitCode(root.Execute())
 }
 
-// fail logs the final error once, at the boundary, as a fatal event.
+// exitCode is the process's exit code for the command's error, whose fatal
+// event it logs unless the error is an exit code with no words.
+func (a *app) exitCode(err error) int {
+	if err == nil {
+		return 0
+	}
+	var ee *exitError
+	if errors.As(err, &ee) {
+		if ee.msg != "" {
+			a.fail(err)
+		}
+		return ee.code
+	}
+	a.fail(err)
+	return 1
+}
+
+// fail logs the final error once, at the boundary, as a fatal event, with the
+// actions the error names for the operator, if any, as its actions field
+// (ADR-0402 § 2).
 func (a *app) fail(err error) {
 	if a.log == nil {
 		a.initLogger()
 	}
-	logx.Fatal(a.log, "command failed", "component", "cmd", "err", err.Error())
+	args := []any{"component", "cmd", "err", err.Error()}
+	if acts := errorActions(err); len(acts) > 0 {
+		args = append(args, "actions", acts)
+	}
+	logx.Fatal(a.log, "command failed", args...)
 }
 
 // initLogger builds the logger from --verbose, LOG_LEVEL, LOG_FORMAT, and

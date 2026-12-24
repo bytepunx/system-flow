@@ -282,10 +282,8 @@ func servedEntries(host Host, root string, entries []threads.Entry) []ServedEntr
 	out := make([]ServedEntry, 0, len(entries))
 	for _, e := range entries {
 		se := ServedEntry{Entry: e}
-		for _, a := range e.Actions {
-			action, write := writeAction(a.Method)
-			se.Actions = append(se.Actions, ServedAction{Action: a, HostAction: action,
-				Enabled: write && (action == "" || host.enabled(action, root))})
+		if len(e.Actions) > 0 {
+			se.Actions = serveActions(host, root, e.Actions)
 		}
 		out = append(out, se)
 	}

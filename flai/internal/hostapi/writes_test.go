@@ -708,6 +708,34 @@ func TestOutcomes(t *testing.T) {
 	}
 }
 
+// ADR-0402 § 2: a write whose command's fatal event names actions is refused
+// with them served in its data, each with its host action and whether it is
+// on, and a repeat of the request is answered with the same served refusal.
+func TestAWriteIsRefusedWithTheActionsItsCommandEmitted(t *testing.T) {
+	p := withDocs(t)
+	rec := &recorder{ran: Ran{Exit: 1, Events: []map[string]any{{"level": "FATAL", "err": "rule: S-0001 waits on its checks",
+		"actions": []any{
+			map[string]any{"method": "settings.action", "params": map[string]any{"action": "checks", "on": true}, "label": "Turn on checks", "follow": map[string]any{"kind": "answer"}},
+			map[string]any{"method": "checks.run", "params": map[string]any{"id": "S-0001"}, "label": "Run the checks", "follow": map[string]any{"kind": "checks", "story": "S-0001"}},
+		}}}}}
+	host := Host{Enabled: func(action, root string) bool { return action == ActionSettings && root == p.Root }}
+	m := writeMethods(rec.run, time.Now, host)["item.move"]
+	for _, try := range []string{"first", "repeat"} {
+		_, e := m(context.Background(), p, json.RawMessage(good["item.move"].params))
+		if e == nil || e.Code != Rule || e.Message != "S-0001 waits on its checks" {
+			t.Fatalf("%s: a rule: %+v", try, e)
+		}
+		acts, _ := e.Data.(map[string]any)["actions"].([]ServedAction)
+		if len(acts) != 2 || acts[0].Method != "settings.action" || acts[0].HostAction != ActionSettings || !acts[0].Enabled ||
+			acts[1].Method != "checks.run" || acts[1].HostAction != ActionChecks || acts[1].Enabled || acts[1].Follow.Story != "S-0001" {
+			t.Errorf("%s: the actions are served: %+v", try, e.Data)
+		}
+	}
+	if len(rec.runs) != 1 {
+		t.Errorf("the repeat is answered from the journal, not run again: %d runs", len(rec.runs))
+	}
+}
+
 // S-0433: the dashboard's answer on a thread runs flai thread reply or
 // confirm as the owner, whose code writes the answer's digest entry, and the
 // entry it names under digest, or the warning that none could be written,

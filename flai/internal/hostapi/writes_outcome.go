@@ -11,7 +11,9 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/perf"
@@ -108,6 +110,7 @@ func (pb Publisher) Publish(ctx context.Context, p channel.Project, method, by, 
 		ran.Exit = 0 // its answer, covered_by, is on standard output
 	}
 	res, e := outcome(ran, err, publishExits)
+	e = servedRefusal(e, pb.Host, p.Root)
 	entry.Outcome, entry.Detail = describe(res, e)
 	if why != "" {
 		entry.Detail = why + ": " + entry.Detail
@@ -203,6 +206,7 @@ func (ac Accepter) Accept(ctx context.Context, p channel.Project, method, by, id
 	}
 	done()
 	res, e := outcome(ran, err, map[int]int{4: Refused})
+	e = servedRefusal(e, ac.Host, p.Root)
 	if !dryRun {
 		entry.Outcome, entry.Detail = "done", "accepted "+id
 		if e != nil {
@@ -267,6 +271,7 @@ func (ac Accepter) Resolve(ctx context.Context, p channel.Project, method, by, i
 	ran, err := run(ctx, Run{Dir: p.Root, Args: withJSON(args)})
 	done()
 	res, e := outcome(ran, err, map[int]int{4: Refused})
+	e = servedRefusal(e, ac.Host, p.Root)
 	entry.Outcome, entry.Detail = "done", "asked for the rebase and resolve of "+id
 	if e != nil {
 		entry.Outcome, entry.Detail = "failed", e.Message
@@ -368,12 +373,14 @@ func outcome(ran Ran, err error, exits map[int]int) (any, *channel.Error) {
 	}
 	var warnings []string
 	fatal := ""
+	var fatalActions any
 	for _, ev := range ran.Events {
 		switch ev["level"] {
 		case "WARN":
 			warnings = append(warnings, str(ev["detail"], str(ev["msg"], "")))
 		case "FATAL":
 			fatal = str(ev["err"], str(ev["msg"], ""))
+			fatalActions = ev["actions"]
 		}
 	}
 	if warnings == nil {
@@ -392,20 +399,29 @@ func outcome(ran Ran, err error, exits map[int]int) (any, *channel.Error) {
 					data = inner
 				}
 			}
+			// The actions the refusal names and those of the fatal event
+			// reach the caller as one list, which the host API serves (ADR-0402 § 2).
+			if acts := emittedActions(data["actions"], fatalActions); len(acts) > 0 {
+				if data == nil {
+					data = map[string]any{}
+				}
+				data["actions"] = acts
+			}
 			msg := strings.TrimPrefix(strings.TrimPrefix(strings.TrimPrefix(fatal, "conflict: "), "refused: "), "rule: ")
 			return nil, &channel.Error{Code: code, Message: msg, Data: data}
 		}
+		data := actionsData(emittedActions(fatalActions))
 		if strings.HasPrefix(fatal, "rule:") {
-			return nil, &channel.Error{Code: Rule, Message: strings.TrimSpace(strings.TrimPrefix(fatal, "rule:"))}
+			return nil, &channel.Error{Code: Rule, Message: strings.TrimSpace(strings.TrimPrefix(fatal, "rule:")), Data: data}
 		}
 		// A write aimed at an item that is not there is the caller's mistake,
 		// as it is for a read: 404, not a failure of flai's (S-0077; until
 		// then it answered 500). The command runs as a process, so its words
 		// are all there is to go by; a test holds them to workitem's.
 		if missingItem.MatchString(fatal) {
-			return nil, &channel.Error{Code: NotFound, Message: fatal}
+			return nil, &channel.Error{Code: NotFound, Message: fatal, Data: data}
 		}
-		return nil, &channel.Error{Code: channel.CodeInternal, Message: fatal}
+		return nil, &channel.Error{Code: channel.CodeInternal, Message: fatal, Data: data}
 	}
 	data := json.RawMessage("null")
 	if trimmed := bytes.TrimSpace(ran.Stdout); len(trimmed) > 0 {
@@ -414,7 +430,134 @@ func outcome(ran Ran, err error, exits map[int]int) (any, *channel.Error) {
 		}
 		data = trimmed
 	}
-	return Written{Data: data, Warnings: warnings}, nil
+	return Written{Data: data, Warnings: warnings, stderr: stderrOf(ran)}, nil
+}
+
+// stderrMax bounds the command's standard error a Written keeps.
+const stderrMax = 4000
+
+// stderrOf is the text of ran's log events, each event's err, else its
+// detail, else its message, one a line, cut to its last stderrMax bytes on a
+// whole character.
+func stderrOf(ran Ran) string {
+	var b strings.Builder
+	for _, ev := range ran.Events {
+		line := str(ev["err"], str(ev["detail"], str(ev["msg"], "")))
+		if line == "" {
+			continue
+		}
+		b.WriteString(line)
+		b.WriteByte('\n')
+	}
+	s := strings.TrimRight(b.String(), "\n")
+	if len(s) <= stderrMax {
+		return s
+	}
+	cut := len(s) - stderrMax
+	for cut < len(s) && !utf8.RuneStart(s[cut]) {
+		cut++
+	}
+	return s[cut:]
+}
+
+// emittedActions are the actions in lists, each an action list as flai wrote
+// it or as it decoded from JSON, in order and each once; a list that does not
+// decode as actions adds none, and keys an action does not have drop.
+func emittedActions(lists ...any) []actions.Action {
+	var out []actions.Action
+	seen := map[string]bool{}
+	for _, list := range lists {
+		if list == nil {
+			continue
+		}
+		raw, err := json.Marshal(list)
+		if err != nil {
+			continue
+		}
+		var acts []actions.Action
+		if json.Unmarshal(raw, &acts) != nil {
+			continue
+		}
+		for _, a := range acts {
+			key, _ := json.Marshal(a)
+			if a.Method == "" || seen[string(key)] {
+				continue
+			}
+			seen[string(key)] = true
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// actionsData is a refusal's data holding only acts, or nil when there are none.
+func actionsData(acts []actions.Action) any {
+	if len(acts) == 0 {
+		return nil
+	}
+	return map[string]any{"actions": acts}
+}
+
+// serveActions are acts as the host API serves them for the project at root
+// (ADR-0402 § 1): each with the host action its method's spec names, and
+// whether host has it on; an action whose method is not a write the
+// dashboard may call is served disabled, with no host action.
+func serveActions(host Host, root string, acts []actions.Action) []ServedAction {
+	out := make([]ServedAction, 0, len(acts))
+	for _, a := range acts {
+		action, write := writeAction(a.Method)
+		out = append(out, ServedAction{Action: a, HostAction: action,
+			Enabled: write && (action == "" || host.enabled(action, root))})
+	}
+	return out
+}
+
+// servedRefusal is e with the actions its data names, as a command emitted
+// them or as another refusal served them, served for the project at root; e
+// itself when its data is not an object or names no actions. e is not changed.
+func servedRefusal(e *channel.Error, host Host, root string) *channel.Error {
+	if e == nil {
+		return nil
+	}
+	data, ok := e.Data.(map[string]any)
+	if !ok || data["actions"] == nil {
+		return e
+	}
+	served := *e
+	served.Data = withServed(data, serveActions(host, root, emittedActions(data["actions"])))
+	return &served
+}
+
+// refusalWith is the host API's own refusal e with acts added to the actions
+// its data names, all served for the project at root (ADR-0402 § 2): its data
+// becomes an object, kept key for key, created when e has none. A refusal
+// whose data does not encode as an object, or no acts, is e as it was. e is
+// not changed.
+func refusalWith(e *channel.Error, host Host, root string, acts ...actions.Action) *channel.Error {
+	if e == nil || len(acts) == 0 {
+		return e
+	}
+	data, ok := e.Data.(map[string]any)
+	if !ok && e.Data != nil {
+		raw, err := json.Marshal(e.Data)
+		if err != nil || json.Unmarshal(raw, &data) != nil || data == nil {
+			return e
+		}
+	}
+	all := emittedActions(data["actions"], acts)
+	with := *e
+	with.Data = withServed(data, serveActions(host, root, all))
+	return &with
+}
+
+// withServed is a copy of data with served as its actions.
+func withServed(data map[string]any, served []ServedAction) map[string]any {
+	out := make(map[string]any, len(data)+1)
+	for k, v := range data {
+		out[k] = v
+	}
+	out["actions"] = served
+	return out
 }
 
 // agentArgs are the flags that give a story's agent (S-0103), each value

@@ -104,6 +104,9 @@ func itemsChanged(root, dir string) {
 type Written struct {
 	Data     json.RawMessage `json:"data"`
 	Warnings []string        `json:"warnings"`
+	// stderr is the tail of the command's log text, which the answer's JSON
+	// does not carry: a judge names it when the answer is not what it reads.
+	stderr string
 }
 
 // journal remembers the writes that completed, by the request ID the
