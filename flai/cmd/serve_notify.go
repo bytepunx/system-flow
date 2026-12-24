@@ -30,7 +30,12 @@ only what you give it. The JSON holds the project, the thread, its title and
 item, how long it has awaited you and since when, a pending recommendation's
 author, first line, and source, and the dashboard's link to it, plus the
 entry the dashboard posts to dashboard.notify_url, so one receiver can take
-both. No token and no file content is sent.`,
+both. No token and no file content is sent.
+
+The dashboard's Reminders section, on Configuration › Features, sets the same
+channel through the host API's settings.notify, while the settings host
+action is on for every project. settings.get shows it with no secret: the
+webhook's scheme and host, and the command's program.`,
 		Example: `  flai serve notify set --url https://ntfy.sh/<topic>
   flai serve notify set --command 'curl -s -H "Title: flai" -d @- https://ntfy.sh/<topic>'
   flai serve notify show --json

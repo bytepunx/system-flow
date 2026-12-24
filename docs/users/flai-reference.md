@@ -5432,6 +5432,8 @@ flai serve reminds you of each thread that has awaited you longer than a project
 
 --url is a webhook, http or https, that each reminder is POSTed to as JSON: one attempt, a five second timeout, an answer other than 2xx a failure. --command is run through the host's shell, sh -c, with the reminder's JSON on its standard input and a 30 second timeout. Set either or both; set changes only what you give it. The JSON holds the project, the thread, its title and item, how long it has awaited you and since when, a pending recommendation's author, first line, and source, and the dashboard's link to it, plus the entry the dashboard posts to dashboard.notify\_url, so one receiver can take both. No token and no file content is sent.
 
+The dashboard's Reminders section, on Configuration › Features, sets the same channel through the host API's settings.notify, while the settings host action is on for every project. settings.get shows it with no secret: the webhook's scheme and host, and the command's program.
+
 Examples:
 
 ```bash

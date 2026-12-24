@@ -1,6 +1,6 @@
 ---
 title: Workflow and board policies
-updated: 2026-12-23
+updated: 2026-12-24
 status: active
 topics: [all]
 ---
@@ -559,7 +559,7 @@ A starved board has a thread of its own (S-0691, I-0288, [ADR-0285](../adrs/0285
 - a block, with its reason;
 - else the reasons the promotion gives, such as no forecast or no cost of delay.
 
-When the host has no reminder channel, the thread says so and names `flai serve notify set`. The settle window keeps a board that flips from one look to the next from opening a thread at each flip (S-0847, I-0389, [ADR-0321](../adrs/0321-flai-serve-opens-writes-to-and-resolves-the-starved-board-s-thread-only-once.md)):
+When the host has no reminder channel, the thread says so and links the Reminders section of the dashboard's Configuration › Features page, `/settings/features`, where the operator sets one (S-1041). It carries no button, since the channel is the operator's to type. The settle window keeps a board that flips from one look to the next from opening a thread at each flip (S-0847, I-0389, [ADR-0321](../adrs/0321-flai-serve-opens-writes-to-and-resolves-the-starved-board-s-thread-only-once.md)):
 
 - **Opening.** The thread opens only at a look that finds the board still starved a window after a look first found it starved. A flip back before then opens nothing.
 - **Entries.** `flai serve` adds an entry only when the list's text changes, and at most once per window since its own last entry, with the newest list then.

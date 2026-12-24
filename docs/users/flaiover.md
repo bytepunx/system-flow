@@ -917,7 +917,7 @@ The settings are five pages of the rail's Configuration group, which lists [Temp
 
 | Page | Address | Sections |
 |------|---------|----------|
-| [Features](#features) | `/settings/features` | Host actions, Checks |
+| [Features](#features) | `/settings/features` | Host actions, Checks, Reminders |
 | [Agents](#agents) | `/settings/agents` | A tile for each of the project's agents, and the chosen agent's pane |
 | [File System](#file-system) | `/settings/file-system` | Shared paths, Import folders |
 | [Projects](#projects) | `/settings/projects` | Projects, Sub-projects, Tokens |
@@ -925,7 +925,7 @@ The settings are five pages of the rail's Configuration group, which lists [Temp
 
 `/settings` opens Features. A link from when the settings were one page, such as `/settings#projects`, opens the page its anchor names, or Features for any other anchor, and keeps the project it names. Any other address below `/settings` is not found, and the error names the five pages.
 
-Nothing changes until the operator runs `flai serve enable settings` on the host. The top of every page says whether settings can be changed here, for this project or for every project, or are read-only, and that `settings` is turned on only in a shell on the host, with **Why** ([What a refusal shows](#what-a-refusal-shows)). It also says that whoever holds the dashboard token can then change what flai runs on the host, as the operator, and that only a shell turns it off: `flai serve disable settings`. Each section that cannot be changed says so, with the same line. A change flai refuses for a host action shows its refusal under the section. Once `settings` is on, this project's own settings can be changed: its host actions, its agents, its shared paths, its sub-projects, its MCP token, and the command and harnesses that start its agents. The settings the host keeps for every project, its checks, import folders, and dashboard token, also need `flai serve enable settings --all-projects`, and so does a change to the command or a harness for every project. The same switch lets the [Planner](#planner), [Orchestrator](#orchestrator), and [Analyzer](#analyzer) pages change their agents' settings. When flai on the host keeps no settings for the project, each page says so.
+Nothing changes until the operator runs `flai serve enable settings` on the host. The top of every page says whether settings can be changed here, for this project or for every project, or are read-only, and that `settings` is turned on only in a shell on the host, with **Why** ([What a refusal shows](#what-a-refusal-shows)). It also says that whoever holds the dashboard token can then change what flai runs on the host, as the operator, and that only a shell turns it off: `flai serve disable settings`. Each section that cannot be changed says so, with the same line. A change flai refuses for a host action shows its refusal under the section. Once `settings` is on, this project's own settings can be changed: its host actions, its agents, its shared paths, its sub-projects, its MCP token, and the command and harnesses that start its agents. The settings the host keeps for every project, its checks, reminder channel, import folders, and dashboard token, also need `flai serve enable settings --all-projects`, and so does a change to the command or a harness for every project. The same switch lets the [Planner](#planner), [Orchestrator](#orchestrator), and [Analyzer](#analyzer) pages change their agents' settings. When flai on the host keeps no settings for the project, each page says so.
 
 Commands are written one argument a line, and are run exactly as written, with no shell in between. Each section says whether a change was saved, or why flai refused it, and the page then reads the settings again.
 
@@ -944,6 +944,14 @@ Checks are this project's own: the commands run on a story in review, each with 
 - The project's own checks, with **Save** to change one, **Remove** to delete it, and **Add check**, which takes a name and a command. The time limit, in minutes, bounds one run of every check together.
 
 A check is a program run on the host, so changing one needs the `settings` action on for every project. While the host still holds a host-wide list from before each project had its own, the section says so and draws the two actions that settle it: **Move the checks**, which makes it this project's own checks, and **Clear the checks**, which asks first and then removes it for good. Each shows its outcome at its button, and the notice goes once the list is gone. Both need the `settings` action on for every project ([ADR-0341](../../design/adrs/0341-a-project-s-checks-and-timeout-are-named-in-its-manifest-and-may-be-overridden.md)).
+
+Reminders is where `flai serve` reminds you of a thread that has awaited you, for every project on the host: a webhook, a shell command, or both ([Reminding the operator](../operators/index.md#reminding-the-operator-of-what-awaits-them)). The section shows:
+
+- Whether a webhook is set, and its scheme and host.
+- Whether a command is set, and the name of the program it runs.
+- That with neither set, `flai serve` only logs a reminder.
+
+It never shows the webhook's URL or the command, since either may hold a secret. Its fields start empty. **Save** sets what you type in them, and leaves an empty field as the host has it; the fields empty again once flai has the values. **Clear** asks first, then removes the channel. Changing it needs the `settings` action on for every project; until then the section is read-only and names the command that allows it. A flai on the host too old for the section gets a notice that offers [Upgrade flai](#upgrade-flai) in its place. In a shell on the host, `flai serve notify set` and `flai serve notify clear` do the same.
 
 ### Agents
 
