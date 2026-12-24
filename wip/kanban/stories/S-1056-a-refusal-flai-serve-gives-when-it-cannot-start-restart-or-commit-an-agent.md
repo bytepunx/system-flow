@@ -7,7 +7,7 @@ status: backlog
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:58:46Z
-updated: 2026-12-24T06:16:25Z
+updated: 2026-12-24T06:22:46Z
 transitions: []
 tags: [cli]
 topics: [dashboard, agents]
@@ -46,10 +46,10 @@ usage:
 draft: true
 forecast:
   duration: 1h15m
-  delivery: 2026-12-25T19:40:00Z
-  basis: "Its own forecast of 1h15m; 39th in the pull order with an in-progress limit of 2, behind S-1014, S-1059, S-1058, S-0241, S-1032, S-1033, S-1034, S-1035, S-1036, S-1037, S-1038, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1039, S-1040, S-1041, S-1042, S-1043, S-1044, S-1045, S-1046, S-1047, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054 and S-1055."
+  delivery: 2026-12-25T19:32:00Z
+  basis: "Its own forecast of 1h15m; 38th in the pull order with an in-progress limit of 2, behind S-1014, S-1058, S-0241, S-1032, S-1033, S-1034, S-1035, S-1036, S-1037, S-1038, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1039, S-1040, S-1041, S-1042, S-1043, S-1044, S-1045, S-1046, S-1047, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054 and S-1055."
   by: flai
-  at: 2026-12-24T06:16:25Z
+  at: 2026-12-24T06:22:46Z
 ---
 # S-1056 A refusal flai serve gives when it cannot start, restart, or commit an agent carries its steps as actions, in place of commands to type
 
