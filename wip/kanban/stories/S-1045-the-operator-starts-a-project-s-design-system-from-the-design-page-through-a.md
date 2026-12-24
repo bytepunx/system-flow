@@ -7,7 +7,7 @@ status: backlog
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:01:45Z
-updated: 2026-12-23T06:54:50Z
+updated: 2026-12-24T04:24:43Z
 transitions: []
 tags: [cli, dashboard]
 topics: [dashboard, design]
@@ -45,10 +45,10 @@ usage:
           cost: 0.2893
 forecast:
   duration: 1h
-  delivery: 2026-12-25T22:00:00Z
-  basis: "Raised from flai forecast's 24m and the earlier 45m: flai design init needs --autocommit before the host method can commit, and the touches grew from 7 to 16 with the write-method table, REQUIRED_METHODS, and the generated reference; S-1044, a like method and page, stands at 1h."
-  by: planner-S-1045
-  at: 2026-12-23T06:54:50Z
+  delivery: 2026-12-25T12:36:00Z
+  basis: "Its own forecast of 1h; 27th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-1031, S-1032, S-1033, S-1034, S-1035, S-1036, S-1037, S-1038, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1039, S-1040, S-1041, S-1042, S-1043 and S-1044."
+  by: flai
+  at: 2026-12-24T04:24:43Z
 finalized:
   by: alex
   at: 2026-12-23T04:25:40Z

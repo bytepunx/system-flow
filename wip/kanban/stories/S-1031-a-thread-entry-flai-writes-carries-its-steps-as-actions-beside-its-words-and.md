@@ -7,7 +7,7 @@ status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:49:56Z
-updated: 2026-12-23T04:25:05Z
+updated: 2026-12-24T04:24:43Z
 transitions:
   - to: ready
     at: 2026-12-23T04:25:05Z
@@ -38,10 +38,10 @@ usage:
           cost: 0.1466
 forecast:
   duration: 3h
-  delivery: 2026-12-25T09:50:00Z
-  basis: "Raised from flai forecast's 56m: a new package, a thread file format kept readable, a run record with a read and an event, and two writers, against S-0804's 2h17m for one job and its status."
-  by: system-flow
-  at: 2026-12-23T04:12:18Z
+  delivery: 2026-12-24T07:46:00Z
+  basis: "Its own forecast of 3h; 2nd in the pull order with an in-progress limit of 2, behind S-1014 and S-0241."
+  by: flai
+  at: 2026-12-24T04:24:43Z
 finalized:
   by: alex
   at: 2026-12-23T04:25:02Z

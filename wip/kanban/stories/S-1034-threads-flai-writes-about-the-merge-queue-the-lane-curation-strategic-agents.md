@@ -7,7 +7,7 @@ status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:53:22Z
-updated: 2026-12-23T20:57:20Z
+updated: 2026-12-24T04:24:43Z
 transitions:
   - to: ready
     at: 2026-12-23T04:26:05Z
@@ -38,10 +38,10 @@ usage:
           cost: 0.0457
 forecast:
   duration: 2h
-  delivery: 2026-12-25T13:09:00Z
-  basis: "Raised from flai forecast's 1h4m and from the earlier 1h30m: writers in ten files, plus the bisect, orchestrator, merger, forge merge, and resolve job texts TH-1582 group 2c added in five more, each split between the operator's words and the agent's."
-  by: planner-E-0043
-  at: 2026-12-23T20:57:20Z
+  delivery: 2026-12-24T12:09:00Z
+  basis: "Its own forecast of 2h; 5th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-1031, S-1032 and S-1033."
+  by: flai
+  at: 2026-12-24T04:24:43Z
 finalized:
   by: alex
   at: 2026-12-23T04:25:14Z

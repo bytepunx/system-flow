@@ -7,7 +7,7 @@ status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:54:17Z
-updated: 2026-12-23T21:02:40Z
+updated: 2026-12-24T04:24:43Z
 transitions:
   - to: ready
     at: 2026-12-23T04:26:06Z
@@ -38,10 +38,10 @@ usage:
           cost: 0.2407
 forecast:
   duration: 3h30m
-  delivery: 2026-12-25T14:33:00Z
-  basis: "Raised from flai forecast's 46m and from the earlier 1h45m: TH-1582 group 2d adds about thirty refusals in seven more commands, the preview, the merge queue, and four host API files, and a fifth task makes every write return its command's actions; the plan thread proposes splitting it."
-  by: planner-E-0043
-  at: 2026-12-23T21:02:40Z
+  delivery: 2026-12-24T14:52:00Z
+  basis: "Its own forecast of 3h30m; 6th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-1031, S-1032, S-1033 and S-1034."
+  by: flai
+  at: 2026-12-24T04:24:43Z
 finalized:
   by: alex
   at: 2026-12-23T04:25:17Z

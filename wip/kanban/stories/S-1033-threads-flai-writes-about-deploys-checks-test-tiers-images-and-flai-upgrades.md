@@ -7,7 +7,7 @@ status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:52:41Z
-updated: 2026-12-23T20:56:38Z
+updated: 2026-12-24T04:24:43Z
 transitions:
   - to: ready
     at: 2026-12-23T04:26:03Z
@@ -38,10 +38,10 @@ usage:
           cost: 0.0457
 forecast:
   duration: 1h45m
-  delivery: 2026-12-25T11:32:00Z
-  basis: "Raised from flai forecast's 44m and from the earlier 1h15m: six writers in four files, plus the eight kluster refusals and the job wait thread TH-1582 group 2b added in kluster.go, kluster_requests.go, and jobwait.go, each split between the operator's words and the agent's."
-  by: planner-E-0043
-  at: 2026-12-23T20:56:38Z
+  delivery: 2026-12-24T10:04:00Z
+  basis: "Its own forecast of 1h45m; 4th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-1031 and S-1032."
+  by: flai
+  at: 2026-12-24T04:24:43Z
 finalized:
   by: alex
   at: 2026-12-23T04:25:12Z

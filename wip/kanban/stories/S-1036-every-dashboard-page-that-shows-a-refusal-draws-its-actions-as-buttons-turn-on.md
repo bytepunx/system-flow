@@ -7,7 +7,7 @@ status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:55:12Z
-updated: 2026-12-23T04:26:08Z
+updated: 2026-12-24T04:24:43Z
 transitions:
   - to: ready
     at: 2026-12-23T04:26:08Z
@@ -38,10 +38,10 @@ usage:
           cost: 0.0457
 forecast:
   duration: 2h
-  delivery: 2026-12-25T17:23:00Z
-  basis: "Raised from flai forecast's 1h35m: sixteen places across routes and panels, each with its own test, after one shared component."
-  by: system-flow
-  at: 2026-12-23T04:12:24Z
+  delivery: 2026-12-24T17:29:00Z
+  basis: "Its own forecast of 2h; 7th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-1031, S-1032, S-1033, S-1034 and S-1035."
+  by: flai
+  at: 2026-12-24T04:24:43Z
 finalized:
   by: alex
   at: 2026-12-23T04:25:19Z

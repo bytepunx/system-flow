@@ -7,7 +7,7 @@ status: backlog
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:59:51Z
-updated: 2026-12-23T06:38:11Z
+updated: 2026-12-24T04:24:43Z
 transitions: []
 tags: [cli, dashboard]
 topics: [dashboard, orchestration]
@@ -45,10 +45,10 @@ usage:
           cost: 0.4138
 forecast:
   duration: 1h45m
-  delivery: 2026-12-25T18:18:00Z
-  basis: "Raised from flai forecast's 1h25m on 38 touches: a new settings section with its own form and examples file, a secret-free read, two sub-projects, and a regenerated reference weigh more than their touch count."
-  by: planner-S-1041
-  at: 2026-12-23T06:38:11Z
+  delivery: 2026-12-25T09:55:00Z
+  basis: "Its own forecast of 1h45m; 23rd in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-1031, S-1032, S-1033, S-1034, S-1035, S-1036, S-1037, S-1038, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1039 and S-1040."
+  by: flai
+  at: 2026-12-24T04:24:43Z
 finalized:
   by: alex
   at: 2026-12-23T04:25:30Z

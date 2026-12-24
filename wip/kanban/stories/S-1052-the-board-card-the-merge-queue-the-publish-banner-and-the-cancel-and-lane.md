@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:55Z
-updated: 2026-12-23T07:22:10Z
+updated: 2026-12-24T04:24:43Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -46,10 +46,10 @@ usage:
 draft: true
 forecast:
   duration: 1h15m
-  delivery: 2026-12-26T01:19:00Z
-  basis: "Raised from flai forecast's 48m (118 s per unit over size 24): the board card loses its single anchor for a stretched link, which touches its drag, menu, focus order, and the board page's card selectors and tests, beside four list components."
-  by: planner-S-1052
-  at: 2026-12-23T07:22:10Z
+  delivery: 2026-12-25T17:59:00Z
+  basis: "Its own forecast of 1h15m; 34th in the pull order with an in-progress limit of 2, behind S-1014, S-0241, S-1031, S-1032, S-1033, S-1034, S-1035, S-1036, S-1037, S-1038, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1039, S-1040, S-1041, S-1042, S-1043, S-1044, S-1045, S-1046, S-1047, S-1048, S-1049, S-1050 and S-1051."
+  by: flai
+  at: 2026-12-24T04:24:43Z
 ---
 # S-1052 The board card, the merge queue, the publish banner, and the cancel and lane dialogs link every item ID they name
 
