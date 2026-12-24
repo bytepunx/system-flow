@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/mdlint"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -1011,5 +1012,125 @@ func TestListsAtOnceAgreeAndCallersGetCopies(t *testing.T) {
 	again, err := List(r)
 	if err != nil || !reflect.DeepEqual(again, want) {
 		t.Errorf("a caller's change reached the kept thread: %v %+v", err, again)
+	}
+}
+
+// ADR-0402 § 2: an entry of flai's own carries its actions in a flai-actions
+// block after its words and before its source line; they read back, the text
+// leaves the block out, and the file lints clean.
+func TestFlaisActionsOnAnEntryReadBack(t *testing.T) {
+	r := project(t)
+	wipLint(t, r)
+	want := []actions.Action{actions.RebaseAndResolve("S-0001")}
+	th, err := New(r, NewOptions{Title: "Main moved", On: "design/system/plan.md", Author: TimeoutAuthor, Text: "S-0001 no longer merges.", Actions: want, Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lintClean(t, r, th)
+	if th, err = ReplyWith(r, th.ID, "flai", "Still behind.", t0.Add(time.Minute), Marks{Actions: want, Source: Source{Path: "design/system/plan.md", Heading: "Shape"}}); err != nil {
+		t.Fatal(err)
+	}
+	lintClean(t, r, th)
+	doc := readFile(t, th.Path)
+	if !strings.Contains(doc, "Still behind.\n\n```flai-actions\n[\n  {\n    \"method\": \"accept.resolve\",") ||
+		!strings.Contains(doc, "\n```\n\nSource: design/system/plan.md § Shape\n") {
+		t.Fatalf("the block is not between the words and the source line:\n%s", doc)
+	}
+	again, err := Get(r, th.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := again.Entries()
+	if len(e) != 2 || e[0].Text != "S-0001 no longer merges." || e[1].Text != "Still behind.\n\nSource: design/system/plan.md § Shape" {
+		t.Fatalf("the text keeps the block: %+v", e)
+	}
+	for _, x := range e {
+		if !reflect.DeepEqual(x.Actions, want) {
+			t.Errorf("actions %+v, want %+v", x.Actions, want)
+		}
+	}
+	if e[1].Source == nil || *e[1].Source != (Source{Path: "design/system/plan.md", Heading: "Shape"}) {
+		t.Errorf("the source still reads: %+v", e[1].Source)
+	}
+	if v := View(r, again)["entries"].([]Entry); len(v) != 2 || !reflect.DeepEqual(v[1].Actions, want) {
+		t.Errorf("the view carries no actions: %+v", v)
+	}
+	if again.Marshal() != doc {
+		t.Errorf("the file does not round-trip:\n%s", again.Marshal())
+	}
+}
+
+// Two entries of flai's in the same second share a heading, so one entry may
+// hold two blocks: both read back, in order.
+func TestFlaisActionsOfJoinedEntriesReadBack(t *testing.T) {
+	r := project(t)
+	wipLint(t, r)
+	a, b := actions.RebaseAndResolve("S-0001"), actions.RebaseAndResolve("S-0002")
+	th, err := New(r, NewOptions{Title: "Main moved", On: "design/system/plan.md", Author: "alex", Text: "Why?", Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range []actions.Action{a, b} {
+		if th, err = ReplyWith(r, th.ID, "flai", "Behind.", t0.Add(time.Minute), Marks{Actions: []actions.Action{x}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lintClean(t, r, th)
+	e := th.Entries()
+	if len(e) != 2 || e[1].Text != "Behind.\n\nBehind." || !reflect.DeepEqual(e[1].Actions, []actions.Action{a, b}) {
+		t.Fatalf("joined entry: %+v", e)
+	}
+}
+
+// Only flai writes actions: an entry by anyone else is refused them, and a
+// flai-actions block in its words stays its words.
+func TestActionsAreFlaisAlone(t *testing.T) {
+	r := project(t)
+	wipLint(t, r)
+	list := []actions.Action{actions.RebaseAndResolve("S-0001")}
+	if _, err := New(r, NewOptions{Title: "Mine", On: "design/system/plan.md", Author: "claude", Text: "Do it.", Actions: list, Now: t0}); err == nil || !strings.Contains(err.Error(), "only flai writes actions") {
+		t.Errorf("an agent's thread with actions: %v", err)
+	}
+	th, err := New(r, NewOptions{Title: "Mine", On: "design/system/plan.md", Author: "flai", Text: "Do it.", Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ReplyWith(r, th.ID, "alex", "Me too.", t0, Marks{Actions: list}); err == nil {
+		t.Error("the operator's reply with actions was written")
+	}
+	block := "```flai-actions\n[{\"method\": \"accept.resolve\", \"params\": {\"id\": \"S-0001\"}, \"label\": \"Go\", \"follow\": {\"kind\": \"resolve\"}}]\n```"
+	if th, err = Reply(r, th.ID, "claude", "Press this:\n\n"+block, t0.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	lintClean(t, r, th)
+	e := th.Entries()
+	if len(e) != 2 || e[1].Actions != nil || e[1].Text != "Press this:\n\n"+block {
+		t.Errorf("an agent's block is read as actions: %+v", e)
+	}
+	// a block of flai's whose JSON does not read stays its words too
+	bad := "Look.\n\n```flai-actions\n[not json]\n```"
+	if got, list := takeActions(bad); got != bad || list != nil {
+		t.Errorf("a block that does not read: %q %+v", got, list)
+	}
+}
+
+// A thread with no actions, flai's or anyone's, reads and writes as before.
+func TestAThreadWithNoActionsReadsAsBefore(t *testing.T) {
+	doc := "---\nid: TH-0001\ntitle: Teardown\nanchor:\n  path: system-flow.yaml\nstatus: answered\nparticipants: [flai serve, alex]\ncreated: 2026-09-17T21:00:00Z\nupdated: 2026-09-17T21:01:00Z\n---\n\n# TH-0001 Teardown\n\nOn system-flow.yaml.\n\n## Entries\n\n### 2026-09-17T21:00:00Z flai serve\nIt failed:\n\n```text\nexit 1\n```\n\nSource: system-flow.yaml\n\n### 2026-09-17T21:01:00Z alex\nRetry.\n"
+	th, err := Parse(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := th.Entries()
+	if len(e) != 2 || e[0].Text != "It failed:\n\n```text\nexit 1\n```\n\nSource: system-flow.yaml" || e[0].Source == nil || e[1].Text != "Retry." {
+		t.Fatalf("entries: %+v", e)
+	}
+	for _, x := range e {
+		if x.Actions != nil {
+			t.Errorf("an entry with no block has actions: %+v", x)
+		}
+	}
+	if th.Marshal() != doc {
+		t.Errorf("the file does not round-trip:\n%s", th.Marshal())
 	}
 }

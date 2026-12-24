@@ -5,6 +5,7 @@
 package threads
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -18,6 +19,7 @@ import (
 
 	"github.com/goccy/go-yaml"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/template"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -89,14 +91,17 @@ var entryParses atomic.Int64
 // of ADR-0090: a recommendation awaits the operator's confirmation, and the
 // source is what the entry cites. OperatorOnly is ADR-0206's mark: the
 // recommendation is the operator's alone to confirm, so flai serve never
-// confirms it after orchestration.permissions.confirm_after.
+// confirms it after orchestration.permissions.confirm_after. Actions are the
+// steps an entry of flai's own carries for the operator (ADR-0402 § 2), read
+// from its flai-actions block, which Text then leaves out.
 type Entry struct {
-	At             string  `json:"at"`
-	Author         string  `json:"author"`
-	Text           string  `json:"text"`
-	Recommendation bool    `json:"recommendation"`
-	OperatorOnly   bool    `json:"operator_only,omitempty"`
-	Source         *Source `json:"source,omitempty"`
+	At             string           `json:"at"`
+	Author         string           `json:"author"`
+	Text           string           `json:"text"`
+	Recommendation bool             `json:"recommendation"`
+	OperatorOnly   bool             `json:"operator_only,omitempty"`
+	Source         *Source          `json:"source,omitempty"`
+	Actions        []actions.Action `json:"actions,omitempty"`
 }
 
 // Source is what an entry cites: a repository path, such as an ADR, a design
@@ -134,11 +139,82 @@ type Marks struct {
 	// Source is a repository path or item ID, validated as an anchor is; an
 	// empty Path cites nothing.
 	Source Source
+	// Actions are the steps a reply of flai's own carries for the operator
+	// (ADR-0402 § 2); a reply by any other author is refused them.
+	Actions []actions.Action
 }
 
 // TimeoutAuthor is the author of the confirmation ConfirmByTimeout writes
 // (ADR-0206).
 const TimeoutAuthor = "flai serve"
+
+// FlaiAuthor reports whether name is one of the names flai writes thread
+// entries under, "flai" and "flai serve": only such an entry carries actions
+// (ADR-0402 § 2).
+func FlaiAuthor(name string) bool { return name == "flai" || name == TimeoutAuthor }
+
+// actionsInfo is the info string of the fenced block that holds an entry's
+// actions as a JSON array (ADR-0402 § 2).
+const actionsInfo = "flai-actions"
+
+// actionsBlock matches one flai-actions block, its JSON in the first group.
+var actionsBlock = regexp.MustCompile("(?ms)^```" + actionsInfo + "\n(.*?)\n```[ \t]*$")
+
+// actionsText renders list as the fenced block an entry carries, empty for
+// none.
+func actionsText(list []actions.Action) (string, error) {
+	if len(list) == 0 {
+		return "", nil
+	}
+	data, err := json.MarshalIndent(list, "", "  ")
+	if err != nil {
+		return "", fmt.Errorf("write the entry's actions: %w", err)
+	}
+	return "```" + actionsInfo + "\n" + string(data) + "\n```", nil
+}
+
+// takeActions reads the flai-actions blocks of an entry's text, each whose
+// JSON is an array of actions, and answers the text without them. A block
+// whose JSON does not read stays in the text, and so does every block after it.
+func takeActions(text string) (string, []actions.Action) {
+	var out []actions.Action
+	for {
+		loc := actionsBlock.FindStringSubmatchIndex(text)
+		if loc == nil {
+			return text, out
+		}
+		var list []actions.Action
+		if json.Unmarshal([]byte(text[loc[2]:loc[3]]), &list) != nil {
+			return text, out
+		}
+		out = append(out, list...)
+		before, after := strings.TrimRight(text[:loc[0]], "\n"), strings.TrimLeft(text[loc[1]:], "\n")
+		switch {
+		case before == "":
+			text = after
+		case after == "":
+			text = before
+		default:
+			text = before + "\n\n" + after
+		}
+	}
+}
+
+// withActions adds the block of list to an entry's text written by author,
+// refusing actions to an author that is not flai's own (ADR-0402 § 2).
+func withActions(text, author string, list []actions.Action) (string, error) {
+	if len(list) == 0 {
+		return text, nil
+	}
+	if !FlaiAuthor(author) {
+		return "", fmt.Errorf("only flai writes actions on a thread entry, and %s is not flai: write the entry without them", author)
+	}
+	block, err := actionsText(list)
+	if err != nil {
+		return "", err
+	}
+	return text + "\n\n" + block, nil
+}
 
 const (
 	// recommendationMark ends the heading of a recommendation entry.
@@ -305,6 +381,9 @@ func parseEntries(body string) []Entry {
 		}
 		e := Entry{At: body[loc[2]:loc[3]], Text: strings.TrimSpace(body[loc[1]:end])}
 		e.Author, e.Recommendation = strings.CutSuffix(body[loc[4]:loc[5]], recommendationMark)
+		if FlaiAuthor(e.Author) {
+			e.Text, e.Actions = takeActions(e.Text)
+		}
 		e.OperatorOnly = e.Recommendation && hasLine(e.Text, operatorOnlyPrefix)
 		e.Source = sourceOf(e.Text)
 		out = append(out, e)
@@ -553,6 +632,9 @@ type NewOptions struct {
 	// recommendation on it after orchestration.permissions.confirm_after
 	// (ADR-0345).
 	OperatorOnly bool
+	// Actions are the steps the opening entry carries for the operator, only
+	// when Author is flai's own (ADR-0402 § 2).
+	Actions []actions.Action
 
 	// story is the story NewByFlai records on a thread it moves to
 	// system-flow.yaml (Thread.Story).
@@ -591,6 +673,9 @@ func New(r *workitem.Repo, opt NewOptions) (*Thread, error) {
 	text := strings.TrimSpace(opt.Text)
 	if opt.OperatorOnly {
 		text += "\n\n" + openedForOperatorLine
+	}
+	if text, err = withActions(text, opt.Author, opt.Actions); err != nil {
+		return nil, err
 	}
 	th.Body = fmt.Sprintf("\n# %s %s\n\nOn %s.\n\n## Entries\n\n### %s %s\n%s\n", th.ID, th.Title, where, now, opt.Author, text)
 	if err := r.LintGuard(th.Path, "", th.Marshal()); err != nil {
@@ -710,6 +795,9 @@ func ReplyWith(r *workitem.Repo, id, author, text string, now time.Time, marks M
 	text = strings.TrimSpace(text)
 	if marks.OperatorOnly {
 		text += "\n\n" + operatorOnlyLine
+	}
+	if text, err = withActions(text, author, marks.Actions); err != nil {
+		return nil, err
 	}
 	if marks.Source.Path != "" {
 		a, err := ResolveAnchor(r, marks.Source.Path, marks.Source.Heading)

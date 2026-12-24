@@ -4,10 +4,12 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -160,6 +162,23 @@ func TestNewByFlaiOpensOnTheManifestWhenTheItemIsFinished(t *testing.T) {
 	opt.Title = ""
 	if _, err := NewByFlai(r, opt); err == nil {
 		t.Error("another refusal must be returned")
+	}
+}
+
+// ADR-0402 § 2: flai's thread moved off a finished item keeps its actions,
+// after the note that says where it is.
+func TestNewByFlaiKeepsTheActionsOnTheManifest(t *testing.T) {
+	r, story, _ := onItems(t)
+	setStatus(t, story, "done")
+	opt := open(story.ID)
+	opt.Author, opt.Actions = "flai", []actions.Action{actions.RebaseAndResolve(story.ID)}
+	th, err := NewByFlai(r, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := th.Entries()[0]
+	if th.Anchor.Path != "system-flow.yaml" || !strings.HasSuffix(e.Text, " is done.") || !reflect.DeepEqual(e.Actions, opt.Actions) {
+		t.Errorf("anchor %+v, entry %+v", th.Anchor, e)
 	}
 }
 
