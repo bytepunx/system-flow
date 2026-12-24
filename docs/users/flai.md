@@ -1,6 +1,6 @@
 ---
 title: flai CLI
-updated: 2026-12-22
+updated: 2026-12-24
 status: active
 ---
 
@@ -613,8 +613,8 @@ The start is refused, as a start that failed, when one of these holds:
 |--------------|-----|
 | `docker` is not on `flai serve`'s `PATH` | Install Docker, or name its client with `flai serve agent harness container --program <path>` |
 | The image you named with `--image` is not on this host | Pull or build it yourself, or name another with `flai serve agent harness container --image <inner>=<image>`; flai never makes or judges your own image |
-| An image of flai's, the inner harness's or the project's layer, is not on this host, and no image job can make it: a start outside `flai serve`'s run, such as one by hand | `flai image ensure` in the project; `flai image status` says which images are missing |
-| An image of flai's is missing or stale under `flai serve`, and you turned the project's image job off with `flai serve agent image auto off` | `flai image ensure` in the project, or `flai serve agent image auto on` so that the job makes it |
+| An image of flai's, the inner harness's or the project's layer, is not on this host, and no image job can make it: a start outside `flai serve`'s run, such as one by hand | `flai image ensure` in the project, or the dashboard's **Make the image**; `flai image status` says which images are missing |
+| An image of flai's is missing or stale under `flai serve`, and you turned the project's image job off with `flai serve agent image auto off` | `flai image ensure` in the project, the dashboard's **Make the image**, or `flai serve agent image auto on` so that the job makes it |
 | `system-flow.yaml` cannot be read | Mend it; `flai check` says what is wrong |
 | No login is set, for `claude-code` | `flai serve agent harness container --login ~/.claude` |
 | The login is not an absolute path, or is or holds your home, `~/.flai`, the project, or the Docker socket | `--login` with the folder of your login alone |
@@ -640,10 +640,12 @@ While it waits, the run's entry in `agents.json` has `image_held: true` and `ima
 A failed job fails each held start with its error, the job's id a UTC stamp and a counter, `at <step>` left out when no docker step failed:
 
 ```text
-the image job <id>, which makes <images> for <project root>, failed at <step>: <cause>; read its log ~/.flai/serve/image-jobs/<id>.log, mend what it names, and run flai image ensure in the project to see it again
+the image job <id>, which makes <images> for <project root>, failed at <step>: <cause>; its log is ~/.flai/serve/image-jobs/<id>.log, and Ops › Images shows it: mend what it names, and run the job again with **Make the image**
 ```
 
 Read the log, mend what it names, then run `flai image ensure` in the project to see the failure again or to make the images by hand. The next start asks for a new job.
+
+The error names the dashboard's **Make the image**, which runs a new image job for the project, and Ops › Images, and gives the operator no command to type ([ADR-0402](../../design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md)). A job `flai serve` stopped before it ended says so, and names the same button. A start refused for a missing image, with the job turned off or outside `flai serve`'s run, names **Make the image** and Ops › Images too. The error carries the button as an action, but no thread, run record, or refusal passes it on to the dashboard yet ([I-0530](../../design/issues/I-0530-the-image-refusals-carry-make-the-image-as-an-action-but-a-refused-agent-start.md)).
 
 Outside `flai serve`'s run there is no job. A missing image refuses, as above. A stale one does not: the log warns `container agent image stale`, with why, and the agent starts.
 
@@ -729,7 +731,7 @@ Two settings of the host, each for one project, change how its images are made (
 | Setting | What it does |
 |---------|--------------|
 | `flai serve agent image command [--project <root>] -- <program> [args...]`, `--clear` to remove it | Names your build command. `flai image ensure`, `flai image build`, and `flai serve`'s image job run it in place of flai's pull and build: as you, in the main checkout, with no shell, once per inner harness with an image to make. It gets the `FLAI_IMAGE_*` variables: the flai version, the inner harness, the tags and recipe labels the images must have, and in `FLAI_IMAGE_STALE` the images to make. Its output is logged as a docker step's is, and a command silent for 10 minutes is stopped. It is never run again on a failure. A non-zero exit fails the run, and so does an image still missing or with other labels after it |
-| `flai serve agent image auto on\|off [--project <root>]` | Off, `flai serve` makes no image for the project. A story's agent, a strategic agent, the close-out's container, and the checks' containers refuse a missing or stale image, naming it, `flai image ensure`, and `flai serve agent image auto on`. `flai image ensure` by hand still runs. On is the default |
+| `flai serve agent image auto on\|off [--project <root>]` | Off, `flai serve` makes no image for the project. A story's agent, a strategic agent, the close-out's container, and the checks' containers refuse a missing or stale image, naming it, the dashboard's **Make the image**, and `flai serve agent image auto on`. `flai image ensure` by hand still runs. On is the default |
 
 Bare, each prints its setting; `flai serve agent image` prints both. Your command never makes an image you set with `--image`, which flai never pulls, builds, or judges. The variables, the labels flai checks after, and what each failure does are in the runbook's [Your own images](../operators/runbooks/agent-container.md#your-own-images).
 
@@ -748,8 +750,8 @@ Neither mounts the login or the cache folder, nor gets the MCP server's URL or t
 |------|--------------|
 | `docker` is not on `PATH` | The close-out ends `failed`, and each check fails, naming the fix the start's refusal names; nothing runs on the host instead |
 | The image is missing or stale, under `flai serve` | The close-out and each check ask for the image job, as a start does, and join the one running for the project. Their output says they wait for it, naming the job and its log. The close-out's verdict comes after the job. A failed job fails the close-out at its container check, and each check, with the job's error |
-| The image is missing or stale, under `flai serve`, with `flai serve agent image auto off` | The close-out and each check ask for no job and fail, naming the image, `flai image ensure`, and `flai serve agent image auto on` |
-| The image is not on this host, outside `flai serve`, as for `flai checks` in your shell | Each check fails, naming `flai image ensure`; nothing runs on the host instead |
+| The image is missing or stale, under `flai serve`, with `flai serve agent image auto off` | The close-out and each check ask for no job and fail, naming the image, **Make the image**, and `flai serve agent image auto on` |
+| The image is not on this host, outside `flai serve`, as for `flai checks` in your shell | Each check fails, naming **Make the image**; nothing runs on the host instead |
 | The worktree's `.git` file, or its registration's `commondir`, no longer points at the main checkout | The close-out is refused, naming `git worktree repair` |
 | The check is cancelled or runs out of time | `docker stop` on its container's name, then the run ends |
 | A kluster check | It gets the `FLAI_KLUSTER_*` variables and `KUBECONFIG`, but not the kubeconfig or the state under the main checkout's `.flai-cache`, which is not mounted, so it cannot reach the cluster through them |
@@ -2278,6 +2280,8 @@ flai serve refuses a request at once, with the reason and what to do, and queues
 - a teardown for a namespace with no record;
 - a deploy for a story with no namespace while `kluster.agent_namespaces` stories in progress hold one that counts already. It names each of them, with its commit and time, and no story whose namespace is kept from review. It is not queued: carry on with the work that needs no namespace, ask again later, or say in the story's Notes which criteria you could not verify.
 
+A refusal for the `kluster` host action off, or for no `kluster:` block, carries **Turn on kluster** for the operator, as an action in the answer's `actions` ([ADR-0402](../../design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md)). Its words keep `flai serve enable kluster` for you and name the button as the operator's. A job you asked for that ends refused keeps the operator's buttons in its state, `S-nnnn.job.json`, as `actions`: **Turn on kluster** when the action went off, or the block went, while it waited.
+
 Without flai serve, the request is withdrawn after ten seconds, and flai says flai serve is not running. `flai guard` lets a story's agent run the request for its own story, written plainly, with no `$`, backtick, brace, glob, `~`, or backslash on the line. It refuses every sub-agent the request, by command and by tool.
 
 **The limit.** `kluster.agent_namespaces`, default 2, is the most stories in progress that hold a namespace at once. Stories in review do not count. Nor does a namespace kept from review ([ADR-0349](../../design/adrs/0349-a-story-s-kluster-namespace-kept-from-review-whose-record-was-first-made-before.md)): the story was sent back from review to in-progress, by flai serve or by anyone, and its namespace was first made before that move. It stays uncounted while the story holds it, deploys in place included, so a send-back does not take the place of a story pulled within the limit. A teardown after the send-back, and a new deploy, make a new namespace, which counts as any. The namespace's record keeps `held_since`, when its first deploy started, to judge this; a record without it reads its `started_at`. `flai kluster deployments` and the dashboard's Deployments page show how many are live, which stories hold them, which are kept from review, and the newest deploy refused for the limit ([Deployments](flaiover.md#deployments)). Set it with `flai manifest set kluster.agent_namespaces=3`, or in the dashboard's setup form ([settings](../operators/settings.md#project-manifest)).
@@ -2308,6 +2312,8 @@ flai serve refuses a checks request at once, with the reason, and queues nothing
 - the `checks` host action is off, or no checks are named;
 - the `kluster` host action is off, the manifest has no `kluster:` block, or the block names no `deploy`;
 - the worktree has uncommitted changes, or the story is not in progress or in review.
+
+A refusal carries the operator's buttons for the steps that are theirs, in the answer's `actions`: **Turn on checks** for the `checks` host action off, **Turn on kluster** for the `kluster` host action off or no block, and **Deploy S-nnnn** then **Run the checks** for a namespace not deployed at the head. Its words keep your commands and name the buttons. A checks job that ends refused keeps them in its state, `S-nnnn.job.json`: **Deploy S-nnnn** and **Run the checks** when nothing passed at the head, and **Start the cluster** when flai could not heal the cluster's kubeconfig before the checks, beside the words that say to run `flai kluster up`. No checks named carries no button.
 
 `flai guard` lets a story's agent run `flai checks run S-nnnn --job` for its own story, written plainly, and call `kluster_checks`. It refuses every sub-agent both, a request for another story, and `--job` set false.
 
@@ -2393,6 +2399,8 @@ A deploy that fails, or a checks run that does not pass, sends the story back (S
 - It keeps the story's namespace as the failure left it, so that you and the story's agent can look at what failed: `flai kluster deployments` and the Deployments page show it. Nothing tears it down while the story is in progress, as for every story in progress since S-0660.
 - With the `agent` host action on, it starts the story's agent once on the thread. The agent fixes the change, or says on the thread that the cause is outside the story, such as the cluster's shared services.
 - Once the story is back in the state, at a new commit or the same one, it is deployed again in place, unless its deploy passed at its head, such as one its agent asked for. Then, while `checks` is on, its checks run alone against the namespace as deployed when they have not passed at the head, and nothing runs when they have (S-0835). A deploy that passes resolves the deploy's thread, and a checks run that passes the checks', whether the agent or the review asked for them. Cancelling or accepting the story tears its namespace down and resolves its threads.
+
+These threads carry the operator's steps as buttons, beside their words ([ADR-0402](../../design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md)). A deploy's thread carries **Deploy S-nnnn**. The checks' thread carries **Run the checks**, which runs them again against the namespace as deployed, and **Deploy S-nnnn**. The thread on a failed teardown carries **Tear down S-nnnn's namespace**, and the thread on a failed promotion **Promote main**. The dashboard asks before either. The words name each button and where its run shows, Ops › Deployments or the Checks section of the review page. Where the story's agent acts on the thread, the words keep its commands, such as `flai kluster deploy S-nnnn --job` and `flai kluster deployments`, beside the buttons. The thread on a state job that waits on its deploy for 15 minutes carries **Deploy S-nnnn** too ([Close-out jobs](../operators/index.md#close-out-jobs-s-0546)).
 
 A deploy, checks run, teardown, or promotion that a stop of `flai serve` cuts, such as an auto-upgrade's restart, is no failure ([ADR-0335](../../design/adrs/0335-a-kluster-job-that-flai-serve-s-own-stop-cuts-ends-interrupted-not-failed-sends.md)). It ends `interrupted` in the namespace's record and in `flai checks status`, opens no thread, and sends nothing back. The next `flai serve` deploys or checks the story again at the same head, and promotes main again when the stop cut its promotion. A job the story's agent asked for is asked for again once, and its `kluster` event with the outcome `interrupted` is followed by the new job's. An operator's `flai checks cancel` and a run past its timeout still count as a failure and send the story back. While an auto-upgrade waits for the kluster job that runs, `flai serve` starts no other: `kluster_deploy`, `kluster_checks`, `kluster_teardown`, and their `--job` commands answer `held`, with the release they wait for, and exit 0, and the job is queued once `flai serve` has restarted.
 
@@ -2504,6 +2512,8 @@ not-reached markdown
 ```
 
 A lone argument that names a tier runs that tier alone for the whole checkout, as `--all` runs it, with its `all_command` when it has one, whether it is `all_only`, `manual`, or neither: `flai test gateway` runs the tier named `gateway`. A name is read as the tier even where a file or folder has the same name; give `./docs` for the folder. A tier's name given with paths, with another tier's name, or with `--all` is refused, and so is a lone argument that is neither a tier nor a file or folder, naming the tiers (S-0548). The answer is the same as for paths, with no `paths`.
+
+A manual tier may also run on its `test_schedules` entry, which `flai serve` keeps while the `manual-tests` host action is on ([The manual-tests host action](../operators/index.md#the-manual-tests-host-action-the-gateway-checks-on-a-schedule-s-0548-s-0985)). When a scheduled run fails, `flai serve` opens a thread to the operator that carries **Run the tier**, a button that runs the tier again in the main checkout and shows the run on Ops › Tests ([ADR-0402](../../design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md)). The thread names the button, and no command.
 
 A tier belongs to a suite: its `suite`, a kebab-case label, or, when it gives none, its own name ([ADR-0312](../../design/adrs/0312-a-tier-belongs-to-a-suite-and-the-workflow-file-names-the-suites-a-transition.md)). Several tiers may share a suite, and flai gives none a meaning. `--suite <name>` runs only that suite's tiers: those the paths select, or with `--all` every one of it but a `manual` one, which still runs only when you name it. A tier of the suite that a tier of another suite covers runs, since the covering tier does not. A suite no tier is in is refused, naming the suites there are, and so is `--suite` beside a tier's name. A project made from the template has four suites:
 
@@ -4760,6 +4770,8 @@ Nothing starts the host when the machine starts until you run `flai host autosta
 It never removes an image a container uses, running or stopped, and never forces a removal, so Docker refuses an image a container started on meanwhile. An item that is not removed is listed with the reason, the others still go, and the command exits 1. `--dry-run` lists what it would remove, with each item's size and the total, and removes nothing. `--json` prints the same as data. The dashboard's Host page has the same list under **Clean up**, with **Remove** while the `host` host action is on.
 
 `flai host upgrade` verifies the release's signature with the key in the host's flai before it installs anything. A release it cannot verify is refused with the reason, and the host and its processes keep running as they were. `flai host versions` marks those releases `not installable` ([What an upgrade verifies](#what-an-upgrade-verifies)).
+
+When the host's flai is older than the newest release in a project's history, and `flai serve` does not upgrade it itself, it asks the operator on a thread on the project's `system-flow.yaml`. The thread carries **Upgrade flai**, a button that installs that release on the host, as `flai host upgrade --version X.Y.Z` does, and restarts flai there. The dashboard asks first, and follows the upgrade on the Host page ([ADR-0402](../../design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md)). Turning on `auto-upgrade` stays in a shell, so the thread gives its command, `flai serve enable auto-upgrade`, and the reason ([Keeping the host's flai current](../operators/index.md#keeping-the-hosts-flai-current)).
 
 One host runs per machine: a second one is refused and told which runs. The host listens on `127.0.0.1:4241` (`FLAI_HOST_ADDR` moves it), where `flai serve` and these commands reach it with the token it wrote. [The operator guide](../operators/index.md#flai-host-the-process-that-runs-the-others-s-0106) has the rest.
 
