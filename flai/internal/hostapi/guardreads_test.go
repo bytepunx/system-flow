@@ -32,6 +32,7 @@ var hostAPIWrites = []string{
 	"assistant.send",           // starts the assistant's turn
 	"board.archive",            // archives items
 	"board.limit",              // sets a WIP limit
+	"budget.clear",             // clears the host's budget state, which holds starts on every project
 	"checks.cancel",            // start or stop a check run
 	"checks.run",               // start or stop a check run
 	"checks.status",            // read a check run, but flai checks is not a guard read

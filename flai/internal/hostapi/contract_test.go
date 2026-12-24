@@ -119,6 +119,7 @@ func TestEveryActionFlaiMakesNamesAWriteTheDashboardMayCall(t *testing.T) {
 		"images.ensure":     ActionAgent,
 		"host.upgrade":      ActionHost,
 		"settings.action":   ActionSettings,
+		"budget.clear":      ActionSettings,
 		"queue.hold":        ActionMergeQueue,
 		"queue.add":         ActionMergeQueue,
 		"publish.run":       ActionPush,

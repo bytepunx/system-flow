@@ -12,7 +12,7 @@ import (
 // the dashboard may call (ADR-0402 § 1). A test holds the two lists together.
 func writeTables(now func() time.Time, git func(ctx context.Context) execx.Runner) []map[string]spec {
 	return []map[string]spec{
-		specs(), componentSpecs(), klusterSpecs(), imageSpecs(), logSpecs(), formulaSpecs(),
+		specs(), componentSpecs(), klusterSpecs(), imageSpecs(), logSpecs(), formulaSpecs(), budgetSpecs(),
 		assistantSpecs(now), queueSpecs(now, git), upgradeSpecs(git),
 		checksStateSpecs(),
 	}

@@ -237,3 +237,17 @@ func TestServeBudgetClearUnparsed(t *testing.T) {
 		t.Errorf("replaced file holds %v", keys)
 	}
 }
+
+// S-1039: a clear the host API runs, as flaiover, is the dashboard's Clear
+// the hold, and names no command; any other is a clear by hand.
+func TestBudgetClearWhyNamesTheDashboardsClear(t *testing.T) {
+	t.Parallel()
+	if got := budgetClearWhyOf("flaiover"); got != "cleared from the dashboard with Clear the hold" {
+		t.Errorf("flaiover's clear: %q", got)
+	}
+	for _, by := range []string{"agent", "alex", "agent-S-0001"} {
+		if got := budgetClearWhyOf(by); got != budgetClearWhy {
+			t.Errorf("%s's clear: %q, want %q", by, got, budgetClearWhy)
+		}
+	}
+}

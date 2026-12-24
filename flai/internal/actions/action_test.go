@@ -86,6 +86,7 @@ func TestEachConstructorGivesItsMethodParamsLabelFollowAndQuestion(t *testing.T)
 		{"UpgradeFlai", UpgradeFlai("1.2.3"), Action{Method: "host.upgrade", Params: map[string]any{"version": "1.2.3"}, Label: "Upgrade flai", Follow: Follow{Kind: FollowUpgrade}, Confirm: "Upgrade flai on the host to 1.2.3? flai restarts, and the dashboard reconnects once it is back."}},
 		{"UpgradeFlai with a v", UpgradeFlai("v1.2.3"), Action{Method: "host.upgrade", Params: map[string]any{"version": "1.2.3"}, Label: "Upgrade flai", Follow: Follow{Kind: FollowUpgrade}, Confirm: "Upgrade flai on the host to 1.2.3? flai restarts, and the dashboard reconnects once it is back."}},
 		{"TurnOn", TurnOn("kluster"), Action{Method: "settings.action", Params: map[string]any{"action": "kluster", "on": true}, Label: "Turn on kluster", Follow: Follow{Kind: FollowAnswer}}},
+		{"ClearHold", ClearHold("claude-code meclod"), Action{Method: "budget.clear", Params: map[string]any{"provider": "claude-code meclod"}, Label: "Clear the hold", Follow: Follow{Kind: FollowAnswer}}},
 		{"ResumeQueue", ResumeQueue(), Action{Method: "queue.hold", Params: map[string]any{"held": false}, Label: "Resume the queue", Follow: Follow{Kind: FollowQueue}}},
 		{"Enqueue", Enqueue("S-0123"), Action{Method: "queue.add", Params: map[string]any{"id": "S-0123"}, Label: "Enqueue S-0123", Follow: Follow{Kind: FollowQueue, Story: "S-0123"}}},
 		{"Publish", Publish(), Action{Method: "publish.run", Params: map[string]any{}, Label: "Publish", Follow: Follow{Kind: FollowRun}, Confirm: "Publish everything accepted and not yet released? flai tags the release and pushes it to the remote."}},
@@ -111,7 +112,7 @@ func TestEachConstructorGivesItsMethodParamsLabelFollowAndQuestion(t *testing.T)
 
 func TestExamplesHoldOneActionOfEachConstructor(t *testing.T) {
 	want := []string{"accept.resolve", "kluster.deploy", "checks.run", "kluster.up", "kluster.teardown", "kluster.promote", "test.run", "images.ensure", "host.upgrade", "settings.action",
-		"queue.hold", "queue.add", "publish.run", "accept.run", "story.start", "verify.run", "upgrade.start", "host.process", "curate.run", "plan.run", "analyze.run", "orchestrate.start",
+		"budget.clear", "queue.hold", "queue.add", "publish.run", "accept.run", "story.start", "verify.run", "upgrade.start", "host.process", "curate.run", "plan.run", "analyze.run", "orchestrate.start",
 		"settings.checks_move", "settings.checks_clear"}
 	var got []string
 	for _, a := range Examples() {

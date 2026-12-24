@@ -210,6 +210,8 @@ export const REQUIRED_METHODS = [
 	'settings.default_agent',
 	'settings.agent',
 	'settings.harness',
+	// S-1039: the dashboard's Clear the hold, gated by the settings host action on every project
+	'budget.clear',
 	'settings.check',
 	'settings.checks_timeout',
 	// S-1040: the host-wide checks list moved into projects' own checks, or removed, under the settings

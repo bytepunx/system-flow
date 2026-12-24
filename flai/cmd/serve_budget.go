@@ -22,6 +22,19 @@ import (
 // and its notice say.
 const budgetClearWhy = "cleared by hand with flai serve budget clear"
 
+// budgetClearDashboardWhy is why the dashboard's Clear the hold cleared a
+// state: the host API's budget.clear runs this command as flaiover (S-1039).
+const budgetClearDashboardWhy = "cleared from the dashboard with Clear the hold"
+
+// budgetClearWhyOf is why a clear run by by cleared a state: the dashboard's
+// Clear the hold when the host API ran it, a clear by hand otherwise.
+func budgetClearWhyOf(by string) string {
+	if by == "flaiover" {
+		return budgetClearDashboardWhy
+	}
+	return budgetClearWhy
+}
+
 func newServeBudgetCmd(a *app) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "budget",
@@ -165,7 +178,7 @@ func (a *app) clearBudgets(ctx context.Context, args []string) error {
 	if err != nil {
 		a.logger().Warn("budget notices not sent: the host configuration is not read", "component", "serve", "err", err.Error())
 	}
-	a.announceBudgetClears(ctx, res.Removed, budgetClearing{why: budgetClearWhy, by: "flai serve budget clear"}, cfg.Notify)
+	a.announceBudgetClears(ctx, res.Removed, budgetClearing{why: budgetClearWhyOf(a.writer()), by: "flai serve budget clear"}, cfg.Notify)
 	out := budgetCleared{Removed: res.Removed}
 	if out.Removed == nil {
 		out.Removed = []serve.Budget{}

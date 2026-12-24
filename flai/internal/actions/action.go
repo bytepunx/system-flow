@@ -182,6 +182,18 @@ func TurnOn(hostAction string) Action {
 	}
 }
 
+// ClearHold is the operator's clear of the budget or login hold on provider,
+// the key flai serve budget lists, such as claude-code meclod, so that the
+// next start on it goes: budget.clear, which ends with its answer.
+func ClearHold(provider string) Action {
+	return Action{
+		Method: "budget.clear",
+		Params: map[string]any{"provider": provider},
+		Label:  "Clear the hold",
+		Follow: Follow{Kind: FollowAnswer},
+	}
+}
+
 // ResumeQueue is the operator's resumption of the held merge queue:
 // queue.hold with held false, followed by the merge queue on the board, where,
 // with no story, the write's answer is the outcome.
@@ -366,6 +378,7 @@ func Examples() []Action {
 		MakeImages(),
 		UpgradeFlai("1.2.3"),
 		TurnOn("checks"),
+		ClearHold("claude-code meclod"),
 		ResumeQueue(),
 		Enqueue("S-0001"),
 		Publish(),
