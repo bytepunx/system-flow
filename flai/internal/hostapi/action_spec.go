@@ -13,7 +13,8 @@ import (
 func writeTables(now func() time.Time, git func(ctx context.Context) execx.Runner) []map[string]spec {
 	return []map[string]spec{
 		specs(), componentSpecs(), klusterSpecs(), imageSpecs(), logSpecs(), formulaSpecs(),
-		assistantSpecs(now), queueSpecs(now, git), upgradeSpecs(git), checksStateSpecs(),
+		assistantSpecs(now), queueSpecs(now, git), upgradeSpecs(git),
+		checksStateSpecs(),
 	}
 }
 
