@@ -1,0 +1,26 @@
+{
+  "examples": [
+    {
+      "name": "Off with settings on",
+      "props": {
+        "action": "kluster",
+        "what": "Turning it on lets this page deploy the story to a kluster.",
+        "settings": true
+      }
+    },
+    {
+      "name": "Off with settings off",
+      "props": {
+        "action": "checks",
+        "settings": false
+      }
+    },
+    {
+      "name": "A host action turned on only in a shell",
+      "props": {
+        "action": "auto-approve",
+        "settings": true
+      }
+    }
+  ]
+}
