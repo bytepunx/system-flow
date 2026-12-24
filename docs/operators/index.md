@@ -62,6 +62,11 @@ You work through flaiover. Anything that sends you to a shell on the host is fri
 | Publish a component, with `flai template push --tag` | Gap: [I-0521](../../design/issues/I-0521-publishing-a-component-with-flai-template-push-has-no-host-api-method-so-the.md). No E-0043 story removes it |
 | Clear a retired provider from a story's agent, with `flai edit --provider ""` | Gap: [I-0522](../../design/issues/I-0522-a-story-whose-agent-names-a-retired-provider-can-only-be-cleared-in-a-shell.md). No E-0043 story removes it |
 | Make a checkout with no git a repository, with `git init`, before a container harness starts in it | Gap: [I-0523](../../design/issues/I-0523-a-container-harness-refused-for-a-checkout-with-no-git-asks-for-git-init-in-a.md). No E-0043 story removes it |
+| Start a stopped cluster's container with `docker start`, before `flai kluster up` brings the cluster back | A step that needs root stays in a shell ([ADR-0402 § 4](../../design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md); your answer on TH-1620) |
+| Stop a story's container that `flai serve` could not stop, with `docker stop` | Gap: [I-0532](../../design/issues/I-0532-a-container-flai-serve-could-not-stop-is-stopped-only-in-a-shell-with-docker.md). No E-0043 story removes it |
+| Write the ADR index or the issues summary again, with `flai check --fix`, `flai adr index`, or `flai issue summary` | Gap: [I-0533](../../design/issues/I-0533-the-adr-index-and-the-issues-summary-are-written-again-only-in-a-shell-with.md). No E-0043 story removes it |
+| Write a role's harness definition again, with `flai role definition` | Gap: [I-0534](../../design/issues/I-0534-a-role-s-harness-definition-is-written-again-only-in-a-shell-with-flai-role.md). No E-0043 story removes it |
+| Read the rest of a story's diff when the dashboard cut patches for size, with `git diff` | Gap: [I-0535](../../design/issues/I-0535-the-dashboard-s-diff-view-cuts-patches-for-size-and-sends-the-operator-to-git.md). No E-0043 story removes it |
 
 ## Running the dashboard
 
