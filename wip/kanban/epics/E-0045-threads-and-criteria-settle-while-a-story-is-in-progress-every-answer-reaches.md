@@ -1,0 +1,58 @@
+---
+id: E-0045
+type: epic
+nature: improvement
+title: "Threads and criteria settle while a story is in progress: every answer reaches the agent that owns its thread, and review holds nothing that only review settles"
+status: backlog
+owner: alex
+created: 2026-12-24T17:00:50Z
+updated: 2026-12-24T17:03:14Z
+transitions: []
+tags: [cli, dashboard, conventions]
+topics: [threads, acceptance, workflow, strategic-agents, testing]
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 264
+      estimated: true
+      models:
+        - model: claude-opus-5-5
+          input: 98
+          output: 681
+          cache_read: 3252250
+          cache_write: 341387
+          cost: 1.3666
+---
+# E-0045 Threads and criteria settle while a story is in progress: every answer reaches the agent that owns its thread, and review holds nothing that only review settles
+
+## Outcome
+
+1. An answer on a thread always reaches the agent that owns it: the story's agent for a thread on its story or one of its tasks, whatever state the story is in, and the opener for any other thread (the orchestrator, a planner, a role).
+2. The operator's reply on a thread on a story in review sends the story back to in-progress and starts its agent on the thread, so a "criterion not met" finding is worked rather than left for the operator to settle by hand.
+3. No thread stays open once its question is answered and acted on: flai or the agent resolves it.
+4. A story reaches review with no thread open on it or its tasks. While a question waits on the operator, the story stays in progress and shows as awaiting the operator.
+5. An agent ticks a criterion only once it has checked the criterion against the diff at the branch head, and a criterion met only in part stays unticked until it is met or the operator waives it.
+6. Tests cover the failure paths a criterion implies as well as its success path.
+7. The dashboard's review page shows the story's blockers as they are, without a reload, after the operator answers or resolves a thread or changes the story.
+
+## Stories
+- S-1061 The operator's reply on a thread on a story in review sends the story back to in-progress and starts its agent on the thread
+- S-1062 A thread whose question is answered and carried out is resolved: its agent resolves it, flai nudges it to, and flai resolves it at the move to review
+- S-1063 Any reply on a thread wakes the agent that owns it: the story's agent whatever state its story is in, and the orchestrator, planner, or role that opened it
+- S-1064 An agent ticks a criterion only once a check against the diff at the branch head finds it met, with evidence, and a criterion met in part stays unticked until it is met or waived
+- S-1065 Story agents test the failure paths each criterion implies as well as its success path, and the planner and reviews name them
+- S-1066 The review page reads the story's blockers again, with no reload, when a thread on it is answered or resolved or the story changes, and resolves a blocking thread in place
+- S-1067 A story reaches review with no thread open on it, shows as awaiting the operator while one waits, and flai's send-back thread resolves when the story goes back to review, ending S-1029's deadlock
+
+## Notes
+
+The operator asked for this epic's stories on 2026-12-24 in the assistant's conversation c-20261224T163455Z-f827cd. They follow from an analysis of the 21 stories that went through the `validate` lane since S-1013 turned it on (2026-12-18):
+
+- S-1032 and S-1033 were accepted with criteria their own agents had ticked but not met: S-1032's criterion 2 and S-1033's criterion 5, found by the orchestrator's verifier on TH-1623 and TH-1624. Both agents' sessions ended when the stories moved to review, and neither ran again. flai serve's `resume` (`flai/internal/serve/agents_restart.go`) starts an agent again only when it ended asking its own question, and `startSentBack` only once a story is sent back. A thread the orchestrator opens on a story in review reaches no agent, and `design/conventions/strategic-agents.md` has the orchestrator leave the story in review.
+- S-1058's agent was restarted by the operator's confirmation on TH-1620, acted on it, and moved the story to review without resolving the thread. The operator resolved it by hand before accepting.
+- S-1029 is stuck: flai serve's send-back thread TH-1621 says it resolves "once S-1029 is back in validate", but an open thread blocks the approval into validate (TH-1622).
+- The move to review's `no-open-question` rule (`flai/internal/workitem/rules.go`) reads only the questions written by hand in the narrative's `## Open questions`, not the threads mirrored there, so a story reaches review with a thread open.
+- `Review.svelte` reloads its blockers on merge, resolve, kluster, and checks events only, not on a change to a thread or to the item.

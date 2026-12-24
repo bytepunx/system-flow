@@ -3,15 +3,37 @@ id: T-4497
 type: task
 nature: improvement
 title: HostAgentNotice draws Set the agent and Stop the agent through Actions in place of what to do on the host
-status: backlog
+status: done
 parent: S-1037
 owner: alex
 created: 2026-12-23T21:02:50Z
-updated: 2026-12-23T21:02:50Z
-transitions: []
+updated: 2026-12-24T16:43:23Z
+transitions:
+  - to: ready
+    at: 2026-12-24T16:38:55Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-24T16:38:55Z
+    by: system-flow
+  - to: done
+    at: 2026-12-24T16:42:54Z
+    by: agent-S-1037
 stream: S-1037
 tags: [dashboard]
-touches: [flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, design/components/flaiover/src/lib/components/HostAgentNotice.examples.json]
+touches: [flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts]
+after: [T-4413]
+usage:
+  source: log
+  seconds: 239
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 138
+      output: 13012
+      cache_read: 2654907
+      cache_write: 66428
+      cost: 1.2188
 ---
 # T-4497 HostAgentNotice draws Set the agent and Stop the agent through Actions in place of what to do on the host
 

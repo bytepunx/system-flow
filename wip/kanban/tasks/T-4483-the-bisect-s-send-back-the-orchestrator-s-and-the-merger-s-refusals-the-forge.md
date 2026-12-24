@@ -3,16 +3,37 @@ id: T-4483
 type: task
 nature: improvement
 title: The bisect's send-back, the orchestrator's and the merger's refusals, the forge merge refusals, and the resolve job's refusals carry their actions
-status: backlog
+status: done
 parent: S-1034
 owner: alex
 created: 2026-12-23T20:56:49Z
-updated: 2026-12-23T20:56:49Z
-transitions: []
+updated: 2026-12-24T17:37:23Z
+transitions:
+  - to: ready
+    at: 2026-12-24T16:55:03Z
+    by: agent-S-1034
+  - to: in-progress
+    at: 2026-12-24T16:55:03Z
+    by: agent-S-1034
+  - to: done
+    at: 2026-12-24T17:37:23Z
+    by: agent-S-1034
 stream: S-1034
 tags: [cli]
 touches: [flai/internal/mergequeue/bisect.go, flai/internal/mergequeue/bisect_test.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/orchestrate_hold_test.go, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go]
 after: [T-4397]
+usage:
+  source: log
+  seconds: 2540
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 146
+      output: 843
+      cache_read: 8645499
+      cache_write: 382180
+      cost: 3.7135
 ---
 # T-4483 The bisect's send-back, the orchestrator's and the merger's refusals, the forge merge refusals, and the resolve job's refusals carry their actions
 

@@ -3,15 +3,22 @@ id: T-4404
 type: task
 nature: improvement
 title: flai accept's fixable refusals carry Accept again or Upgrade flai in the output accept.run reads
-status: backlog
+status: in-progress
 parent: S-1035
 owner: alex
 created: 2026-12-23T03:54:29Z
-updated: 2026-12-23T03:54:29Z
-transitions: []
+updated: 2026-12-24T17:16:46Z
+transitions:
+  - to: ready
+    at: 2026-12-24T17:16:46Z
+    by: agent-S-1035
+  - to: in-progress
+    at: 2026-12-24T17:16:46Z
+    by: agent-S-1035
 stream: S-1035
 tags: [cli]
 touches: [flai/cmd/accept.go, flai/cmd/accept_test.go, flai/cmd/accept_resolve.go, flai/cmd/accept_resolve_test.go, flai/cmd/accept_remote.go, flai/cmd/accept_remote_test.go, flai/cmd/accept_markdown.go, flai/cmd/accept_markdown_test.go]
+after: [T-4496]
 ---
 # T-4404 flai accept's fixable refusals carry Accept again or Upgrade flai in the output accept.run reads
 

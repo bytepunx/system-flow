@@ -7,7 +7,7 @@ status: backlog
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:59:48Z
-updated: 2026-12-24T16:28:31Z
+updated: 2026-12-24T16:35:41Z
 transitions: []
 tags: [cli]
 topics: [dashboard, container, security]
@@ -24,31 +24,31 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 341
+      seconds: 494
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 72
-          output: 28051
-          cache_read: 7837430
-          cache_write: 258882
-          cost: 4.1999
+          input: 104
+          output: 38959
+          cache_read: 8835401
+          cache_write: 321597
+          cost: 5.1195
     - kind: orchestrator
-      seconds: 127
+      seconds: 148
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 46
-          output: 316
-          cache_read: 1502219
-          cache_write: 210295
-          cost: 0.6476
+          input: 56
+          output: 383
+          cache_read: 1755686
+          cache_write: 254007
+          cost: 0.7605
 forecast:
   duration: 50m
-  delivery: 2026-12-25T15:05:00Z
-  basis: "Its own forecast of 50m; 36th in the pull order with an in-progress limit of 4, behind S-1014, S-0241, S-1034, S-1035, S-1036, S-1037, S-1038, S-1039, S-1040, S-1041, S-1042, S-1043, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1044, S-1045, S-1046, S-1047, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055 and S-1056."
-  by: flai
-  at: 2026-12-24T16:28:25Z
+  delivery: 2026-12-25T14:28:00Z
+  basis: "Kept above flai forecast's 28m (size 14: 5 criteria, 9 touches): a guard on the git the host runs, tested before and during a job in the close-out, the Rebase and resolve job, the state job, and a record read; delivery is flai forecast's 14:06 at 33rd in the pull order, moved by the 22m the raise adds."
+  by: planner-S-1057
+  at: 2026-12-24T16:35:41Z
 finalized:
   by: alex
   at: 2026-12-24T16:28:31Z
@@ -80,35 +80,36 @@ Drafted by planner-E-0043 on 2026-12-23 for TH-1582 group 4a.
 
 ### Planning
 
-Revisited by planner-S-1057 on 2026-12-23 against main's code. The three tasks and their layers stand. On TH-1614, T-4490 gained a state job test and its touch.
+Revisited by planner-S-1057 on 2026-12-24, after the operator finalized the story and S-1030 was accepted, against main's code. The three tasks, their touches, and their two layers stand.
 
 Touches, where each came from:
 
 | Touch | Source |
 |-------|--------|
-| `flai/internal/serve/verifyjob_container.go` | Declared, and design: row A30 names `gitPointers` there, and the close-out's `commit` and `sync` call it. The repair goes beside it. |
-| `flai/internal/serve/verifyjob.go`, `verifyjob_test.go` | Declared, and layout: `verifyPass.answer` calls `gitPointers` before it reads the record for a container story, and `verifyjob_test.go` holds the `gitPointers` tests. |
-| `flai/internal/serve/resolvejob.go`, `resolvejob_test.go` | Declared, and layout: `branchRebase.rebase` checks `gitPointers` before and after its sync. S-1031, S-1034, and S-1043 change `resolvejob.go` too; a trial merge judges it. |
+| `flai/internal/serve/verifyjob_container.go` | Declared, and design: row A30 names `gitPointers` there (line 344), and the close-out's `commit` and `sync` call it (lines 175, 185). The repair goes beside it. |
+| `flai/internal/serve/verifyjob.go`, `verifyjob_test.go` | Declared, and layout: `verifyPass.answer` calls `gitPointers` (line 448) before it reads the record for a container story, and `verifyjob_test.go` holds the `gitPointers` tests. |
+| `flai/internal/serve/resolvejob.go`, `resolvejob_test.go` | Declared, and layout: `branchRebase.rebase` checks `gitPointers` before and after its sync (lines 198, 210). S-1043 changes `resolvejob.go` too; a trial merge judges it. |
 | `flai/internal/serve/statejob_test.go` | Layout, agreed on TH-1614: the validating lane's state job runs the same `branchRebase.rebase`, and T-4490 tests the repair there. |
-| `design/system/flai-cli.md` | Declared, and design: its close-out section says that `gitPointers` refuses, naming `git worktree repair`. |
-| `docs/operators/index.md` | Declared, and criterion 5: its close-out paragraph names the refusal's fix, and S-1030 adds a shell-list row for this gap. |
-| `docs/users/flai.md` | Declared, co-change, and layout: its close-out table has a row for this refusal, naming `git worktree repair`. |
+| `design/system/flai-cli.md` | Declared, and design: its close-out section (line 476) says that `gitPointers` refuses, naming `git worktree repair`. |
+| `docs/operators/index.md` | Declared, and criterion 5: S-1030 added the shell-list row "Repair a story worktree's git pointers, with `git worktree repair`" (line 61), marked a gap until this story, and the close-out paragraph (line 382) names the refusal's fix. |
+| `docs/users/flai.md` | Declared, co-change, and layout: its close-out table's row (line 755) says the close-out is refused, naming `git worktree repair`. |
 
-`flai touches suggest` lists nothing more that the story changes. Its top co-change paths, `docs/users/flai-reference.md` (22%) and `docs/operators/settings.md` (17%), are generated from flags and settings, and this story adds neither.
+`flai touches suggest` lists nothing more that the story changes. Its top co-change paths, `docs/users/flai-reference.md` (21%) and `docs/operators/settings.md` (17%), are generated from flags and settings, and this story adds neither.
 
 Not taken:
 
 - `flai/internal/serve/statejob.go`. The state job rebases through `branchRebase.rebase` and closes out through `containerCloseOut`, so T-4489's and T-4490's repair reaches it with no change there.
-- `flai/internal/serve/autoresolve.go`. Its `behindMain` look skips a container story whose pointers are wrong, and it keeps that check, as agreed on TH-1614. It gets the new words through `gitPointers`.
-- `flai/internal/storygit/mounts.go`, whose refusals name `git worktree repair` for a registration that is missing or a repository that moved. Those are not row A30, and a missing registration is not something flai serve can rebuild from known paths.
+- `flai/internal/serve/autoresolve.go`. Its `behindMain` look (line 233) skips a container story whose pointers are wrong, and it keeps that check, as agreed on TH-1614. It gets the new words through `gitPointers`.
+- `design/system/flaiover-dashboard.md`. Inventory row A30's place already reads "flai serve repairs the worktree's pointers itself", which stays true once this story is done.
+- `flai/internal/storygit/mounts.go`, `flai/internal/check/gitcompat.go` (row B144), and the other `git worktree repair` mentions in `docs/users/flai.md` (lines 626, 1208, 1213). They are for a missing registration or relative worktree paths, not row A30, and flai serve cannot rebuild a missing registration from known paths.
 
 No folder touch.
 
 Tasks in two layers: T-4489; then T-4490 and T-4491.
 
-`after`: S-1030. S-1030 adds to `docs/operators/index.md`'s shell list the row "Repair a story worktree's git pointers, with `git worktree repair`", marked a gap until this story. T-4491 removes that row, so it needs S-1030's change on main. This story also builds on S-1030's inventory row A30 and on the decision, in TH-1582, that flai serve repairs the pointers rather than offering a button.
+`after`: S-1030, now done. S-1030 wrote the row in `docs/operators/index.md`'s shell list that T-4491 removes, inventory row A30 in `design/system/flaiover-dashboard.md`, and the decision, settled on TH-1582, that flai serve repairs the pointers rather than offering a button. This story reads all three on main.
 
 Figures:
 
-- Forecast 50m, kept above `flai forecast`'s 26m (size 13: 5 criteria, 8 touches). The code is small, but it is a guard on the git the host runs. The tests change pointers before and during a job, in two jobs, the state job, and a record read. Delivery 2026-12-25T12:26:00Z is `flai forecast`'s 12:02, moved by the 24m the raise adds.
-- Cost of delay: none yet. `flai cod` refuses, since neither this story nor E-0043 has inputs. The input is asked for on TH-1580, on the epic, where the orchestrator's recommendation of `time_lost_per_cycle: 3h` awaits the operator. The value is written on the next planner run once it is set.
+- Forecast 50m, kept above `flai forecast`'s 28m (size 14: 5 criteria, 9 touches). The code is small, but it is a guard on the git the host runs. The tests change pointers before and during a job, in two jobs, the state job, and a record read. Delivery 2026-12-25T14:28:00Z is `flai forecast`'s 14:06, at 33rd in the pull order, moved by the 22m the raise adds.
+- Cost of delay: none yet. `flai cod` still refuses, since neither this story nor E-0043 has inputs. The input is asked for on TH-1580, on the epic, where the orchestrator's recommendation of `time_lost_per_cycle: 3h` awaits the operator. The value is written on the next planner run once it is set.

@@ -3,18 +3,21 @@ id: S-1034
 type: story
 nature: improvement
 title: Threads flai writes about the merge queue, the lane, curation, strategic agents, the forge, and close-outs carry their steps as actions in place of commands to type
-status: ready
+status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:53:22Z
-updated: 2026-12-24T16:28:25Z
+updated: 2026-12-24T17:38:11Z
 transitions:
   - to: ready
     at: 2026-12-23T04:26:05Z
     by: alex
+  - to: in-progress
+    at: 2026-12-24T16:28:30Z
+    by: agent-S-1034
 tags: [cli]
 topics: [dashboard, workflow]
-touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/serve/lane.go, flai/internal/serve/lane_test.go, flai/internal/serve/curate.go, flai/internal/serve/curate_test.go, flai/internal/serve/role.go, flai/internal/serve/role_test.go, flai/internal/serve/plan.go, flai/internal/serve/plan_test.go, flai/internal/serve/analyze.go, flai/internal/serve/analyze_test.go, flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, flai/internal/mergequeue/bisect.go, flai/internal/mergequeue/bisect_test.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/orchestrate_hold_test.go, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go]
+touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/serve/lane_test.go, flai/internal/serve/curate.go, flai/internal/serve/curate_test.go, flai/internal/serve/role.go, flai/internal/serve/role_test.go, flai/internal/serve/plan.go, flai/internal/serve/plan_test.go, flai/internal/serve/analyze.go, flai/internal/serve/analyze_test.go, flai/internal/serve/assistant.go, flai/internal/serve/assistant_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, flai/internal/mergequeue/bisect.go, flai/internal/mergequeue/bisect_test.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/orchestrate_hold_test.go, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/cmd/analyze_test.go, flai/cmd/assistant_test.go, flai/cmd/curate_test.go, flai/cmd/plan_test.go, flai/cmd/role_test.go, flai/internal/serve/assistanthost_test.go, flai/internal/mergequeue/preflight.go, flai/internal/mergequeue/preflight_test.go, flai/internal/forge/pullrequest.go, flai/internal/forge/pullrequest_test.go]
 after: [S-1031]
 agent:
   harness: claude-code
@@ -22,9 +25,27 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 4917
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-24
+      ceremony: 3
+      work: 103
+  subagents:
+    - type: general-purpose
+      runs: 6
+      calls: 274
+      cost: 11.4335
+      last: 2026-12-24T16:56:24Z
+  models:
+    - model: claude-opus-5-5
+      input: 784
+      output: 4514
+      cache_read: 44802003
+      cache_write: 2173598
+      cost: 19.3235
   strategic:
     - kind: orchestrator
       seconds: 7

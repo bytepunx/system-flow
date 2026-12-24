@@ -3,16 +3,22 @@ id: T-4494
 type: task
 nature: improvement
 title: The preview's and the merge queue's refusals carry Accept, Close out, Enqueue, Deploy, Tick, or Resume in the output accept and queue read
-status: backlog
+status: in-progress
 parent: S-1035
 owner: alex
 created: 2026-12-23T21:01:44Z
-updated: 2026-12-23T21:01:44Z
-transitions: []
+updated: 2026-12-24T17:16:47Z
+transitions:
+  - to: ready
+    at: 2026-12-24T17:16:46Z
+    by: agent-S-1035
+  - to: in-progress
+    at: 2026-12-24T17:16:47Z
+    by: agent-S-1035
 stream: S-1035
 tags: [cli]
 touches: [flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/state.go, flai/internal/mergequeue/state_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go]
-after: [T-4404]
+after: [T-4496]
 ---
 # T-4494 The preview's and the merge queue's refusals carry Accept, Close out, Enqueue, Deploy, Tick, or Resume in the output accept and queue read
 

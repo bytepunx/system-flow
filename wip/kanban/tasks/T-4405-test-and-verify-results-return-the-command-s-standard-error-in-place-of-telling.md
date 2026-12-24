@@ -3,15 +3,22 @@ id: T-4405
 type: task
 nature: improvement
 title: Test and verify results return the command's standard error in place of telling the operator to run it on the host
-status: backlog
+status: in-progress
 parent: S-1035
 owner: alex
 created: 2026-12-23T03:54:33Z
-updated: 2026-12-23T03:54:33Z
-transitions: []
+updated: 2026-12-24T17:16:46Z
+transitions:
+  - to: ready
+    at: 2026-12-24T17:16:46Z
+    by: agent-S-1035
+  - to: in-progress
+    at: 2026-12-24T17:16:46Z
+    by: agent-S-1035
 stream: S-1035
 tags: [cli]
 touches: [flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_describe_test.go]
+after: [T-4496]
 ---
 # T-4405 Test and verify results return the command's standard error in place of telling the operator to run it on the host
 

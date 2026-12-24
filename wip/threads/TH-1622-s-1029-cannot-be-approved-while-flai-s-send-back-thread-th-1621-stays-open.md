@@ -4,10 +4,10 @@ title: S-1029 cannot be approved while flai's send-back thread TH-1621 stays ope
 anchor:
   path: wip/kanban/stories/S-1029-when-a-story-lands-flai-rebases-each-open-story-it-overlaps-at-once-and-settles.md
   item: S-1029
-status: open
-participants: [orchestrator]
+status: resolved
+participants: [orchestrator, alex]
 created: 2026-12-24T07:10:21Z
-updated: 2026-12-24T07:10:21Z
+updated: 2026-12-24T17:27:42Z
 ---
 
 # TH-1622 S-1029 cannot be approved while flai's send-back thread TH-1621 stays open
@@ -45,3 +45,6 @@ The criteria do not name these places, so they do not block my approval. To have
 For the operator alone: only the operator, or flai serve as TH-1621's opener, can resolve TH-1621.
 
 For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after.
+
+### 2026-12-24T17:27:42Z alex
+Resolved.

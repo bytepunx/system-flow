@@ -4,10 +4,10 @@ title: "S-1056 stays a draft: no cost of delay value until TH-1580 is answered, 
 anchor:
   path: wip/kanban/stories/S-1056-a-refusal-flai-serve-gives-when-it-cannot-start-restart-or-commit-an-agent.md
   item: S-1056
-status: open
+status: resolved
 participants: [orchestrator]
 created: 2026-12-23T21:08:28Z
-updated: 2026-12-23T21:08:28Z
+updated: 2026-12-24T16:35:21Z
 ---
 
 # TH-1608 S-1056 stays a draft: no cost of delay value until TH-1580 is answered, and no forecast delivery
@@ -25,3 +25,6 @@ On wip/kanban/stories/S-1056-a-refusal-flai-serve-gives-when-it-cannot-start-res
 - **No forecast delivery.** The forecast has a duration (1h15m) and a basis, but no delivery date. The planner plays the delivery out from the pull order when it next runs on the story.
 
 The criteria, touches, tasks, and `after` (S-1031, S-1035) fit the story and TH-1582 group 5a (D-0786). I see nothing else in the way. Nothing else is needed from you here.
+
+### 2026-12-24T16:35:21Z orchestrator
+Resolved: S-1056 is no longer a draft: the operator finalized it at 2026-12-24T16:28:28Z, and planner-S-1056 wrote its delivery (2026-12-25T15:03Z). Its cost of delay value still waits on TH-1580, on E-0043, which keeps that question.

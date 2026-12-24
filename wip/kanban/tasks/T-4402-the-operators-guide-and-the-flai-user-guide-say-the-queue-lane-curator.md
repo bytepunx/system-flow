@@ -3,16 +3,37 @@ id: T-4402
 type: task
 nature: improvement
 title: The operators guide and the flai user guide say the queue, lane, curator, strategic agent, forge, and close-out threads carry buttons
-status: backlog
+status: done
 parent: S-1034
 owner: alex
 created: 2026-12-23T03:53:53Z
-updated: 2026-12-23T20:56:52Z
-transitions: []
+updated: 2026-12-24T17:50:27Z
+transitions:
+  - to: ready
+    at: 2026-12-24T17:50:21Z
+    by: agent-S-1034
+  - to: in-progress
+    at: 2026-12-24T17:50:21Z
+    by: agent-S-1034
+  - to: done
+    at: 2026-12-24T17:50:27Z
+    by: agent-S-1034
 stream: S-1034
 tags: [docs]
 touches: [design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md]
 after: [T-4398, T-4399, T-4400, T-4401, T-4483]
+usage:
+  source: log
+  seconds: 3
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 2
+      output: 24
+      cache_read: 203976
+      cache_write: 298
+      cost: 0.084
 ---
 # T-4402 The operators guide and the flai user guide say the queue, lane, curator, strategic agent, forge, and close-out threads carry buttons
 

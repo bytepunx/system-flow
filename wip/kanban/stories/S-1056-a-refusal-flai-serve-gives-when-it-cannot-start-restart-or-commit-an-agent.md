@@ -7,7 +7,7 @@ status: backlog
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:58:46Z
-updated: 2026-12-24T16:28:28Z
+updated: 2026-12-24T16:32:47Z
 transitions: []
 tags: [cli]
 topics: [dashboard, agents]
@@ -24,31 +24,31 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 884
+      seconds: 1169
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 92
-          output: 20563
-          cache_read: 4456631
-          cache_write: 112223
-          cost: 2.2007
+          input: 162
+          output: 41215
+          cache_read: 7891296
+          cache_write: 238918
+          cost: 4.3145
     - kind: orchestrator
-      seconds: 92
+      seconds: 177
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 36
-          output: 224
-          cache_read: 1281968
-          cache_write: 166110
-          cost: 0.5473
+          input: 72
+          output: 494
+          cache_read: 2347255
+          cache_write: 311394
+          cost: 1.007
 forecast:
   duration: 1h15m
-  delivery: 2026-12-25T15:38:00Z
-  basis: "Its own forecast of 1h15m; 35th in the pull order with an in-progress limit of 4, behind S-1014, S-0241, S-1034, S-1035, S-1036, S-1037, S-1038, S-1039, S-1040, S-1041, S-1042, S-1043, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1044, S-1045, S-1046, S-1047, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054 and S-1055."
-  by: flai
-  at: 2026-12-24T16:28:25Z
+  delivery: 2026-12-25T15:03:00Z
+  basis: "Kept at 1h15m against flai forecast's 1h (size 30): ten refusals in seven serve files, carried through the command and the host API's agent methods, as S-1033 took for six writers; delivery is flai's 14:48Z, 32nd in the pull order, moved by the 15 minutes added."
+  by: planner-S-1056
+  at: 2026-12-24T16:31:21Z
 finalized:
   by: alex
   at: 2026-12-24T16:28:28Z
@@ -83,40 +83,46 @@ Drafted by planner-E-0043 on 2026-12-23 for TH-1582 group 5a, which the operator
 
 ### Planning
 
-Revisited by planner-S-1056 on 2026-12-23. The five tasks stand. One touch was added, and three strings the inventory leaves out are proposed on the plan's thread.
+Revisited again by planner-S-1056 on 2026-12-24, after the operator finalized the story. The five tasks stand, with their touches and `after`. What changed since the 2026-12-23 revisit:
+
+- S-1031 is done: `flai/internal/actions/action.go` is on main. S-1033 added `TurnOn`, which builds `settings.action`, so T-4485 and T-4486 reuse it for B48, B49, and B51.
+- No constructor for `agent.start` is on main yet. T-4484's Work reuses one "where S-1031, S-1033, or S-1034 has landed" it. T-4484's Work now writes it when it is still missing, as TH-1625 agreed with the orchestrator.
+- S-1035, in progress, makes every host API write that runs a flai command return the command's actions in its refusal's data. T-4487's host API half may then be a test of `agentNow` alone.
+- The three strings TH-1612 proposes (`start.go`'s restart line, `heldOrphan`, `restartEnded`) still await the operator there. Nothing is written for them until it is answered.
 
 Touches, where each came from:
 
 | Touch | Source |
 |-------|--------|
-| `flai/internal/serve/agents_start.go`, `agents.go`, `usage.go`, `agents_launch.go`, `start.go`, `restart.go`, `commit.go` | Declared; design: the inventory's rows B41–B51 and B75 name each file and function. |
-| `flai/internal/serve/agents_test.go`, `mcpwait_test.go`, `usage_test.go`, `start_test.go`, `restart_test.go`, `commit_test.go` | Declared; layout: `agents_test.go` asserts `startAllowed`, `mcpwait_test.go` the MCP wait's exact words, and each other file's own test. |
-| `flai/internal/serve/gateway_test.go` | Layout, added by planner-S-1056: it calls `providerKeys` directly (line 682), so B43's refusal is tested there. |
-| `flai/internal/serve/agents_launch_test.go` (new) | Declared; layout: `agents_launch.go` has no test file, and T-4486 tests `tried` there so as to stay off `agents_test.go`, which T-4485 changes in the same layer. |
-| `flai/internal/actions/action.go`, `action_test.go` | Declared; layout: the constructors for `host.process`, `settings.harness`, `agent.restart`, and `agent.stop`. The package does not exist on main yet; S-1031 writes it. |
+| `flai/internal/serve/agents_start.go`, `agents.go`, `usage.go`, `agents_launch.go`, `start.go`, `restart.go`, `commit.go` | Declared; design: the inventory's rows B41–B51 and B75 name each file and function. Checked on main on 2026-12-24: the strings are at `agents_start.go` 130 and 1032, `agents.go` 173 and 177, `usage.go` 436, `agents_launch.go` 941, `start.go` 28, `restart.go` 123, 154, and 156, and `commit.go` 27. |
+| `flai/internal/serve/agents_test.go`, `mcpwait_test.go`, `usage_test.go`, `start_test.go`, `restart_test.go`, `commit_test.go` | Declared; layout: each changed file's own test. `mcpwait_test.go` asserts the MCP wait's exact words. |
+| `flai/internal/serve/gateway_test.go` | Declared; layout: it calls `providerKeys` directly, so B43's refusal is tested there. |
+| `flai/internal/serve/agents_launch_test.go` (new) | Declared; layout: `agents_launch.go` still has no test file, and T-4486 tests `tried` there so as to stay off `agents_test.go`, which T-4485 changes in the same layer. |
+| `flai/internal/actions/action.go`, `action_test.go` | Declared; layout: the constructors for `host.process`, `settings.harness`, `agent.restart`, and `agent.stop`. On main since S-1031. |
 | `flai/cmd/serve_agent_run.go`, `flai/cmd/serve_actions_test.go` | Declared; layout: `agentNow` there calls `serve.Start`, `serve.Restart`, and `serve.Commit` in-process. `serve_actions_test.go` quotes the agent-off refusal. |
-| `flai/internal/hostapi/writes_describe.go`, `writes_describe_test.go` | Declared; layout: the host API's `agentNow` builds `flai serve agent <verb>` and maps its exit and output. S-1035 adds the test file. |
+| `flai/internal/hostapi/writes_describe.go`, `writes_describe_test.go` | Declared; layout: the host API's `agentNow` builds `flai serve agent <verb>` and maps its exit and output. The test file is not on main yet; S-1035 adds it. |
 | `design/system/flai-cli.md`, `docs/operators/index.md`, `docs/users/flai.md` | Declared; criterion 6. `flai-cli.md` and `docs/users/flai.md` quote the MCP wait's, guard's, and protected-write refusals. |
 
 Not taken:
 
 - `docs/users/flai-reference.md` (co-change 20%): it is generated from the commands' help, which this story need not change.
-- `docs/operators/settings.md` (17%): its row for `deny_protected` names the flag as the setting, not as a refusal's step.
+- `docs/operators/settings.md` (16%): its row for `deny_protected` names the flag as the setting, not as a refusal's step.
 - `flai/cmd/serve_actions.go` (7%): these refusals do not pass through it.
-- `flai/internal/mcpserver/agents_test.go`: it quotes the agent-off words only as a fake's error, which the test does not compare.
-- `flai/internal/harness/probe_test.go`: its "cannot run flai guard" is the probe's own check, not `startAllowed`'s refusal.
-- No file in `flaiover/`: the dashboard draws these actions through S-1036's `Refusal.svelte` on the agent pages it already changes.
+- `flai/cmd/serve_agent.go` and the help text in `serve_agent_run.go`: they are a shell user's own output and help, not a refusal the host API returns.
+- `flai/internal/serve/assistant.go` line 145: the assistant's MCP refusal is not an agent's start, restart, or commit.
+- `flai/internal/serve/agents_restart.go`: only if TH-1612's proposal 3 is confirmed.
+- No file in `flaiover/`: the dashboard draws these actions through S-1036's `Refusal.svelte`.
 
 No folder touch.
 
-Tasks in four layers: T-4484; then T-4485 and T-4486; then T-4487; then T-4488.
+Tasks in four layers: T-4484; then T-4485 and T-4486, which share no touch; then T-4487; then T-4488.
 
 `after`:
 
-- S-1031: this story reads its action type in `flai/internal/actions`.
+- S-1031: this story reads its action type in `flai/internal/actions`. It is done, so it holds nothing.
 - S-1035: this story reads how a flai command emits its actions and how the host API returns them in a refusal's data, which S-1035 writes for `flai accept` and every write that runs a command.
 
 Figures:
 
-- Forecast 1h15m, kept from planner-E-0043, against `flai forecast`'s 58m (size 29, with the added test file). Ten refusals in seven serve files, plus carrying them through the command and the host API's agent methods. S-1033 is forecast at 1h15m for six writers. Delivery 2026-12-25T12:30Z: flai's 12:09Z, moved by the 17 minutes added, with the story 38th in the pull order.
-- Cost of delay: none yet. `flai cod` refuses, since neither this story nor E-0043 has inputs. The input is asked for on TH-1580, on the epic, where the orchestrator's recommendation of `time_lost_per_cycle: 3h` awaits the operator.
+- Forecast 1h15m, kept against `flai forecast`'s 1h (size 30: six criteria, 24 touches). Ten refusals in seven serve files, plus carrying them through the command and the host API's agent methods. S-1033 took 1h15m for six writers. Delivery 2026-12-25T15:03Z: flai's 14:48Z, 32nd in the pull order, moved by the 15 minutes added. If TH-1612's proposal 3 adds a task, the forecast rises by about 15 minutes.
+- Cost of delay: none yet. `flai cod` refuses, since neither this story nor E-0043 has inputs. The input is asked for on TH-1580, on the epic, where the orchestrator's recommendation of `time_lost_per_cycle: 3h` awaits the operator. The value is written once the epic has it.

@@ -1,0 +1,39 @@
+---
+id: T-4522
+type: task
+nature: improvement
+title: flai serve starts a story's agent on any reply on a thread on its story in progress, not only on its own question
+status: backlog
+parent: S-1063
+owner: alex
+created: 2026-12-24T17:19:54Z
+updated: 2026-12-24T17:19:54Z
+transitions: []
+stream: S-1063
+tags: [cli]
+touches: [flai/internal/serve/agents_restart.go, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_restart_test.go]
+after: [T-4521]
+---
+# T-4522 flai serve starts a story's agent on any reply on a thread on its story in progress, not only on its own question
+
+## Work
+
+Criteria 1, 3, and 4, for the story's agent. It waits for T-4521, which says who owns the thread and whether it holds a reply.
+
+- Widen `resume` (`flai/internal/serve/agents_restart.go`) and `answered` (`agents_activity.go`). A run that ended with its story in progress is started again on a reply on any open thread on its story or one of its tasks, not only when it ended `asked`. A story in review or validate is S-1061's send-back, so leave it to that.
+- Start it once per reply, in the last run's session told the thread, or in a new session when that run has none. Spend no automatic restart.
+- Start nothing while the agent is turned off, and log why. An agent that cannot be started (its harness missing, a usage limit) leaves the thread awaiting it and logs why.
+
+## Done when
+
+- Tests in `agents_restart_test.go` cover the success path: a run that ended `worked`, with its story in progress, is started on a reply to a thread the operator or the orchestrator opened. They also cover the failure paths:
+  - a run with no session gets a new one
+  - two replies before the start start it once
+  - the agent's own entry starts nothing
+  - the agent turned off starts nothing and logs it
+  - a usage limit leaves the thread awaiting and logs it
+- `flai test` on the changed paths passes.
+
+## Notes
+
+Drafted by planner-E-0045.

@@ -3,18 +3,34 @@ id: S-1037
 type: story
 nature: improvement
 title: Each page notice that says a host action is off is one component with a Turn on button, in place of flai serve enable to type
-status: ready
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:56:08Z
-updated: 2026-12-24T16:28:25Z
+updated: 2026-12-24T17:50:45Z
 transitions:
   - to: ready
     at: 2026-12-23T04:26:10Z
     by: alex
+  - to: in-progress
+    at: 2026-12-24T16:28:41Z
+    by: agent-S-1037
+  - to: review
+    at: 2026-12-24T17:13:44Z
+    by: agent-S-1037
+  - to: in-progress
+    at: 2026-12-24T17:29:23Z
+    by: alex
+  - to: review
+    at: 2026-12-24T17:50:29Z
+    by: agent-S-1037
+blocked:
+  - from: 2026-12-24T17:50:40Z
+    until: 2026-12-24T17:50:45Z
+    reason: awaiting the operator on TH-1628
 tags: [dashboard]
 topics: [dashboard]
-touches: [flaiover/src/lib/components/HostActionNotice.svelte, flaiover/src/lib/components/HostActionNotice.svelte.test.ts, design/components/flaiover/src/lib/components/HostActionNotice.examples.json, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, flaiover/src/lib/components/PublishBanner.svelte, flaiover/src/lib/components/PublishBanner.svelte.test.ts, flaiover/src/lib/components/AgentPage.svelte, flaiover/src/lib/components/AgentPage.svelte.test.ts, flaiover/src/lib/components/PlannerPanel.svelte, flaiover/src/lib/components/PlannerPanel.svelte.test.ts, flaiover/src/lib/storyagents.ts, flaiover/src/lib/storyagents.test.ts, flaiover/src/lib/components/HostCleanup.svelte, flaiover/src/lib/components/HostCleanup.svelte.test.ts, flaiover/src/lib/components/HostProcesses.svelte, flaiover/src/lib/components/HostProcesses.svelte.test.ts, flaiover/src/lib/components/HostPanel.svelte, flaiover/src/lib/components/HostPanel.svelte.test.ts, flaiover/src/lib/components/HostAddresses.svelte, flaiover/src/lib/components/HostAddresses.svelte.test.ts, flaiover/src/routes/design/components/+page.svelte, flaiover/src/routes/design/components/components.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, design/components/flaiover/src/lib/components/HostAgentNotice.examples.json]
+touches: [flaiover/src/lib/components/HostActionNotice.svelte, flaiover/src/lib/components/HostActionNotice.svelte.test.ts, design/components/flaiover/src/lib/components/HostActionNotice.examples.json, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, flaiover/src/lib/components/PublishBanner.svelte, flaiover/src/lib/components/PublishBanner.svelte.test.ts, flaiover/src/lib/components/AgentPage.svelte, flaiover/src/lib/components/AgentPage.svelte.test.ts, flaiover/src/lib/components/PlannerPanel.svelte, flaiover/src/lib/components/PlannerPanel.svelte.test.ts, flaiover/src/lib/storyagents.ts, flaiover/src/lib/storyagents.test.ts, flaiover/src/lib/components/HostCleanup.svelte, flaiover/src/lib/components/HostCleanup.svelte.test.ts, flaiover/src/lib/components/HostProcesses.svelte, flaiover/src/lib/components/HostProcesses.svelte.test.ts, flaiover/src/lib/components/HostPanel.svelte, flaiover/src/lib/components/HostPanel.svelte.test.ts, flaiover/src/lib/components/HostAddresses.svelte, flaiover/src/lib/components/HostAddresses.svelte.test.ts, flaiover/src/routes/design/components/+page.svelte, flaiover/src/routes/design/components/components.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, flaiover/src/lib/components/Actions.svelte, flaiover/src/lib/components/AnalyzerPanel.svelte, flaiover/src/lib/components/AnalyzerPanel.svelte.test.ts, flaiover/src/lib/components/OrchestratorPanel.svelte, flaiover/src/lib/components/OrchestratorPanel.svelte.test.ts, flaiover/src/lib/components/RolePage.svelte, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, "flaiover/src/routes/agents/[agent]/page.svelte.test.ts", "flaiover/src/routes/api/agents/[agent]/agents.test.ts", flaiover/src/routes/workflow/assistant/page.svelte.test.ts, flaiover/src/lib/components/StoryAgentsPage.svelte, "flaiover/src/routes/agents/[agent]/+page.svelte", "flaiover/src/routes/workflow/[role]/+page.svelte", flaiover/src/routes/workflow/analyzer/+page.svelte, flaiover/src/routes/workflow/assistant/+page.svelte, flaiover/src/routes/workflow/orchestrator/+page.svelte, flaiover/src/routes/workflow/planner/+page.svelte]
 after: [S-1032]
 agent:
   harness: claude-code
@@ -22,20 +38,43 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3987
+  priced_by: harness
+  turns:
+    - day: 2026-12-24
+      ceremony: 6
+      work: 125
+  subagents:
+    - type: general-purpose
+      runs: 6
+      calls: 258
+      cost: 10.2602
+      last: 2026-12-24T17:36:59Z
+  models:
+    - model: claude-opus-5-5
+      input: 2547
+      output: 240252
+      cache_read: 49019083
+      cache_write: 1226504
+      cost: 22.5041
   strategic:
     - kind: orchestrator
-      seconds: 8
+      seconds: 136
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 4
-          output: 19
-          cache_read: 115390
-          cache_write: 17901
-          cost: 0.0499
+          input: 32
+          output: 191
+          cache_read: 1096827
+          cache_write: 139645
+          cost: 0.4691
+        - model: claude-sonnet-5-6
+          input: 16
+          output: 76
+          cache_read: 575978
+          cache_write: 142023
+          cost: 0.3624
 forecast:
   duration: 1h30m
   delivery: 2026-12-24T20:28:00Z
@@ -56,11 +95,11 @@ This is the "turn on" half of section C of E-0043's inventory: the notices that 
 
 ## Acceptance criteria
 
-- [ ] `HostActionNotice.svelte` takes a host action and draws the notice: which action is off, **Turn on** while `settings` is on, and the operators guide's reason while it is off. It draws no **Turn on** for `settings`, `auto-approve`, or `auto-upgrade`. It uses `Actions.svelte`'s gate rather than a second copy of it.
-- [ ] Each hard-coded notice uses it: `Review.svelte` (checks), `MergeQueue.svelte`, `PublishBanner.svelte`, `AgentPage.svelte`'s `enableCommand` snippet and `PlannerPanel.svelte`, which imports it, `lib/storyagents.ts`, `HostCleanup.svelte`, `HostProcesses.svelte`, `HostPanel.svelte`, `HostAddresses.svelte`, and `routes/design/components`. None of them names `flai serve enable` any longer.
-- [ ] `HostAgentNotice.svelte`, which TH-1582 group 2f added (inventory rows C47 and C48 in `design/system/flaiover-dashboard.md`), draws **Set the agent** through `settings.agent`, or links to the page that sets it, and **Stop the agent** through `agent.stop`, with `Actions.svelte`, in place of telling the operator to do either on the host. Group 2f's other rows (C42, C51, C53) are in files criterion 2 already changes, and name no command once they are done.
-- [ ] `SettingsPanel.svelte`'s `flai serve disable settings` stays, since turning `settings` off is a shell step (ADR-0039).
-- [ ] Component tests cover the notice with `settings` on, with it off, and for a shell-only host action, and each changed component's test finds **Turn on**, or the button it draws. `docs/users/flaiover.md` says what the notice does.
+- [x] `HostActionNotice.svelte` takes a host action and draws the notice: which action is off, **Turn on** while `settings` is on, and the operators guide's reason while it is off. It draws no **Turn on** for `settings`, `auto-approve`, or `auto-upgrade`. It uses `Actions.svelte`'s gate rather than a second copy of it.
+- [x] Each hard-coded notice uses it: `Review.svelte` (checks), `MergeQueue.svelte`, `PublishBanner.svelte`, `AgentPage.svelte`'s `enableCommand` snippet and `PlannerPanel.svelte`, which imports it, `lib/storyagents.ts`, `HostCleanup.svelte`, `HostProcesses.svelte`, `HostPanel.svelte`, `HostAddresses.svelte`, and `routes/design/components`. None of them names `flai serve enable` any longer.
+- [x] `HostAgentNotice.svelte`, which TH-1582 group 2f added (inventory rows C47 and C48 in `design/system/flaiover-dashboard.md`), draws **Set the agent** through `settings.agent`, or links to the page that sets it, and **Stop the agent** through `agent.stop`, with `Actions.svelte`, in place of telling the operator to do either on the host. Group 2f's other rows (C42, C51, C53) are in files criterion 2 already changes, and name no command once they are done.
+- [x] `SettingsPanel.svelte`'s `flai serve disable settings` stays, since turning `settings` off is a shell step (ADR-0039).
+- [x] Component tests cover the notice with `settings` on, with it off, and for a shell-only host action, and each changed component's test finds **Turn on**, or the button it draws. `docs/users/flaiover.md` says what the notice does.
 
 ## Tasks
 - T-4413 HostActionNotice names a host action that is off and offers Turn on through Actions' gate
@@ -68,6 +107,8 @@ This is the "turn on" half of section C of E-0043's inventory: the notices that 
 - T-4415 The Host page's panels and the Components page draw HostActionNotice in place of flai serve enable
 - T-4416 The dashboard user guide says what the host action notice shows and what Turn on does
 - T-4497 HostAgentNotice draws Set the agent and Stop the agent through Actions in place of what to do on the host
+- T-4547 HostAddresses' save message draws Turn on for dashboard, and the Host page's give-up messages draw Check again, in place of text that points elsewhere
+- T-4548 AgentPage's host action notice reads the page's state again after Turn on, and the guide and design name no flai serve enable for these pages
 
 ## Notes
 
@@ -98,3 +139,4 @@ Figures:
 
 - Forecast 1h30m, raised from `flai forecast`'s 1h2m and from the 1h15m it had before the widening. The work is one component and eleven hard-coded notices, each with a test to change, plus two buttons in `HostAgentNotice.svelte`.
 - Cost of delay: waiting for the epic's input on TH-1580.
+- 2026-12-24T17:29:23Z: moved to in-progress: Criterion 2 must be met correctly - add the missing button/action link and do not simply change the text.

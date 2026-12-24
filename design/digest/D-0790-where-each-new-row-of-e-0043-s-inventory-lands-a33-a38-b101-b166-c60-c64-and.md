@@ -2,12 +2,12 @@
 id: D-0790
 title: "Where each new row of E-0043's inventory lands (A33–A38, B101–B166, C60–C64, and A19, B76): Recommended: all as recommended, with two points added"
 kind: answer
-sources: [TH-1620]
+sources: [TH-1620, S-1058]
 topics: [dashboard, cli, flai, go, flaiover, sveltekit, code, all]
 paths: [design/system/flaiover-dashboard.md, docs/operators/index.md, design/issues/I-0524-e-0043-s-inventory-misses-places-that-tell-the-operator-or-an-agent-to-type-a.md, design/issues/summary.md]
 date: 2026-12-24
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/flaiover-dashboard.md#actions-a-message-carries-e-0043"
 asked_again: []
 cited: []
 ---
