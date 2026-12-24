@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
-	import type { Action } from '$lib/actions';
+	import type { Action, RunEnd } from '$lib/actions';
 	import { projectState } from '$lib/project.svelte';
 	import { projectHref } from '$lib/projectlinks';
 	import { SETTINGS_ENABLE } from '$lib/storyagents';
@@ -51,11 +51,14 @@
 	// is the module's hostActionGate, which HostActionNotice draws too.
 	let {
 		actions,
-		settings: given
+		settings: given,
+		onEnded
 	}: {
 		actions: Action[];
 		/** Whether the settings host action is on for the project; read of settings.get when not given. */
 		settings?: boolean | null;
+		/** Told each action's outcome once its run ends, a Turn on's apart. */
+		onEnded?: (action: Action, end: RunEnd) => void;
 	} = $props();
 
 	let asked = $state<boolean | null>(null);
@@ -109,7 +112,7 @@
 	<div class="flex flex-wrap items-start gap-2" data-testid="actions">
 		{#each actions as a, i (`${i}:${a.method}:${a.label}`)}
 			{#if on(a)}
-				<ActionButton action={a} />
+				<ActionButton action={a} onEnded={(end) => onEnded?.(a, end)} />
 			{:else if !a.host_action}
 				<p class="text-xs text-muted" data-testid="action-not-offered">
 					{a.label}: the connected flai does not offer

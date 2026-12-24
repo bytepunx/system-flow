@@ -64,6 +64,36 @@ describe('Actions', () => {
 		unmount(c);
 	});
 
+	it("tells onEnded each action's outcome, but not a Turn on's", async () => {
+		api.mockResolvedValue(json({ here: true }));
+		const tells: OnState[] = [];
+		run.mockImplementation((_a: Action, f: OnState) => {
+			tells.push(f);
+			f({ state: 'running' });
+			return () => {};
+		});
+		const onEnded = vi.fn();
+		const c = mount(Actions, {
+			target: document.body,
+			props: { actions: [deploy(false)], onEnded }
+		});
+		await settle();
+		(q('action-button') as HTMLButtonElement).click();
+		flushSync();
+		tells[0]({ state: 'passed' });
+		flushSync();
+		expect(onEnded).not.toHaveBeenCalled();
+		expect(labels()).toEqual(['Deploy S-0123']);
+		(q('action-button') as HTMLButtonElement).click();
+		flushSync();
+		tells[1]({ state: 'passed', detail: 'deployed' });
+		flushSync();
+		expect(onEnded).toHaveBeenCalledTimes(1);
+		expect(onEnded.mock.calls[0][0]).toMatchObject({ method: 'kluster.deploy' });
+		expect(onEnded.mock.calls[0][1]).toEqual({ state: 'passed', detail: 'deployed' });
+		unmount(c);
+	});
+
 	it('draws a Turn on in the place of an action whose host action is off while settings is on', async () => {
 		api.mockResolvedValue(json({ here: true }));
 		let onState: OnState = () => {};

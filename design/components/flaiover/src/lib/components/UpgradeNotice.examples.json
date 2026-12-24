@@ -1,0 +1,48 @@
+{
+  "examples": [
+    {
+      "name": "Host on",
+      "props": {
+        "need": {
+          "what": "show the agent images",
+          "method": "agent.images"
+        },
+        "host": true
+      }
+    },
+    {
+      "name": "With the release that can",
+      "props": {
+        "need": {
+          "what": "show the agent images",
+          "method": "agent.images",
+          "release": "1.9.0",
+          "flai": "1.8.2"
+        },
+        "host": true
+      }
+    },
+    {
+      "name": "Host off with settings on",
+      "props": {
+        "need": {
+          "what": "show the agent images",
+          "release": "1.9.0"
+        },
+        "host": false,
+        "settings": true
+      }
+    },
+    {
+      "name": "Host and settings off",
+      "props": {
+        "need": {
+          "what": "show the agent images",
+          "release": "1.9.0"
+        },
+        "host": false,
+        "settings": false
+      }
+    }
+  ]
+}
