@@ -2,7 +2,7 @@
 id: D-0612
 title: A host API method the dashboard calls touches writes_methods.go to register it, guardreads_test.go to list it as a read or a write, and flaiover's agent.ts REQUIRED_METHODS, which hostapi's contract_test.go checks against flai's table
 kind: decision
-sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002, S-0954, T-4037, T-4061, S-0986, T-4201, S-0985, T-4216, S-0983, T-4212, S-1019, T-4328, T-4329]
+sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002, S-0954, T-4037, T-4061, S-0986, T-4201, S-0985, T-4216, S-0983, T-4212, S-1019, T-4328, T-4329, S-1031, T-4383]
 topics: [flai, flaiover, dashboard, planning]
 paths: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/writes_actions.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flai/internal/hostapi/writes_test.go, design/system/flai-cli.md, flai/internal/serve/assistanthost.go, flai/internal/hostapi/writes_host.go, docs/operators/settings.md, flai/internal/hostapi/upgrade.go, flai/internal/serve/upgradehost.go]
 date: 2026-11-13
@@ -95,3 +95,9 @@ So the `Host` interface and its file under `flai/internal/serve/` are for a meth
 S-1019 also wrote its `METHOD_RELEASES` row for the release likely to ship it, not the current one as S-0985 did:
 
 > METHOD_RELEASES names upgrade. with 1.134.0, the minor release after the newest tag flai/v1.133.0, the release likely to ship S-1019 (D-0612 records S-0985 writing the current one).
+
+S-1031 met it again when it added the host read `run.status` (T-4383, [ADR-0402](../adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md) § 5). Its planner left out the method lists, and the task widened. Its narrative, `wip/archive/agents/S-1031.md`, records under Decisions:
+
+> T-4383 went outside its touches in two files: writes_test.go, since TestEveryWriteIsCovered needs run.status, and flaiover/src/lib/server/agent.ts, since REQUIRED_METHODS lists run.status.
+
+So a new host read names `flai/internal/hostapi/writes_test.go` and `flaiover/src/lib/server/agent.ts` in its task's touches from the start, as this entry says above.

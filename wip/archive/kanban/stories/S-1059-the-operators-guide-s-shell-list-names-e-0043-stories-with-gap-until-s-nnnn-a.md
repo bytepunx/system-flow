@@ -3,11 +3,11 @@ id: S-1059
 type: story
 nature: remediation
 title: The operators guide's shell list names E-0043 stories with 'Gap until S-nnnn', a forward reference the documentation convention bans
-status: in-progress
+status: done
 parent: E-0043
 owner: alex
 created: 2026-12-24T04:21:24Z
-updated: 2026-12-24T06:16:58Z
+updated: 2026-12-24T06:22:44Z
 transitions:
   - to: ready
     at: 2026-12-24T04:31:37Z
@@ -15,6 +15,15 @@ transitions:
   - to: in-progress
     at: 2026-12-24T06:16:58Z
     by: agent-S-1059
+  - to: review
+    at: 2026-12-24T06:18:46Z
+    by: agent-S-1059
+  - to: validate
+    at: 2026-12-24T06:22:07Z
+    by: flai
+  - to: done
+    at: 2026-12-24T06:22:44Z
+    by: orchestrator
 tags: [docs]
 touches: [docs/operators/index.md, design/issues/I-0525-the-operators-guide-s-shell-list-names-e-0043-stories-with-gap-until-s-nnnn-a.md, design/issues/summary.md]
 agent:
@@ -23,9 +32,21 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 151
+  priced_by: harness
+  turns:
+    - day: 2026-12-24
+      ceremony: 1
+      hand_edits: 1
+      work: 16
+  models:
+    - model: claude-opus-5-5
+      input: 42
+      output: 7816
+      cache_read: 1760487
+      cache_write: 109478
+      cost: 1.3844
   strategic:
     - kind: planner
       seconds: 131
@@ -38,15 +59,21 @@ usage:
           cache_write: 73414
           cost: 1.0484
     - kind: orchestrator
-      seconds: 155
+      seconds: 256
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 30
-          output: 262
-          cache_read: 1237454
-          cache_write: 80845
-          cost: 0.4992
+          input: 48
+          output: 426
+          cache_read: 1895483
+          cache_write: 149650
+          cost: 0.7748
+        - model: claude-sonnet-5-6
+          input: 6
+          output: 32
+          cache_read: 47227
+          cache_write: 46512
+          cost: 0.0611
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
@@ -72,8 +99,8 @@ finalized:
 This story remediates [I-0525](../../../design/issues/I-0525-the-operators-guide-s-shell-list-names-e-0043-stories-with-gap-until-s-nnnn-a.md), "The operators guide's shell list names E-0043 stories with 'Gap until S-nnnn', a forward reference the documentation convention bans". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0525 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0525 is closed with `flai issue close I-0525 --reason` saying what fixed it
+- [x] The cause I-0525 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0525 is closed with `flai issue close I-0525 --reason` saying what fixed it
 
 ## Tasks
 - T-4506 Reword the operators guide's five 'Gap until' rows into the planned-work form, and add the git remote steps to its I-0490 row
@@ -117,3 +144,15 @@ Figures:
 
 - Forecast 15m, raised from `flai forecast`'s 7m. That figure sized the story at two criteria and no touches. The work is one section's six rows, one issue to close, and the close-out. Delivery moved by the same 8m.
 - Cost of delay 25 USD a week, as `flai cod` gives from flai's input: 10m lost per 168h cycle at 150 USD an hour. No reason to adjust it.
+- 2026-12-24T06:22:07Z: moved to validate: approved by orchestrator at 2026-12-24T06:21:01Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: c475ad856b9af85210d85c236a4a19b97d5fc149
+- Lane: S-1059-20261224T062208Z
+- Enqueued verified: c475ad856b9af85210d85c236a4a19b97d5fc149
+- At: 2026-12-24T06:22:44Z
+
+Verdict: S-1059 meets both acceptance criteria at c475ad856b9af85210d85c236a4a19b97d5fc149; flai verify passed every step there.
+- 1: docs/operators/index.md
+- 2: design/issues/I-0525-the-operators-guide-s-shell-list-names-e-0043-stories-with-gap-until-s-nnnn-a.md, design/issues/summary.md

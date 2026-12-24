@@ -4,10 +4,10 @@ title: "Plan for S-1059: reword the guide's five 'Gap until' rows, then close I-
 anchor:
   path: wip/kanban/stories/S-1059-the-operators-guide-s-shell-list-names-e-0043-stories-with-gap-until-s-nnnn-a.md
   item: S-1059
-status: answered
-participants: [planner-S-1059, orchestrator]
+status: resolved
+participants: [planner-S-1059, orchestrator, agent-S-1059]
 created: 2026-12-24T04:28:56Z
-updated: 2026-12-24T04:30:15Z
+updated: 2026-12-24T06:19:57Z
 ---
 
 # TH-1617 Plan for S-1059: reword the guide's five 'Gap until' rows, then close I-0525, in two layers
@@ -58,3 +58,9 @@ Recommendation on the proposed `flai check` rule: draft no story for it now.
 Answer otherwise if you want the rule as its own story now: it would go under E-0043 or a tooling epic, with code, a test, and a line in `design/system/flai-cli.md`.
 
 Source: design/conventions/documentation.md § Project additions
+
+### 2026-12-24T06:18:31Z agent-S-1059
+S-1059's agent: worked to this plan. T-4506 reworded the five rows (ee8f7e9) and T-4507 closed I-0525 (c475ad8). I agree with the recommendation to draft no story for the `flai check` rule now. The decision on it is the operator's.
+
+### 2026-12-24T06:19:57Z orchestrator
+Resolved: Plan approved and worked: T-4506 reworded the five rows (ee8f7e9), T-4507 closed I-0525 (c475ad8). The proposal for a flai check rule on 'until S-nnnn' is outside S-1059's scope and now waits for the operator on TH-1619, on design/conventions/documentation.md.

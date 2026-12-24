@@ -2,7 +2,7 @@
 id: D-0711
 title: A task that adds a configuration key, manifest key, or flag also adds its rows in docs/operators/settings.md and regenerates docs/users/flai-reference.md, since TestSettingsIndex and TestReferenceIsCurrent fail that task's close without them
 kind: decision
-sources: [S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001, S-0957, T-4053, S-0973, T-4117, I-0498, S-0979]
+sources: [S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001, S-0957, T-4053, S-0973, T-4117, I-0498, S-0979, S-1031, T-4385]
 topics: [planning, configuration, docs, go]
 paths: [docs/operators/settings.md, docs/users/flai-reference.md, flai/cmd/settings_doc_test.go]
 date: 2026-12-08
@@ -62,4 +62,10 @@ A task that has flai or flaiover read a new environment variable adds its row un
 `settings-index` is selected by `flai/**/*.go`, less the test files, not by a list of the packages `flai/cmd` does not import: it costs about 2s a run, and a list would go stale with each new such package.
 ```
 
-Sources: S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001, S-0957, T-4053, S-0973, T-4117, I-0498, S-0979.
+S-1031 met it again for help text alone: T-4385 changed the help of `flai thread show` and `flai hostapi`. From its narrative (`wip/archive/agents/S-1031.md`, Decisions):
+
+```text
+flai-reference.md is generated, so T-4385 changed the help of flai thread show and flai hostapi and regenerated it with scripts/flai-reference.sh.
+```
+
+Sources: S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001, S-0957, T-4053, S-0973, T-4117, I-0498, S-0979, S-1031, T-4385.

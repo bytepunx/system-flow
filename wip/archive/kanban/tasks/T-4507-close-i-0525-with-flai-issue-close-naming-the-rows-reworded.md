@@ -3,16 +3,37 @@ id: T-4507
 type: task
 nature: remediation
 title: Close I-0525 with flai issue close, naming the rows reworded
-status: backlog
+status: done
 parent: S-1059
 owner: alex
 created: 2026-12-24T04:28:48Z
-updated: 2026-12-24T04:28:48Z
-transitions: []
+updated: 2026-12-24T06:18:25Z
+transitions:
+  - to: ready
+    at: 2026-12-24T06:18:16Z
+    by: agent-S-1059
+  - to: in-progress
+    at: 2026-12-24T06:18:17Z
+    by: agent-S-1059
+  - to: done
+    at: 2026-12-24T06:18:25Z
+    by: agent-S-1059
 stream: S-1059
 tags: [docs]
 touches: [design/issues/I-0525-the-operators-guide-s-shell-list-names-e-0043-stories-with-gap-until-s-nnnn-a.md, design/issues/summary.md]
 after: [T-4506]
+usage:
+  source: log
+  seconds: 8
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 5
+      output: 907
+      cache_read: 204258
+      cache_write: 12702
+      cost: 0.1606
 ---
 # T-4507 Close I-0525 with flai issue close, naming the rows reworded
 

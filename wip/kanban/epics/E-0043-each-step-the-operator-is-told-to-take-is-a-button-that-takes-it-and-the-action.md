@@ -19,7 +19,7 @@ topics: [dashboard]
 touches: [flaiover/src, flai/internal/hostapi, flai/internal/serve, flai/cmd, design/adrs, design/system/flaiover-dashboard.md, docs/operators/index.md]
 usage:
   source: sum
-  seconds: 8275
+  seconds: 8426
   priced_by: harness
   turns:
     - day: 2026-12-23
@@ -27,8 +27,9 @@ usage:
       hand_edits: 1
       work: 53
     - day: 2026-12-24
-      ceremony: 6
-      work: 92
+      ceremony: 7
+      hand_edits: 1
+      work: 108
   subagents:
     - type: explorer
       runs: 2
@@ -53,11 +54,11 @@ usage:
       cache_write: 252805
       cost: 0.2646
     - model: claude-opus-5-5
-      input: 7806
-      output: 322984
-      cache_read: 62648033
-      cache_write: 2302652
-      cost: 34.2363
+      input: 7848
+      output: 330800
+      cache_read: 64408520
+      cache_write: 2412130
+      cost: 35.6207
   strategic:
     - kind: planner
       seconds: 12934
@@ -76,21 +77,21 @@ usage:
           cache_write: 2650600
           cost: 65.9741
     - kind: orchestrator
-      seconds: 2243
+      seconds: 2364
       estimated: true
       models:
         - model: claude-opus-5-5
-          input: 689
-          output: 4885
-          cache_read: 23664150
-          cache_write: 2871015
-          cost: 9.9965
+          input: 715
+          output: 5113
+          cache_read: 24504450
+          cache_write: 2972795
+          cost: 10.3537
         - model: claude-sonnet-5-6
-          input: 48
-          output: 280
-          cache_read: 1634359
-          cache_write: 372176
-          cost: 1.3947
+          input: 54
+          output: 312
+          cache_read: 1681586
+          cache_write: 418688
+          cost: 1.4558
 ---
 # E-0043 Each step the operator is told to take is a button that takes it, and the action it starts shows while it runs
 

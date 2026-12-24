@@ -3,15 +3,36 @@ id: T-4506
 type: task
 nature: remediation
 title: Reword the operators guide's five 'Gap until' rows into the planned-work form, and add the git remote steps to its I-0490 row
-status: backlog
+status: done
 parent: S-1059
 owner: alex
 created: 2026-12-24T04:28:41Z
-updated: 2026-12-24T04:28:41Z
-transitions: []
+updated: 2026-12-24T06:17:50Z
+transitions:
+  - to: ready
+    at: 2026-12-24T06:17:40Z
+    by: agent-S-1059
+  - to: in-progress
+    at: 2026-12-24T06:17:40Z
+    by: agent-S-1059
+  - to: done
+    at: 2026-12-24T06:17:50Z
+    by: agent-S-1059
 stream: S-1059
 tags: [docs]
 touches: [docs/operators/index.md]
+usage:
+  source: log
+  seconds: 10
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 2
+      output: 404
+      cache_read: 91074
+      cache_write: 5664
+      cost: 0.0716
 ---
 # T-4506 Reword the operators guide's five 'Gap until' rows into the planned-work form, and add the git remote steps to its I-0490 row
 

@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2583.0365
-accrued_seconds: 1639402
-tasks_completed: 6164
-last_run: 2026-12-24T06:15:21Z
+accrued_cost: 2583.9091
+accrued_seconds: 1639600
+tasks_completed: 6169
+last_run: 2026-12-24T06:21:47Z
 ---
 
 # Orchestrator activity
@@ -43190,6 +43190,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 38
 - Cost: 0.4499 USD, estimated
+
+### 2026-12-24T06:17:26Z
+
+- Summary: Published release under threshold policy (count 1 >= threshold 1; value 0 of 1000 USD, S-1031 unvalued): flai 1.135.5 -> 1.136.0 (minor), flaiover 0.77.3 -> 0.77.4 (patch); tags flai/v1.136.0, flaiover/v0.77.4 pushed; bundled S-1031.
+- Items: S-1031
+- Seconds: 20
+- Cost: 0.0816 USD, estimated
+
+### 2026-12-24T06:18:01Z
+
+- Summary: I published the release for S-1031, so the release-due reason is done.
+- Items: none
+- Seconds: 35
+- Cost: 0.1734 USD, estimated
+
+### 2026-12-24T06:19:58Z
+
+- Summary: Settled the planner's TH-1617 under plan_backlog_stories: plan approved and worked (ee8f7e9, c475ad8), thread resolved. Moved its scope proposal (a flai check rule on 'until S-nnnn') to TH-1619 on design/conventions/documentation.md for the operator, recommending no story yet.
+- Items: S-1059
+- Seconds: 34
+- Cost: 0.2032 USD, estimated
+
+### 2026-12-24T06:21:05Z
+
+- Summary: Approved S-1059 for the validating lane with queue_add at c475ad8, first and only one enqueued. Close-out passed every step there, and the verifier matched criterion 1 to docs/operators/index.md and criterion 2 to I-0525's file and design/issues/summary.md. Cost of delay 25 USD a week, forecast 15m. Minor point not held against it: docs/operators/index.md's updated date was not bumped.
+- Items: S-1059
+- Seconds: 67
+- Cost: 0.1335 USD, estimated
+
+### 2026-12-24T06:21:47Z
+
+- Summary: I approved S-1059 for the validating lane at commit c475ad8, and closed TH-1617, the planner's thread that was holding it back. flai serve now verifies S-1059 against main and lands it.
+- Items: none
+- Seconds: 42
+- Cost: 0.2809 USD, estimated
 
 ## Refusals
 
