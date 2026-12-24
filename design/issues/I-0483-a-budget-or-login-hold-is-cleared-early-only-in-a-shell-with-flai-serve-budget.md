@@ -2,12 +2,12 @@
 id: I-0483
 title: A budget or login hold is cleared early only in a shell, with flai serve budget clear
 class: efficiency
-status: open
+status: closed
 count: 2
 cost: 16m
 first_reported: 2026-12-16T16:26:25Z
 last_reported: 2026-12-21T07:55:03Z
-updated: 2026-12-21T07:55:03Z
+updated: 2026-12-24T22:32:16Z
 usage:
   strategic:
     - kind: analyzer
@@ -51,3 +51,4 @@ The harness's login failed on four days of the week and the operator cleared the
 ## Remediation
 
 Found by the analysis in [2026-12-21-all.md](../analysis/2026-12-21-all.md).
+Closed 2026-12-24T22:32:16Z: S-1039: the host API's budget.clear clears a hold, and the budget banner and the login hold's thread carry Clear the hold, so the operator clears a hold early without a shell.
