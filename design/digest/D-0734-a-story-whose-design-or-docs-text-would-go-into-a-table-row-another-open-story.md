@@ -2,14 +2,14 @@
 id: D-0734
 title: A story whose design or docs text would go into a table row another open story also edits writes it in a section of its own, since the trial merge conflicts on a row both change even in different words
 kind: decision
-sources: [S-0922, S-0917]
+sources: [S-0922, S-0917, S-1030]
 topics: [documentation, git, stream-sync]
 paths: [design/system/flai-cli.md]
 date: 2026-12-09
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [T-4362]
+cited: [S-1030, T-4362]
 ---
 
 # D-0734 A story whose design or docs text would go into a table row another open story also edits writes it in a section of its own, since the trial merge conflicts on a row both change even in different words
@@ -36,3 +36,5 @@ The row need not move when both stories leave it. S-0917 met the same conflict o
 So the trial merge's report on a row is not yet a conflict the acceptance stops on. When each side changes different words, whichever story lands second keeps the other's row and puts its own words back. MS-0782 closed as merging cleanly at S-0917's next sync.
 
 Sources: S-0922's narrative, `wip/archive/agents/S-0922.md` § Decisions; S-0917's, `wip/archive/agents/S-0917.md` § Decisions; `wip/messages/MS-0777-t-3917-of-s-0922-changed-paths-s-0917-s-claim-covers.md`; `wip/messages/MS-0781-t-3903-of-s-0916-changed-paths-s-0917-s-claim-covers.md`; `wip/messages/MS-0782-t-3868-of-s-0902-changed-paths-s-0917-s-claim-covers.md`.
+
+S-1030 did the same: its inventory of the steps the operator is told to take went into `design/system/flaiover-dashboard.md` as a section of its own, § Actions a message carries (E-0043), since seven other E-0043 stories claim that file. From its Decisions (`wip/archive/agents/S-1030.md`): "The new design section is a section of its own (D-0734)."

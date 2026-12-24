@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 592.8071
-accrued_seconds: 98656
-tasks_completed: 440
-last_run: 2026-12-23T02:07:11Z
+accrued_cost: 594.4625
+accrued_seconds: 98995
+tasks_completed: 441
+last_run: 2026-12-24T04:30:29Z
 ---
 
 # Curator activity
@@ -3530,3 +3530,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0622, D-0784
 - Seconds: 122
 - Cost: 1.3706 USD, estimated
+
+### 2026-12-24T04:30:29Z
+
+- Summary: I wrote D-0787 and D-0788, merged S-1030 and S-1029 into D-0679, D-0734 and D-0785, absorbed D-0786 into design/system/flaiover-dashboard.md § Actions a message carries (E-0043), and `flai digest compact` compacted nothing (citers recorded on 8 entries).
+- Trigger: accepted S-1030
+- Items: D-0384, D-0612, D-0679, D-0732, D-0734, D-0773, D-0785, D-0786, D-0787, D-0788
+- Seconds: 339
+- Cost: 1.6554 USD, estimated

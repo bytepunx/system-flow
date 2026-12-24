@@ -6,10 +6,10 @@ sources: [TH-1582]
 topics: [dashboard, workflow, flai, cli, go, flaiover, sveltekit, code, all]
 paths: [design/adrs/README.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/operators/index.md, design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md]
 date: 2026-12-23
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/flaiover-dashboard.md#actions-a-message-carries-e-0043"
 asked_again: []
-cited: []
+cited: [S-1058, T-4503, TH-1606, TH-1607, TH-1608, TH-1609, TH-1612, TH-1616]
 ---
 
 # D-0786 Where each step of E-0043's inventory lands: a button through which story, or the shell: Recommended: all as recommended, with one point added to group 6

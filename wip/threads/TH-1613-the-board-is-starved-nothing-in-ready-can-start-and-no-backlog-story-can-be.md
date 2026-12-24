@@ -3,10 +3,10 @@ id: TH-1613
 title: "The board is starved: nothing in ready can start and no backlog story can be promoted"
 anchor:
   path: wip/kanban/board.md
-status: open
+status: resolved
 participants: [flai serve]
 created: 2026-12-23T21:20:57Z
-updated: 2026-12-24T04:22:05Z
+updated: 2026-12-24T04:40:06Z
 ---
 
 # TH-1613 The board is starved: nothing in ready can start and no backlog story can be promoted
@@ -169,3 +169,6 @@ Each backlog story, in the pull order, and the decision it waits on:
 - S-1058 E-0043's inventory misses places that tell the operator or an agent to type a command: a draft; finalize it.
 - S-1059 The operators guide's shell list names E-0043 stories with 'Gap until S-nnnn', a forward reference the documentation convention bans: a draft; finalize it.
 - S-1060 design/system/flai-cli.md describes flai/internal/actions, run.status, and the run notification as if they exist: a draft; finalize it.
+
+### 2026-12-24T04:40:06Z flai serve
+Resolved: Every in-progress lane is taken, so the board is no longer starved.

@@ -2,14 +2,14 @@
 id: D-0679
 title: "A story's ADR whose decision waits on no thread is written accepted, not proposed: the operator reviews it when they accept the story, and a proposed ADR would leave the code with no decision to follow"
 kind: decision
-sources: [S-0846, S-0261, S-0837, S-0845]
+sources: [S-0846, S-0261, S-0837, S-0845, S-1030]
 topics: [conventions, design, flai]
 paths: [design/adrs, design/conventions/decisions.md]
 date: 2026-11-28
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0883, S-0969]
+cited: [S-0883, S-0969, S-1030]
 ---
 
 # D-0679 A story's ADR whose decision waits on no thread is written accepted, not proposed: the operator reviews it when they accept the story, and a proposed ADR would leave the code with no decision to follow
@@ -31,3 +31,5 @@ S-0845 did the same with ADR-0331, naming S-0854's ADR-0329 as the precedent. Fr
 So when no thread holds an operator's answer the decision depends on, the story's agent writes its ADR `accepted` and the code follows it. That holds the more when the operator wrote the ADR, or the Goal they finalized says to accept it: a task's drafted thread asking to accept it is not needed. The operator reviews the ADR with the story's diff at acceptance, and sends the story back if they would decide otherwise. When an answer on a thread is still pending, the other rule applies: the ADR stays `proposed` until that answer comes (D-0430). Until the ADR reaches main it is the story's own draft, amended in place (D-0591).
 
 Sources: the Decisions of wip/archive/agents/S-0846.md, wip/archive/agents/S-0261.md, wip/archive/agents/S-0837.md, and wip/archive/agents/S-0845.md.
+
+S-1030 did the same with ADR-0402, on the shape of an action a message carries. From its Decisions (`wip/archive/agents/S-1030.md`): "ADR-0402 written accepted (D-0679): its decision waits on no thread; TH-1582 settles only where rows land." A thread that settles how the decision is applied, not the decision itself, does not keep the ADR proposed.

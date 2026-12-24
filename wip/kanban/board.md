@@ -8,8 +8,9 @@ wip_limits:
   review: 2
   validate: 1
 order:
+  - S-1059
+  - S-1058
   - S-0241
-  - S-1031
   - S-1032
   - S-1033
   - S-1034

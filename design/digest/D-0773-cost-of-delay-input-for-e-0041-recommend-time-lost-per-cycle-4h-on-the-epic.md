@@ -9,7 +9,7 @@ date: 2026-12-18
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [TH-1580, TH-1583]
 ---
 
 # D-0773 Cost of delay input for E-0041: recommend time_lost_per_cycle 4h on the epic: Recommended: set `time_lost_per_cycle: 4h` on E-0041, as the planner proposes
