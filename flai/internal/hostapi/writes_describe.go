@@ -416,9 +416,20 @@ func worktreeDir(p channel.Project, id, instead string) (string, *channel.Error)
 // object: flai test --json prints one whenever it answers.
 func testResult(w Written) *channel.Error {
 	if !isObject(w.Data) {
-		return &channel.Error{Code: channel.CodeInternal, Message: "flai test answered without its result on standard output; run flai test --json in the checkout on the host to see why"}
+		return unreadAnswer("flai test answered without its result on standard output", w)
 	}
 	return nil
+}
+
+// unreadAnswer is the refusal of an answer flai printed that is not the one
+// asked for: what went wrong, then the command's standard error, which stderrOf
+// has already cut to its tail, or that it wrote none (S-1035).
+func unreadAnswer(what string, w Written) *channel.Error {
+	msg := what + ", and wrote nothing on standard error"
+	if strings.TrimSpace(w.stderr) != "" {
+		msg = what + "; its standard error:\n" + w.stderr
+	}
+	return &channel.Error{Code: channel.CodeInternal, Message: msg}
 }
 
 // verifyRun is what verify.run is asked: the story, and the most findings
@@ -452,7 +463,7 @@ func verifyArgs(_ channel.Project, raw json.RawMessage) ([]string, string, *chan
 // an object: flai verify --json prints one whenever it answers.
 func verifyResult(w Written) *channel.Error {
 	if !isObject(w.Data) {
-		return &channel.Error{Code: channel.CodeInternal, Message: "flai verify answered without its report on standard output; run flai verify <story> --json in the project on the host to see why"}
+		return unreadAnswer("flai verify answered without its report on standard output", w)
 	}
 	return nil
 }
@@ -461,7 +472,7 @@ func verifyResult(w Written) *channel.Error {
 // the stored report, an object, nor null, which says there is none.
 func verifyStored(w Written) *channel.Error {
 	if !isObject(w.Data) && string(w.Data) != "null" {
-		return &channel.Error{Code: channel.CodeInternal, Message: "flai verify --last answered neither the last report nor null; run flai verify <story> --last --json in the project on the host to see why"}
+		return unreadAnswer("flai verify --last answered neither the last report nor null on standard output", w)
 	}
 	return nil
 }
