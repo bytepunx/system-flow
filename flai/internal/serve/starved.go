@@ -311,7 +311,7 @@ func (l *launcher) starvedText(list string, room int, changed bool) string {
 	b.WriteString("\n\n")
 	if !l.hasReminderChannel() {
 		b.WriteString("This host has no reminder channel, so without one nothing reminds you of this thread off the dashboard. ")
-		b.WriteString("Set one in a shell on the host with `flai serve notify set --url <webhook>` or `flai serve notify set --command <command>`.\n\n")
+		b.WriteString("Set where reminders go, a webhook, a shell command, or both, in the Reminders section of the dashboard's [Configuration › Features](/settings/features) page.\n\n")
 	}
 	b.WriteString(list)
 	return b.String()

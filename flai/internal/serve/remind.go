@@ -268,7 +268,7 @@ func (r *reminder) remind(ctx context.Context, ch config.Notify, rem Reminder) {
 		if !r.warned {
 			r.warned = true
 			r.log.Warn("thread reminders have no channel", "component", "serve", "project", r.e.Key,
-				"hint", "set one in a shell on the host with flai serve notify set --url <webhook> or --command <command>")
+				"hint", "set one in "+remindersPlace)
 		}
 		r.log.Info("thread awaits the operator", attrs...)
 		return

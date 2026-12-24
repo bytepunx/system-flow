@@ -431,6 +431,7 @@ func TestWithNoChannelTheReminderIsLoggedAndTheWarningGivenOncePerRun(t *testing
 	if warnings != 1 || logged[first] != 2 || logged[second] != 2 {
 		t.Fatalf("warned %d times that no channel is set, want 1; logged %v, want each thread twice:\n%s", warnings, logged, logs)
 	}
+	checkHintPointsAtReminders(t, logs, "thread reminders have no channel")
 	// a channel the operator sets while flai serve runs is used at the next look
 	lab.ch = config.Notify{Command: "notify-send flai"}
 	lab.after(24 * time.Hour)
@@ -498,4 +499,25 @@ func TestSoonLooksInTheBackgroundAndNotOnceStopped(t *testing.T) {
 	if len(lab.sent) != 1 {
 		t.Fatalf("a look started after serve stopped and sent %+v", lab.sent[1:])
 	}
+}
+
+// checkHintPointsAtReminders checks S-1041 criterion 3 on the warning msg
+// that no reminder channel is set, in logs: its hint points at the Reminders
+// section of the dashboard's Configuration › Features page and names no flai
+// command to run.
+func checkHintPointsAtReminders(t *testing.T, logs, msg string) {
+	t.Helper()
+	for line := range strings.Lines(logs) {
+		if !strings.Contains(line, `msg="`+msg+`"`) {
+			continue
+		}
+		if !strings.Contains(line, "hint=\"set one in the Reminders section of the dashboard's Configuration › Features page\"") {
+			t.Errorf("the hint does not point at the dashboard's Reminders section: %s", line)
+		}
+		if strings.Contains(line, "flai ") || strings.Contains(line, "notify set") {
+			t.Errorf("the hint names a flai command: %s", line)
+		}
+		return
+	}
+	t.Errorf("no %q warning in the logs:\n%s", msg, logs)
 }

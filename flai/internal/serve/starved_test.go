@@ -130,7 +130,7 @@ func TestAStarvedBoardOfI0288TellsTheOperatorOnce(t *testing.T) {
 		"- " + first + " Count the turns: a draft; finalize it. It waits on " + asked + " Which turns count?\n",
 		"- " + second + " Price the tokens: a draft; finalize it. It waits on " + priced + " Which price list.",
 		"Chart the turns: held by `after`; the root of its chain is " + first + " Count the turns (backlog).",
-		"`flai serve notify set --url <webhook>` or `flai serve notify set --command <command>`",
+		"[Configuration › Features](/settings/features)",
 		"at most once every 15 minutes",
 		"once a story has been able to start, or be promoted, for 15 minutes.",
 	} {
@@ -138,6 +138,7 @@ func TestAStarvedBoardOfI0288TellsTheOperatorOnce(t *testing.T) {
 			t.Errorf("the thread's text lacks %q:\n%s", want, text)
 		}
 	}
+	checkReminderChannelWords(t, text)
 
 	lab.looks(2)
 	lab.restart()
@@ -192,8 +193,36 @@ func TestAStarvedBoardWithAReminderChannelNamesNone(t *testing.T) {
 	lab.ask(lab.backlog("Count the turns", true), "Which turns count?")
 	lab.settle()
 	text := lab.starved(1, "a starved board on a host with a channel").Entries()[0].Text
-	if strings.Contains(text, "notify set") || !strings.Contains(text, "1 in-progress lane stands idle") {
+	if strings.Contains(text, "/settings/features") || strings.Contains(text, "reminder channel") || !strings.Contains(text, "1 in-progress lane stands idle") {
 		t.Errorf("the thread's text:\n%s", text)
+	}
+}
+
+// checkReminderChannelWords checks S-1041 criterion 3 on a starved board's
+// text for a host with no reminder channel: its paragraph on the channel
+// links the dashboard's Configuration › Features page, says the Reminders
+// section takes a webhook, a shell command, or both, and names no command
+// for the operator to run, the channel being the operator's to type.
+func checkReminderChannelWords(t *testing.T, text string) {
+	t.Helper()
+	var para string
+	for p := range strings.SplitSeq(text, "\n\n") {
+		if strings.Contains(p, "no reminder channel") {
+			para = p
+		}
+	}
+	if para == "" {
+		t.Fatalf("no paragraph on the missing reminder channel:\n%s", text)
+	}
+	for _, want := range []string{"Reminders section", "[Configuration › Features](/settings/features)", "a webhook", "a shell command", "or both"} {
+		if !strings.Contains(para, want) {
+			t.Errorf("the channel paragraph lacks %q:\n%s", want, para)
+		}
+	}
+	for _, not := range []string{"flai ", "notify set", "`", "in a shell on the host"} {
+		if strings.Contains(para, not) {
+			t.Errorf("the channel paragraph names a command (%q):\n%s", not, para)
+		}
 	}
 }
 

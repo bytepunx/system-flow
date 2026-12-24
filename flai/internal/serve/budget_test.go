@@ -566,6 +566,7 @@ func TestNoChannelSendsNothingAndWarnsOnce(t *testing.T) {
 		if n := strings.Count(logs, `msg="budget notices have no channel"`); n != 1 {
 			t.Errorf("registered %v: warned %d times that no channel is set, want once:\n%s", registered, n, logs)
 		}
+		checkHintPointsAtReminders(t, logs, "budget notices have no channel")
 		for _, kind := range []string{"set", "extended", "cleared"} {
 			if !strings.Contains(logs, `msg="budget state `+kind+`" `) {
 				t.Errorf("registered %v: the %s is not logged:\n%s", registered, kind, logs)

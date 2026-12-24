@@ -141,6 +141,7 @@ func TestSendPostsTheReminderOnce(t *testing.T) {
 	if strings.Contains(err.Error(), "secret") || !strings.Contains(err.Error(), strings.TrimPrefix(failing.URL, "http://")) {
 		t.Errorf("the error names the host, never the URL: %v", err)
 	}
+	checkPointsAtReminders(t, err)
 	if n := len(tried()); n != 1 {
 		t.Errorf("one attempt, no retry: %d", n)
 	}
@@ -182,6 +183,24 @@ func TestSendPipesTheReminderToTheCommand(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), "echo") {
 		t.Errorf("the error does not repeat the command, which may hold a secret: %v", err)
+	}
+	checkPointsAtReminders(t, err)
+}
+
+// checkPointsAtReminders checks S-1041 criterion 3 on a failed send's error:
+// it says the channel is changed in the Reminders section of the dashboard's
+// Configuration › Features page, and names no flai command to run.
+func checkPointsAtReminders(t *testing.T, err error) {
+	t.Helper()
+	if err == nil {
+		t.Fatal("no error to check")
+	}
+	msg := err.Error()
+	if !strings.Contains(msg, "change it in the Reminders section") || !strings.Contains(msg, "Configuration › Features page") {
+		t.Errorf("the error does not point at the dashboard's Reminders section: %v", err)
+	}
+	if strings.Contains(msg, "flai ") || strings.Contains(msg, "notify set") {
+		t.Errorf("the error names a flai command: %v", err)
 	}
 }
 

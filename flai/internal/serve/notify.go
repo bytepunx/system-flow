@@ -37,6 +37,10 @@ const (
 	NotifyCommandTimeout = 30 * time.Second
 	// notifySaid is how much of a failing command's output its error quotes.
 	notifySaid = 300
+	// remindersPlace is where the operator sets the reminder channel (S-1041):
+	// the Reminders section of the dashboard's Configuration › Features
+	// page, which writes it through the host API's settings.notify.
+	remindersPlace = "the Reminders section of the dashboard's Configuration › Features page"
 )
 
 // Reminder is what flai serve sends of one thread that awaits the operator.
@@ -280,7 +284,7 @@ func (n notifier) post(ctx context.Context, target, about string, body []byte) e
 		host = u.Host
 	}
 	fail := func(what string) error {
-		return fmt.Errorf("post %s to the webhook at %s: %s; check that it answers, or change it with flai serve notify set --url <url>", about, host, what)
+		return fmt.Errorf("post %s to the webhook at %s: %s; check that it answers, or change it in %s", about, host, what, remindersPlace)
 	}
 	ctx, cancel := context.WithTimeout(ctx, n.urlTimeout)
 	defer cancel()
@@ -329,7 +333,7 @@ func (n notifier) run(ctx context.Context, command, about string, stdin []byte) 
 		}
 		what += ": " + said
 	}
-	return fmt.Errorf("run the notify command for %s: %s; try it in a shell with its JSON on its standard input, or change it with flai serve notify set --command <command>", about, what)
+	return fmt.Errorf("run the notify command for %s: %s; try it in a shell with its JSON on its standard input, or change it in %s", about, what, remindersPlace)
 }
 
 // runShell is the shellRunner that runs command through sh -c, or cmd /C on

@@ -736,7 +736,7 @@ func (l *launcher) budgetNotice(ch budgetChange) {
 	n, channel, firstUnset := l.dir.budgetChannel()
 	if channel.URL == "" && strings.TrimSpace(channel.Command) == "" {
 		if firstUnset {
-			l.warn("budget notices have no channel", "hint", "set one in a shell on the host with flai serve notify set --url <webhook> or --command <command>")
+			l.warn("budget notices have no channel", "hint", "set one in "+remindersPlace)
 		}
 		return
 	}
