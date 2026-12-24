@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/preview"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
@@ -117,33 +118,35 @@ func (a *app) acceptThroughRemote(ctx context.Context, repo *workitem.Repo, it *
 // worktree with uncommitted changes, no origin, and local main with
 // unpublished commits outside the wip folder, each named. A merge handed to
 // flai serve is gated on the host action there, by flai serve's own
-// configuration, and answered refused while it is off.
+// configuration, and answered refused while it is off. Each refusal that
+// says to accept again carries Accept, after Turn on forge for the host
+// action off, or Publish for main's unpublished commits (ADR-0402).
 func (a *app) remotePreflight(repo *workitem.Repo, id, main string, route remoteRoute) error {
 	root := mainRootOf(repo)
 	switch {
 	case route.direct && !a.forgeActionOn(root):
-		return fmt.Errorf("the forge host action is off for this project, so flai accept merges no pull request and %s is not accepted; nothing changed: turn it on with flai serve enable forge, in a shell on the host, then accept again (ADR-0170)", id)
+		return withActions(fmt.Errorf("the forge host action is off for this project, so flai accept merges no pull request and %s is not accepted; nothing changed: turn it on with flai serve enable forge, in a shell on the host, then accept again (ADR-0170)", id), actions.TurnOn(hostapi.ActionForge), actions.Accept(id))
 	case !route.direct && os.Getenv("FLAI_AGENT") == dashboardAgent:
-		return fmt.Errorf("%s's pull request cannot be merged from the dashboard, so nothing changed: %w. The dashboard's acceptance runs in flai serve's environment, so flai serve has no token to merge with either: set %s where flai serve starts, restart it, and accept again (ADR-0170)", id, route.tokenErr, route.token.Env)
+		return acceptAgain(id, fmt.Errorf("%s's pull request cannot be merged from the dashboard, so nothing changed: %w. The dashboard's acceptance runs in flai serve's environment, so flai serve has no token to merge with either: set %s where flai serve starts, restart it, and accept again (ADR-0170)", id, route.tokenErr, route.token.Env))
 	}
 	if wt := repo.WorktreePath(id); exists(wt) {
 		if st, _ := a.runner.Run(wt, "git", "status", "--porcelain"); strings.TrimSpace(st) != "" {
-			return fmt.Errorf("the worktree %s has uncommitted changes, which %s's pull request does not carry; commit them on %s and accept once flai serve has pushed them and read the checks again, or discard them, before accepting", relPath(root, wt), id, storyBranch(id))
+			return acceptAgain(id, fmt.Errorf("the worktree %s has uncommitted changes, which %s's pull request does not carry; commit them on %s and accept once flai serve has pushed them and read the checks again, or discard them, before accepting", relPath(root, wt), id, storyBranch(id)))
 		}
 	}
 	if out, err := a.runner.Run(root, "git", "remote", "get-url", "origin"); err != nil {
-		return fmt.Errorf("the project has no origin remote, so flai accept can neither merge %s's pull request through it nor bring %s up to origin's, and nothing changed (%s): add the forge's repository with git remote add origin <url>, then accept again", id, main, gitSaid(out, err))
+		return acceptAgain(id, fmt.Errorf("the project has no origin remote, so flai accept can neither merge %s's pull request through it nor bring %s up to origin's, and nothing changed (%s): add the forge's repository with git remote add origin <url>, then accept again", id, main, gitSaid(out, err)))
 	}
 	if out, err := a.fetchMain(root, main); err != nil {
-		return fmt.Errorf("fetch %s from origin before merging %s's pull request, so nothing changed (%s): check that origin is reachable from here and has %s, then accept again", main, id, gitSaid(out, err), main)
+		return acceptAgain(id, fmt.Errorf("fetch %s from origin before merging %s's pull request, so nothing changed (%s): check that origin is reachable from here and has %s, then accept again", main, id, gitSaid(out, err), main))
 	}
 	commits, err := a.unpublishedOutsideWip(repo, main)
 	if err != nil {
 		return fmt.Errorf("list the commits on %s not yet on origin's %s before merging %s's pull request, so nothing changed: %w", main, main, id, err)
 	}
 	if len(commits) > 0 {
-		return fmt.Errorf("%s has %s not on origin's %s that change paths outside %s/: %s. Under pull-request acceptance code reaches origin's %s only through a pull request, so flai accept merges nothing while they wait and nothing changed: publish them first with flai release --pending, or move them onto a story's branch so that its pull request carries them, then accept %s again (ADR-0170)",
-			main, plural(len(commits), "commit"), main, wipDir(repo), strings.Join(commits, "; "), main, id)
+		return withActions(fmt.Errorf("%s has %s not on origin's %s that change paths outside %s/: %s. Under pull-request acceptance code reaches origin's %s only through a pull request, so flai accept merges nothing while they wait and nothing changed: publish them first with flai release --pending, or move them onto a story's branch so that its pull request carries them, then accept %s again (ADR-0170)",
+			main, plural(len(commits), "commit"), main, wipDir(repo), strings.Join(commits, "; "), main, id), actions.Publish(), actions.Accept(id))
 	}
 	return nil
 }
@@ -178,30 +181,31 @@ func (a *app) mergeRemote(ctx context.Context, repo *workitem.Repo, id, by strin
 // rebases the main branch's unpublished commits, which are only under the
 // wip folder, onto it in a temporary worktree, and moves the main branch
 // there with git reset --keep, which keeps the main checkout's uncommitted
-// edits. merged says what the forge did, for an error that comes after it.
+// edits. merged says what the forge did, for an error that comes after it,
+// which carries Accept, since flai accept again finishes it (ADR-0402).
 func (a *app) catchUpMain(repo *workitem.Repo, id, main, sha, merged string) error {
 	root, origin := mainRootOf(repo), "refs/remotes/origin/"+main
 	again := fmt.Sprintf("then run flai accept %s again, which finds the merge and makes no second one", id)
 	if out, err := a.fetchMain(root, main); err != nil {
-		return fmt.Errorf("%s, but fetching %s from origin failed, so the main branch is left where it was (%s): check that origin is reachable from here, %s", merged, main, gitSaid(out, err), again)
+		return acceptAgain(id, fmt.Errorf("%s, but fetching %s from origin failed, so the main branch is left where it was (%s): check that origin is reachable from here, %s", merged, main, gitSaid(out, err), again))
 	}
 	if sha != "" {
 		if _, err := a.runner.Run(root, "git", "merge-base", "--is-ancestor", sha, origin); err != nil {
-			return fmt.Errorf("%s at %s, but origin's %s does not hold that commit after the fetch, so the main branch is left where it was: check that origin is the forge's repository the pull request is in, %s", merged, short(sha), main, again)
+			return acceptAgain(id, fmt.Errorf("%s at %s, but origin's %s does not hold that commit after the fetch, so the main branch is left where it was: check that origin is the forge's repository the pull request is in, %s", merged, short(sha), main, again))
 		}
 	}
 	ahead, err := a.runner.Run(root, "git", "rev-list", "--count", origin+"..refs/heads/"+main)
 	if err != nil {
-		return fmt.Errorf("%s, but flai could not count %s's commits not on origin's %s, so the main branch is left where it was (%s); %s", merged, main, main, gitSaid(ahead, err), again)
+		return acceptAgain(id, fmt.Errorf("%s, but flai could not count %s's commits not on origin's %s, so the main branch is left where it was (%s); %s", merged, main, main, gitSaid(ahead, err), again))
 	}
 	target := origin
 	if strings.TrimSpace(ahead) != "0" {
 		if target, err = a.rebaseUnpublished(repo, main); err != nil {
-			return fmt.Errorf("%s, but %w, so the main branch is left where it was and nothing else changed: bring %s onto origin's %s yourself (commit or move aside the main checkout's uncommitted edits, then git rebase origin/%s and resolve the conflicts), %s", merged, err, main, main, main, again)
+			return acceptAgain(id, fmt.Errorf("%s, but %w, so the main branch is left where it was and nothing else changed: bring %s onto origin's %s yourself (commit or move aside the main checkout's uncommitted edits, then git rebase origin/%s and resolve the conflicts), %s", merged, err, main, main, main, again))
 		}
 	}
 	if out, err := a.runner.Run(root, "git", "reset", "--quiet", "--keep", target); err != nil {
-		return fmt.Errorf("%s, but git reset --keep would not bring %s up to origin's (%s): the main checkout has an uncommitted edit to a file the merge changed, which git names; commit it or move it aside, %s", merged, main, gitSaid(out, err), again)
+		return acceptAgain(id, fmt.Errorf("%s, but git reset --keep would not bring %s up to origin's (%s): the main checkout has an uncommitted edit to a file the merge changed, which git names; commit it or move it aside, %s", merged, main, gitSaid(out, err), again))
 	}
 	return nil
 }
@@ -251,18 +255,19 @@ func (a *app) rebaseUnpublished(repo *workitem.Repo, main string) (string, error
 // removeStoryCheckout removes story id's worktree, as mergeStoryBranch does,
 // and its local branch with git branch -D: a squash or rebase merge leaves it
 // unmerged in git's eyes (ADR-0170). merged says what the forge did, for an
-// error.
+// error, which carries Accept, since flai accept again finishes it
+// (ADR-0402).
 func (a *app) removeStoryCheckout(repo *workitem.Repo, id, merged string) error {
 	root, branch, path := mainRootOf(repo), storyBranch(id), repo.WorktreePath(id)
 	again := fmt.Sprintf("then run flai accept %s again, which finds the merge and makes no second one", id)
 	if exists(path) {
 		if out, err := a.runner.Run(root, "git", "worktree", "remove", path); err != nil {
-			return fmt.Errorf("%s and the main branch is up to origin's, but git could not remove the worktree %s (%s): remove it with git worktree remove %s, %s", merged, relPath(root, path), gitSaid(out, err), relPath(root, path), again)
+			return acceptAgain(id, fmt.Errorf("%s and the main branch is up to origin's, but git could not remove the worktree %s (%s): remove it with git worktree remove %s, %s", merged, relPath(root, path), gitSaid(out, err), relPath(root, path), again))
 		}
 	}
 	if a.branchExists(root, branch) {
 		if out, err := a.runner.Run(root, "git", "branch", "-D", branch); err != nil {
-			return fmt.Errorf("%s and the main branch is up to origin's, but git could not delete %s (%s): delete it with git branch -D %s, %s", merged, branch, gitSaid(out, err), branch, again)
+			return acceptAgain(id, fmt.Errorf("%s and the main branch is up to origin's, but git could not delete %s (%s): delete it with git branch -D %s, %s", merged, branch, gitSaid(out, err), branch, again))
 		}
 	}
 	a.logger().Info("story branch removed", "component", "git", "branch", branch)

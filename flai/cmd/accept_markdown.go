@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/preview"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
@@ -298,16 +299,23 @@ func (a *app) checkUnfixed(ctx context.Context, id string, paths []string, at un
 
 // unfixedRefusal is the refusal of an acceptance for lint the fix left
 // (ADR-0140): its text, and each finding as data for flai accept --json,
-// which prints it as flai doc save prints its refusal (S-0378).
+// which prints it as flai doc save prints its refusal (S-0378), with the
+// action that accepts the story again once they are corrected (ADR-0402).
 type unfixedRefusal struct {
 	ID string `json:"id"`
 	// Reason is the refusal's text, without its rule: prefix.
 	Reason   string               `json:"reason"`
 	Findings []verify.FileFinding `json:"findings"`
+	// Acts are the refusal's actions: Accept again.
+	Acts []actions.Action `json:"actions,omitempty"`
 }
 
 // Error is the refusal's text as a rule refusal.
 func (e *unfixedRefusal) Error() string { return "rule: " + e.Reason }
+
+// Actions are the steps the refusal names for the operator, which the
+// command's fatal event carries (ADR-0402 § 2).
+func (e *unfixedRefusal) Actions() []actions.Action { return e.Acts }
 
 // unfixedError is the refusal of id's acceptance for the findings of res's
 // failing tiers in at, saying where to correct them and to accept again.
@@ -328,19 +336,21 @@ func unfixedError(id string, at unfixedAt, res verify.Result) *unfixedRefusal {
 	head := fmt.Sprintf("%s cannot be accepted: %s hold lint the fix of the %s tier could not fix:", id, at.where, strings.Join(tiers, ", "))
 	tail := fmt.Sprintf("correct them %s and run flai accept %s again", at.fixIn, id)
 	findings := verify.FileFindings(at.root, at.checkout, at.story, res)
-	return &unfixedRefusal{ID: id, Reason: strings.Join(append(append([]string{head}, lines...), tail), "\n"), Findings: findings}
+	return &unfixedRefusal{ID: id, Reason: strings.Join(append(append([]string{head}, lines...), tail), "\n"), Findings: findings,
+		Acts: []actions.Action{actions.Accept(id)}}
 }
 
 // acceptRefused is err, or under --json, when err is a refusal for lint the
 // fix left, that refusal printed as {"refused": {...}} with exit 4, as flai
-// doc save prints its own, so the dashboard can open each file (S-0378).
+// doc save prints its own, so the dashboard can open each file (S-0378); the
+// exit keeps the refusal's actions for the fatal event (ADR-0402 § 2).
 func (a *app) acceptRefused(err error) error {
 	var r *unfixedRefusal
 	if !a.jsonOut || !errors.As(err, &r) {
 		return err
 	}
 	_ = a.printJSON(map[string]any{"refused": r})
-	return &exitError{code: exitDocRefused, msg: err.Error()}
+	return withActions(&exitError{code: exitDocRefused, msg: err.Error()}, errorActions(err)...)
 }
 
 // findingLine names one finding of tier as path:line: message, with the

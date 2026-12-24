@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -381,8 +382,12 @@ func testUnpublishedCommitsOutsideWipStopTheAcceptanceBeforeTheMerge(t *testing.
 	commit := gitIn(t, root, "log", "-1", "--format=%h")
 	mainBefore := gitIn(t, root, "rev-parse", "main")
 	_, errOut, code := runIn(t, root, "accept", "S-0001", "--by", "alex")
-	if code == 0 || !strings.Contains(errOut, commit+" docs: a guide no pull request carried") || !strings.Contains(errOut, "flai release --pending") {
+	if code == 0 || !strings.Contains(errOut, commit+" docs: a guide no pull request carried") || !strings.Contains(errOut, "publish them first with flai release --pending, or move them onto a story's branch so that its pull request carries them, then accept S-0001 again (ADR-0170)") {
 		t.Errorf("the refusal names the commit %s and what to do: %d %s", commit, code, errOut)
+	}
+	// S-1035 (ADR-0402): it carries Publish, then Accept
+	if acts := fatalActionsT4404(t, errOut); len(acts) != 2 || acts[0]["method"] != "publish.run" || !fatalHasAcceptT4404(acts, "S-0001") {
+		t.Errorf("the refusal must carry Publish and Accept S-0001: %v", acts)
 	}
 	if got := f.asked(); len(got) != 0 {
 		t.Errorf("nothing is merged: %v", got)
@@ -427,8 +432,12 @@ func testAcceptRefusesWhileTheForgeHostActionIsOff(t *testing.T) {
 	}
 	mainBefore := gitIn(t, root, "rev-parse", "main")
 	_, errOut, code := runIn(t, root, "accept", "S-0001", "--by", "alex")
-	if code == 0 || !strings.Contains(errOut, "the forge host action is off") || !strings.Contains(errOut, "flai serve enable forge") {
+	if code == 0 || !strings.Contains(errOut, "the forge host action is off for this project, so flai accept merges no pull request and S-0001 is not accepted; nothing changed: turn it on with flai serve enable forge, in a shell on the host, then accept again (ADR-0170)") {
 		t.Errorf("the refusal names the host action: %d %s", code, errOut)
+	}
+	// S-1035 (ADR-0402): it carries Turn on forge, then Accept
+	if acts := fatalActionsT4404(t, errOut); len(acts) != 2 || acts[0]["method"] != "settings.action" || acts[0]["params"].(map[string]any)["action"] != "forge" || !fatalHasAcceptT4404(acts, "S-0001") {
+		t.Errorf("the refusal must carry Turn on forge and Accept S-0001: %v", acts)
 	}
 	if got := f.asked(); len(got) != 0 {
 		t.Errorf("nothing is merged: %v", got)
@@ -583,5 +592,63 @@ func testAnAcceptanceThroughTheRemoteCommitsAsALocalOneDoes(t *testing.T) {
 	subject, archive := committed(root)
 	if subject != wantSubject || !slices.Equal(archive, wantArchive) {
 		t.Errorf("through the remote: %q %v\nlocally: %q %v", subject, archive, wantSubject, wantArchive)
+	}
+}
+
+// S-1035 (ADR-0402): each way bringing the main branch up to origin's after
+// the merge can fail, and each way removing the story's worktree and branch
+// can, carries Accept for the story, which finds the merge and makes no
+// second one; the words are as before.
+func TestCatchUpAndRemoveFailuresCarryAcceptT4404(t *testing.T) {
+	t.Parallel()
+	repo, _ := projectT4404(t)
+	merged := "the forge merged S-0001's pull request #7"
+	again := ", then run flai accept S-0001 again, which finds the merge and makes no second one"
+	for _, c := range []struct {
+		name   string
+		runner failRunnerT4404
+		sha    string
+		want   string
+	}{
+		{"fetch", failRunnerT4404{fails: map[string]bool{" fetch ": true}}, "",
+			merged + ", but fetching main from origin failed, so the main branch is left where it was (git fetch failed): check that origin is reachable from here" + again},
+		{"merge-base", failRunnerT4404{fails: map[string]bool{" merge-base ": true}}, "0123456789abcdef", ""},
+		{"rev-list", failRunnerT4404{fails: map[string]bool{" rev-list ": true}}, "", ""},
+		{"rebase", failRunnerT4404{outs: map[string]string{" rev-list ": "1"}, fails: map[string]bool{" worktree add ": true}}, "", ""},
+		{"reset", failRunnerT4404{fails: map[string]bool{" reset ": true}}, "", ""},
+	} {
+		a := &app{out: &bytes.Buffer{}, errOut: &bytes.Buffer{}, runner: c.runner}
+		err := a.catchUpMain(repo, "S-0001", "main", c.sha, merged)
+		if err == nil || !strings.HasPrefix(err.Error(), merged) || !strings.HasSuffix(err.Error(), "S-0001 again, which finds the merge and makes no second one") ||
+			(c.want != "" && err.Error() != c.want) {
+			t.Errorf("%s: the words must stay: %v", c.name, err)
+		}
+		if acts := errorActions(err); len(acts) != 1 || !hasAcceptT4404(acts, "S-0001") {
+			t.Errorf("%s: the failure must carry Accept S-0001: %+v", c.name, acts)
+		}
+	}
+
+	wt := repo.WorktreePath("S-0001")
+	if err := os.MkdirAll(wt, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	a := &app{out: &bytes.Buffer{}, errOut: &bytes.Buffer{}, runner: failRunnerT4404{fails: map[string]bool{" worktree remove ": true}}}
+	err := a.removeStoryCheckout(repo, "S-0001", merged)
+	if want := merged + " and the main branch is up to origin's, but git could not remove the worktree .flai-cache/worktrees/S-0001 (git worktree remove failed): remove it with git worktree remove .flai-cache/worktrees/S-0001" + again; err == nil || err.Error() != want {
+		t.Errorf("the words must stay:\n%v\nwant:\n%s", err, want)
+	}
+	if acts := errorActions(err); len(acts) != 1 || !hasAcceptT4404(acts, "S-0001") {
+		t.Errorf("the worktree's failure must carry Accept S-0001: %+v", acts)
+	}
+	if err := os.RemoveAll(wt); err != nil {
+		t.Fatal(err)
+	}
+	a.runner = failRunnerT4404{fails: map[string]bool{" branch -D ": true}}
+	err = a.removeStoryCheckout(repo, "S-0001", merged)
+	if want := merged + " and the main branch is up to origin's, but git could not delete story/S-0001 (git branch -D failed): delete it with git branch -D story/S-0001" + again; err == nil || err.Error() != want {
+		t.Errorf("the words must stay:\n%v\nwant:\n%s", err, want)
+	}
+	if acts := errorActions(err); len(acts) != 1 || !hasAcceptT4404(acts, "S-0001") {
+		t.Errorf("the branch's failure must carry Accept S-0001: %+v", acts)
 	}
 }

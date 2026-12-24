@@ -11,6 +11,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/guard"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
@@ -23,10 +24,12 @@ import (
 // resolveRefusal is the refusal of flai accept --resolve for a story it asks
 // flai serve nothing for, or one flai serve runs nothing for (ADR-0302,
 // S-0804): its text, and for --json, which prints it as {"refused": {...}}
-// and exits 4, the story's ID.
+// and exits 4, the story's ID, and the actions that take the step its text
+// names, when there are any (ADR-0402).
 type resolveRefusal struct {
-	ID     string `json:"id"`
-	Reason string `json:"reason"`
+	ID      string           `json:"id"`
+	Reason  string           `json:"reason"`
+	Actions []actions.Action `json:"actions,omitempty"`
 }
 
 // resolveAnswer is what flai accept --resolve prints with --json once flai
@@ -111,7 +114,7 @@ func (a *app) resolveAccept(cmd *cobra.Command, repo *workitem.Repo, it *workite
 		return err
 	}
 	if len(res.Blockers) == 0 {
-		return a.resolveRefused(it.ID, fmt.Sprintf("nothing holds %s's acceptance, so there is nothing to rebase and resolve: accept it with flai accept %s", it.ID, it.ID))
+		return a.resolveRefused(it.ID, fmt.Sprintf("nothing holds %s's acceptance, so there is nothing to rebase and resolve: accept it with flai accept %s", it.ID, it.ID), actions.Accept(it.ID))
 	}
 	if orchestrator && !last.holds(res) {
 		return a.resolveRefused(it.ID, notHeldByVerify(it.ID, last, res))
@@ -135,7 +138,7 @@ func (a *app) resolveAccept(cmd *cobra.Command, repo *workitem.Repo, it *workite
 		_, err = fmt.Fprintln(a.out, out.Reason)
 		return err
 	case ans.Recorded || ans.Job == "":
-		return a.resolveRefused(it.ID, fmt.Sprintf("flai serve answered the request for %s's rebase and resolve with no job, as a flai serve older than S-0804 does, so nothing runs: upgrade flai with flai self-upgrade, restart flai serve with flai host restart serve, and ask again", it.ID))
+		return a.resolveRefused(it.ID, fmt.Sprintf("flai serve answered the request for %s's rebase and resolve with no job, as a flai serve older than S-0804 does, so nothing runs: upgrade flai with flai self-upgrade, restart flai serve with flai host restart serve, and ask again", it.ID), actions.UpgradeFlai(""))
 	}
 	a.logger().Info("rebase and resolve asked", "component", "accept", "item", it.ID, "by", by, "job_id", ans.Job, "started", ans.Started, "blockers", len(res.Blockers))
 	out := resolveAnswer{ID: it.ID, Job: ans.Job, Started: ans.Started, Running: ans.Running(), Log: ans.Log, Reason: resolveReason(repo.CacheDir(), it.ID, it.Status, ans)}
@@ -281,11 +284,12 @@ func heldBy(res *preview.Acceptance) string {
 }
 
 // resolveRefused is the refusal reason of flai accept --resolve for story
-// id: under --json printed as {"refused": {"id", "reason"}}, and exit 4
-// either way.
-func (a *app) resolveRefused(id, reason string) error {
+// id, with the actions acts that take its step: under --json printed as
+// {"refused": {"id", "reason", "actions"}}, and exit 4 either way, whose
+// fatal event carries acts (ADR-0402 § 2).
+func (a *app) resolveRefused(id, reason string, acts ...actions.Action) error {
 	if a.jsonOut {
-		_ = a.printJSON(map[string]any{"refused": resolveRefusal{ID: id, Reason: reason}})
+		_ = a.printJSON(map[string]any{"refused": resolveRefusal{ID: id, Reason: reason, Actions: acts}})
 	}
-	return &exitError{code: exitDocRefused, msg: reason}
+	return withActions(&exitError{code: exitDocRefused, msg: reason}, acts...)
 }

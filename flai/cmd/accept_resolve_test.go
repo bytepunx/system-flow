@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
@@ -195,7 +197,7 @@ func TestAcceptResolveRefusesAStoryNothingHoldsAndTheFlagsOfAnAcceptance(t *test
 	cache := openProject(t, root).CacheDir()
 
 	out, code := resolveS0001(t, root, time.Date(2026, 11, 14, 9, 0, 0, 0, time.UTC))
-	if want := (resolveRefusal{ID: "S-0001", Reason: "nothing holds S-0001's acceptance, so there is nothing to rebase and resolve: accept it with flai accept S-0001"}); code != exitDocRefused || refusedOf(t, out) != want {
+	if want := (resolveRefusal{ID: "S-0001", Reason: "nothing holds S-0001's acceptance, so there is nothing to rebase and resolve: accept it with flai accept S-0001", Actions: []actions.Action{actions.Accept("S-0001")}}); code != exitDocRefused || !reflect.DeepEqual(refusedOf(t, out), want) {
 		t.Errorf("a story nothing holds must be refused with exit %d: %d\n%s", exitDocRefused, code, out)
 	}
 	out, _, code = runIn(t, root, "accept", "T-0001", "--by", "alex", "--resolve", "--json")
@@ -245,7 +247,7 @@ func TestAcceptResolveRefusesWhatFlaiServeRefuses(t *testing.T) {
 		return closeout.Answer{Story: r.Story, Reason: why}
 	})
 	out, code := resolveS0001(t, root, time.Date(2026, 11, 16, 9, 0, 0, 0, time.UTC))
-	if want := (resolveRefusal{ID: "S-0001", Reason: "flai serve runs no rebase and resolve for S-0001: " + why}); code != exitDocRefused || refusedOf(t, out) != want {
+	if want := (resolveRefusal{ID: "S-0001", Reason: "flai serve runs no rebase and resolve for S-0001: " + why}); code != exitDocRefused || !reflect.DeepEqual(refusedOf(t, out), want) {
 		t.Errorf("a refusal: exit %d\n%s", code, out)
 	}
 
@@ -253,8 +255,13 @@ func TestAcceptResolveRefusesWhatFlaiServeRefuses(t *testing.T) {
 		return closeout.Answer{Story: r.Story, Recorded: true, Verdict: closeout.VerdictPassed, Commit: head}
 	})
 	_, errOut, code := runIn(t, root, "accept", "S-0001", "--by", "alex", "--resolve")
-	if code != exitDocRefused || !strings.Contains(errOut, "as a flai serve older than S-0804 does, so nothing runs: upgrade flai") {
+	if code != exitDocRefused || !strings.Contains(errOut, "as a flai serve older than S-0804 does, so nothing runs: upgrade flai with flai self-upgrade, restart flai serve with flai host restart serve, and ask again") {
 		t.Errorf("an answer with no job: exit %d\n%s", code, errOut)
+	}
+	// S-1035 (ADR-0402): the answer with no job carries Upgrade flai, to the
+	// latest release, in the fatal event accept.resolve reads
+	if acts := fatalActionsT4404(t, errOut); len(acts) != 1 || acts[0]["method"] != "host.upgrade" || acts[0]["params"].(map[string]any)["version"] != "" {
+		t.Errorf("an answer with no job must carry Upgrade flai: %v\n%s", acts, errOut)
 	}
 	assertResolveChangedNothing(t, root, head, mainBefore, before)
 }
@@ -292,7 +299,7 @@ func TestAcceptResolveWithoutFlaiServeIsRefused(t *testing.T) {
 
 	out, code := resolveS0001(t, root, time.Date(2026, 11, 16, 9, 0, 0, 0, time.UTC))
 	want := resolveRefusal{ID: "S-0001", Reason: "flai serve did not take the request for S-0001's rebase and resolve, so nothing runs and S-0001 stays in review: start flai serve for this project with flai host start serve, and ask again"}
-	if code != exitDocRefused || refusedOf(t, out) != want {
+	if code != exitDocRefused || !reflect.DeepEqual(refusedOf(t, out), want) {
 		t.Errorf("no flai serve: exit %d\n%s", code, out)
 	}
 	cache := openProject(t, root).CacheDir()
@@ -368,7 +375,7 @@ func TestAcceptResolveByTheOrchestratorIsRefusedWhenTheVerifyDoesNotHoldTheStory
 	cache := repo.CacheDir()
 
 	out, _, code := runIn(t, root, "accept", "S-0001", "--by", "orchestrator", "--resolve", "--json")
-	if want := (resolveRefusal{ID: "S-0001", Reason: "nothing holds S-0001's acceptance, so there is nothing to rebase and resolve: accept it with flai accept S-0001"}); code != exitDocRefused || refusedOf(t, out) != want {
+	if want := (resolveRefusal{ID: "S-0001", Reason: "nothing holds S-0001's acceptance, so there is nothing to rebase and resolve: accept it with flai accept S-0001", Actions: []actions.Action{actions.Accept("S-0001")}}); code != exitDocRefused || !reflect.DeepEqual(refusedOf(t, out), want) {
 		t.Errorf("a story nothing holds must be refused to the orchestrator with exit %d: %d\n%s", exitDocRefused, code, out)
 	}
 
@@ -465,7 +472,7 @@ func TestAcceptResolveOnAValidatingLaneTakesAStoryInReview(t *testing.T) {
 	}
 	out, code = resolveS0001(t, root, time.Date(2026, 12, 18, 9, 10, 0, 0, time.UTC))
 	want := resolveRefusal{ID: "S-0001", Reason: "S-0001 is in validating, not in review: flai accept --resolve asks flai serve to rebase and close out only a story in review whose acceptance something holds"}
-	if code != exitDocRefused || refusedOf(t, out) != want {
+	if code != exitDocRefused || !reflect.DeepEqual(refusedOf(t, out), want) {
 		t.Errorf("a story in validating must be refused with exit %d, naming review: %d\n%s", exitDocRefused, code, out)
 	}
 	if _, err := os.Stat(closeout.File(closeout.Dir(cache), "S-0001", closeout.RequestSuffix)); !os.IsNotExist(err) {

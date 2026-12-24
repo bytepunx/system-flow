@@ -649,9 +649,10 @@ func (a *app) approveAccepted(repo *workitem.Repo, it *workitem.Item, o acceptOp
 // laneHeld is the refusal of an acceptance of story id, waiting in the state
 // before the validating lane, while flai queue hold holds the lane's pull, as
 // st records it (ADR-0394): an approval the lane would not pull is no
-// acceptance, and the operator lands the story by hand from the lane.
+// acceptance, and the operator lands the story by hand from the lane. It
+// carries the steps its text names as actions (ADR-0402).
 func laneHeld(id string, lane workflow.Lane, st mergequeue.State) error {
-	return fmt.Errorf("rule: %s", mergequeue.LaneHeldText(id, lane, st.HeldBy))
+	return withActions(fmt.Errorf("rule: %s", mergequeue.LaneHeldText(id, lane, st.HeldBy)), mergequeue.LaneHeldActions(id, lane)...)
 }
 
 // acceptItem runs the acceptance flow for a story or an epic.
@@ -695,7 +696,7 @@ func (a *app) acceptItem(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 		res.Remote.ThroughServe = !a.remoteRoute(repo).direct
 	}
 	if len(res.Blockers) > 0 && !o.dryRun {
-		return nil, fmt.Errorf("%s cannot be accepted yet: %s", it.ID, strings.Join(res.Blockers, "; "))
+		return nil, notYetAccepted(it.ID, res)
 	}
 	if o.dryRun {
 		return acc, nil
@@ -1102,7 +1103,7 @@ func (a *app) finishCommit(repo *workitem.Repo, it *workitem.Item, acc *accepted
 func (a *app) resolveAccepted(repo *workitem.Repo, it *workitem.Item, res *preview.Acceptance, archived []string, by string) error {
 	resolved, err := threads.ResolveOnItems(repo, archived, orDefault(by, a.author()), it.ID+" was accepted", a.now())
 	if err != nil {
-		return fmt.Errorf("resolve the threads on what the acceptance of %s archived: %w\n%s, but not committed; once the thread above is fixed, run flai accept %s to resolve the threads left and commit", it.ID, err, acceptedState(it.ID, res), it.ID)
+		return acceptAgain(it.ID, fmt.Errorf("resolve the threads on what the acceptance of %s archived: %w\n%s, but not committed; once the thread above is fixed, run flai accept %s to resolve the threads left and commit", it.ID, err, acceptedState(it.ID, res), it.ID))
 	}
 	res.ResolvedThreads = resolved
 	if len(resolved) > 0 {
@@ -1127,7 +1128,7 @@ func (a *app) closeAccepted(repo *workitem.Repo, it *workitem.Item, acc *accepte
 		rest, err = messages.CloseOn(repo, archived, by, "archived", a.now())
 	}
 	if err != nil {
-		return fmt.Errorf("close the conversations of what the acceptance of %s archived: %w\n%s, but not committed; once the conversation above is fixed, run flai accept %s to close the conversations left and commit", it.ID, err, acceptedState(it.ID, acc.Acceptance), it.ID)
+		return acceptAgain(it.ID, fmt.Errorf("close the conversations of what the acceptance of %s archived: %w\n%s, but not committed; once the conversation above is fixed, run flai accept %s to close the conversations left and commit", it.ID, err, acceptedState(it.ID, acc.Acceptance), it.ID))
 	}
 	closed = append(closed, rest...)
 	sort.Strings(closed)
@@ -1241,7 +1242,7 @@ func (a *app) commitSharedBeforeMerge(repo *workitem.Repo, it *workitem.Item, re
 	}
 	overwritten, err := storygit.ChangedAmong(a.runner, repo.MainRoot, main, res.Branch, shared)
 	if err != nil {
-		return fmt.Errorf("cannot %w; nothing is merged, so fix that and run flai accept %s again", err, it.ID)
+		return acceptAgain(it.ID, fmt.Errorf("cannot %w; nothing is merged, so fix that and run flai accept %s again", err, it.ID))
 	}
 	if len(overwritten) == 0 {
 		return nil
@@ -1273,7 +1274,7 @@ func sharedSubject(id string) string {
 // said: nothing is merged, and the acceptance is run again once that is
 // resolved.
 func notCommittedShared(id, step, said string) error {
-	return fmt.Errorf("%s the main checkout's uncommitted files under wip, design, and the shared paths before accepting %s: %s\nnothing is merged and the story stays in review; once git's error above is resolved, run flai accept %s again", step, id, said, id)
+	return acceptAgain(id, fmt.Errorf("%s the main checkout's uncommitted files under wip, design, and the shared paths before accepting %s: %s\nnothing is merged and the story stays in review; once git's error above is resolved, run flai accept %s again", step, id, said, id))
 }
 
 // commitAcceptance is step 3: it writes the generated files again in the
@@ -1371,7 +1372,7 @@ func acceptSubject(id string, archived bool, epic *workitem.Followed) string {
 // err, git's whole output in it: what is done, where its changes are, and
 // that flai accept finishes it.
 func notCommitted(id string, res *preview.Acceptance, changes string, err error) error {
-	return fmt.Errorf("commit the acceptance of %s: %w\n%s, and its changes are %s in the main checkout but not committed; once git's error above is resolved, run flai accept %s to commit them", id, err, acceptedState(id, res), changes, id)
+	return acceptAgain(id, fmt.Errorf("commit the acceptance of %s: %w\n%s, and its changes are %s in the main checkout but not committed; once git's error above is resolved, run flai accept %s to commit them", id, err, acceptedState(id, res), changes, id))
 }
 
 // acceptedState says what the acceptance of id has done: done and archived,
@@ -1649,23 +1650,6 @@ func orchestratorNotes(res *preview.Acceptance, enqueued mergequeue.Enqueued, no
 		fmt.Fprintf(&b, "\n%s\n", res.Evidence.Text)
 	}
 	return b.String()
-}
-
-// acceptRefusal is err as acceptRefused gives it, and under --json, when err
-// is the acceptance's send back of a rebase it could not settle, that
-// refusal printed as {"refused": {...}} with exit 4, so the dashboard shows
-// each path (ADR-0248).
-func (a *app) acceptRefusal(err error) error {
-	var s *sentBack
-	switch {
-	case !a.jsonOut:
-		return a.acceptRefused(err)
-	case errors.As(err, &s):
-		_ = a.printJSON(map[string]any{"refused": s})
-	default:
-		return a.acceptRefused(err)
-	}
-	return &exitError{code: exitDocRefused, msg: err.Error()}
 }
 
 // withoutQueueTiersNotes is what the operator's acceptance with
