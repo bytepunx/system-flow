@@ -25,3 +25,5 @@ Project: authstar.
 The operator asked the assistant to upgrade this project to the newest template with flai upgrade, keeping the project's own additions to the template. The guard refused flai upgrade, even with --dry-run, because the assistant's role file lists no such call. The operator has to run flai upgrade in a terminal on a clean tree and settle each conflict there.
 
 ## Remediation
+
+S-1040 settles the step of moving or clearing a host-wide checks list: the host API's `settings.checks_move` and `settings.checks_clear` do what `flai serve checks move` and `flai serve checks clear --host-wide` do, under the `settings` host action on for every project, and flai serve's thread on the list and the Features settings page draw them as **Move the checks** and **Clear the checks**. The issue stays open for `flai upgrade`, which applies a newer template, and `flai migrate`, which still run only in a shell.

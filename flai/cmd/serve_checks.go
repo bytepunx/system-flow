@@ -42,7 +42,11 @@ host's configuration holds one, every checks run on the host is refused,
 for every project. flai serve checks move --to <root> [--to <root> ...]
 moves it into the own checks of each project you name, leaving the own
 checks a project already has as they are, and removes it; flai serve
-checks clear --host-wide removes it.
+checks clear --host-wide removes it. The host API's settings.checks_move
+and settings.checks_clear do the same, under the settings host action on
+for every project: flai serve's thread on the list and the settings page
+draw them as Move the checks, into the project they are on, and Clear the
+checks.
 
 Each command is an argument list, run as it stands in the worktree, as you,
 never through a shell. In an argument {story} is replaced by the story's ID
@@ -116,7 +120,8 @@ With --host-wide, and neither a name nor --project, it removes the host-wide
 checks.commands and checks.timeout_minutes instead, which reach no project
 and refuse every checks run on this host while they are held (ADR-0341);
 flai serve checks move moves them into the projects they were written for
-first.`,
+first. The host API's settings.checks_clear does the same as --host-wide,
+and the dashboard draws it as Clear the checks.`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			if clearHostWide {
@@ -151,7 +156,10 @@ own checks on this host of each project --to names, by its main checkout,
 and then removes them from the host configuration (ADR-0341). A project that
 already has checks of its own here keeps them as they are, and is named. It
 refuses, writing nothing, with no --to, with a --to that is not a
-system-flow project's checkout, or when the host holds no host-wide list.`,
+system-flow project's checkout, or when the host holds no host-wide list.
+The host API's settings.checks_move does the same, its to naming the
+checkouts and, when empty, the project the request comes through; the
+dashboard draws it as Move the checks.`,
 		Args: cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error { return a.moveHostWideChecks(moveTo) },
 	}

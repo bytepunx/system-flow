@@ -5032,7 +5032,7 @@ flai serve can run checks for a story in review, in the story's worktree, and ke
 
 Each subcommand acts on the project in the working directory, or on the one --project &lt;root&gt; names, by its main checkout, and refuses with neither.
 
-A host-wide list, checks.commands and checks.timeout\_minutes, which flai read for every project before ADR-0341, reaches no project: while this host's configuration holds one, every checks run on the host is refused, for every project. flai serve checks move --to &lt;root&gt; [--to &lt;root&gt; ...] moves it into the own checks of each project you name, leaving the own checks a project already has as they are, and removes it; flai serve checks clear --host-wide removes it.
+A host-wide list, checks.commands and checks.timeout\_minutes, which flai read for every project before ADR-0341, reaches no project: while this host's configuration holds one, every checks run on the host is refused, for every project. flai serve checks move --to &lt;root&gt; [--to &lt;root&gt; ...] moves it into the own checks of each project you name, leaving the own checks a project already has as they are, and removes it; flai serve checks clear --host-wide removes it. The host API's settings.checks\_move and settings.checks\_clear do the same, under the settings host action on for every project: flai serve's thread on the list and the settings page draw them as Move the checks, into the project they are on, and Clear the checks.
 
 Each command is an argument list, run as it stands in the worktree, as you, never through a shell. In an argument {story} is replaced by the story's ID and {root} by the worktree's directory; nothing else is interpreted. Every named command runs in order; the first to fail stops the rest. One run per story at a time; every run and every refusal is in flai serve journal.
 
@@ -5073,7 +5073,7 @@ flai serve checks clear [--project <root>] [name] | clear --host-wide [flags]
 
 Removes one of the project's own named commands on this host; with no name, every one of them and its timeout, so that the project runs its manifest's checks: and checks\_timeout\_minutes again.
 
-With --host-wide, and neither a name nor --project, it removes the host-wide checks.commands and checks.timeout\_minutes instead, which reach no project and refuse every checks run on this host while they are held (ADR-0341); flai serve checks move moves them into the projects they were written for first.
+With --host-wide, and neither a name nor --project, it removes the host-wide checks.commands and checks.timeout\_minutes instead, which reach no project and refuse every checks run on this host while they are held (ADR-0341); flai serve checks move moves them into the projects they were written for first. The host API's settings.checks\_clear does the same as --host-wide, and the dashboard draws it as Clear the checks.
 
 Flags:
 
@@ -5090,7 +5090,7 @@ Move the host-wide checks list and timeout into the own checks of each project n
 flai serve checks move --to <root> [--to <root> ...] [flags]
 ```
 
-Copies the host-wide checks.commands and checks.timeout\_minutes into the own checks on this host of each project --to names, by its main checkout, and then removes them from the host configuration (ADR-0341). A project that already has checks of its own here keeps them as they are, and is named. It refuses, writing nothing, with no --to, with a --to that is not a system-flow project's checkout, or when the host holds no host-wide list.
+Copies the host-wide checks.commands and checks.timeout\_minutes into the own checks on this host of each project --to names, by its main checkout, and then removes them from the host configuration (ADR-0341). A project that already has checks of its own here keeps them as they are, and is named. It refuses, writing nothing, with no --to, with a --to that is not a system-flow project's checkout, or when the host holds no host-wide list. The host API's settings.checks\_move does the same, its to naming the checkouts and, when empty, the project the request comes through; the dashboard draws it as Move the checks.
 
 Flags:
 
