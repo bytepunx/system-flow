@@ -104,18 +104,32 @@ func TestTheDashboardReadsTheRoleEntryFlaiAnswers(t *testing.T) {
 // dashboard may call. Each action flai makes names a write the host API
 // registers, its params with a request_id pass that write's own check, and
 // the host action the host API serves with it is the one its spec names.
+// accept.run names none statically: it needs forge, through its spec's needs,
+// only where the project accepts by pull request.
 func TestEveryActionFlaiMakesNamesAWriteTheDashboardMayCall(t *testing.T) {
 	needs := map[string]string{ // method: the host action it needs, "" for none
-		"accept.resolve":   "",
-		"kluster.deploy":   ActionKluster,
-		"checks.run":       ActionChecks,
-		"kluster.up":       ActionKluster,
-		"kluster.teardown": ActionKluster,
-		"kluster.promote":  ActionKluster,
-		"test.run":         ActionChecks,
-		"images.ensure":    ActionAgent,
-		"host.upgrade":     ActionHost,
-		"settings.action":  ActionSettings,
+		"accept.resolve":    "",
+		"kluster.deploy":    ActionKluster,
+		"checks.run":        ActionChecks,
+		"kluster.up":        ActionKluster,
+		"kluster.teardown":  ActionKluster,
+		"kluster.promote":   ActionKluster,
+		"test.run":          ActionChecks,
+		"images.ensure":     ActionAgent,
+		"host.upgrade":      ActionHost,
+		"settings.action":   ActionSettings,
+		"queue.hold":        ActionMergeQueue,
+		"queue.add":         ActionMergeQueue,
+		"publish.run":       ActionPush,
+		"accept.run":        "",
+		"story.start":       "",
+		"verify.run":        ActionChecks,
+		"upgrade.start":     ActionTemplateUpgrade,
+		"host.process":      ActionHost,
+		"curate.run":        ActionCurate,
+		"plan.run":          ActionPlan,
+		"analyze.run":       ActionAnalyze,
+		"orchestrate.start": ActionOrchestrate,
 	}
 	p := withDocs(t)
 	offered := Methods("test", nil)
@@ -134,8 +148,21 @@ func TestEveryActionFlaiMakesNamesAWriteTheDashboardMayCall(t *testing.T) {
 		}
 		params["request_id"] = "contract-0001"
 		raw, _ := json.Marshal(params)
-		if _, _, e := sp.build(p, raw); e != nil {
+		args, stdin, e := sp.build(p, raw)
+		if e != nil {
 			t.Errorf("%s refuses the params its action gives, %s: %s", a.Method, raw, e.Message)
+		}
+		// A param the method does not read decodes without complaint, so each
+		// is renamed in turn: the build must then answer otherwise.
+		for key := range a.Params {
+			renamed := maps.Clone(params)
+			delete(renamed, key)
+			renamed["unread_"+key] = a.Params[key]
+			other, _ := json.Marshal(renamed)
+			oargs, ostdin, oe := sp.build(p, other)
+			if oe == nil && e == nil && slices.Equal(args, oargs) && stdin == ostdin {
+				t.Errorf("%s does not read the param %s its action gives: %s builds as %s does", a.Method, key, other, raw)
+			}
 		}
 		want, known := needs[a.Method]
 		if !known {

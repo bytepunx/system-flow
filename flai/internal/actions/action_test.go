@@ -86,6 +86,19 @@ func TestEachConstructorGivesItsMethodParamsLabelFollowAndQuestion(t *testing.T)
 		{"UpgradeFlai", UpgradeFlai("1.2.3"), Action{Method: "host.upgrade", Params: map[string]any{"version": "1.2.3"}, Label: "Upgrade flai", Follow: Follow{Kind: FollowUpgrade}, Confirm: "Upgrade flai on the host to 1.2.3? flai restarts, and the dashboard reconnects once it is back."}},
 		{"UpgradeFlai with a v", UpgradeFlai("v1.2.3"), Action{Method: "host.upgrade", Params: map[string]any{"version": "1.2.3"}, Label: "Upgrade flai", Follow: Follow{Kind: FollowUpgrade}, Confirm: "Upgrade flai on the host to 1.2.3? flai restarts, and the dashboard reconnects once it is back."}},
 		{"TurnOn", TurnOn("kluster"), Action{Method: "settings.action", Params: map[string]any{"action": "kluster", "on": true}, Label: "Turn on kluster", Follow: Follow{Kind: FollowAnswer}}},
+		{"ResumeQueue", ResumeQueue(), Action{Method: "queue.hold", Params: map[string]any{"held": false}, Label: "Resume the queue", Follow: Follow{Kind: FollowQueue}}},
+		{"Enqueue", Enqueue("S-0123"), Action{Method: "queue.add", Params: map[string]any{"id": "S-0123"}, Label: "Enqueue S-0123", Follow: Follow{Kind: FollowQueue, Story: "S-0123"}}},
+		{"Publish", Publish(), Action{Method: "publish.run", Params: map[string]any{}, Label: "Publish", Follow: Follow{Kind: FollowRun}, Confirm: "Publish everything accepted and not yet released? flai tags the release and pushes it to the remote."}},
+		{"Accept", Accept("S-0123"), Action{Method: "accept.run", Params: map[string]any{"id": "S-0123"}, Label: "Accept", Follow: Follow{Kind: FollowRun}, Confirm: "Accept S-0123? Its work merges into main and the story is archived."}},
+		{"StartStory", StartStory("S-0123"), Action{Method: "story.start", Params: map[string]any{"story": "S-0123"}, Label: "Start the story", Follow: Follow{Kind: FollowAgent, Story: "S-0123"}}},
+		{"CloseOut", CloseOut("S-0123"), Action{Method: "verify.run", Params: map[string]any{"id": "S-0123"}, Label: "Close out again", Follow: Follow{Kind: FollowCloseOut, Story: "S-0123"}}},
+		{"StartTemplateUpgrade", StartTemplateUpgrade(), Action{Method: "upgrade.start", Params: map[string]any{}, Label: "Start the template upgrade", Follow: Follow{Kind: FollowTemplateUpgrade}}},
+		{"StartMCP", StartMCP(), Action{Method: "host.process", Params: map[string]any{"process": "mcp", "action": "start"}, Label: "Start the MCP server", Follow: Follow{Kind: FollowRun}}},
+		{"Curate", Curate(), Action{Method: "curate.run", Params: map[string]any{}, Label: "Curate now", Follow: Follow{Kind: FollowAgent}}},
+		{"Plan", Plan("E-0042"), Action{Method: "plan.run", Params: map[string]any{"id": "E-0042"}, Label: "Plan E-0042", Follow: Follow{Kind: FollowAgent}}},
+		{"Analyze on a focus", Analyze("risk"), Action{Method: "analyze.run", Params: map[string]any{"focus": "risk"}, Label: "Analyze now", Follow: Follow{Kind: FollowAgent}}},
+		{"Analyze on every focus", Analyze(""), Action{Method: "analyze.run", Params: map[string]any{}, Label: "Analyze now", Follow: Follow{Kind: FollowAgent}}},
+		{"StartOrchestrator", StartOrchestrator(), Action{Method: "orchestrate.start", Params: map[string]any{}, Label: "Start the orchestrator", Follow: Follow{Kind: FollowAgent}}},
 	}
 	for _, c := range cases {
 		if !reflect.DeepEqual(c.got, c.want) {
@@ -95,7 +108,8 @@ func TestEachConstructorGivesItsMethodParamsLabelFollowAndQuestion(t *testing.T)
 }
 
 func TestExamplesHoldOneActionOfEachConstructor(t *testing.T) {
-	want := []string{"accept.resolve", "kluster.deploy", "checks.run", "kluster.up", "kluster.teardown", "kluster.promote", "test.run", "images.ensure", "host.upgrade", "settings.action"}
+	want := []string{"accept.resolve", "kluster.deploy", "checks.run", "kluster.up", "kluster.teardown", "kluster.promote", "test.run", "images.ensure", "host.upgrade", "settings.action",
+		"queue.hold", "queue.add", "publish.run", "accept.run", "story.start", "verify.run", "upgrade.start", "host.process", "curate.run", "plan.run", "analyze.run", "orchestrate.start"}
 	var got []string
 	for _, a := range Examples() {
 		got = append(got, a.Method)

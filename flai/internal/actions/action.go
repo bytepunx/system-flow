@@ -182,6 +182,152 @@ func TurnOn(hostAction string) Action {
 	}
 }
 
+// ResumeQueue is the operator's resumption of the held merge queue:
+// queue.hold with held false, followed by the merge queue on the board, where,
+// with no story, the write's answer is the outcome.
+func ResumeQueue() Action {
+	return Action{
+		Method: "queue.hold",
+		Params: map[string]any{"held": false},
+		Label:  "Resume the queue",
+		Follow: Follow{Kind: FollowQueue},
+	}
+}
+
+// Enqueue is the operator's enqueuing of story in the merge queue: queue.add,
+// followed by the story's turn in the merge queue on the board.
+func Enqueue(story string) Action {
+	return Action{
+		Method: "queue.add",
+		Params: map[string]any{"id": story},
+		Label:  "Enqueue " + story,
+		Follow: Follow{Kind: FollowQueue, Story: story},
+	}
+}
+
+// Publish is the operator's release of everything accepted and unreleased:
+// publish.run, asked first since it tags and pushes to the remote, followed
+// through run.status.
+func Publish() Action {
+	return Action{
+		Method:  "publish.run",
+		Params:  map[string]any{},
+		Label:   "Publish",
+		Follow:  Follow{Kind: FollowRun},
+		Confirm: "Publish everything accepted and not yet released? flai tags the release and pushes it to the remote.",
+	}
+}
+
+// Accept is the operator's acceptance of story: accept.run, asked first since
+// acceptance merges the story into main and archives it, followed through
+// run.status.
+func Accept(story string) Action {
+	return Action{
+		Method:  "accept.run",
+		Params:  map[string]any{"id": story},
+		Label:   "Accept",
+		Follow:  Follow{Kind: FollowRun},
+		Confirm: "Accept " + story + "? Its work merges into main and the story is archived.",
+	}
+}
+
+// StartStory is the operator's start of the ready story: story.start, followed
+// through the story's agent.
+func StartStory(story string) Action {
+	return Action{
+		Method: "story.start",
+		Params: map[string]any{"story": story},
+		Label:  "Start the story",
+		Follow: Follow{Kind: FollowAgent, Story: story},
+	}
+}
+
+// CloseOut is the operator's new close-out of story in its worktree:
+// verify.run, followed through verify.status on the review page.
+func CloseOut(story string) Action {
+	return Action{
+		Method: "verify.run",
+		Params: map[string]any{"id": story},
+		Label:  "Close out again",
+		Follow: Follow{Kind: FollowCloseOut, Story: story},
+	}
+}
+
+// StartTemplateUpgrade is the operator's opening of a template upgrade
+// session at the version flai upgrade would apply: upgrade.start, followed on
+// the Template upgrade page.
+func StartTemplateUpgrade() Action {
+	return Action{
+		Method: "upgrade.start",
+		Params: map[string]any{},
+		Label:  "Start the template upgrade",
+		Follow: Follow{Kind: FollowTemplateUpgrade},
+	}
+}
+
+// StartMCP is the operator's start of the project's MCP server on the host:
+// host.process with process mcp and action start, followed through run.status.
+func StartMCP() Action {
+	return Action{
+		Method: "host.process",
+		Params: map[string]any{"process": "mcp", "action": "start"},
+		Label:  "Start the MCP server",
+		Follow: Follow{Kind: FollowRun},
+	}
+}
+
+// Curate is the operator's run of the curator from its last run: curate.run,
+// followed through agent.status on the curator's page.
+func Curate() Action {
+	return Action{
+		Method: "curate.run",
+		Params: map[string]any{},
+		Label:  "Curate now",
+		Follow: Follow{Kind: FollowAgent},
+	}
+}
+
+// Plan is the operator's run of the planner for the epic or story item:
+// plan.run, followed through agent.status on the item's page.
+func Plan(item string) Action {
+	return Action{
+		Method: "plan.run",
+		Params: map[string]any{"id": item},
+		Label:  "Plan " + item,
+		Follow: Follow{Kind: FollowAgent},
+	}
+}
+
+// Analyze is the operator's run of the analyzer on focus, or on every focus
+// when focus is empty: analyze.run, followed through agent.status on the
+// analyzer's page.
+func Analyze(focus string) Action {
+	params := map[string]any{}
+	if focus != "" {
+		params["focus"] = focus
+	}
+	return Action{
+		Method: "analyze.run",
+		Params: params,
+		Label:  "Analyze now",
+		Follow: Follow{Kind: FollowAgent},
+	}
+}
+
+// StartOrchestrator is the operator's start of the orchestrator, its hold
+// lifted: orchestrate.start, followed through agent.status on its page.
+func StartOrchestrator() Action {
+	return Action{
+		Method: "orchestrate.start",
+		Params: map[string]any{},
+		Label:  "Start the orchestrator",
+		Follow: Follow{Kind: FollowAgent},
+	}
+}
+
+// No constructor makes assistant.send: its message is the operator's own
+// words, which no button can supply, so flai writes no action for it.
+
 // Examples gives one action of each constructor, for the host API's test that
 // every method an action names is a write the dashboard may call.
 func Examples() []Action {
@@ -196,5 +342,17 @@ func Examples() []Action {
 		MakeImages(),
 		UpgradeFlai("1.2.3"),
 		TurnOn("checks"),
+		ResumeQueue(),
+		Enqueue("S-0001"),
+		Publish(),
+		Accept("S-0001"),
+		StartStory("S-0001"),
+		CloseOut("S-0001"),
+		StartTemplateUpgrade(),
+		StartMCP(),
+		Curate(),
+		Plan("E-0001"),
+		Analyze("risk"),
+		StartOrchestrator(),
 	}
 }
