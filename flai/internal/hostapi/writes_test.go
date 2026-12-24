@@ -163,6 +163,9 @@ var good = map[string]struct {
 	// S-0984: a formula's instance, with its inputs in order, its epic, and ready, committed for the dashboard
 	"formula.run": {`{"name":"release-check","inputs":[{"name":"version","value":"--json 1.4.0"},{"name":"area","value":"the\ndocs"}],"epic":"E-0007","ready":true,` + rid + `}`,
 		"formula run release-check --input=version=--json 1.4.0 --input=area=the\ndocs --epic=E-0007 --ready --autocommit --trailer=" + Trailer + " --json", ""},
+	// S-1040: the host-wide checks moved into the projects named, or the request's, and removed
+	"settings.checks_move":  {`{"to":["/home/me/git/blog","/home/me/git/shop"],` + rid + `}`, "serve checks move --to=/home/me/git/blog --to=/home/me/git/shop --json", ""},
+	"settings.checks_clear": {`{` + rid + `}`, "serve checks clear --host-wide --json", ""},
 }
 
 // manifestSave is a save of the strategic agents' settings: a value of every
@@ -415,6 +418,9 @@ var refused = map[string][]string{
 		`{"name":"reviewer","inputs":[{"name":"a=b","value":"v"}],` + rid + `}`, `{"name":"reviewer","inputs":[{"name":"focus","value":"a\n--help"}],` + rid + `}`,
 		`{"name":"reviewer","inputs":{"focus":"docs"},` + rid + `}`, `{"name":"reviewer"}`,
 	},
+	// S-1040: a root that is not absolute or not one line, roots not a list, and no request ID; clear takes no params
+	"settings.checks_move":  {`{"to":["blog"],` + rid + `}`, `{"to":["/a","./b"],` + rid + `}`, `{"to":["/a\n--help"],` + rid + `}`, `{"to":["/a\u0000"],` + rid + `}`, `{"to":"/home/me/git/blog",` + rid + `}`, `{"to":["/home/me/git/blog"]}`},
+	"settings.checks_clear": {`"--force"`, `["--host-wide"]`, `{}`},
 }
 
 type recorder struct {
@@ -443,11 +449,13 @@ func hostFor(name string) Host {
 }
 
 // coveredSpecs are the methods good and refused cover with every call: the
-// specs, the formulas' (S-0984), and the template upgrade's (S-1019).
+// specs, the formulas' (S-0984), the template upgrade's (S-1019), and the
+// host-wide checks' (S-1040).
 func coveredSpecs() map[string]spec {
 	out := specs()
 	maps.Copy(out, formulaSpecs())
 	maps.Copy(out, upgradeSpecs(systemGit))
+	maps.Copy(out, checksStateSpecs())
 	return out
 }
 

@@ -212,6 +212,10 @@ export const REQUIRED_METHODS = [
 	'settings.harness',
 	'settings.check',
 	'settings.checks_timeout',
+	// S-1040: the host-wide checks list moved into projects' own checks, or removed, under the settings
+	// action enabled for every project
+	'settings.checks_move',
+	'settings.checks_clear',
 	'settings.import',
 	'settings.serve',
 	'settings.unserve',
@@ -305,7 +309,9 @@ export const METHOD_RELEASES: readonly { method: string; release: string }[] = [
 	{ method: 'upgrade.', release: '1.134.0' },
 	{ method: 'upgrade.block', release: '1.135.0' },
 	{ method: 'merge.', release: '1.136.0' },
-	{ method: 'run.status', release: '1.136.0' }
+	{ method: 'run.status', release: '1.136.0' },
+	{ method: 'settings.checks_move', release: '1.136.3' },
+	{ method: 'settings.checks_clear', release: '1.136.3' }
 ];
 
 /** The release that brings every one of missing, as METHOD_RELEASES says; none when it names none. */

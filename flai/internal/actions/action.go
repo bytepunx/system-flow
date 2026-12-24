@@ -325,6 +325,30 @@ func StartOrchestrator() Action {
 	}
 }
 
+// ChecksMove is the operator's move of the host-wide checks list into the own
+// checks of the project whose main checkout is root: settings.checks_move,
+// whose answer is the outcome. The list goes as JSON gives it back, []any.
+func ChecksMove(root string) Action {
+	return Action{
+		Method: "settings.checks_move",
+		Params: map[string]any{"to": []any{root}},
+		Label:  "Move the checks",
+		Follow: Follow{Kind: FollowAnswer},
+	}
+}
+
+// ChecksClear is the operator's removal of the host-wide checks list:
+// settings.checks_clear, asked first since the list goes for good.
+func ChecksClear() Action {
+	return Action{
+		Method:  "settings.checks_clear",
+		Params:  map[string]any{},
+		Label:   "Clear the checks",
+		Follow:  Follow{Kind: FollowAnswer},
+		Confirm: "Clear the host-wide checks? The list and its timeout are removed for good and moved into no project.",
+	}
+}
+
 // No constructor makes assistant.send: its message is the operator's own
 // words, which no button can supply, so flai writes no action for it.
 
@@ -354,5 +378,7 @@ func Examples() []Action {
 		Plan("E-0001"),
 		Analyze("risk"),
 		StartOrchestrator(),
+		ChecksMove("/home/me/git/blog"),
+		ChecksClear(),
 	}
 }

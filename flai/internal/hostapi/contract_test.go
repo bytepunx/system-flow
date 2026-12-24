@@ -136,6 +136,9 @@ func TestEveryActionFlaiMakesNamesAWriteTheDashboardMayCall(t *testing.T) {
 		"thread.new":        "",
 		"settings.manifest": ActionSettings,
 		"agent.start":       ActionAgent,
+		// S-1040: the host-wide checks' writes, under settings for every project
+		"settings.checks_move":  ActionSettings,
+		"settings.checks_clear": ActionSettings,
 	}
 	p := withDocs(t)
 	offered := Methods("test", nil)

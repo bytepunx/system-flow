@@ -100,6 +100,8 @@ var hostAPIWrites = []string{
 	"settings.action",          // write host settings, or check them as a write's step
 	"settings.agent",           // write host settings, or check them as a write's step
 	"settings.check",           // write host settings, or check them as a write's step
+	"settings.checks_clear",    // removes the host-wide checks list
+	"settings.checks_move",     // moves the host-wide checks list into projects' own
 	"settings.checks_timeout",  // sets the checks' time limit
 	"settings.dashboard_hosts", // sets the hosts the dashboard accepts
 	"settings.dashboard_token", // rotates the dashboard token
