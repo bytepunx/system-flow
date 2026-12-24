@@ -205,8 +205,10 @@ describe('the planner panel (S-0259)', () => {
 		expect(text(why)).toContain('The plan host action is off for this project');
 		expect(text(why)).toContain('which turns the plan host action on too');
 		expect(document.body.textContent).not.toContain('flai serve enable');
-		// the Overview's notice and the form's, each with its Turn on
-		const turnOns = all('action-button');
+		// the Overview's notice and the form's, each with its Turn on; the usage section's upgrade
+		// notice, for a report with no strategic use, has buttons of its own (S-1038)
+		const inNotice = '[data-testid="host-action-notice"] [data-testid="action-button"]';
+		const turnOns = [...document.querySelectorAll(inNotice)];
 		expect(turnOns.map((b) => text(b))).toEqual(['Turn on plan', 'Turn on plan']);
 		const formNotice = one('planner-ask')!.querySelectorAll('[data-testid="host-action-notice"]');
 		expect(formNotice).toHaveLength(1);
