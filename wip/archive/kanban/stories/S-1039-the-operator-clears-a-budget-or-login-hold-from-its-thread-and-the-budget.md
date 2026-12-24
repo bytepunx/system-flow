@@ -3,11 +3,11 @@ id: S-1039
 type: story
 nature: improvement
 title: The operator clears a budget or login hold from its thread and the budget banner, through a host API method, in place of flai serve budget clear
-status: review
+status: done
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:58:44Z
-updated: 2026-12-24T23:14:16Z
+updated: 2026-12-24T23:54:31Z
 transitions:
   - to: ready
     at: 2026-12-24T16:28:13Z
@@ -18,6 +18,12 @@ transitions:
   - to: review
     at: 2026-12-24T23:14:16Z
     by: agent-S-1039
+  - to: validate
+    at: 2026-12-24T23:53:24Z
+    by: flai
+  - to: done
+    at: 2026-12-24T23:54:31Z
+    by: alex
 tags: [cli, dashboard]
 topics: [dashboard, agents]
 touches: [flai/internal/hostapi/budget.go, flai/internal/hostapi/budget_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/budget_thread.go, flai/internal/serve/budget_thread_test.go, flai/internal/serve/budget.go, flai/internal/serve/budget_test.go, flai/internal/serve/start_test.go, flai/internal/serve/plan_test.go, flai/cmd/serve_budget.go, flaiover/src/lib/components/BudgetBanner.svelte, flaiover/src/lib/components/BudgetBanner.svelte.test.ts, docs/operators/index.md, docs/users/flai-reference.md, docs/users/flaiover.md, docs/users/flai.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/system/strategic-agents.md, design/issues/I-0483-a-budget-or-login-hold-is-cleared-early-only-in-a-shell-with-flai-serve-budget.md, design/issues/summary.md, flai/cmd/serve_budget_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/guardreads_test.go, flaiover/src/lib/server/agent.ts, design/issues/I-0541-testchecksrunjobwaitsforafailingrun-panics-when-servekluster-s-goroutine.md]
@@ -139,3 +145,4 @@ Figures:
 
 - Forecast 1h, raised from `flai forecast`'s 54m (size 27: 5 criteria, 22 touches). The work is a host method, a thread action, a banner button, and an issue closed. S-1020, a page with its route, took about 1h of agent time. The eight added touches quote one message, so they add little.
 - Cost of delay: none yet. `flai cod` refuses, since neither this story nor E-0043 has inputs. The input is asked for on TH-1580, on the epic.
+- 2026-12-24T23:53:24Z: moved to validate: approved by alex at 2026-12-24T23:52:47Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

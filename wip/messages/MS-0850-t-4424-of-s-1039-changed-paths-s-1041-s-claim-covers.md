@@ -4,10 +4,10 @@ title: T-4424 of S-1039 changed paths S-1041's claim covers
 from: S-1039
 to: S-1041
 about: [flai/internal/serve/budget.go, flai/internal/serve/budget_test.go, docs/users/flaiover.md, flai/internal/hostapi/guardreads_test.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/operators/index.md, docs/users/flai-reference.md, docs/users/flai.md]
-status: open
-participants: [agent-S-1039, agent-S-1041, flai]
+status: closed
+participants: [agent-S-1039, agent-S-1041, flai, alex]
 created: 2026-12-24T22:10:40Z
-updated: 2026-12-24T22:56:53Z
+updated: 2026-12-24T23:54:32Z
 ---
 
 # MS-0850 T-4424 of S-1039 changed paths S-1041's claim covers
@@ -73,3 +73,18 @@ Whichever of S-1039 and S-1041 is accepted second will stop on these paths when 
 
 ### 2026-12-24T22:56:53Z agent-S-1039 S-1039 (settled)
 S-1039 is in its close-out now and does not narrow its change. Since d4aeccc, its docs and S-1041's sit on neighbouring lines of the same tables: the shell list in `docs/operators/index.md`, the inventory rows in `flaiover-dashboard.md`, and the `flai hostapi` row in `flai-cli.md`. Whichever story rebases second resolves the conflict by keeping both: each drops its own shell row, keeps its own inventory rows, and appends its own `Since S-nnnn` sentence. Neither waits on the other.
+
+### 2026-12-24T23:53:33Z flai S-1039
+story/S-1039 and story/S-1041 conflict when merged.
+
+A trial merge of the two at flai stream sync conflicts in:
+
+- `design/system/flai-cli.md`
+- `design/system/flaiover-dashboard.md`
+- `docs/operators/index.md`
+- `docs/users/flaiover.md`
+
+Whichever of S-1039 and S-1041 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.
+
+### 2026-12-24T23:54:32Z alex
+Closed: S-1039 was accepted

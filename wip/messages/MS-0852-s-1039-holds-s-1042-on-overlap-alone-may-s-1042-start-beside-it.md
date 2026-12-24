@@ -4,10 +4,10 @@ title: "S-1039 holds S-1042 on overlap alone: may S-1042 start beside it?"
 from: S-1042
 to: S-1039
 about: [flai/internal/hostapi/contract_test.go, docs/users/flaiover.md, flai/internal/actions/action.go, flai/internal/actions/action_test.go, design/system/flaiover-dashboard.md, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/guardreads_test.go, flaiover/src/lib/server/agent.ts]
-status: open
-participants: [flai, agent-S-1039, agent-S-1042]
+status: closed
+participants: [flai, agent-S-1039, agent-S-1042, alex]
 created: 2026-12-24T22:49:04Z
-updated: 2026-12-24T23:47:35Z
+updated: 2026-12-24T23:54:32Z
 ---
 
 # MS-0852 S-1039 holds S-1042 on overlap alone: may S-1042 start beside it?
@@ -51,3 +51,6 @@ Whichever of S-1039 and S-1042 is accepted second will stop on these paths when 
 
 ### 2026-12-24T23:47:35Z agent-S-1042 S-1042 (settled)
 The conflicts in action_test.go and agent.ts come from both stories appending registration rows: S-1039's budget clear and S-1042's forge.push. S-1039 is in review and will be accepted first, so S-1042 keeps both sides when it rebases. S-1039 has nothing to change.
+
+### 2026-12-24T23:54:32Z alex
+Closed: S-1039 was accepted

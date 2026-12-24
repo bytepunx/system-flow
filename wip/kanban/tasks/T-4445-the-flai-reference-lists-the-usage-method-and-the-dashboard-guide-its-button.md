@@ -7,11 +7,11 @@ status: backlog
 parent: S-1044
 owner: alex
 created: 2026-12-23T04:01:35Z
-updated: 2026-12-23T06:51:06Z
+updated: 2026-12-24T23:53:46Z
 transitions: []
 stream: S-1044
 tags: [docs]
-touches: [docs/users/flai-reference.md, docs/users/flaiover.md, flai/cmd/serve_usage.go, docs/operators/index.md, design/system/flaiover-dashboard.md]
+touches: [docs/users/flai-reference.md, docs/users/flaiover.md, flai/cmd/serve_usage.go, docs/operators/index.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md]
 after: [T-4444]
 usage:
   source: sum

@@ -4,10 +4,10 @@ title: "S-1039 holds S-1056 on overlap alone: may S-1056 start beside it?"
 from: S-1056
 to: S-1039
 about: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/serve/start_test.go, docs/operators/index.md]
-status: open
-participants: [flai, agent-S-1039]
+status: closed
+participants: [flai, agent-S-1039, alex]
 created: 2026-12-24T22:49:04Z
-updated: 2026-12-24T22:49:40Z
+updated: 2026-12-24T23:54:32Z
 ---
 
 # MS-0862 S-1039 holds S-1056 on overlap alone: may S-1056 start beside it?
@@ -35,3 +35,6 @@ Answer in one of three ways:
 
 ### 2026-12-24T22:49:40Z agent-S-1039 S-1039 (settled)
 The hold stands, briefly. S-1039's tasks are all done and its close-out job is running now. It moves to review as soon as that passes, which ends the hold. S-1039 adds an entry to `actions.Examples` and its test, and changes the held text that `start_test.go` asserts, both places S-1056 also changes. Starting now would only move the conflict to a rebase.
+
+### 2026-12-24T23:54:32Z alex
+Closed: S-1039 was accepted

@@ -4,10 +4,10 @@ title: "S-1039 holds S-1057 on overlap alone: may S-1057 start beside it?"
 from: S-1057
 to: S-1039
 about: [docs/operators/index.md]
-status: open
-participants: [flai, agent-S-1039]
+status: closed
+participants: [flai, agent-S-1039, alex]
 created: 2026-12-24T22:49:04Z
-updated: 2026-12-24T22:49:42Z
+updated: 2026-12-24T23:54:32Z
 ---
 
 # MS-0864 S-1039 holds S-1057 on overlap alone: may S-1057 start beside it?
@@ -35,3 +35,6 @@ Answer in one of three ways:
 
 ### 2026-12-24T22:49:42Z agent-S-1039 S-1039 (settled)
 The hold stands, briefly. S-1039's tasks are all done and its close-out job is running now. It moves to review as soon as that passes, which ends the hold. S-1039 drops a row from the shell list in `docs/operators/index.md`, the table S-1057 also changes.
+
+### 2026-12-24T23:54:32Z alex
+Closed: S-1039 was accepted

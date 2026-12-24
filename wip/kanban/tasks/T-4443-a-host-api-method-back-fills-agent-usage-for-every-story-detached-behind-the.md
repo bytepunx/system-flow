@@ -3,15 +3,21 @@ id: T-4443
 type: task
 nature: improvement
 title: A host API method back-fills agent usage for every story, detached, behind the host action S-1030 names
-status: backlog
+status: in-progress
 parent: S-1044
 owner: alex
 created: 2026-12-23T04:01:29Z
-updated: 2026-12-23T06:51:04Z
-transitions: []
+updated: 2026-12-24T23:53:47Z
+transitions:
+  - to: ready
+    at: 2026-12-24T23:53:47Z
+    by: agent-S-1044
+  - to: in-progress
+    at: 2026-12-24T23:53:47Z
+    by: agent-S-1044
 stream: S-1044
 tags: [cli]
-touches: [flai/internal/hostapi/usage.go, flai/internal/hostapi/usage_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts]
+touches: [flai/internal/hostapi/usage.go, flai/internal/hostapi/usage_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/guardreads_test.go]
 usage:
   source: sum
   seconds: 0
