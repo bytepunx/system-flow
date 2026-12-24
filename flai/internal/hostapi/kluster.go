@@ -51,6 +51,7 @@ import (
 
 	"github.com/goccy/go-yaml"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
@@ -715,7 +716,7 @@ func klusterRelative(root, msg string) string {
 // noKlusterJobs refuses an up or a down asked of a flai that runs no kluster
 // jobs.
 func noKlusterJobs() *channel.Error {
-	return &channel.Error{Code: Rule, Message: "this flai runs no kluster jobs: flai serve runs them, so ask through the dashboard flai serve answers, or run flai kluster up or flai kluster down in a shell on the host"}
+	return &channel.Error{Code: Rule, Message: "this flai runs no kluster jobs: " + notServe + " and runs them"}
 }
 
 // projectManifest is the project's manifest, or the failure to read it.
@@ -924,6 +925,10 @@ type KlusterAccess struct {
 	Services []KlusterService `json:"services"`
 	// ServicesError says why the services could not be read.
 	ServicesError string `json:"services_error,omitempty"`
+	// ServicesActions are the steps ServicesError names, served for the
+	// project (ADR-0402 § 1): Start the cluster, kluster.up, while the
+	// cluster has no kubeconfig (S-1035, inventory row B30); none otherwise.
+	ServicesActions []ServedAction `json:"services_actions,omitempty"`
 	// Forwards are the port-forwards flai serve runs, or ran, into the
 	// namespace, each on a port of the host bound to 0.0.0.0 (S-0586).
 	Forwards []KlusterForward `json:"forwards"`
@@ -1155,9 +1160,11 @@ func klusterDeployments(ctx context.Context, host Host, p channel.Project, _ jso
 	}
 	var services []KlusterService
 	servicesErr := ""
+	var servicesActs []ServedAction
 	if len(list) > 0 {
 		if _, err := os.Stat(kluster.KubeconfigPath(p.Root)); err != nil {
-			servicesErr = fmt.Sprintf("the cluster %s has no kubeconfig at .flai-cache/kluster/kubeconfig; bring it up on the Klusters page or with flai kluster up", named.Name)
+			servicesErr = fmt.Sprintf("the cluster %s has no kubeconfig at .flai-cache/kluster/kubeconfig; bring it up on the Klusters page or with Start the cluster", named.Name)
+			servicesActs = serveActions(host, p.Root, []actions.Action{actions.StartCluster()})
 		} else {
 			sctx, cancel := context.WithTimeout(ctx, klusterServicesTimeout)
 			services, err = c.Services(sctx)
@@ -1201,6 +1208,7 @@ func klusterDeployments(ctx context.Context, host Host, p channel.Project, _ jso
 			}
 		}
 		row.Access = klusterAccess(named.Context, d.Namespace, services, servicesErr)
+		row.Access.ServicesActions = servicesActs
 		if host.Kluster != nil {
 			row.Access.Forwards = host.Kluster.Forwards(p.Root, d.Namespace)
 		}
@@ -1340,9 +1348,9 @@ func defaultHead(ctx context.Context, root string) (string, string) {
 }
 
 // noDeployJobs refuses a deploy, a teardown, or a promotion asked of a flai
-// that runs no kluster jobs, naming the command to run in a shell instead.
-func noDeployJobs(command string) *channel.Error {
-	return &channel.Error{Code: Rule, Message: "this flai runs no kluster jobs: flai serve runs them, so ask through the dashboard flai serve answers, or run " + command + " in a shell on the host"}
+// that runs no kluster jobs.
+func noDeployJobs() *channel.Error {
+	return &channel.Error{Code: Rule, Message: "this flai runs no kluster jobs: " + notServe + " and runs them"}
 }
 
 // klusterStory reads the story params of kluster.deploy, kluster.checks,
@@ -1364,8 +1372,8 @@ func klusterStory(raw json.RawMessage) (string, *channel.Error) {
 // deployJob is a write's cluster and manifest, refused as a rule when the
 // project has no block, its config cannot be read, a deploy cannot start,
 // or kluster's lock is held by a job flai serve did not start here.
-func deployJob(host Host, p channel.Project, command string, deploy bool) (KlusterCluster, manifest.Manifest, *channel.Error) {
-	c, m, e := deployReady(host, p, command, deploy)
+func deployJob(host Host, p channel.Project, deploy bool) (KlusterCluster, manifest.Manifest, *channel.Error) {
+	c, m, e := deployReady(host, p, deploy)
 	if e != nil {
 		return nil, m, e
 	}
@@ -1390,9 +1398,9 @@ func lockFree(p channel.Project) *channel.Error {
 
 // deployReady is deployJob before kluster's lock is looked at: a job flai
 // serve's kluster pass queues waits for the lock in its queue.
-func deployReady(host Host, p channel.Project, command string, deploy bool) (KlusterCluster, manifest.Manifest, *channel.Error) {
+func deployReady(host Host, p channel.Project, deploy bool) (KlusterCluster, manifest.Manifest, *channel.Error) {
 	if host.Kluster == nil {
-		return nil, manifest.Manifest{}, noDeployJobs(command)
+		return nil, manifest.Manifest{}, noDeployJobs()
 	}
 	m, e := projectManifest(p)
 	if e != nil {
@@ -1437,7 +1445,7 @@ func klusterDeployDo(ctx context.Context, host Host, p channel.Project, raw json
 	if e != nil {
 		return nil, e
 	}
-	c, m, e := deployReady(host, p, "flai kluster deploy "+story, true)
+	c, m, e := deployReady(host, p, true)
 	if e != nil {
 		return nil, e
 	}
@@ -1484,7 +1492,7 @@ func klusterTeardownDo(ctx context.Context, host Host, p channel.Project, raw js
 	if e != nil {
 		return nil, e
 	}
-	c, m, e := deployJob(host, p, "flai kluster teardown "+story, false)
+	c, m, e := deployJob(host, p, false)
 	if e != nil {
 		return nil, e
 	}
@@ -1525,7 +1533,7 @@ func klusterTeardownDo(ctx context.Context, host Host, p channel.Project, raw js
 // klusterPromoteDo answers kluster.promote: main's head deployed into the
 // default namespace, started.
 func klusterPromoteDo(ctx context.Context, host Host, p channel.Project, _ json.RawMessage) (any, *channel.Error) {
-	c, m, e := deployJob(host, p, "flai kluster promote", true)
+	c, m, e := deployJob(host, p, true)
 	if e != nil {
 		return nil, e
 	}
@@ -1600,7 +1608,9 @@ func askServe(ctx context.Context, host Host, p channel.Project, c KlusterCluste
 	case err != nil:
 		return nil, failed(errors.New(klusterRelative(p.Root, err.Error())))
 	case a.Refused():
-		return nil, &channel.Error{Code: Rule, Message: klusterRelative(p.Root, a.Reason)}
+		// the steps flai serve's refusal names reach the dashboard as its
+		// actions (I-0531, ADR-0402 § 2)
+		return nil, refusalWith(&channel.Error{Code: Rule, Message: klusterRelative(p.Root, a.Reason)}, host, p.Root, a.Actions...)
 	}
 	ns, _ := kluster.StoryNamespace(story)
 	log := ""
@@ -1691,7 +1701,7 @@ func klusterChecksDo(ctx context.Context, host Host, p channel.Project, raw json
 		return nil, e
 	}
 	if host.Kluster == nil {
-		return nil, &channel.Error{Code: Rule, Message: "this flai runs no kluster jobs: flai serve runs a checks run against a story's namespace, so ask through the dashboard flai serve answers, or run flai checks run " + story + " --job in a shell on the host while flai serve runs"}
+		return nil, &channel.Error{Code: Rule, Message: "this flai runs no kluster jobs: " + notServe + " and runs a checks run against a story's namespace"}
 	}
 	m, e := projectManifest(p)
 	if e != nil {
@@ -1717,7 +1727,8 @@ func klusterChecksDo(ctx context.Context, host Host, p channel.Project, raw json
 		return nil, &channel.Error{Code: Rule, Message: fmt.Sprintf("%s, so %s's checks have nothing deployed at its head to run against and nothing is queued: deploy it first, with kluster.deploy or flai kluster deploy %s, which runs the checks once the deploy passes while the checks host action is on", why, story, story)}
 	}
 	if !host.enabled(ActionChecks, p.Root) {
-		return nil, &channel.Error{Code: Rule, Message: fmt.Sprintf("the checks host action is off for this project, so flai serve runs no checks against %s's namespace %s and nothing is queued: turn it on with %s on the host, then ask again", story, ns, EnableCommand(ActionChecks))}
+		return nil, refusalWith(&channel.Error{Code: Rule, Message: fmt.Sprintf("the checks host action is off for this project, so flai serve runs no checks against %s's namespace %s and nothing is queued: turn it on with %s on the host, then ask again", story, ns, EnableCommand(ActionChecks))},
+			host, p.Root, actions.TurnOn(ActionChecks))
 	}
 	return askServe(ctx, host, p, c, kluster.KindChecks, story)
 }

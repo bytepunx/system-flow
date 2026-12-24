@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/filelock"
@@ -265,12 +266,21 @@ func TestKlusterWritesAreRefusedWithNoBlock(t *testing.T) {
 	}
 }
 
+// S-1035, inventory row B29: a flai other than flai serve refuses each
+// kluster job, saying flai serve answers the same method, with no command to
+// run in a shell.
 func TestKlusterWritesAreRefusedByAFlaiThatRunsNoJobs(t *testing.T) {
 	on, journal := true, []Entry{}
 	p := quayside(t, true, &fakeCluster{name: "harbour"})
-	e := ask(t, klusterHost(&on, &journal, nil), p, "kluster.up", reqID(1), nil)
-	if e == nil || e.Code != Rule || !strings.Contains(e.Message, "flai kluster up") {
-		t.Errorf("no jobs here: %+v", e)
+	host := klusterHost(&on, &journal, nil)
+	for i, m := range []struct{ method, params string }{
+		{"kluster.up", reqID(1)},
+		{"kluster.down", reqID(2)},
+		{"kluster.deploy", `{"story":"S-0001","request_id":"req-00000003"}`},
+		{"kluster.teardown", `{"story":"S-0001","request_id":"req-00000004"}`},
+		{"kluster.promote", reqID(5)},
+	} {
+		ownRefusalNotServe(t, fmt.Sprintf("%s (%d) with no jobs here", m.method, i), ask(t, host, p, m.method, m.params, nil), "this flai runs no kluster jobs: ")
 	}
 }
 
@@ -817,8 +827,24 @@ func TestKlusterDeploymentsSaysWhyServicesCannotBeReadWithNoKubeconfig(t *testin
 	if e := ask(t, klusterHost(&on, &journal, nil), p, "kluster.deployments", `{}`, &got); e != nil {
 		t.Fatal(e)
 	}
-	if len(got.Deployments) != 1 || !strings.Contains(got.Deployments[0].Access.ServicesError, "flai kluster up") || got.Deployments[0].Access.List == "" || len(got.Deployments[0].Access.Services) != 0 || c.listedTimes != 0 {
-		t.Errorf("no kubeconfig: %+v", got.Deployments)
+	if len(got.Deployments) != 1 || !strings.Contains(got.Deployments[0].Access.ServicesError, "bring it up on the Klusters page or with Start the cluster") || got.Deployments[0].Access.List == "" || len(got.Deployments[0].Access.Services) != 0 || c.listedTimes != 0 {
+		t.Fatalf("no kubeconfig: %+v", got.Deployments)
+	}
+	// S-1035, inventory row B30: the step is Start the cluster, kluster.up,
+	// served under the kluster host action, not a command in a shell
+	a := got.Deployments[0].Access
+	if strings.Contains(a.ServicesError, "flai kluster up") {
+		t.Errorf("no kubeconfig names no command to run in a shell: %q", a.ServicesError)
+	}
+	if want := []ServedAction{{Action: actions.StartCluster(), HostAction: ActionKluster, Enabled: true}}; !reflect.DeepEqual(a.ServicesActions, want) {
+		t.Errorf("no kubeconfig carries Start the cluster, served: %+v, want %+v", a.ServicesActions, want)
+	}
+	on = false
+	if e := ask(t, klusterHost(&on, &journal, nil), p, "kluster.deployments", `{}`, &got); e != nil {
+		t.Fatal(e)
+	}
+	if acts := got.Deployments[0].Access.ServicesActions; len(acts) != 1 || acts[0].Method != "kluster.up" || acts[0].HostAction != ActionKluster || acts[0].Enabled {
+		t.Errorf("with the kluster host action off, Start the cluster is served disabled: %+v", acts)
 	}
 }
 
@@ -970,14 +996,8 @@ func TestKlusterDeployRefusesWhatFlaiKlusterDeployRefuses(t *testing.T) {
 func TestKlusterDeploymentWritesAreRefusedByAFlaiThatRunsNoJobs(t *testing.T) {
 	on, journal := true, []Entry{}
 	p, _ := berth(t, &fakeCluster{name: "harbour"})
-	e := ask(t, klusterHost(&on, &journal, nil), p, "kluster.promote", reqID(1), nil)
-	if e == nil || e.Code != Rule || !strings.Contains(e.Message, "run flai kluster promote in a shell") {
-		t.Errorf("no jobs here: %+v", e)
-	}
-	e = ask(t, klusterHost(&on, &journal, nil), p, "kluster.deploy", `{"story":"S-0001","request_id":"req-00000002"}`, nil)
-	if e == nil || e.Code != Rule || !strings.Contains(e.Message, "run flai kluster deploy S-0001 in a shell") {
-		t.Errorf("no jobs here: %+v", e)
-	}
+	ownRefusalNotServe(t, "a promotion with no jobs here", ask(t, klusterHost(&on, &journal, nil), p, "kluster.promote", reqID(1), nil), "this flai runs no kluster jobs: ")
+	ownRefusalNotServe(t, "a deploy with no jobs here", ask(t, klusterHost(&on, &journal, nil), p, "kluster.deploy", `{"story":"S-0001","request_id":"req-00000002"}`, nil), "this flai runs no kluster jobs: ")
 }
 
 func TestKlusterTeardownStartsOnlyForARecordedDeployment(t *testing.T) {
@@ -1350,7 +1370,9 @@ func TestKlusterChecksRefusesInKlusterDeploysOrder(t *testing.T) {
 		t.Errorf("an epic's ID: %+v", e)
 	}
 	none := klusterChecksHost(&on, &checks, &journal, nil)
-	rule("no kluster jobs", ask(t, none, p, "kluster.checks", `{"story":"`+id+`","request_id":"req-00000003"}`, nil), "this flai runs no kluster jobs", "run flai checks run "+id+" --job in a shell on the host while flai serve runs")
+	noJobs := ask(t, none, p, "kluster.checks", `{"story":"`+id+`","request_id":"req-00000003"}`, nil)
+	rule("no kluster jobs", noJobs, "this flai runs no kluster jobs", "runs a checks run against a story's namespace")
+	ownRefusalNotServe(t, "no kluster jobs", noJobs, "this flai runs no kluster jobs: ")
 	bare := quayside(t, false, c)
 	rule("no block", ask(t, host, bare, "kluster.checks", `{"story":"`+id+`","request_id":"req-00000004"}`, nil), kluster.ErrNoBlock.Error())
 
@@ -1367,7 +1389,13 @@ func TestKlusterChecksRefusesInKlusterDeploysOrder(t *testing.T) {
 	recordAt(t, p.Root, kluster.Record{Story: id, Namespace: "s-0004", Commit: head, StartedAt: t0, Outcome: kluster.OutcomePassed, Steps: []kluster.Step{}})
 
 	// deployed at its head: the checks action off, then flai serve's refusals
-	rule("the checks action off", checksOf(id, 9), "the checks host action is off for this project, so flai serve runs no checks against "+id+"'s namespace s-0004", "flai serve enable checks")
+	off := checksOf(id, 9)
+	rule("the checks action off", off, "the checks host action is off for this project, so flai serve runs no checks against "+id+"'s namespace s-0004", "flai serve enable checks")
+	// S-1035, inventory row B32: it carries Turn on checks, settings.action,
+	// served under the settings host action, off here
+	if acts := ownRefusalActions(t, off); !reflect.DeepEqual(acts, []ServedAction{{Action: actions.TurnOn(ActionChecks), HostAction: ActionSettings}}) {
+		t.Errorf("the checks action off carries Turn on checks: %+v", acts)
+	}
 	if got := asked(); len(got) != 0 {
 		t.Errorf("nothing was asked of flai serve while hostapi refused: %+v", got)
 	}
@@ -1969,6 +1997,54 @@ func TestKlusterReadsFollowTheProjectsWorkflow(t *testing.T) {
 	}
 	if got := took(); len(got) != 1 || got[0].Story != capstan {
 		t.Errorf("flai serve was asked for %s: %+v", capstan, got)
+	}
+	jobs.Wait()
+}
+
+// ownRefusalActions is the served actions e's data holds, failing when it
+// holds none.
+func ownRefusalActions(t *testing.T, e *channel.Error) []ServedAction {
+	t.Helper()
+	if e == nil {
+		t.Fatal("no refusal")
+	}
+	data, _ := e.Data.(map[string]any)
+	acts, ok := data["actions"].([]ServedAction)
+	if !ok || len(acts) == 0 {
+		t.Fatalf("%q carries no served actions: %#v", e.Message, e.Data)
+	}
+	return acts
+}
+
+// I-0531: a refusal flai serve's kluster pass answers a request with carries
+// its actions to the host API's refusal, served for the project, beside its
+// words; one with none carries no data.
+func TestKlusterChecksRefusedByFlaiServeCarriesItsActions(t *testing.T) {
+	on, checks, journal := true, true, []Entry{}
+	c := &fakeCluster{name: "harbour"}
+	p, heads := berth(t, c)
+	id, head := capstanAt(t, p, heads)
+	recordAt(t, p.Root, kluster.Record{Story: id, Namespace: "s-0004", Commit: head, StartedAt: t0, Outcome: kluster.OutcomePassed, Steps: []kluster.Step{}})
+	jobs := NewKlusterJobs(context.Background(), KlusterJobsOptions{Now: func() time.Time { return t0 }})
+	host := klusterChecksHost(&on, &checks, &journal, jobs)
+	why := "deploy " + id + " first, then run the checks again"
+	fakeAsk(t, kluster.Answer{Kind: kluster.KindChecks, Story: id, Reason: why, Actions: []actions.Action{actions.Deploy(id), actions.RunChecks(id)}}, nil)
+	e := ask(t, host, p, "kluster.checks", `{"story":"`+id+`","request_id":"req-00000001"}`, nil)
+	if e == nil || e.Code != Rule || e.Message != why {
+		t.Fatalf("flai serve's refusal, in its words: %+v", e)
+	}
+	want := []ServedAction{{Action: actions.Deploy(id), HostAction: ActionKluster, Enabled: true}, {Action: actions.RunChecks(id), HostAction: ActionChecks, Enabled: true}}
+	if acts := ownRefusalActions(t, e); !reflect.DeepEqual(acts, want) {
+		t.Errorf("flai serve's refusal carries its actions, served: %+v, want %+v", acts, want)
+	}
+	raw, err := json.Marshal(e.Data)
+	if err != nil || !strings.Contains(string(raw), `"method":"kluster.deploy","params":{"story":"`+id+`"}`) || !strings.Contains(string(raw), `"host_action":"checks","enabled":true`) {
+		t.Errorf("the actions encode as the dashboard reads them: %s %v", raw, err)
+	}
+
+	fakeAsk(t, kluster.Answer{Kind: kluster.KindChecks, Story: id, Reason: why}, nil)
+	if e := ask(t, host, p, "kluster.checks", `{"story":"`+id+`","request_id":"req-00000002"}`, nil); e == nil || e.Message != why || e.Data != nil {
+		t.Errorf("a refusal with no actions carries no data: %+v", e)
 	}
 	jobs.Wait()
 }

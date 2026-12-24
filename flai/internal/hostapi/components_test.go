@@ -379,9 +379,7 @@ func TestComponentsStartRefusals(t *testing.T) {
 	}
 
 	none := componentsHost(&on, &journal, nil)
-	if e := ask(t, none, p, "components.start", `{"sub_project":"ui","request_id":"req-0005-none"}`, nil); e == nil || e.Code != Rule || !strings.Contains(e.Message, "runs no component dev servers") {
-		t.Errorf("a flai that runs no dev servers refuses a start: %+v", e)
-	}
+	ownRefusalNotServe(t, "a start asked of a flai that runs no dev servers", ask(t, none, p, "components.start", `{"sub_project":"ui","request_id":"req-0005-none"}`, nil), "this flai runs no component dev servers: ")
 	var st ComponentsStatus
 	if e := ask(t, none, p, "components.status", `{}`, &st); e != nil || st.IdleSeconds != 0 || len(st.Servers) != 1 || st.Servers[0].Running {
 		t.Errorf("and its status says none runs: %+v %+v", st, e)
@@ -779,5 +777,29 @@ func TestComponentsWorktreeFollowsTheProjectsWorkflow(t *testing.T) {
 	}
 	if _, _, err := ComponentsWorktree(repo, "S-0004"); err == nil || !strings.Contains(err.Error(), "S-0004 is ready") {
 		t.Errorf("a story ready: %v", err)
+	}
+}
+
+// ownRefusalNotServe fails unless e is a rule that says what this flai
+// refused, with prefix, that a flai other than flai serve answered and that
+// flai serve, which the dashboard connects to, answers the same method, and
+// names no command to run in a shell and no action (S-1035, inventory row
+// B29).
+func ownRefusalNotServe(t *testing.T, what string, e *channel.Error, prefix string) {
+	t.Helper()
+	if e == nil || e.Code != Rule {
+		t.Errorf("%s: %+v, want a rule", what, e)
+		return
+	}
+	if !strings.HasPrefix(e.Message, prefix+"a flai other than flai serve answered, and flai serve, which the dashboard connects to, answers the same method") {
+		t.Errorf("%s says a flai other than flai serve answered and flai serve answers the same method: %q", what, e.Message)
+	}
+	for _, shell := range []string{"in a shell", "on the host", "flai components serve", "flai image", "flai assistant", "flai kluster", "flai checks run"} {
+		if strings.Contains(e.Message, shell) {
+			t.Errorf("%s names no command to run in a shell, but says %q: %q", what, shell, e.Message)
+		}
+	}
+	if e.Data != nil {
+		t.Errorf("%s carries no action: %+v", what, e.Data)
 	}
 }

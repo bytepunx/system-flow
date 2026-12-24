@@ -147,7 +147,7 @@ type AssistantRead struct {
 // noAssistant refuses an assistant method asked of a flai that offers no
 // assistant.
 func noAssistant() *channel.Error {
-	return &channel.Error{Code: Rule, Message: "this flai does not offer the operator's assistant: flai serve offers it, so ask through the dashboard flai serve answers, or run flai assistant in the project on the host"}
+	return &channel.Error{Code: Rule, Message: "this flai does not offer the operator's assistant: " + notServe + " and offers it"}
 }
 
 // assistantOf is the host's assistant and the project's store, or the

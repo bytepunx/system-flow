@@ -113,10 +113,7 @@ func TestAssistantMethodsRefuseWhereFlaiServeOffersNoAssistant(t *testing.T) {
 	for _, host := range []Host{assistantHost(&on, &journal, nil, t.TempDir()), assistantHost(&on, &journal, &fakeAssistant{}, "")} {
 		for method, params := range map[string]string{"assistant.list": `{}`, "assistant.get": `{"id":"c-1"}`,
 			"assistant.send": assistantWrite(1, `"text":"hi"`), "assistant.read": assistantWrite(2, `"id":"c-1"`), "assistant.delete": assistantWrite(3, `"id":"c-1"`)} {
-			e := ask(t, host, p, method, params, nil)
-			if e == nil || e.Code != Rule || !strings.Contains(e.Message, "does not offer the operator's assistant") {
-				t.Errorf("%s with no assistant (dir %q): %v, want a refusal saying flai serve offers it", method, host.ServeDir, e)
-			}
+			ownRefusalNotServe(t, fmt.Sprintf("%s with no assistant (dir %q)", method, host.ServeDir), ask(t, host, p, method, params, nil), "this flai does not offer the operator's assistant: ")
 		}
 	}
 }

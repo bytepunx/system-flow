@@ -76,10 +76,7 @@ func TestImagesMethodsRefuseWhereNoImageJobsRun(t *testing.T) {
 	journal := []Entry{}
 	host := imagesHost(&on, &journal, nil)
 	for method, params := range map[string]string{"images.get": `{}`, "images.log": `{"id":"20261113T093000Z-001","offset":0}`, "images.ensure": reqID(1)} {
-		e := ask(t, host, p, method, params, nil)
-		if e == nil || e.Code != Rule || !strings.Contains(e.Message, "flai serve runs them") {
-			t.Errorf("%s with no image jobs: %v, want a refusal that says flai serve runs them", method, e)
-		}
+		ownRefusalNotServe(t, method+" with no image jobs", ask(t, host, p, method, params, nil), "this flai runs no image jobs: ")
 	}
 }
 

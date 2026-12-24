@@ -184,7 +184,7 @@ func imageLogIn(raw json.RawMessage) (imageLogParams, *channel.Error) {
 
 // noImageJobs refuses an images method asked of a flai that runs no image jobs.
 func noImageJobs() *channel.Error {
-	return &channel.Error{Code: Rule, Message: "this flai runs no image jobs: flai serve runs them, so ask through the dashboard flai serve answers, or run flai image status or flai image ensure in the project on the host"}
+	return &channel.Error{Code: Rule, Message: "this flai runs no image jobs: " + notServe + " and runs them"}
 }
 
 // imagesGet answers images.get: the project's agent images and its image

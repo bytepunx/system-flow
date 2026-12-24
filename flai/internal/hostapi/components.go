@@ -177,10 +177,15 @@ var ErrComponentServersFull = errors.New("components.max_servers reached")
 // nodeRunner runs node for components.list; tests replace it.
 var nodeRunner components.Runner = components.System{}
 
+// notServe says, in a refusal of a flai other than flai serve, that flai
+// serve, which the dashboard connects to, answers the method it refused: no
+// command in a shell takes its place (S-1035, inventory row B29).
+const notServe = "a flai other than flai serve answered, and flai serve, which the dashboard connects to, answers the same method"
+
 // noComponentServers refuses a start or a stop asked of a flai that runs no
 // dev servers.
 func noComponentServers() *channel.Error {
-	return &channel.Error{Code: Rule, Message: "this flai runs no component dev servers: flai serve runs them, so ask through the dashboard flai serve answers, or run flai components serve in a shell on the host"}
+	return &channel.Error{Code: Rule, Message: "this flai runs no component dev servers: " + notServe + " and runs them"}
 }
 
 // componentsParams are what every components method takes: the
