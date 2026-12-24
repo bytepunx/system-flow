@@ -140,3 +140,45 @@ func TestReleasePendingJSONWhenTheRemoteMovesDuringThePush(t *testing.T) {
 		t.Errorf("--json: %+v", result)
 	}
 }
+
+// S-1035 (ADR-0402 § 2, row B14): the refusal of a push the remote moved
+// under keeps its words, the git steps among them (I-0490), and its exit 3,
+// and carries the operator's Publish, in the fatal event and in the --json
+// result.
+func TestReleasePendingWhenTheRemoteMovesCarriesPublishT4492(t *testing.T) {
+	t.Setenv("LOG_FORMAT", "json")
+	for _, jsonOut := range []bool{false, true} {
+		root, remote := pendingProject(t)
+		if _, errOut, code := runIn(t, root, "accept", "S-0001"); code != 0 {
+			t.Fatalf("accept: %s", errOut)
+		}
+		moveRemoteDuringPush(t, root, remote)
+		if !jsonOut {
+			_, errOut, code := runIn(t, root, "release", "--pending")
+			fatal := find(events(t, errOut), "command failed")
+			if code != exitPushDiverged || fatal == nil {
+				t.Fatalf("exit 3 with a fatal event: %d %s", code, errOut)
+			}
+			msg, _ := fatal["err"].(string)
+			for _, s := range []string{"the push was refused because origin/main moved", "git fetch origin", "rebase onto origin/main or merge it", "flai release --pending again, which tags again"} {
+				if !strings.Contains(msg, s) {
+					t.Errorf("the words lack %q: %s", s, msg)
+				}
+			}
+			onlyActionT4492(t, "the remote-moved refusal's fatal event", fatalActionsT4404(t, errOut), "publish.run")
+			continue
+		}
+		out, errOut, code := runIn(t, root, "release", "--pending", "--json")
+		if code != exitPushDiverged {
+			t.Fatalf("--json exits 3: %d %s %s", code, out, errOut)
+		}
+		var result struct {
+			RemoteMoved bool             `json:"remote_moved"`
+			Actions     []map[string]any `json:"actions"`
+		}
+		if err := json.Unmarshal([]byte(out), &result); err != nil || !result.RemoteMoved {
+			t.Fatalf("--json: %v %s", err, out)
+		}
+		onlyActionT4492(t, "the remote-moved --json result", result.Actions, "publish.run")
+	}
+}

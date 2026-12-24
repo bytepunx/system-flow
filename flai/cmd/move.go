@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/guard"
 	"github.com/bytepunx/system-flow/flai/internal/mcpserver"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
@@ -211,15 +212,17 @@ func (a *app) printFollowed(f *workitem.Followed) {
 // moved from the state from, or writes on the one still open (I-0397), and
 // returns it; nil when the move is no send back by hand or this flai runs in
 // a session of the story's own agent, which FLAI_STORY names. The move is
-// made already, so an error says so and how to tell the agent.
+// made already, so an error says so and how to tell the agent, and carries
+// the operator's opening of that thread (ADR-0402 § 2).
 func (a *app) sendBackByHand(repo *workitem.Repo, it *workitem.Item, from, by, reason string) (*threads.Thread, error) {
 	if story := os.Getenv("FLAI_STORY"); story != "" && workitem.CanonicalID(story) == it.ID {
 		return nil, nil
 	}
 	th, ok, err := sendback.ByHand(repo, repo.Flow(), it, from, it.Status, by, reason, a.now())
 	if err != nil {
-		return nil, fmt.Errorf("%s moved to %s, but its send back's thread could not be opened: %w; tell its agent with flai thread new --on %s --by %s %q %q",
-			it.ID, it.Status, err, it.ID, storygit.SentBackAuthor, sendback.ByHandTitle(by, it.ID, from, it.Status), sendback.ByHandText(by, it.ID, from, it.Status, reason))
+		title, text := sendback.ByHandTitle(by, it.ID, from, it.Status), sendback.ByHandText(by, it.ID, from, it.Status, reason)
+		return nil, withActions(fmt.Errorf("%s moved to %s, but its send back's thread could not be opened: %w; tell its agent with flai thread new --on %s --by %s %q %q",
+			it.ID, it.Status, err, it.ID, storygit.SentBackAuthor, title, text), actions.OpenThread(it.ID, title, text))
 	}
 	if !ok {
 		return nil, nil

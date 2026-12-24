@@ -92,3 +92,24 @@ func TestReleasePendingForTheOperatorWithPushOff(t *testing.T) {
 		t.Errorf("the tag reaches the remote: %s", tags)
 	}
 }
+
+// S-1035 (ADR-0402 § 2, row B13): the refusal of a served agent's publish
+// while push is off keeps its words and its exit 4, and carries the
+// operator's Turn on push in the fatal event.
+func TestReleasePendingHeldCarriesTurnOnPushT4492(t *testing.T) {
+	root, _ := servedPublishProject(t)
+	t.Setenv("FLAI_STARTED_BY", "flai-serve")
+	t.Setenv("LOG_FORMAT", "json")
+	_, errOut, code := runIn(t, root, "release", "--pending")
+	fatal := find(events(t, errOut), "command failed")
+	if code != exitReleasePushOff || fatal == nil {
+		t.Fatalf("exit 4 with a fatal event: %d %s", code, errOut)
+	}
+	if msg, _ := fatal["err"].(string); !strings.Contains(msg, "the push host action is off for "+root) || !strings.Contains(msg, "it is the operator's to turn on, with flai serve enable push on the host") {
+		t.Errorf("the words are as they were: %q", msg)
+	}
+	turnOn := onlyActionT4492(t, "the held publish's fatal event", fatalActionsT4404(t, errOut), "settings.action")
+	if params, _ := turnOn["params"].(map[string]any); params["action"] != "push" || params["on"] != true || turnOn["label"] != "Turn on push" {
+		t.Errorf("Turn on push: %v", turnOn)
+	}
+}

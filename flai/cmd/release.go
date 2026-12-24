@@ -10,6 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/guard"
@@ -549,7 +550,8 @@ const exitReleasePushOff = 4
 // and the push host action, the operator's to turn on, is the gate on the
 // remote, as it is for release_publish and the dashboard's Publish. The
 // operator's own shell, with neither set, is not held, and is not asked to
-// read the configuration.
+// read the configuration. The refusal carries the operator's Turn on push
+// (ADR-0402 § 2).
 func (a *app) servedPublishHeld(root string) error {
 	if os.Getenv(guard.StartedByEnv) != guard.StartedByServe && os.Getenv("FLAI_STORY") == "" {
 		return nil
@@ -559,7 +561,8 @@ func (a *app) servedPublishHeld(root string) error {
 		return &exitError{code: exitReleasePushOff, msg: fmt.Sprintf("an agent flai serve started publishes only while the %s host action is on, and whether it is cannot be read: %v", hostapi.ActionPush, err)}
 	}
 	if !on {
-		return &exitError{code: exitReleasePushOff, msg: fmt.Sprintf("the %s host action is off for %s, which publishing by an agent flai serve started needs, so nothing was applied, tagged, or pushed: it is the operator's to turn on, with %s on the host (ADR-0240)", hostapi.ActionPush, root, hostapi.EnableCommand(hostapi.ActionPush))}
+		return withActions(&exitError{code: exitReleasePushOff, msg: fmt.Sprintf("the %s host action is off for %s, which publishing by an agent flai serve started needs, so nothing was applied, tagged, or pushed: it is the operator's to turn on, with %s on the host (ADR-0240)", hostapi.ActionPush, root, hostapi.EnableCommand(hostapi.ActionPush))},
+			actions.TurnOn(hostapi.ActionPush))
 	}
 	return nil
 }
@@ -685,6 +688,9 @@ func (a *app) publishPending(dryRun, requirePending bool) error {
 		// commits it never got (S-0242).
 		if _, err := a.runner.Run(repo.Root, "git", append([]string{"push", "-q", "--atomic", u.Remote}, batch...)...); err != nil {
 			result["push_error"] = firstLine(err.Error())
+			// what stopped the push is put right in a shell (I-0490); the
+			// publish again is the operator's Publish (ADR-0402 § 2)
+			result["actions"] = []actions.Action{actions.Publish()}
 			// Only a push carrying commits can be refused because the
 			// remote's branch moved; tags alone tag what it already has.
 			if u.Commits > 0 {
@@ -695,7 +701,7 @@ func (a *app) publishPending(dryRun, requirePending bool) error {
 			if a.jsonOut {
 				return a.printJSON(result)
 			}
-			return fmt.Errorf("published and committed locally, but the push failed and nothing was forced: %s. Put that right, then run flai release --pending again; what already tagged is not redone", firstLine(err.Error()))
+			return withActions(fmt.Errorf("published and committed locally, but the push failed and nothing was forced: %s. Put that right, then run flai release --pending again; what already tagged is not redone", firstLine(err.Error())), actions.Publish())
 		}
 	}
 	result["pushed"] = true
@@ -731,7 +737,9 @@ func (a *app) publishPending(dryRun, requirePending bool) error {
 // merge will replace as what is published, so they are deleted here; the
 // next flai release --pending tags again. Tags of the batches before it did
 // reach the remote and are kept, which is why the advice is then to merge.
-// Exit 3, as for the remote-moved refusal.
+// Exit 3, as for the remote-moved refusal. The refusal, and the --json
+// result, carry the operator's Publish, for once the git steps, which stay
+// in a shell (I-0490), are taken (ADR-0402 § 2).
 func (a *app) remoteMovedUnderPush(repo *workitem.Repo, remote string, moved *release.BranchLag, sent, unsent [][]string, result map[string]any) error {
 	kept, deleted := []string{}, []string{}
 	for _, batch := range sent {
@@ -743,7 +751,7 @@ func (a *app) remoteMovedUnderPush(repo *workitem.Repo, remote string, moved *re
 				continue
 			}
 			if _, err := a.runner.Run(repo.Root, "git", "tag", "-d", tag); err != nil {
-				return fmt.Errorf("the push was refused because %s moved (at %s), and deleting the release tag %s here failed: %s. Delete it with git tag -d %s, then fetch, rebase onto %s or merge it, verify, and run flai release --pending again", moved.Upstream, short(moved.Head), tag, firstLine(err.Error()), tag, moved.Upstream)
+				return withActions(fmt.Errorf("the push was refused because %s moved (at %s), and deleting the release tag %s here failed: %s. Delete it with git tag -d %s, then fetch, rebase onto %s or merge it, verify, and run flai release --pending again", moved.Upstream, short(moved.Head), tag, firstLine(err.Error()), tag, moved.Upstream), actions.Publish())
 			}
 			deleted = append(deleted, tag)
 		}
@@ -768,7 +776,7 @@ func (a *app) remoteMovedUnderPush(repo *workitem.Repo, remote string, moved *re
 		fmt.Fprintf(&msg, ". Run git fetch %s, then rebase onto %s or merge it", remote, moved.Upstream)
 	}
 	msg.WriteString("; resolve any conflicts, verify, and run flai release --pending again, which tags again")
-	return &exitError{code: exitPushDiverged, msg: msg.String()}
+	return withActions(&exitError{code: exitPushDiverged, msg: msg.String()}, actions.Publish())
 }
 
 func summarizePlans(plans []*release.PendingPlan) string {

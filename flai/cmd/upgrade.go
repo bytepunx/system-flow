@@ -10,6 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/lock"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/prompt"
@@ -363,9 +364,11 @@ func (c versionConflict) String() string {
 }
 
 // refusal is the error of a run that would ask but cannot: it names the
-// command that applies each choice.
+// command that applies each choice, and carries the operator's template
+// upgrade at each (ADR-0402 § 2).
 func (c versionConflict) refusal() error {
-	return &exitError{code: 1, msg: fmt.Sprintf("%s; nothing was changed. Run one of:\n  flai upgrade --ref %s   # the version %s names\n  flai upgrade --ref %s   # the newest release\nor run flai upgrade in a terminal, without --yes, to be asked", c, c.Edited.Ref, manifest.File, c.Newest.Ref)}
+	return withActions(&exitError{code: 1, msg: fmt.Sprintf("%s; nothing was changed. Run one of:\n  flai upgrade --ref %s   # the version %s names\n  flai upgrade --ref %s   # the newest release\nor run flai upgrade in a terminal, without --yes, to be asked", c, c.Edited.Ref, manifest.File, c.Newest.Ref)},
+		actions.StartTemplateUpgradeAt(c.Edited.Ref, nil), actions.StartTemplateUpgradeAt(c.Newest.Ref, nil))
 }
 
 // manifestEdited reports whether system-flow.yaml names another template ref
@@ -378,7 +381,8 @@ func manifestEdited(mf manifest.Template, lk *lock.Template) bool {
 // template (ADR-0103), from the template's remote, the manifest's template
 // fields, and the lock's (nil without a lock). It answers a conflict instead
 // when an edit to the manifest names a release other than the newest, and an
-// error when an edited version has no release tag.
+// error when an edited version has no release tag, which carries the
+// operator's template upgrade at the newest release (ADR-0402 § 2).
 func chooseTarget(rm template.Remote, mf manifest.Template, lk *lock.Template) (upgradeTarget, *versionConflict, error) {
 	newest, ok := rm.Latest()
 	if !ok {
@@ -417,7 +421,8 @@ func chooseTarget(rm template.Remote, mf manifest.Template, lk *lock.Template) (
 		for i, t := range rm.Tags {
 			names[i] = t.Name
 		}
-		return upgradeTarget{}, nil, fmt.Errorf("%s names template.version %s, but the template has no release tag for it; its releases are %s. Set template.version to one of them, or run flai upgrade --ref <tag>: nothing was changed", manifest.File, mf.Version, strings.Join(names, ", "))
+		return upgradeTarget{}, nil, withActions(fmt.Errorf("%s names template.version %s, but the template has no release tag for it; its releases are %s. Set template.version to one of them, or run flai upgrade --ref <tag>: nothing was changed", manifest.File, mf.Version, strings.Join(names, ", ")),
+			actions.StartTemplateUpgradeAt(newest.Name, nil))
 	}
 	return named(tag)
 }

@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/lock"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
@@ -784,5 +785,45 @@ func TestUpgradeRemovesTheRetiredPublishFormula(t *testing.T) {
 	out, _, code = runIn(t, changed, "upgrade", "--template", tpl, "--force", "--dry-run")
 	if code != 0 || !strings.Contains(out, "retain    "+publish+": "+why) || !strings.Contains(out, ": retained, as "+why) {
 		t.Errorf("the retained file is not reported with why: %d\n%s", code, out)
+	}
+}
+
+// S-1035 (ADR-0402 § 2, row B16): the refusal of an upgrade that would ask
+// which version to apply but cannot keeps its words and its exit 1, and
+// carries the operator's template upgrade at each version, in the fatal
+// event; an edited version with no release tag carries the one at the newest.
+func TestUpgradeRefusalsCarryTheTemplateUpgradeT4492(t *testing.T) {
+	t.Setenv("LOG_FORMAT", "json")
+	c := versionConflict{
+		Edited: upgradeTarget{Ref: "v1.0.50", Version: "1.0.50", Reason: reasonManifest},
+		Newest: upgradeTarget{Ref: "v1.0.60", Version: "1.0.60", Reason: reasonNewest},
+	}
+	err := c.refusal()
+	if !strings.Contains(err.Error(), "nothing was changed. Run one of:\n  flai upgrade --ref v1.0.50   # the version system-flow.yaml names\n  flai upgrade --ref v1.0.60   # the newest release\n") {
+		t.Errorf("the words are as they were: %q", err)
+	}
+	want := []actions.Action{actions.StartTemplateUpgradeAt("v1.0.50", nil), actions.StartTemplateUpgradeAt("v1.0.60", nil)}
+	got := errorActions(err)
+	if len(got) != 2 || got[0].Method != "upgrade.start" || got[0].Params["ref"] != "v1.0.50" || got[1].Params["ref"] != "v1.0.60" || got[0].Label == got[1].Label {
+		t.Errorf("the refusal carries %+v, want %+v", got, want)
+	}
+	for _, a := range got {
+		if _, ok := a.Params["vars"]; ok || a.Follow.Kind != actions.FollowTemplateUpgrade {
+			t.Errorf("an upgrade at a ref alone, followed on the Template upgrade page: %+v", a)
+		}
+	}
+	var errOut bytes.Buffer
+	a := &app{errOut: &errOut}
+	if code := a.exitCode(err); code != 1 || len(fatalActionsT4404(t, errOut.String())) != 2 {
+		t.Errorf("exit %d, want 1, with both upgrades in the fatal event:\n%s", code, errOut.String())
+	}
+
+	rm := remoteWith(t, "v1.0.18", "v1.0.60")
+	_, _, err = chooseTarget(rm, manifest.Template{Ref: "main", Version: "1.0.55"}, &lock.Template{Ref: "main", Version: "1.0.18"})
+	if err == nil || !strings.Contains(err.Error(), "no release tag for it; its releases are v1.0.18, v1.0.60. Set template.version to one of them, or run flai upgrade --ref <tag>: nothing was changed") {
+		t.Fatalf("the words are as they were: %v", err)
+	}
+	if got := errorActions(err); len(got) != 1 || got[0].Method != "upgrade.start" || got[0].Params["ref"] != "v1.0.60" {
+		t.Errorf("an edited version with no tag carries %+v, want the upgrade at v1.0.60", got)
 	}
 }

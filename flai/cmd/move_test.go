@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
+	"github.com/bytepunx/system-flow/flai/internal/sendback"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -348,5 +350,38 @@ func TestMoveToReviewWarnsOfAKlusterRecordItCannotRead(t *testing.T) {
 	out, errOut, code := runWithApp(t, &app{cwd: root, runner: moveKlusterGit{head: moveKlusterC2}}, "move", "S-0001", "review", "--json")
 	if want := "S-0001 went to review, but what its kluster namespace shows at its head was not read"; code != 0 || !strings.Contains(out, want) || !strings.Contains(out, `"review"`) {
 		t.Fatalf("the move must go through and warn %q: %d %s\n%s", want, code, errOut, out)
+	}
+}
+
+// S-1035 (ADR-0402 § 2, row B12): the operator's send back whose thread
+// cannot be opened, the threads folder a file here, keeps its words, which
+// tell its agent with flai thread new, and carries the operator's opening of
+// that thread, its title and text as flai would have written them, in the
+// fatal event.
+func TestASendBackWhoseThreadCannotOpenCarriesOpenThreadT4492(t *testing.T) {
+	root := storyInReviewOnTheBaseline(t)
+	t.Setenv("LOG_FORMAT", "json")
+	dir := filepath.Join(root, "wip", threads.Folder)
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dir, []byte("not a folder\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, errOut, code := runIn(t, root, "move", "S-0001", "in-progress", "--reason", "tests missing", "--by", "alex")
+	fatal := find(events(t, errOut), "command failed")
+	if code != 1 || fatal == nil {
+		t.Fatalf("exit 1 with a fatal event: %d %s", code, errOut)
+	}
+	title, text := sendback.ByHandTitle("alex", "S-0001", "review", "in-progress"), sendback.ByHandText("alex", "S-0001", "review", "in-progress", "tests missing")
+	if msg, _ := fatal["err"].(string); !strings.Contains(msg, "S-0001 moved to in-progress, but its send back's thread could not be opened") || !strings.Contains(msg, "tell its agent with flai thread new --on S-0001 --by flai") {
+		t.Errorf("the words are as they were: %q", msg)
+	}
+	acts := fatalActionsT4404(t, errOut)
+	if len(acts) != 1 || acts[0]["method"] != "thread.new" || acts[0]["label"] != "Open the thread on S-0001" {
+		t.Fatalf("the fatal event carries %v, want thread.new alone", acts)
+	}
+	if params, _ := acts[0]["params"].(map[string]any); params["on"] != "S-0001" || params["title"] != title || params["text"] != text {
+		t.Errorf("thread.new's params: %v, want on S-0001, %q, and %q", params, title, text)
 	}
 }

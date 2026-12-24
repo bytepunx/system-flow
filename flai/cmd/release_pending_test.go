@@ -347,3 +347,54 @@ func TestReleasePendingNamesWhatItCannotPlan(t *testing.T) {
 		t.Errorf("publishing warns of what it leaves out: %d %s", code, errOut)
 	}
 }
+
+// onlyActionT4492 is the one action of acts, the actions a fatal event or a
+// printed result carries as objects, checked to name method.
+func onlyActionT4492(t *testing.T, what string, acts []map[string]any, method string) map[string]any {
+	t.Helper()
+	if len(acts) != 1 || acts[0]["method"] != method {
+		t.Fatalf("%s carries %v, want %s alone", what, acts, method)
+	}
+	return acts[0]
+}
+
+// S-1035 (ADR-0402 § 2, row B14): a publish whose push fails keeps its words,
+// which leave putting the push right to a shell (I-0490), and carries the
+// operator's Publish, in the fatal event and in the --json result.
+func TestReleasePendingWhosePushFailsCarriesPublishT4492(t *testing.T) {
+	t.Setenv("LOG_FORMAT", "json")
+	root, remote := pendingProject(t)
+	if _, errOut, code := runIn(t, root, "accept", "S-0001"); code != 0 {
+		t.Fatalf("accept: %s", errOut)
+	}
+	if err := os.WriteFile(filepath.Join(remote, "hooks", "pre-receive"), []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	_, errOut, code := runIn(t, root, "release", "--pending")
+	fatal := find(events(t, errOut), "command failed")
+	if code != 1 || fatal == nil {
+		t.Fatalf("a failed push exits 1 with a fatal event: %d %s", code, errOut)
+	}
+	if msg, _ := fatal["err"].(string); !strings.Contains(msg, "published and committed locally, but the push failed and nothing was forced") || !strings.Contains(msg, "Put that right, then run flai release --pending again") {
+		t.Errorf("the words are as they were: %q", msg)
+	}
+	publish := onlyActionT4492(t, "the failed push's fatal event", fatalActionsT4404(t, errOut), "publish.run")
+	if publish["label"] != "Publish" || publish["confirm"] == "" {
+		t.Errorf("Publish is asked first: %v", publish)
+	}
+
+	out, errOut, code := runIn(t, root, "release", "--pending", "--json")
+	var result struct {
+		Pushed    bool             `json:"pushed"`
+		PushError string           `json:"push_error"`
+		Actions   []map[string]any `json:"actions"`
+	}
+	if err := json.Unmarshal([]byte(out), &result); err != nil {
+		t.Fatalf("--json: %v %d %s %s", err, code, out, errOut)
+	}
+	if result.Pushed || result.PushError == "" {
+		t.Errorf("--json: %+v", result)
+	}
+	onlyActionT4492(t, "the failed push's --json result", result.Actions, "publish.run")
+}
