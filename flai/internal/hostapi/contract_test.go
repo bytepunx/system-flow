@@ -2,6 +2,7 @@ package hostapi
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"reflect"
 	"regexp"
@@ -9,6 +10,9 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 )
 
 // The dashboard lists the methods it asks for (REQUIRED_METHODS in
@@ -93,5 +97,72 @@ func TestTheDashboardReadsTheRoleEntryFlaiAnswers(t *testing.T) {
 	sort.Strings(fields)
 	if !slices.Equal(typed, fields) {
 		t.Errorf("flaiover's RoleState types %v; flai answers %v", typed, fields)
+	}
+}
+
+// ADR-0402 § 1: flai writes no action whose method is not a write the
+// dashboard may call. Each action flai makes names a write the host API
+// registers, its params with a request_id pass that write's own check, and
+// the host action the host API serves with it is the one its spec names.
+func TestEveryActionFlaiMakesNamesAWriteTheDashboardMayCall(t *testing.T) {
+	needs := map[string]string{ // method: the host action it needs, "" for none
+		"accept.resolve": "",
+	}
+	p := withDocs(t)
+	offered := Methods("test", nil)
+	for _, a := range actions.Examples() {
+		sp, ok := writeSpec(a.Method)
+		if !ok {
+			t.Errorf("%s (%q) names no write the host API registers", a.Method, a.Label)
+			continue
+		}
+		if _, ok := offered[a.Method]; !ok {
+			t.Errorf("%s is in a spec table but not among the methods the host API offers", a.Method)
+		}
+		params := maps.Clone(a.Params)
+		if params == nil {
+			params = map[string]any{}
+		}
+		params["request_id"] = "contract-0001"
+		raw, _ := json.Marshal(params)
+		if _, _, e := sp.build(p, raw); e != nil {
+			t.Errorf("%s refuses the params its action gives, %s: %s", a.Method, raw, e.Message)
+		}
+		want, known := needs[a.Method]
+		if !known {
+			t.Errorf("%s has no expected host action in this test: add it to needs", a.Method)
+			continue
+		}
+		if got, _ := writeAction(a.Method); got != want {
+			t.Errorf("%s needs the host action %q, the test expects %q", a.Method, got, want)
+		}
+	}
+}
+
+// writeTables, which an action's method is looked up in, lists exactly the
+// writes writeMethods makes, so that a table added to one is added to the other.
+func TestTheActionLookupSeesEveryWrite(t *testing.T) {
+	listed := map[string]bool{}
+	for _, table := range writeTables(time.Now, systemGit) {
+		for name := range table {
+			listed[name] = true
+		}
+	}
+	made := writeMethods(nil, time.Now, Host{})
+	for name := range made {
+		if !listed[name] {
+			t.Errorf("writeMethods makes %s, which writeTables does not list", name)
+		}
+	}
+	for name := range listed {
+		if _, ok := made[name]; !ok {
+			t.Errorf("writeTables lists %s, which writeMethods does not make", name)
+		}
+	}
+	if _, ok := writeSpec("resolve.status"); ok {
+		t.Error("resolve.status is a read, not a write an action may name")
+	}
+	if _, ok := writeSpec("no.such"); ok {
+		t.Error("a method no table holds is taken for a write")
 	}
 }
