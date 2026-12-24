@@ -259,16 +259,14 @@ func methodsFrom(table map[string]spec, run Runner, now func() time.Time, host H
 			if action != "" && !host.enabled(action, entry.Root) {
 				entry.Action, entry.Outcome = action, "disabled"
 				host.record(entry)
-				refusal := notEnabled(action, which)
+				refusal := notEnabled(host, p.Root, action, which)
 				ended("disabled", refusal.Message)
 				return nil, refusal
 			}
 			if (sp.hostwide || (sp.hostwideOf != nil && sp.hostwideOf(raw))) && !host.enabledEverywhere(sp.action) {
 				entry.Action, entry.Outcome = sp.action, "disabled"
 				host.record(entry)
-				refusal := &channel.Error{Code: Disabled,
-					Message: fmt.Sprintf("this setting is kept for every project on the host, so the host action %q must be enabled for every project. On the host run: %s", sp.action, EnableEverywhere(sp.action)),
-					Data:    map[string]any{"action": sp.action, "enable": EnableEverywhere(sp.action), "hostwide": true}}
+				refusal := notEnabledEverywhere(host, p.Root, sp.action)
 				ended("disabled", refusal.Message)
 				return nil, refusal
 			}

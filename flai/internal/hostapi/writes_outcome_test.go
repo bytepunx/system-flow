@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
+	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
 )
 
 // ADR-0331 §3: Resolve runs flai accept <id> --resolve --by orchestrator
@@ -170,7 +172,7 @@ func TestServedRefusalSetsEachActionsHostActionAndWhetherItIsOn(t *testing.T) {
 func TestRefusalWithKeepsTheRefusalsKeys(t *testing.T) {
 	root := t.TempDir()
 	host := Host{Enabled: func(action, _ string) bool { return action == ActionSettings }}
-	off := notEnabled(ActionChecks, "this project")
+	off := &channel.Error{Code: Disabled, Message: "checks are off", Data: map[string]any{"action": ActionChecks, "enable": EnableCommand(ActionChecks)}}
 	with := refusalWith(off, host, root, actions.TurnOn(ActionChecks))
 	data := with.Data.(map[string]any)
 	acts, _ := data["actions"].([]ServedAction)
@@ -231,5 +233,115 @@ func TestStderrOfKeepsTheTailOnAWholeCharacter(t *testing.T) {
 	got := stderrOf(Ran{Events: []map[string]any{{"msg": "head"}, {"msg": long}}})
 	if len(got) > stderrMax || !utf8.ValidString(got) || !strings.HasSuffix(long, got) {
 		t.Errorf("stderrOf kept %d bytes, valid %v, a tail %v", len(got), utf8.ValidString(got), strings.HasSuffix(long, got))
+	}
+}
+
+// turnOnServed is the one action a refusal of a host action that is off
+// carries, served, or fails t.
+func turnOnServed(t *testing.T, e *channel.Error) ServedAction {
+	t.Helper()
+	data, _ := e.Data.(map[string]any)
+	acts, _ := data["actions"].([]ServedAction)
+	if len(acts) != 1 {
+		t.Fatalf("want one served action: %+v", e)
+	}
+	return acts[0]
+}
+
+// ADR-0402 § 2: a host action that is off is refused with the command that
+// turns it on in a shell, as enable, and the action settings.action that
+// turns it on from the dashboard, served with its host action, settings, and
+// whether that is on; the host-wide refusal carries the same and hostwide.
+func TestTurnOnNotEnabledCarriesTheActionThatTurnsItOn(t *testing.T) {
+	root := t.TempDir()
+	settingsOn := Host{Enabled: func(action, at string) bool { return action == ActionSettings && at == root }}
+	for _, c := range []struct {
+		name     string
+		e        *channel.Error
+		enable   string
+		hostwide bool
+		enabled  bool
+	}{
+		{"this project's, settings on", notEnabled(settingsOn, root, ActionChecks, "this project"), EnableCommand(ActionChecks), false, true},
+		{"this project's, settings off", notEnabled(Host{}, root, ActionChecks, "this project"), EnableCommand(ActionChecks), false, false},
+		{"every project's", notEnabledEverywhere(settingsOn, root, ActionChecks), EnableEverywhere(ActionChecks), true, true},
+	} {
+		data, _ := c.e.Data.(map[string]any)
+		if c.e.Code != Disabled || data["action"] != ActionChecks || data["enable"] != c.enable || (data["hostwide"] == true) != c.hostwide || data["reason"] != nil {
+			t.Errorf("%s: the refusal keeps action and enable: %+v", c.name, c.e)
+			continue
+		}
+		a := turnOnServed(t, c.e)
+		if a.Method != "settings.action" || a.Params["action"] != ActionChecks || a.Params["on"] != true || a.HostAction != ActionSettings || a.Enabled != c.enabled {
+			t.Errorf("%s: served %+v", c.name, a)
+		}
+	}
+}
+
+// ADR-0385: a host action kept to a shell, settings and each of shellOnly,
+// is refused with no action, since no dashboard turns it on, and with the
+// operators guide's reason, word for word, and the guide's section.
+func TestTurnOnShellOnlyRefusalCarriesTheGuidesReason(t *testing.T) {
+	doc, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "operators", "index.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, section, _ := strings.Cut(strings.ReplaceAll(string(doc), "**", ""), "## What you still do in a shell\n")
+	section, _, _ = strings.Cut(section, "\n## ")
+	kept := []string{ActionSettings}
+	for a := range shellOnly {
+		kept = append(kept, a)
+	}
+	if len(shellReasons) != len(kept) {
+		t.Errorf("shellReasons names %d host actions, want settings and shellOnly's %d", len(shellReasons), len(kept)-1)
+	}
+	root := t.TempDir()
+	all := Host{Enabled: func(string, string) bool { return true }}
+	for _, a := range kept {
+		reason := shellReasons[a]
+		if reason == "" || !strings.Contains(section, reason) {
+			t.Errorf("%s: the reason %q is not the guide's under What you still do in a shell", a, reason)
+		}
+		for _, e := range []*channel.Error{notEnabled(all, root, a, "this project"), notEnabledEverywhere(all, root, a)} {
+			data, _ := e.Data.(map[string]any)
+			if _, has := data["actions"]; has || data["reason"] != reason || data["guide"] != shellGuide || data["action"] != a || data["enable"] == nil {
+				t.Errorf("%s: a shell's host action carries the reason and no action: %+v", a, e)
+			}
+		}
+	}
+	if !strings.Contains(string(doc), "## What you still do in a shell") || !strings.HasSuffix(shellGuide, "#what-you-still-do-in-a-shell") {
+		t.Error("the guide's section is the one shellGuide links")
+	}
+}
+
+// turnOnQueueRefusal stands for a refusal's struct data, as
+// *mergequeue.Refusal is, with the actions it names.
+type turnOnQueueRefusal struct {
+	Text    string           `json:"text"`
+	Actions []actions.Action `json:"actions,omitempty"`
+}
+
+// ADR-0402 § 1: struct data that names actions becomes its object, kept key
+// for key, with its actions served; struct data that names none is left as
+// it was, the same value.
+func TestTurnOnServedRefusalServesTheActionsOfStructData(t *testing.T) {
+	root := t.TempDir()
+	host := Host{Enabled: func(action, _ string) bool { return action == ActionMergeQueue }}
+	given := &turnOnQueueRefusal{Text: "held", Actions: []actions.Action{actions.ResumeQueue()}}
+	e := &channel.Error{Code: Refused, Message: "held", Data: given}
+	served := servedRefusal(e, host, root)
+	data, _ := served.Data.(map[string]any)
+	acts, _ := data["actions"].([]ServedAction)
+	if data["text"] != "held" || len(acts) != 1 || acts[0].Method != "queue.hold" || acts[0].HostAction != ActionMergeQueue || !acts[0].Enabled {
+		t.Fatalf("struct data with actions is served: %+v", served)
+	}
+	if e.Data != any(given) {
+		t.Error("the refusal given is not changed")
+	}
+	for _, d := range []any{&mergequeue.Refusal{Text: "held", Reasons: []mergequeue.Reason{{Kind: "held", Text: "the queue is held"}}}, &turnOnQueueRefusal{Text: "held"}, turnOnQueueRefusal{Text: "held"}, "held", []string{"held"}} {
+		plain := &channel.Error{Code: Refused, Message: "held", Data: d}
+		if got := servedRefusal(plain, host, root); got != plain || !reflect.DeepEqual(got.Data, d) {
+			t.Errorf("data %#v with no actions is left as it was: %+v", d, got)
+		}
 	}
 }

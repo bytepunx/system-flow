@@ -35,11 +35,50 @@ func (h Host) record(e Entry) {
 }
 
 // notEnabled refuses a host action the operator has not enabled for which,
-// a project, and says what enables it.
-func notEnabled(action, which string) *channel.Error {
-	return &channel.Error{Code: Disabled,
+// a project, and says what enables it: the command in a shell, as enable,
+// which older dashboards read, and the action that turns it on, served for
+// the project at root (ADR-0402 § 2), or for a host action kept to a shell,
+// the operators guide's reason instead (offerTurnOn).
+func notEnabled(host Host, root, action, which string) *channel.Error {
+	return servedRefusal(&channel.Error{Code: Disabled,
 		Message: fmt.Sprintf("the host action %q is not enabled for %s. On the host, in the project, run: %s", action, which, EnableCommand(action)),
-		Data:    map[string]any{"action": action, "enable": EnableCommand(action)}}
+		Data:    offerTurnOn(action, map[string]any{"action": action, "enable": EnableCommand(action)})}, host, root)
+}
+
+// notEnabledEverywhere refuses a setting kept for every project on the host
+// while the host action is not enabled for every project (S-0105), with what
+// notEnabled carries and hostwide true.
+func notEnabledEverywhere(host Host, root, action string) *channel.Error {
+	return servedRefusal(&channel.Error{Code: Disabled,
+		Message: fmt.Sprintf("this setting is kept for every project on the host, so the host action %q must be enabled for every project. On the host run: %s", action, EnableEverywhere(action)),
+		Data:    offerTurnOn(action, map[string]any{"action": action, "enable": EnableEverywhere(action), "hostwide": true})}, host, root)
+}
+
+// shellGuide is the section of the operators guide that lists each step kept
+// to a shell on the host and why it stays there (ADR-0385).
+const shellGuide = "docs/operators/index.md#what-you-still-do-in-a-shell"
+
+// shellReasons are the host actions no dashboard turns on, settings and
+// shellOnly, each with the guide's reason, word for word, under What you
+// still do in a shell. A test holds them to the guide and to shellOnly.
+var shellReasons = map[string]string{
+	ActionSettings:    "It is your consent, given on the host, for the dashboard to change host actions and the manifest, whose commands run on your machine as you. A dashboard switch to turn it on would make the dashboard token alone worth a shell on the host, and only a shell turns it off, so that a stolen token cannot keep itself in",
+	ActionAutoApprove: "With it on, an agent can change its own settings and hooks unattended",
+	ActionAutoUpgrade: "It replaces the flai binary on your machine without asking",
+	ActionAutoPublish: "Both are kept outside the workflow. The board's Publish is how accepted work reaches the remote",
+}
+
+// offerTurnOn is data, a refusal's for the host action that is off, with
+// what turns it on: the action settings.action with it, unserved, or, for a
+// host action kept to a shell, no action and the guide's reason, as reason,
+// with the guide's section, as guide. data is changed and returned.
+func offerTurnOn(action string, data map[string]any) map[string]any {
+	if reason, shell := shellReasons[action]; shell {
+		data["reason"], data["guide"] = reason, shellGuide
+		return data
+	}
+	data["actions"] = []actions.Action{actions.TurnOn(action)}
+	return data
 }
 
 // publishArgs is publish.run's command line, before --json: flai release
@@ -100,7 +139,7 @@ func (pb Publisher) Publish(ctx context.Context, p channel.Project, method, by, 
 	if !pb.Host.enabled(ActionPush, p.Root) {
 		entry.Outcome, entry.Detail = "disabled", why
 		pb.Host.record(entry)
-		return Written{}, notEnabled(ActionPush, "this project")
+		return Written{}, notEnabled(pb.Host, p.Root, ActionPush, "this project")
 	}
 	done := perf.Track(ctx, perf.Exec("flai", orchestratorPublishArgs))
 	ran, err := run(ctx, Run{Dir: p.Root, Args: withJSON(orchestratorPublishArgs)})
@@ -196,7 +235,7 @@ func (ac Accepter) Accept(ctx context.Context, p channel.Project, method, by, id
 		if !ac.Host.enabled(action, p.Root) {
 			entry.Outcome, entry.Detail = "disabled", "accept "+id
 			ac.Host.record(entry)
-			return Written{}, notEnabled(action, "this project")
+			return Written{}, notEnabled(ac.Host, p.Root, action, "this project")
 		}
 	}
 	done := perf.Track(ctx, perf.Exec("flai", args))
@@ -514,13 +553,22 @@ func serveActions(host Host, root string, acts []actions.Action) []ServedAction 
 
 // servedRefusal is e with the actions its data names, as a command emitted
 // them or as another refusal served them, served for the project at root; e
-// itself when its data is not an object or names no actions. e is not changed.
+// itself when its data is not an object or names no actions. Data that is a
+// struct, such as a *mergequeue.Refusal, whose JSON object names actions
+// becomes that object, kept key for key, as refusalWith makes it; a struct
+// that names none stays as it was. e is not changed.
 func servedRefusal(e *channel.Error, host Host, root string) *channel.Error {
-	if e == nil {
-		return nil
+	if e == nil || e.Data == nil {
+		return e
 	}
 	data, ok := e.Data.(map[string]any)
-	if !ok || data["actions"] == nil {
+	if !ok {
+		raw, err := json.Marshal(e.Data)
+		if err != nil || json.Unmarshal(raw, &data) != nil {
+			return e
+		}
+	}
+	if data["actions"] == nil {
 		return e
 	}
 	served := *e

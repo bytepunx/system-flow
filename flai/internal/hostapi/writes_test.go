@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/config"
@@ -2691,7 +2692,7 @@ func TestTestRunAnswersFlaiTestsResultInAStorysWorktree(t *testing.T) {
 	want := []struct{ outcome, detail string }{
 		{"disabled", ""}, {"done", "passed"}, {"done", "the tier go failed"}, {"done", "passed"},
 		{"failed", said}, {"failed", "open system-flow.yaml: permission denied"}, {"failed", "boom"},
-		{"failed", "flai test answered without its result on standard output; run flai test --json in the checkout on the host to see why"},
+		{"failed", "flai test answered without its result on standard output, and wrote nothing on standard error"},
 	}
 	if len(journal) != len(want) {
 		t.Fatalf("journal: %+v", journal)
@@ -3083,7 +3084,7 @@ func TestVerifyRunAnswersFlaiVerifysReport(t *testing.T) {
 	want := []struct{ outcome, detail string }{
 		{"disabled", ""}, {"done", "S-0001: passed"}, {"done", "S-0001: stopped at narrative"},
 		{"failed", said}, {"failed", "boom"},
-		{"failed", "flai verify answered without its report on standard output; run flai verify <story> --json in the project on the host to see why"},
+		{"failed", "flai verify answered without its report on standard output, and wrote nothing on standard error"},
 	}
 	if len(journal) != len(want) {
 		t.Fatalf("journal: %+v", journal)
@@ -5049,5 +5050,81 @@ func TestBoardLimitTakesTheWorkflowsLimitedColumns(t *testing.T) {
 	args, e := limit("backlog")
 	if e == nil || e.Code != channel.CodeInvalidParams || e.Message != `"backlog" has no WIP limit; only ready, in-progress, testing, acceptance-review do` || len(args) != 0 {
 		t.Errorf("a column the workflow does not limit: %+v %v", e, args)
+	}
+}
+
+// ADR-0402 § 2: the dispatcher's refusal of a host action that is off keeps
+// action and enable and carries the action that turns it on, served; one
+// kept to a shell, settings, carries the guide's reason and no action, for
+// this project's settings and every project's alike.
+func TestTurnOnDispatcherRefusalsCarryWhatTurnsTheActionOn(t *testing.T) {
+	p := withDocs(t)
+	rec := &recorder{ran: Ran{Stdout: []byte(`{"ok":true}`)}}
+	settingsHere := Host{Enabled: func(a, root string) bool { return a == ActionSettings && root == p.Root }}
+	call := func(host Host, method, params string) map[string]any {
+		t.Helper()
+		_, e := writeMethods(rec.run, time.Now, host)[method](context.Background(), p, json.RawMessage(params))
+		if e == nil || e.Code != Disabled {
+			t.Fatalf("%s: want Disabled, got %+v", method, e)
+		}
+		data, _ := e.Data.(map[string]any)
+		return data
+	}
+
+	data := call(settingsHere, "plan.run", `{"id":"E-0001",`+rid+`}`)
+	acts, _ := data["actions"].([]ServedAction)
+	if data["action"] != ActionPlan || data["enable"] != EnableCommand(ActionPlan) || data["reason"] != nil || len(acts) != 1 {
+		t.Fatalf("plan off: %+v", data)
+	}
+	if a := acts[0]; a.Method != "settings.action" || a.Params["action"] != ActionPlan || a.Params["on"] != true || a.HostAction != ActionSettings || !a.Enabled {
+		t.Errorf("plan off is turned on by settings.action, served: %+v", a)
+	}
+
+	data = call(Host{}, "settings.action", `{"action":"push","on":true,`+rid+`}`)
+	if _, has := data["actions"]; has || data["action"] != ActionSettings || data["enable"] != EnableCommand(ActionSettings) || data["reason"] != shellReasons[ActionSettings] || data["guide"] != shellGuide {
+		t.Errorf("settings off carries the guide's reason and no action: %+v", data)
+	}
+
+	data = call(settingsHere, "settings.check", good["settings.check"].params)
+	if _, has := data["actions"]; has || data["hostwide"] != true || data["enable"] != EnableEverywhere(ActionSettings) || data["reason"] != shellReasons[ActionSettings] || data["guide"] != shellGuide {
+		t.Errorf("settings off for every project carries the guide's reason, hostwide, and no action: %+v", data)
+	}
+	if len(rec.runs) != 0 {
+		t.Errorf("a refused write ran %+v", rec.runs)
+	}
+}
+
+// ADR-0402 § 1: a write done in flai serve's process, as the merge queue's
+// are, whose refusal's struct data names actions answers them served, and a
+// repeat of it is answered the same; struct data that names none is answered
+// as it was.
+func TestTurnOnDispatcherServesTheActionsOfAStructRefusal(t *testing.T) {
+	p := withDocs(t)
+	type queueLike struct {
+		Text    string           `json:"text"`
+		Actions []actions.Action `json:"actions,omitempty"`
+	}
+	plain := &queueLike{Text: "not eligible"}
+	refusal := func(d any) spec {
+		return spec{build: func(channel.Project, json.RawMessage) ([]string, string, *channel.Error) { return nil, "", nil },
+			do: func(context.Context, Host, channel.Project, json.RawMessage) (any, *channel.Error) {
+				return nil, &channel.Error{Code: Refused, Message: "no", Data: d}
+			}}
+	}
+	host := Host{Enabled: func(a, _ string) bool { return a == ActionMergeQueue }}
+	m := methodsFrom(map[string]spec{
+		"turnon.with":    refusal(&queueLike{Text: "held", Actions: []actions.Action{actions.ResumeQueue()}}),
+		"turnon.without": refusal(plain),
+	}, nil, time.Now, host)
+	for range 2 {
+		_, e := m["turnon.with"](context.Background(), p, json.RawMessage(`{`+rid+`}`))
+		data, _ := e.Data.(map[string]any)
+		acts, _ := data["actions"].([]ServedAction)
+		if data["text"] != "held" || len(acts) != 1 || acts[0].Method != "queue.hold" || acts[0].HostAction != ActionMergeQueue || !acts[0].Enabled {
+			t.Fatalf("a struct refusal's actions are served: %+v", e)
+		}
+	}
+	if _, e := m["turnon.without"](context.Background(), p, json.RawMessage(`{`+rid+`}`)); e == nil || e.Data != any(plain) {
+		t.Errorf("a struct refusal with no actions is answered as it was: %+v", e)
 	}
 }
