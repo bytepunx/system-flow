@@ -152,6 +152,17 @@ describe('listen (S-0154, ADR-0182)', () => {
 		expect(upgrades).toEqual([{ to: '1.2.0', step: 'finished' }]);
 		stopG();
 
+		// ADR-0402 §5: a write's run record beginning and ending, by its request ID; one without is dropped
+		const runs: string[] = [];
+		const stopH = listen({ run: (id, state) => runs.push(`${id} ${state}`) });
+		socket.emit({ type: 'run', project: 'alpha', request_id: 'r-1', state: 'running' });
+		socket.emit({ type: 'run', request_id: 'r-1', state: 'ended' });
+		socket.emit({ type: 'run', request_id: 'r-2' });
+		socket.emit({ type: 'run', state: 'ended' });
+		socket.emit({ type: 'run', request_id: 7, state: 'ended' });
+		expect(runs).toEqual(['r-1 running', 'r-1 ended', 'r-2 ']);
+		stopH();
+
 		stopA();
 		stopA(); // twice is once
 		expect(socket.closed).toBe(false);

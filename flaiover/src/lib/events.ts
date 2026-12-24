@@ -34,6 +34,9 @@ export type Listener = {
 	/** A story's rebase merge changed, as a template upgrade session does (flai serve's `upgrade`
 	 * with a story, S-1028, ADR-0400). */
 	merge?: (notice: MergeNotice) => void;
+	/** The run record of a write began or ended (flai serve's `run`, ADR-0402 §5): `request_id` is
+	 * the one the write was sent with, and `state` is running or ended. */
+	run?: (request_id: string, state: string) => void;
 };
 
 /** The steps of an assistant turn a tab is told of. */
@@ -124,6 +127,8 @@ function receive(s: Stream, data: unknown) {
 		block?: unknown;
 		status?: unknown;
 		decision?: unknown;
+		request_id?: unknown;
+		state?: unknown;
 	};
 	try {
 		m = JSON.parse(text(data)) ?? {};
@@ -167,6 +172,10 @@ function receive(s: Stream, data: unknown) {
 		const story = text(m.story);
 		if (story) for (const x of [...s.listeners]) x.merge?.({ ...change, story });
 		else for (const x of [...s.listeners]) x.upgrade?.({ ...change, to: text(m.to) });
+	} else if (m.type === 'run') {
+		const id = text(m.request_id);
+		if (!id) return;
+		for (const x of [...s.listeners]) x.run?.(id, text(m.state));
 	}
 }
 
