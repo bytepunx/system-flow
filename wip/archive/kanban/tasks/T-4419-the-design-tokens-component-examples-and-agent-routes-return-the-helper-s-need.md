@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 171
-      output: 18362
-      cache_read: 3456629
-      cache_write: 87709
-      cost: 1.6064
+      input: 153
+      output: 16722
+      cache_read: 3442832
+      cache_write: 91738
+      cost: 1.6223
 ---
 # T-4419 The design tokens, component examples, and agent routes return the helper's need for a newer flai in place of their own words
 

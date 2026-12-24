@@ -3,12 +3,18 @@ id: T-4431
 type: task
 nature: improvement
 title: A host API method sets the reminder channel and a read returns it, behind the host action S-1030 names
-status: backlog
+status: in-progress
 parent: S-1041
 owner: alex
 created: 2026-12-23T03:59:59Z
-updated: 2026-12-23T06:37:11Z
-transitions: []
+updated: 2026-12-24T21:53:44Z
+transitions:
+  - to: ready
+    at: 2026-12-24T21:53:44Z
+    by: agent-S-1041
+  - to: in-progress
+    at: 2026-12-24T21:53:44Z
+    by: agent-S-1041
 stream: S-1041
 tags: [cli]
 touches: [flai/internal/hostapi/notify.go, flai/internal/hostapi/notify_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/settings_test.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/cmd/serve_view.go, flai/cmd/serve_view_test.go]

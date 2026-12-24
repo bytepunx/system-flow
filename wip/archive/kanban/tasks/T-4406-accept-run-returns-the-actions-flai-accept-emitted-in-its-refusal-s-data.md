@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 78
-      output: 9611
-      cache_read: 1845931
-      cache_write: 74353
-      cost: 0.9881
+      input: 119
+      output: 8864
+      cache_read: 1848171
+      cache_write: 76061
+      cost: 1.0063
 ---
 # T-4406 accept.run returns the actions flai accept emitted in its refusal's data
 

@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 337
-      output: 41677
-      cache_read: 8004392
-      cache_write: 322413
-      cost: 4.2846
+      input: 518
+      output: 38435
+      cache_read: 8014108
+      cache_write: 329817
+      cost: 4.3634
 ---
 # T-4404 flai accept's fixable refusals carry Accept again or Upgrade flai in the output accept.run reads
 

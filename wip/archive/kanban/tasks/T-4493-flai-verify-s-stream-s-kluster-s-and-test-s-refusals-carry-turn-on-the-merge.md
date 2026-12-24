@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 314
-      output: 38753
-      cache_read: 7442802
-      cache_write: 299792
-      cost: 3.984
+      input: 481
+      output: 35739
+      cache_read: 7451836
+      cache_write: 306677
+      cost: 4.0572
 ---
 # T-4493 flai verify's, stream's, kluster's, and test's refusals carry Turn on the merge queue, Start the story, Deploy, or Save the schedule in their output
 

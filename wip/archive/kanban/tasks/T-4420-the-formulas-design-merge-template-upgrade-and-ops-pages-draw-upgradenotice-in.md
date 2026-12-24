@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 208
-      output: 22349
-      cache_read: 4207225
-      cache_write: 106755
-      cost: 1.9553
+      input: 186
+      output: 20353
+      cache_read: 4190432
+      cache_write: 111659
+      cost: 1.9746
 ---
 # T-4420 The formulas, design, merge, template upgrade, and Ops pages draw UpgradeNotice in place of upgrade flai on the host
 

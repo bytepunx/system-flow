@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 154
-      output: 18988
-      cache_read: 3646727
-      cache_write: 146888
-      cost: 1.952
+      input: 236
+      output: 17511
+      cache_read: 3651154
+      cache_write: 150262
+      cost: 1.9879
 ---
 # T-4403 A refusal for a host action that is off carries Turn on for it, or the operators guide's reason for a shell-only one
 

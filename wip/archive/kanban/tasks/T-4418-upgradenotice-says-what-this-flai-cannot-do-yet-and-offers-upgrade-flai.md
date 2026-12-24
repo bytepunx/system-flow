@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 193
-      output: 20747
-      cache_read: 3905673
-      cache_write: 99104
-      cost: 1.8151
+      input: 173
+      output: 18894
+      cache_read: 3890084
+      cache_write: 103655
+      cost: 1.833
 ---
 # T-4418 UpgradeNotice says what this flai cannot do yet and offers Upgrade flai, followed to its end, then Reload
 

@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:59:17Z
-updated: 2026-12-24T21:22:52Z
+updated: 2026-12-24T21:50:38Z
 transitions:
   - to: ready
     at: 2026-12-24T16:28:15Z
@@ -17,7 +17,7 @@ transitions:
     by: agent-S-1040
 tags: [cli, dashboard]
 topics: [dashboard, manifest]
-touches: [flai/internal/hostapi/checks_state.go, flai/internal/hostapi/checks_state_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, design/system/flai-cli.md, flai/internal/serve/checks_thread.go, flai/internal/serve/checks_thread_test.go, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flai/cmd/serve_checks.go, docs/operators/index.md, docs/users/flai-reference.md, design/issues/I-0487-upgrading-a-project-s-template-and-migrating-its-files-are-run-only-in-a-shell.md, design/issues/summary.md]
+touches: [flai/internal/hostapi/checks_state.go, flai/internal/hostapi/checks_state_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, design/system/flai-cli.md, flai/internal/serve/checks_thread.go, flai/internal/serve/checks_thread_test.go, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flai/cmd/serve_checks.go, docs/operators/index.md, docs/users/flai-reference.md, design/issues/I-0487-upgrading-a-project-s-template-and-migrating-its-files-are-run-only-in-a-shell.md, design/issues/summary.md, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/action_spec.go, flaiover/src/lib/server/agent.ts]
 after: [S-1031, S-1032]
 agent:
   harness: claude-code
@@ -25,9 +25,27 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1492
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-24
+      ceremony: 1
+      work: 36
+  subagents:
+    - type: general-purpose
+      runs: 1
+      calls: 53
+      cost: 2.3291
+      last: 2026-12-24T21:26:29Z
+  models:
+    - model: claude-opus-5-5
+      input: 184
+      output: 1002
+      cache_read: 14115199
+      cache_write: 448231
+      cost: 5.9899
   strategic:
     - kind: planner
       seconds: 90
@@ -67,7 +85,7 @@ When flai serve finds host-wide checks that belong under another project root, o
 
 ## Acceptance criteria
 
-- [ ] Host API write methods, such as `checks.move` with the target root and `checks.clear`, do what `flai serve checks move --to` and `flai serve checks clear` do (`moveHostWideChecks` and `clearHostWideChecks` in `flai/cmd/serve_checks.go`). They are registered with the host action S-1030 decides, and refused while it is off.
+- [x] Host API write methods, such as `checks.move` with the target root and `checks.clear`, do what `flai serve checks move --to` and `flai serve checks clear` do (`moveHostWideChecks` and `clearHostWideChecks` in `flai/cmd/serve_checks.go`). They are registered with the host action S-1030 decides, and refused while it is off.
 - [ ] The checks thread (`checksThreadText` in `flai/internal/serve/checks_thread.go`) carries the two methods as actions, with the root it proposes. The operator's words name no command.
 - [ ] The settings page (`SettingsPanel.svelte`, with the text `lib/settings.ts` builds) draws **Move the checks** and **Clear the checks** with S-1032's `Actions.svelte` in place of the commands, and shows the outcome.
 - [ ] Tests cover each method, refused and run; the thread's actions; and the page's buttons.

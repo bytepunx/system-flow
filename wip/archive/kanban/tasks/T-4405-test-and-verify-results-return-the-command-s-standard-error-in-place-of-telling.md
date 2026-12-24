@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 42
-      output: 5221
-      cache_read: 1002683
-      cache_write: 40388
-      cost: 0.5367
+      input: 65
+      output: 4815
+      cache_read: 1003900
+      cache_write: 41315
+      cost: 0.5466
 ---
 # T-4405 Test and verify results return the command's standard error in place of telling the operator to run it on the host
 

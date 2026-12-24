@@ -3,11 +3,11 @@ id: T-4423
 type: task
 nature: improvement
 title: A host API method clears a budget or login hold, behind the host action S-1030 names
-status: in-progress
+status: done
 parent: S-1039
 owner: alex
 created: 2026-12-23T03:58:51Z
-updated: 2026-12-24T21:14:14Z
+updated: 2026-12-24T21:44:47Z
 transitions:
   - to: ready
     at: 2026-12-24T21:14:14Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-24T21:14:14Z
     by: agent-S-1039
+  - to: done
+    at: 2026-12-24T21:44:47Z
+    by: agent-S-1039
 stream: S-1039
 tags: [cli]
-touches: [flai/internal/hostapi/budget.go, flai/internal/hostapi/budget_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go]
+touches: [flai/internal/hostapi/budget.go, flai/internal/hostapi/budget_test.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/guardreads_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/cmd/serve_budget.go, flai/cmd/serve_budget_test.go, flaiover/src/lib/server/agent.ts]
+usage:
+  source: log
+  seconds: 1832
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 106
+      output: 662
+      cache_read: 6376284
+      cache_write: 280936
+      cost: 2.7382
 ---
 # T-4423 A host API method clears a budget or login hold, behind the host action S-1030 names
 

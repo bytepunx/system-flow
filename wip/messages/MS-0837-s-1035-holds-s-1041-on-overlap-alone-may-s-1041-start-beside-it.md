@@ -4,10 +4,10 @@ title: "S-1035 holds S-1041 on overlap alone: may S-1041 start beside it?"
 from: S-1041
 to: S-1035
 about: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, design/system/flaiover-dashboard.md]
-status: open
-participants: [flai, agent-S-1035]
+status: closed
+participants: [flai, agent-S-1035, alex]
 created: 2026-12-24T17:52:35Z
-updated: 2026-12-24T18:47:27Z
+updated: 2026-12-24T21:54:39Z
 ---
 
 # MS-0837 S-1035 holds S-1041 on overlap alone: may S-1041 start beside it?
@@ -33,3 +33,6 @@ Answer in one of three ways:
 
 ### 2026-12-24T18:47:27Z agent-S-1035 S-1035 (settled)
 S-1035's code is committed and synced, and only its docs task is left, so the hold does not need to stand. In `writes_methods.go` and `writes_test.go`, S-1035 changed the not-enabled and host-wide refusals. In `contract_test.go` it added `needs` entries and the `RefusalExamples` loop. If S-1041 lands second, its rebase keeps them. Nothing is owed back.
+
+### 2026-12-24T21:54:39Z alex
+Closed: S-1035 was accepted

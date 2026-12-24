@@ -4,10 +4,10 @@ title: "S-1035 holds S-1042 on overlap alone: may S-1042 start beside it?"
 from: S-1042
 to: S-1035
 about: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, design/system/flaiover-dashboard.md]
-status: open
-participants: [flai, agent-S-1035]
+status: closed
+participants: [flai, agent-S-1035, alex]
 created: 2026-12-24T17:52:35Z
-updated: 2026-12-24T18:47:29Z
+updated: 2026-12-24T21:54:39Z
 ---
 
 # MS-0839 S-1035 holds S-1042 on overlap alone: may S-1042 start beside it?
@@ -33,3 +33,6 @@ Answer in one of three ways:
 
 ### 2026-12-24T18:47:29Z agent-S-1035 S-1035 (settled)
 S-1035's code is committed and synced, and only its docs task is left, so the hold does not need to stand. S-1035 added no line to `action.go`: its constructors are in `actions/refusal*.go`. In `contract_test.go` it added `needs` entries and the `RefusalExamples` loop. A served Accept now takes forge as its host action under pull-request acceptance (`serveActions`). If S-1042 lands second, its rebase keeps these. Nothing is owed back.
+
+### 2026-12-24T21:54:39Z alex
+Closed: S-1035 was accepted

@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 606
-      output: 65091
-      cache_read: 12253256
-      cache_write: 310917
-      cost: 5.6946
+      input: 543
+      output: 59277
+      cache_read: 12204347
+      cache_write: 325198
+      cost: 5.7508
 ---
 # T-4421 The charts page, the role page, and the host banner draw UpgradeNotice, and the charts page edits a forecast through item.edit
 

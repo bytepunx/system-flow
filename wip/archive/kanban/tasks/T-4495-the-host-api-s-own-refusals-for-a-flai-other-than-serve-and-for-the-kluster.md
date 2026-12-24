@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 231
-      output: 28522
-      cache_read: 5477875
-      cache_write: 220646
-      cost: 2.9322
+      input: 354
+      output: 26304
+      cache_read: 5484524
+      cache_write: 225713
+      cost: 2.9861
 ---
 # T-4495 The host API's own refusals for a flai other than serve and for the kluster carry Start the cluster or Turn on checks
 

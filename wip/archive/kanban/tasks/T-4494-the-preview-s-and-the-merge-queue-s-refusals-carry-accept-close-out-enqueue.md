@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 395
-      output: 48801
-      cache_read: 9372597
-      cache_write: 377523
-      cost: 5.017
+      input: 606
+      output: 45005
+      cache_read: 9383973
+      cache_write: 386193
+      cost: 5.1092
 ---
 # T-4494 The preview's and the merge queue's refusals carry Accept, Close out, Enqueue, Deploy, Tick, or Resume in the output accept and queue read
 

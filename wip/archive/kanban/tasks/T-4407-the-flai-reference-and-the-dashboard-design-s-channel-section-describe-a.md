@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 263
-      output: 32541
-      cache_read: 6249720
-      cache_write: 251736
-      cost: 3.3453
+      input: 404
+      output: 30010
+      cache_read: 6257306
+      cache_write: 257517
+      cost: 3.4068
 ---
 # T-4407 The flai reference and the dashboard design's channel section describe a refusal's actions and returned output
 
