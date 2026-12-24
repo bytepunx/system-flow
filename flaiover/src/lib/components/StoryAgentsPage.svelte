@@ -17,15 +17,22 @@
 	// the host's, through settings.manifest, which runs flai manifest set; they show the project's
 	// default agent too. A sub-agent's show its role's harness and model with a link to the Agents
 	// settings page that sets them. While the settings host action is off, each says every change
-	// needs it and names the command that turns it on. Its Activity is the log a page at a time; the
-	// caller fetches each page.
+	// needs it, and Refusal that it is turned on only in a shell, with Why and no command (S-1036); a
+	// save flai refuses for a host action is drawn by Refusal, with the actions that resolve it, such
+	// as a Turn on, or Upgrade flai for an older flai's refusal, and once one passes the caller reads
+	// the view again. Its Activity is the log a page at a time; the caller fetches each page.
 	import { onMount, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { agentGate, settingsTiles, type AgentTile } from '$lib/agents';
 	import { api } from '$lib/api';
 	import { follow } from '$lib/events';
 	import { localTime } from '$lib/localtime';
-	import type { SettingsView } from '$lib/settings';
+	import { refusalOf, type Refusal as HostRefusal } from '$lib/refusal';
+	import {
+		ofHostAction,
+		settingsOff as settingsOffRefusal,
+		type SettingsView
+	} from '$lib/settings';
 	import { dollars } from '$lib/usage';
 	import {
 		AGENT_ACTION,
@@ -38,6 +45,7 @@
 	} from '$lib/storyagents';
 	import AgentPage from './AgentPage.svelte';
 	import LogText from './LogText.svelte';
+	import Refusal from './Refusal.svelte';
 
 	let {
 		view,
@@ -127,7 +135,8 @@
 
 	let typed = $state(untrack(() => (limit === null ? '' : String(limit))));
 	let busy = $state(false);
-	let said = $state<{ ok: boolean; text: string; enable?: string } | null>(null);
+	/** What the last save said, and flai's refusal whole when it refused it for a host action. */
+	let said = $state<{ ok: boolean; text: string; refusal?: HostRefusal } | null>(null);
 
 	// the limit read again after a save, or changed elsewhere, shows in the input
 	$effect(() => {
@@ -153,12 +162,13 @@
 				const refused: { field?: string; reason?: string }[] = Array.isArray(body.refused)
 					? body.refused
 					: [];
+				const text = refused.length
+					? `Not saved: ${refused.map((x) => x.reason ?? '').join('; ')}`
+					: (body.error ?? r.statusText);
 				said = {
 					ok: false,
-					text: refused.length
-						? `Not saved: ${refused.map((x) => x.reason ?? '').join('; ')}`
-						: (body.error ?? r.statusText),
-					enable: typeof body.enable === 'string' ? body.enable : undefined
+					text,
+					refusal: refused.length ? undefined : ofHostAction(refusalOf(body, text))
 				};
 				return;
 			}
@@ -317,11 +327,13 @@
 
 {#snippet settingsOff()}
 	{#if !view.settings_action.enabled}
-		<p class="mt-3 text-warn" data-testid="{kind}-settings-off">
-			Every change of these settings from the dashboard needs the settings host action, which is off
-			for this project. On the host, in the project, run
-			<code class="rounded bg-ground px-1 text-ink">{view.settings_action.command}</code>.
-		</p>
+		<div class="mt-3 space-y-1" data-testid="{kind}-settings-off">
+			<p class="text-warn">
+				Every change of these settings from the dashboard needs the settings host action, which is
+				off for this project.
+			</p>
+			<Refusal refusal={settingsOffRefusal('', view.settings_action.command)} />
+		</div>
 	{/if}
 {/snippet}
 
@@ -399,17 +411,25 @@
 					</span>
 				{/if}
 			</form>
-			{#if said}
+			{#if said?.refusal}
+				<div class="mt-1" data-testid="{kind}-auto-restarts-said">
+					<Refusal
+						refusal={said.refusal}
+						settings={settingsOn}
+						onEnded={(_, end) => {
+							if (end.state !== 'passed') return;
+							said = null;
+							onsaved?.();
+						}}
+					/>
+				</div>
+			{:else if said}
 				<p
 					class="mt-1 text-xs {said.ok ? 'text-good' : 'text-danger'}"
 					role={said.ok ? 'status' : 'alert'}
 					data-testid="{kind}-auto-restarts-said"
 				>
 					{said.text}
-					{#if said.enable}
-						On the host, in the project, run
-						<code class="rounded bg-surface px-1">{said.enable}</code>.
-					{/if}
 				</p>
 			{/if}
 		{/if}

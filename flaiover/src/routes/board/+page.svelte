@@ -28,6 +28,7 @@
 	} from '$lib/lanes';
 	import AcceptConfirm from '$lib/components/AcceptConfirm.svelte';
 	import AcceptFindings, { findingsOf, type Finding } from '$lib/components/AcceptFindings.svelte';
+	import { refusalOf, type Refusal } from '$lib/refusal';
 	import CancelConfirm from '$lib/components/CancelConfirm.svelte';
 	import BoardCard, {
 		type CardCloseOut,
@@ -111,12 +112,14 @@
 	const kindOf = (lane: string) => laneOf(flow, lane)?.kind;
 	// story, on a refused move, is the item's whose branch the files the refusal names are fixed on;
 	// findings, on a move to done refused for lint the fix left, are listed in place of the text, each
-	// file opened on its own checkout (S-0465), and saved holds the key of each file saved since.
+	// file opened on its own checkout (S-0465), and saved holds the key of each file saved since;
+	// refusal, flai's refusal, whose actions, Accept again among them, are drawn under them (S-1036).
 	let notice = $state<{
 		kind: 'error' | 'warn' | 'ok';
 		text: string;
 		story?: string;
 		findings?: Finding[];
+		refusal?: Refusal;
 	} | null>(null);
 	let saved = $state<string[]>([]);
 	let dragging = $state<string | null>(null);
@@ -643,7 +646,8 @@
 				kind: 'error',
 				text: body.error ?? r.statusText,
 				story: id.startsWith('S-') ? id : undefined,
-				findings: findingsOf(body)
+				findings: findingsOf(body),
+				refusal: refusalOf(body, r.statusText)
 			};
 		else if (body.warnings?.length)
 			notice = { kind: 'warn', text: `${id} → ${to}. ${body.warnings.join(' ')}` };
@@ -784,7 +788,14 @@
 </BoardControls>
 {#if notice?.story && notice.findings?.length}
 	<div class="mb-3">
-		<AcceptFindings id={notice.story} findings={notice.findings} {saved} onsaved={fileSaved} />
+		<AcceptFindings
+			id={notice.story}
+			findings={notice.findings}
+			{saved}
+			onsaved={fileSaved}
+			refusal={notice.refusal}
+			onEnded={() => load()}
+		/>
 	</div>
 {:else if notice}
 	<DismissibleNotice

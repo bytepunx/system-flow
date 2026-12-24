@@ -1,6 +1,10 @@
 import { repo, RepoError } from '$lib/server/repo';
 import type { RequestHandler } from './$types';
 
+/** What a lost connection adds to its message: the acceptance may be done; the page offers Reload. */
+const LOST =
+	'. The acceptance may have completed on the host: reload to see whether it did before accepting again.';
+
 /**
  * POST: accept the item as the designer (flai's accept.run on the host, S-0075) and stream what
  * happens as newline-delimited JSON (S-0041): { event: "progress", step, msg } for each step flai
@@ -12,11 +16,29 @@ import type { RequestHandler } from './$types';
  * uncommitted files are flai's to commit or leave (ADR-0248): the body carries no choice about
  * them, and an include_uncommitted or keep_removals an older page sends is ignored. The steps
  * arrive as progress notifications over the channel while the acceptance runs. The HTTP status is
- * 200 once the stream starts; the last line says how it ended. When the connection to flai is lost
- * on the way the acceptance may still have completed on the host, and the error says how to find
- * out.
+ * 200 once the stream starts; the last line says how it ended. A refusal's data carries the actions
+ * that resolve it (S-1036, ADR-0402), flai's Accept of this item among them labelled Accept again,
+ * as the page draws it. When the connection to flai is lost on the way the acceptance may still
+ * have completed on the host: the error says so, naming no command, and carries reload: true, for
+ * the page to offer a Reload.
  */
 type Step = { level?: string; msg?: string; step?: string; detail?: string };
+
+/**
+ * data with each action that accepts the item, flai's accept.run for id, labelled Accept again: in a
+ * refused acceptance it is the acceptance tried again (design inventory B1, B7). The rest as flai
+ * sent it.
+ */
+function againOf(data: Record<string, unknown>, id: string): Record<string, unknown> {
+	if (!Array.isArray(data.actions)) return data;
+	const actions = data.actions.map((a: unknown) => {
+		const x = a as { method?: unknown; params?: { id?: unknown } | null } | null;
+		return x?.method === 'accept.run' && x.params?.id === id
+			? { ...(a as object), label: 'Accept again' }
+			: a;
+	});
+	return { ...data, actions };
+}
 
 export const POST: RequestHandler = async ({ params }) => {
 	const encoder = new TextEncoder();
@@ -47,12 +69,9 @@ export const POST: RequestHandler = async ({ params }) => {
 				send({
 					event: 'error',
 					status,
-					error:
-						(e instanceof Error ? e.message : String(e)) +
-						(lost
-							? '. The acceptance may have completed on the host: reload the board, or run flai board there, before trying again.'
-							: ''),
-					...(data ? { data } : {})
+					error: (e instanceof Error ? e.message : String(e)) + (lost ? LOST : ''),
+					...(data ? { data: againOf(data, params.id) } : {}),
+					...(lost ? { reload: true } : {})
 				});
 			}
 			controller.close();

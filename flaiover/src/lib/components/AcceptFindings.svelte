@@ -40,15 +40,23 @@
 <script lang="ts">
 	// The findings of an acceptance refused for lint the fix left (S-0378): each file and line opens
 	// the editor on the finding's own checkout, the story's branch or the main checkout, and is
-	// marked saved once saved (S-0465).
+	// marked saved once saved (S-0465). Under them, Refusal draws what resolves the refusal (S-1036,
+	// ADR-0402): its actions, Accept again among them, or Upgrade flai for an older flai's refusal of
+	// a host action; never a command. Its message is not repeated: the findings say it.
+	import type { Action, RunEnd } from '$lib/actions';
 	import { openEditor } from '$lib/editor.svelte';
+	import { refusalCase, type Refusal as HostRefusal } from '$lib/refusal';
+	import { SHELL_ONLY } from './Actions.svelte';
+	import Refusal from './Refusal.svelte';
 
 	let {
 		id,
 		status,
 		findings,
 		saved = [],
-		onsaved
+		onsaved,
+		refusal,
+		onEnded
 	}: {
 		id: string;
 		status?: string;
@@ -57,7 +65,28 @@
 		saved?: string[];
 		/** Called with a file's fileKey once flai has saved it. */
 		onsaved?: (key: string) => void;
+		/** flai's refusal of the acceptance, read with refusalOf, whose actions are drawn. */
+		refusal?: HostRefusal;
+		/** Told each of the refusal's actions' outcome once its run ends, as Refusal tells it. */
+		onEnded?: (action: Action, end: RunEnd) => void;
 	} = $props();
+
+	/**
+	 * The refusal without its message, when it has something to draw beside the findings, with flai's
+	 * Accept of this item labelled Accept again: here it is the acceptance tried again, whether the
+	 * refusal came from the accept route or from a move to done on the board or the item's page.
+	 */
+	const resolves = $derived(
+		refusal && refusalCase(refusal, SHELL_ONLY) !== 'plain'
+			? {
+					...refusal,
+					message: '',
+					actions: refusal.actions.map((a) =>
+						a.method === 'accept.run' && a.params?.id === id ? { ...a, label: 'Accept again' } : a
+					)
+				}
+			: null
+	);
 
 	function openFinding(f: Finding) {
 		const key = fileKey(f);
@@ -97,3 +126,8 @@
 		{/each}
 	</ul>
 </div>
+{#if resolves}
+	<div class="mt-2" data-testid="accept-findings-resolve">
+		<Refusal refusal={resolves} {onEnded} />
+	</div>
+{/if}

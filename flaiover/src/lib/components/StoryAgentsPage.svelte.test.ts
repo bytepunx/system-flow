@@ -11,8 +11,12 @@
 // S-0963: each is on only while its tile on the Agents page is, read from GET /api/settings on
 // arrival and when system-flow.yaml changes: Off while its block is turned off there, a sub-agent's
 // while the story agent's is too, saying which, with a link to the tile that turns it on.
+// S-1036: a save refused for a host action draws Refusal, its Turn on a button or Upgrade flai for an
+// older flai's refusal, and the settings host action off says it is turned on only in a shell; none
+// shows a command.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
+import type { Action, RunState } from '$lib/actions';
 import type { AgentUse } from '$lib/settings';
 import type { StoryAgentRun, StoryAgentView, SubAgentStory, SubAgentView } from '$lib/storyagents';
 
@@ -31,6 +35,16 @@ vi.mock('$app/state', () => ({
 	}
 }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+// a test that gives run an implementation runs it; the others run the real one
+const run = vi.fn();
+vi.mock('$lib/actions', async (actual) => {
+	const real = await actual<typeof import('$lib/actions')>();
+	return {
+		...real,
+		run: (...args: Parameters<typeof real.run>) =>
+			run.getMockImplementation() ? run(...args) : real.run(...args)
+	};
+});
 const events = vi.hoisted(() => ({ followed: [] as { kinds: string[]; f: () => void }[] }));
 vi.mock('$lib/events', () => ({
 	follow: (kinds: string[], f: () => void) => {
@@ -49,6 +63,17 @@ const settle = async () => {
 const one = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const all = (id: string) => [...document.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)];
 const text = (el: Element | null) => el!.textContent!.replace(/\s+/g, ' ').trim();
+const labels = () => all('action-button').map((b) => b.textContent!.trim());
+/** That an element says settings is turned on only in a shell, with Why, and names no command. */
+function shellOnly(el: Element) {
+	const line = el.querySelector('[data-testid="refusal-shell-only"]');
+	expect(line, 'the shell-only line').not.toBeNull();
+	expect(text(line)).toContain(
+		'The settings host action is turned on only in a shell on the host.'
+	);
+	expect(line!.querySelector('[data-testid="refusal-why"]')).not.toBeNull();
+	expect(el.textContent).not.toContain('flai serve enable');
+}
 const tabs = (kind: string) =>
 	[...one(`${kind}-tabs-list`)!.querySelectorAll('[role="tab"]')].map((t) => t.textContent);
 
@@ -165,6 +190,7 @@ describe('the story agents’ pages (S-0950)', () => {
 		saveAnswer = { status: 200, body: { commit: 'abc1234def' } };
 		agents = ALL_ON;
 		api.mockReset();
+		run.mockReset();
 		events.followed.length = 0;
 		document.body.innerHTML = '';
 	});
@@ -191,6 +217,13 @@ describe('the story agents’ pages (S-0950)', () => {
 				const { status, body } = saveAnswer;
 				return { ok: status < 400, status, statusText: '', json: async () => body };
 			}
+			if (url === '/api/host')
+				return {
+					ok: true,
+					status: 200,
+					statusText: '',
+					json: async () => ({ host_enabled: true })
+				};
 			return {
 				ok: true,
 				status: 200,
@@ -444,20 +477,75 @@ describe('the story agents’ pages (S-0950)', () => {
 			expect(saved).toBe(0);
 		});
 
-		it('says why flai refused, with the command that turns the action on', async () => {
+		it('says why flai refused for settings, turned on only in a shell, with no command', async () => {
 			saveAnswer = {
 				status: 403,
-				body: { error: 'the settings host action is off', enable: 'flai serve enable settings' }
+				body: {
+					error:
+						'the settings host action is off. On the host, in the project, run: flai serve enable settings',
+					enable: 'flai serve enable settings'
+				}
 			};
 			await show(storyAgent(), 'settings');
 			one('story-agent-auto-restarts-save')!.click();
 			await settle();
 			const said = one('story-agent-auto-restarts-said')!;
-			expect(said.getAttribute('role')).toBe('alert');
-			expect(text(said)).toBe(
-				'the settings host action is off On the host, in the project, run flai serve enable settings.'
+			expect(said.querySelector('[role="alert"]')).not.toBeNull();
+			expect(text(said.querySelector('[data-testid="refusal-message"]'))).toBe(
+				'the settings host action is off.'
 			);
+			shellOnly(said);
+			expect(labels()).toEqual([]);
 			expect(saved).toBe(0);
+		});
+
+		describe('a save refused for a host action (S-1036)', () => {
+			const OFF =
+				'the host action "orchestrate" is not enabled for this project. On the host, in the project, run: flai serve enable orchestrate';
+			const turnOn: Action = {
+				method: 'settings.action',
+				params: { action: 'orchestrate', on: true },
+				label: 'Turn on orchestrate',
+				follow: { kind: 'answer' },
+				host_action: 'settings',
+				enabled: true
+			};
+
+			it('draws its Turn on as a button, and asks the view again once it passes', async () => {
+				run.mockImplementation((_a: Action, f: (s: RunState) => void) => {
+					f({ state: 'passed', detail: 'turned on' });
+					return () => {};
+				});
+				saveAnswer = {
+					status: 403,
+					body: { error: OFF, action: 'orchestrate', actions: [turnOn] }
+				};
+				await show(storyAgent(), 'settings');
+				one('story-agent-auto-restarts-save')!.click();
+				await settle();
+				const said = one('story-agent-auto-restarts-said')!;
+				expect(text(said.querySelector('[data-testid="refusal-message"]'))).toBe(
+					'the host action "orchestrate" is not enabled for this project.'
+				);
+				expect(labels()).toEqual(['Turn on orchestrate']);
+				expect(document.body.textContent).not.toContain('flai serve enable');
+				one('action-button')!.click();
+				await settle();
+				expect(run).toHaveBeenCalledTimes(1);
+				expect(saved).toBe(1);
+				expect(one('story-agent-auto-restarts-said')).toBeNull();
+			});
+
+			it("offers Upgrade flai for an older flai's refusal with only the command", async () => {
+				saveAnswer = { status: 403, body: { error: OFF, enable: 'flai serve enable orchestrate' } };
+				await show(storyAgent(), 'settings');
+				one('story-agent-auto-restarts-save')!.click();
+				await settle();
+				const said = one('story-agent-auto-restarts-said')!;
+				expect(said.querySelector('[data-testid="refusal-upgrade"]')).not.toBeNull();
+				expect(labels()).toEqual(['Upgrade flai']);
+				expect(document.body.textContent).not.toContain('flai serve enable');
+			});
 		});
 
 		it('says each reason flai refused the value for', async () => {
@@ -480,14 +568,15 @@ describe('the story agents’ pages (S-0950)', () => {
 			expect(text(one('story-agent-agent-none'))).toContain('system-flow.yaml names none');
 		});
 
-		it('says every change needs the settings host action while it is off, naming the command', async () => {
+		it('says every change needs the settings host action while it is off, turned on only in a shell', async () => {
 			await show(
 				storyAgent({ settings_action: { enabled: false, command: 'flai serve enable settings' } }),
 				'settings'
 			);
 			const off = text(one('story-agent-settings-off'));
 			expect(off).toContain('needs the settings host action, which is off');
-			expect(off).toContain('flai serve enable settings');
+			shellOnly(one('story-agent-settings-off')!);
+			expect(labels()).toEqual([]);
 			for (const id of ['input', 'save', 'unset'])
 				expect((one(`story-agent-auto-restarts-${id}`) as HTMLButtonElement).disabled).toBe(true);
 			one('story-agent-auto-restarts-unset')!.click();
@@ -620,14 +709,15 @@ describe('the story agents’ pages (S-0950)', () => {
 			expect(text(one(`${name}-model`))).toBe('haiku');
 		});
 
-		it('names the command while the settings host action is off', async () => {
+		it('says settings is turned on only in a shell while it is off, naming no command', async () => {
 			await show(
 				subAgent(name, {
 					settings_action: { enabled: false, command: 'flai serve enable settings' }
 				}),
 				'settings'
 			);
-			expect(text(one(`${name}-settings-off`))).toContain('flai serve enable settings');
+			expect(text(one(`${name}-settings-off`))).toContain('needs the settings host action');
+			shellOnly(one(`${name}-settings-off`)!);
 		});
 
 		it('says it has logged nothing', async () => {

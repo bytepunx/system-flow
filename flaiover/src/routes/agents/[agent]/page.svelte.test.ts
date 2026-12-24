@@ -152,7 +152,10 @@ describe('the story agents’ pages (S-0950)', () => {
 		backend({ explorer: explorer() });
 		await show('explorer', '?tab=settings');
 		expect(reads('explorer')).toEqual(['/api/agents/explorer?page=1&size=20']);
-		expect(q('explorer-settings-off')!.textContent).toContain('flai serve enable settings');
+		const off = q('explorer-settings-off')!;
+		expect(off.textContent).toContain('needs the settings host action');
+		expect(off.querySelector('[data-testid="refusal-shell-only"]')).not.toBeNull();
+		expect(off.textContent).not.toContain('flai serve enable');
 	});
 
 	it('asks the first page at the size kept for the session, and the next at the same size', async () => {

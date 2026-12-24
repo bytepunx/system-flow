@@ -165,8 +165,7 @@ describe('SettingsPanel (S-0105)', () => {
 			expect(labels()).toEqual([]);
 			const gate = q('gate');
 			expect(gate, 'a gate on the page').not.toBeNull();
-			// the Agents page's gate is AgentsPanel's own, which S-1036's next task changes
-			if (slug !== 'agents') shellOnly(gate!);
+			shellOnly(gate!);
 		});
 
 		it('says what is changed here and what needs settings on everywhere, while it is on here', async () => {

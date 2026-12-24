@@ -64,9 +64,15 @@
 	import type { Component, ComponentsCatalogue } from '$lib/server/repo';
 	import { debounced, listen, type MergeNotice } from '$lib/events';
 	import { mergeOpen, openBlocks, type MergeView, type RebaseStatus } from '$lib/merge';
-	import { actionsOf, type Action } from '$lib/actions';
-	import Actions from './Actions.svelte';
+	import { actionsOf, type Action, type RunEnd } from '$lib/actions';
+	import Actions, { SHELL_ONLY } from './Actions.svelte';
 	import ActionButton from './ActionButton.svelte';
+	import Refusal from './Refusal.svelte';
+	import {
+		refusalCase,
+		refusalOf as hostRefusalOf,
+		type Refusal as HostRefusal
+	} from '$lib/refusal';
 	import HostActionNotice from './HostActionNotice.svelte';
 	import { onMount, tick } from 'svelte';
 
@@ -178,6 +184,17 @@
 	// verifier passed (ADR-0093). An older flai sends neither.
 	let result = $state<{ tags?: string[]; by?: string; verified?: string } | null>(null);
 	let failure = $state<string | null>(null);
+	// flai's refusal of the last acceptance (S-1036, ADR-0402), read with hostRefusalOf: what resolves it,
+	// Accept again, Upgrade flai, or a Turn on, drawn by Refusal; and, for a connection lost on the
+	// way, reload, for a Reload in place of a command. Drawn only while failure is its text.
+	let refused = $state<{ text: string; refusal: HostRefusal; reload: boolean } | null>(null);
+	const acceptRefused = $derived(refused && refused.text === failure ? refused : null);
+	// The refusal without its message, which the failure shows, when it has something to draw.
+	const resolvesRefusal = $derived(
+		acceptRefused && refusalCase(acceptRefused.refusal, SHELL_ONLY) !== 'plain'
+			? { ...acceptRefused.refusal, message: '' }
+			: null
+	);
 	// A refusal for lint the fix left (S-0378): each finding, and the files saved in the editor since,
 	// by AcceptFindings' key. Accept is on again once each file the editor can open has been saved.
 	let findings = $state<Finding[]>([]);
@@ -1140,7 +1157,10 @@
 					// a rebase that stopped sent the story back to its agent (ADR-0248)
 					sentBack = sentBackOf(l.data, String(l.error));
 					if (sentBack) return;
-					failure = String(l.error);
+					const data = l.data && typeof l.data === 'object' ? l.data : {};
+					const refusal = hostRefusalOf({ ...data, error: String(l.error) }, String(l.error));
+					failure = refusal.message || String(l.error);
+					refused = { text: failure, refusal, reload: l.reload === true };
 					findings = findingsOf(l.data);
 				}
 			});
@@ -1204,6 +1224,11 @@
 		} finally {
 			resolving = false;
 		}
+	}
+
+	/** A refused acceptance's action ended: once one passes, as Accept again does, the story is read again. */
+	function refusalEnded(_: Action, end: RunEnd) {
+		if (end.state === 'passed') void load(id);
 	}
 
 	async function sendBack() {
@@ -2170,15 +2195,36 @@
 					{/if}
 				</div>
 			{:else if failure && findings.length}
-				<AcceptFindings id={item.id} status={item.status} {findings} {saved} onsaved={fileSaved} />
+				<AcceptFindings
+					id={item.id}
+					status={item.status}
+					{findings}
+					{saved}
+					onsaved={fileSaved}
+					refusal={acceptRefused?.refusal}
+					onEnded={refusalEnded}
+				/>
 			{:else if failure}
 				<div class="mt-3 rounded border border-danger bg-danger-soft p-2 text-danger" role="alert">
 					<p class="font-medium">
 						Not {approving ? 'approved' : 'accepted'}. {item.id} is {item.status}. flai said:
 					</p>
 					<pre class="mt-1 font-mono text-xs whitespace-pre-wrap">{@render linked(refusal)}</pre>
+					{#if acceptRefused?.reload}
+						<button
+							type="button"
+							class="mt-2 rounded border border-line-strong bg-surface px-2 py-0.5 text-ink"
+							data-testid="accept-reload"
+							onclick={() => void load(id)}>Reload</button
+						>
+					{/if}
 					{#if resolveAt === 'failure'}{@render resolveOffer(item.id)}{/if}
 				</div>
+				{#if resolvesRefusal}
+					<div class="mt-2" data-testid="accept-refusal">
+						<Refusal refusal={resolvesRefusal} onEnded={refusalEnded} />
+					</div>
+				{/if}
 			{/if}
 
 			{#if writable && inReview && !result}

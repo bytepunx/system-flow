@@ -188,7 +188,8 @@ describe('acceptance and diff endpoints over the channel', () => {
 		expect(out).toEqual([{ event: 'error', status: 422, error: `rule: ${reason}`, data }]);
 	});
 
-	it('says the acceptance may have completed when the connection is lost on the way', async () => {
+	// S-1036: the page offers a Reload in place of the command that shows the board.
+	it('says the acceptance may have completed when the connection is lost on the way, for a Reload', async () => {
 		script = {
 			progress: [{ level: 'INFO', msg: 'acceptance step', step: 'merged', detail: 'merged' }],
 			error: new AgentError(502, 'the host flai went away before it answered')
@@ -197,7 +198,67 @@ describe('acceptance and diff endpoints over the channel', () => {
 		expect(out.map((l) => l.event)).toEqual(['progress', 'error']);
 		expect(out[1].status).toBe(502);
 		expect(out[1].error).toContain('may have completed on the host');
-		expect(out[1].error).toContain('flai board');
+		expect(out[1].error).toContain('reload to see whether it did');
+		expect(out[1].error).not.toContain('flai board');
+		expect(out[1].reload).toBe(true);
+	});
+
+	it('carries no reload for a refusal', async () => {
+		script = { error: new AgentError(502, 'refused: no', -32010, { id: 'S-0041' }) };
+		const out = await lines(await post('S-0041', {}));
+		expect(out[0]).not.toHaveProperty('reload');
+	});
+
+	// S-1036, ADR-0402: a refusal's actions reach the page, flai's Accept of the item as Accept again.
+	describe("a refusal's actions (S-1036)", () => {
+		const accept = (id: string) => ({
+			method: 'accept.run',
+			params: { id },
+			label: 'Accept',
+			follow: { kind: 'run' },
+			confirm: `Accept ${id}? Its work merges into main and the story is archived.`,
+			host_action: '',
+			enabled: true
+		});
+
+		it("labels flai's Accept of the item Accept again, and passes the rest as flai sent them", async () => {
+			const reason = "S-0041's close-out has not passed at its branch's head";
+			const upgrade = {
+				method: 'host.upgrade',
+				params: { version: '1.9.0' },
+				label: 'Upgrade flai',
+				follow: { kind: 'upgrade' },
+				host_action: 'host',
+				enabled: true
+			};
+			script = {
+				error: new AgentError(502, `rule: ${reason}`, -32010, {
+					id: 'S-0041',
+					reason,
+					actions: [accept('S-0041'), accept('S-0042'), upgrade]
+				})
+			};
+			const out = await lines(await post('S-0041', {}));
+			expect(out).toEqual([
+				{
+					event: 'error',
+					status: 422,
+					error: `rule: ${reason}`,
+					data: {
+						id: 'S-0041',
+						reason,
+						actions: [{ ...accept('S-0041'), label: 'Accept again' }, accept('S-0042'), upgrade]
+					}
+				}
+			]);
+		});
+
+		it("passes an older flai's refusal, with only the command, as it is", async () => {
+			const data = { action: 'pull-request', enable: 'flai serve enable pull-request' };
+			script = { error: new AgentError(502, 'refused: off', -32010, data) };
+			const out = await lines(await post('S-0041', {}));
+			expect(out[0].data).toEqual(data);
+		});
 	});
 
 	it('passes the branch diff through', async () => {

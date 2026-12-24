@@ -1,8 +1,12 @@
 // S-0949: the Agents settings page: a tile per agent, its menu that turns it on or off, and the
 // chosen agent's pane, saved through flai with each refusal beside its field.
+// S-1036: a change refused for a host action draws Refusal, its Turn on a button or Upgrade flai for
+// an older flai's refusal, and the settings host action off says it is turned on only in a shell;
+// none shows a command.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import AgentsPanel from './AgentsPanel.svelte';
+import type { Action, RunState } from '$lib/actions';
 import type { AgentUse, SettingsView, StrategicSetting } from '$lib/settings';
 import { PRESS_MS } from '../../routes/board/longpress';
 
@@ -10,7 +14,12 @@ const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
 vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string> = {}) =>
-		route.replace(/\[(\w+)\]/g, (_, k: string) => params[k])
+		route.replace(/\[(\.\.\.)?(\w+)\]/g, (_, __, k: string) => params[k] ?? '')
+}));
+const run = vi.fn();
+vi.mock('$lib/actions', async (actual) => ({
+	...(await actual<typeof import('$lib/actions')>()),
+	run: (...args: unknown[]) => run(...args)
 }));
 
 const DEFAULT = 'Claude Code (Default)';
@@ -24,6 +33,8 @@ const q = <T extends HTMLElement = HTMLElement>(id: string) =>
 const tile = (name: string) => q<HTMLAnchorElement>(`agent-tile-${name}`)!;
 const within = (el: Element, id: string) =>
 	el.querySelector(`[data-testid="${id}"]`)?.textContent?.trim();
+const labels = () =>
+	[...document.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent!.trim());
 const answer = (status: number, body: unknown) => ({
 	ok: status < 400,
 	status,
@@ -135,7 +146,8 @@ type Sent = { kind: string } & Record<string, unknown>;
 /** Answers each change as flai would, or as answers says for its kind; returns what was sent. */
 function backend(answers: Record<string, [number, unknown]> = {}) {
 	const sent: Sent[] = [];
-	api.mockImplementation(async (_url: string, init?: { body?: string }) => {
+	api.mockImplementation(async (url: string, init?: { body?: string }) => {
+		if (url === '/api/host') return answer(200, { host_enabled: true });
 		const body = JSON.parse(init!.body!) as Sent;
 		sent.push(body);
 		const [status, res] = answers[body.kind] ?? [200, { commit: 'abcdef1234' }];
@@ -180,6 +192,7 @@ describe('AgentsPanel (S-0949)', () => {
 		if (c) unmount(c);
 		c = undefined;
 		api.mockReset();
+		run.mockReset();
 		onsaved.mockReset();
 		vi.useRealTimers();
 		document.body.innerHTML = '';
@@ -293,7 +306,78 @@ describe('AgentsPanel (S-0949)', () => {
 		await settle();
 		expect(sent).toEqual([{ kind: 'action', action: 'assistant', on: true }]);
 		expect(q('agent-said')!.textContent).toContain('Not saved');
+		expect(q('agent-said')!.querySelector('[data-testid="refusal-shell-only"]')).not.toBeNull();
+		expect(document.body.textContent).not.toContain('flai serve enable');
 		expect(onsaved).not.toHaveBeenCalled();
+	});
+
+	describe('a change refused for a host action (S-1036)', () => {
+		const OFF =
+			'the host action "assistant" is not enabled for this project. On the host, in the project, run: flai serve enable assistant';
+		const turnOn = (enabled: boolean): Action => ({
+			method: 'settings.action',
+			params: { action: 'assistant', on: true },
+			label: 'Turn on assistant',
+			follow: { kind: 'answer' },
+			host_action: 'settings',
+			enabled
+		});
+		/** Turns the assistant on from its tile's menu, flai refusing its host action with refusal. */
+		const turnAssistantOn = async (refusal: unknown) => {
+			const v = view();
+			v.host!.agent.agents!.push({
+				...use('assistant.agent', DEFAULT, ''),
+				action: 'assistant',
+				action_on: false
+			});
+			backend({ action: [403, refusal] });
+			await show(v);
+			rightClick(tile('assistant'));
+			menu()!.querySelector<HTMLButtonElement>('[role="menuitem"]')!.click();
+			await settle();
+		};
+
+		it('draws its Turn on as a button, and reads the settings again once it passes', async () => {
+			run.mockImplementation((_a: Action, f: (s: RunState) => void) => {
+				f({ state: 'passed', detail: 'turned on' });
+				return () => {};
+			});
+			await turnAssistantOn({ error: OFF, action: 'assistant', actions: [turnOn(true)] });
+			const notice = q('agents-notice')!;
+			expect(notice.textContent).toContain('Not Assistant turned on.');
+			expect(notice.querySelector('[data-testid="refusal-message"]')!.textContent).toBe(
+				'the host action "assistant" is not enabled for this project.'
+			);
+			expect(labels()).toEqual(['Turn on assistant']);
+			expect(document.body.textContent).not.toContain('flai serve enable');
+			q<HTMLButtonElement>('action-button')!.click();
+			await settle();
+			expect(run).toHaveBeenCalledTimes(1);
+			expect(onsaved).toHaveBeenCalledTimes(1);
+			expect(q('agents-notice')).toBeNull();
+		});
+
+		it("offers Upgrade flai for an older flai's refusal with only the command", async () => {
+			await turnAssistantOn({ error: OFF, enable: 'flai serve enable assistant' });
+			expect(q('agents-notice')!.querySelector('[data-testid="refusal-upgrade"]')).not.toBeNull();
+			expect(labels()).toEqual(['Upgrade flai']);
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
+
+		it('draws a save refused for a host action as Refusal, not beside a field', async () => {
+			backend({
+				manifest: [403, { error: OFF, action: 'assistant', actions: [turnOn(true)] }]
+			});
+			await show(view());
+			await choose('planner');
+			type('agent-model', 'claude-opus-5-5');
+			q<HTMLButtonElement>('agent-save')!.click();
+			await settle();
+			expect(q('agent-said')!.textContent).toContain('Not saved.');
+			expect(labels()).toEqual(['Turn on assistant']);
+			expect(document.querySelector('[data-testid^="refused-"]')).toBeNull();
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
 	});
 
 	it("saves a strategic agent's block whole through flai manifest set", async () => {
@@ -398,11 +482,17 @@ describe('AgentsPanel (S-0949)', () => {
 		expect(q('agent-page-link')!.getAttribute('href')).toBe('/workflow/reviewer');
 	});
 
-	it('is read-only while the settings host action is off, and names the command', async () => {
+	it('is read-only while the settings host action is off, turned on only in a shell', async () => {
 		const sent = backend();
 		await show(view(false));
 		expect(q('gate')!.textContent).toContain('needs the settings host action');
-		expect(q('gate')!.textContent).toContain('flai serve enable settings');
+		const line = q('gate')!.querySelector('[data-testid="refusal-shell-only"]');
+		expect(line!.textContent!.replace(/\s+/g, ' ')).toContain(
+			'The settings host action is turned on only in a shell on the host.'
+		);
+		expect(line!.querySelector('[data-testid="refusal-why"]')).not.toBeNull();
+		expect(labels()).toEqual([]);
+		expect(document.body.textContent).not.toContain('flai serve enable');
 		const controls = [
 			'agent-enabled',
 			'agent-harness',

@@ -1,10 +1,23 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount, type ComponentProps } from 'svelte';
 import AcceptFindings, { findingsOf, unsavedFiles, type Finding } from './AcceptFindings.svelte';
+import type { Action, RunState } from '$lib/actions';
+import { refusalOf } from '$lib/refusal';
 
 const openEditor = vi.fn();
 vi.mock('$lib/editor.svelte', () => ({
 	openEditor: (...args: unknown[]) => openEditor(...args)
+}));
+const api = vi.fn();
+vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
+const run = vi.fn();
+vi.mock('$lib/actions', async (actual) => ({
+	...(await actual<typeof import('$lib/actions')>()),
+	run: (...args: unknown[]) => run(...args)
+}));
+vi.mock('$app/paths', () => ({
+	resolve: (route: string, params: Record<string, string> = {}) =>
+		route.replace(/\[(\.\.\.)?(\w+)\]/, (_, __, k) => params[k] ?? '')
 }));
 
 // S-0378, S-0465: each finding opens the editor on its own checkout, the story's branch or the main
@@ -43,6 +56,8 @@ describe('AcceptFindings', () => {
 		component = undefined;
 		document.body.innerHTML = '';
 		openEditor.mockReset();
+		api.mockReset();
+		run.mockReset();
 	});
 	const link = (label: string) =>
 		document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
@@ -108,6 +123,102 @@ describe('AcceptFindings', () => {
 			(e) => !!e.querySelector('[data-testid="finding-saved"]')
 		);
 		expect(marked).toEqual([true, true, false]);
+	});
+
+	// S-1036, ADR-0402: under the findings, what resolves the refusal is drawn as buttons, its
+	// message not repeated, and never a command.
+	describe("the refusal's actions (S-1036)", () => {
+		const REASON = 'rule: S-0041 cannot be accepted: the files hold lint the fix could not fix:';
+		const again: Action = {
+			method: 'accept.run',
+			params: { id: 'S-0041' },
+			label: 'Accept again',
+			follow: { kind: 'run' },
+			host_action: '',
+			enabled: true
+		};
+		const settle = async () => {
+			for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+			flushSync();
+		};
+		const labels = () =>
+			[
+				...document.querySelectorAll(
+					'[data-testid="accept-findings-resolve"] [data-testid="action-button"]'
+				)
+			].map((b) => b.textContent!.trim());
+
+		it('draws Accept again, and tells onEnded its outcome', async () => {
+			run.mockImplementation((_a: Action, f: (s: RunState) => void) => {
+				f({ state: 'passed', detail: 'accepted' });
+				return () => {};
+			});
+			const onEnded = vi.fn();
+			render({
+				id: 'S-0041',
+				status: 'review',
+				findings: [finding()],
+				refusal: refusalOf({ error: REASON, actions: [again] }),
+				onEnded
+			});
+			await settle();
+			expect(labels()).toEqual(['Accept again']);
+			expect(document.body.textContent).not.toContain(REASON);
+			expect(
+				document.querySelector('[data-testid="accept-findings"] [role="alert"]'),
+				'no alert inside the findings alert'
+			).toBeNull();
+			document
+				.querySelector<HTMLButtonElement>('[data-testid="accept-findings-resolve"] button')!
+				.click();
+			flushSync();
+			expect(onEnded).toHaveBeenCalledWith(again, { state: 'passed', detail: 'accepted' });
+		});
+
+		it("labels flai's Accept of this item Accept again, as a move to done's refusal carries it", async () => {
+			render({
+				id: 'S-0041',
+				findings: [finding()],
+				refusal: refusalOf({
+					error: REASON,
+					actions: [
+						{ ...again, label: 'Accept' },
+						{ ...again, params: { id: 'S-0042' }, label: 'Accept' }
+					]
+				})
+			});
+			await settle();
+			expect(labels()).toEqual(['Accept again', 'Accept']);
+		});
+
+		it("draws Upgrade flai for an older flai's refusal of a host action, naming no command", async () => {
+			api.mockResolvedValue({ ok: true, json: async () => ({ host_enabled: true }) });
+			render({
+				id: 'S-0041',
+				findings: [finding()],
+				refusal: refusalOf({
+					error:
+						'the host action "pull-request" is not enabled for this project. On the host, in the project, run: flai serve enable pull-request',
+					action: 'pull-request',
+					enable: 'flai serve enable pull-request'
+				})
+			});
+			await settle();
+			expect(document.querySelector('[data-testid="refusal-upgrade"]')).not.toBeNull();
+			expect(labels()).toEqual(['Upgrade flai']);
+			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
+
+		it('draws nothing beside the findings for a refusal with nothing to resolve it, or none', () => {
+			render({ id: 'S-0041', findings: [finding()], refusal: refusalOf({ error: REASON }) });
+			expect(document.querySelector('[data-testid="accept-findings-resolve"]')).toBeNull();
+			unmount(component!);
+			render({ id: 'S-0041', findings: [finding()] });
+			expect(document.querySelector('[data-testid="accept-findings-resolve"]')).toBeNull();
+			expect(document.querySelector('[data-testid="accept-findings"]')!.textContent).toContain(
+				'Accept again once each file is saved.'
+			);
+		});
 	});
 
 	it('shows a file the editor cannot open without a link', () => {

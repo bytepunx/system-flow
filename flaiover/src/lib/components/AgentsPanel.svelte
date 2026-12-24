@@ -7,8 +7,10 @@
 	// PageSidebar keeps a pane's, shows its pane: whether it is on, its harness from the project's
 	// harnesses by name, one turned off listed but marked, its model, and its options one key=value a line, saved through flai, each
 	// refusal said beside its field, and a link to the agent's own page. Every change needs the
-	// settings host action; while it is off every control is disabled and the page names the
-	// command that turns it on.
+	// settings host action; while it is off every control is disabled and Refusal says it is turned
+	// on only in a shell, with Why and no command (S-1036). A change flai refuses for a host action is
+	// drawn by Refusal, with the actions that resolve it, such as a Turn on, or Upgrade flai for an
+	// older flai's refusal; once one passes the page reads the settings again.
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
@@ -28,10 +30,13 @@
 		type PaneField,
 		type PaneRefusal
 	} from '$lib/agents';
+	import type { RunEnd } from '$lib/actions';
 	import { rebase } from '$lib/form';
 	import { PageSidebarState } from '$lib/pagesidebar.svelte';
+	import { refusalOf, type Refusal as HostRefusal } from '$lib/refusal';
 	import {
 		allowed,
+		ofHostAction,
 		type AgentSettingsRequest,
 		type Refusal,
 		type SettingsView
@@ -39,6 +44,7 @@
 	import { longPress } from '../../routes/board/longpress';
 	import Menu, { type MenuClose, type MenuEntry } from './Menu.svelte';
 	import PageSidebar from './PageSidebar.svelte';
+	import RefusalNotice from './Refusal.svelte';
 
 	let {
 		view,
@@ -60,14 +66,14 @@
 	const TURN_OFF: MenuEntry = { action: 'off', label: 'Turn off' };
 	const TURN_ON: MenuEntry = { action: 'on', label: 'Turn on' };
 
-	/** What a change said, and the command that allows it when flai refused it for that. */
-	type Said = { ok: boolean; text: string; enable?: string };
+	/** What a change said, and flai's refusal whole when it refused it for a host action. */
+	type Said = { ok: boolean; text: string; refusal?: HostRefusal };
 
 	const tiles = $derived(agentTiles(view.host));
 	const manifestGate = $derived(allowed(view, 'manifest'));
 	const defaultGate = $derived(allowed(view, 'default_agent'));
-	/** The command that turns the settings host action on, while a change here needs it. */
-	const gated = $derived([manifestGate, defaultGate].find((g) => !g.ok)?.enable ?? '');
+	/** The settings host action off, while a change here needs it, as Refusal draws it. */
+	const gated = $derived([manifestGate, defaultGate].find((g) => !g.ok)?.refusal);
 	/** Whether an agent can be turned on or off here: its enabled key, through flai manifest set. */
 	const toggles = $derived(manifestGate.ok);
 	/** Whether the agent's pane can be saved here. */
@@ -140,8 +146,17 @@
 		return [{ field: '', reason: typeof body.error === 'string' ? body.error : r.statusText }];
 	}
 
-	const enableOf = (body: Record<string, unknown>) =>
-		typeof body.enable === 'string' ? body.enable : undefined;
+	/** flai's refusal of a change for a host action, read with refusalOf, else undefined. */
+	const hostRefusal = (r: Response, body: Record<string, unknown>) =>
+		ofHostAction(refusalOf(body, r.statusText));
+
+	/** A refusal's action ended: once it passes, as a Turn on does, the page reads the settings again. */
+	function resolved(end: RunEnd) {
+		if (end.state !== 'passed') return;
+		said = null;
+		notice = null;
+		onsaved?.();
+	}
 
 	/** Saves the pane: each request in order, stopping at the first flai refuses. */
 	async function save() {
@@ -163,10 +178,14 @@
 			for (const req of requests) {
 				const { r, body } = await post(req);
 				if (!r.ok) {
-					refused = paneRefusals(t, refusalsOf(r, body));
 					const part = wrote ? 'Saved in part' : 'Not saved';
-					const text = `${part}: flai refused what is marked.`;
-					said = { ok: false, text, enable: enableOf(body) };
+					const refusal = hostRefusal(r, body);
+					if (refusal) {
+						said = { ok: false, text: `${part}.`, refusal };
+						return;
+					}
+					refused = paneRefusals(t, refusalsOf(r, body));
+					said = { ok: false, text: `${part}: flai refused what is marked.` };
 					return;
 				}
 				wrote = true;
@@ -195,8 +214,13 @@
 			for (const req of enablementRequests(t, on, tiles)) {
 				const { r, body } = await post(req);
 				if (!r.ok) {
+					const refusal = hostRefusal(r, body);
+					if (refusal) {
+						notice = { ok: false, text: `Not ${done}.`, refusal };
+						return;
+					}
 					const why = refusalsOf(r, body).map((x) => x.reason);
-					notice = { ok: false, text: `Not ${done}: ${why.join('; ')}`, enable: enableOf(body) };
+					notice = { ok: false, text: `Not ${done}: ${why.join('; ')}` };
 					return;
 				}
 				wrote = true;
@@ -273,16 +297,20 @@
 {/snippet}
 
 {#snippet saidLine(s: Said, testid: string)}
-	<p
-		class="text-xs {s.ok ? 'text-good' : 'text-danger'}"
-		role={s.ok ? 'status' : 'alert'}
-		data-testid={testid}
-	>
-		{s.text}
-		{#if s.enable}
-			On the host, in the project, run <code class="rounded bg-surface px-1">{s.enable}</code>.
-		{/if}
-	</p>
+	{#if s.refusal}
+		<div class="space-y-1" data-testid={testid}>
+			<p class="text-xs text-danger">{s.text}</p>
+			<RefusalNotice refusal={s.refusal} settings={view.here} onEnded={(_, end) => resolved(end)} />
+		</div>
+	{:else}
+		<p
+			class="text-xs {s.ok ? 'text-good' : 'text-danger'}"
+			role={s.ok ? 'status' : 'alert'}
+			data-testid={testid}
+		>
+			{s.text}
+		</p>
+	{/if}
 {/snippet}
 
 {#snippet rail()}
@@ -435,11 +463,16 @@
 
 <div class="space-y-3" data-testid="agents">
 	{#if gated}
-		<p class="rounded border border-line-strong bg-raised p-3 text-xs" data-testid="gate">
-			Read-only: every change of an agent needs the settings host action, which is off for this
-			project. To turn it on, run <code class="rounded bg-surface px-1">{gated}</code>
-			on the host, in the project.
-		</p>
+		<div
+			class="space-y-1 rounded border border-line-strong bg-raised p-3 text-xs"
+			data-testid="gate"
+		>
+			<p>
+				Read-only: every change of an agent needs the settings host action, which is off for this
+				project.
+			</p>
+			<RefusalNotice refusal={gated} />
+		</div>
 	{/if}
 	{#if notice}{@render saidLine(notice, 'agents-notice')}{/if}
 	{#if view.host?.agent.agents_error}

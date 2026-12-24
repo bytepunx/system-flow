@@ -119,6 +119,7 @@ function backend(over: {
 				? over.issueStory(made[1])
 				: json({ id: 'S-0099', title: 'x', issue: made[1], committed: true });
 		if (url === '/api/settings') return json({ here: over.settings === true });
+		if (url === '/api/host') return json({ host_enabled: true });
 		if (url === '/api/queue')
 			return over.queue ? over.queue() : json({ enabled: false, queue: null });
 		if (url.endsWith('/queue') && (init?.method === 'POST' || init?.method === 'DELETE'))
@@ -539,6 +540,105 @@ describe('Review', () => {
 		expect(openEditor).toHaveBeenCalledWith(
 			expect.objectContaining({ path: 'docs/users/flai.md', line: 12, story: 'S-0041' })
 		);
+	});
+
+	// S-1036, ADR-0402: a refused acceptance draws what resolves it as buttons, Accept again or
+	// Upgrade flai, and a connection lost on the way a Reload; no command.
+	describe("a refused acceptance's actions (S-1036)", () => {
+		const again = {
+			method: 'accept.run',
+			params: { id: 'S-0041' },
+			label: 'Accept again',
+			follow: { kind: 'run' },
+			host_action: '',
+			enabled: true
+		};
+		const refuseWith = async (line: Record<string, unknown>) => {
+			backend({ accept: () => ndjson([{ event: 'error', ...line }]) });
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			document.querySelector<HTMLButtonElement>('[data-testid="accept-button"]')!.click();
+			await settle();
+		};
+		/** What the failure says flai said. */
+		const said = () =>
+			[...document.querySelectorAll('[role=alert] pre')].map((p) => p.textContent).join(' ');
+		const labels = (where: string) =>
+			[...document.querySelectorAll(`[data-testid="${where}"] [data-testid="action-button"]`)].map(
+				(b) => b.textContent!.trim()
+			);
+
+		it('draws Accept again for a refusal flai can take again', async () => {
+			const reason = "S-0041's close-out has not passed at its branch's head";
+			await refuseWith({
+				status: 422,
+				error: `rule: ${reason}`,
+				data: { id: 'S-0041', reason, actions: [again] }
+			});
+			expect(said()).toContain(reason);
+			expect(labels('accept-refusal')).toEqual(['Accept again']);
+			expect(document.querySelector('[data-testid="accept-reload"]')).toBeNull();
+		});
+
+		it("draws Upgrade flai for an older flai's refusal of a host action, naming no command", async () => {
+			await refuseWith({
+				status: 403,
+				error:
+					'the host action "pull-request" is not enabled for this project. On the host, in the project, run: flai serve enable pull-request',
+				data: { action: 'pull-request', enable: 'flai serve enable pull-request' }
+			});
+			expect(said()).toContain('the host action "pull-request" is not enabled for this project.');
+			expect(document.querySelector('[data-testid="refusal-upgrade"]')).not.toBeNull();
+			expect(labels('accept-refusal')).toEqual(['Upgrade flai']);
+			// the refusal names no command; another host action's notice on the page is its own
+			expect(said()).not.toContain('flai serve enable');
+			expect(document.querySelector('[data-testid="accept-refusal"]')!.textContent).not.toContain(
+				'flai serve enable'
+			);
+		});
+
+		it('draws a Reload, not a command, for a connection lost on the way', async () => {
+			await refuseWith({
+				status: 502,
+				error:
+					'the host flai went away. The acceptance may have completed on the host: reload to see whether it did before accepting again.',
+				reload: true
+			});
+			expect(document.body.textContent).not.toContain('flai board');
+			expect(document.querySelector('[data-testid="accept-refusal"]')).toBeNull();
+			const reads = () => api.mock.calls.filter(([u]) => u === '/api/items/S-0041').length;
+			const before = reads();
+			document.querySelector<HTMLButtonElement>('[data-testid="accept-reload"]')!.click();
+			await settle();
+			expect(reads()).toBeGreaterThan(before);
+			expect(document.querySelector('[data-testid="accept-reload"]')).toBeNull();
+			expect(document.body.textContent).not.toContain('may have completed');
+		});
+
+		it('draws Accept again under the findings of a refusal for lint the fix left', async () => {
+			await refuseWith({
+				status: 422,
+				error: 'rule: S-0041 cannot be accepted: docs/bad.md:2: Trailing spaces',
+				data: {
+					id: 'S-0041',
+					reason: 'S-0041 cannot be accepted',
+					findings: [
+						{
+							tier: 'markdown',
+							checkout: 'story',
+							story: 'S-0041',
+							path: 'docs/bad.md',
+							line: 2,
+							message: 'Trailing spaces'
+						}
+					],
+					actions: [again]
+				}
+			});
+			expect(document.querySelector('[data-testid="accept-finding"]')).not.toBeNull();
+			expect(labels('accept-findings-resolve')).toEqual(['Accept again']);
+			expect(document.body.textContent).not.toContain('rule: S-0041');
+		});
 	});
 
 	// ADR-0248: the main checkout's uncommitted files under wip, design, and the shared paths land

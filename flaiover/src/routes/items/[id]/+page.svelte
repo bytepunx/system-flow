@@ -8,6 +8,7 @@
 	import OpenQuestions from '$lib/components/OpenQuestions.svelte';
 	import AcceptConfirm from '$lib/components/AcceptConfirm.svelte';
 	import AcceptFindings, { findingsOf, type Finding } from '$lib/components/AcceptFindings.svelte';
+	import { refusalOf, type Refusal } from '$lib/refusal';
 	import CancelConfirm from '$lib/components/CancelConfirm.svelte';
 	import ItemEditor from '$lib/components/ItemEditor.svelte';
 	import StoryAgent from '$lib/components/StoryAgent.svelte';
@@ -104,6 +105,8 @@
 	// notice, each file opened on its own checkout, and the key of each file saved since.
 	let findings = $state<Finding[]>([]);
 	let saved = $state<string[]>([]);
+	// flai's refusal of that move, whose actions, Accept again among them, the findings draw (S-1036).
+	let refused = $state<Refusal | undefined>(undefined);
 	let writable = $state(false);
 	// The board's lanes and moves from board.get (S-0758), asked with writable: what the item's state
 	// is, and the moves offered from it, come from them; empty until read.
@@ -440,6 +443,7 @@
 		notice = null;
 		findings = [];
 		saved = [];
+		refused = undefined;
 		const r = await api(path, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
@@ -448,6 +452,7 @@
 		const data = await r.json();
 		if (!r.ok) {
 			findings = findingsOf(data);
+			refused = refusalOf(data, r.statusText);
 			if (!findings.length) notice = `refused: ${data.error}`;
 		} else if (data.tags?.length) notice = `accepted: released ${data.tags.join(', ')}`;
 		else notice = `done${data.warnings?.length ? ': ' + data.warnings.join(' ') : ''}`;
@@ -588,7 +593,15 @@
 					ondismiss={() => (notice = null)}
 				/>{/if}
 			{#if findings.length}
-				<AcceptFindings id={item.id} status={item.status} {findings} {saved} onsaved={fileSaved} />
+				<AcceptFindings
+					id={item.id}
+					status={item.status}
+					{findings}
+					{saved}
+					onsaved={fileSaved}
+					refusal={refused}
+					onEnded={() => load()}
+				/>
 			{/if}
 			{#if writable && !item.archived}
 				<div class="mt-3 flex flex-wrap gap-2">
