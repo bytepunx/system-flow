@@ -4,10 +4,10 @@
       "name": "Something of every kind",
       "props": {
         "inbox": {
-          "total": 6,
+          "total": 7,
           "counts": {
             "review": 1,
-            "thread": 2,
+            "thread": 3,
             "question": 1,
             "blocked": 1,
             "overlap": 1
@@ -48,6 +48,29 @@
               "href": "/items/S-0441?thread=TH-0509",
               "item": "S-0441",
               "at": "2026-10-15T17:02:00Z"
+            },
+            {
+              "key": "thread:TH-0514",
+              "kind": "thread",
+              "title": "Sent back: the rebase of story/S-0447 onto main stopped on conflicts",
+              "detail": "flai wrote last, on S-0447",
+              "href": "/items/S-0447?thread=TH-0514",
+              "item": "S-0447",
+              "at": "2026-10-16T09:55:00Z",
+              "actions": [
+                {
+                  "method": "accept.resolve",
+                  "params": {
+                    "id": "S-0447"
+                  },
+                  "label": "Rebase and resolve",
+                  "follow": {
+                    "kind": "resolve",
+                    "story": "S-0447"
+                  },
+                  "enabled": true
+                }
+              ]
             },
             {
               "key": "question:S-0445:width",

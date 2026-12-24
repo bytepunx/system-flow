@@ -115,7 +115,8 @@ describe('the project an inbox entry leads into', () => {
 			{ key: 'thread:TH-0017', kind: 'thread', title: 'A thread', path: 'wip/kanban/board.md' }
 		]
 	};
-	const ask: Ask = async <T>() => structuredClone(entries) as T;
+	const ask: Ask = async <T>(method: string) =>
+		(method === 'threads.list' ? [] : structuredClone(entries)) as T;
 
 	it("names the request's project in every entry's link", async () => {
 		const box = await withProject('alpha', () => inbox(new Repo('/nowhere', ask)));
@@ -282,10 +283,10 @@ describe('a pending recommendation in the inbox', () => {
 		path: 'wip/kanban/stories/S-0042-a.md',
 		at: '2026-10-01T09:00:00Z'
 	};
-	const asking =
-		(entries: unknown[]): Ask =>
-		async () =>
-			({ total: entries.length, counts: { thread: entries.length }, entries, notes: [] }) as never;
+	const asking = (entries: unknown[]): Ask => {
+		const box = { total: entries.length, counts: { thread: entries.length }, entries, notes: [] };
+		return async (method) => (method === 'threads.list' ? [] : box) as never;
+	};
 
 	it('carries its author, time, text without the source line, and source', async () => {
 		const box = await inbox(
@@ -333,5 +334,86 @@ describe('a pending recommendation in the inbox', () => {
 		);
 		expect(box.entries[0]).not.toHaveProperty('recommendation');
 		expect(box.entries[1].recommendation).toEqual({ author: 'a', at: 'x', text: 'Yes.' });
+	});
+});
+
+// ADR-0402 § 2, S-1032: a thread's entry carries the steps its newest entry with actions offers, so
+// the inbox draws them as buttons, such as a send-back's Rebase and resolve.
+describe('the actions a thread in the inbox carries', () => {
+	const rebase = {
+		method: 'accept.resolve',
+		params: { id: 'S-0042' },
+		label: 'Rebase and resolve',
+		follow: { kind: 'resolve', story: 'S-0042' },
+		enabled: true
+	};
+	const box = {
+		total: 3,
+		counts: { thread: 2, question: 0, review: 1, blocked: 0, overlap: 0 },
+		notes: [],
+		entries: [
+			{ key: 'review:S-0041', kind: 'review', title: 'S-0041 in review', item: 'S-0041' },
+			{
+				key: 'thread:TH-0042',
+				kind: 'thread',
+				title: 'Sent back: the rebase of story/S-0042 onto main stopped on conflicts',
+				item: 'S-0042'
+			},
+			{ key: 'thread:TH-0043', kind: 'thread', title: 'Which port?', item: 'S-0043' }
+		]
+	};
+	const thread = (id: string, entries: unknown[]) => ({ id, title: id, entries });
+	const asked: string[] = [];
+	const asking =
+		(threads: unknown, designer: unknown = box): Ask =>
+		async (method) => {
+			asked.push(method);
+			return structuredClone(method === 'threads.list' ? threads : designer) as never;
+		};
+
+	it("gives a thread its newest entry's actions, read once for every thread", async () => {
+		asked.length = 0;
+		const got = await inbox(
+			new Repo(
+				'/nowhere',
+				asking([
+					thread('TH-0042', [
+						{ at: '1', author: 'flai', text: 'Sent back.', actions: [rebase] },
+						// a later reply by its agent leaves flai's step offered
+						{ at: '2', author: 'agent-S-0042', text: 'Rebased and back in review.' }
+					]),
+					thread('TH-0043', [{ at: '1', author: 'agent-S-0043', text: 'Which port?' }])
+				])
+			)
+		);
+		expect(got.entries.map((e) => e.actions)).toEqual([undefined, [rebase], undefined]);
+		expect(got.entries[2]).not.toHaveProperty('actions');
+		expect(asked.filter((m) => m === 'threads.list')).toHaveLength(1);
+	});
+
+	it("takes flai's newest step when it wrote more than one, and none from an empty list", async () => {
+		const older = { ...rebase, label: 'Rebase again' };
+		const got = await inbox(
+			new Repo(
+				'/nowhere',
+				asking([
+					thread('TH-0042', [
+						{ at: '1', author: 'flai', text: 'Sent back.', actions: [older] },
+						{ at: '2', author: 'flai', text: 'Sent back again.', actions: [rebase] }
+					]),
+					thread('TH-0043', [{ at: '1', author: 'flai', text: 'Nothing to do.', actions: [] }])
+				])
+			)
+		);
+		expect(got.entries[1].actions).toEqual([rebase]);
+		expect(got.entries[2]).not.toHaveProperty('actions');
+	});
+
+	it('reads no threads when no thread awaits the operator', async () => {
+		asked.length = 0;
+		const reviewOnly = { ...box, entries: [box.entries[0]] };
+		const got = await inbox(new Repo('/nowhere', asking([], reviewOnly)));
+		expect(got.entries).toHaveLength(1);
+		expect(asked).not.toContain('threads.list');
 	});
 });

@@ -104,6 +104,10 @@ function backend(over: {
 	lane?: unknown;
 	/** The story's rebase merge, GET /api/merge/[id] (S-1028), afresh on each read; 501 when absent. */
 	merge?: () => unknown;
+	/** The story's open threads, GET /api/threads?on=; none when absent. */
+	threads?: () => unknown;
+	/** An action a button runs, POST /api/actions, given its body (ADR-0402). */
+	actions?: (body: Record<string, unknown>) => unknown;
 }) {
 	let statusIdx = 0;
 	api.mockImplementation(async (url: string, init?: { method?: string; body?: string }) => {
@@ -186,7 +190,11 @@ function backend(over: {
 				...(over.lane ? { lane: over.lane } : {})
 			});
 		if (url.startsWith('/api/docs/file')) return json({ body: over.narrative ?? NARRATIVE });
-		if (url.startsWith('/api/threads')) return json([]);
+		if (url === '/api/actions' && init?.method === 'POST')
+			return over.actions
+				? over.actions(JSON.parse(init.body ?? '{}'))
+				: json({ error: 'no actions' }, 500);
+		if (url.startsWith('/api/threads')) return over.threads ? over.threads() : json([]);
 		if (url.startsWith('/api/merge/'))
 			return over.merge ? over.merge() : json({ error: 'flai is older than merge.status' }, 501);
 		if (url.startsWith('/api/items/')) return json({ item: over.item ?? STORY, children: [] });
@@ -981,6 +989,132 @@ describe('Review', () => {
 				// the story and its preview read again: what the job settled no longer holds Accept
 				expect(previews).toBe(2);
 				expect(button('Accept').disabled).toBe(false);
+			});
+
+			// S-1032: a story sent back for a rebase has a thread by flai carrying Rebase and resolve
+			// (ADR-0402 § 2); the page draws it once, in place of its own button, and the button
+			// follows the job through resolve.status to its end, the job's panel showing it there.
+			describe("a send-back thread's Rebase and resolve", () => {
+				const rebase = {
+					method: 'accept.resolve',
+					params: { id: 'S-0041' },
+					label: 'Rebase and resolve',
+					follow: { kind: 'resolve', story: 'S-0041' },
+					enabled: true
+				};
+				const threads = () =>
+					json([
+						{
+							id: 'TH-0042',
+							title: 'Sent back: the rebase of story/S-0041 onto main stopped on conflicts',
+							anchor: { path: 'wip/kanban/stories/S-0041-x.md', item: 'S-0041' },
+							status: 'open',
+							participants: ['flai', 'agent-S-0041'],
+							updated: at(0),
+							entries: [
+								{ at: at(0), author: 'flai', text: 'Sent back.', actions: [rebase] },
+								{ at: at(1), author: 'agent-S-0041', text: 'Rebased; back in review.' }
+							]
+						}
+					]);
+				const actions = (body: Record<string, unknown>) =>
+					json({ request_id: body.request_id, data: { id: 'S-0041', job: JOB, started: true } });
+				const offerBox = () => document.querySelector('[data-testid="resolve-offer"]')!;
+				const offered = () =>
+					[...offerBox().querySelectorAll('button')].filter(
+						(b) => b.textContent?.trim() === 'Rebase and resolve'
+					);
+				const running = job({
+					step: 'rebase',
+					steps: [{ name: 'rebase', kind: 'step', source: 'resolve', started: at(0) }]
+				});
+
+				/** Mounts the page, then clicks the thread's button with resolve.status answering jobs. */
+				async function click(...jobs: Record<string, unknown>[]) {
+					backend({ preview: held, threads, actions });
+					c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+					await settle();
+					backend({ preview: held, threads, actions, resolveStatus: statuses(...jobs), log });
+					vi.useFakeTimers({
+						toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date']
+					});
+					vi.setSystemTime(Date.parse(at(5)));
+					offered()[0].click();
+					await flush();
+				}
+
+				it('is drawn once, in place of the page’s own button', async () => {
+					backend({ preview: held, threads });
+					c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+					await settle();
+					expect(offered()).toHaveLength(1);
+					expect(offered()[0].closest('[data-testid="resolve-action"]')).not.toBeNull();
+					expect(offer()).toBeNull();
+					expect(offerBox().textContent).toContain('Asks flai serve to rebase story/S-0041');
+				});
+
+				it('posts accept.resolve to /api/actions and follows the job to passed', async () => {
+					const stayed = ended({
+						verdict: 'passed',
+						outcome: 'stayed in review',
+						commit: '0123456789abcdef',
+						reason: 'the rebase of story/S-0041 onto main was clean and its close-out passed'
+					});
+					await click(running, running, stayed);
+					const posted = api.mock.calls.filter(([url]) => url === '/api/actions');
+					expect(posted).toHaveLength(1);
+					expect(JSON.parse((posted[0][1] as { body: string }).body)).toMatchObject({
+						method: 'accept.resolve',
+						params: { id: 'S-0041' }
+					});
+					expect(calls('/api/items/S-0041/resolve')).toHaveLength(0);
+					expect(shown('action-running')).toBe('Running: rebase. Follow it');
+					await vi.advanceTimersByTimeAsync(2000);
+					await flush();
+					expect(shown('action-passed')).toBe(
+						'Done: Stayed in review: S-0041 is ready to accept. See it'
+					);
+					// the job's panel shows how it ended
+					const end = document.querySelector('[data-testid="resolve-end"]')!;
+					expect(end.getAttribute('data-end')).toBe('stayed');
+					expect(offered()).toHaveLength(1);
+				});
+
+				it('follows the job to failed when it sends the story back', async () => {
+					const failed = ended({
+						verdict: 'stopped',
+						stopped_at: 'go-test',
+						outcome: 'sent back',
+						thread: 'TH-0042',
+						reason: `story/S-0041's close-out stopped at go-test with 1 finding`
+					});
+					await click(running, running, failed);
+					await vi.advanceTimersByTimeAsync(2000);
+					await flush();
+					expect(shown('action-failed')).toContain(
+						'Failed: Sent back to in-progress: the close-out stopped at go-test'
+					);
+					const end = document.querySelector('[data-testid="resolve-end"]')!;
+					expect(end.getAttribute('data-end')).toBe('sent-back');
+					expect(end.textContent).toContain('the close-out stopped at go-test');
+				});
+
+				it('shows no job’s end when flai refuses it', async () => {
+					const old = ended({ verdict: 'passed', outcome: 'stayed in review' });
+					backend({ preview: held, threads, resolveStatus: statuses(old) });
+					c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+					await settle();
+					backend({
+						preview: held,
+						threads,
+						resolveStatus: statuses(old),
+						actions: () => json({ error: 'S-0041 is not in review' }, 422)
+					});
+					offered()[0].click();
+					await settle();
+					expect(shown('action-failed')).toBe('Failed: S-0041 is not in review See it');
+					expect(document.querySelector('[data-testid="resolve-job"]')).toBeNull();
+				});
 			});
 
 			it('says a job sent back on conflicts names the paths and the thread', async () => {

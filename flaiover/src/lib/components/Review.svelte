@@ -64,6 +64,9 @@
 	import type { Component, ComponentsCatalogue } from '$lib/server/repo';
 	import { debounced, listen, type MergeNotice } from '$lib/events';
 	import { mergeOpen, openBlocks, type MergeView, type RebaseStatus } from '$lib/merge';
+	import { actionsOf, type Action } from '$lib/actions';
+	import Actions from './Actions.svelte';
+	import ActionButton from './ActionButton.svelte';
 	import { onMount, tick } from 'svelte';
 
 	type Item = {
@@ -202,7 +205,21 @@
 	let resolveOpen = $state(true);
 	let now = $state(Date.now());
 	let resolveToken = 0;
+	// The last job of the story resolve.status answered as the page read it, so that a thread's
+	// Rebase and resolve that ended is told from the job before its click (S-1032).
+	let resolveBefore = '';
 	const RESOLVE_EVERY = 2000;
+
+	// The steps the story's open threads offer (ADR-0402 § 2): each thread's newest entry with
+	// actions, as threads.list serves them. A send-back's Rebase and resolve takes the place of the
+	// page's own button, and follows its job through resolve.status to its end (S-1032).
+	let threadActions = $state<Action[]>([]);
+	const isResolveOf = (a: Action, story: string) =>
+		a.method === 'accept.resolve' && (a.follow.story ?? a.params?.id) === story;
+	const resolveAction = $derived(threadActions.find((a) => isResolveOf(a, id)) ?? null);
+	/** The actions of the newest of entries that carries any; none when none does. */
+	const newestActions = (entries: { actions?: unknown }[]): Action[] =>
+		entries.map((e) => actionsOf(e.actions)).findLast((a) => a.length) ?? [];
 
 	// The story's open rebase merge (S-1028), as GET /api/merge/[id] answers it: while one is open
 	// the page says how many blocks wait for the operator and links the merge page. mergeToken
@@ -572,6 +589,8 @@
 		lane = null;
 		merge = null;
 		mergeToken++;
+		threadActions = [];
+		resolveBefore = '';
 		// The board is read beside the item: what loads next depends on the item's state's kind.
 		type Board = Partial<Flow> & { writable?: boolean; lane?: LaneView | null };
 		const board: Promise<Board> = api('/api/board')
@@ -606,6 +625,22 @@
 			void loadPullRequest(target);
 			void loadResolve(target, token);
 			void loadMerge(target);
+			void loadThreadActions(target);
+		}
+	}
+
+	/** The story's open threads' steps; a read that fails offers none, and the page's button stays. */
+	async function loadThreadActions(target: string) {
+		type ThreadRead = { status?: string; entries?: { actions?: unknown }[] | null };
+		const on = encodeURIComponent(target);
+		try {
+			const threads = await get<ThreadRead[] | null>(`/api/threads?on=${on}`);
+			if (target !== id) return;
+			threadActions = (threads ?? [])
+				.filter((t) => t.status !== 'resolved')
+				.flatMap((t) => newestActions(t.entries ?? []));
+		} catch {
+			// the Threads section says what failed; here the page's own Rebase and resolve stays
 		}
 	}
 
@@ -698,18 +733,24 @@
 	// A Rebase and resolve, or a job a state's runs started (S-0814), of the story running as the
 	// page loads, or when flai serve refuses a Rebase and resolve beside it (I-0438), is followed;
 	// a state job for the story's state that ended is shown with its log closed, to say how it
-	// ended. Anything else, a close-out among them, or a read that fails, shows nothing.
-	async function loadResolve(target: string, token: number) {
+	// ended; and, given the job read before a thread's Rebase and resolve ran (S-1032), a Rebase and
+	// resolve other than it that ended is shown as one the page followed, with the story read again.
+	// Anything else, a close-out among them, or a read that fails, shows nothing.
+	async function loadResolve(target: string, token: number, before?: string) {
 		try {
 			const { job: last } = await get<ResolveStatus>(`/api/items/${target}/resolve`);
 			if (token !== resolveToken || !last) return;
+			resolveBefore = last.id;
 			const followed = last.running && (last.kind === 'resolve' || last.kind === 'state');
 			const endedHere = !last.running && last.kind === 'state' && last.state === item?.status;
-			if (!followed && !endedHere) return;
+			const actionEnded =
+				before !== undefined && !last.running && last.kind === 'resolve' && last.id !== before;
+			if (!followed && !endedHere && !actionEnded) return;
 			resolveJob = last;
 			resolveOpen = last.running;
 			now = Date.now();
 			if (followed) void followResolve(target, token, last.id);
+			if (actionEnded) await resolveEnded(target);
 		} catch {
 			// an older flai or none connected: the page has no job to follow
 		}
@@ -799,6 +840,12 @@
 			}
 			await sleep(RESOLVE_EVERY);
 		}
+	}
+
+	// A thread's Rebase and resolve ended, or was refused (S-1032): the job's panel shows the job it
+	// ran, or follows the one flai serve refused it beside, as for the page's own button.
+	function resolveActionEnded() {
+		void loadResolve(id, ++resolveToken, resolveBefore);
 	}
 
 	async function resolveEnded(target: string) {
@@ -1178,13 +1225,22 @@
 <!-- Rebase and resolve (ADR-0302), beside what holds the acceptance. -->
 {#snippet resolveOffer(storyId: string)}
 	<div class="mt-2" data-testid="resolve-offer">
-		<button
-			type="button"
-			class="rounded border border-line-strong bg-surface px-2 py-0.5 text-ink disabled:opacity-50"
-			data-testid="resolve"
-			disabled={resolving || running}
-			onclick={resolveBlockers}>{resolving ? 'Asking flai serve…' : 'Rebase and resolve'}</button
-		>
+		<!-- A send-back thread's Rebase and resolve in place of the page's own (S-1032). -->
+		{#if resolveAction?.enabled === false}
+			<div data-testid="resolve-action"><Actions actions={[resolveAction]} /></div>
+		{:else if resolveAction}
+			<div data-testid="resolve-action">
+				<ActionButton action={resolveAction} onEnded={resolveActionEnded} />
+			</div>
+		{:else}
+			<button
+				type="button"
+				class="rounded border border-line-strong bg-surface px-2 py-0.5 text-ink disabled:opacity-50"
+				data-testid="resolve"
+				disabled={resolving || running}
+				onclick={resolveBlockers}>{resolving ? 'Asking flai serve…' : 'Rebase and resolve'}</button
+			>
+		{/if}
 		<p class="mt-1 text-xs">{resolveLine}</p>
 		{#if resolveAt === 'blockers' && clears.length}
 			<p class="mt-1 text-xs" data-testid="resolve-clears">

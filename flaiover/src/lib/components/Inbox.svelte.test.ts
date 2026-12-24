@@ -223,6 +223,69 @@ describe('inbox and activity views', () => {
 		expect(confirmButton()!.disabled).toBe(false);
 	});
 
+	// ADR-0402, S-1032: a send-back's thread carries Rebase and resolve, drawn as a button under the
+	// entry, outside its link, so a click runs the step and does not navigate.
+	const REBASE = {
+		method: 'accept.resolve',
+		params: { id: 'S-0042' },
+		label: 'Rebase and resolve',
+		follow: { kind: 'resolve' as const, story: 'S-0042' },
+		enabled: true
+	};
+	const sentBackBox = () => ({
+		total: 1,
+		counts: { thread: 1, question: 0, review: 0, blocked: 0, overlap: 0 },
+		notes: [],
+		entries: [
+			{
+				key: 'thread:TH-0042',
+				kind: 'thread' as const,
+				title: 'Sent back: the rebase of story/S-0042 onto main stopped on conflicts',
+				detail: 'flai wrote last, on S-0042',
+				href: '/items/S-0042?thread=TH-0042',
+				item: 'S-0042',
+				actions: [REBASE]
+			}
+		]
+	});
+	const entryActions = () => document.querySelector('[data-entry-actions="thread:TH-0042"]');
+
+	it("shows a send-back thread's Rebase and resolve outside its link, and runs it on a click", async () => {
+		api.mockImplementation(async (url: string) =>
+			url === '/api/actions'
+				? json({ request_id: 'r', data: { id: 'S-0042', job: 'S-0042-job', started: true } })
+				: json({ id: 'S-0042' })
+		);
+		c = mount(InboxView, {
+			target: document.body,
+			props: { inbox: sentBackBox(), writable: true }
+		});
+		flushSync();
+		const button = entryActions()!.querySelector<HTMLButtonElement>('button')!;
+		expect(button.textContent).toBe('Rebase and resolve');
+		expect(button.closest('a')).toBeNull();
+		expect(document.querySelector('a')!.getAttribute('href')).toBe('/items/S-0042?thread=TH-0042');
+		button.click();
+		for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
+		flushSync();
+		const posted = api.mock.calls.find(([url]) => url === '/api/actions')!;
+		expect(JSON.parse((posted[1] as { body: string }).body)).toMatchObject({
+			method: 'accept.resolve',
+			params: { id: 'S-0042' }
+		});
+		expect(document.querySelector('[data-testid="action-running"]')).not.toBeNull();
+	});
+
+	it('offers no step on a read-only dashboard', () => {
+		c = mount(InboxView, {
+			target: document.body,
+			props: { inbox: sentBackBox(), writable: false }
+		});
+		flushSync();
+		expect(document.querySelector('a')!.getAttribute('href')).toBe('/items/S-0042?thread=TH-0042');
+		expect(entryActions()).toBeNull();
+	});
+
 	it('says so when nothing needs the designer', () => {
 		c = mount(InboxView, {
 			target: document.body,

@@ -4,7 +4,11 @@
 	// reply to, so it is answered right here (S-0090) as well as on its story's page. A thread's
 	// recommendation awaiting the designer is shown with its source and confirmed right here too
 	// (ADR-0090). A log path in an entry's detail or in flai's refusal links the log page (S-0785).
+	// A thread's steps, the actions of its newest entry that carries any, are buttons under the
+	// entry, outside its link, so a click runs the step rather than leaving, where the dashboard may
+	// write (ADR-0402, S-1032).
 	import type { Inbox, InboxEntry } from '$lib/inbox.svelte';
+	import type { Action } from '$lib/actions';
 	import { inboxState } from '$lib/inbox.svelte';
 	import { api } from '$lib/api';
 	import { resolve } from '$app/paths';
@@ -12,8 +16,15 @@
 	import { localTime } from '$lib/localtime';
 	import LogText from './LogText.svelte';
 	import QuestionAnswer from './QuestionAnswer.svelte';
+	import Actions from './Actions.svelte';
 
-	let { inbox, writable = false }: { inbox: Inbox; writable?: boolean } = $props();
+	/** An entry with the actions /api/inbox gives a thread's (lib/server/inbox.ts). */
+	type Entry = InboxEntry & { actions?: Action[] };
+
+	let {
+		inbox,
+		writable = false
+	}: { inbox: Omit<Inbox, 'entries'> & { entries: Entry[] }; writable?: boolean } = $props();
 
 	const kinds: { kind: InboxEntry['kind']; label: string }[] = [
 		{ kind: 'review', label: 'Stories in review' },
@@ -99,6 +110,9 @@
 									<p class="mt-1 text-danger" role="alert"><LogText text={refused[e.key]} /></p>
 								{/if}
 							</div>
+						{/if}
+						{#if writable && e.actions?.length}
+							<div class="mt-2" data-entry-actions={e.key}><Actions actions={e.actions} /></div>
 						{/if}
 						{#if kind === 'question' && writable && e.item}<QuestionAnswer entry={e} />{/if}
 					</li>
