@@ -282,6 +282,7 @@ func TestAStateJobWhoseRebaseConflictsSendsTheStoryBack(t *testing.T) {
 			t.Errorf("the thread's text lacks %q:\n%s", s, text)
 		}
 	}
+	rebaseActionOnEntry(t, ths[0].Entries()[0], lab.story, "run `flai stream sync "+lab.story+"`", "`flai verify "+lab.story+" --job`")
 	started := false
 	for _, th := range acceptSentBackThreads(lab.repo) {
 		started = started || th.ID == job.Thread
@@ -334,6 +335,7 @@ func TestAStateJobWhoseSuiteFailsSendsTheStoryBack(t *testing.T) {
 	if strings.Contains(text, "tier started go-test") {
 		t.Errorf("the thread quotes a progress line:\n%s", text)
 	}
+	rebaseActionOnEntry(t, ths[0].Entries()[0], lab.story, "fix what failed", "`flai verify "+lab.story+" --job`")
 }
 
 // S-0810 criterion 1: a second entry into the state, after the story left
@@ -1090,6 +1092,7 @@ func TestAStateJobHandsItsConflictsToTheMergerWhileItCanRun(t *testing.T) {
 			t.Errorf("the thread's text lacks %q:\n%s", s, text)
 		}
 	}
+	rebaseActionOnEntry(t, ths[0].Entries()[0], lab.story, "`flai stream sync "+lab.story+"` continues the rebase")
 }
 
 // ADR-0400 §6: while the merger cannot run, a state job aborts its stopped
@@ -1282,4 +1285,47 @@ func TestALaneEntryRebaseNeitherCanTakeSendsTheStoryBack(t *testing.T) {
 		t.Errorf("a send-back journalled %d returns", n)
 	}
 	lab.checkSentBack(next, metrics.CauseConflict, closeout.StepRebase)
+}
+
+// S-1034 criteria 4 and 6, inventory row A6: a state job's send back that
+// could not be written says so in the job's reason, to the operator, in
+// words that name no command to type: the thread on the story the dashboard
+// opens tells its agent.
+func TestAStateJobsUnwrittenSendBackNamesNoCommand(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name  string
+		story string
+		repo  bool
+		want  string
+	}{
+		{name: "the project could not be opened", story: "S-0001", want: "could not open the project"},
+		{name: "the story could not be read", story: "S-9999", repo: true, want: "could not read S-9999"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			lab, _, _ := newStateLab(t)
+			var repo *workitem.Repo
+			if tc.repo {
+				repo = lab.repo
+			}
+			j := &stateJob{branchRebase: branchRebase{p: lab.pass, story: tc.story}, state: integration,
+				steps: []stateStep{{StateStep: closeout.StateStep{Kind: closeout.StateStepSuite, Name: "behavior", Outcome: closeout.StepFailed, Reason: "exited 1"}}}}
+			job := closeout.Job{ID: tc.story + "-20261224T100000Z", Story: tc.story}
+			j.settle(repo, &job, 0)
+			if job.Outcome != closeout.OutcomeNotSentBack || job.Thread != "" {
+				t.Errorf("the job: %+v; want nothing sent back", job)
+			}
+			for _, s := range []string{tc.want, "nothing was sent back", tc.story + "'s agent has not been told", "a thread on " + tc.story + " from the dashboard"} {
+				if !strings.Contains(job.Reason, s) {
+					t.Errorf("the job's reason lacks %q: %s", s, job.Reason)
+				}
+			}
+			for _, no := range []string{"flai thread", "flai move", "--on"} {
+				if strings.Contains(job.Reason, no) {
+					t.Errorf("the job's reason gives the operator %q to type: %s", no, job.Reason)
+				}
+			}
+		})
+	}
 }

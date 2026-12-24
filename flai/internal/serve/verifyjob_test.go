@@ -1979,3 +1979,31 @@ func TestValidatingLaneResolveStopsAJobOnlyOnAMoveIntoTheLane(t *testing.T) {
 		t.Errorf("nothing sent back, yet threads: %+v", th)
 	}
 }
+
+// S-1034 criterion 6, inventory row B55: a request for a job of a kind this
+// flai serve does not run is refused saying that flai serve is older than
+// the flai that asked and that the dashboard's Host page upgrades it, the
+// agent's step, asking for a close-out or a rebase and resolve, kept, and no
+// command for the operator to type; nothing runs or is journaled.
+func TestACloseOutRequestOfAKindNotKnownNamesTheHostPage(t *testing.T) {
+	t.Parallel()
+	lab := newVerifyLab(t, false)
+	lab.start()
+	a := lab.ask(closeout.Request{Kind: "bisect"})
+	if !a.Refused() || a.Job != "" {
+		t.Fatalf("the answer: %+v; want a refusal", a)
+	}
+	for _, s := range []string{`kind "bisect"`, "older than the flai that asked", "ask for a close-out or a rebase and resolve", "the dashboard's Host page upgrades flai"} {
+		if !strings.Contains(a.Reason, s) {
+			t.Errorf("the refusal lacks %q: %s", s, a.Reason)
+		}
+	}
+	for _, no := range []string{"flai self-upgrade", "flai host", "flai serve upgrade"} {
+		if strings.Contains(a.Reason, no) {
+			t.Errorf("the refusal gives the operator %q to type: %s", no, a.Reason)
+		}
+	}
+	if entries := lab.journal(); len(entries) != 0 {
+		t.Errorf("a refusal journals no close-out: %+v", entries)
+	}
+}

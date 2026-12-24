@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
@@ -748,11 +749,13 @@ func outputTail(said, story string, n int) string {
 // transition, as storygit.SentBackAuthor, with the send back's thread naming
 // the state, the step, its findings or the paths in conflict, with the
 // rebase merge the merger has them in when the job handed them to it
-// (ADR-0400 §5), and the job's log, recording both in job. A story that
-// left the state, or entered it again, since the entry the job ran for is
-// left as it is, as is one in a
-// state with no send-back transition or a project that could not be opened,
-// repo nil, and job's reason says so. A cluster step that failed moves
+// (ADR-0400 §5), and the job's log, and carrying the operator's Rebase and
+// resolve of the story beside its words (ADR-0402), recording both in job.
+// A send back that could not be written says so in job's reason, with no
+// command for the operator to type. A story that left the state, or
+// entered it again, since the entry the job ran for is left as it is, as is
+// one in a state with no send-back transition or a project that could not
+// be opened, repo nil, and job's reason says so. A cluster step that failed moves
 // nothing: the kluster pass sends the story back itself, with its own
 // thread, so that it is sent back once. A job that ended as the story's
 // branch moved off the head its cluster step waited at, or as main moved by
@@ -811,12 +814,12 @@ func (j *stateJob) settle(repo *workitem.Repo, job *closeout.Job, failed int) {
 		p.o.Logger.Warn(msg, "component", "serve", "root", p.e.Root, "story", story, "job_id", job.ID, "err", err.Error())
 	}
 	if repo == nil {
-		job.Reason = fmt.Sprintf("%s; but flai serve could not open the project at %s, so nothing was sent back: tell its agent with flai thread new --on %s", reason, p.e.Root, story)
+		job.Reason = fmt.Sprintf("%s; but flai serve could not open the project at %s, so nothing was sent back and %s", reason, p.e.Root, untoldAgent(story))
 		return
 	}
 	it, err := repo.Get(story)
 	if err != nil {
-		job.Reason = fmt.Sprintf("%s; but flai serve could not read %s (%v), so nothing was sent back: tell its agent with flai thread new --on %s", reason, story, err, story)
+		job.Reason = fmt.Sprintf("%s; but flai serve could not read %s (%v), so nothing was sent back and %s", reason, story, err, untoldAgent(story))
 		warn("state job's story not read", err)
 		return
 	}
@@ -841,7 +844,7 @@ func (j *stateJob) settle(repo *workitem.Repo, job *closeout.Job, failed int) {
 	}
 	now := p.o.Now()
 	if _, err := repo.Transition(it, t.To, storygit.SentBackAuthor, reason, now); err != nil {
-		job.Reason = fmt.Sprintf("%s; but flai could not move %s back to %s (%v): the operator moves it with flai move %s %s", reason, story, t.To, err, story, t.To)
+		job.Reason = fmt.Sprintf("%s; but flai could not move %s back to %s (%v), so it stays in %s: the operator moves it back to %s on the board", reason, story, t.To, err, state, t.To)
 		warn("state job's story not sent back", err)
 		return
 	}
@@ -853,9 +856,9 @@ func (j *stateJob) settle(repo *workitem.Repo, job *closeout.Job, failed int) {
 			laneSentBack(p.o, p.e, repo, story, job.ID, laneCause(s), laneStep(s), state, t.To, job.Thread, log)
 		}()
 	}
-	th, err := sendback.Thread(repo, story, sendback.StateJobTitle(story, state, what), j.threadText(job, s, log, t.To), now)
+	th, err := sendback.Thread(repo, story, sendback.StateJobTitle(story, state, what), j.threadText(job, s, log, t.To), now, actions.RebaseAndResolve(story))
 	if err != nil {
-		job.Reason += fmt.Sprintf("; but its thread could not be opened (%v): tell its agent with flai thread new --on %s", err, story)
+		job.Reason += fmt.Sprintf("; but its thread could not be opened (%v), so %s", err, untoldAgent(story))
 		warn("state job's send back thread not opened", err)
 		return
 	}
@@ -925,14 +928,16 @@ func (j *stateJob) backToReview(repo *workitem.Repo, it *workitem.Item, job *clo
 // job's step s failed: the state, the step, the paths in conflict or the
 // last lines of what the suite printed, where the job's output is, and how
 // the agent fixes it and brings the story back to the state, where the job
-// runs again; a rebase whose conflicts the job handed to the merger says
-// so, as the rebase and resolve job's thread does (ADR-0400 §5).
+// runs again, and the operator's Rebase and resolve by its label
+// (sendback.RebaseAgain, ADR-0402 § 3); a rebase whose conflicts the job
+// handed to the merger says so, as the rebase and resolve job's thread does
+// (ADR-0400 §5).
 func (j *stateJob) threadText(job *closeout.Job, s closeout.StateStep, log, back string) string {
 	var b strings.Builder
 	story, branch := j.story, storygit.Branch(j.story)
 	if s.Kind == closeout.StateStepRebase && j.merge != nil {
 		return j.mergerText(branch, j.base(), log, back, fmt.Sprintf("job %s, which runs what the workflow's state %s runs each time a story enters it,", job.ID, j.state),
-			fmt.Sprintf("move %s on until it is in %s again; flai serve resolves this thread once %s is back in %s, and runs the state's job again.", story, j.state, story, j.state))
+			fmt.Sprintf("move %s on until it is in %s again; flai serve resolves this thread once %s is back in %s, and runs the state's job again. %s", story, j.state, story, j.state, sendback.RebaseAgain(story)))
 	}
 	fmt.Fprintf(&b, "flai serve's job %s, which runs what the workflow's state %s runs each time a story enters it, stopped at its step %s: %s.\n\n", job.ID, j.state, s.Label(), s.Reason)
 	switch {
@@ -949,7 +954,14 @@ func (j *stateJob) threadText(job *closeout.Job, s closeout.StateStep, log, back
 	fmt.Fprintf(&b, "flai moved %s back to %s. "+
 		"This thread is for %s's agent, which fixes it; the operator does not. "+
 		"In its worktree, run `flai stream sync %s`, resolve each path it stops on or fix what failed, close out again, with the MCP tool `verify` or `flai verify %s --job`, and move %s on until it is in %s again. "+
-		"flai serve resolves this thread once %s is back in %s, and runs the state's job again.",
-		story, back, story, story, story, story, j.state, story, j.state)
+		"flai serve resolves this thread once %s is back in %s, and runs the state's job again. %s",
+		story, back, story, story, story, story, j.state, story, j.state, sendback.RebaseAgain(story))
 	return b.String()
+}
+
+// untoldAgent is what the state job's reason tells the operator when its send
+// back could not tell story's agent: that the agent does not know, and that a
+// thread on the story from the dashboard tells it.
+func untoldAgent(story string) string {
+	return fmt.Sprintf("%s's agent has not been told: the operator tells it on a thread on %s from the dashboard", story, story)
 }

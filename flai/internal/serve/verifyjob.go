@@ -432,7 +432,7 @@ func (p *verifyPass) answer(ctx context.Context, repo *workitem.Repo, dir, story
 			req.Message = resolveMessage(story)
 		}
 	default:
-		return refused(fmt.Sprintf("the request at %s asks for a job of kind %q, which this flai serve does not run, so nothing runs: ask for a close-out or a rebase and resolve, or upgrade flai serve", taken, req.Kind))
+		return refused(fmt.Sprintf("the request at %s asks for a job of kind %q, which this flai serve does not run, as one older than the flai that asked does, so nothing runs: ask for a close-out or a rebase and resolve; the dashboard's Host page upgrades flai on the host, flai serve with it", taken, req.Kind))
 	}
 	worktree := repo.WorktreePath(story)
 	if info, err := os.Stat(worktree); err != nil || !info.IsDir() {
@@ -638,7 +638,7 @@ func (p *verifyPass) command(worktree string, req closeout.Request) ([]string, [
 	}
 	flai, err := p.exe()
 	if err != nil {
-		return nil, nil, fmt.Errorf("%s's worktree has no %s and this flai's executable is not known, so its close-out cannot run: run flai verify %s --record-issues in the worktree yourself: %w", req.Story, closeOutScript, req.Story, err)
+		return nil, nil, fmt.Errorf("%s's worktree has no %s and this flai's executable is not known, so flai serve cannot close it out: the story's agent closes it out in the worktree with flai verify %s --record-issues: %w", req.Story, closeOutScript, req.Story, err)
 	}
 	argv := []string{flai, "verify", req.Story, "--record-issues"}
 	if req.All {
