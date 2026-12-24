@@ -105,7 +105,8 @@ func TestTheDashboardReadsTheRoleEntryFlaiAnswers(t *testing.T) {
 // registers, its params with a request_id pass that write's own check, and
 // the host action the host API serves with it is the one its spec names.
 // accept.run names none statically: it needs forge, through its spec's needs,
-// only where the project accepts by pull request.
+// only where the project accepts by pull request. The actions a refusal
+// carries (actions.RefusalExamples) are held to the same contract.
 func TestEveryActionFlaiMakesNamesAWriteTheDashboardMayCall(t *testing.T) {
 	needs := map[string]string{ // method: the host action it needs, "" for none
 		"accept.resolve":    "",
@@ -133,7 +134,7 @@ func TestEveryActionFlaiMakesNamesAWriteTheDashboardMayCall(t *testing.T) {
 	}
 	p := withDocs(t)
 	offered := Methods("test", nil)
-	for _, a := range actions.Examples() {
+	for _, a := range append(actions.Examples(), actions.RefusalExamples()...) {
 		sp, ok := writeSpec(a.Method)
 		if !ok {
 			t.Errorf("%s (%q) names no write the host API registers", a.Method, a.Label)
