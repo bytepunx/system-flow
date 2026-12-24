@@ -24,7 +24,7 @@
 		"The address a request comes to is always accepted. List a tunnel's or a domain's host name to reach the dashboard through it.";
 	const RESTART = 'Restart in the Dashboard area above applies it.';
 	const RESTART_OFF =
-		'Restart in the Dashboard area above applies it once the operator turns on the dashboard host action, on the host, with flai serve enable dashboard.';
+		'Restart in the Dashboard area above applies it once the dashboard host action is on: Turn on is there.';
 
 	/** A normalized list, a,b, as it reads, a, b, or none. */
 	const named = (list: string | null) => list?.split(',').filter(Boolean).join(', ') || 'none';

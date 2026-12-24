@@ -1,8 +1,9 @@
 <script lang="ts">
 	// The processes flai host keeps (S-0107): serve, and each project's MCP server as one group, with
 	// the state and version of each, Start / Stop / Restart per row, and one Check for upgrade and
-	// one Upgrade for flai itself. Everything but the check is the host action (flai serve enable
-	// host). The dashboard reaches the host through serve, so stopping or restarting serve, and an
+	// one Upgrade for flai itself. Everything but the check is under the host host action, and while
+	// it is off HostActionNotice offers its Turn on, after which the page reads /api/host again. The
+	// dashboard reaches the host through serve, so stopping or restarting serve, and an
 	// upgrade (which has the host start its children again from the new binary), end the very
 	// connection that asked: like the Dashboard area beside it, those treat a network error or a
 	// timeout as the work going ahead and poll /api/host until it answers again. Serve stopped
@@ -12,12 +13,14 @@
 	// A release whose signature the host's flai cannot verify (S-0233) is marked not installable,
 	// with flai's reason, and offered no Deploy: flai host upgrade would refuse it anyway.
 	// Start at boot (S-0986, ADR-0390) shows whether the machine starts flai host, from the per-user
-	// service flai host status reports, running host or not, and switches it on or off, the host
-	// action too. Turning it off stops the service's host, which may be the one serve, and so this
-	// page, reaches flai through: like a serve stop, a lost connection counts as going ahead.
+	// service as /api/host reports it (what flai host status reports), running host or not, and
+	// switches it on or off, under the host host action too. Turning it off stops the service's
+	// host, which may be the one serve, and so this page, reaches flai through: like a serve stop,
+	// a lost connection counts as going ahead.
 	import { api } from '$lib/api';
 	import { onMount } from 'svelte';
 	import { localDate } from '$lib/localtime';
+	import HostActionNotice from './HostActionNotice.svelte';
 
 	type Child = {
 		name: string;
@@ -154,7 +157,7 @@
 	async function waitForReconnect(
 		done: (v: Running) => string,
 		accept: (v: Running) => boolean = () => true,
-		gaveUp = 'The host did not answer again in time; on the host, flai host status says more.'
+		gaveUp = 'The host did not answer again in time; reload this page to see its status once it does.'
 	) {
 		const v = await poll((v) => v.running && accept(v));
 		if (v?.running) message = done(v);
@@ -250,7 +253,7 @@
 						? `Upgraded flai ${before ?? ''} to ${v.version}; serve and MCP restarted.`
 						: `Deployed flai ${v.version} over ${before ?? ''}; serve and MCP restarted.`,
 				(v) => v.version !== before,
-				`The host did not come back on ${version === undefined ? 'a newer flai' : `flai ${version}`} in time; on the host, flai host status says more.`
+				`The host did not come back on ${version === undefined ? 'a newer flai' : `flai ${version}`} in time; reload this page once it answers to see the version it runs.`
 			);
 		} finally {
 			busy = null;
@@ -270,7 +273,7 @@
 				const v = await poll((v) => !v.running || v.autostart?.installed === false);
 				if (!v) {
 					autostartFailed =
-						'The host did not answer again in time; on the host, flai host autostart status says more.';
+						'The host did not answer again in time; reload this page once it answers to see whether start at boot is on.';
 				} else if (!v.running) {
 					message =
 						'Start at boot is off, and the host the service ran stopped with it. Start one in a shell on the host with flai host start.';
@@ -593,12 +596,14 @@
 	{/if}
 
 	{#if view && !view.host_enabled && !reconnecting && (view.running || view.autostart)}
-		<p class="mt-2 text-muted" data-testid="host-processes-off">
-			{view.running
-				? 'Start, stop, restart, upgrade, deploying a release, and turning start at boot on or off from here are off; the operator turns them on'
-				: 'Turning start at boot on or off from here is off; the operator turns it on'} in a shell on
-			the host with
-			<code class="rounded bg-ground px-1 text-ink">flai serve enable host</code>.
-		</p>
+		<div class="mt-2" data-testid="host-processes-off">
+			<HostActionNotice
+				action="host"
+				what={view.running
+					? 'Start, stop, restart, upgrade, deploying a release, and turning start at boot on or off from here are off.'
+					: 'Turning start at boot on or off from here is off.'}
+				onturnedon={() => void load()}
+			/>
+		</div>
 	{/if}
 </div>

@@ -1,13 +1,15 @@
 <script lang="ts">
 	// The dashboard managed from its own page (S-0081): what image and version the shared
 	// container is running, a Check for updates that changes nothing and so is never gated
-	// (S-0314), and Restart / Upgrade / Stop, gated on the dashboard host action (flai serve
-	// enable dashboard, the same shape push and agent already use). Restart and, when it swaps to a new image, upgrade stop the very
-	// container answering the request that asked for them: the fetch is expected to end in a
-	// network error, not a clean response, so those two treat one as "proceeding" and poll this
-	// page's own status until the container is reachable again, rather than trusting the fetch to
-	// resolve cleanly. Versions (S-0298) lists the published releases, a read, and deploys a chosen
-	// one as Upgrade does, with its tag: once, on this container, not pinned (ADR-0117, ADR-0118).
+	// (S-0314), and Restart / Upgrade / Stop, gated on the dashboard host action (the same shape
+	// push and agent already use), whose Turn on HostActionNotice offers while it is off, after
+	// which the page reads its status again. Restart and, when it swaps to a new image, upgrade
+	// stop the very container answering the request that asked for them: the fetch is expected to
+	// end in a network error, not a clean response, so those two treat one as "proceeding" and
+	// poll this page's own status until the container is reachable again, rather than trusting
+	// the fetch to resolve cleanly. Versions (S-0298) lists the published releases, a read, and
+	// deploys a chosen one as Upgrade does, with its tag: once, on this container, not pinned
+	// (ADR-0117, ADR-0118).
 	// A release with no digest list the host's flai can verify is listed as not deployable, with
 	// no deploy (S-0236). The status line names the dashboard's own version, and a check names the
 	// version running and the one available, not only that one is (S-0544). A dashboard whose
@@ -17,6 +19,7 @@
 	// removes them behind the host action (ADR-0393 item 6).
 	import { api } from '$lib/api';
 	import { onMount } from 'svelte';
+	import HostActionNotice from './HostActionNotice.svelte';
 	import HostCleanup from './HostCleanup.svelte';
 
 	/** The docker-proxy flai found holding the dashboard's published port (ADR-0267). */
@@ -164,7 +167,8 @@
 			}
 		}
 		reconnecting = false;
-		failed = 'Did not reconnect within a minute; on the host, flai dashboard status says more.';
+		failed =
+			"Did not reconnect within a minute; reload this page to see the dashboard's status once it answers.";
 	}
 
 	// tag, given only with upgrade, deploys that published release in place of the configured one.
@@ -412,11 +416,13 @@
 				{/if}
 			</p>
 			{#if !status.dashboard_enabled}
-				<p class="mt-3 text-muted">
-					Restart, upgrade, deploying a release, and stop from here are off; the operator turns them
-					on in a shell on the host with
-					<code class="rounded bg-ground px-1 text-ink">flai serve enable dashboard</code>.
-				</p>
+				<div class="mt-3" data-testid="host-panel-off">
+					<HostActionNotice
+						action="dashboard"
+						what="Restart, upgrade, deploying a release, and stop from here are off."
+						onturnedon={() => void load()}
+					/>
+				</div>
 			{/if}
 		{/if}
 	{/if}

@@ -2,11 +2,13 @@
 	// Clean up (ADR-0393 item 6, I-0495): what flai host prune --dry-run would remove, the
 	// flaiover images the dashboard does not run, the agent images no served project needs, and
 	// finished stories' agent cache folders, each with what it is and its size, and their total.
-	// Listing is a read under no host action; Remove runs flai host prune, the host action (flai
-	// serve enable host), after one confirmation. flai lists again and removes what is left over
-	// then, so the page shows its report, what went and why anything did not, and lists again.
+	// Listing is a read under no host action; Remove runs flai host prune, under the host host
+	// action, after one confirmation; while that is off, HostActionNotice offers its Turn on, and
+	// the panel lists again once it passes. flai lists again and removes what is left over then,
+	// so the page shows its report, what went and why anything did not, and lists again.
 	import { api } from '$lib/api';
 	import { onMount } from 'svelte';
+	import HostActionNotice from './HostActionNotice.svelte';
 
 	type Kind = 'flaiover-image' | 'agent-image' | 'cache-folder';
 	type Item = {
@@ -26,8 +28,7 @@
 
 	const PURPOSE =
 		"Flaiover images the dashboard does not run, agent images no served project needs, and finished stories' agent cache folders, as flai host prune --dry-run lists them.";
-	const OFF =
-		'Removing them from here is off; the operator turns it on in a shell on the host with';
+	const OFF = 'Turning it on lets this page remove them.';
 	const KINDS: { kind: Kind; label: string }[] = [
 		{ kind: 'flaiover-image', label: 'Flaiover images' },
 		{ kind: 'agent-image', label: 'Agent images' },
@@ -227,9 +228,9 @@
 				>
 			</p>
 		{:else}
-			<p class="mt-3 text-muted" data-testid="host-cleanup-off">
-				{OFF} <code class="rounded bg-ground px-1 text-ink">flai serve enable host</code>.
-			</p>
+			<div class="mt-3" data-testid="host-cleanup-off">
+				<HostActionNotice action="host" what={OFF} onturnedon={() => void load()} />
+			</div>
 		{/if}
 	{/if}
 </div>

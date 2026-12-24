@@ -72,7 +72,25 @@ describe('HostPanel', () => {
 		expect(text).toContain('harbour');
 		const buttons = [...document.querySelectorAll('button')];
 		expect(buttons.map((b) => b.textContent)).toEqual(['Check for updates', 'Versions']);
-		expect(document.body.textContent).toContain('flai serve enable dashboard');
+		const off = document.querySelector('[data-testid="host-panel-off"]')!.textContent!;
+		expect(off.replace(/\s+/g, ' ')).toContain(
+			'The dashboard host action is off for this project. Restart, upgrade, deploying a release, and stop from here are off.'
+		);
+		expect(document.body.textContent).not.toContain('flai serve enable dashboard');
+	});
+
+	it('offers Turn on dashboard while the action is off and settings is on', async () => {
+		api.mockImplementation(async (url: string) =>
+			url === '/api/settings' ? answer({ here: true }) : answer({}, false)
+		);
+		api.mockResolvedValueOnce(status({ dashboard_enabled: false }));
+		c = mount(HostPanel, { target: document.body });
+		flushSync();
+		await settle();
+		const off = document.querySelector('[data-testid="host-panel-off"]')!;
+		const turnOn = off.querySelector('[data-testid="action-button"]');
+		expect(turnOn?.textContent).toContain('Turn on dashboard');
+		expect(off.textContent).not.toContain('flai serve enable');
 	});
 
 	it('checks for an update while the action is off', async () => {
@@ -268,6 +286,28 @@ describe('HostPanel', () => {
 			'Reconnected.'
 		);
 		expect(document.querySelector('[data-testid="host-panel-reconnecting"]')).toBeNull();
+	});
+
+	it('says to reload once a restart gives up reconnecting, naming no command', async () => {
+		api.mockResolvedValueOnce(status());
+		c = mount(HostPanel, { target: document.body, props: fast });
+		flushSync();
+		await settle();
+		api.mockImplementationOnce(() => new Promise(() => {}));
+		api.mockResolvedValue(answer({}, false));
+		document.querySelector<HTMLButtonElement>('[data-testid="host-panel-restart"]')!.click();
+		await vi.waitFor(
+			() => {
+				flushSync();
+				expect(document.querySelector('[data-testid="host-panel-failed"]')).not.toBeNull();
+			},
+			{ timeout: 4000, interval: 5 }
+		);
+		const failed = document.querySelector('[data-testid="host-panel-failed"]')!.textContent;
+		expect(failed).toBe(
+			"Did not reconnect within a minute; reload this page to see the dashboard's status once it answers."
+		);
+		expect(failed).not.toContain('flai dashboard status');
 	});
 
 	it('says what changed when an upgrade reconnects to a different version', async () => {

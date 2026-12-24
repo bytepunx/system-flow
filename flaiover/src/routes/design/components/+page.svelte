@@ -6,10 +6,11 @@
 	// sub-project's dev server, through the harness that dev server serves, in light, dark, or both
 	// side by side, at 375, 768, or 1280 pixels or the panel's own width. A stopped dev server is
 	// started from the page, and a failed start shows flai's message with Vite's last lines. The
-	// page tells the operator to turn the components host action on while it is off, and to upgrade
-	// flai on the host when it is too old to answer. While open, the page asks again every minute,
-	// which keeps the host from stopping the dev server as idle and finds a component file added or
-	// removed, and on a change to the manifest, whose components key says which files are components.
+	// page offers the components host action's Turn on while it is off, and tells the operator to
+	// upgrade flai on the host when it is too old to answer. While open, the page asks again every
+	// minute, which keeps the host from stopping the dev server as idle and finds a component file
+	// added or removed, and on a change to the manifest, whose components key says which files are
+	// components.
 	// Beside the frame (S-0440), the props panel sets the component's props, which are sent to the
 	// harness whole on each change and kept in the URL as ?props=, base64url JSON, so that a link
 	// renders the same; the event log lists the calls of its function props. The frames show the
@@ -56,6 +57,7 @@
 	import PropsPanel from '$lib/components/explorer/PropsPanel.svelte';
 	import EventLog, { logged, type Logged } from '$lib/components/explorer/EventLog.svelte';
 	import { projectState } from '$lib/project.svelte';
+	import HostActionNotice from '$lib/components/HostActionNotice.svelte';
 	import { clearDraft, loadDraft, onDraft, type Edits } from '$lib/design/draft';
 	import { editedThemes } from '$lib/design/tokens';
 	import { stylesheetDeclarations } from '$lib/explorer/tokens';
@@ -69,7 +71,6 @@
 		type SaveFailure
 	} from '$lib/components/explorer/ExampleList.svelte';
 
-	const ENABLE = 'flai serve enable components';
 	// Asking at least this often keeps the host from stopping a dev server as idle.
 	const POLL_MS = 60_000;
 	const WIDTHS = [375, 768, 1280] as const;
@@ -81,8 +82,8 @@
 	let error = $state<string | null>(null);
 	// The host's flai answered 501: its message, which says what it cannot do.
 	let tooOld = $state<string | null>(null);
-	// The host action was refused (403): what the operator runs to turn it on.
-	let refused = $state<string | null>(null);
+	// The host action was refused (403).
+	let refused = $state(false);
 	let startError = $state<string | null>(null);
 	let busy = $state(false);
 
@@ -151,7 +152,7 @@
 	const server = $derived(
 		status?.servers.find((s) => s.project === project?.name && s.story === story)
 	);
-	const off = $derived(refused ?? (status && !status.enabled ? status.enable || ENABLE : null));
+	const off = $derived(refused || (status !== null && !status.enabled));
 	const themes = $derived<Theme[]>(both ? ['light', 'dark'] : [single]);
 	const picked = $derived(
 		component && project ? { project: project.name, path: component.path } : null
@@ -239,13 +240,14 @@
 				return;
 			}
 			if (r.status === 403) {
-				refused = body.enable ?? ENABLE;
+				refused = true;
 				return;
 			}
 			if (!r.ok) throw new Error(body.error ?? r.statusText);
 			catalogue = body.catalogue as ComponentsCatalogue;
 			status = body.status as ComponentsStatus;
-			tooOld = refused = error = null;
+			tooOld = error = null;
+			refused = false;
 		} catch (e) {
 			if (from === story) error = `Could not read the components: ${errorText(e)}`;
 		}
@@ -282,7 +284,7 @@
 			const body = await r.json().catch(() => ({}));
 			if (r.ok) status = body as ComponentsStatus;
 			else if (r.status === 501) tooOld = body.error ?? r.statusText;
-			else if (r.status === 403) refused = body.enable ?? ENABLE;
+			else if (r.status === 403) refused = true;
 			else {
 				startError = body.error ?? r.statusText;
 				// the dev server's last error is in the status once the start has failed
@@ -480,14 +482,13 @@
 	});
 </script>
 
-{#snippet offNotice(command: string)}
-	<div
-		class="rounded border border-warn bg-warn-soft p-3 text-sm text-warn"
-		role="status"
-		data-testid="components-off"
-	>
-		<p>The components host action is off.</p>
-		<p>Run <code class="font-mono">{command}</code> on the host, in the project.</p>
+{#snippet offNotice()}
+	<div class="rounded border border-line bg-surface p-3" role="status" data-testid="components-off">
+		<HostActionNotice
+			action="components"
+			what="Turning it on lets this page start the dev servers that frame the components."
+			onturnedon={() => void load()}
+		/>
 	</div>
 {/snippet}
 
@@ -525,7 +526,7 @@
 	</div>
 {:else if catalogue === null}
 	{#if refused}
-		<div class="mt-4">{@render offNotice(refused)}</div>
+		<div class="mt-4">{@render offNotice()}</div>
 	{:else if !error}
 		<p class="mt-4 text-sm text-muted">Loading…</p>
 	{/if}
@@ -607,7 +608,7 @@
 				{#if !project}
 					<p class="text-sm text-muted">No sub-project is Svelte, so there is nothing to frame.</p>
 				{:else if off}
-					{@render offNotice(off)}
+					{@render offNotice()}
 				{:else if server?.running && server.url}
 					<div class="flex flex-wrap items-center gap-3 text-sm">
 						<span class="text-muted">{project.name}'s dev server runs at {server.url}.</span>

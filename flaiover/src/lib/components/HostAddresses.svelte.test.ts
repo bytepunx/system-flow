@@ -122,12 +122,16 @@ describe('HostAddresses (S-0489)', () => {
 		expect(q('host-addresses-refused')).toBeNull();
 	});
 
-	it('names the dashboard host action when Restart is not offered above', async () => {
+	it('points to the Turn on above when Restart is not offered there, naming no command', async () => {
 		host({ dashboardEnabled: false });
 		await open();
 		q<HTMLButtonElement>('host-addresses-save')!.click();
 		await settle();
-		expect(q('host-addresses-saved')!.textContent).toContain('flai serve enable dashboard');
+		const saved = q('host-addresses-saved')!.textContent!;
+		expect(saved).toContain(
+			'Restart in the Dashboard area above applies it once the dashboard host action is on: Turn on is there.'
+		);
+		expect(saved).not.toContain('flai serve enable');
 	});
 
 	it("shows flai's refusal under the field and says nothing was saved", async () => {

@@ -47,6 +47,15 @@ const eventually = (assert: () => void) =>
 		},
 		{ timeout: 4000, interval: 5 }
 	);
+// a give-up short enough to reach in a test
+const short = { disconnectTimeoutMs: 5, reconnectPollMs: 5, reconnectGiveUpMs: 60 };
+// the settings host action on, so the host action notice offers its Turn on
+const settingsOn = () =>
+	api.mockImplementation(async (url: string) =>
+		url === '/api/settings' ? answer({ here: true }) : answer({}, false)
+	);
+const turnOn = () =>
+	q('host-processes-off')?.querySelector('[data-testid="action-button"]') ?? null;
 // an answer that takes ms to come, as a poll does on a loaded machine
 const slowly = (ms: number, value: unknown) =>
 	new Promise((resolve) => setTimeout(() => resolve(value), ms));
@@ -415,12 +424,43 @@ describe('HostProcesses', () => {
 		);
 	});
 
-	it('hides the controls but keeps the check while the host action is off', async () => {
+	it('hides the controls but keeps the check while the host action is off, offering Turn on', async () => {
+		settingsOn();
 		await open(host({ host_enabled: false }));
 		expect(q('host-processes-serve-restart')).toBeNull();
 		expect(q('host-processes-upgrade')).toBeNull();
 		expect(q('host-processes-check')).not.toBeNull();
-		expect(text('host-processes-off')).toContain('flai serve enable host');
+		expect(text('host-processes-off')).toContain(
+			'The host host action is off for this project. Start, stop, restart, upgrade, deploying a release, and turning start at boot on or off from here are off.'
+		);
+		expect(text('host-processes-off')).not.toContain('flai serve enable');
+		expect(turnOn()?.textContent).toContain('Turn on host');
+	});
+
+	it('says to reload once a serve restart gives up waiting, naming no command', async () => {
+		await open(host(), short);
+		api.mockImplementationOnce(() => new Promise(() => {}));
+		api.mockResolvedValue(answer({}, false, 502));
+		q('host-processes-serve-restart')!.click();
+		await eventually(() =>
+			expect(text('host-processes-failed')).toBe(
+				'The host did not answer again in time; reload this page to see its status once it does.'
+			)
+		);
+		expect(text('host-processes-failed')).not.toContain('flai host status');
+	});
+
+	it('says to reload once an upgrade gives up waiting, naming no command', async () => {
+		await open(host(), short);
+		api.mockImplementationOnce(() => Promise.reject(new TypeError('network error')));
+		api.mockResolvedValue(answer({}, false, 502));
+		q('host-processes-upgrade')!.click();
+		await eventually(() =>
+			expect(text('host-processes-failed')).toBe(
+				'The host did not come back on a newer flai in time; reload this page once it answers to see the version it runs.'
+			)
+		);
+		expect(text('host-processes-failed')).not.toContain('flai host status');
 	});
 
 	it('says how to start a host when none answers', async () => {
@@ -601,15 +641,32 @@ describe('HostProcesses', () => {
 			expect(api).toHaveBeenCalledTimes(2);
 		});
 
-		it('hides the switch while the host action is off, naming the command that turns it on', async () => {
+		it('says to reload once turning it off gives up waiting, naming no command', async () => {
+			await open(host({ autostart: service() }), short);
+			api.mockImplementationOnce(() => new Promise(() => {}));
+			api.mockResolvedValue(answer({}, false, 502));
+			toggle();
+			await eventually(() =>
+				expect(text('host-processes-autostart-failed')).toBe(
+					'The host did not answer again in time; reload this page once it answers to see whether start at boot is on.'
+				)
+			);
+			expect(text('host-processes-autostart-failed')).not.toContain('flai host autostart status');
+			expect(text('host-processes-autostart-failed')).not.toContain('flai host status');
+		});
+
+		it('hides the switch while the host action is off, offering its Turn on', async () => {
+			settingsOn();
 			await open(host({ host_enabled: false, autostart: service() }));
 			expect(text('host-processes-autostart-state')).toBe('on');
 			expect(q('host-processes-autostart-switch')).toBeNull();
 			expect(text('host-processes-off')).toContain('turning start at boot on or off');
-			expect(text('host-processes-off')).toContain('flai serve enable host');
+			expect(text('host-processes-off')).not.toContain('flai serve enable');
+			expect(turnOn()?.textContent).toContain('Turn on host');
 		});
 
-		it('names the command with no host running too', async () => {
+		it('offers its Turn on with no host running too', async () => {
+			settingsOn();
 			await open(
 				answer({
 					running: false,
@@ -619,9 +676,11 @@ describe('HostProcesses', () => {
 				})
 			);
 			expect(q('host-processes-autostart-switch')).toBeNull();
-			expect(text('host-processes-off')).toBe(
-				'Turning start at boot on or off from here is off; the operator turns it on in a shell on the host with flai serve enable host.'
+			expect(text('host-processes-off')).toContain(
+				'The host host action is off for this project. Turning start at boot on or off from here is off.'
 			);
+			expect(text('host-processes-off')).not.toContain('flai serve enable');
+			expect(turnOn()?.textContent).toContain('Turn on host');
 		});
 	});
 });

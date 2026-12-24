@@ -155,11 +155,19 @@ describe('HostCleanup (ADR-0393 item 6)', () => {
 		expect(q('host-cleanup-report')).toBeNull();
 	});
 
-	it('lists but offers no Remove while the host action is off, and says what turns it on', async () => {
+	it('lists but offers no Remove while the host action is off, and offers its Turn on', async () => {
+		api.mockImplementation(async (url: string) =>
+			url === '/api/settings' ? answer({ here: true }) : answer({}, false)
+		);
 		await show(list({ host_enabled: false }));
 		expect(document.querySelectorAll('[data-testid="host-cleanup-item"]')).toHaveLength(3);
 		expect(q('host-cleanup-remove')).toBeNull();
-		expect(text(q('host-cleanup-off'))).toContain('flai serve enable host');
+		expect(text(q('host-cleanup-off'))).toContain(
+			'The host host action is off for this project. Turning it on lets this page remove them.'
+		);
+		expect(text(q('host-cleanup-off'))).not.toContain('flai serve enable');
+		const turnOn = q('host-cleanup-off')!.querySelector('[data-testid="action-button"]');
+		expect(turnOn?.textContent).toContain('Turn on host');
 	});
 
 	it('shows a failure to list in flai’s words', async () => {

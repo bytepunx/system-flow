@@ -1,8 +1,8 @@
 // S-0439: the Components page lists the catalogue by sub-project and folder with a filter, frames
 // the picked component from its dev server's harness in light, dark, or both at a chosen width,
 // sends it the theme and the component, sizes the frame from the harness, shows a harness error in
-// its place, starts a stopped dev server and shows a failed start's output, tells the operator to
-// turn the host action on or upgrade flai, and asks again every minute. S-0440: beside the frame,
+// its place, starts a stopped dev server and shows a failed start's output, offers Turn on for
+// the host action, says to upgrade flai, and asks again every minute. S-0440: beside the frame,
 // the props panel sends the component its props, a change as a props message, keeps them in the
 // URL, and shows a required prop without a value in the frame's place; the event log lists the
 // calls of its function props. S-0441: the frames are sent the tried tokens, the Design page's
@@ -346,17 +346,34 @@ describe('the components page (S-0439)', () => {
 		expect(box().style.width).toBe('');
 	});
 
-	it('says to turn the host action on when the host refuses with 403', async () => {
+	it('offers the host action’s Turn on when the host refuses with 403', async () => {
 		const off = { error: 'the action is off', action: 'components', enable: ENABLE };
-		api.mockResolvedValue(answer(off, 403));
+		api.mockImplementation(async (url: string) =>
+			url === '/api/settings' ? answer({ here: true }) : answer(off, 403)
+		);
 		await show();
-		expect(q('components-off')!.textContent).toContain(ENABLE);
+		expect(text(q('components-off')!)).toContain(
+			'The components host action is off for this project.'
+		);
+		expect(q('components-off')!.textContent).not.toContain('flai serve enable');
+		expect(buttonNamed('Turn on components')).toBeDefined();
 	});
 
-	it('says to turn the host action on when the status says it is off, and offers no Start', async () => {
-		serve({ ...stopped, enabled: false });
+	it('offers the host action’s Turn on when the status says it is off, and no Start', async () => {
+		const status = { ...stopped, enabled: false };
+		api.mockImplementation(async (url: string) =>
+			url === '/api/components'
+				? answer({ catalogue, status })
+				: url === '/api/settings'
+					? answer({ here: true })
+					: answer({ error: `unexpected ${url}` }, 404)
+		);
 		await show();
-		expect(q('components-off')!.textContent).toContain(ENABLE);
+		expect(text(q('components-off')!)).toContain(
+			'The components host action is off for this project.'
+		);
+		expect(q('components-off')!.textContent).not.toContain('flai serve enable');
+		expect(buttonNamed('Turn on components')).toBeDefined();
 		expect(buttonNamed('Start')).toBeUndefined();
 		// the catalogue is still listed
 		expect(q(`component-${BUTTON}`)).not.toBeNull();
