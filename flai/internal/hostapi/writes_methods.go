@@ -44,7 +44,9 @@ func systemGit(ctx context.Context) execx.Runner { return execx.Timed(ctx, execx
 // dashboard's owner. They run no flai command, since flai queue records the
 // FLAI_AGENT a command run here has, flaiover: do writes the state in flai
 // serve's own process through mergequeue, reading each story's branch with
-// git. A refusal is Refused, with mergequeue's refusal as its data.
+// git. A refusal is Refused, with mergequeue's refusal as its data. The table
+// carries main.stash too (S-1046), under no host action: it sets aside the
+// main checkout's changes that hold the queue's landing (maincheckout.go).
 func queueSpecs(now func() time.Time, git func(ctx context.Context) execx.Runner) map[string]spec {
 	checkStory := func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
 		_, e := queueStory(raw)
@@ -101,6 +103,9 @@ func queueSpecs(now func() time.Time, git func(ctx context.Context) execx.Runner
 				}
 				return queueAnswer(p)(op(repo, owner(p), now()))
 			}},
+		// main.stash: the paths a dirty-main hold names, set aside in a
+		// stash named for the hold.
+		methodMainStash: mainStashSpec(now, git),
 	}
 }
 

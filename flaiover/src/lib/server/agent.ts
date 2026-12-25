@@ -308,7 +308,10 @@ export const REQUIRED_METHODS = [
 	// block restored, approved, or talked about behind the rebase-merge host action (ADR-0400 §8)
 	'merge.status',
 	'merge.file',
-	'merge.block'
+	'merge.block',
+	// S-1046: the main checkout's changes a dirty-main hold names, set aside in a named stash, under
+	// no host action
+	'main.stash'
 ];
 
 /**

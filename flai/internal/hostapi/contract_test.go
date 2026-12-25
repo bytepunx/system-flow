@@ -122,6 +122,7 @@ func TestEveryActionFlaiMakesNamesAWriteTheDashboardMayCall(t *testing.T) {
 		"budget.clear":      ActionSettings,
 		"queue.hold":        ActionMergeQueue,
 		"queue.add":         ActionMergeQueue,
+		"main.stash":        "", // S-1046: asked for from the dirty-main hold itself, as accept.run is
 		"publish.run":       ActionPush,
 		"accept.run":        "",
 		"story.start":       "",
