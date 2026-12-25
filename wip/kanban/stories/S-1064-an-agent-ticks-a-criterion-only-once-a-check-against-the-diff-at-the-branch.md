@@ -7,7 +7,7 @@ status: backlog
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:34Z
-updated: 2026-12-25T06:25:29Z
+updated: 2026-12-25T06:48:04Z
 transitions: []
 tags: [cli, conventions]
 topics: [acceptance, workflow, testing]
@@ -35,10 +35,10 @@ usage:
 draft: true
 forecast:
   duration: 1h45m
-  delivery: 2026-12-25T23:49:00Z
-  basis: "Its own forecast of 1h45m; 28th in the pull order with an in-progress limit of 4, behind S-1014, S-1042, S-0241, S-1047, S-1056, S-1057, S-1060, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1061, S-1062 and S-1063."
+  delivery: 2026-12-25T23:47:00Z
+  basis: "Its own forecast of 1h45m; 27th in the pull order with an in-progress limit of 4, behind S-1014, S-1042, S-0241, S-1047, S-1056, S-1057, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1061, S-1062 and S-1063."
   by: flai
-  at: 2026-12-25T06:25:29Z
+  at: 2026-12-25T06:48:04Z
 ---
 # S-1064 An agent ticks a criterion only once a check against the diff at the branch head finds it met, with evidence, and a criterion met in part stays unticked until it is met or waived
 
