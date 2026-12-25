@@ -31,6 +31,32 @@ func TestTheRefusalConstructorsNameTheirWrites(t *testing.T) {
 	}
 }
 
+// An agent refusal's constructors make the write each names, with the params
+// its build reads, and ask first for every step but a restart.
+func TestTheAgentRefusalConstructorsNameTheirWrites(t *testing.T) {
+	cases := []struct {
+		got     Action
+		method  string
+		params  map[string]any
+		follow  Follow
+		confirm bool
+	}{
+		{RunUnguarded("opencode"), "settings.harness", map[string]any{"name": "opencode", "guard": "none"}, Follow{Kind: FollowAnswer}, true},
+		{DenyProtected("opencode"), "settings.harness", map[string]any{"name": "opencode", "deny_protected": true}, Follow{Kind: FollowAnswer}, true},
+		{RestartAgent("S-0001"), "agent.restart", map[string]any{"id": "S-0001"}, Follow{Kind: FollowAgent, Story: "S-0001"}, false},
+		{StopAgent("S-0001"), "agent.stop", map[string]any{"id": "S-0001"}, Follow{Kind: FollowAgent, Story: "S-0001"}, true},
+		{RaiseAutoRestarts(4), "settings.manifest", map[string]any{"set": map[string]any{"agent.auto_restarts": 4}}, Follow{Kind: FollowAnswer}, true},
+	}
+	for _, c := range cases {
+		if c.got.Method != c.method || !reflect.DeepEqual(c.got.Params, c.params) || c.got.Follow != c.follow || c.got.Label == "" || (c.got.Confirm != "") != c.confirm {
+			t.Errorf("%s is %+v", c.method, c.got)
+		}
+	}
+	if got := RaiseAutoRestarts(4).Label; got != "Allow 4 restarts" {
+		t.Errorf("the restart limit's label is %q", got)
+	}
+}
+
 // Union keeps each action once, in the order first given.
 func TestUnionKeepsEachActionOnce(t *testing.T) {
 	got := Union([]Action{Accept("S-0001"), CloseOut("S-0001")}, []Action{Accept("S-0001"), Accept("S-0002")}, nil)

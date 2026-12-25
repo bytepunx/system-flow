@@ -92,5 +92,6 @@ func RefusalExamples() []Action {
 		TickCriteria("S-0001", strings.Repeat("a", 64), []int{1, 3}),
 	}
 	out = append(out, commandRefusalExamples()...)
+	out = append(out, agentRefusalExamples()...)
 	return append(out, settingsRefusalExamples()...)
 }

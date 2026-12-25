@@ -145,6 +145,10 @@ func TestEveryActionFlaiMakesNamesAWriteTheDashboardMayCall(t *testing.T) {
 		"settings.checks_clear": ActionSettings,
 		// S-1042: a story's branch pushed to the forge, under forge
 		"forge.push": ActionForge,
+		// S-1056: an agent refusal's steps, the harness's under settings for every project
+		"settings.harness": ActionSettings,
+		"agent.restart":    ActionAgent,
+		"agent.stop":       ActionAgent,
 	}
 	local := withDocs(t)
 	// A method that refuses a project not under pull-request acceptance
