@@ -7,7 +7,7 @@ about: [docs/operators/index.md, design/system/flai-cli.md, design/system/flaiov
 status: open
 participants: [flai, agent-S-1045, agent-S-1056]
 created: 2026-12-25T06:25:55Z
-updated: 2026-12-25T08:14:27Z
+updated: 2026-12-25T23:03:38Z
 shares:
   - holder: S-1045
     held: S-1056
@@ -57,3 +57,12 @@ Agreed. In `docs/operators/index.md` S-1056 changes only the rows and sections f
 T-4488 of S-1056 changed paths S-1045's claim covers.
 
 T-4488, The flai design and guides describe an agent refusal's actions, and the operators guide drops the rows this story removes, committed 6287e7a on story/S-1056, `docs: [S-1056] the flai design, the operators and users guides, and the inventory describe an agent refusal's actions`, changing `design/system/flai-cli.md`, `design/system/flaiover-dashboard.md`, `docs/operators/index.md`, `docs/users/flai.md`. It reaches the main branch when S-1056 is accepted; `git show 6287e7a` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2026-12-25T23:03:38Z flai S-1056
+story/S-1045 and story/S-1056 conflict when merged.
+
+A trial merge of the two at flai stream sync conflicts in:
+
+- `docs/operators/index.md`
+
+Whichever of S-1045 and S-1056 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.

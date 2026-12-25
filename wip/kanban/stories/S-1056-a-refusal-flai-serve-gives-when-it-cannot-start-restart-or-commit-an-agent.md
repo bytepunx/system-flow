@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:58:46Z
-updated: 2026-12-25T22:47:57Z
+updated: 2026-12-25T23:02:48Z
 transitions:
   - to: ready
     at: 2026-12-24T22:34:01Z
@@ -20,6 +20,7 @@ blocked:
     until: 2026-12-25T22:46:34Z
     reason: awaiting the operator on TH-1612
   - from: 2026-12-25T22:47:57Z
+    until: 2026-12-25T23:02:48Z
     reason: awaiting the operator on TH-1648
 tags: [cli]
 topics: [dashboard, agents]

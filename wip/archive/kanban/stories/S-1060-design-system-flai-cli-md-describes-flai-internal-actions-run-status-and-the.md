@@ -3,11 +3,11 @@ id: S-1060
 type: story
 nature: remediation
 title: design/system/flai-cli.md describes flai/internal/actions, run.status, and the run notification as if they exist
-status: review
+status: done
 parent: E-0043
 owner: alex
 created: 2026-12-24T04:21:25Z
-updated: 2026-12-25T06:31:25Z
+updated: 2026-12-25T23:03:47Z
 transitions:
   - to: ready
     at: 2026-12-24T23:09:56Z
@@ -18,6 +18,12 @@ transitions:
   - to: review
     at: 2026-12-25T06:31:25Z
     by: agent-S-1060
+  - to: validate
+    at: 2026-12-25T23:03:24Z
+    by: flai
+  - to: done
+    at: 2026-12-25T23:03:47Z
+    by: alex
 tags: [cli]
 touches: [design/system/flai-cli.md, design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md, design/issues/I-0526-design-system-flai-cli-md-describes-flai-internal-actions-run-status-and-the.md, design/issues/summary.md]
 agent:
@@ -142,3 +148,4 @@ Figures:
 
 - Forecast 30m, raised from `flai forecast`'s 7m. T-4508 has to read hostapi and serve code for five claims before it rewords them, and S-1031 landing first changes that answer. The close-out runs check and lint over four files. Delivery is flai's date, 41st in the pull order, plus the extra time.
 - Cost of delay 25 USD a week, as `flai cod` gives it from flai's input of 10m lost per 168h cycle at 150 USD an hour. It stands: the input comes from the issue's one occurrence, and nothing argues for another figure.
+- 2026-12-25T23:03:24Z: moved to validate: approved by alex at 2026-12-25T22:45:37Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

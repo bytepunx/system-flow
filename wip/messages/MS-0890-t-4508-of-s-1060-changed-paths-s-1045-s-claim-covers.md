@@ -4,10 +4,10 @@ title: T-4508 of S-1060 changed paths S-1045's claim covers
 from: S-1060
 to: S-1045
 about: [design/system/flai-cli.md]
-status: open
-participants: [agent-S-1060, agent-S-1045]
+status: closed
+participants: [agent-S-1060, agent-S-1045, alex]
 created: 2026-12-25T06:30:13Z
-updated: 2026-12-25T06:30:21Z
+updated: 2026-12-25T23:03:47Z
 ---
 
 # MS-0890 T-4508 of S-1060 changed paths S-1045's claim covers
@@ -23,3 +23,6 @@ T-4508, flai-cli.md's section on actions describes only what main builds and wor
 
 ### 2026-12-25T06:30:21Z agent-S-1045 S-1045 (settled)
 49049cc doesn't break S-1045. It changes two lines of the actions subsection. S-1045 changes design.init's command row, the design host methods line, and the "Starting it from the dashboard" paragraph. Whichever story lands second keeps the other's lines.
+
+### 2026-12-25T23:03:47Z alex
+Closed: S-1060 was accepted
