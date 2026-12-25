@@ -1578,6 +1578,140 @@ describe('the item page (S-0154)', () => {
 		});
 	});
 
+	// S-1043: a story in progress or in review with no narrative draws Open the narrative, which runs
+	// stream.open (ADR-0402), and the narrative shows once it is open.
+	describe('a story with no narrative (S-1043)', () => {
+		const narrativeRead = `/api/docs/file?path=${encodeURIComponent('wip/agents/S-0154.md')}`;
+		const notFound = () => ({
+			ok: false,
+			status: 404,
+			json: async () => ({ error: 'not found: wip/agents/S-0154.md' })
+		});
+		const found = () => answer({ path: 'wip/agents/S-0154.md', body: '# S-0154\n' });
+		// The story, the board, and the narrative as the host answers them; stream.open's post is
+		// kept, and answers as narrative says, the narrative read answering found once it passed.
+		type Host = { writable?: boolean; narrative?: () => unknown; opened?: () => unknown };
+		const serveStory = (item: typeof story, host: Host = {}) => {
+			const { writable = true, narrative = notFound } = host;
+			const opened = host.opened ?? (() => answer({ data: { stream: 'S-0154' } }));
+			const posted: Record<string, unknown>[] = [];
+			let open = false;
+			api.mockImplementation(async (url: string, init?: RequestInit) => {
+				if (url === '/api/items/S-0154') return answer({ item, children: [] });
+				if (url === '/api/board') return board(writable);
+				if (url.startsWith('/api/threads')) return answer([]);
+				if (url === narrativeRead) return open ? found() : narrative();
+				if (url === '/api/actions' && init?.method === 'POST') {
+					posted.push(JSON.parse(String(init.body)));
+					const r = opened() as { ok: boolean };
+					open = r.ok;
+					return r;
+				}
+				return answer({ enabled: false });
+			});
+			return posted;
+		};
+		const notice = () => document.querySelector('[data-testid="item-no-narrative"]');
+		const button = () =>
+			[...document.querySelectorAll<HTMLButtonElement>('[data-testid="action-button"]')].find(
+				(b) => b.textContent === 'Open the narrative'
+			);
+		const filesLink = () =>
+			[...document.querySelectorAll('[data-sidebar-pane="files"] a')].find(
+				(a) => a.textContent === 'wip/agents/S-0154.md'
+			);
+
+		it.each(['in-progress', 'review'])(
+			'draws Open the narrative for a story in %s with none, which runs stream.open on it',
+			async (status) => {
+				const posted = serveStory({ ...story, status });
+				c = mount(ItemPage, { target: document.body });
+				await settle();
+				expect(notice()!.textContent).toContain('S-0154 has no narrative');
+				expect(button()).toBeDefined();
+				// the Files pane names no narrative that is not there
+				await open('files');
+				expect(filesLink()).toBeUndefined();
+
+				const reads = asked('/api/items/S-0154');
+				button()!.click();
+				await settle();
+				expect(posted).toEqual([
+					{
+						method: 'stream.open',
+						params: { id: 'S-0154' },
+						request_id: expect.stringMatching(/^[0-9a-f-]{36}$/)
+					}
+				]);
+				// the page reads the story again, and the narrative shows in place of the notice
+				expect(asked('/api/items/S-0154')).toBe(reads + 1);
+				expect(notice()).toBeNull();
+				const opened = document.querySelector('[data-testid="item-narrative-opened"]')!;
+				expect(opened.textContent).toContain('The narrative is open');
+				expect(opened.querySelector('a')!.getAttribute('href')).toBe('/docs/wip/agents/S-0154.md');
+				expect(filesLink()).toBeDefined();
+			}
+		);
+
+		it('keeps the notice and says why when stream.open is refused', async () => {
+			serveStory(story, {
+				opened: () => ({
+					ok: false,
+					status: 422,
+					json: async () => ({ error: 'S-0154 is ready, and its narrative is opened only…' })
+				})
+			});
+			c = mount(ItemPage, { target: document.body });
+			await settle();
+			button()!.click();
+			await settle();
+			expect(notice()).not.toBeNull();
+			expect(document.querySelector('[data-testid="action-failed"]')!.textContent).toContain(
+				'S-0154 is ready'
+			);
+			expect(document.querySelector('[data-testid="item-narrative-opened"]')).toBeNull();
+		});
+
+		it('draws nothing for a story whose narrative is there, or cannot be read', async () => {
+			serveStory(story, { narrative: found });
+			c = mount(ItemPage, { target: document.body });
+			await settle();
+			expect(notice()).toBeNull();
+			expect(button()).toBeUndefined();
+			await open('files');
+			expect(filesLink()).toBeDefined();
+			unmount(c);
+
+			// a read that fails otherwise than not found is not taken as no narrative
+			serveStory(story, {
+				narrative: () => ({ ok: false, status: 500, json: async () => ({ error: 'no flai' }) })
+			});
+			c = mount(ItemPage, { target: document.body });
+			await settle();
+			expect(notice()).toBeNull();
+		});
+
+		it.each(['backlog', 'ready', 'done'])(
+			'draws nothing for a story in %s, and does not ask for its narrative',
+			async (status) => {
+				serveStory({ ...story, status });
+				c = mount(ItemPage, { target: document.body });
+				await settle();
+				expect(notice()).toBeNull();
+				expect(button()).toBeUndefined();
+				expect(asked(narrativeRead)).toBe(0);
+			}
+		);
+
+		it('says so without the button on a dashboard that may not write', async () => {
+			serveStory(story, { writable: false });
+			c = mount(ItemPage, { target: document.body });
+			await settle();
+			expect(notice()!.textContent).toContain('S-0154 has no narrative');
+			expect(button()).toBeUndefined();
+		});
+	});
+
 	it('stops following the project once it is left', async () => {
 		serve(story);
 		c = mount(ItemPage, { target: document.body });

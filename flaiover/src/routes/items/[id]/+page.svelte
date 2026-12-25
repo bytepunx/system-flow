@@ -9,6 +9,8 @@
 	import AcceptConfirm from '$lib/components/AcceptConfirm.svelte';
 	import AcceptFindings, { findingsOf, type Finding } from '$lib/components/AcceptFindings.svelte';
 	import { refusalOf, type Refusal } from '$lib/refusal';
+	import Actions from '$lib/components/Actions.svelte';
+	import { openNarrative } from '$lib/actions';
 	import CancelConfirm from '$lib/components/CancelConfirm.svelte';
 	import ItemEditor from '$lib/components/ItemEditor.svelte';
 	import StoryAgent from '$lib/components/StoryAgent.svelte';
@@ -179,9 +181,16 @@
 	const branch = $derived(
 		item?.type === 'story' && !item.archived && isUnderway(flow, item.status) ? item.id : undefined
 	);
+	// Whether a story in progress or in review has no narrative (S-1043): its start was cut short,
+	// or the file is gone. Asked at every load; only a read flai answers not found says so.
+	let narrativeMissing = $state(false);
+	// Whether Open the narrative passed here, so that the page says where the narrative now is.
+	let narrativeOpened = $state(false);
 	const narrative = $derived(
 		item?.type === 'story'
-			? `wip/${item.archived ? 'archive/agents' : 'agents'}/${item.id}.md`
+			? narrativeMissing
+				? null
+				: `wip/${item.archived ? 'archive/agents' : 'agents'}/${item.id}.md`
 			: item?.stream
 				? `wip/agents/${item.stream}.md`
 				: null
@@ -313,6 +322,21 @@
 		const open = !!epic?.item && !epic.item.archived && isOpen(flow, epic.item.status);
 		if (open && parentFor === key) openParent = of.parent;
 	}
+	// Asked at every load, and of a story in progress or in review only, as stream.open opens no
+	// other's: a read that fails otherwise than not found leaves it taken as there.
+	async function askNarrative(of: Item) {
+		if (of.type !== 'story' || of.archived || !isUnderway(flow, of.status)) {
+			narrativeMissing = narrativeOpened = false;
+			return;
+		}
+		const path = `wip/agents/${of.id}.md`;
+		const missing = await api(`/api/docs/file?path=${encodeURIComponent(path)}`)
+			.then((r) => r.status === 404)
+			.catch(() => false);
+		if (item?.id !== of.id) return;
+		narrativeMissing = missing;
+		if (missing) narrativeOpened = false;
+	}
 	// Asked at every load, so a story flai sends back for a failed check shows it as it moves.
 	async function askForge(of: Item) {
 		if (of.type !== 'story') {
@@ -347,6 +371,7 @@
 			if (canEdit && hasDraft(`item:${item!.id}`)) editing = true;
 		}
 		void askParent(item!);
+		void askNarrative(item!);
 		void askForge(item!);
 		void askThreads(item!);
 		void askMessages(item!);
@@ -426,6 +451,12 @@
 	// The item, its history, its children, and its body follow the work items as they change
 	// (S-0154, S-0161).
 	onMount(() => follow(['item'], () => void load(true)));
+	// A missing narrative is asked for again as narratives change, so one opened elsewhere shows.
+	onMount(() =>
+		follow(['narrative'], () => {
+			if (item && narrativeMissing) void askNarrative(item);
+		})
+	);
 	// So do the threads and conversations the sidebar counts; a conversation's file is a document.
 	onMount(() =>
 		follow(['thread', 'document'], () => {
@@ -602,6 +633,38 @@
 					refusal={refused}
 					onEnded={() => load()}
 				/>
+			{/if}
+			{#if narrativeMissing}
+				<!-- Open the narrative (S-1043): stream.open, as flai stream open does; once it passes the
+				     page reads the item again, and the narrative shows in place of this notice. -->
+				<section
+					class="mt-2 rounded border border-warn bg-warn-soft p-2 text-sm"
+					data-testid="item-no-narrative"
+				>
+					<p>
+						{item.id} has no narrative: its start was cut short, or the narrative is missing. It cannot
+						be closed out or rebased until the narrative is open.
+					</p>
+					{#if writable}
+						<div class="mt-2">
+							<Actions
+								actions={[openNarrative(item.id)]}
+								onEnded={(_, end) => {
+									if (end.state !== 'passed') return;
+									narrativeOpened = true;
+									void load();
+								}}
+							/>
+						</div>
+					{/if}
+				</section>
+			{:else if narrativeOpened && narrative}
+				<p class="mt-2 text-sm text-muted" data-testid="item-narrative-opened">
+					The narrative is open: <a
+						class="underline"
+						href={resolve('/docs/[...path]', { path: narrative })}>{narrative}</a
+					>
+				</p>
 			{/if}
 			{#if writable && !item.archived}
 				<div class="mt-3 flex flex-wrap gap-2">

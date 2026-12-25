@@ -6,6 +6,7 @@ import {
 	DISCONNECT_MS,
 	FALLBACK_MS,
 	HOST_BACK_MS,
+	openNarrative,
 	POLL_MS,
 	requestID,
 	RESOLVE_EVERY,
@@ -141,6 +142,35 @@ describe('actionsOf (ADR-0402 §1)', () => {
 		]);
 		expect(actionsOf(undefined)).toEqual([]);
 		expect(actionsOf({ method: 'a.b' })).toEqual([]);
+	});
+});
+
+describe('the page notices’ actions (ADR-0402 § 2)', () => {
+	it('openNarrative is stream.open on the story, as Go’s actions.OpenNarrative writes it', () => {
+		const a = openNarrative('S-0042');
+		expect(a).toEqual({
+			method: 'stream.open',
+			params: { id: 'S-0042' },
+			label: 'Open the narrative',
+			follow: { kind: 'answer' }
+		});
+		// it reads back as itself, as the host API would serve it
+		expect(actionsOf([a])).toEqual([a]);
+	});
+
+	it('openNarrative posts stream.open with no host action, and its answer ends it passed', async () => {
+		writes({ stream: 'S-0042' });
+		const r = start(openNarrative('S-0042'));
+		await settle();
+		expect(posted).toEqual([
+			{
+				method: 'stream.open',
+				params: { id: 'S-0042' },
+				request_id: expect.stringMatching(/^[0-9a-f-]{36}$/)
+			}
+		]);
+		expect(r.last()).toEqual({ state: 'passed' });
+		expect(asked).toEqual(['POST /api/actions']);
 	});
 });
 

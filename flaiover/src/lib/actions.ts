@@ -126,6 +126,20 @@ export function actionsOf(v: unknown): Action[] {
 }
 
 /**
+ * The operator's opening, or reopening, of a story's narrative and worktree, as flai stream open
+ * does: stream.open, which ends with its answer (Go's actions.OpenNarrative). The item page of a
+ * story in progress or in review with no narrative draws it.
+ */
+export function openNarrative(story: string): Action {
+	return {
+		method: 'stream.open',
+		params: { id: story },
+		label: 'Open the narrative',
+		follow: { kind: 'answer' }
+	};
+}
+
+/**
  * A new request ID: crypto.randomUUID(), or a version 4 UUID made from random bytes on a page
  * served over plain http to another machine, where the browser offers no randomUUID.
  */
