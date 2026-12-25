@@ -211,7 +211,7 @@ func TestForgeStatusAnswersTheKeptPullRequest(t *testing.T) {
 
 	// a story flai serve has read no pull request for
 	w, rerr = call(`{"id":"S-0002"}`)
-	if rerr != nil || string(w.Data) != `{"story":"S-0002","pull_request":null}` {
+	if rerr != nil || string(w.Data) != `{"story":"S-0002","pull_request":null,"push":null,"push_due":false}` {
 		t.Errorf("forge.status of a story without kept state: %s %+v", w.Data, rerr)
 	}
 
@@ -233,6 +233,130 @@ func TestForgeStatusAnswersTheKeptPullRequest(t *testing.T) {
 	if _, rerr := call(`{"id":"S-0002"}`); rerr == nil || rerr.Code != channel.CodeInternal ||
 		!strings.Contains(rerr.Message, "delete it") || !strings.Contains(rerr.Message, filepath.Join(".flai-cache", "forge", "status", "S-0002.json")) || strings.Contains(rerr.Message, p.Root) {
 		t.Errorf("forge.status of a corrupt file: %+v", rerr)
+	}
+}
+
+// forgeStatusPush is forge.status's answer for story in p, on a host with
+// the forge host action on, as its push keys decode.
+type forgeStatusPush struct {
+	Story   string          `json:"story"`
+	Push    json.RawMessage `json:"push"`
+	PushDue bool            `json:"push_due"`
+	Actions []ServedAction  `json:"actions"`
+}
+
+// forgeStatusOf calls forge.status for story in p with the forge host action
+// on, and decodes its answer.
+func forgeStatusOf(t *testing.T, p channel.Project, story string) (forgeStatusPush, string, *channel.Error) {
+	t.Helper()
+	host := Host{Enabled: func(a, root string) bool { return a == ActionForge && root == p.Root }}
+	res, rerr := readMethods(time.Now, host)["forge.status"](context.Background(), p, json.RawMessage(`{"id":"`+story+`"}`))
+	if rerr != nil {
+		return forgeStatusPush{}, "", rerr
+	}
+	w, _ := res.(Written)
+	var got forgeStatusPush
+	if err := json.Unmarshal(w.Data, &got); err != nil {
+		t.Fatalf("%v\n%s", err, w.Data)
+	}
+	return got, string(w.Data), nil
+}
+
+// keepPush writes state as what flai serve last did for story's branch.
+func keepPush(t *testing.T, repo *workitem.Repo, story, state string) {
+	t.Helper()
+	path := keptPushPath(repo.CacheDir(), story)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(state), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// S-1042: forge.status answers what flai last did for a story's branch, and
+// a push is due, with Push to the forge served under the forge host action,
+// for a story in review under pull-request acceptance that flai has pushed
+// nothing for, or whose last push failed or was skipped; none is due once
+// it pushed, under local acceptance, or for a story not in review.
+func TestForgeStatusAnswersWhetherAPushIsDue(t *testing.T) {
+	p := underPullRequest(t, harbour(t))
+	repo, err := workitem.Open(p.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	toReview(t, repo, "S-0001", t0.Add(time.Hour))
+	due := func(what string, got forgeStatusPush, data string) {
+		t.Helper()
+		if !got.PushDue || len(got.Actions) != 1 {
+			t.Fatalf("%s: %s, want a push due with one action", what, data)
+		}
+		a := got.Actions[0]
+		if a.Method != "forge.push" || a.Params["id"] != "S-0001" || a.Label != "Push to the forge" || a.HostAction != ActionForge || !a.Enabled {
+			t.Errorf("%s: served %+v, want forge.push for S-0001 under forge, on", what, a)
+		}
+	}
+
+	// nothing pushed yet
+	got, data, rerr := forgeStatusOf(t, p, "S-0001")
+	if rerr != nil {
+		t.Fatalf("forge.status with no push kept: %+v", rerr)
+	}
+	if string(got.Push) != "null" {
+		t.Errorf("no push kept: push is %s, want null", got.Push)
+	}
+	due("no push kept", got, data)
+
+	// a push that failed, or one that was skipped, is due again
+	for _, outcome := range []string{"failed", "skipped"} {
+		keepPush(t, repo, "S-0001", `{"story":"S-0001","outcome":"`+outcome+`","reason":"git push origin story/S-0001 failed: rejected; fetch and push again","at":"2026-12-24T10:00:00Z","local_head":"abc1234","thread":"TH-0009"}`)
+		got, data, rerr = forgeStatusOf(t, p, "S-0001")
+		if rerr != nil {
+			t.Fatalf("forge.status after a %s push: %+v", outcome, rerr)
+		}
+		var push keptPush
+		if err := json.Unmarshal(got.Push, &push); err != nil || push.Outcome != outcome || !strings.Contains(push.Reason, "rejected") || push.Thread != "TH-0009" {
+			t.Errorf("a %s push: push is %s, want its outcome, reason, and thread", outcome, got.Push)
+		}
+		due("a "+outcome+" push", got, data)
+	}
+
+	// a pushed story is not due, and its push is given without the keys the
+	// page does not need
+	keepPush(t, repo, "S-0001", `{"story":"S-0001","outcome":"pushed","at":"2026-12-24T10:00:00Z","local_head":"abc1234","remote_head":"abc1234","last_pushed":"abc1234","pushed_at":"2026-12-24T10:00:00Z","forced":true,"pull_request":7,"url":"https://github.com/o/r/pull/7","request":"opened"}`)
+	got, data, rerr = forgeStatusOf(t, p, "S-0001")
+	if rerr != nil {
+		t.Fatalf("forge.status after a push: %+v", rerr)
+	}
+	var push keptPush
+	if err := json.Unmarshal(got.Push, &push); err != nil || push.Outcome != "pushed" || push.LastPushed != "abc1234" || push.PushedAt == "" || !push.Forced || push.PullRequest != 7 || push.URL != "https://github.com/o/r/pull/7" {
+		t.Errorf("a pushed story: push is %s", got.Push)
+	}
+	if got.PushDue || strings.Contains(data, `"actions"`) || strings.Contains(data, "remote_head") {
+		t.Errorf("a pushed story: %s, want no push due, no actions, and only the page's keys", data)
+	}
+
+	// a story not in review is not due under pull-request acceptance
+	if got, data, rerr = forgeStatusOf(t, p, "S-0002"); rerr != nil || got.PushDue || strings.Contains(data, `"actions"`) {
+		t.Errorf("a story in backlog: %s %+v, want no push due", data, rerr)
+	}
+
+	// a malformed push file is a failure that says what to do, with the path in the project
+	keepPush(t, repo, "S-0001", "{")
+	if _, _, rerr := forgeStatusOf(t, p, "S-0001"); rerr == nil || rerr.Code != channel.CodeInternal ||
+		!strings.Contains(rerr.Message, "delete it") || !strings.Contains(rerr.Message, filepath.Join(".flai-cache", "forge", "S-0001.json")) || strings.Contains(rerr.Message, p.Root) {
+		t.Errorf("forge.status of a malformed push file: %+v", rerr)
+	}
+
+	// under local acceptance a story in review is not due
+	local := harbour(t)
+	lrepo, err := workitem.Open(local.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	toReview(t, lrepo, "S-0001", t0.Add(time.Hour))
+	if got, data, rerr = forgeStatusOf(t, local, "S-0001"); rerr != nil || got.PushDue || strings.Contains(data, `"actions"`) {
+		t.Errorf("under local acceptance: %s %+v, want no push due", data, rerr)
 	}
 }
 

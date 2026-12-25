@@ -6,12 +6,17 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io/fs"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/forge"
@@ -90,11 +95,63 @@ func idOnly(raw json.RawMessage) (string, *channel.Error) {
 	return in.ID, needID(in.ID)
 }
 
-// storyPullRequest is what forge.status answers: the story, and its pull
-// request as flai serve last read it, nil when it has read none.
+// storyPullRequest is what forge.status answers: the story, its pull
+// request as flai serve last read it, nil when it has read none, what flai
+// last did for its branch, nil when it has pushed nothing, whether a push is
+// due, and while one is, the operator's push as a served action (S-1042).
 type storyPullRequest struct {
-	Story       string        `json:"story"`
-	PullRequest *forge.Status `json:"pull_request"`
+	Story       string         `json:"story"`
+	PullRequest *forge.Status  `json:"pull_request"`
+	Push        *keptPush      `json:"push"`
+	PushDue     bool           `json:"push_due"`
+	Actions     []ServedAction `json:"actions,omitempty"`
+}
+
+// keptPush is what flai last did for a story's branch under pull-request
+// acceptance, the keys of serve.ForgeState the review page needs, read from
+// the file flai serve keeps it in; hostapi reads it itself because serve
+// imports hostapi.
+type keptPush struct {
+	Outcome     string `json:"outcome"`
+	Reason      string `json:"reason,omitempty"`
+	At          string `json:"at"`
+	LastPushed  string `json:"last_pushed,omitempty"`
+	PushedAt    string `json:"pushed_at,omitempty"`
+	Forced      bool   `json:"forced,omitempty"`
+	PullRequest int    `json:"pull_request,omitempty"`
+	URL         string `json:"url,omitempty"`
+	Thread      string `json:"thread,omitempty"`
+}
+
+// The outcomes of a kept push after which another is due: serve.ForgeFailed
+// and serve.ForgeSkipped.
+const (
+	pushFailed  = "failed"
+	pushSkipped = "skipped"
+)
+
+// keptPushPath is where flai serve keeps what it last did for story's
+// branch under cacheDir, as serve.ForgeStatePath names it.
+func keptPushPath(cacheDir, story string) string {
+	return filepath.Join(cacheDir, "forge", story+".json")
+}
+
+// readKeptPush is what flai last did for story's branch under cacheDir, nil
+// when it has pushed nothing, with paths in a failure given relative to root.
+func readKeptPush(root, cacheDir, story string) (*keptPush, error) {
+	path := keptPushPath(cacheDir, story)
+	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, errors.New(inRepo(root, fmt.Errorf("read what flai last pushed for %s at %s: %w; check that the project's .flai-cache is readable", story, path, err)))
+	}
+	var st keptPush
+	if err := json.Unmarshal(data, &st); err != nil {
+		return nil, errors.New(inRepo(root, fmt.Errorf("read what flai last pushed for %s at %s: %w; delete it, and flai records the next push afresh", story, path, err)))
+	}
+	return &st, nil
 }
 
 // keptPullRequest is story's kept pull request status under cacheDir,
@@ -108,6 +165,28 @@ func keptPullRequest(root, cacheDir, story string) (storyPullRequest, error) {
 	if ok {
 		st.Events = nil
 		out.PullRequest = &st
+	}
+	return out, nil
+}
+
+// storyForge is what forge.status answers for it in repo at root: its kept
+// pull request and push, and whether a push is due, with the operator's push
+// served for host while it is. A push is due when the project accepts
+// through pull requests, it is in a state its acceptance leaves from, and
+// flai holds no push for it or its last failed or was skipped. It reads only
+// what flai serve keeps, never git or the forge.
+func storyForge(host Host, root string, repo *workitem.Repo, it *workitem.Item) (storyPullRequest, error) {
+	out, err := keptPullRequest(root, repo.CacheDir(), it.ID)
+	if err != nil {
+		return storyPullRequest{}, err
+	}
+	if out.Push, err = readKeptPush(root, repo.CacheDir(), it.ID); err != nil {
+		return storyPullRequest{}, err
+	}
+	again := out.Push == nil || out.Push.Outcome == pushFailed || out.Push.Outcome == pushSkipped
+	out.PushDue = again && repo.Manifest.Acceptance.PullRequest() && repo.Flow().AwaitsAcceptance(it.Type, it.Status)
+	if out.PushDue {
+		out.Actions = serveActions(host, root, []actions.Action{actions.PushStory(it.ID)})
 	}
 	return out, nil
 }
@@ -261,8 +340,10 @@ func readMethods(now func() time.Time, host Host) map[string]channel.Method {
 
 		// forge.status: a story's pull request, its required checks and its
 		// reviews, as flai serve last read them from the forge (S-0394,
-		// ADR-0167). It reads only the kept state, never the forge, so it
-		// needs no host action.
+		// ADR-0167), and what flai last did for its branch, whether a push is
+		// due, and while one is, Push to the forge as a served action
+		// (S-1042). It reads only the kept state, never the forge or git, so
+		// it needs no host action.
 		"forge.status": func(ctx context.Context, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
 			id, e := idOnly(raw)
 			if e == nil {
@@ -276,7 +357,7 @@ func readMethods(now func() time.Time, host Host) map[string]channel.Method {
 				if err != nil {
 					return nil, err
 				}
-				return keptPullRequest(p.Root, repo.CacheDir(), it.ID)
+				return storyForge(host, p.Root, repo, it)
 			})
 		},
 
