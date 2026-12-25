@@ -101,7 +101,10 @@ too.`,
 					return withActions(fmt.Errorf("%s is in progress, and its narrative and worktree exist already: take it up in %s with flai prime --story %s", story.ID, relPath(repo.MainRoot, repo.WorktreePath(story.ID)), story.ID), actions.StartAgent(story.ID))
 				}
 				if moved != nil {
-					return fmt.Errorf("%s is in progress, but its stream was not opened: %w; finish it with flai stream open %s", story.ID, err, story.ID)
+					// Moved, the story is in progress, so the dashboard's
+					// step is stream.open, which finishes opening it as
+					// flai stream open does (B19, ADR-0402).
+					return withActions(fmt.Errorf("%s is in progress, but its stream was not opened: %w; finish it with flai stream open %s", story.ID, err, story.ID), actions.OpenNarrative(story.ID))
 				}
 				return err
 			}

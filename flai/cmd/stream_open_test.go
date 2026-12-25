@@ -3,12 +3,15 @@ package cmd
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -143,6 +146,63 @@ func runErrT4493(t *testing.T, dir string, args ...string) error {
 	root := testRoot(t, a)
 	root.SetArgs(args)
 	return root.Execute()
+}
+
+// noBranchRunnerT4500 answers git as a work tree whose main branch cannot be
+// read, so a story's branch is not cut: every other git command fails.
+type noBranchRunnerT4500 struct{}
+
+func (noBranchRunnerT4500) Run(_, name string, args ...string) (string, error) {
+	if line := name + " " + strings.Join(args, " "); line == "git rev-parse --is-inside-work-tree" {
+		return "true", nil
+	}
+	return "", fmt.Errorf("%s %s failed", name, strings.Join(args, " "))
+}
+
+func (r noBranchRunnerT4500) RunInput(dir, name, _ string, args ...string) (string, error) {
+	return r.Run(dir, name, args...)
+}
+
+func (noBranchRunnerT4500) LookPath(name string) (string, error) { return "/usr/bin/" + name, nil }
+
+// B19, ADR-0402: a ready story flai stream open moves to in-progress, whose
+// stream then does not open, is refused with Open the narrative for it, the
+// dashboard's step for finishing the open, and words that keep the command
+// for a shell user and a story's agent.
+func TestStreamOpenOfAStoryInProgressWhoseStreamDidNotOpenCarriesOpenTheNarrative(t *testing.T) {
+	t.Parallel()
+	root := tempProject(t)
+	if _, errOut, code := runIn(t, root, "story", "new", "One", "--touches", "docs/one"); code != 0 {
+		t.Fatalf("story new: %s", errOut)
+	}
+	p := filepath.Join(root, "wip", "kanban", "stories", "S-0001-one.md")
+	data, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte(strings.Replace(string(data), "- [ ]\n", "- [ ] it works\n", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, errOut, code := runIn(t, root, "move", "S-0001", workitem.Ready, "--by", "alex"); code != 0 {
+		t.Fatalf("move S-0001 ready: %s", errOut)
+	}
+	var out, errOut bytes.Buffer
+	a := &app{configPath: configOf(t), out: &out, errOut: &errOut, cwd: root, runner: noBranchRunnerT4500{},
+		clock: func() time.Time { return time.Date(2026, 9, 15, 21, 0, 0, 0, time.UTC) }}
+	cmd := testRoot(t, a)
+	cmd.SetArgs([]string{"stream", "open", "S-0001"})
+	if err = cmd.Execute(); err == nil {
+		t.Fatalf("stream open succeeded\n%s\n%s", out.String(), errOut.String())
+	}
+	if msg := err.Error(); !strings.HasPrefix(msg, "S-0001 is in progress, but its stream was not opened: ") || !strings.HasSuffix(msg, "; finish it with flai stream open S-0001") {
+		t.Errorf("refusal %q should keep the command", msg)
+	}
+	if got := errorActions(err); !reflect.DeepEqual(got, []actions.Action{actions.OpenNarrative("S-0001")}) {
+		t.Errorf("actions %+v, want stream.open for S-0001 alone", got)
+	}
+	if it := storyStartGet(t, root, "S-0001"); it.Status != workitem.InProgress {
+		t.Errorf("S-0001 is %s, want it moved", it.Status)
+	}
 }
 
 // I-0427, ADR-0352: a story made from an issue that the main checkout holds
