@@ -11,6 +11,9 @@
 	import ChartExplainer from '$lib/components/ChartExplainer.svelte';
 	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
 	import ForecastEdit from '$lib/components/ForecastEdit.svelte';
+	import Actions from '$lib/components/Actions.svelte';
+	import type { Action, RunEnd } from '$lib/actions';
+	import type { HostAgent } from '$lib/activity';
 	import {
 		bucketsFor,
 		bucketLabel,
@@ -126,6 +129,8 @@
 	const timeOr = (seconds: number | undefined) => (seconds === undefined ? '-' : human(seconds));
 	const itemHref = (id: string) => resolve('/items/[id]', { id });
 	const usageKind = $derived((USAGE_KINDS as readonly string[]).includes(kind));
+	/** A usage chart whose report has no item that carries usage. */
+	const usageNone = $derived(usageKind && !!report && !report.items.some((i) => i.usage));
 	const spendKind = $derived(SPEND_KINDS.includes(kind));
 	const planningKind = $derived((PLANNING_KINDS as readonly string[]).includes(kind));
 	// the forecast charts of the planning group, and the claims charts beside them (S-0214)
@@ -329,6 +334,40 @@
 		const b = await r.json();
 		flow = { lanes: b.lanes ?? [], transitions: b.transitions ?? [] };
 	}
+
+	// Measure usage (S-1044, ADR-0402): usage.measure measures every story flai serve kept an agent
+	// log of and writes its usage, under the agent host action, which is read of agent.status once
+	// the usage charts have nothing to draw; a read that fails takes it as off, and Actions then says
+	// so in the button's place. The run is detached, followed by its run record, and once it passes
+	// the report is read again, so the chart draws what it wrote.
+	let agentOn = $state<boolean | null>(null);
+	let readingAgent = false;
+	async function readAgentOn() {
+		try {
+			const r = await api('/api/host-agent');
+			const body = (await r.json().catch(() => null)) as HostAgent | null;
+			agentOn = r.ok && body?.enabled === true;
+		} catch {
+			agentOn = false;
+		}
+	}
+	$effect(() => {
+		if (!usageNone || readingAgent) return;
+		readingAgent = true;
+		void readAgentOn();
+	});
+	const measureUsage = (on: boolean): Action => ({
+		method: 'usage.measure',
+		params: null,
+		label: 'Measure usage',
+		follow: { kind: 'run' },
+		host_action: 'agent',
+		enabled: on
+	});
+	function measured(end: RunEnd) {
+		if (end.state === 'passed') void load();
+	}
+
 	onMount(() => {
 		// the statistics are read from the work items (S-0161)
 		const stop = follow(['item'], () => void load());
@@ -354,11 +393,17 @@
 		<div class="mb-2" data-testid="cod-none">
 			<UpgradeNotice need={{ what: codMissing }} />
 		</div>
-	{:else if usageKind && report && !report.items.some((i) => i.usage)}
-		<p class="mb-2 text-sm text-muted" data-testid="usage-none">
-			No {report.type} here carries usage yet. flai serve records the tokens and cost of the agents it
-			starts; <code>flai serve agent usage --all --write</code> fills in stories worked before.
-		</p>
+	{:else if usageNone && report}
+		<div class="mb-2" data-testid="usage-none">
+			<p class="mb-2 text-sm text-muted">
+				No {report.type} here carries usage yet. flai serve records the tokens and cost of the agents
+				it starts. Measure usage fills in the stories worked before: it measures every story flai serve
+				kept an agent log of and writes their usage.
+			</p>
+			{#if agentOn !== null}
+				<Actions actions={[measureUsage(agentOn)]} onEnded={(_, end) => measured(end)} />
+			{/if}
+		</div>
 	{:else if forecastKind && report && !report.forecasts}
 		<div class="mb-2" data-testid="forecasts-older">
 			<UpgradeNotice need={{ what: 'send the forecast errors this chart draws' }} />

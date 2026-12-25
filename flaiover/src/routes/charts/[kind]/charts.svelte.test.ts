@@ -31,7 +31,15 @@ vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string>) =>
 		route.replace(/\[(\.\.\.)?(\w+)\]/, (_, __, k) => params[k] ?? '')
 }));
-vi.mock('$lib/events', () => ({ follow: () => () => {} }));
+// the listeners an action's run follows its run record with (S-1044), so a test can send `run`
+const listeners = vi.hoisted(() => new Set<{ run?: (id: string, state: string) => void }>());
+vi.mock('$lib/events', () => ({
+	follow: () => () => {},
+	listen: (l: { run?: (id: string, state: string) => void }) => {
+		listeners.add(l);
+		return () => listeners.delete(l);
+	}
+}));
 const setOption = vi.fn();
 vi.mock('echarts/core', () => ({
 	use: vi.fn(),
@@ -2700,6 +2708,114 @@ describe("the charts of the workflow's own timers (S-0754)", () => {
 		expect(document.querySelector('[data-testid="timer-none"]')).toBeNull();
 		expect(text('[data-testid="timer-type"]')).toBe(
 			'Testing Wait does not time stories: it times tasks. Choose one of those types.'
+		);
+	});
+});
+
+describe('Measure usage on a usage chart with nothing to draw (S-1044)', () => {
+	let c: ReturnType<typeof mount> | undefined;
+	let agentEnabled = true;
+	let record: Record<string, unknown> = { state: 'running' };
+	let posted: Record<string, unknown>[] = [];
+	beforeEach(() => {
+		agentEnabled = true;
+		record = { state: 'running' };
+		posted = [];
+		globalThis.ResizeObserver = class {
+			observe() {}
+			disconnect() {}
+			unobserve() {}
+		} as unknown as typeof ResizeObserver;
+		api.mockImplementation(async (url: string, init: RequestInit = {}) => {
+			if (url.startsWith('/api/items')) return answer([]);
+			if (url === '/api/host-agent') return answer({ enabled: agentEnabled });
+			if (url === '/api/actions' && init.method === 'POST') {
+				const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+				posted.push(body);
+				return answer({ request_id: body.request_id, data: {} });
+			}
+			if (url.startsWith('/api/actions?request_id=')) return answer(record);
+			if (url.startsWith('/api/stats'))
+				return answer({ ...reportIn('day'), items: [{ id: 'S-0001' }] });
+			return { ok: false, status: 404, json: async () => ({ error: 'no route' }) };
+		});
+	});
+	afterEach(() => {
+		if (c) unmount(c);
+		c = undefined;
+		api.mockReset();
+		listeners.clear();
+		document.body.innerHTML = '';
+	});
+	const open = async (kind: string) => {
+		at.params.kind = kind;
+		c = mount(ChartsPage, { target: document.body });
+		await settle();
+	};
+	const notice = () => document.querySelector('[data-testid="usage-none"]');
+	const button = () =>
+		notice()?.querySelector<HTMLButtonElement>('[data-testid="action-button"]') ?? null;
+	const statsReads = () =>
+		api.mock.calls.filter(([u]) => (u as string).startsWith('/api/stats')).length;
+	/** Ends the run its record follows with outcome, and tells the page through the run event. */
+	const end = async (outcome: string, detail: string) => {
+		record = { state: 'ended', outcome, detail };
+		const id = String(posted[0].request_id);
+		for (const l of listeners) l.run?.(id, 'ended');
+		await settle();
+	};
+
+	it('offers Measure usage in place of a command to type', async () => {
+		await open('tokens-spent');
+		expect(text('[data-testid="usage-none"] p')).toBe(
+			'No story here carries usage yet. flai serve records the tokens and cost of the agents it starts. Measure usage fills in the stories worked before: it measures every story flai serve kept an agent log of and writes their usage.'
+		);
+		expect(button()?.textContent).toBe('Measure usage');
+		expect(notice()?.textContent).not.toContain('flai serve agent usage');
+		expect(notice()?.querySelector('code')).toBeNull();
+	});
+
+	it('says the agent host action is off in the button’s place while it is off', async () => {
+		agentEnabled = false;
+		await open('cost-spent');
+		expect(button()).toBeNull();
+		expect(notice()?.querySelector('[data-testid="action-off"]')?.textContent).toContain(
+			'Measure usage needs the agent host action'
+		);
+	});
+
+	it('runs usage.measure under the agent host action and shows it running', async () => {
+		await open('tokens-spent');
+		button()!.click();
+		await settle();
+		expect(posted).toEqual([
+			{ method: 'usage.measure', params: {}, host_action: 'agent', request_id: expect.any(String) }
+		]);
+		expect(button()!.disabled).toBe(true);
+		expect(button()!.textContent).toBe('Measure usage…');
+		expect(notice()?.querySelector('[data-testid="action-running"]')).not.toBeNull();
+	});
+
+	it('reads the report again once the run passes', async () => {
+		await open('tokens-spent');
+		const before = statsReads();
+		button()!.click();
+		await settle();
+		expect(statsReads()).toBe(before);
+		await end('done', 'measured 3 stories from flai serve’s logs; usage written to 3 items');
+		expect(statsReads()).toBe(before + 1);
+		expect(text('[data-testid="action-passed"]')).toContain('usage written to 3 items');
+	});
+
+	it('shows why a run failed and does not read the report again', async () => {
+		await open('tokens-spent');
+		const before = statsReads();
+		button()!.click();
+		await settle();
+		await end('failed', 'flai serve agent usage: no logs under ~/.flai/serve/agents');
+		expect(statsReads()).toBe(before);
+		expect(text('[data-testid="action-failed"]')).toContain(
+			'Failed: flai serve agent usage: no logs under ~/.flai/serve/agents'
 		);
 	});
 });
