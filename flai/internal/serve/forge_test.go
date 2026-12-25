@@ -490,16 +490,18 @@ func TestAMergedPullRequestCarriesAcceptOnTheOpenFailureThread(t *testing.T) {
 // S-1043 criterion 3 (row A23): a story in review with no branch to push is
 // refused, its words keeping flai stream open for the story's agent, and the
 // refusal carries the operator's Open the narrative: in the error flai forge
-// push answers, in the state, and on the failure thread.
+// push answers, in the state, and on the failure thread, where Push to the
+// forge (S-1042) follows it, for once the narrative is open.
 func TestForgePushOfAStoryWithNoBranchCarriesOpenTheNarrative(t *testing.T) {
 	git := &fakeGit{}
 	lab := newForgeLab(t, "pull-request", git)
 	open := actions.OpenNarrative(lab.story)
+	push := actions.PushStory(lab.story)
 	st := lab.look()
 	if st.Outcome != ForgeFailed || !strings.Contains(st.Reason, "has no branch") || !strings.Contains(st.Reason, "flai stream open "+lab.story) || len(git.pushes) != 0 {
 		t.Fatalf("a push of a story with no branch: %+v, pushes %v", st, git.pushes)
 	}
-	forgeActsWant(t, "the failed state", st.Actions, open)
+	forgeActsWant(t, "the failed state", st.Actions, open, push)
 	ths := lab.threadsOn()
 	if len(ths) != 1 || !ths[0].Open() {
 		t.Fatalf("threads after the refusal: %+v", ths)
@@ -508,14 +510,14 @@ func TestForgePushOfAStoryWithNoBranchCarriesOpenTheNarrative(t *testing.T) {
 	if !strings.Contains(entry.Text, "flai stream open "+lab.story) {
 		t.Errorf("the thread's words lose the agent's command: %q", entry.Text)
 	}
-	forgeActsWant(t, "the failure thread's entry", entry.Actions, open)
+	forgeActsWant(t, "the failure thread's entry", entry.Actions, open, push)
 
 	st, err := PushStory(context.Background(), ForgePush{Repo: lab.repo, Story: lab.story, Git: git, Token: lab.pass.token("github"), NewForge: lab.pass.o.NewForge})
 	if err == nil || !strings.Contains(err.Error(), "flai stream open "+lab.story) {
 		t.Fatalf("the operator's push of a story with no branch: %+v, %v", st, err)
 	}
 	forgeActsWant(t, "the operator's push's error", carriedActions(err), open)
-	forgeActsWant(t, "the operator's push's state", st.Actions, open)
+	forgeActsWant(t, "the operator's push's state", st.Actions, open, push)
 }
 
 // S-0393 criterion 5: a failure opens one thread on the story, naming the
