@@ -2209,7 +2209,7 @@ The project's forge, through which pull-request acceptance merges a story.
 
 A project whose system-flow.yaml sets acceptance.mode: pull-request accepts a story through a pull request on its forge, acceptance.forge (github, the default), rather than by merging on this machine (ADR-0165). flai reaches the forge's repository named by the origin remote, with a token it reads from the environment variable this host names for the forge: GITHUB\_TOKEN unless flai serve forge &lt;forge&gt; --token-env &lt;NAME&gt; names another.
 
-With the forge host action on (flai serve enable forge), flai serve pushes each story in review to origin and opens or updates its one pull request (ADR-0166). flai forge check says whether the token can read and push to the repository; flai forge push does one story's push and pull request on your word; flai forge status says what flai last did for a story, and why nothing was pushed when nothing was.
+With the forge host action on (flai serve enable forge), flai serve pushes each story in review to origin and opens or updates its one pull request (ADR-0166). flai forge check says whether the token can read and push to the repository; flai forge push does one story's push and pull request on your word, as the host API method forge.push does from the dashboard (Push to the forge); flai forge status says what flai last did for a story, and why nothing was pushed when nothing was.
 
 Examples:
 
@@ -2256,6 +2256,8 @@ flai forge push S-nnnn
 Do for one story what flai serve does at each look under the forge host action (ADR-0166), whether that action is on or not: push story/S-nnnn to origin with this host's git credentials when origin's branch is missing or not the local head, plainly, or with --force-with-lease on the head flai last pushed when a sync rebased it, then open the story's one pull request against the main branch, found by its head branch, or update it when its title, body, or base is not what flai would write. The token is read from the variable flai forge check names, in this shell's environment. What was done is recorded where flai forge status reads it.
 
 It needs acceptance.mode: pull-request in system-flow.yaml and the story in review. flai guard refuses it to every agent: it is the operator's.
+
+The dashboard does the same through the host API method forge.push, {id}: Push to the forge, which the review page's forge status draws while a push is due and the failure thread flai serve opens carries. It too is refused unless acceptance.mode is pull-request, and unlike this command it needs the forge host action on.
 
 It prints the outcome (pushed, or up-to-date when origin had the local head already), the branch it pushed and whether with the lease, and the pull request's number, what was done to it (opened, updated, or unchanged), and its URL. The exit status is 1, with the reason and what clears it, when nothing was done (the mode is local, or the story is not in review) or the push or the request failed; what was done before a failure is printed still. With --json the result is the state flai records: {"story", "outcome", "reason", "at", "local\_head", "remote\_head", "last\_pushed", "pushed\_at", "forced", "pull\_request", "url", "request", "thread", "thread\_reason"}, empty fields left out; "forced" is about the push at "pushed\_at".
 

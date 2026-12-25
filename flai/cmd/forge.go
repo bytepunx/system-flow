@@ -39,7 +39,8 @@ With the forge host action on (flai serve enable forge), flai serve pushes
 each story in review to origin and opens or updates its one pull request
 (ADR-0166). flai forge check says whether the token can read and push to the
 repository; flai forge push does one story's push and pull request on your
-word; flai forge status says what flai last did for a story, and why nothing
+word, as the host API method forge.push does from the dashboard (Push to the
+forge); flai forge status says what flai last did for a story, and why nothing
 was pushed when nothing was.`,
 		Example: `  flai forge check
   flai forge push S-0042
@@ -66,6 +67,12 @@ where flai forge status reads it.
 
 It needs acceptance.mode: pull-request in system-flow.yaml and the story in
 review. flai guard refuses it to every agent: it is the operator's.
+
+The dashboard does the same through the host API method forge.push, {id}:
+Push to the forge, which the review page's forge status draws while a push is
+due and the failure thread flai serve opens carries. It too is refused unless
+acceptance.mode is pull-request, and unlike this command it needs the forge
+host action on.
 
 It prints the outcome (pushed, or up-to-date when origin had the local head
 already), the branch it pushed and whether with the lease, and the pull
