@@ -46,7 +46,11 @@ It prints what it finds; --json lists, under unread, the runs through a
 provider whose gateway did not say what it charged. --write records it in the items' usage, as flai
 serve does when an agent ends, and sums the story's epic again. --all
 measures every story of the project flai serve has kept a log for, to fill
-in stories worked before flai measured them. Use the flai your flai serve
+in stories worked before flai measured them; when flai serve kept no log
+for any story of the project, it measures nothing and succeeds, and --json
+prints an empty list. The dashboard's charts page runs the same --all
+--write from its Measure usage button, through the host API method
+usage.measure under the agent host action. Use the flai your flai serve
 runs, or give its configuration with --config, so that the logs are the
 ones it keeps.`,
 		Example: `  flai serve agent usage S-0142
@@ -79,12 +83,11 @@ func (a *app) agentUsage(args []string, all, write bool) error {
 		if stories, err = dir.LoggedStories(repo.Manifest.Key); err != nil {
 			return err
 		}
-	}
-	if len(stories) == 0 {
+	} else if len(stories) == 0 {
 		return fmt.Errorf("rule: name a story, or give --all")
 	}
 	root := mainRootOf(repo)
-	var out []*serve.Measured
+	out := make([]*serve.Measured, 0, len(stories))
 	for _, id := range stories {
 		m, err := serve.Measure(dir, root, repo.Manifest.Key, id, write)
 		if err != nil {
@@ -97,6 +100,10 @@ func (a *app) agentUsage(args []string, all, write bool) error {
 	}
 	if a.jsonOut {
 		return a.printJSON(out)
+	}
+	if len(out) == 0 {
+		fmt.Fprintln(a.out, "flai serve kept no log of an agent for any story of the project: nothing to measure")
+		return nil
 	}
 	for _, m := range out {
 		switch {

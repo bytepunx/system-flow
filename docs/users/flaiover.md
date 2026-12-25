@@ -1,6 +1,6 @@
 ---
 title: flaiover dashboard
-updated: 2026-12-24
+updated: 2026-12-25
 status: active
 ---
 
@@ -732,7 +732,9 @@ About this chart explains the chart in three short paragraphs: what it draws, ho
 | Strategic Cost | A bar for each day of the window: what each strategic role spent that day, stacked. A line for what the agents spent per item completed that day, and a dashed line for what the strategic agents spent per item over the window, with its share of the agents' cost per item |
 | Strategic Use | A bar for each day of the window: the hours each strategic role worked that day, stacked. Two lines for the items completed that day: their mean cycle time and their mean waiting time, in hours |
 
-The usage charts read what agents spent on each item: its tokens and cost, which flai records from the logs of the agents `flai serve` starts (see [Tokens and cost](flai.md#tokens-and-cost)). Each model keeps its colour and its mark on every chart. Until items carry usage, they say so and how to fill in stories worked before. An item's page shows its usage, per model, beside its other fields.
+The usage charts read what agents spent on each item: its tokens and cost, which flai records from the logs of the agents `flai serve` starts (see [Tokens and cost](flai.md#tokens-and-cost)). Each model keeps its colour and its mark on every chart. An item's page shows its usage, per model, beside its other fields.
+
+While no item of the type you chose carries usage, a usage chart says so and offers **Measure usage**. It measures what agents spent on every story `flai serve` kept a log for, and records it in the items, as `flai serve agent usage --all --write` does, to fill in stories worked before flai measured them. It needs the `agent` host action; while that is off, the button's place shows the host action it needs and, while `settings` is on, **Turn on** ([Action buttons](#action-buttons)). It follows the run to its end, and once the run passes the chart reads its figures again and draws them, with no reload.
 
 ### Spend over time
 

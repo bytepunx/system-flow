@@ -1,6 +1,6 @@
 ---
 title: flai command reference
-updated: 2026-12-24
+updated: 2026-12-25
 status: active
 ---
 
@@ -4958,7 +4958,7 @@ Measures what the agents flai serve started for a story spent, from the logs it 
 
 A run through a provider is priced by what its gateway charged, read from the gateway's spend log once the run has ended (S-0357, ADR-0132): OpenRouter's by the run's generations or the rise in its key's usage, a LiteLLM proxy's by the run's sessions or its key within the run's window. The gateway's cost replaces the harness's, spread over the run's models by their share of it; tokens stay the harness's. A run through no provider keeps the harness's cost, or the estimate. A gateway that does not answer leaves the harness's cost or the estimate, is warned of as "spend not read", and is asked again next time. Each item's usage says where its cost came from in priced\_by: gateway, harness, or estimate.
 
-It prints what it finds; --json lists, under unread, the runs through a provider whose gateway did not say what it charged. --write records it in the items' usage, as flai serve does when an agent ends, and sums the story's epic again. --all measures every story of the project flai serve has kept a log for, to fill in stories worked before flai measured them. Use the flai your flai serve runs, or give its configuration with --config, so that the logs are the ones it keeps.
+It prints what it finds; --json lists, under unread, the runs through a provider whose gateway did not say what it charged. --write records it in the items' usage, as flai serve does when an agent ends, and sums the story's epic again. --all measures every story of the project flai serve has kept a log for, to fill in stories worked before flai measured them; when flai serve kept no log for any story of the project, it measures nothing and succeeds, and --json prints an empty list. The dashboard's charts page runs the same --all --write from its Measure usage button, through the host API method usage.measure under the agent host action. Use the flai your flai serve runs, or give its configuration with --config, so that the logs are the ones it keeps.
 
 Examples:
 
