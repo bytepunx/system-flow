@@ -8,12 +8,14 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
@@ -289,6 +291,40 @@ func TestAStateJobWhoseRebaseConflictsSendsTheStoryBack(t *testing.T) {
 	}
 	if !started {
 		t.Error("flai serve does not start the story's agent on the send back's thread")
+	}
+}
+
+// S-1043 criterion 3 (row B60): a state job whose story has no worktree
+// stops at its rebase and sends the story back, the thread's words keeping
+// flai stream open for the story's agent, and its entry carrying the
+// operator's Open the narrative before Rebase and resolve.
+func TestStateJobRebaseWithNoWorktreeCarriesOpenTheNarrative(t *testing.T) {
+	t.Parallel()
+	lab, fake, _ := newStateLab(t)
+	if err := os.RemoveAll(lab.worktree); err != nil {
+		t.Fatal(err)
+	}
+	lab.moveStory(integration)
+	lab.lookOnce()
+	if got := argvs(fake.ran()); len(got) != 0 {
+		t.Errorf("the job ran %q with no worktree", got)
+	}
+	job, _ := lab.stateJob()
+	if job.StoppedAt != closeout.StepRebase || job.Outcome != closeout.OutcomeSentBack || len(job.StateSteps) == 0 ||
+		!strings.Contains(job.StateSteps[0].Reason, "flai stream open "+lab.story) {
+		t.Fatalf("the state job: %+v, steps %v; want it stopped at its rebase naming flai stream open", job, outcomes(job))
+	}
+	ths := lab.threadsOn()
+	if len(ths) != 1 || ths[0].ID != job.Thread {
+		t.Fatalf("the send back's thread: %+v", ths)
+	}
+	e := ths[0].Entries()[0]
+	if !strings.Contains(e.Text, "has no worktree") || !strings.Contains(e.Text, "flai stream open "+lab.story) {
+		t.Errorf("the thread's words lose the agent's command:\n%s", e.Text)
+	}
+	want := []actions.Action{actions.OpenNarrative(lab.story), actions.RebaseAndResolve(lab.story)}
+	if !reflect.DeepEqual(e.Actions, want) {
+		t.Errorf("the send back's entry carries %+v, want %+v", e.Actions, want)
 	}
 }
 

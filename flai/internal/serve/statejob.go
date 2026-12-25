@@ -204,6 +204,9 @@ type stateJob struct {
 	// restart is main's move that ended the job in the lane; nil while none
 	// did.
 	restart *laneRestart
+	// noWorktree is true once the rebase found no worktree, whose send back
+	// carries the operator's Open the narrative.
+	noWorktree bool
 }
 
 // headMove is a move of a story's branch, seen while the state job's
@@ -485,6 +488,9 @@ func (p *verifyPass) forgetState(story string) {
 // start the agent (ADR-0401 §5), as the Rebase and resolve job runs it.
 func (j *stateJob) runRebase(ctx context.Context, out io.Writer) (bool, string) {
 	if info, err := os.Stat(j.worktree); err != nil || !info.IsDir() {
+		// the words keep the agent's command; the operator's step is the
+		// send back's Open the narrative (ADR-0402 § 3)
+		j.noWorktree = true
 		return false, fmt.Sprintf("%s has no worktree at %s, so its branch cannot be rebased nor its suites run: open it with flai stream open %s", j.story, j.worktree, j.story)
 	}
 	branch, base := storygit.Branch(j.story), j.base()
@@ -750,7 +756,9 @@ func outputTail(said, story string, n int) string {
 // the state, the step, its findings or the paths in conflict, with the
 // rebase merge the merger has them in when the job handed them to it
 // (ADR-0400 §5), and the job's log, and carrying the operator's Rebase and
-// resolve of the story beside its words (ADR-0402), recording both in job.
+// resolve of the story beside its words, after Open the narrative when the
+// rebase found no worktree (ADR-0402, sendBackActions), recording both in
+// job.
 // A send back that could not be written says so in job's reason, with no
 // command for the operator to type. A story that left the state, or
 // entered it again, since the entry the job ran for is left as it is, as is
@@ -856,7 +864,7 @@ func (j *stateJob) settle(repo *workitem.Repo, job *closeout.Job, failed int) {
 			laneSentBack(p.o, p.e, repo, story, job.ID, laneCause(s), laneStep(s), state, t.To, job.Thread, log)
 		}()
 	}
-	th, err := sendback.Thread(repo, story, sendback.StateJobTitle(story, state, what), j.threadText(job, s, log, t.To), now, actions.RebaseAndResolve(story))
+	th, err := sendback.Thread(repo, story, sendback.StateJobTitle(story, state, what), j.threadText(job, s, log, t.To), now, j.sendBackActions(s)...)
 	if err != nil {
 		job.Reason += fmt.Sprintf("; but its thread could not be opened (%v), so %s", err, untoldAgent(story))
 		warn("state job's send back thread not opened", err)
@@ -957,6 +965,17 @@ func (j *stateJob) threadText(job *closeout.Job, s closeout.StateStep, log, back
 		"flai serve resolves this thread once %s is back in %s, and runs the state's job again. %s",
 		story, back, story, story, story, story, j.state, story, j.state, sendback.RebaseAgain(story))
 	return b.String()
+}
+
+// sendBackActions are the operator's steps the send back's thread carries
+// when job's step s failed: Open the narrative first when the rebase found
+// no worktree, then Rebase and resolve.
+func (j *stateJob) sendBackActions(s closeout.StateStep) []actions.Action {
+	acts := []actions.Action{actions.RebaseAndResolve(j.story)}
+	if s.Kind == closeout.StateStepRebase && j.noWorktree {
+		acts = append([]actions.Action{actions.OpenNarrative(j.story)}, acts...)
+	}
+	return acts
 }
 
 // untoldAgent is what the state job's reason tells the operator when its send

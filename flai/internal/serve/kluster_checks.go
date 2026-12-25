@@ -67,12 +67,12 @@ func (p *klusterPass) checksReady(repo *workitem.Repo, story string, atHead bool
 	case env == nil:
 		return ChecksConfig{}, nil, checksRefusal{why: why, deploy: true}
 	}
-	cfg, why, unread := checksAt(p.o, repo, cfg, story, RunCommit(env), agentReads)
+	cfg, why, unread, acts := checksAtFor(p.o, repo, cfg, story, RunCommit(env), agentReads)
 	if why != "" {
 		if unread {
 			p.o.Logger.Warn("kluster checks not run", "component", "serve", "root", p.e.Root, "story", story, "commit", RunCommit(env), "err", why)
 		}
-		return ChecksConfig{}, nil, checksRefusal{why: why, unread: unread}
+		return ChecksConfig{}, nil, checksRefusal{why: why, unread: unread, acts: acts}
 	}
 	return cfg, env, checksRefusal{}
 }
@@ -93,8 +93,8 @@ func checksConfigFor(o Options, repo *workitem.Repo, story, commit string) (Chec
 	if why != "" {
 		return ChecksConfig{}, why, acts
 	}
-	cfg, why, _ = checksAt(o, repo, cfg, story, commit, agentReads)
-	return cfg, why, nil
+	cfg, why, _, acts = checksAtFor(o, repo, cfg, story, commit, agentReads)
+	return cfg, why, acts
 }
 
 // checksHostOf is the host's say about the project's checks in repo as o's
@@ -133,10 +133,18 @@ func checksHostOf(o Options, repo *workitem.Repo, who klusterReader) (ChecksConf
 // unread, a manifest at the commit that git cannot show or that does not
 // parse, never main's in its place.
 func checksAt(o Options, repo *workitem.Repo, cfg ChecksConfig, story, commit string, who klusterReader) (_ ChecksConfig, why string, unread bool) {
+	cfg, why, unread, _ = checksAtFor(o, repo, cfg, story, commit, who)
+	return cfg, why, unread
+}
+
+// checksAtFor is checksAt with the operator's steps an unread refusal names,
+// as actions: those the error reading the checks carries, such as Open the
+// narrative of a story with no worktree (S-1043).
+func checksAtFor(o Options, repo *workitem.Repo, cfg ChecksConfig, story, commit string, who klusterReader) (_ ChecksConfig, why string, unread bool, acts []actions.Action) {
 	if cfg.Override != nil {
 		at, err := cfg.At(gitOf(o), ChecksAt{Story: story, Worktree: repo.WorktreePath(story), Commit: commit})
 		if err != nil {
-			return ChecksConfig{}, fmt.Sprintf("flai serve could not read the checks of %s: %v", story, err), true
+			return ChecksConfig{}, fmt.Sprintf("flai serve could not read the checks of %s: %v", story, err), true, carriedActions(err)
 		}
 		cfg = at
 	}
@@ -149,7 +157,7 @@ func checksAt(o Options, repo *workitem.Repo, cfg ChecksConfig, story, commit st
 		if who == operatorReads {
 			how = "in the Checks section of the Features page, or as checks: in the manifest"
 		}
-		return ChecksConfig{}, "no checks are named for this project" + where + ": naming them is the operator's, " + how, false
+		return ChecksConfig{}, "no checks are named for this project" + where + ": naming them is the operator's, " + how, false, nil
 	}
-	return cfg, "", false
+	return cfg, "", false, nil
 }

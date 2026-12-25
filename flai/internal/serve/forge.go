@@ -190,7 +190,9 @@ type ForgePush struct {
 // pull-request acceptance, and records what it did. A push it skips, for
 // the mode, the host action, or a story not in review, answers why in a
 // ForgeSkipped state and no error; a push that fails answers its reason as
-// the error, and in a ForgeFailed state.
+// the error, and in a ForgeFailed state, with the operator's steps the error
+// carries, such as Open the narrative of a story with no branch, as its
+// actions.
 func PushStory(ctx context.Context, p ForgePush) (ForgeState, error) {
 	it, err := p.Repo.Get(p.Story)
 	if err != nil {
@@ -210,7 +212,7 @@ func PushStory(ctx context.Context, p ForgePush) (ForgeState, error) {
 	}
 	err = p.push(ctx, it, &st)
 	if err != nil {
-		st.Outcome, st.Reason = ForgeFailed, err.Error()
+		st.Outcome, st.Reason, st.Actions = ForgeFailed, err.Error(), carriedActions(err)
 	}
 	if werr := writeForgeState(p.Repo, st); werr != nil {
 		return st, errors.Join(err, werr)
@@ -298,7 +300,10 @@ func (p ForgePush) push(ctx context.Context, it *workitem.Item, st *ForgeState) 
 	}
 	local, err := git.Run(root, "git", "rev-parse", "--verify", "--quiet", "refs/heads/"+branch+"^{commit}")
 	if err != nil || local == "" {
-		return fmt.Errorf("this repository has no branch %s to push: open it with flai stream open %s, or move %s back to in-progress", branch, it.ID, it.ID)
+		// the words keep the agent's command; the operator's step is the
+		// button beside them (ADR-0402 § 3)
+		return actions.WithActions(fmt.Errorf("this repository has no branch %s to push: open it with flai stream open %s, or move %s back to in-progress", branch, it.ID, it.ID),
+			actions.OpenNarrative(it.ID))
 	}
 	st.LocalHead = local
 	remote, err := remoteHead(git, root, branch)

@@ -1132,13 +1132,15 @@ func (p *klusterPass) runIn(ctx context.Context, repo *workitem.Repo, j klusterJ
 }
 
 // klusterFailure is why a job failed: the step, empty when the job was
-// refused before its first step, its exit code (-1 for none), its log, and
-// the error.
+// refused before its first step, its exit code (-1 for none), its log, the
+// error, and the operator's steps the error names, as actions (ADR-0402),
+// none for most failures.
 type klusterFailure struct {
 	step string
 	exit int
 	log  string
 	err  string
+	acts []actions.Action
 }
 
 // klusterEnd is how a story's job ended, for its state and its kluster event:
@@ -1161,6 +1163,16 @@ type klusterEnd struct {
 // asks of the operator, if any.
 func refusedEnd(why string, acts ...actions.Action) klusterEnd {
 	return klusterEnd{outcome: kluster.OutcomeRefused, fail: klusterFailure{exit: -1, err: why}, actions: acts}
+}
+
+// carriedActions are the operator's steps the first error in err's chain
+// that carries them names (actions.WithActions), none when no error does.
+func carriedActions(err error) []actions.Action {
+	var carried interface{ Actions() []actions.Action }
+	if errors.As(err, &carried) {
+		return carried.Actions()
+	}
+	return nil
 }
 
 // notRun is j refused before it ran anything, for why, naming acts, the
@@ -1240,7 +1252,7 @@ func (p *klusterPass) deploy(ctx context.Context, repo *workitem.Repo, j kluster
 		if !j.asked() {
 			p.failed(repo, j, ns, fail)
 		}
-		end.outcome, end.fail, end.log = kluster.OutcomeFailed, fail, cmp.Or(fail.log, end.log)
+		end.outcome, end.fail, end.log, end.actions = kluster.OutcomeFailed, fail, cmp.Or(fail.log, end.log), fail.acts
 		return end
 	}
 	p.journalJob(j, "done", fmt.Sprintf("deployed %s into %s at %s", j.story, ns, short(j.head)))
@@ -1285,8 +1297,10 @@ func (p *klusterPass) deploy(ctx context.Context, repo *workitem.Repo, j kluster
 // deploy that passed, carrying the operator's steps the refusal names:
 // Turn on checks, none for no checks named, or Deploy then Run the checks.
 // Otherwise it heals the cluster's kept kubeconfig first, and ends refused
-// when that fails. A run that does not pass ends the job failed at the check
-// it stopped at, with that check's exit code, and opens no thread.
+// when that fails, or when the run could not start, carrying the steps its
+// error names, such as Open the narrative of a story with no worktree. A run
+// that does not pass ends the job failed at the check it stopped at, with
+// that check's exit code, and opens no thread.
 func (p *klusterPass) checksJob(ctx context.Context, repo *workitem.Repo, j klusterJob) klusterEnd {
 	ns, _ := kluster.StoryNamespace(j.story)
 	cfg, env, no := p.checksReady(repo, j.story, !j.asked())
@@ -1296,12 +1310,12 @@ func (p *klusterPass) checksJob(ctx context.Context, repo *workitem.Repo, j klus
 		// the review's checks alone, whose manifest or kluster: block at the
 		// namespace's commit cannot be read, fail at the checks step and send
 		// the story back, as after a deploy, never taking main's (ADR-0353 §3)
-		end := klusterEnd{outcome: kluster.OutcomeFailed, commit: j.head, fail: klusterFailure{step: "checks", exit: -1, err: why}}
+		end := klusterEnd{outcome: kluster.OutcomeFailed, commit: j.head, fail: klusterFailure{step: "checks", exit: -1, err: why, acts: no.acts}}
 		p.journalJob(j, "failed", fmt.Sprintf("checks of %s against %s at %s not run: %s", j.story, ns, short(j.head), why))
 		p.failed(repo, j, ns, end.fail)
 		return end
 	case unread:
-		return refusedEnd(why + ". So flai serve ran no checks for " + j.story)
+		return refusedEnd(why+". So flai serve ran no checks for "+j.story, no.acts...)
 	case no.deploy:
 		return refusedEnd(why+", so flai serve ran no checks for "+j.story+": "+deployFirst(j.story), deployFirstActions(j.story)...)
 	case why != "":
@@ -1316,7 +1330,7 @@ func (p *klusterPass) checksJob(ctx context.Context, repo *workitem.Repo, j klus
 	case err != nil && kluster.Stopped(ctx), err == nil && run.Outcome == kluster.OutcomeInterrupted:
 		return klusterEnd{} // flai serve stops: the next start ends it interrupted
 	case err != nil:
-		return refusedEnd(fmt.Sprintf("flai serve could not start the checks of %s against its namespace %s: %v. Ask again once that is put right", j.story, ns, err))
+		return refusedEnd(fmt.Sprintf("flai serve could not start the checks of %s against its namespace %s: %v. Ask again once that is put right", j.story, ns, err), carriedActions(err)...)
 	}
 	commit := cmp.Or(run.Commit, j.head)
 	end := klusterEnd{outcome: kluster.OutcomePassed, commit: commit, fail: klusterFailure{exit: -1}, log: run.Log, checks: checksResult(*run, commit)}
@@ -1528,13 +1542,16 @@ func backTo(to string) string {
 // deployOnce brings the cluster up when it is absent, then deploys j's
 // story, whose status is status, from its worktree for who asked, and
 // answers the namespace's record; on a failure it says which step failed and
-// where its log is.
+// where its log is, and a story with no worktree carries the operator's
+// Open the narrative.
 func (p *klusterPass) deployOnce(ctx context.Context, repo *workitem.Repo, j klusterJob, status string) (kluster.Record, klusterFailure, error) {
 	root, m := mainCheckout(repo), repo.Manifest
 	dir := repo.WorktreePath(j.story)
 	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
+		// the words keep the agent's command; the operator's step is the
+		// button beside them (ADR-0402 § 3)
 		err := fmt.Errorf("%s has no worktree at %s to build and deploy from; open it with flai stream open %s", j.story, dir, j.story)
-		return kluster.Record{}, klusterFailure{exit: -1, err: err.Error()}, err
+		return kluster.Record{}, klusterFailure{exit: -1, err: err.Error(), acts: []actions.Action{actions.OpenNarrative(j.story)}}, err
 	}
 	absent, err := p.jobs.Absent(ctx, root, m)
 	if err != nil {
@@ -1598,9 +1615,12 @@ func (p *klusterPass) up(ctx context.Context, root string, m manifest.Manifest) 
 
 // failed opens the story's deploy failure thread, or adds the new failure to
 // the one open, and sends the story back, to in-progress in the baseline.
+// The thread's entry carries the operator's steps the failure names, such as
+// Open the narrative, then Deploy.
 func (p *klusterPass) failed(repo *workitem.Repo, j klusterJob, ns string, f klusterFailure) {
 	reason := fmt.Sprintf("flai serve's kluster %s of %s failed %s, at commit %s", j.kind, j.story, f.where(), short(j.head))
-	p.sendBack(repo, j, ns, klusterFailureTitle(j.story), reason, workflow.KlusterDeploy, f.log, func(to, unsent string) string { return klusterFailureText(j, ns, f, to, unsent) }, []actions.Action{actions.Deploy(j.story)})
+	p.sendBack(repo, j, ns, klusterFailureTitle(j.story), reason, workflow.KlusterDeploy, f.log, func(to, unsent string) string { return klusterFailureText(j, ns, f, to, unsent) },
+		actions.Union(f.acts, []actions.Action{actions.Deploy(j.story)}))
 }
 
 // sendBack opens the thread titled title on j's story, or adds to the one

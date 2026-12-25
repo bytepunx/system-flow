@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
@@ -115,10 +116,14 @@ func (c ChecksConfig) At(git execx.Runner, at ChecksAt) (ChecksConfig, error) {
 // manifestAt is the commit at names, or its worktree's head when it names
 // none, and the name, checks:, and checks_timeout_minutes of system-flow.yaml
 // there, read with git in the worktree; an error names the commit and the
-// fault, and what to do.
+// fault, and what to do; the refusal of a story with no worktree carries
+// the operator's Open the narrative (ADR-0402 § 2).
 func manifestAt(git execx.Runner, at ChecksAt) (string, manifest.Manifest, error) {
 	if info, err := os.Stat(at.Worktree); err != nil || !info.IsDir() {
-		return "", manifest.Manifest{}, fmt.Errorf("%s has no worktree at %s, in which its checks are read from system-flow.yaml at the commit they check; open one with flai stream open %s", at.Story, at.Worktree, at.Story)
+		// the words keep the agent's command; the operator's step is the
+		// button beside them (ADR-0402 § 3)
+		return "", manifest.Manifest{}, actions.WithActions(fmt.Errorf("%s has no worktree at %s, in which its checks are read from system-flow.yaml at the commit they check; open one with flai stream open %s", at.Story, at.Worktree, at.Story),
+			actions.OpenNarrative(at.Story))
 	}
 	commit := at.Commit
 	if commit == "" {

@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -17,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/agentimage"
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
@@ -100,6 +102,32 @@ func TestRunChecksRefusesWithoutAWorktree(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "no worktree") || !strings.Contains(err.Error(), "flai stream open S-0003") {
 		t.Errorf("wording: %v", err)
+	}
+}
+
+// S-1043 criterion 3 (rows B64, B65): a checks run for a story with no
+// worktree, and the reading of its checks there under the host's override,
+// are refused carrying the operator's Open the narrative, their words
+// keeping flai stream open for the story's agent.
+func TestChecksRunAsAndManifestAtWithoutAWorktreeCarryOpenTheNarrative(t *testing.T) {
+	dir, _ := checksLab(t)
+	nope := filepath.Join(t.TempDir(), "nope")
+	open := []actions.Action{actions.OpenNarrative("S-0003")}
+	cfg := ChecksConfig{Commands: []manifest.NamedCommand{{Name: "one", Command: []string{"true"}}}, Timeout: time.Minute}
+	_, err := dir.RunAs(context.Background(), "alex", "S-0003", nope, cfg, nil, nil, nowFixed)
+	if err == nil || !strings.Contains(err.Error(), "flai stream open S-0003") {
+		t.Fatalf("a run with no worktree: %v, want a refusal naming flai stream open", err)
+	}
+	if got := carriedActions(err); !reflect.DeepEqual(got, open) {
+		t.Errorf("the run's refusal carries %+v, want %+v", got, open)
+	}
+
+	_, err = ChecksConfig{Override: &config.ProjectChecks{}}.At(execx.System{}, ChecksAt{Story: "S-0003", Worktree: nope})
+	if err == nil || !strings.Contains(err.Error(), "has no worktree") || !strings.Contains(err.Error(), "flai stream open S-0003") {
+		t.Fatalf("checks read with no worktree: %v, want a refusal naming flai stream open", err)
+	}
+	if got := carriedActions(err); !reflect.DeepEqual(got, open) {
+		t.Errorf("the read's refusal carries %+v, want %+v", got, open)
 	}
 }
 

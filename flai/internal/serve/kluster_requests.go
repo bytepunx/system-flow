@@ -156,8 +156,8 @@ func (p *klusterPass) refuse(file kluster.Request, why string, acts ...actions.A
 // Turn on kluster while the kluster host action is off or the manifest has
 // no kluster: block, which turning it on writes (ADR-0259); Turn on checks
 // while the checks host action is off; and Deploy then Run the checks while
-// the namespace is not deployed at the story branch's head. Naming checks,
-// and opening a worktree, carry none.
+// the namespace is not deployed at the story branch's head; and Open the
+// narrative while the story has no worktree. Naming checks carries none.
 func (p *klusterPass) answerRequest(repo *workitem.Repo, in kluster.Requests, file, req kluster.Request) (kluster.Answer, bool) {
 	refuse := func(format string, args ...any) (kluster.Answer, bool) {
 		return p.refuse(file, fmt.Sprintf(format, args...)), false
@@ -216,7 +216,7 @@ func (p *klusterPass) answerRequest(repo *workitem.Repo, in kluster.Requests, fi
 	}
 	worktree := repo.WorktreePath(story)
 	if !isDir(worktree) {
-		return refuse("%s has no worktree at %s for flai serve to build in, so nothing is queued: open it with flai stream open %s, and ask again", story, worktree, story)
+		return refuseWith([]actions.Action{actions.OpenNarrative(story)}, "%s has no worktree at %s for flai serve to build in, so nothing is queued: open it with flai stream open %s, and ask again", story, worktree, story)
 	}
 	head := ""
 	if kind != kluster.KindTeardown {

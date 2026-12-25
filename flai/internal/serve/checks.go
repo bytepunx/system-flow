@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/checksstate"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
@@ -144,7 +145,8 @@ func (c Checks) RunIn(ctx context.Context, story, worktree string, cfg ChecksCon
 // refuses while the story's run is live, as ChecksRun.Live judges it, so
 // also between checks and while the run waits for its image, when its PID
 // is 0 (I-0458); and with cfg.Refused when that is set, before it looks at
-// the commands.
+// the commands. A story with no worktree is refused carrying the operator's
+// Open the narrative (ADR-0402 § 2).
 func (c Checks) RunAs(ctx context.Context, by, story, worktree string, cfg ChecksConfig, env []string, in *CheckContainer, now func() time.Time) (ChecksRun, error) {
 	if existing, ok := c.State(story); ok && existing.Live() {
 		pid := existing.PID
@@ -160,7 +162,9 @@ func (c Checks) RunAs(ctx context.Context, by, story, worktree string, cfg Check
 		return ChecksRun{}, fmt.Errorf("no checks are named for this project; flai serve checks set, or checks: in the manifest")
 	}
 	if _, err := os.Stat(worktree); err != nil {
-		return ChecksRun{}, fmt.Errorf("%s has no worktree at %s; open one with flai stream open %s", story, worktree, story)
+		// the words keep the agent's command; the operator's step is the
+		// button beside them (ADR-0402 § 3)
+		return ChecksRun{}, actions.WithActions(fmt.Errorf("%s has no worktree at %s; open one with flai stream open %s", story, worktree, story), actions.OpenNarrative(story))
 	}
 	cancelFile := c.cancelPath(story)
 	_ = os.Remove(cancelFile) // a stale one from a run that ended on its own

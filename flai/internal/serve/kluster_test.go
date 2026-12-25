@@ -814,6 +814,50 @@ func TestAFailedDeployOpensOneThreadSendsTheStoryBackAndAPassResolvesIt(t *testi
 	}
 }
 
+// S-1043 criterion 3 (row B71): a deploy of a story whose worktree is gone
+// fails, its words keeping flai stream open for the agent, and carries the
+// operator's Open the narrative: on the failure thread, before Deploy, for a
+// deploy the looks queued, and in the job's state for one its agent asked
+// for.
+func TestKlusterDeployOfAStoryWithNoWorktreeCarriesOpenTheNarrative(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	story := lab.inReview("Gone", klHeadA)
+	if err := os.RemoveAll(lab.repo.WorktreePath(story)); err != nil {
+		t.Fatal(err)
+	}
+	lab.round()
+	ths := lab.threadsOn(story)
+	if len(ths) != 1 || !ths[0].Open() {
+		t.Fatalf("threads after a deploy with no worktree = %d, want 1 open", len(ths))
+	}
+	if !strings.Contains(ths[0].Body, "has no worktree") || !strings.Contains(ths[0].Body, "flai stream open "+story) {
+		t.Errorf("the failure thread loses the agent's command:\n%s", ths[0].Body)
+	}
+	klusterActLast(t, ths[0], actions.OpenNarrative(story), actions.Deploy(story))
+	if got := lab.kluster.deploys(); len(got) != 0 {
+		t.Errorf("a story with no worktree was deployed: %v", got)
+	}
+
+	lab = newKlusterLab(t, klusterBlock)
+	story = lab.inProgress("Asked gone", klHeadA)
+	a := lab.ask(story, kluster.KindDeploy, klAgent)
+	if a.Refused() || !a.Started {
+		t.Fatalf("answer = %+v, want a deploy queued", a)
+	}
+	if err := os.RemoveAll(lab.repo.WorktreePath(story)); err != nil {
+		t.Fatal(err)
+	}
+	lab.drain()
+	j := lab.asked(story)
+	if j.ID != a.Job || j.Outcome != kluster.OutcomeFailed || !strings.Contains(j.Error, "flai stream open "+story) {
+		t.Fatalf("the job's state = %+v, want it failed naming flai stream open", j)
+	}
+	klusterActSame(t, "the asked deploy's state", j.Actions, []actions.Action{actions.OpenNarrative(story)})
+	if ths := lab.threadsOn(story); len(ths) != 0 {
+		t.Errorf("an asked deploy with no worktree opened %d threads", len(ths))
+	}
+}
+
 // sentBackBy fails the test unless story stands in progress, moved there by
 // flai as its newest move, and what the pass tried for its namespace keeps
 // the send back on thread for reason.

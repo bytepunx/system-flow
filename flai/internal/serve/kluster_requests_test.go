@@ -191,11 +191,14 @@ func klusterRefActOf(wants map[string]func(string) []actions.Action, name, story
 // ADR-0292 §1, §4: each request flai serve cannot run is refused at once,
 // saying why and what to do, and queues nothing. S-1033: the kluster host
 // action off, or no kluster: block, carries the operator's Turn on kluster
-// in the answer, named beside the agent's command; the rest carry none.
+// in the answer, named beside the agent's command; S-1043 (row B73): no
+// worktree carries Open the narrative beside flai stream open; the rest
+// carry none.
 func TestAKlusterRequestIsRefusedSayingWhy(t *testing.T) {
 	wants := map[string]func(string) []actions.Action{
-		"action off": klusterRefActTurnOn("kluster"),
-		"no block":   klusterRefActTurnOn("kluster"),
+		"action off":  klusterRefActTurnOn("kluster"),
+		"no block":    klusterRefActTurnOn("kluster"),
+		"no worktree": func(story string) []actions.Action { return []actions.Action{actions.OpenNarrative(story)} },
 	}
 	for _, c := range []struct {
 		name, block, kind string
@@ -1159,6 +1162,31 @@ func TestAFailedAskedChecksRunOpensNoThreadAndItsEventNamesTheCheck(t *testing.T
 	if r, _, _ := kluster.ReadRecord(lab.root, ns); r.ChecksCommit != klHeadA || r.ChecksOutcome != kluster.OutcomeFailed || r.ChecksLog != run.Log {
 		t.Errorf("the namespace's record = %+v, want the failed checks run kept", r)
 	}
+}
+
+// S-1043 criterion 3 (row B64): an asked checks run whose story's worktree
+// is gone by the time it runs ends refused, its words keeping flai stream
+// open for the agent, and its state carries the operator's Open the
+// narrative.
+func TestKlusterRequestsAskedChecksWithNoWorktreeCarryOpenTheNarrative(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	passing, _ := nsCheck(t, 0)
+	lab.withChecks(passing)
+	story := lab.deployed("Gone")
+
+	a := lab.ask(story, kluster.KindChecks, klAgent)
+	if a.Refused() || !a.Started {
+		t.Fatalf("answer = %+v, want a checks job queued", a)
+	}
+	if err := os.RemoveAll(lab.repo.WorktreePath(story)); err != nil {
+		t.Fatal(err)
+	}
+	lab.drain()
+	j := lab.asked(story)
+	if j.ID != a.Job || j.Outcome != kluster.OutcomeRefused || !strings.Contains(j.Error, "has no worktree") || !strings.Contains(j.Error, "flai stream open "+story) {
+		t.Fatalf("the job's state = %+v, want it refused naming flai stream open", j)
+	}
+	klusterActSame(t, "the checks job's state", j.Actions, []actions.Action{actions.OpenNarrative(story)})
 }
 
 // ADR-0292 §1: a checks request flai serve cannot run is refused at once,
