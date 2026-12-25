@@ -332,7 +332,8 @@ export const METHOD_RELEASES: readonly { method: string; release: string }[] = [
 	{ method: 'budget.clear', release: '1.136.3' },
 	{ method: 'usage.measure', release: '1.136.3' },
 	{ method: 'forge.push', release: '1.136.3' },
-	{ method: 'design.init', release: '1.136.3' }
+	{ method: 'design.init', release: '1.136.3' },
+	{ method: 'main.stash', release: '1.136.3' }
 ];
 
 /** The release that brings every one of missing, as METHOD_RELEASES says; none when it names none. */

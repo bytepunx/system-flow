@@ -103,11 +103,12 @@ before anything is merged. Every other uncommitted file is the operator's,
 and every acceptance leaves it as it is, out of the lint fix and out of its
 commits. The acceptance is refused, before anything is merged, only while the
 story's change would overwrite one of them, as the blocker dirty_main, naming
-the files and the command that sets them aside; the merge queue's landing
-holds such a story back instead. --yes, by hand from the shell, includes
-those files in step 3's commit; the dashboard offers no choice. --dry-run
-never refuses for them: it lists the shared set as shared_uncommitted and
-the rest as uncommitted, with or without --yes.
+the files and the command that sets them aside, and carrying Set the changes
+aside, which the dashboard draws and runs through the host API's main.stash;
+the merge queue's landing holds such a story back instead. --yes, by hand
+from the shell, includes those files in step 3's commit; the dashboard
+offers no choice. --dry-run never refuses for them: it lists the shared set
+as shared_uncommitted and the rest as uncommitted, with or without --yes.
 
 Under acceptance.mode: pull-request (ADR-0170), step 0 merges no branch on
 this machine. Once the pull request's checks and reviews pass (ADR-0169), it
@@ -192,7 +193,9 @@ It commits the shared set and leaves the main checkout's other uncommitted
 files as every acceptance does (above), never with --yes, and is refused only
 while the story's change would overwrite one of them; --dry-run lists that as
 the blocker dirty_main among its orchestrator_blockers, naming the files and
-the command that sets them aside (ADR-0189, ADR-0248).
+the command that sets them aside, and carrying Set the changes aside, which
+the dashboard draws and runs through the host API's main.stash (ADR-0189,
+ADR-0248).
 The evidence is written, with the commit, under ### Accepted by the
 orchestrator in the story's Notes. With --dry-run the evidence is optional.
 While the merge-queue host action is on and the queue batches (accept_reviews
