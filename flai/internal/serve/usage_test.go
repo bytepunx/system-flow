@@ -619,7 +619,7 @@ func TestAMissingSpendKeyLeavesTheRunEstimatedNamingTheVariable(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(m.Unread) != 1 || m.Unread[0].Provider != "admin" || !strings.Contains(m.Unread[0].Reason, "S0357_SPEND_KEY") ||
-		!strings.Contains(m.Unread[0].Reason, "flai serve agent harness admin --spend-key-env <variable>") || strings.Contains(m.Unread[0].Reason, spendKey) || gw.times() != 0 {
+		!strings.Contains(m.Unread[0].Reason, "in spend_key_env on harness admin's page under Harnesses") || strings.Contains(m.Unread[0].Reason, "flai serve agent harness") || strings.Contains(m.Unread[0].Reason, spendKey) || gw.times() != 0 {
 		t.Errorf("unread = %+v, asked %d times; want the variable named and nothing asked", m.Unread, gw.times())
 	}
 	if su := lab.usageOf(story); su == nil || su.PricedBy != usage.PricedEstimate || !su.Estimated {

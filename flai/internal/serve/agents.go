@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
@@ -161,23 +162,30 @@ type HarnessLifts struct {
 // sets guard none for it; one that cannot ask before a protected write is
 // refused unless the project's auto-approve host action is on or the host
 // sets deny_protected for it. Each refusal names what lifts it, and both
-// are given when both hold.
+// are given when both hold. The refusal carries the operator's steps as
+// actions (ADR-0402, B44, B45): Run the roles unguarded for the guard,
+// settings.harness with guard none, and Deny the protected paths for the
+// ask, settings.harness with deny_protected. Turning on auto-approve stays
+// in a shell (ADR-0086), so it carries no action; its words name no command.
 func startAllowed(name string, caps harness.Capabilities, agent *manifest.Agent, cfg AgentConfig) (unguarded string, err error) {
 	lifts := cfg.Lifts[name]
 	var refused []string
+	var acts []actions.Action
 	if !caps.Guard && agent != nil && len(agent.Roles) > 0 {
 		roles := strings.Join(slices.Sorted(maps.Keys(agent.Roles)), ", ")
 		if lifts.GuardNone {
 			unguarded = fmt.Sprintf("its roles (%s) run without flai guard (guard: none on harness %s, ADR-0131)", roles, name)
 		} else {
-			refused = append(refused, fmt.Sprintf("harness %[1]s cannot run flai guard, so the story's roles (%[2]s) cannot run; flai serve agent harness %[1]s --guard none runs them unguarded (ADR-0131)", name, roles))
+			refused = append(refused, fmt.Sprintf("harness %[1]s cannot run flai guard, so the story's roles (%[2]s) cannot run; **Run the roles unguarded on %[1]s** runs them without it (guard none, ADR-0131)", name, roles))
+			acts = append(acts, actions.RunUnguarded(name))
 		}
 	}
 	if !caps.Ask && !cfg.AutoApprove && !lifts.DenyProtected {
-		refused = append(refused, fmt.Sprintf("harness %[1]s cannot ask before a protected write, so flai serve does not start a story's agent on it; turn on the project's auto-approve host action (flai serve enable auto-approve), or say your arguments for it deny the protected paths with flai serve agent harness %[1]s --deny-protected (ADR-0131)", name))
+		refused = append(refused, fmt.Sprintf("harness %[1]s cannot ask before a protected write, so flai serve does not start a story's agent on it; the project's auto-approve host action, which is turned on only in a shell, lifts this, or **Deny the protected paths on %[1]s** says your arguments for it deny them (deny_protected, ADR-0131)", name))
+		acts = append(acts, actions.DenyProtected(name))
 	}
 	if len(refused) > 0 {
-		return "", errors.New(strings.Join(refused, "; and "))
+		return "", actions.WithActions(errors.New(strings.Join(refused, "; and ")), acts...)
 	}
 	return unguarded, nil
 }

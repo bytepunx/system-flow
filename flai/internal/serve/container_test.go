@@ -1736,7 +1736,7 @@ func TestContainerRestartOfAHeldStartIsRefused(t *testing.T) {
 	if !errors.As(err, &no) {
 		t.Fatalf("the restart was not refused: %v", err)
 	}
-	for _, want := range []string{job, filepath.Join(lab.o.Dir.imageJobsDir(), job+imageJobLogSuffix), "flai serve agent stop " + id} {
+	for _, want := range []string{job, filepath.Join(lab.o.Dir.imageJobsDir(), job+imageJobLogSuffix), "**Stop the agent**"} {
 		if !strings.Contains(no.Why, want) {
 			t.Errorf("the refusal does not say %q: %s", want, no.Why)
 		}
@@ -1762,7 +1762,7 @@ func TestContainerStartHeldByAStoppedServeFailsAtTheNextLook(t *testing.T) {
 	if r == nil || r.Outcome != OutcomeFailed || r.ImageHeld || r.ImageJob != job || r.PID != 0 || r.Started != started {
 		t.Fatalf("run: %+v", r)
 	}
-	for _, want := range []string{job, "stopped before it went on", "flai serve agent restart " + id} {
+	for _, want := range []string{job, "stopped before it went on", "Retry on " + id + "'s page restarts it"} {
 		if !strings.Contains(r.Why, want) {
 			t.Errorf("the failed run does not say %q: %s", want, r.Why)
 		}

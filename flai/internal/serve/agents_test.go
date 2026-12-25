@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
 	"github.com/bytepunx/system-flow/flai/internal/forge"
@@ -2459,7 +2460,7 @@ func TestAgentRestartsStopAtTheLimitWithOneThread(t *testing.T) {
 		t.Errorf("thread %s %q, run %+v", th.ID, th.Title, r)
 	}
 	text := th.Entries()[0].Text
-	for _, want := range []string{"ended 3 times in a row", "restarted it on its own 2 times", "Its last run ended (exit 0) with " + id + " in in-progress", "flai serve agent restart " + id, "Retry", "--auto-restarts"} {
+	for _, want := range []string{"ended 3 times in a row", "restarted it on its own 2 times", "Its last run ended (exit 0) with " + id + " in in-progress", "**Restart the agent**", "Retry", "I-0489"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the thread says\n%s\nwithout %q", text, want)
 		}
@@ -2471,7 +2472,7 @@ func TestAgentRestartsStopAtTheLimitWithOneThread(t *testing.T) {
 		list += "- " + e.At + " " + e.To + ": `" + e.Fields[inbox.FieldWhy] + "`\n"
 	}
 	want := id + "'s agent has ended 3 times in a row with " + id + " in progress, and flai serve has restarted it on its own 2 times, as many as the host's agent.auto_restarts allows, and restarts it no more: the story has no agent now. Its last run ended (exit 0) with " + id + " in in-progress.\n\n" +
-		list + "\n" + limitAdvice(id)
+		list + "\n" + limitAdvice(id, 2)
 	if text != want {
 		t.Errorf("the thread says\n%s\nwant\n%s", text, want)
 	}
@@ -2509,9 +2510,10 @@ func TestAgentRestartsStopAtTheLimitWithOneThread(t *testing.T) {
 }
 
 // limitAdvice is the last paragraph of the thread flai serve opens on story
-// at the limit of automatic restarts, word for word.
-func limitAdvice(story string) string {
-	return "flai serve agent restart " + story + ", or Retry on the story's page, starts it again, and its count again from 0. flai manifest set agent.auto_restarts <n> changes how many times flai serve restarts a story's agent of this project on its own, and flai serve agent set --auto-restarts <n> the host's, which applies where a project sets none."
+// at the limit of automatic restarts, limit, word for word: what its two
+// actions do, by their labels, and no command (S-1056).
+func limitAdvice(story string, limit int) string {
+	return limitAdviceSaid(limitActions(story, limit), limit+1)
 }
 
 // S-0532: the thread at the limit lists the agent events of the story's last
@@ -2591,7 +2593,7 @@ func TestAgentRestartsOffOpensTheThreadAtTheFirstEnd(t *testing.T) {
 		t.Errorf("the thread says\n%s", text)
 	}
 	// S-0532: with no agent events of the story in the log, it lists none
-	want := id + "'s agent has ended once in a row with " + id + " in progress, and flai serve does not restart a story's agent on its own here (the host's agent.auto_restarts is 0): the story has no agent now. Its last run ended (exit 0) with " + id + " in in-progress.\n\n" + limitAdvice(id)
+	want := id + "'s agent has ended once in a row with " + id + " in progress, and flai serve does not restart a story's agent on its own here (the host's agent.auto_restarts is 0): the story has no agent now. Its last run ended (exit 0) with " + id + " in in-progress.\n\n" + limitAdvice(id, 0)
 	if text := ths[0].Entries()[0].Text; text != want {
 		t.Errorf("the thread says\n%s\nwant\n%s", text, want)
 	}
@@ -3130,7 +3132,7 @@ func TestAnAdapterThatAsksIsHandedTheMCPServerByEnvironment(t *testing.T) {
 
 	asking := lab.readyOn("Over HTTP before the server", &manifest.Agent{Harness: mcpAskingHarness})
 	lab.l.look(ctx, false)
-	if r := lab.run(asking); r == nil || r.Outcome != OutcomeFailed || r.PID != 0 || !strings.Contains(r.Why, "not running") || !strings.Contains(r.Why, "flai mcp start") {
+	if r := lab.run(asking); r == nil || r.Outcome != OutcomeFailed || r.PID != 0 || !strings.Contains(r.Why, "not running") || !strings.Contains(r.Why, "**Start the MCP server**") || strings.Contains(r.Why, "flai mcp start") {
 		t.Fatalf("started with no server: %+v", r)
 	}
 
@@ -3265,9 +3267,9 @@ func TestAStorysAgentIsRefusedAProviderItCannotHave(t *testing.T) {
 		want     []string
 	}{
 		{"unset", manifest.Provider{API: manifest.APIAnthropicMessages, BaseURL: "https://keyless.example.com", KeyEnv: "S0350_UNSET_KEY"},
-			[]string{"the provider of harness claude-code reads its key from S0350_UNSET_KEY", "unset or empty in flai serve's environment", "flai serve agent harness claude-code --key-env <variable>"}},
+			[]string{"the provider of harness claude-code reads its key from S0350_UNSET_KEY", "unset or empty in flai serve's environment", "in key_env on harness claude-code's page under Harnesses"}},
 		{"empty", manifest.Provider{API: manifest.APIAnthropicMessages, BaseURL: "https://empty.example.com", KeyEnv: "S0350_EMPTY_KEY"},
-			[]string{"S0350_EMPTY_KEY", "flai serve agent harness claude-code --key-env <variable>"}},
+			[]string{"S0350_EMPTY_KEY", "in key_env on harness claude-code's page under Harnesses"}},
 		{"openai", manifest.Provider{API: manifest.APIOpenAIChat, BaseURL: "https://openai.example.com", KeyEnv: "S0350_GATEWAY_KEY"},
 			[]string{"claude-code speaks anthropic-messages alone", "flai serve agent harness claude-code --api anthropic-messages"}},
 	} {
@@ -3361,7 +3363,7 @@ func TestThePlannersProviderIsItsHarnesssAsAStorysAgentsIs(t *testing.T) {
 		t.Fatal("the planner was started without its provider's key")
 	}
 	r := lab.planRun(id)
-	if r == nil || r.Outcome != OutcomeFailed || r.PID != 0 || r.Provider != harness.Command || !strings.Contains(r.Why, "S0350_PLANNER_KEY") || !strings.Contains(r.Why, "flai serve agent harness command --key-env") {
+	if r == nil || r.Outcome != OutcomeFailed || r.PID != 0 || r.Provider != harness.Command || !strings.Contains(r.Why, "S0350_PLANNER_KEY") || !strings.Contains(r.Why, "in key_env on harness command's page under Harnesses") {
 		t.Fatalf("refused: %+v", r)
 	}
 	if j := lab.entries(); len(j) != 1 || j[0].Outcome != "failed" || !strings.Contains(j[0].Detail, "the planner for "+id+" could not be started") {
@@ -3398,16 +3400,22 @@ func TestThePlannersProviderIsItsHarnesssAsAStorysAgentsIs(t *testing.T) {
 // which the start then says; a start without asking unless auto-approve is
 // on or deny_protected is set; both refusals at once when both hold, each
 // naming what lifts it. A harness that can do both is never refused.
+// S-1056, ADR-0402: each refusal carries its step as an action, Run the
+// roles unguarded (settings.harness, guard none) for the guard and Deny the
+// protected paths (settings.harness, deny_protected) for the ask, and its
+// words name no command; auto-approve, kept to a shell, carries none.
 func TestStartAllowedWeighsWhatAHarnessCannotDo(t *testing.T) {
 	none := harness.Adapters[harness.Command].Capabilities()
 	claude := harness.Adapters[harness.ClaudeCode].Capabilities()
 	roles := &manifest.Agent{Roles: map[string]manifest.Role{manifest.RoleVerify: {Model: "sonnet"}, manifest.RoleExplore: {Model: "haiku"}}}
 	lift := func(l HarnessLifts) map[string]HarnessLifts { return map[string]HarnessLifts{harness.Command: l} }
-	guardRefusal := "harness command cannot run flai guard, so the story's roles (explore, verify) cannot run; flai serve agent harness command --guard none runs them unguarded (ADR-0131)"
-	askRefusal := "harness command cannot ask before a protected write, so flai serve does not start a story's agent on it; turn on the project's auto-approve host action (flai serve enable auto-approve), or say your arguments for it deny the protected paths with flai serve agent harness command --deny-protected (ADR-0131)"
+	guardRefusal := "harness command cannot run flai guard, so the story's roles (explore, verify) cannot run; **Run the roles unguarded on command** runs them without it (guard none, ADR-0131)"
+	askRefusal := "harness command cannot ask before a protected write, so flai serve does not start a story's agent on it; the project's auto-approve host action, which is turned on only in a shell, lifts this, or **Deny the protected paths on command** says your arguments for it deny them (deny_protected, ADR-0131)"
 	unguarded := "its roles (explore, verify) run without flai guard (guard: none on harness command, ADR-0131)"
 	openCode := harness.Adapters[harness.OpenCode].Capabilities()
-	openCodeAskRefusal := strings.ReplaceAll(askRefusal, "harness command", "harness opencode")
+	openCodeAskRefusal := strings.ReplaceAll(askRefusal, "command", "opencode")
+	guardAct := map[string]any{"name": harness.Command, "guard": "none"}
+	askAct := map[string]any{"name": harness.Command, "deny_protected": true}
 	for _, c := range []struct {
 		name      string
 		harness   string
@@ -3416,26 +3424,46 @@ func TestStartAllowedWeighsWhatAHarnessCannotDo(t *testing.T) {
 		cfg       AgentConfig
 		unguarded string
 		refused   string
+		acts      []map[string]any
 	}{
-		{"roles without the guard", harness.Command, none, roles, AgentConfig{Lifts: lift(HarnessLifts{DenyProtected: true})}, "", guardRefusal},
-		{"roles with guard none", harness.Command, none, roles, AgentConfig{Lifts: lift(HarnessLifts{GuardNone: true, DenyProtected: true})}, unguarded, ""},
-		{"no roles needs no guard", harness.Command, none, &manifest.Agent{Model: "m"}, AgentConfig{AutoApprove: true}, "", ""},
-		{"no ask", harness.Command, none, nil, AgentConfig{}, "", askRefusal},
-		{"no ask, auto-approve on", harness.Command, none, nil, AgentConfig{AutoApprove: true}, "", ""},
-		{"no ask, deny_protected", harness.Command, none, nil, AgentConfig{Lifts: lift(HarnessLifts{DenyProtected: true})}, "", ""},
-		{"another harness's lifts lift nothing", harness.Command, none, nil, AgentConfig{Lifts: map[string]HarnessLifts{harness.ClaudeCode: {DenyProtected: true}}}, "", askRefusal},
-		{"neither", harness.Command, none, roles, AgentConfig{}, "", guardRefusal + "; and " + askRefusal},
-		{"claude-code with roles", harness.ClaudeCode, claude, roles, AgentConfig{}, "", ""},
+		{"roles without the guard", harness.Command, none, roles, AgentConfig{Lifts: lift(HarnessLifts{DenyProtected: true})}, "", guardRefusal, []map[string]any{guardAct}},
+		{"roles with guard none", harness.Command, none, roles, AgentConfig{Lifts: lift(HarnessLifts{GuardNone: true, DenyProtected: true})}, unguarded, "", nil},
+		{"no roles needs no guard", harness.Command, none, &manifest.Agent{Model: "m"}, AgentConfig{AutoApprove: true}, "", "", nil},
+		{"no ask", harness.Command, none, nil, AgentConfig{}, "", askRefusal, []map[string]any{askAct}},
+		{"no ask, auto-approve on", harness.Command, none, nil, AgentConfig{AutoApprove: true}, "", "", nil},
+		{"no ask, deny_protected", harness.Command, none, nil, AgentConfig{Lifts: lift(HarnessLifts{DenyProtected: true})}, "", "", nil},
+		{"another harness's lifts lift nothing", harness.Command, none, nil, AgentConfig{Lifts: map[string]HarnessLifts{harness.ClaudeCode: {DenyProtected: true}}}, "", askRefusal, []map[string]any{askAct}},
+		{"neither", harness.Command, none, roles, AgentConfig{}, "", guardRefusal + "; and " + askRefusal, []map[string]any{guardAct, askAct}},
+		{"claude-code with roles", harness.ClaudeCode, claude, roles, AgentConfig{}, "", "", nil},
 		// S-0407: the flai-guard plugin guards opencode, so its roles run;
 		// it still cannot ask, so only that refusal stands.
-		{"opencode with roles, auto-approve on", harness.OpenCode, openCode, roles, AgentConfig{AutoApprove: true}, "", ""},
-		{"opencode with roles, no ask", harness.OpenCode, openCode, roles, AgentConfig{}, "", openCodeAskRefusal},
+		{"opencode with roles, auto-approve on", harness.OpenCode, openCode, roles, AgentConfig{AutoApprove: true}, "", "", nil},
+		{"opencode with roles, no ask", harness.OpenCode, openCode, roles, AgentConfig{}, "", openCodeAskRefusal, []map[string]any{{"name": harness.OpenCode, "deny_protected": true}}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			got, err := startAllowed(c.harness, c.caps, c.agent, c.cfg)
 			if c.refused != "" {
 				if err == nil || err.Error() != c.refused || got != "" {
 					t.Errorf("startAllowed = %q, %v; want refused with\n%s", got, err, c.refused)
+				}
+				for _, gone := range []string{"flai serve agent", "flai serve enable", "--guard", "--deny-protected"} {
+					if err != nil && strings.Contains(err.Error(), gone) {
+						t.Errorf("the refusal still names %q: %v", gone, err)
+					}
+				}
+				var carried interface{ Actions() []actions.Action }
+				if !errors.As(err, &carried) {
+					t.Fatalf("%v carries no actions, want %v", err, c.acts)
+				}
+				var params []map[string]any
+				for _, a := range carried.Actions() {
+					if a.Method != "settings.harness" {
+						t.Errorf("an action's method is %q, want settings.harness: %+v", a.Method, a)
+					}
+					params = append(params, a.Params)
+				}
+				if !reflect.DeepEqual(params, c.acts) {
+					t.Errorf("the refusal carries %v, want %v", params, c.acts)
 				}
 				return
 			}
@@ -3490,7 +3518,7 @@ func TestACommandStartIsRefusedWhatItsHarnessCannotDo(t *testing.T) {
 		lab := newAgentLab(t)
 		id := lab.readyWith("Roles", verify)
 		lab.l.look(ctx, false)
-		refused(t, lab, id, "harness command cannot run flai guard", "roles (verify)", "flai serve agent harness command --guard none")
+		refused(t, lab, id, "harness command cannot run flai guard", "roles (verify)", "**Run the roles unguarded on command**")
 	})
 	t.Run("roles with guard none start unguarded, and say so", func(t *testing.T) {
 		lab := newAgentLab(t)
@@ -3511,7 +3539,7 @@ func TestACommandStartIsRefusedWhatItsHarnessCannotDo(t *testing.T) {
 		lab.cfg.Lifts = nil
 		id := lab.ready("No ask")
 		lab.l.look(ctx, false)
-		refused(t, lab, id, "harness command cannot ask before a protected write", "flai serve enable auto-approve", "flai serve agent harness command --deny-protected")
+		refused(t, lab, id, "harness command cannot ask before a protected write", "auto-approve host action", "**Deny the protected paths on command**")
 	})
 	t.Run("auto-approve on starts it", func(t *testing.T) {
 		lab := newAgentLab(t)
@@ -5319,7 +5347,7 @@ func TestAStorysAgentOnOpenCodeIsRefusedWhatOpenCodeCannotDo(t *testing.T) {
 		lab.cfg.AutoApprove = false
 		id := lab.readyWith("No ask", openCodeAgent)
 		lab.l.look(ctx, false)
-		refused(t, lab, id, "harness opencode cannot ask before a protected write", "flai serve enable auto-approve", "flai serve agent harness opencode --deny-protected")
+		refused(t, lab, id, "harness opencode cannot ask before a protected write", "auto-approve host action", "**Deny the protected paths on opencode**")
 	})
 	t.Run("deny_protected starts it with the deny rules", func(t *testing.T) {
 		lab := newAgentLab(t)

@@ -52,8 +52,10 @@ func TestTheAgentRefusalConstructorsNameTheirWrites(t *testing.T) {
 			t.Errorf("%s is %+v", c.method, c.got)
 		}
 	}
-	if got := RaiseAutoRestarts(4).Label; got != "Allow 4 restarts" {
-		t.Errorf("the restart limit's label is %q", got)
+	for n, want := range map[int]string{4: "Allow 4 restarts", 1: "Allow 1 restart"} {
+		if got := RaiseAutoRestarts(n).Label; got != want {
+			t.Errorf("the restart limit's label for %d is %q, want %q", n, got, want)
+		}
 	}
 }
 

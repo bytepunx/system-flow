@@ -433,7 +433,7 @@ func spendOf(r *spendRecord) (usage.Spend, string, error) {
 	}
 	key, ok := os.LookupEnv(v)
 	if !ok || key == "" {
-		return nil, "", fmt.Errorf("the spend log of harness %[1]s's provider is read with the key in %[2]s, which is unset or empty in flai serve's environment: set %[2]s where flai serve runs, or name the variable of a key that can read the gateway's spend log with flai serve agent harness %[3]s --spend-key-env <variable>", r.Provider, v, manifest.ShellWord(r.Provider))
+		return nil, "", fmt.Errorf("the spend log of harness %[1]s's provider is read with the key in %[2]s, which is unset or empty in flai serve's environment: set %[2]s where flai serve runs, or name the variable of a key that can read the gateway's spend log in spend_key_env on harness %[1]s's page under Harnesses", r.Provider, v)
 	}
 	var hash string
 	if agent, ok := os.LookupEnv(r.KeyEnv); ok && agent != "" {

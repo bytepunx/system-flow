@@ -65,10 +65,14 @@ func StopAgent(story string) Action {
 // agent on its own (ADR-0368): settings.manifest, asked first since it
 // commits the manifest, followed by its answer.
 func RaiseAutoRestarts(n int) Action {
+	label := "Allow " + strconv.Itoa(n) + " restarts"
+	if n == 1 {
+		label = "Allow 1 restart"
+	}
 	return Action{
 		Method:  "settings.manifest",
 		Params:  map[string]any{"set": map[string]any{"agent.auto_restarts": n}},
-		Label:   "Allow " + strconv.Itoa(n) + " restarts",
+		Label:   label,
 		Follow:  Follow{Kind: FollowAnswer},
 		Confirm: "Set agent.auto_restarts to " + strconv.Itoa(n) + " in system-flow.yaml? flai commits the manifest.",
 	}

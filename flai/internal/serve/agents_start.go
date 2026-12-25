@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/host"
@@ -92,7 +93,7 @@ func mcpEnv(adapter harness.Adapter, name, root string, run *AgentRun, now func(
 	}
 	server, ok := mcpServerAt(repo.CacheDir(), now())
 	if !ok {
-		return nil, nil, &mcpWait{harness: name, cache: repo.CacheDir(), now: now, done: make(chan struct{})}
+		return nil, nil, &mcpWait{harness: name, story: run.Story, cache: repo.CacheDir(), now: now, done: make(chan struct{})}
 	}
 	credential, err := mcphttp.NewCredential()
 	if err != nil {
@@ -116,18 +117,38 @@ const (
 // harness it names reaches flai through, to come up (I-0476): the project's
 // cache folder the server's state is read from, the clock it is read at, and
 // done, closed once the server runs, the wait's bound has passed, or flai
-// serve has stopped (watch). Its error is the refusal of a start that does
-// not wait, as before I-0476.
+// serve has stopped (watch), and the story whose agent it starts, empty for
+// a strategic agent's or an assistant's turn. Its error is the refusal of a
+// start that does not wait, as before I-0476, and carries its steps as
+// actions (Actions, ADR-0402).
 type mcpWait struct {
 	harness string
+	story   string
 	cache   string
 	now     func() time.Time
 	done    chan struct{}
 }
 
-// Error says that the server is not running, and what to run.
+// Error says that the server is not running, and which of the operator's
+// buttons start it and the agent, naming no command (ADR-0402 § 3).
 func (w *mcpWait) Error() string {
-	return fmt.Sprintf("harness %s reaches flai's MCP server over HTTP, and the project's is not running: flai host starts it for every project flai serve serves, or run flai mcp start in the project, and start the agent again", w.harness)
+	return fmt.Sprintf("harness %s reaches flai's MCP server over HTTP, and the project's is not running: flai host starts it for every project flai serve serves, and **Start the MCP server** starts it now; start the agent again once it runs", w.harness)
+}
+
+// Actions are the operator's steps (B41): Start the MCP server, then, for a
+// story's agent, Start its agent.
+func (w *mcpWait) Actions() []actions.Action {
+	acts := []actions.Action{actions.StartMCP()}
+	if w.story != "" {
+		acts = append(acts, actions.StartAgent(w.story))
+	}
+	return acts
+}
+
+// refusal is w's words as a start that does not wait refuses it, carrying
+// its actions but not the wait itself, so that no caller holds on it.
+func (w *mcpWait) refusal() error {
+	return actions.WithActions(errors.New(w.Error()), w.Actions()...)
 }
 
 // watch closes w's done once the server runs, looking every every, or once
@@ -375,9 +396,17 @@ func (l *launcher) start(ctx context.Context, cfg AgentConfig, story readyStory)
 // startFailed records run, a story's agent's, as a start that failed with
 // err, ended at ended, journals and logs it, and appends its failed agent
 // event: as start refuses one, and as a start held for its image job fails
-// (S-0751).
+// (S-0751). It keeps the operator's steps err carries for StartNow's
+// refusal (ADR-0402 § 2).
 func (l *launcher) startFailed(run *AgentRun, err error, ended string) {
 	run.Error, run.Ended, run.Outcome, run.Why = err.Error(), ended, OutcomeFailed, "could not be started: "+err.Error()
+	var carried interface{ Actions() []actions.Action }
+	if errors.As(err, &carried) && len(carried.Actions()) > 0 {
+		if l.failedActs == nil {
+			l.failedActs = map[string][]actions.Action{}
+		}
+		l.failedActs[run.Story] = carried.Actions()
+	}
 	l.told(run)
 	what := run.Command
 	if what == "" {
@@ -687,7 +716,7 @@ func (l *launcher) heldOrphan(run *AgentRun) {
 		said = append(run.containerSaid(), "waits_for", "mcp")
 	}
 	if run.Story != "" {
-		l.startFailed(&failed, fmt.Errorf("%w (flai serve agent restart %s)", err, run.Story), l.now().UTC().Format(time.RFC3339))
+		l.startFailed(&failed, fmt.Errorf("%w (Retry on %s's page restarts it)", err, run.Story), l.now().UTC().Format(time.RFC3339))
 		return
 	}
 	failed.Error, failed.Ended, failed.Outcome, failed.Why = err.Error(), l.now().UTC().Format(time.RFC3339), OutcomeFailed, "could not be started: "+err.Error()
@@ -881,7 +910,7 @@ func (l *launcher) startOf(cfg AgentConfig, run *AgentRun, adapter harness.Adapt
 	if w := (*mcpWait)(nil); errors.As(err, &w) && (l.mcpBound <= 0 || l.mcpAfter) {
 		// outside flai serve's run, or made again once its wait for the
 		// server was over: refused, as before I-0476, asking for no wait
-		err = errors.New(w.Error())
+		err = w.refusal()
 	}
 	if err != nil {
 		return harness.Start{}, nil, err
@@ -1029,7 +1058,7 @@ func providerKeys(req harness.Request, spec harness.Start, lookup func(string) (
 	}
 	for _, v := range vars {
 		if value, ok := lookup(v); !ok || value == "" {
-			return nil, fmt.Errorf("the provider of harness %[1]s reads its key from %[2]s, which is unset or empty in flai serve's environment: set %[2]s in the environment flai host or flai serve runs in and start the agent again, or name the variable that holds the key with flai serve agent harness %[3]s --key-env <variable>", req.ProviderName, v, manifest.ShellWord(req.ProviderName))
+			return nil, fmt.Errorf("the provider of harness %[1]s reads its key from %[2]s, which is unset or empty in flai serve's environment: set %[2]s in the environment flai host or flai serve runs in and start the agent again, or name the variable that holds the key in key_env on harness %[1]s's page under Harnesses", req.ProviderName, v)
 		}
 	}
 	keys := make([]string, 0, len(children))

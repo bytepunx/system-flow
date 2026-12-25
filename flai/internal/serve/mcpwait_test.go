@@ -2,13 +2,16 @@ package serve
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 )
@@ -122,7 +125,7 @@ func TestAStartWhoseMCPServerNeverComesFailsPastTheBound(t *testing.T) {
 
 	waitFor(t, "the held start failed", func() bool { r := lab.run(id); return r != nil && r.Outcome == OutcomeFailed })
 	r := lab.run(id)
-	want := "harness " + mcpAskingHarness + " reaches flai's MCP server over HTTP, and the project's is not running: flai host starts it for every project flai serve serves, or run flai mcp start in the project, and start the agent again"
+	want := "harness " + mcpAskingHarness + " reaches flai's MCP server over HTTP, and the project's is not running: flai host starts it for every project flai serve serves, and **Start the MCP server** starts it now; start the agent again once it runs"
 	if r.Error != want || r.Why != "could not be started: "+want || r.PID != 0 || r.MCPHeld {
 		t.Errorf("the start past the bound: %+v\nwant the error %q", r, want)
 	}
@@ -165,7 +168,7 @@ func TestAStartHeldForTheMCPServerOutsideAHold(t *testing.T) {
 	ctx := context.Background()
 	id := lab.readyOn("Refused at once", &manifest.Agent{Harness: mcpAskingHarness})
 	lab.l.look(ctx, false)
-	if r := lab.run(id); r == nil || r.Outcome != OutcomeFailed || r.MCPHeld || !strings.Contains(r.Error, "flai mcp start") {
+	if r := lab.run(id); r == nil || r.Outcome != OutcomeFailed || r.MCPHeld || !strings.Contains(r.Error, "**Start the MCP server**") || strings.Contains(r.Error, "flai mcp start") {
 		t.Fatalf("a start with no wait was not refused at once: %+v", r)
 	}
 
@@ -176,7 +179,63 @@ func TestAStartHeldForTheMCPServerOutsideAHold(t *testing.T) {
 	})
 	lab.l.look(ctx, false)
 	r := lab.run(orphan)
-	if r == nil || r.Outcome != OutcomeFailed || r.MCPHeld || r.Started != started || !strings.Contains(r.Error, "HTTP MCP server") || !strings.Contains(r.Error, "flai serve agent restart "+orphan) {
+	if r == nil || r.Outcome != OutcomeFailed || r.MCPHeld || r.Started != started || !strings.Contains(r.Error, "HTTP MCP server") || !strings.Contains(r.Error, "Retry on "+orphan+"'s page restarts it") {
 		t.Errorf("an orphaned held run: %+v", r)
 	}
+}
+
+// S-1056, ADR-0402 (B41): a start that waits for the project's HTTP MCP
+// server, held or refused at once, carries Start the MCP server
+// (host.process, mcp, start), then, for a story's agent, Start its agent
+// (agent.start, the story), and names no command to type; the refusal of a
+// start that does not wait carries them too, but is no wait to hold on.
+// A strategic agent's start, with no story, carries Start the MCP server
+// alone.
+func TestTheMCPWaitCarriesStartTheMCPServerThenStartItsAgent(t *testing.T) {
+	lab := mcpWaitLab(t, 0)
+	adapter := harness.Adapters[mcpAskingHarness]
+	const story = "S-0001"
+	mcp := map[string]any{"process": "mcp", "action": "start"}
+	carries := func(t *testing.T, err error, want ...map[string]any) {
+		t.Helper()
+		var carried interface{ Actions() []actions.Action }
+		if !errors.As(err, &carried) {
+			t.Fatalf("%v carries no actions", err)
+		}
+		acts := carried.Actions()
+		var got []string
+		for _, a := range acts {
+			got = append(got, a.Method)
+		}
+		methods := []string{"host.process", "agent.start"}[:len(want)]
+		if !reflect.DeepEqual(got, methods) {
+			t.Fatalf("%v carries %v, want %v", err, got, methods)
+		}
+		for i, a := range acts {
+			if !reflect.DeepEqual(a.Params, want[i]) {
+				t.Errorf("action %d (%s) has params %v, want %v", i, a.Method, a.Params, want[i])
+			}
+		}
+		if strings.Contains(err.Error(), "flai mcp start") {
+			t.Errorf("the refusal still names flai mcp start: %v", err)
+		}
+	}
+
+	_, _, err := mcpEnv(adapter, mcpAskingHarness, lab.root, &AgentRun{Story: story}, time.Now, false)
+	var w *mcpWait
+	if !errors.As(err, &w) {
+		t.Fatalf("mcpEnv = %v, want an *mcpWait", err)
+	}
+	carries(t, err, mcp, map[string]any{"id": story})
+	refused := w.refusal()
+	carries(t, refused, mcp, map[string]any{"id": story})
+	if refused.Error() != w.Error() {
+		t.Errorf("the refusal says %q, want the wait's words %q", refused, w)
+	}
+	if sw := startWait(nil); errors.As(refused, &sw) {
+		t.Errorf("the refusal of a start that does not wait is a wait: %v", refused)
+	}
+
+	_, _, err = mcpEnv(adapter, mcpAskingHarness, lab.root, &AgentRun{Item: "E-0001"}, time.Now, true)
+	carries(t, err, mcp)
 }
