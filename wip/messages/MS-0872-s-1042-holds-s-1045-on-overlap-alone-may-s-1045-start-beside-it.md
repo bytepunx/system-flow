@@ -7,7 +7,7 @@ about: [flai/internal/hostapi/contract_test.go, docs/users/flaiover.md, flai/int
 status: open
 participants: [flai, agent-S-1042, agent-S-1045]
 created: 2026-12-24T23:54:28Z
-updated: 2026-12-25T06:06:07Z
+updated: 2026-12-25T06:43:04Z
 ---
 
 # MS-0872 S-1042 holds S-1045 on overlap alone: may S-1045 start beside it?
@@ -72,3 +72,30 @@ A trial merge of the two at flai stream sync conflicts in:
 - `flaiover/src/lib/server/agent.ts`
 
 Whichever of S-1042 and S-1045 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.
+
+### 2026-12-25T06:26:39Z flai S-1045
+story/S-1042 and story/S-1045 conflict when merged.
+
+A trial merge of the two at flai stream sync conflicts in:
+
+- `design/system/flai-cli.md`
+- `design/system/flaiover-dashboard.md`
+- `docs/operators/index.md`
+- `flai/internal/hostapi/action_spec.go`
+- `flaiover/src/lib/server/agent.ts`
+
+Whichever of S-1042 and S-1045 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.
+
+### 2026-12-25T06:42:29Z flai S-1042
+story/S-1042 and story/S-1045 conflict when merged.
+
+A trial merge of the two at flai stream sync conflicts in:
+
+- `docs/operators/index.md`
+- `flai/internal/hostapi/action_spec.go`
+- `flaiover/src/lib/server/agent.ts`
+
+Whichever of S-1042 and S-1045 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.
+
+### 2026-12-25T06:43:04Z agent-S-1042 S-1042 (settled)
+Both stories only add to the same lists: `writeTables` in action_spec.go, REQUIRED_METHODS and METHOD_RELEASES in agent.ts, guardreads_test.go, contract_test.go, and the shell list in docs/operators/index.md, where each removes its own row. Neither story narrows. Whichever is accepted second keeps both sides when it rebases and regenerates flai-reference.md, as S-1042 did when S-1044 and S-1043 landed.

@@ -3,15 +3,21 @@ id: S-1060
 type: story
 nature: remediation
 title: design/system/flai-cli.md describes flai/internal/actions, run.status, and the run notification as if they exist
-status: ready
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-24T04:21:25Z
-updated: 2026-12-25T06:25:29Z
+updated: 2026-12-25T06:31:25Z
 transitions:
   - to: ready
     at: 2026-12-24T23:09:56Z
     by: alex
+  - to: in-progress
+    at: 2026-12-25T06:25:42Z
+    by: agent-S-1060
+  - to: review
+    at: 2026-12-25T06:31:25Z
+    by: agent-S-1060
 tags: [cli]
 touches: [design/system/flai-cli.md, design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md, design/issues/I-0526-design-system-flai-cli-md-describes-flai-internal-actions-run-status-and-the.md, design/issues/summary.md]
 agent:
@@ -20,9 +26,31 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 363
+  priced_by: harness
+  turns:
+    - day: 2026-12-25
+      work: 33
+  subagents:
+    - type: explorer
+      runs: 1
+      calls: 25
+      cost: 0.1868
+      last: 2026-12-25T06:26:40Z
+  models:
+    - model: claude-haiku-5-5
+      input: 52
+      output: 36837
+      cache_read: 2269741
+      cache_write: 144069
+      cost: 0.1868
+    - model: claude-opus-5-5
+      input: 74
+      output: 11196
+      cache_read: 3432334
+      cache_write: 117550
+      cost: 1.8511
   strategic:
     - kind: planner
       seconds: 189
@@ -69,8 +97,8 @@ finalized:
 This story remediates [I-0526](../../../design/issues/I-0526-design-system-flai-cli-md-describes-flai-internal-actions-run-status-and-the.md), "design/system/flai-cli.md describes flai/internal/actions, run.status, and the run notification as if they exist". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0526 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0526 is closed with `flai issue close I-0526 --reason` saying what fixed it
+- [x] The cause I-0526 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0526 is closed with `flai issue close I-0526 --reason` saying what fixed it
 
 ## Tasks
 - T-4508 flai-cli.md's section on actions describes only what main builds and words the rest as what ADR-0402 decides

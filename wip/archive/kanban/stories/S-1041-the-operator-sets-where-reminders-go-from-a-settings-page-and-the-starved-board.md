@@ -3,11 +3,11 @@ id: S-1041
 type: story
 nature: improvement
 title: The operator sets where reminders go from a settings page and the starved-board thread, through a host API method, in place of flai serve notify set
-status: review
+status: done
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:59:51Z
-updated: 2026-12-25T00:25:44Z
+updated: 2026-12-25T06:48:01Z
 transitions:
   - to: ready
     at: 2026-12-24T16:28:17Z
@@ -27,6 +27,12 @@ transitions:
   - to: review
     at: 2026-12-25T00:25:44Z
     by: agent-S-1041
+  - to: validate
+    at: 2026-12-25T06:26:04Z
+    by: flai
+  - to: done
+    at: 2026-12-25T06:48:01Z
+    by: alex
 tags: [cli, dashboard]
 topics: [dashboard, orchestration]
 touches: [flai/internal/hostapi/notify.go, flai/internal/hostapi/notify_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/cmd/serve_view.go, flai/cmd/serve_view_test.go, flai/internal/serve/starved.go, flai/internal/serve/starved_test.go, flai/internal/serve/notify.go, flai/internal/serve/notify_test.go, flai/internal/serve/remind.go, flai/internal/serve/remind_test.go, flai/internal/serve/budget.go, flai/internal/serve/budget_test.go, flaiover/src/lib/components/NotifySettings.svelte, flaiover/src/lib/components/NotifySettings.svelte.test.ts, design/components/flaiover/src/lib/components/NotifySettings.examples.json, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, docs/operators/index.md, docs/operators/settings.md, docs/users/flai-reference.md, docs/users/flaiover.md, docs/users/flai.md, design/issues/I-0482-the-reminder-channel-is-set-only-in-a-shell-with-flai-serve-notify.md, design/issues/summary.md, flai/cmd/serve_notify.go, design/system/workflow.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, flaiover/src/lib/server/agent.ts, flaiover/src/routes/settings/settings.svelte.test.ts]
@@ -151,3 +157,4 @@ Figures:
 - Cost of delay: no value. `flai cod` refuses it: neither S-1041 nor E-0043 has inputs. The input is asked on the epic in TH-1580, which awaits the operator, so it is not asked again here.
 - 2026-12-24T23:53:11Z: moved to validate: approved by alex at 2026-12-24T23:52:03Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
 - 2026-12-24T23:53:13Z: moved to in-progress: state job S-1041-20261224T235312Z on entering validate: the rebase stopped on conflicts in flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/settings.test.ts: the rebase of story/S-1041 onto main stopped on conflicts in flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/settings.test.ts, which flai aborted, so the branch is as it was; its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1041.state.log
+- 2026-12-25T06:26:04Z: moved to validate: approved by alex at 2026-12-25T06:06:35Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

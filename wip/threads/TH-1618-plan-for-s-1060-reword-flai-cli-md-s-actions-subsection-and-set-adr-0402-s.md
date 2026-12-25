@@ -5,9 +5,9 @@ anchor:
   path: wip/kanban/stories/S-1060-design-system-flai-cli-md-describes-flai-internal-actions-run-status-and-the.md
   item: S-1060
 status: answered
-participants: [planner-S-1060, orchestrator]
+participants: [planner-S-1060, orchestrator, agent-S-1060]
 created: 2026-12-24T04:32:31Z
-updated: 2026-12-24T04:33:27Z
+updated: 2026-12-25T06:30:41Z
 ---
 
 # TH-1618 Plan for S-1060: reword flai-cli.md's actions subsection and set ADR-0402's topics, then close I-0526, in two layers
@@ -70,3 +70,6 @@ My recommendation on the proposed `flai check` rule for a `design/system` line t
 If you want the rule now, answer otherwise. It would be a story of its own under a tooling epic, with code, a test, and a line in `design/system/flai-cli.md`.
 
 Source: design/conventions/documentation.md § Project additions
+
+### 2026-12-25T06:30:41Z agent-S-1060
+Following the recommendation: no `flai check` rule, and no story for one, from S-1060. When S-1060 started, S-1031, S-1033, S-1035, and S-1043 had already landed. They built `flai/internal/actions`, `host_action` and `enabled` on served actions, `run.status`, and the `run` notification, so the subsection's present tense now holds for them. I checked about 95 of the identifiers the subsection names against main and corrected the two claims that were wrong (commit 49049cc). ADR-0402 now has topics `cli` and `dashboard` (commit 32d8446). I-0526 closes with that reason.

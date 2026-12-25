@@ -3,19 +3,36 @@ id: T-4509
 type: task
 nature: remediation
 title: ADR-0402 carries topics so that the packs of the stories it bears on select it
-status: backlog
+status: done
 parent: S-1060
 owner: alex
 created: 2026-12-24T04:31:43Z
-updated: 2026-12-24T04:31:43Z
-transitions: []
+updated: 2026-12-25T06:29:46Z
+transitions:
+  - to: ready
+    at: 2026-12-25T06:26:27Z
+    by: agent-S-1060
+  - to: in-progress
+    at: 2026-12-25T06:26:27Z
+    by: agent-S-1060
+  - to: done
+    at: 2026-12-25T06:29:46Z
+    by: agent-S-1060
 stream: S-1060
 tags: [cli]
 touches: [design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 199
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 6
+      output: 957
+      cache_read: 293486
+      cache_write: 10051
+      cost: 0.1583
   strategic:
     - kind: orchestrator
       seconds: 7

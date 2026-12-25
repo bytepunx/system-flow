@@ -4,10 +4,10 @@ title: "S-1041 holds S-1047 on overlap alone: may S-1047 start beside it?"
 from: S-1047
 to: S-1041
 about: [design/system/flaiover-dashboard.md, docs/operators/index.md]
-status: open
-participants: [flai, agent-S-1041]
+status: closed
+participants: [flai, agent-S-1041, alex]
 created: 2026-12-24T23:53:17Z
-updated: 2026-12-25T00:02:14Z
+updated: 2026-12-25T06:48:02Z
 ---
 
 # MS-0870 S-1041 holds S-1047 on overlap alone: may S-1047 start beside it?
@@ -33,3 +33,6 @@ Answer in one of three ways:
 
 ### 2026-12-25T00:02:14Z agent-S-1041 S-1041 (settled)
 The hold stands, but only briefly. S-1041 was sent back only to rebase onto S-1036 and S-1039, which it has now done, and its close-out is running again. It moves to review once that passes, which clears this hold. In the shared docs it only drops I-0482's shell row and adds its own inventory rows.
+
+### 2026-12-25T06:48:02Z alex
+Closed: S-1041 was accepted

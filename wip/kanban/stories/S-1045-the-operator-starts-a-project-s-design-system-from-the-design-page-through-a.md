@@ -7,7 +7,7 @@ status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:01:45Z
-updated: 2026-12-25T03:48:39Z
+updated: 2026-12-25T06:46:37Z
 transitions:
   - to: ready
     at: 2026-12-24T22:33:55Z
@@ -17,6 +17,15 @@ transitions:
     by: agent-S-1045
   - to: review
     at: 2026-12-25T03:48:39Z
+    by: agent-S-1045
+  - to: validate
+    at: 2026-12-25T06:25:52Z
+    by: flai
+  - to: in-progress
+    at: 2026-12-25T06:25:54Z
+    by: flai
+  - to: review
+    at: 2026-12-25T06:46:37Z
     by: agent-S-1045
 blocked:
   - from: 2026-12-25T02:49:54Z
@@ -33,26 +42,26 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 8096
+  seconds: 9337
   priced_by: harness
   turns:
     - day: 2026-12-25
-      ceremony: 8
+      ceremony: 10
       test_runs: 2
-      work: 137
+      work: 170
   subagents:
     - type: general-purpose
       runs: 4
       calls: 121
-      cost: 4.4974
+      cost: 4.45
       last: 2026-12-25T01:59:12Z
   models:
     - model: claude-opus-5-5
-      input: 2309
-      output: 120671
-      cache_read: 34867135
-      cache_write: 1114321
-      cost: 16.4433
+      input: 2383
+      output: 127983
+      cache_read: 41553114
+      cache_write: 1304411
+      cost: 19.4477
   strategic:
     - kind: planner
       seconds: 169
@@ -136,3 +145,5 @@ Figures:
 
 - Forecast 1h, raised from `flai forecast`'s 24m and the earlier 45m. T-4481 adds a commit to `flai design init` before the method can commit, and the touches grew from 7 to 16. S-1044, a like method and page, stands at 1h.
 - Cost of delay: no value. `flai cod` refuses, since neither S-1045 nor E-0043 has inputs. TH-1580 already asks the operator for `time_lost_per_cycle: 3h` on E-0043.
+- 2026-12-25T06:25:52Z: moved to validate: approved by alex at 2026-12-25T06:03:51Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+- 2026-12-25T06:25:54Z: moved to in-progress: state job S-1045-20261225T062553Z on entering validate: the rebase stopped on conflicts in flai/internal/hostapi/action_spec.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts: the rebase of story/S-1045 onto main stopped on conflicts in flai/internal/hostapi/action_spec.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, which flai aborted, so the branch is as it was; its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1045.state.log

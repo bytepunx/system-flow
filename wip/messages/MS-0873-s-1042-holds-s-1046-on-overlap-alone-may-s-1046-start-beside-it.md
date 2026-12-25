@@ -7,7 +7,7 @@ about: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_
 status: open
 participants: [flai, agent-S-1042, agent-S-1046]
 created: 2026-12-24T23:54:28Z
-updated: 2026-12-25T06:06:07Z
+updated: 2026-12-25T06:42:29Z
 ---
 
 # MS-0873 S-1042 holds S-1046 on overlap alone: may S-1046 start beside it?
@@ -84,6 +84,20 @@ A trial merge of the two at flai stream sync conflicts in:
 
 - `design/system/flai-cli.md`
 - `design/system/flaiover-dashboard.md`
+- `flai/internal/actions/action.go`
+- `flai/internal/actions/action_test.go`
+- `flaiover/src/lib/server/agent.ts`
+
+Whichever of S-1042 and S-1046 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.
+
+### 2026-12-25T06:42:29Z flai S-1042
+story/S-1042 and story/S-1046 conflict when merged.
+
+A trial merge of the two at flai stream sync conflicts in:
+
+- `design/system/flai-cli.md`
+- `design/system/flaiover-dashboard.md`
+- `docs/operators/index.md`
 - `flai/internal/actions/action.go`
 - `flai/internal/actions/action_test.go`
 - `flaiover/src/lib/server/agent.ts`

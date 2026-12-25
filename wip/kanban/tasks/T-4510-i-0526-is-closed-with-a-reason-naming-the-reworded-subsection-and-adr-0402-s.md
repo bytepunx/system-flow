@@ -3,20 +3,37 @@ id: T-4510
 type: task
 nature: remediation
 title: I-0526 is closed with a reason naming the reworded subsection and ADR-0402's topics
-status: backlog
+status: done
 parent: S-1060
 owner: alex
 created: 2026-12-24T04:31:50Z
-updated: 2026-12-24T04:31:50Z
-transitions: []
+updated: 2026-12-25T06:30:55Z
+transitions:
+  - to: ready
+    at: 2026-12-25T06:30:47Z
+    by: agent-S-1060
+  - to: in-progress
+    at: 2026-12-25T06:30:47Z
+    by: agent-S-1060
+  - to: done
+    at: 2026-12-25T06:30:55Z
+    by: agent-S-1060
 stream: S-1060
 tags: [cli]
 touches: [design/issues/I-0526-design-system-flai-cli-md-describes-flai-internal-actions-run-status-and-the.md, design/issues/summary.md]
 after: [T-4508, T-4509]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 8
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 3
+      output: 396
+      cache_read: 121514
+      cache_write: 4162
+      cost: 0.0655
   strategic:
     - kind: orchestrator
       seconds: 7

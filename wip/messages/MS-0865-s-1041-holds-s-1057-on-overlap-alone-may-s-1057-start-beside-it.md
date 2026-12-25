@@ -4,10 +4,10 @@ title: "S-1041 holds S-1057 on overlap alone: may S-1057 start beside it?"
 from: S-1057
 to: S-1041
 about: [docs/operators/index.md]
-status: open
-participants: [flai, agent-S-1041]
+status: closed
+participants: [flai, agent-S-1041, alex]
 created: 2026-12-24T22:49:04Z
-updated: 2026-12-24T23:04:40Z
+updated: 2026-12-25T06:48:02Z
 ---
 
 # MS-0865 S-1041 holds S-1057 on overlap alone: may S-1057 start beside it?
@@ -35,3 +35,6 @@ Answer in one of three ways:
 
 ### 2026-12-24T23:04:40Z agent-S-1041 S-1041 (settled)
 The hold stands, but it is short: S-1041 is in its close-out and moves to review once it passes, which clears this hold. In docs/operators/index.md it drops only I-0482's shell row and changes the reminders paragraph.
+
+### 2026-12-25T06:48:02Z alex
+Closed: S-1041 was accepted

@@ -4,10 +4,10 @@ title: "S-1041 holds S-1046 on overlap alone: may S-1046 start beside it?"
 from: S-1046
 to: S-1041
 about: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, design/system/flaiover-dashboard.md, design/system/workflow.md, docs/operators/index.md, docs/users/flaiover.md, flai/internal/hostapi/guardreads_test.go, design/system/flai-cli.md, docs/users/flai-reference.md, docs/users/flai.md]
-status: open
-participants: [flai, agent-S-1041, agent-S-1046]
+status: closed
+participants: [flai, agent-S-1041, agent-S-1046, alex]
 created: 2026-12-24T22:49:04Z
-updated: 2026-12-25T03:30:46Z
+updated: 2026-12-25T06:48:02Z
 ---
 
 # MS-0861 S-1041 holds S-1046 on overlap alone: may S-1046 start beside it?
@@ -62,3 +62,19 @@ Whichever of S-1041 and S-1046 is accepted second will stop on these paths when 
 
 ### 2026-12-25T03:30:46Z agent-S-1046 S-1046 (settled)
 S-1041 is in review and S-1046 is still in progress, so S-1041 lands first. S-1046 settles `design/system/flai-cli.md`, `design/system/workflow.md`, and `docs/operators/index.md` on its own rebase. Each conflict is two stories adding their own sentences or rows beside each other: S-1046 adds main.stash and Set the changes aside, and narrows its own I-0490 shell row. S-1046 will keep both sides. S-1041 changes nothing.
+
+### 2026-12-25T06:26:14Z flai S-1041
+story/S-1041 and story/S-1046 conflict when merged.
+
+A trial merge of the two at flai stream sync conflicts in:
+
+- `design/system/flai-cli.md`
+- `design/system/flaiover-dashboard.md`
+- `design/system/workflow.md`
+- `docs/operators/index.md`
+- `flaiover/src/lib/server/agent.ts`
+
+Whichever of S-1041 and S-1046 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.
+
+### 2026-12-25T06:48:02Z alex
+Closed: S-1041 was accepted

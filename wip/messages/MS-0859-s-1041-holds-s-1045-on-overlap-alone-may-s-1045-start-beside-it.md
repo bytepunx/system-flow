@@ -4,10 +4,10 @@ title: "S-1041 holds S-1045 on overlap alone: may S-1045 start beside it?"
 from: S-1045
 to: S-1041
 about: [docs/users/flaiover.md, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, docs/operators/settings.md, design/system/flaiover-dashboard.md, docs/users/flai-reference.md, docs/users/flai.md, flai/internal/hostapi/guardreads_test.go, design/system/flai-cli.md, docs/operators/index.md]
-status: open
-participants: [flai, agent-S-1041, agent-S-1045]
+status: closed
+participants: [flai, agent-S-1041, agent-S-1045, alex]
 created: 2026-12-24T22:49:04Z
-updated: 2026-12-25T02:01:30Z
+updated: 2026-12-25T06:48:02Z
 ---
 
 # MS-0859 S-1041 holds S-1045 on overlap alone: may S-1045 start beside it?
@@ -60,3 +60,27 @@ T-4446, A host API method starts the design system as flai design init does, ref
 T-4448 of S-1045 changed paths S-1041's claim covers.
 
 T-4448, The flai reference lists the design init method and the dashboard guide its button, committed ca47031 on story/S-1045, `docs: [S-1045] the guides and the design describe design.init and Start the design system`, changing `design/system/flai-cli.md`, `design/system/flaiover-dashboard.md`, `docs/operators/index.md`, `docs/users/flaiover.md`. It reaches the main branch when S-1045 is accepted; `git show ca47031` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2026-12-25T06:26:14Z flai S-1041
+story/S-1041 and story/S-1045 conflict when merged.
+
+A trial merge of the two at flai stream sync conflicts in:
+
+- `docs/operators/index.md`
+- `docs/operators/settings.md`
+- `flai/internal/hostapi/writes_test.go`
+- `flaiover/src/lib/server/agent.ts`
+
+Whichever of S-1041 and S-1045 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.
+
+### 2026-12-25T06:26:39Z flai S-1045
+story/S-1041 and story/S-1045 conflict when merged.
+
+A trial merge of the two at flai stream sync conflicts in:
+
+- `docs/operators/settings.md`
+
+Whichever of S-1041 and S-1045 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.
+
+### 2026-12-25T06:48:02Z alex
+Closed: S-1041 was accepted

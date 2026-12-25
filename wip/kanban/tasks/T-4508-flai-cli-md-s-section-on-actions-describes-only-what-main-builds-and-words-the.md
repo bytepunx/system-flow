@@ -3,19 +3,42 @@ id: T-4508
 type: task
 nature: remediation
 title: flai-cli.md's section on actions describes only what main builds and words the rest as what ADR-0402 decides
-status: backlog
+status: done
 parent: S-1060
 owner: alex
 created: 2026-12-24T04:31:39Z
-updated: 2026-12-24T04:31:39Z
-transitions: []
+updated: 2026-12-25T06:30:16Z
+transitions:
+  - to: ready
+    at: 2026-12-25T06:26:26Z
+    by: agent-S-1060
+  - to: in-progress
+    at: 2026-12-25T06:26:27Z
+    by: agent-S-1060
+  - to: done
+    at: 2026-12-25T06:30:16Z
+    by: agent-S-1060
 stream: S-1060
 tags: [cli]
 touches: [design/system/flai-cli.md]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 229
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-haiku-5-5
+      input: 52
+      output: 36837
+      cache_read: 2269741
+      cache_write: 144069
+      cost: 0.1868
+    - model: claude-opus-5-5
+      input: 9
+      output: 1304
+      cache_read: 399847
+      cache_write: 13694
+      cost: 0.2156
   strategic:
     - kind: orchestrator
       seconds: 8
