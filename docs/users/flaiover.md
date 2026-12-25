@@ -951,7 +951,7 @@ Reminders is where `flai serve` reminds you of a thread that has awaited you, fo
 - Whether a command is set, and the name of the program it runs.
 - That with neither set, `flai serve` only logs a reminder.
 
-It never shows the webhook's URL or the command, since either may hold a secret. Its fields start empty. **Save** sets what you type in them, and leaves an empty field as the host has it; the fields empty again once flai has the values. **Clear** asks first, then removes the channel. Changing it needs the `settings` action on for every project; until then the section is read-only and names the command that allows it. A flai on the host too old for the section gets a notice that offers [Upgrade flai](#upgrade-flai) in its place. In a shell on the host, `flai serve notify set` and `flai serve notify clear` do the same.
+It never shows the webhook's URL or the command, since either may hold a secret. Its fields start empty. **Save** sets what you type in them, and leaves an empty field as the host has it; the fields empty again once flai has the values. **Clear** asks first, then removes the channel. Changing it needs the `settings` action on for every project; until then the section is read-only and says that `settings` is turned on only in a shell, with **Why** ([What a refusal shows](#what-a-refusal-shows)). A refusal for a host action shows the buttons that resolve it. A flai on the host too old for the section gets a notice that offers [Upgrade flai](#upgrade-flai) in its place. In a shell on the host, `flai serve notify set` and `flai serve notify clear` do the same.
 
 ### Agents
 

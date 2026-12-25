@@ -696,9 +696,9 @@ describe('SettingsPanel (S-0105)', () => {
 			expect(section.previousElementSibling?.getAttribute('data-testid')).toBe('section-checks');
 			expect(text('notify-webhook')).toBe('set, to https://ntfy.sh');
 			expect(text('notify-command')).toBe('not set');
-			expect(section.querySelector('[data-testid="gate"]')!.textContent).toContain(
-				'flai serve enable settings --all-projects'
-			);
+			const gate = section.querySelector('[data-testid="gate"]')!;
+			expect(gate.querySelector('[data-testid="refusal-shell-only"]')).not.toBeNull();
+			expect(section.textContent).not.toContain('flai serve enable');
 			expect(q('notify-save')).toBeNull();
 		});
 
