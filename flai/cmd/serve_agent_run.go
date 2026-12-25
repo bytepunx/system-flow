@@ -239,7 +239,7 @@ func (a *app) agentStop(story string) error {
 	run, err := serve.Stop(o, e, workitem.CanonicalID(story))
 	var no *serve.Refused
 	if errors.As(err, &no) {
-		return fmt.Errorf("rule: %s", no.Why)
+		return withActions(fmt.Errorf("rule: %s", no.Why), errorActions(err)...)
 	}
 	if err != nil {
 		return err
@@ -404,7 +404,7 @@ func (a *app) agentNow(story string, how func(context.Context, serve.Options, se
 	run, err := how(context.Background(), o, e, workitem.CanonicalID(story))
 	var no *serve.Refused
 	if errors.As(err, &no) {
-		return fmt.Errorf("rule: %s", no.Why)
+		return withActions(fmt.Errorf("rule: %s", no.Why), errorActions(err)...)
 	}
 	if err != nil {
 		return err

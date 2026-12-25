@@ -2863,8 +2863,11 @@ func TestServeAgentStartStartsAReadyStorysAgent(t *testing.T) {
 	file := filepath.Join(root, "wip/kanban/stories/S-0001-slice.md")
 	s, _ := os.ReadFile(file)
 	_ = os.WriteFile(file, []byte(strings.Replace(string(s), "## Acceptance criteria\n- [ ]\n", "## Acceptance criteria\n- [ ] ok\n", 1)), 0o644)
-	if _, errOut, code := runIn(t, root, "serve", "agent", "start", "S-1"); code == 0 || !strings.Contains(errOut, "rule: the agent host action is off for this project") {
+	if _, errOut, code := runIn(t, root, "serve", "agent", "start", "S-1"); code == 0 || !strings.Contains(errOut, "rule: the agent host action is off for this project") || strings.Contains(errOut, "flai serve enable agent") {
 		t.Errorf("action off: %d %s", code, errOut)
+	} else if acts := fatalActionsT4404(t, errOut); len(acts) != 1 || acts[0]["method"] != "settings.action" || acts[0]["params"].(map[string]any)["action"] != "agent" {
+		// S-1056 (ADR-0402): the refusal carries Turn on agent
+		t.Errorf("action off carries %v, want Turn on agent", acts)
 	}
 	runIn(t, root, "serve", "enable", "agent")
 	if _, errOut, code := runIn(t, root, "serve", "agent", "start", "S-1"); code == 0 || !strings.Contains(errOut, "rule: S-0001 is in backlog") {
@@ -2879,8 +2882,11 @@ func TestServeAgentStartStartsAReadyStorysAgent(t *testing.T) {
 	runIn(t, root, "serve", "agent", "set", "--", "true", "{story}")
 	// S-0355 (ADR-0131): the command cannot ask before a protected write, so
 	// it starts only once the operator lifts that
-	if _, errOut, code := runIn(t, root, "serve", "agent", "start", "S-1"); code == 0 || !strings.Contains(errOut, "harness command cannot ask before a protected write") || !strings.Contains(errOut, "flai serve agent harness command --deny-protected") {
+	if _, errOut, code := runIn(t, root, "serve", "agent", "start", "S-1"); code == 0 || !strings.Contains(errOut, "harness command cannot ask before a protected write") || !strings.Contains(errOut, "**Deny the protected paths on command**") || strings.Contains(errOut, "--deny-protected") {
 		t.Errorf("started where nothing lifts asking: %d %s", code, errOut)
+	} else if acts := fatalActionsT4404(t, errOut); len(acts) != 1 || acts[0]["method"] != "settings.harness" || acts[0]["params"].(map[string]any)["name"] != "command" || acts[0]["params"].(map[string]any)["deny_protected"] != true {
+		// S-1056 (ADR-0402): a start that failed carries its refusal's step
+		t.Errorf("the failed start carries %v, want Deny the protected paths on command", acts)
 	}
 	runIn(t, root, "serve", "agent", "harness", "command", "--deny-protected")
 	out, errOut, code := runIn(t, root, "serve", "agent", "start", "S-1")

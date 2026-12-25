@@ -1,10 +1,13 @@
 package hostapi
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
@@ -167,6 +170,44 @@ func TestDescribeWorktreeDirOfAStoryWithNoWorktreeCarriesOpenTheNarrative(t *tes
 		}
 		if got := refusalActionsT4499(t, e); !reflect.DeepEqual(got, []actions.Action{actions.OpenNarrative("S-0003")}) {
 			t.Errorf("%s carries %+v, want Open the narrative for S-0003 alone", m.method, got)
+		}
+	}
+}
+
+// S-1056, ADR-0402 § 2: flai serve agent start, restart, and commit name a
+// refusal's steps in their rule's fatal event, and agent.start,
+// agent.restart, and agent.commit return the rule with those actions in its
+// data, beside words that name no command.
+func TestAnAgentRefusalCarriesItsActions(t *testing.T) {
+	p := withDocs(t)
+	host := Host{Enabled: func(action, root string) bool { return action == ActionAgent && root == p.Root }}
+	for method, acts := range map[string][]actions.Action{
+		"agent.start":   {actions.StartMCP(), actions.StartAgent("S-0001")},
+		"agent.restart": {actions.StopAgent("S-0001")},
+		"agent.commit":  {actions.TurnOn("agent")},
+	} {
+		raw, err := json.Marshal(acts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var emitted []any
+		if err := json.Unmarshal(raw, &emitted); err != nil {
+			t.Fatal(err)
+		}
+		why := "S-0001's agent cannot be started now: the operator's step starts it"
+		rec := &recorder{ran: Ran{Exit: 1, Events: []map[string]any{{"level": "FATAL", "msg": "command failed", "err": "rule: " + why, "actions": emitted}}}}
+		_, e := writeMethods(rec.run, time.Now, host)[method](context.Background(), p, json.RawMessage(`{"id":"S-0001",`+rid+`}`))
+		if e == nil || e.Code != Rule || e.Message != why {
+			t.Fatalf("%s: a refused agent is Rule with flai's words: %+v", method, e)
+		}
+		got := refusalActionsT4499(t, e)
+		if len(got) != len(acts) {
+			t.Fatalf("%s: carries %+v, want %+v", method, got, acts)
+		}
+		for i := range acts {
+			if got[i].Method != acts[i].Method || fmt.Sprint(got[i].Params) != fmt.Sprint(acts[i].Params) || got[i].Label != acts[i].Label {
+				t.Errorf("%s: action %d is %+v, want %+v", method, i, got[i], acts[i])
+			}
 		}
 	}
 }
