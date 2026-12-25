@@ -57,7 +57,8 @@ worktree. Accepting the story merges its branch, and with it the proposal.`,
 }
 
 func newDesignInitCmd(a *app) *cobra.Command {
-	var list, projects []string
+	var list, projects, trailers []string
+	var autocommit bool
 	c := &cobra.Command{
 		Use:   "init",
 		Short: "Write the token file and the guidance from flai's starters, and the design stylesheet when one is named",
@@ -88,16 +89,22 @@ the manifest does not list is refused before anything is written.
 When the manifest's design.stylesheet names a design stylesheet, init then
 writes it from the token file it has just written, as flai design css --write
 does, replacing what is there. When that fails, the token file and the
-guidance stay, and the error says to run flai design css --write.
+guidance stay, uncommitted, and the error says to run flai design css --write.
 
 When the token file or the guidance is there already, init writes nothing and
-says which, with exit status 1. It commits nothing. Prints the paths written,
-the token file, the guidance, and the stylesheet when there is one; with
---json, {"tokens": ..., "guidance": ..., "topics": [...], "stylesheet": ...},
-stylesheet left out when the manifest names none.`,
+says which, with exit status 1. --autocommit commits the token file, the
+guidance, and the stylesheet when one is written, and nothing else, in one
+commit with each --trailer, unless the project sets dashboard.autocommit:
+false; without it init commits nothing. Nothing is pushed. Prints the paths
+written, the token file, the guidance, and the stylesheet when there is one,
+then the commit when there is one; with --json, {"tokens": ..., "guidance":
+..., "topics": [...], "stylesheet": ..., "committed": ..., "commit": ...},
+stylesheet left out when the manifest names none and commit when nothing was
+committed. The host API's design.init runs this.`,
 		Example: `  flai design init
   flai design init --topics flaiover,ui
-  flai design init --project flaiover`,
+  flai design init --project flaiover
+  flai design init --autocommit --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			for _, t := range list {
@@ -132,22 +139,34 @@ stylesheet left out when the manifest names none.`,
 				}
 				a.logger().Info("design stylesheet written", "component", "cmd", "stylesheet", stylesheet, "tokens", tokens)
 			}
+			written := []string{tokens, guidance}
+			if stylesheet != "" {
+				written = append(written, stylesheet)
+			}
+			commit := a.commitWritten(repo, autocommit, "docs: start the design system from flai's starters", trailers, written)
 			if a.jsonOut {
-				out := map[string]any{"tokens": tokens, "guidance": guidance, "topics": list}
+				out := map[string]any{"tokens": tokens, "guidance": guidance, "topics": list, "committed": commit != ""}
 				if stylesheet != "" {
 					out["stylesheet"] = stylesheet
 				}
+				if commit != "" {
+					out["commit"] = commit
+				}
 				return a.printJSON(out)
 			}
-			fmt.Fprintf(a.out, "wrote %s\nwrote %s\n", tokens, guidance)
-			if stylesheet != "" {
-				fmt.Fprintf(a.out, "wrote %s\n", stylesheet)
+			for _, w := range written {
+				fmt.Fprintf(a.out, "wrote %s\n", w)
+			}
+			if commit != "" {
+				fmt.Fprintf(a.out, "committed %s\n", commit)
 			}
 			return nil
 		},
 	}
 	c.Flags().StringSliceVar(&list, "topics", []string{"all"}, "the guidance's topics, which choose the stories prime gives it to: name the UI sub-project")
 	c.Flags().StringSliceVar(&projects, "project", nil, "a sub-project of the manifest the design system governs, written into the guidance's topics; repeatable")
+	c.Flags().BoolVar(&autocommit, "autocommit", false, "commit what was written on its own, unless dashboard.autocommit is false")
+	c.Flags().StringArrayVar(&trailers, "trailer", nil, "trailer line for --autocommit's commit (repeatable)")
 	return c
 }
 

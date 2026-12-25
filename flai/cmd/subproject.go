@@ -392,7 +392,7 @@ func (a *app) editSubprojectIn(repo *workitem.Repo, op manifest.ProjectOp, p man
 		removeCreated(top)
 		return fmt.Errorf("cannot write %s to %s sub-project %q: %w; check that the file is writable, then run this again", manifest.File, op.Action, name, err)
 	}
-	change.Commit = a.commitSubproject(repo, autocommit, fmt.Sprintf("chore: %s sub-project %s", op.Action, change.Project.Name), trailers, change.Written)
+	change.Commit = a.commitWritten(repo, autocommit, fmt.Sprintf("chore: %s sub-project %s", op.Action, change.Project.Name), trailers, change.Written)
 	return a.printSubprojectChange(change)
 }
 
@@ -449,10 +449,10 @@ func removeCreated(top string) {
 	}
 }
 
-// commitSubproject commits the paths written, and nothing else, when asked
+// commitWritten commits the paths written, and nothing else, when asked
 // and the project commits what flai writes for the dashboard; it says the
 // commit, or nothing, warning on standard error when the commit fails.
-func (a *app) commitSubproject(repo *workitem.Repo, autocommit bool, msg string, trailers, paths []string) string {
+func (a *app) commitWritten(repo *workitem.Repo, autocommit bool, msg string, trailers, paths []string) string {
 	if !autocommit || !repo.Manifest.Autocommit() {
 		return ""
 	}
@@ -460,7 +460,7 @@ func (a *app) commitSubproject(repo *workitem.Repo, autocommit bool, msg string,
 		msg += "\n\n" + strings.Join(trailers, "\n")
 	}
 	fail := func(err error) string {
-		a.logger().Warn("sub-project change written but not committed", "component", "subproject", "paths", strings.Join(paths, ","), "error", err, "fix", "commit the paths by hand")
+		a.logger().Warn("change written but not committed", "component", "cmd", "paths", strings.Join(paths, ","), "error", err, "fix", "commit the paths by hand")
 		return ""
 	}
 	if _, err := a.runner.Run(repo.Root, "git", append([]string{"add", "--"}, paths...)...); err != nil {

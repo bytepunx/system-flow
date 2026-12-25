@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -230,6 +231,97 @@ func TestDesignInitFollowsDesignTokens(t *testing.T) {
 	}
 	if g := readProjectFile(t, root, designGuidanceFile); !strings.Contains(g, "`ui/brand.tokens.json`") {
 		t.Errorf("the guidance does not name the token file:\n%s", g)
+	}
+}
+
+// designGitProject is designProject made a git repository with everything
+// committed and one file of someone else's left uncommitted; it runs real
+// git, as docProject does. manifestAdd, when not empty, is added to the
+// manifest first.
+func designGitProject(t *testing.T, manifestAdd string) string {
+	t.Helper()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	root := designProject(t)
+	if manifestAdd != "" {
+		writeProjectFile(t, root, manifest.File, readProjectFile(t, root, manifest.File)+manifestAdd)
+	}
+	gitIn(t, root, "init", "-q", "-b", "main")
+	gitIn(t, root, "add", "-A")
+	gitIn(t, root, "commit", "-q", "-m", "start")
+	writeProjectFile(t, root, "notes.txt", "not mine\n")
+	return root
+}
+
+// designInitJSON runs flai design init --json with args in root and reads
+// its answer.
+func designInitJSON(t *testing.T, root string, args ...string) map[string]any {
+	t.Helper()
+	out, errOut, code := runIn(t, root, append([]string{"design", "init", "--json"}, args...)...)
+	var got map[string]any
+	if code != 0 || json.Unmarshal([]byte(out), &got) != nil {
+		t.Fatalf("init --json %v: %d %q %s", args, code, out, errOut)
+	}
+	return got
+}
+
+// S-1045: with --autocommit, init commits what it wrote, the token file, the
+// guidance, and the stylesheet when the manifest names one, in one commit
+// with each trailer and nothing else, and names the commit; with
+// dashboard.autocommit: false, or without the flag, it commits nothing.
+func TestDesignInitAutocommit(t *testing.T) {
+	t.Parallel()
+	const trailer = "Co-Authored-By: someone <s@s>"
+	t.Run("token file and guidance", func(t *testing.T) {
+		t.Parallel()
+		root := designGitProject(t, "")
+		got := designInitJSON(t, root, "--autocommit", "--trailer", trailer)
+		if head := gitIn(t, root, "rev-parse", "--short", "HEAD"); got["committed"] != true || got["commit"] != head {
+			t.Errorf("committed %v commit %v, HEAD %s", got["committed"], got["commit"], head)
+		}
+		if msg := gitIn(t, root, "log", "-1", "--format=%B"); !strings.Contains(msg, "docs: start the design system") || !strings.Contains(msg, trailer) {
+			t.Errorf("commit message: %q", msg)
+		}
+		if files := gitIn(t, root, "show", "--name-only", "--format=", "HEAD"); files != designGuidanceFile+"\n"+designTokensFile {
+			t.Errorf("the commit holds the token file and the guidance alone: %q", files)
+		}
+		if st := gitIn(t, root, "status", "--porcelain"); st != "?? notes.txt" {
+			t.Errorf("status after the commit: %q", st)
+		}
+	})
+	t.Run("stylesheet", func(t *testing.T) {
+		t.Parallel()
+		root := designGitProject(t, "design:\n  stylesheet: "+designStylesheetFile+"\n")
+		out, errOut, code := runIn(t, root, "design", "init", "--autocommit")
+		head := gitIn(t, root, "rev-parse", "--short", "HEAD")
+		if want := "wrote " + designTokensFile + "\nwrote " + designGuidanceFile + "\nwrote " + designStylesheetFile + "\ncommitted " + head + "\n"; code != 0 || out != want {
+			t.Errorf("init --autocommit: %d %q, want %q %s", code, out, want, errOut)
+		}
+		if files := gitIn(t, root, "show", "--name-only", "--format=", "HEAD"); files != designGuidanceFile+"\n"+designTokensFile+"\n"+designStylesheetFile {
+			t.Errorf("the commit holds the three files alone: %q", files)
+		}
+		if st := gitIn(t, root, "status", "--porcelain"); st != "?? notes.txt" {
+			t.Errorf("status after the commit: %q", st)
+		}
+	})
+	for name, add := range map[string]string{"dashboard.autocommit false": "dashboard:\n  autocommit: false\n", "no flag": ""} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			root := designGitProject(t, add)
+			before := gitIn(t, root, "rev-parse", "HEAD")
+			args := []string{"--autocommit"}
+			if add == "" {
+				args = nil
+			}
+			got := designInitJSON(t, root, args...)
+			if _, ok := got["commit"]; ok || got["committed"] != false {
+				t.Errorf("committed %v commit %v, want no commit", got["committed"], got["commit"])
+			}
+			if gitIn(t, root, "rev-parse", "HEAD") != before {
+				t.Error("init made a commit")
+			}
+		})
 	}
 }
 

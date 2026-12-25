@@ -1571,9 +1571,9 @@ The token file is a DTCG 2025.10 resolver document: one set of light values and 
 
 --project names a sub-project the design system governs, one of the manifest's projects; repeat it or separate names with commas. init writes each name into the guidance's topics, the one list prime reads, so there is no second record of the sub-projects governed (ADR-0152). With --project and no --topics, the topics are the sub-projects alone, without all; with both, they are the --topics values, then each sub-project not among them. A name the manifest does not list is refused before anything is written.
 
-When the manifest's design.stylesheet names a design stylesheet, init then writes it from the token file it has just written, as flai design css --write does, replacing what is there. When that fails, the token file and the guidance stay, and the error says to run flai design css --write.
+When the manifest's design.stylesheet names a design stylesheet, init then writes it from the token file it has just written, as flai design css --write does, replacing what is there. When that fails, the token file and the guidance stay, uncommitted, and the error says to run flai design css --write.
 
-When the token file or the guidance is there already, init writes nothing and says which, with exit status 1. It commits nothing. Prints the paths written, the token file, the guidance, and the stylesheet when there is one; with --json, {"tokens": ..., "guidance": ..., "topics": [...], "stylesheet": ...}, stylesheet left out when the manifest names none.
+When the token file or the guidance is there already, init writes nothing and says which, with exit status 1. --autocommit commits the token file, the guidance, and the stylesheet when one is written, and nothing else, in one commit with each --trailer, unless the project sets dashboard.autocommit: false; without it init commits nothing. Nothing is pushed. Prints the paths written, the token file, the guidance, and the stylesheet when there is one, then the commit when there is one; with --json, {"tokens": ..., "guidance": ..., "topics": [...], "stylesheet": ..., "committed": ..., "commit": ...}, stylesheet left out when the manifest names none and commit when nothing was committed. The host API's design.init runs this.
 
 Examples:
 
@@ -1581,14 +1581,17 @@ Examples:
 flai design init
 flai design init --topics flaiover,ui
 flai design init --project flaiover
+flai design init --autocommit --json
 ```
 
 Flags:
 
 | Flag | Meaning |
 |------|---------|
+| `--autocommit` | commit what was written on its own, unless dashboard.autocommit is false |
 | `--project` strings | a sub-project of the manifest the design system governs, written into the guidance's topics; repeatable |
 | `--topics` strings | the guidance's topics, which choose the stories prime gives it to: name the UI sub-project (default `[all]`) |
+| `--trailer` stringArray | trailer line for --autocommit's commit (repeatable) |
 
 #### flai design proposals
 
