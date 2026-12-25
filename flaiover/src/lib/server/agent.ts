@@ -92,6 +92,9 @@ export const REQUIRED_METHODS = [
 	'design.get',
 	// S-0384: the open stories whose branches change the design system
 	'design.proposals',
+	// S-1045: the design system started as flai design init starts it, committed on the main branch,
+	// under no host action
+	'design.init',
 	'adrs.list',
 	'activity.get',
 	'activity.document',
@@ -325,7 +328,8 @@ export const METHOD_RELEASES: readonly { method: string; release: string }[] = [
 	{ method: 'settings.checks_clear', release: '1.136.3' },
 	{ method: 'budget.clear', release: '1.136.3' },
 	{ method: 'usage.measure', release: '1.136.3' },
-	{ method: 'forge.push', release: '1.136.3' }
+	{ method: 'forge.push', release: '1.136.3' },
+	{ method: 'design.init', release: '1.136.3' }
 ];
 
 /** The release that brings every one of missing, as METHOD_RELEASES says; none when it names none. */

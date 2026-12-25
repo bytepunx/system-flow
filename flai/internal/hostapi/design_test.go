@@ -1,11 +1,13 @@
 package hostapi
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/designsystem"
@@ -214,5 +216,121 @@ func TestDesignProposalsNoneIsAnEmptyList(t *testing.T) {
 	}
 	if string(raw) != "[]" {
 		t.Errorf("design.proposals = %s, want []", raw)
+	}
+}
+
+// initDesign calls design.init in p through run with params, as the host
+// API's write table makes it.
+func initDesign(t *testing.T, run Runner, p channel.Project, params string) (any, *channel.Error) {
+	t.Helper()
+	return methodsFrom(designSpecs(), run, time.Now, Host{})["design.init"](context.Background(), p, json.RawMessage(params))
+}
+
+// governing is the harbour with the sub-projects web and api in its manifest.
+func governing(t *testing.T) channel.Project {
+	t.Helper()
+	p := harbour(t)
+	path := filepath.Join(p.Root, "system-flow.yaml")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data = append(data, "projects:\n  - name: web\n    path: apps/web\n    kind: sveltekit\n  - name: api\n    path: api\n    kind: go\n"...)
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+// S-1045: design.init runs flai design init in the project's folder,
+// committing what it writes with the dashboard's trailer, each topic and
+// sub-project one flag, and answers what flai printed.
+func TestDesignInitRunsFlaiDesignInitAndAnswersWhatItWrote(t *testing.T) {
+	p := governing(t)
+	answer := `{"committed":true,"commit":"abc1234","guidance":"design/system/design-system.md","tokens":"design/system/design-system.tokens.json","topics":["ui","web"]}`
+	rec := &recorder{ran: Ran{Stdout: []byte(answer)}}
+	res, e := initDesign(t, rec.run, p, `{"topics":[" ui "],"projects":["web"],"request_id":"req-00000001"}`)
+	if e != nil {
+		t.Fatalf("design.init in a project with no design system: %+v", e)
+	}
+	if len(rec.runs) != 1 {
+		t.Fatalf("ran %d commands, want one", len(rec.runs))
+	}
+	want := "design init --autocommit --trailer=" + Trailer + " --topics=ui --project=web --json"
+	if got := strings.Join(rec.runs[0].Args, " "); got != want || rec.runs[0].Dir != p.Root || rec.runs[0].Stdin != "" {
+		t.Errorf("ran %q in %s, want %q in %s", got, rec.runs[0].Dir, want, p.Root)
+	}
+	if w, ok := res.(Written); !ok || string(w.Data) != answer {
+		t.Errorf("answered %#v, want flai's answer %s", res, answer)
+	}
+
+	// with neither topics nor projects, flai's own default: all
+	rec = &recorder{ran: Ran{Stdout: []byte(answer)}}
+	if _, e := initDesign(t, rec.run, p, `{"request_id":"req-00000002"}`); e != nil {
+		t.Fatal(e)
+	}
+	if got, want := strings.Join(rec.runs[0].Args, " "), "design init --autocommit --trailer="+Trailer+" --json"; got != want {
+		t.Errorf("ran %q, want %q", got, want)
+	}
+}
+
+// S-1045: a project whose token file or guidance is there has a design
+// system, and design.init is Refused, saying which, with no command run and
+// no command named for the operator to type.
+func TestDesignInitIsRefusedWhenTheDesignSystemExists(t *testing.T) {
+	for _, rel := range []string{tokenFile, guidanceFile} {
+		t.Run(rel, func(t *testing.T) {
+			p := harbour(t)
+			writeFile(t, p.Root, rel, []byte("{}\n"))
+			rec := &recorder{ran: Ran{Stdout: []byte(`{}`)}}
+			_, e := initDesign(t, rec.run, p, `{"request_id":"req-00000001"}`)
+			if e == nil || e.Code != Refused || !strings.Contains(e.Message, rel) || !strings.Contains(e.Message, "design system already") {
+				t.Fatalf("design.init with %s there = %+v, want Refused naming it", rel, e)
+			}
+			if strings.Contains(e.Message, "flai") || strings.Contains(e.Message, p.Root) {
+				t.Errorf("the refusal names a command or a path on the host: %s", e.Message)
+			}
+			if len(rec.runs) != 0 {
+				t.Errorf("ran %d commands, want none", len(rec.runs))
+			}
+		})
+	}
+}
+
+// S-1045: flai design init's own exit 1, such as a design system that
+// appeared between the check and the run or a stylesheet that could not be
+// written, is answered as the failure it is, with flai's reason, not as a
+// refusal: exit 1 is every error flai gives.
+func TestDesignInitAnswersFlaisOwnExitOneAsAFailure(t *testing.T) {
+	p := harbour(t)
+	why := "the token file " + tokenFile + " is there already, so flai design init writes neither file"
+	rec := &recorder{ran: Ran{Exit: 1, Events: []map[string]any{{"level": "FATAL", "err": why}}}}
+	_, e := initDesign(t, rec.run, p, `{"request_id":"req-00000001"}`)
+	if e == nil || e.Code == Refused || !strings.Contains(e.Message, why) {
+		t.Errorf("flai's exit 1 = %+v, want a failure that is not Refused, with %q", e, why)
+	}
+}
+
+// S-1045: params that are not topic words or sub-projects of the manifest,
+// a field design.init does not name, and a write without a request_id are
+// refused before anything runs.
+func TestDesignInitRefusesBadParams(t *testing.T) {
+	p := governing(t)
+	for _, params := range []string{
+		`{"topics":["--json"],` + rid + `}`, `{"topics":["a,b"],` + rid + `}`, `{"topics":["two words"],` + rid + `}`, `{"topics":[""],` + rid + `}`,
+		`{"topics":["-x"],` + rid + `}`, `{"topics":["a\n--autocommit"],` + rid + `}`, `{"topics":"ui",` + rid + `}`, `{"topics":[1],` + rid + `}`,
+		`{"projects":["--trailer=x"],` + rid + `}`, `{"projects":["nope"],` + rid + `}`, `{"projects":["web,api"],` + rid + `}`, `{"projects":"web",` + rid + `}`,
+		`{"stylesheet":"x.css",` + rid + `}`, `{"force":true,` + rid + `}`, `["--force"]`, `"--force"`, `{}`, `{"topics":["ui"]}`,
+	} {
+		rec := &recorder{}
+		_, e := initDesign(t, rec.run, p, params)
+		if e == nil || e.Code != channel.CodeInvalidParams || len(rec.runs) != 0 {
+			t.Errorf("design.init %s: error %+v, ran %d command(s)", params, e, len(rec.runs))
+		}
+	}
+	// a project whose manifest lists no sub-project takes none
+	rec := &recorder{}
+	if _, e := initDesign(t, rec.run, harbour(t), `{"projects":["web"],`+rid+`}`); e == nil || e.Code != channel.CodeInvalidParams || !strings.Contains(e.Message, "lists none") {
+		t.Errorf("a sub-project where the manifest lists none: %+v", e)
 	}
 }

@@ -47,6 +47,7 @@ var hostAPIWrites = []string{
 	"dashboard.stop",           // change the dashboard's container
 	"dashboard.upgrade",        // change the dashboard's container
 	"dashboard.versions",       // host-level, not a guard read
+	"design.init",              // writes the design system's files and commits them
 	"doc.save",                 // write documents and files
 	"file.get",                 // reads, but flai file show is not a guard read
 	"file.save",                // write documents and files

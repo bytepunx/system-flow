@@ -172,6 +172,8 @@ var good = map[string]struct {
 	"settings.checks_clear": {`{` + rid + `}`, "serve checks clear --host-wide --json", ""},
 	// S-1044: every story's agent usage measured from flai serve's logs and written
 	"usage.measure": {`{` + rid + `}`, "serve agent usage --all --write --json", ""},
+	// S-1045: the design system started as flai design init starts it, committed for the dashboard
+	"design.init": {`{"topics":[" ui ","flaiover"],` + rid + `}`, "design init --autocommit --trailer=" + Trailer + " --topics=ui --topics=flaiover --json", ""},
 }
 
 // manifestSave is a save of the strategic agents' settings: a value of every
@@ -434,6 +436,10 @@ var refused = map[string][]string{
 	"settings.checks_clear": {`"--force"`, `["--host-wide"]`, `{}`},
 	// S-1044: usage.measure's params are an object, and it needs a request ID
 	"usage.measure": {`"--force"`, `["--all"]`, `{}`},
+	// S-1045: topics that are topic words, sub-projects the manifest lists (the harbour's lists none), no
+	// other field, and a request ID
+	"design.init": {`{"topics":["--json"],` + rid + `}`, `{"topics":["a,b"],` + rid + `}`, `{"topics":["two words"],` + rid + `}`, `{"topics":"ui",` + rid + `}`,
+		`{"projects":["--trailer=x"],` + rid + `}`, `{"projects":["web"],` + rid + `}`, `{"force":true,` + rid + `}`, `["--force"]`, `{"topics":["ui"]}`},
 }
 
 type recorder struct {
@@ -463,13 +469,15 @@ func hostFor(name string) Host {
 
 // coveredSpecs are the methods good and refused cover with every call: the
 // specs, the formulas' (S-0984), the template upgrade's (S-1019), the
-// host-wide checks' (S-1040), and the usage measure's (S-1044).
+// host-wide checks' (S-1040), the usage measure's (S-1044), and the design
+// system's (S-1045).
 func coveredSpecs() map[string]spec {
 	out := specs()
 	maps.Copy(out, formulaSpecs())
 	maps.Copy(out, upgradeSpecs(systemGit))
 	maps.Copy(out, checksStateSpecs())
 	maps.Copy(out, usageSpecs())
+	maps.Copy(out, designSpecs())
 	return out
 }
 

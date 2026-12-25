@@ -4,8 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/bytepunx/system-flow/flai/internal/channel"
@@ -13,6 +16,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/perf"
+	"github.com/bytepunx/system-flow/flai/internal/topics"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -68,6 +72,74 @@ func designMethods() map[string]channel.Method {
 			return out, nil
 		},
 	}
+}
+
+// designSpecs are the design system's writes (S-1045). design.init starts the
+// design system as flai design init does: the starter token file and
+// guidance, and the design stylesheet when the manifest names one, committed
+// on the main branch as the dashboard's other writes are. It needs no host
+// action, as adr.new and file.save, which also commit on the main branch, do
+// not (S-1030's inventory, row C39). A project that has a design system,
+// its token file or its guidance, is refused before anything runs; flai's
+// own exit 1, which is every error it gives, is the failure it says.
+func designSpecs() map[string]spec {
+	return map[string]spec{
+		"design.init": {build: designInit},
+	}
+}
+
+// designInit is design.init's command line: flai design init, committing
+// what it writes, with each topic as --topics and each sub-project as
+// --project. Every value becomes a flag's value, so each is one topic word,
+// which no dash or comma begins or splits, and each sub-project one the
+// manifest lists. A project whose token file or guidance is there is
+// Refused, saying which, with nothing run.
+func designInit(p channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+	in, e := strictParams[struct {
+		Topics    []string `json:"topics"`
+		Projects  []string `json:"projects"`
+		RequestID string   `json:"request_id"`
+	}](raw, `give topics, the guidance's topics, and projects, the sub-projects the design system governs, both optional, such as {"projects":["web"]}`)
+	if e != nil {
+		return nil, "", e
+	}
+	m, err := manifest.Load(filepath.Join(p.Root, manifest.File))
+	if err != nil {
+		return nil, "", failed(err)
+	}
+	args := []string{"design", "init", "--autocommit", "--trailer=" + Trailer}
+	for _, t := range in.Topics {
+		t = strings.TrimSpace(t)
+		if !topics.Valid(t) {
+			return nil, "", bad("topic %q is not a topic: one word of letters, digits, dot, dash, or underscore, beginning with a letter or digit", t)
+		}
+		args = append(args, "--topics="+t)
+	}
+	known := make([]string, 0, len(m.Projects))
+	for _, sp := range m.Projects {
+		known = append(known, sp.Name)
+	}
+	for _, name := range in.Projects {
+		name = strings.TrimSpace(name)
+		if !slices.Contains(known, name) || !topics.Valid(name) {
+			if len(known) == 0 {
+				return nil, "", bad("%q is not a sub-project of this project, whose manifest lists none: leave projects out and name the topics", name)
+			}
+			return nil, "", bad("%q is not a sub-project of this project: its manifest lists %s", name, strings.Join(known, ", "))
+		}
+		args = append(args, "--project="+name)
+	}
+	for _, f := range []struct{ what, path string }{{"token file", m.DesignTokens()}, {"guidance", m.DesignGuidance()}} {
+		_, err := os.Stat(filepath.Join(p.Root, filepath.FromSlash(f.path)))
+		switch {
+		case err == nil:
+			return nil, "", &channel.Error{Code: Refused, Message: "this project has a design system already: its " + f.what + " " + f.path +
+				" is there, so nothing was written; the design page shows it"}
+		case !errors.Is(err, fs.ErrNotExist):
+			return nil, "", failed(fmt.Errorf("look for the design system's %s %s: %w", f.what, f.path, err))
+		}
+	}
+	return args, "", nil
 }
 
 // storyDesign is the design system in the worktree of the open story id
