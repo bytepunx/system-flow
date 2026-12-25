@@ -221,7 +221,7 @@ func itemWriteSpecs() map[string]spec {
 				return nil, "", e
 			}
 			if len(in.IDs) == 0 {
-				return nil, "", bad("name the items to archive in ids; flai archive without IDs would archive every closed item")
+				return nil, "", bad("name the items to archive in ids; an archive without IDs would archive every closed item")
 			}
 			for _, id := range in.IDs {
 				if e := needID(id); e != nil {

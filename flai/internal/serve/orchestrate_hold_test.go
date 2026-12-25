@@ -159,7 +159,7 @@ func TestTheOperatorStopsTheOrchestratorAndItStaysStopped(t *testing.T) {
 			t.Fatalf("started again while held: %+v", r)
 		}
 	}
-	if _, err := OrchestratorStop(lab.o, lab.entry()); refusal(err) != "the orchestrator is already held stopped: flai serve orchestrate start starts it again" {
+	if _, err := OrchestratorStop(lab.o, lab.entry()); refusal(err) != "the orchestrator is already held stopped: its start lifts the hold" {
 		t.Errorf("a second stop: %v", err)
 	}
 }

@@ -62,7 +62,7 @@ func OrchestratorStop(o Options, e Entry) (*AgentRun, error) {
 			no = refused("flai serve has started no orchestrator for this project, so there is none to stop")
 			return
 		case cur.Held:
-			no = refused("the orchestrator is already held stopped: flai serve orchestrate start starts it again")
+			no = refused("the orchestrator is already held stopped: its start lifts the hold")
 			return
 		}
 		marked := *cur

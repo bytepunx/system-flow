@@ -43,7 +43,7 @@ export const AGENTS_SETTINGS_PAGE = '/settings/agents';
 export const SETTINGS_ACTION = 'settings';
 
 /** The command that turns the settings host action on, run in a shell on the host in the project. */
-export const SETTINGS_ENABLE = `flai serve enable ${SETTINGS_ACTION}`;
+export const SETTINGS_ENABLE = 'flai serve enable settings';
 
 /** The host action under which flai serve starts a story's agent, and so its sub-agents. */
 export const AGENT_ACTION = 'agent';

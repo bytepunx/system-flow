@@ -269,7 +269,7 @@ func definedRole(repo *workitem.Repo, name string) (roles.Role, error) {
 	}
 	for _, p := range problems {
 		if strings.TrimSuffix(path.Base(p.Path), ".md") == name {
-			return roles.Role{}, refused("the role file %s does not load (%s: %s); fix it, as flai check reports it", p.Path, p.Code, p.Message)
+			return roles.Role{}, refused("the role file %s does not load (%s: %s); fix what that names", p.Path, p.Code, p.Message)
 		}
 	}
 	if len(names) == 0 {

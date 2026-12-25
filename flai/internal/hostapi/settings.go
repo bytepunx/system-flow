@@ -844,7 +844,7 @@ func settingsSpecs() map[string]spec {
 			}
 			if in.Guard != nil {
 				if *in.Guard != "" && *in.Guard != config.GuardNone {
-					return nil, "", bad("guard %q is not taken: give %q to let the harness's story sub-agents run without flai guard, or \"\" for the default", *in.Guard, config.GuardNone)
+					return nil, "", bad("guard %q is not taken: give %q to let the harness's story sub-agents run unguarded, or \"\" for the default", *in.Guard, config.GuardNone)
 				}
 				args = append(args, "--guard="+*in.Guard)
 			}

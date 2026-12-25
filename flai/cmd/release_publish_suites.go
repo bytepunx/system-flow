@@ -9,6 +9,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -218,5 +219,5 @@ func (a *app) suiteFailed(run *publishSuitesRun, file string) error {
 			break
 		}
 	}
-	return &exitError{code: exitReleaseSuiteFailed, msg: fmt.Sprintf("publish refused: tier %s of suite %s failed at %s, which verify_at.publish in %s runs before a release, so nothing was applied, committed, tagged, or pushed; its whole output is in %s: fix it on the main branch, then run flai release --pending again", tier, suite, short(run.Head), file, log)}
+	return withActions(&exitError{code: exitReleaseSuiteFailed, msg: fmt.Sprintf("publish refused: tier %s of suite %s failed at %s, which verify_at.publish in %s runs before a release, so nothing was applied, committed, tagged, or pushed; its whole output is in %s: fix it on the main branch, then run flai release --pending again", tier, suite, short(run.Head), file, log)}, actions.Publish())
 }

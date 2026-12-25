@@ -299,7 +299,7 @@ func DeleteConversation(o Options, e Entry, id string) error {
 		return err
 	}
 	if c.Turn != nil && Alive(c.Turn.PID) {
-		return refused("a turn runs in conversation %s (pid %d, since %s): wait for it to end, or stop it with Ctrl-C in the flai assistant send that waits for it, or by stopping pid %d, then delete the conversation again", id, c.Turn.PID, c.Turn.Started.UTC().Format(time.RFC3339), c.Turn.PID)
+		return refused("a turn runs in conversation %s (pid %d, since %s): wait for it to end, or stop it with Ctrl-C in the send that waits for it, or by stopping pid %d, then delete the conversation again", id, c.Turn.PID, c.Turn.Started.UTC().Format(time.RFC3339), c.Turn.PID)
 	}
 	unlock, err := s.LockTurn(id, deleteWait)
 	if errors.Is(err, assistant.ErrNotFound) {

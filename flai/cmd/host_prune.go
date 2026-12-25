@@ -146,7 +146,7 @@ func (a *app) hostPrune(dryRun bool) error {
 		writePruneReport(a.out, report)
 	}
 	if report.Failed > 0 {
-		return &exitError{code: 1, msg: fmt.Sprintf("%d of %d items were not removed, each for the reason its line gives; mend that, or leave the item, and run flai host prune again", report.Failed, len(report.Items))}
+		return &exitError{code: 1, msg: fmt.Sprintf("%d of %d items were not removed, each for the reason its line gives; mend that, or leave the item, and prune again", report.Failed, len(report.Items))}
 	}
 	return nil
 }

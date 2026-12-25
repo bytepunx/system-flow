@@ -13,6 +13,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/bytepunx/system-flow/flai/images"
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/agentimage"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/config"
@@ -472,7 +473,7 @@ func (a *app) imageStatus() error {
 	if bad == 1 {
 		noun = "agent image is"
 	}
-	return &exitError{code: 1, msg: fmt.Sprintf("%d %s missing or stale: make them with flai image ensure, or name another with flai serve agent harness container --image <inner>=<image>", bad, noun)}
+	return withActions(&exitError{code: 1, msg: fmt.Sprintf("%d %s missing or stale: make them with flai image ensure, or name another with flai serve agent harness container --image <inner>=<image>", bad, noun)}, actions.MakeImages())
 }
 
 // projectAgents is every agent the project's manifest starts, then the
