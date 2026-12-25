@@ -1542,3 +1542,51 @@ func TestKlusterEnvRefusals(t *testing.T) {
 	}
 	check("no block", []string{"has no kluster: block"}, "S-0007")
 }
+
+// B21, ADR-0402: flai kluster deploy's and flai kluster exec's refusals of a
+// story with no worktree carry Open the narrative for the story in the fatal
+// event, beside words that keep flai stream open, and run nothing.
+func TestKlusterDeployNoWorktreeCarriesOpenTheNarrative(t *testing.T) {
+	root, log := deployProject(t, "in-progress")
+	if err := os.RemoveAll(filepath.Join(root, ".flai-cache", "worktrees", "S-0007")); err != nil {
+		t.Fatal(err)
+	}
+	_, errOut, code := runKluster(t, root, false, "", "kluster", "deploy", "S-0007")
+	if code == 0 || !strings.Contains(errOut, "S-0007 has no worktree at ") || !strings.Contains(errOut, "open it with flai stream open S-0007, then deploy again") {
+		t.Fatalf("a story with no worktree: %d %s", code, errOut)
+	}
+	acts := fatalActionsT4404(t, errOut)
+	if len(acts) != 1 || acts[0]["method"] != "stream.open" || acts[0]["label"] != "Open the narrative" {
+		t.Fatalf("the fatal event's actions %v, want stream.open alone", acts)
+	}
+	if params, _ := acts[0]["params"].(map[string]any); params["id"] != "S-0007" {
+		t.Errorf("stream.open's params %v, want id S-0007", acts[0]["params"])
+	}
+	if calls := readLog(t, log); strings.Contains(calls, "build ") || strings.Contains(calls, "deploy ") {
+		t.Errorf("a refusal runs nothing:\n%s", calls)
+	}
+}
+
+// B21, ADR-0402: flai kluster exec's, as flai kluster deploy's above.
+func TestKlusterExecNoWorktreeCarriesOpenTheNarrative(t *testing.T) {
+	root, wt := execProject(t, kluster.OutcomePassed, true)
+	commitMain(t, root)
+	if err := os.RemoveAll(wt); err != nil {
+		t.Fatal(err)
+	}
+	marker := filepath.Join(t.TempDir(), "ran")
+	_, errOut, code := runKlusterExit(t, root, "kluster", "exec", "S-0007", "--", "touch", marker)
+	if code == 0 || !strings.Contains(errOut, "S-0007 has no worktree at "+wt) || !strings.Contains(errOut, "open it with flai stream open S-0007, then run again") {
+		t.Fatalf("a story with no worktree: %d %s", code, errOut)
+	}
+	acts := fatalActionsT4404(t, errOut)
+	if len(acts) != 1 || acts[0]["method"] != "stream.open" || acts[0]["label"] != "Open the narrative" {
+		t.Fatalf("the fatal event's actions %v, want stream.open alone", acts)
+	}
+	if params, _ := acts[0]["params"].(map[string]any); params["id"] != "S-0007" {
+		t.Errorf("stream.open's params %v, want id S-0007", acts[0]["params"])
+	}
+	if _, err := os.Stat(marker); err == nil {
+		t.Errorf("a refusal runs nothing")
+	}
+}

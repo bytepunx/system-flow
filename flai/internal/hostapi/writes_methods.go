@@ -197,14 +197,16 @@ func methodsFrom(table map[string]spec, run Runner, now func() time.Time, host H
 	out := map[string]channel.Method{}
 	for name, sp := range table {
 		out[name] = func(ctx context.Context, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
+			// a refusal before the command runs carries its actions served,
+			// as one after it does (ADR-0402 § 1)
 			args, stdin, e := sp.build(p, raw)
 			if e != nil {
-				return nil, e
+				return nil, servedRefusal(e, host, p.Root)
 			}
 			dir := p.Root
 			if sp.dir != nil {
 				if dir, e = sp.dir(p, raw); e != nil {
-					return nil, e
+					return nil, servedRefusal(e, host, p.Root)
 				}
 			}
 			var id struct {

@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
@@ -389,7 +390,8 @@ func docDir(p channel.Project, raw json.RawMessage) (string, *channel.Error) {
 
 // worktreeDir is the worktree of the item id names, which must exist, or
 // the project's main checkout when id is empty; instead says how to do
-// without one.
+// without one. A story with no worktree is refused with Open the narrative
+// in the refusal's data (B27, ADR-0402).
 func worktreeDir(p channel.Project, id, instead string) (string, *channel.Error) {
 	if id == "" {
 		return p.Root, nil
@@ -407,7 +409,12 @@ func worktreeDir(p channel.Project, id, instead string) (string, *channel.Error)
 	}
 	wt := repo.WorktreePath(it.ID)
 	if st, err := os.Stat(wt); err != nil || !st.IsDir() {
-		return "", bad("%s has no worktree; open it with flai stream open %s on the host, or %s", it.ID, it.ID, instead)
+		e := bad("%s has no worktree; open it with flai stream open %s on the host, or %s", it.ID, it.ID, instead)
+		if it.Type == workitem.Story {
+			// a task's worktree is not opened that way
+			e.Data = actionsData([]actions.Action{actions.OpenNarrative(it.ID)})
+		}
+		return "", e
 	}
 	return wt, nil
 }

@@ -1,9 +1,12 @@
 package hostapi
 
 import (
+	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 )
 
@@ -104,6 +107,66 @@ func TestDescribeUnreadAnswerWithoutStderr(t *testing.T) {
 		}
 		if strings.Contains(e.Message, "on the host") {
 			t.Errorf("%s: message %q sends the operator to the host", name, e.Message)
+		}
+	}
+}
+
+// refusalActionsT4499 are the actions e's data names, served or as flai
+// wrote them, without what serving adds; none when its data names none.
+func refusalActionsT4499(t *testing.T, e *channel.Error) []actions.Action {
+	t.Helper()
+	if e == nil {
+		t.Fatal("no refusal")
+	}
+	data, _ := e.Data.(map[string]any)
+	if data["actions"] == nil {
+		return nil
+	}
+	raw, err := json.Marshal(data["actions"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var acts []actions.Action
+	if err := json.Unmarshal(raw, &acts); err != nil {
+		t.Fatalf("%q's actions do not decode: %v\n%s", e.Message, err, raw)
+	}
+	return acts
+}
+
+// B27, ADR-0402: the refusal of a story with no worktree, which test.run,
+// doc.show, doc.save, file.get, and file.save share, carries Open the
+// narrative for the story beside words that keep flai stream open; an item
+// that is not a story, whose worktree flai stream open does not open,
+// carries none.
+func TestDescribeWorktreeDirOfAStoryWithNoWorktreeCarriesOpenTheNarrative(t *testing.T) {
+	p := shipyardStories(t)
+	_, e := worktreeDir(p, "S-0003", "leave id out to run in the main checkout")
+	if e == nil || e.Code != channel.CodeInvalidParams || e.Message != "S-0003 has no worktree; open it with flai stream open S-0003 on the host, or leave id out to run in the main checkout" {
+		t.Fatalf("a story with no worktree: %+v", e)
+	}
+	if got := refusalActionsT4499(t, e); !reflect.DeepEqual(got, []actions.Action{actions.OpenNarrative("S-0003")}) {
+		t.Errorf("a story with no worktree carries %+v, want Open the narrative for S-0003 alone", got)
+	}
+	if _, e := worktreeDir(p, "T-0001", "leave id out"); e == nil || !strings.Contains(e.Message, "T-0001 has no worktree") || e.Data != nil {
+		t.Errorf("a task with no worktree is refused with no action: %+v", e)
+	}
+	if dir, e := worktreeDir(p, "S-0001", "leave id out"); e != nil || dir == p.Root {
+		t.Errorf("a story with a worktree: %q %+v", dir, e)
+	}
+
+	// it reaches the refusal the method answers the dashboard with
+	host := Host{Enabled: func(string, string) bool { return true }, Record: func(Entry) {}}
+	for _, m := range []struct{ method, params string }{
+		{"test.run", `{"id":"S-0003",` + rid + `}`},
+		{"doc.show", `{"story":"S-0003","path":"design/system/overview.md"}`},
+	} {
+		e := ask(t, host, p, m.method, m.params, nil)
+		if e == nil || !strings.Contains(e.Message, "open it with flai stream open S-0003") {
+			t.Errorf("%s: %+v", m.method, e)
+			continue
+		}
+		if got := refusalActionsT4499(t, e); !reflect.DeepEqual(got, []actions.Action{actions.OpenNarrative("S-0003")}) {
+			t.Errorf("%s carries %+v, want Open the narrative for S-0003 alone", m.method, got)
 		}
 	}
 }

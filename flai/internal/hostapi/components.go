@@ -21,6 +21,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/components"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
@@ -218,7 +219,8 @@ func (c checkout) rel(root, msg string) string {
 
 // checkoutOf is the checkout of story, which must be in progress or in
 // review and have a worktree, or the project's main checkout when story is
-// empty, with its manifest. A story no item has is NotFound.
+// empty, with its manifest. A story no item has is NotFound; a refused story
+// carries its refusal's actions in the data, which the caller serves.
 func checkoutOf(p channel.Project, story string) (checkout, *channel.Error) {
 	c := checkout{dir: p.Root}
 	if story = strings.TrimSpace(story); story != "" {
@@ -235,7 +237,9 @@ func checkoutOf(p channel.Project, story string) (checkout, *channel.Error) {
 		case errors.Is(err, workitem.ErrNotFound):
 			return checkout{}, &channel.Error{Code: NotFound, Message: fmt.Sprintf("%s is not a work item here; name a story in progress or in review with a worktree, or leave story out for the main checkout", story)}
 		case errors.As(err, &refused):
-			return checkout{}, bad("%s", hostRelative(p.Root, err.Error()))
+			e := bad("%s", hostRelative(p.Root, err.Error()))
+			e.Data = actionsData(refused.acts)
+			return checkout{}, e
 		case err != nil:
 			return checkout{}, failed(errors.New(hostRelative(p.Root, err.Error())))
 		}
@@ -250,10 +254,18 @@ func checkoutOf(p channel.Project, story string) (checkout, *channel.Error) {
 }
 
 // storyRefused is ComponentsWorktree's refusal of a story whose components
-// flai does not serve.
-type storyRefused struct{ msg string }
+// flai does not serve, with the steps that would let flai serve them, such
+// as Open the narrative of a story with no worktree (B28, ADR-0402).
+type storyRefused struct {
+	msg  string
+	acts []actions.Action
+}
 
 func (e *storyRefused) Error() string { return e.msg }
+
+// Actions are the steps the refusal names, which a flai command's fatal
+// event carries (ADR-0402 § 2).
+func (e *storyRefused) Actions() []actions.Action { return e.acts }
 
 // ComponentsWorktree is the canonical ID and the worktree of the story id
 // names in repo, whose components flai lists and serves while it is in
@@ -268,13 +280,14 @@ func ComponentsWorktree(repo *workitem.Repo, id string) (string, string, error) 
 	}
 	switch {
 	case it.Type != workitem.Story:
-		return "", "", &storyRefused{fmt.Sprintf("%s is a %s; name a story (S-nnnn) in progress or in review, whose worktree holds the components it changes", it.ID, it.Type)}
+		return "", "", &storyRefused{msg: fmt.Sprintf("%s is a %s; name a story (S-nnnn) in progress or in review, whose worktree holds the components it changes", it.ID, it.Type)}
 	case it.Archived || !activeOrWaiting(repo.Flow(), it.Status):
-		return "", "", &storyRefused{fmt.Sprintf("%s is %s: flai serves a story's components only while it is in progress or in review; name one that is, or leave the story out for the main checkout", it.ID, it.Status)}
+		return "", "", &storyRefused{msg: fmt.Sprintf("%s is %s: flai serves a story's components only while it is in progress or in review; name one that is, or leave the story out for the main checkout", it.ID, it.Status)}
 	}
 	wt := repo.WorktreePath(it.ID)
 	if st, err := os.Stat(wt); err != nil || !st.IsDir() {
-		return "", "", &storyRefused{fmt.Sprintf("%s has no worktree; open it with flai stream open %s on the host, or leave the story out for the main checkout", it.ID, it.ID)}
+		return "", "", &storyRefused{msg: fmt.Sprintf("%s has no worktree; open it with flai stream open %s on the host, or leave the story out for the main checkout", it.ID, it.ID),
+			acts: []actions.Action{actions.OpenNarrative(it.ID)}}
 	}
 	return it.ID, wt, nil
 }
@@ -428,7 +441,7 @@ func componentMethods(host Host) map[string]channel.Method {
 			}
 			c, e := checkoutOf(p, in.Story)
 			if e != nil {
-				return nil, e
+				return nil, servedRefusal(e, host, p.Root)
 			}
 			m := c.m
 			var subs []manifest.Project
@@ -472,7 +485,7 @@ func componentMethods(host Host) map[string]channel.Method {
 			}
 			c, e := checkoutOf(p, in.Story)
 			if e != nil {
-				return nil, e
+				return nil, servedRefusal(e, host, p.Root)
 			}
 			projects := c.m.Projects
 			if name := strings.TrimSpace(in.SubProject); name != "" {

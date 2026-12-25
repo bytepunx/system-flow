@@ -1468,7 +1468,9 @@ func klusterDeployDo(ctx context.Context, host Host, p channel.Project, raw json
 	}
 	wt := repo.WorktreePath(it.ID)
 	if info, err := os.Stat(wt); err != nil || !info.IsDir() {
-		return nil, &channel.Error{Code: Rule, Message: fmt.Sprintf("%s has no worktree at %s to build and deploy from; open it with flai stream open %s, then deploy again", it.ID, klusterRel(p.Root, wt), it.ID)}
+		// opening the narrative is the dashboard's step too (B31, ADR-0402)
+		return nil, refusalWith(&channel.Error{Code: Rule, Message: fmt.Sprintf("%s has no worktree at %s to build and deploy from; open it with flai stream open %s, then deploy again", it.ID, klusterRel(p.Root, wt), it.ID)},
+			host, p.Root, actions.OpenNarrative(it.ID))
 	}
 	if queued {
 		return askServe(ctx, host, p, c, kluster.KindDeploy, it.ID)

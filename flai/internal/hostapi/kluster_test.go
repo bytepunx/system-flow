@@ -2048,3 +2048,29 @@ func TestKlusterChecksRefusedByFlaiServeCarriesItsActions(t *testing.T) {
 	}
 	jobs.Wait()
 }
+
+// B31, ADR-0402: kluster.deploy's refusal of a story with no worktree carries
+// Open the narrative for the story, served for the project under no host
+// action, beside words that keep flai stream open.
+func TestKlusterDeployNoWorktreeCarriesOpenTheNarrative(t *testing.T) {
+	on, journal := true, []Entry{}
+	c := &fakeCluster{name: "harbour"}
+	p, _ := berth(t, c)
+	jobs := NewKlusterJobs(context.Background(), KlusterJobsOptions{})
+	host := klusterHost(&on, &journal, jobs)
+	e := ask(t, host, p, "kluster.deploy", `{"story":"S-0002","request_id":"req-00000001"}`, nil)
+	if e == nil || e.Code != Rule || e.Message != "S-0002 has no worktree at .flai-cache/worktrees/S-0002 to build and deploy from; open it with flai stream open S-0002, then deploy again" {
+		t.Fatalf("a story with no worktree: %+v", e)
+	}
+	if acts := ownRefusalActions(t, e); !reflect.DeepEqual(acts, []ServedAction{{Action: actions.OpenNarrative("S-0002"), Enabled: true}}) {
+		t.Errorf("a story with no worktree carries %+v, want Open the narrative for S-0002, served", acts)
+	}
+	// a story refused for its state carries none
+	if e := ask(t, host, p, "kluster.deploy", `{"story":"S-0003","request_id":"req-00000002"}`, nil); e == nil || e.Data != nil {
+		t.Errorf("a backlog story's refusal carries no action: %+v", e)
+	}
+	jobs.Wait()
+	if got := c.called(); len(got) != 0 {
+		t.Errorf("nothing ran: %v", got)
+	}
+}

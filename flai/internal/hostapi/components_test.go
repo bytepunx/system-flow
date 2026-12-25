@@ -7,12 +7,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/channel/channeltest"
 	"github.com/bytepunx/system-flow/flai/internal/components"
@@ -801,5 +803,51 @@ func ownRefusalNotServe(t *testing.T, what string, e *channel.Error, prefix stri
 	}
 	if e.Data != nil {
 		t.Errorf("%s carries no action: %+v", what, e.Data)
+	}
+}
+
+// B28, ADR-0402: ComponentsWorktree's refusal of a story with no worktree
+// carries Open the narrative for the story, which flai components serve
+// --story's fatal event names, and every components method's refusal carries
+// it beside words that keep flai stream open, the reads served for the
+// project; a story refused for its state carries none.
+func TestComponentsWorktreeOfAStoryWithNoWorktreeCarriesOpenTheNarrative(t *testing.T) {
+	p := shipyardStories(t)
+	repo, err := workitem.Open(p.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var a interface{ Actions() []actions.Action }
+	if _, _, err := ComponentsWorktree(repo, "S-0003"); !errors.As(err, &a) || !reflect.DeepEqual(a.Actions(), []actions.Action{actions.OpenNarrative("S-0003")}) || !strings.Contains(err.Error(), "open it with flai stream open S-0003") {
+		t.Errorf("ComponentsWorktree of a story with no worktree: %v", err)
+	}
+	if _, _, err := ComponentsWorktree(repo, "S-0004"); !errors.As(err, &a) || len(a.Actions()) != 0 {
+		t.Errorf("a ready story's refusal carries no action: %v", err)
+	}
+
+	on, journal := true, []Entry{}
+	host := componentsHost(&on, &journal, &fakeServers{running: map[string]bool{}})
+	withNode(t, &listNode{stdout: `{"components":[]}`})
+	for _, method := range []string{"components.start", "components.stop", "components.status", "components.list"} {
+		e := ask(t, host, p, method, `{"sub_project":"ui","story":"S-0003",`+rid+`}`, nil)
+		if e == nil || !strings.Contains(e.Message, "S-0003 has no worktree; open it with flai stream open S-0003") {
+			t.Errorf("%s: %+v", method, e)
+			continue
+		}
+		if got := refusalActionsT4499(t, e); !reflect.DeepEqual(got, []actions.Action{actions.OpenNarrative("S-0003")}) {
+			t.Errorf("%s carries %+v, want Open the narrative for S-0003 alone", method, got)
+		}
+		if e := ask(t, host, p, method, `{"sub_project":"ui","story":"S-0004",`+rid+`}`, nil); e == nil || e.Data != nil {
+			t.Errorf("%s of a ready story carries no action: %+v", method, e)
+		}
+	}
+	for _, method := range []string{"components.status", "components.list"} {
+		e := ask(t, host, p, method, `{"story":"S-0003"}`, nil)
+		if acts := ownRefusalActions(t, e); !reflect.DeepEqual(acts, []ServedAction{{Action: actions.OpenNarrative("S-0003"), Enabled: true}}) {
+			t.Errorf("%s serves Open the narrative, under no host action: %+v", method, acts)
+		}
+	}
+	if len(journal) != 0 {
+		t.Errorf("a refused story journals nothing: %+v", journal)
 	}
 }

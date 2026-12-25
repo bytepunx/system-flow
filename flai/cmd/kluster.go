@@ -323,7 +323,8 @@ standard error.
 				return fmt.Errorf("%s is %s, and flai deploys only a story in progress or in review into its namespace; move it to in-progress or review first", s.id, s.status)
 			}
 			if s.worktree == "" {
-				return fmt.Errorf("%s has no worktree at %s to build and deploy from; open it with flai stream open %s, then deploy again", s.id, repo.WorktreePath(s.id), s.id)
+				// opening the narrative is the dashboard's step too (B21, ADR-0402)
+				return withActions(fmt.Errorf("%s has no worktree at %s to build and deploy from; open it with flai stream open %s, then deploy again", s.id, repo.WorktreePath(s.id), s.id), actions.OpenNarrative(s.id))
 			}
 			commit, err := a.runner.Run(s.worktree, "git", "rev-parse", "HEAD")
 			if err != nil {
@@ -791,7 +792,8 @@ as deploy --job is. The command goes after --, and with none it is refused.`,
 			}
 			wt := e.repo.WorktreePath(e.story)
 			if !dirExists(wt) {
-				return fmt.Errorf("%s has no worktree at %s to run in; open it with flai stream open %s, then run again", e.story, wt, e.story)
+				// opening the narrative is the dashboard's step too (B21, ADR-0402)
+				return withActions(fmt.Errorf("%s has no worktree at %s to run in; open it with flai stream open %s, then run again", e.story, wt, e.story), actions.OpenNarrative(e.story))
 			}
 			a.warnNoAgentKubeconfig(e)
 			return a.execIn(cmd, wt, klusterExecEnv(os.Environ(), e.vars), args[1:])
