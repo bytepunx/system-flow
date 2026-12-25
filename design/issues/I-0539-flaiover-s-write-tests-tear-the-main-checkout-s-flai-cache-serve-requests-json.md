@@ -3,8 +3,8 @@ id: I-0539
 title: flaiover's write tests tear the main checkout's .flai-cache/serve/requests.json through its shared temp file
 class: defect
 status: open
-count: 4
-cost: 15m
+count: 5
+cost: 14m
 first_reported: 2026-12-24T18:26:20Z
 last_reported: 2026-12-25T07:22:32Z
 updated: 2026-12-25T07:22:32Z
@@ -28,6 +28,10 @@ S-1042's close-out (job S-1042-20261225T003854Z, head b090eba) stopped at the fl
 ### 2026-12-25T00:55:40Z
 Story: S-1042.
 Reproduced: S-1042's second close-out stopped the same way (25 failed). flai test run on writes.test.ts, save.test.ts, and designer.test.ts together then tore the main checkout's requests.json itself: 7 bytes ('\n  }\n}\n') after a valid 20-record object, with every flai write in the run refused with 'the run could not be recorded before acting'. The file was valid again after each close-out, presumably because flai serve rewrites it from memory, so the tear shows only inside the run. Backed up to the worktree's bin/S-1042/ and cut to its valid prefix.
+
+### 2026-12-25T03:29:41Z
+Story: S-1046.
+vitest in S-1046 failed twice on flaiover's write tests while other stories' tests and flai serve ran on the host. In T-4449: designer.test.ts 'move endpoint attribution names the manifest owner when the request names nobody', expected 200, got 500. In T-4452: writes.test.ts 'refuses an invalid move with the rule text as a 400', which got 'the run could not be recorded before acting, so it was not done'. Each passed when its test file was rerun alone. S-1045's TH-1643 reports the same run-record file corrupt on this host.
 
 ### 2026-12-25T07:22:32Z
 Story: S-1042.
