@@ -405,13 +405,16 @@ func TestNothingIsPushedUnderLocalAcceptanceOrWithTheForgeHostActionOff(t *testi
 		t.Error("the pass recorded a push with the host action off")
 	}
 	st, err = PushStory(context.Background(), ForgePush{Repo: lab.repo, Story: lab.story, Git: git, Token: lab.pass.token("github"), NewForge: lab.pass.o.NewForge, HostAction: lab.pass.enabled})
-	if err != nil || st.Outcome != ForgeSkipped || !strings.Contains(st.Reason, "**Turn on forge**") || !strings.Contains(st.Reason, "flai forge push "+lab.story) {
+	if err != nil || st.Outcome != ForgeSkipped || !strings.Contains(st.Reason, "**Turn on forge**") {
 		t.Fatalf("a push that asks for the host action: %+v, %v", st, err)
 	}
 	// S-1034 criteria 3 and 6: the reason carries Turn on forge, and its
-	// words give the operator no command to type for it
-	if strings.Contains(st.Reason, "flai serve enable") {
-		t.Errorf("the reason still tells the operator to type flai serve enable: %s", st.Reason)
+	// words give the operator no command to type for it; S-1042 criterion 2:
+	// nor flai forge push, as forge.push is refused while forge is off
+	for _, cmd := range []string{"flai serve enable", "flai forge push"} {
+		if strings.Contains(st.Reason, cmd) {
+			t.Errorf("the reason still tells the operator to type %s: %s", cmd, st.Reason)
+		}
 	}
 	forgeActsWant(t, "the host action's skip", st.Actions, actions.Action{Method: "settings.action", Params: map[string]any{"action": hostapi.ActionForge, "on": true}})
 	// the operator's word needs no host action
@@ -453,13 +456,16 @@ func TestAMergedPullRequestCarriesAcceptOnTheOpenFailureThread(t *testing.T) {
 	lab.forge.down = errors.New("connection refused")
 	st := lab.look()
 	ths := lab.threadsOn()
-	if st.Outcome != ForgeFailed || len(ths) != 1 || !ths[0].Open() || len(st.Actions) != 0 {
+	push := actions.Action{Method: "forge.push", Params: map[string]any{"id": lab.story}}
+	if st.Outcome != ForgeFailed || len(ths) != 1 || !ths[0].Open() {
 		t.Fatalf("the forge down: %+v, threads %+v", st, ths)
 	}
+	forgeActsWant(t, "the failed state", st.Actions, push)
 	failure := ths[0].Entries()[0]
-	if strings.Contains(failure.Text, "flai forge status") || !strings.Contains(failure.Text, lab.story+"'s review page") || len(failure.Actions) != 0 {
-		t.Fatalf("the failure's words: %q, actions %+v", failure.Text, failure.Actions)
+	if strings.Contains(failure.Text, "flai forge status") || !strings.Contains(failure.Text, lab.story+"'s review page") {
+		t.Fatalf("the failure's words: %q", failure.Text)
 	}
+	forgeActsWant(t, "the failure's entry", failure.Actions, push)
 
 	lab.forge.down = nil
 	lab.forge.setState(storygit.Branch(lab.story), forge.PullRequestMerged)
@@ -531,6 +537,14 @@ func TestAFailedPushOpensOneThreadThatASuccessfulOneResolves(t *testing.T) {
 	if strings.Contains(ths[0].Body, "secret") {
 		t.Fatal("the thread holds the token")
 	}
+	// S-1042 criterion 2: the thread's first entry carries Push to the forge,
+	// and its words name it and no command for the operator to type
+	push := actions.Action{Method: "forge.push", Params: map[string]any{"id": lab.story}}
+	first := ths[0].Entries()[0]
+	forgeActsWant(t, "the failure thread's first entry", first.Actions, push)
+	if !strings.Contains(first.Text, "**Push to the forge**") || strings.Contains(first.Text, "flai forge push") {
+		t.Errorf("the failure thread's first words: %q", first.Text)
+	}
 	if len(lab.journal) != 1 || lab.journal[0].Outcome != "failed" || lab.journal[0].Action != hostapi.ActionForge {
 		t.Fatalf("journal after the failure: %+v", lab.journal)
 	}
@@ -550,6 +564,11 @@ func TestAFailedPushOpensOneThreadThatASuccessfulOneResolves(t *testing.T) {
 	}
 	if strings.Contains(strings.Join(git.pushes[0], " "), "--force") {
 		t.Fatalf("a first push was forced: %v", git.pushes[0])
+	}
+	changed := ths[0].Entries()[1]
+	forgeActsWant(t, "the changed reason's entry", changed.Actions, push)
+	if !strings.Contains(changed.Text, "**Push to the forge**") || strings.Contains(changed.Text, "flai forge push") {
+		t.Errorf("the changed reason's words: %q", changed.Text)
 	}
 
 	git.pushErr = nil

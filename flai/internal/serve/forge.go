@@ -38,9 +38,11 @@ import (
 // updates it when its title, body, or base is not what flai would write.
 // A failure opens one thread on the story, adds an entry to it only when
 // the reason changes, and is resolved by the first look that succeeds.
-// flai forge push runs the same PushStory on the operator's word. A story
-// whose pull request is merged on the forge, by a reviewer or by flai serve's
-// merge (forgemerge.go), is not pushed again and gets no other pull request.
+// The operator's push, flai forge push on the command line or the host API's
+// forge.push behind the thread's Push to the forge, runs the same PushStory
+// on the operator's word. A story whose pull request is merged on the forge,
+// by a reviewer or by flai serve's merge (forgemerge.go), is not pushed again
+// and gets no other pull request.
 
 const (
 	// forgeEvery is how often the stories in review are looked at.
@@ -179,7 +181,8 @@ type ForgePush struct {
 	NewForge NewForge
 	// HostAction, when set, answers whether the forge host action is on for
 	// the project, and the push is skipped when it is not; nil, for the
-	// operator's flai forge push, pushes without it.
+	// operator's push (flai forge push, or the host API's forge.push), pushes
+	// without it.
 	HostAction func() bool
 	// Now is the clock; time.Now when nil.
 	Now func() time.Time
@@ -190,9 +193,10 @@ type ForgePush struct {
 // pull-request acceptance, and records what it did. A push it skips, for
 // the mode, the host action, or a story not in review, answers why in a
 // ForgeSkipped state and no error; a push that fails answers its reason as
-// the error, and in a ForgeFailed state, with the operator's steps the error
-// carries, such as Open the narrative of a story with no branch, as its
-// actions.
+// the error, and in a ForgeFailed state whose actions are the operator's steps
+// the error carries, such as Open the narrative of a story with no branch,
+// and end with Push to the forge (ADR-0402), the operator's push now once the
+// cause is cleared.
 func PushStory(ctx context.Context, p ForgePush) (ForgeState, error) {
 	it, err := p.Repo.Get(p.Story)
 	if err != nil {
@@ -213,6 +217,7 @@ func PushStory(ctx context.Context, p ForgePush) (ForgeState, error) {
 	err = p.push(ctx, it, &st)
 	if err != nil {
 		st.Outcome, st.Reason, st.Actions = ForgeFailed, err.Error(), carriedActions(err)
+		st.Actions = append(st.Actions, actions.PushStory(it.ID))
 	}
 	if werr := writeForgeState(p.Repo, st); werr != nil {
 		return st, errors.Join(err, werr)
@@ -229,7 +234,7 @@ func (p ForgePush) skip(it *workitem.Item) (string, []actions.Action) {
 		return fmt.Sprintf("acceptance.mode is %s, so %s is accepted on this machine and flai pushes nothing: set acceptance.mode: pull-request in system-flow.yaml to have stories in %s pushed and their pull requests opened",
 			p.Repo.Manifest.Acceptance.ModeOrDefault(), it.ID, acceptanceStates(p.Repo.Flow())), nil
 	case p.HostAction != nil && !p.HostAction():
-		return fmt.Sprintf("the forge host action is off for this project, so flai serve pushes nothing: turning it on is the operator's, with **Turn on forge** or the forge toggle on the Features page, or push one story with flai forge push %s", it.ID),
+		return "the forge host action is off for this project, so flai serve pushes nothing: turning it on is the operator's, with **Turn on forge** or the forge toggle on the Features page",
 			[]actions.Action{actions.TurnOn(hostapi.ActionForge)}
 	case !p.Repo.Flow().AwaitsAcceptance(it.Type, it.Status):
 		review := acceptanceStates(p.Repo.Flow())
@@ -797,11 +802,12 @@ func failureTitle(story string) string {
 }
 
 // failureText names the reason, which says what clears it, in a block that
-// keeps its variable names and commands as they are, and sends the operator
-// to the story's review page, where its pull request shows.
+// keeps its variable names and commands as they are, offers the operator's
+// push now with Push to the forge, which the entry carries, and sends the
+// operator to the story's review page, where its pull request shows.
 func failureText(st ForgeState) string {
 	return fmt.Sprintf("flai serve could not push %s to origin or open or update its pull request:\n\n```text\n%s\n```\n\n"+
-		"It tries again every minute, and resolves this thread once the push and the pull request succeed. %s's review page shows its pull request as flai serve last read it.",
+		"It tries again every minute, and resolves this thread once the push and the pull request succeed; once the cause is cleared, push it now with **Push to the forge**. %s's review page shows its pull request as flai serve last read it.",
 		storygit.Branch(st.Story), st.Reason, st.Story)
 }
 
