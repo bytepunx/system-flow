@@ -93,6 +93,7 @@ func TestEachConstructorGivesItsMethodParamsLabelFollowAndQuestion(t *testing.T)
 		{"Accept", Accept("S-0123"), Action{Method: "accept.run", Params: map[string]any{"id": "S-0123"}, Label: "Accept", Follow: Follow{Kind: FollowRun}, Confirm: "Accept S-0123? Its work merges into main and the story is archived."}},
 		{"StartStory", StartStory("S-0123"), Action{Method: "story.start", Params: map[string]any{"story": "S-0123"}, Label: "Start the story", Follow: Follow{Kind: FollowAgent, Story: "S-0123"}}},
 		{"CloseOut", CloseOut("S-0123"), Action{Method: "verify.run", Params: map[string]any{"id": "S-0123"}, Label: "Close out again", Follow: Follow{Kind: FollowCloseOut, Story: "S-0123"}}},
+		{"OpenNarrative", OpenNarrative("S-0123"), Action{Method: "stream.open", Params: map[string]any{"id": "S-0123"}, Label: "Open the narrative", Follow: Follow{Kind: FollowAnswer}}},
 		{"StartTemplateUpgrade", StartTemplateUpgrade(), Action{Method: "upgrade.start", Params: map[string]any{}, Label: "Start the template upgrade", Follow: Follow{Kind: FollowTemplateUpgrade}}},
 		{"StartMCP", StartMCP(), Action{Method: "host.process", Params: map[string]any{"process": "mcp", "action": "start"}, Label: "Start the MCP server", Follow: Follow{Kind: FollowRun}}},
 		{"Curate", Curate(), Action{Method: "curate.run", Params: map[string]any{}, Label: "Curate now", Follow: Follow{Kind: FollowAgent}}},
@@ -112,7 +113,7 @@ func TestEachConstructorGivesItsMethodParamsLabelFollowAndQuestion(t *testing.T)
 
 func TestExamplesHoldOneActionOfEachConstructor(t *testing.T) {
 	want := []string{"accept.resolve", "kluster.deploy", "checks.run", "kluster.up", "kluster.teardown", "kluster.promote", "test.run", "images.ensure", "host.upgrade", "settings.action",
-		"budget.clear", "queue.hold", "queue.add", "publish.run", "accept.run", "story.start", "verify.run", "upgrade.start", "host.process", "curate.run", "plan.run", "analyze.run", "orchestrate.start",
+		"budget.clear", "queue.hold", "queue.add", "publish.run", "accept.run", "story.start", "verify.run", "stream.open", "upgrade.start", "host.process", "curate.run", "plan.run", "analyze.run", "orchestrate.start",
 		"settings.checks_move", "settings.checks_clear"}
 	var got []string
 	for _, a := range Examples() {

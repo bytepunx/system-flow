@@ -128,7 +128,7 @@ func (a *app) resolveAccept(cmd *cobra.Command, repo *workitem.Repo, it *workite
 	case err != nil:
 		return fmt.Errorf("ask flai serve for %s's rebase and resolve: %w", it.ID, err)
 	case ans.Refused():
-		return a.resolveRefused(it.ID, fmt.Sprintf("flai serve runs no rebase and resolve for %s: %s", it.ID, ans.Reason))
+		return a.resolveRefused(it.ID, fmt.Sprintf("flai serve runs no rebase and resolve for %s: %s", it.ID, ans.Reason), ans.Actions...)
 	case ans.Held:
 		a.logger().Info("rebase and resolve held", "component", "accept", "item", it.ID, "by", by, "blockers", len(res.Blockers))
 		out := resolveAnswer{ID: it.ID, Held: true, Reason: ans.Reason}

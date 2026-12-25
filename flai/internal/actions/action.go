@@ -265,6 +265,18 @@ func CloseOut(story string) Action {
 	}
 }
 
+// OpenNarrative is the operator's opening, or reopening, of story's narrative
+// and worktree, as flai stream open does: stream.open, which ends with its
+// answer, so its follow names no story, as no answer's does.
+func OpenNarrative(story string) Action {
+	return Action{
+		Method: "stream.open",
+		Params: map[string]any{"id": story},
+		Label:  "Open the narrative",
+		Follow: Follow{Kind: FollowAnswer},
+	}
+}
+
 // StartTemplateUpgrade is the operator's opening of a template upgrade
 // session at the version flai upgrade would apply: upgrade.start, followed on
 // the Template upgrade page.
@@ -385,6 +397,7 @@ func Examples() []Action {
 		Accept("S-0001"),
 		StartStory("S-0001"),
 		CloseOut("S-0001"),
+		OpenNarrative("S-0001"),
 		StartTemplateUpgrade(),
 		StartMCP(),
 		Curate(),

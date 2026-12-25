@@ -27,6 +27,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 )
 
@@ -201,6 +202,10 @@ type Answer struct {
 	// jobs it runs to end, and starts once it has restarted, its end told by
 	// a verified event (ADR-0320); Reason says so.
 	Held bool `json:"held,omitempty"`
+	// Actions are the operator's steps beside Reason, such as Open the
+	// narrative of a story with no worktree, which the asker's refusal
+	// carries (ADR-0402 § 2); Reason keeps the commands a story's agent runs.
+	Actions []actions.Action `json:"actions,omitempty"`
 }
 
 // Refused reports whether flai serve ran nothing for the request and will

@@ -383,7 +383,7 @@ type verifyReported struct {
 func (a *app) verifyStory(cmd *cobra.Command, repo *workitem.Repo, story string, o verifyOptions) error {
 	id, worktree, err := storyWorktree(repo, story)
 	if err != nil {
-		return &exitError{code: exitVerifyUnusable, msg: err.Error()}
+		return withActions(&exitError{code: exitVerifyUnusable, msg: err.Error()}, errorActions(err)...)
 	}
 	// queueActs turn the merge queue on, when what keeps it from batching
 	// is a host action the dashboard can turn on
@@ -521,7 +521,8 @@ func (a *app) verifyKlusterActions(root string) (klusterOn, checksOn bool) {
 
 // storyWorktree is the story's canonical ID and its worktree under
 // .flai-cache/worktrees, refusing an item that is not a story and a story
-// that has none.
+// that has none, the latter with Open the narrative beside the command the
+// story's agent runs (B17, ADR-0402).
 func storyWorktree(repo *workitem.Repo, story string) (id, worktree string, err error) {
 	it, err := repo.Get(story)
 	if err != nil {
@@ -532,7 +533,7 @@ func storyWorktree(repo *workitem.Repo, story string) (id, worktree string, err 
 	}
 	worktree = repo.WorktreePath(it.ID)
 	if st, err := os.Stat(worktree); err != nil || !st.IsDir() {
-		return "", "", fmt.Errorf("verify %s: it has no worktree at %s; open it with flai stream open %s, then verify it", it.ID, worktree, it.ID)
+		return "", "", withActions(fmt.Errorf("verify %s: it has no worktree at %s; open it with flai stream open %s, then verify it", it.ID, worktree, it.ID), actions.OpenNarrative(it.ID))
 	}
 	return it.ID, worktree, nil
 }
@@ -1043,7 +1044,7 @@ func jobFlagsRefusal(job, last, syncOnly, record bool, message string) string {
 func (a *app) askCloseOut(cmd *cobra.Command, repo *workitem.Repo, story string, req closeout.Request) error {
 	id, _, err := storyWorktree(repo, story)
 	if err != nil {
-		return &exitError{code: exitVerifyUnusable, msg: err.Error()}
+		return withActions(&exitError{code: exitVerifyUnusable, msg: err.Error()}, errorActions(err)...)
 	}
 	req.Story, req.By = id, a.writer()
 	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
@@ -1069,7 +1070,9 @@ func (a *app) askCloseOut(cmd *cobra.Command, repo *workitem.Repo, story string,
 		if a.jsonOut {
 			msg = ""
 		}
-		return &exitError{code: exitVerifyUnusable, msg: msg}
+		// the JSON answer printed above carries ans.Actions already; the
+		// fatal event of the words carries them too
+		return withActions(&exitError{code: exitVerifyUnusable, msg: msg}, ans.Actions...)
 	case ans.Recorded && ans.Verdict != closeout.VerdictPassed:
 		return &exitError{code: 1}
 	}

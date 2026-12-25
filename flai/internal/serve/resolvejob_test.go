@@ -1022,6 +1022,33 @@ func TestARebaseAndResolveOfAStoryNotInReviewIsRefused(t *testing.T) {
 	}
 }
 
+// S-1043 criterion 2: a rebase and resolve of a story in review with no
+// worktree is refused by the close-out's shared answer, which resolveRefusal
+// lets through: its words keep flai stream open for the story's agent, it
+// carries Open the narrative for the operator, and nothing runs or is
+// journaled. resolveRefusal and the rebase name no flai stream open.
+func TestARebaseAndResolveOfAStoryWithNoWorktreeCarriesOpenTheNarrative(t *testing.T) {
+	t.Parallel()
+	lab, fake, _ := newResolveLab(t)
+	if err := os.RemoveAll(lab.worktree); err != nil {
+		t.Fatal(err)
+	}
+	lab.start()
+	a := lab.askResolve()
+	if !a.Refused() || a.Job != "" || !strings.Contains(a.Reason, "has no worktree") || !strings.Contains(a.Reason, "flai stream open "+lab.story) {
+		t.Fatalf("the refusal: %+v", a)
+	}
+	if len(a.Actions) != 1 || a.Actions[0].Method != "stream.open" || a.Actions[0].Params["id"] != lab.story || a.Actions[0].Label != "Open the narrative" {
+		t.Errorf("the refusal's actions %+v, want stream.open for %s alone", a.Actions, lab.story)
+	}
+	if got := fake.ran(); len(got) != 0 {
+		t.Errorf("a refusal ran %q", argvs(got))
+	}
+	if n := len(lab.resolveJournal()); n != 0 {
+		t.Errorf("a refusal journals nothing: %d entries", n)
+	}
+}
+
 // S-0804 criterion 8, ADR-0320 §5: a rebase and resolve flai serve's restart
 // interrupted is ended interrupted, journaled as a resolve job, and sends
 // nothing back; its story still in review, flai serve asks again for it,

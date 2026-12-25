@@ -585,6 +585,37 @@ func TestVerifyRefusesAStoryWithNoWorktree(t *testing.T) {
 	}
 }
 
+// B17, ADR-0402: the refusal of a story with no worktree carries Open the
+// narrative for the story in its fatal event, for flai verify and flai verify
+// --job alike, which refuses before it asks flai serve; its words keep the
+// command the story's agent runs.
+func TestVerifyRefusalOfAStoryWithNoWorktreeCarriesOpenTheNarrative(t *testing.T) {
+	t.Parallel()
+	root, worktree := verifyFixture(t, "exit 0")
+	if err := os.RemoveAll(worktree); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"verify", "S-004"}, {"verify", "S-004", "--job"}} {
+		out, errOut, code := runVerify(t, root, verifyGit{}, args...)
+		if code != exitVerifyUnusable || out != "" || !strings.Contains(errOut, "open it with flai stream open S-004, then verify it") {
+			t.Fatalf("%v: exit %d\nout %q\nerr %q", args, code, out, errOut)
+		}
+		acts := fatalActionsT4404(t, errOut)
+		if len(acts) != 1 || acts[0]["method"] != "stream.open" || acts[0]["label"] != "Open the narrative" {
+			t.Errorf("%v: actions %v, want stream.open alone", args, acts)
+			continue
+		}
+		if params, _ := acts[0]["params"].(map[string]any); params["id"] != "S-004" {
+			t.Errorf("%v: stream.open's params %v, want id S-004", args, acts[0]["params"])
+		}
+	}
+	// a story that is not one is refused with no action
+	_, errOut, _ := runVerify(t, root, verifyGit{}, "verify", "T-003")
+	if acts := fatalActionsT4404(t, errOut); len(acts) != 0 {
+		t.Errorf("a task's refusal carries %v", acts)
+	}
+}
+
 // I-0219: in an agent container only the story's worktree is mounted, so
 // flai opened there took the worktree for the project and looked for the
 // story's worktree inside it, at <worktree>/.flai-cache/worktrees/S-004.
@@ -1495,6 +1526,36 @@ func TestVerifyJobWithoutFlaiServeIsRefused(t *testing.T) {
 	out, errOut, code = runVerify(t, root, verifyGit{}, "verify", "S-004", "--job")
 	if code != exitVerifyUnusable || out != "" || !strings.Contains(errOut, "so its close-out cannot run") {
 		t.Errorf("a refusal: exit %d %q\n%s", code, out, errOut)
+	}
+}
+
+// B17, ADR-0402: the actions flai serve's refusal carries, such as Open the
+// narrative of a story whose worktree went while the request was asked, reach
+// flai verify --job's fatal event beside the reason, and its JSON answer.
+func TestVerifyJobRefusalCarriesFlaiServesActions(t *testing.T) {
+	root, _ := verifyFixture(t, "exit 0")
+	cache := openProject(t, root).CacheDir()
+	why := "S-004 has no worktree at x, so its close-out cannot run: open it with flai stream open S-004, or start the story with flai story start S-004, and ask again"
+	refuse := func(r closeout.Request) closeout.Answer {
+		return closeout.Answer{Story: r.Story, Reason: why, Actions: []actions.Action{actions.OpenNarrative(r.Story)}}
+	}
+	takeCloseOut(t, cache, refuse)
+	out, errOut, code := runVerify(t, root, verifyGit{}, "verify", "S-004", "--job")
+	if code != exitVerifyUnusable || out != "" || !strings.Contains(errOut, "open it with flai stream open S-004") {
+		t.Fatalf("a refusal: exit %d %q\n%s", code, out, errOut)
+	}
+	if acts := fatalActionsT4404(t, errOut); len(acts) != 1 || acts[0]["method"] != "stream.open" {
+		t.Errorf("the fatal event's actions %v, want stream.open alone", acts)
+	}
+
+	takeCloseOut(t, cache, refuse)
+	out, errOut, code = runVerify(t, root, verifyGit{}, "verify", "S-004", "--job", "--json")
+	var ans closeout.Answer
+	if err := json.Unmarshal([]byte(out), &ans); err != nil || code != exitVerifyUnusable {
+		t.Fatalf("--json: exit %d %v\n%s%s", code, err, out, errOut)
+	}
+	if !reflect.DeepEqual(ans.Actions, []actions.Action{actions.OpenNarrative("S-004")}) || ans.Reason != why {
+		t.Errorf("--json's answer %+v, want the reason and stream.open for S-004", ans)
 	}
 }
 

@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -17,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/agentimage"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
@@ -778,8 +780,9 @@ func TestAWorktreeWithoutTheScriptRunsFlaiVerify(t *testing.T) {
 	}
 }
 
-// A story with no worktree is refused, saying how to open it, and nothing
-// runs or is journaled.
+// A story with no worktree is refused, saying how to open it, with Open the
+// narrative beside the words for the operator (ADR-0402), and nothing runs or
+// is journaled.
 func TestACloseOutWithNoWorktreeIsRefused(t *testing.T) {
 	t.Parallel()
 	lab := newVerifyLab(t, false)
@@ -790,6 +793,9 @@ func TestACloseOutWithNoWorktreeIsRefused(t *testing.T) {
 	a := lab.ask(closeout.Request{})
 	if !a.Refused() || a.Job != "" || !strings.Contains(a.Reason, "flai stream open "+lab.story) {
 		t.Fatalf("the refusal: %+v", a)
+	}
+	if want := []actions.Action{actions.OpenNarrative(lab.story)}; !reflect.DeepEqual(a.Actions, want) {
+		t.Errorf("the refusal's actions %+v, want %+v", a.Actions, want)
 	}
 	if entries := lab.journal(); len(entries) != 0 {
 		t.Errorf("a refusal journals no close-out: %+v", entries)

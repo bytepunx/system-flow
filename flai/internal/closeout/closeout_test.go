@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 )
 
 // quick is a wait short enough for a test, with flai serve's answer allowed
@@ -72,6 +74,28 @@ func TestAskAnswersTheJobFlaiServeStarts(t *testing.T) {
 		if _, err := os.Stat(File(Dir(cache), "S-0001", suffix)); !os.IsNotExist(err) {
 			t.Errorf("the %s file is left behind: %v", suffix, err)
 		}
+	}
+}
+
+// ADR-0402 § 2: a refusal's actions reach the asker beside its reason, as
+// flai serve wrote them, and an answer with none writes no actions key.
+func TestAskAnswersARefusalsActions(t *testing.T) {
+	t.Parallel()
+	cache := t.TempDir()
+	acts := []actions.Action{actions.OpenNarrative("S-0001")}
+	take(t, cache, "S-0001", func(r Request) Answer {
+		return Answer{Story: r.Story, Reason: "S-0001 has no worktree: open it with flai stream open S-0001", Actions: acts}
+	})
+	a, err := Ask(context.Background(), cache, Request{Story: "S-0001", By: "agent-S-0001"}, quick)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !a.Refused() || !strings.Contains(a.Reason, "flai stream open S-0001") || !reflect.DeepEqual(a.Actions, acts) {
+		t.Errorf("the answer: %+v, want the reason and %+v", a, acts)
+	}
+	raw, err := json.Marshal(Answer{Story: "S-0001", Job: "S-0001-x", Started: true})
+	if err != nil || strings.Contains(string(raw), "actions") {
+		t.Errorf("an answer with no actions is %s %v", raw, err)
 	}
 }
 

@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
@@ -436,7 +437,12 @@ func (p *verifyPass) answer(ctx context.Context, repo *workitem.Repo, dir, story
 	}
 	worktree := repo.WorktreePath(story)
 	if info, err := os.Stat(worktree); err != nil || !info.IsDir() {
-		return refused(fmt.Sprintf("%s has no worktree at %s, so its close-out cannot run: open it with flai stream open %s, or start the story with flai story start %s, and ask again", story, worktree, story, story))
+		// the words keep the agent's commands; the operator's step is the
+		// button beside them (ADR-0402 § 3), for a close-out and a rebase and
+		// resolve alike
+		a := refused(fmt.Sprintf("%s has no worktree at %s, so its close-out cannot run: open it with flai stream open %s, or start the story with flai story start %s, and ask again", story, worktree, story, story))
+		a.Actions = []actions.Action{actions.OpenNarrative(story)}
+		return a
 	}
 	// A job of the story that runs is answered before the record is asked:
 	// it may be committing in the worktree, and its end tells the verdict.
