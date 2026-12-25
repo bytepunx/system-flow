@@ -1,6 +1,17 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
-import ForgeStatus, { type PullRequestStatus } from './ForgeStatus.svelte';
+import type { Action, RunState } from '$lib/actions';
+
+const run = vi.fn();
+vi.mock('$lib/actions', () => ({ run: (...args: unknown[]) => run(...args) }));
+const api = vi.fn();
+vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
+vi.mock('$app/paths', () => ({
+	resolve: (route: string, params: Record<string, string> = {}) =>
+		route.replace(/\[(\.\.\.)?(\w+)\]/, (_, __, k) => params[k] ?? '')
+}));
+
+import ForgeStatus, { type ForgePush, type PullRequestStatus } from './ForgeStatus.svelte';
 
 const STATUS: PullRequestStatus = {
 	story: 'S-0394',
@@ -45,6 +56,8 @@ describe('ForgeStatus', () => {
 	afterEach(() => {
 		if (component) unmount(component);
 		component = undefined;
+		run.mockReset();
+		api.mockReset();
 		document.body.innerHTML = '';
 	});
 	const text = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -103,5 +116,113 @@ describe('ForgeStatus', () => {
 		const body = text(document.querySelector('[data-testid="forge-status"]')!);
 		expect(body).toContain('Required checks None required.');
 		expect(body).toContain('Reviews None yet.');
+	});
+
+	// S-1042: what the last push did, and while a push is due, Push to the forge above the pull
+	// request; once its run ends, the page is asked to read the pull request again.
+	describe('the push', () => {
+		const PUSH: Action = {
+			method: 'forge.push',
+			params: { id: 'S-0394' },
+			label: 'Push to the forge',
+			follow: { kind: 'run' },
+			host_action: 'forge',
+			enabled: true
+		};
+		const labels = () =>
+			[...document.querySelectorAll('[data-testid="action-button"]')].map((b) =>
+				(b.textContent ?? '').trim()
+			);
+		const mountWith = (props: Record<string, unknown>) => {
+			component = mount(ForgeStatus, { target: document.body, props: props as never });
+			flushSync();
+		};
+
+		it('draws Push to the forge above the pull request where actions are given', () => {
+			mountWith({ status: STATUS, actions: [PUSH] });
+			expect(labels()).toEqual(['Push to the forge']);
+			const box = document.querySelector('[data-testid="forge-push-actions"]')!;
+			const heading = document.querySelector('[data-testid="forge-status"] h2')!;
+			const after = box.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING;
+			expect(after).toBeTruthy();
+		});
+
+		it('draws no button where no actions are given', () => {
+			mountWith({ status: STATUS });
+			expect(labels()).toEqual([]);
+			expect(document.querySelector('[data-testid="forge-push-actions"]')).toBeNull();
+			unmount(component!);
+			mountWith({ status: STATUS, actions: [] });
+			expect(labels()).toEqual([]);
+		});
+
+		it('shows the button while a push is due, even with no pull request read yet', () => {
+			mountWith({ status: null, actions: [PUSH] });
+			expect(labels()).toEqual(['Push to the forge']);
+			expect(document.querySelector('[data-testid="forge-no-pull-request"]')).not.toBeNull();
+			expect(document.querySelector('h2')).toBeNull();
+		});
+
+		it('asks the page to read the pull request again once the run ends', () => {
+			let tell: (s: RunState) => void = () => {};
+			run.mockImplementation((_a: Action, f: (s: RunState) => void) => {
+				tell = f;
+				f({ state: 'running' });
+				return () => {};
+			});
+			const onrefresh = vi.fn();
+			mountWith({ status: null, actions: [PUSH], onrefresh });
+			(document.querySelector('[data-testid="action-button"]') as HTMLButtonElement).click();
+			flushSync();
+			expect(run.mock.calls[0][0]).toMatchObject({ method: 'forge.push' });
+			expect(onrefresh).not.toHaveBeenCalled();
+			tell({ state: 'passed', detail: 'pushed' });
+			flushSync();
+			expect(onrefresh).toHaveBeenCalledTimes(1);
+		});
+
+		it('says in one line what the last push did', () => {
+			const line = (push: ForgePush) => {
+				mountWith({ status: null, push });
+				const p = document.querySelector('[data-testid="forge-push"]')!;
+				const said = text(p);
+				unmount(component!);
+				component = undefined;
+				document.body.innerHTML = '';
+				return { said, tone: p.className };
+			};
+			const failed = line({
+				outcome: 'failed',
+				reason: 'the forge refused the token',
+				at: '2026-10-17T10:00:00Z'
+			});
+			expect(failed.said).toBe(
+				'The last push failed 2026-10-17 06:00 EDT: the forge refused the token'
+			);
+			expect(failed.tone).toContain('text-danger');
+			const skipped = line({
+				outcome: 'skipped',
+				reason: 'no token for the forge',
+				at: '2026-10-17T10:00:00Z'
+			});
+			expect(skipped.said).toBe(
+				'The last push was skipped 2026-10-17 06:00 EDT: no token for the forge'
+			);
+			expect(skipped.tone).toContain('text-warn');
+			const pushed = line({
+				outcome: 'pushed',
+				at: '2026-10-17T10:05:00Z',
+				last_pushed: '0123456789abcdef0123456789abcdef01234567',
+				pushed_at: '2026-10-17T10:00:00Z'
+			});
+			expect(pushed.said).toBe('Pushed 0123456789ab to the forge 2026-10-17 06:00 EDT.');
+			const forced = line({ outcome: 'pushed', at: '2026-10-17T10:00:00Z', forced: true });
+			expect(forced.said).toBe('Force-pushed to the forge 2026-10-17 06:00 EDT.');
+		});
+
+		it('says nothing of a push where none is given', () => {
+			mountWith({ status: STATUS });
+			expect(document.querySelector('[data-testid="forge-push"]')).toBeNull();
+		});
 	});
 });

@@ -3196,6 +3196,48 @@ describe('Review', () => {
 			expect(section()).toBeNull();
 			expect(document.querySelector('[data-testid="checks-section"]')).not.toBeNull();
 		});
+
+		// S-1042: while a push is due, Push to the forge shows in the section, even before a pull
+		// request is read, with what the last push did.
+		it('offers Push to the forge on a story with a push due and no pull request', async () => {
+			backend({
+				forge: () =>
+					json({
+						story: 'S-0041',
+						pull_request: null,
+						push: {
+							outcome: 'failed',
+							reason: 'the forge refused the token',
+							at: '2026-10-17T10:00:00Z'
+						},
+						push_due: true,
+						actions: [
+							{
+								method: 'forge.push',
+								params: { id: 'S-0041' },
+								label: 'Push to the forge',
+								follow: { kind: 'run' },
+								host_action: 'forge',
+								enabled: true
+							}
+						]
+					})
+			});
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(section()).not.toBeNull();
+			const buttons = [
+				...section()!.querySelectorAll(
+					'[data-testid="forge-push-actions"] [data-testid="action-button"]'
+				)
+			].map((b) => b.textContent!.trim());
+			expect(buttons).toEqual(['Push to the forge']);
+			expect(section()!.querySelector('[data-testid="forge-push"]')!.textContent).toContain(
+				'the forge refused the token'
+			);
+			expect(section()!.querySelector('[data-testid="forge-no-pull-request"]')).not.toBeNull();
+			expect(section()!.querySelector('h2 a')).toBeNull();
+		});
 	});
 
 	// ADR-0169: under pull-request acceptance the confirmation lists what the pull request holds

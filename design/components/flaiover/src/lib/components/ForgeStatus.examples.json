@@ -100,6 +100,59 @@
           "reviews": []
         }
       }
+    },
+    {
+      "name": "A push due after a failed push, no pull request read yet",
+      "props": {
+        "status": null,
+        "push": {
+          "outcome": "failed",
+          "reason": "the forge refused the token; renew it in the forge settings",
+          "at": "2026-10-17T13:00:00Z"
+        },
+        "actions": [
+          {
+            "method": "forge.push",
+            "params": {
+              "id": "S-0394"
+            },
+            "label": "Push to the forge",
+            "follow": {
+              "kind": "run"
+            },
+            "host_action": "forge",
+            "enabled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "Pushed, with its pull request",
+      "props": {
+        "status": {
+          "story": "S-0394",
+          "pull_request": 9,
+          "url": "https://github.com/bytepunx/system-flow/pull/9",
+          "head_sha": "fedcba9876543210fedcba9876543210fedcba98",
+          "read_at": "2026-10-17T12:00:00Z",
+          "checks": [
+            {
+              "name": "flai",
+              "state": "pending",
+              "since": "2026-10-17T11:59:00Z"
+            }
+          ],
+          "reviews": []
+        },
+        "push": {
+          "outcome": "pushed",
+          "at": "2026-10-17T11:58:00Z",
+          "last_pushed": "fedcba9876543210fedcba9876543210fedcba98",
+          "pushed_at": "2026-10-17T11:58:00Z",
+          "pull_request": 9,
+          "url": "https://github.com/bytepunx/system-flow/pull/9"
+        }
+      }
     }
   ]
 }

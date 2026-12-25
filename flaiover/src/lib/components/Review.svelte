@@ -48,7 +48,10 @@
 	import PageSidebar from '$lib/components/PageSidebar.svelte';
 	import { hashId, type SidebarEntry } from '$lib/pagesidebar.svelte';
 	import Threads from '$lib/components/Threads.svelte';
-	import ForgeStatus, { type PullRequestStatus } from '$lib/components/ForgeStatus.svelte';
+	import ForgeStatus, {
+		type ForgePush,
+		type PullRequestStatus
+	} from '$lib/components/ForgeStatus.svelte';
 	import {
 		refusalOf,
 		type MergeQueueState,
@@ -306,6 +309,11 @@
 	// last read them from the forge; null when it has none or it cannot be read, and then the
 	// section is left out.
 	let pullRequest = $state<PullRequestStatus | null>(null);
+	// What flai last did for the story's branch, and while a push is due, Push to the forge as a
+	// served action (S-1042), from the same read; the section shows while a push is due, even before
+	// a pull request is read, and is read again once the push's run ends.
+	let forgePush = $state<ForgePush | null>(null);
+	let forgeActions = $state<Action[]>([]);
 
 	// Components (S-0442): the catalogue as the story's worktree has it, so a component the branch
 	// adds counts; null while unread, or when it cannot be read, and then nothing is offered.
@@ -601,6 +609,8 @@
 		verifyError = null;
 		klusterRecord = null;
 		pullRequest = null;
+		forgePush = null;
+		forgeActions = [];
 		catalogue = null;
 		queueEnabled = false;
 		queueState = null;
@@ -892,10 +902,15 @@
 
 	async function loadPullRequest(target: string) {
 		try {
-			const data = await get<{ pull_request?: PullRequestStatus | null }>(
-				`/api/items/${target}/forge`
-			);
-			if (target === id) pullRequest = data.pull_request ?? null;
+			const data = await get<{
+				pull_request?: PullRequestStatus | null;
+				push?: ForgePush | null;
+				actions?: Action[];
+			}>(`/api/items/${target}/forge`);
+			if (target !== id) return;
+			pullRequest = data.pull_request ?? null;
+			forgePush = data.push ?? null;
+			forgeActions = data.actions ?? [];
 		} catch {
 			// no pull request read, or no flai connected: the page leaves the section out
 		}
@@ -1850,7 +1865,13 @@
 		</section>
 	{/if}
 
-	<ForgeStatus status={pullRequest} class="mt-4" />
+	<ForgeStatus
+		status={pullRequest}
+		push={forgePush}
+		actions={forgeActions}
+		onrefresh={() => void loadPullRequest(id)}
+		class="mt-4"
+	/>
 
 	{#if verifyShown}
 		<section
