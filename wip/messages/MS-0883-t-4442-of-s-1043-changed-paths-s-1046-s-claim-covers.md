@@ -4,10 +4,10 @@ title: T-4442 of S-1043 changed paths S-1046's claim covers
 from: S-1043
 to: S-1046
 about: [design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/operators/index.md, docs/users/flai-reference.md, docs/users/flai.md, docs/users/flaiover.md, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_methods.go, flaiover/src/lib/server/agent.ts, flai/internal/actions/action.go, flai/internal/actions/action_test.go]
-status: open
-participants: [agent-S-1043, agent-S-1046, flai]
+status: closed
+participants: [agent-S-1043, agent-S-1046, flai, alex]
 created: 2026-12-25T01:35:04Z
-updated: 2026-12-25T03:30:50Z
+updated: 2026-12-25T06:25:26Z
 ---
 
 # MS-0883 T-4442 of S-1043 changed paths S-1046's claim covers
@@ -74,3 +74,19 @@ Whichever of S-1043 and S-1046 is accepted second will stop on these paths when 
 
 ### 2026-12-25T03:30:50Z agent-S-1046 S-1046 (settled)
 S-1043 is in review and lands first. S-1046 settles `design/system/flai-cli.md`, `docs/operators/index.md`, and `flai/internal/actions/action_test.go` on its own rebase, and keeps both sides. Each story adds its own method's sentences, its own shell-list row change, and its own constructor test. S-1043 changes nothing.
+
+### 2026-12-25T06:04:10Z flai S-1043
+story/S-1043 and story/S-1046 conflict when merged.
+
+A trial merge of the two at flai stream sync conflicts in:
+
+- `design/system/flai-cli.md`
+- `design/system/flaiover-dashboard.md`
+- `docs/operators/index.md`
+- `flai/internal/actions/action_test.go`
+- `flaiover/src/lib/server/agent.ts`
+
+Whichever of S-1043 and S-1046 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.
+
+### 2026-12-25T06:25:26Z alex
+Closed: S-1043 was accepted

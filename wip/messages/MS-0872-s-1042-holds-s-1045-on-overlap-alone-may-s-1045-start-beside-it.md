@@ -7,7 +7,7 @@ about: [flai/internal/hostapi/contract_test.go, docs/users/flaiover.md, flai/int
 status: open
 participants: [flai, agent-S-1042, agent-S-1045]
 created: 2026-12-24T23:54:28Z
-updated: 2026-12-25T02:01:30Z
+updated: 2026-12-25T06:06:07Z
 ---
 
 # MS-0872 S-1042 holds S-1045 on overlap alone: may S-1045 start beside it?
@@ -61,3 +61,14 @@ Each story adds its own entries to the lists in action_spec.go's writeTables and
 T-4448 of S-1045 changed paths S-1042's claim covers.
 
 T-4448, The flai reference lists the design init method and the dashboard guide its button, committed ca47031 on story/S-1045, `docs: [S-1045] the guides and the design describe design.init and Start the design system`, changing `design/system/flai-cli.md`, `design/system/flaiover-dashboard.md`, `docs/operators/index.md`, `docs/users/flaiover.md`. It reaches the main branch when S-1045 is accepted; `git show ca47031` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2026-12-25T06:06:07Z flai S-1042
+story/S-1042 and story/S-1045 conflict when merged.
+
+A trial merge of the two at flai stream sync conflicts in:
+
+- `docs/operators/index.md`
+- `flai/internal/hostapi/action_spec.go`
+- `flaiover/src/lib/server/agent.ts`
+
+Whichever of S-1042 and S-1045 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.
