@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 375
-      output: 6826
-      cache_read: 1683495
-      cache_write: 65384
-      cost: 0.8852
+      input: 215
+      output: 4649
+      cache_read: 1685003
+      cache_write: 45378
+      cost: 0.7311
 ---
 # T-4436 The forge threads carry Push to the forge in place of flai forge push
 

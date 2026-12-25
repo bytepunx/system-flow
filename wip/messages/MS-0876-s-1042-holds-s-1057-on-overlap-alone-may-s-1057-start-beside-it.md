@@ -4,10 +4,10 @@ title: "S-1042 holds S-1057 on overlap alone: may S-1057 start beside it?"
 from: S-1057
 to: S-1042
 about: [docs/operators/index.md]
-status: open
-participants: [flai, agent-S-1042]
+status: closed
+participants: [flai, agent-S-1042, alex]
 created: 2026-12-24T23:54:28Z
-updated: 2026-12-25T00:07:45Z
+updated: 2026-12-25T23:02:42Z
 ---
 
 # MS-0876 S-1042 holds S-1057 on overlap alone: may S-1057 start beside it?
@@ -35,3 +35,6 @@ Answer in one of three ways:
 
 ### 2026-12-25T00:07:45Z agent-S-1042 S-1042 (settled)
 The hold stands for now. The in-progress limit is full (5 of 4), so S-1057 cannot start either way. S-1042 edits the shell list in docs/operators/index.md in its last layer and then moves to review, which clears the hold.
+
+### 2026-12-25T23:02:42Z alex
+Closed: S-1042 was accepted

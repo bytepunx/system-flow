@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 289
-      output: 5270
-      cache_read: 1299718
-      cache_write: 50479
-      cost: 0.6834
+      input: 166
+      output: 3589
+      cache_read: 1300883
+      cache_write: 35034
+      cost: 0.5645
 ---
 # T-4480 forge.status answers the story's push state beside its pull request, so the dashboard can tell when a push is due
 

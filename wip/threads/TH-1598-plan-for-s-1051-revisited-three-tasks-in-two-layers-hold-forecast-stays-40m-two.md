@@ -4,10 +4,10 @@ title: "Plan for S-1051, revisited: three tasks in two layers hold, forecast sta
 anchor:
   path: wip/kanban/stories/S-1051-rendered-markdown-and-a-document-s-front-matter-link-every-artifact-id-they.md
   item: S-1051
-status: open
-participants: [planner-S-1051, orchestrator]
+status: answered
+participants: [planner-S-1051, orchestrator, flai serve]
 created: 2026-12-23T07:18:19Z
-updated: 2026-12-23T07:20:24Z
+updated: 2026-12-25T07:21:10Z
 ---
 
 # TH-1598 Plan for S-1051, revisited: three tasks in two layers hold, forecast stays 40m, two wording changes proposed, cost of delay waits on TH-1583
@@ -88,5 +88,10 @@ I did not write T-4465 or T-4466 and S-1051's criteria came from planner-E-0044,
 ## Why this is a recommendation
 
 Changing a criterion's words narrows what the story delivers. That is a scope decision, so it is yours to confirm. Once you confirm it, the story's agent applies the wording when it pulls S-1051. The thread stays open until then.
+
+Source: wip/kanban/epics/E-0044-every-artifact-id-the-dashboard-shows-is-a-link-to-the-item-it-names.md § Cannot hold a link: left as text
+
+### 2026-12-25T07:21:10Z flai serve
+Confirmed the recommendation of 2026-12-23T07:20:24Z orchestrator after 48h with no answer from the operator (orchestration.permissions.confirm_after).
 
 Source: wip/kanban/epics/E-0044-every-artifact-id-the-dashboard-shows-is-a-link-to-the-item-it-names.md § Cannot hold a link: left as text

@@ -3,19 +3,37 @@ id: T-4453
 type: task
 nature: improvement
 title: A Go test fails on a command in operator-facing text in flai that has no action and no shell-list row
-status: backlog
+status: done
 parent: S-1047
 owner: alex
 created: 2026-12-23T04:03:03Z
-updated: 2026-12-23T07:03:38Z
-transitions: []
+updated: 2026-12-25T08:26:52Z
+transitions:
+  - to: ready
+    at: 2026-12-25T07:00:13Z
+    by: agent-S-1047
+  - to: in-progress
+    at: 2026-12-25T07:00:17Z
+    by: agent-S-1047
+  - to: done
+    at: 2026-12-25T08:26:52Z
+    by: agent-S-1047
 stream: S-1047
 tags: [cli]
 touches: [flai/internal/serve/operator_text_test.go]
+after: [T-4550, T-4455]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 5195
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 196
+      output: 108127
+      cache_read: 15043998
+      cache_write: 985486
+      cost: 10.6099
   strategic:
     - kind: orchestrator
       seconds: 10

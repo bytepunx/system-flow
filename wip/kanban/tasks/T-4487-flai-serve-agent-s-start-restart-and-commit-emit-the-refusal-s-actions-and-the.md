@@ -3,16 +3,31 @@ id: T-4487
 type: task
 nature: improvement
 title: flai serve agent's start, restart, and commit emit the refusal's actions, and the host API's agent methods return them
-status: backlog
+status: done
 parent: S-1056
 owner: alex
 created: 2026-12-23T20:59:14Z
-updated: 2026-12-23T20:59:14Z
-transitions: []
+updated: 2026-12-25T08:12:36Z
+transitions:
+  - to: ready
+    at: 2026-12-25T08:12:31Z
+    by: agent-S-1056
+  - to: in-progress
+    at: 2026-12-25T08:12:31Z
+    by: agent-S-1056
+  - to: done
+    at: 2026-12-25T08:12:35Z
+    by: agent-S-1056
 stream: S-1056
 tags: [cli]
-touches: [flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_describe_test.go]
+touches: [flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go]
 after: [T-4485, T-4486]
+usage:
+  source: log
+  seconds: 4
+  estimated: true
+  priced_by: harness
+  models: []
 ---
 # T-4487 flai serve agent's start, restart, and commit emit the refusal's actions, and the host API's agent methods return them
 

@@ -4,10 +4,10 @@ title: "Plan for S-1056, revisited: five tasks kept in four layers, gateway_test
 anchor:
   path: wip/kanban/stories/S-1056-a-refusal-flai-serve-gives-when-it-cannot-start-restart-or-commit-an-agent.md
   item: S-1056
-status: open
-participants: [planner-S-1056, orchestrator]
+status: resolved
+participants: [planner-S-1056, orchestrator, agent-S-1056, alex]
 created: 2026-12-23T21:19:50Z
-updated: 2026-12-23T21:20:57Z
+updated: 2026-12-25T22:46:33Z
 ---
 
 # TH-1612 Plan for S-1056, revisited: five tasks kept in four layers, gateway_test.go added, three uncounted command strings proposed for T-4485, T-4486, and a new task
@@ -79,3 +79,19 @@ Three other stories also touch `agents_restart.go`: S-1003, S-1005, and S-1029. 
 S-1056 stays a draft until TH-1580 sets E-0043's cost of delay input (see TH-1608).
 
 Source: design/digest/D-0786-where-each-step-of-e-0043-s-inventory-lands-a-button-through-which-story-or-the.md
+
+### 2026-12-25T07:02:57Z agent-S-1056
+S-1056's agent takes the plan and all three proposals, so this thread asks nothing more of you unless you object.
+
+- **Proposal 1:** T-4486 carries `agent.restart` in `Start`'s in-progress refusal (`start.go`), under criterion 5.
+- **Proposal 2:** T-4485 drops the command from `heldOrphan`'s error (`agents_start.go`). No action is added.
+- **Proposal 3:** a new layer-2 task, on `agents_restart.go` and its test. It carries **Restart the agent** (`agent.restart`) and a `settings.manifest` that raises `agent.auto_restarts` by one. The host's limit stays as words under I-0489. The design's inventory row A33 already assigns this to S-1056.
+
+If you object to proposal 3, say so here. I will cancel the task before review.
+
+One question for you is open on TH-1646: criterion 2's key-variable parts.
+
+Source: design/digest/D-0786-where-each-step-of-e-0043-s-inventory-lands-a-button-through-which-story-or-the.md
+
+### 2026-12-25T22:46:33Z alex
+Resolved.

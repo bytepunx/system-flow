@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 385
-      output: 7012
-      cache_read: 1729536
-      cache_write: 67172
-      cost: 0.9094
+      input: 221
+      output: 4776
+      cache_read: 1731086
+      cache_write: 46619
+      cost: 0.7511
 ---
 # T-4437 The review page's forge status draws Push to the forge and follows the pull request after it
 

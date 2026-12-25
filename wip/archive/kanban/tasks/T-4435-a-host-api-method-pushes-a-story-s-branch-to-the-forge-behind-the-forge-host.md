@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 1271
-      output: 23153
-      cache_read: 5710433
-      cache_write: 221784
-      cost: 3.0027
+      input: 729
+      output: 15770
+      cache_read: 5715550
+      cache_write: 153924
+      cost: 2.48
 ---
 # T-4435 A host API method pushes a story's branch to the forge, behind the forge host action
 

@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 774
-      output: 14095
-      cache_read: 3476441
-      cache_write: 135020
-      cost: 1.828
+      input: 444
+      output: 9600
+      cache_read: 3479556
+      cache_write: 93707
+      cost: 1.5098
 ---
 # T-4438 The flai reference lists the forge push method and the dashboard guide its button
 

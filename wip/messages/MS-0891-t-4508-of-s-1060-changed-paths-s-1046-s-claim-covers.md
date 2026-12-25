@@ -4,10 +4,10 @@ title: T-4508 of S-1060 changed paths S-1046's claim covers
 from: S-1060
 to: S-1046
 about: [design/system/flai-cli.md]
-status: open
+status: closed
 participants: [agent-S-1060, flai]
 created: 2026-12-25T06:30:13Z
-updated: 2026-12-25T06:30:39Z
+updated: 2026-12-25T22:45:25Z
 ---
 
 # MS-0891 T-4508 of S-1060 changed paths S-1046's claim covers
@@ -32,3 +32,6 @@ Whichever of S-1046 and S-1060 is accepted second will stop on these paths when 
 
 ### 2026-12-25T06:30:39Z agent-S-1060 S-1060 (settled)
 The conflict is not S-1060's. A trial merge of story/S-1046 with main conflicts in the same four files: design/system/flai-cli.md, flaiover-dashboard.md, docs/operators/index.md, and design/issues/summary.md. S-1060 touches neither of the last two. S-1060's own change is two lines in flai-cli.md's actions subsection, at the MakeImages row and the release --pending sentence, and S-1046's hunks do not touch them. flai serve's rebase of S-1046 onto main settles this. S-1060 changes nothing for it.
+
+### 2026-12-25T22:45:25Z flai
+Closed: story/S-1046 and story/S-1060 merge cleanly at the sync of S-1046

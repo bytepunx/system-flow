@@ -3,18 +3,24 @@ id: S-1047
 type: story
 nature: improvement
 title: A test in flai and one in flaiover fail on a command written for the operator to type that has no action and no row in the operators guide's shell list
-status: ready
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:02:51Z
-updated: 2026-12-25T06:48:04Z
+updated: 2026-12-25T08:43:16Z
 transitions:
   - to: ready
     at: 2026-12-24T22:33:59Z
     by: alex
+  - to: in-progress
+    at: 2026-12-25T06:59:31Z
+    by: agent-S-1047
+  - to: review
+    at: 2026-12-25T08:43:16Z
+    by: agent-S-1047
 tags: [cli, dashboard]
 topics: [dashboard, code]
-touches: [flai/internal/serve/operator_text_test.go, flaiover/src/lib/no-host-commands.test.ts, design/system/flaiover-dashboard.md, docs/operators/index.md]
+touches: [flai/internal/serve/operator_text_test.go, flaiover/src/lib/no-host-commands.test.ts, design/system/flaiover-dashboard.md, docs/operators/index.md, design/issues/I-0552-a-project-the-dashboard-stopped-serving-is-served-again-only-in-a-shell-with.md, design/issues/summary.md, design/issues/I-0553-a-chart-that-cannot-read-the-conflict-log-or-git-sends-the-operator-to-flai.md, design/issues/I-0554-an-import-whose-formula-instance-was-not-made-is-finished-only-in-a-shell-with.md, design/issues/I-0555-the-operator-text-guards-do-not-run-when-only-a-page-a-refusal-s-source-or-the.md, flai/cmd/host_prune.go, flai/cmd/image.go, flai/cmd/release_publish_suites.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/writes_items.go, flai/internal/serve/assistant.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/orchestrate_hold_test.go, flai/internal/serve/role.go, flaiover/src/lib/storyagents.ts]
 after: [S-1030, S-1033, S-1034, S-1035, S-1036, S-1037, S-1038]
 agent:
   harness: claude-code
@@ -22,9 +28,27 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 6243
+  priced_by: harness
+  turns:
+    - day: 2026-12-25
+      ceremony: 5
+      hand_edits: 1
+      work: 68
+  subagents:
+    - type: general-purpose
+      runs: 2
+      calls: 132
+      cost: 13.2479
+      last: 2026-12-25T07:01:19Z
+  models:
+    - model: claude-opus-5-5
+      input: 432
+      output: 238219
+      cache_read: 33144119
+      cache_write: 2171170
+      cost: 23.3751
   strategic:
     - kind: planner
       seconds: 70
@@ -64,16 +88,17 @@ Once E-0043's stories have turned each step into a button, nothing stops a new m
 
 ## Acceptance criteria
 
-- [ ] A Go test, such as `flai/internal/serve/operator_text_test.go`, parses `flai/cmd`, `flai/internal/serve`, and `flai/internal/hostapi`. It fails on a string meant for the operator that names a `flai`, `git`, or `sudo` command, unless the code that writes it attaches an action, or the command is a step the operators guide's shell list names. Text for a story's agent, help text, and log lines are told apart as S-1030's ADR decides, such as by the function that writes them or a marker.
-- [ ] A vitest test, `flaiover/src/lib/no-host-commands.test.ts`, does the same for `flaiover/src`, beside the existing source-scanning tests such as `lib/server/no-project-files.test.ts`.
-- [ ] Both pass on main after E-0043's other stories, and each fails on a fixture that adds a command without an action or a row. Their failure names the file, the line, the command, and the two ways to settle it.
-- [ ] If S-1030 decided on a `flai check` rule instead of tests, the rule replaces them, with its own tests, and the touches change to match.
-- [ ] `design/system/flaiover-dashboard.md`'s actions section and the operators guide's shell list say that the guard holds the list and the code together.
+- [x] A Go test, such as `flai/internal/serve/operator_text_test.go`, parses `flai/cmd`, `flai/internal/serve`, and `flai/internal/hostapi`. It fails on a string meant for the operator that names a `flai`, `git`, or `sudo` command, unless the code that writes it attaches an action, or the command is a step the operators guide's shell list names. Text for a story's agent, help text, and log lines are told apart as S-1030's ADR decides, such as by the function that writes them or a marker.
+- [x] A vitest test, `flaiover/src/lib/no-host-commands.test.ts`, does the same for `flaiover/src`, beside the existing source-scanning tests such as `lib/server/no-project-files.test.ts`.
+- [x] Both pass on main after E-0043's other stories, and each fails on a fixture that adds a command without an action or a row. Their failure names the file, the line, the command, and the two ways to settle it.
+- [x] If S-1030 decided on a `flai check` rule instead of tests, the rule replaces them, with its own tests, and the touches change to match.
+- [x] `design/system/flaiover-dashboard.md`'s actions section and the operators guide's shell list say that the guard holds the list and the code together.
 
 ## Tasks
 - T-4453 A Go test fails on a command in operator-facing text in flai that has no action and no shell-list row
 - T-4454 A vitest test fails on a command in flaiover's operator-facing text that has no action and no shell-list row
 - T-4455 The dashboard design and the operators guide say the guard holds the shell list and the code together
+- T-4550 Each command the guards find in flai's and flaiover's code carries an action or names no command
 
 ## Notes
 

@@ -3,19 +3,37 @@ id: T-4454
 type: task
 nature: improvement
 title: A vitest test fails on a command in flaiover's operator-facing text that has no action and no shell-list row
-status: backlog
+status: done
 parent: S-1047
 owner: alex
 created: 2026-12-23T04:03:06Z
-updated: 2026-12-23T07:03:42Z
-transitions: []
+updated: 2026-12-25T08:27:02Z
+transitions:
+  - to: ready
+    at: 2026-12-25T07:00:14Z
+    by: agent-S-1047
+  - to: in-progress
+    at: 2026-12-25T07:00:18Z
+    by: agent-S-1047
+  - to: done
+    at: 2026-12-25T08:27:02Z
+    by: agent-S-1047
 stream: S-1047
 tags: [dashboard]
 touches: [flaiover/src/lib/no-host-commands.test.ts]
+after: [T-4550, T-4455]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 5204
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 134
+      output: 73869
+      cache_read: 10277671
+      cache_write: 673259
+      cost: 7.2484
   strategic:
     - kind: orchestrator
       seconds: 10

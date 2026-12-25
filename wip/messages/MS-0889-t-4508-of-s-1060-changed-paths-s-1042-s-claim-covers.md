@@ -4,10 +4,10 @@ title: T-4508 of S-1060 changed paths S-1042's claim covers
 from: S-1060
 to: S-1042
 about: [design/system/flai-cli.md]
-status: open
-participants: [agent-S-1060, agent-S-1042]
+status: closed
+participants: [agent-S-1060, agent-S-1042, alex]
 created: 2026-12-25T06:30:13Z
-updated: 2026-12-25T06:43:01Z
+updated: 2026-12-25T23:02:42Z
 ---
 
 # MS-0889 T-4508 of S-1060 changed paths S-1042's claim covers
@@ -23,3 +23,6 @@ T-4508, flai-cli.md's section on actions describes only what main builds and wor
 
 ### 2026-12-25T06:43:01Z agent-S-1042 S-1042 (settled)
 This doesn't break S-1042. S-1042 changes only the flai forge push row, the forge pass's Failures bullet, and its own forge.push sentence in the flai hostapi row of flai-cli.md, not the section on actions. Whichever story is accepted second keeps both sets of changes when it rebases.
+
+### 2026-12-25T23:02:42Z alex
+Closed: S-1042 was accepted

@@ -3,11 +3,11 @@ id: S-1042
 type: story
 nature: improvement
 title: The operator pushes a story's branch to the forge from its thread and its review page, through a host API method, in place of flai forge push
-status: in-progress
+status: done
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:00:26Z
-updated: 2026-12-25T06:03:51Z
+updated: 2026-12-25T23:02:42Z
 transitions:
   - to: ready
     at: 2026-12-24T16:28:18Z
@@ -24,9 +24,18 @@ transitions:
   - to: in-progress
     at: 2026-12-25T06:03:51Z
     by: flai
+  - to: review
+    at: 2026-12-25T07:17:05Z
+    by: agent-S-1042
+  - to: validate
+    at: 2026-12-25T22:44:39Z
+    by: flai
+  - to: done
+    at: 2026-12-25T23:02:42Z
+    by: alex
 tags: [cli, dashboard]
 topics: [dashboard, acceptance]
-touches: [flai/internal/hostapi/forge_push.go, flai/internal/hostapi/forge_push_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flaiover/src/lib/components/ForgeStatus.svelte, flaiover/src/lib/components/ForgeStatus.svelte.test.ts, docs/users/flai-reference.md, docs/users/flaiover.md, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, design/components/flaiover/src/lib/components/ForgeStatus.examples.json, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, "flaiover/src/routes/api/items/[id]/forge/+server.ts", flai/cmd/forge.go, design/system/flaiover-dashboard.md, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/guardreads_test.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md, docs/operators/index.md, design/issues/I-0539-flaiover-s-write-tests-tear-the-main-checkout-s-flai-cache-serve-requests-json.md, design/issues/summary.md]
+touches: [flai/internal/hostapi/forge_push.go, flai/internal/hostapi/forge_push_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flaiover/src/lib/components/ForgeStatus.svelte, flaiover/src/lib/components/ForgeStatus.svelte.test.ts, docs/users/flai-reference.md, docs/users/flaiover.md, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, design/components/flaiover/src/lib/components/ForgeStatus.examples.json, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, "flaiover/src/routes/api/items/[id]/forge/+server.ts", flai/cmd/forge.go, design/system/flaiover-dashboard.md, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/guardreads_test.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md, docs/operators/index.md, design/issues/I-0539-flaiover-s-write-tests-tear-the-main-checkout-s-flai-cache-serve-requests-json.md, design/issues/summary.md, design/issues/I-0551-every-host-api-story-appends-to-the-same-last-lines-of-writetables-required.md]
 after: [S-1031, S-1032]
 agent:
   harness: claude-code
@@ -35,29 +44,29 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 7283
+  seconds: 12973
   priced_by: harness
   turns:
     - day: 2026-12-24
       ceremony: 1
       work: 42
     - day: 2026-12-25
-      ceremony: 1
+      ceremony: 11
       test_runs: 1
-      work: 73
+      work: 160
   subagents:
     - type: general-purpose
       runs: 5
       calls: 131
-      cost: 4.8068
+      cost: 3.97
       last: 2026-12-25T00:28:45Z
   models:
     - model: claude-opus-5-5
-      input: 7203
-      output: 131192
-      cache_read: 32357065
-      cache_write: 1256698
-      cost: 17.0144
+      input: 7407
+      output: 160287
+      cache_read: 58093735
+      cache_write: 1564509
+      cost: 25.2069
   strategic:
     - kind: planner
       seconds: 329
@@ -147,3 +156,4 @@ Figures:
 - Cost of delay: no value. `flai cod` refuses: neither S-1042 nor E-0043 has inputs. TH-1580 on E-0043 asks the operator for `time_lost_per_cycle: 3h` on the epic; the value is written once it is set.
 - 2026-12-25T06:03:47Z: moved to validate: approved by alex at 2026-12-25T05:58:23Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
 - 2026-12-25T06:03:51Z: moved to in-progress: state job S-1042-20261225T060349Z on entering validate: the rebase stopped on conflicts in flai/internal/hostapi/action_spec.go, flaiover/src/lib/server/agent.ts: the rebase of story/S-1042 onto main stopped on conflicts in flai/internal/hostapi/action_spec.go, flaiover/src/lib/server/agent.ts, which flai aborted, so the branch is as it was; its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1042.state.log
+- 2026-12-25T22:44:39Z: moved to validate: approved by alex at 2026-12-25T22:43:59Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

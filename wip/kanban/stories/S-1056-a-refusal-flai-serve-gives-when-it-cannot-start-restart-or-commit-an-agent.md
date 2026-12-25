@@ -3,18 +3,27 @@ id: S-1056
 type: story
 nature: improvement
 title: A refusal flai serve gives when it cannot start, restart, or commit an agent carries its steps as actions, in place of commands to type
-status: ready
+status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:58:46Z
-updated: 2026-12-25T06:48:04Z
+updated: 2026-12-25T22:47:57Z
 transitions:
   - to: ready
     at: 2026-12-24T22:34:01Z
     by: alex
+  - to: in-progress
+    at: 2026-12-25T06:59:39Z
+    by: agent-S-1056
+blocked:
+  - from: 2026-12-25T08:31:14Z
+    until: 2026-12-25T22:46:34Z
+    reason: awaiting the operator on TH-1612
+  - from: 2026-12-25T22:47:57Z
+    reason: awaiting the operator on TH-1648
 tags: [cli]
 topics: [dashboard, agents]
-touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/agents_test.go, flai/internal/serve/mcpwait_test.go, flai/internal/serve/gateway_test.go, flai/internal/serve/usage.go, flai/internal/serve/usage_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_launch_test.go, flai/internal/serve/start.go, flai/internal/serve/start_test.go, flai/internal/serve/restart.go, flai/internal/serve/restart_test.go, flai/internal/serve/commit.go, flai/internal/serve/commit_test.go, flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_describe_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md]
+touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/agents_test.go, flai/internal/serve/mcpwait_test.go, flai/internal/serve/usage.go, flai/internal/serve/usage_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_launch_test.go, flai/internal/serve/start.go, flai/internal/serve/start_test.go, flai/internal/serve/restart.go, flai/internal/serve/restart_test.go, flai/internal/serve/commit.go, flai/internal/serve/commit_test.go, flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, flai/internal/actions/refusal.go, flai/internal/actions/refusal_agent.go, flai/internal/actions/refusal_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/container_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, design/system/flaiover-dashboard.md, design/issues/I-0556-a-thread-asking-the-operator-to-waive-a-criterion-can-be-resolved-with-no.md, design/issues/summary.md]
 after: [S-1031, S-1035]
 agent:
   harness: claude-code
@@ -22,9 +31,27 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 5574
+  priced_by: harness
+  turns:
+    - day: 2026-12-25
+      ceremony: 4
+      hand_edits: 2
+      work: 161
+  subagents:
+    - type: general-purpose
+      runs: 3
+      calls: 108
+      cost: 3.7076
+      last: 2026-12-25T07:29:21Z
+  models:
+    - model: claude-opus-5-5
+      input: 4249
+      output: 141411
+      cache_read: 39367235
+      cache_write: 1401515
+      cost: 20.1338
   strategic:
     - kind: planner
       seconds: 1169
@@ -66,12 +93,12 @@ This is TH-1582 group 5a: inventory rows B41, B43, B44, B45 (its deny-protected 
 
 ## Acceptance criteria
 
-- [ ] The MCP wait's refusal (`mcpWait.Error` in `flai/internal/serve/agents_start.go`, row B41) carries `host.process` for process `mcp` and action `start`, then `agent.start` for the story.
+- [x] The MCP wait's refusal (`mcpWait.Error` in `flai/internal/serve/agents_start.go`, row B41) carries `host.process` for process `mcp` and action `start`, then `agent.start` for the story.
 - [ ] The harness refusals carry `settings.harness` with the field each names: `providerKeys` in `agents_start.go` (B43) with `key_env`, `startAllowed` in `flai/internal/serve/agents.go` (B44, B45) with `guard` or `deny_protected`, and `spendOf` in `flai/internal/serve/usage.go` (B75) with `spend_key_env`. Setting a key's variable where serve runs, and turning on `auto-approve`, stay in a shell: those parts carry the operators guide's reason in place of an action (ADR-0018, ADR-0369, ADR-0086).
 - [ ] The start, restart, and commit refusals carry their actions: `tried` in `flai/internal/serve/agents_launch.go` (B46) carries `agent.restart`; `Start` in `start.go` (B48), `Restart` in `restart.go` (B49), and `Commit` in `commit.go` (B51) carry `settings.action` for `agent`; and `Restart`'s waiting-agent refusal (B50) carries `agent.stop`.
-- [ ] `flai serve agent start`, `restart`, and `commit` (`flai/cmd/serve_agent_run.go`) emit the refusal's actions where the host API reads a command's actions, as S-1035 decides it, and `agent.start`, `agent.restart`, and `agent.commit` (`agentNow` in `flai/internal/hostapi/writes_describe.go`) return them as a refusal with its actions. A shell user still reads the words.
-- [ ] The operator's words in each refusal say what stopped the agent and give no command to type.
-- [ ] Tests find each action with the right method and parameters, in serve's tests, the command's, and the host API's. `design/system/flai-cli.md` describes the actions of an agent's refusal, and the operators guide's shell list drops the rows this story removes, keeping those of the key and `auto-approve`.
+- [x] `flai serve agent start`, `restart`, and `commit` (`flai/cmd/serve_agent_run.go`) emit the refusal's actions where the host API reads a command's actions, as S-1035 decides it, and `agent.start`, `agent.restart`, and `agent.commit` (`agentNow` in `flai/internal/hostapi/writes_describe.go`) return them as a refusal with its actions. A shell user still reads the words.
+- [x] The operator's words in each refusal say what stopped the agent and give no command to type.
+- [x] Tests find each action with the right method and parameters, in serve's tests, the command's, and the host API's. `design/system/flai-cli.md` describes the actions of an agent's refusal, and the operators guide's shell list drops the rows this story removes, keeping those of the key and `auto-approve`.
 
 ## Tasks
 - T-4484 Action constructors for host.process, settings.harness, agent.restart, and agent.stop, checked against the host API
@@ -79,6 +106,7 @@ This is TH-1582 group 5a: inventory rows B41, B43, B44, B45 (its deny-protected 
 - T-4486 The start, restart, and commit refusals carry Turn on agent, Restart the agent, or Stop the agent
 - T-4487 flai serve agent's start, restart, and commit emit the refusal's actions, and the host API's agent methods return them
 - T-4488 The flai design and guides describe an agent refusal's actions, and the operators guide drops the rows this story removes
+- T-4549 The thread flai writes when a story's agent reaches its restart limit carries Restart the agent and Allow one more restart
 
 ## Notes
 
@@ -129,3 +157,12 @@ Figures:
 
 - Forecast 1h15m, kept against `flai forecast`'s 1h (size 30: six criteria, 24 touches). Ten refusals in seven serve files, plus carrying them through the command and the host API's agent methods. S-1033 took 1h15m for six writers. Delivery 2026-12-25T15:03Z: flai's 14:48Z, 32nd in the pull order, moved by the 15 minutes added. If TH-1612's proposal 3 adds a task, the forecast rises by about 15 minutes.
 - Cost of delay: none yet. `flai cod` refuses, since neither this story nor E-0043 has inputs. The input is asked for on TH-1580, on the epic, where the orchestrator's recommendation of `time_lost_per_cycle: 3h` awaits the operator. The value is written once the epic has it.
+
+### Criteria 2 and 3, met but for three parts
+
+Left unticked by agent-S-1056 on 2026-12-25. The close-out passed at 6287e7a. Three parts are not met as the criteria word them:
+
+- Criterion 2, B43 and B75: `providerKeys` and `spendOf` carry no `settings.harness` action with `key_env` or `spend_key_env`. No button can know which variable holds the key: an action runs with fixed parameters, and the only one flai knows is the variable already named. A Go refusal cannot carry the guide's `reason` and `guide` either. The words name the field on the harness's page under Harnesses, with no command.
+- Criterion 3, B46: `tried` carries no `agent.restart`. It is the launcher's waiting text in `AgentState.Waiting`, not a refusal, and no button can be drawn from it. Its words name Retry on the story's page, which runs `agent.restart`.
+
+TH-1646 asked for the waiver and was resolved without one, so a new operator_only thread asks to waive these parts.
