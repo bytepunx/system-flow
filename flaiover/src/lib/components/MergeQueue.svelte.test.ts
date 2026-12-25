@@ -1,24 +1,32 @@
 // S-0398: the merge queue above the review lane, and each card in review's mark from it; S-0399:
 // its hold switch, and the batch's step, result, and drop; S-0400: a red batch's bisection, and
 // what each batched story comes to in the batch; S-0402: a story the main checkout's uncommitted
-// files hold back, with its files and the command that frees them; S-0552: the coalesce window the
-// next batch fills in; S-0549: the landing's preflight's hold, with its files, findings, and thread;
+// files hold back, with its files; S-0552: the coalesce window the next batch fills in; S-0549: the landing's preflight's hold, with its files, findings, and thread;
 // I-0384: a story whose close-out runs at its new head, with the job and its step; ADR-0402 § 4:
-// the merge-queue host action off, named with its Turn on.
-import { afterEach, describe, expect, it, vi } from 'vitest';
+// the merge-queue host action off, named with its Turn on; S-1046: a held-back story's Set the
+// changes aside, and the stash it set them aside in.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import MergeQueue, {
 	batchMark,
 	queueMarks,
 	refusalOf,
+	stashOf,
 	verifying,
 	type MergeQueueState
 } from './MergeQueue.svelte';
+import type { Action, RunState } from '$lib/actions';
 import { localTime } from '$lib/localtime';
 import type { CloseoutProgress } from '$lib/review';
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
+// The action buttons' runs, which a test answers with the states it passes through.
+const run = vi.fn();
+vi.mock('$lib/actions', async (importOriginal) => ({
+	...(await importOriginal<typeof import('$lib/actions')>()),
+	run: (...args: unknown[]) => run(...args)
+}));
 const settle = async () => {
 	for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0));
 	flushSync();
@@ -336,8 +344,16 @@ describe('MergeQueue', () => {
 		});
 	});
 
-	describe('a story the main checkout’s uncommitted files hold back (S-0402)', () => {
+	describe('a story the main checkout’s uncommitted files hold back (S-0402, S-1046)', () => {
 		const command = "git stash push -- a.txt 'b c.md'";
+		const setAside: Action = {
+			method: 'main.stash',
+			params: { paths: ['a.txt', 'b c.md'], hold: 'dirty_main', story: 'S-0004' },
+			label: 'Set the changes aside',
+			follow: { kind: 'run' },
+			confirm:
+				"Set aside the main checkout's uncommitted changes to a.txt, b c.md in a stash named for this hold? They stay in the stash until you restore them."
+		};
 		const dirty: MergeQueueState = {
 			...running,
 			ineligible: [
@@ -349,58 +365,112 @@ describe('MergeQueue', () => {
 							kind: 'dirty_main',
 							text: 'S-0004’s change would overwrite a.txt, b c.md, which the main checkout has not committed',
 							paths: ['a.txt', 'b c.md'],
-							command
+							command,
+							actions: [setAside]
 						}
 					]
 				}
 			]
 		};
-		const clipboard = (writeText: unknown) =>
-			Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-		afterEach(() => Reflect.deleteProperty(navigator, 'clipboard'));
+		const stash = 'flai: dirty_main hold for S-0004 at 2026-12-25T01:20:00Z';
+		// main.stash's run passed, its run record naming the stash in its detail
+		const passed = { state: 'passed' as const, detail: `Set aside in the stash ${stash}` };
+		let tell: ((s: RunState) => void) | undefined;
+		beforeEach(() => {
+			run.mockImplementation((_a: Action, f: (s: RunState) => void) => {
+				tell = f;
+				f({ state: 'running' });
+				return () => {};
+			});
+		});
+		afterEach(() => {
+			run.mockReset();
+			tell = undefined;
+		});
+		const click = (id: string) => {
+			const box = el('merge-queue-held-back-actions')!;
+			box.querySelector<HTMLElement>(`[data-testid="${id}"]`)!.click();
+			flushSync();
+		};
 
-		it('names the story, its files, and the command that frees them, and says committing frees it too', () => {
-			render(dirty);
+		it('names the story and its files, with Set the changes aside in place of a command to copy', () => {
+			render(dirty, { writable: true });
 			const rows = document.querySelectorAll('[data-testid="merge-queue-held-back-row"]');
 			expect(rows).toHaveLength(1);
 			expect(el('merge-queue-held-back-row')!.dataset.story).toBe('S-0004');
-			expect(text('merge-queue-held-back-row')).toBe(`S-0004: a.txt, b c.md ${command} Copy`);
-			expect(text('merge-queue-held-back-command')).toBe(command);
+			expect(text('merge-queue-held-back-row')).toBe('S-0004: a.txt, b c.md Set the changes aside');
 			expect(text('merge-queue-held-back')).toMatch(
 				/^Held back: .+ Commit them, or set them aside/
 			);
+			expect(text('merge-queue')).not.toContain('git stash push');
+			expect(el('merge-queue-held-back-command')).toBeNull();
+			expect(el('merge-queue-held-back-copy')).toBeNull();
 			expect(text('merge-queue-ineligible')).toBe(
 				'2 not eligible: the reasons are on their cards.'
 			);
 		});
 
-		it('copies the command to the clipboard', async () => {
-			const writeText = vi.fn().mockResolvedValue(undefined);
-			clipboard(writeText);
-			render(dirty);
-			el('merge-queue-held-back-copy')!.click();
-			await settle();
-			expect(writeText).toHaveBeenCalledWith(command);
-			expect(text('merge-queue-held-back-copy')).toBe('Copied');
-			expect(el('merge-queue-held-back-copy-error')).toBeNull();
+		it('runs main.stash with the hold’s paths once its question is answered', () => {
+			render(dirty, { writable: true });
+			click('action-button');
+			expect(run).not.toHaveBeenCalled();
+			expect(text('action-confirm')).toContain(setAside.confirm);
+			click('action-confirm-yes');
+			expect(run).toHaveBeenCalledOnce();
+			expect(run.mock.calls[0][0]).toEqual(setAside);
 		});
 
-		it('says when the command could not be copied', async () => {
-			const writeText = vi.fn().mockRejectedValue(new Error('denied'));
-			clipboard(writeText);
-			render(dirty);
-			el('merge-queue-held-back-copy')!.click();
-			await settle();
-			expect(text('merge-queue-held-back-copy-error')).toBe(
-				'Not copied (denied): select the command and copy it.'
+		it('names the stash once the run passes, has the page read the queue again, and keeps the stash once the row goes', () => {
+			const onchanged = vi.fn();
+			const props = $state({ queue: dirty, writable: true, onchanged });
+			component = mount(MergeQueue, { target: document.body, props });
+			flushSync();
+			click('action-button');
+			click('action-confirm-yes');
+			expect(el('merge-queue-set-aside')).toBeNull();
+			tell!(passed);
+			flushSync();
+			expect(onchanged).toHaveBeenCalledOnce();
+			expect(el('merge-queue-set-aside-row')!.dataset.story).toBe('S-0004');
+			expect(text('merge-queue-set-aside-row')).toBe(
+				`Set aside: S-0004's changes are in the stash ${stash}. To get them back once it has landed, restore them from that stash, found by its name, in a shell on the host.`
 			);
-			expect(text('merge-queue-held-back-copy')).toBe('Copy');
+			// the page read the queue again, which no longer holds S-0004 back
+			props.queue = running;
+			flushSync();
+			expect(el('merge-queue-held-back')).toBeNull();
+			expect(text('merge-queue-set-aside-row')).toContain(stash);
+		});
+
+		it('names no stash, and has nothing read again, when the run fails', () => {
+			const onchanged = vi.fn();
+			render(dirty, { writable: true, onchanged });
+			click('action-button');
+			click('action-confirm-yes');
+			tell!({ state: 'failed', reason: 'nothing was set aside: the main checkout is mid-rebase' });
+			flushSync();
+			expect(text('action-failed')).toContain('mid-rebase');
+			expect(onchanged).not.toHaveBeenCalled();
+			expect(el('merge-queue-set-aside')).toBeNull();
+		});
+
+		it('offers no button while the dashboard cannot write, nor for a reason without actions', () => {
+			render(dirty);
+			expect(text('merge-queue-held-back-row')).toBe('S-0004: a.txt, b c.md');
+			expect(el('merge-queue-held-back-actions')).toBeNull();
+			unmount(component!);
+			const reason = dirty.ineligible![1].reasons![0];
+			const bare = { ...dirty.ineligible![1], reasons: [{ ...reason, actions: undefined }] };
+			render({ ...dirty, ineligible: [bare] }, { writable: true });
+			expect(el('merge-queue-held-back-actions')).toBeNull();
+			expect(text('merge-queue')).not.toContain('git stash push');
 		});
 
 		it('lists none when no story is held back', () => {
 			render(running);
 			expect(el('merge-queue-held-back')).toBeNull();
 			expect(el('merge-queue-held-back-row')).toBeNull();
+			expect(el('merge-queue-set-aside')).toBeNull();
 		});
 
 		it('marks a story the landing held back as held back, not to land', () => {
@@ -665,5 +735,17 @@ describe('queueMarks', () => {
 	it('marks no story while the queue is off or absent', () => {
 		expect(queueMarks(off)).toEqual({});
 		expect(queueMarks(undefined)).toEqual({});
+	});
+});
+
+describe('stashOf', () => {
+	it('takes the stash’s name of a passed run’s detail, and none of any other end', () => {
+		const stash = 'flai: dirty_main hold at 2026-12-25T01:20:00Z';
+		const passed = { state: 'passed' as const, detail: `Set aside in the stash ${stash}` };
+		expect(stashOf(passed)).toBe(stash);
+		expect(stashOf({ state: 'passed' })).toBeUndefined();
+		expect(stashOf({ state: 'passed', detail: 'Set aside in the stash ' })).toBeUndefined();
+		expect(stashOf({ state: 'passed', detail: 'Deployed abc' })).toBeUndefined();
+		expect(stashOf({ state: 'failed', reason: 'refused' })).toBeUndefined();
 	});
 });

@@ -373,7 +373,11 @@ func methodsFrom(table map[string]spec, run Runner, now func() time.Time, host H
 				host.record(entry)
 				ended(entry.Outcome, entry.Detail)
 			} else {
-				ended(runOutcome(rerr))
+				outcome, detail := runOutcome(rerr)
+				if rerr == nil && sp.ran != nil {
+					detail = sp.ran(res)
+				}
+				ended(outcome, detail)
 			}
 			return res, rerr
 		}

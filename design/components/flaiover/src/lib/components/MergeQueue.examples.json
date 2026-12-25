@@ -236,7 +236,7 @@
       "width": 320
     },
     {
-      "name": "A story held back by the main checkout's uncommitted files",
+      "name": "A story held back by the main checkout's uncommitted files, with Set the changes aside",
       "props": {
         "queue": {
           "mode": "local",
@@ -259,11 +259,28 @@
               "reasons": [
                 {
                   "kind": "dirty_main",
-                  "text": "S-0403's change would overwrite flai/cmd/accept.go, which the main checkout has not committed, so the merge queue holds it back: commit them, or set them aside with git stash push -- flai/cmd/accept.go, and it is batched once they are clean (ADR-0178)",
+                  "text": "S-0403's change would overwrite flai/cmd/accept.go, which the main checkout has not committed, so the merge queue holds it back (ADR-0178). The button Set the changes aside keeps them in a stash named for this hold, after which the queue batches S-0403; committing them does the same. To get them back once the story has landed, restore them from that stash, found by its name, in a shell on the host: no button restores a stash.",
                   "paths": [
                     "flai/cmd/accept.go"
                   ],
-                  "command": "git stash push -- flai/cmd/accept.go"
+                  "command": "git stash push -- flai/cmd/accept.go",
+                  "actions": [
+                    {
+                      "method": "main.stash",
+                      "params": {
+                        "hold": "dirty_main",
+                        "paths": [
+                          "flai/cmd/accept.go"
+                        ],
+                        "story": "S-0403"
+                      },
+                      "label": "Set the changes aside",
+                      "follow": {
+                        "kind": "run"
+                      },
+                      "confirm": "Set aside the main checkout's uncommitted changes to flai/cmd/accept.go in a stash named for this hold? They stay in the stash until you restore them."
+                    }
+                  ]
                 }
               ]
             }
@@ -285,10 +302,11 @@
               "story": "S-0403",
               "outcome": "held_back",
               "at": "2026-10-18T11:00:00Z",
-              "detail": "S-0403's change would overwrite flai/cmd/accept.go, which the main checkout has not committed, so the merge queue holds it back: commit them, or set them aside with git stash push -- flai/cmd/accept.go, and it is batched once they are clean (ADR-0178)"
+              "detail": "S-0403's change would overwrite flai/cmd/accept.go, which the main checkout has not committed, so the merge queue holds it back (ADR-0178). The button Set the changes aside keeps them in a stash named for this hold, after which the queue batches S-0403; committing them does the same. To get them back once the story has landed, restore them from that stash, found by its name, in a shell on the host: no button restores a stash."
             }
           ]
-        }
+        },
+        "writable": true
       }
     },
     {

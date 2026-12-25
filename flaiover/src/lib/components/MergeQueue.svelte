@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import type { Action, RunEnd } from '$lib/actions';
 	import { runningNote, type CloseoutProgress } from '$lib/review';
 
 	/** Why a story in review is not eligible for the merge queue, as flai names it. */
@@ -8,8 +9,10 @@
 		criteria?: number[];
 		threads?: string[];
 		paths?: string[];
-		/** For dirty_main (S-0402): the command that sets the uncommitted files aside. */
+		/** For dirty_main (S-0402): the command that sets the uncommitted files aside, for a reader in a shell. */
 		command?: string;
+		/** The steps the text names, as actions the dashboard draws as buttons (ADR-0402): for dirty_main, Set the changes aside (S-1046). */
+		actions?: Action[];
 		/** For verify_running (I-0384): the close-out job running at the story's head. */
 		job?: CloseoutProgress;
 	};
@@ -181,6 +184,17 @@
 		return undefined;
 	}
 
+	/**
+	 * The stash a passed Set the changes aside put the changes in: main.stash's run record names it in
+	 * its detail, "Set aside in the stash <name>" (S-1046); undefined for any other end.
+	 */
+	export function stashOf(end: RunEnd): string | undefined {
+		if (end.state !== 'passed') return undefined;
+		const prefix = 'Set aside in the stash ';
+		if (!end.detail?.startsWith(prefix)) return undefined;
+		return end.detail.slice(prefix.length) || undefined;
+	}
+
 	/** A failed write's answer as the page shows it: flai's sentence and reasons when it refused, else its error. */
 	export function refusalOf(body: unknown, fallback: string): QueueRefusal {
 		const b = (body ?? {}) as { text?: unknown; reasons?: unknown; error?: unknown };
@@ -206,14 +220,18 @@
 	// batched story is marked with what it comes to in the batch: landed, sent back, to land, or
 	// still enqueued (S-0400). A
 	// story whose change would overwrite the main checkout's uncommitted files is held back until they
-	// are clean, and the panel names it, its files, and the command that frees them (S-0402). While
+	// are clean, and the panel names it and its files (S-0402) with Set the changes aside, which sets
+	// them aside in a stash named for the hold; once it passes, the panel names the stash and has the
+	// page read the queue again, which batches the story (S-1046). While
 	// no batch is under way and the next one waits out merge_queue.coalesce, the panel says when that
 	// window ends and how full the batch is, in place of No batch (S-0552). While the landing's
 	// preflight holds the queue, the panel says since when, each file with its findings, and the
 	// thread to the operator (S-0549).
 	import { resolve } from '$app/paths';
+	import { actionsOf } from '$lib/actions';
 	import { api } from '$lib/api';
 	import { localTime } from '$lib/localtime';
+	import Actions from './Actions.svelte';
 	import HostActionNotice from './HostActionNotice.svelte';
 
 	type Props = {
@@ -223,7 +241,7 @@
 		enabled?: boolean;
 		/** Whether the dashboard can write through flai. */
 		writable?: boolean;
-		/** Called once a hold or a resume is written, so that the page reads the queue again. */
+		/** Called once a hold, a resume, or a Set the changes aside is written, so that the page reads the queue again. */
 		onchanged?: () => void;
 	};
 	let { queue, enabled, writable = false, onchanged }: Props = $props();
@@ -264,15 +282,26 @@
 			};
 		})
 	);
-	// Each story the main checkout's uncommitted files hold back, with the files and the command
-	// that sets them aside; flai computes the reason live, so the row goes once they are clean.
+	// Each story the main checkout's uncommitted files hold back, with the files and the actions that
+	// set them aside; flai computes the reason live, so the row goes once they are clean.
 	const heldBack = $derived(
 		ineligible.flatMap((e) =>
 			(e.reasons ?? [])
 				.filter((r) => r.kind === 'dirty_main')
-				.map((r) => ({ story: e.story, paths: r.paths ?? [], command: r.command }))
+				.map((r) => ({ story: e.story, paths: r.paths ?? [], actions: actionsOf(r.actions) }))
 		)
 	);
+	// The stash each story's changes were set aside in from here, kept once its row has gone.
+	let setAside = $state<{ story: string; stash: string }[]>([]);
+
+	// A held-back story's Set the changes aside passed: the panel names the stash, and the page reads
+	// the queue again, in which the story is no longer held back.
+	function heldBackEnded(story: string, end: RunEnd) {
+		if (end.state !== 'passed') return;
+		const stash = stashOf(end);
+		if (stash) setAside = [...setAside.filter((s) => s.story !== story), { story, stash }];
+		onchanged?.();
+	}
 	// Each story whose close-out runs at its head, not yet verified there: its job and step, in place
 	// of a failure, since it is eligible once the job passes (I-0384).
 	const closingOut = $derived(
@@ -282,19 +311,6 @@
 				.map((r) => ({ story: e.story, text: r.job ? runningNote(r.job) : r.text }))
 		)
 	);
-	let copied = $state<string | null>(null);
-	let copyError = $state<string | null>(null);
-
-	async function copy(story: string, command: string) {
-		copyError = null;
-		try {
-			await navigator.clipboard.writeText(command);
-			copied = story;
-		} catch (e) {
-			copied = null;
-			copyError = `Not copied (${e instanceof Error ? e.message : String(e)}): select the command and copy it.`;
-		}
-	}
 	const failingAt = $derived(batch?.bisect?.commit ? ` at ${batch.bisect.commit.slice(0, 7)}` : '');
 
 	// A bisection step's result in a word and its colour, and, when it failed, where and why.
@@ -508,31 +524,27 @@
 						<li data-story={h.story} data-testid="merge-queue-held-back-row">
 							<span class="font-mono text-ink">{h.story}</span>:
 							<span class="font-mono break-all text-ink">{h.paths.join(', ')}</span>
-							{#if h.command}
-								<span class="mt-0.5 flex flex-wrap items-center gap-1">
-									<code
-										class="rounded bg-ground px-1 break-all text-ink"
-										data-testid="merge-queue-held-back-command">{h.command}</code
-									>
-									<button
-										type="button"
-										class="rounded border border-line px-2 py-0.5 text-ink"
-										title="Copy the command"
-										data-testid="merge-queue-held-back-copy"
-										onclick={() => copy(h.story, h.command!)}
-										>{copied === h.story ? 'Copied' : 'Copy'}</button
-									>
-								</span>
+							{#if writable && h.actions.length}
+								<div class="mt-0.5" data-testid="merge-queue-held-back-actions">
+									<Actions actions={h.actions} onEnded={(_, end) => heldBackEnded(h.story, end)} />
+								</div>
 							{/if}
 						</li>
 					{/each}
 				</ul>
-				{#if copyError}
-					<p class="mt-1 text-danger" role="alert" data-testid="merge-queue-held-back-copy-error">
-						{copyError}
-					</p>
-				{/if}
 			</div>
+		{/if}
+		{#if setAside.length}
+			<ul class="mt-1 space-y-0.5" data-testid="merge-queue-set-aside">
+				{#each setAside as s (s.story)}
+					<li data-story={s.story} data-testid="merge-queue-set-aside-row">
+						Set aside: <span class="font-mono text-ink">{s.story}</span>'s changes are in the stash
+						<code class="rounded bg-ground px-1 break-all text-ink">{s.stash}</code>. To get them
+						back once it has landed, restore them from that stash, found by its name, in a shell on
+						the host.
+					</li>
+				{/each}
+			</ul>
 		{/if}
 		{#if closingOut.length}
 			<div class="mt-1" data-testid="merge-queue-closing-out">

@@ -99,6 +99,34 @@ func TestMainStashPushesOnlyThePathsGivenUnderTheHoldsName(t *testing.T) {
 	}
 }
 
+// S-1046 criterion 3: main.stash's run record, which run.status serves and
+// the dashboard's Set the changes aside follows, ends done naming the stash
+// the changes are in, so the button can show where they went.
+func TestMainStashsRunRecordNamesTheStash(t *testing.T) {
+	root := t.TempDir()
+	now := func() time.Time { return stashAt }
+	g := cleanMain(root)
+	host := Host{Requests: inMemory()}
+	m := methodsFrom(map[string]spec{
+		methodMainStash: mainStashSpec(now, func(context.Context) execx.Runner { return g }),
+		"run.status": {reads: true, build: func(_ channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+			_, e := runStatusOf(raw)
+			return nil, "", e
+		}, do: runStatus},
+	}, nil, now, host)
+	p := channel.Project{Root: root}
+	if _, e := m[methodMainStash](context.Background(), p, json.RawMessage(stashParams)); e != nil {
+		t.Fatal(e)
+	}
+	a, e := runStatusAsk(t, m, p, "req-00000001")
+	if want := "Set aside in the stash flai: dirty_main hold for S-0123 at 2026-12-25T00:20:00Z"; e != nil || a.State != RunEnded || a.Outcome != "done" || a.Detail != want {
+		t.Errorf("run.status of main.stash: %+v %+v, want done with detail %q", a, e, want)
+	}
+	if d := mainStashRan(Written{Data: []byte(`{}`)}); d != "" {
+		t.Errorf("an answer naming no stash gives the detail %q, want none", d)
+	}
+}
+
 // S-1046 criterion 1: a path not among the main checkout's uncommitted
 // changes, a rebase waiting there, and a merge waiting there are each
 // refused, saying why, and nothing is stashed.

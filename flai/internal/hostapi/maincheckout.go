@@ -90,6 +90,7 @@ func mainStashSpec(now func() time.Time, git func(ctx context.Context) execx.Run
 			}
 			return stashMain(git(ctx), p.Root, in, now())
 		},
+		ran: mainStashRan,
 	}
 }
 
@@ -193,4 +194,19 @@ func isOrAre(n int) string {
 		return "is"
 	}
 	return "are"
+}
+
+// mainStashRan is main.stash's run detail once it answered res: the stash
+// the changes are in, by its name, which the dashboard's Set the changes
+// aside shows once its run passes; empty when res is not its answer.
+func mainStashRan(res any) string {
+	w, ok := res.(Written)
+	if !ok {
+		return ""
+	}
+	var a MainStash
+	if json.Unmarshal(w.Data, &a) != nil || a.Stash == "" {
+		return ""
+	}
+	return "Set aside in the stash " + a.Stash
 }

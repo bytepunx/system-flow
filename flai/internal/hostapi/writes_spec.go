@@ -99,6 +99,10 @@ type spec struct {
 	// say, when set, is the journal's line for a call that succeeded, made
 	// from what was asked (S-0105: which setting became what).
 	say func(raw json.RawMessage) string
+	// ran, when set, is the run record's detail of a write that journals
+	// nothing and answered res: main.stash names the stash it made (S-1046),
+	// which the dashboard's button shows once the run passes.
+	ran func(res any) string
 	// detachTimeout, when nonzero, runs the command with its own background
 	// context instead of the request's: a write whose own success can close
 	// the WebSocket connection the request arrived on (dashboard.restart
