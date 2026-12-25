@@ -166,6 +166,8 @@ var good = map[string]struct {
 	// S-1040: the host-wide checks moved into the projects named, or the request's, and removed
 	"settings.checks_move":  {`{"to":["/home/me/git/blog","/home/me/git/shop"],` + rid + `}`, "serve checks move --to=/home/me/git/blog --to=/home/me/git/shop --json", ""},
 	"settings.checks_clear": {`{` + rid + `}`, "serve checks clear --host-wide --json", ""},
+	// S-1044: every story's agent usage measured from flai serve's logs and written
+	"usage.measure": {`{` + rid + `}`, "serve agent usage --all --write --json", ""},
 }
 
 // manifestSave is a save of the strategic agents' settings: a value of every
@@ -421,6 +423,8 @@ var refused = map[string][]string{
 	// S-1040: a root that is not absolute or not one line, roots not a list, and no request ID; clear takes no params
 	"settings.checks_move":  {`{"to":["blog"],` + rid + `}`, `{"to":["/a","./b"],` + rid + `}`, `{"to":["/a\n--help"],` + rid + `}`, `{"to":["/a\u0000"],` + rid + `}`, `{"to":"/home/me/git/blog",` + rid + `}`, `{"to":["/home/me/git/blog"]}`},
 	"settings.checks_clear": {`"--force"`, `["--host-wide"]`, `{}`},
+	// S-1044: usage.measure's params are an object, and it needs a request ID
+	"usage.measure": {`"--force"`, `["--all"]`, `{}`},
 }
 
 type recorder struct {
@@ -449,13 +453,14 @@ func hostFor(name string) Host {
 }
 
 // coveredSpecs are the methods good and refused cover with every call: the
-// specs, the formulas' (S-0984), the template upgrade's (S-1019), and the
-// host-wide checks' (S-1040).
+// specs, the formulas' (S-0984), the template upgrade's (S-1019), the
+// host-wide checks' (S-1040), and the usage measure's (S-1044).
 func coveredSpecs() map[string]spec {
 	out := specs()
 	maps.Copy(out, formulaSpecs())
 	maps.Copy(out, upgradeSpecs(systemGit))
 	maps.Copy(out, checksStateSpecs())
+	maps.Copy(out, usageSpecs())
 	return out
 }
 
@@ -3454,7 +3459,7 @@ func TestVerifyStatusAnswersTheReportsSuitesAtTheHead(t *testing.T) {
 func TestADetachedWriteSurvivesItsOwnConnectionDying(t *testing.T) {
 	p := withDocs(t)
 	calls := map[string]string{}
-	for _, name := range []string{"dashboard.restart", "dashboard.upgrade", "dashboard.stop", "checks.run", "test.run", "verify.run", "host.process", "host.upgrade", "host.autostart", "host.prune", "upgrade.start", "upgrade.finish"} {
+	for _, name := range []string{"dashboard.restart", "dashboard.upgrade", "dashboard.stop", "checks.run", "test.run", "verify.run", "host.process", "host.upgrade", "host.autostart", "host.prune", "upgrade.start", "upgrade.finish", "usage.measure"} {
 		calls[name] = good[name].params
 	}
 	// S-0298: an upgrade to a chosen release is as detached as one to the newest.
@@ -3739,10 +3744,13 @@ func TestTheJournalNamesTheReleaseAnUpgradeAskedFor(t *testing.T) {
 	}
 }
 
-// detachedWrites are the methods whose record outlives flai serve (S-0109).
+// detachedWrites are the methods whose record outlives flai serve (S-0109),
+// the usage measure's among them (S-1044).
 func detachedWrites() []string {
 	var out []string
-	for name, sp := range specs() {
+	table := specs()
+	maps.Copy(table, usageSpecs())
+	for name, sp := range table {
 		if sp.detachTimeout > 0 && !sp.reads {
 			out = append(out, name)
 		}

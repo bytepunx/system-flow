@@ -242,6 +242,9 @@ export const REQUIRED_METHODS = [
 	'agent.commit',
 	// S-0170: the story's agent stopped, with what it started, gated by the agent host action
 	'agent.stop',
+	// S-1044: every story's agent usage measured from flai serve's logs and written, gated by the agent
+	// host action
+	'usage.measure',
 	// S-0142: what a story's agent said and did, read from its log; read-only like agent.status
 	'agent.stream',
 	// S-0198: the open issues, and a story made from one, offered at acceptance
@@ -314,7 +317,8 @@ export const METHOD_RELEASES: readonly { method: string; release: string }[] = [
 	{ method: 'run.status', release: '1.136.0' },
 	{ method: 'settings.checks_move', release: '1.136.3' },
 	{ method: 'settings.checks_clear', release: '1.136.3' },
-	{ method: 'budget.clear', release: '1.136.3' }
+	{ method: 'budget.clear', release: '1.136.3' },
+	{ method: 'usage.measure', release: '1.136.3' }
 ];
 
 /** The release that brings every one of missing, as METHOD_RELEASES says; none when it names none. */

@@ -14,7 +14,7 @@ func writeTables(now func() time.Time, git func(ctx context.Context) execx.Runne
 	return []map[string]spec{
 		specs(), componentSpecs(), klusterSpecs(), imageSpecs(), logSpecs(), formulaSpecs(), budgetSpecs(),
 		assistantSpecs(now), queueSpecs(now, git), upgradeSpecs(git),
-		checksStateSpecs(),
+		checksStateSpecs(), usageSpecs(),
 	}
 }
 

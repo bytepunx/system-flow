@@ -134,6 +134,7 @@ var hostAPIWrites = []string{
 	"upgrade.finish",           // commits and merges the template upgrade on main
 	"upgrade.start",            // opens a template upgrade session: a branch, a worktree, a commit
 	"upgrade.status",           // reads, but lists the template's tags with git, running programs (D-0538), and may save the session
+	"usage.measure",            // writes the usage of every story's items and epics from flai serve's logs
 	"verify.run",               // run tiers; verify records its verdict and may commit
 }
 
