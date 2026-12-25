@@ -3,11 +3,11 @@ id: I-0539
 title: flaiover's write tests tear the main checkout's .flai-cache/serve/requests.json through its shared temp file
 class: defect
 status: open
-count: 3
-cost: 17m
+count: 4
+cost: 15m
 first_reported: 2026-12-24T18:26:20Z
-last_reported: 2026-12-25T00:55:40Z
-updated: 2026-12-25T00:55:40Z
+last_reported: 2026-12-25T07:22:32Z
+updated: 2026-12-25T07:22:32Z
 ---
 
 # I-0539 flaiover's write tests tear the main checkout's .flai-cache/serve/requests.json through its shared temp file
@@ -28,5 +28,9 @@ S-1042's close-out (job S-1042-20261225T003854Z, head b090eba) stopped at the fl
 ### 2026-12-25T00:55:40Z
 Story: S-1042.
 Reproduced: S-1042's second close-out stopped the same way (25 failed). flai test run on writes.test.ts, save.test.ts, and designer.test.ts together then tore the main checkout's requests.json itself: 7 bytes ('\n  }\n}\n') after a valid 20-record object, with every flai write in the run refused with 'the run could not be recorded before acting'. The file was valid again after each close-out, presumably because flai serve rewrites it from memory, so the tear shows only inside the run. Backed up to the worktree's bin/S-1042/ and cut to its valid prefix.
+
+### 2026-12-25T07:22:32Z
+Story: S-1042.
+S-1042's close-out at ece46e3 (job S-1042-20261225T071709Z) stopped at the flaiover tier on a single test, routes/api/docs/file/save.test.ts:106 (500 in place of 422), one of the three write-test files. requests.json read as valid afterwards. The close-out at ad747eb an hour earlier passed the same tests.
 
 ## Remediation
