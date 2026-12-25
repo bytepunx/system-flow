@@ -3,13 +3,16 @@ package serve
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
@@ -61,6 +64,26 @@ func (p *verifyPass) containerAgentOf(repo *workitem.Repo, story string) *contai
 		return nil
 	}
 	return &containerAgent{agent: a, cfg: on}
+}
+
+// storyContainer names the container of story that runs, its agent's, or ""
+// when none does. A job of the story is answered before a request asks it,
+// and runs alone, so the agent's run is the only one left to ask.
+func (p *verifyPass) storyContainer(story string) string {
+	if p.o.Dir == "" {
+		return ""
+	}
+	if p.o.Dir.AgentStates()[p.e.Root].Stories[story].running() {
+		return "its agent's"
+	}
+	return ""
+}
+
+// repairGitPointers puts story's git pointers in worktree right
+// (putGitPointersRight) and answers what it wrote, refusing while a container
+// of the story runs (storyContainer).
+func (p *verifyPass) repairGitPointers(story, worktree string) ([]gitPointerFix, error) {
+	return putGitPointersRight(p.e.Root, story, worktree, p.storyContainer(story))
 }
 
 // containerCloseOut is one close-out job of a container story.
@@ -123,7 +146,8 @@ func movedWhy(story, last string) string {
 	return why + " and sends back " + strings.TrimSuffix(inner, ")")
 }
 
-// run is the job's body: the verify in the container, the commit, the sync
+// run is the job's body: the story's git pointers put right
+// (repairGitPointers), the verify in the container, the commit, the sync
 // check, and, when the verify or the sync check stops at sync, the commit,
 // flai stream sync, and the next round, each
 // written to out, which ends with one line naming the story, the outcome,
@@ -151,6 +175,17 @@ func (c *containerCloseOut) run(ctx context.Context, out io.Writer) (int, error)
 		}
 		return code, nil
 	}
+	// The container may have pointed the worktree's git elsewhere since the
+	// last job: put it right before the first step, saying what it named.
+	step = "the git pointers"
+	fixes, err := p.repairGitPointers(story, c.worktree)
+	for _, f := range fixes {
+		fmt.Fprintf(out, "close-out: %s\n", f)
+	}
+	if err != nil {
+		return end(-1, err)
+	}
+	step = "the container check"
 	host, image, err := c.image(ctx, out)
 	if err == nil && image == "" {
 		err = fmt.Errorf("the container harness has no image for the inner harness %s of %s's agent: name one with flai serve agent harness container --image %s=<image>", innerOf(c.agent.agent), story, innerOf(c.agent.agent))
@@ -336,16 +371,110 @@ func storyGitDir(root, story, worktree string) []string {
 	return []string{"GIT_DIR=" + filepath.Join(root, ".git", "worktrees", story), "GIT_COMMON_DIR=" + filepath.Join(root, ".git"), "GIT_WORK_TREE=" + worktree}
 }
 
+// gitPointerFix is one git pointer of a container story that
+// putGitPointersRight wrote: the file, what it was before, and what flai serve
+// wrote there, without its newline.
+type gitPointerFix struct {
+	File  string
+	Was   string // as a log line says it: named "…", a link to "…", missing
+	Wrote string
+}
+
+// String is the fix as a log line says it: the file, what it was, and what
+// flai serve wrote.
+func (f gitPointerFix) String() string {
+	return fmt.Sprintf("%s %s; flai serve wrote %q", f.File, f.Was, f.Wrote)
+}
+
+// putGitPointersRight writes story's git pointers, the worktree's .git file
+// and the registration's gitdir and commondir in the main checkout at root,
+// in git's own forms from the paths flai serve knows (storyGitDir), each only
+// when it does not name what it should as gitPointers resolves it, and
+// answers what it wrote, nothing when all were right (S-1057). It runs no
+// git, and writes each through a file renamed over it, so a link the
+// container left there is replaced, never followed. busy names the container
+// of story that runs, "" when none does: while one runs it writes nothing and
+// refuses, as that container can write the pointers again. It writes nothing
+// and refuses when the registration is not a folder of the main checkout's
+// own, which it cannot make again.
+func putGitPointersRight(root, story, worktree, busy string) ([]gitPointerFix, error) {
+	reg := filepath.Join(root, ".git", "worktrees", story)
+	if info, err := os.Lstat(reg); err != nil || !info.IsDir() {
+		return nil, fmt.Errorf("%s's registration %s in the main checkout is missing or is not a folder, so flai serve cannot put its git pointers right: it writes the pointers alone and cannot make the registration again", story, reg)
+	}
+	common := filepath.Join(root, ".git")
+	dotGit := filepath.Join(worktree, ".git")
+	pointers := []struct {
+		file, wrote string
+		right       func(data string) bool
+	}{
+		{dotGit, "gitdir: " + reg, func(data string) bool {
+			line, _, _ := strings.Cut(data, "\n")
+			gitdir, ok := strings.CutPrefix(strings.TrimSpace(line), "gitdir:")
+			return ok && samePath(resolvedFrom(worktree, strings.TrimSpace(gitdir)), reg)
+		}},
+		{filepath.Join(reg, "gitdir"), dotGit, func(data string) bool {
+			named := resolvedFrom(reg, strings.TrimSpace(data))
+			return filepath.Base(named) == ".git" && samePath(filepath.Dir(named), worktree)
+		}},
+		{filepath.Join(reg, "commondir"), "../..", func(data string) bool {
+			return samePath(resolvedFrom(reg, strings.TrimSpace(data)), common)
+		}},
+	}
+	var fixes []gitPointerFix
+	for _, ptr := range pointers {
+		if was, ok := pointerWas(ptr.file, ptr.right); !ok {
+			fixes = append(fixes, gitPointerFix{File: ptr.file, Was: was, Wrote: ptr.wrote})
+		}
+	}
+	if len(fixes) == 0 {
+		return nil, nil
+	}
+	if busy != "" {
+		return nil, fmt.Errorf("%s %s, and a container of %s is running, %s, so flai serve cannot put its git pointers right while that container can write them: ask again once it has stopped", fixes[0].File, fixes[0].Was, story, busy)
+	}
+	for i, f := range fixes {
+		if err := atomicfile.WriteFile(f.File, []byte(f.Wrote+"\n"), 0o644); err != nil {
+			return fixes[:i], fmt.Errorf("flai serve could not write %s, one of %s's git pointers (%w), so the host runs no git there: ask again once the file can be written", f.File, story, err)
+		}
+	}
+	return fixes, nil
+}
+
+// pointerWas is what the git pointer file is, as a log line says it, and
+// whether right says its content names what it should; a link, a folder, or
+// a file that is missing or cannot be read is never right.
+func pointerWas(file string, right func(data string) bool) (string, bool) {
+	info, err := os.Lstat(file)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return "was missing", false
+	case err != nil:
+		return fmt.Sprintf("could not be read (%v)", err), false
+	case info.Mode()&fs.ModeSymlink != 0:
+		target, _ := os.Readlink(file)
+		return fmt.Sprintf("was a link to %q", target), false
+	case !info.Mode().IsRegular():
+		return "was not a file", false
+	}
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return fmt.Sprintf("could not be read (%v)", err), false
+	}
+	return fmt.Sprintf("named %q", strings.TrimSpace(string(data))), right(string(data))
+}
+
 // gitPointers refuses when the worktree's .git file no longer names story's
 // registration in the main checkout at root, or the registration's commondir
 // no longer names the main checkout's .git: a git on the host would then read
 // a repository, its configuration and hooks among them, that the container
-// chose.
+// chose. putGitPointersRight put them right before the job's first step, so
+// only the story's container can have changed them since, during the job.
 func gitPointers(root, story, worktree string) error {
 	reg := filepath.Join(root, ".git", "worktrees", story)
 	common := filepath.Join(root, ".git")
 	refuse := func(what string) error {
-		return fmt.Errorf("%s, and only %s's container could have changed it, so the host runs no git there: run git worktree repair %s in the main checkout %s, look at what the container wrote, and ask again", what, story, worktree, root)
+		return fmt.Errorf("%s, and only %s's container could have changed it during the job, so the host runs no git there: the next close-out or rebase and resolve of %s puts it right", what, story, story)
 	}
 	dotGit := filepath.Join(worktree, ".git")
 	data, err := os.ReadFile(dotGit)

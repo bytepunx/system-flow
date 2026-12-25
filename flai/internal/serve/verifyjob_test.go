@@ -887,6 +887,9 @@ func newContainerLab(t *testing.T, has bool) (*verifyLab, *fakeCloseOut) {
 	if err := os.WriteFile(filepath.Join(reg, "commondir"), []byte("../..\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(reg, "gitdir"), []byte(filepath.Join(lab.worktree, ".git")+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	lab.write(".git", "gitdir: "+reg+"\n")
 	fake := &fakeCloseOut{}
 	lab.pass.run = fake.run
@@ -1503,12 +1506,208 @@ func TestAHostHarnessStorysCloseOutStillRunsTheScript(t *testing.T) {
 	}
 }
 
-// ADR-0274 §3: the container can write the worktree's .git file and the
-// registration's commondir; a host step refuses to run git through either
-// once it no longer names the main checkout's, rather than read a repository
-// the container chose, and the request is refused before the record is
-// asked.
-func TestAContainerStorysCloseOutRefusesGitFilesTheContainerRedirected(t *testing.T) {
+// readText is the content of the file at path.
+func readText(t *testing.T, path string) string {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+// writeText writes content to the file at path, making its folder.
+func writeText(t *testing.T, path, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// gitPointerFiles is a main checkout with story S-0001's registration and
+// worktree, their git pointers as git worktree add leaves them.
+type gitPointerFiles struct {
+	root, story, worktree, reg string
+	dotGit, gitdir, commondir  string
+}
+
+// newGitPointerFiles makes the main checkout and the story's pointers.
+func newGitPointerFiles(t *testing.T) gitPointerFiles {
+	t.Helper()
+	root, story := t.TempDir(), "S-0001"
+	worktree := filepath.Join(root, ".flai-cache", "worktrees", story)
+	reg := filepath.Join(root, ".git", "worktrees", story)
+	f := gitPointerFiles{root: root, story: story, worktree: worktree, reg: reg,
+		dotGit: filepath.Join(worktree, ".git"), gitdir: filepath.Join(reg, "gitdir"), commondir: filepath.Join(reg, "commondir")}
+	writeText(t, f.dotGit, "gitdir: "+reg+"\n")
+	writeText(t, f.gitdir, f.dotGit+"\n")
+	writeText(t, f.commondir, "../..\n")
+	return f
+}
+
+// right fails the test unless each pointer holds git's own form.
+func (f gitPointerFiles) right(t *testing.T) {
+	t.Helper()
+	for path, want := range map[string]string{f.dotGit: "gitdir: " + f.reg + "\n", f.gitdir: f.dotGit + "\n", f.commondir: "../..\n"} {
+		if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() {
+			t.Errorf("%s is not a file: %v %v", path, info, err)
+		}
+		if got := readText(t, path); got != want {
+			t.Errorf("%s holds %q, want %q", path, got, want)
+		}
+	}
+	if err := gitPointers(f.root, f.story, f.worktree); err != nil {
+		t.Errorf("gitPointers after the repair: %v", err)
+	}
+}
+
+// S-1057 criteria 1 and 3: flai serve writes each git pointer that names
+// anything but the main checkout's, in git's own form, says what it named and
+// what it wrote, and replaces a link the container planted rather than
+// writing through it. Before S-1057 the host refused and named git worktree
+// repair.
+func TestPutGitPointersRightWritesEachWrongPointerAndSaysWhatItNamed(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name  string
+		wrong func(t *testing.T, f gitPointerFiles) (file, was, wrote string)
+	}{
+		{"the worktree's .git names another git dir", func(t *testing.T, f gitPointerFiles) (string, string, string) {
+			evil := "gitdir: " + filepath.Join(f.worktree, "evil.git")
+			writeText(t, f.dotGit, evil+"\n")
+			return f.dotGit, fmt.Sprintf("named %q", evil), "gitdir: " + f.reg
+		}},
+		{"the registration's gitdir names another worktree", func(t *testing.T, f gitPointerFiles) (string, string, string) {
+			evil := filepath.Join(f.root, "elsewhere", ".git")
+			writeText(t, f.gitdir, evil+"\n")
+			return f.gitdir, fmt.Sprintf("named %q", evil), f.dotGit
+		}},
+		{"the registration's gitdir is missing", func(t *testing.T, f gitPointerFiles) (string, string, string) {
+			if err := os.Remove(f.gitdir); err != nil {
+				t.Fatal(err)
+			}
+			return f.gitdir, "was missing", f.dotGit
+		}},
+		{"the registration's commondir names another .git", func(t *testing.T, f gitPointerFiles) (string, string, string) {
+			evil := filepath.Join(f.worktree, "evil.git")
+			writeText(t, f.commondir, evil+"\n")
+			return f.commondir, fmt.Sprintf("named %q", evil), "../.."
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			f := newGitPointerFiles(t)
+			file, was, wrote := c.wrong(t, f)
+			fixes, err := putGitPointersRight(f.root, f.story, f.worktree, "")
+			want := []gitPointerFix{{File: file, Was: was, Wrote: wrote}}
+			if err != nil || !reflect.DeepEqual(fixes, want) {
+				t.Fatalf("the repair: %+v %v, want %+v", fixes, err, want)
+			}
+			if line := fixes[0].String(); line != fmt.Sprintf("%s %s; flai serve wrote %q", file, was, wrote) {
+				t.Errorf("the log line: %q", line)
+			}
+			f.right(t)
+			if again, err := putGitPointersRight(f.root, f.story, f.worktree, ""); err != nil || len(again) != 0 {
+				t.Errorf("a second repair: %+v %v, want nothing written", again, err)
+			}
+		})
+	}
+	t.Run("the worktree's .git is a link to a file outside", func(t *testing.T) {
+		t.Parallel()
+		f := newGitPointerFiles(t)
+		outside := filepath.Join(t.TempDir(), "outside")
+		writeText(t, outside, "gitdir: "+f.reg+"\n")
+		if err := os.Remove(f.dotGit); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(outside, f.dotGit); err != nil {
+			t.Skipf("links cannot be made here: %v", err)
+		}
+		fixes, err := putGitPointersRight(f.root, f.story, f.worktree, "")
+		want := []gitPointerFix{{File: f.dotGit, Was: fmt.Sprintf("was a link to %q", outside), Wrote: "gitdir: " + f.reg}}
+		if err != nil || !reflect.DeepEqual(fixes, want) {
+			t.Fatalf("the repair: %+v %v, want %+v", fixes, err, want)
+		}
+		f.right(t)
+		if got := readText(t, outside); got != "gitdir: "+f.reg+"\n" {
+			t.Errorf("the repair wrote through the link to %s: %q", outside, got)
+		}
+	})
+}
+
+// S-1057 criteria 1 and 2: pointers that are right are left as they are, and
+// a container that runs refuses nothing while nothing needs writing.
+func TestPutGitPointersRightLeavesRightPointersAlone(t *testing.T) {
+	t.Parallel()
+	f := newGitPointerFiles(t)
+	old := time.Now().Add(-time.Hour).Truncate(time.Second)
+	for _, path := range []string{f.dotGit, f.gitdir, f.commondir} {
+		if err := os.Chtimes(path, old, old); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, busy := range []string{"", "its agent's"} {
+		if fixes, err := putGitPointersRight(f.root, f.story, f.worktree, busy); err != nil || len(fixes) != 0 {
+			t.Errorf("busy %q: %+v %v, want nothing written", busy, fixes, err)
+		}
+	}
+	for _, path := range []string{f.dotGit, f.gitdir, f.commondir} {
+		if info, err := os.Stat(path); err != nil || !info.ModTime().Equal(old) {
+			t.Errorf("%s was written: %v %v", path, info, err)
+		}
+	}
+	f.right(t)
+}
+
+// S-1057: flai serve cannot make a registration again, so one that is
+// missing, or a link the container planted in its place, is refused in plain
+// words, naming no command, and nothing is written.
+func TestPutGitPointersRightRefusesARegistrationThatIsNotAFolder(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name  string
+		wrong func(t *testing.T, f gitPointerFiles)
+	}{
+		{"missing", func(t *testing.T, f gitPointerFiles) {
+			if err := os.RemoveAll(f.reg); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{"a link to a folder elsewhere", func(t *testing.T, f gitPointerFiles) {
+			elsewhere := filepath.Join(t.TempDir(), "reg")
+			if err := os.Rename(f.reg, elsewhere); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(elsewhere, f.reg); err != nil {
+				t.Skipf("links cannot be made here: %v", err)
+			}
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			f := newGitPointerFiles(t)
+			evil := "gitdir: " + filepath.Join(f.worktree, "evil.git") + "\n"
+			writeText(t, f.dotGit, evil)
+			c.wrong(t, f)
+			fixes, err := putGitPointersRight(f.root, f.story, f.worktree, "")
+			if err == nil || len(fixes) != 0 || !strings.Contains(err.Error(), f.reg+" in the main checkout is missing or is not a folder") || strings.Contains(err.Error(), "git worktree") {
+				t.Fatalf("the repair: %+v %v", fixes, err)
+			}
+			if got := readText(t, f.dotGit); got != evil {
+				t.Errorf("the worktree's .git was written: %q", got)
+			}
+		})
+	}
+}
+
+// ADR-0274 §3, S-1057 criterion 1: a request for a container story's
+// close-out whose worktree .git file or registration's commondir the
+// container pointed elsewhere puts them right and goes on to the job, rather
+// than refuse.
+func TestAContainerStorysCloseOutPutsRedirectedGitFilesRight(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
 		name  string
@@ -1516,9 +1715,7 @@ func TestAContainerStorysCloseOutRefusesGitFilesTheContainerRedirected(t *testin
 	}{
 		{"the worktree's .git file", func(lab *verifyLab, evil string) { lab.write(".git", "gitdir: "+evil+"\n") }},
 		{"the registration's commondir", func(lab *verifyLab, evil string) {
-			if err := os.WriteFile(filepath.Join(lab.repo.Root, ".git", "worktrees", lab.story, "commondir"), []byte(evil+"\n"), 0o644); err != nil {
-				t.Fatal(err)
-			}
+			writeText(lab.t, filepath.Join(lab.repo.Root, ".git", "worktrees", lab.story, "commondir"), evil+"\n")
 		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -1532,16 +1729,161 @@ func TestAContainerStorysCloseOutRefusesGitFilesTheContainerRedirected(t *testin
 				t.Fatalf("the files as git worktree add leaves them: %v", err)
 			}
 			c.write(lab, evil)
-			err := gitPointers(lab.repo.Root, lab.story, lab.worktree)
-			if err == nil || !strings.Contains(err.Error(), "git worktree repair "+lab.worktree) {
-				t.Fatalf("the redirected files: %v", err)
-			}
 			lab.start()
-			if a := lab.ask(closeout.Request{Message: "close out"}); !a.Refused() || !strings.Contains(a.Reason, "git worktree repair") {
-				t.Errorf("the request: %+v", a)
+			if a := lab.ask(closeout.Request{Message: "close out"}); a.Refused() {
+				t.Fatalf("the request was refused: %+v", a)
 			}
-			if calls := fake.ran(); len(calls) != 0 {
-				t.Errorf("a redirected story ran %q", argvs(calls))
+			if e := lab.awaitVerified(1); e.To != closeout.VerdictPassed {
+				t.Errorf("the verified event: %+v", e)
+			}
+			if err := gitPointers(lab.repo.Root, lab.story, lab.worktree); err != nil {
+				t.Errorf("the pointers after the request: %v", err)
+			}
+			if calls := fake.ran(); len(calls) == 0 || calls[0].argv[0] != "docker" {
+				t.Errorf("the job's first step: %q", argvs(calls))
+			}
+		})
+	}
+}
+
+// S-1057 criteria 1 and 3: a container story's close-out job puts a pointer
+// the container changed right before its first step, and its log says what
+// the pointer named and what flai serve wrote.
+func TestAContainerCloseOutPutsItsGitPointersRightBeforeItsFirstStep(t *testing.T) {
+	t.Parallel()
+	lab, fake := newContainerLab(t, true)
+	commondir := filepath.Join(lab.pass.e.Root, ".git", "worktrees", lab.story, "commondir")
+	evil := filepath.Join(lab.worktree, "evil.git")
+	writeText(t, commondir, evil+"\n")
+	var first sync.Once
+	var atFirst error
+	fake.answer = func(_ []string, _ io.Writer) int {
+		first.Do(func() { atFirst = gitPointers(lab.pass.e.Root, lab.story, lab.worktree) })
+		return 0
+	}
+	// the lab's repo was opened before its manifest named the container harness
+	repo, err := workitem.Open(lab.repo.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ca := lab.pass.containerAgentOf(repo, lab.story)
+	if ca == nil {
+		t.Fatal("the lab's story should run on the container harness")
+	}
+	c := &containerCloseOut{p: lab.pass, agent: *ca, story: lab.story, worktree: lab.worktree, req: closeout.Request{Story: lab.story, Message: "close out"}, id: "1"}
+	var out strings.Builder
+	if code, err := c.run(context.Background(), &out); code != 0 || err != nil {
+		t.Fatalf("the job: %d %v\n%s", code, err, out.String())
+	}
+	if atFirst != nil {
+		t.Errorf("the pointers at the job's first step: %v", atFirst)
+	}
+	if want := fmt.Sprintf("close-out: %s named %q; flai serve wrote %q\n", commondir, evil, "../.."); !strings.HasPrefix(out.String(), want) {
+		t.Errorf("the job's log does not begin with %q: %q", want, out.String())
+	}
+	if got := readText(t, commondir); got != "../..\n" {
+		t.Errorf("the commondir after the job: %q", got)
+	}
+}
+
+// S-1057 criterion 2: while the story's agent's container runs, flai serve
+// puts no pointer right, as the container can write it again: the request is
+// refused in words that say a container of the story runs and that it can be
+// asked again once it stopped, with no command, and nothing is written.
+func TestACloseOutRefusesToPutGitPointersRightWhileTheAgentsContainerRuns(t *testing.T) {
+	t.Parallel()
+	lab, fake := newContainerLab(t, true)
+	lab.pass.o.Dir = Dir(t.TempDir())
+	agent := exec.Command("sleep", "30")
+	Detach(agent)
+	if err := agent.Start(); err != nil {
+		t.Skipf("no sleep to stand in for the agent: %v", err)
+	}
+	t.Cleanup(func() { _ = agent.Process.Kill(); _ = agent.Wait() })
+	pid := agent.Process.Pid
+	lab.pass.o.Dir.updateAgent(lab.pass.e.Root, func(s *AgentState) {
+		s.put(&AgentRun{Story: lab.story, Agent: "builder-" + lab.story, PID: pid, Start: Started(pid), Started: time.Now().UTC().Format(time.RFC3339)})
+	})
+	if got := lab.pass.storyContainer(lab.story); got != "its agent's" {
+		t.Fatalf("the story's container: %q, want its agent's", got)
+	}
+	evil := "gitdir: " + filepath.Join(lab.worktree, "evil.git") + "\n"
+	lab.write(".git", evil)
+	lab.start()
+	a := lab.ask(closeout.Request{Message: "close out"})
+	for _, want := range []string{"a container of " + lab.story + " is running, its agent's", "cannot put its git pointers right", "ask again once it has stopped"} {
+		if !a.Refused() || !strings.Contains(a.Reason, want) {
+			t.Errorf("the answer lacks %q: %+v", want, a)
+		}
+	}
+	if strings.Contains(a.Reason, "git worktree repair") {
+		t.Errorf("the answer names a command: %q", a.Reason)
+	}
+	if got := readText(t, filepath.Join(lab.worktree, ".git")); got != evil {
+		t.Errorf("the worktree's .git was written while the container ran: %q", got)
+	}
+	if calls := fake.ran(); len(calls) != 0 {
+		t.Errorf("a refused request ran %q", argvs(calls))
+	}
+}
+
+// S-1057 criterion 4: a pointer the container changes during the job, after
+// flai serve put it right, is still refused before the commit and before the
+// sync, in words that name no command and say the next request puts it
+// right, and the host runs no git through it.
+func TestAPointerChangedDuringTheJobIsStillRefused(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, at string
+		last     []string // the start of the last command the job ran
+		answer   func(lab *verifyLab, evil string) func(argv []string, out io.Writer) int
+	}{
+		{"before the commit", "commit", []string{"docker"}, func(lab *verifyLab, evil string) func([]string, io.Writer) int {
+			return func(argv []string, _ io.Writer) int {
+				if argv[0] == "docker" {
+					_ = os.WriteFile(filepath.Join(lab.worktree, ".git"), []byte(evil), 0o644)
+				}
+				return 0
+			}
+		}},
+		{"before the sync", "flai stream sync", []string{"git", "status"}, func(lab *verifyLab, evil string) func([]string, io.Writer) int {
+			return func(argv []string, out io.Writer) int {
+				switch {
+				case argv[0] == "docker":
+					_, _ = fmt.Fprintf(out, "verify: %s stopped at sync (sends back unit)\n", lab.story)
+					return 1
+				case argv[0] == "git" && argv[1] == "status":
+					_ = os.WriteFile(filepath.Join(lab.worktree, ".git"), []byte(evil), 0o644)
+				}
+				return 0
+			}
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			lab, fake := newContainerLab(t, true)
+			evil := "gitdir: " + filepath.Join(lab.worktree, "evil.git") + "\n"
+			fake.answer = c.answer(lab, evil)
+			lab.start()
+			lab.ask(closeout.Request{Message: "close out"})
+			if e := lab.awaitVerified(1); e.To != closeout.VerdictFailed {
+				t.Errorf("the verified event: %+v", e)
+			}
+			said := readText(t, closeout.LogPath(lab.repo.CacheDir(), lab.story))
+			for _, want := range []string{"stopped at " + c.at, "only " + lab.story + "'s container could have changed it during the job", "the next close-out or rebase and resolve of " + lab.story + " puts it right"} {
+				if !strings.Contains(said, want) {
+					t.Errorf("the job's log lacks %q: %q", want, said)
+				}
+			}
+			if strings.Contains(said, "git worktree repair") {
+				t.Errorf("the job's log names a command: %q", said)
+			}
+			calls := fake.ran()
+			if last := calls[len(calls)-1].argv; !slices.Equal(last[:min(len(last), len(c.last))], c.last) {
+				t.Errorf("the host ran a step past the changed pointer, want %q last: %q", c.last, argvs(calls))
+			}
+			if got := readText(t, filepath.Join(lab.worktree, ".git")); got != evil {
+				t.Errorf("the job put the pointer right during the job: %q", got)
 			}
 		})
 	}

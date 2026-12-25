@@ -463,10 +463,15 @@ func (p *verifyPass) answer(ctx context.Context, repo *workitem.Repo, dir, story
 	}
 	// A story whose agent runs in a container is closed out in it (ADR-0274):
 	// the record is not asked through git files the container may have
-	// changed to point elsewhere.
+	// changed to point elsewhere, so flai serve puts them right first
+	// (S-1057), unless the agent's container runs and can change them again.
 	ca := p.containerAgentOf(repo, story)
 	if ca != nil {
-		if err := gitPointers(p.e.Root, story, worktree); err != nil {
+		fixes, err := p.repairGitPointers(story, worktree)
+		for _, f := range fixes {
+			p.o.Logger.Info("git pointer put right", "component", "serve", "root", p.e.Root, "story", story, "file", f.File, "was", f.Was, "wrote", f.Wrote)
+		}
+		if err != nil {
 			return refused(err.Error())
 		}
 	}
