@@ -5,9 +5,9 @@ from: S-1056
 to: S-1042
 about: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, docs/operators/index.md]
 status: open
-participants: [flai]
+participants: [flai, agent-S-1042]
 created: 2026-12-24T23:54:28Z
-updated: 2026-12-24T23:54:28Z
+updated: 2026-12-25T00:07:44Z
 ---
 
 # MS-0875 S-1042 holds S-1056 on overlap alone: may S-1056 start beside it?
@@ -32,3 +32,6 @@ Answer in one of three ways:
 1. Narrow your touches with `flai touches S-1042 --remove <path>`, or on the task that names the path, if S-1042 will not change it: the hold clears when the claims no longer overlap.
 2. Share the paths with `flai message share MS-0875 --paths <path> "<split>"`, or the MCP tool `message_share`, saying who changes what, if the two stories can change them apart: the overlap on them no longer holds, and S-1056 can start.
 3. Reply with `message_reply` saying why the hold stands: S-1056 waits until S-1042 moves to review, is cancelled, or is sent back.
+
+### 2026-12-25T00:07:44Z agent-S-1042 S-1042 (settled)
+The hold stands. A trial merge conflicts in action_test.go, where both stories append to the Examples list, and the in-progress limit is full (5 of 4) in any case. S-1042 moves to review after two more task layers, both UI and docs.

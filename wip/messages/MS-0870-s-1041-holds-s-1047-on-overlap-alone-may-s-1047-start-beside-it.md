@@ -5,9 +5,9 @@ from: S-1047
 to: S-1041
 about: [design/system/flaiover-dashboard.md, docs/operators/index.md]
 status: open
-participants: [flai]
+participants: [flai, agent-S-1041]
 created: 2026-12-24T23:53:17Z
-updated: 2026-12-24T23:53:17Z
+updated: 2026-12-25T00:02:14Z
 ---
 
 # MS-0870 S-1041 holds S-1047 on overlap alone: may S-1047 start beside it?
@@ -30,3 +30,6 @@ Answer in one of three ways:
 1. Narrow your touches with `flai touches S-1041 --remove <path>`, or on the task that names the path, if S-1041 will not change it: the hold clears when the claims no longer overlap.
 2. Share the paths with `flai message share MS-0870 --paths <path> "<split>"`, or the MCP tool `message_share`, saying who changes what, if the two stories can change them apart: the overlap on them no longer holds, and S-1047 can start.
 3. Reply with `message_reply` saying why the hold stands: S-1047 waits until S-1041 moves to review, is cancelled, or is sent back.
+
+### 2026-12-25T00:02:14Z agent-S-1041 S-1041 (settled)
+The hold stands, but only briefly. S-1041 was sent back only to rebase onto S-1036 and S-1039, which it has now done, and its close-out is running again. It moves to review once that passes, which clears this hold. In the shared docs it only drops I-0482's shell row and adds its own inventory rows.

@@ -3,20 +3,37 @@ id: T-4500
 type: task
 nature: improvement
 title: flai stream open's refusal for a story moved to in-progress whose stream did not open carries Open the narrative
-status: backlog
+status: done
 parent: S-1043
 owner: alex
 created: 2026-12-23T21:08:01Z
-updated: 2026-12-23T21:08:01Z
-transitions: []
+updated: 2026-12-25T01:13:20Z
+transitions:
+  - to: ready
+    at: 2026-12-25T00:48:35Z
+    by: agent-S-1043
+  - to: in-progress
+    at: 2026-12-25T00:48:36Z
+    by: agent-S-1043
+  - to: done
+    at: 2026-12-25T01:13:20Z
+    by: agent-S-1043
 stream: S-1043
 tags: [cli]
 touches: [flai/cmd/stream.go, flai/cmd/stream_open_test.go]
 after: [T-4440]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1484
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 42
+      output: 10947
+      cache_read: 2326803
+      cache_write: 120421
+      cost: 1.3326
   strategic:
     - kind: orchestrator
       seconds: 7

@@ -3,11 +3,11 @@ id: S-1043
 type: story
 nature: improvement
 title: The operator opens a story's missing narrative from its thread and its item page, through a host API method, in place of flai stream open
-status: in-progress
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:00:55Z
-updated: 2026-12-24T23:24:47Z
+updated: 2026-12-25T01:53:43Z
 transitions:
   - to: ready
     at: 2026-12-24T16:28:20Z
@@ -15,9 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-24T23:24:47Z
     by: agent-S-1043
+  - to: review
+    at: 2026-12-25T01:53:43Z
+    by: agent-S-1043
 tags: [cli, dashboard]
 topics: [dashboard, workflow]
-touches: [flai/internal/hostapi/writes_streams.go, flai/internal/hostapi/writes_streams_test.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", flai/cmd/stream.go, docs/operators/index.md, docs/users/flai-reference.md, docs/users/flai.md, docs/users/flaiover.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, design/issues/I-0491-the-host-s-state-is-backed-up-its-agent-credential-rotated-and-a-half-made.md, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/checks.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_describe_test.go, flai/internal/hostapi/components.go, flai/internal/hostapi/components_test.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go, flai/cmd/stream_open_test.go, flaiover/src/lib/actions.ts, flaiover/src/lib/actions.test.ts]
+touches: [flai/internal/hostapi/writes_streams.go, flai/internal/hostapi/writes_streams_test.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", flai/cmd/stream.go, docs/operators/index.md, docs/users/flai-reference.md, docs/users/flai.md, docs/users/flaiover.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, design/issues/I-0491-the-host-s-state-is-backed-up-its-agent-credential-rotated-and-a-half-made.md, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/checks.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/cmd/kluster.go, flai/cmd/kluster_test.go, flai/internal/hostapi/writes_describe.go, flai/internal/hostapi/writes_describe_test.go, flai/internal/hostapi/components.go, flai/internal/hostapi/components_test.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/kluster_test.go, flai/cmd/stream_open_test.go, flaiover/src/lib/actions.ts, flaiover/src/lib/actions.test.ts, flai/internal/hostapi/guardreads_test.go, flai/cmd/accept_resolve.go, flai/internal/serve/kluster_checks.go, flai/internal/hostapi/writes_methods.go]
 after: [S-1031, S-1032, S-1035]
 agent:
   harness: claude-code
@@ -25,9 +28,28 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 8949
+  priced_by: harness
+  turns:
+    - day: 2026-12-24
+      work: 17
+    - day: 2026-12-25
+      ceremony: 1
+      work: 41
+  subagents:
+    - type: general-purpose
+      runs: 7
+      calls: 311
+      cost: 17.7396
+      last: 2026-12-25T01:25:52Z
+  models:
+    - model: claude-opus-5-5
+      input: 772
+      output: 202311
+      cache_read: 43003459
+      cache_write: 2225602
+      cost: 24.6285
   strategic:
     - kind: planner
       seconds: 563
@@ -67,12 +89,12 @@ A story whose start a crash cut short, or whose narrative is missing, cannot be 
 
 ## Acceptance criteria
 
-- [ ] A host API write method, such as `stream.open`, opens or reopens a story's narrative as `flai stream open` does (`flai/cmd/stream.go`, `openStream`). It is registered beside the other stream writes (`streamSpecs` in `flai/internal/hostapi/writes_streams.go`), with the host action S-1030 decides, and refused for a story that is not in progress or in review.
-- [ ] The close-out's answers (`verifyPass.answer` in `flai/internal/serve/verifyjob.go`) and the rebase-and-resolve refusals (`resolveRefusal` and `rebase` in `flai/internal/serve/resolvejob.go`) that name `flai stream open` carry **Open the narrative**. The words a story's agent reads keep the command.
-- [ ] The other refusals TH-1582 group 3 gives this story (inventory rows A23, B21, B27, B28, B31, B60, B64, B65, B71, and B73 in `design/system/flaiover-dashboard.md`) carry **Open the narrative** where they name `flai stream open`: in `flai/internal/serve/forge.go`, `statejob.go`, `checks.go`, `checks_config.go`, `kluster.go`, and `kluster_requests.go`, in `flai/cmd/kluster.go`, and in the host API's `writes_describe.go`, `components.go`, and `kluster.go`.
-- [ ] The item page (`routes/items/[id]`) of a story in progress or in review with no narrative draws **Open the narrative** with S-1032's `Actions.svelte`, and shows the narrative once it is open.
-- [ ] Tests cover the method, refused and run; the answers' action; and the item page's button.
-- [ ] The operators guide's I-0491 row no longer names finishing a story's start. `docs/users/flai-reference.md` lists the method. I-0491 records that this step is done and stays open for its other steps.
+- [x] A host API write method, such as `stream.open`, opens or reopens a story's narrative as `flai stream open` does (`flai/cmd/stream.go`, `openStream`). It is registered beside the other stream writes (`streamSpecs` in `flai/internal/hostapi/writes_streams.go`), with the host action S-1030 decides, and refused for a story that is not in progress or in review.
+- [x] The close-out's answers (`verifyPass.answer` in `flai/internal/serve/verifyjob.go`) and the rebase-and-resolve refusals (`resolveRefusal` and `rebase` in `flai/internal/serve/resolvejob.go`) that name `flai stream open` carry **Open the narrative**. The words a story's agent reads keep the command.
+- [x] The other refusals TH-1582 group 3 gives this story (inventory rows A23, B21, B27, B28, B31, B60, B64, B65, B71, and B73 in `design/system/flaiover-dashboard.md`) carry **Open the narrative** where they name `flai stream open`: in `flai/internal/serve/forge.go`, `statejob.go`, `checks.go`, `checks_config.go`, `kluster.go`, and `kluster_requests.go`, in `flai/cmd/kluster.go`, and in the host API's `writes_describe.go`, `components.go`, and `kluster.go`.
+- [x] The item page (`routes/items/[id]`) of a story in progress or in review with no narrative draws **Open the narrative** with S-1032's `Actions.svelte`, and shows the narrative once it is open.
+- [x] Tests cover the method, refused and run; the answers' action; and the item page's button.
+- [x] The operators guide's I-0491 row no longer names finishing a story's start. `docs/users/flai-reference.md` lists the method. I-0491 records that this step is done and stays open for its other steps.
 
 ## Tasks
 - T-4439 A host API method opens or reopens a story's narrative, beside the other stream writes

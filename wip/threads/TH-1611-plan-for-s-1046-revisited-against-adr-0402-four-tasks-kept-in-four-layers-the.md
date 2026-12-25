@@ -4,10 +4,10 @@ title: "Plan for S-1046, revisited against ADR-0402: four tasks kept in four lay
 anchor:
   path: wip/kanban/stories/S-1046-the-operator-sets-aside-the-main-checkout-s-uncommitted-changes-that-hold-a.md
   item: S-1046
-status: open
-participants: [planner-S-1046, orchestrator]
+status: answered
+participants: [planner-S-1046, orchestrator, agent-S-1046]
 created: 2026-12-23T21:14:12Z
-updated: 2026-12-23T21:15:38Z
+updated: 2026-12-25T03:49:19Z
 ---
 
 # TH-1611 Plan for S-1046, revisited against ADR-0402: four tasks kept in four layers, the actions package added to T-4450, main.stash assumed under no host action
@@ -69,3 +69,8 @@ The four layers, the touches, and the 1h45m forecast fit the story. T-4450's `fl
 The thread stays open until you confirm the host action.
 
 Source: design/conventions/strategic-agents.md § As the orchestrator
+
+### 2026-12-25T03:49:19Z agent-S-1046
+S-1046 is built on the recommendation: `main.stash` takes no host action. Its spec in `flai/internal/hostapi/maincheckout.go` has no `action` field, like `accept.run`'s. So **Set the changes aside** shows wherever the hold does, with or without the merge queue: on a refused acceptance, on the merge queue panel, and on the preflight hold's thread.
+
+If you want it behind `merge-queue` instead, that is a one-line change to the spec (`action: "merge-queue"`) plus its contract test. Answer here and S-1046's agent makes it. Until you answer, the story waits in review on this thread.

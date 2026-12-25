@@ -3,20 +3,37 @@ id: T-4442
 type: task
 nature: improvement
 title: The operators guide's I-0491 row drops finishing a story's start, the flai reference lists the method, and I-0491 records it
-status: backlog
+status: done
 parent: S-1043
 owner: alex
 created: 2026-12-23T04:01:12Z
-updated: 2026-12-23T21:10:47Z
-transitions: []
+updated: 2026-12-25T01:35:11Z
+transitions:
+  - to: ready
+    at: 2026-12-25T01:25:34Z
+    by: agent-S-1043
+  - to: in-progress
+    at: 2026-12-25T01:25:34Z
+    by: agent-S-1043
+  - to: done
+    at: 2026-12-25T01:35:11Z
+    by: agent-S-1043
 stream: S-1043
 tags: [docs]
 touches: [docs/operators/index.md, docs/users/flai-reference.md, docs/users/flai.md, docs/users/flaiover.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, flai/cmd/stream.go, design/issues/I-0491-the-host-s-state-is-backed-up-its-agent-credential-rotated-and-a-half-made.md]
 after: [T-4440, T-4441, T-4498, T-4499, T-4500]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 577
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 98
+      output: 25735
+      cache_read: 5470183
+      cache_write: 283104
+      cost: 3.1328
   strategic:
     - kind: orchestrator
       seconds: 12

@@ -3,11 +3,11 @@ id: S-1044
 type: story
 nature: improvement
 title: The operator back-fills agent usage from the charts page, through a host API method, in place of flai serve agent usage --all --write
-status: in-progress
+status: done
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:01:22Z
-updated: 2026-12-24T23:51:54Z
+updated: 2026-12-25T06:02:27Z
 transitions:
   - to: ready
     at: 2026-12-24T22:33:53Z
@@ -15,9 +15,18 @@ transitions:
   - to: in-progress
     at: 2026-12-24T23:51:54Z
     by: agent-S-1044
+  - to: review
+    at: 2026-12-25T00:53:16Z
+    by: agent-S-1044
+  - to: validate
+    at: 2026-12-25T05:59:51Z
+    by: flai
+  - to: done
+    at: 2026-12-25T06:02:27Z
+    by: alex
 tags: [cli, dashboard]
 topics: [dashboard, planning]
-touches: [flai/internal/hostapi/usage.go, flai/internal/hostapi/usage_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, "flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts", flai/cmd/serve_usage.go, docs/users/flai-reference.md, docs/users/flaiover.md, docs/operators/index.md, design/system/flaiover-dashboard.md]
+touches: [flai/internal/hostapi/usage.go, flai/internal/hostapi/usage_test.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, "flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts", flai/cmd/serve_usage.go, docs/users/flai-reference.md, docs/users/flaiover.md, docs/operators/index.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/users/flai.md, flai/cmd/serve_usage_test.go]
 after: [S-1031, S-1032]
 agent:
   harness: claude-code
@@ -25,9 +34,28 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3693
+  priced_by: harness
+  turns:
+    - day: 2026-12-24
+      work: 21
+    - day: 2026-12-25
+      ceremony: 2
+      work: 54
+  subagents:
+    - type: general-purpose
+      runs: 3
+      calls: 94
+      cost: 3.5521
+      last: 2026-12-25T00:24:15Z
+  models:
+    - model: claude-opus-5-5
+      input: 2097
+      output: 75305
+      cache_read: 23799156
+      cache_write: 886704
+      cost: 11.9226
   strategic:
     - kind: planner
       seconds: 137
@@ -67,10 +95,10 @@ When a chart lacks the usage of past stories, the charts page tells the operator
 
 ## Acceptance criteria
 
-- [ ] A host API write method, such as `usage.measure`, back-fills agent usage for every story as `flai serve agent usage --all --write` does (`flai/cmd/serve_usage.go`). It is registered with the host action S-1030 decides, refused while it is off, and runs detached, since it can take minutes.
-- [ ] The charts page (`routes/charts/[kind]`) draws **Measure usage** with S-1032's `Actions.svelte` where it named the command. The button follows the run through the run record, and the chart reloads once it passes.
-- [ ] Tests cover the method, refused and run, and the page's button through to the reload.
-- [ ] `docs/users/flai-reference.md` lists the method, and `docs/users/flaiover.md` the button.
+- [x] A host API write method, such as `usage.measure`, back-fills agent usage for every story as `flai serve agent usage --all --write` does (`flai/cmd/serve_usage.go`). It is registered with the host action S-1030 decides, refused while it is off, and runs detached, since it can take minutes.
+- [x] The charts page (`routes/charts/[kind]`) draws **Measure usage** with S-1032's `Actions.svelte` where it named the command. The button follows the run through the run record, and the chart reloads once it passes.
+- [x] Tests cover the method, refused and run, and the page's button through to the reload.
+- [x] `docs/users/flai-reference.md` lists the method, and `docs/users/flaiover.md` the button.
 
 ## Tasks
 - T-4443 A host API method back-fills agent usage for every story, detached, behind the host action S-1030 names
@@ -107,3 +135,4 @@ Figures:
 
 - Forecast 1h, raised from `flai forecast`'s 34m (size 17: 4 criteria, 13 touches). A detached run followed through the run record, a chart reloaded after it with a test that drives the run to its end, and a reference regenerated from command help are more than the size counts. Delivery moved by the same 26m.
 - Cost of delay: no value. `flai cod` refuses: neither S-1044 nor E-0043 has inputs. TH-1580 asks the operator for `time_lost_per_cycle: 3h` on E-0043; the value is worked out once that is set.
+- 2026-12-25T05:59:51Z: moved to validate: approved by alex at 2026-12-25T05:57:43Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

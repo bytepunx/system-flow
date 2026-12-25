@@ -3,20 +3,37 @@ id: T-4446
 type: task
 nature: improvement
 title: A host API method starts the design system as flai design init does, refused when one exists
-status: backlog
+status: done
 parent: S-1045
 owner: alex
 created: 2026-12-23T04:01:51Z
-updated: 2026-12-23T06:54:11Z
-transitions: []
+updated: 2026-12-25T01:54:02Z
+transitions:
+  - to: ready
+    at: 2026-12-25T01:20:50Z
+    by: agent-S-1045
+  - to: in-progress
+    at: 2026-12-25T01:20:51Z
+    by: agent-S-1045
+  - to: done
+    at: 2026-12-25T01:54:01Z
+    by: agent-S-1045
 stream: S-1045
 tags: [cli]
-touches: [flai/internal/hostapi/design.go, flai/internal/hostapi/design_test.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts]
+touches: [flai/internal/hostapi/design.go, flai/internal/hostapi/design_test.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/guardreads_test.go]
 after: [T-4481]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1990
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 589
+      output: 30781
+      cache_read: 8893924
+      cache_write: 284242
+      cost: 4.1944
   strategic:
     - kind: orchestrator
       seconds: 5

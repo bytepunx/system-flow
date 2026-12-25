@@ -3,20 +3,37 @@ id: T-4450
 type: task
 nature: improvement
 title: The dirty-main hold carries Set the changes aside with its paths, on the lane's thread and in the queue's reasons
-status: backlog
+status: done
 parent: S-1046
 owner: alex
 created: 2026-12-23T04:02:24Z
-updated: 2026-12-23T21:13:46Z
-transitions: []
+updated: 2026-12-25T02:48:46Z
+transitions:
+  - to: ready
+    at: 2026-12-25T02:01:58Z
+    by: agent-S-1046
+  - to: in-progress
+    at: 2026-12-25T02:01:58Z
+    by: agent-S-1046
+  - to: done
+    at: 2026-12-25T02:48:46Z
+    by: agent-S-1046
 stream: S-1046
 tags: [cli]
-touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/serve/lane.go, flai/internal/serve/lane_test.go, flai/internal/serve/lane_land.go, flai/internal/serve/lane_land_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go]
+touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/cmd/queue.go]
 after: [T-4449]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2808
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 631
+      output: 53452
+      cache_read: 13022165
+      cache_write: 462405
+      cost: 6.3782
   strategic:
     - kind: orchestrator
       seconds: 12

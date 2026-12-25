@@ -3,20 +3,37 @@ id: T-4441
 type: task
 nature: improvement
 title: The item page of a story with no narrative draws Open the narrative and shows it once open
-status: backlog
+status: done
 parent: S-1043
 owner: alex
 created: 2026-12-23T04:01:09Z
-updated: 2026-12-23T21:10:42Z
-transitions: []
+updated: 2026-12-25T00:35:29Z
+transitions:
+  - to: ready
+    at: 2026-12-25T00:16:34Z
+    by: agent-S-1043
+  - to: in-progress
+    at: 2026-12-25T00:16:34Z
+    by: agent-S-1043
+  - to: done
+    at: 2026-12-25T00:35:29Z
+    by: agent-S-1043
 stream: S-1043
 tags: [dashboard]
 touches: ["flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", flaiover/src/lib/actions.ts, flaiover/src/lib/actions.test.ts]
 after: [T-4439]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1135
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 108
+      output: 28356
+      cache_read: 6027456
+      cache_write: 311945
+      cost: 3.452
   strategic:
     - kind: orchestrator
       seconds: 7

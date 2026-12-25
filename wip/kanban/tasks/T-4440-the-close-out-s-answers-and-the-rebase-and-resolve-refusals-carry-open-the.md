@@ -3,20 +3,37 @@ id: T-4440
 type: task
 nature: improvement
 title: The close-out's answers and the rebase-and-resolve refusals carry Open the narrative where they name flai stream open
-status: backlog
+status: done
 parent: S-1043
 owner: alex
 created: 2026-12-23T04:01:06Z
-updated: 2026-12-23T06:49:23Z
-transitions: []
+updated: 2026-12-25T00:34:56Z
+transitions:
+  - to: ready
+    at: 2026-12-25T00:16:33Z
+    by: agent-S-1043
+  - to: in-progress
+    at: 2026-12-25T00:16:34Z
+    by: agent-S-1043
+  - to: done
+    at: 2026-12-25T00:34:56Z
+    by: agent-S-1043
 stream: S-1043
 tags: [cli]
-touches: [flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go]
+touches: [flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob_test.go, flai/internal/closeout/closeout.go, flai/internal/closeout/closeout_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/accept_resolve.go]
 after: [T-4439]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1102
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 82
+      output: 21481
+      cache_read: 4565978
+      cache_write: 236308
+      cost: 2.615
   strategic:
     - kind: orchestrator
       seconds: 6

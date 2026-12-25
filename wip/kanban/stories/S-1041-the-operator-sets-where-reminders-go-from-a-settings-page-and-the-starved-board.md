@@ -3,11 +3,11 @@ id: S-1041
 type: story
 nature: improvement
 title: The operator sets where reminders go from a settings page and the starved-board thread, through a host API method, in place of flai serve notify set
-status: in-progress
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T03:59:51Z
-updated: 2026-12-24T23:53:13Z
+updated: 2026-12-25T00:25:44Z
 transitions:
   - to: ready
     at: 2026-12-24T16:28:17Z
@@ -24,6 +24,9 @@ transitions:
   - to: in-progress
     at: 2026-12-24T23:53:13Z
     by: flai
+  - to: review
+    at: 2026-12-25T00:25:44Z
+    by: agent-S-1041
 tags: [cli, dashboard]
 topics: [dashboard, orchestration]
 touches: [flai/internal/hostapi/notify.go, flai/internal/hostapi/notify_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/guardreads_test.go, flai/cmd/serve_view.go, flai/cmd/serve_view_test.go, flai/internal/serve/starved.go, flai/internal/serve/starved_test.go, flai/internal/serve/notify.go, flai/internal/serve/notify_test.go, flai/internal/serve/remind.go, flai/internal/serve/remind_test.go, flai/internal/serve/budget.go, flai/internal/serve/budget_test.go, flaiover/src/lib/components/NotifySettings.svelte, flaiover/src/lib/components/NotifySettings.svelte.test.ts, design/components/flaiover/src/lib/components/NotifySettings.examples.json, flaiover/src/lib/settingspages.ts, flaiover/src/lib/settingspages.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/settings.ts, flaiover/src/lib/settings.test.ts, docs/operators/index.md, docs/operators/settings.md, docs/users/flai-reference.md, docs/users/flaiover.md, docs/users/flai.md, design/issues/I-0482-the-reminder-channel-is-set-only-in-a-shell-with-flai-serve-notify.md, design/issues/summary.md, flai/cmd/serve_notify.go, design/system/workflow.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, flaiover/src/lib/server/agent.ts, flaiover/src/routes/settings/settings.svelte.test.ts]
@@ -35,25 +38,28 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 5635
+  seconds: 7587
   priced_by: harness
   turns:
     - day: 2026-12-24
+      ceremony: 5
+      work: 111
+    - day: 2026-12-25
       ceremony: 2
-      work: 88
+      work: 36
   subagents:
     - type: general-purpose
       runs: 4
       calls: 153
-      cost: 8.6361
+      cost: 7.5313
       last: 2026-12-24T22:46:20Z
   models:
     - model: claude-opus-5-5
-      input: 2251
-      output: 138235
-      cache_read: 29392882
-      cache_write: 1380858
-      cost: 16.9114
+      input: 2381
+      output: 158991
+      cache_read: 40169558
+      cache_write: 1457650
+      cost: 20.0967
   strategic:
     - kind: planner
       seconds: 238

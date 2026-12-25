@@ -3,18 +3,24 @@ id: S-1046
 type: story
 nature: improvement
 title: The operator sets aside the main checkout's uncommitted changes that hold a landing or a publish, from the hold's thread and the merge queue, through a host API method
-status: ready
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:02:12Z
-updated: 2026-12-24T23:54:37Z
+updated: 2026-12-25T03:49:22Z
 transitions:
   - to: ready
     at: 2026-12-24T22:33:57Z
     by: alex
+  - to: in-progress
+    at: 2026-12-25T01:15:42Z
+    by: agent-S-1046
+  - to: review
+    at: 2026-12-25T03:49:22Z
+    by: agent-S-1046
 tags: [cli, dashboard]
 topics: [dashboard, merge-queue, release]
-touches: [flai/internal/hostapi/maincheckout.go, flai/internal/hostapi/maincheckout_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/contract_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/serve/lane.go, flai/internal/serve/lane_test.go, flai/internal/serve/lane_land.go, flai/internal/serve/lane_land_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, design/components/flaiover/src/lib/components/MergeQueue.examples.json, flaiover/src/lib/server/agent.ts, flai/cmd/accept.go, flai/cmd/queue.go, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/system/workflow.md, docs/operators/index.md, docs/users/flai-reference.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0490-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md, design/issues/summary.md]
+touches: [flai/internal/hostapi/maincheckout.go, flai/internal/hostapi/maincheckout_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, design/components/flaiover/src/lib/components/MergeQueue.examples.json, flaiover/src/lib/server/agent.ts, flai/cmd/accept.go, flai/cmd/queue.go, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/system/workflow.md, docs/operators/index.md, docs/users/flai-reference.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0490-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md, design/issues/summary.md, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/writes_spec.go, design/issues/I-0539-flaiover-s-write-tests-tear-the-main-checkout-s-flai-cache-serve-requests-json.md]
 after: [S-1030, S-1031, S-1032]
 agent:
   harness: claude-code
@@ -22,9 +28,26 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 9242
+  priced_by: harness
+  turns:
+    - day: 2026-12-25
+      ceremony: 7
+      work: 110
+  subagents:
+    - type: general-purpose
+      runs: 4
+      calls: 246
+      cost: 13.9888
+      last: 2026-12-25T03:14:47Z
+  models:
+    - model: claude-opus-5-5
+      input: 2499
+      output: 211767
+      cache_read: 51591257
+      cache_write: 1831957
+      cost: 25.2693
   strategic:
     - kind: planner
       seconds: 511
@@ -64,12 +87,12 @@ When uncommitted changes in the main checkout stop the merge queue's landing or 
 
 ## Acceptance criteria
 
-- [ ] A host API write method, such as `main.stash`, stashes only the paths the hold names, under a name that says which hold and when, and returns the stash's name. It refuses when a path it was given is not among the main checkout's uncommitted changes, or when the main checkout is mid-rebase or mid-merge. It is registered with the host action S-1030 decides.
-- [ ] The dirty-main hold (`preview.DirtyMainMessage` in `flai/internal/preview/accept.go`, and the text in `flai/internal/mergequeue/land.go`) carries **Set the changes aside** with its paths, on the lane's hold thread (`flai/internal/serve/lane.go`) and in the merge queue's reasons. The operator's words name no command, and say how to get the changes back.
-- [ ] The merge queue (`MergeQueue.svelte`) draws the action where it shows the hold, and the queue goes on once the run passes.
-- [ ] What S-1030 settles for a remote that has moved is done, or recorded in the operators guide with its reason.
-- [ ] Tests cover the method, refused and run; the hold's action; and the queue's button.
-- [ ] The operators guide's I-0490 row is dropped or narrowed to what stays. `docs/users/flai-reference.md` lists the method. I-0490 is closed, or records what is left.
+- [x] A host API write method, such as `main.stash`, stashes only the paths the hold names, under a name that says which hold and when, and returns the stash's name. It refuses when a path it was given is not among the main checkout's uncommitted changes, or when the main checkout is mid-rebase or mid-merge. It is registered with the host action S-1030 decides.
+- [x] The dirty-main hold (`preview.DirtyMainMessage` in `flai/internal/preview/accept.go`, and the text in `flai/internal/mergequeue/land.go`) carries **Set the changes aside** with its paths, on the lane's hold thread (`flai/internal/serve/lane.go`) and in the merge queue's reasons. The operator's words name no command, and say how to get the changes back.
+- [x] The merge queue (`MergeQueue.svelte`) draws the action where it shows the hold, and the queue goes on once the run passes.
+- [x] What S-1030 settles for a remote that has moved is done, or recorded in the operators guide with its reason.
+- [x] Tests cover the method, refused and run; the hold's action; and the queue's button.
+- [x] The operators guide's I-0490 row is dropped or narrowed to what stays. `docs/users/flai-reference.md` lists the method. I-0490 is closed, or records what is left.
 
 ## Tasks
 - T-4449 A host API method stashes only the main checkout paths a hold names, under a name that says which hold

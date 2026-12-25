@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 276
-      output: 16936
-      cache_read: 3601008
-      cache_write: 169173
-      cost: 2.0719
+      input: 214
+      output: 14294
+      cache_read: 3611482
+      cache_write: 131051
+      cost: 1.8068
 ---
 # T-4434 The operators guide drops I-0482's shell row, the guides describe the method and the section, and I-0482 is closed
 

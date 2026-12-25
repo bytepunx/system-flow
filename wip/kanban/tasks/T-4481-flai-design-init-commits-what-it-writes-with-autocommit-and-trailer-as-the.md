@@ -3,19 +3,36 @@ id: T-4481
 type: task
 nature: improvement
 title: flai design init commits what it writes with --autocommit and --trailer, as the dashboard's other writes do
-status: backlog
+status: done
 parent: S-1045
 owner: alex
 created: 2026-12-23T06:54:06Z
-updated: 2026-12-23T06:54:06Z
-transitions: []
+updated: 2026-12-25T01:15:55Z
+transitions:
+  - to: ready
+    at: 2026-12-25T00:55:35Z
+    by: agent-S-1045
+  - to: in-progress
+    at: 2026-12-25T00:55:35Z
+    by: agent-S-1045
+  - to: done
+    at: 2026-12-25T01:15:55Z
+    by: agent-S-1045
 stream: S-1045
 tags: [cli]
-touches: [flai/cmd/design.go, flai/cmd/design_test.go]
+touches: [flai/cmd/design.go, flai/cmd/design_test.go, flai/cmd/subproject.go, docs/users/flai-reference.md, docs/operators/settings.md, docs/users/flai.md]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1220
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 303
+      output: 15811
+      cache_read: 4568405
+      cache_write: 146002
+      cost: 2.1545
   strategic:
     - kind: orchestrator
       seconds: 6

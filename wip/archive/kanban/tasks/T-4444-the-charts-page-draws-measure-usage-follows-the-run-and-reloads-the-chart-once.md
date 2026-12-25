@@ -3,16 +3,37 @@ id: T-4444
 type: task
 nature: improvement
 title: The charts page draws Measure usage, follows the run, and reloads the chart once it passes
-status: backlog
+status: done
 parent: S-1044
 owner: alex
 created: 2026-12-23T04:01:32Z
-updated: 2026-12-23T04:01:32Z
-transitions: []
+updated: 2026-12-25T00:23:14Z
+transitions:
+  - to: ready
+    at: 2026-12-25T00:18:19Z
+    by: agent-S-1044
+  - to: in-progress
+    at: 2026-12-25T00:18:20Z
+    by: agent-S-1044
+  - to: done
+    at: 2026-12-25T00:23:14Z
+    by: agent-S-1044
 stream: S-1044
 tags: [dashboard]
 touches: ["flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts"]
 after: [T-4443]
+usage:
+  source: log
+  seconds: 294
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 306
+      output: 10997
+      cache_read: 3475588
+      cache_write: 129493
+      cost: 1.7412
 ---
 # T-4444 The charts page draws Measure usage, follows the run, and reloads the chart once it passes
 

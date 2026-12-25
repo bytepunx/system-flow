@@ -3,20 +3,37 @@ id: T-4448
 type: task
 nature: improvement
 title: The flai reference lists the design init method and the dashboard guide its button
-status: backlog
+status: done
 parent: S-1045
 owner: alex
 created: 2026-12-23T04:01:57Z
-updated: 2026-12-23T06:54:13Z
-transitions: []
+updated: 2026-12-25T02:01:35Z
+transitions:
+  - to: ready
+    at: 2026-12-25T01:58:56Z
+    by: agent-S-1045
+  - to: in-progress
+    at: 2026-12-25T01:58:57Z
+    by: agent-S-1045
+  - to: done
+    at: 2026-12-25T02:01:35Z
+    by: agent-S-1045
 stream: S-1045
 tags: [docs]
-touches: [docs/users/flai-reference.md, docs/users/flaiover.md, docs/users/flai.md, docs/operators/settings.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md]
+touches: [docs/users/flai-reference.md, docs/users/flaiover.md, docs/users/flai.md, docs/operators/settings.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/operators/index.md]
 after: [T-4447]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 158
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 248
+      output: 12974
+      cache_read: 3748857
+      cache_write: 119810
+      cost: 1.768
   strategic:
     - kind: orchestrator
       seconds: 5

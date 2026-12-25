@@ -3,11 +3,11 @@ id: S-1042
 type: story
 nature: improvement
 title: The operator pushes a story's branch to the forge from its thread and its review page, through a host API method, in place of flai forge push
-status: in-progress
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:00:26Z
-updated: 2026-12-24T23:47:05Z
+updated: 2026-12-25T01:15:35Z
 transitions:
   - to: ready
     at: 2026-12-24T16:28:18Z
@@ -15,9 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-24T23:14:22Z
     by: agent-S-1042
+  - to: review
+    at: 2026-12-25T01:15:35Z
+    by: agent-S-1042
 tags: [cli, dashboard]
 topics: [dashboard, acceptance]
-touches: [flai/internal/hostapi/forge_push.go, flai/internal/hostapi/forge_push_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flaiover/src/lib/components/ForgeStatus.svelte, flaiover/src/lib/components/ForgeStatus.svelte.test.ts, docs/users/flai-reference.md, docs/users/flaiover.md, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, design/components/flaiover/src/lib/components/ForgeStatus.examples.json, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, "flaiover/src/routes/api/items/[id]/forge/+server.ts", flai/cmd/forge.go, design/system/flaiover-dashboard.md, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/guardreads_test.go, flaiover/src/lib/server/agent.ts]
+touches: [flai/internal/hostapi/forge_push.go, flai/internal/hostapi/forge_push_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flaiover/src/lib/components/ForgeStatus.svelte, flaiover/src/lib/components/ForgeStatus.svelte.test.ts, docs/users/flai-reference.md, docs/users/flaiover.md, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, design/components/flaiover/src/lib/components/ForgeStatus.examples.json, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, "flaiover/src/routes/api/items/[id]/forge/+server.ts", flai/cmd/forge.go, design/system/flaiover-dashboard.md, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/guardreads_test.go, flaiover/src/lib/server/agent.ts, design/system/flai-cli.md, docs/operators/index.md, design/issues/I-0539-flaiover-s-write-tests-tear-the-main-checkout-s-flai-cache-serve-requests-json.md, design/issues/summary.md]
 after: [S-1031, S-1032]
 agent:
   harness: claude-code
@@ -26,26 +29,29 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1964
-  estimated: true
-  priced_by: estimate
+  seconds: 7283
+  priced_by: harness
   turns:
     - day: 2026-12-24
       ceremony: 1
-      work: 39
+      work: 42
+    - day: 2026-12-25
+      ceremony: 1
+      test_runs: 1
+      work: 73
   subagents:
     - type: general-purpose
-      runs: 1
-      calls: 37
-      cost: 1.568
-      last: 2026-12-24T23:18:29Z
+      runs: 5
+      calls: 131
+      cost: 4.8068
+      last: 2026-12-25T00:28:45Z
   models:
     - model: claude-opus-5-5
-      input: 160
-      output: 1001
-      cache_read: 13691017
-      cache_write: 573930
-      cost: 5.8716
+      input: 7203
+      output: 131192
+      cache_read: 32357065
+      cache_write: 1256698
+      cost: 17.0144
   strategic:
     - kind: planner
       seconds: 329
@@ -85,11 +91,11 @@ Under pull-request acceptance, when a story's branch must be pushed to the forge
 
 ## Acceptance criteria
 
-- [ ] A host API write method, such as `forge.push`, pushes a story's branch as `flai forge push` does (`flai/cmd/forge.go`, `serve.PushStory`). It is registered with the `forge` host action, or the one S-1030 decides, and refused while it is off or the project does not use pull-request acceptance.
-- [ ] The forge threads (`flai/internal/serve/forge.go`, about lines 223 and 286) carry **Push to the forge** for their story. The operator's words name no command.
-- [ ] The review page's forge status (`ForgeStatus.svelte`) draws **Push to the forge** with S-1032's `Actions.svelte` where a push is due, and follows the pull request's status after it.
-- [ ] Tests cover the method, refused and run; the thread's action; and the button.
-- [ ] `docs/users/flai-reference.md` lists the method, and `docs/users/flaiover.md` the button.
+- [x] A host API write method, such as `forge.push`, pushes a story's branch as `flai forge push` does (`flai/cmd/forge.go`, `serve.PushStory`). It is registered with the `forge` host action, or the one S-1030 decides, and refused while it is off or the project does not use pull-request acceptance.
+- [x] The forge threads (`flai/internal/serve/forge.go`, about lines 223 and 286) carry **Push to the forge** for their story. The operator's words name no command.
+- [x] The review page's forge status (`ForgeStatus.svelte`) draws **Push to the forge** with S-1032's `Actions.svelte` where a push is due, and follows the pull request's status after it.
+- [x] Tests cover the method, refused and run; the thread's action; and the button.
+- [x] `docs/users/flai-reference.md` lists the method, and `docs/users/flaiover.md` the button.
 
 ## Tasks
 - T-4435 A host API method pushes a story's branch to the forge, behind the forge host action

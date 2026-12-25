@@ -3,19 +3,36 @@ id: T-4449
 type: task
 nature: improvement
 title: A host API method stashes only the main checkout paths a hold names, under a name that says which hold
-status: backlog
+status: done
 parent: S-1046
 owner: alex
 created: 2026-12-23T04:02:19Z
-updated: 2026-12-23T21:13:51Z
-transitions: []
+updated: 2026-12-25T02:01:37Z
+transitions:
+  - to: ready
+    at: 2026-12-25T01:17:11Z
+    by: agent-S-1046
+  - to: in-progress
+    at: 2026-12-25T01:17:11Z
+    by: agent-S-1046
+  - to: done
+    at: 2026-12-25T02:01:37Z
+    by: agent-S-1046
 stream: S-1046
 tags: [cli]
-touches: [flai/internal/hostapi/maincheckout.go, flai/internal/hostapi/maincheckout_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/contract_test.go]
+touches: [flai/internal/hostapi/maincheckout.go, flai/internal/hostapi/maincheckout_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/guardreads_test.go]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2666
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 351
+      output: 29775
+      cache_read: 7253955
+      cache_write: 257581
+      cost: 3.553
   strategic:
     - kind: orchestrator
       seconds: 6

@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 564
-      output: 34636
-      cache_read: 7364718
-      cache_write: 345990
-      cost: 4.2374
+      input: 438
+      output: 29234
+      cache_read: 7386138
+      cache_write: 268024
+      cost: 3.6953
 ---
 # T-4431 A host API method sets the reminder channel and a read returns it, behind the host action S-1030 names
 

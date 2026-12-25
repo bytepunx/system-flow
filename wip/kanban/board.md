@@ -1,6 +1,6 @@
 ---
 title: Board
-updated: 2026-12-24
+updated: 2026-12-25
 status: active
 wip_limits:
   ready: 10
@@ -9,8 +9,6 @@ wip_limits:
   validate: 1
 order:
   - S-0241
-  - S-1045
-  - S-1046
   - S-1047
   - S-1056
   - S-1057

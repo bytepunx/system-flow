@@ -3,11 +3,11 @@ id: T-4480
 type: task
 nature: improvement
 title: forge.status answers the story's push state beside its pull request, so the dashboard can tell when a push is due
-status: in-progress
+status: done
 parent: S-1042
 owner: alex
 created: 2026-12-23T06:41:33Z
-updated: 2026-12-24T23:47:37Z
+updated: 2026-12-25T00:04:48Z
 transitions:
   - to: ready
     at: 2026-12-24T23:47:37Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-24T23:47:37Z
     by: agent-S-1042
+  - to: done
+    at: 2026-12-25T00:04:48Z
+    by: agent-S-1042
 stream: S-1042
 tags: [cli]
 touches: [flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go]
 after: [T-4435]
+usage:
+  source: log
+  seconds: 1031
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 289
+      output: 5270
+      cache_read: 1299718
+      cache_write: 50479
+      cost: 0.6834
 ---
 # T-4480 forge.status answers the story's push state beside its pull request, so the dashboard can tell when a push is due
 

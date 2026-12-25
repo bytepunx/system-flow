@@ -3,20 +3,37 @@ id: T-4452
 type: task
 nature: improvement
 title: The operators guide's I-0490 row is dropped or narrowed, the flai reference lists the method, and I-0490 is closed or updated
-status: backlog
+status: done
 parent: S-1046
 owner: alex
 created: 2026-12-23T04:02:31Z
-updated: 2026-12-23T06:58:06Z
-transitions: []
+updated: 2026-12-25T03:30:22Z
+transitions:
+  - to: ready
+    at: 2026-12-25T03:30:15Z
+    by: agent-S-1046
+  - to: in-progress
+    at: 2026-12-25T03:30:15Z
+    by: agent-S-1046
+  - to: done
+    at: 2026-12-25T03:30:22Z
+    by: agent-S-1046
 stream: S-1046
 tags: [docs]
-touches: [flai/cmd/accept.go, flai/cmd/queue.go, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/system/workflow.md, docs/operators/index.md, docs/users/flai-reference.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0490-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md, design/issues/summary.md]
+touches: [flai/cmd/accept.go, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/system/workflow.md, docs/operators/index.md, docs/users/flai-reference.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0490-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md, design/issues/summary.md, flaiover/src/lib/server/agent.ts, flai/cmd/queue.go]
 after: [T-4450, T-4451]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 7
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 501
+      output: 42440
+      cache_read: 10339414
+      cache_write: 367143
+      cost: 5.0642
   strategic:
     - kind: orchestrator
       seconds: 7

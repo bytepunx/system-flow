@@ -4,10 +4,10 @@ title: "Plan for E-0044: 8 draft stories, 24 tasks, from one link module to ever
 anchor:
   path: wip/kanban/epics/E-0044-every-artifact-id-the-dashboard-shows-is-a-link-to-the-item-it-names.md
   item: E-0044
-status: open
-participants: [planner-E-0044, orchestrator]
+status: answered
+participants: [planner-E-0044, orchestrator, flai serve]
 created: 2026-12-23T05:59:13Z
-updated: 2026-12-23T06:00:40Z
+updated: 2026-12-25T06:00:45Z
 ---
 
 # TH-1584 Plan for E-0044: 8 draft stories, 24 tasks, from one link module to every page
@@ -78,5 +78,10 @@ S-1048 goes first. The other seven can run in any order once it is accepted, exc
 - The epic's Notes say the digest tables already link `D-` IDs, but the explorer found that nothing in `flaiover/src` does. S-1048's sweep checks that, which the epic asks the first story to do.
 
 **Not covered by this answer:** the cost of delay. All eight drafts lack only a value, and that waits on your answer to TH-1583 (my recommendation there: `time_lost_per_cycle: 1h` on E-0044).
+
+Source: design/digest/D-0384-plan-for-e-0029-six-draft-stories-their-order-their-tasks-and-the-assumptions.md
+
+### 2026-12-25T06:00:45Z flai serve
+Confirmed the recommendation of 2026-12-23T06:00:40Z orchestrator after 48h with no answer from the operator (orchestration.permissions.confirm_after).
 
 Source: design/digest/D-0384-plan-for-e-0029-six-draft-stories-their-order-their-tasks-and-the-assumptions.md

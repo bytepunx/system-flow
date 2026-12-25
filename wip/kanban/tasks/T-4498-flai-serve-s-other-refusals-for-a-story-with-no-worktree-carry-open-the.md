@@ -3,16 +3,37 @@ id: T-4498
 type: task
 nature: improvement
 title: "flai serve's other refusals for a story with no worktree carry Open the narrative: the forge push, the lane's rebase, the checks, and the kluster deploys"
-status: backlog
+status: done
 parent: S-1043
 owner: alex
 created: 2026-12-23T21:03:56Z
-updated: 2026-12-23T21:03:56Z
-transitions: []
+updated: 2026-12-25T01:13:06Z
+transitions:
+  - to: ready
+    at: 2026-12-25T00:48:34Z
+    by: agent-S-1043
+  - to: in-progress
+    at: 2026-12-25T00:48:34Z
+    by: agent-S-1043
+  - to: done
+    at: 2026-12-25T01:13:06Z
+    by: agent-S-1043
 stream: S-1043
 tags: [cli]
-touches: [flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/checks.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go]
+touches: [flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/checks.go, flai/internal/serve/checks_config.go, flai/internal/serve/checks_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/serve/kluster_requests.go, flai/internal/serve/kluster_requests_test.go, flai/internal/serve/kluster_checks.go]
 after: [T-4440]
+usage:
+  source: log
+  seconds: 1472
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 154
+      output: 40461
+      cache_read: 8600381
+      cache_write: 445104
+      cost: 4.9255
 ---
 # T-4498 flai serve's other refusals for a story with no worktree carry Open the narrative: the forge push, the lane's rebase, the checks, and the kluster deploys
 

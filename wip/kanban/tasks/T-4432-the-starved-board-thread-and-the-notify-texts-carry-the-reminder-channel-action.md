@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 109
-      output: 6696
-      cache_read: 1423700
-      cache_write: 66884
-      cost: 0.8191
+      input: 85
+      output: 5651
+      cache_read: 1427841
+      cache_write: 51813
+      cost: 0.7143
 ---
 # T-4432 The starved-board thread and the notify texts carry the reminder channel action in place of flai serve notify set
 

@@ -23,16 +23,16 @@ tags: [cli]
 touches: [flai/internal/hostapi/forge_push.go, flai/internal/hostapi/forge_push_test.go, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flaiover/src/lib/server/agent.ts]
 usage:
   source: log
-  seconds: 1732
+  seconds: 1733
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 88
-      output: 522
-      cache_read: 5524030
-      cache_write: 266359
-      cost: 2.3834
+      input: 1271
+      output: 23153
+      cache_read: 5710433
+      cache_write: 221784
+      cost: 3.0027
 ---
 # T-4435 A host API method pushes a story's branch to the forge, behind the forge host action
 

@@ -3,20 +3,37 @@ id: T-4445
 type: task
 nature: improvement
 title: The flai reference lists the usage method and the dashboard guide its button
-status: backlog
+status: done
 parent: S-1044
 owner: alex
 created: 2026-12-23T04:01:35Z
-updated: 2026-12-24T23:53:46Z
-transitions: []
+updated: 2026-12-25T00:32:38Z
+transitions:
+  - to: ready
+    at: 2026-12-25T00:23:51Z
+    by: agent-S-1044
+  - to: in-progress
+    at: 2026-12-25T00:23:51Z
+    by: agent-S-1044
+  - to: done
+    at: 2026-12-25T00:32:38Z
+    by: agent-S-1044
 stream: S-1044
 tags: [docs]
-touches: [docs/users/flai-reference.md, docs/users/flaiover.md, flai/cmd/serve_usage.go, docs/operators/index.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md]
+touches: [docs/users/flai-reference.md, docs/users/flaiover.md, flai/cmd/serve_usage.go, docs/operators/index.md, design/system/flaiover-dashboard.md, design/system/flai-cli.md, flai/cmd/serve_usage_test.go, docs/users/flai.md]
 after: [T-4444]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 527
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 339
+      output: 12189
+      cache_read: 3852082
+      cache_write: 143520
+      cost: 1.9298
   strategic:
     - kind: orchestrator
       seconds: 11

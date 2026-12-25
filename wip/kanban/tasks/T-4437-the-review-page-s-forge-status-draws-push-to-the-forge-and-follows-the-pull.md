@@ -3,16 +3,37 @@ id: T-4437
 type: task
 nature: improvement
 title: The review page's forge status draws Push to the forge and follows the pull request after it
-status: backlog
+status: done
 parent: S-1042
 owner: alex
 created: 2026-12-23T04:00:39Z
-updated: 2026-12-24T23:17:49Z
-transitions: []
+updated: 2026-12-25T00:27:43Z
+transitions:
+  - to: ready
+    at: 2026-12-25T00:23:15Z
+    by: agent-S-1042
+  - to: in-progress
+    at: 2026-12-25T00:23:15Z
+    by: agent-S-1042
+  - to: done
+    at: 2026-12-25T00:27:43Z
+    by: agent-S-1042
 stream: S-1042
 tags: [dashboard]
 touches: [flaiover/src/lib/components/ForgeStatus.svelte, flaiover/src/lib/components/ForgeStatus.svelte.test.ts, design/components/flaiover/src/lib/components/ForgeStatus.examples.json, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, "flaiover/src/routes/api/items/[id]/forge/+server.ts"]
 after: [T-4435, T-4480]
+usage:
+  source: log
+  seconds: 268
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 385
+      output: 7012
+      cache_read: 1729536
+      cache_write: 67172
+      cost: 0.9094
 ---
 # T-4437 The review page's forge status draws Push to the forge and follows the pull request after it
 

@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 451
-      output: 27684
-      cache_read: 5886361
-      cache_write: 276537
-      cost: 3.3868
+      input: 350
+      output: 23366
+      cache_read: 5903481
+      cache_write: 214222
+      cost: 2.9535
 ---
 # T-4433 A settings page section shows where reminders go and sets it through the method
 

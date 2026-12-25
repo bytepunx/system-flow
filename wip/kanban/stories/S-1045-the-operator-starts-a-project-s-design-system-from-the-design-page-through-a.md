@@ -3,18 +3,28 @@ id: S-1045
 type: story
 nature: improvement
 title: The operator starts a project's design system from the design page, through a host API method, in place of flai design init
-status: ready
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:01:45Z
-updated: 2026-12-24T23:52:46Z
+updated: 2026-12-25T03:48:39Z
 transitions:
   - to: ready
     at: 2026-12-24T22:33:55Z
     by: alex
+  - to: in-progress
+    at: 2026-12-25T00:53:26Z
+    by: agent-S-1045
+  - to: review
+    at: 2026-12-25T03:48:39Z
+    by: agent-S-1045
+blocked:
+  - from: 2026-12-25T02:49:54Z
+    until: 2026-12-25T03:30:16Z
+    reason: awaiting the operator on TH-1643
 tags: [cli, dashboard]
 topics: [dashboard, design]
-touches: [flai/internal/hostapi/design.go, flai/internal/hostapi/design_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, docs/users/flai-reference.md, docs/users/flaiover.md, flai/cmd/design.go, flai/cmd/design_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, docs/users/flai.md, docs/operators/settings.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md]
+touches: [flai/internal/hostapi/design.go, flai/internal/hostapi/design_test.go, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, docs/users/flai-reference.md, docs/users/flaiover.md, flai/cmd/design.go, flai/cmd/design_test.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, docs/users/flai.md, docs/operators/settings.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, flai/cmd/subproject.go, design/issues/I-0543-flaiover-s-writes-test-of-the-built-flai-fails-at-random-with-the-run-could-not.md, design/issues/summary.md, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/guardreads_test.go, docs/operators/index.md, design/issues/I-0544-flaiover-s-whole-suite-close-out-fails-at-random-in-save-test-ts-with-500-where.md]
 after: [S-1031, S-1032]
 agent:
   harness: claude-code
@@ -22,9 +32,27 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 8096
+  priced_by: harness
+  turns:
+    - day: 2026-12-25
+      ceremony: 8
+      test_runs: 2
+      work: 137
+  subagents:
+    - type: general-purpose
+      runs: 4
+      calls: 121
+      cost: 4.4974
+      last: 2026-12-25T01:59:12Z
+  models:
+    - model: claude-opus-5-5
+      input: 2309
+      output: 120671
+      cache_read: 34867135
+      cache_write: 1114321
+      cost: 16.4433
   strategic:
     - kind: planner
       seconds: 169
@@ -64,10 +92,10 @@ A project with no design system yet sees, on the design page, "run `flai design 
 
 ## Acceptance criteria
 
-- [ ] A host API write method, such as `design.init`, does what `flai design init` does (`writeNewFiles`, `initStylesheet`, and `starterGuidance` in `flai/cmd/design.go`), committing as the dashboard's other writes do. It is registered beside the design reads in `flai/internal/hostapi/design.go`, with the host action S-1030 decides, and refused when the design system exists already.
-- [ ] The design page (`routes/design`) draws **Start the design system** with S-1032's `Actions.svelte` where it named the command, and shows the design system once the run passes.
-- [ ] Tests cover the method, refused and run, and the page's button.
-- [ ] `docs/users/flai-reference.md` lists the method, and `docs/users/flaiover.md` the button.
+- [x] A host API write method, such as `design.init`, does what `flai design init` does (`writeNewFiles`, `initStylesheet`, and `starterGuidance` in `flai/cmd/design.go`), committing as the dashboard's other writes do. It is registered beside the design reads in `flai/internal/hostapi/design.go`, with the host action S-1030 decides, and refused when the design system exists already.
+- [x] The design page (`routes/design`) draws **Start the design system** with S-1032's `Actions.svelte` where it named the command, and shows the design system once the run passes.
+- [x] Tests cover the method, refused and run, and the page's button.
+- [x] `docs/users/flai-reference.md` lists the method, and `docs/users/flaiover.md` the button.
 
 ## Tasks
 - T-4446 A host API method starts the design system as flai design init does, refused when one exists

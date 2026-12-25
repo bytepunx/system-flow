@@ -2,8 +2,8 @@
 kind: orchestrator
 accrued_cost: 2597.4143
 accrued_seconds: 1642007
-tasks_completed: 6227
-last_run: 2026-12-24T18:04:49Z
+tasks_completed: 6229
+last_run: 2026-12-25T06:00:45Z
 ---
 
 # Orchestrator activity
@@ -43631,6 +43631,22 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 28
 - Cost: 0.0855 USD, estimated
+
+### 2026-12-25T04:15:48Z
+
+- Summary: flai serve confirmed the orchestrator's recommendation of 2026-12-23T04:14:47Z on TH-1581 after 48h with no answer from the operator (orchestration.permissions.confirm_after)
+- Trigger: orchestration.permissions.confirm_after
+- Items: TH-1581, E-0043
+- Seconds: 0
+- Cost: 0.0000 USD
+
+### 2026-12-25T06:00:45Z
+
+- Summary: flai serve confirmed the orchestrator's recommendation of 2026-12-23T06:00:40Z on TH-1584 after 48h with no answer from the operator (orchestration.permissions.confirm_after)
+- Trigger: orchestration.permissions.confirm_after
+- Items: TH-1584, E-0044
+- Seconds: 0
+- Cost: 0.0000 USD
 
 ## Refusals
 

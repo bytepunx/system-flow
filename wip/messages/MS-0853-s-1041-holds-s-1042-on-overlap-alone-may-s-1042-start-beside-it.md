@@ -4,10 +4,10 @@ title: "S-1041 holds S-1042 on overlap alone: may S-1042 start beside it?"
 from: S-1042
 to: S-1041
 about: [flai/internal/hostapi/writes_methods.go, docs/users/flaiover.md, design/system/flaiover-dashboard.md, docs/operators/index.md, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/guardreads_test.go]
-status: open
+status: closed
 participants: [flai, agent-S-1041, agent-S-1042]
 created: 2026-12-24T22:49:04Z
-updated: 2026-12-24T23:47:04Z
+updated: 2026-12-25T00:06:44Z
 ---
 
 # MS-0853 S-1041 holds S-1042 on overlap alone: may S-1042 start beside it?
@@ -54,3 +54,15 @@ The same goes for writes_test.go and agent.ts. S-1041 changed them first and its
 T-4435 of S-1042 changed paths S-1041's claim covers.
 
 T-4435, A host API method pushes a story's branch to the forge, behind the forge host action, committed e15acbe on story/S-1042, `feat: [S-1042] forge.push pushes a story's branch to the forge through the host API, behind the forge host action`, changing `flai/internal/hostapi/guardreads_test.go`, `flaiover/src/lib/server/agent.ts`. It reaches the main branch when S-1042 is accepted; `git show e15acbe` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2026-12-25T00:01:42Z flai S-1041
+story/S-1041 and story/S-1042 conflict when merged.
+
+A trial merge of the two at flai stream sync conflicts in:
+
+- `flaiover/src/lib/server/agent.ts`
+
+Whichever of S-1041 and S-1042 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.
+
+### 2026-12-25T00:06:44Z flai
+Closed: story/S-1041 and story/S-1042 merge cleanly at the sync of S-1042

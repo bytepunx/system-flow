@@ -3,11 +3,11 @@ id: T-4436
 type: task
 nature: improvement
 title: The forge threads carry Push to the forge in place of flai forge push
-status: in-progress
+status: done
 parent: S-1042
 owner: alex
 created: 2026-12-23T04:00:36Z
-updated: 2026-12-24T23:47:37Z
+updated: 2026-12-25T00:06:44Z
 transitions:
   - to: ready
     at: 2026-12-24T23:47:37Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-24T23:47:37Z
     by: agent-S-1042
+  - to: done
+    at: 2026-12-25T00:06:44Z
+    by: agent-S-1042
 stream: S-1042
 tags: [cli]
 touches: [flai/internal/serve/forge.go, flai/internal/serve/forge_test.go]
 after: [T-4435]
+usage:
+  source: log
+  seconds: 1147
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 375
+      output: 6826
+      cache_read: 1683495
+      cache_write: 65384
+      cost: 0.8852
 ---
 # T-4436 The forge threads carry Push to the forge in place of flai forge push
 
