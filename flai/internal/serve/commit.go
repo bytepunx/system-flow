@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -16,7 +17,7 @@ import (
 // finds the worktree uncommitted. It is for a story in a state of the waiting
 // kind, review in the baseline: its agent has ended, and the work it left
 // uncommitted stops the acceptance. It is refused while the agent action is
-// off for the project, when the story is in a state of another kind, while
+// off for the project, carrying the operator's Turn on agent (ADR-0402), when the story is in a state of another kind, while
 // its agent runs or waits for an answer, when it has no worktree or the
 // worktree holds nothing uncommitted, when its agent runs elsewhere (harness
 // none, ADR-0242), and when nothing can start it. The limit of the
@@ -24,7 +25,7 @@ import (
 func Commit(ctx context.Context, o Options, e Entry, story string) (*AgentRun, error) {
 	cfg := o.Agent(e.Root)
 	if !cfg.Enabled {
-		return nil, refused("the agent host action is off for this project: flai serve enable agent")
+		return nil, hostActionOff("the agent host action", hostapi.ActionAgent)
 	}
 	if !StoryID.MatchString(story) {
 		return nil, refused("%q is not a story's ID", story)

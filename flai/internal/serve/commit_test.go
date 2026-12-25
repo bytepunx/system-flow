@@ -62,6 +62,8 @@ func TestAnAgentIsStartedToCommitWhatAStoryInReviewLeftUncommitted(t *testing.T)
 	git.status = "?? docs/left.md"
 	lab.cfg.Enabled = false
 	refusedFor(t, id, "agent host action is off")
+	_, err := commit(id)
+	refusedAgentOffWant(t, "the commit while the agent action is off", err)
 	lab.cfg.Enabled = true
 
 	run, err := commit(id)

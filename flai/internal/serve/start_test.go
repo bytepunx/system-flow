@@ -12,7 +12,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
+	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -215,7 +217,13 @@ func TestAReadyStorysAgentIsStartedOnTheOperatorsWord(t *testing.T) {
 		// in progress: restart is the way
 		busy := lab.ready("Busy")
 		lab.move(busy, workitem.InProgress)
-		refusedFor(t, lab, busy, "flai serve agent restart starts a new agent for one in progress")
+		refusedFor(t, lab, busy, "the operator's **Restart the agent** starts a new agent for one in progress")
+		_, err := start(lab, busy)
+		refusedAgentStepWant(t, "the start of a story in progress", err, "agent.restart", busy, "flai serve agent restart")
+		var carried interface{ Actions() []actions.Action }
+		if _, err := start(lab, backlog); errors.As(err, &carried) {
+			t.Errorf("the start of a story in backlog carries %+v, want no action", carried.Actions())
+		}
 		// running
 		running := lab.ready("Running")
 		lab.l.look(ctx, false)
@@ -241,6 +249,8 @@ func TestAReadyStorysAgentIsStartedOnTheOperatorsWord(t *testing.T) {
 		// the action off
 		lab.cfg.Enabled = false
 		refusedFor(t, lab, other, "agent host action is off")
+		_, err = start(lab, other)
+		refusedAgentOffWant(t, "the start while the agent action is off", err)
 		if r := lab.run(other); r != nil {
 			t.Errorf("a refused start left a run: %+v", r)
 		}
@@ -320,4 +330,46 @@ func TestAStartTheBudgetStateHoldsIsRefusedWithNothingRecorded(t *testing.T) {
 		t.Errorf("a start on the command harness: %+v, %v", run, err)
 	}
 	lab.release(other)
+}
+
+// refusedAgentOffWant checks that err, what refused the agent while the agent host
+// action is off, is a *Refused whose words say so, name no command to type,
+// and name the operator's Turn on agent, which it carries alone (ADR-0402).
+func refusedAgentOffWant(t *testing.T, what string, err error) {
+	t.Helper()
+	var no *Refused
+	if !errors.As(err, &no) {
+		t.Fatalf("%s: %v, want a *Refused", what, err)
+	}
+	if !strings.Contains(no.Why, "the agent host action is off for this project") || !strings.Contains(no.Why, "**Turn on agent**") || strings.Contains(no.Why, "flai serve enable") {
+		t.Errorf("%s says %q, want the action off and Turn on agent named, with no command", what, no.Why)
+	}
+	acts := carriedActs(t, err)
+	turnOnWant(t, what, acts, hostapi.ActionAgent)
+	if len(acts) != 1 {
+		t.Errorf("%s carries %+v, want Turn on agent alone", what, acts)
+	}
+}
+
+// refusedAgentStepWant checks that err, what refused story's agent, is a *Refused
+// that carries the one action method for story, followed through its agent,
+// with its label named in the words, and whose words no longer say gone, the
+// command they named before (ADR-0402).
+func refusedAgentStepWant(t *testing.T, what string, err error, method, story, gone string) {
+	t.Helper()
+	var no *Refused
+	if !errors.As(err, &no) {
+		t.Fatalf("%s: %v, want a *Refused", what, err)
+	}
+	acts := carriedActs(t, err)
+	if len(acts) != 1 {
+		t.Fatalf("%s carries %+v, want %s alone", what, acts, method)
+	}
+	a := acts[0]
+	if a.Method != method || a.Params["id"] != story || len(a.Params) != 1 || a.Follow.Kind != actions.FollowAgent || a.Follow.Story != story {
+		t.Errorf("%s carries %+v, want %s for %s, followed through its agent", what, a, method, story)
+	}
+	if !strings.Contains(no.Why, "**"+a.Label+"**") || strings.Contains(no.Why, gone) {
+		t.Errorf("%s says %q, want **%s** named and no %q", what, no.Why, a.Label, gone)
+	}
 }

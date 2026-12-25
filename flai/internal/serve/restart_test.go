@@ -319,12 +319,46 @@ func TestTheOperatorsRestartAndStartReadTheKindOfTheStorysState(t *testing.T) {
 	}
 	busy := lab.ready("Busy")
 	lab.t3213To(busy, "doing")
-	if _, err := Start(ctx, lab.o, e, busy); !errors.As(err, &no) || !strings.Contains(no.Why, "is in doing; only a story in ready is started; flai serve agent restart starts a new agent for one in progress") {
+	_, err = Start(ctx, lab.o, e, busy)
+	if !errors.As(err, &no) || !strings.Contains(no.Why, "is in doing; only a story in ready is started; the operator's **Restart the agent** starts a new agent for one in progress") {
 		t.Errorf("start in doing: %v, want refused pointing at restart", err)
 	}
+	refusedAgentStepWant(t, "the start of a story in doing", err, "agent.restart", busy, "flai serve agent restart")
 	tested := lab.t3213PutEnded("Tested", "testing", AgentRun{Outcome: OutcomeFailed})
 	run, err := Restart(ctx, lab.o, e, tested)
 	if err != nil || run.Session == "earlier" || run.PID == 0 {
 		t.Fatalf("restart in testing: %+v, %v", run, err)
 	}
+}
+
+// S-1056, ADR-0402: the operator's restart, refused while the agent host
+// action is off, carries Turn on agent, and refused while the story's start
+// waits for the HTTP MCP server or its image job, carries Stop the agent for
+// it; neither names a command to type, and each is still a *Refused.
+func TestARefusedRestartCarriesTheOperatorsStep(t *testing.T) {
+	ctx := context.Background()
+	lab := newAgentLab(t)
+	lab.hold()
+	e := Entry{Key: "t", Name: "t", Root: lab.root}
+	held := func(title string, run AgentRun) string {
+		t.Helper()
+		id := lab.ready(title)
+		lab.move(id, workitem.InProgress)
+		run.Story, run.Agent, run.Started = id, "builder-"+id, time.Now().UTC().Format(time.RFC3339)
+		lab.l.dir.updateAgent(lab.root, func(s *AgentState) { s.put(&run) })
+		return id
+	}
+	mcp := held("Waits for the MCP server", AgentRun{MCPHeld: true})
+	_, err := Restart(ctx, lab.o, e, mcp)
+	refusedAgentStepWant(t, "the restart of a start that waits for the MCP server", err, "agent.stop", mcp, "flai serve agent stop")
+	image := held("Waits for its image", AgentRun{ImageHeld: true, ImageJob: "job-1"})
+	_, err = Restart(ctx, lab.o, e, image)
+	refusedAgentStepWant(t, "the restart of a start that waits for its image job", err, "agent.stop", image, "flai serve agent stop")
+	var no *Refused
+	if errors.As(err, &no) && !strings.Contains(no.Why, "waits for the image job job-1") {
+		t.Errorf("the image-held refusal no longer names its job: %s", no.Why)
+	}
+	lab.cfg.Enabled = false
+	_, err = Restart(ctx, lab.o, e, mcp)
+	refusedAgentOffWant(t, "the restart while the agent action is off", err)
 }

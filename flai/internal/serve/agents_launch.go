@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
@@ -77,6 +78,10 @@ type launcher struct {
 	// holds does not repeat it.
 	holding  map[string]Budget
 	heldSaid string
+	// failedActs are the operator's steps the error of each story's start
+	// that failed named, by ID (ADR-0402 § 2): what StartNow's refusal
+	// carries, since the run it reads back records only the words.
+	failedActs map[string][]actions.Action
 	// git asks git for the trial merge that judges an overlap (ADR-0230),
 	// the system's when nil.
 	git execx.Runner
@@ -941,7 +946,8 @@ func kind(why string) string {
 }
 
 // tried says of a story that has had its agent since it entered ready what
-// became of it, and what starts another.
+// became of it, and what starts another: Retry on its page restarts it
+// (ADR-0402), so its words name no command to type.
 func tried(id string, run *AgentRun) string {
 	what := "started " + run.Started
 	switch {
@@ -952,7 +958,7 @@ func tried(id string, run *AgentRun) string {
 	case run.Outcome != "":
 		what += ", " + run.Outcome
 	}
-	return id + " has had its agent since it entered ready (" + what + "); it gets another when it enters ready again, its agent is changed, or it is restarted (flai serve agent restart)"
+	return id + " has had its agent since it entered ready (" + what + "); it gets another when it enters ready again, its agent is changed, or it is restarted, with Retry on its page"
 }
 
 func ids(stories []readyStory) []string {

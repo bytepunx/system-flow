@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/filelock"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
@@ -77,6 +78,9 @@ func startNow(ctx context.Context, o Options, e Entry, want readyStory) (*AgentR
 		return nil, fmt.Errorf("the run for %s was not recorded in %s", it.ID, o.Dir.agents())
 	}
 	if run.Error != "" {
+		if acts := l.failedActs[it.ID]; len(acts) > 0 {
+			return run, withActions(errors.New(run.Why), acts...)
+		}
 		return run, errors.New(run.Why)
 	}
 	return run, nil
@@ -111,16 +115,17 @@ func heldRefusal(story string, b Budget, now time.Time) error {
 // (S-0243), or a claim holds it (S-0128), it queues one instead
 // and returns the run with Queued set: flai serve starts it when there is
 // room, as it starts a story that enters ready (S-0118). It is refused while
-// the agent action is off for the project, when the story is in another
-// state, while its agent runs, waits for an answer, or its start waits for
-// its image job (S-0751), when one is already
+// the agent action is off for the project, carrying the operator's Turn on
+// agent, when the story is in another state, while its agent runs, waits
+// for an answer, or its start waits for its image job (S-0751) or the HTTP
+// MCP server, carrying Stop the agent (ADR-0402), when one is already
 // queued, when its agent runs elsewhere (harness none, ADR-0242), when
 // nothing can start it, and while the host's budget state holds
 // its provider (S-0534), with nothing queued.
 func Restart(ctx context.Context, o Options, e Entry, story string) (*AgentRun, error) {
 	cfg := o.Agent(e.Root)
 	if !cfg.Enabled {
-		return nil, refused("the agent host action is off for this project: flai serve enable agent")
+		return nil, hostActionOff("the agent host action", hostapi.ActionAgent)
 	}
 	if !StoryID.MatchString(story) {
 		return nil, refused("%q is not a story's ID", story)
@@ -151,9 +156,11 @@ func Restart(ctx context.Context, o Options, e Entry, story string) (*AgentRun, 
 	case run.Outcome == OutcomeAsked:
 		return nil, refused("%s's agent is %s; flai serve starts it again when that comes", it.ID, run.awaits())
 	case run.mcpHeld():
-		return nil, refused("%s's agent's start waits for the project's HTTP MCP server, which its harness reaches flai through: flai serve starts the agent once the server runs; stop it with flai serve agent stop %s to start it otherwise", it.ID, it.ID)
+		stop := actions.StopAgent(it.ID)
+		return nil, withActions(refused("%s's agent's start waits for the project's HTTP MCP server, which its harness reaches flai through: flai serve starts the agent once the server runs; the operator's **%s** ends the wait, to start it otherwise", it.ID, stop.Label), stop)
 	case run.imageHeld():
-		return nil, refused("%s's agent's start waits for the image job %s, which makes its agent images, its log %s: flai serve starts the agent once the job passes; stop it with flai serve agent stop %s to start it otherwise", it.ID, run.ImageJob, filepath.Join(o.Dir.imageJobsDir(), run.ImageJob+imageJobLogSuffix), it.ID)
+		stop := actions.StopAgent(it.ID)
+		return nil, withActions(refused("%s's agent's start waits for the image job %s, which makes its agent images, its log %s: flai serve starts the agent once the job passes; the operator's **%s** ends the wait, to start it otherwise", it.ID, run.ImageJob, filepath.Join(o.Dir.imageJobsDir(), run.ImageJob+imageJobLogSuffix), stop.Label), stop)
 	case run.Queued != "" && pullable:
 		return nil, refused("another agent for %s is already queued (since %s); flai serve starts it when there is room", it.ID, run.Queued)
 	}

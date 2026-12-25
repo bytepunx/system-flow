@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
+	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -13,8 +15,10 @@ import (
 // the launcher does when a story enters ready, without the launcher's own
 // rules about when: whether the story was ready before flai serve began,
 // whether it had an agent since it entered ready, and whoever is attending.
-// It is refused while the agent action is off for the project, when the
-// story is not in ready, a state the pull takes from, while its agent runs or
+// It is refused while the agent action is off for the project, carrying the
+// operator's Turn on agent, when the story is not in ready, a state the pull
+// takes from, carrying Restart the agent for one in progress (ADR-0402),
+// while its agent runs or
 // waits for an answer, when its agent runs elsewhere (harness none,
 // ADR-0242), when nothing can start it, and while the host's budget state holds its provider, with nothing
 // recorded (S-0534). A full in-progress limit does not refuse it,
@@ -25,7 +29,7 @@ import (
 func Start(ctx context.Context, o Options, e Entry, story string) (*AgentRun, error) {
 	cfg := o.Agent(e.Root)
 	if !cfg.Enabled {
-		return nil, refused("the agent host action is off for this project: flai serve enable agent")
+		return nil, hostActionOff("the agent host action", hostapi.ActionAgent)
 	}
 	if !StoryID.MatchString(story) {
 		return nil, refused("%q is not a story's ID", story)
@@ -44,10 +48,12 @@ func Start(ctx context.Context, o Options, e Entry, story string) (*AgentRun, er
 	}
 	if wf := repo.Flow(); !isPullable(wf, it.Status) {
 		why := "only a story in " + orStates(pullStates(wf)) + " is started"
-		if isActive(wf, it.Status) {
-			why += "; flai serve agent restart starts a new agent for one in progress whose agent dropped or failed, or that this host has had no agent for"
+		if !isActive(wf, it.Status) {
+			return nil, refused("%s is in %s; %s", it.ID, it.Status, why)
 		}
-		return nil, refused("%s is in %s; %s", it.ID, it.Status, why)
+		restart := actions.RestartAgent(it.ID)
+		why += "; the operator's **" + restart.Label + "** starts a new agent for one in progress whose agent dropped or failed, or that this host has had no agent for"
+		return nil, withActions(refused("%s is in %s; %s", it.ID, it.Status, why), restart)
 	}
 	st := o.Dir.AgentStates()[e.Root]
 	switch run := st.Stories[it.ID]; {
