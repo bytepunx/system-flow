@@ -1754,3 +1754,43 @@ func (g headsGit) Run(dir, name string, args ...string) (string, error) {
 	}
 	return g.withGit.Run(dir, name, args...)
 }
+
+// S-1046 criterion 2, ADR-0402: the dirty_main blocker carries Set the
+// changes aside, main.stash of the files the story's change would overwrite
+// and no other, under the hold dirty_main for the story; its words keep the
+// commands a story's agent runs and name the operator's button by its label
+// and how the changes come back. A blocker git cannot read carries none.
+func TestTheDirtyMainBlockerCarriesSetTheChangesAsideWithItsPaths(t *testing.T) {
+	const id = "S-0001"
+	repo := &workitem.Repo{MainRoot: t.TempDir()}
+	git := gitAnswers{
+		"rev-parse --abbrev-ref HEAD": "main",
+		"-c core.quotePath=false diff --name-only --no-renames main...story/" + id: "docs/b.md\ncli/feature.go\nother.go",
+	}
+	b, acts := dirtyMainBlocker(git, repo, id, []string{"untouched.go", "docs/b.md", "cli/feature.go"})
+	paths := []string{"cli/feature.go", "docs/b.md"}
+	if b == nil || b.Code != BlockDirtyMain || b.Message != DirtyMainMessage(id, paths) {
+		t.Fatalf("blocker %+v, want %s on %v", b, BlockDirtyMain, paths)
+	}
+	if len(acts) != 1 {
+		t.Fatalf("the blocker carries %+v, want Set the changes aside alone", acts)
+	}
+	a := acts[0]
+	if a.Method != "main.stash" || !reflect.DeepEqual(a.Params["paths"], []any{"cli/feature.go", "docs/b.md"}) || a.Params["hold"] != "dirty_main" || a.Params["story"] != id ||
+		a.Label != "Set the changes aside" || a.Follow.Kind != actions.FollowRun || a.Confirm == "" {
+		t.Errorf("the action is %+v, want main.stash of the two paths for the dirty_main hold of %s, labelled Set the changes aside, asked first and followed as a run", a, id)
+	}
+	for _, want := range []string{"cli/feature.go, docs/b.md", "git stash push -- cli/feature.go docs/b.md", "the operator's Set the changes aside", "a stash named for this hold", "git stash apply", "(ADR-0248)"} {
+		if !strings.Contains(b.Message, want) {
+			t.Errorf("the blocker does not say %q: %s", want, b.Message)
+		}
+	}
+
+	delete(git, "-c core.quotePath=false diff --name-only --no-renames main...story/"+id)
+	if b, acts := dirtyMainBlocker(git, repo, id, []string{"cli/feature.go"}); b == nil || b.Code != BlockDirtyMain || len(acts) != 0 {
+		t.Errorf("a diff git cannot read is the blocker with no action: %+v %+v", b, acts)
+	}
+	if b, acts := dirtyMainBlocker(git, repo, id, nil); b != nil || acts != nil {
+		t.Errorf("a clean main checkout holds nothing: %+v %+v", b, acts)
+	}
+}

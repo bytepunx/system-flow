@@ -384,11 +384,54 @@ func PushStory(story string) Action {
 	}
 }
 
+// The kinds of hold whose changes SetChangesAside sets aside, which name the
+// stash main.stash makes for them.
+const (
+	// HoldDirtyMain is the hold of a landing or an acceptance whose story's
+	// change would overwrite files the main checkout has not committed
+	// (ADR-0178, ADR-0248).
+	HoldDirtyMain = "dirty_main"
+	// HoldPreflight is the landing's preflight hold on the main checkout's
+	// uncommitted files a landing would fail on (ADR-0234).
+	HoldPreflight = "preflight"
+)
+
+// SetChangesAsideLabel is SetChangesAside's label, which the words beside it
+// name the button by (ADR-0402 § 3).
+const SetChangesAsideLabel = "Set the changes aside"
+
+// SetChangesAside is the operator's setting aside of paths, uncommitted files
+// of the main checkout that the hold of kind hold names, in a stash named for
+// the hold and for story, when the hold is a story's: main.stash, asked first
+// since it changes the operator's own work, and followed through run.status.
+// The stash is never dropped: the changes stay in it until the operator
+// restores them. The paths go as JSON gives them back, []any.
+func SetChangesAside(hold, story string, paths []string) Action {
+	list := make([]any, len(paths))
+	for i, p := range paths {
+		list[i] = p
+	}
+	params := map[string]any{"paths": list, "hold": hold}
+	if story != "" {
+		params["story"] = story
+	}
+	return Action{
+		Method:  "main.stash",
+		Params:  params,
+		Label:   SetChangesAsideLabel,
+		Follow:  Follow{Kind: FollowRun},
+		Confirm: "Set aside the main checkout's uncommitted changes to " + strings.Join(paths, ", ") + " in a stash named for this hold? They stay in the stash until you restore them.",
+	}
+}
+
 // No constructor makes assistant.send: its message is the operator's own
 // words, which no button can supply, so flai writes no action for it.
 
 // Examples gives one action of each constructor, for the host API's test that
 // every method an action names is a write the dashboard may call.
+// SetChangesAside's names no story: main.stash only checks a story it is
+// given, so the test, which renames each param in turn to see the method
+// read it, could not tell an optional story read from one ignored.
 func Examples() []Action {
 	return []Action{
 		RebaseAndResolve("S-0001"),
@@ -418,5 +461,6 @@ func Examples() []Action {
 		ChecksMove("/home/me/git/blog"),
 		ChecksClear(),
 		PushStory("S-0001"),
+		SetChangesAside(HoldDirtyMain, "", []string{"cli/feature.go"}),
 	}
 }

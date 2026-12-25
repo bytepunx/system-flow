@@ -45,8 +45,8 @@ type Acceptance struct {
 	// Actions are the steps the blockers name that the dashboard can take
 	// as buttons (ADR-0402), each once: the acceptance through the host for
 	// a blocker that asks for a shell, the close-out and the enqueue for
-	// queue_tiers, the deploy for kluster, and what the merge queue's
-	// refusals name. A step only a shell takes, such as
+	// queue_tiers, the deploy for kluster, Set the changes aside for
+	// dirty_main, and what the merge queue's refusals name. A step only a shell takes, such as
 	// --without-queue-tiers or --without-kluster, has none (ADR-0221,
 	// ADR-0385 § 4).
 	Actions []actions.Action `json:"actions,omitempty"`
@@ -584,12 +584,13 @@ func AcceptWith(r execx.Runner, repo *workitem.Repo, it *workitem.Item, by strin
 	// orchestrator's dry run reads the code among its own blockers, and the
 	// operator's approval is judged by approvalGate
 	if res.Branch != "" && opts.Batch == "" && !approves {
-		if b := dirtyMainBlocker(r, repo, it.ID, res.Uncommitted); b != nil {
+		if b, acts := dirtyMainBlocker(r, repo, it.ID, res.Uncommitted); b != nil {
 			if opts.Orchestrator {
 				res.OrchestratorBlockers = append(res.OrchestratorBlockers, *b)
 			} else {
 				res.Blockers = append(res.Blockers, b.Message)
 			}
+			res.addActions(acts...)
 		}
 	}
 	for _, b := range res.OrchestratorBlockers {
@@ -651,18 +652,19 @@ func ResolveClears(head string, rep verify.Report, ok bool, res *Acceptance) []s
 // dirtyMainBlocker is the blocker dirty_main for story id when its change,
 // its branch from the commit it shares with the main branch, would overwrite
 // one of rest, the main checkout's uncommitted and untracked files outside
-// the shared set, naming the files and the command that sets them aside; nil
-// when it would overwrite none. The rest's other files stop nothing: the
-// acceptance leaves them as they are, and the shared set is committed before
-// the merge, so it is never among them (ADR-0189, ADR-0248). What git cannot
-// read is the blocker too, since the merge would meet it unread.
-func dirtyMainBlocker(r execx.Runner, repo *workitem.Repo, id string, rest []string) *Blocker {
+// the shared set, naming the files and the command that sets them aside,
+// with DirtyMainActions for them; nil when it would overwrite none. The
+// rest's other files stop nothing: the acceptance leaves them as they are,
+// and the shared set is committed before the merge, so it is never among
+// them (ADR-0189, ADR-0248). What git cannot read is the blocker too, with
+// no action, since the merge would meet it unread.
+func dirtyMainBlocker(r execx.Runner, repo *workitem.Repo, id string, rest []string) (*Blocker, []actions.Action) {
 	if len(rest) == 0 {
-		return nil
+		return nil, nil
 	}
 	branch := storygit.Branch(id)
-	unread := func(err error) *Blocker {
-		return &Blocker{Code: BlockDirtyMain, Message: fmt.Sprintf("cannot read which uncommitted files of the main checkout %s would overwrite: %v; check that git can read the main checkout and %s (ADR-0248)", branch, err, branch)}
+	unread := func(err error) (*Blocker, []actions.Action) {
+		return &Blocker{Code: BlockDirtyMain, Message: fmt.Sprintf("cannot read which uncommitted files of the main checkout %s would overwrite: %v; check that git can read the main checkout and %s (ADR-0248)", branch, err, branch)}, nil
 	}
 	main, err := storygit.MainBranch(r, repo.MainRoot)
 	if err != nil {
@@ -673,17 +675,27 @@ func dirtyMainBlocker(r execx.Runner, repo *workitem.Repo, id string, rest []str
 		return unread(err)
 	}
 	if len(paths) == 0 {
-		return nil
+		return nil, nil
 	}
-	return &Blocker{Code: BlockDirtyMain, Message: DirtyMainMessage(id, paths)}
+	return &Blocker{Code: BlockDirtyMain, Message: DirtyMainMessage(id, paths)}, DirtyMainActions(id, paths)
 }
 
 // DirtyMainMessage is why story id cannot be accepted while its change would
 // overwrite paths, files the main checkout has not committed outside the
-// shared set, which every acceptance leaves as they are, naming the command
-// that sets them aside (ADR-0248).
+// shared set, which every acceptance leaves as they are. A story's agent and
+// the orchestrator read it as well as the operator, so it keeps the commands
+// they run, git stash push of the paths and git stash apply to restore them,
+// and names the operator's button, DirtyMainActions', by its label
+// (ADR-0248, ADR-0402 § 3).
 func DirtyMainMessage(id string, paths []string) string {
-	return fmt.Sprintf("%s's change would overwrite %s, which the main checkout has not committed and the acceptance leaves as they are, so it is not accepted: commit them, or set them aside with %s, and accept again once they are clean (ADR-0248)", id, strings.Join(paths, ", "), mergequeue.FreeCommand(paths))
+	return fmt.Sprintf("%s's change would overwrite %s, which the main checkout has not committed and the acceptance leaves as they are, so it is not accepted: commit them, or set them aside with %s or the operator's %s, which keeps them in a stash named for this hold, and accept again once they are clean; once %s is accepted, restore them from that stash, found by its name in git stash list, with git stash apply (ADR-0248)",
+		id, strings.Join(paths, ", "), mergequeue.FreeCommand(paths), actions.SetChangesAsideLabel, id)
+}
+
+// DirtyMainActions are the steps DirtyMainMessage names for the operator on
+// story id, held by paths, as actions: Set the changes aside of those paths.
+func DirtyMainActions(id string, paths []string) []actions.Action {
+	return mergequeue.HeldBackActions(id, paths)
 }
 
 // queueTiersGate sets on res the tiers marked queue that the last flai verify

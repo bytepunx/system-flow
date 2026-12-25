@@ -735,9 +735,11 @@ func openHoldThread(repo *workitem.Repo, w holdWords, hold *mergequeue.Preflight
 
 // holdActions are the buttons the thread to the operator for hold carries
 // (ADR-0402): Publish and Upgrade flai when its findings may be the installed
-// flai's (holdWords.behind), and Run the tier for each tier whose failure on
-// the main checkout's uncommitted files names no file, which only a run of
-// the tier there shows. A hold on files the operator fixes carries none.
+// flai's (holdWords.behind); Run the tier for each tier whose failure on the
+// main checkout's uncommitted files names no file, which only a run of the
+// tier there shows; and Set the changes aside of the files the lint fails on
+// (holdSetAside). A hold flai check alone makes carries no Set the changes
+// aside: its files may be committed, and the operator fixes them.
 func holdActions(hold *mergequeue.PreflightHold) []actions.Action {
 	var out []actions.Action
 	if hold.FlaiBehind != nil {
@@ -750,7 +752,29 @@ func holdActions(hold *mergequeue.PreflightHold) []actions.Action {
 			out = append(out, actions.RunTier(f.Tier))
 		}
 	}
+	if paths := holdSetAside(hold); len(paths) > 0 {
+		out = append(out, actions.SetChangesAside(actions.HoldPreflight, "", paths))
+	}
 	return out
+}
+
+// holdSetAside are the files of hold's findings that the operator may set
+// aside to clear it, each once in the order first named: those the lint of a
+// tier fails on, which the preflight lints among the main checkout's
+// uncommitted files alone (ADR-0234). None while its findings may be the
+// installed flai's, whose files the thread asks to leave as they are, and
+// none of flai check's, which checks committed files too.
+func holdSetAside(hold *mergequeue.PreflightHold) []string {
+	if hold.FlaiBehind != nil {
+		return nil
+	}
+	var paths []string
+	for _, f := range hold.Findings {
+		if f.Path != "" && f.Tier != "" && f.Tier != mergequeue.PreflightCheckTier && !slices.Contains(paths, f.Path) {
+			paths = append(paths, f.Path)
+		}
+	}
+	return paths
 }
 
 // upgradeToNewest is Upgrade flai to the newest release, whichever it is once
@@ -814,10 +838,11 @@ func holdText(hold *mergequeue.PreflightHold) string { return queueHold.text(hol
 
 // text is the text of the thread to the operator for hold in w's words: each
 // finding, with its file, line, rule, message, and what found it, that the
-// pass stops until they are fixed and changes none of them, and that the
-// hold clears on its own. A hold whose findings may be the running flai's
-// says so and gives the remedy instead of asking for the files to be fixed
-// (behind). Code-like parts are in code spans, with no tab, so that the
+// pass stops until they are fixed and changes none of them, what its Set the
+// changes aside does with the files the lint fails on and how they come back
+// (setAsideWords), and that the hold clears on its own. A hold whose
+// findings may be the running flai's says so and gives the remedy instead of
+// asking for the files to be fixed (behind). Code-like parts are in code spans, with no tab, so that the
 // project's markdown lint passes the thread.
 func (w holdWords) text(hold *mergequeue.PreflightHold) string {
 	var b strings.Builder
@@ -843,10 +868,33 @@ func (w holdWords) text(hold *mergequeue.PreflightHold) string {
 		b.WriteString("\n" + w.behind(hold.FlaiBehind))
 		return b.String()
 	}
-	fmt.Fprintf(&b, "\nThe %s %s until these are fixed. It changes none of these files: they are yours. ", w.subject, w.stops)
-	fmt.Fprintf(&b, "Fix them in the main checkout. The %s looks again as the main checkout changes and as main's head moves, ", w.subject)
+	paths := holdSetAside(hold)
+	until := "fixed"
+	if len(paths) > 0 {
+		until = "fixed or set aside"
+	}
+	fmt.Fprintf(&b, "\nThe %s %s until these are %s. It changes none of these files: they are yours. ", w.subject, w.stops, until)
+	b.WriteString("Fix them in the main checkout. ")
+	if len(paths) > 0 {
+		b.WriteString(setAsideWords(paths))
+	}
+	fmt.Fprintf(&b, "The %s looks again as the main checkout changes and as main's head moves, ", w.subject)
 	fmt.Fprintf(&b, "and the look that finds main clean clears the hold, resolves this thread, and %s, with nothing else asked of you.", w.resumes)
 	return b.String()
+}
+
+// setAsideWords say what the hold thread's Set the changes aside does with
+// paths, the files the lint fails on, and how they come back, naming no
+// command: no button restores a stash, so the restore is a step in a shell
+// on the host (ADR-0402 § 3).
+func setAsideWords(paths []string) string {
+	spans := make([]string, len(paths))
+	for i, p := range paths {
+		spans[i] = codeSpan(spanText(p))
+	}
+	return fmt.Sprintf("Or set them aside with **%s**: it keeps the uncommitted changes to %s in a stash named for this hold, and the dashboard asks first. "+
+		"To get them back, restore them from that stash, found by its name, in a shell on the host, and fix them before they are committed: no button restores a stash. ",
+		actions.SetChangesAsideLabel, strings.Join(spans, ", "))
 }
 
 // behind says, in w's words, that a hold's findings may be the installed

@@ -43,7 +43,8 @@ func Landable(r execx.Runner, repo *workitem.Repo, story, batch string) (Head, [
 }
 
 // LandableActs is Landable with the steps its reasons name as actions: for
-// a queue that holds no batch, the story's acceptance by hand.
+// a queue that holds no batch, the story's acceptance by hand; for a story
+// the landing held back, Set the changes aside of the files that hold it.
 func LandableActs(r execx.Runner, repo *workitem.Repo, story, batch string) (Head, []string, []actions.Action, error) {
 	st, err := ReadState(repo.CacheDir())
 	if err != nil {
@@ -58,6 +59,7 @@ func LandableActs(r execx.Runner, repo *workitem.Repo, story, batch string) (Hea
 	}
 	head, hasHead := b.HeadOf(story)
 	var reasons []string
+	var acts []actions.Action
 	if b.Dropped != nil {
 		reasons = append(reasons, fmt.Sprintf("merge queue batch %s was dropped by %s: %s; its stories still enqueued are batched again from the main branch and land with the next batch", b.ID, b.Dropped.By, b.Dropped.Reason))
 	}
@@ -77,7 +79,12 @@ func LandableActs(r execx.Runner, repo *workitem.Repo, story, batch string) (Hea
 	case slices.ContainsFunc(l.Landed, func(x string) bool { return sameStory(x, story) }):
 		reasons = append(reasons, fmt.Sprintf("%s has landed from merge queue batch %s already; there is nothing more to land", story, b.ID))
 	case l.Holds(story):
-		reasons = append(reasons, fmt.Sprintf("%s is held back from merge queue batch %s, as its change would overwrite files the main checkout has not committed; it stays enqueued and is batched again once they are clean (ADR-0178)", story, b.ID))
+		files, paths := "files", l.heldBy(story)
+		if len(paths) > 0 {
+			files = strings.Join(paths, ", ")
+			acts = HeldBackActions(story, paths)
+		}
+		reasons = append(reasons, fmt.Sprintf("%s is held back from merge queue batch %s, as its change would overwrite %s, which the main checkout has not committed; it stays enqueued and is batched again once they are clean, which the operator's %s does by keeping them in a stash named for this hold (ADR-0178)", story, b.ID, files, actions.SetChangesAsideLabel))
 	default:
 		if next, ok := l.Next(); ok && !sameStory(next, story) {
 			reasons = append(reasons, fmt.Sprintf("%s is not the next story merge queue batch %s lands: %s is, as the batch lands its stories in queue order; land %s first", story, b.ID, next, next))
@@ -101,7 +108,18 @@ func LandableActs(r execx.Runner, repo *workitem.Repo, story, batch string) (Hea
 			}
 		}
 	}
-	return head, reasons, nil, nil
+	return head, reasons, acts, nil
+}
+
+// heldBy are the files that held story back from l, as the landing recorded
+// them; none when it recorded none.
+func (l *Landing) heldBy(story string) []string {
+	for _, h := range l.HeldBack {
+		if sameStory(h.Story, story) {
+			return h.Paths
+		}
+	}
+	return nil
 }
 
 // branchMoved is why the story of head may not land when its branch is no
@@ -499,11 +517,26 @@ func holdBack(d Deps, repo *workitem.Repo, id, story string, paths []string) err
 	return nil
 }
 
-// HeldBackText says that story's change would overwrite paths, which the
-// main checkout has not committed, so the queue holds it back, and how the
-// operator frees it (ADR-0178).
+// HeldBackText says, for the operator, that story's change would overwrite
+// paths, which the main checkout has not committed, so the queue holds it
+// back; that the button HeldBackActions carries sets them aside in a stash
+// named for the hold, after which the story is batched; and how the changes
+// come back. It names no command to type: the reason's Command keeps the
+// one a reader in a shell runs (ADR-0178, ADR-0402 § 3).
 func HeldBackText(story string, paths []string) string {
-	return fmt.Sprintf("%s's change would overwrite %s, which the main checkout has not committed, so the merge queue holds it back: commit them, or set them aside with %s, and it is batched once they are clean (ADR-0178)", story, strings.Join(paths, ", "), FreeCommand(paths))
+	return fmt.Sprintf("%s's change would overwrite %s, which the main checkout has not committed, so the merge queue holds it back (ADR-0178). The button %s keeps them in a stash named for this hold, after which the queue batches %s; committing them does the same. %s",
+		story, strings.Join(paths, ", "), actions.SetChangesAsideLabel, story, RestoreWords)
+}
+
+// RestoreWords say, for the operator, how changes a dirty-main hold's Set the
+// changes aside kept in a stash come back once the story has landed: no
+// button restores a stash, so it is a step in a shell on the host.
+const RestoreWords = "To get them back once the story has landed, restore them from that stash, found by its name, in a shell on the host: no button restores a stash."
+
+// HeldBackActions are the steps HeldBackText names for story, held back by
+// paths, as actions: Set the changes aside of those paths.
+func HeldBackActions(story string, paths []string) []actions.Action {
+	return []actions.Action{actions.SetChangesAside(actions.HoldDirtyMain, story, paths)}
 }
 
 // FreeCommand is the command that sets paths aside in the main checkout,

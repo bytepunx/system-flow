@@ -326,6 +326,12 @@ func printQueue(w io.Writer, q mergequeue.Queue) {
 			fmt.Fprintf(w, "  %s\n", queueLine(e))
 			for _, r := range e.Reasons {
 				fmt.Fprintf(w, "       %s: %s\n", r.Kind, r.Text)
+				// the reason's text is the operator's, which names a button and
+				// no command; a reader in a shell frees it with this command, as
+				// flai board says (S-1046)
+				if r.Command != "" {
+					fmt.Fprintf(w, "       free it: %s\n", r.Command)
+				}
 			}
 		}
 	}

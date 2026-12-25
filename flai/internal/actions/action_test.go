@@ -102,6 +102,8 @@ func TestEachConstructorGivesItsMethodParamsLabelFollowAndQuestion(t *testing.T)
 		{"Analyze on every focus", Analyze(""), Action{Method: "analyze.run", Params: map[string]any{}, Label: "Analyze now", Follow: Follow{Kind: FollowAgent}}},
 		{"StartOrchestrator", StartOrchestrator(), Action{Method: "orchestrate.start", Params: map[string]any{}, Label: "Start the orchestrator", Follow: Follow{Kind: FollowAgent}}},
 		{"ChecksMove", ChecksMove("/home/me/git/blog"), Action{Method: "settings.checks_move", Params: map[string]any{"to": []any{"/home/me/git/blog"}}, Label: "Move the checks", Follow: Follow{Kind: FollowAnswer}}},
+		{"SetChangesAside for a story", SetChangesAside(HoldDirtyMain, "S-0123", []string{"cli/feature.go", "docs/it's here.md"}), Action{Method: "main.stash", Params: map[string]any{"paths": []any{"cli/feature.go", "docs/it's here.md"}, "hold": "dirty_main", "story": "S-0123"}, Label: "Set the changes aside", Follow: Follow{Kind: FollowRun}, Confirm: "Set aside the main checkout's uncommitted changes to cli/feature.go, docs/it's here.md in a stash named for this hold? They stay in the stash until you restore them."}},
+		{"SetChangesAside for no story", SetChangesAside(HoldPreflight, "", []string{"design/a.md"}), Action{Method: "main.stash", Params: map[string]any{"paths": []any{"design/a.md"}, "hold": "preflight"}, Label: "Set the changes aside", Follow: Follow{Kind: FollowRun}, Confirm: "Set aside the main checkout's uncommitted changes to design/a.md in a stash named for this hold? They stay in the stash until you restore them."}},
 		{"ChecksClear", ChecksClear(), Action{Method: "settings.checks_clear", Params: map[string]any{}, Label: "Clear the checks", Follow: Follow{Kind: FollowAnswer}, Confirm: "Clear the host-wide checks? The list and its timeout are removed for good and moved into no project."}},
 		{"PushStory", PushStory("S-0123"), Action{Method: "forge.push", Params: map[string]any{"id": "S-0123"}, Label: "Push to the forge", Follow: Follow{Kind: FollowRun}}},
 	}
@@ -115,7 +117,7 @@ func TestEachConstructorGivesItsMethodParamsLabelFollowAndQuestion(t *testing.T)
 func TestExamplesHoldOneActionOfEachConstructor(t *testing.T) {
 	want := []string{"accept.resolve", "kluster.deploy", "checks.run", "kluster.up", "kluster.teardown", "kluster.promote", "test.run", "images.ensure", "host.upgrade", "settings.action",
 		"budget.clear", "queue.hold", "queue.add", "publish.run", "accept.run", "story.start", "verify.run", "stream.open", "upgrade.start", "host.process", "curate.run", "plan.run", "analyze.run", "orchestrate.start",
-		"settings.checks_move", "settings.checks_clear", "forge.push"}
+		"settings.checks_move", "settings.checks_clear", "forge.push", "main.stash"}
 	var got []string
 	for _, a := range Examples() {
 		got = append(got, a.Method)

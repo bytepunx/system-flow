@@ -690,8 +690,9 @@ func TestUncommittedFilesNoStoryChangesStopNoLanding(t *testing.T) {
 // S-0402 criteria 3 and 4, ADR-0178: a file a story of the batch changes,
 // left uncommitted in the main checkout after the batch was built, holds that
 // story back only: the rest land, the story stays enqueued with the file in
-// its outcome, and the queue names it, the file, and the command that frees
-// it, until the file is clean; then it is batched again.
+// its outcome, and the queue names it, the file, the command that frees it,
+// and Set the changes aside (S-1046), until the file is clean; then it is
+// batched again.
 func TestAnUncommittedFileAStoryChangesHoldsBackThatStoryOnly(t *testing.T) {
 	repo, proc := gitProject(t, "")
 	a, _ := readyStory(t, repo, "A", t0.Add(time.Hour), "a.txt", "a\n")
@@ -718,8 +719,8 @@ func TestAnUncommittedFileAStoryChangesHoldsBackThatStoryOnly(t *testing.T) {
 	if !ok || o.Outcome != OutcomeHeldBack || !o.At.Equal(t2) || o.Detail != HeldBackText(a, []string{"a.txt"}) {
 		t.Errorf("%s's outcome %+v, want held back on a.txt", a, o)
 	}
-	if !strings.Contains(o.Detail, "a.txt") || !strings.Contains(o.Detail, "git stash push -- a.txt") {
-		t.Errorf("the outcome must name the file and the command that frees it: %q", o.Detail)
+	if !strings.Contains(o.Detail, "a.txt") || strings.Contains(o.Detail, "git stash") || !strings.Contains(o.Detail, "Set the changes aside") {
+		t.Errorf("the outcome must name the file and the button that frees it, and no command to type: %q", o.Detail)
 	}
 	if b, _ := os.ReadFile(filepath.Join(repo.MainRoot, "a.txt")); string(b) != "the operator's own a\n" {
 		t.Errorf("the operator's file was changed: %q", b)
@@ -739,6 +740,9 @@ func TestAnUncommittedFileAStoryChangesHoldsBackThatStoryOnly(t *testing.T) {
 	}
 	if reason == nil || !slices.Equal(reason.Paths, []string{"a.txt"}) || reason.Command != "git stash push -- a.txt" || reason.Text != HeldBackText(a, []string{"a.txt"}) {
 		t.Fatalf("the queue must name %s, a.txt, and the command that frees it: ineligible %+v", a, q.Ineligible)
+	}
+	if want := actions.SetChangesAside(actions.HoldDirtyMain, a, []string{"a.txt"}); len(reason.Actions) != 1 || !reflect.DeepEqual(reason.Actions[0], want) {
+		t.Errorf("the reason carries %+v, want Set the changes aside of a.txt for %s alone", reason.Actions, a)
 	}
 	if ran, again := runBatch(t, deps(proc, t3), repo); ran || again.Batch != nil {
 		t.Errorf("a held story is not batched while the file is dirty: %+v", again.Batch)
@@ -790,6 +794,27 @@ func TestAnUncommittedSharedFileAStoryChangesHoldsNothingBack(t *testing.T) {
 	}
 	if o, ok := outcomeOf(st, a); !ok || o.Outcome != OutcomeLanded {
 		t.Errorf("%s's outcome %+v, want landed", a, o)
+	}
+}
+
+// S-1046 criterion 2, ADR-0402 § 3: the held-back words name the files, say
+// what Set the changes aside does and how the changes come back, and name no
+// command to type; the action sets aside those files for the story's
+// dirty_main hold.
+func TestTheHeldBackWordsNameTheButtonAndNoCommand(t *testing.T) {
+	paths := []string{"a.txt", "docs/it's here.md"}
+	text := HeldBackText("S-0001", paths)
+	for _, want := range []string{"S-0001's change would overwrite a.txt, docs/it's here.md, which the main checkout has not committed", "Set the changes aside", "a stash named for this hold", "the queue batches S-0001", "restore them from that stash", "in a shell on the host", "(ADR-0178)"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("HeldBackText does not say %q: %s", want, text)
+		}
+	}
+	if strings.Contains(text, "git ") {
+		t.Errorf("HeldBackText names a command for the operator to type: %s", text)
+	}
+	acts := HeldBackActions("S-0001", paths)
+	if len(acts) != 1 || acts[0].Method != "main.stash" || !reflect.DeepEqual(acts[0].Params["paths"], []any{"a.txt", "docs/it's here.md"}) || acts[0].Params["hold"] != "dirty_main" || acts[0].Params["story"] != "S-0001" || acts[0].Label != "Set the changes aside" {
+		t.Errorf("HeldBackActions = %+v, want main.stash of both files for S-0001's dirty_main hold", acts)
 	}
 }
 
@@ -1053,5 +1078,33 @@ func TestALandingThatFailsWithMainCleanDropsTheBatch(t *testing.T) {
 				t.Errorf("hold %+v, stalled %+v, verified %d; want neither, and no tier run", st.Preflight, st.Batch.Stalled, k.verified)
 			}
 		})
+	}
+}
+
+// S-1046 criterion 2, ADR-0402: flai accept --batch's refusal of a story the
+// landing held back names the files that hold it and carries Set the changes
+// aside of them; one the landing recorded no files for carries none.
+func TestAHeldBackLandingCarriesSetTheChangesAside(t *testing.T) {
+	k := newKeptBatch(t)
+	hold := func(paths []string) {
+		t.Helper()
+		if _, err := Update(k.repo.CacheDir(), func(s *State) error {
+			s.Batch.Landing = &Landing{Stories: []string{k.a, k.b}, Landed: []string{}, HeldBack: []LeftOut{{Story: k.a, Paths: paths}}}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	hold([]string{"a.txt", "b c.md"})
+	_, reasons, acts, err := LandableActs(k.g, k.repo, k.a, k.id)
+	if err != nil || len(reasons) != 1 || !strings.Contains(reasons[0], "held back") || !strings.Contains(reasons[0], "a.txt, b c.md") || !strings.Contains(reasons[0], "Set the changes aside") {
+		t.Fatalf("reasons %q, %v; want the hold, naming both files and the button", reasons, err)
+	}
+	if want := []actions.Action{actions.SetChangesAside(actions.HoldDirtyMain, k.a, []string{"a.txt", "b c.md"})}; !reflect.DeepEqual(acts, want) {
+		t.Errorf("actions %+v, want %+v", acts, want)
+	}
+	hold(nil)
+	if _, reasons, acts, err := LandableActs(k.g, k.repo, k.a, k.id); err != nil || len(reasons) != 1 || !strings.Contains(reasons[0], "would overwrite files") || len(acts) != 0 {
+		t.Errorf("with no files recorded: reasons %q, actions %+v, %v; want the hold and no action", reasons, acts, err)
 	}
 }

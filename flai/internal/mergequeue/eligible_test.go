@@ -1662,3 +1662,33 @@ func TestNoBatchInLaneOffersTheApprovalOfEachEligibleStory(t *testing.T) {
 		t.Errorf("the words %q no longer name flai queue add", text)
 	}
 }
+
+// S-1046 criterion 2, ADR-0402: the dirty_main reason names the files the
+// story's change would overwrite, keeps the command for a reader in a shell
+// beside words that name none, and carries Set the changes aside of exactly
+// those files for the story.
+func TestTheDirtyMainReasonCarriesSetTheChangesAsideWithItsPaths(t *testing.T) {
+	repo := &workitem.Repo{MainRoot: t.TempDir()}
+	g := scriptedGit{}
+	g.script("b.md\na.txt\nother.go", "-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", "c0ffee...aaaa")
+	d := dirt{files: []string{"a.txt", "b.md", "untouched.go"}, main: "c0ffee"}
+	r := d.holds(g, repo, "S-0001", "aaaa")
+	paths := []string{"a.txt", "b.md"}
+	if r == nil || r.Kind != KindDirtyMain || !slices.Equal(r.Paths, paths) || r.Command != "git stash push -- a.txt b.md" || r.Text != HeldBackText("S-0001", paths) {
+		t.Fatalf("reason %+v, want dirty_main on %v with its command", r, paths)
+	}
+	if strings.Contains(r.Text, "git ") {
+		t.Errorf("the reason's words name a command for the operator to type: %s", r.Text)
+	}
+	if len(r.Actions) != 1 {
+		t.Fatalf("the reason carries %+v, want Set the changes aside alone", r.Actions)
+	}
+	a := r.Actions[0]
+	if a.Method != "main.stash" || !reflect.DeepEqual(a.Params["paths"], []any{"a.txt", "b.md"}) || a.Params["hold"] != actions.HoldDirtyMain || a.Params["story"] != "S-0001" ||
+		a.Label != "Set the changes aside" || a.Follow.Kind != actions.FollowRun || a.Confirm == "" {
+		t.Errorf("the action is %+v, want main.stash of a.txt and b.md for S-0001's dirty_main hold, labelled Set the changes aside", a)
+	}
+	if got := ActionsOf([]Reason{*r}); !reflect.DeepEqual(got, r.Actions) {
+		t.Errorf("ActionsOf = %+v, want the reason's own", got)
+	}
+}

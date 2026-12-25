@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -713,7 +714,8 @@ func (lab *queueLab) state() mergequeue.State {
 // thread, and opens one thread to the operator on the manifest, as flai
 // serve, naming each file, line, and rule in text the project's markdown
 // lint passes, saying the queue builds no batch until they are fixed and
-// changes none of them, and records it on the hold; a second look opens none
+// changes none of them, with Set the changes aside of the file the lint
+// fails on (S-1046), and records it on the hold; a second look opens none
 // and journals nothing. The look that finds the hold gone resolves the
 // thread, saying main is clean, and journals the clearing, once.
 func TestAPreflightHoldIsJournalledOnceWithOneThreadToTheOperatorResolvedWhenItClears(t *testing.T) {
@@ -739,9 +741,11 @@ func TestAPreflightHoldIsJournalledOnceWithOneThreadToTheOperatorResolvedWhenItC
 			t.Errorf("the thread does not say %q:\n%s", want, body)
 		}
 	}
-	if acts := th.Entries()[0].Actions; len(acts) != 0 {
-		t.Errorf("the thread on files the operator fixes carries %+v, want no button", acts)
-	}
+	// S-1046: the file the lint fails on, among the main checkout's
+	// uncommitted files, is offered to be set aside; flai check's is not
+	opening := th.Entries()[0]
+	holdSetAsideActs(t, opening.Actions, "wip/kanban/tasks/T-0001-x.md")
+	holdSetAsideWords(t, opening.Text, "`wip/kanban/tasks/T-0001-x.md`")
 	if got := lab.state().Preflight; got == nil || got.Thread != th.ID {
 		t.Fatalf("the hold = %+v, want its thread %s recorded", got, th.ID)
 	}
@@ -1362,8 +1366,9 @@ func holdBehindActions(t *testing.T, acts []actions.Action) {
 // S-1034 criteria 1, 6, and 7, ADR-0402: the thread on a hold whose finding
 // is a tier failing on the main checkout's uncommitted files with no file
 // named carries Run the tier, test.run of that tier in the main checkout,
-// once for the tier, beside no button for a finding that names its file, and
-// names no command for the operator to type.
+// once for the tier, and names no command for the operator to type; since
+// S-1046 a lint finding that names its file adds Set the changes aside of
+// that file after it.
 func TestAHoldOnATierThatNamesNoFileCarriesRunTheTier(t *testing.T) {
 	lab := newQueueLab(t)
 	hold := &mergequeue.PreflightHold{Since: time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC), Main: "0123456789abcdef", Findings: []verify.FileFinding{
@@ -1385,13 +1390,51 @@ func TestAHoldOnATierThatNamesNoFileCarriesRunTheTier(t *testing.T) {
 	}
 	opening := all[0].Entries()[0]
 	holdNoCommand(t, opening.Text)
-	if len(opening.Actions) != 1 {
-		t.Fatalf("the thread carries %+v, want Run the tier alone, once for the gateway tier", opening.Actions)
+	if len(opening.Actions) != 2 {
+		t.Fatalf("the thread carries %+v, want Run the tier, once for the gateway tier, and Set the changes aside", opening.Actions)
 	}
 	a := opening.Actions[0]
 	if a.Method != "test.run" || a.Params["tier"] != "gateway" || len(a.Params) != 1 || a.Label != "Run the tier" || a.Follow.Kind != actions.FollowRun {
 		t.Errorf("the thread's action is %+v, want test.run of the gateway tier in the main checkout, followed as a run", a)
 	}
+	holdSetAsideActs(t, opening.Actions[1:], "design/a.md")
+}
+
+// holdSetAsideActs fails t unless acts are Set the changes aside alone:
+// main.stash of paths, in order, under the hold preflight and for no story,
+// asked first and followed as a run.
+func holdSetAsideActs(t *testing.T, acts []actions.Action, paths ...string) {
+	t.Helper()
+	if len(acts) != 1 {
+		t.Fatalf("the thread carries %+v, want Set the changes aside alone", acts)
+	}
+	want := make([]any, len(paths))
+	for i, p := range paths {
+		want[i] = p
+	}
+	a := acts[0]
+	if _, story := a.Params["story"]; a.Method != "main.stash" || !reflect.DeepEqual(a.Params["paths"], want) || a.Params["hold"] != actions.HoldPreflight || story ||
+		a.Label != "Set the changes aside" || a.Follow.Kind != actions.FollowRun || a.Confirm == "" {
+		t.Errorf("the thread's action is %+v, want main.stash of %v for the preflight hold, labelled Set the changes aside, asked first and followed as a run", a, paths)
+	}
+}
+
+// holdSetAsideWords fails t unless text, a hold thread's words, says the
+// queue waits until the files are fixed or set aside, what Set the changes
+// aside does with spans, the files it names in code spans, and how they come
+// back, naming no git command for the operator to type (ADR-0402 § 3).
+func holdSetAsideWords(t *testing.T, text string, spans ...string) {
+	t.Helper()
+	for _, want := range []string{"until these are fixed or set aside", "**Set the changes aside**", "keeps the uncommitted changes to " + strings.Join(spans, ", ") + " in a stash named for this hold",
+		"restore them from that stash, found by its name, in a shell on the host"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the thread does not say %q:\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "git ") {
+		t.Errorf("the thread names a git command for the operator to type:\n%s", text)
+	}
+	holdNoCommand(t, text)
 }
 
 // S-0797, ADR-0311: the cause reads and lints clean however the running flai

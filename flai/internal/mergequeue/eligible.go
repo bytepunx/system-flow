@@ -184,8 +184,9 @@ type Reason struct {
 	Criteria []int    `json:"criteria,omitempty"` // the unticked criteria's numbers
 	Threads  []string `json:"threads,omitempty"`  // the threads not resolved
 	Paths    []string `json:"paths,omitempty"`    // the uncommitted files the change would overwrite, or the workflow file
-	// Command is what clears the reason where one command does: for
-	// KindDirtyMain, the git stash push that sets the files aside.
+	// Command is what clears the reason where one command does, for a
+	// reader in a shell: for KindDirtyMain, the git stash push that sets the
+	// files aside. Text names no command; its action is the button.
 	Command string `json:"command,omitempty"`
 	// Job is, for KindVerifyRunning, the close-out job that runs: its id,
 	// start, step, and the head it runs at, the branch's when the job has
@@ -198,7 +199,8 @@ type Reason struct {
 	// Actions are the steps Text names as actions the dashboard draws as
 	// buttons (ADR-0402): for a flai verify missing, failed, or behind the
 	// head, its close-out again; for unticked criteria, their ticking; for
-	// the kluster gate, the namespace's deploy.
+	// the kluster gate, the namespace's deploy; for dirty_main, Set the
+	// changes aside of its paths.
 	Actions []actions.Action `json:"actions,omitempty"`
 }
 
@@ -998,8 +1000,9 @@ func mainDirt(d storygit.Dirty, dErr error, heads storygit.Heads, headsErr error
 
 // holds is the reason naming the uncommitted files of the main checkout that
 // story's change, its branch at head from the commit it shares with main,
-// would overwrite, so that the queue holds it back until they are clean, or
-// nil when there are none or its head is not known (ADR-0178).
+// would overwrite, so that the queue holds it back until they are clean,
+// with Set the changes aside of them, or nil when there are none or its
+// head is not known (ADR-0178).
 func (d dirt) holds(r execx.Runner, repo *workitem.Repo, story, head string) *Reason {
 	if len(d.files) == 0 || head == "" {
 		return nil
@@ -1011,7 +1014,7 @@ func (d dirt) holds(r execx.Runner, repo *workitem.Repo, story, head string) *Re
 	if len(paths) == 0 {
 		return nil
 	}
-	return &Reason{Kind: KindDirtyMain, Paths: paths, Command: FreeCommand(paths), Text: HeldBackText(story, paths)}
+	return &Reason{Kind: KindDirtyMain, Paths: paths, Command: FreeCommand(paths), Text: HeldBackText(story, paths), Actions: HeldBackActions(story, paths)}
 }
 
 // klusterHolds is the reason the kluster gate refuses story's acceptance at
