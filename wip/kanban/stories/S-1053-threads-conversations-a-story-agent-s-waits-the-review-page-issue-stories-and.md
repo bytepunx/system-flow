@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:08Z
-updated: 2026-12-25T23:03:50Z
+updated: 2026-12-25T23:26:54Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -46,10 +46,10 @@ usage:
 draft: true
 forecast:
   duration: 50m
-  delivery: 2026-12-26T13:09:00Z
-  basis: "Its own forecast of 50m; 19th in the pull order with an in-progress limit of 4, behind S-1014, S-1045, S-1046, S-1056, S-0241, S-1057, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051 and S-1052."
+  delivery: 2026-12-26T13:33:00Z
+  basis: "Its own forecast of 50m; 19th in the pull order with an in-progress limit of 4, behind S-1014, S-1045, S-1056, S-0241, S-1057, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051 and S-1052."
   by: flai
-  at: 2026-12-25T23:03:50Z
+  at: 2026-12-25T23:26:54Z
 ---
 # S-1053 Threads, conversations, a story agent's waits, the review page, issue stories, and the ADR form link every ID they name, and a thread's or conversation's header is its permalink
 

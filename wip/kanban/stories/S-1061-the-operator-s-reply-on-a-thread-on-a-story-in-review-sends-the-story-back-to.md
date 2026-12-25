@@ -7,7 +7,7 @@ status: backlog
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:01:52Z
-updated: 2026-12-25T23:03:50Z
+updated: 2026-12-25T23:26:54Z
 transitions: []
 tags: [cli, conventions]
 topics: [threads, acceptance, workflow, strategic-agents]
@@ -35,10 +35,10 @@ usage:
 draft: true
 forecast:
   duration: 1h
-  delivery: 2026-12-26T14:19:00Z
-  basis: "Its own forecast of 1h; 22nd in the pull order with an in-progress limit of 4, behind S-1014, S-1045, S-1046, S-1056, S-0241, S-1057, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054 and S-1055."
+  delivery: 2026-12-26T14:42:00Z
+  basis: "Its own forecast of 1h; 22nd in the pull order with an in-progress limit of 4, behind S-1014, S-1045, S-1056, S-0241, S-1057, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054 and S-1055."
   by: flai
-  at: 2026-12-25T23:03:50Z
+  at: 2026-12-25T23:26:54Z
 ---
 # S-1061 The operator's reply on a thread on a story in review sends the story back to in-progress and starts its agent on the thread
 
