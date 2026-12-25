@@ -2,12 +2,15 @@ package serve
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
@@ -641,5 +644,77 @@ func TestAReplySendBackStartsNothingForABlockedStoryOrAResolvedThread(t *testing
 	}
 	if got := replySentBacks(lab.repo, lab.state()); len(got) != 0 {
 		t.Errorf("%d send backs wait for their agent, want none", len(got))
+	}
+}
+
+// S-1056, ADR-0402 § 2: the thread at the limit of automatic restarts carries
+// Restart the agent and the project's agent.auto_restarts set to one more
+// than the limit the agent reached, wherever that limit came from, and its
+// words say what each does by its label and name no command to type.
+func TestTheThreadAtTheLimitCarriesRestartAndOneMoreRestart(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		host    int
+		project string // the manifest's agent block, if any
+		limit   int    // the limit the agent reaches
+	}{
+		{name: "the host's 0", host: 0, limit: 0},
+		{name: "the host's 2", host: 2, limit: 2},
+		{name: "the project's 1 over the host's 5", host: 5, project: "agent:\n  auto_restarts: 1\n", limit: 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lab := newAgentLab(t)
+			ctx := context.Background()
+			lab.cfg.AutoRestarts, lab.cfg.AutoRestartsFrom = c.host, manifest.RestartsFromHost
+			if c.project != "" {
+				file := filepath.Join(lab.root, manifest.File)
+				data, err := os.ReadFile(file)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(file, append(data, c.project...), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			id := lab.putEnded("Ends at its limit", AgentRun{Outcome: OutcomeFailed, AutoRestarts: c.limit})
+			lab.l.look(ctx, false)
+			ths := lab.limitThreads(id)
+			if r := lab.run(id); r.Session != "earlier" || len(ths) != 1 || r.LimitThread != ths[0].ID {
+				t.Fatalf("run %+v, threads %d", r, len(ths))
+			}
+			opening := ths[0].Entries()[0]
+			want := []map[string]any{
+				{"method": "agent.restart", "params": map[string]any{"id": id}},
+				{"method": "settings.manifest", "params": map[string]any{"set": map[string]any{"agent.auto_restarts": c.limit + 1}}},
+			}
+			if len(opening.Actions) != len(want) {
+				t.Fatalf("the thread carries %d actions %+v, want %d", len(opening.Actions), opening.Actions, len(want))
+			}
+			for i, w := range want {
+				a := opening.Actions[i]
+				got, _ := json.Marshal(map[string]any{"method": a.Method, "params": a.Params})
+				exp, _ := json.Marshal(w)
+				if string(got) != string(exp) {
+					t.Errorf("action %d is %s, want %s", i, got, exp)
+				}
+			}
+			if a := opening.Actions[0]; a.Label != "Restart the agent" || a.Follow.Kind != actions.FollowAgent || a.Follow.Story != id {
+				t.Errorf("Restart the agent: %+v", a)
+			}
+			if a := opening.Actions[1]; a.Confirm == "" || a.Follow.Kind != actions.FollowAnswer {
+				t.Errorf("the raised limit is asked first and followed by its answer: %+v", a)
+			}
+			text := opening.Text
+			for _, cmd := range []string{"flai serve agent restart", "flai manifest set agent.auto_restarts", "flai serve agent set --auto-restarts", "--auto-restarts", "```"} {
+				if strings.Contains(text, cmd) {
+					t.Errorf("the thread names %q:\n%s", cmd, text)
+				}
+			}
+			for _, say := range []string{"**Restart the agent** starts it again", "**" + opening.Actions[1].Label + "** sets this project's agent.auto_restarts to " + strconv.Itoa(c.limit+1), "one more than the limit it reached", "The host's agent.auto_restarts", "I-0489"} {
+				if !strings.Contains(text, say) {
+					t.Errorf("the thread says\n%s\nwithout %q", text, say)
+				}
+			}
+		})
 	}
 }

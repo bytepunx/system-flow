@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/forge"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
@@ -712,12 +713,13 @@ func (l *launcher) stopRestarting(repo *workitem.Repo, cfg AgentConfig, run *Age
 		times = "once"
 	}
 	limit := restartLimitSaid(cfg.AutoRestarts, cfg.AutoRestartsFrom)
+	acts := limitActions(run.Story, cfg.AutoRestarts)
 	text := fmt.Sprintf("%[1]s's agent has ended %[2]s in a row with %[1]s in progress, and %[3]s: the story has no agent now. Its last run %[4]s.\n\n"+
-		"%[5]sflai serve agent restart %[1]s, or Retry on the story's page, starts it again, and its count again from 0. flai manifest set agent.auto_restarts <n> changes how many times flai serve restarts a story's agent of this project on its own, and flai serve agent set --auto-restarts <n> the host's, which applies where a project sets none.",
-		run.Story, times, limit, restartWhy(run), countedRuns(repo, run.Story, ends))
+		"%[5]s%[6]s",
+		run.Story, times, limit, restartWhy(run), countedRuns(repo, run.Story, ends), limitAdviceSaid(acts, cfg.AutoRestarts+1))
 	at := l.now().UTC()
 	entry := hostapi.Entry{At: at.Format(time.RFC3339), Action: hostapi.ActionAgent, Method: "serve.agent", Project: l.entry.Key, Root: l.entry.Root, By: limitAuthor}
-	th, err := threads.NewByFlai(repo, threads.NewOptions{Title: fmt.Sprintf("%s's agent ended %s with the story in progress; restart it when it should go on", run.Story, times), On: run.Story, Author: limitAuthor, Text: text, Now: at})
+	th, err := threads.NewByFlai(repo, threads.NewOptions{Title: fmt.Sprintf("%s's agent ended %s with the story in progress; restart it when it should go on", run.Story, times), On: run.Story, Author: limitAuthor, Text: text, Now: at, Actions: acts})
 	if err != nil {
 		if l.untold == nil {
 			l.untold = map[string]bool{}
@@ -742,6 +744,27 @@ func (l *launcher) stopRestarting(repo *workitem.Repo, cfg AgentConfig, run *Age
 		l.record(entry)
 	}
 	l.log("agent not restarted: at the limit", "story", run.Story, "ended", ends, "thread", th.ID)
+}
+
+// limitActions are the steps the thread at the limit of automatic restarts
+// carries for the operator (ADR-0402 § 2, S-1056): a new agent for story,
+// and this project's agent.auto_restarts set to one more than limit, the
+// limit its agent reached, whether that came from the manifest, the host, or
+// flai serve's default, since the project's setting is over the host's
+// (ADR-0368).
+func limitActions(story string, limit int) []actions.Action {
+	return []actions.Action{actions.RestartAgent(story), actions.RaiseAutoRestarts(limit + 1)}
+}
+
+// limitAdviceSaid is the last paragraph of the thread at the limit, what
+// each of acts, limitActions's, does, by its label, with n the limit the
+// second sets (ADR-0402 § 3): it names no command. The host's limit has no
+// action (I-0489), so it stays words.
+func limitAdviceSaid(acts []actions.Action, n int) string {
+	return fmt.Sprintf("**%s** starts it again, as Retry on the story's page does, and its count again from 0. "+
+		"**%s** sets this project's agent.auto_restarts to %d, one more than the limit it reached, so that flai serve restarts a story's agent of this project on its own once more before it stops; it starts no agent itself. "+
+		"The host's agent.auto_restarts, which applies where a project sets none, has no button here (I-0489) and is changed on the host in a shell.",
+		acts[0].Label, acts[1].Label, n)
 }
 
 // restartLimitSaid is what the thread at the limit says of the limit on automatic
