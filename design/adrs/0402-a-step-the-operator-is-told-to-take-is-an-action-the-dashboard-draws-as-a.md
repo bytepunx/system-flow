@@ -6,6 +6,7 @@ date: 2026-12-23
 supersedes: []
 superseded_by: []
 refines: [ADR-0385]
+topics: [cli, dashboard]
 ---
 
 # ADR-0402 A step the operator is told to take is an action the dashboard draws as a button: a host API method, its parameters, a label, and how its run is followed, carried beside a message's words
