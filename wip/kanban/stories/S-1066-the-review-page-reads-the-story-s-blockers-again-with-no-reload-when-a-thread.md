@@ -7,7 +7,7 @@ status: backlog
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:56Z
-updated: 2026-12-25T06:48:04Z
+updated: 2026-12-25T23:02:44Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard, acceptance, threads]
@@ -35,10 +35,10 @@ usage:
 draft: true
 forecast:
   duration: 45m
-  delivery: 2026-12-25T23:59:00Z
-  basis: "Its own forecast of 45m; 29th in the pull order with an in-progress limit of 4, behind S-1014, S-1042, S-0241, S-1047, S-1056, S-1057, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1061, S-1062, S-1063, S-1064 and S-1065."
+  delivery: 2026-12-26T15:24:00Z
+  basis: "Its own forecast of 45m; 27th in the pull order with an in-progress limit of 4, behind S-1014, S-1046, S-1056, S-0241, S-1057, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1061, S-1062, S-1063, S-1064 and S-1065."
   by: flai
-  at: 2026-12-25T06:48:04Z
+  at: 2026-12-25T23:02:44Z
 ---
 # S-1066 The review page reads the story's blockers again, with no reload, when a thread on it is answered or resolved or the story changes, and resolves a blocking thread in place
 

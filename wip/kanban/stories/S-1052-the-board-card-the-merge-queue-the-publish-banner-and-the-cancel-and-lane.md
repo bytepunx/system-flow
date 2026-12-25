@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:55Z
-updated: 2026-12-25T06:48:04Z
+updated: 2026-12-25T23:02:44Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -46,10 +46,10 @@ usage:
 draft: true
 forecast:
   duration: 1h15m
-  delivery: 2026-12-25T22:13:00Z
-  basis: "Its own forecast of 1h15m; 20th in the pull order with an in-progress limit of 4, behind S-1014, S-1042, S-0241, S-1047, S-1056, S-1057, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050 and S-1051."
+  delivery: 2026-12-26T13:39:00Z
+  basis: "Its own forecast of 1h15m; 18th in the pull order with an in-progress limit of 4, behind S-1014, S-1046, S-1056, S-0241, S-1057, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050 and S-1051."
   by: flai
-  at: 2026-12-25T06:48:04Z
+  at: 2026-12-25T23:02:44Z
 ---
 # S-1052 The board card, the merge queue, the publish banner, and the cancel and lane dialogs link every item ID they name
 
