@@ -1114,7 +1114,7 @@ Design system, System in the rail's Design group, shows the project's design sys
 - **Tokens**: each colour as a swatch with its contrast against the ground, `color.background`, in both themes; the colour pairs flai checks, with the ratio each must reach and whether it does; the type scale as sample text; the font stacks as your browser resolves them; and spacing, radii, and shadows drawn to size.
 - **Guidance**: the guidance document, rendered.
 
-A project with no token file is told so: run `flai design init` to write the starter tokens and guidance. The page follows a change to the token file or the guidance made elsewhere, as the other pages follow theirs.
+A project with no token file is told so, with the path that is missing. When the dashboard can write, the page offers **Start the design system**, which writes the starter token file and guidance, and the design stylesheet when the manifest's `design.stylesheet` names one, as `flai design init` does, and commits them on the main branch with the dashboard's trailer. It needs no host action. Once it is done, the page reads the design system again and shows it. When flai refuses, as for a project whose guidance is there already, the button says why. The page follows a change to the token file or the guidance made elsewhere, as the other pages follow theirs.
 
 ### Changing tokens
 
