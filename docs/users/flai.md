@@ -537,7 +537,7 @@ The start is refused when one of these holds. The refusal is recorded as a start
 | The agent names a `provider` | Set the gateway on the harness the agent runs on with `flai serve agent harness <name> --api <api> --base-url <url> --key-env <variable>`, then remove the key: `flai edit <id> --provider ""` for a story, or remove `provider` from the agent in `system-flow.yaml` |
 | The harness is `claude-code` and the `api` is not `anthropic-messages` | `flai serve agent harness <name> --api anthropic-messages` if the gateway speaks it, or run the agent on another harness |
 | The harness is `opencode` and the agent names no model | Name the model in the agent, such as one of the harness's aliases |
-| The variable `key_env` names is unset or empty in `flai serve`'s environment | Set it in the environment `flai host` or `flai serve` runs in ([operator guide](../operators/index.md#starting-an-agent-when-a-story-becomes-ready)), or name the variable that holds the key with `flai serve agent harness <name> --key-env` |
+| The variable `key_env` names is unset or empty in `flai serve`'s environment | Set it in the environment `flai host` or `flai serve` runs in ([operator guide](../operators/index.md#starting-an-agent-when-a-story-becomes-ready)), or name the variable that holds the key in `key_env` on the harness's page under Harnesses, or with `flai serve agent harness <name> --key-env`. The refusal names the page and carries no action: no button can know which variable holds the key (S-1056) |
 
 An agent on a harness with no provider is started as before: the harness uses its own default. `CLAUDE_CODE_SUBAGENT_MODEL` is not set, and the `fallback_model` option is not checked against the provider's models.
 
@@ -652,8 +652,10 @@ Outside `flai serve`'s run there is no job. A missing image refuses, as above. A
 A start in `flai serve` made while the project's HTTP MCP server is not running yet, as in the seconds after an auto-upgrade restarts `flai serve`, is held too, for a story's agent and a strategic agent alike. The run's entry in `agents.json` has `mcp_held: true`, and its `why` says it waits for the server. `flai serve` looks at the server every second and makes the start once it runs. When the server is still not running after two minutes, the start fails:
 
 ```text
-harness <name> reaches flai's MCP server over HTTP, and the project's is not running: flai host starts it for every project flai serve serves, or run flai mcp start in the project, and start the agent again
+harness <name> reaches flai's MCP server over HTTP, and the project's is not running: flai host starts it for every project flai serve serves, and **Start the MCP server** starts it now; start the agent again once it runs
 ```
+
+On the dashboard the refusal carries **Start the MCP server** and, for a story's agent, **Start its agent** after it ([ADR-0402](../../design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md)).
 
 `flai serve agent stop` drops this hold too, and `flai serve agent restart` of such a run is refused. Outside `flai serve`'s run, and for a turn of your assistant, the start is refused at once with those words.
 
@@ -3774,8 +3776,10 @@ A sub-agent that needs the designer puts the question in its final message, and 
 All that `flai guard` does above needs a harness that runs it before each call, as Claude Code does from `.claude/settings.json`. On a harness that cannot, flai cannot tell a sub-agent's call from the story's agent's, so `flai serve` runs the story's agent there but none of its roles ([ADR-0131](../../design/adrs/0131-a-harness-without-a-guard-hook-runs-a-story-s-agent-but-none-of-its-roles.md)). A story whose agent has roles is refused at its start, with what lifts it:
 
 ```text
-harness command cannot run flai guard, so the story's roles (explore, verify) cannot run; flai serve agent harness command --guard none runs them unguarded (ADR-0131)
+harness command cannot run flai guard, so the story's roles (explore, verify) cannot run; **Run the roles unguarded on command** runs them without it (guard none, ADR-0131)
 ```
+
+On the dashboard the refusal carries **Run the roles unguarded on command**, which sets `guard: none` on that harness after a confirmation (S-1056).
 
 A story with no roles is not refused for this. `flai serve agent harness <name> --guard none`, or the guard choice in that harness's box on the dashboard's Settings page, lifts it for that harness on this host; `--guard ""` puts it back. The risk is yours: the story's sub-agents then run unguarded, and one could move items, write threads, or commit, which only the story's agent should. Each such start says so in its journal entry and log line, such as `its roles (explore, verify) run without flai guard (guard: none on harness command, ADR-0131)`. Claude Code runs the guard, so nothing changes for it. Your own command (`flai serve agent set`) does not, so today a story it works with roles needs `flai serve agent harness command --guard none`. How a refused start shows is in [flai serve](#flai-serve-flai-on-the-host-for-the-dashboards).
 
@@ -5005,8 +5009,10 @@ Until then, a harness that cannot ask before a protected write would either refu
 Otherwise the start is refused, naming both:
 
 ```text
-harness command cannot ask before a protected write, so flai serve does not start a story's agent on it; turn on the project's auto-approve host action (flai serve enable auto-approve), or say your arguments for it deny the protected paths with flai serve agent harness command --deny-protected (ADR-0131)
+harness command cannot ask before a protected write, so flai serve does not start a story's agent on it; the project's auto-approve host action, which is turned on only in a shell, lifts this, or **Deny the protected paths on command** says your arguments for it deny them (deny_protected, ADR-0131)
 ```
+
+On the dashboard the refusal carries **Deny the protected paths on command**, which sets `deny_protected` on that harness after a confirmation. `auto-approve` has no button: it stays in a shell ([What you still do in a shell](../operators/index.md#what-you-still-do-in-a-shell)) (S-1056).
 
 Claude Code asks through `permission_prompt`, so nothing changes for it. Your own command (`flai serve agent set`) cannot ask, so today a story's agent on it needs `auto-approve` or `--deny-protected`.
 
