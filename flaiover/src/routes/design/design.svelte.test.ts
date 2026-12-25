@@ -1,6 +1,9 @@
 // S-0382: the design page shows the project's design system, its token sheet, its guidance, and
-// the live preview; tells a project with no token file so, with the command that writes one; and
-// reads it all again when a document changes, as the other pages follow theirs.
+// the live preview; tells a project with no token file so; and reads it all again when a document
+// changes, as the other pages follow theirs.
+// S-1045: a project with no token file is offered Start the design system while the dashboard can
+// write, design.init through /api/actions, in place of the command; once it passes, the page reads
+// the design system again and shows it.
 // S-0383: in Edit mode the tokens change in place with the preview following before saving; Save
 // writes the edits into the token file through /api/design/tokens, and a refusal or a conflict is
 // shown with the edits kept, and a flai too old to save draws UpgradeNotice (S-1038), the edits kept
@@ -178,14 +181,16 @@ describe('the design page (S-0382)', () => {
 		expect(q('token-sheet')).not.toBeNull();
 	});
 
-	it('tells a project with no token file so, with the command that writes one, and nothing else', async () => {
+	it('tells a project with no token file so, naming no command, and nothing else', async () => {
 		serve(() => answer(without));
 		await show();
 		const none = q('no-design-system')!;
-		expect(none.textContent).toContain(NO_FILE);
-		expect([...none.querySelectorAll('code')].map((e) => e.textContent)).toContain(
-			'flai design init'
+		expect(none.textContent!.replace(/\s+/g, ' ')).toContain(
+			`This project has no design system: ${TOKENS} is missing.`
 		);
+		expect(none.textContent).not.toContain('flai design init');
+		// the board answers without writable here, so the dashboard cannot write: no button
+		expect(q('design-start')).toBeNull();
 		expect(q('token-sheet')).toBeNull();
 		expect(q('design-preview')).toBeNull();
 		expect(q('design-guidance')).toBeNull();
@@ -931,5 +936,95 @@ describe('the proposals and the request for a change on the design page (S-0384)
 		expect(q('design-request')).toBeNull();
 		expect(api).not.toHaveBeenCalledWith(PROPOSALS);
 		expect(api).not.toHaveBeenCalledWith(EPICS);
+	});
+});
+
+describe('starting the design system on the design page (S-1045)', () => {
+	let c: ReturnType<typeof mount> | undefined;
+	const posted: unknown[] = [];
+	afterEach(() => {
+		if (c) unmount(c);
+		c = undefined;
+		api.mockReset();
+		posted.length = 0;
+		followed.kinds = [];
+		followed.of = {};
+		document.body.innerHTML = '';
+	});
+
+	const INIT = {
+		tokens: TOKENS,
+		guidance: GUIDANCE,
+		topics: ['design'],
+		committed: false
+	};
+
+	/** Serves the design system current holds, a board that can write or not, and design.init. */
+	function serve(writable: boolean, init: () => unknown = () => answer({ data: INIT })) {
+		let current: DesignSystem = without;
+		api.mockImplementation(async (url: string, opts?: RequestInit) => {
+			if (url === '/api/actions' && opts?.method === 'POST') {
+				posted.push(JSON.parse(String(opts.body)));
+				const r = await init();
+				if ((r as { ok: boolean }).ok) current = withSystem;
+				return r;
+			}
+			if (url === '/api/design') return answer(current);
+			if (url === guidanceUrl) return answer(guidanceDoc);
+			if (url === PROPOSALS || url === EPICS) return answer([]);
+			if (url === BOARD) return answer({ ...baselineFlow, writable });
+			return answer({ error: `unexpected ${url}` }, 404);
+		});
+	}
+	const q = (testid: string) => document.querySelector(`[data-testid="${testid}"]`);
+	const start = () =>
+		[...document.querySelectorAll<HTMLButtonElement>('[data-testid="action-button"]')].find(
+			(b) => b.textContent === 'Start the design system'
+		);
+	const show = async () => {
+		c = mount(DesignPage, { target: document.body });
+		await settle();
+	};
+	const designReads = () => api.mock.calls.filter(([url]) => url === '/api/design').length;
+
+	it('offers Start the design system, naming no command, while the dashboard can write', async () => {
+		serve(true);
+		await show();
+		const none = q('no-design-system')!;
+		expect(none.querySelector('[data-testid="design-start"]')).not.toBeNull();
+		expect(start()).toBeDefined();
+		expect(none.textContent).not.toContain('flai design init');
+	});
+
+	it('offers no button while the dashboard cannot write', async () => {
+		serve(false);
+		await show();
+		expect(q('no-design-system')).not.toBeNull();
+		expect(start()).toBeUndefined();
+	});
+
+	it('posts design.init to /api/actions, then reads the design system again and shows it', async () => {
+		serve(true);
+		await show();
+		const before = designReads();
+		start()!.click();
+		await settle();
+		expect(posted).toEqual([{ method: 'design.init', params: {}, request_id: expect.any(String) }]);
+		expect(designReads()).toBeGreaterThan(before);
+		expect(q('no-design-system')).toBeNull();
+		expect(q('token-sheet')).not.toBeNull();
+		expect(q('design-guidance')!.textContent).toContain('one action per view');
+	});
+
+	it("keeps the button and shows flai's refusal when the project has a design system already", async () => {
+		const refused = 'the project already has a token file';
+		serve(true, () => answer({ error: refused }, 409));
+		await show();
+		const before = designReads();
+		start()!.click();
+		await settle();
+		expect(q('action-failed')!.textContent).toContain(refused);
+		expect(designReads()).toBe(before);
+		expect(q('no-design-system')).not.toBeNull();
 	});
 });

@@ -2,7 +2,9 @@
 	// /design: the project's design system (S-0382), flai's design.get through /api/design: the token
 	// file's problems, its tokens laid out, its guidance rendered from the document the answer names,
 	// and the tokens previewed on sample components in light and dark. A project with no token file
-	// is told so, with the command that writes one. Both are read again when a document changes.
+	// is told so, and, while the dashboard can write, offers Start the design system (S-1045):
+	// design.init through Actions (ADR-0402), followed by its answer, after which the page reads the
+	// design system again. Both are read again when a document changes.
 	// Edit tokens (S-0383) changes the tokens in place, one TokenEditor per namespace, and the
 	// preview, the token sheet, and the contrast follow the edits before anything is saved. Save
 	// writes the edits into the token file's raw text, read through /api/design/tokens, and saves it
@@ -51,6 +53,8 @@
 	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
 	import { needOf, type FlaiNeed } from '$lib/flaineed';
 	import { holdReload } from '$lib/reloadhold';
+	import type { Action, RunEnd } from '$lib/actions';
+	import Actions from '$lib/components/Actions.svelte';
 
 	/** The token file as GET /api/design/tokens answers it: its raw text and its SHA-256. */
 	type Raw = { path: string; content: string; hash: string };
@@ -62,6 +66,14 @@
 
 	const CANNOT_SAVE: FlaiNeed = { what: 'save the token file' };
 	const CANNOT_LIST: FlaiNeed = { what: 'list the proposals' };
+	// design.init needs no host action and ends with its answer: the token file and guidance written.
+	const START: Action = {
+		method: 'design.init',
+		params: {},
+		label: 'Start the design system',
+		follow: { kind: 'answer' },
+		enabled: true
+	};
 	// The token sheet's order; any other namespace follows in the token file's order.
 	const NAMESPACES = ['color', 'font', 'text', 'spacing', 'radius'];
 	const HEADINGS: Record<string, string> = {
@@ -105,6 +117,8 @@
 	let epics = $state<Epic[]>([]);
 	let epicsError = $state<string | null>(null);
 	let flow = $state<Flow>({ lanes: [], transitions: [] });
+	// Whether the dashboard can write, as the board answers it; read for a project with no token file.
+	let writable = $state(false);
 
 	const saved = $derived(design?.themes ?? []);
 	// A plain token file's one value serves both themes, so a light edit reaches dark even before,
@@ -278,14 +292,31 @@
 		notice = 'Your unsaved changes, kept in this browser, are restored: save or discard them.';
 	}
 
-	// The proposals and the request form are offered only for a project with a token file.
+	/** Reads whether the dashboard can write, as the inbox does, of the board; a failed read cannot. */
+	async function loadWritable() {
+		try {
+			const r = await api('/api/board');
+			writable = r.ok && (await r.json().catch(() => ({}))).writable === true;
+		} catch {
+			writable = false;
+		}
+	}
+
+	// The proposals and the request form are offered only for a project with a token file; Start
+	// the design system only for one without, while the dashboard can write.
 	async function refresh() {
 		await load();
 		restore();
+		if (design && !design.exists) void loadWritable();
 		if (!design?.exists) return;
 		void loadProposals();
 		void loadEpics();
 		if (chosen) void readProposal(chosen.id);
+	}
+
+	/** Once design.init passes, the design system it wrote is read and shown. */
+	function started(end: RunEnd) {
+		if (end.state === 'passed') void refresh();
 	}
 
 	function clearOutcome() {
@@ -454,11 +485,12 @@
 		class="mt-4 rounded border border-line bg-surface p-4 text-sm"
 		data-testid="no-design-system"
 	>
-		<p>{design.no_token_file ?? `This project has no design system: ${design.path} is missing.`}</p>
-		<p class="mt-2">
-			Write one with <code class="rounded bg-raised px-1.5 py-0.5 font-mono">flai design init</code
-			>.
-		</p>
+		<p>This project has no design system: <code>{design.path}</code> is missing.</p>
+		{#if writable}
+			<div class="mt-2" data-testid="design-start">
+				<Actions actions={[START]} onEnded={(_, end) => started(end)} />
+			</div>
+		{/if}
 	</div>
 {:else}
 	<div class="mt-1 flex flex-wrap items-baseline gap-3">
