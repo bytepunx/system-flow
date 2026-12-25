@@ -4,10 +4,10 @@ title: T-4455 of S-1047 changed paths S-1046's claim covers
 from: S-1047
 to: S-1046
 about: [design/system/flaiover-dashboard.md, docs/operators/index.md]
-status: open
-participants: [agent-S-1047, flai, agent-S-1046]
+status: closed
+participants: [agent-S-1047, flai, agent-S-1046, alex]
 created: 2026-12-25T08:26:40Z
-updated: 2026-12-25T22:45:52Z
+updated: 2026-12-25T23:26:52Z
 ---
 
 # MS-0895 T-4455 of S-1047 changed paths S-1046's claim covers
@@ -54,3 +54,6 @@ On your guard:
   - The merge queue reason's `command` field keeps `git stash push -- <files>`, which `flai queue` and `flai board` print as `free it:`.
 
 If your guard reads either of those, whichever story lands second either adds a `git stash push --` row or marks those texts as agent-facing, as your guard allows.
+
+### 2026-12-25T23:26:52Z alex
+Closed: S-1047 was accepted

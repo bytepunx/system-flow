@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:01:45Z
-updated: 2026-12-25T23:03:14Z
+updated: 2026-12-25T23:13:23Z
 transitions:
   - to: ready
     at: 2026-12-24T22:33:55Z
@@ -39,7 +39,7 @@ blocked:
     reason: awaiting the operator on TH-1643
 tags: [cli, dashboard]
 topics: [dashboard, design]
-touches: [flai/internal/hostapi/design.go, flai/internal/hostapi/design_test.go, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, docs/users/flai-reference.md, docs/users/flaiover.md, flai/cmd/design.go, flai/cmd/design_test.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, docs/users/flai.md, docs/operators/settings.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, flai/cmd/subproject.go, design/issues/I-0543-flaiover-s-writes-test-of-the-built-flai-fails-at-random-with-the-run-could-not.md, design/issues/summary.md, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/guardreads_test.go, docs/operators/index.md, design/issues/I-0544-flaiover-s-whole-suite-close-out-fails-at-random-in-save-test-ts-with-500-where.md]
+touches: [flai/internal/hostapi/design.go, flai/internal/hostapi/design_test.go, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, docs/users/flai-reference.md, docs/users/flaiover.md, flai/cmd/design.go, flai/cmd/design_test.go, flai/internal/hostapi/writes_test.go, flaiover/src/lib/server/agent.ts, docs/users/flai.md, docs/operators/settings.md, design/system/flai-cli.md, design/system/flaiover-dashboard.md, flai/cmd/subproject.go, design/issues/I-0543-flaiover-s-writes-test-of-the-built-flai-fails-at-random-with-the-run-could-not.md, design/issues/summary.md, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/guardreads_test.go, docs/operators/index.md, design/issues/I-0544-flaiover-s-whole-suite-close-out-fails-at-random-in-save-test-ts-with-500-where.md, design/issues/I-0551-every-host-api-story-appends-to-the-same-last-lines-of-writetables-required.md, design/issues/I-0557-hostpanel-svelte-test-ts-s-upgrade-reconnect-test-fails-at-random-under-load.md]
 after: [S-1031, S-1032]
 agent:
   harness: claude-code

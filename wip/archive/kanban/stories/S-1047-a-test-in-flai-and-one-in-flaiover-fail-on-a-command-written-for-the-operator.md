@@ -3,11 +3,11 @@ id: S-1047
 type: story
 nature: improvement
 title: A test in flai and one in flaiover fail on a command written for the operator to type that has no action and no row in the operators guide's shell list
-status: review
+status: done
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:02:51Z
-updated: 2026-12-25T08:43:16Z
+updated: 2026-12-25T23:26:52Z
 transitions:
   - to: ready
     at: 2026-12-24T22:33:59Z
@@ -18,6 +18,12 @@ transitions:
   - to: review
     at: 2026-12-25T08:43:16Z
     by: agent-S-1047
+  - to: validate
+    at: 2026-12-25T23:03:55Z
+    by: flai
+  - to: done
+    at: 2026-12-25T23:26:52Z
+    by: alex
 tags: [cli, dashboard]
 topics: [dashboard, code]
 touches: [flai/internal/serve/operator_text_test.go, flaiover/src/lib/no-host-commands.test.ts, design/system/flaiover-dashboard.md, docs/operators/index.md, design/issues/I-0552-a-project-the-dashboard-stopped-serving-is-served-again-only-in-a-shell-with.md, design/issues/summary.md, design/issues/I-0553-a-chart-that-cannot-read-the-conflict-log-or-git-sends-the-operator-to-flai.md, design/issues/I-0554-an-import-whose-formula-instance-was-not-made-is-finished-only-in-a-shell-with.md, design/issues/I-0555-the-operator-text-guards-do-not-run-when-only-a-page-a-refusal-s-source-or-the.md, flai/cmd/host_prune.go, flai/cmd/image.go, flai/cmd/release_publish_suites.go, flai/internal/hostapi/settings.go, flai/internal/hostapi/writes_items.go, flai/internal/serve/assistant.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/orchestrate_hold_test.go, flai/internal/serve/role.go, flaiover/src/lib/storyagents.ts]
@@ -133,3 +139,4 @@ Figures:
 
 - Forecast 1h30m, raised from `flai forecast`'s 20m (130 s a unit over size 9) and from this story's earlier 1h15m. Two source scanners, one built on `go/parser` and one in vitest, each need a fixture and tuning until they pass on main without false alarms. ADR-0402 does not name a marker or a writer that tells operator text from agent text, so T-4453 settles that rule itself across about 190 inventoried places.
 - Cost of delay: no value yet. `flai cod` refuses: neither S-1047 nor E-0043 has inputs. TH-1580 asks the operator for `time_lost_per_cycle` on E-0043 and awaits them.
+- 2026-12-25T23:03:55Z: moved to validate: approved by alex at 2026-12-25T22:46:50Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
