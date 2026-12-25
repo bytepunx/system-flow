@@ -21,3 +21,5 @@ Story: S-0977.
 The runbooks docs/operators/runbooks/backup.md and restore.md have the operator copy ~/.flai and each project's untracked files, and remove dashboard.agent-key and start the dashboard again to change the credential between the dashboard and the host. A start a crash cut short is finished with flai stream open. No page does any of the three. Restoring onto a new machine stays in a shell, since no flai runs there yet. Found while listing what the operator still does in a shell (ADR-0385); the cost of one occurrence was not measured.
 
 ## Remediation
+
+S-1043 settles the step of finishing a half-made story start, or opening a story's missing narrative or worktree: the host API's `stream.open` runs `flai stream open` in the main checkout for a story in progress or in review, under no host action. The item page of such a story whose narrative is missing draws it as **Open the narrative**. So do flai serve's close-out and rebase and resolve answers, and the other refusals of a story with no worktree. The issue stays open for backing up the host's state and changing the credential between the dashboard and the host, which still run only in a shell.

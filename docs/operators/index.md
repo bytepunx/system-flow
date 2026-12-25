@@ -52,8 +52,7 @@ You work through flaiover. Anything that sends you to a shell on the host is fri
 | Set a container harness's images, network, or login, and how its agent images are made | Gap: [I-0484](../../design/issues/I-0484-a-container-harness-s-images-network-and-login-and-the-image-job-s-switch-and.md). No E-0043 story removes it |
 | Set where reminders go, with `flai serve notify set` | Gap: [I-0482](../../design/issues/I-0482-the-reminder-channel-is-set-only-in-a-shell-with-flai-serve-notify.md). [S-1041](../../wip/kanban/stories/S-1041-the-operator-sets-where-reminders-go-from-a-settings-page-and-the-starved-board.md) adds a method and a button for it |
 | Put git right in the main checkout when the remote has moved or uncommitted changes hold the merge queue, add the remote with `git remote add origin`, or delete a story's branch from the remote with `git push origin --delete` when flai could not | Gap: [I-0490](../../design/issues/I-0490-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md). [S-1046](../../wip/kanban/stories/S-1046-the-operator-sets-aside-the-main-checkout-s-uncommitted-changes-that-hold-a.md) adds a method and a button that set aside the uncommitted changes. The remote having moved stays a gap, since a merge over the remote can conflict and only the merger settles it. Adding the remote and deleting a branch from it stay gaps too |
-| Back up the host's state, change the credential between flai and the dashboard, or finish a story's start that a crash cut short | Gap: [I-0491](../../design/issues/I-0491-the-host-s-state-is-backed-up-its-agent-credential-rotated-and-a-half-made.md). No E-0043 story removes it |
-| Open a story's narrative and worktree, with `flai stream open`, when a close-out, a check, or a kluster job needs one | Gap. [S-1043](../../wip/kanban/stories/S-1043-the-operator-opens-a-story-s-missing-narrative-from-its-thread-and-its-item.md) adds a method and a button for it |
+| Back up the host's state, or change the credential between flai and the dashboard | Gap: [I-0491](../../design/issues/I-0491-the-host-s-state-is-backed-up-its-agent-credential-rotated-and-a-half-made.md). Finishing a story's start that a crash cut short, or opening a story's missing narrative or worktree, is **Open the narrative**: the item page of a story whose narrative is missing draws it, and so do the close-out, rebase, checks, and kluster answers that refuse a story with no worktree ([The buttons on flai serve's threads and refusals](#the-buttons-on-flai-serves-threads-and-refusals-s-1034)) |
 | Push a story's branch to the forge, with `flai forge push` | Gap. [S-1042](../../wip/kanban/stories/S-1042-the-operator-pushes-a-story-s-branch-to-the-forge-from-its-thread-and-its.md) adds a method and a button for it |
 | Make a project's design folder, with `flai design init` | Gap. [S-1045](../../wip/kanban/stories/S-1045-the-operator-starts-a-project-s-design-system-from-the-design-page-through-a.md) adds a method and a button for it |
 | Repair a story worktree's git pointers, with `git worktree repair`, when a close-out container refuses it | Gap. [S-1057](../../wip/kanban/stories/S-1057-flai-serve-puts-a-container-story-s-worktree-pointers-right-itself-before-its.md) has `flai serve` repair them itself |
@@ -907,8 +906,18 @@ The threads `flai serve` writes about the merge queue, the validating lane, the 
 | A built-in role started as a role you define | Its own start: **Plan**, **Analyze now**, **Curate now**, **Start the orchestrator**, or **Start the template upgrade** | That agent's page |
 | The assistant is refused because the project's MCP server is not running | **Start the MCP server** | The Host page |
 | A story's pull request is found merged on the forge while its push failure thread is open | **Accept**, which asks first, on the entry that resolves the thread | The review page |
+| A story in progress or in review has no worktree, so its close-out, its rebase and resolve, its checks run, or its kluster deploy cannot run | **Open the narrative** | Its answer, beside the button; the story's item page then links the narrative |
 
-The `flai forge push` step keeps its words until it has a method of its own. A close-out that cannot run because the story has no worktree names `flai stream open` and `flai story start` until the same is true for it.
+The `flai forge push` step keeps its words until it has a method of its own.
+
+**Open the narrative** runs `flai stream open` in the main checkout through the host method `stream.open`, which no host action gates. It opens a story's narrative and worktree, or reopens a worktree that is missing, for a story in progress or in review only; a story in any other state is refused. It is drawn on each answer that a missing worktree stops:
+
+- `flai serve`'s close-out and rebase and resolve answers, which `flai verify --job` and `flai accept --resolve` pass on, and `flai verify`'s own refusal.
+- `flai stream open`'s refusal for a story it moved to in-progress whose stream did not open.
+- The rebase on a state job's send-back thread, the forge push of a story with no branch, a checks run and its read of the manifest, and a kluster deploy and its request.
+- `flai kluster deploy` and `exec`, and the host API's refusals of a write that runs in the story's worktree, of the components page, and of `kluster.deploy`.
+
+The words keep `flai stream open` and `flai story start` for the story's agent. The story's item page draws the same button when the story is in progress or in review and its narrative is missing ([the users guide](../users/flaiover.md#the-item-page)).
 
 ### Strategic agents in a container (S-0509)
 

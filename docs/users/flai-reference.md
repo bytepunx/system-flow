@@ -5936,6 +5936,8 @@ A story in ready is started first, as flai story start starts it (ADR-0153): it 
 
 A story whose narrative exists and whose worktree does not, such as one begun on another host (ADR-0064), is reopened: the narrative is kept, with this host, agent, and session recorded, and story/&lt;story-id&gt; is checked out from this clone's branch, else fetched from the remote (origin) when it has one, else created from the main branch. It is refused when the worktree exists too.
 
+The dashboard's Open the narrative runs the same command in the main checkout through the host API's stream.open, for a story in progress or in review only: the item page of such a story with no narrative draws it, and so do the refusals and close-out answers for a story with no worktree. No host action gates it.
+
 Flags:
 
 | Flag | Meaning |
