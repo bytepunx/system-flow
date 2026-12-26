@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"maps"
 	"os"
@@ -1363,5 +1364,64 @@ func TestAStateJobsUnwrittenSendBackNamesNoCommand(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// newContainerStateLab is newStateLab for a story whose agent runs on the
+// container harness, its worktree's git pointers as git worktree add leaves
+// them (newContainerLab).
+func newContainerStateLab(t *testing.T) (*verifyLab, *fakeCloseOut) {
+	t.Helper()
+	lab, fake := newContainerLab(t, true)
+	w, problem := workflow.Parse("design/workflows/board.md", statesFlow)
+	if problem != nil {
+		t.Fatalf("the board: %v", problem)
+	}
+	lab.repo.Workflow, lab.pass.o.Workflow = &w, &w
+	lab.toReview()
+	lab.pass.o.Git, lab.pass.stateEvery = &resolveGit{}, 0
+	return lab, fake
+}
+
+// S-1057 criteria 1 and 3: a state job of a container story rebases its
+// branch as the Rebase and resolve job does, so it puts the git pointers the
+// container changed right before its sync, its log saying, within the rebase
+// step, what each named and what flai serve wrote, and the rebase passes.
+// Before S-1057 its rebase refused and named git worktree repair.
+func TestAContainerStateJobPutsItsGitPointersRightBeforeItsRebase(t *testing.T) {
+	t.Parallel()
+	lab, fake := newContainerStateLab(t)
+	commondir := filepath.Join(lab.pass.e.Root, ".git", "worktrees", lab.story, "commondir")
+	evil := filepath.Join(lab.worktree, "evil-common")
+	writeText(t, commondir, evil+"\n")
+	atSync := errors.New("the sync did not run")
+	pass := passing(lab)
+	fake.answer = func(argv []string, out io.Writer) int {
+		if strings.Join(argv, " ") == syncArgv(lab.story) {
+			atSync = gitPointers(lab.pass.e.Root, lab.story, lab.worktree)
+		}
+		return pass(argv, out)
+	}
+	lab.moveStory(integration)
+	lab.lookOnce()
+	job, ok := lab.stateJob()
+	if !ok || len(job.StateSteps) == 0 || job.StateSteps[0].Label() != "rebase" || job.StateSteps[0].Outcome != "passed" {
+		t.Fatalf("the state job: %+v, steps %v; want its rebase passed", job, outcomes(job))
+	}
+	if atSync != nil {
+		t.Errorf("the pointers at the sync: %v", atSync)
+	}
+	data, err := os.ReadFile(closeout.File(closeout.Dir(lab.repo.CacheDir()), lab.story, closeout.StateLogSuffix))
+	if err != nil {
+		t.Fatal(err)
+	}
+	log := string(data)
+	fix := fmt.Sprintf("state: %s named %q; flai serve wrote %q\n", commondir, evil, "../..")
+	started, at, synced := strings.Index(log, " step started rebase\n"), strings.Index(log, fix), strings.Index(log, "rebased story/"+lab.story+" onto main\n")
+	if started < 0 || at < started || synced < at {
+		t.Errorf("the job's log does not say %q before its sync within its rebase step:\n%s", fix, log)
+	}
+	if got := readText(t, commondir); got != "../..\n" {
+		t.Errorf("the commondir after the job: %q", got)
 	}
 }

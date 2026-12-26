@@ -1840,3 +1840,168 @@ func TestARebaseAndResolvesRefusalsNameNoCommand(t *testing.T) {
 		}
 	}
 }
+
+// agentContainerRuns has the lab's pass find the story's agent run running,
+// a process that sleeps standing in for its container, as flai serve records
+// an agent it started.
+func (lab *verifyLab) agentContainerRuns() {
+	lab.t.Helper()
+	lab.pass.o.Dir = Dir(lab.t.TempDir())
+	agent := exec.Command("sleep", "30")
+	Detach(agent)
+	if err := agent.Start(); err != nil {
+		lab.t.Skipf("no sleep to stand in for the agent: %v", err)
+	}
+	lab.t.Cleanup(func() { _ = agent.Process.Kill(); _ = agent.Wait() })
+	pid := agent.Process.Pid
+	lab.pass.o.Dir.updateAgent(lab.pass.e.Root, func(s *AgentState) {
+		s.put(&AgentRun{Story: lab.story, Agent: "builder-" + lab.story, PID: pid, Start: Started(pid), Started: time.Now().UTC().Format(time.RFC3339)})
+	})
+	if got := lab.pass.storyContainer(lab.story); got != "its agent's" {
+		lab.t.Fatalf("the story's container: %q, want its agent's", got)
+	}
+}
+
+// S-1057 criteria 1 and 3: a rebase and resolve job of a container story
+// puts the git pointers the container changed right before its sync, its log
+// saying, within the rebase step, what each named and what flai serve wrote,
+// and goes on to the close-out. The request puts them right too, so the job
+// is run here as flai serve starts it, after the request. Before S-1057 the
+// job refused and named git worktree repair.
+func TestAContainerResolvePutsItsGitPointersRightBeforeItsSync(t *testing.T) {
+	t.Parallel()
+	lab, fake := newContainerResolveLab(t)
+	dotGit := filepath.Join(lab.worktree, ".git")
+	commondir := filepath.Join(lab.pass.e.Root, ".git", "worktrees", lab.story, "commondir")
+	evilGit, evilCommon := "gitdir: "+filepath.Join(lab.worktree, "evil.git"), filepath.Join(lab.worktree, "evil-common")
+	writeText(t, dotGit, evilGit+"\n")
+	writeText(t, commondir, evilCommon+"\n")
+	atSync := errors.New("the sync did not run")
+	fake.answer = func(argv []string, _ io.Writer) int {
+		if strings.Join(argv, " ") == syncArgv(lab.story) {
+			atSync = gitPointers(lab.pass.e.Root, lab.story, lab.worktree)
+		}
+		return 0
+	}
+	closedOut := false
+	r := newResolveJob(lab.pass, lab.story, lab.story+"-1", lab.worktree, "", true, func(context.Context, io.Writer) (int, error) {
+		closedOut = true
+		return 0, nil
+	})
+	var out strings.Builder
+	if code, err := r.run(context.Background(), &out); code != 0 || err != nil {
+		t.Fatalf("the job: %d %v\n%s", code, err, out.String())
+	}
+	if atSync != nil {
+		t.Errorf("the pointers at the sync: %v", atSync)
+	}
+	if !r.rebased || !closedOut {
+		t.Errorf("the job did not go on: rebased %v, closed out %v", r.rebased, closedOut)
+	}
+	log := out.String()
+	fixes := fmt.Sprintf("resolve: %s named %q; flai serve wrote %q\nresolve: %s named %q; flai serve wrote %q\n",
+		dotGit, evilGit, "gitdir: "+filepath.Join(lab.pass.e.Root, ".git", "worktrees", lab.story), commondir, evilCommon, "../..")
+	started, at, ended := strings.Index(log, " step started rebase\n"), strings.Index(log, fixes), strings.Index(log, " step ended passed rebase\n")
+	if started < 0 || at < started || ended < at {
+		t.Errorf("the job's log does not say %q within its rebase step:\n%s", fixes, log)
+	}
+	if calls := fake.ran(); len(calls) != 1 || strings.Join(calls[0].argv, " ") != syncArgv(lab.story) {
+		t.Errorf("the job ran %q, want only its sync", argvs(calls))
+	}
+	if err := gitPointers(lab.pass.e.Root, lab.story, lab.worktree); err != nil {
+		t.Errorf("the pointers after the job: %v", err)
+	}
+	if got := readText(t, commondir); got != "../..\n" {
+		t.Errorf("the commondir after the job: %q", got)
+	}
+}
+
+// S-1057 criterion 2: while the story's agent's container runs, a rebase and
+// resolve job puts no pointer right, as the container can write it again: it
+// ends before its sync in words that say a container of the story runs and
+// that it can be asked again once it stopped, with no command, and nothing
+// is written.
+func TestAContainerResolveRefusesToPutGitPointersRightWhileTheAgentsContainerRuns(t *testing.T) {
+	t.Parallel()
+	lab, fake := newContainerResolveLab(t)
+	lab.agentContainerRuns()
+	evil := "gitdir: " + filepath.Join(lab.worktree, "evil.git") + "\n"
+	lab.write(".git", evil)
+	r := newResolveJob(lab.pass, lab.story, lab.story+"-1", lab.worktree, "", true, func(context.Context, io.Writer) (int, error) {
+		t.Error("the close-out ran")
+		return 0, nil
+	})
+	var out strings.Builder
+	code, err := r.rebase(context.Background(), &out)
+	if code != -1 || err == nil {
+		t.Fatalf("the rebase: %d %v", code, err)
+	}
+	for _, want := range []string{"a container of " + lab.story + " is running, its agent's", "cannot put its git pointers right", "ask again once it has stopped"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("the refusal lacks %q: %v", want, err)
+		}
+	}
+	if strings.Contains(err.Error(), "git worktree repair") {
+		t.Errorf("the refusal names a command: %v", err)
+	}
+	if strings.Contains(out.String(), "flai serve wrote") {
+		t.Errorf("the job's log says a pointer was written: %q", out.String())
+	}
+	if got := readText(t, filepath.Join(lab.worktree, ".git")); got != evil {
+		t.Errorf("the worktree's .git was written while the container ran: %q", got)
+	}
+	if calls := fake.ran(); len(calls) != 0 {
+		t.Errorf("a refused job ran %q", argvs(calls))
+	}
+}
+
+// S-1057 criterion 4: a pointer that changes during a container story's
+// rebase and resolve, after the job put the pointers right before its sync,
+// is still refused before the job aborts the rebase the sync left waiting: the
+// rebase waits, saying why in words that name no command, and the host runs
+// no git through the pointer nor puts it right during the job.
+func TestAPointerChangedDuringAResolvesSyncIsStillRefused(t *testing.T) {
+	t.Parallel()
+	lab, fake := newContainerResolveLab(t)
+	git := lab.pass.o.Git.(*resolveGit)
+	git.conflicts = []string{"flai/cmd/a.go"}
+	commondir := filepath.Join(lab.pass.e.Root, ".git", "worktrees", lab.story, "commondir")
+	writeText(t, commondir, filepath.Join(lab.worktree, "evil-common")+"\n")
+	evil := "gitdir: " + filepath.Join(lab.worktree, "evil.git") + "\n"
+	stopped := stoppedSync(lab)
+	fake.answer = func(argv []string, out io.Writer) int {
+		if strings.Join(argv, " ") == syncArgv(lab.story) {
+			_ = os.WriteFile(filepath.Join(lab.worktree, ".git"), []byte(evil), 0o644)
+		}
+		return stopped(argv, out)
+	}
+	r := newResolveJob(lab.pass, lab.story, lab.story+"-1", lab.worktree, "", true, func(context.Context, io.Writer) (int, error) {
+		t.Error("the close-out ran")
+		return 0, nil
+	})
+	var out strings.Builder
+	code, err := r.rebase(context.Background(), &out)
+	if code != 1 || err != nil {
+		t.Fatalf("the rebase: %d %v\n%s", code, err, out.String())
+	}
+	if got := readText(t, commondir); got != "../..\n" {
+		t.Errorf("the commondir was not put right before the sync: %q", got)
+	}
+	for _, want := range []string{"only " + lab.story + "'s container could have changed it during the job", "the next close-out or rebase and resolve of " + lab.story + " puts it right"} {
+		if !strings.Contains(r.waits, want) {
+			t.Errorf("why the rebase waits lacks %q: %q", want, r.waits)
+		}
+	}
+	if !strings.Contains(out.String(), "resolve: the rebase was not aborted: ") || strings.Contains(out.String(), "git worktree repair") {
+		t.Errorf("the job's log:\n%s", out.String())
+	}
+	if git.aborted() || len(r.conflicts) != 0 {
+		t.Errorf("the host ran git through the changed pointer: aborted %v, conflicts read %q", git.aborted(), r.conflicts)
+	}
+	if _, err := os.Stat(filepath.Join(lab.worktree, "rebase-merge")); err != nil {
+		t.Errorf("the rebase does not wait in the worktree: %v", err)
+	}
+	if got := readText(t, filepath.Join(lab.worktree, ".git")); got != evil {
+		t.Errorf("the job put the pointer right during the job: %q", got)
+	}
+}

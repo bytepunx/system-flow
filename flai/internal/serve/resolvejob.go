@@ -220,7 +220,10 @@ func (r *resolveJob) left(ctx context.Context, step string) bool {
 // verify pass ends ctx during the sync because the story left review, it
 // aborts the rebase the sync left waiting in the same way, reading no paths
 // in conflict (ADR-0325 §2); when ctx ends otherwise, as with flai serve, it
-// leaves the worktree as the sync left it. An executable it cannot find is
+// leaves the worktree as the sync left it. For a story whose agent runs in a
+// container, it first puts the story's git pointers right
+// (repairGitPointers), saying in out what each named and what flai serve
+// wrote, and refuses while a container of the story runs. An executable it cannot find is
 // an error that names no command, as the operator reads it in the journal;
 // the send back's thread tells the story's agent to sync.
 func (r *branchRebase) rebase(ctx context.Context, out io.Writer) (int, error) {
@@ -231,7 +234,14 @@ func (r *branchRebase) rebase(ctx context.Context, out io.Writer) (int, error) {
 	}
 	env := closeOutEnv(os.Environ(), r.by, r.id)
 	if r.container {
-		if err := gitPointers(root, r.story, r.worktree); err != nil {
+		// The container may have pointed the worktree's git elsewhere since
+		// the last job: put it right before the sync, saying what it named
+		// (S-1057).
+		fixes, err := p.repairGitPointers(r.story, r.worktree)
+		for _, f := range fixes {
+			fmt.Fprintf(out, "%s: %s\n", r.source, f)
+		}
+		if err != nil {
 			return -1, err
 		}
 		env = containerHostEnv(root, r.by, r.id)
