@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-1062 `design/conventions/work-management.md` and `strategic-agents.md`: an agent resolves each thread it opened with `thread_resolve` and a reason naming the answer and what it did, once the answer is carried out, before its next `task_done` or the story's move to `review`; the orchestrator resolves a thread it opened once a reply leaves nothing for it to do.
+
 ## 1.1.92 - 2026-12-24
 
 - S-1029 When a story lands, flai rebases each open story it overlaps at once, and settles its conflicts without sending it back (patch).
