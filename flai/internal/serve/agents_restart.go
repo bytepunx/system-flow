@@ -116,6 +116,7 @@ func (l *launcher) startSentBack(ctx context.Context, cfg AgentConfig, repo *wor
 	}
 	l.startQueueSentBack(ctx, cfg, repo, st)
 	l.startAcceptSentBack(ctx, cfg, repo, st)
+	l.startReplySentBack(ctx, cfg, repo, st)
 	l.startKlusterSentBack(ctx, cfg, repo, st)
 	l.startRebaseStopped(ctx, cfg, repo, st)
 }
@@ -360,6 +361,157 @@ func (l *launcher) startAcceptSentBack(ctx context.Context, cfg AgentConfig, rep
 			l.log("agent started for a send back", "story", it.ID, "thread", th.ID, "resumed", s.SentBack.Resumed)
 		}
 	}
+}
+
+// startReplySentBack starts the agent of each story flai serve sent back to
+// in-progress on the operator's reply on a thread on it or on one of its
+// tasks (sendBackOnReplies, S-1061), as startSentBack does a forge's: one
+// not blocked, with that thread still open (replySentBacks), told of the
+// thread, whose reply it is, and the state the story waited in, in its last
+// run's session where it has one, and in a new one, told to take the story
+// up, otherwise, a story flai serve never ran an agent for included, as
+// startRebaseStopped allows, since the operator, not the agent, sent it on
+// its way. It starts once per send back: only when the story's newest run
+// started before it and has ended. Like startSentBack, it spends no
+// automatic restart, and it leaves alone a run the operator stopped, a story
+// that nothing can start, and one whose agent runs elsewhere or the manifest
+// turns off (refuseHarness); noteReplySentBackOff logs the agent's being off.
+func (l *launcher) startReplySentBack(ctx context.Context, cfg AgentConfig, repo *workitem.Repo, st AgentState) {
+	for _, b := range replySentBacks(repo, st) {
+		agent := cfg.storyAgent(repo, b.it) // the default under it, ADR-0251, and the built-in, ADR-0261
+		if cfg.refuseHarness(repo, b.it.ID, agent) != nil {
+			continue
+		}
+		s := readyStory{ID: b.it.ID, Agent: agent, SentBack: &harness.SentBack{Thread: b.thread, RepliedIn: b.from, Reply: b.replier(repo)}}
+		if b.run != nil && b.run.Session != "" {
+			s.Resume, s.SentBack.Resumed = b.run, true
+		}
+		if l.start(ctx, cfg, s) {
+			l.log("agent started for a send back", "story", b.it.ID, "thread", b.thread, "resumed", s.SentBack.Resumed)
+		}
+	}
+}
+
+// noteReplySentBackOff logs, once for each send back, that flai serve starts
+// no agent for a story sent back on the operator's reply that
+// startReplySentBack would start (replySentBacks, S-1061), and why: the
+// agent host action is off for the project, cfg.Enabled false, or the
+// manifest's agent block turns the story's agent off (ADR-0372 § 4). said
+// is what the last look logged, by story and the send back's time, and the
+// answer what this one holds, for the next look: nil while the agent is on,
+// so that a send back still held once the agent is turned off again is
+// logged again.
+func (l *launcher) noteReplySentBackOff(repo *workitem.Repo, cfg AgentConfig, said map[string]bool) map[string]bool {
+	if cfg.Enabled && agentOff("the story", "agent", repo.Manifest.Agent) == nil {
+		return nil
+	}
+	held := map[string]bool{}
+	for _, b := range replySentBacks(repo, l.dir.AgentStates()[l.entry.Root]) {
+		key := b.it.ID + " " + b.at.Format(time.RFC3339)
+		held[key] = true
+		if said[key] {
+			continue
+		}
+		why := "the agent host action is off for this project"
+		if err := agentOff(b.it.ID, "agent", repo.Manifest.Agent); cfg.Enabled && err != nil {
+			why = err.Error()
+		}
+		l.log("agent not started for a send back", "story", b.it.ID, "thread", b.thread, "why", why)
+	}
+	return held
+}
+
+// replySentBack is a story flai serve sent back to in-progress on the
+// operator's reply on a thread (S-1061) whose agent waits to be started for
+// it: the story, its newest run, nil when it has none, the thread, when the
+// send back was made, and the state the story waited in and since when.
+type replySentBack struct {
+	it     *workitem.Item
+	run    *AgentRun
+	thread string
+	at     time.Time
+	from   string
+	waited time.Time
+}
+
+// replySentBacks are the stories in a state of the active kind, not
+// blocked, whose newest transition is flai's send back on the operator's
+// reply on a thread (replySentBackOf) still open, and whose newest run, if
+// it has one, started before the send back and has ended, not stopped by
+// the operator; none when the stories cannot be read, which, as resume does
+// with what it cannot read, starts nothing.
+func replySentBacks(repo *workitem.Repo, st AgentState) []replySentBack {
+	items, err := repo.List(false)
+	if err != nil {
+		return nil
+	}
+	var out []replySentBack
+	for _, it := range items {
+		if it.Type != workitem.Story || !isActive(repo.Flow(), it.Status) || it.IsBlocked() {
+			continue
+		}
+		b, ok := replySentBackOf(it)
+		if !ok {
+			continue
+		}
+		b.run = st.Stories[it.ID]
+		if b.run != nil && (b.run.live() || b.run.Stopped != "" || !startedBefore(b.run, b.at)) {
+			continue
+		}
+		if th, err := threads.Get(repo, b.thread); err != nil || !th.Open() {
+			continue
+		}
+		out = append(out, b)
+	}
+	return out
+}
+
+// replySentBackOf is it's send back on the operator's reply on a thread, when
+// its newest transition, into the state it is in, is one: made by
+// storygit.SentBackAuthor, with the move note it wrote in the same second
+// into the same state giving a reason sendback.ReplyThreadOf reads the
+// thread from. The state before it is the one the story waited in.
+func replySentBackOf(it *workitem.Item) (replySentBack, bool) {
+	n := len(it.Transitions)
+	if n < 2 {
+		return replySentBack{}, false
+	}
+	last, before := it.Transitions[n-1], it.Transitions[n-2]
+	if last.By != storygit.SentBackAuthor || last.To != it.Status {
+		return replySentBack{}, false
+	}
+	at, err := time.Parse(workitem.TimeFormat, last.At)
+	waited, err2 := time.Parse(workitem.TimeFormat, before.At)
+	if err != nil || err2 != nil {
+		return replySentBack{}, false
+	}
+	// the move note as workitem's move writes it: "- <at>: moved to <state>: <reason>"
+	note, thread := "- "+last.At+": moved to "+last.To+": ", ""
+	for line := range strings.Lines(it.Body) {
+		if reason, ok := strings.CutPrefix(strings.TrimRight(line, "\r\n"), note); ok {
+			thread, _ = sendback.ReplyThreadOf(reason)
+		}
+	}
+	if thread == "" {
+		return replySentBack{}, false
+	}
+	return replySentBack{it: it, thread: thread, at: at, from: before.To, waited: waited}, true
+}
+
+// replier is the operator's name on b's thread's newest reply since the
+// story entered the state it waited in, as threads.OperatorReplies finds it;
+// empty when none is found, which the agent is told as the operator.
+func (b replySentBack) replier(repo *workitem.Repo) string {
+	replies, err := threads.OperatorReplies(repo, b.it.ID, b.waited)
+	if err != nil {
+		return ""
+	}
+	for _, r := range replies {
+		if r.Thread == b.thread {
+			return r.Entry.Author
+		}
+	}
+	return ""
 }
 
 // resolveAcceptSentBack resolves, as flai serve, each open thread flai

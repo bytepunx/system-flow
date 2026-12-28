@@ -1216,13 +1216,18 @@ func (l *launcher) await(cmd *exec.Cmd, out *os.File, pid int, end func(code int
 // sentBackSaid is who sent a story back from review, as its journal entry and
 // its started agent event say it: flai, or whoever sent it back by hand
 // (I-0397); for a story flai kept where it waits, with its rebase's stop
-// left for its agent (SentBack.Stays), that instead (ADR-0401 §3).
+// left for its agent (SentBack.Stays), that instead (ADR-0401 §3); for one
+// flai sent back on the operator's reply on a thread, the state it waited in
+// and whose reply (SentBack.RepliedIn, S-1061).
 func sentBackSaid(b *harness.SentBack) string {
 	if b != nil && b.ByHand != "" {
 		return b.ByHand + " having sent it back from review by hand"
 	}
 	if b != nil && b.Stays != "" {
 		return "its rebase having stopped on conflicts it settles with the story kept in " + b.Stays + " (ADR-0401 §3)"
+	}
+	if b != nil && b.RepliedIn != "" {
+		return "flai having sent it back from " + b.RepliedIn + " on " + b.Replier() + "'s reply"
 	}
 	return "flai having sent it back from review"
 }

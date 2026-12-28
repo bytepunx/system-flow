@@ -770,6 +770,48 @@ func TestAnAgentSentBackByHandIsToldWhoSentItBack(t *testing.T) {
 	}
 }
 
+// S-1061: an agent whose story flai sent back on the operator's reply on a
+// thread is told, in its last session and in a new one, who replied on which
+// thread in which state, to read the thread, to work what the reply asks, to
+// reply there with what it changed and the commit, and to move the story to
+// review again, and that flai serve does not resolve the thread, with no
+// words of another send back's.
+func TestAnAgentSentBackOnTheOperatorsReplyIsToldTheThread(t *testing.T) {
+	r := req(&manifest.Agent{Harness: ClaudeCode})
+	r.Session = "5f0c7d0e-1b2a-4c3d-8e9f-0a1b2c3d4e5f"
+	r.SentBack = &SentBack{Thread: "TH-0012", RepliedIn: "validating", Reply: "alex"}
+	for _, resumed := range []bool{true, false} {
+		r.SentBack.Resumed = resumed
+		st, err := (claudeCode{}).Start(r, Host{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := st.Argv[2]
+		for _, want := range []string{
+			"waited in validating, the operator alex replied on thread TH-0012 on it, and flai sent",
+			"back to in-progress for that reply.",
+			"thread_get (flai thread show TH-0012 on the host)",
+			"Work what the reply asks in ",
+			"ask the operator alex what it means, ask on TH-0012 with the flai MCP tool thread_reply.",
+			"reply on TH-0012 with thread_reply, saying what you changed and the commit that holds it.",
+			"Then close out, and move S-0104 to review again. flai serve does not resolve TH-0012: the operator alex or the orchestrator resolves it",
+		} {
+			if !strings.Contains(p, want) {
+				t.Errorf("resumed %v: the prompt lacks %q:\n%s", resumed, want, p)
+			}
+		}
+		for _, not := range []string{"pushes the fix", "merge queue", "accepted again", "to in-progress by hand", "flai serve resolves TH-0012"} {
+			if strings.Contains(p, not) {
+				t.Errorf("resumed %v: the prompt says %q of a story sent back on the operator's reply:\n%s", resumed, not, p)
+			}
+		}
+	}
+	r.SentBack = &SentBack{Thread: "TH-0012", RepliedIn: "review"}
+	if got := r.SentBack.Replier(); got != "the operator" {
+		t.Errorf("with no name, the replier is %q; want the operator", got)
+	}
+}
+
 // I-0357, ADR-0292 §1, §3: an agent whose story its kluster namespace sent
 // back is told, in its last session and in a new one, that it may ask for its
 // own deploy before review and wait for the story's kluster event, that a

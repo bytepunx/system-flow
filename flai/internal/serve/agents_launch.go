@@ -41,6 +41,10 @@ type launcher struct {
 	// logger is Options.Logger, which what a send back on the operator's
 	// reply wrote to the main checkout is committed with (S-0922, S-1061).
 	logger *slog.Logger
+	// replyOffSaid are the send backs on the operator's reply whose agent's
+	// start the agent's being off held at the last look, by story and send
+	// back: logged once each (noteReplySentBackOff, S-1061).
+	replyOffSaid map[string]bool
 	// flow is the workflow the project runs, Options.Workflow: nil runs
 	// the baseline flai carries (ADR-0301).
 	flow *workflow.Workflow
@@ -751,6 +755,7 @@ func (l *launcher) look(ctx context.Context, _ bool) {
 		l.startSentBack(ctx, cfg, repo)
 		l.restartEnded(ctx, cfg, repo)
 	}
+	l.replyOffSaid = l.noteReplySentBackOff(repo, cfg, l.replyOffSaid)
 	var sk skips
 	defer func() { l.say(sk) }()
 	if len(stories) == 0 {

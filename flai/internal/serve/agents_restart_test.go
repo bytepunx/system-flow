@@ -336,3 +336,247 @@ func TestAgentFallbackRestartsAnAgentThatEndedBeforeItSettledTheStop(t *testing.
 	}
 	lab.release(id)
 }
+
+// replyOnFinding opens the orchestrator's finding on the story id now and
+// writes the operator's reply on it a second later, after the story entered
+// review, for the next look to send the story back on; it answers the thread.
+func (lab *agentLab) replyOnFinding(id string) *threads.Thread {
+	lab.t.Helper()
+	th := lab.openFinding(id, time.Now())
+	lab.operatorReplies(th.ID, time.Now().Add(time.Second))
+	return th
+}
+
+// S-1061 criteria 2 and 5: a story flai serve sent back on the operator's
+// reply on a thread, whose last run ended in review with a session, gets its
+// agent started once, in that session, told who replied on which thread in
+// which state, to reply there with what it changed and the commit, and that
+// flai serve does not resolve the thread, spending no automatic restart; the
+// journal names the reply, and a second look starts nothing more.
+func TestAStorySentBackOnTheOperatorsReplyGetsItsAgentInItsSessionOnce(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.cfg.Command = nil
+	lab.cfg.Harnesses = map[string]harness.Host{harness.ClaudeCode: {Program: lab.stub}}
+	lab.cfg.AutoRestarts = 0 // the run that ends in progress is not restarted on its own either
+	lab.hold()
+	id := lab.readyWith("Sent back on the operator's reply", &manifest.Agent{Harness: harness.ClaudeCode})
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs", func() bool { return lab.run(id).live() })
+	first := lab.run(id)
+	lab.move(id, workitem.InProgress)
+	lab.move(id, workitem.Review)
+	lab.release(id)
+	waitFor(t, "it ends in review", func() bool { r := lab.run(id); return !r.live() && r.Outcome == OutcomeWorked })
+	lab.endedAgo(id, 3*time.Minute)
+	_ = os.Remove(filepath.Join(lab.outDir, "release-"+id))
+
+	th := lab.replyOnFinding(id)
+	lab.l.look(ctx, false)
+	lab.sentBackOnReply(id, th.ID)
+	waitFor(t, "it runs for the send back", func() bool { r := lab.run(id); return r.live() && r.SentBack == th.ID })
+	if again := lab.run(id); again.Agent != first.Agent || again.Session != first.Session || again.AutoRestarts != 0 {
+		t.Errorf("the same agent, in its session, spending no restart: %+v, first %+v", again, first)
+	}
+	out := filepath.Join(lab.outDir, id+".txt")
+	waitFor(t, "the stub was told the thread", func() bool { got, _ := os.ReadFile(out); return strings.Contains(string(got), th.ID) })
+	got, _ := os.ReadFile(out)
+	for _, want := range []string{
+		"While " + id + " waited in review, the operator alex replied on thread " + th.ID + " on it, and flai sent " + id + " back to in-progress for that reply.",
+		"flai thread show " + th.ID,
+		"reply on " + th.ID + " with thread_reply, saying what you changed and the commit that holds it.",
+		"move " + id + " to review again. flai serve does not resolve " + th.ID,
+		"--resume " + first.Session,
+	} {
+		if !strings.Contains(string(got), want) {
+			t.Errorf("the agent was given\n%s\nwithout %q", got, want)
+		}
+	}
+	journaled := false
+	for _, e := range lab.entries() {
+		journaled = journaled || strings.Contains(e.Detail, "flai having sent it back from review on the operator alex's reply on "+th.ID)
+	}
+	if !journaled {
+		t.Errorf("no journal entry names the reply: %+v", lab.entries())
+	}
+	lab.release(id)
+	waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+	started := lab.run(id).Started
+	lab.l.look(ctx, false)
+	if r := lab.run(id); r.live() || r.Started != started {
+		t.Errorf("a second look started the agent again for the same send back: %+v", r)
+	}
+	if n := lab.logged("agent started for a send back"); n != 1 {
+		t.Errorf("the start for the send back was logged %d times, want once:\n%s", n, lab.logText())
+	}
+}
+
+// S-1061 criterion 2: a story whose last run ended failed, with a restart
+// left, and that the operator's reply then sent back, gets its agent started
+// for the send back before restartEnded would restart it: the run counts no
+// automatic restart, and none is logged.
+func TestAReplySendBackSpendsNoAutomaticRestart(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.cfg.AutoRestarts = 2
+	lab.hold()
+	id := lab.putEnded("Its agent ended failed before review", AgentRun{Outcome: OutcomeFailed, AutoRestarts: 1})
+	lab.move(id, workitem.Review)
+	lab.endedAgo(id, time.Hour)
+	th := lab.replyOnFinding(id)
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs for the send back", func() bool { r := lab.run(id); return r.live() && r.SentBack == th.ID })
+	if r := lab.run(id); r.AutoRestarts != 0 || r.Session != "earlier" {
+		t.Errorf("the start for the send back, in the last session, spending no restart: %+v", r)
+	}
+	if n := lab.logged("agent restarted on its own"); n != 0 {
+		t.Errorf("the send back's start was logged as an automatic restart:\n%s", lab.logText())
+	}
+	lab.release(id)
+}
+
+// S-1061 criteria 2 and 5: a story sent back on the operator's reply whose
+// last run kept no session, and one flai serve never ran an agent for, each
+// get their agent in a new session, told to take the story up and the
+// thread, not resumed.
+func TestAReplySendBackWithNoSessionStartsANewOne(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.cfg.Command = nil
+	lab.cfg.Harnesses = map[string]harness.Host{harness.ClaudeCode: {Program: lab.stub}}
+	lab.hold()
+	never, _ := lab.inReviewSince("Never run on this host", time.Now().Add(-time.Hour).UTC().Truncate(time.Second))
+	lab.setAgent(never, &manifest.Agent{Harness: harness.ClaudeCode})
+	kept := lab.putEnded("Its run kept no session", AgentRun{Outcome: OutcomeWorked})
+	lab.setAgent(kept, &manifest.Agent{Harness: harness.ClaudeCode})
+	lab.move(kept, workitem.Review)
+	lab.endedAgo(kept, time.Hour)
+	lab.l.dir.updateAgent(lab.root, func(s *AgentState) {
+		r := *s.Stories[kept]
+		r.Session = ""
+		s.put(&r)
+	})
+	ths := map[string]*threads.Thread{never: lab.replyOnFinding(never), kept: lab.replyOnFinding(kept)}
+	lab.l.look(ctx, false)
+	for id, th := range ths {
+		waitFor(t, id+" runs for the send back", func() bool { r := lab.run(id); return r != nil && r.live() && r.SentBack == th.ID })
+		if r := lab.run(id); r.Session == "" || r.Session == "earlier" {
+			t.Errorf("%s: want a new session: %+v", id, r)
+		}
+		out := filepath.Join(lab.outDir, id+".txt")
+		waitFor(t, id+"'s stub was told the thread", func() bool { got, _ := os.ReadFile(out); return strings.Contains(string(got), th.ID) })
+		got, _ := os.ReadFile(out)
+		for _, want := range []string{
+			"because, while it waited in review, the operator alex replied on thread " + th.ID + " on it, and flai sent it back to in-progress for that reply.",
+			"This host has no session of its last agent to go on in.",
+			"reply on " + th.ID + " with thread_reply",
+		} {
+			if !strings.Contains(string(got), want) {
+				t.Errorf("%s's agent was given\n%s\nwithout %q", id, got, want)
+			}
+		}
+		if strings.Contains(string(got), "--resume") {
+			t.Errorf("%s's agent was resumed with no session to go on in:\n%s", id, got)
+		}
+		lab.release(id)
+	}
+}
+
+// S-1061 criteria 2 and 5: while the agent host action is off, or the
+// manifest turns the story's agent off, a story sent back on the operator's
+// reply gets no agent, and flai serve logs why once for the send back; once
+// the agent is on again, the next look starts it.
+func TestAReplySendBackStartsNothingWhileTheAgentIsOffAndLogsIt(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.cfg.Enabled = false
+	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+	id, _ := lab.inReviewSince("Sent back with the agent off", at)
+	th := lab.openFinding(id, at.Add(3*time.Minute))
+	lab.operatorReplies(th.ID, at.Add(4*time.Minute))
+	lab.l.look(ctx, false)
+	lab.sentBackOnReply(id, th.ID)
+	if r := lab.run(id); r != nil {
+		t.Fatalf("an agent was started with the agent host action off: %+v", r)
+	}
+	const msg = "agent not started for a send back"
+	before := lab.logged(msg)
+	said := lab.l.noteReplySentBackOff(lab.repo, lab.cfg, nil)
+	said = lab.l.noteReplySentBackOff(lab.repo, lab.cfg, said)
+	if n := lab.logged(msg) - before; n != 1 || !strings.Contains(lab.logText(), "the agent host action is off for this project") || len(said) != 1 {
+		t.Errorf("with the agent host action off, logged %d times, want once with why, held %v:\n%s", n, said, lab.logText())
+	}
+
+	path := filepath.Join(lab.root, manifest.File)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lab.manifestAdds("agent:\n  enabled: false\n")
+	lab.cfg.Enabled = true
+	lab.l.look(ctx, false)
+	if r := lab.run(id); r != nil {
+		t.Fatalf("an agent was started with the manifest's agent off: %+v", r)
+	}
+	repo, err := workitem.Open(lab.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before = lab.logged(msg)
+	if said = lab.l.noteReplySentBackOff(repo, lab.cfg, nil); lab.logged(msg)-before != 1 || !strings.Contains(lab.logText(), "agent.enabled is false") || len(said) != 1 {
+		t.Errorf("with the manifest's agent off, held %v:\n%s", said, lab.logText())
+	}
+
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if repo, err = workitem.Open(lab.root); err != nil {
+		t.Fatal(err)
+	}
+	if said = lab.l.noteReplySentBackOff(repo, lab.cfg, said); said != nil {
+		t.Errorf("with the agent on, held %v", said)
+	}
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs for the send back once the agent is on", func() bool { r := lab.run(id); return r != nil && r.SentBack == th.ID })
+}
+
+// S-1061 criterion 5: a story sent back on the operator's reply that is then
+// blocked, and one whose thread is then resolved, get no agent for the send
+// back.
+func TestAReplySendBackStartsNothingForABlockedStoryOrAResolvedThread(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.cfg.Enabled = false
+	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+	blocked, _ := lab.inReviewSince("Blocked once sent back", at)
+	resolved, _ := lab.inReviewSince("Its thread resolved once sent back", at)
+	ths := map[string]*threads.Thread{}
+	for _, id := range []string{blocked, resolved} {
+		ths[id] = lab.openFinding(id, at.Add(3*time.Minute))
+		lab.operatorReplies(ths[id].ID, at.Add(4*time.Minute))
+	}
+	lab.l.look(ctx, false)
+	for id, th := range ths {
+		lab.sentBackOnReply(id, th.ID)
+	}
+	it := lab.storyNow(blocked)
+	if err := workitem.BlockItem(it, "the CI runner", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := lab.repo.Save(it); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := threads.Resolve(lab.repo, ths[resolved].ID, "alex", "settled after all", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	lab.cfg.Enabled = true
+	lab.l.look(ctx, false)
+	for _, id := range []string{blocked, resolved} {
+		if r := lab.run(id); r != nil {
+			t.Errorf("%s got its agent: %+v", id, r)
+		}
+	}
+	if got := replySentBacks(lab.repo, lab.state()); len(got) != 0 {
+		t.Errorf("%d send backs wait for their agent, want none", len(got))
+	}
+}

@@ -308,6 +308,14 @@ type SentBack struct {
 	// in-progress themselves, when that is how it was sent back (I-0397): the
 	// thread flai opened for it holds why, and What is unused.
 	ByHand string
+	// RepliedIn is the state the story waited in, review or the validating
+	// lane, when flai sent it back to in-progress on the operator's reply on
+	// Thread, any open thread on the story or one of its tasks (S-1061), and
+	// Reply is the operator's name the reply is by, empty when it is not
+	// known. The thread holds what to do, and What, Queue, Acceptance,
+	// Kluster, ByHand, State, and Stays are unused then.
+	RepliedIn string
+	Reply     string
 	// State is the workflow state whose job, run on the story's entry into
 	// it, sent the story back (ADR-0312 §4), with Acceptance set; the job
 	// runs again once the story is back there.
@@ -368,6 +376,25 @@ func (b *SentBack) then(story string) string {
 // review again.
 func (b *SentBack) byHand(story, where string) string {
 	return fmt.Sprintf("Do what it asks in %[1]s, and if you need to ask %[2]s what to do, ask on %[3]s with the flai MCP tool thread_reply. Then close out, and move %[4]s to review again; %[5]s.", where, b.ByHand, b.Thread, story, b.then(story))
+}
+
+// Replier is who replied on Thread when flai sent the story back on the
+// operator's reply (RepliedIn): "the operator alex", or "the operator" when
+// Reply is empty.
+func (b *SentBack) Replier() string {
+	if b.Reply == "" {
+		return "the operator"
+	}
+	return "the operator " + b.Reply
+}
+
+// replied is what the agent of a story sent back on the operator's reply
+// (RepliedIn) does, in where: what the reply asks, asking the operator on
+// the thread when it needs to, its own reply there with what it changed and
+// the commit, and the move to review again; the thread is left to the
+// operator or the orchestrator to resolve (S-1061).
+func (b *SentBack) replied(story, where string) string {
+	return fmt.Sprintf("Work what the reply asks in %[1]s, and if you need to ask %[2]s what it means, ask on %[3]s with the flai MCP tool thread_reply. Once it is done, reply on %[3]s with thread_reply, saying what you changed and the commit that holds it. Then close out, and move %[4]s to review again. flai serve does not resolve %[3]s: %[2]s or the orchestrator resolves it once the change answers the reply.", where, b.Replier(), b.Thread, story)
 }
 
 // resumes says whether r goes on in a session an earlier run had: after an
@@ -797,6 +824,11 @@ If a change cannot be committed without the designer deciding something, ask wit
 
 %[5]s`, b.ByHand, r.Story, b.Thread, b.byHand(r.Story, r.Story+"'s worktree"), rules(r)), nil
 	}
+	if b := r.SentBack; b != nil && b.Resumed && b.RepliedIn != "" {
+		return fmt.Sprintf(`While %[2]s waited in %[3]s, %[1]s replied on thread %[4]s on it, and flai sent %[2]s back to in-progress for that reply. Read the thread with the flai MCP tool thread_get (flai thread show %[4]s on the host); your inbox lists it, awaiting you. %[5]s
+
+%[6]s`, b.Replier(), r.Story, b.RepliedIn, b.Thread, b.replied(r.Story, r.Story+"'s worktree"), rules(r)), nil
+	}
 	if b := r.SentBack; b != nil && b.Resumed {
 		return fmt.Sprintf(`flai sent %[1]s back from %[6]s to in-progress, on thread %[2]s: %[3]s. Read the thread with the flai MCP tool thread_get (flai thread show %[2]s on the host); your inbox lists it, awaiting you. Fix the branch in %[1]s's worktree, close out, and move %[1]s to review again; %[5]s.
 
@@ -815,6 +847,8 @@ If a change cannot be committed without the designer deciding something, ask wit
 	switch {
 	case r.SentBack != nil && r.SentBack.ByHand != "":
 		why = fmt.Sprintf("because %[1]s sent it back from review to in-progress by hand; thread %[2]s holds why. This host has no session of its last agent to go on in. The story is in progress, with a narrative, a branch, and a worktree: read the narrative's Current state and Next steps, reconcile them with git status in the worktree, and read the thread with the flai MCP tool thread_get (flai thread show %[2]s on the host); your first inbox lists it, awaiting you. %[3]s", r.SentBack.ByHand, r.SentBack.Thread, r.SentBack.byHand(r.Story, "the worktree"))
+	case r.SentBack != nil && r.SentBack.RepliedIn != "":
+		why = fmt.Sprintf("because, while it waited in %[2]s, %[1]s replied on thread %[3]s on it, and flai sent it back to in-progress for that reply. This host has no session of its last agent to go on in. The story is in progress, with a narrative, a branch, and a worktree: read the narrative's Current state and Next steps, reconcile them with git status in the worktree, and read the thread with the flai MCP tool thread_get (flai thread show %[3]s on the host); your first inbox lists it, awaiting you. %[4]s", r.SentBack.Replier(), r.SentBack.RepliedIn, r.SentBack.Thread, r.SentBack.replied(r.Story, "the worktree"))
 	case r.SentBack != nil:
 		why = fmt.Sprintf("because flai sent it back from %[5]s to in-progress, on thread %[1]s: %[2]s. This host has no session of its last agent to go on in. The story is in progress, with a narrative, a branch, and a worktree: read the narrative's Current state and Next steps, reconcile them with git status in the worktree, and read the thread with the flai MCP tool thread_get (flai thread show %[1]s on the host); your first inbox lists it, awaiting you. Fix the branch there, close out, and move %[3]s to review again; %[4]s.", r.SentBack.Thread, r.SentBack.What, r.Story, r.SentBack.then(r.Story), r.SentBack.from())
 	case r.Begun != nil:
