@@ -1134,3 +1134,86 @@ func TestAThreadWithNoActionsReadsAsBefore(t *testing.T) {
 		t.Errorf("the file does not round-trip:\n%s", th.Marshal())
 	}
 }
+
+// S-1061: OperatorReplies finds the operator's newest reply since a story
+// entered its state on each open thread on the story, one of its tasks, or its
+// narrative, and nothing for a resolve, an older reply, the story agent's or
+// flai's entry, or a recommendation awaiting confirmation.
+func TestOperatorRepliesFindsTheOperatorsReplySince(t *testing.T) {
+	r := project(t)
+	story, _ := r.Create(workitem.NewOptions{Type: workitem.Story, Title: "S", Owner: "alex", Now: t0})
+	task, _ := r.Create(workitem.NewOptions{Type: workitem.Task, Title: "T", Parent: story.ID, Owner: "alex", Now: t0})
+	other, _ := r.Create(workitem.NewOptions{Type: workitem.Story, Title: "O", Owner: "alex", Now: t0})
+	if _, err := r.OpenStream(story, workitem.StreamOptions{Agent: "claude", Now: t0}); err != nil {
+		t.Fatal(err)
+	}
+	narrative, _ := filepath.Rel(r.MainRoot, r.NarrativePath(story.ID))
+	since := t0.Add(time.Hour)
+	agent := "agent-" + story.ID
+	must := func(_ *Thread, err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	thread := func(on, opener string) string {
+		t.Helper()
+		th, err := New(r, NewOptions{Title: "Which?", On: on, Author: opener, Text: "Which?", Now: t0})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return th.ID
+	}
+	// TH-0001 to TH-0004: on the story, its task, its narrative, another story
+	for _, on := range []string{story.ID, task.ID, narrative, other.ID} {
+		must(Reply(r, thread(on, agent), "alex", "Do it the other way.\nBecause.", since.Add(time.Minute)))
+	}
+	// a resolve with no reply, the thread reopened by the agent after it
+	resolved := thread(story.ID, agent)
+	must(Resolve(r, resolved, "alex", "settled", since.Add(time.Minute)))
+	must(Reply(r, resolved, agent, "One more thing.", since.Add(2*time.Minute)))
+	// a resolve, replies before and at since, the agent's own, flai's, a
+	// strategic agent's
+	must(Resolve(r, thread(story.ID, agent), "alex", "", since.Add(time.Minute)))
+	must(Reply(r, thread(story.ID, agent), "alex", "Older.", since.Add(-time.Minute)))
+	must(Reply(r, thread(story.ID, agent), "alex", "In since's second.", since))
+	must(Reply(r, thread(story.ID, "alex"), agent, "Done.", since.Add(time.Minute)))
+	must(Reply(r, thread(story.ID, "alex"), "flai", "Could not.", since.Add(time.Minute)))
+	must(Reply(r, thread(story.ID, "alex"), "orchestrator", "Noted.", since.Add(time.Minute)))
+	pending := thread(story.ID, agent)
+	must(Reply(r, pending, "alex", "Which way?", since.Add(time.Minute)))
+	must(ReplyWith(r, pending, "orchestrator", "Left.", since.Add(2*time.Minute), Marks{Recommendation: true}))
+
+	ids := func() []string {
+		t.Helper()
+		got, err := OperatorReplies(r, story.ID, since)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, g := range got {
+			if g.Entry.Author != "alex" || g.FlaiAfter {
+				t.Errorf("reply on %s: %+v", g.Thread, g)
+			}
+			out = append(out, g.Thread)
+		}
+		return out
+	}
+	if got := ids(); !reflect.DeepEqual(got, []string{"TH-0001", "TH-0002", "TH-0003"}) {
+		t.Fatalf("replies on the story, its task, and its narrative: %v", got)
+	}
+
+	// the operator's confirmation of the recommendation is a reply
+	must(Confirm(r, pending, "alex", since.Add(3*time.Minute)))
+	if got := ids(); !reflect.DeepEqual(got, []string{"TH-0001", "TH-0002", "TH-0003", pending}) {
+		t.Fatalf("with the confirmation: %v", got)
+	}
+
+	// flai's note after a reply leaves the reply, marked
+	must(Reply(r, "TH-0001", "flai", "Could not send it back.", since.Add(2*time.Minute)))
+	got, err := OperatorReplies(r, story.ID, since)
+	if err != nil || len(got) != 4 || got[0].Thread != "TH-0001" || !got[0].FlaiAfter || got[1].FlaiAfter ||
+		got[0].Entry.Text != "Do it the other way.\nBecause." || got[0].Entry.At != "2026-09-17T22:01:00Z" {
+		t.Fatalf("after flai's note: %+v %v", got, err)
+	}
+}

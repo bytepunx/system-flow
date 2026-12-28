@@ -1028,6 +1028,65 @@ func OperatorName(r *workitem.Repo, story, name string) bool {
 	return owner == "" && name == "designer"
 }
 
+// OperatorReply is the operator's newest reply on an open thread of a story's,
+// as OperatorReplies finds it: the thread, the entry, and whether flai wrote
+// on the thread after it.
+type OperatorReply struct {
+	Thread string
+	Entry  Entry
+	// FlaiAfter is true when an entry by FlaiAuthor follows the reply, such as
+	// flai's note that it could not send the story back for it.
+	FlaiAfter bool
+}
+
+// OperatorReplies answers, for each open thread whose StoryOf is story, in
+// ID order, the newest entry written after since by one of the operator's
+// names for it (OperatorName) that is not flai's, an agent's (AgentAuthor), a
+// strategic agent's, or a resolve: the operator's reply since the story
+// entered its state (S-1061). Entries carry their second only, so one in
+// since's second is not after it. A thread whose newest entry is a
+// recommendation awaiting confirmation gives none, being the operator's to
+// answer still; a confirmation of the operator's is a reply.
+func OperatorReplies(r *workitem.Repo, story string, since time.Time) ([]OperatorReply, error) {
+	all, err := List(r)
+	if err != nil {
+		return nil, err
+	}
+	var out []OperatorReply
+	for _, th := range all {
+		if !th.Open() || StoryOf(r, th) != story {
+			continue
+		}
+		es := th.Entries()
+		if p := th.PendingRecommendation(); p != nil && len(es) > 0 && es[len(es)-1].At == p.At && es[len(es)-1].Author == p.Author {
+			continue
+		}
+		flaiAfter := false
+		for i := len(es) - 1; i >= 0; i-- {
+			e := es[i]
+			if at, err := time.Parse(workitem.TimeFormat, e.At); err != nil || !at.After(since) {
+				break
+			}
+			if FlaiAuthor(e.Author) {
+				flaiAfter = true
+				continue
+			}
+			if AgentAuthor(e.Author) || workitem.IsActivityKind(e.Author) || resolves(e) || !OperatorName(r, story, e.Author) {
+				continue
+			}
+			out = append(out, OperatorReply{Thread: th.ID, Entry: e, FlaiAfter: flaiAfter})
+			break
+		}
+	}
+	return out, nil
+}
+
+// resolves reports whether the entry is the note Resolve writes, "Resolved."
+// or "Resolved: <reason>".
+func resolves(e Entry) bool {
+	return e.Text == "Resolved." || strings.HasPrefix(e.Text, "Resolved: ")
+}
+
 const (
 	mirrorStart = "<!-- threads:start -->"
 	mirrorEnd   = "<!-- threads:end -->"
