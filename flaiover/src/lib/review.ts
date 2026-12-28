@@ -17,6 +17,54 @@ export function criteriaOf(body: string): Criterion[] {
 	return out;
 }
 
+/**
+ * What showed a ticked criterion met, as the story's front matter keeps it (workitem.Evidence,
+ * ADR-0404): its words, the commit, the files, and the test or check, or a formula step's task in
+ * their place, and who ticked it and when.
+ */
+export type Evidence = {
+	criterion: string;
+	commit: string;
+	files: string[] | null;
+	test: string;
+	task?: string;
+	by: string;
+	at: string;
+};
+/** A ticked criterion's evidence as the review page shows it: the commit short, or the task. */
+export type EvidenceView = {
+	commit: string;
+	files: string[];
+	test: string;
+	task: string;
+	by: string;
+	at: string;
+};
+
+/**
+ * Each criterion's evidence, in criteriaOf's order: a ticked criterion's is the entry with its
+ * exact words, so a reworded criterion has none; an unticked one, or one the operator ticked with
+ * none, has null. An entry whose words no ticked criterion has is not shown.
+ */
+export function criteriaEvidence(
+	criteria: Criterion[],
+	evidence: Evidence[] | null | undefined
+): (EvidenceView | null)[] {
+	return criteria.map((c) => {
+		const e = c.checked ? (evidence ?? []).find((x) => x.criterion === c.text) : undefined;
+		if (!e) return null;
+		const task = e.task ?? '';
+		return {
+			commit: task ? '' : (e.commit ?? '').slice(0, 7),
+			files: task ? [] : (e.files ?? []),
+			test: task ? '' : (e.test ?? ''),
+			task,
+			by: e.by ?? '',
+			at: e.at ?? ''
+		};
+	});
+}
+
 /** The text under a level-two heading, up to the next one; empty when the heading is missing. */
 export function sectionOf(markdown: string, heading: string): string {
 	const lines = markdown.split('\n');

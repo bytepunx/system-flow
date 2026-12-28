@@ -3,6 +3,7 @@ import { localTime } from './localtime';
 import {
 	CHECKS_LOG_HREF,
 	acceptHolds,
+	criteriaEvidence,
 	criteriaOf,
 	elapsed,
 	jobElapsed,
@@ -20,6 +21,7 @@ import {
 	toggleCriterion,
 	verifyView,
 	type AcceptState,
+	type Evidence,
 	type JobStep,
 	type KlusterEvidence,
 	type LaneExit,
@@ -139,6 +141,51 @@ describe('readNdjson and a reload (S-0942)', () => {
 		out.error(new Error('gone'));
 		await expect(lost).rejects.toThrow('gone');
 		expect(reloadHeld()).toBe(false);
+	});
+});
+
+describe('criteriaEvidence (S-1064)', () => {
+	const tick: Evidence = {
+		criterion: 'A review page per story',
+		commit: '0123456789abcdef0123456789abcdef01234567',
+		files: ['flaiover/src/lib/review.ts'],
+		test: 'review.test.ts criteriaEvidence',
+		by: 'S-1064',
+		at: '2026-12-28T20:00:00Z'
+	};
+	it('matches a ticked criterion to its evidence by its words, the commit short', () => {
+		expect(criteriaEvidence(criteriaOf(STORY), [tick])).toEqual([
+			{
+				commit: '0123456',
+				files: ['flaiover/src/lib/review.ts'],
+				test: 'review.test.ts criteriaEvidence',
+				task: '',
+				by: 'S-1064',
+				at: '2026-12-28T20:00:00Z'
+			},
+			null,
+			null
+		]);
+	});
+	it('shows a formula step’s task in place of the commit, files, and test', () => {
+		const step: Evidence = { ...tick, commit: '', files: null, test: '', task: 'T-0042' };
+		expect(criteriaEvidence(criteriaOf(STORY), [step])[0]).toEqual({
+			commit: '',
+			files: [],
+			test: '',
+			task: 'T-0042',
+			by: 'S-1064',
+			at: '2026-12-28T20:00:00Z'
+		});
+	});
+	it('gives none to a criterion unticked, reworded, or ticked with none, and to a story with none', () => {
+		const criteria = criteriaOf(STORY);
+		const unticked = { ...tick, criterion: 'Accept runs as the designer' };
+		const reworded = { ...tick, criterion: 'A review page for each story' };
+		expect(criteriaEvidence(criteria, [unticked, reworded])).toEqual([null, null, null]);
+		expect(criteriaEvidence(criteria, undefined)).toEqual([null, null, null]);
+		expect(criteriaEvidence(criteria, null)).toEqual([null, null, null]);
+		expect(criteriaEvidence([], [tick])).toEqual([]);
 	});
 });
 

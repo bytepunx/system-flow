@@ -11,6 +11,7 @@
 	import { resolve } from '$app/paths';
 	import {
 		acceptHolds,
+		criteriaEvidence,
 		criteriaOf,
 		jobElapsed,
 		jobView,
@@ -27,6 +28,7 @@
 		type KlusterRunView,
 		type KlusterView,
 		type CloseoutProgress,
+		type Evidence,
 		type JobEndKind,
 		type LaneStanding,
 		type LaneView,
@@ -88,6 +90,8 @@
 		path: string;
 		/** The criteria the operator waived, so that the story went to review with them unticked (S-0969). */
 		waivers?: Waiver[];
+		/** What showed each ticked criterion met, as its agent ticked it (S-1064, ADR-0404). */
+		evidence?: Evidence[];
 	};
 	type Version = string | { Major: number; Minor: number; Patch: number };
 	type Step = {
@@ -352,6 +356,7 @@
 	const criteria = $derived(item ? criteriaOf(item.body) : []);
 	const ticked = $derived(criteria.filter((c) => c.checked).length);
 	const open = $derived(item ? openCriteria(item.body, item.waivers) : []);
+	const evidence = $derived(criteriaEvidence(criteria, item?.evidence));
 	const inReview = $derived(isWaiting(flow, item?.status));
 	// Where the send-back moves the story; none when the workflow offers a person no such move.
 	const backTo = $derived(item ? sendBackMove(flow, item.status, item.type)?.to : undefined);
@@ -1560,6 +1565,7 @@
 				<ul class="space-y-1">
 					{#each criteria as c, i (i)}
 						{@const unticked = open.find((o) => o.n === i + 1)}
+						{@const proof = evidence[i]}
 						<li class="flex gap-2">
 							<span aria-hidden="true" class={c.checked ? 'text-good' : 'text-danger'}
 								>{c.checked ? '☑' : '☐'}</span
@@ -1576,6 +1582,23 @@
 										writable={writable && !result && isOpen(flow, item.status)}
 										onchange={readItem}
 									/>
+								{/if}
+								<!-- What showed a ticked criterion met, as its agent ticked it (S-1064, ADR-0404); the operator's tick has none. -->
+								{#if proof}
+									<div class="mt-1 text-xs text-muted" data-testid="criterion-evidence">
+										{#if proof.task}
+											<p>Met by the task <code class="text-ink">{proof.task}</code></p>
+										{:else}
+											<p>At <code class="rounded bg-ground px-1 text-ink">{proof.commit}</code></p>
+											<p class="break-words">Shown by {proof.test}</p>
+											{#if proof.files.length}
+												<p class="font-mono" data-testid="criterion-evidence-files">
+													{proof.files.join(', ')}
+												</p>
+											{/if}
+										{/if}
+										<p>Ticked by {proof.by} on {localTime(proof.at)}</p>
+									</div>
 								{/if}
 							</div>
 						</li>

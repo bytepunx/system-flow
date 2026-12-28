@@ -280,6 +280,49 @@ describe('Review', () => {
 		expect(shown[1].textContent).toContain('needs the host');
 	});
 
+	it('shows under a ticked criterion the evidence its agent gave, and none for the operator’s tick (S-1064)', async () => {
+		const body =
+			'# S-0041\n\n## Acceptance criteria\n- [x] A review page\n- [x] Ticked by the operator\n- [x] Met by a step\n- [ ] Accept as the designer\n\n## Notes\n';
+		const by = { by: 'S-0041', at: '2026-12-28T20:00:00Z' };
+		backend({
+			item: {
+				...STORY,
+				body,
+				evidence: [
+					{
+						criterion: 'A review page',
+						commit: 'abcdef0123456789abcdef0123456789abcdef01',
+						files: ['flaiover/src/lib/review.ts', 'flaiover/src/lib/components/Review.svelte'],
+						test: 'vitest review.test.ts',
+						...by
+					},
+					{ criterion: 'Met by a step', commit: '', files: null, test: '', task: 'T-0042', ...by },
+					{ criterion: 'Accept as the designer', commit: 'abc', files: [], test: 'x', ...by }
+				]
+			}
+		});
+		c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+		await settle();
+		const shown = [...document.querySelectorAll('#review-criteria > ul > li')];
+		expect(shown).toHaveLength(4);
+		const proof = (li: Element) => li.querySelector('[data-testid="criterion-evidence"]');
+		const first = proof(shown[0])!.textContent!.replace(/\s+/g, ' ');
+		expect(first).toContain('At abcdef0');
+		expect(first).toContain('Shown by vitest review.test.ts');
+		expect(first).not.toContain('abcdef01');
+		expect(
+			shown[0].querySelector('[data-testid="criterion-evidence-files"]')!.textContent!.trim()
+		).toBe('flaiover/src/lib/review.ts, flaiover/src/lib/components/Review.svelte');
+		expect(first).toContain(`Ticked by S-0041 on ${localTime('2026-12-28T20:00:00Z')}`);
+		// the operator's tick carries none, and shows none
+		expect(proof(shown[1])).toBeNull();
+		const step = proof(shown[2])!.textContent!.replace(/\s+/g, ' ');
+		expect(step).toContain('Met by the task T-0042');
+		expect(step).not.toContain('Shown by');
+		// an unticked criterion shows no evidence, even with an entry of its words
+		expect(proof(shown[3])).toBeNull();
+	});
+
 	// S-0140: work left uncommitted in the story's worktree blocks acceptance, and the page offers
 	// to have an agent commit it.
 	it('offers to have an agent commit what the worktree holds, and keeps Accept off', async () => {
