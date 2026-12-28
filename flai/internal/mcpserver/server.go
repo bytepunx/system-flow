@@ -829,8 +829,9 @@ type ItemMoveOut struct {
 	Warnings []string `json:"warnings"`
 	// Cancelled is what a move to cancelled took with it: everything that was open under the item.
 	Cancelled []workitem.Cascaded `json:"cancelled,omitempty" jsonschema:"items cancelled with this one, each with the state it was in"`
-	// ResolvedThreads are the threads a move to cancelled resolved.
-	ResolvedThreads []string `json:"resolved_threads,omitempty" jsonschema:"a move to cancelled's: the threads open or answered on what it cancelled, resolved with it"`
+	// ResolvedThreads are the threads a move to cancelled or a story's move
+	// to review resolved.
+	ResolvedThreads []string `json:"resolved_threads,omitempty" jsonschema:"a move to cancelled's: the threads open or answered on what it cancelled, resolved with it; a story's move to review's: the threads its agent opened on it that were answered, resolved with it (ADR-0403)"`
 	// Followed is the epic that moved with this story (S-0200).
 	Followed *workitem.Followed `json:"followed,omitempty" jsonschema:"the epic that moved with this story: the state it was in (from) and the state it reached (to)"`
 }
@@ -873,8 +874,11 @@ func (s *server) itemMove(_ context.Context, _ *mcp.CallToolRequest, in ItemMove
 	// the kluster-verified rule reads the namespace, and the rebased rule
 	// the story's branch, where the transition names them (ADR-0312, S-1027)
 	k := NewReviewKluster(s.runner, s.repo, s.hostAction)
-	checks := workitem.MoveChecks{Kluster: k.Check, Rebase: verify.RebaseCheck(s.runner, s.repo)}
-	res, err := s.repo.TransitionChecked(it, in.To, s.agent, in.Reason, s.now(), false, checks)
+	// and a story's move to review resolves the answered threads its agent
+	// opened (ADR-0403 §3)
+	now := s.now()
+	checks := workitem.MoveChecks{Kluster: k.Check, Rebase: verify.RebaseCheck(s.runner, s.repo), ResolveAnswered: ResolveAnsweredAtReview(s.repo, s.agent, now)}
+	res, err := s.repo.TransitionChecked(it, in.To, s.agent, in.Reason, now, false, checks)
 	if err != nil {
 		return nil, ItemMoveOut{}, err
 	}
@@ -882,13 +886,41 @@ func (s *server) itemMove(_ context.Context, _ *mcp.CallToolRequest, in ItemMove
 	if warnings == nil {
 		warnings = []string{}
 	}
-	var resolved []string
+	resolved := res.ResolvedThreads
 	if workitem.IsKind(wf, it.Status, workflow.KindCancelled) {
-		if resolved, err = threads.ResolveCancelled(s.repo, it.ID, res.Cancelled, s.agent, s.now()); err != nil {
+		cancelled, err := threads.ResolveCancelled(s.repo, it.ID, res.Cancelled, s.agent, now)
+		if err != nil {
 			return nil, ItemMoveOut{}, fmt.Errorf("%s is %s, but not every thread on what it cancelled is resolved: %w", it.ID, it.Status, err)
 		}
+		resolved = append(resolved, cancelled...)
 	}
 	return nil, ItemMoveOut{ID: it.ID, Status: it.Status, Warnings: warnings, Cancelled: res.Cancelled, ResolvedThreads: resolved, Followed: res.Followed}, nil
+}
+
+// ResolveAnsweredAtReview is the AnswerResolver flai move and item_move pass
+// with a move: it resolves, by who makes the move, each thread the story's
+// agent opened on it that is answered, all or none, with a reason naming the
+// answer and the move (ADR-0403 §3). A mirror of the narrative that fails
+// after leaves the threads resolved and warns.
+func ResolveAnsweredAtReview(repo *workitem.Repo, by string, now time.Time) workitem.AnswerResolver {
+	return func(story *workitem.Item) (workitem.Resolution, error) {
+		list, err := threads.Answered(repo, story.ID, threads.StoryAgents(repo, story))
+		if err != nil {
+			return workitem.Resolution{}, fmt.Errorf("list the answered threads its agent opened, to resolve them with its move to review: %w; fix what it names and move it again", err)
+		}
+		if len(list) == 0 {
+			return workitem.Resolution{}, nil
+		}
+		ids, undo, err := threads.ResolveAnswered(repo, list, by, fmt.Sprintf("resolved at %s's move to review", story.ID), now)
+		if err != nil && undo == nil {
+			return workitem.Resolution{}, err
+		}
+		done := workitem.Resolution{Threads: ids, Undo: undo}
+		if err != nil {
+			done.Warning = fmt.Sprintf("%s goes to %s with %s resolved, but %v; its narrative's ## Open questions lists them until a thread on %s is written again", story.ID, story.Status, strings.Join(ids, ", "), err, story.ID)
+		}
+		return done, nil
+	}
 }
 
 // acceptance reports whether moving it to the state to names, or an alias

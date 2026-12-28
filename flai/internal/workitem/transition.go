@@ -3,6 +3,7 @@ package workitem
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -180,6 +181,18 @@ type MoveResult struct {
 	// Followed is the walk the moved story's epic took with it, nil when it
 	// took none (S-0200).
 	Followed *Followed
+	// ResolvedThreads are the answered threads the story's move to review
+	// resolved with it (ADR-0403 §3).
+	ResolvedThreads []string
+}
+
+// movesToReview reports whether moving an item of type typ from one state to
+// the other in w is a story's move to review (ADR-0403 §3): from a state of
+// the active kind into one of the waiting kind, where its agent's work ends.
+// On the baseline, in-progress to review; a validating lane after review,
+// entered from a waiting state, is not.
+func movesToReview(w workflow.Workflow, typ, from, to string) bool {
+	return typ == Story && IsKind(w, from, workflow.KindActive) && IsKind(w, to, workflow.KindWaiting)
 }
 
 // Cascaded is one item a cancellation takes with it, and the state it was in.
@@ -235,8 +248,10 @@ func (r *Repo) TransitionAll(it *Item, to, by, reason string, now time.Time, fin
 
 // TransitionChecked is TransitionAll with checks answering the
 // kluster-verified rule (ADR-0312) and the rebased rule (S-1027) where the
-// move's transition names them: flai move and item_move pass the host's.
-// TransitionAll passes none, so the rules say nothing of the moves it makes.
+// move's transition names them, and resolving the answered threads at a
+// story's move to review (ADR-0403 §3): flai move and item_move pass the
+// host's. TransitionAll passes none, so the rules say nothing of the moves it
+// makes, and they resolve no thread.
 func (r *Repo) TransitionChecked(it *Item, to, by, reason string, now time.Time, finalize bool, checks MoveChecks) (*MoveResult, error) {
 	res, err := r.transitionAll(it, to, by, reason, now, finalize, checks)
 	if err != nil {
@@ -317,14 +332,31 @@ func (r *Repo) transitionAll(it *Item, to, by, reason string, now time.Time, fin
 			res.Followed = followed
 		}
 	}
+	// the move to review resolves the answered threads its agent opened, all
+	// or none with the move: before the first save, and undone when a save
+	// fails (ADR-0403 §3)
+	var undo func() error
+	if checks.ResolveAnswered != nil && movesToReview(wf, it.Type, from, to) {
+		done, err := checks.ResolveAnswered(it)
+		if err != nil {
+			return nil, fmt.Errorf("%s stays %s: %w", it.ID, from, err)
+		}
+		if len(done.Threads) > 0 {
+			res.ResolvedThreads, undo = done.Threads, done.Undo
+		}
+		if done.Warning != "" {
+			res.Warnings = append(res.Warnings, done.Warning)
+		}
+	}
+	failed := func(err error) error { return reopen(err, res.ResolvedThreads, undo) }
 	for _, c := range changed {
 		if err := r.Save(c); err != nil {
-			return nil, err
+			return nil, failed(err)
 		}
 	}
 	if IsKind(wf, to, workflow.KindAccepted) {
 		if res.RolledUp, err = r.RollUp(it); err != nil {
-			return nil, err
+			return nil, failed(err)
 		}
 	}
 	if storyMoved {
@@ -332,10 +364,24 @@ func (r *Repo) transitionAll(it *Item, to, by, reason string, now time.Time, fin
 		// them, so a stale name an earlier write left goes (ADR-0306 §4).
 		board.NormalizeOrder(wf, movedOver(items, changed), r.unparsedStories())
 		if err := board.Save(now.Format("2006-01-02")); err != nil {
-			return nil, err
+			return nil, failed(err)
 		}
 	}
 	return res, nil
+}
+
+// reopen is err, a move's save that failed, after undo opened the threads
+// the move resolved again, saying whether it did; err alone when the move
+// resolved none.
+func reopen(err error, resolved []string, undo func() error) error {
+	if undo == nil {
+		return err
+	}
+	which := strings.Join(resolved, ", ")
+	if uerr := undo(); uerr != nil {
+		return fmt.Errorf("%w; and the threads resolved with the move (%s) could not all be opened again: %w", err, which, uerr)
+	}
+	return fmt.Errorf("%w; the threads resolved with the move (%s) are open again as they were", err, which)
 }
 
 // movedOver is items with each of changed in place of the item of its ID,

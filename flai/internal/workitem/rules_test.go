@@ -1383,3 +1383,203 @@ func TestMoveChecksRebasedWithTheMovesCheck(t *testing.T) {
 		letThrough(t, w, err, "S-0001 goes to testing though its branch has not rebased onto the main branch: "+behind+"; run flai stream sync S-0001 and resolve what it lists")
 	})
 }
+
+// laneWorkflow is the baseline with a validating lane after review, as this
+// repository's board has it (ADR-0394): a story goes from review to validate,
+// a waiting state too, and is accepted from there.
+const laneWorkflow = `---
+title: Board
+updated: 2026-12-28
+status: active
+states:
+  - {name: backlog, kind: queue, initial: true, order: true}
+  - {name: ready, kind: queue, order: true, limit: true}
+  - {name: in-progress, kind: active, limit: true}
+  - {name: review, kind: waiting, limit: true}
+  - {name: validate, kind: waiting, limit: true}
+  - {name: done, kind: accepted}
+  - {name: cancelled, kind: cancelled}
+transitions:
+  - {from: backlog, to: ready, effects: [commit]}
+  - {from: ready, to: in-progress, effects: [pull]}
+  - {from: in-progress, to: review, rules: [criteria-ticked]}
+  - {from: review, to: validate, types: [epic, story]}
+  - {from: validate, to: done, types: [epic, story], by: [acceptance], effects: [accept]}
+  - {from: review, to: done, types: [task]}
+  - {from: in-progress, to: done, types: [task]}
+  - {from: review, to: in-progress, effects: [send-back], rules: [reason-given]}
+  - {from: validate, to: in-progress, effects: [send-back], rules: [reason-given]}
+  - {from: validate, to: review, types: [epic, story], rules: [reason-given]}
+  - {from: in-progress, to: ready}
+  - {from: ready, to: backlog}
+  - {from: [backlog, ready, in-progress], to: cancelled, effects: [cancel], rules: [reason-given]}
+  - {from: [review, validate], to: cancelled, by: [cascade], effects: [cancel], rules: [reason-given]}
+  - {from: cancelled, to: backlog, effects: [reopen]}
+---
+`
+
+// answeredResolver is an AnswerResolver that answers done and err,
+// recording each story it is asked of, and the state it was asked in, in
+// asked.
+func answeredResolver(done Resolution, err error, asked *[]string) AnswerResolver {
+	return func(story *Item) (Resolution, error) {
+		*asked = append(*asked, story.ID+" "+story.Status)
+		return done, err
+	}
+}
+
+// transitionChecked is r.TransitionChecked of it to to at t0, by agent-S-0001,
+// with the reason given and checks.
+func transitionChecked(r *Repo, it *Item, to, reason string, checks MoveChecks) (*MoveResult, error) {
+	return r.TransitionChecked(it, to, "agent-S-0001", reason, t0, false, checks)
+}
+
+// S-1062 criterion 3, ADR-0403 §3: a story's move from a state of the active
+// kind into one of the waiting kind asks the move's AnswerResolver once, after
+// its rules pass, and reports what it resolved and its warning; no other move
+// asks it: not a task's, not a move back or along the lane, not one between
+// two active states, and not one a rule refused.
+func TestTheMoveToReviewAsksTheResolverAlone(t *testing.T) {
+	done := Resolution{Threads: []string{"TH-0001"}, Undo: func() error { return nil }, Warning: "the narrative was not mirrored"}
+	t.Run("the baseline's move to review", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		task, err := r.Get("T-0001")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var asked []string
+		checks := MoveChecks{ResolveAnswered: answeredResolver(done, nil, &asked)}
+		for _, to := range []string{Ready, InProgress, Review} {
+			if _, err := transitionChecked(r, task, to, "", checks); err != nil {
+				t.Fatal(err)
+			}
+		}
+		res, err := transitionChecked(r, s, Review, "", checks)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(asked, []string{"S-0001 review"}) || !slices.Equal(res.ResolvedThreads, []string{"TH-0001"}) || !slices.Contains(res.Warnings, done.Warning) {
+			t.Errorf("asked of %v, resolved %v, warnings %q; want S-0001 asked once at its move to review, TH-0001, and the resolver's warning", asked, res.ResolvedThreads, res.Warnings)
+		}
+		for _, back := range []struct{ to, reason string }{{InProgress, "tests missing"}, {Ready, ""}} {
+			if _, err := transitionChecked(r, s, back.to, back.reason, checks); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if len(asked) != 1 {
+			t.Errorf("moves back asked the resolver: %v", asked)
+		}
+	})
+	t.Run("a move a rule refuses", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [ ] one\n")
+		var asked []string
+		if _, err := transitionChecked(r, s, Review, "", MoveChecks{ResolveAnswered: answeredResolver(done, nil, &asked)}); err == nil || !strings.Contains(err.Error(), "neither ticked nor waived") {
+			t.Fatalf("an unticked criterion must refuse the move: %v", err)
+		}
+		if len(asked) != 0 {
+			t.Errorf("a refused move asked the resolver: %v", asked)
+		}
+	})
+	t.Run("a validating lane after review", func(t *testing.T) {
+		r := repoWithWorkflow(t, laneWorkflow)
+		s := storyInProgress(t, r, "- [x] one\n")
+		var asked []string
+		checks := MoveChecks{ResolveAnswered: answeredResolver(done, nil, &asked)}
+		for _, mv := range []struct{ to, reason string }{{Review, ""}, {"validate", ""}, {Review, "landing refused"}, {"validate", ""}, {InProgress, "checks failed"}} {
+			if _, err := transitionChecked(r, s, mv.to, mv.reason, checks); err != nil {
+				t.Fatalf("move to %s: %v", mv.to, err)
+			}
+		}
+		if !slices.Equal(asked, []string{"S-0001 review"}) {
+			t.Errorf("asked of %v; want S-0001 once, at its move to review, never along the lane", asked)
+		}
+	})
+	t.Run("a board with a state of its own before review", func(t *testing.T) {
+		r := repoWithWorkflow(t, otherWorkflow)
+		s := storyInProgress(t, r, "- [x] one\n")
+		var asked []string
+		checks := MoveChecks{ResolveAnswered: answeredResolver(done, nil, &asked)}
+		for _, to := range []string{"testing", Review} {
+			if _, err := transitionChecked(r, s, to, "", checks); err != nil {
+				t.Fatalf("move to %s: %v", to, err)
+			}
+		}
+		if !slices.Equal(asked, []string{"S-0001 acceptance-review"}) {
+			t.Errorf("asked of %v; want S-0001 once, at its move into acceptance-review, not into testing", asked)
+		}
+	})
+	t.Run("TransitionAll passes no resolver", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		res, err := r.TransitionAll(s, Review, "flai", "", t0, false)
+		if err != nil || len(res.ResolvedThreads) != 0 {
+			t.Errorf("TransitionAll: %v, resolved %v; want the move and nothing resolved", err, res.ResolvedThreads)
+		}
+	})
+}
+
+// S-1062 criterion 5, ADR-0403 §3: a resolve that fails refuses the move with
+// its error, which names the thread, and saves nothing: the story stays in
+// progress, in its file as on the board.
+func TestAFailedResolveRefusesTheMoveToReview(t *testing.T) {
+	r := newProject(t)
+	s := storyInProgress(t, r, "- [x] one\n")
+	before, err := os.ReadFile(s.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	board, err := os.ReadFile(filepath.Join(r.KanbanDir(), BoardFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var asked []string
+	_, err = transitionChecked(r, s, Review, "", MoveChecks{ResolveAnswered: answeredResolver(Resolution{}, errors.New("resolve TH-0001, answered by alex at 2026-09-15T19:00:00Z: permission denied; no thread was resolved"), &asked)})
+	refused(t, err, "S-0001 stays in-progress: resolve TH-0001, answered by alex at 2026-09-15T19:00:00Z: permission denied; no thread was resolved")
+	if after, _ := os.ReadFile(s.Path); string(after) != string(before) {
+		t.Errorf("the story's file changed:\n%s", after)
+	}
+	if after, _ := os.ReadFile(filepath.Join(r.KanbanDir(), BoardFile)); string(after) != string(board) {
+		t.Errorf("the board changed:\n%s", after)
+	}
+}
+
+// ADR-0403 §3: a save of the move that fails after the resolve opens the
+// threads it resolved again, and says so, or says that it could not.
+func TestASaveThatFailsAfterTheResolveUndoesIt(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		undoErr error
+		says    string
+	}{
+		{"the undo opens them again", nil, "the threads resolved with the move (TH-0001, TH-0002) are open again as they were"},
+		{"the undo fails", errors.New("write back TH-0002: denied"), "and the threads resolved with the move (TH-0001, TH-0002) could not all be opened again: write back TH-0002: denied"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newProject(t)
+			s := storyInProgress(t, r, "- [x] one\n")
+			undone := 0
+			resolver := func(story *Item) (Resolution, error) {
+				// another writer moves the story meanwhile, so that the
+				// move's save of it conflicts
+				data, err := os.ReadFile(story.Path)
+				if err != nil {
+					return Resolution{}, err
+				}
+				if err := os.WriteFile(story.Path, []byte(strings.Replace(string(data), "status: in-progress", "status: ready", 1)), 0o644); err != nil {
+					return Resolution{}, err
+				}
+				return Resolution{Threads: []string{"TH-0001", "TH-0002"}, Undo: func() error { undone++; return tc.undoErr }}, nil
+			}
+			_, err := transitionChecked(r, s, Review, "", MoveChecks{ResolveAnswered: resolver})
+			var conflict *ConflictError
+			if !errors.As(err, &conflict) || !strings.Contains(err.Error(), tc.says) {
+				t.Fatalf("the move's failed save: %v; want a conflict saying %q", err, tc.says)
+			}
+			if undone != 1 {
+				t.Errorf("the undo ran %d times, want once", undone)
+			}
+		})
+	}
+}

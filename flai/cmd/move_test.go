@@ -5,8 +5,10 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
@@ -384,4 +386,211 @@ func TestASendBackWhoseThreadCannotOpenCarriesOpenThreadT4492(t *testing.T) {
 	if params, _ := acts[0]["params"].(map[string]any); params["on"] != "S-0001" || params["title"] != title || params["text"] != text {
 		t.Errorf("thread.new's params: %v, want on S-0001, %q, and %q", params, title, text)
 	}
+}
+
+// moveAnswered opens threads on S-0001 in root, from 2026-09-16T10:00:00Z,
+// each step a minute after the last, and returns every thread file's
+// content by its path:
+//
+//   - TH-0001 replays TH-1620: agent-S-0001 asks, the orchestrator
+//     recommends, alex confirms, and the agent does its work, writing
+//     nothing on the thread.
+//   - TH-0002: the agent asks, alex answers, and the agent asks again.
+//   - TH-0003: planner-S-0001 asks and alex answers.
+//   - TH-0004: the agent asks and the orchestrator's recommendation awaits
+//     alex.
+func moveAnswered(t *testing.T, root string) map[string]string {
+	t.Helper()
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(2026, 9, 16, 9, 59, 0, 0, time.UTC)
+	next := func() time.Time { at = at.Add(time.Minute); return at }
+	must := func(_ *threads.Thread, err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, by := range []string{"agent-S-0001", "agent-S-0001", "planner-S-0001", "agent-S-0001"} {
+		must(threads.New(repo, threads.NewOptions{Title: "Where does each row land", On: "S-0001", Author: by, Text: "Where?", Now: next()}))
+	}
+	must(threads.ReplyWith(repo, "TH-0001", "orchestrator", "In the inventory.", next(), threads.Marks{Recommendation: true}))
+	must(threads.Confirm(repo, "TH-0001", "alex", next()))
+	must(threads.Reply(repo, "TH-0002", "alex", "Here.", next()))
+	must(threads.Reply(repo, "TH-0002", "agent-S-0001", "And the totals?", next()))
+	must(threads.Reply(repo, "TH-0003", "alex", "Here.", next()))
+	must(threads.ReplyWith(repo, "TH-0004", "orchestrator", "In the inventory.", next(), threads.Marks{Recommendation: true}))
+	return moveThreadFiles(t, root)
+}
+
+// moveThreadFiles is every thread file in root's content, by its path.
+func moveThreadFiles(t *testing.T, root string) map[string]string {
+	t.Helper()
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	matches, err := filepath.Glob(filepath.Join(threads.Dir(repo), "TH-*.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]string{}
+	for _, m := range matches {
+		data, err := os.ReadFile(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out[m] = string(data)
+	}
+	return out
+}
+
+// moveThreadsKept fails the test unless every thread file in root is
+// byte for byte as was holds it, but for those named in except.
+func moveThreadsKept(t *testing.T, root string, was map[string]string, except ...string) {
+	t.Helper()
+	now := moveThreadFiles(t, root)
+	if len(now) != len(was) {
+		t.Errorf("%d thread files, want %d", len(now), len(was))
+	}
+	for path, data := range was {
+		if slices.ContainsFunc(except, func(id string) bool { return strings.HasPrefix(filepath.Base(path), id+"-") }) {
+			continue
+		}
+		if now[path] != data {
+			t.Errorf("%s changed:\n--- was\n%s\n--- now\n%s", filepath.Base(path), data, now[path])
+		}
+	}
+}
+
+// moveStatus is S-0001's state in root, as its file says.
+func moveStatus(t *testing.T, root string) string {
+	t.Helper()
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	it, err := repo.Get("S-0001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return it.Status
+}
+
+// S-1062 criteria 3 and 5, ADR-0403 §3: flai move of S-0001 to review
+// resolves TH-0001, the replay of TH-1620, by the mover, with a reason that
+// names the confirmation and the move, and names it in resolved_threads and
+// in its text. It leaves open the thread the agent asked again on, the
+// planner's, and the one whose recommendation awaits the operator.
+func TestMoveToReviewResolvesTheAnsweredThreadsItsAgentOpened(t *testing.T) {
+	t.Parallel()
+	const reason = "Resolved: answered by alex's confirmation at 2026-09-16T10:05:00Z of the recommendation by orchestrator at 2026-09-16T10:04:00Z and carried out; resolved at S-0001's move to review"
+	for _, asJSON := range []bool{true, false} {
+		name := "text"
+		if asJSON {
+			name = "json"
+		}
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			root := moveKlusterProject(t, false)
+			was := moveAnswered(t, root)
+			args := []string{"move", "S-0001", "review", "--by", "agent-S-0001"}
+			if asJSON {
+				args = append(args, "--json")
+			}
+			out, errOut, code := runWithApp(t, &app{cwd: root, runner: moveKlusterGit{head: moveKlusterC2}}, args...)
+			if code != 0 {
+				t.Fatalf("the move to review must go through: %d %s\n%s", code, errOut, out)
+			}
+			if asJSON {
+				var res struct {
+					Status   string   `json:"status"`
+					Resolved []string `json:"resolved_threads"`
+				}
+				if err := json.Unmarshal([]byte(out), &res); err != nil || res.Status != workitem.Review || !slices.Equal(res.Resolved, []string{"TH-0001"}) {
+					t.Errorf("--json: %v %s; want status review and resolved_threads [TH-0001]", err, out)
+				}
+			} else if want := "resolved TH-0001, answered threads its agent opened on it"; !strings.Contains(out, want) {
+				t.Errorf("the text must say %q:\n%s", want, out)
+			}
+			repo, err := workitem.Open(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			th, err := threads.Get(repo, "TH-0001")
+			if err != nil {
+				t.Fatal(err)
+			}
+			es := th.Entries()
+			if last := es[len(es)-1]; th.Open() || last.Author != "agent-S-0001" || last.Text != reason {
+				t.Errorf("TH-0001: status %s, last entry by %s: %q; want resolved by agent-S-0001: %q", th.Status, last.Author, last.Text, reason)
+			}
+			moveThreadsKept(t, root, was, "TH-0001")
+		})
+	}
+}
+
+// S-1062 criterion 5: a move to review a rule refuses resolves nothing, and
+// neither does a move other than to review: back to ready, and from there to
+// in-progress again.
+func TestAMoveOtherThanTheMoveToReviewResolvesNoAnsweredThread(t *testing.T) {
+	t.Parallel()
+	t.Run("a move to review a rule refuses", func(t *testing.T) {
+		t.Parallel()
+		root := moveKlusterProject(t, true)
+		was := moveAnswered(t, root)
+		_, errOut, code := runWithApp(t, &app{cwd: root, runner: moveKlusterGit{head: moveKlusterC2}}, "move", "S-0001", "review", "--by", "agent-S-0001")
+		if code == 0 || !strings.Contains(errOut, "acceptance criterion 2 is neither ticked nor waived") {
+			t.Fatalf("an unticked criterion must refuse the move: %d %s", code, errOut)
+		}
+		if st := moveStatus(t, root); st != workitem.InProgress {
+			t.Errorf("S-0001 is %s, want in-progress", st)
+		}
+		moveThreadsKept(t, root, was)
+	})
+	t.Run("moves back to ready and on to in-progress", func(t *testing.T) {
+		t.Parallel()
+		root := moveKlusterProject(t, false)
+		was := moveAnswered(t, root)
+		for _, to := range []string{workitem.Ready, workitem.InProgress} {
+			out, errOut, code := runWithApp(t, &app{cwd: root, runner: moveKlusterGit{head: moveKlusterC2}}, "move", "S-0001", to, "--by", "agent-S-0001", "--json")
+			if code != 0 || strings.Contains(out, "resolved_threads") {
+				t.Fatalf("the move to %s must go through and resolve nothing: %d %s\n%s", to, code, errOut, out)
+			}
+		}
+		moveThreadsKept(t, root, was)
+	})
+}
+
+// S-1062 criterion 5, ADR-0403 §3: a resolve that fails, the threads folder
+// unwritable, refuses the move to review naming the thread, and leaves the
+// story in progress and every thread file as it was.
+func TestAFailedResolveRefusesTheMoveToReviewNamingTheThread(t *testing.T) {
+	t.Parallel()
+	if os.Geteuid() == 0 {
+		t.Skip("root writes into a folder without write permission")
+	}
+	root := moveKlusterProject(t, false)
+	was := moveAnswered(t, root)
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := threads.Dir(repo)
+	if err := os.Chmod(dir, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
+	_, errOut, code := runWithApp(t, &app{cwd: root, runner: moveKlusterGit{head: moveKlusterC2}}, "move", "S-0001", "review", "--by", "agent-S-0001")
+	for _, want := range []string{"S-0001 stays in-progress: resolve TH-0001, answered by alex's confirmation", "no thread was resolved: resolve it with flai thread resolve TH-0001"} {
+		if code == 0 || !strings.Contains(errOut, want) {
+			t.Errorf("the move must be refused saying %q: %d %s", want, code, errOut)
+		}
+	}
+	if st := moveStatus(t, root); st != workitem.InProgress {
+		t.Errorf("S-0001 is %s, want in-progress", st)
+	}
+	moveThreadsKept(t, root, was)
 }

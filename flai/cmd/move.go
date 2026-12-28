@@ -154,11 +154,13 @@ word and records it in its Notes (ADR-0254).`,
 			// --yes is the operator's say that a draft story is finished (S-0199)
 			// the kluster-verified rule reads what the story's namespace
 			// shows at its head, and the rebased rule whether its branch
-			// contains main, where the transition names them, as item_move
-			// does (ADR-0292 §6, ADR-0312, S-1027)
+			// contains main, where the transition names them, and a story's
+			// move to review resolves the answered threads its agent opened,
+			// as item_move does (ADR-0292 §6, ADR-0312, S-1027, ADR-0403 §3)
 			k := mcpserver.NewReviewKluster(a.runner, repo, a.hostActionOn)
-			checks := workitem.MoveChecks{Kluster: k.Check, Rebase: verify.RebaseCheck(a.runner, repo)}
-			res, err := repo.TransitionChecked(it, args[1], a.movedBy(by), reason, a.now(), a.yes, checks)
+			movedBy, now := a.movedBy(by), a.now()
+			checks := workitem.MoveChecks{Kluster: k.Check, Rebase: verify.RebaseCheck(a.runner, repo), ResolveAnswered: mcpserver.ResolveAnsweredAtReview(repo, movedBy, now)}
+			res, err := repo.TransitionChecked(it, args[1], movedBy, reason, now, a.yes, checks)
 			if err != nil {
 				return err
 			}
@@ -166,7 +168,7 @@ word and records it in its Notes (ADR-0254).`,
 			for _, w := range warnings {
 				a.logger().Warn("workflow policy warning", "component", "workitem", "item", it.ID, "detail", w)
 			}
-			th, err := a.sendBackByHand(repo, it, from, a.movedBy(by), reason)
+			th, err := a.sendBackByHand(repo, it, from, movedBy, reason)
 			if err != nil {
 				return err
 			}
@@ -178,10 +180,16 @@ word and records it in its Notes (ADR-0254).`,
 				if th != nil {
 					out["sent_back_thread"] = th.ID
 				}
+				if len(res.ResolvedThreads) > 0 {
+					out["resolved_threads"] = res.ResolvedThreads
+				}
 				return a.printJSON(out)
 			}
 			fmt.Fprintf(a.out, "%s → %s\n", it.ID, it.Status)
 			a.printFollowed(res.Followed)
+			if len(res.ResolvedThreads) > 0 {
+				fmt.Fprintf(a.out, "resolved %s, answered threads its agent opened on it\n", strings.Join(res.ResolvedThreads, ", "))
+			}
 			if th != nil {
 				fmt.Fprintf(a.out, "  %s tells %s's agent why: flai serve starts the agent on it\n", th.ID, it.ID)
 			}

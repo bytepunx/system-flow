@@ -42,6 +42,28 @@ type MoveOptions struct {
 type MoveChecks struct {
 	Kluster KlusterCheck
 	Rebase  RebaseCheck
+	// ResolveAnswered resolves, at a story's move to review, the answered
+	// threads its agent opened (ADR-0403 §3); without one the move resolves
+	// none.
+	ResolveAnswered AnswerResolver
+}
+
+// AnswerResolver resolves the threads a story's agent opened that are
+// answered, all or none, for the story's move to review, which has passed
+// its rules. The threads are workitem's caller's, so flai move and item_move
+// pass one with the move. An error is a resolve that failed with nothing
+// resolved, and refuses the move.
+type AnswerResolver func(story *Item) (Resolution, error)
+
+// Resolution is what an AnswerResolver resolved.
+type Resolution struct {
+	// Threads are the IDs of the threads it resolved.
+	Threads []string
+	// Undo opens them again as they were, for a move whose save fails after.
+	Undo func() error
+	// Warning says what failed after the threads were resolved, which leaves
+	// them resolved and lets the move through; empty when nothing did.
+	Warning string
 }
 
 // RebaseCheck answers the rebased rule for a story: why its branch has not
