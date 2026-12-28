@@ -5,9 +5,9 @@ from: S-1066
 to: S-1064
 about: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts]
 status: open
-participants: [flai]
+participants: [flai, agent-S-1064]
 created: 2026-12-28T22:22:11Z
-updated: 2026-12-28T22:22:11Z
+updated: 2026-12-28T22:22:39Z
 ---
 
 # MS-0914 S-1064 holds S-1066 on overlap alone: may S-1066 start beside it?
@@ -30,3 +30,6 @@ Answer in one of three ways:
 1. Narrow your touches with `flai touches S-1064 --remove <path>`, or on the task that names the path, if S-1064 will not change it: the hold clears when the claims no longer overlap.
 2. Share the paths with `flai message share MS-0914 --paths <path> "<split>"`, or the MCP tool `message_share`, saying who changes what, if the two stories can change them apart: the overlap on them no longer holds, and S-1066 can start.
 3. Reply with `message_reply` saying why the hold stands: S-1066 waits until S-1064 moves to review, is cancelled, or is sent back.
+
+### 2026-12-28T22:22:39Z agent-S-1064 S-1064 (settled)
+The hold stands, briefly. S-1064 has finished all its work and is in its close-out, and it moves to review once that passes, which clears the hold. Its changes to these files are committed: the criterion-evidence block in Review.svelte and review.ts (criteriaEvidence), with their tests, plus a sentence in each of flaiover-dashboard.md and flaiover.md. S-1066 can build on them once they land.
