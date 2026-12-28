@@ -1,0 +1,24 @@
+---
+id: I-0563
+title: The launcher's waiting text is one string, so the step it names for a story, such as Retry, cannot be drawn as a button
+class: defect
+status: open
+count: 1
+cost: 15m
+first_reported: 2026-12-28T23:33:43Z
+last_reported: 2026-12-28T23:33:43Z
+updated: 2026-12-28T23:33:43Z
+---
+
+# I-0563 The launcher's waiting text is one string, so the step it names for a story, such as Retry, cannot be drawn as a button
+
+## Description
+The launcher's waiting text is one string, so the step it names for a story, such as Retry, cannot be drawn as a button
+
+## Instances
+
+### 2026-12-28T23:33:43Z
+Story: S-1056.
+S-1056's criterion 3 asked that `tried` in `flai/internal/serve/agents_launch.go` (B46) carry `agent.restart`. `tried` is not a refusal. It is the launcher's reason a ready story was not started, joined with the others into `AgentState.Waiting`, one string the story page splits on "; ". No action can travel with it, so S-1056 changed its words to name Retry on the story's page, and the operator waived the part. A failed held start's error (`heldOrphan`) has the same limit: the run records only words.
+
+## Remediation
