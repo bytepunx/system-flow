@@ -3,11 +3,11 @@ id: S-1064
 type: story
 nature: remediation
 title: An agent's tick of a criterion carries evidence, and the move to review refuses evidence that no longer holds at the branch head
-status: review
+status: validate
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:34Z
-updated: 2026-12-28T23:14:11Z
+updated: 2026-12-28T23:54:10Z
 transitions:
   - to: ready
     at: 2026-12-28T20:05:41Z
@@ -18,6 +18,9 @@ transitions:
   - to: review
     at: 2026-12-28T23:14:11Z
     by: agent-S-1064
+  - to: validate
+    at: 2026-12-28T23:54:10Z
+    by: flai
 tags: [cli, conventions]
 topics: [acceptance, workflow, testing]
 touches: [flai/internal/mcpserver/criteria.go, flai/cmd/criteria.go, flai/internal/itemedit/criteria.go, flai/internal/workitem/rules.go, design/conventions/work-management.md, design/system/flai-cli.md, design/adrs/README.md, flai/internal/workitem/evidence.go, flai/internal/workitem/evidence_test.go, flai/internal/workitem/item.go, flai/internal/workitem/store.go, flai/internal/workitem/store_test.go, flai/internal/workitem/unknown.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/workitem/fields_test.go, design/system/work-hierarchy.md, flai/internal/itemedit/criteria_test.go, flai/internal/itemedit/itemedit.go, flai/internal/itemedit/bodyticks_test.go, flai/internal/mcpserver/criteria_test.go, flai/cmd/criteria_test.go, flai/internal/hostapi/writes_test.go, flai/internal/verify/evidence.go, flai/internal/verify/evidence_test.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/transition.go, flai/cmd/move.go, flai/cmd/move_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, flai/internal/mcpserver/items_write.go, flai/internal/mcpserver/items_write_test.go, flai/cmd/edit.go, flai/cmd/edit_test.go, flai/cmd/items.go, flai/cmd/workitems_test.go, flai/cmd/formula_stop.go, flai/cmd/formula_stop_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, template/root/design/conventions/work-management.md, template/CHANGELOG.md, design/system/workflow.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flai-reference.md, docs/users/conventions.md, docs/users/flaiover.md, design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md, docs/operators/settings.md, flai/internal/mcpserver/folder.go, design/issues/I-0561-a-story-that-adds-a-work-item-front-matter-field-cannot-use-it-on-its-own-item.md, design/issues/summary.md]
@@ -202,3 +205,4 @@ Figures:
 
 - Forecast 2h13m, as `flai forecast` gives it at size 58 (5 criteria, 53 touches). It stands unadjusted. It was 1h45m at 37 touches before the split. The split took five touches away, and the first plan lacked the rest.
 - Cost of delay: 75 USD a week, as `flai cod` works it out from the 30m of time lost per cycle set on TH-1664, at `planning.hour_rate` 150. That input was set for the story before the split, and TH-1667 asks for it to be cut to 15m. The value follows the input. With an input of its own, the story takes no share of the value of E-0045, whose input still waits on TH-1627.
+- 2026-12-28T23:54:10Z: moved to validate: approved by orchestrator at 2026-12-28T23:33:57Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

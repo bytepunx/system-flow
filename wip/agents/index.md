@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-28T23:53:33Z
+updated: 2026-12-28T23:54:10Z
 ---
 
 # Active streams
@@ -11,7 +11,7 @@ updated: 2026-12-28T23:53:33Z
 | [S-1056](S-1056.md) | A refusal flai serve gives when it cannot start, restart, or commit an agent carries its steps as actions, in place of commands to type | in-progress | agent-S-1056 | 2026-12-28T23:36:09Z |
 | [S-1057](S-1057.md) | flai serve puts a container story's worktree pointers right itself before its close-out starts, in place of telling the operator to run git worktree repair | in-progress | agent-S-1057 | 2026-12-28T23:52:03Z |
 | [S-1061](S-1061.md) | The operator's reply on a thread on a story in review sends the story back to in-progress and starts its agent on the thread | in-progress | agent-S-1061 | 2026-12-28T21:46:15Z |
-| [S-1064](S-1064.md) | An agent's tick of a criterion carries evidence, and the move to review refuses evidence that no longer holds at the branch head | review | agent-S-1064 | 2026-12-28T23:30:47Z |
+| [S-1064](S-1064.md) | An agent's tick of a criterion carries evidence, and the move to review refuses evidence that no longer holds at the branch head | validate | agent-S-1064 | 2026-12-28T23:30:47Z |
 
 ## Strategic agents
 
