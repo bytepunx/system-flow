@@ -3,11 +3,11 @@ id: I-0551
 title: Every host API story appends to the same last lines of writeTables, REQUIRED_METHODS, METHOD_RELEASES, and Examples, so each acceptance sends the next one back from validate on a rebase conflict
 class: efficiency
 status: open
-count: 2
-cost: 58m
+count: 3
+cost: 54m
 first_reported: 2026-12-25T07:16:51Z
-last_reported: 2026-12-25T23:04:24Z
-updated: 2026-12-25T23:04:24Z
+last_reported: 2026-12-28T19:22:36Z
+updated: 2026-12-28T19:22:36Z
 ---
 
 # I-0551 Every host API story appends to the same last lines of writeTables, REQUIRED_METHODS, METHOD_RELEASES, and Examples, so each acceptance sends the next one back from validate on a rebase conflict
@@ -24,5 +24,9 @@ S-1042 was sent back from validate (TH-1644) when S-1044 landed. Both stories ha
 ### 2026-12-25T23:04:24Z
 Story: S-1045.
 S-1045 was sent back from validate twice for this. TH-1645 came after S-1043 and S-1044 landed, with conflicts in action_spec.go, writes_test.go, and agent.ts. TH-1649 came after S-1042 landed, with conflicts in action_spec.go and agent.ts. Each time the two sides only appended a different line in the same place: writeTables' last line, the good, refused, and coveredSpecs tables, and METHOD_RELEASES' last entry, which has no trailing comma. Each fix was mechanical, keeping both, but cost a send-back, a sync, a 19-minute close-out, and another review lap. One spec per line in writeTables and a trailing comma on METHOD_RELEASES' last entry would let git merge these cleanly.
+
+### 2026-12-28T19:22:36Z
+Story: S-1046.
+S-1046 was sent back from validate twice (TH-1647, TH-1652) on rebase conflicts, plus once mid-close-out when main moved during the run. Each conflict was another host API story's entry at the same last lines: the Examples list in flai/internal/actions/action_test.go (stream.open, forge.push), the constructors before Examples in action.go (PushStory), METHOD_RELEASES in flaiover/src/lib/server/agent.ts (usage.measure, forge.push, design.init), the operators guide's shell-list rows, and the one-line flai hostapi row in design/system/flai-cli.md. Each was settled by keeping both sides, and every round cost a 20-minute close-out.
 
 ## Remediation
