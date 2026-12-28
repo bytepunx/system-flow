@@ -118,6 +118,7 @@ type View struct {
 	Forecast    *workitem.Forecast    `json:"forecast,omitempty"`
 	Finalized   *workitem.Finalized   `json:"finalized,omitempty"` // who finalized a story that was a draft (S-0201)
 	Waivers     []workitem.Waiver     `json:"waivers,omitempty"`   // the criteria the operator waived (S-0969)
+	Evidence    []workitem.Evidence   `json:"evidence,omitempty"`  // what showed each ticked criterion met (S-1064)
 	Currency    string                `json:"currency"`
 	Body        string                `json:"body"` // below the heading
 	Path        string                `json:"path"`
@@ -232,7 +233,7 @@ func Show(repo *workitem.Repo, id string) (*View, error) {
 		return nil, err
 	}
 	v := &View{ID: it.ID, Type: it.Type, Status: it.Status, Title: it.Title, Nature: it.Nature, Tags: orEmpty(it.Tags), Touches: orEmpty(it.Touches), Topics: orEmpty(it.Topics), After: orEmpty(it.After),
-		Parent: it.Parent, Agent: it.Agent, DefaultAgent: repo.Manifest.Agent, Draft: it.Draft, CostOfDelay: it.CostOfDelay, Forecast: it.Forecast, Finalized: it.Finalized, Waivers: it.Waivers,
+		Parent: it.Parent, Agent: it.Agent, DefaultAgent: repo.Manifest.Agent, Draft: it.Draft, CostOfDelay: it.CostOfDelay, Forecast: it.Forecast, Finalized: it.Finalized, Waivers: it.Waivers, Evidence: it.Evidence,
 		Currency: repo.Manifest.Planning.CurrencyCode(), Body: below(it.Body), Path: rel(repo, it.Path), Hash: docedit.Hash(string(data)), Natures: workitem.Natures, Parents: []Option{}}
 	flow := repo.Flow()
 	v.Editable, v.Reason = editableIn(flow, it)
@@ -612,6 +613,8 @@ func Apply(repo *workitem.Repo, r execx.Runner, id string, ch Change, opt Option
 	now := opt.Now.UTC().Format(workitem.TimeFormat)
 	it.Body = fmt.Sprintf("# %s %s\n\n%s", it.ID, it.Title, strings.TrimLeft(body, "\n"))
 	it.Updated = now
+	// unticking or rewording a criterion ends its evidence (ADR-0404 §1)
+	it.Evidence = workitem.LiveEvidence(it.Evidence, it.Body)
 
 	// ---- write, keeping what was there ----
 	retitled := it.Title != oldTitle

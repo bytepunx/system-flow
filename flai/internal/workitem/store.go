@@ -581,5 +581,6 @@ func (it *Item) clone() *Item {
 	c.Forecast = it.Forecast.clone()
 	c.Finalized = it.Finalized.clone()
 	c.Waivers = slices.Clone(it.Waivers)
+	c.Evidence = cloneEvidence(it.Evidence)
 	return &c
 }

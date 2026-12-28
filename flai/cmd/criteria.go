@@ -71,7 +71,7 @@ func newCriteriaListCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			list := itemedit.CriteriaOf(v.Body, v.Waivers)
+			list := itemedit.CriteriaOf(v.Body, v.Waivers, v.Evidence)
 			if a.jsonOut {
 				return a.printJSON(map[string]any{"id": v.ID, "path": v.Path, "hash": v.Hash, "criteria": list})
 			}
@@ -248,7 +248,7 @@ func (a *app) writeCriteria(repo *workitem.Repo, v *itemedit.View, ch itemedit.C
 	if err != nil {
 		return err
 	}
-	list := itemedit.CriteriaOf(now.Body, now.Waivers)
+	list := itemedit.CriteriaOf(now.Body, now.Waivers, now.Evidence)
 	if a.jsonOut {
 		return a.printJSON(struct {
 			*itemedit.Result

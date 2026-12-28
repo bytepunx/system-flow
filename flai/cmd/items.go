@@ -342,7 +342,7 @@ pull_request: {"story", "pull_request", "url", "head_sha", "read_at",
 			for _, l := range planningLines(it.Draft, it.Finalized, it.CostOfDelay, it.Forecast, repo.Manifest.Planning.CurrencyCode()) {
 				fmt.Fprintf(a.out, "  %s\n", l)
 			}
-			for _, c := range itemedit.CriteriaOf(it.Body, it.Waivers) {
+			for _, c := range itemedit.CriteriaOf(it.Body, it.Waivers, it.Evidence) {
 				if c.Waived != nil {
 					fmt.Fprintf(a.out, "  criterion %d %s\n", c.N, itemedit.WaivedBy(*c.Waived))
 				}

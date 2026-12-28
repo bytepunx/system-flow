@@ -393,7 +393,7 @@ func TestApplyWaivesAndUnwaivesACriterion(t *testing.T) {
 	if after := mustGet(t, repo, a.ID).Body; after != body {
 		t.Errorf("a waiver changed the body:\n%s", after)
 	}
-	if v, err := Show(repo, a.ID); err != nil || !reflect.DeepEqual(v.Waivers, want) || CriteriaOf(v.Body, v.Waivers)[0].Waived == nil {
+	if v, err := Show(repo, a.ID); err != nil || !reflect.DeepEqual(v.Waivers, want) || CriteriaOf(v.Body, v.Waivers, v.Evidence)[0].Waived == nil {
 		t.Errorf("Show: %+v %v", v, err)
 	}
 	if res, _ := waivers(WaiversEdit{Waive: []int{1}, Reason: "the host shows it"}, "bea"); !res.Unchanged {
@@ -409,7 +409,7 @@ func TestApplyWaivesAndUnwaivesACriterion(t *testing.T) {
 		t.Fatal(err)
 	}
 	it := mustGet(t, repo, a.ID)
-	if CriteriaOf(it.Body, it.Waivers)[0].Waived != nil {
+	if CriteriaOf(it.Body, it.Waivers, it.Evidence)[0].Waived != nil {
 		t.Error("a reworded criterion is still waived")
 	}
 	if _, got := waivers(WaiversEdit{Waive: []int{1}, Reason: "now this"}, "alex"); len(got) != 1 || got[0].Criterion != words+", twice" {
@@ -447,5 +447,118 @@ func TestApplyRefusesAWaiverItCannotRecord(t *testing.T) {
 				t.Errorf("err %v, waivers %+v, want %q", err, c.it.Waivers, c.want)
 			}
 		})
+	}
+}
+
+// S-1064: a ticked criterion gives its evidence and an unticked one none,
+// whatever the evidence holds.
+func TestCriteriaOfGivesATickedCriterionsEvidence(t *testing.T) {
+	ev := []workitem.Evidence{
+		{Criterion: "flai criteria tick ticks them", Commit: "abc", Files: []string{"a.go"}, Test: "flai test"},
+		{Criterion: "flai criteria list numbers the boxes", Commit: "abc", Files: []string{"a.go"}, Test: "flai test"},
+	}
+	got := CriteriaOf(storyBody, nil, ev)
+	if got[1].Evidence == nil || got[1].Evidence.Commit != "abc" || got[0].Evidence != nil || got[2].Evidence != nil {
+		t.Errorf("CriteriaOf = %+v", got)
+	}
+}
+
+// S-1064: ApplyEvidence records each named criterion's evidence by its words,
+// replaces it on a second tick, keeps it when a criterion is added above, and
+// drops it once the criterion is unticked; a criterion the operator ticked
+// keeps none.
+func TestApplyEvidenceRecordsReplacesAndDrops(t *testing.T) {
+	at := "2026-12-28T20:00:00Z"
+	body, err := Tick(storyBody, []int{1}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	it := &workitem.Item{ID: "S-0001", Type: workitem.Story, Body: body}
+	apply := func(entries map[int]workitem.Evidence) bool {
+		t.Helper()
+		changed, err := ApplyEvidence(it, entries, "S-0001", at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return changed
+	}
+	first := workitem.Evidence{Commit: "abc", Files: []string{"flai/a.go"}, Test: "flai test flai"}
+	if !apply(map[int]workitem.Evidence{1: first}) {
+		t.Error("the first evidence is not a change")
+	}
+	want := []workitem.Evidence{{Criterion: "flai criteria list numbers the boxes", Commit: "abc", Files: []string{"flai/a.go"}, Test: "flai test flai", By: "S-0001", At: at}}
+	if !reflect.DeepEqual(it.Evidence, want) {
+		t.Errorf("evidence %+v", it.Evidence)
+	}
+	if apply(map[int]workitem.Evidence{1: first}) {
+		t.Error("the same evidence again is a change")
+	}
+	if !apply(map[int]workitem.Evidence{1: {Commit: "def", Files: []string{"flai/b.go"}, Test: "flai test flai"}}) || len(it.Evidence) != 1 || it.Evidence[0].Commit != "def" {
+		t.Errorf("a second tick did not replace the evidence: %+v", it.Evidence)
+	}
+	if c := CriteriaOf(it.Body, nil, it.Evidence); c[1].Evidence != nil {
+		t.Errorf("the operator's tick has evidence: %+v", c[1])
+	}
+	it.Body = strings.Replace(it.Body, "## Acceptance criteria\n\n", "## Acceptance criteria\n\n- [ ] a new first\n", 1)
+	if apply(nil) || CriteriaOf(it.Body, nil, it.Evidence)[1].Evidence == nil {
+		t.Errorf("a criterion added above moved the evidence: %+v", it.Evidence)
+	}
+	if it.Body, err = Tick(it.Body, nil, []int{2}); err != nil {
+		t.Fatal(err)
+	}
+	if !apply(nil) || len(it.Evidence) != 0 {
+		t.Errorf("an untick kept the evidence: %+v", it.Evidence)
+	}
+}
+
+// S-1064: evidence ApplyEvidence cannot record is the caller's mistake, and
+// leaves the item as it was.
+func TestApplyEvidenceRefusesWhatItCannotRecord(t *testing.T) {
+	good := workitem.Evidence{Commit: "abc", Files: []string{"flai/a.go"}, Test: "flai test flai"}
+	for name, c := range map[string]struct {
+		typ     string
+		entries map[int]workitem.Evidence
+		want    string
+	}{
+		"no box":             {workitem.Story, map[int]workitem.Evidence{9: good}, "there is no acceptance criterion 9"},
+		"an unticked box":    {workitem.Story, map[int]workitem.Evidence{1: good}, "acceptance criterion 1 is not ticked"},
+		"no commit":          {workitem.Story, map[int]workitem.Evidence{2: {Files: good.Files, Test: good.Test}}, "criterion 2's evidence.commit is required"},
+		"no file":            {workitem.Story, map[int]workitem.Evidence{2: {Commit: "abc", Test: good.Test}}, "criterion 2's evidence.files is required"},
+		"a task, no formula": {workitem.Story, map[int]workitem.Evidence{2: {Task: "T-0001"}}, "task is only for a story with formula"},
+		"an epic":            {workitem.Epic, map[int]workitem.Evidence{2: good}, "only a story's acceptance criteria carry evidence"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			it := &workitem.Item{ID: "S-0001", Type: c.typ, Body: storyBody}
+			changed, err := ApplyEvidence(it, c.entries, "S-0001", "2026-12-28T20:00:00Z")
+			if err == nil || changed || !strings.Contains(err.Error(), c.want) || it.Evidence != nil {
+				t.Errorf("ApplyEvidence = %v, %v, evidence %+v; want %q", changed, err, it.Evidence, c.want)
+			}
+		})
+	}
+}
+
+// S-1064: an edit of the body that rewords a ticked criterion drops its
+// evidence, and one that adds a criterion above it does not.
+func TestApplyDropsTheEvidenceOfARewordedCriterion(t *testing.T) {
+	repo, a, _, _, _ := raceRepo(t)
+	now := time.Date(2026, 10, 1, 10, 0, 0, 0, time.UTC)
+	edit := func(from, to string) *workitem.Item {
+		t.Helper()
+		body := strings.Replace(below(mustGet(t, repo, a.ID).Body), from, to, 1)
+		if _, err := Apply(repo, nil, a.ID, Change{Body: &body}, Options{By: "agent", Now: now, NoCommit: true}); err != nil {
+			t.Fatal(err)
+		}
+		return mustGet(t, repo, a.ID)
+	}
+	it := edit("- [ ] it works", "- [x] it works")
+	it.Evidence = []workitem.Evidence{{Criterion: "it works", Commit: "abc", Files: []string{"flai/a.go"}, Test: "flai test flai", By: "S-0002", At: "2026-10-01T09:30:00Z"}}
+	if err := repo.Save(it); err != nil {
+		t.Fatal(err)
+	}
+	if it := edit("- [x] it works", "- [ ] first\n- [x] it works"); len(it.Evidence) != 1 {
+		t.Errorf("a criterion added above dropped the evidence: %+v", it.Evidence)
+	}
+	if it := edit("- [x] it works", "- [x] it works, reworded"); len(it.Evidence) != 0 {
+		t.Errorf("a reworded criterion kept its evidence: %+v", it.Evidence)
 	}
 }

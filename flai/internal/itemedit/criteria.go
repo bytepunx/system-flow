@@ -2,6 +2,8 @@ package itemedit
 
 import (
 	"fmt"
+	"maps"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -16,20 +18,27 @@ type Criterion struct {
 	// Waived is the operator's approval that the story goes to review with it
 	// unticked (S-0969, ADR-0379); none on a ticked one, which needs none.
 	Waived *workitem.Waiver `json:"waived,omitempty"`
+	// Evidence is what showed it met (S-1064, ADR-0404); only on a ticked
+	// one, and none on one the operator ticked without it.
+	Evidence *workitem.Evidence `json:"evidence,omitempty"`
 }
 
 // Criteria lists a body's acceptance criteria, numbered from 1; none is an
-// empty list. It knows the body alone, so it gives no waiver: CriteriaOf does.
+// empty list. It knows the body alone, so it gives no waiver or evidence:
+// CriteriaOf does.
 func Criteria(body string) []Criterion {
-	return CriteriaOf(body, nil)
+	return CriteriaOf(body, nil, nil)
 }
 
-// CriteriaOf is Criteria with each unticked criterion's waiver, of waivers.
-func CriteriaOf(body string, waivers []workitem.Waiver) []Criterion {
+// CriteriaOf is Criteria with each unticked criterion's waiver, of waivers,
+// and each ticked criterion's evidence, of evidence.
+func CriteriaOf(body string, waivers []workitem.Waiver, evidence []workitem.Evidence) []Criterion {
 	out := []Criterion{}
 	for _, b := range workitem.Boxes(body) {
 		c := Criterion{N: b.N, Text: b.Text, Ticked: b.Ticked}
-		if !c.Ticked {
+		if c.Ticked {
+			c.Evidence = workitem.EvidenceOf(evidence, c.Text)
+		} else {
 			c.Waived = workitem.WaiverOf(waivers, c.Text)
 		}
 		out = append(out, c)
@@ -146,6 +155,48 @@ func applyWaivers(it *workitem.Item, e WaiversEdit, by, at string) (bool, error)
 		return false, nil
 	}
 	it.Waivers = workitem.LiveWaivers(next, it.Body)
+	return true, nil
+}
+
+// ApplyEvidence records, on a story whose body already has its ticks, the
+// evidence of each criterion entries names by its number (S-1064, ADR-0404),
+// filling in its words, by, and at, and replacing an entry the criterion had;
+// then it drops the entries whose words no ticked criterion has any more. It
+// reports whether the story's evidence changed. A criterion with no box, one
+// not ticked, and an entry EvidenceProblems refuses are refused, and the item
+// is left as it was. Who must give evidence is the caller's to judge.
+func ApplyEvidence(it *workitem.Item, entries map[int]workitem.Evidence, by, at string) (bool, error) {
+	if len(entries) > 0 && !workitem.Carries(it.Type, "evidence") {
+		return false, invalid("%s is %s %s; only a story's acceptance criteria carry evidence, since only a story goes to review", it.ID, article(it.Type), it.Type)
+	}
+	boxes := workitem.Boxes(it.Body)
+	ns := slices.Sorted(maps.Keys(entries))
+	next := slices.Clone(it.Evidence)
+	for _, n := range ns {
+		if n < 1 || n > len(boxes) {
+			return false, invalid("there is no acceptance criterion %d: there are %d, numbered 1 to %d as flai criteria list shows them", n, len(boxes), len(boxes))
+		}
+		b := boxes[n-1]
+		if !b.Ticked {
+			return false, invalid("acceptance criterion %d is not ticked, so it takes no evidence: tick it with its evidence", n)
+		}
+		e := entries[n]
+		e.Criterion, e.By, e.At = b.Text, by, at
+		e.Files = slices.Clone(e.Files)
+		if errs := workitem.EvidenceProblems(fmt.Sprintf("criterion %d's evidence", n), e, it.Formula != ""); len(errs) > 0 {
+			return false, invalid("%s", strings.Join(errs, "; "))
+		}
+		if i := slices.IndexFunc(next, func(was workitem.Evidence) bool { return was.Criterion == b.Text }); i >= 0 {
+			next[i] = e
+		} else {
+			next = append(next, e)
+		}
+	}
+	next = workitem.LiveEvidence(next, it.Body)
+	if reflect.DeepEqual(next, it.Evidence) {
+		return false, nil
+	}
+	it.Evidence = next
 	return true, nil
 }
 
