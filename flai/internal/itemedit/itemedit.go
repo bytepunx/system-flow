@@ -66,6 +66,18 @@ type Change struct {
 	// (S-0969): the operator's alone, so only flai criteria waive and unwaive
 	// set it.
 	Waivers *WaiversEdit
+	// Evidence records what showed ticked criteria met (S-1064, ADR-0404),
+	// once the body's ticks are made, so that a tick and its evidence are one
+	// checked write.
+	Evidence *EvidenceEdit
+}
+
+// EvidenceEdit is the evidence of a tick, by the numbers flai criteria list
+// shows; a criterion with evidence already has it replaced. Each commit is
+// the caller's to resolve, with ResolveCommit or TickEvidence. A pointer to
+// it keeps Change comparable.
+type EvidenceEdit struct {
+	Entries map[int]workitem.Evidence
 }
 
 // CostOfDelayEdit changes keys of a cost of delay: a nil key is left as it
@@ -141,7 +153,7 @@ type Result struct {
 	ID          string          `json:"id"`
 	Path        string          `json:"path"`
 	Hash        string          `json:"hash"`
-	Changed     []string        `json:"changed"` // title, nature, tags, topics, touches, after, agent, draft, cost_of_delay, forecast, waivers, parent, goal, criteria, notes, body
+	Changed     []string        `json:"changed"` // title, nature, tags, topics, touches, after, agent, draft, cost_of_delay, forecast, waivers, parent, goal, criteria, notes, body, evidence
 	Renamed     string          `json:"renamed_from,omitempty"`
 	Files       []string        `json:"files"` // every file written or removed, relative to the checkout
 	Unchanged   bool            `json:"unchanged,omitempty"`
@@ -602,6 +614,20 @@ func Apply(repo *workitem.Repo, r execx.Runner, id string, ch Change, opt Option
 		if nb != strings.TrimSpace(body) {
 			changed = append(changed, bodyChanges(body, nb)...)
 			body = nb + "\n"
+		}
+	}
+	if ch.Evidence != nil {
+		// judged against the body as this edit leaves it, so that a box this
+		// edit ticks takes its evidence in the same write
+		was := it.Body
+		it.Body = fmt.Sprintf("# %s %s\n\n%s", it.ID, it.Title, strings.TrimLeft(body, "\n"))
+		evidenced, err := ApplyEvidence(it, ch.Evidence.Entries, cmp.Or(opt.By, "agent"), opt.Now.UTC().Format(workitem.TimeFormat))
+		it.Body = was
+		if err != nil {
+			return nil, err
+		}
+		if evidenced {
+			changed = append(changed, "evidence")
 		}
 	}
 	res := &Result{ID: it.ID, Path: rel(repo, it.Path), Hash: docedit.Hash(string(oldData)), Changed: []string{}, Files: []string{}, Warnings: []check.Finding{}, Followed: followed}

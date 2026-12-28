@@ -3,6 +3,7 @@ package itemedit
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/check"
 	"github.com/bytepunx/system-flow/flai/internal/docedit"
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -560,5 +562,135 @@ func TestApplyDropsTheEvidenceOfARewordedCriterion(t *testing.T) {
 	}
 	if it := edit("- [x] it works", "- [x] it works, reworded"); len(it.Evidence) != 0 {
 		t.Errorf("a reworded criterion kept its evidence: %+v", it.Evidence)
+	}
+}
+
+// S-1064, ADR-0404 §2: a tick and its evidence are one write through Apply;
+// ticking the ticked criterion again with new evidence replaces it and is a
+// change, the same evidence again is none, an untick drops it, and evidence
+// for an unticked criterion is refused and writes nothing.
+func TestApplyTicksWithEvidenceInOneWrite(t *testing.T) {
+	repo, a, _, _, _ := raceRepo(t)
+	now := time.Date(2026, 10, 1, 10, 0, 0, 0, time.UTC)
+	tickEvApply := func(ev workitem.Evidence) *Result {
+		t.Helper()
+		v, err := Show(repo, a.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, err := Tick(v.Body, []int{1}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := Apply(repo, nil, a.ID, Change{Body: &body, Evidence: &EvidenceEdit{Entries: map[int]workitem.Evidence{1: ev}}}, Options{By: "S-0002", Now: now, NoCommit: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	first := workitem.Evidence{Commit: "abc", Files: []string{"flai/a.go"}, Test: "flai test flai"}
+	res := tickEvApply(first)
+	it := mustGet(t, repo, a.ID)
+	want := []workitem.Evidence{{Criterion: "it works", Commit: "abc", Files: []string{"flai/a.go"}, Test: "flai test flai", By: "S-0002", At: "2026-10-01T10:00:00Z"}}
+	if !reflect.DeepEqual(res.Changed, []string{"criteria", "evidence"}) || !reflect.DeepEqual(it.Evidence, want) || !strings.Contains(it.Body, "- [x] it works\n") {
+		t.Errorf("the tick with evidence: changed %v, evidence %+v\n%s", res.Changed, it.Evidence, it.Body)
+	}
+	second := workitem.Evidence{Commit: "def", Files: []string{"flai/b.go"}, Test: "TestB"}
+	if res := tickEvApply(second); res.Unchanged || !reflect.DeepEqual(res.Changed, []string{"evidence"}) {
+		t.Errorf("a tick again with new evidence: %+v", res)
+	}
+	if it := mustGet(t, repo, a.ID); len(it.Evidence) != 1 || it.Evidence[0].Commit != "def" || it.Evidence[0].Test != "TestB" {
+		t.Errorf("the new evidence did not replace the old: %+v", it.Evidence)
+	}
+	if res := tickEvApply(second); !res.Unchanged {
+		t.Errorf("the same evidence again is a change: %+v", res)
+	}
+	v, _ := Show(repo, a.ID)
+	body, _ := Tick(v.Body, nil, []int{1})
+	if _, err := Apply(repo, nil, a.ID, Change{Body: &body}, Options{By: "S-0002", Now: now, NoCommit: true}); err != nil {
+		t.Fatal(err)
+	}
+	before, _ := os.ReadFile(a.Path)
+	if it := mustGet(t, repo, a.ID); len(it.Evidence) != 0 {
+		t.Errorf("the untick kept the evidence: %+v", it.Evidence)
+	}
+	if _, err := Apply(repo, nil, a.ID, Change{Evidence: &EvidenceEdit{Entries: map[int]workitem.Evidence{1: first}}}, Options{By: "S-0002", Now: now, NoCommit: true}); err == nil || !strings.Contains(err.Error(), "acceptance criterion 1 is not ticked") {
+		t.Errorf("evidence for an unticked criterion: %v", err)
+	}
+	if after, _ := os.ReadFile(a.Path); string(after) != string(before) {
+		t.Errorf("the refused evidence wrote the story:\n%s", after)
+	}
+}
+
+// tickEvGit is a runner with no git on its path.
+type tickEvGit struct{ ran int }
+
+func (g *tickEvGit) Run(string, string, ...string) (string, error) {
+	g.ran++
+	return "", errors.New("no git")
+}
+
+func (g *tickEvGit) RunInput(string, string, string, ...string) (string, error) {
+	g.ran++
+	return "", errors.New("no git")
+}
+
+func (g *tickEvGit) LookPath(name string) (string, error) { return "", errors.New(name + " not found") }
+
+// S-1064, ADR-0404 §2: a commit is resolved to its full hash in the story's
+// worktree, and one its git does not know is refused naming it and the
+// story's branch; without a runner, a worktree, or git, it is kept as given.
+func TestResolveCommitInTheStorysWorktree(t *testing.T) {
+	repo, a, _, _, _ := raceRepo(t)
+	r := execx.System{}
+	if got, err := ResolveCommit(r, repo, a.ID, "HEAD"); err != nil || got != "HEAD" {
+		t.Errorf("no worktree: %q %v", got, err)
+	}
+	wt := repo.WorktreePath(a.ID)
+	if err := os.MkdirAll(wt, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := ResolveCommit(nil, repo, a.ID, " abc "); err != nil || got != "abc" {
+		t.Errorf("no runner: %q %v", got, err)
+	}
+	noGit := &tickEvGit{}
+	if got, err := ResolveCommit(noGit, repo, a.ID, "abc"); err != nil || got != "abc" || noGit.ran != 0 {
+		t.Errorf("no git: %q %v, ran %d", got, err, noGit.ran)
+	}
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	for _, args := range [][]string{{"init", "-q", "-b", "story/" + a.ID}, {"-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "one"}} {
+		if out, err := r.Run(wt, "git", args...); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	head, err := r.Run(wt, "git", "rev-parse", "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	head = strings.TrimSpace(head)
+	for _, rev := range []string{"HEAD", head[:9], head} {
+		if got, err := ResolveCommit(r, repo, a.ID, rev); err != nil || got != head {
+			t.Errorf("%s: %q %v, want %s", rev, got, err, head)
+		}
+	}
+	for _, rev := range []string{"nope", "HEAD~5", "-x"} {
+		got, err := ResolveCommit(r, repo, a.ID, rev)
+		var inv *InvalidError
+		if !errors.As(err, &inv) || !strings.Contains(err.Error(), `"`+rev+`"`) || !strings.Contains(err.Error(), "story/"+a.ID) || got != "" {
+			t.Errorf("%s: %q %v", rev, got, err)
+		}
+	}
+}
+
+// S-1064: a criterion's evidence reads with its commit's short hash.
+func TestEvidencedBy(t *testing.T) {
+	e := workitem.Evidence{Commit: strings.Repeat("a", 40), Files: []string{"a.go", "b.go"}, Test: "TestA", By: "S-0001", At: "2026-12-28T20:00:00Z"}
+	if got := EvidencedBy(e); got != "evidence by S-0001 at 2026-12-28T20:00:00Z: commit aaaaaaaaaaaa, files a.go, b.go, test: TestA" {
+		t.Errorf("EvidencedBy = %q", got)
+	}
+	if got := EvidencedBy(workitem.Evidence{Task: "T-0001", By: "flai", At: "2026-12-28T20:00:00Z"}); got != "evidence by flai at 2026-12-28T20:00:00Z: task T-0001" {
+		t.Errorf("a task's: %q", got)
 	}
 }

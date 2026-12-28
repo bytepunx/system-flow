@@ -1174,6 +1174,8 @@ List, tick, and waive an item's acceptance criteria by their numbers.
 
 An item's acceptance criteria are the checkboxes under its ## Acceptance criteria heading, numbered from 1 in the order they appear, as flai criteria list prints them. An agent ticks a criterion once it has verified it, and not before (work-management.md); flai criteria tick changes that one box and every other byte of the body stays as it was.
 
+An agent's tick carries evidence (ADR-0404): --commit, the commit that meets the criterion, --file, each changed file that meets it, and --test, the test or check that shows it, given to every criterion the command names. flai resolves the commit to its full hash in the story's worktree and refuses one its git does not know, and keeps the evidence in the story's front matter. A session flai serve started, or one with FLAI\_ROLE or FLAI\_STORY set, is an agent's, as flai move judges it, and its tick without all three is refused. The operator's tick needs none, but evidence given is kept. Ticking a ticked criterion again with evidence replaces its evidence, which is how an agent records it again at the branch's head after the close-out's sync. untick takes none, and unticking a criterion drops its evidence. list prints each ticked criterion's evidence below it.
+
 tick and untick are an edit of the body, made as flai edit makes one: an archived or closed item is refused (exit 4), as is a finding the change introduces inside the story, as flai edit says; with --hash, a change someone made meanwhile is a conflict (exit 3); and agents connected over MCP are told the criteria changed. A number there is not is refused, and nothing is written.
 
 The MCP tool criteria\_tick and the dashboard tick and untick criteria the same way.
@@ -1185,7 +1187,7 @@ Examples:
 ```bash
 flai criteria list S-0282
 flai criteria tick S-0282 1 3
-flai criteria tick S-0282 1,3 --autocommit
+flai criteria tick S-0282 1,3 --commit HEAD --file flai/cmd/criteria.go --test "TestCriteriaList" --autocommit
 flai criteria untick S-0282 2
 flai criteria waive S-0282 3 --reason "only the real cluster shows it"
 flai criteria unwaive S-0282 3
@@ -1194,7 +1196,7 @@ flai criteria list S-0282 --json
 
 Subcommands:
 
-- [list](#flai-criteria-list): Print an item's acceptance criteria, numbered, and which are ticked or waived
+- [list](#flai-criteria-list): Print an item's acceptance criteria, numbered, which are ticked and with what evidence, and which are waived
 - [tick](#flai-criteria-tick): Tick an item's acceptance criteria by the numbers flai criteria list prints
 - [untick](#flai-criteria-untick): Untick an item's acceptance criteria by the numbers flai criteria list prints
 - [unwaive](#flai-criteria-unwaive): End the waivers of the named acceptance criteria (the operator's)
@@ -1202,7 +1204,7 @@ Subcommands:
 
 #### flai criteria list
 
-Print an item's acceptance criteria, numbered, and which are ticked or waived.
+Print an item's acceptance criteria, numbered, which are ticked and with what evidence, and which are waived.
 
 ```text
 flai criteria list <id>
@@ -1222,7 +1224,10 @@ Flags:
 |------|---------|
 | `--autocommit` | commit the item, unless dashboard.autocommit is false |
 | `--by` string | who ticks, as agents are told (default: FLAI\_AGENT, then the config author) |
+| `--commit` string | the commit that meets the criteria, on the story's branch: a hash or a revision such as HEAD, kept as its full hash (an agent's tick needs it) |
+| `--file` stringArray | a changed file that meets the criteria, as a path from the repository root (repeatable; an agent's tick needs one) |
 | `--hash` string | the hash flai criteria list --json or flai edit --show printed; a change made meanwhile is then a conflict |
+| `--test` string | the test or check that shows the criteria met, one line (an agent's tick needs it) |
 | `--trailer` stringArray | trailer line for the commit (repeatable) |
 
 #### flai criteria untick

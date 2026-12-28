@@ -3,10 +3,13 @@ package itemedit
 import (
 	"fmt"
 	"maps"
+	"os"
 	"reflect"
 	"slices"
 	"strings"
+	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -198,6 +201,90 @@ func ApplyEvidence(it *workitem.Item, entries map[int]workitem.Evidence, by, at 
 	}
 	it.Evidence = next
 	return true, nil
+}
+
+// TickEvidence makes ready the evidence a tick of story id gives, by
+// criterion number, for Change.Evidence, nil when entries has none (S-1064,
+// ADR-0404): body is the
+// story's body with the tick made, each entry is checked against it as Apply
+// will check it, before git is asked anything, and then each commit is
+// resolved with ResolveCommit in the story's worktree through r. What is
+// wrong is refused naming it, and nothing is written.
+func TickEvidence(repo *workitem.Repo, r execx.Runner, id, body string, entries map[int]workitem.Evidence) (*EvidenceEdit, error) {
+	if len(entries) == 0 {
+		return nil, nil
+	}
+	it, err := repo.Get(id)
+	if err != nil {
+		return nil, err
+	}
+	trial := &workitem.Item{ID: it.ID, Type: it.Type, Formula: it.Formula, Body: body}
+	if _, err := ApplyEvidence(trial, entries, "check", time.Now().UTC().Format(workitem.TimeFormat)); err != nil {
+		return nil, err
+	}
+	out := make(map[int]workitem.Evidence, len(entries))
+	for _, n := range slices.Sorted(maps.Keys(entries)) {
+		e := entries[n]
+		e.Files = slices.Clone(e.Files)
+		if e.Task == "" {
+			if e.Commit, err = ResolveCommit(r, repo, it.ID, e.Commit); err != nil {
+				return nil, fmt.Errorf("criterion %d's evidence: %w", n, err)
+			}
+		}
+		out[n] = e
+	}
+	return &EvidenceEdit{Entries: out}, nil
+}
+
+// ResolveCommit is rev as the full hash of the commit it names in story's
+// worktree, asked of git there through r (ADR-0404 §2). A rev that git does
+// not know as a commit is refused, naming it. Without a runner, without the
+// worktree's folder, or without git, rev is kept as given, since there is
+// nothing to resolve it in.
+func ResolveCommit(r execx.Runner, repo *workitem.Repo, story, rev string) (string, error) {
+	rev = strings.TrimSpace(rev)
+	if rev == "" || r == nil {
+		return rev, nil
+	}
+	if strings.HasPrefix(rev, "-") {
+		return "", invalid("commit %q is not a revision: give a commit on story/%s, such as its hash or HEAD", rev, story)
+	}
+	wt := repo.WorktreePath(story)
+	if !isDir(wt) || !hasGit(r) {
+		return rev, nil
+	}
+	out, err := r.Run(wt, "git", "rev-parse", "--verify", "--quiet", rev+"^{commit}")
+	hash := strings.TrimSpace(out)
+	if i := strings.IndexByte(hash, '\n'); i >= 0 {
+		hash = hash[:i]
+	}
+	if err != nil || hash == "" {
+		return "", invalid("commit %q is not a commit git knows in %s's worktree: give a commit on story/%s, such as its hash or HEAD", rev, story, story)
+	}
+	return hash, nil
+}
+
+func isDir(path string) bool {
+	fi, err := os.Stat(path)
+	return err == nil && fi.IsDir()
+}
+
+func hasGit(r execx.Runner) bool {
+	_, err := r.LookPath("git")
+	return err == nil
+}
+
+// EvidencedBy says what showed a criterion met, who ticked it, and when, for
+// a person: the commit by its short hash.
+func EvidencedBy(e workitem.Evidence) string {
+	if e.Task != "" {
+		return fmt.Sprintf("evidence by %s at %s: task %s", e.By, e.At, e.Task)
+	}
+	commit := e.Commit
+	if len(commit) >= 40 {
+		commit = commit[:12]
+	}
+	return fmt.Sprintf("evidence by %s at %s: commit %s, files %s, test: %s", e.By, e.At, commit, strings.Join(e.Files, ", "), e.Test)
 }
 
 func article(typ string) string {

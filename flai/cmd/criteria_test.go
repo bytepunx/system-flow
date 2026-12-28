@@ -211,3 +211,61 @@ func noAgentEnv(t *testing.T) {
 		t.Setenv(k, "")
 	}
 }
+
+// S-1064, ADR-0404 §2: an agent's tick without --commit, --file, and --test
+// is refused naming them, and writes nothing; with them the evidence is kept,
+// its commit resolved in the story's worktree, and list shows it below the
+// criterion; untick takes none. The operator's tick needs none, and keeps
+// what it is given.
+func TestCriteriaTickTakesEvidence(t *testing.T) {
+	root, file := criteriaProject(t)
+	wt := filepath.Join(root, ".flai-cache/worktrees/S-0001")
+	if _, err := os.Stat(wt); err != nil {
+		gitIn(t, root, "worktree", "add", "-q", "-b", "story/S-0001", wt)
+	}
+	head := strings.TrimSpace(gitIn(t, wt, "rev-parse", "HEAD"))
+	before := read(t, file)
+	noAgentEnv(t)
+	t.Setenv("FLAI_STORY", "S-0001")
+	for _, flags := range [][]string{nil, {"--commit", "HEAD"}, {"--commit", "HEAD", "--file", "flai/a.go"}, {"--file", "flai/a.go", "--test", "TestA"}} {
+		_, errOut, code := runIn(t, root, append([]string{"criteria", "tick", "S-0001", "1,3"}, flags...)...)
+		if code != 1 || !strings.Contains(errOut, "rule: an agent's tick needs its evidence, and the tick of criteria 1, 3 lacks it") || !strings.Contains(errOut, "--commit <rev>") || !strings.Contains(errOut, "--file <path>") || !strings.Contains(errOut, `--test \"<what>\"`) {
+			t.Errorf("%v: %d %s", flags, code, errOut)
+		}
+	}
+	if _, errOut, code := runIn(t, root, "criteria", "tick", "S-0001", "1", "--commit", "no-such-commit", "--file", "flai/a.go", "--test", "TestA"); code != 1 || !strings.Contains(errOut, `\"no-such-commit\" is not a commit git knows`) || !strings.Contains(errOut, "story/S-0001") {
+		t.Errorf("an unknown commit: %d %s", code, errOut)
+	}
+	if read(t, file) != before {
+		t.Fatal("a refused tick wrote the story")
+	}
+
+	out, errOut, code := runIn(t, root, "criteria", "tick", "S-0001", "1", "--commit", "HEAD", "--file", "flai/a.go", "--file", "flai/b.go", "--test", "TestA", "--by", "agent-S-0001")
+	line := "      evidence by agent-S-0001 at "
+	if code != 0 || !strings.HasPrefix(out, "S-0001: ticked 1 with evidence\n") || !strings.Contains(out, "  1 [x] it works\n"+line) || !strings.Contains(out, ": commit "+head[:12]+", files flai/a.go, flai/b.go, test: TestA\n  2 [x] it is fast\n  3 [ ] it is small\n") {
+		t.Fatalf("an agent's tick with evidence: %d %q %s", code, out, errOut)
+	}
+	if s := read(t, file); !strings.Contains(s, "evidence:\n  - criterion: it works\n    commit: "+head+"\n    files: [flai/a.go, flai/b.go]\n    test: TestA\n    by: agent-S-0001\n    at: ") {
+		t.Errorf("the story:\n%s", s)
+	}
+	if out, _, _ := runIn(t, root, "criteria", "list", "S-0001"); !strings.Contains(out, "  1 [x] it works\n"+line) || strings.Count(out, "evidence by") != 1 {
+		t.Errorf("list: %s", out)
+	}
+	if out, _, _ := runIn(t, root, "criteria", "list", "S-0001", "--json"); !strings.Contains(out, `"commit": "`+head+`"`) || !strings.Contains(out, `"test": "TestA"`) {
+		t.Errorf("list --json: %s", out)
+	}
+	if _, errOut, code := runIn(t, root, "criteria", "untick", "S-0001", "1", "--commit", "HEAD"); code == 0 || !strings.Contains(errOut, "unknown flag: --commit") {
+		t.Errorf("untick takes no evidence: %d %s", code, errOut)
+	}
+	if out, errOut, code := runIn(t, root, "criteria", "untick", "S-0001", "1"); code != 0 || strings.Contains(out, "evidence by") || strings.Contains(read(t, file), "evidence:") {
+		t.Errorf("an agent's untick: %d %q %s", code, out, errOut)
+	}
+
+	noAgentEnv(t)
+	if out, errOut, code := runIn(t, root, "criteria", "tick", "S-0001", "3"); code != 0 || !strings.HasPrefix(out, "S-0001: ticked 3\n") || strings.Contains(out, "evidence by") {
+		t.Errorf("the operator's tick without evidence: %d %q %s", code, out, errOut)
+	}
+	if out, errOut, code := runIn(t, root, "criteria", "tick", "S-0001", "1", "--commit", head, "--file", "flai/a.go", "--test", "TestA", "--by", "alex"); code != 0 || !strings.Contains(out, "  1 [x] it works\n      evidence by alex at ") {
+		t.Errorf("the operator's tick with evidence: %d %q %s", code, out, errOut)
+	}
+}

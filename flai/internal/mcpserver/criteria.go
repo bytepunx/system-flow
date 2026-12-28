@@ -2,14 +2,19 @@ package mcpserver
 
 import (
 	"context"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/bytepunx/system-flow/flai/internal/docedit"
 	"github.com/bytepunx/system-flow/flai/internal/itemedit"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
-const criteriaTickDescription = "Tick, or untick, a story's acceptance criteria by number once you have verified each (work-management.md): tick and untick name them, numbered from 1 in the order of the boxes under ## Acceptance criteria, as item_get's body and flai criteria list show them. Only those boxes change, every other byte of the item stays as it was, and nothing is committed. A number with no box, or one both to tick and to untick, is refused and nothing is written. Give the hash item_get returned so that a change made meanwhile is refused rather than ticking the wrong box. Returns the criteria after the write, with the new hash. The CLI's flai criteria and the dashboard do the same."
+const criteriaTickDescription = "Tick, or untick, a story's acceptance criteria by number once you have verified each (work-management.md, ADR-0404): tick and untick name them, numbered from 1 in the order of the boxes under ## Acceptance criteria, as item_get's body and flai criteria list show them. Every criterion you tick needs its evidence, an entry in evidence with its number, the commit that meets it, the changed files that meet it, and the test or check that shows it; a tick without one is refused, naming the criteria, and so is an entry for a criterion tick does not name. The commit is resolved to its full hash in the story's worktree, and one its git does not know is refused. Ticking a ticked criterion again with evidence replaces its evidence: do so at the branch's head after the close-out, since its sync renames the commits. Untick needs no evidence, and unticking a criterion drops its evidence. Only those boxes and the evidence change, every other byte of the item stays as it was, and nothing is committed. A number with no box, or one both to tick and to untick, is refused and nothing is written. Give the hash item_get returned so that a change made meanwhile is refused rather than ticking the wrong box. Returns the criteria after the write, each ticked one with its evidence, and the new hash. The CLI's flai criteria and the dashboard do the same, but there the operator's tick needs no evidence."
 
 // CriteriaTickIn ticks and unticks a story's acceptance criteria by number
 // (S-0282).
@@ -19,6 +24,16 @@ type CriteriaTickIn struct {
 	Tick    []int  `json:"tick,omitempty" jsonschema:"the numbers of the criteria to tick, from 1, in the order of the boxes under ## Acceptance criteria"`
 	Untick  []int  `json:"untick,omitempty" jsonschema:"the numbers of the criteria to untick, from 1, in the order of the boxes under ## Acceptance criteria"`
 	Hash    string `json:"hash,omitempty" jsonschema:"the hash item_get gave; a change made meanwhile is then refused rather than ticking the wrong box"`
+	// Evidence is what showed each criterion in Tick met (S-1064, ADR-0404).
+	Evidence []CriterionEvidenceIn `json:"evidence,omitempty" jsonschema:"one entry for each criterion in tick, and none for another: what shows it met"`
+}
+
+// CriterionEvidenceIn is the evidence of one criterion ticked.
+type CriterionEvidenceIn struct {
+	N      int      `json:"n" jsonschema:"the number of the criterion in tick that this shows met"`
+	Commit string   `json:"commit,omitempty" jsonschema:"the commit that meets it, on the story's branch: its hash, or a revision such as HEAD, resolved to its full hash in the story's worktree"`
+	Files  []string `json:"files,omitempty" jsonschema:"the changed files that meet it, as paths from the repository root"`
+	Test   string   `json:"test,omitempty" jsonschema:"the test or check that shows it met, one line, such as a test's name or the flai test run"`
 }
 
 func (in CriteriaTickIn) project() string { return in.Project }
@@ -28,9 +43,9 @@ type CriteriaTickOut struct {
 	ID        string               `json:"id"`
 	Path      string               `json:"path"`
 	Hash      string               `json:"hash"`
-	Changed   []string             `json:"changed" jsonschema:"criteria when a box changed, otherwise empty"`
+	Changed   []string             `json:"changed" jsonschema:"criteria when a box changed and evidence when the evidence did, otherwise empty"`
 	Unchanged bool                 `json:"unchanged,omitempty" jsonschema:"every box named was already as asked"`
-	Criteria  []itemedit.Criterion `json:"criteria" jsonschema:"the acceptance criteria after the write, each with its number, its words, and whether it is ticked"`
+	Criteria  []itemedit.Criterion `json:"criteria" jsonschema:"the acceptance criteria after the write, each with its number, its words, whether it is ticked, and a ticked one's evidence"`
 }
 
 func (s *server) criteriaTick(_ context.Context, _ *mcp.CallToolRequest, in CriteriaTickIn) (*mcp.CallToolResult, CriteriaTickOut, error) {
@@ -55,7 +70,18 @@ func (s *server) criteriaTick(_ context.Context, _ *mcp.CallToolRequest, in Crit
 	if err != nil {
 		return nil, CriteriaTickOut{}, err
 	}
-	res, err := itemedit.Apply(s.repo, s.runner, in.ID, itemedit.Change{Body: &body}, itemedit.Options{Hash: hash, By: s.agent, NoCommit: true, Now: s.now()})
+	entries, err := tickEvidence(in)
+	if err != nil {
+		return nil, CriteriaTickOut{}, err
+	}
+	// every MCP caller is an agent, whose tick carries evidence (ADR-0379 §4,
+	// ADR-0404 §2); checked, and its commits resolved, before anything is
+	// written
+	evidence, err := itemedit.TickEvidence(s.repo, s.runner, in.ID, body, entries)
+	if err != nil {
+		return nil, CriteriaTickOut{}, err
+	}
+	res, err := itemedit.Apply(s.repo, s.runner, in.ID, itemedit.Change{Body: &body, Evidence: evidence}, itemedit.Options{Hash: hash, By: s.agent, NoCommit: true, Now: s.now()})
 	if err != nil {
 		return nil, CriteriaTickOut{}, refusal(err)
 	}
@@ -63,5 +89,41 @@ func (s *server) criteriaTick(_ context.Context, _ *mcp.CallToolRequest, in Crit
 	if changed == nil {
 		changed = []string{}
 	}
-	return nil, CriteriaTickOut{ID: res.ID, Path: res.Path, Hash: res.Hash, Changed: changed, Unchanged: res.Unchanged, Criteria: itemedit.CriteriaOf(body, v.Waivers, v.Evidence)}, nil
+	after, err := itemedit.Show(s.repo, in.ID)
+	if err != nil {
+		return nil, CriteriaTickOut{}, err
+	}
+	return nil, CriteriaTickOut{ID: res.ID, Path: res.Path, Hash: res.Hash, Changed: changed, Unchanged: res.Unchanged, Criteria: itemedit.CriteriaOf(after.Body, after.Waivers, after.Evidence)}, nil
+}
+
+// tickEvidence is in's evidence by criterion number, refused unless every
+// criterion in tick has one entry and no other criterion has any.
+func tickEvidence(in CriteriaTickIn) (map[int]workitem.Evidence, error) {
+	entries := map[int]workitem.Evidence{}
+	for _, e := range in.Evidence {
+		if !slices.Contains(in.Tick, e.N) {
+			return nil, fmt.Errorf("evidence names criterion %d, which tick does not: give evidence only for the criteria you tick", e.N)
+		}
+		if _, twice := entries[e.N]; twice {
+			return nil, fmt.Errorf("evidence names criterion %d twice: give one entry for each criterion", e.N)
+		}
+		entries[e.N] = workitem.Evidence{Commit: e.Commit, Files: e.Files, Test: e.Test}
+	}
+	var missing []string
+	for _, n := range in.Tick {
+		if _, ok := entries[n]; !ok && !slices.Contains(missing, strconv.Itoa(n)) {
+			missing = append(missing, strconv.Itoa(n))
+		}
+	}
+	if len(missing) > 0 {
+		which := "criterion " + missing[0] + " has"
+		if len(missing) > 1 {
+			which = "criteria " + strings.Join(missing, ", ") + " have"
+		}
+		return nil, fmt.Errorf("a tick needs its evidence, and %s none: give in evidence, for each, n, its commit, the commit that meets it, its files, the changed files that meet it, and its test, the test or check that shows it (ADR-0404)", which)
+	}
+	if len(entries) == 0 {
+		return nil, nil
+	}
+	return entries, nil
 }

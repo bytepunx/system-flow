@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -4176,6 +4177,56 @@ func TestItemCriteriaTicksOrUnticksAsTheOwner(t *testing.T) {
 	rule := Ran{Exit: 1, Events: []map[string]any{{"level": "FATAL", "err": "rule: S-0007 has 3 criteria: there is no 9"}}}
 	if _, e, _ := criteria(rule, `{"id":"S-0007","hash":"`+hash+`","tick":[9],`+rid+`}`); e == nil || e.Code != Rule || e.Message != "S-0007 has 3 criteria: there is no 9" {
 		t.Errorf("a number there is not: %+v", e)
+	}
+}
+
+// S-1064, ADR-0404 §2, end to end with a real flai built from this tree: the
+// dashboard's tick through item.criteria runs flai criteria tick as the
+// operator, in flai serve's own environment, which no agent's session sets,
+// so it needs no evidence and records none.
+func TestItemCriteriaTicksAsTheOperatorWithoutEvidence(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds flai and runs it on a project in git")
+	}
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	exe := filepath.Join(t.TempDir(), "flai")
+	if out, err := exec.Command("go", "build", "-o", exe, "github.com/bytepunx/system-flow/flai").CombinedOutput(); err != nil {
+		t.Fatalf("go build: %v\n%s", err, out)
+	}
+	p := designProject(t)
+	for _, k := range []string{"FLAI_STORY", "FLAI_ROLE", "FLAI_STARTED_BY"} {
+		t.Setenv(k, "")
+	}
+	repo, err := workitem.Open(p.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	story, err := repo.Create(workitem.NewOptions{Type: workitem.Story, Title: "Ticked", Owner: "olive", Now: t0, Body: "## Goal\n\nG.\n\n## Acceptance criteria\n- [ ] it ticks\n\n## Tasks\n\n## Notes\n"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, p.Root, "add", "-A")
+	gitIn(t, p.Root, "commit", "-q", "-m", "a story")
+	data, err := os.ReadFile(story.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := func(ctx context.Context, r Run) (Ran, error) { return runFlai(ctx, exe, r) }
+	res, e := writeMethods(run, time.Now, Host{})["item.criteria"](context.Background(), p, json.RawMessage(`{"id":"`+story.ID+`","hash":"`+docedit.Hash(string(data))+`","tick":[1],`+rid+`}`))
+	if e != nil {
+		t.Fatalf("the operator's tick without evidence: %+v", e)
+	}
+	if w, ok := res.(Written); !ok || !strings.Contains(string(w.Data), `"ticked": true`) || strings.Contains(string(w.Data), `"evidence"`) {
+		t.Errorf("the answer: %#v", res)
+	}
+	after, _ := os.ReadFile(story.Path)
+	if !strings.Contains(string(after), "- [x] it ticks\n") || strings.Contains(string(after), "evidence:") {
+		t.Errorf("the story:\n%s", after)
+	}
+	if msg := gitIn(t, p.Root, "log", "-1", "--format=%s"); !strings.HasPrefix(msg, "chore: ["+story.ID+"] tick criteria 1") {
+		t.Errorf("the commit: %s", msg)
 	}
 }
 

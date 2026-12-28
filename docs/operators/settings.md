@@ -1,6 +1,6 @@
 ---
 title: Settings index
-updated: 2026-12-25
+updated: 2026-12-28
 status: active
 ---
 
@@ -478,7 +478,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--clear-touches` | [flai edit](../users/flai-reference.md#flai-edit) |
 | `--clone` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness) |
 | `--command` | [flai serve notify set](../users/flai-reference.md#flai-serve-notify-set) |
-| `--commit` | [flai adr new](../users/flai-reference.md#flai-adr-new), [flai import](../users/flai-reference.md#flai-import), [flai issue bump](../users/flai-reference.md#flai-issue-bump), [flai issue close](../users/flai-reference.md#flai-issue-close), [flai issue new](../users/flai-reference.md#flai-issue-new) |
+| `--commit` | [flai adr new](../users/flai-reference.md#flai-adr-new), [flai criteria tick](../users/flai-reference.md#flai-criteria-tick), [flai import](../users/flai-reference.md#flai-import), [flai issue bump](../users/flai-reference.md#flai-issue-bump), [flai issue close](../users/flai-reference.md#flai-issue-close), [flai issue new](../users/flai-reference.md#flai-issue-new) |
 | `--config` | every command ([global flags](../users/flai-reference.md#flai)), [flai agent set](../users/flai-reference.md#flai-agent-set) |
 | `--context` | [flai stream state](../users/flai-reference.md#flai-stream-state) |
 | `--cost` | [flai issue bump](../users/flai-reference.md#flai-issue-bump), [flai issue new](../users/flai-reference.md#flai-issue-new) |
@@ -499,6 +499,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--evidence` | [flai accept](../users/flai-reference.md#flai-accept), [flai issue bump](../users/flai-reference.md#flai-issue-bump), [flai issue new](../users/flai-reference.md#flai-issue-new), [flai move](../users/flai-reference.md#flai-move), [flai queue add](../users/flai-reference.md#flai-queue-add) |
 | `--exclude` | [flai components config](../users/flai-reference.md#flai-components-config) |
 | `--exit` | [flai formula stop](../users/flai-reference.md#flai-formula-stop) |
+| `--file` | [flai criteria tick](../users/flai-reference.md#flai-criteria-tick) |
 | `--finished` | [flai thread resolve](../users/flai-reference.md#flai-thread-resolve) |
 | `--fix` | [flai check](../users/flai-reference.md#flai-check) |
 | `--focus` | [flai analyze](../users/flai-reference.md#flai-analyze) |
@@ -623,6 +624,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--tags` | [flai subproject add](../users/flai-reference.md#flai-subproject-add), [flai subproject set](../users/flai-reference.md#flai-subproject-set) |
 | `--tailwind` | [flai design css](../users/flai-reference.md#flai-design-css) |
 | `--template` | [flai import](../users/flai-reference.md#flai-import), [flai new](../users/flai-reference.md#flai-new), [flai template show](../users/flai-reference.md#flai-template-show), [flai upgrade](../users/flai-reference.md#flai-upgrade), [flai upgrade diff](../users/flai-reference.md#flai-upgrade-diff), [flai upgrade start](../users/flai-reference.md#flai-upgrade-start) |
+| `--test` | [flai criteria tick](../users/flai-reference.md#flai-criteria-tick) |
 | `--time-lost-per-cycle` | [flai edit](../users/flai-reference.md#flai-edit), [flai epic new](../users/flai-reference.md#flai-epic-new), [flai issue bump](../users/flai-reference.md#flai-issue-bump), [flai issue new](../users/flai-reference.md#flai-issue-new), [flai story new](../users/flai-reference.md#flai-story-new) |
 | `--timing` | [flai hostapi](../users/flai-reference.md#flai-hostapi) |
 | `--title` | [flai edit](../users/flai-reference.md#flai-edit) |

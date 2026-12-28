@@ -3,10 +3,12 @@ package mcpserver
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -58,7 +60,7 @@ func TestCriteriaTickTicksAndUnticksByNumber(t *testing.T) {
 	got, _ := f.call(t, "item_get", map[string]any{"id": f.story.ID})
 	hash := got["hash"].(string)
 
-	out, failed := f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "hash": hash, "tick": []int{1, 3}, "untick": []int{2}})
+	out, failed := f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "hash": hash, "tick": []int{1, 3}, "untick": []int{2}, "evidence": tickEvFor(1, 3)})
 	if failed != "" {
 		t.Fatal(failed)
 	}
@@ -66,14 +68,14 @@ func TestCriteriaTickTicksAndUnticksByNumber(t *testing.T) {
 		t.Errorf("criteria after: %s", c)
 	}
 	if out["id"] != f.story.ID || out["hash"] == hash || len(out["hash"].(string)) != 64 || out["unchanged"] == true ||
-		strings.Join(toStrings(out["changed"]), ",") != "criteria" || out["path"] != "wip/kanban/stories/"+filepath.Base(f.story.Path) {
+		strings.Join(toStrings(out["changed"]), ",") != "criteria,evidence" || out["path"] != "wip/kanban/stories/"+filepath.Base(f.story.Path) {
 		t.Errorf("answer: %v", out)
 	}
 	data, _ := os.ReadFile(f.story.Path)
 	after := string(data)
 	want := strings.Replace(before, "- [ ] one\n- [x] two\n- [ ] three\n", "- [x] one\n- [ ] two\n- [x] three\n", 1)
-	// the edit stamps updated:, which is front matter flai owns; the body
-	// below it is byte for byte what was asked
+	// the edit stamps updated: and writes evidence:, which are front matter
+	// flai owns; the body below it is byte for byte what was asked
 	if i, j := strings.Index(after, "\n# "), strings.Index(want, "\n# "); i < 0 || j < 0 || after[i:] != want[j:] {
 		t.Errorf("the file:\n%s\nwant below the front matter:\n%s", after, want)
 	}
@@ -86,7 +88,7 @@ func TestCriteriaTickTicksAndUnticksByNumber(t *testing.T) {
 
 	// unticking with the new hash, and ticking what is ticked, changes only
 	// the one box
-	out, failed = f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "hash": out["hash"], "tick": []int{1}, "untick": []int{3}})
+	out, failed = f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "hash": out["hash"], "tick": []int{1}, "untick": []int{3}, "evidence": tickEvFor(1)})
 	if failed != "" {
 		t.Fatal(failed)
 	}
@@ -94,7 +96,7 @@ func TestCriteriaTickTicksAndUnticksByNumber(t *testing.T) {
 		t.Errorf("criteria after the untick: %s", c)
 	}
 	// a write that changes nothing says so and lists the criteria as they are
-	out, failed = f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "tick": []int{1}})
+	out, failed = f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "tick": []int{1}, "evidence": tickEvFor(1)})
 	if failed != "" || out["unchanged"] != true || len(toStringsOrNone(out["changed"])) != 0 || criteria(t, out) != "1:x:one,2: :two,3: :three" {
 		t.Errorf("an unchanged tick: %v %s", out, failed)
 	}
@@ -186,7 +188,7 @@ func TestCriteriaTickStandsBesideAStoryJustStarted(t *testing.T) {
 	if _, err := f.repo.OpenStream(other, workitem.StreamOptions{Agent: "bob", Now: t0}); err != nil {
 		t.Fatal(err)
 	}
-	out, failed := f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "tick": []int{1}})
+	out, failed := f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "tick": []int{1}, "evidence": tickEvFor(1)})
 	if failed != "" {
 		t.Fatalf("a story just started refused the tick: %s", failed)
 	}
@@ -200,4 +202,142 @@ func toStringsOrNone(v any) []string {
 		return nil
 	}
 	return toStrings(v)
+}
+
+// tickEvFor is criteria_tick's evidence for each of ns, the same for each.
+func tickEvFor(ns ...int) []map[string]any {
+	out := make([]map[string]any, len(ns))
+	for i, n := range ns {
+		out[i] = map[string]any{"n": n, "commit": "abc123", "files": []string{"flai/internal/mcpserver/criteria.go"}, "test": "TestCriteriaTick"}
+	}
+	return out
+}
+
+// tickEvOf is the evidence the answer's criterion n carries, nil without.
+func tickEvOf(t *testing.T, out map[string]any, n int) map[string]any {
+	t.Helper()
+	list, _ := out["criteria"].([]any)
+	if n < 1 || n > len(list) {
+		t.Fatalf("no criterion %d in %v", n, out["criteria"])
+	}
+	ev, _ := list[n-1].(map[string]any)["evidence"].(map[string]any)
+	return ev
+}
+
+// S-1064, ADR-0404 §2: a tick's evidence is kept in the story's front matter
+// with who gave it and when, and the answer's criteria carry it; ticking the
+// ticked criterion again with new evidence replaces it, and an untick, which
+// needs none, drops it.
+func TestCriteriaTickKeepsItsEvidence(t *testing.T) {
+	t.Parallel()
+	f, _ := criteriaFixture(t)
+	out, failed := f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "tick": []int{1}, "evidence": tickEvFor(1)})
+	if failed != "" {
+		t.Fatal(failed)
+	}
+	ev := tickEvOf(t, out, 1)
+	if ev["criterion"] != "one" || ev["commit"] != "abc123" || fmt.Sprint(ev["files"]) != "[flai/internal/mcpserver/criteria.go]" || ev["test"] != "TestCriteriaTick" || ev["by"] != "claude" || ev["at"] != "2026-09-18T17:01:00Z" {
+		t.Errorf("the answer's evidence: %v", ev)
+	}
+	if tickEvOf(t, out, 2) != nil {
+		t.Errorf("a criterion ticked without evidence has some: %v", out["criteria"])
+	}
+	data, _ := os.ReadFile(f.story.Path)
+	if !strings.Contains(string(data), "evidence:\n  - criterion: one\n    commit: abc123\n    files: [flai/internal/mcpserver/criteria.go]\n    test: TestCriteriaTick\n    by: claude\n    at: 2026-09-18T17:01:00Z\n") {
+		t.Errorf("the story's front matter:\n%s", data)
+	}
+
+	again := []map[string]any{{"n": 1, "commit": "def456", "files": []string{"flai/internal/itemedit/criteria.go"}, "test": "flai test flai"}}
+	out, failed = f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "tick": []int{1}, "evidence": again})
+	if failed != "" || out["unchanged"] == true || strings.Join(toStrings(out["changed"]), ",") != "evidence" || tickEvOf(t, out, 1)["commit"] != "def456" {
+		t.Errorf("a tick again with new evidence: %v %s", out, failed)
+	}
+	if data, _ := os.ReadFile(f.story.Path); strings.Count(string(data), "- criterion:") != 1 || strings.Contains(string(data), "abc123") {
+		t.Errorf("the new evidence did not replace the old:\n%s", data)
+	}
+
+	out, failed = f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "untick": []int{1}})
+	if failed != "" || tickEvOf(t, out, 1) != nil {
+		t.Errorf("an untick: %v %s", out, failed)
+	}
+	if data, _ := os.ReadFile(f.story.Path); strings.Contains(string(data), "evidence:") {
+		t.Errorf("the untick kept the evidence:\n%s", data)
+	}
+}
+
+// S-1064, ADR-0404 §2: a tick without evidence for each criterion it ticks,
+// with evidence for one it does not, or with evidence lacking a part, is
+// refused naming what to give, and nothing is written.
+func TestCriteriaTickRefusesATickWithoutEvidence(t *testing.T) {
+	t.Parallel()
+	f, before := criteriaFixture(t)
+	for name, c := range map[string]struct {
+		in   map[string]any
+		says []string
+	}{
+		"none":         {map[string]any{"tick": []int{1}}, []string{"criterion 1 has none", "commit", "files", "test"}},
+		"one of two":   {map[string]any{"tick": []int{1, 3}, "evidence": tickEvFor(1)}, []string{"criterion 3 has none"}},
+		"neither":      {map[string]any{"tick": []int{1, 3}}, []string{"criteria 1, 3 have none"}},
+		"not ticked":   {map[string]any{"tick": []int{1}, "evidence": tickEvFor(1, 3)}, []string{"evidence names criterion 3, which tick does not"}},
+		"an untick's":  {map[string]any{"untick": []int{2}, "evidence": tickEvFor(2)}, []string{"evidence names criterion 2, which tick does not"}},
+		"twice":        {map[string]any{"tick": []int{1}, "evidence": tickEvFor(1, 1)}, []string{"criterion 1 twice"}},
+		"no files":     {map[string]any{"tick": []int{1}, "evidence": []map[string]any{{"n": 1, "commit": "abc", "test": "TestA"}}}, []string{"criterion 1's evidence.files is required"}},
+		"no test":      {map[string]any{"tick": []int{1}, "evidence": []map[string]any{{"n": 1, "commit": "abc", "files": []string{"a.go"}}}}, []string{"criterion 1's evidence.test is required"}},
+		"a path out":   {map[string]any{"tick": []int{1}, "evidence": []map[string]any{{"n": 1, "commit": "abc", "files": []string{"../a.go"}, "test": "TestA"}}}, []string{"is not a path from the repository root"}},
+		"no criterion": {map[string]any{"tick": []int{9}, "evidence": tickEvFor(9)}, []string{"there is no acceptance criterion 9"}},
+	} {
+		c.in["id"] = f.story.ID
+		_, failed := f.call(t, "criteria_tick", c.in)
+		for _, want := range c.says {
+			if !strings.Contains(failed, want) {
+				t.Errorf("%s: %q, want %q", name, failed, want)
+			}
+		}
+	}
+	if data, _ := os.ReadFile(f.story.Path); string(data) != before {
+		t.Errorf("a refused tick wrote the story:\n%s", data)
+	}
+	if out, failed := f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "untick": []int{2}}); failed != "" || criteria(t, out) != "1: :one,2: :two,3: :three" {
+		t.Errorf("an untick needs no evidence: %v %s", out, failed)
+	}
+}
+
+// S-1064, ADR-0404 §2: the commit is resolved to its full hash in the story's
+// worktree, and one its git does not know is refused naming the story's
+// branch, writing nothing.
+func TestCriteriaTickResolvesTheCommitInTheWorktree(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	t.Parallel()
+	f := setupWith(t, func(o *Options) { o.Runner = execx.System{} })
+	wt := f.repo.WorktreePath(f.story.ID)
+	if err := os.MkdirAll(wt, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	git := func(args ...string) string {
+		t.Helper()
+		out, err := (execx.System{}).Run(wt, "git", args...)
+		if err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+		return strings.TrimSpace(out)
+	}
+	git("init", "-q", "-b", "story/"+f.story.ID)
+	git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "one")
+	head := git("rev-parse", "HEAD")
+	before, _ := os.ReadFile(f.story.Path)
+
+	ev := []map[string]any{{"n": 1, "commit": "no-such-commit", "files": []string{"a.go"}, "test": "TestA"}}
+	if _, failed := f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "tick": []int{1}, "evidence": ev}); !strings.Contains(failed, `"no-such-commit" is not a commit git knows`) || !strings.Contains(failed, "story/"+f.story.ID) {
+		t.Errorf("an unknown commit: %q", failed)
+	}
+	if data, _ := os.ReadFile(f.story.Path); string(data) != string(before) {
+		t.Errorf("the refused tick wrote the story:\n%s", data)
+	}
+	ev[0]["commit"] = head[:9]
+	out, failed := f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "tick": []int{1}, "evidence": ev})
+	if failed != "" || tickEvOf(t, out, 1)["commit"] != head {
+		t.Errorf("a short hash: %v %s, want %s", out, failed, head)
+	}
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -28,6 +29,19 @@ flai criteria list prints them. An agent ticks a criterion once it has
 verified it, and not before (work-management.md); flai criteria tick changes
 that one box and every other byte of the body stays as it was.
 
+An agent's tick carries evidence (ADR-0404): --commit, the commit that meets
+the criterion, --file, each changed file that meets it, and --test, the test
+or check that shows it, given to every criterion the command names. flai
+resolves the commit to its full hash in the story's worktree and refuses one
+its git does not know, and keeps the evidence in the story's front matter.
+A session flai serve started, or one with FLAI_ROLE or FLAI_STORY set, is an
+agent's, as flai move judges it, and its tick without all three is refused.
+The operator's tick needs none, but evidence given is kept. Ticking a ticked
+criterion again with evidence replaces its evidence, which is how an agent
+records it again at the branch's head after the close-out's sync. untick
+takes none, and unticking a criterion drops its evidence. list prints each
+ticked criterion's evidence below it.
+
 tick and untick are an edit of the body, made as flai edit makes one: an
 archived or closed item is refused (exit 4), as is a finding the change
 introduces inside the story, as flai edit says; with --hash, a change
@@ -45,7 +59,7 @@ started, as flai guard does. The operator ticks a waived criterion once it is
 verified, since done needs every criterion ticked.`,
 		Example: `  flai criteria list S-0282
   flai criteria tick S-0282 1 3
-  flai criteria tick S-0282 1,3 --autocommit
+  flai criteria tick S-0282 1,3 --commit HEAD --file flai/cmd/criteria.go --test "TestCriteriaList" --autocommit
   flai criteria untick S-0282 2
   flai criteria waive S-0282 3 --reason "only the real cluster shows it"
   flai criteria unwaive S-0282 3
@@ -60,7 +74,7 @@ verified, since done needs every criterion ticked.`,
 func newCriteriaListCmd(a *app) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list <id>",
-		Short: "Print an item's acceptance criteria, numbered, and which are ticked or waived",
+		Short: "Print an item's acceptance criteria, numbered, which are ticked and with what evidence, and which are waived",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			repo, err := a.project()
@@ -88,6 +102,7 @@ func newCriteriaTickCmd(a *app, tick bool) *cobra.Command {
 		verb = "untick"
 	}
 	var f criteriaFlags
+	var ev tickEvidenceFlags
 	c := &cobra.Command{
 		Use:   verb + " <id> <n>...",
 		Short: strings.ToUpper(verb[:1]) + verb[1:] + " an item's acceptance criteria by the numbers flai criteria list prints",
@@ -125,6 +140,21 @@ func newCriteriaTickCmd(a *app, tick bool) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			ch := itemedit.Change{Body: &body}
+			if tick {
+				entries, err := ev.entries(ns)
+				if err != nil {
+					return err
+				}
+				// checked, and its commits resolved, before anything is written
+				ch.Evidence, err = itemedit.TickEvidence(repo, a.runner, v.ID, body, entries)
+				if errors.As(err, &inv) {
+					return fmt.Errorf("rule: %s", inv.Error())
+				}
+				if err != nil {
+					return err
+				}
+			}
 			before := itemedit.Criteria(v.Body)
 			after := itemedit.Criteria(body)
 			var moved []string
@@ -134,11 +164,65 @@ func newCriteriaTickCmd(a *app, tick bool) *cobra.Command {
 				}
 			}
 			message := fmt.Sprintf("%s criteria %s", verb, strings.Join(moved, ", "))
-			return a.writeCriteria(repo, v, itemedit.Change{Body: &body}, f, message, verb+"ed "+strings.Join(moved, ", "))
+			done := verb + "ed " + strings.Join(moved, ", ")
+			if ch.Evidence != nil {
+				which := strings.Join(numbers(ns), ", ")
+				message, done = "tick criteria "+which+" with evidence", "ticked "+which+" with evidence"
+			}
+			return a.writeCriteria(repo, v, ch, f, message, done)
 		},
+	}
+	if tick {
+		ev.add(c)
 	}
 	f.add(c, "ticks")
 	return c
+}
+
+// tickEvidenceFlags are flai criteria tick's evidence (S-1064, ADR-0404),
+// given to every criterion it names.
+type tickEvidenceFlags struct {
+	commit, test string
+	files        []string
+}
+
+func (e *tickEvidenceFlags) add(c *cobra.Command) {
+	fs := c.Flags()
+	fs.StringVar(&e.commit, "commit", "", "the commit that meets the criteria, on the story's branch: a hash or a revision such as HEAD, kept as its full hash (an agent's tick needs it)")
+	fs.StringArrayVar(&e.files, "file", nil, "a changed file that meets the criteria, as a path from the repository root (repeatable; an agent's tick needs one)")
+	fs.StringVar(&e.test, "test", "", "the test or check that shows the criteria met, one line (an agent's tick needs it)")
+}
+
+// entries is the evidence of each criterion in ns, none when no flag is
+// given; an agent's tick without all three flags is refused, naming them,
+// and the operator's needs none.
+func (e *tickEvidenceFlags) entries(ns []int) (map[int]workitem.Evidence, error) {
+	given := e.commit != "" || len(e.files) > 0 || e.test != ""
+	complete := strings.TrimSpace(e.commit) != "" && len(e.files) > 0 && strings.TrimSpace(e.test) != ""
+	if !complete && mover() != workflow.MoverOperator {
+		which := "criterion " + strings.Join(numbers(ns), ", ")
+		if len(ns) > 1 {
+			which = "criteria " + strings.Join(numbers(ns), ", ")
+		}
+		return nil, fmt.Errorf("rule: an agent's tick needs its evidence, and the tick of %s lacks it: give --commit <rev>, the commit that meets it, --file <path> for each changed file that meets it, and --test \"<what>\", the test or check that shows it (ADR-0404)", which)
+	}
+	if !given {
+		return nil, nil
+	}
+	out := make(map[int]workitem.Evidence, len(ns))
+	for _, n := range ns {
+		out[n] = workitem.Evidence{Commit: e.commit, Files: slices.Clone(e.files), Test: e.test}
+	}
+	return out, nil
+}
+
+// numbers are ns as words.
+func numbers(ns []int) []string {
+	out := make([]string, len(ns))
+	for i, n := range ns {
+		out[i] = strconv.Itoa(n)
+	}
+	return out
 }
 
 // newCriteriaWaiveCmd is flai criteria waive, or unwaive when waive is false
@@ -295,7 +379,8 @@ func criterionNumbers(words []string) ([]int, error) {
 }
 
 // printCriteria prints id's criteria under a line that counts the ticked,
-// each unticked one the operator waived with who waived it and why.
+// each unticked one the operator waived with who waived it and why, and each
+// ticked one with evidence with what showed it met.
 func printCriteria(w io.Writer, id string, list []itemedit.Criterion) {
 	ticked := 0
 	for _, c := range list {
@@ -312,6 +397,9 @@ func printCriteria(w io.Writer, id string, list []itemedit.Criterion) {
 		fmt.Fprintf(w, "  %d [%s] %s\n", c.N, mark, c.Text)
 		if c.Waived != nil {
 			fmt.Fprintf(w, "      %s\n", itemedit.WaivedBy(*c.Waived))
+		}
+		if c.Evidence != nil {
+			fmt.Fprintf(w, "      %s\n", itemedit.EvidencedBy(*c.Evidence))
 		}
 	}
 }
