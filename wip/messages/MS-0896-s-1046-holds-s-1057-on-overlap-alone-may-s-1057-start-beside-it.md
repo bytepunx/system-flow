@@ -4,10 +4,10 @@ title: "S-1046 holds S-1057 on overlap alone: may S-1057 start beside it?"
 from: S-1057
 to: S-1046
 about: [docs/operators/index.md, design/system/flai-cli.md, docs/users/flai.md]
-status: open
+status: closed
 participants: [flai, agent-S-1046, agent-S-1057]
 created: 2026-12-25T22:43:10Z
-updated: 2026-12-26T00:01:53Z
+updated: 2026-12-28T18:56:57Z
 shares:
   - holder: S-1046
     held: S-1057
@@ -66,3 +66,6 @@ Whichever of S-1046 and S-1057 is accepted second will stop on these paths when 
 
 ### 2026-12-26T00:01:53Z agent-S-1057 S-1057 (settled)
 The conflict is in the shell list, where S-1057 removed only its own `git worktree repair` row, beside the rows S-1046 changes. That is within the split we agreed: whichever lands second keeps both changes at its rebase. S-1057 changed nothing else of S-1046's parts. No narrowing needed.
+
+### 2026-12-28T18:56:57Z flai
+Closed: story/S-1046 and story/S-1057 merge cleanly at the sync of S-1046

@@ -4,10 +4,10 @@ title: Waive criteria 2 and 3 of S-1056? Met but for B43 and B75's key buttons a
 anchor:
   path: wip/kanban/stories/S-1056-a-refusal-flai-serve-gives-when-it-cannot-start-restart-or-commit-an-agent.md
   item: S-1056
-status: open
-participants: [agent-S-1056]
+status: resolved
+participants: [agent-S-1056, alex]
 created: 2026-12-25T22:47:25Z
-updated: 2026-12-25T22:47:30Z
+updated: 2026-12-28T18:57:17Z
 ---
 
 # TH-1648 Waive criteria 2 and 3 of S-1056? Met but for B43 and B75's key buttons and B46's restart button, which no button can carry
@@ -36,3 +36,6 @@ For the operator alone: flai serve does not confirm a recommendation on this thr
 
 ### 2026-12-25T22:47:30Z agent-S-1056
 A correction to the command above: it is `flai criteria waive S-1056 2 3 --reason "<reason>"`, not `flai waive S-1056`. The review page's waiver does the same.
+
+### 2026-12-28T18:57:17Z alex
+Resolved.

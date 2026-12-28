@@ -3,11 +3,11 @@ id: S-1057
 type: story
 nature: improvement
 title: flai serve puts a container story's worktree pointers right itself before its close-out starts, in place of telling the operator to run git worktree repair
-status: review
+status: validate
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:59:48Z
-updated: 2026-12-26T00:19:12Z
+updated: 2026-12-28T18:56:03Z
 transitions:
   - to: ready
     at: 2026-12-24T22:34:05Z
@@ -18,6 +18,9 @@ transitions:
   - to: review
     at: 2026-12-26T00:19:12Z
     by: agent-S-1057
+  - to: validate
+    at: 2026-12-28T18:56:03Z
+    by: flai
 tags: [cli]
 topics: [dashboard, container, security]
 touches: [flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md]
@@ -142,3 +145,4 @@ Figures:
 
 - Forecast 50m, kept above `flai forecast`'s 28m (size 14: 5 criteria, 9 touches). The code is small, but it is a guard on the git the host runs. The tests change pointers before and during a job, in two jobs, the state job, and a record read. Delivery 2026-12-25T14:28:00Z is `flai forecast`'s 14:06, at 33rd in the pull order, moved by the 22m the raise adds.
 - Cost of delay: none yet. `flai cod` still refuses, since neither this story nor E-0043 has inputs. The input is asked for on TH-1580, on the epic, where the orchestrator's recommendation of `time_lost_per_cycle: 3h` awaits the operator. The value is written on the next planner run once it is set.
+- 2026-12-28T18:56:03Z: moved to validate: approved by alex at 2026-12-28T18:53:59Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

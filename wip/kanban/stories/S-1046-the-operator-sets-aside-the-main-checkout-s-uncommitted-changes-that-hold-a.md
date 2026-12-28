@@ -3,11 +3,11 @@ id: S-1046
 type: story
 nature: improvement
 title: The operator sets aside the main checkout's uncommitted changes that hold a landing or a publish, from the hold's thread and the merge queue, through a host API method
-status: review
+status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:02:12Z
-updated: 2026-12-25T23:26:18Z
+updated: 2026-12-28T18:55:52Z
 transitions:
   - to: ready
     at: 2026-12-24T22:33:57Z
@@ -27,6 +27,12 @@ transitions:
   - to: review
     at: 2026-12-25T23:26:18Z
     by: agent-S-1046
+  - to: validate
+    at: 2026-12-28T18:55:50Z
+    by: flai
+  - to: in-progress
+    at: 2026-12-28T18:55:52Z
+    by: flai
 tags: [cli, dashboard]
 topics: [dashboard, merge-queue, release]
 touches: [flai/internal/hostapi/maincheckout.go, flai/internal/hostapi/maincheckout_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, design/components/flaiover/src/lib/components/MergeQueue.examples.json, flaiover/src/lib/server/agent.ts, flai/cmd/accept.go, flai/cmd/queue.go, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/system/workflow.md, docs/operators/index.md, docs/users/flai-reference.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0490-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md, design/issues/summary.md, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/writes_spec.go, design/issues/I-0539-flaiover-s-write-tests-tear-the-main-checkout-s-flai-cache-serve-requests-json.md]
@@ -157,3 +163,5 @@ Figures:
 - Cost of delay: no value. `flai cod` refuses, since neither S-1046 nor E-0043 has inputs. TH-1580 asks the operator for `time_lost_per_cycle` on E-0043 (3h recommended); the value is written once it is set.
 - 2026-12-25T22:43:04Z: moved to validate: approved by alex at 2026-12-25T22:42:18Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
 - 2026-12-25T22:43:06Z: moved to in-progress: state job S-1046-20261225T224305Z on entering validate: the rebase stopped on conflicts in flai/internal/actions/action_test.go: the rebase of story/S-1046 onto main stopped on conflicts in flai/internal/actions/action_test.go, which flai aborted, so the branch is as it was; its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1046.state.log
+- 2026-12-28T18:55:50Z: moved to validate: approved by alex at 2026-12-28T18:53:50Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+- 2026-12-28T18:55:52Z: moved to in-progress: state job S-1046-20261228T185551Z on entering validate: the rebase stopped on conflicts in docs/operators/index.md, flaiover/src/lib/server/agent.ts: the rebase of story/S-1046 onto main stopped on conflicts in docs/operators/index.md, flaiover/src/lib/server/agent.ts, which flai aborted, so the branch is as it was; its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1046.state.log

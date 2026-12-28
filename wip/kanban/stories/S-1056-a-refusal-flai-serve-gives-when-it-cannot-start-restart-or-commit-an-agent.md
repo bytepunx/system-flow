@@ -3,17 +3,20 @@ id: S-1056
 type: story
 nature: improvement
 title: A refusal flai serve gives when it cannot start, restart, or commit an agent carries its steps as actions, in place of commands to type
-status: in-progress
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:58:46Z
-updated: 2026-12-28T18:57:08Z
+updated: 2026-12-28T18:57:46Z
 transitions:
   - to: ready
     at: 2026-12-24T22:34:01Z
     by: alex
   - to: in-progress
     at: 2026-12-25T06:59:39Z
+    by: agent-S-1056
+  - to: review
+    at: 2026-12-28T18:57:46Z
     by: agent-S-1056
 blocked:
   - from: 2026-12-25T08:31:14Z
@@ -23,6 +26,7 @@ blocked:
     until: 2026-12-25T23:02:48Z
     reason: awaiting the operator on TH-1648
   - from: 2026-12-26T00:16:20Z
+    until: 2026-12-28T18:57:17Z
     reason: awaiting the operator on TH-1648
 tags: [cli]
 topics: [dashboard, agents]
