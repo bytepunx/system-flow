@@ -79,3 +79,19 @@ func TestEvidenceCheckJudgesTheCommitAndFilesAtTheHead(t *testing.T) {
 		t.Error("with no runner there is no check")
 	}
 }
+
+// S-1064 criterion 3, ADR-0404 §5: an entry that names a formula step's task
+// is the criteria-ticked rule's to judge, so EvidenceCheck holds it, with git
+// asked nothing and the project not read: it has none here to read.
+func TestEvidenceCheckLeavesATaskEntryToTheRule(t *testing.T) {
+	t.Parallel()
+	var ran []string
+	check := EvidenceCheck(evCountGit{ran: &ran}, nil)
+	e := workitem.Evidence{Criterion: "one", Task: "T-0042", By: "agent-S-004", At: "2026-12-28T20:00:00Z"}
+	if got, err := check("S-004", e); got != "" || err != nil {
+		t.Errorf("a task entry: %q, %v; want it held", got, err)
+	}
+	if len(ran) != 0 {
+		t.Errorf("a task entry ran git: %q", ran)
+	}
+}

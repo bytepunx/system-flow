@@ -38,7 +38,8 @@ is blocked, with "Stopped the run with exit <n>:" and the output's last 40
 lines in its Notes; moves every other step task of the instance not done to
 cancelled with the reason "step <id> stopped the run with exit <n>"; ticks
 the step's acceptance criterion, and ticks each cancelled step's with
-"(skipped: step <id> stopped the run with exit <n>)" after its text; and
+"(skipped: step <id> stopped the run with exit <n>)" after its text,
+recording each ticked criterion's step task as its evidence (ADR-0404); and
 writes one line naming the tasks it skipped to the story's Notes and to its
 narrative's log. Last, it resolves each thread open or answered on a step
 task it cancelled, as a cancellation with flai move does (ADR-0365). It
@@ -225,6 +226,7 @@ func (a *app) formulaStop(id, step string, exit int, output string) error {
 	}
 	res := formulaStopResult{Story: story.ID, Step: step, Exit: exit, Done: task.ID, Cancelled: []string{}, Ticked: []int{at + 1}, Skipped: []int{}, ResolvedThreads: []string{}}
 	suffixes := map[int]string{}
+	evidence := map[int]workitem.Evidence{at + 1: {Task: task.ID}}
 	for _, other := range skip {
 		t := tasks[other.ID]
 		if _, err := repo.TransitionAll(t, cancelTo[t.ID], by, reason, now, false); err != nil {
@@ -235,6 +237,7 @@ func (a *app) formulaStop(id, step string, exit int, output string) error {
 		res.Ticked = append(res.Ticked, n)
 		res.Skipped = append(res.Skipped, n)
 		suffixes[n] = " (skipped: " + reason + ")"
+		evidence[n] = workitem.Evidence{Task: t.ID}
 	}
 	slices.Sort(res.Ticked)
 	slices.Sort(res.Skipped)
@@ -250,6 +253,11 @@ func (a *app) formulaStop(id, step string, exit int, output string) error {
 	}
 	story.Body = appendNotes(skipCriteria(body, suffixes), line)
 	story.Updated = now.UTC().Format(workitem.TimeFormat)
+	// each criterion ticked names its step's task as its evidence, by the
+	// words it has now, a skipped one's reworded (ADR-0404 §5)
+	if _, err := itemedit.ApplyEvidence(story, evidence, by, story.Updated); err != nil {
+		return fmt.Errorf("recording the evidence of %s's criteria, after its step tasks moved: %w", story.ID, err)
+	}
 	if err := repo.Save(story); err != nil {
 		return fmt.Errorf("writing %s's criteria and notes, after its step tasks moved: %w", story.ID, err)
 	}

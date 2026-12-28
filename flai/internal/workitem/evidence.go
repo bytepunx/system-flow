@@ -2,12 +2,15 @@ package workitem
 
 import (
 	"fmt"
+	"maps"
 	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 )
 
 // Evidence is what showed a ticked criterion met (S-1064, ADR-0404): the
@@ -118,6 +121,9 @@ func EvidenceProblems(key string, e Evidence, formula bool) []string {
 		if !formula {
 			errs = append(errs, key+".task is only for a story with formula: name the commit, the files, and the test instead")
 		}
+		if e.Commit != "" || len(e.Files) > 0 || e.Test != "" {
+			errs = append(errs, key+".task stands in place of the commit, the files, and the test: give the task or those, not both")
+		}
 	default:
 		if strings.TrimSpace(e.Commit) == "" {
 			errs = append(errs, key+".commit is required: the commit that meets the criterion")
@@ -156,4 +162,36 @@ func evidenceErrors(it *Item) []string {
 		errs = append(errs, EvidenceProblems(fmt.Sprintf("evidence[%d]", i), e, it.Formula != "")...)
 	}
 	return errs
+}
+
+// TaskEvidenceRefusal is why a tick of story may not keep the entries, by
+// criterion number, that name a task, "" when each names one of the story's
+// tasks among items that is done or cancelled in wf (ADR-0404 §5), as the
+// move holds it. The first criterion's in number order is named.
+func TaskEvidenceRefusal(wf workflow.Workflow, items []*Item, story string, entries map[int]Evidence) string {
+	tasks := Children(items, story)
+	for _, n := range slices.Sorted(maps.Keys(entries)) {
+		task := entries[n].Task
+		if task == "" {
+			continue
+		}
+		i := slices.IndexFunc(tasks, func(t *Item) bool { return t.ID == task })
+		if i < 0 {
+			return fmt.Sprintf("criterion %d's evidence names task %s, which is not one of %s's tasks: name the task of the criterion's step", n, task, story)
+		}
+		if k := wf.Kind(tasks[i].Status); k != workflow.KindAccepted && k != workflow.KindCancelled {
+			return fmt.Sprintf("criterion %d's evidence names task %s, which is %s, not done or cancelled: tick the criterion once its step's task is done", n, task, tasks[i].Status)
+		}
+	}
+	return ""
+}
+
+// NamesTask says whether any of entries names a task.
+func NamesTask(entries map[int]Evidence) bool {
+	for _, e := range entries {
+		if e.Task != "" {
+			return true
+		}
+	}
+	return false
 }

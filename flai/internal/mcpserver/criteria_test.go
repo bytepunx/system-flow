@@ -341,3 +341,88 @@ func TestCriteriaTickResolvesTheCommitInTheWorktree(t *testing.T) {
 		t.Errorf("a short hash: %v %s, want %s", out, failed, head)
 	}
 }
+
+// stopEvFormulaFixture is criteriaFixture with the story a formula's
+// instance, and the ID of a done task of another story.
+func stopEvFormulaFixture(t *testing.T) (*fixture, string) {
+	t.Helper()
+	f, s := criteriaFixture(t)
+	if err := os.WriteFile(f.story.Path, []byte(strings.Replace(s, "---\n", "---\nformula: release\n", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	other, err := f.repo.Create(workitem.NewOptions{Type: workitem.Story, Title: "Other", Parent: f.story.Parent, Owner: "alex", Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	theirs, err := f.repo.Create(workitem.NewOptions{Type: workitem.Task, Title: "Theirs", Parent: other.ID, Owner: "alex", Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stopEvSetStatus(t, f.repo, theirs.ID, "done")
+	return f, theirs.ID
+}
+
+// stopEvSetStatus writes status as the item id's, as a move to it would leave
+// it.
+func stopEvSetStatus(t *testing.T, repo *workitem.Repo, id, status string) {
+	t.Helper()
+	it, err := repo.Get(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	it.Status = status
+	if err := repo.Save(it); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// S-1064 criterion 1, ADR-0404 §5: a formula's instance ticks a criterion
+// with its step's task in place of a commit, files, and a test, kept in its
+// evidence; a task of another story, or one not done or cancelled yet, is
+// refused, writing nothing.
+func TestCriteriaTickTakesAFormulaStepsTask(t *testing.T) {
+	t.Parallel()
+	f, theirs := stopEvFormulaFixture(t)
+	before, _ := os.ReadFile(f.story.Path)
+	tick := func(task string) (map[string]any, string) {
+		return f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "tick": []int{1}, "evidence": []map[string]any{{"n": 1, "task": task}}})
+	}
+	if _, failed := tick(f.task.ID); !strings.Contains(failed, "criterion 1's evidence names task "+f.task.ID+", which is backlog, not done or cancelled") {
+		t.Errorf("a task not done: %q", failed)
+	}
+	if _, failed := tick(theirs); !strings.Contains(failed, "names task "+theirs+", which is not one of "+f.story.ID+"'s tasks") {
+		t.Errorf("another story's task: %q", failed)
+	}
+	if _, failed := f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "tick": []int{1}, "evidence": []map[string]any{{"n": 1, "task": f.task.ID, "commit": "abc", "files": []string{"a.go"}, "test": "TestA"}}}); !strings.Contains(failed, "task stands in place of the commit, the files, and the test") {
+		t.Errorf("a task beside a commit: %q", failed)
+	}
+	if data, _ := os.ReadFile(f.story.Path); string(data) != string(before) {
+		t.Errorf("a refused tick wrote the story:\n%s", data)
+	}
+
+	stopEvSetStatus(t, f.repo, f.task.ID, "done")
+	// the task as typed, unpadded, is kept in its canonical padding
+	out, failed := tick(strings.Replace(f.task.ID, "T-0", "t-", 1))
+	if failed != "" || tickEvOf(t, out, 1)["task"] != f.task.ID || tickEvOf(t, out, 1)["commit"] != "" {
+		t.Fatalf("a done step task: %v %s", out, failed)
+	}
+	if data, _ := os.ReadFile(f.story.Path); !strings.Contains(string(data), "evidence:\n  - criterion: one\n    task: "+f.task.ID+"\n    by: claude\n") {
+		t.Errorf("the story's evidence:\n%s", data)
+	}
+}
+
+// S-1064, ADR-0404 §5: a task as evidence is refused on a story with no
+// formula:, naming what to give instead, and nothing is written.
+func TestCriteriaTickRefusesATaskOutsideAFormula(t *testing.T) {
+	t.Parallel()
+	f, _ := criteriaFixture(t)
+	stopEvSetStatus(t, f.repo, f.task.ID, "done")
+	before, _ := os.ReadFile(f.story.Path)
+	_, failed := f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "tick": []int{1}, "evidence": []map[string]any{{"n": 1, "task": f.task.ID}}})
+	if !strings.Contains(failed, "task is only for a story with formula") || !strings.Contains(failed, "name the commit, the files, and the test") {
+		t.Errorf("a task outside a formula: %q", failed)
+	}
+	if data, _ := os.ReadFile(f.story.Path); string(data) != string(before) {
+		t.Errorf("the refused tick wrote the story:\n%s", data)
+	}
+}

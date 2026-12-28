@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/bytepunx/system-flow/flai/internal/guard"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // publishLike is a formula like the publish formula (ADR-0271): a check, an
@@ -132,15 +133,42 @@ func TestFormulaStop(t *testing.T) {
 	if err != nil || !strings.Contains(string(narrative), "\nStep evaluate stopped the run with exit 2; skipped T-0003, T-0004.\n") {
 		t.Errorf("the narrative does not log the stop: %v\n%s", err, narrative)
 	}
+	skipped := " (skipped: step evaluate stopped the run with exit 2)"
+	stopEvHas(t, root, "S-0001", map[string]string{"The release evaluation is met": "T-0002", "The board is read" + skipped: "T-0003", "Publish next" + skipped: "T-0004"})
 	if out, errOut, code := runIn(t, root, "check", "--strict", "--story", "S-0001"); code != 0 {
 		t.Errorf("check --strict after the stop: %d\n%s%s", code, out, errOut)
 	}
-	// the story goes to review once its tasks are closed
-	if out, errOut, code := runIn(t, root, "criteria", "tick", "S-0001", "1"); code != 0 {
+	// the story goes to review once its tasks are closed, its first criterion
+	// ticked by its step's task, with no file changed (ADR-0404 §5)
+	if out, errOut, code := runIn(t, root, "criteria", "tick", "S-0001", "1", "--task", "T-0001"); code != 0 {
 		t.Fatalf("criteria tick: %d %s %s", code, out, errOut)
 	}
 	if out, errOut, code := runIn(t, root, "move", "S-0001", "review"); code != 0 {
 		t.Errorf("move to review after the stop: %d %s %s", code, out, errOut)
+	}
+}
+
+// stopEvHas fails t unless story's evidence is want, each criterion's words
+// naming its step's task, with who stopped the run and when.
+func stopEvHas(t *testing.T, root, story string, want map[string]string) {
+	t.Helper()
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	it, err := repo.Get(story)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, e := range it.Evidence {
+		got[e.Criterion] = e.Task
+		if e.Commit != "" || len(e.Files) > 0 || e.Test != "" || e.By == "" || e.At != it.Updated {
+			t.Errorf("%s's evidence of %q: %+v, want its task alone, by the stop, at its time %s", story, e.Criterion, e, it.Updated)
+		}
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("%s's evidence names %v, want %v", story, got, want)
 	}
 }
 

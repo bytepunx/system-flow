@@ -2,6 +2,7 @@ package mcpserver
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -14,7 +15,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
-const criteriaTickDescription = "Tick, or untick, a story's acceptance criteria by number once you have verified each (work-management.md, ADR-0404): tick and untick name them, numbered from 1 in the order of the boxes under ## Acceptance criteria, as item_get's body and flai criteria list show them. Every criterion you tick needs its evidence, an entry in evidence with its number, the commit that meets it, the changed files that meet it, and the test or check that shows it; a tick without one is refused, naming the criteria, and so is an entry for a criterion tick does not name. The commit is resolved to its full hash in the story's worktree, and one its git does not know is refused. Ticking a ticked criterion again with evidence replaces its evidence: do so at the branch's head after the close-out, since its sync renames the commits. Untick needs no evidence, and unticking a criterion drops its evidence. Only those boxes and the evidence change, every other byte of the item stays as it was, and nothing is committed. A number with no box, or one both to tick and to untick, is refused and nothing is written. Give the hash item_get returned so that a change made meanwhile is refused rather than ticking the wrong box. Returns the criteria after the write, each ticked one with its evidence, and the new hash. The CLI's flai criteria and the dashboard do the same, but there the operator's tick needs no evidence."
+const criteriaTickDescription = "Tick, or untick, a story's acceptance criteria by number once you have verified each (work-management.md, ADR-0404): tick and untick name them, numbered from 1 in the order of the boxes under ## Acceptance criteria, as item_get's body and flai criteria list show them. Every criterion you tick needs its evidence, an entry in evidence with its number, the commit that meets it, the changed files that meet it, and the test or check that shows it, or, for a formula's instance (a story with formula:), task, the step's task, done or cancelled, in place of those three; a tick without one is refused, naming the criteria, and so is an entry for a criterion tick does not name. The commit is resolved to its full hash in the story's worktree, and one its git does not know is refused; a task is refused on a story with no formula:, and so is one that is not the story's or not done or cancelled. Ticking a ticked criterion again with evidence replaces its evidence: do so at the branch's head after the close-out, since its sync renames the commits. Untick needs no evidence, and unticking a criterion drops its evidence. Only those boxes and the evidence change, every other byte of the item stays as it was, and nothing is committed. A number with no box, or one both to tick and to untick, is refused and nothing is written. Give the hash item_get returned so that a change made meanwhile is refused rather than ticking the wrong box. Returns the criteria after the write, each ticked one with its evidence, and the new hash. The CLI's flai criteria and the dashboard do the same, but there the operator's tick needs no evidence."
 
 // CriteriaTickIn ticks and unticks a story's acceptance criteria by number
 // (S-0282).
@@ -34,6 +35,7 @@ type CriterionEvidenceIn struct {
 	Commit string   `json:"commit,omitempty" jsonschema:"the commit that meets it, on the story's branch: its hash, or a revision such as HEAD, resolved to its full hash in the story's worktree"`
 	Files  []string `json:"files,omitempty" jsonschema:"the changed files that meet it, as paths from the repository root"`
 	Test   string   `json:"test,omitempty" jsonschema:"the test or check that shows it met, one line, such as a test's name or the flai test run"`
+	Task   string   `json:"task,omitempty" jsonschema:"for a formula's instance alone: the task of the criterion's step, done or cancelled, such as T-0042, in place of commit, files, and test"`
 }
 
 func (in CriteriaTickIn) project() string { return in.Project }
@@ -81,6 +83,9 @@ func (s *server) criteriaTick(_ context.Context, _ *mcp.CallToolRequest, in Crit
 	if err != nil {
 		return nil, CriteriaTickOut{}, err
 	}
+	if err := s.taskEvidence(v.ID, entries); err != nil {
+		return nil, CriteriaTickOut{}, err
+	}
 	res, err := itemedit.Apply(s.repo, s.runner, in.ID, itemedit.Change{Body: &body, Evidence: evidence}, itemedit.Options{Hash: hash, By: s.agent, NoCommit: true, Now: s.now()})
 	if err != nil {
 		return nil, CriteriaTickOut{}, refusal(err)
@@ -107,7 +112,7 @@ func tickEvidence(in CriteriaTickIn) (map[int]workitem.Evidence, error) {
 		if _, twice := entries[e.N]; twice {
 			return nil, fmt.Errorf("evidence names criterion %d twice: give one entry for each criterion", e.N)
 		}
-		entries[e.N] = workitem.Evidence{Commit: e.Commit, Files: e.Files, Test: e.Test}
+		entries[e.N] = workitem.Evidence{Commit: e.Commit, Files: e.Files, Test: e.Test, Task: taskID(e.Task)}
 	}
 	var missing []string
 	for _, n := range in.Tick {
@@ -120,10 +125,35 @@ func tickEvidence(in CriteriaTickIn) (map[int]workitem.Evidence, error) {
 		if len(missing) > 1 {
 			which = "criteria " + strings.Join(missing, ", ") + " have"
 		}
-		return nil, fmt.Errorf("a tick needs its evidence, and %s none: give in evidence, for each, n, its commit, the commit that meets it, its files, the changed files that meet it, and its test, the test or check that shows it (ADR-0404)", which)
+		return nil, fmt.Errorf("a tick needs its evidence, and %s none: give in evidence, for each, n, its commit, the commit that meets it, its files, the changed files that meet it, and its test, the test or check that shows it, or for a formula's instance its task, the step's task (ADR-0404)", which)
 	}
 	if len(entries) == 0 {
 		return nil, nil
 	}
 	return entries, nil
+}
+
+// taskEvidence refuses the entries naming a task that is not one of story's
+// or is not done or cancelled (ADR-0404 §5), reading the items only when an
+// entry names one.
+func (s *server) taskEvidence(story string, entries map[int]workitem.Evidence) error {
+	if !workitem.NamesTask(entries) {
+		return nil
+	}
+	all, err := s.repo.List(false)
+	if err != nil {
+		return err
+	}
+	if why := workitem.TaskEvidenceRefusal(s.repo.Flow(), all, story, entries); why != "" {
+		return errors.New(why)
+	}
+	return nil
+}
+
+// taskID is a task's ID as given, in its canonical padding, "" for none.
+func taskID(id string) string {
+	if strings.TrimSpace(id) == "" {
+		return ""
+	}
+	return workitem.CanonicalID(id)
 }

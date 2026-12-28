@@ -269,3 +269,60 @@ func TestCriteriaTickTakesEvidence(t *testing.T) {
 		t.Errorf("the operator's tick with evidence: %d %q %s", code, out, errOut)
 	}
 }
+
+// S-1064 criterion 1, ADR-0404 §5: an agent's tick on a formula's instance
+// takes --task, the step's task, in place of --commit, --file, and --test,
+// once the task is done; a task on a story with no formula:, a task of
+// another story, one not done, and one beside a commit are refused, and
+// nothing is written.
+func TestCriteriaTickTakesAFormulaStepsTask(t *testing.T) {
+	root, file := criteriaProject(t)
+	noAgentEnv(t)
+	for _, args := range [][]string{{"task", "new", "--story", "S-0001", "Step one"}, {"story", "new", "Another story", "--epic", "E-0001"}, {"task", "new", "--story", "S-0002", "Theirs"}} {
+		if _, errOut, code := runIn(t, root, args...); code != 0 {
+			t.Fatalf("flai %v: %s", args, errOut)
+		}
+	}
+	t.Setenv("FLAI_STORY", "S-0001")
+	tick := func(flags ...string) (string, string, int) {
+		return runIn(t, root, append([]string{"criteria", "tick", "S-0001", "1"}, flags...)...)
+	}
+	before := read(t, file)
+	if _, errOut, code := tick("--task", "T-0001"); code != 1 || !strings.Contains(errOut, "task is only for a story with formula") {
+		t.Errorf("a task outside a formula: %d %s", code, errOut)
+	}
+	if read(t, file) != before {
+		t.Fatal("a refused tick wrote the story")
+	}
+
+	before = strings.Replace(before, "---\n", "---\nformula: release\n", 1)
+	_ = os.WriteFile(file, []byte(before), 0o644)
+	for _, c := range []struct {
+		flags []string
+		says  string
+	}{
+		{[]string{"--task", "T-0002"}, "rule: criterion 1's evidence names task T-0002, which is not one of S-0001's tasks"},
+		{[]string{"--task", "T-0001"}, "rule: criterion 1's evidence names task T-0001, which is backlog, not done or cancelled"},
+		{[]string{"--task", "T-0001", "--commit", "HEAD"}, "task stands in place of the commit, the files, and the test"},
+	} {
+		if _, errOut, code := tick(c.flags...); code != 1 || !strings.Contains(errOut, c.says) {
+			t.Errorf("%v: %d %s", c.flags, code, errOut)
+		}
+	}
+	if read(t, file) != before {
+		t.Fatal("a refused tick wrote the story")
+	}
+
+	for _, to := range []string{"ready", "in-progress", "done"} {
+		if _, errOut, code := runIn(t, root, "move", "T-0001", to); code != 0 {
+			t.Fatalf("move T-0001 %s: %s", to, errOut)
+		}
+	}
+	out, errOut, code := tick("--task", "t-1", "--by", "agent-S-0001")
+	if code != 0 || !strings.HasPrefix(out, "S-0001: ticked 1 with evidence\n") || !strings.Contains(out, "  1 [x] it works\n      evidence by agent-S-0001 at ") || !strings.Contains(out, ": task T-0001\n") {
+		t.Fatalf("a done step task: %d %q %s", code, out, errOut)
+	}
+	if s := read(t, file); !strings.Contains(s, "evidence:\n  - criterion: it works\n    task: T-0001\n    by: agent-S-0001\n") {
+		t.Errorf("the story:\n%s", s)
+	}
+}

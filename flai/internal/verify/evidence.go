@@ -20,12 +20,17 @@ import (
 // branch still changes each against the main branch. It is nil with no
 // runner, and judges nothing of a story with no worktree or no branch. What
 // the branch changes is read once a story, however many entries it judges.
+// An entry that names a task is the criteria-ticked rule's to judge
+// (ADR-0404 §5): it holds here, with git asked nothing.
 func EvidenceCheck(r execx.Runner, project *workitem.Repo) workitem.EvidenceCheck {
 	if r == nil {
 		return nil
 	}
 	branches := map[string]*evidenceBranch{}
 	return func(story string, e workitem.Evidence) (string, error) {
+		if e.Task != "" {
+			return "", nil
+		}
 		b, ok := branches[story]
 		if !ok {
 			var err error

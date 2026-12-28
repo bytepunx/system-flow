@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 )
 
 // S-1064: a story's evidence reads and writes back byte for byte, after its
@@ -69,6 +71,10 @@ func TestValidateRefusesBadEvidence(t *testing.T) {
 			it.Formula = "release"
 			it.Evidence[0] = Evidence{Criterion: "it works", Task: "S-0002", By: "flai", At: good.At}
 		}, "evidence[0].task \"S-0002\" is not a task's ID"},
+		{"a task beside a commit", func(it *Item) {
+			it.Formula = "release"
+			it.Evidence[0].Task = "T-0002"
+		}, "evidence[0].task stands in place of the commit, the files, and the test"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			it, err := ParseItem(plannedHead + "---\n\n# S-0001 S\n")
@@ -110,5 +116,35 @@ func TestLiveEvidenceKeepsOnlyTickedCriterions(t *testing.T) {
 	}
 	if e := EvidenceOf(ev, "two"); e == nil || e.Criterion != "two" || EvidenceOf(ev, "three, reworded") != nil {
 		t.Error("EvidenceOf does not go by the criterion's words")
+	}
+}
+
+// S-1064 criterion 1, ADR-0404 §5: a tick keeps an entry naming a task only
+// while the task is one of the story's and is done or cancelled.
+func TestTaskEvidenceRefusalNamesATaskNotTheStorysOrNotDone(t *testing.T) {
+	items := []*Item{
+		{ID: "T-0002", Type: Task, Parent: "S-0001", Status: "done"},
+		{ID: "T-0003", Type: Task, Parent: "S-0001", Status: "cancelled"},
+		{ID: "T-0004", Type: Task, Parent: "S-0001", Status: "in-progress"},
+		{ID: "T-0005", Type: Task, Parent: "S-0009", Status: "done"},
+	}
+	wf := workflow.Baseline()
+	held := map[int]Evidence{1: {Task: "T-0002"}, 2: {Task: "T-0003"}, 3: {Commit: "abc"}}
+	if why := TaskEvidenceRefusal(wf, items, "S-0001", held); why != "" {
+		t.Errorf("done and cancelled tasks of the story: %q, want none", why)
+	}
+	for _, c := range []struct {
+		name string
+		task string
+		want string
+	}{
+		{"another story's task", "T-0005", "criterion 2's evidence names task T-0005, which is not one of S-0001's tasks"},
+		{"no such task", "T-0099", "names task T-0099, which is not one of S-0001's tasks"},
+		{"a task not done", "T-0004", "criterion 2's evidence names task T-0004, which is in-progress, not done or cancelled"},
+	} {
+		got := TaskEvidenceRefusal(wf, items, "S-0001", map[int]Evidence{1: {Task: "T-0002"}, 2: {Task: c.task}})
+		if !strings.Contains(got, c.want) {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
 	}
 }

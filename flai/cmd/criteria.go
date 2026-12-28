@@ -38,7 +38,12 @@ A session flai serve started, or one with FLAI_ROLE or FLAI_STORY set, is an
 agent's, as flai move judges it, and its tick without all three is refused.
 The operator's tick needs none, but evidence given is kept. Ticking a ticked
 criterion again with evidence replaces its evidence, which is how an agent
-records it again at the branch's head after the close-out's sync. untick
+records it again at the branch's head after the close-out's sync.
+
+A formula's instance, a story with formula:, gives --task in place of the
+three: the task of the criterion's step, done or cancelled (ADR-0404 §5),
+since its branch may change no file. flai refuses --task on any other story,
+and a task that is not the story's or not done or cancelled. untick
 takes none, and unticking a criterion drops its evidence. list prints each
 ticked criterion's evidence below it.
 
@@ -60,6 +65,7 @@ verified, since done needs every criterion ticked.`,
 		Example: `  flai criteria list S-0282
   flai criteria tick S-0282 1 3
   flai criteria tick S-0282 1,3 --commit HEAD --file flai/cmd/criteria.go --test "TestCriteriaList" --autocommit
+  flai criteria tick S-0585 2 --task T-2001
   flai criteria untick S-0282 2
   flai criteria waive S-0282 3 --reason "only the real cluster shows it"
   flai criteria unwaive S-0282 3
@@ -154,6 +160,9 @@ func newCriteriaTickCmd(a *app, tick bool) *cobra.Command {
 				if err != nil {
 					return err
 				}
+				if err := taskEvidence(repo, v.ID, entries); err != nil {
+					return err
+				}
 			}
 			before := itemedit.Criteria(v.Body)
 			after := itemedit.Criteria(body)
@@ -182,8 +191,8 @@ func newCriteriaTickCmd(a *app, tick bool) *cobra.Command {
 // tickEvidenceFlags are flai criteria tick's evidence (S-1064, ADR-0404),
 // given to every criterion it names.
 type tickEvidenceFlags struct {
-	commit, test string
-	files        []string
+	commit, test, task string
+	files              []string
 }
 
 func (e *tickEvidenceFlags) add(c *cobra.Command) {
@@ -191,29 +200,51 @@ func (e *tickEvidenceFlags) add(c *cobra.Command) {
 	fs.StringVar(&e.commit, "commit", "", "the commit that meets the criteria, on the story's branch: a hash or a revision such as HEAD, kept as its full hash (an agent's tick needs it)")
 	fs.StringArrayVar(&e.files, "file", nil, "a changed file that meets the criteria, as a path from the repository root (repeatable; an agent's tick needs one)")
 	fs.StringVar(&e.test, "test", "", "the test or check that shows the criteria met, one line (an agent's tick needs it)")
+	fs.StringVar(&e.task, "task", "", "for a formula's instance alone: the task of the criteria's step, done or cancelled, in place of --commit, --file, and --test")
 }
 
 // entries is the evidence of each criterion in ns, none when no flag is
 // given; an agent's tick without all three flags is refused, naming them,
 // and the operator's needs none.
 func (e *tickEvidenceFlags) entries(ns []int) (map[int]workitem.Evidence, error) {
-	given := e.commit != "" || len(e.files) > 0 || e.test != ""
-	complete := strings.TrimSpace(e.commit) != "" && len(e.files) > 0 && strings.TrimSpace(e.test) != ""
+	given := e.commit != "" || len(e.files) > 0 || e.test != "" || e.task != ""
+	complete := strings.TrimSpace(e.task) != "" || strings.TrimSpace(e.commit) != "" && len(e.files) > 0 && strings.TrimSpace(e.test) != ""
 	if !complete && mover() != workflow.MoverOperator {
 		which := "criterion " + strings.Join(numbers(ns), ", ")
 		if len(ns) > 1 {
 			which = "criteria " + strings.Join(numbers(ns), ", ")
 		}
-		return nil, fmt.Errorf("rule: an agent's tick needs its evidence, and the tick of %s lacks it: give --commit <rev>, the commit that meets it, --file <path> for each changed file that meets it, and --test \"<what>\", the test or check that shows it (ADR-0404)", which)
+		return nil, fmt.Errorf("rule: an agent's tick needs its evidence, and the tick of %s lacks it: give --commit <rev>, the commit that meets it, --file <path> for each changed file that meets it, and --test \"<what>\", the test or check that shows it, or for a formula's instance --task <T-nnnn>, the step's task (ADR-0404)", which)
 	}
 	if !given {
 		return nil, nil
 	}
 	out := make(map[int]workitem.Evidence, len(ns))
 	for _, n := range ns {
-		out[n] = workitem.Evidence{Commit: e.commit, Files: slices.Clone(e.files), Test: e.test}
+		ev := workitem.Evidence{Commit: e.commit, Files: slices.Clone(e.files), Test: e.test}
+		if strings.TrimSpace(e.task) != "" {
+			ev.Task = workitem.CanonicalID(e.task)
+		}
+		out[n] = ev
 	}
 	return out, nil
+}
+
+// taskEvidence refuses the entries naming a task that is not one of story's
+// or is not done or cancelled (ADR-0404 §5), reading the items only when an
+// entry names one.
+func taskEvidence(repo *workitem.Repo, story string, entries map[int]workitem.Evidence) error {
+	if !workitem.NamesTask(entries) {
+		return nil
+	}
+	all, err := repo.List(false)
+	if err != nil {
+		return err
+	}
+	if why := workitem.TaskEvidenceRefusal(repo.Flow(), all, story, entries); why != "" {
+		return fmt.Errorf("rule: %s", why)
+	}
+	return nil
 }
 
 // numbers are ns as words.
