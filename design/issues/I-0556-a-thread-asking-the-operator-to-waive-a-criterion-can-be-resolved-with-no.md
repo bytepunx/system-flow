@@ -7,7 +7,7 @@ count: 2
 cost: 10m
 first_reported: 2026-12-25T22:47:41Z
 last_reported: 2026-12-28T23:33:57Z
-updated: 2026-12-28T23:33:57Z
+updated: 2026-12-28T23:35:30Z
 ---
 
 # I-0556 A thread asking the operator to waive a criterion can be resolved with no waiver recorded, and the story stays held
@@ -28,3 +28,5 @@ A correction to the first instance's sequel: on TH-1648 the operator did waive c
 ## Remediation
 
 When the operator resolves a thread that asks for a waiver, flai says whether the story's criteria were waived. If the asking agent named criteria on the thread and none of them is waived, flai asks the operator to waive them or answer otherwise, rather than resolving it silently. A cheaper first step: the thread's resolve offers **Waive criteria n, m** as an action, and the story's agent reads waivers from `item_get` once I-0565 is fixed.
+
+Story S-1075 remediates this issue, created from it at 2026-12-28T23:35:30Z.
