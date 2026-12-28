@@ -3,15 +3,18 @@ id: S-1065
 type: story
 nature: improvement
 title: Story agents test the failure paths each criterion implies as well as its success path, and the planner and reviews name them
-status: backlog
+status: ready
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:46Z
-updated: 2026-12-28T20:05:46Z
-transitions: []
+updated: 2026-12-28T20:09:51Z
+transitions:
+  - to: ready
+    at: 2026-12-28T20:09:47Z
+    by: orchestrator
 tags: [conventions, template]
 topics: [testing, acceptance, strategic-agents]
-touches: [design/conventions/code-quality.md, template/design/conventions/code-quality.md, design/conventions/work-management.md, template/design/conventions/work-management.md, design/conventions/strategic-agents.md, template/design/conventions/strategic-agents.md, design/workflows/roles, template/root/design/conventions/code-quality.md, template/root/design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, flai/internal/mcpserver/prime_test.go, template/CHANGELOG.md]
+touches: [design/conventions/code-quality.md, design/conventions/work-management.md, design/conventions/strategic-agents.md, design/workflows/roles, template/root/design/conventions/code-quality.md, template/root/design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, flai/internal/mcpserver/prime_test.go, template/CHANGELOG.md, design/system/strategic-agents.md, design/system/conventions.md, design/system/workflow.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -23,7 +26,7 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 29
+      seconds: 148
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -32,13 +35,29 @@ usage:
           cache_read: 451689
           cache_write: 53862
           cost: 0.1922
-draft: true
+        - model: claude-opus-5-6
+          input: 22
+          output: 162
+          cache_read: 1206532
+          cache_write: 123735
+          cost: 1.4356
+cost_of_delay:
+  inputs:
+    time_lost_per_cycle: 15m
+    by: orchestrator
+    at: 2026-12-28T20:07:45Z
+  value: 37.5
+  by: system-flow
+  at: 2026-12-28T20:07:58Z
 forecast:
-  duration: 45m
-  delivery: 2026-12-29T11:53:00Z
-  basis: "Its own forecast of 45m; 24th in the pull order with an in-progress limit of 4, behind S-1014, S-1061, S-1062, S-1064, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055 and S-1063."
+  duration: 41m
+  delivery: 2026-12-28T21:06:00Z
+  basis: "Its own forecast of 41m; 1st in the pull order with an in-progress limit of 4, behind S-1014, S-1061, S-1062 and S-1064."
   by: flai
-  at: 2026-12-28T20:05:46Z
+  at: 2026-12-28T20:09:51Z
+finalized:
+  by: orchestrator
+  at: 2026-12-28T20:09:15Z
 ---
 # S-1065 Story agents test the failure paths each criterion implies as well as its success path, and the planner and reviews name them
 
@@ -59,6 +78,7 @@ The automated tests a story adds cover how its behaviour fails as well as how it
 - T-4535 The planner's role file and strategic-agents.md have the planner name each task's failure cases, and the orchestrator's review report a missing one
 - T-4536 work-management.md and its template copy have the story's agent check a criterion's failure-path tests before it ticks it
 - T-4537 A test proves the failure-path rule reaches the story's agent, the planner, and the verifier in their prime packs, and the template's changelog names it
+- T-4569 The strategic agents, conventions, and workflow designs say that failure paths are tested, planned, and reviewed
 
 ## Notes
 
@@ -68,13 +88,20 @@ Asked for by the operator on 2026-12-24 (conversation c-20261224T163455Z-f827cd,
 
 ### Planning
 
-Planned by planner-E-0045 on 2026-12-24.
+Planned by planner-E-0045 on 2026-12-24. Revisited by planner-S-1065 on 2026-12-28.
 
 What the files say today:
 
 - `design/conventions/code-quality.md` § Rules says new or changed behaviour gets a test that fails without it. Its `roles` are `story`, `verify`, and `analyze`, so it reaches the story's agent and the verifier, not the planner. The planner reads `strategic-agents.md` § As the planner and its role file, so the rule reaches it there (criterion 2).
-- The planner's role file has three copies that change together: `design/workflows/roles/planner.md`, the template's `template/root/design/workflows/roles/planner.md`, and the baseline flai carries, `flai/internal/roles/baseline/planner.md`.
+- The planner's role file has three copies that change together: `design/workflows/roles/planner.md`, the template's `template/root/design/workflows/roles/planner.md`, and the baseline flai carries, `flai/internal/roles/baseline/planner.md`. They are the same file today. `TestBaselineIsTheTemplatesRoles` fails when the last two differ.
 - `TestPrimeOnThisRepository` (`flai/internal/mcpserver/prime_test.go`) primes packs on this repository, so criterion 5's test can sit beside it.
+
+For the story's agent:
+
+- The role file says how to draft tasks in two places: the `start` prompt in its front matter, and step 3 of its body. T-4535 changes both, in each copy.
+- The planner's pack holds `strategic-agents.md`, not its role file. So T-4537's test finds the planner's rule in the convention.
+- S-1069 now holds the verifier's review before every move to review. It was split from S-1064 on 2026-12-28. Both also change `work-management.md`.
+- The verifier's definition needs no change here: its pack loads `code-quality.md` whole, and it checks each criterion against that.
 
 Touches, where each came from:
 
@@ -82,17 +109,22 @@ Touches, where each came from:
 |-------|--------|
 | `design/conventions/code-quality.md`, `work-management.md`, `strategic-agents.md` | Declared. |
 | `design/workflows/roles` | Declared, a folder. Kept because the story declared it. Its tasks name `planner.md`, which replaces it in the story's claim (ADR-0096). |
-| `template/design/conventions/code-quality.md`, `work-management.md`, `strategic-agents.md` | Declared. No such paths exist: the template's copies are under `template/root/design/conventions/`, added below. Kept since the story declared them. The plan thread proposes dropping them. |
-| `template/root/design/conventions/code-quality.md`, `work-management.md`, `strategic-agents.md` | Co-change, 40% and 31% for the last two. The template's copies. |
+| `template/root/design/conventions/code-quality.md`, `work-management.md`, `strategic-agents.md` | Co-change. The template's copies. |
 | `design/workflows/roles/planner.md`, `template/root/design/workflows/roles/planner.md`, `flai/internal/roles/baseline/planner.md` | Design and co-change. Criterion 2's role file and the two copies that follow it. |
 | `flai/internal/mcpserver/prime_test.go` | Layout. Criterion 5. |
-| `template/CHANGELOG.md` | Co-change, 56%. A template change takes a changelog line. |
+| `template/CHANGELOG.md` | Co-change. A template change takes a changelog line. |
+| `design/system/strategic-agents.md`, `design/system/workflow.md` | Co-change, 17% and 14%, added on 2026-12-28. They describe the planner's tasks, the orchestrator's review, and when a criterion is ticked (T-4569). |
+| `design/system/conventions.md` | Design, added on 2026-12-28. Its table says what `code-quality.md` covers (T-4569). |
 
-No folder touch beyond the declared one. Write each convention change as a bullet of its own: S-1061, S-1062, S-1064, and S-1067 also change `work-management.md` or `strategic-agents.md`, and S-1067 also changes the planner's role file.
+Dropped, as TH-1636 confirmed: the three touches under `template/design/`, a folder that does not exist.
 
-`after`: none. The rule does not read S-1064's verifier review. It feeds it.
+Not taken: the other paths `flai touches suggest` lists, such as `docs/users/flai.md`, `design/system/flai-cli.md`, and `docs/operators/index.md`. The story adds no command and no setting.
+
+No folder touch beyond the declared one. Write each convention change as a bullet of its own: S-1061, S-1062, S-1063, S-1064, S-1067, and S-1069 also change `work-management.md` or `strategic-agents.md`, and S-1063 and S-1067 also change the planner's role file.
+
+`after`: none. The rule does not read S-1064's evidence or S-1069's verifier review. It feeds them.
 
 Figures:
 
-- Forecast 45m, raised from `flai forecast`'s 26m at size 12 (5 criteria, 7 touches). The plan names 15 touches, nearly all of them markdown copies that change together, and one test.
-- Cost of delay: none yet. Neither this story nor E-0045 has inputs, so `flai cod` refuses. The input is asked for on TH-1627, on the epic.
+- Forecast 41m, as `flai forecast` gives it at size 20 (5 criteria, 15 touches). It stands unadjusted, in place of the first plan's 45m: that figure was raised from a forecast at 7 touches, and this one counts all 15. Three touches were dropped and three added, so the size is the same. The work is prose in copies that change together, and one test.
+- Cost of delay: 37.50 USD a week, as `flai cod` works it out from the 15m of time lost per cycle set on TH-1668, at `planning.hour_rate` 150. It stands unadjusted. With an input of its own, the story takes no share of the value of E-0045, whose input still waits on TH-1627.

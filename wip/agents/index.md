@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-28T20:05:46Z
+updated: 2026-12-28T20:09:51Z
 ---
 
 # Active streams
@@ -13,12 +13,13 @@ updated: 2026-12-28T20:05:46Z
 | [S-1057](S-1057.md) | flai serve puts a container story's worktree pointers right itself before its close-out starts, in place of telling the operator to run git worktree repair | review | agent-S-1057 | 2026-12-28T19:53:52Z |
 | [S-1061](S-1061.md) | The operator's reply on a thread on a story in review sends the story back to in-progress and starts its agent on the thread | in-progress | agent-S-1061 | 2026-12-28T20:03:07Z |
 | [S-1062](S-1062.md) | A thread whose question is answered and carried out is resolved: its agent resolves it, flai nudges it to, and flai resolves it at the move to review | in-progress | agent-S-1062 | 2026-12-28T19:50:20Z |
+| [S-1064](S-1064.md) | An agent's tick of a criterion carries evidence, and the move to review refuses evidence that no longer holds at the branch head | in-progress | agent-S-1064 | 2026-12-28T20:08:50Z |
 
 ## Strategic agents
 
 | Agent | Activities | Cost | Seconds | Last run |
 |-------|------------|------|---------|----------|
-| [planner](planner.md) | 505 | 2055.6842 USD | 256617 | 2026-12-28T20:04:05Z |
-| [orchestrator](orchestrator.md) | 6275 | 2611.2353 USD | 1644169 | 2026-12-28T20:05:15Z |
+| [planner](planner.md) | 506 | 2059.2386 USD | 256830 | 2026-12-28T20:08:15Z |
+| [orchestrator](orchestrator.md) | 6282 | 2613.6547 USD | 1644409 | 2026-12-28T20:09:20Z |
 | [analyzer](analyzer.md) | 8 | 79.2545 USD | 5715 | 2026-12-21T07:56:59Z |
 | [curator](curator.md) | 447 | 601.5088 USD | 100229 | 2026-12-24T17:59:47Z |
