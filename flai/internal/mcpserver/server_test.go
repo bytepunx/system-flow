@@ -491,6 +491,62 @@ func TestItemGetCarriesTheKeptPullRequest(t *testing.T) {
 	}
 }
 
+// showEvFrontMatter is the waiver and the evidence showEvStory writes.
+const showEvFrontMatter = "waivers:\n  - criterion: seen by hand\n    reason: only the host shows it\n    by: alex\n    at: 2026-12-28T20:00:00Z\n" +
+	"evidence:\n  - criterion: works\n    commit: 0123456789abcdef0123456789abcdef01234567\n    files: [flai/internal/mcpserver/server.go, flai/cmd/items.go]\n    test: TestItemGet\n    by: claude\n    at: 2026-12-28T20:01:00Z\n"
+
+// showEvStory gives f's story a criterion the operator ticked and one it
+// waived beside its ticked one, and the evidence of that one.
+func showEvStory(t *testing.T, f *fixture) {
+	t.Helper()
+	data, err := os.ReadFile(f.story.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := strings.Replace(string(data), "- [x] works\n", "- [x] works\n- [x] ticked by the operator\n- [ ] seen by hand\n", 1)
+	s = strings.Replace(s, "\ntags:", "\n"+showEvFrontMatter+"tags:", 1)
+	if !strings.Contains(s, "evidence:\n") || !strings.Contains(s, "- [ ] seen by hand\n") {
+		t.Fatalf("the fixture's story is not as expected:\n%s", s)
+	}
+	if err := os.WriteFile(f.story.Path, []byte(s), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// S-1064 criterion 1: item_get gives a story's waivers and the evidence of
+// each ticked criterion that has it; a criterion the operator ticked has
+// none, and a story with neither answers without the two fields.
+func TestItemGetGivesWaiversAndEvidence(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	if got, failed := f.call(t, "item_get", map[string]any{"id": f.story.ID}); failed != "" || got["waivers"] != nil || got["evidence"] != nil {
+		t.Errorf("a story with neither: %v %s", got, failed)
+	}
+	showEvStory(t, f)
+	res, err := f.cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "item_get", Arguments: map[string]any{"id": f.story.ID}})
+	if err != nil || res.IsError {
+		t.Fatalf("item_get: %v %+v", err, res)
+	}
+	data, _ := json.Marshal(res.StructuredContent)
+	var got struct {
+		Waivers  []workitem.Waiver   `json:"waivers"`
+		Evidence []workitem.Evidence `json:"evidence"`
+	}
+	if err := json.Unmarshal(data, &got); err != nil {
+		t.Fatal(err)
+	}
+	wantEv := []workitem.Evidence{{Criterion: "works", Commit: "0123456789abcdef0123456789abcdef01234567", Files: []string{"flai/internal/mcpserver/server.go", "flai/cmd/items.go"}, Test: "TestItemGet", By: "claude", At: "2026-12-28T20:01:00Z"}}
+	if !reflect.DeepEqual(got.Evidence, wantEv) {
+		t.Errorf("evidence = %+v\nwant %+v", got.Evidence, wantEv)
+	}
+	if len(got.Waivers) != 1 || got.Waivers[0].Criterion != "seen by hand" || got.Waivers[0].Reason != "only the host shows it" || got.Waivers[0].By != "alex" {
+		t.Errorf("waivers = %+v", got.Waivers)
+	}
+	if got, _ := f.call(t, "item_get", map[string]any{"id": f.task.ID}); got["waivers"] != nil || got["evidence"] != nil {
+		t.Errorf("a task carries waivers or evidence: %v", got)
+	}
+}
+
 // S-0662 criterion 3, ADR-0292 §3, §6: item_get carries what a story's
 // kluster namespace shows at its branch's head, read live: its last deploy
 // and checks run, each with its commit and outcome, and whether they passed

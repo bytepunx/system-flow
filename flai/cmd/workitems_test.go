@@ -152,6 +152,50 @@ func testWorkItemLifecycle(t *testing.T) {
 	}
 }
 
+// S-1064 criterion 1: flai show prints each ticked criterion's evidence, the
+// commit by its short hash, the files, and the test, and none for a criterion
+// the operator ticked or for a story with none; --json gives it in item.
+func TestShowGivesTheEvidenceOfEachTickedCriterion(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	if _, errOut, code := runIn(t, root, "story", "new", "Slice"); code != 0 {
+		t.Fatal(errOut)
+	}
+	file := filepath.Join(root, "wip/kanban/stories/S-0001-slice.md")
+	data, _ := os.ReadFile(file)
+	s := strings.Replace(string(data), "- [ ]\n", "- [x] it works\n- [x] ticked by the operator\n", 1)
+	_ = os.WriteFile(file, []byte(s), 0o644)
+	if out, _, _ := runIn(t, root, "show", "S-0001"); strings.Contains(out, "evidence") {
+		t.Errorf("show of a story with no evidence:\n%s", out)
+	}
+
+	ev := "evidence:\n  - criterion: it works\n    commit: 0123456789abcdef0123456789abcdef01234567\n    files: [flai/cmd/items.go, flai/cmd/workitems_test.go]\n    test: TestShow\n    by: claude\n    at: 2026-12-28T20:00:00Z\ntags: "
+	_ = os.WriteFile(file, []byte(strings.Replace(s, "tags: ", ev, 1)), 0o644)
+	out, errOut, code := runIn(t, root, "show", "S-0001")
+	want := "  criterion 1 evidence by claude at 2026-12-28T20:00:00Z: commit 0123456789ab, files flai/cmd/items.go, flai/cmd/workitems_test.go, test: TestShow\n"
+	if code != 0 || !strings.Contains(out, want) || strings.Contains(out, "criterion 2 evidence") {
+		t.Errorf("show: %d %s\n%s", code, errOut, out)
+	}
+	out, _, _ = runIn(t, root, "show", "S-0001", "--json")
+	var got struct {
+		Item struct {
+			Evidence []struct {
+				Criterion string   `json:"criterion"`
+				Commit    string   `json:"commit"`
+				Files     []string `json:"files"`
+				Test      string   `json:"test"`
+			} `json:"evidence"`
+		} `json:"item"`
+	}
+	if err := json.Unmarshal([]byte(out), &got); err != nil {
+		t.Fatalf("show --json: %v %s", err, out)
+	}
+	if e := got.Item.Evidence; len(e) != 1 || e[0].Criterion != "it works" || e[0].Commit != "0123456789abcdef0123456789abcdef01234567" || strings.Join(e[0].Files, ",") != "flai/cmd/items.go,flai/cmd/workitems_test.go" || e[0].Test != "TestShow" {
+		t.Errorf("show --json evidence: %+v", e)
+	}
+}
+
 func TestCommandsOutsideProject(t *testing.T) {
 	t.Parallel()
 	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))

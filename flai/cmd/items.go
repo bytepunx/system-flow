@@ -346,6 +346,9 @@ pull_request: {"story", "pull_request", "url", "head_sha", "read_at",
 				if c.Waived != nil {
 					fmt.Fprintf(a.out, "  criterion %d %s\n", c.N, itemedit.WaivedBy(*c.Waived))
 				}
+				if c.Evidence != nil {
+					fmt.Fprintf(a.out, "  criterion %d %s\n", c.N, itemedit.EvidencedBy(*c.Evidence))
+				}
 			}
 			if expected != nil {
 				fmt.Fprintf(a.out, "  %s\n", expectedCostLine(it, expected, *rate))
