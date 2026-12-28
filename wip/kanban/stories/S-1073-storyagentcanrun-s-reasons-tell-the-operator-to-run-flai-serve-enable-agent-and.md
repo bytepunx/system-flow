@@ -7,7 +7,7 @@ status: backlog
 parent: E-0043
 owner: alex
 created: 2026-12-28T23:35:28Z
-updated: 2026-12-28T23:51:50Z
+updated: 2026-12-28T23:53:33Z
 transitions: []
 tags: []
 topics: [dashboard, agents]
@@ -56,10 +56,10 @@ cost_of_delay:
   at: 2026-12-28T23:49:34Z
 forecast:
   duration: 44m
-  delivery: 2026-12-29T16:50:00Z
-  basis: "Median 137 s per unit of size over 124 done remediation stories in the large band, times size 19 (2 criteria, 17 touches); 30th in the pull order with an in-progress limit of 4."
-  by: planner-S-1073
-  at: 2026-12-28T23:49:34Z
+  delivery: 2026-12-29T16:54:00Z
+  basis: "Its own forecast of 44m; 30th in the pull order with an in-progress limit of 4, behind S-1014, S-1056, S-1057, S-1061, S-1065, S-1070, S-1066, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1063, S-1067, S-1069, S-1071 and S-1072."
+  by: flai
+  at: 2026-12-28T23:53:33Z
 finalized:
   by: orchestrator
   at: 2026-12-28T23:51:50Z
