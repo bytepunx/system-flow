@@ -272,6 +272,72 @@ func TestByHandOpensNoThreadForFlaiTheAgentOrAnotherMove(t *testing.T) {
 	}
 }
 
+// S-1061 criterion 1: the reason of a send back on the operator's reply
+// names the operator and the thread and quotes the reply's first line with
+// words, trimmed, and the thread reads back from it.
+func TestReplyReasonNamesTheThreadAndQuotesTheRepliesFirstLine(t *testing.T) {
+	t.Parallel()
+	got := ReplyReason("TH-1623", "alex", "\n  Criterion 5 is not met: the guide says nothing of it.  \n\nAdd a section.")
+	if want := `the operator alex replied on TH-1623: "Criterion 5 is not met: the guide says nothing of it."`; got != want {
+		t.Errorf("ReplyReason = %s, want %s", got, want)
+	}
+	if id, ok := ReplyThreadOf(got); !ok || id != "TH-1623" {
+		t.Errorf("ReplyThreadOf(%q) = %q, %v; want TH-1623", got, id, ok)
+	}
+	if got := ReplyReason("TH-0007", "alex", " \n "); got != "the operator alex replied on TH-0007" {
+		t.Errorf("ReplyReason of a reply with no words = %q", got)
+	}
+	if id, ok := ReplyThreadOf("the operator alex replied on TH-0007"); !ok || id != "TH-0007" {
+		t.Errorf("ReplyThreadOf of a reason with no quote = %q, %v", id, ok)
+	}
+}
+
+// S-1061: a first line longer than the reason quotes is cut there and ends
+// with an ellipsis; the thread still reads back.
+func TestReplyReasonCutsALongFirstLine(t *testing.T) {
+	t.Parallel()
+	got := ReplyReason("TH-1623", "alex", strings.Repeat("é", replyQuoteMax+40)+"\nnext")
+	want := `the operator alex replied on TH-1623: "` + strings.Repeat("é", replyQuoteMax) + `…"`
+	if got != want {
+		t.Errorf("ReplyReason = %s, want %s", got, want)
+	}
+	if id, ok := ReplyThreadOf(got); !ok || id != "TH-1623" {
+		t.Errorf("ReplyThreadOf(%q) = %q, %v", got, id, ok)
+	}
+}
+
+// S-1061, ADR-0396 §4: the reason's own words begin and hold none of the
+// words the rework metrics read another cause from, so that a send back on
+// the operator's reply counts as one by hand; no other send back's reason
+// reads as one on a reply.
+func TestReplyReasonReadsAsNoOtherSendBack(t *testing.T) {
+	t.Parallel()
+	got := ReplyReason("TH-1623", "alex", "Please look again.")
+	for _, word := range []string{"merge queue batch", "flai serve's kluster", "flai serve's checks of", "rebase and resolve job", "state job"} {
+		if strings.HasPrefix(got, word) {
+			t.Errorf("%q begins with %q", got, word)
+		}
+	}
+	for _, word := range []string{"stopped on conflicts", "could not rebase", "required check", "requested changes", " stopped"} {
+		if strings.Contains(got, word) {
+			t.Errorf("%q holds %q", got, word)
+		}
+	}
+	for _, other := range []string{
+		"",
+		"state job: suite smoke failed",
+		"merge queue batch B-1 failed",
+		"alex replied on TH-1623",
+		"the operator alex replied on S-1061",
+		"the operator alex replied on TH-: x",
+		"the operator alex sent it back",
+	} {
+		if id, ok := ReplyThreadOf(other); ok {
+			t.Errorf("ReplyThreadOf(%q) = %q, true", other, id)
+		}
+	}
+}
+
 // gitProject is newProject in a git repository on main with everything in
 // it committed and its story ready, and a git that runs in its root.
 func gitProject(t *testing.T) (*workitem.Repo, *workitem.Item, func(args ...string) string) {

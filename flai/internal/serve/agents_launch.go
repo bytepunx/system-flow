@@ -3,6 +3,7 @@ package serve
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"maps"
 	"os"
 	"regexp"
@@ -37,6 +38,9 @@ type launcher struct {
 	now    func() time.Time
 	log    func(msg string, args ...any)
 	warn   func(msg string, args ...any)
+	// logger is Options.Logger, which what a send back on the operator's
+	// reply wrote to the main checkout is committed with (S-0922, S-1061).
+	logger *slog.Logger
 	// flow is the workflow the project runs, Options.Workflow: nil runs
 	// the baseline flai carries (ADR-0301).
 	flow *workflow.Workflow
@@ -160,7 +164,7 @@ func (l *launcher) ended(run *AgentRun) (first bool) {
 // which o's image jobs mark, it holds a start for the project's HTTP MCP
 // server for DefaultMCPWait (I-0476).
 func newLauncher(o Options, e Entry) *launcher {
-	l := &launcher{dir: o.Dir, entry: e, config: o.Agent, record: o.Host.Record, now: o.Now, waiting: map[int]bool{}, again: make(chan struct{}, 1), git: gitOf(o), docker: dockerOf(o), imageCheck: o.imageCheck, notify: o.Notify, imageJobs: o.imageJobs, flow: o.Workflow, checks: o.Checks,
+	l := &launcher{dir: o.Dir, entry: e, config: o.Agent, record: o.Host.Record, now: o.Now, waiting: map[int]bool{}, again: make(chan struct{}, 1), git: gitOf(o), docker: dockerOf(o), imageCheck: o.imageCheck, notify: o.Notify, imageJobs: o.imageJobs, flow: o.Workflow, checks: o.Checks, logger: o.Logger,
 		log: func(msg string, args ...any) {
 			o.Logger.Info(msg, append([]any{"component", "serve", "project", e.Key}, args...)...)
 		},
@@ -698,6 +702,11 @@ func (l *launcher) look(ctx context.Context, _ bool) {
 		return
 	}
 	withTrial(repo, l.git)
+	// before the ready stories and the room the limits leave are read, which
+	// a story it sends back to in-progress changes, and whether or not the
+	// agent host action is on: only its agent's start waits for that
+	// (S-1061)
+	l.sendBackOnReplies(repo)
 	stories, holds, free, review, items, err := l.readyChecked(repo)
 	if err != nil {
 		return

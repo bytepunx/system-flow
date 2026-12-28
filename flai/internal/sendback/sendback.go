@@ -508,3 +508,64 @@ func ByHandText(by, story, from, to, reason string) string {
 	return fmt.Sprintf("%s\n\n%s's agent: %s in the story's worktree, and move %s to %s again; flai serve resolves this thread once it is back in %s.",
 		sent, story, do, story, from, from)
 }
+
+// The words of the reason of a send back on the operator's reply, which
+// ReplyReason words and ReplyThreadOf reads: replyLead opens it, and
+// replyWords stand between the operator's name and the thread.
+const (
+	replyLead  = "the operator "
+	replyWords = " replied on "
+)
+
+// replyQuoteMax is the most characters of the reply's first line that the
+// reason ReplyReason words quotes; a longer line is cut there and ends with
+// an ellipsis.
+const replyQuoteMax = 160
+
+// ReplyReason is the reason of flai serve's send back of a story on the
+// operator by's reply text on the thread thread (S-1061): "the operator alex
+// replied on TH-1623: "criterion 5 is not met"", quoting the first line of
+// text that holds words, trimmed and cut at replyQuoteMax characters. Its own
+// words begin and hold none that the rework metrics read as another cause,
+// so that the send back counts as one by hand (ADR-0396 §4), unless the
+// quote holds them.
+func ReplyReason(thread, by, text string) string {
+	reason := replyLead + by + replyWords + thread
+	if line := firstLine(text); line != "" {
+		reason += fmt.Sprintf(": %q", line)
+	}
+	return reason
+}
+
+// ReplyThreadOf is the thread on whose operator's reply flai serve sent a
+// story back with reason, as ReplyReason words it; false when reason is not
+// one.
+func ReplyThreadOf(reason string) (string, bool) {
+	rest, ok := strings.CutPrefix(reason, replyLead)
+	if !ok {
+		return "", false
+	}
+	if _, rest, ok = strings.Cut(rest, replyWords); !ok {
+		return "", false
+	}
+	id, _, _ := strings.Cut(rest, ": ")
+	if len(id) <= len("TH-") || !strings.HasPrefix(id, "TH-") || strings.ContainsAny(id, " \t\"") {
+		return "", false
+	}
+	return id, true
+}
+
+// firstLine is the first line of text that holds words, trimmed, cut at
+// replyQuoteMax characters with an ellipsis; "" when none does.
+func firstLine(text string) string {
+	for line := range strings.Lines(text) {
+		if line = strings.TrimSpace(line); line == "" {
+			continue
+		}
+		if r := []rune(line); len(r) > replyQuoteMax {
+			line = strings.TrimSpace(string(r[:replyQuoteMax])) + "…"
+		}
+		return line
+	}
+	return ""
+}
