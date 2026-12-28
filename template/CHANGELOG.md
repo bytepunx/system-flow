@@ -6,6 +6,7 @@
 
 - S-1062 A thread whose question is answered and carried out is resolved: its agent resolves it, flai nudges it to, and flai resolves it at the move to review (patch).
 - S-1062 `design/conventions/work-management.md` and `strategic-agents.md`: an agent resolves each thread it opened with `thread_resolve` and a reason naming the answer and what it did, once the answer is carried out, before its next `task_done` or the story's move to `review`; the orchestrator resolves a thread it opened once a reply leaves nothing for it to do.
+- S-1064 `design/conventions/work-management.md`: an agent's tick of a criterion carries evidence, the commit, the changed files that meet it, and the test or check that shows it, through `criteria_tick` with `evidence` or `flai criteria tick` with `--commit`, `--file`, and `--test`; a tick without it is refused, and the operator's needs none. After the close-out passes, and before the move to `review`, the agent ticks each criterion again with evidence from the branch's head, since the close-out's sync renames the commits; the move to `review` refuses a ticked criterion whose evidence no longer holds at the head. `flai formula stop` records the step's task as the evidence (ADR-0404).
 
 ## 1.1.92 - 2026-12-24
 
