@@ -125,7 +125,7 @@ func mainStashParams(raw json.RawMessage) (mainStashAsk, *channel.Error) {
 func repoPath(rel string) *channel.Error {
 	clean := filepath.ToSlash(filepath.Clean(rel))
 	if rel == "" || clean != rel || clean == "." || filepath.IsAbs(rel) || clean == ".." || strings.HasPrefix(clean, "../") || strings.ContainsFunc(rel, unicode.IsControl) {
-		return bad("%q is not a file's path inside the repository, as git status names one", rel)
+		return bad("%q is not a file's path inside the repository, relative to its root, as a hold names one", rel)
 	}
 	return nil
 }
