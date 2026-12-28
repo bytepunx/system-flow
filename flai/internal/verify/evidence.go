@@ -80,11 +80,30 @@ func readEvidenceBranch(r execx.Runner, project *workitem.Repo, story string) (*
 	if err != nil {
 		return nil, fmt.Errorf("find the main branch %s's evidence names files changed against: %w", branch, err)
 	}
-	changed, err := ChangedPaths(r, worktree, base)
+	changed, err := committedChanges(r, worktree, base)
 	if err != nil {
 		return nil, err
 	}
 	return &evidenceBranch{branch: branch, worktree: worktree, changed: changed}, nil
+}
+
+// committedChanges are the paths the commits of the checkout at dir changed
+// since it left base, sorted: a file deleted among them, and a rename as both
+// of its paths, so that evidence naming a file the story removed or moved
+// holds. What is not committed is no commit's evidence, and is left out.
+func committedChanges(r execx.Runner, dir, base string) ([]string, error) {
+	out, err := r.Run(dir, "git", "diff", "--name-only", "--no-renames", base+"...HEAD")
+	if err != nil {
+		return nil, fmt.Errorf("list what %s changed against %s; check that %s is a branch of its repository: %w", dir, base, base, err)
+	}
+	var changed []string
+	for _, line := range strings.Split(out, "\n") {
+		if p := unquote(line); p != "" {
+			changed = append(changed, p)
+		}
+	}
+	slices.Sort(changed)
+	return slices.Compact(changed), nil
 }
 
 // commit is why evidence naming commit no longer holds: "" while it is the

@@ -95,3 +95,22 @@ func TestEvidenceCheckLeavesATaskEntryToTheRule(t *testing.T) {
 		t.Errorf("a task entry ran git: %q", ran)
 	}
 }
+
+// S-1064 criterion 3, ADR-0404 §4: the branch changes a file it deletes and
+// both paths of a file it renames, so evidence naming any of them holds.
+func TestEvidenceCheckHoldsAFileTheBranchDeletesOrRenames(t *testing.T) {
+	f := newRebaseFixture(t)
+	f.commitOnMain(t, "docs/old.md")
+	f.rebase(t)
+	runGit(t, f.worktree, "rm", "-q", "docs/old.md")
+	runGit(t, f.worktree, "mv", "flai/x.go", "flai/moved.go")
+	runGit(t, f.worktree, "commit", "-q", "-m", "S-004 removes docs/old.md and moves flai/x.go")
+	head := runGit(t, f.worktree, "rev-parse", "HEAD")
+	check := EvidenceCheck(execx.System{}, f.opts.Project)
+	if got, err := check("S-004", evEntry(head, "docs/old.md", "flai/x.go", "flai/moved.go")); err != nil || got != "" {
+		t.Errorf("a deleted file and both paths of a rename: %q, %v; want them to hold", got, err)
+	}
+	if got, err := check("S-004", evEntry(head, "docs/z.md")); err != nil || got != "names docs/z.md, which story/S-004 no longer changes against the main branch" {
+		t.Errorf("a file the branch does not change: %q, %v; want it stale", got, err)
+	}
+}

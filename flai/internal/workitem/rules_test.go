@@ -67,7 +67,7 @@ func TestMoveToReviewRefusesACriterionNeitherTickedNorWaived(t *testing.T) {
 	r := newProject(t)
 	s := storyInProgress(t, r, "- [ ] one\n- [x] two\n- [ ] three\n")
 	refusal := func(which string) string {
-		return "rule: S-0001 cannot go to review while " + which + " neither ticked nor waived: tick each one you verified with flai criteria tick S-0001 <n>; for one you cannot verify, say why in the story's notes and ask the operator, on a thread on the story opened operator_only, to waive it with flai criteria waive S-0001 <n> --reason \"<why>\" (ADR-0379)"
+		return "rule: S-0001 cannot go to review while " + which + " neither ticked nor waived: tick each one you verified, with its evidence, with flai criteria tick S-0001 <n> --commit <rev> --file <path> --test \"<what>\" (or criteria_tick with evidence); for one you cannot verify, say why in the story's notes and ask the operator, on a thread on the story opened operator_only, to waive it with flai criteria waive S-0001 <n> --reason \"<why>\" (ADR-0379)"
 	}
 	_, err := moveWith(t, r, s, Review, MoveOptions{})
 	refused(t, err, refusal("acceptance criteria 1, 3 are"))
@@ -1636,7 +1636,7 @@ func TestMoveChecksTheEvidenceOfTickedCriteria(t *testing.T) {
 		s.Evidence = []Evidence{evMoveEntry("two")}
 		var asked []string
 		_, err := moveWith(t, r, s, Review, MoveOptions{Evidence: evMoveAnswer(map[string]string{"two": commitGone}, nil, &asked)})
-		refused(t, err, "rule: S-0001 cannot go to review while acceptance criterion 1 is neither ticked nor waived: tick each one you verified with flai criteria tick S-0001 <n>; for one you cannot verify, say why in the story's notes and ask the operator, on a thread on the story opened operator_only, to waive it with flai criteria waive S-0001 <n> --reason \"<why>\" (ADR-0379); and "+evMoveStale(false, "criterion 2 "+commitGone))
+		refused(t, err, "rule: S-0001 cannot go to review while acceptance criterion 1 is neither ticked nor waived: tick each one you verified, with its evidence, with flai criteria tick S-0001 <n> --commit <rev> --file <path> --test \"<what>\" (or criteria_tick with evidence); for one you cannot verify, say why in the story's notes and ask the operator, on a thread on the story opened operator_only, to waive it with flai criteria waive S-0001 <n> --reason \"<why>\" (ADR-0379); and "+evMoveStale(false, "criterion 2 "+commitGone))
 	})
 	t.Run("evidence that holds moves", func(t *testing.T) {
 		r := newProject(t)

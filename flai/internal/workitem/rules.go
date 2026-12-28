@@ -450,7 +450,7 @@ var ruleChecks = map[string]func(c *moveCheck) *finding{
 			also = "; and " + stale.text(c)
 		}
 		f := &finding{
-			refusal: fmt.Sprintf("%s cannot go to %s while %s neither ticked nor waived: tick each one you verified with flai criteria tick %s <n>; for one you cannot verify, say why in the story's notes and ask the operator, on a thread on the story opened operator_only, to waive it with flai criteria waive %s <n> --reason \"<why>\" (ADR-0379)%s%s", c.it.ID, c.to, which, c.it.ID, c.it.ID, also, clause),
+			refusal: fmt.Sprintf("%s cannot go to %s while %s neither ticked nor waived: tick each one you verified, with its evidence, with flai criteria tick %s <n> --commit <rev> --file <path> --test \"<what>\" (or criteria_tick with evidence); for one you cannot verify, say why in the story's notes and ask the operator, on a thread on the story opened operator_only, to waive it with flai criteria waive %s <n> --reason \"<why>\" (ADR-0379)%s%s", c.it.ID, c.to, which, c.it.ID, c.it.ID, also, clause),
 			warning: fmt.Sprintf("%s goes to %s with unticked acceptance criteria (%d of %d): tick each one verified with flai criteria tick %s <n>, and say in its notes why any other is left unticked%s%s", c.it.ID, c.to, len(open), CriteriaCount(c.it.Body), c.it.ID, also, clause),
 		}
 		if stale.err != nil {
