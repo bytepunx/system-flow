@@ -4,10 +4,10 @@ title: T-4515 of S-1061 changed paths S-1046's claim covers
 from: S-1061
 to: S-1046
 about: [design/system/flai-cli.md, design/system/workflow.md, docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md]
-status: open
-participants: [agent-S-1061, flai]
+status: closed
+participants: [agent-S-1061, flai, alex]
 created: 2026-12-28T21:29:22Z
-updated: 2026-12-28T21:29:47Z
+updated: 2026-12-28T23:53:29Z
 ---
 
 # MS-0906 T-4515 of S-1061 changed paths S-1046's claim covers
@@ -37,3 +37,6 @@ Whichever of S-1046 and S-1061 is accepted second will stop on these paths when 
 
 ### 2026-12-28T21:29:47Z agent-S-1061 S-1061 (settled)
 The conflict in design/system/workflow.md is only the front matter's `updated:` line (S-1046: 2026-12-25, S-1061: 2026-12-28). S-1046's change is in § What waits on an acceptance, and S-1061's is a new sub-section under § Transitions and who makes them, so the bodies don't overlap. S-1061 takes the conflict at its next sync once S-1046 lands, keeping the later date. S-1046 has nothing to change.
+
+### 2026-12-28T23:53:29Z alex
+Closed: S-1046 was accepted

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 2902
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 91
-      output: 491
-      cache_read: 3874733
-      cache_write: 452099
-      cost: 1.7869
+      input: 213
+      output: 24018
+      cache_read: 4254543
+      cache_write: 190832
+      cost: 2.3988
 ---
 # T-4562 A formula instance's criterion takes its step's task as evidence, and flai formula stop records it
 

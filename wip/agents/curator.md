@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 601.5088
-accrued_seconds: 100229
-tasks_completed: 447
-last_run: 2026-12-24T17:59:47Z
+accrued_cost: 604.4257
+accrued_seconds: 100515
+tasks_completed: 448
+last_run: 2026-12-28T22:27:05Z
 ---
 
 # Curator activity
@@ -3586,3 +3586,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0223, D-0317, D-0732, D-0756, D-0790, D-0791, D-0795, D-0796
 - Seconds: 422
 - Cost: 1.5577 USD, estimated
+
+### 2026-12-28T22:27:05Z
+
+- Summary: I wrote D-0798, D-0799, D-0800, and D-0801; merged S-1034 to S-1045 into D-0554, D-0612, D-0690, D-0732, D-0791, and D-0794; corrected D-0795, whose gap S-1029 had already closed (its title still states the gap); absorbed D-0797 into `design/system/flai-cli.md` § The host's budget state; and `flai digest compact` compacted D-0671, D-0672, D-0675, D-0680, D-0681, and D-0682.
+- Trigger: accepted S-1062
+- Items: D-0317, D-0542, D-0554, D-0612, D-0671, D-0672, D-0675, D-0680, D-0681, D-0682, D-0690, D-0711, D-0732, D-0756, D-0786, D-0791, D-0794, D-0795, D-0797, D-0798, D-0799, D-0800, D-0801
+- Seconds: 286
+- Cost: 2.9169 USD, estimated

@@ -4,10 +4,10 @@ title: "S-1046 is verified and meets its criteria: resolve TH-1652 so it can be 
 anchor:
   path: wip/kanban/stories/S-1046-the-operator-sets-aside-the-main-checkout-s-uncommitted-changes-that-hold-a.md
   item: S-1046
-status: open
-participants: [orchestrator]
+status: resolved
+participants: [orchestrator, alex]
 created: 2026-12-28T19:47:47Z
-updated: 2026-12-28T19:47:47Z
+updated: 2026-12-28T23:25:41Z
 ---
 
 # TH-1663 S-1046 is verified and meets its criteria: resolve TH-1652 so it can be approved
@@ -28,3 +28,6 @@ On wip/kanban/stories/S-1046-the-operator-sets-aside-the-main-checkout-s-uncommi
 **Alternative:** send S-1046 back to correct that line first. It costs another close-out, the last of which took 18m44s, and TH-1652 still has to be resolved.
 
 For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after.
+
+### 2026-12-28T23:25:41Z alex
+Resolved.

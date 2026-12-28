@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 2610
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 57
-      output: 344
-      cache_read: 2132757
-      cache_write: 69146
-      cost: 0.9094
+      input: 108
+      output: 12222
+      cache_read: 2165120
+      cache_write: 97114
+      cost: 1.2207
 ---
 # T-4563 The story agent's prompt says a tick carries evidence, recorded again at the head after the close-out
 

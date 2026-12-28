@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1305
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 26
-      output: 151
-      cache_read: 819982
-      cache_write: 48473
-      cost: 0.3587
+      input: 43
+      output: 4821
+      cache_read: 853951
+      cache_write: 38303
+      cost: 0.4815
 ---
 # T-4529 The work-management convention says a tick carries evidence, checked against the diff at the head
 

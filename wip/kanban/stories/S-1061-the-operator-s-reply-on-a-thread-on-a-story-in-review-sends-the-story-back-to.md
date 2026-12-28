@@ -3,11 +3,11 @@ id: S-1061
 type: story
 nature: improvement
 title: The operator's reply on a thread on a story in review sends the story back to in-progress and starts its agent on the thread
-status: review
+status: in-progress
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:01:52Z
-updated: 2026-12-28T21:46:11Z
+updated: 2026-12-28T23:37:16Z
 transitions:
   - to: ready
     at: 2026-12-28T19:41:04Z
@@ -18,6 +18,9 @@ transitions:
   - to: review
     at: 2026-12-28T21:46:11Z
     by: system-flow
+  - to: in-progress
+    at: 2026-12-28T23:36:37Z
+    by: alex
 tags: [cli, conventions]
 topics: [threads, acceptance, workflow, strategic-agents]
 touches: [flai/internal/serve/agents_restart.go, flai/internal/threads, design/system/workflow.md, design/system/flai-cli.md, design/conventions/strategic-agents.md, docs/operators/index.md, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/serve/thread_sendback.go, flai/internal/serve/thread_sendback_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_restart_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, flai/internal/serve/agents_start.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, docs/users/flai.md, docs/users/flaiover.md]
@@ -120,6 +123,8 @@ When the operator replies on an open thread on a story in review or in the valid
 - T-4514 flai serve starts the story's agent once on a thread send-back, in its last session or a new one, spending no automatic restart
 - T-4515 The workflow design, the CLI design, and the operators guide say the operator's reply on a review thread sends the story back to its agent
 - T-4553 The flai and flaiover user guides say the operator's reply on a review thread sends the story back, and a resolve or a waiver does not
+- T-4583 A reply in the validating lane starts the agent through look, look alone logs the agent being off, and a held reply survives the move from review into the lane
+- T-4584 The guides say a thread the operator opens on a waiting story sends it back, and that the reply counts from when the story came to wait
 
 ## Notes
 
@@ -183,3 +188,4 @@ Figures:
 
 - Forecast 1h, kept. `flai forecast` now says 55m at size 27 (6 criteria, 21 touches), close to the plan's figure. The remaining 5m is for the failure paths to test. Delivery is flai's date for 55m, plus those 5m.
 - Cost of delay: 150 USD a week, as `flai cod` works it out from the 1h of time lost per cycle set on TH-1657, at `planning.hour_rate` 150. It stands unadjusted. With an input of its own, the story takes no share of the value of E-0045, whose input still waits on TH-1627.
+- 2026-12-28T23:36:37Z: moved to in-progress: Fix the identified issues raised in thread 1674

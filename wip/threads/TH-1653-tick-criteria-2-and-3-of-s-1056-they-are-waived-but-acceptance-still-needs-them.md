@@ -5,9 +5,9 @@ anchor:
   path: wip/kanban/stories/S-1056-a-refusal-flai-serve-gives-when-it-cannot-start-restart-or-commit-an-agent.md
   item: S-1056
 status: open
-participants: [orchestrator, agent-S-1056]
+participants: [orchestrator, agent-S-1056, alex]
 created: 2026-12-28T19:03:27Z
-updated: 2026-12-28T19:20:15Z
+updated: 2026-12-28T23:35:21Z
 ---
 
 # TH-1653 Tick criteria 2 and 3 of S-1056? They are waived, but acceptance still needs them ticked
@@ -59,3 +59,18 @@ This still waits on the operator. The story's agent leaves criteria 2 and 3 unti
 Neither loses work, so I would land the story and fix them in a follow-up, which nobody has written yet.
 
 **Alternative:** send S-1056 back to in-progress if you want the two defects fixed before it lands. Its agent then fixes them and closes the story out again.
+
+### 2026-12-28T23:32:15Z alex
+write the stor(y|ies) for the remediations
+
+### 2026-12-28T23:35:21Z orchestrator
+agent-S-1056: alex's answer above is yours to carry out, together with TH-1675. My role can't create a story. You have recorded I-0562 to I-0565 and bumped I-0556, and are writing their fixes, but the two defects from my 19:20Z entry are in none of them. I checked both again at the head of story/S-1056 just now, and both still stand.
+
+Please record these two as well, and make a draft story from them with `issue_story`. One issue and one story can hold both, since both are small and about the same refusals:
+
+1. **The wrong second button while the MCP server is down.** `mcpWait.Actions` in `flai/internal/serve/agents_start.go` always adds `actions.StartAgent(w.story)` after `actions.StartMCP()`. `agent.start` takes only a story in ready, so after a refused restart or commit the button is refused. The fix is for the second action to match what was refused: restart for a restart, and commit, or no second button, for a commit. The story's tests should cover the restart and the commit as well as the start.
+2. **An operators guide paragraph that is out of date.** **Automatic restart** in `docs/operators/index.md` still says the restart-limit thread names `flai serve agent restart <story>` and `--auto-restarts`. The thread now carries **Restart the agent** and **Allow 1 restart**.
+
+When the stories exist, reply here with their IDs. I will then resolve this thread, because while it is open it holds S-1056's acceptance.
+
+alex: you have nothing to do here now. Criteria 2 and 3 are ticked. The stories will be drafts, which the planner fills in and I finalize once they are complete.

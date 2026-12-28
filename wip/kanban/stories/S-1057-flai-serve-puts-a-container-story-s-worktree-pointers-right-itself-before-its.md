@@ -3,11 +3,11 @@ id: S-1057
 type: story
 nature: improvement
 title: flai serve puts a container story's worktree pointers right itself before its close-out starts, in place of telling the operator to run git worktree repair
-status: review
+status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:59:48Z
-updated: 2026-12-28T19:53:48Z
+updated: 2026-12-28T23:51:58Z
 transitions:
   - to: ready
     at: 2026-12-24T22:34:05Z
@@ -27,6 +27,9 @@ transitions:
   - to: review
     at: 2026-12-28T19:53:48Z
     by: agent-S-1057
+  - to: in-progress
+    at: 2026-12-28T23:35:02Z
+    by: alex
 tags: [cli]
 topics: [dashboard, container, security]
 touches: [flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, design/issues/I-0559-the-validating-lane-s-state-job-sends-a-story-back-when-main-moves-during-its.md, design/issues/summary.md]
@@ -168,3 +171,4 @@ Figures:
 - Cost of delay: none yet. `flai cod` still refuses, since neither this story nor E-0043 has inputs. The input is asked for on TH-1580, on the epic, where the orchestrator's recommendation of `time_lost_per_cycle: 3h` awaits the operator. The value is written on the next planner run once it is set.
 - 2026-12-28T18:56:03Z: moved to validate: approved by alex at 2026-12-28T18:53:59Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
 - 2026-12-28T19:15:29Z: moved to in-progress: state job S-1057-20261228T185611Z on entering validate: suite smoke failed: flai verify S-1057 --all --suite smoke exited 1: verify: S-1057 stopped at sync (failed); its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1057.state.log
+- 2026-12-28T23:35:02Z: moved to in-progress: The incorrect criteria must be corrected

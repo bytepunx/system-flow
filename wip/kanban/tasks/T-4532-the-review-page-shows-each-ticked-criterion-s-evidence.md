@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 2604
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 73
-      output: 349
-      cache_read: 4410913
-      cache_write: 144736
-      cost: 1.8813
+      input: 224
+      output: 25287
+      cache_read: 4479510
+      cache_write: 200923
+      cost: 2.5256
 ---
 # T-4532 The review page shows each ticked criterion's evidence
 

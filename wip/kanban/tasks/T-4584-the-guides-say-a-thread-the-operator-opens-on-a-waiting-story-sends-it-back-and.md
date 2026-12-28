@@ -1,0 +1,28 @@
+---
+id: T-4584
+type: task
+nature: feature
+title: The guides say a thread the operator opens on a waiting story sends it back, and that the reply counts from when the story came to wait
+status: in-progress
+parent: S-1061
+owner: alex
+created: 2026-12-28T23:37:16Z
+updated: 2026-12-28T23:37:24Z
+transitions:
+  - to: ready
+    at: 2026-12-28T23:37:24Z
+    by: agent-S-1061
+  - to: in-progress
+    at: 2026-12-28T23:37:24Z
+    by: agent-S-1061
+stream: S-1061
+tags: []
+touches: [design/system/workflow.md, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md]
+---
+# T-4584 The guides say a thread the operator opens on a waiting story sends it back, and that the reply counts from when the story came to wait
+
+## Work
+
+## Done when
+
+## Notes

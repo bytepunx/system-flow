@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 33
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 4
-      output: 12
-      cache_read: 411410
-      cache_write: 3616
-      cost: 0.1714
+      input: 20
+      output: 2304
+      cache_read: 408088
+      cache_write: 18304
+      cost: 0.2301
+    - model: claude-sonnet-5-6
+      input: 18
+      output: 9475
+      cache_read: 841000
+      cache_write: 174406
+      cost: 0.6149
 ---
 # T-4527 An ADR records the evidence a tick carries, where it is kept, and the move's refusal of evidence that no longer holds, refining ADR-0379
 

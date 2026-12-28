@@ -1,0 +1,132 @@
+---
+id: S-1071
+type: story
+nature: remediation
+title: A refusal written in Go carries only actions, so a step kept in a shell cannot carry the operators guide's reason and section
+status: backlog
+parent: E-0043
+owner: alex
+created: 2026-12-28T23:35:23Z
+updated: 2026-12-28T23:41:44Z
+transitions: []
+tags: []
+topics: [dashboard, agents]
+touches: [flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/cmd/refusal.go, flai/cmd/refusal_test.go, flai/cmd/root.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/usage.go, flai/internal/serve/agents_launch.go, flai/internal/serve/restart.go, flai/internal/serve/agents_test.go, flai/internal/serve/gateway_test.go, flai/internal/serve/usage_test.go, flai/internal/serve/start_test.go, flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go, flaiover/src/lib/refusal.ts, flaiover/src/lib/refusal.test.ts, flaiover/src/lib/components/Refusal.svelte, flaiover/src/lib/components/Refusal.svelte.test.ts, design/components/flaiover/src/lib/components/Refusal.examples.json, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/ActivityView.svelte, flaiover/src/lib/components/ActivityView.svelte.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0562-a-refusal-written-in-go-carries-only-actions-so-a-step-kept-in-a-shell-cannot.md, design/issues/summary.md]
+after: [S-1056]
+agent:
+  harness: claude-code
+  model: claude-opus-5-6
+  config:
+    effort: high
+  roles:
+    explore:
+      model: claude-haiku-5-5
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 272
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 40
+          output: 30543
+          cache_read: 5610729
+          cache_write: 381652
+          cost: 4.7864
+    - kind: orchestrator
+      seconds: 118
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 30
+          output: 203
+          cache_read: 1190703
+          cache_write: 179841
+          cost: 1.5801
+cost_of_delay:
+  inputs:
+    time_lost_per_cycle: 20m
+    by: flai
+    at: 2026-12-28T23:35:23Z
+  value: 50
+  by: planner-S-1071
+  at: 2026-12-28T23:40:18Z
+forecast:
+  duration: 1h23m
+  delivery: 2026-12-29T16:08:00Z
+  basis: "Median 137 s per unit of size over 124 done remediation stories in the large band, times size 36 (2 criteria, 34 touches); 28th in the pull order with an in-progress limit of 4."
+  by: planner-S-1071
+  at: 2026-12-28T23:40:18Z
+finalized:
+  by: orchestrator
+  at: 2026-12-28T23:41:44Z
+---
+# S-1071 A refusal written in Go carries only actions, so a step kept in a shell cannot carry the operators guide's reason and section
+
+## Goal
+
+This story remediates [I-0562](../../../design/issues/I-0562-a-refusal-written-in-go-carries-only-actions-so-a-step-kept-in-a-shell-cannot.md), "A refusal written in Go carries only actions, so a step kept in a shell cannot carry the operators guide's reason and section". The issue recommends this solution:
+
+Let a Go error carry a shell-only step beside its words: a reason, the operators guide's words for why the step stays in a shell, and the guide's section, through a constructor in `flai/internal/actions` next to `WithActions`. Then `cmd/root.go`'s fatal event names them as it names `actions`, and the host API's `outcome` (`writes_outcome.go`) copies them into the refusal's `data.reason` and `data.guide`, as `offerTurnOn` does for a host action that is off. Hold the reasons to the shell list as `shellReasons` is held. Then `providerKeys` (B43) and `spendOf` (B75) carry the key row's reason, and `startAllowed` (B45) carries auto-approve's, and the dashboard's Refusal shows them with the guide's link.
+
+## Acceptance criteria
+- [ ] The cause I-0562 describes no longer occurs, with a test that reproduces it where one fits
+- [ ] I-0562 is closed with `flai issue close I-0562 --reason` saying what fixed it
+
+## Tasks
+- T-4585 A Go error carries a shell-only step's reason and guide section, which the fatal event names and the host API's refusal returns
+- T-4586 The dashboard's Refusal draws a shell-only step beside a refusal's buttons, and only for a refusal that names the guide
+- T-4587 The key refusals and the auto-approve part of startAllowed carry the guide's reason, from flai serve to agent.start's and agent.restart's answer
+- T-4588 A refused Start agent or Retry on the story's page and on Activity draws the refusal's buttons, reason, and Why under its words
+- T-4589 The design and the user guides say a refusal may carry a step kept in a shell, and I-0562 is closed
+
+## Notes
+
+Cost of delay inputs set by flai from I-0562. time_lost_per_cycle 20m: 20m per occurrence × 1 occurrence ÷ 1 cycle of 168h (first reported 2026-12-28T23:33:40Z, 0 days before this story; under one cycle counts as one).
+
+### Planning
+
+Planned by planner-S-1071 on 2026-12-28, against main and S-1056's branch at 63ccee600.
+
+What the code does beyond what the issue says:
+
+- `refusalCase` in `flaiover/src/lib/refusal.ts` draws a refusal's actions or its shell-only step, never both. `startAllowed`'s refusal needs both, so T-4586 changes it.
+- `refusalCase` reads any `reason` as the guide's. flai's own refusals have a `reason` too, so T-4586 asks for the `guide`.
+- No place that starts an agent draws `Refusal`. `StoryAgent.svelte` and `ActivityView.svelte` keep only the refusal's words, so the reason, and S-1056's buttons, would still not show. T-4588 changes both.
+- `startFailed` keeps an error's steps only when it has actions, and `providerKeys`' has none, so T-4587 changes that.
+- `spendOf`'s error reaches no refusal: flai serve logs it, and `usage.measure` lists it under `unread`. T-4587 has the error carry the reason and shows it nowhere new.
+
+Touches, where each came from. The story declared none.
+
+| Touches | Source |
+|---------|--------|
+| `refusal.go` in `flai/internal/actions` and `flai/cmd`, `root.go`, `writes_outcome.go`, `agents_start.go`, `agents.go`, `usage.go` | Goal: the files and functions the issue names |
+| `agents_launch.go`, `restart.go`, `serve_agent_run.go` | Layout: how a failed start's error reaches the fatal event. `failedActs` is in S-1056's version of them |
+| The Go tests beside those, with `gateway_test.go` and `writes_describe_test.go` | Layout and `flai touches suggest --refs`: they call the changed functions or test the host API's agent methods. `agents_test.go` is also the first co-change, 28% |
+| `refusal.ts`, `Refusal.svelte`, their tests, and `Refusal.examples.json` | Goal and layout |
+| `StoryAgent.svelte`, `ActivityView.svelte`, and their tests | Layout: the story's page and Activity call `agent.start` and `agent.restart` |
+| `flai-cli.md`, `flaiover-dashboard.md`, `docs/users/flai.md`, `docs/users/flaiover.md` | Design: they describe these refusals. The first and third are co-changes too |
+| I-0562's file and `design/issues/summary.md` | Criterion 2 |
+
+Not taken:
+
+- `docs/operators/index.md` and `docs/operators/settings.md`: the guide's rows are the source of the reasons, and no setting changes.
+- `docs/users/flai-reference.md` and `flai/cmd/serve_actions.go`: no command's help changes.
+- `flai/internal/hostapi/writes_test.go`: it reads `shellReasons` and `shellGuide`, which keep their names.
+- `flai/internal/serve/claudecheck.go`: it calls `providerKeys` for a check that answers no refusal.
+- `AcceptFindings.svelte` and `Review.svelte`: they call `refusalCase`, whose answers stay the same for a refusal with actions.
+- The board's page: its notice draws one line of text for any refused write.
+
+No folder touch.
+
+`after`: S-1056. This story reads its versions of `providerKeys`, `spendOf`, `startAllowed`, `failedActs`, and `agentNow`, and I-0562's own file, which is on S-1056's branch alone until it is accepted. S-1072 changes `StoryAgent.svelte` and `agents_launch.go` for the launcher's waiting text. Neither reads the other's output.
+
+Tasks in three layers: T-4585 and T-4586; then T-4587 and T-4588; then T-4589. The Go tasks and the dashboard tasks each run in a chain, since each pair shares packages or test tiers (D-0690, D-0732).
+
+Figures:
+
+- Forecast 1h23m, as `flai forecast` works it out at size 36 (2 criteria, 34 touches). It stands: S-1036, which built `Refusal` and put it on the dashboard's pages, took 1h17m of agent work. Before the touches were written it said 6m, at size 2. Delivery is flai's.
+- Cost of delay 50 USD a week, as `flai cod` works it out from 20m of time lost per cycle at `planning.hour_rate` 150. It stands. The input rests on one occurrence, so a second would raise it.

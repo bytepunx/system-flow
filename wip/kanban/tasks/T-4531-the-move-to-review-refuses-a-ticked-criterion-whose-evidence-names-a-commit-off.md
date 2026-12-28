@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 2592
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 132
-      output: 754
-      cache_read: 6612418
-      cache_write: 142262
-      cost: 2.7895
+      input: 332
+      output: 37494
+      cache_read: 6641816
+      cache_write: 297910
+      cost: 3.7447
 ---
 # T-4531 The move to review refuses a ticked criterion whose evidence names a commit off the branch or a file the branch no longer changes
 

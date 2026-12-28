@@ -6,7 +6,7 @@ title: Each step the operator is told to take is a button that takes it, and the
 status: in-progress
 owner: alex
 created: 2026-12-23T03:40:07Z
-updated: 2026-12-24T04:21:25Z
+updated: 2026-12-28T23:35:28Z
 transitions:
   - to: ready
     at: 2026-12-23T04:24:59Z
@@ -83,7 +83,7 @@ usage:
       cost: 0.7415
   strategic:
     - kind: planner
-      seconds: 13372
+      seconds: 14137
       estimated: true
       models:
         - model: claude-haiku-5-5
@@ -98,8 +98,14 @@ usage:
           cache_read: 173030608
           cache_write: 2840010
           cost: 69.0075
+        - model: claude-opus-5-6
+          input: 110
+          output: 86224
+          cache_read: 15061452
+          cache_write: 1125292
+          cost: 13.7395
     - kind: orchestrator
-      seconds: 4116
+      seconds: 4566
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -109,11 +115,11 @@ usage:
           cache_write: 3790400
           cost: 13.194
         - model: claude-opus-5-6
-          input: 66
-          output: 336
-          cache_read: 3536300
-          cache_write: 452188
-          cost: 3.7449
+          input: 166
+          output: 979
+          cache_read: 7453506
+          cache_write: 1073220
+          cost: 9.008
         - model: claude-sonnet-5-6
           input: 210
           output: 1069
@@ -161,6 +167,9 @@ When this epic is done:
 - S-1058 E-0043's inventory misses places that tell the operator or an agent to type a command
 - S-1059 The operators guide's shell list names E-0043 stories with 'Gap until S-nnnn', a forward reference the documentation convention bans
 - S-1060 design/system/flai-cli.md describes flai/internal/actions, run.status, and the run notification as if they exist
+- S-1071 A refusal written in Go carries only actions, so a step kept in a shell cannot carry the operators guide's reason and section
+- S-1072 The launcher's waiting text is one string, so the step it names for a story, such as Retry, cannot be drawn as a button
+- S-1073 StoryAgentCanRun's reasons tell the operator to run flai serve enable agent and flai serve agent restart, with no action
 
 ## Notes
 

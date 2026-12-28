@@ -1,0 +1,40 @@
+---
+id: T-4585
+type: task
+nature: remediation
+title: A Go error carries a shell-only step's reason and guide section, which the fatal event names and the host API's refusal returns
+status: backlog
+parent: S-1071
+owner: alex
+created: 2026-12-28T23:39:16Z
+updated: 2026-12-28T23:39:16Z
+transitions: []
+stream: S-1071
+tags: [cli]
+touches: [flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/cmd/refusal.go, flai/cmd/refusal_test.go, flai/cmd/root.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go]
+---
+# T-4585 A Go error carries a shell-only step's reason and guide section, which the fatal event names and the host API's refusal returns
+
+## Work
+
+Today an error carries only actions. `fail` in `flai/cmd/root.go` names only `actions` on the fatal event, and `outcome` in `flai/internal/hostapi/writes_outcome.go` copies only those.
+
+- In `flai/internal/actions/refusal.go`, next to `WithActions`, add a constructor that wraps an error with a step kept to a shell: a reason and the guide's section. The words and the error chain stay as they are. A nil error stays nil. An error may carry actions and a shell step at once, in either order of wrapping.
+- Put the guide's section and the two reasons this story needs in that package, since `flai/internal/serve` writes the refusals and `hostapi` checks the words. Both are the operators guide's words, word for word, from "What you still do in a shell": `auto-approve`'s, "With it on, an agent can change its own settings and hooks unattended", and the key row's, "flai keeps the name of the variable and never the key". `shellGuide` and `shellReasons` in `writes_outcome.go` then read them from there, so that each text is written once.
+- In `flai/cmd/refusal.go`, add the reader of the first shell step in an error's chain, beside `errorActions`. `fail` adds it to the fatal event as `reason` and `guide`.
+- In `outcome`, copy the fatal event's `reason` and `guide` into the refusal's data, on both paths: an exit code that carries a payload, and any other. Take them only when both are there.
+- A payload may hold a `reason` of its own, flai's words for the refusal, as `{"refused": {"reason": ...}}` does. Never overwrite it, and add no `guide` beside it, since the dashboard would read those words as the guide's.
+
+It waits for no other task.
+
+## Done when
+
+- A test of the constructor covers the words, the chain, a nil error, and an error with both actions and a shell step.
+- A test of the fatal event finds `reason` and `guide`, with and without `actions`. An error with no shell step names neither.
+- A test of `outcome` finds both in the data on each path. It covers a fatal event with only one of the two, and a payload whose own `reason` is kept.
+- The test that holds `shellReasons` to the guide also holds the key row's reason to it, and still holds the host actions to `shellOnly`.
+- `flai test` passes on the changed paths.
+
+## Notes
+
+Drafted by planner-S-1071.

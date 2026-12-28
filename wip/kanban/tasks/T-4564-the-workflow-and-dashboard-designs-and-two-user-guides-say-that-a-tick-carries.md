@@ -24,16 +24,16 @@ touches: [design/system/workflow.md, design/system/flaiover-dashboard.md, docs/u
 after: [T-4529, T-4531, T-4532, T-4560, T-4562]
 usage:
   source: log
-  seconds: 198
+  seconds: 210
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 38
-      output: 204
-      cache_read: 1560511
-      cache_write: 98661
-      cost: 0.6852
+      input: 82
+      output: 9210
+      cache_read: 1631455
+      cache_write: 73177
+      cost: 0.9198
 ---
 # T-4564 The workflow and dashboard designs and two user guides say that a tick carries evidence
 

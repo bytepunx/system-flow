@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2070.1538
-accrued_seconds: 257744
-tasks_completed: 508
-last_run: 2026-12-28T20:23:48Z
+accrued_cost: 2088.9932
+accrued_seconds: 258798
+tasks_completed: 512
+last_run: 2026-12-28T23:49:49Z
 ---
 
 # Planner activity
@@ -4053,3 +4053,35 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1067, T-4570, T-4571, T-4572, T-4573, T-4574, T-4575, T-4541, T-4542, T-4543, T-4545, T-4546
 - Seconds: 599
 - Cost: 6.1966 USD, estimated
+
+### 2026-12-28T23:34:46Z
+
+- Summary: Planned S-1070: created tasks T-4577, T-4578, T-4579, T-4580, T-4581, and T-4582 in four layers (revisited none, as it had none); set its 56 touches, topics workflow and review, a 1h45m forecast, and a cost of delay of 75 USD a week; summarised the plan and its assumptions in TH-1676.
+- Trigger: asked
+- Items: S-1070, T-4577, T-4578, T-4579, T-4580, T-4581, T-4582
+- Seconds: 289
+- Cost: 5.0999 USD, estimated
+
+### 2026-12-28T23:40:32Z
+
+- Summary: Planned S-1071: created T-4585, T-4586, T-4587, T-4588 and T-4589 in three layers (it had no tasks to revisit), and wrote its touches, topics, `after` S-1056, a 1h23m forecast, and a cost of delay of 50 USD a week; the plan and its assumptions are on TH-1679, with no question open.
+- Trigger: backlog
+- Items: S-1071, T-4585, T-4586, T-4587, T-4588, T-4589
+- Seconds: 272
+- Cost: 4.7864 USD, estimated
+
+### 2026-12-28T23:45:41Z
+
+- Summary: Planned draft story S-1072: created tasks T-4590, T-4591, T-4592, T-4593, T-4594 and T-4595 in four layers (none revisited, it had no tasks), and wrote its topics, 23 file touches, `after` S-1056, a 57m forecast, a cost of delay of 37.50 USD a week and its `### Planning` notes; the plan is on TH-1680, which needs an answer only if one of its assumptions is wrong.
+- Trigger: backlog
+- Items: S-1072, T-4590, T-4591, T-4592, T-4593, T-4594, T-4595
+- Seconds: 272
+- Cost: 4.6383 USD, estimated
+
+### 2026-12-28T23:49:49Z
+
+- Summary: Planned S-1073: created tasks T-4596, T-4597, T-4598, and T-4599 in four layers (no existing tasks to revisit), wrote its 17 file touches, topics, `after: S-1056`, a 44m forecast, and a cost of delay of 12.50 USD a week, and opened TH-1681 with the plan, which asks no question.
+- Trigger: backlog
+- Items: S-1073, T-4596, T-4597, T-4598, T-4599
+- Seconds: 221
+- Cost: 4.3148 USD, estimated

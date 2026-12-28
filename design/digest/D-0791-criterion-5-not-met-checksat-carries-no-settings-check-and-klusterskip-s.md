@@ -2,14 +2,14 @@
 id: D-0791
 title: "Criterion 5 not met: checksAt carries no settings.check, and klusterSkip's actions reach no thread: it appears all criteria have been met as they are checked, can you confirm?"
 kind: answer
-sources: [TH-1624, S-1033, I-0531]
+sources: [TH-1624, S-1033, I-0531, S-1035]
 topics: [dashboard, kluster, flai, cli, go, code, all]
 paths: [flai/internal/serve/kluster_checks.go, flai/internal/serve/kluster.go, flai/internal/serve/statejob.go, flai/internal/actions/action.go, flai/internal/hostapi/kluster.go, flai/internal/kluster/request.go, design/issues/I-0531-the-kluster-request-answers-and-the-kluster-skip-carry-their-actions-but-the.md]
 date: 2026-12-24
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-1035]
+cited: [S-1035, TH-1646]
 ---
 
 # D-0791 Criterion 5 not met: checksAt carries no settings.check, and klusterSkip's actions reach no thread: it appears all criteria have been met as they are checked, can you confirm?
@@ -39,4 +39,6 @@ S-1033's narrative (`wip/archive/agents/S-1033.md`, Decisions) says why it stopp
 
 So the story that owns `flai/internal/hostapi/kluster.go`, S-1035, or the one that closes I-0531, carries the kluster answers' actions to the host API's error and calls `klusterSkipped` from the state step. A criterion's tick records what the story's agent judged, not what the diff does: TH-1624 shows the orchestrator holding a story in review over a ticked criterion the code does not meet.
 
-Sources: TH-1624, S-1033, I-0531.
+S-1035 carried the host API's half. `flai/internal/hostapi/kluster.go` now passes the kluster answer's actions on in its refusal (T-4495; `wip/archive/agents/S-1035.md`, Decisions). The state step's half stands on 2026-12-28: `flai/internal/serve/statejob.go` still calls `klusterSkip`, which drops the actions, and I-0531 is open for it.
+
+Sources: TH-1624, S-1033, I-0531, S-1035.

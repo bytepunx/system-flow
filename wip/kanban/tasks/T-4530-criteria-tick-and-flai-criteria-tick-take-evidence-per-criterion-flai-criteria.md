@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 2564
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 146
-      output: 742
-      cache_read: 8310960
-      cache_write: 488363
-      cost: 3.6338
+      input: 432
+      output: 48843
+      cache_read: 8652272
+      cache_write: 388087
+      cost: 4.8783
 ---
 # T-4530 criteria_tick and flai criteria tick take evidence per criterion, flai criteria list shows it, and the dashboard's tick needs none
 

@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2623.4132
-accrued_seconds: 1645534
-tasks_completed: 6309
-last_run: 2026-12-28T22:21:07Z
+accrued_cost: 2634.1833
+accrued_seconds: 1647277
+tasks_completed: 6343
+last_run: 2026-12-28T23:52:36Z
 ---
 
 # Orchestrator activity
@@ -44211,6 +44211,244 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 27
 - Cost: 0.4980 USD, estimated
 
+### 2026-12-28T22:23:15Z
+
+- Summary: Published by the threshold policy: count 1 at or over the threshold of 1, value 75 USD/week. Tagged and pushed flai/v1.136.4 (from 1.136.3) and published template 1.1.93 (from 1.1.92, d03ddbd), bundling S-1062.
+- Items: S-1062
+- Seconds: 26
+- Cost: 0.2649 USD, estimated
+
+### 2026-12-28T22:30:14Z
+
+- Summary: Checked the release run of flai/v1.136.4 (run 52398362945): it failed at its Go tests on the same three tests as 1.136.3 (I-0558), so GoReleaser was skipped, no flai 1.136.4 release was published on the forge, and the newest flai there stays 1.136.1. Template 1.1.93 is published. TH-1654 already asks the operator for the fix, so no second thread was opened.
+- Items: S-1062, TH-1654, I-0558
+- Seconds: 419
+- Cost: 0.2521 USD, estimated
+
+### 2026-12-28T22:30:43Z
+
+- Summary: S-1062's release is tagged, but flai 1.136.4 can't be installed: its release run on GitHub failed at the Go tests, so nothing was built. The newest flai you can install is still 1.136.1.
+- Items: none
+- Seconds: 29
+- Cost: 0.0803 USD, estimated
+
+### 2026-12-28T23:15:09Z
+
+- Summary: Left S-1064 in review for a later run: its last flai verify passed at 932c0e4bd4ad, but the branch head is 8bd8f0cf2a1d (one later commit, recording I-0561 under design/issues). Asked for its close-out with verify, which answered that job S-1064-20261228T231417Z is already running at that head. Not verified, not enqueued, no thread opened. Value 75 USD a week, forecast 2h13m.
+- Items: S-1064
+- Seconds: 20
+- Cost: 0.4554 USD, estimated
+
+### 2026-12-28T23:15:41Z
+
+- Summary: S-1064 stays in review and is not enqueued, because its close-out is still running at the branch head.
+- Items: none
+- Seconds: 32
+- Cost: 0.2665 USD, estimated
+
+### 2026-12-28T23:34:02Z
+
+- Summary: Enqueued S-1064 for the validating lane, 2nd in the queue behind S-1046, verified at 8bd8f0cf2a1d: its close-out passed there, the accept preview listed no blocker, and the verifier matched all five criteria to changed files. Policy wsjf; value 75 USD a week, forecast 2h13m. Follow-ups that did not block: design/system/flai-cli.md § "The move's refusal" says evidence files are judged as ChangedPaths lists them, but the code reads the branch's committed changes with deletions and renames; and, by the verifier's reading, a rebase in review can leave evidence naming renamed commits, which the criteria-ticked rule would refuse on a manual move from review to validate.
+- Items: S-1064
+- Seconds: 165
+- Cost: 1.7803 USD, estimated
+
+### 2026-12-28T23:34:31Z
+
+- Summary: S-1064 is verified and in the merge queue, second behind S-1046. It has not landed yet: `flai serve` takes it through the validating lane after S-1046.
+- Items: none
+- Seconds: 29
+- Cost: 0.1675 USD, estimated
+
+### 2026-12-28T23:35:22Z
+
+- Summary: Answered TH-1653, citing no source
+- Items: S-1056
+- Seconds: 48
+- Cost: 0.8070 USD, estimated
+
+### 2026-12-28T23:35:49Z
+
+- Summary: TH-1653 (S-1056): alex answered "write the stor(y|ies) for the remediations", ticked criteria 2 and 3, and sent the story back (TH-1675). My role cannot create a story, so I left the writing to agent-S-1056, which is running and has recorded I-0562 to I-0565. I replied that the two defects from my review (mcpWait.Actions' Start its agent button after a refused restart or commit, and the operators guide's Automatic restart paragraph) are in none of its issues and still stand at the branch head, and asked it to record them, draft a story, and reply with the IDs. I resolve the thread then. No policy figure applies.
+- Items: S-1056
+- Seconds: 27
+- Cost: 0.1367 USD, estimated
+
+### 2026-12-28T23:36:18Z
+
+- Summary: The remediation stories you asked for on TH-1653 aren't written yet. S-1056's agent is working on them now, because my role can't create stories.
+- Items: none
+- Seconds: 29
+- Cost: 0.1307 USD, estimated
+
+### 2026-12-28T23:37:19Z
+
+- Summary: Answered TH-1676, citing design/adrs/0379-the-move-to-review-refuses-an-unticked-criterion-the-operator-has-not-waived.md
+- Items: S-1070
+- Seconds: 56
+- Cost: 0.8087 USD, estimated
+
+### 2026-12-28T23:37:52Z
+
+- Summary: Answered TH-1675, citing docs/users/flai.md § Ticking acceptance criteria
+- Items: S-1056
+- Seconds: 33
+- Cost: 0.1672 USD, estimated
+
+### 2026-12-28T23:38:36Z
+
+- Summary: Approved S-1070's plan on TH-1676 and resolved the thread: six tasks in four layers fit its criteria (forecast 1h45m, 75 USD a week, 42.86/h under wsjf)
+- Items: S-1070, TH-1676
+- Seconds: 44
+- Cost: 0.3482 USD, estimated
+
+### 2026-12-28T23:39:19Z
+
+- Summary: Answered S-1056's agent on TH-1675: S-1071 to S-1075 stand, S-1074 stays apart from S-1070 and shrinks to item_get and the agent's prompt, and a draft for the two defects on TH-1653 is still owed. The drafts wait for their planner, with no touches, forecast, or value yet
+- Items: S-1056, S-1074, TH-1675
+- Seconds: 43
+- Cost: 0.0000 USD
+
+### 2026-12-28T23:39:47Z
+
+- Summary: Applied the wsjf order to ready once S-1070 had its figures: S-1065 (54.88/h), S-1070 (42.86/h), S-1066 (33.33/h), S-0241 (12.5/h), S-1068 (no figures). Did not start E-0043's planner: alex's word on TH-1656, "Resolved.", asks for no change to the plan
+- Items: S-1070, S-1066, E-0043
+- Seconds: 28
+- Cost: 0.0000 USD
+
+### 2026-12-28T23:40:21Z
+
+- Summary: S-1070's plan is approved and TH-1676 is resolved. I also replied to S-1056's agent on TH-1675, which stays open until S-1056 is back in review.
+- Items: none
+- Seconds: 34
+- Cost: 0.1764 USD, estimated
+
+### 2026-12-28T23:41:03Z
+
+- Summary: Answered TH-1679, citing design/system/flaiover-dashboard.md § Refusals (S-1036)
+- Items: S-1071
+- Seconds: 38
+- Cost: 0.7145 USD, estimated
+
+### 2026-12-28T23:41:50Z
+
+- Summary: Approved S-1071's plan on TH-1679 and resolved the thread, then finalized the draft: complete and first by wsjf in flai promote --drafts, value 50 USD a week, forecast 1h23m. It stays in the backlog, held until S-1056 is done.
+- Items: S-1071
+- Seconds: 47
+- Cost: 0.2839 USD, estimated
+
+### 2026-12-28T23:42:27Z
+
+- Summary: Applied the wsjf order to the ready column after the reorder; it already matched: S-1065 (54.88/h), S-1070 (42.86/h), S-1066 (33.33/h), S-0241 (12.5/h), S-1068 (no figure). Promoted nothing: flai promote --candidates lists no candidate.
+- Items: S-1065, S-1070, S-1066, S-0241, S-1068
+- Seconds: 37
+- Cost: 0.0000 USD
+
+### 2026-12-28T23:43:07Z
+
+- Summary: S-1071 is planned and finalized, and it waits in the backlog until S-1056 is done. The ready column already matched the `wsjf` policy, so its order did not change.
+- Items: none
+- Seconds: 40
+- Cost: 0.1414 USD, estimated
+
+### 2026-12-28T23:44:02Z
+
+- Summary: Changed nothing for TH-1679 and S-1071: the previous run had already approved the plan, resolved the thread, and finalized the story (value 50 USD a week, forecast 1h23m). S-1071 stays in the backlog, held until S-1056 is done; promote_candidates lists no candidate and flai promote --drafts no complete draft. flai guard refused `flai serve agents`, a read I did not need and did not retry.
+- Items: S-1071, TH-1679
+- Seconds: 33
+- Cost: 0.5817 USD, estimated
+
+### 2026-12-28T23:44:41Z
+
+- Summary: Both reasons were already settled by the previous orchestrator run, so I changed nothing except the activity log.
+- Items: none
+- Seconds: 39
+- Cost: 0.1458 USD, estimated
+
+### 2026-12-28T23:45:24Z
+
+- Summary: S-1072: left as a draft, no thread opened. Its planner (pid 4132171, started 2026-12-28T23:41:02Z) still runs and is editing it: it has drafted five tasks and the touches. flai promote --drafts ranks it 9 by wsjf, incomplete: no forecast duration, no forecast delivery, no cost of delay value, which the planner writes. Its cost of delay input is set already (time_lost_per_cycle 15m, by flai from I-0563).
+- Items: S-1072
+- Seconds: 37
+- Cost: 0.3082 USD, estimated
+
+### 2026-12-28T23:46:03Z
+
+- Summary: S-1072 is still a draft: when I checked it, its planner was still working on it and it wasn't complete. `flai promote --drafts` listed it as missing a forecast duration, a forecast delivery and a cost of delay value. I opened no thread, because the planner was about to write those figures, and I logged the decision.
+- Items: none
+- Seconds: 39
+- Cost: 0.1653 USD, estimated
+
+### 2026-12-28T23:46:43Z
+
+- Summary: Answered TH-1680, citing design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md
+- Items: S-1072
+- Seconds: 35
+- Cost: 0.5813 USD, estimated
+
+### 2026-12-28T23:47:23Z
+
+- Summary: Approved the plan for S-1072 on TH-1680 (six tasks in four layers, forecast 57m, 37.50 USD a week; ADR-0402) and resolved the thread, since it asked no question
+- Items: S-1072
+- Seconds: 40
+- Cost: 0.2733 USD, estimated
+
+### 2026-12-28T23:47:55Z
+
+- Summary: Finalized the draft S-1072: first and only complete draft by wsjf in flai promote --drafts, value 37.50 USD a week over a 57m forecast, with criteria, touches, and tasks consistent. It stays in backlog, held until S-1056 is done
+- Items: S-1072
+- Seconds: 32
+- Cost: 0.0000 USD
+
+### 2026-12-28T23:48:31Z
+
+- Summary: S-1072 is planned and finalized. It stays in the backlog, held until S-1056 is done.
+- Items: none
+- Seconds: 36
+- Cost: 0.1473 USD, estimated
+
+### 2026-12-28T23:49:25Z
+
+- Summary: Changed nothing for S-1072: the previous run had already approved its plan on TH-1680, resolved the thread, and finalized the story (value 37.50 USD a week, forecast 57m). It stays in the backlog, held until S-1056 is done; promote_candidates lists no candidate.
+- Items: S-1072
+- Seconds: 43
+- Cost: 0.6416 USD, estimated
+
+### 2026-12-28T23:49:58Z
+
+- Summary: S-1073: left as a draft, no thread opened. Its planner (pid 34696, started 2026-12-28T23:46:01Z) still runs and has written its topics, touches, and first task. flai promote --drafts ranks it 9 by wsjf, incomplete: no forecast duration, no forecast delivery, no cost of delay value, which the planner writes. Its cost of delay input is set already (time_lost_per_cycle 5m, by flai from I-0564).
+- Items: S-1073
+- Seconds: 33
+- Cost: 0.0000 USD
+
+### 2026-12-28T23:50:39Z
+
+- Summary: Neither S-1072 nor S-1073 needed a change this run, so I only logged the two decisions.
+- Items: none
+- Seconds: 41
+- Cost: 0.1762 USD, estimated
+
+### 2026-12-28T23:51:13Z
+
+- Summary: Answered TH-1681, citing design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md § 3. The words beside an action
+- Items: S-1073
+- Seconds: 28
+- Cost: 0.4832 USD, estimated
+
+### 2026-12-28T23:51:54Z
+
+- Summary: Approved and resolved planner-S-1073's plan on TH-1681 under plan_backlog_stories: tasks T-4596 to T-4599 in four layers, 17 touches, forecast 44m, and value 12.50 USD a week fit S-1073 and ADR-0402.
+- Items: S-1073, TH-1681
+- Seconds: 41
+- Cost: 0.2845 USD, estimated
+
+### 2026-12-28T23:52:36Z
+
+- Summary: Finalized draft S-1073 under finalize_drafts: rank 1 by wsjf and complete in flai promote --drafts, with consistent criteria, touches, forecast 44m, and value 12.50 USD a week. Not promoted: held (after) until S-1056, in progress, is done. No story is a candidate for ready, so the ready column is unchanged.
+- Items: S-1073
+- Seconds: 42
+- Cost: 0.0000 USD
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -45149,6 +45387,16 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Needs: none
 
 ### 2026-12-28T20:03:05Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-28T23:40:33Z
+
+- Call: `$F promote --drafts`
+- Needs: none
+
+### 2026-12-28T23:43:55Z
 
 - Call: `~/.flai/bin/flai serve agents`
 - Needs: none

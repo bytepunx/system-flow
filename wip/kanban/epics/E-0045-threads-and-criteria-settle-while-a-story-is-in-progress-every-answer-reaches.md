@@ -18,26 +18,36 @@ tags: [cli, dashboard, conventions]
 topics: [threads, acceptance, workflow, strategic-agents, testing]
 usage:
   source: sum
-  seconds: 23820
-  estimated: true
-  priced_by: estimate
+  seconds: 28826
+  priced_by: harness
   turns:
     - day: 2026-12-28
-      ceremony: 18
-      work: 228
+      ceremony: 25
+      work: 313
   subagents:
     - type: general-purpose
       runs: 25
       calls: 736
-      cost: 34.0726
+      cost: 38.7657
       last: 2026-12-28T22:04:37Z
+    - type: verifier
+      runs: 1
+      calls: 8
+      cost: 0.6149
+      last: 2026-12-28T22:45:12Z
   models:
     - model: claude-opus-5-5
-      input: 5630
-      output: 364706
-      cache_read: 110321228
-      cache_write: 6215138
-      cost: 62.1192
+      input: 7581
+      output: 679605
+      cache_read: 122970121
+      cache_write: 6464725
+      cost: 74.9435
+    - model: claude-sonnet-5-6
+      input: 18
+      output: 9475
+      cache_read: 841000
+      cache_write: 174406
+      cost: 0.6149
   strategic:
     - kind: planner
       seconds: 11531
@@ -62,7 +72,7 @@ usage:
           cache_write: 1957851
           cost: 26.4299
     - kind: orchestrator
-      seconds: 2059
+      seconds: 2689
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -72,17 +82,17 @@ usage:
           cache_write: 341387
           cost: 1.3666
         - model: claude-opus-5-6
-          input: 242
-          output: 1709
-          cache_read: 11671500
-          cache_write: 1630890
-          cost: 14.3673
+          input: 280
+          output: 1915
+          cache_read: 12952054
+          cache_write: 1850252
+          cost: 16.0958
         - model: claude-sonnet-5-6
-          input: 56
-          output: 334
-          cache_read: 2136769
-          cache_write: 390524
-          cost: 1.2951
+          input: 82
+          output: 487
+          cache_read: 3872640
+          cache_write: 603063
+          cost: 2.3193
 ---
 # E-0045 Threads and criteria settle while a story is in progress: every answer reaches the agent that owns its thread, and review holds nothing that only review settles
 

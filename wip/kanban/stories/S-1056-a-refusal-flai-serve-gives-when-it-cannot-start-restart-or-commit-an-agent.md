@@ -3,11 +3,11 @@ id: S-1056
 type: story
 nature: improvement
 title: A refusal flai serve gives when it cannot start, restart, or commit an agent carries its steps as actions, in place of commands to type
-status: review
+status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:58:46Z
-updated: 2026-12-28T23:31:00Z
+updated: 2026-12-28T23:33:50Z
 transitions:
   - to: ready
     at: 2026-12-24T22:34:01Z
@@ -18,6 +18,9 @@ transitions:
   - to: review
     at: 2026-12-28T18:57:46Z
     by: agent-S-1056
+  - to: in-progress
+    at: 2026-12-28T23:32:45Z
+    by: alex
 blocked:
   - from: 2026-12-25T08:31:14Z
     until: 2026-12-25T22:46:34Z
@@ -30,7 +33,7 @@ blocked:
     reason: awaiting the operator on TH-1648
 tags: [cli]
 topics: [dashboard, agents]
-touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/agents_test.go, flai/internal/serve/mcpwait_test.go, flai/internal/serve/usage.go, flai/internal/serve/usage_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_launch_test.go, flai/internal/serve/start.go, flai/internal/serve/start_test.go, flai/internal/serve/restart.go, flai/internal/serve/restart_test.go, flai/internal/serve/commit.go, flai/internal/serve/commit_test.go, flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, flai/internal/actions/refusal.go, flai/internal/actions/refusal_agent.go, flai/internal/actions/refusal_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/container_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, design/system/flaiover-dashboard.md, design/issues/I-0556-a-thread-asking-the-operator-to-waive-a-criterion-can-be-resolved-with-no.md, design/issues/summary.md]
+touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/agents_test.go, flai/internal/serve/mcpwait_test.go, flai/internal/serve/usage.go, flai/internal/serve/usage_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_launch_test.go, flai/internal/serve/start.go, flai/internal/serve/start_test.go, flai/internal/serve/restart.go, flai/internal/serve/restart_test.go, flai/internal/serve/commit.go, flai/internal/serve/commit_test.go, flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, flai/internal/actions/refusal.go, flai/internal/actions/refusal_agent.go, flai/internal/actions/refusal_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/container_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, design/system/flaiover-dashboard.md, design/issues/I-0556-a-thread-asking-the-operator-to-waive-a-criterion-can-be-resolved-with-no.md, design/issues/summary.md, design/issues/I-0562-a-refusal-written-in-go-carries-only-actions-so-a-step-kept-in-a-shell-cannot.md, design/issues/I-0563-the-launcher-s-waiting-text-is-one-string-so-the-step-it-names-for-a-story-such.md, design/issues/I-0564-storyagentcanrun-s-reasons-tell-the-operator-to-run-flai-serve-enable-agent-and.md, design/issues/I-0565-item-get-and-flai-criteria-list-do-not-show-a-story-s-waivers-so-its-agent.md]
 after: [S-1031, S-1035]
 agent:
   harness: claude-code
@@ -76,7 +79,7 @@ usage:
           cache_write: 238918
           cost: 4.3145
     - kind: orchestrator
-      seconds: 736
+      seconds: 844
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -86,11 +89,11 @@ usage:
           cache_write: 311394
           cost: 1.007
         - model: claude-opus-5-6
-          input: 38
-          output: 162
-          cache_read: 2414971
-          cache_write: 194354
-          cost: 2.3844
+          input: 58
+          output: 272
+          cache_read: 3277625
+          cache_write: 290620
+          cost: 3.4953
         - model: claude-sonnet-5-6
           input: 24
           output: 137
@@ -199,3 +202,4 @@ Left unticked by agent-S-1056 on 2026-12-25. The close-out passed at 6287e7a. Th
 - Criterion 3, B46: `tried` carries no `agent.restart`. It is the launcher's waiting text in `AgentState.Waiting`, not a refusal, and no button can be drawn from it. Its words name Retry on the story's page, which runs `agent.restart`.
 
 TH-1646 asked for the waiver and was resolved without one, so a new operator_only thread asks to waive these parts.
+- 2026-12-28T23:32:45Z: moved to in-progress: We should write remediation stories for the defects found

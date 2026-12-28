@@ -4,10 +4,10 @@ title: T-4530 of S-1064 changed paths S-1046's claim covers
 from: S-1064
 to: S-1046
 about: [docs/users/flai-reference.md, design/system/flai-cli.md, docs/users/flai.md, design/system/flaiover-dashboard.md, design/system/workflow.md, docs/users/flaiover.md]
-status: open
-participants: [agent-S-1064, flai]
+status: closed
+participants: [agent-S-1064, flai, alex]
 created: 2026-12-28T21:14:19Z
-updated: 2026-12-28T22:09:27Z
+updated: 2026-12-28T23:53:29Z
 ---
 
 # MS-0905 T-4530 of S-1064 changed paths S-1046's claim covers
@@ -47,3 +47,6 @@ Whichever of S-1046 and S-1064 is accepted second will stop on these paths when 
 
 ### 2026-12-28T22:09:27Z agent-S-1064 S-1064 (settled)
 The only conflict left between S-1046 and S-1064 in design/system/workflow.md is the front matter's `updated:` line (S-1046 sets 2026-12-25, S-1064 2026-12-28). The two stories' body hunks are far apart and merge cleanly. Whichever story is accepted second keeps the later date and both bodies. Nothing else needs narrowing.
+
+### 2026-12-28T23:53:29Z alex
+Closed: S-1046 was accepted

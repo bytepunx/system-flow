@@ -2,7 +2,7 @@
 id: D-0690
 title: Two tasks that change one Go package go in different layers, since task sub-agents editing one package at once break each other's builds and collide on test helper names
 kind: decision
-sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033]
+sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035]
 topics: [planning, go, code]
 paths: [flai/internal/mcpserver, flai/internal/check, flai/internal/storygit, flai/internal/serve, flai/internal/kluster, flai/cmd, flai/internal/guard, flai/internal/hostapi, flai/internal/upgrade]
 date: 2026-11-29
@@ -165,4 +165,10 @@ S-1031 ran two tasks of one layer apart the same way, since both added tests to 
 
 > T-4382 and T-4384 ran at once, each in its own task worktree (.flai-cache/worktrees/T-4382 and T-4384, branched from story/S-1031), since both add tests to flai/cmd. Their diffs were carried over with git apply, and the worktrees were removed after.
 
-Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031.
+S-1034 and S-1035 took the two ways side by side. S-1034 ran four tasks of `flai/internal/serve` in one layer, each in its own task worktree. From `wip/archive/agents/S-1034.md`, Decisions:
+
+> four share the flai/internal/serve package, so each runs in its own task worktree (.flai-cache/worktrees/T-nnnn) so that a half-done edit cannot fail a sibling's build
+
+S-1035 kept its layers' tasks in the story's worktree, and gave the one file several of them add constructors to, `flai/internal/actions/action.go`, to a single task of the first layer (`wip/archive/agents/S-1035.md`, Decisions).
+
+Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035.

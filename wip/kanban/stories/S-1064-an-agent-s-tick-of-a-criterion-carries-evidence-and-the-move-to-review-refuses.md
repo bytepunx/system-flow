@@ -3,11 +3,11 @@ id: S-1064
 type: story
 nature: remediation
 title: An agent's tick of a criterion carries evidence, and the move to review refuses evidence that no longer holds at the branch head
-status: in-progress
+status: review
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:34Z
-updated: 2026-12-28T22:03:56Z
+updated: 2026-12-28T23:14:11Z
 transitions:
   - to: ready
     at: 2026-12-28T20:05:41Z
@@ -15,9 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-28T20:05:47Z
     by: agent-S-1064
+  - to: review
+    at: 2026-12-28T23:14:11Z
+    by: agent-S-1064
 tags: [cli, conventions]
 topics: [acceptance, workflow, testing]
-touches: [flai/internal/mcpserver/criteria.go, flai/cmd/criteria.go, flai/internal/itemedit/criteria.go, flai/internal/workitem/rules.go, design/conventions/work-management.md, design/system/flai-cli.md, design/adrs/README.md, flai/internal/workitem/evidence.go, flai/internal/workitem/evidence_test.go, flai/internal/workitem/item.go, flai/internal/workitem/store.go, flai/internal/workitem/store_test.go, flai/internal/workitem/unknown.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/workitem/fields_test.go, design/system/work-hierarchy.md, flai/internal/itemedit/criteria_test.go, flai/internal/itemedit/itemedit.go, flai/internal/itemedit/bodyticks_test.go, flai/internal/mcpserver/criteria_test.go, flai/cmd/criteria_test.go, flai/internal/hostapi/writes_test.go, flai/internal/verify/evidence.go, flai/internal/verify/evidence_test.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/transition.go, flai/cmd/move.go, flai/cmd/move_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, flai/internal/mcpserver/items_write.go, flai/internal/mcpserver/items_write_test.go, flai/cmd/edit.go, flai/cmd/edit_test.go, flai/cmd/items.go, flai/cmd/workitems_test.go, flai/cmd/formula_stop.go, flai/cmd/formula_stop_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, template/root/design/conventions/work-management.md, template/CHANGELOG.md, design/system/workflow.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flai-reference.md, docs/users/conventions.md, docs/users/flaiover.md, design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md, docs/operators/settings.md, flai/internal/mcpserver/folder.go]
+touches: [flai/internal/mcpserver/criteria.go, flai/cmd/criteria.go, flai/internal/itemedit/criteria.go, flai/internal/workitem/rules.go, design/conventions/work-management.md, design/system/flai-cli.md, design/adrs/README.md, flai/internal/workitem/evidence.go, flai/internal/workitem/evidence_test.go, flai/internal/workitem/item.go, flai/internal/workitem/store.go, flai/internal/workitem/store_test.go, flai/internal/workitem/unknown.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/workitem/fields_test.go, design/system/work-hierarchy.md, flai/internal/itemedit/criteria_test.go, flai/internal/itemedit/itemedit.go, flai/internal/itemedit/bodyticks_test.go, flai/internal/mcpserver/criteria_test.go, flai/cmd/criteria_test.go, flai/internal/hostapi/writes_test.go, flai/internal/verify/evidence.go, flai/internal/verify/evidence_test.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/transition.go, flai/cmd/move.go, flai/cmd/move_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, flai/internal/mcpserver/items_write.go, flai/internal/mcpserver/items_write_test.go, flai/cmd/edit.go, flai/cmd/edit_test.go, flai/cmd/items.go, flai/cmd/workitems_test.go, flai/cmd/formula_stop.go, flai/cmd/formula_stop_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, template/root/design/conventions/work-management.md, template/CHANGELOG.md, design/system/workflow.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flai-reference.md, docs/users/conventions.md, docs/users/flaiover.md, design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md, docs/operators/settings.md, flai/internal/mcpserver/folder.go, design/issues/I-0561-a-story-that-adds-a-work-item-front-matter-field-cannot-use-it-on-its-own-item.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -25,26 +28,36 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 7306
-  estimated: true
-  priced_by: estimate
+  seconds: 12312
+  priced_by: harness
   turns:
     - day: 2026-12-28
-      ceremony: 5
-      work: 52
+      ceremony: 12
+      work: 137
   subagents:
     - type: general-purpose
       runs: 11
       calls: 370
-      cost: 13.7056
+      cost: 18.3987
       last: 2026-12-28T22:04:37Z
+    - type: verifier
+      runs: 1
+      calls: 8
+      cost: 0.6149
+      last: 2026-12-28T22:45:12Z
   models:
     - model: claude-opus-5-5
-      input: 880
-      output: 4977
-      cache_read: 44015017
-      cache_write: 2292003
-      cost: 19.1235
+      input: 2831
+      output: 319876
+      cache_read: 56663910
+      cache_write: 2541590
+      cost: 31.9478
+    - model: claude-sonnet-5-6
+      input: 18
+      output: 9475
+      cache_read: 841000
+      cache_write: 174406
+      cost: 0.6149
   strategic:
     - kind: planner
       seconds: 969
@@ -63,7 +76,7 @@ usage:
           cache_write: 351502
           cost: 5.422
     - kind: orchestrator
-      seconds: 235
+      seconds: 420
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -73,11 +86,17 @@ usage:
           cache_write: 54319
           cost: 0.1972
         - model: claude-opus-5-6
-          input: 24
-          output: 191
-          cache_read: 1336173
-          cache_write: 140783
-          cost: 1.6338
+          input: 48
+          output: 317
+          cache_read: 2215538
+          cache_write: 312836
+          cost: 2.8453
+        - model: claude-sonnet-5-6
+          input: 26
+          output: 153
+          cache_read: 1735871
+          cache_write: 212539
+          cost: 1.0242
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m
@@ -104,11 +123,11 @@ A tick on a criterion says what shows it is met, and still holds at the story's 
 
 ## Acceptance criteria
 
-- [ ] `criteria_tick` and `flai criteria tick` take, for an agent, evidence for each criterion they tick: the commit, the changed files that meet it, and the test or check that shows it. A tick without evidence is refused, saying what to give. The evidence is kept with the story and shown by `flai criteria list`, `item_get`, and the dashboard's review page. The operator's tick from the dashboard needs none.
-- [ ] `work-management.md`, its template copy, and the prompt of every story agent say that a tick carries that evidence, and that the agent records it again at the branch head after the close-out, before it moves the story.
-- [ ] The move to `review` refuses a story with a ticked criterion whose evidence names a commit that is not the branch head or an ancestor of it, or names a file the branch no longer changes, saying which criterion to check again.
-- [ ] Tests cover the success path and its failure paths: a tick with evidence is kept and listed; a tick without evidence is refused; evidence naming a commit not on the branch, and a file the branch no longer changes, each refuse the move to review; the operator's tick needs none.
-- [ ] `design/system/flai-cli.md` describes the evidence, where it is kept, and the move's new refusal.
+- [x] `criteria_tick` and `flai criteria tick` take, for an agent, evidence for each criterion they tick: the commit, the changed files that meet it, and the test or check that shows it. A tick without evidence is refused, saying what to give. The evidence is kept with the story and shown by `flai criteria list`, `item_get`, and the dashboard's review page. The operator's tick from the dashboard needs none.
+- [x] `work-management.md`, its template copy, and the prompt of every story agent say that a tick carries that evidence, and that the agent records it again at the branch head after the close-out, before it moves the story.
+- [x] The move to `review` refuses a story with a ticked criterion whose evidence names a commit that is not the branch head or an ancestor of it, or names a file the branch no longer changes, saying which criterion to check again.
+- [x] Tests cover the success path and its failure paths: a tick with evidence is kept and listed; a tick without evidence is refused; evidence naming a commit not on the branch, and a file the branch no longer changes, each refuse the move to review; the operator's tick needs none.
+- [x] `design/system/flai-cli.md` describes the evidence, where it is kept, and the move's new refusal.
 
 ## Tasks
 - T-4527 An ADR records the evidence a tick carries, where it is kept, and the move's refusal of evidence that no longer holds, refining ADR-0379

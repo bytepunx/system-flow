@@ -2,14 +2,14 @@
 id: D-0612
 title: A host API method the dashboard calls touches writes_methods.go to register it, guardreads_test.go to list it as a read or a write, and flaiover's agent.ts REQUIRED_METHODS, which hostapi's contract_test.go checks against flai's table
 kind: decision
-sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002, S-0954, T-4037, T-4061, S-0986, T-4201, S-0985, T-4216, S-0983, T-4212, S-1019, T-4328, T-4329, S-1031, T-4383]
+sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002, S-0954, T-4037, T-4061, S-0986, T-4201, S-0985, T-4216, S-0983, T-4212, S-1019, T-4328, T-4329, S-1031, T-4383, S-1039, S-1040, S-1041, S-1042, S-1043, S-1044, S-1045, I-0551]
 topics: [flai, flaiover, dashboard, planning]
-paths: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/writes_actions.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flai/internal/hostapi/writes_test.go, design/system/flai-cli.md, flai/internal/serve/assistanthost.go, flai/internal/hostapi/writes_host.go, docs/operators/settings.md, flai/internal/hostapi/upgrade.go, flai/internal/serve/upgradehost.go]
+paths: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/writes_actions.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flai/internal/hostapi/writes_test.go, design/system/flai-cli.md, flai/internal/serve/assistanthost.go, flai/internal/hostapi/writes_host.go, docs/operators/settings.md, flai/internal/hostapi/upgrade.go, flai/internal/serve/upgradehost.go, flai/internal/hostapi/action_spec.go, flai/internal/actions/action.go]
 date: 2026-11-13
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0785, S-0946, S-0948, S-0954, S-0958, S-0983, S-0984, S-0985, S-1019, S-1021, S-1031, S-1032, S-1039, S-1040, S-1041, S-1043, S-1045, S-1046, T-3354, T-4037, T-4057, T-4185, T-4212, T-4213, T-4216, T-4328, T-4338, TH-1468, TH-1591]
+cited: [S-0785, S-0946, S-0948, S-0954, S-0958, S-0983, S-0984, S-0985, S-1019, S-1021, S-1031, S-1032, S-1039, S-1040, S-1041, S-1043, S-1044, S-1045, S-1046, T-3354, T-4037, T-4057, T-4185, T-4212, T-4213, T-4216, T-4328, T-4338, TH-1468, TH-1591]
 ---
 
 # D-0612 A host API method the dashboard calls touches writes_methods.go to register it, guardreads_test.go to list it as a read or a write, and flaiover's agent.ts REQUIRED_METHODS, which hostapi's contract_test.go checks against flai's table
@@ -101,3 +101,17 @@ S-1031 met it again when it added the host read `run.status` (T-4383, [ADR-0402]
 > T-4383 went outside its touches in two files: writes_test.go, since TestEveryWriteIsCovered needs run.status, and flaiover/src/lib/server/agent.ts, since REQUIRED_METHODS lists run.status.
 
 So a new host read names `flai/internal/hostapi/writes_test.go` and `flaiover/src/lib/server/agent.ts` in its task's touches from the start, as this entry says above.
+
+Six of E-0043's stories (S-1039 to S-1045) each added a host write, and two things changed.
+
+First, a write's spec table is registered in `writeTables` in `flai/internal/hostapi/action_spec.go`, not in `writes_methods.go`. S-1044 and S-1042 both narrowed `writes_methods.go` out of their touches for it. From `wip/archive/agents/S-1044.md`, Decisions:
+
+> T-4443 registered usageSpecs in action_spec.go's writeTables, where the tables live, not writes_methods.go as planned
+
+Second, a `METHOD_RELEASES` row names the next flai release, as `flai release --pending --dry-run` gives it, not the current one and not a guess. From `wip/archive/agents/S-1040.md`, Decisions:
+
+> METHOD_RELEASES names 1.136.3 for the two methods, the next flai release that flai release --pending --dry-run gave on 2026-12-24. S-1040 is an improvement, so its release is a patch, not the 1.137.0 the sub-agent guessed.
+
+S-1041 planned to leave `settings.notify` out of `REQUIRED_METHODS`, so that an older flai would refuse only that section. It put it back, because the contract test fails a write the dashboard does not list.
+
+Every such story appends to the end of the same lists, so each acceptance sent the next story back on a conflict (I-0551). Until that issue is closed, a story puts its table on a line of its own in `writeTables`, as S-1040 did, and settles such a conflict by keeping both stories' entries.

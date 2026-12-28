@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 2878
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 79
-      output: 407
-      cache_read: 2917262
-      cache_write: 191333
-      cost: 1.2838
+      input: 153
+      output: 17255
+      cache_read: 3056672
+      cache_write: 137103
+      cost: 1.7234
 ---
 # T-4560 An agent's edit of a story's body that ticks a criterion is refused, naming the tick that takes evidence
 

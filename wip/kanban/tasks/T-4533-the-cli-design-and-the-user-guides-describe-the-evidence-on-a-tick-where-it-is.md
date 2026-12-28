@@ -24,16 +24,16 @@ touches: [design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-referen
 after: [T-4530, T-4531, T-4532, T-4560, T-4561, T-4562]
 usage:
   source: log
-  seconds: 198
+  seconds: 200
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 52
-      output: 296
-      cache_read: 2008468
-      cache_write: 97512
-      cost: 0.8697
+      input: 103
+      output: 11690
+      cache_read: 2070803
+      cache_write: 92883
+      cost: 1.1675
 ---
 # T-4533 The CLI design and the user guides describe the evidence on a tick, where it is kept, and the move's new refusal
 
