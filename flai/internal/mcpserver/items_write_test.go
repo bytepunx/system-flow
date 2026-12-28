@@ -1143,3 +1143,33 @@ func TestItemMoveToReviewRefusesEvidenceThatNoLongerHoldsAtTheHead(t *testing.T)
 		t.Errorf("evidence that holds at the head moves: %v %s", out, failed)
 	}
 }
+
+// S-1064, ADR-0404 §3: item_edit is always an agent's, so a body that ticks a
+// criterion is refused, naming criteria_tick, and writes nothing; one that
+// keeps the ticks as they were is written.
+func TestItemEditRefusesABodyThatTicks(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	out, failed := f.call(t, "item_new", map[string]any{"type": "story", "title": "Ticked by hand", "body": "## Goal\n\nSomething.\n\n## Acceptance criteria\n- [ ] it works\n\n## Tasks\n\n## Notes\n"})
+	if failed != "" {
+		t.Fatal(failed)
+	}
+	id := out["id"].(string)
+	it, err := f.repo.Get(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, _ := os.ReadFile(it.Path)
+	ticked := "## Goal\n\nSomething.\n\n## Acceptance criteria\n- [x] it works\n\n## Tasks\n\n## Notes\n"
+	if _, failed := f.call(t, "item_edit", map[string]any{"id": id, "body": ticked}); !strings.Contains(failed, "leaves acceptance criterion 1 ticked") ||
+		!strings.Contains(failed, "a tick carries evidence") || !strings.Contains(failed, "criteria_tick") {
+		t.Errorf("a body that ticks: %q", failed)
+	}
+	if after, _ := os.ReadFile(it.Path); string(after) != string(before) {
+		t.Errorf("the refused edit wrote the story:\n%s", after)
+	}
+	kept := "## Goal\n\nSomething else.\n\n## Acceptance criteria\n- [ ] it works\n\n## Tasks\n\n## Notes\n"
+	if ed, failed := f.call(t, "item_edit", map[string]any{"id": id, "body": kept}); failed != "" || strings.Join(toStrings(ed["changed"]), ",") != "goal" {
+		t.Errorf("a body that ticks nothing: %v %s", ed, failed)
+	}
+}

@@ -110,7 +110,7 @@ type ItemEditIn struct {
 	// Agent replaces a story's agent; ClearAgent removes it.
 	Agent      *manifest.Agent `json:"agent,omitempty" jsonschema:"replaces the story's agent with exactly this harness, model, config, and roles; roles left out are removed, and so is its provider, which is refused (ADR-0369)"`
 	ClearAgent bool            `json:"clear_agent,omitempty" jsonschema:"removes the story's agent"`
-	Body       *string         `json:"body,omitempty" jsonschema:"replaces everything below the heading"`
+	Body       *string         `json:"body,omitempty" jsonschema:"replaces everything below the heading; a story's body that leaves a criterion ticked whose words were not ticked before is refused, since a tick carries evidence: tick it with criteria_tick (ADR-0404)"`
 	// Draft, CostOfDelay, and Forecast are the item's planning data (S-0199),
 	// each block stamped with this agent as who set it.
 	Draft            *bool          `json:"draft,omitempty" jsonschema:"a story's: true makes a story in the backlog a draft; false is refused, since finalizing a draft is the operator's, but to the orchestrator, which finalizes a complete draft with false alone"`
@@ -202,7 +202,10 @@ func (s *server) itemEdit(_ context.Context, _ *mcp.CallToolRequest, in ItemEdit
 	if in.Touches != nil {
 		watch = itemedit.WatchClaim(s.repo, in.ID)
 	}
-	res, err := itemedit.Apply(s.repo, s.runner, in.ID, ch, itemedit.Options{Hash: in.Hash, By: s.agent, Role: s.role, NoCommit: true, Now: s.now()})
+	res, err := itemedit.Apply(s.repo, s.runner, in.ID, ch, itemedit.Options{Hash: in.Hash, By: s.agent, Role: s.role, NoCommit: true, Now: s.now(),
+		// every MCP caller is an agent (ADR-0379 §4), whose tick carries
+		// evidence and goes through criteria_tick (ADR-0404 §3)
+		RefuseTicks: true})
 	if err != nil {
 		return nil, ItemEditOut{}, refusal(err)
 	}

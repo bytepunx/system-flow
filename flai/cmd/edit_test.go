@@ -505,3 +505,34 @@ func TestTheOrchestratorSetsCostOfDelayInputsByItsPermissions(t *testing.T) {
 		set(id)
 	}
 }
+
+// S-1064, ADR-0404 §3: an agent's flai edit --body-stdin that ticks a
+// criterion is refused as a rule, naming flai criteria tick, and writes
+// nothing; the operator's, the same body, is written.
+func TestEditRefusesAnAgentsBodyThatTicks(t *testing.T) {
+	root := editProject(t)
+	file := filepath.Join(root, "wip/kanban/stories/S-0001-a-plain-story.md")
+	show, _, _ := runIn(t, root, "edit", "S-0001", "--show", "--json")
+	var v struct{ Body string }
+	if err := json.Unmarshal([]byte(show), &v); err != nil {
+		t.Fatalf("show: %v %s", err, show)
+	}
+	body := strings.Replace(v.Body, "- [ ] it works", "- [x] it works", 1)
+	before := read(t, file)
+	t.Setenv("FLAI_STORY", "S-0001")
+	_, errOut, code := runStdin(t, root, body, "edit", "S-0001", "--body-stdin")
+	if code == 0 || !strings.Contains(errOut, "rule: S-0001: this edit of the body leaves acceptance criterion 1 ticked") ||
+		!strings.Contains(errOut, "flai criteria tick S-0001 1 --commit <rev> --file <path> --test") {
+		t.Errorf("an agent's tick: %d %s", code, errOut)
+	}
+	if after := read(t, file); after != before {
+		t.Errorf("the refused edit wrote the story:\n%s", after)
+	}
+	t.Setenv("FLAI_STORY", "")
+	if out, errOut, code := runStdin(t, root, body, "edit", "S-0001", "--body-stdin"); code != 0 || !strings.Contains(out, "changed criteria") {
+		t.Fatalf("the operator's tick: %d %s %s", code, out, errOut)
+	}
+	if !strings.Contains(read(t, file), "- [x] it works") {
+		t.Error("the operator's tick was not written")
+	}
+}

@@ -105,6 +105,17 @@ type Options struct {
 	// Role is the editor's FLAI_ROLE. With By it says whether the planner
 	// edits, whose folder touch on a story needs its note (ADR-0188).
 	Role string
+
+	// RefuseTicks refuses a change of a story's body that leaves an
+	// acceptance criterion ticked whose words were not ticked before it: a
+	// box ticked by hand, or a ticked criterion reworded (ADR-0404 §3). A
+	// tick carries evidence, which an agent gives through criteria_tick or
+	// flai criteria tick. An agent's edit sets it: item_edit always, flai
+	// edit when an agent runs it. The operator's edit, and the tick of
+	// criteria_tick and flai criteria tick, which give Evidence with it,
+	// never do. Unticking, and moving or editing around a ticked criterion
+	// whose words stay, are not refused.
+	RefuseTicks bool
 }
 
 // View is an item as an editor loads it.
@@ -342,6 +353,46 @@ func bodyChanges(before, after string) []string {
 		out = append(out, "body")
 	}
 	return out
+}
+
+// newTicks is the numbers, in after, of the acceptance criteria after leaves
+// ticked whose words before did not leave ticked (ADR-0404 §3): a box ticked
+// by hand, or a ticked criterion reworded. Words ticked twice before cover
+// two ticks after, so that moving ticked criteria about ticks nothing.
+func newTicks(before, after string) []int {
+	was := map[string]int{}
+	for _, b := range workitem.Boxes(before) {
+		if b.Ticked {
+			was[b.Text]++
+		}
+	}
+	var out []int
+	for _, b := range workitem.Boxes(after) {
+		switch {
+		case !b.Ticked:
+		case was[b.Text] > 0:
+			was[b.Text]--
+		default:
+			out = append(out, b.N)
+		}
+	}
+	return out
+}
+
+// tickRefusal refuses an agent's edit of story id's body that ticks the
+// criteria numbered ticked, by their numbers in the body the edit gave.
+func tickRefusal(id string, ticked []int) error {
+	ns := make([]string, len(ticked))
+	for i, n := range ticked {
+		ns[i] = strconv.Itoa(n)
+	}
+	what := "acceptance criterion " + ns[0]
+	if len(ns) > 1 {
+		what = "acceptance criteria " + strings.Join(ns[:len(ns)-1], ", ") + " and " + ns[len(ns)-1]
+	}
+	return invalid("%s: this edit of the body leaves %s ticked, whose words were not ticked before it, and a tick carries evidence (ADR-0404): "+
+		"leave each unticked in the body, then tick it with criteria_tick and its evidence, or with flai criteria tick %s %s --commit <rev> --file <path> --test \"<what>\"; nothing was changed",
+		id, what, id, strings.Join(ns, " "))
 }
 
 // file is one file an edit touches, with what it held before and, for a work
@@ -610,6 +661,11 @@ func Apply(repo *workitem.Repo, r execx.Runner, id string, ch Change, opt Option
 		}
 		if heading.MatchString(nb) && strings.HasPrefix(strings.TrimSpace(nb), "# ") {
 			return nil, invalid("the body starts with a heading of its own; the item's heading is its ID and title, and flai writes it")
+		}
+		if opt.RefuseTicks && workitem.Carries(it.Type, "evidence") {
+			if ticked := newTicks(body, nb); len(ticked) > 0 {
+				return nil, tickRefusal(it.ID, ticked)
+			}
 		}
 		if nb != strings.TrimSpace(body) {
 			changed = append(changed, bodyChanges(body, nb)...)

@@ -14,6 +14,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/guard"
 	"github.com/bytepunx/system-flow/flai/internal/itemedit"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -70,7 +71,10 @@ removes the block. --clear-cost-of-delay and --clear-forecast remove a
 block. A block that changes records who changed it (--by) and when.
 
 --body-stdin reads what lies below the heading; the heading is the ID and the
-title, and flai writes it. With --hash, the hash flai edit --show printed, a
+title, and flai writes it. An agent's body that leaves a story's criterion
+ticked whose words were not ticked before is refused, since a tick carries
+evidence: an agent ticks with flai criteria tick (ADR-0404). The operator's
+is not. With --hash, the hash flai edit --show printed, a
 change someone made meanwhile is a conflict (exit 3) and nothing is written.
 flai check runs with the change in place, scoped to the item's story as flai
 check --story scopes it (ADR-0197): if it reports a finding the change
@@ -232,7 +236,9 @@ the item changed.`,
 			if ch.Touches != nil {
 				watch = itemedit.WatchClaim(repo, args[0])
 			}
-			res, err := itemedit.Apply(repo, a.runner, args[0], ch, itemedit.Options{Hash: hash, By: by, Role: os.Getenv("FLAI_ROLE"), Message: message, Trailers: trailers, NoCommit: !autocommit, Now: a.now()})
+			res, err := itemedit.Apply(repo, a.runner, args[0], ch, itemedit.Options{Hash: hash, By: by, Role: os.Getenv("FLAI_ROLE"), Message: message, Trailers: trailers, NoCommit: !autocommit, Now: a.now(),
+				// an agent ticks with evidence, through flai criteria tick (ADR-0404 §3)
+				RefuseTicks: mover() != workflow.MoverOperator})
 			if c, ok := docedit.IsConflict(err); ok {
 				if a.jsonOut {
 					_ = a.printJSON(map[string]any{"conflict": c})
