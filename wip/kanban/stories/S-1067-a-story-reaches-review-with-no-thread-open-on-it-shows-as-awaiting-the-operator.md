@@ -7,7 +7,7 @@ status: backlog
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:03:14Z
-updated: 2026-12-28T20:23:41Z
+updated: 2026-12-28T22:22:12Z
 transitions: []
 tags: [cli, dashboard, template, conventions]
 topics: [threads, acceptance, workflow, strategic-agents]
@@ -65,10 +65,10 @@ cost_of_delay:
   at: 2026-12-28T20:21:36Z
 forecast:
   duration: 3h
-  delivery: 2026-12-29T16:28:00Z
-  basis: "flai forecast's figure at size 79 (6 criteria, 73 touches), unadjusted: a widened move rule, the resolve of every kind of send-back thread at the move, the awaiting block and where flai and the dashboard show it, an ADR, conventions, and the guides."
-  by: planner-S-1067
-  at: 2026-12-28T20:21:36Z
+  delivery: 2026-12-29T17:45:00Z
+  basis: "Its own forecast of 3h; 25th in the pull order with an in-progress limit of 4, behind S-1014, S-1064, S-1065, S-1066, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055 and S-1063."
+  by: flai
+  at: 2026-12-28T22:22:12Z
 finalized:
   by: orchestrator
   at: 2026-12-28T20:22:56Z
