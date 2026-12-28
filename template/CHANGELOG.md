@@ -11,6 +11,7 @@
 
 - S-1062 A thread whose question is answered and carried out is resolved: its agent resolves it, flai nudges it to, and flai resolves it at the move to review (patch).
 - S-1062 `design/conventions/work-management.md` and `strategic-agents.md`: an agent resolves each thread it opened with `thread_resolve` and a reason naming the answer and what it did, once the answer is carried out, before its next `task_done` or the story's move to `review`; the orchestrator resolves a thread it opened once a reply leaves nothing for it to do.
+- S-1061 `design/conventions/strategic-agents.md`: when the orchestrator leaves a story in review for a criterion not met, or another finding, it words the thread to name what the story's agent is to change, since the operator's reply on it sends the story back to that agent. Once the story is back in review, it checks the finding again at the new head and resolves the thread with a reason once the finding is gone.
 
 ## 1.1.92 - 2026-12-24
 
