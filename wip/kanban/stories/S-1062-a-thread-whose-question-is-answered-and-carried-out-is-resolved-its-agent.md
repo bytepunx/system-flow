@@ -7,7 +7,7 @@ status: backlog
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:08Z
-updated: 2026-12-28T18:55:29Z
+updated: 2026-12-28T19:41:10Z
 transitions: []
 tags: [cli, conventions]
 topics: [threads, acceptance, workflow, strategic-agents]
@@ -35,10 +35,10 @@ usage:
 draft: true
 forecast:
   duration: 1h15m
-  delivery: 2026-12-29T10:46:00Z
-  basis: "Its own forecast of 1h15m; 23rd in the pull order with an in-progress limit of 4, behind S-1014, S-1056, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055 and S-1061."
+  delivery: 2026-12-29T11:18:00Z
+  basis: "Its own forecast of 1h15m; 23rd in the pull order with an in-progress limit of 4, behind S-1014, S-1046, S-1057, S-1061, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054 and S-1055."
   by: flai
-  at: 2026-12-28T18:55:29Z
+  at: 2026-12-28T19:41:10Z
 ---
 # S-1062 A thread whose question is answered and carried out is resolved: its agent resolves it, flai nudges it to, and flai resolves it at the move to review
 

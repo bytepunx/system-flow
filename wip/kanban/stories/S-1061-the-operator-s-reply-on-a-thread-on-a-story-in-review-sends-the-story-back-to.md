@@ -3,15 +3,18 @@ id: S-1061
 type: story
 nature: improvement
 title: The operator's reply on a thread on a story in review sends the story back to in-progress and starts its agent on the thread
-status: backlog
+status: ready
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:01:52Z
-updated: 2026-12-28T18:55:29Z
-transitions: []
+updated: 2026-12-28T19:41:10Z
+transitions:
+  - to: ready
+    at: 2026-12-28T19:41:04Z
+    by: orchestrator
 tags: [cli, conventions]
 topics: [threads, acceptance, workflow, strategic-agents]
-touches: [flai/internal/serve/agents_restart.go, flai/internal/threads, design/system/workflow.md, design/system/flai-cli.md, design/conventions/strategic-agents.md, template/design/conventions/strategic-agents.md, docs/operators/index.md, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/serve/thread_sendback.go, flai/internal/serve/thread_sendback_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_restart_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md]
+touches: [flai/internal/serve/agents_restart.go, flai/internal/threads, design/system/workflow.md, design/system/flai-cli.md, design/conventions/strategic-agents.md, docs/operators/index.md, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/serve/thread_sendback.go, flai/internal/serve/thread_sendback_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_restart_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, flai/internal/serve/agents_start.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, docs/users/flai.md, docs/users/flaiover.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -22,8 +25,18 @@ usage:
   seconds: 0
   models: []
   strategic:
+    - kind: planner
+      seconds: 221
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 40
+          output: 24919
+          cache_read: 2804715
+          cache_write: 203499
+          cost: 2.6875
     - kind: orchestrator
-      seconds: 42
+      seconds: 187
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -32,13 +45,29 @@ usage:
           cache_read: 317757
           cache_write: 30045
           cost: 0.1322
-draft: true
+        - model: claude-opus-5-6
+          input: 22
+          output: 147
+          cache_read: 1023753
+          cache_write: 106864
+          cost: 1.2071
+cost_of_delay:
+  inputs:
+    time_lost_per_cycle: 1h
+    by: orchestrator
+    at: 2026-12-28T19:38:39Z
+  value: 150
+  by: planner-S-1061
+  at: 2026-12-28T19:38:53Z
 forecast:
   duration: 1h
-  delivery: 2026-12-29T10:11:00Z
-  basis: "Its own forecast of 1h; 22nd in the pull order with an in-progress limit of 4, behind S-1014, S-1056, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054 and S-1055."
+  delivery: 2026-12-28T21:04:00Z
+  basis: "Its own forecast of 1h; 1st in the pull order with an in-progress limit of 4, behind S-1014, S-1046 and S-1057."
   by: flai
-  at: 2026-12-28T18:55:29Z
+  at: 2026-12-28T19:41:10Z
+finalized:
+  by: orchestrator
+  at: 2026-12-28T19:40:29Z
 ---
 # S-1061 The operator's reply on a thread on a story in review sends the story back to in-progress and starts its agent on the thread
 
@@ -61,6 +90,7 @@ When the operator replies on an open thread on a story in review or in the valid
 - T-4513 flai serve sends a story in review or validate back to in-progress on the operator's reply on a thread on it
 - T-4514 flai serve starts the story's agent once on a thread send-back, in its last session or a new one, spending no automatic restart
 - T-4515 The workflow design, the CLI design, and the operators guide say the operator's reply on a review thread sends the story back to its agent
+- T-4553 The flai and flaiover user guides say the operator's reply on a review thread sends the story back, and a resolve or a waiver does not
 
 ## Notes
 
@@ -74,14 +104,24 @@ Open for planning: whether a reply that only acknowledges, with no request, shou
 
 ### Planning
 
-Planned by planner-E-0045 on 2026-12-24, from the code as an explorer read it.
+Planned by planner-E-0045 on 2026-12-24. Revisited by planner-S-1061 on 2026-12-28 against the code on main.
 
 What the code does today:
 
 - `resume` (`flai/internal/serve/agents_restart.go`) starts a run again only when it ended `asked`. A run that moved its story to review is judged `worked` (`judgeIn`, `agents_launch.go`), so nothing wakes it.
-- `startSentBack` and its three helpers start an agent after a forge, queue, accept, or kluster send-back. They run from `look` in `agents_launch.go`.
-- `sendback.ByHand` and its text (`flai/internal/sendback/sendback.go`) are what a move back by hand writes. This story's send-back takes the same path, as flai, with the thread named.
-- `threads.Resolve` appends a "Resolved:" entry, so a resolve looks like a reply unless the helper tells them apart (criterion 3).
+- `startSentBack` and its helpers start an agent after a forge, queue, accept, or kluster send-back. `look` (`agents_launch.go`) calls them only while the `agent` host action is on.
+- `harness.SentBack` (`flai/internal/harness/harness.go`) words what the started agent is told. No field of it fits an operator's reply: `ByHand` says the story was sent back "by hand", and that flai serve resolves the thread.
+- `sentBackSaid` (`flai/internal/serve/agents_start.go`) words the same in the serve journal and the started event.
+- `threads.Resolve` appends a "Resolved:" entry, so a resolve looks like a reply unless the helper tells them apart (criterion 3). `threads.OperatorName` says which authors are the operator.
+- The transitions back from `review` and `validate` carry the rule `not-blocked` (`design/workflows/board.md`), so a blocked story's send-back is refused, as criterion 5 expects.
+
+For the story's agent, where the tasks leave room:
+
+- T-4513's pass runs before the `cfg.Enabled` branch of `look`, beside `resolveAcceptSentBack`. Criterion 1 sends the story back whether or not the `agent` host action is on. Only the agent's start (T-4514) waits for the action.
+- T-4513 tries a refused send-back again at each look, and writes the refusal on the thread once per reply. The story then goes back once its block is lifted.
+- T-4514 finds the thread from the move's reason, so `sendback.go` holds the reader of that reason beside its builder. The replied-to thread need not have the `Acceptance sent back:` title that `startAcceptSentBack` looks for.
+- The agent is told to reply on the thread with the change and the commit, and that flai serve does not resolve it.
+- The reason quotes one line of the reply. `sendBackCause` (`flai/internal/metrics/rework.go`) looks for words such as `required check` anywhere in a reason, so a quote that holds them is counted under that cause. Otherwise the send-back counts as `hand`, which ADR-0396 §4 gives an operator's move. A cause of its own would need an ADR, and is left out.
 
 Touches, where each came from:
 
@@ -89,15 +129,22 @@ Touches, where each came from:
 |-------|--------|
 | `flai/internal/serve/agents_restart.go`, `design/system/workflow.md`, `design/system/flai-cli.md`, `design/conventions/strategic-agents.md`, `docs/operators/index.md` | Declared. |
 | `flai/internal/threads` | Declared, a folder. Kept because the story declared it. Its tasks name `threads.go` and `threads_test.go`, which replace it in the story's claim (ADR-0096). |
-| `template/design/conventions/strategic-agents.md` | Declared. No such path exists: the template's copy is `template/root/design/conventions/strategic-agents.md`, added below. Kept since the story declared it. The plan thread proposes dropping it. |
 | `flai/internal/threads/threads.go`, `threads_test.go` | Layout. They hold the helper that finds the operator's reply since the story entered its state, telling a resolve apart. |
-| `flai/internal/serve/thread_sendback.go`, `thread_sendback_test.go` | Layout, new. The pass that sends the story back, beside the other send-back passes. |
-| `flai/internal/serve/agents_launch.go` | Layout. `look` calls the new pass before `startSentBack`. |
+| `flai/internal/serve/thread_sendback.go`, `thread_sendback_test.go` | Layout, new. The pass that sends the story back. |
+| `flai/internal/serve/agents_launch.go` | Layout. `look` calls the new pass. |
 | `flai/internal/serve/agents_restart_test.go` | Layout. The agent's start is tested here. |
+| `flai/internal/serve/agents_start.go`, `flai/internal/harness/harness.go`, `harness_test.go` | Co-change, added on 2026-12-28. S-0823's send back by hand changed them for the same purpose: what the agent, the journal, and the event are told. T-4514 changes them. |
 | `flai/internal/sendback/sendback.go`, `sendback_test.go` | Layout. The send-back's reason names the thread and quotes the reply. |
 | `template/root/design/conventions/strategic-agents.md`, `template/CHANGELOG.md` | Co-change. Each convention change lands in the template in the same story, with a changelog line. |
+| `docs/users/flai.md`, `docs/users/flaiover.md` | Co-change, added on 2026-12-28. Both describe the send back by hand. T-4553 changes them. |
 
-Not taken: `flai/internal/serve/agents_activity.go`. S-1063 widens `answered` there for every owner, and this story needs only the review case.
+Dropped on 2026-12-28: the declared `template/design/conventions/strategic-agents.md`, which does not exist. The answer on TH-1636 (proposal 3) confirmed it.
+
+Not taken:
+
+- `flai/internal/serve/agents_activity.go`. S-1063 widens `answered` there for every owner, and this story needs only the review case.
+- `design/workflows/roles/orchestrator.md`. It tells the orchestrator to follow the convention's section, which T-4512 changes.
+- The other paths `flai touches suggest` lists, such as `docs/users/flai-reference.md` and `design/adrs/README.md`. The story adds no command or setting, and the plan expects no ADR.
 
 No folder touch beyond the declared one. Write the convention change as a bullet of its own under § Accepting a story, since S-1062 and S-1067 also change `strategic-agents.md`.
 
@@ -105,5 +152,5 @@ No folder touch beyond the declared one. Write the convention change as a bullet
 
 Figures:
 
-- Forecast 1h, raised from `flai forecast`'s 26m at size 13 (6 criteria, 7 touches). The plan names 17 touches. The work is a serve pass, a send-back, an agent start, a convention, and six failure paths to test. S-1039, a comparable host method with a thread action, took about 1h.
-- Cost of delay: none yet. Neither this story nor E-0045 has inputs, so `flai cod` refuses. The input is asked for on TH-1627, on the epic.
+- Forecast 1h, kept. `flai forecast` now says 55m at size 27 (6 criteria, 21 touches), close to the plan's figure. The remaining 5m is for the failure paths to test. Delivery is flai's date for 55m, plus those 5m.
+- Cost of delay: 150 USD a week, as `flai cod` works it out from the 1h of time lost per cycle set on TH-1657, at `planning.hour_rate` 150. It stands unadjusted. With an input of its own, the story takes no share of the value of E-0045, whose input still waits on TH-1627.
