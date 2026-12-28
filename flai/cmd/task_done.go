@@ -69,7 +69,15 @@ fails stops the run; the steps after it are not done.
 8. Inbox: the agent's inbox, as the MCP tool inbox answers it, but listing
    only the threads on the story and its tasks; the threads on other items
    are counted, and the MCP tool inbox or flai thread list lists them
-   (ADR-0179).
+   (ADR-0179). It lists too, as answered, each thread the story's agent
+   opened on the story or its tasks that is answered: its newest entry,
+   past flai's own notices, is a plain entry by someone other than the
+   opener, or a confirmation of a recommendation by the operator or by flai
+   serve's timeout, and the agent has written nothing since. Each comes with
+   the line to resolve it, printed as "inbox: TH-nnnn is answered (...)":
+   once the answer is carried out, resolve it with flai thread resolve and a
+   reason naming the answer and what was done; the story's move to review
+   resolves those left (ADR-0403). The 40,000-byte fit never cuts them.
 
 The agent is FLAI_AGENT and the session FLAI_SESSION.
 

@@ -1,6 +1,6 @@
 ---
 title: flai command reference
-updated: 2026-12-25
+updated: 2026-12-28
 status: active
 ---
 
@@ -3917,6 +3917,8 @@ An item also moves back one column: ready to backlog, in-progress to ready, revi
 
 A story's move along the transition with the send-back effect, review to in-progress on the baseline, by anyone but flai and the story's own agent opens the send back's thread by flai with the reason, or writes on the one still open (I-0397). flai serve starts the story's agent on it and resolves it once the story is back in review. --json returns its ID as sent\_back\_thread.
 
+A story's move from in-progress to review, from a state of the active kind to one of the waiting kind, resolves every answered thread its agent opened on it or its tasks, all or none, with the reason "&lt;answered by ...&gt; and carried out; resolved at S-nnnn's move to review" (ADR-0403). A thread is answered when its newest entry, past flai's own notices, is a plain entry by someone other than the opener, or a confirmation of a recommendation by the operator or by flai serve's timeout. Threads its agent did not open, a planner's or the operator's, threads with a recommendation pending, and threads whose newest entry is the agent's own are left open. A resolve that fails refuses the move and writes back the threads resolved before it; a save that fails after them undoes the resolves. --json returns them as resolved\_threads, and the text output adds "resolved TH-..., answered threads its agent opened on it".
+
 The project's workflow says what a move is (ADR-0301): a story's move along the transition with the accept effect is its acceptance, a move to a state of the cancelled kind is a cancellation, and the transition's by says who may make it. A move its by does not let the mover make is refused, naming the transition, who may make it, and the command that does. The mover is a role when FLAI\_ROLE is set, a story's agent when FLAI\_STORY is set or flai serve started the session, and the operator otherwise.
 
 Cancelling an epic cancels every open story under it and their open tasks; cancelling a story cancels its open tasks (ADR-0028). Each thread open or answered on the item, on what is cancelled with it, or on a task of theirs is resolved, its last entry naming the cancellation (ADR-0365). The items are listed first, with --dry-run the threads too, a terminal is asked unless --yes is given, and --dry-run changes nothing. --json returns the threads as resolved\_threads. Branches, worktrees, and narratives are left as they are.
@@ -6215,7 +6217,15 @@ Close a task in one call (ADR-0107). flai finds the task's story and works in th
 8. Inbox: the agent's inbox, as the MCP tool inbox answers it, but listing
    only the threads on the story and its tasks; the threads on other items
    are counted, and the MCP tool inbox or flai thread list lists them
-   (ADR-0179).
+   (ADR-0179). It lists too, as answered, each thread the story's agent
+   opened on the story or its tasks that is answered: its newest entry,
+   past flai's own notices, is a plain entry by someone other than the
+   opener, or a confirmation of a recommendation by the operator or by flai
+   serve's timeout, and the agent has written nothing since. Each comes with
+   the line to resolve it, printed as "inbox: TH-nnnn is answered (...)":
+   once the answer is carried out, resolve it with flai thread resolve and a
+   reason naming the answer and what was done; the story's move to review
+   resolves those left (ADR-0403). The 40,000-byte fit never cuts them.
 ```
 
 The agent is FLAI\_AGENT and the session FLAI\_SESSION.

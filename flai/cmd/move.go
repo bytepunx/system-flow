@@ -55,6 +55,20 @@ still open (I-0397). flai serve starts the story's agent on it and resolves
 it once the story is back in review. --json returns its ID as
 sent_back_thread.
 
+A story's move from in-progress to review, from a state of the active kind
+to one of the waiting kind, resolves every answered thread its agent opened
+on it or its tasks, all or none, with the reason "<answered by ...> and
+carried out; resolved at S-nnnn's move to review" (ADR-0403). A thread is
+answered when its newest entry, past flai's own notices, is a plain entry by
+someone other than the opener, or a confirmation of a recommendation by the
+operator or by flai serve's timeout. Threads its agent did not open, a
+planner's or the operator's, threads with a recommendation pending, and
+threads whose newest entry is the agent's own are left open. A resolve that
+fails refuses the move and writes back the threads resolved before it; a
+save that fails after them undoes the resolves. --json returns them as
+resolved_threads, and the text output adds "resolved TH-..., answered
+threads its agent opened on it".
+
 The project's workflow says what a move is (ADR-0301): a story's move along
 the transition with the accept effect is its acceptance, a move to a state of
 the cancelled kind is a cancellation, and the transition's by says who may
