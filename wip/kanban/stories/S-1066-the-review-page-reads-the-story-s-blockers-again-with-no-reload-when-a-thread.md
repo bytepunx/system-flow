@@ -3,15 +3,18 @@ id: S-1066
 type: story
 nature: improvement
 title: The review page reads the story's blockers again, with no reload, when a thread on it is answered or resolved or the story changes, and resolves a blocking thread in place
-status: backlog
+status: ready
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:56Z
-updated: 2026-12-28T20:09:51Z
-transitions: []
+updated: 2026-12-28T20:14:16Z
+transitions:
+  - to: ready
+    at: 2026-12-28T20:14:11Z
+    by: orchestrator
 tags: [dashboard]
 topics: [dashboard, acceptance, threads]
-touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/events.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/lib/events.test.ts, flaiover/src/lib/changes.ts, flaiover/src/lib/changes.test.ts, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts]
+touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/events.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/lib/events.test.ts, flaiover/src/lib/changes.ts, flaiover/src/lib/changes.test.ts, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, design/components/flaiover/src/lib/components/Threads.examples.json]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -22,8 +25,18 @@ usage:
   seconds: 0
   models: []
   strategic:
+    - kind: planner
+      seconds: 315
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 48
+          output: 25903
+          cache_read: 6776337
+          cache_write: 355636
+          cost: 4.7186
     - kind: orchestrator
-      seconds: 22
+      seconds: 138
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -32,13 +45,29 @@ usage:
           cache_read: 245626
           cache_write: 32174
           cost: 0.1057
-draft: true
+        - model: claude-opus-5-6
+          input: 14
+          output: 75
+          cache_read: 512649
+          cache_write: 83377
+          cost: 0.6402
+cost_of_delay:
+  inputs:
+    time_lost_per_cycle: 10m
+    by: orchestrator
+    at: 2026-12-28T20:11:27Z
+  value: 25
+  by: system-flow
+  at: 2026-12-28T20:12:20Z
 forecast:
   duration: 45m
-  delivery: 2026-12-29T12:03:00Z
-  basis: "Its own forecast of 45m; 24th in the pull order with an in-progress limit of 4, behind S-1014, S-1061, S-1062, S-1064, S-1065, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055 and S-1063."
+  delivery: 2026-12-28T21:43:00Z
+  basis: "Its own forecast of 45m; 2nd in the pull order with an in-progress limit of 4, behind S-1014, S-1061, S-1062, S-1064 and S-1065."
   by: flai
-  at: 2026-12-28T20:09:51Z
+  at: 2026-12-28T20:14:16Z
+finalized:
+  by: orchestrator
+  at: 2026-12-28T20:14:05Z
 ---
 # S-1066 The review page reads the story's blockers again, with no reload, when a thread on it is answered or resolved or the story changes, and resolves a blocking thread in place
 
@@ -55,6 +84,7 @@ The review page always shows what blocks the story's acceptance as it is now. To
 - [ ] `design/system/flaiover-dashboard.md` and `docs/users/flaiover.md` say the review page follows threads and edits as they happen.
 
 ## Tasks
+
 - T-4538 The review page reads its item, threads, preview, lane, and queue again on a change to the story, its tasks, or its threads, debounced
 - T-4539 Each thread the preview lists as a blocker carries Reply and Resolve in place on the review page
 - T-4540 The dashboard design and its user guide say the review page follows threads and edits as they happen
@@ -67,13 +97,27 @@ Asked for by the operator on 2026-12-24 (conversation c-20261224T163455Z-f827cd,
 
 ### Planning
 
-Planned by planner-E-0045 on 2026-12-24, from the code as an explorer read it.
+Planned by planner-E-0045 on 2026-12-24. Revisited by planner-S-1066 on 2026-12-28 against the code on main.
 
 What the code does today:
 
-- `Review.svelte` listens for `merge`, `resolve`, `kluster`, and `checks`. It reads the preview (`loadPreview`) only on its own load, on lane and queue reads, and when a job ends.
-- `flaiover/src/lib/changes.ts` already sorts a changed path into kinds, `thread` and `item` among them (`kindOf`).
-- `Threads.svelte`, which the review page embeds, already follows `thread` and `item` changes, but only to reload its own list. It is where Reply and Resolve live, so criterion 2 reuses it for the blocking threads.
+- `Review.svelte` listens for `merge`, `resolve`, `kluster`, and `checks`. None of them reads the preview by itself: `loadPreview` runs on the page's load, after an approval, after an enqueue or dequeue in a project with the lane, and when a followed job ends.
+- `follow` in `flaiover/src/lib/events.ts` already debounces changes by kind (`GATHER_MS`, `GATHER_MAX_MS`), and a socket that reconnects reaches it as a change of the manifest, which affects every kind. `events.ts` may need no change.
+- The preview's `blockers` are sentences with no code. For an approval, one sentence from the merge queue names every open thread at once: `threads TH-0001, TH-0002 are not resolved on S-nnnn or its tasks: ...` (`openThreads`, `flai/internal/mergequeue/eligible.go`). `thread_open` is the queue's kind for it, and the preview does not send it.
+- An open thread blocks only an approval for the validating lane. Where the workflow has no lane, the operator's acceptance resolves the open threads itself, and the preview lists none as a blocker.
+- `GET /api/threads?on=S-nnnn` answers the story's own threads, not its tasks'. `loadThreadActions` and the page's Threads section both ask for that, so neither shows a thread on a task.
+
+For the story's agent:
+
+- T-4538: a thread file's path gives the thread's ID, not its story. Read the threads on the story and on each of its tasks, and read the rest only when a thread that is or was among them changed. That one read is what tells another story's thread apart, so the test for another story asserts that the item, preview, lane, and queue are not read.
+- T-4538: `load` clears the whole page, the message of a refused acceptance included, so the follow needs reads that replace only what they answer.
+- T-4538: `loadPreview` never clears `previewError`, and the Acceptance box shows that error in place of the preview. Criterion 4 needs both: the error beside the last preview, and the error gone after a read that passes.
+- T-4538: a preview may take up to a minute, so an older read must not replace a newer one. Add that to the failure paths tested, with a change that comes while an acceptance runs or after it ended.
+- T-4538: a story that enters review while the page is open needs its preview and issues read, as `load` does.
+- T-4538: it also reads the preview on a kluster or checks event, which no criterion names. TH-1671 approved that as inside the goal.
+- T-4539: take the thread IDs from the blocker's text, and draw Reply and Resolve only for those that are open threads on the story or its tasks. A hold on the lane may name a thread of flai's own, which draws none. Test a sentence that names two threads, and a thread on a task.
+- T-4539: once S-1061 is on main, the operator's reply on a thread of a story in review sends the story back to in-progress. Say so beside Reply, since Resolve alone is what turns Accept on.
+- T-4539: when `Threads.svelte` gains a prop, its examples file changes with it.
 
 Touches, where each came from:
 
@@ -81,14 +125,18 @@ Touches, where each came from:
 |-------|--------|
 | `flaiover/src/lib/components/Review.svelte`, `Review.svelte.test.ts`, `flaiover/src/lib/events.ts`, `design/system/flaiover-dashboard.md`, `docs/users/flaiover.md` | Declared. |
 | `flaiover/src/lib/events.test.ts` | Layout. `events.ts` may need no change, but its test goes with it if it does. |
-| `flaiover/src/lib/changes.ts`, `changes.test.ts` | Layout. Telling which story a thread change is about, when the path alone does not say. |
+| `flaiover/src/lib/changes.ts`, `changes.test.ts` | Layout. Telling which item or thread a changed path is. |
 | `flaiover/src/lib/components/Threads.svelte`, `Threads.svelte.test.ts` | Layout. Criterion 2: Reply and Resolve in place on each blocking thread. |
+| `flaiover/src/lib/review.ts`, `review.test.ts` | Co-change, 4% each, added on 2026-12-28. The page keeps its rules there, apart from the markup: which threads a blocker names, and whether a change concerns the story. |
+| `design/components/flaiover/src/lib/components/Threads.examples.json` | Design, added on 2026-12-28. A component's examples stay in step with its props (`components.examples`). |
 
-No folder touch. S-1064 also changes `Review.svelte`, to show each criterion's evidence. A trial merge judges that.
+Not taken: the other paths `flai touches suggest` lists, such as `design/system/flai-cli.md`, `docs/users/flai.md`, and `docs/operators/index.md`. The story changes no command, setting, or host method.
 
-`after`: none. Criterion 3 names S-1061's send-back only as an example of a move.
+No folder touch. S-1064, in progress, also changes `Review.svelte` and `review.ts`, to show each criterion's evidence. A trial merge judges that.
+
+`after`: none. Criterion 3 names S-1061's send-back only as an example of a move, and the page reads the item's state whoever moved it.
 
 Figures:
 
-- Forecast 45m, raised from `flai forecast`'s 22m at size 10 (5 criteria, 5 touches). The follow is debounced and has five failure paths to test, and Reply and Resolve go in place. S-1020, a page with its route, took about 1h of agent time.
-- Cost of delay: none yet. Neither this story nor E-0045 has inputs, so `flai cod` refuses. The input is asked for on TH-1627, on the epic.
+- Forecast 45m, raised from `flai forecast`'s 37m at size 18 (5 criteria, 13 touches). The three tasks run one after another, the first two on the same 2,300-line component, and the failure paths above add to the five in criterion 4. Delivery is flai's date for 37m, plus those 8m.
+- Cost of delay: 25 USD a week, as `flai cod` works it out from the 10m of time lost per cycle set on TH-1670, at `planning.hour_rate` 150. It stands unadjusted. With an input of its own, the story takes no share of the value of E-0045, whose input still waits on TH-1627.
