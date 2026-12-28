@@ -551,8 +551,8 @@ func TestTaskDoneListsTheAnsweredThreadsTheStorysAgentOpened(t *testing.T) {
 	if out["stopped"] != "" || len(list) != 1 {
 		t.Fatalf("stopped at %v: %v; the inbox lists the agent's answered thread alone: %v", out["stopped"], out["error"], field(out, "inbox.answered"))
 	}
-	want := mine.ID + " is answered (answered by alex at 2026-09-18T17:01:00Z): once you have carried the answer out, resolve it with thread_resolve " + mine.ID + " and a reason naming the answer and what you did; the move to review resolves it otherwise"
-	if a := list[0].(map[string]any); a["id"] != mine.ID || a["title"] != "Split it?" || a["on"] != "T-003" || a["line"] != want {
+	want := mine.ID + " is answered by alex at 2026-09-18T17:01:00Z: once you have carried the answer out, resolve it with thread_resolve and a reason naming the answer and what you did; the move to review resolves it otherwise"
+	if a := list[0].(map[string]any); a["id"] != mine.ID || a["on"] != "T-003" || a["line"] != want || len(a) != 3 {
 		t.Errorf("the answered thread: %v, want the line %q", a, want)
 	}
 }

@@ -1076,11 +1076,12 @@ func TestTheStorysAgentIsToldToResolveEachAnsweredThreadItOpened(t *testing.T) {
 			continue
 		}
 		confirmed := in.Answered[0]
-		want := replay.ID + " is answered (answered by alex's confirmation at 2026-09-18T09:02:00Z of the recommendation by orchestrator at 2026-09-18T09:01:00Z): once you have carried the answer out, resolve it with thread_resolve " + replay.ID + " and a reason naming the answer and what you did; the move to review resolves it otherwise"
-		if confirmed.Title != "Which way" || confirmed.On != f.story.ID || confirmed.Line != want || !strings.Contains(confirmed.Line, confirmed.Answer) {
+		describe := "answered by alex's confirmation at 2026-09-18T09:02:00Z of the recommendation by orchestrator at 2026-09-18T09:01:00Z"
+		want := replay.ID + " is " + describe + ": once you have carried the answer out, resolve it with thread_resolve and a reason naming the answer and what you did; the move to review resolves it otherwise"
+		if confirmed.On != f.story.ID || confirmed.Line != want || !strings.Contains(confirmed.Line, describe) {
 			t.Errorf("the %s inbox's replay: %+v, want the line %q", name, confirmed, want)
 		}
-		if a := in.Answered[1]; a.On != task.ID || a.Answer != "answered by alex at 2026-09-18T09:01:00Z" {
+		if a := in.Answered[1]; a.On != task.ID || !strings.HasPrefix(a.Line, plain.ID+" is answered by alex at 2026-09-18T09:01:00Z: ") {
 			t.Errorf("the %s inbox's plain answer: %+v", name, a)
 		}
 		for _, id := range []string{replay.ID, plain.ID} {

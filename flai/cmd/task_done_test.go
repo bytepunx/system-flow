@@ -523,7 +523,7 @@ func testTaskDonePrintsALineForEachAnsweredThread(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("task done: %d\n%s\n%s", code, out, errOut)
 	}
-	want := "\ninbox: " + ids[0] + " is answered (answered by alex at 2026-09-01T12:00:00Z): once you have carried the answer out, resolve it with thread_resolve " + ids[0] + " and a reason naming the answer and what you did; the move to review resolves it otherwise\n"
+	want := "\ninbox: " + ids[0] + " is answered by alex at 2026-09-01T12:00:00Z: once you have carried the answer out, resolve it with thread_resolve and a reason naming the answer and what you did; the move to review resolves it otherwise\n"
 	if !strings.Contains(out, want) || strings.Contains(out, ids[1]+" is answered") {
 		t.Errorf("the output has no line for %s alone, want %q:\n%s", ids[0], want, out)
 	}
@@ -532,10 +532,10 @@ func testTaskDonePrintsALineForEachAnsweredThread(t *testing.T) {
 // S-1062: the inbox's text prints one line for each answered thread, after
 // the threads, and none when the list is empty.
 func TestPrintTaskDoneInboxSaysToResolveEachAnsweredThread(t *testing.T) {
-	in := &inbox.Inbox{Agent: "agent-S-004", Answered: []inbox.AnsweredThread{{ID: "TH-0007", Line: "TH-0007 is answered (answered by alex at 2026-09-01T12:00:00Z): resolve it"}}}
+	in := &inbox.Inbox{Agent: "agent-S-004", Answered: []inbox.AnsweredThread{{ID: "TH-0007", Line: "TH-0007 is answered by alex at 2026-09-01T12:00:00Z: resolve it"}}}
 	var b strings.Builder
 	printTaskDoneInbox(&b, in)
-	if !strings.Contains(b.String(), "\ninbox: TH-0007 is answered (answered by alex at 2026-09-01T12:00:00Z): resolve it\ninbox: 0 ready") {
+	if !strings.Contains(b.String(), "\ninbox: TH-0007 is answered by alex at 2026-09-01T12:00:00Z: resolve it\ninbox: 0 ready") {
 		t.Errorf("output:\n%s", b.String())
 	}
 	in.Answered = nil

@@ -195,13 +195,13 @@ func Read(ctx context.Context, opt Options) (Inbox, error) {
 }
 
 // AnsweredThread is a thread the story's agent opened that is answered and
-// not resolved, with the line that tells it to resolve it (S-1062).
+// not resolved, with the line that tells it to resolve it (S-1062). Its title
+// is in the thread's entry in Threads, and the line carries which entry
+// answered it.
 type AnsweredThread struct {
-	ID     string `json:"id"`
-	Title  string `json:"title"`
-	On     string `json:"on" jsonschema:"the item the thread is anchored to, or its path when on none"`
-	Answer string `json:"answer" jsonschema:"which entry answered it, by its author and time, and the recommendation it confirms, if any"`
-	Line   string `json:"line" jsonschema:"what to do with it: resolve it once the answer is carried out"`
+	ID   string `json:"id"`
+	On   string `json:"on" jsonschema:"the item the thread is anchored to, or its path when on none"`
+	Line string `json:"line" jsonschema:"what to do with it: resolve it once the answer is carried out"`
 }
 
 // answered lists the threads that the story own's agents opened and that are
@@ -228,15 +228,16 @@ func answered(repo *workitem.Repo, agent, own string, items []*workitem.Item) ([
 		if on == "" {
 			on = th.Anchor.Path
 		}
-		out = append(out, AnsweredThread{ID: th.ID, Title: th.Title, On: on, Answer: a.Describe(), Line: resolveLine(th.ID, a.Describe())})
+		out = append(out, AnsweredThread{ID: th.ID, On: on, Line: resolveLine(th.ID, a.Describe())})
 	}
 	return out, nil
 }
 
-// resolveLine says that the thread id, answered as answer describes it, is to
-// be resolved once the answer is carried out (S-1062).
+// resolveLine says that the thread id, answered as answer describes it
+// (threads.Answer.Describe, which begins "answered by"), is to be
+// resolved once the answer is carried out (S-1062).
 func resolveLine(id, answer string) string {
-	return id + " is answered (" + answer + "): once you have carried the answer out, resolve it with thread_resolve " + id + " and a reason naming the answer and what you did; the move to review resolves it otherwise"
+	return id + " is " + answer + ": once you have carried the answer out, resolve it with thread_resolve and a reason naming the answer and what you did; the move to review resolves it otherwise"
 }
 
 // onStory is changes without the thread changes on threads of other stories
@@ -268,7 +269,7 @@ const ShortEntry = 500
 // EntriesShortened. It never writes to the slices or entries in held before:
 // a caller that keeps a copy of *in keeps the inbox whole. Answered counts in
 // the size and is never cut: it lists only the threads one agent opened on
-// one story, each in about 400 bytes (S-1062).
+// one story, each in about 300 bytes (S-1062).
 func Fit(in *Inbox, limit int, size func() int) bool {
 	if in == nil || size() <= limit {
 		return true

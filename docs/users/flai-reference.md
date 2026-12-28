@@ -6222,7 +6222,7 @@ Close a task in one call (ADR-0107). flai finds the task's story and works in th
    past flai's own notices, is a plain entry by someone other than the
    opener, or a confirmation of a recommendation by the operator or by flai
    serve's timeout, and the agent has written nothing since. Each comes with
-   the line to resolve it, printed as "inbox: TH-nnnn is answered (...)":
+   the line to resolve it, printed as "inbox: TH-nnnn is answered by ...":
    once the answer is carried out, resolve it with flai thread resolve and a
    reason naming the answer and what was done; the story's move to review
    resolves those left (ADR-0403). The 40,000-byte fit never cuts them.

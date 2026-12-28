@@ -280,7 +280,7 @@ func TestInboxListsTheAnsweredThreadsTheStorysAgentOpened(t *testing.T) {
 		t.Fatalf("the story's agent is told of its answered thread: %v", out["answered"])
 	}
 	a := list[0].(map[string]any)
-	if a["id"] != th.ID || a["on"] != f.story.ID || a["answer"] != "answered by alex at 2026-09-18T17:01:00Z" || !strings.Contains(a["line"].(string), "resolve it with thread_resolve "+th.ID) {
+	if a["id"] != th.ID || a["on"] != f.story.ID || !strings.HasPrefix(a["line"].(string), th.ID+" is answered by alex at 2026-09-18T17:01:00Z: ") || !strings.Contains(a["line"].(string), "resolve it with thread_resolve") {
 		t.Errorf("the answered thread: %v", a)
 	}
 

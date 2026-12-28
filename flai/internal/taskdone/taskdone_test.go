@@ -1463,7 +1463,7 @@ func TestRunListsTheAnsweredThreadsTheStorysAgentOpened(t *testing.T) {
 	if res.Stopped != "" || in == nil || len(in.Answered) != 1 {
 		t.Fatalf("stopped at %q: %s; the inbox lists the answered thread alone: %+v", res.Stopped, res.Error, in)
 	}
-	if a := in.Answered[0]; a.ID != answered || a.On != "T-003" || !strings.HasPrefix(a.Line, answered+" is answered (answered by alex at ") || !strings.Contains(a.Line, "resolve it with thread_resolve "+answered) {
+	if a := in.Answered[0]; a.ID != answered || a.On != "T-003" || !strings.HasPrefix(a.Line, answered+" is answered by alex at ") || !strings.Contains(a.Line, "resolve it with thread_resolve and a reason") {
 		t.Errorf("the answered thread: %+v", a)
 	}
 }
