@@ -22,3 +22,5 @@ Story: S-1056.
 The operator waived S-1056's criteria 2 and 3 at 2026-12-28T18:57Z, and the waivers are in the story's front matter (`waivers:`). S-1056's agent read the story with the MCP `item_get` and with `flai criteria list --json`. Neither shows `waivers`, so it judged that no waiver was recorded, and it would have asked a fourth time had the move to review not gone through. Only the change kind `edited` with `to: waivers` in the inbox hinted at it.
 
 ## Remediation
+
+Return a story's `waivers` (each criterion, reason, by, and at) from the MCP `item_get` and `flai item show --json`. In `flai criteria list` and its `--json`, mark each waived criterion with its waiver. Have the story prompt say that a waived criterion needs no tick from its agent.

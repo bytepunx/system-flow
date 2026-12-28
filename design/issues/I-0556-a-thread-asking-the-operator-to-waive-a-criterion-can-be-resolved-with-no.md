@@ -26,3 +26,5 @@ Story: S-1056.
 A correction to the first instance's sequel: on TH-1648 the operator did waive criteria 2 and 3 (at 2026-12-28T18:57Z, in S-1056's `waivers:`) and then resolved the thread. S-1056's agent could not see the waivers, because item_get and flai criteria list do not show them (I-0565). On TH-1646 no waiver was recorded. The gap stands: resolving a thread that asks for a waiver neither waives nor says whether a waiver was made.
 
 ## Remediation
+
+When the operator resolves a thread that asks for a waiver, flai says whether the story's criteria were waived. If the asking agent named criteria on the thread and none of them is waived, flai asks the operator to waive them or answer otherwise, rather than resolving it silently. A cheaper first step: the thread's resolve offers **Waive criteria n, m** as an action, and the story's agent reads waivers from `item_get` once I-0565 is fixed.

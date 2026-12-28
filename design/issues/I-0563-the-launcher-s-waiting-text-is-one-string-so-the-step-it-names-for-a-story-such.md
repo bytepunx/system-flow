@@ -22,3 +22,5 @@ Story: S-1056.
 S-1056's criterion 3 asked that `tried` in `flai/internal/serve/agents_launch.go` (B46) carry `agent.restart`. `tried` is not a refusal. It is the launcher's reason a ready story was not started, joined with the others into `AgentState.Waiting`, one string the story page splits on "; ". No action can travel with it, so S-1056 changed its words to name Retry on the story's page, and the operator waived the part. A failed held start's error (`heldOrphan`) has the same limit: the run records only words.
 
 ## Remediation
+
+Keep the launcher's waiting reasons per story, each with the actions it names, in `AgentState` (`flai/internal/serve/agents_state.go`), beside the joined `Waiting` string old readers use. Have `agents.status` serve them, and have the story page draw a story's reason through Refusal or Actions. Then `tried` (B46) carries `actions.RestartAgent(story)`. Do the same for a failed run's recorded error, so that `heldOrphan`'s carries it too.
