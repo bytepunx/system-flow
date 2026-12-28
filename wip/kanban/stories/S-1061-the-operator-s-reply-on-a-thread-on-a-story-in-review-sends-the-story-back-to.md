@@ -3,15 +3,21 @@ id: S-1061
 type: story
 nature: improvement
 title: The operator's reply on a thread on a story in review sends the story back to in-progress and starts its agent on the thread
-status: ready
+status: review
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:01:52Z
-updated: 2026-12-28T19:41:10Z
+updated: 2026-12-28T21:46:11Z
 transitions:
   - to: ready
     at: 2026-12-28T19:41:04Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-28T19:41:12Z
+    by: agent-S-1061
+  - to: review
+    at: 2026-12-28T21:46:11Z
+    by: system-flow
 tags: [cli, conventions]
 topics: [threads, acceptance, workflow, strategic-agents]
 touches: [flai/internal/serve/agents_restart.go, flai/internal/threads, design/system/workflow.md, design/system/flai-cli.md, design/conventions/strategic-agents.md, docs/operators/index.md, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/serve/thread_sendback.go, flai/internal/serve/thread_sendback_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_restart_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, flai/internal/serve/agents_start.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, docs/users/flai.md, docs/users/flaiover.md]
@@ -21,9 +27,26 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 7514
+  priced_by: harness
+  turns:
+    - day: 2026-12-28
+      ceremony: 5
+      work: 81
+  subagents:
+    - type: general-purpose
+      runs: 6
+      calls: 161
+      cost: 9.3186
+      last: 2026-12-28T21:15:20Z
+  models:
+    - model: claude-opus-5-5
+      input: 2347
+      output: 169580
+      cache_read: 30686912
+      cache_write: 1857103
+      cost: 20.1624
   strategic:
     - kind: planner
       seconds: 221
@@ -36,7 +59,7 @@ usage:
           cache_write: 203499
           cost: 2.6875
     - kind: orchestrator
-      seconds: 187
+      seconds: 403
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -46,11 +69,17 @@ usage:
           cache_write: 30045
           cost: 0.1322
         - model: claude-opus-5-6
-          input: 22
-          output: 147
-          cache_read: 1023753
-          cache_write: 106864
-          cost: 1.2071
+          input: 42
+          output: 313
+          cache_read: 2037561
+          cache_write: 273591
+          cost: 2.4999
+        - model: claude-sonnet-5-6
+          input: 20
+          output: 114
+          cache_read: 856022
+          cache_write: 143956
+          cost: 0.5134
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 1h
@@ -77,12 +106,12 @@ When the operator replies on an open thread on a story in review or in the valid
 
 ## Acceptance criteria
 
-- [ ] The operator's reply on an open thread on a story in `review` or `validate`, or on one of its tasks, moves the story to `in-progress` with a send-back whose reason names the thread and quotes the reply's first line.
-- [ ] flai serve then starts the story's agent once for that send-back, in its last run's session, told the thread, as `startSentBack` (`flai/internal/serve/agents_restart.go`) does for a failing required check (ADR-0167), or in a new session told to take the story up when its last run has none. It spends no automatic restart.
-- [ ] Resolving the thread with no reply, waiving a criterion (`flai criteria waive`), and accepting the story send nothing back. A reply on a thread on a story in another state moves nothing.
-- [ ] The agent started on the thread works what it asks, replies on the thread with what it changed and the commit, and moves the story to review again. `design/conventions/strategic-agents.md` (and its template copy) has the orchestrator resolve its finding's thread once the finding is gone at the new head, and words a "not met" thread so that it names what the agent is to do.
-- [ ] Tests cover the success path and its failure paths: a reply on a story in review sends it back and starts its agent; a reply on a story in validate does the same; a resolve alone, a waiver, and a reply on a story in progress send nothing back; a story whose send-back is refused, such as a blocked story, leaves the thread open and says why on it; an agent whose last run has no session gets a new one; the agent host action being off starts nothing and logs it.
-- [ ] `design/system/workflow.md`, `design/system/flai-cli.md`, and the operators guide (`docs/operators/index.md`) say that the operator's reply on a review thread sends the story back to its agent.
+- [x] The operator's reply on an open thread on a story in `review` or `validate`, or on one of its tasks, moves the story to `in-progress` with a send-back whose reason names the thread and quotes the reply's first line.
+- [x] flai serve then starts the story's agent once for that send-back, in its last run's session, told the thread, as `startSentBack` (`flai/internal/serve/agents_restart.go`) does for a failing required check (ADR-0167), or in a new session told to take the story up when its last run has none. It spends no automatic restart.
+- [x] Resolving the thread with no reply, waiving a criterion (`flai criteria waive`), and accepting the story send nothing back. A reply on a thread on a story in another state moves nothing.
+- [x] The agent started on the thread works what it asks, replies on the thread with what it changed and the commit, and moves the story to review again. `design/conventions/strategic-agents.md` (and its template copy) has the orchestrator resolve its finding's thread once the finding is gone at the new head, and words a "not met" thread so that it names what the agent is to do.
+- [x] Tests cover the success path and its failure paths: a reply on a story in review sends it back and starts its agent; a reply on a story in validate does the same; a resolve alone, a waiver, and a reply on a story in progress send nothing back; a story whose send-back is refused, such as a blocked story, leaves the thread open and says why on it; an agent whose last run has no session gets a new one; the agent host action being off starts nothing and logs it.
+- [x] `design/system/workflow.md`, `design/system/flai-cli.md`, and the operators guide (`docs/operators/index.md`) say that the operator's reply on a review thread sends the story back to its agent.
 
 ## Tasks
 - T-4511 The threads package finds the operator's reply on a thread since a story entered its state, apart from a resolve

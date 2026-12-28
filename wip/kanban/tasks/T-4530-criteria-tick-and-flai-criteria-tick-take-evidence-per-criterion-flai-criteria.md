@@ -3,16 +3,37 @@ id: T-4530
 type: task
 nature: improvement
 title: criteria_tick and flai criteria tick take evidence per criterion, flai criteria list shows it, and the dashboard's tick needs none
-status: backlog
+status: done
 parent: S-1064
 owner: alex
 created: 2026-12-24T17:21:31Z
-updated: 2026-12-24T17:21:31Z
-transitions: []
+updated: 2026-12-28T21:14:19Z
+transitions:
+  - to: ready
+    at: 2026-12-28T20:31:35Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-28T20:31:35Z
+    by: system-flow
+  - to: done
+    at: 2026-12-28T21:14:19Z
+    by: agent-S-1064
 stream: S-1064
 tags: [cli]
-touches: [flai/internal/mcpserver/criteria.go, flai/internal/mcpserver/criteria_test.go, flai/cmd/criteria.go, flai/cmd/criteria_test.go, flai/internal/hostapi/writes_items.go]
+touches: [flai/internal/mcpserver/criteria.go, flai/internal/mcpserver/criteria_test.go, flai/cmd/criteria.go, flai/cmd/criteria_test.go, flai/internal/hostapi/writes_test.go, flai/internal/itemedit/criteria.go, flai/internal/itemedit/criteria_test.go, flai/internal/itemedit/itemedit.go, docs/users/flai-reference.md, docs/operators/settings.md]
 after: [T-4528]
+usage:
+  source: log
+  seconds: 2564
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 146
+      output: 742
+      cache_read: 8310960
+      cache_write: 488363
+      cost: 3.6338
 ---
 # T-4530 criteria_tick and flai criteria tick take evidence per criterion, flai criteria list shows it, and the dashboard's tick needs none
 

@@ -3,36 +3,66 @@ id: E-0045
 type: epic
 nature: improvement
 title: "Threads and criteria settle while a story is in progress: every answer reaches the agent that owns its thread, and review holds nothing that only review settles"
-status: backlog
+status: in-progress
 owner: alex
 created: 2026-12-24T17:00:50Z
-updated: 2026-12-24T17:03:14Z
-transitions: []
+updated: 2026-12-28T20:02:26Z
+transitions:
+  - to: ready
+    at: 2026-12-28T19:41:04Z
+    by: orchestrator
+  - to: in-progress
+    at: 2026-12-28T19:41:12Z
+    by: agent-S-1061
 tags: [cli, dashboard, conventions]
 topics: [threads, acceptance, workflow, strategic-agents, testing]
 usage:
   source: sum
-  seconds: 0
-  models: []
+  seconds: 23820
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-28
+      ceremony: 18
+      work: 228
+  subagents:
+    - type: general-purpose
+      runs: 25
+      calls: 736
+      cost: 34.0726
+      last: 2026-12-28T22:04:37Z
+  models:
+    - model: claude-opus-5-5
+      input: 5630
+      output: 364706
+      cache_read: 110321228
+      cache_write: 6215138
+      cost: 62.1192
   strategic:
     - kind: planner
-      seconds: 8920
+      seconds: 11531
       estimated: true
       models:
         - model: claude-haiku-5-5
-          input: 212
-          output: 68089
-          cache_read: 18383626
-          cache_write: 284715
-          cost: 1.1715
+          input: 496
+          output: 185820
+          cache_read: 42937897
+          cache_write: 745663
+          cost: 2.7486
         - model: claude-opus-5-5
           input: 732
           output: 113727
           cache_read: 150167723
           cache_write: 473092
           cost: 36.0957
+        - model: claude-opus-5-6
+          input: 262
+          output: 212636
+          cache_read: 32566585
+          cache_write: 1957851
+          cost: 26.4299
     - kind: orchestrator
-      seconds: 264
+      seconds: 2059
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -41,6 +71,18 @@ usage:
           cache_read: 3252250
           cache_write: 341387
           cost: 1.3666
+        - model: claude-opus-5-6
+          input: 242
+          output: 1709
+          cache_read: 11671500
+          cache_write: 1630890
+          cost: 14.3673
+        - model: claude-sonnet-5-6
+          input: 56
+          output: 334
+          cache_read: 2136769
+          cache_write: 390524
+          cost: 1.2951
 ---
 # E-0045 Threads and criteria settle while a story is in progress: every answer reaches the agent that owns its thread, and review holds nothing that only review settles
 
@@ -58,10 +100,11 @@ usage:
 - S-1061 The operator's reply on a thread on a story in review sends the story back to in-progress and starts its agent on the thread
 - S-1062 A thread whose question is answered and carried out is resolved: its agent resolves it, flai nudges it to, and flai resolves it at the move to review
 - S-1063 Any reply on a thread wakes the agent that owns it: the story's agent whatever state its story is in, and the orchestrator, planner, or role that opened it
-- S-1064 An agent ticks a criterion only once a check against the diff at the branch head finds it met, with evidence, and a criterion met in part stays unticked until it is met or waived
+- S-1064 An agent's tick of a criterion carries evidence, and the move to review refuses evidence that no longer holds at the branch head
 - S-1065 Story agents test the failure paths each criterion implies as well as its success path, and the planner and reviews name them
 - S-1066 The review page reads the story's blockers again, with no reload, when a thread on it is answered or resolved or the story changes, and resolves a blocking thread in place
 - S-1067 A story reaches review with no thread open on it, shows as awaiting the operator while one waits, and flai's send-back thread resolves when the story goes back to review, ending S-1029's deadlock
+- S-1069 The story's agent has its verifier check every criterion at the branch head before each move to review, and never ticks a criterion met only in part
 
 ## Notes
 
@@ -72,3 +115,5 @@ The operator asked for this epic's stories on 2026-12-24 in the assistant's conv
 - S-1029 is stuck: flai serve's send-back thread TH-1621 says it resolves "once S-1029 is back in validate", but an open thread blocks the approval into validate (TH-1622).
 - The move to review's `no-open-question` rule (`flai/internal/workitem/rules.go`) reads only the questions written by hand in the narrative's `## Open questions`, not the threads mirrored there, so a story reaches review with a thread open.
 - `Review.svelte` reloads its blockers on merge, resolve, kluster, and checks events only, not on a change to a thread or to the item.
+- 2026-12-28T19:41:04Z: moved to ready: follows S-1061, which moved to ready
+- 2026-12-28T19:41:12Z: moved to in-progress: follows S-1061, which moved to in-progress

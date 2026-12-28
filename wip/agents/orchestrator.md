@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2597.4143
-accrued_seconds: 1642007
-tasks_completed: 6232
-last_run: 2026-12-26T17:26:58Z
+accrued_cost: 2623.4132
+accrued_seconds: 1645534
+tasks_completed: 6309
+last_run: 2026-12-28T22:21:07Z
 ---
 
 # Orchestrator activity
@@ -43672,6 +43672,545 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 0
 - Cost: 0.0000 USD
 
+### 2026-12-28T19:01:20Z
+
+- Summary: Published under the threshold policy: count 13 at or over 1 (value 0 of 1000 USD/week, all unvalued); flai 1.136.2→1.136.3 (flai/v1.136.3), flaiover 0.78.1→0.78.2 (flaiover/v0.78.2); bundled S-1034 to S-1045 and S-1047; pushed
+- Items: S-1034, S-1035, S-1036, S-1037, S-1038, S-1039, S-1040, S-1041, S-1042, S-1043, S-1044, S-1045, S-1047
+- Seconds: 63
+- Cost: 0.5989 USD, estimated
+
+### 2026-12-28T19:07:13Z
+
+- Summary: Answered TH-1653, citing no source
+- Items: S-1056
+- Seconds: 353
+- Cost: 1.3322 USD, estimated
+
+### 2026-12-28T19:08:02Z
+
+- Summary: Left S-1056 in review: its close-out S-1056-20261228T185751Z still runs at 858462d (last pass at 3a8c698), and criteria 2 and 3 are waived but unticked, which acceptance refuses (ADR-0379 item 6). Asked the operator on TH-1653 to tick them or send the story back. Verifier review left for the run its verified event starts
+- Items: S-1056
+- Seconds: 49
+- Cost: 0.3728 USD, estimated
+
+### 2026-12-28T19:08:26Z
+
+- Summary: The release run of flai/v1.136.3 failed at its Go tests, as flai/v1.136.2's did, so the newest published flai is still 1.136.1; flaiover 0.78.2 is published. Recorded I-0558 (tests with no git identity) and asked the operator on TH-1654 for a remediation story
+- Items: I-0558
+- Seconds: 24
+- Cost: 0.0000 USD
+
+### 2026-12-28T19:08:51Z
+
+- Summary: E-0045: the changes confirmed on TH-1636 (split S-1064, drop template/design touches) are not made, and flai plan --candidates does not list the epic, so asked the operator on TH-1655 to run its planner. Finalized and promoted nothing: flai promote --drafts lists all 15 drafts as lacking only a cost of delay value (TH-1583, TH-1627), and there are no candidates. Ready order already matches wsjf (S-0241 at 12.5/h, S-1068 with no figure). The other named threads are resolved or already confirmed
+- Items: E-0045, S-1064
+- Seconds: 25
+- Cost: 0.0000 USD
+
+### 2026-12-28T19:09:22Z
+
+- Summary: I published the 13 accepted stories, but only flaiover reached a release. The release run for flai 1.136.3 failed in CI, as 1.136.2's did on 2026-12-24, so the newest flai you can install is still 1.136.1.
+- Items: none
+- Seconds: 31
+- Cost: 0.1956 USD, estimated
+
+### 2026-12-28T19:09:48Z
+
+- Summary: TH-1653: took no action. I opened the thread, its last entry (19:07:13Z) is mine, and nobody has written since. It waits on the operator to tick S-1056's criteria 2 and 3 or send the story back. The close-out at 858462d has no recorded verdict yet; its verified event starts the review. No policy figure applies.
+- Items: S-1056
+- Seconds: 11
+- Cost: 0.1578 USD, estimated
+
+### 2026-12-28T19:10:24Z
+
+- Summary: TH-1653 still waits on you, so I changed nothing on S-1056 this run. I opened the thread and its last entry is mine, so there was nothing new to answer.
+- Items: none
+- Seconds: 36
+- Cost: 0.2225 USD, estimated
+
+### 2026-12-28T19:20:15Z
+
+- Summary: Answered TH-1653, citing no source
+- Items: S-1056
+- Seconds: 146
+- Cost: 1.1618 USD, estimated
+
+### 2026-12-28T19:20:40Z
+
+- Summary: Left S-1056 in review, not enqueued: its close-out passed at c34ea91417ef, the branch's head, but the accept preview lists criteria 2 and 3 unticked (waived by the operator) and TH-1653 open, both the operator's to clear. The verifier found criteria 1, 4 and 5 met, 6 met with thin tests, 2 and 3 partly met, and two defects outside the criteria's wording (Start its agent offered after a refused restart or commit; a stale restart-limit paragraph in docs/operators/index.md). Updated TH-1653 with these. No policy figure: the story has no cost of delay value.
+- Items: S-1056, TH-1653
+- Seconds: 25
+- Cost: 0.0000 USD
+
+### 2026-12-28T19:21:11Z
+
+- Summary: S-1056 stays in review and is not enqueued, because two things only you can clear still hold it:
+- Items: none
+- Seconds: 31
+- Cost: 0.1915 USD, estimated
+
+### 2026-12-28T19:38:44Z
+
+- Summary: Answered TH-1657, citing design/digest/D-0317-s-0426-needs-a-cost-of-delay-input-recommend-time-lost-1h-per-cycle-150-usd-a.md
+- Items: S-1061
+- Seconds: 36
+- Cost: 0.5373 USD, estimated
+
+### 2026-12-28T19:39:14Z
+
+- Summary: Set S-1061's first cost of delay input, time_lost_per_cycle 1h (150 USD a week by D-0317's rate), as its planner recommended on TH-1657, under plan_backlog_stories: neither S-1061 nor E-0045 had inputs. Replied and resolved TH-1657; the planner writes the value.
+- Items: S-1061, TH-1657
+- Seconds: 30
+- Cost: 0.1223 USD, estimated
+
+### 2026-12-28T19:40:00Z
+
+- Summary: Answered TH-1658, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1061
+- Seconds: 46
+- Cost: 0.4039 USD, estimated
+
+### 2026-12-28T19:40:33Z
+
+- Summary: Approved S-1061's revised plan on TH-1658 (six tasks in four layers) and finalized the draft: flai promote --drafts lists it complete, with value 150 USD a week and forecast 1h. Resolved TH-1658, and my own TH-1629, whose gaps are gone.
+- Items: S-1061, TH-1658, TH-1629
+- Seconds: 33
+- Cost: 0.1436 USD, estimated
+
+### 2026-12-28T19:41:10Z
+
+- Summary: Moved S-1061 to ready: rank 1 and only candidate of flai promote --candidates, 150/h by wsjf, with ready at 2 of 10. Its epic E-0045 followed to ready. Applied the wsjf order: S-1061 (150/h), S-0241 (12.5/h, blocked), S-1068 (no value). flai serve started agent-S-1061.
+- Items: S-1061
+- Seconds: 37
+- Cost: 0.5003 USD, estimated
+
+### 2026-12-28T19:41:47Z
+
+- Summary: S-1061 is planned, finalized, and in progress: `agent-S-1061` pulled it at 19:41 UTC. Both of my start reasons are done.
+- Items: none
+- Seconds: 37
+- Cost: 0.1457 USD, estimated
+
+### 2026-12-28T19:42:25Z
+
+- Summary: Answered TH-1659, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1062
+- Seconds: 34
+- Cost: 0.3248 USD, estimated
+
+### 2026-12-28T19:43:02Z
+
+- Summary: Set S-1062's first cost of delay input, time_lost_per_cycle 30m (75 USD a week by the planner's figure on TH-1659), under plan_backlog_stories: S-1062 is in the backlog and neither it nor E-0045 had inputs. Replied and resolved TH-1659; the planner writes the value.
+- Items: S-1062, TH-1659
+- Seconds: 37
+- Cost: 0.2571 USD, estimated
+
+### 2026-12-28T19:43:35Z
+
+- Summary: Applied the wsjf order to the ready column after S-1061 left it: S-0241 (12.5/h, blocked), then S-1068 (no value or forecast). S-1061's draft, plan, and TH-1658 were settled by the run before; it is in progress, so nothing more was owed on them.
+- Items: S-0241, S-1068, S-1061
+- Seconds: 33
+- Cost: 0.0000 USD
+
+### 2026-12-28T19:44:22Z
+
+- Summary: S-1062 now has its first cost of delay input, 30m of time lost per cycle, and every reason I was started for is settled.
+- Items: none
+- Seconds: 47
+- Cost: 0.3446 USD, estimated
+
+### 2026-12-28T19:45:38Z
+
+- Summary: Answered TH-1661, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1063
+- Seconds: 45
+- Cost: 0.6090 USD, estimated
+
+### 2026-12-28T19:46:15Z
+
+- Summary: Answered TH-1660, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1062
+- Seconds: 37
+- Cost: 0.3025 USD, estimated
+
+### 2026-12-28T19:46:50Z
+
+- Summary: Set S-1063's first cost of delay input, time_lost_per_cycle 30m, as planner-S-1063 recommended on TH-1661 (plan_backlog_stories), then replied and resolved the thread. S-1063 is a backlog draft and neither it nor E-0045 had inputs. The planner works out the value.
+- Items: S-1063
+- Seconds: 35
+- Cost: 0.1735 USD, estimated
+
+### 2026-12-28T19:47:48Z
+
+- Summary: Approved planner-S-1062's revisited plan on TH-1660 (seven tasks in three layers, forecast 1h15m, 75 USD a week) and resolved it. Resolved my TH-1630, whose gaps are filled, and finalized S-1062: flai promote --drafts listed it complete, first by wsjf.
+- Items: S-1062
+- Seconds: 58
+- Cost: 0.4587 USD, estimated
+
+### 2026-12-28T19:48:25Z
+
+- Summary: Left S-1046 in review, not enqueued. Its close-out passed at 44434260389c, the head of story/S-1046, and the verifier matched all 6 criteria, but the accept preview's one blocker is thread_open TH-1652, flai's send-back notice, which only clears in validate. Opened TH-1663 (operator only) recommending the operator resolve it, and naming a wrong release number for main.stash in flaiover/src/lib/server/agent.ts. S-1046 has no cost of delay value.
+- Items: S-1046
+- Seconds: 37
+- Cost: 0.1778 USD, estimated
+
+### 2026-12-28T19:49:02Z
+
+- Summary: Moved S-1062 to ready: the only candidate flai promote --candidates listed, wsjf 60/h, with 2 of 10 in ready. Its agent pulled it into in-progress at 19:48:31Z. Ran flai order --by wsjf --apply afterwards.
+- Items: S-1062
+- Seconds: 37
+- Cost: 0.1847 USD, estimated
+
+### 2026-12-28T19:49:40Z
+
+- Summary: S-1062 is finalized and already in progress. S-1046 is verified but still in review, and it needs one step from you.
+- Items: none
+- Seconds: 38
+- Cost: 0.2013 USD, estimated
+
+### 2026-12-28T19:50:32Z
+
+- Summary: Answered TH-1662, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1063
+- Seconds: 48
+- Cost: 0.7419 USD, estimated
+
+### 2026-12-28T19:51:08Z
+
+- Summary: Answered TH-1664, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1064
+- Seconds: 36
+- Cost: 0.0000 USD
+
+### 2026-12-28T19:51:50Z
+
+- Summary: Approved the revisited plan of S-1063 on TH-1662 and resolved it: ten tasks in five layers, forecast 1h34m, 75 USD a week. Planner runs on replies are bounded as T-4556 recommends, and project roles keep today's wake.
+- Items: S-1063, TH-1662
+- Seconds: 42
+- Cost: 0.3183 USD, estimated
+
+### 2026-12-28T19:52:27Z
+
+- Summary: Finalized S-1063, listed complete and first by wsjf in flai promote --drafts (value 75 USD a week, forecast 1h34m), and resolved my own TH-1631. Not moved to ready: promote_candidates holds it until S-1061 is done, and lists no candidate.
+- Items: S-1063, TH-1631
+- Seconds: 37
+- Cost: 0.0000 USD
+
+### 2026-12-28T19:53:01Z
+
+- Summary: Set S-1064's first cost of delay input, time_lost_per_cycle 30m, as its planner recommended on TH-1664, and resolved the thread. S-1064 stays a draft until its planner writes the value.
+- Items: S-1064, TH-1664
+- Seconds: 34
+- Cost: 0.0000 USD
+
+### 2026-12-28T19:53:39Z
+
+- Summary: S-1063 is finalized and its plan is approved, but it stays in the backlog until S-1061 is done.
+- Items: none
+- Seconds: 38
+- Cost: 0.1857 USD, estimated
+
+### 2026-12-28T19:57:08Z
+
+- Summary: Did not enqueue S-1057, left in review: its close-out passed at the branch head 2230e69f, but the diff does not meet criterion 3 (a requested job's log never says which git pointer was put right) or criterion 2 (only the agent's container holds the repair back). Opened TH-1665 recommending it be sent back with the two fixes. TH-1656 also holds it in the queue. No policy figure: the story has no cost of delay value; forecast 50m.
+- Items: S-1057
+- Seconds: 149
+- Cost: 0.9570 USD, estimated
+
+### 2026-12-28T19:57:48Z
+
+- Summary: S-1057 is not ready to land. I left it in review and did not enqueue it. Its close-out passed at the branch's head, `2230e69f`, but the diff does not meet two criteria that are ticked:
+- Items: none
+- Seconds: 40
+- Cost: 0.3340 USD, estimated
+
+### 2026-12-28T20:00:37Z
+
+- Summary: Answered TH-1666, citing design/adrs/0379-the-move-to-review-refuses-an-unticked-criterion-the-operator-has-not-waived.md § Decision
+- Items: S-1064
+- Seconds: 45
+- Cost: 0.5685 USD, estimated
+
+### 2026-12-28T20:01:18Z
+
+- Summary: Approved planner-S-1064's plan on TH-1666 and resolved it: split S-1064 as TH-1636 confirmed, and key T-4528's evidence on the criterion's words (ADR-0379). Did not finalize S-1064, though flai promote --drafts lists it complete, rank 1 by wsjf (value 75 USD a week, forecast 2h26m): the split changes its criteria, touches, and forecast.
+- Items: S-1064, T-4528
+- Seconds: 41
+- Cost: 0.1351 USD, estimated
+
+### 2026-12-28T20:02:04Z
+
+- Summary: S-1064 stays a draft for now. `flai promote --drafts` lists it as complete, but its planner is about to split it, which changes its criteria, touches, and forecast.
+- Items: none
+- Seconds: 46
+- Cost: 0.1711 USD, estimated
+
+### 2026-12-28T20:03:20Z
+
+- Summary: Recommended an answer on TH-1667, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1069
+- Seconds: 40
+- Cost: 0.7676 USD, estimated
+
+### 2026-12-28T20:03:47Z
+
+- Summary: Set S-1069's first cost of delay input, time_lost_per_cycle 15m, as planner-S-1064 recommended on TH-1667; recommended there, for the operator alone, cutting S-1064's from 30m to 15m, since the split shares the saving TH-1664 valued; TH-1666 was already approved and resolved
+- Items: S-1069, S-1064, TH-1667, TH-1666
+- Seconds: 27
+- Cost: 0.0000 USD
+
+### 2026-12-28T20:04:33Z
+
+- Summary: Answered TH-1666, citing design/adrs/0379-the-move-to-review-refuses-an-unticked-criterion-the-operator-has-not-waived.md
+- Items: S-1064
+- Seconds: 46
+- Cost: 0.3374 USD, estimated
+
+### 2026-12-28T20:05:15Z
+
+- Summary: Approved planner-S-1064's split on TH-1666 and resolved it; finalized drafts S-1064 (75 USD a week, forecast 2h13m) and S-1069 (37.50 USD a week, forecast 42m), both listed complete by flai promote --drafts; resolved my TH-1632, whose missing figures are set
+- Items: S-1064, S-1069, TH-1666, TH-1632
+- Seconds: 42
+- Cost: 0.1842 USD, estimated
+
+### 2026-12-28T20:05:47Z
+
+- Summary: Moved S-1064 to ready, the only candidate of flai promote --candidates (rank 1, wsjf 33.83 per hour), and ordered the ready column by wsjf; S-1069 stays in the backlog, held after S-1064; resolved my TH-1655, since the split is made and flai serve plans S-1065 and S-1067 itself
+- Items: S-1064, TH-1655
+- Seconds: 32
+- Cost: 0.3961 USD, estimated
+
+### 2026-12-28T20:06:17Z
+
+- Summary: Answered TH-1667, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1069
+- Seconds: 30
+- Cost: 0.2064 USD, estimated
+
+### 2026-12-28T20:06:46Z
+
+- Summary: Withdrew the recommendation on TH-1667 to cut S-1064's input to 15m and resolved the thread: S-1064 went in-progress, so its cost of delay orders nothing; S-1069 keeps 15m (37.50 USD a week). Also logged: flai guard refused a shell read of flai serve agents earlier in this run, and it was not retried
+- Items: S-1069, S-1064, TH-1667
+- Seconds: 29
+- Cost: 0.2089 USD, estimated
+
+### 2026-12-28T20:07:16Z
+
+- Summary: S-1064 is split, finalized, and in progress with its own agent. All the reasons for this run are settled, and none of them needs anything from you.
+- Items: none
+- Seconds: 30
+- Cost: 0.1724 USD, estimated
+
+### 2026-12-28T20:07:49Z
+
+- Summary: Answered TH-1668, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1065
+- Seconds: 28
+- Cost: 0.3658 USD, estimated
+
+### 2026-12-28T20:08:21Z
+
+- Summary: Set S-1065's first cost of delay input, time_lost_per_cycle 15m, as planner-S-1065 recommended on TH-1668, and resolved the thread; S-1065 stays a draft until its planner writes the value (forecast 41m)
+- Items: S-1065, TH-1668
+- Seconds: 32
+- Cost: 0.2866 USD, estimated
+
+### 2026-12-28T20:09:20Z
+
+- Summary: Answered TH-1669, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1065
+- Seconds: 59
+- Cost: 0.7832 USD, estimated
+
+### 2026-12-28T20:09:52Z
+
+- Summary: Approved planner-S-1065's plan on TH-1669 and resolved it; finalized S-1065 (37.50 USD a week, forecast 41m), listed complete by flai promote --drafts; moved it to ready as the only candidate (rank 1, wsjf 54.88 per hour) and ordered the ready column by wsjf: S-1065, S-0241, S-1068; resolved my TH-1633, whose missing figures are set. S-1064, S-1069 and TH-1666 were already settled by the run before
+- Items: S-1065, TH-1669, TH-1633
+- Seconds: 32
+- Cost: 0.1667 USD, estimated
+
+### 2026-12-28T20:10:21Z
+
+- Summary: S-1065 is planned, finalized, and first in the ready column. It will start when an in-progress slot frees; all four are in use. That settles every reason for this run.
+- Items: none
+- Seconds: 29
+- Cost: 0.2736 USD, estimated
+
+### 2026-12-28T20:10:56Z
+
+- Summary: Nothing was left to do: all four reasons for this run were already settled by the orchestrator run just before it, so I changed nothing.
+- Items: none
+- Seconds: 29
+- Cost: 0.7911 USD, estimated
+
+### 2026-12-28T20:11:34Z
+
+- Summary: Answered TH-1670, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1066
+- Seconds: 15
+- Cost: 0.2927 USD, estimated
+
+### 2026-12-28T20:12:15Z
+
+- Summary: Set S-1066's first cost of delay input, time_lost_per_cycle 10m, the figure planner-S-1066 recommended on TH-1670 (25 USD a week by its reckoning), since neither the story nor E-0045 had an input and nothing gave a reason for 5m or 15m. Replied and resolved TH-1670. The value is the planner's to write.
+- Items: S-1066, TH-1670
+- Seconds: 41
+- Cost: 0.1124 USD, estimated
+
+### 2026-12-28T20:12:46Z
+
+- Summary: Answered TH-1671, citing wip/kanban/stories/S-1066-the-review-page-reads-the-story-s-blockers-again-with-no-reload-when-a-thread.md § Goal
+- Items: S-1066
+- Seconds: 31
+- Cost: 0.1160 USD, estimated
+
+### 2026-12-28T20:13:15Z
+
+- Summary: Approved planner-S-1066's plan for S-1066 on TH-1671 and resolved it: three tasks in three layers, forecast 45m, value 25 USD a week. Approved both task word changes, T-4539 for blockers that name several threads or a task's thread, and T-4538 to read the preview on kluster and checks events, which the goal already covers.
+- Items: S-1066, T-4538, T-4539, TH-1671
+- Seconds: 29
+- Cost: 0.1192 USD, estimated
+
+### 2026-12-28T20:14:16Z
+
+- Summary: Finalized draft S-1066, which flai promote --drafts listed as complete and whose criteria, touches, 45m forecast, and value of 25 USD a week are consistent; resolved my TH-1634, whose gaps are filled; and moved S-1066 to ready as candidate 1 by wsjf, 33.33/h, with 3 of 10 ready places taken.
+- Items: S-1066, TH-1634
+- Seconds: 61
+- Cost: 0.3827 USD, estimated
+
+### 2026-12-28T20:15:02Z
+
+- Summary: Ordered the ready column by wsjf after S-1066 joined it: S-1065 at 54.88/h, S-1066 at 33.33/h, S-0241 at 12.5/h, then S-1068, which has no value or forecast.
+- Items: S-1066
+- Seconds: 46
+- Cost: 0.1301 USD, estimated
+
+### 2026-12-28T20:15:44Z
+
+- Summary: Resolved TH-1671 again after planner-S-1066 wrote on it that both approved changes to T-4538 and T-4539 are made; nothing is left open on S-1066's plan.
+- Items: S-1066, TH-1671
+- Seconds: 42
+- Cost: 0.2749 USD, estimated
+
+### 2026-12-28T20:16:20Z
+
+- Summary: S-1066 is out of draft and in `ready`, second in the pull order. It starts when the in-progress column, now full at 4 of 4, has room.
+- Items: none
+- Seconds: 36
+- Cost: 0.1115 USD, estimated
+
+### 2026-12-28T20:16:53Z
+
+- Summary: Every reason for this run was already settled by the orchestrator run just before it, so I changed nothing.
+- Items: none
+- Seconds: 26
+- Cost: 0.7580 USD, estimated
+
+### 2026-12-28T20:18:17Z
+
+- Summary: Answered TH-1672, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1067
+- Seconds: 15
+- Cost: 0.2943 USD, estimated
+
+### 2026-12-28T20:18:46Z
+
+- Summary: Settled TH-1672 under plan_backlog_stories: set S-1067's first cost of delay input, time_lost_per_cycle 45m, as its planner recommended (112.50 USD a week by the planner's figure; the value is left for the planner to write), asked the planner to drop three touches that name no file, and resolved the thread. S-1067's forecast is 1h30m. It stays a draft in the backlog.
+- Items: S-1067, TH-1672
+- Seconds: 29
+- Cost: 0.0932 USD, estimated
+
+### 2026-12-28T20:19:20Z
+
+- Summary: TH-1672 is settled, and I'm ending this run because it was my only reason to start.
+- Items: none
+- Seconds: 34
+- Cost: 0.1216 USD, estimated
+
+### 2026-12-28T20:22:27Z
+
+- Summary: Answered TH-1673, citing design/digest/D-0542-a-3h-story-that-fixes-one-cause-across-flai-and-flaiover-is-kept-whole-not.md
+- Items: S-1067
+- Seconds: 61
+- Cost: 0.9330 USD, estimated
+
+### 2026-12-28T20:23:00Z
+
+- Summary: Approved planner-S-1067's plan on TH-1673 (twelve tasks in five layers), kept the story whole by D-0542 and approved the task word changes; finalized draft S-1067, listed complete by flai promote --drafts (37.5 per hour by wsjf, 112.50 USD a week, forecast 3h); resolved my TH-1635, whose gaps are filled
+- Items: S-1067
+- Seconds: 33
+- Cost: 0.1748 USD, estimated
+
+### 2026-12-28T20:23:38Z
+
+- Summary: Resolved TH-1673 after planner-S-1067 made the approved word changes in T-4541, T-4542, T-4543, T-4545, and T-4570; S-1067 stays in the backlog, finalized, held after S-1061, S-1062, and S-1063; flai promote --candidates lists no candidate, so nothing moved to ready and the column was not reordered
+- Items: S-1067
+- Seconds: 38
+- Cost: 0.3648 USD, estimated
+
+### 2026-12-28T20:24:18Z
+
+- Summary: S-1067 is finalized and no longer a draft. It stays in the backlog until S-1061, S-1062, and S-1063 are done, so nothing moved to `ready`.
+- Items: none
+- Seconds: 40
+- Cost: 0.1805 USD, estimated
+
+### 2026-12-28T20:24:53Z
+
+- Summary: Changed nothing for S-1067's edited draft and TH-1673: the run before this one had already approved the plan, finalized the draft (112.50 USD a week, forecast 3h), and resolved TH-1673 and TH-1635. The planner's later note edit fits that approval. flai promote --candidates lists no candidate; S-1067 is held after S-1061, S-1062, and S-1063
+- Items: S-1067, TH-1673
+- Seconds: 28
+- Cost: 0.3534 USD, estimated
+
+### 2026-12-28T20:25:26Z
+
+- Summary: S-1067 needed nothing more, so I changed nothing in this run. All three reasons came from work the previous run had already finished:
+- Items: none
+- Seconds: 33
+- Cost: 0.2088 USD, estimated
+
+### 2026-12-28T20:26:01Z
+
+- Summary: Changed nothing for S-1067's plan (twelve tasks in five layers, forecast 3h, 112.50 USD a week): the task words match what TH-1673 approved, that thread is resolved, no thread is open on the story, and it is finalized. flai promote --candidates lists no candidate: S-1067 is held after S-1061, S-1062, and S-1063. E-0043, which flai plan --candidates lists for TH-1648, was not replanned: the operator's entry there is only "Resolved."
+- Items: S-1067
+- Seconds: 32
+- Cost: 0.4803 USD, estimated
+
+### 2026-12-28T20:26:31Z
+
+- Summary: I've just finished checking S-1067's new plan, and nothing needed changing.
+- Items: none
+- Seconds: 30
+- Cost: 0.2310 USD, estimated
+
+### 2026-12-28T21:49:47Z
+
+- Summary: Left S-1061 in review and did not enqueue it: its close-out passed at c5f3ab35dab1, the branch's head, and criteria 1, 2, 3, 4 and 6 match the diff, but criterion 5 is not met, since no test starts the agent after a reply on a story in the validating lane. Opened TH-1674, recommending the operator send it back for that test. Story value 150 USD a week, forecast 1h
+- Items: S-1061, TH-1674
+- Seconds: 179
+- Cost: 1.3059 USD, estimated
+
+### 2026-12-28T21:50:12Z
+
+- Summary: S-1061 stays in review. I did not enqueue it, because acceptance criterion 5 is not fully met.
+- Items: none
+- Seconds: 25
+- Cost: 0.2397 USD, estimated
+
+### 2026-12-28T22:20:40Z
+
+- Summary: Enqueued S-1062 for the validating lane at a7d214f41fc95f89ad82e00e66b3f009d2be4132, first and only story enqueued: its close-out passed at that head, the accept preview lists no blocker, and all six criteria match changed files. Policy figure (wsjf): cost of delay 75 USD a week, forecast 1h15m. Noted, not blocking: ADR-0403 §3 says the callback is in workitem.MoveOptions too, but the code has it in MoveChecks alone.
+- Items: S-1062
+- Seconds: 104
+- Cost: 0.7503 USD, estimated
+
+### 2026-12-28T22:21:07Z
+
+- Summary: S-1062 is approved for landing. I enqueued it at commit `a7d214f4`, and it is the only story in the queue. `flai serve` now verifies it over main in the validating lane and lands it.
+- Items: none
+- Seconds: 27
+- Cost: 0.4980 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -44592,4 +45131,24 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-28T19:00:26Z
 
 - Call: `$f`
+- Needs: none
+
+### 2026-12-28T19:02:46Z
+
+- Call: `scripts/flai.sh serve agents --json`
+- Needs: none
+
+### 2026-12-28T19:49:58Z
+
+- Call: `$F promote --drafts`
+- Needs: none
+
+### 2026-12-28T20:00:11Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-28T20:03:05Z
+
+- Call: `~/.flai/bin/flai serve agents`
 - Needs: none

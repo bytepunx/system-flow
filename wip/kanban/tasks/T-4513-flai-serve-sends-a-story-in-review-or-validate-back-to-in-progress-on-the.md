@@ -3,16 +3,37 @@ id: T-4513
 type: task
 nature: improvement
 title: flai serve sends a story in review or validate back to in-progress on the operator's reply on a thread on it
-status: backlog
+status: done
 parent: S-1061
 owner: alex
 created: 2026-12-24T17:17:58Z
-updated: 2026-12-24T17:17:58Z
-transitions: []
+updated: 2026-12-28T20:42:31Z
+transitions:
+  - to: ready
+    at: 2026-12-28T20:03:31Z
+    by: agent-S-1061
+  - to: in-progress
+    at: 2026-12-28T20:03:31Z
+    by: agent-S-1061
+  - to: done
+    at: 2026-12-28T20:42:31Z
+    by: agent-S-1061
 stream: S-1061
 tags: [cli]
 touches: [flai/internal/serve/thread_sendback.go, flai/internal/serve/thread_sendback_test.go, flai/internal/serve/agents_launch.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go]
 after: [T-4511]
+usage:
+  source: log
+  seconds: 2340
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 547
+      output: 39521
+      cache_read: 7151714
+      cache_write: 432806
+      cost: 4.6989
 ---
 # T-4513 flai serve sends a story in review or validate back to in-progress on the operator's reply on a thread on it
 

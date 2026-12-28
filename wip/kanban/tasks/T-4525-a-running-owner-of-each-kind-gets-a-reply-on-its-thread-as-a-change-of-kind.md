@@ -7,11 +7,11 @@ status: backlog
 parent: S-1063
 owner: alex
 created: 2026-12-24T17:20:08Z
-updated: 2026-12-24T17:20:08Z
+updated: 2026-12-28T19:46:46Z
 transitions: []
 stream: S-1063
 tags: [cli]
-touches: [flai/internal/inbox/threadevents.go, flai/internal/inbox/threadevents_test.go]
+touches: [flai/internal/inbox/threadevents.go, flai/internal/inbox/threadevents_test.go, flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go]
 after: [T-4521]
 ---
 # T-4525 A running owner of each kind gets a reply on its thread as a change of kind thread

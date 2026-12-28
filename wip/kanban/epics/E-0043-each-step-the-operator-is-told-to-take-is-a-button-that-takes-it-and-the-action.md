@@ -19,7 +19,7 @@ topics: [dashboard]
 touches: [flaiover/src, flai/internal/hostapi, flai/internal/serve, flai/cmd, design/adrs, design/system/flaiover-dashboard.md, docs/operators/index.md]
 usage:
   source: sum
-  seconds: 140565
+  seconds: 146830
   priced_by: harness
   turns:
     - day: 2026-12-23
@@ -38,6 +38,9 @@ usage:
     - day: 2026-12-26
       ceremony: 1
       work: 38
+    - day: 2026-12-28
+      ceremony: 8
+      work: 127
   subagents:
     - type: explorer
       runs: 8
@@ -52,7 +55,7 @@ usage:
     - type: general-purpose
       runs: 91
       calls: 3764
-      cost: 188.7328
+      cost: 188.5493
       last: 2026-12-25T23:51:36Z
     - type: verifier
       runs: 1
@@ -67,11 +70,11 @@ usage:
       cache_write: 1215002
       cost: 1.4696
     - model: claude-opus-5-5
-      input: 59667
-      output: 4023827
-      cache_read: 952323326
-      cache_write: 32537010
-      cost: 471.7945
+      input: 61680
+      output: 4050923
+      cache_read: 983616062
+      cache_write: 33562460
+      cost: 486.8067
     - model: claude-sonnet-5-6
       input: 34
       output: 13265
@@ -96,7 +99,7 @@ usage:
           cache_write: 2840010
           cost: 69.0075
     - kind: orchestrator
-      seconds: 3308
+      seconds: 4116
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -105,12 +108,18 @@ usage:
           cache_read: 31165157
           cache_write: 3790400
           cost: 13.194
+        - model: claude-opus-5-6
+          input: 66
+          output: 336
+          cache_read: 3536300
+          cache_write: 452188
+          cost: 3.7449
         - model: claude-sonnet-5-6
-          input: 168
-          output: 824
-          cache_read: 6865348
-          cache_write: 1158680
-          cost: 4.6654
+          input: 210
+          output: 1069
+          cache_read: 8569633
+          cache_write: 1434497
+          cost: 5.6792
 ---
 # E-0043 Each step the operator is told to take is a button that takes it, and the action it starts shows while it runs
 

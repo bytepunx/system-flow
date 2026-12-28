@@ -3,27 +3,48 @@ id: S-1064
 type: story
 nature: remediation
 title: An agent's tick of a criterion carries evidence, and the move to review refuses evidence that no longer holds at the branch head
-status: ready
+status: in-progress
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:34Z
-updated: 2026-12-28T20:05:46Z
+updated: 2026-12-28T22:03:56Z
 transitions:
   - to: ready
     at: 2026-12-28T20:05:41Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-28T20:05:47Z
+    by: agent-S-1064
 tags: [cli, conventions]
 topics: [acceptance, workflow, testing]
-touches: [flai/internal/mcpserver/criteria.go, flai/cmd/criteria.go, flai/internal/itemedit/criteria.go, flai/internal/workitem/rules.go, design/conventions/work-management.md, design/system/flai-cli.md, design/adrs/README.md, flai/internal/workitem/evidence.go, flai/internal/workitem/evidence_test.go, flai/internal/workitem/item.go, flai/internal/workitem/store.go, flai/internal/workitem/store_test.go, flai/internal/workitem/unknown.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/workitem/fields_test.go, design/system/work-hierarchy.md, flai/internal/itemedit/criteria_test.go, flai/internal/itemedit/itemedit.go, flai/internal/itemedit/bodyticks_test.go, flai/internal/mcpserver/criteria_test.go, flai/cmd/criteria_test.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_test.go, flai/internal/verify/evidence.go, flai/internal/verify/evidence_test.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/transition.go, flai/cmd/move.go, flai/cmd/move_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, flai/internal/mcpserver/items_write.go, flai/internal/mcpserver/items_write_test.go, flai/cmd/edit.go, flai/cmd/edit_test.go, flai/cmd/items.go, flai/cmd/workitems_test.go, flai/cmd/formula_stop.go, flai/cmd/formula_stop_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, template/root/design/conventions/work-management.md, template/CHANGELOG.md, design/system/workflow.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flai-reference.md, docs/users/conventions.md, docs/users/flaiover.md]
+touches: [flai/internal/mcpserver/criteria.go, flai/cmd/criteria.go, flai/internal/itemedit/criteria.go, flai/internal/workitem/rules.go, design/conventions/work-management.md, design/system/flai-cli.md, design/adrs/README.md, flai/internal/workitem/evidence.go, flai/internal/workitem/evidence_test.go, flai/internal/workitem/item.go, flai/internal/workitem/store.go, flai/internal/workitem/store_test.go, flai/internal/workitem/unknown.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/workitem/fields_test.go, design/system/work-hierarchy.md, flai/internal/itemedit/criteria_test.go, flai/internal/itemedit/itemedit.go, flai/internal/itemedit/bodyticks_test.go, flai/internal/mcpserver/criteria_test.go, flai/cmd/criteria_test.go, flai/internal/hostapi/writes_test.go, flai/internal/verify/evidence.go, flai/internal/verify/evidence_test.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/transition.go, flai/cmd/move.go, flai/cmd/move_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/server_test.go, flai/internal/mcpserver/items_write.go, flai/internal/mcpserver/items_write_test.go, flai/cmd/edit.go, flai/cmd/edit_test.go, flai/cmd/items.go, flai/cmd/workitems_test.go, flai/cmd/formula_stop.go, flai/cmd/formula_stop_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, template/root/design/conventions/work-management.md, template/CHANGELOG.md, design/system/workflow.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flai-reference.md, docs/users/conventions.md, docs/users/flaiover.md, design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md, docs/operators/settings.md, flai/internal/mcpserver/folder.go]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 7306
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-28
+      ceremony: 5
+      work: 52
+  subagents:
+    - type: general-purpose
+      runs: 11
+      calls: 370
+      cost: 13.7056
+      last: 2026-12-28T22:04:37Z
+  models:
+    - model: claude-opus-5-5
+      input: 880
+      output: 4977
+      cache_read: 44015017
+      cache_write: 2292003
+      cost: 19.1235
   strategic:
     - kind: planner
       seconds: 969
@@ -42,7 +63,7 @@ usage:
           cache_write: 351502
           cost: 5.422
     - kind: orchestrator
-      seconds: 189
+      seconds: 235
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -52,11 +73,11 @@ usage:
           cache_write: 54319
           cost: 0.1972
         - model: claude-opus-5-6
-          input: 19
-          output: 97
-          cache_read: 901532
-          cache_write: 126047
-          cost: 1.1332
+          input: 24
+          output: 191
+          cache_read: 1336173
+          cache_write: 140783
+          cost: 1.6338
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m

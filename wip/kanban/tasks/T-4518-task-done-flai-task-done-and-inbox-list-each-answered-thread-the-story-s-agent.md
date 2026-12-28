@@ -3,16 +3,37 @@ id: T-4518
 type: task
 nature: improvement
 title: task_done, flai task done, and inbox list each answered thread the story's agent opened, with a line saying to resolve it
-status: backlog
+status: done
 parent: S-1062
 owner: alex
 created: 2026-12-24T17:18:59Z
-updated: 2026-12-24T17:18:59Z
-transitions: []
+updated: 2026-12-28T21:11:08Z
+transitions:
+  - to: ready
+    at: 2026-12-28T20:24:09Z
+    by: agent-S-1062
+  - to: in-progress
+    at: 2026-12-28T20:24:09Z
+    by: agent-S-1062
+  - to: done
+    at: 2026-12-28T21:11:08Z
+    by: agent-S-1062
 stream: S-1062
 tags: [cli]
-touches: [flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go, flai/internal/mcpserver/task.go, flai/internal/mcpserver/task_test.go, flai/internal/mcpserver/inbox_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, flai/cmd/task_done.go, flai/cmd/task_done_test.go]
+touches: [flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go, flai/internal/mcpserver/task.go, flai/internal/mcpserver/task_test.go, flai/internal/mcpserver/inbox_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, flai/cmd/task_done.go, flai/cmd/task_done_test.go, flai/internal/threads/answered.go, flai/internal/threads/answered_test.go]
 after: [T-4516]
+usage:
+  source: log
+  seconds: 2819
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 439
+      output: 34773
+      cache_read: 6513770
+      cache_write: 377819
+      cost: 4.1756
 ---
 # T-4518 task_done, flai task done, and inbox list each answered thread the story's agent opened, with a line saying to resolve it
 

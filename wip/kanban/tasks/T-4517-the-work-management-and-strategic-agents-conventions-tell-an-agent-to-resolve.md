@@ -3,15 +3,36 @@ id: T-4517
 type: task
 nature: improvement
 title: The work-management and strategic-agents conventions tell an agent to resolve each thread it opened once its answer is carried out
-status: backlog
+status: done
 parent: S-1062
 owner: alex
 created: 2026-12-24T17:18:51Z
-updated: 2026-12-24T17:18:51Z
-transitions: []
+updated: 2026-12-28T20:23:42Z
+transitions:
+  - to: ready
+    at: 2026-12-28T19:50:48Z
+    by: agent-S-1062
+  - to: in-progress
+    at: 2026-12-28T19:50:48Z
+    by: agent-S-1062
+  - to: done
+    at: 2026-12-28T20:23:42Z
+    by: agent-S-1062
 stream: S-1062
 tags: [conventions, template]
 touches: [design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md]
+usage:
+  source: log
+  seconds: 1974
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 101
+      output: 7986
+      cache_read: 1496013
+      cache_write: 86773
+      cost: 0.959
 ---
 # T-4517 The work-management and strategic-agents conventions tell an agent to resolve each thread it opened once its answer is carried out
 

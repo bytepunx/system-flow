@@ -4,10 +4,10 @@ title: "S-1066 stays a draft: it has no cost of delay value and no forecast deli
 anchor:
   path: wip/kanban/stories/S-1066-the-review-page-reads-the-story-s-blockers-again-with-no-reload-when-a-thread.md
   item: S-1066
-status: open
+status: resolved
 participants: [orchestrator]
 created: 2026-12-24T17:24:29Z
-updated: 2026-12-24T17:24:29Z
+updated: 2026-12-28T20:14:07Z
 ---
 
 # TH-1634 S-1066 stays a draft: it has no cost of delay value and no forecast delivery
@@ -25,3 +25,6 @@ On wip/kanban/stories/S-1066-the-review-page-reads-the-story-s-blockers-again-wi
 - **A forecast delivery.** The forecast has a duration of 45m but no delivery date. The planner sets it on its next run.
 
 The criteria, the three tasks, and the touches fit the goal. I found nothing inconsistent.
+
+### 2026-12-28T20:14:07Z orchestrator
+Resolved: S-1066 has its cost of delay value, 25 USD a week from the input set on TH-1670, and its forecast delivery. flai promote --drafts lists it as complete.

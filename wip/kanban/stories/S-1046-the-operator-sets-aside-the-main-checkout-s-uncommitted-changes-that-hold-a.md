@@ -3,11 +3,11 @@ id: S-1046
 type: story
 nature: improvement
 title: The operator sets aside the main checkout's uncommitted changes that hold a landing or a publish, from the hold's thread and the merge queue, through a host API method
-status: in-progress
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T04:02:12Z
-updated: 2026-12-28T18:55:52Z
+updated: 2026-12-28T19:41:47Z
 transitions:
   - to: ready
     at: 2026-12-24T22:33:57Z
@@ -33,9 +33,12 @@ transitions:
   - to: in-progress
     at: 2026-12-28T18:55:52Z
     by: flai
+  - to: review
+    at: 2026-12-28T19:41:47Z
+    by: agent-S-1046
 tags: [cli, dashboard]
 topics: [dashboard, merge-queue, release]
-touches: [flai/internal/hostapi/maincheckout.go, flai/internal/hostapi/maincheckout_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, design/components/flaiover/src/lib/components/MergeQueue.examples.json, flaiover/src/lib/server/agent.ts, flai/cmd/accept.go, flai/cmd/queue.go, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/system/workflow.md, docs/operators/index.md, docs/users/flai-reference.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0490-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md, design/issues/summary.md, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/writes_spec.go, design/issues/I-0539-flaiover-s-write-tests-tear-the-main-checkout-s-flai-cache-serve-requests-json.md]
+touches: [flai/internal/hostapi/maincheckout.go, flai/internal/hostapi/maincheckout_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/contract_test.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, design/components/flaiover/src/lib/components/MergeQueue.examples.json, flaiover/src/lib/server/agent.ts, flai/cmd/accept.go, flai/cmd/queue.go, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/system/workflow.md, docs/operators/index.md, docs/users/flai-reference.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0490-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md, design/issues/summary.md, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/writes_spec.go, design/issues/I-0539-flaiover-s-write-tests-tear-the-main-checkout-s-flai-cache-serve-requests-json.md, design/issues/I-0551-every-host-api-story-appends-to-the-same-last-lines-of-writetables-required.md]
 after: [S-1030, S-1031, S-1032]
 agent:
   harness: claude-code
@@ -44,25 +47,28 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 11839
+  seconds: 14600
   priced_by: harness
   turns:
     - day: 2026-12-25
       ceremony: 13
       work: 172
+    - day: 2026-12-28
+      ceremony: 2
+      work: 48
   subagents:
     - type: general-purpose
       runs: 4
       calls: 246
-      cost: 13.135
+      cost: 12.6981
       last: 2026-12-25T03:14:47Z
   models:
     - model: claude-opus-5-5
-      input: 2643
-      output: 230387
-      cache_read: 66825716
-      cache_write: 2088735
-      cost: 30.7434
+      input: 2745
+      output: 239735
+      cache_read: 80946221
+      cache_write: 2372897
+      cost: 36.0282
   strategic:
     - kind: planner
       seconds: 511
@@ -75,7 +81,7 @@ usage:
           cache_write: 196215
           cost: 3.2284
     - kind: orchestrator
-      seconds: 187
+      seconds: 224
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -84,6 +90,12 @@ usage:
           cache_read: 2183495
           cache_write: 255146
           cost: 0.919
+        - model: claude-opus-5-6
+          input: 2
+          output: 3
+          cache_read: 163074
+          cache_write: 6920
+          cost: 0.1778
 forecast:
   duration: 1h45m
   delivery: 2026-12-25T03:12:00Z

@@ -3,15 +3,36 @@ id: T-4516
 type: task
 nature: improvement
 title: The threads package lists the threads an agent opened on a story that are answered and not resolved, and resolves them
-status: backlog
+status: done
 parent: S-1062
 owner: alex
 created: 2026-12-24T17:18:47Z
-updated: 2026-12-24T17:18:47Z
-transitions: []
+updated: 2026-12-28T20:23:15Z
+transitions:
+  - to: ready
+    at: 2026-12-28T19:50:47Z
+    by: agent-S-1062
+  - to: in-progress
+    at: 2026-12-28T19:50:48Z
+    by: agent-S-1062
+  - to: done
+    at: 2026-12-28T20:23:15Z
+    by: agent-S-1062
 stream: S-1062
 tags: [cli]
 touches: [flai/internal/threads/answered.go, flai/internal/threads/answered_test.go]
+usage:
+  source: log
+  seconds: 1947
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 150
+      output: 11875
+      cache_read: 2224375
+      cache_write: 129021
+      cost: 1.4259
 ---
 # T-4516 The threads package lists the threads an agent opened on a story that are answered and not resolved, and resolves them
 

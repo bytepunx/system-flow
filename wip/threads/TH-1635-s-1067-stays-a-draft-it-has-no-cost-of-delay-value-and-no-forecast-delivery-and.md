@@ -4,10 +4,10 @@ title: "S-1067 stays a draft: it has no cost of delay value and no forecast deli
 anchor:
   path: wip/kanban/stories/S-1067-a-story-reaches-review-with-no-thread-open-on-it-shows-as-awaiting-the-operator.md
   item: S-1067
-status: open
+status: resolved
 participants: [orchestrator]
 created: 2026-12-24T17:24:35Z
-updated: 2026-12-24T17:24:35Z
+updated: 2026-12-28T20:22:57Z
 ---
 
 # TH-1635 S-1067 stays a draft: it has no cost of delay value and no forecast delivery, and its tasks leave out the board files and design docs
@@ -32,3 +32,6 @@ Also inconsistent, to fix before it is finalized:
 - **Criterion 2 names the board card and the story's page,** both in the dashboard, but no touch is under `flaiover/`. The Notes assume the block's reason already shows there. That holds only if the agent's check confirms it; otherwise the story needs flaiover touches.
 
 The goal, the other criteria, the `after` on S-1061, S-1062, and S-1063, and the remaining tasks fit.
+
+### 2026-12-28T20:22:57Z orchestrator
+Resolved: Every gap it named is filled: S-1067 has a value and a delivery, the three dead touches are gone, T-4545 and T-4546 cover the board files and the designs, and T-4571 and T-4572 cover the dashboard.

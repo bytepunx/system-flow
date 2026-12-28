@@ -3,16 +3,37 @@ id: T-4531
 type: task
 nature: improvement
 title: The move to review refuses a ticked criterion whose evidence names a commit off the branch or a file the branch no longer changes
-status: backlog
+status: done
 parent: S-1064
 owner: alex
 created: 2026-12-24T17:21:37Z
-updated: 2026-12-24T17:21:37Z
-transitions: []
+updated: 2026-12-28T21:14:48Z
+transitions:
+  - to: ready
+    at: 2026-12-28T20:31:35Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-28T20:31:36Z
+    by: system-flow
+  - to: done
+    at: 2026-12-28T21:14:48Z
+    by: agent-S-1064
 stream: S-1064
 tags: [cli]
 touches: [flai/internal/verify/evidence.go, flai/internal/verify/evidence_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/transition.go, flai/cmd/move.go, flai/cmd/move_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/items_write_test.go]
 after: [T-4528]
+usage:
+  source: log
+  seconds: 2592
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 132
+      output: 754
+      cache_read: 6612418
+      cache_write: 142262
+      cost: 2.7895
 ---
 # T-4531 The move to review refuses a ticked criterion whose evidence names a commit off the branch or a file the branch no longer changes
 

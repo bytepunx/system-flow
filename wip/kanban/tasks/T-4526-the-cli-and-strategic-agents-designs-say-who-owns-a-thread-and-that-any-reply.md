@@ -7,12 +7,12 @@ status: backlog
 parent: S-1063
 owner: alex
 created: 2026-12-24T17:20:16Z
-updated: 2026-12-24T17:20:16Z
+updated: 2026-12-28T19:46:51Z
 transitions: []
 stream: S-1063
 tags: [cli]
 touches: [design/system/flai-cli.md, design/system/strategic-agents.md, design/issues/I-0515-flai-serve-restarts-a-story-s-agent-that-ended-waiting-on-a-thread-its-planner.md, design/issues/summary.md]
-after: [T-4522, T-4523, T-4524, T-4525]
+after: [T-4522, T-4523, T-4524, T-4525, T-4556, T-4558]
 ---
 # T-4526 The CLI and strategic-agents designs say who owns a thread and that any reply wakes it, and I-0515 is closed or bumped
 

@@ -3,16 +3,37 @@ id: T-4515
 type: task
 nature: improvement
 title: The workflow design, the CLI design, and the operators guide say the operator's reply on a review thread sends the story back to its agent
-status: backlog
+status: done
 parent: S-1061
 owner: alex
 created: 2026-12-24T17:18:09Z
-updated: 2026-12-24T17:18:09Z
-transitions: []
+updated: 2026-12-28T21:29:22Z
+transitions:
+  - to: ready
+    at: 2026-12-28T21:14:53Z
+    by: agent-S-1061
+  - to: in-progress
+    at: 2026-12-28T21:14:53Z
+    by: agent-S-1061
+  - to: done
+    at: 2026-12-28T21:29:22Z
+    by: agent-S-1061
 stream: S-1061
 tags: [cli]
 touches: [design/system/workflow.md, design/system/flai-cli.md, docs/operators/index.md]
 after: [T-4513, T-4514]
+usage:
+  source: log
+  seconds: 869
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 158
+      output: 11438
+      cache_read: 2069821
+      cache_write: 125261
+      cost: 1.3599
 ---
 # T-4515 The workflow design, the CLI design, and the operators guide say the operator's reply on a review thread sends the story back to its agent
 

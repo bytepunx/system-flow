@@ -7,11 +7,12 @@ status: backlog
 parent: S-1063
 owner: alex
 created: 2026-12-24T17:19:44Z
-updated: 2026-12-24T17:19:44Z
+updated: 2026-12-28T19:46:43Z
 transitions: []
 stream: S-1063
 tags: [cli]
 touches: [flai/internal/threads/owner.go, flai/internal/threads/owner_test.go]
+after: [T-4556]
 ---
 # T-4521 The threads package names a thread's owner and finds a reply to that owner
 

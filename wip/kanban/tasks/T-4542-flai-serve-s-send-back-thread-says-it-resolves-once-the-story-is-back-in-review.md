@@ -7,21 +7,23 @@ status: backlog
 parent: S-1067
 owner: alex
 created: 2026-12-24T17:24:12Z
-updated: 2026-12-24T17:24:12Z
+updated: 2026-12-28T20:22:44Z
 transitions: []
 stream: S-1067
 tags: [cli]
-touches: [flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/verifyjob.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/threads/answered.go, flai/internal/threads/answered_test.go]
+touches: [flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/threads/answered.go, flai/internal/threads/answered_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/cmd/accept.go]
+after: [T-4570]
 ---
 # T-4542 flai serve's send-back thread says it resolves once the story is back in review, and the move back to review resolves it
 
 ## Work
 
-Criteria 3 and 5, the send-back. It waits for nothing in this story and shares no path with T-4541.
+Criteria 3 and 5, the send-back. It waits for T-4570, which decides who resolves each kind of thread before the move. T-4541's rule then passes over the threads this task resolves.
 
-- Widen S-1062's resolve at the move (`flai/internal/threads/answered.go`) to resolve, on the move from in-progress to review, each open send-back thread flai opened on the story. Those are the threads whose title carries `storygit.SentBackPrefix`, by `storygit.SentBackAuthor`. Give a reason naming the move.
+- Widen S-1062's resolve at the move (`flai/internal/threads/answered.go`) to resolve, on the move from in-progress to review, each open send-back thread flai opened on the story. Those are the threads whose title carries `storygit.SentBackPrefix`, by `storygit.SentBackAuthor`. Give a reason naming the move. Leave open one that repeats an earlier send-back (`sendback.IsRepeat`), which awaits the operator.
 - In `resolveAcceptSentBack` (`flai/internal/serve/agents_restart.go`), resolve a state job's send-back thread once the story is back in review or a later waiting state, not only once it is back in that job's state.
-- Change the texts that say "once S-nnnn is back in validate" to "once S-nnnn is back in review": `threadText` in `statejob.go`, the rebase and resolve's in `resolvejob.go`, and those in `flai/internal/sendback/sendback.go`. Check `verifyjob.go` for the same words.
+- Change the texts that say "once S-nnnn is back in validate" to "once S-nnnn is back in review": `threadText` in `statejob.go`, `startAcceptSentBack` in `agents_restart.go`, and `SentBack.then` in `flai/internal/harness/harness.go`. Check the rebase and resolve's texts in `resolvejob.go` and those in `flai/internal/sendback/sendback.go` for the same words.
+- Change the words that say a repeated send-back's thread stays open once the story is back in review, in `RepeatText` (`sendback.go`), `startAcceptSentBack`, and `escalateRepeat` (`flai/cmd/accept.go`). It now holds the story in progress until the operator resolves it.
 
 ## Done when
 
@@ -29,9 +31,10 @@ Criteria 3 and 5, the send-back. It waits for nothing in this story and shares n
 - Tests also cover the failure paths:
   - a refused move to validate resolves nothing
   - a send-back thread that another agent wrote on after flai is still resolved by the move, with its entries kept
+  - a repeated send-back's thread is left open
   - a move other than to review resolves nothing
 - `flai test` on the changed paths passes.
 
 ## Notes
 
-Drafted by planner-E-0045.
+Drafted by planner-E-0045. Its words changed by planner-S-1067, as TH-1673 approved.

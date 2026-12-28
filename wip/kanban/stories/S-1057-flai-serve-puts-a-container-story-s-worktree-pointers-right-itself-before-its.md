@@ -3,11 +3,11 @@ id: S-1057
 type: story
 nature: improvement
 title: flai serve puts a container story's worktree pointers right itself before its close-out starts, in place of telling the operator to run git worktree repair
-status: validate
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:59:48Z
-updated: 2026-12-28T18:56:03Z
+updated: 2026-12-28T19:53:48Z
 transitions:
   - to: ready
     at: 2026-12-24T22:34:05Z
@@ -21,9 +21,15 @@ transitions:
   - to: validate
     at: 2026-12-28T18:56:03Z
     by: flai
+  - to: in-progress
+    at: 2026-12-28T19:15:29Z
+    by: flai
+  - to: review
+    at: 2026-12-28T19:53:48Z
+    by: agent-S-1057
 tags: [cli]
 topics: [dashboard, container, security]
-touches: [flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md]
+touches: [flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, design/issues/I-0559-the-validating-lane-s-state-job-sends-a-story-back-when-main-moves-during-its.md, design/issues/summary.md]
 after: [S-1030]
 agent:
   harness: claude-code
@@ -32,7 +38,7 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 3145
+  seconds: 5446
   priced_by: harness
   turns:
     - day: 2026-12-25
@@ -41,19 +47,22 @@ usage:
     - day: 2026-12-26
       ceremony: 1
       work: 18
+    - day: 2026-12-28
+      ceremony: 4
+      work: 47
   subagents:
     - type: general-purpose
       runs: 3
       calls: 58
-      cost: 2.481
+      cost: 2.7094
       last: 2026-12-25T23:51:36Z
   models:
     - model: claude-opus-5-5
-      input: 234
-      output: 82302
-      cache_read: 16660104
-      cache_write: 871298
-      cost: 10.3356
+      input: 2075
+      output: 95244
+      cache_read: 22320726
+      cache_write: 1281307
+      cost: 15.014
   strategic:
     - kind: planner
       seconds: 494
@@ -66,7 +75,7 @@ usage:
           cache_write: 321597
           cost: 5.1195
     - kind: orchestrator
-      seconds: 148
+      seconds: 297
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -75,6 +84,18 @@ usage:
           cache_read: 1755686
           cache_write: 254007
           cost: 0.7605
+        - model: claude-opus-5-6
+          input: 12
+          output: 105
+          cache_read: 446225
+          cache_write: 95317
+          cost: 0.5834
+        - model: claude-sonnet-5-6
+          input: 18
+          output: 108
+          cache_read: 613598
+          cache_write: 121797
+          cost: 0.3736
 forecast:
   duration: 50m
   delivery: 2026-12-26T00:35:00Z
@@ -146,3 +167,4 @@ Figures:
 - Forecast 50m, kept above `flai forecast`'s 28m (size 14: 5 criteria, 9 touches). The code is small, but it is a guard on the git the host runs. The tests change pointers before and during a job, in two jobs, the state job, and a record read. Delivery 2026-12-25T14:28:00Z is `flai forecast`'s 14:06, at 33rd in the pull order, moved by the 22m the raise adds.
 - Cost of delay: none yet. `flai cod` still refuses, since neither this story nor E-0043 has inputs. The input is asked for on TH-1580, on the epic, where the orchestrator's recommendation of `time_lost_per_cycle: 3h` awaits the operator. The value is written on the next planner run once it is set.
 - 2026-12-28T18:56:03Z: moved to validate: approved by alex at 2026-12-28T18:53:59Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+- 2026-12-28T19:15:29Z: moved to in-progress: state job S-1057-20261228T185611Z on entering validate: suite smoke failed: flai verify S-1057 --all --suite smoke exited 1: verify: S-1057 stopped at sync (failed); its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1057.state.log

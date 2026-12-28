@@ -3,16 +3,37 @@ id: T-4514
 type: task
 nature: improvement
 title: flai serve starts the story's agent once on a thread send-back, in its last session or a new one, spending no automatic restart
-status: backlog
+status: done
 parent: S-1061
 owner: alex
 created: 2026-12-24T17:18:05Z
-updated: 2026-12-24T17:18:05Z
-transitions: []
+updated: 2026-12-28T21:14:18Z
+transitions:
+  - to: ready
+    at: 2026-12-28T20:43:13Z
+    by: agent-S-1061
+  - to: in-progress
+    at: 2026-12-28T20:43:13Z
+    by: agent-S-1061
+  - to: done
+    at: 2026-12-28T21:14:18Z
+    by: agent-S-1061
 stream: S-1061
 tags: [cli]
-touches: [flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go]
+touches: [flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/agents_start.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/serve/agents_launch.go]
 after: [T-4513]
+usage:
+  source: log
+  seconds: 1865
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 521
+      output: 37629
+      cache_read: 6809198
+      cache_write: 412077
+      cost: 4.4739
 ---
 # T-4514 flai serve starts the story's agent once on a thread send-back, in its last session or a new one, spending no automatic restart
 

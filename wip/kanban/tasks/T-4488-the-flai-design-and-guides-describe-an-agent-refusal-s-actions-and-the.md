@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 13
-      output: 461
-      cache_read: 184980
-      cache_write: 4384
-      cost: 0.0759
+      input: 11
+      output: 400
+      cache_read: 184532
+      cache_write: 4521
+      cost: 0.0766
 ---
 # T-4488 The flai design and guides describe an agent refusal's actions, and the operators guide drops the rows this story removes
 

@@ -3,15 +3,36 @@ id: T-4511
 type: task
 nature: improvement
 title: The threads package finds the operator's reply on a thread since a story entered its state, apart from a resolve
-status: backlog
+status: done
 parent: S-1061
 owner: alex
 created: 2026-12-24T17:17:43Z
-updated: 2026-12-24T17:17:43Z
-transitions: []
+updated: 2026-12-28T20:02:02Z
+transitions:
+  - to: ready
+    at: 2026-12-28T19:42:45Z
+    by: agent-S-1061
+  - to: in-progress
+    at: 2026-12-28T19:42:45Z
+    by: agent-S-1061
+  - to: done
+    at: 2026-12-28T20:02:02Z
+    by: agent-S-1061
 stream: S-1061
 tags: [cli]
 touches: [flai/internal/threads/threads.go, flai/internal/threads/threads_test.go]
+usage:
+  source: log
+  seconds: 1157
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 122
+      output: 8785
+      cache_read: 1589702
+      cache_write: 96205
+      cost: 1.0445
 ---
 # T-4511 The threads package finds the operator's reply on a thread since a story entered its state, apart from a resolve
 

@@ -2,17 +2,17 @@
 id: TH-1632
 title: "S-1064 is not ready to finalize: it has no forecast delivery and no cost of delay value"
 anchor:
-  path: wip/kanban/stories/S-1064-an-agent-ticks-a-criterion-only-once-a-check-against-the-diff-at-the-branch.md
+  path: wip/kanban/stories/S-1064-an-agent-s-tick-of-a-criterion-carries-evidence-and-the-move-to-review-refuses.md
   item: S-1064
-status: open
+status: resolved
 participants: [orchestrator]
 created: 2026-12-24T17:22:04Z
-updated: 2026-12-24T17:22:04Z
+updated: 2026-12-28T20:05:02Z
 ---
 
 # TH-1632 S-1064 is not ready to finalize: it has no forecast delivery and no cost of delay value
 
-On wip/kanban/stories/S-1064-an-agent-ticks-a-criterion-only-once-a-check-against-the-diff-at-the-branch.md.
+On wip/kanban/stories/S-1064-an-agent-s-tick-of-a-criterion-carries-evidence-and-the-move-to-review-refuses.md.
 
 ## Entries
 
@@ -30,3 +30,6 @@ Two things to settle before it is finalized, both of which the story's Notes rai
 - The planner proposes splitting the story in two, since it names 37 touches across flai, flaiover, the template, and an ADR. If the operator wants the split, it should happen before finalizing, so that each part gets its own forecast and value.
 
 The draft stays as it is. The orchestrator opens no other thread on it.
+
+### 2026-12-28T20:05:02Z orchestrator
+Resolved: S-1064 now has a forecast delivery and a cost of delay value, its dead template touches are dropped, and it is split, with the verifier's part on S-1069.

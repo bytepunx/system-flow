@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2038.5924
-accrued_seconds: 254920
-tasks_completed: 501
-last_run: 2026-12-24T19:30:16Z
+accrued_cost: 2070.1538
+accrued_seconds: 257744
+tasks_completed: 508
+last_run: 2026-12-28T20:23:48Z
 ---
 
 # Planner activity
@@ -3997,3 +3997,59 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: E-0045, S-1061, S-1062, S-1063, S-1064, S-1065, S-1066, S-1067, T-4511, T-4512, T-4513, T-4514, T-4515, T-4516, T-4517, T-4518, T-4519, T-4520, T-4521, T-4522, T-4523, T-4524, T-4525, T-4526, T-4527, T-4528, T-4529, T-4530, T-4531, T-4532, T-4533, T-4534, T-4535, T-4536, T-4537, T-4538, T-4539, T-4540, T-4541, T-4542, T-4543, T-4544, T-4545, T-4546
 - Seconds: 8920
 - Cost: 37.2672 USD, estimated
+
+### 2026-12-28T19:39:02Z
+
+- Summary: Planned S-1061 (still a draft, now complete): created T-4553 (user guides); revisited T-4511, T-4512, T-4513, T-4514 (touches widened) and T-4515; dropped the story's dead template touch, added five file touches, kept the forecast at 1h (delivery 2026-12-29T10:52Z) and wrote its cost of delay at 150 USD a week; plan TH-1658 awaits approval, and answered TH-1657 is left for the orchestrator or operator to resolve, since the planner may not.
+- Trigger: backlog
+- Items: S-1061, T-4553, T-4514
+- Seconds: 221
+- Cost: 2.6875 USD, estimated
+
+### 2026-12-28T19:43:04Z
+
+- Summary: Revisited S-1062: created T-4554 (an ADR on the resolve at the move to review) and T-4555 (command help, generated reference, workflow and narrative designs); revisited T-4516, T-4517, T-4518, T-4519, and T-4520, changing only T-4520's `after`; dropped two dead template touches and added four files; set the forecast at 1h15m and the cost of delay at 75 USD a week from the 30m input set on TH-1659; the draft now lists as complete, and its plan awaits approval on TH-1660.
+- Trigger: backlog
+- Items: S-1062, T-4554, T-4555, T-4520
+- Seconds: 231
+- Cost: 4.3385 USD, estimated
+
+### 2026-12-28T19:47:47Z
+
+- Summary: Planned S-1063, a draft in the backlog: created T-4556, T-4557, T-4558 and T-4559; revisited T-4521 to T-4526, changing touches or `after` on all but T-4524 and no wording; set 41 touches, a 1h34m forecast and 75 USD a week in five layers; the plan is on TH-1662, where the operator should weigh its first assumption, that replies start planners, which ADR-0222 rejected; I read 3 of the 13 prime pack parts plus the planner section, not the whole pack.
+- Trigger: backlog
+- Items: S-1063, T-4556, T-4557, T-4558, T-4559, T-4521, T-4522, T-4523, T-4525, T-4526
+- Seconds: 276
+- Cost: 3.2164 USD, estimated
+
+### 2026-12-28T20:04:05Z
+
+- Summary: S-1064 is planned and split as approved on TH-1666, and both halves are complete drafts: on S-1064 (2h13m, 75 USD a week) I created T-4560, T-4561, T-4562, T-4563 and T-4564, revisited T-4527 to T-4533 (rewording T-4527, T-4528, T-4529 and T-4533), and added one criterion on what a tick carries; the new S-1069, which waits for S-1064 (42m, 37.50 USD a week), takes the verifier's review before every move to review, with T-4565, T-4566, T-4567 and T-4568; the operator still has to decide on TH-1667 whether to cut S-1064's time lost from 30m to 15m, and my report of the split reopened TH-1666, which needs resolving; I read 8 of the 13 prime pack parts, not the whole pack.
+- Trigger: backlog
+- Items: S-1064, T-4560, T-4561, T-4562, T-4563, T-4564, T-4527, T-4528, T-4529, T-4530, T-4533
+- Seconds: 969
+- Cost: 6.8494 USD, estimated
+
+### 2026-12-28T20:08:15Z
+
+- Summary: Planned S-1065: created T-4569 (design documents) and revisited T-4534, T-4535, T-4536, and T-4537 unchanged, in two layers; dropped three dead `template/design/` touches and added three design documents; set the forecast to 41m and the cost of delay to 37.50 USD a week (15m input from TH-1668); the plan awaits approval on TH-1669.
+- Trigger: backlog
+- Items: S-1065, T-4569
+- Seconds: 213
+- Cost: 3.5544 USD, estimated
+
+### 2026-12-28T20:13:40Z
+
+- Summary: Revisited T-4538, T-4539, and T-4540 on S-1066 and created no tasks: I added touches to T-4538, T-4539, and the story, reworded T-4538 and T-4539 as TH-1671 approved, set the forecast to 45m and the cost of delay to 25 USD a week, and `flai promote --drafts` now lists S-1066 as complete; my last reply reopened the already resolved TH-1671, which has nothing left to answer but needs the orchestrator or operator to resolve it again.
+- Trigger: backlog
+- Items: S-1066, T-4538, T-4539
+- Seconds: 315
+- Cost: 4.7186 USD, estimated
+
+### 2026-12-28T20:23:48Z
+
+- Summary: Planned S-1067: created tasks T-4570, T-4571, T-4572, T-4573, T-4574, and T-4575; revisited T-4541, T-4542, T-4543, T-4544, T-4545, and T-4546, rewording T-4541, T-4542, T-4543, and T-4545 as TH-1673 approved; set 73 file touches, five task layers, a 3h forecast, and a cost of delay of 112.50 USD a week.
+- Trigger: backlog
+- Items: S-1067, T-4570, T-4571, T-4572, T-4573, T-4574, T-4575, T-4541, T-4542, T-4543, T-4545, T-4546
+- Seconds: 599
+- Cost: 6.1966 USD, estimated

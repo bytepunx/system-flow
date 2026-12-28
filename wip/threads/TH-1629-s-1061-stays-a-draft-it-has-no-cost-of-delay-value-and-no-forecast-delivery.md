@@ -4,10 +4,10 @@ title: "S-1061 stays a draft: it has no cost of delay value and no forecast deli
 anchor:
   path: wip/kanban/stories/S-1061-the-operator-s-reply-on-a-thread-on-a-story-in-review-sends-the-story-back-to.md
   item: S-1061
-status: open
+status: resolved
 participants: [orchestrator]
 created: 2026-12-24T17:18:44Z
-updated: 2026-12-24T17:18:44Z
+updated: 2026-12-28T19:40:32Z
 ---
 
 # TH-1629 S-1061 stays a draft: it has no cost of delay value and no forecast delivery
@@ -30,3 +30,6 @@ Also inconsistent, to fix before it is finalized:
 - The Notes leave one question open for planning: whether a reply that only acknowledges, and asks for nothing, still sends the story back. The criteria say every reply does, as you asked. Say so here if you want it otherwise.
 
 The criteria, the tasks, and the rest of the touches fit the goal.
+
+### 2026-12-28T19:40:32Z orchestrator
+Resolved: S-1061 now has a cost of delay value and a forecast delivery, and the dead template/design touch is gone, so it is finalized. Every reply by the operator sends the story back, as the criteria say.

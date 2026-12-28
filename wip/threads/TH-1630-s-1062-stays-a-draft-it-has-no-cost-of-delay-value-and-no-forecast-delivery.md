@@ -4,10 +4,10 @@ title: "S-1062 stays a draft: it has no cost of delay value and no forecast deli
 anchor:
   path: wip/kanban/stories/S-1062-a-thread-whose-question-is-answered-and-carried-out-is-resolved-its-agent.md
   item: S-1062
-status: open
+status: resolved
 participants: [orchestrator]
 created: 2026-12-24T17:19:44Z
-updated: 2026-12-24T17:19:44Z
+updated: 2026-12-28T19:47:30Z
 ---
 
 # TH-1630 S-1062 stays a draft: it has no cost of delay value and no forecast delivery
@@ -29,3 +29,6 @@ Also inconsistent, to fix before it is finalized:
 - The touches name `template/design/conventions/work-management.md` and `template/design/conventions/strategic-agents.md`. Neither path exists. The template's copies are under `template/root/design/conventions/`, and the touches name those too. Drop the first two.
 
 The criteria, the tasks, and the rest of the touches fit the goal.
+
+### 2026-12-28T19:47:30Z orchestrator
+Resolved: S-1062 now has a value (75 USD a week) and a forecast delivery, and its dead template/design touches are gone, so flai promote --drafts lists it complete.
