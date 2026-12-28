@@ -1384,6 +1384,7 @@ func TestAnInstancesPromptSaysHowItsStepsAreWorked(t *testing.T) {
 		`Block its task with flai block T-nnnn --reason "<the step and its exit>" in the worktree, write the exit and the last 40 lines of the step's output in the task's ## Notes with the flai MCP tool item_edit, or by editing the task's body, and open a thread on S-0104 with the flai MCP tool thread_open naming the step and its exit.`,
 		"Then write the narrative's Current state and Next steps with the flai MCP tool stream_state, and end the session, as for any question: flai serve starts you again when the thread is answered.",
 		"When every task is done, close S-0104 out with verify and move it to review as any story.",
+		"A step's task is the evidence of the criteria it meets: give criteria_tick an entry naming the task in place of a commit, files, and a test, and flai formula stop records as evidence, for each criterion it ticks, the stopping step's task and the task of each step it cancels.",
 		"Invent no step, and change no step's words.",
 	} {
 		if !strings.Contains(p, w) {
@@ -1477,21 +1478,39 @@ func TestAnAnsweredInstanceRunsItsBlockedStepAgain(t *testing.T) {
 // S-0282, ADR-0089: every run working a story is told to tick each acceptance
 // criterion through flai once it has verified it, never by editing the
 // story's file, and to ask the operator to waive one it cannot (S-0969,
-// ADR-0379); a full run is also told to ask each task sub-agent which
-// criteria its task meets and to tick them after its review.
+// ADR-0379); the tick carries its evidence, the commit, the files, and the
+// test, and after the passing close-out the agent ticks each again with
+// evidence from the branch's head, on the host, in a container, and for a
+// formula's instance (S-1064, ADR-0404 §6); a full run is also told to ask
+// each task sub-agent which criteria its task meets and to tick them after its
+// review.
 func TestThePromptSaysHowCriteriaAreTicked(t *testing.T) {
 	r := req(&manifest.Agent{Harness: ClaudeCode})
 	answered := r
 	answered.Answered = "TH-0001"
-	for _, p := range []string{mustPrompt(t, r), mustPrompt(t, answered)} {
+	contained := r
+	contained.Inner = ClaudeCode
+	inst := r
+	inst.Formula = "release"
+	for name, q := range map[string]Request{"host": r, "answered": answered, "container": contained, "instance": inst} {
+		p := mustPrompt(t, q)
 		for _, w := range []string{
-			"Tick each acceptance criterion with flai criteria tick S-0104 <n> (or the flai MCP tool criteria_tick) as soon as you have verified it, never by editing S-0104's file",
+			`Tick each acceptance criterion with flai criteria tick S-0104 <n> --commit <rev> --file <path> --test "<what>" (or the flai MCP tool criteria_tick with evidence) as soon as you have verified it, giving the commit, the changed files that meet it, and the test or check that shows it, never by editing S-0104's file`,
 			"leave one you cannot verify here unticked, say why in S-0104's notes, and ask the operator to waive it, with the flai MCP tool thread_open on S-0104 with operator_only",
 			"the move to review refuses a criterion neither ticked nor waived, and only the operator waives one",
+			"After the passing close-out, and before the move to review, tick each criterion again with evidence from the branch's head, since the close-out's sync renames the commits: the move to review refuses evidence that names a commit not on the branch or a file it no longer changes.",
 		} {
 			if !strings.Contains(p, w) {
-				t.Errorf("prompt lacks %q:\n%s", w, p)
+				t.Errorf("%s: prompt lacks %q:\n%s", name, w, p)
 			}
+		}
+		for _, w := range []string{"--commit <rev>", "--file <path>", `--test "<what>"`, "again with evidence from the branch's head"} {
+			if !strings.Contains(p, w) {
+				t.Errorf("%s: prompt does not name %q:\n%s", name, w, p)
+			}
+		}
+		if strings.Contains(p, "criteria tick S-0104 <n> (or") {
+			t.Errorf("%s: prompt still tells a tick with its number alone:\n%s", name, p)
 		}
 	}
 	p := mustPrompt(t, r)
