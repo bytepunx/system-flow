@@ -1,0 +1,24 @@
+---
+id: I-0562
+title: A refusal written in Go carries only actions, so a step kept in a shell cannot carry the operators guide's reason and section
+class: defect
+status: open
+count: 1
+cost: 20m
+first_reported: 2026-12-28T23:33:40Z
+last_reported: 2026-12-28T23:33:40Z
+updated: 2026-12-28T23:33:40Z
+---
+
+# I-0562 A refusal written in Go carries only actions, so a step kept in a shell cannot carry the operators guide's reason and section
+
+## Description
+A refusal written in Go carries only actions, so a step kept in a shell cannot carry the operators guide's reason and section
+
+## Instances
+
+### 2026-12-28T23:33:40Z
+Story: S-1056.
+S-1056's criterion 2 asked that the key refusals (`providerKeys`, B43; `spendOf`, B75) and the auto-approve part of `startAllowed` (B45) carry the operators guide's reason in place of an action, as a shell-only step's refusal does (ADR-0402 § 3). The dashboard's Refusal reads `data.reason` and `data.guide`. But a refusal flai serve gives reaches the host API through a command's fatal event, and `cmd/root.go`'s fatal names only `actions`. The host API's `outcome` copies only those, and sets `reason` and `guide` only for a host action that is off (`offerTurnOn` in `writes_outcome.go`). So these refusals carry no action and no guide link. Their words point at the Harnesses page, and the operator waived the part.
+
+## Remediation
