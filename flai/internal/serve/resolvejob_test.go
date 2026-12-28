@@ -1857,8 +1857,8 @@ func (lab *verifyLab) agentContainerRuns() {
 	lab.pass.o.Dir.updateAgent(lab.pass.e.Root, func(s *AgentState) {
 		s.put(&AgentRun{Story: lab.story, Agent: "builder-" + lab.story, PID: pid, Start: Started(pid), Started: time.Now().UTC().Format(time.RFC3339)})
 	})
-	if got := lab.pass.storyContainer(lab.story); got != "its agent's" {
-		lab.t.Fatalf("the story's container: %q, want its agent's", got)
+	if got, err := lab.pass.storyContainer(lab.story, lab.worktree); err != nil || got != "its agent's" {
+		lab.t.Fatalf("the story's container: %q %v, want its agent's", got, err)
 	}
 }
 

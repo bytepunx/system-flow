@@ -66,24 +66,41 @@ func (p *verifyPass) containerAgentOf(repo *workitem.Repo, story string) *contai
 	return &containerAgent{agent: a, cfg: on}
 }
 
-// storyContainer names the container of story that runs, its agent's, or ""
-// when none does. A job of the story is answered before a request asks it,
-// and runs alone, so the agent's run is the only one left to ask.
-func (p *verifyPass) storyContainer(story string) string {
-	if p.o.Dir == "" {
-		return ""
+// storyContainer names a container of story that runs and can write its git
+// pointers, or "" when none does: its agent's, when flai serve's record of
+// the agent's run finds it running, else any container the story's container
+// client lists running with worktree mounted, a close-out's, a state job's,
+// or a check's among them, by its name. Those outlive their jobs when flai
+// serve restarts, and a checks run is no job of the story's, so the client
+// is asked rather than the jobs flai serve runs (S-1057 criterion 2). It
+// errs when the client cannot answer, so that nothing is written then.
+func (p *verifyPass) storyContainer(story, worktree string) (string, error) {
+	if p.o.Dir != "" && p.o.Dir.AgentStates()[p.e.Root].Stories[story].running() {
+		return "its agent's", nil
 	}
-	if p.o.Dir.AgentStates()[p.e.Root].Stories[story].running() {
-		return "its agent's"
+	program := containerProgram(AgentConfig{})
+	if repo, err := workitem.Open(p.e.Root); err == nil {
+		if ca := p.containerAgentOf(repo, story); ca != nil {
+			program = containerProgram(ca.cfg)
+		}
 	}
-	return ""
+	out, err := dockerOf(p.o).Run(p.e.Root, program, "ps", "--filter", "volume="+worktree, "--format", "{{.Names}}")
+	if err != nil {
+		return "", fmt.Errorf("%s could not list the containers that run (%w)", program, err)
+	}
+	for line := range strings.Lines(out) {
+		if name := strings.TrimSpace(line); name != "" {
+			return name, nil
+		}
+	}
+	return "", nil
 }
 
 // repairGitPointers puts story's git pointers in worktree right
 // (putGitPointersRight) and answers what it wrote, refusing while a container
 // of the story runs (storyContainer).
 func (p *verifyPass) repairGitPointers(story, worktree string) ([]gitPointerFix, error) {
-	return putGitPointersRight(p.e.Root, story, worktree, p.storyContainer(story))
+	return putGitPointersRight(p.e.Root, story, worktree, func() (string, error) { return p.storyContainer(story, worktree) })
 }
 
 // containerCloseOut is one close-out job of a container story.
@@ -392,12 +409,13 @@ func (f gitPointerFix) String() string {
 // when it does not name what it should as gitPointers resolves it, and
 // answers what it wrote, nothing when all were right (S-1057). It runs no
 // git, and writes each through a file renamed over it, so a link the
-// container left there is replaced, never followed. busy names the container
-// of story that runs, "" when none does: while one runs it writes nothing and
+// container left there is replaced, never followed. busy, asked only when a
+// pointer needs writing, names the container of story that runs, "" when
+// none does: while one runs, or when busy cannot tell, it writes nothing and
 // refuses, as that container can write the pointers again. It writes nothing
 // and refuses when the registration is not a folder of the main checkout's
 // own, which it cannot make again.
-func putGitPointersRight(root, story, worktree, busy string) ([]gitPointerFix, error) {
+func putGitPointersRight(root, story, worktree string, busy func() (string, error)) ([]gitPointerFix, error) {
 	reg := filepath.Join(root, ".git", "worktrees", story)
 	if info, err := os.Lstat(reg); err != nil || !info.IsDir() {
 		return nil, fmt.Errorf("%s's registration %s in the main checkout is missing or is not a folder, so flai serve cannot put its git pointers right: it writes the pointers alone and cannot make the registration again", story, reg)
@@ -430,8 +448,12 @@ func putGitPointersRight(root, story, worktree, busy string) ([]gitPointerFix, e
 	if len(fixes) == 0 {
 		return nil, nil
 	}
-	if busy != "" {
-		return nil, fmt.Errorf("%s %s, and a container of %s is running, %s, so flai serve cannot put its git pointers right while that container can write them: ask again once it has stopped", fixes[0].File, fixes[0].Was, story, busy)
+	running, err := busy()
+	if err != nil {
+		return nil, fmt.Errorf("%s %s, and flai serve cannot tell whether a container of %s is running that can write it again: %w, so it cannot put its git pointers right: ask again once the container client answers", fixes[0].File, fixes[0].Was, story, err)
+	}
+	if running != "" {
+		return nil, fmt.Errorf("%s %s, and a container of %s is running, %s, so flai serve cannot put its git pointers right while that container can write them: ask again once it has stopped", fixes[0].File, fixes[0].Was, story, running)
 	}
 	for i, f := range fixes {
 		if err := atomicfile.WriteFile(f.File, []byte(f.Wrote+"\n"), 0o644); err != nil {

@@ -464,10 +464,14 @@ func (p *verifyPass) answer(ctx context.Context, repo *workitem.Repo, dir, story
 	// A story whose agent runs in a container is closed out in it (ADR-0274):
 	// the record is not asked through git files the container may have
 	// changed to point elsewhere, so flai serve puts them right first
-	// (S-1057), unless the agent's container runs and can change them again.
+	// (S-1057), unless a container of the story runs and can change them
+	// again. What it wrote begins the log of the job it starts, if it starts
+	// one, as the job's own repair then finds nothing to write.
 	ca := p.containerAgentOf(repo, story)
+	var fixes []gitPointerFix
 	if ca != nil {
-		fixes, err := p.repairGitPointers(story, worktree)
+		var err error
+		fixes, err = p.repairGitPointers(story, worktree)
 		for _, f := range fixes {
 			p.o.Logger.Info("git pointer put right", "component", "serve", "root", p.e.Root, "story", story, "file", f.File, "was", f.Was, "wrote", f.Wrote)
 		}
@@ -488,7 +492,7 @@ func (p *verifyPass) answer(ctx context.Context, repo *workitem.Repo, dir, story
 	if version, holding := p.drain.holding(); holding {
 		return p.hold(dir, req, version, refused)
 	}
-	return p.startJob(ctx, dir, worktree, req, ca, refused)
+	return p.startJob(ctx, dir, worktree, req, ca, fixes, refused)
 }
 
 // hold keeps req as its story's held request, for the look after the drain
@@ -568,8 +572,9 @@ type jobBody func(ctx context.Context, out io.Writer) (int, error)
 // a story whose agent runs in a container, ca, runs its verify there and its
 // commit and sync on the host (ADR-0274); any other story's runs command's
 // argv on the host. A rebase and resolve runs this flai's flai stream sync on
-// the host before that close-out (resolveJob).
-func (p *verifyPass) startJob(ctx context.Context, dir, worktree string, req closeout.Request, ca *containerAgent, refused func(string) closeout.Answer) closeout.Answer {
+// the host before that close-out (resolveJob). fixed is the container story's
+// git pointers the request put right, which begin the job's log (S-1057).
+func (p *verifyPass) startJob(ctx context.Context, dir, worktree string, req closeout.Request, ca *containerAgent, fixed []gitPointerFix, refused func(string) closeout.Answer) closeout.Answer {
 	story := req.Story
 	started := p.o.Now().UTC()
 	stamp := started.Format("20060102T150405Z")
@@ -595,6 +600,7 @@ func (p *verifyPass) startJob(ctx context.Context, dir, worktree string, req clo
 		body, settle = r.run, r.settle
 		command = "flai stream sync " + story + ", then " + command
 	}
+	body = withFixesSaid(body, req.Kind, fixed)
 	job := closeout.Job{ID: id, Story: story, Kind: req.Kind, By: req.By, Message: req.Message, All: req.All, Fresh: req.Fresh, Again: req.Again, Started: started,
 		ServePID: os.Getpid(), ServeStart: Started(os.Getpid())}
 	if !p.track(story, job.ID, "") {
@@ -618,6 +624,25 @@ func (p *verifyPass) startJob(ctx context.Context, dir, worktree string, req clo
 		p.runJob(ctx, dir, worktree, job, body, settle)
 	}()
 	return closeout.Answer{Job: job.ID, Story: story, Started: true, Log: closeout.File(dir, story, closeout.LogSuffix)}
+}
+
+// withFixesSaid is body with a line for each of fixed written to its log
+// first, as the job's own lines for them read: close-out: for a close-out,
+// resolve: for a rebase and resolve, kind's. body itself when fixed is empty.
+func withFixesSaid(body jobBody, kind string, fixed []gitPointerFix) jobBody {
+	if len(fixed) == 0 {
+		return body
+	}
+	source := "close-out"
+	if kind == closeout.KindResolve {
+		source = closeout.SourceResolve
+	}
+	return func(ctx context.Context, out io.Writer) (int, error) {
+		for _, f := range fixed {
+			fmt.Fprintf(out, "%s: %s\n", source, f)
+		}
+		return body(ctx, out)
+	}
 }
 
 // command is what req's close-out runs in worktree, and the variables it adds
