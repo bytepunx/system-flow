@@ -961,7 +961,9 @@ func outputTail(out string) string {
 
 // inbox reads the agent's inbox as the MCP tool inbox does, advancing its
 // cursor, but listing only the threads on the story and its tasks and
-// counting the rest (ADR-0179), and fits the result to ctxpack.PartLimit.
+// counting the rest (ADR-0179), and the answered threads the story's agent
+// opened, when it is the caller (S-1062), and fits the result to
+// ctxpack.PartLimit.
 func (r *run) inbox(ctx context.Context) error {
 	in, err := inbox.Read(ctx, inbox.Options{Repo: r.o.Repo, Agent: r.o.Agent, Story: r.story.ID, Own: r.story.ID, Now: r.o.Now, Runner: r.o.Runner, Version: r.o.Version, Budget: r.o.HostBudget})
 	if err != nil {

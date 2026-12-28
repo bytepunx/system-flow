@@ -194,6 +194,12 @@ func TestStoryAgentsNamesTheAgentThatStartedTheStory(t *testing.T) {
 			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
 		}
 	}
+	short := *story
+	short.ID = "S-004"
+	short.Transitions = nil
+	if got := StoryAgents(r, &short); !slices.Equal(got, []string{"agent-S-0004", "agent-S-004"}) {
+		t.Errorf("a story kept under a three-digit ID: got %v", got)
+	}
 }
 
 // TH-1620 replayed: at the move to review the answered threads are resolved,

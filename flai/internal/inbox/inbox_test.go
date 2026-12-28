@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -1023,5 +1024,91 @@ func TestASyncNoticeIsToldToItsStorysAgentAsAChangeOnTheStory(t *testing.T) {
 	}
 	if again := catchUp(readers[0]); len(again) != 0 {
 		t.Errorf("told once: %+v", again)
+	}
+}
+
+// S-1062: the story's agent's inbox lists each thread it opened on its story
+// or a task of it that is answered and not resolved, the TH-1620 replay (its
+// question, the orchestrator's recommendation, the operator's confirmation)
+// and a plain answer, with the line that says to resolve it; each is still
+// listed in threads, awaiting it. A planner's answered thread, one with a
+// pending recommendation, one the agent asked again on, a resolved one, and
+// one on another story are not listed; nor is any thread to a reader that is
+// not the story's agent, or to a read scoped to another story; and an empty
+// list adds nothing to the JSON.
+func TestTheStorysAgentIsToldToResolveEachAnsweredThreadItOpened(t *testing.T) {
+	f := setup(t)
+	agent, planner := "agent-"+f.story.ID, "planner-"+f.story.ID
+	other := f.storyIn(t, "Other", []string{"docs/other"})
+	task, err := f.repo.Create(workitem.NewOptions{Type: workitem.Task, Title: "A task", Parent: f.story.ID, Owner: "alex", Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	replay := f.reply(t, f.newThread(t, "Which way", f.story.ID, agent, "Which way?").ID, "orchestrator", "This way.", true)
+	if _, err := threads.Confirm(f.repo, replay.ID, "alex", t0.Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	plain := f.reply(t, f.newThread(t, "On the task", task.ID, agent, "Split it?").ID, "alex", "Yes.", false)
+	f.reply(t, f.newThread(t, "The planner's", f.story.ID, planner, "Which way?").ID, "alex", "Yes.", false)
+	f.reply(t, f.newThread(t, "Pending", f.story.ID, agent, "Which way?").ID, "orchestrator", "This way.", true)
+	asked := f.reply(t, f.newThread(t, "Asked again", f.story.ID, agent, "Which way?").ID, "alex", "Yes.", false)
+	f.reply(t, asked.ID, agent, "And then?", false)
+	resolved := f.reply(t, f.newThread(t, "Resolved", f.story.ID, agent, "Which way?").ID, "alex", "Yes.", false)
+	if _, err := threads.Resolve(f.repo, resolved.ID, agent, "done", t0.Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	f.reply(t, f.newThread(t, "Elsewhere", other.ID, agent, "Which way?").ID, "alex", "Yes.", false)
+	ids := func(in Inbox) string {
+		var out []string
+		for _, a := range in.Answered {
+			out = append(out, a.ID)
+		}
+		return strings.Join(out, " ")
+	}
+
+	for name, opt := range map[string]Options{
+		"unscoped":     {Agent: agent, Own: f.story.ID},
+		"story-scoped": {Agent: agent, Story: f.story.ID, Own: f.story.ID},
+	} {
+		in := f.read(t, opt)
+		if got := ids(in); got != replay.ID+" "+plain.ID {
+			t.Errorf("the %s inbox lists the replay and the plain answer: %q", name, got)
+			continue
+		}
+		confirmed := in.Answered[0]
+		want := replay.ID + " is answered (answered by alex's confirmation at 2026-09-18T09:02:00Z of the recommendation by orchestrator at 2026-09-18T09:01:00Z): once you have carried the answer out, resolve it with thread_resolve " + replay.ID + " and a reason naming the answer and what you did; the move to review resolves it otherwise"
+		if confirmed.Title != "Which way" || confirmed.On != f.story.ID || confirmed.Line != want || !strings.Contains(confirmed.Line, confirmed.Answer) {
+			t.Errorf("the %s inbox's replay: %+v, want the line %q", name, confirmed, want)
+		}
+		if a := in.Answered[1]; a.On != task.ID || a.Answer != "answered by alex at 2026-09-18T09:01:00Z" {
+			t.Errorf("the %s inbox's plain answer: %+v", name, a)
+		}
+		for _, id := range []string{replay.ID, plain.ID} {
+			i := slices.IndexFunc(in.Threads, func(s ThreadSummary) bool { return s.ID == id })
+			if i < 0 || in.Threads[i].Awaiting != "you" {
+				t.Errorf("the %s inbox lists %s in threads too, awaiting the agent: %v", name, id, threadIDs(in))
+			}
+		}
+	}
+
+	for name, opt := range map[string]Options{
+		"a planner":                   {Agent: planner, Own: f.story.ID},
+		"the orchestrator":            {Agent: "orchestrator", Operator: true},
+		"the agent with no story":     {Agent: agent},
+		"a read of another story":     {Agent: agent, Story: other.ID, Own: f.story.ID},
+		"another story's agent":       {Agent: "agent-" + other.ID, Own: other.ID},
+		"the agent of a story absent": {Agent: "agent-S-999", Own: "S-999"},
+	} {
+		in := f.read(t, opt)
+		if len(in.Answered) != 0 {
+			t.Errorf("%s gets no answered threads: %q", name, ids(in))
+		}
+		b, err := json.Marshal(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(b), `"answered":`) {
+			t.Errorf("an empty list adds nothing to %s's inbox: %s", name, b)
+		}
 	}
 }

@@ -1430,6 +1430,44 @@ func TestRunCarriesTheStorysThreadsAwaitingItsAgent(t *testing.T) {
 	}
 }
 
+// S-1062: the close's inbox lists the thread the story's agent opened on its
+// task that the operator answered, with the line that says to resolve it, and
+// not the one it asked again on, nor the one it resolved.
+func TestRunListsTheAnsweredThreadsTheStorysAgentOpened(t *testing.T) {
+	repo, _ := project(t)
+	open := func(title string, replies ...string) string {
+		t.Helper()
+		th, err := threads.New(repo, threads.NewOptions{Title: title, On: "T-003", Author: "agent-S-004", Text: "Which way?", Now: clock})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i := 0; i < len(replies); i += 2 {
+			if _, err := threads.Reply(repo, th.ID, replies[i], replies[i+1], clock); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return th.ID
+	}
+	answered := open("Answered", "alex", "This way.")
+	open("Asked again", "alex", "This way.", "agent-S-004", "And then?")
+	resolved := open("Resolved", "alex", "This way.")
+	if _, err := threads.Resolve(repo, resolved, "agent-S-004", "done", clock); err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := Run(context.Background(), options(repo, ""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := res.Inbox
+	if res.Stopped != "" || in == nil || len(in.Answered) != 1 {
+		t.Fatalf("stopped at %q: %s; the inbox lists the answered thread alone: %+v", res.Stopped, res.Error, in)
+	}
+	if a := in.Answered[0]; a.ID != answered || a.On != "T-003" || !strings.HasPrefix(a.Line, answered+" is answered (answered by alex at ") || !strings.Contains(a.Line, "resolve it with thread_resolve "+answered) {
+		t.Errorf("the answered thread: %+v", a)
+	}
+}
+
 // S-0333: the commit is told to each other story in progress or in review
 // whose claim covers a path it changed, a shared path included, on one
 // conversation per pair, which a later commit's notice reuses, its about

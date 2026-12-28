@@ -93,13 +93,16 @@ type Inbox struct {
 	ThreadsOmitted int `json:"threads_omitted,omitempty" jsonschema:"open threads on other items awaiting you that this story's inbox leaves out, counted rather than listed (ADR-0179, ADR-0181): call inbox to list them"`
 	// EntriesShortened counts the listed threads whose last entry or pending
 	// recommendation Fit shortened (ADR-0179).
-	EntriesShortened int                  `json:"entries_shortened,omitempty" jsonschema:"how many listed threads' last entries and pending recommendations were shortened to fit the answer (ADR-0179); read them whole with thread_get"`
-	Messages         []MessageSummary     `json:"messages,omitempty" jsonschema:"the open conversations of this agent's story with the agents of other open stories (ADR-0120), in ID order; absent when it has none, or this session has no story of its own"`
-	Ready            []workitem.BoardCard `json:"ready" jsonschema:"stories ready to pull, in pull order; listed on every call"`
-	CanPull          bool                 `json:"can_pull" jsonschema:"whether the in-progress limit leaves room and review is under its limit, so that one may be pulled"`
-	PullHold         string               `json:"pull_hold,omitempty" jsonschema:"why no story may be pulled now: the in-progress limit is full, or review is full and waits on acceptance"`
-	Changes          []Event              `json:"changes" jsonschema:"what others changed since this agent last looked, newest kept, at most 50; reported once. A first look under a new name covers the last 24 hours of stories and epics only"`
-	Omitted          int                  `json:"changes_omitted" jsonschema:"how many older changes were left out of changes because of the cap; they are not reported later"`
+	EntriesShortened int `json:"entries_shortened,omitempty" jsonschema:"how many listed threads' last entries and pending recommendations were shortened to fit the answer (ADR-0179); read them whole with thread_get"`
+	// Answered lists the threads the story's agent opened on its own story
+	// that are answered and not resolved (S-1062); absent for any other reader.
+	Answered []AnsweredThread     `json:"answered,omitempty" jsonschema:"the threads you opened on your own story, one of its tasks, or its narrative that are answered and not resolved: the newest entry is someone else's answer, or the operator's confirmation of a recommendation, and you have written nothing since (S-1062). Each is listed in threads too. Once you have carried its answer out, resolve it with thread_resolve and a reason naming the answer and what you did, before your next task_done or the story's move to review, which resolves those still open. Absent when there are none, or you are not this story's agent"`
+	Messages []MessageSummary     `json:"messages,omitempty" jsonschema:"the open conversations of this agent's story with the agents of other open stories (ADR-0120), in ID order; absent when it has none, or this session has no story of its own"`
+	Ready    []workitem.BoardCard `json:"ready" jsonschema:"stories ready to pull, in pull order; listed on every call"`
+	CanPull  bool                 `json:"can_pull" jsonschema:"whether the in-progress limit leaves room and review is under its limit, so that one may be pulled"`
+	PullHold string               `json:"pull_hold,omitempty" jsonschema:"why no story may be pulled now: the in-progress limit is full, or review is full and waits on acceptance"`
+	Changes  []Event              `json:"changes" jsonschema:"what others changed since this agent last looked, newest kept, at most 50; reported once. A first look under a new name covers the last 24 hours of stories and epics only"`
+	Omitted  int                  `json:"changes_omitted" jsonschema:"how many older changes were left out of changes because of the cap; they are not reported later"`
 }
 
 // Read builds the agent's inbox and advances its cursor past the changes it
@@ -157,6 +160,14 @@ func Read(ctx context.Context, opt Options) (Inbox, error) {
 	if out.Ready == nil {
 		out.Ready = []workitem.BoardCard{}
 	}
+	if opt.Own != "" && (opt.Story == "" || workitem.CanonicalID(opt.Own) == story) {
+		done = perf.Track(ctx, "threads.answered")
+		out.Answered, err = answered(opt.Repo, opt.Agent, opt.Own, items)
+		done()
+		if err != nil {
+			return Inbox{}, err
+		}
+	}
 	if opt.Own != "" {
 		done = perf.Track(ctx, "messages.read")
 		out.Messages, err = Conversations(opt.Repo, opt.Own)
@@ -181,6 +192,51 @@ func Read(ctx context.Context, opt Options) (Inbox, error) {
 		out.Budget = opt.Budget()
 	}
 	return out, nil
+}
+
+// AnsweredThread is a thread the story's agent opened that is answered and
+// not resolved, with the line that tells it to resolve it (S-1062).
+type AnsweredThread struct {
+	ID     string `json:"id"`
+	Title  string `json:"title"`
+	On     string `json:"on" jsonschema:"the item the thread is anchored to, or its path when on none"`
+	Answer string `json:"answer" jsonschema:"which entry answered it, by its author and time, and the recommendation it confirms, if any"`
+	Line   string `json:"line" jsonschema:"what to do with it: resolve it once the answer is carried out"`
+}
+
+// answered lists the threads that the story own's agents opened and that are
+// answered, when agent is one of them (threads.StoryAgents); none for any
+// other agent, and none when own is not among items.
+func answered(repo *workitem.Repo, agent, own string, items []*workitem.Item) ([]AnsweredThread, error) {
+	id := workitem.CanonicalID(own)
+	i := slices.IndexFunc(items, func(it *workitem.Item) bool { return workitem.CanonicalID(it.ID) == id })
+	if i < 0 {
+		return nil, nil
+	}
+	agents := threads.StoryAgents(repo, items[i])
+	if !slices.Contains(agents, agent) {
+		return nil, nil
+	}
+	list, err := threads.Answered(repo, id, agents)
+	if err != nil {
+		return nil, fmt.Errorf("list the answered threads %s's agent opened: %w", id, err)
+	}
+	var out []AnsweredThread
+	for _, a := range list {
+		th := a.Thread
+		on := th.Anchor.Item
+		if on == "" {
+			on = th.Anchor.Path
+		}
+		out = append(out, AnsweredThread{ID: th.ID, Title: th.Title, On: on, Answer: a.Describe(), Line: resolveLine(th.ID, a.Describe())})
+	}
+	return out, nil
+}
+
+// resolveLine says that the thread id, answered as answer describes it, is to
+// be resolved once the answer is carried out (S-1062).
+func resolveLine(id, answer string) string {
+	return id + " is answered (" + answer + "): once you have carried the answer out, resolve it with thread_resolve " + id + " and a reason naming the answer and what you did; the move to review resolves it otherwise"
 }
 
 // onStory is changes without the thread changes on threads of other stories
@@ -210,7 +266,9 @@ const ShortEntry = 500
 // and the pending recommendation's text of each listed thread to ShortEntry
 // bytes with an ellipsis, each thread so shortened counted once in
 // EntriesShortened. It never writes to the slices or entries in held before:
-// a caller that keeps a copy of *in keeps the inbox whole.
+// a caller that keeps a copy of *in keeps the inbox whole. Answered counts in
+// the size and is never cut: it lists only the threads one agent opened on
+// one story, each in about 400 bytes (S-1062).
 func Fit(in *Inbox, limit int, size func() int) bool {
 	if in == nil || size() <= limit {
 		return true

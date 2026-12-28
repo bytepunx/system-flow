@@ -113,6 +113,11 @@ func recommendationBefore(es []Entry, i int) *Entry {
 func StoryAgents(r *workitem.Repo, it *workitem.Item) []string {
 	id := workitem.CanonicalID(it.ID)
 	out := []string{"agent-" + id}
+	if it.ID != id {
+		// a story kept under a shorter ID, such as S-004, has its agent named
+		// by that ID as flai serve names it
+		out = append(out, "agent-"+it.ID)
+	}
 	flow := r.Flow()
 	for i := len(it.Transitions) - 1; i >= 0; i-- {
 		tr := it.Transitions[i]

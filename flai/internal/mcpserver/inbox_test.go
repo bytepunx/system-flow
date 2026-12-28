@@ -261,3 +261,34 @@ func TestInboxWithoutABudgetReaderCarriesNone(t *testing.T) {
 		t.Errorf("no reader, no budget: %v", out["budget"])
 	}
 }
+
+// S-1062: inbox lists the thread the session's story's agent opened on the
+// story that the operator answered, with the line that says to resolve it;
+// a planner of the story, whose session names it too, gets no list.
+func TestInboxListsTheAnsweredThreadsTheStorysAgentOpened(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	agent := "agent-" + f.story.ID
+	th := threadBy(t, f.repo, "Which way", f.story.ID, "Which way?", agent, "alex")
+
+	out, failed := f.as(t, func(o *Options) { o.Agent = agent }).call(t, "inbox", map[string]any{})
+	if failed != "" {
+		t.Fatal(failed)
+	}
+	list, _ := out["answered"].([]any)
+	if len(list) != 1 {
+		t.Fatalf("the story's agent is told of its answered thread: %v", out["answered"])
+	}
+	a := list[0].(map[string]any)
+	if a["id"] != th.ID || a["on"] != f.story.ID || a["answer"] != "answered by alex at 2026-09-18T17:01:00Z" || !strings.Contains(a["line"].(string), "resolve it with thread_resolve "+th.ID) {
+		t.Errorf("the answered thread: %v", a)
+	}
+
+	planner := f.as(t, func(o *Options) { o.Agent, o.Story = "planner-"+f.story.ID, f.story.ID })
+	if out, failed = planner.call(t, "inbox", map[string]any{}); failed != "" {
+		t.Fatal(failed)
+	}
+	if _, ok := out["answered"]; ok {
+		t.Errorf("a planner of the story gets no answered list: %v", out["answered"])
+	}
+}

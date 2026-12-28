@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/gittest"
+	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/taskdone"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
@@ -67,6 +68,7 @@ func TestInTheSessionOfS004sAgent(t *testing.T) {
 		testTaskDoneNeedsAMessageOnlyToCommit,
 		testTaskDoneCountsTheThreadsOnOtherItems,
 		testTaskDonePrintsNoneOfTheOperatorsThreads,
+		testTaskDonePrintsALineForEachAnsweredThread,
 	)
 }
 
@@ -490,5 +492,56 @@ func testTaskDonePrintsNoneOfTheOperatorsThreads(t *testing.T) {
 	}
 	if !strings.Contains(out, "\ninbox: 0 threads awaiting agent-S-004\n") || strings.Contains(out, "Question") || strings.Contains(out, "on other items") {
 		t.Errorf("the output tells of the operator's threads:\n%s", out)
+	}
+}
+
+// S-1062: flai task done prints a line for the thread S-004's agent opened on
+// its task that the operator answered, saying to resolve it, and none for the
+// one it asked again on.
+func testTaskDonePrintsALineForEachAnsweredThread(t *testing.T) {
+	root, wt := taskDoneProject(t)
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, title := range []string{"Answered", "Asked again"} {
+		th, err := threads.New(repo, threads.NewOptions{Title: title, On: "T-003", Author: "agent-S-004", Text: "Which way?", Now: taskDoneClock})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := threads.Reply(repo, th.ID, "alex", "This way.", taskDoneClock); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, th.ID)
+	}
+	if _, err := threads.Reply(repo, ids[1], "agent-S-004", "And then?", taskDoneClock); err != nil {
+		t.Fatal(err)
+	}
+
+	out, errOut, code := taskDone(t, wt, "T-003")
+	if code != 0 {
+		t.Fatalf("task done: %d\n%s\n%s", code, out, errOut)
+	}
+	want := "\ninbox: " + ids[0] + " is answered (answered by alex at 2026-09-01T12:00:00Z): once you have carried the answer out, resolve it with thread_resolve " + ids[0] + " and a reason naming the answer and what you did; the move to review resolves it otherwise\n"
+	if !strings.Contains(out, want) || strings.Contains(out, ids[1]+" is answered") {
+		t.Errorf("the output has no line for %s alone, want %q:\n%s", ids[0], want, out)
+	}
+}
+
+// S-1062: the inbox's text prints one line for each answered thread, after
+// the threads, and none when the list is empty.
+func TestPrintTaskDoneInboxSaysToResolveEachAnsweredThread(t *testing.T) {
+	in := &inbox.Inbox{Agent: "agent-S-004", Answered: []inbox.AnsweredThread{{ID: "TH-0007", Line: "TH-0007 is answered (answered by alex at 2026-09-01T12:00:00Z): resolve it"}}}
+	var b strings.Builder
+	printTaskDoneInbox(&b, in)
+	if !strings.Contains(b.String(), "\ninbox: TH-0007 is answered (answered by alex at 2026-09-01T12:00:00Z): resolve it\ninbox: 0 ready") {
+		t.Errorf("output:\n%s", b.String())
+	}
+	in.Answered = nil
+	b.Reset()
+	printTaskDoneInbox(&b, in)
+	if strings.Contains(b.String(), "is answered") {
+		t.Errorf("an empty list prints a line:\n%s", b.String())
 	}
 }

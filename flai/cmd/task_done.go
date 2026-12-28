@@ -270,8 +270,9 @@ func printTaskDoneCheck(w io.Writer, story string, c *taskdone.Check) {
 }
 
 // printTaskDoneInbox summarises the inbox: the threads on the story awaiting
-// the agent, the count of those awaiting it on other items, the stories ready
-// to pull in pull order, and what others changed. It says nothing of the
+// the agent, the count of those awaiting it on other items, a line for each
+// answered thread it opened that says to resolve it (S-1062), the stories
+// ready to pull in pull order, and what others changed. It says nothing of the
 // threads awaiting the operator, which the story-scoped inbox neither lists
 // nor counts (ADR-0181).
 func printTaskDoneInbox(w io.Writer, in *inbox.Inbox) {
@@ -281,6 +282,9 @@ func printTaskDoneInbox(w io.Writer, in *inbox.Inbox) {
 	}
 	if in.ThreadsOmitted > 0 {
 		fmt.Fprintf(w, "inbox: %s on other items: flai thread list lists them\n", plural(in.ThreadsOmitted, "thread"))
+	}
+	for _, a := range in.Answered {
+		fmt.Fprintf(w, "inbox: %s\n", a.Line)
 	}
 	pull := "can pull: yes"
 	if !in.CanPull {

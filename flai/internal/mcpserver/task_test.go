@@ -534,6 +534,29 @@ func TestTaskDoneCarriesTheStorysThreadsAwaitingItsAgent(t *testing.T) {
 	}
 }
 
+// S-1062: task_done's inbox lists the thread the story's agent opened on its
+// task that the operator answered, with the line that says to resolve it,
+// and not the planner's answered thread on the story beside it.
+func TestTaskDoneListsTheAnsweredThreadsTheStorysAgentOpened(t *testing.T) {
+	t.Parallel()
+	repo := operatorsClose(t)
+	mine := threadBy(t, repo, "Split it?", "T-003", "Split it?", "agent-S-004", "alex")
+	threadBy(t, repo, "And on the story?", "S-004", "Which way?", "planner-S-004", "alex")
+
+	out, failed := closer(t, repo).call(t, "task_done", map[string]any{"task": "T-003"})
+	if failed != "" {
+		t.Fatal(failed)
+	}
+	list, _ := field(out, "inbox.answered").([]any)
+	if out["stopped"] != "" || len(list) != 1 {
+		t.Fatalf("stopped at %v: %v; the inbox lists the agent's answered thread alone: %v", out["stopped"], out["error"], field(out, "inbox.answered"))
+	}
+	want := mine.ID + " is answered (answered by alex at 2026-09-18T17:01:00Z): once you have carried the answer out, resolve it with thread_resolve " + mine.ID + " and a reason naming the answer and what you did; the move to review resolves it otherwise"
+	if a := list[0].(map[string]any); a["id"] != mine.ID || a["title"] != "Split it?" || a["on"] != "T-003" || a["line"] != want {
+		t.Errorf("the answered thread: %v, want the line %q", a, want)
+	}
+}
+
 // canonical is v as JSON with sorted keys, its commit's hash and root
 // written out of it.
 func canonical(t *testing.T, v any, root string) string {
