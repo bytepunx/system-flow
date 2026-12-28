@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 354
-      output: 11782
-      cache_read: 3280108
-      cache_write: 116775
-      cost: 1.6776
+      input: 236
+      output: 8229
+      cache_read: 3299502
+      cache_write: 78201
+      cost: 1.3546
 ---
 # T-4549 The thread flai writes when a story's agent reaches its restart limit carries Restart the agent and Allow one more restart
 

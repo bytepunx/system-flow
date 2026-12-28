@@ -3,15 +3,21 @@ id: S-1057
 type: story
 nature: improvement
 title: flai serve puts a container story's worktree pointers right itself before its close-out starts, in place of telling the operator to run git worktree repair
-status: ready
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:59:48Z
-updated: 2026-12-25T23:26:54Z
+updated: 2026-12-26T00:19:12Z
 transitions:
   - to: ready
     at: 2026-12-24T22:34:05Z
     by: alex
+  - to: in-progress
+    at: 2026-12-25T23:27:08Z
+    by: agent-S-1057
+  - to: review
+    at: 2026-12-26T00:19:12Z
+    by: agent-S-1057
 tags: [cli]
 topics: [dashboard, container, security]
 touches: [flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md]
@@ -22,9 +28,29 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3145
+  priced_by: harness
+  turns:
+    - day: 2026-12-25
+      ceremony: 2
+      work: 26
+    - day: 2026-12-26
+      ceremony: 1
+      work: 18
+  subagents:
+    - type: general-purpose
+      runs: 3
+      calls: 58
+      cost: 2.481
+      last: 2026-12-25T23:51:36Z
+  models:
+    - model: claude-opus-5-5
+      input: 234
+      output: 82302
+      cache_read: 16660104
+      cache_write: 871298
+      cost: 10.3356
   strategic:
     - kind: planner
       seconds: 494
@@ -66,11 +92,11 @@ This is TH-1582 group 4a, which the operator confirmed over a `worktree.repair` 
 
 ## Acceptance criteria
 
-- [ ] Before a close-out job, or a Rebase and resolve job, runs its first host step for a container story, and before a request reads the verify record for one, flai serve writes the worktree's `.git` file and the registration's `gitdir` and `commondir` from the main checkout's paths when they name anything else. It writes them itself, from the paths it already knows (`storyGitDir`), and runs no git on what the container wrote.
-- [ ] It puts them right only while no container of the story runs, neither the agent's nor a close-out's. While one runs, the request is refused as today, with words that say a container of the story is running and that it can be asked again once the container has stopped, and no command.
-- [ ] The job's log says what each pointer named and what flai serve wrote, so that the operator can see what the container had changed.
-- [ ] `gitPointers` still refuses a pointer that changes after the repair, before each commit and each sync. Its words name no command: they say the container changed the pointer during the job, and that the next request puts it right.
-- [ ] Tests cover a pointer put right before the job, a repair refused while a container runs, and a change during the job still refused. `design/system/flai-cli.md` describes the repair where it describes `gitPointers`, and the operators guide names no `git worktree repair`.
+- [x] Before a close-out job, or a Rebase and resolve job, runs its first host step for a container story, and before a request reads the verify record for one, flai serve writes the worktree's `.git` file and the registration's `gitdir` and `commondir` from the main checkout's paths when they name anything else. It writes them itself, from the paths it already knows (`storyGitDir`), and runs no git on what the container wrote.
+- [x] It puts them right only while no container of the story runs, neither the agent's nor a close-out's. While one runs, the request is refused as today, with words that say a container of the story is running and that it can be asked again once the container has stopped, and no command.
+- [x] The job's log says what each pointer named and what flai serve wrote, so that the operator can see what the container had changed.
+- [x] `gitPointers` still refuses a pointer that changes after the repair, before each commit and each sync. Its words name no command: they say the container changed the pointer during the job, and that the next request puts it right.
+- [x] Tests cover a pointer put right before the job, a repair refused while a container runs, and a change during the job still refused. `design/system/flai-cli.md` describes the repair where it describes `gitPointers`, and the operators guide names no `git worktree repair`.
 
 ## Tasks
 - T-4489 flai serve writes a container story's worktree pointers from the main checkout before its close-out and its record read, and gitPointers names no command

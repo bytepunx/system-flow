@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:58:46Z
-updated: 2026-12-25T23:02:48Z
+updated: 2026-12-26T00:16:20Z
 transitions:
   - to: ready
     at: 2026-12-24T22:34:01Z
@@ -22,6 +22,8 @@ blocked:
   - from: 2026-12-25T22:47:57Z
     until: 2026-12-25T23:02:48Z
     reason: awaiting the operator on TH-1648
+  - from: 2026-12-26T00:16:20Z
+    reason: awaiting the operator on TH-1648
 tags: [cli]
 topics: [dashboard, agents]
 touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/agents_test.go, flai/internal/serve/mcpwait_test.go, flai/internal/serve/usage.go, flai/internal/serve/usage_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_launch_test.go, flai/internal/serve/start.go, flai/internal/serve/start_test.go, flai/internal/serve/restart.go, flai/internal/serve/restart_test.go, flai/internal/serve/commit.go, flai/internal/serve/commit_test.go, flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, flai/internal/actions/refusal.go, flai/internal/actions/refusal_agent.go, flai/internal/actions/refusal_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/container_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, design/system/flaiover-dashboard.md, design/issues/I-0556-a-thread-asking-the-operator-to-waive-a-criterion-can-be-resolved-with-no.md, design/issues/summary.md]
@@ -33,26 +35,28 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 5574
+  seconds: 9982
   priced_by: harness
   turns:
     - day: 2026-12-25
-      ceremony: 4
+      ceremony: 5
       hand_edits: 2
-      work: 161
+      work: 214
+    - day: 2026-12-26
+      work: 20
   subagents:
     - type: general-purpose
       runs: 3
       calls: 108
-      cost: 3.7076
+      cost: 2.9938
       last: 2026-12-25T07:29:21Z
   models:
     - model: claude-opus-5-5
-      input: 4249
-      output: 141411
-      cache_read: 39367235
-      cache_write: 1401515
-      cost: 20.1338
+      input: 4403
+      output: 153338
+      cache_read: 61481004
+      cache_write: 1457147
+      cost: 25.2408
   strategic:
     - kind: planner
       seconds: 1169

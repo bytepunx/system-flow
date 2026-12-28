@@ -38,25 +38,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 9242
+  seconds: 11839
   priced_by: harness
   turns:
     - day: 2026-12-25
-      ceremony: 7
-      work: 110
+      ceremony: 13
+      work: 172
   subagents:
     - type: general-purpose
       runs: 4
       calls: 246
-      cost: 13.9888
+      cost: 13.135
       last: 2026-12-25T03:14:47Z
   models:
     - model: claude-opus-5-5
-      input: 2499
-      output: 211767
-      cache_read: 51591257
-      cache_write: 1831957
-      cost: 25.2693
+      input: 2643
+      output: 230387
+      cache_read: 66825716
+      cache_write: 2088735
+      cost: 30.7434
   strategic:
     - kind: planner
       seconds: 511

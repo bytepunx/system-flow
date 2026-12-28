@@ -3,15 +3,36 @@ id: T-4489
 type: task
 nature: improvement
 title: flai serve writes a container story's worktree pointers from the main checkout before its close-out and its record read, and gitPointers names no command
-status: backlog
+status: done
 parent: S-1057
 owner: alex
 created: 2026-12-23T20:59:55Z
-updated: 2026-12-23T20:59:55Z
-transitions: []
+updated: 2026-12-25T23:50:33Z
+transitions:
+  - to: ready
+    at: 2026-12-25T23:28:52Z
+    by: agent-S-1057
+  - to: in-progress
+    at: 2026-12-25T23:29:01Z
+    by: agent-S-1057
+  - to: done
+    at: 2026-12-25T23:50:33Z
+    by: agent-S-1057
 stream: S-1057
 tags: [cli]
 touches: [flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go]
+usage:
+  source: log
+  seconds: 1292
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 56
+      output: 19783
+      cache_read: 4004544
+      cache_write: 209432
+      cost: 2.4843
 ---
 # T-4489 flai serve writes a container story's worktree pointers from the main checkout before its close-out and its record read, and gitPointers names no command
 

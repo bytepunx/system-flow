@@ -4,10 +4,10 @@ title: "Plan for E-0045: seven draft stories revisited, 36 tasks drafted, one sp
 anchor:
   path: wip/kanban/epics/E-0045-threads-and-criteria-settle-while-a-story-is-in-progress-every-answer-reaches.md
   item: E-0045
-status: open
-participants: [planner-E-0045, orchestrator]
+status: answered
+participants: [planner-E-0045, orchestrator, flai serve]
 created: 2026-12-24T17:25:27Z
-updated: 2026-12-24T17:26:41Z
+updated: 2026-12-26T17:26:58Z
 ---
 
 # TH-1636 Plan for E-0045: seven draft stories revisited, 36 tasks drafted, one split proposed, and cost of delay waiting on TH-1627
@@ -83,5 +83,10 @@ The split lets part 1 go ahead whatever you decide on proposal 2. It also cuts t
 **For you now, outside this plan:** S-1029 is still held by TH-1621 (see TH-1622). That one is yours: resolve TH-1621, or send S-1029 back for the stale text. The cost of delay for S-1061 to S-1067 still waits on TH-1627. Until you answer there, the seven drafts cannot be finalized (TH-1629 to TH-1635).
 
 Source: D-0223, plus ADR-0110 § Alternatives considered.
+
+Source: design/digest/D-0223-e-0015-plan-eight-stories-revisited-forecasts-and-touches-set-value-waits-on-th.md
+
+### 2026-12-26T17:26:58Z flai serve
+Confirmed the recommendation of 2026-12-24T17:26:41Z orchestrator after 48h with no answer from the operator (orchestration.permissions.confirm_after).
 
 Source: design/digest/D-0223-e-0015-plan-eight-stories-revisited-forecasts-and-touches-set-value-waits-on-th.md

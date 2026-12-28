@@ -3,20 +3,37 @@ id: T-4490
 type: task
 nature: improvement
 title: The Rebase and resolve job puts a container story's worktree pointers right before its sync
-status: backlog
+status: done
 parent: S-1057
 owner: alex
 created: 2026-12-23T21:00:01Z
-updated: 2026-12-23T21:35:47Z
-transitions: []
+updated: 2026-12-26T00:01:43Z
+transitions:
+  - to: ready
+    at: 2026-12-25T23:50:57Z
+    by: agent-S-1057
+  - to: in-progress
+    at: 2026-12-25T23:51:00Z
+    by: agent-S-1057
+  - to: done
+    at: 2026-12-26T00:01:43Z
+    by: agent-S-1057
 stream: S-1057
 tags: [cli]
 touches: [flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go]
 after: [T-4489]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 643
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 36
+      output: 12825
+      cache_read: 2596068
+      cache_write: 135770
+      cost: 1.6105
   strategic:
     - kind: orchestrator
       seconds: 11

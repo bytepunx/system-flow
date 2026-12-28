@@ -3,16 +3,37 @@ id: T-4491
 type: task
 nature: improvement
 title: The flai design describes the pointer repair, and the operators guide names no git worktree repair
-status: backlog
+status: done
 parent: S-1057
 owner: alex
 created: 2026-12-23T21:00:04Z
-updated: 2026-12-23T21:00:38Z
-transitions: []
+updated: 2026-12-26T00:01:24Z
+transitions:
+  - to: ready
+    at: 2026-12-25T23:50:57Z
+    by: agent-S-1057
+  - to: in-progress
+    at: 2026-12-25T23:51:00Z
+    by: agent-S-1057
+  - to: done
+    at: 2026-12-26T00:01:24Z
+    by: agent-S-1057
 stream: S-1057
 tags: [cli]
 touches: [design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md]
 after: [T-4489]
+usage:
+  source: log
+  seconds: 624
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 18
+      output: 6435
+      cache_read: 1302699
+      cache_write: 68129
+      cost: 0.8082
 ---
 # T-4491 The flai design describes the pointer repair, and the operators guide names no git worktree repair
 

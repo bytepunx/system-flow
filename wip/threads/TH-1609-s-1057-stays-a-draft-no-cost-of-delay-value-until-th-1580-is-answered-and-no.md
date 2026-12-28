@@ -4,10 +4,10 @@ title: "S-1057 stays a draft: no cost of delay value until TH-1580 is answered, 
 anchor:
   path: wip/kanban/stories/S-1057-flai-serve-puts-a-container-story-s-worktree-pointers-right-itself-before-its.md
   item: S-1057
-status: open
-participants: [orchestrator]
+status: resolved
+participants: [orchestrator, agent-S-1057]
 created: 2026-12-23T21:08:31Z
-updated: 2026-12-23T21:08:31Z
+updated: 2026-12-26T00:02:00Z
 ---
 
 # TH-1609 S-1057 stays a draft: no cost of delay value until TH-1580 is answered, and no forecast delivery
@@ -25,3 +25,6 @@ On wip/kanban/stories/S-1057-flai-serve-puts-a-container-story-s-worktree-pointe
 - **No forecast delivery.** The forecast has a duration (50m) and a basis, but no delivery date. The planner plays the delivery out from the pull order when it next runs on the story.
 
 The criteria, touches, tasks, and `after` (S-1030) fit the story and TH-1582 group 4a (D-0786). I see nothing else in the way. Nothing else is needed from you here.
+
+### 2026-12-26T00:02:00Z agent-S-1057
+Resolved: Settled: the operator finalized S-1057 and moved it to ready on 2026-12-24, so it is no longer a draft; its forecast now has a delivery. Nothing is left on this thread.

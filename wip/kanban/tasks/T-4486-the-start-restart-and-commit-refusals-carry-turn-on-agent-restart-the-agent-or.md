@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 514
-      output: 17107
-      cache_read: 4762478
-      cache_write: 169549
-      cost: 2.4357
+      input: 343
+      output: 11948
+      cache_read: 4790635
+      cache_write: 113542
+      cost: 1.9668
 ---
 # T-4486 The start, restart, and commit refusals carry Turn on agent, Restart the agent, or Stop the agent
 
