@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
@@ -593,4 +594,137 @@ func TestAFailedResolveRefusesTheMoveToReviewNamingTheThread(t *testing.T) {
 		t.Errorf("S-0001 is %s, want in-progress", st)
 	}
 	moveThreadsKept(t, root, was)
+}
+
+// evMoveProject is a git project whose S-0001, in progress with its one task
+// done, has its one criterion ticked, and its worktree a commit on
+// story/S-0001 that adds flai/x.go. evidence gives the criterion's evidence's
+// commit and file from the branch's head and a commit off the branch.
+func evMoveProject(t *testing.T, evidence func(head, side string) (string, string)) string {
+	t.Helper()
+	root := tempProject(t)
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wt := repo.WorktreePath("S-0001")
+	writeFiles(t, root, map[string]string{".gitignore": ".flai-cache/\n"})
+	gitIn(t, root, "init", "-q", "-b", "main")
+	gitIn(t, root, "add", "-A")
+	gitIn(t, root, "commit", "-q", "-m", "init")
+	gitIn(t, root, "worktree", "add", "-q", "-b", "story/S-0001", wt)
+	writeFiles(t, wt, map[string]string{"flai/x.go": "package x\n"})
+	gitIn(t, wt, "add", "-A")
+	gitIn(t, wt, "commit", "-q", "-m", "S-0001's change")
+	head := gitIn(t, wt, "rev-parse", "HEAD")
+	side := gitIn(t, root, "commit-tree", "main^{tree}", "-p", "main", "-m", "a side commit")
+	commit, file := evidence(head, side)
+	writeFiles(t, root, map[string]string{
+		"wip/kanban/stories/S-0001-evidenced.md": `---
+id: S-0001
+type: story
+nature: feature
+title: Evidenced
+status: in-progress
+owner: alex
+created: 2026-09-15T08:00:00Z
+updated: 2026-09-15T09:18:41Z
+transitions:
+  - to: ready
+    at: 2026-09-15T09:00:00Z
+    by: alex
+  - to: in-progress
+    at: 2026-09-15T09:18:41Z
+    by: agent-S-0001
+evidence:
+  - criterion: one
+    commit: ` + commit + `
+    files: [` + file + `]
+    test: go test ./x
+    by: agent-S-0001
+    at: 2026-09-15T10:00:00Z
+---
+
+# S-0001 Evidenced
+
+## Goal
+
+g
+
+## Acceptance criteria
+
+- [x] one
+
+## Notes
+`,
+		"wip/kanban/tasks/T-0001-piece.md": `---
+id: T-0001
+type: task
+nature: feature
+title: Piece
+status: done
+parent: S-0001
+owner: alex
+created: 2026-09-15T08:00:00Z
+updated: 2026-09-15T10:00:00Z
+transitions:
+  - to: ready
+    at: 2026-09-15T09:20:00Z
+    by: agent-S-0001
+  - to: in-progress
+    at: 2026-09-15T09:20:00Z
+    by: agent-S-0001
+  - to: done
+    at: 2026-09-15T10:00:00Z
+    by: agent-S-0001
+---
+
+# T-0001 Piece
+`,
+	})
+	return root
+}
+
+// S-1064 criteria 3 and 4, ADR-0404 §4: flai move to review refuses S-0001
+// while its ticked criterion's evidence names a commit off its branch or a
+// file the branch no longer changes against main, naming the criterion and
+// what to do, and moves it while the evidence holds at the head.
+func TestMoveToReviewRefusesEvidenceThatNoLongerHoldsAtTheHead(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name     string
+		evidence func(head, side string) (string, string)
+		refusal  func(head, side string) string
+	}{
+		{"a commit off the branch", func(_, side string) (string, string) { return side, "flai/x.go" },
+			func(_, side string) string {
+				return "criterion 1 names commit " + side[:7] + ", which is not story/S-0001's head or an ancestor of it"
+			}},
+		{"a file the branch no longer changes", func(head, _ string) (string, string) { return head, "flai/gone.go" },
+			func(string, string) string {
+				return "criterion 1 names flai/gone.go, which story/S-0001 no longer changes against the main branch"
+			}},
+		{"evidence that holds", func(head, _ string) (string, string) { return head, "flai/x.go" }, nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			var head, side string
+			root := evMoveProject(t, func(h, s string) (string, string) {
+				head, side = h, s
+				return c.evidence(h, s)
+			})
+			out, errOut, code := runWithApp(t, &app{cwd: root, runner: execx.System{}}, "move", "S-0001", "review", "--json")
+			if c.refusal == nil {
+				if code != 0 || !strings.Contains(out, `"review"`) {
+					t.Fatalf("the move to review must go through: %d %s\n%s", code, errOut, out)
+				}
+				return
+			}
+			for _, want := range []string{"S-0001 cannot go to review while the evidence of a ticked acceptance criterion no longer holds at its branch's head: " + c.refusal(head, side), "tick it again with evidence from the head", "flai criteria tick S-0001 <n> --commit <rev> --file <path>"} {
+				if code == 0 || !strings.Contains(errOut, want) {
+					t.Errorf("the move must be refused saying %q: %d %s\n%s", want, code, errOut, out)
+				}
+			}
+		})
+	}
 }

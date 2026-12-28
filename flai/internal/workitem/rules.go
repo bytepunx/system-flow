@@ -35,13 +35,18 @@ type MoveOptions struct {
 	// Rebase answers the rebased rule on a transition that names it; without
 	// one the rule passes saying nothing.
 	Rebase RebaseCheck
+	// Evidence judges a ticked criterion's evidence of a commit and files
+	// for the criteria-ticked rule (ADR-0404 §4); without one only an entry
+	// naming a task is judged.
+	Evidence EvidenceCheck
 }
 
 // MoveChecks answer the rules whose record is the host's or git's rather
 // than the item files': flai move and item_move pass them with a move.
 type MoveChecks struct {
-	Kluster KlusterCheck
-	Rebase  RebaseCheck
+	Kluster  KlusterCheck
+	Rebase   RebaseCheck
+	Evidence EvidenceCheck
 	// ResolveAnswered resolves, at a story's move to review, the answered
 	// threads its agent opened (ADR-0403 §3); without one the move resolves
 	// none.
@@ -72,6 +77,15 @@ type Resolution struct {
 // an error is a check that could not be made, which warns and lets the move
 // through, whatever the rule's severity.
 type RebaseCheck func(story string) (string, error)
+
+// EvidenceCheck judges one entry of a story's evidence against its branch's
+// head for the criteria-ticked rule (ADR-0404 §4): why the entry no longer
+// holds, as a sentence fragment such as "names commit abc1234, which is not
+// story/S-0001's head or an ancestor of it", or "" when it holds or cannot be
+// judged, as with no worktree or no branch. The check reads git, which
+// workitem leaves to its caller; an error is a check that could not be made,
+// which warns and lets the move through, whatever the rule's severity.
+type EvidenceCheck func(story string, e Evidence) (string, error)
 
 // KlusterVerdict is what a KlusterCheck found of a story's kluster namespace
 // at its branch's head, in the words a move says of it.
@@ -249,6 +263,85 @@ func (c *moveCheck) openCriteria() []string {
 	return open
 }
 
+// staleEvidence is what the criteria-ticked rule found of the evidence of a
+// story's ticked criteria: why, each criterion's number and why its evidence
+// no longer holds at the branch's head, and err, why the move's
+// EvidenceCheck could not judge it.
+type staleEvidence struct {
+	why []string
+	err error
+}
+
+// staleEvidence judges the evidence of each ticked criterion (ADR-0404 §4,
+// §5): an entry that names a task holds while that task is one of the
+// story's and is done or cancelled; one that names a commit or files is the
+// move's EvidenceCheck's to judge, and is not judged without one. A ticked
+// criterion with no evidence is not judged. The first error of the check
+// ends its asking: the entries after it are not judged.
+func (c *moveCheck) staleEvidence() staleEvidence {
+	var out staleEvidence
+	if len(c.it.Evidence) == 0 {
+		return out
+	}
+	for _, b := range Boxes(c.it.Body) {
+		if !b.Ticked {
+			continue
+		}
+		e := EvidenceOf(c.it.Evidence, b.Text)
+		if e == nil {
+			continue
+		}
+		var why string
+		switch {
+		case e.Task != "":
+			why = c.taskEvidence(e.Task)
+		case c.opt.Evidence == nil || out.err != nil:
+			continue
+		default:
+			var err error
+			if why, err = c.opt.Evidence(c.it.ID, *e); err != nil {
+				out.err = err
+				continue
+			}
+		}
+		if why != "" {
+			out.why = append(out.why, fmt.Sprintf("criterion %d %s", b.N, why))
+		}
+	}
+	return out
+}
+
+// taskEvidence is why evidence naming task no longer holds: "" while the
+// task is one of the story's and is done or cancelled.
+func (c *moveCheck) taskEvidence(task string) string {
+	for _, ch := range Children(c.opt.Items, c.it.ID) {
+		if ch.ID != task {
+			continue
+		}
+		if k := c.wf.Kind(ch.Status); k == workflow.KindAccepted || k == workflow.KindCancelled {
+			return ""
+		}
+		return fmt.Sprintf("names task %s, which is %s, not done or cancelled", task, ch.Status)
+	}
+	return fmt.Sprintf("names task %s, which is not one of %s's tasks", task, c.it.ID)
+}
+
+// text says which criteria's evidence no longer holds, why, and what to do,
+// to follow "while" or "though".
+func (s staleEvidence) text(c *moveCheck) string {
+	which, them := "criterion", "it"
+	if len(s.why) > 1 {
+		which, them = "criteria", "each"
+	}
+	return fmt.Sprintf("the evidence of a ticked acceptance %s no longer holds at its branch's head: %s; check %s again at the head and tick it again with evidence from the head (criteria_tick with evidence, or flai criteria tick %s <n> --commit <rev> --file <path> --test \"<what>\") (ADR-0404)", which, strings.Join(s.why, "; "), them, c.it.ID)
+}
+
+// unread is the warning of evidence the move's EvidenceCheck could not
+// judge.
+func (s staleEvidence) unread(c *moveCheck) string {
+	return fmt.Sprintf("%s went to %s, but whether the evidence of its ticked acceptance criteria holds at its branch's head was not read: %v", c.it.ID, c.to, s.err)
+}
+
 // heldBy is why the story is held, or nil, reading the holds once a move.
 func (c *moveCheck) heldBy() *Hold {
 	if c.holds == nil {
@@ -323,19 +416,45 @@ var ruleChecks = map[string]func(c *moveCheck) *finding{
 	// The operator reads the ticks as what the agent verified (S-0282), so a
 	// story goes to review with a box unticked only on the operator's
 	// approval, a waiver, and to done with none (S-0969, ADR-0379).
+	// A ticked criterion's evidence must still hold at the branch's head,
+	// but on the acceptance, which judges the branch as it is (ADR-0404 §4).
 	workflow.RuleCriteriaTicked: func(c *moveCheck) *finding {
 		open := c.openCriteria()
-		if len(open) == 0 {
+		var stale staleEvidence
+		if c.wf.Kind(c.to) != workflow.KindAccepted {
+			stale = c.staleEvidence()
+		}
+		if len(open) == 0 && len(stale.why) == 0 {
+			if stale.err != nil {
+				return &finding{warning: stale.unread(c), unchecked: true}
+			}
 			return nil
+		}
+		clause := c.namespaceClause()
+		if len(open) == 0 {
+			f := &finding{
+				refusal: fmt.Sprintf("%s cannot go to %s while %s%s", c.it.ID, c.to, stale.text(c), clause),
+				warning: fmt.Sprintf("%s goes to %s though %s%s", c.it.ID, c.to, stale.text(c), clause),
+			}
+			if stale.err != nil {
+				f.warning += "; " + stale.unread(c)
+			}
+			return f
 		}
 		which := "acceptance criterion " + open[0] + " is"
 		if len(open) > 1 {
 			which = "acceptance criteria " + strings.Join(open, ", ") + " are"
 		}
-		clause := c.namespaceClause()
+		also := ""
+		if len(stale.why) > 0 {
+			also = "; and " + stale.text(c)
+		}
 		f := &finding{
-			refusal: fmt.Sprintf("%s cannot go to %s while %s neither ticked nor waived: tick each one you verified with flai criteria tick %s <n>; for one you cannot verify, say why in the story's notes and ask the operator, on a thread on the story opened operator_only, to waive it with flai criteria waive %s <n> --reason \"<why>\" (ADR-0379)%s", c.it.ID, c.to, which, c.it.ID, c.it.ID, clause),
-			warning: fmt.Sprintf("%s goes to %s with unticked acceptance criteria (%d of %d): tick each one verified with flai criteria tick %s <n>, and say in its notes why any other is left unticked%s", c.it.ID, c.to, len(open), CriteriaCount(c.it.Body), c.it.ID, clause),
+			refusal: fmt.Sprintf("%s cannot go to %s while %s neither ticked nor waived: tick each one you verified with flai criteria tick %s <n>; for one you cannot verify, say why in the story's notes and ask the operator, on a thread on the story opened operator_only, to waive it with flai criteria waive %s <n> --reason \"<why>\" (ADR-0379)%s%s", c.it.ID, c.to, which, c.it.ID, c.it.ID, also, clause),
+			warning: fmt.Sprintf("%s goes to %s with unticked acceptance criteria (%d of %d): tick each one verified with flai criteria tick %s <n>, and say in its notes why any other is left unticked%s%s", c.it.ID, c.to, len(open), CriteriaCount(c.it.Body), c.it.ID, also, clause),
+		}
+		if stale.err != nil {
+			f.warning += "; " + stale.unread(c)
 		}
 		if c.wf.Kind(c.to) == workflow.KindAccepted {
 			f.refusal = fmt.Sprintf("%s has unchecked acceptance criteria", c.it.ID)

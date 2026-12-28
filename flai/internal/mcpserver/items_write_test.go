@@ -1094,3 +1094,52 @@ func TestItemMoveRefusesTheMoveToReviewWhenAResolveFails(t *testing.T) {
 	}
 	itemMoveThreadsKept(t, f, was)
 }
+
+// S-1064 criteria 3 and 4, ADR-0404 §4: item_move to review refuses S-004
+// while its ticked criterion's evidence names a commit off its branch or a
+// file the branch no longer changes against main, naming the criterion and
+// what to do, and moves it once the evidence holds at the head.
+// Integration: it runs real git.
+func TestItemMoveToReviewRefusesEvidenceThatNoLongerHoldsAtTheHead(t *testing.T) {
+	t.Parallel()
+	repo, wt := closeProject(t)
+	f := closer(t, repo)
+	writeIn(t, wt, "flai/x.go", "package x\n")
+	gitIn(t, wt, "add", "-A")
+	gitIn(t, wt, "commit", "-q", "-m", "S-004's change")
+	head := gitIn(t, wt, "rev-parse", "HEAD")
+	side := gitIn(t, repo.Root, "commit-tree", "main^{tree}", "-p", "main", "-m", "a side commit")
+	if _, failed := f.call(t, "item_move", map[string]any{"id": "T-003", "to": "done"}); failed != "" {
+		t.Fatal(failed)
+	}
+	evidence := func(commit, file string) {
+		t.Helper()
+		it, err := repo.Get("S-004")
+		if err != nil {
+			t.Fatal(err)
+		}
+		it.Body = strings.Replace(it.Body, "- [ ] works", "- [x] works", 1)
+		it.Evidence = []workitem.Evidence{{Criterion: "works", Commit: commit, Files: []string{file}, Test: "go test ./x", By: "agent-S-004", At: "2026-08-31T11:00:00Z"}}
+		if err := repo.Save(it); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const stale = "S-004 cannot go to review while the evidence of a ticked acceptance criterion no longer holds at its branch's head: "
+	for _, c := range []struct{ commit, file, why string }{
+		{side, "flai/x.go", "criterion 1 names commit " + side[:7] + ", which is not story/S-004's head or an ancestor of it"},
+		{head, "flai/gone.go", "criterion 1 names flai/gone.go, which story/S-004 no longer changes against the main branch"},
+	} {
+		evidence(c.commit, c.file)
+		_, failed := f.call(t, "item_move", map[string]any{"id": "S-004", "to": "review"})
+		if !strings.Contains(failed, stale+c.why) || !strings.Contains(failed, "tick it again with evidence from the head (criteria_tick with evidence") {
+			t.Errorf("item_move must refuse saying %q: %s", c.why, failed)
+		}
+		if it, _ := repo.Get("S-004"); it.Status != workitem.InProgress {
+			t.Errorf("a refused move changes nothing: %s", it.Status)
+		}
+	}
+	evidence(head, "flai/x.go")
+	if out, failed := f.call(t, "item_move", map[string]any{"id": "S-004", "to": "review"}); failed != "" || out["status"] != "review" {
+		t.Errorf("evidence that holds at the head moves: %v %s", out, failed)
+	}
+}

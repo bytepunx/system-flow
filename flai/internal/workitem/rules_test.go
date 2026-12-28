@@ -1583,3 +1583,143 @@ func TestASaveThatFailsAfterTheResolveUndoesIt(t *testing.T) {
 		})
 	}
 }
+
+// evMoveAnswer is an EvidenceCheck that answers why of each entry by its
+// criterion's words, and err, recording in asked the words it was asked of.
+func evMoveAnswer(why map[string]string, err error, asked *[]string) EvidenceCheck {
+	return func(story string, e Evidence) (string, error) {
+		*asked = append(*asked, story+": "+e.Criterion)
+		return why[e.Criterion], err
+	}
+}
+
+// evMoveEntry is evidence of the criterion with these words, of a commit
+// and a file.
+func evMoveEntry(words string) Evidence {
+	return Evidence{Criterion: words, Commit: strings.Repeat("a", 40), Files: []string{"flai/x.go"}, Test: "go test ./x", By: "agent-S-0001", At: "2026-12-28T20:00:00Z"}
+}
+
+// evMoveStale is the refusal's words of evidence that no longer holds, after
+// "while " or "though ", for one criterion or more.
+func evMoveStale(many bool, why string) string {
+	which, them := "criterion", "it"
+	if many {
+		which, them = "criteria", "each"
+	}
+	return "the evidence of a ticked acceptance " + which + " no longer holds at its branch's head: " + why + "; check " + them + " again at the head and tick it again with evidence from the head (criteria_tick with evidence, or flai criteria tick S-0001 <n> --commit <rev> --file <path> --test \"<what>\") (ADR-0404)"
+}
+
+// S-1064 criterion 3, ADR-0404 §4, §5: the move to review refuses a story
+// with a ticked criterion whose evidence the move's EvidenceCheck finds no
+// longer holds at the branch's head, naming each by number and why, and
+// says to tick it again from the head; evidence that holds, a ticked
+// criterion with none, or no check lets it through; a check that could not
+// be made warns and lets it through; the acceptance does not judge it; and an
+// entry naming a task holds while the task is done.
+func TestMoveChecksTheEvidenceOfTickedCriteria(t *testing.T) {
+	const commitGone = "names commit aaaaaaa, which is not story/S-0001's head or an ancestor of it"
+	const fileGone = "names flai/x.go, which story/S-0001 no longer changes against the main branch"
+	t.Run("evidence that no longer holds is refused, naming each criterion", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n- [x] two\n- [x] three\n")
+		s.Evidence = []Evidence{evMoveEntry("one"), evMoveEntry("two"), evMoveEntry("three")}
+		var asked []string
+		_, err := moveWith(t, r, s, Review, MoveOptions{Evidence: evMoveAnswer(map[string]string{"one": commitGone, "three": fileGone}, nil, &asked)})
+		refused(t, err, "rule: S-0001 cannot go to review while "+evMoveStale(true, "criterion 1 "+commitGone+"; criterion 3 "+fileGone))
+		if s.Status != InProgress || !slices.Equal(asked, []string{"S-0001: one", "S-0001: two", "S-0001: three"}) {
+			t.Errorf("status %s, asked of %v; want in-progress, asked of each entry", s.Status, asked)
+		}
+	})
+	t.Run("an unticked criterion and stale evidence are refused together", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [ ] one\n- [x] two\n")
+		s.Evidence = []Evidence{evMoveEntry("two")}
+		var asked []string
+		_, err := moveWith(t, r, s, Review, MoveOptions{Evidence: evMoveAnswer(map[string]string{"two": commitGone}, nil, &asked)})
+		refused(t, err, "rule: S-0001 cannot go to review while acceptance criterion 1 is neither ticked nor waived: tick each one you verified with flai criteria tick S-0001 <n>; for one you cannot verify, say why in the story's notes and ask the operator, on a thread on the story opened operator_only, to waive it with flai criteria waive S-0001 <n> --reason \"<why>\" (ADR-0379); and "+evMoveStale(false, "criterion 2 "+commitGone))
+	})
+	t.Run("evidence that holds moves", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		s.Evidence = []Evidence{evMoveEntry("one")}
+		var asked []string
+		w, err := moveWith(t, r, s, Review, MoveOptions{Evidence: evMoveAnswer(nil, nil, &asked)})
+		letThrough(t, w, err)
+		if len(asked) != 1 {
+			t.Errorf("the check was asked %v, want once", asked)
+		}
+	})
+	t.Run("a ticked criterion with no evidence moves", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		var asked []string
+		w, err := moveWith(t, r, s, Review, MoveOptions{Evidence: evMoveAnswer(map[string]string{"one": commitGone}, nil, &asked)})
+		letThrough(t, w, err)
+		if len(asked) != 0 {
+			t.Errorf("the check was asked %v, want never", asked)
+		}
+	})
+	t.Run("without a check a commit and files are not judged", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		s.Evidence = []Evidence{evMoveEntry("one")}
+		w, err := moveWith(t, r, s, Review, MoveOptions{})
+		letThrough(t, w, err)
+	})
+	t.Run("a check that could not be made warns and moves", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n- [x] two\n")
+		s.Evidence = []Evidence{evMoveEntry("one"), evMoveEntry("two")}
+		var asked []string
+		w, err := moveWith(t, r, s, Review, MoveOptions{Evidence: evMoveAnswer(nil, errors.New("git cannot read the worktree"), &asked)})
+		letThrough(t, w, err, "S-0001 went to review, but whether the evidence of its ticked acceptance criteria holds at its branch's head was not read: git cannot read the worktree")
+		if len(asked) != 1 {
+			t.Errorf("the check was asked %v, want once: its error ends the asking", asked)
+		}
+	})
+	t.Run("a file that says warn warns", func(t *testing.T) {
+		r := repoWithWorkflow(t, warnOfCriteria(t))
+		s := storyInProgress(t, r, "- [x] one\n")
+		s.Evidence = []Evidence{evMoveEntry("one")}
+		var asked []string
+		w, err := moveWith(t, r, s, Review, MoveOptions{Evidence: evMoveAnswer(map[string]string{"one": fileGone}, nil, &asked)})
+		letThrough(t, w, err, "S-0001 goes to review though "+evMoveStale(false, "criterion 1 "+fileGone))
+	})
+	t.Run("the acceptance does not judge the evidence", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		mustMove(t, r, s, Review, "")
+		tk, _ := r.Get("T-0001")
+		mustMove(t, r, tk, Cancelled, "not needed")
+		s.Evidence = []Evidence{evMoveEntry("one")}
+		var asked []string
+		w, err := moveWith(t, r, s, Done, MoveOptions{Evidence: evMoveAnswer(map[string]string{"one": commitGone}, nil, &asked)})
+		letThrough(t, w, err)
+		if len(asked) != 0 {
+			t.Errorf("the check was asked %v, want never", asked)
+		}
+	})
+	t.Run("an entry naming a task holds while the task is done", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		s.Formula = "fix"
+		s.Evidence = []Evidence{{Criterion: "one", Task: "T-0001", By: "flai", At: "2026-12-28T20:00:00Z"}}
+		var asked []string
+		check := MoveOptions{Evidence: evMoveAnswer(map[string]string{"one": commitGone}, nil, &asked)}
+		tk, _ := r.Get("T-0001")
+		mustMove(t, r, tk, Ready, "")
+		mustMove(t, r, tk, InProgress, "")
+		_, err := moveWith(t, r, s, Review, check)
+		refused(t, err, "rule: S-0001 cannot go to review while "+evMoveStale(false, "criterion 1 names task T-0001, which is in-progress, not done or cancelled"))
+		s.Evidence[0].Task = "T-0009"
+		_, err = moveWith(t, r, s, Review, check)
+		refused(t, err, "rule: S-0001 cannot go to review while "+evMoveStale(false, "criterion 1 names task T-0009, which is not one of S-0001's tasks"))
+		s.Evidence[0].Task = "T-0001"
+		mustMove(t, r, tk, Done, "")
+		w, err := moveWith(t, r, s, Review, check)
+		letThrough(t, w, err)
+		if len(asked) != 0 {
+			t.Errorf("the check was asked %v of an entry naming a task, want never", asked)
+		}
+	})
+}

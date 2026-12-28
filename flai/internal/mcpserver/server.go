@@ -872,12 +872,14 @@ func (s *server) itemMove(_ context.Context, _ *mcp.CallToolRequest, in ItemMove
 	// finalize is false: a move finalizes no draft; the orchestrator
 	// finalizes a complete one with item_edit (S-0219)
 	// the kluster-verified rule reads the namespace, and the rebased rule
-	// the story's branch, where the transition names them (ADR-0312, S-1027)
+	// the story's branch, and the criteria-ticked rule the evidence of each
+	// ticked criterion against its head, where the transition names them
+	// (ADR-0312, S-1027, ADR-0404)
 	k := NewReviewKluster(s.runner, s.repo, s.hostAction)
 	// and a story's move to review resolves the answered threads its agent
 	// opened (ADR-0403 §3)
 	now := s.now()
-	checks := workitem.MoveChecks{Kluster: k.Check, Rebase: verify.RebaseCheck(s.runner, s.repo), ResolveAnswered: ResolveAnsweredAtReview(s.repo, s.agent, now)}
+	checks := workitem.MoveChecks{Kluster: k.Check, Rebase: verify.RebaseCheck(s.runner, s.repo), Evidence: verify.EvidenceCheck(s.runner, s.repo), ResolveAnswered: ResolveAnsweredAtReview(s.repo, s.agent, now)}
 	res, err := s.repo.TransitionChecked(it, in.To, s.agent, in.Reason, now, false, checks)
 	if err != nil {
 		return nil, ItemMoveOut{}, err

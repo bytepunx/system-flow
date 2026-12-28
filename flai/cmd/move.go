@@ -168,12 +168,14 @@ word and records it in its Notes (ADR-0254).`,
 			// --yes is the operator's say that a draft story is finished (S-0199)
 			// the kluster-verified rule reads what the story's namespace
 			// shows at its head, and the rebased rule whether its branch
-			// contains main, where the transition names them, and a story's
-			// move to review resolves the answered threads its agent opened,
-			// as item_move does (ADR-0292 §6, ADR-0312, S-1027, ADR-0403 §3)
+			// contains main, and the criteria-ticked rule whether each ticked
+			// criterion's evidence holds at the head, where the transition
+			// names them, and a story's move to review resolves the answered
+			// threads its agent opened, as item_move does (ADR-0292 §6,
+			// ADR-0312, S-1027, ADR-0403 §3, ADR-0404)
 			k := mcpserver.NewReviewKluster(a.runner, repo, a.hostActionOn)
 			movedBy, now := a.movedBy(by), a.now()
-			checks := workitem.MoveChecks{Kluster: k.Check, Rebase: verify.RebaseCheck(a.runner, repo), ResolveAnswered: mcpserver.ResolveAnsweredAtReview(repo, movedBy, now)}
+			checks := workitem.MoveChecks{Kluster: k.Check, Rebase: verify.RebaseCheck(a.runner, repo), Evidence: verify.EvidenceCheck(a.runner, repo), ResolveAnswered: mcpserver.ResolveAnsweredAtReview(repo, movedBy, now)}
 			res, err := repo.TransitionChecked(it, args[1], movedBy, reason, now, a.yes, checks)
 			if err != nil {
 				return err

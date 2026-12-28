@@ -247,11 +247,12 @@ func (r *Repo) TransitionAll(it *Item, to, by, reason string, now time.Time, fin
 }
 
 // TransitionChecked is TransitionAll with checks answering the
-// kluster-verified rule (ADR-0312) and the rebased rule (S-1027) where the
-// move's transition names them, and resolving the answered threads at a
-// story's move to review (ADR-0403 §3): flai move and item_move pass the
-// host's. TransitionAll passes none, so the rules say nothing of the moves it
-// makes, and they resolve no thread.
+// kluster-verified rule (ADR-0312), the rebased rule (S-1027), and the
+// evidence the criteria-ticked rule judges (ADR-0404) where the move's
+// transition names them, and resolving the answered threads at a story's
+// move to review (ADR-0403 §3): flai move and item_move pass the host's.
+// TransitionAll passes none, so the rules say nothing of the moves it makes,
+// and they resolve no thread.
 func (r *Repo) TransitionChecked(it *Item, to, by, reason string, now time.Time, finalize bool, checks MoveChecks) (*MoveResult, error) {
 	res, err := r.transitionAll(it, to, by, reason, now, finalize, checks)
 	if err != nil {
@@ -272,8 +273,8 @@ func (r *Repo) TransitionChecked(it *Item, to, by, reason string, now time.Time,
 // the other's change (ADR-0306, I-0375). Each Save inside takes and lets go
 // of the items lock, after the board lock, never before it. A task's move
 // takes no board lock and writes no board. checks answer the item's own
-// move's kluster-verified and rebased rules; the moves a cancellation takes
-// along have none to answer.
+// move's kluster-verified, rebased, and criteria-ticked rules; the moves a
+// cancellation takes along have none to answer.
 func (r *Repo) transitionAll(it *Item, to, by, reason string, now time.Time, finalize bool, checks MoveChecks) (*MoveResult, error) {
 	if it.Type != Task {
 		unlock, err := r.LockBoard()
@@ -298,7 +299,7 @@ func (r *Repo) transitionAll(it *Item, to, by, reason string, now time.Time, fin
 	}
 	res := &MoveResult{Cancelled: []Cascaded{}}
 	from := it.Status
-	res.Warnings, err = r.Move(it, to, MoveOptions{By: by, Reason: reason, Now: now, Items: items, Board: board, Finalize: finalize, Kluster: checks.Kluster, Rebase: checks.Rebase})
+	res.Warnings, err = r.Move(it, to, MoveOptions{By: by, Reason: reason, Now: now, Items: items, Board: board, Finalize: finalize, Kluster: checks.Kluster, Rebase: checks.Rebase, Evidence: checks.Evidence})
 	if err != nil {
 		return nil, err
 	}
