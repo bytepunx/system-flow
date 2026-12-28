@@ -44,8 +44,6 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
-      config:
-        effort: medium
   image:
     layer: flai/images/system-flow/Dockerfile
     args:
