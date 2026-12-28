@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:58:46Z
-updated: 2026-12-26T00:16:20Z
+updated: 2026-12-28T18:57:04Z
 transitions:
   - to: ready
     at: 2026-12-24T22:34:01Z
@@ -87,6 +87,11 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-24T16:28:28Z
+waivers:
+  - criterion: "The harness refusals carry `settings.harness` with the field each names: `providerKeys` in `agents_start.go` (B43) with `key_env`, `startAllowed` in `flai/internal/serve/agents.go` (B44, B45) with `guard` or `deny_protected`, and `spendOf` in `flai/internal/serve/usage.go` (B75) with `spend_key_env`. Setting a key's variable where serve runs, and turning on `auto-approve`, stay in a shell: those parts carry the operators guide's reason in place of an action (ADR-0018, ADR-0369, ADR-0086)."
+    reason: impractical / unrealistic for now
+    by: alex
+    at: 2026-12-28T18:57:04Z
 ---
 # S-1056 A refusal flai serve gives when it cannot start, restart, or commit an agent carries its steps as actions, in place of commands to type
 
