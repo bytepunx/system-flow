@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:58:46Z
-updated: 2026-12-28T18:57:04Z
+updated: 2026-12-28T18:57:08Z
 transitions:
   - to: ready
     at: 2026-12-24T22:34:01Z
@@ -92,6 +92,10 @@ waivers:
     reason: impractical / unrealistic for now
     by: alex
     at: 2026-12-28T18:57:04Z
+  - criterion: "The start, restart, and commit refusals carry their actions: `tried` in `flai/internal/serve/agents_launch.go` (B46) carries `agent.restart`; `Start` in `start.go` (B48), `Restart` in `restart.go` (B49), and `Commit` in `commit.go` (B51) carry `settings.action` for `agent`; and `Restart`'s waiting-agent refusal (B50) carries `agent.stop`."
+    reason: impractical / unrealistic for now
+    by: alex
+    at: 2026-12-28T18:57:08Z
 ---
 # S-1056 A refusal flai serve gives when it cannot start, restart, or commit an agent carries its steps as actions, in place of commands to type
 
