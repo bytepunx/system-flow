@@ -261,16 +261,6 @@ The command line reads these moves from the project's workflow, not from the six
 - **The lane's own rebase.** When the lane's entry rebase, or `flai accept --lane` at the landing, stops on conflicts, the story returns to review with its approval kept, the lane frees at once, and the conflict goes to the merger or the story's agent as above. The story is sent back to in-progress only when neither can take it ([How flai serve runs the lane](#how-flai-serve-runs-the-lane)).
 - **The operator.** Nothing is put to the operator for a conflict alone. Only the blocks the merger leaves open wait for them.
 
-### A criterion the operator waives (S-0969)
-
-A story goes to review with a criterion unticked only on the operator's explicit approval, a waiver ([ADR-0379](../adrs/0379-the-move-to-review-refuses-an-unticked-criterion-the-operator-has-not-waived.md)).
-
-- **The waiver.** It is an entry of the story's `waivers` ([work-hierarchy.md](work-hierarchy.md#front-matter-schema)): the criterion by its words, the reason, who waived it, and when. Rewording the criterion ends it. It stays through a send-back, until the operator removes it.
-- **Who waives.** The operator alone, with `flai criteria waive <story> <n>... --reason "<why>"` or from the dashboard's item and review pages; `flai criteria unwaive` removes one. No MCP tool waives. `flai guard` and the two commands themselves refuse every session `flai serve` started, the orchestrator's included, and the guard refuses every sub-agent.
-- **What it passes.** `criteria-ticked` passes over a waived criterion on every transition but one into a state of the `accepted` kind. So a waiver lets the story into review, where the operator verifies the criterion and ticks it. The acceptance, the merge queue, and the orchestrator's acceptance need every criterion ticked.
-- **What the story's agent does.** It leaves a criterion it cannot verify unticked, says why in the story's notes, and asks on a thread on the story opened `operator_only`, naming each criterion and why. Then it ends, as for any question. Once the criterion is waived and the thread answered, it moves the story.
-- **A project that keeps the warning** gives `{rule: criteria-ticked, severity: warn}` on the move to review in its workflow file. The move then warns of the criteria neither ticked nor waived and goes on.
-
 ### A tick's evidence (S-1064)
 
 An agent's tick of a criterion says what showed it met, and the move to review refuses a tick whose evidence no longer holds at the branch's head ([ADR-0404](../adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md)).
@@ -282,6 +272,16 @@ An agent's tick of a criterion says what showed it met, and the move to review r
 - **After the close-out.** The close-out's sync rebases the branch and renames its commits, so evidence recorded before it names commits no longer on the branch. After the close-out passes, and before the move to review, the story's agent checks each criterion against the diff at the branch's head and ticks it again with evidence from the head.
 - **What the move refuses.** `criteria-ticked`, on every transition it is listed on but one into a state of the `accepted` kind, refuses a ticked criterion whose evidence names a commit that is not the branch's head or an ancestor of it, or a file the branch no longer changes against the main branch, at the rule's severity. A task entry holds while its task is one of the story's and is done or cancelled. The refusal names each such criterion by number and why, and says to check it again at the head and tick it again. The check reads git through a callback `flai move` and `item_move` set: without it, a worktree, or a branch, the commit and files are not judged, and a check git could not answer warns and lets the move through. A ticked criterion with no evidence, the operator's or one ticked before the release, is not refused for it.
 - **What it shows.** `flai criteria list`, `flai show`, `item_get`, and the dashboard's review page give each ticked criterion's evidence ([flaiover-dashboard.md](flaiover-dashboard.md#views)). The evidence is what the agent claims, not proof that the claim is true.
+
+### A criterion the operator waives (S-0969)
+
+A story goes to review with a criterion unticked only on the operator's explicit approval, a waiver ([ADR-0379](../adrs/0379-the-move-to-review-refuses-an-unticked-criterion-the-operator-has-not-waived.md)).
+
+- **The waiver.** It is an entry of the story's `waivers` ([work-hierarchy.md](work-hierarchy.md#front-matter-schema)): the criterion by its words, the reason, who waived it, and when. Rewording the criterion ends it. It stays through a send-back, until the operator removes it.
+- **Who waives.** The operator alone, with `flai criteria waive <story> <n>... --reason "<why>"` or from the dashboard's item and review pages; `flai criteria unwaive` removes one. No MCP tool waives. `flai guard` and the two commands themselves refuse every session `flai serve` started, the orchestrator's included, and the guard refuses every sub-agent.
+- **What it passes.** `criteria-ticked` passes over a waived criterion on every transition but one into a state of the `accepted` kind. So a waiver lets the story into review, where the operator verifies the criterion and ticks it. The acceptance, the merge queue, and the orchestrator's acceptance need every criterion ticked.
+- **What the story's agent does.** It leaves a criterion it cannot verify unticked, says why in the story's notes, and asks on a thread on the story opened `operator_only`, naming each criterion and why. Then it ends, as for any question. Once the criterion is waived and the thread answered, it moves the story.
+- **A project that keeps the warning** gives `{rule: criteria-ticked, severity: warn}` on the move to review in its workflow file. The move then warns of the criteria neither ticked nor waived and goes on.
 
 ### A state added in the workflow file alone (S-0756)
 
