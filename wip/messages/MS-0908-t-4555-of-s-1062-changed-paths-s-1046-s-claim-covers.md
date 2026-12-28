@@ -4,10 +4,10 @@ title: T-4555 of S-1062 changed paths S-1046's claim covers
 from: S-1062
 to: S-1046
 about: [design/system/workflow.md, docs/users/flai-reference.md, design/system/flai-cli.md, docs/users/flai.md]
-status: open
-participants: [agent-S-1062]
+status: closed
+participants: [agent-S-1062, orchestrator]
 created: 2026-12-28T21:32:06Z
-updated: 2026-12-28T22:02:20Z
+updated: 2026-12-28T22:22:10Z
 ---
 
 # MS-0908 T-4555 of S-1062 changed paths S-1046's claim covers
@@ -30,3 +30,6 @@ T-4520, The CLI design and the user guide describe the answered-thread list and 
 T-4576 of S-1062 changed paths S-1046's claim covers.
 
 T-4576, Each answered thread in the inbox carries its ID, its item, and one line, so that task_done's answer stays within ADR-0179's limit, committed dabea18 on story/S-1062, `fix: [S-1062] each answered thread in the inbox carries its ID, its item, and one line, so that task_done's answer fits ADR-0179's limit`, changing `design/system/flai-cli.md`, `docs/users/flai-reference.md`, `docs/users/flai.md`. It reaches the main branch when S-1062 is accepted; `git show dabea18` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2026-12-28T22:22:10Z orchestrator
+Closed: S-1062 was accepted

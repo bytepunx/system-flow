@@ -3,11 +3,11 @@ id: S-1062
 type: story
 nature: improvement
 title: "A thread whose question is answered and carried out is resolved: its agent resolves it, flai nudges it to, and flai resolves it at the move to review"
-status: validate
+status: done
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:08Z
-updated: 2026-12-28T22:21:17Z
+updated: 2026-12-28T22:22:10Z
 transitions:
   - to: ready
     at: 2026-12-28T19:48:23Z
@@ -21,6 +21,9 @@ transitions:
   - to: validate
     at: 2026-12-28T22:21:17Z
     by: flai
+  - to: done
+    at: 2026-12-28T22:22:10Z
+    by: orchestrator
 tags: [cli, conventions]
 topics: [threads, acceptance, workflow, strategic-agents]
 touches: [flai/internal/threads, flai/internal/mcpserver, flai/internal/workitem/rules.go, design/conventions/work-management.md, design/conventions/strategic-agents.md, design/system/flai-cli.md, flai/internal/threads/answered.go, flai/internal/threads/answered_test.go, flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go, flai/internal/mcpserver/task.go, flai/internal/mcpserver/task_test.go, flai/internal/mcpserver/inbox_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, flai/cmd/task_done.go, flai/cmd/task_done_test.go, flai/internal/workitem/transition.go, flai/internal/workitem/rules_test.go, flai/cmd/move.go, flai/cmd/move_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/items_write_test.go, template/root/design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, docs/users/flai.md, design/adrs/README.md, docs/users/flai-reference.md, design/system/workflow.md, design/system/agent-narrative.md, design/adrs/0403-a-story-s-move-to-review-resolves-each-answered-thread-its-agent-opened-on-it.md, design/issues/I-0560-flai-test-on-a-story-s-paths-passes-a-git-backed-test-that-only-the-close-out-s.md, design/issues/summary.md]
@@ -179,3 +182,19 @@ Figures:
 - Forecast 1h15m, as `flai forecast` gives it at size 37 (6 criteria, 31 touches). It stands unadjusted, and is the figure the first plan reached by hand.
 - Cost of delay: 75 USD a week, as `flai cod` works it out from the 30m of time lost per cycle set on TH-1659, at `planning.hour_rate` 150. It stands unadjusted. With an input of its own, the story takes no share of the value of E-0045, whose input still waits on TH-1627.
 - 2026-12-28T22:21:17Z: moved to validate: approved by orchestrator at 2026-12-28T22:20:37Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: a7d214f41fc95f89ad82e00e66b3f009d2be4132
+- Lane: S-1062-20261228T222118Z
+- Enqueued verified: a7d214f41fc95f89ad82e00e66b3f009d2be4132
+- At: 2026-12-28T22:22:10Z
+
+Verdict: all six criteria are met at a7d214f41fc95f89ad82e00e66b3f009d2be4132; the close-out passed at that commit, and no reason not to accept was found.
+
+- 1: design/conventions/work-management.md, design/conventions/strategic-agents.md, template/root/design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md
+- 2: flai/internal/threads/answered.go, flai/internal/inbox/inbox.go, flai/internal/taskdone/taskdone.go, flai/internal/mcpserver/task.go, flai/cmd/task_done.go, flai/internal/inbox/inbox_test.go, flai/internal/mcpserver/inbox_test.go, flai/internal/mcpserver/task_test.go, flai/internal/taskdone/taskdone_test.go, flai/cmd/task_done_test.go
+- 3: flai/internal/workitem/rules.go, flai/internal/workitem/transition.go, flai/internal/mcpserver/server.go, flai/cmd/move.go, flai/internal/threads/answered.go
+- 4: design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md
+- 5: flai/internal/threads/answered_test.go, flai/cmd/move_test.go, flai/internal/mcpserver/items_write_test.go, flai/internal/workitem/rules_test.go
+- 6: design/system/flai-cli.md
