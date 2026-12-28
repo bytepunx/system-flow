@@ -1,6 +1,6 @@
 ---
 title: flaiover dashboard
-updated: 2026-12-25
+updated: 2026-12-28
 status: active
 ---
 
@@ -288,7 +288,7 @@ Below them, a list of the page's sections sits at the left. Click an entry to sc
 
 | Section | What it holds |
 |---------|---------------|
-| Criteria | The acceptance criteria, with which are ticked and how many, and under each unticked one who waived it and why ([Waiving a criterion](#waiving-a-criterion)). In a project with a kluster, the story's namespace under them |
+| Criteria | The acceptance criteria, with which are ticked and how many, under each ticked one what showed it met (Evidence, below), and under each unticked one who waived it and why ([Waiving a criterion](#waiving-a-criterion)). In a project with a kluster, the story's namespace under them |
 | State | The narrative's current state and next steps, as the agent left them, with a link to the whole narrative |
 | Threads | The threads on the story, where you can ask before deciding |
 | Changes | What the story's branch changes against main, file by file. Under its entry, one entry per changed file, by its file name: click one to open that file's changes and scroll to them. A link copied from that entry opens the page at the same file |
@@ -297,6 +297,8 @@ Below them, a list of the page's sections sits at the left. Click an entry to sc
 | Checks | This project's checks for the story, run on the host: the project's own last run of the story, its steps and output, and **Run checks** or **Cancel**, which act on that run, when the dashboard can write. Another project's story of the same ID has its own run, which is never shown here. While the `checks` host action is off, the [host action notice](#a-host-action-that-is-off), with **Turn on checks** |
 | Verification | The story's last `flai verify`, and the close-out running at another commit. Not shown when the story has neither |
 | Committed with acceptance | The main checkout's uncommitted files under `wip/`, `design/`, and the shared paths, which the acceptance commits with the story. Not shown when there are none |
+
+**Evidence.** Under each criterion its agent ticked, a few lines say what showed it met, as the agent recorded it at the branch's head ([ADR-0404](../../design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md)): `At` the commit's short hash, `Shown by` the test or check, the files that meet it, and who ticked it and when. A step of a formula's instance shows the task that met it instead. A criterion you ticked yourself, or one reworded since its tick, shows none. The lines are the agent's claim: read the diff to check it. The move to review refuses a tick whose commit is no longer on the branch, or whose files the branch no longer changes, so each commit shown was on the branch when the story went to review.
 
 **Changes.** Each file is a line with its path and the lines added and removed. Click the line, which has an arrow at its start, to open the file's changes below it, and again to close them. A removed line has `-` in the margin and a dim red background, an added line `+` and a dim green one, and lines removed or added one after another share one brighter outline, so a block that was replaced reads as two blocks, the old above the new. Large patches are cut and marked; the rest is a `git diff` away. A story that was not worked on a branch says so instead. When the branch changes a component, the section names the components first, with **Open in Components**, which shows them from the story's worktree ([A story's components](#a-storys-components)).
 

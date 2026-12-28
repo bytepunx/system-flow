@@ -1,6 +1,6 @@
 ---
 title: Conventions guide
-updated: 2026-12-15
+updated: 2026-12-28
 status: active
 ---
 
@@ -122,7 +122,7 @@ The file also names the test suites each step runs. A worked example, with the s
 
 Blocked is not a state. A blocked item keeps its column and carries a timestamped interval with a reason, so blocked time is measured apart from the time the item spends in its column.
 
-A story needs acceptance criteria, as at least one checkbox, to be `ready`. It needs no tasks until it is `in-progress`: the agent that starts it writes them. It cannot go to `review` without at least one task, with anything uncommitted in its worktree, or with a criterion unticked that you have not waived ([Waiving a criterion](flai.md#waiving-a-criterion)); it cannot go to `done` while a criterion is unticked or a task is still open. An agent ticks each criterion once it has verified it with `flai criteria tick <story> <n>` (MCP `criteria_tick`), never by editing the file, and asks you to waive one it cannot verify ([ADR-0379](../../design/adrs/0379-the-move-to-review-refuses-an-unticked-criterion-the-operator-has-not-waived.md)). Stories and epics always pass through `review`; tasks may go straight from `in-progress` to `done`, because acceptance happens at story level.
+A story needs acceptance criteria, as at least one checkbox, to be `ready`. It needs no tasks until it is `in-progress`: the agent that starts it writes them. It cannot go to `review` without at least one task, with anything uncommitted in its worktree, or with a criterion unticked that you have not waived ([Waiving a criterion](flai.md#waiving-a-criterion)); it cannot go to `done` while a criterion is unticked or a task is still open. An agent ticks each criterion once it has verified it with `flai criteria tick <story> <n> --commit <rev> --file <path> --test "<what>"` (MCP `criteria_tick` with `evidence`), never by editing the file, and asks you to waive one it cannot verify ([ADR-0379](../../design/adrs/0379-the-move-to-review-refuses-an-unticked-criterion-the-operator-has-not-waived.md)). Its tick carries evidence: the commit, the changed files that meet the criterion, and the test or check that shows it, which flai keeps in the story's front matter and refuses a tick without ([ADR-0404](../../design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md)). The close-out's sync renames the branch's commits, so once the close-out passes the agent checks each criterion again at the branch's head and ticks it again with evidence from there. The move to `review` refuses a ticked criterion whose evidence names a commit not on the branch or a file the branch no longer changes. Your own tick, in your shell or on the dashboard, needs no evidence ([Ticking acceptance criteria](flai.md#ticking-acceptance-criteria)). Stories and epics always pass through `review`; tasks may go straight from `in-progress` to `done`, because acceptance happens at story level.
 
 ### Files
 
