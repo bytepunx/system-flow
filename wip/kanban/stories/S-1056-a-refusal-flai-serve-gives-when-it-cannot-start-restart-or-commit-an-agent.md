@@ -7,7 +7,7 @@ status: review
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:58:46Z
-updated: 2026-12-28T18:57:46Z
+updated: 2026-12-28T23:31:00Z
 transitions:
   - to: ready
     at: 2026-12-24T22:34:01Z
@@ -127,8 +127,8 @@ This is TH-1582 group 5a: inventory rows B41, B43, B44, B45 (its deny-protected 
 ## Acceptance criteria
 
 - [x] The MCP wait's refusal (`mcpWait.Error` in `flai/internal/serve/agents_start.go`, row B41) carries `host.process` for process `mcp` and action `start`, then `agent.start` for the story.
-- [ ] The harness refusals carry `settings.harness` with the field each names: `providerKeys` in `agents_start.go` (B43) with `key_env`, `startAllowed` in `flai/internal/serve/agents.go` (B44, B45) with `guard` or `deny_protected`, and `spendOf` in `flai/internal/serve/usage.go` (B75) with `spend_key_env`. Setting a key's variable where serve runs, and turning on `auto-approve`, stay in a shell: those parts carry the operators guide's reason in place of an action (ADR-0018, ADR-0369, ADR-0086).
-- [ ] The start, restart, and commit refusals carry their actions: `tried` in `flai/internal/serve/agents_launch.go` (B46) carries `agent.restart`; `Start` in `start.go` (B48), `Restart` in `restart.go` (B49), and `Commit` in `commit.go` (B51) carry `settings.action` for `agent`; and `Restart`'s waiting-agent refusal (B50) carries `agent.stop`.
+- [x] The harness refusals carry `settings.harness` with the field each names: `providerKeys` in `agents_start.go` (B43) with `key_env`, `startAllowed` in `flai/internal/serve/agents.go` (B44, B45) with `guard` or `deny_protected`, and `spendOf` in `flai/internal/serve/usage.go` (B75) with `spend_key_env`. Setting a key's variable where serve runs, and turning on `auto-approve`, stay in a shell: those parts carry the operators guide's reason in place of an action (ADR-0018, ADR-0369, ADR-0086).
+- [x] The start, restart, and commit refusals carry their actions: `tried` in `flai/internal/serve/agents_launch.go` (B46) carries `agent.restart`; `Start` in `start.go` (B48), `Restart` in `restart.go` (B49), and `Commit` in `commit.go` (B51) carry `settings.action` for `agent`; and `Restart`'s waiting-agent refusal (B50) carries `agent.stop`.
 - [x] `flai serve agent start`, `restart`, and `commit` (`flai/cmd/serve_agent_run.go`) emit the refusal's actions where the host API reads a command's actions, as S-1035 decides it, and `agent.start`, `agent.restart`, and `agent.commit` (`agentNow` in `flai/internal/hostapi/writes_describe.go`) return them as a refusal with its actions. A shell user still reads the words.
 - [x] The operator's words in each refusal say what stopped the agent and give no command to type.
 - [x] Tests find each action with the right method and parameters, in serve's tests, the command's, and the host API's. `design/system/flai-cli.md` describes the actions of an agent's refusal, and the operators guide's shell list drops the rows this story removes, keeping those of the key and `auto-approve`.
