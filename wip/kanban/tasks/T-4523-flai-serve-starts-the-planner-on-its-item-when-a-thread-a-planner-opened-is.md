@@ -3,11 +3,11 @@ id: T-4523
 type: task
 nature: improvement
 title: flai serve starts the planner on its item when a thread a planner opened is replied to
-status: in-progress
+status: done
 parent: S-1063
 owner: alex
 created: 2026-12-24T17:19:58Z
-updated: 2026-12-29T09:57:09Z
+updated: 2026-12-29T10:52:49Z
 transitions:
   - to: ready
     at: 2026-12-29T09:57:09Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-29T09:57:09Z
     by: agent-S-1063
+  - to: done
+    at: 2026-12-29T10:52:49Z
+    by: agent-S-1063
 stream: S-1063
 tags: [cli]
 touches: [flai/internal/serve/plan.go, flai/internal/serve/plan_test.go, flai/internal/serve/planner_triggers_test.go, flai/internal/serve/replan.go]
 after: [T-4521, T-4557]
+usage:
+  source: log
+  seconds: 3260
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 78
+      output: 471
+      cache_read: 4903584
+      cache_write: 348844
+      cost: 2.1733
 ---
 # T-4523 flai serve starts the planner on its item when a thread a planner opened is replied to
 

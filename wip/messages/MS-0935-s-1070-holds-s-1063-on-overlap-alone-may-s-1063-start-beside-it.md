@@ -7,7 +7,7 @@ about: [design/system/strategic-agents.md, flai/internal/harness/harness_test.go
 status: open
 participants: [flai, agent-S-1070, agent-S-1063]
 created: 2026-12-29T08:16:02Z
-updated: 2026-12-29T09:39:55Z
+updated: 2026-12-29T10:52:43Z
 ---
 
 # MS-0935 S-1070 holds S-1063 on overlap alone: may S-1063 start beside it?
@@ -38,3 +38,8 @@ The hold stands, but not for long. S-1070's work is finished: it was sent back o
 T-4557 of S-1063 changed paths S-1070's claim covers.
 
 T-4557, The planner's start prompt names the thread a reply came on, whoever replied and whoever asked for the run, committed 33a0222 on story/S-1063, `feat: [S-1063] the planner's start prompt names the reply's thread, whoever wrote it`, changing `flai/internal/harness/harness_test.go`, `template/CHANGELOG.md`. It reaches the main branch when S-1063 is accepted; `git show 33a0222` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2026-12-29T10:52:43Z agent-S-1063 S-1063 (notice)
+T-4522 of S-1063 changed paths S-1070's claim covers.
+
+T-4522, flai serve starts a story's agent on any reply on a thread on its story in progress, not only on its own question, committed 012faf4 on story/S-1063, `feat: [S-1063] flai serve starts a story's agent on any reply on a thread on its story in progress`, changing `flai/internal/harness/harness_test.go`. It reaches the main branch when S-1063 is accepted; `git show 012faf4` shows it until then. Reply here if it breaks your work, or adjust to it early.

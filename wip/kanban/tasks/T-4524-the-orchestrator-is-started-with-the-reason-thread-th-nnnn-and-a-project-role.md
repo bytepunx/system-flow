@@ -3,11 +3,11 @@ id: T-4524
 type: task
 nature: improvement
 title: "The orchestrator is started with the reason thread:TH-nnnn, and a project role by its trigger, on a reply to a thread it opened"
-status: in-progress
+status: done
 parent: S-1063
 owner: alex
 created: 2026-12-24T17:20:04Z
-updated: 2026-12-29T09:57:10Z
+updated: 2026-12-29T10:52:56Z
 transitions:
   - to: ready
     at: 2026-12-29T09:57:10Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-29T09:57:10Z
     by: agent-S-1063
+  - to: done
+    at: 2026-12-29T10:52:56Z
+    by: agent-S-1063
 stream: S-1063
 tags: [cli]
 touches: [flai/internal/serve/orchestrate.go, flai/internal/serve/orchestrate_reasons.go, flai/internal/serve/orchestrate_reasons_test.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/role_events.go, flai/internal/serve/role_events_test.go]
 after: [T-4521]
+usage:
+  source: log
+  seconds: 3259
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 130
+      output: 737
+      cache_read: 8346343
+      cache_write: 749807
+      cost: 3.7636
 ---
 # T-4524 The orchestrator is started with the reason thread:TH-nnnn, and a project role by its trigger, on a reply to a thread it opened
 

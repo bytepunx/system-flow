@@ -3,16 +3,37 @@ id: T-4587
 type: task
 nature: remediation
 title: The key refusals and the auto-approve part of startAllowed carry the guide's reason, from flai serve to agent.start's and agent.restart's answer
-status: backlog
+status: done
 parent: S-1071
 owner: alex
 created: 2026-12-28T23:39:39Z
-updated: 2026-12-28T23:39:39Z
-transitions: []
+updated: 2026-12-29T10:48:40Z
+transitions:
+  - to: ready
+    at: 2026-12-29T10:37:41Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-29T10:37:41Z
+    by: system-flow
+  - to: done
+    at: 2026-12-29T10:48:40Z
+    by: agent-S-1071
 stream: S-1071
 tags: [cli]
-touches: [flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/usage.go, flai/internal/serve/agents_launch.go, flai/internal/serve/restart.go, flai/internal/serve/agents_test.go, flai/internal/serve/gateway_test.go, flai/internal/serve/usage_test.go, flai/internal/serve/start_test.go, flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go]
+touches: [flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/usage.go, flai/internal/serve/agents_launch.go, flai/internal/serve/restart.go, flai/internal/serve/agents_test.go, flai/internal/serve/start_test.go, flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go]
 after: [T-4585]
+usage:
+  source: log
+  seconds: 659
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 18
+      output: 54
+      cache_read: 1550492
+      cache_write: 45075
+      cost: 1.4959
 ---
 # T-4587 The key refusals and the auto-approve part of startAllowed carry the guide's reason, from flai serve to agent.start's and agent.restart's answer
 

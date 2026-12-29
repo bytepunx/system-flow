@@ -3,11 +3,11 @@ id: T-4522
 type: task
 nature: improvement
 title: flai serve starts a story's agent on any reply on a thread on its story in progress, not only on its own question
-status: in-progress
+status: done
 parent: S-1063
 owner: alex
 created: 2026-12-24T17:19:54Z
-updated: 2026-12-29T09:57:09Z
+updated: 2026-12-29T10:52:43Z
 transitions:
   - to: ready
     at: 2026-12-29T09:57:08Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-29T09:57:09Z
     by: agent-S-1063
+  - to: done
+    at: 2026-12-29T10:52:43Z
+    by: agent-S-1063
 stream: S-1063
 tags: [cli]
-touches: [flai/internal/serve/agents_restart.go, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/agents_start.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go]
+touches: [flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/agents_start.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/serve/agents_test.go]
 after: [T-4521, T-4557]
+usage:
+  source: log
+  seconds: 3260
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 104
+      output: 472
+      cache_read: 8080663
+      cache_write: 932237
+      cost: 3.729
 ---
 # T-4522 flai serve starts a story's agent on any reply on a thread on its story in progress, not only on its own question
 

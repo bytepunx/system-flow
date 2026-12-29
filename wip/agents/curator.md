@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 618.6599
-accrued_seconds: 103655
-tasks_completed: 457
-last_run: 2026-12-29T09:11:12Z
+accrued_cost: 619.9892
+accrued_seconds: 104073
+tasks_completed: 458
+last_run: 2026-12-29T10:22:04Z
 ---
 
 # Curator activity
@@ -3666,3 +3666,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0669, D-0806
 - Seconds: 476
 - Cost: 1.4290 USD, estimated
+
+### 2026-12-29T10:22:04Z
+
+- Summary: I wrote no new entries, merged S-1074 into D-0554, absorbed nothing (no design document, convention, or ADR I found states an active entry's fact), and `flai digest compact` compacted nothing; S-1074's other four decisions were left out, as `design/system/flai-cli.md` already states that a ticked criterion keeps its waiver and the rest was task planning, a one-off merge agreement with S-1070, and a test run.
+- Trigger: accepted S-1074
+- Items: D-0554
+- Seconds: 418
+- Cost: 1.3293 USD, estimated

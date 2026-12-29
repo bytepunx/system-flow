@@ -19,8 +19,9 @@ topics: [dashboard]
 touches: [flaiover/src, flai/internal/hostapi, flai/internal/serve, flai/cmd, design/adrs, design/system/flaiover-dashboard.md, docs/operators/index.md]
 usage:
   source: sum
-  seconds: 178000
-  priced_by: harness
+  seconds: 180050
+  estimated: true
+  priced_by: estimate
   turns:
     - day: 2026-12-23
       ceremony: 5
@@ -44,8 +45,8 @@ usage:
       work: 221
     - day: 2026-12-29
       ceremony: 7
-      test_runs: 1
-      work: 195
+      test_runs: 8
+      work: 223
   subagents:
     - type: explorer
       runs: 8
@@ -81,11 +82,11 @@ usage:
       cache_write: 34535238
       cost: 504.2731
     - model: claude-opus-5-6
-      input: 2005
-      output: 112439
-      cache_read: 20893301
-      cache_write: 1544125
-      cost: 15.9291
+      input: 2083
+      output: 112778
+      cache_read: 26586668
+      cache_write: 2099485
+      cost: 21.7875
     - model: claude-sonnet-5-6
       input: 50
       output: 24054
@@ -116,7 +117,7 @@ usage:
           cache_write: 1125292
           cost: 13.7395
     - kind: orchestrator
-      seconds: 5921
+      seconds: 6010
       estimated: true
       models:
         - model: claude-haiku-5-5
@@ -132,17 +133,17 @@ usage:
           cache_write: 3790400
           cost: 13.194
         - model: claude-opus-5-6
-          input: 372
-          output: 2156
-          cache_read: 16239780
-          cache_write: 2494664
-          cost: 21.16
+          input: 392
+          output: 2364
+          cache_read: 16833806
+          cache_write: 2670155
+          cost: 22.0845
         - model: claude-sonnet-5-6
-          input: 290
-          output: 1532
-          cache_read: 11919418
-          cache_write: 1956029
-          cost: 7.6755
+          input: 300
+          output: 1586
+          cache_read: 12095798
+          cache_write: 2052204
+          cost: 7.8203
 ---
 # E-0043 Each step the operator is told to take is a button that takes it, and the action it starts shows while it runs
 

@@ -3,15 +3,36 @@ id: T-4585
 type: task
 nature: remediation
 title: A Go error carries a shell-only step's reason and guide section, which the fatal event names and the host API's refusal returns
-status: backlog
+status: done
 parent: S-1071
 owner: alex
 created: 2026-12-28T23:39:16Z
-updated: 2026-12-28T23:39:16Z
-transitions: []
+updated: 2026-12-29T10:33:53Z
+transitions:
+  - to: ready
+    at: 2026-12-29T10:17:09Z
+    by: agent-S-1071
+  - to: in-progress
+    at: 2026-12-29T10:17:09Z
+    by: agent-S-1071
+  - to: done
+    at: 2026-12-29T10:33:53Z
+    by: agent-S-1071
 stream: S-1071
 tags: [cli]
-touches: [flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/cmd/refusal.go, flai/cmd/refusal_test.go, flai/cmd/root.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go]
+touches: [flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/cmd/refusal_test.go, flai/cmd/root.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flaiover/src/lib/components/WorktreeUncommitted.svelte, flaiover/src/lib/components/WorktreeUncommitted.svelte.test.ts, flaiover/src/lib/refusal.test.ts, flaiover/src/lib/refusal.ts]
+usage:
+  source: log
+  seconds: 1004
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 13
+      output: 42
+      cache_read: 766990
+      cache_write: 77601
+      cost: 0.7918
 ---
 # T-4585 A Go error carries a shell-only step's reason and guide section, which the fatal event names and the host API's refusal returns
 

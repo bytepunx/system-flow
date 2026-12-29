@@ -3,16 +3,37 @@ id: T-4588
 type: task
 nature: remediation
 title: A refused Start agent or Retry on the story's page and on Activity draws the refusal's buttons, reason, and Why under its words
-status: backlog
+status: done
 parent: S-1071
 owner: alex
 created: 2026-12-28T23:39:46Z
-updated: 2026-12-28T23:39:46Z
-transitions: []
+updated: 2026-12-29T10:36:38Z
+transitions:
+  - to: ready
+    at: 2026-12-29T10:32:02Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-29T10:32:02Z
+    by: system-flow
+  - to: done
+    at: 2026-12-29T10:36:38Z
+    by: agent-S-1071
 stream: S-1071
 tags: [dashboard]
-touches: [flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/ActivityView.svelte, flaiover/src/lib/components/ActivityView.svelte.test.ts]
+touches: [flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/ActivityView.svelte, flaiover/src/lib/components/ActivityView.svelte.test.ts, flaiover/src/lib/components/WorktreeUncommitted.svelte]
 after: [T-4586]
+usage:
+  source: log
+  seconds: 276
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 10
+      output: 29
+      cache_read: 649919
+      cache_write: 36029
+      cost: 0.6431
 ---
 # T-4588 A refused Start agent or Retry on the story's page and on Activity draws the refusal's buttons, reason, and Why under its words
 

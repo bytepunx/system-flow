@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-28T23:35:23Z
-updated: 2026-12-29T10:15:14Z
+updated: 2026-12-29T10:48:40Z
 transitions:
   - to: ready
     at: 2026-12-29T08:09:11Z
@@ -17,7 +17,7 @@ transitions:
     by: agent-S-1071
 tags: []
 topics: [dashboard, agents]
-touches: [flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/cmd/refusal.go, flai/cmd/refusal_test.go, flai/cmd/root.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/usage.go, flai/internal/serve/agents_launch.go, flai/internal/serve/restart.go, flai/internal/serve/agents_test.go, flai/internal/serve/gateway_test.go, flai/internal/serve/usage_test.go, flai/internal/serve/start_test.go, flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go, flaiover/src/lib/refusal.ts, flaiover/src/lib/refusal.test.ts, flaiover/src/lib/components/Refusal.svelte, flaiover/src/lib/components/Refusal.svelte.test.ts, design/components/flaiover/src/lib/components/Refusal.examples.json, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/ActivityView.svelte, flaiover/src/lib/components/ActivityView.svelte.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0562-a-refusal-written-in-go-carries-only-actions-so-a-step-kept-in-a-shell-cannot.md, design/issues/summary.md]
+touches: [flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/cmd/refusal_test.go, flai/cmd/root.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/usage.go, flai/internal/serve/agents_launch.go, flai/internal/serve/restart.go, flai/internal/serve/agents_test.go, flai/internal/serve/start_test.go, flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go, flaiover/src/lib/refusal.ts, flaiover/src/lib/refusal.test.ts, flaiover/src/lib/components/Refusal.svelte, flaiover/src/lib/components/Refusal.svelte.test.ts, design/components/flaiover/src/lib/components/Refusal.examples.json, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/ActivityView.svelte, flaiover/src/lib/components/ActivityView.svelte.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0562-a-refusal-written-in-go-carries-only-actions-so-a-step-kept-in-a-shell-cannot.md, design/issues/summary.md, flaiover/src/lib/components/WorktreeUncommitted.svelte, flaiover/src/lib/components/WorktreeUncommitted.svelte.test.ts]
 after: [S-1056]
 agent:
   harness: claude-code
@@ -28,9 +28,21 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2050
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-29
+      test_runs: 7
+      work: 28
+  models:
+    - model: claude-opus-5-6
+      input: 78
+      output: 339
+      cache_read: 5693367
+      cache_write: 555360
+      cost: 5.8584
   strategic:
     - kind: planner
       seconds: 272
@@ -43,15 +55,15 @@ usage:
           cache_write: 381652
           cost: 4.7864
     - kind: orchestrator
-      seconds: 158
+      seconds: 179
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 34
-          output: 233
-          cache_read: 1512886
-          cache_write: 193655
-          cost: 1.9843
+          input: 44
+          output: 319
+          cache_read: 1807849
+          cache_write: 256265
+          cost: 2.4136
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 20m

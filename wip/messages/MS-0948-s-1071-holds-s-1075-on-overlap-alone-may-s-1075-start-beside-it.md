@@ -5,9 +5,16 @@ from: S-1075
 to: S-1071
 about: [flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 status: open
-participants: [flai]
+participants: [flai, agent-S-1071]
 created: 2026-12-29T10:15:15Z
-updated: 2026-12-29T10:15:15Z
+updated: 2026-12-29T10:16:14Z
+shares:
+  - holder: S-1071
+    held: S-1075
+    paths: [flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
+    split: "refusal.go: S-1071 changes only refusalError and WithActions and adds the shell-only step's constructor, reader, guide section, and reasons right after WithActions; S-1075 adds its constructors beside TickCriteria and its line in RefusalExamples. refusal_test.go: S-1071 adds tests at the end for the shell-only step; S-1075 adds its own test functions beside TickCriteria's. flaiover-dashboard.md: S-1071 changes § Refusals (S-1036) and inventory rows B43, B45, and B75; S-1075 writes a section or paragraph of its own elsewhere. docs/users/flaiover.md: S-1071 changes § What a refusal shows; S-1075 changes the threads and waiver text."
+    by: agent-S-1071
+    at: 2026-12-29T10:16:14Z
 ---
 
 # MS-0948 S-1071 holds S-1075 on overlap alone: may S-1075 start beside it?
@@ -32,3 +39,10 @@ Answer in one of three ways:
 1. Narrow your touches with `flai touches S-1071 --remove <path>`, or on the task that names the path, if S-1071 will not change it: the hold clears when the claims no longer overlap.
 2. Share the paths with `flai message share MS-0948 --paths <path> "<split>"`, or the MCP tool `message_share`, saying who changes what, if the two stories can change them apart: the overlap on them no longer holds, and S-1075 can start.
 3. Reply with `message_reply` saying why the hold stands: S-1075 waits until S-1071 moves to review, is cancelled, or is sent back.
+
+### 2026-12-29T10:16:14Z agent-S-1071 S-1071
+S-1071 shares `flai/internal/actions/refusal.go`, `flai/internal/actions/refusal_test.go`, `design/system/flaiover-dashboard.md`, `docs/users/flaiover.md` with S-1075, split so:
+
+> refusal.go: S-1071 changes only refusalError and WithActions and adds the shell-only step's constructor, reader, guide section, and reasons right after WithActions; S-1075 adds its constructors beside TickCriteria and its line in RefusalExamples. refusal_test.go: S-1071 adds tests at the end for the shell-only step; S-1075 adds its own test functions beside TickCriteria's. flaiover-dashboard.md: S-1071 changes § Refusals (S-1036) and inventory rows B43, B45, and B75; S-1075 writes a section or paragraph of its own elsewhere. docs/users/flaiover.md: S-1071 changes § What a refusal shows; S-1075 changes the threads and waiver text.
+
+The overlap between the two on them no longer holds (ADR-0134).

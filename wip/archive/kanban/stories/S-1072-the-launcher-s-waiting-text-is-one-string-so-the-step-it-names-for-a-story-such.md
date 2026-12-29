@@ -3,11 +3,11 @@ id: S-1072
 type: story
 nature: remediation
 title: The launcher's waiting text is one string, so the step it names for a story, such as Retry, cannot be drawn as a button
-status: review
+status: done
 parent: E-0043
 owner: alex
 created: 2026-12-28T23:35:27Z
-updated: 2026-12-29T10:02:54Z
+updated: 2026-12-29T10:53:20Z
 transitions:
   - to: ready
     at: 2026-12-29T08:09:10Z
@@ -18,6 +18,12 @@ transitions:
   - to: review
     at: 2026-12-29T10:02:54Z
     by: system-flow
+  - to: validate
+    at: 2026-12-29T10:35:49Z
+    by: flai
+  - to: done
+    at: 2026-12-29T10:53:20Z
+    by: orchestrator
 tags: []
 topics: [dashboard, agents]
 touches: [flai/internal/serve/agents_state.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/agents_test.go, flai/internal/serve/container_test.go, flai/internal/serve/mcpwait_test.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/hostapi.go, flai/cmd/serve_actions.go, flai/cmd/serve_actions_test.go, flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/issues/I-0563-the-launcher-s-waiting-text-is-one-string-so-the-step-it-names-for-a-story-such.md, design/issues/summary.md, flai/internal/serve/restart.go]
@@ -73,21 +79,21 @@ usage:
           cache_write: 386344
           cost: 4.6383
     - kind: orchestrator
-      seconds: 250
+      seconds: 318
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 50
-          output: 299
-          cache_read: 1858685
-          cache_write: 347224
-          cost: 2.5874
+          input: 60
+          output: 421
+          cache_read: 2157748
+          cache_write: 460105
+          cost: 3.0826
         - model: claude-sonnet-5-6
-          input: 12
-          output: 77
-          cache_read: 293183
-          cache_write: 107248
-          cost: 0.2112
+          input: 22
+          output: 131
+          cache_read: 469563
+          cache_write: 203423
+          cost: 0.356
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 15m
@@ -186,3 +192,16 @@ Figures:
 
 - Forecast 57m, as `flai forecast` works it out at size 25 (2 criteria, 23 touches). It stands: the plan is six tasks over two packages of Go and two components, less than S-1071, which it puts at 1h23m. Before the touches were written it said 6m, at size 2. Delivery is flai's.
 - Cost of delay 37.50 USD a week, as `flai cod` works it out from 15m of time lost per cycle at `planning.hour_rate` 150. It stands. The input rests on one occurrence, so a second would raise it.
+- 2026-12-29T10:35:49Z: moved to validate: approved by orchestrator at 2026-12-29T10:04:58Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 2b1c81b3d41ca4ff50fdf99a15377e26195b766c
+- Lane: S-1072-20261229T103551Z
+- Enqueued verified: 11a6720f056b83d9165f651c6fde0ec5523e9888
+- At: 2026-12-29T10:53:20Z
+
+Verdict: accept. Both criteria are met at 11a6720f056b83d9165f651c6fde0ec5523e9888, whose flai verify passed every step.
+
+- 1: flai/internal/serve/agents_state.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents.go, flai/internal/serve/agents_start.go, flai/internal/serve/restart.go, flai/cmd/serve_actions.go, flai/internal/hostapi/writes_outcome.go, flaiover/src/lib/activity.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/HostAgentNotice.svelte, flai/internal/serve/agents_test.go, flai/internal/serve/container_test.go, flai/internal/serve/mcpwait_test.go, flai/cmd/serve_actions_test.go, flaiover/src/lib/activity.test.ts, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts
+- 2: design/issues/I-0563-the-launcher-s-waiting-text-is-one-string-so-the-step-it-names-for-a-story-such.md, design/issues/summary.md

@@ -18,7 +18,7 @@ tags: [cli, dashboard, conventions]
 topics: [threads, acceptance, workflow, strategic-agents, testing]
 usage:
   source: sum
-  seconds: 47568
+  seconds: 50849
   estimated: true
   priced_by: estimate
   turns:
@@ -26,8 +26,8 @@ usage:
       ceremony: 25
       work: 320
     - day: 2026-12-29
-      ceremony: 11
-      work: 386
+      ceremony: 13
+      work: 396
   subagents:
     - type: fork
       runs: 2
@@ -35,10 +35,10 @@ usage:
       cost: 7.5125
       last: 2026-12-29T07:40:08Z
     - type: general-purpose
-      runs: 34
-      calls: 927
-      cost: 44.9209
-      last: 2026-12-29T09:40:41Z
+      runs: 38
+      calls: 1090
+      cost: 54.4274
+      last: 2026-12-29T09:58:17Z
     - type: verifier
       runs: 3
       calls: 23
@@ -46,11 +46,11 @@ usage:
       last: 2026-12-29T07:15:38Z
   models:
     - model: claude-opus-5-5
-      input: 15659
-      output: 963651
-      cache_read: 238807147
-      cache_write: 10515110
-      cost: 128.8015
+      input: 16017
+      output: 965689
+      cache_read: 263636678
+      cache_write: 12759104
+      cost: 140.0033
     - model: claude-sonnet-5-6
       input: 52
       output: 24869

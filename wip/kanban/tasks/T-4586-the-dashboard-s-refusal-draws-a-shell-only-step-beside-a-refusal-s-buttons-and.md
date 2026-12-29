@@ -3,15 +3,36 @@ id: T-4586
 type: task
 nature: remediation
 title: The dashboard's Refusal draws a shell-only step beside a refusal's buttons, and only for a refusal that names the guide
-status: backlog
+status: done
 parent: S-1071
 owner: alex
 created: 2026-12-28T23:39:22Z
-updated: 2026-12-28T23:39:22Z
-transitions: []
+updated: 2026-12-29T10:31:38Z
+transitions:
+  - to: ready
+    at: 2026-12-29T10:17:10Z
+    by: agent-S-1071
+  - to: in-progress
+    at: 2026-12-29T10:17:10Z
+    by: agent-S-1071
+  - to: done
+    at: 2026-12-29T10:31:38Z
+    by: agent-S-1071
 stream: S-1071
 tags: [dashboard]
 touches: [flaiover/src/lib/refusal.ts, flaiover/src/lib/refusal.test.ts, flaiover/src/lib/components/Refusal.svelte, flaiover/src/lib/components/Refusal.svelte.test.ts, design/components/flaiover/src/lib/components/Refusal.examples.json]
+usage:
+  source: log
+  seconds: 868
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 7
+      output: 25
+      cache_read: 452387
+      cache_write: 43985
+      cost: 0.4654
 ---
 # T-4586 The dashboard's Refusal draws a shell-only step beside a refusal's buttons, and only for a refusal that names the guide
 

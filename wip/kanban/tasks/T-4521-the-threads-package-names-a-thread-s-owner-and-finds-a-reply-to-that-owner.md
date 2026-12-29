@@ -24,7 +24,7 @@ touches: [flai/internal/threads/owner.go, flai/internal/threads/owner_test.go]
 after: [T-4556]
 usage:
   source: log
-  seconds: 996
+  seconds: 998
   estimated: true
   priced_by: estimate
   models:

@@ -3,11 +3,11 @@ id: T-4525
 type: task
 nature: improvement
 title: A running owner of each kind gets a reply on its thread as a change of kind thread
-status: in-progress
+status: done
 parent: S-1063
 owner: alex
 created: 2026-12-24T17:20:08Z
-updated: 2026-12-29T09:57:10Z
+updated: 2026-12-29T10:51:29Z
 transitions:
   - to: ready
     at: 2026-12-29T09:57:10Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-29T09:57:10Z
     by: agent-S-1063
+  - to: done
+    at: 2026-12-29T10:51:29Z
+    by: agent-S-1063
 stream: S-1063
 tags: [cli]
 touches: [flai/internal/inbox/threadevents.go, flai/internal/inbox/threadevents_test.go, flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go]
 after: [T-4521]
+usage:
+  source: log
+  seconds: 3259
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 54
+      output: 255
+      cache_read: 2195873
+      cache_write: 203769
+      cost: 0.9929
 ---
 # T-4525 A running owner of each kind gets a reply on its thread as a change of kind thread
 

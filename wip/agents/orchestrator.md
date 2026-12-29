@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2682.7843
-accrued_seconds: 1652943
-tasks_completed: 6462
-last_run: 2026-12-29T10:05:38Z
+accrued_cost: 2684.5743
+accrued_seconds: 1653154
+tasks_completed: 6468
+last_run: 2026-12-29T10:37:19Z
 ---
 
 # Orchestrator activity
@@ -45281,6 +45281,48 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 36
 - Cost: 0.1672 USD, estimated
+
+### 2026-12-29T10:15:53Z
+
+- Summary: Published flai 1.136.12 (from 1.136.11, patch), tag flai/v1.136.12, pushed, bundling S-1074: threshold policy met, 1 accepted story not yet released at or over the count threshold of 1 (value 50 USD/week against 1000)
+- Items: S-1074
+- Seconds: 17
+- Cost: 0.2697 USD, estimated
+
+### 2026-12-29T10:16:33Z
+
+- Summary: I published flai 1.136.12, up from 1.136.11, and pushed its tag `flai/v1.136.12`. It is a patch release with one story, S-1074, which makes `item_get` and `flai criteria list` show a story's waivers.
+- Items: none
+- Seconds: 40
+- Cost: 0.0891 USD, estimated
+
+### 2026-12-29T10:17:17Z
+
+- Summary: Resolved TH-1688 on S-1071: its agent takes both gaps from S-1056's review into S-1071 (the buttons in WorktreeUncommitted.svelte, and the wrong line in flai-cli.md with its test) and updates the tasks and touches itself, so no planner run was started. No policy figure applied.
+- Items: S-1071
+- Seconds: 21
+- Cost: 0.4293 USD, estimated
+
+### 2026-12-29T10:17:52Z
+
+- Summary: TH-1688 is resolved: S-1071 will cover both gaps found in S-1056's review. The story's agent, not you, agreed to widen the story.
+- Items: none
+- Seconds: 35
+- Cost: 0.1304 USD, estimated
+
+### 2026-12-29T10:36:49Z
+
+- Summary: S-1072: no new enqueue needed. An earlier run approved it at 2026-12-29T10:04:58Z, and flai serve moved it from review to the validating lane at 10:35:49Z, where it lands the story itself (ADR-0394). The close-out passed every step at 7c64d088; the branch head is now 2b1c81b3, rebased onto main dbc055c6, and differs from 7c64d088 only under wip/. The verifier reviewed the diff at 2b1c81b3 and found both criteria met. The accept dry run at 7c64d088 listed no blocker. Policy figure: value 37.50 USD a week, forecast 57m. No release evaluated, since this run saw no acceptance.
+- Items: S-1072
+- Seconds: 68
+- Cost: 0.6400 USD, estimated
+
+### 2026-12-29T10:37:19Z
+
+- Summary: S-1072 is approved and has not landed yet. An earlier orchestrator run approved it at 10:04 UTC, and `flai serve` moved it into the validating lane at 10:35. There it reruns the integration and smoke suites and lands the story if they pass, so I did not enqueue it again.
+- Items: none
+- Seconds: 30
+- Cost: 0.2315 USD, estimated
 
 ## Refusals
 

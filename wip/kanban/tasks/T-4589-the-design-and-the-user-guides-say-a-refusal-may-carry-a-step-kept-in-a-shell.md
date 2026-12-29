@@ -3,16 +3,37 @@ id: T-4589
 type: task
 nature: remediation
 title: The design and the user guides say a refusal may carry a step kept in a shell, and I-0562 is closed
-status: backlog
+status: done
 parent: S-1071
 owner: alex
 created: 2026-12-28T23:39:55Z
-updated: 2026-12-28T23:39:55Z
-transitions: []
+updated: 2026-12-29T10:49:17Z
+transitions:
+  - to: ready
+    at: 2026-12-29T10:48:57Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-29T10:48:57Z
+    by: system-flow
+  - to: done
+    at: 2026-12-29T10:49:17Z
+    by: agent-S-1071
 stream: S-1071
 tags: [cli, dashboard]
 touches: [design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0562-a-refusal-written-in-go-carries-only-actions-so-a-step-kept-in-a-shell-cannot.md, design/issues/summary.md]
 after: [T-4587, T-4588]
+usage:
+  source: log
+  seconds: 14
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 4
+      output: 66
+      cache_read: 437704
+      cache_write: 10631
+      cost: 0.4204
 ---
 # T-4589 The design and the user guides say a refusal may carry a step kept in a shell, and I-0562 is closed
 
