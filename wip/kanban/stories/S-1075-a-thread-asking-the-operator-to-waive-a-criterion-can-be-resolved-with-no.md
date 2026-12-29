@@ -3,11 +3,14 @@ id: S-1075
 type: story
 nature: improvement
 title: A thread asking the operator to waive a criterion can be resolved with no waiver recorded, and the story stays held
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-28T23:35:30Z
-updated: 2026-12-29T08:05:21Z
-transitions: []
+updated: 2026-12-29T08:09:17Z
+transitions:
+  - to: ready
+    at: 2026-12-29T08:09:11Z
+    by: orchestrator
 tags: [cli, dashboard, conventions]
 topics: [threads, workflow, review]
 touches: [design/adrs/README.md, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/waiverask.go, flai/internal/threads/waiverask_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, flai/internal/hostapi/writes_streams.go, flai/internal/hostapi/writes_test.go, flai/cmd/hostapi.go, flaiover/src/lib/components/WaiverAsk.svelte, flaiover/src/lib/components/WaiverAsk.svelte.test.ts, design/components/flaiover/src/lib/components/WaiverAsk.examples.json, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/server/repo.ts, flaiover/src/routes/api/threads/threads.test.ts, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/guard/guard_rules.go, flai/cmd/criteria.go, flai/internal/context/context.go, design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md, design/system/flai-cli.md, design/system/workflow.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0556-a-thread-asking-the-operator-to-waive-a-criterion-can-be-resolved-with-no.md, design/issues/summary.md, flai/cmd/criteria_test.go, flai/internal/guard/guard_test.go]
@@ -36,15 +39,15 @@ usage:
           cache_write: 371801
           cost: 4.8485
     - kind: orchestrator
-      seconds: 125
+      seconds: 130
       estimated: true
       models:
         - model: claude-opus-5-6
           input: 29
-          output: 210
-          cache_read: 1037226
-          cache_write: 225562
-          cost: 1.4895
+          output: 211
+          cache_read: 1058150
+          cache_write: 226253
+          cost: 1.5153
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 20m
@@ -55,10 +58,10 @@ cost_of_delay:
   at: 2026-12-28T23:59:05Z
 forecast:
   duration: 1h38m
-  delivery: 2026-12-30T01:54:00Z
-  basis: "Its own forecast of 1h38m; 28th in the pull order with an in-progress limit of 4, behind S-1014, S-1057, S-1065, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1063, S-1067, S-1071, S-1072, S-1073 and S-1074."
+  delivery: 2026-12-29T11:01:00Z
+  basis: "Its own forecast of 1h38m; 5th in the pull order with an in-progress limit of 4, behind S-1014, S-1065, S-1074, S-1063, S-1072 and S-1071."
   by: flai
-  at: 2026-12-29T08:05:21Z
+  at: 2026-12-29T08:09:17Z
 finalized:
   by: orchestrator
   at: 2026-12-29T00:00:36Z

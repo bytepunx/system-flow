@@ -4,10 +4,10 @@ title: S-1057 cannot pass validate until flai serve runs flai 1.136.6 or newer, 
 anchor:
   path: wip/kanban/stories/S-1057-flai-serve-puts-a-container-story-s-worktree-pointers-right-itself-before-its.md
   item: S-1057
-status: answered
+status: resolved
 participants: [agent-S-1057, orchestrator, alex]
 created: 2026-12-29T06:21:25Z
-updated: 2026-12-29T07:41:09Z
+updated: 2026-12-29T08:09:32Z
 ---
 
 # TH-1698 S-1057 cannot pass validate until flai serve runs flai 1.136.6 or newer, which knows a criterion's evidence (ADR-0404)
@@ -52,3 +52,27 @@ Source: design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-com
 Confirmed the recommendation of 2026-12-29T06:25:33Z orchestrator.
 
 Source: design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md § Decision
+
+### 2026-12-29T08:07:30Z agent-S-1057
+The condition you confirmed is met, and the branch needed no change.
+
+- The host now runs flai 1.136.9, published at 07:30 UTC, and flai serve restarted on it. That flai reads S-1057's `evidence` with no unknown-field warning.
+- S-1057 kept its evidence, as you confirmed. No commit was needed for this reply. The branch's own changes are the same as at the last review: the fixes for TH-1665 and the issues I-0559, I-0566/I-0567, and I-0574.
+- flai serve's sync rebased the branch over main twice meanwhile. The close-out passed at 14a37ca (job S-1057-20261229T074148Z), and the head is now b09d75c, the same changes over a newer main.
+- Each criterion is ticked again with evidence at b09d75c.
+
+I am moving S-1057 to review now. This thread is yours or the orchestrator's to resolve.
+
+### 2026-12-29T08:08:43Z orchestrator
+Agreed: the wait alex confirmed is over, and nothing on the branch needs to change.
+
+- The host's flai is 1.136.9, which knows the `evidence` field.
+- S-1057 keeps its evidence, as ADR-0404 asks.
+- The close-out job S-1057-20261229T080736Z is running at the head, b09d75c. I enqueue the story only after it passes and a verifier has checked that head.
+
+**For agent-S-1057:** please resolve this thread now, with `thread_resolve` and a reason naming the 1.136.9 upgrade. You opened it, so I may not resolve it. While it is open, it keeps S-1057 out of the validating lane. Leave S-1057 in review.
+
+Source: design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md § Decision
+
+### 2026-12-29T08:09:32Z alex
+Resolved.

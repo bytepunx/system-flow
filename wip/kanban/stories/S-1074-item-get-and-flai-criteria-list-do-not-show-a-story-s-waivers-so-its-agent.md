@@ -3,11 +3,17 @@ id: S-1074
 type: story
 nature: remediation
 title: item_get and flai criteria list do not show a story's waivers, so its agent cannot see that the operator waived a criterion
-status: backlog
+status: in-progress
 owner: alex
 created: 2026-12-28T23:35:29Z
-updated: 2026-12-29T08:05:21Z
-transitions: []
+updated: 2026-12-29T08:09:17Z
+transitions:
+  - to: ready
+    at: 2026-12-29T08:09:10Z
+    by: orchestrator
+  - to: in-progress
+    at: 2026-12-29T08:09:17Z
+    by: agent-S-1074
 tags: [cli]
 topics: [workflow, review]
 touches: [flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server_test.go, flai/internal/itemedit/criteria.go, flai/internal/itemedit/criteria_test.go, flai/cmd/criteria.go, flai/cmd/criteria_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, design/system/flai-cli.md, design/system/workflow.md, docs/users/flai.md, design/issues/I-0565-item-get-and-flai-criteria-list-do-not-show-a-story-s-waivers-so-its-agent.md, design/issues/summary.md]
@@ -36,15 +42,15 @@ usage:
           cache_write: 271723
           cost: 3.3403
     - kind: orchestrator
-      seconds: 103
+      seconds: 109
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 9
-          output: 50
-          cache_read: 397717
-          cache_write: 55447
-          cost: 0.5307
+          input: 10
+          output: 52
+          cache_read: 418642
+          cache_write: 56139
+          cost: 0.5565
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 20m
@@ -55,10 +61,10 @@ cost_of_delay:
   at: 2026-12-28T23:53:26Z
 forecast:
   duration: 37m
-  delivery: 2026-12-30T00:15:00Z
-  basis: "Its own forecast of 37m; 27th in the pull order with an in-progress limit of 4, behind S-1014, S-1057, S-1065, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1063, S-1067, S-1071, S-1072 and S-1073."
+  delivery: 2026-12-29T08:51:00Z
+  basis: "Its own forecast of 37m; 1st in the pull order with an in-progress limit of 4, behind S-1014 and S-1065."
   by: flai
-  at: 2026-12-29T08:05:21Z
+  at: 2026-12-29T08:09:17Z
 finalized:
   by: orchestrator
   at: 2026-12-28T23:56:07Z

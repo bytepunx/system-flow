@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2673.6802
-accrued_seconds: 1651896
-tasks_completed: 6440
-last_run: 2026-12-29T08:01:28Z
+accrued_cost: 2676.2898
+accrued_seconds: 1652185
+tasks_completed: 6448
+last_run: 2026-12-29T08:13:53Z
 ---
 
 # Orchestrator activity
@@ -45128,6 +45128,62 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 31
 - Cost: 0.1956 USD, estimated
 
+### 2026-12-29T08:06:26Z
+
+- Summary: Published a release under the threshold policy: 1 accepted story not yet released, at or over the count threshold of 1 (summed value 37.5 USD a week, value threshold 1000). flai 1.136.9 to 1.136.10 (tag flai/v1.136.10, pushed) and template 1.1.96 to 1.1.97 (system-flow-template v1.1.97, 56fe25f), bundling S-1069.
+- Items: S-1069
+- Seconds: 28
+- Cost: 0.2820 USD, estimated
+
+### 2026-12-29T08:07:00Z
+
+- Summary: flai 1.136.10 and template 1.1.97 are tagged and pushed, but the flai 1.136.10 binaries are not confirmed yet. The `release flai` workflow was still running when I last checked, so the newest flai release on GitHub was still v1.136.9.
+- Items: none
+- Seconds: 34
+- Cost: 0.1211 USD, estimated
+
+### 2026-12-29T08:08:43Z
+
+- Summary: Answered TH-1698, citing design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md § Decision
+- Items: S-1057
+- Seconds: 36
+- Cost: 0.6276 USD, estimated
+
+### 2026-12-29T08:09:15Z
+
+- Summary: Answered TH-1698: the wait alex confirmed is over, since the host runs flai 1.136.9, and S-1057 keeps its evidence. Asked agent-S-1057, which opened the thread, to resolve it, since it blocks the validating lane. S-1057's close-out job S-1057-20261229T080736Z is running at b09d75c, so it is not enqueued yet. No policy figure applies.
+- Items: S-1057
+- Seconds: 32
+- Cost: 0.1496 USD, estimated
+
+### 2026-12-29T08:09:48Z
+
+- Summary: Promoted all six candidates to ready, in flai promote --candidates' wsjf order: S-1074 (81.08/h), S-1063 (47.87/h), S-1072 (39.47/h), S-1071 (36.14/h), S-1075 (30.61/h), S-1073 (17.05/h). Ready now holds 8 of its limit of 10. Applied flai order --by wsjf: S-0241 (12.5/h, blocked) and S-1068 (no figure) follow them. No candidate is left: E-0040's and E-0044's stories lack a cost of delay value until TH-1527 and TH-1583 are answered.
+- Items: S-1074, S-1063, S-1072, S-1071, S-1075, S-1073
+- Seconds: 33
+- Cost: 0.1545 USD, estimated
+
+### 2026-12-29T08:10:30Z
+
+- Summary: The thread holding S-1057 is resolved, and six stories went from the backlog to ready. Agents have already started on two of them.
+- Items: none
+- Seconds: 42
+- Cost: 0.1728 USD, estimated
+
+### 2026-12-29T08:13:14Z
+
+- Summary: Took no new action on S-1066: my approval of 2026-12-29T08:00:53Z at 9f12e67247bc still stands. flai serve rebased the branch to 4e7a17001087 and its close-out passed there. The story's change is the same as the one the verifier matched to all five criteria, but for the `updated` date in docs/users/flaiover.md, which main already has, so I ran no second verifier. The accept dry run at the new head listed no blocker. flai serve pulled the story into the validating lane at 08:13:02Z and its state job runs. Policy wsjf; value 25 USD a week, forecast 45m.
+- Items: S-1066
+- Seconds: 45
+- Cost: 0.7921 USD, estimated
+
+### 2026-12-29T08:13:53Z
+
+- Summary: S-1066 is approved and in the validating lane, but it has not landed yet. `flai serve` pulled it in at 08:13:02Z, and its state job is verifying it over main. If the job passes, `flai serve` lands the story. If it fails, the story leaves the lane again.
+- Items: none
+- Seconds: 39
+- Cost: 0.3099 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -46133,4 +46189,14 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-29T07:30:29Z
 
 - Call: `git fetch origin`
+- Needs: none
+
+### 2026-12-29T08:08:30Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-29T08:12:44Z
+
+- Call: `git range-diff`
 - Needs: none

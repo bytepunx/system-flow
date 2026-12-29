@@ -3,12 +3,18 @@ id: T-4600
 type: task
 nature: remediation
 title: item_get gives a story's waivers, each with its criterion, reason, author, and time
-status: backlog
+status: in-progress
 parent: S-1074
 owner: alex
 created: 2026-12-28T23:52:27Z
-updated: 2026-12-28T23:52:27Z
-transitions: []
+updated: 2026-12-29T08:11:02Z
+transitions:
+  - to: ready
+    at: 2026-12-29T08:11:01Z
+    by: agent-S-1074
+  - to: in-progress
+    at: 2026-12-29T08:11:02Z
+    by: agent-S-1074
 stream: S-1074
 tags: [cli]
 touches: [flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server_test.go]

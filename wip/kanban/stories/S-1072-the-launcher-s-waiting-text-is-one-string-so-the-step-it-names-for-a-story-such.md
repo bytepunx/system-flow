@@ -3,12 +3,18 @@ id: S-1072
 type: story
 nature: remediation
 title: The launcher's waiting text is one string, so the step it names for a story, such as Retry, cannot be drawn as a button
-status: backlog
+status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-28T23:35:27Z
-updated: 2026-12-29T08:05:21Z
-transitions: []
+updated: 2026-12-29T08:09:21Z
+transitions:
+  - to: ready
+    at: 2026-12-29T08:09:10Z
+    by: orchestrator
+  - to: in-progress
+    at: 2026-12-29T08:09:21Z
+    by: agent-S-1072
 tags: []
 topics: [dashboard, agents]
 touches: [flai/internal/serve/agents_state.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_launch_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/agents_test.go, flai/internal/serve/container_test.go, flai/internal/serve/mcpwait_test.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/hostapi.go, flai/cmd/serve_actions.go, flai/cmd/serve_actions_test.go, flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/issues/I-0563-the-launcher-s-waiting-text-is-one-string-so-the-step-it-names-for-a-story-such.md, design/issues/summary.md]
@@ -37,15 +43,15 @@ usage:
           cache_write: 386344
           cost: 4.6383
     - kind: orchestrator
-      seconds: 155
+      seconds: 161
       estimated: true
       models:
         - model: claude-opus-5-6
           input: 36
-          output: 222
-          cache_read: 1302749
-          cache_write: 249760
-          cost: 1.8044
+          output: 223
+          cache_read: 1323673
+          cache_write: 250452
+          cost: 1.8302
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 15m
@@ -56,10 +62,10 @@ cost_of_delay:
   at: 2026-12-28T23:45:28Z
 forecast:
   duration: 57m
-  delivery: 2026-12-29T23:22:00Z
-  basis: "Its own forecast of 57m; 25th in the pull order with an in-progress limit of 4, behind S-1014, S-1057, S-1065, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1063, S-1067 and S-1071."
+  delivery: 2026-12-29T09:14:00Z
+  basis: "Its own forecast of 57m; 3rd in the pull order with an in-progress limit of 4, behind S-1014, S-1065, S-1074 and S-1063."
   by: flai
-  at: 2026-12-29T08:05:21Z
+  at: 2026-12-29T08:09:17Z
 finalized:
   by: orchestrator
   at: 2026-12-28T23:47:19Z

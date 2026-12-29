@@ -3,11 +3,11 @@ id: S-1066
 type: story
 nature: improvement
 title: The review page reads the story's blockers again, with no reload, when a thread on it is answered or resolved or the story changes, and resolves a blocking thread in place
-status: review
+status: done
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:56Z
-updated: 2026-12-29T07:58:35Z
+updated: 2026-12-29T08:14:38Z
 transitions:
   - to: ready
     at: 2026-12-28T20:14:11Z
@@ -18,6 +18,12 @@ transitions:
   - to: review
     at: 2026-12-29T07:58:35Z
     by: agent-S-1066
+  - to: validate
+    at: 2026-12-29T08:13:02Z
+    by: flai
+  - to: done
+    at: 2026-12-29T08:14:38Z
+    by: orchestrator
 tags: [dashboard]
 topics: [dashboard, acceptance, threads]
 touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, design/components/flaiover/src/lib/components/Threads.examples.json]
@@ -58,7 +64,7 @@ usage:
           cache_write: 355636
           cost: 4.7186
     - kind: orchestrator
-      seconds: 391
+      seconds: 436
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -68,11 +74,11 @@ usage:
           cache_write: 32174
           cost: 0.1057
         - model: claude-opus-5-6
-          input: 36
-          output: 291
-          cache_read: 1547838
-          cache_write: 187847
-          cost: 1.9095
+          input: 50
+          output: 397
+          cache_read: 2116393
+          cache_write: 283716
+          cost: 2.7016
         - model: claude-sonnet-5-6
           input: 16
           output: 113
@@ -199,3 +205,19 @@ Figures:
 
 - Forecast 45m, raised from `flai forecast`'s 37m at size 18 (5 criteria, 13 touches). The three tasks run one after another, the first two on the same 2,300-line component, and the failure paths above add to the five in criterion 4. Delivery is flai's date for 37m, plus those 8m.
 - Cost of delay: 25 USD a week, as `flai cod` works it out from the 10m of time lost per cycle set on TH-1670, at `planning.hour_rate` 150. It stands unadjusted. With an input of its own, the story takes no share of the value of E-0045, whose input still waits on TH-1627.
+- 2026-12-29T08:13:02Z: moved to validate: approved by orchestrator at 2026-12-29T08:00:53Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: bda17d98681824c02e470b2f9a283c04a252880e
+- Lane: S-1066-20261229T081303Z
+- Enqueued verified: 9f12e67247bcb7f08a3da3bfd178febf1032fe2f
+- At: 2026-12-29T08:14:38Z
+
+Verdict: all five criteria are met at 9f12e67247bcb7f08a3da3bfd178febf1032fe2f; the close-out passed there, and the findings are minor and not blocking.
+
+- 1: flaiover/src/lib/components/Review.svelte, flaiover/src/lib/review.ts, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/review.test.ts
+- 2: flaiover/src/lib/components/Review.svelte, flaiover/src/lib/review.ts, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/review.test.ts, design/components/flaiover/src/lib/components/Threads.examples.json
+- 3: flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts
+- 4: flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/review.test.ts
+- 5: design/system/flaiover-dashboard.md, docs/users/flaiover.md

@@ -3,12 +3,18 @@ id: T-4590
 type: task
 nature: remediation
 title: The launcher keeps each reason a ready story waits with its stories and the actions its words name, beside the joined waiting text
-status: backlog
+status: in-progress
 parent: S-1072
 owner: alex
 created: 2026-12-28T23:43:58Z
-updated: 2026-12-28T23:43:58Z
-transitions: []
+updated: 2026-12-29T08:10:17Z
+transitions:
+  - to: ready
+    at: 2026-12-29T08:10:17Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-29T08:10:17Z
+    by: system-flow
 stream: S-1072
 tags: [cli]
 touches: [flai/internal/serve/agents_state.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_launch_test.go, flai/internal/serve/agents_test.go]

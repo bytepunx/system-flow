@@ -3,12 +3,18 @@ id: T-4601
 type: task
 nature: remediation
 title: flai criteria list and flai show keep naming a criterion's waiver once it is ticked
-status: backlog
+status: in-progress
 parent: S-1074
 owner: alex
 created: 2026-12-28T23:52:33Z
-updated: 2026-12-28T23:52:33Z
-transitions: []
+updated: 2026-12-29T08:11:03Z
+transitions:
+  - to: ready
+    at: 2026-12-29T08:11:02Z
+    by: agent-S-1074
+  - to: in-progress
+    at: 2026-12-29T08:11:03Z
+    by: agent-S-1074
 stream: S-1074
 tags: [cli]
 touches: [flai/internal/itemedit/criteria.go, flai/internal/itemedit/criteria_test.go, flai/cmd/criteria.go, flai/cmd/criteria_test.go]

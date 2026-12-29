@@ -3,12 +3,18 @@ id: T-4602
 type: task
 nature: remediation
 title: The story's agent is told where its waivers are and that a waived criterion needs no tick from it
-status: backlog
+status: in-progress
 parent: S-1074
 owner: alex
 created: 2026-12-28T23:52:38Z
-updated: 2026-12-28T23:52:38Z
-transitions: []
+updated: 2026-12-29T08:11:05Z
+transitions:
+  - to: ready
+    at: 2026-12-29T08:11:04Z
+    by: agent-S-1074
+  - to: in-progress
+    at: 2026-12-29T08:11:05Z
+    by: agent-S-1074
 stream: S-1074
 tags: [cli]
 touches: [flai/internal/harness/harness.go, flai/internal/harness/harness_test.go]

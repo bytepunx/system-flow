@@ -3,12 +3,15 @@ id: S-1073
 type: story
 nature: remediation
 title: StoryAgentCanRun's reasons tell the operator to run flai serve enable agent and flai serve agent restart, with no action
-status: backlog
+status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-28T23:35:28Z
-updated: 2026-12-29T08:05:21Z
-transitions: []
+updated: 2026-12-29T08:09:17Z
+transitions:
+  - to: ready
+    at: 2026-12-29T08:09:11Z
+    by: orchestrator
 tags: []
 topics: [dashboard, agents]
 touches: [flai/internal/serve/resolvejob.go, flai/internal/serve/verifyjob.go, flai/internal/serve/statejob.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/operator_text_test.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go, flai/cmd/accept_stop.go, flai/cmd/accept.go, flai/cmd/root.go, flai/cmd/accept_conflict_test.go, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0564-storyagentcanrun-s-reasons-tell-the-operator-to-run-flai-serve-enable-agent-and.md, design/issues/summary.md]
@@ -37,15 +40,15 @@ usage:
           cache_write: 357296
           cost: 4.3148
     - kind: orchestrator
-      seconds: 69
+      seconds: 74
       estimated: true
       models:
         - model: claude-opus-5-6
           input: 14
-          output: 108
-          cache_read: 561100
-          cache_write: 95165
-          cost: 0.7677
+          output: 109
+          cache_read: 582024
+          cache_write: 95856
+          cost: 0.7935
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 5m
@@ -56,10 +59,10 @@ cost_of_delay:
   at: 2026-12-28T23:49:34Z
 forecast:
   duration: 44m
-  delivery: 2026-12-30T00:05:00Z
-  basis: "Its own forecast of 44m; 26th in the pull order with an in-progress limit of 4, behind S-1014, S-1057, S-1065, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1063, S-1067, S-1071 and S-1072."
+  delivery: 2026-12-29T09:56:00Z
+  basis: "Its own forecast of 44m; 6th in the pull order with an in-progress limit of 4, behind S-1014, S-1065, S-1074, S-1063, S-1072, S-1071 and S-1075."
   by: flai
-  at: 2026-12-29T08:05:21Z
+  at: 2026-12-29T08:09:17Z
 finalized:
   by: orchestrator
   at: 2026-12-28T23:51:50Z

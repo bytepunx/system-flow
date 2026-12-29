@@ -3,12 +3,15 @@ id: S-1063
 type: story
 nature: improvement
 title: "Any reply on a thread wakes the agent that owns it: the story's agent whatever state its story is in, and the orchestrator, planner, or role that opened it"
-status: backlog
+status: ready
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:21Z
-updated: 2026-12-29T08:05:21Z
-transitions: []
+updated: 2026-12-29T08:09:17Z
+transitions:
+  - to: ready
+    at: 2026-12-29T08:09:10Z
+    by: orchestrator
 tags: [cli, conventions, template]
 topics: [threads, workflow, strategic-agents, orchestration]
 touches: [flai/internal/serve/agents_restart.go, flai/internal/serve/agents_activity.go, flai/internal/serve/orchestrate.go, flai/internal/serve/role_events.go, flai/internal/threads, design/system/flai-cli.md, design/system/strategic-agents.md, flai/internal/threads/owner.go, flai/internal/threads/owner_test.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/plan.go, flai/internal/serve/plan_test.go, flai/internal/serve/planner_triggers_test.go, flai/internal/serve/orchestrate_reasons.go, flai/internal/serve/orchestrate_reasons_test.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/role_events_test.go, flai/internal/inbox/threadevents.go, flai/internal/inbox/threadevents_test.go, design/issues/I-0515-flai-serve-restarts-a-story-s-agent-that-ended-waiting-on-a-thread-its-planner.md, design/issues/summary.md, flai/internal/serve/replan.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go, design/adrs/README.md, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, flai/internal/roles/start.go, template/CHANGELOG.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/system/workflow.md, design/system/agent-narrative.md, docs/users/flai.md]
@@ -34,7 +37,7 @@ usage:
           cache_write: 265377
           cost: 3.2164
     - kind: orchestrator
-      seconds: 194
+      seconds: 200
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -44,11 +47,11 @@ usage:
           cache_write: 28073
           cost: 0.1445
         - model: claude-opus-5-6
-          input: 28
-          output: 163
-          cache_read: 1247621
-          cache_write: 235335
-          cost: 1.5663
+          input: 29
+          output: 164
+          cache_read: 1268545
+          cache_write: 236027
+          cost: 1.5921
         - model: claude-sonnet-5-6
           input: 14
           output: 91
@@ -65,10 +68,10 @@ cost_of_delay:
   at: 2026-12-28T19:47:30Z
 forecast:
   duration: 1h34m
-  delivery: 2026-12-30T00:08:00Z
-  basis: "Its own forecast of 1h34m; 22nd in the pull order with an in-progress limit of 4, behind S-1014, S-1057, S-1065, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054 and S-1055."
+  delivery: 2026-12-29T10:19:00Z
+  basis: "Its own forecast of 1h34m; 2nd in the pull order with an in-progress limit of 4, behind S-1014, S-1065 and S-1074."
   by: flai
-  at: 2026-12-29T08:05:21Z
+  at: 2026-12-29T08:09:17Z
 finalized:
   by: orchestrator
   at: 2026-12-28T19:51:44Z
