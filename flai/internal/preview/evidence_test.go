@@ -145,6 +145,8 @@ func TestTheOrchestratorsAcceptancePassesOverAWaivedCriterion(t *testing.T) {
 		"every one waived, a verdict alone": {boxes: "- [ ] built\n- [ ] seen", waived: []string{"built", "seen"}, evidence: "nothing to check"},
 		"no item for the ticked one": {boxes: "- [x] built\n- [ ] seen", waived: []string{"seen"}, evidence: "- 2: `cli/feature.go`",
 			want: []string{BlockCriterionUnevidenced + ": the evidence has no item for acceptance criterion 1 (built)"}},
+		"no item for one ticked since it was waived": {boxes: "- [x] built\n- [x] seen", waived: []string{"seen"}, evidence: "- 1: `cli/feature.go`",
+			want: []string{BlockCriterionUnevidenced + ": the evidence has no item for acceptance criterion 2 (seen)"}},
 		"one waived and one not": {boxes: "- [x] built\n- [ ] seen\n- [ ] measured", waived: []string{"seen"}, evidence: "- 1: `cli/feature.go`\n- 3: `cli/feature.go`",
 			want: []string{BlockCriterionUnticked + ": acceptance criterion 3 of S-0001 is unticked: measured"}},
 		"reworded since": {boxes: "- [x] built\n- [ ] seen on the host", waived: []string{"seen"}, evidence: "- 1: `cli/feature.go`\n- 2: `cli/feature.go`",

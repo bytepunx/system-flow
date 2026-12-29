@@ -333,8 +333,8 @@ func orchestratorBlockers(r execx.Runner, repo *workitem.Repo, it *workitem.Item
 	// verified head: the story branch's, which the queue's landing rebased a
 	// copy of (S-0662); for a formula's instance, whose steps may change no
 	// file, the task of the criterion's step, done (S-0422). An item for a
-	// waived criterion is not judged
-	criteria := slices.DeleteFunc(itemedit.CriteriaOf(it.Body, it.Waivers, nil), func(c itemedit.Criterion) bool { return c.Waived != nil })
+	// waived criterion is not judged; one ticked since it was waived is
+	criteria := slices.DeleteFunc(itemedit.CriteriaOf(it.Body, it.Waivers, nil), func(c itemedit.Criterion) bool { return !c.Ticked && c.Waived != nil })
 	switch {
 	case opts.Evidence == nil:
 	case it.Formula != "" && listErr != nil:
