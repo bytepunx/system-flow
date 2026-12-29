@@ -6,7 +6,7 @@ title: "flaiover's writes test of the built flai fails at random with \"the run 
 status: backlog
 owner: alex
 created: 2026-12-29T17:26:44Z
-updated: 2026-12-29T17:32:56Z
+updated: 2026-12-29T19:05:24Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard, testing]
@@ -55,10 +55,10 @@ cost_of_delay:
   at: 2026-12-29T17:32:56Z
 forecast:
   duration: 17m
-  delivery: 2026-12-30T08:41:00Z
-  basis: Median 168 s per unit of size over 34 done remediation stories in the small band, times size 6 (2 criteria, 4 touches), 26th in the pull order with an in-progress limit of 4, after S-1079
-  by: planner-S-1080
-  at: 2026-12-29T17:32:56Z
+  delivery: 2026-12-30T10:10:00Z
+  basis: "Its own forecast of 17m; 24th in the pull order with an in-progress limit of 4, behind S-1014, S-1070, S-1071, S-1075, S-1078, S-1079, S-1067, S-1073, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054 and S-1055."
+  by: flai
+  at: 2026-12-29T19:05:24Z
 finalized:
   by: alex
   at: 2026-12-29T17:30:50Z
