@@ -19,7 +19,8 @@ type Criterion struct {
 	Text   string `json:"text"` // the words after the box
 	Ticked bool   `json:"ticked"`
 	// Waived is the operator's approval that the story goes to review with it
-	// unticked (S-0969, ADR-0379); none on a ticked one, which needs none.
+	// unticked (S-0969, ADR-0379); one ticked since keeps it (S-1074), so ask
+	// Ticked, not Waived, whether it is met.
 	Waived *workitem.Waiver `json:"waived,omitempty"`
 	// Evidence is what showed it met (S-1064, ADR-0404); only on a ticked
 	// one, and none on one the operator ticked without it.
@@ -33,16 +34,14 @@ func Criteria(body string) []Criterion {
 	return CriteriaOf(body, nil, nil)
 }
 
-// CriteriaOf is Criteria with each unticked criterion's waiver, of waivers,
-// and each ticked criterion's evidence, of evidence.
+// CriteriaOf is Criteria with each criterion's waiver, of waivers, ticked or
+// not, and each ticked criterion's evidence, of evidence.
 func CriteriaOf(body string, waivers []workitem.Waiver, evidence []workitem.Evidence) []Criterion {
 	out := []Criterion{}
 	for _, b := range workitem.Boxes(body) {
-		c := Criterion{N: b.N, Text: b.Text, Ticked: b.Ticked}
+		c := Criterion{N: b.N, Text: b.Text, Ticked: b.Ticked, Waived: workitem.WaiverOf(waivers, b.Text)}
 		if c.Ticked {
 			c.Evidence = workitem.EvidenceOf(evidence, c.Text)
-		} else {
-			c.Waived = workitem.WaiverOf(waivers, c.Text)
 		}
 		out = append(out, c)
 	}

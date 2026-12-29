@@ -465,6 +465,27 @@ func TestCriteriaOfGivesATickedCriterionsEvidence(t *testing.T) {
 	}
 }
 
+// S-1074: a waived criterion keeps its waiver once it is ticked, beside its
+// evidence; one with no waiver, and one reworded since its waiver, have none.
+func TestCriteriaOfGivesATickedCriterionsWaiver(t *testing.T) {
+	words := Criteria(storyBody)
+	waivers := []workitem.Waiver{
+		{Criterion: words[0].Text, Reason: "r", By: "alex", At: "2026-12-28T20:00:00Z"},
+		{Criterion: words[1].Text, Reason: "r", By: "alex", At: "2026-12-28T20:00:00Z"},
+		{Criterion: words[2].Text + ", as it was", Reason: "r", By: "alex", At: "2026-12-28T20:00:00Z"},
+	}
+	ev := []workitem.Evidence{{Criterion: words[1].Text, Commit: "abc", Files: []string{"a.go"}, Test: "flai test"}}
+	got := CriteriaOf(storyBody, waivers, ev)
+	if got[0].Ticked || got[0].Waived == nil || !got[1].Ticked || got[1].Waived == nil || got[1].Evidence == nil || got[2].Waived != nil {
+		t.Errorf("CriteriaOf = %+v", got)
+	}
+	for _, c := range Criteria(storyBody) {
+		if c.Waived != nil {
+			t.Errorf("a criterion with no waiver is waived: %+v", c)
+		}
+	}
+}
+
 // S-1064: ApplyEvidence records each named criterion's evidence by its words,
 // replaces it on a second tick, keeps it when a criterion is added above, and
 // drops it once the criterion is unticked; a criterion the operator ticked

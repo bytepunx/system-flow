@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/bytepunx/system-flow/flai/internal/itemedit"
 )
 
 // criteriaProject is editProject with three criteria on S-0001, the second
@@ -179,6 +181,39 @@ func TestCriteriaWaiveAndUnwaive(t *testing.T) {
 	}
 	if _, errOut, code := runIn(t, root, "criteria", "waive", "S-0001", "1", "--reason", "r", "--hash", strings.Repeat("a", 64)); code != exitDocConflict {
 		t.Errorf("another hash: %d %s", code, errOut)
+	}
+}
+
+// S-1074, I-0565: a waived criterion that is ticked since keeps its waiver in
+// flai criteria list, its --json, and flai show; one with no waiver has none.
+func TestCriteriaListKeepsATickedCriterionsWaiver(t *testing.T) {
+	root, _ := criteriaProject(t)
+	noAgentEnv(t)
+	if _, errOut, code := runIn(t, root, "criteria", "waive", "S-0001", "1", "--reason", "only the host shows it", "--by", "alex"); code != 0 {
+		t.Fatalf("waive: %d %s", code, errOut)
+	}
+	waived := "  1 [x] it works\n      waived by alex at "
+	if out, errOut, code := runIn(t, root, "criteria", "tick", "S-0001", "1"); code != 0 || !strings.Contains(out, waived) {
+		t.Fatalf("tick: %d %q %s", code, out, errOut)
+	}
+	if out, _, _ := runIn(t, root, "criteria", "list", "S-0001"); !strings.Contains(out, waived) || !strings.Contains(out, ": only the host shows it\n  2 [x] it is fast\n  3 [ ] it is small\n") {
+		t.Errorf("list: %q", out)
+	}
+	out, errOut, _ := runIn(t, root, "criteria", "list", "S-0001", "--json")
+	var v struct {
+		Criteria []itemedit.Criterion `json:"criteria"`
+	}
+	if err := json.Unmarshal([]byte(out), &v); err != nil || len(v.Criteria) != 3 {
+		t.Fatalf("list --json: %v %s %s", err, out, errOut)
+	}
+	if c := v.Criteria[0]; !c.Ticked || c.Waived == nil || c.Waived.Criterion != "it works" || c.Waived.Reason != "only the host shows it" || c.Waived.By != "alex" || c.Waived.At == "" {
+		t.Errorf("the waived criterion: %+v", c)
+	}
+	if v.Criteria[1].Waived != nil || v.Criteria[2].Waived != nil {
+		t.Errorf("criteria with no waiver: %+v", v.Criteria[1:])
+	}
+	if out, _, _ := runIn(t, root, "show", "S-0001"); !strings.Contains(out, "  criterion 1 waived by alex at ") || strings.Count(out, " waived by ") != 1 {
+		t.Errorf("show: %s", out)
 	}
 }
 

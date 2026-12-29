@@ -410,8 +410,8 @@ func criterionNumbers(words []string) ([]int, error) {
 }
 
 // printCriteria prints id's criteria under a line that counts the ticked,
-// each unticked one the operator waived with who waived it and why, and each
-// ticked one with evidence with what showed it met.
+// each one the operator waived, ticked since or not, with who waived it and
+// why, and each ticked one with evidence with what showed it met.
 func printCriteria(w io.Writer, id string, list []itemedit.Criterion) {
 	ticked := 0
 	for _, c := range list {
