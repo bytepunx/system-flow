@@ -3,11 +3,14 @@ id: S-1078
 type: story
 nature: improvement
 title: The integration and smoke suites run whole only in the validate lane, on four cores, and a close-out runs integration for the changed packages alone
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-29T17:23:57Z
-updated: 2026-12-29T17:31:34Z
-transitions: []
+updated: 2026-12-29T17:36:58Z
+transitions:
+  - to: ready
+    at: 2026-12-29T17:32:46Z
+    by: assistant-c-20261229T071115Z-baa917
 tags: [cli]
 topics: [testing, verify, workflow]
 touches: [scripts/integration.sh, scripts/README.md, Makefile, scripts/close-out.sh, scripts/smoke.sh, system-flow.yaml, design/workflows/board.md, flai/internal/verify/select.go, flai/internal/verify/select_test.go, flai/internal/manifest/manifest_tests.go, flai/internal/mcpserver/test.go, flai/internal/mcpserver/test_test.go, flai/cmd/test.go, flai/cmd/test_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/cmd/accept.go, flai/cmd/accept_lane_test.go, flai/cmd/suites_e2e_test.go, flai/internal/check/check_test.go, flai/internal/mdlint/repo_test.go, design/adrs/README.md, design/system/workflow.md, design/system/project-manifest.md, design/system/flai-cli.md, design/system/devex.md, design/tech/go.md, design/tech/ci.md, design/conventions/code-quality.md, design/conventions/tooling.md, docs/contributors/index.md, docs/operators/index.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/issues/I-0505-flai-test-runs-a-package-s-real-git-tests-only-through-the-whole-integration.md, design/issues/I-0560-flai-test-on-a-story-s-paths-passes-a-git-backed-test-that-only-the-close-out-s.md, design/issues/summary.md]
@@ -25,15 +28,15 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 24
+      seconds: 111
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 8
-          output: 65
-          cache_read: 207207
-          cache_write: 70990
-          cost: 0.3397
+          input: 24
+          output: 148
+          cache_read: 1016974
+          cache_write: 202997
+          cost: 1.487
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 45m
@@ -44,10 +47,10 @@ cost_of_delay:
   at: 2026-12-29T17:31:14Z
 forecast:
   duration: 2h20m
-  delivery: 2026-12-30T11:14:00Z
-  basis: "Its own forecast of 2h20m; 25th in the pull order with an in-progress limit of 4, behind S-1014, S-1065, S-1071, S-1075, S-1079, S-1067, S-1073, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054 and S-1055."
+  delivery: 2026-12-29T20:49:00Z
+  basis: "Its own forecast of 2h20m; 2nd in the pull order with an in-progress limit of 4, behind S-1014, S-1065, S-1071, S-1075 and S-1079."
   by: flai
-  at: 2026-12-29T17:31:34Z
+  at: 2026-12-29T17:36:58Z
 ---
 # S-1078 The integration and smoke suites run whole only in the validate lane, on four cores, and a close-out runs integration for the changed packages alone
 

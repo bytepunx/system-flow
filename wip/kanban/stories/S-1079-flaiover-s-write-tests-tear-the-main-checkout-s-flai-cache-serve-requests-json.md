@@ -6,7 +6,7 @@ title: flaiover's write tests tear the main checkout's .flai-cache/serve/request
 status: ready
 owner: alex
 created: 2026-12-29T17:26:42Z
-updated: 2026-12-29T17:31:34Z
+updated: 2026-12-29T17:36:58Z
 transitions:
   - to: ready
     at: 2026-12-29T17:31:27Z
@@ -38,15 +38,15 @@ usage:
           cache_write: 292165
           cost: 5.8588
     - kind: orchestrator
-      seconds: 6
+      seconds: 114
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 3
-          output: 15
-          cache_read: 61893
-          cache_write: 29258
-          cost: 0.1108
+          input: 14
+          output: 62
+          cache_read: 725320
+          cache_write: 72181
+          cost: 0.9732
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 1h10m
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2026-12-29T17:30:22Z
 forecast:
   duration: 34m
-  delivery: 2026-12-29T18:10:00Z
+  delivery: 2026-12-29T18:16:00Z
   basis: "Its own forecast of 34m; 1st in the pull order with an in-progress limit of 4, behind S-1014, S-1065, S-1071 and S-1075."
   by: flai
-  at: 2026-12-29T17:31:34Z
+  at: 2026-12-29T17:36:58Z
 finalized:
   by: alex
   at: 2026-12-29T17:30:46Z
