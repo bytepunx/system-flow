@@ -9,9 +9,10 @@ import { actionsOf, type Action } from '$lib/actions';
 
 /**
  * A refusal: its message, without the sentence that gives the enable command; the actions that
- * resolve it; and, for a host action that is off, which one, the command an older flai gave, the
- * guide's reason, ending in its full stop, and section for one turned on only in a shell, and
- * whether it must be on for every project.
+ * resolve it; for a step kept to a shell on the host, the operators guide's reason, ending in its
+ * full stop, and section; and, for a host action that is off, which one, the command an older flai
+ * gave, and whether it must be on for every project. A reason with no guide is flai's own words,
+ * not the guide's.
  */
 export type Refusal = {
 	message: string;
@@ -24,8 +25,9 @@ export type Refusal = {
 };
 
 /**
- * What a refusal draws: its actions; Upgrade flai, for a host action that is off whose refusal an
- * older flai gave without a Turn on; that a host action is turned on only in a shell, with the
+ * What a refusal draws: its actions, with a step kept to a shell under them when it names the
+ * guide; Upgrade flai, for a host action that is off whose refusal an older flai gave without a
+ * Turn on; a step kept to a shell alone, such as a host action turned on only there, with the
  * guide's reason; or its message alone.
  */
 export type RefusalCase = 'actions' | 'upgrade' | 'shell-only' | 'plain';
@@ -87,12 +89,12 @@ export async function refusalFrom(r: Response, fallback?: string): Promise<Refus
 
 /**
  * What r draws, shellOnly being the host actions turned on only in a shell: its actions when it has
- * any; shell-only for a host action in shellOnly or one flai gave the guide's reason for; upgrade
- * for another host action an older flai refused with only its enable command; plain otherwise.
+ * any; shell-only for a host action in shellOnly or a refusal that names the guide; upgrade for
+ * another host action an older flai refused with only its enable command; plain otherwise.
  */
 export function refusalCase(r: Refusal, shellOnly: readonly string[]): RefusalCase {
 	if (r.actions.length) return 'actions';
-	if (r.reason || r.guide || (r.action && shellOnly.includes(r.action))) return 'shell-only';
+	if (r.guide || (r.action && shellOnly.includes(r.action))) return 'shell-only';
 	if (r.action && r.enable) return 'upgrade';
 	return 'plain';
 }

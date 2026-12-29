@@ -3,9 +3,10 @@
 	// message without the sentence that gives the enable command, then what resolves it. Its actions
 	// through Actions, such as a Turn on while the settings host action is on. For a host action that
 	// is off, refused by a flai older than S-1035 with only the command, that this flai cannot turn
-	// it on from the dashboard, and Upgrade flai through UpgradeNotice. For a host action turned on
-	// only in a shell, that it is, the guide's reason, and Why, a link to the operators guide's
-	// section. Otherwise the message alone. It never shows a command to type.
+	// it on from the dashboard, and Upgrade flai through UpgradeNotice. For a step kept to a shell,
+	// alone or under the actions, such as a host action turned on only there or a provider's key, that
+	// it is, the guide's reason, and Why, a link to the operators guide's section (I-0562). Otherwise
+	// the message alone. It never shows a command to type.
 	import { resolve } from '$app/paths';
 	import type { Action, RunEnd } from '$lib/actions';
 	import { projectState } from '$lib/project.svelte';
@@ -34,6 +35,15 @@
 		`turn the ${refusal.action} host action on${refusal.hostwide ? ' for every project' : ''} from the dashboard`
 	);
 
+	/** What stays in a shell: the host action, another way beside the buttons, or the step itself. */
+	const shellOnly = $derived(
+		refusal.action
+			? 'host action is turned on only in a shell on the host.'
+			: kind === 'actions'
+				? 'Another way stays in a shell on the host.'
+				: 'This step stays in a shell on the host.'
+	);
+
 	/** The guide's section as a link in this project: its document's page, then its heading. */
 	function guideHref(guide: string): string {
 		const [path, heading] = guide.split('#');
@@ -52,14 +62,13 @@
 		<div data-testid="refusal-upgrade">
 			<UpgradeNotice need={{ what }} {host} {settings} />
 		</div>
-	{:else if kind === 'shell-only'}
+	{/if}
+	{#if kind === 'shell-only' || (kind === 'actions' && refusal.guide)}
 		<p class="text-muted" data-testid="refusal-shell-only">
 			{#if refusal.action}
-				The <code class="rounded bg-ground px-1 text-ink">{refusal.action}</code> host action is
-			{:else}
-				It is
+				The <code class="rounded bg-ground px-1 text-ink">{refusal.action}</code>
 			{/if}
-			turned on only in a shell on the host.
+			{shellOnly}
 			{#if refusal.reason}
 				<span data-testid="refusal-reason">{refusal.reason}</span>
 			{/if}

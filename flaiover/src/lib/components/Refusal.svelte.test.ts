@@ -184,6 +184,58 @@ describe('Refusal', () => {
 		unmount(c);
 	});
 
+	const guide = 'docs/operators/index.md#what-you-still-do-in-a-shell';
+	const guideLink = '/docs/docs/operators/index.md#what-you-still-do-in-a-shell';
+
+	it('draws a step kept to a shell under the buttons, with its reason and Why', async () => {
+		const c = mount(Refusal, {
+			target: document.body,
+			props: {
+				refusal: refusalOf({
+					error: 'harness opencode cannot ask before a protected write.',
+					actions: [turnOn(true)],
+					reason: 'With it on, an agent can change its own settings and hooks unattended',
+					guide
+				})
+			}
+		});
+		await settle();
+		expect(labels()).toEqual(['Turn on kluster']);
+		expect(q('refusal-shell-only')?.textContent).toContain(
+			'Another way stays in a shell on the host.'
+		);
+		expect(q('refusal-reason')?.textContent).toBe(
+			'With it on, an agent can change its own settings and hooks unattended.'
+		);
+		expect(q('refusal-why')?.getAttribute('href')).toBe(guideLink);
+		unmount(c);
+	});
+
+	it('draws a step kept to a shell that is no host action, with no words about one', async () => {
+		const c = mount(Refusal, {
+			target: document.body,
+			props: {
+				refusal: refusalOf({
+					error: 'ROUTER_KEY is unset.',
+					reason: 'flai keeps the name of the variable and never the key',
+					guide
+				})
+			}
+		});
+		await settle();
+		expect(q('refusal-shell-only')?.textContent).toContain(
+			'This step stays in a shell on the host.'
+		);
+		expect(q('refusal-reason')?.textContent).toBe(
+			'flai keeps the name of the variable and never the key.'
+		);
+		expect(q('refusal-why')?.getAttribute('href')).toBe(guideLink);
+		expect(labels()).toEqual([]);
+		expect(shown()).not.toContain('turned on');
+		expect(shown()).not.toContain('host action');
+		unmount(c);
+	});
+
 	it("links Why to the guide's section when an older flai gave no guide", async () => {
 		const c = mount(Refusal, {
 			target: document.body,

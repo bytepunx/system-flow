@@ -77,6 +77,43 @@
       }
     },
     {
+      "name": "A button and a step kept to a shell",
+      "props": {
+        "settings": true,
+        "refusal": {
+          "message": "harness opencode cannot ask before a protected write, so flai serve does not start a story's agent on it.",
+          "reason": "With it on, an agent can change its own settings and hooks unattended.",
+          "guide": "docs/operators/index.md#what-you-still-do-in-a-shell",
+          "actions": [
+            {
+              "method": "settings.harness",
+              "params": {
+                "name": "opencode",
+                "deny_protected": true
+              },
+              "label": "Deny the protected paths on opencode",
+              "follow": {
+                "kind": "answer"
+              },
+              "host_action": "settings",
+              "enabled": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "A step kept to a shell",
+      "props": {
+        "refusal": {
+          "message": "the provider of harness OpenRouter reads its key from OPENROUTER_API_KEY, which is unset or empty in flai serve's environment.",
+          "reason": "flai keeps the name of the variable and never the key.",
+          "guide": "docs/operators/index.md#what-you-still-do-in-a-shell",
+          "actions": []
+        }
+      }
+    },
+    {
       "name": "A message alone",
       "props": {
         "refusal": {

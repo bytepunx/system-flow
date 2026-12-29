@@ -149,7 +149,7 @@ describe('refusalCase', () => {
 	it("draws Upgrade flai for an older flai's refusal with only enable", () => {
 		expect(refusalCase(off, SHELL_ONLY)).toBe('upgrade');
 	});
-	it('draws shell-only for a host action turned on only in a shell, or one given a reason or guide', () => {
+	it('draws shell-only for a host action turned on only in a shell, or a refusal that names the guide', () => {
 		expect(
 			refusalCase(
 				refusalOf({ action: 'settings', enable: 'flai serve enable settings' }),
@@ -159,8 +159,27 @@ describe('refusalCase', () => {
 		expect(refusalCase(refusalOf({ enable: 'flai serve enable auto-publish' }), SHELL_ONLY)).toBe(
 			'shell-only'
 		);
-		expect(refusalCase({ ...off, reason: 'Why.' }, SHELL_ONLY)).toBe('shell-only');
 		expect(refusalCase({ ...off, guide: SHELL_GUIDE }, SHELL_ONLY)).toBe('shell-only');
+		expect(
+			refusalCase(
+				refusalOf({ error: 'The key is unset.', reason: 'Why.', guide: SHELL_GUIDE }),
+				SHELL_ONLY
+			)
+		).toBe('shell-only');
+	});
+	it('draws the actions of a refusal that names the guide too', () => {
+		expect(
+			refusalCase(
+				refusalOf({ error: 'No.', actions: [turnOn], reason: 'Why.', guide: SHELL_GUIDE }),
+				SHELL_ONLY
+			)
+		).toBe('actions');
+	});
+	it("takes a reason with no guide as flai's own words, not a step kept to a shell", () => {
+		expect(refusalCase(refusalOf({ error: 'No.', reason: 'main moved' }), SHELL_ONLY)).toBe(
+			'plain'
+		);
+		expect(refusalCase({ ...off, reason: 'Why.' }, SHELL_ONLY)).toBe('upgrade');
 	});
 	it('draws the message alone otherwise', () => {
 		expect(refusalCase(refusalOf({ error: 'Merge refused.' }), SHELL_ONLY)).toBe('plain');
