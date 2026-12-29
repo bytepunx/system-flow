@@ -6,7 +6,7 @@ title: A thread asking the operator to waive a criterion can be resolved with no
 status: backlog
 owner: alex
 created: 2026-12-28T23:35:30Z
-updated: 2026-12-29T00:00:36Z
+updated: 2026-12-29T00:24:05Z
 transitions: []
 tags: [cli, dashboard, conventions]
 topics: [threads, workflow, review]
@@ -55,10 +55,10 @@ cost_of_delay:
   at: 2026-12-28T23:59:05Z
 forecast:
   duration: 1h38m
-  delivery: 2026-12-29T18:46:00Z
-  basis: "Median 122 s per unit of size over 260 done improvement stories in the large band, times size 48 (2 criteria, 46 touches); 32nd in the pull order with an in-progress limit of 4."
-  by: planner-S-1075
-  at: 2026-12-28T23:59:05Z
+  delivery: 2026-12-29T19:11:00Z
+  basis: "Its own forecast of 1h38m; 32nd in the pull order with an in-progress limit of 4, behind S-1014, S-1056, S-1057, S-1061, S-1065, S-1070, S-1066, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1063, S-1067, S-1069, S-1071, S-1072, S-1073 and S-1074."
+  by: flai
+  at: 2026-12-29T00:24:05Z
 finalized:
   by: orchestrator
   at: 2026-12-29T00:00:36Z
