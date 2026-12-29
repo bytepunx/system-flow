@@ -733,6 +733,96 @@ func TestAContainerStartRequestCarriesTheContainersOutsideFolders(t *testing.T) 
 	}
 }
 
+// waitsAre fails the test unless the state's waits are want, both as the
+// launcher keeps them and as another process parses them from agents.json,
+// and waiting is their words joined.
+func (lab *agentLab) waitsAre(want ...Wait) {
+	lab.t.Helper()
+	parsed, err := parseAgents(lab.l.dir.agents())
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	var whys []string
+	for _, w := range want {
+		whys = append(whys, w.Why)
+	}
+	for from, st := range map[string]AgentState{"kept": lab.state(), "agents.json": parsed[lab.root]} {
+		if !reflect.DeepEqual(st.Waits, want) {
+			lab.t.Errorf("%s: waits = %+v, want %+v", from, st.Waits, want)
+		}
+		if joined := strings.Join(whys, "; "); st.Waiting != joined {
+			lab.t.Errorf("%s: waiting = %q, want %q", from, st.Waiting, joined)
+		}
+	}
+}
+
+// I-0563: the reason a ready story that has had its agent waits, whose words
+// name Retry, is kept apart from the others with the story and the restart it
+// names, so that the story page can draw it as a button.
+func TestATriedStorysReasonCarriesItsRestart(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	id := lab.ready("Tried")
+	lab.l.look(ctx, false)
+	waitFor(t, "the agent ended", func() bool { r := lab.run(id); return r != nil && r.Ended != "" })
+	lab.l.look(ctx, false)
+	lab.waitsAre(Wait{Why: tried(id, lab.run(id)), Stories: []string{id}, Actions: []actions.Action{actions.RestartAgent(id)}})
+	if a := lab.state().Waits[0].Actions[0]; a.Method != "agent.restart" || a.Params["id"] != id {
+		t.Errorf("action = %+v, want agent.restart with id %s", a, id)
+	}
+	data, err := os.ReadFile(lab.l.dir.agents())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{`"waits":`, `"why":`, `"stories":`, `"actions":`} {
+		if !strings.Contains(string(data), key) {
+			t.Errorf("agents.json has no %s:\n%s", key, data)
+		}
+	}
+}
+
+// S-1072: the reason of the stories the budget state holds carries Clear the
+// hold on the provider it names, and one whose words name no step, such as
+// that of an agent that runs elsewhere, carries no action.
+func TestAHeldStorysReasonCarriesClearTheHold(t *testing.T) {
+	lab := newAgentLab(t)
+	lab.claudeStub()
+	now := time.Now()
+	lab.budgetClock(&now)
+	lab.holdBudget(now.Add(time.Hour))
+	away := lab.readyWith("Worked elsewhere", &manifest.Agent{Harness: harness.None})
+	held := lab.readyWith("On claude", &manifest.Agent{Harness: harness.ClaudeCode})
+	lab.l.look(context.Background(), false)
+	b, _ := lab.budget()
+	lab.waitsAre(
+		Wait{Why: away + "'s agent runs elsewhere (harness none): flai serve starts nothing for it", Stories: []string{away}},
+		Wait{Why: budgetHeldWhy(b, now) + "; it holds " + held, Stories: []string{held}, Actions: []actions.Action{actions.ClearHold(harness.ClaudeCode)}},
+	)
+}
+
+// S-1072: a reason over two stories lists both, and a later look that leaves
+// nothing waiting clears waits and waiting together.
+func TestAReasonOverTwoStoriesListsBothUntilNothingWaits(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.limit(1)
+	lab.hold()
+	first := lab.ready("First")
+	lab.l.look(ctx, false)
+	waitFor(t, "the first story's agent runs", func() bool { return lab.run(first).live() })
+	second, third := lab.ready("Second"), lab.ready("Third")
+	lab.l.look(ctx, false)
+	lab.waitsAre(Wait{Why: "the in-progress limit leaves no room for " + second + ", " + third, Stories: []string{second, third}})
+	lab.limit(3)
+	lab.l.look(ctx, false)
+	waitFor(t, "the other two run", func() bool { return lab.run(second).live() && lab.run(third).live() })
+	lab.waitsAre()
+	for _, id := range []string{first, second, third} {
+		lab.release(id)
+	}
+	waitFor(t, "all end", func() bool { return !lab.run(first).live() && !lab.run(second).live() && !lab.run(third).live() })
+}
+
 // S-0116, ADR-0043: someone attending holds nothing back. A fresh MCP cursor
 // and a narrative written now do not keep a ready story from its agent while
 // the in-progress limit has room.
@@ -5515,6 +5605,29 @@ func TestUpdateAgentKeepsACopy(t *testing.T) {
 	got := d.AgentStates()["/p"].Stories["S-0001"]
 	if got.Why != "" || *got.Exit != 0 || got.Entries[0] != "a" || got.StoryAgent.Config["effort"] != "high" {
 		t.Errorf("a change to the run after the write reached what is kept: %+v", got)
+	}
+}
+
+// S-1072, S-0603: a change to a cloned state's waits, to what an action's
+// params hold too, leaves the original as it was.
+func TestAgentStateCloneCopiesItsWaits(t *testing.T) {
+	made := func() AgentState {
+		return AgentState{Waits: []Wait{{Why: "held", Stories: []string{"S-0001"}, Actions: []actions.Action{
+			{Method: "m", Params: map[string]any{"id": "S-0001", "list": []any{"a"}, "set": map[string]any{"k": 1}}},
+			{Method: "no params"},
+		}}}}
+	}
+	s := made()
+	c := s.clone()
+	if !reflect.DeepEqual(c, s) {
+		t.Fatalf("clone = %+v, want %+v", c, s)
+	}
+	w := &c.Waits[0]
+	params := w.Actions[0].Params
+	params["id"], params["list"].([]any)[0], params["set"].(map[string]any)["k"] = "changed", "changed", 2
+	w.Why, w.Stories[0], w.Actions[0].Method = "changed", "changed", "changed"
+	if want := made(); !reflect.DeepEqual(s, want) {
+		t.Errorf("a change to the clone reached the original: %+v, want %+v", s, want)
 	}
 }
 

@@ -11,6 +11,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -24,6 +25,10 @@ type AgentState struct {
 	Last    *AgentRun `json:"last,omitempty"`
 	// Waiting says why a ready story has not had an agent started for it.
 	Waiting string `json:"waiting,omitempty"`
+	// Waits are the reasons Waiting joins, in its order, each with its
+	// stories and the steps its words name (I-0563). Waiting stays for a
+	// dashboard that does not read them.
+	Waits []Wait `json:"waits,omitempty"`
 	// Stories are each story's newest run, by ID (S-0104).
 	Stories map[string]*AgentRun `json:"stories,omitempty"`
 	// Plans are the newest planner run for each item it planned, by the
@@ -63,6 +68,15 @@ type AgentState struct {
 	PastPlans    []*AgentRun            `json:"past_plans,omitempty"`
 	PastCurators []*AgentRun            `json:"past_curators,omitempty"`
 	PastRoles    map[string][]*AgentRun `json:"past_roles,omitempty"`
+}
+
+// Wait is one reason ready stories have not had an agent started for them:
+// its words, the IDs of the stories it is about, and the steps for the
+// operator its words name, none when they name no step.
+type Wait struct {
+	Why     string           `json:"why"`
+	Stories []string         `json:"stories"`
+	Actions []actions.Action `json:"actions,omitempty"`
 }
 
 // pastRuns is how many of a role's earlier runs are kept: the orchestrator's
@@ -422,6 +436,10 @@ func cloneStates(all map[string]AgentState) map[string]AgentState {
 
 func (s AgentState) clone() AgentState {
 	c := s
+	c.Waits = slices.Clone(s.Waits)
+	for i, w := range c.Waits {
+		c.Waits[i].Stories, c.Waits[i].Actions = slices.Clone(w.Stories), cloneActions(w.Actions)
+	}
 	c.Running, c.Last = s.Running.clone(), s.Last.clone()
 	c.Orchestrator, c.Analyzer, c.Curator = s.Orchestrator.clone(), s.Analyzer.clone(), s.Curator.clone()
 	c.Stories, c.Plans, c.Assistant = cloneRuns(s.Stories), cloneRuns(s.Plans), cloneRuns(s.Assistant)
@@ -440,6 +458,38 @@ func (s AgentState) clone() AgentState {
 		}
 	}
 	return c
+}
+
+// cloneActions copies acts deep, each action's params too.
+func cloneActions(acts []actions.Action) []actions.Action {
+	out := slices.Clone(acts)
+	for i, a := range out {
+		if a.Params != nil {
+			out[i].Params = cloneParam(a.Params).(map[string]any)
+		}
+	}
+	return out
+}
+
+// cloneParam copies one value of an action's params, with what it holds when
+// it is an object or a list as JSON gives them.
+func cloneParam(v any) any {
+	switch v := v.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(v))
+		for k, e := range v {
+			out[k] = cloneParam(e)
+		}
+		return out
+	case []any:
+		out := make([]any, len(v))
+		for i, e := range v {
+			out[i] = cloneParam(e)
+		}
+		return out
+	default:
+		return v
+	}
 }
 
 func cloneRuns(runs map[string]*AgentRun) map[string]*AgentRun {

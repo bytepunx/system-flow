@@ -772,18 +772,19 @@ func (l *launcher) look(ctx context.Context, _ bool) {
 	// this look started opened in holds.
 	defer l.askHolds(repo, stories, holds, items, st)
 	if !cfg.Enabled {
-		sk.add("the agent host action is off for this project", stories...)
+		sk.add("the agent host action is off for this project", stories)
 		return
 	}
 	if err := agentOff("the story", "agent", repo.Manifest.Agent); err != nil {
 		// turned off in the manifest (ADR-0372 § 4): every ready story stays
 		// where it is, no run is recorded and no thread opened, and the
 		// reason is said as the action's being off is, logged once
-		sk.add(err.Error(), stories...)
+		sk.add(err.Error(), stories)
 		return
 	}
 	var todo, away, noRoom, reviewFull []readyStory
 	byLimit := map[string][]readyStory{} // held by the budget state, by why
+	provider := map[string]string{}      // the provider each why names
 	reserved := 0
 	for _, s := range stories {
 		// what it starts with, flai's built-in default when nothing names a
@@ -804,13 +805,13 @@ func (l *launcher) look(ctx context.Context, _ bool) {
 			// as one started has
 			reserved++
 			holds.Open(s.item, agentStarted)
-			sk.add(s.ID+"'s agent waits for "+run.heldFor(), s)
+			sk.add(s.ID+"'s agent waits for "+run.heldFor(), []readyStory{s})
 		case harness.Elsewhere(s.Agent):
 			// its agent runs elsewhere, which no command on the host changes,
 			// and is no failure (ADR-0242)
 			away = append(away, s)
 		case asked(run) && answer == "":
-			sk.add(s.ID+"'s agent is "+run.awaits(), s)
+			sk.add(s.ID+"'s agent is "+run.awaits(), []readyStory{s})
 		case asked(run):
 			// answered while its story is in ready: started again in its
 			// session, but, unlike resume, only when nothing holds it and
@@ -824,7 +825,7 @@ func (l *launcher) look(ctx context.Context, _ bool) {
 			s.AfterLimit, s.AutoRestarts, s.Restart = true, run.AutoRestarts, restartWhy(run)
 			todo = append(todo, s)
 		case run != nil && run.Queued == "" && !startedBefore(run, s.Entered) && !agentChanged(run, s.Agent):
-			sk.add(tried(s.ID, run), s)
+			sk.add(tried(s.ID, run), []readyStory{s}, actions.RestartAgent(s.ID))
 		default:
 			if run != nil && run.Queued != "" {
 				s.Restart = restartWhy(run) // the operator's retry, waiting for room
@@ -833,12 +834,12 @@ func (l *launcher) look(ctx context.Context, _ bool) {
 		}
 	}
 	for _, s := range away {
-		sk.add(s.ID+"'s agent runs elsewhere (harness none): flai serve starts nothing for it", s)
+		sk.add(s.ID+"'s agent runs elsewhere (harness none): flai serve starts nothing for it", []readyStory{s})
 	}
 	for _, s := range todo {
 		switch h := holds.Of(s.item); {
 		case h != nil:
-			sk.add(s.ID+" "+h.Reason, s)
+			sk.add(s.ID+" "+h.Reason, []readyStory{s})
 		case free >= 0 && reserved >= free:
 			noRoom = append(noRoom, s)
 		case review != "":
@@ -854,17 +855,18 @@ func (l *launcher) look(ctx context.Context, _ bool) {
 				delete(l.holding, s.ID)
 				why := budgetHeldWhy(b, l.now())
 				byLimit[why] = append(byLimit[why], s)
+				provider[why] = b.Provider
 			}
 		}
 	}
 	for _, why := range slices.Sorted(maps.Keys(byLimit)) {
-		sk.add(why+"; it holds "+strings.Join(ids(byLimit[why]), ", "), byLimit[why]...)
+		sk.add(why+"; it holds "+strings.Join(ids(byLimit[why]), ", "), byLimit[why], actions.ClearHold(provider[why]))
 	}
 	if len(noRoom) > 0 {
-		sk.add("the in-progress limit leaves no room for "+strings.Join(ids(noRoom), ", "), noRoom...)
+		sk.add("the in-progress limit leaves no room for "+strings.Join(ids(noRoom), ", "), noRoom)
 	}
 	if len(reviewFull) > 0 {
-		sk.add(review+"; it holds "+strings.Join(ids(reviewFull), ", "), reviewFull...)
+		sk.add(review+"; it holds "+strings.Join(ids(reviewFull), ", "), reviewFull)
 	}
 }
 
@@ -905,29 +907,35 @@ func (l *launcher) askHolds(repo *workitem.Repo, stories []readyStory, holds *wo
 	l.unasked = failed
 }
 
-// skips are the ready stories a look did not start, and why, in the order
-// said.
+// skips are the ready stories a look did not start: each reason in the order
+// said, and each story's own.
 type skips struct {
-	whys  []string
+	waits []Wait
 	story map[string]string
 }
 
-func (k *skips) add(why string, stories ...readyStory) {
+// add has stories wait for why, whose words name the steps acts, if any.
+func (k *skips) add(why string, stories []readyStory, acts ...actions.Action) {
 	if k.story == nil {
 		k.story = map[string]string{}
 	}
-	k.whys = append(k.whys, why)
+	k.waits = append(k.waits, Wait{Why: why, Stories: ids(stories), Actions: acts})
 	for _, s := range stories {
 		k.story[s.ID] = why
 	}
 }
 
-// say puts why each skipped story waits in the state's waiting, and logs a
-// story's reason when it is not the kind last logged, so that a look every
-// minute does not repeat it.
+// say puts why each skipped story waits in the state's waits, and the same
+// words joined in its waiting, and logs a story's reason when it is not the
+// kind last logged, so that a look every minute does not repeat it.
 func (l *launcher) say(k skips) {
-	why := strings.Join(k.whys, "; ")
-	l.dir.updateAgent(l.entry.Root, func(s *AgentState) { s.Waiting = why })
+	whys := make([]string, len(k.waits))
+	for i, w := range k.waits {
+		whys[i] = w.Why
+	}
+	l.dir.updateAgent(l.entry.Root, func(s *AgentState) {
+		s.Waiting, s.Waits = strings.Join(whys, "; "), k.waits
+	})
 	for _, id := range slices.Sorted(maps.Keys(k.story)) {
 		if _, said := l.said[id]; !said || kind(l.said[id]) != kind(k.story[id]) {
 			l.log("agent not started", "story", id, "why", k.story[id])
@@ -947,7 +955,8 @@ func kind(why string) string {
 
 // tried says of a story that has had its agent since it entered ready what
 // became of it, and what starts another: Retry on its page restarts it
-// (ADR-0402), so its words name no command to type.
+// (ADR-0402), so its words name no command to type, and look gives the reason
+// that step as its action, actions.RestartAgent (I-0563).
 func tried(id string, run *AgentRun) string {
 	what := "started " + run.Started
 	switch {
