@@ -1690,7 +1690,9 @@ func TestAnAnsweredInstanceRunsItsBlockedStepAgain(t *testing.T) {
 // ADR-0379); the tick carries its evidence, the commit, the files, and the
 // test, and after the passing close-out the agent ticks each again with
 // evidence from the branch's head, on the host, in a container, and for a
-// formula's instance (S-1064, ADR-0404 §6); a full run is also told to ask
+// formula's instance (S-1064, ADR-0404 §6), and is told where the operator's
+// waivers are read and that a waived criterion needs no tick (S-1074); a full
+// run is also told to ask
 // each task sub-agent which criteria its task meets and to tick them after its
 // review.
 func TestThePromptSaysHowCriteriaAreTicked(t *testing.T) {
@@ -1707,6 +1709,8 @@ func TestThePromptSaysHowCriteriaAreTicked(t *testing.T) {
 			`Tick each acceptance criterion with flai criteria tick S-0104 <n> --commit <rev> --file <path> --test "<what>" (or the flai MCP tool criteria_tick with evidence) as soon as you have verified it, giving the commit, the changed files that meet it, and the test or check that shows it, never by editing S-0104's file`,
 			"leave one you cannot verify here unticked, say why in S-0104's notes, and ask the operator to waive it, with the flai MCP tool thread_open on S-0104 with operator_only",
 			"the move to review refuses a criterion neither ticked nor waived, and only the operator waives one",
+			"Before you ask, and when your thread is answered, read which criteria the operator waived in waivers of the flai MCP tool item_get, or beside each criterion in flai criteria list S-0104.",
+			"A waived criterion needs no tick from you: leave it unticked unless you verified it, and do not ask for its waiver again.",
 			"After the passing close-out, and before the move to review, tick each criterion again with evidence from the branch's head, since the close-out's sync renames the commits: the move to review refuses evidence that names a commit not on the branch or a file it no longer changes.",
 		} {
 			if !strings.Contains(p, w) {
