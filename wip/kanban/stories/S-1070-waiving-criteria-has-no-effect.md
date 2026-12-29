@@ -6,7 +6,7 @@ title: Waiving criteria has no effect
 status: ready
 owner: alex
 created: 2026-12-28T23:29:45Z
-updated: 2026-12-29T01:13:47Z
+updated: 2026-12-29T06:19:36Z
 transitions:
   - to: ready
     at: 2026-12-28T23:29:47Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2026-12-28T23:34:04Z
 forecast:
   duration: 1h45m
-  delivery: 2026-12-29T03:44:00Z
-  basis: "Its own forecast of 1h45m; 4th in the pull order with an in-progress limit of 4, behind S-1014, S-1056, S-1057, S-1076, S-1065, S-1069 and S-1077."
+  delivery: 2026-12-29T08:16:00Z
+  basis: "Its own forecast of 1h45m; 1st in the pull order with an in-progress limit of 4, behind S-1014 and S-1069."
   by: flai
-  at: 2026-12-29T01:13:47Z
+  at: 2026-12-29T06:19:36Z
 ---
 # S-1070 Waiving criteria has no effect
 
