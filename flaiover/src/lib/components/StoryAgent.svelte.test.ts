@@ -636,6 +636,30 @@ describe('StoryAgent (S-0104)', () => {
 			expect(q('refusal')).toBeNull();
 		});
 
+		it('draws a step of a held story whose waiting reason, with the same step, is not drawn', async () => {
+			const held = {
+				'S-0104': {
+					state: 'waiting',
+					hold: { reason: 'held by S-0001', code: 'overlap' },
+					run: { ...run, ended: '2026-09-23T18:30:00Z', outcome: 'failed' }
+				}
+			};
+			const waits = [{ why: 'S-0104 waits', stories: ['S-0104'], actions: [deny] }];
+			api.mockImplementation(async (_: string, init?: RequestInit) =>
+				init?.method === 'POST'
+					? { ok: false, json: async () => ({ error: 'opencode cannot ask', actions: [deny] }) }
+					: answer({ enabled: true, state: { command: '', stories: held, waits } })
+			);
+			c = mount(StoryAgent, {
+				target: document.body,
+				props: { story: 'S-0104', flow: baselineFlow, status: 'ready', writable: true }
+			});
+			await settle();
+			expect(labels()).toEqual([]);
+			await press('story-agent-retry');
+			expect(labels()).toEqual([deny.label]);
+		});
+
 		it("does not show a refusal on the next story's page", async () => {
 			api.mockResolvedValue(answer({ enabled: true, state: { command: '', stories: {} } }));
 			const props = $state({

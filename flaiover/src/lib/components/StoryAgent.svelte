@@ -175,11 +175,13 @@
 	const repeated = $derived(
 		activity?.state === 'failed' && !!reason?.actions.length && !reasonActions.length
 	);
+	// A held story's reason is its hold's, so the waiting reason and its buttons are not drawn.
+	const reasonDrawn = $derived(!activity || (ended && !repeated));
 
 	// What a refused start draws under its words: the refusal without the steps that have a button
 	// here already, a failed run's own among them; nothing when no more is left.
 	const refusedRest = $derived.by(() => {
-		const drawn = [...runActions, ...reasonActions].map(stepOf);
+		const drawn = [...runActions, ...(reasonDrawn ? reasonActions : [])].map(stepOf);
 		const has = (a: Action) => (ownStart && startsAgent(a)) || drawn.includes(stepOf(a));
 		return withoutSteps(actError?.rest, has, SHELL_ONLY);
 	});
@@ -288,7 +290,7 @@
 			</p>
 		{/if}
 		{@render steps(runActions)}
-		{#if ended && reason && !repeated}
+		{#if reason && reasonDrawn}
 			<p class="mt-1 text-xs" data-testid="story-agent-waiting">
 				flai serve has started no other agent for this story: {@render linked(reason.why)}
 			</p>
