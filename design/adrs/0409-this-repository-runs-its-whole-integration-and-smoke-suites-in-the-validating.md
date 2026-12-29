@@ -1,7 +1,7 @@
 ---
 id: ADR-0409
 title: "This repository runs its whole integration and smoke suites in the validating lane alone, on four cores, and its close-out runs the Go tests of what a story changes through a scoped all_only tier, filled from the changed paths"
-status: proposed
+status: accepted
 date: 2026-12-29
 supersedes: []
 superseded_by: []
