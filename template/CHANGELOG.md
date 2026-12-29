@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.100 - 2026-12-29
+
+- S-1075 A thread asking the operator to waive a criterion can be resolved with no waiver recorded, and the story stays held (patch).
 - S-1075 A thread asking the operator to waive a criterion names it, so that it is not resolved in silence with nothing waived and the story still held (patch).
 - S-1075 `design/conventions/work-management.md`: a story's agent that asks for a waiver gives each criterion's number to `thread_open` as `ask_waiver`, or to `flai thread new` as `--ask-waiver`, in place of `operator_only`; when the thread is resolved with a criterion neither ticked nor waived, it works the criterion as the reason in the resolving entry says and does not ask the same again (ADR-0408). It needs the flai release that carries S-1075: an older one has neither.
 
