@@ -338,7 +338,7 @@ With any issue checked, the button reads **Accept and Create Stories**. It accep
 
 **Send back** asks why, in the page, and moves the story to in-progress with your reason recorded in its notes and on the thread flai opens for the send back, on which flai on the host starts the story's agent ([Moving](#board)).
 
-Your reply on an open thread on a story in review or in the validating lane, on one of its tasks, or on its narrative sends the story back too: at its next look, about a minute later, flai on the host moves it to in-progress with a reason that quotes your reply, and starts the story's agent once on that thread, which replies there and moves the story to review again. Resolving a thread with no reply, waiving a criterion, and accepting send nothing back, so to accept a story with a finding on it, resolve the thread rather than reply on it ([Moving work](flai.md#moving-work)).
+Your reply on an open thread on a story in review or in the validating lane, on one of its tasks, or on its narrative, or a thread you open on one of them, sends the story back too: at its next look, about a minute later, flai on the host moves it to in-progress with a reason that quotes your reply, and starts the story's agent once on that thread, which replies there and moves the story to review again. Resolving a thread with no reply, waiving a criterion, and accepting send nothing back, so to accept a story with a finding on it, resolve the thread rather than reply on it ([Moving work](flai.md#moving-work)).
 
 ### A story's pull request
 

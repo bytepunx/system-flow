@@ -421,13 +421,13 @@ flai serve disable agent
 
 ### Your reply on a thread of a story in review (S-1061)
 
-A reply of yours on a thread of a story waiting for its acceptance sends the story back to its agent. That is a story in review, or in the validating lane's `validate`. The thread may be on the story, on one of its tasks, or on its narrative, and the reply counts when you wrote it after the story entered that state. `flai serve` makes the send-back at its next look, within a minute, whether or not the `agent` host action is on.
+A reply of yours on a thread of a story waiting for its acceptance, or a thread you open on it, sends the story back to its agent. That is a story in review, or in the validating lane's `validate`. The thread may be on the story, on one of its tasks, or on its narrative, and the reply counts when you wrote it after the story came to wait for its acceptance, so a reply written in review still counts once the story is in the validating lane. A question for the story's agent you raise this way, on a thread you open, is worked by that agent. `flai serve` makes the send-back at its next look, within a minute, whether or not the `agent` host action is on.
 
 - **What happens.** flai moves the story back to in-progress, as `flai`, with the reason `the operator <you> replied on TH-nnnn: "<your first line>"`, and commits the move on the main branch. `flai stats` counts it in the rework as a send-back by hand.
 - **The agent.** With the `agent` action on, `flai serve` starts the story's agent once for it, in its last session where it has one, and spends none of the automatic restarts. The agent is told the thread, that you replied, and where the story waited. It works what you asked, asking you on the thread if it needs to, replies there with what it changed and the commit, and moves the story to review again. It does not resolve the thread: you do, or the orchestrator does once its finding is gone. With the `agent` action off, or the manifest's `agent` block set to `enabled: false`, the story is still sent back, no agent starts, and `flai serve`'s log says `agent not started for a send back` once.
-- **A blocked story.** flai sends no blocked story back by itself. It says so once on your thread, which stays open, and sends the story back at the first look after the block is lifted.
+- **A blocked story.** flai sends no blocked story back by itself. It says so once on your thread, which stays open, and sends the story back at the first look after the block is lifted, even when the story moved from review into the validating lane meanwhile.
 - **To accept a story with a finding on it.** Resolve the thread, with or without a reason, instead of replying, and then accept the story. Resolving a thread, waiving a criterion, and accepting the story send nothing back. A reply on a story in any other state moves nothing.
-- **Only once.** Once the story is back in review, the reply that sent it back does not send it back again. Reply again to send it back again.
+- **Only once.** The send-back moves the story to in-progress, so once the story is back in review, the reply that sent it back does not send it back again. Reply again to send it back again.
 
 ### Harnesses
 
