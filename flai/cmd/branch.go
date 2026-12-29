@@ -117,7 +117,7 @@ func (s *syncStopped) headline(paths string) string {
 	case s.Found:
 		return fmt.Sprintf("%s was not synced: a rebase is already in progress in %s", b, s.Worktree)
 	case s.RebaseInProgress && s.Said != "":
-		return fmt.Sprintf("%s was not synced: the rebase onto %s stopped with no path in conflict; git said: %s", b, s.Base, s.Said)
+		return storygit.GitStopHeadline(b, s.Base, s.Said)
 	case s.RebaseInProgress && paths != "":
 		return fmt.Sprintf("%s was not synced: the rebase onto %s stopped on conflicts in %s", b, s.Base, paths)
 	case s.RebaseInProgress:

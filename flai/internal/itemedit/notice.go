@@ -268,10 +268,11 @@ func Overlaps(repo *workitem.Repo) []Overlap {
 // A SyncNotice tells a story in progress that the main branch's head moved
 // by paths its branch changes, and what flai serve's sync of its branch did
 // about it (ADR-0401 §4): rebased it cleanly onto a commit, stopped on
-// conflicts it aborted, so that no rebase waits under the working agent, or
-// did not run, and why. It is a log of its own beside the overlap notices,
-// not in it: a cut of a log keeps only the lines its own kind accepts, so a
-// cut of overlaps.jsonl would drop it, and one of its own the overlaps.
+// conflicts, or as git stopped it with no path in conflict, and aborted it,
+// so that no rebase waits under the working agent, or did not run, and why.
+// It is a log of its own beside the overlap notices, not in it: a cut of a
+// log keeps only the lines its own kind accepts, so a cut of overlaps.jsonl
+// would drop it, and one of its own the overlaps.
 type SyncNotice struct {
 	At    string `json:"at"`
 	By    string `json:"by"`    // who synced: flai, for flai serve
@@ -289,6 +290,10 @@ type SyncNotice struct {
 	Onto    string   `json:"onto,omitempty"` // with SyncClean, the commit of main the branch is now on
 	// Conflicts are, with SyncStopped, the paths the rebase stopped on.
 	Conflicts []string `json:"conflicts,omitempty"`
+	// GitSaid is, with SyncStopped, set when git stopped the rebase with no
+	// path in conflict, to what git said, "" when git gave no reason. A
+	// notice written before it has none, and says only that the sync stopped.
+	GitSaid *string `json:"git_said,omitempty"`
 	// Why is, with SyncNotRun, why the sync did not run or what refused it;
 	// with SyncStopped, set only when the rebase could not be aborted, and
 	// then says so.
@@ -299,7 +304,8 @@ type SyncNotice struct {
 const (
 	// SyncClean: the branch was rebased cleanly onto main.
 	SyncClean = "synced"
-	// SyncStopped: the rebase stopped on conflicts and was aborted.
+	// SyncStopped: the rebase stopped, on conflicts or as git stopped it
+	// with none, and was aborted, unless Why says it could not be.
 	SyncStopped = "stopped"
 	// SyncNotRun: the sync did not run, or refused, and the story is synced
 	// at its agent's next task_done or flai stream sync.
@@ -366,10 +372,38 @@ func (s SyncNotice) Summary() string {
 		}
 		return fmt.Sprintf("%s: flai synced %s cleanly onto %s. Run the tests before you go on", what, s.ID, onto)
 	case SyncStopped:
-		if s.Why != "" {
-			return fmt.Sprintf("%s: flai's sync of %s stopped on conflicts in %s, and %s. Settle it, then run flai stream sync %s", what, s.ID, workitem.Shorten(s.Conflicts, 10), s.Why, s.ID)
-		}
-		return fmt.Sprintf("%s: flai's sync of %s stopped on conflicts in %s and flai aborted it, so the branch is as it was. Your next task_done or flai stream sync %s meets the same stop", what, s.ID, workitem.Shorten(s.Conflicts, 10), s.ID)
+		return what + ": " + s.stopped()
 	}
 	return fmt.Sprintf("%s: flai did not sync %s, as %s. Your next task_done or flai stream sync %s syncs it", what, s.ID, s.Why, s.ID)
+}
+
+// stopped says, for Summary, what stopped the sync: conflicts, which it
+// names, or git with no path in conflict, and what git said; with neither
+// known, as in a notice that predates GitSaid, only that it stopped. Then
+// whether flai aborted the rebase, and what the agent does next.
+func (s SyncNotice) stopped() string {
+	sync := "flai's sync of " + s.ID
+	stop, join, said, cleared := sync+" stopped", " and", "", ""
+	switch {
+	case s.GitSaid != nil && *s.GitSaid != "":
+		stop, join = "git stopped "+sync+" with no path in conflict", ", and"
+		said, cleared = ". Git said: "+*s.GitSaid, "what git said is cleared"
+	case s.GitSaid != nil:
+		stop, join = "git stopped "+sync+" with no path in conflict and gave no reason", ", and"
+		cleared = "what stops git is cleared"
+	case len(s.Conflicts) > 0:
+		stop = sync + " stopped on conflicts in " + workitem.Shorten(s.Conflicts, 10)
+	}
+	if s.Why == "" {
+		next := fmt.Sprintf("Your next task_done or flai stream sync %s meets the same stop", s.ID)
+		if cleared != "" {
+			next += " until " + cleared
+		}
+		return stop + join + " flai aborted it, so the branch is as it was" + said + ". " + next
+	}
+	next := fmt.Sprintf("Settle it, then run flai stream sync %s", s.ID)
+	if cleared != "" {
+		next = fmt.Sprintf("Once %s, run flai stream sync %s again", cleared, s.ID)
+	}
+	return stop + ", and " + s.Why + said + ". " + next
 }

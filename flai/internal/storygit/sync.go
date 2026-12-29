@@ -241,6 +241,36 @@ const (
 	StopGitError = "git-error"
 )
 
+// gitStopOnto and gitStopSays frame what git said in the headline flai
+// stream sync gives a StopGitError: GitStopHeadline writes it and
+// GitStopSaid reads it back, so that the two never drift apart.
+const (
+	gitStopOnto = " was not synced: the rebase onto "
+	gitStopSays = " stopped with no path in conflict; git said: "
+)
+
+// GitStopHeadline is the headline flai stream sync's report gives when git
+// stopped the rebase of branch onto base with no path in conflict, with what
+// git said (I-0272).
+func GitStopHeadline(branch, base, said string) string {
+	return branch + gitStopOnto + base + gitStopSays + said
+}
+
+// GitStopSaid is what git said in the GitStopHeadline line of report that
+// names branch, trimmed; "" when report has no such line.
+func GitStopSaid(report, branch string) string {
+	for _, line := range strings.Split(report, "\n") {
+		line = strings.TrimSpace(line)
+		if !strings.HasPrefix(line, branch+gitStopOnto) {
+			continue
+		}
+		if _, said, ok := strings.Cut(line, gitStopSays); ok {
+			return strings.TrimSpace(said)
+		}
+	}
+	return ""
+}
+
 // gitSaid is what git said in err, a Runner's error: its error and fatal
 // lines, in order and each once, joined by "; ", or the error's first line
 // when git printed none.

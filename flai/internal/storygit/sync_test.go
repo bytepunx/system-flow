@@ -2269,3 +2269,23 @@ func TestSyncSettlesAStoryFileWhoseMainSideAddsOnlyFlaisSendBackLines(t *testing
 		t.Errorf("the worktree is not clean: %v", st)
 	}
 }
+
+// I-0272, S-1076: what GitStopHeadline writes, GitStopSaid reads back, from
+// the line that names the branch alone, and a report with no such line gives
+// no reason.
+func TestGitStopSaidReadsBackWhatGitStopHeadlineWrote(t *testing.T) {
+	t.Parallel()
+	said := "error: failed to write commit object"
+	report := "story/S-0002" + " was not synced: the rebase onto main stopped\n" +
+		"  " + GitStopHeadline("story/S-0001", "main", said) + "  \n" +
+		"To continue: flai stream sync S-0001\n"
+	if got := GitStopSaid(report, "story/S-0001"); got != said {
+		t.Fatalf("GitStopSaid = %q, want %q", got, said)
+	}
+	if got := GitStopSaid(report, "story/S-0002"); got != "" {
+		t.Fatalf("GitStopSaid of a stop with no reason = %q, want none", got)
+	}
+	if got := GitStopSaid("story/S-0001 is rebased onto main\n", "story/S-0001"); got != "" {
+		t.Fatalf("GitStopSaid of a clean sync = %q, want none", got)
+	}
+}

@@ -268,3 +268,76 @@ func TestSyncNoticesAreALogOfTheirOwnAndSayWhatTheSyncDid(t *testing.T) {
 		t.Errorf("a rebase not aborted: %s", s)
 	}
 }
+
+// S-1076 criterion 4: a sync git stopped with no path in conflict says so,
+// and what git said, or that git gave no reason, and names no conflicts,
+// whether flai aborted it or not; a notice written before GitSaid, with no
+// conflicts, reads and says only that the sync stopped.
+func TestASyncNoticeGitStoppedWithNoConflictGivesGitsWords(t *testing.T) {
+	root := t.TempDir()
+	_ = os.WriteFile(filepath.Join(root, "system-flow.yaml"), []byte("version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n"), 0o644)
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	said, none := "error: gpg failed to sign the data", ""
+	const unaborted = "flai could not abort the rebase, so it waits in the worktree: boom"
+	base := SyncNotice{At: "2026-12-29T04:00:00Z", By: "flai", ID: "S-0002", Title: "Open", Main: "main", Head: "0123456789abcdef", Paths: []string{"ci.yml"}, Outcome: SyncStopped}
+	for _, c := range []struct {
+		name    string
+		gitSaid *string
+		why     string
+		want    []string
+	}{
+		{"git's words, aborted", &said, "", []string{
+			"git stopped flai's sync of S-0002 with no path in conflict, and flai aborted it, so the branch is as it was. Git said: " + said + ".",
+			"Your next task_done or flai stream sync S-0002 meets the same stop until what git said is cleared",
+		}},
+		{"no reason, aborted", &none, "", []string{
+			"git stopped flai's sync of S-0002 with no path in conflict and gave no reason, and flai aborted it, so the branch is as it was.",
+			"meets the same stop until what stops git is cleared",
+		}},
+		{"git's words, not aborted", &said, unaborted, []string{
+			"git stopped flai's sync of S-0002 with no path in conflict, and " + unaborted + ". Git said: " + said + ".",
+			"Once what git said is cleared, run flai stream sync S-0002 again",
+		}},
+		{"no reason, not aborted", &none, unaborted, []string{
+			"with no path in conflict and gave no reason, and " + unaborted + ".",
+			"Once what stops git is cleared, run flai stream sync S-0002 again",
+		}},
+	} {
+		n := base
+		n.GitSaid, n.Why = c.gitSaid, c.why
+		s := n.Summary()
+		for _, w := range c.want {
+			if !strings.Contains(s, w) {
+				t.Errorf("%s: summary %q lacks %q", c.name, s, w)
+			}
+		}
+		if strings.Contains(s, "conflicts in") || (c.why != "" && strings.Contains(s, "as it was")) || (*c.gitSaid == "" && strings.Contains(s, "Git said")) {
+			t.Errorf("%s: summary says more than it knows: %q", c.name, s)
+		}
+	}
+
+	quiet := base
+	quiet.GitSaid = &none
+	RecordSync(repo, quiet)
+	path := SyncNoticesPath(repo)
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = f.WriteString(`{"at":"2026-12-29T04:00:01Z","by":"flai","id":"S-0003","title":"Old","main":"main","head":"abc","paths":["ci.yml"],"outcome":"stopped"}` + "\n")
+	if cerr := f.Close(); err != nil || cerr != nil {
+		t.Fatal(err, cerr)
+	}
+	got := SyncNotices(repo)
+	if len(got) != 2 || got[0].GitSaid == nil || *got[0].GitSaid != "" || got[1].GitSaid != nil {
+		t.Fatalf("read: %+v", got)
+	}
+	old := got[1].Summary()
+	if !strings.Contains(old, "flai's sync of S-0003 stopped and flai aborted it, so the branch is as it was. Your next task_done or flai stream sync S-0003 meets the same stop") ||
+		strings.Contains(old, "conflict") || strings.Contains(old, "git") {
+		t.Errorf("an old notice with no conflicts says %q", old)
+	}
+}

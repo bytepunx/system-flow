@@ -7,12 +7,14 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/itemedit"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/upgrade"
@@ -267,6 +269,210 @@ func TestALandingSyncThatStopsOnConflictsIsAbortedAndNamesThePaths(t *testing.T)
 	s.look(context.Background())
 	if len(fake.ran()) != 1 {
 		t.Errorf("a second look at the same head ran %v", argvs(fake.ran()))
+	}
+}
+
+// landSyncSignFails has the lab's repository sign every commit with a gpg
+// program that fails, so that a rebase git runs with the repository's own
+// configuration, as the lab's flai stream sync does, stops on its first
+// commit with no path in conflict, on any host. runGit passes its own
+// commit.gpgsign=false, so the lab's own commits are made all the same.
+func landSyncSignFails(t *testing.T, root string) {
+	t.Helper()
+	gpg := filepath.Join(t.TempDir(), "gpg")
+	if err := os.WriteFile(gpg, []byte("#!/bin/sh\necho 'gpg: signing failed: no secret key' >&2\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	runGit(t, root, "config", "commit.gpgsign", "true")
+	runGit(t, root, "config", "gpg.program", gpg)
+}
+
+// landSyncReport is the lab's in-process flai stream sync, printing to out
+// what the real command prints when git stops its rebase with no path in
+// conflict: the report of cmd's syncStopped, its headline with git's words,
+// or, when quiet, as with none, the headline with no reason, then its steps,
+// and the closing log line that repeats the headline with the steps (I-0272).
+// It answers what git said, as the sync's result has it, and the exit code.
+func landSyncReport(lab *verifyLab, out io.Writer, quiet bool) (string, int) {
+	repo, err := workitem.Open(lab.worktree)
+	var it *workitem.Item
+	if err == nil {
+		it, err = repo.Get(lab.story)
+	}
+	var res storygit.SyncResult
+	if err == nil {
+		res, err = storygit.Sync(storygit.SyncOptions{Runner: execx.System{}, Repo: repo, Story: it, Now: time.Now(), Files: issues.SyncFiles(repo, it.ID, execx.System{}, time.Now)})
+	}
+	if err != nil {
+		fmt.Fprintf(out, "flai stream sync: %v\n", err)
+		return "", 2
+	}
+	if res.Synced {
+		fmt.Fprintf(out, "%s is rebased onto %s\n", res.Branch, res.Base)
+		return "", 0
+	}
+	headline := storygit.GitStopHeadline(res.Branch, res.Base, res.RebaseError)
+	if quiet {
+		headline = fmt.Sprintf("%s was not synced: the rebase onto %s stopped", res.Branch, res.Base)
+	}
+	fmt.Fprintf(out, "%s\nTo continue: %s\nTo abort: %s\n", headline, res.Continue, res.Abort)
+	fmt.Fprintf(out, "time=2026-12-29T04:00:00.000Z level=FATAL msg=\"command failed\" component=cmd err=%q\n", headline+"; "+res.Continue+"; to abort: "+res.Abort)
+	return res.RebaseError, 1
+}
+
+// landSyncNoAbort is the system's git, but for git rebase --abort, which it
+// refuses, as a worktree git cannot write would.
+type landSyncNoAbort struct{ execx.Runner }
+
+func (g landSyncNoAbort) Run(dir, name string, args ...string) (string, error) {
+	if strings.Join(args, " ") == "rebase --abort" {
+		return "", errors.New("fatal: the abort is refused")
+	}
+	return g.Runner.Run(dir, name, args...)
+}
+
+// S-1076 criterion 4, I-0272: a sync that git stops with no path in
+// conflict, here on a commit it cannot sign, is aborted, and the branch is
+// as it was; the notice and the journal say that git stopped it with no
+// path in conflict and give git's words, as the sync's report gives them,
+// and name no conflicts.
+func TestALandingSyncGitStopsWithNoConflictIsAbortedAndGivesGitsWords(t *testing.T) {
+	t.Parallel()
+	lab, fake, s := landSyncLab(t)
+	root := lab.repo.Root
+	before := runGit(t, lab.worktree, "rev-parse", "HEAD")
+	landSyncCommit(t, root, landSyncShared, landSyncLines("5", "main's five"), "feat: [S-0099] main's line")
+	landSyncSignFails(t, root)
+	said := ""
+	fake.answer = func(_ []string, out io.Writer) int {
+		var code int
+		said, code = landSyncReport(lab, out, false)
+		return code
+	}
+	s.look(context.Background())
+	if len(fake.ran()) != 1 || said == "" {
+		t.Fatalf("the sync ran %v, and git said %q", argvs(fake.ran()), said)
+	}
+	if storygit.RebaseInProgress(execx.System{}, lab.worktree) {
+		t.Error("a rebase waits under the working agent")
+	}
+	if got := runGit(t, lab.worktree, "rev-parse", "HEAD"); got != before {
+		t.Errorf("the branch is at %s, want %s as it was", got, before)
+	}
+	if got := runGit(t, lab.worktree, "symbolic-ref", "--short", "HEAD"); got != storygit.Branch(lab.story) {
+		t.Errorf("the worktree has %s checked out", got)
+	}
+	if dirty, _ := storygit.Uncommitted(execx.System{}, lab.worktree); len(dirty) != 0 {
+		t.Errorf("the abort left uncommitted changes: %v", dirty)
+	}
+	notices := landSyncNotices(lab)
+	if len(notices) != 1 || notices[0].Outcome != itemedit.SyncStopped || len(notices[0].Conflicts) != 0 || notices[0].Why != "" ||
+		notices[0].GitSaid == nil || *notices[0].GitSaid != said {
+		t.Fatalf("notices: %+v", notices)
+	}
+	sum := notices[0].Summary()
+	if !strings.Contains(sum, "git stopped flai's sync of "+lab.story+" with no path in conflict, and flai aborted it, so the branch is as it was. Git said: "+said+".") ||
+		!strings.Contains(sum, "meets the same stop until what git said is cleared") || strings.Contains(sum, "conflicts in") {
+		t.Errorf("the notice says %q", sum)
+	}
+	if j := landSyncJournal(lab); len(j) != 1 || !strings.HasPrefix(j[0], itemedit.SyncStopped+": "+lab.story+": ") ||
+		!strings.HasSuffix(j[0], "git stopped the sync with no path in conflict, which flai aborted; git said: "+said) || strings.Contains(j[0], "conflicts in") {
+		t.Errorf("the journal: %q", j)
+	}
+}
+
+// S-1076 criterion 4: a sync git stops with no path in conflict whose report
+// gives no reason says that git gave none; one flai could not abort says
+// so, git's words, and that the rebase waits, and neither names conflicts.
+func TestALandingSyncGitStopsWithNoReasonOrNoAbortSaysWhatItKnows(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name            string
+		quiet, noAbort  bool
+		notice, journal string
+	}{
+		{"no reason", true, false,
+			"with no path in conflict and gave no reason, and flai aborted it, so the branch is as it was. Your next task_done or flai stream sync %s meets the same stop until what stops git is cleared",
+			"git stopped the sync with no path in conflict and gave no reason, which flai aborted"},
+		{"not aborted", false, true,
+			"with no path in conflict, and flai could not abort the rebase, so it waits in the worktree: ",
+			"git stopped the sync with no path in conflict, and flai could not abort the rebase, so it waits in the worktree: "},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			lab, fake, s := landSyncLab(t)
+			root := lab.repo.Root
+			before := runGit(t, lab.worktree, "rev-parse", "HEAD")
+			landSyncCommit(t, root, landSyncShared, landSyncLines("5", "main's five"), "feat: [S-0099] main's line")
+			landSyncSignFails(t, root)
+			if c.noAbort {
+				lab.pass.o.Git = landSyncNoAbort{execx.System{}}
+			}
+			said := ""
+			fake.answer = func(_ []string, out io.Writer) int {
+				var code int
+				said, code = landSyncReport(lab, out, c.quiet)
+				return code
+			}
+			s.look(context.Background())
+			if len(fake.ran()) != 1 || said == "" {
+				t.Fatalf("the sync ran %v, and git said %q", argvs(fake.ran()), said)
+			}
+			if waits := storygit.RebaseInProgress(execx.System{}, lab.worktree); waits != c.noAbort {
+				t.Errorf("a rebase waits: %v, want %v", waits, c.noAbort)
+			}
+			if !c.noAbort {
+				if got := runGit(t, lab.worktree, "rev-parse", "HEAD"); got != before {
+					t.Errorf("the branch is at %s, want %s as it was", got, before)
+				}
+			}
+			notices := landSyncNotices(lab)
+			if len(notices) != 1 || notices[0].Outcome != itemedit.SyncStopped || len(notices[0].Conflicts) != 0 || notices[0].GitSaid == nil {
+				t.Fatalf("notices: %+v", notices)
+			}
+			n, sum, j := notices[0], notices[0].Summary(), landSyncJournal(lab)
+			want := strings.ReplaceAll(c.notice, "%s", lab.story)
+			if !strings.Contains(sum, "git stopped flai's sync of "+lab.story+" ") || !strings.Contains(sum, want) || strings.Contains(sum, "conflicts in") {
+				t.Errorf("the notice says %q, want %q", sum, want)
+			}
+			if len(j) != 1 || !strings.Contains(j[0], c.journal) || strings.Contains(j[0], "conflicts in") {
+				t.Errorf("the journal: %q", j)
+			}
+			if c.quiet {
+				if *n.GitSaid != "" || strings.Contains(sum, "Git said") || strings.Contains(j[0], "git said") {
+					t.Errorf("a report with no reason gave one: %q, %q, %q", *n.GitSaid, sum, j)
+				}
+				return
+			}
+			if *n.GitSaid != said || !strings.Contains(n.Why, "the abort is refused") ||
+				!strings.Contains(sum, ". Git said: "+said+". Once what git said is cleared, run flai stream sync "+lab.story+" again") || strings.Contains(sum, "as it was") ||
+				!strings.HasSuffix(j[0], "; git said: "+said) {
+				t.Errorf("a rebase not aborted: %+v, %q, %q", n, sum, j)
+			}
+		})
+	}
+}
+
+// What git said is read from the report's line that names the branch, not
+// from the closing log line that repeats it with the steps; a report with
+// no reason gives none; and the words are cut to 300 bytes.
+func TestALandSyncReadsGitsWordsFromTheReport(t *testing.T) {
+	t.Parallel()
+	const branch = "story/S-0001"
+	logLine := `time=2026-12-29T04:00:00Z level=FATAL msg="command failed" component=cmd err="` + branch + ` was not synced: the rebase onto main stopped with no path in conflict; git said: error: gpg failed to sign the data; in .flai-cache"` + "\n"
+	report := branch + " was not synced: the rebase onto main stopped with no path in conflict; git said: error: gpg failed to sign the data\n" +
+		"To continue: in .flai-cache/worktrees/S-0001 nothing conflicts\nTo abort: run git rebase --abort\n" + logLine
+	if got := landSyncGitSaid(report, branch); got != "error: gpg failed to sign the data" {
+		t.Errorf("from the report: %q", got)
+	}
+	if got := landSyncGitSaid(logLine, branch); got != "" {
+		t.Errorf("from the log line alone: %q", got)
+	}
+	if got := landSyncGitSaid(branch+" was not synced: the rebase onto main stopped\nTo continue: x\n", branch); got != "" {
+		t.Errorf("with no reason: %q", got)
+	}
+	if got := landSyncGitSaid(branch+" was not synced: the rebase onto main stopped with no path in conflict; git said: "+strings.Repeat("x", 400)+"\n", branch); len(got) != 300+len("…") {
+		t.Errorf("cut: %d bytes", len(got))
 	}
 }
 

@@ -34,7 +34,9 @@ import (
 // recorded for the merger, while it can run, is finished as aborted, so that
 // no rebase waits under a working agent: the agent's next task_done or flai
 // stream sync meets the same stop and hands it to the merger or keeps it. A
-// story not synced is synced at its agent's next sync, as before. Either way
+// sync git stops with no path in conflict is aborted the same way, and its
+// notice gives what git said, as the sync's report gives it. A story not
+// synced is synced at its agent's next sync, as before. Either way
 // its agent is told by a sync notice in its inbox (itemedit.SyncNotice),
 // beside the overlapped change: what landed, main's head, the stories its
 // commits name, and the paths that overlap the story, and what the sync did.
@@ -350,10 +352,11 @@ func (s *landSyncPass) leftAlone(git execx.Runner, story, worktree string) strin
 
 // run runs this flai's flai stream sync of story in its worktree, as flai,
 // and sets n's outcome by what it did: synced cleanly, onto main's commit
-// the branch is now on; stopped on conflicts, which it aborts, finishing as
-// aborted the rebase merge the sync recorded for the merger, if it did, so
-// that no rebase waits under the working agent; or refused, with the sync's
-// last words as why. A sync is not cut short by ctx: a rebase cut short
+// the branch is now on; stopped on conflicts, or by git with no path in
+// conflict, with what git said as the sync's report gives it, which it
+// aborts, finishing as aborted the rebase merge the sync recorded for the
+// merger, if it did, so that no rebase waits under the working agent; or
+// refused, with the sync's last words as why. A sync is not cut short by ctx: a rebase cut short
 // would leave the worktree mid-rebase.
 func (s *landSyncPass) run(ctx context.Context, git execx.Runner, story, worktree string, container bool, n *itemedit.SyncNotice) {
 	p, root, branch := s.p, s.p.e.Root, storygit.Branch(story)
@@ -380,6 +383,10 @@ func (s *landSyncPass) run(ctx context.Context, git execx.Runner, story, worktre
 	}
 	if storygit.RebaseInProgress(git, worktree) {
 		n.Outcome, n.Conflicts = itemedit.SyncStopped, storygit.Conflicts(git, worktree)
+		if len(n.Conflicts) == 0 {
+			said := landSyncGitSaid(out.String(), branch)
+			n.GitSaid = &said
+		}
 		if err := storygit.AbortRebase(git, worktree, branch); err != nil {
 			n.Why = fmt.Sprintf("flai could not abort the rebase, so it waits in the worktree: %v", err)
 			return
@@ -426,16 +433,37 @@ func landSyncLast(out string) string {
 	return last
 }
 
+// landSyncGitSaid is what git said, as flai stream sync's report out gives
+// it, when git stopped the rebase of branch with no path in conflict: the
+// report's storygit.GitStopHeadline line, cut to 300 bytes; "" when the
+// report gives no reason. It reads the report and not the command's closing
+// log line, which repeats the line with the steps after it, quoted as the
+// log's format has it.
+func landSyncGitSaid(out, branch string) string {
+	said := storygit.GitStopSaid(out, branch)
+	if len(said) > 300 {
+		said = said[:300] + "…"
+	}
+	return said
+}
+
 // landSyncSaid says what the sync did, for the journal.
 func landSyncSaid(n itemedit.SyncNotice) string {
 	switch n.Outcome {
 	case itemedit.SyncClean:
 		return fmt.Sprintf("flai synced it cleanly onto %s", short(n.Onto))
 	case itemedit.SyncStopped:
-		if n.Why != "" {
-			return fmt.Sprintf("the sync stopped on conflicts in %s, and %s", workitem.Shorten(n.Conflicts, 10), n.Why)
+		stop, said := fmt.Sprintf("the sync stopped on conflicts in %s", workitem.Shorten(n.Conflicts, 10)), ""
+		switch {
+		case n.GitSaid != nil && *n.GitSaid != "":
+			stop, said = "git stopped the sync with no path in conflict", "; git said: "+*n.GitSaid
+		case n.GitSaid != nil:
+			stop = "git stopped the sync with no path in conflict and gave no reason"
 		}
-		return fmt.Sprintf("the sync stopped on conflicts in %s, which flai aborted", workitem.Shorten(n.Conflicts, 10))
+		if n.Why != "" {
+			return stop + ", and " + n.Why + said
+		}
+		return stop + ", which flai aborted" + said
 	}
 	return "not synced, as " + n.Why
 }
