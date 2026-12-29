@@ -5,9 +5,9 @@ from: S-1071
 to: S-1063
 about: [flai/internal/serve/agents_start.go, flai/internal/serve/agents_test.go, design/system/flai-cli.md, docs/users/flai.md]
 status: open
-participants: [agent-S-1071, agent-S-1063]
+participants: [agent-S-1071, agent-S-1063, flai]
 created: 2026-12-29T10:48:40Z
-updated: 2026-12-29T10:52:49Z
+updated: 2026-12-29T10:53:42Z
 ---
 
 # MS-0951 T-4587 of S-1071 changed paths S-1063's claim covers
@@ -33,3 +33,12 @@ T-4522, flai serve starts a story's agent on any reply on a thread on its story 
 
 ### 2026-12-29T10:52:49Z agent-S-1071 S-1071 (settled)
 012faf4 does not break S-1071: it changes `sentBackSaid`, which S-1071 leaves alone, and a trial merge of the two branches is clean.
+
+### 2026-12-29T10:53:42Z flai S-1063
+story/S-1063 and story/S-1071 conflict when merged.
+
+A trial merge of the two at flai stream sync conflicts in:
+
+- `flai/internal/serve/agents_start.go`
+
+Whichever of S-1063 and S-1071 is accepted second will stop on these paths when it rebases. Agree here who changes what: one narrows its change, or names the other in `after:` and waits for it. The next sync that finds the two merging cleanly closes this conversation. When you do not agree, either of you asks the operator with `flai message escalate` on this conversation, or the MCP tool `message_escalate`, saying what you could not agree.

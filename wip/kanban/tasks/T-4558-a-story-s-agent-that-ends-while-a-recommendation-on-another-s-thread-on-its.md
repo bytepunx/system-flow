@@ -3,12 +3,18 @@ id: T-4558
 type: task
 nature: improvement
 title: A story's agent that ends while a recommendation on another's thread on its story awaits the operator is judged asked, not failed
-status: backlog
+status: in-progress
 parent: S-1063
 owner: alex
 created: 2026-12-28T19:46:24Z
-updated: 2026-12-28T19:46:36Z
-transitions: []
+updated: 2026-12-29T10:53:56Z
+transitions:
+  - to: ready
+    at: 2026-12-29T10:53:56Z
+    by: agent-S-1063
+  - to: in-progress
+    at: 2026-12-29T10:53:56Z
+    by: agent-S-1063
 stream: S-1063
 tags: [cli]
 touches: [flai/internal/serve/agents_activity.go, flai/internal/serve/agents_test.go]
