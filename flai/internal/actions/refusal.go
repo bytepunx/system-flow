@@ -46,7 +46,7 @@ func WaiveCriteria(item, hash string, ns []int, reason string) Action {
 		Params:  map[string]any{"id": item, "hash": hash, "waive": slices.Clone(ns), "reason": reason},
 		Label:   "Waive " + what,
 		Follow:  Follow{Kind: FollowAnswer},
-		Confirm: fmt.Sprintf("Waive acceptance %s of %s? The story then goes to review without it met.", what, item),
+		Confirm: fmt.Sprintf("Waive acceptance %s of %s? The story then goes to review, and can be accepted, without it met.", what, item),
 	}
 }
 

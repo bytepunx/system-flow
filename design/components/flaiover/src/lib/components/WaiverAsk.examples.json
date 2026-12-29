@@ -38,7 +38,7 @@
               "follow": {
                 "kind": "answer"
               },
-              "confirm": "Waive acceptance criteria 2, 3 of S-1056? The story then goes to review without it met.",
+              "confirm": "Waive acceptance criteria 2, 3 of S-1056? The story then goes to review, and can be accepted, without it met.",
               "host_action": "",
               "enabled": true
             }
@@ -89,7 +89,7 @@
               "follow": {
                 "kind": "answer"
               },
-              "confirm": "Waive acceptance criterion 3 of S-1056? The story then goes to review without it met.",
+              "confirm": "Waive acceptance criterion 3 of S-1056? The story then goes to review, and can be accepted, without it met.",
               "host_action": "",
               "enabled": true
             }
