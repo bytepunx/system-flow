@@ -144,46 +144,125 @@ func TestTheOperatorsReplyOnAStoryInReviewSendsItBack(t *testing.T) {
 	}
 }
 
+// validatingLane is the validating lane's state on the board onTheLane writes.
+const validatingLane = "validating"
+
+// onTheLane writes the board with the validating lane after review,
+// workflow's testdata/validating-board.md, into the lab's project, and has
+// the lab's repo read it.
+func (lab *agentLab) onTheLane() {
+	lab.t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "workflow", "testdata", "validating-board.md"))
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	file := filepath.Join(lab.root, filepath.FromSlash(workflow.Rel("design")))
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		lab.t.Fatal(err)
+	}
+	if err := os.WriteFile(file, data, 0o644); err != nil {
+		lab.t.Fatal(err)
+	}
+	if err := lab.repo.ReloadFlow(); err != nil {
+		lab.t.Fatal(err)
+	}
+	if !isWaiting(lab.repo.Flow(), validatingLane) {
+		lab.t.Fatalf("the lab runs %s; want the validating lane's board", lab.repo.Flow().Names())
+	}
+}
+
+// intoTheLane closes the task of the story id, in review, moving it a minute
+// apart from at to ready, in-progress, and done, takes the story out of its
+// epic, which follows it into the lane only with its stories closed, and
+// moves the story into the lane a minute after the task is done.
+func (lab *agentLab) intoTheLane(id, task string, at time.Time) {
+	lab.t.Helper()
+	for n, to := range []string{workitem.Ready, workitem.InProgress, workitem.Done} {
+		lab.moveAt(task, to, at.Add(time.Duration(n)*time.Minute))
+	}
+	st := lab.storyNow(id)
+	st.Parent = ""
+	if err := lab.repo.Save(st); err != nil {
+		lab.t.Fatal(err)
+	}
+	lab.moveAt(id, validatingLane, at.Add(3*time.Minute))
+}
+
 // S-1061 criteria 1 and 5: on a board with the validating lane, the
 // operator's reply on a thread on a story's task, the story in the lane,
 // sends the story back to in-progress too.
 func TestTheOperatorsReplyOnATaskOfAStoryInTheLaneSendsItBack(t *testing.T) {
 	lab := newAgentLab(t)
-	data, err := os.ReadFile(filepath.Join("..", "workflow", "testdata", "validating-board.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	file := filepath.Join(lab.root, filepath.FromSlash(workflow.Rel("design")))
-	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(file, data, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := lab.repo.ReloadFlow(); err != nil {
-		t.Fatal(err)
-	}
-	const lane = "validating"
-	if !isWaiting(lab.repo.Flow(), lane) {
-		t.Fatalf("the lab runs %s; want the validating lane's board", lab.repo.Flow().Names())
-	}
+	lab.onTheLane()
 	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
 	id, task := lab.inReviewSince("Sent back from the lane", at)
 	th := lab.openFinding(task, at.Add(3*time.Minute))
-	for n, to := range []string{workitem.Ready, workitem.InProgress, workitem.Done} {
-		lab.moveAt(task, to, at.Add(time.Duration(4+n)*time.Minute))
-	}
-	// out of its epic, which follows it into the lane only with its stories
-	// closed
-	st := lab.storyNow(id)
-	st.Parent = ""
-	if err := lab.repo.Save(st); err != nil {
-		t.Fatal(err)
-	}
-	lab.moveAt(id, lane, at.Add(7*time.Minute))
+	lab.intoTheLane(id, task, at.Add(4*time.Minute))
 	lab.operatorReplies(th.ID, at.Add(8*time.Minute))
 	lab.l.sendBackOnReplies(lab.repo)
 	lab.sentBackOnReply(id, th.ID)
+}
+
+// S-1061 criterion 5: the operator's reply on a blocked story in review,
+// which flai holds and says why of once, is found again once the story has
+// moved into the lane, still blocked, and the block is lifted: the next look
+// sends the story back on it, since the story has waited ever since the
+// reply.
+func TestAReplyHeldInReviewSendsTheStoryBackFromTheLaneOnceUnblocked(t *testing.T) {
+	lab := newAgentLab(t)
+	lab.onTheLane()
+	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+	id, task := lab.inReviewSince("Blocked in review and then in the lane", at)
+	it := lab.storyNow(id)
+	if err := workitem.BlockItem(it, "the CI runner", at.Add(3*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if err := lab.repo.Save(it); err != nil {
+		t.Fatal(err)
+	}
+	th := lab.openFinding(id, at.Add(4*time.Minute))
+	lab.operatorReplies(th.ID, at.Add(5*time.Minute))
+	lab.l.sendBackOnReplies(lab.repo)
+	if got := lab.storyNow(id); got.Status != workitem.Review {
+		t.Fatalf("the blocked %s was moved to %s", id, got.Status)
+	}
+	if es := lab.threadNow(th.ID).Entries(); len(es) != 3 || es[2].Author != storygit.SentBackAuthor {
+		t.Fatalf("flai's note on the held send back: %+v", es)
+	}
+
+	lab.intoTheLane(id, task, at.Add(6*time.Minute))
+	if got := lab.storyNow(id); got.Status != validatingLane || !got.IsBlocked() {
+		t.Fatalf("%s is %s, blocked %v; want it blocked in %s", id, got.Status, got.IsBlocked(), validatingLane)
+	}
+	lab.l.sendBackOnReplies(lab.repo)
+	if got := lab.storyNow(id); got.Status != validatingLane {
+		t.Fatalf("the blocked %s was moved from the lane to %s", id, got.Status)
+	}
+	if es := lab.threadNow(th.ID).Entries(); len(es) != 3 {
+		t.Errorf("flai wrote on the thread again once the story was in the lane: %+v", es[3:])
+	}
+
+	it = lab.storyNow(id)
+	if err := workitem.UnblockItem(it, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := lab.repo.Save(it); err != nil {
+		t.Fatal(err)
+	}
+	lab.l.sendBackOnReplies(lab.repo)
+	lab.sentBackOnReply(id, th.ID)
+	if last := lab.storyNow(id).Transitions; last[len(last)-2].To != validatingLane {
+		t.Errorf("%s was not sent back from %s: %+v", id, validatingLane, last)
+	}
+	// the agent's start finds the reply written in review too, so that the
+	// agent is told who replied
+	b, ok := replySentBackOf(lab.repo.Flow(), lab.storyNow(id))
+	if !ok || b.thread != th.ID || b.from != validatingLane {
+		t.Fatalf("the send back the agent's start reads: %+v, %v", b, ok)
+	}
+	if got := b.replier(lab.repo); got != "alex" {
+		t.Errorf("the agent is told the reply is %q's; want alex's", got)
+	}
 }
 
 // S-1061 criteria 3 and 5: resolving the thread with no reply, waiving a

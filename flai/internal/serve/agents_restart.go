@@ -19,6 +19,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/verifyrecord"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -424,7 +425,8 @@ func (l *launcher) noteReplySentBackOff(repo *workitem.Repo, cfg AgentConfig, sa
 // replySentBack is a story flai serve sent back to in-progress on the
 // operator's reply on a thread (S-1061) whose agent waits to be started for
 // it: the story, its newest run, nil when it has none, the thread, when the
-// send back was made, and the state the story waited in and since when.
+// send back was made, the state the story waited in, and since when it
+// waited: the start of its stretch of waiting states (waitingSince).
 type replySentBack struct {
 	it     *workitem.Item
 	run    *AgentRun
@@ -450,7 +452,7 @@ func replySentBacks(repo *workitem.Repo, st AgentState) []replySentBack {
 		if it.Type != workitem.Story || !isActive(repo.Flow(), it.Status) || it.IsBlocked() {
 			continue
 		}
-		b, ok := replySentBackOf(it)
+		b, ok := replySentBackOf(repo.Flow(), it)
 		if !ok {
 			continue
 		}
@@ -470,8 +472,11 @@ func replySentBacks(repo *workitem.Repo, st AgentState) []replySentBack {
 // its newest transition, into the state it is in, is one: made by
 // storygit.SentBackAuthor, with the move note it wrote in the same second
 // into the same state giving a reason sendback.ReplyThreadOf reads the
-// thread from. The state before it is the one the story waited in.
-func replySentBackOf(it *workitem.Item) (replySentBack, bool) {
+// thread from. The state before it is the one the story waited in, and the
+// stretch of waiting states it ended began when waitingSince says of the
+// story before the send back, so that a reply written in review is still
+// found for a story sent back from the validating lane.
+func replySentBackOf(w workflow.Workflow, it *workitem.Item) (replySentBack, bool) {
 	n := len(it.Transitions)
 	if n < 2 {
 		return replySentBack{}, false
@@ -481,10 +486,12 @@ func replySentBackOf(it *workitem.Item) (replySentBack, bool) {
 		return replySentBack{}, false
 	}
 	at, err := time.Parse(workitem.TimeFormat, last.At)
-	waited, err2 := time.Parse(workitem.TimeFormat, before.At)
-	if err != nil || err2 != nil {
+	if err != nil {
 		return replySentBack{}, false
 	}
+	prior := *it
+	prior.Transitions = it.Transitions[:n-1]
+	waited := waitingSince(w, &prior)
 	// the move note as workitem's move writes it: "- <at>: moved to <state>: <reason>"
 	note, thread := "- "+last.At+": moved to "+last.To+": ", ""
 	for line := range strings.Lines(it.Body) {
@@ -499,7 +506,7 @@ func replySentBackOf(it *workitem.Item) (replySentBack, bool) {
 }
 
 // replier is the operator's name on b's thread's newest reply since the
-// story entered the state it waited in, as threads.OperatorReplies finds it;
+// story came to wait (waitingSince), as threads.OperatorReplies finds it;
 // empty when none is found, which the agent is told as the operator.
 func (b replySentBack) replier(repo *workitem.Repo) string {
 	replies, err := threads.OperatorReplies(repo, b.it.ID, b.waited)

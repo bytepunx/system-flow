@@ -1042,8 +1042,8 @@ type OperatorReply struct {
 // OperatorReplies answers, for each open thread whose StoryOf is story, in
 // ID order, the newest entry written after since by one of the operator's
 // names for it (OperatorName) that is not flai's, an agent's (AgentAuthor), a
-// strategic agent's, or a resolve: the operator's reply since the story
-// entered its state (S-1061). Entries carry their second only, so one in
+// strategic agent's, or a resolve: the operator's reply since the story came
+// to wait for its acceptance (S-1061). Entries carry their second only, so one in
 // since's second is not after it. A thread whose newest entry is a
 // recommendation awaiting confirmation gives none, being the operator's to
 // answer still; a confirmation of the operator's is a reply.

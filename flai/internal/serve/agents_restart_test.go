@@ -411,6 +411,65 @@ func TestAStorySentBackOnTheOperatorsReplyGetsItsAgentInItsSessionOnce(t *testin
 	}
 }
 
+// S-1061 criteria 2 and 5: on a board with the validating lane, a story in
+// the lane whose last run ended with a session, sent back on the operator's
+// reply on a thread on it, gets its agent started once, in that session,
+// told that it waited in the lane; the journal names the lane, and a second
+// look starts nothing more.
+func TestAStorySentBackFromTheLaneOnTheOperatorsReplyGetsItsAgentOnce(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.cfg.Command = nil
+	lab.cfg.Harnesses = map[string]harness.Host{harness.ClaudeCode: {Program: lab.stub}}
+	lab.cfg.AutoRestarts = 0
+	lab.hold()
+	lab.onTheLane()
+	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+	id, task := lab.inReviewSince("Sent back from the lane on the operator's reply", at)
+	lab.setAgent(id, &manifest.Agent{Harness: harness.ClaudeCode})
+	ended := at.Add(2 * time.Minute).Format(time.RFC3339)
+	lab.l.dir.updateAgent(lab.root, func(s *AgentState) {
+		s.put(&AgentRun{Story: id, Agent: "builder-" + id, Started: at.Format(time.RFC3339), Ended: ended, Session: "earlier", Outcome: OutcomeWorked})
+	})
+	lab.intoTheLane(id, task, at.Add(3*time.Minute))
+	th := lab.replyOnFinding(id)
+
+	lab.l.look(ctx, false)
+	lab.sentBackOnReply(id, th.ID)
+	waitFor(t, "it runs for the send back", func() bool { r := lab.run(id); return r.live() && r.SentBack == th.ID })
+	if r := lab.run(id); r.Agent != "builder-"+id || r.Session != "earlier" || r.AutoRestarts != 0 {
+		t.Errorf("the same agent, in its session, spending no restart: %+v", r)
+	}
+	out := filepath.Join(lab.outDir, id+".txt")
+	waitFor(t, "the stub was told the thread", func() bool { got, _ := os.ReadFile(out); return strings.Contains(string(got), th.ID) })
+	got, _ := os.ReadFile(out)
+	for _, want := range []string{
+		"While " + id + " waited in " + validatingLane + ", the operator alex replied on thread " + th.ID + " on it, and flai sent " + id + " back to in-progress for that reply.",
+		"--resume earlier",
+	} {
+		if !strings.Contains(string(got), want) {
+			t.Errorf("the agent was given\n%s\nwithout %q", got, want)
+		}
+	}
+	journaled := false
+	for _, e := range lab.entries() {
+		journaled = journaled || strings.Contains(e.Detail, "flai having sent it back from "+validatingLane+" on the operator alex's reply on "+th.ID)
+	}
+	if !journaled {
+		t.Errorf("no journal entry names the lane: %+v", lab.entries())
+	}
+	lab.release(id)
+	waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+	started := lab.run(id).Started
+	lab.l.look(ctx, false)
+	if r := lab.run(id); r.live() || r.Started != started {
+		t.Errorf("a second look started the agent again for the same send back: %+v", r)
+	}
+	if n := lab.logged("agent started for a send back"); n != 1 {
+		t.Errorf("the start for the send back was logged %d times, want once:\n%s", n, lab.logText())
+	}
+}
+
 // S-1061 criterion 2: a story whose last run ended failed, with a restart
 // left, and that the operator's reply then sent back, gets its agent started
 // for the send back before restartEnded would restart it: the run counts no
@@ -484,8 +543,9 @@ func TestAReplySendBackWithNoSessionStartsANewOne(t *testing.T) {
 
 // S-1061 criteria 2 and 5: while the agent host action is off, or the
 // manifest turns the story's agent off, a story sent back on the operator's
-// reply gets no agent, and flai serve logs why once for the send back; once
-// the agent is on again, the next look starts it.
+// reply gets no agent, and flai serve logs why once for the send back: two
+// looks with the agent host action off log it once; once the agent is on
+// again, the next look starts it.
 func TestAReplySendBackStartsNothingWhileTheAgentIsOffAndLogsIt(t *testing.T) {
 	lab := newAgentLab(t)
 	ctx := context.Background()
@@ -494,17 +554,19 @@ func TestAReplySendBackStartsNothingWhileTheAgentIsOffAndLogsIt(t *testing.T) {
 	id, _ := lab.inReviewSince("Sent back with the agent off", at)
 	th := lab.openFinding(id, at.Add(3*time.Minute))
 	lab.operatorReplies(th.ID, at.Add(4*time.Minute))
+	const msg = "agent not started for a send back"
+	if n := lab.logged(msg); n != 0 {
+		t.Fatalf("logged %d times before the send back:\n%s", n, lab.logText())
+	}
 	lab.l.look(ctx, false)
 	lab.sentBackOnReply(id, th.ID)
+	lab.l.look(ctx, false)
 	if r := lab.run(id); r != nil {
 		t.Fatalf("an agent was started with the agent host action off: %+v", r)
 	}
-	const msg = "agent not started for a send back"
-	before := lab.logged(msg)
-	said := lab.l.noteReplySentBackOff(lab.repo, lab.cfg, nil)
-	said = lab.l.noteReplySentBackOff(lab.repo, lab.cfg, said)
-	if n := lab.logged(msg) - before; n != 1 || !strings.Contains(lab.logText(), "the agent host action is off for this project") || len(said) != 1 {
-		t.Errorf("with the agent host action off, logged %d times, want once with why, held %v:\n%s", n, said, lab.logText())
+	line := `msg="` + msg + `" component=serve project=t story=` + id + ` thread=` + th.ID + ` why="the agent host action is off for this project"`
+	if n, all := strings.Count(lab.logText(), line), lab.logged(msg); n != 1 || all != 1 {
+		t.Errorf("two looks with the agent host action off logged %q %d times, and the message %d times; want each once:\n%s", line, n, all, lab.logText())
 	}
 
 	path := filepath.Join(lab.root, manifest.File)
@@ -522,8 +584,9 @@ func TestAReplySendBackStartsNothingWhileTheAgentIsOffAndLogsIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	before = lab.logged(msg)
-	if said = lab.l.noteReplySentBackOff(repo, lab.cfg, nil); lab.logged(msg)-before != 1 || !strings.Contains(lab.logText(), "agent.enabled is false") || len(said) != 1 {
+	before := lab.logged(msg)
+	said := lab.l.noteReplySentBackOff(repo, lab.cfg, nil)
+	if lab.logged(msg)-before != 1 || !strings.Contains(lab.logText(), "agent.enabled is false") || len(said) != 1 {
 		t.Errorf("with the manifest's agent off, held %v:\n%s", said, lab.logText())
 	}
 

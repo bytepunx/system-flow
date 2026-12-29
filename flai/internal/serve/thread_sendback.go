@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
@@ -14,13 +15,14 @@ import (
 
 // sendBackOnReplies sends each story in a state of the waiting kind, review
 // or the validating lane, back to its agent on the operator's reply on an
-// open thread on it or on one of its tasks since it entered that state
-// (S-1061): the first such thread, in ID order, names the send back. A
-// resolve, a waiver, or an acceptance writes no such reply, and a story in
-// another state is left as it is. It holds no state of its own: a send back
-// the workflow refuses is tried again at each look, and once the story is
-// back in a waiting state it entered after the reply, the reply is not found
-// again.
+// open thread on it or on one of its tasks since it began waiting
+// (waitingSince, S-1061): the first such thread, in ID order, names the send
+// back. A resolve, a waiver, or an acceptance writes no such reply, and a
+// story in another state is left as it is. It holds no state of its own: a
+// send back the workflow refuses or heldBack holds is tried again at each
+// look, even once the story has moved from review into the lane, and once a
+// send back has taken the story to in-progress and it waits again, the reply
+// is not found again.
 func (l *launcher) sendBackOnReplies(repo *workitem.Repo) {
 	items, err := repo.List(false)
 	if err != nil {
@@ -32,7 +34,7 @@ func (l *launcher) sendBackOnReplies(repo *workitem.Repo) {
 		if it.Type != workitem.Story || !isWaiting(flow, it.Status) {
 			continue
 		}
-		replies, err := threads.OperatorReplies(repo, it.ID, it.EnteredAt())
+		replies, err := threads.OperatorReplies(repo, it.ID, waitingSince(flow, it))
 		if err != nil {
 			l.warn("the operator's replies on the story's threads not read", "story", it.ID, "err", err.Error())
 			continue
@@ -41,6 +43,27 @@ func (l *launcher) sendBackOnReplies(repo *workitem.Repo) {
 			l.sendBackOnReply(repo, it, replies[0])
 		}
 	}
+}
+
+// waitingSince is when it began its current stretch of states of the waiting
+// kind in the workflow w, as review and then the validating lane (S-1061):
+// the time of the earliest transition in the unbroken run of its newest
+// transitions into such states, so that a reply held while it waited in
+// review is found again once it is in the lane. It is it.EnteredAt() when it
+// has no transitions or its newest one is not into such a state. An accepted
+// story has no open thread, and a send back moves it to a state of the
+// active kind, which ends the stretch, so a reply that sent it back is not
+// found again.
+func waitingSince(w workflow.Workflow, it *workitem.Item) time.Time {
+	since := it.EnteredAt()
+	for i := len(it.Transitions) - 1; i >= 0 && isWaiting(w, it.Transitions[i].To); i-- {
+		at, err := time.Parse(workitem.TimeFormat, it.Transitions[i].At)
+		if err != nil {
+			break
+		}
+		since = at
+	}
+	return since
 }
 
 // sendBackOnReply moves it to the state the workflow's send back takes it to,
