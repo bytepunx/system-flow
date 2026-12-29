@@ -4691,11 +4691,12 @@ func TestAStoryWhoseAgentEndedAskingIsBlockedUntilTheAnswerStartsItAgain(t *test
 	if r := lab.run(id); r.Outcome != OutcomeAsked || r.Thread != th.ID {
 		t.Fatalf("asked: %+v", r)
 	}
-	// endRun records the end before it writes the block (blockAsked), so the
-	// run reads as ended a moment before the story reads as blocked (I-0220).
+	// endRun records the end before it writes the block (markAwaitingEnded),
+	// so the run reads as ended a moment before the story reads as blocked
+	// (I-0220).
 	waitFor(t, "the story is blocked on "+th.ID+" rather than idling in progress", func() bool {
 		b := lab.blocks(id)
-		return len(b) == 1 && b[0].Until == "" && b[0].Reason == "awaiting the operator on "+th.ID
+		return len(b) == 1 && b[0].Until == "" && b[0].Reason == workitem.AwaitingOperatorReason(th.ID)
 	})
 
 	_ = os.Remove(filepath.Join(lab.outDir, "release-"+id))
@@ -4712,7 +4713,7 @@ func TestAStoryWhoseAgentEndedAskingIsBlockedUntilTheAnswerStartsItAgain(t *test
 	if r, b := lab.run(id), lab.blocks(id); r.Answered != th.ID || len(b) != 1 || b[0].Until == "" {
 		t.Fatalf("its agent works blocked: run %+v, blocked %+v", r, b)
 	}
-	if b, u := lab.logged("story blocked on its agent's question"), lab.logged("story unblocked for its agent's answer"); b != 1 || u != 1 {
+	if b, u := lab.logged("story blocked awaiting the operator"), lab.logged("story unblocked: no thread on it awaits the operator"); b != 1 || u != 1 {
 		t.Errorf("logged %d blocks and %d unblocks:\n%s", b, u, lab.logText())
 	}
 	lab.release(id)
@@ -4821,16 +4822,16 @@ func TestARunThatEndedWithoutAnOpenQuestionBlocksNothing(t *testing.T) {
 			}
 		})
 	}
-	if n := lab.logged("story blocked on its agent's question"); n != 0 {
+	if n := lab.logged("story blocked awaiting the operator"); n != 0 {
 		t.Errorf("logged %d blocks", n)
 	}
 }
 
-// S-0498, ADR-0205: the interval flai serve opened on a story whose agent
-// ended asking is closed at the next look once the agent no longer waits on
-// its thread: its story sent back to ready, where a blocked story is never
-// started, or its agent started again otherwise than on the answer. An
-// interval an agent or the operator wrote is left alone.
+// S-0498, ADR-0205, ADR-0410 § 3: the interval flai serve opened on a story
+// whose agent ended asking is closed at the next look once its story is
+// sent back to ready, where a blocked story is never started, and kept while
+// the question awaits the operator, whether or not the last run is the one
+// that asked. An interval an agent or the operator wrote is left alone.
 func TestAStoryNoLongerWaitingOnItsAgentsQuestionIsUnblocked(t *testing.T) {
 	ctx := context.Background()
 	for _, c := range []struct {
@@ -4839,16 +4840,16 @@ func TestAStoryNoLongerWaitingOnItsAgentsQuestionIsUnblocked(t *testing.T) {
 		set    func(lab *agentLab, id string)
 		open   bool
 	}{
-		{"sent back to ready", awaitingOperator, func(lab *agentLab, id string) {
+		{"sent back to ready", workitem.AwaitingOperatorReason, func(lab *agentLab, id string) {
 			st, _ := lab.repo.Get(id)
 			if _, err := lab.repo.Transition(st, workitem.Ready, "alex", "not yet", lab.now); err != nil {
 				lab.t.Fatal(err)
 			}
 		}, false},
-		{"its last run did not ask", awaitingOperator, func(lab *agentLab, id string) {
+		{"its last run did not ask", workitem.AwaitingOperatorReason, func(lab *agentLab, id string) {
 			lab.l.dir.updateAgent(lab.root, func(s *AgentState) { s.Stories[id].Outcome, s.Stories[id].Thread = OutcomeFailed, "" })
-		}, false},
-		{"still waiting in progress", awaitingOperator, func(*agentLab, string) {}, true},
+		}, true},
+		{"still waiting in progress", workitem.AwaitingOperatorReason, func(*agentLab, string) {}, true},
 		{"blocked by the operator and sent back", func(string) string { return "the API key" }, func(lab *agentLab, id string) {
 			st, _ := lab.repo.Get(id)
 			if _, err := lab.repo.Transition(st, workitem.Ready, "alex", "not yet", lab.now); err != nil {
@@ -4874,6 +4875,193 @@ func TestAStoryNoLongerWaitingOnItsAgentsQuestionIsUnblocked(t *testing.T) {
 				t.Errorf("blocked %+v, want open %v", b, c.open)
 			}
 		})
+	}
+}
+
+// opensToTheOperator opens a thread on story by author, asking the operator,
+// and returns it.
+func (lab *agentLab) opensToTheOperator(story, author, title string) *threads.Thread {
+	lab.t.Helper()
+	th, err := threads.New(lab.repo, threads.NewOptions{Title: title, On: story, Author: author, Text: "Operator: which way?", Now: time.Now().Add(-time.Minute)})
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	return th
+}
+
+// answers writes the operator's answer on thread.
+func (lab *agentLab) answers(thread string) {
+	lab.t.Helper()
+	if _, err := threads.Reply(lab.repo, thread, "alex", "This way.", time.Now()); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// openBlock is the reason of story's open blocked interval on disk, and
+// whether it has one.
+func (lab *agentLab) openBlock(story string) (string, bool) {
+	lab.t.Helper()
+	return lab.storyNow(story).OpenBlock()
+}
+
+// S-1067 criterion 2, ADR-0410 § 3: a thread on a story in progress that
+// awaits the operator, whoever opened it, here the orchestrator, blocks the
+// story at the next look with the reason that names the thread, whether its
+// agent runs or not, and the story stays in progress; the operator's answer
+// releases the block at the next look.
+func TestAThreadAwaitingTheOperatorBlocksAStoryInProgressUntilItIsAnswered(t *testing.T) {
+	ctx := context.Background()
+	t.Run("its agent runs", func(t *testing.T) {
+		lab := newAgentLab(t)
+		lab.hold()
+		id := lab.ready("Runs while it awaits the operator")
+		lab.l.look(ctx, false)
+		waitFor(t, "it runs", func() bool { return lab.run(id).live() })
+		lab.move(id, workitem.InProgress)
+		th := lab.opensToTheOperator(id, "orchestrator", "Ship "+id+" behind a flag?")
+		lab.l.look(ctx, false)
+		if reason, open := lab.openBlock(id); !open || reason != workitem.AwaitingOperatorReason(th.ID) {
+			t.Fatalf("blocked %q (open %v), want %q", reason, open, workitem.AwaitingOperatorReason(th.ID))
+		}
+		if it := lab.storyNow(id); it.Status != workitem.InProgress || !lab.run(id).live() {
+			t.Fatalf("the story left progress or its agent stopped: %s, %+v", it.Status, lab.run(id))
+		}
+		lab.answers(th.ID)
+		lab.l.look(ctx, false)
+		if b := lab.blocks(id); len(b) != 1 || b[0].Until == "" || lab.storyNow(id).Status != workitem.InProgress {
+			t.Errorf("not released by the answer: %+v", b)
+		}
+		lab.release(id)
+		waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+	})
+	t.Run("no agent runs", func(t *testing.T) {
+		lab := newAgentLab(t)
+		lab.cfg.Enabled = false
+		id := lab.inProgress("Awaits the operator with no agent")
+		th := lab.opensToTheOperator(id, "orchestrator", "Ship "+id+" behind a flag?")
+		lab.l.look(ctx, false)
+		if reason, open := lab.openBlock(id); !open || reason != workitem.AwaitingOperatorReason(th.ID) {
+			t.Fatalf("blocked %q (open %v), want %q", reason, open, workitem.AwaitingOperatorReason(th.ID))
+		}
+		lab.l.look(ctx, false)
+		if b := lab.blocks(id); len(b) != 1 {
+			t.Fatalf("blocked again at a second look: %+v", b)
+		}
+		lab.answers(th.ID)
+		lab.l.look(ctx, false)
+		if b := lab.blocks(id); len(b) != 1 || b[0].Until == "" {
+			t.Errorf("not released by the answer: %+v", b)
+		}
+		if b, u := lab.logged("story blocked awaiting the operator"), lab.logged("story unblocked: no thread on it awaits the operator"); b != 1 || u != 1 {
+			t.Errorf("logged %d blocks and %d releases:\n%s", b, u, lab.logText())
+		}
+	})
+}
+
+// S-1067 criterion 2, ADR-0410 § 3: what the awaiting block leaves alone. A
+// thread that awaits the story's agent, the operator's own, blocks nothing; a
+// block the agent wrote is kept, and none is written beside it, through the
+// thread and its answer; and a story not in progress is not blocked.
+func TestTheAwaitingBlockLeavesAloneWhatIsNotItsOwn(t *testing.T) {
+	ctx := context.Background()
+	t.Run("a thread that awaits the agent", func(t *testing.T) {
+		lab := newAgentLab(t)
+		lab.cfg.Enabled = false
+		id := lab.inProgress("Asked by the operator")
+		lab.opensToTheOperator(id, "alex", "Cover the empty case too")
+		lab.l.look(ctx, false)
+		if b := lab.blocks(id); len(b) != 0 {
+			t.Errorf("blocked %+v", b)
+		}
+	})
+	t.Run("a send back's thread of flai's, which asks the agent for a fix", func(t *testing.T) {
+		lab := newAgentLab(t)
+		lab.cfg.Enabled = false
+		id := lab.inProgress("Sent back")
+		lab.opensToTheOperator(id, storygit.SentBackAuthor, storygit.SentBackPrefix+id+" stopped in validate")
+		lab.l.look(ctx, false)
+		if b := lab.blocks(id); len(b) != 0 {
+			t.Errorf("blocked on a send back's thread: %+v", b)
+		}
+	})
+	t.Run("a block the agent wrote", func(t *testing.T) {
+		lab := newAgentLab(t)
+		lab.cfg.Enabled = false
+		id := lab.inProgress("Blocked by its agent")
+		it := lab.storyNow(id)
+		if err := workitem.BlockItem(it, "waiting on the API key", time.Now()); err != nil {
+			t.Fatal(err)
+		}
+		if err := lab.repo.Save(it); err != nil {
+			t.Fatal(err)
+		}
+		th := lab.opensToTheOperator(id, "orchestrator", "Ship "+id+" behind a flag?")
+		lab.l.look(ctx, false)
+		lab.answers(th.ID)
+		lab.l.look(ctx, false)
+		if b := lab.blocks(id); len(b) != 1 || b[0].Reason != "waiting on the API key" || b[0].Until != "" {
+			t.Errorf("the agent's block was not kept as it was: %+v", b)
+		}
+	})
+	for _, state := range []string{workitem.Backlog, workitem.Ready, workitem.Review} {
+		t.Run("a story in "+state, func(t *testing.T) {
+			lab := newAgentLab(t)
+			lab.cfg.Enabled = false
+			id := lab.backlog("Not in progress", nil)
+			switch state {
+			case workitem.Ready:
+				lab.toReady(id)
+			case workitem.Review:
+				lab.toReady(id)
+				lab.move(id, workitem.InProgress)
+				lab.move(id, workitem.Review)
+			}
+			lab.opensToTheOperator(id, "orchestrator", "Ship "+id+" behind a flag?")
+			lab.l.look(ctx, false)
+			if b := lab.blocks(id); len(b) != 0 {
+				t.Errorf("blocked in %s: %+v", lab.storyNow(id).Status, b)
+			}
+		})
+	}
+}
+
+// S-1067 criterion 2, ADR-0410 § 3: of two threads that await the operator
+// on a story in progress, the block names the first; the answer to the
+// other leaves it as it is, and the answer to the one it names closes the
+// interval and opens one that names the other, which its answer closes.
+func TestOfTwoThreadsAwaitingTheOperatorAnsweringOneLeavesTheStoryBlockedOnTheOther(t *testing.T) {
+	ctx := context.Background()
+	lab := newAgentLab(t)
+	lab.cfg.Enabled = false
+	id := lab.inProgress("Two questions")
+	first := lab.opensToTheOperator(id, "orchestrator", "Ship "+id+" behind a flag?")
+	second := lab.opensToTheOperator(id, "builder-"+id, "Which port?")
+	third := lab.opensToTheOperator(id, "orchestrator", "Split "+id+"?")
+	lab.l.look(ctx, false)
+	if reason, _ := lab.openBlock(id); reason != workitem.AwaitingOperatorReason(first.ID) {
+		t.Fatalf("blocked %q, want on %s", reason, first.ID)
+	}
+	lab.answers(third.ID)
+	lab.l.look(ctx, false)
+	if b := lab.blocks(id); len(b) != 1 || b[0].Until != "" {
+		t.Fatalf("the answer to a thread it does not name changed the block: %+v", b)
+	}
+	lab.answers(first.ID)
+	lab.l.look(ctx, false)
+	b := lab.blocks(id)
+	if len(b) != 2 || b[0].Until == "" || b[1].Until != "" || b[1].Reason != workitem.AwaitingOperatorReason(second.ID) {
+		t.Fatalf("not blocked on %s once %s was answered: %+v", second.ID, first.ID, b)
+	}
+	if it := lab.storyNow(id); it.Status != workitem.InProgress {
+		t.Fatalf("left progress: %s", it.Status)
+	}
+	lab.answers(second.ID)
+	lab.l.look(ctx, false)
+	if b := lab.blocks(id); len(b) != 2 || b[1].Until == "" {
+		t.Errorf("not released once neither awaits the operator: %+v", b)
+	}
+	if n := lab.logged("story blocked awaiting the operator on another thread"); n != 1 {
+		t.Errorf("logged %d moves to another thread:\n%s", n, lab.logText())
 	}
 }
 

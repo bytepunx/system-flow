@@ -404,7 +404,7 @@ func TestAStorySentBackOnTheOperatorsReplyGetsItsAgentInItsSessionOnce(t *testin
 		"While " + id + " waited in review, the operator alex replied on thread " + th.ID + " on it, and flai sent " + id + " back to in-progress for that reply.",
 		"flai thread show " + th.ID,
 		"reply on " + th.ID + " with thread_reply, saying what you changed and the commit that holds it.",
-		"move " + id + " to review again. flai serve does not resolve " + th.ID,
+		"move " + id + " to review again: the move refuses while " + th.ID + " is open",
 		"--resume " + first.Session,
 	} {
 		if !strings.Contains(string(got), want) {
@@ -1140,4 +1140,70 @@ func TestAReplyWaitsForAHeldProviderAndStartsOnceItClears(t *testing.T) {
 	if n := lab.logged("agent started for a reply"); n != 1 {
 		t.Errorf("the start for the reply was logged %d times, want once:\n%s", n, lab.logText())
 	}
+}
+
+// S-1067 criterion 2, ADR-0410 § 3: flai serve's own awaiting block stops
+// no start a story gets without it. An agent that failed while a thread on
+// its story awaits the operator is restarted on its own, the story still
+// blocked on the thread; one whose story the operator blocked is not. An
+// agent that asked is started on its answer while another thread on its
+// story still awaits the operator, which the block then names.
+func TestTheAwaitingBlockStopsNoStart(t *testing.T) {
+	ctx := context.Background()
+	t.Run("a failed agent awaiting the operator is restarted", func(t *testing.T) {
+		lab := newAgentLab(t)
+		lab.cfg.AutoRestarts = 2
+		lab.hold()
+		id := lab.putEnded("Failed while it awaits the operator", AgentRun{Outcome: OutcomeFailed})
+		lab.endedAgo(id, time.Hour)
+		th := lab.replyStartOpens(id, "builder-"+id, time.Now().Add(-2*time.Hour))
+		lab.l.look(ctx, false)
+		waitFor(t, "it is restarted on its own", func() bool { r := lab.run(id); return r.live() && r.AutoRestarts == 1 })
+		if reason, open := lab.openBlock(id); !open || reason != workitem.AwaitingOperatorReason(th.ID) {
+			t.Errorf("blocked %q (open %v), want on %s", reason, open, th.ID)
+		}
+		lab.release(id)
+		waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+	})
+	t.Run("a failed agent whose story the operator blocked is not", func(t *testing.T) {
+		lab := newAgentLab(t)
+		lab.cfg.AutoRestarts = 2
+		lab.hold()
+		id := lab.putEnded("Failed while the operator holds it", AgentRun{Outcome: OutcomeFailed})
+		lab.endedAgo(id, time.Hour)
+		lab.replyStartOpens(id, "builder-"+id, time.Now().Add(-2*time.Hour))
+		it := lab.storyNow(id)
+		if err := workitem.BlockItem(it, "the CI runner", time.Now()); err != nil {
+			t.Fatal(err)
+		}
+		if err := lab.repo.Save(it); err != nil {
+			t.Fatal(err)
+		}
+		lab.l.look(ctx, false)
+		if r := lab.run(id); r.live() || r.AutoRestarts != 0 {
+			t.Errorf("restarted: %+v", r)
+		}
+		if b := lab.blocks(id); len(b) != 1 || b[0].Reason != "the CI runner" || b[0].Until != "" {
+			t.Errorf("the operator's block was not kept as it was: %+v", b)
+		}
+	})
+	t.Run("an agent that asked is started on its answer", func(t *testing.T) {
+		lab := newAgentLab(t)
+		lab.hold()
+		id := lab.putEnded("Asked twice", AgentRun{Outcome: OutcomeAsked})
+		asked := lab.asksOn(id, time.Now().Add(-2*time.Minute))
+		other := lab.opensToTheOperator(id, "orchestrator", "Ship "+id+" behind a flag?")
+		lab.l.look(ctx, false)
+		if reason, _ := lab.openBlock(id); reason != workitem.AwaitingOperatorReason(asked.ID) {
+			t.Fatalf("blocked %q, want on %s", reason, asked.ID)
+		}
+		lab.answers(asked.ID)
+		lab.l.look(ctx, false)
+		waitFor(t, "it runs for the answer", func() bool { r := lab.run(id); return r.live() && r.Answered == asked.ID })
+		if reason, open := lab.openBlock(id); !open || reason != workitem.AwaitingOperatorReason(other.ID) {
+			t.Errorf("blocked %q (open %v), want on %s", reason, open, other.ID)
+		}
+		lab.release(id)
+		waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+	})
 }

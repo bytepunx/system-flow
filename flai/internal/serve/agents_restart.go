@@ -35,10 +35,11 @@ import (
 // started again only for the answer to the question it asked, not for a
 // message or a conversation that closed, which its first inbox lists once it
 // is (ADR-0154); a blocked story in ready is never started, so the look needs
-// no such rule. The interval flai serve opened when the agent ended asking
-// (blockAsked) is no such block: it is closed before the agent is started
-// again, whatever answered it, and one an agent or the operator wrote is
-// left open (ADR-0205). A story whose agent runs elsewhere is left alone,
+// no such rule. flai serve's own awaiting block (markAwaiting) is no such
+// block (ADR-0410 § 3): the look has closed it already when no thread on
+// the story awaits the operator any longer, and kept it, naming the next,
+// when another still does; one an agent or the operator wrote is left
+// open (ADR-0205). A story whose agent runs elsewhere is left alone,
 // answered or not (ADR-0242), and so is every story while the project's
 // agent block turns the story's agent off (ADR-0372 § 4). A reply on any
 // other thread on the story, or one that comes after a run that ended
@@ -58,42 +59,33 @@ func (l *launcher) resume(ctx context.Context, cfg AgentConfig, repo *workitem.R
 		if err != nil || !isUnderway(repo.Flow(), it.Status) || harness.Elsewhere(repo.AgentOf(it)) || agentOff(id, "agent", repo.Manifest.Agent) != nil {
 			continue
 		}
-		own := run.Thread != "" && askedOn(it) == run.Thread
-		if it.IsBlocked() && !own && answer != run.Thread {
+		if blockedByHand(it) && answer != run.Thread {
 			continue
-		}
-		if own {
-			// on a failure it is started all the same: better marked blocked
-			// than left without its agent, and the next look releases it
-			if ok, err := l.unblockAsked(repo, id, run.Thread); err != nil {
-				l.warn("story not unblocked for its agent's answer", "story", id, "thread", run.Thread, "err", err.Error())
-			} else if ok {
-				l.log("story unblocked for its agent's answer", "story", id, "thread", run.Thread, "answer", answer)
-			}
 		}
 		l.start(ctx, cfg, readyStory{ID: id, Agent: cfg.storyAgent(repo, it), Asked: run, Answer: answer})
 	}
 }
 
 // startSentBack starts the agent of each story in a state of the active kind
-// and not blocked that flai sent back from review on a failing required check
-// or a requested change, while the thread flai serve opened for it is open
-// (ADR-0167): in its last run's session, told the thread, or, when that run
-// has no session, in a new one, told to take the story up. It starts once per
-// send back: only when the story's newest run started before flai sent it
-// back and has ended. A story flai serve never ran an agent for is worked from a session of its
-// own, whose inbox lists the thread, so nothing is started beside it. Like
-// resume, it spends no automatic restart and does not wait for room under
-// the in-progress limit, whose place the story kept, and it leaves alone a
-// run the operator stopped, which waits for their retry, a story that
-// nothing can start, and one whose agent runs elsewhere (ADR-0242).
+// and not blocked, but by flai serve's own awaiting block (blockedByHand), that
+// flai sent back from review on a failing required check or a requested change,
+// while the thread flai serve opened for it is open (ADR-0167): in its last
+// run's session, told the thread, or, when that run has no session, in a new
+// one, told to take the story up. It starts once per send back: only when the
+// story's newest run started before flai sent it back and has ended. A story
+// flai serve never ran an agent for is worked from a session of its own, whose
+// inbox lists the thread, so nothing is started beside it. Like resume, it
+// spends no automatic restart and does not wait for room under the in-progress
+// limit, whose place the story kept, and it leaves alone a run the operator
+// stopped, which waits for their retry, a story that nothing can start, and one
+// whose agent runs elsewhere (ADR-0242).
 func (l *launcher) startSentBack(ctx context.Context, cfg AgentConfig, repo *workitem.Repo) {
 	st := l.dir.AgentStates()[l.entry.Root]
 	// only a story whose pull request flai serve has read can have been sent back
 	files, _ := filepath.Glob(forge.StatusPath(repo.CacheDir(), "*"))
 	for _, f := range files {
 		it, err := repo.Get(strings.TrimSuffix(filepath.Base(f), ".json"))
-		if err != nil || it.Type != workitem.Story || !isActive(repo.Flow(), it.Status) || it.IsBlocked() {
+		if err != nil || it.Type != workitem.Story || !isActive(repo.Flow(), it.Status) || blockedByHand(it) {
 			continue
 		}
 		run := st.Stories[it.ID]
@@ -175,8 +167,8 @@ type replyStart struct {
 // replyStarts are the stories, in ID order, whose agent startOnReplies
 // starts, each with the newest reply it is started on: a story in a state of
 // the active kind, not in review or the validating lane, which a reply sends
-// back first (S-1061), with no block but the one flai serve opened as its
-// agent ended asking (askedOn), since a block an agent or the operator wrote
+// back first (S-1061), with no block but flai serve's own awaiting block
+// (blockedByHand), since a block an agent or the operator wrote
 // holds its agent (ADR-0407 § 4), and with a newest run that started, has
 // ended, not stopped by the operator nor held for its start's wait, and that
 // resume does not start for an answer first; and an open thread whose owner
@@ -233,11 +225,14 @@ func replyStarts(repo *workitem.Repo, st AgentState) []replyStart {
 }
 
 // blockedByHand reports whether it has an open block that an agent or the
-// operator wrote: any but the one flai serve opens as its agent ends asking
-// (blockAsked), which names the thread it asked on.
+// operator wrote: any but flai serve's own awaiting block (markAwaiting),
+// whose reason names the thread on it that awaits the operator. The starters
+// that skip a blocked story skip it for such a block alone, so that the
+// awaiting block costs no story an automatic restart, a send back's start,
+// or a start on a reply (ADR-0410 § 3).
 func blockedByHand(it *workitem.Item) bool {
 	for _, b := range it.Blocked {
-		if b.Until == "" && !awaitingReason.MatchString(b.Reason) {
+		if b.Until == "" && workitem.AwaitingThread(b.Reason) == "" {
 			return true
 		}
 	}
@@ -246,22 +241,22 @@ func blockedByHand(it *workitem.Item) bool {
 
 // startRebaseStopped starts the agent of each story waiting before the
 // validating lane, in review with the lane or the baseline
-// (isWaitingBeforeLane), and not blocked, whose rebase stopped on conflicts
-// that flai serve left waiting in its worktree for it while the merger
-// cannot run, with the story's own thread for it (rebaseStoppedTitle) open
-// (ADR-0401 §3): told that the story stays where it is, and how it settles
-// the stop, continues the rebase, and asks for the close-out, in its last
-// run's session where it has one, and in a new one otherwise, a story flai
-// serve never ran an agent for included, since no session works a story in
-// review. It starts once per thread: only when the story's newest run
-// started before the thread was opened and has ended. Like startSentBack,
-// it spends no automatic restart, and it leaves alone a run the operator
-// stopped, a story that nothing can start, and one whose agent runs
+// (isWaitingBeforeLane), and not blocked by hand (blockedByHand), whose rebase
+// stopped on conflicts that flai serve left waiting in its worktree for it
+// while the merger cannot run, with the story's own thread for it
+// (rebaseStoppedTitle) open (ADR-0401 §3): told that the story stays where it
+// is, and how it settles the stop, continues the rebase, and asks for the
+// close-out, in its last run's session where it has one, and in a new one
+// otherwise, a story flai serve never ran an agent for included, since no
+// session works a story in review. It starts once per thread: only when the
+// story's newest run started before the thread was opened and has ended. Like
+// startSentBack, it spends no automatic restart, and it leaves alone a run the
+// operator stopped, a story that nothing can start, and one whose agent runs
 // elsewhere (refuseHarness).
 func (l *launcher) startRebaseStopped(ctx context.Context, cfg AgentConfig, repo *workitem.Repo, st AgentState) {
 	for _, th := range rebaseStoppedThreads(repo) {
 		it, err := repo.Get(th.Anchor.Item)
-		if err != nil || it.Type != workitem.Story || !isWaitingBeforeLane(repo.Flow(), it.Status) || it.IsBlocked() {
+		if err != nil || it.Type != workitem.Story || !isWaitingBeforeLane(repo.Flow(), it.Status) || blockedByHand(it) {
 			continue
 		}
 		at, err := time.Parse(time.RFC3339, th.Created)
@@ -340,14 +335,15 @@ func rebaseStoppedThreads(repo *workitem.Repo) []*threads.Thread {
 	return out
 }
 
-// startKlusterSentBack starts the agent of each story flai serve's kluster
-// pass sent back to in-progress because its deploy, or its checks run against
-// its namespace, failed (ADR-0254 §5a), as startSentBack does a forge's: one
-// the send back kept with what the pass tried still stands where it put it
-// (klusterKept), not blocked, with the thread flai serve opened for it still
-// open, whose last run started before the send back and has ended, told of
-// the thread and what failed, in its last run's session where it has one.
-// The send back names its thread, so no thread is matched by its title.
+// startKlusterSentBack starts the agent of each story flai serve's kluster pass
+// sent back to in-progress because its deploy, or its checks run against its
+// namespace, failed (ADR-0254 §5a), as startSentBack does a forge's: one the
+// send back kept with what the pass tried still stands where it put it
+// (klusterKept), not blocked by hand (blockedByHand), with the thread flai
+// serve opened for it still open, whose last run started before the send back
+// and has ended, told of the thread and what failed, in its last run's session
+// where it has one. The send back names its thread, so no thread is matched by
+// its title.
 func (l *launcher) startKlusterSentBack(ctx context.Context, cfg AgentConfig, repo *workitem.Repo, st AgentState) {
 	root := mainCheckout(repo)
 	for _, ns := range slices.Sorted(maps.Keys(klusterTriedNamespaces(root))) {
@@ -356,7 +352,7 @@ func (l *launcher) startKlusterSentBack(ctx context.Context, cfg AgentConfig, re
 			continue
 		}
 		it, err := repo.Get(t.Story)
-		if err != nil || it.Type != workitem.Story || !klusterKept(it, t) || it.IsBlocked() || !openThread(repo, t.SentBack.Thread) {
+		if err != nil || it.Type != workitem.Story || !klusterKept(it, t) || blockedByHand(it) || !openThread(repo, t.SentBack.Thread) {
 			continue
 		}
 		run := st.Stories[it.ID]
@@ -379,9 +375,9 @@ func (l *launcher) startKlusterSentBack(ctx context.Context, cfg AgentConfig, re
 
 // startQueueSentBack starts the agent of each story the merge queue sent back
 // to in-progress (ADR-0176), as startSentBack does a forge's: one whose last
-// queue outcome is OutcomeFailing, not blocked, whose last run ended before
-// the send back, with the thread flai serve opened on it still open, told of
-// that thread and what failed.
+// queue outcome is OutcomeFailing, not blocked by hand (blockedByHand), whose
+// last run ended before the send back, with the thread flai serve opened on it
+// still open, told of that thread and what failed.
 func (l *launcher) startQueueSentBack(ctx context.Context, cfg AgentConfig, repo *workitem.Repo, st AgentState) {
 	qs, err := mergequeue.ReadState(repo.CacheDir())
 	if err != nil {
@@ -392,7 +388,7 @@ func (l *launcher) startQueueSentBack(ctx context.Context, cfg AgentConfig, repo
 			continue
 		}
 		it, err := repo.Get(o.Story)
-		if err != nil || it.Type != workitem.Story || !isActive(repo.Flow(), it.Status) || it.IsBlocked() {
+		if err != nil || it.Type != workitem.Story || !isActive(repo.Flow(), it.Status) || blockedByHand(it) {
 			continue
 		}
 		run := st.Stories[it.ID]
@@ -434,7 +430,8 @@ func queueSendBackThread(repo *workitem.Repo, story string) (string, bool) {
 
 // startAcceptSentBack starts the agent of each story an acceptance, whoever
 // made it, sent back to in-progress over a rebase it could not settle
-// (ADR-0248), as startQueueSentBack does the queue's: one not blocked, with
+// (ADR-0248), as startQueueSentBack does the queue's: one not blocked by
+// hand (blockedByHand), with
 // the thread flai accept opened on it still open, whose last run ended
 // before that thread was opened, told of the thread and the paths it
 // stopped on, in its last run's session where it has one. A send back by
@@ -446,7 +443,7 @@ func queueSendBackThread(repo *workitem.Repo, story string) (string, bool) {
 func (l *launcher) startAcceptSentBack(ctx context.Context, cfg AgentConfig, repo *workitem.Repo, st AgentState) {
 	for _, th := range acceptSentBackThreads(repo) {
 		it, err := repo.Get(th.Anchor.Item)
-		if err != nil || it.Type != workitem.Story || !isActive(repo.Flow(), it.Status) || it.IsBlocked() {
+		if err != nil || it.Type != workitem.Story || !isActive(repo.Flow(), it.Status) || blockedByHand(it) {
 			continue
 		}
 		at, err := time.Parse(time.RFC3339, th.Created)
@@ -474,6 +471,7 @@ func (l *launcher) startAcceptSentBack(ctx context.Context, cfg AgentConfig, rep
 				it.ID, strings.TrimPrefix(th.Title, storygit.SentBackPrefix), it.ID)
 		}
 		if sendback.IsRepeat(th) {
+			b.Repeat = true
 			b.What += "; it repeats an earlier send back over the same paths with only flai's commits on the main branch between, so flai asked the operator on the thread, which the move back to review does not resolve: the story stays in progress until the operator resolves it, so leave the thread to the operator and do what they answer there"
 		}
 		s := readyStory{ID: it.ID, Agent: agent, SentBack: b}
@@ -487,18 +485,18 @@ func (l *launcher) startAcceptSentBack(ctx context.Context, cfg AgentConfig, rep
 }
 
 // startReplySentBack starts the agent of each story flai serve sent back to
-// in-progress on the operator's reply on a thread on it or on one of its
-// tasks (sendBackOnReplies, S-1061), as startSentBack does a forge's: one
-// not blocked, with that thread still open (replySentBacks), told of the
-// thread, whose reply it is, and the state the story waited in, in its last
-// run's session where it has one, and in a new one, told to take the story
+// in-progress on the operator's reply on a thread on it or on one of its tasks
+// (sendBackOnReplies, S-1061), as startSentBack does a forge's: one not blocked
+// by hand (blockedByHand), with that thread still open (replySentBacks), told
+// of the thread, whose reply it is, and the state the story waited in, in its
+// last run's session where it has one, and in a new one, told to take the story
 // up, otherwise, a story flai serve never ran an agent for included, as
-// startRebaseStopped allows, since the operator, not the agent, sent it on
-// its way. It starts once per send back: only when the story's newest run
-// started before it and has ended. Like startSentBack, it spends no
-// automatic restart, and it leaves alone a run the operator stopped, a story
-// that nothing can start, and one whose agent runs elsewhere or the manifest
-// turns off (refuseHarness); noteReplySentBackOff logs the agent's being off.
+// startRebaseStopped allows, since the operator, not the agent, sent it on its
+// way. It starts once per send back: only when the story's newest run started
+// before it and has ended. Like startSentBack, it spends no automatic restart,
+// and it leaves alone a run the operator stopped, a story that nothing can
+// start, and one whose agent runs elsewhere or the manifest turns off
+// (refuseHarness); noteReplySentBackOff logs the agent's being off.
 func (l *launcher) startReplySentBack(ctx context.Context, cfg AgentConfig, repo *workitem.Repo, st AgentState) {
 	for _, b := range replySentBacks(repo, st) {
 		agent := cfg.storyAgent(repo, b.it) // the default under it, ADR-0251, and the built-in, ADR-0261
@@ -583,11 +581,11 @@ type replySentBack struct {
 	waited time.Time
 }
 
-// replySentBacks are the stories in a state of the active kind, not
-// blocked, whose newest transition is flai's send back on the operator's
-// reply on a thread (replySentBackOf) still open, and whose newest run, if
-// it has one, started before the send back and has ended, not stopped by
-// the operator; none when the stories cannot be read, which, as resume does
+// replySentBacks are the stories in a state of the active kind, not blocked by
+// hand (blockedByHand), whose newest transition is flai's send back on the
+// operator's reply on a thread (replySentBackOf) still open, and whose newest
+// run, if it has one, started before the send back and has ended, not stopped
+// by the operator; none when the stories cannot be read, which, as resume does
 // with what it cannot read, starts nothing.
 func replySentBacks(repo *workitem.Repo, st AgentState) []replySentBack {
 	items, err := repo.List(false)
@@ -596,7 +594,7 @@ func replySentBacks(repo *workitem.Repo, st AgentState) []replySentBack {
 	}
 	var out []replySentBack
 	for _, it := range items {
-		if it.Type != workitem.Story || !isActive(repo.Flow(), it.Status) || it.IsBlocked() {
+		if it.Type != workitem.Story || !isActive(repo.Flow(), it.Status) || blockedByHand(it) {
 			continue
 		}
 		b, ok := replySentBackOf(repo.Flow(), it)
@@ -753,19 +751,20 @@ func sentBackFor(repo *workitem.Repo, story string) (forge.SendBack, string, boo
 }
 
 // restartEnded starts again, as flai serve agent restart does, the agent of
-// each story in a state of the active kind (ADR-0108) and not blocked whose
-// newest run started and ended failed, neither asking nor stopped by the
-// operator: in a new session, told how the last one ended and that flai serve
-// started it on its own. It does so up to cfg.AutoRestarts times in a row; a run that ends at the limit gets
-// one thread to the operator instead (S-0294, ADR-0108). A story that nothing
-// can start, or whose agent runs elsewhere (ADR-0242), which flai serve agent
-// restart refuses, is left alone, with no thread at the limit. One
-// whose run ended on the harness's usage limit (afterLimit) is no such
-// failure: it is started again once its provider's budget state no longer
-// holds it, which the start's gate says, as the probe when the hold has just
-// passed, spending no restart, its count as it was (S-0534). Every start
-// here goes through that gate, so a story on a held provider waits where it
-// is, and is counted nothing.
+// each story in a state of the active kind (ADR-0108) and not blocked, but by
+// flai serve's own awaiting block (blockedByHand), whose newest run started and
+// ended failed, neither asking nor stopped by the operator: in a new session,
+// told how the last one ended and that flai serve started it on its own. It
+// does so up to cfg.AutoRestarts times in a row; a run that ends at the limit
+// gets one thread to the operator instead (S-0294, ADR-0108). A story that
+// nothing can start, or whose agent runs elsewhere (ADR-0242), which flai serve
+// agent restart refuses, is left alone, with no thread at the limit. One whose
+// run ended on the harness's usage limit (afterLimit) is no such failure: it is
+// started again once its provider's budget state no longer holds it, which the
+// start's gate says, as the probe when the hold has just passed, spending no
+// restart, its count as it was (S-0534). Every start here goes through that
+// gate, so a story on a held provider waits where it is, and is counted
+// nothing.
 func (l *launcher) restartEnded(ctx context.Context, cfg AgentConfig, repo *workitem.Repo) {
 	st := l.dir.AgentStates()[l.entry.Root]
 	for _, id := range slices.Sorted(maps.Keys(st.Stories)) {
@@ -775,7 +774,7 @@ func (l *launcher) restartEnded(ctx context.Context, cfg AgentConfig, repo *work
 			continue
 		}
 		it, err := repo.Get(id)
-		if err != nil || it.IsBlocked() {
+		if err != nil || blockedByHand(it) {
 			continue
 		}
 		// a story waiting before the lane is restarted only while its agent

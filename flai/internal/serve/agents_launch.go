@@ -21,6 +21,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/issues"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
+	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -381,12 +382,12 @@ func judgeIn(repo *workitem.Repo, err error, run *AgentRun, exit *int) {
 }
 
 // endRun judges run, a story's agent's run that has ended with exit
-// (judgeRun), records the end (ended), and then blocks its story when it
-// ended asking on a thread (blockAsked): after the end is recorded, so that
-// releaseAsked, which closes the interval of a story whose last run no
-// longer waits on its thread, never takes the run still live for one that
-// does. The other way round, a look that starts the agent again before the
-// block is written finds the block at its next look, and releases it. The
+// (judgeRun), records the end (ended), and then keeps its story's awaiting
+// block in step with the threads on it that await the operator
+// (markAwaitingEnded), so that a story whose agent ended asking reads as
+// awaiting the operator at once; a look keeps it so too, whether the agent
+// runs or not, and the next look puts right what a look between the two
+// changed. The
 // end is appended to the event log once, by the end that recorded the run
 // as ended first (S-0532): a run Stop recorded as stopped before its
 // process ended was told by Stop, and one judged again tells nothing more.
@@ -419,7 +420,7 @@ func (l *launcher) endRun(run *AgentRun, exit *int) {
 		appendAgentEnd(l.entry.Root, run, l.warn)
 	}
 	l.budgetEnd(run, lim, first)
-	l.blockAsked(run)
+	l.markAwaitingEnded(run)
 }
 
 // judgedAsked records run asked, and says so, when th, its question still
@@ -443,119 +444,150 @@ func judgedAsked(repo *workitem.Repo, run *AgentRun, th, since *threads.Thread) 
 	return true
 }
 
-// awaitingOperator is the reason of the blocked interval flai serve opens on
-// a story whose agent ended asking on thread (ADR-0205); awaitingReason
-// reads the thread back out of it.
-func awaitingOperator(thread string) string {
-	return "awaiting the operator on " + thread
-}
-
-var awaitingReason = regexp.MustCompile(`^awaiting the operator on (TH-\d{4,})$`)
-
-// askedOn is the thread that the open blocked interval of it names, when it
-// is one flai serve opened as its agent ended asking (blockAsked), or "": an
-// interval an agent or the operator wrote with flai block names no thread so.
-func askedOn(it *workitem.Item) string {
-	for _, b := range it.Blocked {
-		if m := awaitingReason.FindStringSubmatch(b.Reason); b.Until == "" && m != nil {
-			return m[1]
+// awaitingOn are, by story in canonical ID, the open threads on each story,
+// on one of its tasks, or on its narrative, as threads.StoryOf finds the
+// story, that await the operator, whoever opened them: as the reminders
+// read them (awaitsOperator, ADR-0205 § 2, ADR-0181), in thread ID order.
+func awaitingOn(repo *workitem.Repo) (map[string][]string, error) {
+	all, err := threads.List(repo)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]string{}
+	for _, th := range all {
+		if sendback.ResolvesAtReview(th) {
+			// A send back's thread of flai's asks the story's agent for a
+			// fix, which the move back to review settles (ADR-0410 § 2).
+			continue
+		}
+		if _, sum, ok := awaitsOperator(repo, th); ok && sum.Story != "" {
+			id := workitem.CanonicalID(sum.Story)
+			out[id] = append(out[id], th.ID)
 		}
 	}
-	return ""
+	return out, nil
 }
 
-// blockAsked blocks the story of run, which ended asking on a thread, with
-// the reason that names the thread, so that the board shows it waiting on
-// the operator and flai stats counts the wait as blocked time (ADR-0205,
-// I-0151). It leaves alone a run that ended any other way or asked on
-// conversations alone, a story not in progress, one blocked already, and a
-// question answered before the block, which resume starts again at once.
-// In progress is any state of the active kind.
-// A failure is warned of: the run is started again on its answer as before.
-func (l *launcher) blockAsked(run *AgentRun) {
-	if run.Outcome != OutcomeAsked || run.Thread == "" {
-		return
+// awaitedThread is the thread flai serve's awaiting block on it names, given
+// waiting, the threads on it that await the operator (awaitingOn): none
+// when it is not in progress, of any state of the active kind, or none
+// awaits the operator; the one its block names already while that one
+// still does; and the first of waiting otherwise.
+func awaitedThread(flow workflow.Workflow, it *workitem.Item, waiting []string) string {
+	if !isActive(flow, it.Status) || len(waiting) == 0 {
+		return ""
 	}
+	if on := it.AwaitingOperatorOn(); slices.Contains(waiting, on) {
+		return on
+	}
+	return waiting[0]
+}
+
+// markAwaiting keeps story's awaiting block (ADR-0205 § 5, ADR-0410 § 3)
+// in step with waiting, the threads on it that await the operator: it
+// blocks a story in progress with the reason that names the thread
+// (workitem.AwaitingOperatorReason), whether its agent runs, ended asking,
+// or ended any other way, so that the board shows it waiting on the
+// operator and flai stats counts the wait as blocked time (I-0151); it
+// closes the interval once no thread on it awaits the operator or the story
+// left the active kind; and when the thread it names no longer does and
+// another does, it closes the interval and opens one that names the other.
+// The story keeps its state. A block an agent or the operator wrote, any
+// other reason, is theirs: it is kept, and none is written beside it. It
+// reads the story again just before writing, as an agent may have changed
+// it, and reports whether it changed the story's block.
+func (l *launcher) markAwaiting(repo *workitem.Repo, story string, waiting []string) (bool, error) {
+	it, err := repo.Get(story)
+	if err != nil {
+		return false, err
+	}
+	if blockedByHand(it) {
+		return false, nil
+	}
+	on, want := it.AwaitingOperatorOn(), awaitedThread(repo.Flow(), it, waiting)
+	if want == on {
+		return false, nil
+	}
+	now := l.now()
+	if on != "" {
+		if err := workitem.UnblockItem(it, now); err != nil {
+			return false, err
+		}
+	}
+	if want != "" {
+		if err := workitem.BlockItem(it, workitem.AwaitingOperatorReason(want), now); err != nil {
+			return false, err
+		}
+	}
+	if err := repo.Save(it); err != nil {
+		return false, fmt.Errorf("write %s's awaiting block: %w", story, err)
+	}
+	switch {
+	case on == "":
+		l.log("story blocked awaiting the operator", "story", story, "thread", want)
+	case want == "":
+		l.log("story unblocked: no thread on it awaits the operator", "story", story, "thread", on, "status", it.Status)
+	default:
+		l.log("story blocked awaiting the operator on another thread", "story", story, "thread", want, "was", on)
+	}
+	return true, nil
+}
+
+// markAwaitingAll keeps the awaiting block of each story of items, the ones
+// the look read, in step with the threads on it that await the operator
+// (markAwaiting): each story in progress, and each other whose open block
+// is flai serve's awaiting block, which it closes. A story sent back to
+// ready or backlog with its question open is so released: a blocked story
+// in ready is never started. It reports whether it changed any; when the
+// threads cannot be read it changes nothing, and warns.
+func (l *launcher) markAwaitingAll(repo *workitem.Repo, items map[string]*workitem.Item) bool {
+	var stories []string
+	for id, it := range items {
+		if it.Type == workitem.Story && (isActive(repo.Flow(), it.Status) || it.AwaitingOperatorOn() != "") {
+			stories = append(stories, id)
+		}
+	}
+	if len(stories) == 0 {
+		return false
+	}
+	waiting, err := awaitingOn(repo)
+	if err != nil {
+		l.warn("awaiting blocks not kept: the threads could not be read", "err", err.Error())
+		return false
+	}
+	changed := false
+	for _, id := range slices.Sorted(slices.Values(stories)) {
+		ok, err := l.markAwaiting(repo, id, waiting[workitem.CanonicalID(id)])
+		if err != nil {
+			l.warn("story's awaiting block not kept", "story", id, "err", err.Error())
+			continue
+		}
+		changed = changed || ok
+	}
+	return changed
+}
+
+// markAwaitingEnded keeps the awaiting block of the story of run, which has
+// ended, in step with the threads on it that await the operator
+// (markAwaiting), so that a story whose agent ended asking reads as awaiting
+// the operator at once rather than at the next look. A failure is warned of:
+// the next look keeps the block.
+func (l *launcher) markAwaitingEnded(run *AgentRun) {
 	err := func() error {
 		repo, err := l.open(l.entry.Root)
 		if err != nil {
 			return err
 		}
-		if threadAnswered(repo, run) {
-			return nil
-		}
-		it, err := repo.Get(run.Story)
+		waiting, err := awaitingOn(repo)
 		if err != nil {
 			return err
 		}
-		if !isActive(repo.Flow(), it.Status) || it.IsBlocked() {
-			return nil
-		}
-		if err := workitem.BlockItem(it, awaitingOperator(run.Thread), l.now()); err != nil {
-			return err
-		}
-		if err := repo.Save(it); err != nil {
-			return err
-		}
-		l.log("story blocked on its agent's question", "story", run.Story, "thread", run.Thread)
-		return nil
+		_, err = l.markAwaiting(repo, run.Story, waiting[workitem.CanonicalID(run.Story)])
+		return err
 	}()
 	if err != nil {
-		l.warn("story not blocked on its agent's question", "story", run.Story, "thread", run.Thread, "err", err.Error())
+		l.warn("story's awaiting block not kept at its agent's end", "story", run.Story, "err", err.Error())
 	}
-}
-
-// unblockAsked closes the interval blockAsked opened on story for its
-// agent's question on thread, and reports whether it did: not when the
-// story's open interval is not that one. It reads the story again just
-// before writing, as an agent may have changed it.
-func (l *launcher) unblockAsked(repo *workitem.Repo, story, thread string) (bool, error) {
-	it, err := repo.Get(story)
-	if err != nil {
-		return false, err
-	}
-	if thread == "" || askedOn(it) != thread {
-		return false, nil
-	}
-	if err := workitem.UnblockItem(it, l.now()); err != nil {
-		return false, err
-	}
-	if err := repo.Save(it); err != nil {
-		return false, fmt.Errorf("close %s's blocked interval for %s: %w", story, thread, err)
-	}
-	return true, nil
-}
-
-// releaseAsked closes the interval blockAsked opened on each story, of
-// items, the ones the look read, whose agent no longer waits on the thread
-// it names: the story left the active kind, sent back to ready or backlog,
-// moved to review, or cancelled, or its last run is not the one that asked,
-// its agent having been started again otherwise than on the answer, by the
-// operator. A blocked story in ready is never started, so one sent back with
-// its question open would otherwise wait there for good. It reports whether
-// it closed any.
-func (l *launcher) releaseAsked(repo *workitem.Repo, items map[string]*workitem.Item) bool {
-	closed := false
-	for id, run := range l.dir.AgentStates()[l.entry.Root].Stories {
-		it := items[id]
-		if it == nil {
-			continue
-		}
-		thread := askedOn(it)
-		if thread == "" || (isActive(repo.Flow(), it.Status) && asked(run) && run.Thread == thread) {
-			continue
-		}
-		ok, err := l.unblockAsked(repo, id, thread)
-		if err != nil {
-			l.warn("story not unblocked from its agent's question", "story", id, "thread", thread, "err", err.Error())
-			continue
-		}
-		if ok {
-			closed = true
-			l.log("story unblocked: its agent no longer waits on its question", "story", id, "thread", thread, "status", it.Status)
-		}
-	}
-	return closed
 }
 
 // awaitingOther are story's open conversations that await the other story's
@@ -728,7 +760,7 @@ func (l *launcher) look(ctx context.Context, _ bool) {
 	if err != nil {
 		return
 	}
-	if l.releaseAsked(repo, items) {
+	if l.markAwaitingAll(repo, items) {
 		// a story it unblocked may be ready to start, or no longer held
 		if stories, holds, free, review, items, err = l.readyChecked(repo); err != nil {
 			return
