@@ -3,15 +3,36 @@ id: T-4557
 type: task
 nature: improvement
 title: The planner's start prompt names the thread a reply came on, whoever replied and whoever asked for the run
-status: backlog
+status: done
 parent: S-1063
 owner: alex
 created: 2026-12-28T19:46:19Z
-updated: 2026-12-28T19:46:54Z
-transitions: []
+updated: 2026-12-29T09:39:58Z
+transitions:
+  - to: ready
+    at: 2026-12-29T09:25:11Z
+    by: agent-S-1063
+  - to: in-progress
+    at: 2026-12-29T09:25:11Z
+    by: agent-S-1063
+  - to: done
+    at: 2026-12-29T09:39:58Z
+    by: agent-S-1063
 stream: S-1063
 tags: [cli, template]
 touches: [design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, flai/internal/roles/start.go, flai/internal/harness/harness_test.go, flai/internal/serve/plan_test.go, template/CHANGELOG.md]
+usage:
+  source: log
+  seconds: 887
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 59
+      output: 339
+      cache_read: 2309368
+      cache_write: 164192
+      cost: 1.0235
 ---
 # T-4557 The planner's start prompt names the thread a reply came on, whoever replied and whoever asked for the run
 

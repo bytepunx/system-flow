@@ -3,16 +3,37 @@ id: T-4521
 type: task
 nature: improvement
 title: The threads package names a thread's owner and finds a reply to that owner
-status: backlog
+status: done
 parent: S-1063
 owner: alex
 created: 2026-12-24T17:19:44Z
-updated: 2026-12-28T19:46:43Z
-transitions: []
+updated: 2026-12-29T09:56:50Z
+transitions:
+  - to: ready
+    at: 2026-12-29T09:40:11Z
+    by: agent-S-1063
+  - to: in-progress
+    at: 2026-12-29T09:40:12Z
+    by: agent-S-1063
+  - to: done
+    at: 2026-12-29T09:56:50Z
+    by: agent-S-1063
 stream: S-1063
 tags: [cli]
 touches: [flai/internal/threads/owner.go, flai/internal/threads/owner_test.go]
 after: [T-4556]
+usage:
+  source: log
+  seconds: 996
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 66
+      output: 299
+      cache_read: 3218115
+      cache_write: 235126
+      cost: 1.4288
 ---
 # T-4521 The threads package names a thread's owner and finds a reply to that owner
 

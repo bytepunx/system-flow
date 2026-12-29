@@ -106,7 +106,7 @@ usage:
           cache_write: 321597
           cost: 5.1195
     - kind: orchestrator
-      seconds: 1069
+      seconds: 1101
       estimated: true
       models:
         - model: claude-haiku-5-5
@@ -122,11 +122,11 @@ usage:
           cache_write: 254007
           cost: 0.7605
         - model: claude-opus-5-6
-          input: 126
-          output: 706
-          cache_read: 5650157
-          cache_write: 845220
-          cost: 7.6543
+          input: 134
+          output: 763
+          cache_read: 5870341
+          cache_write: 926739
+          cost: 8.015
         - model: claude-sonnet-5-6
           input: 50
           output: 310

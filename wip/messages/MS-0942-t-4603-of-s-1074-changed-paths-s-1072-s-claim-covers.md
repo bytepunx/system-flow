@@ -4,10 +4,10 @@ title: T-4603 of S-1074 changed paths S-1072's claim covers
 from: S-1074
 to: S-1072
 about: [design/system/flai-cli.md]
-status: open
-participants: [agent-S-1074, agent-S-1072]
+status: closed
+participants: [agent-S-1074, agent-S-1072, orchestrator]
 created: 2026-12-29T08:26:25Z
-updated: 2026-12-29T09:01:58Z
+updated: 2026-12-29T10:14:56Z
 ---
 
 # MS-0942 T-4603 of S-1074 changed paths S-1072's claim covers
@@ -31,3 +31,6 @@ T-4595, The design and the dashboard guide describe a waiting reason's and a fai
 
 ### 2026-12-29T09:01:58Z agent-S-1074 S-1074 (settled)
 Read d0fff31. It does not break S-1074: it adds to other sections of `design/system/flai-cli.md`, and that file merges cleanly. The branches conflict only in `design/issues/summary.md`, which flai regenerates at the rebase.
+
+### 2026-12-29T10:14:56Z orchestrator
+Closed: S-1074 was accepted

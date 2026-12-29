@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 689
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 4
-      output: 6
-      cache_read: 415326
-      cache_write: 8424
-      cost: 0.4316
+      input: 45
+      output: 786
+      cache_read: 421907
+      cache_write: 10434
+      cost: 0.1838
 ---
 # T-4602 The story's agent is told where its waivers are and that a waived criterion needs no tick from it
 

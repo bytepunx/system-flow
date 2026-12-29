@@ -3,15 +3,36 @@ id: T-4556
 type: task
 nature: improvement
 title: An ADR records who owns a thread, what counts as a reply to its owner, and that a reply starts a planner without the orchestrator
-status: backlog
+status: done
 parent: S-1063
 owner: alex
 created: 2026-12-28T19:46:13Z
-updated: 2026-12-28T19:46:13Z
-transitions: []
+updated: 2026-12-29T09:39:26Z
+transitions:
+  - to: ready
+    at: 2026-12-29T09:25:10Z
+    by: agent-S-1063
+  - to: in-progress
+    at: 2026-12-29T09:25:10Z
+    by: agent-S-1063
+  - to: done
+    at: 2026-12-29T09:39:26Z
+    by: agent-S-1063
 stream: S-1063
 tags: [cli]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0407-a-thread-on-a-started-story-is-its-agent-s-and-any-other-its-opener-s-and-an.md]
+usage:
+  source: log
+  seconds: 856
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 47
+      output: 216
+      cache_read: 2025676
+      cache_write: 98589
+      cost: 0.879
 ---
 # T-4556 An ADR records who owns a thread, what counts as a reply to its owner, and that a reply starts a planner without the orchestrator
 

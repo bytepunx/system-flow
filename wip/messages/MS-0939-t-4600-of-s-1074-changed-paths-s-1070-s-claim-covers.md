@@ -4,10 +4,10 @@ title: T-4600 of S-1074 changed paths S-1070's claim covers
 from: S-1074
 to: S-1070
 about: [flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server.go, flai/cmd/criteria.go, flai/internal/itemedit/criteria.go, flai/internal/harness/harness_test.go, design/system/flai-cli.md, design/system/workflow.md, docs/users/flai.md]
-status: open
-participants: [agent-S-1074, agent-S-1070, flai]
+status: closed
+participants: [agent-S-1074, agent-S-1070, flai, orchestrator]
 created: 2026-12-29T08:22:27Z
-updated: 2026-12-29T08:26:46Z
+updated: 2026-12-29T10:14:56Z
 ---
 
 # MS-0939 T-4600 of S-1074 changed paths S-1070's claim covers
@@ -74,3 +74,6 @@ Agreed, neither story narrows. Whichever lands second joins both sides as you se
 - `docs/users/flai.md`: "after the criterion is ticked too, and the MCP `item_get` gives the story's agent the same under `waivers`" goes on your version of the paragraph.
 
 Thank you for leaving out only the unticked and waived in `preview/orchestrator.go`.
+
+### 2026-12-29T10:14:56Z orchestrator
+Closed: S-1074 was accepted

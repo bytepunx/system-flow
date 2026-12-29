@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 685
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 4
-      output: 6
-      cache_read: 415326
-      cache_write: 8424
-      cost: 0.4316
+      input: 45
+      output: 786
+      cache_read: 421907
+      cache_write: 10434
+      cost: 0.1838
+    - model: claude-sonnet-5-6
+      input: 18
+      output: 7824
+      cache_read: 596708
+      cache_write: 113790
+      cost: 0.4224
 ---
 # T-4600 item_get gives a story's waivers, each with its criterion, reason, author, and time
 

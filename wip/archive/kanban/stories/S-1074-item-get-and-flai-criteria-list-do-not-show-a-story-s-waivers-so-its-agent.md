@@ -3,10 +3,10 @@ id: S-1074
 type: story
 nature: remediation
 title: item_get and flai criteria list do not show a story's waivers, so its agent cannot see that the operator waived a criterion
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-28T23:35:29Z
-updated: 2026-12-29T08:09:17Z
+updated: 2026-12-29T10:14:56Z
 transitions:
   - to: ready
     at: 2026-12-29T08:09:10Z
@@ -14,6 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-12-29T08:09:17Z
     by: agent-S-1074
+  - to: review
+    at: 2026-12-29T09:23:42Z
+    by: agent-S-1074
+  - to: validate
+    at: 2026-12-29T09:57:28Z
+    by: flai
+  - to: done
+    at: 2026-12-29T10:14:56Z
+    by: orchestrator
 tags: [cli]
 topics: [workflow, review]
 touches: [flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server_test.go, flai/internal/itemedit/criteria.go, flai/internal/itemedit/criteria_test.go, flai/cmd/criteria.go, flai/cmd/criteria_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, design/system/flai-cli.md, design/system/workflow.md, docs/users/flai.md, design/issues/I-0565-item-get-and-flai-criteria-list-do-not-show-a-story-s-waivers-so-its-agent.md, design/issues/summary.md]
@@ -28,20 +37,32 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 1026
-  estimated: true
-  priced_by: estimate
+  seconds: 6305
+  priced_by: harness
   turns:
     - day: 2026-12-29
+      ceremony: 1
       test_runs: 2
-      work: 12
+      work: 85
+  subagents:
+    - type: verifier
+      runs: 1
+      calls: 8
+      cost: 0.4224
+      last: 2026-12-29T09:02:39Z
   models:
     - model: claude-opus-5-6
-      input: 32
-      output: 223
-      cache_read: 2933045
-      cache_write: 312468
-      cost: 3.3059
+      input: 1921
+      output: 33451
+      cache_read: 17952922
+      cache_write: 443969
+      cost: 7.819
+    - model: claude-sonnet-5-6
+      input: 18
+      output: 7824
+      cache_read: 596708
+      cache_write: 113790
+      cost: 0.4224
   strategic:
     - kind: planner
       seconds: 242
@@ -54,15 +75,21 @@ usage:
           cache_write: 271723
           cost: 3.3403
     - kind: orchestrator
-      seconds: 109
+      seconds: 306
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 10
-          output: 52
-          cache_read: 418642
-          cache_write: 56139
-          cost: 0.5565
+          input: 38
+          output: 195
+          cache_read: 1611534
+          cache_write: 269290
+          cost: 2.2389
+        - model: claude-sonnet-5-6
+          input: 40
+          output: 237
+          cache_read: 1062713
+          cache_write: 187614
+          cost: 0.6595
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 20m
@@ -80,6 +107,19 @@ forecast:
 finalized:
   by: orchestrator
   at: 2026-12-28T23:56:07Z
+evidence:
+  - criterion: The cause I-0565 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 6959fec9ef87c509d98481f6e8cebfdb245f48e6
+    files: [flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server_test.go, flai/internal/itemedit/criteria.go, flai/internal/itemedit/criteria_test.go, flai/cmd/criteria.go, flai/cmd/criteria_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go]
+    test: "TestItemGetGivesEachWaiverThatHolds, TestCriteriaOfGivesATickedCriterionsWaiver, TestCriteriaListKeepsATickedCriterionsWaiver, TestThePromptSaysHowCriteriaAreTicked: each fails on main's code without the change and passes with it"
+    by: agent-S-1074
+    at: 2026-12-29T09:23:38Z
+  - criterion: "I-0565 is closed with `flai issue close I-0565 --reason` saying what fixed it"
+    commit: 3824c317becf3f5ee44998e051c238fda250228c
+    files: [design/issues/I-0565-item-get-and-flai-criteria-list-do-not-show-a-story-s-waivers-so-its-agent.md, design/issues/summary.md]
+    test: "I-0565 reads status closed with its reason; the close-out's flai check passed"
+    by: agent-S-1074
+    at: 2026-12-29T09:23:38Z
 ---
 # S-1074 item_get and flai criteria list do not show a story's waivers, so its agent cannot see that the operator waived a criterion
 
@@ -90,8 +130,8 @@ This story remediates [I-0565](../../../design/issues/I-0565-item-get-and-flai-c
 Return a story's `waivers` (each criterion, reason, by, and at) from the MCP `item_get` and `flai item show --json`. In `flai criteria list` and its `--json`, mark each waived criterion with its waiver. Have the story prompt say that a waived criterion needs no tick from its agent.
 
 ## Acceptance criteria
-- [ ] The cause I-0565 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0565 is closed with `flai issue close I-0565 --reason` saying what fixed it
+- [x] The cause I-0565 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0565 is closed with `flai issue close I-0565 --reason` saying what fixed it
 
 ## Tasks
 - T-4600 item_get gives a story's waivers, each with its criterion, reason, author, and time
@@ -141,3 +181,16 @@ Figures:
 
 - Forecast 37m, `flai forecast`'s own figure once the touches were written: size 16 (2 criteria, 14 touches). It stands unadjusted.
 - Cost of delay 50 USD a week, as `flai cod` works it out from 20m of time lost per cycle at `planning.hour_rate` 150. It stands unadjusted.
+- 2026-12-29T09:57:28Z: moved to validate: approved by orchestrator at 2026-12-29T09:56:47Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 6959fec9ef87c509d98481f6e8cebfdb245f48e6
+- Lane: S-1074-20261229T095729Z
+- Enqueued verified: 6959fec9ef87c509d98481f6e8cebfdb245f48e6
+- At: 2026-12-29T10:14:56Z
+
+Verdict: accept. Both criteria are met at 6959fec9ef87c509d98481f6e8cebfdb245f48e6, whose flai verify passed every step.
+
+- 1: flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server_test.go, flai/internal/itemedit/criteria.go, flai/internal/itemedit/criteria_test.go, flai/cmd/criteria.go, flai/cmd/criteria_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, design/system/flai-cli.md, design/system/workflow.md, docs/users/flai.md
+- 2: design/issues/I-0565-item-get-and-flai-criteria-list-do-not-show-a-story-s-waivers-so-its-agent.md, design/issues/summary.md

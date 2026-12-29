@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 735
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 25
-      output: 127
-      cache_read: 900761
-      cache_write: 167672
-      cost: 1.0898
+      input: 100
+      output: 5585
+      cache_read: 1037840
+      cache_write: 76702
+      cost: 0.7913
 ---
 # T-4591 The story's page draws a waiting reason's and a failed start's actions as buttons under their words
 

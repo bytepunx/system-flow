@@ -3,12 +3,18 @@ id: T-4524
 type: task
 nature: improvement
 title: "The orchestrator is started with the reason thread:TH-nnnn, and a project role by its trigger, on a reply to a thread it opened"
-status: backlog
+status: in-progress
 parent: S-1063
 owner: alex
 created: 2026-12-24T17:20:04Z
-updated: 2026-12-24T17:20:04Z
-transitions: []
+updated: 2026-12-29T09:57:10Z
+transitions:
+  - to: ready
+    at: 2026-12-29T09:57:10Z
+    by: agent-S-1063
+  - to: in-progress
+    at: 2026-12-29T09:57:10Z
+    by: agent-S-1063
 stream: S-1063
 tags: [cli]
 touches: [flai/internal/serve/orchestrate.go, flai/internal/serve/orchestrate_reasons.go, flai/internal/serve/orchestrate_reasons_test.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/role_events.go, flai/internal/serve/role_events_test.go]

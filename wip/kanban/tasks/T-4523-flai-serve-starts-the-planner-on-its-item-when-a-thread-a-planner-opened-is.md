@@ -3,12 +3,18 @@ id: T-4523
 type: task
 nature: improvement
 title: flai serve starts the planner on its item when a thread a planner opened is replied to
-status: backlog
+status: in-progress
 parent: S-1063
 owner: alex
 created: 2026-12-24T17:19:58Z
-updated: 2026-12-28T19:46:45Z
-transitions: []
+updated: 2026-12-29T09:57:09Z
+transitions:
+  - to: ready
+    at: 2026-12-29T09:57:09Z
+    by: agent-S-1063
+  - to: in-progress
+    at: 2026-12-29T09:57:09Z
+    by: agent-S-1063
 stream: S-1063
 tags: [cli]
 touches: [flai/internal/serve/plan.go, flai/internal/serve/plan_test.go, flai/internal/serve/planner_triggers_test.go, flai/internal/serve/replan.go]

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 852
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 22
-      output: 119
-      cache_read: 884762
-      cache_write: 281938
-      cost: 1.19
+      input: 109
+      output: 6099
+      cache_read: 1133290
+      cache_write: 83756
+      cost: 0.864
 ---
 # T-4594 agent.status serves the waiting reasons, and each action on them and on a failed run, with the host action it needs and whether that is on
 

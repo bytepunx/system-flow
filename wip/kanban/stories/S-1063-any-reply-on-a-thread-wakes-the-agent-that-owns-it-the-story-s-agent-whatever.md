@@ -3,18 +3,21 @@ id: S-1063
 type: story
 nature: improvement
 title: "Any reply on a thread wakes the agent that owns it: the story's agent whatever state its story is in, and the orchestrator, planner, or role that opened it"
-status: ready
+status: in-progress
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:21Z
-updated: 2026-12-29T09:03:06Z
+updated: 2026-12-29T09:39:26Z
 transitions:
   - to: ready
     at: 2026-12-29T08:09:10Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-29T09:23:49Z
+    by: agent-S-1063
 tags: [cli, conventions, template]
 topics: [threads, workflow, strategic-agents, orchestration]
-touches: [flai/internal/serve/agents_restart.go, flai/internal/serve/agents_activity.go, flai/internal/serve/orchestrate.go, flai/internal/serve/role_events.go, flai/internal/threads, design/system/flai-cli.md, design/system/strategic-agents.md, flai/internal/threads/owner.go, flai/internal/threads/owner_test.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/plan.go, flai/internal/serve/plan_test.go, flai/internal/serve/planner_triggers_test.go, flai/internal/serve/orchestrate_reasons.go, flai/internal/serve/orchestrate_reasons_test.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/role_events_test.go, flai/internal/inbox/threadevents.go, flai/internal/inbox/threadevents_test.go, design/issues/I-0515-flai-serve-restarts-a-story-s-agent-that-ended-waiting-on-a-thread-its-planner.md, design/issues/summary.md, flai/internal/serve/replan.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go, design/adrs/README.md, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, flai/internal/roles/start.go, template/CHANGELOG.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/system/workflow.md, design/system/agent-narrative.md, docs/users/flai.md]
+touches: [flai/internal/serve/agents_restart.go, flai/internal/serve/agents_activity.go, flai/internal/serve/orchestrate.go, flai/internal/serve/role_events.go, flai/internal/threads, design/system/flai-cli.md, design/system/strategic-agents.md, flai/internal/threads/owner.go, flai/internal/threads/owner_test.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/plan.go, flai/internal/serve/plan_test.go, flai/internal/serve/planner_triggers_test.go, flai/internal/serve/orchestrate_reasons.go, flai/internal/serve/orchestrate_reasons_test.go, flai/internal/serve/orchestrate_test.go, flai/internal/serve/role_events_test.go, flai/internal/inbox/threadevents.go, flai/internal/inbox/threadevents_test.go, design/issues/I-0515-flai-serve-restarts-a-story-s-agent-that-ended-waiting-on-a-thread-its-planner.md, design/issues/summary.md, flai/internal/serve/replan.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go, design/adrs/README.md, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, flai/internal/roles/start.go, template/CHANGELOG.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/system/workflow.md, design/system/agent-narrative.md, docs/users/flai.md, design/adrs/0407-a-thread-on-a-started-story-is-its-agent-s-and-any-other-its-opener-s-and-an.md]
 after: [S-1061]
 agent:
   harness: claude-code
@@ -22,9 +25,26 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1982
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-29
+      work: 24
+  subagents:
+    - type: general-purpose
+      runs: 3
+      calls: 73
+      cost: 2.216
+      last: 2026-12-29T09:40:41Z
+  models:
+    - model: claude-opus-5-5
+      input: 204
+      output: 1121
+      cache_read: 9858729
+      cache_write: 767360
+      cost: 4.3968
   strategic:
     - kind: planner
       seconds: 276

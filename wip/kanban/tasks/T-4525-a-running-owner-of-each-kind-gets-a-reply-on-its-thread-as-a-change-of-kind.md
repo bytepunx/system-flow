@@ -3,12 +3,18 @@ id: T-4525
 type: task
 nature: improvement
 title: A running owner of each kind gets a reply on its thread as a change of kind thread
-status: backlog
+status: in-progress
 parent: S-1063
 owner: alex
 created: 2026-12-24T17:20:08Z
-updated: 2026-12-28T19:46:46Z
-transitions: []
+updated: 2026-12-29T09:57:10Z
+transitions:
+  - to: ready
+    at: 2026-12-29T09:57:10Z
+    by: agent-S-1063
+  - to: in-progress
+    at: 2026-12-29T09:57:10Z
+    by: agent-S-1063
 stream: S-1063
 tags: [cli]
 touches: [flai/internal/inbox/threadevents.go, flai/internal/inbox/threadevents_test.go, flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go]

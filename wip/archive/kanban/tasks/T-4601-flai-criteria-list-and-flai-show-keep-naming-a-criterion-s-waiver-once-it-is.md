@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 687
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 4
-      output: 6
-      cache_read: 415326
-      cache_write: 8424
-      cost: 0.4316
+      input: 45
+      output: 786
+      cache_read: 421907
+      cache_write: 10434
+      cost: 0.1838
 ---
 # T-4601 flai criteria list and flai show keep naming a criterion's waiver once it is ticked
 

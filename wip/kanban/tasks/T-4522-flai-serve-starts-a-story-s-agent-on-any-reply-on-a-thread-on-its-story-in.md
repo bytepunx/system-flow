@@ -3,12 +3,18 @@ id: T-4522
 type: task
 nature: improvement
 title: flai serve starts a story's agent on any reply on a thread on its story in progress, not only on its own question
-status: backlog
+status: in-progress
 parent: S-1063
 owner: alex
 created: 2026-12-24T17:19:54Z
-updated: 2026-12-28T19:46:44Z
-transitions: []
+updated: 2026-12-29T09:57:09Z
+transitions:
+  - to: ready
+    at: 2026-12-29T09:57:08Z
+    by: agent-S-1063
+  - to: in-progress
+    at: 2026-12-29T09:57:09Z
+    by: agent-S-1063
 stream: S-1063
 tags: [cli]
 touches: [flai/internal/serve/agents_restart.go, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/agents_start.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go]

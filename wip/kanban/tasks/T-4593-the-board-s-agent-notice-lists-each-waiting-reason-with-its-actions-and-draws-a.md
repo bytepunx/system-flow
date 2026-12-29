@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 981
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 23
-      output: 146
-      cache_read: 901470
-      cache_write: 111549
-      cost: 1.0333
+      input: 94
+      output: 5296
+      cache_read: 984013
+      cache_write: 72724
+      cost: 0.7502
 ---
 # T-4593 The board's agent notice lists each waiting reason with its actions, and draws a failed start's under its words
 

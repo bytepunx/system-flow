@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 617.2309
-accrued_seconds: 103179
-tasks_completed: 456
-last_run: 2026-12-29T08:18:39Z
+accrued_cost: 618.6599
+accrued_seconds: 103655
+tasks_completed: 457
+last_run: 2026-12-29T09:11:12Z
 ---
 
 # Curator activity
@@ -3658,3 +3658,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0732
 - Seconds: 230
 - Cost: 1.0249 USD, estimated
+
+### 2026-12-29T09:11:12Z
+
+- Summary: I wrote no new entries, merged S-1057 and I-0574 into D-0806, absorbed nothing, and `flai digest compact` compacted D-0669; S-1057's other nine decisions were left out, as `design/system/flai-cli.md` already states its git pointer repair and the rest was task planning. The background search that has just finished was an earlier read-only lookup, and it changes nothing here.
+- Trigger: accepted S-1057
+- Items: D-0669, D-0806
+- Seconds: 476
+- Cost: 1.4290 USD, estimated

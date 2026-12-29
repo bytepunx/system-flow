@@ -2,7 +2,7 @@
 id: D-0806
 title: "S-1076 cannot pass validate while its file carries evidence and flai serve runs 1.136.1: run TH-1700's untick and tick: Recommended: yes, the first option"
 kind: answer
-sources: [TH-1702, TH-1700, TH-1701, TH-1698, TH-1704, I-0561, S-1076, S-1069]
+sources: [TH-1702, TH-1700, TH-1701, TH-1698, TH-1704, I-0561, I-0574, S-1076, S-1069, S-1057]
 topics: [workflow, flai, release]
 paths: [flai/internal/workitem/front-matter-fields.txt, design/system/work-hierarchy.md, design/system/workflow.md, design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md]
 date: 2026-12-29
@@ -34,8 +34,10 @@ The close-out then passed and S-1076 landed. This loses the evidence from the st
 
 The other way is to wait, with the evidence kept. The orchestrator recommended it for S-1057 on TH-1698: its agent does not move it to review until the host runs a flai that knows the field. The operator confirmed that at 2026-12-29T07:41:09Z. TH-1704 gave the same advice for S-1069. flai 1.136.9, the first release published after S-1076 landed, reads the field. The host was running it when S-1069 entered validate at 07:43:34Z, and S-1069 passed with its evidence in place and was accepted.
 
+S-1057 went the same way. Its agent moved it to review once it saw the host on 1.136.9, without waiting for the "upgraded" reply TH-1698 asked for, and the branch needed no change (`wip/archive/agents/S-1057.md`, Decisions). It entered validate at 08:45:05Z with its evidence in place and was accepted at 09:03:03Z. I-0574 records the cause and is still open: the lane checks a story with the host's flai, while its close-out runs the worktree's own.
+
 So an agent whose story is held this way changes nothing on its branch. The step is the operator's: upgrade the host when a published flai knows the field, or untick and tick when the story must land before one can be published.
 
 D-0804 holds the rule for the story that adds such a field.
 
-Sources: TH-1702, TH-1700, TH-1701, TH-1698, TH-1704, I-0561, S-1076, S-1069.
+Sources: TH-1702, TH-1700, TH-1701, TH-1698, TH-1704, I-0561, I-0574, S-1076, S-1069, S-1057.

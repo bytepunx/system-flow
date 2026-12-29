@@ -24,16 +24,16 @@ touches: [design/system/flai-cli.md, design/system/workflow.md, docs/users/flai.
 after: [T-4600, T-4601, T-4602]
 usage:
   source: log
-  seconds: 219
+  seconds: 227
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 2
-      output: 49
-      cache_read: 325929
-      cache_write: 2243
-      cost: 0.3343
+      input: 35
+      output: 609
+      cache_read: 326745
+      cache_write: 8080
+      cost: 0.1423
 ---
 # T-4603 The CLI design, the workflow, and the user guide say where a waiver is read, and I-0565 is closed
 

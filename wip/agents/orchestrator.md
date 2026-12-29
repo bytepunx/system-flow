@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2677.9819
-accrued_seconds: 1652387
-tasks_completed: 6452
-last_run: 2026-12-29T08:47:04Z
+accrued_cost: 2682.7843
+accrued_seconds: 1652943
+tasks_completed: 6462
+last_run: 2026-12-29T10:05:38Z
 ---
 
 # Orchestrator activity
@@ -45211,6 +45211,76 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 36
 - Cost: 0.3906 USD, estimated
+
+### 2026-12-29T09:04:17Z
+
+- Summary: Published flai 1.136.11 (tag flai/v1.136.11, from 1.136.10), bundling S-1057, under the threshold policy: 1 accepted story not yet released, at or over the count threshold of 1 (value 0 USD/week, S-1057 unvalued).
+- Items: S-1057
+- Seconds: 32
+- Cost: 0.3607 USD, estimated
+
+### 2026-12-29T09:05:22Z
+
+- Summary: Left S-1070 in review, not enqueued: its last flai verify passed at a20c478bff5e, but the head of story/S-1070 is 80bbd30fee83. Asked for its close-out; job S-1070-20261229T090423Z was already running, so a later run reads the verdict. TH-1705, flai's send-back thread, is still open on it and also keeps it out of the queue. Its value is 75 USD/week, forecast 1h45m.
+- Items: S-1070
+- Seconds: 65
+- Cost: 0.2651 USD, estimated
+
+### 2026-12-29T09:06:17Z
+
+- Summary: flai 1.136.11 is published and pushed (tag `flai/v1.136.11`), and it contains S-1057. S-1070 is still in review: I haven't approved it, because its checks haven't passed at the current head of its branch.
+- Items: none
+- Seconds: 55
+- Cost: 0.1590 USD, estimated
+
+### 2026-12-29T09:26:25Z
+
+- Summary: Left S-1074 in review, not enqueued: its last flai verify passed at 55a6dce6f0e3, but the head of story/S-1074 is 6959fec9ef87, which differs only under wip/ (verify_stale). Asked for its close-out; flai serve holds the request until it has restarted on flai 1.136.11, at most 45 minutes, and its verified event starts a later run, which has the verifier check the diff. Value 50 USD/week, forecast 37m.
+- Items: S-1074
+- Seconds: 125
+- Cost: 1.5939 USD, estimated
+
+### 2026-12-29T09:26:50Z
+
+- Summary: Verified S-1070 at 80bbd30fee83: the close-out passed at the branch head and the verifier found all 3 criteria met. Left it in review, not enqueued: flai's send-back thread TH-1705 is open (thread_open), and it resolves only once the story is in validate, so it and the approval wait on each other. Opened TH-1707 (operator only) recommending the operator resolve TH-1705 with no reply, then approve; it also names one stale line in docs/users/flai.md. Value 75 USD/week, forecast 1h45m.
+- Items: S-1070
+- Seconds: 25
+- Cost: 0.0000 USD
+
+### 2026-12-29T09:27:17Z
+
+- Summary: S-1070 and S-1074 are both still in review; I approved neither. S-1070 needs you, and S-1074 is waiting on a new close-out.
+- Items: none
+- Seconds: 27
+- Cost: 0.3513 USD, estimated
+
+### 2026-12-29T09:56:51Z
+
+- Summary: Enqueued S-1074 for landing, first in the queue, verified at 6959fec9ef87: its last flai verify passed at the branch's head and the verifier matched both criteria to changed files, all within its touches (cost of delay value 50 USD per week, forecast 37m)
+- Items: S-1074
+- Seconds: 72
+- Cost: 0.7480 USD, estimated
+
+### 2026-12-29T09:57:21Z
+
+- Summary: S-1074 is verified and waiting in the queue to land, so I'm ending this run.
+- Items: none
+- Seconds: 30
+- Cost: 0.1888 USD, estimated
+
+### 2026-12-29T10:05:02Z
+
+- Summary: Enqueued S-1072 for landing, second in the queue behind S-1074, which is in validate: its close-out passed at the branch head 11a6720f056b, the verifier matched both criteria to changed files, and the acceptance preview listed no blocker. Policy wsjf; the story's cost of delay value is 37.5 a week and its forecast 57m.
+- Items: S-1072
+- Seconds: 89
+- Cost: 0.9684 USD, estimated
+
+### 2026-12-29T10:05:38Z
+
+- Summary: S-1072 is approved and second in the merge queue, behind S-1074, which is in `validate` now. S-1072 has not landed yet: `flai serve` pulls it into `validate` once S-1074 leaves, checks it over main, and lands it.
+- Items: none
+- Seconds: 36
+- Cost: 0.1672 USD, estimated
 
 ## Refusals
 

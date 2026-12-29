@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 719
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 19
-      output: 125
-      cache_read: 661801
-      cache_write: 151907
-      cost: 0.83
+      input: 76
+      output: 4254
+      cache_read: 790408
+      cache_write: 58415
+      cost: 0.6026
+    - model: claude-sonnet-5-6
+      input: 16
+      output: 10789
+      cache_read: 475876
+      cache_write: 110884
+      cost: 0.4327
 ---
 # T-4590 The launcher keeps each reason a ready story waits with its stories and the actions its words name, beside the joined waiting text
 

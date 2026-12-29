@@ -24,16 +24,16 @@ touches: [design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/u
 after: [T-4593, T-4594]
 usage:
   source: log
-  seconds: 35
+  seconds: 37
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 6
-      output: 24
-      cache_read: 564582
-      cache_write: 26774
-      cost: 0.6031
+      input: 55
+      output: 3091
+      cache_read: 574417
+      cache_write: 42452
+      cost: 0.4379
 ---
 # T-4595 The design and the dashboard guide describe a waiting reason's and a failed start's buttons, and I-0563 is closed
 

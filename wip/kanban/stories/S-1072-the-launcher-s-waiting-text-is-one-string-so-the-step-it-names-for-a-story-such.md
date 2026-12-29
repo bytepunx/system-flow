@@ -3,11 +3,11 @@ id: S-1072
 type: story
 nature: remediation
 title: The launcher's waiting text is one string, so the step it names for a story, such as Retry, cannot be drawn as a button
-status: in-progress
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-28T23:35:27Z
-updated: 2026-12-29T08:22:16Z
+updated: 2026-12-29T10:02:54Z
 transitions:
   - to: ready
     at: 2026-12-29T08:09:10Z
@@ -15,9 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-29T08:09:21Z
     by: agent-S-1072
+  - to: review
+    at: 2026-12-29T10:02:54Z
+    by: system-flow
 tags: []
 topics: [dashboard, agents]
-touches: [flai/internal/serve/agents_state.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/agents_test.go, flai/internal/serve/container_test.go, flai/internal/serve/mcpwait_test.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/hostapi.go, flai/cmd/serve_actions.go, flai/cmd/serve_actions_test.go, flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/issues/I-0563-the-launcher-s-waiting-text-is-one-string-so-the-step-it-names-for-a-story-such.md, design/issues/summary.md]
+touches: [flai/internal/serve/agents_state.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/agents_test.go, flai/internal/serve/container_test.go, flai/internal/serve/mcpwait_test.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/hostapi.go, flai/cmd/serve_actions.go, flai/cmd/serve_actions_test.go, flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/issues/I-0563-the-launcher-s-waiting-text-is-one-string-so-the-step-it-names-for-a-story-such.md, design/issues/summary.md, flai/internal/serve/restart.go]
 after: [S-1056]
 agent:
   harness: claude-code
@@ -29,25 +32,35 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 3151
-  estimated: true
-  priced_by: estimate
+  seconds: 6819
+  priced_by: harness
   turns:
     - day: 2026-12-29
-      work: 27
+      work: 87
   subagents:
     - type: general-purpose
       runs: 5
       calls: 39
-      cost: 3.1827
+      cost: 2.3107
       last: 2026-12-29T08:47:02Z
+    - type: verifier
+      runs: 1
+      calls: 7
+      cost: 0.4327
+      last: 2026-12-29T09:37:24Z
   models:
     - model: claude-opus-5-6
-      input: 140
-      output: 764
-      cache_read: 6067600
-      cache_write: 1277128
-      cost: 7.4916
+      input: 2005
+      output: 112439
+      cache_read: 20893301
+      cache_write: 1544125
+      cost: 15.9291
+    - model: claude-sonnet-5-6
+      input: 16
+      output: 10789
+      cache_read: 475876
+      cache_write: 110884
+      cost: 0.4327
   strategic:
     - kind: planner
       seconds: 272
@@ -60,15 +73,21 @@ usage:
           cache_write: 386344
           cost: 4.6383
     - kind: orchestrator
-      seconds: 161
+      seconds: 250
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 36
-          output: 223
-          cache_read: 1323673
-          cache_write: 250452
-          cost: 1.8302
+          input: 50
+          output: 299
+          cache_read: 1858685
+          cache_write: 347224
+          cost: 2.5874
+        - model: claude-sonnet-5-6
+          input: 12
+          output: 77
+          cache_read: 293183
+          cache_write: 107248
+          cost: 0.2112
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 15m
@@ -86,6 +105,19 @@ forecast:
 finalized:
   by: orchestrator
   at: 2026-12-28T23:47:19Z
+evidence:
+  - criterion: The cause I-0563 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 11a6720f056b83d9165f651c6fde0ec5523e9888
+    files: [flai/internal/serve/agents_state.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/restart.go, flai/internal/hostapi/writes_outcome.go, flai/cmd/serve_actions.go, flaiover/src/lib/activity.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/HostAgentNotice.svelte]
+    test: "TestATriedStorysReasonCarriesItsRestart reproduces I-0563; TestAgentStatusServesTheActionsOfAWaitAndAFailedStart and StoryAgent.svelte.test.ts 'the steps flai names' show it served and drawn; the close-out passed at this commit"
+    by: agent-S-1072
+    at: 2026-12-29T10:02:46Z
+  - criterion: "I-0563 is closed with `flai issue close I-0563 --reason` saying what fixed it"
+    commit: 11a6720f056b83d9165f651c6fde0ec5523e9888
+    files: [design/issues/I-0563-the-launcher-s-waiting-text-is-one-string-so-the-step-it-names-for-a-story-such.md, design/issues/summary.md]
+    test: "flai issue close I-0563 with its reason: status closed, and flai check passed in the close-out"
+    by: agent-S-1072
+    at: 2026-12-29T10:02:46Z
 ---
 # S-1072 The launcher's waiting text is one string, so the step it names for a story, such as Retry, cannot be drawn as a button
 
@@ -96,8 +128,8 @@ This story remediates [I-0563](../../../design/issues/I-0563-the-launcher-s-wait
 Keep the launcher's waiting reasons per story, each with the actions it names, in `AgentState` (`flai/internal/serve/agents_state.go`), beside the joined `Waiting` string old readers use. Have `agents.status` serve them, and have the story page draw a story's reason through Refusal or Actions. Then `tried` (B46) carries `actions.RestartAgent(story)`. Do the same for a failed run's recorded error, so that `heldOrphan`'s carries it too.
 
 ## Acceptance criteria
-- [ ] The cause I-0563 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0563 is closed with `flai issue close I-0563 --reason` saying what fixed it
+- [x] The cause I-0563 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0563 is closed with `flai issue close I-0563 --reason` saying what fixed it
 
 ## Tasks
 - T-4590 The launcher keeps each reason a ready story waits with its stories and the actions its words name, beside the joined waiting text
