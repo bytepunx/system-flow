@@ -771,12 +771,14 @@ func TestAnAgentSentBackByHandIsToldWhoSentItBack(t *testing.T) {
 	}
 }
 
-// S-1061: an agent whose story flai sent back on the operator's reply on a
-// thread is told, in its last session and in a new one, who replied on which
-// thread in which state, to read the thread, to work what the reply asks, to
-// reply there with what it changed and the commit, and to move the story to
-// review again, and that flai serve does not resolve the thread, with no
-// words of another send back's.
+// S-1061, ADR-0410 §2: an agent whose story flai sent back on the
+// operator's reply on a thread is told, in its last session and in a new
+// one, who replied on which thread in which state, to read the thread, to
+// work what the reply asks, to reply there with what it changed and the
+// commit, to resolve the thread, a planner's left to the orchestrator or
+// the operator, and to move the story to review again, which refuses while
+// the thread is open, and that the orchestrator checks the finding at the
+// new head, with no words of another send back's.
 func TestAnAgentSentBackOnTheOperatorsReplyIsToldTheThread(t *testing.T) {
 	r := req(&manifest.Agent{Harness: ClaudeCode})
 	r.Session = "5f0c7d0e-1b2a-4c3d-8e9f-0a1b2c3d4e5f"
@@ -795,13 +797,16 @@ func TestAnAgentSentBackOnTheOperatorsReplyIsToldTheThread(t *testing.T) {
 			"Work what the reply asks in ",
 			"ask the operator alex what it means, ask on TH-0012 with the flai MCP tool thread_reply.",
 			"reply on TH-0012 with thread_reply, saying what you changed and the commit that holds it.",
-			"Then close out, and move S-0104 to review again. flai serve does not resolve TH-0012: the operator alex or the orchestrator resolves it",
+			"Then resolve TH-0012 with the flai MCP tool thread_resolve (flai thread resolve TH-0012 --reason \"<reason>\" on the host), with a reason naming the fix and the commit.",
+			"If a planner opened TH-0012, leave it to the orchestrator or the operator instead, and ask there when it holds the move.",
+			"Then close out, and move S-0104 to review again: the move refuses while TH-0012 is open.",
+			"Once S-0104 is back in review, the orchestrator checks the finding at its new head, and opens a new thread if it still stands.",
 		} {
 			if !strings.Contains(p, want) {
 				t.Errorf("resumed %v: the prompt lacks %q:\n%s", resumed, want, p)
 			}
 		}
-		for _, not := range []string{"pushes the fix", "merge queue", "accepted again", "to in-progress by hand", "flai serve resolves TH-0012"} {
+		for _, not := range []string{"pushes the fix", "merge queue", "accepted again", "to in-progress by hand", "flai serve resolves TH-0012", "flai serve does not resolve TH-0012", "leave TH-0012 to the operator"} {
 			if strings.Contains(p, not) {
 				t.Errorf("resumed %v: the prompt says %q of a story sent back on the operator's reply:\n%s", resumed, not, p)
 			}
@@ -810,6 +815,47 @@ func TestAnAgentSentBackOnTheOperatorsReplyIsToldTheThread(t *testing.T) {
 	r.SentBack = &SentBack{Thread: "TH-0012", RepliedIn: "review"}
 	if got := r.SentBack.Replier(); got != "the operator" {
 		t.Errorf("with no name, the replier is %q; want the operator", got)
+	}
+}
+
+// ADR-0410 §4: an agent whose story an acceptance or a state job sent back
+// in a repeat of an earlier send back is told, in its last session and in a
+// new one, to leave the thread to the operator and to move the story to
+// review once they have resolved it, and not that the move resolves it; one
+// sent back the first time is told that the move resolves it.
+func TestARepeatedSendBackLeavesTheThreadToTheOperator(t *testing.T) {
+	r := req(&manifest.Agent{Harness: ClaudeCode})
+	r.Session = "5f0c7d0e-1b2a-4c3d-8e9f-0a1b2c3d4e5f"
+	for _, b := range []SentBack{
+		{Thread: "TH-0012", What: "the rebase stopped", Acceptance: true, Repeat: true},
+		{Thread: "TH-0012", What: "the rebase stopped", Acceptance: true, State: "validate", Repeat: true},
+	} {
+		for _, resumed := range []bool{true, false} {
+			b.Resumed = resumed
+			r.SentBack = &b
+			st, err := (claudeCode{}).Start(r, Host{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			p := st.Argv[2]
+			want := "the move of S-0104 back to review does not resolve TH-0012, which awaits the operator: that move refuses while TH-0012 is open, so leave TH-0012 to the operator and make the move once they have resolved it"
+			if !strings.Contains(p, want) {
+				t.Errorf("state %q, resumed %v: the prompt lacks %q:\n%s", b.State, resumed, want, p)
+			}
+			for _, not := range []string{"back to review resolves TH-0012", "accepted again", "the state's job runs again"} {
+				if strings.Contains(p, not) {
+					t.Errorf("state %q, resumed %v: the prompt says %q of a repeated send back:\n%s", b.State, resumed, not, p)
+				}
+			}
+		}
+	}
+	r.SentBack = &SentBack{Thread: "TH-0012", What: "the rebase stopped", Acceptance: true}
+	st, err := (claudeCode{}).Start(r, Host{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := st.Argv[2]; !strings.Contains(p, "the move of S-0104 back to review resolves TH-0012, and it is accepted again") || strings.Contains(p, "leave TH-0012 to the operator") {
+		t.Errorf("a first send back's prompt does not say the move resolves its thread:\n%s", p)
 	}
 }
 

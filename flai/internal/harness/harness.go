@@ -318,7 +318,7 @@ type SentBack struct {
 	// Thread, any open thread on the story or one of its tasks (S-1061), and
 	// Reply is the operator's name the reply is by, empty when it is not
 	// known. The thread holds what to do, and What, Queue, Acceptance,
-	// Kluster, ByHand, State, and Stays are unused then.
+	// Kluster, ByHand, State, Repeat, and Stays are unused then.
 	RepliedIn string
 	Reply     string
 	// Replied is set when flai did not send the story back at all but started
@@ -332,6 +332,10 @@ type SentBack struct {
 	// it, sent the story back (ADR-0312 §4), with Acceptance set; the job
 	// runs again once the story is back there.
 	State string
+	// Repeat is set, with Acceptance, when the send back repeats an earlier
+	// one (sendback.IsRepeat, S-0922): its thread awaits the operator, and the
+	// move back to review does not resolve it (ADR-0410 §4).
+	Repeat bool
 	// Stays is the state the story stays in, waiting before the validating
 	// lane, when flai did not send it back at all but started its agent on
 	// Thread, a thread of the story's own, because flai serve's rebase of its
@@ -360,7 +364,8 @@ func (b *SentBack) from() string {
 
 // then is what follows the agent's fix of a story sent back on thread: for a
 // state job's or an acceptance's send back, the move back to review resolves
-// the thread (ADR-0410 §2); the push of its pull request, from the merge queue its batching again, from an
+// the thread (ADR-0410 §2), save for a Repeat's, which the operator resolves
+// before that move (ADR-0410 §4); the push of its pull request, from the merge queue its batching again, from an
 // acceptance its acceptance again, by hand its thread's resolution, or from
 // its kluster namespace the deploy the agent may ask for before review
 // (ADR-0292 §1, §3), and the review's deploy again in place of one that has
@@ -371,6 +376,9 @@ func (b *SentBack) then(story string) string {
 	}
 	if b.Kluster {
 		return fmt.Sprintf("before that move, you may ask flai serve to deploy %[1]s at its committed head with the flai MCP tool kluster_deploy (flai kluster deploy %[1]s --job on the host), which runs its checks once the deploy passes while the checks host action is on, and hold wait_for_events for %[1]s's kluster event, again each time it returns; a deploy and its checks that pass at the head resolve %[2]s. Back in review, at a new commit or the same one, flai serve deploys %[1]s again in place only when its deploy, and its checks while the checks host action is on, have not passed at its head, and resolves %[2]s once they pass. When the cause is outside the story, such as the cluster's services, say so on %[2]s rather than change the branch for it", story, b.Thread)
+	}
+	if b.Repeat {
+		return fmt.Sprintf("the move of %[1]s back to review does not resolve %[2]s, which awaits the operator: that move refuses while %[2]s is open, so leave %[2]s to the operator and make the move once they have resolved it", story, b.Thread)
 	}
 	if b.State != "" {
 		return fmt.Sprintf("the move of %[1]s back to review resolves %[2]s, and the state's job runs again once %[1]s is in %[3]s again", story, b.Thread, b.State)
@@ -404,10 +412,11 @@ func (b *SentBack) Replier() string {
 // replied is what the agent of a story sent back on the operator's reply
 // (RepliedIn) does, in where: what the reply asks, asking the operator on
 // the thread when it needs to, its own reply there with what it changed and
-// the commit, and the move to review again; the thread is left to the
-// operator or the orchestrator to resolve (S-1061).
+// the commit, its resolve of the thread, and the move to review again, which
+// refuses while the thread is open; the orchestrator checks its finding at
+// the new head once the story is back in review (ADR-0410 §2).
 func (b *SentBack) replied(story, where string) string {
-	return fmt.Sprintf("Work what the reply asks in %[1]s, and if you need to ask %[2]s what it means, ask on %[3]s with the flai MCP tool thread_reply. Once it is done, reply on %[3]s with thread_reply, saying what you changed and the commit that holds it. Then close out, and move %[4]s to review again. flai serve does not resolve %[3]s: %[2]s or the orchestrator resolves it once the change answers the reply.", where, b.Replier(), b.Thread, story)
+	return fmt.Sprintf("Work what the reply asks in %[1]s, and if you need to ask %[2]s what it means, ask on %[3]s with the flai MCP tool thread_reply. Once it is done, reply on %[3]s with thread_reply, saying what you changed and the commit that holds it. Then resolve %[3]s with the flai MCP tool thread_resolve (flai thread resolve %[3]s --reason \"<reason>\" on the host), with a reason naming the fix and the commit. If a planner opened %[3]s, leave it to the orchestrator or the operator instead, and ask there when it holds the move. Then close out, and move %[4]s to review again: the move refuses while %[3]s is open. Once %[4]s is back in review, the orchestrator checks the finding at its new head, and opens a new thread if it still stands.", where, b.Replier(), b.Thread, story)
 }
 
 // repliedBy is who wrote the reply the agent was started on (Replied): Reply,

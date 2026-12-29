@@ -3,6 +3,7 @@
 ## Unreleased
 
 - S-1067 `design/conventions/work-management.md`, `design/conventions/strategic-agents.md`, and the planner's role file: no criterion is written that only review, the lane, or the acceptance can meet, such as "the operator accepts", "passes in validate", or "lands on main", since every story passes those gates anyway. `strategic-agents.md`: the orchestrator's only thread on a story in review is a finding, which the operator's reply sends back to the story's agent.
+- S-1067 `design/conventions/work-management.md` and `strategic-agents.md`: the story's agent resolves the orchestrator's finding before the move back to review, once it has replied there with the fix and the commit. The orchestrator checks the finding at the new head and opens a new thread if it still stands.
 
 ## 1.1.101 - 2026-12-29
 
