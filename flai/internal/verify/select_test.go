@@ -1071,7 +1071,7 @@ func TestRepositoryManifestChecksTheDashboardDesignsRoutesWhenEitherChanges(t *t
 // TestPrimeComesInPartsOnThisRepository) took minutes under -race in every
 // close-out that touched their packages and test the repository, not the
 // change. The integration tier runs scripts/integration.sh, without -short,
-// so they all still run in the merge queue's batch. go-test skips the paid
+// so they all still run in the validating lane. go-test skips the paid
 // gateway tests, as integration.sh does, and names its timeout. It runs the
 // changed packages' importers too (S-0547, I-0221). Not gated
 // under -short, so that make test catches a manifest that changes either.
@@ -1127,7 +1127,8 @@ var (
 // runs the Go tests runs go test through scripts/no-git-identity.sh, which
 // gives git none of the host's identity: the go-test tier in
 // system-flow.yaml, which calls go test itself, and each go test of
-// integration.sh, which the integration and race tiers and flai-test.sh run,
+// integration.sh, which the integration-changed, integration, and race tiers
+// and flai-test.sh run,
 // and of test.sh, which make test runs. Not gated under -short, so that make
 // test catches a tier or a script that runs go test with the host's identity
 // again.
@@ -1142,8 +1143,13 @@ func TestTheHostsGoTestsRunWithNoGitIdentity(t *testing.T) {
 	}
 	var goTest []string
 	for _, tier := range tiers {
-		if tier.Name == "go-test" {
+		switch tier.Name {
+		case "go-test":
 			goTest = tier.Command
+		case "integration-changed", "integration", "race":
+			if tier.Command[0] != "../scripts/integration.sh" {
+				t.Errorf("the %s tier runs %q, want go test through ../scripts/integration.sh, whose runs all drop the host's identity", tier.Name, tier.Command)
+			}
 		}
 	}
 	if len(goTest) == 0 || goTest[0] != "../scripts/no-git-identity.sh" || !slices.Contains(goTest, "test") {
@@ -1171,16 +1177,16 @@ func TestTheHostsGoTestsRunWithNoGitIdentity(t *testing.T) {
 	}
 }
 
-// I-0270: a story that changes only template/ runs this repository's
-// integration and smoke tiers in its close-out, as the when its workflow
-// file's move to review gives them says (ADR-0359, S-0927) and
-// code-quality.md and tooling.md say, and the merge queue's batch, which picks
-// tiers by paths alone, runs them too. Their when named template/**, but
-// SelectStoryLeavingQueue applies when only to the tiers paths already chose,
-// and neither tier's paths selected template/, so S-0558's template-only
-// close-out ran neither. Not gated under -short, so that make test catches a
-// manifest that opens the gap again.
-func TestRepositoryManifestRunsIntegrationAndSmokeForATemplateOnlyChange(t *testing.T) {
+// S-1078: which Go and smoke tiers this repository's manifest and workflow
+// file run for a story. Its close-out, in progress and in review, runs the
+// scoped integration-changed tier, which covers go-test, for the changed Go
+// packages and their importers, a package whose embedded file changed
+// included, and neither integration nor smoke. The validating lane's runs
+// name both, each whole, for a story that changes flai/ or template/ (I-0270)
+// or a script they run. A story that changes only documents runs none of them
+// in either. Not gated under -short, so that make test catches a manifest or
+// a board that changes it.
+func TestRepositoryRunsIntegrationAndSmokeWholeInTheLaneAlone(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
 	if _, err := os.Stat(filepath.Join(root, "system-flow.yaml")); err != nil {
 		t.Skip("monorepo not present")
@@ -1189,37 +1195,103 @@ func TestRepositoryManifestRunsIntegrationAndSmokeForATemplateOnlyChange(t *test
 	if err != nil {
 		t.Fatal(err)
 	}
-	const changed = "template/root/design/conventions/code-quality.md"
-	if _, err := os.Stat(filepath.Join(root, changed)); err != nil {
-		t.Fatalf("%s: %v; name another file under template/", changed, err)
-	}
-	fsys := os.DirFS(root)
-	paths := []string{changed}
-	batch := map[string]bool{}
-	for _, s := range SelectStory(fsys, tiers, paths) {
-		batch[s.Tier.Name] = true
-	}
 	w, err := workflow.Load(root, "design")
 	if err != nil {
 		t.Fatal(err)
 	}
-	// as the close-out of a story in progress judges its tiers
-	tiers = WithWhen(tiers, w.WhenFrom(workflow.TypeStory, "in-progress"))
-	run, queued := SelectStoryLeavingQueue(fsys, tiers, paths, paths, nil)
-	ranFor := map[string]string{}
-	for _, s := range run {
-		ranFor[s.Tier.Name] = s.RanFor
+	lane, ok := w.Lane(workflow.TypeStory)
+	if !ok {
+		t.Fatal("this repository's workflow file has no validating lane")
 	}
-	for _, name := range []string{"integration", "smoke"} {
-		if !batch[name] {
-			t.Errorf("%s: the batch's selection leaves out %s", changed, name)
+	runs := w.StateRuns(lane.State)
+	if runs == nil || runs.Suites == nil {
+		t.Fatalf("the lane %s runs no suites", lane.State)
+	}
+	watched := []string{"go-test", "integration-changed", "integration", "smoke"}
+	const whole = "../scripts/integration.sh -json"
+	for _, tc := range []struct {
+		changed string
+		// pkgs are among the packages the close-out's scoped tier runs, none
+		// when it does not run
+		pkgs []string
+		lane []string
+	}{
+		{"flai/internal/verify/select.go", []string{"./internal/verify", "./cmd"}, []string{whole, "scripts/smoke.sh"}},
+		{"flai/internal/workflow/baseline/board.md", []string{"./internal/workflow", "./cmd"}, []string{whole, "scripts/smoke.sh"}},
+		{"template/root/design/conventions/code-quality.md", nil, []string{whole, "scripts/smoke.sh"}},
+		{"scripts/integration.sh", nil, []string{whole, "scripts/smoke.sh"}},
+		{"docs/users/flai.md", nil, nil},
+	} {
+		if _, err := os.Stat(filepath.Join(root, tc.changed)); err != nil {
+			t.Fatalf("%s: %v; name another file there", tc.changed, err)
 		}
-		if want := "its when template/** matches " + changed; ranFor[name] != want {
-			t.Errorf("%s: the close-out runs %s for %q, want %q", changed, name, ranFor[name], want)
+		paths := []string{tc.changed}
+		for _, state := range []string{"in-progress", lane.Approve} {
+			var got []string
+			for _, s := range SelectStorySuites(os.DirFS(root), tiers, paths, NeededSuites(*w, state)) {
+				switch {
+				case !slices.Contains(watched, s.Tier.Name):
+				case s.Tier.Name == "go-test" && s.CoveredBy == "integration-changed":
+				case s.Tier.Name == "integration-changed" && len(tc.pkgs) > 0:
+					got = s.Argv
+				default:
+					t.Errorf("%s: the close-out in %s runs %s, %q", tc.changed, state, s.Tier.Name, s.Argv)
+				}
+			}
+			if len(tc.pkgs) == 0 {
+				continue
+			}
+			flags := []string{"../scripts/integration.sh", "--packages", "-json"}
+			if len(got) <= len(flags) || !slices.Equal(got[:len(flags)], flags) || slices.Contains(got, "./...") {
+				t.Errorf("%s: the close-out in %s runs integration-changed as %q, want %q and the packages", tc.changed, state, got, flags)
+			}
+			for _, pkg := range tc.pkgs {
+				if !slices.Contains(got, pkg) {
+					t.Errorf("%s: the close-out in %s runs integration-changed on %q, want %s among them", tc.changed, state, got, pkg)
+				}
+			}
+		}
+		var inLane []string
+		for _, s := range SelectStorySuites(os.DirFS(root), tiers, paths, runs.Suites.Names) {
+			inLane = append(inLane, strings.Join(s.Argv, " "))
+		}
+		if !slices.Equal(inLane, tc.lane) {
+			t.Errorf("%s: the lane runs %q, want %q", tc.changed, inLane, tc.lane)
 		}
 	}
-	for _, s := range queued {
-		t.Errorf("%s: the close-out leaves %s to the queue", changed, s.Tier.Name)
+}
+
+// S-1078: flai test on this repository's Go paths runs the scoped tier only
+// when its suite is named, for those packages, and --all runs the whole
+// integration tier in its place.
+func TestRepositoryRunsAPackagesRealGitTestsWhenTheScopedSuiteIsNamed(t *testing.T) {
+	root := filepath.Join("..", "..", "..")
+	if _, err := os.Stat(filepath.Join(root, "system-flow.yaml")); err != nil {
+		t.Skip("monorepo not present")
+	}
+	tiers, err := CheckoutTiers(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	paths := []string{"flai/internal/taskdone"}
+	fsys := os.DirFS(root)
+	files, err := Resolve(fsys, paths)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := SelectSuite(fsys, tiers, files, false, "integration-changed")
+	if len(got) != 1 || strings.Join(got[0].Argv[:3], " ") != "../scripts/integration.sh --packages -json" || !slices.Contains(got[0].Argv, "./internal/taskdone") {
+		t.Errorf("the suite integration-changed on %s runs %+v, want its packages through integration.sh --packages", paths, got)
+	}
+	for _, s := range Select(fsys, tiers, files, false) {
+		if s.Tier.Name == "integration-changed" {
+			t.Errorf("flai test %s runs integration-changed with no suite named", paths)
+		}
+	}
+	for _, s := range Select(fsys, tiers, nil, true) {
+		if s.Tier.Name == "integration-changed" && s.CoveredBy != "integration" {
+			t.Errorf("--all runs integration-changed beside the whole suite, covered by %q", s.CoveredBy)
+		}
 	}
 }
 

@@ -1,6 +1,6 @@
 ---
 title: Board
-updated: 2026-12-21
+updated: 2026-12-29
 status: active
 states:
   - {name: backlog, kind: queue, initial: true, order: true}
@@ -16,8 +16,8 @@ transitions:
   - from: in-progress
     to: review
     rules: [has-task, no-open-question, clean-worktree, criteria-ticked, kluster-verified]
-    verify: {suites: all, severity: warn, when: {integration: ["flai/**", "template/**"], smoke: ["flai/**", "template/**"]}}
-  - {from: review, to: validate, types: [story], by: [flai, operator], rules: [children-closed, criteria-ticked]}
+    verify: {suites: [static, behavior, integration-changed], severity: warn}
+  - {from: review, to: validate, types: [story], by: [flai, operator], rules: [children-closed, criteria-ticked], verify: {suites: [static, behavior, integration-changed], severity: warn}}
   - {from: review, to: validate, types: [epic], rules: [criteria-ticked]}
   - {from: validate, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked, kluster-verified], verify: {suites: all, when: {integration: ["flai/**", "template/**"], smoke: ["flai/**", "template/**"]}}}
   - {from: review, to: done, types: [task], rules: [children-closed]}
@@ -40,7 +40,7 @@ timers:
 
 # Board
 
-This is this repository's board: its states, the transitions between them, the rules each move passes, and the timers flai measures over every item's history, as ADR-0301 states it. It is the template's board, which is the baseline workflow flai carries in its binary with the validating lane after `review` (ADR-0394), with one addition of this repository's own, `when` on two `verify`s, described below. A project with no `design/workflows/board.md` of its own runs the baseline, which has no lane.
+This is this repository's board: its states, the transitions between them, the rules each move passes, and the timers flai measures over every item's history, as ADR-0301 states it. It is the template's board, which is the baseline workflow flai carries in its binary with the validating lane after `review` (ADR-0394), with two additions of this repository's own: the suites the moves before the lane name, and `when` on the acceptance's `verify`. Both are described below. A project with no `design/workflows/board.md` of its own runs the baseline, which has no lane.
 
 `validate` is the validating lane. Its alias `validating` is the name it had before, so an item whose history says `validating` still reads as having been in it (ADR-0301 §6). It is a state of the waiting kind with a WIP limit. A story's or an epic's acceptance leaves from it alone. A story waits in `review` for its approval and its turn. flai serve or the operator moves an approved story into the lane, and no agent does. On entry flai serve rebases the story over main, runs the `integration` and `smoke` suites and the cluster's deploy and checks, and lands the story when they pass. An epic follows its last story into the lane. Its move there has no `children-closed` rule, since that story is still open then; its acceptance keeps the rule (ADR-0397 §5). A story in the lane goes back to `in-progress` with a reason, or back to `review` when its landing was refused for a reason of its own. A task never enters the lane: it goes from `review` to `done`.
 
@@ -48,7 +48,18 @@ The lane's limit lives in `wip/kanban/board.md`, as every limit does. A lane who
 
 `verify` on a transition names the test suites a move by it needs its last `flai verify` to have passed, `all` for every suite, and `warn` lets the move go with a warning; `runs` on a state names what flai runs when a story enters it, suites and the cluster's deploy and checks; `verify_at` names the suites the merge queue's batch, the publish, and CI run (ADR-0312 §8). A move by a transition with `verify` needs those suites passed at the story's head, and the close-out runs the suites the moves out of the story's state need. A state's `runs` starts flai serve's state job when a story enters the state, which runs its suites and the cluster's steps and sends the story back when one fails.
 
-`when` in the `verify` of the move to review and of the acceptance is this repository's own (ADR-0359). A move needs the `integration` and `smoke` suites only for a story that touches or changes `flai/` or `template/`. It took the place of `queue` and `when` on the two tiers in `system-flow.yaml`. `runs` takes no `when`: the lane's job names both suites, and runs only the tiers the story's paths select, so a story that changes neither `flai/` nor `template/` runs none of them there.
+In this repository the whole `integration` and `smoke` suites run in the lane alone (ADR-0409). What each step runs, for a story whose paths select it:
+
+| Step | Suites |
+|------|--------|
+| The close-out, in progress or in review | `static`, `behavior`, and `integration-changed`: the Go tests, those that need real git included, of the changed packages and the packages that import them, on one core |
+| The lane, `validate` | `integration`, the whole Go suite on four cores, and `smoke` |
+
+The move to review names the first three, so a close-out neither runs `integration` or `smoke` nor is asked for them. The story's move from `review` into the lane names the same three. A close-out runs the suites of the moves out of the state the story is in, so without that `verify` one asked for in review, such as Rebase and resolve, would run every suite. Both give `warn`, as the move to review did before.
+
+The acceptance keeps `suites: all`. flai serve judges whether a story in review may enter the lane by the suites the acceptance lists, and a story there has not run `integration` or `smoke` yet, so listing them would keep every story out. Under `all`, the lane's own landing needs its job passed at the story's head, and an acceptance by hand from the lane is refused as `verify_suites` until the lane's suites passed there.
+
+`when` in the acceptance's `verify` is ADR-0359's: while the merge queue can batch, the acceptance needs `integration` and `smoke` only for a story that touches or changes `flai/` or `template/`. With the lane the merge queue builds no batch, so `when` leaves nothing out today. `runs` takes no `when`: the lane's job names both suites, and runs only the tiers the story's paths select, so a story that changes neither `flai/` nor `template/`, nor a script the two run, runs none of them there.
 
 The move to review refuses a story with an acceptance criterion neither ticked nor waived by the operator, as `criteria-ticked` at its default says (ADR-0379). `{rule: criteria-ticked, severity: warn}` warns instead.
 

@@ -6,6 +6,7 @@ date: 2026-12-29
 supersedes: []
 superseded_by: []
 refines: [ADR-0232, ADR-0312, ADR-0359]
+topics: [cli, flai, workflow, manifest, testing]
 ---
 
 # ADR-0409 This repository runs its whole integration and smoke suites in the validating lane alone, on four cores, and its close-out runs the Go tests of what a story changes through a scoped all_only tier, filled from the changed paths

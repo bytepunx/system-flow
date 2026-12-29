@@ -157,6 +157,15 @@ tests:
     all_only: true
     covers: [flaiover-lint, vitest, flaiover-flai, design-routes, svelte-check]
     parallel: true
+  - name: integration-changed
+    command: ["../scripts/integration.sh", "--packages", "-json", "{importers}"]
+    dir: flai
+    paths: ["flai/**"]
+    format: go-test-json
+    suite: integration-changed
+    all_only: true
+    covers: [go-test]
+    parallel: true
   - name: integration
     command: ["../scripts/integration.sh", "-json"]
     dir: flai
@@ -164,7 +173,7 @@ tests:
     format: go-test-json
     suite: integration
     all_only: true
-    covers: [go-test, settings-index]
+    covers: [go-test, settings-index, integration-changed]
     parallel: true
   - name: smoke
     command: [scripts/smoke.sh]
