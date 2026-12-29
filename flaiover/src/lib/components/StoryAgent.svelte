@@ -214,7 +214,11 @@
 
 {#snippet steps(actions: Action[])}
 	{#if writable && actions.length}
-		<div class="mt-1 text-xs"><Actions {actions} onEnded={onActionEnded} /></div>
+		<!-- keyed by the story and its run, as the page keeps this pane from one story to the next: a
+		     button's outcome is not another story's, nor a newer run's -->
+		{#key `${story} ${activity?.run.started}`}
+			<div class="mt-1 text-xs"><Actions {actions} onEnded={onActionEnded} /></div>
+		{/key}
 	{/if}
 {/snippet}
 

@@ -2062,11 +2062,20 @@ func TestAStoryWhoseAgentDroppedOrFailedIsRestarted(t *testing.T) {
 		waitFor(t, "it ends in ready", func() bool { return !lab.run(id).live() })
 		busy := lab.ready("Busy")
 		lab.move(busy, workitem.InProgress)
+		// the step a failed start named is not offered again once it is taken (S-1072)
+		lab.l.dir.updateAgent(lab.root, func(s *AgentState) {
+			r := *s.Stories[id]
+			r.Actions = []actions.Action{actions.RestartAgent(id)}
+			s.put(&r)
+		})
 		first := lab.run(id)
 
 		run, err := restart(lab, id)
 		if err != nil {
 			t.Fatal(err)
+		}
+		if len(first.Actions) != 1 || run.Actions != nil || lab.run(id).Actions != nil {
+			t.Errorf("queued with the failed start's actions %+v, was %+v", lab.run(id).Actions, first.Actions)
 		}
 		if run.Queued == "" || run.Started != first.Started || run.PID != first.PID {
 			t.Errorf("queued, not started: %+v, was %+v", run, first)

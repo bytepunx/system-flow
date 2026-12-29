@@ -283,6 +283,7 @@ func queue(o Options, e Entry, run *AgentRun) *AgentRun {
 	}
 	queued := *run
 	queued.Queued = now().UTC().Format(time.RFC3339)
+	queued.Actions = nil // the operator took the failed start's step: this restart is it (S-1072)
 	o.Dir.updateAgent(e.Root, func(s *AgentState) { s.put(&queued) })
 	if o.Host.Record != nil {
 		o.Host.Record(hostapi.Entry{At: queued.Queued, Action: hostapi.ActionAgent, Method: "serve.agent", Project: e.Key, Root: e.Root, By: "flai serve",

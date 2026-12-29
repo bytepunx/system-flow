@@ -932,6 +932,26 @@ describe('StoryAgent (S-0104)', () => {
 			expect(asked()).toBe(before);
 		});
 
+		it("does not show a button's outcome on the next story's page", async () => {
+			const waits = [wait([clear]), { ...wait([clear], 'S-0105 is held'), stories: ['S-0105'] }];
+			api.mockImplementation(async (path: string) =>
+				path === '/api/actions'
+					? { ok: false, status: 409, json: async () => ({ error: 'no hold on claude-code me' }) }
+					: answer(body(undefined, waits))
+			);
+			const props = $state({ story: 'S-0104', flow: baselineFlow, ...ready });
+			c = mount(StoryAgent, { target: document.body, props });
+			await settle();
+			q('action-button')!.click();
+			await settle();
+			expect(q('action-failed')).not.toBeNull();
+			props.story = 'S-0105';
+			await settle();
+			expect(text()).toContain('S-0105 is held');
+			expect(buttons()).toEqual(['Clear the hold']);
+			expect(q('action-failed')).toBeNull();
+		});
+
 		it('leaves the start of its agent to Start agent for a story with no agent', async () => {
 			await showSteps(undefined, [wait([startMCP, startAgent])]);
 			expect(buttons()).toEqual(['Start the MCP server']);
