@@ -164,6 +164,55 @@ func TestPrimeComesInPartsOnThisRepository(t *testing.T) {
 	}
 }
 
+// S-1065 criterion 5: the rule that tests cover a behaviour's failure paths
+// as well as its success path reaches the three agents that act on it, in
+// the packs prime gives them on this repository: the story's agent, from
+// code-quality.md and work-management.md; the verifier, from code-quality.md;
+// and the planner, from strategic-agents.md § As the planner. Each pack is
+// built whole, as prime builds it before it cuts it into parts.
+func TestTheFailurePathRuleReachesItsAgentsOnThisRepository(t *testing.T) {
+	t.Parallel()
+	f := thisRepository(t)
+	const story = "S-1065"
+	for _, c := range []struct {
+		name  string
+		pack  func() (*ctxpack.Pack, error)
+		rules map[string]string // convention file: the rule's words
+	}{
+		{"story", func() (*ctxpack.Pack, error) { return ctxpack.ForStory(f.repo, story, "") }, map[string]string{
+			"code-quality.md":    "gets tests for its failure paths as well as its success path",
+			"work-management.md": "check that its tests cover the behavior's failure paths",
+		}},
+		{"verify", func() (*ctxpack.Pack, error) { return ctxpack.ForRole(f.repo, story, "verify", "") }, map[string]string{
+			"code-quality.md": "gets tests for its failure paths as well as its success path",
+		}},
+		{"plan", func() (*ctxpack.Pack, error) { return ctxpack.ForStrategic(f.repo, "plan", "", story, "") }, map[string]string{
+			"strategic-agents.md": "name the failure cases its tests cover beside the success case",
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			p, err := c.pack()
+			if err != nil {
+				t.Fatal(err)
+			}
+			for file, words := range c.rules {
+				text := ""
+				for _, cv := range p.Conventions {
+					if cv.Name == file {
+						text += cv.Text
+					}
+				}
+				if text == "" {
+					t.Errorf("%s pack: holds no %s", c.name, file)
+				} else if !strings.Contains(strings.Join(strings.Fields(text), " "), words) {
+					t.Errorf("%s pack: %s does not say %q", c.name, file, words)
+				}
+			}
+		})
+	}
+}
+
 // thisRepository is a session with the prime tool on this monorepo, or
 // skips the test without it. Under -short, as the close-out's go-test tier
 // runs, it skips too: TestPrimeOnThisRepository and

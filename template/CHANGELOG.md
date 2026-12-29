@@ -17,6 +17,7 @@
 
 - S-1076 Three flai tests commit or rebase with no git identity of their own, so each flai release since 1.136.2 fails in CI and is never published (patch).
 - S-1076 `design/conventions/code-quality.md`: a test that runs git sets its own `user.name` and `user.email` in the repository it makes, and the test tiers run without the host's git identity, so that a test relying on it fails before review and not in CI.
+- S-1065 `design/conventions/code-quality.md`: each behaviour a story adds or changes gets tests for its failure paths as well as its success path, with the failure paths listed and S-1032 as the worked example. `work-management.md`: the story's agent checks a criterion's failure-path tests before it ticks it. `strategic-agents.md` and the planner's role file: the planner names in each behaviour-changing task's Done when the failure cases its tests cover, and the orchestrator's review reports a missing failure-path test against the criterion it bears on.
 
 ## 1.1.95 - 2026-12-29
 
