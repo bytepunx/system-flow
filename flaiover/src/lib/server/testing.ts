@@ -17,15 +17,18 @@ export const haveFlai = existsSync(flaiBin);
 // caller's is one that real runs share: the main checkout's, or the operator's. So each test file,
 // which loads this module once, has a configuration of its own, removed when its tests end (I-0539).
 // It is set for the whole process, so that a test that names another and puts this one back works,
-// and one that starts flai by itself has it too.
-const callersConfig = process.env.FLAI_CONFIG;
-const configDir = mkdtempSync(join(tmpdir(), 'flaiover-flai-'));
-process.env.FLAI_CONFIG = join(configDir, 'config.json');
-afterAll(() => {
-	if (callersConfig === undefined) delete process.env.FLAI_CONFIG;
-	else process.env.FLAI_CONFIG = callersConfig;
-	rmSync(configDir, { recursive: true, force: true });
-});
+// and one that starts flai by itself has it too. Without the built flai the tests that run it are
+// skipped, and vitest runs no afterAll for a file it skips whole, so nothing is made.
+if (haveFlai) {
+	const callersConfig = process.env.FLAI_CONFIG;
+	const configDir = mkdtempSync(join(tmpdir(), 'flaiover-flai-'));
+	process.env.FLAI_CONFIG = join(configDir, 'config.json');
+	afterAll(() => {
+		if (callersConfig === undefined) delete process.env.FLAI_CONFIG;
+		else process.env.FLAI_CONFIG = callersConfig;
+		rmSync(configDir, { recursive: true, force: true });
+	});
+}
 
 export function flaiAsk(root: string): Ask {
 	return <T>(method: string, params: Record<string, unknown> = {}) =>

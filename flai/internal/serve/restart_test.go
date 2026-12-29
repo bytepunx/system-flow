@@ -40,18 +40,25 @@ const agentsWriterEnv = "FLAI_SERVE_TEST_AGENTS_WRITER"
 // exit: its value is the writer's number.
 const requestsWriterEnv = "FLAI_SERVE_TEST_REQUESTS_WRITER"
 
+// wholeWriterEnv tells this test binary, run as a child by
+// TestWriteOfManyProcessesLeavesAWholeFile, to be a process of its own that
+// replaces one file of the serve folder over and over, and exit: its value is
+// the writer's number.
+const wholeWriterEnv = "FLAI_SERVE_TEST_WHOLE_WRITER"
+
 // writerDir is the child writer's serve folder.
 const writerDir = "FLAI_SERVE_TEST_WRITER_DIR"
 
 // agentsWrites and requestsWrites are how many runs and requests each writer
-// records.
+// records, and wholeWrites how many times each replaces the file.
 const (
 	agentsWrites   = 25
 	requestsWrites = 25
+	wholeWrites    = 25
 )
 
 func TestMain(m *testing.M) {
-	for env, write := range map[string]func(Dir, int) error{agentsWriterEnv: writeAgents, requestsWriterEnv: writeRequests} {
+	for env, write := range map[string]func(Dir, int) error{agentsWriterEnv: writeAgents, requestsWriterEnv: writeRequests, wholeWriterEnv: writeWhole} {
 		writer := os.Getenv(env)
 		if writer == "" {
 			continue
@@ -111,8 +118,8 @@ func writeAgents(d Dir, writer int) error {
 
 // writeRequests records requestsWrites requests of writer's own in d, each
 // with a read and a write of all the records. The details differ in length,
-// so that two writes through one temporary file leave bytes of the longer
-// after the shorter's JSON.
+// so that two writes at once through one temporary file would leave bytes of
+// the longer after the shorter's JSON.
 func writeRequests(d Dir, writer int) error {
 	for i := range requestsWrites {
 		if err := d.Requests(func(all map[string]hostapi.Request) {
@@ -142,6 +149,39 @@ func TestAgentsStateKeepsEveryWriteOfManyProcesses(t *testing.T) {
 			}
 		}
 	}
+}
+
+// wholeFile is the file writeWhole replaces in d.
+func wholeFile(d Dir) string { return filepath.Join(string(d), "whole.json") }
+
+// writeWhole replaces wholeFile wholeWrites times with no turn taken, each
+// time with a text of another length, and reads it back each time: the file
+// is one writer's text, whichever wrote last.
+func writeWhole(d Dir, writer int) error {
+	for i := range wholeWrites {
+		if err := d.write(wholeFile(d), strings.Repeat(strconv.Itoa(writer), 1000*writer+i)); err != nil {
+			return fmt.Errorf("write %d: %w", i, err)
+		}
+		data, err := os.ReadFile(wholeFile(d))
+		if err != nil {
+			return err
+		}
+		var got string
+		if err := json.Unmarshal(data, &got); err != nil {
+			return fmt.Errorf("after write %d the file does not parse: %w", i, err)
+		}
+		if got == "" || strings.Trim(got, got[:1]) != "" {
+			return fmt.Errorf("after write %d the file mixes the texts of two writers", i)
+		}
+	}
+	return nil
+}
+
+// S-1079: a file of the serve folder that several processes replace at once,
+// with no lock between them, is one's text or another's, never a mix, and no
+// write fails because another's took its temporary file (I-0539).
+func TestWriteOfManyProcessesLeavesAWholeFile(t *testing.T) {
+	runWriters(t, Dir(t.TempDir()), wholeWriterEnv, 4, writeWhole)
 }
 
 // S-1079: each flai hostapi and flai serve record the writes they run in one
