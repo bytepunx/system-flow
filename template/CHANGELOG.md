@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-1076 `design/conventions/code-quality.md`: a test that runs git sets its own `user.name` and `user.email` in the repository it makes, and the test tiers run without the host's git identity, so that a test relying on it fails before review and not in CI.
+
 ## 1.1.95 - 2026-12-29
 
 - S-1061 The operator's reply on a thread on a story in review sends the story back to in-progress and starts its agent on the thread (patch).

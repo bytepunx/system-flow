@@ -1,6 +1,6 @@
 ---
 title: Contributors guide
-updated: 2026-12-17
+updated: 2026-12-29
 status: draft
 ---
 
@@ -63,6 +63,26 @@ scripts/flai.sh serve enable merge-queue
 Without it, every close-out that changes `flai/` runs both tiers, about twelve minutes a round, which is longer than an agent's ten-minute tool call. `flai verify` then prints, before its outcome, the tiers it ran and the condition that is off (S-0466).
 
 Run `make install-tools` once, from any tree: it installs the pinned golangci-lint v2, GoReleaser, ShellCheck, and markdownlint-cli2 into the main checkout's `bin/`, so every story worktree lints with them. `make flai-test` names the golangci-lint it runs and stops if it is not v2. `scripts/lint-md.sh` runs the installed markdownlint-cli2 when it is the version the script pins, and starts it through `npx` otherwise, about 0.7 to 0.9 s slower a run; its first line says which it ran.
+
+### Git identity in tests
+
+The `go-test`, `integration`, and `race` tiers, `make test`, and `make flai-test` run `go test` with none of your git configuration or identity, as a CI runner has none ([workflow](../../design/system/workflow.md#what-a-close-outs-go-tests-run-s-0722)). `scripts/no-git-identity.sh` does it, and you can run a command of your own through it:
+
+```sh
+scripts/no-git-identity.sh go test ./internal/serve/ -run TestALanding
+```
+
+A test that commits or rebases in a repository with no identity of its own fails there, though it passes under your own `~/.gitconfig`. Git says `Author identity unknown` or `Committer identity unknown`, then `fatal: no email was given and auto-detection is disabled`. The code under test may give it in its own words instead, such as `committed false`, or a landing sync that git stopped with no path in conflict.
+
+Give the test's repository its own identity, right after `git init`:
+
+```go
+runGit(t, root, "init", "-q", "-b", "main")
+runGit(t, root, "config", "user.name", "t")
+runGit(t, root, "config", "user.email", "t@example.com")
+```
+
+`landSyncLab` in `flai/internal/serve/landsync_test.go` does this. An identity given only to the test's own git, with `-c` or in its environment, does not reach the git that flai runs. In a test that does not call `t.Parallel`, `gittest.Identity` from `flai/internal/gittest` does the same for the whole test, with `t.Setenv`, which a parallel test cannot use.
 
 ### Race detector
 
