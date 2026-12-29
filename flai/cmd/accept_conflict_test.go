@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -1036,32 +1037,53 @@ func TestALaneLandingLeavesItsConflictToTheAgentAndReturnsTheStoryToReview(t *te
 // ADR-0401 §5: while neither the merger can run nor the story's agent can be
 // started, flai accept --lane whose rebase stops on a conflict aborts it and
 // sends the story back to in-progress with the send back's thread, as before
-// S-1029.
+// S-1029. The thread's entry says why the agent cannot be started and
+// carries the operator's step that lets it, when there is one, before Rebase
+// and resolve (I-0564).
 func TestALaneLandingSendsBackAConflictNeitherCanTake(t *testing.T) {
 	t.Parallel()
-	root, wt, head, mainBefore := laneConflictLanding(t)
-	a := &app{configPath: configOf(t), cwd: root, clock: func() time.Time { return landedAt },
-		mergerCan: func(string) (bool, string) { return false, "the rebase-merge host action is off" },
-		agentCan: func(string, string) error {
-			return errors.New("the agent host action is off for this project")
-		}}
-	_, errOut, code := runWithApp(t, a, "accept", "S-0001", "--by", "alex", "--lane", laneJob)
-	if code == 0 || !strings.Contains(errOut, "S-0001 was sent back to in-progress") || !strings.Contains(errOut, "flai aborted the rebase") {
-		t.Fatalf("the send back: %d %s", code, errOut)
+	restart := actions.RestartAgent("S-0001")
+	for _, tc := range []struct {
+		name  string
+		why   string
+		steps []actions.Action
+	}{
+		{"the agent host action off", "the agent host action is off for this project: turning it on is the operator's, with **Turn on agent**", []actions.Action{actions.TurnOn("agent")}},
+		{"its agent stopped", "the operator stopped S-0001's agent: the operator's **" + restart.Label + "** starts a new one", []actions.Action{restart}},
+		{"no flai serve", "flai serve is not running on this host, and it starts the story's agent: flai serve start, or flai host start", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			root, wt, head, mainBefore := laneConflictLanding(t)
+			a := &app{configPath: configOf(t), cwd: root, clock: func() time.Time { return landedAt },
+				mergerCan: func(string) (bool, string) { return false, "the rebase-merge host action is off" },
+				agentCan:  func(string, string) error { return withActions(errors.New(tc.why), tc.steps...) }}
+			_, errOut, code := runWithApp(t, a, "accept", "S-0001", "--by", "alex", "--lane", laneJob)
+			if code == 0 || !strings.Contains(errOut, "S-0001 was sent back to in-progress") || !strings.Contains(errOut, "flai aborted the rebase") {
+				t.Fatalf("the send back: %d %s", code, errOut)
+			}
+			if storygit.RebaseInProgress(execx.System{}, wt) || gitIn(t, wt, "rev-parse", "HEAD") != head {
+				t.Error("the rebase was not aborted back to the branch's head")
+			}
+			story, err := openProject(t, root).Get("S-0001")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if story.Status != workitem.InProgress {
+				t.Errorf("S-0001 is %s, want it sent back to in-progress", story.Status)
+			}
+			all, err := threads.For(openProject(t, root), "S-0001")
+			if err != nil || len(all) != 1 || !strings.HasPrefix(all[0].Title, storygit.SentBackPrefix) {
+				t.Fatalf("threads: %+v, %v; want the send back's alone", all, err)
+			}
+			e := all[0].Entries()[0]
+			if says := "flai serve cannot start S-0001's agent on this thread: " + tc.why + "."; !strings.Contains(e.Text, says) {
+				t.Errorf("the entry lacks %q:\n%s", says, e.Text)
+			}
+			if want := slices.Concat(tc.steps, []actions.Action{actions.RebaseAndResolve("S-0001")}); !reflect.DeepEqual(e.Actions, want) {
+				t.Errorf("the entry carries %+v, want %+v", e.Actions, want)
+			}
+			sentBackMergingNothing(t, root, mainBefore, "S-0001")
+		})
 	}
-	if storygit.RebaseInProgress(execx.System{}, wt) || gitIn(t, wt, "rev-parse", "HEAD") != head {
-		t.Error("the rebase was not aborted back to the branch's head")
-	}
-	story, err := openProject(t, root).Get("S-0001")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if story.Status != workitem.InProgress {
-		t.Errorf("S-0001 is %s, want it sent back to in-progress", story.Status)
-	}
-	all, err := threads.For(openProject(t, root), "S-0001")
-	if err != nil || len(all) != 1 || !strings.HasPrefix(all[0].Title, storygit.SentBackPrefix) {
-		t.Errorf("threads: %+v, %v; want the send back's alone", all, err)
-	}
-	sentBackMergingNothing(t, root, mainBefore, "S-0001")
 }

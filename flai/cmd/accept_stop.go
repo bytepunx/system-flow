@@ -28,7 +28,9 @@ import (
 // SentBack is false and Returned that state, which flai serve's landing
 // reads as the story returned with its approval (laneLeftByAccept). Only
 // when neither can take the stop, or the agent's thread cannot be opened,
-// is the story sent back as sendBackUnsettled sends it; a rebase found in
+// is the story sent back as sendBackUnsettled sends it, its thread saying
+// why the agent cannot be started, with the operator's step that lets it
+// (serve.AgentRefusedText); a rebase found in
 // progress, a stop with no path in conflict, a story not in the lane, and
 // any other err are answered as sendBackUnsettled answers them.
 func (a *app) returnLaneStop(repo *workitem.Repo, it *workitem.Item, by string, err error, met *storygit.Conflict) error {
@@ -52,7 +54,7 @@ func (a *app) returnLaneStop(repo *workitem.Repo, it *workitem.Item, by string, 
 	} else {
 		if why := a.storyAgentCanRun(repo, it.ID); why != nil {
 			a.logger().Info("landing's rebase stop sent back: neither the merger nor the story's agent can take it", "component", "accept", "item", it.ID, "why", why.Error())
-			return a.sendBackStop(repo, it, by, err, stop, nil, met)
+			return a.sendBackStop(repo, it, by, err, stop, nil, met, why)
 		}
 		who := fmt.Sprintf("landing of %s from the validating lane %s, flai accept --lane as %s,", it.ID, lane.State, orDefault(by, "its approver"))
 		text := serve.RebaseStoppedText(it.ID, worktree, stop.Conflicts, who, branch, stop.Base, a.headOf(repo.MainRoot), lane.Approve, "")
@@ -61,7 +63,7 @@ func (a *app) returnLaneStop(repo *workitem.Repo, it *workitem.Item, by string, 
 			// nothing would start the agent on the stop: the send back
 			// aborts the rebase as the fallback
 			a.logger().Warn("landing's rebase stop's thread for the story's agent not opened; the acceptance sends the story back", "component", "accept", "item", it.ID, "err", terr.Error())
-			return a.sendBackStop(repo, it, by, err, stop, nil, met)
+			return a.sendBackStop(repo, it, by, err, stop, nil, met, nil)
 		}
 		has = fmt.Sprintf("which the merger cannot take, so %s's agent settles them on %s, %s", it.ID, th.ID, th.Title)
 	}
@@ -130,12 +132,14 @@ func (a *app) sendBackUnsettled(repo *workitem.Repo, it *workitem.Item, by strin
 	if !stop.Found {
 		merge = a.handAcceptStop(repo, it.ID, by, stop)
 	}
-	return a.sendBackStop(repo, it, by, err, stop, merge, met)
+	return a.sendBackStop(repo, it, by, err, stop, merge, met, nil)
 }
 
 // sendBackStop is sendBackUnsettled once the acceptance's stop, stop, of err
-// was handed to the merger, merge, or not, nil.
-func (a *app) sendBackStop(repo *workitem.Repo, it *workitem.Item, by string, err error, stop *syncStopped, merge *upgrade.RebaseMerge, met *storygit.Conflict) error {
+// was handed to the merger, merge, or not, nil. agentRefused is why flai
+// serve cannot start the story's agent on the stop (storyAgentCanRun), which
+// the send back's thread says, nil when it was not asked or can.
+func (a *app) sendBackStop(repo *workitem.Repo, it *workitem.Item, by string, err error, stop *syncStopped, merge *upgrade.RebaseMerge, met *storygit.Conflict, agentRefused error) error {
 	branch, who, back := storyBranch(it.ID), acceptanceBy(it.ID, by), sendback.Target(repo.Flow(), it)
 	stopped := fmt.Sprintf("the rebase of %s onto %s stopped", branch, stop.Base)
 	if stop.Found {
@@ -165,7 +169,7 @@ func (a *app) sendBackStop(repo *workitem.Repo, it *workitem.Item, by string, er
 	if _, merr := repo.Transition(it, back, storygit.SentBackAuthor, reason, a.now()); merr != nil {
 		return fmt.Errorf("%s, and %s could not move %s back to %s: %w; the operator moves it with flai move %s %s --reason %q", stopped, who, it.ID, back, merr, it.ID, back, reason)
 	}
-	th, terr := a.openSentBack(repo, it.ID, branch, who, stop, merge)
+	th, terr := a.openSentBack(repo, it.ID, branch, who, stop, merge, agentRefused)
 	if terr != nil {
 		writes.Commit(a.logger(), it.Path)
 		return fmt.Errorf("%s was sent back to %s: %s, and %s; but its thread could not be opened: %w; tell its agent with flai thread new --on %s", it.ID, back, stopped, did, terr, it.ID)

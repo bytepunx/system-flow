@@ -26,6 +26,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/preview"
 	"github.com/bytepunx/system-flow/flai/internal/release"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
+	"github.com/bytepunx/system-flow/flai/internal/serve"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/upgrade"
@@ -1008,13 +1009,16 @@ func acceptanceBy(story, by string) string {
 // openSentBack opens the thread that tells story's agent of the send back of
 // its branch by who over stop (ADR-0248), or adds the same words to the one
 // still open from an earlier send back. The entry carries the operator's
-// Rebase and resolve of story beside its words (ADR-0402).
-func (a *app) openSentBack(repo *workitem.Repo, story, branch, who string, stop *syncStopped, merge *upgrade.RebaseMerge) (*threads.Thread, error) {
+// Rebase and resolve of story beside its words (ADR-0402), after the step
+// that lets flai serve start the story's agent when agentRefused, why it
+// cannot, has one, which the words then say too (serve.AgentRefusedText).
+func (a *app) openSentBack(repo *workitem.Repo, story, branch, who string, stop *syncStopped, merge *upgrade.RebaseMerge, agentRefused error) (*threads.Thread, error) {
 	text := sentBackText(story, branch, who, stop)
 	if merge != nil {
 		text = sentBackMergerText(story, branch, who, stop, merge)
 	}
-	return sendback.Thread(repo, story, storygit.SentBackTitle(branch, stop.Base, stop.Conflicts), text, a.now(), actions.RebaseAndResolve(story))
+	refusedText, steps := serve.AgentRefusedText(story, agentRefused)
+	return sendback.Thread(repo, story, storygit.SentBackTitle(branch, stop.Base, stop.Conflicts), text+refusedText, a.now(), slices.Concat(steps, []actions.Action{actions.RebaseAndResolve(story)})...)
 }
 
 // sentBackText is what the send back's thread tells story's agent: what
