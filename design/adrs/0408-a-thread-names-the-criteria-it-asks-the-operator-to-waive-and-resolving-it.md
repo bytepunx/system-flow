@@ -6,6 +6,7 @@ date: 2026-12-29
 supersedes: []
 superseded_by: []
 refines: [ADR-0345, ADR-0379, ADR-0402]
+topics: [threads, workflow, cli, dashboard]
 ---
 
 # ADR-0408 A thread names the criteria it asks the operator to waive, and resolving it while one is neither ticked nor waived needs a reason or an answer first
