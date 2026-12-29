@@ -3,7 +3,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import Review from './Review.svelte';
 import type { Flow } from '$lib/lanes';
 import { addedStateFlow, baselineFlow, testingFlow } from '$lib/lanes.fixture';
-import { GATHER_MS } from '$lib/events';
+import { GATHER_MS, RETRY_MS } from '$lib/events';
 import { localTime } from '$lib/localtime';
 
 const api = vi.fn();
@@ -104,8 +104,8 @@ function backend(over: {
 	lane?: unknown;
 	/** The story's rebase merge, GET /api/merge/[id] (S-1028), afresh on each read; 501 when absent. */
 	merge?: () => unknown;
-	/** The story's open threads, GET /api/threads?on=; none when absent. */
-	threads?: () => unknown;
+	/** The open threads on an item, GET /api/threads?on=, given the item; none when absent. */
+	threads?: (on: string) => unknown;
 	/** An action a button runs, POST /api/actions, given its body (ADR-0402). */
 	actions?: (body: Record<string, unknown>) => unknown;
 	/** Whether the settings host action is on, GET /api/settings's here; off when absent. */
@@ -198,7 +198,10 @@ function backend(over: {
 			return over.actions
 				? over.actions(JSON.parse(init.body ?? '{}'))
 				: json({ error: 'no actions' }, 500);
-		if (url.startsWith('/api/threads')) return over.threads ? over.threads() : json([]);
+		if (url.startsWith('/api/threads'))
+			return over.threads
+				? over.threads(new URLSearchParams(url.split('?')[1] ?? '').get('on') ?? '')
+				: json([]);
 		if (url.startsWith('/api/merge/'))
 			return over.merge ? over.merge() : json({ error: 'flai is older than merge.status' }, 501);
 		if (url.startsWith('/api/items/')) return json({ item: over.item ?? STORY, children: [] });
@@ -901,7 +904,7 @@ describe('Review', () => {
 				await settle();
 				expect(offer()).toBeNull();
 				expect(waiting()).toBe(
-					'S-0041 is not stuck: it waits for its namespace s-0041 to be deployed and checked at the head c0ffee000000. flai serve deploys and checks one story at a time, and Accept turns on once its deploy and checks pass there; reload the page to see them.'
+					'S-0041 is not stuck: it waits for its namespace s-0041 to be deployed and checked at the head c0ffee000000. flai serve deploys and checks one story at a time, and Accept turns on here once its deploy and checks pass there, with no reload.'
 				);
 				expect(button('Accept').disabled).toBe(true);
 			});
@@ -4158,6 +4161,380 @@ describe('Review', () => {
 			notice({ story: 'S-0041', step: 'abandoned' });
 			await settle();
 			expect(shown()).toBeNull();
+		});
+	});
+
+	// S-1066: the page follows the story's item, its tasks', and the threads on either as they
+	// change, once for a burst, and reads again what holds the acceptance, with no reload.
+	describe('following the story as it changes (S-1066)', () => {
+		/** Stands in for the browser's WebSocket, as /api/events speaks through it. */
+		class FakeWebSocket {
+			static opened: FakeWebSocket[] = [];
+			onmessage: ((e: { data: string }) => void) | null = null;
+			onclose: (() => void) | null = null;
+			constructor(public url: string) {
+				FakeWebSocket.opened.push(this);
+			}
+			close() {}
+			emit(message: object) {
+				this.onmessage?.({ data: JSON.stringify(message) });
+			}
+		}
+		const message = (m: object) => FakeWebSocket.opened.at(-1)!.emit(m);
+		const change = (path: string, kind: string) => message({ type: 'change', path, kind });
+		const gathered = async () => {
+			await new Promise((r) => setTimeout(r, GATHER_MS + 50));
+			await settle();
+		};
+		const reads = (url: string) => api.mock.calls.filter(([u]) => u === url).length;
+		const ITEM = '/api/items/S-0041';
+		const PREVIEW = '/api/items/S-0041/acceptance';
+		const BLOCKER =
+			'threads TH-0001 are not resolved on S-0041 or its tasks: resolve them, or send the story back';
+		const thread = (id: string, item: string) => ({
+			id,
+			title: `A question on ${item}`,
+			anchor: { path: `wip/kanban/stories/${item}-x.md`, item },
+			status: 'open',
+			participants: ['agent-S-0041'],
+			updated: '2026-12-29T07:00:00Z',
+			entries: [{ at: '2026-12-29T07:00:00Z', author: 'agent-S-0041', text: 'Which way?' }]
+		});
+		/** What the backend answers now: the test changes it, then sends the change. */
+		type Now = {
+			item: Record<string, unknown>;
+			children: { id: string }[];
+			preview: Record<string, unknown>;
+			threads: Record<string, unknown[]>;
+			itemFails?: boolean;
+			previewFails?: boolean;
+			/** Holds each preview read until the test lets it answer, in order. */
+			previewHeld?: ((r: unknown) => void)[];
+		};
+		function following(now: Now) {
+			backend({
+				threads: (on) => json(now.threads[on] ?? []),
+				preview: () => now.preview
+			});
+			const base = api.getMockImplementation()!;
+			api.mockImplementation(async (url: string, init?: { method?: string }) => {
+				if (url === ITEM) {
+					if (now.itemFails) return json({ error: 'flai is not connected' }, 502);
+					return json({ item: now.item, children: now.children });
+				}
+				if (url === PREVIEW) {
+					if (now.previewFails) return json({ error: 'the preview timed out' }, 504);
+					if (now.previewHeld) {
+						const answer = json(now.preview);
+						return new Promise((r) => now.previewHeld!.push(() => r(answer)));
+					}
+				}
+				return base(url, init);
+			});
+		}
+		const accept = () => button('Accept');
+		beforeEach(() => {
+			FakeWebSocket.opened = [];
+			vi.stubGlobal('WebSocket', FakeWebSocket);
+		});
+		afterEach(() => {
+			vi.unstubAllGlobals();
+		});
+
+		it('reads the preview again when the blocking thread is resolved, and turns Accept on', async () => {
+			const now: Now = {
+				item: STORY,
+				children: [],
+				preview: { branch: 'story/S-0041', blockers: [BLOCKER], plan: null },
+				threads: { 'S-0041': [thread('TH-0001', 'S-0041')] }
+			};
+			following(now);
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(accept().disabled).toBe(true);
+			expect(document.body.textContent).toContain(BLOCKER);
+			now.threads = {};
+			now.preview = { branch: 'story/S-0041', blockers: [], plan: null };
+			change('wip/threads/TH-0001-a-question.md', 'thread');
+			await gathered();
+			expect(accept().disabled).toBe(false);
+			expect(document.body.textContent).not.toContain(BLOCKER);
+		});
+
+		it('tells a thread on one of its tasks by reading the threads on the story and its tasks', async () => {
+			const now: Now = {
+				item: STORY,
+				children: [{ id: 'T-0042' }],
+				preview: { branch: 'story/S-0041', blockers: [], plan: null },
+				threads: {}
+			};
+			following(now);
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(reads('/api/threads?on=T-0042')).toBe(1);
+			const before = reads(PREVIEW);
+			// a thread opened on the task since the page loaded holds the acceptance
+			now.threads = { 'T-0042': [thread('TH-0003', 'T-0042')] };
+			now.preview = {
+				branch: 'story/S-0041',
+				blockers: ['threads TH-0003 are not resolved on S-0041 or its tasks'],
+				plan: null
+			};
+			change('wip/threads/TH-0003-x.md', 'thread');
+			await gathered();
+			expect(reads(PREVIEW)).toBe(before + 1);
+			expect(accept().disabled).toBe(true);
+		});
+
+		it('shows a tick, a waiver, an edit, and a move with no reload', async () => {
+			const now: Now = {
+				item: STORY,
+				children: [],
+				preview: { branch: 'story/S-0041', blockers: [], plan: null },
+				threads: {}
+			};
+			following(now);
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			const text = () => document.body.textContent ?? '';
+			expect(text()).toContain('1 of 2 checked');
+			now.item = { ...STORY, body: STORY.body.replace('- [ ] Accept', '- [x] Accept') };
+			change(STORY.path, 'item');
+			await gathered();
+			expect(text()).toContain('2 of 2 checked');
+			now.item = {
+				...STORY,
+				waivers: [
+					{
+						criterion: 'Accept as the designer',
+						reason: 'needs the host',
+						by: 'alex',
+						at: '2026-12-29T07:00:00Z'
+					}
+				]
+			};
+			change(STORY.path, 'item');
+			await gathered();
+			expect(text()).toContain('Waived by alex on');
+			now.item = { ...STORY, title: 'Review, acceptance, and the follow' };
+			change(STORY.path, 'item');
+			await gathered();
+			expect(text()).toContain('Review, acceptance, and the follow');
+			// S-1061's send-back, or any other move out of review
+			now.item = { ...STORY, status: 'in-progress' };
+			change(STORY.path, 'item');
+			await gathered();
+			expect(text()).toContain('is in-progress, not in review');
+			expect(accept()).toBeUndefined();
+		});
+
+		it('reads the preview, its issues, and the queue once the story enters review with the page open', async () => {
+			const now: Now = {
+				item: { ...STORY, status: 'in-progress' },
+				children: [],
+				preview: { branch: 'story/S-0041', blockers: [], plan: null },
+				threads: {}
+			};
+			following(now);
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(reads(PREVIEW)).toBe(0);
+			now.item = STORY;
+			change(STORY.path, 'item');
+			await gathered();
+			expect(reads(PREVIEW)).toBe(1);
+			expect(reads('/api/issues')).toBe(1);
+			expect(reads('/api/queue')).toBe(1);
+			expect(accept().disabled).toBe(false);
+		});
+
+		it('reads nothing for another story’s item, and only the threads for another story’s thread', async () => {
+			const now: Now = {
+				item: STORY,
+				children: [{ id: 'T-0042' }],
+				preview: { branch: 'story/S-0041', blockers: [], plan: null },
+				threads: { 'S-0041': [thread('TH-0001', 'S-0041')] }
+			};
+			following(now);
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			const counts = () =>
+				[ITEM, PREVIEW, '/api/board', '/api/queue', '/api/threads?on=T-0042'].map(reads);
+			const [item, preview, board, queue, taskThreads] = counts();
+			change('wip/kanban/stories/S-0042-another.md', 'item');
+			change('wip/kanban/tasks/T-0043-another.md', 'item');
+			await gathered();
+			expect(counts()).toEqual([item, preview, board, queue, taskThreads]);
+			change('wip/threads/TH-0099-on-another-story.md', 'thread');
+			await gathered();
+			// the one read that tells it apart, and nothing else
+			expect(counts()).toEqual([item, preview, board, queue, taskThreads + 1]);
+		});
+
+		it('reads once for a burst of changes', async () => {
+			const now: Now = {
+				item: STORY,
+				children: [{ id: 'T-0042' }],
+				preview: { branch: 'story/S-0041', blockers: [], plan: null },
+				threads: { 'S-0041': [thread('TH-0001', 'S-0041')] }
+			};
+			following(now);
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			const [item, preview] = [reads(ITEM), reads(PREVIEW)];
+			change(STORY.path, 'item');
+			change('wip/kanban/tasks/T-0042-x.md', 'item');
+			change('wip/threads/TH-0001-x.md', 'thread');
+			change(STORY.path, 'item');
+			await gathered();
+			expect([reads(ITEM), reads(PREVIEW)]).toEqual([item + 1, preview + 1]);
+		});
+
+		it('shows a read that fails beside what the page showed, until one passes', async () => {
+			const now: Now = {
+				item: STORY,
+				children: [],
+				preview: { branch: 'story/S-0041', blockers: [BLOCKER], plan: null },
+				threads: {}
+			};
+			following(now);
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			now.itemFails = true;
+			now.previewFails = true;
+			change(STORY.path, 'item');
+			await gathered();
+			const shown = (testid: string) =>
+				document.querySelector(`[data-testid="${testid}"]`)?.textContent ?? '';
+			expect(shown('follow-error')).toContain('flai is not connected');
+			expect(shown('preview-error')).toContain('the preview timed out');
+			// what the page showed stays: the story, its criteria, and the preview's blocker
+			expect(document.body.textContent).toContain('1 of 2 checked');
+			expect(document.body.textContent).toContain(BLOCKER);
+			expect(accept().disabled).toBe(true);
+			now.itemFails = false;
+			now.previewFails = false;
+			now.preview = { branch: 'story/S-0041', blockers: [], plan: null };
+			change(STORY.path, 'item');
+			await gathered();
+			expect(document.querySelector('[data-testid="follow-error"]')).toBeNull();
+			expect(document.querySelector('[data-testid="preview-error"]')).toBeNull();
+			expect(accept().disabled).toBe(false);
+		});
+
+		it('keeps the newer preview when an older read answers after it', async () => {
+			const now: Now = {
+				item: STORY,
+				children: [],
+				preview: { branch: 'story/S-0041', blockers: [], plan: null },
+				threads: {}
+			};
+			following(now);
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			now.previewHeld = [];
+			now.preview = { branch: 'story/S-0041', blockers: [BLOCKER], plan: null };
+			change(STORY.path, 'item');
+			await gathered();
+			now.preview = { branch: 'story/S-0041', blockers: [], plan: null };
+			change(STORY.path, 'item');
+			await gathered();
+			expect(now.previewHeld).toHaveLength(2);
+			const [older, newer] = now.previewHeld;
+			newer(undefined);
+			await settle();
+			older(undefined);
+			await settle();
+			expect(document.body.textContent).not.toContain(BLOCKER);
+			expect(accept().disabled).toBe(false);
+		});
+
+		it('reads a change that comes while an acceptance runs once it ended', async () => {
+			let answer: (r: unknown) => void = () => {};
+			const now: Now = {
+				item: STORY,
+				children: [],
+				preview: { branch: 'story/S-0041', blockers: [], plan: null },
+				threads: {}
+			};
+			following(now);
+			const base = api.getMockImplementation()!;
+			api.mockImplementation(async (url: string, init?: { method?: string }) => {
+				if (url.endsWith('/accept') && init?.method === 'POST')
+					return new Promise((r) => (answer = r));
+				return base(url, init);
+			});
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			accept().click();
+			await settle();
+			const item = reads(ITEM);
+			change(STORY.path, 'item');
+			await gathered();
+			// nothing read while it runs: the acceptance says how it went
+			expect(reads(ITEM)).toBe(item);
+			answer(json({ error: 'S-0041 has unresolved threads' }, 409));
+			await settle();
+			// its own read of the story after a failure, then the change's
+			expect(reads(ITEM)).toBe(item + 2);
+			expect(reads(PREVIEW)).toBeGreaterThan(1);
+		});
+
+		it('turns Accept on for a story its namespace alone held once a kluster or checks message brings a preview with no blocker', async () => {
+			const KLUSTER = 'S-0041 is accepted only once its namespace was deployed at its head';
+			for (const kind of ['kluster', 'checks']) {
+				const now: Now = {
+					item: STORY,
+					children: [],
+					preview: {
+						branch: 'story/S-0041',
+						blockers: [KLUSTER],
+						kluster_blocker: { code: 'kluster', message: KLUSTER },
+						plan: null
+					},
+					threads: {}
+				};
+				following(now);
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				expect(accept().disabled).toBe(true);
+				now.preview = { branch: 'story/S-0041', blockers: [], plan: null };
+				message(
+					kind === 'kluster'
+						? { type: 'kluster', story: 'S-0041', kind: 'deploy', step: 'ended' }
+						: { type: 'checks', story: 'S-0041', step: 'ended' }
+				);
+				await gathered();
+				expect(accept().disabled).toBe(false);
+				unmount(c);
+				c = undefined;
+				document.body.innerHTML = '';
+				api.mockReset();
+				FakeWebSocket.opened = [];
+			}
+		});
+
+		it('reads everything again when the socket reconnects', async () => {
+			const now: Now = {
+				item: STORY,
+				children: [],
+				preview: { branch: 'story/S-0041', blockers: [BLOCKER], plan: null },
+				threads: {}
+			};
+			following(now);
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			const counts = () =>
+				[ITEM, PREVIEW, '/api/board', '/api/queue', '/api/items/S-0041/verify'].map(reads);
+			const before = counts();
+			now.preview = { branch: 'story/S-0041', blockers: [], plan: null };
+			FakeWebSocket.opened.at(-1)!.onclose?.();
+			await new Promise((r) => setTimeout(r, RETRY_MS + 50));
+			expect(FakeWebSocket.opened).toHaveLength(2);
+			message({ type: 'ready' });
+			await gathered();
+			expect(counts()).toEqual(before.map((n) => n + 1));
+			expect(accept().disabled).toBe(false);
 		});
 	});
 

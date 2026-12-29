@@ -3,11 +3,13 @@ import { localTime } from './localtime';
 import {
 	CHECKS_LOG_HREF,
 	acceptHolds,
+	changesFor,
 	criteriaEvidence,
 	criteriaOf,
 	elapsed,
 	jobElapsed,
 	jobView,
+	itemOfPath,
 	klusterView,
 	klusterWaiting,
 	laneStanding,
@@ -1591,7 +1593,7 @@ describe('klusterWaiting (I-0438)', () => {
 
 	it('says a story its namespace alone holds waits for its deploy and checks at its head', () => {
 		expect(wait(evidence())).toBe(
-			'S-0066 is not stuck: it waits for its namespace s-0066 to be deployed and checked at the head c0ffee000000. flai serve deploys and checks one story at a time, and Accept turns on once its deploy and checks pass there; reload the page to see them.'
+			'S-0066 is not stuck: it waits for its namespace s-0066 to be deployed and checked at the head c0ffee000000. flai serve deploys and checks one story at a time, and Accept turns on here once its deploy and checks pass there, with no reload.'
 		);
 	});
 
@@ -1857,5 +1859,54 @@ describe('the validating lane (S-1013)', () => {
 			'101st',
 			'111th'
 		]);
+	});
+});
+
+describe('the changes the review page follows (S-1066)', () => {
+	const item = (path: string) => ({ path, kind: 'item' as const });
+	const thread = (path: string) => ({ path, kind: 'thread' as const });
+
+	it('reads an item’s or a thread’s ID from its file’s name, and none from another file', () => {
+		expect(itemOfPath('wip/kanban/stories/S-0041-review-page.md')).toBe('S-0041');
+		expect(itemOfPath('wip/archive/kanban/tasks/T-0042-x.md')).toBe('T-0042');
+		expect(itemOfPath('wip/threads/TH-0007-why.md')).toBe('TH-0007');
+		expect(itemOfPath('wip/kanban/board.md')).toBe('');
+		expect(itemOfPath('system-flow.yaml')).toBe('');
+	});
+
+	it('concerns the story for its item, a task’s, or a thread known to be on one of them', () => {
+		const tasks = ['T-0042'];
+		const known = ['TH-0007'];
+		const of = (c: Parameters<typeof changesFor>[0]) => changesFor(c, 'S-0041', tasks, known);
+		expect(of([item('wip/kanban/stories/S-0041-x.md')])).toEqual({
+			all: false,
+			story: true,
+			threads: []
+		});
+		expect(of([item('wip/kanban/tasks/T-0042-x.md')]).story).toBe(true);
+		expect(of([thread('wip/threads/TH-0007-x.md')]).story).toBe(true);
+	});
+
+	it('names a thread not known to be on the story, and concerns nothing for another story', () => {
+		const of = (c: Parameters<typeof changesFor>[0]) => changesFor(c, 'S-0041', ['T-0042'], []);
+		expect(of([item('wip/kanban/stories/S-0042-x.md')])).toEqual({
+			all: false,
+			story: false,
+			threads: []
+		});
+		expect(of([thread('wip/threads/TH-0009-x.md'), thread('wip/threads/TH-0009-x.md')])).toEqual({
+			all: false,
+			story: false,
+			threads: ['TH-0009']
+		});
+		// a narrative or a document of the story is not what the page reads again
+		expect(of([{ path: 'wip/agents/S-0041.md', kind: 'narrative' }]).story).toBe(false);
+	});
+
+	it('reads everything again for the manifest or a file the server could not tell apart', () => {
+		expect(changesFor([{ path: 'system-flow.yaml', kind: 'project' }], 'S-0041', [], []).all).toBe(
+			true
+		);
+		expect(changesFor([{ path: 'x', kind: 'other' }], 'S-0041', [], []).all).toBe(true);
 	});
 });

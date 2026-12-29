@@ -3,6 +3,7 @@
 import { localTime } from './localtime';
 import { holdReload } from './reloadhold';
 import type { QueueEntry, QueueReason } from './components/MergeQueue.svelte';
+import type { Change } from './changes';
 
 export type Criterion = { text: string; checked: boolean };
 
@@ -1343,7 +1344,38 @@ export function klusterWaiting(w: KlusterWait): string {
 	const at = k?.head ? `the head ${k.head}` : 'its head';
 	const what = checks ? 'deployed and checked' : 'deployed';
 	const once = checks ? 'its deploy and checks pass' : 'its deploy passes';
-	return `${w.story} is not stuck: it waits for its namespace${ns} to be ${what} at ${at}. flai serve deploys and checks one story at a time, and Accept turns on once ${once} there; reload the page to see them.`;
+	return `${w.story} is not stuck: it waits for its namespace${ns} to be ${what} at ${at}. flai serve deploys and checks one story at a time, and Accept turns on here once ${once} there, with no reload.`;
+}
+
+/** The work item a repo-relative path names by its file's name, such as S-0041 or T-0042; empty for none. */
+export function itemOfPath(path: string): string {
+	return /^([A-Z]+-\d+)(?:-|\.md$)/.exec(path.split('/').pop() ?? '')?.[1] ?? '';
+}
+
+/**
+ * What a burst of the project's changes asks the review page of a story to read again (S-1066):
+ * all, for the manifest or a file the server could not tell apart (a socket that reconnected sends
+ * the manifest); story, for the story's item, one of its tasks', or a thread known to be on one of
+ * them; and threads, the IDs of the other threads that changed, whose file's path does not say
+ * what they are on, so the page reads the threads on the story and its tasks to tell.
+ */
+export function changesFor(
+	changes: Change[],
+	story: string,
+	tasks: string[],
+	known: string[]
+): { all: boolean; story: boolean; threads: string[] } {
+	const out = { all: false, story: false, threads: [] as string[] };
+	for (const c of changes) {
+		if (c.kind === 'project' || c.kind === 'other') out.all = true;
+		const of = itemOfPath(c.path);
+		if (!of) continue;
+		if (c.kind === 'item' && (of === story || tasks.includes(of))) out.story = true;
+		if (c.kind !== 'thread') continue;
+		if (known.includes(of)) out.story = true;
+		else if (!out.threads.includes(of)) out.threads.push(of);
+	}
+	return out;
 }
 
 /** Who approved a story for the validating lane, and when (mergequeue.Enqueued, ADR-0394 choice 3). */

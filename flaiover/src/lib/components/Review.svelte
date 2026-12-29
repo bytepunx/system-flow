@@ -17,6 +17,7 @@
 		jobView,
 		klusterView,
 		klusterWaiting,
+		changesFor,
 		laneStanding,
 		readNdjson,
 		resolveClears,
@@ -67,7 +68,8 @@
 	import VerifySuites, { verifyStep } from './VerifySuites.svelte';
 	import { changedComponents, componentFile, diffPaths } from '$lib/explorer/changed';
 	import type { Component, ComponentsCatalogue } from '$lib/server/repo';
-	import { debounced, listen, type MergeNotice } from '$lib/events';
+	import { debounced, follow, listen, type MergeNotice } from '$lib/events';
+	import type { Change } from '$lib/changes';
 	import { mergeOpen, openBlocks, type MergeView, type RebaseStatus } from '$lib/merge';
 	import { actionsOf, type Action, type RunEnd } from '$lib/actions';
 	import Actions, { SHELL_ONLY } from './Actions.svelte';
@@ -178,6 +180,16 @@
 	let diffError = $state<string | null>(null);
 	let preview = $state<Preview | null>(null);
 	let previewError = $state<string | null>(null);
+	// previewToken passes over a preview read a later one started after: one takes up to a minute.
+	let previewToken = 0;
+	// What the page follows (S-1066): the story's tasks, the threads read on it or them since the page
+	// loaded, and what the last read the follow made could not read, shown beside what it kept.
+	let taskIds: string[] = [];
+	let knownThreads: string[] = [];
+	let followError = $state<string | null>(null);
+	let followToken = 0;
+	// a change that came while an acceptance ran, read once it ended
+	let followHeld = $state<boolean | null>(null);
 	let error = $state<string | null>(null);
 	let writable = $state(false);
 	// The board's lanes and moves, as board.get answers them (S-0758): whether the story waits on
@@ -592,8 +604,13 @@
 	}
 
 	async function load(target: string) {
-		error = diffError = previewError = failure = null;
+		error = diffError = previewError = failure = followError = null;
 		item = null;
+		previewToken++;
+		followToken++;
+		followHeld = null;
+		taskIds = [];
+		knownThreads = [];
 		narrative = diff = preview = result = null;
 		currentStateHtml = nextStepsHtml = '';
 		progress = [];
@@ -631,7 +648,11 @@
 			.then(async (r) => (r.ok ? await r.json() : {}))
 			.catch(() => ({}));
 		try {
-			item = (await get<{ item: Item }>(`/api/items/${target}`)).item;
+			const read = await get<{ item: Item; children?: { id: string }[] | null }>(
+				`/api/items/${target}`
+			);
+			item = read.item;
+			taskIds = (read.children ?? []).map((t) => t.id);
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 			return;
@@ -663,18 +684,25 @@
 		}
 	}
 
-	/** The story's open threads' steps; a read that fails offers none, and the page's button stays. */
-	async function loadThreadActions(target: string) {
-		type ThreadRead = { status?: string; entries?: { actions?: unknown }[] | null };
-		const on = encodeURIComponent(target);
+	/** The open threads' steps on the story and its tasks, and the threads' IDs, which the follow
+	 * tells a changed thread file by (S-1066); a read that fails offers none, and the page's button
+	 * stays. Answers the IDs read, or null when the read failed or another story's load came after. */
+	async function loadThreadActions(target: string): Promise<string[] | null> {
+		type ThreadRead = { id?: string; status?: string; entries?: { actions?: unknown }[] | null };
+		const read = (on: string) =>
+			get<ThreadRead[] | null>(`/api/threads?on=${encodeURIComponent(on)}`).then((t) => t ?? []);
 		try {
-			const threads = await get<ThreadRead[] | null>(`/api/threads?on=${on}`);
-			if (target !== id) return;
-			threadActions = (threads ?? [])
+			const threads = (await Promise.all([target, ...taskIds].map(read))).flat();
+			if (target !== id) return null;
+			threadActions = threads
 				.filter((t) => t.status !== 'resolved')
 				.flatMap((t) => newestActions(t.entries ?? []));
+			const ids = threads.map((t) => t.id ?? '').filter(Boolean);
+			knownThreads = [...new Set([...knownThreads, ...ids])];
+			return ids;
 		} catch {
 			// the Threads section says what failed; here the page's own Rebase and resolve stays
+			return null;
 		}
 	}
 
@@ -707,13 +735,17 @@
 		}
 	}
 
+	// A read that fails keeps the preview shown, with its error beside it, until one passes.
 	async function loadPreview(target: string) {
+		const token = ++previewToken;
 		try {
 			const p = await get<Preview>(`/api/items/${target}/acceptance`);
-			if (target !== id) return;
+			if (target !== id || token !== previewToken) return;
 			preview = p;
+			previewError = null;
 		} catch (e) {
-			if (target === id) previewError = e instanceof Error ? e.message : String(e);
+			if (target === id && token === previewToken)
+				previewError = e instanceof Error ? e.message : String(e);
 		}
 	}
 
@@ -824,14 +856,78 @@
 	// flai serve's kluster and checks messages say a deploy or a checks run of the story started,
 	// moved on, or ended (ADR-0357 §2), wherever it was asked for: the page reads the namespace and
 	// the checks status again, once for a burst, so a run that starts while the page is open shows
-	// and is followed as one started here, and one that ends shows its outcome with no reload.
+	// and is followed as one started here, and one that ends shows its outcome with no reload. The
+	// preview is read again too, since its namespace's blocker may have cleared (S-1066): such a
+	// message changes no file the follow below sees.
 	function klusterMoved() {
 		const target = id;
 		if (item?.id !== target) return;
 		void loadVerify(target);
 		void checksMoved(target);
+		if (inReview) void loadPreview(target);
 	}
+
+	// The project's changes to the story's item, its tasks', or a thread on either (S-1066), once
+	// for a burst: the story, its threads and their actions, the preview, the lane, and the queue are
+	// read again, each replacing only what it answers, so a thread resolved, a criterion ticked or
+	// waived, an edit, or a move shows with no reload. A thread file's path names no story, so a
+	// thread not yet read on the story or its tasks has the threads read to tell, and nothing else
+	// unless it is among them. A socket that reconnects sends the manifest, and everything is read.
+	async function changed(changes: Change[]) {
+		const target = id;
+		if (item?.id !== target || item.type !== 'story') return;
+		const what = changesFor(changes, target, taskIds, knownThreads);
+		if (!what.all && !what.story) {
+			if (!what.threads.length) return;
+			const ids = await loadThreadActions(target);
+			if (!ids?.some((t) => what.threads.includes(t))) return;
+		}
+		await catchUp(target, what.all);
+	}
+
+	async function catchUp(target: string, all: boolean) {
+		if (running) {
+			followHeld = followHeld || all;
+			return;
+		}
+		const token = ++followToken;
+		const wasWaiting = inReview;
+		try {
+			const read = await get<{ item: Item; children?: { id: string }[] | null }>(
+				`/api/items/${target}`
+			);
+			if (token !== followToken || target !== id) return;
+			item = read.item;
+			taskIds = (read.children ?? []).map((t) => t.id);
+			followError = null;
+		} catch (e) {
+			if (token !== followToken || target !== id) return;
+			followError = e instanceof Error ? e.message : String(e);
+		}
+		void loadThreadActions(target);
+		void loadLane(target);
+		if (isWaiting(flow, item?.status)) {
+			void loadPreview(target);
+			void loadQueue(target);
+			if (!wasWaiting) void loadIssues(target);
+		}
+		if (all) {
+			void loadVerify(target);
+			void loadMerge(target);
+			void loadPullRequest(target);
+		}
+	}
+
+	// what came while an acceptance ran is read once it ended
+	$effect(() => {
+		if (running || followHeld === null) return;
+		const all = followHeld;
+		followHeld = null;
+		void catchUp(id, all);
+	});
+
 	onMount(() => {
+		const stopFollow = follow(['item', 'thread'], (changes) => void changed(changes));
 		const moved = debounced(klusterMoved);
 		const mergeAgain = debounced(() => {
 			if (item?.id === id) void loadMerge(id);
@@ -848,6 +944,7 @@
 		});
 		return () => {
 			stop();
+			stopFollow();
 			moved.stop();
 			mergeAgain.stop();
 		};
@@ -1991,6 +2088,15 @@
 		<a class="underline" href={resolve('/items/[id]', { id: item.id })}>{item.title}</a>
 		<span class="rounded border border-line px-2 py-0.5 text-xs">{item.status}</span>
 	</div>
+	{#if followError}
+		<p
+			class="mb-4 rounded border border-danger bg-danger-soft p-3 text-sm text-danger"
+			role="alert"
+			data-testid="follow-error"
+		>
+			{item.id} could not be read again: {followError}. The page shows it as it was last read.
+		</p>
+	{/if}
 
 	{#if result}
 		<div class="mb-4 rounded border border-good bg-good-soft p-3 text-sm text-good" role="status">
@@ -2072,11 +2178,17 @@
 		>
 			<h2 class="mb-2 font-medium">Acceptance</h2>
 			{#if previewError}
-				<p class="rounded border border-danger bg-danger-soft p-2 text-danger" role="alert">
-					{previewError}
+				<p
+					class="mb-2 rounded border border-danger bg-danger-soft p-2 text-danger"
+					role="alert"
+					data-testid="preview-error"
+				>
+					{previewError}{#if preview}
+						What follows is the preview as it was last read.{/if}
 				</p>
-			{:else if !preview && !result}
-				<p class="text-muted">Working it out…</p>
+			{/if}
+			{#if !preview && !result}
+				{#if !previewError}<p class="text-muted">Working it out…</p>{/if}
 			{:else if preview}
 				<!-- What the pull request holds acceptance on, by kind, under pull-request acceptance (ADR-0169). -->
 				{#if forgeBlockers.length}
