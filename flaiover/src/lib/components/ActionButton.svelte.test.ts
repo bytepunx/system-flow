@@ -9,6 +9,11 @@ type OnState = (s: RunState) => void;
 const run = vi.fn();
 vi.mock('$lib/actions', () => ({ run: (...args: unknown[]) => run(...args) }));
 
+vi.mock('$app/paths', () => ({
+	resolve: (route: string, params: Record<string, string> = {}) =>
+		route.replace('[...path]', params.path ?? '')
+}));
+
 import ActionButton from './ActionButton.svelte';
 
 const deploy: Action = {
@@ -129,6 +134,32 @@ describe('ActionButton', () => {
 		flushSync();
 		expect(run).toHaveBeenCalledTimes(2);
 		expect((run.mock.calls[1][0] as Action).method).toBe('settings.action');
+		unmount(c);
+	});
+
+	// I-0562: what a refused start names as kept to a shell shows on the button that asked for it
+	it('draws the reason and Why of a step kept to a shell, alone or beside the refusal actions', () => {
+		const { c, tell } = setup();
+		const shell = {
+			reason: 'flai keeps the name of the variable and never the key.',
+			guide: 'docs/operators/index.md#what-you-still-do-in-a-shell'
+		};
+		button().click();
+		flushSync();
+		tell({ state: 'failed', reason: 'ROUTER_KEY is unset', actions: [], shell });
+		expect(q('action-failed')?.textContent).toContain('Failed: ROUTER_KEY is unset');
+		expect(q('refusal-shell-only')?.textContent).toContain(
+			'This step stays in a shell on the host.'
+		);
+		expect(q('refusal-reason')?.textContent).toBe(shell.reason);
+		expect(q('refusal-why')?.getAttribute('href')).toBe(`/docs/${shell.guide}`);
+
+		tell({ state: 'failed', reason: 'opencode cannot ask', actions: [deploy], shell });
+		expect(all('action-button')).toHaveLength(2);
+		expect(q('refusal-shell-only')?.textContent).toContain('Another way stays in a shell');
+
+		tell({ state: 'failed', reason: 'no room', actions: [] });
+		expect(q('refusal-shell-only')).toBeNull();
 		unmount(c);
 	});
 

@@ -1,13 +1,15 @@
 <script lang="ts">
 	// One action a message carries, as a button (ADR-0402 § 5, The button): its label; after the
 	// click, and the action's confirm question answered yes when it has one, its running state with
-	// a link to where the run shows; then its outcome, done, or failed with the refusal's message and
-	// the refusal's own actions, each a button of its own, such as a Turn on. A click while the run
-	// runs starts nothing; after its outcome the button runs the action again. Leaving the page stops
+	// a link to where the run shows; then its outcome, done, or failed with the refusal's message,
+	// the refusal's own actions, each a button of its own, such as a Turn on, and any step it names as
+	// kept to a shell, with the guide's reason and Why (I-0562). A click while the run runs starts
+	// nothing; after its outcome the button runs the action again. Leaving the page stops
 	// following the run, which goes on.
 	import { onDestroy } from 'svelte';
 	import { run, type Action, type RunEnd, type RunState } from '$lib/actions';
 	import ActionButton from './ActionButton.svelte';
+	import ShellStep from './ShellStep.svelte';
 
 	let {
 		action,
@@ -100,6 +102,9 @@
 					<ActionButton action={a} />
 				{/each}
 			</span>
+		{/if}
+		{#if runState.shell}
+			<ShellStep {...runState.shell} another={!!runState.actions?.length} />
 		{/if}
 	{/if}
 </span>

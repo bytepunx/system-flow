@@ -6,6 +6,7 @@
 // the read and the event its kind names, as the page that shows the run reads it: an event asks
 // for a read at once, and a poll reads on a timer, slower where an event can ask sooner.
 
+import { shellStepOf, type ShellStep } from '$lib/shellstep';
 import { resolve } from '$app/paths';
 import { api } from '$lib/api';
 import { debounced, listen, onReconnect, type Listener } from '$lib/events';
@@ -54,13 +55,13 @@ export type Action = {
 /**
  * Where an action's run stands, for its button: idle before the click; running, with where the run
  * shows and what it is doing; passed, with what came of it; or failed, with the refusal's message,
- * or why the run failed, and the refusal's own actions.
+ * or why the run failed, the refusal's own actions, and the step it names as kept to a shell.
  */
 export type RunState =
 	| { state: 'idle' }
 	| { state: 'running'; link?: string; detail?: string }
 	| { state: 'passed'; link?: string; detail?: string }
-	| { state: 'failed'; reason: string; actions?: Action[]; link?: string };
+	| { state: 'failed'; reason: string; actions?: Action[]; shell?: ShellStep; link?: string };
 
 /** A run's end: passed or failed. */
 export type RunEnd = Extract<RunState, { state: 'passed' | 'failed' }>;
@@ -734,8 +735,8 @@ const FOLLOWERS: Record<FollowKind, (ctx: Ctx) => Follower> = {
 
 /**
  * Runs an action and follows it to its outcome, telling onState each state it passes through:
- * running at once, with where the run shows; then passed, or failed with the refusal's message and
- * its actions. It makes a request ID, starts the follower its kind names, posts {method, params,
+ * running at once, with where the run shows; then passed, or failed with the refusal's message, its
+ * actions, and any step kept to a shell. It makes a request ID, starts the follower its kind names, posts {method, params,
  * host_action, request_id} to /api/actions, and follows the run from the answer. The function it
  * returns stops following, as when the button goes away; the run itself goes on.
  *
@@ -811,7 +812,13 @@ async function post(ctx: Ctx, f: Follower, over: () => boolean): Promise<void> {
 		const e = answer.body.error;
 		const reason =
 			typeof e === 'string' && e ? e : `${action.label} was refused (${answer.status})`;
-		return ctx.end({ state: 'failed', reason, actions: actionsOf(answer.body.actions) });
+		const shell = shellStepOf(answer.body);
+		return ctx.end({
+			state: 'failed',
+			reason,
+			actions: actionsOf(answer.body.actions),
+			...(shell ? { shell } : {})
+		});
 	}
 	f.answered(answer.body.data ?? null);
 }

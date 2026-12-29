@@ -1,0 +1,27 @@
+{
+  "examples": [
+    {
+      "name": "A provider's key",
+      "props": {
+        "reason": "flai keeps the name of the variable and never the key.",
+        "guide": "docs/operators/index.md#what-you-still-do-in-a-shell"
+      }
+    },
+    {
+      "name": "Another way beside a button",
+      "props": {
+        "another": true,
+        "reason": "With it on, an agent can change its own settings and hooks unattended.",
+        "guide": "docs/operators/index.md#what-you-still-do-in-a-shell"
+      }
+    },
+    {
+      "name": "A host action turned on only in a shell",
+      "props": {
+        "action": "settings",
+        "reason": "It is your consent, given on the host, for the dashboard to change host actions and the manifest, whose commands run on your machine as you.",
+        "guide": "docs/operators/index.md#what-you-still-do-in-a-shell"
+      }
+    }
+  ]
+}

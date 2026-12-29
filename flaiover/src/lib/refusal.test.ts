@@ -3,7 +3,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Action } from './actions';
 import {
-	SHELL_GUIDE,
 	refusalCase,
 	refusalFrom,
 	refusalOf,
@@ -13,6 +12,7 @@ import {
 	withoutCommand,
 	withoutSteps
 } from './refusal';
+import { SHELL_GUIDE } from './shellstep';
 
 const SHELL_ONLY = ['settings', 'auto-approve', 'auto-upgrade', 'auto-publish'];
 

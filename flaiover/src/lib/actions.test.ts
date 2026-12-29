@@ -233,6 +233,28 @@ describe('run: the write (ADR-0402 § 5)', () => {
 		expect(reads('GET /api/kluster/deployments')).toBe(1); // the first read alone
 	});
 
+	it('keeps the step a refusal names as kept to a shell, its reason ending in its full stop (I-0562)', async () => {
+		const step = {
+			reason: 'flai keeps the name of the variable and never the key',
+			guide: 'docs/operators/index.md#what-you-still-do-in-a-shell'
+		};
+		on('POST /api/actions', answer({ error: 'ROUTER_KEY is unset', ...step }, 500));
+		const r = start(action('agent.restart', 'answer'));
+		await settle();
+		expect(r.last()).toEqual({
+			state: 'failed',
+			reason: 'ROUTER_KEY is unset',
+			actions: [],
+			shell: { ...step, reason: `${step.reason}.` }
+		});
+
+		// a reason with no guide is flai's own words, not the guide's
+		on('POST /api/actions', answer({ error: 'no', reason: 'busy' }, 409));
+		const s = start(action('agent.restart', 'answer'));
+		await settle();
+		expect(s.last()).toEqual({ state: 'failed', reason: 'no', actions: [] });
+	});
+
 	it('says a refusal with no words by its status, and a request that could not be made', async () => {
 		on('POST /api/actions', answer({}, 500));
 		const r = start(action('item.move', 'answer'));

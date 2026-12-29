@@ -6,6 +6,7 @@
 // gives the command taken out of its message, and refusalCase says what Refusal.svelte draws.
 
 import { actionsOf, type Action } from '$lib/actions';
+import { ended, shellStepOf, text } from '$lib/shellstep';
 
 /**
  * A refusal: its message, without the sentence that gives the enable command; the actions that
@@ -34,14 +35,8 @@ export type Refusal = {
  */
 export type RefusalCase = 'actions' | 'upgrade' | 'shell-only' | 'plain';
 
-/** The operators guide's section on each step kept to a shell on the host, and why (ADR-0385). */
-export const SHELL_GUIDE = 'docs/operators/index.md#what-you-still-do-in-a-shell';
-
 const COMMAND = /\bflai serve enable\s+([\w-]+)/;
 const RUN_SENTENCE = /^on the host\b.*\brun:/i;
-
-const text = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
-const ended = (s: string): string => (!s || /[.!?]$/.test(s) ? s : `${s}.`);
 
 /**
  * message without each sentence that gives the command turning a host action on: one that contains
@@ -71,7 +66,7 @@ export function refusalOf(body: unknown, fallback = ''): Refusal {
 	const enable = text(b.enable);
 	const action = text(b.action) ?? enable?.match(COMMAND)?.[1];
 	const reason = ended(text(b.reason)?.trim() ?? '');
-	const guide = text(b.guide);
+	const guide = shellStepOf(b)?.guide;
 	return {
 		message: withoutCommand(text(b.error) ?? fallback, enable),
 		actions: actionsOf(b.actions),
