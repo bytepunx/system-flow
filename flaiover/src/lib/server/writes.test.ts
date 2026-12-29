@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { AgentError } from './agent';
 import { Repo, storyParam, type Ask } from './repo';
 import { flaiAsk, haveFlai, shell } from './testing';
@@ -75,24 +75,28 @@ describe.skipIf(!haveFlai)('writes through flai on a temp project', () => {
 			message: expect.stringContaining('not an item ID')
 		});
 	});
-	it('gives each of many writes made at once its own answer (I-0543)', async () => {
+	it('gives each of many writes made at once its own answer, and keeps its record (I-0543)', async () => {
 		// Each is a process that records its run in the one serve folder before it acts. When they
-		// took no turns there, some answered that the run could not be recorded, not the rule. Sixteen
-		// at once, eight times over, met that in every run; fewer of either missed it in some.
-		const answers: string[] = [];
+		// took no turns there, one could write over another's record, or tear the file, and then
+		// answer that the run could not be recorded, not the rule.
+		const refusal = () =>
+			r.write('item.move', { id: 'S-004', to: 'done' }).then(
+				() => 'moved',
+				(e: { status?: number; message: string }) => `${e.status} ${e.message}`
+			);
+		const recorded = async () => {
+			const file = join(dirname(process.env.FLAI_CONFIG!), 'serve', 'requests.json');
+			return Object.keys(JSON.parse(await readFile(file, 'utf8'))).length;
+		};
+		const answers = [await refusal()];
+		const before = await recorded();
 		const writer = async () => {
-			for (let i = 0; i < 8; i++)
-				answers.push(
-					await r.write('item.move', { id: 'S-004', to: 'done' }).then(
-						() => 'moved',
-						(e: { status?: number; message: string }) => `${e.status} ${e.message}`
-					)
-				);
+			for (let i = 0; i < 8; i++) answers.push(await refusal());
 		};
 		await Promise.all(Array.from({ length: 16 }, writer));
-		expect(answers).toHaveLength(16 * 8);
 		const refused = expect.stringMatching(/^400 .*cannot go from in-progress to done/);
 		expect(answers).toEqual(answers.map(() => refused));
+		expect((await recorded()) - before).toBe(16 * 8);
 	}, 60_000);
 	it('moves a story with no tasks to ready and in-progress, and is refused at review (ADR-0021)', async () => {
 		const made = await shell<{ id: string }>(dir, [
