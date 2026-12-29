@@ -29,15 +29,15 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 5
+      seconds: 10
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 0
-          output: 4
-          cache_read: 18346
-          cache_write: 623
-          cost: 0.0231
+          input: 2
+          output: 19
+          cache_read: 69544
+          cache_write: 15279
+          cost: 0.1045
 formula: analysis-cadence
 ---
 # S-1068 Analyze the project and list the issues the report names

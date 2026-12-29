@@ -7,7 +7,7 @@ status: backlog
 parent: S-0999
 owner: alex
 created: 2026-12-17T21:11:56Z
-updated: 2026-12-29T21:18:38Z
+updated: 2026-12-29T22:28:14Z
 transitions: []
 stream: S-0999
 tags: [cli]
@@ -42,3 +42,7 @@ Cut the text under each situation's heading in `## Project additions` of `story.
 ## Notes
 
 - Re-planned by planner-S-0999 on 2026-12-23, touches and `after` unchanged. The story role's body, as S-0998's parser returns it, leaves the situations' additions out once they are cut: T-4233 builds `flai role definition story`'s prompt from that body, and T-4234 appends each addition to its situation's prompt alone.
+- Planner (planner-S-0999, 2026-12-29):
+  - Test the body too: it leaves every situation's addition out, and keeps text under any other heading (criterion 1's second half). That proves for T-4233 that an addition stays out of the definition, whichever of the two tasks lands first.
+  - An unknown situation can be reported only when its heading is recognizable as a situation's, by a fixed prefix such as `### Start prompt: <situation>`. Under a bare `### <situation>`, a misspelled one reads as any other heading, whose text joins the body. S-0997's ADR names the heading.
+  - T-4651 of S-0998 sends the project's file to a container's start in the start request, as JSON. `Role.StartAdditions` is tagged `json:"-"`. If the request carries the parsed role and not the file's text, the field that holds the additions needs a JSON name, or a container's prompt loses them.

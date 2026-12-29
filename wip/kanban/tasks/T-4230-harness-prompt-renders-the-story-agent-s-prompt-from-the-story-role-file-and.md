@@ -7,7 +7,7 @@ status: backlog
 parent: S-0998
 owner: alex
 created: 2026-12-17T21:08:08Z
-updated: 2026-12-29T21:18:37Z
+updated: 2026-12-29T22:22:58Z
 transitions: []
 stream: S-0998
 tags: [cli]
@@ -27,3 +27,6 @@ Make `Prompt` pick the situation, compute the fields from the `Request`, and ren
 - Tests cover a project with no `story.md`, which renders the baseline, and one whose template does not render, which stops the start with an error that names the file and `flai check`, as `startPrompt`'s does, and sends no prompt.
 
 ## Notes
+
+- Planner (planner-S-0998, 2026-12-29): `Prompt` reads no file. It renders the role file the `Request` carries, as `startPrompt` does with `Builtin`, and the baseline when the `Request` carries none. Here a test sets the file on the `Request`; T-4651 fills it from the project, on the host and in a container.
+- `providerEnv` in `flai/internal/serve/claudecheck.go` starts the adapter with neither a story nor a role, only to read its environment. `Prompt` renders the story's agent's prompt for it today, so the baseline must render with an empty story too.

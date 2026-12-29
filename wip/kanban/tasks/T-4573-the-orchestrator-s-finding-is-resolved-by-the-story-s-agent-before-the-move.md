@@ -3,16 +3,37 @@ id: T-4573
 type: task
 nature: remediation
 title: The orchestrator's finding is resolved by the story's agent before the move back to review, in the conventions and in what the agent is told
-status: backlog
+status: done
 parent: S-1067
 owner: alex
 created: 2026-12-28T20:20:12Z
-updated: 2026-12-28T20:20:12Z
-transitions: []
+updated: 2026-12-29T23:38:30Z
+transitions:
+  - to: ready
+    at: 2026-12-29T22:21:35Z
+    by: agent-S-1067
+  - to: in-progress
+    at: 2026-12-29T22:21:35Z
+    by: agent-S-1067
+  - to: done
+    at: 2026-12-29T23:38:30Z
+    by: agent-S-1067
 stream: S-1067
 tags: [cli, conventions, template]
 touches: [design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go]
 after: [T-4570, T-4542, T-4544]
+usage:
+  source: log
+  seconds: 4594
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 54
+      output: 277
+      cache_read: 2322088
+      cache_write: 66074
+      cost: 0.989
 ---
 # T-4573 The orchestrator's finding is resolved by the story's agent before the move back to review, in the conventions and in what the agent is told
 

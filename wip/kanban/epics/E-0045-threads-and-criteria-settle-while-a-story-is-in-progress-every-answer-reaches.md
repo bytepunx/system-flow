@@ -6,7 +6,7 @@ title: "Threads and criteria settle while a story is in progress: every answer r
 status: in-progress
 owner: alex
 created: 2026-12-24T17:00:50Z
-updated: 2026-12-28T20:02:26Z
+updated: 2026-12-29T21:59:48Z
 transitions:
   - to: ready
     at: 2026-12-28T19:41:04Z
@@ -18,15 +18,16 @@ tags: [cli, dashboard, conventions]
 topics: [threads, acceptance, workflow, strategic-agents, testing]
 usage:
   source: sum
-  seconds: 62232
-  priced_by: harness
+  seconds: 71593
+  estimated: true
+  priced_by: estimate
   turns:
     - day: 2026-12-28
       ceremony: 25
       work: 320
     - day: 2026-12-29
-      ceremony: 17
-      work: 517
+      ceremony: 20
+      work: 568
   subagents:
     - type: claude
       runs: 5
@@ -39,10 +40,10 @@ usage:
       cost: 7.5125
       last: 2026-12-29T07:40:08Z
     - type: general-purpose
-      runs: 38
-      calls: 1090
-      cost: 61.9879
-      last: 2026-12-29T09:58:17Z
+      runs: 46
+      calls: 1406
+      cost: 74.7784
+      last: 2026-12-29T22:22:30Z
     - type: verifier
       runs: 6
       calls: 56
@@ -50,11 +51,11 @@ usage:
       last: 2026-12-29T18:03:46Z
   models:
     - model: claude-opus-5-5
-      input: 18448
-      output: 1441390
-      cache_read: 306243218
-      cache_write: 14819253
-      cost: 177.0646
+      input: 19214
+      output: 1445535
+      cache_read: 344200161
+      cache_write: 17499591
+      cost: 193.8936
     - model: claude-sonnet-5-6
       input: 126
       output: 70435
@@ -63,7 +64,7 @@ usage:
       cost: 3.5462
   strategic:
     - kind: planner
-      seconds: 11531
+      seconds: 12012
       estimated: true
       models:
         - model: claude-haiku-5-5
@@ -79,13 +80,13 @@ usage:
           cache_write: 473092
           cost: 36.0957
         - model: claude-opus-5-6
-          input: 262
-          output: 212636
-          cache_read: 32566585
-          cache_write: 1957851
-          cost: 26.4299
+          input: 265
+          output: 213893
+          cache_read: 32785972
+          cache_write: 1967947
+          cost: 26.5797
     - kind: orchestrator
-      seconds: 3836
+      seconds: 3892
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -95,11 +96,11 @@ usage:
           cache_write: 341387
           cost: 1.3666
         - model: claude-opus-5-6
-          input: 508
-          output: 3613
-          cache_read: 21116933
-          cache_write: 3352640
-          cost: 27.6197
+          input: 520
+          output: 3703
+          cache_read: 21692614
+          cache_write: 3472394
+          cost: 28.4833
         - model: claude-sonnet-5-6
           input: 170
           output: 967
@@ -128,6 +129,7 @@ usage:
 - S-1066 The review page reads the story's blockers again, with no reload, when a thread on it is answered or resolved or the story changes, and resolves a blocking thread in place
 - S-1067 A story reaches review with no thread open on it, shows as awaiting the operator while one waits, and flai's send-back thread resolves when the story goes back to review, ending S-1029's deadlock
 - S-1069 The story's agent has its verifier check every criterion at the branch head before each move to review, and never ticks a criterion met only in part
+- S-1081 A reply written while its thread's owner runs, and not read before that run ends, starts the owner again
 
 ## Notes
 

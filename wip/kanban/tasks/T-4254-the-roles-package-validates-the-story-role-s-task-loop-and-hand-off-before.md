@@ -7,7 +7,7 @@ status: backlog
 parent: S-1004
 owner: alex
 created: 2026-12-17T21:13:39Z
-updated: 2026-12-17T23:22:33Z
+updated: 2026-12-29T23:09:17Z
 transitions: []
 stream: S-1004
 tags: [cli]
@@ -41,3 +41,8 @@ Add the story role's loop and hand-off before review in the ADR's format: each s
 ## Notes
 
 - Planner-S-1004: `flai/internal/check/roles_test.go` is in the touches for a test that `flai check` reports `roles.file` on a bad loop; S-0998's `check_roles.go` already reports the roles package's errors.
+- Planner-S-1004, 2026-12-29, to test beside the Done when's cases, each as S-0997's ADR settles it:
+  - A step named twice is reported.
+  - A file with no loop, or an empty one. Assumed: no loop field means the baseline's loop, and an empty list is reported, since the fixed steps are missing.
+  - `tell` out of its place. Assumed: `tell` is fixed, after `commit` and before `sync`. It reads the commit just made, and after a sync that stopped on conflicts a second call has no commit to tell of. E-0040's choice 5 names it neither fixed nor free.
+  - A hand-off missing a fixed step: the close-out, the review of the diff (ADR-0405), or the evidence at the branch's head (ADR-0404).

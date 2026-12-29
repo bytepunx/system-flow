@@ -7,7 +7,7 @@ status: backlog
 parent: S-1005
 owner: alex
 created: 2026-12-17T21:14:06Z
-updated: 2026-12-29T21:19:26Z
+updated: 2026-12-29T21:34:38Z
 transitions: []
 stream: S-1005
 tags: [cli]
@@ -27,3 +27,4 @@ Load every role file with `role: story` and give each the story role's rules. Re
 ## Notes
 
 - Re-plan by planner-S-1005: `flai/internal/check/check_roles.go` and `flai/internal/check/roles_test.go` added. `flai check` reports `roles.file` there. The check for an unknown role named by a story, an epic, or the mapping belongs there too.
+- Planner (planner-S-1005, 2026-12-29): report an unknown role on an open story or epic only. A done, cancelled, or archived one keeps the role it was worked with, and a project may remove that role's file later.

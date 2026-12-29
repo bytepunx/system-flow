@@ -3,16 +3,19 @@ id: S-1078
 type: story
 nature: improvement
 title: The integration and smoke suites run whole only in the validate lane, on four cores, and a close-out runs integration for the changed packages alone
-status: in-progress
+status: review
 owner: alex
 created: 2026-12-29T17:23:57Z
-updated: 2026-12-29T20:32:48Z
+updated: 2026-12-29T21:58:54Z
 transitions:
   - to: ready
     at: 2026-12-29T17:32:46Z
     by: assistant-c-20261229T071115Z-baa917
   - to: in-progress
     at: 2026-12-29T18:58:34Z
+    by: agent-S-1078
+  - to: review
+    at: 2026-12-29T21:58:54Z
     by: agent-S-1078
 tags: [cli]
 topics: [testing, verify, workflow]
@@ -27,32 +30,49 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 4300
-  estimated: true
-  priced_by: estimate
+  seconds: 10826
+  priced_by: harness
   turns:
     - day: 2026-12-29
       test_runs: 4
       hand_edits: 1
-      work: 68
+      work: 161
+  subagents:
+    - type: verifier
+      runs: 2
+      calls: 24
+      cost: 1.7372
+      last: 2026-12-29T21:02:06Z
   models:
     - model: claude-opus-5-6
-      input: 158
-      output: 673
-      cache_read: 13385626
-      cache_write: 853691
-      cost: 11.8309
+      input: 4058
+      output: 155004
+      cache_read: 39640522
+      cache_write: 1037366
+      cost: 19.3426
+    - model: claude-sonnet-5-6
+      input: 54
+      output: 36386
+      cache_read: 3295774
+      cache_write: 417465
+      cost: 1.7372
   strategic:
     - kind: orchestrator
-      seconds: 193
+      seconds: 416
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 38
-          output: 232
-          cache_read: 1481381
-          cache_write: 276580
-          cost: 2.1455
+          input: 58
+          output: 333
+          cache_read: 2542665
+          cache_write: 444659
+          cost: 3.6666
+        - model: claude-sonnet-5-6
+          input: 20
+          output: 119
+          cache_read: 873208
+          cache_write: 223251
+          cost: 0.585
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 45m
@@ -67,6 +87,67 @@ forecast:
   basis: "Its own forecast of 2h20m; 2nd in the pull order with an in-progress limit of 4, behind S-1014, S-1065, S-1071, S-1075 and S-1079."
   by: flai
   at: 2026-12-29T17:36:58Z
+evidence:
+  - criterion: "The close-out of a story that changes `flai/**` or `template/**` runs neither the whole `integration` tier nor `smoke`: its `flai verify` report lists neither as run, and the move to review does not need them"
+    commit: d1c1cd70166dd8b5fb8fbb25ebc1b45a9a454b7c
+    files: [design/workflows/board.md, system-flow.yaml, flai/internal/verify/select.go, flai/cmd/suites_e2e_test.go, flai/internal/verify/select_test.go]
+    test: "This story's own close-out at the head ran static, behavior, and integration-changed and lists neither integration nor smoke; TestRepositoryCloseOutRunsTheScopedIntegrationTierAndNoWholeSuite and TestRepositoryRunsIntegrationAndSmokeWholeInTheLaneAlone"
+    by: agent-S-1078
+    at: 2026-12-29T21:58:53Z
+  - criterion: "That close-out runs the Go tests without `-short` for the changed packages and every package that imports them, on one core, and a real-git test that fails in a changed package stops the close-out"
+    commit: d1c1cd70166dd8b5fb8fbb25ebc1b45a9a454b7c
+    files: [system-flow.yaml, scripts/integration.sh, flai/internal/verify/select.go, flai/internal/closeout/integration_script_test.go, flai/cmd/suites_e2e_test.go]
+    test: "TestTheIntegrationScriptsThreeRuns (one core, no -short), TestRepositoryCloseOutStopsAtAFailingScopedIntegrationTier; a real-git test broken on purpose in flai/internal/taskdone failed the scoped run (narrative, Decisions)"
+    by: agent-S-1078
+    at: 2026-12-29T21:58:53Z
+  - criterion: "The fast Go tests the whole tier covered, `go-test` and `settings-index`, still run at the close-out or are covered by the scoped run, so no test the close-out ran for the changed packages before stops running there"
+    commit: d1c1cd70166dd8b5fb8fbb25ebc1b45a9a454b7c
+    files: [system-flow.yaml, flai/internal/verify/select_test.go]
+    test: "The close-out's report: settings-index passed, go-test skipped as covered by integration-changed, which runs the same packages without -short; TestRepositoryRunsIntegrationAndSmokeWholeInTheLaneAlone"
+    by: agent-S-1078
+    at: 2026-12-29T21:58:53Z
+  - criterion: "A story that enters `validate` runs the whole `integration` suite and `smoke` after its rebase over main, a failure there sends it back, and the acceptance from `validate` still needs both passed at the story's head"
+    commit: d1c1cd70166dd8b5fb8fbb25ebc1b45a9a454b7c
+    files: [design/workflows/board.md, flai/internal/preview/accept.go, flai/cmd/accept_lane_test.go, flai/internal/preview/accept_lane_test.go]
+    test: "TestAHandAcceptanceFromTheLaneNeedsTheLanesSuitesPassedAtTheHead, TestTheLaneSuitesGateRefusesAHeadItCannotRead, TestALaneLandingIsRefusedUnlessItsJobVerifiedWhatLands, TestAStateJobWhoseSuiteFailsSendsTheStoryBack; both suites passed run by hand on this branch"
+    by: agent-S-1078
+    at: 2026-12-29T21:58:53Z
+  - criterion: "The whole integration run uses four cores (`-p 4` and `GOMAXPROCS=4`, or what the planner finds equivalent), with its per-package timeout set from a measured run and the figures recorded as S-0722 recorded its own"
+    commit: d1c1cd70166dd8b5fb8fbb25ebc1b45a9a454b7c
+    files: [scripts/integration.sh, design/system/workflow.md, flai/internal/closeout/integration_script_test.go]
+    test: "TestTheIntegrationScriptsThreeRuns (-p 4, GOMAXPROCS=2, -timeout 10m); the timed runs in workflow.md's table: a mean of 3.5 to 3.7 cores at GOMAXPROCS=2, 4.2 to 4.6 at 4"
+    by: agent-S-1078
+    at: 2026-12-29T21:58:53Z
+  - criterion: "`flai test` on a package's paths can run that package's tests without `-short` through the scoped tier, without running the whole suite, and I-0505 and I-0560 are closed with `flai issue close` saying so"
+    commit: d1c1cd70166dd8b5fb8fbb25ebc1b45a9a454b7c
+    files: [flai/internal/verify/select.go, flai/cmd/test.go, flai/cmd/test_test.go, flai/internal/mcpserver/test.go, design/issues/I-0505-flai-test-runs-a-package-s-real-git-tests-only-through-the-whole-integration.md, design/issues/I-0560-flai-test-on-a-story-s-paths-passes-a-git-backed-test-that-only-the-close-out-s.md]
+    test: "TestRepositoryRunsAPackagesRealGitTestsWhenTheScopedSuiteIsNamed, TestFlaiTestSuiteRunsOnlyTheTiersOfTheSuite; flai test --suite integration-changed flai/internal/releaseserver passed; both issues closed naming the command"
+    by: agent-S-1078
+    at: 2026-12-29T21:58:53Z
+  - criterion: "A story that changes neither `flai/**` nor `template/**` runs no more at its close-out or in the lane than it does today"
+    commit: d1c1cd70166dd8b5fb8fbb25ebc1b45a9a454b7c
+    files: [system-flow.yaml, design/workflows/board.md, flai/internal/verify/select_test.go]
+    test: "TestRepositoryRunsIntegrationAndSmokeWholeInTheLaneAlone and TestStaleTiersNamesAScopedTierOnlyForPathsThatSelectIt: the new tier selects flai/** alone, and the lane's runs is unchanged"
+    by: agent-S-1078
+    at: 2026-12-29T21:58:53Z
+  - criterion: "`flai check --strict` passes with the changed workflow file and manifest, and no suite is left that no transition, state, or point names"
+    commit: d1c1cd70166dd8b5fb8fbb25ebc1b45a9a454b7c
+    files: [system-flow.yaml, design/workflows/board.md, flai/internal/verify/select_test.go]
+    test: "The close-out's check step, flai check --strict scoped to the story, passed at the head; every suite is named by a move, the lane's runs, or verify_at but the manual tiers, which run by name"
+    by: agent-S-1078
+    at: 2026-12-29T21:58:53Z
+  - criterion: "An ADR records the new shape and what it changes of ADR-0359, and `design/workflows/board.md`'s prose, `design/system/workflow.md`, `docs/users/flai.md`, and the comments in `scripts/integration.sh` and `scripts/close-out.sh` say what now runs where"
+    commit: d1c1cd70166dd8b5fb8fbb25ebc1b45a9a454b7c
+    files: [design/adrs/0409-this-repository-runs-its-whole-integration-and-smoke-suites-in-the-validating.md, design/workflows/board.md, design/system/workflow.md, docs/users/flai.md, scripts/integration.sh, scripts/close-out.sh]
+    test: "The close-out's markdown and shellcheck tiers passed; two verifier reviews read each file against what runs, and their findings are fixed"
+    by: agent-S-1078
+    at: 2026-12-29T21:58:53Z
+  - criterion: The story's narrative records the integration tier's duration in the lane at four cores beside the one-core median before it, from the verify reports, so the operator can judge the trial
+    commit: d1c1cd70166dd8b5fb8fbb25ebc1b45a9a454b7c
+    files: [design/system/workflow.md]
+    test: "The narrative, wip/agents/S-1078.md, Decisions: 5m33.6s at four cores for flai verify S-1078 --suite integration --all, the lane's command run by hand on this branch, beside one-core medians of 15.9 min (145 close-outs) and 19.8 min (13 lane runs)"
+    by: agent-S-1078
+    at: 2026-12-29T21:58:53Z
 ---
 # S-1078 The integration and smoke suites run whole only in the validate lane, on four cores, and a close-out runs integration for the changed packages alone
 
@@ -85,16 +166,16 @@ This also gives a story's agent a way to run a package's real-git tests before r
 
 ## Acceptance criteria
 
-- [ ] The close-out of a story that changes `flai/**` or `template/**` runs neither the whole `integration` tier nor `smoke`: its `flai verify` report lists neither as run, and the move to review does not need them
-- [ ] That close-out runs the Go tests without `-short` for the changed packages and every package that imports them, on one core, and a real-git test that fails in a changed package stops the close-out
-- [ ] The fast Go tests the whole tier covered, `go-test` and `settings-index`, still run at the close-out or are covered by the scoped run, so no test the close-out ran for the changed packages before stops running there
-- [ ] A story that enters `validate` runs the whole `integration` suite and `smoke` after its rebase over main, a failure there sends it back, and the acceptance from `validate` still needs both passed at the story's head
-- [ ] The whole integration run uses four cores (`-p 4` and `GOMAXPROCS=4`, or what the planner finds equivalent), with its per-package timeout set from a measured run and the figures recorded as S-0722 recorded its own
-- [ ] `flai test` on a package's paths can run that package's tests without `-short` through the scoped tier, without running the whole suite, and I-0505 and I-0560 are closed with `flai issue close` saying so
-- [ ] A story that changes neither `flai/**` nor `template/**` runs no more at its close-out or in the lane than it does today
-- [ ] `flai check --strict` passes with the changed workflow file and manifest, and no suite is left that no transition, state, or point names
-- [ ] An ADR records the new shape and what it changes of ADR-0359, and `design/workflows/board.md`'s prose, `design/system/workflow.md`, `docs/users/flai.md`, and the comments in `scripts/integration.sh` and `scripts/close-out.sh` say what now runs where
-- [ ] The story's narrative records the integration tier's duration in the lane at four cores beside the one-core median before it, from the verify reports, so the operator can judge the trial
+- [x] The close-out of a story that changes `flai/**` or `template/**` runs neither the whole `integration` tier nor `smoke`: its `flai verify` report lists neither as run, and the move to review does not need them
+- [x] That close-out runs the Go tests without `-short` for the changed packages and every package that imports them, on one core, and a real-git test that fails in a changed package stops the close-out
+- [x] The fast Go tests the whole tier covered, `go-test` and `settings-index`, still run at the close-out or are covered by the scoped run, so no test the close-out ran for the changed packages before stops running there
+- [x] A story that enters `validate` runs the whole `integration` suite and `smoke` after its rebase over main, a failure there sends it back, and the acceptance from `validate` still needs both passed at the story's head
+- [x] The whole integration run uses four cores (`-p 4` and `GOMAXPROCS=4`, or what the planner finds equivalent), with its per-package timeout set from a measured run and the figures recorded as S-0722 recorded its own
+- [x] `flai test` on a package's paths can run that package's tests without `-short` through the scoped tier, without running the whole suite, and I-0505 and I-0560 are closed with `flai issue close` saying so
+- [x] A story that changes neither `flai/**` nor `template/**` runs no more at its close-out or in the lane than it does today
+- [x] `flai check --strict` passes with the changed workflow file and manifest, and no suite is left that no transition, state, or point names
+- [x] An ADR records the new shape and what it changes of ADR-0359, and `design/workflows/board.md`'s prose, `design/system/workflow.md`, `docs/users/flai.md`, and the comments in `scripts/integration.sh` and `scripts/close-out.sh` say what now runs where
+- [x] The story's narrative records the integration tier's duration in the lane at four cores beside the one-core median before it, from the verify reports, so the operator can judge the trial
 
 ## Tasks
 - T-4622 Run scripts/integration.sh whole on four cores, and add a scoped run of named packages on one core, with timeouts from measured runs

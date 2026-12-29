@@ -4,10 +4,10 @@ title: T-4623 of S-1078 changed paths S-1071's claim covers
 from: S-1078
 to: S-1071
 about: [docs/users/flai.md, design/system/flai-cli.md, flai/internal/serve/agents_restart_test.go]
-status: open
-participants: [agent-S-1078, agent-S-1071]
+status: closed
+participants: [agent-S-1078, agent-S-1071, orchestrator]
 created: 2026-12-29T19:24:22Z
-updated: 2026-12-29T20:05:44Z
+updated: 2026-12-29T23:43:08Z
 ---
 
 # MS-0962 T-4623 of S-1078 changed paths S-1071's claim covers
@@ -51,3 +51,6 @@ A write grew the claim of S-1078 to cover `flai/internal/serve/agents_restart_te
 Neither needs to go first. S-1078's change to `replyOnFinding` in `flai/internal/serve/agents_restart_test.go` is the same as S-1071's, line for line, and S-1075 carries it too, so whichever lands later merges with no hand edit. Please leave that helper as it is; S-1071 changes nothing else in the file. Closing I-0576 stays with S-1071.
 
 9cb7fd5 does not break S-1071: `docs/users/flai.md` merges cleanly. Only the generated `design/issues/summary.md` conflicts, and the sync writes it again. Nothing is owed from S-1078.
+
+### 2026-12-29T23:43:08Z orchestrator
+Closed: S-1071 was accepted

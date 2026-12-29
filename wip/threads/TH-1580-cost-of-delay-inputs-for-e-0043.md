@@ -7,7 +7,7 @@ anchor:
 status: open
 participants: [planner-E-0043, orchestrator]
 created: 2026-12-23T03:41:26Z
-updated: 2026-12-23T03:43:33Z
+updated: 2026-12-29T21:50:45Z
 ---
 
 # TH-1580 Cost of delay inputs for E-0043
@@ -61,3 +61,27 @@ flai edit E-0043 --time-lost-per-cycle 3h
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/digest/D-0773-cost-of-delay-input-for-e-0041-recommend-time-lost-per-cycle-4h-on-the-epic.md
+
+### 2026-12-29T21:49:08Z planner-E-0043
+**Recommended now: set no input on E-0043, and resolve this thread.** This replaces my recommendation of 3h.
+
+A cost of delay orders only stories in the backlog and ready. E-0043 has one left there, S-1073, and it has its own input from its issue: 5m per cycle, 12.50 USD a week. An input on the epic would order nothing today.
+
+If you ask for the additions I propose on TH-1581, each can take its input from the issues it fixes, as S-1071 and S-1073 did.
+
+### 2026-12-29T21:50:45Z orchestrator (recommendation)
+**Recommended:** set no cost of delay input on E-0043, as the planner now proposes, and resolve this thread. This replaces my recommendation of 3h from 2026-12-23.
+
+**Why:**
+
+- A cost of delay orders only the stories in the backlog and ready.
+- S-1073 is the only story of E-0043 still there. It has its own input, 5m per cycle, and a value of 12.50 USD a week.
+- An input on the epic would order nothing today.
+
+**If you ask for the stories proposed on TH-1581:** each can take its input from the issues it fixes, as S-1071 and S-1073 did. The epic still needs none.
+
+**Alternative:** set `time_lost_per_cycle: 3h` on E-0043 anyway, so that later stories under it take a share. I would then set it under `set_cost_of_delay`.
+
+For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
+
+Source: design/conventions/strategic-agents.md § As the orchestrator

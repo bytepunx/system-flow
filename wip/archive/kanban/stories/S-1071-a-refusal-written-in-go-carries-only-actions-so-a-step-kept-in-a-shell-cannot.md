@@ -3,11 +3,11 @@ id: S-1071
 type: story
 nature: remediation
 title: A refusal written in Go carries only actions, so a step kept in a shell cannot carry the operators guide's reason and section
-status: in-progress
+status: done
 parent: E-0043
 owner: alex
 created: 2026-12-28T23:35:23Z
-updated: 2026-12-29T21:18:36Z
+updated: 2026-12-29T23:43:08Z
 transitions:
   - to: ready
     at: 2026-12-29T08:09:11Z
@@ -15,6 +15,15 @@ transitions:
   - to: in-progress
     at: 2026-12-29T10:15:14Z
     by: agent-S-1071
+  - to: review
+    at: 2026-12-29T23:01:16Z
+    by: agent-S-1071
+  - to: validate
+    at: 2026-12-29T23:23:14Z
+    by: flai
+  - to: done
+    at: 2026-12-29T23:43:08Z
+    by: orchestrator
 blocked:
   - from: 2026-12-29T11:00:09Z
     until: 2026-12-29T11:00:20Z
@@ -33,7 +42,7 @@ blocked:
     reason: awaiting the operator on TH-1716
 tags: []
 topics: [dashboard, agents]
-touches: [flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/cmd/refusal_test.go, flai/cmd/root.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/usage.go, flai/internal/serve/agents_launch.go, flai/internal/serve/restart.go, flai/internal/serve/agents_test.go, flai/internal/serve/start_test.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go, flaiover/src/lib/refusal.ts, flaiover/src/lib/refusal.test.ts, flaiover/src/lib/components/Refusal.svelte, flaiover/src/lib/components/Refusal.svelte.test.ts, design/components/flaiover/src/lib/components/Refusal.examples.json, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/ActivityView.svelte, flaiover/src/lib/components/ActivityView.svelte.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0562-a-refusal-written-in-go-carries-only-actions-so-a-step-kept-in-a-shell-cannot.md, design/issues/summary.md, flaiover/src/lib/components/WorktreeUncommitted.svelte, flaiover/src/lib/components/WorktreeUncommitted.svelte.test.ts, design/issues/I-0543-flaiover-s-writes-test-of-the-built-flai-fails-at-random-with-the-run-could-not.md, flai/internal/serve/agents_restart_test.go, design/issues/I-0576-two-tests-of-an-agent-started-on-the-operator-s-reply-fail-on-main-since-the.md, flai/internal/serve/analyze.go, flai/internal/serve/curate.go, flai/internal/serve/merger.go, flai/internal/serve/orchestrate.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/plan.go, flai/internal/serve/role.go, flaiover/src/lib/components/AnalyzerPanel.svelte, flaiover/src/lib/components/AnalyzerPanel.svelte.test.ts, flaiover/src/lib/components/OrchestratorPanel.svelte, flaiover/src/lib/components/OrchestratorPanel.svelte.test.ts, flaiover/src/lib/components/PlanAction.svelte, flaiover/src/lib/components/PlanAction.svelte.test.ts, flaiover/src/lib/components/PlannerPanel.svelte, flaiover/src/lib/components/PlannerPanel.svelte.test.ts, flaiover/src/lib/components/RolePage.svelte, flaiover/src/lib/components/RolePage.svelte.test.ts, design/issues/I-0579-flai-plan-analyze-curate-role-run-and-serve-orchestrator-start-drop-the-actions.md, design/issues/I-0581-an-assistant-s-turn-or-a-start-flai-serve-makes-on-its-own-that-fails-for-a.md, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/cardmenu.svelte.test.ts, design/components/flaiover/src/lib/components/ShellStep.examples.json, flaiover/src/lib/actions.test.ts, flaiover/src/lib/actions.ts, flaiover/src/lib/components/ActionButton.svelte, flaiover/src/lib/components/ActionButton.svelte.test.ts, flaiover/src/lib/components/ShellStep.svelte, flaiover/src/lib/shellstep.ts]
+touches: [flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/cmd/refusal_test.go, flai/cmd/root.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/usage.go, flai/internal/serve/agents_launch.go, flai/internal/serve/restart.go, flai/internal/serve/agents_test.go, flai/internal/serve/start_test.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go, flaiover/src/lib/refusal.ts, flaiover/src/lib/refusal.test.ts, flaiover/src/lib/components/Refusal.svelte, flaiover/src/lib/components/Refusal.svelte.test.ts, design/components/flaiover/src/lib/components/Refusal.examples.json, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/ActivityView.svelte, flaiover/src/lib/components/ActivityView.svelte.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0562-a-refusal-written-in-go-carries-only-actions-so-a-step-kept-in-a-shell-cannot.md, design/issues/summary.md, flaiover/src/lib/components/WorktreeUncommitted.svelte, flaiover/src/lib/components/WorktreeUncommitted.svelte.test.ts, design/issues/I-0543-flaiover-s-writes-test-of-the-built-flai-fails-at-random-with-the-run-could-not.md, flai/internal/serve/agents_restart_test.go, design/issues/I-0576-two-tests-of-an-agent-started-on-the-operator-s-reply-fail-on-main-since-the.md, flai/internal/serve/analyze.go, flai/internal/serve/curate.go, flai/internal/serve/merger.go, flai/internal/serve/orchestrate.go, flai/internal/serve/orchestrate_hold.go, flai/internal/serve/plan.go, flai/internal/serve/role.go, flaiover/src/lib/components/AnalyzerPanel.svelte, flaiover/src/lib/components/AnalyzerPanel.svelte.test.ts, flaiover/src/lib/components/OrchestratorPanel.svelte, flaiover/src/lib/components/OrchestratorPanel.svelte.test.ts, flaiover/src/lib/components/PlanAction.svelte, flaiover/src/lib/components/PlanAction.svelte.test.ts, flaiover/src/lib/components/PlannerPanel.svelte, flaiover/src/lib/components/PlannerPanel.svelte.test.ts, flaiover/src/lib/components/RolePage.svelte, flaiover/src/lib/components/RolePage.svelte.test.ts, design/issues/I-0579-flai-plan-analyze-curate-role-run-and-serve-orchestrator-start-drop-the-actions.md, design/issues/I-0581-an-assistant-s-turn-or-a-start-flai-serve-makes-on-its-own-that-fails-for-a.md, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/cardmenu.svelte.test.ts, design/components/flaiover/src/lib/components/ShellStep.examples.json, flaiover/src/lib/actions.test.ts, flaiover/src/lib/actions.ts, flaiover/src/lib/components/ActionButton.svelte, flaiover/src/lib/components/ActionButton.svelte.test.ts, flaiover/src/lib/components/ShellStep.svelte, flaiover/src/lib/shellstep.ts, design/issues/I-0582-a-refused-retry-on-a-story-s-page-shows-nothing-when-the-agent-host-action-was.md]
 after: [S-1056]
 agent:
   harness: claude-code
@@ -45,32 +54,32 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 13439
-  estimated: true
-  priced_by: estimate
+  seconds: 20762
+  priced_by: harness
   turns:
     - day: 2026-12-29
-      test_runs: 27
-      work: 186
+      ceremony: 2
+      test_runs: 31
+      work: 219
   subagents:
     - type: verifier
-      runs: 3
-      calls: 42
-      cost: 2.3399
-      last: 2026-12-29T21:12:17Z
+      runs: 7
+      calls: 92
+      cost: 4.5178
+      last: 2026-12-29T22:43:35Z
   models:
     - model: claude-opus-5-6
-      input: 6789
-      output: 113572
-      cache_read: 41921657
-      cache_write: 2000235
-      cost: 33.2324
+      input: 8848
+      output: 233116
+      cache_read: 53029969
+      cache_write: 2099008
+      cost: 32.0946
     - model: claude-sonnet-5-6
-      input: 84
-      output: 484
-      cache_read: 4073942
-      cache_write: 449594
-      cost: 2.3399
+      input: 198
+      output: 102900
+      cache_read: 10034207
+      cache_write: 993996
+      cost: 4.5178
   strategic:
     - kind: planner
       seconds: 272
@@ -83,15 +92,21 @@ usage:
           cache_write: 381652
           cost: 4.7864
     - kind: orchestrator
-      seconds: 302
+      seconds: 344
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 75
-          output: 551
-          cache_read: 2814412
-          cache_write: 423738
-          cost: 3.8388
+          input: 79
+          output: 568
+          cache_read: 3127678
+          cache_write: 448193
+          cost: 4.2676
+        - model: claude-sonnet-5-6
+          input: 2
+          output: 3
+          cache_read: 163362
+          cache_write: 2149
+          cost: 0.0892
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 20m
@@ -109,6 +124,19 @@ forecast:
 finalized:
   by: orchestrator
   at: 2026-12-28T23:41:44Z
+evidence:
+  - criterion: The cause I-0562 describes no longer occurs, with a test that reproduces it where one fits
+    commit: fb924345099b75994ee69eec645cd4735b7a6bef
+    files: [flai/internal/actions/refusal.go, flai/cmd/root.go, flai/internal/hostapi/writes_outcome.go, flai/internal/serve/agents.go, flai/internal/serve/agents_start.go, flai/internal/serve/restart.go, flai/internal/serve/usage.go, flai/cmd/serve_actions_test.go, flai/internal/serve/start_test.go, flaiover/src/lib/shellstep.ts, flaiover/src/lib/refusal.ts, flaiover/src/lib/actions.ts, flaiover/src/lib/components/ShellStep.svelte, flaiover/src/lib/components/Refusal.svelte, flaiover/src/lib/components/ActionButton.svelte]
+    test: "TestAStartWithoutItsKeySaysWhyTheKeyStaysInAShell (flai/cmd) reproduces it end to end; TestEveryAgentsFailedStartKeepsItsStepKeptToAShell (flai/internal/serve); the I-0562 cases of the dashboard's component tests; flai verify passed every step at c80d7bb66"
+    by: agent-S-1071
+    at: 2026-12-29T23:00:49Z
+  - criterion: "I-0562 is closed with `flai issue close I-0562 --reason` saying what fixed it"
+    commit: fb924345099b75994ee69eec645cd4735b7a6bef
+    files: [design/issues/I-0562-a-refusal-written-in-go-carries-only-actions-so-a-step-kept-in-a-shell-cannot.md, design/issues/summary.md]
+    test: "I-0562 reads status: closed with its closing line; flai check --strict passed in the close-out at c80d7bb66"
+    by: agent-S-1071
+    at: 2026-12-29T23:00:50Z
 ---
 # S-1071 A refusal written in Go carries only actions, so a step kept in a shell cannot carry the operators guide's reason and section
 
@@ -119,8 +147,8 @@ This story remediates [I-0562](../../../design/issues/I-0562-a-refusal-written-i
 Let a Go error carry a shell-only step beside its words: a reason, the operators guide's words for why the step stays in a shell, and the guide's section, through a constructor in `flai/internal/actions` next to `WithActions`. Then `cmd/root.go`'s fatal event names them as it names `actions`, and the host API's `outcome` (`writes_outcome.go`) copies them into the refusal's `data.reason` and `data.guide`, as `offerTurnOn` does for a host action that is off. Hold the reasons to the shell list as `shellReasons` is held. Then `providerKeys` (B43) and `spendOf` (B75) carry the key row's reason, and `startAllowed` (B45) carries auto-approve's, and the dashboard's Refusal shows them with the guide's link.
 
 ## Acceptance criteria
-- [ ] The cause I-0562 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0562 is closed with `flai issue close I-0562 --reason` saying what fixed it
+- [x] The cause I-0562 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0562 is closed with `flai issue close I-0562 --reason` saying what fixed it
 
 ## Tasks
 - T-4585 A Go error carries a shell-only step's reason and guide section, which the fatal event names and the host API's refusal returns
@@ -131,6 +159,7 @@ Let a Go error carry a shell-only step beside its words: a reason, the operators
 - T-4633 A failed start of the planner, analyzer, curator, orchestrator, merger, or a project role keeps its step kept to a shell, and its page draws it
 - T-4634 The board's card menu draws a refused start's reason, and Activity gives one step one button
 - T-4635 An action's button draws the reason and Why of a step kept to a shell when flai refuses it
+- T-4636 A role's page drops an old refusal as soon as the operator asks again
 
 ## Notes
 
@@ -179,3 +208,16 @@ Figures:
 
 - Forecast 1h23m, as `flai forecast` works it out at size 36 (2 criteria, 34 touches). It stands: S-1036, which built `Refusal` and put it on the dashboard's pages, took 1h17m of agent work. Before the touches were written it said 6m, at size 2. Delivery is flai's.
 - Cost of delay 50 USD a week, as `flai cod` works it out from 20m of time lost per cycle at `planning.hour_rate` 150. It stands. The input rests on one occurrence, so a second would raise it.
+- 2026-12-29T23:23:14Z: moved to validate: approved by orchestrator at 2026-12-29T23:22:30Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: fb924345099b75994ee69eec645cd4735b7a6bef
+- Lane: S-1071-20261229T232315Z
+- Enqueued verified: fb924345099b75994ee69eec645cd4735b7a6bef
+- At: 2026-12-29T23:43:08Z
+
+Verdict: both criteria are met and nothing blocks landing; the close-out passed every step at fb924345099b75994ee69eec645cd4735b7a6bef.
+
+- 1: flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/cmd/root.go, flai/cmd/refusal_test.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/serve/agents.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_launch.go, flai/internal/serve/restart.go, flai/internal/serve/usage.go, flai/internal/serve/agents_test.go, flai/internal/serve/start_test.go, flaiover/src/lib/refusal.ts, flaiover/src/lib/refusal.test.ts, flaiover/src/lib/shellstep.ts, flaiover/src/lib/actions.ts, flaiover/src/lib/components/Refusal.svelte, flaiover/src/lib/components/Refusal.svelte.test.ts, flaiover/src/lib/components/ShellStep.svelte, flaiover/src/lib/components/ActionButton.svelte, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/ActivityView.svelte
+- 2: design/issues/I-0562-a-refusal-written-in-go-carries-only-actions-so-a-step-kept-in-a-shell-cannot.md, design/issues/summary.md

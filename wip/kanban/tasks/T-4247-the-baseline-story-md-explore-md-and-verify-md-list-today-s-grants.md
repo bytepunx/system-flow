@@ -7,11 +7,11 @@ status: backlog
 parent: S-1002
 owner: alex
 created: 2026-12-17T21:13:05Z
-updated: 2026-12-17T21:13:05Z
+updated: 2026-12-29T22:57:35Z
 transitions: []
 stream: S-1002
 tags: [cli, template]
-touches: [flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/story.md, flai/internal/roles/baseline/explore.md, flai/internal/roles/baseline/verify.md, template/root/design/workflows/roles/story.md, template/root/design/workflows/roles/explore.md, template/root/design/workflows/roles/verify.md, design/workflows/roles/story.md, design/workflows/roles/explore.md, design/workflows/roles/verify.md]
+touches: [flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/story.md, flai/internal/roles/baseline/explore.md, flai/internal/roles/baseline/verify.md, template/root/design/workflows/roles/story.md, template/root/design/workflows/roles/explore.md, template/root/design/workflows/roles/verify.md, design/workflows/roles/story.md, design/workflows/roles/explore.md, design/workflows/roles/verify.md, flai/cmd/role_test.go]
 after: [T-4246]
 ---
 # T-4247 The baseline story.md, explore.md, and verify.md list today's grants
@@ -25,3 +25,6 @@ Write into each baseline file the `tools`, `commands`, and `files` that today's 
 - The copies are equal, the baseline test passes, and `flai check --strict` reports nothing on them.
 
 ## Notes
+- Planner (planner-S-1002, 2026-12-29):
+  - The reads every agent has, `MCPReads` and `cliReads` in `guard_tables.go`, stay in Go: the strategic roles and `flai check` (`RolesVocabulary`) use them too. The files list what a role has beyond them.
+  - `TestShippedRolesNameFlaisToolsAndCommands` in `flai/cmd/role_test.go` holds the shipped role files to flai's own tools and commands, through `roles.Load`. S-0998 and S-1001 set these three files aside from `Load`, so extend the test to them. Otherwise a renamed command in `story.md` fails nothing.

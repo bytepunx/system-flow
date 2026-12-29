@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 535
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 14
-      output: 62
-      cache_read: 2039125
-      cache_write: 30452
-      cost: 1.5617
+      input: 339
+      output: 8928
+      cache_read: 2031065
+      cache_write: 80393
+      cost: 1.2292
 ---
 # T-4633 A failed start of the planner, analyzer, curator, orchestrator, merger, or a project role keeps its step kept to a shell, and its page draws it
 

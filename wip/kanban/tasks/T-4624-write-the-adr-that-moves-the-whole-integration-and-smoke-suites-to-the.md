@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 3822
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 61
-      output: 187
-      cache_read: 4056535
-      cache_write: 210330
-      cost: 3.5451
+      input: 433
+      output: 16552
+      cache_read: 4232959
+      cache_write: 110774
+      cost: 2.0655
 ---
 # T-4624 Write the ADR that moves the whole integration and smoke suites to the validating lane and scopes the close-out's integration run
 

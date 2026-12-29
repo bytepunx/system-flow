@@ -3,11 +3,11 @@ id: T-4571
 type: task
 nature: remediation
 title: flai board, the board's cards, and inbox name the thread a story in progress awaits the operator on
-status: in-progress
+status: done
 parent: S-1067
 owner: alex
 created: 2026-12-28T20:19:56Z
-updated: 2026-12-29T21:03:33Z
+updated: 2026-12-29T21:40:40Z
 transitions:
   - to: ready
     at: 2026-12-29T21:03:33Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-29T21:03:33Z
     by: agent-S-1067
+  - to: done
+    at: 2026-12-29T21:40:40Z
+    by: agent-S-1067
 stream: S-1067
 tags: [cli]
-touches: [flai/internal/workitem/awaiting.go, flai/internal/workitem/awaiting_test.go, flai/internal/workitem/boardview.go, flai/internal/workitem/boardview_test.go, flai/cmd/board.go, flai/cmd/board_test.go, flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go]
+touches: [flai/internal/workitem/awaiting.go, flai/internal/workitem/awaiting_test.go, flai/internal/workitem/boardview.go, flai/internal/workitem/boardview_test.go, flai/cmd/board.go, flai/cmd/board_test.go, flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go, flai/internal/mcpserver/folder.go]
+usage:
+  source: log
+  seconds: 2227
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 91
+      output: 560
+      cache_read: 2838560
+      cache_write: 367755
+      cost: 1.3279
 ---
 # T-4571 flai board, the board's cards, and inbox name the thread a story in progress awaits the operator on
 

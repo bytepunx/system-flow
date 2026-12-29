@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 20
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 125
-      output: 2117
-      cache_read: 434609
-      cache_write: 27587
-      cost: 0.3504
+      input: 73
+      output: 1934
+      cache_read: 439993
+      cache_write: 17416
+      cost: 0.2663
 ---
 # T-4589 The design and the user guides say a refusal may carry a step kept in a shell, and I-0562 is closed
 

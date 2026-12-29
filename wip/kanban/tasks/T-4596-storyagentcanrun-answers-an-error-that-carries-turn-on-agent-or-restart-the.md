@@ -3,15 +3,42 @@ id: T-4596
 type: task
 nature: remediation
 title: StoryAgentCanRun answers an error that carries Turn on agent or Restart the agent, and the operator-text guard reads such reasons
-status: backlog
+status: done
 parent: S-1073
 owner: alex
 created: 2026-12-28T23:48:49Z
-updated: 2026-12-28T23:48:49Z
-transitions: []
+updated: 2026-12-29T22:27:58Z
+transitions:
+  - to: ready
+    at: 2026-12-29T22:00:31Z
+    by: agent-S-1073
+  - to: in-progress
+    at: 2026-12-29T22:00:31Z
+    by: agent-S-1073
+  - to: done
+    at: 2026-12-29T22:27:58Z
+    by: agent-S-1073
 stream: S-1073
 tags: [cli]
 touches: [flai/internal/serve/resolvejob.go, flai/internal/serve/verifyjob.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/operator_text_test.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go, flai/cmd/accept_stop.go, flai/cmd/root.go, flai/cmd/accept_conflict_test.go]
+usage:
+  source: log
+  seconds: 1647
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 462
+      output: 16069
+      cache_read: 3559959
+      cache_write: 157903
+      cost: 2.2984
+    - model: claude-sonnet-5-6
+      input: 19
+      output: 9432
+      cache_read: 616571
+      cache_write: 109758
+      cost: 0.4304
 ---
 # T-4596 StoryAgentCanRun answers an error that carries Turn on agent or Restart the agent, and the operator-text guard reads such reasons
 

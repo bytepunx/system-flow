@@ -3,16 +3,37 @@ id: T-4598
 type: task
 nature: remediation
 title: The send-back of flai accept --lane says why the story's agent cannot be started, with its action
-status: backlog
+status: done
 parent: S-1073
 owner: alex
 created: 2026-12-28T23:49:08Z
-updated: 2026-12-28T23:49:08Z
-transitions: []
+updated: 2026-12-29T22:45:03Z
+transitions:
+  - to: ready
+    at: 2026-12-29T22:44:59Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-29T22:45:00Z
+    by: system-flow
+  - to: done
+    at: 2026-12-29T22:45:03Z
+    by: agent-S-1073
 stream: S-1073
 tags: [cli]
 touches: [flai/cmd/accept_stop.go, flai/cmd/accept.go, flai/cmd/accept_conflict_test.go]
 after: [T-4596, T-4597]
+usage:
+  source: log
+  seconds: 3
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 32
+      output: 1123
+      cache_read: 248896
+      cache_write: 11040
+      cost: 0.1607
 ---
 # T-4598 The send-back of flai accept --lane says why the story's agent cannot be started, with its action
 

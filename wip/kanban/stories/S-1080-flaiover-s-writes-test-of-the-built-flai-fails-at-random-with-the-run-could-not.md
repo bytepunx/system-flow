@@ -3,17 +3,20 @@ id: S-1080
 type: story
 nature: remediation
 title: "flaiover's writes test of the built flai fails at random with \"the run could not be recorded before acting\""
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-29T17:26:44Z
-updated: 2026-12-29T21:52:21Z
+updated: 2026-12-29T23:34:29Z
 transitions:
   - to: ready
     at: 2026-12-29T21:25:43Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-29T23:01:22Z
+    by: agent-S-1080
 tags: [dashboard]
 topics: [dashboard, testing]
-touches: [flaiover/src/lib/server/writes.test.ts, design/issues/I-0543-flaiover-s-writes-test-of-the-built-flai-fails-at-random-with-the-run-could-not.md, design/issues/I-0544-flaiover-s-whole-suite-close-out-fails-at-random-in-save-test-ts-with-500-where.md, design/issues/summary.md]
+touches: [flaiover/src/lib/server/writes.test.ts, design/issues/I-0543-flaiover-s-writes-test-of-the-built-flai-fails-at-random-with-the-run-could-not.md, design/issues/I-0544-flaiover-s-whole-suite-close-out-fails-at-random-in-save-test-ts-with-500-where.md, design/issues/summary.md, design/issues/I-0583-agent-test-ts-fails-under-load-two-of-its-tests-wait-a-fixed-20-ms-for-a-closed.md]
 after: [S-1079]
 agent:
   harness: claude-code
@@ -24,9 +27,21 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 685
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-29
+      test_runs: 8
+      work: 10
+  models:
+    - model: claude-opus-5-6
+      input: 38
+      output: 259
+      cache_read: 3798038
+      cache_write: 268271
+      cost: 3.2188
   strategic:
     - kind: planner
       seconds: 128
@@ -39,15 +54,15 @@ usage:
           cache_write: 385744
           cost: 4.9479
     - kind: orchestrator
-      seconds: 153
+      seconds: 159
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 7
-          output: 96
-          cache_read: 524316
-          cache_write: 44471
-          cost: 0.6955
+          input: 9
+          output: 111
+          cache_read: 575515
+          cache_write: 59127
+          cost: 0.7769
         - model: claude-sonnet-5-6
           input: 18
           output: 99

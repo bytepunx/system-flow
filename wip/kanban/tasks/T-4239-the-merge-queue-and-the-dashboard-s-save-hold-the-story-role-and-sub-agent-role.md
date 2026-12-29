@@ -7,7 +7,7 @@ status: backlog
 parent: S-1000
 owner: alex
 created: 2026-12-17T21:12:24Z
-updated: 2026-12-29T21:18:46Z
+updated: 2026-12-29T22:36:52Z
 transitions: []
 stream: S-1000
 tags: [cli]
@@ -41,4 +41,5 @@ Make `changesWorkflowFile` in `flai/internal/mergequeue/eligible.go` and `workfl
 
 ## Notes
 
-- Planning (planner-S-1000): the helper is in `flai/internal/workflow/operatoronly.go`, which both packages import already. `flai doc save` and `flai file save` both reach `workflowOnMain`, so the host API needs no change.
+- Planning (planner-S-1000, corrected 2026-12-29): the helper is in `flai/internal/workflow/operatoronly.go`, which both packages import already. Only `flai doc save` and `flai doc show` reach `workflowOnMain`. `flai file save` refuses every markdown file, with a story or without one (`FileReach` in `flai/internal/docedit/file.go`), as `TestWorkflowFileIsOutOfFileSavesReach` tests for the board. So it already refuses these files, and it does not take them on a story's branch. The host API needs no change.
+- Planner-S-1000, 2026-12-29: under the validating lane, `eligible.go` skips `changesWorkflowFile` and lists such a story eligible, since the lane lands it on the operator's approval (ADR-0394 §4). Keep that for the new files, and test it beside `TestUnderTheLaneAStoryThatChangesTheWorkflowFileIsEligible`. TH-1532 asks the operator to word criteria 2 and 3 to match both points.

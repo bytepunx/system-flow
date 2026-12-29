@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 1518
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 13
-      output: 35
-      cache_read: 760932
-      cache_write: 70291
-      cost: 0.6906
+      input: 84
+      output: 3224
+      cache_read: 824618
+      cache_write: 21580
+      cost: 0.4024
 ---
 # T-4623 An all_only tier whose command holds a placeholder runs for the changed paths in a close-out, and in flai test when its suite is named
 

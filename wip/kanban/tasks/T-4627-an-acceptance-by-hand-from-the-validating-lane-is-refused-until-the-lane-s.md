@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 986
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 4
-      output: 8
-      cache_read: 252607
-      cache_write: 11021
-      cost: 0.219
+      input: 27
+      output: 1023
+      cache_read: 261533
+      cache_write: 6844
+      cost: 0.1276
 ---
 # T-4627 An acceptance by hand from the validating lane is refused until the lane's suites passed at the story's head
 

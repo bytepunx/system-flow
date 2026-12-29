@@ -3,15 +3,36 @@ id: T-4631
 type: task
 nature: remediation
 title: A test makes several writes at once through the built flai and gets each write's own answer
-status: backlog
+status: done
 parent: S-1080
 owner: alex
 created: 2026-12-29T17:32:32Z
-updated: 2026-12-29T17:32:32Z
-transitions: []
+updated: 2026-12-29T23:27:37Z
+transitions:
+  - to: ready
+    at: 2026-12-29T23:02:02Z
+    by: agent-S-1080
+  - to: in-progress
+    at: 2026-12-29T23:02:02Z
+    by: agent-S-1080
+  - to: done
+    at: 2026-12-29T23:12:17Z
+    by: agent-S-1080
 stream: S-1080
 tags: [dashboard]
-touches: [flaiover/src/lib/server/writes.test.ts]
+touches: [flaiover/src/lib/server/writes.test.ts, design/issues/I-0543-flaiover-s-writes-test-of-the-built-flai-fails-at-random-with-the-run-could-not.md]
+usage:
+  source: log
+  seconds: 615
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 22
+      output: 116
+      cache_read: 2923431
+      cache_write: 27620
+      cost: 2.3359
 ---
 # T-4631 A test makes several writes at once through the built flai and gets each write's own answer
 

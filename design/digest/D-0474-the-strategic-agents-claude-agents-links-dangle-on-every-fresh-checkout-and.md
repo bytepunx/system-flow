@@ -9,7 +9,7 @@ date: 2026-11-03
 status: compacted
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [T-4243]
 ---
 
 # D-0474 The strategic agents' .claude/agents links dangle on every fresh checkout and story worktree until flai role definition --write runs there, so a walk of the repository's markdown leaves a dangling link out, as markdownlint-cli2 does

@@ -7,11 +7,11 @@ status: backlog
 parent: S-1004
 owner: alex
 created: 2026-12-17T21:13:46Z
-updated: 2026-12-29T21:19:21Z
+updated: 2026-12-29T23:09:13Z
 transitions: []
 stream: S-1004
 tags: [cli]
-touches: [flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, flai/cmd/task_done.go, flai/cmd/task_done_test.go, flai/internal/mcpserver/task.go, docs/users/flai-reference.md]
+touches: [flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, flai/cmd/task_done.go, flai/cmd/task_done_test.go, flai/internal/mcpserver/task.go, flai/internal/mcpserver/task_test.go, flai/internal/buildinfo/task-done-rules.txt, docs/users/flai-reference.md]
 after: [T-4255]
 usage:
   source: sum
@@ -43,3 +43,9 @@ Make `taskdone.Run` read the loop from the project's story role, else the baseli
 ## Notes
 
 - Planner-S-1004: `Run` holds the steps as a slice literal over the step constants. `taskDoneInstructions` in `task.go` says "all seven in that order" and reaches the MCP instructions through `server.go` and `folder.go`. `docs/users/flai-reference.md` is generated from `task_done.go`'s Short and Long: run `make flai-reference` after changing them, or `TestReferenceIsCurrent` fails.
+- Planner-S-1004, 2026-12-29, from the code:
+  - **Raise the task-done rules number.** `flai/internal/buildinfo/task-done-rules.txt` holds 2. ADR-0180 §1 raises it by one in the change that alters what task done does. Otherwise an older flai closes tasks by today's loop in a project that changed its own. No test holds the number itself.
+  - **Fit the answer after the last step.** `inbox()` calls `r.res.Fit()`, which keeps the answer under 40,000 bytes (ADR-0179) only while inbox runs last. With inbox moved earlier, a later step's result adds to an answer already fitted. Call `Fit` once the loop ends, stopped or not, and test it with inbox before `check` and a long inbox.
+  - **Keep the baseline's JSON as it is.** Give the list of steps left out `omitempty`, so that the baseline's answer has no new key. `ExitCode` and `Stopped` go by the step's name, so a new order changes neither.
+  - **Read the main branch's story role, not the worktree's.** `Options.Repo` may be opened from the story's worktree, where the agent can edit `story.md`. Use S-0998's loader and the copy S-0997's ADR names. TH-1534 recommends the main branch's, read with git.
+  - **Test the MCP tool too.** Criterion 3 names it, so `task_test.go` takes a case with a `story.md` that leaves out `check`.

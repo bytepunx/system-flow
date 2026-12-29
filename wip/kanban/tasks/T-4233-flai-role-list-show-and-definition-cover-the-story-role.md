@@ -7,7 +7,7 @@ status: backlog
 parent: S-0999
 owner: alex
 created: 2026-12-17T21:11:58Z
-updated: 2026-12-29T21:18:40Z
+updated: 2026-12-29T22:28:20Z
 transitions: []
 stream: S-0999
 tags: [cli]
@@ -42,5 +42,9 @@ Make `newRoleListCmd` and `newRoleShowCmd` in `flai/cmd/role.go` list the story 
 ## Notes
 
 - Re-planned by planner-S-0999 on 2026-12-23: `flai/internal/roles/definition.go` and `definition_test.go` added to the touches. `a.roleDefinition` in `role.go` builds every definition with `roles.Generate(r Role)`, which takes a strategic role, and S-0998 keeps the story role out of `roles.Baseline` and `roles.Load`. So the story role's definition needs a generator of its own beside `Generate`, in the shape S-0997's ADR gives it. `printRole` likewise takes a `roles.Role`, so the story role needs a printer of its own in `role.go`.
-- Its prompt is the story role's body as S-0998's parser returns it. T-4232 makes that body leave out the situations' additions, so the two tasks still share no path; once both are done, a test of `flai role definition story` with an addition in the file proves the addition is not in the definition.
+- Its prompt is the story role's body as S-0998's parser returns it. T-4232 makes that body leave out the situations' additions, and its test proves it, so the two tasks still share no path.
 - `flai role definition --write` with no name still writes only the strategic built-in roles: no `.claude/agents/story.md` is generated, since the story's agent is the session itself.
+- Planner (planner-S-0999, 2026-12-29):
+  - `TestRoleList` and `TestRoleShow` hold a project with no role files to `no roles`, to `[]` with `--json`, and to `no role that loads`. With the baseline's story role always listed, all three change, and so do the commands' help texts that say so.
+  - `flai role list` leaves a file that does not load out and names it on stderr. Keep that for a `story.md` that does not parse, and list the other roles. `flai role show story` and `flai role definition story` refuse it, naming the file.
+  - `--json` gives an array of `roles.Role` today. Give the story role `name`, `role`, and `path` under the same keys, with its situations beside them, so that a reader of the array needs no second case.

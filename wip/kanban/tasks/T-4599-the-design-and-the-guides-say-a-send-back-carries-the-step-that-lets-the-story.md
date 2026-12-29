@@ -3,16 +3,37 @@ id: T-4599
 type: task
 nature: remediation
 title: The design and the guides say a send-back carries the step that lets the story's agent start, and I-0564 is closed
-status: backlog
+status: done
 parent: S-1073
 owner: alex
 created: 2026-12-28T23:49:15Z
-updated: 2026-12-28T23:49:15Z
-transitions: []
+updated: 2026-12-29T22:45:27Z
+transitions:
+  - to: ready
+    at: 2026-12-29T22:45:05Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-29T22:45:06Z
+    by: system-flow
+  - to: done
+    at: 2026-12-29T22:45:27Z
+    by: agent-S-1073
 stream: S-1073
 tags: [docs]
 touches: [design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0564-storyagentcanrun-s-reasons-tell-the-operator-to-run-flai-serve-enable-agent-and.md, design/issues/summary.md]
 after: [T-4597, T-4598]
+usage:
+  source: log
+  seconds: 21
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 33
+      output: 1149
+      cache_read: 254586
+      cache_write: 11292
+      cost: 0.1644
 ---
 # T-4599 The design and the guides say a send-back carries the step that lets the story's agent start, and I-0564 is closed
 

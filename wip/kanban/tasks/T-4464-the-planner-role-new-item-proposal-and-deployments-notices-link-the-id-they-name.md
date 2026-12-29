@@ -7,7 +7,7 @@ status: backlog
 parent: S-1050
 owner: alex
 created: 2026-12-23T05:55:35Z
-updated: 2026-12-23T07:13:59Z
+updated: 2026-12-29T23:37:39Z
 transitions: []
 stream: S-1050
 tags: [dashboard]
@@ -33,15 +33,19 @@ usage:
 
 ## Work
 
-Criteria 2 and 4. It waits for nothing in this story; the story waits for S-1048's `IdLink` and S-1049's `LogText`.
+Criteria 2 and 4. It waits for T-4463, since both change flaiover, whose vitest and svelte-check tiers run over the whole project (D-0732); the story waits for S-1049's `LogText`.
 
-- Each notice the component builds as a string, `planner started for E-nnnn …` in `PlannerPanel.svelte` and `PlanAction.svelte`, `… to run the role on S-nnnn …` in `RolePage.svelte`, `S-nnnn was created, but moving it … was refused` in `NewItemForm.svelte` and `design/ProposeChange.svelte`, and `S-nnnn's checks are queued …` and the deploy answers on `routes/ops/deployments/+page.svelte`, draws its ID as a link. Draw the notice with `LogText`, or put `IdLink` in its markup, whichever keeps the notice's own wording.
+- Each notice the component builds as a string, `planner started for E-nnnn …` in `PlannerPanel.svelte` and `PlanAction.svelte`, `… to run the role on S-nnnn …` in `RolePage.svelte`, `S-nnnn was created, but moving it … was refused` in `NewItemForm.svelte` and `design/ProposeChange.svelte`, and `S-nnnn's checks are queued …` and the deploy answers on `routes/ops/deployments/+page.svelte`, draws its ID as a link. Draw the notice with `LogText`, which keeps its wording.
+- The message of each check finding the two forms list, and the reason the limit refused a deploy on the deployments page (`deployments-refused-reason`), go through `LogText`.
 
 ## Done when
 
-- Each component's test finds a link for the ID its notice names.
+- Each component's test finds a link for the ID its notice names, and the two forms' and the deployments page's for an ID in a finding and in a refusal's reason. `PlanAction.svelte` hands its notice to the item page, which draws it with `DismissibleNotice`, so its link is checked in `item.svelte.test.ts` (TH-1597).
+- The two forms' tests cover a story created whose move was refused, and a create refused with findings; the deployments test covers a held checks request beside a queued one.
 - `flai test` on the changed paths passes.
 
 ## Notes
 
 Drafted by planner-E-0044. Only the notice lines of `routes/ops/deployments/+page.svelte` change here; S-1054 changes its limit and lock lines.
+
+Changed by planner-S-1050 on 2026-12-29, as approved on TH-1732: `LogText` alone draws the notices, and the second item of Done when. `PlannerPanel.svelte` and `RolePage.svelte` already use `LogText`, so each needs only a test.

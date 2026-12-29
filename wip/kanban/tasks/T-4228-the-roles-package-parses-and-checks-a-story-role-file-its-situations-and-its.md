@@ -7,11 +7,11 @@ status: backlog
 parent: S-0998
 owner: alex
 created: 2026-12-17T21:07:58Z
-updated: 2026-12-29T21:18:34Z
+updated: 2026-12-29T22:22:38Z
 transitions: []
 stream: S-0998
 tags: [cli]
-touches: [flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/check/check_roles.go]
+touches: [flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go]
 usage:
   source: sum
   seconds: 0

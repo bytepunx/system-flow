@@ -1,0 +1,32 @@
+---
+id: T-4640
+type: task
+nature: improvement
+title: A refusal, an action's button, a waiver ask, and the forecast form link the IDs in flai's words
+status: backlog
+parent: S-1083
+owner: agent
+created: 2026-12-29T22:00:12Z
+updated: 2026-12-29T22:00:12Z
+transitions: []
+stream: S-1083
+tags: [dashboard]
+touches: [flaiover/src/lib/components/Refusal.svelte, flaiover/src/lib/components/Refusal.svelte.test.ts, flaiover/src/lib/components/ActionButton.svelte, flaiover/src/lib/components/ActionButton.svelte.test.ts, flaiover/src/lib/components/WaiverAsk.svelte, flaiover/src/lib/components/WaiverAsk.svelte.test.ts, flaiover/src/lib/components/ForecastEdit.svelte, flaiover/src/lib/components/ForecastEdit.svelte.test.ts]
+---
+# T-4640 A refusal, an action's button, a waiver ask, and the forecast form link the IDs in flai's words
+
+## Work
+
+Criteria 1, 2, and 5. It waits for nothing in this story; the story waits for S-1049's `LogText`.
+
+- Draw flai's words with `LogText`: the refusal's message; the action's confirm question, running and done detail, and failure reason; a criterion's words, a waiver's reason, and the read error; the forecast's saved line, error, and findings.
+- Button labels stay text, and the `Follow it`, `See it`, and `Why` links stay as they are.
+
+## Done when
+
+- Each test finds a link for an ID in each text, covering a passed run, a failed run, a refusal with no buttons, and a waiver ask whose story could not be read. A text with no ID reads as it did.
+- `flai test` on the changed paths passes.
+
+## Notes
+
+Drafted by planner-E-0044.

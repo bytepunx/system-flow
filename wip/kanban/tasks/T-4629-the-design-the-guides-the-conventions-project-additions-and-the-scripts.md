@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 803
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 19
-      output: 87
-      cache_read: 873011
-      cache_write: 37403
-      cost: 0.7565
+      input: 92
+      output: 3532
+      cache_read: 903184
+      cache_write: 23636
+      cost: 0.4407
 ---
 # T-4629 The design, the guides, the conventions' project additions, and the scripts' comments say what the close-out and the lane now run
 

@@ -7,7 +7,7 @@ status: backlog
 parent: S-0997
 owner: alex
 created: 2026-12-17T21:07:28Z
-updated: 2026-12-17T21:07:28Z
+updated: 2026-12-29T22:17:33Z
 transitions: []
 stream: S-0997
 tags: [conventions]
@@ -27,3 +27,6 @@ Open one thread on S-0997 with the ADR's six choices, the recommendation first f
 - `flai check --strict` passes.
 
 ## Notes
+
+- Planner (planner-S-0997, 2026-12-29): ask in the same thread about the points T-4224's Notes list that change what an agent may do: a file that does not parse, the copy that is read, and TH-1721's question if it is still open.
+- S-1067's branch holds ADR-0410, under which a move to review is refused while a thread on the story is open. Once it lands, this thread must be resolved before the story goes to review.

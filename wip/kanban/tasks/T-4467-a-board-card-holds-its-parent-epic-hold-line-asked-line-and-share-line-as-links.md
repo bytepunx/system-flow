@@ -7,7 +7,7 @@ status: backlog
 parent: S-1052
 owner: alex
 created: 2026-12-23T05:55:51Z
-updated: 2026-12-23T07:21:25Z
+updated: 2026-12-29T22:01:21Z
 transitions: []
 stream: S-1052
 tags: [dashboard]
@@ -21,6 +21,7 @@ Criteria 1, 2, and 7 for the card. It waits for nothing in this story; the story
 
 - The card stops being one `<a>`. Its title or ID carries the card's link, stretched over the face with an overlay, and the parent epic and the hold line's stories sit above the overlay as links of their own. Keyboard order: the card's link, then each inner link.
 - `holdLine`, `askedLine`, and `shareLine` in `lib/activity.ts` return the IDs they name beside their words, so the card draws each with `IdLink`.
+- The card's own `<a>` keeps `data-id`, `draggable`, and its drag and key handlers, so the board page's `a[data-id]` selectors and the board and card menu tests stand (TH-1599).
 - Keep the card's drag on the board working: check the board's drag test and the card menu's.
 
 ## Done when
@@ -31,4 +32,4 @@ Criteria 1, 2, and 7 for the card. It waits for nothing in this story; the story
 
 ## Notes
 
-Drafted by planner-E-0044.
+Drafted by planner-E-0044. S-1067, in progress on 2026-12-29, adds a line to the card, `Awaiting you on TH-nnnn`, as a link of its own outside the card's `<a>`. Keep it above the overlay, in the keyboard order.

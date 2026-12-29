@@ -7,24 +7,25 @@ status: backlog
 parent: S-1053
 owner: alex
 created: 2026-12-23T05:56:18Z
-updated: 2026-12-23T05:56:18Z
+updated: 2026-12-29T22:01:24Z
 transitions: []
 stream: S-1053
 tags: [dashboard]
 touches: [flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/AgentStopConfirm.svelte, flaiover/src/lib/components/AgentStopConfirm.svelte.test.ts]
+after: [T-4472]
 ---
 # T-4473 A story agent's waits and the agent stop dialog link the thread and conversations they name
 
 ## Work
 
-Criteria 3 and 7. It waits for nothing in this story; the story waits for S-1048's `IdLink`.
+Criteria 3 and 7. It waits for T-4472, since both change flaiover, whose vitest and svelte-check tiers run over the whole project (D-0732); the story waits for S-1048's `IdLink`.
 
 - `StoryAgent.svelte`: "It asked in TH-nnnn" links the thread, and each conversation the agent waits in links to `/messages#<id>`, one `IdLink` per conversation in place of the joined list.
-- `AgentStopConfirm.svelte`: the thread the agent waits on links; the item it acts on stays text, as table F says. A new test file.
+- `AgentStopConfirm.svelte`: the thread the agent waits on links; the item it acts on stays text, as table F says. flai's refusal of the stop goes through S-1049's `LogText`. A new test file.
 
 ## Done when
 
-- The tests find the thread link and each conversation link.
+- The tests find the thread link, each conversation link, and a link for an ID in a refused stop.
 - `flai test` on the changed paths passes.
 
 ## Notes

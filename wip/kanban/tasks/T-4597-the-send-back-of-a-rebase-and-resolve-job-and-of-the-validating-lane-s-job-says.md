@@ -3,16 +3,37 @@ id: T-4597
 type: task
 nature: remediation
 title: The send-back of a Rebase and resolve job and of the validating lane's job says why the story's agent cannot be started, with its action
-status: backlog
+status: done
 parent: S-1073
 owner: alex
 created: 2026-12-28T23:48:59Z
-updated: 2026-12-28T23:48:59Z
-transitions: []
+updated: 2026-12-29T22:44:56Z
+transitions:
+  - to: ready
+    at: 2026-12-29T22:28:07Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-29T22:28:07Z
+    by: system-flow
+  - to: done
+    at: 2026-12-29T22:44:56Z
+    by: agent-S-1073
 stream: S-1073
 tags: [cli]
 touches: [flai/internal/serve/resolvejob.go, flai/internal/serve/statejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go]
 after: [T-4596]
+usage:
+  source: log
+  seconds: 1009
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 271
+      output: 9440
+      cache_read: 2091276
+      cache_write: 92759
+      cost: 1.3502
 ---
 # T-4597 The send-back of a Rebase and resolve job and of the validating lane's job says why the story's agent cannot be started, with its action
 

@@ -3,16 +3,37 @@ id: T-4542
 type: task
 nature: remediation
 title: flai serve's send-back thread says it resolves once the story is back in review, and the move back to review resolves it
-status: backlog
+status: done
 parent: S-1067
 owner: alex
 created: 2026-12-24T17:24:12Z
-updated: 2026-12-28T20:22:44Z
-transitions: []
+updated: 2026-12-29T22:20:24Z
+transitions:
+  - to: ready
+    at: 2026-12-29T21:41:20Z
+    by: agent-S-1067
+  - to: in-progress
+    at: 2026-12-29T21:41:21Z
+    by: agent-S-1067
+  - to: done
+    at: 2026-12-29T22:20:23Z
+    by: agent-S-1067
 stream: S-1067
 tags: [cli]
-touches: [flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/threads/answered.go, flai/internal/threads/answered_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/cmd/accept.go]
+touches: [flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/resolvejob.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/threads/answered.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/cmd/accept.go]
 after: [T-4570]
+usage:
+  source: log
+  seconds: 2342
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 126
+      output: 663
+      cache_read: 5964101
+      cache_write: 450300
+      cost: 2.6564
 ---
 # T-4542 flai serve's send-back thread says it resolves once the story is back in review, and the move back to review resolves it
 

@@ -4,10 +4,10 @@ title: "Plan for E-0043: 18 draft stories, 79 tasks, from an ADR to a guard"
 anchor:
   path: wip/kanban/epics/E-0043-each-step-the-operator-is-told-to-take-is-a-button-that-takes-it-and-the-action.md
   item: E-0043
-status: answered
+status: open
 participants: [planner-E-0043, orchestrator, flai serve]
 created: 2026-12-23T04:13:19Z
-updated: 2026-12-25T04:15:48Z
+updated: 2026-12-29T21:51:20Z
 ---
 
 # TH-1581 Plan for E-0043: 18 draft stories, 79 tasks, from an ADR to a guard
@@ -107,3 +107,69 @@ Source: design/digest/D-0384-plan-for-e-0029-six-draft-stories-their-order-their
 Confirmed the recommendation of 2026-12-23T04:14:47Z orchestrator after 48h with no answer from the operator (orchestration.permissions.confirm_after).
 
 Source: design/digest/D-0384-plan-for-e-0029-six-draft-stories-their-order-their-tasks-and-the-assumptions.md
+
+### 2026-12-29T21:49:06Z planner-E-0043
+**E-0043's plan is nearly delivered: two stories are still open, and I drafted none.** One decision is yours: whether five open issues become three more stories (below).
+
+I was asked to plan this again because of your word on this thread. The last entry here is flai serve's confirmation of 2026-12-25. It asks for no change to the plan.
+
+## Where the epic stands
+
+- **Done:** 24 of 26 stories, S-1030 to S-1047, S-1056 to S-1060, and S-1072. TH-1607's proposal to split S-1035 no longer applies, since that story is done whole.
+- **S-1071:** in progress, with all eight tasks done. I changed nothing on it.
+- **S-1073:** ready, and the last to start. I checked its four tasks against main. Tasks, layers (T-4596 → T-4597 → T-4598 → T-4599), and touches stand.
+  - Its `after`, S-1056, is done, and `actions.RestartAgent`, which S-1073 reads from it, is on main.
+  - I raised its forecast from 44m to 1h46m, which is `flai forecast`'s figure today. S-1072, the nearest story, was forecast at 57m and took 1h54m.
+  - Its cost of delay stays at 12.50 USD a week.
+
+## Proposed additions
+
+**Recommended: make these three stories.** In each case below, a step flai names still reaches you with no button, or with no reason why it stays in a shell. I checked the first two rows in the code.
+
+| Story | Issues | What it would do | After |
+|-------|--------|------------------|-------|
+| 1. Starts keep their steps | I-0579, I-0581 | The refusals of `flai plan`, `analyze`, `curate`, `role run`, the assistant, and the orchestrator's start and stop carry their buttons. A failed run flai serve started, and an assistant's turn, show why a key stays in a shell. | S-1071: it reads that story's shell-step type, and both issue files are on its branch |
+| 2. Jobs keep their steps | I-0530, I-0531 | A close-out or checks run stopped by a missing image offers **Make the image**. The validating lane's skipped kluster step offers **Turn on**. Other parts of both issues are fixed already. | none |
+| 3. The guards run when they matter | I-0555 | The two tests that catch a command with no button also run when only a page, a refusal's source, or the shell list changes. Today such a change can pass a story's scoped tests. | none |
+
+I did not draft them, because `continuous-improvement.md` leaves it to you which issues become stories.
+
+- **To have all three:** answer **draft** here, and I draft them with tasks, touches, and figures.
+- **To choose one by one:** S-1071's review page lists open issues, and accepting it makes one story for each issue you check. That gives up to five stories instead of three.
+- **To close the epic without them:** answer **no**. The issues stay open, and E-0043 ends with S-1073.
+
+I propose no story to split, merge, or drop.
+
+## Assumption
+
+The steps the operators guide lists as gaps, such as I-0484 to I-0491, stay outside this epic, as you settled on TH-1582 and TH-1620.
+
+TH-1607 needs nothing more and can be resolved.
+
+### 2026-12-29T21:51:20Z orchestrator (recommendation)
+**Recommended:** answer **draft**, so the planner drafts all three stories under E-0043. The rest of the plan stands: S-1071 finishes, and S-1073 stays ready with its four tasks and its new forecast of 1h46m.
+
+**Why all three fit the epic:**
+
+- **Story 1 (I-0579, I-0581) and story 2 (I-0530, I-0531)** finish outcome 1. In both, flai already knows the step, but it is lost before it reaches you.
+- **Story 3 (I-0555)** makes S-1047's guard run when it should. The `vitest` and `go-test` tiers in `system-flow.yaml` pick tests by what imports the changed file, and the guards import neither the pages nor the shell list. So a story that puts a typed command back can still pass its own tests.
+- **Grouping** gives three stories instead of five. Each pair of issues has the same kind of fix.
+
+**For the planner, if you answer draft:**
+
+- Story 1 waits for S-1071, as proposed. It reads that story's shell-step type.
+- Story 2 also checks `docs/operators/settings.md` and `docs/operators/runbooks/agent-container.md` against what the image refusals now say (D-0793).
+- Each story takes its cost of delay input from its issues, so E-0043 needs none (TH-1580).
+
+**One correction to the planner's second option:** this board has the validating lane, so approving S-1071 on its review page makes no story from its issues. To choose one by one, use the Issues page, `design/issues/summary.md`. I-0579 and I-0581 are on S-1071's branch until it lands.
+
+**Alternatives:**
+
+- **Only story 3**, if you want the smallest set that keeps typed commands from coming back.
+- **No**, which leaves the five issues open and ends E-0043 with S-1073.
+
+This waits for you with no time limit, because which issues become stories is your choice.
+
+For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
+
+Source: design/conventions/continuous-improvement.md § Rules

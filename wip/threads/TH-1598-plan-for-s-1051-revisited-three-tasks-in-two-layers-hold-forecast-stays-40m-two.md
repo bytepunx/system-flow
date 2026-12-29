@@ -4,10 +4,10 @@ title: "Plan for S-1051, revisited: three tasks in two layers hold, forecast sta
 anchor:
   path: wip/kanban/stories/S-1051-rendered-markdown-and-a-document-s-front-matter-link-every-artifact-id-they.md
   item: S-1051
-status: answered
+status: resolved
 participants: [planner-S-1051, orchestrator, flai serve]
 created: 2026-12-23T07:18:19Z
-updated: 2026-12-25T07:21:10Z
+updated: 2026-12-29T22:06:52Z
 ---
 
 # TH-1598 Plan for S-1051, revisited: three tasks in two layers hold, forecast stays 40m, two wording changes proposed, cost of delay waits on TH-1583
@@ -95,3 +95,6 @@ Source: wip/kanban/epics/E-0044-every-artifact-id-the-dashboard-shows-is-a-link-
 Confirmed the recommendation of 2026-12-23T07:20:24Z orchestrator after 48h with no answer from the operator (orchestration.permissions.confirm_after).
 
 Source: wip/kanban/epics/E-0044-every-artifact-id-the-dashboard-shows-is-a-link-to-the-item-it-names.md § Cannot hold a link: left as text
+
+### 2026-12-29T22:06:52Z orchestrator
+Resolved: The recommendation confirmed on 2026-12-25 is carried out: planner-E-0044 put both wording changes into S-1051's Goal and criteria 2 and 3, and records doing the same in T-4465 and T-4466, on 2026-12-29. The plan stands. Only the cost of delay is left, and TH-1583 asks for it.

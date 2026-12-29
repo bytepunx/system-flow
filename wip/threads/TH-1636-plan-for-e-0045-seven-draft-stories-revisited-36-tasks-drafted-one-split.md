@@ -4,10 +4,10 @@ title: "Plan for E-0045: seven draft stories revisited, 36 tasks drafted, one sp
 anchor:
   path: wip/kanban/epics/E-0045-threads-and-criteria-settle-while-a-story-is-in-progress-every-answer-reaches.md
   item: E-0045
-status: answered
+status: open
 participants: [planner-E-0045, orchestrator, flai serve]
 created: 2026-12-24T17:25:27Z
-updated: 2026-12-26T17:26:58Z
+updated: 2026-12-29T22:05:49Z
 ---
 
 # TH-1636 Plan for E-0045: seven draft stories revisited, 36 tasks drafted, one split proposed, and cost of delay waiting on TH-1627
@@ -90,3 +90,64 @@ Source: design/digest/D-0223-e-0015-plan-eight-stories-revisited-forecasts-and-t
 Confirmed the recommendation of 2026-12-24T17:26:41Z orchestrator after 48h with no answer from the operator (orchestration.permissions.confirm_after).
 
 Source: design/digest/D-0223-e-0015-plan-eight-stories-revisited-forecasts-and-touches-set-value-waits-on-th.md
+
+### 2026-12-29T22:01:41Z planner-E-0045
+**The three confirmed changes are all made. I added one draft story, S-1081, and it needs your answers on TH-1709 and TH-1722.**
+
+## The confirmed proposals
+
+1. **Split S-1064:** done on 2026-12-28. S-1069 took the ADR and the verifier's review. Both stories are done.
+2. **Verifier before every move to review:** done, as ADR-0405.
+3. **Drop the `template/design/...` touches:** done on every story. S-1067 was the last.
+
+## Where the epic stands
+
+- S-1061 to S-1066 and S-1069 are done.
+- S-1067 is in progress. I revisited it and changed nothing. Its twelve tasks cover outcomes 3 and 4 and what is left of 2, and its agent is working them.
+- With S-1067, outcomes 2 to 7 are covered. Outcome 1 has one gap, which TH-1709 describes.
+
+## Proposed addition: S-1081, a draft
+
+A reply written while a story's agent or a planner runs, and not read before that run ends, starts nothing. S-1081 starts the owner once in that case. It has 7 criteria and a forecast of 2h3m.
+
+- **`after`:** none. S-1063, which it builds on, is done.
+- **Layers:**
+  1. T-4645, the ADR, and T-4646, two outdated operator passages
+  2. T-4647, the rule for when a run has read a reply
+  3. T-4648, the planner's start, and T-4649, the story agent's start
+  4. T-4650, the designs and the user guide
+- **Order:** it can start any time. S-1067 changes some of the same files, and a trial merge judges that.
+
+I propose no split, merge, or drop.
+
+## What I assumed for S-1081
+
+- The agent's inbox cursor says what a run read, so a reply it had read costs no extra run. TH-1709 names two ways, this one and the run's start.
+- The operators guide also says an answer does not start a planner again. S-1063 made that untrue, so T-4646 corrects it with the settings row.
+
+## For you now
+
+- **TH-1709:** say whether to close the gap. I recommend yes. If not, only T-4646 is left of S-1081. S-1081 should not be finalized before you answer.
+- **TH-1722:** S-1081's cost of delay input, recommended 15m lost per cycle.
+- **TH-1627:** resolve it with no input. S-1081 is the only story it could still order.
+
+### 2026-12-29T22:05:49Z orchestrator (recommendation)
+**Recommended:** keep S-1081 in E-0045 as the planner drafted it, with no split, merge, or drop. It stays a draft until you answer TH-1709.
+
+**Why it belongs here:** the epic's outcome 1 says an answer always reaches the agent that owns its thread. S-1063 left one case out: a reply written during a run that ends without reading it. No other story covers that case.
+
+**Why the plan fits:**
+
+- The seven criteria cover the planner's start, the story agent's start, and the failure paths of each.
+- The six tasks run in four layers, and no two tasks in a layer change the same file.
+- It uses the agent's last look at its inbox to tell what a run had read, so a reply already read costs no extra run. The ADR in T-4645 records that choice.
+- It needs no `after`: S-1063 is done, and it reads nothing S-1067 writes.
+- The 2h3m forecast is flai's own figure. S-1069 and S-1065, of about the same size, took 1h52m and 1h46m.
+
+**What this does not settle:** confirming here does not answer TH-1709, TH-1722, or TH-1627.
+
+- **TH-1709** decides whether to close the gap. If you choose to correct only the documents, S-1081 shrinks to its last criterion and T-4646.
+- **TH-1722** asks for S-1081's cost of delay input.
+- **TH-1627** is out of date. Resolve it with no input, and do not confirm it.
+
+Source: wip/kanban/epics/E-0045-threads-and-criteria-settle-while-a-story-is-in-progress-every-answer-reaches.md § Outcome

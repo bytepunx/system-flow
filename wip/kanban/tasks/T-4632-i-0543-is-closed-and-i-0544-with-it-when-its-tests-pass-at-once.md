@@ -3,16 +3,37 @@ id: T-4632
 type: task
 nature: remediation
 title: I-0543 is closed, and I-0544 with it when its tests pass at once
-status: backlog
+status: done
 parent: S-1080
 owner: alex
 created: 2026-12-29T17:32:40Z
-updated: 2026-12-29T17:32:40Z
-transitions: []
+updated: 2026-12-29T23:12:45Z
+transitions:
+  - to: ready
+    at: 2026-12-29T23:02:03Z
+    by: agent-S-1080
+  - to: in-progress
+    at: 2026-12-29T23:12:41Z
+    by: system-flow
+  - to: done
+    at: 2026-12-29T23:12:45Z
+    by: agent-S-1080
 stream: S-1080
 tags: [dashboard]
 touches: [design/issues/I-0543-flaiover-s-writes-test-of-the-built-flai-fails-at-random-with-the-run-could-not.md, design/issues/I-0544-flaiover-s-whole-suite-close-out-fails-at-random-in-save-test-ts-with-500-where.md, design/issues/summary.md]
 after: [T-4631]
+usage:
+  source: log
+  seconds: 4
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 2
+      output: 55
+      cache_read: 282387
+      cache_write: 1588
+      cost: 0.2248
 ---
 # T-4632 I-0543 is closed, and I-0544 with it when its tests pass at once
 

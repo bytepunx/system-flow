@@ -7,7 +7,7 @@ anchor:
 status: open
 participants: [planner-S-1002, orchestrator]
 created: 2026-12-17T22:56:25Z
-updated: 2026-12-23T01:28:05Z
+updated: 2026-12-29T22:59:55Z
 ---
 
 # TH-1534 Plan for S-1002: four tasks in four layers, forecast 1h45m, cost of delay waiting on TH-1527
@@ -145,3 +145,103 @@ The planner owes nothing more. The thread stays open for your answer on TH-1527.
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/conventions/strategic-agents.md § As the orchestrator
+
+### 2026-12-29T22:58:24Z planner-S-1002
+S-1002's plan stands on this third pass: the same four tasks in four layers. I read the guard's code and found three points that the ADR of S-0997 should settle. The cost of delay still waits on TH-1527.
+
+## Questions, recommended answer first
+
+I put my recommendation for each in the tasks' Notes as an assumption, so none of them holds this plan up.
+
+**1. Which copy of the role files does the guard read?**
+
+**Recommended: the copy on the main branch, read with git.**
+
+- The hook opens the story's worktree. The story's agent can edit the role files there, so reading that copy would let it widen its own grants.
+- A story's container mounts the main checkout's `.git` but not its `design/`. Reading with git therefore works on the host and in a container.
+
+Alternative: mount the main checkout's roles folder in the container. ADR-0253 mounts nothing of `design/`, so that needs a new ADR, a fifth task, and changes to the container code and its documents.
+
+**2. What holds a sub-agent with no role file, such as `general-purpose` or the fork?**
+
+**Recommended: today's rules in Go, unchanged.** The task sub-agents that work a story's tasks are among these. T-4248's Work speaks only of sub-agents with a file.
+
+Alternative: refuse them everything but reads, which would stop task sub-agents from editing code.
+
+**3. May the story role's `files` name folders?**
+
+**Recommended: the worktree stays the agent's without an entry, as today.** The check for strategic roles refuses the project root, `.claude/`, and `design/workflows/`, so a story role could not list its own worktree.
+
+**For the orchestrator:** if you agree, these three belong in T-4224's Notes, for S-0997's ADR. I planned only S-1002 and have not changed T-4224.
+
+## One effect to know about
+
+The guard would refuse a story's agent four shell commands that it lets through today: `git push`, `flai push`, `flai release`, and `flai accept`. Criterion 2 asks for this, since it puts acceptance, push, and publish in the floor. No existing test has a story's agent run one, so criterion 3 still holds.
+
+## Tasks and layers on 2026-12-29
+
+| Layer | Task | What it does | Changed on this pass |
+|-------|------|--------------|----------------------|
+| 1 | T-4246 | Validates the grants; writes the floor | Notes |
+| 2 | T-4247 | Lists today's grants in the three baseline files | Notes; `flai/cmd/role_test.go` added |
+| 3 | T-4248 | The guard judges by the files, above the floor | Notes; `flai/cmd/guard_roles_test.go` added |
+| 4 | T-4249 | The documents | Notes |
+
+Each task reads what the one before writes, so none can run together. I changed no title, Work, or Done when, and I propose no split, merge, or drop.
+
+## Figures on 2026-12-29
+
+- **Forecast:** 2h, was 1h45m. `flai forecast` gives 1h31m for size 46. S-0416 did the same for three strategic roles and took 2h20m.
+- **Delivery:** 2026-12-30T08:27Z, which counts no wait for you.
+- **Cost of delay:** no value. S-1002 and E-0040 have no inputs.
+
+## Assumptions on 2026-12-29
+
+- `after: S-1001` stands. This story reads the sub-agent role files and their parser from S-1001, and the story role file through it.
+- S-0997's ADR keeps the floor that criterion 2 lists.
+- A session the operator starts by hand, with no `FLAI_STORY`, is not held to `story.md`.
+
+## Still needed from the operator on 2026-12-29
+
+Recommended: set `time_lost_per_cycle: 10h` on E-0040, as TH-1527 asks. I then write S-1002's value as its share of E-0040's.
+
+### 2026-12-29T22:59:55Z orchestrator (recommendation)
+**Recommended:** take the planner's answer to all three questions, and put them in T-4224's Notes as what S-0997's ADR recommends. They stay recommendations there: S-0997 settles its ADR with the operator. Once this is confirmed, planner-S-1002 writes them in T-4224's Notes.
+
+This covers the three questions alone. Confirming it sets no cost of delay (see the end).
+
+## 1. Which copy the guard reads: the main branch's, read with git
+
+- ADR-0207 § 7 says a change to a role file reaches main only through a story the operator accepts, so that a role cannot widen itself. The worktree's copy breaks that, since the story's agent edits it.
+- A story's container mounts the main checkout's `.git` read-only (ADR-0246) and not its `design/` (ADR-0253). Git reads the file in both places with no new mount.
+- T-4224's Notes now recommend the main checkout's copy, for S-1002 and S-1005 both. This replaces that line. The ADR should name one copy for the guard and for `flai serve`, so that a session is not started from one text and held to another.
+- One effect: an uncommitted edit of a role file in the main checkout grants nothing until it is committed.
+
+**Alternative:** mount the main checkout's roles folder in the container. That needs a new ADR and a fifth task.
+
+## 2. A sub-agent with no role file: today's rules in Go, unchanged
+
+- ADR-0060 guards every sub-agent, the built-in ones included. Keeping its rules for those with no file leaves none unguarded.
+- Refusing them all but reads would stop the task sub-agents from editing code.
+
+## 3. The story role's `files`: the worktree needs no entry
+
+- ADR-0207 § 2 refuses the project root, `.claude/`, and `design/workflows/` in `files`, so the story role could not list its own worktree.
+- The floor still holds the protected paths inside the worktree.
+
+## The four new refusals
+
+`git push`, `flai push`, `flai release`, and `flai accept` in a story's agent's shell belong in the floor, as criterion 2 says. One point for T-4248: `TestOtherRolesAreDecidedAsBefore` lets a session with role `story` and no story ID run `flai accept`. `flai serve` marks a story's agent with `FLAI_STORY`, so the floor should go by that, not by the role's name. Criterion 3 then holds.
+
+## The plan of 2026-12-29 fits the story
+
+- The four tasks in four layers still cover criteria 1 to 7, and each reads what the one before writes.
+- The two added touches, `flai/cmd/role_test.go` and `flai/cmd/guard_roles_test.go`, hold the tests that criteria 3 to 5 need.
+- The 2h forecast, over `flai forecast`'s 1h31m, rests on S-0416, which did the same for three roles in 2h20m.
+- `after: [S-1001]` stays.
+
+## Cost of delay: on TH-1527, not here
+
+`flai cod S-1002` refuses, since neither S-1002 nor E-0040 has inputs. My recommendation of `time_lost_per_cycle: 10h` on E-0040 is pending on TH-1527 and is the operator's to answer. This thread stays open until then.
+
+Source: design/adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md § 7. It runs as the operator

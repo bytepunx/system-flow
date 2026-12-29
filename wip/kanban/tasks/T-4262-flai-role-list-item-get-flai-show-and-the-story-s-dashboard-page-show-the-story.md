@@ -7,11 +7,11 @@ status: backlog
 parent: S-1005
 owner: alex
 created: 2026-12-17T21:14:16Z
-updated: 2026-12-29T21:19:30Z
+updated: 2026-12-29T21:34:41Z
 transitions: []
 stream: S-1005
 tags: [cli, dashboard]
-touches: [flai/cmd/role.go, flai/cmd/role_test.go, flai/cmd/items.go, flai/cmd/show_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, flaiover/src/lib/server/repo.ts, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", flaiover/src/lib/agent.ts, flaiover/src/lib/agent.test.ts]
+touches: [flai/cmd/role.go, flai/cmd/role_test.go, flai/cmd/items.go, flai/cmd/show_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, flaiover/src/lib/server/repo.ts, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", flaiover/src/lib/agent.ts, flaiover/src/lib/agent.test.ts, docs/users/flai-reference.md]
 after: [T-4260]
 ---
 # T-4262 flai role list, item_get, flai show, and the story's dashboard page show the story role that works each story
@@ -31,3 +31,4 @@ List every story role in `flai role list`. Give a story's resolved role in `item
   - The item page reads an item through the host API's `item.get`, not through `item_get`. Its answer is `ItemWithChildren` in `flai/internal/hostapi/hostapi.go`, which `itemById` and `fromFlai` in `flaiover/src/lib/server/repo.ts` map.
   - A role resolved from the epic or the manifest's mapping is not in the item's front matter. It reaches the page only if `item.get` answers it.
   - `flai/internal/hostapi/hostapi_test.go`, `flaiover/src/routes/items/[id]/item.svelte.test.ts`, and `flaiover/src/lib/agent.test.ts` cover the answer, the page, and `agentLine`.
+- Planner (planner-S-1005, 2026-12-29): `docs/users/flai-reference.md` added. Run `make flai-reference` when the help of `flai role list` or `flai show` changes, or `TestReferenceIsCurrent` fails here.

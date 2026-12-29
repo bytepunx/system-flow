@@ -3,16 +3,37 @@ id: T-4541
 type: task
 nature: remediation
 title: A move rule refuses the move to review while a thread on the story or one of its tasks is open or answered and not resolved
-status: backlog
+status: done
 parent: S-1067
 owner: alex
 created: 2026-12-24T17:24:05Z
-updated: 2026-12-28T20:22:39Z
-transitions: []
+updated: 2026-12-29T23:38:10Z
+transitions:
+  - to: ready
+    at: 2026-12-29T22:21:33Z
+    by: agent-S-1067
+  - to: in-progress
+    at: 2026-12-29T22:21:34Z
+    by: agent-S-1067
+  - to: done
+    at: 2026-12-29T23:38:10Z
+    by: agent-S-1067
 stream: S-1067
 tags: [cli]
-touches: [flai/internal/workflow/rules.go, flai/internal/workflow/rules_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/transition.go, flai/cmd/move.go, flai/cmd/move_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/items_write_test.go, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go]
+touches: [flai/internal/workflow/rules.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/transition.go, flai/cmd/move.go, flai/cmd/move_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/items_write_test.go, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/workflow/baseline_test.go, flai/internal/sendback/sendback.go, flai/cmd/queue_test.go]
 after: [T-4570, T-4542]
+usage:
+  source: log
+  seconds: 4595
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 172
+      output: 874
+      cache_read: 10880242
+      cache_write: 892601
+      cost: 4.8753
 ---
 # T-4541 A move rule refuses the move to review while a thread on the story or one of its tasks is open or answered and not resolved
 

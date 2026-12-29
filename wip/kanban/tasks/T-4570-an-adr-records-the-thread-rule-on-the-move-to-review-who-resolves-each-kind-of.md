@@ -3,11 +3,11 @@ id: T-4570
 type: task
 nature: remediation
 title: An ADR records the thread rule on the move to review, who resolves each kind of thread before it, and the awaiting block on a story whose agent runs
-status: in-progress
+status: done
 parent: S-1067
 owner: alex
 created: 2026-12-28T20:19:50Z
-updated: 2026-12-29T21:03:32Z
+updated: 2026-12-29T21:40:25Z
 transitions:
   - to: ready
     at: 2026-12-29T21:03:32Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-29T21:03:32Z
     by: agent-S-1067
+  - to: done
+    at: 2026-12-29T21:40:25Z
+    by: agent-S-1067
 stream: S-1067
 tags: [cli, conventions]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0410-a-story-s-move-to-review-refuses-while-a-thread-on-it-is-open-or-answered-and.md]
+usage:
+  source: log
+  seconds: 2213
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 60
+      output: 273
+      cache_read: 2315476
+      cache_write: 117549
+      cost: 1.0076
 ---
 # T-4570 An ADR records the thread rule on the move to review, who resolves each kind of thread before it, and the awaiting block on a story whose agent runs
 

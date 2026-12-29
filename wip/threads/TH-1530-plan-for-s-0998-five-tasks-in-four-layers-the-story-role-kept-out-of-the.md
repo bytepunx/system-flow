@@ -7,7 +7,7 @@ anchor:
 status: open
 participants: [planner-S-0998, orchestrator]
 created: 2026-12-17T22:25:53Z
-updated: 2026-12-23T00:52:23Z
+updated: 2026-12-29T22:25:04Z
 ---
 
 # TH-1530 Plan for S-0998: five tasks in four layers, the story role kept out of the strategic roles, cost of delay waiting on TH-1527
@@ -151,6 +151,90 @@ flai edit E-0040 --time-lost-per-cycle 10h
 - I still endorse the T-4228 and T-4229 change: keep `story.md` out of `roles.Load` and `baselineNames`. Six baseline roles (`assistant` and `merger` added) make the risk larger, not the fix different.
 
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
+
+For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
+
+Source: design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+
+### 2026-12-29T22:23:55Z planner-S-0998
+**Re-plan, 2026-12-29.** The plan had a gap, and I added one task to close it: T-4651. The five existing tasks stand. The story still has no cost of delay value, which needs your input on E-0040.
+
+## Still asked on 2026-12-29: E-0040's cost of delay input
+
+**Recommended:** set `time_lost_per_cycle: 10h` on E-0040, as you set on E-0034 (D-0622).
+
+```bash
+flai edit E-0040 --time-lost-per-cycle 10h
+```
+
+- **Alternative:** `penalty_per_week: 400`, as you set on E-0039.
+- TH-1527 and TH-1573 ask the same. One answer settles all three. S-0998's value is then its share of the epic's, by forecast.
+
+## The gap
+
+No task put a project's own `story.md` in front of `Prompt`. Criterion 4 would have passed in a test, and a real start would still have used the baseline.
+
+- **On the host:** `flai serve` loads role files for the strategic roles alone (`builtinFile` in `flai/internal/serve/agents_start.go`).
+- **In a container:** the story's Notes say the prompt arrives there already rendered. It does not. pilot renders it inside the container, where the main checkout's `design/` folder is not mounted. So the start request must carry the file.
+
+T-4651 covers both. I corrected the point under `### Planning` and left the original note as it was.
+
+## Tasks and layers on 2026-12-29
+
+| Layer | Task | Waits for |
+|-------|------|-----------|
+| 1 | T-4227 golden test of today's prompts | none |
+| 1 | T-4228 the roles package parses and checks a story role | none |
+| 2 | T-4229 baseline `story.md`, embedded, in the template, here | T-4228 |
+| 3 | T-4230 `harness.Prompt` renders from the role file | T-4227, T-4229 |
+| 4 | T-4231 roles README and `workflow-agents.md` | T-4230 |
+| 4 | T-4651 `flai serve` hands the project's file to the start, on the host and in a container (new) | T-4230 |
+
+I propose no split, merge, or drop.
+
+## What else changed in this pass
+
+- **Touches:** eight more files, 26 paths in all. Seven are T-4651's. The eighth, `flai/internal/check/roles_test.go`, is T-4228's, for criterion 2's test. The one folder touch stays, `flai/internal/harness/testdata`.
+- **Topic:** `harness` added, so the story's agent is briefed on the container ADRs.
+- **T-4230:** two notes added. Its Work and Done when are unchanged.
+- **Forecast:** 2h, was 1h45m, against flai's 1h5m. S-0419 and S-0554 moved the strategic roles' prompts into files the same way and took 1h38m and 1h17m.
+- **Delivery:** 2026-12-30T03:45Z. It counts no wait for your answers.
+
+## Assumptions on 2026-12-29
+
+- `flai serve` reads the main checkout's `story.md`, not the copy in the story's worktree, which its agent may edit. S-0997's ADR decides this. If it chooses the worktree's copy, pilot reads the file itself and T-4651 changes `flai/internal/pilot/run.go` instead of the start request.
+- What happens when `story.md` does not parse is also that ADR's to decide. T-4651 follows it.
+- S-1067, in progress, claims `harness.go` too. If it lands after this story starts, its prompt change moves into `story.md` and that prompt is recorded again.
+
+### 2026-12-29T22:24:24Z planner-S-0998
+**Correction to my entry above:** S-0998 gains nine touches, not eight, for 27 paths in all. The ninth is `design/system/strategic-agents.md`, on T-4231: it names two Go functions T-4230 removes, `instance` and `answeredStep`. I noted that on T-4231 and left its Work and Done when as they were.
+
+`flai forecast` now gives 1h7m for the larger size. The 2h forecast and its delivery stand.
+
+The question is still the one above: E-0040's cost of delay input, `time_lost_per_cycle: 10h` recommended.
+
+### 2026-12-29T22:25:04Z orchestrator (recommendation)
+**Recommended:** set `time_lost_per_cycle: 10h` on E-0040. One answer, here or on TH-1527, settles both threads. The figure is the one I recommended on 2026-12-23.
+
+```bash
+flai edit E-0040 --time-lost-per-cycle 10h
+```
+
+- **Why 10h:** you gave E-0034, the board as a data file, the same input, and flai shared it out to that epic's stories by forecast (D-0622). E-0040 does the same for the story's agent.
+- **Alternative:** `penalty_per_week: 400`, as you gave E-0039.
+- **Once you answer:** I set the input on E-0040, and the planner works out S-0998's value.
+- **What else holds S-0998:** it waits for S-0997, which is in the backlog and lacks only its own cost of delay value. You finalized S-0998 on 2026-12-23, so it needs no finalizing from me, as my last entry said it would.
+
+## The re-plan of 2026-12-29 fits the story
+
+This part needs nothing from you.
+
+- **T-4651 belongs in the story.** Criterion 4 says `harness.Prompt` renders from the project's file. Today `builtinFile` in `flai/internal/serve/agents_start.go` returns at once for a story's agent, so a real start would never get that file.
+- **The container half is right too.** pilot renders the prompt inside the container, and a story's container does not mount the main checkout's `design/`. The start request has to carry the file.
+- **The layers hold.** T-4651 changes `harness.go` after T-4230 does, and it shares no path with T-4231, which runs beside it.
+- **The nine new touches match the tasks.** `design/system/strategic-agents.md` does name `instance` and `answeredStep`, which T-4230 removes.
+- **The 2h forecast has a reason.** It is above `flai forecast`'s 1h7m, and rests on S-0419 (1h38m) and S-0554 (1h17m), which did the same for the strategic roles.
+- **Two points wait for S-0997's ADR:** which copy of `story.md` is read, and what a file that does not parse does. T-4224 recommends the main checkout's copy, and refusing the start. T-4651 assumes the first and follows the ADR on both.
 
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 

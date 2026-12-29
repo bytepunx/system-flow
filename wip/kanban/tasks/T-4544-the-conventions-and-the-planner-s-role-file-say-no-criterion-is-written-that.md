@@ -3,11 +3,11 @@ id: T-4544
 type: task
 nature: remediation
 title: The conventions and the planner's role file say no criterion is written that only review, the lane, or the acceptance can meet
-status: in-progress
+status: done
 parent: S-1067
 owner: alex
 created: 2026-12-24T17:24:22Z
-updated: 2026-12-29T21:03:32Z
+updated: 2026-12-29T21:40:33Z
 transitions:
   - to: ready
     at: 2026-12-29T21:03:32Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-29T21:03:32Z
     by: agent-S-1067
+  - to: done
+    at: 2026-12-29T21:40:33Z
+    by: agent-S-1067
 stream: S-1067
 tags: [conventions, template]
 touches: [design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, template/CHANGELOG.md]
+usage:
+  source: log
+  seconds: 2221
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 47
+      output: 270
+      cache_read: 1429844
+      cache_write: 76295
+      cost: 0.6238
 ---
 # T-4544 The conventions and the planner's role file say no criterion is written that only review, the lane, or the acceptance can meet
 

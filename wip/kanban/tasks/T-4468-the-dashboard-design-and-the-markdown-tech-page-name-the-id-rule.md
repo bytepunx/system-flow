@@ -7,12 +7,27 @@ status: backlog
 parent: S-1051
 owner: alex
 created: 2026-12-23T05:55:57Z
-updated: 2026-12-23T05:55:57Z
+updated: 2026-12-29T23:41:31Z
 transitions: []
 stream: S-1051
 tags: [dashboard]
 touches: [design/system/flaiover-dashboard.md, design/tech/markdown.md]
 after: [T-4465, T-4466]
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 12
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 0
+          output: 1
+          cache_read: 25415
+          cache_write: 1027
+          cost: 0.0334
 ---
 # T-4468 The dashboard design and the markdown tech page name the ID rule
 
@@ -21,7 +36,7 @@ after: [T-4465, T-4466]
 Criterion 5. It waits for T-4465 and T-4466, since it describes what they built.
 
 - One paragraph, `Markdown`, under `### Links to artifact IDs` in `design/system/flaiover-dashboard.md`: the core rule, what it skips, and the front matter values. Change no other paragraph of the section.
-- `design/tech/markdown.md` names the rule beside `log_links`.
+- `design/tech/markdown.md` names the rule beside `log_links`, which it does not name today, so it says in one sentence what each links and what both skip.
 
 ## Done when
 
@@ -29,4 +44,4 @@ Criterion 5. It waits for T-4465 and T-4466, since it describes what they built.
 
 ## Notes
 
-Drafted by planner-E-0044.
+Drafted by planner-E-0044. planner-S-1051 reworded the second item of Work, as approved on TH-1733.

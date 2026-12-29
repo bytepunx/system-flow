@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 2987
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 40
-      output: 97
-      cache_read: 3258125
-      cache_write: 149680
-      cost: 2.8313
+      input: 346
+      output: 13219
+      cache_read: 3380720
+      cache_write: 88471
+      cost: 1.6496
+    - model: claude-sonnet-5-6
+      input: 29
+      output: 19750
+      cache_read: 1788947
+      cache_write: 226600
+      cost: 0.943
 ---
 # T-4622 Run scripts/integration.sh whole on four cores, and add a scoped run of named packages on one core, with timeouts from measured runs
 

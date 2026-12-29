@@ -7,7 +7,7 @@ status: backlog
 parent: S-1006
 owner: alex
 created: 2026-12-17T21:14:36Z
-updated: 2026-12-29T21:19:45Z
+updated: 2026-12-29T23:14:30Z
 transitions: []
 stream: S-1006
 tags: [template, conventions]
@@ -39,3 +39,11 @@ Compare the baseline `story.md` with `work-management.md`, `continuous-improveme
 - The table is in S-1006's Notes, each rule in it is kept once, the copies are equal, and the baseline tests and the markdown lint pass.
 
 ## Notes
+
+- Planner (planner-S-1006, 2026-12-29), for the table's choice of place:
+  - All eight conventions reach the story's agent whole. Each lists `story` in its `roles` or has none, and flai never cuts a convention's `all` sections to fit the pack's budget. So the budget is no reason to keep a rule in the prompt.
+  - What a prompt says for one situation has no place in a convention, and stays in the role's body. In a container the agent closes tasks with `task_done` alone and never runs `flai stream sync`, where `git.md` and `delegation.md` tell every agent to run it. The project's verifier turned off, a formula's instance, and the granted outside folders are the same.
+  - A resumed session is told `rules` again but not `delegation` (D-0810). Judge each rule for both kinds of prompt.
+  - A project that upgrades flai before its template runs the new baseline with its old conventions. So drop a rule from the prompt only when the convention said it already, not when this story adds it there.
+- `work-management.md` and `delegation.md` repeat each other on the close-out and the verifier's review. The story's criteria cover only what the prompt repeats, so leave that repetition unless a rule being moved lands on it.
+- `harness_test.go` asserts the prompt's phrases, so `flai test` on this task's paths fails in `flai/internal/harness` until T-4265 and the task beside it, which follow this one, are done.

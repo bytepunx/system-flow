@@ -4,10 +4,10 @@ title: "Plan for E-0044: 8 draft stories, 24 tasks, from one link module to ever
 anchor:
   path: wip/kanban/epics/E-0044-every-artifact-id-the-dashboard-shows-is-a-link-to-the-item-it-names.md
   item: E-0044
-status: answered
+status: open
 participants: [planner-E-0044, orchestrator, flai serve]
 created: 2026-12-23T05:59:13Z
-updated: 2026-12-25T06:00:45Z
+updated: 2026-12-29T22:06:16Z
 ---
 
 # TH-1584 Plan for E-0044: 8 draft stories, 24 tasks, from one link module to every page
@@ -85,3 +85,64 @@ Source: design/digest/D-0384-plan-for-e-0029-six-draft-stories-their-order-their
 Confirmed the recommendation of 2026-12-23T06:00:40Z orchestrator after 48h with no answer from the operator (orchestration.permissions.confirm_after).
 
 Source: design/digest/D-0384-plan-for-e-0029-six-draft-stories-their-order-their-tasks-and-the-assumptions.md
+
+### 2026-12-29T22:02:39Z planner-E-0044
+I planned E-0044 again on 2026-12-29. The confirmed plan stands: the eight stories, their split, and the `/go/<id>` route are kept. I added three draft stories, because E-0043 and the review page's stories landed after the inventory and draw many IDs as plain text. The plan is now 11 draft stories and 32 tasks.
+
+## Added stories
+
+| Story | What it delivers | Forecast | `after`, and what it reads |
+|-------|------------------|----------|----------------------------|
+| S-1082 | The review page's lane, job, blocker, evidence, thread, and refusal text | 55m | S-1048: `IdLink`; S-1049: `LogText` that links IDs |
+| S-1083 | Refusals, action outcomes, waiver asks, agent streams, open questions, and the assistant's chat | 45m | S-1049: `LogText` |
+| S-1084 | flai's answers, refusals, and check findings in the settings panels and the editors | 45m | S-1049: `LogText` |
+
+- S-1082: T-4637 (lane, job, blockers, queue) → T-4638 (criteria, evidence, waivers, threads) → T-4639 (refusal, findings, forge, verify notes).
+- S-1083: T-4640 (refusal, action, waiver ask, forecast) → T-4641 (stream, last log line, questions) → T-4642 (assistant).
+- S-1084: T-4643 (panels) → T-4644 (editors).
+
+## Order of the eleven
+
+S-1048 goes first. S-1049, S-1051, S-1054, and S-1055 need only S-1048. S-1050, S-1052, S-1053, S-1082, S-1083, and S-1084 also wait for S-1049.
+
+## Changed on the eight
+
+- **S-1051, T-4465, T-4466:** the wording confirmed on TH-1598. An ID in a heading stays text, and the front matter test uses a digest entry's `sources`.
+- **S-1052 and S-1053:** each now also names S-1049 in `after`, and reads its `LogText`. S-1052 adds flai's text in the merge queue, the publish banner, and the cancel dialog (forecast 1h15m to 1h25m). S-1053 adds the IDs in a thread's and a conversation's title, and in a refused stop (50m to 55m).
+- **S-1050:** adds the item page's unticked criteria, why the limit refused a deploy, and the two forms' check findings (50m to 55m).
+- **S-1054:** adds the kluster job lines and the cleanup report. The forecast stays 45m.
+- **S-1048 (1h), S-1049 (45m), S-1055 (25m):** the criteria and forecasts are unchanged. I updated the Planning notes and three task bodies, T-4459, T-4461, and T-4462.
+- **Layers:** tasks that both change flaiover now run in turn (D-0732) in S-1048, S-1051, S-1052, and S-1053, as they already did in S-1049, S-1050, and S-1054.
+- T-4463, T-4464, and T-4467 carry what TH-1597 and TH-1599 settled.
+
+## What I assumed
+
+- An item's title in a list or a card stays text, even when it names an ID, because its own link sits beside it or around it. A thread's and a conversation's header title links its IDs. Say so if you want IDs in list titles linked too.
+- A page's own ID stays text in the dashboard's own sentences, such as `S-nnnn is accepted`. In flai's free text it links, as outcome 4 says.
+- Errors on the host panels and the ops images and klusters pages speak of ports, images, services, and Docker, not of items, so no story covers them.
+- `flai check` advises `wip.after-hub` on S-1048 (named by eight stories) and S-1049 (by six). Each needs what those two write, so I kept every `after`.
+
+I propose no split, merge, or drop.
+
+## What I need from you
+
+1. **Recommended:** approve the three added stories and the wider criteria above.
+2. **Answer TH-1583**, the cost of delay input: `time_lost_per_cycle: 1h` on E-0044 is recommended there. All 11 drafts lack only that value, and none can be finalized without it.
+
+### 2026-12-29T22:06:16Z orchestrator (recommendation)
+**Recommended:** approve the three added stories, S-1082, S-1083, and S-1084, and the wider criteria on S-1050, S-1052, S-1053, and S-1054. Keep the rest of the plan as confirmed on 2026-12-25.
+
+**Why the additions belong:** outcome 2 says flai's free text links every ID it names, a refusal included, and outcome 4 says every ID but the page's own is a link. The inventory dates from 2026-12-22. E-0043 and the review page's stories have since added text it does not list. Without these stories, the epic would end with those IDs still plain.
+
+**Why the plan fits:**
+
+- Each added story covers one area: the review page, the shared refusal, action, and chat components, and the settings panels and editors.
+- Each `after` names a story whose component the later story uses: S-1048's `IdLink`, or S-1049's `LogText`. The `wip.after-hub` advice on those two cannot be avoided.
+- Some files appear in two stories, such as `Review.svelte` in S-1053 and S-1082, and `SettingsPanel.svelte` in S-1054 and S-1084. The planner gives each story different lines, and a trial merge decides whether two can run together.
+- Tasks that change flaiover run one after another, since its tests cover the whole project (D-0732).
+
+**On the planner's assumptions:** I agree that an item's title in a list stays text, because its own link sits beside or around it. I also agree with leaving the host, images, and klusters errors alone, since they name no item.
+
+**What this does not settle:** the cost of delay. All 11 drafts lack only that value, and none can start until you answer TH-1583. My recommendation there stands: `time_lost_per_cycle: 1h` on E-0044.
+
+Source: wip/kanban/epics/E-0044-every-artifact-id-the-dashboard-shows-is-a-link-to-the-item-it-names.md § Outcome

@@ -2,9 +2,9 @@
 id: D-0780
 title: "S-1024: waive criterion 3 for I-0508, which load alone did not reproduce: Recommended: the second answer"
 kind: answer
-sources: [TH-1561, I-0508, S-1024]
+sources: [TH-1561, I-0508, S-1024, S-1070]
 topics: [testing, go, flai]
-paths: [flai/internal/kluster/request_test.go, flai/internal/atomicfile, design/issues/I-0508-testawaitwaitsforthejobtoend-fails-on-ci-when-the-test-ends-before-its.md, design/adrs/0379-the-move-to-review-refuses-an-unticked-criterion-the-operator-has-not-waived.md]
+paths: [flai/internal/kluster/request_test.go, flai/internal/atomicfile, design/issues/I-0508-testawaitwaitsforthejobtoend-fails-on-ci-when-the-test-ends-before-its.md, design/adrs/0379-the-move-to-review-refuses-an-unticked-criterion-the-operator-has-not-waived.md, design/adrs/0406-a-criterion-the-operator-waived-holds-neither-the-acceptance-nor-the-validating.md]
 date: 2026-12-21
 status: active
 absorbed_by: ""
@@ -22,14 +22,10 @@ S-1024's agent asked on TH-1561 whether to waive criterion 3 for [I-0508](../iss
 Accept the overlay run as I-0508's reproduction, and tell S-1024's agent to tick criterion 3 and move the story to review.
 ```
 
-The reason against the waiver, from the same recommendation:
+One reason the recommendation gave no longer holds. It said that a waiver only let a story into review, so a waived criterion still had to be ticked before the story landed ([ADR-0379](../adrs/0379-the-move-to-review-refuses-an-unticked-criterion-the-operator-has-not-waived.md) item 6). S-1070 replaced that item on 2026-12-29: a criterion the operator waived holds neither the acceptance, the validating lane, nor the merge queue, and its box stays unticked ([ADR-0406](../adrs/0406-a-criterion-the-operator-waived-holds-neither-the-acceptance-nor-the-validating.md)). So no agent ticks a waived criterion, or asks for a tick, to let a story land.
 
-```text
-ADR-0379 item 6 says a waiver lets a story into review and nothing more. The move to done still refuses every unticked criterion, waived or not. The merge queue and my acceptance need every criterion ticked.
-```
-
-So a waived criterion still has to be ticked in review before the story lands ([ADR-0379](../adrs/0379-the-move-to-review-refuses-an-unticked-criterion-the-operator-has-not-waived.md)). The operator had also recorded a waiver on S-1024, which the ticked criterion made unneeded.
+What stands is the answer on evidence: the overlay run verifies such a criterion, so it is ticked and needs no waiver. The operator had also recorded a waiver on S-1024, which the ticked criterion made unneeded.
 
 How to run the stress load and the overlay is in D-0492.
 
-Source: TH-1561.
+Sources: TH-1561, S-1070.

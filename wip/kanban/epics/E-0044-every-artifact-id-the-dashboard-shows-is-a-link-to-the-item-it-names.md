@@ -6,7 +6,7 @@ title: Every artifact ID the dashboard shows is a link to the item it names
 status: backlog
 owner: alex
 created: 2026-12-23T04:02:03Z
-updated: 2026-12-23T05:53:29Z
+updated: 2026-12-29T22:00:18Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -17,23 +17,29 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 3576
+      seconds: 5519
       estimated: true
       models:
         - model: claude-haiku-5-5
-          input: 68
-          output: 50017
-          cache_read: 2486518
-          cache_write: 132705
-          cost: 0.1892
+          input: 186
+          output: 132513
+          cache_read: 11379087
+          cache_write: 401905
+          cost: 0.8945
         - model: claude-opus-5-5
           input: 566
           output: 161884
           cache_read: 40485216
           cache_write: 1079682
           cost: 19.9746
+        - model: claude-opus-5-6
+          input: 248
+          output: 110745
+          cache_read: 25665559
+          cache_write: 1397218
+          cost: 19.531
     - kind: orchestrator
-      seconds: 947
+      seconds: 1510
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -42,6 +48,18 @@ usage:
           cache_read: 11645226
           cache_write: 1114728
           cost: 4.8028
+        - model: claude-opus-5-6
+          input: 112
+          output: 886
+          cache_read: 4768151
+          cache_write: 813109
+          cost: 7.0343
+        - model: claude-sonnet-5-6
+          input: 12
+          output: 77
+          cache_read: 274997
+          cache_write: 93244
+          cost: 0.1989
 ---
 # E-0044 Every artifact ID the dashboard shows is a link to the item it names
 
@@ -68,6 +86,9 @@ None yet. The planner can draft them from the inventory. One possible split is i
 - S-1053 Threads, conversations, a story agent's waits, the review page, issue stories, and the ADR form link every ID they name, and a thread's or conversation's header is its permalink
 - S-1054 The ops, host, design, settings, editor, and merge pages link every story ID they name
 - S-1055 Every table on the charts page links each item ID it lists
+- S-1082 The review page links every artifact ID its lane, job, blocker, evidence, thread, and refusal text names
+- S-1083 A refusal, an action's outcome, a waiver ask, an agent's stream, an open question, and the assistant's chat link every artifact ID they name
+- S-1084 The settings panels and the editors link every artifact ID in flai's answers, refusals, and check findings
 
 ## Notes
 

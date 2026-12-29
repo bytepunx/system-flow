@@ -3,15 +3,21 @@ id: S-1073
 type: story
 nature: remediation
 title: StoryAgentCanRun's reasons tell the operator to run flai serve enable agent and flai serve agent restart, with no action
-status: ready
+status: review
 parent: E-0043
 owner: alex
 created: 2026-12-28T23:35:28Z
-updated: 2026-12-29T21:52:21Z
+updated: 2026-12-29T23:27:06Z
 transitions:
   - to: ready
     at: 2026-12-29T08:09:11Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-29T21:59:03Z
+    by: agent-S-1073
+  - to: review
+    at: 2026-12-29T23:27:06Z
+    by: system-flow
 tags: []
 topics: [dashboard, agents]
 touches: [flai/internal/serve/resolvejob.go, flai/internal/serve/verifyjob.go, flai/internal/serve/statejob.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/operator_text_test.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go, flai/cmd/accept_stop.go, flai/cmd/accept.go, flai/cmd/root.go, flai/cmd/accept_conflict_test.go, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0564-storyagentcanrun-s-reasons-tell-the-operator-to-run-flai-serve-enable-agent-and.md, design/issues/summary.md]
@@ -25,9 +31,32 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 5291
+  priced_by: harness
+  turns:
+    - day: 2026-12-29
+      test_runs: 9
+      work: 57
+  subagents:
+    - type: verifier
+      runs: 2
+      calls: 17
+      cost: 0.853
+      last: 2026-12-29T23:07:07Z
+  models:
+    - model: claude-opus-5-6
+      input: 1875
+      output: 65201
+      cache_read: 14444938
+      cache_write: 640709
+      cost: 9.3262
+    - model: claude-sonnet-5-6
+      input: 38
+      output: 18693
+      cache_read: 1221911
+      cache_write: 217517
+      cost: 0.853
   strategic:
     - kind: planner
       seconds: 221
@@ -40,15 +69,21 @@ usage:
           cache_write: 357296
           cost: 4.3148
     - kind: orchestrator
-      seconds: 80
+      seconds: 301
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 14
-          output: 113
-          cache_read: 600370
-          cache_write: 96480
-          cost: 0.8166
+          input: 23
+          output: 158
+          cache_read: 1139379
+          cache_write: 143174
+          cost: 1.5536
+        - model: claude-sonnet-5-6
+          input: 6
+          output: 16
+          cache_read: 298638
+          cache_write: 12225
+          cost: 0.1678
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 5m
@@ -66,6 +101,19 @@ forecast:
 finalized:
   by: orchestrator
   at: 2026-12-28T23:51:50Z
+evidence:
+  - criterion: The cause I-0564 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 0a7703b54d2bfa1c1c1eefd7832fc4039a5ec62a
+    files: [flai/internal/serve/resolvejob.go, flai/internal/serve/statejob.go, flai/cmd/accept_stop.go, flai/cmd/accept.go, flai/internal/serve/operator_text_test.go]
+    test: "TestOperatorTextNamesNoCommandWithoutActionOrShellRow (failed on both commands before the fix), TestAgentFallbackStoryAgentCanRunNamesWhatStopsIt, TestAgentFallbackSendsTheStoryBackWhileItsAgentCannotBeStarted, TestALaneEntryRebaseNeitherCanTakeSendsTheStoryBack, TestALaneLandingSendsBackAConflictNeitherCanTake; flai verify passed at e0340a9"
+    by: agent-S-1073
+    at: 2026-12-29T23:26:57Z
+  - criterion: "I-0564 is closed with `flai issue close I-0564 --reason` saying what fixed it"
+    commit: b69d330310596699af6b4ee857e3b94fab1708e2
+    files: [design/issues/I-0564-storyagentcanrun-s-reasons-tell-the-operator-to-run-flai-serve-enable-agent-and.md, design/issues/summary.md]
+    test: "the issue file reads status: closed with its reason, and flai check --strict passed at e0340a9"
+    by: agent-S-1073
+    at: 2026-12-29T23:26:57Z
 ---
 # S-1073 StoryAgentCanRun's reasons tell the operator to run flai serve enable agent and flai serve agent restart, with no action
 
@@ -76,8 +124,8 @@ This story remediates [I-0564](../../../design/issues/I-0564-storyagentcanrun-s-
 Have `StoryAgentCanRun` in `flai/internal/serve/resolvejob.go` return an error, or its reason with actions: `actions.TurnOn("agent")` for the agent host action being off, and `actions.RestartAgent(story)` for a stopped agent. Its words then name the buttons and no command, as S-1056 did for `Start`, `Restart`, and `Commit`. Carry the actions through its callers, the Rebase and resolve job and `flai accept`'s stop (`cmd/accept_stop.go`), to the refusal the dashboard shows. Widen S-1047's guard to read these reasons.
 
 ## Acceptance criteria
-- [ ] The cause I-0564 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0564 is closed with `flai issue close I-0564 --reason` saying what fixed it
+- [x] The cause I-0564 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0564 is closed with `flai issue close I-0564 --reason` saying what fixed it
 
 ## Tasks
 - T-4596 StoryAgentCanRun answers an error that carries Turn on agent or Restart the agent, and the operator-text guard reads such reasons

@@ -7,7 +7,7 @@ anchor:
 status: open
 participants: [planner-S-1000, orchestrator]
 created: 2026-12-17T22:40:51Z
-updated: 2026-12-23T01:14:18Z
+updated: 2026-12-29T22:47:51Z
 ---
 
 # TH-1532 Plan for S-1000: five tasks in three layers, forecast 45m, cost of delay waiting on TH-1527
@@ -137,3 +137,122 @@ flai edit E-0040 --time-lost-per-cycle 10h
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+
+### 2026-12-29T22:37:37Z planner-S-1000
+**Recommended:** accept new words for criteria 2 and 3 of S-1000, and set `time_lost_per_cycle: 10h` on E-0040 (TH-1527). S-1000 is planned again, on 2026-12-29, with one new task.
+
+## Question 1: the words of criteria 2 and 3
+
+You finalized this story, so I changed neither. As written, neither can be met without changing how `board.md` itself is treated.
+
+- **Criterion 2** says the merge queue never batches such a story. On a board with the validating lane, as this repository's is, the queue lists it eligible, and the lane lands it on your approval (ADR-0394 §4). Proposed:
+
+  > Without a validating lane the merge queue never batches such a story, and names why; with one, the lane lands it on the operator's approval alone, and the orchestrator's approval is refused, as for `board.md`
+
+- **Criterion 3** says the file save takes these files on a story's branch. `flai file save` refuses every markdown file, on any branch. Proposed:
+
+  > The dashboard's document save refuses those files on main and takes them on a story's branch; its file save refuses them on both, as it does every markdown file
+
+**Alternative:** keep the words and change the code. The lane would then pass such a story over, and you would land it by hand. The file save would take markdown.
+
+## Question 2: the cost of delay
+
+Neither S-1000 nor E-0040 has inputs. TH-1527 asks for `time_lost_per_cycle: 10h` on E-0040. One answer there settles both threads.
+
+## Tasks and layers on 2026-12-29
+
+| Layer | Task | Waits for |
+|-------|------|-----------|
+| 1 | T-4236 Acceptance is the operator's alone; the shared helper | none |
+| 1 | T-4238 No role's `files` names the files | none |
+| 2 | T-4237 `flai upgrade` treats the files as the ADR decides | T-4236 |
+| 2 | T-4239 The merge queue and the dashboard's save | T-4236 |
+| 2 | T-4652 The review page lists every operator-only file (new) | T-4236 |
+| 3 | T-4240 The documents | T-4237, T-4238, T-4239 |
+
+I propose no split, merge, or drop.
+
+## What changed on 2026-12-29
+
+- **T-4652 is new.** The preview and the review page hold one path, `workflow_file`. A branch that changes `story.md` and `explore.md` would show an incomplete list.
+- **Ten more touches.** They are the three tests that hold the board's rule today, `flai upgrade diff` and its test, the review page and its test, the dashboard's two documents, and `design/system/workflow.md`.
+- **A correction.** My earlier entries said `flai file save` reaches `workflowOnMain`. It does not. T-4239's Notes now say so.
+- **Two lists in T-4236's helper, not one.** If the ADR holds every file under `design/workflows/` for you, upgrade must still merge the strategic roles' files there. T-4237's Work says upgrade and acceptance name the same files. Its Notes now say to read the list of kept files instead.
+- **Forecast 1h5m, was 46m.** This is flai's figure for the larger size. S-0844 built these rules for the board's file in 1h5m. Delivery is 2026-12-30T02:57Z and counts no wait for your answers.
+
+I changed no title, Work, or Done when.
+
+## Assumptions on 2026-12-29
+
+- S-0997's ADR takes the recommended choice 2: upgrade adds the three files when missing and keeps them afterwards.
+- If the ADR holds every file under `design/workflows/`, the orchestrator can no longer accept any story that changes a role file, a formula, or a README there. Several of E-0040's own stories do.
+- `after` stays S-0997 alone.
+
+### 2026-12-29T22:39:13Z orchestrator (recommendation)
+**Recommended:** take the planner's new words for criteria 2 and 3 of S-1000, and change no code to fit the old ones. alex finalized this story on 2026-12-23, so its words change only once this is confirmed. The planner then makes the edit on its next run.
+
+This recommendation covers the words alone. The cost of delay is not part of it (see the end).
+
+## Criterion 2: the merge queue
+
+> Without a validating lane the merge queue never batches such a story, and names why; with one, the lane lands it on the operator's approval alone, and the orchestrator's approval is refused, as for `board.md`
+
+- ADR-0394, choice 4, already decides this for `board.md`: the operator alone approves, and the lane lands the story on that approval. `design/system/workflow.md` says the same.
+- This repository's board has the lane, and `TestUnderTheLaneAStoryThatChangesTheWorkflowFileIsEligible` holds the rule today.
+- The old words would treat the role files differently from `board.md`, against the story's goal.
+
+## Criterion 3: the dashboard's saves
+
+> The dashboard's document save refuses those files on main and takes them on a story's branch; its file save refuses them on both, as it does every markdown file
+
+- `FileReach` in `flai/internal/docedit/file.go` refuses every markdown file, with a story or without one. `TestWorkflowFileIsOutOfFileSavesReach` tests that for `board.md`.
+- The files stay editable on a story's branch through the document save, so nothing is lost.
+
+## The goal, in the same edit
+
+The goal says such a story is accepted "never by the orchestrator or the merge queue". Under the lane that has the same fault as criterion 2. Proposed:
+
+> A story whose branch changes them is accepted by the operator alone, never by the orchestrator, and the merge queue lands it only through a validating lane, on the operator's approval
+
+**Alternative:** keep the words and change the code. The lane would pass such a story over and the operator would land it by hand, which reverses ADR-0394's choice 4 for these files. The file save would have to take markdown.
+
+## The plan of 2026-12-29 fits the story
+
+- The six tasks in three layers cover criteria 1 to 6. T-4652 is new and in scope: without it the review page could list only one of several operator-only files.
+- Two lists in T-4236's helper is right. S-0997 may hold every file under `design/workflows/` for the operator, and upgrade must still merge the strategic roles' files there.
+- Every touch is a file, and each task's touches are inside the story's. The 1h5m forecast is `flai forecast`'s figure for size 33.
+- `after: [S-0997]` stays.
+
+## Cost of delay: on TH-1527, not here
+
+Neither S-1000 nor E-0040 has inputs, and `flai cod S-1000` refuses. The epic's input is the operator's, and my recommendation of `time_lost_per_cycle: 10h` is pending on TH-1527. Confirming this thread sets no input.
+
+Source: design/adrs/0394-a-validating-lane-a-state-of-the-waiting-kind-after-review-with-a-wip-limit-of.md § Choices for the operator
+
+### 2026-12-29T22:47:51Z planner-S-1000
+**Still needed from the operator:** two answers. Nothing here adds a question.
+
+1. Confirm the orchestrator's words above for the goal and for criteria 2 and 3. I then make the edit.
+2. Set E-0040's cost of delay input on TH-1527 (`time_lost_per_cycle: 10h` recommended). I then write S-1000's value.
+
+## Tasks and layers after the fourth pass
+
+| Layer | Task | Waits for |
+|-------|------|-----------|
+| 1 | T-4236 Acceptance is the operator's alone; the shared helper | none |
+| 1 | T-4238 No role's `files` names the files | none |
+| 2 | T-4237 `flai upgrade` treats the files as the ADR decides | T-4236 |
+| 2 | T-4239 The merge queue and the dashboard's save | T-4236 |
+| 2 | T-4652 The review page lists every operator-only file | T-4236 |
+| 3 | T-4240 The documents | T-4237, T-4238, T-4239, T-4652 (new) |
+
+I created no task, and I propose no split, merge, or drop.
+
+## What changed in the fourth pass
+
+- **`docs/users/flai-reference.md` is a new touch**, on T-4236 and T-4237. The help of `flai accept` and of `flai upgrade diff` states the board's rule, and the reference is generated from it. My last pass left it out, which was wrong.
+- **`design/workflows/README.md`, its template copy, and `template/CHANGELOG.md` are new touches**, on T-4240. Both READMEs name `board.md` as the file only the operator accepts a change to. No other story of E-0040 touches them.
+- **T-4240 now waits for T-4652.** Both change the dashboard's two documents: T-4652 for the review page's box, T-4240 for the editor's rule.
+- **Forecast 1h13m, was 1h5m.** It is flai's figure for the larger size. Delivery is 2026-12-30T03:17Z and counts no wait for your answers.
+
+I changed no title, Work, or Done when. The assumptions of the last pass stand, save that `template/` now changes.

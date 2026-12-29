@@ -3,16 +3,37 @@ id: T-4572
 type: task
 nature: remediation
 title: The board card and the story's page show a story as awaiting the operator on the thread, linked to it
-status: backlog
+status: done
 parent: S-1067
 owner: alex
 created: 2026-12-28T20:20:06Z
-updated: 2026-12-28T20:20:06Z
-transitions: []
+updated: 2026-12-29T22:20:49Z
+transitions:
+  - to: ready
+    at: 2026-12-29T21:41:21Z
+    by: agent-S-1067
+  - to: in-progress
+    at: 2026-12-29T21:41:21Z
+    by: agent-S-1067
+  - to: done
+    at: 2026-12-29T22:20:48Z
+    by: agent-S-1067
 stream: S-1067
 tags: [dashboard]
-touches: [flaiover/src/lib/server/board.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, design/components/flaiover/src/lib/components/BoardCard.examples.json, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts"]
+touches: [flaiover/src/lib/server/board.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, design/components/flaiover/src/lib/components/BoardCard.examples.json, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts"]
 after: [T-4571]
+usage:
+  source: log
+  seconds: 2367
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 56
+      output: 298
+      cache_read: 2086364
+      cache_write: 77226
+      cost: 0.896
 ---
 # T-4572 The board card and the story's page show a story as awaiting the operator on the thread, linked to it
 

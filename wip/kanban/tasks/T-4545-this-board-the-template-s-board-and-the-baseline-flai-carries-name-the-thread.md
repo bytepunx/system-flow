@@ -3,12 +3,15 @@ id: T-4545
 type: task
 nature: remediation
 title: This board, the template's board, and the baseline flai carries name the thread rule on the move to review
-status: backlog
+status: cancelled
 parent: S-1067
 owner: alex
 created: 2026-12-24T17:24:36Z
-updated: 2026-12-28T20:22:52Z
-transitions: []
+updated: 2026-12-29T22:21:33Z
+transitions:
+  - to: cancelled
+    at: 2026-12-29T22:21:33Z
+    by: agent-S-1067
 stream: S-1067
 tags: [cli, template]
 touches: [design/workflows/board.md, template/root/design/workflows/board.md, flai/internal/workflow/baseline/board.md, flai/internal/workflow/baseline_test.go, template/CHANGELOG.md]
@@ -35,3 +38,4 @@ If T-4570's ADR widens `no-open-question`, no board changes, since each names th
 ## Notes
 
 Drafted by planner-E-0045. Its words changed by planner-S-1067, as TH-1673 approved.
+- 2026-12-29T22:21:33Z: moved to cancelled: ADR-0410 widens no-open-question, which all three boards name already, so no board changes; its baseline test moves to T-4541

@@ -7,7 +7,7 @@ status: backlog
 parent: S-1002
 owner: alex
 created: 2026-12-17T21:13:01Z
-updated: 2026-12-29T21:19:13Z
+updated: 2026-12-29T22:57:34Z
 transitions: []
 stream: S-1002
 tags: [cli]
@@ -24,3 +24,8 @@ Validate the story role's and each sub-agent role's `tools`, `commands`, and `fi
 - `roles_test.go` and `conditions_test.go` cover a valid grant, each floor call, and an unknown condition.
 
 ## Notes
+- Planner (planner-S-1002, 2026-12-29), from the code. Each point follows S-0997's ADR where it says otherwise:
+  - **The settings do not gate these roles.** `checker.grant` in `roles.go` reports a call in `Gated` or `PlainGated`, such as `item_edit`, `item_move`, `flai move`, or `git commit`, unless it stands under a permission. The story's agent makes these calls every day and has no permissions. Judge its file and the sub-agents' by the floor alone.
+  - **The `Never` rows for git.** The rows for `git add`, `git commit`, `git switch`, and the like forbid them "in this project". The story's agent commits in its worktree, so those rows do not hold it. `git push` still does. `works_story` already clears the rows marked `StoryAgent`.
+  - **`files`.** `checker.folder` refuses the project root, `.claude/`, and the workflows folder, and the story's agent edits its whole worktree. Assumed: the worktree is the agent's without an entry, as today, and no entry may name those folders.
+  - **Conditions.** Today's rules for a sub-agent need two that `conditions.go` lacks: `adr_new` and `flai adr new`, `topics`, and `accept` without a commit (ADR-0127), and `flai components serve` for a sub-agent that is not read-only (ADR-0186).

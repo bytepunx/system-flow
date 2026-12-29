@@ -3,16 +3,37 @@ id: T-4543
 type: task
 nature: remediation
 title: flai serve blocks a story in progress as awaiting the operator while any thread on it awaits the operator, whoever opened it
-status: backlog
+status: done
 parent: S-1067
 owner: alex
 created: 2026-12-24T17:24:17Z
-updated: 2026-12-28T20:22:49Z
-transitions: []
+updated: 2026-12-29T23:38:23Z
+transitions:
+  - to: ready
+    at: 2026-12-29T22:21:34Z
+    by: agent-S-1067
+  - to: in-progress
+    at: 2026-12-29T22:21:34Z
+    by: agent-S-1067
+  - to: done
+    at: 2026-12-29T23:38:23Z
+    by: agent-S-1067
 stream: S-1067
 tags: [cli]
 touches: [flai/internal/serve/agents_launch.go, flai/internal/serve/agents_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go]
 after: [T-4570, T-4571, T-4542]
+usage:
+  source: log
+  seconds: 4595
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 150
+      output: 698
+      cache_read: 8330644
+      cache_write: 485389
+      cost: 3.6509
 ---
 # T-4543 flai serve blocks a story in progress as awaiting the operator while any thread on it awaits the operator, whoever opened it
 

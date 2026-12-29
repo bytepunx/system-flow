@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1117
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 32
-      output: 73
-      cache_read: 2304219
-      cache_write: 82954
-      cost: 1.9834
+      input: 242
+      output: 9260
+      cache_read: 2368203
+      cache_write: 61974
+      cost: 1.1556
 ---
 # T-4628 The close-out runs the scoped tier integration-changed, and the whole integration and smoke suites leave every move before the lane
 

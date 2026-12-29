@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 629.0245
-accrued_seconds: 105879
-tasks_completed: 463
-last_run: 2026-12-29T20:47:32Z
+accrued_cost: 630.5507
+accrued_seconds: 106149
+tasks_completed: 464
+last_run: 2026-12-29T21:34:30Z
 ---
 
 # Curator activity
@@ -3714,3 +3714,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0815
 - Seconds: 605
 - Cost: 1.4740 USD, estimated
+
+### 2026-12-29T21:34:30Z
+
+- Summary: Took in S-1070: wrote no new entry; merged it into D-0554, D-0632, D-0780, and D-0802 (D-0780 and D-0802 now say a waived criterion needs no tick to be accepted, as ADR-0406 decides); absorbed nothing, as no design section I read among the title-search hits states an active entry's fact in full; `flai digest compact` compacted nothing and rewrote the citers of two entries (D-0474 and D-0810 changed); and left out S-1070's other decisions, as ADR-0406 and `design/system/flaiover-dashboard.md` already state two and the rest was task planning.
+- Trigger: accepted S-1070
+- Items: D-0474, D-0554, D-0632, D-0780, D-0802, D-0810
+- Seconds: 270
+- Cost: 1.5262 USD, estimated

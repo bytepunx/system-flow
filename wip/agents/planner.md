@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2125.6115
-accrued_seconds: 260812
-tasks_completed: 520
-last_run: 2026-12-29T21:23:45Z
+accrued_cost: 2189.8793
+accrued_seconds: 268605
+tasks_completed: 541
+last_run: 2026-12-29T23:41:48Z
 ---
 
 # Planner activity
@@ -4149,3 +4149,171 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: E-0040, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, T-4224, T-4227, T-4228, T-4229, T-4230, T-4232, T-4233, T-4234, T-4236, T-4237, T-4239, T-4241, T-4243, T-4244, T-4245, T-4246, T-4248, T-4250, T-4252, T-4256, T-4257, T-4259, T-4260, T-4261, T-4262, T-4264
 - Seconds: 641
 - Cost: 5.3741 USD, estimated
+
+### 2026-12-29T21:31:59Z
+
+- Summary: S-1001 is re-planned except for its cost of delay value, which waits on the operator's input on TH-1527 (`time_lost_per_cycle: 10h` on E-0040 recommended): I created no tasks, revisited T-4241, T-4242, T-4243, T-4244, T-4245, and T-4268 (layers unchanged), rewrote T-4243's Work as agreed on TH-1533 (strategic runs also get the explorer and verifier, and only sub-agents with a role file are denied), added `docs/operators/settings.md` to T-4268, added a note to T-4245, and set 45 touches and a 1h45m forecast.
+- Trigger: edited touches by system-flow; backlog
+- Items: S-1001, T-4243, T-4245, T-4268
+- Seconds: 447
+- Cost: 3.6447 USD, estimated
+
+### 2026-12-29T21:40:31Z
+
+- Summary: Revisited S-1005 and its tasks T-4259, T-4260, T-4261, T-4262, and T-4263 and created no tasks: added `flai/cmd/guard.go`, `flai/cmd/guard_test.go`, and `flai/internal/workitem/kept.go` (56 touches), set the forecast to 1h45m, and left no cost of delay value because E-0040's inputs still wait on TH-1527; I ended before the operator confirmed TH-1721 (only the operator may change a story's role, and the guard gets its own task cut from T-4261), so once it is confirmed S-1005 needs another planner run to create that task, change T-4261 and T-4263 to match, add the note to T-4224, and forecast again.
+- Trigger: edited touches by system-flow; backlog
+- Items: S-1005, T-4259, T-4260, T-4261, T-4262, T-4263
+- Seconds: 502
+- Cost: 3.3427 USD, estimated
+
+### 2026-12-29T21:45:43Z
+
+- Summary: S-1001 revisited, no task created: T-4241, T-4242, T-4243, T-4244, T-4245 and T-4268 stand in five layers with 45 touches and a 1h45m forecast; T-4243's Work, Done when and Notes and the story's Planning notes now say a strategic run gets both sub-agents even when the project turned one off for its stories (TH-1533); there is still no cost of delay value, because E-0040 has no input until the operator answers TH-1527 (`time_lost_per_cycle: 10h` recommended).
+- Trigger: edited touches by system-flow
+- Items: S-1001, T-4243
+- Seconds: 295
+- Cost: 2.3902 USD, estimated
+
+### 2026-12-29T21:49:11Z
+
+- Summary: Planned E-0043 again and created no stories or tasks: TH-1581 held only flai serve's confirmation of the existing plan, no new request; revisited S-1073 (forecast raised from 44m to 1h46m, Planning notes updated, tasks T-4596 to T-4599 unchanged) and S-1071 (in progress, unchanged); the operator now needs to answer TH-1581, where I recommend three more stories for I-0530, I-0531, I-0555, I-0579 and I-0581, and TH-1580, where I now recommend setting no cost of delay on the epic.
+- Trigger: reply TH-1581; reply TH-1607
+- Items: E-0043, S-1073
+- Seconds: 177
+- Cost: 2.5662 USD, estimated
+
+### 2026-12-29T22:07:04Z
+
+- Summary: I planned E-0044 again and created S-1082 (T-4637, T-4638, T-4639), S-1083 (T-4640, T-4641, T-4642), and S-1084 (T-4643, T-4644) for the plain-text IDs that landed on the dashboard since the inventory; I revisited S-1048 to S-1055 and edited 15 of their tasks (T-4458, T-4459, T-4461 to T-4467, T-4469, T-4470, T-4472 to T-4475), widening the criteria of S-1050 and S-1052 to S-1054 and putting the wording confirmed on TH-1598 into S-1051; I ended before the operator answered, so all 11 drafts still lack a cost of delay value until TH-1583 is answered (`time_lost_per_cycle: 1h` on E-0044 recommended), and the additions await confirmation of the orchestrator's recommendation on TH-1584.
+- Trigger: reply TH-1584
+- Items: E-0044, S-1082, S-1083, S-1084, T-4637, T-4638, T-4639, T-4640, T-4641, T-4642, T-4643, T-4644, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, T-4458, T-4459, T-4461, T-4462, T-4463, T-4464, T-4465, T-4466, T-4467, T-4469, T-4470, T-4472, T-4473, T-4474, T-4475
+- Seconds: 1038
+- Cost: 10.7062 USD, estimated
+
+### 2026-12-29T22:15:05Z
+
+- Summary: Revisited E-0045 after TH-1636, whose three confirmed changes were already made: revisited S-1067 (in progress, unchanged; the epic's other seven stories are done) and created draft story S-1081 with tasks T-4645, T-4646, T-4647, T-4648, T-4649, and T-4650 for replies an owner's run ends without reading; S-1081 has no cost of delay value and waits on the operator, who needs to answer TH-1709 first, then TH-1722, and resolve TH-1627 with no input; I ended with these unanswered, and a reply on TH-1722 or TH-1636 starts the planner again.
+- Trigger: reply TH-1636
+- Items: E-0045, S-1081, T-4645, T-4646, T-4647, T-4648, T-4649, T-4650
+- Seconds: 481
+- Cost: 0.1498 USD, estimated
+
+### 2026-12-29T22:19:26Z
+
+- Summary: S-0997 revisited, with no cost of delay value yet because it waits on the operator's input for E-0040 (TH-1573, TH-1527; `time_lost_per_cycle: 10h` recommended, and a reply on either starts a planner again): created no tasks, revisited T-4224, T-4225, and T-4226 (Notes added to T-4224 and T-4225 on what the ADR must also settle), kept the touches, and cut the forecast from 45m to 21m with delivery 2026-12-30T01:25Z.
+- Trigger: backlog
+- Items: S-0997, T-4224, T-4225
+- Seconds: 235
+- Cost: 2.4291 USD, estimated
+
+### 2026-12-29T22:26:12Z
+
+- Summary: Planned S-0998, except its cost of delay value, which waits on the operator's input for E-0040 (`time_lost_per_cycle: 10h` recommended on TH-1530 and TH-1527): created T-4651 (`flai serve` hands the project's `story.md` to its story's agent's start, on the host and in a container, which no task covered), revisited T-4227, T-4228, T-4229, T-4230, and T-4231 (touches added to T-4228 and T-4231, notes to T-4230 and T-4231), and gave S-0998 nine more touches, the topic `harness`, and a 2h forecast.
+- Trigger: backlog
+- Items: S-0998, T-4651, T-4228, T-4230, T-4231
+- Seconds: 379
+- Cost: 3.9657 USD, estimated
+
+### 2026-12-29T22:34:06Z
+
+- Summary: Planned S-0999, which still has no cost of delay value: created no tasks; revisited T-4232, T-4233, T-4234 and T-4235, keeping their three layers and adding notes to each; added three touches (`flai/internal/pilot/run_test.go` to T-4234, `design/system/strategic-agents.md` and `design/system/workflow-agents.md` to T-4235) and the topic `harness`; raised the forecast to 1h, delivery 2026-12-30T04:56Z; I stopped holding for the operator's answer on TH-1531, which must confirm E-0040's cost of delay input (`time_lost_per_cycle: 10h` recommended, also asked on TH-1527) and the heading `### Start prompt: <situation>` for S-0997's ADR.
+- Trigger: backlog
+- Items: S-0999, T-4232, T-4233, T-4234, T-4235
+- Seconds: 445
+- Cost: 2.4356 USD, estimated
+
+### 2026-12-29T22:45:00Z
+
+- Summary: S-1000 is planned but still waits on two operator answers, on TH-1532 (new words for criteria 2 and 3) and TH-1527 (E-0040's cost of delay input, so S-1000 has no value yet); created T-4652, revisited T-4236, T-4237, T-4238, T-4239 and T-4240, added ten touches and the topic `dashboard`, and raised the forecast from 46m to 1h5m; I ended the run with both threads unanswered, so the criteria edit and the value need another planner run.
+- Trigger: backlog
+- Items: S-1000, T-4652, T-4236, T-4237, T-4238, T-4239, T-4240
+- Seconds: 618
+- Cost: 2.8257 USD, estimated
+
+### 2026-12-29T22:53:15Z
+
+- Summary: S-1000 is planned except for two operator answers, and I stopped holding before either came: TH-1532 (confirm the new words for its goal and criteria 2 and 3) and TH-1527 (E-0040's cost of delay input, `time_lost_per_cycle: 10h` recommended), so the criteria are unedited, there is no cost of delay value, and both need another planner run; created no tasks; revisited T-4236, T-4237, T-4238, T-4239, T-4240 and T-4652, adding `docs/users/flai-reference.md` to T-4236 and T-4237, both `design/workflows/README.md` copies, `template/CHANGELOG.md` and the two dashboard documents to T-4240, which now also waits for T-4652; raised the forecast from 1h5m to 1h13m, delivery 2026-12-30T03:17Z.
+- Trigger: edited touches by system-flow
+- Items: S-1000, T-4236, T-4237, T-4240
+- Seconds: 464
+- Cost: 1.9612 USD, estimated
+
+### 2026-12-29T23:00:29Z
+
+- Summary: Planned S-1002: created no tasks; revisited T-4246, T-4247, T-4248, and T-4249 (Notes on all four; touches `flai/cmd/role_test.go` on T-4247 and `flai/cmd/guard_roles_test.go` on T-4248) and raised the forecast to 2h; no cost of delay value until the operator sets E-0040's input (TH-1527), and three design questions with the orchestrator's recommendation await the operator's confirmation on TH-1534, after which T-4224's Notes need them.
+- Trigger: backlog
+- Items: S-1002, T-4246, T-4247, T-4248, T-4249
+- Seconds: 402
+- Cost: 4.2329 USD, estimated
+
+### 2026-12-29T23:06:43Z
+
+- Summary: S-1003: created T-4653 and revisited T-4250, T-4251, T-4252, T-4253 and T-4269 (first two unchanged), making six tasks in four layers with 39 file touches and a 1h29m forecast; no cost of delay value yet, because TH-1527 still needs the operator's input on E-0040, and T-4252's Work keeps its old restart-limit order until the operator confirms the new one on TH-1535.
+- Trigger: backlog
+- Items: S-1003, T-4653, T-4252, T-4253, T-4269
+- Seconds: 358
+- Cost: 3.1563 USD, estimated
+
+### 2026-12-29T23:12:21Z
+
+- Summary: S-1004: created no tasks and revisited T-4254, T-4255, T-4256, T-4257 and T-4258 (T-4255 and T-4258 unchanged), still five tasks in four layers, now with 21 file touches and the 1h10m forecast kept; no cost of delay value yet, because TH-1527 still needs the operator's input on E-0040, and TH-1536 awaits the operator's confirmation that `tell` is a fixed step and that a task close reads the main branch's `story.md`.
+- Trigger: backlog
+- Items: S-1004, T-4254, T-4256, T-4257
+- Seconds: 299
+- Cost: 2.4664 USD, estimated
+
+### 2026-12-29T23:16:55Z
+
+- Summary: Planned S-1006: created T-4654 (the prompt tests and design follow each moved rule), revisited T-4264 (planning notes added) and T-4265 (unchanged), added four touches and the topic `harness`, and raised the forecast from 1h to 1h45m; the orchestrator approved the plan on TH-1538, and the cost of delay value still waits for the operator to set E-0040's inputs on TH-1527 (recommended `time_lost_per_cycle: 10h`).
+- Trigger: backlog
+- Items: S-1006, T-4654, T-4264
+- Seconds: 256
+- Cost: 2.5091 USD, estimated
+
+### 2026-12-29T23:21:42Z
+
+- Summary: S-1007 planned (TH-1728, approved by the orchestrator): created no tasks; revisited T-4266 (new Done when, as agreed there, and Notes) and T-4267 (Notes), one layer; touches and `after` unchanged, forecast raised from 45m to 1h; no cost of delay value, which waits for the operator's input for E-0040 on TH-1527.
+- Trigger: backlog
+- Items: S-1007, T-4266, T-4267
+- Seconds: 260
+- Cost: 2.4051 USD, estimated
+
+### 2026-12-29T23:25:41Z
+
+- Summary: S-1048 planned again: revisited T-4456, T-4457, T-4458, and T-4459 and created no task; added an approved failure-case test to the Done when of T-4456, T-4457, and T-4458 (TH-1729), kept the nine touches and the 1h forecast (delivery 2026-12-30T09:13Z), and wrote no cost of delay value, which waits on the operator's answer to TH-1583.
+- Trigger: backlog
+- Items: S-1048, T-4456, T-4457, T-4458
+- Seconds: 232
+- Cost: 3.5508 USD, estimated
+
+### 2026-12-29T23:26:24Z
+
+- Summary: S-1048: created no tasks and changed nothing; revisited T-4456, T-4457, T-4458 and T-4459, which stand as approved on TH-1729 (four layers, nine file touches, 1h forecast, delivery 2026-12-30T09:13Z); no cost of delay value yet, because E-0044's input waits for the operator on TH-1583 (recommended `time_lost_per_cycle: 1h`).
+- Trigger: backlog
+- Items: S-1048
+- Seconds: 35
+- Cost: 0.5853 USD, estimated
+
+### 2026-12-29T23:33:25Z
+
+- Summary: Planned S-1049 again: created no tasks; revisited T-4460, T-4461, and T-4462, whose three layers hold; changed the wording of T-4460 and T-4461 as approved on TH-1730; kept the 13 file touches and `after: S-1048`; set the forecast to 45m with delivery 2026-12-30T10:22Z; wrote no cost of delay value, since E-0044's input still waits for the operator on TH-1583.
+- Trigger: backlog
+- Items: S-1049, T-4460, T-4461
+- Seconds: 393
+- Cost: 3.6667 USD, estimated
+
+### 2026-12-29T23:37:50Z
+
+- Summary: Revisited S-1050 and its tasks T-4463 and T-4464, created no tasks: S-1050 now waits only for S-1049, its forecast stays 55m, its 22 touches are unchanged, and the task wording approved on TH-1732 is written; its cost of delay value still waits for the operator's answer on TH-1583.
+- Trigger: backlog
+- Items: S-1050, T-4463, T-4464
+- Seconds: 246
+- Cost: 1.8839 USD, estimated
+
+### 2026-12-29T23:41:48Z
+
+- Summary: Revisited S-1051 and its tasks T-4465, T-4466, and T-4468, creating none: touches and `after` stand, the forecast stays 40m with delivery moved to 2026-12-30T11:03Z, `### Planning` is rewritten, and the wording changes approved on TH-1733 are in all three tasks; the cost of delay value is still missing and waits on the operator's input for E-0044 on TH-1583.
+- Trigger: backlog
+- Items: S-1051, T-4465, T-4466, T-4468
+- Seconds: 231
+- Cost: 3.3942 USD, estimated

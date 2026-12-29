@@ -16,7 +16,7 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 14327
+      seconds: 18669
       estimated: true
       models:
         - model: claude-haiku-5-5
@@ -32,13 +32,13 @@ usage:
           cache_write: 2246426
           cost: 53.2819
         - model: claude-opus-5-6
-          input: 50
-          output: 47067
-          cache_read: 6542161
-          cache_write: 390515
-          cost: 5.3741
+          input: 606
+          output: 346214
+          cache_read: 52585175
+          cache_write: 2858674
+          cost: 40.3131
     - kind: orchestrator
-      seconds: 1545
+      seconds: 2715
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -48,17 +48,23 @@ usage:
           cache_write: 3881375
           cost: 9.5062
         - model: claude-opus-5-6
-          input: 36
-          output: 245
-          cache_read: 1488452
-          cache_write: 364300
-          cost: 2.2809
+          input: 316
+          output: 2259
+          cache_read: 12345409
+          cache_write: 2720298
+          cost: 18.8923
         - model: claude-sonnet-5-5
           input: 6
           output: 43
           cache_read: 46987
           cache_write: 37985
           cost: 0.0715
+        - model: claude-sonnet-5-6
+          input: 18
+          output: 110
+          cache_read: 699779
+          cache_write: 155563
+          cost: 0.461
 ---
 # E-0040 Configure the story's agent through data files: its prompts, sub-agents, grants, starts, and task loop
 

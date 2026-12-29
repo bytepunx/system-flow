@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 109
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 10
-      output: 86
-      cache_read: 537241
-      cache_write: 23012
-      cost: 0.4228
+      input: 92
+      output: 2417
+      cache_read: 549834
+      cache_write: 21763
+      cost: 0.3328
 ---
 # T-4634 The board's card menu draws a refused start's reason, and Activity gives one step one button
 

@@ -7,7 +7,7 @@ status: backlog
 parent: S-1002
 owner: alex
 created: 2026-12-17T21:13:15Z
-updated: 2026-12-17T21:13:15Z
+updated: 2026-12-29T22:57:38Z
 transitions: []
 stream: S-1002
 tags: [template]
@@ -25,3 +25,4 @@ Write `## What the story's agent and its sub-agents may do` in the roles README 
 - The documents describe what T-4248 built, and the markdown lint and `flai check --strict` pass.
 
 ## Notes
+- Planner (planner-S-1002, 2026-12-29): say too which copy the guard reads, the main branch's, and that a sub-agent with no role file, such as `general-purpose`, is held by the rules in Go.

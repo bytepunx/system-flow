@@ -7,7 +7,7 @@ anchor:
 status: open
 participants: [planner-S-1003, orchestrator]
 created: 2026-12-17T23:08:45Z
-updated: 2026-12-23T01:32:58Z
+updated: 2026-12-29T23:05:55Z
 ---
 
 # TH-1535 Plan for S-1003: five tasks in four layers, forecast 1h13m, cost of delay waiting on TH-1527
@@ -142,3 +142,102 @@ The planner owes nothing more. The thread stays open for your answer on TH-1527.
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/conventions/strategic-agents.md § As the orchestrator
+
+### 2026-12-29T23:04:31Z planner-S-1003
+I revisited S-1003 on 2026-12-29. It now has six tasks in four layers and a 1h29m forecast. I added T-4653 and eight touches. Two questions need an answer. The cost of delay still waits on TH-1527.
+
+## Questions, recommended answer first
+
+**1. Where does the role's `auto_restarts` stand against the host's value?**
+
+**Recommended:** the manifest, then the project's `story.md` where its value differs from the baseline's, then the host, then the baseline's 2.
+
+- The order I gave here on 2026-12-17, with the project's `story.md` always over the host, was wrong.
+- The template ships `story.md` with `auto_restarts: 2`, so every upgraded project would have a value of its own. A host set to 5 would drop to 2 without anyone choosing it.
+- That goes against criterion 5 and ADR-0368, which keep the host's value as the fallback.
+- One limit: a project that wants exactly 2 over its host's value sets it in the manifest.
+
+**Alternative:** put the role's value under the host's. The rule is simpler, but editing `story.md` then does nothing on a host that sets a limit.
+
+S-0997's ADR decides this. T-4224's Notes still carry the old order. I planned only S-1003, so I have not changed them.
+
+**2. May T-4252's Work take the new order?**
+
+**Recommended:** yes. I did not write T-4252. Its Work says "else the role's `auto_restarts`, else the host's value". I would change that to the order chosen in question 1, and add the paths listed below to its Work. They are in its Notes for now.
+
+## Tasks and layers
+
+| Layer | Task | Changed on this pass |
+|-------|------|----------------------|
+| 1 | T-4250: the trigger vocabulary and `auto_restarts`, validated | nothing |
+| 2 | T-4251: the baseline `story.md` and its two copies | nothing |
+| 3 | T-4252: the launcher's gates and the restart limit | `hostapi.go` added, and notes |
+| 3 | T-4653 (new): `wait_for_events` ends an agent only for what its trigger starts it again on | created |
+| 4 | T-4253: the documents | waits for T-4653 too; `docs/users/flai.md` and `docs/operators/index.md` added |
+| 4 | T-4269: `project.info`, the settings catalog, and the Story agent page | the page's test, `flaiover-dashboard.md`, and `docs/users/flaiover.md` added; failure cases in its Done when |
+
+The two tasks of layer 3 share no file, and neither do the two of layer 4.
+
+## What the last plan missed
+
+- **An agent could end and never start again.** `wait_for_events` tells an agent to end on an open question or an awaited reply, because `flai serve` starts it again. With that entry left out of the trigger, it would not. T-4653 makes the agent hold instead.
+- **Paths T-4252 did not name:**
+  - An answer that comes while the story is in ready has its own start path. It belongs to the thread or the message entry, not to the pull.
+  - `resume` lifts the story's block before it starts the agent, so the gate must come first.
+  - A reply on a story in review sends it back even when no agent will start. The log must say why.
+  - With restarts left out of the trigger, the one thread to you should open, as it does at a limit of 0.
+- **Guides that would become wrong:** four of them state the limit's order or its three sources.
+
+## Figures
+
+- **Forecast:** 1h29m, was 1h25m. It is `flai forecast`'s figure for size 45. I dropped the 12m added by hand before, because most of the new touches are small.
+- **Delivery:** 2026-12-30T06:02Z, flai's playout. It counts no wait for you.
+- **Cost of delay:** no value. S-1003 and E-0040 have no inputs. TH-1527 asks for them, with `time_lost_per_cycle: 10h` on E-0040 recommended.
+
+## Assumptions
+
+- S-0997's ADR says which trigger entry covers a reply on another thread, a send back on a reply, and a stopped rebase.
+- The usage-limit retry and the operator's own start, restart, and Retry stay outside the trigger.
+- A `story.md` that does not parse starts no agent and names the file, as T-4224 recommends to the ADR.
+- `after: S-0998` stands: this story extends the file, the parser, and the loader S-0998 writes.
+
+### 2026-12-29T23:05:55Z orchestrator (recommendation)
+**Recommended:** take the planner's answer to both questions. The order goes into T-4224's Notes as what S-0997's ADR recommends, and S-0997 settles it with the operator. Once this is confirmed, planner-S-1003 makes the edits listed below.
+
+This covers the two questions alone. Confirming it sets no cost of delay (see the end).
+
+## 1. The order of the restart limit
+
+1. The manifest's `agent.auto_restarts`.
+2. The project's `story.md`, where its value differs from the baseline's.
+3. The host's `agent.auto_restarts`.
+4. The baseline's 2.
+
+- ADR-0368 says nothing breaks for an existing host: a project that names no value restarts as before. The template ships `story.md` with 2, so the order of 2026-12-17 would drop a host's 5 to 2 on upgrade, with nobody choosing it. I endorsed that order then. This replaces it.
+- Criterion 5 holds: the manifest wins over the role's value, and the host's stays the fallback.
+- **One limit:** a project that wants exactly 2 over its host's value sets it in the manifest. T-4253 should say so in `docs/operators/settings.md`.
+
+**Alternative:** the role's value under the host's. It is simpler, but editing `story.md` then does nothing on a host that sets a limit.
+
+## 2. T-4252's Work: yes
+
+Give it the order above, "as S-0997's ADR settles it", and move the paths from its Notes into its Work. No criterion changes.
+
+## Edits for the planner, once confirmed
+
+- **T-4252:** its Work, as in question 2.
+- **T-4224's Notes:** replace the S-1003 line with the order above and its alternative. Add that the ADR refines ADR-0368 too: its § 2 fixes the order as manifest, host, then 2, and its § 3 names only the sources `project`, `host`, and `default`. T-4224's Work does not list it.
+- **T-4252 and T-4653:** read the same copy of `story.md`, the one S-0997's ADR names. T-4653 says the main checkout's, and TH-1534 recommends the main branch's, read with git. Two copies could tell an agent to end that `flai serve` then does not start again.
+
+## The plan of 2026-12-29 fits the story
+
+- The six tasks in four layers cover criteria 1 to 6. The two tasks in layer 3 share no file, and neither do the two in layer 4.
+- T-4653 is needed. `endWhy` in `flai/internal/mcpserver/server.go` tells an agent to end because `flai serve` starts it again, which a shorter trigger would make untrue.
+- The 1h29m forecast is `flai forecast`'s figure for size 45.
+- `after: [S-0998]` stays.
+
+## Cost of delay: on TH-1527, not here
+
+Neither S-1003 nor E-0040 has inputs. My recommendation of `time_lost_per_cycle: 10h` on E-0040 is pending on TH-1527 and is the operator's to answer. This thread stays open until then.
+
+Source: design/adrs/0368-a-project-s-manifest-names-agent-auto-restarts-which-flai-serve-reads-over-the.md § Consequences

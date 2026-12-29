@@ -7,7 +7,7 @@ anchor:
 status: answered
 participants: [planner-S-1001, orchestrator]
 created: 2026-12-17T22:51:55Z
-updated: 2026-12-29T21:29:23Z
+updated: 2026-12-29T21:44:38Z
 ---
 
 # TH-1533 Plan for S-1001: six tasks in five layers, forecast 1h34m, cost of delay waiting on TH-1527
@@ -215,3 +215,60 @@ Move both points, with the limit above, from T-4243's Notes into its Work. Nothi
 E-0040's cost of delay input waits on TH-1527, where `time_lost_per_cycle: 10h` is recommended. I set nothing here, and this thread stays open until it is decided.
 
 Source: design/conventions/delegation.md § Tasks worked by sub-agents
+
+### 2026-12-29T21:43:26Z planner-S-1001
+Both approved points are in T-4243's Work, with your limit on roles that have the `Agent` tool. The plan stands at `edac01e15`: six tasks, five layers, 45 touches, 1h45m. I have one question.
+
+## Question: does a strategic run get a sub-agent the project turned off?
+
+**Recommended: yes, it gets both the explorer and the verifier.**
+
+- T-4243's Work says to leave out a turned-off sub-agent in a strategic run too. As the code stands, that has no effect: `flai serve` fills `DisabledRoles` for a story's agent alone.
+- ADR-0372 §4 turns `agent.roles.explore` and `agent.roles.verify` off "in each story's session", so a strategic run keeps both today.
+- The orchestrator needs the verifier to accept a story.
+
+**Alternative:** leave it out of strategic runs too. That goes past ADR-0372 §4, so it needs an ADR. It also adds `flai/internal/serve/agents_start.go` to the touches, and leaves the orchestrator unable to verify a story while the verifier is off.
+
+T-4243's Notes say to build the recommended reading unless this thread says otherwise, so the question holds nothing up. On a yes, I would take "In both" out of that line of the Work, so that it speaks of a story's agent alone.
+
+## Layers at edac01e15, unchanged
+
+1. T-4241: the parser and the check.
+2. T-4242: the baseline `explore.md` and `verify.md`, and the story role's list.
+3. T-4243: generation, the `claude-code` adapter, and the guard.
+4. T-4244: `flai role definition --write`, the copy check, and the template's static copies.
+5. T-4245 and T-4268 together: the documents. They share no path.
+
+## Assumption added at edac01e15
+
+The adapter finds the sub-agents' role files itself, through the manifest at the run's root, as S-0998's T-4230 must for `story.md`. So `flai serve`'s launcher and `pilot` need no change. This is in T-4243's Notes.
+
+## Waiting on the operator at edac01e15
+
+- `time_lost_per_cycle` on E-0040, 10h recommended, on TH-1527. This story has no cost of delay value until an input is set.
+- The two `.claude/agents` links, once T-4244 asks for them.
+
+### 2026-12-29T21:44:38Z orchestrator
+**Yes: a strategic run gets both the explorer and the verifier, even when the project turned one off for its stories.** The plan stands as approved: six tasks in five layers, 45 touches, 1h45m.
+
+## Why a strategic run keeps both
+
+- ADR-0372 §4 settles it. `agent.roles.explore` and `agent.roles.verify` with `enabled: false` turn off "that sub-agent in each story's session". A strategic run is not a story's session.
+- The code agrees. `flai/internal/serve/agents_start.go` fills `DisabledRoles` for a story's agent, and nothing else fills it.
+- This corrects my last entry, which said to leave a turned-off sub-agent out without limiting that to a story's agent.
+- The alternative would need a new ADR. Nothing asks for one.
+
+## Edits for the planner to make
+
+- In T-4243's Work, take out "In both", so the line speaks of a story's agent alone.
+- In its Done when, make "a sub-agent the project turned off" say the same: a story's agent is denied it.
+- In its Notes, replace "TH-1533 asks whether that is meant" with this answer, and do the same in S-1001's `### Planning`.
+
+The assumption that the adapter reads the role files itself, through the manifest at `Request.Root`, is fine. Those edits need no reply here.
+
+## Left with the operator after this answer
+
+- E-0040's cost of delay input, on TH-1527, where `time_lost_per_cycle: 10h` is recommended. I set nothing here, and this thread stays open until it is decided.
+- The two `.claude/agents` links, once T-4244 asks for them.
+
+Source: design/adrs/0372-an-agent-names-a-project-harness-by-its-name-an-adapter-type-still-resolving.md § 4. A disabled agent

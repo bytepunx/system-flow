@@ -24,16 +24,16 @@ touches: [design/issues/I-0505-flai-test-runs-a-package-s-real-git-tests-only-th
 after: [T-4628]
 usage:
   source: log
-  seconds: 352
+  seconds: 361
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 14
-      output: 125
-      cache_read: 1208990
-      cache_write: 15731
-      cost: 1.0176
+      input: 124
+      output: 4751
+      cache_read: 1214992
+      cache_write: 31796
+      cost: 0.5929
 ---
 # T-4630 Time the lane's integration command at four cores on the story's branch, record it beside the one-core median, and close I-0505 and I-0560
 

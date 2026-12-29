@@ -7,11 +7,26 @@ status: backlog
 parent: S-1048
 owner: alex
 created: 2026-12-23T05:54:47Z
-updated: 2026-12-23T05:54:47Z
+updated: 2026-12-29T23:25:25Z
 transitions: []
 stream: S-1048
 tags: [dashboard]
 touches: [flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts]
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 23
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 2
+          output: 26
+          cache_read: 92928
+          cache_write: 2268
+          cost: 0.1205
 ---
 # T-4456 idlinks.ts finds each artifact ID in a text and gives it its href
 
@@ -26,8 +41,11 @@ Criteria 1 and 6, the unit half. It waits for nothing: the other tasks build on 
 ## Done when
 
 - Unit tests cover each kind's href, an ID at the start and end of a text, an ID inside a log path, a three-digit fixture ID, and look-alikes such as `MS-DOS` and `S-` with no digits.
+- A unit test covers an ID inside a repository path, such as `wip/threads/TH-1595-plan.md`, which stays text.
 - `flai test` on the changed paths passes.
 
 ## Notes
 
 Drafted by planner-E-0044.
+
+Added by planner-S-1048 on 2026-12-29: `splitLogPaths` cuts out only paths ending in `.log`, so `splitIds` itself must leave an ID inside a repository path, such as `wip/threads/TH-1595-plan.md`. `parseFileRefs` in `lib/filelinks.ts` finds the markdown files under the layout's folders. The second item of Done when was approved on TH-1729.

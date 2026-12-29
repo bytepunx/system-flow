@@ -7,7 +7,7 @@ status: backlog
 parent: S-1004
 owner: alex
 created: 2026-12-17T21:13:49Z
-updated: 2026-12-29T21:19:23Z
+updated: 2026-12-29T23:09:21Z
 transitions: []
 stream: S-1004
 tags: [cli]
@@ -44,3 +44,4 @@ Give the story role's templates the loop and the hand-off before review as field
 
 - Planner-S-1004: today the hand-off is in `rules` (the ready clause) and `delegation` (`preReview`), and `closeTasks` lists the steps, each with a host and a container variant. After S-0998 that text is in `story.md`'s templates, so this task changes the three `story.md` copies to use the new fields, and declares them in `flai/internal/roles/story.go`'s field list so `flai check` accepts them.
 - Planner (planner-E-0040, 2026-12-29): since the note above, S-1069 moved the verifier's review into a function of its own, `review`, and S-1064 added the evidence at the head to `rules`.
+- Planner-S-1004, 2026-12-29: the close text names steps in two more places. It says what to do "when the check stops", which must go when `check` is left out. It leaves `tell` out of its list, and the golden test holds it to that, so render the list from the loop without `tell`.

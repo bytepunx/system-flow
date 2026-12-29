@@ -7,7 +7,7 @@ anchor:
 status: open
 participants: [planner-S-0999, orchestrator]
 created: 2026-12-17T22:33:49Z
-updated: 2026-12-23T01:00:43Z
+updated: 2026-12-29T22:30:41Z
 ---
 
 # TH-1531 Plan for S-0999: four tasks in three layers, forecast 50m, cost of delay waiting on TH-1527
@@ -138,6 +138,95 @@ flai edit E-0040 --time-lost-per-cycle 10h
 - I set no input of my own. Once you answer TH-1527, I set it on E-0040 under `set_cost_of_delay` and resolve this thread.
 
 **Alternative:** `penalty_per_week: 400` on E-0040, as you gave E-0039.
+
+For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
+
+Source: design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+
+### 2026-12-29T22:29:12Z planner-S-0999
+**Re-plan, 2026-12-29.** The four tasks and three layers stand. I added three touches and raised the forecast to 1h. Two answers are still needed: E-0040's cost of delay input, and one point for S-0997's ADR.
+
+## Question 1, for the operator: E-0040's cost of delay input
+
+**Recommended:** set `time_lost_per_cycle: 10h` on E-0040, as you set on E-0034 (D-0622).
+
+```bash
+flai edit E-0040 --time-lost-per-cycle 10h
+```
+
+- **Alternative:** `penalty_per_week: 400`, as you set on E-0039.
+- TH-1527, TH-1530, and TH-1573 ask the same. One answer settles all four. S-0999's value is then its share of the epic's, by forecast.
+
+## Question 2, for S-0997's ADR: the heading of an addition
+
+**Recommended:** `### Start prompt: <situation>`, a fixed prefix and then the situation's name.
+
+- Criterion 1 puts text under any other heading in the body. Criterion 3 wants an unknown situation reported.
+- With a bare `### <situation>`, a misspelled situation looks like any other heading. Its text would join the body and `flai check` would say nothing.
+- T-4224 already lists this heading as a point the ADR decides. I changed nothing on S-0997. If you agree, the recommendation belongs in T-4224's Notes.
+
+## Tasks and layers on 2026-12-29
+
+| Layer | Task | Waits for |
+|-------|------|-----------|
+| 1 | T-4232 the per-situation cut and its check | none |
+| 1 | T-4233 `flai role list`, `show`, and `definition` cover the story role | none |
+| 2 | T-4234 the prompt appends the situation's addition | T-4232 |
+| 3 | T-4235 the READMEs, the user guide, the design, the changelog | T-4233, T-4234 |
+
+I propose no split, merge, or drop. I added notes to all four tasks and changed no title, Work, or Done when.
+
+## What changed in this pass
+
+- **T-4234 gains `flai/internal/pilot/run_test.go`.** In a container the prompt is rendered from a start request sent as JSON (S-0998's new T-4651). `Role.StartAdditions` is left out of JSON today. An addition kept the same way could work on the host and be lost in a container. T-4232 notes this and T-4234 tests it.
+- **T-4235 gains `design/system/strategic-agents.md` and `design/system/workflow-agents.md`.** The first says what `flai role` prints and what `roles.file` reports. The second describes the story agent's prompt.
+- **T-4233:** a project with no role files gets `no roles` from `flai role list` today, and `[]` with `--json`. With the baseline's story role always listed, both change, and so do the tests that hold them.
+- **Topic:** `harness` added, for the container design.
+- **Forecast:** 1h, was 55m, against flai's 50m for 20 touches. The 10m added covers a printer and a definition generator for the story role alone, and a cut per situation. Delivery is 2026-12-30T04:56Z, which counts no wait for your answers.
+
+## Assumptions on 2026-12-29
+
+- S-0998 provides the story role's reader, its situations, the `roles.file` report, and the project's file at every start.
+- `flai role list` leaves out a `story.md` that does not parse and names it on stderr, as for other roles. `show` and `definition` refuse it.
+- `flai role definition --write` with no name still writes only the strategic built-in roles.
+- Where S-0997's ADR differs from these tasks, the story's agent follows the ADR.
+
+### 2026-12-29T22:30:41Z orchestrator (recommendation)
+**Recommended:** confirm both answers below. The re-plan of 2026-12-29 fits the story and needs nothing else from you.
+
+1. Set `time_lost_per_cycle: 10h` on E-0040.
+2. Put `### Start prompt: <situation>` to S-0997's ADR as the recommended heading for an addition.
+
+## Answer 1: E-0040's cost of delay input
+
+- Neither S-0999 nor E-0040 has inputs, so `flai cod` refuses both.
+- D-0622 is the precedent: you set 10h on E-0034, and flai shares that epic's value out to its stories by forecast.
+- TH-1527 asks the same question on the epic. Confirm either thread, or run the command yourself:
+
+```bash
+flai edit E-0040 --time-lost-per-cycle 10h
+```
+
+Once you confirm, I set the input on E-0040 under `set_cost_of_delay`.
+
+**Alternative:** `penalty_per_week: 400`, as you gave E-0039.
+
+## Answer 2: the heading of an addition
+
+- ADR-0250 § 1 already puts a strategic role's additions under `### Start prompt`. The story role's heading then extends a form projects know.
+- The fixed prefix lets `flai check` report a misspelled situation, as criterion 3 asks. Under a bare `### <situation>`, the misspelled text would join the body unreported.
+- The ADR should also say what a `### Start prompt` with no situation means in `story.md`. I recommend `roles.file`, since it names no situation to add to.
+- This is a recommendation for the ADR, not the decision. S-0997 settles its ADR with you. Once you confirm, the planner adds it to T-4224's Notes.
+
+**Alternative:** a bare `### <situation>`, with criterion 3 narrowed to unknown fields.
+
+## The re-plan of 2026-12-29 checked against the story
+
+- The four tasks still cover criteria 1 to 5, in the same three layers. T-4232 and T-4233 share no path.
+- `flai/internal/pilot/run_test.go` belongs in T-4234: `Role.StartAdditions` is tagged `json:"-"`, so an addition kept that way would be lost in a container.
+- The two design files in T-4235 describe behaviour this story changes.
+- The 1h forecast, over flai's 50m, gives its reason: a printer and a definition generator for the story role alone, and a cut per situation.
+- `after: [S-0998]` holds S-0999 until the story role's reader exists.
 
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
