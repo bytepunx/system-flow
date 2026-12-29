@@ -1022,6 +1022,30 @@ func StoryOf(r *workitem.Repo, th *Thread) string {
 	return storyOfItem(r, th.Anchor.Item)
 }
 
+// Unresolved returns, in thread ID order, the threads not resolved, open or
+// answered, whose StoryOf is story: on the story, on one of its tasks, on its
+// narrative, or naming it in their story field (ADR-0377 §2). The rule
+// no-open-question refuses a story's move to review over them (ADR-0410 §1).
+// A thread file that cannot be read is an error naming the file, since it
+// may be one of the story's.
+func Unresolved(r *workitem.Repo, story string) ([]*Thread, error) {
+	story = workitem.CanonicalID(strings.TrimSpace(story))
+	if story == "" {
+		return nil, nil
+	}
+	all, err := List(r)
+	if err != nil {
+		return nil, err
+	}
+	var out []*Thread
+	for _, th := range all {
+		if th.Open() && workitem.CanonicalID(StoryOf(r, th)) == story {
+			out = append(out, th)
+		}
+	}
+	return out, nil
+}
+
 // storyOfItem is the story an item is or belongs to: a story's own ID, a
 // task's parent, and empty for an epic or an item that cannot be read.
 func storyOfItem(r *workitem.Repo, id string) string {

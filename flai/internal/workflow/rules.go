@@ -48,7 +48,7 @@ var Vocabulary = []Rule{
 	{RuleCriteriaPresent, "The body has ## Acceptance criteria with at least one checkbox (ADR-0021).", []string{TypeStory}, SeverityRefuse},
 	{RuleNotDraft, "The story is not a draft, or the move finalizes it.", []string{TypeStory}, SeverityRefuse},
 	{RuleHasTask, "The story has at least one task.", []string{TypeStory}, SeverityRefuse},
-	{RuleNoOpenQuestion, "The story's narrative has no open question.", []string{TypeStory}, SeverityRefuse},
+	{RuleNoOpenQuestion, "The story's narrative has no open question, and no thread on the story, a task of it, or its narrative is open or answered and not resolved, but those the move to review resolves itself; a thread that cannot be read is found against the move (ADR-0410).", []string{TypeStory}, SeverityRefuse},
 	{RuleCleanWorktree, "Nothing is uncommitted in the story's worktree; a worktree git cannot read warns (I-0017).", []string{TypeStory}, SeverityRefuse},
 	{RuleCriteriaTicked, "Every acceptance criterion is ticked or waived by the operator.", []string{TypeStory}, SeverityRefuse},
 	{RuleKlusterVerified, "The story's namespace is deployed at its branch's head and its checks passed there (ADR-0292).", []string{TypeStory}, SeverityWarn},

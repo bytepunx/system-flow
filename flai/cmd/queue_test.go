@@ -32,7 +32,6 @@ func queueProject(t *testing.T) string {
 		{"move", "S-0002", "ready"}, {"move", "S-0002", "in-progress"}, {"stream", "open", "S-0002"},
 		{"task", "new", "Do half", "--story", "S-0002"},
 		{"move", "T-0002", "ready"}, {"move", "T-0002", "in-progress"},
-		{"thread", "new", "--on", "T-0002", "--by", "alex", "Is half enough?", "Say so."},
 		{"move", "T-0002", "done"},
 	} {
 		if _, errOut, code := runIn(t, root, args...); code != 0 {
@@ -41,6 +40,11 @@ func queueProject(t *testing.T) string {
 	}
 	if _, errOut, code := runInAt(t, root, time.Date(2026, 9, 15, 22, 0, 0, 0, time.UTC), "move", "S-0002", "review"); code != 0 {
 		t.Fatal(errOut)
+	}
+	// the move to review refuses while a thread on the story is open
+	// (ADR-0410), so TH-0001 is opened once the story is in review
+	if _, errOut, code := runIn(t, root, "thread", "new", "--on", "S-0002", "--by", "alex", "Is half enough?", "Say so."); code != 0 {
+		t.Fatalf("flai thread new: %s", errOut)
 	}
 	// unticked in review, since no story goes there so without a waiver (S-0969)
 	_ = os.WriteFile(file, []byte(strings.Replace(read(t, file), "- [x] two\n- [x] three\n", "- [ ] two\n- [ ] three\n", 1)), 0o644)

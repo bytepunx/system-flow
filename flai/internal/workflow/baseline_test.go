@@ -348,6 +348,9 @@ func TestBaselineRulesAreTodays(t *testing.T) {
 		}
 	}
 	tr, _ := w.Find(TypeStory, "in-progress", "review")
+	if r := tr.Rules[1]; r.Rule != RuleNoOpenQuestion || r.SeverityOf() != SeverityRefuse {
+		t.Errorf("the move to review's second rule is %s at %s, want no-open-question at its default, refuse, which refuses the move while a thread on the story is not resolved (ADR-0410 §1)", r.Rule, r.SeverityOf())
+	}
 	if sev := tr.Rules[3].SeverityOf(); sev != SeverityRefuse {
 		t.Errorf("rebased to review is %s, want its default, refuse (S-1027)", sev)
 	}

@@ -248,9 +248,10 @@ func (r *Repo) TransitionAll(it *Item, to, by, reason string, now time.Time, fin
 
 // TransitionChecked is TransitionAll with checks answering the
 // kluster-verified rule (ADR-0312), the rebased rule (S-1027), and the
-// evidence the criteria-ticked rule judges (ADR-0404) where the move's
-// transition names them, and resolving the answered threads at a story's
-// move to review (ADR-0403 §3): flai move and item_move pass the host's.
+// evidence the criteria-ticked rule judges (ADR-0404), and the threads the
+// no-open-question rule reads (ADR-0410), where the move's transition names
+// them, and resolving the answered threads at a story's move to review
+// (ADR-0403 §3): flai move and item_move pass the host's.
 // TransitionAll passes none, so the rules say nothing of the moves it makes,
 // and they resolve no thread.
 func (r *Repo) TransitionChecked(it *Item, to, by, reason string, now time.Time, finalize bool, checks MoveChecks) (*MoveResult, error) {
@@ -299,7 +300,7 @@ func (r *Repo) transitionAll(it *Item, to, by, reason string, now time.Time, fin
 	}
 	res := &MoveResult{Cancelled: []Cascaded{}}
 	from := it.Status
-	res.Warnings, err = r.Move(it, to, MoveOptions{By: by, Reason: reason, Now: now, Items: items, Board: board, Finalize: finalize, Kluster: checks.Kluster, Rebase: checks.Rebase, Evidence: checks.Evidence})
+	res.Warnings, err = r.Move(it, to, MoveOptions{By: by, Reason: reason, Now: now, Items: items, Board: board, Finalize: finalize, Kluster: checks.Kluster, Rebase: checks.Rebase, Evidence: checks.Evidence, OpenThreads: checks.OpenThreads})
 	if err != nil {
 		return nil, err
 	}

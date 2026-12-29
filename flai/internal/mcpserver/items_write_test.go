@@ -10,6 +10,8 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/itemedit"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/sendback"
+	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -948,6 +950,20 @@ func itemMoveAnswered(t *testing.T, f *fixture) map[string]string {
 	return itemMoveThreadFiles(t, f)
 }
 
+// itemMoveSettle resolves, by alex, each of ids, the threads of
+// itemMoveAnswered that the move to review does not resolve and that would
+// otherwise hold it (ADR-0410 §1), and returns every thread file's content
+// by its path.
+func itemMoveSettle(t *testing.T, f *fixture, ids ...string) map[string]string {
+	t.Helper()
+	for _, id := range ids {
+		if _, err := threads.Resolve(f.repo, id, "alex", "Settled.", t0.Add(-time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return itemMoveThreadFiles(t, f)
+}
+
 // itemMoveThreadFiles is every thread file's content in the fixture's
 // project, by its path.
 func itemMoveThreadFiles(t *testing.T, f *fixture) map[string]string {
@@ -998,12 +1014,13 @@ func itemMoveStatus(t *testing.T, f *fixture) string {
 // S-1062 criteria 3 and 5, ADR-0403 §3: item_move of the story to review
 // resolves TH-0001, the replay of TH-1620, by the session's agent, with a
 // reason that names the confirmation and the move, and names it in
-// resolved_threads. It leaves open the thread the agent asked again on, the
-// planner's, and the one whose recommendation awaits the operator.
+// resolved_threads. The others, which would hold the move (ADR-0410 §1), are
+// resolved before it, and it leaves them as they were.
 func TestItemMoveToReviewResolvesTheAnsweredThreadsItsAgentOpened(t *testing.T) {
 	t.Parallel()
 	f := setup(t)
-	was := itemMoveAnswered(t, f)
+	itemMoveAnswered(t, f)
+	was := itemMoveSettle(t, f, "TH-0002", "TH-0003", "TH-0004")
 	out, failed := f.call(t, "item_move", map[string]any{"id": f.story.ID, "to": "review"})
 	if failed != "" || out["status"] != "review" {
 		t.Fatalf("the move to review must go through: %v %s", out, failed)
@@ -1025,8 +1042,8 @@ func TestItemMoveToReviewResolvesTheAnsweredThreadsItsAgentOpened(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(n), "TH-0001") || !strings.Contains(string(n), "TH-0002") {
-		t.Errorf("the narrative's mirror must drop TH-0001 and keep the others:\n%s", n)
+	if strings.Contains(string(n), "TH-0001") {
+		t.Errorf("the narrative's mirror must drop TH-0001:\n%s", n)
 	}
 }
 
@@ -1045,7 +1062,8 @@ func TestItemMoveOtherThanTheMoveToReviewResolvesNoAnsweredThread(t *testing.T) 
 		if err := os.WriteFile(f.story.Path, []byte(strings.Replace(string(data), "- [x] works", "- [ ] works", 1)), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		was := itemMoveAnswered(t, f)
+		itemMoveAnswered(t, f)
+		was := itemMoveSettle(t, f, "TH-0002", "TH-0003", "TH-0004")
 		if _, failed := f.call(t, "item_move", map[string]any{"id": f.story.ID, "to": "review"}); !strings.Contains(failed, "acceptance criterion 1 is neither ticked nor waived") {
 			t.Fatalf("an unticked criterion must refuse the move: %s", failed)
 		}
@@ -1077,7 +1095,8 @@ func TestItemMoveRefusesTheMoveToReviewWhenAResolveFails(t *testing.T) {
 		t.Skip("root writes into a folder without write permission")
 	}
 	f := setup(t)
-	was := itemMoveAnswered(t, f)
+	itemMoveAnswered(t, f)
+	was := itemMoveSettle(t, f, "TH-0002", "TH-0003", "TH-0004")
 	dir := threads.Dir(f.repo)
 	if err := os.Chmod(dir, 0o555); err != nil {
 		t.Fatal(err)
@@ -1093,6 +1112,136 @@ func TestItemMoveRefusesTheMoveToReviewWhenAResolveFails(t *testing.T) {
 		t.Errorf("the story is %s, want in-progress", st)
 	}
 	itemMoveThreadsKept(t, f, was)
+}
+
+// S-1067 criteria 1 and 5, ADR-0410 §1: item_move to review is refused while
+// a thread on the story, on one of its tasks, or on its narrative is open, or
+// answered and not resolved, naming each, its title, and whom it awaits, and
+// passing over the one the move resolves itself; nothing is resolved and the
+// story stays in progress.
+func TestItemMoveToReviewRefusesWhileAThreadOnItIsNotResolved(t *testing.T) {
+	t.Parallel()
+	refusedOver := func(t *testing.T, f *fixture, was map[string]string, want ...string) {
+		t.Helper()
+		_, failed := f.call(t, "item_move", map[string]any{"id": f.story.ID, "to": "review"})
+		for _, w := range want {
+			if !strings.Contains(failed, w) {
+				t.Errorf("the refusal must say %q: %q", w, failed)
+			}
+		}
+		if st := itemMoveStatus(t, f); st != workitem.InProgress {
+			t.Errorf("the story is %s, want in-progress", st)
+		}
+		itemMoveThreadsKept(t, f, was)
+	}
+	t.Run("the answered thread the move resolves is passed over, the others refuse it", func(t *testing.T) {
+		t.Parallel()
+		f := setup(t)
+		was := itemMoveAnswered(t, f)
+		id := f.story.ID
+		refusedOver(t, f, was,
+			"rule: "+id+" cannot go to review while threads on it, on its tasks, or on its narrative are not resolved: ",
+			`TH-0002 "Where does each row land" awaits the operator; TH-0003 "Where does each row land" awaits `+id+`'s agent (agent-`+id+`); TH-0004 "Where does each row land" awaits the operator; `,
+			"(ADR-0410)")
+		_, failed := f.call(t, "item_move", map[string]any{"id": id, "to": "review"})
+		if strings.Contains(failed, "TH-0001") {
+			t.Errorf("TH-0001, which the move resolves, must not be named: %q", failed)
+		}
+	})
+	t.Run("a thread on a task", func(t *testing.T) {
+		t.Parallel()
+		f := setup(t)
+		if _, err := threads.New(f.repo, threads.NewOptions{Title: "Which table", On: f.task.ID, Author: "alex", Text: "Which?", Now: t0}); err != nil {
+			t.Fatal(err)
+		}
+		refusedOver(t, f, itemMoveThreadFiles(t, f), `TH-0001 "Which table" awaits `+f.story.ID+`'s agent (agent-`+f.story.ID+`)`)
+	})
+	t.Run("a thread on its narrative", func(t *testing.T) {
+		t.Parallel()
+		f := setup(t)
+		rel, err := filepath.Rel(f.repo.Root, f.repo.NarrativePath(f.story.ID))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := threads.New(f.repo, threads.NewOptions{Title: "Which log", On: filepath.ToSlash(rel), Author: "agent-" + f.story.ID, Text: "Which?", Now: t0}); err != nil {
+			t.Fatal(err)
+		}
+		refusedOver(t, f, itemMoveThreadFiles(t, f), `TH-0001 "Which log" awaits the operator`)
+	})
+	t.Run("flai serve's thread for the operator alone", func(t *testing.T) {
+		t.Parallel()
+		f := setup(t)
+		if _, err := threads.NewByFlai(f.repo, threads.NewOptions{Title: "A job waits on another job", On: f.story.ID, Author: "flai serve", Text: "It waits.", Now: t0, OperatorOnly: true}); err != nil {
+			t.Fatal(err)
+		}
+		refusedOver(t, f, itemMoveThreadFiles(t, f), `TH-0001 "A job waits on another job" awaits the operator`)
+	})
+	t.Run("a thread file that cannot be read", func(t *testing.T) {
+		t.Parallel()
+		f := setup(t)
+		bad := filepath.Join(threads.Dir(f.repo), "TH-0001-bad.md")
+		if err := os.MkdirAll(filepath.Dir(bad), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(bad, []byte("no front matter\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		refusedOver(t, f, itemMoveThreadFiles(t, f), "rule: "+f.story.ID+" cannot go to review while the threads that may be on it cannot be read: ", bad)
+	})
+	t.Run("passes once each thread is resolved, resolving the one it resolves itself", func(t *testing.T) {
+		t.Parallel()
+		f := setup(t)
+		itemMoveAnswered(t, f)
+		itemMoveSettle(t, f, "TH-0002", "TH-0003", "TH-0004")
+		out, failed := f.call(t, "item_move", map[string]any{"id": f.story.ID, "to": "review"})
+		if failed != "" || out["status"] != "review" || !slices.Equal(moveKlusterStrings(out["resolved_threads"]), []string{"TH-0001"}) {
+			t.Fatalf("the move must go through resolving TH-0001: %v %s", out, failed)
+		}
+	})
+}
+
+// S-1067 criterion 5, ADR-0410 §2: a send back's thread of flai's on the
+// story does not hold its move back to review, which resolves it, by the
+// session's agent, naming the move; one that repeats an earlier send back
+// awaits the operator and refuses the move.
+func TestItemMoveToReviewResolvesASendBacksThread(t *testing.T) {
+	t.Parallel()
+	t.Run("a send back", func(t *testing.T) {
+		t.Parallel()
+		f := setup(t)
+		if _, err := sendback.Thread(f.repo, f.story.ID, storygit.SentBackPrefix+"fix the totals", "The totals are wrong.", t0); err != nil {
+			t.Fatal(err)
+		}
+		out, failed := f.call(t, "item_move", map[string]any{"id": f.story.ID, "to": "review"})
+		if failed != "" || out["status"] != "review" || !slices.Equal(moveKlusterStrings(out["resolved_threads"]), []string{"TH-0001"}) {
+			t.Fatalf("the move must go through resolving TH-0001: %v %s", out, failed)
+		}
+		th, err := threads.Get(f.repo, "TH-0001")
+		if err != nil {
+			t.Fatal(err)
+		}
+		es := th.Entries()
+		if last := es[len(es)-1]; th.Open() || last.Author != "claude" || !strings.Contains(last.Text, "resolved at "+f.story.ID+"'s move to review") {
+			t.Errorf("TH-0001: status %s, last entry by %s: %q; want resolved by claude at the move", th.Status, last.Author, last.Text)
+		}
+	})
+	t.Run("a repeated send back", func(t *testing.T) {
+		t.Parallel()
+		f := setup(t)
+		if _, err := sendback.Thread(f.repo, f.story.ID, storygit.SentBackPrefix+"fix the totals", "The totals are wrong.", t0); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := threads.Reply(f.repo, "TH-0001", storygit.SentBackAuthor, sendback.RepeatLine+"\n\nOperator: settle it.", t0.Add(time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+		_, failed := f.call(t, "item_move", map[string]any{"id": f.story.ID, "to": "review"})
+		if want := `TH-0001 "` + storygit.SentBackPrefix + `fix the totals" awaits the operator`; !strings.Contains(failed, want) {
+			t.Errorf("the refusal must say %q: %q", want, failed)
+		}
+		if st := itemMoveStatus(t, f); st != workitem.InProgress {
+			t.Errorf("the story is %s, want in-progress", st)
+		}
+	})
 }
 
 // S-1064 criteria 3 and 4, ADR-0404 §4: item_move to review refuses S-004

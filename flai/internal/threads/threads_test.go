@@ -1217,3 +1217,51 @@ func TestOperatorRepliesFindsTheOperatorsReplySince(t *testing.T) {
 		t.Fatalf("after flai's note: %+v %v", got, err)
 	}
 }
+
+// ADR-0410 §1: Unresolved lists, in ID order, the threads not resolved on a
+// story, on one of its tasks, or on its narrative, open or answered, and none
+// resolved or on another item; a thread file that cannot be read is an error
+// naming the file.
+func TestUnresolvedListsTheThreadsNotResolvedOnAStory(t *testing.T) {
+	r := project(t)
+	epic, _ := r.Create(workitem.NewOptions{Type: workitem.Epic, Title: "E", Owner: "a", Now: t0})
+	story, _ := r.Create(workitem.NewOptions{Type: workitem.Story, Title: "S", Parent: epic.ID, Owner: "a", Now: t0})
+	other, _ := r.Create(workitem.NewOptions{Type: workitem.Story, Title: "O", Parent: epic.ID, Owner: "a", Now: t0})
+	task, _ := r.Create(workitem.NewOptions{Type: workitem.Task, Title: "T", Parent: story.ID, Owner: "a", Now: t0})
+	if _, err := r.OpenStream(story, workitem.StreamOptions{Agent: "claude", Now: t0}); err != nil {
+		t.Fatal(err)
+	}
+	narrative, err := filepath.Rel(r.Root, r.NarrativePath(story.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, on := range []string{story.ID, task.ID, filepath.ToSlash(narrative), story.ID, other.ID, "design/system/plan.md"} {
+		if _, err := New(r, NewOptions{Title: "Which way", On: on, Author: "alex", Text: "?", Now: t0}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := Reply(r, "TH-0002", "claude", "This way.", t0.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Resolve(r, "TH-0004", "alex", "settled", t0.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	list, err := Unresolved(r, "S-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, th := range list {
+		ids = append(ids, th.ID)
+	}
+	if want := []string{"TH-0001", "TH-0002", "TH-0003"}; !reflect.DeepEqual(ids, want) {
+		t.Errorf("Unresolved: %v, want %v", ids, want)
+	}
+	bad := filepath.Join(Dir(r), "TH-0007-bad.md")
+	if err := os.WriteFile(bad, []byte("no front matter\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Unresolved(r, story.ID); err == nil || !strings.Contains(err.Error(), bad) {
+		t.Errorf("a thread file that cannot be read: %v, want an error naming %s", err, bad)
+	}
+}

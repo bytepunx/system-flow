@@ -426,6 +426,24 @@ func moveAnswered(t *testing.T, root string) map[string]string {
 	return moveThreadFiles(t, root)
 }
 
+// moveSettle resolves, by alex, each of ids in root, the threads of
+// moveAnswered that the move to review does not resolve and that would
+// otherwise hold it (ADR-0410 §1), and returns every thread file's content
+// by its path.
+func moveSettle(t *testing.T, root string, ids ...string) map[string]string {
+	t.Helper()
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range ids {
+		if _, err := threads.Resolve(repo, id, "alex", "Settled.", time.Date(2026, 9, 16, 11, 0, 0, 0, time.UTC)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return moveThreadFiles(t, root)
+}
+
 // moveThreadFiles is every thread file in root's content, by its path.
 func moveThreadFiles(t *testing.T, root string) map[string]string {
 	t.Helper()
@@ -483,8 +501,8 @@ func moveStatus(t *testing.T, root string) string {
 // S-1062 criteria 3 and 5, ADR-0403 §3: flai move of S-0001 to review
 // resolves TH-0001, the replay of TH-1620, by the mover, with a reason that
 // names the confirmation and the move, and names it in resolved_threads and
-// in its text. It leaves open the thread the agent asked again on, the
-// planner's, and the one whose recommendation awaits the operator.
+// in its text. The others, which would hold the move (ADR-0410 §1), are
+// resolved before it, and it leaves them as they were.
 func TestMoveToReviewResolvesTheAnsweredThreadsItsAgentOpened(t *testing.T) {
 	t.Parallel()
 	const reason = "Resolved: answered by alex's confirmation at 2026-09-16T10:05:00Z of the recommendation by orchestrator at 2026-09-16T10:04:00Z and carried out; resolved at S-0001's move to review"
@@ -496,7 +514,8 @@ func TestMoveToReviewResolvesTheAnsweredThreadsItsAgentOpened(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			root := moveKlusterProject(t, false)
-			was := moveAnswered(t, root)
+			moveAnswered(t, root)
+			was := moveSettle(t, root, "TH-0002", "TH-0003", "TH-0004")
 			args := []string{"move", "S-0001", "review", "--by", "agent-S-0001"}
 			if asJSON {
 				args = append(args, "--json")
@@ -541,7 +560,8 @@ func TestAMoveOtherThanTheMoveToReviewResolvesNoAnsweredThread(t *testing.T) {
 	t.Run("a move to review a rule refuses", func(t *testing.T) {
 		t.Parallel()
 		root := moveKlusterProject(t, true)
-		was := moveAnswered(t, root)
+		moveAnswered(t, root)
+		was := moveSettle(t, root, "TH-0002", "TH-0003", "TH-0004")
 		_, errOut, code := runWithApp(t, &app{cwd: root, runner: moveKlusterGit{head: moveKlusterC2}}, "move", "S-0001", "review", "--by", "agent-S-0001")
 		if code == 0 || !strings.Contains(errOut, "acceptance criterion 2 is neither ticked nor waived") {
 			t.Fatalf("an unticked criterion must refuse the move: %d %s", code, errOut)
@@ -574,7 +594,8 @@ func TestAFailedResolveRefusesTheMoveToReviewNamingTheThread(t *testing.T) {
 		t.Skip("root writes into a folder without write permission")
 	}
 	root := moveKlusterProject(t, false)
-	was := moveAnswered(t, root)
+	moveAnswered(t, root)
+	was := moveSettle(t, root, "TH-0002", "TH-0003", "TH-0004")
 	repo, err := workitem.Open(root)
 	if err != nil {
 		t.Fatal(err)
@@ -594,6 +615,84 @@ func TestAFailedResolveRefusesTheMoveToReviewNamingTheThread(t *testing.T) {
 		t.Errorf("S-0001 is %s, want in-progress", st)
 	}
 	moveThreadsKept(t, root, was)
+}
+
+// S-1067 criteria 1 and 5, ADR-0410 §1: flai move of S-0001 to review is
+// refused while a thread on it is open, or answered and not resolved, naming
+// each, its title, and whom it awaits, but for TH-0001, which the move
+// resolves itself; nothing is resolved and S-0001 stays in progress. Once the
+// others are resolved it goes through.
+func TestMoveToReviewRefusesWhileAThreadOnItIsNotResolved(t *testing.T) {
+	t.Parallel()
+	root := moveKlusterProject(t, false)
+	was := moveAnswered(t, root)
+	app := &app{cwd: root, runner: moveKlusterGit{head: moveKlusterC2}}
+	_, errOut, code := runWithApp(t, app, "move", "S-0001", "review", "--by", "agent-S-0001")
+	fatal := find(events(t, errOut), "command failed")
+	if fatal == nil {
+		t.Fatalf("the move must be refused with a fatal event: %d %s", code, errOut)
+	}
+	msg, _ := fatal["err"].(string)
+	for _, want := range []string{
+		`rule: S-0001 cannot go to review while threads on it, on its tasks, or on its narrative are not resolved: TH-0002 "Where does each row land" awaits the operator; TH-0003 "Where does each row land" awaits S-0001's agent (agent-S-0001); TH-0004 "Where does each row land" awaits the operator; `,
+		"S-0001 stays in-progress until the operator settles each that awaits them (ADR-0410)",
+	} {
+		if code == 0 || !strings.Contains(msg, want) {
+			t.Errorf("the move must be refused saying %q: %d %s", want, code, msg)
+		}
+	}
+	if strings.Contains(msg, "TH-0001") {
+		t.Errorf("TH-0001, which the move resolves, must not be named: %s", msg)
+	}
+	if st := moveStatus(t, root); st != workitem.InProgress {
+		t.Errorf("S-0001 is %s, want in-progress", st)
+	}
+	moveThreadsKept(t, root, was)
+	moveSettle(t, root, "TH-0002", "TH-0003", "TH-0004")
+	if out, errOut, code := runWithApp(t, app, "move", "S-0001", "review", "--by", "agent-S-0001", "--json"); code != 0 || !strings.Contains(out, `"TH-0001"`) {
+		t.Fatalf("with the others resolved the move must go through, resolving TH-0001: %d %s\n%s", code, errOut, out)
+	}
+}
+
+// S-1067 criterion 5, ADR-0410 §2: the operator's send back by hand opens
+// flai's thread on S-0001, and the agent's move of S-0001 back to review is
+// not held by it but resolves it.
+func TestTheMoveBackToReviewResolvesTheSendBacksThread(t *testing.T) {
+	root := storyInReviewOnTheBaseline(t)
+	mustRun(t, root, "move", "S-0001", "in-progress", "--reason", "tests missing", "--by", "alex")
+	out := mustRun(t, root, "--json", "move", "S-0001", "review", "--by", "agent-S-0001")
+	var res struct {
+		Status   string   `json:"status"`
+		Resolved []string `json:"resolved_threads"`
+	}
+	if err := json.Unmarshal([]byte(out), &res); err != nil || res.Status != workitem.Review || !slices.Equal(res.Resolved, []string{"TH-0001"}) {
+		t.Fatalf("the move back to review: %v %s; want review, resolving TH-0001", err, out)
+	}
+	if all := sentBackThreads(t, root); len(all) != 1 || all[0].Open() {
+		t.Errorf("the send back's thread must be resolved: %+v", all)
+	}
+}
+
+// S-1067 criterion 5, ADR-0410 §1: a thread file that cannot be read refuses
+// flai move of S-0001 to review, naming the file.
+func TestMoveToReviewRefusesOnAThreadThatCannotBeRead(t *testing.T) {
+	t.Parallel()
+	root := moveKlusterProject(t, false)
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bad := filepath.Join(threads.Dir(repo), "TH-0001-bad.md")
+	writeFiles(t, root, map[string]string{"wip/threads/TH-0001-bad.md": "no front matter\n"})
+	_, errOut, code := runWithApp(t, &app{cwd: root, runner: moveKlusterGit{head: moveKlusterC2}}, "move", "S-0001", "review", "--by", "agent-S-0001")
+	for _, want := range []string{"rule: S-0001 cannot go to review while the threads that may be on it cannot be read: ", bad} {
+		if code == 0 || !strings.Contains(errOut, want) {
+			t.Errorf("the move must be refused saying %q: %d %s", want, code, errOut)
+		}
+	}
+	if st := moveStatus(t, root); st != workitem.InProgress {
+		t.Errorf("S-0001 is %s, want in-progress", st)
+	}
 }
 
 // evMoveProject is a git project whose S-0001, in progress with its one task

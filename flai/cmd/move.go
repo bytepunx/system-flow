@@ -170,12 +170,14 @@ word and records it in its Notes (ADR-0254).`,
 			// shows at its head, and the rebased rule whether its branch
 			// contains main, and the criteria-ticked rule whether each ticked
 			// criterion's evidence holds at the head, where the transition
-			// names them, and a story's move to review resolves the answered
-			// threads its agent opened, as item_move does (ADR-0292 §6,
-			// ADR-0312, S-1027, ADR-0403 §3, ADR-0404)
+			// names them, and the no-open-question rule the threads on the
+			// story, and a story's move to review resolves the answered
+			// threads its agent opened and flai's send backs, as item_move
+			// does (ADR-0292 §6, ADR-0312, S-1027, ADR-0403 §3, ADR-0404,
+			// ADR-0410)
 			k := mcpserver.NewReviewKluster(a.runner, repo, a.hostActionOn)
 			movedBy, now := a.movedBy(by), a.now()
-			checks := workitem.MoveChecks{Kluster: k.Check, Rebase: verify.RebaseCheck(a.runner, repo), Evidence: verify.EvidenceCheck(a.runner, repo), ResolveAnswered: mcpserver.ResolveAnsweredAtReview(repo, movedBy, now)}
+			checks := workitem.MoveChecks{Kluster: k.Check, Rebase: verify.RebaseCheck(a.runner, repo), Evidence: verify.EvidenceCheck(a.runner, repo), ResolveAnswered: mcpserver.ResolveAnsweredAtReview(repo, movedBy, now), OpenThreads: mcpserver.OpenThreadsAtReview(repo)}
 			res, err := repo.TransitionChecked(it, args[1], movedBy, reason, now, a.yes, checks)
 			if err != nil {
 				return err

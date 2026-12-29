@@ -1762,3 +1762,122 @@ func TestMoveChecksTheEvidenceOfTickedCriteria(t *testing.T) {
 		}
 	})
 }
+
+// ADR-0410 §1, S-1067: no-open-question reads, beside the narrative's own
+// questions, every thread not resolved that the move's ThreadCheck lists on
+// the story, on one of its tasks, or on its narrative, and refuses the move
+// naming each, its title, and whom it awaits; it passes over each the move to
+// review resolves itself, refuses on a thread that cannot be read, saying
+// so, and without a ThreadCheck reads the narrative alone.
+func TestNoOpenQuestionReadsTheThreadsOnTheStory(t *testing.T) {
+	lists := func(list []OpenThread, err error) ThreadCheck {
+		return func(*Item) ([]OpenThread, error) { return list, err }
+	}
+	sentBack := OpenThread{ID: "TH-0002", Title: "Acceptance sent back: fix it", Awaits: "S-0001's agent (agent-S-0001)", AtReview: true}
+	asked := OpenThread{ID: "TH-0003", Title: "Which way?", Awaits: "the operator"}
+	planners := OpenThread{ID: "TH-0004", Title: "Split it?", Awaits: "S-0001's agent (agent-S-0001)"}
+	settle := `; answer each that awaits its agent and resolve each whose answer is carried out (thread_resolve, or flai thread resolve <id> --reason "<what was done>"), and S-0001 stays in-progress until the operator settles each that awaits them (ADR-0410)`
+	t.Run("an open thread refuses, naming it and whom it awaits", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		_, err := moveWith(t, r, s, Review, MoveOptions{OpenThreads: lists([]OpenThread{asked}, nil)})
+		refused(t, err, `rule: S-0001 cannot go to review while a thread on it, on one of its tasks, or on its narrative is not resolved: TH-0003 "Which way?" awaits the operator`+settle)
+	})
+	t.Run("each thread that holds the move is named, and the one the move resolves is not", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		_, err := moveWith(t, r, s, Review, MoveOptions{OpenThreads: lists([]OpenThread{sentBack, asked, planners}, nil)})
+		refused(t, err, `rule: S-0001 cannot go to review while threads on it, on its tasks, or on its narrative are not resolved: TH-0003 "Which way?" awaits the operator; TH-0004 "Split it?" awaits S-0001's agent (agent-S-0001)`+settle)
+	})
+	t.Run("passes with every thread resolved", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		if _, err := moveWith(t, r, s, Review, MoveOptions{OpenThreads: lists(nil, nil)}); err != nil {
+			t.Fatalf("the move was refused: %v", err)
+		}
+	})
+	t.Run("passes over the threads the move to review resolves", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		answered := OpenThread{ID: "TH-0005", Title: "Which name?", Awaits: "S-0001's agent (agent-S-0001)", AtReview: true}
+		if _, err := moveWith(t, r, s, Review, MoveOptions{OpenThreads: lists([]OpenThread{sentBack, answered}, nil)}); err != nil {
+			t.Fatalf("the move was refused: %v", err)
+		}
+	})
+	t.Run("a thread that cannot be read refuses, saying so", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		_, err := moveWith(t, r, s, Review, MoveOptions{OpenThreads: lists(nil, errors.New("wip/threads/TH-0009-x.md: no front matter"))})
+		refused(t, err, "rule: S-0001 cannot go to review while the threads that may be on it cannot be read: wip/threads/TH-0009-x.md: no front matter; fix or remove the thread file it names and move S-0001 again (ADR-0410)")
+	})
+	t.Run("the narrative's question and a thread are both named", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		writeNarrative(t, r, s.ID, "## Open questions\n- Which way?\n")
+		_, err := moveWith(t, r, s, Review, MoveOptions{OpenThreads: lists([]OpenThread{asked}, nil)})
+		refused(t, err, `rule: S-0001 has an open question in its narrative (`+r.NarrativePath(s.ID)+`): "Which way?"; it needs an answer before review (the operator answers it from the dashboard's inbox, or: flai stream answer S-0001 "Which way?" "<answer>"); and S-0001 cannot go to review while a thread on it, on one of its tasks, or on its narrative is not resolved: TH-0003 "Which way?" awaits the operator`+settle)
+	})
+	t.Run("without a ThreadCheck the threads are not read", func(t *testing.T) {
+		r := newProject(t)
+		s := storyInProgress(t, r, "- [x] one\n")
+		if _, err := moveWith(t, r, s, Review, MoveOptions{}); err != nil {
+			t.Fatalf("the move was refused: %v", err)
+		}
+	})
+	t.Run("a workflow whose move does not name the rule reads no thread", func(t *testing.T) {
+		r := repoWithWorkflow(t, testFlowFile)
+		mustCreate(t, r, Epic, "E", "")
+		s := ruleStory(t, r, "- [x] one\n")
+		mustMove(t, r, s, Ready, "")
+		mustMove(t, r, s, fixtureDoing, "")
+		asks := 0
+		check := func(*Item) ([]OpenThread, error) { asks++; return []OpenThread{asked}, nil }
+		if _, err := moveWith(t, r, s, fixtureTesting, MoveOptions{OpenThreads: check}); err != nil {
+			t.Fatalf("the move was refused: %v", err)
+		}
+		if asks != 0 {
+			t.Errorf("the ThreadCheck was asked %d times on a move without the rule", asks)
+		}
+	})
+	t.Run("on a move that is not to review, a thread the move to review resolves holds it", func(t *testing.T) {
+		text := strings.Replace(testFlowFile, "  - {from: doing, to: testing}\n", "  - {from: doing, to: testing, rules: [no-open-question]}\n", 1)
+		r := repoWithWorkflow(t, text)
+		mustCreate(t, r, Epic, "E", "")
+		s := ruleStory(t, r, "- [x] one\n")
+		mustMove(t, r, s, Ready, "")
+		mustMove(t, r, s, fixtureDoing, "")
+		_, err := moveWith(t, r, s, fixtureTesting, MoveOptions{OpenThreads: lists([]OpenThread{sentBack}, nil)})
+		refused(t, err, `rule: S-0001 cannot go to testing while a thread on it, on one of its tasks, or on its narrative is not resolved: TH-0002 "Acceptance sent back: fix it" awaits S-0001's agent (agent-S-0001); answer each that awaits its agent and resolve each whose answer is carried out (thread_resolve, or flai thread resolve <id> --reason "<what was done>"), and S-0001 stays doing until the operator settles each that awaits them (ADR-0410)`)
+	})
+	t.Run("at the severity warn, a thread warns and lets the move through", func(t *testing.T) {
+		text := strings.Replace(testFlowFile, "rules: [has-task, no-open-question, clean-worktree,", "rules: [has-task, {rule: no-open-question, severity: warn}, clean-worktree,", 1)
+		r := repoWithWorkflow(t, text)
+		mustCreate(t, r, Epic, "E", "")
+		s := ruleStory(t, r, "- [x] one\n")
+		mustMove(t, r, s, Ready, "")
+		mustMove(t, r, s, fixtureDoing, "")
+		mustCreate(t, r, Task, "T", s.ID)
+		w, err := moveWith(t, r, s, Review, MoveOptions{OpenThreads: lists([]OpenThread{asked}, nil)})
+		letThrough(t, w, err, `S-0001 cannot go to review while a thread on it, on one of its tasks, or on its narrative is not resolved: TH-0003 "Which way?" awaits the operator; answer each that awaits its agent and resolve each whose answer is carried out (thread_resolve, or flai thread resolve <id> --reason "<what was done>"), and S-0001 stays doing until the operator settles each that awaits them (ADR-0410)`)
+	})
+}
+
+// ADR-0410 §1: TransitionChecked hands the move's ThreadCheck to the rule, so
+// the move to review is refused, and nothing is written, while a thread
+// holds it; and passes once none does.
+func TestTransitionCheckedReadsTheThreadsOnTheStory(t *testing.T) {
+	r := newProject(t)
+	s := storyInProgress(t, r, "- [x] one\n")
+	held := []OpenThread{{ID: "TH-0001", Title: "Which way?", Awaits: "the operator"}}
+	checks := MoveChecks{OpenThreads: func(*Item) ([]OpenThread, error) { return held, nil }}
+	if _, err := r.TransitionChecked(s, Review, "agent-S-0001", "", t0, false, checks); err == nil || !strings.Contains(err.Error(), `TH-0001 "Which way?" awaits the operator`) {
+		t.Fatalf("the move was not refused over TH-0001: %v", err)
+	}
+	if got, _ := r.Get(s.ID); got.Status != InProgress {
+		t.Fatalf("the refused move left S-0001 %s", got.Status)
+	}
+	held = nil
+	if _, err := r.TransitionChecked(s, Review, "agent-S-0001", "", t0, false, checks); err != nil {
+		t.Fatalf("the move was refused with no thread holding it: %v", err)
+	}
+}

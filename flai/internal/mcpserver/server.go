@@ -36,6 +36,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/messages"
 	"github.com/bytepunx/system-flow/flai/internal/perf"
 	"github.com/bytepunx/system-flow/flai/internal/search"
+	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -885,10 +886,11 @@ func (s *server) itemMove(_ context.Context, _ *mcp.CallToolRequest, in ItemMove
 	// ticked criterion against its head, where the transition names them
 	// (ADR-0312, S-1027, ADR-0404)
 	k := NewReviewKluster(s.runner, s.repo, s.hostAction)
-	// and a story's move to review resolves the answered threads its agent
-	// opened (ADR-0403 §3)
+	// and the no-open-question rule the threads on the story, and a story's
+	// move to review resolves the answered threads its agent opened and
+	// flai's send backs (ADR-0403 §3, ADR-0410)
 	now := s.now()
-	checks := workitem.MoveChecks{Kluster: k.Check, Rebase: verify.RebaseCheck(s.runner, s.repo), Evidence: verify.EvidenceCheck(s.runner, s.repo), ResolveAnswered: ResolveAnsweredAtReview(s.repo, s.agent, now)}
+	checks := workitem.MoveChecks{Kluster: k.Check, Rebase: verify.RebaseCheck(s.runner, s.repo), Evidence: verify.EvidenceCheck(s.runner, s.repo), ResolveAnswered: ResolveAnsweredAtReview(s.repo, s.agent, now), OpenThreads: OpenThreadsAtReview(s.repo)}
 	res, err := s.repo.TransitionChecked(it, in.To, s.agent, in.Reason, now, false, checks)
 	if err != nil {
 		return nil, ItemMoveOut{}, err
@@ -909,15 +911,17 @@ func (s *server) itemMove(_ context.Context, _ *mcp.CallToolRequest, in ItemMove
 }
 
 // ResolveAnsweredAtReview is the AnswerResolver flai move and item_move pass
-// with a move: it resolves, by who makes the move, each thread the story's
-// agent opened on it that is answered, all or none, with a reason naming the
-// answer and the move (ADR-0403 §3). A mirror of the narrative that fails
-// after leaves the threads resolved and warns.
+// with a move: it resolves, by who makes the move, each thread
+// sendback.AtReview lists, those the story's agent opened on it that are
+// answered and flai's send backs' that do not await the operator, all or
+// none, with a reason naming the answer or the send back and the move
+// (ADR-0403 §3, ADR-0410 §2). A mirror of the narrative that fails after
+// leaves the threads resolved and warns.
 func ResolveAnsweredAtReview(repo *workitem.Repo, by string, now time.Time) workitem.AnswerResolver {
 	return func(story *workitem.Item) (workitem.Resolution, error) {
-		list, err := threads.Answered(repo, story.ID, threads.StoryAgents(repo, story))
+		list, err := sendback.AtReview(repo, story)
 		if err != nil {
-			return workitem.Resolution{}, fmt.Errorf("list the answered threads its agent opened, to resolve them with its move to review: %w; fix what it names and move it again", err)
+			return workitem.Resolution{}, fmt.Errorf("list the answered threads its agent opened and flai's send backs on it, to resolve them with its move to review: %w; fix what it names and move it again", err)
 		}
 		if len(list) == 0 {
 			return workitem.Resolution{}, nil
@@ -932,6 +936,68 @@ func ResolveAnsweredAtReview(repo *workitem.Repo, by string, now time.Time) work
 		}
 		return done, nil
 	}
+}
+
+// OpenThreadsAtReview is the ThreadCheck flai move and item_move pass with a
+// move, for the no-open-question rule (ADR-0410 §1): each thread not resolved
+// on the story, on one of its tasks, or on its narrative (threads.Unresolved),
+// with whom it awaits as the story's agent's inbox says it (inbox.Summarize,
+// ADR-0181, ADR-0407 §1), each marked AtReview that the move to review
+// resolves itself, exactly sendback.AtReview's selection. A thread file that
+// cannot be read is an error naming it.
+func OpenThreadsAtReview(repo *workitem.Repo) workitem.ThreadCheck {
+	return func(story *workitem.Item) ([]workitem.OpenThread, error) {
+		list, err := threads.Unresolved(repo, story.ID)
+		if err != nil || len(list) == 0 {
+			return nil, err
+		}
+		at, err := sendback.AtReview(repo, story)
+		if err != nil {
+			return nil, err
+		}
+		resolves := map[string]bool{}
+		for _, a := range at {
+			resolves[a.Thread.ID] = true
+		}
+		agents := threads.StoryAgents(repo, story)
+		out := make([]workitem.OpenThread, 0, len(list))
+		for _, th := range list {
+			out = append(out, workitem.OpenThread{ID: th.ID, Title: th.Title, Awaits: awaitsAtReview(repo, story, agents, th), AtReview: resolves[th.ID]})
+		}
+		return out, nil
+	}
+}
+
+// awaitsAtReview is whom th, a thread on story, awaits, as the inbox of
+// story's agent says it (inbox.Summarize), in the words the no-open-question
+// rule says after "awaits", naming the agent agent-<ID> as flai serve names
+// it. The inbox is read as whichever of agents, the names StoryAgents gives,
+// or a sub-agent of the story's, wrote th's newest entry, so that an entry of
+// the agent's own leaves th awaiting someone else. A thread its opener marked
+// for the operator alone (ADR-0345), such as flai serve's job wait, and a send
+// back that repeats an earlier one (sendback.IsRepeat, ADR-0410 §4), await
+// the operator whoever wrote last, as their words say, though the agent's
+// inbox lists them as its own.
+func awaitsAtReview(repo *workitem.Repo, story *workitem.Item, agents []string, th *threads.Thread) string {
+	name := "agent-" + story.ID
+	reader := name
+	if es := th.Entries(); len(es) > 0 {
+		last := es[len(es)-1].Author
+		if slices.Contains(agents, last) || slices.ContainsFunc(agents, func(a string) bool { return strings.HasPrefix(last, a+"-") }) {
+			reader = last
+		}
+	}
+	awaiting := inbox.Summarize(repo, inbox.Reader{Agent: reader, Own: story.ID}, th).Awaiting
+	if awaiting == "you" && (th.OpenedForOperatorAlone() || sendback.IsRepeat(th)) {
+		awaiting = "operator"
+	}
+	switch awaiting {
+	case "you":
+		return fmt.Sprintf("%s's agent (%s)", story.ID, name)
+	case "operator":
+		return "the operator"
+	}
+	return fmt.Sprintf("neither %s's agent nor the operator", story.ID)
 }
 
 // acceptance reports whether moving it to the state to names, or an alias

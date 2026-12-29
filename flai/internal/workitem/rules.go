@@ -39,6 +39,10 @@ type MoveOptions struct {
 	// for the criteria-ticked rule (ADR-0404 §4); without one only an entry
 	// naming a task is judged.
 	Evidence EvidenceCheck
+	// OpenThreads lists the threads on the story not resolved for the
+	// no-open-question rule (ADR-0410 §1); without one the rule reads the
+	// narrative's own open questions alone.
+	OpenThreads ThreadCheck
 }
 
 // MoveChecks answer the rules whose record is the host's or git's rather
@@ -51,7 +55,34 @@ type MoveChecks struct {
 	// threads its agent opened (ADR-0403 §3); without one the move resolves
 	// none.
 	ResolveAnswered AnswerResolver
+	// OpenThreads lists the threads on a story not resolved, for the
+	// no-open-question rule (ADR-0410 §1); without one the rule reads the
+	// narrative's own open questions alone.
+	OpenThreads ThreadCheck
 }
+
+// OpenThread is a thread not resolved, open or answered, on a story, on one
+// of its tasks, or on its narrative, as a ThreadCheck lists it for the
+// no-open-question rule (ADR-0410 §1).
+type OpenThread struct {
+	ID    string
+	Title string
+	// Awaits is whom the thread awaits, in the words the rule's refusal says
+	// after "awaits": "the operator", or "S-0001's agent (agent-S-0001)".
+	Awaits string
+	// AtReview marks a thread the story's move to review resolves itself,
+	// after the rules pass, by the move's AnswerResolver (ADR-0403 §3,
+	// ADR-0410 §2): the rule passes over it on that move.
+	AtReview bool
+}
+
+// ThreadCheck lists, in thread ID order, the threads on story, on one of its
+// tasks, or on its narrative that are not resolved, for the no-open-question
+// rule. The threads are workitem's caller's, so flai move and item_move pass
+// one with the move. An error is a thread file that could not be read, which
+// the rule finds against the move at its severity: it may be one of the
+// story's.
+type ThreadCheck func(story *Item) ([]OpenThread, error)
 
 // AnswerResolver resolves the threads a story's agent opened that are
 // answered, all or none, for the story's move to review, which has passed
@@ -338,6 +369,37 @@ func (s staleEvidence) unread(c *moveCheck) string {
 	return fmt.Sprintf("%s went to %s, but whether the evidence of its ticked acceptance criteria holds at its branch's head was not read: %v", c.it.ID, c.to, s.err)
 }
 
+// openThreads is what the no-open-question rule says of the threads the
+// move's ThreadCheck lists that hold the move: each one's ID, title, and whom
+// it awaits, and what settles them; or that the threads could not be read.
+// It passes over each thread the move to review resolves itself, on that
+// move, and says "" when none holds it or the move has no ThreadCheck.
+func (c *moveCheck) openThreads() string {
+	if c.opt.OpenThreads == nil {
+		return ""
+	}
+	list, err := c.opt.OpenThreads(c.it)
+	if err != nil {
+		return fmt.Sprintf("%s cannot go to %s while the threads that may be on it cannot be read: %v; fix or remove the thread file it names and move %s again (ADR-0410)", c.it.ID, c.to, err, c.it.ID)
+	}
+	resolves := movesToReview(c.wf, c.it.Type, c.it.Status, c.to)
+	var held []string
+	for _, th := range list {
+		if th.AtReview && resolves {
+			continue
+		}
+		held = append(held, fmt.Sprintf("%s %q awaits %s", th.ID, th.Title, th.Awaits))
+	}
+	if len(held) == 0 {
+		return ""
+	}
+	which := "a thread on it, on one of its tasks, or on its narrative is"
+	if len(held) > 1 {
+		which = "threads on it, on its tasks, or on its narrative are"
+	}
+	return fmt.Sprintf("%s cannot go to %s while %s not resolved: %s; answer each that awaits its agent and resolve each whose answer is carried out (thread_resolve, or flai thread resolve <id> --reason \"<what was done>\"), and %s stays %s until the operator settles each that awaits them (ADR-0410)", c.it.ID, c.to, which, strings.Join(held, "; "), c.it.ID, c.it.Status)
+}
+
 // heldBy is why the story is held, or nil, reading the holds once a move.
 func (c *moveCheck) heldBy() *Hold {
 	if c.holds == nil {
@@ -385,16 +447,23 @@ var ruleChecks = map[string]func(c *moveCheck) *finding{
 		}
 		return found("a story needs at least one task before it goes to %s (flai task new --story %s \"...\")", c.to, c.it.ID)
 	},
+	// The narrative's own open questions, and every thread on the story, on
+	// one of its tasks, or on its narrative that is not resolved, but those
+	// the move to review resolves itself (ADR-0410 §1).
 	workflow.RuleNoOpenQuestion: func(c *moveCheck) *finding {
-		n, err := ReadNarrative(c.r.NarrativePath(c.it.ID))
-		if err != nil {
+		var said []string
+		if n, err := ReadNarrative(c.r.NarrativePath(c.it.ID)); err == nil {
+			if qs := OpenQuestions(n.Body); len(qs) > 0 {
+				said = append(said, fmt.Sprintf("%s has an open question in its narrative (%s): %q; it needs an answer before %s (the operator answers it from the dashboard's inbox, or: flai stream answer %s %q \"<answer>\")", c.it.ID, n.Path, qs[0], c.to, c.it.ID, qs[0]))
+			}
+		}
+		if t := c.openThreads(); t != "" {
+			said = append(said, t)
+		}
+		if len(said) == 0 {
 			return nil
 		}
-		qs := OpenQuestions(n.Body)
-		if len(qs) == 0 {
-			return nil
-		}
-		return found("%s has an open question in its narrative (%s): %q; it needs an answer before %s (the operator answers it from the dashboard's inbox, or: flai stream answer %s %q \"<answer>\")", c.it.ID, n.Path, qs[0], c.to, c.it.ID, qs[0])
+		return found("%s", strings.Join(said, "; and "))
 	},
 	// Work left uncommitted in the worktree stops the acceptance later, when
 	// its agent has gone (S-0140). A worktree git cannot read here (I-0017)
