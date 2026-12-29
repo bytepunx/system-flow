@@ -31,8 +31,11 @@ exit 2, data left out when it has none.
 
 threads.list serves each action a thread entry of flai's own carries, the
 steps it offers the operator, with host_action, the host action its method
-needs, and enabled, whether that is on for the project (ADR-0402). Every
-write keeps a run record by its request_id, which run.status answers: its
+needs, and enabled, whether that is on for the project (ADR-0402). A
+thread that asks the operator to waive acceptance criteria carries
+waiver_ask, what became of each, and while the thread is not resolved and
+one is neither ticked nor waived, the action that waives those (ADR-0408).
+Every write keeps a run record by its request_id, which run.status answers: its
 method, state (running or ended), started, ended, outcome (done, failed,
 refused, or disabled), and detail; flai serve also sends a run notification
 as each run begins and ends.

@@ -14,6 +14,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
+	"github.com/bytepunx/system-flow/flai/internal/docedit"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/messages"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
@@ -745,6 +746,114 @@ func TestThreadsListServesEachActionWithItsHostAction(t *testing.T) {
 			as[1].Method != "kluster.deploy" || as[1].HostAction != ActionKluster || as[1].Enabled == nil || *as[1].Enabled != want[1] {
 			t.Errorf("kluster on %v: %s", on, data)
 		}
+	}
+}
+
+// S-1075, ADR-0408: threads.list serves what a thread asks the operator to
+// waive, and beside it, while the thread is not resolved, the action that
+// waives what is neither ticked nor waived, whose params item.criteria takes.
+func TestThreadsListServesWhatAThreadAsksToWaive(t *testing.T) {
+	p := harbour(t)
+	repo, err := workitem.Open(p.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	change := func(f func(*workitem.Item)) {
+		t.Helper()
+		it, err := repo.Get("S-0001")
+		if err != nil {
+			t.Fatal(err)
+		}
+		f(it)
+		if err := repo.Save(it); err != nil {
+			t.Fatal(err)
+		}
+	}
+	change(func(it *workitem.Item) {
+		it.Body = strings.Replace(it.Body, "- [x] works\n", "- [x] works\n- [ ] seen by hand\n- [ ] heard too\n", 1)
+	})
+	th, err := threads.New(repo, threads.NewOptions{On: "S-0001", Title: "Waive them?", Author: "agent-S-0001", Text: "Only the host shows it.", AskWaiver: []int{2, 3}, Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	type served struct {
+		ID  string `json:"id"`
+		Ask *struct {
+			Criteria  []threads.AskedCriterion `json:"criteria"`
+			Unsettled []int                    `json:"unsettled"`
+			Actions   []struct {
+				Method  string          `json:"method"`
+				Label   string          `json:"label"`
+				Params  json.RawMessage `json:"params"`
+				Enabled bool            `json:"enabled"`
+			} `json:"actions"`
+		} `json:"waiver_ask"`
+	}
+	ask := func() served {
+		t.Helper()
+		var list []served
+		if err := call(t, p, "threads.list", `{"on":"S-0001","all":true}`, &list); err != nil {
+			t.Fatal(err)
+		}
+		i := slices.IndexFunc(list, func(x served) bool { return x.ID == th.ID })
+		if i < 0 || list[i].Ask == nil || len(list[i].Ask.Criteria) != 2 {
+			t.Fatalf("threads.list does not serve the ask: %+v", list)
+		}
+		for _, x := range list {
+			if x.ID != th.ID && x.Ask != nil {
+				t.Errorf("%s asks no waiver and is served one", x.ID)
+			}
+		}
+		return list[i]
+	}
+	waive := func(words string) {
+		t.Helper()
+		change(func(it *workitem.Item) {
+			it.Waivers = append(it.Waivers, workitem.Waiver{Criterion: words, Reason: "r", By: "olive", At: "2026-12-28T20:00:00Z"})
+		})
+	}
+
+	got := ask().Ask
+	if len(got.Actions) != 1 || got.Actions[0].Label != "Waive criteria 2, 3" || !got.Actions[0].Enabled || !slices.Equal(got.Unsettled, []int{2, 3}) {
+		t.Fatalf("both unsettled: %+v", got)
+	}
+	var params map[string]any
+	if err := json.Unmarshal(got.Actions[0].Params, &params); err != nil {
+		t.Fatal(err)
+	}
+	params["request_id"] = "waive-0001"
+	raw, _ := json.Marshal(params)
+	rec := &recorder{ran: Ran{Stdout: []byte(`{}`)}}
+	if _, e := writeMethods(rec.run, time.Now, Host{})[got.Actions[0].Method](context.Background(), p, raw); e != nil {
+		t.Fatalf("the served action's params are refused: %+v", e)
+	}
+	data, err := os.ReadFile(filepath.Join(p.Root, th.Anchor.Path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	args := strings.Join(rec.runs[0].Args, " ")
+	for _, want := range []string{"criteria waive S-0001", "--hash=" + docedit.Hash(string(data)), "--reason=As asked on " + th.ID} {
+		if !strings.Contains(args, want) {
+			t.Errorf("the served action runs %q, which lacks %q", args, want)
+		}
+	}
+
+	waive("seen by hand")
+	if got := ask().Ask; len(got.Actions) != 1 || got.Actions[0].Label != "Waive criterion 3" || got.Criteria[0].Waived == nil {
+		t.Errorf("one waived: %+v", got)
+	}
+	if _, err := threads.Resolve(repo, th.ID, "olive", "Do the third.", t0.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if got := ask().Ask; len(got.Actions) != 0 || !slices.Equal(got.Unsettled, []int{3}) {
+		t.Errorf("resolved: %+v", got)
+	}
+	if _, err := threads.Reply(repo, th.ID, "olive", "Open again.", t0.Add(2*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	waive("heard too")
+	if got := ask().Ask; len(got.Actions) != 0 || len(got.Unsettled) != 0 {
+		t.Errorf("both waived: %+v", got)
 	}
 }
 

@@ -5217,3 +5217,30 @@ func TestTurnOnDispatcherServesTheActionsOfAStructRefusal(t *testing.T) {
 		t.Errorf("a struct refusal with no actions is answered as it was: %+v", e)
 	}
 }
+
+// S-1075, ADR-0408: thread.resolve with no reason on a thread whose waiver is
+// not settled is Refused in flai's words, with the action that waives served;
+// with a reason it passes the reason on.
+func TestThreadResolveRefusalCarriesTheWaiveAction(t *testing.T) {
+	p := withDocs(t)
+	reason := "TH-0001 asks the operator to waive acceptance criteria of S-0001, and criterion 2 is neither ticked nor waived"
+	waive := actions.WaiveCriteria("S-0001", strings.Repeat("a", 64), []int{2}, "As asked on TH-0001")
+	refused, err := json.Marshal(map[string]any{"refused": map[string]any{"id": "TH-0001", "reason": reason, "actions": []any{waive}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := &recorder{ran: Ran{Exit: 4, Stdout: refused, Events: []map[string]any{{"level": "FATAL", "msg": "command failed", "err": reason}}}}
+	_, e := writeMethods(rec.run, time.Now, Host{})["thread.resolve"](context.Background(), p, json.RawMessage(`{"id":"TH-0001",`+rid+`}`))
+	if e == nil || e.Code != Refused || e.Message != reason {
+		t.Fatalf("exit 4 is Refused with flai's words: %+v", e)
+	}
+	data, _ := e.Data.(map[string]any)
+	acts, _ := data["actions"].([]ServedAction)
+	if len(acts) != 1 || acts[0].Method != "item.criteria" || acts[0].Label != "Waive criterion 2" || !acts[0].Enabled {
+		t.Errorf("the refusal's actions: %+v", e.Data)
+	}
+	rec = &recorder{ran: Ran{Stdout: []byte(`{}`)}}
+	if _, e := writeMethods(rec.run, time.Now, Host{})["thread.resolve"](context.Background(), p, json.RawMessage(`{"id":"TH-0001","reason":"Do it as worded.",`+rid+`}`)); e != nil || !slices.Contains(rec.runs[0].Args, "--reason=Do it as worded.") {
+		t.Errorf("a resolve with a reason: %+v, ran %+v", e, rec.runs)
+	}
+}

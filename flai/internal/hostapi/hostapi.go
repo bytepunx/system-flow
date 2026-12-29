@@ -291,6 +291,24 @@ func servedEntries(host Host, root string, entries []threads.Entry) []ServedEntr
 	return out
 }
 
+// ServedAsk is what a thread asks the operator to waive, with the action that
+// waives what is neither ticked nor waived, as the host API serves it
+// (ADR-0408).
+type ServedAsk struct {
+	*threads.WaiverAsk
+	Actions []ServedAction `json:"actions,omitempty"`
+}
+
+// serveAsk is th's ask served for the project at root. A resolved thread's
+// carries no action: nobody is asked any more.
+func serveAsk(host Host, root string, th *threads.Thread, ask *threads.WaiverAsk) ServedAsk {
+	out := ServedAsk{WaiverAsk: ask}
+	if acts := ask.Actions(); th.Open() && len(acts) > 0 {
+		out.Actions = serveActions(host, root, acts)
+	}
+	return out
+}
+
 // ProjectRoles are the roles the project at root runs (S-0420), sorted by
 // name: each role file under the design folder's workflows/roles that loads,
 // and the baseline flai carries of each built-in role whose file the project
@@ -704,6 +722,9 @@ func MethodsFor(version string, now func() time.Time, host Host) map[string]chan
 				if in.All || th.Open() {
 					v := threads.View(repo, th)
 					v["entries"] = servedEntries(host, p.Root, th.Entries())
+					if ask, ok := v["waiver_ask"].(*threads.WaiverAsk); ok {
+						v["waiver_ask"] = serveAsk(host, p.Root, th, ask)
+					}
 					out = append(out, v)
 				}
 			}

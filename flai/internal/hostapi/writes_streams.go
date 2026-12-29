@@ -185,7 +185,9 @@ func streamSpecs() map[string]spec {
 			return []string{"thread", "confirm", in.ID, "--by=" + owner(p)}, "", nil
 		}),
 
-		"thread.resolve": one(func(p channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
+		// thread.resolve with no reason is refused while a waiver the thread
+		// asks for is not settled, with the action that waives (ADR-0408).
+		"thread.resolve": {exits: map[int]int{4: Refused}, build: func(p channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
 			in, e := decode[struct {
 				ID     string `json:"id"`
 				Reason string `json:"reason"`
@@ -201,7 +203,7 @@ func streamSpecs() map[string]spec {
 				args = append(args, "--reason="+text(in.Reason))
 			}
 			return args, "", nil
-		}),
+		}},
 
 		// doc.show and doc.save read and save in a story's worktree when
 		// story names one (S-0378): they run there, and flai doc refuses a
