@@ -32,6 +32,12 @@ flai check found outside the story:
 `wip/kanban/stories/S-1057-flai-serve-puts-a-container-story-s-worktree-pointers-right-itself-before-its.md`: field "evidence" is not one this flai knows: a newer flai wrote it, or it is misspelled
 `wip/kanban/stories/S-1076-three-flai-tests-commit-or-rebase-with-no-git-identity-of-their-own-so-each.md`: field "evidence" is not one this flai knows: a newer flai wrote it, or it is misspelled
 
+### 2026-12-29T02:28:08Z
+Story: S-1065.
+flai check found outside the story:
+`wip/kanban/stories/S-1057-flai-serve-puts-a-container-story-s-worktree-pointers-right-itself-before-its.md`: field "evidence" is not one this flai knows: a newer flai wrote it, or it is misspelled
+`wip/kanban/stories/S-1076-three-flai-tests-commit-or-rebase-with-no-git-identity-of-their-own-so-each.md`: field "evidence" is not one this flai knows: a newer flai wrote it, or it is misspelled
+
 ### 2026-12-29T02:31:12Z
 Story: S-1076.
 flai check found outside the story:
