@@ -7,7 +7,7 @@ count: 5
 cost: 14m
 first_reported: 2026-12-24T18:26:20Z
 last_reported: 2026-12-25T07:22:32Z
-updated: 2026-12-25T07:22:32Z
+updated: 2026-12-29T17:26:42Z
 ---
 
 # I-0539 flaiover's write tests tear the main checkout's .flai-cache/serve/requests.json through its shared temp file
@@ -38,3 +38,5 @@ Story: S-1042.
 S-1042's close-out at ece46e3 (job S-1042-20261225T071709Z) stopped at the flaiover tier on a single test, routes/api/docs/file/save.test.ts:106 (500 in place of 422), one of the three write-test files. requests.json read as valid afterwards. The close-out at ad747eb an hour earlier passed the same tests.
 
 ## Remediation
+
+Story S-1079 remediates this issue, created from it at 2026-12-29T17:26:42Z.
