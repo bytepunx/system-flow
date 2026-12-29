@@ -28,6 +28,7 @@
 
 - S-1076 Three flai tests commit or rebase with no git identity of their own, so each flai release since 1.136.2 fails in CI and is never published (patch).
 - S-1076 `design/conventions/code-quality.md`: a test that runs git sets its own `user.name` and `user.email` in the repository it makes, and the test tiers run without the host's git identity, so that a test relying on it fails before review and not in CI.
+- S-1070 `design/conventions/work-management.md`, `strategic-agents.md`, and the orchestrator's role: a criterion the operator waived no longer waits for a tick. A story is done with every criterion ticked or waived, and the box of a waived one stays unticked. The orchestrator writes evidence for each ticked criterion alone, and neither leaves a story in review nor opens a thread for a waived one (ADR-0406).
 
 ## 1.1.95 - 2026-12-29
 

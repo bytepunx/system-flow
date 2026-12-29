@@ -2808,15 +2808,16 @@ func TestTheOrchestratorsPromptSaysHowItAcceptsAStory(t *testing.T) {
 		"A run that did not pass is a blocker",
 		// the verifier
 		"Then hand its worktree, /p/flow/.flai-cache/worktrees/<S-nnnn>, and that result to the verifier with the Agent tool",
-		"it reads the result with flai verify <S-nnnn> --last rather than running the suite, checks the diff against each acceptance criterion, naming for each the changed files that meet it, and names the commit it verified",
+		"it reads the result with flai verify <S-nnnn> --last rather than running the suite, checks the diff against each ticked acceptance criterion, naming for each the changed files that meet it, and names the commit it verified",
 		// the preview
 		"Call the flai MCP tool accept with the story, that commit as verified, and dry_run, and read the blockers in the preview it answers",
 		// the acceptance and its evidence
-		"With no blocker and every criterion matched to changed files, write the evidence, a Verdict: line from the verifier's report and one list item per criterion, - <n>: <files>",
+		"A criterion the operator waived, as flai criteria list shows, stays unticked and needs no item in the evidence: it is no reason to leave the story in review, or to open a thread asking for a tick (ADR-0406)",
+		"With no blocker and every ticked criterion matched to changed files, write the evidence, a Verdict: line from the verifier's report and one list item per ticked criterion, - <n>: <files>",
 		"call accept with the story, the commit as verified, and the evidence: it runs flai accept --by orchestrator on the host, with the host's configuration, wherever you run (ADR-0278)",
 		"Then log the acceptance with activity_log, naming the story and the commit",
 		// what is missing
-		"Otherwise leave the story in review, open a thread on it with the flai MCP tool thread_open saying what is missing, each blocker and each criterion you could not check against the diff, unless a thread of yours on it says so already, and log that decision",
+		"Otherwise leave the story in review, open a thread on it with the flai MCP tool thread_open saying what is missing, each blocker and each ticked criterion you could not check against the diff, unless a thread of yours on it says so already, and log that decision",
 		"A commit added after the verifier's run makes flai refuse: verify again",
 		// a dirty main, a thread of its own, a send back, a stopped
 		// acceptance of its own (ADR-0189)

@@ -480,7 +480,7 @@ The passes that rebase, resolve, verify, send back, or wake the orchestrator rea
 | A suite fails | Sent back, with a thread naming the suite, its last lines, and its log | Withdrawn | Freed at once |
 | The cluster's deploy or checks fail | Sent back once by the kluster pass, with its own thread | Withdrawn | Freed at once |
 | `flai accept --lane`'s own rebase stops on conflicts it cannot settle | Returned to review by `flai accept`, as the state job's rebase returns it, while the merger or the story's agent takes them; flai serve reads the story again and journals the return. Sent back to in-progress, with its thread, only when neither can | Kept on a return, journalled as `lane.returned`; withdrawn on a send-back, journalled as `lane.sent_back` with `cause=conflict` | Freed at once |
-| The landing is refused for the story's own reason, such as a thread opened on it or an unticked criterion | Returned to review, by the workflow's transition with no effect, with the reason | Withdrawn | Freed at once |
+| The landing is refused for the story's own reason, such as a thread opened on it or a criterion neither ticked nor waived | Returned to review, by the workflow's transition with no effect, with the reason | Withdrawn | Freed at once |
 | The landing's preflight finds the main checkout not clean | Stays in the lane, which holds with its one thread to the operator | Kept | Held until main is clean |
 | The story's change would overwrite files the main checkout has not committed (`dirty_main`) | Stays in the lane, logged, with no thread | Kept | Held until the files are clean |
 | Main moved by paths that overlap the story | Stays in the lane, and its job restarts | Kept | Held by the new job |
