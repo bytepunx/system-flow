@@ -77,8 +77,8 @@ describe.skipIf(!haveFlai)('writes through flai on a temp project', () => {
 	});
 	it('gives each of many writes made at once its own answer, and keeps its record (I-0543)', async () => {
 		// Each is a process that records its run in the one serve folder before it acts. When they
-		// took no turns there, one could write over another's record, or tear the file, and then
-		// answer that the run could not be recorded, not the rule.
+		// took no turns there, one could write over another's record, unseen, or fail to write its
+		// own, and answer that the run could not be recorded instead of the rule.
 		const refusal = () =>
 			r.write('item.move', { id: 'S-004', to: 'done' }).then(
 				() => 'moved',
