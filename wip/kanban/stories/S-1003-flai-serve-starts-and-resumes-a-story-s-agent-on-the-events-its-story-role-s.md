@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:27Z
-updated: 2026-12-29T20:37:17Z
+updated: 2026-12-29T21:25:50Z
 transitions: []
 tags: [cli, template, dashboard]
 topics: [cli, template, go, dashboard]
@@ -50,11 +50,11 @@ usage:
           cache_write: 3453
           cost: 0.0065
 forecast:
-  duration: 1h13m
-  delivery: 2026-12-30T06:23:00Z
-  basis: "Its own forecast of 1h13m; 11th in the pull order with an in-progress limit of 4, behind S-1014, S-1070, S-1071, S-1078, S-1067, S-1073, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001 and S-1002."
+  duration: 1h25m
+  delivery: 2026-12-30T07:17:00Z
+  basis: "Its own forecast of 1h25m; 11th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-1073, S-0241, S-1080, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001 and S-1002."
   by: flai
-  at: 2026-12-29T20:37:17Z
+  at: 2026-12-29T21:25:50Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:53Z
@@ -89,6 +89,11 @@ When `flai serve` starts or resumes a story's agent is data. The story role's `t
 
 ### Planning
 
+- Revisited on 2026-12-29 by planner-E-0040, against main since 2026-12-23. The touches, `after`, and tasks stand. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
+  - `agents_restart.go` gained three start paths: `startOnReplies`, a reply on any thread on a story in progress (ADR-0407 §3); `startReplySentBack`, a send back on the operator's reply (S-1061); and `startRebaseStopped`, a rebase that stopped while the story waits in review (ADR-0401 §3). S-0997's ADR says which trigger entry each falls under, T-4250 validates it, and T-4252 gates it.
+  - T-4252's Done when now lets the restart-limit test change, as TH-1535 agreed, and names the failure cases.
+  - `StoryAgentsPage.svelte` and `storyagents.ts` changed for the Turn on buttons, and still accept only `project`, `host`, and `default`.
+
 Re-planned by planner-S-1003 over planner-E-0040's plan, and revisited on 2026-12-23: the touches, the tasks, and `after` stand.
 
 - Touches, all files, no folder:
@@ -111,5 +116,5 @@ Re-planned by planner-S-1003 over planner-E-0040's plan, and revisited on 2026-1
 - Assumed order of the restart limit, pending S-0997's ADR: the manifest's `agent.auto_restarts`, then the project's own `story.md`, then the host's, then the baseline's 2. The baseline is the default, so the host stays the fallback over it. If the ADR puts the role's value below the host's instead, T-4269's source reporting shrinks to the default's.
 - The usage-limit retry (`afterLimit`) and the operator's start, restart, and Retry are not in the trigger vocabulary and stay ungated: the first spends no restart and the others are the operator's word.
 - Tasks, in four layers: T-4250 (the vocabulary); T-4251 (the baseline entries it validates); T-4252 (the launcher and the restart limit); T-4253 (the documents) beside T-4269 (`project.info`, the settings catalog, and the dashboard), which share no file.
-- Forecast 1h13m, as `flai forecast` gives it for size 37 (118 s per unit over 195 done feature stories in the large band). Kept: five start paths gain a gate each with a test, and the restart limit gains a level that reaches `project.info` and the dashboard. planner-E-0040's 49m counted 19 touches; the 12 added are the limit's other readers and the trigger test. The delivery is flai's playout today, 14:24, 10th in the pull order behind S-1014, S-1028, S-0241, and S-0997 to S-1002.
+- Forecast 1h25m, over the 1h13m `flai forecast` gives for size 37 (118 s per unit over 197 done feature stories in the large band). The 12m added are the three new start paths, each a gate with its test in files the size counts already. flai's replan keeps the delivery.
 - Cost of delay: no value yet. `flai cod S-1003` still finds no inputs on the story or on E-0040. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended. Once they are set, this story's value is its share of E-0040's by forecast.

@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:10:16Z
-updated: 2026-12-29T20:37:17Z
+updated: 2026-12-29T21:25:50Z
 transitions: []
 tags: [template, conventions]
 topics: [template, conventions, cli]
@@ -50,11 +50,11 @@ usage:
           cache_write: 3453
           cost: 0.0065
 forecast:
-  duration: 54m
-  delivery: 2026-12-30T07:51:00Z
-  basis: "Its own forecast of 54m; 14th in the pull order with an in-progress limit of 4, behind S-1014, S-1070, S-1071, S-1078, S-1067, S-1073, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004 and S-1005."
+  duration: 1h
+  delivery: 2026-12-30T08:45:00Z
+  basis: "Its own forecast of 1h; 14th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-1073, S-0241, S-1080, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004 and S-1005."
   by: flai
-  at: 2026-12-29T20:37:17Z
+  at: 2026-12-29T21:25:50Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:45Z
@@ -84,6 +84,9 @@ Each rule the story's agent follows is written once. Today the story agent's pro
 
 ### Planning
 
+- Revisited on 2026-12-29 by planner-E-0040, against main since 2026-12-23. The touches, `after`, and tasks stand. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
+  - The prompt and the conventions now both carry the verifier's review (ADR-0405), the evidence on a tick (ADR-0404), and how a waiver is asked (ADR-0408), so the table grows by those rules. They are in `work-management.md` and `delegation.md`, which the touches name already.
+  - T-4264's Work now names all eight conventions, as TH-1538 proposed and the orchestrator recommended.
 - Revisited by planner-S-1006 on 2026-12-23: touches, `after`, and both tasks stand. Since the first plan, `harness.go` changed only for the merger (S-1018, S-1027), and `work-management.md` only in its overlapped rule (S-1013); none of it is a rule the story agent's prompt and a convention both carry.
 - Touches, all files but one folder:
   - `baseline/story.md` and its template and repository copies: declared, from design. The prompt's rules.
@@ -93,6 +96,6 @@ Each rule the story's agent follows is written once. Today the story agent's pro
   - `template/CHANGELOG.md`: co-change (63% when planned for E-0040). The template's conventions and `story.md` change.
   - Left out from `flai touches suggest`: `docs/users/flai.md` and `design/system/flai-cli.md` (43% to 49%), which describe commands this story does not change; `design/system/strategic-agents.md` and `strategic-agents.md` (16% to 17%), which hold the strategic roles' rules, not the story prompt's; `docs/operators/`, `template/template.yaml`, `workflow.md`, `project-manifest.md` (14% to 19%), which no moved rule reaches; `harness.go` and `harness_test.go` (10% to 11%), which hold no prompt text once S-0998 lands. `design-system.md` names the verifier and `documentation.md` the rebase, but neither carries a rule of the prompt, so both are left out.
 - `after`: S-0998. This story reads the baseline `story.md` and the golden prompts S-0998 writes, and changes both. `flai check` warns `wip.after-hub` on S-0998; this `after` is one it keeps.
-- Tasks: T-4264 (the table and the moves), then T-4265 (the golden prompts recorded again over T-4264's baseline). One task holds every move, since each changes the baseline `story.md`. TH-1538 proposes that T-4264's Work name the five added conventions too; the orchestrator recommends yes, and the edit waits for the operator's confirmation, since planner-E-0040 wrote the task.
-- Forecast 54m, as `flai forecast` gives it for size 27 (118 s per unit over 241 done improvement stories in the large band). Kept: the template copies double the touch count without doubling the work, but reading eight conventions against the prompt's rules, `work-management.md` among them, is work the size does not count, and the two roughly cancel. The delivery is flai's 16:27 playout from today's pull order, 12th behind S-1028 now too.
+- Tasks: T-4264 (the table and the moves), then T-4265 (the golden prompts recorded again over T-4264's baseline). One task holds every move, since each changes the baseline `story.md`.
+- Forecast 1h, over the 56m `flai forecast` gives for size 27 (124 s per unit over 265 done improvement stories in the large band). The template copies double the touch count without doubling the work, but reading eight conventions against the prompt's rules is work the size does not count, and the three rules added since 2026-12-23 tip it. flai's replan keeps the delivery.
 - Cost of delay: no value yet. `flai cod S-1006` still finds no inputs on the story or on E-0040; TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended. Once they are set, this story's value is its share of E-0040's by forecast.

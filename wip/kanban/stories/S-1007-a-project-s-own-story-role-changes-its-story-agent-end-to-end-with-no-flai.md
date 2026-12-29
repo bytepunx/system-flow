@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:10:29Z
-updated: 2026-12-29T20:37:17Z
+updated: 2026-12-29T21:25:50Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions]
@@ -51,10 +51,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 45m
-  delivery: 2026-12-30T16:29:00Z
-  basis: "Its own forecast of 45m; 15th in the pull order with an in-progress limit of 4, behind S-1014, S-1070, S-1071, S-1078, S-1067, S-1073, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005 and S-1006."
+  delivery: 2026-12-30T17:22:00Z
+  basis: "Its own forecast of 45m; 15th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-1073, S-0241, S-1080, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005 and S-1006."
   by: flai
-  at: 2026-12-29T20:37:17Z
+  at: 2026-12-29T21:25:50Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:39Z
@@ -84,6 +84,8 @@ E-0040's outcome, shown end to end: a project's own `story.md`, changed in a sto
 
 ### Planning
 
+- Revisited on 2026-12-29 by planner-E-0040, against main since 2026-12-23. The touches, both tasks, `after`, and the forecast's 45m stand. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
+  - `change-the-board.md`, the runbook's model, changed only in how it names the validating lane's steps, so the model holds.
 - Touches, all files:
   - `flai/internal/serve/story_role_e2e_test.go`: layout. A new test beside the launcher (`agents_launch.go`) and `suites_e2e_test.go`, the model for an end-to-end test in `serve` that already imports the guard; neither `guard` nor `taskdone` imports `serve`, so the test can call both with no import cycle. Its start path covers the prompt, the sub-agents, and the triggers, and it calls the guard and `taskdone` for the rest.
   - `docs/operators/runbooks/change-the-story-agent.md`, `docs/operators/runbooks/README.md`, `docs/operators/index.md`: docs (criteria 3 and 4). The epic names the runbook's path; the index's Runbooks row lists each runbook by name.

@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:13Z
-updated: 2026-12-29T20:37:17Z
+updated: 2026-12-29T21:25:50Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions, go]
@@ -51,10 +51,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 1h45m
-  delivery: 2026-12-30T08:44:00Z
-  basis: "Its own forecast of 1h45m; 10th in the pull order with an in-progress limit of 4, behind S-1014, S-1070, S-1071, S-1078, S-1067, S-1073, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000 and S-1001."
+  delivery: 2026-12-30T09:31:00Z
+  basis: "Its own forecast of 1h45m; 10th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-1073, S-0241, S-1080, S-1068, S-0997, S-0998, S-0999, S-1000 and S-1001."
   by: flai
-  at: 2026-12-29T20:37:17Z
+  at: 2026-12-29T21:25:50Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:55Z
@@ -88,6 +88,9 @@ What the story's agent and each sub-agent may do is data. The story role's and e
 
 ### Planning
 
+- Revisited on 2026-12-29 by planner-E-0040, against main since 2026-12-23. The touches, `after`, layers, and the forecast's 1h45m stand. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
+  - The guard changed since only in its refusals of a waiver, which name `ask_waiver` (S-1075). `flai criteria waive` and `unwaive` are refused to every agent in Go (ADR-0379), so T-4246 names them in the floor, as S-0997's ADR settles it.
+  - T-4248 names its failure cases.
 - Revisited on 2026-12-23 by planner-S-1002: the plan stands. `flai touches suggest` lists the same co-changes as on 2026-12-17, no guard or roles file this story names has moved, and S-1001's revisit kept `story.go` and the sub-agent parse where this plan reads them.
 - Touches, all files:
   - `flai/internal/roles/roles.go`, `roles_test.go`, `conditions.go`, `conditions_test.go`: layout. Grant validation and the floor's `Never` rows.

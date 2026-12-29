@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:08:38Z
-updated: 2026-12-29T20:37:17Z
+updated: 2026-12-29T21:25:50Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go]
@@ -51,10 +51,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 46m
-  delivery: 2026-12-30T04:12:00Z
-  basis: "Its own forecast of 46m; 8th in the pull order with an in-progress limit of 4, behind S-1014, S-1070, S-1071, S-1078, S-1067, S-1073, S-0241, S-1068, S-0997, S-0998 and S-0999."
+  delivery: 2026-12-30T04:37:00Z
+  basis: "Its own forecast of 46m; 8th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-1073, S-0241, S-1080, S-1068, S-0997, S-0998 and S-0999."
   by: flai
-  at: 2026-12-29T20:37:17Z
+  at: 2026-12-29T21:25:50Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:00Z
@@ -88,6 +88,10 @@ The files that define the story's agent and its sub-agents are code the operator
 
 ### Planning
 
+- Revisited on 2026-12-29 by planner-E-0040, against main since 2026-12-23. The touches, `after`, layers, and forecast stand. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
+  - I-0514 finds that no role file and no formula is held for the operator at acceptance. S-0997's ADR now decides that in choice 2, and T-4236's helper answers for whatever it names, so criterion 1's "or the files the ADR names" covers it with no wider touches.
+  - The acceptance code was split and its refusals carry actions (ADR-0402). `operatorOnly`, `ChangesWorkflowFile`, `changesWorkflowFile`, and `workflowOnMain` are still where the Notes say.
+  - T-4237's Work now says it reads T-4236's helper, as TH-1532 agreed. The tasks name their failure cases.
 - Touches, all files, unchanged on the second revisit (2026-12-23). The symbols named above are still where the Notes say.
   - `flai/internal/workflow/operatoronly.go`, `operatoronly_test.go`: layout, added by planner-S-1000. The one list of operator-only files, beside `workflow.Rel`. `flai/internal/preview` imports `flai/internal/mergequeue`, so the queue cannot call a helper in `preview` without a cycle. `workflow` is imported by `preview`, `mergequeue`, `docedit`, `upgrade`, and `roles` already, and imports none of them. `roles.Folder` is in `roles`, which imports `workflow`, so the helper spells the roles folder itself.
   - `flai/internal/upgrade/upgrade.go`, `upgrade_test.go`: layout. The board's `kept()` rule and the marker merge.

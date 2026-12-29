@@ -3,11 +3,14 @@ id: S-1080
 type: story
 nature: remediation
 title: "flaiover's writes test of the built flai fails at random with \"the run could not be recorded before acting\""
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-29T17:26:44Z
-updated: 2026-12-29T20:37:17Z
-transitions: []
+updated: 2026-12-29T21:25:50Z
+transitions:
+  - to: ready
+    at: 2026-12-29T21:25:43Z
+    by: orchestrator
 tags: [dashboard]
 topics: [dashboard, testing]
 touches: [flaiover/src/lib/server/writes.test.ts, design/issues/I-0543-flaiover-s-writes-test-of-the-built-flai-fails-at-random-with-the-run-could-not.md, design/issues/I-0544-flaiover-s-whole-suite-close-out-fails-at-random-in-save-test-ts-with-500-where.md, design/issues/summary.md]
@@ -55,10 +58,10 @@ cost_of_delay:
   at: 2026-12-29T17:32:56Z
 forecast:
   duration: 17m
-  delivery: 2026-12-30T11:38:00Z
-  basis: "Its own forecast of 17m; 24th in the pull order with an in-progress limit of 4, behind S-1014, S-1070, S-1071, S-1078, S-1067, S-1073, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054 and S-1055."
+  delivery: 2026-12-29T21:50:00Z
+  basis: "Its own forecast of 17m; 3rd in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-1073 and S-0241."
   by: flai
-  at: 2026-12-29T20:37:17Z
+  at: 2026-12-29T21:25:50Z
 finalized:
   by: alex
   at: 2026-12-29T17:30:50Z

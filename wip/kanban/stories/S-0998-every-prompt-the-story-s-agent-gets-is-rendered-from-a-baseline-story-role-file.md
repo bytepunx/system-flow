@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:07:50Z
-updated: 2026-12-29T20:37:17Z
+updated: 2026-12-29T21:25:50Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go]
@@ -50,11 +50,11 @@ usage:
           cache_write: 3454
           cost: 0.0065
 forecast:
-  duration: 1h30m
-  delivery: 2026-12-30T05:01:00Z
-  basis: "Its own forecast of 1h30m; 6th in the pull order with an in-progress limit of 4, behind S-1014, S-1070, S-1071, S-1078, S-1067, S-1073, S-0241, S-1068 and S-0997."
+  duration: 1h45m
+  delivery: 2026-12-30T05:42:00Z
+  basis: "Its own forecast of 1h45m; 6th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-1073, S-0241, S-1080, S-1068 and S-0997."
   by: flai
-  at: 2026-12-29T20:37:17Z
+  at: 2026-12-29T21:25:50Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:05Z
@@ -90,6 +90,10 @@ The story's agent is told what it is told today, but from a file. flai carries a
 
 ### Planning
 
+- Revisited on 2026-12-29 by planner-E-0040, against main since 2026-12-23. The touches, the folder touch on `flai/internal/harness/testdata`, the `after`, and the tasks' layers stand. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
+  - `harness.go` gained the cases `SentBack.RepliedIn`, `Replied`, and `Stays`, and `review` with three texts. Criterion 1 says every situation, so it covers them; T-4227 records them, and T-4230 takes `review` out of the Go too, though criterion 4's list predates it.
+  - T-4228 and T-4229 now say in their Work how the story role stays out of `roles.Load` and `baselineNames`, as TH-1530 agreed.
+  - The tasks that change behavior name their failure cases, as the planner's convention asks since S-1065.
 - Touches, all files but one folder, unchanged on the second revisit (2026-12-23):
   - `flai/internal/harness/harness.go`, `harness_test.go`: layout. `Prompt` and its helpers, and about 40 prompt tests.
   - `flai/internal/harness/prompt_golden_test.go` and `flai/internal/harness/testdata/`: layout. The test of criterion 1 and its recorded prompts. The folder is kept as a folder touch: the test writes one file per situation, whose names the task cannot know before it lists the situations, and the folder does not exist yet. No other open story touches it but S-1006, which records the prompts again after this story.
@@ -105,5 +109,5 @@ The story's agent is told what it is told today, but from a file. flai carries a
 - `after`: S-0997. This story writes the file in the format S-0997's ADR fixes: its fields, its situations, and the template fields.
 - Five open stories name this one in `after` (S-0999, S-1001, S-1003, S-1004, S-1006), and `flai check` warns `wip.after-hub`. Each adds to the file and parser this story writes, so each `after` stands.
 - Tasks: T-4227 (the golden test) and T-4228 (the parser) together, sharing no path; then T-4229 (the baseline file, which the parser must pass); then T-4230 (the render, against the golden test and the baseline); then T-4231 (the design). Revisited by planner-S-0998 on 2026-12-23: all five stand.
-- Forecast 1h30m, over the 50m `flai forecast` gives for size 25 (118 s per unit over 195 done feature stories in the large band). The story agent's prompt is about 550 lines of `harness.go` across some 20 branches and the send back's variants; turning it into templates that render byte for byte takes several rounds against the golden test, which the size does not show, and keeping the story role out of the strategic roles' lists adds tests the size does not count. The delivery is the 09:45 `flai forecast` plays out from the pull order today, moved by the 40m added, so 10:25; flai's replan writes it again.
+- Forecast 1h45m, over the 50m `flai forecast` gives for size 25 (118 s per unit over 197 done feature stories in the large band). It was 1h30m for some 20 branches and the send back's variants, byte for byte, which the size does not show. The 15m added are the three send-back cases, resumed and new, and `review`'s three texts: about 5 KB more prompt than on 2026-12-23. flai's replan keeps the delivery.
 - Cost of delay: no value yet. `flai cod S-0998` still finds no inputs on the story or on E-0040. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended, and TH-1530 asks again. Once they are set, this story's value is its share of E-0040's by forecast.

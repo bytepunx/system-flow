@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:39Z
-updated: 2026-12-29T20:37:17Z
+updated: 2026-12-29T21:25:50Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go]
@@ -56,11 +56,11 @@ usage:
           cache_write: 3453
           cost: 0.0065
 forecast:
-  duration: 1h
-  delivery: 2026-12-30T07:03:00Z
-  basis: "Its own forecast of 1h; 12th in the pull order with an in-progress limit of 4, behind S-1014, S-1070, S-1071, S-1078, S-1067, S-1073, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002 and S-1003."
+  duration: 1h10m
+  delivery: 2026-12-30T07:56:00Z
+  basis: "Its own forecast of 1h10m; 12th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-1073, S-0241, S-1080, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002 and S-1003."
   by: flai
-  at: 2026-12-29T20:37:17Z
+  at: 2026-12-29T21:25:50Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:51Z
@@ -94,6 +94,10 @@ The task loop is data. The steps `task_done` runs (commit, sync, move, log, wide
 
 ### Planning
 
+- Revisited on 2026-12-29 by planner-E-0040, against main since 2026-12-23. The touches, `after`, and tasks stand. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
+  - The hand-off before review now holds the verifier's review, in a function of its own, `review` (ADR-0405), and the evidence at the branch's head, in `rules` (ADR-0404). T-4257 renders each variant. S-0997's ADR is asked to keep both fixed, since the move to review relies on them.
+  - `task_done`'s inbox step lists the answered threads too (ADR-0403), inside the step, so the vocabulary does not change. A project that leaves the inbox step out loses that nudge; the move to review still resolves them.
+
 Re-planned by planner-S-1004 on 2026-12-17, over planner-E-0040's plan; revisited by planner-S-1004 on 2026-12-23.
 
 - Touches, all files, no folder, unchanged on the revisit:
@@ -108,5 +112,5 @@ Re-planned by planner-S-1004 on 2026-12-17, over planner-E-0040's plan; revisite
   - Left out from `flai touches suggest` on the revisit: the operator guides `settings.md` and `index.md` (17% to 19%), since no setting or flag changes; the dashboard's documents (10% to 11%); `workflow.md` and `strategic-agents.md` (9% to 11%), which S-1007's overview covers; `project-manifest.md` (8%), since the manifest gains no key; `mcpserver/server.go` and `folder.go` (4%), which carry `taskDoneInstructions` unchanged. Left out from the code search: `design/conventions/git.md` and `work-management.md` and their template copies, and `design/system/workflow.md`, which list the steps as the baseline runs them and stay true, since the baseline is today's loop (S-1006 owns the conventions' shared text); ADR-0107 and ADR-0142, accepted; comments in `hostapi/writes_items.go` and `buildinfo/buildinfo.go`, which describe the baseline.
 - `after`: S-0998. This story adds the loop to the story role file and parser S-0998 writes (`flai/internal/roles/story.go`, `baseline/story.md`), and renders the hand-off through the templates and fields S-0998 moves out of `harness.go`. S-0998 waits for S-0997, whose ADR fixes the loop's vocabulary and which steps are fixed.
 - Tasks: T-4254 (the vocabulary), then T-4255 (the baseline loop), then T-4256 (`task_done`) and T-4257 (the prompt) together, sharing no path, then T-4258 (the documents). The revisit found all five standing as the re-plan left them.
-- Forecast 1h, over the 50m `flai forecast` gives for size 25 (118 s per unit over 195 done feature stories in the large band). The hand-off and the step list each have a host and a container variant that must render byte for byte against S-0998's golden test once they come from fields, and the generated `flai-reference.md` follows `task_done.go`'s text. The delivery is `flai forecast`'s 15:11 on 2026-12-23, moved by the 10m added, so 15:21; flai's replan writes it again.
+- Forecast 1h10m, over the 50m `flai forecast` gives for size 25 (118 s per unit over 197 done feature stories in the large band). It was 1h for the host and container variants that must render byte for byte, and the generated `flai-reference.md`. The 10m added are the hand-off's verifier-off and formula variants. flai's replan keeps the delivery.
 - Cost of delay: no value yet. `flai cod S-1004` still finds no inputs on the story or on E-0040. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended. Once they are set, this story's value is its share of E-0040's by forecast.

@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:08:24Z
-updated: 2026-12-29T20:37:17Z
+updated: 2026-12-29T21:25:50Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go]
@@ -51,10 +51,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 55m
-  delivery: 2026-12-30T06:03:00Z
-  basis: "Its own forecast of 55m; 7th in the pull order with an in-progress limit of 4, behind S-1014, S-1070, S-1071, S-1078, S-1067, S-1073, S-0241, S-1068, S-0997 and S-0998."
+  delivery: 2026-12-30T06:44:00Z
+  basis: "Its own forecast of 55m; 7th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-1073, S-0241, S-1080, S-1068, S-0997 and S-0998."
   by: flai
-  at: 2026-12-29T20:37:17Z
+  at: 2026-12-29T21:25:50Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:03Z
@@ -86,6 +86,9 @@ A project tells its story's agent more without changing the baseline: text under
 
 ### Planning
 
+- Revisited on 2026-12-29 by planner-E-0040, against main since 2026-12-23. The touches, `after`, and tasks stand, and the forecast's 55m. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
+  - `start.go` changed only by a defined role's reasons (ADR-0407 §3), not by `cutStart`.
+  - T-4232, T-4233, and T-4234 name their failure cases, as the planner's convention asks since S-1065.
 - Touches, all files (second revisit by planner-S-0999, 2026-12-23):
   - `flai/internal/roles/story.go`, `story_test.go`: layout. Where S-0998 parses the story role; the per-situation cut and its validation go beside it.
   - `flai/internal/roles/start.go`, `start_test.go`: layout. `cutStart` cuts only `### Start prompt`, and `roles.go` and `definition.go` (`Prompt`) call it; T-4232 factors out a cut by heading that `cutStart` wraps, so those callers keep their call, and `start_test.go` tests the new cut.

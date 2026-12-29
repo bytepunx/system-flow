@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:07:13Z
-updated: 2026-12-29T20:37:17Z
+updated: 2026-12-29T21:25:50Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions]
@@ -50,10 +50,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 45m
-  delivery: 2026-12-30T03:21:00Z
-  basis: "Its own forecast of 45m; 5th in the pull order with an in-progress limit of 4, behind S-1014, S-1070, S-1071, S-1078, S-1067, S-1073, S-0241 and S-1068."
+  delivery: 2026-12-30T03:45:00Z
+  basis: "Its own forecast of 45m; 5th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-1073, S-0241, S-1080 and S-1068."
   by: flai
-  at: 2026-12-29T20:37:17Z
+  at: 2026-12-29T21:25:50Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:10Z
@@ -88,6 +88,10 @@ Before any code reads a story role file, one accepted ADR settles what the file 
 
 ### Planning
 
+- Revisited on 2026-12-29 by planner-E-0040, against main since 2026-12-23. The touches, the three tasks, and no `after` stand. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
+  - T-4224 now names what the ADR must settle beyond the epic's list: three more starts of a story's agent (ADR-0401 §3, ADR-0407 §3, and S-1061's send back on a reply), the review of the diff before review (ADR-0405), the evidence at the head (ADR-0404), and the operator's waivers (ADR-0379). Criterion 2 says every situation, so it covers the new ones.
+  - Choice 2 now asks whether the operator-only rule covers every file under `design/workflows/`, as I-0514 asks.
+  - The last ADR is ADR-0408, and S-1078's branch holds ADR-0409.
 - Touches, all files, unchanged on the second revisit (2026-12-23):
   - `design/adrs/README.md`: co-change. `flai adr new` and `flai adr accept` write the index again.
   - `design/workflows/roles/README.md` and its template copy: design (criterion 8).
@@ -97,5 +101,5 @@ Before any code reads a story role file, one accepted ADR settles what the file 
   - The roles folder now also holds `merger.md` (S-1018). It is a strategic role and changes nothing here; the README's new section sits beside its entry.
 - No `after`: the story reads no other story's output.
 - Tasks: T-4224 (the ADR, proposed), then T-4225 (the operator's answers and the acceptance), then T-4226 (the README). One task per layer: each reads the one before. Revisited twice by planner-S-0997: all three stand as written.
-- Forecast 45m, over the 21m `flai forecast` gives for size 12 (101 s per unit over only 6 stories in the medium band). The ADR settles as much as ADR-0207 or ADR-0301, whose story S-0736 was forecast 45m, and T-4225 waits on the operator in the middle; rewriting the ADR after the answers is agent time. The delivery is the 05:30 `flai forecast` plays out from the pull order today, moved by the 24m added, so 05:54; flai's replan writes it again.
+- Forecast 45m, over the 21m `flai forecast` gives for size 12 (101 s per unit over only 6 stories in the medium band). The ADR settles as much as ADR-0207 or ADR-0301, whose story S-0736 was forecast 45m, and T-4225 rewrites it after the operator's answers. flai's replan keeps the delivery.
 - Cost of delay: no value yet. `flai cod` still refuses: neither S-0997 nor E-0040 has inputs. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended; the plan's thread on S-0997 asks again.
