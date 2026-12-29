@@ -13,6 +13,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -78,12 +79,34 @@ func startNow(ctx context.Context, o Options, e Entry, want readyStory) (*AgentR
 		return nil, fmt.Errorf("the run for %s was not recorded in %s", it.ID, o.Dir.agents())
 	}
 	if run.Error != "" {
-		if acts := l.failedActs[it.ID]; len(acts) > 0 {
+		if acts := nextActs(repo.Flow(), it, want, l.failedActs[it.ID]); len(acts) > 0 {
 			return run, withActions(errors.New(run.Why), acts...)
 		}
 		return run, errors.New(run.Why)
 	}
 	return run, nil
+}
+
+// nextActs are acts, the actions the failed start of want's agent carried,
+// as the operator's next step for the story it (TH-1653): Start its agent,
+// which agent.start takes only for a story in a state the pull takes from,
+// becomes Restart the agent for a story in any other, and is left out of a
+// commit's, which the operator asks for again with the commit's own button.
+func nextActs(wf workflow.Workflow, it *workitem.Item, want readyStory, acts []actions.Action) []actions.Action {
+	start := actions.StartAgent(it.ID).Method
+	out := make([]actions.Action, 0, len(acts))
+	for _, a := range acts {
+		if a.Method == start {
+			switch {
+			case want.Commit != "":
+				continue
+			case !isPullable(wf, it.Status):
+				a = actions.RestartAgent(it.ID)
+			}
+		}
+		out = append(out, a)
+	}
+	return out
 }
 
 // heldStart refuses the operator's start of story's agent, agent its

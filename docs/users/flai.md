@@ -655,7 +655,7 @@ A start in `flai serve` made while the project's HTTP MCP server is not running 
 harness <name> reaches flai's MCP server over HTTP, and the project's is not running: flai host starts it for every project flai serve serves, and **Start the MCP server** starts it now; start the agent again once it runs
 ```
 
-On the dashboard the refusal carries **Start the MCP server** and, for a story's agent, **Start its agent** after it ([ADR-0402](../../design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md)).
+On the dashboard the refusal carries **Start the MCP server** and, for a story's agent, the step after it for where the story is: **Start its agent** for a story in ready, **Restart the agent** for one in progress, and nothing more for a commit, which you ask for again with its own button ([ADR-0402](../../design/adrs/0402-a-step-the-operator-is-told-to-take-is-an-action-the-dashboard-draws-as-a.md)).
 
 `flai serve agent stop` drops this hold too, and `flai serve agent restart` of such a run is refused. Outside `flai serve`'s run, and for a turn of your assistant, the start is refused at once with those words.
 

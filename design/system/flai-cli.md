@@ -1071,7 +1071,7 @@ A story's agent's start holds so, and so do the planner's, the orchestrator's, t
 | The agent host action is off | `Start`, `Restart`, `Commit` (`hostActionOff`) | `settings.action` for `agent`, **Turn on agent** |
 | The story is in progress | `Start` | `agent.restart`, **Restart the agent** |
 | The start waits for the MCP server or the image job | `Restart` | `agent.stop`, **Stop the agent** |
-| The project's HTTP MCP server is not running | `mcpWait` | `host.process` (`mcp`, `start`), **Start the MCP server**, then `agent.start`, **Start its agent** |
+| The project's HTTP MCP server is not running | `mcpWait` | `host.process` (`mcp`, `start`), **Start the MCP server**, then the step for where the story is (`nextActs`): `agent.start`, **Start its agent**, for a story in ready; `agent.restart`, **Restart the agent**, for one in another state, which `agent.start` refuses; nothing more for a commit, which its own button asks for again |
 | The harness cannot run flai guard and the story has roles | `startAllowed` | `settings.harness` with `guard: none`, **Run the roles unguarded on <harness>** |
 | The harness cannot ask before a protected write | `startAllowed` | `settings.harness` with `deny_protected: true`, **Deny the protected paths on <harness>**; `auto-approve` stays in a shell (ADR-0086) |
 | The provider's key, or its spend key, is unset | `providerKeys`, `spendOf` | None: the words name `key_env` or `spend_key_env` on the harness's page under Harnesses, as no button can know the variable (TH-1646); setting the key stays in a shell (ADR-0369) |

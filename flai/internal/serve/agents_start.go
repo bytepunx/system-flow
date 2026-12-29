@@ -136,7 +136,8 @@ func (w *mcpWait) Error() string {
 }
 
 // Actions are the operator's steps (B41): Start the MCP server, then, for a
-// story's agent, Start its agent.
+// story's agent, Start its agent, which the operator's restart and commit
+// put right for the story's state (nextActs).
 func (w *mcpWait) Actions() []actions.Action {
 	acts := []actions.Action{actions.StartMCP()}
 	if w.story != "" {
