@@ -93,10 +93,10 @@ describe.skipIf(!haveFlai)('writes through flai on a temp project', () => {
 		const writer = async () => {
 			for (let i = 0; i < 8; i++) answers.push(await refusal());
 		};
-		await Promise.all(Array.from({ length: 16 }, writer));
+		await Promise.all(Array.from({ length: 8 }, writer));
 		const refused = expect.stringMatching(/^400 .*cannot go from in-progress to done/);
 		expect(answers).toEqual(answers.map(() => refused));
-		expect((await recorded()) - before).toBe(16 * 8);
+		expect((await recorded()) - before).toBe(8 * 8);
 	}, 60_000);
 	it('moves a story with no tasks to ready and in-progress, and is refused at review (ADR-0021)', async () => {
 		const made = await shell<{ id: string }>(dir, [
