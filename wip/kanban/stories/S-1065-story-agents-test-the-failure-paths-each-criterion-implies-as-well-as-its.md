@@ -3,11 +3,11 @@ id: S-1065
 type: story
 nature: improvement
 title: Story agents test the failure paths each criterion implies as well as its success path, and the planner and reviews name them
-status: review
+status: in-progress
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:46Z
-updated: 2026-12-29T02:45:45Z
+updated: 2026-12-29T06:20:39Z
 transitions:
   - to: ready
     at: 2026-12-28T20:09:47Z
@@ -18,6 +18,12 @@ transitions:
   - to: review
     at: 2026-12-29T02:45:45Z
     by: agent-S-1065
+  - to: validate
+    at: 2026-12-29T06:20:26Z
+    by: flai
+  - to: in-progress
+    at: 2026-12-29T06:20:39Z
+    by: flai
 tags: [conventions, template]
 topics: [testing, acceptance, strategic-agents]
 touches: [design/conventions/code-quality.md, design/conventions/work-management.md, design/conventions/strategic-agents.md, design/workflows/roles, template/root/design/conventions/code-quality.md, template/root/design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, flai/internal/mcpserver/prime_test.go, template/CHANGELOG.md, design/system/strategic-agents.md, design/system/conventions.md, design/system/workflow.md]
@@ -182,3 +188,5 @@ Figures:
 
 - Forecast 41m, as `flai forecast` gives it at size 20 (5 criteria, 15 touches). It stands unadjusted, in place of the first plan's 45m: that figure was raised from a forecast at 7 touches, and this one counts all 15. Three touches were dropped and three added, so the size is the same. The work is prose in copies that change together, and one test.
 - Cost of delay: 37.50 USD a week, as `flai cod` works it out from the 15m of time lost per cycle set on TH-1668, at `planning.hour_rate` 150. It stands unadjusted. With an input of its own, the story takes no share of the value of E-0045, whose input still waits on TH-1627.
+- 2026-12-29T06:20:26Z: moved to validate: approved by orchestrator at 2026-12-29T03:06:40Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+- 2026-12-29T06:20:39Z: moved to in-progress: state job S-1065-20261229T062032Z on entering validate: suite integration failed: flai verify S-1065 --all --suite integration exited 1: verify: S-1065 stopped at check (failed); its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1065.state.log
