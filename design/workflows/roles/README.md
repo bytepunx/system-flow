@@ -52,7 +52,7 @@ The body says what the role is. The start prompt says what one run is for: the i
 | `.Body` | The definition's prompt: the body without the marker and without the `### Start prompt` section |
 | `.Item` | The epic or story the run is on; empty for none |
 | `.Kind` | The item's kind, `epic` or `story`; empty for none |
-| `.AskedOn` | The thread the operator wrote on since the item was planned, when the orchestrator asked for it again; empty otherwise |
+| `.AskedOn` | The thread with a reply since the item was last planned, when the planner is started to plan it again for that reply, whoever wrote it and whoever asked for the run; empty otherwise |
 | `.Reasons` | Why the run was started, each with `.Line`, its line, and `.Prime`, the form `flai prime --reason` takes; empty for none |
 | `.Primed` | Whether every reason has a form, so that the run primes with them |
 | `.PrimeForms` | Each reason's form once, in the order first given |

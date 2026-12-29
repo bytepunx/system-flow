@@ -259,8 +259,9 @@ func TestAPlannerRunTheOrchestratorAskedForAgainNamesTheThread(t *testing.T) {
 	}
 	given := lab.given(story)
 	for _, want := range []string{
-		"because the orchestrator asked for " + story + " to be planned again: it was planned before, and the operator wrote on TH-0579 since its last plan",
-		"Read TH-0579 with the flai MCP tool thread_get (flai thread show TH-0579 on the host)",
+		"to plan " + story + " again: it was planned before, and TH-0579 has had a reply since " + story + " was last planned",
+		"Read TH-0579 with the flai MCP tool thread_get (flai thread show TH-0579 on the host) and plan what the replies since then ask for",
+		"If they ask for no change to the plan, say so in your one-line summary and end.",
 	} {
 		if !strings.Contains(given, want) {
 			t.Errorf("the planner was not told %q:\n%s", want, given)
@@ -303,7 +304,7 @@ func TestOnlyTheOrchestratorsTriggerNamesAThread(t *testing.T) {
 		if !started {
 			t.Fatalf("%s: not started: %+v", trigger, lab.planRun(id))
 		}
-		if given := lab.given(id); strings.Contains(given, "to be planned again") != (thread != "") {
+		if given := lab.given(id); strings.Contains(given, "has had a reply since") != (thread != "") {
 			t.Errorf("%s: told to plan again = %v:\n%s", trigger, thread == "", given)
 		}
 	}

@@ -2005,12 +2005,14 @@ func TestThePlannersPromptPlansItsItem(t *testing.T) {
 	}
 }
 
-// S-0524, ADR-0222: the planner the orchestrator asked for again, for what
-// the operator wrote on a thread since the item was planned before, is told
-// so in its first paragraph, in place of the operator's asking, and to read
-// the thread with thread_get and plan what the operator asked for there; the
-// rest of its prompt is the operator's run's. The operator's run is told as
-// before that the operator asked.
+// S-0524, ADR-0222, S-1063: the planner started again for a reply on a
+// thread since the item was planned before, whether the orchestrator asked
+// for it or flai serve started it on the reply, is told so in its first
+// paragraph, in place of the operator's asking, naming neither who replied
+// nor who asked; it reads the thread with thread_get, plans what the replies
+// ask for, and when they ask for no change says so and ends. The rest of its
+// prompt is the operator's run's, and the operator's run is told as before
+// that the operator asked.
 func TestThePlannerAskedForAgainIsToldTheThread(t *testing.T) {
 	for _, id := range []string{"E-0024", "S-0419"} {
 		asked := mustPrompt(t, planReq(id, nil))
@@ -2021,18 +2023,22 @@ func TestThePlannerAskedForAgainIsToldTheThread(t *testing.T) {
 		if want := first + "because the operator asked for " + id + " to be planned, in the project at /p/flow.\n\n"; !strings.HasPrefix(asked, want) {
 			t.Errorf("%s: the operator's run does not begin %q:\n%s", id, want, asked)
 		}
-		for _, never := range []string{"TH-0579", "thread_get", "planned again", "the orchestrator"} {
+		for _, never := range []string{"TH-0579", "thread_get", "planned again", "has had a reply", "the orchestrator"} {
 			if strings.Contains(asked, never) {
 				t.Errorf("%s: the operator's run says %q:\n%s", id, never, asked)
 			}
 		}
-		want := first + "in the project at /p/flow, because the orchestrator asked for " + id + " to be planned again: it was planned before, and the operator wrote on TH-0579 since its last plan. " +
-			"Read TH-0579 with the flai MCP tool thread_get (flai thread show TH-0579 on the host) and plan what the operator asked for there, drafting the additions and revisiting the rest as design/conventions/strategic-agents.md says.\n\n"
+		want := first + "in the project at /p/flow, to plan " + id + " again: it was planned before, and TH-0579 has had a reply since " + id + " was last planned. " +
+			"Read TH-0579 with the flai MCP tool thread_get (flai thread show TH-0579 on the host) and plan what the replies since then ask for, drafting the additions and revisiting the rest as design/conventions/strategic-agents.md says. " +
+			"If they ask for no change to the plan, say so in your one-line summary and end.\n\n"
 		if !strings.HasPrefix(again, want) {
 			t.Errorf("%s: the run asked for again does not begin %q:\n%s", id, want, again)
 		}
-		if strings.Contains(again, "because the operator asked") {
-			t.Errorf("%s: the run asked for again says the operator asked:\n%s", id, again)
+		paragraph, _, _ := strings.Cut(again, "\n\n")
+		for _, never := range []string{"because the operator asked", "the orchestrator asked", "the operator wrote"} {
+			if strings.Contains(paragraph, never) {
+				t.Errorf("%s: the run asked for again says %q:\n%s", id, never, paragraph)
+			}
 		}
 		_, restAsked, _ := strings.Cut(asked, "\n\n")
 		_, restAgain, _ := strings.Cut(again, "\n\n")

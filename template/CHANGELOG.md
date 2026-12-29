@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-1063 `design/workflows/roles/planner.md`'s `start`, and the roles README's `.AskedOn`: a planner started to plan an item again for a reply on a thread is told the item was planned before and the thread has had a reply since, whoever wrote it and whoever asked for the run, in place of saying the orchestrator asked and the operator wrote; it reads the thread, plans what the replies ask for, and, when they ask for no change to the plan, says so in its one-line summary and ends.
+
 ## 1.1.97 - 2026-12-29
 
 - S-1069 The story's agent has its verifier check every criterion at the branch head before each move to review, and never ticks a criterion met only in part (patch).

@@ -35,7 +35,7 @@ type StartFields struct {
 	Item string
 	// Kind is the item's kind, epic or story, empty for none.
 	Kind string
-	// AskedOn is the thread the operator wrote on since the item was planned, when the orchestrator asked for it again; empty otherwise.
+	// AskedOn is the thread with a reply since the item was last planned, when the planner is started to plan it again for that reply, whoever wrote it and whoever asked for the run; empty otherwise.
 	AskedOn string
 	// Reasons are why the run was started, in the order given.
 	Reasons []StartReason
