@@ -1,6 +1,6 @@
 ---
 title: Delegation
-updated: 2026-11-18
+updated: 2026-12-29
 audience: agent
 order: 130
 status: active
@@ -22,9 +22,9 @@ When and how the agent working a story hands work to a sub-agent and what it may
 - Hand sub-agents work that you only need the conclusion from:
   - search across many files
   - long logs
-  - reviews of a large diff
+  - the review of a story's diff against its acceptance criteria before each move to review
 - Use the explorer to find and read code, designs, and logs
-- Use the verifier to check a diff against the story's acceptance criteria and these conventions. Run the whole suite, the whole lint, and `flai check` yourself, through `flai verify`, as below ([ADR-0110](../adrs/0110-a-story-s-agent-runs-the-close-out-which-runs-flai-verify-itself-before-review.md)).
+- Use the verifier to check a diff against the story's acceptance criteria and these conventions, before every move to review. Run the whole suite, the whole lint, and `flai check` yourself, through `flai verify`, as below ([ADR-0110](../adrs/0110-a-story-s-agent-runs-the-close-out-which-runs-flai-verify-itself-before-review.md)).
 - Never hand the explorer or the verifier an edit, and never hand any sub-agent a commit, a transition, or a question for the designer.
 - While working:
   - run only the tests for what you changed, yourself, with `flai test` on the paths you changed, or the MCP tool `test` with those paths: it runs the test and lint tiers the manifest's `tests` declare that those paths select, cheapest first, and answers pass or the first findings
@@ -41,9 +41,12 @@ When and how the agent working a story hands work to a sub-agent and what it may
   - where no flai serve runs, the request says so after ten seconds: run the close-out yourself, once, in the worktree, as one command with the longest timeout the harness allows (Claude Code's Bash tool: 600000 ms), its exit status echoed after it on the same line: `scripts/close-out.sh S-nnnn -m "<message>"; echo "exit $?"`; never pipe its output, which loses the exit status, and never redirect it into a file; read its last line, which names the outcome and the step it stopped at
   - when it stops, fix what it names, commit, and ask for it again; do not finish the steps by hand, and never hand the run to a sub-agent
   - its passing run is the story's run before review; do not repeat it. `flai verify S-nnnn --last` prints it again
-  - check the diff against the story's acceptance criteria and these conventions, saying which criteria, by number, the diff meets and which it does not
-  - hand that review to one fresh verifier when it pays, as when the diff is too large to read in your own context; tell it the run passed, and at which commit, and to read the result with `flai verify S-nnnn --last` rather than run the suite
-  - if the review finds an issue, fix it, commit, and ask for the close-out again.
+  - once the close-out has passed, at the head it passed at, hand one fresh verifier the diff `main...story/S-nnnn` and each acceptance criterion, every time, whatever the diff's size ([ADR-0405](../adrs/0405-before-every-move-to-review-a-story-s-agent-has-its-verifier-review-the-diff-at.md)); it names for each criterion the files that meet it or what is missing, as the orchestrator's verifier does, and checks the diff against these conventions
+  - tell it the run passed, and at which commit, and to read the result with `flai verify S-nnnn --last` rather than run the suite
+  - untick each criterion the review finds unmet, with `flai criteria untick S-nnnn <n>` or the MCP tool `criteria_tick` and its `untick`; then fix it, commit, ask for the close-out again, and have the review run again at the new head, or ask the operator to waive it, as `work-management.md` says
+  - if the review finds a convention broken, fix it, commit, ask for the close-out again, and have the review run again at the new head
+  - where the harness has no sub-agents, or the project has turned its verifier off (`agent.roles.verify.enabled` false), check each criterion against the diff yourself, in the same way
+  - a formula's instance needs no review: its steps are flai commands, scripts, or roles, and it has no diff to review.
 - Fix what a verifier finds yourself; never delegate a fix to a sub-agent.
 - Sub-agents:
   - start with nothing but your prompt, unless a fork, which holds your conversation
@@ -73,7 +76,7 @@ When and how the agent working a story hands work to a sub-agent and what it may
 - Do not edit files.
 - Do not move, create, or edit work items, write to threads or send messages, read the inbox, or wait for events or work; your tools leave them out; never work around that through the shell.
 - Answer the question you were given. Do not do the story's work.
-- As a verifier, review the diff against the story's acceptance criteria and the conventions, naming the criteria it meets by number. Do not run the tests, the lint, or `flai check` to learn whether they pass: read the story's last result with `flai verify S-nnnn --last`, and say so when it did not pass or its commit is not the branch's head.
+- As a verifier, review the diff against the story's acceptance criteria and the conventions, naming the criteria it meets by number. For each criterion, name the files that meet it or what is missing. Report a criterion met only in part as not met, naming the part; an issue filed for part of a criterion does not meet that part. Do not run the tests, the lint, or `flai check` to learn whether they pass: read the story's last result with `flai verify S-nnnn --last`, and say so when it did not pass or its commit is not the branch's head.
 - Never ask flai serve for the story's close-out job, with the MCP tool `verify` or `flai verify S-nnnn --job`: `flai guard` refuses both to every sub-agent, since the job commits in the story's worktree. The story's agent asks for it and waits for its `verified` event.
 - Run the close-out, or `flai verify`, only when your prompt asks. Then run it once, as one command with the longest timeout the harness allows (Claude Code's Bash tool: 600000 ms), its exit status echoed after it on the same line: `flai verify S-nnnn; echo "exit $?"`. Never pipe its output, which loses the exit status, and never redirect it into a file. Read its last line, which names the outcome and the step it stopped at.
 - When you need the designer to decide something, stop and put the question in your final message, with your recommended answer first.
