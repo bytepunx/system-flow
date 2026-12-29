@@ -1966,6 +1966,95 @@ func TestAThreadOpenMarksTheThreadForTheOperatorAlone(t *testing.T) {
 	}
 }
 
+// S-1075, ADR-0408: thread_open's ask_waiver names the criteria the thread
+// asks to waive, refused when one is not there to waive; thread_get says what
+// became of each; and thread_resolve by the opener needs a reason while one is
+// neither ticked nor waived.
+func TestAThreadOpenNamesTheCriteriaItAsksToWaive(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	write := func(old, with string) {
+		t.Helper()
+		data, err := os.ReadFile(f.story.Path)
+		if err != nil || !strings.Contains(string(data), old) {
+			t.Fatalf("the fixture's story lacks %q: %v", old, err)
+		}
+		if err := os.WriteFile(f.story.Path, []byte(strings.Replace(string(data), old, with, 1)), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("- [x] works\n", "- [x] works\n- [ ] seen by hand\n")
+	open := func(ns ...int) (map[string]any, string) {
+		return f.call(t, "thread_open", map[string]any{"on": f.story.ID, "title": "Waive it?", "text": "Only the host shows it.", "ask_waiver": ns})
+	}
+	for n, want := range map[int]string{1: "is ticked", 3: "no acceptance criterion 3"} {
+		if _, failed := open(n); !strings.Contains(failed, want) {
+			t.Errorf("ask_waiver %d: %q, want it refused with %q", n, failed, want)
+		}
+	}
+	if all, err := threads.List(f.repo); err != nil || len(all) != 0 {
+		t.Fatalf("a refused ask opened a thread: %d, %v", len(all), err)
+	}
+
+	type waiverAsk struct {
+		Ask *struct {
+			Story    string `json:"story"`
+			Criteria []struct {
+				N      int              `json:"n"`
+				Text   string           `json:"text"`
+				Ticked bool             `json:"ticked"`
+				Waived *workitem.Waiver `json:"waived"`
+			} `json:"criteria"`
+			Unsettled []int `json:"unsettled"`
+		} `json:"waiver_ask"`
+	}
+	read := func(out map[string]any) (v waiverAsk) {
+		t.Helper()
+		data, _ := json.Marshal(out)
+		if err := json.Unmarshal(data, &v); err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	out, failed := open(2)
+	if failed != "" {
+		t.Fatal(failed)
+	}
+	id := out["id"].(string)
+	if ask := read(out).Ask; ask == nil || ask.Story != f.story.ID || len(ask.Criteria) != 1 || ask.Criteria[0].N != 2 || ask.Criteria[0].Text != "seen by hand" || ask.Criteria[0].Waived != nil || !slices.Equal(ask.Unsettled, []int{2}) {
+		t.Errorf("thread_open's waiver_ask: %+v", ask)
+	}
+	if th, err := threads.Get(f.repo, id); err != nil || !th.OpenedForOperatorAlone() {
+		t.Errorf("the thread is not the operator's alone: %v", err)
+	}
+	if _, failed := f.call(t, "thread_resolve", map[string]any{"id": id}); !strings.Contains(failed, "criterion 2 is neither ticked nor waived") {
+		t.Errorf("thread_resolve without a reason: %q", failed)
+	}
+
+	write("\ntags:", "\nwaivers:\n  - criterion: seen by hand\n    reason: only the host shows it\n    by: alex\n    at: 2026-12-28T20:00:00Z\ntags:")
+	out, failed = f.call(t, "thread_get", map[string]any{"id": id})
+	if ask := read(out).Ask; failed != "" || ask == nil || len(ask.Unsettled) != 0 || ask.Criteria[0].Waived == nil || ask.Criteria[0].Waived.Reason != "only the host shows it" {
+		t.Errorf("thread_get once it is waived: %q %+v", failed, ask)
+	}
+	if _, failed := f.call(t, "thread_resolve", map[string]any{"id": id}); failed != "" {
+		t.Errorf("thread_resolve once it is waived: %q", failed)
+	}
+
+	write("\n- [ ] seen by hand\n", "\n- [ ] seen by hand\n- [ ] heard too\n")
+	out, failed = open(3)
+	if failed != "" {
+		t.Fatal(failed)
+	}
+	if _, failed := f.call(t, "thread_resolve", map[string]any{"id": out["id"], "reason": "I verified it after all."}); failed != "" {
+		t.Errorf("thread_resolve with a reason: %q", failed)
+	}
+
+	out, failed = f.call(t, "thread_open", map[string]any{"on": f.story.ID, "title": "Which way?", "text": "?"})
+	if _, has := out["waiver_ask"]; failed != "" || has {
+		t.Errorf("a thread that asks no waiver: %q %v", failed, out)
+	}
+}
+
 // S-0220: the orchestrator's thread_reply is logged in its activity
 // document, saying whether it recommended or answered and what it cited,
 // with the thread's story as its item.

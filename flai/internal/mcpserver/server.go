@@ -442,6 +442,8 @@ type ThreadDetail struct {
 	ThreadSummary
 	Participants []string        `json:"participants"`
 	EntryList    []threads.Entry `json:"entry_list"`
+	// WaiverAsk is what the thread asks the operator to waive (ADR-0408).
+	WaiverAsk *threads.WaiverAsk `json:"waiver_ask,omitempty" jsonschema:"the acceptance criteria the thread asks the operator to waive, as its story has them now: each one's number (0 when reworded or removed since), words, whether it is ticked, and its waiver under waived; unsettled numbers those neither ticked nor waived, and needs_reason is whether resolving the thread needs a reason for them; absent on a thread that asks for no waiver"`
 }
 
 // summary is th as r sees it, as inbox.Summarize says; r is s.reader(),
@@ -457,7 +459,7 @@ func (s *server) reader() inbox.Reader {
 }
 
 func (s *server) detail(th *threads.Thread) ThreadDetail {
-	return ThreadDetail{ThreadSummary: s.summary(s.reader(), th), Participants: th.Participants, EntryList: th.Entries()}
+	return ThreadDetail{ThreadSummary: s.summary(s.reader(), th), Participants: th.Participants, EntryList: th.Entries(), WaiverAsk: th.WaiverAsk(s.repo)}
 }
 
 // InboxIn filters the inbox.
@@ -553,10 +555,11 @@ type ThreadOpenIn struct {
 	Title        string `json:"title"`
 	Text         string `json:"text" jsonschema:"the first entry"`
 	OperatorOnly bool   `json:"operator_only,omitempty" jsonschema:"marks the thread for the operator alone (ADR-0345): its answer is an act only the operator can carry out, such as an operator's setting in system-flow.yaml, a settings page, or anything outside the repository, so flai serve never confirms a recommendation on it after orchestration.permissions.confirm_after; written as the paragraph For the operator alone: at the end of the first entry; leave it off for a question that asks for a decision an agent then carries out"`
+	AskWaiver    []int  `json:"ask_waiver,omitempty" jsonschema:"the numbers of the acceptance criteria, of the story on names, that the thread asks the operator to waive, as item_get's boxes count them from 1 (ADR-0408); marks the thread for the operator alone, so operator_only need not be given too; refused, opening nothing, when on is not a story or a number names no criterion, a ticked one, or one already waived"`
 }
 
 func (s *server) threadOpen(_ context.Context, _ *mcp.CallToolRequest, in ThreadOpenIn) (*mcp.CallToolResult, ThreadDetail, error) {
-	th, err := threads.New(s.repo, threads.NewOptions{Title: in.Title, On: in.On, Heading: in.Heading, Author: s.agent, Text: in.Text, Now: s.now(), OperatorOnly: in.OperatorOnly})
+	th, err := threads.New(s.repo, threads.NewOptions{Title: in.Title, On: in.On, Heading: in.Heading, Author: s.agent, Text: in.Text, Now: s.now(), OperatorOnly: in.OperatorOnly, AskWaiver: in.AskWaiver})
 	if err != nil {
 		return nil, ThreadDetail{}, err
 	}
@@ -647,7 +650,7 @@ func (s *server) logReply(ctx context.Context, th *threads.Thread, recommendatio
 type ThreadResolveIn struct {
 	Project string `json:"project,omitempty" jsonschema:"the project, by key or folder: needed only when the server serves more than one"`
 	ID      string `json:"id"`
-	Reason  string `json:"reason,omitempty" jsonschema:"what settled it"`
+	Reason  string `json:"reason,omitempty" jsonschema:"what settled it; needed on a thread that asks for a waiver while a criterion it names is neither ticked nor waived and nobody has answered since its opener last wrote"`
 }
 
 func (s *server) threadResolve(_ context.Context, _ *mcp.CallToolRequest, in ThreadResolveIn) (*mcp.CallToolResult, ThreadDetail, error) {
