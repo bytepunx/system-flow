@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -964,9 +965,9 @@ func TestALaneLandingHandsItsConflictToTheMergerAndReturnsTheStoryToReview(t *te
 	root, wt, _, mainBefore := laneConflictLanding(t)
 	a := &app{configPath: configOf(t), cwd: root, clock: func() time.Time { return landedAt },
 		mergerCan: func(string) (bool, string) { return true, "" },
-		agentCan: func(string, string) (bool, string) {
+		agentCan: func(string, string) error {
 			t.Error("the story's agent was asked about while the merger can run")
-			return false, ""
+			return nil
 		}}
 	out, errOut, code := runWithApp(t, a, "accept", "S-0001", "--by", "alex", "--lane", laneJob, "--json")
 	if code != exitDocRefused {
@@ -1004,7 +1005,7 @@ func TestALaneLandingLeavesItsConflictToTheAgentAndReturnsTheStoryToReview(t *te
 	asked := ""
 	a := &app{configPath: configOf(t), cwd: root, clock: func() time.Time { return landedAt },
 		mergerCan: func(string) (bool, string) { return false, "the rebase-merge host action is off" },
-		agentCan:  func(_, story string) (bool, string) { asked = story; return true, "" }}
+		agentCan:  func(_, story string) error { asked = story; return nil }}
 	_, errOut, code := runWithApp(t, a, "accept", "S-0001", "--by", "alex", "--lane", laneJob)
 	if code == 0 || !strings.Contains(errOut, "S-0001 was returned to review with its approval kept") {
 		t.Fatalf("the return: %d %s", code, errOut)
@@ -1041,8 +1042,8 @@ func TestALaneLandingSendsBackAConflictNeitherCanTake(t *testing.T) {
 	root, wt, head, mainBefore := laneConflictLanding(t)
 	a := &app{configPath: configOf(t), cwd: root, clock: func() time.Time { return landedAt },
 		mergerCan: func(string) (bool, string) { return false, "the rebase-merge host action is off" },
-		agentCan: func(string, string) (bool, string) {
-			return false, "the agent host action is off for this project: flai serve enable agent"
+		agentCan: func(string, string) error {
+			return errors.New("the agent host action is off for this project")
 		}}
 	_, errOut, code := runWithApp(t, a, "accept", "S-0001", "--by", "alex", "--lane", laneJob)
 	if code == 0 || !strings.Contains(errOut, "S-0001 was sent back to in-progress") || !strings.Contains(errOut, "flai aborted the rebase") {

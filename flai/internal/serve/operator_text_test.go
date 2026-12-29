@@ -37,7 +37,10 @@ import (
 //     sendback.Thread; every literal of a function that calls one of them;
 //     every literal of a function of the package called inside such a call's
 //     arguments; and every literal of a function whose name ends in Text, the
-//     name the packages give a thread's words.
+//     name the packages give a thread's words;
+//   - the reason a run cannot start: every literal of a function whose name
+//     ends in CanRun, such as StoryAgentCanRun and MergerCanRun, whose answer
+//     a send-back's thread shows (S-1073).
 //
 // A flai command's other errors, printed output (fmt.Print*, or Fprint* to
 // a stream such as a.out or os.Stderr), help text (cobra's Use, Short, Long,
@@ -214,11 +217,13 @@ func TestOperatorTextNamesNoCommandWithoutActionOrShellRow(t *testing.T) {
 // TestOperatorTextGuardFailsOnAFixture shows the guard failing on a command
 // written for the operator with no action and no row, and passing its twins
 // that attach an action, name a shell-list step, write for the agent, or
-// name flai serve in prose.
+// name flai serve in prose; and the same of the reason a function whose name
+// ends in CanRun gives (S-1073).
 func TestOperatorTextGuardFailsOnAFixture(t *testing.T) {
 	const src = `package hostapi
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/bytepunx/system-flow/flai/internal/actions"
@@ -246,6 +251,14 @@ func proseOnly() *channel.Error {
 }
 
 func refusalWith(e *channel.Error, acts ...actions.Action) *channel.Error { return e }
+
+func builderCanRun(id string) (bool, string) {
+	return false, "the operator stopped its agent: flai serve agent restart " + id
+}
+
+func builderWithActionCanRun(id string) error {
+	return actions.WithActions(errors.New("the operator stopped its agent: flai serve agent restart "+id), actions.RestartAgent(id))
+}
 `
 	const dir = "flai/internal/hostapi"
 	leftOut := map[string]string{dir + ".agentSteps": "the fixture's text for a story's agent"}
@@ -255,18 +268,19 @@ func refusalWith(e *channel.Error, acts ...actions.Action) *channel.Error { retu
 		t.Fatalf("parse the fixture: %v", err)
 	}
 	r := g.check(dir, []*ast.File{f})
-	if len(r.findings) != 1 {
-		t.Fatalf("the fixture gave %d findings, want 1, noWorktree's:\n%s", len(r.findings), strings.Join(r.findings, "\n"))
+	if len(r.findings) != 2 {
+		t.Fatalf("the fixture gave %d findings, want 2, noWorktree's and builderCanRun's:\n%s", len(r.findings), strings.Join(r.findings, "\n"))
 	}
-	got := r.findings[0]
-	for _, want := range []string{
-		"flai/internal/hostapi/writes_fixture.go:11: ",
-		`"flai stream open"`,
-		"through flai/internal/actions",
-		`under "What you still do in a shell" in docs/operators/index.md`,
-	} {
-		if !strings.Contains(got, want) {
-			t.Errorf("the finding %q does not say %q", got, want)
+	for i, at := range []struct{ line, command string }{{"12", "flai stream open"}, {"34", "flai serve agent restart"}} {
+		for _, want := range []string{
+			"flai/internal/hostapi/writes_fixture.go:" + at.line + ": ",
+			strconv.Quote(at.command),
+			"through flai/internal/actions",
+			`under "What you still do in a shell" in docs/operators/index.md`,
+		} {
+			if !strings.Contains(r.findings[i], want) {
+				t.Errorf("the finding %q does not say %q", r.findings[i], want)
+			}
 		}
 	}
 	if !r.suppressed[dir+".agentSteps"] {
@@ -574,6 +588,7 @@ type opFunc struct {
 	vehicleSlice bool // the actions parameter is a slice, not variadic
 	threadByName bool // its name ends in Text
 	threadByCall bool // called inside a thread writer's arguments
+	saysWhyNot   bool // its name ends in CanRun: why a run cannot start
 }
 
 // opPackage is one package as the guard reads it.
@@ -690,6 +705,7 @@ func opFuncKey(d *ast.FuncDecl) string {
 func (p *opPackage) describe(fi opFile, d *ast.FuncDecl) *opFunc {
 	fn := &opFunc{key: p.dir + "." + opFuncKey(d), vehicle: -1}
 	fn.threadByName = strings.HasSuffix(d.Name.Name, "Text")
+	fn.saysWhyNot = strings.HasSuffix(d.Name.Name, "CanRun")
 	fn.refuses = opRefusalName.MatchString(d.Name.Name)
 	if d.Type.Results != nil {
 		for _, r := range d.Type.Results.List {
@@ -777,7 +793,7 @@ type opContext struct {
 func (g opGuard) checkFunc(p *opPackage, f *ast.File, d *ast.FuncDecl, res *opResult, seen map[string]bool) {
 	fi := p.info[f]
 	fn := p.byDecl[d]
-	whole := fn.writesThread || fn.threadByName || fn.threadByCall
+	whole := fn.writesThread || fn.threadByName || fn.threadByCall || fn.saysWhyNot
 	var stack []ast.Node
 	ast.Inspect(d, func(n ast.Node) bool {
 		if n == nil {

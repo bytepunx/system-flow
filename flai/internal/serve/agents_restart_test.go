@@ -192,33 +192,49 @@ func TestARepeatedSendBacksThreadStaysOpenOnceTheStoryIsBackInReview(t *testing.
 // ADR-0401 §3, §5: the story's agent can be started only while a flai serve
 // that serves the project runs, the agent host action is on, the manifest
 // does not turn the story's agent off, and the operator has not stopped its
-// last run; each refusal names what turns it on.
+// last run. Each refusal names what turns it on: Turn on agent and Restart
+// the agent as the actions it carries, with no command to type, and the
+// steps that stay in a shell, or in the manifest, with none (I-0564).
 func TestAgentFallbackStoryAgentCanRunNamesWhatStopsIt(t *testing.T) {
 	t.Parallel()
 	lab := newAgentLab(t)
 	id := lab.backlog("Its agent may settle a rebase", nil)
 	o := lab.l.dir
 	opts := Options{Dir: o, Now: time.Now, Agent: func(string) AgentConfig { return lab.cfg }}
-	if ok, why := StoryAgentCanRun(opts, lab.root, id); ok || !strings.Contains(why, "flai serve is not running on this host") {
-		t.Errorf("with no flai serve: %v, %q", ok, why)
+	noStep := func(what, says string) {
+		t.Helper()
+		err := StoryAgentCanRun(opts, lab.root, id)
+		if err == nil || !strings.Contains(err.Error(), says) {
+			t.Errorf("%s: %v, want it to say %q", what, err, says)
+		}
+		if acts := carriedActions(err); len(acts) != 0 {
+			t.Errorf("%s carries %+v, want no action", what, acts)
+		}
 	}
-	st := Status{PID: os.Getpid(), Updated: time.Now().UTC().Format(time.RFC3339), Connections: map[string]channel.State{lab.root: {}}}
-	if err := o.write(o.status(), st); err != nil {
-		t.Fatal(err)
+	serving := func(root string) {
+		t.Helper()
+		st := Status{PID: os.Getpid(), Updated: time.Now().UTC().Format(time.RFC3339), Connections: map[string]channel.State{root: {}}}
+		if err := o.write(o.status(), st); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if ok, why := StoryAgentCanRun(opts, lab.root, id); !ok || why != "" {
-		t.Errorf("with flai serve serving the project and the agent on: %v, %q", ok, why)
+	noStep("with no flai serve", "flai serve is not running on this host")
+	serving(t.TempDir())
+	noStep("with a flai serve that does not serve the project", "does not serve the project at "+lab.root)
+	serving(lab.root)
+	if err := StoryAgentCanRun(opts, lab.root, id); err != nil {
+		t.Errorf("with flai serve serving the project and the agent on: %v", err)
 	}
 	lab.cfg.Enabled = false
-	if ok, why := StoryAgentCanRun(opts, lab.root, id); ok || why != "the agent host action is off for this project: flai serve enable agent" {
-		t.Errorf("with the agent host action off: %v, %q", ok, why)
-	}
+	refusedAgentOffWant(t, "with the agent host action off, it", StoryAgentCanRun(opts, lab.root, id))
 	lab.cfg.Enabled = true
 	o.updateAgent(lab.root, func(s *AgentState) {
 		s.put(&AgentRun{Story: id, Agent: "builder-" + id, Started: time.Now().UTC().Format(time.RFC3339), Ended: time.Now().UTC().Format(time.RFC3339), Stopped: "alex"})
 	})
-	if ok, why := StoryAgentCanRun(opts, lab.root, id); ok || !strings.Contains(why, "the operator stopped "+id+"'s agent") {
-		t.Errorf("with its run stopped by the operator: %v, %q", ok, why)
+	err := StoryAgentCanRun(opts, lab.root, id)
+	refusedAgentStepWant(t, "with its run stopped by the operator, it", err, "agent.restart", id, "flai serve agent")
+	if !strings.Contains(err.Error(), "the operator stopped "+id+"'s agent") {
+		t.Errorf("with its run stopped by the operator: %v", err)
 	}
 	o.updateAgent(lab.root, func(s *AgentState) { delete(s.Stories, id) })
 	data, err := os.ReadFile(filepath.Join(lab.root, "system-flow.yaml"))
@@ -228,9 +244,7 @@ func TestAgentFallbackStoryAgentCanRunNamesWhatStopsIt(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(lab.root, "system-flow.yaml"), append(data, []byte("agent:\n  enabled: false\n")...), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if ok, why := StoryAgentCanRun(opts, lab.root, id); ok || !strings.Contains(why, "agent.enabled is false") {
-		t.Errorf("with the manifest's agent off: %v, %q", ok, why)
-	}
+	noStep("with the manifest's agent off", "agent.enabled is false")
 }
 
 // ADR-0401 §3: a story in review whose rebase's stop flai serve left for its

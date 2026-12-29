@@ -1599,11 +1599,11 @@ func TestARebaseAndResolveOfAStoryInReviewIsContinuedOnceItsMergeIsApproved(t *t
 // why, and the story's agent able to be started.
 func (lab *verifyLab) agentFallbackOn() {
 	lab.mergerOff("the rebase-merge host action is off for this project: flai serve enable rebase-merge")
-	lab.pass.agentCan = func(story string) (bool, string) {
+	lab.pass.agentCan = func(story string) error {
 		if story != lab.story {
 			lab.t.Errorf("asked whether %s's agent can run, want %s's", story, lab.story)
 		}
-		return true, ""
+		return nil
 	}
 }
 
@@ -1695,9 +1695,7 @@ func TestAgentFallbackSendsTheStoryBackWhileItsAgentCannotBeStarted(t *testing.T
 	git.conflicts = []string{"flai/cmd/a.go"}
 	fake.answer = stoppedSync(lab)
 	lab.mergerOff("the rebase-merge host action is off for this project: flai serve enable rebase-merge")
-	lab.pass.agentCan = func(string) (bool, string) {
-		return false, "the agent host action is off for this project: flai serve enable agent"
-	}
+	lab.pass.agentCan = func(string) error { return hostActionOff("the agent host action", hostapi.ActionAgent) }
 	lab.start()
 	lab.askResolve()
 	job := lab.endedJob()

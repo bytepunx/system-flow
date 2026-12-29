@@ -354,8 +354,8 @@ func (r *branchRebase) dropAgentStop(err error) {
 // did, and, when it cannot be started, says why in out (ADR-0401 §3, §5).
 func (r *branchRebase) handToAgent(out io.Writer) bool {
 	p := r.p
-	if ok, why := p.agentCanRun(r.story); !ok {
-		fmt.Fprintf(out, "%s: %s's agent cannot be started for the conflicts either: %s\n", r.source, r.story, why)
+	if err := p.agentCanRun(r.story); err != nil {
+		fmt.Fprintf(out, "%s: %s's agent cannot be started for the conflicts either: %v\n", r.source, r.story, err)
 		return false
 	}
 	r.toAgent = true
@@ -374,27 +374,29 @@ func (r *branchRebase) agentHasStop() bool {
 	return openRebaseStoppedOn(repo, r.story) != nil
 }
 
-// agentCanRun says whether flai serve can start the story's agent for the
-// pass's project, and why not (ADR-0401 §3, §5).
-func (p *verifyPass) agentCanRun(story string) (bool, string) {
+// agentCanRun answers nil when flai serve can start the story's agent for the
+// pass's project, else why not, as StoryAgentCanRun does (ADR-0401 §3, §5).
+func (p *verifyPass) agentCanRun(story string) error {
 	if p.agentCan != nil {
 		return p.agentCan(story)
 	}
 	return StoryAgentCanRun(p.o, p.e.Root, story)
 }
 
-// StoryAgentCanRun says whether flai serve can start story's agent now in
-// the project whose main checkout is root, on a thread of the story's own for
-// its rebase's stop, and, when it cannot, why, in words that end with what
-// turns it on (ADR-0401 §3, §5). It cannot while no flai serve runs on this
-// host under o.Dir, or the one that runs does not serve the project; while
-// the agent host action is off for the project, as o.Agent says; while the
+// StoryAgentCanRun answers nil when flai serve can start story's agent now
+// in the project whose main checkout is root, on a thread of the story's own
+// for its rebase's stop, and otherwise why it cannot, an error whose words
+// name the operator's step and which carries it as an action where the
+// dashboard has one (ADR-0401 §3, §5, ADR-0402). It cannot while no flai
+// serve runs on this host under o.Dir, or the one that runs does not serve
+// the project, steps that stay in a shell; while the agent host action is
+// off for the project, as o.Agent says, with Turn on agent; while the
 // project's manifest turns its story agents off, its agent runs elsewhere,
-// or nothing can start it (refuseHarness); and while the operator stopped
-// its last run, which waits for their retry. A run of it that is live does
-// not keep it from running: flai serve starts it on the thread once that
-// run has ended.
-func StoryAgentCanRun(o Options, root, story string) (bool, string) {
+// or nothing can start it, as refuseHarness refuses it; and while the
+// operator stopped its last run, which waits for their Restart the agent. A
+// run of it that is live does not keep it from running: flai serve starts it
+// on the thread once that run has ended.
+func StoryAgentCanRun(o Options, root, story string) error {
 	now := time.Now
 	if o.Now != nil {
 		now = o.Now
@@ -402,36 +404,37 @@ func StoryAgentCanRun(o Options, root, story string) (bool, string) {
 	st, alive := o.Dir.ReadStatus(now())
 	switch {
 	case !alive:
-		return false, "flai serve is not running on this host, and it starts the story's agent: flai serve start, or flai host start"
+		return refused("flai serve is not running on this host, and it starts the story's agent: flai serve start, or flai host start")
 	case !servesRoot(st, root):
-		return false, fmt.Sprintf("the flai serve running on this host (pid %d) does not serve the project at %s, and it starts the story's agent: flai serve project add %s", st.PID, root, root)
+		return refused("the flai serve running on this host (pid %d) does not serve the project at %s, and it starts the story's agent: flai serve project add %s", st.PID, root, root)
 	}
 	var cfg AgentConfig
 	if o.Agent != nil {
 		cfg = o.Agent(root)
 	}
 	if !cfg.Enabled {
-		return false, "the agent host action is off for this project: flai serve enable agent"
+		return hostActionOff("the agent host action", hostapi.ActionAgent)
 	}
 	repo, err := openRepo(o, root)
 	if err != nil {
-		return false, fmt.Sprintf("the project at %s cannot be opened (%v), so its agent cannot be started", root, err)
+		return refused("the project at %s cannot be opened (%v), so its agent cannot be started", root, err)
 	}
 	it, err := repo.Get(story)
 	if err != nil {
-		return false, fmt.Sprintf("%s cannot be read (%v), so its agent cannot be started", story, err)
+		return refused("%s cannot be read (%v), so its agent cannot be started", story, err)
 	}
 	if err := cfg.refuseHarness(repo, it.ID, cfg.storyAgent(repo, it)); err != nil {
 		var no *Refused
 		if errors.As(err, &no) {
-			return false, no.Why
+			return err
 		}
-		return false, "the story's agent cannot be started: " + err.Error()
+		return fmt.Errorf("the story's agent cannot be started: %w", err)
 	}
 	if run := o.Dir.AgentStates()[root].Stories[it.ID]; run != nil && run.Stopped != "" {
-		return false, fmt.Sprintf("the operator stopped %s's agent, which waits for their retry: flai serve agent restart %s", it.ID, it.ID)
+		restart := actions.RestartAgent(it.ID)
+		return withActions(refused("the operator stopped %s's agent, which waits for their retry: the operator's **%s** starts a new one", it.ID, restart.Label), restart)
 	}
-	return true, ""
+	return nil
 }
 
 // rebaseStoppedPrefix begins the title of the thread of a story's own that

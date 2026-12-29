@@ -1306,9 +1306,7 @@ func TestALaneEntryRebaseNeitherCanTakeSendsTheStoryBack(t *testing.T) {
 	t.Parallel()
 	lab, next := laneConflictLab(t)
 	lab.mergerOff("the rebase-merge host action is off for this project: flai serve enable rebase-merge")
-	lab.pass.agentCan = func(string) (bool, string) {
-		return false, "the agent host action is off for this project: flai serve enable agent"
-	}
+	lab.pass.agentCan = func(string) error { return hostActionOff("the agent host action", hostapi.ActionAgent) }
 	j := laneConflictEnter(lab)
 	if !lab.git.aborted() || j.Outcome != closeout.OutcomeSentBack || !strings.Contains(j.StateSteps[0].Reason, "which flai aborted") {
 		t.Errorf("aborted %v; the state job: %+v", lab.git.aborted(), j)

@@ -50,8 +50,8 @@ func (a *app) returnLaneStop(repo *workitem.Repo, it *workitem.Item, by string, 
 	if merge != nil {
 		has = "which the merger has: " + merge.Waits()
 	} else {
-		if can, why := a.storyAgentCanRun(repo, it.ID); !can {
-			a.logger().Info("landing's rebase stop sent back: neither the merger nor the story's agent can take it", "component", "accept", "item", it.ID, "why", why)
+		if why := a.storyAgentCanRun(repo, it.ID); why != nil {
+			a.logger().Info("landing's rebase stop sent back: neither the merger nor the story's agent can take it", "component", "accept", "item", it.ID, "why", why.Error())
 			return a.sendBackStop(repo, it, by, err, stop, nil, met)
 		}
 		who := fmt.Sprintf("landing of %s from the validating lane %s, flai accept --lane as %s,", it.ID, lane.State, orDefault(by, "its approver"))
@@ -89,9 +89,10 @@ func (a *app) returnLaneStop(repo *workitem.Repo, it *workitem.Item, by string, 
 	return sb
 }
 
-// storyAgentCanRun says whether flai serve can start story's agent in repo's
-// project now, and why not (serve.StoryAgentCanRun, ADR-0401 §5).
-func (a *app) storyAgentCanRun(repo *workitem.Repo, story string) (bool, string) {
+// storyAgentCanRun answers nil when flai serve can start story's agent in
+// repo's project now, else why not, carrying the operator's step where the
+// dashboard has one (serve.StoryAgentCanRun, ADR-0401 §5).
+func (a *app) storyAgentCanRun(repo *workitem.Repo, story string) error {
 	root := mainRootOf(repo)
 	if a.agentCan != nil {
 		return a.agentCan(root, story)
