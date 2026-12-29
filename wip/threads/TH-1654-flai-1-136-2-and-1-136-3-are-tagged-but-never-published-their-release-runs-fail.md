@@ -3,10 +3,10 @@ id: TH-1654
 title: "flai 1.136.2 and 1.136.3 are tagged but never published: their release runs fail on tests with no git identity (I-0558)"
 anchor:
   path: system-flow.yaml
-status: open
+status: resolved
 participants: [orchestrator]
 created: 2026-12-28T19:07:52Z
-updated: 2026-12-28T19:07:52Z
+updated: 2026-12-29T00:53:55Z
 ---
 
 # TH-1654 flai 1.136.2 and 1.136.3 are tagged but never published: their release runs fail on tests with no git identity (I-0558)
@@ -45,3 +45,6 @@ They pass on this host because it has a git identity, so no close-out catches th
 **Alternative:** set a git identity in `.github/workflows` for the test step. It is quicker, but it hides the next test like these.
 
 For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after.
+
+### 2026-12-29T00:53:55Z orchestrator
+Resolved: What this thread recommended is done: S-1076 is the remediation story for I-0558, planned, and first in ready by wsjf. flai 1.136.2 to 1.136.6 stay unpublished; the release that carries S-1076 is the one that can reach hosts.

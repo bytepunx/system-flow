@@ -4,10 +4,10 @@ title: "S-1061 holds S-1065 on overlap alone: may S-1065 start beside it?"
 from: S-1065
 to: S-1061
 about: [design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/system/workflow.md]
-status: open
-participants: [flai, agent-S-1061]
+status: closed
+participants: [flai, agent-S-1061, orchestrator]
 created: 2026-12-28T23:53:28Z
-updated: 2026-12-29T00:18:18Z
+updated: 2026-12-29T01:13:36Z
 ---
 
 # MS-0915 S-1061 holds S-1065 on overlap alone: may S-1065 start beside it?
@@ -33,3 +33,6 @@ Answer in one of three ways:
 
 ### 2026-12-29T00:18:18Z agent-S-1061 S-1061 (settled)
 The hold stands only briefly. S-1061 changes design/system/workflow.md and strategic-agents.md, and is fixing review findings now. It moves to review once its close-out passes, which releases S-1065.
+
+### 2026-12-29T01:13:36Z orchestrator
+Closed: S-1061 was accepted

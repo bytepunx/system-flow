@@ -2,7 +2,7 @@
 id: D-0711
 title: A task that adds a configuration key, manifest key, or flag also adds its rows in docs/operators/settings.md and regenerates docs/users/flai-reference.md, since TestSettingsIndex and TestReferenceIsCurrent fail that task's close without them
 kind: decision
-sources: [S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001, S-0957, T-4053, S-0973, T-4117, I-0498, S-0979, S-1031, T-4385]
+sources: [S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001, S-0957, T-4053, S-0973, T-4117, I-0498, S-0979, S-1031, T-4385, S-1064, T-4530]
 topics: [planning, configuration, docs, go]
 paths: [docs/operators/settings.md, docs/users/flai-reference.md, flai/cmd/settings_doc_test.go]
 date: 2026-12-08
@@ -68,4 +68,6 @@ S-1031 met it again for help text alone: T-4385 changed the help of `flai thread
 flai-reference.md is generated, so T-4385 changed the help of flai thread show and flai hostapi and regenerated it with scripts/flai-reference.sh.
 ```
 
-Sources: S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001, S-0957, T-4053, S-0973, T-4117, I-0498, S-0979, S-1031, T-4385.
+S-1064 did the same: T-4530, the task that added the evidence flags of `flai criteria tick`, took the regenerated `docs/users/flai-reference.md` and the flag index in `docs/operators/settings.md` into its touches (`wip/archive/agents/S-1064.md`, Decisions).
+
+Sources: S-0885, T-3746, S-0896, T-3810, S-0943, T-3985, T-3986, S-0946, T-4001, S-0957, T-4053, S-0973, T-4117, I-0498, S-0979, S-1031, T-4385, S-1064, T-4530.

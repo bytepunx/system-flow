@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 1221
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 180
-      output: 12978
-      cache_read: 2348441
-      cache_write: 142122
-      cost: 1.543
+      input: 116
+      output: 9598
+      cache_read: 2359544
+      cache_write: 105832
+      cost: 1.2786
 ---
 # T-4512 The orchestrator's not-met thread names what the agent is to do, and the orchestrator resolves it once the finding is gone at the new head
 

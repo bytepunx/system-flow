@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1865
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 521
-      output: 37629
-      cache_read: 6809198
-      cache_write: 412077
-      cost: 4.4739
+      input: 336
+      output: 27828
+      cache_read: 6841392
+      cache_write: 306854
+      cost: 3.7072
 ---
 # T-4514 flai serve starts the story's agent once on a thread send-back, in its last session or a new one, spending no automatic restart
 

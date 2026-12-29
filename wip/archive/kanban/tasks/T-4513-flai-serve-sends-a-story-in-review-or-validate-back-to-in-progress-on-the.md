@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 2340
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 547
-      output: 39521
-      cache_read: 7151714
-      cache_write: 432806
-      cost: 4.6989
+      input: 353
+      output: 29228
+      cache_read: 7185527
+      cache_write: 322289
+      cost: 3.8937
 ---
 # T-4513 flai serve sends a story in review or validate back to in-progress on the operator's reply on a thread on it
 

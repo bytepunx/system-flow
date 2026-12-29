@@ -1,0 +1,35 @@
+---
+id: D-0804
+title: "A story that adds a work-item front-matter field does not write the field on its own item before the flai that knows it is released; its agent keeps those values in the narrative's Decisions"
+kind: decision
+sources: [S-1064, I-0561]
+topics: [workflow, flai, planning]
+paths: [flai/internal/workitem/front-matter-fields.txt, flai/internal/workitem/repo.go, design/system/work-hierarchy.md]
+date: 2026-12-29
+status: active
+absorbed_by: ""
+asked_again: []
+cited: []
+---
+
+# D-0804 A story that adds a work-item front-matter field does not write the field on its own item before the flai that knows it is released; its agent keeps those values in the narrative's Decisions
+
+S-1064 added the `evidence` front-matter field and asked its agent to tick each criterion with evidence at the branch head. The agent ticked through the installed `criteria_tick`, which had no evidence parameter, and recorded each criterion's evidence in its narrative instead.
+
+From S-1064's narrative (`wip/archive/agents/S-1064.md`, Decisions):
+
+```text
+Evidence for the ticks is recorded here, not in the story's front matter.
+Every worktree's flai reads items from the main checkout's wip/
+(flai/internal/workitem/repo.go WipDir). `flai check` reports a front-matter
+key it does not know as an error (item.unknown-field). So an `evidence` key in
+S-1064's own file before the flai that knows it is released would fail the
+close-out check of every other open story, and the installed MCP server
+(flai 1.136.1) has no evidence parameter on criteria_tick.
+```
+
+The reason: the listing paths read past an unknown field, but `flai check` stays strict (`design/system/work-hierarchy.md`, Fields an older flai does not know), and the other open stories' trees lack the field. So a planner does not draft a criterion that needs the new field on the story that adds it; tests show the field works.
+
+I-0561 records the friction and was open when this was written: it asks for a stated way to use such a field on its own story.
+
+Sources: S-1064, I-0561.

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 869
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 158
-      output: 11438
-      cache_read: 2069821
-      cache_write: 125261
-      cost: 1.3599
+      input: 102
+      output: 8459
+      cache_read: 2079607
+      cache_write: 93276
+      cost: 1.1269
 ---
 # T-4515 The workflow design, the CLI design, and the operators guide say the operator's reply on a review thread sends the story back to its agent
 

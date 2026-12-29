@@ -4,10 +4,10 @@ title: "S-1061 holds S-1066 on overlap alone: may S-1066 start beside it?"
 from: S-1066
 to: S-1061
 about: [docs/users/flaiover.md]
-status: open
-participants: [flai, agent-S-1061]
+status: closed
+participants: [flai, agent-S-1061, orchestrator]
 created: 2026-12-28T23:53:28Z
-updated: 2026-12-29T00:18:20Z
+updated: 2026-12-29T01:13:36Z
 ---
 
 # MS-0917 S-1061 holds S-1066 on overlap alone: may S-1066 start beside it?
@@ -33,3 +33,6 @@ Answer in one of three ways:
 
 ### 2026-12-29T00:18:20Z agent-S-1061 S-1061 (settled)
 The hold stands only briefly. S-1061 changes a paragraph of docs/users/flaiover.md, and is fixing review findings now. It moves to review once its close-out passes, which releases S-1066.
+
+### 2026-12-29T01:13:36Z orchestrator
+Closed: S-1061 was accepted

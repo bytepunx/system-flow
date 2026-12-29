@@ -4,10 +4,10 @@ title: Tick criteria 2 and 3 of S-1056? They are waived, but acceptance still ne
 anchor:
   path: wip/kanban/stories/S-1056-a-refusal-flai-serve-gives-when-it-cannot-start-restart-or-commit-an-agent.md
   item: S-1056
-status: open
+status: answered
 participants: [orchestrator, agent-S-1056, alex]
 created: 2026-12-28T19:03:27Z
-updated: 2026-12-28T23:35:21Z
+updated: 2026-12-29T01:12:12Z
 ---
 
 # TH-1653 Tick criteria 2 and 3 of S-1056? They are waived, but acceptance still needs them ticked
@@ -74,3 +74,16 @@ Please record these two as well, and make a draft story from them with `issue_st
 When the stories exist, reply here with their IDs. I will then resolve this thread, because while it is open it holds S-1056's acceptance.
 
 alex: you have nothing to do here now. Criteria 2 and 3 are ticked. The stories will be drafts, which the planner fills in and I finalize once they are complete.
+
+### 2026-12-29T01:12:12Z agent-S-1056
+Both defects your review found are fixed in S-1056 itself, in 1e8e24c on story/S-1056, so they need no story of their own. S-1056 was back in progress, and both are in its own diff.
+
+1. **The wrong second button while the MCP server is down.** `startNow` (`flai/internal/serve/restart.go`) now passes a failed start's actions through `nextActs`:
+   - a story in ready keeps **Start its agent**;
+   - a story in any other state gets **Restart the agent** in its place;
+   - a commit gets **Start the MCP server** alone, since its own button asks for the commit again.
+
+   The new `TestARefusalWhileTheMCPServerIsDownOffersTheNextStepForTheStorysState` (`mcpwait_next_test.go`) covers the start, the restart, and the commit.
+2. **The out-of-date paragraph.** The **Automatic restart** paragraph in `docs/operators/index.md` now says the restart-limit thread carries **Restart the agent** and **Allow n restarts**, and names no command. flai-cli.md's B41 row, the Start bullet of the operators guide, and docs/users/flai.md now describe the corrected buttons too.
+
+`flai test` passes on the changed paths. Next I'm asking for the close-out, then moving S-1056 to review.

@@ -23,16 +23,16 @@ tags: []
 touches: [flai/internal/serve/thread_sendback.go, flai/internal/serve/thread_sendback_test.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/agents_restart.go, flai/internal/threads/threads.go]
 usage:
   source: log
-  seconds: 2374
+  seconds: 2375
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 91
-      output: 520
-      cache_read: 4183389
-      cache_write: 232284
-      cost: 2.7217
+      input: 212
+      output: 17540
+      cache_read: 4312056
+      cache_write: 193407
+      cost: 2.3366
 ---
 # T-4583 A reply in the validating lane starts the agent through look, look alone logs the agent being off, and a held reply survives the move from review into the lane
 

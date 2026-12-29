@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 879
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 59
-      output: 4272
-      cache_read: 772979
-      cache_write: 46779
-      cost: 0.5079
+      input: 38
+      output: 3159
+      cache_read: 776634
+      cache_write: 34834
+      cost: 0.4208
 ---
 # T-4553 The flai and flaiover user guides say the operator's reply on a review thread sends the story back, and a resolve or a waiver does not
 

@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 1157
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 122
-      output: 8785
-      cache_read: 1589702
-      cache_write: 96205
-      cost: 1.0445
+      input: 78
+      output: 6497
+      cache_read: 1597218
+      cache_write: 71639
+      cost: 0.8655
 ---
 # T-4511 The threads package finds the operator's reply on a thread since a story entered its state, apart from a resolve
 

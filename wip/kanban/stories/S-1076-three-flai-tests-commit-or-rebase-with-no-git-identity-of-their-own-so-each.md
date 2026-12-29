@@ -3,14 +3,17 @@ id: S-1076
 type: story
 nature: remediation
 title: Three flai tests commit or rebase with no git identity of their own, so each flai release since 1.136.2 fails in CI and is never published
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-29T00:44:50Z
-updated: 2026-12-29T00:53:55Z
+updated: 2026-12-29T01:07:56Z
 transitions:
   - to: ready
     at: 2026-12-29T00:52:43Z
     by: assistant-c-20261229T004012Z-350c21
+  - to: in-progress
+    at: 2026-12-29T01:07:56Z
+    by: agent-S-1076
 tags: [cli, ci]
 topics: [testing, release]
 touches: [flai/cmd/design_test.go, flai/cmd/design.go, flai/internal/serve/landsync_test.go, scripts/integration.sh, scripts/flai-test.sh, design/conventions/code-quality.md, template/root/design/conventions/code-quality.md, design/issues/I-0558-three-flai-tests-commit-or-rebase-with-no-git-identity-of-their-own-so-each.md, flai/internal/serve/landsync.go, flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go, design/system/flai-cli.md, docs/users/flai.md, scripts/no-git-identity.sh, scripts/no-git-identity-test.sh, scripts/test.sh, scripts/smoke.sh, scripts/README.md, system-flow.yaml, flai/internal/verify/select_test.go, design/system/workflow.md, template/CHANGELOG.md, docs/contributors/index.md, design/issues/summary.md]
@@ -25,15 +28,15 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 156
+      seconds: 171
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 24
-          output: 174
-          cache_read: 800002
-          cache_write: 160808
-          cost: 1.1457
+          input: 27
+          output: 186
+          cache_read: 987832
+          cache_write: 168032
+          cost: 1.3781
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 2h

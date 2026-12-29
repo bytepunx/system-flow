@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2638.6625
-accrued_seconds: 1647887
-tasks_completed: 6358
-last_run: 2026-12-29T00:20:23Z
+accrued_cost: 2642.9800
+accrued_seconds: 1648510
+tasks_completed: 6374
+last_run: 2026-12-29T01:10:40Z
 ---
 
 # Orchestrator activity
@@ -44554,6 +44554,118 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 43
 - Cost: 0.1406 USD, estimated
 
+### 2026-12-29T00:25:10Z
+
+- Summary: Published S-1064 under the threshold policy: count 1, at or over the threshold of 1; value 75 USD/week against 1000. Tags pushed: flai/v1.136.6 (from 1.136.5), flaiover/v0.78.4 (from 0.78.3), template v1.1.94 (ea21804, from 1.1.93).
+- Items: S-1064
+- Seconds: 26
+- Cost: 0.2842 USD, estimated
+
+### 2026-12-29T00:25:57Z
+
+- Summary: S-1064 is released under the threshold policy (1 accepted story, threshold 1). However, the new flai version will probably never appear on GitHub, because its release run is likely to fail as recent ones have.
+- Items: none
+- Seconds: 47
+- Cost: 0.2229 USD, estimated
+
+### 2026-12-29T00:48:30Z
+
+- Summary: Answered TH-1684, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1076
+- Seconds: 13
+- Cost: 0.2145 USD, estimated
+
+### 2026-12-29T00:49:10Z
+
+- Summary: Set S-1076's first cost of delay input, time_lost_per_cycle 2h, as planner-S-1076 recommended on TH-1684 (300 USD a week by its figure), under plan_backlog_stories: the story is in the backlog, has no epic, and nothing gave a reason for 1h or 4h. Replied and resolved TH-1684. The planner works out the value.
+- Items: S-1076
+- Seconds: 40
+- Cost: 0.1867 USD, estimated
+
+### 2026-12-29T00:49:51Z
+
+- Summary: Resolved TH-1684 again after planner-S-1076's closing reply reopened it: the planner wrote S-1076's value, 300 USD a week, from the 2h input, with a forecast of 1h9m. S-1076 stays a draft in the backlog.
+- Items: S-1076
+- Seconds: 41
+- Cost: 0.2020 USD, estimated
+
+### 2026-12-29T00:50:31Z
+
+- Summary: TH-1684 is resolved: S-1076 now has its first cost of delay input, `time_lost_per_cycle: 2h`, the figure its planner recommended. I set it under `plan_backlog_stories`. Neither the thread nor the story gave a reason to take 1h or 4h instead.
+- Items: none
+- Seconds: 40
+- Cost: 0.0993 USD, estimated
+
+### 2026-12-29T00:51:22Z
+
+- Summary: Answered TH-1685, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1076
+- Seconds: 25
+- Cost: 0.3859 USD, estimated
+
+### 2026-12-29T00:52:01Z
+
+- Summary: Answered TH-1686, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1077
+- Seconds: 39
+- Cost: 0.1508 USD, estimated
+
+### 2026-12-29T00:52:38Z
+
+- Summary: Approved the plan for S-1076 on TH-1685, four tasks in three layers with forecast 1h9m and 300 USD a week, resolved the thread, and finalized the draft: flai promote --drafts ranks it 1 by wsjf and complete, and its criteria, touches, and figures agree
+- Items: S-1076
+- Seconds: 37
+- Cost: 0.1566 USD, estimated
+
+### 2026-12-29T00:53:11Z
+
+- Summary: Set time_lost_per_cycle 10m on S-1077, its first cost of delay input, as planner-S-1077 recommends on TH-1686, approved its plan of three tasks with forecast 34m, and resolved the thread; S-1077 stays a draft until its planner writes the value
+- Items: S-1077
+- Seconds: 33
+- Cost: 0.0000 USD
+
+### 2026-12-29T00:53:57Z
+
+- Summary: Moved S-1069 to ready (candidate rank 2, wsjf 53.57 per hour) and ordered the ready column by wsjf: S-1076 (260.87), S-1065, S-1069, S-1077 (44.12), S-1070, S-1066, S-0241, S-1068. The operator's assistant had moved S-1076 and S-1077 to ready at 00:52Z, so flai refused my move of S-1076 and nothing was left to do there. Resolved my TH-1654, since S-1076 is the story it asked for
+- Items: S-1069, S-1076, S-1077, TH-1654
+- Seconds: 46
+- Cost: 0.6971 USD, estimated
+
+### 2026-12-29T00:54:38Z
+
+- Summary: S-1076 and S-1077 are planned and in `ready`, with S-1076 first in the pull order. Neither can start yet, because the in-progress limit is full (4 of 4).
+- Items: none
+- Seconds: 41
+- Cost: 0.1772 USD, estimated
+
+### 2026-12-29T00:55:09Z
+
+- Summary: Changed nothing for S-1077: its draft is already finalized, its plan (T-4616, T-4617, T-4618) approved and TH-1686 resolved, and it is in ready, 4th by wsjf (44.12 per hour; value 25 USD a week, forecast 34m). The ready order already matches wsjf, and flai promote --candidates lists no candidate. The eight drafts left (S-1048 to S-1055) lack a cost of delay value, which waits on E-0044's input on TH-1583.
+- Items: S-1077
+- Seconds: 26
+- Cost: 0.4531 USD, estimated
+
+### 2026-12-29T00:55:46Z
+
+- Summary: S-1077 needed no change from this run: it is finalized, planned, and in `ready`.
+- Items: none
+- Seconds: 37
+- Cost: 0.1590 USD, estimated
+
+### 2026-12-29T01:09:54Z
+
+- Summary: Enqueued S-1061 at 180bf858b546e7a4864dc9c27d43c14cdf9bd64a, 1st and only story in the queue, for the validating lane to land: its close-out passed at the branch's head, the verifier matched all 6 criteria to changed files, and TH-1674's four points are settled. Policy figure: value 150 USD a week, forecast 1h. Two remarks that hold nothing: no test covers a thread the operator opens with no later reply, and the docs say such a send-back always counts as `hand` though the quoted reply's words can put it under another rework cause.
+- Items: S-1061
+- Seconds: 86
+- Cost: 0.7393 USD, estimated
+
+### 2026-12-29T01:10:40Z
+
+- Summary: S-1061 is verified and in the merge queue at `180bf858b546`, the only story there. `flai serve` lands it next through the validating lane.
+- Items: none
+- Seconds: 46
+- Cost: 0.1889 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -45504,4 +45616,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-28T23:43:55Z
 
 - Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-29T00:51:13Z
+
+- Call: `~/.flai/bin/flai board limit`
 - Needs: none

@@ -3,11 +3,11 @@ id: S-1061
 type: story
 nature: improvement
 title: The operator's reply on a thread on a story in review sends the story back to in-progress and starts its agent on the thread
-status: in-progress
+status: done
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:01:52Z
-updated: 2026-12-28T23:37:16Z
+updated: 2026-12-29T01:13:36Z
 transitions:
   - to: ready
     at: 2026-12-28T19:41:04Z
@@ -21,6 +21,15 @@ transitions:
   - to: in-progress
     at: 2026-12-28T23:36:37Z
     by: alex
+  - to: review
+    at: 2026-12-29T01:07:49Z
+    by: agent-S-1061
+  - to: validate
+    at: 2026-12-29T01:11:01Z
+    by: flai
+  - to: done
+    at: 2026-12-29T01:13:36Z
+    by: orchestrator
 tags: [cli, conventions]
 topics: [threads, acceptance, workflow, strategic-agents]
 touches: [flai/internal/serve/agents_restart.go, flai/internal/threads, design/system/workflow.md, design/system/flai-cli.md, design/conventions/strategic-agents.md, docs/operators/index.md, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/serve/thread_sendback.go, flai/internal/serve/thread_sendback_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_restart_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, flai/internal/serve/agents_start.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, docs/users/flai.md, docs/users/flaiover.md]
@@ -31,28 +40,28 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 9928
-  estimated: true
-  priced_by: estimate
+  seconds: 12992
+  priced_by: harness
   turns:
     - day: 2026-12-28
       ceremony: 5
       work: 88
     - day: 2026-12-29
-      work: 16
+      ceremony: 2
+      work: 101
   subagents:
     - type: general-purpose
       runs: 8
       calls: 205
-      cost: 11.4845
+      cost: 9.5811
       last: 2026-12-28T23:37:52Z
   models:
     - model: claude-opus-5-5
-      input: 2489
-      output: 170433
-      cache_read: 36957388
-      cache_write: 2248013
-      cost: 24.2683
+      input: 2669
+      output: 220953
+      cache_read: 54320171
+      cache_write: 2436399
+      cost: 29.4349
   strategic:
     - kind: planner
       seconds: 221
@@ -65,7 +74,7 @@ usage:
           cache_write: 203499
           cost: 2.6875
     - kind: orchestrator
-      seconds: 428
+      seconds: 514
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -75,17 +84,17 @@ usage:
           cache_write: 30045
           cost: 0.1322
         - model: claude-opus-5-6
-          input: 54
-          output: 395
-          cache_read: 2421753
-          cache_write: 348938
-          cost: 3.0459
+          input: 64
+          output: 452
+          cache_read: 2738165
+          cache_write: 434283
+          cost: 3.5248
         - model: claude-sonnet-5-6
-          input: 20
-          output: 114
-          cache_read: 856022
-          cache_write: 143956
-          cost: 0.5134
+          input: 34
+          output: 201
+          cache_read: 1262167
+          cache_write: 244286
+          cost: 0.7738
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 1h
@@ -192,3 +201,20 @@ Figures:
 - Forecast 1h, kept. `flai forecast` now says 55m at size 27 (6 criteria, 21 touches), close to the plan's figure. The remaining 5m is for the failure paths to test. Delivery is flai's date for 55m, plus those 5m.
 - Cost of delay: 150 USD a week, as `flai cod` works it out from the 1h of time lost per cycle set on TH-1657, at `planning.hour_rate` 150. It stands unadjusted. With an input of its own, the story takes no share of the value of E-0045, whose input still waits on TH-1627.
 - 2026-12-28T23:36:37Z: moved to in-progress: Fix the identified issues raised in thread 1674
+- 2026-12-29T01:11:01Z: moved to validate: approved by orchestrator at 2026-12-29T01:09:50Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: a5146d4ebc57384ab8a4ed70df06a153bb94aa2f
+- Lane: S-1061-20261229T011102Z
+- Enqueued verified: 180bf858b546e7a4864dc9c27d43c14cdf9bd64a
+- At: 2026-12-29T01:13:36Z
+
+Verdict: all six criteria are met at 180bf858b546e7a4864dc9c27d43c14cdf9bd64a, the four points of TH-1674 are settled, and no finding blocks acceptance.
+
+- 1: flai/internal/serve/thread_sendback.go, flai/internal/serve/agents_launch.go, flai/internal/sendback/sendback.go, flai/internal/threads/threads.go
+- 2: flai/internal/serve/agents_restart.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_launch.go, flai/internal/harness/harness.go
+- 3: flai/internal/threads/threads.go, flai/internal/serve/thread_sendback.go
+- 4: flai/internal/harness/harness.go, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md
+- 5: flai/internal/serve/thread_sendback_test.go, flai/internal/serve/agents_restart_test.go, flai/internal/threads/threads_test.go, flai/internal/sendback/sendback_test.go, flai/internal/harness/harness_test.go
+- 6: design/system/workflow.md, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md

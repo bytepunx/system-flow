@@ -23,16 +23,16 @@ tags: []
 touches: [design/system/workflow.md, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md]
 usage:
   source: log
-  seconds: 2374
+  seconds: 2405
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 37
-      output: 236
-      cache_read: 1457791
-      cache_write: 46033
-      cost: 0.9269
+      input: 80
+      output: 6624
+      cache_read: 1628561
+      cache_write: 73045
+      cost: 0.8825
 ---
 # T-4584 The guides say a thread the operator opens on a waiting story sends it back, and that the reply counts from when the story came to wait
 

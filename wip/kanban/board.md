@@ -9,6 +9,8 @@ wip_limits:
   validate: 1
 order:
   - S-1065
+  - S-1069
+  - S-1077
   - S-1070
   - S-1066
   - S-0241
