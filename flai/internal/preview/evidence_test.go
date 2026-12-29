@@ -3,15 +3,21 @@ package preview
 import (
 	"encoding/json"
 	"errors"
+	"io"
+	"log/slog"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/itemedit"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 func TestParseEvidenceReadsTheVerdictAndTheFilesOfEachCriterion(t *testing.T) {
@@ -52,7 +58,6 @@ func TestParseEvidenceRefusesWhatCannotBeChecked(t *testing.T) {
 		"no verdict":          {"- 1: a.go", "no Verdict line"},
 		"empty verdict":       {"Verdict:  \n- 1: a.go", "Verdict line is empty"},
 		"two verdicts":        {"Verdict: pass\nVerdict: fail\n- 1: a.go", "two Verdict lines"},
-		"no criterion":        {"Verdict: pass\n\nAll good.", "lists no criterion"},
 		"criterion twice":     {"Verdict: pass\n- 1: a.go\n- 1: b.go", "criterion 1 twice"},
 		"number out of range": {"Verdict: pass\n- 99999999999999999999: a.go", "not a criterion's number"},
 	} {
@@ -60,6 +65,128 @@ func TestParseEvidenceRefusesWhatCannotBeChecked(t *testing.T) {
 			_, err := ParseEvidence(tc.text)
 			if err == nil || !strings.Contains(err.Error(), tc.says) {
 				t.Errorf("error = %v, want one saying %q", err, tc.says)
+			}
+		})
+	}
+}
+
+// S-1070, ADR-0406: a Verdict line alone is evidence, all that a story whose
+// every criterion is waived needs; the acceptance refuses each criterion of
+// any other it has no item for.
+func TestParseEvidenceTakesAVerdictLineAlone(t *testing.T) {
+	ev, err := ParseEvidence("Verdict: pass\n\nAll good.")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ev.Verdict != "pass" || ev.Criteria == nil || len(ev.Criteria) != 0 {
+		t.Errorf("evidence = %+v, want the verdict and no criterion", ev)
+	}
+	got := unevidenced([]itemedit.Criterion{{N: 1, Text: "one"}, {N: 2, Text: "two"}}, ev, []string{"a.go"}, nil)
+	if len(got) != 2 {
+		t.Errorf("blockers = %+v, want one for each criterion", got)
+	}
+}
+
+// S-1070, ADR-0406: the orchestrator's acceptance passes over a criterion the
+// operator waived: it is no criterion_unticked, its evidence needs no item for
+// it, and an item given for it, one naming an unchanged file included, is not
+// judged. A criterion neither ticked nor waived, one waived in other words,
+// and one whose waiver was ended are criterion_unticked, and a ticked one with
+// no item is criterion_unevidenced.
+// The same holds for a formula's instance, on its steps' tasks.
+func TestTheOrchestratorsAcceptancePassesOverAWaivedCriterion(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	at := time.Date(2026, 12, 29, 6, 0, 0, 0, time.UTC)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	repo, s := forgeRepo(t, "local", at)
+	r := execx.System{}
+	git := func(args ...string) string {
+		t.Helper()
+		out, err := r.Run(repo.MainRoot, "git", args...)
+		if err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+		return strings.TrimSpace(out)
+	}
+	write := func(rel, text string) {
+		t.Helper()
+		file := filepath.Join(repo.MainRoot, rel)
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(".gitignore", ".flai-cache/\n")
+	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"config", "user.email", "t@t"}, {"config", "user.name", "t"}, {"add", "-A"}, {"commit", "-q", "-m", "init"}, {"checkout", "-q", "-b", "story/" + s.ID}} {
+		git(args...)
+	}
+	write("cli/feature.go", "package cli\n")
+	git("add", "-A")
+	git("commit", "-q", "-m", "feat")
+	git("checkout", "-q", "main")
+	head := git("rev-parse", "story/"+s.ID)
+	s.Touches = []string{"cli"}
+	body := s.Body
+
+	for name, c := range map[string]struct {
+		boxes    string
+		waived   []string
+		formula  bool
+		evidence string // "" for none given
+		want     []string
+	}{
+		"no item for the waived one":        {boxes: "- [x] built\n- [ ] seen", waived: []string{"seen"}, evidence: "- 1: `cli/feature.go`"},
+		"no evidence given":                 {boxes: "- [x] built\n- [ ] seen", waived: []string{"seen"}},
+		"an item for the waived one":        {boxes: "- [x] built\n- [ ] seen", waived: []string{"seen"}, evidence: "- 1: `cli/feature.go`\n- 2: `cli/other.go`"},
+		"every one waived, a verdict alone": {boxes: "- [ ] built\n- [ ] seen", waived: []string{"built", "seen"}, evidence: "nothing to check"},
+		"no item for the ticked one": {boxes: "- [x] built\n- [ ] seen", waived: []string{"seen"}, evidence: "- 2: `cli/feature.go`",
+			want: []string{BlockCriterionUnevidenced + ": the evidence has no item for acceptance criterion 1 (built)"}},
+		"one waived and one not": {boxes: "- [x] built\n- [ ] seen\n- [ ] measured", waived: []string{"seen"}, evidence: "- 1: `cli/feature.go`\n- 3: `cli/feature.go`",
+			want: []string{BlockCriterionUnticked + ": acceptance criterion 3 of S-0001 is unticked: measured"}},
+		"reworded since": {boxes: "- [x] built\n- [ ] seen on the host", waived: []string{"seen"}, evidence: "- 1: `cli/feature.go`\n- 2: `cli/feature.go`",
+			want: []string{BlockCriterionUnticked + ": acceptance criterion 2 of S-0001 is unticked: seen on the host"}},
+		"the waiver ended": {boxes: "- [x] built\n- [ ] seen", evidence: "- 1: `cli/feature.go`",
+			want: []string{BlockCriterionUnticked + ": acceptance criterion 2 of S-0001 is unticked: seen", BlockCriterionUnevidenced + ": the evidence has no item for acceptance criterion 2 (seen)"}},
+		"an instance, no item for the waived one": {boxes: "- [x] built\n- [ ] seen", waived: []string{"seen"}, formula: true, evidence: "- 1: T-0001 done"},
+		"an instance, an item for the waived one": {boxes: "- [x] built\n- [ ] seen", waived: []string{"seen"}, formula: true, evidence: "- 1: T-0001 done\n- 2: T-0009 done"},
+		"an instance, no item for the ticked one": {boxes: "- [x] built\n- [ ] seen", waived: []string{"seen"}, formula: true, evidence: "- 2: T-0001 done",
+			want: []string{BlockCriterionUnevidenced + ": the evidence has no item for acceptance criterion 1 (built)"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s.Body = strings.Replace(body, "- [x] gated", c.boxes, 1)
+			s.Waivers, s.Formula = nil, ""
+			if c.formula {
+				s.Formula = "weekly-check"
+			}
+			for _, w := range c.waived {
+				s.Waivers = append(s.Waivers, workitem.Waiver{Criterion: w, Reason: "only the host shows it", By: "alex", At: at.Format(workitem.TimeFormat)})
+			}
+			if err := repo.Save(s); err != nil {
+				t.Fatal(err)
+			}
+			opts := AcceptOptions{Orchestrator: true, Verified: head}
+			if c.evidence != "" {
+				ev, err := ParseEvidence("Verdict: pass\n" + c.evidence)
+				if err != nil {
+					t.Fatal(err)
+				}
+				opts.Evidence = ev
+			}
+			res, err := AcceptWith(r, repo, s, "orchestrator", at, log, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(res.OrchestratorBlockers) != len(c.want) || (len(c.want) == 0 && len(res.Blockers) != 0) {
+				t.Fatalf("blockers = %+v, all %q; want %q", res.OrchestratorBlockers, res.Blockers, c.want)
+			}
+			for i, want := range c.want {
+				if b := res.OrchestratorBlockers[i]; !strings.HasPrefix(b.Code+": "+b.Message, want) {
+					t.Errorf("blocker %d = %+v, want one starting %q", i, b, want)
+				}
 			}
 		})
 	}

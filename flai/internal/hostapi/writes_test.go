@@ -4560,6 +4560,11 @@ func quay(t *testing.T) (channel.Project, queueGit) {
 		// waived where it is unticked, so that it goes to review (S-0969)
 		s.Waivers = []workitem.Waiver{{Criterion: "works", Reason: "seen in review", By: "olive", At: t0.UTC().Format(workitem.TimeFormat)}}
 		move(s, workitem.Review)
+		// and unwaived there: a waived criterion holds no acceptance (ADR-0406)
+		s.Waivers = nil
+		if err := repo.Save(s); err != nil {
+			t.Fatal(err)
+		}
 		return s
 	}
 	berths := story("Berths", "- [x] works", true)

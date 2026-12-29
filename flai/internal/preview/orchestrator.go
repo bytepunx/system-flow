@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -22,12 +23,12 @@ import (
 // An acceptance by the orchestrator (ADR-0093, S-0221) is refused unless the
 // verifier passed at the story branch's head, or, as the merge queue's
 // landing, the batch it lands from verified the story's rebased head
-// (ADR-0176), every acceptance criterion is ticked, every file the branch
-// changes is under the story's touches, no
+// (ADR-0176), every acceptance criterion is ticked or waived by the operator
+// (ADR-0406), every file the branch changes is under the story's touches, no
 // thread on the story or its tasks is open, and the orchestrator's evidence,
-// when given, names for each criterion a file the branch changes, or, for a
-// formula's instance, whose steps may change nothing, the done task of the
-// criterion's step (S-0422), or the story's kluster record, when its
+// when given, names for each criterion not waived a file the branch changes,
+// or, for a formula's instance, whose steps may change nothing, the done task
+// of the criterion's step (S-0422), or the story's kluster record, when its
 // namespace's deploy and checks passed at the verified head (S-0662); and the
 // branch changes no path Claude Code protects (ADR-0106) and not the workflow
 // file (ADR-0301 §7), which the operator alone accepts. Each failing condition
@@ -37,11 +38,11 @@ import (
 const (
 	BlockNotStory             = "not_story"             // the item is not a story
 	BlockUnverified           = "unverified"            // the verified commit is missing or not the branch head
-	BlockCriterionUnticked    = "criterion_unticked"    // an acceptance criterion is unticked
+	BlockCriterionUnticked    = "criterion_unticked"    // an acceptance criterion is neither ticked nor waived (ADR-0406)
 	BlockOutsideTouches       = "outside_touches"       // the branch changes a file under none of the touches
 	BlockThreadOpen           = "thread_open"           // a thread on the story or a task is not resolved
 	BlockOwnThreadOpen        = "own_thread_open"       // a thread the orchestrator opened and alone wrote on is not resolved (ADR-0189)
-	BlockCriterionUnevidenced = "criterion_unevidenced" // the evidence names no changed file for a criterion, no kluster record that passed at the verified head, or, for a formula's instance, no done task of its step
+	BlockCriterionUnevidenced = "criterion_unevidenced" // the evidence names no changed file for a criterion not waived, no kluster record that passed at the verified head, or, for a formula's instance, no done task of its step
 	BlockProtectedPaths       = "protected_paths"       // the branch changes a path Claude Code protects, which the operator accepts (ADR-0106)
 	BlockWorkflowFile         = "workflow_file"         // the branch changes the workflow file, which the operator accepts (ADR-0301 §7)
 )
@@ -119,7 +120,7 @@ func (o AcceptOptions) Enqueues() bool {
 
 // Evidence is the markdown an orchestrator writes from its verifier's report:
 // a Verdict line and, per acceptance criterion, the changed files that meet
-// it (ADR-0093).
+// it (ADR-0093). A criterion the operator waived needs none (ADR-0406).
 type Evidence struct {
 	Verdict  string              `json:"verdict"`
 	Criteria []CriterionEvidence `json:"criteria"` // in the order written
@@ -164,8 +165,10 @@ var (
 // them; otherwise they are the item's text split on commas. An item "- <n>:
 // kluster deploy and checks passed at <commit>" names no files but the
 // commit of the story's kluster record (S-0662). It is an error
-// when there is no Verdict line or it is empty, when there are two, when no
-// criterion is listed, or when a criterion is listed twice.
+// when there is no Verdict line or it is empty, when there are two, or when a
+// criterion is listed twice. A Verdict line alone is no error: a story whose
+// every criterion is waived needs no more (ADR-0406), and the acceptance of
+// any other refuses each criterion the evidence has no item for.
 func ParseEvidence(text string) (*Evidence, error) {
 	ev := &Evidence{Text: text, Criteria: []CriterionEvidence{}}
 	seenVerdict := false
@@ -203,8 +206,6 @@ func ParseEvidence(text string) (*Evidence, error) {
 		return nil, fmt.Errorf("the evidence has no Verdict line: start it with \"Verdict: <verdict>\" from the verifier's report")
 	case ev.Verdict == "":
 		return nil, fmt.Errorf("the evidence's Verdict line is empty: give the verifier's verdict after \"Verdict:\"")
-	case len(ev.Criteria) == 0:
-		return nil, fmt.Errorf("the evidence lists no criterion: add one list item \"- <n>: <files>\" per acceptance criterion, naming the changed files that meet it")
 	}
 	return ev, nil
 }
@@ -270,12 +271,9 @@ func orchestratorBlockers(r execx.Runner, repo *workitem.Repo, it *workitem.Item
 	// close-out's commit is on main, which verifiedHead checked (ADR-0271 §4)
 	branchless := it.Formula != "" && opts.Batch == "" && !storygit.BranchExists(r, repo.MainRoot, branch)
 
-	// 2. every criterion is ticked
-	criteria := itemedit.Criteria(it.Body)
-	for _, c := range criteria {
-		if !c.Ticked {
-			add(BlockCriterionUnticked, "acceptance criterion %d of %s is unticked: %s", c.N, it.ID, c.Text)
-		}
+	// 2. every criterion is ticked, or waived by the operator (ADR-0406)
+	for _, b := range workitem.Unsatisfied(it.Body, it.Waivers) {
+		add(BlockCriterionUnticked, "acceptance criterion %d of %s is unticked: %s", b.N, it.ID, b.Text)
 	}
 
 	// 3. every changed file is under the story's touches, read as a claim
@@ -330,11 +328,13 @@ func orchestratorBlockers(r execx.Runner, repo *workitem.Repo, it *workitem.Item
 		add(BlockThreadOpen, "thread %s on %s is %s, not resolved: %s", th.ID, o.On, th.Status, th.Title)
 	}
 
-	// 5. the evidence, when given, names a changed file for every criterion,
-	// or the story's kluster record, judged at the verified head: the story
-	// branch's, which the queue's landing rebased a copy of (S-0662); for a
-	// formula's instance, whose steps may change no file, the task of the
-	// criterion's step, done (S-0422)
+	// 5. the evidence, when given, names a changed file for every criterion
+	// not waived (ADR-0406), or the story's kluster record, judged at the
+	// verified head: the story branch's, which the queue's landing rebased a
+	// copy of (S-0662); for a formula's instance, whose steps may change no
+	// file, the task of the criterion's step, done (S-0422). An item for a
+	// waived criterion is not judged
+	criteria := slices.DeleteFunc(itemedit.CriteriaOf(it.Body, it.Waivers, nil), func(c itemedit.Criterion) bool { return c.Waived != nil })
 	switch {
 	case opts.Evidence == nil:
 	case it.Formula != "" && listErr != nil:

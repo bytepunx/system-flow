@@ -101,7 +101,8 @@ func project(t *testing.T, mode string) *workitem.Repo {
 
 // story makes a story with one task done and the criteria ticks, and moves
 // it to review at each of reviews, back to in-progress between them; with
-// no reviews it stays in progress. It returns the story and its task.
+// no reviews it stays in progress. What is unticked is waived until it is in
+// review, and unwaived there. It returns the story and its task.
 func story(t *testing.T, repo *workitem.Repo, title string, ticks []bool, reviews ...time.Time) (*workitem.Item, *workitem.Item) {
 	t.Helper()
 	s, err := repo.Create(workitem.NewOptions{Type: workitem.Story, Title: title, Nature: "feature", Owner: "alex", Now: t0})
@@ -156,7 +157,22 @@ func story(t *testing.T, repo *workitem.Repo, title string, ticks []bool, review
 			t.Fatal(err)
 		}
 	}
+	// the waivers only brought it here: a waived criterion holds no
+	// acceptance (ADR-0406)
+	waive(t, repo, s)
 	return s, task
+}
+
+// waive leaves s waived for the criteria with these words and no other.
+func waive(t *testing.T, repo *workitem.Repo, s *workitem.Item, criteria ...string) {
+	t.Helper()
+	s.Waivers = nil
+	for _, c := range criteria {
+		s.Waivers = append(s.Waivers, workitem.Waiver{Criterion: c, Reason: "seen in review", By: "alex", At: t0.UTC().Format(workitem.TimeFormat)})
+	}
+	if err := repo.Save(s); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // passed stores a passing flai verify result for story at commit, and
@@ -386,6 +402,90 @@ func TestEachOtherStoryInReviewHasEveryReasonItIsNotEligible(t *testing.T) {
 	}
 	if job := byID[moved.ID].Reasons[0].Job; job != nil {
 		t.Errorf("moved job %+v, want none", job)
+	}
+}
+
+// S-1070, ADR-0406: a criterion the operator waived holds a story out of the
+// queue no more than a ticked one. The reason, its numbers, and its ticking
+// name only the criteria neither ticked nor waived, and a waiver whose
+// criterion was reworded, or one that was ended, holds the story again.
+func TestAWaivedCriterionHoldsNoStoryOutOfTheQueue(t *testing.T) {
+	for name, c := range map[string]struct {
+		ticks  []bool
+		waived []string
+		reword bool   // criterion b, after the waiving
+		holds  []int  // the criteria named; none when the story is eligible
+		text   string // what the reason says
+	}{
+		"every one ticked or waived":      {ticks: []bool{true, false, false}, waived: []string{"criterion b", "criterion c"}},
+		"every one waived":                {ticks: []bool{false, false}, waived: []string{"criterion a", "criterion b"}},
+		"one waived and one not":          {ticks: []bool{true, false, false}, waived: []string{"criterion b"}, holds: []int{3}, text: "acceptance criterion 3 is unticked"},
+		"a waived criterion was reworded": {ticks: []bool{true, false}, waived: []string{"criterion b"}, reword: true, holds: []int{2}, text: "acceptance criterion 2 is unticked"},
+		"the waivers were ended":          {ticks: []bool{true, false, false}, holds: []int{2, 3}, text: "acceptance criteria 2, 3 are unticked"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			repo := project(t, "")
+			g := scriptedGit{}
+			s, _ := story(t, repo, "Waived", c.ticks, t0.Add(time.Hour))
+			passed(t, repo, g, s.ID, "aaaa")
+			waive(t, repo, s, c.waived...)
+			if c.reword {
+				s.Body = strings.Replace(s.Body, "] criterion b", "] criterion b, reworded", 1)
+				if err := repo.Save(s); err != nil {
+					t.Fatal(err)
+				}
+			}
+			q := compute(t, g, repo)
+			if len(c.holds) == 0 {
+				if !slices.Equal(ids(q.Eligible), []string{s.ID}) || len(q.Ineligible) != 0 {
+					t.Errorf("eligible %v, ineligible %+v; want %s eligible", ids(q.Eligible), q.Ineligible, s.ID)
+				}
+				return
+			}
+			if len(q.Eligible) != 0 || len(q.Ineligible) != 1 || !slices.Equal(kinds(q.Ineligible[0]), []string{KindCriteriaUnticked}) {
+				t.Fatalf("eligible %v, ineligible %+v; want %s held by %s alone", ids(q.Eligible), q.Ineligible, s.ID, KindCriteriaUnticked)
+			}
+			r := q.Ineligible[0].Reasons[0]
+			if !slices.Equal(r.Criteria, c.holds) || !strings.Contains(r.Text, c.text) {
+				t.Errorf("reason %q on %v, want one saying %q on %v", r.Text, r.Criteria, c.text, c.holds)
+			}
+			data, err := os.ReadFile(s.Path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := []actions.Action{actions.TickCriteria(s.ID, docedit.Hash(string(data)), c.holds)}; !reflect.DeepEqual(r.Actions, want) {
+				t.Errorf("the reason carries %+v, want %+v", r.Actions, want)
+			}
+		})
+	}
+}
+
+// S-1070, ADR-0406: under the validating lane a story with its unticked
+// criterion waived is approved, and one approved whose waiver has since ended
+// is not eligible, so the lane does not pull it.
+func TestUnderTheLaneAStoryWithAWaivedCriterionIsApproved(t *testing.T) {
+	repo := runBoard(t, project(t, ""), laneBoard)
+	g := scriptedGit{}
+	s, _ := story(t, repo, "Waived", []bool{true, false}, t0.Add(time.Hour))
+	passed(t, repo, g, s.ID, "aaaa")
+
+	var refused *Refusal
+	if _, err := Add(g, repo, s.ID, "alex", t0.Add(2*time.Hour)); !errors.As(err, &refused) || len(refused.Reasons) != 1 || refused.Reasons[0].Kind != KindCriteriaUnticked {
+		t.Errorf("approve %s with a criterion neither ticked nor waived: %v; want %s", s.ID, err, KindCriteriaUnticked)
+	}
+	waive(t, repo, s, "criterion b")
+	if no, waits := compute(t, g, repo).ApprovalOf(s.ID); len(no) != 0 || len(waits) != 0 {
+		t.Errorf("the approval of %s is refused by %+v and waits for %+v, want neither", s.ID, no, waits)
+	}
+	if ch, err := Add(g, repo, s.ID, "alex", t0.Add(2*time.Hour)); err != nil || !ch.Changed {
+		t.Fatalf("approve %s with its criterion waived: %+v, %v; want it kept", s.ID, ch, err)
+	}
+	if q := compute(t, g, repo); len(q.Eligible) != 1 || !q.Eligible[0].Enqueued {
+		t.Errorf("eligible %+v, want %s approved", q.Eligible, s.ID)
+	}
+	waive(t, repo, s)
+	if q := compute(t, g, repo); len(q.Eligible) != 0 || len(q.Ineligible) != 1 || !slices.Equal(kinds(q.Ineligible[0]), []string{KindCriteriaUnticked}) {
+		t.Errorf("once its waiver ended: eligible %v, ineligible %+v; want %s held", ids(q.Eligible), q.Ineligible, s.ID)
 	}
 }
 

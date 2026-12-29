@@ -1859,8 +1859,8 @@ const (
 // without its "rule: " prefix, as a blocker; "" when the move is no
 // acceptance, or no rule it lists refuses: children-closed for a child not
 // in an accepted or cancelled state of items, criteria-ticked for a story's
-// unticked acceptance criterion. A rule a transition lists as a warning
-// does not block.
+// acceptance criterion neither ticked nor waived (ADR-0406). A rule a
+// transition lists as a warning does not block.
 func acceptRuleBlocker(w workflow.Workflow, probe *workitem.Item, st string, items []*workitem.Item) string {
 	t, ok := w.Find(probe.Type, probe.Status, st)
 	if !ok || !t.HasEffect(workflow.EffectAccept) {
@@ -1878,7 +1878,7 @@ func acceptRuleBlocker(w workflow.Workflow, probe *workitem.Item, st string, ite
 				}
 			}
 		case ruleCriteriaTicked:
-			if probe.Type == workitem.Story && slices.ContainsFunc(itemedit.Criteria(probe.Body), func(c itemedit.Criterion) bool { return !c.Ticked }) {
+			if probe.Type == workitem.Story && len(workitem.Unsatisfied(probe.Body, probe.Waivers)) > 0 {
 				return probe.ID + " has unchecked acceptance criteria"
 			}
 		}

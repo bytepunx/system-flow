@@ -1741,6 +1741,89 @@ func TestTheOperatorsApprovalIsHeldByNothingTheLaneSettles(t *testing.T) {
 	}
 }
 
+// S-1070, ADR-0406: a criterion the operator waived holds neither the
+// approval for the validating lane nor the lane's landing, the operator's or
+// the orchestrator's; once its waiver ends, both are refused again.
+func TestAWaivedCriterionHoldsNeitherTheApprovalNorTheLanesLanding(t *testing.T) {
+	at := time.Date(2026, 12, 29, 6, 0, 0, 0, time.UTC)
+	entry := at.Add(time.Hour)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	repo, s, answers, _, report := behindMainFixture(t, at)
+	w, p := workflow.Parse("design/workflows/board.md", laneBoard)
+	if p != nil {
+		t.Fatalf("the lane's workflow does not parse: %s", p)
+	}
+	repo.Workflow = &w
+	report(true, []string{"flai/internal/guard/roles_test.go"})
+	answers["merge-base --is-ancestor refs/heads/main "+forgeHead] = ""
+	git := headsGit{withGit{answers}, "refs/heads/story/" + s.ID + "\t\t\t\tcommit\t" + forgeHead + "\nrefs/heads/main\t*\t\t\tcommit\t" + forgeOther}
+	accept := func(by string, opts AcceptOptions) *Acceptance {
+		t.Helper()
+		res, err := AcceptWith(git, repo, s, by, at, log, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// what the scripted git does not answer holds any acceptance
+		res.Blockers = slices.DeleteFunc(res.Blockers, func(b string) bool {
+			return strings.Contains(b, "no answer") || strings.HasPrefix(b, "git has no committer identity")
+		})
+		return res
+	}
+	waived := func(on bool) {
+		t.Helper()
+		s.Waivers = nil
+		if on {
+			s.Waivers = []workitem.Waiver{{Criterion: "gated", Reason: "only the host shows it", By: "alex", At: at.Format(workitem.TimeFormat)}}
+		}
+		if err := repo.Save(s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	unticked := func(res *Acceptance) bool {
+		return slices.ContainsFunc(res.OrchestratorBlockers, func(b Blocker) bool { return b.Code == BlockCriterionUnticked })
+	}
+	s.Body = strings.Replace(s.Body, "- [x] gated", "- [ ] gated", 1)
+	held := []string{s.ID + " has unchecked acceptance criteria"}
+
+	approval := AcceptOptions{Approval: true}
+	waived(false)
+	if res := accept("alex", approval); len(res.Blockers) != 1 || !strings.Contains(res.Blockers[0], "acceptance criterion 1 is neither ticked nor waived") {
+		t.Errorf("a criterion neither ticked nor waived must hold the approval, and once: %q", res.Blockers)
+	}
+	waived(true)
+	if res := accept("alex", approval); len(res.Blockers) != 0 || res.Approves != "validating" {
+		t.Errorf("a waived criterion must not hold the approval: %q, approves %q", res.Blockers, res.Approves)
+	}
+
+	if _, err := repo.Transition(s, "validating", "flai", "", entry); err != nil {
+		t.Fatal(err)
+	}
+	const job = "S-0001-20261229T070500Z"
+	code := 0
+	dir := closeout.Dir(repo.CacheDir())
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := closeout.WriteJob(dir, closeout.Job{ID: job, Story: s.ID, Kind: closeout.KindState, By: "flai", State: "validating", Entry: entry,
+		Started: entry.Add(5 * time.Minute), Ended: entry.Add(20 * time.Minute), ExitCode: &code, Head: forgeOther, Commit: forgeHead,
+		Verdict: closeout.VerdictPassed, Outcome: closeout.OutcomeStayedInState}); err != nil {
+		t.Fatal(err)
+	}
+	if res := accept("alex", AcceptOptions{Lane: job}); len(res.Blockers) != 0 || res.Verified != forgeHead {
+		t.Errorf("a waived criterion must not hold the lane's landing: %q, verified %q", res.Blockers, res.Verified)
+	}
+	if res := accept("orchestrator", AcceptOptions{Orchestrator: true, Lane: job}); unticked(res) {
+		t.Errorf("a waived criterion must not hold the orchestrator's landing: %+v", res.OrchestratorBlockers)
+	}
+	waived(false)
+	if res := accept("alex", AcceptOptions{Lane: job}); !slices.Equal(res.Blockers, held) {
+		t.Errorf("a waiver ended in the lane must hold the landing: %q, want %q", res.Blockers, held)
+	}
+	if res := accept("orchestrator", AcceptOptions{Orchestrator: true, Lane: job}); !unticked(res) {
+		t.Errorf("a waiver ended in the lane must hold the orchestrator's landing: %+v", res.OrchestratorBlockers)
+	}
+}
+
 // headsGit is git answered from the map it wraps, with refs for any
 // for-each-ref of the branches, as storygit.ReadHeads reads them.
 type headsGit struct {

@@ -153,6 +153,44 @@ func TestTheAcceptancePreviewListsTheBlockersOfTheAcceptancesRules(t *testing.T)
 	}
 }
 
+// S-1070, ADR-0406: criteria-ticked passes over a criterion the operator
+// waived, and blocks the acceptance on one neither ticked nor waived, on a
+// waived one reworded since, and on one whose waiver was ended.
+func TestTheAcceptancePreviewPassesOverAWaivedCriterion(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 12, 29, 6, 0, 0, 0, time.UTC)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	held := []string{"S-0001 has unchecked acceptance criteria"}
+	for name, c := range map[string]struct {
+		boxes  string
+		waived []string
+		want   []string
+	}{
+		"ticked and waived":      {"- [x] gated\n- [ ] seen", []string{"seen"}, nil},
+		"every one waived":       {"- [ ] gated\n- [ ] seen", []string{"gated", "seen"}, nil},
+		"one waived and one not": {"- [ ] gated\n- [ ] seen", []string{"gated"}, held},
+		"reworded since":         {"- [x] gated\n- [ ] seen on the host", []string{"seen"}, held},
+		"the waiver ended":       {"- [x] gated\n- [ ] seen", nil, held},
+	} {
+		repo, s, task := renamedRepo(t, boardWith(t, "children-closed, criteria-ticked"), "acceptance-review", at)
+		walk(t, repo, task, at, "shipped")
+		s.Body = strings.Replace(s.Body, "- [ ] gated", c.boxes, 1)
+		for _, w := range c.waived {
+			s.Waivers = append(s.Waivers, workitem.Waiver{Criterion: w, Reason: "only the host shows it", By: "alex", At: at.Format(workitem.TimeFormat)})
+		}
+		if err := repo.Save(s); err != nil {
+			t.Fatal(err)
+		}
+		res, err := AcceptWith(noGit{}, repo, s, "alex", at, log, AcceptOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(res.Blockers, c.want) {
+			t.Errorf("%s: the blockers are %q, want %q", name, res.Blockers, c.want)
+		}
+	}
+}
+
 // S-0744 criteria 5 and 6: the blockers come from the rules the acceptance
 // lists: one listing neither has none for an open task or an unticked
 // criterion, and one listing a rule as a warning is not blocked by it.

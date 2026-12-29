@@ -22,7 +22,6 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/docedit"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
-	"github.com/bytepunx/system-flow/flai/internal/itemedit"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/perf"
@@ -42,7 +41,7 @@ const (
 	KindVerifyRunning    = "verify_running"    // a close-out job runs at another commit than its last flai verify's (I-0384)
 	KindVerifySuites     = "verify_suites"     // its last flai verify did not select a suite its acceptance needs (ADR-0312 §3)
 	KindBranchUnread     = "branch_unread"     // the head of its branch cannot be read
-	KindCriteriaUnticked = "criteria_unticked" // an acceptance criterion is unticked
+	KindCriteriaUnticked = "criteria_unticked" // an acceptance criterion is neither ticked nor waived (ADR-0406)
 	KindThreadOpen       = "thread_open"       // a thread on the story or one of its tasks is not resolved
 	KindUnreadable       = "unreadable"        // its last flai verify result or its kluster namespace's record cannot be read
 	KindDirtyMain        = "dirty_main"        // its change would overwrite files the main checkout has not committed outside the shared set (ADR-0178, ADR-0248)
@@ -181,7 +180,7 @@ type Entry struct {
 type Reason struct {
 	Kind     string   `json:"kind"`
 	Text     string   `json:"text"`
-	Criteria []int    `json:"criteria,omitempty"` // the unticked criteria's numbers
+	Criteria []int    `json:"criteria,omitempty"` // the numbers of the criteria neither ticked nor waived
 	Threads  []string `json:"threads,omitempty"`  // the threads not resolved
 	Paths    []string `json:"paths,omitempty"`    // the uncommitted files the change would overwrite, or the workflow file
 	// Command is what clears the reason where one command does, for a
@@ -859,17 +858,15 @@ func runningReason(story string, last lastVerify, head string) *Reason {
 	return &Reason{Kind: KindVerifyRunning, Job: &job, Text: fmt.Sprintf("%s, and %s: %s is eligible once it passes", was, runs, story)}
 }
 
-// unticked is the reason naming its unticked acceptance criteria, or nil
-// when every one is ticked, with their ticking as its action while its file
-// can be read for the hash item.criteria checks.
+// unticked is the reason naming its acceptance criteria neither ticked nor
+// waived (ADR-0406), or nil when it has none, with their ticking as its
+// action while its file can be read for the hash item.criteria checks.
 func unticked(it *workitem.Item) *Reason {
 	var ns []int
 	var names []string
-	for _, c := range itemedit.Criteria(it.Body) {
-		if !c.Ticked {
-			ns = append(ns, c.N)
-			names = append(names, strconv.Itoa(c.N))
-		}
+	for _, b := range workitem.Unsatisfied(it.Body, it.Waivers) {
+		ns = append(ns, b.N)
+		names = append(names, strconv.Itoa(b.N))
 	}
 	if len(ns) == 0 {
 		return nil
