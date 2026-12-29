@@ -12,12 +12,12 @@
 
 - S-1069 The story's agent has its verifier check every criterion at the branch head before each move to review, and never ticks a criterion met only in part (patch).
 - S-1069 `design/conventions/work-management.md` and `delegation.md`, and the verifier's definition: before every move to `review`, once the close-out has passed, the story's agent has its verifier review the diff `main...story/S-nnnn` at the head against each criterion, naming for each the files that meet it or what is missing; the agent unticks each criterion the review finds unmet, then fixes it or asks the operator to waive it, and ticks each met one with the files the verifier names as evidence. An agent with no sub-agents, or whose verifier is off, checks each criterion itself; a formula's instance needs no review. A criterion met only in part is never ticked: the agent works the rest, or asks the operator to waive the part, naming it, and an issue filed for part of a criterion does not meet that part (patch, ADR-0405).
+- S-1065 `design/conventions/code-quality.md`: each behaviour a story adds or changes gets tests for its failure paths as well as its success path, with the failure paths listed and S-1032 as the worked example. `work-management.md`: the story's agent checks a criterion's failure-path tests before it ticks it. `strategic-agents.md` and the planner's role file: the planner names in each behaviour-changing task's Done when the failure cases its tests cover, and the orchestrator's review reports a missing failure-path test against the criterion it bears on.
 
 ## 1.1.96 - 2026-12-29
 
 - S-1076 Three flai tests commit or rebase with no git identity of their own, so each flai release since 1.136.2 fails in CI and is never published (patch).
 - S-1076 `design/conventions/code-quality.md`: a test that runs git sets its own `user.name` and `user.email` in the repository it makes, and the test tiers run without the host's git identity, so that a test relying on it fails before review and not in CI.
-- S-1065 `design/conventions/code-quality.md`: each behaviour a story adds or changes gets tests for its failure paths as well as its success path, with the failure paths listed and S-1032 as the worked example. `work-management.md`: the story's agent checks a criterion's failure-path tests before it ticks it. `strategic-agents.md` and the planner's role file: the planner names in each behaviour-changing task's Done when the failure cases its tests cover, and the orchestrator's review reports a missing failure-path test against the criterion it bears on.
 
 ## 1.1.95 - 2026-12-29
 
