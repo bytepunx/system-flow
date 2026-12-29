@@ -20,6 +20,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/config"
@@ -151,6 +152,9 @@ func (d Dir) Projects() ([]Entry, error) {
 	return out, nil
 }
 
+// write replaces the file at path, one of d's, with v as JSON, through a
+// temporary file of its own, so that two processes writing one file at once
+// leave the one's or the other's, never a mix of both (I-0539).
 func (d Dir) write(path string, v any) error {
 	if err := os.MkdirAll(string(d), 0o700); err != nil {
 		return err
@@ -159,11 +163,7 @@ func (d Dir) write(path string, v any) error {
 	if err != nil {
 		return err
 	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, append(data, '\n'), 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, path)
+	return atomicfile.WriteFile(path, append(data, '\n'), 0o600)
 }
 
 // Register adds the project or replaces the entry with its root. A key

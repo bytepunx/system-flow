@@ -21,6 +21,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/filelock"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
+	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/mcpserver"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
@@ -33,32 +34,94 @@ import (
 // and exit: its value is the writer's number.
 const agentsWriterEnv = "FLAI_SERVE_TEST_AGENTS_WRITER"
 
-// agentsWriterDir is the child writer's serve folder.
-const agentsWriterDir = "FLAI_SERVE_TEST_AGENTS_DIR"
+// requestsWriterEnv tells this test binary, run as a child by
+// TestRequestsKeepEveryRecordOfManyProcesses, to be a process of its own that
+// records requests in serve/requests.json, as each flai hostapi does, and
+// exit: its value is the writer's number.
+const requestsWriterEnv = "FLAI_SERVE_TEST_REQUESTS_WRITER"
 
-// agentsWrites is how many runs each writer records.
-const agentsWrites = 25
+// writerDir is the child writer's serve folder.
+const writerDir = "FLAI_SERVE_TEST_WRITER_DIR"
+
+// agentsWrites and requestsWrites are how many runs and requests each writer
+// records.
+const (
+	agentsWrites   = 25
+	requestsWrites = 25
+)
 
 func TestMain(m *testing.M) {
-	writer := os.Getenv(agentsWriterEnv)
-	if writer == "" {
-		os.Exit(m.Run())
+	for env, write := range map[string]func(Dir, int) error{agentsWriterEnv: writeAgents, requestsWriterEnv: writeRequests} {
+		writer := os.Getenv(env)
+		if writer == "" {
+			continue
+		}
+		n, err := strconv.Atoi(writer)
+		if err == nil {
+			err = write(Dir(os.Getenv(writerDir)), n)
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
+		os.Exit(0)
 	}
-	n, err := strconv.Atoi(writer)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
+	os.Exit(m.Run())
+}
+
+// runWriters has children processes of this test binary, each told by env its
+// number from 1, and this process, as the last number, write in d at once
+// with write, and fails t with what any of them failed with.
+func runWriters(t *testing.T, d Dir, env string, children int, write func(Dir, int) error) {
+	t.Helper()
+	var wg sync.WaitGroup
+	errs := make(chan error, children+1)
+	for w := 1; w <= children; w++ {
+		wg.Go(func() {
+			cmd := exec.Command(os.Args[0], "-test.run=^$")
+			cmd.Env = append(os.Environ(), env+"="+strconv.Itoa(w), writerDir+"="+string(d))
+			if out, err := cmd.CombinedOutput(); err != nil {
+				errs <- fmt.Errorf("writer %d: %w: %s", w, err, out)
+			}
+		})
 	}
-	writeAgents(Dir(os.Getenv(agentsWriterDir)), n)
-	os.Exit(0)
+	wg.Go(func() {
+		if err := write(d, children+1); err != nil {
+			errs <- fmt.Errorf("writer %d: %w", children+1, err)
+		}
+	})
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Error(err)
+	}
+	if t.Failed() {
+		t.FailNow()
+	}
 }
 
 // writeAgents records agentsWrites runs of writer's own stories in d, each
 // with a read and a write of the whole state.
-func writeAgents(d Dir, writer int) {
+func writeAgents(d Dir, writer int) error {
 	for i := range agentsWrites {
 		d.updateAgent("/p", func(s *AgentState) { s.put(&AgentRun{Story: fmt.Sprintf("S-%d%03d", writer, i)}) })
 	}
+	return nil
+}
+
+// writeRequests records requestsWrites requests of writer's own in d, each
+// with a read and a write of all the records. The details differ in length,
+// so that two writes through one temporary file leave bytes of the longer
+// after the shorter's JSON.
+func writeRequests(d Dir, writer int) error {
+	for i := range requestsWrites {
+		if err := d.Requests(func(all map[string]hostapi.Request) {
+			all[fmt.Sprintf("%d/%d", writer, i)] = hostapi.Request{PID: writer, Detail: strings.Repeat("x", writer*i)}
+		}); err != nil {
+			return fmt.Errorf("request %d: %w", i, err)
+		}
+	}
+	return nil
 }
 
 // S-0377: flai serve and the processes flai serve agent restart runs record
@@ -67,23 +130,7 @@ func writeAgents(d Dir, writer int) {
 func TestAgentsStateKeepsEveryWriteOfManyProcesses(t *testing.T) {
 	d := Dir(t.TempDir())
 	const children = 4
-	var wg sync.WaitGroup
-	errs := make(chan error, children)
-	for w := 1; w <= children; w++ {
-		wg.Go(func() {
-			cmd := exec.Command(os.Args[0], "-test.run=^$")
-			cmd.Env = append(os.Environ(), agentsWriterEnv+"="+strconv.Itoa(w), agentsWriterDir+"="+string(d))
-			if out, err := cmd.CombinedOutput(); err != nil {
-				errs <- fmt.Errorf("writer %d: %w: %s", w, err, out)
-			}
-		})
-	}
-	wg.Go(func() { writeAgents(d, children+1) })
-	wg.Wait()
-	close(errs)
-	for err := range errs {
-		t.Fatal(err)
-	}
+	runWriters(t, d, agentsWriterEnv, children, writeAgents)
 	got := d.AgentStates()["/p"].Stories
 	if want := (children + 1) * agentsWrites; len(got) != want {
 		t.Fatalf("%d of %d runs recorded: writes were lost", len(got), want)
@@ -94,6 +141,32 @@ func TestAgentsStateKeepsEveryWriteOfManyProcesses(t *testing.T) {
 				t.Errorf("run of %s lost", id)
 			}
 		}
+	}
+}
+
+// S-1079: each flai hostapi and flai serve record the writes they run in one
+// serve/requests.json at once; every record is kept, and the file is never
+// left with bytes after its JSON, which every later write is refused on
+// (I-0539).
+func TestRequestsKeepEveryRecordOfManyProcesses(t *testing.T) {
+	d := Dir(t.TempDir())
+	const children = 4
+	runWriters(t, d, requestsWriterEnv, children, writeRequests)
+	data, err := os.ReadFile(d.requests())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]hostapi.Request{}
+	if err := json.Unmarshal(data, &got); err != nil {
+		t.Fatalf("requests.json does not parse: %v", err)
+	}
+	if want := (children + 1) * requestsWrites; len(got) != want {
+		t.Errorf("%d of %d requests recorded: writes were lost", len(got), want)
+	}
+	left, err := filepath.Glob(filepath.Join(string(d), "*.tmp"))
+	hidden, herr := filepath.Glob(filepath.Join(string(d), ".*.tmp"))
+	if err != nil || herr != nil || len(left)+len(hidden) != 0 {
+		t.Errorf("temporary files left: %v %v (%v, %v)", left, hidden, err, herr)
 	}
 }
 
