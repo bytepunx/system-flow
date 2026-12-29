@@ -350,9 +350,12 @@ func (r *orchestrator) catchUp(repo *workitem.Repo, now time.Time) ([]*workitem.
 // as for its own entry, a resolve, or flai's notice, or with one a run
 // covers, an event that awaits the orchestrator is dropped. An event that
 // awaits the operator stays as it is, under ADR-0350's rule, so that a
-// pending recommendation is the operator's. A thread another owns, or none,
-// keeps the inbox's rule that it awaits the orchestrator when it takes part
-// in it (ADR-0181), and so does one whose file cannot be read.
+// pending recommendation is the operator's. A thread on a story that is done,
+// cancelled, or archived starts no one (ADR-0407 §4): an event on it that
+// awaits the orchestrator is dropped, whoever replied, and one that awaits the
+// operator stays. Any other thread another owns, or none, keeps the inbox's
+// rule that it awaits the orchestrator when it takes part in it (ADR-0181),
+// and so does one whose file cannot be read.
 func ownedThreads(repo *workitem.Repo, events []inbox.Event, since time.Time) []inbox.Event {
 	out := make([]inbox.Event, 0, len(events))
 	for _, e := range events {
@@ -367,6 +370,8 @@ func ownedThreads(repo *workitem.Repo, events []inbox.Event, since time.Time) []
 		}
 		owner, reply := threads.ReplyToOwner(repo, th)
 		switch {
+		case e.Fields[inbox.FieldAwaits] != "operator" && onFinishedStory(repo, th):
+			// starts no one
 		case owner.Kind != threads.OwnerOrchestrator:
 			out = append(out, e)
 		case reply != nil && !coveredBy(reply.At, since):
@@ -376,6 +381,17 @@ func ownedThreads(repo *workitem.Repo, events []inbox.Event, since time.Time) []
 		}
 	}
 	return out
+}
+
+// onFinishedStory reports whether th is on a story that is done, cancelled,
+// or archived, the test threads.OwnerOf makes for a thread with no owner.
+func onFinishedStory(repo *workitem.Repo, th *threads.Thread) bool {
+	story := threads.StoryOf(repo, th)
+	if story == "" {
+		return false
+	}
+	it, err := repo.Get(story)
+	return err == nil && (it.Archived || it.Closed())
 }
 
 // runStarted is when run started, zero for no run or a start that does not

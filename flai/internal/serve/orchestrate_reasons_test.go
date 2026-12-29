@@ -1227,6 +1227,99 @@ func TestAReplyToTheOrchestratorsThreadStartsItOnceForTheThread(t *testing.T) {
 	}
 }
 
+// finishedStoryAs finishes story id as how says: done, cancelled, or done
+// and archived.
+func finishedStoryAs(t *testing.T, repo *workitem.Repo, id, how string) {
+	t.Helper()
+	it, err := repo.Get(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	it.Status = workitem.Done
+	if how == workitem.Cancelled {
+		it.Status = workitem.Cancelled
+	}
+	if err := repo.Save(it); err != nil {
+		t.Fatal(err)
+	}
+	if how != "archived" {
+		return
+	}
+	items, _ := repo.List(false)
+	plan, err := repo.PlanArchive(items, []string{id})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.Archive(plan); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// S-1063 criterion 3, ADR-0407 §4: a thread on a story that is done,
+// cancelled, or archived starts no one. A reply on one the orchestrator
+// opened, or on one it only takes part in, gives no reason, whoever replied;
+// a story's agent's newest entry awaiting the operator still does, under
+// ADR-0350's rule.
+func TestAReplyOnAFinishedStorysThreadGivesTheOrchestratorNoReason(t *testing.T) {
+	orch := workitem.ActivityOrchestrator
+	wf := workflow.Baseline()
+	for _, how := range []string{workitem.Done, workitem.Cancelled, "archived"} {
+		lab := newOrchestrateLab(t)
+		on := lab.backlog("Asked", nil)
+		base := time.Now().UTC().Truncate(time.Second).Add(-time.Hour)
+		sec := func(n int) time.Time { return base.Add(time.Duration(n) * time.Second) }
+		opened := ownerReasonOpen(t, lab.repo, on, orch, base)
+		ownerReasonReply(t, lab.repo, opened, "alex", sec(1), false)
+		takenPart := ownerReasonOpen(t, lab.repo, on, "alex", base)
+		ownerReasonReply(t, lab.repo, takenPart, orch, sec(1), false)
+		ownerReasonReply(t, lab.repo, takenPart, "alex", sec(2), false)
+		byAgent := ownerReasonOpen(t, lab.repo, on, orch, base)
+		ownerReasonReply(t, lab.repo, byAgent, "agent-"+on, sec(1), true)
+		finishedStoryAs(t, lab.repo, on, how)
+		for _, c := range []struct {
+			name string
+			e    inbox.Event
+			want string
+		}{
+			{"a reply to its thread", ownerReasonEvent(opened, orch, "alex", sec(1)), ""},
+			{"a reply on a thread it takes part in", ownerReasonEvent(takenPart, orch, "alex", sec(2)), ""},
+			{"a story's agent's pending recommendation, under ADR-0350", ownerReasonEvent(byAgent, "operator", "agent-"+on, sec(1)), "thread:" + byAgent},
+		} {
+			var got []string
+			for _, r := range reasonsOf(wf, ownedThreads(lab.repo, []inbox.Event{c.e}, time.Time{}), builtinTriggers, nil) {
+				got = append(got, r.prime(wf))
+			}
+			if strings.Join(got, " ") != c.want {
+				t.Errorf("a story %s, %s: reasons %q, want %q", how, c.name, got, c.want)
+			}
+		}
+	}
+}
+
+// S-1063 criterion 3, ADR-0407 §4: a reply on a thread the orchestrator
+// opened on a story that is then done queues no reason, and once the window
+// has passed no run starts for it.
+func TestAReplyOnAFinishedStorysThreadDoesNotStartTheOrchestrator(t *testing.T) {
+	lab := newOrchestrateLab(t)
+	lab.history()
+	base := time.Now().UTC().Truncate(time.Second)
+	on := lab.backlog("Asked", nil)
+	first := lab.firstRun(base)
+	th := ownerReasonOpen(t, lab.repo, on, workitem.ActivityOrchestrator, base.Add(time.Second))
+	finishedStoryAs(t, lab.repo, on, workitem.Done)
+	ownerReasonReply(t, lab.repo, th, "alex", base.Add(2*time.Second), false)
+	lab.at = base.Add(3 * time.Second)
+	lab.look()
+	if got := noStartQueuedThreads(lab); len(got) != 0 {
+		t.Fatalf("queued %v, want no reason for the reply on %s", got, th)
+	}
+	lab.at = base.Add(3*time.Second + manifest.DefaultCoalesce)
+	lab.look()
+	if r := lab.orchestrator(); r.Session != first.Session {
+		t.Errorf("started for a reply on a done story's thread: %+v, reasons %q", r, lab.reasonsGiven(r.PID))
+	}
+}
+
 // noStartOrchestratorReply has the lab's orchestrator turned on and its
 // first run ended at base, opens a thread by it on a backlog story a second
 // later, as history, has the operator reply on it two seconds after base,
