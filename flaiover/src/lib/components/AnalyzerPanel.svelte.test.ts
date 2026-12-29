@@ -490,6 +490,40 @@ describe('the analyzer panel (S-0228)', () => {
 			expect(changed).toBe(1);
 			expect(button('analyzer-run')!.disabled).toBe(false);
 		});
+
+		it("draws why a step stays in a shell under flai's refusal, until the next answer (I-0562)", async () => {
+			await show(view());
+			api.mockResolvedValue(
+				answer(
+					{
+						error:
+							'could not be started: the provider of harness command reads its key from UNSET_KEY, which is unset',
+						reason: 'flai keeps the name of the variable and never the key',
+						guide: 'docs/operators/index.md#what-you-still-do-in-a-shell'
+					},
+					500
+				)
+			);
+			button('analyzer-run')!.click();
+			await settle();
+			expect(text(one('analyzer-said'))).toBe(
+				'refused: could not be started: the provider of harness command reads its key from UNSET_KEY, which is unset.'
+			);
+			const drawn = document.querySelector('[data-testid="refusal"]')!;
+			expect(drawn.querySelector('[data-testid="refusal-reason"]')!.textContent).toBe(
+				'flai keeps the name of the variable and never the key.'
+			);
+			expect(drawn.querySelector('[data-testid="refusal-why"]')!.getAttribute('href')).toContain(
+				'docs/operators/index.md#what-you-still-do-in-a-shell'
+			);
+			expect(drawn.querySelector('[data-testid="refusal-message"]')).toBeNull();
+
+			api.mockResolvedValue(answer({ command: 'claude', focus: 'all', agent: 'analyzer', pid: 7 }));
+			button('analyzer-run')!.click();
+			await settle();
+			expect(text(one('analyzer-said'))).toContain('started claude to analyze');
+			expect(document.querySelector('[data-testid="refusal"]')).toBeNull();
+		});
 	});
 
 	// S-0420: the panel is the role page for the analyzer, its Run with a focus standing for the

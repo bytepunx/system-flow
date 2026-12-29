@@ -8,6 +8,7 @@ import {
 	refusalFrom,
 	refusalOf,
 	refusalParts,
+	refusalSaid,
 	withoutCommand
 } from './refusal';
 
@@ -219,5 +220,33 @@ describe('refusalParts', () => {
 			actions: [],
 			guide: 'g.md#h'
 		});
+	});
+});
+
+// I-0562: a page that says each answer of flai's in one line.
+describe('refusalSaid', () => {
+	const guide = 'docs/operators/index.md#what-you-still-do-in-a-shell';
+
+	it('says refused with the message, and gives what resolves it apart', () => {
+		expect(refusalSaid({ error: 'no key', reason: 'why', guide }, 'Bad', [])).toEqual({
+			text: 'refused: no key.',
+			rest: { message: '', actions: [], reason: 'why.', guide }
+		});
+	});
+
+	it("says flai's words alone when nothing resolves it, and the fallback with no body", () => {
+		expect(refusalSaid({ error: 'S-0001 is done' }, 'Bad', [])).toEqual({
+			text: 'refused: S-0001 is done'
+		});
+		expect(refusalSaid(null, 'Bad Gateway', [])).toEqual({ text: 'refused: Bad Gateway' });
+	});
+
+	it('says refused alone when every sentence of the message gave the command', () => {
+		const body = {
+			error: 'Run flai serve enable plan.',
+			action: 'plan',
+			enable: 'flai serve enable plan'
+		};
+		expect(refusalSaid(body, 'Bad', []).text).toBe('refused');
 	});
 });

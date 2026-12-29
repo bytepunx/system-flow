@@ -315,6 +315,41 @@ describe('the role page (S-0420)', () => {
 		);
 	});
 
+	it("draws why a step stays in a shell under flai's refusal, until the next answer (I-0562)", async () => {
+		backend(() =>
+			answer(
+				{
+					error:
+						'could not be started: the provider of harness command reads its key from UNSET_KEY, which is unset',
+					reason: 'flai keeps the name of the variable and never the key',
+					guide: 'docs/operators/index.md#what-you-still-do-in-a-shell'
+				},
+				500
+			)
+		);
+		await show(reviewer());
+		type(one('reviewer-item') as HTMLInputElement, 'S-0003');
+		button('reviewer-run-now')!.click();
+		await settle();
+		expect(text(one('reviewer-said'))).toBe(
+			'refused: could not be started: the provider of harness command reads its key from UNSET_KEY, which is unset.'
+		);
+		const drawn = document.querySelector('[data-testid="refusal"]')!;
+		expect(drawn.querySelector('[data-testid="refusal-reason"]')!.textContent).toBe(
+			'flai keeps the name of the variable and never the key.'
+		);
+		expect(drawn.querySelector('[data-testid="refusal-why"]')!.getAttribute('href')).toContain(
+			'#what-you-still-do-in-a-shell'
+		);
+		expect(drawn.querySelector('[data-testid="refusal-message"]')).toBeNull();
+
+		backend(() => answer({ item: 'S-0003', agent: 'reviewer', command: 'claude', pid: 43 }));
+		button('reviewer-run-now')!.click();
+		await settle();
+		expect(text(one('reviewer-said'))).toContain('started claude to run the reviewer');
+		expect(document.querySelector('[data-testid="refusal"]')).toBeNull();
+	});
+
 	it('is off with its Turn on, and Run disabled saying why', async () => {
 		api.mockImplementation(async (url: string) =>
 			url === '/api/settings' ? answer({ here: true }) : answer({ ok: true })

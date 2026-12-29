@@ -19,6 +19,10 @@
 	import { turnOnWords } from './AgentPage.svelte';
 	import HostActionNotice from './HostActionNotice.svelte';
 	import LogText from './LogText.svelte';
+	import type { Action, RunEnd } from '$lib/actions';
+	import { refusalSaid, type Said } from '$lib/refusal';
+	import { SHELL_ONLY } from './Actions.svelte';
+	import Refusal from './Refusal.svelte';
 	import RolePage, { roleWithRuns } from './RolePage.svelte';
 
 	let {
@@ -66,7 +70,7 @@
 	);
 
 	let asking = $state<OrchestratorAction | null>(null);
-	let said = $state<string | null>(null);
+	let said = $state<Said | null>(null);
 
 	/** What flai did, as its journal words it (hostapi describeOrchestrate). */
 	function done(action: OrchestratorAction, run: Partial<OrchestratorRun> | undefined): string {
@@ -89,14 +93,20 @@
 			});
 			const data = (await r.json().catch(() => ({}))) as {
 				orchestrator?: Partial<OrchestratorRun>;
-				error?: string;
 			};
-			said = r.ok ? done(action, data.orchestrator) : `refused: ${data.error ?? r.statusText}`;
+			said = r.ok
+				? { text: done(action, data.orchestrator) }
+				: refusalSaid(data, r.statusText, SHELL_ONLY);
 		} catch (err) {
-			said = `refused: ${err instanceof Error ? err.message : String(err)}`;
+			said = { text: `refused: ${err instanceof Error ? err.message : String(err)}` };
 		}
 		asking = null;
 		onchanged?.();
+	}
+
+	/** An action of a refusal's that passed may have changed the role's state or started it. */
+	function onActionEnded(_: Action, end: RunEnd) {
+		if (end.state === 'passed') onchanged?.();
 	}
 </script>
 
@@ -137,7 +147,10 @@
 		{/if}
 	{/if}
 	{#if said}
-		<p class="mt-2" role="status" data-testid="orchestrator-said"><LogText text={said} /></p>
+		<p class="mt-2" role="status" data-testid="orchestrator-said"><LogText text={said.text} /></p>
+		{#if said.rest}
+			<div class="mt-1"><Refusal refusal={said.rest} onEnded={onActionEnded} /></div>
+		{/if}
 	{/if}
 {/snippet}
 

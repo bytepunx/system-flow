@@ -317,6 +317,80 @@ func TestAFailedStartKeepsItsStepKeptToAShell(t *testing.T) {
 	failed("a harness that cannot ask", err, actions.ShellAutoApprove, "settings.harness")
 }
 
+// I-0562: so does the start of every other agent the operator asks for: each
+// reads its failed run back, and the error still carries why a provider's key
+// stays in a shell.
+func TestEveryAgentsFailedStartKeepsItsStepKeptToAShell(t *testing.T) {
+	ctx := context.Background()
+	entryOf := func(lab *agentLab) Entry { return Entry{Key: "t", Name: "t", Root: lab.root} }
+	starts := map[string]func(t *testing.T) (*agentLab, func() (*AgentRun, error)){
+		"planner": func(t *testing.T) (*agentLab, func() (*AgentRun, error)) {
+			lab := planLab(t)
+			return lab, func() (*AgentRun, error) { return lab.plan(lab.epic.ID) }
+		},
+		"analyzer": func(t *testing.T) (*agentLab, func() (*AgentRun, error)) {
+			lab := analyzeLab(t)
+			return lab, func() (*AgentRun, error) { return lab.analyze("risk", TriggerAsked) }
+		},
+		"curator": func(t *testing.T) (*agentLab, func() (*AgentRun, error)) {
+			lab := curateLab(t)
+			return lab, func() (*AgentRun, error) { return lab.curate("") }
+		},
+		"orchestrator": func(t *testing.T) (*agentLab, func() (*AgentRun, error)) {
+			lab := newOrchestrateLab(t)
+			lab.cfg.Orchestrate = true
+			return lab.agentLab, func() (*AgentRun, error) { return OrchestratorStart(ctx, lab.o, lab.entry()) }
+		},
+		"merger": func(t *testing.T) (*agentLab, func() (*AgentRun, error)) {
+			lab := mergerLab(t)
+			lab.openSession("2.0.0", time.Now())
+			return lab, func() (*AgentRun, error) { return Merge(ctx, lab.o, entryOf(lab), TriggerAsked) }
+		},
+		"a project's role": func(t *testing.T) (*agentLab, func() (*AgentRun, error)) {
+			lab := roleLab(t)
+			return lab, func() (*AgentRun, error) { return lab.runRole("reviewer", lab.ready("Reviewed")) }
+		},
+	}
+	for name, of := range starts {
+		t.Run(name, func(t *testing.T) {
+			lab, start := of(t)
+			keyless := lab.cfg.host(harness.Command)
+			keyless.Provider = &manifest.Provider{API: manifest.APIOpenAIChat, BaseURL: "https://gateway.example.com", KeyEnv: "S1071_UNSET_KEY"}
+			lab.cfg.Harnesses = map[string]harness.Host{harness.Command: keyless}
+			run, err := start()
+			if err == nil || run == nil || !strings.HasPrefix(err.Error(), "could not be started: ") || !strings.Contains(err.Error(), "S1071_UNSET_KEY") {
+				t.Fatalf("%+v, %v, want a start that failed for its key", run, err)
+			}
+			if got := actions.ShellStepOf(err); got != actions.ShellKey {
+				t.Errorf("carries %+v, want %+v", got, actions.ShellKey)
+			}
+			if acts := errorActs(err); len(acts) != 0 {
+				t.Errorf("carries the actions %+v, want none", acts)
+			}
+		})
+	}
+}
+
+// ADR-0402 § 2, I-0562: the refusal of a strategic agent's failed start has
+// the run's words and every step its error carried, its actions and its step
+// kept to a shell; another agent's failure gives it nothing.
+func TestAStrategicAgentsRefusalCarriesEveryStepOfItsFailure(t *testing.T) {
+	l := &launcher{}
+	run := &AgentRun{Agent: "curator", Why: "could not be started: no server"}
+	l.keepFailure(run, actions.WithShellStep(actions.WithActions(errors.New("no server"), actions.StartMCP()), actions.ShellKey))
+	err := l.notStarted(run)
+	if err.Error() != run.Why || actions.ShellStepOf(err) != actions.ShellKey {
+		t.Errorf("%v carries %+v, want the run's words and the step", err, actions.ShellStepOf(err))
+	}
+	if acts := errorActs(err); len(acts) != 1 || acts[0].Method != actions.StartMCP().Method {
+		t.Errorf("carries the actions %+v, want Start the MCP server", acts)
+	}
+	other := l.notStarted(&AgentRun{Agent: "analyzer", Why: "could not be started: gone"})
+	if other.Error() != "could not be started: gone" || actions.ShellStepOf(other) != (actions.ShellStep{}) || errorActs(other) != nil {
+		t.Errorf("the analyzer's refusal is %v with %+v and %+v, want its words alone", other, actions.ShellStepOf(other), errorActs(other))
+	}
+}
+
 // S-0534, ADR-0209 §5: a start the operator asks for by hand, flai serve
 // agent start or restart, from a shell, the host API, or the MCP tools, is
 // refused while the budget state holds the story's provider, naming the

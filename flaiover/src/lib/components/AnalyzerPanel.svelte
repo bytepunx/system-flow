@@ -23,6 +23,10 @@
 	} from '$lib/strategic';
 	import type { Snippet } from 'svelte';
 	import LogText from './LogText.svelte';
+	import type { Action, RunEnd } from '$lib/actions';
+	import { refusalSaid, type Said } from '$lib/refusal';
+	import { SHELL_ONLY } from './Actions.svelte';
+	import Refusal from './Refusal.svelte';
 	import { agentGate, type AgentTile } from '$lib/agents';
 	import { turnOnWords } from './AgentPage.svelte';
 	import HostActionNotice from './HostActionNotice.svelte';
@@ -73,7 +77,7 @@
 	/** The focus asked for; '' asks for all of them. */
 	let focus = $state('');
 	let running = $state(false);
-	let said = $state<string | null>(null);
+	let said = $state<Said | null>(null);
 
 	/**
 	 * A report's path in a summary: flai names it there (ADR-0099), as `<design>/analysis/<UTC day>-<focus>.md`,
@@ -99,18 +103,23 @@
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify(focus ? { focus } : {})
 			});
-			const data = (await r.json().catch(() => ({}))) as Partial<AnalyzerStarted> & {
-				error?: string;
-			};
+			const data = (await r.json().catch(() => ({}))) as Partial<AnalyzerStarted>;
 			// as flai's journal words it (hostapi describeAnalyze)
 			said = r.ok
-				? `started ${data.command} to analyze, focus ${data.focus}, as ${data.agent} (pid ${data.pid})${data.log ? `; its output: ${data.log}` : ''}`
-				: `refused: ${data.error ?? r.statusText}`;
+				? {
+						text: `started ${data.command} to analyze, focus ${data.focus}, as ${data.agent} (pid ${data.pid})${data.log ? `; its output: ${data.log}` : ''}`
+					}
+				: refusalSaid(data, r.statusText, SHELL_ONLY);
 		} catch (err) {
-			said = `refused: ${err instanceof Error ? err.message : String(err)}`;
+			said = { text: `refused: ${err instanceof Error ? err.message : String(err)}` };
 		}
 		running = false;
 		onchanged?.();
+	}
+
+	/** An action of a refusal's that passed may have changed the role's state or started it. */
+	function onActionEnded(_: Action, end: RunEnd) {
+		if (end.state === 'passed') onchanged?.();
 	}
 </script>
 
@@ -179,7 +188,10 @@
 		</p>
 	{/if}
 	{#if said}
-		<p class="mt-2" role="status" data-testid="analyzer-said"><LogText text={said} /></p>
+		<p class="mt-2" role="status" data-testid="analyzer-said"><LogText text={said.text} /></p>
+		{#if said.rest}
+			<div class="mt-1"><Refusal refusal={said.rest} onEnded={onActionEnded} /></div>
+		{/if}
 	{/if}
 {/snippet}
 

@@ -11,7 +11,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/mcpserver"
 	"github.com/bytepunx/system-flow/flai/internal/serve"
@@ -405,8 +404,7 @@ func (a *app) agentNow(story string, how func(context.Context, serve.Options, se
 	run, err := how(context.Background(), o, e, workitem.CanonicalID(story))
 	var no *serve.Refused
 	if errors.As(err, &no) {
-		rule := withActions(fmt.Errorf("rule: %s", no.Why), errorActions(err)...)
-		return actions.WithShellStep(rule, actions.ShellStepOf(err))
+		return withActions(fmt.Errorf("rule: %s", no.Why), errorActions(err)...)
 	}
 	if err != nil {
 		return err

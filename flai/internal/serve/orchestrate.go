@@ -720,6 +720,7 @@ func (l *launcher) orchestrate(ctx context.Context, cfg AgentConfig, agent *mani
 	entry := hostapi.Entry{At: run.Started, Action: hostapi.ActionOrchestrate, Method: "serve.orchestrate", Project: l.entry.Key, Root: l.entry.Root, By: "flai serve"}
 	fail := func(err error) {
 		run.Error, run.Ended, run.Outcome, run.Why = err.Error(), run.Started, OutcomeFailed, "could not be started: "+err.Error()
+		l.keepFailure(run, err)
 		l.told(run)
 		entry.Outcome, entry.Detail = "failed", "the orchestrator could not be started: "+run.Error
 		if l.record != nil {

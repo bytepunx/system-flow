@@ -168,7 +168,7 @@ func RunRole(ctx context.Context, o Options, e Entry, name, item string, inputs 
 		return nil, fmt.Errorf("the run of the role %s was not recorded in %s", rs.file.Name, o.Dir.agents())
 	}
 	if run.Error != "" {
-		return run, errors.New(run.Why)
+		return run, l.notStarted(run)
 	}
 	return run, nil
 }
@@ -368,6 +368,7 @@ func (l *launcher) roleRunFor(ctx context.Context, cfg AgentConfig, f roles.Role
 	entry := hostapi.Entry{At: run.Started, Action: f.Action, Method: MethodRole, Project: l.entry.Key, Root: l.entry.Root, By: "flai serve"}
 	fail := func(err error) (bool, *Budget) {
 		run.Error, run.Ended, run.Outcome, run.Why = err.Error(), run.Started, OutcomeFailed, "could not be started: "+err.Error()
+		l.keepFailure(run, err)
 		l.told(run)
 		entry.Outcome, entry.Detail = "failed", fmt.Sprintf("the role %s %s could not be started: %s", f.Name, onItem(item), run.Error)
 		if l.record != nil {

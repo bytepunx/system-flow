@@ -118,3 +118,15 @@ export function refusalParts(
 	}
 	return { message: refusal.message, rest: { ...refusal, message: '' } };
 }
+
+/** What a page that says each answer of flai's in one line says of it, and a refusal's rest. */
+export type Said = { text: string; rest?: Refusal };
+
+/**
+ * What such a page says of a failed response's JSON body: refused, with the message, and rest as
+ * refusalParts gives it, for Refusal.svelte to draw under the line.
+ */
+export function refusalSaid(body: unknown, fallback: string, shellOnly: readonly string[]): Said {
+	const { message, rest } = refusalParts(body, fallback, shellOnly);
+	return { text: message ? `refused: ${message}` : 'refused', ...(rest ? { rest } : {}) };
+}

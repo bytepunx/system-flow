@@ -421,25 +421,15 @@ func recordedActs(story string, acts []actions.Action, commit bool) []actions.Ac
 // event: as start refuses one, and as a start held for its image job fails
 // (S-0751). It records the operator's steps err carries on the run, as
 // recordedActs puts them (S-1072), commit being whether the start was to
-// commit what the worktree holds. It keeps them as they are, and err's step
-// kept to a shell, for StartNow's refusal (ADR-0402 § 2, I-0562).
+// commit what the worktree holds, and keeps err for StartNow's refusal
+// (keepFailure).
 func (l *launcher) startFailed(run *AgentRun, err error, ended string, commit bool) {
 	run.Error, run.Ended, run.Outcome, run.Why = err.Error(), ended, OutcomeFailed, "could not be started: "+err.Error()
 	run.Actions = nil
-	var carried interface{ Actions() []actions.Action }
-	if errors.As(err, &carried) && len(carried.Actions()) > 0 {
-		if l.failedActs == nil {
-			l.failedActs = map[string][]actions.Action{}
-		}
-		l.failedActs[run.Story] = carried.Actions()
-		run.Actions = recordedActs(run.Story, carried.Actions(), commit)
+	if acts := errorActs(err); len(acts) > 0 {
+		run.Actions = recordedActs(run.Story, acts, commit)
 	}
-	if step := actions.ShellStepOf(err); step != (actions.ShellStep{}) {
-		if l.failedShell == nil {
-			l.failedShell = map[string]actions.ShellStep{}
-		}
-		l.failedShell[run.Story] = step
-	}
+	l.keepFailure(run, err)
 	l.told(run)
 	what := run.Command
 	if what == "" {
@@ -451,6 +441,44 @@ func (l *launcher) startFailed(run *AgentRun, err error, ended string, commit bo
 	}
 	l.log("agent could not be started", "story", run.Story, "harness", run.Harness, "err", run.Error)
 	appendAgentEvent(l.entry.Root, run, inbox.AgentFailed, run.Why, l.warn)
+}
+
+// failedKey is what failedStarts keeps the error of run's start by: its
+// story, or, for a strategic agent's run, its agent's name.
+func failedKey(run *AgentRun) string {
+	if run.Story != "" {
+		return run.Story
+	}
+	return run.Agent
+}
+
+// keepFailure keeps err, why run could not be started, for the refusal of
+// whoever asked for the start.
+func (l *launcher) keepFailure(run *AgentRun, err error) {
+	if l.failedStarts == nil {
+		l.failedStarts = map[string]error{}
+	}
+	l.failedStarts[failedKey(run)] = err
+}
+
+// notStarted is the refusal of a strategic agent's start that failed, run
+// being what it recorded: run's words, with the operator's steps the start's
+// error carried, its actions and its step kept to a shell (I-0562).
+func (l *launcher) notStarted(run *AgentRun) error {
+	failed, err := l.failedStarts[failedKey(run)], errors.New(run.Why)
+	if acts := errorActs(failed); len(acts) > 0 {
+		err = withActions(err, acts...)
+	}
+	return actions.WithShellStep(err, actions.ShellStepOf(failed))
+}
+
+// errorActs are the actions of the first error in err's chain that has them.
+func errorActs(err error) []actions.Action {
+	var carried interface{ Actions() []actions.Action }
+	if errors.As(err, &carried) {
+		return carried.Actions()
+	}
+	return nil
 }
 
 // startWait is what a held start waits for (holdFor): its image job

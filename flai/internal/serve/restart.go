@@ -80,10 +80,10 @@ func startNow(ctx context.Context, o Options, e Entry, want readyStory) (*AgentR
 	}
 	if run.Error != "" {
 		err := errors.New(run.Why)
-		if acts := nextActs(repo.Flow(), it, want, l.failedActs[it.ID]); len(acts) > 0 {
+		if acts := nextActs(repo.Flow(), it, want, errorActs(l.failedStarts[it.ID])); len(acts) > 0 {
 			err = withActions(err, acts...)
 		}
-		return run, actions.WithShellStep(err, l.failedShell[it.ID])
+		return run, actions.WithShellStep(err, actions.ShellStepOf(l.failedStarts[it.ID]))
 	}
 	return run, nil
 }

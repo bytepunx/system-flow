@@ -19,6 +19,10 @@
 	import { turnOnWords } from './AgentPage.svelte';
 	import HostActionNotice from './HostActionNotice.svelte';
 	import LogText from './LogText.svelte';
+	import type { Action, RunEnd } from '$lib/actions';
+	import { refusalSaid, type Said } from '$lib/refusal';
+	import { SHELL_ONLY } from './Actions.svelte';
+	import Refusal from './Refusal.svelte';
 	import RolePage, { roleWithRuns } from './RolePage.svelte';
 
 	let {
@@ -64,7 +68,7 @@
 	const gate = $derived(agentGate(tiles, view.plan_enabled, { name: 'planner', label: 'Planner' }));
 
 	let id = $state('');
-	let said = $state<string | null>(null);
+	let said = $state<Said | null>(null);
 	let planning = $state(false);
 
 	const ITEM_ID = /^[ES]-\d+$/;
@@ -74,21 +78,30 @@
 		if (planning) return;
 		const of = id.trim().toUpperCase();
 		if (!ITEM_ID.test(of)) {
-			said = `${of || 'nothing'} is not an epic's or a story's ID; give one such as E-0001 or S-0001`;
+			said = {
+				text: `${of || 'nothing'} is not an epic's or a story's ID; give one such as E-0001 or S-0001`
+			};
 			return;
 		}
 		planning = true;
 		try {
 			const r = await api(`/api/items/${of}/plan`, { method: 'POST' });
-			const data = (await r.json().catch(() => ({}))) as Partial<PlanRun> & { error?: string };
+			const data = (await r.json().catch(() => ({}))) as Partial<PlanRun>;
 			said = r.ok
-				? `planner started for ${of} (pid ${data.pid})${data.log ? `; its output: ${data.log}` : ''}`
-				: `refused: ${data.error ?? r.statusText}`;
+				? {
+						text: `planner started for ${of} (pid ${data.pid})${data.log ? `; its output: ${data.log}` : ''}`
+					}
+				: refusalSaid(data, r.statusText, SHELL_ONLY);
 		} catch (err) {
-			said = `refused: ${err instanceof Error ? err.message : String(err)}`;
+			said = { text: `refused: ${err instanceof Error ? err.message : String(err)}` };
 		}
 		planning = false;
 		onplanned?.();
+	}
+
+	/** An action of a refusal's that passed may have changed the role's state or started it. */
+	function onActionEnded(_: Action, end: RunEnd) {
+		if (end.state === 'passed') onplanned?.();
 	}
 </script>
 
@@ -130,7 +143,10 @@
 			{/if}
 		{/if}
 		{#if said}
-			<p class="mt-2" role="status" data-testid="planner-said"><LogText text={said} /></p>
+			<p class="mt-2" role="status" data-testid="planner-said"><LogText text={said.text} /></p>
+			{#if said.rest}
+				<div class="mt-1"><Refusal refusal={said.rest} onEnded={onActionEnded} /></div>
+			{/if}
 		{/if}
 	</div>
 {/snippet}

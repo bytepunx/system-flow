@@ -175,7 +175,7 @@ func planFor(ctx context.Context, o Options, e Entry, item, trigger string) (*Ag
 		return nil, fmt.Errorf("the planner run for %s was not recorded in %s", ps.item, o.Dir.agents())
 	}
 	if run.Error != "" {
-		return run, errors.New(run.Why)
+		return run, l.notStarted(run)
 	}
 	return run, nil
 }
@@ -255,6 +255,7 @@ func (l *launcher) plan(ctx context.Context, cfg AgentConfig, item string, agent
 	entry := hostapi.Entry{At: run.Started, Action: hostapi.ActionPlan, Method: "serve.plan", Project: l.entry.Key, Root: l.entry.Root, By: "flai serve"}
 	fail := func(err error) (bool, *Budget) {
 		run.Error, run.Ended, run.Outcome, run.Why = err.Error(), run.Started, OutcomeFailed, "could not be started: "+err.Error()
+		l.keepFailure(run, err)
 		l.told(run)
 		entry.Outcome, entry.Detail = "failed", fmt.Sprintf("the planner for %s could not be started: %s", item, run.Error)
 		if l.record != nil {

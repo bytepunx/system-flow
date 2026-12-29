@@ -2,7 +2,6 @@ package serve
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -199,7 +198,7 @@ func OrchestratorStart(ctx context.Context, o Options, e Entry) (*AgentRun, erro
 	case out == nil || (run != nil && out.Session == run.Session):
 		return nil, fmt.Errorf("the orchestrator's new run was not recorded in %s; it was not started", o.Dir.agents())
 	case out.Error != "":
-		return out, errors.New(out.Why)
+		return out, l.notStarted(out)
 	}
 	return out, nil
 }

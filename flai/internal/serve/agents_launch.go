@@ -78,13 +78,11 @@ type launcher struct {
 	// holds does not repeat it.
 	holding  map[string]Budget
 	heldSaid string
-	// failedActs are the operator's steps the error of each story's start
-	// that failed named, by ID (ADR-0402 § 2): what StartNow's refusal
-	// carries, since the run it reads back records only the words.
-	failedActs map[string][]actions.Action
-	// failedShell are the steps kept to a shell those errors carried, by ID,
-	// kept as failedActs are (I-0562).
-	failedShell map[string]actions.ShellStep
+	// failedStarts are the errors of the starts that failed, by failedKey:
+	// what the refusal of a start asked for by hand carries the operator's
+	// steps of, its actions (ADR-0402 § 2) and its step kept to a shell
+	// (I-0562), since the run it reads back records only the words.
+	failedStarts map[string]error
 	// git asks git for the trial merge that judges an overlap (ADR-0230),
 	// the system's when nil.
 	git execx.Runner

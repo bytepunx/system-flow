@@ -56,6 +56,10 @@
 	import HostActionNotice from './HostActionNotice.svelte';
 	import Chart from './Chart.svelte';
 	import LogText from './LogText.svelte';
+	import type { Action, RunEnd } from '$lib/actions';
+	import { refusalSaid, type Said } from '$lib/refusal';
+	import { SHELL_ONLY } from './Actions.svelte';
+	import Refusal from './Refusal.svelte';
 	import UpgradeNotice from './UpgradeNotice.svelte';
 
 	let {
@@ -141,7 +145,7 @@
 
 	let item = $state('');
 	let asking = $state<RoleActionName | null>(null);
-	let said = $state<string | null>(null);
+	let said = $state<Said | null>(null);
 
 	/** The charts' window's flai stats report, null until it is read, and why it could not be. */
 	let report = $state<Report | null>(null);
@@ -189,7 +193,6 @@
 		pid?: number;
 		log?: string;
 		orchestrator?: { agent?: string; command?: string; pid?: number };
-		error?: string;
 	};
 
 	/** What flai did, in the words its journal uses (hostapi describeRole, describeOrchestrate). */
@@ -217,12 +220,17 @@
 				)
 			});
 			const data = (await r.json().catch(() => ({}))) as Answer;
-			said = r.ok ? done(action, data) : `refused: ${data.error ?? r.statusText}`;
+			said = r.ok ? { text: done(action, data) } : refusalSaid(data, r.statusText, SHELL_ONLY);
 		} catch (err) {
-			said = `refused: ${err instanceof Error ? err.message : String(err)}`;
+			said = { text: `refused: ${err instanceof Error ? err.message : String(err)}` };
 		}
 		asking = null;
 		onchanged?.();
+	}
+
+	/** An action of a refusal's that passed may have changed the role's state or started it. */
+	function onActionEnded(_: Action, end: RunEnd) {
+		if (end.state === 'passed') onchanged?.();
 	}
 </script>
 
@@ -291,7 +299,10 @@
 		{/if}
 	{/if}
 	{#if said}
-		<p class="mt-2" role="status" data-testid="{role.name}-said"><LogText text={said} /></p>
+		<p class="mt-2" role="status" data-testid="{role.name}-said"><LogText text={said.text} /></p>
+		{#if said.rest}
+			<div class="mt-1"><Refusal refusal={said.rest} onEnded={onActionEnded} /></div>
+		{/if}
 	{/if}
 {/snippet}
 

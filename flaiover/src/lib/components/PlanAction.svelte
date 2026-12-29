@@ -3,17 +3,24 @@
 	// the plan host action. It shows only while the operator has that action on for the project, asked
 	// again for each item and as the project changes, and says when the item's newest planner run has
 	// not ended. What flai answered, the run or why it refused, goes to the page's notice, as the
-	// page's other actions say theirs.
+	// page's other actions say theirs; what resolves a refusal, its buttons and any step kept to a
+	// shell, shows here (I-0562).
 	import { onMount } from 'svelte';
 	import { api } from '$lib/api';
 	import { follow, listen } from '$lib/events';
 	import { localTime } from '$lib/localtime';
 	import type { PlanRun } from '$lib/activity';
+	import type { Action, RunEnd } from '$lib/actions';
+	import { refusalSaid, type Refusal as RefusalData } from '$lib/refusal';
+	import { SHELL_ONLY } from './Actions.svelte';
+	import Refusal from './Refusal.svelte';
 
 	let { id, onresult }: { id: string; onresult: (text: string) => void } = $props();
 	let enabled = $state(false);
 	let run = $state<PlanRun | null>(null);
 	let starting = $state(false);
+	/** What resolves flai's refusal of the last Plan of this item, drawn here beside the button. */
+	let rest = $state<RefusalData | undefined>(undefined);
 
 	async function ask(of: string) {
 		try {
@@ -28,6 +35,7 @@
 	}
 	$effect(() => {
 		run = null;
+		rest = undefined;
 		void ask(id);
 	});
 	// The planner writes the items it plans, and flai serve says when its run starts or ends.
@@ -45,19 +53,29 @@
 	async function plan() {
 		if (starting) return;
 		starting = true;
+		rest = undefined;
+		const of = id;
 		try {
-			const r = await api(`/api/items/${id}/plan`, { method: 'POST' });
-			const data = (await r.json().catch(() => ({}))) as Partial<PlanRun> & { error?: string };
-			if (!r.ok) onresult(`refused: ${data.error ?? r.statusText}`);
-			else
+			const r = await api(`/api/items/${of}/plan`, { method: 'POST' });
+			const data = (await r.json().catch(() => ({}))) as Partial<PlanRun>;
+			if (!r.ok) {
+				const said = refusalSaid(data, r.statusText, SHELL_ONLY);
+				onresult(said.text);
+				if (of === id) rest = said.rest;
+			} else
 				onresult(
-					`planner started for ${id} (pid ${data.pid})${data.log ? `; its output: ${data.log}` : ''}`
+					`planner started for ${of} (pid ${data.pid})${data.log ? `; its output: ${data.log}` : ''}`
 				);
 		} catch (e) {
 			onresult(`refused: ${e instanceof Error ? e.message : String(e)}`);
 		}
 		starting = false;
 		await ask(id);
+	}
+
+	/** An action of the refusal's that passed may have turned plan on or started the planner. */
+	function onActionEnded(_: Action, end: RunEnd) {
+		if (end.state === 'passed') void ask(id);
 	}
 </script>
 
@@ -74,4 +92,7 @@
 			>planner running since {localTime(run.started)}</span
 		>
 	{/if}
+{/if}
+{#if rest}
+	<div class="basis-full"><Refusal refusal={rest} onEnded={onActionEnded} /></div>
 {/if}

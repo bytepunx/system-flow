@@ -481,6 +481,40 @@ describe('the orchestrator panel (S-0228)', () => {
 			expect(changed).toBe(1);
 			expect(button('orchestrator-start')!.disabled).toBe(false);
 		});
+
+		it("draws why a step stays in a shell under flai's refusal, until the next answer (I-0562)", async () => {
+			await show(view({ held: true, runs: [{ ...stopped, held: true }] }));
+			api.mockResolvedValue(
+				answer(
+					{
+						error:
+							'could not be started: the provider of harness command reads its key from UNSET_KEY, which is unset',
+						reason: 'flai keeps the name of the variable and never the key',
+						guide: 'docs/operators/index.md#what-you-still-do-in-a-shell'
+					},
+					500
+				)
+			);
+			button('orchestrator-start')!.click();
+			await settle();
+			expect(text(one('orchestrator-said'))).toBe(
+				'refused: could not be started: the provider of harness command reads its key from UNSET_KEY, which is unset.'
+			);
+			const drawn = document.querySelector('[data-testid="refusal"]')!;
+			expect(drawn.querySelector('[data-testid="refusal-reason"]')!.textContent).toBe(
+				'flai keeps the name of the variable and never the key.'
+			);
+			expect(drawn.querySelector('[data-testid="refusal-why"]')!.getAttribute('href')).toContain(
+				'#what-you-still-do-in-a-shell'
+			);
+			expect(drawn.querySelector('[data-testid="refusal-message"]')).toBeNull();
+
+			api.mockResolvedValue(answer({ held: false, orchestrator: { ...running, pid: 77 } }));
+			button('orchestrator-start')!.click();
+			await settle();
+			expect(text(one('orchestrator-said'))).toContain('lifted the hold and started claude');
+			expect(document.querySelector('[data-testid="refusal"]')).toBeNull();
+		});
 	});
 
 	// S-0420: the panel is the role page for the orchestrator, its Stop and Start standing for the

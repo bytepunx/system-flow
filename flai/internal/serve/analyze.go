@@ -79,7 +79,7 @@ func analyzeFor(ctx context.Context, o Options, e Entry, focus, trigger, instanc
 		return nil, fmt.Errorf("the analyzer run was not recorded in %s", o.Dir.agents())
 	}
 	if run.Error != "" {
-		return run, errors.New(run.Why)
+		return run, l.notStarted(run)
 	}
 	return run, nil
 }
@@ -221,6 +221,7 @@ func (l *launcher) analyzeOn(ctx context.Context, cfg AgentConfig, agent *manife
 	entry := hostapi.Entry{At: run.Started, Action: hostapi.ActionAnalyze, Method: "serve.analyze", Project: l.entry.Key, Root: l.entry.Root, By: "flai serve"}
 	fail := func(err error) (bool, *Budget) {
 		run.Error, run.Ended, run.Outcome, run.Why = err.Error(), run.Started, OutcomeFailed, "could not be started: "+err.Error()
+		l.keepFailure(run, err)
 		l.told(run)
 		entry.Outcome, entry.Detail = "failed", fmt.Sprintf("the analyzer, focus %s%s, could not be started: %s", run.Focus, on, run.Error)
 		if l.record != nil {

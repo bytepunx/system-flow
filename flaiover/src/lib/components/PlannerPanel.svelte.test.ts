@@ -404,6 +404,43 @@ describe('the planner panel (S-0259)', () => {
 		expect((one('planner-plan') as HTMLButtonElement).disabled).toBe(false);
 	});
 
+	it("draws why a step stays in a shell under flai's refusal, until the next answer (I-0562)", async () => {
+		await show(view());
+		api.mockResolvedValue(
+			answer(
+				{
+					error:
+						'could not be started: the provider of harness command reads its key from UNSET_KEY, which is unset',
+					reason: 'flai keeps the name of the variable and never the key',
+					guide: 'docs/operators/index.md#what-you-still-do-in-a-shell'
+				},
+				500
+			)
+		);
+		const input = one('planner-id') as HTMLInputElement;
+		input.value = 'E-0016';
+		input.dispatchEvent(new Event('input'));
+		one('planner-plan')!.click();
+		await settle();
+		expect(text(one('planner-said'))).toBe(
+			'refused: could not be started: the provider of harness command reads its key from UNSET_KEY, which is unset.'
+		);
+		const drawn = document.querySelector('[data-testid="refusal"]')!;
+		expect(drawn.querySelector('[data-testid="refusal-reason"]')!.textContent).toBe(
+			'flai keeps the name of the variable and never the key.'
+		);
+		expect(drawn.querySelector('[data-testid="refusal-why"]')!.getAttribute('href')).toContain(
+			'#what-you-still-do-in-a-shell'
+		);
+		expect(drawn.querySelector('[data-testid="refusal-message"]')).toBeNull();
+
+		api.mockResolvedValue(answer(running));
+		one('planner-plan')!.click();
+		await settle();
+		expect(text(one('planner-said'))).toContain('planner started for E-0016');
+		expect(document.querySelector('[data-testid="refusal"]')).toBeNull();
+	});
+
 	it('refuses an ID that is not an epic’s or a story’s without asking flai', async () => {
 		await show(view());
 		const input = one('planner-id') as HTMLInputElement;

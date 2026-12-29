@@ -122,7 +122,7 @@ func Merge(ctx context.Context, o Options, e Entry, trigger string) (*AgentRun, 
 		return nil, fmt.Errorf("the merger's run was not recorded in %s", o.Dir.agents())
 	}
 	if run.Error != "" {
-		return run, errors.New(run.Why)
+		return run, l.notStarted(run)
 	}
 	return run, nil
 }
