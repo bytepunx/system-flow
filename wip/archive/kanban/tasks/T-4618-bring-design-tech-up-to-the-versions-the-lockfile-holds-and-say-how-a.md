@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 12
-      output: 2699
-      cache_read: 797561
-      cache_write: 29167
-      cost: 0.4088
+      input: 10
+      output: 1854
+      cache_read: 792463
+      cache_write: 28879
+      cost: 0.4035
 ---
 # T-4618 Bring design/tech up to the versions the lockfile holds, and say how a transitive advisory is cleared
 

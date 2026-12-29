@@ -32,7 +32,7 @@ usage:
       output: 11
       cache_read: 923785
       cache_write: 24793
-      cost: 0.9569
+      cost: 0.9602
 ---
 # T-4577 Record the decision that a criterion the operator waived holds neither the acceptance nor the validating lane
 

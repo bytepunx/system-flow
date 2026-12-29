@@ -24,16 +24,16 @@ touches: [template/root/design/conventions/work-management.md, design/convention
 after: [T-4579]
 usage:
   source: log
-  seconds: 1518
+  seconds: 1549
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-6
-      input: 39
-      output: 165
-      cache_read: 1483078
-      cache_write: 313078
-      cost: 1.8121
+      input: 41
+      output: 181
+      cache_read: 1573408
+      cache_write: 314692
+      cost: 1.9114
 ---
 # T-4582 The conventions, the orchestrator's role, and the user guides say a waived criterion no longer waits for a tick
 

@@ -3,11 +3,11 @@ id: T-4581
 type: task
 nature: remediation
 title: A story with a waived criterion is approved, validated, landed, and published end to end, and flai's help says so
-status: in-progress
+status: done
 parent: S-1070
 owner: alex
 created: 2026-12-28T23:33:45Z
-updated: 2026-12-29T07:05:25Z
+updated: 2026-12-29T07:25:47Z
 transitions:
   - to: ready
     at: 2026-12-29T07:05:25Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-29T07:05:25Z
     by: agent-S-1070
+  - to: done
+    at: 2026-12-29T07:25:47Z
+    by: agent-S-1070
 stream: S-1070
 tags: [cli]
-touches: [flai/cmd/accept_waived_test.go, flai/cmd/queue_test.go, flai/cmd/workitems_test.go, flai/cmd/criteria.go, flai/cmd/criteria_test.go, flai/cmd/accept.go, flai/cmd/queue.go, flai/internal/itemedit/criteria.go, flai/internal/mcpserver/accept.go, flai/internal/mcpserver/queue.go, docs/users/flai-reference.md, flai/internal/guard/guard_rules.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go]
+touches: [flai/cmd/accept_waived_test.go, flai/cmd/workitems_test.go, flai/cmd/criteria.go, flai/cmd/accept.go, flai/cmd/queue.go, flai/internal/itemedit/criteria.go, flai/internal/mcpserver/accept.go, flai/internal/mcpserver/queue.go, docs/users/flai-reference.md, flai/internal/guard/guard_rules.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/cmd/guard.go, flai/cmd/accept_orchestrator_test.go, flai/cmd/accept_formula_test.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/mergequeue/state.go]
 after: [T-4580]
+usage:
+  source: log
+  seconds: 1216
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 42
+      output: 237
+      cache_read: 2196489
+      cache_write: 393651
+      cost: 2.622
 ---
 # T-4581 A story with a waived criterion is approved, validated, landed, and published end to end, and flai's help says so
 

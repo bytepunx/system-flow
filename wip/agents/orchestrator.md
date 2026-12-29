@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2667.1355
-accrued_seconds: 1651206
-tasks_completed: 6426
-last_run: 2026-12-29T07:17:56Z
+accrued_cost: 2669.8363
+accrued_seconds: 1651487
+tasks_completed: 6431
+last_run: 2026-12-29T07:23:18Z
 ---
 
 # Orchestrator activity
@@ -45029,6 +45029,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 31
 - Cost: 0.2295 USD, estimated
+
+### 2026-12-29T07:20:56Z
+
+- Summary: Published S-1076, which wait_for_events reported accepted by alex: threshold policy met, count 1 of 1 (value 300 of 1000 USD a week). Tagged flai/v1.136.9 (from 1.136.8) and published template 1.1.96 (from 1.1.95); pushed. The release run's outcome was not yet known.
+- Items: S-1076
+- Seconds: 176
+- Cost: 2.0543 USD, estimated
+
+### 2026-12-29T07:21:23Z
+
+- Summary: review:S-1069: left in review at 6efaef76f8f3. The close-out passed at the branch's head and the verifier matched all 3 criteria to changed files, but queue_add refused with protected_paths (.claude/agents/verifier.md and its template copy; ADR-0106), so only alex approves it. The accept dry run also lists verify_behind_main; resolve refused, since it takes only a story in validate, and the lane rebases the story anyway. Neither refusal was retried. Opened TH-1704: approve once the host runs flai 1.136.9, since 1.136.1 does not know the story's evidence field. Policy figure: value 37.5 USD a week, forecast 42m.
+- Items: S-1069
+- Seconds: 27
+- Cost: 0.0000 USD
+
+### 2026-12-29T07:21:53Z
+
+- Summary: S-1069 is verified, but I couldn't approve it, so it stays in review. Only you can approve it, and it should wait until the host runs flai 1.136.9.
+- Items: none
+- Seconds: 30
+- Cost: 0.2790 USD, estimated
+
+### 2026-12-29T07:22:45Z
+
+- Summary: Published nothing after S-1076's acceptance: release_evaluate under threshold gives count 0 of 1 and value 0 of 1000 USD a week, not met, because S-1076 is already released. Commit 36f17de75 published flai 1.136.9 (tag flai/v1.136.9) and template 1.1.96, and is on origin/main.
+- Items: S-1076
+- Seconds: 15
+- Cost: 0.2045 USD, estimated
+
+### 2026-12-29T07:23:18Z
+
+- Summary: There was nothing left to publish after S-1076's acceptance, because its release is already tagged and pushed. Commit `36f17de75` published flai 1.136.9 (tag `flai/v1.136.9`) and template 1.1.96, and it is on `origin/main`.
+- Items: none
+- Seconds: 33
+- Cost: 0.1630 USD, estimated
 
 ## Refusals
 

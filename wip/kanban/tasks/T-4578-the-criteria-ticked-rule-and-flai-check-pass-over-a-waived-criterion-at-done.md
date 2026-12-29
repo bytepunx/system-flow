@@ -33,7 +33,7 @@ usage:
       output: 94
       cache_read: 1077638
       cache_write: 179514
-      cost: 1.2683
+      cost: 1.2726
 ---
 # T-4578 The criteria-ticked rule and flai check pass over a waived criterion at done
 

@@ -33,7 +33,7 @@ usage:
       output: 103
       cache_read: 1609772
       cache_write: 129141
-      cost: 1.7543
+      cost: 1.7603
 ---
 # T-4579 The review page counts a waived criterion as satisfied, and a waiver given there turns Accept on with no reload
 

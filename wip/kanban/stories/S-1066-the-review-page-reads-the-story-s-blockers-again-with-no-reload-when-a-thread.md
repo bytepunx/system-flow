@@ -3,15 +3,18 @@ id: S-1066
 type: story
 nature: improvement
 title: The review page reads the story's blockers again, with no reload, when a thread on it is answered or resolved or the story changes, and resolves a blocking thread in place
-status: ready
+status: in-progress
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:56Z
-updated: 2026-12-29T07:18:25Z
+updated: 2026-12-29T07:27:40Z
 transitions:
   - to: ready
     at: 2026-12-28T20:14:11Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-29T07:27:40Z
+    by: agent-S-1066
 tags: [dashboard]
 topics: [dashboard, acceptance, threads]
 touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/events.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/lib/events.test.ts, flaiover/src/lib/changes.ts, flaiover/src/lib/changes.test.ts, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, design/components/flaiover/src/lib/components/Threads.examples.json]

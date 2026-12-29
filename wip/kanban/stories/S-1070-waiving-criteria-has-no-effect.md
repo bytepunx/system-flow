@@ -6,7 +6,7 @@ title: Waiving criteria has no effect
 status: in-progress
 owner: alex
 created: 2026-12-28T23:29:45Z
-updated: 2026-12-29T06:39:16Z
+updated: 2026-12-29T07:25:47Z
 transitions:
   - to: ready
     at: 2026-12-28T23:29:47Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-1070
 tags: [dashboard, cli]
 topics: [workflow, review]
-touches: [design/adrs/README.md, design/system/workflow.md, design/system/work-hierarchy.md, design/system/strategic-agents.md, design/system/flai-cli.md, flai/internal/workitem/waivers.go, flai/internal/workitem/waivers_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/workitem_test.go, flai/internal/workitem/item.go, flai/internal/workflow/rules.go, flai/internal/check/check_items.go, flai/internal/check/check_docs.go, flai/internal/check/items_test.go, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/waivers.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/CriterionWaiver.svelte, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", design/system/flaiover-dashboard.md, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/preview/accept_workflow_test.go, flai/internal/preview/orchestrator.go, flai/internal/preview/evidence_test.go, flai/internal/hostapi/writes_test.go, flai/cmd/accept_waived_test.go, flai/cmd/queue_test.go, flai/cmd/workitems_test.go, flai/cmd/criteria.go, flai/cmd/criteria_test.go, flai/cmd/accept.go, flai/cmd/queue.go, flai/internal/itemedit/criteria.go, flai/internal/mcpserver/accept.go, flai/internal/mcpserver/queue.go, docs/users/flai-reference.md, template/root/design/conventions/work-management.md, design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/conventions/strategic-agents.md, template/root/design/workflows/roles/orchestrator.md, design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/harness/harness_test.go, template/CHANGELOG.md, docs/users/flai.md, docs/users/flaiover.md, docs/users/conventions.md, design/adrs/0406-a-criterion-the-operator-waived-holds-neither-the-acceptance-nor-the-validating.md, "flaiover/src/routes/api/items/[id]/criteria/+server.ts"]
+touches: [design/adrs/README.md, design/system/workflow.md, design/system/work-hierarchy.md, design/system/strategic-agents.md, design/system/flai-cli.md, flai/internal/workitem/waivers.go, flai/internal/workitem/waivers_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/workitem_test.go, flai/internal/workitem/item.go, flai/internal/workflow/rules.go, flai/internal/check/check_items.go, flai/internal/check/check_docs.go, flai/internal/check/items_test.go, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/waivers.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/CriterionWaiver.svelte, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", design/system/flaiover-dashboard.md, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/preview/accept_workflow_test.go, flai/internal/preview/orchestrator.go, flai/internal/preview/evidence_test.go, flai/internal/hostapi/writes_test.go, flai/cmd/accept_waived_test.go, flai/cmd/workitems_test.go, flai/cmd/criteria.go, flai/cmd/accept.go, flai/cmd/queue.go, flai/internal/itemedit/criteria.go, flai/internal/mcpserver/accept.go, flai/internal/mcpserver/queue.go, docs/users/flai-reference.md, template/root/design/conventions/work-management.md, design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/conventions/strategic-agents.md, template/root/design/workflows/roles/orchestrator.md, design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/harness/harness_test.go, template/CHANGELOG.md, docs/users/flai.md, docs/users/flaiover.md, docs/users/conventions.md, design/adrs/0406-a-criterion-the-operator-waived-holds-neither-the-acceptance-nor-the-validating.md, "flaiover/src/routes/api/items/[id]/criteria/+server.ts", flai/cmd/accept_formula_test.go, flai/cmd/accept_orchestrator_test.go, flai/cmd/guard.go, flai/internal/guard/guard_rules.go, flai/internal/hostapi/writes_items.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server.go, flai/internal/mergequeue/state.go]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -27,25 +27,25 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 2663
+  seconds: 3913
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-29
-      work: 22
+      work: 28
   subagents:
     - type: general-purpose
-      runs: 4
-      calls: 50
-      cost: 5.0469
-      last: 2026-12-29T06:39:52Z
+      runs: 5
+      calls: 65
+      cost: 7.1564
+      last: 2026-12-29T07:05:43Z
   models:
     - model: claude-opus-5-6
-      input: 156
-      output: 592
-      cache_read: 8457097
-      cache_write: 1311227
-      cost: 9.8547
+      input: 200
+      output: 845
+      cache_read: 10743916
+      cache_write: 1706492
+      cost: 12.6034
   strategic:
     - kind: planner
       seconds: 289

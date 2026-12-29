@@ -3,12 +3,18 @@ id: T-4538
 type: task
 nature: improvement
 title: The review page reads its item, threads, preview, lane, and queue again on a change to the story, its tasks, or its threads, debounced
-status: backlog
+status: in-progress
 parent: S-1066
 owner: alex
 created: 2026-12-24T17:22:59Z
-updated: 2026-12-28T20:13:19Z
-transitions: []
+updated: 2026-12-29T07:28:19Z
+transitions:
+  - to: ready
+    at: 2026-12-29T07:28:19Z
+    by: agent-S-1066
+  - to: in-progress
+    at: 2026-12-29T07:28:19Z
+    by: agent-S-1066
 stream: S-1066
 tags: [dashboard]
 touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/events.ts, flaiover/src/lib/events.test.ts, flaiover/src/lib/changes.ts, flaiover/src/lib/changes.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts]

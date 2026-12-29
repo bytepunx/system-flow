@@ -24,7 +24,7 @@ touches: [flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligibl
 after: [T-4578]
 usage:
   source: log
-  seconds: 1518
+  seconds: 1519
   estimated: true
   priced_by: estimate
   models:
@@ -33,7 +33,7 @@ usage:
       output: 126
       cache_read: 1586972
       cache_write: 371795
-      cost: 1.9761
+      cost: 1.9828
 ---
 # T-4580 The acceptance preview, the merge queue, and the orchestrator's acceptance pass over a waived criterion
 

@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 33
-      output: 7162
-      cache_read: 2116564
-      cache_write: 77403
-      cost: 1.0848
+      input: 25
+      output: 4921
+      cache_read: 2103035
+      cache_write: 76638
+      cost: 1.0708
 ---
 # T-4616 An end-to-end test shows a documentation page draws its mermaid diagrams in Chromium
 

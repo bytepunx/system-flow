@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 71
-      output: 15436
-      cache_read: 4561577
-      cache_write: 166818
-      cost: 2.3379
+      input: 55
+      output: 10606
+      cache_read: 4532421
+      cache_write: 165169
+      cost: 2.3079
 ---
 # T-4617 Move parse5 past its advisory with jsdom 31 and es-toolkit past its own inside mermaid 12's range
 
