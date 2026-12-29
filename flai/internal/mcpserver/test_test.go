@@ -22,7 +22,7 @@ import (
 // testManifest is the fixture's manifest with tiers that need only sh: ok
 // passes for ok/**, in the suite quick, bad fails for bad/** with a line naming the failure, and
 // slow, for slow/**, writes its process ID to slow/pid and sleeps until it is
-// stopped.
+// stopped, and changed, all_only for ok/** in the suite scoped, passes.
 const testManifest = `version: 1
 name: t
 key: t
@@ -41,6 +41,11 @@ tests:
   - name: slow
     command: [sh, -c, "echo $$ > slow/pid; exec sleep 30"]
     paths: ["slow/**"]
+  - name: changed
+    command: [sh, -c, "exit 0", changed, "{files}"]
+    paths: ["ok/**"]
+    suite: scoped
+    all_only: true
 `
 
 // testFixture is the server's fixture made a git repository on main whose
@@ -145,7 +150,7 @@ func TestTestAnswersPassOrTheFirstFindings(t *testing.T) {
 	for _, tool := range res.Tools {
 		if tool.Name == "test" {
 			listed = true
-			for _, want := range []string{"cheapest first", "findings", "worktree", "go test, vitest, golangci-lint, or gofmt by hand", "flai test", "suite runs only the tiers of that suite"} {
+			for _, want := range []string{"cheapest first", "findings", "worktree", "go test, vitest, golangci-lint, or gofmt by hand", "flai test", "suite runs only the tiers of that suite", "an all_only tier that gives paths and whose command holds {packages}"} {
 				if !strings.Contains(tool.Description, want) {
 					t.Errorf("the description does not say %q: %s", want, tool.Description)
 				}
@@ -176,22 +181,23 @@ func TestTestAnswersPassOrTheFirstFindings(t *testing.T) {
 
 // ADR-0312: suite runs only the tiers of the suite that the paths select, a
 // tier with no suite being the suite of its name, and a suite no tier is in
-// is refused naming the suites there are.
+// is refused naming the suites there are. S-1078: an all_only tier whose
+// command holds a placeholder runs for the paths when its suite is named.
 func TestTestRunsOnlyTheTiersOfTheSuite(t *testing.T) {
 	t.Parallel()
 	f, _ := testFixture(t)
-	for suite, want := range map[string]string{"quick": "ok=passed", "bad": "bad=failed"} {
+	for suite, want := range map[string]string{"quick": "ok=passed", "bad": "bad=failed", "scoped": "changed=passed"} {
 		out, failed := f.call(t, "test", map[string]any{"paths": []string{"bad/b.txt", "ok"}, "suite": suite})
 		if failed != "" {
 			t.Fatal(failed)
 		}
-		if a := answer(t, out); a.states != want || a.passed != (suite == "quick") {
+		if a := answer(t, out); a.states != want || a.passed != (suite != "bad") {
 			t.Errorf("suite %s: %+v, want %s", suite, a, want)
 		}
 	}
 	_, failed := f.call(t, "test", map[string]any{"paths": []string{"ok"}, "suite": "slowest"})
-	if !strings.Contains(failed, "run the tiers of the suite slowest") || !strings.Contains(failed, "name one of the suites there are, quick, bad, slow") {
-		t.Errorf("an unknown suite: %q, want it refused naming quick, bad, slow", failed)
+	if !strings.Contains(failed, "run the tiers of the suite slowest") || !strings.Contains(failed, "name one of the suites there are, quick, bad, slow, scoped") {
+		t.Errorf("an unknown suite: %q, want it refused naming quick, bad, slow, scoped", failed)
 	}
 }
 

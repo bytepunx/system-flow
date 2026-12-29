@@ -159,9 +159,9 @@ func TestSelectWithTheTierAtTheRoot(t *testing.T) {
 func TestSelectStoryAddsTheAllOnlyTiersThePathsSelectOrThatHaveNone(t *testing.T) {
 	tiers := []Tier{
 		{Name: "go-test", Dir: "flai", Paths: []string{"flai/**/*.go"}, Command: []string{"go", "test", "{packages}"}},
-		{Name: "integration", AllOnly: true, Dir: "flai", Paths: []string{"flai/**"}, Command: []string{"go", "test", "{packages}"}},
+		{Name: "integration", AllOnly: true, Dir: "flai", Paths: []string{"flai/**"}, Command: []string{"go", "test", "./..."}},
 		{Name: "template", AllOnly: true, Paths: []string{"template/**", "!template/**/*.md"}, Command: []string{"template-test.sh"}},
-		{Name: "flaiover", AllOnly: true, Paths: []string{"flaiover/**"}, Command: []string{"npm", "test", "{files}"}, AllCommand: []string{"npm", "run", "check"}},
+		{Name: "flaiover", AllOnly: true, Paths: []string{"flaiover/**"}, Command: []string{"npm", "test"}, AllCommand: []string{"npm", "run", "check"}},
 		{Name: "smoke", AllOnly: true, Command: []string{"smoke.sh"}},
 	}
 	fsys := fstest.MapFS{"flai/go.mod": {}, "flai/main.go": {}}
@@ -270,7 +270,7 @@ func TestSelectStoryLeavingQueueAnswersTheQueueTiersApart(t *testing.T) {
 	tiers := []Tier{
 		{Name: "go-test", Dir: "flai", Paths: []string{"flai/**/*.go"}, Command: []string{"go", "test", "{packages}"}},
 		{Name: "lint", Paths: []string{"flai/**/*.go"}, Command: []string{"lint"}, Covers: []string{"integration"}},
-		{Name: "integration", AllOnly: true, Queue: true, Dir: "flai", Paths: []string{"flai/**"}, Command: []string{"go", "test", "{packages}"}, Covers: []string{"go-test", "vet"}},
+		{Name: "integration", AllOnly: true, Queue: true, Dir: "flai", Paths: []string{"flai/**"}, Command: []string{"go", "test", "./..."}, Covers: []string{"go-test", "vet"}},
 		{Name: "vet", Paths: []string{"flai/**/*.go"}, Command: []string{"vet"}},
 		{Name: "smoke", AllOnly: true, Queue: true, Command: []string{"smoke.sh"}},
 	}
@@ -365,15 +365,15 @@ var suiteTiers = []Tier{
 	{Name: "gofmt", Suite: "static", Dir: "flai", Paths: []string{"flai/**/*.go"}, Command: []string{"gofmt", "-l", "{files}"}},
 	{Name: "go-vet", Suite: "static", Dir: "flai", Paths: []string{"flai/**/*.go"}, Command: []string{"go", "vet", "{packages}"}},
 	{Name: "go-test", Suite: "behavior", Dir: "flai", Paths: []string{"flai"}, Command: []string{"go", "test", "-short", "{packages}"}},
-	{Name: "integration", Suite: "integration", AllOnly: true, Dir: "flai", Paths: []string{"flai/**"}, Command: []string{"go", "test", "{packages}"}, Covers: []string{"go-test"}},
+	{Name: "integration", Suite: "integration", AllOnly: true, Dir: "flai", Paths: []string{"flai/**"}, Command: []string{"go", "test", "./..."}, Covers: []string{"go-test"}},
 	{Name: "smoke", Suite: "integration", AllOnly: true, Command: []string{"smoke.sh"}},
 	{Name: "race", Suite: "integration", Manual: true, Dir: "flai", Command: []string{"go", "test", "-race", "{packages}"}},
 	{Name: "docs", Paths: []string{"**/*.md"}, Command: []string{"mdcheck", "{files}"}},
 }
 
 // ADR-0312: a run for one suite, trimmed, selects only the tiers of it: with
-// paths those of it the paths select, all_only ones left out as for any
-// paths; with all every one of it, all_only ones too, but a manual one; a
+// paths those of it the paths select, all_only ones that run whole left out
+// as for any paths; with all every one of it, all_only ones too, but a manual one; a
 // tier with no suite is the suite of its name; and no suite is every suite.
 func TestSelectSuiteRunsOnlyTheTiersOfTheSuite(t *testing.T) {
 	fsys := fstest.MapFS{"flai/go.mod": {}, "flai/main.go": {}, "flai/README.md": {}}
@@ -1347,6 +1347,87 @@ func scriptsRun(t *testing.T, root string, argv []string) map[string]bool {
 	return seen
 }
 
+// scopedTiers are a tier for paths, all_only ones whose command holds a
+// placeholder, with paths and with none, and all_only ones that hold none,
+// the first of which covers the scoped one.
+var scopedTiers = []Tier{
+	{Name: "go-test", Suite: "behavior", Dir: "mod", Paths: []string{"mod/**/*.go"}, Command: []string{"go", "test", "-short", "{importers}"}},
+	{Name: "changed", Suite: "scoped", AllOnly: true, Dir: "mod", Paths: []string{"mod/**", "notes/**"}, Command: []string{"full.sh", "{importers}"}, Covers: []string{"go-test"}},
+	{Name: "integration", Suite: "slow", AllOnly: true, Dir: "mod", Paths: []string{"mod/**"}, Command: []string{"full.sh", "./..."}, Covers: []string{"changed"}},
+	{Name: "always", Suite: "slow", AllOnly: true, Dir: "mod", Command: []string{"always.sh", "{packages}"}},
+	{Name: "smoke", Suite: "slow", AllOnly: true, Command: []string{"smoke.sh"}},
+}
+
+// S-1078: an all_only tier that gives paths and whose command holds a
+// placeholder runs for the paths in a story's selection and in a run that
+// names its suite, is left out of both when they hold no package and of a
+// run for paths that names no suite, and runs whole with all and by its
+// name; an all_only tier with no placeholder, or with no paths, runs whole.
+func TestAnAllOnlyTierWithAPlaceholderRunsForThePaths(t *testing.T) {
+	t.Parallel()
+	fsys := moduleFS()
+	fsys["notes/n.txt"] = &fstest.MapFile{}
+	change, notes := []string{"mod/b/b.go"}, []string{"notes/n.txt"}
+	byName, _ := SelectTier(scopedTiers, "changed")
+	fast := []string{"behavior", "scoped"}
+	for _, tc := range []struct {
+		name string
+		got  []Selected
+		want []string // name and argv, joined, and what covers it
+	}{
+		{"a story's selection for the suites named", SelectStorySuites(fsys, scopedTiers, change, fast),
+			[]string{"go-test go test -short ./b ./c covered by changed", "changed full.sh ./b ./c"}},
+		{"a story's selection for every suite", SelectStory(fsys, scopedTiers, change),
+			[]string{"go-test go test -short ./b ./c covered by integration", "changed full.sh ./b ./c covered by integration", "integration full.sh ./...", "always always.sh ./...", "smoke smoke.sh"}},
+		{"a story whose paths hold no package", SelectStorySuites(fsys, scopedTiers, notes, fast), nil},
+		{"the suite named, with paths", SelectSuite(fsys, scopedTiers, change, false, "scoped"), []string{"changed full.sh ./b ./c"}},
+		{"the suite named, with paths that hold no package", SelectSuite(fsys, scopedTiers, notes, false, "scoped"), nil},
+		{"a suite of whole tiers named, with paths", SelectSuite(fsys, scopedTiers, change, false, "slow"), nil},
+		{"paths and no suite", Select(fsys, scopedTiers, change, false), []string{"go-test go test -short ./b ./c"}},
+		{"the suite named, with all", SelectSuite(fsys, scopedTiers, change, true, "scoped"), []string{"changed full.sh ./..."}},
+		{"all", Select(fsys, scopedTiers, change, true),
+			[]string{"go-test go test -short ./... covered by integration", "changed full.sh ./... covered by integration", "integration full.sh ./...", "always always.sh ./...", "smoke smoke.sh"}},
+		{"by its name", []Selected{byName}, []string{"changed full.sh ./..."}},
+	} {
+		var got []string
+		for _, s := range tc.got {
+			line := s.Tier.Name + " " + strings.Join(s.Argv, " ")
+			if s.CoveredBy != "" {
+				line += " covered by " + s.CoveredBy
+			}
+			got = append(got, line)
+		}
+		if !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("%s: selected %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+// S-1078: the main branch's new paths send a scoped tier a report ran back
+// only when they select it, as a story's own paths do: a Go package's do,
+// and a path that holds none does not.
+func TestStaleTiersNamesAScopedTierOnlyForPathsThatSelectIt(t *testing.T) {
+	t.Parallel()
+	fsys := moduleFS()
+	fsys["notes/n.txt"] = &fstest.MapFile{}
+	rep := Report{Steps: []Step{
+		{Name: "go-test", Tier: true, State: Skipped, CoveredBy: "changed"},
+		{Name: "changed", Tier: true, State: Passed},
+	}}
+	for _, tc := range []struct {
+		main string
+		want []string
+	}{
+		{"mod/a/a.go", []string{"changed"}},
+		{"notes/n.txt", nil},
+		{"docs/x.md", nil},
+	} {
+		if got := StaleTiers(fsys, scopedTiers, rep, []string{tc.main}); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("main's %s sends back %q, want %q", tc.main, got, tc.want)
+		}
+	}
+}
+
 // I-0128: a tier whose command holds {importers} runs on the changed
 // packages and every package of their module that imports them, where
 // {packages} names the changed ones only; with all, on ./...; with no
@@ -1372,7 +1453,7 @@ func TestSelectFillsImportersWithTheModulesImporters(t *testing.T) {
 		{name: "Select for changes to c and the root", got: Select(fsys, tiers, []string{"mod/c/c.go", "mod/go.mod"}, false),
 			want: []string{"vet go vet . ./c ./root", "go-test go test . ./c"}},
 		{name: "SelectStory for a change to a", got: SelectStory(fsys, tiers, []string{"mod/a/a.go"}),
-			want: []string{"vet go vet ./a ./b ./c ./d", "go-test go test ./a", "integration go test ./..."}},
+			want: []string{"vet go vet ./a ./b ./c ./d", "go-test go test ./a", "integration go test ./a ./b ./c ./d"}},
 		{name: "Select with all", got: Select(fsys, tiers, nil, true),
 			want: []string{"vet go vet ./...", "go-test go test ./...", "loose go vet ./...", "integration go test ./..."}},
 		{name: "no go.mod gives the packages", got: Select(fsys, tiers, []string{"loose/p/p.go"}, false),

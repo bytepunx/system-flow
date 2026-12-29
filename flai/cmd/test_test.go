@@ -691,7 +691,8 @@ func TestFlaiTestManualRefusesWhatItDoesNotTake(t *testing.T) {
 // suiteTiersManifest is tempProject's manifest with tiers in suites: two
 // static tiers, one for docs and one for web; a behavior tier for docs that
 // an all_only integration tier covers; a second all_only integration tier;
-// and a manual integration tier.
+// a manual integration tier; and an all_only tier for web whose command holds
+// a placeholder, which fails for a file named bad.
 const suiteTiersManifest = `version: 1
 name: t
 key: t
@@ -725,11 +726,18 @@ tests:
     suite: integration
     command: [sh, -c, 'exit 0', race]
     manual: true
+  - name: changed
+    suite: scoped
+    command: [sh, -c, 'case "$*" in *bad*) exit 1 ;; esac', changed, "{files}"]
+    paths: ["web/**"]
+    all_only: true
 `
 
 // ADR-0312: --suite runs only the tiers of the suite: for paths, those of it
 // the paths select, and with --all every one of it but the manual one; a
 // tier that a tier of another suite covers runs in a run for its own suite.
+// S-1078: an all_only tier whose command holds a placeholder runs for the
+// paths when its suite is named, and not when none is.
 func TestFlaiTestSuiteRunsOnlyTheTiersOfTheSuite(t *testing.T) {
 	t.Parallel()
 	root := shTiersFixture(t, suiteTiersManifest)
@@ -741,7 +749,10 @@ func TestFlaiTestSuiteRunsOnlyTheTiersOfTheSuite(t *testing.T) {
 		{[]string{"--suite", "static", "web/y.ts"}, "lint=passed"},
 		{[]string{"--suite", "integration", "--all"}, "integration=passed,e2e=passed"},
 		{[]string{"--suite", "behavior", "--all"}, "unit=passed"},
-		{[]string{"--all"}, "fmt=passed,lint=passed,unit=skipped,integration=passed,e2e=passed"},
+		{[]string{"--all"}, "fmt=passed,lint=passed,unit=skipped,integration=passed,e2e=passed,changed=passed"},
+		{[]string{"--suite", "scoped", "web/y.ts"}, "changed=passed"},
+		{[]string{"--suite", "scoped", "docs/x.md"}, ""},
+		{[]string{"web/y.ts"}, "lint=passed"},
 	} {
 		res := testResult(t, root, 0, c.args...)
 		var got []string
@@ -765,7 +776,7 @@ func TestFlaiTestRefusesASuiteItCannotRun(t *testing.T) {
 		args []string
 		want string
 	}{
-		{"a suite no tier is in", []string{"--suite", "slow", "docs/x.md"}, "run the tiers of the suite slow: no tier of the manifest's tests is in it, by its suite or, with none, its name; name one of the suites there are, static, behavior, integration, or give a tier suite: slow in system-flow.yaml"},
+		{"a suite no tier is in", []string{"--suite", "slow", "docs/x.md"}, "run the tiers of the suite slow: no tier of the manifest's tests is in it, by its suite or, with none, its name; name one of the suites there are, static, behavior, integration, scoped, or give a tier suite: slow in system-flow.yaml"},
 		{"a suite with a tier's name", []string{"--suite", "static", "fmt"}, "fmt names a tier, which runs alone whatever its suite, and --suite static runs the tiers of a suite; give the tier alone, or --suite with paths or --all, not both"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -815,7 +826,7 @@ func TestFlaiTestAtRunsTheSuitesTheBaselineNamesForThePoint(t *testing.T) {
 	t.Parallel()
 	root := shTiersFixture(t, suiteTiersManifest)
 	res := testResult(t, root, 0, "--at", "ci")
-	if got, want := tierStates(res), "fmt=passed,lint=passed,unit=skipped,integration=passed,e2e=passed"; got != want || !res.Passed || len(res.Paths) != 0 {
+	if got, want := tierStates(res), "fmt=passed,lint=passed,unit=skipped,integration=passed,e2e=passed,changed=passed"; got != want || !res.Passed || len(res.Paths) != 0 {
 		t.Errorf("--at ci ran %s, want %s: %+v", got, want, res)
 	}
 	if res.At != "ci" || strings.Join(res.Suites, ",") != "all" {

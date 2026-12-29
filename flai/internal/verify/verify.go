@@ -57,7 +57,11 @@ type Tier struct {
 	// (ADR-0312). The default is not written here, so that the fingerprint
 	// of a project's tiers that give no suite stays what it was.
 	Suite string `json:"suite,omitempty"`
-	// AllOnly keeps the tier out of every run but one of all the tiers.
+	// AllOnly keeps the tier out of a run for paths: it runs with all the
+	// tiers, by its name, and in a story's close-out. With Paths and a
+	// placeholder in Command it also runs for paths when its suite is named,
+	// and a close-out runs it for the story's paths rather than whole
+	// (S-1078).
 	AllOnly bool `json:"all_only,omitempty"`
 	// AllCommand is the argv run when every tier runs; without it Command
 	// runs with {packages} and {importers} as ./... and {files} as the

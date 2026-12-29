@@ -160,7 +160,7 @@ func TestRunSkipsACoveredTierWithoutStartingIt(t *testing.T) {
 func TestIntegrationCoveringGoTestSkipsIt(t *testing.T) {
 	tiers := []Tier{
 		{Name: "go-test", Dir: "flai", Paths: []string{"flai"}, Command: []string{"go-short", "{packages}"}},
-		{Name: "integration", AllOnly: true, Dir: "flai", Paths: []string{"flai/**/*.go"}, Command: []string{"go-full", "{packages}"}, Covers: []string{"go-test"}},
+		{Name: "integration", AllOnly: true, Dir: "flai", Paths: []string{"flai/**/*.go"}, Command: []string{"go-full", "./..."}, Covers: []string{"go-test"}},
 	}
 	fsys := fstest.MapFS{"flai/go.mod": {}, "flai/main.go": {}}
 	for _, tc := range []struct {

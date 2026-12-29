@@ -74,7 +74,10 @@ refused.
 
 --suite <suite> runs only the tiers of that suite, a tier's suite key or,
 without one, its name: those of it that the paths select, or with --all
-every one of it but a manual one, which still runs only by name. A tier of
+every one of it but a manual one, which still runs only by name. Naming the
+suite with paths also runs an all_only tier of it that gives paths and whose
+command holds {packages}, {importers}, or {files}, for the paths that select
+it; without --suite, paths never run an all_only tier (S-1078). A tier of
 the suite that a tier of another suite covers runs, since the covering tier
 does not. A suite no tier is in is refused, naming the suites there are
 (ADR-0312).
@@ -123,6 +126,8 @@ passed, started_at, ended_at, findings, omitted, and log.`,
   flai test --all --max 10
   flai test --suite static flai/internal/verify
   flai test --suite integration --all
+  flai test --suite integration-changed flai/internal/verify
+                           # an all_only tier of the suite, for that package
   flai test gateway        # the tier named gateway, alone, for the whole checkout
   flai test --at ci        # the suites the workflow's verify_at names for ci
   flai test --at ci --suite static

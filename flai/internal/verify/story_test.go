@@ -55,7 +55,7 @@ func (g *scriptGit) LookPath(name string) (string, error) { return name, nil }
 var storyTiers = []Tier{
 	{Name: "go-test", Dir: "flai", Paths: []string{"flai/**/*.go"}, Command: []string{"go", "test", "{packages}"}},
 	{Name: "markdown", Paths: []string{"**/*.md"}, Command: []string{"lint-md", "{files}"}},
-	{Name: "integration", AllOnly: true, Dir: "flai", Paths: []string{"flai/**"}, Command: []string{"go", "test", "{packages}"}},
+	{Name: "integration", AllOnly: true, Dir: "flai", Paths: []string{"flai/**"}, Command: []string{"go", "test", "./..."}},
 	{Name: "template", AllOnly: true, Paths: []string{"template/**"}, Command: []string{"template-test.sh"}},
 	{Name: "smoke", AllOnly: true, Command: []string{"smoke.sh"}},
 }

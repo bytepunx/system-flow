@@ -6396,7 +6396,7 @@ A manual tier run by name keeps its run under .flai-cache/tests/&lt;tier&gt;/ of
 
 --manual runs nothing and lists the manual tiers, in the manifest's order, scheduled or not (ADR-0391 §6): each with its suite, the command a run by name runs, its test\_schedules entry, empty for none, the next time it comes round, whether a run holds its lock now, and its last run as kept under .flai-cache/tests/&lt;tier&gt;/, when it has one: passed or not, its start and end, its first findings, at most 5, with how many were left out, and its log. The next time is the schedule's next after the last run's start, which is past while a run is due, or, with no run kept, its next after now; a tier with no entry has none. A test\_schedules the manifest gives wrongly does not stop the listing: no tier then has a next time, since flai serve runs none on a schedule, and the problem is said, as is a last run's record that cannot be read. --manual with paths, a tier's name, --all, --suite, --at, or --max is refused.
 
---suite &lt;suite&gt; runs only the tiers of that suite, a tier's suite key or, without one, its name: those of it that the paths select, or with --all every one of it but a manual one, which still runs only by name. A tier of the suite that a tier of another suite covers runs, since the covering tier does not. A suite no tier is in is refused, naming the suites there are (ADR-0312).
+--suite &lt;suite&gt; runs only the tiers of that suite, a tier's suite key or, without one, its name: those of it that the paths select, or with --all every one of it but a manual one, which still runs only by name. Naming the suite with paths also runs an all\_only tier of it that gives paths and whose command holds {packages}, {importers}, or {files}, for the paths that select it; without --suite, paths never run an all\_only tier (S-1078). A tier of the suite that a tier of another suite covers runs, since the covering tier does not. A suite no tier is in is refused, naming the suites there are (ADR-0312).
 
 --at &lt;point&gt; runs the tiers of the suites the workflow file's verify\_at names for the point, batch, publish, or ci, over all paths, as --all runs them: every tier of those suites, all\_only ones too, but a manual one. A point given all runs every tier but the manual ones. A workflow file that gives none of verify, runs, and verify\_at reads as the baseline's, which gives batch and ci all and publish nothing. A point the workflow gives no suites is refused, as is a suite it names that no tier is in. With --suite, only that suite's tiers run, and only when the point names it or all, so that a CI job can run one suite of the point. --at with paths, with --all, or with a tier's name is refused, since it runs over all paths already. The answer's first line names the point and its suites (ADR-0312 §6).
 
@@ -6413,6 +6413,8 @@ flai test                # what this checkout changed against the main branch
 flai test --all --max 10
 flai test --suite static flai/internal/verify
 flai test --suite integration --all
+flai test --suite integration-changed flai/internal/verify
+                         # an all_only tier of the suite, for that package
 flai test gateway        # the tier named gateway, alone, for the whole checkout
 flai test --at ci        # the suites the workflow's verify_at names for ci
 flai test --at ci --suite static

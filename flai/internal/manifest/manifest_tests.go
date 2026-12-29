@@ -49,8 +49,12 @@ type TestTier struct {
 	// the tier's own name. flai gives no suite a meaning, and a Manual tier
 	// still runs only when it is named (ADR-0312).
 	Suite string `yaml:"suite,omitempty" json:"suite,omitempty"`
-	// AllOnly runs the tier only when every tier is asked for, as flai test
-	// --all does, never for paths.
+	// AllOnly keeps the tier out of flai test with paths: it runs when every
+	// tier is asked for, as flai test --all does, by its name, and in a
+	// story's close-out when its Paths select a path the story changed. With
+	// Paths and a placeholder in Command, the close-out runs it for the
+	// story's paths rather than whole, and flai test --suite with its suite
+	// runs it for the paths given (S-1078).
 	AllOnly bool `yaml:"all_only,omitempty" json:"all_only,omitempty"`
 	// AllCommand, when set, runs instead of Command when every tier is asked
 	// for. It takes no placeholders.

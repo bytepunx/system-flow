@@ -45,11 +45,12 @@ func Select(fsys fs.FS, tiers []Tier, paths []string, all bool) []Selected {
 }
 
 // SelectSuite is Select for the tiers of one suite, trimmed: those of it
-// that the paths select, or with all every one of it, all_only ones too, but
-// a Manual one, which runs only by name (ADR-0312); suite "" is every suite,
-// as Select. A tier of the suite is marked covered only by a tier of the
-// suite that runs: a tier of another suite that would cover it does not run,
-// so it runs itself.
+// that the paths select, a scoped all_only one among them since its suite is
+// named, or with all every one of it, all_only ones too, but a Manual one,
+// which runs only by name (ADR-0312); suite "" is every suite, as Select. A
+// tier of the suite is marked covered only by a tier of the suite that runs:
+// a tier of another suite that would cover it does not run, so it runs
+// itself.
 func SelectSuite(fsys fs.FS, tiers []Tier, paths []string, all bool, suite string) []Selected {
 	// the suite is filtered before cover, not after, so that covering skips
 	// a tier only when the covering tier itself runs; cover still reads every
@@ -134,8 +135,20 @@ func SelectTier(tiers []Tier, name string) (Selected, bool) {
 	return Selected{}, false
 }
 
+// scoped reports whether an AllOnly tier runs for the paths that select it
+// rather than whole, in a story's close-out and in a run that names its
+// suite: it gives Paths, and its Command holds a placeholder for them to
+// fill (S-1078). One with no Paths runs whole for every story, so it stays
+// whole whatever its Command holds.
+func (t Tier) scoped() bool {
+	return t.AllOnly && len(t.Paths) > 0 && slices.ContainsFunc(t.Command, func(a string) bool {
+		return a == packagesArg || a == filesArg || a == importersArg
+	})
+}
+
 // selectTiers is SelectSuites before the covered tiers are marked: only the
-// tiers of suites, trimmed, unless it is nil.
+// tiers of suites, trimmed, unless it is nil. Without all, an AllOnly tier is
+// left out but for a scoped one whose suite is named, which its paths select.
 func selectTiers(fsys fs.FS, tiers []Tier, paths []string, all bool, suites []string) []Selected {
 	var out []Selected
 	for _, t := range tiers {
@@ -146,7 +159,7 @@ func selectTiers(fsys fs.FS, tiers []Tier, paths []string, all bool, suites []st
 			out = append(out, Selected{Tier: t, Argv: allArgv(t)})
 			continue
 		}
-		if t.AllOnly {
+		if t.AllOnly && (suites == nil || !t.scoped()) {
 			continue
 		}
 		if s, ok := selectByPaths(fsys, t, paths); ok {
@@ -158,9 +171,12 @@ func selectTiers(fsys fs.FS, tiers []Tier, paths []string, all bool, suites []st
 
 // SelectStory chooses the tiers, in list order, that a story's close-out
 // runs for the paths its branch changed: those Select chooses without all,
-// and the AllOnly tiers that the paths select or that have no Paths, which
-// run as they do with all, each tier another of them covers marked as Select
-// marks it; never a Manual tier. Verify runs them.
+// and the AllOnly tiers that the paths select or that have no Paths, each
+// tier another of them covers marked as Select marks it; never a Manual
+// tier. An AllOnly tier that gives Paths and whose Command holds a
+// placeholder runs for the paths, and is left out when a placeholder comes
+// to nothing, as any tier is (S-1078); any other AllOnly tier runs as it does
+// with all. Verify runs them.
 func SelectStory(fsys fs.FS, tiers []Tier, paths []string) []Selected {
 	return SelectStorySuites(fsys, tiers, paths, nil)
 }
@@ -221,7 +237,7 @@ func selectStoryTiers(fsys fs.FS, tiers []Tier, paths []string) []Selected {
 		if t.Manual {
 			continue
 		}
-		if !t.AllOnly {
+		if !t.AllOnly || t.scoped() {
 			if s, ok := selectByPaths(fsys, t, paths); ok {
 				out = append(out, s)
 			}
