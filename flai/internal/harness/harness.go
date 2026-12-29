@@ -133,9 +133,11 @@ type Request struct {
 	// on, checked by the caller; empty when the agent works a story,
 	// orchestrates, analyzes, or curates, or a defined role runs on none.
 	Item string
-	// AskedOn is the thread the operator wrote on since Item was planned
-	// before, when the orchestrator asked for the planner on Item again for
-	// it (S-0524, ADR-0222); empty for any other run.
+	// AskedOn is the thread that has had a reply since Item was planned
+	// before: the one the operator wrote on, when the orchestrator asked for
+	// the planner on Item again for it (S-0524, ADR-0222), or one a planner
+	// opened, when flai serve started the planner for a reply on it, whoever
+	// wrote it (ADR-0407 §3); empty for any other run.
 	AskedOn string
 	// Focus is what the analyzer looks for, one of Focuses; empty for all
 	// of them, and for any other agent.
