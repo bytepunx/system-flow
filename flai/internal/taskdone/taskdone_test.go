@@ -156,7 +156,6 @@ func TestRunClosesATaskInOneCall(t *testing.T) {
 	if head := git(t, wt, "rev-parse", "HEAD"); res.Commit.Hash != head {
 		t.Errorf("commit hash %s, HEAD %s", res.Commit.Hash, head)
 	}
-	t.Error("S-1078: broken on purpose, to be put back")
 	if dirty := git(t, wt, "status", "--porcelain"); dirty != "" {
 		t.Errorf("the worktree is not clean: %s", dirty)
 	}
