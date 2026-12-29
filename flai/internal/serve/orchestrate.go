@@ -689,7 +689,11 @@ func (r *orchestrator) journalStop(at, detail string) {
 // said, logged when it is not the one said last, so that a hold is logged
 // once per state. The reasons a run is started for are taken out of the
 // queue before the run is waited on, so that an end that comes at once
-// settles them (reasonQueue.take).
+// settles them (reasonQueue.take). A start that could not be made takes
+// none: a reply to a thread it owns among them stays queued, awaiting it,
+// and the failure, recorded once while said holds it, logs their threads
+// (replyThreads, ADR-0407 §4); a start the budget state holds keeps them
+// too, and the first look once it clears starts the run for them.
 func (l *launcher) orchestrate(ctx context.Context, cfg AgentConfig, agent *manifest.Agent, said string, queue bool, reasons []orchestrateReason) (string, *Budget) {
 	now := l.now().UTC()
 	last := l.dir.AgentStates()[l.entry.Root].Orchestrator
@@ -706,6 +710,11 @@ func (l *launcher) orchestrate(ctx context.Context, cfg AgentConfig, agent *mani
 			l.record(entry)
 		}
 		l.warn("orchestrator could not be started", "harness", run.Harness, "err", run.Error)
+		if ths := replyThreads(reasons); len(ths) > 0 {
+			// the replies stay queued, awaiting it, for the next start
+			// (ADR-0407 §4)
+			l.log("orchestrator not started for replies", "reason", run.Error, "harness", run.Harness, "threads", strings.Join(ths, ","), "count", len(ths))
+		}
 		appendAgentEvent(l.entry.Root, run, inbox.AgentFailed, run.Why, l.warn)
 	}
 	refuse := func(err error) (string, *Budget) {

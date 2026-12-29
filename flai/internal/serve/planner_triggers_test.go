@@ -13,7 +13,9 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -500,7 +502,7 @@ func TestAReplyStartsNoPlannerWhileItIsTurnedOff(t *testing.T) {
 		off                 func(*replanLab)
 	}{
 		{"plan action off", "", `msg="planner not started for a reply"`, func(lab *replanLab) { lab.cfg.Plan = false }},
-		{"agent block off", "    enabled: false\n", `msg="queued planner dropped"`, func(*replanLab) {}},
+		{"agent block off", "    enabled: false\n", `msg="planner not started for a reply"`, func(*replanLab) {}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			lab, base := planReplyLab(t, c.planning)
@@ -560,4 +562,180 @@ func TestAReplyAwaitsAPlannerRunUntilOneEndsAfterIt(t *testing.T) {
 			t.Errorf("%q: names %q, want %q", trigger, got, thread)
 		}
 	}
+}
+
+// noStartPlannerOn has the lab's planning block name harness in place of
+// claude-code, and returns what puts it back.
+func noStartPlannerOn(lab *replanLab, name string) (restore func()) {
+	lab.t.Helper()
+	path := filepath.Join(lab.root, manifest.File)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	changed := strings.Replace(string(data), "harness: "+harness.ClaudeCode, "harness: "+name, 1)
+	if changed == string(data) {
+		lab.t.Fatalf("the lab's manifest names no claude-code harness:\n%s", data)
+	}
+	if err := os.WriteFile(path, []byte(changed), 0o644); err != nil {
+		lab.t.Fatal(err)
+	}
+	return func() {
+		lab.t.Helper()
+		if err := os.WriteFile(path, data, 0o644); err != nil {
+			lab.t.Fatal(err)
+		}
+	}
+}
+
+// noStartPlannerAwaits are the threads of the replies repliesDue finds for
+// the lab's planner at now: those that still await a planner run.
+func noStartPlannerAwaits(lab *replanLab, now time.Time) []string {
+	lab.t.Helper()
+	items, err := lab.repo.List(true)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	var out []string
+	for _, d := range lab.r.repliesDue(lab.repo, itemsByID(items), lab.state(), now) {
+		out = append(out, d.thread)
+	}
+	return out
+}
+
+// S-1063 criterion 4, ADR-0407 §4: a planner whose harness is named nowhere
+// is not started for a reply on its thread, and records no run: the reply
+// keeps awaiting it, and why is logged once over two looks, naming the
+// thread and the harness. Once its harness resolves, the next look starts it
+// for the reply.
+func TestAReplyToAPlannerWhoseHarnessIsMissingStartsNothingAndLogsIt(t *testing.T) {
+	lab, base := planReplyLab(t, "")
+	restore := noStartPlannerOn(lab, "nowhere")
+	epic := lab.epic.ID
+	th := lab.planReplyAsked(epic, "Cost of delay of "+epic, base.Add(-2*time.Hour))
+	lab.planReplyBy(th, "alex", base)
+	lab.planReplyLook(base.Add(time.Minute))
+	lab.planReplyLook(base.Add(2 * time.Minute))
+	if got := lab.planReplySession(epic); got != "asked-"+epic {
+		t.Fatalf("a run was recorded for a planner that cannot be started: %+v", lab.planRun(epic))
+	}
+	if f := lab.failedStarts(); len(f) != 0 {
+		t.Errorf("failed starts journalled: %+v", f)
+	}
+	if got := noStartPlannerAwaits(lab, base.Add(2*time.Minute)); len(got) != 1 || got[0] != th {
+		t.Errorf("replies awaiting the planner: %v, want %s", got, th)
+	}
+	logs := lab.logText()
+	if n := strings.Count(logs, `msg="planner not started for a reply"`); n != 1 || !strings.Contains(logs, "thread="+th) || !strings.Contains(logs, "nowhere") {
+		t.Errorf("two looks logged the reply %d times; want once, naming the thread and the harness:\n%s", n, logs)
+	}
+	restore()
+	lab.planReplyLook(base.Add(3 * time.Minute))
+	waitFor(t, "the planner started once its harness resolves", func() bool { return lab.planReplySession(epic) != "asked-"+epic })
+	if run := lab.planRun(epic); run.Trigger != "reply "+th {
+		t.Errorf("run = %+v, want the trigger reply %s", run, th)
+	}
+	lab.release(epic)
+	lab.planEnds(epic)
+}
+
+// S-1063 criterion 4, ADR-0407 §4: while the budget state holds the
+// planner's provider, a reply on its thread starts nothing and records
+// nothing, keeps awaiting the planner, and the hold is logged once over two
+// looks; once the hold clears, the next look starts the planner for it, once.
+func TestAReplyToAPlannerWaitsForAHeldProviderAndStartsOnceItClears(t *testing.T) {
+	lab, base := planReplyLab(t, "")
+	lab.holdBudget(time.Now().Add(time.Hour))
+	epic := lab.epic.ID
+	th := lab.planReplyAsked(epic, "Cost of delay of "+epic, base.Add(-2*time.Hour))
+	lab.planReplyBy(th, "alex", base)
+	lab.planReplyLook(base.Add(time.Minute))
+	lab.planReplyLook(base.Add(2 * time.Minute))
+	if got := lab.planReplySession(epic); got != "asked-"+epic {
+		t.Fatalf("started while held: %+v", lab.planRun(epic))
+	}
+	if f := lab.failedStarts(); len(f) != 0 {
+		t.Errorf("failed starts journalled: %+v", f)
+	}
+	if got := noStartPlannerAwaits(lab, base.Add(2*time.Minute)); len(got) != 1 || got[0] != th {
+		t.Errorf("replies awaiting the planner: %v, want %s", got, th)
+	}
+	if n := strings.Count(lab.logText(), `msg="queued planner held"`); n != 1 || !strings.Contains(lab.logText(), "reply "+th) {
+		t.Errorf("the hold was logged %d times over two looks, want once naming the reply:\n%s", n, lab.logText())
+	}
+	lab.clearBudget()
+	lab.planReplyLook(base.Add(3 * time.Minute))
+	waitFor(t, "the planner started once the hold cleared", func() bool { return lab.planReplySession(epic) != "asked-"+epic })
+	session := lab.planReplySession(epic)
+	if run := lab.planRun(epic); run.Trigger != "reply "+th {
+		t.Errorf("run = %+v, want the trigger reply %s", run, th)
+	}
+	lab.release(epic)
+	lab.planEnds(epic)
+	lab.planReplyLook(base.Add(time.Hour))
+	if got := lab.planReplySession(epic); got != session || len(lab.r.queue) != 0 {
+		t.Errorf("the reply started a second run: session %q, queue %v", got, lab.queued())
+	}
+}
+
+// S-1063, ADR-0407 §3: an epic in progress, as its first started story
+// takes it, is kept from the planner for any trigger but a reply on its
+// planner's thread: an edit's entry is dropped as before, and the reply's
+// starts the planner on it. A story in progress is kept from it for a reply
+// too, since its agent owns its threads.
+func TestAnEpicInProgressGetsItsPlannerForAReplyAlone(t *testing.T) {
+	wf := workflow.Baseline()
+	epicIn := &workitem.Item{ID: "E-0001", Type: workitem.Epic, Status: workitem.InProgress}
+	storyIn := &workitem.Item{ID: "S-0001", Type: workitem.Story, Status: workitem.InProgress}
+	for _, c := range []struct {
+		name     string
+		it       *workitem.Item
+		triggers []string
+		kept     bool
+	}{
+		{"an epic's reply", epicIn, []string{"reply TH-0001"}, false},
+		{"an epic's two replies", epicIn, []string{"reply TH-0001", "reply TH-0002"}, false},
+		{"an epic's edit", epicIn, []string{"edited E-0001"}, true},
+		{"an epic's edit and reply", epicIn, []string{"edited E-0001", "reply TH-0001"}, true},
+		{"an epic's backlog", epicIn, []string{TriggerBacklog}, true},
+		{"a story's reply", storyIn, []string{"reply TH-0001"}, true},
+		{"an epic in the backlog's edit", &workitem.Item{ID: "E-0002", Type: workitem.Epic, Status: workitem.Backlog}, []string{"edited E-0002"}, false},
+	} {
+		if why := worked(wf, c.it.ID, c.it, nil, c.triggers); (why != "") != c.kept {
+			t.Errorf("%s: worked = %q, want kept %v", c.name, why, c.kept)
+		}
+	}
+
+	lab, base := planReplyLab(t, "")
+	epic := lab.epic.ID
+	for _, to := range []string{workitem.Ready, workitem.InProgress} {
+		it, err := lab.repo.Get(epic)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := lab.repo.Transition(it, to, "builder", "", base.Add(-3*time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	items, err := lab.repo.List(true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lab.r.queue = enqueue(nil, epic, "edited "+epic)
+	lab.r.drain(context.Background(), itemsByID(items))
+	if got := lab.planReplySession(epic); got != "" || len(lab.r.queue) != 0 {
+		t.Fatalf("an edit started the planner on an epic in progress: session %q, queue %v", got, lab.queued())
+	}
+	if !strings.Contains(lab.logText(), `msg="queued planner dropped" component=serve project=t item=`+epic+` trigger="edited `+epic+`" reason="`+epic+` is in-progress`) {
+		t.Errorf("the edit's drop was not logged:\n%s", lab.logText())
+	}
+	th := lab.planReplyAsked(epic, "Cost of delay of "+epic, base.Add(-2*time.Hour))
+	lab.planReplyBy(th, "alex", base)
+	lab.planReplyLook(base.Add(time.Minute))
+	waitFor(t, "the planner started on the epic in progress", func() bool { return lab.planReplySession(epic) != "asked-"+epic })
+	if run := lab.planRun(epic); run.Trigger != "reply "+th {
+		t.Errorf("run = %+v, want the trigger reply %s", run, th)
+	}
+	lab.release(epic)
+	lab.planEnds(epic)
 }

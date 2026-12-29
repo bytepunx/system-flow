@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -72,6 +73,18 @@ func planReplyThread(trigger string) string {
 		return thread
 	}
 	return ""
+}
+
+// planReplyThreads are the threads the replies' triggers among triggers
+// name, once each, in turn.
+func planReplyThreads(triggers []string) []string {
+	var out []string
+	for _, t := range triggers {
+		if thread := planReplyThread(t); thread != "" && !slices.Contains(out, thread) {
+			out = append(out, thread)
+		}
+	}
+	return out
 }
 
 // planReplyAsked is the thread the first reply's trigger among a run's

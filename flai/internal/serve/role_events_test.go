@@ -577,3 +577,195 @@ func TestAReplyToARolesThreadWhileItsActionIsOffIsLoggedOnce(t *testing.T) {
 		t.Errorf("the second reply was logged %d times in all, want twice", n)
 	}
 }
+
+// noStartManifest adds yaml to the lab's system-flow.yaml, as the
+// operator's flai manifest set would, and returns what puts it back as it
+// was.
+func noStartManifest(lab *agentLab, yaml string) (restore func()) {
+	lab.t.Helper()
+	path := filepath.Join(lab.root, manifest.File)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	lab.manifestAdds(yaml)
+	return func() {
+		lab.t.Helper()
+		if err := os.WriteFile(path, data, 0o644); err != nil {
+			lab.t.Fatal(err)
+		}
+	}
+}
+
+// noStartReasonsStub has the lab's role runs write their FLAI_REASONS to
+// reasons-<FLAI_AGENT>.txt, or unset when they have none, and end at once.
+func noStartReasonsStub(lab *agentLab) {
+	lab.t.Helper()
+	stub := filepath.Join(lab.outDir, "reasons-agent")
+	script := "#!/bin/sh\nprintf '%s\\n' \"${FLAI_REASONS-unset}\" > \"" + lab.outDir + "/reasons-$FLAI_AGENT.txt\"\nexit 0\n"
+	if err := os.WriteFile(stub, []byte(script), 0o755); err != nil {
+		lab.t.Fatal(err)
+	}
+	lab.cfg.Command = []string{stub}
+}
+
+// noStartReasonsOf is what the run of agent was given in FLAI_REASONS, once
+// noStartReasonsStub has written it.
+func noStartReasonsOf(lab *agentLab, agent string) string {
+	lab.t.Helper()
+	out := filepath.Join(lab.outDir, "reasons-"+agent+".txt")
+	waitFor(lab.t, "the role ran as "+agent, func() bool { _, err := os.Stat(out); return err == nil })
+	waitFor(lab.t, "the role wrote its reasons", func() bool { data, _ := os.ReadFile(out); return strings.HasSuffix(string(data), "\n") })
+	data, _ := os.ReadFile(out)
+	return strings.TrimSuffix(string(data), "\n")
+}
+
+// noStartReply has the lab's watcher open a thread on a draft, as history,
+// takes the look that turns the role on at base, and has the operator reply
+// a second later; it returns the thread and when its reasons are due.
+func noStartReply(lab *roleEventsLab, base time.Time) (thread string, due time.Time) {
+	lab.t.Helper()
+	thread = lab.asks(lab.backlog("Asked", nil), "watcher")
+	lab.lookAt(base)
+	lab.answer(thread, base.Add(time.Second))
+	lab.lookAt(base.Add(2 * time.Second))
+	if q := lab.queued("watcher").Items[""]; len(q.Reasons) != 1 || q.Reasons[0].ID != thread {
+		lab.t.Fatalf("queue = %+v, want the reply on %s", q, thread)
+	}
+	return thread, base.Add(2*time.Second + manifest.DefaultCoalesce)
+}
+
+// noStartAwaiting are the threads awaitingRole lists for the role name at
+// now: those with a reply to its run.
+func noStartAwaiting(lab *roleEventsLab, name string, now time.Time) []string {
+	lab.t.Helper()
+	f, err := definedRole(lab.repo, name)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	ths, err := threads.List(lab.repo)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	var out []string
+	for _, e := range awaitingRole(lab.repo, f, ths, now) {
+		out = append(out, e.ID)
+	}
+	return out
+}
+
+// S-1063 criterion 4, ADR-0407 §3: a role started for a reply on a thread
+// its run opened is told the thread, in FLAI_REASONS, as the reply to it,
+// with the thread's title; a run started for a move is told the move.
+func TestARoleStartedForAReplyIsToldTheThread(t *testing.T) {
+	lab := newRoleEventsLab(t)
+	noStartReasonsStub(lab.agentLab)
+	base := time.Now().UTC().Truncate(time.Second)
+	th, due := noStartReply(lab, base)
+	lab.lookAt(due)
+	if r := lab.roleRun("watcher", ""); r == nil || r.Trigger != "thread "+th {
+		t.Fatalf("the run for the reply: %+v", r)
+	}
+	if got, want := noStartReasonsOf(lab.agentLab, "watcher"), "thread "+th+" has a reply to watcher: Which way"; got != want {
+		t.Errorf("FLAI_REASONS = %q, want %q", got, want)
+	}
+	lab.ended("watcher", "")
+	if got := roleReasonLines("checker-S-0001", []orchestrateReason{{Kind: inbox.Thread, ID: "TH-0001", Title: "Which way", To: "you"}, {Kind: workitem.Moved, ID: "S-0001", To: workitem.Review, Title: "Reviewed"}}); strings.Join(got, "\n") != "thread TH-0001 has a reply to checker-S-0001: Which way\nmoved S-0001 to review: Reviewed" {
+		t.Errorf("lines = %q", got)
+	}
+}
+
+// S-1063 criterion 4, ADR-0407 §4: a role whose harness is named nowhere is
+// not started for a reply on its thread, and records no run: the reply stays
+// queued and awaiting it, and why is logged once over two looks, naming the
+// thread and the harness. Once its harness resolves, the next look starts it
+// for the reply.
+func TestAReplyToARoleWhoseHarnessIsMissingStaysQueuedAndLogsIt(t *testing.T) {
+	lab := newRoleEventsLab(t)
+	restore := noStartManifest(lab.agentLab, "roles:\n  watcher:\n    agent:\n      harness: nowhere\n")
+	base := time.Now().UTC().Truncate(time.Second)
+	th, due := noStartReply(lab, base)
+	lab.lookAt(due)
+	lab.lookAt(due.Add(time.Minute))
+	if r := lab.roleRun("watcher", ""); r != nil {
+		t.Fatalf("a run was recorded for a role that cannot be started: %+v", r)
+	}
+	if f := lab.failedStarts(); len(f) != 0 {
+		t.Errorf("failed starts journalled: %+v", f)
+	}
+	if q := lab.queued("watcher").Items[""]; len(q.Reasons) != 1 || q.Reasons[0].ID != th {
+		t.Errorf("queue = %+v, want the reply kept", q)
+	}
+	if got := noStartAwaiting(lab, "watcher", due.Add(time.Minute)); len(got) != 1 || got[0] != th {
+		t.Errorf("threads awaiting the role: %v, want %s", got, th)
+	}
+	if n := lab.logged("role not started for replies", "watcher"); n != 1 || !strings.Contains(lab.logText(), "threads="+th) || !strings.Contains(lab.logText(), "nowhere") {
+		t.Errorf("two looks logged the reply %d times; want once, naming the thread and the harness:\n%s", n, lab.logText())
+	}
+	if n := lab.logged("role start refused", "watcher"); n != 0 {
+		t.Errorf("the reply's refusal was logged as a dropped start:\n%s", lab.logText())
+	}
+	restore()
+	lab.lookAt(due.Add(2 * time.Minute))
+	if r := lab.roleRun("watcher", ""); r == nil || r.Trigger != "thread "+th {
+		t.Fatalf("once its harness resolves: %+v, want the run for the reply", r)
+	}
+	if q := lab.queued("watcher"); len(q.Items) != 0 {
+		t.Errorf("the start left %+v queued", q.Items)
+	}
+}
+
+// S-1063 criterion 4, ADR-0407 §4: while the budget state holds the role's
+// provider, a reply on its thread starts nothing and records nothing, stays
+// queued, and the hold is logged once; once the hold clears, the next look
+// starts the role for it, once.
+func TestAReplyToARoleWaitsForAHeldProviderAndStartsOnceItClears(t *testing.T) {
+	lab := newRoleEventsLab(t)
+	lab.budgetHeldOn(harness.Command, anHour())
+	base := time.Now().UTC().Truncate(time.Second)
+	th, due := noStartReply(lab, base)
+	lab.lookAt(due)
+	lab.lookAt(due.Add(time.Minute))
+	if r := lab.roleRun("watcher", ""); r != nil {
+		t.Fatalf("started while held: %+v", r)
+	}
+	if q := lab.queued("watcher").Items[""]; len(q.Reasons) != 1 || q.Reasons[0].ID != th {
+		t.Errorf("queue = %+v, want the reply kept", q)
+	}
+	if n := lab.logged("role start held", "watcher"); n != 1 {
+		t.Errorf("the hold was logged %d times, want once:\n%s", n, lab.logText())
+	}
+	lab.budgetCleared()
+	lab.lookAt(due.Add(2 * time.Minute))
+	run := lab.roleRun("watcher", "")
+	if run == nil || run.Trigger != "thread "+th {
+		t.Fatalf("once cleared: %+v, want the run for the reply", run)
+	}
+	lab.ended("watcher", "")
+	lab.lookAt(due.Add(time.Hour))
+	if r := lab.roleRun("watcher", ""); r.Session != run.Session {
+		t.Errorf("the reply started a second run: %+v", r)
+	}
+}
+
+// S-1063, ADR-0407 §4: a reply kept while the role cannot be started is let
+// go once its thread is resolved: the role started again later is not
+// started for it.
+func TestAReplyKeptForARoleIsLetGoOnceItsThreadIsResolved(t *testing.T) {
+	lab := newRoleEventsLab(t)
+	restore := noStartManifest(lab.agentLab, "roles:\n  watcher:\n    agent:\n      harness: nowhere\n")
+	base := time.Now().UTC().Truncate(time.Second)
+	th, due := noStartReply(lab, base)
+	lab.lookAt(due)
+	if _, err := threads.Resolve(lab.repo, th, "alex", "settled elsewhere", due.Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	restore()
+	lab.lookAt(due.Add(time.Minute))
+	if r := lab.roleRun("watcher", ""); r != nil {
+		t.Errorf("started for a resolved thread: %+v", r)
+	}
+	if q := lab.queued("watcher"); len(q.Items) != 0 {
+		t.Errorf("the resolved thread's reply was kept: %+v", q.Items)
+	}
+}

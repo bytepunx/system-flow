@@ -72,7 +72,7 @@ type StartInput struct {
 // DefaultStart is the start prompt a role the project defines renders when
 // its file has no start (ADR-0250 §1): what its file's body says, on its
 // item, with its inputs, as flai said it before start prompts were data.
-const DefaultStart = `You are {{.Name}}, the {{.RoleName}} role this project defines in {{.File}}, started by flai serve on this host because the operator asked for a run of it{{if .Item}} on {{.Item}}{{end}}, in the project at {{.Root}}. Your role file says what you are and what you do:
+const DefaultStart = `You are {{.Name}}, the {{.RoleName}} role this project defines in {{.File}}, started by flai serve on this host {{if .Reasons}}for the reasons below{{else}}because the operator asked for a run of it{{end}}{{if .Item}} on {{.Item}}{{end}}, in the project at {{.Root}}. Your role file says what you are and what you do:
 
 {{.Body}}
 
@@ -80,7 +80,13 @@ const DefaultStart = `You are {{.Name}}, the {{.RoleName}} role this project def
 
 {{if .Inputs}}The run's inputs, in the order given:
 {{range .Inputs}}
-- {{.Name}}: {{.Value}}{{end}}{{else}}The run has no inputs.{{end}}
+- {{.Name}}: {{.Value}}{{end}}{{else}}The run has no inputs.{{end}}{{if .Reasons}}
+
+flai serve started this run for:
+{{range .Reasons}}
+- {{.Line}}{{end}}
+
+Read each thread a reason names with the flai MCP tool thread_get: it has a reply to you since your last run. Answer it with thread_reply, or do what it asks, as your role file says.{{end}}
 
 Work in the main checkout. flai guard holds every call you make to what your role file allows: never work around a refusal, by another tool, another command, or the shell. A refusal from flai guard or from flai ends that attempt.
 

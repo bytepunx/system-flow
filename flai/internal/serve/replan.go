@@ -503,7 +503,7 @@ func (r *replanner) drain(ctx context.Context, byID map[string]*workitem.Item) {
 		q := r.queue[i]
 		r.queue = slices.Delete(r.queue, i, i+1)
 		trigger := strings.Join(q.triggers, "; ")
-		if why := worked(r.o.flow(), q.item, byID[q.item], st.Stories[q.item]); why != "" {
+		if why := worked(r.o.flow(), q.item, byID[q.item], st.Stories[q.item], q.triggers); why != "" {
 			r.dropped(q, why)
 			continue
 		}
@@ -531,7 +531,11 @@ func (r *replanner) drain(ctx context.Context, byID map[string]*workitem.Item) {
 }
 
 // dropped logs that q was dropped from the queue, and why: once for an entry
-// the backlog or replies alone queued, which the next look queues again.
+// the backlog or replies alone queued, which the next look queues again. One
+// with a reply among them, which still awaits the planner, as when the
+// planner's harness does not resolve or its agent block turns it off, is
+// logged as a reply the planner was not started for, naming its threads
+// (ADR-0407 §4).
 func (r *replanner) dropped(q queued, why string) {
 	trigger := strings.Join(q.triggers, "; ")
 	remade := !slices.ContainsFunc(q.triggers, func(t string) bool { return t != TriggerBacklog && planReplyThread(t) == "" })
@@ -541,18 +545,25 @@ func (r *replanner) dropped(q queued, why string) {
 			return
 		}
 		r.said[key] = true
+		if ths := planReplyThreads(q.triggers); len(ths) > 0 {
+			r.starter.log("planner not started for a reply", "item", q.item, "thread", strings.Join(ths, ","), "trigger", trigger, "reason", why)
+			return
+		}
 	}
 	r.starter.log("queued planner dropped", "item", q.item, "trigger", trigger, "reason", why)
 }
 
-// worked is why the planner is not started on its own for story id, it as
-// read, while its agent works it: it is in a state wf gives the active or the
-// waiting kind (isUnderway), in progress or in review in the baseline, or
-// run, its newest agent run, runs; "" when neither (I-0098). An epic has no
-// agent: one in progress, as its first started story takes it, is planned
-// still, as a reply on its planner's thread asks (ADR-0407 §3).
-func worked(wf workflow.Workflow, id string, it *workitem.Item, run *AgentRun) string {
-	if it != nil && it.Type == workitem.Story && isUnderway(wf, it.Status) {
+// worked is why the planner is not started on its own for item id, it as
+// read, with triggers, while its agent works it: a story in a state wf gives
+// the active or the waiting kind (isUnderway), in progress or in review in
+// the baseline, or one whose newest agent run, run, runs; "" when neither
+// (I-0098). An epic underway has no agent, but is kept from the planner as
+// one is, but for an entry whose triggers are all a reply's on its planner's
+// thread (planReplyThread), which the planner answers on its epic in progress
+// (ADR-0407 §3).
+func worked(wf workflow.Workflow, id string, it *workitem.Item, run *AgentRun, triggers []string) string {
+	replies := len(triggers) > 0 && !slices.ContainsFunc(triggers, func(t string) bool { return planReplyThread(t) == "" })
+	if it != nil && isUnderway(wf, it.Status) && (it.Type == workitem.Story || !replies) {
 		return fmt.Sprintf("%s is %s; its agent works it, so the planner is not started for it on its own", id, it.Status)
 	}
 	if run.running() {

@@ -95,6 +95,22 @@ func TestADefinedRoleWithNoStartRendersTheDefault(t *testing.T) {
 	if err != nil || got != want {
 		t.Errorf("a story with two inputs:\n%q, %v\nwant\n%q", got, err, want)
 	}
+
+	// S-1063: a run flai serve started for a reply is told the thread
+	f.Inputs = nil
+	f.Reasons = []StartReason{{Line: "thread TH-0007 has a reply to reviewer-S-0042: Which diff?"}}
+	got, err = r.RenderStart("design", f)
+	for _, w := range []string{
+		"started by flai serve on this host for the reasons below on S-0042,",
+		"The run has no inputs.\n\nflai serve started this run for:\n\n- thread TH-0007 has a reply to reviewer-S-0042: Which diff?\n\nRead each thread a reason names with the flai MCP tool thread_get",
+	} {
+		if err != nil || !strings.Contains(got, w) {
+			t.Errorf("a run started for a reply lacks %q:\n%s, %v", w, got, err)
+		}
+	}
+	if strings.Contains(got, "because the operator asked") {
+		t.Errorf("a run started for a reason says the operator asked for it:\n%s", got)
+	}
 	if err := ValidateStart(DefaultStart); err != nil {
 		t.Errorf("ValidateStart(DefaultStart) = %v", err)
 	}

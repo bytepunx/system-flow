@@ -476,6 +476,19 @@ func coveredBy(at string, since time.Time) bool {
 	return err == nil && since.After(t)
 }
 
+// replyThreads are the threads of the reasons among rs that are replies to
+// the orchestrator, threads that await it rather than the operator, once
+// each, in turn.
+func replyThreads(rs []orchestrateReason) []string {
+	var out []string
+	for _, r := range rs {
+		if r.Kind == inbox.Thread && r.To != "operator" && !slices.Contains(out, r.ID) {
+			out = append(out, r.ID)
+		}
+	}
+	return out
+}
+
 // replyEvent is e, a thread event, as the reply to the orchestrator: it
 // awaits the orchestrator, by the reply's author, at its time.
 func replyEvent(wf workflow.Workflow, e inbox.Event, reply threads.Entry) inbox.Event {

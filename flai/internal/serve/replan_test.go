@@ -837,7 +837,7 @@ func TestTheReplannerReadsKindsNotStateNames(t *testing.T) {
 		status string
 		works  bool
 	}{{"ready", false}, {"doing", true}, {"testing", true}, {"awaiting", true}, {"done", false}, {"in-progress", false}} {
-		why := worked(kinds, "S-0001", &workitem.Item{ID: "S-0001", Type: workitem.Story, Status: c.status}, nil)
+		why := worked(kinds, "S-0001", &workitem.Item{ID: "S-0001", Type: workitem.Story, Status: c.status}, nil, []string{"edited S-0001"})
 		if (why != "") != c.works {
 			t.Errorf("a story in %s: worked = %q, want worked %v", c.status, why, c.works)
 		}

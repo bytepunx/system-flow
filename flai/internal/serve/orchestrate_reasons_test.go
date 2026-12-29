@@ -13,6 +13,7 @@ import (
 
 	ctxpack "github.com/bytepunx/system-flow/flai/internal/context"
 	"github.com/bytepunx/system-flow/flai/internal/cron"
+	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/itemedit"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
@@ -1223,5 +1224,118 @@ func TestAReplyToTheOrchestratorsThreadStartsItOnceForTheThread(t *testing.T) {
 	lab.ended(run.Session)
 	if q := lab.o.Dir.reasonQueue(lab.root); len(q.Reasons) != 0 {
 		t.Errorf("the run left %+v queued", q.Reasons)
+	}
+}
+
+// noStartOrchestratorReply has the lab's orchestrator turned on and its
+// first run ended at base, opens a thread by it on a backlog story a second
+// later, as history, has the operator reply on it two seconds after base,
+// and looks at three, which queues the reply; it returns the first run, the
+// thread, and when the reply's reason is due.
+func noStartOrchestratorReply(lab *orchestrateLab, base time.Time, before func()) (first *AgentRun, thread string, due time.Time) {
+	lab.t.Helper()
+	lab.history()
+	on := lab.backlog("Asked", nil)
+	first = lab.firstRun(base)
+	thread = ownerReasonOpen(lab.t, lab.repo, on, workitem.ActivityOrchestrator, base.Add(time.Second))
+	before()
+	ownerReasonReply(lab.t, lab.repo, thread, "alex", base.Add(2*time.Second), false)
+	lab.at = base.Add(3 * time.Second)
+	lab.look()
+	if got := noStartQueuedThreads(lab); len(got) != 1 || got[0] != thread {
+		lab.t.Fatalf("queued %v, want the reply on %s", got, thread)
+	}
+	return first, thread, base.Add(3*time.Second + manifest.DefaultCoalesce)
+}
+
+// noStartQueuedThreads are the threads of the reasons the orchestrator's
+// queue holds.
+func noStartQueuedThreads(lab *orchestrateLab) []string {
+	var out []string
+	for _, r := range lab.o.Dir.reasonQueue(lab.root).Reasons {
+		if r.Kind == inbox.Thread {
+			out = append(out, r.ID)
+		}
+	}
+	return out
+}
+
+// S-1063 criterion 4, ADR-0407 §4: an orchestrator whose harness is named
+// nowhere is not started for a reply to its thread: the failure is recorded
+// once, as any start it cannot make is, and the reply's reason stays queued,
+// awaiting it, logged once over two looks with the thread, the harness, and
+// why. Once its harness resolves, the next look starts it for the reply,
+// named in FLAI_REASONS.
+func TestAReplyToAnOrchestratorWhoseHarnessIsMissingStaysQueuedAndLogsIt(t *testing.T) {
+	lab := newOrchestrateLab(t)
+	base := time.Now().UTC().Truncate(time.Second)
+	var restore func()
+	first, th, due := noStartOrchestratorReply(lab, base, func() {
+		restore = noStartManifest(lab.agentLab, "orchestration:\n  agent:\n    harness: nowhere\n")
+	})
+	for _, lab.at = range []time.Time{due, due.Add(orchestrateRetry)} {
+		lab.look()
+	}
+	if r := lab.orchestrator(); r.live() || r.Session == first.Session || r.Outcome != OutcomeFailed {
+		t.Fatalf("the orchestrator's run = %+v, want the start it could not make recorded failed", r)
+	}
+	if got := noStartQueuedThreads(lab); len(got) != 1 || got[0] != th {
+		t.Errorf("queued %v, want the reply on %s kept", got, th)
+	}
+	if n := ownerReasonLogged(lab.agentLab, "orchestrator not started for replies", "threads="+th); n != 1 || !strings.Contains(lab.logText(), "nowhere") {
+		t.Errorf("two looks logged the reply %d times; want once, naming the thread and the harness:\n%s", n, lab.logText())
+	}
+	restore()
+	lab.at = due.Add(2 * orchestrateRetry)
+	lab.look()
+	run := lab.orchestrator()
+	if !run.live() && run.Outcome == OutcomeFailed {
+		t.Fatalf("not started once its harness resolves: %+v", run)
+	}
+	want := "thread " + th + " awaits the orchestrator: Which way"
+	if got := lab.reasonsGiven(run.PID); strings.Join(got, "\n") != want {
+		t.Errorf("FLAI_REASONS = %q, want %q", got, want)
+	}
+	lab.ended(run.Session)
+	if got := noStartQueuedThreads(lab); len(got) != 0 {
+		t.Errorf("the run left %v queued", got)
+	}
+}
+
+// S-1063 criterion 4, ADR-0407 §4: while the budget state holds the
+// orchestrator's provider, a reply to its thread starts nothing and records
+// nothing, its reason stays queued, and the hold is logged once over two
+// looks; once the hold clears, the next look starts it for the reply, once.
+func TestAReplyToTheOrchestratorWaitsForAHeldProviderAndStartsOnceItClears(t *testing.T) {
+	lab := newOrchestrateLab(t)
+	base := time.Now().UTC().Truncate(time.Second)
+	first, th, due := noStartOrchestratorReply(lab, base, func() { lab.budgetHeldOn(harness.Command, anHour()) })
+	for _, lab.at = range []time.Time{due, due.Add(orchestrateRetry)} {
+		lab.look()
+	}
+	if r := lab.orchestrator(); r.Session != first.Session {
+		t.Fatalf("started while held: %+v", r)
+	}
+	if got := noStartQueuedThreads(lab); len(got) != 1 || got[0] != th {
+		t.Errorf("queued %v, want the reply on %s kept", got, th)
+	}
+	if n := strings.Count(lab.logText(), `msg="orchestrator start held"`); n != 1 {
+		t.Errorf("the hold was logged %d times, want once:\n%s", n, lab.logText())
+	}
+	lab.budgetCleared()
+	lab.at = due.Add(2 * orchestrateRetry)
+	lab.look()
+	run := lab.orchestrator()
+	if run.Session == first.Session {
+		t.Fatalf("not started once the hold cleared: %+v", run)
+	}
+	if got := lab.reasonsGiven(run.PID); len(got) != 1 || !strings.Contains(got[0], "thread "+th) {
+		t.Errorf("FLAI_REASONS = %q, want the reply on %s", got, th)
+	}
+	lab.ended(run.Session)
+	lab.at = due.Add(time.Hour)
+	lab.look()
+	if r := lab.orchestrator(); r.Session != run.Session {
+		t.Errorf("the reply started a second run: %+v", r)
 	}
 }

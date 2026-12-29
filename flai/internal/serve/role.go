@@ -181,11 +181,32 @@ func RunRole(ctx context.Context, o Options, e Entry, name, item string, inputs 
 // state, which the caller keeps the start for, to try again at a later look,
 // rather than refuse it as RunRole does a start asked by hand (D-0421).
 func startRole(ctx context.Context, o Options, e Entry, l *launcher, name, item, trigger string) (started bool, held *Budget, err error) {
+	return startRoleFor(ctx, o, e, l, name, item, trigger, nil, false)
+}
+
+// startRoleFor is startRole for a run started for reasons, their lines, which
+// its request carries, so that its session reads them in FLAI_REASONS and its
+// start prompt's fields hold them (harness.Request.Reasons, ADR-0407 §3).
+// With reply, the run is for a reply on a thread one of its runs owns, among
+// the reasons: a harness that does not resolve for it (harnessFor) is then
+// refused, as a *Refused, before any run is recorded, as a story's agent's is
+// for a reply (startOnReplies), so that the reply keeps awaiting the role
+// rather than be taken by a failed run.
+func startRoleFor(ctx context.Context, o Options, e Entry, l *launcher, name, item, trigger string, reasons []string, reply bool) (started bool, held *Budget, err error) {
 	rs, err := roleCheck(o, e, name, item)
 	if err != nil {
 		return false, nil, err
 	}
-	started, held = l.role(ctx, rs.cfg, rs.file, rs.item, rs.agent, nil, trigger)
+	if reply {
+		if _, err := rs.cfg.harnessFor("the role "+rs.file.Name, rs.agent); err != nil {
+			var no *Refused
+			if errors.As(err, &no) {
+				return false, nil, err
+			}
+			return false, nil, refused("%s", err.Error())
+		}
+	}
+	started, held = l.roleRunFor(ctx, rs.cfg, rs.file, rs.item, rs.agent, nil, trigger, false, "", reasons)
 	return started, held, nil
 }
 
@@ -330,6 +351,14 @@ func (l *launcher) role(ctx context.Context, cfg AgentConfig, f roles.Role, item
 // the merger's run settles, which its run records and its harness is given
 // (ADR-0400 §3), "" for every other run.
 func (l *launcher) roleRun(ctx context.Context, cfg AgentConfig, f roles.Role, item string, agent *manifest.Agent, inputs []harness.Input, trigger string, builtin bool, merge string) (started bool, held *Budget) {
+	return l.roleRunFor(ctx, cfg, f, item, agent, inputs, trigger, builtin, merge, nil)
+}
+
+// roleRunFor is roleRun for a run of a role the project defines that flai
+// serve started for reasons, their lines, which go to its request
+// (harness.Request.Reasons): the reply on a thread its run owns among them
+// (ADR-0407 §3). Every other run is given none.
+func (l *launcher) roleRunFor(ctx context.Context, cfg AgentConfig, f roles.Role, item string, agent *manifest.Agent, inputs []harness.Input, trigger string, builtin bool, merge string, reasons []string) (started bool, held *Budget) {
 	now := l.now().UTC()
 	run := &AgentRun{Item: item, Agent: harness.RoleAgent(f.Name, item), Role: f.Role, RoleName: f.Name, Action: f.Action,
 		Started: now.Format(time.RFC3339), Session: newSession(), Trigger: trigger, Merge: merge}
@@ -359,6 +388,7 @@ func (l *launcher) roleRun(ctx context.Context, cfg AgentConfig, f roles.Role, i
 		Name: run.Agent, Flai: cfg.Flai, Session: run.Session, MergeStory: merge}
 	if !builtin {
 		req.RoleFile = &f // a built-in role's file is given by builtinFile
+		req.Reasons = reasons
 	}
 	spec, keys, err := l.startOf(on.cfg, run, adapter, name, req)
 	if w := startWait(nil); errors.As(err, &w) {
@@ -366,7 +396,7 @@ func (l *launcher) roleRun(ctx context.Context, cfg AgentConfig, f roles.Role, i
 		// started it, and made again once the wait is over (holdFor, S-0751,
 		// I-0476): no failure is recorded
 		l.holdFor(ctx, run, w, func(ctx context.Context) bool {
-			_, held := l.roleRun(ctx, cfg, f, item, agent, inputs, trigger, builtin, merge)
+			_, held := l.roleRunFor(ctx, cfg, f, item, agent, inputs, trigger, builtin, merge, reasons)
 			return held != nil
 		})
 		return true, nil

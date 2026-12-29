@@ -1,6 +1,6 @@
 ---
 title: Strategic agents
-updated: 2026-12-28
+updated: 2026-12-29
 audience: agent
 order: 140
 status: active

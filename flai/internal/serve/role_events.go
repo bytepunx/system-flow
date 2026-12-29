@@ -44,18 +44,26 @@ import (
 // item is not queued. A queue is due once orchestration.coalesce has passed
 // since its first reason was queued, and with no run of the role on its item
 // going, its reasons start one run whose trigger names them all
-// (roleTrigger); those that come while it runs wait for the next. The queues
-// are kept per project and per role in serve/role-reasons.json, so that a
-// flai serve started again loses none. A start the role's checks refuse
-// drops its reasons and is logged; one the budget state holds keeps them for
-// the next look.
+// (roleTrigger), and which it is told, its FLAI_REASONS and its start
+// prompt's Reasons, a reply's as the reply to it on its thread
+// (roleReasonLines, ADR-0407 §3); those that come while it runs wait for the
+// next. The queues are kept per project and per role in
+// serve/role-reasons.json, so that a flai serve started again loses none. A
+// start the role's checks refuse drops its reasons and is logged, but for the
+// replies among them, which stay queued, awaiting the role, logged once, and
+// start it at the first look that does not refuse it (ADR-0407 §4); a start
+// for a reply whose harness does not resolve is refused so, and records
+// nothing. One the budget state holds keeps them all for the next look. A
+// reply queued is let go once its thread no longer awaits the role, resolved
+// or answered by its run.
 //
 // While a role's host action is off its queue is emptied and no event is
 // read, and each reply to a thread its runs own is logged once as starting
 // nothing (ADR-0407 §4); the look that finds it turned on takes the events
 // since as history, so that turning it on does not act on the past. A role
-// whose agent block turns it off is refused at its start, which is logged. A
-// role file that does not load is skipped, and flai check reports it.
+// whose agent block turns it off is refused at its start, which is logged,
+// and keeps a reply queued as any refusal does. A role file that does not
+// load is skipped, and flai check reports it.
 
 // roleCursorPrefix starts the name of the inbox cursor flai serve reads a
 // defined role's events under, so that no agent's own cursor moves.
@@ -221,13 +229,16 @@ func (r *roleEvents) gather(repo *workitem.Repo, cfg AgentConfig, evented []role
 			q := qs[f.Name]
 			events := slices.Clone(read[f.Name])
 			told := make([]string, 0, len(awaiting[f.Name]))
+			awaited := map[string]bool{}
 			for _, e := range awaiting[f.Name] {
 				if key := threadKey(e); !slices.Contains(q.Told, key) {
 					events = append(events, e)
 				}
 				told = append(told, threadKey(e))
+				awaited[e.ID] = true
 			}
 			q.Told = told
+			q.Items = withoutStale(q.Items, awaited)
 			if !q.On {
 				q.On = true // turned on: what came before is history
 				qs[f.Name] = q
@@ -447,20 +458,31 @@ func (r *roleEvents) startDue(ctx context.Context, cfg AgentConfig, evented []ro
 }
 
 // start starts the role name on item for rs, the reasons queued for it,
-// holding the launcher's lock. A start made, or one that failed and was
-// recorded so, takes rs out of the queue; so does one the role's checks
-// refuse, which is logged. One the budget state holds keeps them for the
-// next look, logged once per state, and any other error keeps them and is
-// warned of once.
+// holding the launcher's lock, its run told their lines (roleReasonLines).
+// A start made, or one that failed and was recorded so, takes rs out of the
+// queue; so does one the role's checks refuse, which is logged, but for the
+// replies to a thread its run owns among rs (ADR-0407 §4): those stay
+// queued, awaiting the role, and are logged once each, with why
+// (notStartedForReplies), so that the start is made at the first look that
+// no longer refuses it. A start for a reply is refused, and records nothing,
+// when the role's harness does not resolve (startRoleFor). One the budget
+// state holds keeps them all for the next look, logged once per state, and
+// any other error keeps them and is warned of once.
 func (r *roleEvents) start(ctx context.Context, name, item string, rs []orchestrateReason) {
 	trigger := roleTrigger(rs)
+	replies := slices.DeleteFunc(slices.Clone(rs), func(rr orchestrateReason) bool { return rr.Kind != inbox.Thread })
 	r.starter.mu.Lock()
-	_, held, err := startRole(ctx, r.o, r.e, r.starter, name, item, trigger)
+	_, held, err := startRoleFor(ctx, r.o, r.e, r.starter, name, item, trigger, roleReasonLines(harness.RoleAgent(name, item), rs), len(replies) > 0)
 	r.starter.mu.Unlock()
+	taken := rs
 	var no *Refused
 	switch {
 	case errors.As(err, &no):
-		r.starter.log("role start refused", "role", name, "item", item, "trigger", trigger, "reason", no.Why)
+		taken = slices.DeleteFunc(slices.Clone(rs), func(rr orchestrateReason) bool { return rr.Kind == inbox.Thread })
+		if len(taken) > 0 {
+			r.starter.log("role start refused", "role", name, "item", item, "trigger", trigger, "reason", no.Why)
+		}
+		r.notStartedForReplies(name, item, replies, no.Why)
 	case err != nil:
 		r.warnOnce("role not started", err, "role", name, "item", item, "trigger", trigger)
 		return
@@ -472,18 +494,78 @@ func (r *roleEvents) start(ctx context.Context, name, item string, rs []orchestr
 		r.starter.heldOnce(r.held[key], "role start held", *held, "role", name, "item", item, "trigger", trigger)
 		return
 	}
+	if len(taken) == 0 {
+		return
+	}
 	if _, err := r.o.Dir.updateRoleQueues(r.e.Root, func(qs map[string]roleQueue) {
 		q := qs[name]
 		iq, ok := q.Items[item]
 		if !ok {
 			return
 		}
-		iq.remove(rs)
+		iq.remove(taken)
 		q.Items[item] = iq
 		qs[name] = q
 	}); err != nil {
 		r.starter.warn("role reasons not kept", "role", name, "err", err)
 	}
+}
+
+// notStartedForReplies logs the replies among replies, reasons on the role
+// name's threads, that a start on item refused for why left awaiting the role
+// (ADR-0407 §4), each once for why: one line for a start that holds any it
+// has not logged, naming their threads.
+func (r *roleEvents) notStartedForReplies(name, item string, replies []orchestrateReason, why string) {
+	var fresh []string
+	for _, rr := range replies {
+		key := "reply\x00" + name + "\x00" + item + "\x00" + rr.ID + "|" + rr.At + "\x00" + why
+		if r.said[key] {
+			continue
+		}
+		r.said[key] = true
+		fresh = append(fresh, rr.ID)
+	}
+	if len(fresh) > 0 {
+		r.starter.log("role not started for replies", "role", name, "item", item, "reason", why, "threads", strings.Join(fresh, ","), "count", len(fresh))
+	}
+}
+
+// roleReasonLines are the lines of rs, the reasons a run of agent, a role's,
+// is started for, as its FLAI_REASONS and its start prompt's Reasons hold
+// them: a thread's as the reply to agent it is (ADR-0407 §3), "thread
+// TH-0001 has a reply to checker-S-0001: <title>", and any other as the
+// orchestrator's line says it.
+func roleReasonLines(agent string, rs []orchestrateReason) []string {
+	out := make([]string, len(rs))
+	for i, rr := range rs {
+		if rr.Kind != inbox.Thread {
+			out[i] = rr.line()
+			continue
+		}
+		title := ""
+		if rr.Title != "" {
+			title = ": " + rr.Title
+		}
+		out[i] = oneLine("thread " + rr.ID + " has a reply to " + agent + title)
+	}
+	return out
+}
+
+// withoutStale is items with each reason on a thread taken off whose thread
+// is not among awaited, the threads with a reply to the role at this look: a
+// reply kept while the role's start was refused (notStartedForReplies) is let
+// go once its thread is resolved or the role's run has answered it.
+func withoutStale(items map[string]reasonQueue, awaited map[string]bool) map[string]reasonQueue {
+	for item, iq := range items {
+		kept := slices.DeleteFunc(slices.Clone(iq.Reasons), func(rr orchestrateReason) bool { return rr.Kind == inbox.Thread && !awaited[rr.ID] })
+		if len(kept) == len(iq.Reasons) {
+			continue
+		}
+		iq.Reasons = kept
+		iq.first()
+		items[item] = iq
+	}
+	return items
 }
 
 // wakeIn has the serving loop look again in d, when the reasons queued come

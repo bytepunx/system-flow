@@ -209,8 +209,11 @@ type Request struct {
 	// for any other agent.
 	Queue bool
 	// Reasons are why flai serve started the orchestrator, one line each,
-	// such as "moved S-0123 to review: <title>" (ADR-0209 §2): its session
-	// reads them in FLAI_REASONS, one a line. None for any other agent.
+	// such as "moved S-0123 to review: <title>" (ADR-0209 §2), or a role the
+	// project defines for its events, such as the reply on a thread its run
+	// owns (ADR-0407 §3): its session reads them in FLAI_REASONS, one a line,
+	// and its start prompt's fields carry them as Reasons. None for any other
+	// agent.
 	Reasons []string
 	// PrimeReasons are the form flai prime --reason takes of each of Reasons,
 	// in turn, such as "review:S-0123" (ADR-0217 §6): the start prompt writes
@@ -1157,7 +1160,8 @@ func sinceReads(since string) bool {
 }
 
 // ReasonsEnv is the variable that holds why flai serve started the
-// orchestrator, one reason a line (ADR-0209).
+// orchestrator, or a role the project defines, one reason a line (ADR-0209,
+// ADR-0407 §3).
 const ReasonsEnv = "FLAI_REASONS"
 
 // roleEnv tells a strategic agent's session its role, which flai guard reads
@@ -1175,12 +1179,13 @@ const ReasonsEnv = "FLAI_REASONS"
 // agent but a role the project defines, and a message for any agent but the
 // assistant. A role the project defines has its
 // own (definedEnv). The orchestrator's reasons are FLAI_REASONS, one a
-// line, and reasons for any other agent are refused (ADR-0209), as are forms
-// for prime that are not one for each reason (ADR-0217 §6): the prompt
-// carries the forms, and the environment does not.
+// line, and so are a role the project defines', which flai serve starts for
+// its events (ADR-0407 §3); reasons for any other agent are refused
+// (ADR-0209), as are forms for prime that are not one for each reason
+// (ADR-0217 §6): the prompt carries the forms, and the environment does not.
 func roleEnv(r Request) ([]string, error) {
-	if len(r.Reasons) > 0 && (r.RoleFile != nil || r.Role != conventions.RoleOrchestrate) {
-		return nil, fmt.Errorf("only the orchestrator is started for reasons; start this agent without them")
+	if len(r.Reasons) > 0 && r.RoleFile == nil && r.Role != conventions.RoleOrchestrate {
+		return nil, fmt.Errorf("only the orchestrator, and a role the project defines, are started for reasons; start this agent without them")
 	}
 	if len(r.PrimeReasons) > 0 && len(r.PrimeReasons) != len(r.Reasons) {
 		return nil, fmt.Errorf("the orchestrator was given %d forms for prime for %d reasons; give one for each reason, or none", len(r.PrimeReasons), len(r.Reasons))
@@ -1273,8 +1278,10 @@ func roleEnv(r Request) ([]string, error) {
 
 // definedEnv tells the session of a role the project defines, which flai
 // guard reads to hold it to its file, who it is, FLAI_AGENT, RoleAgent of its
-// name and item; its verb, FLAI_ROLE; and its item, FLAI_ITEM, when the run
-// has one (S-0417, ADR-0207 §2). A file with no name, or a sub-agent's name,
+// name and item; its verb, FLAI_ROLE; its item, FLAI_ITEM, when the run
+// has one (S-0417, ADR-0207 §2); and the reasons flai serve started it for,
+// FLAI_REASONS, one a line, when it has any, such as the reply on a thread
+// its run owns (ADR-0407 §3). A file with no name, or a sub-agent's name,
 // or with no verb, or the story's agent's or a sub-agent's; a run in another
 // role than its file's verb; one under another name than RoleAgent's; one
 // given a story to work, which flai starts no defined role for; one on an
@@ -1308,6 +1315,9 @@ func definedEnv(r Request) ([]string, error) {
 	env := []string{"FLAI_AGENT=" + agent, "FLAI_ROLE=" + f.Role}
 	if r.Item != "" {
 		env = append(env, "FLAI_ITEM="+r.Item)
+	}
+	if len(r.Reasons) > 0 {
+		env = append(env, ReasonsEnv+"="+strings.Join(r.Reasons, "\n"))
 	}
 	return env, nil
 }

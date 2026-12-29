@@ -3574,7 +3574,7 @@ func TestTheAssistantsTurnIsToldItsRoleAlone(t *testing.T) {
 		{`only the analyzer takes a focus; start this agent without "risk"`, func(r *Request) { r.Focus = "risk" }},
 		{`only the curator takes a since; start this agent without "2026-10-20"`, func(r *Request) { r.Since = "2026-10-20" }},
 		{"only a role a project defines, and the merger on a story's rebase merge, take inputs", func(r *Request) { r.Inputs = []Input{{Name: "x", Value: "y"}} }},
-		{"only the orchestrator is started for reasons", func(r *Request) { r.Reasons = []string{"asked"} }},
+		{"only the orchestrator, and a role the project defines, are started for reasons", func(r *Request) { r.Reasons = []string{"asked"} }},
 	} {
 		x := assistReq("hi", nil)
 		c.mod(&x)
@@ -4525,5 +4525,59 @@ func TestClaudeCodeStartsTheMergerOnAStorysRebaseMerge(t *testing.T) {
 		if _, err := roleEnv(c.r); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("roleEnv(%+v) = %v, want %q", c.r, err, c.want)
 		}
+	}
+}
+
+// S-1063 criterion 4, ADR-0407 §3: a role the project defines that flai
+// serve starts for its events, a reply on a thread its run owns among them,
+// is told the reasons: its environment holds FLAI_REASONS, one a line, on the
+// operator's command and on claude-code alike, and its start prompt's fields
+// carry them, so that a start that names .Reasons writes each. A run with
+// none is told none, and a story's agent is still refused them.
+func TestADefinedRoleStartedForAReplyIsToldItsThread(t *testing.T) {
+	reasons := []string{"thread TH-0007 has a reply to reviewer-S-0001: Which way", "moved S-0001 to review: Reviewed"}
+	env := ReasonsEnv + "=" + strings.Join(reasons, "\n")
+	r := reviewReq(t, "S-0001", nil)
+	r.Inputs = nil
+	r.Reasons = reasons
+	cmd, err := (command{}).Start(r, Host{Program: "run-agent"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(cmd.Env, env) {
+		t.Errorf("command env %q lacks %q", cmd.Env, env)
+	}
+	r.Root = t.TempDir()
+	st, err := (claudeCode{}).Start(r, Host{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"FLAI_AGENT=reviewer-S-0001", "FLAI_ROLE=review", "FLAI_ITEM=S-0001", env}; !slices.Equal(st.Env, want) {
+		t.Errorf("claude-code env %q, want %q", st.Env, want)
+	}
+	if f := startFields(r, *r.RoleFile); len(f.Reasons) != 2 || f.Reasons[0].Line != reasons[0] || f.Reasons[1].Line != reasons[1] || f.Primed {
+		t.Errorf("start fields' reasons %+v, primed %t; want both lines, unprimed", f.Reasons, f.Primed)
+	}
+	file := *r.RoleFile
+	file.Start = "You are {{.Name}}, started for:{{range .Reasons}}\n- {{.Line}}{{end}}"
+	told := r
+	told.RoleFile = &file
+	if p := mustPrompt(t, told); !strings.Contains(p, "started for:\n- "+reasons[0]+"\n- "+reasons[1]) {
+		t.Errorf("a start naming .Reasons does not write them:\n%s", p)
+	}
+
+	none := reviewReq(t, "S-0001", nil)
+	none.Inputs = nil
+	cmd, err = (command{}).Start(none, Host{Program: "run-agent"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.ContainsFunc(cmd.Env, func(e string) bool { return strings.HasPrefix(e, ReasonsEnv+"=") }) {
+		t.Errorf("a run with no reasons was told some: %q", cmd.Env)
+	}
+	story := req(nil)
+	story.Reasons = reasons
+	if _, err := roleEnv(story); err == nil || !strings.Contains(err.Error(), "only the orchestrator, and a role the project defines, are started for reasons") {
+		t.Errorf("a story's agent given reasons: %v", err)
 	}
 }
