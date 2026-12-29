@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:08:57Z
-updated: 2026-12-29T21:27:54Z
+updated: 2026-12-29T21:29:52Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions, go]
@@ -34,7 +34,7 @@ usage:
           cache_write: 189363
           cost: 3.4194
     - kind: orchestrator
-      seconds: 143
+      seconds: 191
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -43,6 +43,12 @@ usage:
           cache_read: 2388916
           cache_write: 421232
           cost: 1.0304
+        - model: claude-opus-5-6
+          input: 12
+          output: 73
+          cache_read: 420922
+          cache_write: 99306
+          cost: 0.64
         - model: claude-sonnet-5-5
           input: 1
           output: 4
@@ -51,10 +57,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 1h45m
-  delivery: 2026-12-30T07:41:00Z
-  basis: "flai forecast's 1h45m for size 53: 118 s per unit over 197 done feature stories in the large band."
-  by: planner-S-1001
-  at: 2026-12-29T21:27:54Z
+  delivery: 2026-12-30T07:44:00Z
+  basis: "Its own forecast of 1h45m; 9th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-1073, S-0241, S-1080, S-1068, S-0997, S-0998, S-0999 and S-1000."
+  by: flai
+  at: 2026-12-29T21:29:52Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:57Z

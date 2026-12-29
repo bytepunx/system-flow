@@ -6,7 +6,7 @@ title: "flaiover's writes test of the built flai fails at random with \"the run 
 status: ready
 owner: alex
 created: 2026-12-29T17:26:44Z
-updated: 2026-12-29T21:25:50Z
+updated: 2026-12-29T21:29:52Z
 transitions:
   - to: ready
     at: 2026-12-29T21:25:43Z
@@ -64,10 +64,10 @@ cost_of_delay:
   at: 2026-12-29T17:32:56Z
 forecast:
   duration: 17m
-  delivery: 2026-12-29T21:50:00Z
+  delivery: 2026-12-29T21:54:00Z
   basis: "Its own forecast of 17m; 3rd in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-1073 and S-0241."
   by: flai
-  at: 2026-12-29T21:25:50Z
+  at: 2026-12-29T21:29:52Z
 finalized:
   by: alex
   at: 2026-12-29T17:30:50Z
