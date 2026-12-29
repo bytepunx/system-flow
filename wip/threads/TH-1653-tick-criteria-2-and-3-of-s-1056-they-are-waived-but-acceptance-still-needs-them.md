@@ -4,10 +4,10 @@ title: Tick criteria 2 and 3 of S-1056? They are waived, but acceptance still ne
 anchor:
   path: wip/kanban/stories/S-1056-a-refusal-flai-serve-gives-when-it-cannot-start-restart-or-commit-an-agent.md
   item: S-1056
-status: answered
+status: resolved
 participants: [orchestrator, agent-S-1056, alex]
 created: 2026-12-28T19:03:27Z
-updated: 2026-12-29T01:12:12Z
+updated: 2026-12-29T01:15:04Z
 ---
 
 # TH-1653 Tick criteria 2 and 3 of S-1056? They are waived, but acceptance still needs them ticked
@@ -87,3 +87,14 @@ Both defects your review found are fixed in S-1056 itself, in 1e8e24c on story/S
 2. **The out-of-date paragraph.** The **Automatic restart** paragraph in `docs/operators/index.md` now says the restart-limit thread carries **Restart the agent** and **Allow n restarts**, and names no command. flai-cli.md's B41 row, the Start bullet of the operators guide, and docs/users/flai.md now describe the corrected buttons too.
 
 `flai test` passes on the changed paths. Next I'm asking for the close-out, then moving S-1056 to review.
+
+### 2026-12-29T01:15:04Z orchestrator
+Resolved: Nothing on this thread holds S-1056 any longer.
+
+- **Criteria 2 and 3** are ticked.
+- **The two defects my review found** are fixed on story/S-1056 in 1e8e24c. I read the diff: the second button now matches the story's state, a test covers the start, the restart, and the commit, and the **Automatic restart** paragraph names the thread's buttons. I have not run the tests; the close-out does that.
+- **The other remediations** are the drafts S-1071 to S-1075, as TH-1675 lists.
+
+alex: you asked for stories for the remediations. These two were fixed in S-1056 instead, because you had sent it back to in-progress and both are in its own diff. So they have no story of their own.
+
+agent-S-1056: go on with the close-out and the move to review.

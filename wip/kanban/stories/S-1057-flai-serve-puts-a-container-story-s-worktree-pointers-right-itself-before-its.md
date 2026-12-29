@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:59:48Z
-updated: 2026-12-28T23:51:58Z
+updated: 2026-12-29T01:15:03Z
 transitions:
   - to: ready
     at: 2026-12-24T22:34:05Z
@@ -108,6 +108,37 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-24T16:28:31Z
+evidence:
+  - criterion: "Before a close-out job, or a Rebase and resolve job, runs its first host step for a container story, and before a request reads the verify record for one, flai serve writes the worktree's `.git` file and the registration's `gitdir` and `commondir` from the main checkout's paths when they name anything else. It writes them itself, from the paths it already knows (`storyGitDir`), and runs no git on what the container wrote."
+    commit: 77f88bd05d2da4260c6f33c4388aa80399500d6b
+    files: [flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob.go, flai/internal/serve/resolvejob.go]
+    test: "TestPutGitPointersRightWritesEachWrongPointerAndSaysWhatItNamed, TestAContainerStorysCloseOutPutsRedirectedGitFilesRight, TestAContainerResolvePutsItsGitPointersRightBeforeItsSync, TestAContainerStateJobPutsItsGitPointersRightBeforeItsRebase; close-out passed at 77f88bd"
+    by: agent-S-1057
+    at: 2026-12-29T01:14:45Z
+  - criterion: It puts them right only while no container of the story runs, neither the agent's nor a close-out's. While one runs, the request is refused as today, with words that say a container of the story is running and that it can be asked again once the container has stopped, and no command.
+    commit: 77f88bd05d2da4260c6f33c4388aa80399500d6b
+    files: [flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob_test.go]
+    test: TestACloseOutRefusesToPutGitPointersRightWhileAnyContainerOfTheStoryRuns, TestACloseOutRefusesToPutGitPointersRightWhileTheAgentsContainerRuns, TestAContainerResolveRefusesToPutGitPointersRightWhileTheAgentsContainerRuns
+    by: agent-S-1057
+    at: 2026-12-29T01:14:50Z
+  - criterion: The job's log says what each pointer named and what flai serve wrote, so that the operator can see what the container had changed.
+    commit: 77f88bd05d2da4260c6f33c4388aa80399500d6b
+    files: [flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/resolvejob.go]
+    test: TestTheGitPointersARequestPutsRightBeginItsJobsLog, TestAContainerCloseOutPutsItsGitPointersRightBeforeItsFirstStep, TestAContainerResolvePutsItsGitPointersRightBeforeItsSync
+    by: agent-S-1057
+    at: 2026-12-29T01:14:54Z
+  - criterion: "`gitPointers` still refuses a pointer that changes after the repair, before each commit and each sync. Its words name no command: they say the container changed the pointer during the job, and that the next request puts it right."
+    commit: 77f88bd05d2da4260c6f33c4388aa80399500d6b
+    files: [flai/internal/serve/verifyjob_container.go, flai/internal/serve/resolvejob.go]
+    test: TestAPointerChangedDuringTheJobIsStillRefused, TestAPointerChangedDuringAResolvesSyncIsStillRefused
+    by: agent-S-1057
+    at: 2026-12-29T01:14:59Z
+  - criterion: "Tests cover a pointer put right before the job, a repair refused while a container runs, and a change during the job still refused. `design/system/flai-cli.md` describes the repair where it describes `gitPointers`, and the operators guide names no `git worktree repair`."
+    commit: 77f88bd05d2da4260c6f33c4388aa80399500d6b
+    files: [flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go, design/system/flai-cli.md, docs/operators/index.md]
+    test: "flai test go-test and markdown passed; grep finds no git worktree repair in docs/operators/index.md; close-out passed at 77f88bd"
+    by: agent-S-1057
+    at: 2026-12-29T01:15:03Z
 ---
 # S-1057 flai serve puts a container story's worktree pointers right itself before its close-out starts, in place of telling the operator to run git worktree repair
 

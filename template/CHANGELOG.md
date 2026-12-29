@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.95 - 2026-12-29
+
+- S-1061 The operator's reply on a thread on a story in review sends the story back to in-progress and starts its agent on the thread (patch).
 - S-1061 `design/conventions/strategic-agents.md`: when the orchestrator leaves a story in review for a criterion not met, or another finding, it words the thread to name what the story's agent is to change, since the operator's reply on it sends the story back to that agent. Once the story is back in review, it checks the finding again at the new head and resolves the thread with a reason once the finding is gone.
 
 ## 1.1.94 - 2026-12-29
