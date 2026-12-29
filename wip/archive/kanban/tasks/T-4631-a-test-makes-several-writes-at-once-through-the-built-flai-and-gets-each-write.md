@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 615
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 22
-      output: 116
-      cache_read: 2923431
-      cache_write: 27620
-      cost: 2.3359
+      input: 196
+      output: 4502
+      cache_read: 2943943
+      cache_write: 42041
+      cost: 1.0159
+    - model: claude-sonnet-5-6
+      input: 46
+      output: 24131
+      cache_read: 981250
+      cache_write: 215775
+      cost: 0.879
 ---
 # T-4631 A test makes several writes at once through the built flai and gets each write's own answer
 

@@ -7,12 +7,27 @@ status: backlog
 parent: S-1052
 owner: alex
 created: 2026-12-23T05:56:11Z
-updated: 2026-12-29T23:44:49Z
+updated: 2026-12-29T23:47:35Z
 transitions: []
 stream: S-1052
 tags: [dashboard]
 touches: [design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 after: [T-4467]
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 9
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 3
+          output: 20
+          cache_read: 159168
+          cache_write: 18702
+          cost: 0.2243
 ---
 # T-4471 The dashboard design says how a board card holds a second link
 
@@ -21,11 +36,14 @@ after: [T-4467]
 Criterion 8. It waits for T-4467, since it describes the card's layout that task builds.
 
 - One paragraph, `Board cards`, under `### Links to artifact IDs` in `design/system/flaiover-dashboard.md`: the stretched card link, the inner links above it, and the keyboard order. Change no other paragraph of the section.
+- Correct "The card is one link, so the IDs on it are not" in the same document's paragraph on a held story, and "The whole card is one link to the item, so the parent ID is not a link of its own" in the Board section of `docs/users/flaiover.md`.
 
 ## Done when
 
-- The paragraph is written and `flai test` on the document passes.
+- The paragraph is written, neither document says the card is one link, and `flai test` on both documents passes.
 
 ## Notes
 
 Drafted by planner-E-0044.
+
+Changed by planner-S-1052 on 2026-12-29, as approved on TH-1734: the two sentences to correct.

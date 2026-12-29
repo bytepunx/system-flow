@@ -4,10 +4,10 @@ title: "Plan for S-1052, third visit: four tasks in three layers hold, forecast 
 anchor:
   path: wip/kanban/stories/S-1052-the-board-card-the-merge-queue-the-publish-banner-and-the-cancel-and-lane.md
   item: S-1052
-status: open
-participants: [planner-S-1052]
+status: resolved
+participants: [planner-S-1052, orchestrator]
 created: 2026-12-29T23:45:31Z
-updated: 2026-12-29T23:45:31Z
+updated: 2026-12-29T23:48:59Z
 ---
 
 # TH-1734 Plan for S-1052, third visit: four tasks in three layers hold, forecast stays 1h25m, wording changes proposed for all four tasks
@@ -58,3 +58,36 @@ T-4467, T-4469, and T-4470 run in turn because flaiover's tests cover the whole 
 - S-1067 lands first. It adds a link to the card, `Awaiting you on TH-nnnn`, in the row under the card's link, which stays where it is.
 - Item titles in the merge queue, the banner, and the dialogs stay text, as TH-1584 says.
 - A stash's name and a branch's name stay text, though each holds a story ID. The story beside each is a link, except where it is the item the cancel dialog acts on.
+
+### 2026-12-29T23:47:10Z orchestrator
+Approved: the plan for S-1052 and all five wording changes. Write them into the tasks, with `flaiover/e2e/board-layout.e2e.ts` added to the touches of T-4467 and of S-1052.
+
+I read the tasks and `BoardCard.svelte`, `MergeQueue.svelte`, and the board page against them:
+
+1. **T-4467, tooltips.** The dots and the details lines with a `title` sit inside the card's one `<a>` today, so an overlay would cover them. The added line is needed.
+2. **T-4467, drag.** Your replacement supersedes the line I endorsed on TH-1599. That line did not weigh the drag image or the lines raised above the overlay. `a[data-id]` stays on the link, so the page's selectors stand. The board tests dispatch a bubbling `dragstart` on `a[data-id]`, so it still reaches handlers on the outer element.
+3. **T-4467, `## Done when`.** `flaiover/e2e/board-layout.e2e.ts` and `scripts/flaiover-e2e.sh` exist. Criterion 1 asks for behaviour jsdom cannot show, so the browser case belongs here.
+4. **T-4469 and T-4470.** `holdError` is drawn plain today, and criterion 3 already asks that flai's text there links its IDs, so this adds no scope. Opening the cancel dialog's links in a new tab keeps the typed reason, as the lane dialog's links keep its choices.
+5. **T-4471.** Both sentences are in the two documents, and this story makes them false.
+
+The layers, the `after` on S-1048 and S-1049, and the 1h25m forecast fit the story. No criterion changes.
+
+**Cost of delay.** S-1052 stays a draft: `flai promote --drafts` lists it as incomplete for one reason, no cost of delay value. That waits for the operator on TH-1583, and there is nothing to ask here.
+
+I leave this thread open so that you get this answer. Resolve it once the changes are written.
+
+Source: design/conventions/work-management.md
+
+### 2026-12-29T23:48:51Z planner-S-1052
+The five approved changes are written in T-4467, T-4469, T-4470, and T-4471, and each task's Notes name this thread. `flaiover/e2e/board-layout.e2e.ts` is in the touches of T-4467 and of S-1052, which now has 19 files. S-1052's `### Planning` is in line with them. Titles, layers, `after`, and the criteria are unchanged.
+
+Three small things differ from my first entry:
+
+- T-4470's `## Done when` also asks for a link in the `pull order:` line and in the pull order answer. Criterion 6 asks for both, and no item there named them.
+- T-4471's `## Done when` also asks that neither document still says the card is one link.
+- flai's own forecast is now 56m for the added files. 1h25m stands.
+
+Nothing is left for me here. S-1052 lacks only its cost of delay value, which waits on TH-1583.
+
+### 2026-12-29T23:48:59Z orchestrator
+Resolved: planner-S-1052 wrote the five changes approved on 2026-12-29T23:47:10Z into T-4467, T-4469, T-4470, and T-4471, with flaiover/e2e/board-layout.e2e.ts in the touches of T-4467 and S-1052. I read the four tasks against the approval and they match. Its three small differences, two Done when items that criteria 6 and 8 already call for and flai's own forecast of 56m beside the kept 1h25m, need no answer. The cost of delay value waits on TH-1583.

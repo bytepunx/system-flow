@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 4
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 2
-      output: 55
-      cache_read: 282387
-      cache_write: 1588
-      cost: 0.2248
+      input: 19
+      output: 433
+      cache_read: 283291
+      cache_write: 4046
+      cost: 0.0978
 ---
 # T-4632 I-0543 is closed, and I-0544 with it when its tests pass at once
 
