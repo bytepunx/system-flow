@@ -344,10 +344,14 @@ func TestAgentFallbackRestartsAnAgentThatEndedBeforeItSettledTheStop(t *testing.
 // replyOnFinding opens the orchestrator's finding on the story id now and
 // writes the operator's reply on it a second later, after the story entered
 // review, for the next look to send the story back on; it answers the thread.
+// It returns once that second has come: a run that ended before the reply's
+// time would be started again on it, as on a reply written after its end.
 func (lab *agentLab) replyOnFinding(id string) *threads.Thread {
 	lab.t.Helper()
 	th := lab.openFinding(id, time.Now())
-	lab.operatorReplies(th.ID, time.Now().Add(time.Second))
+	at := time.Now().Add(time.Second)
+	lab.operatorReplies(th.ID, at)
+	time.Sleep(time.Until(at))
 	return th
 }
 
