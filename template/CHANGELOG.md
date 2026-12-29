@@ -2,11 +2,12 @@
 
 ## Unreleased
 
+- S-1067 `design/conventions/work-management.md`, `design/conventions/strategic-agents.md`, and the planner's role file: no criterion is written that only review, the lane, or the acceptance can meet, such as "the operator accepts", "passes in validate", or "lands on main", since every story passes those gates anyway. `strategic-agents.md`: the orchestrator's only thread on a story in review is a finding, which the operator's reply sends back to the story's agent.
+
 ## 1.1.101 - 2026-12-29
 
 - S-1070 Waiving criteria has no effect (patch).
 - S-1070 `design/conventions/work-management.md`, `strategic-agents.md`, and the orchestrator's role: a criterion the operator waived no longer waits for a tick. A story is done with every criterion ticked or waived, and the box of a waived one stays unticked. The orchestrator writes evidence for each ticked criterion alone, and neither leaves a story in review nor opens a thread for a waived one (ADR-0406).
-- S-1067 `design/conventions/work-management.md`, `design/conventions/strategic-agents.md`, and the planner's role file: no criterion is written that only review, the lane, or the acceptance can meet, such as "the operator accepts", "passes in validate", or "lands on main", since every story passes those gates anyway. `strategic-agents.md`: the orchestrator's only thread on a story in review is a finding, which the operator's reply sends back to the story's agent.
 
 ## 1.1.100 - 2026-12-29
 
