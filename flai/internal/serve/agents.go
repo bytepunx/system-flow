@@ -166,11 +166,14 @@ type HarnessLifts struct {
 // actions (ADR-0402, B44, B45): Run the roles unguarded for the guard,
 // settings.harness with guard none, and Deny the protected paths for the
 // ask, settings.harness with deny_protected. Turning on auto-approve stays
-// in a shell (ADR-0086), so it carries no action; its words name no command.
+// in a shell (ADR-0086), so it carries no action: the ask's refusal carries
+// the guide's reason beside the button (I-0562), and its words name no
+// command. The guard's alone carries none, since nothing of it stays there.
 func startAllowed(name string, caps harness.Capabilities, agent *manifest.Agent, cfg AgentConfig) (unguarded string, err error) {
 	lifts := cfg.Lifts[name]
 	var refused []string
 	var acts []actions.Action
+	var shell actions.ShellStep
 	if !caps.Guard && agent != nil && len(agent.Roles) > 0 {
 		roles := strings.Join(slices.Sorted(maps.Keys(agent.Roles)), ", ")
 		if lifts.GuardNone {
@@ -183,9 +186,10 @@ func startAllowed(name string, caps harness.Capabilities, agent *manifest.Agent,
 	if !caps.Ask && !cfg.AutoApprove && !lifts.DenyProtected {
 		refused = append(refused, fmt.Sprintf("harness %[1]s cannot ask before a protected write, so flai serve does not start a story's agent on it; the project's auto-approve host action, which is turned on only in a shell, lifts this, or **Deny the protected paths on %[1]s** says your arguments for it deny them (deny_protected, ADR-0131)", name))
 		acts = append(acts, actions.DenyProtected(name))
+		shell = actions.ShellAutoApprove
 	}
 	if len(refused) > 0 {
-		return "", actions.WithActions(errors.New(strings.Join(refused, "; and ")), acts...)
+		return "", actions.WithShellStep(actions.WithActions(errors.New(strings.Join(refused, "; and ")), acts...), shell)
 	}
 	return unguarded, nil
 }

@@ -3553,6 +3553,36 @@ func TestAStorysAgentIsRefusedAProviderItCannotHave(t *testing.T) {
 	}
 }
 
+// I-0562: the error of a key's variable that is unset or empty carries the
+// operators guide's reason for setting it in a shell, and no action, since no
+// button can know the variable; neither it nor the reason holds a key.
+func TestAKeysRefusalCarriesWhyItStaysInAShell(t *testing.T) {
+	t.Setenv("S1071_EMPTY_KEY", "")
+	t.Setenv("S1071_OTHER_KEY", "sk-sentinel")
+	req := func(v string) harness.Request {
+		return harness.Request{ProviderName: harness.Command, Provider: &manifest.Provider{KeyEnv: v}}
+	}
+	spec := harness.Start{EnvFrom: map[string]string{"CHILD_KEY": "S1071_OTHER_KEY"}}
+	_, unset := providerKeys(req("S1071_UNSET_KEY"), spec, os.LookupEnv)
+	_, empty := providerKeys(req("S1071_EMPTY_KEY"), spec, os.LookupEnv)
+	_, _, spend := spendOf(&spendRecord{Provider: "gateway", KeyEnv: "S1071_OTHER_KEY", SpendKeyEnv: "S1071_UNSET_KEY"})
+	for what, err := range map[string]error{"unset": unset, "empty": empty, "spend": spend} {
+		if err == nil || strings.Contains(err.Error(), "sk-sentinel") {
+			t.Errorf("%s: %v, want a refusal with no key in it", what, err)
+		}
+		if got := actions.ShellStepOf(err); got != actions.ShellKey {
+			t.Errorf("%s: carries %+v, want %+v", what, got, actions.ShellKey)
+		}
+		var carried interface{ Actions() []actions.Action }
+		if errors.As(err, &carried) {
+			t.Errorf("%s: carries %+v, want no action", what, carried.Actions())
+		}
+	}
+	if keys, err := providerKeys(req("S1071_OTHER_KEY"), spec, os.LookupEnv); err != nil || !slices.Equal(keys, []string{"CHILD_KEY=sk-sentinel"}) {
+		t.Errorf("a key that is set: %q, %v", keys, err)
+	}
+}
+
 // ADR-0369 § 4: a story's agent that names a provider, which ADR-0369
 // retires, is refused before anything runs, even on a harness that carries
 // a provider of its own: the refusal names the command that sets the
@@ -3660,6 +3690,8 @@ func TestThePlannersProviderIsItsHarnesssAsAStorysAgentsIs(t *testing.T) {
 // roles unguarded (settings.harness, guard none) for the guard and Deny the
 // protected paths (settings.harness, deny_protected) for the ask, and its
 // words name no command; auto-approve, kept to a shell, carries none.
+// I-0562: the ask's refusal carries the guide's reason for auto-approve
+// beside its button, once when both hold, and the guard's alone none.
 func TestStartAllowedWeighsWhatAHarnessCannotDo(t *testing.T) {
 	none := harness.Adapters[harness.Command].Capabilities()
 	claude := harness.Adapters[harness.ClaudeCode].Capabilities()
@@ -3720,6 +3752,13 @@ func TestStartAllowedWeighsWhatAHarnessCannotDo(t *testing.T) {
 				}
 				if !reflect.DeepEqual(params, c.acts) {
 					t.Errorf("the refusal carries %v, want %v", params, c.acts)
+				}
+				var step actions.ShellStep
+				if strings.Contains(c.refused, "auto-approve") {
+					step = actions.ShellAutoApprove
+				}
+				if got := actions.ShellStepOf(err); got != step {
+					t.Errorf("the refusal carries the shell step %+v, want %+v", got, step)
 				}
 				return
 			}

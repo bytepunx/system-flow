@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/atomicfile"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
@@ -425,7 +426,8 @@ func writeSpend(log string, r *spendRecord) error {
 // key_env's; and the SHA-256 in hex of the agent's key, its key_env's, empty
 // when that is unset. The reader is nil for a gateway flai reads no spend
 // log of. It refuses a spend key's variable that is unset or empty, naming
-// it and the harness setting that names another.
+// it and the harness setting that names another, and carrying why setting it
+// stays in a shell (B75, I-0562).
 func spendOf(r *spendRecord) (usage.Spend, string, error) {
 	v := r.SpendKeyEnv
 	if v == "" {
@@ -433,7 +435,7 @@ func spendOf(r *spendRecord) (usage.Spend, string, error) {
 	}
 	key, ok := os.LookupEnv(v)
 	if !ok || key == "" {
-		return nil, "", fmt.Errorf("the spend log of harness %[1]s's provider is read with the key in %[2]s, which is unset or empty in flai serve's environment: set %[2]s where flai serve runs, or name the variable of a key that can read the gateway's spend log in spend_key_env on harness %[1]s's page under Harnesses", r.Provider, v)
+		return nil, "", actions.WithShellStep(fmt.Errorf("the spend log of harness %[1]s's provider is read with the key in %[2]s, which is unset or empty in flai serve's environment: set %[2]s where flai serve runs, or name the variable of a key that can read the gateway's spend log in spend_key_env on harness %[1]s's page under Harnesses", r.Provider, v), actions.ShellKey)
 	}
 	var hash string
 	if agent, ok := os.LookupEnv(r.KeyEnv); ok && agent != "" {

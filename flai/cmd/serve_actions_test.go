@@ -2799,6 +2799,66 @@ func TestServeAgentRestartSaysWhyItRefuses(t *testing.T) {
 	}
 }
 
+// I-0562, end to end: the start of a story's agent whose harness's key
+// variable is unset gives the operators guide's reason and section in the
+// fatal event of flai serve agent start and restart, and in the data of
+// agent.start's and agent.restart's error, which is a start that failed and
+// no rule's refusal. No key is in any of them.
+func TestAStartWithoutItsKeySaysWhyTheKeyStaysInAShell(t *testing.T) {
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	t.Setenv("S1071_OTHER_KEY", "sk-sentinel")
+	root := tempProject(t)
+	inProcess(t)
+	onTheHostsCommand(t, root)
+	runIn(t, root, "epic", "new", "Epic")
+	runIn(t, root, "story", "new", "Slice", "--epic", "E-0001")
+	file := filepath.Join(root, "wip/kanban/stories/S-0001-slice.md")
+	s, _ := os.ReadFile(file)
+	_ = os.WriteFile(file, []byte(strings.Replace(string(s), "## Acceptance criteria\n- [ ]\n", "## Acceptance criteria\n- [ ] ok\n", 1)), 0o644)
+	for _, args := range [][]string{
+		{"move", "S-0001", "ready"},
+		{"serve", "enable", "agent"},
+		{"serve", "agent", "set", "--", "true", "{story}"},
+		{"serve", "agent", "harness", "command", "--deny-protected", "--api", "openai-chat", "--base-url", "https://gateway.example.com", "--key-env", "S1071_UNSET_KEY"},
+	} {
+		if _, errOut, code := runIn(t, root, args...); code != 0 {
+			t.Fatalf("%v: %s", args, errOut)
+		}
+	}
+	const words = "could not be started: the provider of harness command reads its key from S1071_UNSET_KEY"
+	reason, guide := actions.ShellKey.Reason, actions.ShellKey.Guide
+	for i, verb := range []string{"start", "restart"} {
+		_, errOut, code := runIn(t, root, "serve", "agent", verb, "S-1")
+		var fatal map[string]any
+		for _, line := range strings.Split(errOut, "\n") {
+			var ev map[string]any
+			if json.Unmarshal([]byte(line), &ev) == nil && ev["level"] == "FATAL" {
+				fatal = ev
+			}
+		}
+		if said, _ := fatal["err"].(string); code == 0 || !strings.HasPrefix(said, words) || fatal["reason"] != reason || fatal["guide"] != guide || fatal["actions"] != nil {
+			t.Errorf("flai serve agent %s: %d %v", verb, code, fatal)
+		}
+		out, answered, code := runIn(t, root, "hostapi", "agent."+verb, fmt.Sprintf(`{"id":"S-0001","request_id":"3f0c1a52-7d3b-4f0e-9a51-0c2d4e6f8b%02d"}`, i))
+		var answer struct {
+			Error struct {
+				Code    int
+				Message string
+				Data    map[string]any
+			}
+		}
+		if err := json.Unmarshal([]byte(out), &answer); err != nil {
+			t.Fatalf("agent.%s: %d %v\n%s\n%s", verb, code, err, out, answered)
+		}
+		if e := answer.Error; e.Code != channel.CodeInternal || !strings.HasPrefix(e.Message, words) || e.Data["reason"] != reason || e.Data["guide"] != guide || e.Data["actions"] != nil {
+			t.Errorf("agent.%s: %+v", verb, e)
+		}
+		if strings.Contains(errOut+out+answered, "sk-sentinel") {
+			t.Errorf("%s: a key is in what flai says", verb)
+		}
+	}
+}
+
 // S-0118: flai serve agent restart queues the agent of a story in ready
 // while the in-progress limit is full, and says so.
 func TestServeAgentRestartQueuesWhenTheLimitIsFull(t *testing.T) {

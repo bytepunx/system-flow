@@ -79,10 +79,11 @@ func startNow(ctx context.Context, o Options, e Entry, want readyStory) (*AgentR
 		return nil, fmt.Errorf("the run for %s was not recorded in %s", it.ID, o.Dir.agents())
 	}
 	if run.Error != "" {
+		err := errors.New(run.Why)
 		if acts := nextActs(repo.Flow(), it, want, l.failedActs[it.ID]); len(acts) > 0 {
-			return run, withActions(errors.New(run.Why), acts...)
+			err = withActions(err, acts...)
 		}
-		return run, errors.New(run.Why)
+		return run, actions.WithShellStep(err, l.failedShell[it.ID])
 	}
 	return run, nil
 }

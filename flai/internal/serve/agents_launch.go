@@ -82,6 +82,9 @@ type launcher struct {
 	// that failed named, by ID (ADR-0402 § 2): what StartNow's refusal
 	// carries, since the run it reads back records only the words.
 	failedActs map[string][]actions.Action
+	// failedShell are the steps kept to a shell those errors carried, by ID,
+	// kept as failedActs are (I-0562).
+	failedShell map[string]actions.ShellStep
 	// git asks git for the trial merge that judges an overlap (ADR-0230),
 	// the system's when nil.
 	git execx.Runner

@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -273,6 +274,47 @@ func TestAReadyStorysAgentIsStartedOnTheOperatorsWord(t *testing.T) {
 			t.Errorf("a refused start journalled a start: %+v", j[before:])
 		}
 	})
+}
+
+// I-0562: a start that failed is read back from the run, which records only
+// its words; the error still carries the step its refusal kept to a shell,
+// alone for a provider's key and beside the button for auto-approve.
+func TestAFailedStartKeepsItsStepKeptToAShell(t *testing.T) {
+	ctx := context.Background()
+	lab := newAgentLab(t)
+	entry := Entry{Key: "t", Name: "t", Root: lab.root}
+	id := lab.ready("Keyless")
+	command := lab.cfg.host(harness.Command)
+	keyless := command
+	keyless.Provider = &manifest.Provider{API: manifest.APIOpenAIChat, BaseURL: "https://gateway.example.com", KeyEnv: "S1071_UNSET_KEY"}
+	lab.cfg.Harnesses = map[string]harness.Host{harness.Command: keyless}
+	failed := func(what string, err error, step actions.ShellStep, labels ...string) {
+		t.Helper()
+		var no *Refused
+		if err == nil || errors.As(err, &no) || !strings.HasPrefix(err.Error(), "could not be started: ") {
+			t.Fatalf("%s: %v, want a start that failed", what, err)
+		}
+		if got := actions.ShellStepOf(err); got != step {
+			t.Errorf("%s: carries %+v, want %+v", what, got, step)
+		}
+		var got []string
+		var carried interface{ Actions() []actions.Action }
+		if errors.As(err, &carried) {
+			for _, a := range carried.Actions() {
+				got = append(got, a.Method)
+			}
+		}
+		if !slices.Equal(got, labels) {
+			t.Errorf("%s: carries the actions %q, want %q", what, got, labels)
+		}
+	}
+	_, err := StartNow(ctx, lab.o, entry, id, "")
+	failed("an unset key", err, actions.ShellKey)
+
+	lab.cfg.Harnesses = map[string]harness.Host{harness.Command: command}
+	lab.cfg.Lifts = nil
+	_, err = StartNow(ctx, lab.o, entry, id, "")
+	failed("a harness that cannot ask", err, actions.ShellAutoApprove, "settings.harness")
 }
 
 // S-0534, ADR-0209 §5: a start the operator asks for by hand, flai serve

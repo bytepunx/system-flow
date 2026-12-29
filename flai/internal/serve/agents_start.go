@@ -421,8 +421,8 @@ func recordedActs(story string, acts []actions.Action, commit bool) []actions.Ac
 // event: as start refuses one, and as a start held for its image job fails
 // (S-0751). It records the operator's steps err carries on the run, as
 // recordedActs puts them (S-1072), commit being whether the start was to
-// commit what the worktree holds, and keeps them as they are for StartNow's
-// refusal (ADR-0402 § 2).
+// commit what the worktree holds. It keeps them as they are, and err's step
+// kept to a shell, for StartNow's refusal (ADR-0402 § 2, I-0562).
 func (l *launcher) startFailed(run *AgentRun, err error, ended string, commit bool) {
 	run.Error, run.Ended, run.Outcome, run.Why = err.Error(), ended, OutcomeFailed, "could not be started: "+err.Error()
 	run.Actions = nil
@@ -433,6 +433,12 @@ func (l *launcher) startFailed(run *AgentRun, err error, ended string, commit bo
 		}
 		l.failedActs[run.Story] = carried.Actions()
 		run.Actions = recordedActs(run.Story, carried.Actions(), commit)
+	}
+	if step := actions.ShellStepOf(err); step != (actions.ShellStep{}) {
+		if l.failedShell == nil {
+			l.failedShell = map[string]actions.ShellStep{}
+		}
+		l.failedShell[run.Story] = step
 	}
 	l.told(run)
 	what := run.Command
@@ -1071,9 +1077,10 @@ func (l *launcher) refuseRetiredProvider(cfg AgentConfig, name, story string, ag
 // variable of flai serve's own environment it names, as lookup reads it, in
 // the order of the child's variables. It refuses a start whose provider's
 // key_env, or a variable EnvFrom names, is unset or empty, naming the
-// variable and the fix, never a value. A command adapter's child reads the
-// key from the variable key_env names itself, so the variable is checked
-// whatever the harness.
+// variable and the fix, never a value; setting the variable stays in a
+// shell, so it carries the guide's reason and no action (B43, I-0562). A
+// command adapter's child reads the key from the variable key_env names
+// itself, so the variable is checked whatever the harness.
 func providerKeys(req harness.Request, spec harness.Start, lookup func(string) (string, bool)) ([]string, error) {
 	var vars []string
 	if req.Provider != nil && req.Provider.KeyEnv != "" {
@@ -1087,7 +1094,7 @@ func providerKeys(req harness.Request, spec harness.Start, lookup func(string) (
 	}
 	for _, v := range vars {
 		if value, ok := lookup(v); !ok || value == "" {
-			return nil, fmt.Errorf("the provider of harness %[1]s reads its key from %[2]s, which is unset or empty in flai serve's environment: set %[2]s in the environment flai host or flai serve runs in and start the agent again, or name the variable that holds the key in key_env on harness %[1]s's page under Harnesses", req.ProviderName, v)
+			return nil, actions.WithShellStep(fmt.Errorf("the provider of harness %[1]s reads its key from %[2]s, which is unset or empty in flai serve's environment: set %[2]s in the environment flai host or flai serve runs in and start the agent again, or name the variable that holds the key in key_env on harness %[1]s's page under Harnesses", req.ProviderName, v), actions.ShellKey)
 		}
 	}
 	keys := make([]string, 0, len(children))

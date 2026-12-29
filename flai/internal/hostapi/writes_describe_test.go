@@ -174,6 +174,28 @@ func TestDescribeWorktreeDirOfAStoryWithNoWorktreeCarriesOpenTheNarrative(t *tes
 	}
 }
 
+// I-0562: a refused or failed start whose fatal event names a step kept to a
+// shell returns the guide's reason and section in its error's data, beside
+// the actions when there are any, whether it is a rule or a failed run.
+func TestAnAgentRefusalCarriesItsShellStep(t *testing.T) {
+	p := withDocs(t)
+	host := Host{Enabled: func(action, root string) bool { return action == ActionAgent && root == p.Root }}
+	step := actions.ShellKey
+	for _, method := range []string{"agent.start", "agent.restart", "agent.commit"} {
+		for said, code := range map[string]int{"rule: it cannot": Rule, "could not be started: it cannot": channel.CodeInternal} {
+			event := map[string]any{"level": "FATAL", "msg": "command failed", "err": said, "reason": step.Reason, "guide": step.Guide}
+			rec := &recorder{ran: Ran{Exit: 1, Events: []map[string]any{event}}}
+			_, e := writeMethods(rec.run, time.Now, host)[method](context.Background(), p, json.RawMessage(`{"id":"S-0001",`+rid+`}`))
+			if e == nil || e.Code != code {
+				t.Fatalf("%s, %q: %+v, want code %d", method, said, e, code)
+			}
+			if data, ok := e.Data.(map[string]any); !ok || data["reason"] != step.Reason || data["guide"] != step.Guide {
+				t.Errorf("%s, %q: carries %+v, want %+v", method, said, e.Data, step)
+			}
+		}
+	}
+}
+
 // S-1056, ADR-0402 § 2: flai serve agent start, restart, and commit name a
 // refusal's steps in their rule's fatal event, and agent.start,
 // agent.restart, and agent.commit return the rule with those actions in its
