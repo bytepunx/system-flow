@@ -12,13 +12,13 @@
 
 - S-1065 Story agents test the failure paths each criterion implies as well as its success path, and the planner and reviews name them (patch).
 - S-1065 `design/conventions/code-quality.md`: each behaviour a story adds or changes gets tests for its failure paths as well as its success path, with the failure paths listed and S-1032 as the worked example. `work-management.md`: the story's agent checks a criterion's failure-path tests before it ticks it. `strategic-agents.md` and the planner's role file: the planner names in each behaviour-changing task's Done when the failure cases its tests cover, and the orchestrator's review reports a missing failure-path test against the criterion it bears on.
+- S-1070 `design/conventions/work-management.md`, `strategic-agents.md`, and the orchestrator's role: a criterion the operator waived no longer waits for a tick. A story is done with every criterion ticked or waived, and the box of a waived one stays unticked. The orchestrator writes evidence for each ticked criterion alone, and neither leaves a story in review nor opens a thread for a waived one (ADR-0406).
 
 ## 1.1.98 - 2026-12-29
 
 - S-1063 Any reply on a thread wakes the agent that owns it: the story's agent whatever state its story is in, and the orchestrator, planner, or role that opened it (patch).
 - S-1063 `design/workflows/roles/planner.md`'s `start`, and the roles README's `.AskedOn`: a planner started to plan an item again for a reply on a thread is told the item was planned before and the thread has had a reply since, whoever wrote it and whoever asked for the run, in place of saying the orchestrator asked and the operator wrote; it reads the thread, plans what the replies ask for, and, when they ask for no change to the plan, says so in its one-line summary and ends.
 - S-1063 `design/conventions/strategic-agents.md`: flai serve starts the planner on its item for a reply on a thread the planner opened, whoever wrote it, flai serve's confirmation of a recommendation included, once `orchestration.coalesce` has passed with the thread still open; the orchestrator leaves such a thread to flai serve and judges only the operator's entries on the item's other threads, and resolving a planner's thread it has answered keeps a needless planner run from starting.
-- S-1070 `design/conventions/work-management.md`, `strategic-agents.md`, and the orchestrator's role: a criterion the operator waived no longer waits for a tick. A story is done with every criterion ticked or waived, and the box of a waived one stays unticked. The orchestrator writes evidence for each ticked criterion alone, and neither leaves a story in review nor opens a thread for a waived one (ADR-0406).
 
 ## 1.1.97 - 2026-12-29
 
