@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:08:57Z
-updated: 2026-12-29T21:30:15Z
+updated: 2026-12-29T21:52:21Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions, go]
@@ -24,7 +24,7 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 688
+      seconds: 1430
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -33,8 +33,14 @@ usage:
           cache_read: 5795774
           cache_write: 189363
           cost: 3.4194
+        - model: claude-opus-5-6
+          input: 98
+          output: 50533
+          cache_read: 8036572
+          cache_write: 427069
+          cost: 6.0349
     - kind: orchestrator
-      seconds: 226
+      seconds: 279
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -44,11 +50,11 @@ usage:
           cache_write: 421232
           cost: 1.0304
         - model: claude-opus-5-6
-          input: 14
-          output: 97
-          cache_read: 548516
-          cache_write: 106389
-          cost: 0.8058
+          input: 34
+          output: 295
+          cache_read: 1202397
+          cache_write: 279491
+          cost: 1.8262
         - model: claude-sonnet-5-5
           input: 1
           output: 4
@@ -57,10 +63,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 1h45m
-  delivery: 2026-12-30T07:44:00Z
-  basis: "Its own forecast of 1h45m; 9th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-1073, S-0241, S-1080, S-1068, S-0997, S-0998, S-0999 and S-1000."
+  delivery: 2026-12-30T08:06:00Z
+  basis: "Its own forecast of 1h45m; 9th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-0241, S-1073, S-1080, S-1068, S-0997, S-0998, S-0999 and S-1000."
   by: flai
-  at: 2026-12-29T21:29:52Z
+  at: 2026-12-29T21:52:21Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:57Z
@@ -98,30 +104,39 @@ The explorer and the verifier are defined as the strategic roles are: role files
 
 ### Planning
 
-- Revisited on 2026-12-29 by planner-S-1001, after planner-E-0040 the same day, against main at `5345d3590`. The six tasks, their layers, and `after` stand. Three touches are added, found by searching the code for what the story removes (`readDefinition`, `claudeCodeRoles`, `explorer.md`, `verifier.md`, `.claude/agents`). The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
+- Revisited on 2026-12-29 by planner-S-1001, after planner-E-0040 the same day, against main at `5345d3590`. The six tasks, their layers, and `after` stand. Three touches were added, found by searching the code for what the story removes (`readDefinition`, `claudeCodeRoles`, `explorer.md`, `verifier.md`, `.claude/agents`). The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
   - A strategic run has no story role, but it hands work to the explorer and the verifier too. Once the template ships no copy, it finds them only if `subAgents` passes both generated definitions. T-4243 does so, for a role whose tools hold `Agent`, and denies only sub-agents that have a role file, as agreed on TH-1533.
   - `verifier.md` changed in S-1069. Criterion 2's "today's" is the file as it stands when the story runs.
   - The template's two files are under `.claude/`, so removing them waits for the operator's `allow` while `auto-approve` is off (T-4244).
+- Checked again later on 2026-12-29 by planner-S-1001, at `edac01e15`. S-1070 changed only wording in `flai/cmd/guard.go` and `harness_test.go`, so the tasks, layers, touches, and `after` stand. T-4243 gains two points:
+  - `flai serve` tells only a story's agent which sub-agents the project turned off, so a strategic run gets both, turned off or not, as agreed on TH-1533 (ADR-0372 §4).
+  - The adapter reads the sub-agents' files itself, through the manifest at `Request.Root`.
 - Touches, all files:
   - `flai/internal/roles/roles.go`, `roles_test.go`, `story.go`, `story_test.go`, `definition.go`, `definition_test.go`, `baseline.go`, `baseline_test.go`, `baseline/explore.md`, `baseline/verify.md`, `baseline/story.md`: layout. Parsing, generation, and the embedded baselines; the story role's sub-agent list. `story.go`, `story_test.go`, and `baseline/story.md` do not exist yet: S-0998 writes them.
   - The template's and this repository's `design/workflows/roles/explore.md`, `verify.md`, and `story.md`: design (criteria 2 and 3).
   - `flai/internal/harness/adapters.go`, `harness_test.go`: layout. `subAgents`, `claudeCodeRoles`, and `readDefinition`.
   - `flai/internal/harness/harness.go`: layout. S-1069 added `verifierOff`, which tells the agent to review the diff itself (ADR-0405 §7). It must hold too when the story role names no verifier (T-4243).
-  - `flai/internal/serve/orchestrate_test.go`, `agents_test.go`: layout, added in this revisit. The first expects the orchestrator refused without `.claude/agents/verifier.md`; the second expects no `--agents` with the verifier turned off. Neither holds once the definitions are generated and passed (T-4243).
+  - `flai/internal/serve/orchestrate_test.go`, `agents_test.go`: layout. The first expects the orchestrator refused without `.claude/agents/verifier.md`; the second expects no `--agents` with the verifier turned off. Neither holds once the definitions are generated and passed (T-4243).
   - `flai/internal/guard/writes.go`, `writes_test.go`: layout. `ReadOnlyAgents` and `builtinRoleTools`.
   - `flai/cmd/guard.go`: layout. Its help says a sub-agent is read-only by its `.claude/agents/<agent_type>.md`, which criterion 6 changes.
   - `flai/cmd/role.go`, `role_test.go`, `flai/internal/check/check_roles.go`, `flai/internal/check/roles_test.go`: layout. `flai role definition --write`, `agentCopies`, and their tests.
   - `docs/users/flai-reference.md`: layout. It is generated from the commands' help by `make flai-reference`, and `reference_test.go` fails while it is stale; the help of `flai guard` and of `flai role definition` both change.
-  - `docs/operators/settings.md`: co-change (18%), added in this revisit. Its row for `agent.roles.<name>.model` says the model goes over the one the definition in `.claude/agents/` names (T-4268). The flag index there does not change, since no flag is added.
+  - `docs/operators/settings.md`: co-change (18%). Its row for `agent.roles.<name>.model` says the model goes over the one the definition in `.claude/agents/` names (T-4268). The flag index there does not change, since no flag is added.
   - `template/root/.claude/agents/explorer.md`, `verifier.md`, `.claude/agents/explorer.md`, `verifier.md`: declared by the epic; removed from the template, made links here.
   - `design/workflows/roles/README.md` and its template copy, `design/system/workflow-agents.md`, `docs/users/flai.md`: design and docs (criterion 8). Its own README section.
   - `design/conventions/delegation.md`: design, found by the search for `.claude/agents`. Its project addition says the definitions there are copies of the template's, which this story ends (T-4245). The template's copy has no such line.
   - `design/system/flai-cli.md`: co-change. § Commands says what `flai role definition --write` writes.
   - `template/CHANGELOG.md`: co-change. The template gains two role files and drops two definitions.
   - `design/system/agent-context.md`, `design/system/agent-adapters.md`, `docs/operators/index.md`: layout, found by the static files' names. Each says the explorer and the verifier are static `.claude/agents` files, or that the operator links only the strategic roles.
-  - Left out from `flai touches suggest`: `design/system/strategic-agents.md` (9%), which says a strategic session gets the explorer and the verifier in `--agents`, and that stays true; the dashboard, workflow, and convention documents (3% to 11%), which no criterion changes.
-  - Left out on purpose: `flai/internal/hostapi/hostapi.go` `ProjectRoles`, which lists `roles.Baseline` on the dashboard. T-4241 makes `Load` set the sub-agent roles aside from the strategic roles, as S-0998's T-4228 does for the story role, so the dashboard's list, the strategic launcher, and `roles.reserved` need no change. `flai/cmd/guard_test.go` and `flai/internal/guard/guard_test.go` write their own read-only `verifier.md`, and the generated one is read-only too. `flai/internal/context/strategic_test.go`, `flai/internal/protected/protected_test.go`, and `flai/internal/mcpserver/permission_test.go` name the files only as examples of a path or a role. The accepted ADRs that name them are immutable.
+  - Left out from `flai touches suggest`: `design/system/strategic-agents.md` (8%), which says a strategic session gets the explorer and the verifier in `--agents`, and that stays true; the dashboard, workflow, and convention documents (4% to 11%), and the serve, manifest, and MCP files (3% to 4%), which no criterion changes.
+  - Left out on purpose:
+    - `flai/internal/hostapi/hostapi.go` `ProjectRoles`, which lists `roles.Baseline` on the dashboard. T-4241 makes `Load` set the sub-agent roles aside from the strategic roles, as S-0998's T-4228 does for the story role, so the dashboard's list, the strategic launcher, and `roles.reserved` need no change.
+    - `flai/internal/serve/agents_start.go` and `flai/internal/pilot/run.go`, which give a strategic role its own file. The adapter reads the sub-agents' files itself.
+    - `flai/internal/pilot/run_test.go`, `flai/internal/harness/container_test.go`, and `flai/internal/serve/container_test.go` and `role_test.go`. They write only the strategic roles' definitions, and those that read `--agents` look one up by name, so two more entries there break none.
+    - `flai/cmd/guard_test.go` and `flai/internal/guard/guard_test.go`, which write their own read-only `verifier.md`, and the generated one is read-only too.
+    - `flai/internal/context/strategic_test.go`, `flai/internal/protected/protected_test.go`, and `flai/internal/mcpserver/permission_test.go`, which name the files only as examples of a path or a role.
+    - The accepted ADRs that name them, which are immutable.
 - `after`: S-0998. This story reads the story role file, `baseline/story.md`, and its parser, `flai/internal/roles/story.go`, which S-0998 writes, and adds the sub-agent list to both. S-0998 itself waits for S-0997, whose ADR fixes the format this story's sub-agent files follow, so S-0997 is not named again.
-- Tasks: T-4241 (the parser), then T-4242 (the baseline files it parses), then T-4243 (generation, the adapter, and the guard read them), then T-4244 (the command, the check, and the template's copies), then T-4245 and T-4268 together (the documents, no path in common). All six stand. T-4243 gains the two serve tests and T-4268 the settings row.
-- Forecast 1h45m, as `flai forecast` gives it for size 53 (118 s per unit over 197 done feature stories in the large band). It was 1h40m before the three touches added. The figure stands: the added work is two tests and one table row. The delivery is flai's, from its playout of the pull order.
+- Tasks: T-4241 (the parser), then T-4242 (the baseline files it parses), then T-4243 (generation, the adapter, and the guard read them), then T-4244 (the command, the check, and the template's copies), then T-4245 and T-4268 together (the documents, no path in common). All six stand.
+- Forecast 1h45m, as `flai forecast` gives it for size 53 (118 s per unit over 197 done feature stories in the large band), the same at `edac01e15`. The figure stands: no touch or task was added since. The delivery is flai's, from its playout of the pull order.
 - Cost of delay: no value yet. `flai cod S-1001` finds no inputs on the story or on E-0040. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended. Once they are set, this story's value is its share of E-0040's by forecast.

@@ -7,7 +7,7 @@ status: ready
 parent: E-0043
 owner: alex
 created: 2026-12-28T23:35:28Z
-updated: 2026-12-29T21:29:52Z
+updated: 2026-12-29T21:52:21Z
 transitions:
   - to: ready
     at: 2026-12-29T08:09:11Z
@@ -58,11 +58,11 @@ cost_of_delay:
   by: planner-S-1073
   at: 2026-12-28T23:49:34Z
 forecast:
-  duration: 44m
-  delivery: 2026-12-29T22:28:00Z
-  basis: "Its own forecast of 44m; 1st in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071 and S-1078."
+  duration: 1h46m
+  delivery: 2026-12-30T00:13:00Z
+  basis: "Its own forecast of 1h46m; 2nd in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078 and S-0241."
   by: flai
-  at: 2026-12-29T21:29:52Z
+  at: 2026-12-29T21:52:21Z
 finalized:
   by: orchestrator
   at: 2026-12-28T23:51:50Z
@@ -91,7 +91,7 @@ Cost of delay inputs set by flai from I-0564. time_lost_per_cycle 5m: 5m per occ
 
 ### Planning
 
-Planned by planner-S-1073 on 2026-12-28, against main and S-1056's branch at 63ccee600.
+Planned by planner-S-1073 on 2026-12-28, against main and S-1056's branch at 63ccee600. Revisited by planner-E-0043 on 2026-12-29, against main at edac01e15: the tasks, their layers, and the touches stand, and the forecast rises.
 
 What the code does beyond what the issue says:
 
@@ -111,9 +111,11 @@ Touches, where each came from. The story declared none.
 | `flai-cli.md`, `flaiover-dashboard.md`, `docs/users/flai.md`, `docs/users/flaiover.md` | Design: they describe the function, the guard, the inventory, and the send-back. The first three are co-changes too |
 | I-0564's file and `design/issues/summary.md` | Criterion 2 |
 
+`flai touches suggest --refs StoryAgentCanRun` listed six files again on 2026-12-29, all among these.
+
 Not taken:
 
-- `flai/internal/actions`: `TurnOn` is on main, and S-1056 adds `RestartAgent`.
+- `flai/internal/actions`: `TurnOn` and S-1056's `RestartAgent` are both on main.
 - `flai/internal/serve/merger.go`: `MergerCanRun`'s words name only commands of the shell list.
 - `flai/internal/sendback/sendback.go`: `Thread` takes any actions already.
 - Any file of `flaiover/`: a thread's entry draws its actions already.
@@ -121,11 +123,11 @@ Not taken:
 
 No folder touch.
 
-`after`: S-1056. This story reads its `actions.RestartAgent`, and I-0564's own file, which is on S-1056's branch alone until it is accepted. S-1057, in progress, changes `resolvejob.go`, `verifyjob.go`, and their tests for the worktree's pointers. S-1071 and S-1072 change other refusals of the same kind. This story reads no output of those three.
+`after`: S-1056, which is done. This story reads its `actions.RestartAgent`, and I-0564's own file, which came to main with it. S-1071 and S-1067, both in progress, share paths with this story, as MS-0949 and MS-0966 split them. S-1067 rewords when a send-back's thread resolves, in the same functions T-4597 changes, so read them on main as they are when this story starts. This story reads no output of either.
 
 Tasks in four layers, one each: T-4596, T-4597, T-4598, T-4599. They run in a chain because T-4596 and T-4597 change one Go package (D-0690), and T-4598 calls a function T-4597 writes.
 
 Figures:
 
-- Forecast 44m, as `flai forecast` works it out at size 19 (2 criteria, 17 touches). It stands: one changed answer, three send-backs, and the guard, with no work in `flaiover/`, less than S-1072 at 57m. Before the touches were written it said 6m, at size 2. Delivery is flai's.
+- Forecast 1h46m, as `flai forecast` works it out on 2026-12-29 at size 19 (2 criteria, 17 touches), 333 s per unit over 4 done stories of this kind. It was 44m on 2026-12-28, from fewer such stories. It stands at the new figure: S-1072, the nearest story, was forecast at 57m and took 1h54m, with 23 touches. Delivery is flai's.
 - Cost of delay 12.50 USD a week, as `flai cod` works it out from 5m of time lost per cycle at `planning.hour_rate` 150. It stands. The input rests on one occurrence, so a second would raise it.

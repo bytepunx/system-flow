@@ -7,11 +7,11 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:09:58Z
-updated: 2026-12-29T21:29:52Z
+updated: 2026-12-29T21:52:21Z
 transitions: []
 tags: [cli, dashboard, template]
 topics: [cli, dashboard, template, go]
-touches: [flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go, flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_test.go, flai/internal/workitem/item.go, flai/internal/workitem/create.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/itemedit/itemedit.go, flai/cmd/edit.go, flai/cmd/edit_test.go, flai/internal/mcpserver/items_write.go, flai/internal/mcpserver/items_write_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/harness/adapters.go, flai/internal/serve/agents.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_trigger_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, flai/cmd/role.go, flai/cmd/role_test.go, flai/cmd/items.go, flai/cmd/show_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, flaiover/src/lib/server/repo.ts, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", flaiover/src/lib/agent.ts, flaiover/src/lib/agent.test.ts, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/work-hierarchy.md, design/system/project-manifest.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, template/CHANGELOG.md, flai/internal/serve/agents_launch.go, flai/internal/workitem/unknown.go, flai/internal/workitem/fields_test.go]
+touches: [flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go, flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_test.go, flai/internal/workitem/item.go, flai/internal/workitem/create.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/itemedit/itemedit.go, flai/cmd/edit.go, flai/cmd/edit_test.go, flai/internal/mcpserver/items_write.go, flai/internal/mcpserver/items_write_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/harness/adapters.go, flai/internal/serve/agents.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_trigger_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/taskdone/taskdone.go, flai/internal/taskdone/taskdone_test.go, flai/cmd/role.go, flai/cmd/role_test.go, flai/cmd/items.go, flai/cmd/show_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, flaiover/src/lib/server/repo.ts, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", flaiover/src/lib/agent.ts, flaiover/src/lib/agent.test.ts, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/work-hierarchy.md, design/system/project-manifest.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, template/CHANGELOG.md, flai/internal/serve/agents_launch.go, flai/internal/workitem/unknown.go, flai/internal/workitem/fields_test.go, flai/cmd/guard.go, flai/cmd/guard_test.go, flai/internal/workitem/kept.go]
 after: [S-0999, S-1002, S-1003, S-1004]
 agent:
   harness: claude-code
@@ -24,7 +24,7 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 430
+      seconds: 932
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -33,8 +33,14 @@ usage:
           cache_read: 4562276
           cache_write: 158774
           cost: 2.8865
+        - model: claude-opus-5-6
+          input: 56
+          output: 28448
+          cache_read: 5109381
+          cache_write: 218951
+          cost: 3.3427
     - kind: orchestrator
-      seconds: 118
+      seconds: 186
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -43,6 +49,12 @@ usage:
           cache_read: 2338337
           cache_write: 350312
           cost: 0.9894
+        - model: claude-opus-5-6
+          input: 22
+          output: 140
+          cache_read: 792788
+          cache_write: 189559
+          cost: 1.2085
         - model: claude-sonnet-5-5
           input: 0
           output: 4
@@ -50,11 +62,11 @@ usage:
           cache_write: 3453
           cost: 0.0065
 forecast:
-  duration: 1h40m
-  delivery: 2026-12-30T11:32:00Z
-  basis: "Its own forecast of 1h40m; 13th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-1073, S-0241, S-1080, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003 and S-1004."
+  duration: 1h45m
+  delivery: 2026-12-30T12:00:00Z
+  basis: "Its own forecast of 1h45m; 13th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-0241, S-1073, S-1080, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003 and S-1004."
   by: flai
-  at: 2026-12-29T21:29:52Z
+  at: 2026-12-29T21:52:21Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:47Z
@@ -87,37 +99,40 @@ A project may define further story roles, `design/workflows/roles/<name>.md` wit
 
 ### Planning
 
-- Revisited on 2026-12-29 by planner-E-0040, against main since 2026-12-23. The tasks, their layers, and `after` stand; three touches are added. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
-  - `flai/internal/serve/agents_launch.go`: layout. `look`, the pull, is there and not in `agents.go`, and it reads `withProjectRestarts` once for the project, which a role per story ends (T-4261).
-  - `flai/internal/workitem/unknown.go`, `fields_test.go`: layout. `fieldTypes` names the item types that carry a field, and `TestFieldsFileIsTheCode` holds `front-matter-fields.txt` equal to it (T-4259).
-- Revisited by planner-S-1005 on 2026-12-23, over its own plan of 2026-12-17 (TH-1537). All 47 earlier touches are kept. Three files are added to T-4261; every touch is a file.
+- Revisited on 2026-12-29 by planner-S-1005, over its plans of 2026-12-17 and 2026-12-23 and planner-E-0040's revisit of the same day. The five tasks, their layers, and `after` stand. Three files are added, 56 in all, and three tasks take a file the story already had. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
+  - The guard's role file is loaded in `flai/cmd/guard.go`, not in `flai/internal/guard/roles.go` as the last plan assumed. S-1002's T-4248 loads the story role there too.
+  - The settings index and the command reference are held current by tests that run under `-short`. The task that adds a key or a flag updates them, not only T-4263 at the end.
+  - Nothing says who may change which role works a story, though the role decides what its agent may do. TH-1721 recommends the operator alone, settled in S-0997's ADR, and a task of its own for the guard, cut from T-4261 and beside it. Both wait for the operator's confirmation there; until then T-4261 keeps the guard.
 - Touches, all files:
   - `flai/internal/roles/roles.go`, `roles_test.go`, `story.go`, `story_test.go`: layout. Several story role files and the resolution. `story.go` does not exist yet; S-0998 writes it.
-  - `flai/internal/check/check_roles.go`, `roles_test.go`: layout. `roles.file` is reported there (criterion 1). This includes a story, epic, or mapping that names an unknown role.
+  - `flai/internal/check/check_roles.go`, `roles_test.go`: layout. `roles.file` is reported there (criterion 1), a story, epic, or mapping that names an unknown role included.
   - `flai/internal/manifest/manifest.go`, `manifest_test.go`, `flai/internal/workitem/item.go`, `create.go`, `flai/cmd/edit.go`, `flai/internal/mcpserver/items_write.go`: layout. The manifest mapping and the item field, as the ADR names them.
-  - `flai/internal/workitem/front-matter-fields.txt`: layout. flai refuses an item whose front matter has a field this list lacks. The new field needs an entry in `item:` and in `item.types:`.
+  - `flai/internal/workitem/front-matter-fields.txt`, `unknown.go`, `fields_test.go`: layout. flai refuses an item whose front matter has a field the list lacks. `fieldTypes` names the item types that carry a field, and `TestFieldsFileIsTheCode` holds the list equal to it.
+  - `flai/internal/workitem/kept.go`: digest (D-0807), added in this revisit. A new item field raises `keptVersion`, or a flai that knows the field reads an older flai's item cache and reports it unknown.
   - `flai/internal/itemedit/itemedit.go`, `flai/cmd/edit_test.go`, `flai/internal/mcpserver/items_write_test.go`: layout. `flai edit` and `item_edit` apply their changes in `itemedit`. The two tests cover setting the field and clearing it.
   - `flai/internal/harness/harness.go`, `harness_test.go`, `adapters.go`, `flai/internal/guard/roles.go`, `roles_test.go`, `flai/internal/taskdone/taskdone.go`, `taskdone_test.go`, `flai/internal/serve/agents_start.go`: layout. Each reader takes the resolved role.
-  - `flai/internal/serve/agents.go`, `agents_restart.go`, `agents_trigger_test.go`: added on this revisit, from S-1003's plan (T-4252). S-1003 gates each send back and reply, `restartEnded`, and `withProjectRestarts` in `agents_restart.go`, on the story role's triggers and `auto_restarts`. With several roles, each of those gates reads the story's resolved role. `agents_trigger_test.go` is S-1003's trigger test, which gains a story on a second role.
+  - `flai/cmd/guard.go`, `guard_test.go`: layout, added in this revisit. `guardRole` loads the role file the hook judges by (T-4261), and the help says whose file holds a story's agent (T-4263).
+  - `flai/internal/serve/agents.go`, `agents_launch.go`, `agents_restart.go`, `agents_trigger_test.go`: layout, from S-1003's plan. The pull in `look`, each resume and send back, and `withProjectRestarts` read the story's resolved role. `agents_trigger_test.go` is S-1003's trigger test, which gains a story on a second role.
   - `flai/cmd/role.go`, `role_test.go`, `flai/cmd/items.go`, `show_test.go`, `flai/internal/mcpserver/server.go`, `folder.go`, `server_test.go`, `flaiover/src/routes/items/[id]/+page.svelte`, `flaiover/src/lib/agent.ts`: layout, `folder.go` and `server_test.go` from co-change (5% to 8%). Where the role is shown.
-  - `flai/internal/hostapi/hostapi.go`, `hostapi_test.go`, `flaiover/src/lib/server/repo.ts`, `flaiover/src/routes/items/[id]/item.svelte.test.ts`, `flaiover/src/lib/agent.test.ts`: layout. The dashboard's item page reads an item through the host API's `item.get` (`ItemWithChildren` in `hostapi.go`), mapped by `itemById` and `fromFlai` in `repo.ts`. A role resolved from the epic or the mapping reaches the page only if `item.get` answers it. The tests cover the answer and the page.
+  - `flai/internal/hostapi/hostapi.go`, `hostapi_test.go`, `flaiover/src/lib/server/repo.ts`, `flaiover/src/routes/items/[id]/item.svelte.test.ts`, `flaiover/src/lib/agent.test.ts`: layout. The dashboard's item page reads an item through the host API's `item.get` (`ItemWithChildren`), mapped by `itemById` and `fromFlai` in `repo.ts`. A role resolved from the epic or the mapping reaches the page only if `item.get` answers it.
   - `design/workflows/roles/README.md` and its template copy, `design/system/work-hierarchy.md`, `design/system/project-manifest.md`, `docs/users/flai.md`: design and docs (criterion 5). Its own README section.
-  - `design/system/flai-cli.md`, `docs/users/flai-reference.md`, `docs/operators/settings.md`: co-change (18% to 45%). A new flag and a new manifest key need their rows, which `TestReferenceIsCurrent` and the settings index test check.
+  - `design/system/flai-cli.md`, `docs/users/flai-reference.md`, `docs/operators/settings.md`: co-change (18% to 45%). A new manifest key needs its settings row and a new flag its reference, in T-4259; T-4262 regenerates the reference for its own help.
   - `template/CHANGELOG.md`: co-change (13%). The template's README changes.
   - Left out from `flai touches suggest`, and from the sibling stories' plans:
-    - the dashboard's design and guide (9% to 10%), unless the page's change needs a line there.
+    - `docs/operators/index.md` (13%), since the story adds no operator step.
+    - the dashboard's design and guide (9% to 10%), which do not describe the item page's agent line. T-4262's agent adds them if the page's change needs a line there.
     - `workflow.md` and `strategic-agents.md` (7% to 9%), which S-1007's overview covers.
     - `flai/internal/manifest/settings.go` (3%), unless the ADR makes the mapping a key that `flai manifest set` writes.
     - `flai/internal/manifest/manifest_roles.go`, unless the ADR puts the mapping in the `roles` block.
     - `flai/internal/roles/baseline.go` (S-0998): the baseline stays the `story` role's fallback; a second role has no baseline.
-    - `flai/internal/guard/guard.go`, `call.go`, and `flai/cmd/guard.go` (S-1002): the guard is expected to load the story role in `roles.go`. If S-1002 loads it elsewhere, T-4261's agent widens its touches.
     - `flai/internal/mcpserver/task.go` and `flai/cmd/task_done.go` (S-1004): `taskdone.go` is expected to take the story and resolve its loop itself.
+    - `flai/internal/workflow/operatoronly.go` (S-1000): a second story role is the operator's alone to accept only if S-0997's ADR holds every file under `design/workflows/`, as T-4224 recommends. If the ADR names the three built-in files alone, this story widens that list too.
 - `after`, each a story whose output this one reads:
   - S-0999: `flai role list` and `show` for the story role, which this story extends to several.
   - S-1002: the guard's reading of the story role's grants.
   - S-1003: the launcher's reading of the story role's triggers and `auto_restarts`.
   - S-1004: `task_done`'s reading of the story role's loop.
   - S-0998, S-1001, and S-0997's ADR, which decides the field and the mapping, are reached through them.
-- Tasks: T-4259 (the field and the mapping), then T-4260 (the resolution and its check). T-4261 (the readers) and T-4262 (the display) follow together and share no path. T-4263 (the documents) comes last. All five stand as written.
-- Forecast 1h40m, under the 1h55m `flai forecast` gives for size 58 (118 s per unit over 197 done feature stories in the large band). It is lowered because some dozen touches are one-line additions: a field list entry, a JSON field and its TypeScript type, or a test case. It was 1h35m; the 5m added are the launcher's per-story restart limit. flai's replan keeps the delivery.
+- Tasks: T-4259 (the field and the mapping), then T-4260 (the resolution and its check). T-4261 (the readers) and T-4262 (the display) follow together and share no path. T-4263 (the documents) comes last.
+- Forecast 1h45m, under the 2h1m `flai forecast` gives for size 61 (118 s per unit over 197 done feature stories in the large band). It is lowered because some dozen touches are one-line additions: a field list entry, a JSON field and its TypeScript type, or a test case. It was 1h40m; the 5m added are the guard's hook and its test. The delivery is flai's playout, moved by the 16m the forecast is under it. The refusal TH-1721 proposes is not in it, and would add about 5m.
 - Cost of delay: no value yet. `flai cod` still refuses: neither S-1005 nor E-0040 has inputs. TH-1527 has asked the operator for E-0040's inputs since 2026-12-17, with `time_lost_per_cycle: 10h` recommended.
