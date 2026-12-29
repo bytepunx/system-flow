@@ -2,12 +2,12 @@
 id: I-0539
 title: flaiover's write tests tear the main checkout's .flai-cache/serve/requests.json through its shared temp file
 class: defect
-status: open
+status: closed
 count: 5
 cost: 14m
 first_reported: 2026-12-24T18:26:20Z
 last_reported: 2026-12-25T07:22:32Z
-updated: 2026-12-29T17:26:42Z
+updated: 2026-12-29T18:23:10Z
 ---
 
 # I-0539 flaiover's write tests tear the main checkout's .flai-cache/serve/requests.json through its shared temp file
@@ -40,3 +40,4 @@ S-1042's close-out at ece46e3 (job S-1042-20261225T071709Z) stopped at the flaio
 ## Remediation
 
 Story S-1079 remediates this issue, created from it at 2026-12-29T17:26:42Z.
+Closed 2026-12-29T18:23:10Z: Fixed by S-1079 with two changes. Each flaiover test file that runs the built flai now has a configuration and serve folder of its own (flaiover/src/lib/server/testing.ts), so the tests no longer write the main checkout's or the operator's serve/requests.json. And flai processes take turns at serve/requests.json by a lock file held from read to write, each write through a temporary file of its own (flai/internal/serve/requests.go and serve.go), so two processes no longer interleave. A file damaged before the fix is still refused until it is removed.
