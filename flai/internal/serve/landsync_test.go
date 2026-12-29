@@ -68,6 +68,12 @@ func landSyncLab(t *testing.T) (*verifyLab, *fakeCloseOut, *landSyncPass) {
 	writeIn(t, root, ".gitignore", ".flai-cache/\n")
 	writeIn(t, root, landSyncShared, landSyncLines())
 	runGit(t, root, "init", "-q", "-b", "main")
+	// I-0558: the lab's in-process flai stream sync rebases with git's own
+	// configuration, so the repository carries the identity runGit passes
+	// on its command line, or a host with none has no committer.
+	for _, kv := range [][2]string{{"user.name", "t"}, {"user.email", "t@example.com"}, {"commit.gpgsign", "false"}} {
+		runGit(t, root, "config", kv[0], kv[1])
+	}
 	runGit(t, root, "add", "-A")
 	runGit(t, root, "commit", "-q", "-m", "init")
 	runGit(t, root, "worktree", "add", "-q", "-b", storygit.Branch(lab.story), lab.worktree, "main")

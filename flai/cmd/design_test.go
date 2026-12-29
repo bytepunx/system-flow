@@ -248,6 +248,10 @@ func designGitProject(t *testing.T, manifestAdd string) string {
 		writeProjectFile(t, root, manifest.File, readProjectFile(t, root, manifest.File)+manifestAdd)
 	}
 	gitIn(t, root, "init", "-q", "-b", "main")
+	// I-0558: gitIn names the identity to its own git only, and the commit
+	// flai design init --autocommit makes reads the repository's.
+	gitIn(t, root, "config", "user.email", "t@t")
+	gitIn(t, root, "config", "user.name", "t")
 	gitIn(t, root, "add", "-A")
 	gitIn(t, root, "commit", "-q", "-m", "start")
 	writeProjectFile(t, root, "notes.txt", "not mine\n")
