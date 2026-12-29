@@ -10,6 +10,8 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
+	"github.com/bytepunx/system-flow/flai/internal/preview"
+	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -289,4 +291,109 @@ func TestALaneLandingIsRefusedForAStoryNotInTheLane(t *testing.T) {
 		t.Errorf("--lane in a project without the lane must be refused with %q: %d\n%s", want, code, errOut)
 	}
 	assertNothingAccepted(t, root, mainBefore)
+}
+
+// S-1078: under an acceptance that needs every suite, an acceptance by hand
+// from the validating lane is refused as verify_suites, changing nothing,
+// unless the suites the lane's runs names passed at the branch's head, in the
+// state job of the story's entry into the lane or in its last flai verify.
+// With no job, one running, failed, at another head, of an earlier entry, or
+// unreadable it is refused, saying which; a report of both suites that did
+// not pass, or is of another commit, does not stand in for the job.
+func TestAHandAcceptanceFromTheLaneNeedsTheLanesSuitesPassedAtTheHead(t *testing.T) {
+	t.Parallel()
+	jobFile := func(root string) string {
+		return closeout.File(closeout.Dir(filepath.Join(root, ".flai-cache")), "S-0001", closeout.StateSuffix)
+	}
+	noJob := func(t *testing.T, root string) {
+		if err := os.Remove(jobFile(root)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	report := func(commit string, passed bool, suites []string) func(*verify.Report) {
+		return func(r *verify.Report) {
+			r.Suites, r.Passed = suites, passed
+			if commit != "" {
+				r.Commit = commit
+			}
+			if !passed {
+				r.StoppedAt, r.Steps[2].State = "integration", verify.Failed
+			}
+		}
+	}
+	other := strings.Repeat("a", 40)
+	both := []string{"behavior", "integration"}
+	for name, c := range map[string]struct {
+		report func(*verify.Report)
+		job    func(*closeout.Job)
+		change func(t *testing.T, root string)
+		// want is in the refusal; "" is an acceptance that lands
+		want string
+	}{
+		"no state job":  {change: noJob, want: "it has had no state job"},
+		"a job running": {job: func(j *closeout.Job) { j.Ended, j.ExitCode, j.Verdict, j.Outcome = time.Time{}, nil, "", "" }, want: "state job " + laneJob + " of S-0001 has not ended"},
+		"a failed job": {job: func(j *closeout.Job) {
+			j.Verdict, j.StoppedAt, j.Outcome = closeout.VerdictStopped, "suite integration", closeout.OutcomeNotSentBack
+		}, want: "did not pass (stopped at suite integration, not sent back)"},
+		"another head":     {job: func(j *closeout.Job) { j.Commit = other }, want: "state job " + laneJob + " verified aaaaaaaaaaaa, and story/S-0001 is at "},
+		"an earlier entry": {job: func(j *closeout.Job) { j.Entry = laneEntry.Add(-time.Hour) }, want: "not for its entry into validating at 2026-09-16T08:00:00Z"},
+		"an unreadable job": {change: func(t *testing.T, root string) {
+			if err := os.WriteFile(jobFile(root), []byte("{"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}, want: "cannot read the close-out job at "},
+		"both suites passed at another commit":    {report: report(other, true, both), change: noJob, want: "it has had no state job"},
+		"both suites run at the head, one failed": {report: report("", false, both), change: noJob, want: "it has had no state job"},
+		"the job passed at the head":              {},
+		"the last verify ran both at the head":    {report: report("", true, both), change: noJob},
+		"the last verify ran every suite there":   {report: report("", true, nil), change: noJob},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			root, head := laneProject(t, false)
+			base := strings.TrimSpace(gitIn(t, root, "merge-base", "main", head))
+			rep := verify.Report{Story: "S-0001", Commit: head, Base: "main", BaseCommit: base, MergeBase: base, Passed: true, Paths: []string{"cli/feature.go"}, Suites: []string{"behavior"}, Steps: []verify.Step{
+				{Name: "check", State: verify.Passed},
+				{Name: "go-test", Tier: true, State: verify.Passed},
+				{Name: "integration", Tier: true, State: verify.Passed},
+			}}
+			if c.report != nil {
+				c.report(&rep)
+			}
+			if err := verify.SaveReport(openProject(t, root), rep); err != nil {
+				t.Fatal(err)
+			}
+			if c.job != nil {
+				writeLaneJob(t, root, head, c.job)
+			}
+			if c.change != nil {
+				c.change(t, root)
+			}
+			mainBefore := gitIn(t, root, "rev-parse", "main")
+			out, errOut, code := runInAt(t, root, landedAt, "accept", "S-0001", "--by", "alex", "--dry-run", "--json")
+			var dry accepted
+			if code != 0 || json.Unmarshal([]byte(out), &dry) != nil {
+				t.Fatalf("flai accept --dry-run: %d %s\n%s", code, errOut, out)
+			}
+			b := dry.VerifySuitesBlocker
+			_, errOut, code = runInAt(t, root, landedAt, "accept", "S-0001", "--by", "alex")
+			if c.want == "" {
+				if b != nil || code != 0 {
+					t.Errorf("the acceptance must land with no verify_suites: %+v, exit %d\n%s", b, code, errOut)
+				}
+				return
+			}
+			if b == nil || b.Code != preview.BlockVerifySuites || !strings.Contains(b.Message, c.want) ||
+				!strings.HasPrefix(b.Message, "S-0001 is accepted from validating only once behavior, integration passed at its branch's head") ||
+				!strings.Contains(b.Message, "flai verify S-0001 --job") {
+				t.Errorf("the dry run must hold it as verify_suites with %q: %+v", c.want, b)
+			}
+			if code == 0 || !strings.Contains(errOut, c.want) {
+				t.Errorf("the acceptance must be refused with %q: %d\n%s", c.want, code, errOut)
+			}
+			if got := gitIn(t, root, "rev-parse", "main"); got != mainBefore {
+				t.Errorf("a refused acceptance moved main from %s to %s", mainBefore, got)
+			}
+		})
+	}
 }

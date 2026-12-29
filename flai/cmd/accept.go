@@ -358,6 +358,13 @@ merge queue holds the story, not eligible as verify_suites, until a flai
 verify runs them: --dry-run lists that as left to the merge queue, with
 --json under suites_not_run_queued.
 
+While that verify: gives all, verify_suites holds an acceptance by hand from
+the validating lane alone (S-1078): it is refused until the suites the
+lane's runs: names passed at the head of story/<id>, in the state job of the
+story's entry into the lane or in its last flai verify. The refusal says what
+that job did; wait for it, or ask for flai verify <id> --job, which runs every
+suite there. An approval from the state before the lane is not held.
+
 While the kluster host action is on for the project and its system-flow.yaml
 has a kluster: block, a change the cluster has not run is not shipped
 (ADR-0254 §5a): every acceptance of a story with a branch, by hand, from the

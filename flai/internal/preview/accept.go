@@ -905,8 +905,9 @@ func VerifyBehindMainBlocker(id, why string) Blocker {
 // that enqueues the story (opts.Enqueues) lands nothing: it has
 // res.SuitesNotRunQueued in place of the blocker, since the merge queue holds
 // the story, not eligible as verify_suites, until a flai verify runs the
-// suites (ADR-0308). On the baseline, whose acceptance needs every suite, and
-// with no verify on the acceptance it holds nothing. A report that cannot be
+// suites (ADR-0308). Under an acceptance that needs every suite it holds only
+// a story in the validating lane, as laneSuitesGate says, so nothing on the
+// baseline; with no verify on the acceptance it holds nothing. A report that cannot be
 // read is the blocker too, so the gate never opens unread. The blocker is
 // among the acceptance's blockers, as verify_behind_main's is. While the
 // queue batches (opts.QueueBatches), a listed suite that verify's when leaves
@@ -917,7 +918,11 @@ func verifySuitesGate(repo *workitem.Repo, it *workitem.Item, res *Acceptance, o
 		return
 	}
 	need, left := repo.StoryAcceptSuites(it.ID, last.rep.Paths, opts.QueueBatches)
-	if need == nil || need.All || (len(need.Names) == 0 && len(left) > 0) {
+	if need != nil && need.All {
+		laneSuitesGate(repo, it, res, opts, last)
+		return
+	}
+	if need == nil || (len(need.Names) == 0 && len(left) > 0) {
 		return
 	}
 	var b Blocker
@@ -936,6 +941,69 @@ func verifySuitesGate(repo *workitem.Repo, it *workitem.Item, res *Acceptance, o
 	}
 	res.VerifySuitesBlocker = &b
 	res.Blockers = append(res.Blockers, b.Message)
+}
+
+// laneSuitesGate sets on res the blocker verify_suites of story it's
+// acceptance by hand from the validating lane, whose verify needs every suite
+// (S-1078): the suites the lane's runs names must have passed at the head of
+// the story's branch, either in its last flai verify, as last read it, or in
+// the state job of its entry into the lane. The move to review may name fewer
+// suites, so without it a story moved into the lane by hand could be accepted
+// with none of them run. A job, a report, or a head that cannot be read holds
+// the acceptance too, saying why. It holds nothing outside the lane, in a lane
+// whose runs names no suite, nor for an acceptance that enqueues the story,
+// which the merge queue's batch verifies.
+func laneSuitesGate(repo *workitem.Repo, it *workitem.Item, res *Acceptance, opts AcceptOptions, last lastVerify) {
+	w := repo.Flow()
+	if !inLane(w, it) || opts.Enqueues() {
+		return
+	}
+	need := w.StateRuns(it.Status).Suites
+	if need == nil {
+		return
+	}
+	missing := verify.SuitesNotRun(last.rep, last.ok && last.err == nil, need)
+	ran := len(missing) == 0 && (!need.All || last.rep.Suites == nil)
+	if ran && last.err == nil && last.ok && last.rep.Passed && last.head != "" && last.rep.Commit == last.head {
+		return
+	}
+	why := laneJobUnverified(repo, it, last)
+	if why == "" {
+		return
+	}
+	what := "every suite"
+	if !need.All {
+		what = strings.Join(need.Names, ", ")
+	}
+	res.SuitesNotRun = missing
+	b := Blocker{Code: BlockVerifySuites, Message: fmt.Sprintf("%s is accepted from %s only once %s passed at its branch's head, which neither its last flai verify nor the state job of its entry into %s shows: %s; wait for that job, or ask for its close-out, with the MCP tool verify or flai verify %s --job, which runs every suite there, and accept it once that passes (ADR-0312 §3)", it.ID, it.Status, what, it.Status, why, it.ID)}
+	res.VerifySuitesBlocker = &b
+	res.Blockers = append(res.Blockers, b.Message)
+}
+
+// laneJobUnverified is why story it's latest state job did not verify the
+// head of its branch, as last read it, in the validating lane it is in: it
+// has had none, the job cannot be read, ran for another entry, has not ended,
+// or did not pass (laneJobUnpassed), or it verified another commit; "" when
+// it did.
+func laneJobUnverified(repo *workitem.Repo, it *workitem.Item, last lastVerify) string {
+	j, ok, err := closeout.ReadStateJob(repo.CacheDir(), it.ID)
+	switch {
+	case err != nil:
+		return fmt.Sprintf("cannot %v", err)
+	case !ok:
+		return "it has had no state job"
+	}
+	if why := laneJobUnpassed(it, j, j.ID); why != "" {
+		return why
+	}
+	switch {
+	case last.head == "":
+		return fmt.Sprintf("cannot read the head of %s: %v", storygit.Branch(it.ID), last.headErr)
+	case j.Commit != last.head:
+		return fmt.Sprintf("state job %s verified %s, and %s is at %s", j.ID, short(j.Commit), storygit.Branch(it.ID), short(last.head))
+	}
+	return ""
 }
 
 // VerifySuitesBlocker is why story id cannot be accepted while its last flai
