@@ -6,7 +6,7 @@ title: item_get and flai criteria list do not show a story's waivers, so its age
 status: backlog
 owner: alex
 created: 2026-12-28T23:35:29Z
-updated: 2026-12-29T07:18:25Z
+updated: 2026-12-29T07:28:56Z
 transitions: []
 tags: [cli]
 topics: [workflow, review]
@@ -55,10 +55,10 @@ cost_of_delay:
   at: 2026-12-28T23:53:26Z
 forecast:
   duration: 37m
-  delivery: 2026-12-29T23:30:00Z
-  basis: "Its own forecast of 37m; 28th in the pull order with an in-progress limit of 4, behind S-1014, S-1065, S-1070, S-1077, S-1066, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1063, S-1067, S-1071, S-1072 and S-1073."
+  delivery: 2026-12-29T23:41:00Z
+  basis: "Its own forecast of 37m; 27th in the pull order with an in-progress limit of 4, behind S-1014, S-1065, S-1066, S-1070, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1063, S-1067, S-1071, S-1072 and S-1073."
   by: flai
-  at: 2026-12-29T07:18:25Z
+  at: 2026-12-29T07:28:56Z
 finalized:
   by: orchestrator
   at: 2026-12-28T23:56:07Z
