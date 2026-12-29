@@ -930,7 +930,7 @@ func (r *resolveJob) conflictText(job *closeout.Job, branch, base, log, back str
 			branch, base, story, back, story, story, story)
 	}
 	fmt.Fprintf(&b, "then close out again, with the MCP tool `verify` or `flai verify %s --job`, and move %s to review again. "+
-		"flai serve resolves this thread once %s is back in review. %s The job's whole output is in `%s`.",
+		"The move of %s back to review resolves this thread. %s The job's whole output is in `%s`.",
 		story, story, story, sendback.RebaseAgain(story), log)
 	return b.String()
 }
@@ -984,7 +984,7 @@ func (r *resolveJob) stepText(job *closeout.Job, branch, base, log, back string,
 	fmt.Fprintf(&b, "flai moved %s back to %s. "+
 		"This thread is for %s's agent, which fixes it; the operator does not. "+
 		"In its worktree, run `flai stream sync %s`, fix what stopped it, close out again, with the MCP tool `verify` or `flai verify %s --job`, and move %s to review again. "+
-		"flai serve resolves this thread once %s is back in review. %s",
+		"The move of %s back to review resolves this thread. %s",
 		story, back, story, story, story, story, story, sendback.RebaseAgain(story))
 	return b.String()
 }

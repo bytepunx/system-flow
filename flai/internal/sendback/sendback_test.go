@@ -2,6 +2,7 @@ package sendback
 
 import (
 	"bytes"
+	"fmt"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -16,6 +17,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -689,5 +691,303 @@ func TestEscalateAsksTheOperatorOnARepeatedSendBacksThread(t *testing.T) {
 				t.Errorf("the thread awaits %q, want the operator", sum.Awaiting)
 			}
 		})
+	}
+}
+
+// atReviewFlow is the baseline with the validating lane after review, as
+// this repository's board has it, whose move to review asks for a reason,
+// so that a move with none is one its rules refuse.
+const atReviewFlow = `---
+title: Board
+updated: 2026-12-29
+status: active
+states:
+  - {name: backlog, kind: queue, initial: true, order: true}
+  - {name: ready, kind: queue, order: true, limit: true}
+  - {name: in-progress, kind: active, limit: true}
+  - {name: review, kind: waiting, limit: true}
+  - {name: validate, kind: waiting, limit: true}
+  - {name: done, kind: accepted}
+  - {name: cancelled, kind: cancelled}
+transitions:
+  - {from: backlog, to: ready, effects: [commit]}
+  - {from: ready, to: in-progress, effects: [pull]}
+  - {from: in-progress, to: review, rules: [reason-given]}
+  - {from: review, to: validate, types: [epic, story]}
+  - {from: validate, to: done, types: [epic, story], by: [acceptance], effects: [accept]}
+  - {from: review, to: done, types: [task]}
+  - {from: in-progress, to: done, types: [task]}
+  - {from: review, to: in-progress, effects: [send-back], rules: [reason-given]}
+  - {from: validate, to: in-progress, effects: [send-back], rules: [reason-given]}
+  - {from: validate, to: review, types: [epic, story], rules: [reason-given]}
+  - {from: in-progress, to: ready}
+  - {from: ready, to: backlog}
+  - {from: [backlog, ready, in-progress], to: cancelled, effects: [cancel], rules: [reason-given]}
+  - {from: [review, validate], to: cancelled, by: [cascade], effects: [cancel], rules: [reason-given]}
+  - {from: cancelled, to: backlog, effects: [reopen]}
+---
+`
+
+// sentBackLab is S-1029 up to its agent's fix: a story in the validating
+// lane whose state job's rebase stopped, sent back to in-progress by flai,
+// with the send back's thread flai opened on it.
+type sentBackLab struct {
+	t     *testing.T
+	repo  *workitem.Repo
+	story *workitem.Item
+	th    *threads.Thread
+	at    time.Time
+}
+
+func newSentBackLab(t *testing.T) *sentBackLab {
+	t.Helper()
+	repo, st := newProject(t)
+	w, problem := workflow.Parse("design/workflows/board.md", atReviewFlow)
+	if problem != nil {
+		t.Fatalf("the board: %v", problem)
+	}
+	repo.Workflow = &w
+	lab := &sentBackLab{t: t, repo: repo, story: st, at: time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC)}
+	for n, to := range []string{workitem.Ready, workitem.InProgress, workitem.Review, "validate"} {
+		lab.move(to, "agent-"+st.ID, "the agent moves it", n)
+	}
+	lab.move(workitem.InProgress, storygit.SentBackAuthor, "the validating lane's state job: the rebase stopped on conflicts in flai/cmd/a.go", 4)
+	th, err := Thread(repo, st.ID, StateJobTitle(st.ID, "validate", "the rebase stopped on conflicts in flai/cmd/a.go"), "The rebase of the branch stopped; fix it and move the story to review again.", lab.at.Add(4*time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lab.th = th
+	return lab
+}
+
+// move moves the story to to by by with reason at the lab's n-th minute,
+// with no checks, as flai serve moves it.
+func (lab *sentBackLab) move(to, by, reason string, n int) {
+	lab.t.Helper()
+	st, err := lab.repo.Get(lab.story.ID)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	if _, err := lab.repo.Transition(st, to, by, reason, lab.at.Add(time.Duration(n)*time.Minute)); err != nil {
+		lab.t.Fatal(err)
+	}
+	if lab.story, err = lab.repo.Get(st.ID); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// moveChecked is the story's agent's move of it to to with reason, at the
+// lab's tenth minute, after the send back, as flai move and item_move make
+// it: with the resolve at the move to review that AtReview selects for.
+func (lab *sentBackLab) moveChecked(to, reason string) (*workitem.MoveResult, error) {
+	lab.t.Helper()
+	st, err := lab.repo.Get(lab.story.ID)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	now := lab.at.Add(10 * time.Minute)
+	by := "agent-" + st.ID
+	res, moved := lab.repo.TransitionChecked(st, to, by, reason, now, false, workitem.MoveChecks{ResolveAnswered: atReviewResolver(lab.repo, by, now)})
+	if lab.story, err = lab.repo.Get(st.ID); err != nil {
+		lab.t.Fatal(err)
+	}
+	return res, moved
+}
+
+// atReviewResolver resolves, at a story's move to review, the threads
+// AtReview selects, by by at now, as flai move's and item_move's resolver
+// does (ADR-0403 §3, ADR-0410 §2).
+func atReviewResolver(repo *workitem.Repo, by string, now time.Time) workitem.AnswerResolver {
+	return func(story *workitem.Item) (workitem.Resolution, error) {
+		list, err := AtReview(repo, story)
+		if err != nil || len(list) == 0 {
+			return workitem.Resolution{}, err
+		}
+		ids, undo, err := threads.ResolveAnswered(repo, list, by, fmt.Sprintf("resolved at %s's move to review", story.ID), now)
+		if err != nil && undo == nil {
+			return workitem.Resolution{}, err
+		}
+		return workitem.Resolution{Threads: ids, Undo: undo}, nil
+	}
+}
+
+// thread is the lab's send back's thread as its file holds it now.
+func (lab *sentBackLab) thread() *threads.Thread {
+	lab.t.Helper()
+	th, err := threads.Get(lab.repo, lab.th.ID)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	return th
+}
+
+// openOnStory are the IDs of the threads not resolved on the lab's story.
+func (lab *sentBackLab) openOnStory() []string {
+	lab.t.Helper()
+	all, err := threads.List(lab.repo)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	var out []string
+	for _, th := range all {
+		if th.Open() && workitem.CanonicalID(threads.StoryOf(lab.repo, th)) == workitem.CanonicalID(lab.story.ID) {
+			out = append(out, th.ID)
+		}
+	}
+	return out
+}
+
+// S-1067 criterion 3, ADR-0410 §2: S-1029 replayed. The validating lane's
+// state job stopped on a rebase, flai sent the story back with its thread,
+// the agent fixed it, on its branch, which the move does not read, and moved
+// the story to review, and the move resolves the thread, by the agent with a
+// reason naming the move, so that no thread holds the story's approval into
+// the lane (the merge queue's openThreads).
+func TestTheMoveBackToReviewResolvesTheStateJobsSendBack(t *testing.T) {
+	t.Parallel()
+	lab := newSentBackLab(t)
+	id := lab.story.ID
+	if got := lab.openOnStory(); !slices.Equal(got, []string{lab.th.ID}) {
+		t.Fatalf("open on the story before the fix: %v, want the send back's thread", got)
+	}
+	res, err := lab.moveChecked(workitem.Review, "the rebase is settled and closed out")
+	if err != nil {
+		t.Fatalf("the move to review: %v", err)
+	}
+	if !slices.Equal(res.ResolvedThreads, []string{lab.th.ID}) {
+		t.Errorf("resolved at the move: %v, want %s", res.ResolvedThreads, lab.th.ID)
+	}
+	th := lab.thread()
+	es := th.Entries()
+	last := es[len(es)-1]
+	want := fmt.Sprintf("Resolved: sent back by %s at %s, and %s's agent moved %s back to review with the fix; resolved at %s's move to review",
+		storygit.SentBackAuthor, lab.at.Add(4*time.Minute).Format(workitem.TimeFormat), id, id, id)
+	if th.Open() || last.Author != "agent-"+id || last.Text != want {
+		t.Errorf("the send back's thread after the move: %s, last entry by %s: %q, want %q", th.Status, last.Author, last.Text, want)
+	}
+	if got := lab.openOnStory(); len(got) != 0 {
+		t.Errorf("open on the story in review: %v, want none", got)
+	}
+	if list, err := AtReview(lab.repo, lab.story); err != nil || len(list) != 0 {
+		t.Errorf("AtReview once in review: %d, %v, want none", len(list), err)
+	}
+}
+
+// ADR-0410 §2: a move its rules refuse, to review with no reason or to
+// validate, which no transition from in-progress allows, resolves nothing.
+func TestARefusedMoveResolvesNoSendBack(t *testing.T) {
+	t.Parallel()
+	lab := newSentBackLab(t)
+	for _, to := range []string{workitem.Review, "validate"} {
+		if _, err := lab.moveChecked(to, ""); err == nil {
+			t.Fatalf("the move to %s with no reason went through", to)
+		}
+		if th := lab.thread(); !th.Open() || len(th.Entries()) != 1 {
+			t.Errorf("after the refused move to %s the thread is %s with %d entries, want open as it was", to, th.Status, len(th.Entries()))
+		}
+	}
+}
+
+// ADR-0410 §2: only the move to review resolves the send back's thread; a
+// move between other states resolves nothing.
+func TestAMoveOtherThanToReviewResolvesNoSendBack(t *testing.T) {
+	t.Parallel()
+	lab := newSentBackLab(t)
+	res, err := lab.moveChecked(workitem.Ready, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.ResolvedThreads) != 0 || !lab.thread().Open() {
+		t.Errorf("the move to ready resolved %v; the thread is %s", res.ResolvedThreads, lab.thread().Status)
+	}
+}
+
+// ADR-0410 §2: a send back's thread that another agent wrote on after flai
+// is still the move's to resolve, with every entry kept.
+func TestTheMoveResolvesASendBackAnotherAgentWroteOn(t *testing.T) {
+	t.Parallel()
+	lab := newSentBackLab(t)
+	if _, err := threads.Reply(lab.repo, lab.th.ID, "merger-"+lab.story.ID, "The conflict in flai/cmd/a.go is the merger's no longer.", lab.at.Add(6*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	before := lab.thread().Entries()
+	res, err := lab.moveChecked(workitem.Review, "fixed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	th := lab.thread()
+	after := th.Entries()
+	if !slices.Equal(res.ResolvedThreads, []string{lab.th.ID}) || th.Open() || len(after) != len(before)+1 {
+		t.Fatalf("resolved %v; the thread is %s with %d entries, want resolved with %d", res.ResolvedThreads, th.Status, len(after), len(before)+1)
+	}
+	for i, e := range before {
+		if a := after[i]; a.Author != e.Author || a.At != e.At || a.Text != e.Text {
+			t.Errorf("entry %d changed: %+v, was %+v", i, after[i], e)
+		}
+	}
+}
+
+// ADR-0410 §4: a send back's thread that repeats an earlier send back awaits
+// the operator, so the move back to review leaves it open.
+func TestTheMoveLeavesARepeatedSendBackOpen(t *testing.T) {
+	t.Parallel()
+	lab := newSentBackLab(t)
+	if _, err := threads.Reply(lab.repo, lab.th.ID, storygit.SentBackAuthor, RepeatLine+"\n\nOperator: settle it.", lab.at.Add(4*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if list, err := AtReview(lab.repo, lab.story); err != nil || len(list) != 0 {
+		t.Errorf("AtReview of a repeated send back: %d, %v, want none", len(list), err)
+	}
+	res, err := lab.moveChecked(workitem.Review, "fixed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.ResolvedThreads) != 0 || !lab.thread().Open() {
+		t.Errorf("the move resolved %v; the repeated send back's thread is %s, want open", res.ResolvedThreads, lab.thread().Status)
+	}
+}
+
+// ADR-0410 §1, §2: AtReview selects, in thread ID order, the answered
+// threads the story's agent opened (ADR-0403) and flai's send backs' threads
+// on the story; not a thread that only carries the send back's title, one
+// still awaiting an answer, or a send back on another story.
+func TestAtReviewSelectsTheAnsweredAndTheSendBacks(t *testing.T) {
+	t.Parallel()
+	lab := newSentBackLab(t)
+	id, agent := lab.story.ID, "agent-"+lab.story.ID
+	other, err := lab.repo.Create(workitem.NewOptions{Type: workitem.Story, Title: "Another", Parent: lab.story.Parent, Owner: "alex", Now: lab.at})
+	if err != nil {
+		t.Fatal(err)
+	}
+	open := func(title, on, by string, n int) string {
+		t.Helper()
+		th, err := threads.New(lab.repo, threads.NewOptions{Title: title, On: on, Author: by, Text: title + "?", Now: lab.at.Add(time.Duration(n) * time.Minute)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return th.ID
+	}
+	answered := open("Which way", id, agent, 5)
+	if _, err := threads.Reply(lab.repo, answered, "alex", "This way.", lab.at.Add(6*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	open("Still asking", id, agent, 7)
+	open(storygit.SentBackPrefix+"not flai's", id, agent, 8)
+	if _, err := Thread(lab.repo, other.ID, storygit.SentBackPrefix+"another story", "Fix it.", lab.at.Add(9*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	list, err := AtReview(lab.repo, lab.story)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, a := range list {
+		got = append(got, fmt.Sprintf("%s %v", a.Thread.ID, a.SentBack))
+	}
+	if want := []string{lab.th.ID + " true", answered + " false"}; !slices.Equal(got, want) {
+		t.Errorf("AtReview: %v, want %v", got, want)
+	}
+	if !ResolvesAtReview(lab.th) {
+		t.Error("ResolvesAtReview of the state job's send back: false")
 	}
 }

@@ -307,10 +307,10 @@ func changedOutside(r execx.Runner, repo *workitem.Repo, from, to string) ([]str
 // entry RepeatText words for the operator, by storygit.SentBackAuthor at now,
 // when Repeat finds c repeats an earlier send back, and answers that earlier
 // send back; nil when c is no repeat. Its last entry, by flai, leaves the
-// thread awaiting the operator (ADR-0181), and flai serve, which finds the
-// entry with IsRepeat, leaves it open once the story is back in review, so
-// that it holds the orchestrator's next acceptance until the operator
-// resolves it.
+// thread awaiting the operator (ADR-0181), and the story's move back to
+// review and flai serve, which find the entry with IsRepeat, leave it open,
+// so that it holds the story in progress until the operator resolves it
+// (ADR-0410 §4).
 func Escalate(r execx.Runner, repo *workitem.Repo, id string, c storygit.Conflict, now time.Time) (*storygit.Conflict, error) {
 	prev, err := Repeat(r, repo, c)
 	if err != nil || prev == nil {
@@ -339,7 +339,7 @@ func RepeatText(repo *workitem.Repo, c, prev storygit.Conflict) string {
 		fmt.Fprintf(&b, "- `%s`\n", p)
 	}
 	fmt.Fprintf(&b, "\nOperator: find what writes these paths on the main branch and on `%s` both, settle them or tell %s's agent here what to do, and resolve this thread. "+
-		"flai serve leaves it open once %s is back in review, and while it is open the orchestrator does not accept %s.",
+		"The move of %s back to review does not resolve it, and %s stays in progress until the operator resolves it.",
 		storygit.Branch(story), story, story, story)
 	return b.String()
 }
@@ -355,6 +355,58 @@ func IsRepeat(th *threads.Thread) bool {
 		}
 	}
 	return false
+}
+
+// ResolvesAtReview reports whether th is a send back's thread of flai's that
+// its story's move back to review resolves (ADR-0410 §2): open, opened by
+// storygit.SentBackAuthor, and titled with storygit.SentBackPrefix, the
+// acceptance's, the rebase and resolve job's, a state job's, and a send back
+// by hand's; but not one that repeats an earlier send back (IsRepeat), which
+// awaits the operator and holds the story in progress until they resolve it
+// (§4).
+func ResolvesAtReview(th *threads.Thread) bool {
+	return th.Open() && th.Opener() == storygit.SentBackAuthor && strings.HasPrefix(th.Title, storygit.SentBackPrefix) && !IsRepeat(th)
+}
+
+// AtReview lists, in thread ID order, the threads that story's move to
+// review resolves, after the move's rules pass and all or none with it, by
+// threads.ResolveAnswered: those its agent opened that are answered
+// (threads.Answered, ADR-0403 §1), and the send backs' threads of flai's on
+// it, on one of its tasks, or on its narrative that ResolvesAtReview
+// reports, each as an Answer that is SentBack with flai's newest entry
+// (ADR-0410 §2). The rule on that move passes over exactly these (§1).
+func AtReview(repo *workitem.Repo, story *workitem.Item) ([]threads.Answer, error) {
+	answered, err := threads.Answered(repo, story.ID, threads.StoryAgents(repo, story))
+	if err != nil {
+		return nil, err
+	}
+	all, err := threads.List(repo)
+	if err != nil {
+		return nil, err
+	}
+	byID := map[string]threads.Answer{}
+	for _, a := range answered {
+		byID[a.Thread.ID] = a
+	}
+	id := workitem.CanonicalID(story.ID)
+	var out []threads.Answer
+	for _, th := range all { // in thread ID order
+		if a, ok := byID[th.ID]; ok {
+			out = append(out, a)
+			continue
+		}
+		if !ResolvesAtReview(th) || workitem.CanonicalID(threads.StoryOf(repo, th)) != id {
+			continue
+		}
+		a := threads.Answer{Thread: th, SentBack: true}
+		for _, e := range th.Entries() {
+			if e.Author == storygit.SentBackAuthor {
+				a.Entry = e
+			}
+		}
+		out = append(out, a)
+	}
+	return out, nil
 }
 
 // sentBackBy names who made the send back a conflict log line's where names.
@@ -505,8 +557,8 @@ func ByHandText(by, story, from, to, reason string) string {
 	} else {
 		sent += ": " + reason
 	}
-	return fmt.Sprintf("%s\n\n%s's agent: %s in the story's worktree, and move %s to %s again; flai serve resolves this thread once it is back in %s.",
-		sent, story, do, story, from, from)
+	return fmt.Sprintf("%s\n\n%s's agent: %s in the story's worktree, and move %s to %s again; that move resolves this thread.",
+		sent, story, do, story, from)
 }
 
 // The words of the reason of a send back on the operator's reply, which

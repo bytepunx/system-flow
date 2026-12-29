@@ -680,10 +680,11 @@ func TestAnAgentTheMergeQueueSentBackIsToldTheQueueBatchesItAgain(t *testing.T) 
 	}
 }
 
-// ADR-0312 §4: an agent whose story a state's job sent back is told the
-// state it was sent back from and that the thread is resolved once the
-// story is back there, not that it is accepted again, in its last session
-// and in a new one.
+// ADR-0312 §4, ADR-0410 §2: an agent whose story a state's job sent back is
+// told the state it was sent back from, that the move back to review
+// resolves the thread, and that the job runs again once the story is back
+// in the state, not that it is accepted again, in its last session and in a
+// new one.
 func TestAnAgentAStateJobSentBackIsToldTheState(t *testing.T) {
 	r := req(&manifest.Agent{Harness: ClaudeCode})
 	r.Session = "5f0c7d0e-1b2a-4c3d-8e9f-0a1b2c3d4e5f"
@@ -695,7 +696,7 @@ func TestAnAgentAStateJobSentBackIsToldTheState(t *testing.T) {
 			t.Fatal(err)
 		}
 		p := st.Argv[2]
-		for _, want := range []string{"back from integration to in-progress", "flai serve resolves TH-0013 once S-0104 is back in integration, where the state's job runs again."} {
+		for _, want := range []string{"back from integration to in-progress", "the move of S-0104 back to review resolves TH-0013, and the state's job runs again once S-0104 is in integration again."} {
 			if !strings.Contains(p, want) {
 				t.Errorf("resumed %v: the prompt lacks %q:\n%s", resumed, want, p)
 			}
@@ -709,15 +710,15 @@ func TestAnAgentAStateJobSentBackIsToldTheState(t *testing.T) {
 }
 
 // ADR-0189, ADR-0248: an agent whose story an acceptance sent back over a
-// rebase it could not settle is told that flai serve resolves the thread
-// once the story is back in review and the story is accepted again, not
+// rebase it could not settle is told that the move back to review resolves
+// the thread (ADR-0410 §2) and the story is accepted again, not
 // that flai serve pushes the fix or the queue batches it, in its last
 // session and in a new one.
 func TestAnAgentAnAcceptanceSentBackIsToldItIsAcceptedAgain(t *testing.T) {
 	r := req(&manifest.Agent{Harness: ClaudeCode})
 	r.Session = "5f0c7d0e-1b2a-4c3d-8e9f-0a1b2c3d4e5f"
 	r.SentBack = &SentBack{Thread: "TH-0012", What: "the acceptance of S-0104 found that story/S-0104 stopped rebasing onto main on conflicts in cli/x.go", Resumed: true, Acceptance: true}
-	tail := "move S-0104 to review again; flai serve resolves TH-0012 once S-0104 is back in review, and it is accepted again."
+	tail := "move S-0104 to review again; the move of S-0104 back to review resolves TH-0012, and it is accepted again."
 	for _, resumed := range []bool{true, false} {
 		r.SentBack.Resumed = resumed
 		st, err := (claudeCode{}).Start(r, Host{})

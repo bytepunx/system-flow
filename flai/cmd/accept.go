@@ -1000,7 +1000,7 @@ func (a *app) escalateRepeat(repo *workitem.Repo, id string, met *storygit.Confl
 		return ""
 	}
 	a.logger().Info("repeated send back told to the operator", "component", "accept", "item", met.Story, "thread", id, "paths", met.Paths, "earlier", prev.At, "earlier_main", prev.Main, "main", met.Main)
-	return fmt.Sprintf("; it repeats the send back at %s over the same paths with only flai's commits on the main branch since, so %s awaits the operator, and flai serve leaves it open once %s is back in review",
+	return fmt.Sprintf("; it repeats the send back at %s over the same paths with only flai's commits on the main branch since, so %s awaits the operator, and holds %s in progress until the operator resolves it",
 		prev.At.UTC().Format(workitem.TimeFormat), id, met.Story)
 }
 
@@ -1052,14 +1052,14 @@ func sentBackText(story, branch, who string, stop *syncStopped) string {
 		fmt.Fprintf(&b, "flai moved %s back to in-progress. "+
 			"This thread is for %s's agent, which settles the conflicts; the operator does not. "+
 			"In its worktree, resolve each path that still conflicts, `git add` it, and run `flai stream sync %s`, which continues the rebase, or run `git rebase --abort` and then `flai stream sync %s`; "+
-			"then close out and move %s to review again. flai serve resolves this thread once %s is back in review. %s",
+			"then close out and move %s to review again. The move of %s back to review resolves this thread. %s",
 			story, story, story, story, story, story, sendback.RebaseAgain(story))
 		return b.String()
 	}
 	fmt.Fprintf(&b, "flai aborted the rebase, so `%s` and `%s` are as they were, and moved %s back to in-progress. "+
 		"This thread is for %s's agent, which settles the conflicts; the operator does not. "+
 		"In its worktree, run `flai stream sync %s`, resolve each path it stops on, `git add` it, and run `flai stream sync %s` again, which continues the rebase; "+
-		"then close out and move %s to review again. flai serve resolves this thread once %s is back in review. %s",
+		"then close out and move %s to review again. The move of %s back to review resolves this thread. %s",
 		branch, stop.Base, story, story, story, story, story, story, sendback.RebaseAgain(story))
 	return b.String()
 }

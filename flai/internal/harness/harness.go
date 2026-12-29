@@ -358,8 +358,9 @@ func (b *SentBack) from() string {
 	return "review"
 }
 
-// then is what follows the agent's fix of a story sent back on thread: the
-// push of its pull request, from the merge queue its batching again, from an
+// then is what follows the agent's fix of a story sent back on thread: for a
+// state job's or an acceptance's send back, the move back to review resolves
+// the thread (ADR-0410 §2); the push of its pull request, from the merge queue its batching again, from an
 // acceptance its acceptance again, by hand its thread's resolution, or from
 // its kluster namespace the deploy the agent may ask for before review
 // (ADR-0292 §1, §3), and the review's deploy again in place of one that has
@@ -372,10 +373,10 @@ func (b *SentBack) then(story string) string {
 		return fmt.Sprintf("before that move, you may ask flai serve to deploy %[1]s at its committed head with the flai MCP tool kluster_deploy (flai kluster deploy %[1]s --job on the host), which runs its checks once the deploy passes while the checks host action is on, and hold wait_for_events for %[1]s's kluster event, again each time it returns; a deploy and its checks that pass at the head resolve %[2]s. Back in review, at a new commit or the same one, flai serve deploys %[1]s again in place only when its deploy, and its checks while the checks host action is on, have not passed at its head, and resolves %[2]s once they pass. When the cause is outside the story, such as the cluster's services, say so on %[2]s rather than change the branch for it", story, b.Thread)
 	}
 	if b.State != "" {
-		return fmt.Sprintf("flai serve resolves %[2]s once %[1]s is back in %[3]s, where the state's job runs again", story, b.Thread, b.State)
+		return fmt.Sprintf("the move of %[1]s back to review resolves %[2]s, and the state's job runs again once %[1]s is in %[3]s again", story, b.Thread, b.State)
 	}
 	if b.Acceptance {
-		return fmt.Sprintf("flai serve resolves %[2]s once %[1]s is back in review, and it is accepted again", story, b.Thread)
+		return fmt.Sprintf("the move of %[1]s back to review resolves %[2]s, and it is accepted again", story, b.Thread)
 	}
 	if b.Queue {
 		return fmt.Sprintf("flai serve resolves %[2]s once %[1]s is back in review at a new commit, and the merge queue batches it again once it is enqueued", story, b.Thread)

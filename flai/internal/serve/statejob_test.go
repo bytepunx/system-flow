@@ -280,7 +280,7 @@ func TestAStateJobWhoseRebaseConflictsSendsTheStoryBack(t *testing.T) {
 		t.Fatalf("the send back's thread: %+v", ths)
 	}
 	text := ths[0].Entries()[0].Text
-	for _, s := range []string{integration, "`flai/cmd/a.go`", "`docs/b.md`", "flai stream sync " + lab.story, closeout.StateLogSuffix, "once " + lab.story + " is back in " + integration} {
+	for _, s := range []string{integration, "`flai/cmd/a.go`", "`docs/b.md`", "flai stream sync " + lab.story, closeout.StateLogSuffix, "The move of " + lab.story + " back to review resolves this thread", "once " + lab.story + " is in " + integration + " again"} {
 		if !strings.Contains(text, s) {
 			t.Errorf("the thread's text lacks %q:\n%s", s, text)
 		}
@@ -1124,7 +1124,7 @@ func TestAStateJobHandsItsConflictsToTheMergerWhileItCanRun(t *testing.T) {
 	}
 	text := ths[0].Entries()[0].Text
 	for _, s := range []string{"The merger has them: " + lab.story + "'s rebase merge", "flai upgrade status --story " + lab.story, "`flai stream sync " + lab.story + "` refuses",
-		"once " + lab.story + " is back in " + integration, closeout.StateLogSuffix} {
+		"the move back to review resolves this thread", "once " + lab.story + " is in " + integration + " again", closeout.StateLogSuffix} {
 		if !strings.Contains(text, s) {
 			t.Errorf("the thread's text lacks %q:\n%s", s, text)
 		}

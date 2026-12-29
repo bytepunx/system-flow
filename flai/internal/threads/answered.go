@@ -18,21 +18,33 @@ import (
 // someone else's answer, or the operator's confirmation of a recommendation,
 // and the agent has written nothing since (S-1062). Its agent resolves it once
 // the answer is carried out; the story's move to review resolves those it did
-// not, all or none.
+// not, all or none. The move resolves with them each send back's thread of
+// flai's on the story that does not await the operator (ADR-0410 §2), which
+// sendback.AtReview lists beside them as an Answer that is SentBack.
 
-// Answer is a thread Answered lists, with the entry that answers it.
+// Answer is a thread Answered lists, with the entry that answers it, or a
+// send back's thread that the story's move back to review resolves.
 type Answer struct {
 	Thread *Thread
 	// Entry is the answer: a plain entry by someone other than the opener, or
-	// a confirmation of a recommendation.
+	// a confirmation of a recommendation; for a SentBack one, flai's newest
+	// entry on it, the send back's.
 	Entry Entry
 	// Recommendation is the recommendation Entry confirms, nil when Entry is a
 	// plain answer.
 	Recommendation *Entry
+	// SentBack marks a send back's thread of flai's, which asked the story's
+	// agent for a fix and is settled by the agent's move of the story back to
+	// review with it (ADR-0410 §2), rather than answered.
+	SentBack bool
 }
 
-// Describe says in one line which entry answered the thread.
+// Describe says in one line which entry answered the thread, or, for a
+// SentBack one, when flai sent the story back on it.
 func (a Answer) Describe() string {
+	if a.SentBack {
+		return fmt.Sprintf("sent back by %s at %s", a.Entry.Author, a.Entry.At)
+	}
 	if a.Recommendation == nil {
 		return fmt.Sprintf("answered by %s at %s", a.Entry.Author, a.Entry.At)
 	}
@@ -140,10 +152,21 @@ type keptFile struct {
 	data     []byte
 }
 
+// settled is the reason a's thread is resolved with, before the cause: its
+// answer carried out, or, for a SentBack one, its story moved back to review
+// with the fix (ADR-0410 §2).
+func (a Answer) settled(r *workitem.Repo) string {
+	if !a.SentBack {
+		return a.Describe() + " and carried out"
+	}
+	story := workitem.CanonicalID(StoryOf(r, a.Thread))
+	return fmt.Sprintf("%s, and %s's agent moved %s back to review with the fix", a.Describe(), story, story)
+}
+
 // ResolveAnswered resolves every thread of list, each with the reason its
-// answer's Describe and cause give, or none: when one fails, it writes back
-// those it resolved and names the thread. It mirrors the narratives of their
-// stories once after, and returns the resolved threads' IDs and an undo that
+// answer's Describe, what settled it, and cause give, or none: when one
+// fails, it writes back those it resolved and names the thread. It mirrors
+// the narratives of their stories once after, and returns the resolved threads' IDs and an undo that
 // restores every one of them. A failed mirror leaves the threads resolved.
 func ResolveAnswered(r *workitem.Repo, list []Answer, author, cause string, now time.Time) ([]string, func() error, error) {
 	cause = strings.Join(strings.Fields(cause), " ")
@@ -154,7 +177,7 @@ func ResolveAnswered(r *workitem.Repo, list []Answer, author, cause string, now 
 		th := a.Thread
 		data, err := os.ReadFile(th.Path)
 		if err == nil {
-			reason := a.Describe() + " and carried out"
+			reason := a.settled(r)
 			if cause != "" {
 				reason += "; " + cause
 			}

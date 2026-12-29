@@ -60,7 +60,7 @@ func TestAStoryAStateJobSentBackGetsItsAgentToldTheState(t *testing.T) {
 	got, _ := os.ReadFile(out)
 	for _, want := range []string{
 		"on thread " + th.ID + ": flai serve's job on entering review found that suite smoke failed, and sent the story back",
-		"once " + id + " is back in review the job runs again",
+		"the move of " + id + " back to review resolves it, and the job runs again once " + id + " is in review again",
 		"--resume " + first.Session,
 	} {
 		if !strings.Contains(string(got), want) {
@@ -74,11 +74,11 @@ func TestAStoryAStateJobSentBackGetsItsAgentToldTheState(t *testing.T) {
 	waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
 }
 
-// ADR-0312 §4: a state job's send back's thread is resolved once the story
-// is back in the state the job ran for, entered after the thread, and not
-// when it is in another state of the waiting kind, as review, which resolves
-// an acceptance's.
-func TestAStateJobsSendBackIsResolvedOnceTheStoryIsBackInItsState(t *testing.T) {
+// ADR-0410 §2: a state job's send back's thread that the move back to review
+// missed is resolved once the story is back in review, a state of the
+// waiting kind entered after the thread, not only once it is back in the
+// state the job ran for, and not while it is in progress.
+func TestAStateJobsSendBackIsResolvedOnceTheStoryIsBackInReview(t *testing.T) {
 	lab := newAgentLab(t)
 	w, problem := workflow.Parse("design/workflows/board.md", statesFlow)
 	if problem != nil {
@@ -104,28 +104,25 @@ func TestAStateJobsSendBackIsResolvedOnceTheStoryIsBackInItsState(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	open := func() bool {
+	get := func() *threads.Thread {
 		t.Helper()
 		got, err := threads.Get(lab.repo, th.ID)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return got.Open()
+		return got
+	}
+	lab.l.resolveAcceptSentBack(lab.repo)
+	if !get().Open() {
+		t.Fatal("the state job's thread was resolved with the story still in progress")
 	}
 	moveAt(workitem.Review, 5)
 	lab.l.resolveAcceptSentBack(lab.repo)
-	if !open() {
-		t.Fatal("the state job's thread was resolved with the story in review, not back in integration")
-	}
-	moveAt(integration, 6)
-	lab.l.resolveAcceptSentBack(lab.repo)
-	got, err := threads.Get(lab.repo, th.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
+	got := get()
 	entries := got.Entries()
-	if got.Open() || entries[len(entries)-1].Author != forgeAuthor || !strings.Contains(entries[len(entries)-1].Text, id+" is back in "+integration+" since") {
-		t.Errorf("the thread once the story is back in %s: %s %+v", integration, got.Status, entries)
+	last := entries[len(entries)-1]
+	if got.Open() || last.Author != forgeAuthor || !strings.Contains(last.Text, id+" is back in "+workitem.Review+" since") || !strings.Contains(last.Text, "runs again once it is in "+integration) {
+		t.Errorf("the thread once the story is back in review: %s %+v", got.Status, entries)
 	}
 }
 

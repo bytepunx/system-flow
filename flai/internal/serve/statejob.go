@@ -938,8 +938,9 @@ func (j *stateJob) backToReview(repo *workitem.Repo, it *workitem.Item, job *clo
 // threadText is what the send back's thread tells the story's agent when
 // job's step s failed: the state, the step, the paths in conflict or the
 // last lines of what the suite printed, where the job's output is, and how
-// the agent fixes it and brings the story back to the state, where the job
-// runs again, and the operator's Rebase and resolve by its label
+// the agent fixes it and moves the story back to review, which resolves the
+// thread (ADR-0410 §2), and that the job runs again once the story is in the
+// state again, and the operator's Rebase and resolve by its label
 // (sendback.RebaseAgain, ADR-0402 § 3); a rebase whose conflicts the job
 // handed to the merger says so, as the rebase and resolve job's thread does
 // (ADR-0400 §5).
@@ -948,7 +949,7 @@ func (j *stateJob) threadText(job *closeout.Job, s closeout.StateStep, log, back
 	story, branch := j.story, storygit.Branch(j.story)
 	if s.Kind == closeout.StateStepRebase && j.merge != nil {
 		return j.mergerText(branch, j.base(), log, back, fmt.Sprintf("job %s, which runs what the workflow's state %s runs each time a story enters it,", job.ID, j.state),
-			fmt.Sprintf("move %s on until it is in %s again; flai serve resolves this thread once %s is back in %s, and runs the state's job again. %s", story, j.state, story, j.state, sendback.RebaseAgain(story)))
+			fmt.Sprintf("move %s to review again; the move back to review resolves this thread, and flai serve runs the state's job again once %s is in %s again. %s", story, story, j.state, sendback.RebaseAgain(story)))
 	}
 	fmt.Fprintf(&b, "flai serve's job %s, which runs what the workflow's state %s runs each time a story enters it, stopped at its step %s: %s.\n\n", job.ID, j.state, s.Label(), s.Reason)
 	switch {
@@ -964,9 +965,9 @@ func (j *stateJob) threadText(job *closeout.Job, s closeout.StateStep, log, back
 	fmt.Fprintf(&b, "Its whole output is in `%s`.\n\n", log)
 	fmt.Fprintf(&b, "flai moved %s back to %s. "+
 		"This thread is for %s's agent, which fixes it; the operator does not. "+
-		"In its worktree, run `flai stream sync %s`, resolve each path it stops on or fix what failed, close out again, with the MCP tool `verify` or `flai verify %s --job`, and move %s on until it is in %s again. "+
-		"flai serve resolves this thread once %s is back in %s, and runs the state's job again. %s",
-		story, back, story, story, story, story, j.state, story, j.state, sendback.RebaseAgain(story))
+		"In its worktree, run `flai stream sync %s`, resolve each path it stops on or fix what failed, close out again, with the MCP tool `verify` or `flai verify %s --job`, and move %s to review again. "+
+		"The move of %s back to review resolves this thread, and flai serve runs the state's job again once %s is in %s again. %s",
+		story, back, story, story, story, story, story, story, j.state, sendback.RebaseAgain(story))
 	return b.String()
 }
 

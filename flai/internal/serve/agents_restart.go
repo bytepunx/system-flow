@@ -466,15 +466,15 @@ func (l *launcher) startAcceptSentBack(ctx context.Context, cfg AgentConfig, rep
 			b.ByHand = by // a send back by hand (I-0397): the thread holds why
 		} else if state, what, ok := sendback.StateJobOf(th.Title); ok {
 			b.Acceptance, b.State = true, state
-			b.What = fmt.Sprintf("flai serve's job on entering %s found that %s, and sent the story back; the thread says what failed and how to fix it in its worktree, and once %s is back in %s the job runs again",
-				state, what, it.ID, state)
+			b.What = fmt.Sprintf("flai serve's job on entering %s found that %s, and sent the story back; the thread says what failed and how to fix it in its worktree; the move of %s back to review resolves it, and the job runs again once %s is in %s again",
+				state, what, it.ID, it.ID, state)
 		} else {
 			b.Acceptance = true
 			b.What = fmt.Sprintf("the acceptance of %s found that %s, which it cannot settle, and sent the story back; the thread says how to settle it in its worktree and sync it with flai stream sync %s",
 				it.ID, strings.TrimPrefix(th.Title, storygit.SentBackPrefix), it.ID)
 		}
 		if sendback.IsRepeat(th) {
-			b.What += "; it repeats an earlier send back over the same paths with only flai's commits on the main branch between, so flai asked the operator on the thread, which stays open once the story is back in review until the operator resolves it: leave the thread to the operator and do what they answer there"
+			b.What += "; it repeats an earlier send back over the same paths with only flai's commits on the main branch between, so flai asked the operator on the thread, which the move back to review does not resolve: the story stays in progress until the operator resolves it, so leave the thread to the operator and do what they answer there"
 		}
 		s := readyStory{ID: it.ID, Agent: agent, SentBack: b}
 		if run.Session != "" {
@@ -669,15 +669,16 @@ func (b replySentBack) replier(repo *workitem.Repo) string {
 }
 
 // resolveAcceptSentBack resolves, as flai serve, each open thread flai
-// accept opened on a story it sent back (ADR-0248) once the story is back in
-// review, a state of the waiting kind, moved there after the thread was
-// opened, so that the thread holds the next acceptance of it no longer; a
-// state job's thread (ADR-0312 §4) once the story is back in the state the
-// job ran for, entered after the thread was opened, where the job runs
-// again. A thread whose send back repeated an earlier one over the same
-// conflict (sendback.IsRepeat, S-0922) awaits the operator and is left open,
-// for them to resolve. One that cannot be resolved is warned of and tried
-// again at the next look.
+// accept opened on a story it sent back (ADR-0248), and each a state job
+// opened (ADR-0312 §4), once the story is back in review or a later state of
+// the waiting kind, or in the state the job ran for, moved there after the
+// thread was opened, so that the thread holds the story no longer. The
+// story's move back to review resolves them first (ADR-0410 §2); this
+// settles one that move missed, as a move flai serve made. A thread whose
+// send back repeated an earlier one over the same conflict
+// (sendback.IsRepeat, S-0922) awaits the operator and is left open, for
+// them to resolve (ADR-0410 §4). One that cannot be resolved is warned of
+// and tried again at the next look.
 func (l *launcher) resolveAcceptSentBack(repo *workitem.Repo) {
 	for _, th := range acceptSentBackThreads(repo) {
 		it, err := repo.Get(th.Anchor.Item)
@@ -685,7 +686,8 @@ func (l *launcher) resolveAcceptSentBack(repo *workitem.Repo) {
 			continue
 		}
 		state, _, ofState := sendback.StateJobOf(th.Title)
-		if ofState && it.Status != state || !ofState && !isWaiting(repo.Flow(), it.Status) {
+		inState := ofState && it.Status == state
+		if !inState && !isWaiting(repo.Flow(), it.Status) {
 			continue
 		}
 		at, err := time.Parse(time.RFC3339, th.Created)
@@ -693,9 +695,13 @@ func (l *launcher) resolveAcceptSentBack(repo *workitem.Repo) {
 		if err != nil || back.Before(at) {
 			continue
 		}
-		why := fmt.Sprintf("%s is back in review since %s, after the send back; its next acceptance takes it up again", it.ID, back.UTC().Format(time.RFC3339))
-		if ofState {
-			why = fmt.Sprintf("%s is back in %s since %s, after the send back; the state's job runs again", it.ID, state, back.UTC().Format(time.RFC3339))
+		since := back.UTC().Format(time.RFC3339)
+		why := fmt.Sprintf("%s is back in %s since %s, after the send back; its next acceptance takes it up again", it.ID, it.Status, since)
+		switch {
+		case inState:
+			why = fmt.Sprintf("%s is back in %s since %s, after the send back; the state's job runs again", it.ID, state, since)
+		case ofState:
+			why = fmt.Sprintf("%s is back in %s since %s, after the send back; the state's job runs again once it is in %s", it.ID, it.Status, since, state)
 		}
 		if _, err := threads.Resolve(repo, th.ID, forgeAuthor, why, l.now()); err != nil {
 			l.warn("send back thread not resolved", "story", it.ID, "thread", th.ID, "err", err.Error())
