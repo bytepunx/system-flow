@@ -7,11 +7,11 @@ status: backlog
 parent: S-1052
 owner: alex
 created: 2026-12-23T05:56:11Z
-updated: 2026-12-23T05:56:11Z
+updated: 2026-12-29T23:44:49Z
 transitions: []
 stream: S-1052
 tags: [dashboard]
-touches: [design/system/flaiover-dashboard.md]
+touches: [design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 after: [T-4467]
 ---
 # T-4471 The dashboard design says how a board card holds a second link

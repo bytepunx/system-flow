@@ -19,15 +19,15 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 12
+      seconds: 23
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 0
-          output: 1
-          cache_read: 25415
-          cache_write: 1027
-          cost: 0.0334
+          input: 3
+          output: 19
+          cache_read: 136449
+          cache_write: 24052
+          cost: 0.2026
 ---
 # T-4468 The dashboard design and the markdown tech page name the ID rule
 

@@ -7,11 +7,11 @@ status: backlog
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:55Z
-updated: 2026-12-29T23:43:13Z
+updated: 2026-12-29T23:45:13Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
-touches: [flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, design/components/flaiover/src/lib/components/BoardCard.examples.json, flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, flaiover/src/lib/components/PublishBanner.svelte, flaiover/src/lib/components/PublishBanner.svelte.test.ts, flaiover/src/lib/components/CancelConfirm.svelte, flaiover/src/lib/components/CancelConfirm.svelte.test.ts, flaiover/src/lib/components/LaneMoveDialog.svelte, flaiover/src/lib/components/LaneMoveDialog.svelte.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, flaiover/src/routes/board/cardmenu.svelte.test.ts, design/system/flaiover-dashboard.md]
+touches: [flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, design/components/flaiover/src/lib/components/BoardCard.examples.json, flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, flaiover/src/lib/components/PublishBanner.svelte, flaiover/src/lib/components/PublishBanner.svelte.test.ts, flaiover/src/lib/components/CancelConfirm.svelte, flaiover/src/lib/components/CancelConfirm.svelte.test.ts, flaiover/src/lib/components/LaneMoveDialog.svelte, flaiover/src/lib/components/LaneMoveDialog.svelte.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, flaiover/src/routes/board/cardmenu.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 after: [S-1048, S-1049]
 agent:
   harness: claude-code
@@ -47,9 +47,9 @@ draft: true
 forecast:
   duration: 1h25m
   delivery: 2026-12-30T12:38:00Z
-  basis: "Its own forecast of 1h25m; 18th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1080, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050 and S-1051."
-  by: flai
-  at: 2026-12-29T23:43:13Z
+  basis: "Raised from flai's 52m (124 s per unit over size 25): the card's new layout keeps its tooltips, drag, menu, focus order, and the board's selectors; ten flaiover-only stories of four to seven criteria took 46m to 80m of agent time, and this one has eight."
+  by: planner-S-1052
+  at: 2026-12-29T23:45:13Z
 ---
 # S-1052 The board card, the merge queue, the publish banner, and the cancel and lane dialogs link every item ID they name
 
@@ -82,26 +82,38 @@ The epic's proposed story 3. The board page's action notices are `DismissibleNot
 
 ### Planning
 
-Revisited by planner-S-1052 on 2026-12-23, over planner-E-0044's plan.
-
 Touches, where each came from:
 
 | Touch | Source |
 |-------|--------|
 | `BoardCard.svelte`, its test, and its examples file | Declared. Criteria 1, 2, and 7. Layout: the card's one `<a>` wraps the ID, the hold line, and the parent; the asked and share lines already sit outside it, in the talks block. |
-| `lib/activity.ts` and its test | Declared. Criterion 2: `holdLine`, `askedLine`, and `shareLine` live there. |
+| `lib/activity.ts` and its test | Declared. Criterion 2: `holdLine`, `askedLine`, and `shareLine` live there, and only `BoardCard.svelte` calls them. |
 | `MergeQueue.svelte`, `PublishBanner.svelte`, `CancelConfirm.svelte`, and their tests | Declared. Criteria 3, 4, 5, and 7: table B's rows. |
-| `LaneMoveDialog.svelte` and `LaneMoveDialog.svelte.test.ts` (new test) | Declared. Criteria 5 and 7. No test file exists for it today. |
-| `routes/board/+page.svelte` and `board.svelte.test.ts` | Declared. Criterion 6: the `pull order:` line. Layout: the page also finds a card by `a[data-id=…]` to focus it, step through it by key, and start a drag, and the board test drags `a[data-id=…]`. |
-| `routes/board/cardmenu.svelte.test.ts` | Added, layout. It finds a card's link by `a[data-id=…]`, which the card's new layout may move. |
-| `design/system/flaiover-dashboard.md` | Declared. Criterion 8: its own paragraph under S-1048's section. |
+| `LaneMoveDialog.svelte` and `LaneMoveDialog.svelte.test.ts` (new test) | Declared. Criteria 5 and 7. The dialog is tested only through the board page today. |
+| `routes/board/+page.svelte` and `board.svelte.test.ts` | Declared. Criterion 6: the `pull order:` line. Layout: the page also finds a card by `a[data-id=…]` to focus it and to step through it by key, and the board test drags `a[data-id=…]` and looks for a card's approval line inside it. |
+| `routes/board/cardmenu.svelte.test.ts` | Declared, layout. It finds a card's link by `a[data-id=…]`. |
+| `design/system/flaiover-dashboard.md` | Declared. Criterion 8: its own paragraph under S-1048's section. Its paragraph on a held story also says "The card is one link, so the IDs on it are not", which this story makes false. |
+| `docs/users/flaiover.md` | Added on 2026-12-29, co-change (62%) and design. Its Board section says "The whole card is one link to the item, so the parent ID is not a link of its own", which this story makes false. |
 
-Not taken from co-change: `docs/users/flaiover.md` (63%), since S-1048 writes the user guide paragraph; `design/system/flai-cli.md` (31%), `docs/users/flai.md` (30%), and `docs/operators/index.md` (21%), since no flai behaviour changes; `lib/server/board.ts` (5%), since the board's data does not change. No folder touch.
+Not taken from co-change: `design/system/flai-cli.md` (31%), `docs/users/flai.md` (29%), `docs/operators/index.md` (22%), and the other flai, workflow, and template files `flai touches suggest` lists, since no flai behaviour or setting changes; `routes/items/[id]/+page.svelte` (8%), which uses `CancelConfirm.svelte` and needs no change; `lib/server/board.ts` (4%), since the board's data does not change; the examples files of `MergeQueue`, `PublishBanner`, `CancelConfirm`, and `LaneMoveDialog`, since no props change. No folder touch.
+
+Revisited by planner-S-1052 on 2026-12-29, against main at `ba366f8ac`. All the touches exist but the new test file. What the code says about the plan:
+
+- Seven details lines and each agent dot have a tooltip (`title`) and sit inside the card's `<a>`. A link stretched over the face covers them, so their tooltips would stop showing unless they sit above it.
+- With a stretched link, a drag that starts on the `<a>` draws the link's own text as its image, not the card.
+- jsdom lays nothing out, so no component test sees either. Only a browser test can.
+- The pull order answer is a `DismissibleNotice`, which links its IDs once S-1049 lands, so only the `pull order:` line needs a change here.
+- A refused hold of the merge queue (`holdError`) is flai's text, drawn plain, and no task names it.
+- `IdLink` takes no target. The layout's `tagLinks` gives every link under it the project, so a link that opens a new tab can be a plain `<a>` with `idHref`.
+- `left_behind` in the cancel dialog may list the item it acts on, which stays text.
+- S-1067, in progress, adds the line `Awaiting you on TH-nnnn` to the card's talks block and a tooltip to `BLOCKED`. No other open story's branch changes this story's files.
+
+The changes these ask for in T-4467, T-4469, T-4470, and T-4471 are proposed on this run's plan thread and not written yet.
 
 Tasks and layers:
 
 - Layer 1: T-4467.
-- Layer 2: T-4469 and T-4471, both after T-4467. T-4469 shares no path with T-4467, but both change flaiover, whose vitest and svelte-check tiers run over the whole project (D-0732). T-4471 changes only the design, and describes the layout T-4467 builds.
+- Layer 2: T-4469 and T-4471, both after T-4467. T-4469 shares no path with T-4467, but both change flaiover, whose vitest and svelte-check tiers run over the whole project (D-0732). T-4471 changes only documents, and describes the layout T-4467 builds.
 - Layer 3: T-4470, after T-4467, which changes the same board page and test, and after T-4469, for the same reason as above.
 
 `after`: S-1048 and S-1049. This story reads S-1048's `IdLink.svelte` and `lib/idlinks.ts`, and S-1049's `LogText.svelte`, which links IDs, for flai's text in the merge queue, the publish banner, and the cancel dialog.
@@ -110,5 +122,6 @@ Revisited by planner-E-0044 on 2026-12-29. S-1046 and the queue's stories added 
 
 Figures:
 
-- Forecast 1h25m, raised from `flai forecast`'s 52m (124 s per unit over size 25), 10m of it for flai's text in the merge queue and the banner. The card's change from one anchor to a stretched link is a layout change with drag, menu, focus order, and the board page's selectors to keep, which a count of criteria and touches does not weigh. Delivery is flai's, which moves it with the pull order.
+- Forecast 1h25m, raised from `flai forecast`'s 52m (124 s per unit over size 25). The card's change from one anchor to a layout with several keeps its tooltips, drag, menu, focus order, and the board page's selectors, which a count of criteria and touches does not weigh. Ten done flaiover-only stories of four to seven criteria took 46m to 80m of agent time: S-1022 46m, S-0955 47m, S-0947 51m, S-1032 52m, S-1020 59m, S-0948 62m, S-0949 70m, S-1037 74m, S-1036 77m, S-1038 80m. This one has eight criteria over six components.
+- Delivery 2026-12-30T12:38Z, flai's own for 1h25m. flai moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where the orchestrator's recommendation of `time_lost_per_cycle: 1h` on E-0044 awaits the operator. The value is written once it is set.

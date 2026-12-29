@@ -6,7 +6,7 @@ title: "flaiover's writes test of the built flai fails at random with \"the run 
 status: in-progress
 owner: alex
 created: 2026-12-29T17:26:44Z
-updated: 2026-12-29T23:34:29Z
+updated: 2026-12-29T23:44:24Z
 transitions:
   - to: ready
     at: 2026-12-29T21:25:43Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-1080
 tags: [dashboard]
 topics: [dashboard, testing]
-touches: [flaiover/src/lib/server/writes.test.ts, design/issues/I-0543-flaiover-s-writes-test-of-the-built-flai-fails-at-random-with-the-run-could-not.md, design/issues/I-0544-flaiover-s-whole-suite-close-out-fails-at-random-in-save-test-ts-with-500-where.md, design/issues/summary.md, design/issues/I-0583-agent-test-ts-fails-under-load-two-of-its-tests-wait-a-fixed-20-ms-for-a-closed.md]
+touches: [flaiover/src/lib/server/writes.test.ts, design/issues/I-0543-flaiover-s-writes-test-of-the-built-flai-fails-at-random-with-the-run-could-not.md, design/issues/I-0544-flaiover-s-whole-suite-close-out-fails-at-random-in-save-test-ts-with-500-where.md, design/issues/summary.md, design/issues/I-0583-agent-test-ts-fails-under-load-two-of-its-tests-wait-a-fixed-20-ms-for-a-closed.md, design/issues/I-0584-agent-test-ts-fails-under-load-two-of-its-tests-go-on-before-the-hub-has.md]
 after: [S-1079]
 agent:
   harness: claude-code

@@ -18,15 +18,15 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 12
+      seconds: 23
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 1
-          output: 2
-          cache_read: 25415
-          cache_write: 1028
-          cost: 0.0334
+          input: 4
+          output: 20
+          cache_read: 136450
+          cache_write: 24054
+          cost: 0.2026
 ---
 # T-4465 A markdown core rule links each bare artifact ID outside links and code
 

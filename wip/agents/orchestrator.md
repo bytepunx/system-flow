@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2748.0849
-accrued_seconds: 1660101
-tasks_completed: 6645
-last_run: 2026-12-29T23:43:09Z
+accrued_cost: 2749.0733
+accrued_seconds: 1660186
+tasks_completed: 6647
+last_run: 2026-12-29T23:44:39Z
 ---
 
 # Orchestrator activity
@@ -46562,6 +46562,20 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 31
 - Cost: 0.1284 USD, estimated
+
+### 2026-12-29T23:43:58Z
+
+- Summary: draft:S-1051, thread:TH-1733, and planned:S-1051: nothing left to do, changed nothing. TH-1733 was already resolved at 23:42:36Z, and T-4465, T-4466, and T-4468 carry the three wording changes as approved there. Not finalized: flai promote --drafts (wsjf, rank 4, forecast 40m) lists S-1051 as incomplete only for no cost of delay value, which waits on the operator's input for E-0044 on TH-1583 (time_lost_per_cycle 1h recommended), so no new thread. flai promote --candidates lists none, so nothing promoted or ordered.
+- Items: S-1051, T-4465, T-4466, T-4468
+- Seconds: 44
+- Cost: 0.6767 USD, estimated
+
+### 2026-12-29T23:44:39Z
+
+- Summary: Did not publish S-1071 in this run: release_evaluate is met under threshold (count 1 at or over 1, value 50 USD/week of 1000), but release-due is a trigger of its own that starts a run for it, and wait_for_events ended this run with reasons done.
+- Items: S-1071
+- Seconds: 41
+- Cost: 0.3117 USD, estimated
 
 ## Refusals
 
