@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.99 - 2026-12-29
+
+- S-1065 Story agents test the failure paths each criterion implies as well as its success path, and the planner and reviews name them (patch).
 - S-1065 `design/conventions/code-quality.md`: each behaviour a story adds or changes gets tests for its failure paths as well as its success path, with the failure paths listed and S-1032 as the worked example. `work-management.md`: the story's agent checks a criterion's failure-path tests before it ticks it. `strategic-agents.md` and the planner's role file: the planner names in each behaviour-changing task's Done when the failure cases its tests cover, and the orchestrator's review reports a missing failure-path test against the criterion it bears on.
 
 ## 1.1.98 - 2026-12-29

@@ -6,7 +6,7 @@ title: A thread asking the operator to waive a criterion can be resolved with no
 status: in-progress
 owner: alex
 created: 2026-12-28T23:35:30Z
-updated: 2026-12-29T17:53:48Z
+updated: 2026-12-29T19:05:28Z
 transitions:
   - to: ready
     at: 2026-12-29T08:09:11Z
@@ -19,6 +19,7 @@ blocked:
     until: 2026-12-29T17:25:30Z
     reason: awaiting the operator on TH-1710
   - from: 2026-12-29T17:53:48Z
+    until: 2026-12-29T19:05:28Z
     reason: awaiting the operator on TH-1718
 tags: [cli, dashboard, conventions]
 topics: [threads, workflow, review]
