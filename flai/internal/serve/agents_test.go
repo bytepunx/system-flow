@@ -5492,6 +5492,25 @@ func countParses(t *testing.T, d Dir, each func(n int)) func() int {
 	}
 }
 
+// recordedRun is story's run as serve/agents.json holds it, parsed anew, not
+// what AgentStates keeps of it.
+func (lab *agentLab) recordedRun(story string) *AgentRun {
+	lab.t.Helper()
+	data, err := os.ReadFile(lab.o.Dir.agents())
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	var all map[string]AgentState
+	if err := json.Unmarshal(data, &all); err != nil {
+		lab.t.Fatal(err)
+	}
+	run := all[lab.root].Stories[story]
+	if run == nil {
+		lab.t.Fatalf("%s records no run for %s", lab.o.Dir.agents(), story)
+	}
+	return run
+}
+
 func writeAgentsFile(t *testing.T, d Dir, all map[string]AgentState) {
 	t.Helper()
 	data, err := json.Marshal(all)
@@ -5599,11 +5618,12 @@ func TestUpdateAgentKeepsACopy(t *testing.T) {
 	d := Dir(filepath.Join(t.TempDir(), "serve"))
 	exit := 0
 	run := &AgentRun{Story: "S-0001", Agent: "agent-S-0001", Started: "2026-11-08T00:00:00Z", PID: 42, Exit: &exit,
-		Entries: []string{"a"}, StoryAgent: &manifest.Agent{Harness: "claude-code", Config: map[string]string{"effort": "high"}}}
+		Entries: []string{"a"}, Actions: []actions.Action{actions.RestartAgent("S-0001")}, StoryAgent: &manifest.Agent{Harness: "claude-code", Config: map[string]string{"effort": "high"}}}
 	d.updateAgent("/p", func(s *AgentState) { s.put(run) })
 	run.Why, *run.Exit, run.Entries[0], run.StoryAgent.Config["effort"] = "changed", 1, "b", "low"
+	run.Actions[0].Params["id"] = "changed"
 	got := d.AgentStates()["/p"].Stories["S-0001"]
-	if got.Why != "" || *got.Exit != 0 || got.Entries[0] != "a" || got.StoryAgent.Config["effort"] != "high" {
+	if got.Why != "" || *got.Exit != 0 || got.Entries[0] != "a" || got.StoryAgent.Config["effort"] != "high" || got.Actions[0].Params["id"] != "S-0001" {
 		t.Errorf("a change to the run after the write reached what is kept: %+v", got)
 	}
 }
@@ -5631,10 +5651,39 @@ func TestAgentStateCloneCopiesItsWaits(t *testing.T) {
 	}
 }
 
+// S-1072: a failed start's run records the actions its error carries, under
+// whatever wraps it, and none when it carries none, even over a run that had
+// some. Start its agent is recorded as Restart the agent, which takes the
+// story in progress too, and left out of a commit's.
+func TestAFailedStartRecordsTheActionsItsErrorCarries(t *testing.T) {
+	lab := newAgentLab(t)
+	id := lab.ready("Fails to start")
+	restart := actions.RestartAgent(id)
+	for _, c := range []struct {
+		name   string
+		err    error
+		commit bool
+		want   []actions.Action
+	}{
+		{"carried", actions.WithActions(errors.New("no agent"), restart, actions.StartMCP()), false, []actions.Action{restart, actions.StartMCP()}},
+		{"carried under a wrap", fmt.Errorf("it failed: %w", actions.WithActions(errors.New("no agent"), restart)), false, []actions.Action{restart}},
+		{"a start", actions.WithActions(errors.New("no agent"), actions.StartMCP(), actions.StartAgent(id)), false, []actions.Action{actions.StartMCP(), restart}},
+		{"a commit's start", actions.WithActions(errors.New("no agent"), actions.StartMCP(), actions.StartAgent(id)), true, []actions.Action{actions.StartMCP()}},
+		{"none", errors.New("no agent"), false, nil},
+	} {
+		run := &AgentRun{Story: id, Agent: "builder-" + id, Started: "2026-12-29T08:00:00Z", Actions: []actions.Action{{Method: "of.before"}}}
+		lab.l.startFailed(run, c.err, run.Started, c.commit)
+		got := lab.recordedRun(id)
+		if got.Outcome != OutcomeFailed || got.Error != c.err.Error() || !reflect.DeepEqual(got.Actions, c.want) {
+			t.Errorf("%s: recorded %+v, want the error %q and the actions %+v", c.name, got, c.err, c.want)
+		}
+	}
+}
+
 // S-0603: clone copies every field of a run that points, so a field added
 // with a pointer, a slice, or a map must be cloned there too.
 func TestAgentRunCloneCoversEveryField(t *testing.T) {
-	cloned := map[string]bool{"Exit": true, "Entries": true, "Conversations": true, "WaitsOn": true, "StoryAgent": true, "Mounts": true}
+	cloned := map[string]bool{"Exit": true, "Entries": true, "Conversations": true, "WaitsOn": true, "StoryAgent": true, "Mounts": true, "Actions": true}
 	typ := reflect.TypeOf(AgentRun{})
 	for i := range typ.NumField() {
 		f := typ.Field(i)

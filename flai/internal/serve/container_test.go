@@ -10,12 +10,14 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/agentimage"
 	"github.com/bytepunx/system-flow/flai/internal/conventions"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
@@ -1747,7 +1749,8 @@ func TestContainerRestartOfAHeldStartIsRefused(t *testing.T) {
 
 // S-0751: a story's run recorded as waiting for its image job that no start
 // in this flai serve holds, as after a restart while it waited, fails at the
-// next look, saying to start it again, and is not started again on its own.
+// next look, saying to start it again, and is not started again on its own;
+// its run records Restart the agent for the story (S-1072, I-0563).
 func TestContainerStartHeldByAStoppedServeFailsAtTheNextLook(t *testing.T) {
 	ctx := context.Background()
 	lab, _ := containerLab(t)
@@ -1766,6 +1769,9 @@ func TestContainerStartHeldByAStoppedServeFailsAtTheNextLook(t *testing.T) {
 		if !strings.Contains(r.Why, want) {
 			t.Errorf("the failed run does not say %q: %s", want, r.Why)
 		}
+	}
+	if got, want := lab.recordedRun(id).Actions, []actions.Action{actions.RestartAgent(id)}; !reflect.DeepEqual(got, want) {
+		t.Errorf("the failed run records the actions %+v, want %+v", got, want)
 	}
 	if _, err := os.Stat(filepath.Join(lab.outDir, id+".stdin")); err == nil {
 		t.Error("the agent's container ran")

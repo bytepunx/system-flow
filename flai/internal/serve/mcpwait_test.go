@@ -116,7 +116,8 @@ func TestAStartWaitsForTheProjectsMCPServerToComeUp(t *testing.T) {
 // I-0476: a start held for the project's HTTP MCP server that does not come
 // up within the wait's bound fails, made again once, with the words it
 // failed with at once before I-0476, through a start's usual failure: its
-// run, journal entry, and log line; it asks for no second wait.
+// run, which records Start the MCP server and Restart the agent (S-1072),
+// journal entry, and log line; it asks for no second wait.
 func TestAStartWhoseMCPServerNeverComesFailsPastTheBound(t *testing.T) {
 	lab := mcpWaitLab(t, 200*time.Millisecond)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -128,6 +129,9 @@ func TestAStartWhoseMCPServerNeverComesFailsPastTheBound(t *testing.T) {
 	want := "harness " + mcpAskingHarness + " reaches flai's MCP server over HTTP, and the project's is not running: flai host starts it for every project flai serve serves, and **Start the MCP server** starts it now; start the agent again once it runs"
 	if r.Error != want || r.Why != "could not be started: "+want || r.PID != 0 || r.MCPHeld {
 		t.Errorf("the start past the bound: %+v\nwant the error %q", r, want)
+	}
+	if got, want := lab.recordedRun(id).Actions, []actions.Action{actions.StartMCP(), actions.RestartAgent(id)}; !reflect.DeepEqual(got, want) {
+		t.Errorf("the run past the bound records the actions %+v, want %+v", got, want)
 	}
 	// startFailed records the run before it journals it (I-0509).
 	waitFor(t, "the failed start was journalled", func() bool {
@@ -162,7 +166,9 @@ func TestAStartWhoseMCPServerNeverComesFailsPastTheBound(t *testing.T) {
 // I-0476: outside flai serve's run, with no wait for the server, such a
 // start is refused at once, as before; and a run recorded as held for the
 // server that no start in this flai serve holds, as after a restart while
-// it waited, fails at the next look, saying to start the agent again.
+// it waited, fails at the next look, saying to start the agent again: a
+// story's with Restart the agent recorded on it, which its next start's run
+// does not carry, and a strategic agent's with no action (S-1072, I-0563).
 func TestAStartHeldForTheMCPServerOutsideAHold(t *testing.T) {
 	lab := mcpWaitLab(t, 0)
 	ctx := context.Background()
@@ -176,11 +182,27 @@ func TestAStartHeldForTheMCPServerOutsideAHold(t *testing.T) {
 	started := time.Now().UTC().Format(time.RFC3339)
 	lab.o.Dir.updateAgent(lab.root, func(s *AgentState) {
 		s.put(&AgentRun{Story: orphan, Agent: "builder-" + orphan, Started: started, Harness: mcpAskingHarness, MCPHeld: true})
+		s.put(&AgentRun{Item: orphan, Agent: "planner-" + orphan, Started: started, Harness: mcpAskingHarness, MCPHeld: true})
 	})
 	lab.l.look(ctx, false)
 	r := lab.run(orphan)
 	if r == nil || r.Outcome != OutcomeFailed || r.MCPHeld || r.Started != started || !strings.Contains(r.Error, "HTTP MCP server") || !strings.Contains(r.Error, "Retry on "+orphan+"'s page restarts it") {
 		t.Errorf("an orphaned held run: %+v", r)
+	}
+	if got, want := lab.recordedRun(orphan).Actions, []actions.Action{actions.RestartAgent(orphan)}; !reflect.DeepEqual(got, want) {
+		t.Errorf("an orphaned held run records the actions %+v, want %+v", got, want)
+	}
+	if p := lab.state().Plans[orphan]; p == nil || p.Outcome != OutcomeFailed || p.MCPHeld || p.Actions != nil {
+		t.Errorf("a planner's orphaned held run: %+v, want it failed with no action", p)
+	}
+
+	lab.hold() // the agent keeps running until the lab settles
+	lab.mcpUp()
+	if !lab.l.start(ctx, lab.cfg, readyStory{ID: orphan, Agent: &manifest.Agent{Harness: mcpAskingHarness}}) {
+		t.Fatalf("the start made again with the server up failed: %+v", lab.run(orphan))
+	}
+	if again := lab.recordedRun(orphan); again.PID == 0 || again.Error != "" || again.Actions != nil {
+		t.Errorf("the run of the start made again: %+v, want it started with no action", again)
 	}
 }
 

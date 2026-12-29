@@ -314,6 +314,10 @@ type AgentRun struct {
 	Exit    *int   `json:"exit,omitempty"`
 	Error   string `json:"error,omitempty"` // why it could not be started
 	Log     string `json:"log,omitempty"`
+	// Actions are the operator's steps that Error names, on a story's agent's
+	// run whose start failed (S-1072, ADR-0402 § 2); empty when its error
+	// carried none, and on every other run.
+	Actions []actions.Action `json:"actions,omitempty"`
 	// Session is the harness's session, which a start after an answer resumes.
 	Session string `json:"session,omitempty"`
 	// Answered is what this run was started again for: the thread whose

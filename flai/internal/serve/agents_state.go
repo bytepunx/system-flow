@@ -527,6 +527,6 @@ func (r *AgentRun) clone() *AgentRun {
 		c.Exit = &exit
 	}
 	c.Entries, c.Conversations, c.WaitsOn, c.Mounts = slices.Clone(r.Entries), slices.Clone(r.Conversations), slices.Clone(r.WaitsOn), slices.Clone(r.Mounts)
-	c.StoryAgent = r.StoryAgent.Clone()
+	c.Actions, c.StoryAgent = cloneActions(r.Actions), r.StoryAgent.Clone()
 	return &c
 }

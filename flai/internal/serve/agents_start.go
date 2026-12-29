@@ -282,7 +282,7 @@ func (l *launcher) start(ctx context.Context, cfg AgentConfig, story readyStory)
 		if probe {
 			l.budgetRelease(run)
 		}
-		l.startFailed(run, err, run.Started)
+		l.startFailed(run, err, run.Started, story.Commit != "")
 		return false
 	}
 	if !StoryID.MatchString(story.ID) {
@@ -394,19 +394,45 @@ func (l *launcher) start(ctx context.Context, cfg AgentConfig, story readyStory)
 	return true
 }
 
+// recordedActs are acts, the steps the error of a failed start of story's
+// agent carries, as its run records them. The run is read long after, when
+// the story may have moved from ready to in progress, so Start its agent,
+// which agent.start takes only before that, is recorded as Restart the
+// agent, which takes a story whose start failed in both. A commit's, asked
+// for in review where neither is taken, is left out: the operator asks for
+// it again with the commit's own button (nextActs).
+func recordedActs(story string, acts []actions.Action, commit bool) []actions.Action {
+	start := actions.StartAgent(story).Method
+	var out []actions.Action
+	for _, a := range acts {
+		if a.Method == start {
+			if commit {
+				continue
+			}
+			a = actions.RestartAgent(story)
+		}
+		out = append(out, a)
+	}
+	return out
+}
+
 // startFailed records run, a story's agent's, as a start that failed with
 // err, ended at ended, journals and logs it, and appends its failed agent
 // event: as start refuses one, and as a start held for its image job fails
-// (S-0751). It keeps the operator's steps err carries for StartNow's
+// (S-0751). It records the operator's steps err carries on the run, as
+// recordedActs puts them (S-1072), commit being whether the start was to
+// commit what the worktree holds, and keeps them as they are for StartNow's
 // refusal (ADR-0402 § 2).
-func (l *launcher) startFailed(run *AgentRun, err error, ended string) {
+func (l *launcher) startFailed(run *AgentRun, err error, ended string, commit bool) {
 	run.Error, run.Ended, run.Outcome, run.Why = err.Error(), ended, OutcomeFailed, "could not be started: "+err.Error()
+	run.Actions = nil
 	var carried interface{ Actions() []actions.Action }
 	if errors.As(err, &carried) && len(carried.Actions()) > 0 {
 		if l.failedActs == nil {
 			l.failedActs = map[string][]actions.Action{}
 		}
 		l.failedActs[run.Story] = carried.Actions()
+		run.Actions = recordedActs(run.Story, carried.Actions(), commit)
 	}
 	l.told(run)
 	what := run.Command
@@ -621,7 +647,7 @@ func (l *launcher) storyAgain(cfg AgentConfig, story readyStory, run *AgentRun, 
 		if now := storyStatus(l.entry.Root, story.ID); now != status && w.passed() {
 			failed := *run
 			failed.ImageHeld, failed.MCPHeld = false, false
-			l.startFailed(&failed, fmt.Errorf("%s moved from %s to %s while its start waited for %s, so flai serve did not start its agent once the wait was over: it starts one as it would for any story in %s", story.ID, status, now, w.waitedOn(), now), l.now().UTC().Format(time.RFC3339))
+			l.startFailed(&failed, fmt.Errorf("%s moved from %s to %s while its start waited for %s, so flai serve did not start its agent once the wait was over: it starts one as it would for any story in %s", story.ID, status, now, w.waitedOn(), now), l.now().UTC().Format(time.RFC3339), false)
 			return false
 		}
 		l.start(ctx, cfg, story)
@@ -705,8 +731,9 @@ func (l *launcher) goOn(ctx context.Context, h *startHold) (budgetHeld bool) {
 // heldOrphan fails run, a run recorded as waiting for its image job or for
 // the project's HTTP MCP server that no start in this process holds, as
 // after flai serve was restarted while it waited (S-0751, I-0476): a story's
-// as a start that failed, journalled; a strategic agent's recorded so, so
-// that its role starts again at its next reason.
+// as a start that failed, journalled, with Restart the agent as the operator's
+// step (S-1072); a strategic agent's recorded so, with none, so that its role
+// starts again at its next reason.
 func (l *launcher) heldOrphan(run *AgentRun) {
 	failed := *run
 	failed.ImageHeld, failed.MCPHeld = false, false
@@ -717,7 +744,8 @@ func (l *launcher) heldOrphan(run *AgentRun) {
 		said = append(run.containerSaid(), "waits_for", "mcp")
 	}
 	if run.Story != "" {
-		l.startFailed(&failed, fmt.Errorf("%w (Retry on %s's page restarts it)", err, run.Story), l.now().UTC().Format(time.RFC3339))
+		err = actions.WithActions(fmt.Errorf("%w (Retry on %s's page restarts it)", err, run.Story), actions.RestartAgent(run.Story))
+		l.startFailed(&failed, err, l.now().UTC().Format(time.RFC3339), false)
 		return
 	}
 	failed.Error, failed.Ended, failed.Outcome, failed.Why = err.Error(), l.now().UTC().Format(time.RFC3339), OutcomeFailed, "could not be started: "+err.Error()
