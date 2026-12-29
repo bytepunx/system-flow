@@ -3,13 +3,29 @@
 // fixture folder. So the tests exercise the answers the dashboard will really get, and flaiover
 // keeps no parser of its own to test against (S-0073).
 import { execFile } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterAll } from 'vitest';
 import { AgentError } from './agent';
 import type { Ask } from './repo';
 
 export const flaiBin = process.env.FLAI_BIN ?? resolve('../bin/flai');
 export const haveFlai = existsSync(flaiBin);
+
+// flai keeps its serve folder, where it records every write it runs, beside its configuration. The
+// caller's is one that real runs share: the main checkout's, or the operator's. So each test file,
+// which loads this module once, has a configuration of its own, removed when its tests end (I-0539).
+// It is set for the whole process, so that a test that names another and puts this one back works,
+// and one that starts flai by itself has it too.
+const callersConfig = process.env.FLAI_CONFIG;
+const configDir = mkdtempSync(join(tmpdir(), 'flaiover-flai-'));
+process.env.FLAI_CONFIG = join(configDir, 'config.json');
+afterAll(() => {
+	if (callersConfig === undefined) delete process.env.FLAI_CONFIG;
+	else process.env.FLAI_CONFIG = callersConfig;
+	rmSync(configDir, { recursive: true, force: true });
+});
 
 export function flaiAsk(root: string): Ask {
 	return <T>(method: string, params: Record<string, unknown> = {}) =>
