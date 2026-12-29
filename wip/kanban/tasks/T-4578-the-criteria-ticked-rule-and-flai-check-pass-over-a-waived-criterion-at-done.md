@@ -3,16 +3,37 @@ id: T-4578
 type: task
 nature: remediation
 title: The criteria-ticked rule and flai check pass over a waived criterion at done
-status: backlog
+status: done
 parent: S-1070
 owner: alex
 created: 2026-12-28T23:33:17Z
-updated: 2026-12-28T23:33:17Z
-transitions: []
+updated: 2026-12-29T06:38:53Z
+transitions:
+  - to: ready
+    at: 2026-12-29T06:22:51Z
+    by: agent-S-1070
+  - to: in-progress
+    at: 2026-12-29T06:22:52Z
+    by: agent-S-1070
+  - to: done
+    at: 2026-12-29T06:38:53Z
+    by: agent-S-1070
 stream: S-1070
 tags: [cli]
-touches: [flai/internal/workitem/waivers.go, flai/internal/workitem/waivers_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/workitem_test.go, flai/internal/workitem/item.go, flai/internal/workflow/rules.go, flai/internal/check/check_items.go, flai/internal/check/check_docs.go, flai/internal/check/items_test.go]
+touches: [flai/internal/workitem/waivers.go, flai/internal/workitem/waivers_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/workitem_test.go, flai/internal/workitem/item.go, flai/internal/workflow/rules.go, flai/internal/check/check_items.go, flai/internal/check/check_docs.go, flai/internal/check/items_test.go, "flaiover/src/routes/api/items/[id]/criteria/+server.ts"]
 after: [T-4577]
+usage:
+  source: log
+  seconds: 961
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 24
+      output: 94
+      cache_read: 1077638
+      cache_write: 179514
+      cost: 1.2683
 ---
 # T-4578 The criteria-ticked rule and flai check pass over a waived criterion at done
 

@@ -3,10 +3,10 @@ id: TH-1694
 title: S-1076 needs a verify at its branch's head, and my close-out requests do not reach flai serve
 anchor:
   path: system-flow.yaml
-status: open
+status: resolved
 participants: [orchestrator]
 created: 2026-12-29T03:09:15Z
-updated: 2026-12-29T03:09:15Z
+updated: 2026-12-29T06:26:48Z
 ---
 
 # TH-1694 S-1076 needs a verify at its branch's head, and my close-out requests do not reach flai serve
@@ -43,3 +43,6 @@ Then reply here. I will have the diff reviewed and enqueue the story if it holds
 This is on `system-flow.yaml` and not on S-1076 because a reply on a thread on a story in review can send that story back to its agent, and nothing here needs its agent.
 
 For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after.
+
+### 2026-12-29T06:26:48Z orchestrator
+Resolved: Replaced by TH-1700. Verifying S-1076 now would let the lane take it with its evidence still in place, and the validate job would send it back. S-1057's agent got a close-out job started at 06:21 UTC, so I expect to be able to ask for S-1076's myself once TH-1700 is answered.

@@ -2,9 +2,9 @@
 id: D-0644
 title: A story whose new test would go at the end of a test file another open story also appends to puts it in a test file of its own, since the two appends conflict at the trial merge
 kind: decision
-sources: [S-0748, S-0922, S-0917]
+sources: [S-0748, S-0922, S-0917, S-1056]
 topics: [go, git, code]
-paths: [flai/internal/hostapi/people_test.go, flai/internal/hostapi/settings_roles_test.go, flai/internal/verify/story_test.go, flai/internal/verify/story_pending_test.go]
+paths: [flai/internal/hostapi/people_test.go, flai/internal/hostapi/settings_roles_test.go, flai/internal/verify/story_test.go, flai/internal/verify/story_pending_test.go, flai/internal/actions/action.go, flai/internal/actions/refusal_agent.go]
 date: 2026-11-15
 status: active
 absorbed_by: ""
@@ -30,6 +30,14 @@ back as main has it.
 
 The next sync of S-0922 closed MS-0776: "story/S-0917 and story/S-0922 merge cleanly". So do not count on the Go merge when a story's appended tests need a new import: put them in a file of their own.
 
+S-1056 did the same for code that is not a test. It added its action constructors in a new file, `flai/internal/actions/refusal_agent.go`, and listed them in `RefusalExamples`. From its narrative (`wip/archive/agents/S-1056.md`, Decisions):
+
+```text
+T-4484 writes its constructors in a new file, flai/internal/actions/refusal_agent.go, registered through RefusalExamples, rather than in action.go and action_test.go. S-1042 appends to Examples there, and a trial merge conflicted on action_test.go (MS-0875).
+```
+
+So a list that open stories append to, such as `Examples()`, conflicts as the end of a file does.
+
 Go puts every `_test.go` file in a directory into one package, so a new file needs no wiring. Keep its helper names distinct from the other files', since two files that each declare the same helper collide when both land.
 
-Sources: the Decisions of wip/archive/agents/S-0748.md and wip/archive/agents/S-0922.md; wip/messages/MS-0580-t-3238-of-s-0748-changed-paths-s-0747-s-claim-covers.md; wip/messages/MS-0776-t-3914-of-s-0922-changed-paths-s-0917-s-claim-covers.md.
+Sources: the Decisions of wip/archive/agents/S-0748.md, wip/archive/agents/S-0922.md, and wip/archive/agents/S-1056.md; MS-0875; wip/messages/MS-0580-t-3238-of-s-0748-changed-paths-s-0747-s-claim-covers.md; wip/messages/MS-0776-t-3914-of-s-0922-changed-paths-s-0917-s-claim-covers.md.

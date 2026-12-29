@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 11
-      output: 2847
-      cache_read: 1350712
-      cache_write: 37890
-      cost: 0.6302
+      input: 254
+      output: 3151
+      cache_read: 1358685
+      cache_write: 57997
+      cost: 0.7998
 ---
 # T-4569 The strategic agents, conventions, and workflow designs say that failure paths are tested, planned, and reviewed
 

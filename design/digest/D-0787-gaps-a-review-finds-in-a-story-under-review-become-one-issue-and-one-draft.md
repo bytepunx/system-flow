@@ -34,6 +34,14 @@ write the stor(y|ies) for the remediations
 
 He also sent S-1056 back to in-progress by hand (TH-1675): "We should write remediation stories for the defects found". S-1056's agent made a draft story from each issue it had recorded, S-1071 to S-1075. Two of them, S-1071 and S-1072, build the parts of criteria 2 and 3 the operator had waived. The orchestrator then asked it for one more, for the two defects of the review that no issue held yet. The story's agent writes these stories, since the orchestrator's role cannot create one.
 
-So before it moves the story back to review, the agent checks that every finding on the thread, the reviewer's as well as its own, has an issue and a draft story, and replies with their IDs. A thread left open for a missing one holds the acceptance.
+S-1056's agent fixed those two defects in S-1056 instead of drafting a story. From its Decisions (`wip/archive/agents/S-1056.md`):
 
-Sources: TH-1615, TH-1606, the Decisions of `wip/archive/agents/S-1030.md`, TH-1653, and TH-1675.
+```text
+TH-1653's two defects (the wrong second button while the MCP server is down, and the stale Automatic restart paragraph) are fixed in S-1056, not drafted as a story: both are in S-1056's own diff, and the story was back in progress.
+```
+
+The orchestrator read the fix, told the operator that these two have no story of their own, and resolved TH-1653. S-1056 was then accepted. So a finding that is a defect in the story's own diff may be fixed there once the story is back in progress. The rest still become an issue and a draft story each.
+
+So before it moves the story back to review, the agent checks that every finding on the thread, the reviewer's as well as its own, has an issue and a draft story, or a fix on the story's branch, and replies with their IDs or the commit. A thread left open for a missing one holds the acceptance.
+
+Sources: TH-1615, TH-1606, TH-1653, TH-1675, and the Decisions of `wip/archive/agents/S-1030.md` and `wip/archive/agents/S-1056.md`.

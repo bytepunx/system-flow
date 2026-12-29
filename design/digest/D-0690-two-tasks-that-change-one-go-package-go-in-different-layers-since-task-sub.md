@@ -2,7 +2,7 @@
 id: D-0690
 title: Two tasks that change one Go package go in different layers, since task sub-agents editing one package at once break each other's builds and collide on test helper names
 kind: decision
-sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035]
+sources: [S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035, S-1056]
 topics: [planning, go, code]
 paths: [flai/internal/mcpserver, flai/internal/check, flai/internal/storygit, flai/internal/serve, flai/internal/kluster, flai/cmd, flai/internal/guard, flai/internal/hostapi, flai/internal/upgrade]
 date: 2026-11-29
@@ -171,4 +171,8 @@ S-1034 and S-1035 took the two ways side by side. S-1034 ran four tasks of `flai
 
 S-1035 kept its layers' tasks in the story's worktree, and gave the one file several of them add constructors to, `flai/internal/actions/action.go`, to a single task of the first layer (`wip/archive/agents/S-1035.md`, Decisions).
 
-Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035.
+S-1056 ran its second layer, three tasks that all change `flai/internal/serve` (T-4485, T-4486, T-4549), in task worktrees too. From its narrative (`wip/archive/agents/S-1056.md`, Decisions):
+
+> Layer 2 ran in task worktrees (delegation convention, same Go package). Their disjoint files were copied into the story worktree rather than merged, so no merge ran by hand.
+
+Sources: S-0852, S-0746, S-0741, S-0859, S-0862, S-0885, S-0891, S-0923, S-0922, S-0919, S-0943, S-0993, S-1011, S-1012, S-1013, S-1016, S-1021, S-1031, S-1033, S-1034, S-1035, S-1056.

@@ -3,15 +3,21 @@ id: T-4581
 type: task
 nature: remediation
 title: A story with a waived criterion is approved, validated, landed, and published end to end, and flai's help says so
-status: backlog
+status: in-progress
 parent: S-1070
 owner: alex
 created: 2026-12-28T23:33:45Z
-updated: 2026-12-28T23:33:45Z
-transitions: []
+updated: 2026-12-29T07:05:25Z
+transitions:
+  - to: ready
+    at: 2026-12-29T07:05:25Z
+    by: agent-S-1070
+  - to: in-progress
+    at: 2026-12-29T07:05:25Z
+    by: agent-S-1070
 stream: S-1070
 tags: [cli]
-touches: [flai/cmd/accept_waived_test.go, flai/cmd/queue_test.go, flai/cmd/workitems_test.go, flai/cmd/criteria.go, flai/cmd/criteria_test.go, flai/cmd/accept.go, flai/cmd/queue.go, flai/internal/itemedit/criteria.go, flai/internal/mcpserver/accept.go, flai/internal/mcpserver/queue.go, docs/users/flai-reference.md]
+touches: [flai/cmd/accept_waived_test.go, flai/cmd/queue_test.go, flai/cmd/workitems_test.go, flai/cmd/criteria.go, flai/cmd/criteria_test.go, flai/cmd/accept.go, flai/cmd/queue.go, flai/internal/itemedit/criteria.go, flai/internal/mcpserver/accept.go, flai/internal/mcpserver/queue.go, docs/users/flai-reference.md, flai/internal/guard/guard_rules.go, flai/internal/hostapi/writes_items.go, flai/internal/hostapi/writes_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go]
 after: [T-4580]
 ---
 # T-4581 A story with a waived criterion is approved, validated, landed, and published end to end, and flai's help says so

@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 71
-      output: 23326
-      cache_read: 4546105
-      cache_write: 288993
-      cost: 3.0884
+      input: 665
+      output: 19683
+      cache_read: 4607116
+      cache_write: 253097
+      cost: 2.9813
 ---
 # T-4567 The story agent's prompt asks for the verifier's review of every criterion before the move to review, and a test holds what follows an unmet one
 

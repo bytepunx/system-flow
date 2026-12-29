@@ -3,15 +3,36 @@ id: T-4577
 type: task
 nature: remediation
 title: Record the decision that a criterion the operator waived holds neither the acceptance nor the validating lane
-status: backlog
+status: done
 parent: S-1070
 owner: alex
 created: 2026-12-28T23:33:07Z
-updated: 2026-12-28T23:33:07Z
-transitions: []
+updated: 2026-12-29T06:22:42Z
+transitions:
+  - to: ready
+    at: 2026-12-29T06:21:41Z
+    by: agent-S-1070
+  - to: in-progress
+    at: 2026-12-29T06:21:43Z
+    by: agent-S-1070
+  - to: done
+    at: 2026-12-29T06:22:41Z
+    by: agent-S-1070
 stream: S-1070
 tags: [cli, dashboard]
-touches: [design/adrs/README.md, design/system/workflow.md, design/system/work-hierarchy.md, design/system/strategic-agents.md, design/system/flai-cli.md]
+touches: [design/adrs/README.md, design/system/workflow.md, design/system/work-hierarchy.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/adrs/0406-a-criterion-the-operator-waived-holds-neither-the-acceptance-nor-the-validating.md]
+usage:
+  source: log
+  seconds: 58
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 6
+      output: 11
+      cache_read: 923785
+      cache_write: 24793
+      cost: 0.9569
 ---
 # T-4577 Record the decision that a criterion the operator waived holds neither the acceptance nor the validating lane
 

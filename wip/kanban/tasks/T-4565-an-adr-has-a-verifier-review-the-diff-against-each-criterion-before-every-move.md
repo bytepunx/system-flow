@@ -28,11 +28,17 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 16
-      output: 5132
-      cache_read: 1000122
-      cache_write: 63577
-      cost: 0.6794
+      input: 146
+      output: 4330
+      cache_read: 1013544
+      cache_write: 55680
+      cost: 0.6559
+    - model: claude-sonnet-5-6
+      input: 34
+      output: 15394
+      cache_read: 1115692
+      cache_write: 249556
+      cost: 0.8895
 ---
 # T-4565 An ADR has a verifier review the diff against each criterion before every move to review, amending ADR-0110
 

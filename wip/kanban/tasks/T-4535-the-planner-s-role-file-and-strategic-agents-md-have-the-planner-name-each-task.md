@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 8
-      output: 1946
-      cache_read: 923289
-      cache_write: 25900
-      cost: 0.4308
+      input: 174
+      output: 2154
+      cache_read: 928739
+      cache_write: 39644
+      cost: 0.5467
 ---
 # T-4535 The planner's role file and strategic-agents.md have the planner name each task's failure cases, and the orchestrator's review report a missing one
 

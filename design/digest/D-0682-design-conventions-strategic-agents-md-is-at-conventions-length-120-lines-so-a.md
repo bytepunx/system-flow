@@ -9,7 +9,7 @@ date: 2026-11-28
 status: compacted
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-1065]
 ---
 
 # D-0682 design/conventions/strategic-agents.md is at conventions.length, 120 lines, so a new rule for the planner goes into a convention with no roles, such as documentation.md's project additions, which the planner reads too

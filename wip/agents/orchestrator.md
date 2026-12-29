@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2659.8648
-accrued_seconds: 1650318
-tasks_completed: 6407
-last_run: 2026-12-29T03:32:18Z
+accrued_cost: 2666.9060
+accrued_seconds: 1651175
+tasks_completed: 6425
+last_run: 2026-12-29T07:17:25Z
 ---
 
 # Orchestrator activity
@@ -44897,6 +44897,132 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 28
 - Cost: 0.1497 USD, estimated
 
+### 2026-12-29T06:20:48Z
+
+- Summary: Published S-1056 under the threshold policy: count 1, at or over the threshold of 1; value 0 USD/week against 1000, S-1056 unvalued. Tagged and pushed flai/v1.136.8 (from 1.136.7).
+- Items: S-1056
+- Seconds: 32
+- Cost: 0.4659 USD, estimated
+
+### 2026-12-29T06:21:23Z
+
+- Summary: S-1056 is released as flai 1.136.8. The tag `flai/v1.136.8` is pushed, but the version may never become installable. The threshold policy was met: 1 accepted, unreleased story against a threshold of 1.
+- Items: none
+- Seconds: 35
+- Cost: 0.2486 USD, estimated
+
+### 2026-12-29T06:25:33Z
+
+- Summary: Recommended an answer on TH-1698, citing design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md § Decision
+- Items: S-1057
+- Seconds: 211
+- Cost: 1.4337 USD, estimated
+
+### 2026-12-29T06:26:07Z
+
+- Summary: Recommended an answer on TH-1699, citing design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md § Decision
+- Items: S-1065
+- Seconds: 34
+- Cost: 0.0000 USD
+
+### 2026-12-29T06:26:52Z
+
+- Summary: Recommended on TH-1698 and TH-1699 (operator only) that S-1057 and S-1065 keep their evidence and wait: the upgrade both ask for has no published release newer than 1.136.1, since the release runs for 1.136.2 to 1.136.7 failed. Opened TH-1700 asking the operator to drop S-1076's evidence so the release fix can land. Resolved my own TH-1690 (keptVersion raised in e58fa0e01) and TH-1694 and TH-1695 (replaced by TH-1700). TH-1692 needed nothing: alex allowed the write and its agent resolved it. No policy figure applies: these are thread answers under answer_threads autonomous.
+- Items: S-1057, S-1065, S-1069, S-1076, S-1077
+- Seconds: 45
+- Cost: 0.0000 USD
+
+### 2026-12-29T06:27:26Z
+
+- Summary: flai guard refused ~/.flai/bin/flai host check, which the orchestrator never runs. Not retried; the published releases were read from GitHub's release list instead. release_evaluate: count 0 of 1, value 0 of 1000 USD a week, not met, so nothing was published.
+- Items: none
+- Seconds: 34
+- Cost: 0.1773 USD, estimated
+
+### 2026-12-29T06:28:05Z
+
+- Summary: S-1057 and S-1065 can't move yet: the flai upgrade their agents ask for doesn't exist as a published release. You can clear this with one command, on TH-1700.
+- Items: none
+- Seconds: 39
+- Cost: 0.1694 USD, estimated
+
+### 2026-12-29T06:29:32Z
+
+- Summary: Answered TH-1697, citing design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md § Decision
+- Items: S-1065
+- Seconds: 38
+- Cost: 0.5246 USD, estimated
+
+### 2026-12-29T06:30:02Z
+
+- Summary: Answered TH-1697 for S-1065's agent, citing ADR-0404: S-1065 keeps its evidence and stays in progress until the host runs a flai newer than 1.136.1. Corrected its plan to upgrade to 1.136.8: that release run (52463574090) failed on the three tests S-1076 fixes, so 1.136.1 is still the newest published. The operator's step stays on TH-1700. No policy figure applies: an answer under answer_threads autonomous.
+- Items: S-1065, TH-1697
+- Seconds: 30
+- Cost: 0.0000 USD
+
+### 2026-12-29T06:30:34Z
+
+- Summary: S-1065 can't get through validate until the host runs a flai newer than 1.136.1, and no newer version is published yet. I answered TH-1697 with that. S-1065's agent has marked the story blocked on TH-1699 and ended its run.
+- Items: none
+- Seconds: 32
+- Cost: 0.2522 USD, estimated
+
+### 2026-12-29T06:46:09Z
+
+- Summary: Left S-1057 in review, not enqueued. Its close-out passed at the branch's head, 829e1e61ca1a, and all five criteria are ticked, but the acceptance preview lists two blockers: TH-1696 and TH-1698 are open. Its evidence field would fail the validate job again, because the host still runs flai 1.136.1 and the release run for 1.136.8 has now failed too. Opened no new thread: my recommendation on TH-1698 and my TH-1700 already say what is needed. The files S-1057 changes under flai/internal/serve are the same as at 37246ff16e02, where the verifier matched every criterion, so I did not run the verifier again; the run that enqueues it must verify it at the head. flai guard refused git range-diff, which the orchestrator never runs; not retried. No policy figure: the story has no cost of delay value; forecast 50m.
+- Items: S-1057
+- Seconds: 29
+- Cost: 0.6342 USD, estimated
+
+### 2026-12-29T06:46:38Z
+
+- Summary: S-1057 is still in review and I did not enqueue it. Its code is ready, but it can't land until you act on TH-1700.
+- Items: none
+- Seconds: 29
+- Cost: 0.1742 USD, estimated
+
+### 2026-12-29T06:57:46Z
+
+- Summary: Recommended an answer on TH-1702, citing design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md § 2. The tick
+- Items: S-1076
+- Seconds: 35
+- Cost: 0.4258 USD, estimated
+
+### 2026-12-29T06:58:11Z
+
+- Summary: Recommended on TH-1702, for the operator alone, that they run the untick and tick of S-1076's six criteria in their own shell and then confirm, citing ADR-0404 § 2: an agent's tick is refused without evidence, and no published flai knows the evidence field, since the 1.136.8 release run 52463574090 failed on only the three tests S-1076 fixes. S-1076's cost of delay value is 300 USD a week, forecast 1h9m.
+- Items: S-1076, TH-1702
+- Seconds: 25
+- Cost: 0.1171 USD, estimated
+
+### 2026-12-29T06:58:40Z
+
+- Summary: S-1076 can't land until you run one command. My recommendation is on TH-1702, and only you can carry it out.
+- Items: none
+- Seconds: 29
+- Cost: 0.1392 USD, estimated
+
+### 2026-12-29T06:59:52Z
+
+- Summary: TH-1702: alex confirmed my recommendation and ran the untick and tick; S-1076's file has no evidence block and its six criteria are ticked, and its agent is running again to close out and move it to review. Nothing more was owed there. Resolved my own TH-1700, which asked for the same command. S-1077 stays in review, approved, with a stale verify: do not ask for its verify until the host runs a flai newer than 1.136.1, or validate sends it back on its evidence field. No policy figure applies.
+- Items: S-1076, TH-1702, TH-1700, S-1077
+- Seconds: 32
+- Cost: 0.5549 USD, estimated
+
+### 2026-12-29T07:00:24Z
+
+- Summary: TH-1702 is settled: S-1076's file no longer has an `evidence:` block, and all six criteria are still ticked. Its agent restarted at 06:58:20 UTC. It now closes the story out and moves it to review.
+- Items: none
+- Seconds: 32
+- Cost: 0.1416 USD, estimated
+
+### 2026-12-29T07:17:25Z
+
+- Summary: S-1076 verified at 17877e2cb5822779dbca3f4df28bed1ea678939e: the close-out passed every step there, a verifier matched all six criteria to changed files, and the accept dry run listed no blocker once alex resolved TH-1701 and TH-1702 (07:16 UTC). My queue_add changed nothing: alex had approved it himself at 07:16:43 UTC, second in the queue's list behind S-1077, which is held by its stale verify. TH-1701 and TH-1702 needed no reply. Policy figure: value 300 USD a week, forecast 1h9m.
+- Items: S-1076, TH-1701, TH-1702
+- Seconds: 116
+- Cost: 1.5825 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -45882,4 +46008,19 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-29T06:20:29Z
 
 - Call: `git for-each-ref --sort=-creatordate --count=8 --format=%(refname:short) %(creatordate:iso) refs/tags`
+- Needs: none
+
+### 2026-12-29T06:22:25Z
+
+- Call: `~/.flai/bin/flai host check`
+- Needs: none
+
+### 2026-12-29T06:45:58Z
+
+- Call: `git range-diff --no-color -s main...37246ff16e02 main...story/S-1057`
+- Needs: none
+
+### 2026-12-29T07:15:46Z
+
+- Call: `git fetch --dry-run`
 - Needs: none

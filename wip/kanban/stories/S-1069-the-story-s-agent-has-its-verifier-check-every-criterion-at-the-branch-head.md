@@ -3,11 +3,11 @@ id: S-1069
 type: story
 nature: remediation
 title: The story's agent has its verifier check every criterion at the branch head before each move to review, and never ticks a criterion met only in part
-status: in-progress
+status: review
 parent: E-0045
 owner: alex
 created: 2026-12-28T20:01:06Z
-updated: 2026-12-29T03:10:48Z
+updated: 2026-12-29T07:17:03Z
 transitions:
   - to: ready
     at: 2026-12-29T00:53:49Z
@@ -15,12 +15,16 @@ transitions:
   - to: in-progress
     at: 2026-12-29T02:14:32Z
     by: agent-S-1069
+  - to: review
+    at: 2026-12-29T07:17:03Z
+    by: agent-S-1069
 blocked:
   - from: 2026-12-29T03:10:48Z
+    until: 2026-12-29T06:21:30Z
     reason: awaiting the operator on TH-1692
 tags: [cli, conventions]
 topics: [acceptance, workflow, testing]
-touches: [design/adrs/README.md, design/conventions/work-management.md, design/conventions/delegation.md, template/root/design/conventions/work-management.md, template/root/design/conventions/delegation.md, template/root/.claude/agents/verifier.md, ".claude/agents/verifier.md", template/CHANGELOG.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/mcpserver/criteria_test.go, design/system/workflow.md, design/system/agent-context.md, docs/users/flaiover.md, docs/users/flai.md, design/adrs/0405-before-every-move-to-review-a-story-s-agent-has-its-verifier-review-the-diff-at.md, design/issues/I-0571-confirming-the-orchestrator-s-allow-recommendation-on-a-permission-thread.md, design/issues/summary.md]
+touches: [design/adrs/README.md, design/conventions/work-management.md, design/conventions/delegation.md, template/root/design/conventions/work-management.md, template/root/design/conventions/delegation.md, template/root/.claude/agents/verifier.md, ".claude/agents/verifier.md", template/CHANGELOG.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/mcpserver/criteria_test.go, design/system/workflow.md, design/system/agent-context.md, docs/users/flaiover.md, docs/users/flai.md, design/adrs/0405-before-every-move-to-review-a-story-s-agent-has-its-verifier-review-the-diff-at.md, design/issues/I-0571-confirming-the-orchestrator-s-allow-recommendation-on-a-permission-thread.md, design/issues/summary.md, design/system/workflow-agents.md]
 after: [S-1064]
 agent:
   harness: claude-code
@@ -29,25 +33,36 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 3378
+  seconds: 6708
   priced_by: harness
   turns:
     - day: 2026-12-29
-      ceremony: 1
-      work: 42
+      ceremony: 5
+      work: 139
   subagents:
     - type: general-purpose
       runs: 4
       calls: 74
-      cost: 3.8087
+      cost: 3.6767
       last: 2026-12-29T02:29:18Z
+    - type: verifier
+      runs: 2
+      calls: 15
+      cost: 0.8895
+      last: 2026-12-29T07:15:38Z
   models:
     - model: claude-opus-5-5
-      input: 256
-      output: 83823
-      cache_read: 16336373
-      cache_write: 1038492
-      cost: 11.0982
+      input: 3969
+      output: 117415
+      cache_read: 27483343
+      cache_write: 1509827
+      cost: 17.7849
+    - model: claude-sonnet-5-6
+      input: 34
+      output: 15394
+      cache_read: 1115692
+      cache_write: 249556
+      cost: 0.8895
   strategic:
     - kind: orchestrator
       seconds: 400
@@ -76,6 +91,25 @@ forecast:
 finalized:
   by: orchestrator
   at: 2026-12-28T20:05:02Z
+evidence:
+  - criterion: "Before the move to review, the story's agent has its verifier sub-agent review the diff `main...story/S-nnnn` at the head against each criterion, as the orchestrator's verifier does, naming for each the files that meet it or what is missing. It unticks each criterion the review finds unmet, then fixes it or asks for a waiver. `design/conventions/work-management.md` and `delegation.md`, and their template copies, say so."
+    commit: 6efaef76f8f3f38ff154c80164c3096ad72e1b40
+    files: [design/conventions/work-management.md, design/conventions/delegation.md, template/root/design/conventions/work-management.md, template/root/design/conventions/delegation.md, ".claude/agents/verifier.md", template/root/.claude/agents/verifier.md, flai/internal/harness/harness.go]
+    test: "close-out S-1069-20261229T065932Z passed at 6efaef76f8f3f38ff154c80164c3096ad72e1b40; verifier review at the head found criterion 1 met (work-management.md:36, delegation.md:25,44,46, template copies identical)"
+    by: agent-S-1069
+    at: 2026-12-29T07:16:47Z
+  - criterion: "`work-management.md` and its template copy say that a criterion met only in part is never ticked. The agent works the rest, or asks the operator to waive the part with `thread_open` and `operator_only`, naming it. An issue filed for part of a criterion does not meet that part."
+    commit: 6efaef76f8f3f38ff154c80164c3096ad72e1b40
+    files: [design/conventions/work-management.md, template/root/design/conventions/work-management.md]
+    test: "verifier review at the head: work-management.md:54 and its template copy say a part is never ticked, waiver via thread_open operator_only, an issue does not meet the part; close-out passed"
+    by: agent-S-1069
+    at: 2026-12-29T07:16:48Z
+  - criterion: "Tests cover the success path and its failure paths: the prompt of every story agent, on the host and in a container, asks for the verifier's review before the move to review; a criterion the verifier review finds unmet is unticked, which drops its evidence, and the move to review is refused until it is met or waived."
+    commit: 6efaef76f8f3f38ff154c80164c3096ad72e1b40
+    files: [flai/internal/harness/harness_test.go, flai/internal/mcpserver/criteria_test.go]
+    test: TestEveryStoryAgentsPromptAsksForTheVerifiersReviewBeforeReview (host and container), TestNoPromptMakesTheReviewDependOnTheDiffsSize, TestAnAgentWithNoVerifierChecksEachCriterionItself, TestAFormulasInstanceIsNotAskedForTheReview, TestThePromptNeverTicksACriterionMetOnlyInPart, TestAnUnmetCriterionIsUntickedAndHoldsTheMoveToReview pass in the close-out at 6efaef76f8f3f38ff154c80164c3096ad72e1b40
+    by: agent-S-1069
+    at: 2026-12-29T07:16:50Z
 ---
 # S-1069 The story's agent has its verifier check every criterion at the branch head before each move to review, and never ticks a criterion met only in part
 
@@ -85,9 +119,9 @@ A second reader checks a story's criteria against its diff before the story reac
 
 ## Acceptance criteria
 
-- [ ] Before the move to review, the story's agent has its verifier sub-agent review the diff `main...story/S-nnnn` at the head against each criterion, as the orchestrator's verifier does, naming for each the files that meet it or what is missing. It unticks each criterion the review finds unmet, then fixes it or asks for a waiver. `design/conventions/work-management.md` and `delegation.md`, and their template copies, say so.
-- [ ] `work-management.md` and its template copy say that a criterion met only in part is never ticked. The agent works the rest, or asks the operator to waive the part with `thread_open` and `operator_only`, naming it. An issue filed for part of a criterion does not meet that part.
-- [ ] Tests cover the success path and its failure paths: the prompt of every story agent, on the host and in a container, asks for the verifier's review before the move to review; a criterion the verifier review finds unmet is unticked, which drops its evidence, and the move to review is refused until it is met or waived.
+- [x] Before the move to review, the story's agent has its verifier sub-agent review the diff `main...story/S-nnnn` at the head against each criterion, as the orchestrator's verifier does, naming for each the files that meet it or what is missing. It unticks each criterion the review finds unmet, then fixes it or asks for a waiver. `design/conventions/work-management.md` and `delegation.md`, and their template copies, say so.
+- [x] `work-management.md` and its template copy say that a criterion met only in part is never ticked. The agent works the rest, or asks the operator to waive the part with `thread_open` and `operator_only`, naming it. An issue filed for part of a criterion does not meet that part.
+- [x] Tests cover the success path and its failure paths: the prompt of every story agent, on the host and in a container, asks for the verifier's review before the move to review; a criterion the verifier review finds unmet is unticked, which drops its evidence, and the move to review is refused until it is met or waived.
 
 ## Tasks
 - T-4565 An ADR has a verifier review the diff against each criterion before every move to review, amending ADR-0110

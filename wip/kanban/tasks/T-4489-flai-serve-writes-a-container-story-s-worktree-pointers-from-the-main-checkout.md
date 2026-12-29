@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 255
-      output: 15673
-      cache_read: 4054896
-      cache_write: 168466
-      cost: 2.2895
+      input: 236
+      output: 15140
+      cache_read: 4041013
+      cache_write: 175932
+      cost: 2.3523
 ---
 # T-4489 flai serve writes a container story's worktree pointers from the main checkout before its close-out and its record read, and gitPointers names no command
 

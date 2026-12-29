@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 505
-      output: 31474
-      cache_read: 7378301
-      cache_write: 231954
-      cost: 3.5883
+      input: 430
+      output: 28021
+      cache_read: 7357878
+      cache_write: 224176
+      cost: 3.5205
 ---
 # T-4614 The go-test, integration, and race tiers and make test run git with none of the host's identity, through one script
 

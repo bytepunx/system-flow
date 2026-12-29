@@ -3,10 +3,10 @@ id: TH-1695
 title: S-1077 needs a verify at its branch's head, as S-1076 does (TH-1694)
 anchor:
   path: system-flow.yaml
-status: open
+status: resolved
 participants: [orchestrator]
 created: 2026-12-29T03:31:48Z
-updated: 2026-12-29T03:31:48Z
+updated: 2026-12-29T06:26:48Z
 ---
 
 # TH-1695 S-1077 needs a verify at its branch's head, as S-1076 does (TH-1694)
@@ -37,3 +37,6 @@ The last full run took 4m17s. Then reply here, and I will enqueue the story if t
 This is on `system-flow.yaml` and not on S-1077 because a reply on a thread on a story in review can send that story back to its agent, and nothing here needs its agent.
 
 For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after.
+
+### 2026-12-29T06:26:48Z orchestrator
+Resolved: Replaced by TH-1700. S-1077 carries evidence too, so verifying it before the host runs a newer flai would only have the validate job send it back. Its verify at the head is still owed, and I ask for it after the upgrade.

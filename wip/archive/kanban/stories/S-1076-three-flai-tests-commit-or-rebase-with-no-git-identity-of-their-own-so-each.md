@@ -3,10 +3,10 @@ id: S-1076
 type: story
 nature: remediation
 title: Three flai tests commit or rebase with no git identity of their own, so each flai release since 1.136.2 fails in CI and is never published
-status: review
+status: done
 owner: alex
 created: 2026-12-29T00:44:50Z
-updated: 2026-12-29T03:07:38Z
+updated: 2026-12-29T07:18:23Z
 transitions:
   - to: ready
     at: 2026-12-29T00:52:43Z
@@ -17,9 +17,28 @@ transitions:
   - to: review
     at: 2026-12-29T03:06:54Z
     by: agent-S-1076
+  - to: validate
+    at: 2026-12-29T06:55:20Z
+    by: flai
+  - to: in-progress
+    at: 2026-12-29T06:55:28Z
+    by: flai
+  - to: review
+    at: 2026-12-29T07:15:07Z
+    by: agent-S-1076
+  - to: validate
+    at: 2026-12-29T07:17:30Z
+    by: flai
+  - to: done
+    at: 2026-12-29T07:18:23Z
+    by: alex
+blocked:
+  - from: 2026-12-29T06:56:49Z
+    until: 2026-12-29T06:58:20Z
+    reason: awaiting the operator on TH-1702
 tags: [cli, ci]
 topics: [testing, release]
-touches: [flai/cmd/design_test.go, flai/cmd/design.go, flai/internal/serve/landsync_test.go, scripts/integration.sh, scripts/flai-test.sh, design/conventions/code-quality.md, template/root/design/conventions/code-quality.md, design/issues/I-0558-three-flai-tests-commit-or-rebase-with-no-git-identity-of-their-own-so-each.md, flai/internal/serve/landsync.go, flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go, design/system/flai-cli.md, docs/users/flai.md, scripts/no-git-identity.sh, scripts/no-git-identity-test.sh, scripts/test.sh, scripts/smoke.sh, scripts/README.md, system-flow.yaml, flai/internal/verify/select_test.go, design/system/workflow.md, template/CHANGELOG.md, docs/contributors/index.md, design/issues/summary.md, flai/cmd/branch.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, scripts/no-git-identity.gitconfig, design/issues/I-0572-the-mcp-verify-tool-says-flai-serve-is-not-running-while-it-runs-and-the.md]
+touches: [flai/cmd/design_test.go, flai/cmd/design.go, flai/internal/serve/landsync_test.go, scripts/integration.sh, scripts/flai-test.sh, design/conventions/code-quality.md, template/root/design/conventions/code-quality.md, design/issues/I-0558-three-flai-tests-commit-or-rebase-with-no-git-identity-of-their-own-so-each.md, flai/internal/serve/landsync.go, flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go, design/system/flai-cli.md, docs/users/flai.md, scripts/no-git-identity.sh, scripts/no-git-identity-test.sh, scripts/test.sh, scripts/smoke.sh, scripts/README.md, system-flow.yaml, flai/internal/verify/select_test.go, design/system/workflow.md, template/CHANGELOG.md, docs/contributors/index.md, design/issues/summary.md, flai/cmd/branch.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, scripts/no-git-identity.gitconfig, design/issues/I-0572-the-mcp-verify-tool-says-flai-serve-is-not-running-while-it-runs-and-the.md, design/issues/I-0566-flai-check-finds-item-unknown-field-outside-the-story-at-close-out.md, design/issues/I-0561-a-story-that-adds-a-work-item-front-matter-field-cannot-use-it-on-its-own-item.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -27,37 +46,43 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 7214
+  seconds: 8297
   priced_by: harness
   turns:
     - day: 2026-12-29
-      ceremony: 6
+      ceremony: 9
       test_runs: 3
-      work: 134
+      work: 171
   subagents:
     - type: general-purpose
       runs: 3
       calls: 106
-      cost: 4.3071
+      cost: 4.2257
       last: 2026-12-29T02:26:12Z
   models:
     - model: claude-opus-5-5
-      input: 2257
-      output: 140553
-      cache_read: 32949598
-      cache_write: 1035848
-      cost: 16.0242
+      input: 2345
+      output: 152838
+      cache_read: 40132933
+      cache_write: 1222747
+      cost: 19.2021
   strategic:
     - kind: orchestrator
-      seconds: 195
+      seconds: 387
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 29
-          output: 210
-          cache_read: 1138945
-          cache_write: 174349
-          cost: 1.5639
+          input: 65
+          output: 441
+          cache_read: 2752844
+          cache_write: 439822
+          cost: 3.7703
+        - model: claude-sonnet-5-6
+          input: 12
+          output: 78
+          cache_read: 275134
+          cache_write: 110135
+          cost: 0.1964
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 2h
@@ -75,43 +100,6 @@ forecast:
 finalized:
   by: orchestrator
   at: 2026-12-29T00:52:33Z
-evidence:
-  - criterion: "`TestALandingSyncsACleanIdleStoryInProgressItOverlapsOncePerHead`, `TestALandingLeavesADirtyOrBusyStoryInProgressAloneAndSaysWhy`, and `TestDesignInitAutocommit` pass with `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null` set, each lab's repository carrying its own `user.name` and `user.email`."
-    commit: cf92e34d91325ffb8eb8a1f56f42528c0310e289
-    files: [flai/internal/serve/landsync_test.go, flai/cmd/design_test.go]
-    test: "close-out at 7ac9d77 passed: integration tier (go test -count=1 ./... in flai/, 16m36s) through scripts/no-git-identity.sh, no system config, useConfigOnly global, no identity variables; the three tests' labs set user.name and user.email in their repository"
-    by: system-flow
-    at: 2026-12-29T03:06:39Z
-  - criterion: "The whole Go test run CI makes, `go test -count=1 ./...` in `flai/`, passes with `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null` set; every other test that fails only for want of a git identity is fixed in this story too, and the narrative names each."
-    commit: cf92e34d91325ffb8eb8a1f56f42528c0310e289
-    files: [flai/internal/serve/landsync_test.go, flai/cmd/design_test.go]
-    test: "close-out at 7ac9d77: integration tier, the whole go test -count=1 ./... in flai/, passed with no git identity through no-git-identity.sh; flai test race passed the same way; no other test needed an identity (narrative, T-4612 log)"
-    by: system-flow
-    at: 2026-12-29T03:06:40Z
-  - criterion: "The host's Go test tiers that run git, those `scripts/flai-test.sh` and `scripts/integration.sh` run under `flai test` and a close-out, run with no global or system git identity, so that a test relying on the host's identity fails in the story's close-out, before it is accepted. A test proves it: with the guard in place, a commit in a scratch repository that sets no identity fails."
-    commit: cf92e34d91325ffb8eb8a1f56f42528c0310e289
-    files: [scripts/no-git-identity.sh, scripts/integration.sh, system-flow.yaml, scripts/no-git-identity-test.sh]
-    test: "close-out at 7ac9d77: smoke ran scripts/no-git-identity-test.sh (a commit with no identity fails under the script) and TestTheHostsGoTestsRunWithNoGitIdentity passed in the integration tier"
-    by: system-flow
-    at: 2026-12-29T03:06:41Z
-  - criterion: "The sync notice and the journal do not say a sync \"stopped on conflicts in\" no path when git stopped for another reason: either this story makes them give git's reason, or it records the wording as an issue of its own and says so in the narrative."
-    commit: cf92e34d91325ffb8eb8a1f56f42528c0310e289
-    files: [flai/internal/serve/landsync.go, flai/internal/itemedit/notice.go, flai/internal/storygit/sync.go]
-    test: "close-out at 7ac9d77, integration tier: TestALandingSyncGitStopsWithNoConflictIsAbortedAndGivesGitsWords, TestALandingSyncGitStopsWithNoReasonOrNoAbortSaysWhatItKnows, TestASyncNoticeGitStoppedWithNoConflictGivesGitsWords, TestGitStopSaidReadsBackWhatGitStopHeadlineWrote"
-    by: system-flow
-    at: 2026-12-29T03:06:42Z
-  - criterion: "`design/conventions/code-quality.md` and its template copy say a test that runs git sets its own identity in the repository it makes, and that the tiers run without the host's."
-    commit: cf92e34d91325ffb8eb8a1f56f42528c0310e289
-    files: [design/conventions/code-quality.md, template/root/design/conventions/code-quality.md]
-    test: "close-out at 7ac9d77: markdown and template tiers passed, check passed; the test-tier rule's bullet is the same in both copies (diff of the section)"
-    by: system-flow
-    at: 2026-12-29T03:06:43Z
-  - criterion: I-0558 is closed, naming this story.
-    commit: cf92e34d91325ffb8eb8a1f56f42528c0310e289
-    files: [design/issues/I-0558-three-flai-tests-commit-or-rebase-with-no-git-identity-of-their-own-so-each.md, design/issues/summary.md]
-    test: "I-0558 status closed with reason fixed by S-1076 (flai issue close --commit 684c0c7c5); close-out check passed"
-    by: system-flow
-    at: 2026-12-29T03:06:44Z
 ---
 # S-1076 Three flai tests commit or rebase with no git identity of their own, so each flai release since 1.136.2 fails in CI and is never published
 
@@ -190,3 +178,6 @@ Figures:
 - Cost of delay 300 USD a week, as `flai cod` works it out from 2h of time lost per cycle at `planning.hour_rate` 150. The orchestrator set the input on TH-1684. It stands unadjusted.
 
 Not known: whether other tests fail with no identity. The planner could not run the suite, and I-0558 names only these three. T-4612 runs it first.
+- 2026-12-29T06:55:20Z: moved to validate: approved by alex at 2026-12-29T05:58:39Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+- 2026-12-29T06:55:28Z: moved to in-progress: state job S-1076-20261229T065521Z on entering validate: suite integration failed: flai verify S-1076 --all --suite integration exited 1: verify: S-1076 stopped at check (failed); its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1076.state.log
+- 2026-12-29T07:17:30Z: moved to validate: approved by alex at 2026-12-29T07:16:43Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

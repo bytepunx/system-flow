@@ -3,16 +3,37 @@ id: T-4582
 type: task
 nature: remediation
 title: The conventions, the orchestrator's role, and the user guides say a waived criterion no longer waits for a tick
-status: backlog
+status: done
 parent: S-1070
 owner: alex
 created: 2026-12-28T23:33:53Z
-updated: 2026-12-28T23:33:53Z
-transitions: []
+updated: 2026-12-29T07:05:21Z
+transitions:
+  - to: ready
+    at: 2026-12-29T06:39:32Z
+    by: agent-S-1070
+  - to: in-progress
+    at: 2026-12-29T06:39:32Z
+    by: agent-S-1070
+  - to: done
+    at: 2026-12-29T07:05:21Z
+    by: agent-S-1070
 stream: S-1070
 tags: [dashboard, template]
-touches: [template/root/design/conventions/work-management.md, design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/conventions/strategic-agents.md, template/root/design/workflows/roles/orchestrator.md, design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/harness/harness_test.go, template/CHANGELOG.md, docs/users/flai.md, docs/users/flaiover.md, docs/users/conventions.md]
-after: [T-4579, T-4580]
+touches: [template/root/design/conventions/work-management.md, design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/conventions/strategic-agents.md, template/root/design/workflows/roles/orchestrator.md, design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/harness/harness_test.go, template/CHANGELOG.md, docs/users/flai.md, docs/users/flaiover.md, docs/users/conventions.md, design/system/workflow.md]
+after: [T-4579]
+usage:
+  source: log
+  seconds: 1518
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 39
+      output: 165
+      cache_read: 1483078
+      cache_write: 313078
+      cost: 1.8121
 ---
 # T-4582 The conventions, the orchestrator's role, and the user guides say a waived criterion no longer waits for a tick
 

@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 9
-      output: 2243
-      cache_read: 1064060
-      cache_write: 29849
-      cost: 0.4965
+      input: 200
+      output: 2482
+      cache_read: 1070341
+      cache_write: 45689
+      cost: 0.63
 ---
 # T-4536 work-management.md and its template copy have the story's agent check a criterion's failure-path tests before it ticks it
 

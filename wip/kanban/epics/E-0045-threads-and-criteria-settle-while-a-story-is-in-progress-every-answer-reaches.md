@@ -18,39 +18,39 @@ tags: [cli, dashboard, conventions]
 topics: [threads, acceptance, workflow, strategic-agents, testing]
 usage:
   source: sum
-  seconds: 40163
+  seconds: 43721
   priced_by: harness
   turns:
     - day: 2026-12-28
       ceremony: 25
       work: 320
     - day: 2026-12-29
-      ceremony: 5
-      work: 187
+      ceremony: 11
+      work: 309
   subagents:
     - type: general-purpose
       runs: 31
       calls: 854
-      cost: 42.8369
+      cost: 42.7049
       last: 2026-12-29T02:29:18Z
     - type: verifier
-      runs: 1
-      calls: 8
-      cost: 0.6149
-      last: 2026-12-28T22:45:12Z
+      runs: 3
+      calls: 23
+      cost: 1.5044
+      last: 2026-12-29T07:15:38Z
   models:
     - model: claude-opus-5-5
-      input: 8257
-      output: 839531
-      cache_read: 174672831
-      cache_write: 8411652
-      cost: 100.7889
+      input: 15175
+      output: 889295
+      cache_read: 191722747
+      cache_write: 9306661
+      cost: 112.3819
     - model: claude-sonnet-5-6
-      input: 18
-      output: 9475
-      cache_read: 841000
-      cache_write: 174406
-      cost: 0.6149
+      input: 52
+      output: 24869
+      cache_read: 1956692
+      cache_write: 423962
+      cost: 1.5044
   strategic:
     - kind: planner
       seconds: 11531
@@ -75,7 +75,7 @@ usage:
           cache_write: 1957851
           cost: 26.4299
     - kind: orchestrator
-      seconds: 3235
+      seconds: 3273
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -85,11 +85,11 @@ usage:
           cache_write: 341387
           cost: 1.3666
         - model: claude-opus-5-6
-          input: 401
-          output: 2748
-          cache_read: 17671726
-          cache_write: 2549992
-          cost: 22.5167
+          input: 413
+          output: 2830
+          cache_read: 18051475
+          cache_write: 2619610
+          cost: 23.0413
         - model: claude-sonnet-5-6
           input: 114
           output: 675

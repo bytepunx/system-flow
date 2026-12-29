@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:46Z
-updated: 2026-12-29T06:20:39Z
+updated: 2026-12-29T06:29:43Z
 transitions:
   - to: ready
     at: 2026-12-28T20:09:47Z
@@ -24,9 +24,18 @@ transitions:
   - to: in-progress
     at: 2026-12-29T06:20:39Z
     by: flai
+blocked:
+  - from: 2026-12-29T06:22:29Z
+    until: 2026-12-29T06:22:36Z
+    reason: awaiting the operator on TH-1699
+  - from: 2026-12-29T06:24:05Z
+    until: 2026-12-29T06:29:33Z
+    reason: awaiting the operator on TH-1697
+  - from: 2026-12-29T06:29:43Z
+    reason: "awaiting a published flai newer than 1.136.1 on the host (TH-1699; S-1076 and TH-1700 come first, per the orchestrator on TH-1697)"
 tags: [conventions, template]
 topics: [testing, acceptance, strategic-agents]
-touches: [design/conventions/code-quality.md, design/conventions/work-management.md, design/conventions/strategic-agents.md, design/workflows/roles, template/root/design/conventions/code-quality.md, template/root/design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, flai/internal/mcpserver/prime_test.go, template/CHANGELOG.md, design/system/strategic-agents.md, design/system/conventions.md, design/system/workflow.md]
+touches: [design/conventions/code-quality.md, design/conventions/work-management.md, design/conventions/strategic-agents.md, design/workflows/roles, template/root/design/conventions/code-quality.md, template/root/design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, flai/internal/mcpserver/prime_test.go, template/CHANGELOG.md, design/system/strategic-agents.md, design/system/conventions.md, design/system/workflow.md, design/issues/I-0575-flai-serve-s-validate-job-checks-a-story-with-the-host-s-own-flai-not-the.md, design/issues/summary.md, design/issues/I-0566-flai-check-finds-item-unknown-field-outside-the-story-at-close-out.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -34,22 +43,22 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 2481
+  seconds: 2709
   priced_by: harness
   turns:
     - day: 2026-12-29
-      ceremony: 2
-      work: 44
+      ceremony: 4
+      work: 69
   models:
     - model: claude-opus-5-5
-      input: 98
-      output: 24730
-      cache_read: 11733078
-      cache_write: 329139
-      cost: 5.4747
+      input: 3303
+      output: 40902
+      cache_read: 17636024
+      cache_write: 752813
+      cost: 10.381
   strategic:
     - kind: orchestrator
-      seconds: 267
+      seconds: 305
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -59,11 +68,11 @@ usage:
           cache_write: 53862
           cost: 0.1922
         - model: claude-opus-5-6
-          input: 36
-          output: 332
-          cache_read: 1795328
-          cache_write: 213003
-          cost: 2.2189
+          input: 48
+          output: 414
+          cache_read: 2175077
+          cache_write: 282621
+          cost: 2.7435
         - model: claude-sonnet-5-6
           input: 18
           output: 101

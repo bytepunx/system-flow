@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 179
-      output: 11150
-      cache_read: 2613819
-      cache_write: 82172
-      cost: 1.2712
+      input: 152
+      output: 9927
+      cache_read: 2606584
+      cache_write: 79416
+      cost: 1.2472
 ---
 # T-4615 The code quality convention and the designs say a test that runs git sets its own identity and the tiers run without the host's, and I-0558 is closed
 

@@ -3,16 +3,37 @@ id: T-4580
 type: task
 nature: remediation
 title: The acceptance preview, the merge queue, and the orchestrator's acceptance pass over a waived criterion
-status: backlog
+status: done
 parent: S-1070
 owner: alex
 created: 2026-12-28T23:33:34Z
-updated: 2026-12-28T23:34:03Z
-transitions: []
+updated: 2026-12-29T07:04:51Z
+transitions:
+  - to: ready
+    at: 2026-12-29T06:39:31Z
+    by: agent-S-1070
+  - to: in-progress
+    at: 2026-12-29T06:39:32Z
+    by: agent-S-1070
+  - to: done
+    at: 2026-12-29T07:04:51Z
+    by: agent-S-1070
 stream: S-1070
 tags: [cli]
 touches: [flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/preview/accept_workflow_test.go, flai/internal/preview/orchestrator.go, flai/internal/preview/evidence_test.go, flai/internal/hostapi/writes_test.go]
 after: [T-4578]
+usage:
+  source: log
+  seconds: 1518
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 35
+      output: 126
+      cache_read: 1586972
+      cache_write: 371795
+      cost: 1.9761
 ---
 # T-4580 The acceptance preview, the merge queue, and the orchestrator's acceptance pass over a waived criterion
 

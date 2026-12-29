@@ -3,16 +3,37 @@ id: T-4579
 type: task
 nature: remediation
 title: The review page counts a waived criterion as satisfied, and a waiver given there turns Accept on with no reload
-status: backlog
+status: done
 parent: S-1070
 owner: alex
 created: 2026-12-28T23:33:25Z
-updated: 2026-12-28T23:33:25Z
-transitions: []
+updated: 2026-12-29T06:39:16Z
+transitions:
+  - to: ready
+    at: 2026-12-29T06:22:52Z
+    by: agent-S-1070
+  - to: in-progress
+    at: 2026-12-29T06:22:52Z
+    by: agent-S-1070
+  - to: done
+    at: 2026-12-29T06:39:16Z
+    by: agent-S-1070
 stream: S-1070
 tags: [dashboard]
-touches: [flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/waivers.ts, flaiover/src/lib/waivers.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/CriterionWaiver.svelte, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", design/system/flaiover-dashboard.md]
+touches: [flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/waivers.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/CriterionWaiver.svelte, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", design/system/flaiover-dashboard.md]
 after: [T-4577]
+usage:
+  source: log
+  seconds: 984
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 28
+      output: 103
+      cache_read: 1609772
+      cache_write: 129141
+      cost: 1.7543
 ---
 # T-4579 The review page counts a waived criterion as satisfied, and a waiver given there turns Accept on with no reload
 

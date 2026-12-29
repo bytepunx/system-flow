@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 576
-      output: 35869
-      cache_read: 8408692
-      cache_write: 264347
-      cost: 4.0894
+      input: 490
+      output: 31934
+      cache_read: 8385417
+      cache_write: 255482
+      cost: 4.0121
 ---
 # T-4613 The sync notice and the journal give git's reason when git stops a landing's sync with no path in conflict
 

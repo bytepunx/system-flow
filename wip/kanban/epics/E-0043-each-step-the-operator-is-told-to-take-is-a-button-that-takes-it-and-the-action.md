@@ -19,7 +19,7 @@ topics: [dashboard]
 touches: [flaiover/src, flai/internal/hostapi, flai/internal/serve, flai/cmd, design/adrs, design/system/flaiover-dashboard.md, docs/operators/index.md]
 usage:
   source: sum
-  seconds: 165502
+  seconds: 166987
   priced_by: harness
   turns:
     - day: 2026-12-23
@@ -43,9 +43,9 @@ usage:
       test_runs: 1
       work: 221
     - day: 2026-12-29
-      ceremony: 6
+      ceremony: 7
       test_runs: 1
-      work: 72
+      work: 86
   subagents:
     - type: explorer
       runs: 8
@@ -60,7 +60,7 @@ usage:
     - type: general-purpose
       runs: 91
       calls: 3764
-      cost: 188.2786
+      cost: 188.3414
       last: 2026-12-25T23:51:36Z
     - type: verifier
       runs: 1
@@ -75,11 +75,11 @@ usage:
       cache_write: 1215002
       cost: 1.4696
     - model: claude-opus-5-5
-      input: 64494
-      output: 4137585
-      cache_read: 1012553308
-      cache_write: 34297433
-      cost: 500.2184
+      input: 64528
+      output: 4146164
+      cache_read: 1015970119
+      cache_write: 34517086
+      cost: 502.8307
     - model: claude-sonnet-5-6
       input: 34
       output: 13265
@@ -110,9 +110,15 @@ usage:
           cache_write: 1125292
           cost: 13.7395
     - kind: orchestrator
-      seconds: 5300
+      seconds: 5572
       estimated: true
       models:
+        - model: claude-haiku-5-5
+          input: 50
+          output: 202
+          cache_read: 1421452
+          cache_write: 98658
+          cost: 0.1085
         - model: claude-opus-5-5
           input: 915
           output: 6381
@@ -120,11 +126,11 @@ usage:
           cache_write: 3790400
           cost: 13.194
         - model: claude-opus-5-6
-          input: 268
-          output: 1554
-          cache_read: 12356469
-          cache_write: 1723480
-          cost: 15.662
+          input: 314
+          output: 1806
+          cache_read: 14142722
+          cache_write: 2012474
+          cost: 18.0873
         - model: claude-sonnet-5-6
           input: 264
           output: 1354

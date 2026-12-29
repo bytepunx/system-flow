@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 18
-      output: 4495
-      cache_read: 2132741
-      cache_write: 59828
-      cost: 0.9951
+      input: 402
+      output: 4976
+      cache_read: 2145330
+      cache_write: 91576
+      cost: 1.2628
 ---
 # T-4537 A test proves the failure-path rule reaches the story's agent, the planner, and the verifier in their prime packs, and the template's changelog names it
 

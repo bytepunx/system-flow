@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 609.2026
-accrued_seconds: 101719
-tasks_completed: 451
-last_run: 2026-12-29T01:21:21Z
+accrued_cost: 611.5461
+accrued_seconds: 102226
+tasks_completed: 452
+last_run: 2026-12-29T06:28:11Z
 ---
 
 # Curator activity
@@ -3618,3 +3618,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0682, D-0742, D-0795, D-0805
 - Seconds: 436
 - Cost: 1.6665 USD, estimated
+
+### 2026-12-29T06:28:11Z
+
+- Summary: The curation is finished: I wrote no new entries, merged S-1056 into D-0644, D-0690, D-0787 (which now says S-1056 fixed its review's two defects itself), and D-0804, absorbed nothing, and `flai digest compact` compacted nothing (it recorded a citer on D-0682).
+- Trigger: accepted S-1056
+- Items: D-0644, D-0682, D-0690, D-0787, D-0804
+- Seconds: 507
+- Cost: 2.3435 USD, estimated

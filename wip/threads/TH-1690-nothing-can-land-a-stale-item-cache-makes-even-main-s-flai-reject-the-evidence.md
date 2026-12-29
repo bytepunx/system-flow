@@ -3,10 +3,10 @@ id: TH-1690
 title: "Nothing can land: a stale item cache makes even main's flai reject the evidence field, and the fix has to pass the held lane"
 anchor:
   path: system-flow.yaml
-status: open
+status: resolved
 participants: [orchestrator]
 created: 2026-12-29T02:37:12Z
-updated: 2026-12-29T02:37:12Z
+updated: 2026-12-29T06:26:48Z
 ---
 
 # TH-1690 Nothing can land: a stale item cache makes even main's flai reject the evidence field, and the fix has to pass the held lane
@@ -42,3 +42,6 @@ It has to be you: the change is code, which I may not edit, and a story carrying
 - Delete the cache file. I expect that not to last, since the host's flai writes it again.
 
 For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after.
+
+### 2026-12-29T06:26:48Z orchestrator
+Resolved: Alex raised keptVersion to 3 on main in e58fa0e01. The lane's hold then cleared: S-1056 passed validate and landed, and S-1057 and S-1065 entered validate. What still stops stories with evidence is the host's flai 1.136.1, on TH-1700.

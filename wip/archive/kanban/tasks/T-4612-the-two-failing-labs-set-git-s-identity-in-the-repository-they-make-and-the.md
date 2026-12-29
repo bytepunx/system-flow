@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 190
-      output: 11836
-      cache_read: 2774788
-      cache_write: 87232
-      cost: 1.3494
+      input: 162
+      output: 10538
+      cache_read: 2767108
+      cache_write: 84307
+      cost: 1.324
 ---
 # T-4612 The two failing labs set git's identity in the repository they make, and the whole Go suite passes with no git identity on the host
 

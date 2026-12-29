@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 24
-      output: 7814
-      cache_read: 1522914
-      cache_write: 96811
-      cost: 1.0346
+      input: 223
+      output: 6594
+      cache_read: 1543353
+      cache_write: 84786
+      cost: 0.9987
 ---
 # T-4568 The workflow and sub-agent designs and the user guides say the verifier reviews every story before it goes to review
 

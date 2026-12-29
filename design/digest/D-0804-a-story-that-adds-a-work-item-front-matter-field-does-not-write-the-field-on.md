@@ -2,7 +2,7 @@
 id: D-0804
 title: "A story that adds a work-item front-matter field does not write the field on its own item before the flai that knows it is released; its agent keeps those values in the narrative's Decisions"
 kind: decision
-sources: [S-1064, I-0561]
+sources: [S-1064, I-0561, S-1056, I-0566]
 topics: [workflow, flai, planning]
 paths: [flai/internal/workitem/front-matter-fields.txt, flai/internal/workitem/repo.go, design/system/work-hierarchy.md]
 date: 2026-12-29
@@ -30,6 +30,8 @@ close-out check of every other open story, and the installed MCP server
 
 The reason: the listing paths read past an unknown field, but `flai check` stays strict (`design/system/work-hierarchy.md`, Fields an older flai does not know), and the other open stories' trees lack the field. So a planner does not draft a criterion that needs the new field on the story that adds it; tests show the field works.
 
+S-1056 met that failure from the other side. S-1057 and S-1076 carried `evidence` while S-1056's tree did not know it, so each close-out of S-1056 found `item.unknown-field` on them, outside the story, and recorded it on I-0566. That left its worktree with a change to commit and its branch's head one commit past the verified one (`wip/archive/agents/S-1056.md`, Current state).
+
 I-0561 records the friction and was open when this was written: it asks for a stated way to use such a field on its own story.
 
-Sources: S-1064, I-0561.
+Sources: S-1064, I-0561, S-1056, I-0566.
