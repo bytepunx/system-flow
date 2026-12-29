@@ -18,7 +18,7 @@ import (
 // restore exactly, or the file's lines change; a file of another version is
 // a miss. Version 1 was one JSON document, items-<folder>.json (S-0600);
 // version 2 is a line per item, items-<folder>.jsonl (S-0676).
-const keptVersion = 2
+const keptVersion = 3
 
 // keptHeader is the first line of a kept items file: its format and the
 // absolute folder it describes.
