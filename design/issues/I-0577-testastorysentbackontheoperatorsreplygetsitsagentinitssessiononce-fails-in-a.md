@@ -3,11 +3,11 @@ id: I-0577
 title: "TestAStorySentBackOnTheOperatorsReplyGetsItsAgentInItsSessionOnce fails in a close-out's integration tier: a second look starts the agent again for the same send back"
 class: defect
 status: open
-count: 3
-cost: 30m
+count: 4
+cost: 29m
 first_reported: 2026-12-29T17:47:40Z
-last_reported: 2026-12-29T19:30:15Z
-updated: 2026-12-29T19:30:15Z
+last_reported: 2026-12-29T20:24:36Z
+updated: 2026-12-29T20:24:36Z
 ---
 
 # I-0577 TestAStorySentBackOnTheOperatorsReplyGetsItsAgentInItsSessionOnce fails in a close-out's integration tier: a second look starts the agent again for the same send back
@@ -28,5 +28,9 @@ The verify at S-1065's head 16c331e (18:06Z, after its move to review) stopped a
 ### 2026-12-29T19:30:15Z
 Story: S-1079.
 TestAStorySentBackFromTheLaneOnTheOperatorsReplyGetsItsAgentOnce failed at agents_restart_test.go:470 on each run by hand of go test on flai/internal/serve in S-1079's worktree, with main's sources (go test -overlay) and with S-1079's alike, and once more run alone. It passed in S-1079's flai test and in both of its close-outs' integration tiers, at 01a64bdb8 and 3cb6936d8. S-1079 does not change the code it tests. First recorded as I-0578, now closed as a duplicate of this issue.
+
+### 2026-12-29T20:24:36Z
+Story: S-1070.
+S-1070's close-out (job S-1070-20261229T194249Z, round 2, head b0fee9172) stopped at tier integration after 18m48s on TestAStorySentBackFromTheLaneOnTheOperatorsReplyGetsItsAgentOnce, agents_restart_test.go:470. Repeated eight times alone there, it and its sibling failed. Cause: replyOnFinding dates the operator's reply one second ahead, so a stub run that ends within that second is older than the reply and is started again. S-1070 takes the fix S-1071 and S-1078 carry, which waits out that second; both tests then pass eight times of eight.
 
 ## Remediation
