@@ -7,7 +7,7 @@ status: backlog
 parent: S-1053
 owner: alex
 created: 2026-12-23T05:56:18Z
-updated: 2026-12-29T22:01:24Z
+updated: 2026-12-29T23:55:55Z
 transitions: []
 stream: S-1053
 tags: [dashboard]
@@ -26,8 +26,11 @@ Criteria 3 and 7. It waits for T-4472, since both change flaiover, whose vitest 
 ## Done when
 
 - The tests find the thread link, each conversation link, and a link for an ID in a refused stop.
+- Tests also cover an agent that waits with no thread named, which shows no link, and a refusal with no ID, which reads as it did.
 - `flai test` on the changed paths passes.
 
 ## Notes
 
 Drafted by planner-E-0044. S-1049 changes `StoryAgent.svelte`'s reasons; this task changes its waiting lines.
+
+Added by planner-S-1053 on 2026-12-29, approved on TH-1735: the second item of Done when.
