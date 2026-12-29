@@ -31,6 +31,21 @@ func TestTheRefusalConstructorsNameTheirWrites(t *testing.T) {
 	}
 }
 
+// The waiving a thread asks for is item.criteria with the criteria, the hash,
+// and the reason, and it asks first (S-1075).
+func TestWaiveCriteriaNamesItsWrite(t *testing.T) {
+	ns := []int{2, 3}
+	waive := WaiveCriteria("S-0001", "abc", ns, "As asked on TH-0007")
+	ns[0] = 9
+	if waive.Method != "item.criteria" || waive.Params["id"] != "S-0001" || waive.Params["hash"] != "abc" || waive.Params["reason"] != "As asked on TH-0007" ||
+		!slices.Equal(waive.Params["waive"].([]int), []int{2, 3}) || waive.Label != "Waive criteria 2, 3" || waive.Confirm == "" || waive.Follow.Kind != FollowAnswer {
+		t.Errorf("the waiving is %+v", waive)
+	}
+	if one := WaiveCriteria("S-0001", "abc", []int{4}, "why"); one.Label != "Waive criterion 4" {
+		t.Errorf("the waiving of one criterion is labelled %q", one.Label)
+	}
+}
+
 // An agent refusal's constructors make the write each names, with the params
 // its build reads, and ask first for every step but a restart.
 func TestTheAgentRefusalConstructorsNameTheirWrites(t *testing.T) {

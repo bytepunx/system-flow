@@ -24,14 +24,7 @@ func MoveIntoLane(story, state string) Action {
 // meanwhile is a conflict: item.criteria, asked first since a tick says the
 // work meets each criterion, and followed by its answer.
 func TickCriteria(item, hash string, ns []int) Action {
-	words := make([]string, len(ns))
-	for i, n := range ns {
-		words[i] = strconv.Itoa(n)
-	}
-	what := "criterion " + strings.Join(words, "")
-	if len(ns) != 1 {
-		what = "criteria " + strings.Join(words, ", ")
-	}
+	what := criteriaWords(ns)
 	return Action{
 		Method:  "item.criteria",
 		Params:  map[string]any{"id": item, "hash": hash, "tick": slices.Clone(ns)},
@@ -39,6 +32,34 @@ func TickCriteria(item, hash string, ns []int) Action {
 		Follow:  Follow{Kind: FollowAnswer},
 		Confirm: fmt.Sprintf("Tick acceptance %s of %s? Tick only what its work meets.", what, item),
 	}
+}
+
+// WaiveCriteria is the operator's waiving of item's acceptance criteria ns
+// with the reason given, one line, and its file's content hash as TickCriteria
+// takes it: what a thread that asks for the waiver leaves them (ADR-0408).
+// item.criteria, asked first since a waived criterion goes to review unmet,
+// and followed by its answer.
+func WaiveCriteria(item, hash string, ns []int, reason string) Action {
+	what := criteriaWords(ns)
+	return Action{
+		Method:  "item.criteria",
+		Params:  map[string]any{"id": item, "hash": hash, "waive": slices.Clone(ns), "reason": reason},
+		Label:   "Waive " + what,
+		Follow:  Follow{Kind: FollowAnswer},
+		Confirm: fmt.Sprintf("Waive acceptance %s of %s? The story then goes to review without it met.", what, item),
+	}
+}
+
+// criteriaWords is "criterion 2", or "criteria 2, 3".
+func criteriaWords(ns []int) string {
+	words := make([]string, len(ns))
+	for i, n := range ns {
+		words[i] = strconv.Itoa(n)
+	}
+	if len(ns) == 1 {
+		return "criterion " + words[0]
+	}
+	return "criteria " + strings.Join(words, ", ")
 }
 
 // Union is the actions of lists in order, each once: a later action with the
@@ -90,6 +111,7 @@ func RefusalExamples() []Action {
 	out := []Action{
 		MoveIntoLane("S-0001", "review"),
 		TickCriteria("S-0001", strings.Repeat("a", 64), []int{1, 3}),
+		WaiveCriteria("S-0001", strings.Repeat("a", 64), []int{2}, "As asked on TH-0001"),
 	}
 	out = append(out, commandRefusalExamples()...)
 	out = append(out, agentRefusalExamples()...)

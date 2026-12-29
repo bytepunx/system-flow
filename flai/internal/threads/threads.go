@@ -57,6 +57,11 @@ type Thread struct {
 	// not written. Marshal writes it after the anchor.
 	Story string `yaml:"story,omitempty" json:"story,omitempty"`
 
+	// AsksWaiver are the words of the acceptance criteria the thread asks the
+	// operator to waive (ADR-0408). Empty, it is not written. Marshal writes it
+	// after the story.
+	AsksWaiver []string `yaml:"asks_waiver,omitempty" json:"asks_waiver,omitempty"`
+
 	// Unknown is the front matter this flai does not know, kept for writing
 	// back (S-0181).
 	Unknown []workitem.Field `yaml:"-" json:"-"`
@@ -335,6 +340,12 @@ func (th *Thread) Marshal() string {
 	if th.Story != "" {
 		fmt.Fprintf(&b, "story: %s\n", th.Story)
 	}
+	if len(th.AsksWaiver) > 0 {
+		b.WriteString("asks_waiver:\n")
+		for _, words := range th.AsksWaiver {
+			fmt.Fprintf(&b, "  - %s\n", workitem.Scalar(words))
+		}
+	}
 	fmt.Fprintf(&b, "status: %s\n", th.Status)
 	fmt.Fprintf(&b, "participants: %s\n", workitem.FlowList(th.Participants))
 	fmt.Fprintf(&b, "created: %s\n", th.Created)
@@ -545,6 +556,7 @@ var kept = workitem.NewKeptFiles(Read, (*Thread).clone)
 func (th *Thread) clone() *Thread {
 	c := *th
 	c.Participants = slices.Clone(th.Participants)
+	c.AsksWaiver = slices.Clone(th.AsksWaiver)
 	c.Unknown = slices.Clone(th.Unknown)
 	return &c
 }
@@ -632,6 +644,10 @@ type NewOptions struct {
 	// recommendation on it after orchestration.permissions.confirm_after
 	// (ADR-0345).
 	OperatorOnly bool
+	// AskWaiver are the numbers of the acceptance criteria, of the story On
+	// names, that the thread asks the operator to waive (ADR-0408). It marks
+	// the thread for the operator alone, as OperatorOnly does.
+	AskWaiver []int
 	// Actions are the steps the opening entry carries for the operator, only
 	// when Author is flai's own (ADR-0402 § 2).
 	Actions []actions.Action
@@ -659,9 +675,13 @@ func New(r *workitem.Repo, opt NewOptions) (*Thread, error) {
 	if err := finished(r, anchor); err != nil {
 		return nil, err
 	}
+	asks, err := askedWords(r, anchor, opt.AskWaiver)
+	if err != nil {
+		return nil, err
+	}
 	now := opt.Now.UTC().Format(workitem.TimeFormat)
 	th := &Thread{
-		ID: NextID(r), Title: opt.Title, Anchor: anchor, Story: opt.story, Status: "open",
+		ID: NextID(r), Title: opt.Title, Anchor: anchor, Story: opt.story, AsksWaiver: asks, Status: "open",
 		Participants: []string{opt.Author}, Created: now, Updated: now,
 		parse: &entriesKept{},
 	}
@@ -671,7 +691,7 @@ func New(r *workitem.Repo, opt NewOptions) (*Thread, error) {
 		where += " § " + anchor.Heading
 	}
 	text := strings.TrimSpace(opt.Text)
-	if opt.OperatorOnly {
+	if opt.OperatorOnly || len(asks) > 0 {
 		text += "\n\n" + openedForOperatorLine
 	}
 	if text, err = withActions(text, opt.Author, opt.Actions); err != nil {
@@ -940,17 +960,26 @@ func save(r *workitem.Repo, th *Thread, was string) error {
 	return th.Save()
 }
 
-// Resolve closes a thread, recording who did it and why.
+// Resolve closes a thread, recording who did it and why. On a thread that asks
+// for a waiver the entry says first what became of each criterion, and the
+// resolve is refused with an *UnsettledWaiverError, writing nothing, when it
+// leaves one neither ticked nor waived with no reason and no answer before it
+// (ADR-0408).
 func Resolve(r *workitem.Repo, id, author, reason string, now time.Time) (*Thread, error) {
 	th, err := Get(r, id)
+	if err != nil {
+		return nil, err
+	}
+	reason = strings.TrimSpace(reason)
+	waivers, err := waiverNote(r, th, reason)
 	if err != nil {
 		return nil, err
 	}
 	was := th.Marshal()
 	stamp := now.UTC().Format(workitem.TimeFormat)
 	note := "Resolved."
-	if strings.TrimSpace(reason) != "" {
-		note = "Resolved: " + strings.TrimSpace(reason)
+	if said := strings.TrimSpace(waivers + " " + reason); said != "" {
+		note = "Resolved: " + said
 	}
 	th.Body = appendEntry(th.Body, stamp, orDefault(author, "unknown"), note)
 	th.Status = "resolved"
@@ -1181,16 +1210,21 @@ func contains(list []string, s string) bool {
 // View is a thread as flai prints it and the dashboard reads it: the front
 // matter, the path relative to the repository, the entries, the story the
 // thread belongs to, and the recommendation awaiting the operator's
-// confirmation, null when there is none.
+// confirmation, null when there is none. A thread that asks the operator to
+// waive criteria has waiver_ask too, what became of each (ADR-0408).
 func View(r *workitem.Repo, th *Thread) map[string]any {
 	path := th.Path
 	if rel, err := filepath.Rel(r.MainRoot, th.Path); err == nil {
 		path = filepath.ToSlash(rel)
 	}
-	return map[string]any{
+	v := map[string]any{
 		"id": th.ID, "title": th.Title, "anchor": th.Anchor, "status": th.Status,
 		"participants": th.Participants, "created": th.Created, "updated": th.Updated,
 		"path": path, "entries": th.Entries(), "story": StoryOf(r, th),
 		"pending_recommendation": th.PendingRecommendation(),
 	}
+	if ask := th.WaiverAsk(r); ask != nil {
+		v["waiver_ask"] = ask
+	}
+	return v
 }
