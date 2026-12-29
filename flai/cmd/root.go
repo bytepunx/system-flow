@@ -13,6 +13,7 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/host"
@@ -100,6 +101,9 @@ func (a *app) fail(err error) {
 	args := []any{"component", "cmd", "err", err.Error()}
 	if acts := errorActions(err); len(acts) > 0 {
 		args = append(args, "actions", acts)
+	}
+	if step := actions.ShellStepOf(err); step.Reason != "" {
+		args = append(args, "reason", step.Reason, "guide", step.Guide)
 	}
 	logx.Fatal(a.log, "command failed", args...)
 }

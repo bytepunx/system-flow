@@ -98,3 +98,23 @@ export function refusalCase(r: Refusal, shellOnly: readonly string[]): RefusalCa
 	if (r.action && r.enable) return 'upgrade';
 	return 'plain';
 }
+
+/** A failed answer as a page with words of its own for the message draws it: see refusalParts. */
+export type RefusalParts = { message: string; rest?: Refusal };
+
+/**
+ * A failed response's JSON body for a page that draws the message itself, with links in it: the
+ * message, and rest, the Refusal without its message, for Refusal.svelte to draw under it. rest is
+ * absent when the message is all there is, and the message is then flai's words as they came.
+ */
+export function refusalParts(
+	body: unknown,
+	fallback: string,
+	shellOnly: readonly string[]
+): RefusalParts {
+	const refusal = refusalOf(body, fallback);
+	if (refusalCase(refusal, shellOnly) === 'plain') {
+		return { message: text((body as { error?: unknown } | null)?.error) ?? fallback };
+	}
+	return { message: refusal.message, rest: { ...refusal, message: '' } };
+}

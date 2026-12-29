@@ -2,7 +2,14 @@
 // gives the enable command taken out of its message, and which of its four cases it draws.
 import { describe, expect, it } from 'vitest';
 import type { Action } from './actions';
-import { SHELL_GUIDE, refusalCase, refusalFrom, refusalOf, withoutCommand } from './refusal';
+import {
+	SHELL_GUIDE,
+	refusalCase,
+	refusalFrom,
+	refusalOf,
+	refusalParts,
+	withoutCommand
+} from './refusal';
 
 const SHELL_ONLY = ['settings', 'auto-approve', 'auto-upgrade', 'auto-publish'];
 
@@ -184,5 +191,33 @@ describe('refusalCase', () => {
 	it('draws the message alone otherwise', () => {
 		expect(refusalCase(refusalOf({ error: 'Merge refused.' }), SHELL_ONLY)).toBe('plain');
 		expect(refusalCase(refusalOf({ error: 'Off.', action: 'kluster' }), SHELL_ONLY)).toBe('plain');
+	});
+});
+
+describe('refusalParts', () => {
+	it("keeps flai's words as they came when the message is all there is", () => {
+		expect(refusalParts({ error: 'no room, see /settings/harnesses' }, 'failed', [])).toEqual({
+			message: 'no room, see /settings/harnesses'
+		});
+		for (const body of [null, undefined, {}, 'text', []]) {
+			expect(refusalParts(body, 'failed', [])).toEqual({ message: 'failed' });
+		}
+	});
+
+	it('gives the refusal without its message to draw under the words', () => {
+		const body = {
+			error: 'agent is off. On the host, run: flai serve enable agent',
+			action: 'agent',
+			enable: 'flai serve enable agent'
+		};
+		expect(refusalParts(body, 'failed', [])).toEqual({
+			message: 'agent is off.',
+			rest: { ...refusalOf(body), message: '' }
+		});
+		expect(refusalParts({ error: 'KEY is unset', guide: 'g.md#h' }, 'failed', []).rest).toEqual({
+			message: '',
+			actions: [],
+			guide: 'g.md#h'
+		});
 	});
 });

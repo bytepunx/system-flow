@@ -54,16 +54,15 @@ func notEnabledEverywhere(host Host, root, action string) *channel.Error {
 		Data:    offerTurnOn(action, map[string]any{"action": action, "enable": EnableEverywhere(action), "hostwide": true})}, host, root)
 }
 
-// shellGuide is the section of the operators guide that lists each step kept
-// to a shell on the host and why it stays there (ADR-0385).
-const shellGuide = "docs/operators/index.md#what-you-still-do-in-a-shell"
+// shellGuide is the operators guide's section on the steps kept to a shell.
+const shellGuide = actions.ShellGuide
 
 // shellReasons are the host actions no dashboard turns on, settings and
 // shellOnly, each with the guide's reason, word for word, under What you
 // still do in a shell. A test holds them to the guide and to shellOnly.
 var shellReasons = map[string]string{
 	ActionSettings:    "It is your consent, given on the host, for the dashboard to change host actions and the manifest, whose commands run on your machine as you. A dashboard switch to turn it on would make the dashboard token alone worth a shell on the host, and only a shell turns it off, so that a stolen token cannot keep itself in",
-	ActionAutoApprove: "With it on, an agent can change its own settings and hooks unattended",
+	ActionAutoApprove: actions.ShellAutoApprove.Reason,
 	ActionAutoUpgrade: "It replaces the flai binary on your machine without asking",
 	ActionAutoPublish: "Both are kept outside the workflow. The board's Publish is how accepted work reaches the remote",
 }
@@ -413,6 +412,7 @@ func outcome(ran Ran, err error, exits map[int]int) (any, *channel.Error) {
 	var warnings []string
 	fatal := ""
 	var fatalActions any
+	var fatalStep actions.ShellStep
 	for _, ev := range ran.Events {
 		switch ev["level"] {
 		case "WARN":
@@ -420,6 +420,7 @@ func outcome(ran Ran, err error, exits map[int]int) (any, *channel.Error) {
 		case "FATAL":
 			fatal = str(ev["err"], str(ev["msg"], ""))
 			fatalActions = ev["actions"]
+			fatalStep = actions.ShellStep{Reason: str(ev["reason"], ""), Guide: str(ev["guide"], "")}
 		}
 	}
 	if warnings == nil {
@@ -446,10 +447,11 @@ func outcome(ran Ran, err error, exits map[int]int) (any, *channel.Error) {
 				}
 				data["actions"] = acts
 			}
+			data = withShellStep(data, fatalStep)
 			msg := strings.TrimPrefix(strings.TrimPrefix(strings.TrimPrefix(fatal, "conflict: "), "refused: "), "rule: ")
 			return nil, &channel.Error{Code: code, Message: msg, Data: data}
 		}
-		data := actionsData(emittedActions(fatalActions))
+		data := refusalData(emittedActions(fatalActions), fatalStep)
 		if strings.HasPrefix(fatal, "rule:") {
 			return nil, &channel.Error{Code: Rule, Message: strings.TrimSpace(strings.TrimPrefix(fatal, "rule:")), Data: data}
 		}
@@ -531,10 +533,35 @@ func emittedActions(lists ...any) []actions.Action {
 
 // actionsData is a refusal's data holding only acts, or nil when there are none.
 func actionsData(acts []actions.Action) any {
-	if len(acts) == 0 {
+	return refusalData(acts, actions.ShellStep{})
+}
+
+// refusalData is a refusal's data holding only acts and step, or nil when
+// there are neither.
+func refusalData(acts []actions.Action, step actions.ShellStep) any {
+	var data map[string]any
+	if len(acts) > 0 {
+		data = map[string]any{"actions": acts}
+	}
+	if data = withShellStep(data, step); data == nil {
 		return nil
 	}
-	return map[string]any{"actions": acts}
+	return data
+}
+
+// withShellStep is data, a refusal's, with step's reason and guide, as
+// offerTurnOn gives them; data as it was for a step without both, and for
+// data that has a reason or a guide of its own, since the dashboard reads a
+// reason beside a guide as the guide's.
+func withShellStep(data map[string]any, step actions.ShellStep) map[string]any {
+	if step.Reason == "" || step.Guide == "" || data["reason"] != nil || data["guide"] != nil {
+		return data
+	}
+	if data == nil {
+		data = map[string]any{}
+	}
+	data["reason"], data["guide"] = step.Reason, step.Guide
+	return data
 }
 
 // serveActions are acts as the host API serves them for the project at root

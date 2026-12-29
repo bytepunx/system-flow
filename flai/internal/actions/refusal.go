@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -102,6 +103,58 @@ func WithActions(err error, acts ...Action) error {
 		return err
 	}
 	return &refusalError{err: err, acts: acts}
+}
+
+// ShellGuide is the section of the operators guide that lists each step kept
+// to a shell on the host and why it stays there (ADR-0385).
+const ShellGuide = "docs/operators/index.md#what-you-still-do-in-a-shell"
+
+// ShellStep is a step the operator can take only in a shell on the host, so
+// that no action carries it: the guide's reason, word for word, and the
+// guide's section. The zero ShellStep is none.
+type ShellStep struct {
+	Reason string
+	Guide  string
+}
+
+// The steps kept to a shell that flai's errors name. A test in hostapi holds
+// each reason to the guide.
+var (
+	// ShellAutoApprove is turning the auto-approve host action on.
+	ShellAutoApprove = ShellStep{Reason: "With it on, an agent can change its own settings and hooks unattended", Guide: ShellGuide}
+	// ShellKey is putting a provider's key in flai serve's environment.
+	ShellKey = ShellStep{Reason: "flai keeps the name of the variable and never the key", Guide: ShellGuide}
+)
+
+// shellStepError is an error with the step kept to a shell that resolves it.
+type shellStepError struct {
+	err  error
+	step ShellStep
+}
+
+func (e *shellStepError) Error() string { return e.err.Error() }
+
+// Unwrap is the error the step was added to.
+func (e *shellStepError) Unwrap() error { return e.err }
+
+// WithShellStep is err carrying step, its words unchanged, which flai's fatal
+// event names beside them as reason and guide, with any actions err carries:
+// nil for a nil err, and err itself for a step without a reason or a guide.
+func WithShellStep(err error, step ShellStep) error {
+	if err == nil || step.Reason == "" || step.Guide == "" {
+		return err
+	}
+	return &shellStepError{err: err, step: step}
+}
+
+// ShellStepOf is the step of the first error in err's chain that carries one,
+// the zero ShellStep when none does.
+func ShellStepOf(err error) ShellStep {
+	var e *shellStepError
+	if errors.As(err, &e) {
+		return e.step
+	}
+	return ShellStep{}
 }
 
 // RefusalExamples returns one of each action that only a refusal carries,

@@ -309,6 +309,11 @@ func TestTurnOnShellOnlyRefusalCarriesTheGuidesReason(t *testing.T) {
 			}
 		}
 	}
+	for _, step := range []actions.ShellStep{actions.ShellAutoApprove, actions.ShellKey} {
+		if step.Reason == "" || !strings.Contains(section, step.Reason) || step.Guide != shellGuide {
+			t.Errorf("the step %+v is not the guide's under What you still do in a shell", step)
+		}
+	}
 	if !strings.Contains(string(doc), "## What you still do in a shell") || !strings.HasSuffix(shellGuide, "#what-you-still-do-in-a-shell") {
 		t.Error("the guide's section is the one shellGuide links")
 	}
@@ -366,5 +371,45 @@ func TestServeActionsGivesAcceptTheForgeUnderPullRequestAcceptance(t *testing.T)
 	}
 	if got := serveActions(host, p.Root, accept); got[0].HostAction != ActionForge || got[0].Enabled {
 		t.Errorf("under pull-request acceptance with forge off: %+v, want forge, disabled", got[0])
+	}
+}
+
+// I-0562: the reason and guide the fatal event names reach the refusal's
+// data, beside its actions, for an exit that carries a payload and for any
+// other; both or neither, and never over a payload's own reason.
+func TestOutcomeCarriesTheShellStepTheCommandNamed(t *testing.T) {
+	why := actions.ShellKey.Reason
+	acts := []any{map[string]any{"method": "agent.start", "params": map[string]any{"id": "S-0001"}, "label": "Start its agent"}}
+	for _, c := range []struct {
+		name          string
+		exit          int
+		stdout        string
+		event         map[string]any
+		reason, guide any
+		acts          bool
+	}{
+		{"any other exit", 1, "", map[string]any{"reason": why, "guide": shellGuide}, why, shellGuide, false},
+		{"a rule with actions", 1, "", map[string]any{"err": "rule: no", "reason": why, "guide": shellGuide, "actions": acts}, why, shellGuide, true},
+		{"a payload", 4, `{"refused":{"story":"S-0001"}}`, map[string]any{"reason": why, "guide": shellGuide}, why, shellGuide, false},
+		{"no payload at its exit", 4, "", map[string]any{"reason": why, "guide": shellGuide}, why, shellGuide, false},
+		{"a payload's own reason", 4, `{"refused":{"reason":"main moved"}}`, map[string]any{"reason": why, "guide": shellGuide}, "main moved", nil, false},
+		{"a reason alone", 1, "", map[string]any{"reason": why, "actions": acts}, nil, nil, true},
+		{"a guide alone", 4, `{"refused":{}}`, map[string]any{"guide": shellGuide}, nil, nil, false},
+	} {
+		ev := map[string]any{"level": "FATAL", "msg": "command failed", "err": "no"}
+		for k, v := range c.event {
+			ev[k] = v
+		}
+		_, e := outcome(Ran{Exit: c.exit, Stdout: []byte(c.stdout), Events: []map[string]any{ev}}, nil, map[int]int{4: Refused})
+		if e == nil {
+			t.Fatalf("%s: not refused", c.name)
+		}
+		data, _ := e.Data.(map[string]any)
+		if data["reason"] != c.reason || data["guide"] != c.guide || (data["actions"] != nil) != c.acts {
+			t.Errorf("%s: data %+v", c.name, e.Data)
+		}
+	}
+	if _, e := outcome(Ran{Exit: 1, Events: []map[string]any{{"level": "FATAL", "err": "disk full"}}}, nil, nil); e.Data != nil {
+		t.Errorf("a refusal with no step and no action has no data: %+v", e.Data)
 	}
 }

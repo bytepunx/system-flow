@@ -83,3 +83,31 @@ func TestTheFatalEventCarriesTheErrorsActions(t *testing.T) {
 		t.Errorf("an exit code without words logs nothing: %d %q", code, errOut.String())
 	}
 }
+
+// I-0562: the fatal event of an error that carries a step kept to a shell
+// names the guide's reason and section, beside any actions; one with no such
+// step names neither.
+func TestTheFatalEventCarriesTheErrorsShellStep(t *testing.T) {
+	t.Setenv("LOG_FORMAT", "json")
+	base := errors.New("the key is unset")
+	for _, c := range []struct {
+		name          string
+		err           error
+		reason, guide any
+		acts          int
+	}{
+		{"a step alone", actions.WithShellStep(base, actions.ShellKey), actions.ShellKey.Reason, actions.ShellGuide, 0},
+		{"a step and an action", actions.WithShellStep(withActions(base, actions.TurnOn("checks")), actions.ShellAutoApprove), actions.ShellAutoApprove.Reason, actions.ShellGuide, 1},
+		{"an action alone", withActions(base, actions.TurnOn("checks")), nil, nil, 1},
+		{"neither", base, nil, nil, 0},
+	} {
+		var errOut bytes.Buffer
+		a := &app{errOut: &errOut}
+		a.exitCode(c.err)
+		fatal := find(events(t, errOut.String()), "command failed")
+		acts, _ := fatal["actions"].([]any)
+		if fatal["err"] != base.Error() || fatal["reason"] != c.reason || fatal["guide"] != c.guide || len(acts) != c.acts {
+			t.Errorf("%s: fatal event: %s", c.name, errOut.String())
+		}
+	}
+}

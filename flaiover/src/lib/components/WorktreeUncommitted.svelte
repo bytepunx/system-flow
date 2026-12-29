@@ -18,8 +18,11 @@
 <script lang="ts">
 	// Work a story's agent left uncommitted in its worktree blocks acceptance: the branch is merged
 	// as it is committed and the worktree removed. The operator can have an agent commit it
-	// (flai's agent.commit, S-0140).
+	// (flai's agent.commit, S-0140). A refused start draws as Refusal: flai's words, the buttons that
+	// resolve it, and, for a step kept to a shell, the operators guide's reason and Why (I-0562).
 	import { api } from '$lib/api';
+	import { refusalFrom, type Refusal as HostRefusal } from '$lib/refusal';
+	import Refusal from './Refusal.svelte';
 
 	let {
 		id,
@@ -30,23 +33,24 @@
 
 	let starting = $state(false);
 	let started = $state<string | null>(null);
-	let error = $state<string | null>(null);
+	let refusal = $state<HostRefusal | null>(null);
 
 	async function haveCommitted() {
 		starting = true;
-		error = null;
+		refusal = null;
 		try {
 			const r = await api(`/api/items/${id}/agent`, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({ action: 'commit' })
 			});
-			const data = await r.json();
-			if (!r.ok) error = data.error ?? r.statusText;
-			else
+			if (!r.ok) refusal = await refusalFrom(r);
+			else {
+				const data = await r.json();
 				started = `${data.agent ?? 'An agent'} is committing them (pid ${data.pid}). Accept once it has finished: look again then.`;
+			}
 		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
+			refusal = { message: e instanceof Error ? e.message : String(e), actions: [] };
 		} finally {
 			starting = false;
 		}
@@ -77,5 +81,5 @@
 			>{starting ? 'Starting an agent…' : 'Have an agent commit them'}</button
 		>
 	{/if}
-	{#if error}<p class="mt-2" role="alert">{error}</p>{/if}
+	{#if refusal}<div class="mt-2"><Refusal {refusal} /></div>{/if}
 </div>

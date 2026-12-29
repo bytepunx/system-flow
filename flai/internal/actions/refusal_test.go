@@ -2,8 +2,10 @@ package actions
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -93,5 +95,36 @@ func TestWithActionsKeepsTheErrorsWords(t *testing.T) {
 	}
 	if bare := WithActions(base); WithActions(nil, Accept("S-0001")) != nil || errors.As(bare, &a) || bare.Error() != "refused" {
 		t.Error("a nil error stays nil, and no actions leave the error as it was")
+	}
+}
+
+// WithShellStep keeps the error's words and chain and adds the step, beside
+// any actions, in either order of wrapping (I-0562).
+func TestWithShellStepKeepsTheErrorsWordsAndActions(t *testing.T) {
+	base := errors.New("refused")
+	for name, err := range map[string]error{
+		"step alone":        WithShellStep(base, ShellKey),
+		"step outside":      WithShellStep(WithActions(base, Accept("S-0001")), ShellKey),
+		"actions outside":   WithActions(WithShellStep(base, ShellKey), Accept("S-0001")),
+		"wrapped once more": fmt.Errorf("%w", WithShellStep(base, ShellKey)),
+	} {
+		if err.Error() != "refused" || !errors.Is(err, base) || ShellStepOf(err) != ShellKey {
+			t.Errorf("%s: %v carries %+v", name, err, ShellStepOf(err))
+		}
+		var a interface{ Actions() []Action }
+		if both := strings.Contains(name, "side"); errors.As(err, &a) != both || both && !reflect.DeepEqual(a.Actions(), []Action{Accept("S-0001")}) {
+			t.Errorf("%s: the actions are kept beside the step", name)
+		}
+	}
+	if WithShellStep(nil, ShellKey) != nil {
+		t.Error("a nil error stays nil")
+	}
+	for _, half := range []ShellStep{{}, {Reason: "why"}, {Guide: ShellGuide}} {
+		if err := WithShellStep(base, half); !errors.Is(err, base) || ShellStepOf(err) != (ShellStep{}) {
+			t.Errorf("%+v is no step, so the error stays as it was", half)
+		}
+	}
+	if ShellStepOf(nil) != (ShellStep{}) {
+		t.Error("no error carries no step")
 	}
 }
