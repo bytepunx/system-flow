@@ -2,12 +2,12 @@
 id: I-0543
 title: "flaiover's writes test of the built flai fails at random with \"the run could not be recorded before acting\""
 class: defect
-status: open
+status: closed
 count: 7
 cost: 19m
 first_reported: 2026-12-25T01:53:52Z
 last_reported: 2026-12-29T17:53:31Z
-updated: 2026-12-29T17:53:31Z
+updated: 2026-12-29T23:12:41Z
 ---
 
 # I-0543 flaiover's writes test of the built flai fails at random with "the run could not be recorded before acting"
@@ -48,3 +48,4 @@ S-1075's close-out (job S-1075-20261229T172632Z) passed every tier in its first 
 ## Remediation
 
 Story S-1080 remediates this issue, created from it at 2026-12-29T17:26:44Z.
+Closed 2026-12-29T23:12:41Z: S-1079 fixed the cause twice over: each flaiover test file that runs the built flai has a configuration and serve folder of its own (flaiover/src/lib/server/testing.ts), and flai's processes take turns at serve/requests.json by a lock file, each write through a temporary file of its own (flai/internal/serve). S-1080 added the test of the symptom, 'gives each of many writes made at once its own answer' in flaiover/src/lib/server/writes.test.ts: 128 refused moves, 16 at once, each get the rule's 400. On the flai from before S-1079 it fails with this issue's message; on the current one it passed ten runs in a row
