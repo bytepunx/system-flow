@@ -195,6 +195,164 @@ describe('HostAgentNotice (S-0079)', () => {
 		expect(text()).toContain('Agent started for S-0079 by claude as builder');
 	});
 
+	// S-1072 (I-0563): each waiting reason and a failed start with the steps it names as buttons
+	describe('the steps flai names', () => {
+		const restart = (story = 'S-0079', enabled = true) => ({
+			method: 'agent.restart',
+			params: { id: story },
+			label: 'Restart the agent',
+			follow: { kind: 'agent', story },
+			host_action: 'agent',
+			enabled
+		});
+		const noRoom = 'the in-progress limit leaves no room for S-0150';
+		const tried = (story: string) =>
+			`${story} has had its agent since it entered ready; it gets another when it is restarted`;
+		const wait = (story: string, why: string, actions?: unknown[]) => ({
+			why,
+			stories: [story],
+			actions
+		});
+		const joined = (waits: { why: string }[]) => waits.map((w) => w.why).join('; ');
+		const state = (waits: ReturnType<typeof wait>[], last?: object) => ({
+			command: 'claude',
+			waits,
+			waiting: joined(waits),
+			...(last ? { last: { ...run, ...last } } : {})
+		});
+		const lines = () => [
+			...document.querySelectorAll<HTMLElement>('[data-testid="host-agent-waiting"] li')
+		];
+		const buttons = (within: ParentNode = document) =>
+			[...within.querySelectorAll<HTMLButtonElement>('[data-testid="action-button"]')].map(
+				(b) => b.textContent
+			);
+		const words = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
+
+		it('lists each reason on its own line, with the button under the one that names it', async () => {
+			const waits = [wait('S-0150', noRoom), wait('S-0151', tried('S-0151'), [restart('S-0151')])];
+			// both where only the waiting shows and under what the last agent did
+			for (const last of [undefined, { ended: '2026-09-20T16:30:00Z', exit: 0 }]) {
+				await show({ enabled: true, state: state(waits, last) });
+				expect(text()).toContain('A ready story is waiting:');
+				expect(lines()).toHaveLength(2);
+				expect(words(lines()[0])).toBe(`${noRoom}.`);
+				expect(buttons(lines()[0])).toEqual([]);
+				expect(words(lines()[1])).toContain(`${tried('S-0151')}.`);
+				expect(buttons(lines()[1])).toEqual(['Restart the agent']);
+				expect(lines()[1].querySelector('a[href="/items/S-0151"]')).not.toBeNull();
+				unmount(c!);
+				c = undefined;
+			}
+		});
+
+		it('restarts the agent of a failed start, and asks flai again once that passed', async () => {
+			await show({
+				enabled: true,
+				state: state([], { error: 'its flai serve stopped', actions: [restart()] })
+			});
+			expect(document.querySelector('[data-testid="host-agent-set-command"]')).not.toBeNull();
+			expect(buttons()).toEqual(['Restart the agent']);
+			const again = { ...run, started: '2026-09-20T17:00:00Z' };
+			api.mockImplementation(async (url: string) => {
+				if (url === '/api/actions') return answer({ request_id: 'r', data: { started: true } });
+				if (url.startsWith('/api/actions?'))
+					return answer({ state: 'ended', outcome: 'done', started: again.started });
+				return answer({ enabled: true, state: { command: 'claude', running: again } });
+			});
+			document.querySelector<HTMLButtonElement>('[data-testid="action-button"]')!.click();
+			await settle();
+			const posted = api.mock.calls.find(([url]) => url === '/api/actions')!;
+			expect(JSON.parse((posted[1] as { body: string }).body)).toMatchObject({
+				method: 'agent.restart',
+				params: { id: 'S-0079' },
+				host_action: 'agent'
+			});
+			await vi.waitFor(() => expect(text()).toContain('Agent started for S-0079'));
+		});
+
+		it('draws a step once when a reason names the one the failed start draws', async () => {
+			await show({
+				enabled: true,
+				state: state(
+					[
+						wait('S-0079', tried('S-0079'), [restart()]),
+						wait('S-0151', tried('S-0151'), [restart('S-0151')])
+					],
+					{ error: 'its flai serve stopped', actions: [restart()] }
+				)
+			});
+			expect(words(lines()[0])).toBe(`${tried('S-0079')}.`);
+			expect(buttons(lines()[1])).toEqual(['Restart the agent']);
+			expect(buttons()).toHaveLength(2);
+		});
+
+		it('draws the gate, not the button, for a step whose host action is off', async () => {
+			await show({
+				enabled: true,
+				state: state([wait('S-0151', tried('S-0151'), [restart('S-0151', false)])])
+			});
+			expect(words(document.querySelector('[data-testid="action-off"]')!)).toContain(
+				'Restart the agent needs the agent host action'
+			);
+			expect(buttons()).not.toContain('Restart the agent');
+		});
+
+		it('shows the joined string of an older flai as one, with no button', async () => {
+			const waiting = `${noRoom}; ${tried('S-0151')}`;
+			for (const last of [undefined, { ...run, ended: '2026-09-20T16:30:00Z', exit: 0 }]) {
+				await show({ enabled: true, state: { command: 'claude', waiting, last } });
+				expect(text()).toContain(`A ready story is waiting: ${waiting}.`);
+				expect(lines()).toHaveLength(0);
+				expect(buttons()).toEqual([]);
+				unmount(c!);
+				c = undefined;
+			}
+		});
+
+		it("stays collapsed when only an action's enabled changes, and opens for a reason", async () => {
+			const status = (enabled: boolean, why = tried('S-0151')): HostAgent => ({
+				enabled: true,
+				state: state([wait('S-0151', why, [restart('S-0151', enabled)])], {
+					error: 'its flai serve stopped',
+					actions: [restart('S-0079', enabled)]
+				})
+			});
+			const props = $state({ status: status(true) });
+			c = mount(HostAgentNotice, { target: document.body, props });
+			await settle();
+			toggle()!.click();
+			await settle();
+			expect(text().trim()).toBe('▸No agent could be started');
+			props.status = status(false);
+			await settle();
+			expect(toggle()!.getAttribute('aria-expanded')).toBe('false');
+			props.status = status(false, 'S-0151 waits for room');
+			await settle();
+			expect(toggle()!.getAttribute('aria-expanded')).toBe('true');
+			expect(words(lines()[0])).toContain('S-0151 waits for room.');
+		});
+
+		it("keeps a button's outcome with its reason when the reason before it goes", async () => {
+			const first = wait('S-0150', tried('S-0150'), [restart('S-0150')]);
+			const second = wait('S-0151', tried('S-0151'), [restart('S-0151')]);
+			const props = $state({
+				status: { enabled: true, state: state([first, second]) } as HostAgent
+			});
+			api.mockResolvedValue({ ok: false, status: 409, json: async () => ({ error: 'no room' }) });
+			c = mount(HostAgentNotice, { target: document.body, props });
+			await settle();
+			lines()[0].querySelector<HTMLButtonElement>('[data-testid="action-button"]')!.click();
+			await vi.waitFor(() =>
+				expect(lines()[0].querySelector('[data-testid="action-failed"]')).not.toBeNull()
+			);
+			props.status = { enabled: true, state: state([second]) };
+			await settle();
+			expect(lines()).toHaveLength(1);
+			expect(document.querySelector('[data-testid="action-failed"]')).toBeNull();
+		});
+	});
+
 	// S-0150: the caret collapses the notice to its bold title, and a new status opens it again
 	describe('collapsing', () => {
 		const given = (state: HostAgent['state']): HostAgent => ({ enabled: true, state });

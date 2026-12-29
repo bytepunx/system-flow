@@ -11,11 +11,14 @@
 	// browser against what the notice says, so a reload keeps it and any change to it opens it again.
 	// A waiting reason or a failed start links each story and Configuration page it names by its
 	// /settings path, so the operator goes to the setting it lacks (ADR-0261), and each log path it
-	// names links the log page (S-0785).
+	// names links the log page (S-0785). Each waiting reason has a line of its own with the steps it
+	// names as buttons under it, and so has a failed start, by the rule of Stop the agent: Actions
+	// gates each on its host action. A step the failed start draws is not drawn again under a reason.
+	// An older flai sends the reasons as one string, which shows as it is (S-1072).
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
-	import { reasonParts, type HostAgent } from '$lib/activity';
-	import type { Action } from '$lib/actions';
+	import { reasonParts, waitingReasons, type AgentRun, type HostAgent } from '$lib/activity';
+	import { actionsOf, type Action, type RunEnd } from '$lib/actions';
 	import { localTime } from '$lib/localtime';
 	import Actions from './Actions.svelte';
 	import LogLink from './LogLink.svelte';
@@ -56,6 +59,26 @@
 		];
 	});
 
+	/** The run whose start failed, while the notice says so. */
+	const failed = $derived(!st?.running && st?.last?.error ? st.last : undefined);
+	const failedActions = $derived(actionsOf(failed?.actions));
+
+	const stepOf = (a: Action) => `${a.method} ${JSON.stringify(a.params)}`;
+	/** Each waiting reason with the steps to draw under it; undefined for an older flai's one string. */
+	const reasons = $derived.by(() => {
+		if (!st?.waits?.length) return undefined;
+		const drawn = failedActions.map(stepOf);
+		return waitingReasons(status).map((w) => ({
+			why: w.why,
+			actions: w.actions.filter((a) => !drawn.includes(stepOf(a)))
+		}));
+	});
+
+	/** An action that passed may have changed what the notice says; the board asks for its own. */
+	function onActionEnded(_: Action, end: RunEnd) {
+		if (end.state === 'passed' && given === undefined) void ask();
+	}
+
 	const KEY = 'flaiover-host-agent-collapsed';
 	function stored(): string | null {
 		try {
@@ -72,9 +95,18 @@
 			// a browser that stores nothing collapses for this page only
 		}
 	}
+	/** A run without its actions, whose host action turned on or off changes no words. */
+	const words = (run?: AgentRun | null) => (run ? { ...run, actions: undefined } : null);
 	// What the notice says; the 15 s re-ask returns an equal one, which leaves a collapse alone.
 	const said = $derived(
-		st ? JSON.stringify([st.command, st.running ?? null, st.last ?? null, st.waiting ?? null]) : ''
+		st
+			? JSON.stringify([
+					st.command,
+					words(st.running),
+					words(st.last),
+					reasons?.map((w) => w.why) ?? st.waiting ?? null
+				])
+			: ''
 	);
 	let collapsed = $state<string | null>(stored());
 	const open = $derived(collapsed !== said);
@@ -111,7 +143,13 @@
 	>
 {/snippet}
 
-{#if st && (st.running || st.last || st.waiting)}
+{#snippet steps(actions: Action[])}
+	{#if actions.length}
+		<div class="mt-1 text-xs"><Actions {actions} onEnded={onActionEnded} /></div>
+	{/if}
+{/snippet}
+
+{#if st && (st.running || st.last || st.waiting || reasons)}
 	<div
 		class="mb-3 rounded border border-line-strong bg-raised p-2 text-sm"
 		role="status"
@@ -142,6 +180,12 @@
 						data-testid="host-agent-set-command">Harnesses page</a
 					>.{/if}
 			</p>
+			{#if open}
+				<!-- keyed by the run, so that another run's failure does not show this one's outcome -->
+				{#key `${st.last.story} ${st.last.started}`}
+					{@render steps(failedActions)}
+				{/key}
+			{/if}
 		{:else if st.last}
 			<p>
 				{@render title('Agent ended')}{#if open}: the one started for {st.last.story} by
@@ -154,11 +198,24 @@
 		{:else}
 			<p>
 				{@render title('A ready story is waiting')}{#if open}:
-					<span data-testid="host-agent-waiting">{@render linked(st.waiting ?? '')}</span>.{/if}
+					{#if !reasons}<span data-testid="host-agent-waiting"
+							>{@render linked(st.waiting ?? '')}</span
+						>.{/if}{/if}
 			</p>
 		{/if}
 		{#if open}
-			{#if st.waiting && (st.running || st.last)}
+			{#if reasons}
+				{#if st.running || st.last}<p class="mt-1 text-xs">A ready story is waiting:</p>{/if}
+				<ul class="text-xs" data-testid="host-agent-waiting">
+					<!-- keyed by its words, which name its stories, so that a button keeps to its reason -->
+					{#each reasons as reason (reason.why)}
+						<li class="mt-1">
+							{@render linked(reason.why)}.
+							{@render steps(reason.actions)}
+						</li>
+					{/each}
+				</ul>
+			{:else if st.waiting && (st.running || st.last)}
 				<p class="mt-1 text-xs" data-testid="host-agent-waiting">
 					A ready story is waiting: {@render linked(st.waiting)}.
 				</p>
