@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:08:57Z
-updated: 2026-12-29T21:29:52Z
+updated: 2026-12-29T21:30:15Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions, go]
@@ -34,7 +34,7 @@ usage:
           cache_write: 189363
           cost: 3.4194
     - kind: orchestrator
-      seconds: 191
+      seconds: 226
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -44,11 +44,11 @@ usage:
           cache_write: 421232
           cost: 1.0304
         - model: claude-opus-5-6
-          input: 12
-          output: 73
-          cache_read: 420922
-          cache_write: 99306
-          cost: 0.64
+          input: 14
+          output: 97
+          cache_read: 548516
+          cache_write: 106389
+          cost: 0.8058
         - model: claude-sonnet-5-5
           input: 1
           output: 4
@@ -99,7 +99,7 @@ The explorer and the verifier are defined as the strategic roles are: role files
 ### Planning
 
 - Revisited on 2026-12-29 by planner-S-1001, after planner-E-0040 the same day, against main at `5345d3590`. The six tasks, their layers, and `after` stand. Three touches are added, found by searching the code for what the story removes (`readDefinition`, `claudeCodeRoles`, `explorer.md`, `verifier.md`, `.claude/agents`). The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
-  - A strategic run has no story role, but it hands work to the explorer and the verifier too. Once the template ships no copy, it finds them only if `subAgents` passes both generated definitions. T-4243's Notes say so, and TH-1533 proposes it for its Work.
+  - A strategic run has no story role, but it hands work to the explorer and the verifier too. Once the template ships no copy, it finds them only if `subAgents` passes both generated definitions. T-4243 does so, for a role whose tools hold `Agent`, and denies only sub-agents that have a role file, as agreed on TH-1533.
   - `verifier.md` changed in S-1069. Criterion 2's "today's" is the file as it stands when the story runs.
   - The template's two files are under `.claude/`, so removing them waits for the operator's `allow` while `auto-approve` is off (T-4244).
 - Touches, all files:
