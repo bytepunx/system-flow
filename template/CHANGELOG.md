@@ -3,6 +3,7 @@
 ## Unreleased
 
 - S-1063 `design/workflows/roles/planner.md`'s `start`, and the roles README's `.AskedOn`: a planner started to plan an item again for a reply on a thread is told the item was planned before and the thread has had a reply since, whoever wrote it and whoever asked for the run, in place of saying the orchestrator asked and the operator wrote; it reads the thread, plans what the replies ask for, and, when they ask for no change to the plan, says so in its one-line summary and ends.
+- S-1063 `design/conventions/strategic-agents.md`: flai serve starts the planner on its item for a reply on a thread the planner opened, whoever wrote it, flai serve's confirmation of a recommendation included, once `orchestration.coalesce` has passed with the thread still open; the orchestrator leaves such a thread to flai serve and judges only the operator's entries on the item's other threads, and resolving a planner's thread it has answered keeps a needless planner run from starting.
 
 ## 1.1.97 - 2026-12-29
 
