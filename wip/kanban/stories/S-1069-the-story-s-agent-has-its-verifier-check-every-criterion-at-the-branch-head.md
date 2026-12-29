@@ -3,12 +3,15 @@ id: S-1069
 type: story
 nature: remediation
 title: The story's agent has its verifier check every criterion at the branch head before each move to review, and never ticks a criterion met only in part
-status: backlog
+status: ready
 parent: E-0045
 owner: alex
 created: 2026-12-28T20:01:06Z
-updated: 2026-12-29T00:24:05Z
-transitions: []
+updated: 2026-12-29T00:53:55Z
+transitions:
+  - to: ready
+    at: 2026-12-29T00:53:49Z
+    by: orchestrator
 tags: [cli, conventions]
 topics: [acceptance, workflow, testing]
 touches: [design/adrs/README.md, design/conventions/work-management.md, design/conventions/delegation.md, template/root/design/conventions/work-management.md, template/root/design/conventions/delegation.md, template/root/.claude/agents/verifier.md, ".claude/agents/verifier.md", template/CHANGELOG.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/mcpserver/criteria_test.go, design/system/workflow.md, design/system/agent-context.md, docs/users/flaiover.md, docs/users/flai.md]
@@ -43,10 +46,10 @@ cost_of_delay:
   at: 2026-12-28T20:03:57Z
 forecast:
   duration: 42m
-  delivery: 2026-12-29T16:06:00Z
-  basis: "Its own forecast of 42m; 27th in the pull order with an in-progress limit of 4, behind S-1014, S-1056, S-1057, S-1061, S-1065, S-1070, S-1066, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1063 and S-1067."
+  delivery: 2026-12-29T01:41:00Z
+  basis: "Its own forecast of 42m; 3rd in the pull order with an in-progress limit of 4, behind S-1014, S-1056, S-1057, S-1061, S-1076 and S-1065."
   by: flai
-  at: 2026-12-29T00:24:05Z
+  at: 2026-12-29T00:53:55Z
 finalized:
   by: orchestrator
   at: 2026-12-28T20:05:02Z
