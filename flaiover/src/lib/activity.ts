@@ -4,6 +4,7 @@
 // hold (S-0129), and so is a story in progress that this host has had no agent for, with where it was
 // begun (S-0177).
 
+import { actionsOf, type Action } from '$lib/actions';
 import type { Flow } from '$lib/lanes';
 import type { RawRoleState } from '$lib/roles';
 import { splitLogPaths } from '$lib/logs';
@@ -40,6 +41,8 @@ export type AgentRun = {
 	image_job?: string;
 	/** Whether its start waits for that job: it has no process yet (S-0751). */
 	image_held?: boolean;
+	/** The steps a start that failed names, as flai serves them: read them with actionsOf (S-1072). */
+	actions?: unknown;
 };
 
 export type ActivityState = 'working' | 'waiting' | 'failed' | 'worked';
@@ -131,6 +134,15 @@ export type StoryActivity = {
 	elsewhere?: Elsewhere;
 };
 
+/**
+ * One reason ready stories wait for an agent, as flai serves it (S-1072): its words, the stories it
+ * is about, and the steps its words name, which waitingReasons reads.
+ */
+export type Wait = { why: string; stories: string[]; actions?: unknown };
+
+/** A waiting reason as the pages draw it: its actions read, [] when it names no step (S-1072). */
+export type WaitingReason = { why: string; stories: string[]; actions: Action[] };
+
 export type HostAgent = {
 	enabled: boolean;
 	/** Whether the plan host action is on for the project (S-0263). */
@@ -140,6 +152,8 @@ export type HostAgent = {
 		running?: AgentRun | null;
 		last?: AgentRun | null;
 		waiting?: string;
+		/** The reasons `waiting` joins, in its order (S-1072); absent from an older flai. */
+		waits?: Wait[] | null;
 		stories?: Record<string, StoryActivity>;
 		/** The newest planner run for each epic or story it planned, by the item's ID (S-0208). */
 		plans?: Record<string, PlanRun>;
@@ -241,6 +255,31 @@ export function shareLine(s: Share): string {
 export function shareTitle(s: Share): string {
 	const where = s.conversation ? ` in ${s.conversation}` : '';
 	return `${s.holder} shares ${s.paths.join(', ')} with ${s.held}, by ${s.by} at ${s.at}${where}: ${s.split}`;
+}
+
+/**
+ * Every reason ready stories wait for an agent, in flai's order, each with its actions (S-1072). For
+ * an older flai, which sends no `waits`, they are the pieces of `waiting`, with the stories each
+ * names and no actions.
+ */
+export function waitingReasons(h: HostAgent | null): WaitingReason[] {
+	const { waits, waiting } = h?.state ?? {};
+	if (waits) {
+		return waits.map(({ why, stories, actions }) => ({
+			why,
+			stories,
+			actions: actionsOf(actions)
+		}));
+	}
+	if (!waiting) return [];
+	return waiting
+		.split('; ')
+		.map((why) => ({ why, stories: [...new Set(why.match(storyID) ?? [])], actions: [] }));
+}
+
+/** Why a story waits for an agent, with the actions its reason names; undefined when none is about it. */
+export function waitingReason(h: HostAgent | null, story: string): WaitingReason | undefined {
+	return waitingReasons(h).find((w) => w.stories.includes(story));
 }
 
 /** A part of a reason: text, a story ID to link, or a Configuration page's slug to link. */

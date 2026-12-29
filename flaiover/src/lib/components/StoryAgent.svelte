@@ -18,7 +18,10 @@
 	// whose start waits for the image job that makes its agent images says it waits for its image,
 	// not that it failed, and one whose start failed after that job gives flai's cause, each with the
 	// job linked on the Agent images page (S-0757). Each log path flai names, the failed run's
-	// output among them, links the log page, so the operator reads it here (S-0785).
+	// output among them, links the log page, so the operator reads it here (S-0785). The steps a
+	// waiting reason or a failed start names are buttons under its words, to a writer; a failed or
+	// finished agent's story gives its waiting reason too, under the agent's line. One step has one
+	// button, so Retry and Start agent stand in for the actions that do the same (S-1072).
 	import { onMount } from 'svelte';
 	import { api } from '$lib/api';
 	import { follow, listen } from '$lib/events';
@@ -32,13 +35,16 @@
 		startable,
 		startableHere,
 		storyActivity,
+		waitingReason,
 		type Hold,
 		type HostAgent,
 		type StoryActivity
 	} from '$lib/activity';
+	import { actionsOf, type Action, type RunEnd } from '$lib/actions';
 	import type { Flow } from '$lib/lanes';
 	import { isClosed } from '$lib/workflow';
 	import { roleRunsByItem } from '$lib/indicators';
+	import Actions from './Actions.svelte';
 	import AgentDot from './AgentDot.svelte';
 	import AgentStream from './AgentStream.svelte';
 	import { imageJobAnchor } from './ImageJob.svelte';
@@ -128,20 +134,44 @@
 	const started = $derived(!!activity?.run.started && !imageHeld);
 	const live = $derived(activity?.state === 'working' || activity?.state === 'waiting');
 	// The rules are the card menu's too (S-0202); Retry hides once pressed for that run.
-	const canRetry = $derived(
-		retryable(activity, !!status?.enabled, storyStatus, writable, flow) &&
-			activity.run.started !== retried
-	);
+	const mayRetry = $derived(retryable(activity, !!status?.enabled, storyStatus, writable, flow));
+	const canRetry = $derived(mayRetry && activity?.run.started !== retried);
 	// A ready story no agent was started for; flai says why not when it refuses.
 	const canStart = $derived(startable(activity, !!status?.enabled, storyStatus, writable, flow));
 	// A story in progress begun with no agent of this host's: flai serve agent restart starts one.
 	const canStartHere = $derived(
 		startableHere(activity, !!status?.enabled, storyStatus, writable, flow)
 	);
-	// Why flai serve has not started it, from the reasons it gives for each story that waits.
-	const waitingWhy = $derived(
-		status?.state?.waiting?.split('; ').find((w) => new RegExp(`\\b${story}\\b`).test(w))
+	// Why flai serve has not started it, or not another after one that failed or finished.
+	const reason = $derived(waitingReason(status, story));
+	const ended = $derived(activity?.state === 'failed' || activity?.state === 'worked');
+
+	const startsAgent = (a: Action) =>
+		(a.method === 'agent.restart' || a.method === 'agent.start') && a.params?.id === story;
+	/** What an action does, the same for two that do one thing: either start of the story's agent is. */
+	const stepOf = (a: Action) =>
+		startsAgent(a) ? 'agent' : `${a.method} ${JSON.stringify(a.params)}`;
+	// The page's own button starts the agent, so no action does: Retry counts while it is hidden for
+	// having been pressed, or the same step would take its place.
+	const ownStart = $derived(mayRetry || canStart || canStartHere);
+	const besideOwn = (actions: Action[]) => actions.filter((a) => !(ownStart && startsAgent(a)));
+
+	const runActions = $derived(
+		activity?.state === 'failed' ? besideOwn(actionsOf(activity.run.actions)) : []
 	);
+	const reasonActions = $derived.by(() => {
+		const drawn = runActions.map(stepOf);
+		return besideOwn(reason?.actions ?? []).filter((a) => !drawn.includes(stepOf(a)));
+	});
+	// A failed run's line says what a reason does whose every step has its button already.
+	const repeated = $derived(
+		activity?.state === 'failed' && !!reason?.actions.length && !reasonActions.length
+	);
+
+	/** An action that passed may have changed what the agent does or why the story waits. */
+	function onActionEnded(_: Action, end: RunEnd) {
+		if (end.state === 'passed') void ask();
+	}
 
 	async function act(action: 'start' | 'restart') {
 		if (acting) return;
@@ -182,6 +212,12 @@
 		data-testid="story-agent-image-job">the image job {id}</a
 	>{/snippet}
 
+{#snippet steps(actions: Action[])}
+	{#if writable && actions.length}
+		<div class="mt-1 text-xs"><Actions {actions} onEnded={onActionEnded} /></div>
+	{/if}
+{/snippet}
+
 {#if activity}
 	<section class="rounded border border-line bg-surface p-3" data-testid="story-agent">
 		<div class="mb-2 flex items-center gap-2">
@@ -214,6 +250,13 @@
 			<p class="text-xs" data-testid="story-agent-line">
 				{@render linked(activityLine(activity))}
 			</p>
+		{/if}
+		{@render steps(runActions)}
+		{#if ended && reason && !repeated}
+			<p class="mt-1 text-xs" data-testid="story-agent-waiting">
+				flai serve has started no other agent for this story: {@render linked(reason.why)}
+			</p>
+			{@render steps(reasonActions)}
 		{/if}
 		{#if started}
 			<p class="mt-1 text-xs text-muted">
@@ -278,10 +321,11 @@
 	<section class="rounded border border-line bg-surface p-3" data-testid="story-agent">
 		<h2 class="mb-2 font-medium">Agent</h2>
 		<p class="text-xs" data-testid="story-agent-line">
-			flai serve has started no agent for this story{#if waitingWhy}: {@render linked(
-					waitingWhy
+			flai serve has started no agent for this story{#if reason}: {@render linked(
+					reason.why
 				)}{:else}.{/if}
 		</p>
+		{@render steps(reasonActions)}
 		{#if canStart}
 			<button
 				class="mt-2 rounded border border-line px-2 py-1 text-xs disabled:opacity-60"

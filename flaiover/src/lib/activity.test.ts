@@ -18,6 +18,9 @@ import {
 	startableHere,
 	stoppable,
 	storyActivity,
+	waitingReason,
+	waitingReasons,
+	type HostAgent,
 	type StoryActivity
 } from './activity';
 import { addedStateFlow, baselineFlow, testingFlow } from './lanes.fixture';
@@ -403,5 +406,59 @@ describe("the orchestrator's run (S-0218)", () => {
 			'orchestrator failed (claude-code, claude-opus-5-5): exit status 1'
 		);
 		expect(orchestratorRunning({ ...o, error: 'not found' })).toBe(false);
+	});
+});
+
+describe('why ready stories wait for an agent (S-1072)', () => {
+	const clear = {
+		method: 'budget.clear',
+		params: { provider: 'claude-code me' },
+		label: 'Clear the hold',
+		follow: { kind: 'answer' },
+		host_action: 'agent',
+		enabled: true
+	};
+	const room = 'the in-progress limit leaves no room for S-0104, S-0105';
+	const held = 'S-100 waits: claude-code is held for its budget; clear the hold';
+	const state = (s: object): HostAgent => ({ enabled: true, state: { command: '', ...s } });
+	const served = state({
+		waiting: `${room}; ${held}`,
+		waits: [
+			{ why: room, stories: ['S-0104', 'S-0105'] },
+			{ why: held, stories: ['S-100'], actions: [clear, { label: 'no method' }] }
+		]
+	});
+
+	it("finds a story's reason among several, its words whole and its actions read", () => {
+		// the words hold a "; ", which the split of waiting would cut, and an action that is not one
+		expect(waitingReason(served, 'S-100')).toEqual({
+			why: held,
+			stories: ['S-100'],
+			actions: [clear]
+		});
+	});
+	it('gives one reason to each of the stories it is about', () => {
+		const both = { why: room, stories: ['S-0104', 'S-0105'], actions: [] };
+		expect(waitingReason(served, 'S-0104')).toEqual(both);
+		expect(waitingReason(served, 'S-0105')).toEqual(both);
+	});
+	it("does not take one story's ID that begins another's, nor a story the words only name", () => {
+		expect(waitingReason(served, 'S-10')).toBeUndefined();
+		const named = state({ waits: [{ why: 'S-0104 waits for S-0133', stories: ['S-0104'] }] });
+		expect(waitingReason(named, 'S-0133')).toBeUndefined();
+	});
+	it('gives every reason in order', () => {
+		expect(waitingReasons(served).map((w) => w.why)).toEqual([room, held]);
+		expect(waitingReasons(state({}))).toEqual([]);
+		expect(waitingReasons(null)).toEqual([]);
+	});
+	it('splits the waiting of an older flai, which sends no waits, with no actions', () => {
+		const older = state({ waiting: `S-100 names no harness; ${room}` });
+		expect(waitingReasons(older)).toEqual([
+			{ why: 'S-100 names no harness', stories: ['S-100'], actions: [] },
+			{ why: room, stories: ['S-0104', 'S-0105'], actions: [] }
+		]);
+		expect(waitingReason(older, 'S-0105')?.why).toBe(room);
+		expect(waitingReason(older, 'S-10')).toBeUndefined();
 	});
 });

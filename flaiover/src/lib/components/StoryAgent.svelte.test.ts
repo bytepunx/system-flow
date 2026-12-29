@@ -836,4 +836,173 @@ describe('StoryAgent (S-0104)', () => {
 			expect(stream()).toBeNull();
 		});
 	});
+
+	// S-1072: the steps a waiting reason or a failed start names are buttons under its words
+	describe('the steps flai names', () => {
+		const served = (method: string, params: object, label: string, kind: string) => ({
+			method,
+			params,
+			label,
+			follow: { kind, story: 'S-0104' },
+			host_action: 'agent',
+			enabled: true
+		});
+		const clear = {
+			...served('budget.clear', { provider: 'claude-code me' }, 'Clear the hold', 'answer'),
+			host_action: 'budget'
+		};
+		const startMCP = {
+			...served('host.process', { process: 'mcp', action: 'start' }, 'Start the MCP server', 'run'),
+			host_action: 'host'
+		};
+		const startAgent = served('agent.start', { id: 'S-0104' }, 'Start its agent', 'agent');
+		const restart = served('agent.restart', { id: 'S-0104' }, 'Restart the agent', 'agent');
+		const tried =
+			'S-0104 has had its agent since it entered ready (started 2026-09-23T18:00:00Z, failed: ended (exit 1)); it gets another when it is restarted';
+		const wait = (actions?: unknown[], why = tried) => ({ why, stories: ['S-0104'], actions });
+		const failed = (actions?: unknown[]) => ({
+			state: 'failed',
+			why: 'ended (exit 1)',
+			run: { ...run, ended: '2026-09-23T18:30:00Z', exit: 1, actions }
+		});
+		const worked = {
+			state: 'worked',
+			run: { ...run, ended: '2026-09-23T18:30:00Z', outcome: 'worked' }
+		};
+		const ready = { status: 'ready', writable: true };
+		const body = (activity: unknown, waits: unknown[] = []) => ({
+			enabled: true,
+			state: { command: '', waits, stories: activity ? { 'S-0104': activity } : {} }
+		});
+		const showSteps = async (
+			activity: unknown,
+			waits: unknown[],
+			props: { status: string; writable: boolean } = ready
+		) => {
+			api.mockResolvedValue(answer(body(activity, waits)));
+			c = mount(StoryAgent, {
+				target: document.body,
+				props: { story: 'S-0104', flow: baselineFlow, ...props }
+			});
+			await settle();
+		};
+		const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+		const buttons = () =>
+			[...document.querySelectorAll<HTMLButtonElement>('[data-testid="action-button"]')].map(
+				(b) => b.textContent
+			);
+		const asked = () => api.mock.calls.filter(([url]) => url === '/api/host-agent').length;
+
+		it('draws the action of the reason a story with no agent waits for, and asks again once it passed', async () => {
+			const why = 'claude-code is held for its budget; S-0104 starts once the hold is cleared';
+			await showSteps(undefined, [
+				{ why: 'the in-progress limit leaves no room for S-0105', stories: ['S-0105'] },
+				wait([clear], why)
+			]);
+			expect(text()).toContain(`flai serve has started no agent for this story: ${why}`);
+			expect(buttons()).toEqual(['Clear the hold']);
+			expect(q('story-agent-start')).not.toBeNull();
+			const before = asked();
+			api.mockImplementation(async (path: string) =>
+				path === '/api/actions' ? answer({ data: {} }) : answer(body({ state: 'working', run }))
+			);
+			q('action-button')!.click();
+			await settle();
+			const post = api.mock.calls.find(([url]) => url === '/api/actions')!;
+			expect(JSON.parse((post[1] as RequestInit).body as string)).toMatchObject({
+				method: 'budget.clear',
+				params: { provider: 'claude-code me' },
+				host_action: 'budget'
+			});
+			expect(asked()).toBe(before + 1);
+			expect(text()).toContain('agent working');
+		});
+
+		it('does not ask again for an action that failed, whose button says why', async () => {
+			await showSteps(undefined, [wait([clear])]);
+			const before = asked();
+			api.mockImplementation(async (path: string) =>
+				path === '/api/actions'
+					? { ok: false, status: 409, json: async () => ({ error: 'no hold on claude-code me' }) }
+					: answer(body(undefined, [wait([clear])]))
+			);
+			q('action-button')!.click();
+			await settle();
+			expect(q('action-failed')!.textContent).toContain('no hold on claude-code me');
+			expect(asked()).toBe(before);
+		});
+
+		it('leaves the start of its agent to Start agent for a story with no agent', async () => {
+			await showSteps(undefined, [wait([startMCP, startAgent])]);
+			expect(buttons()).toEqual(['Start the MCP server']);
+			expect(q('story-agent-start')).not.toBeNull();
+		});
+
+		it("draws a failed start's steps beside Retry, but not the one Retry is", async () => {
+			await showSteps(failed([startMCP, startAgent]), []);
+			expect(q('story-agent-retry')).not.toBeNull();
+			expect(buttons()).toEqual(['Start the MCP server']);
+		});
+
+		it('leaves out a restart and the reason that names only it while Retry shows', async () => {
+			await showSteps(failed([restart]), [wait([restart])]);
+			expect(q('story-agent-retry')).not.toBeNull();
+			expect(buttons()).toEqual([]);
+			expect(q('story-agent-waiting')).toBeNull();
+		});
+
+		it('keeps a reason on a failed run that names another step, or none', async () => {
+			await showSteps(failed(), [wait([restart, clear])]);
+			expect(q('story-agent-waiting')!.textContent).toContain(tried);
+			expect(buttons()).toEqual(['Clear the hold']);
+			unmount(c!);
+			c = undefined;
+			await showSteps(failed(), [wait(undefined, 'the in-progress limit leaves no room')]);
+			expect(q('story-agent-waiting')!.textContent).toContain('limit leaves no room');
+			expect(buttons()).toEqual([]);
+		});
+
+		it('draws Restart the agent where the page has no Retry, once for a run and a reason with it', async () => {
+			// an agent that finished has no Retry: its reason, and the step, show under its line
+			await showSteps(worked, [wait([restart])]);
+			expect(q('story-agent-retry')).toBeNull();
+			expect(text()).toContain('agent finished');
+			expect(q('story-agent-waiting')!.textContent).toContain(tried);
+			expect(buttons()).toEqual(['Restart the agent']);
+			unmount(c!);
+			c = undefined;
+			// a failed one in a state Retry is not offered in
+			await showSteps(failed([restart]), [wait([restart])], { status: 'review', writable: true });
+			expect(q('story-agent-retry')).toBeNull();
+			expect(buttons()).toEqual(['Restart the agent']);
+			expect(q('story-agent-waiting')).toBeNull();
+		});
+
+		it('puts no Restart the agent in the place of a Retry just pressed', async () => {
+			await showSteps(failed([restart]), [wait([restart])]);
+			q('story-agent-retry')!.click();
+			await settle();
+			expect(q('story-agent-retry')).toBeNull();
+			expect(buttons()).toEqual([]);
+			expect(q('story-agent-waiting')).toBeNull();
+		});
+
+		it('gives the reason and no button to a reader', async () => {
+			for (const activity of [worked, failed([startMCP])]) {
+				await showSteps(activity, [wait([restart])], { status: 'ready', writable: false });
+				expect(q('story-agent-waiting')!.textContent).toContain(tried);
+				expect(q('actions')).toBeNull();
+				unmount(c!);
+				c = undefined;
+			}
+		});
+
+		it('draws the gate, not a button that runs, for a step whose host action is off', async () => {
+			await showSteps(failed([{ ...startMCP, enabled: false }]), []);
+			expect(q('action-off')!.textContent!.replace(/\s+/g, ' ')).toContain(
+				'Start the MCP server needs the host host action, which is off for this project.'
+			);
+			expect(buttons()).not.toContain('Start the MCP server');
+		});
+	});
 });
