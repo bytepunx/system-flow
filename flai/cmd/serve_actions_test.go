@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
@@ -3931,5 +3932,185 @@ func TestCheckReportsTheHostsRetiredProviders(t *testing.T) {
 		"set its values on the harness its agents run on with flai serve agent harness <name> --api anthropic-messages --base-url http://127.0.0.1:4000 --key-env LITELLM_API_KEY"
 	if !strings.Contains(out, want) || !strings.Contains(out, "a retired provider the host configuration") {
 		t.Errorf("flai check: want %q, an advisory warning --strict passes over, in\n%s%s", want, out, errOut)
+	}
+}
+
+// agentStatusLab is a project with an open story for each of S-0001 to
+// S-0003, the agent host action on and host off, st as flai serve records
+// it, and ask, the state agent.status answers of it, as JSON gives it.
+func agentStatusLab(t *testing.T, st serve.AgentState) (agentsJSON string, ask func(params string) map[string]any) {
+	t.Helper()
+	cfgPath := filepath.Join(t.TempDir(), "cfg.json")
+	useConfig(t, cfgPath)
+	root := tempProject(t)
+	for _, args := range [][]string{{"epic", "new", "Epic"}, {"story", "new", "Had its agent", "--epic", "E-0001"},
+		{"story", "new", "Could not start", "--epic", "E-0001"}, {"story", "new", "Runs", "--epic", "E-0001"}, {"serve", "enable", "agent"}} {
+		if _, errOut, code := runIn(t, root, args...); code != 0 {
+			t.Fatalf("%v: %s", args, errOut)
+		}
+	}
+	data, err := json.Marshal(map[string]serve.AgentState{root: st})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := string(serve.DirFor(cfgPath))
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	agentsJSON = filepath.Join(dir, "agents.json")
+	if err := os.WriteFile(agentsJSON, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	host := (&app{configPath: cfgPath, errOut: io.Discard}).host()
+	return agentsJSON, func(params string) map[string]any {
+		t.Helper()
+		res, e := hostapi.MethodsFor("test", nil, host)["agent.status"](context.Background(), channel.Project{Key: "t", Root: root}, json.RawMessage(params))
+		if e != nil {
+			t.Fatal(e)
+		}
+		raw, err := json.Marshal(res)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got struct {
+			State map[string]any `json:"state"`
+		}
+		if err := json.Unmarshal(raw, &got); err != nil {
+			t.Fatal(err)
+		}
+		return got.State
+	}
+}
+
+// servedAs is each action of list, an actions list of an answer, as its
+// method, the story it is for, its host action, and whether that is on; an
+// action without either of the last two is served as flai recorded it, which
+// the dashboard takes as one it may run.
+func servedAs(t *testing.T, list any) []string {
+	t.Helper()
+	acts, _ := list.([]any)
+	var out []string
+	for _, one := range acts {
+		a, _ := one.(map[string]any)
+		hostAction, named := a["host_action"].(string)
+		enabled, said := a["enabled"].(bool)
+		if !named || !said {
+			t.Errorf("an action leaves flai as it was recorded, without host_action or enabled: %v", a)
+		}
+		params, _ := a["params"].(map[string]any)
+		id, _ := params["id"].(string)
+		out = append(out, fmt.Sprintf("%v %s %s %t", a["method"], id, hostAction, enabled))
+	}
+	return out
+}
+
+// S-1072, I-0563: agent.status carries each reason a ready story waits under
+// waits, with its stories and the actions it names, and a failed start's
+// actions on its story's run and on last, each action with the host action
+// its method needs and whether that is on for the project; so the dashboard
+// draws the restart the words name as a button. agents.json keeps them as
+// they were recorded.
+func TestAgentStatusServesTheActionsOfAWaitAndAFailedStart(t *testing.T) {
+	t.Parallel()
+	hadIt := "S-0001 has had its agent: Restart the agent starts another"
+	failed := &serve.AgentRun{Story: "S-0002", Agent: "agent-S-0002", Started: "2026-12-29T08:00:00Z", Ended: "2026-12-29T08:00:00Z", Error: "no MCP server",
+		Outcome: serve.OutcomeFailed, Why: "could not be started: no MCP server", Actions: []actions.Action{actions.StartMCP(), actions.RestartAgent("S-0002")}}
+	// no live run records any, but whatever running holds is served too
+	running := &serve.AgentRun{Story: "S-0003", Agent: "agent-S-0003", PID: 11, Started: "2026-12-29T09:00:00Z", Actions: []actions.Action{actions.RestartAgent("S-0003")}}
+	agentsJSON, ask := agentStatusLab(t, serve.AgentState{
+		Running: running, Last: failed, Waiting: hadIt + "; and no room",
+		Waits: []serve.Wait{
+			{Why: hadIt, Stories: []string{"S-0001"}, Actions: []actions.Action{actions.RestartAgent("S-0001")}},
+			{Why: "no room", Stories: []string{"S-0003"}},
+		},
+		Stories: map[string]*serve.AgentRun{"S-0002": failed, "S-0003": running},
+	})
+	recorded, err := os.ReadFile(agentsJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var answered []any
+	for _, params := range []string{`{}`, `{"finished":true}`} {
+		st := ask(params)
+		if st["waiting"] != hadIt+"; and no room" {
+			t.Errorf("%s: waiting changed: %v", params, st["waiting"])
+		}
+		waits, _ := st["waits"].([]any)
+		if len(waits) != 2 {
+			t.Fatalf("%s: waits: %v, want the two reasons", params, st["waits"])
+		}
+		first, second := waits[0].(map[string]any), waits[1].(map[string]any)
+		if first["why"] != hadIt || !reflect.DeepEqual(first["stories"], []any{"S-0001"}) {
+			t.Errorf("%s: the first reason: %v", params, first)
+		}
+		if got := servedAs(t, first["actions"]); !slices.Equal(got, []string{"agent.restart S-0001 agent true"}) {
+			t.Errorf("%s: the first reason's actions: %q", params, got)
+		}
+		if _, ok := second["actions"]; ok || second["why"] != "no room" || !reflect.DeepEqual(second["stories"], []any{"S-0003"}) {
+			t.Errorf("%s: a reason that names no step: %v", params, second)
+		}
+		answered = append(answered, st["waits"])
+
+		stories, _ := st["stories"].(map[string]any)
+		runOf := func(id string) any {
+			s, _ := stories[id].(map[string]any)
+			return s["run"]
+		}
+		restart := func(id string) string { return "agent.restart " + id + " agent true" }
+		for _, c := range []struct {
+			where, story string
+			run          any
+			want         []string
+		}{
+			{"S-0002's run", "S-0002", runOf("S-0002"), []string{"host.process  host false", restart("S-0002")}},
+			{"last", "S-0002", st["last"], []string{"host.process  host false", restart("S-0002")}},
+			{"S-0003's run", "S-0003", runOf("S-0003"), []string{restart("S-0003")}},
+			{"running", "S-0003", st["running"], []string{restart("S-0003")}},
+		} {
+			run, _ := c.run.(map[string]any)
+			if run["story"] != c.story || run["agent"] != "agent-"+c.story {
+				t.Errorf("%s: %s lost what the run says: %v", params, c.where, run)
+			}
+			if got := servedAs(t, run["actions"]); !slices.Equal(got, c.want) {
+				t.Errorf("%s: %s's actions: %q, want %q", params, c.where, got, c.want)
+			}
+		}
+		if s, _ := stories["S-0002"].(map[string]any); s["state"] != serve.ActivityFailed {
+			t.Errorf("%s: S-0002's activity lost its state: %v", params, s)
+		}
+	}
+	if !reflect.DeepEqual(answered[0], answered[1]) {
+		t.Errorf("waits differ with finished:\n%v\n%v", answered[0], answered[1])
+	}
+
+	now, err := os.ReadFile(agentsJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(now, recorded) || bytes.Contains(now, []byte(`"host_action"`)) || bytes.Contains(now, []byte(`"enabled"`)) {
+		t.Errorf("agents.json does not keep the actions as recorded: %s", now)
+	}
+}
+
+// S-1072: with no story waiting agent.status names no waits, and a run that
+// records no actions has none; a project with no run answers null for
+// running and last, as before.
+func TestAgentStatusNamesNoWaitsWhenNoStoryWaits(t *testing.T) {
+	t.Parallel()
+	run := &serve.AgentRun{Story: "S-0002", Agent: "agent-S-0002", Started: "2026-12-29T08:00:00Z", Ended: "2026-12-29T08:30:00Z", Outcome: serve.OutcomeFailed}
+	_, ask := agentStatusLab(t, serve.AgentState{Last: run, Stories: map[string]*serve.AgentRun{"S-0002": run}})
+	for _, params := range []string{`{}`, `{"finished":true}`} {
+		st := ask(params)
+		if waits, ok := st["waits"]; ok || st["waiting"] != "" {
+			t.Errorf("%s: no story waits: waits %v, waiting %v", params, waits, st["waiting"])
+		}
+		if running, ok := st["running"]; !ok || running != nil {
+			t.Errorf("%s: running with no run: %v, want null", params, running)
+		}
+		last, _ := st["last"].(map[string]any)
+		if acts, ok := last["actions"]; ok || last["story"] != "S-0002" {
+			t.Errorf("%s: last: %v, want S-0002's run with no actions, got %v", params, last, acts)
+		}
 	}
 }

@@ -256,11 +256,12 @@ func enabledActions(host Host, root string) map[string]bool {
 	return out
 }
 
-// ServedAction is an action a thread entry carries as the host API serves it
+// ServedAction is an action a thread entry, a refusal, a waiting reason, or a
+// failed start's run carries as the host API serves it
 // (ADR-0402 § 1): the action as flai wrote it, with the host action its
 // method needs, "" for one no host action gates, and whether the operator has
 // that on for the project, so that the dashboard can say why a button is off.
-// Neither is written into the thread: both are read when it is served.
+// Neither is written where the action is kept: both are read when it is served.
 type ServedAction struct {
 	actions.Action
 	HostAction string `json:"host_action"`
@@ -373,7 +374,12 @@ func MethodsFor(version string, now func() time.Time, host Host) map[string]chan
 		// by name, each with its host action's state, its run under way, its
 		// past runs, and held (S-0420), beside plans, orchestrator, analyzer,
 		// curator, past_orchestrators, and past_analyzers for a dashboard older
-		// than it; and, in its state's budget, each provider
+		// than it; in its state's waits, beside waiting, whose words they
+		// split, each reason ready stories wait, as why, the stories it is
+		// about, and the actions it names, left out when no story waits, and on
+		// a story's run whose start failed, in running, last, and stories, the
+		// actions its error names, each action of either as ServedAction, with
+		// host_action and enabled (S-1072); and, in its state's budget, each provider
 		// the host holds out of budget (S-0534), as Budget entries, left out
 		// when none is. It is read-only, like everything about host actions: the dashboard shows
 		// it, and cannot start, stop, or configure anything.
@@ -407,7 +413,7 @@ func MethodsFor(version string, now func() time.Time, host Host) map[string]chan
 		// done, cancelled, or archived; in plans, the newest planner run of
 		// each item that is live or whose item is open; past_orchestrators,
 		// past_analyzers, and each role's runs empty. running, last, waiting,
-		// command, budget, the newest orchestrator, analyzer, and curator run,
+		// waits, command, budget, the newest orchestrator, analyzer, and curator run,
 		// and each role's run under way and held are as with it.
 		"agent.status": func(ctx context.Context, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
 			var in struct {

@@ -557,6 +557,13 @@ func serveActions(host Host, root string, acts []actions.Action) []ServedAction 
 	return out
 }
 
+// ServeActions are acts, as flai recorded them, as the host API serves them
+// for the project at root: serveActions, for what Host's own functions answer
+// with, such as Agent's state (S-1072). Only h's Enabled is asked.
+func (h Host) ServeActions(root string, acts []actions.Action) []ServedAction {
+	return serveActions(h, root, acts)
+}
+
 // servedRefusal is e with the actions its data names, as a command emitted
 // them or as another refusal served them, served for the project at root; e
 // itself when its data is not an object or names no actions. Data that is a

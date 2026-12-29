@@ -15,6 +15,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
@@ -69,9 +70,8 @@ func (a *app) host() hostapi.Host {
 			// name: its host action's state, its run under way, its past runs,
 			// and held (S-0420)
 			done = perf.Track(ctx, "agent.roles")
-			defined := serve.RoleStates(st, hostapi.ProjectRoles(root), func(action string) bool {
-				return cfgErr == nil && cfg.ActionEnabled(action, root)
-			})
+			enabled := func(action, root string) bool { return cfgErr == nil && cfg.ActionEnabled(action, root) }
+			defined := serve.RoleStates(st, hostapi.ProjectRoles(root), func(action string) bool { return enabled(action, root) })
 			done()
 			// the orchestrator's and the analyzer's runs before their newest,
 			// newest first (S-0228), which the dashboard's pages list
@@ -102,9 +102,19 @@ func (a *app) host() hostapi.Host {
 					defined[name] = r
 				}
 			}
-			out := map[string]any{"command": command, "running": st.Running, "last": st.Last, "waiting": st.Waiting, "stories": stories, "plans": plans,
+			// each action of a waiting reason and of a story's run is served
+			// for the project, never as flai serve recorded it (S-1072); no
+			// run but a story's records any
+			acts := func(as []actions.Action) []hostapi.ServedAction {
+				return hostapi.Host{Enabled: enabled}.ServeActions(root, as)
+			}
+			out := map[string]any{"command": command, "running": serveRun(st.Running, acts), "last": serveRun(st.Last, acts), "waiting": st.Waiting,
+				"stories": serveActivity(stories, acts), "plans": plans,
 				"orchestrator": st.Orchestrator, "analyzer": st.Analyzer, "curator": st.Curator, "roles": defined,
 				"past_orchestrators": pastOrchestrators, "past_analyzers": pastAnalyzers}
+			if len(st.Waits) > 0 {
+				out["waits"] = serveWaits(st.Waits, acts)
+			}
 			if budget := a.hostBudget(); len(budget) > 0 {
 				out["budget"] = budget // the host's, the same for every project (S-0534)
 			}
@@ -128,6 +138,56 @@ func (a *app) host() hostapi.Host {
 			a.logger().Info("host action", "component", "serve", "action", e.Action, "method", e.Method, "project", e.Project, "by", e.By, "outcome", e.Outcome, "detail", e.Detail)
 		},
 	}
+}
+
+// servedRun is a story's run as agent.status serves it: the run flai serve
+// recorded, with its actions as hostapi.ServedAction.
+type servedRun struct {
+	*serve.AgentRun
+	Actions []hostapi.ServedAction `json:"actions,omitempty"`
+}
+
+// servedActivity is what a story's agent is doing as agent.status serves it,
+// with its run as servedRun.
+type servedActivity struct {
+	serve.StoryActivity
+	Run *servedRun `json:"run"`
+}
+
+// servedWait is a reason ready stories wait as agent.status serves it, with
+// its actions as hostapi.ServedAction.
+type servedWait struct {
+	serve.Wait
+	Actions []hostapi.ServedAction `json:"actions,omitempty"`
+}
+
+// actionServer serves the actions flai serve recorded for one project.
+type actionServer func([]actions.Action) []hostapi.ServedAction
+
+// serveRun is run served, nil when it is; run is shared, and not changed.
+func serveRun(run *serve.AgentRun, acts actionServer) *servedRun {
+	if run == nil {
+		return nil
+	}
+	return &servedRun{AgentRun: run, Actions: acts(run.Actions)}
+}
+
+// serveActivity is stories with each one's run served.
+func serveActivity(stories map[string]serve.StoryActivity, acts actionServer) map[string]servedActivity {
+	out := make(map[string]servedActivity, len(stories))
+	for id, s := range stories {
+		out[id] = servedActivity{StoryActivity: s, Run: serveRun(s.Run, acts)}
+	}
+	return out
+}
+
+// serveWaits is waits, in order, with each one's actions served.
+func serveWaits(waits []serve.Wait, acts actionServer) []servedWait {
+	out := make([]servedWait, 0, len(waits))
+	for _, w := range waits {
+		out = append(out, servedWait{Wait: w, Actions: acts(w.Actions)})
+	}
+	return out
 }
 
 // hostBudget is the host's budget state (S-0534, ADR-0209 §5), read from
