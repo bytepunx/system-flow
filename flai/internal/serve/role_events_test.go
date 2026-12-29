@@ -21,7 +21,7 @@ import (
 
 // watcherRole is a role a project defines that runs on no item, behind the
 // watch host action, started for a story moved to review, a draft's edit, a
-// planner's run that wrote items, and a thread that awaits it. It names the
+// planner's run that wrote items, and a reply to a thread it opened. It names the
 // state as a role file writes it now, {to: review}.
 const watcherRole = `---
 title: Watcher
@@ -54,8 +54,8 @@ You are the watcher: read what changed and say what it means.
 `
 
 // checkerRole is a role a project defines that runs on a story, behind the
-// check host action, started for a story moved to review and a thread on a
-// story that awaits its run on it. It names the state by the old name,
+// check host action, started for a story moved to review and a reply to a
+// thread its run on a story opened. It names the state by the old name,
 // to-review, which flai reads as {to: review} (ADR-0304 §5).
 const checkerRole = `---
 title: Checker
@@ -147,7 +147,8 @@ func (lab *roleEventsLab) working(title string) string {
 }
 
 // asks opens a thread on item by author, as history, which awaits the
-// operator, and returns its ID.
+// operator, and returns its ID. Opened by a role's run on an item not
+// started, it is that run's (ADR-0407 § 1).
 func (lab *roleEventsLab) asks(item, author string) string {
 	lab.t.Helper()
 	th, err := threads.New(lab.repo, threads.NewOptions{Title: "Which way", On: item, Author: author, Text: "Which way?", Now: lab.now})
@@ -190,7 +191,7 @@ func (lab *roleEventsLab) logged(msg, name string) int {
 
 // S-0418 criteria 1 and 3: a role that takes no item is queued for each
 // event its trigger names, a move to review, a planner's run, a draft's
-// edit, and a thread that awaits it, coalesced into one run once the window
+// edit, and a reply to a thread it opened, coalesced into one run once the window
 // has passed since the first was queued and not before, whose trigger names
 // each, joined by semicolons; the start takes them out of the queue.
 func TestARoleIsQueuedForTheEventsItsTriggerNames(t *testing.T) {
@@ -200,7 +201,7 @@ func TestARoleIsQueuedForTheEventsItsTriggerNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	thread := lab.asks(story, "watcher")
+	thread := lab.asks(draft.ID, "watcher")
 	base := time.Now().UTC().Truncate(time.Second)
 	lab.lookAt(base)
 	if q := lab.queued("watcher"); !q.On || len(q.Items) != 0 {
@@ -282,12 +283,12 @@ func TestAConditionThatDoesNotHoldQueuesNothing(t *testing.T) {
 }
 
 // S-0418 criterion 1: a role that takes items gets one run per item, on the
-// story moved and on the story a thread that awaits its run there is on;
+// story moved and on the story whose run opened a thread replied to;
 // a reason that comes while the item's run goes waits for it to end, and
 // starts the next.
 func TestARoleThatTakesItemsRunsOncePerItem(t *testing.T) {
 	lab := newRoleEventsLab(t)
-	reviewed, asked := lab.working("Reviewed"), lab.working("Asked")
+	reviewed, asked := lab.working("Reviewed"), lab.backlog("Asked", nil)
 	thread := lab.asks(asked, "checker-"+asked)
 	lab.hold()
 	base := time.Now().UTC().Truncate(time.Second)
@@ -474,5 +475,105 @@ func TestARolesAgentsItemsAndTrigger(t *testing.T) {
 	rs := []orchestrateReason{{Kind: workitem.Moved, ID: "S-0001", To: workitem.Review}, {Kind: workitem.Moved, ID: "S-0001", To: workitem.Backlog}, {Kind: inbox.Thread, ID: "TH-0002"}, {Kind: inbox.ReadyEmpty}}
 	if got := roleTrigger(rs); got != "moved S-0001; thread TH-0002; ready-empty" {
 		t.Errorf("trigger = %q", got)
+	}
+}
+
+// ownerReasonRecommend writes a recommendation on thread id by author at.
+func ownerReasonRecommend(t *testing.T, repo *workitem.Repo, id, author string, at time.Time) {
+	t.Helper()
+	if _, err := threads.ReplyWith(repo, id, author, "Take this way.", at, threads.Marks{Recommendation: true}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// S-1063 criteria 1, 3, and 4, ADR-0407: a role that takes items is started
+// on a story for a reply to a thread its run on that story opened, once for
+// two replies, and not again for flai's notice after them. Its own entry
+// after a reply, a pending recommendation, a thread its run only takes part
+// in, and a thread its run opened on a story since started, which is that
+// story's agent's, queue nothing.
+func TestARoleIsStartedForAReplyToAThreadItsRunOwnsAlone(t *testing.T) {
+	lab := newRoleEventsLab(t)
+	owned, takenPart, own, recommended := lab.backlog("Owned", nil), lab.backlog("Taken part in", nil), lab.backlog("Own entry", nil), lab.backlog("Recommended", nil)
+	started := lab.working("Started")
+	ownedTh := lab.asks(owned, "checker-"+owned)
+	takenPartTh := lab.asks(takenPart, "alex")
+	if _, err := threads.Reply(lab.repo, takenPartTh, "checker-"+takenPart, "Which way do you mean?", lab.now); err != nil {
+		t.Fatal(err)
+	}
+	ownTh := lab.asks(own, "checker-"+own)
+	recommendedTh := lab.asks(recommended, "checker-"+recommended)
+	startedTh := lab.asks(started, "checker-"+started)
+	base := time.Now().UTC().Truncate(time.Second)
+	lab.lookAt(base)
+	for _, th := range []string{ownedTh, takenPartTh, ownTh, startedTh} {
+		lab.answer(th, base.Add(time.Second))
+	}
+	if _, err := threads.Reply(lab.repo, ownTh, "checker-"+own, "Done that way.", base.Add(2*time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	ownerReasonRecommend(t, lab.repo, recommendedTh, workitem.ActivityOrchestrator, base.Add(time.Second))
+	queued := base.Add(3 * time.Second)
+	lab.lookAt(queued)
+	lab.answer(ownedTh, queued.Add(time.Second))
+	lab.lookAt(queued.Add(2 * time.Second))
+	q := lab.queued("checker")
+	if len(q.Items) != 1 || len(q.Items[owned].Reasons) != 1 || q.Items[owned].Reasons[0].ID != ownedTh {
+		t.Fatalf("queue = %+v, want one reason on %s, for %s", q.Items, owned, ownedTh)
+	}
+	lab.lookAt(queued.Add(manifest.DefaultCoalesce))
+	run := lab.roleRun("checker", owned)
+	if run == nil || run.Trigger != "thread "+ownedTh || run.Agent != "checker-"+owned {
+		t.Fatalf("the run on %s: %+v, want one for thread %s", owned, run, ownedTh)
+	}
+	for _, item := range []string{takenPart, own, recommended, started} {
+		if r := lab.roleRun("checker", item); r != nil {
+			t.Errorf("started on %s: %+v", item, r)
+		}
+	}
+	if n := lab.logged("role not started for replies", "checker"); n != 0 {
+		t.Errorf("with its action on, a reply was logged as starting nothing %d times", n)
+	}
+	lab.ended("checker", owned)
+	if _, err := threads.Reply(lab.repo, ownedTh, readyEmptyAuthor, "A notice.", queued.Add(manifest.DefaultCoalesce+time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	lab.lookAt(queued.Add(manifest.DefaultCoalesce + 2*time.Second))
+	if q := lab.queued("checker"); len(q.Items) != 0 {
+		t.Errorf("flai's notice after the reply queued %+v", q.Items)
+	}
+}
+
+// S-1063 criterion 3, ADR-0407 §4: while a role's host action is off, a reply
+// to a thread it opened starts nothing and queues nothing, and is logged with
+// the reason once, however many looks see it; a second reply is logged once
+// more.
+func TestAReplyToARolesThreadWhileItsActionIsOffIsLoggedOnce(t *testing.T) {
+	lab := newRoleEventsLab(t)
+	draft := lab.backlog("Asked", nil)
+	th := lab.asks(draft, "watcher")
+	lab.cfg.RoleActions = map[string]bool{"check": true}
+	base := time.Now().UTC().Truncate(time.Second)
+	lab.lookAt(base)
+	lab.answer(th, base.Add(time.Second))
+	for _, at := range []time.Time{base.Add(2 * time.Second), base.Add(2*time.Second + manifest.DefaultCoalesce)} {
+		lab.lookAt(at)
+	}
+	if r := lab.roleRun("watcher", ""); r != nil {
+		t.Fatalf("started while its action is off: %+v", r)
+	}
+	if q, ok := lab.o.Dir.roleQueues()[lab.root]["watcher"]; ok {
+		t.Errorf("queued while its action is off: %+v", q)
+	}
+	if n := lab.logged("role not started for replies", "watcher"); n != 1 {
+		t.Errorf("the reply was logged %d times, want once", n)
+	}
+	if n := ownerReasonLogged(lab.agentLab, "role not started for replies", `reason="host action watch is off" threads=`+th); n != 1 {
+		t.Errorf("the reply was logged %d times with the reason and %s, want once", n, th)
+	}
+	lab.answer(th, base.Add(time.Minute))
+	lab.lookAt(base.Add(time.Minute + time.Second))
+	if n := lab.logged("role not started for replies", "watcher"); n != 2 {
+		t.Errorf("the second reply was logged %d times in all, want twice", n)
 	}
 }

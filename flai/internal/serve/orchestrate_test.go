@@ -760,3 +760,52 @@ func TestAnOrchestratorStartWaitsForTheProjectsMCPServerToComeUp(t *testing.T) {
 	lab.release("orchestrator")
 	lab.ended(run.Session)
 }
+
+// ownerReasonLogged counts the lines logged with msg that name thread.
+func ownerReasonLogged(lab *agentLab, msg, thread string) int {
+	lab.logs.mu.Lock()
+	defer lab.logs.mu.Unlock()
+	n := 0
+	for line := range strings.Lines(lab.logs.buf.String()) {
+		if strings.Contains(line, `msg="`+msg+`"`) && strings.Contains(line, thread) {
+			n++
+		}
+	}
+	return n
+}
+
+// S-1063 criterion 3, ADR-0407 §4: while the orchestrate action is off, a
+// reply to a thread the orchestrator opened starts nothing and queues
+// nothing, and is logged with the reason once, however many looks see it; a
+// second reply is logged once more.
+func TestAReplyToTheOrchestratorsThreadWhileTheActionIsOffIsLoggedOnce(t *testing.T) {
+	lab := newOrchestrateLab(t)
+	base := time.Now().UTC().Truncate(time.Second)
+	th := ownerReasonOpen(t, lab.repo, lab.backlog("Asked", nil), workitem.ActivityOrchestrator, base)
+	ownerReasonReply(t, lab.repo, th, "alex", base.Add(time.Second), false)
+	for _, at := range []time.Time{base.Add(2 * time.Second), base.Add(2*time.Second + manifest.DefaultCoalesce)} {
+		lab.at = at
+		lab.look()
+	}
+	if r := lab.orchestrator(); r != nil {
+		t.Fatalf("started while orchestrate is off: %+v", r)
+	}
+	if q := lab.o.Dir.reasonQueue(lab.root); len(q.Reasons) != 0 {
+		t.Errorf("queued while orchestrate is off: %+v", q.Reasons)
+	}
+	if n := ownerReasonLogged(lab.agentLab, "orchestrator not started for replies", "threads="+th); n != 1 {
+		t.Errorf("the reply was logged %d times, want once", n)
+	}
+	lab.logs.mu.Lock()
+	logged := lab.logs.buf.String()
+	lab.logs.mu.Unlock()
+	if !strings.Contains(logged, `reason="orchestrate is off"`) {
+		t.Errorf("the log does not say why:\n%s", logged)
+	}
+	ownerReasonReply(t, lab.repo, th, "alex", base.Add(time.Minute), false)
+	lab.at = base.Add(time.Minute + time.Second)
+	lab.look()
+	if n := ownerReasonLogged(lab.agentLab, "orchestrator not started for replies", "threads="+th); n != 2 {
+		t.Errorf("the second reply was logged %d times in all, want twice", n)
+	}
+}

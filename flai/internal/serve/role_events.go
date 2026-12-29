@@ -31,15 +31,16 @@ import (
 // event and whose host action is on, flai serve reads the inbox's events
 // since the role's last look as the role, under a cursor of its own
 // (roleCursor), and queues those its triggers match as reasons, by the
-// orchestrator's matching (reasonIn). A thread event is the role's when the
-// thread awaits one of its agents: the role's name for a role that takes no
-// item, and the role's name and the thread's item (harness.RoleAgent) for a
-// role that takes items, which is how its runs write. What the role's own
-// agents changed is no reason for it.
+// orchestrator's matching (reasonIn). A thread event is the role's when a
+// reply was written to a thread one of its runs owns (ADR-0407): one it
+// opened, as the role's name for a role that takes no item, or as the role's
+// name and the run's item (harness.RoleAgent) for a role that takes items,
+// which is how its runs write, that is on no started story. What the role's
+// own agents changed is no reason for it.
 //
 // A role that takes no item has one queue; a role that takes items has one
-// for each item a reason is on, its ID, or, for a thread, the item the
-// thread is on, when that is of a kind the role takes; a reason on no such
+// for each item a reason is on, its ID, or, for a thread, the item of the run
+// that owns it, when that is of a kind the role takes; a reason on no such
 // item is not queued. A queue is due once orchestration.coalesce has passed
 // since its first reason was queued, and with no run of the role on its item
 // going, its reasons start one run whose trigger names them all
@@ -49,10 +50,12 @@ import (
 // drops its reasons and is logged; one the budget state holds keeps them for
 // the next look.
 //
-// While a role's host action is off its queue is emptied and nothing is
-// read; the look that finds it turned on takes the events since as history,
-// so that turning it on does not act on the past. A role file that does not
-// load is skipped, and flai check reports it.
+// While a role's host action is off its queue is emptied and no event is
+// read, and each reply to a thread its runs own is logged once as starting
+// nothing (ADR-0407 §4); the look that finds it turned on takes the events
+// since as history, so that turning it on does not act on the past. A role
+// whose agent block turns it off is refused at its start, which is logged. A
+// role file that does not load is skipped, and flai check reports it.
 
 // roleCursorPrefix starts the name of the inbox cursor flai serve reads a
 // defined role's events under, so that no agent's own cursor moves.
@@ -68,9 +71,9 @@ type roleQueue struct {
 	// On is whether the role's host action was on at the last look; a look
 	// that finds it on when this is false finds it turned on.
 	On bool `json:"on,omitempty"`
-	// Told are the threads that awaited one of the role's agents at the last
-	// look, each by its ID and its newest entry's time (threadKey), so that
-	// each such entry is a reason once.
+	// Told are the threads with a reply to one of the role's runs at the
+	// last look, each by its ID and the reply's time (threadKey), so that
+	// each reply is a reason once.
 	Told []string `json:"told,omitempty"`
 	// Items are the reasons that wait for a run, by the item the run is on,
 	// "" for a role that takes no item.
@@ -94,6 +97,10 @@ type roleEvents struct {
 	// held are the holds logged (heldOnce), by role name and item, so that
 	// each run held is logged once per budget state.
 	held map[string]map[string]bool
+	// offTold are the replies to a role's threads logged as not starting it
+	// while its action is off, by role name, each by threadKey, so that each
+	// is logged once (tellOff).
+	offTold map[string]map[string]bool
 	// wake is sent on when the reasons queued come due between looks, and
 	// timer sends it.
 	wake  chan struct{}
@@ -103,7 +110,7 @@ type roleEvents struct {
 // newRoleEvents is the role starter for project e, starting the runs with
 // starter, the project's launcher.
 func newRoleEvents(o Options, e Entry, starter *launcher) *roleEvents {
-	return &roleEvents{o: o, e: e, starter: starter, said: map[string]bool{}, held: map[string]map[string]bool{}, wake: make(chan struct{}, 1)}
+	return &roleEvents{o: o, e: e, starter: starter, said: map[string]bool{}, held: map[string]map[string]bool{}, offTold: map[string]map[string]bool{}, wake: make(chan struct{}, 1)}
 }
 
 // look queues the reasons the events since the last look give each role
@@ -158,30 +165,39 @@ func eventRoles(all []roles.Role) []roles.Role {
 
 // gather reads the events since the last look of each role among evented
 // whose action is on, queues those its triggers match, empties the queue of
-// each whose action is off, lets go of the queues of roles no file defines
-// any more, and returns the project's queues as written. A role found
+// each whose action is off and logs the replies to its threads it is not
+// started for (tellOff), lets go of the queues of roles no file defines any
+// more, and returns the project's queues as written. A role found
 // turned on takes the events as history and queues nothing. When the
 // project's items or threads cannot be read, nothing is read or queued, and
 // the queues are returned as kept.
 func (r *roleEvents) gather(repo *workitem.Repo, cfg AgentConfig, evented []roles.Role, problems []roles.Problem, now time.Time) map[string]roleQueue {
-	var on []roles.Role
+	var on, off []roles.Role
 	for _, f := range evented {
 		if cfg.RoleActions[f.Action] {
 			on = append(on, f)
+		} else {
+			off = append(off, f)
 		}
 	}
 	var items []*workitem.Item
 	var ths []*threads.Thread
+	if len(evented) > 0 {
+		var err error
+		if ths, err = threads.List(repo); err != nil {
+			r.warnOnce("role events could not read the threads", err)
+			return r.o.Dir.roleQueues()[r.e.Root]
+		}
+	}
 	if len(on) > 0 {
 		var err error
 		if items, err = repo.List(true); err != nil {
 			r.warnOnce("role events could not read the project", err)
 			return r.o.Dir.roleQueues()[r.e.Root]
 		}
-		if ths, err = threads.List(repo); err != nil {
-			r.warnOnce("role events could not read the threads", err)
-			return r.o.Dir.roleQueues()[r.e.Root]
-		}
+	}
+	for _, f := range off {
+		r.tellOff(f, awaitingRole(repo, f, ths, now))
 	}
 	read := map[string][]inbox.Event{}
 	awaiting := map[string][]inbox.Event{}
@@ -266,6 +282,25 @@ func (q *roleQueue) queue(wf workflow.Workflow, f roles.Role, events []inbox.Eve
 	return n
 }
 
+// tellOff logs the replies among replies, f's thread events, that start
+// nothing while f's host action is off (ADR-0407 §4), each once: one line
+// for a look that finds any it has not logged, naming their threads.
+func (r *roleEvents) tellOff(f roles.Role, replies []inbox.Event) {
+	told := map[string]bool{}
+	var fresh []string
+	for _, e := range replies {
+		key := threadKey(e)
+		told[key] = true
+		if !r.offTold[f.Name][key] {
+			fresh = append(fresh, e.ID)
+		}
+	}
+	r.offTold[f.Name] = told
+	if len(fresh) > 0 {
+		r.starter.log("role not started for replies", "role", f.Name, "reason", "host action "+f.Action+" is off", "threads", strings.Join(fresh, ","), "count", len(fresh))
+	}
+}
+
 // catchUp is the events since f's cursor's last look as f reads them, its
 // own changes left out, but for threads, which awaitingRole reads for each
 // of f's agents. A failure is warned of once, and is no events.
@@ -278,13 +313,15 @@ func (r *roleEvents) catchUp(repo *workitem.Repo, f roles.Role, items []*workite
 	return slices.DeleteFunc(events, func(e inbox.Event) bool { return e.Kind == inbox.Thread })
 }
 
-// awaitingRole are the open threads among ths whose newest entry, someone
-// else's and not after now, makes them await one of f's agents under the
-// inbox's rule (inbox.Summarize, ADR-0181), as thread events: the role's
-// name for a role that takes no item, and its run's agent on the thread's
-// item for one that takes items, when the thread is on an item of a kind it
-// takes. Fields name the agent awaited and the item or path the thread is
-// on.
+// awaitingRole are the open threads among ths with a reply, not after now,
+// to the run of f that owns them (threads.ReplyToOwner, ADR-0407), as thread
+// events: a thread whose owner is f's run on no item, for a role that takes
+// no item, or f's run on an item of a kind it takes, for one that takes
+// items. A thread f's agent only takes part in, or opened on a story since
+// started, which is that story's agent's, is none. Each event is by the
+// reply's author at the reply's time, and its Fields name the run's agent
+// and the item the run is on, or, for a role that takes no item, the item or
+// path the thread is on.
 func awaitingRole(repo *workitem.Repo, f roles.Role, ths []*threads.Thread, now time.Time) []inbox.Event {
 	var out []inbox.Event
 	flow := repo.Flow()
@@ -292,41 +329,36 @@ func awaitingRole(repo *workitem.Repo, f roles.Role, ths []*threads.Thread, now 
 		if !th.Open() {
 			continue
 		}
-		on := ""
-		if th.Anchor.Item != "" {
-			on = workitem.CanonicalID(th.Anchor.Item)
-		}
-		agent := harness.RoleAgent(f.Name, "")
-		if len(f.Item) > 0 {
-			if !slices.Contains(f.Item, workitem.TypeOfID(on)) {
-				continue
-			}
-			agent = harness.RoleAgent(f.Name, on)
-		}
-		sum := inbox.Summarize(repo, inbox.Reader{Agent: agent}, th)
-		if sum.Awaiting != "you" || sum.LastBy == agent {
+		owner, reply := threads.ReplyToOwner(repo, th)
+		if reply == nil || owner.Kind != threads.OwnerRole || owner.Role != f.Name {
 			continue
 		}
-		entries := th.Entries() // at least one: a thread with none awaits another
-		at := entries[len(entries)-1].At
-		if t, err := time.Parse(workitem.TimeFormat, at); err == nil && t.After(now) {
+		item := workitem.CanonicalID(owner.Item)
+		if (len(f.Item) == 0) != (item == "") || (item != "" && !takes(f, item)) {
 			continue
+		}
+		if t, err := time.Parse(workitem.TimeFormat, reply.At); err == nil && t.After(now) {
+			continue
+		}
+		on := item
+		if on == "" {
+			on = th.Anchor.Item
 		}
 		if on == "" {
 			on = th.Anchor.Path
 		}
-		cause := sum.Story
+		cause := threads.StoryOf(repo, th)
 		if cause == "" {
 			cause = th.Anchor.Path
 		}
-		c := workitem.Change{ID: th.ID, Type: inbox.Thread, Title: th.Title, Kind: inbox.Thread, To: "you", By: sum.LastBy, Cause: cause, At: at}
-		out = append(out, inbox.Event{Change: c, Summary: inbox.DescribeIn(flow, c), Fields: map[string]string{inbox.FieldAwaits: agent, inbox.FieldOn: on}})
+		c := workitem.Change{ID: th.ID, Type: inbox.Thread, Title: th.Title, Kind: inbox.Thread, To: "you", By: reply.Author, Cause: cause, At: reply.At}
+		out = append(out, inbox.Event{Change: c, Summary: inbox.DescribeIn(flow, c), Fields: map[string]string{inbox.FieldAwaits: harness.RoleAgent(f.Name, item), inbox.FieldOn: on}})
 	}
 	return out
 }
 
-// threadKey is what a thread event is told by: the thread's ID and its
-// newest entry's time.
+// threadKey is what a thread event is told by: the thread's ID and the time
+// of its reply to its owner, so that each reply is told once.
 func threadKey(e inbox.Event) string { return e.ID + "|" + e.At }
 
 // roleAgentOf says whether name is one of f's agents: its name, or, for a

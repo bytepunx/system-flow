@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -28,7 +30,9 @@ import (
 // it reads the inbox's catch-up as the orchestrator would, under a cursor of
 // flai serve's own (serveCursor), and queues as a reason each event a
 // trigger in the orchestrator's role file matches (orchestratorTriggers,
-// reasonsOf); orchestration.schedule coming round is one too. The queue is
+// reasonsOf), a thread event on a thread the orchestrator owns read by the
+// owner rule, so that a reply to it is a reason once (ownedThreads,
+// ADR-0407); orchestration.schedule coming round is one too. The queue is
 // kept per project in serve/orchestrate-reasons.json, so that a flai serve
 // started again loses none. With the action on, no run going, and the
 // orchestrator not held, it starts one run once orchestration.coalesce has
@@ -109,6 +113,10 @@ type orchestrator struct {
 	// warned are the failures to read the project warned of, so that a look
 	// every minute does not warn of them again.
 	warned map[string]bool
+	// offTold are the replies to the orchestrator's threads logged as not
+	// starting it while the action is off, each by its thread and its time,
+	// so that each is logged once (tellOff).
+	offTold map[string]bool
 	// wake is sent on when the reasons queued come due between looks, and
 	// timer sends it.
 	wake  chan struct{}
@@ -172,8 +180,8 @@ func orchestratorEnqueues(o Options, e Entry, m manifest.Manifest, flow workflow
 // past orchestration.run_timeout is stopped
 // (stopOverdue). Inside orchestration.quiet_hours only an asked reason starts
 // a run (quiet). While the action is off it keeps up with the events and the
-// schedule and queues nothing, and stops the run going, which also lifts the
-// hold. While the manifest turns the orchestrator's agent off
+// schedule and queues nothing, stops the run going, which also lifts the
+// hold, and logs each reply to a thread it owns once (tellOff, ADR-0407 §4). While the manifest turns the orchestrator's agent off
 // (orchestration.agent.enabled false, ADR-0372 § 4) it keeps up and queues
 // nothing as well, but leaves a run going to end, and logs why it starts
 // nothing once until the reason changes.
@@ -199,6 +207,7 @@ func (r *orchestrator) look(ctx context.Context) {
 		r.unhold()
 		if repo != nil {
 			r.keepUp(repo, now)
+			r.tellOff(repo, "orchestrate is off")
 		}
 		return
 	}
@@ -220,7 +229,7 @@ func (r *orchestrator) look(ctx context.Context) {
 		r.said = err.Error()
 		return
 	}
-	q := r.gather(repo, now)
+	q := r.gather(repo, now, runStarted(run))
 	switch {
 	case run.live():
 		r.stopOverdue(repo.Manifest.Orchestration, run, now)
@@ -267,12 +276,15 @@ func (r *orchestrator) look(ctx context.Context) {
 }
 
 // gather reads the events since the last look as the orchestrator, under
-// serveCursor, and queues those its triggers match, and
+// serveCursor, each thread event on a thread it owns read by the owner rule
+// with since when its newest run started (ownedThreads), and queues those its
+// triggers match, and
 // orchestration.schedule when it has come round, and returns the queue. The
 // action turned on, or on at the first look with no queue kept, queues an
 // asked reason in their place: what came before is history.
-func (r *orchestrator) gather(repo *workitem.Repo, now time.Time) reasonQueue {
+func (r *orchestrator) gather(repo *workitem.Repo, now, since time.Time) reasonQueue {
 	items, events := r.catchUp(repo, now)
+	events = ownedThreads(repo, events, since)
 	triggers := r.triggers(repo)
 	sched := r.schedule(repo.Manifest.Orchestration, now)
 	due := r.comesRound(sched, r.quietSpan(repo.Manifest.Orchestration), now) && scheduled(triggers)
@@ -327,6 +339,81 @@ func (r *orchestrator) catchUp(repo *workitem.Repo, now time.Time) ([]*workitem.
 		return items, nil
 	}
 	return items, events
+}
+
+// ownedThreads are events with each thread event on a thread the
+// orchestrator owns read by the owner rule (ADR-0407 §2, §3), from the thread
+// file, threads.ReplyToOwner: a reply to the orchestrator that no run started
+// after it covers, since being when its newest run started, makes the event
+// await the orchestrator, by the reply's author at the reply's time, so that
+// awaits-orchestrator holds and its reason is thread:TH-nnnn; with no reply,
+// as for its own entry, a resolve, or flai's notice, or with one a run
+// covers, an event that awaits the orchestrator is dropped. An event that
+// awaits the operator stays as it is, under ADR-0350's rule, so that a
+// pending recommendation is the operator's. A thread another owns, or none,
+// keeps the inbox's rule that it awaits the orchestrator when it takes part
+// in it (ADR-0181), and so does one whose file cannot be read.
+func ownedThreads(repo *workitem.Repo, events []inbox.Event, since time.Time) []inbox.Event {
+	out := make([]inbox.Event, 0, len(events))
+	for _, e := range events {
+		if e.Kind != inbox.Thread {
+			out = append(out, e)
+			continue
+		}
+		th, err := threads.Get(repo, e.ID)
+		if err != nil {
+			out = append(out, e)
+			continue
+		}
+		owner, reply := threads.ReplyToOwner(repo, th)
+		switch {
+		case owner.Kind != threads.OwnerOrchestrator:
+			out = append(out, e)
+		case reply != nil && !coveredBy(reply.At, since):
+			out = append(out, replyEvent(repo.Flow(), e, *reply))
+		case e.Fields[inbox.FieldAwaits] == "operator":
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// runStarted is when run started, zero for no run or a start that does not
+// parse.
+func runStarted(run *AgentRun) time.Time {
+	if run == nil {
+		return time.Time{}
+	}
+	t, _ := time.Parse(time.RFC3339, run.Started)
+	return t
+}
+
+// tellOff logs, while why turns the orchestrator off, each reply to a
+// thread it owns that it is not started for (ADR-0407 §4), once per reply:
+// one line for a look that finds any it has not logged, naming their
+// threads.
+func (r *orchestrator) tellOff(repo *workitem.Repo, why string) {
+	replies, err := threads.RepliesToOwners(repo)
+	if err != nil {
+		r.warnOnce("orchestrator could not read the threads", err)
+		return
+	}
+	told := map[string]bool{}
+	var fresh []string
+	for _, rep := range replies {
+		if rep.Owner.Kind != threads.OwnerOrchestrator {
+			continue
+		}
+		key := rep.Thread + "|" + rep.Entry.At
+		told[key] = true
+		if !r.offTold[key] {
+			fresh = append(fresh, rep.Thread)
+		}
+	}
+	r.offTold = told
+	if len(fresh) > 0 {
+		r.starter.log("orchestrator not started for replies", "reason", why, "threads", strings.Join(fresh, ","), "count", len(fresh))
+	}
 }
 
 // triggers are the orchestrator's triggers, from its role file in repo's

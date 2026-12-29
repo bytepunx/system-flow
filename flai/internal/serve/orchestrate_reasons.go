@@ -2,6 +2,7 @@ package serve
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -466,6 +467,27 @@ func reasonsOf(wf workflow.Workflow, events []inbox.Event, triggers []roles.Trig
 		}
 	}
 	return out
+}
+
+// coveredBy reports whether a run started at since, after the entry written
+// at at, covers it; an entry whose time does not parse is covered by none.
+func coveredBy(at string, since time.Time) bool {
+	t, err := time.Parse(workitem.TimeFormat, at)
+	return err == nil && since.After(t)
+}
+
+// replyEvent is e, a thread event, as the reply to the orchestrator: it
+// awaits the orchestrator, by the reply's author, at its time.
+func replyEvent(wf workflow.Workflow, e inbox.Event, reply threads.Entry) inbox.Event {
+	e.To, e.By, e.At = "you", reply.Author, reply.At
+	fields := maps.Clone(e.Fields)
+	if fields == nil {
+		fields = map[string]string{}
+	}
+	fields[inbox.FieldAwaits] = workitem.ActivityOrchestrator
+	e.Fields = fields
+	e.Summary = inbox.DescribeIn(wf, e.Change)
+	return e
 }
 
 // itemsByID are items by their IDs.

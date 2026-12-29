@@ -1085,3 +1085,143 @@ func TestOrchestratorApprovePassedJobInReviewNotInTheLane(t *testing.T) {
 		}
 	}
 }
+
+// ownerReasonOpen opens a thread on item on by author at, and returns its ID.
+// On a story not started, no story's agent owns it (ADR-0407 § 1).
+func ownerReasonOpen(t *testing.T, repo *workitem.Repo, on, author string, at time.Time) string {
+	t.Helper()
+	th, err := threads.New(repo, threads.NewOptions{Title: "Which way", On: on, Author: author, Text: "Which way?", Now: at})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return th.ID
+}
+
+// ownerReasonReply writes an entry on thread id by author at, a
+// recommendation when rec.
+func ownerReasonReply(t *testing.T, repo *workitem.Repo, id, author string, at time.Time, rec bool) {
+	t.Helper()
+	if _, err := threads.ReplyWith(repo, id, author, "This way.", at, threads.Marks{Recommendation: rec}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// ownerReasonEvent is a thread event on id as the inbox reports it to the
+// orchestrator: awaiting awaits, the orchestrator or the operator, by its
+// newest entry's author at its time.
+func ownerReasonEvent(id, awaits, by string, at time.Time) inbox.Event {
+	to := "you"
+	if awaits == "operator" {
+		to = "operator"
+	}
+	return inbox.Event{Change: workitem.Change{Kind: inbox.Thread, Type: inbox.Thread, ID: id, Title: "Which way", To: to, By: by, At: at.Format(workitem.TimeFormat)},
+		Fields: map[string]string{inbox.FieldAwaits: awaits}}
+}
+
+// S-1063 criteria 1 and 3, ADR-0407 §2: a thread event on a thread the
+// orchestrator opened is read by the owner rule from the thread file. A
+// reply by another gives the reason thread:TH-nnnn, by the reply's author at
+// its time, unless a run that started after it covers it; flai's notice after
+// the orchestrator's own entry gives none; a pending recommendation awaits
+// the operator and gives none, but for ADR-0350's rule, which still makes a
+// story's agent's newest entry awaiting the operator a reason; and a thread
+// the orchestrator only takes part in keeps the inbox's rule.
+func TestTheOrchestratorsOwnThreadsAreReadByTheOwnerRule(t *testing.T) {
+	lab := newOrchestrateLab(t)
+	orch := workitem.ActivityOrchestrator
+	on := lab.backlog("Asked", nil)
+	base := time.Now().UTC().Truncate(time.Second).Add(-time.Hour)
+	sec := func(n int) time.Time { return base.Add(time.Duration(n) * time.Second) }
+	replied := ownerReasonOpen(t, lab.repo, on, orch, base)
+	ownerReasonReply(t, lab.repo, replied, "alex", sec(1), false)
+	noticed := ownerReasonOpen(t, lab.repo, on, orch, base)
+	ownerReasonReply(t, lab.repo, noticed, "alex", sec(1), false)
+	ownerReasonReply(t, lab.repo, noticed, orch, sec(2), false)
+	ownerReasonReply(t, lab.repo, noticed, readyEmptyAuthor, sec(3), false)
+	recommended := ownerReasonOpen(t, lab.repo, on, orch, base)
+	ownerReasonReply(t, lab.repo, recommended, "reviewer", sec(1), true)
+	byAgent := ownerReasonOpen(t, lab.repo, on, orch, base)
+	ownerReasonReply(t, lab.repo, byAgent, "agent-S-0001", sec(1), true)
+	takenPart := ownerReasonOpen(t, lab.repo, on, "alex", base)
+	ownerReasonReply(t, lab.repo, takenPart, orch, sec(1), false)
+	ownerReasonReply(t, lab.repo, takenPart, "alex", sec(2), false)
+	wf := workflow.Baseline()
+	for _, c := range []struct {
+		name  string
+		e     inbox.Event
+		since time.Time
+		want  string
+	}{
+		{"a reply", ownerReasonEvent(replied, orch, "alex", sec(1)), time.Time{}, "thread:" + replied},
+		{"a reply a run started after covers", ownerReasonEvent(replied, orch, "alex", sec(1)), sec(2), ""},
+		{"a reply a run started before does not cover", ownerReasonEvent(replied, orch, "alex", sec(1)), base, "thread:" + replied},
+		{"flai's notice after its own entry", ownerReasonEvent(noticed, orch, readyEmptyAuthor, sec(3)), time.Time{}, ""},
+		{"a pending recommendation", ownerReasonEvent(recommended, "operator", "reviewer", sec(1)), time.Time{}, ""},
+		{"a story's agent's pending recommendation, under ADR-0350", ownerReasonEvent(byAgent, "operator", "agent-S-0001", sec(1)), time.Time{}, "thread:" + byAgent},
+		{"a thread it takes part in", ownerReasonEvent(takenPart, orch, "alex", sec(2)), time.Time{}, "thread:" + takenPart},
+	} {
+		var got []string
+		for _, r := range reasonsOf(wf, ownedThreads(lab.repo, []inbox.Event{c.e}, c.since), builtinTriggers, nil) {
+			got = append(got, r.prime(wf))
+		}
+		if strings.Join(got, " ") != c.want {
+			t.Errorf("%s: reasons %q, want %q", c.name, got, c.want)
+		}
+	}
+	// the reply as the reason names it: awaiting the orchestrator, by the
+	// operator, at the reply's time, though the inbox said the operator
+	event := ownerReasonEvent(replied, "operator", "flai serve", sec(5))
+	got := ownedThreads(lab.repo, []inbox.Event{event}, time.Time{})
+	if len(got) != 1 || got[0].By != "alex" || got[0].At != sec(1).Format(workitem.TimeFormat) || got[0].To != "you" || got[0].Fields[inbox.FieldAwaits] != orch {
+		t.Errorf("the reply's event = %+v, want it awaiting the orchestrator by alex at %s", got, sec(1))
+	}
+	if event.Fields[inbox.FieldAwaits] != "operator" {
+		t.Errorf("the inbox's event was changed: %+v", event)
+	}
+}
+
+// S-1063 criteria 1, 3, and 4: a reply to a thread the orchestrator opened,
+// coming after its last run, queues the reason thread:TH-nnnn, its own entry
+// queues nothing, two replies inside the window queue one reason, and once
+// the window has passed one run starts for it, naming it in FLAI_REASONS.
+func TestAReplyToTheOrchestratorsThreadStartsItOnceForTheThread(t *testing.T) {
+	lab := newOrchestrateLab(t)
+	lab.history()
+	base := time.Now().UTC().Truncate(time.Second)
+	on := lab.backlog("Asked", nil)
+	first := lab.firstRun(base)
+	th := ownerReasonOpen(t, lab.repo, on, workitem.ActivityOrchestrator, base.Add(time.Second))
+	lab.at = base.Add(2 * time.Second)
+	lab.look()
+	if q := lab.o.Dir.reasonQueue(lab.root); len(q.Reasons) != 0 {
+		t.Fatalf("its own entry queued %+v", q.Reasons)
+	}
+	queued := base.Add(3 * time.Second)
+	ownerReasonReply(t, lab.repo, th, "alex", queued, false)
+	lab.at = queued
+	lab.look()
+	ownerReasonReply(t, lab.repo, th, "alex", queued.Add(time.Second), false)
+	lab.at = queued.Add(time.Second)
+	lab.look()
+	q := lab.o.Dir.reasonQueue(lab.root)
+	if len(q.Reasons) != 1 || q.Reasons[0].ID != th || q.Reasons[0].prime(lab.repo.Flow()) != "thread:"+th {
+		t.Fatalf("queue = %+v, want one reason thread:%s", q.Reasons, th)
+	}
+	if r := lab.orchestrator(); r.Session != first.Session {
+		t.Fatalf("started inside the window: %+v", r)
+	}
+	lab.at = queued.Add(manifest.DefaultCoalesce)
+	lab.look()
+	run := lab.orchestrator()
+	if run.Session == first.Session {
+		t.Fatalf("not started once the window passed: %+v", run)
+	}
+	want := "thread " + th + " awaits the orchestrator: Which way"
+	if got := lab.reasonsGiven(run.PID); strings.Join(got, "\n") != want {
+		t.Errorf("FLAI_REASONS = %q, want %q", got, want)
+	}
+	lab.ended(run.Session)
+	if q := lab.o.Dir.reasonQueue(lab.root); len(q.Reasons) != 0 {
+		t.Errorf("the run left %+v queued", q.Reasons)
+	}
+}
