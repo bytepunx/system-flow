@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.96 - 2026-12-29
+
+- S-1076 Three flai tests commit or rebase with no git identity of their own, so each flai release since 1.136.2 fails in CI and is never published (patch).
 - S-1076 `design/conventions/code-quality.md`: a test that runs git sets its own `user.name` and `user.email` in the repository it makes, and the test tiers run without the host's git identity, so that a test relying on it fails before review and not in CI.
 
 ## 1.1.95 - 2026-12-29

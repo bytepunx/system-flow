@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-29T07:18:23Z
+updated: 2026-12-29T07:18:39Z
 ---
 
 # Active streams
@@ -12,13 +12,13 @@ updated: 2026-12-29T07:18:23Z
 | [S-1065](S-1065.md) | Story agents test the failure paths each criterion implies as well as its success path, and the planner and reviews name them | in-progress | agent-S-1065 | 2026-12-29T06:29:50Z |
 | [S-1069](S-1069.md) | The story's agent has its verifier check every criterion at the branch head before each move to review, and never ticks a criterion met only in part | review | agent-S-1069 | 2026-12-29T07:16:55Z |
 | [S-1070](S-1070.md) | Waiving criteria has no effect | in-progress | agent-S-1070 | 2026-12-29T07:05:26Z |
-| [S-1077](S-1077.md) | The vulnerability scan fails on main since 2026-12-28: pnpm audit reports high advisories in parse5 under jsdom and es-toolkit under mermaid | in-progress | agent-S-1077 | 2026-12-29T03:28:43Z |
+| [S-1077](S-1077.md) | The vulnerability scan fails on main since 2026-12-28: pnpm audit reports high advisories in parse5 under jsdom and es-toolkit under mermaid | in-progress | agent-S-1077 | 2026-12-29T07:18:39Z |
 
 ## Strategic agents
 
 | Agent | Activities | Cost | Seconds | Last run |
 |-------|------------|------|---------|----------|
 | [planner](planner.md) | 516 | 2105.7531 USD | 259744 | 2026-12-29T00:52:01Z |
-| [orchestrator](orchestrator.md) | 6425 | 2666.9060 USD | 1651175 | 2026-12-29T07:17:25Z |
+| [orchestrator](orchestrator.md) | 6426 | 2667.1355 USD | 1651206 | 2026-12-29T07:17:56Z |
 | [analyzer](analyzer.md) | 8 | 79.2545 USD | 5715 | 2026-12-21T07:56:59Z |
 | [curator](curator.md) | 452 | 611.5461 USD | 102226 | 2026-12-29T06:28:11Z |

@@ -2,9 +2,9 @@
 id: D-0806
 title: "S-1076 cannot pass validate while its file carries evidence and flai serve runs 1.136.1: run TH-1700's untick and tick: Recommended: yes, the first option"
 kind: answer
-sources: [TH-1702]
-topics: [testing, release, flai, cli, go, template, conventions, code, all]
-paths: [flai/cmd/design_test.go, flai/cmd/design.go, flai/internal/serve/landsync_test.go, scripts/integration.sh, scripts/flai-test.sh, design/conventions/code-quality.md, template/root/design/conventions/code-quality.md, design/issues/I-0558-three-flai-tests-commit-or-rebase-with-no-git-identity-of-their-own-so-each.md, flai/internal/serve/landsync.go, flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go, design/system/flai-cli.md, docs/users/flai.md, scripts/no-git-identity.sh, scripts/no-git-identity-test.sh, scripts/test.sh, scripts/smoke.sh, scripts/README.md, system-flow.yaml, flai/internal/verify/select_test.go, design/system/workflow.md, template/CHANGELOG.md, docs/contributors/index.md, design/issues/summary.md, flai/cmd/branch.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, scripts/no-git-identity.gitconfig, design/issues/I-0572-the-mcp-verify-tool-says-flai-serve-is-not-running-while-it-runs-and-the.md, design/issues/I-0566-flai-check-finds-item-unknown-field-outside-the-story-at-close-out.md, design/issues/I-0561-a-story-that-adds-a-work-item-front-matter-field-cannot-use-it-on-its-own-item.md]
+sources: [TH-1702, TH-1700, TH-1701, I-0561, S-1076]
+topics: [workflow, flai, release]
+paths: [flai/internal/workitem/front-matter-fields.txt, design/system/work-hierarchy.md, design/system/workflow.md, design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md]
 date: 2026-12-29
 status: active
 absorbed_by: ""
@@ -14,36 +14,24 @@ cited: []
 
 # D-0806 S-1076 cannot pass validate while its file carries evidence and flai serve runs 1.136.1: run TH-1700's untick and tick: Recommended: yes, the first option
 
-The operator, alex, answered TH-1702 at 2026-12-29T06:58:20Z.
+A story whose own item file carries a front-matter field the host's flai does not know cannot pass the validating lane. The job a story gets on entering validate runs `flai check` in the host's flai, and that check fails on `item.unknown-field` in the story's own file. The same finding in another story's file is only a note outside the story.
 
-What was asked:
+S-1076 met this on 2026-12-29. Its criteria were ticked with `evidence` (ADR-0404), the host ran flai 1.136.1, which predates that field, and flai sent the story back on TH-1701. Its close-out had passed every tier, and nothing on its branch could fix it.
 
-```text
-flai sent S-1076 back from validate on TH-1701. The job's check failed on one error: `item.unknown-field` for the `evidence:` block in S-1076's own item file. That check runs inside flai serve, the host's flai 1.136.1, which predates the field. The code passed: integration was not reached, and the close-out at 7ac9d77 passed every tier.
-```
-
-The answer:
-
-````text
-**Recommended:** yes, the first option. In your own shell on the host, in the main checkout, run this first, then confirm here:
+The operator, alex, confirmed the orchestrator's recommendation on TH-1702 at 2026-12-29T06:58:20Z, for the operator to run this in the main checkout:
 
 ```bash
 scripts/flai.sh criteria untick S-1076 1 2 3 4 5 6 && scripts/flai.sh criteria tick S-1076 1 2 3 4 5 6
 ```
 
-- **Run it before you confirm.** Your confirmation starts S-1076's agent, which then checks that the `evidence:` block is gone.
-- **Use the command, not the dashboard's boxes.** The dashboard ticks through the host's flai 1.136.1, which keeps fields it does not know, so I expect the block would stay.
-- **It is allowed.** Unticking drops a criterion's evidence (ADR-0404 §1), and your own tick needs none (§2).
+Why it took that form:
 
-**The second option is not open yet.** No published flai knows `evidence`. The release run for 1.136.8, still going when I wrote TH-1700, has since failed (run 52463574090). It failed on the three tests S-1076 fixes, and no others. So S-1076 has to land before a newer flai can be published.
+- Unticking drops the `evidence` block, and the operator's own tick needs none (ADR-0404 §1 and §2). An agent's tick is refused without evidence, so an agent cannot do this.
+- It ran through `scripts/flai.sh`, built from the tree. The orchestrator expected the dashboard's boxes to leave the block, since they tick through the host's flai, which keeps fields it does not know. Nobody tried that.
+- Installing a newer flai was the other way out. None was published: each release since 1.136.2 failed in CI on the tests S-1076 fixes (I-0558).
 
-This is the same command TH-1700 asks for. Run it once; you need not reply on TH-1700 as well.
+The close-out then passed and S-1076 landed. This loses the evidence from the story's file, so it suits a story that must land before a newer flai can be published. When this was written, S-1057, S-1065, and S-1077 kept their evidence and waited for the host's upgrade (TH-1700).
 
-I have not run it: an agent's tick is refused without evidence.
+D-0804 holds the rule for the story that adds such a field.
 
-For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
-
-Source: design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md § 2. The tick
-````
-
-Source: TH-1702.
+Sources: TH-1702, TH-1700, TH-1701, I-0561, S-1076.
