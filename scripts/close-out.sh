@@ -46,28 +46,25 @@
 # the verify of each transition out of it in the workflow file lists, or every
 # suite when one gives all or none gives verify, as the baseline's move to
 # review does (ADR-0312 §2), with CLOSE_OUT_STORY set to the story in their
-# environment (which scripts/check.sh in smoke and TestMonorepoIsClean in
-# integration read to scope themselves, ADR-0085). --record-issues records the
-# check's findings outside the story in design/issues, which the commit step
-# commits (S-0249).
-# The tiers left to the merge queue's batch are those of the suites the
-# workflow file's verify on the move to review leaves out, which this
-# repository's file does not, and those of each suite its verify's when names
-# for a story whose claim and changed paths match none of the suite's
-# patterns (ADR-0359); the batch runs the suites its verify_at.batch names.
-# Once any transition's verify gives when, flai ignores queue and when on
-# every tier. While none does, as in this repository, a queue tier that gives
-# when keeps its meaning (ADR-0323), and a queue tier without when is honoured
-# only while the workflow file names no suites. While the merge queue can
-# batch for the project (the merge-queue host action on for it in the
-# configuration flai reads, which scripts/flai.sh sets to
-# .flai-cache/config.json, accept_reviews on, acceptance local), flai verify
-# leaves those tiers, here integration and smoke unless their when matches the
-# story, to the batch and lists each as queued (ADR-0174, ADR-0233); while it
-# is off, flai verify runs them and says why on a line before its last
-# (S-0466). Turn the host action on in that configuration with
-# scripts/flai.sh serve enable merge-queue: flai serve's own configuration
-# does not count here.
+# environment (which the scripts and the Go tests a tier runs read to scope
+# themselves, ADR-0085). In this repository those are static, behavior, and
+# integration-changed: the Go tests of the changed packages and of those that
+# import them, on one core. The whole integration suite and smoke, whose
+# check.sh and lint-md.sh check and lint the repository again, run once the
+# story enters the validating lane, and not here (ADR-0409). --record-issues
+# records the check's findings outside the story in design/issues, which the
+# commit step commits (S-0249).
+# While the merge queue can batch for the project, flai verify leaves to its
+# batch the tiers of each suite the move to review leaves out, or that the
+# move's verify gives a when matching neither the story's claim nor its changed
+# paths, and lists each as queued (ADR-0174, ADR-0359); a tier's own queue and
+# when count only while the workflow file does not say (ADR-0323). In this
+# repository it leaves none: the board has the validating lane, with which the
+# merge queue builds no batch (ADR-0394). Elsewhere the queue can batch when
+# the merge-queue host action is on in the configuration flai reads, which
+# scripts/flai.sh sets to .flai-cache/config.json and not to flai serve's own,
+# accept_reviews is on, and acceptance is local. While it cannot, flai verify
+# runs those tiers and says why on a line before its last (S-0466).
 set -eu
 . "$(dirname "$0")/env.sh"
 cd "$ROOT"

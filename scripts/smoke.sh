@@ -9,12 +9,15 @@
 # ci-pins.sh fails a release job that runs the tests with the key (I-0418); and
 # check that no-git-identity.sh, which the Go test runs go through, leaves git
 # none of the host's identity (I-0558).
-# Under flai verify, in a close-out or a merge queue batch, the repository check
-# and the markdown lint run here: TestMonorepoIsClean, in the integration tier,
-# skips there, and so does TestRepositoryLintsClean unless the stories change
-# mdlint or the markdownlint configuration (S-0548). The gateway checks are not
-# here: scripts/gateway-smoke.sh is the gateway tier, which runs only by name,
-# flai test gateway, or on the host's schedule, as it spends gateway money.
+# In this repository a story runs this once it enters the validating lane, and no
+# close-out does (ADR-0409): before the lane, the repository check is flai
+# verify's check step and the markdown lint the markdown tier. Under flai verify,
+# in the lane or a merge queue batch, the two run here for the whole repository:
+# TestMonorepoIsClean, in the integration tier, skips there, and so does
+# TestRepositoryLintsClean unless the stories change mdlint or the markdownlint
+# configuration (S-0548). The gateway checks are not here:
+# scripts/gateway-smoke.sh is the gateway tier, which runs only by name, flai
+# test gateway, or on the host's schedule, as it spends gateway money.
 #
 # Under flai verify a step is skipped when the same run already passed it, as
 # FLAI_VERIFY_PASSED says: space-separated words, <tier> for a tier that passed

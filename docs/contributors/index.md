@@ -54,7 +54,7 @@ Every script in `scripts/` sources `scripts/env.sh`, which sets this environment
 | `FLAI_CACHE_DIR`, npm and pnpm caches | Under the main checkout's `.flai-cache/` |
 | `LITELLM_BASE_URL`, `LITELLM_API_KEY`, `FLAI_TEST_LITELLM_HAIKU` | From `.flai-cache/litellm/litellm.env` when `scripts/litellm.sh up` has written it and the environment does not already set them: the local LiteLLM proxy and its budgeted virtual key, for the gateway tests and the agents `flai serve` starts; `up` writes `FLAI_TEST_LITELLM_HAIKU` as `LITELLM_HAIKU_MODEL` when that is set, and the script's default otherwise |
 
-`FLAI_CONFIG` also decides which host actions the tree's flai sees, and the merge queue is one of them. While the merge queue can batch, the close-out leaves the `integration` and `smoke` tiers to the queue's batch ([ADR-0174](../../design/adrs/0174-while-the-merge-queue-can-batch-flai-verify-and-the-close-out-leave-the-test.md)). `scripts/close-out.sh` runs the tree's flai, so the host action must be on in this configuration too, not only in flai serve's. Turn it on from the main checkout:
+`FLAI_CONFIG` also decides which host actions the tree's flai sees, and the merge queue is one of them. While the merge queue can batch, the close-out leaves the tiers its workflow file leaves to the queue's batch ([ADR-0174](../../design/adrs/0174-while-the-merge-queue-can-batch-flai-verify-and-the-close-out-leave-the-test.md)). This repository's board has the validating lane, so its queue builds no batch and nothing is left to one. `scripts/close-out.sh` runs the tree's flai, so the host action must be on in this configuration too, not only in flai serve's. Turn it on from the main checkout:
 
 ```sh
 scripts/flai.sh serve enable merge-queue
@@ -66,7 +66,7 @@ Run `make install-tools` once, from any tree: it installs the pinned golangci-li
 
 ### Git identity in tests
 
-The `go-test`, `integration`, and `race` tiers, `make test`, and `make flai-test` run `go test` with none of your git configuration or identity, as a CI runner has none ([workflow](../../design/system/workflow.md#what-a-close-outs-go-tests-run-s-0722)). `scripts/no-git-identity.sh` does it, and you can run a command of your own through it:
+The `go-test`, `integration-changed`, `integration`, and `race` tiers, `make test`, and `make flai-test` run `go test` with none of your git configuration or identity, as a CI runner has none ([workflow](../../design/system/workflow.md#what-a-close-outs-go-tests-run-s-0722)). `scripts/no-git-identity.sh` does it, and you can run a command of your own through it:
 
 ```sh
 scripts/no-git-identity.sh go test ./internal/serve/ -run TestALanding
@@ -84,9 +84,19 @@ runGit(t, root, "config", "user.email", "t@example.com")
 
 `landSyncLab` in `flai/internal/serve/landsync_test.go` does this. An identity given only to the test's own git, with `-c` or in its environment, does not reach the git that flai runs. In a test that does not call `t.Parallel`, `gittest.Identity` from `flai/internal/gittest` does the same for the whole test, with `t.Setenv`, which a parallel test cannot use.
 
+### Which Go tests run when
+
+`flai test <path>...` runs the short Go tests of the packages you name and of those that import them. The tests that need real git skip there. Run them before the close-out by naming their suite:
+
+```sh
+flai test --suite integration-changed flai/internal/taskdone
+```
+
+A close-out runs that tier for what the branch changed, on one core, so several close-outs at once do not saturate the host. The whole Go suite, on four cores, and the smoke tests run once the story enters the validating lane, after review. A failure there sends the story back ([ADR-0409](../../design/adrs/0409-this-repository-runs-its-whole-integration-and-smoke-suites-in-the-validating.md), [workflow](../../design/system/workflow.md#what-this-repository-runs-before-the-lane-and-in-it-s-1078)). `make integration` runs the whole suite as the lane does.
+
 ### Race detector
 
-A close-out's Go tests run on one core and without the race detector, so several close-outs at once do not saturate the host (S-0722, [workflow](../../design/system/workflow.md#what-a-close-outs-go-tests-run-s-0722)). The race detector is the `race` tier of `system-flow.yaml`, a manual tier like `gateway`: it runs the whole Go suite under `-race` on every core, only when you name it.
+Neither a close-out nor the validating lane runs the race detector (S-0722, [workflow](../../design/system/workflow.md#what-a-close-outs-go-tests-run-s-0722)). The race detector is the `race` tier of `system-flow.yaml`, a manual tier like `gateway`: it runs the whole Go suite under `-race` on every core, only when you name it.
 
 ```sh
 flai test race                # or make race, or scripts/integration.sh --race
@@ -110,7 +120,7 @@ A run starts in one of three ways:
 
 Each run by name, from any of the three, keeps its record under `.flai-cache/tests/gateway/` of the checkout it ran in: `last.json`, the result with its start and end, and `last.log`, the whole output, both replaced by the next run. `flai test --manual` lists the manual tiers with their schedules and last runs, and the Tests page shows the same. A second run while one holds `.flai-cache/tests/gateway/lock` is refused, naming the run under way. `scripts/gateway-smoke.sh` run alone keeps no record.
 
-No path selects it, and neither `flai test --all`, a close-out, nor the merge queue's batch runs it: since S-0548 the smoke tier no longer ends with it, so no batch spends gateway money or fails on a provider's answer, as one did on OpenRouter's 402 on 2026-10-31. The go-test and integration tiers skip `^TestGateway`, and `make test` never runs them. So name a gateway test `TestGateway…` only when it is a paid check the script runs by name; a test that needs no network takes another name, or it runs in no tier, and `TestOnlyThePaidChecksAreNamedTestGateway` fails on it (I-0334). A check whose key is out of credit fails once, naming the provider's 402, which adding credit or raising the key's limit clears ([what it prints](../operators/index.md#the-manual-tests-host-action-the-gateway-checks-on-a-schedule-s-0548-s-0985)). How to set the tier's schedule, turn `manual-tests` on, and put the keys where a scheduled run gets them is in the [operators guide](../operators/index.md#the-manual-tests-host-action-the-gateway-checks-on-a-schedule-s-0548-s-0985).
+No path selects it, and neither `flai test --all`, a close-out, nor the merge queue's batch runs it: since S-0548 the smoke tier no longer ends with it, so no batch spends gateway money or fails on a provider's answer, as one did on OpenRouter's 402 on 2026-10-31. The go-test, integration-changed, and integration tiers skip `^TestGateway`, and `make test` never runs them. So name a gateway test `TestGateway…` only when it is a paid check the script runs by name; a test that needs no network takes another name, or it runs in no tier, and `TestOnlyThePaidChecksAreNamedTestGateway` fails on it (I-0334). A check whose key is out of credit fails once, naming the provider's 402, which adding credit or raising the key's limit clears ([what it prints](../operators/index.md#the-manual-tests-host-action-the-gateway-checks-on-a-schedule-s-0548-s-0985)). How to set the tier's schedule, turn `manual-tests` on, and put the keys where a scheduled run gets them is in the [operators guide](../operators/index.md#the-manual-tests-host-action-the-gateway-checks-on-a-schedule-s-0548-s-0985).
 
 What a run spends: in the batches of 2026-10-29 and 2026-10-30, the OpenRouter check raised its key's usage by 0.085 to 0.087 USD, which Claude Code counted as about 0.33 USD, and the LiteLLM check ran on a free model, so its key's spend did not move, though Claude Code counted 0.29 to 0.36 USD for it. That Claude Code figure, about 0.32 USD a check, is what `FLAI_TEST_GATEWAY_BUDGET` caps, for each check's session; a run of both takes 70 s to 194 s.
 

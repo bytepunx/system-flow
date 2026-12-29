@@ -19,16 +19,16 @@ import (
 // lint-md, in CI), so mdlint must report nothing on any of them: a finding
 // here is one markdownlint would not make.
 //
-// The integration tier's own: it lints the whole monorepo, so it skips under
-// -short, as the close-out's go-test tier runs (S-0548). Under flai verify, in
-// a close-out or a merge queue batch, the smoke tier's scripts/lint-md.sh
-// lints the same files with markdownlint-cli2 itself, so this test runs there
-// only when the stories change what its verdict depends on besides the
-// markdown: mdlint's code, the markdownlint configuration, or lint-md.sh,
-// which pins the markdownlint-cli2 version mdlint agrees with. A false
-// positive the markdown alone brings is still caught in wip/, which flai check
-// --strict lints with mdlint, and elsewhere unscoped: make integration, CI,
-// and flai test --all.
+// It lints the whole monorepo, so it skips under -short, as flai test's
+// go-test tier runs (S-0548). Under flai verify markdownlint-cli2 itself
+// lints the files: in a close-out the markdown tier, over those the story
+// changes, and in the validating lane or a merge queue batch the smoke tier's
+// scripts/lint-md.sh, over all of them. So this test runs there only when the
+// stories change what its verdict depends on besides the markdown: mdlint's
+// code, the markdownlint configuration, or lint-md.sh, which pins the
+// markdownlint-cli2 version mdlint agrees with. A false positive the markdown
+// alone brings is still caught in wip/, which flai check --strict lints with
+// mdlint, and elsewhere unscoped: make integration, CI, and flai test --all.
 func TestRepositoryLintsClean(t *testing.T) {
 	if testing.Short() {
 		t.Skip("the integration tier's own: lints the whole monorepo")

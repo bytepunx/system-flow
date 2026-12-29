@@ -108,16 +108,16 @@ func TestBadFixtureFindings(t *testing.T) {
 	}
 }
 
-// The integration tier's own: it checks the whole monorepo, so it skips
-// under -short, as the close-out's go-test tier runs (S-0548). Under flai
-// verify, in a close-out (CLOSE_OUT_STORY) or a merge queue batch
+// It checks the whole monorepo, so it skips under -short, as flai test's
+// go-test tier runs (S-0548). Under flai verify, in a close-out or the
+// validating lane (CLOSE_OUT_STORY) or a merge queue batch
 // (MERGE_QUEUE_STORIES, verify.MergeQueueStoriesEnv, which this package
-// cannot import: verify imports check), it skips too: the smoke tier, which
-// every path that selects the integration tier selects, runs
-// scripts/check.sh, flai check --strict scoped to the same stories, which
-// fails on the warnings this test passes over as well as on its errors, so
-// the check runs once there. It runs unscoped: make integration, CI, and
-// flai test --all.
+// cannot import: verify imports check), it skips too. The close-out's own
+// check step is flai check --strict scoped to the story, and in the lane and
+// a batch the smoke tier, which every path that selects the integration tier
+// selects, runs scripts/check.sh, the same check: both fail on the warnings
+// this test passes over as well as on its errors, so the check runs once. It
+// runs unscoped: make integration, CI, and flai test --all.
 func TestMonorepoIsClean(t *testing.T) {
 	if testing.Short() {
 		t.Skip("the integration tier's own: checks the whole monorepo")
