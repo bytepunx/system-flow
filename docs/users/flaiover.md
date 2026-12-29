@@ -408,6 +408,13 @@ When flai tells you to take a step that the dashboard can take for you, such as 
 
 **Rebase and resolve on a sent-back story.** When flai sends a story back and offers a rebase and resolve, **Rebase and resolve** shows on the send-back's thread, in its inbox entry, and on the story's review page, where it takes the place of the page's own button ([Reviewing a story](#reviewing-a-story)). On the review page it follows the job to its end, and when the job ends the page shows the job in its panel and loads the story again.
 
+**Turn on agent or Restart the agent on a sent-back story.** When a story is sent back over a rebase's conflicts and `flai serve` cannot start the story's agent to settle them, the send-back's thread says why, and the button that lets it start comes before **Rebase and resolve**:
+
+- **Turn on agent**, while the `agent` host action is off. Once it is on, `flai serve` starts the story's agent on the thread by itself, when the story had an agent on this host before.
+- **Restart the agent**, when you stopped the story's agent. It starts a new agent for the story, which reads the thread.
+
+Where the reason has no button, such as an agent the project's settings turn off, the thread says it in words alone.
+
 **Push to the forge on a failed push.** When `flai serve` fails to push a story's branch or to open or update its pull request, it opens a thread on the story with the cause. Its text ends by telling you to push it now with **Push to the forge** once the cause is cleared, and the button shows under it, on the thread and in its inbox entry. It does what the review page's button does ([A story's pull request](#a-storys-pull-request)), and needs the `forge` host action on.
 
 ### A host action that is off
