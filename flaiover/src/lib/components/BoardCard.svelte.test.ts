@@ -177,6 +177,58 @@ describe('BoardCard', () => {
 		expect(card.textContent).toContain('BLOCKED');
 	});
 
+	// S-1067: a story flai serve blocked because a thread on it awaits the operator says so under
+	// the card's link, in place of BLOCKED, and leads to the thread as the inbox does.
+	describe('a story awaiting the operator (S-1067)', () => {
+		const awaitingLine = () =>
+			document.querySelector<HTMLAnchorElement>('[data-testid="awaiting"]');
+		const flag = () => document.querySelector<HTMLElement>('[data-testid="blocked"]');
+		const awaitingCard = {
+			...base,
+			blocked: true,
+			blocked_reason: 'awaiting the operator on TH-0812',
+			awaiting_thread: 'TH-0812'
+		};
+
+		it('names the thread in place of BLOCKED and links it on the story’s page', () => {
+			component = render(awaitingCard);
+			const line = awaitingLine()!;
+			expect(line.textContent).toBe('Awaiting you on TH-0812');
+			expect(line.getAttribute('href')).toBe('/items/S-0048?thread=TH-0812');
+			expect(line.title).toBe('awaiting the operator on TH-0812');
+			// under the card's link, since a link cannot hold another
+			expect(line.closest('[data-testid="talks"]')).not.toBeNull();
+			expect(document.querySelector('a[data-id]')!.contains(line)).toBe(false);
+			expect(flag()).toBeNull();
+			expect(document.body.textContent).not.toContain('BLOCKED');
+			expect(document.querySelector('a[data-id]')!.className).toContain('ring-danger');
+		});
+
+		it('keeps BLOCKED for a card from an older flai, with blocked alone', () => {
+			component = render({ ...base, blocked: true });
+			expect(flag()!.textContent).toBe('BLOCKED');
+			expect(flag()!.hasAttribute('title')).toBe(false);
+			expect(awaitingLine()).toBeNull();
+			expect(document.querySelector('[data-testid="talks"]')).toBeNull();
+		});
+
+		it('keeps BLOCKED with the reason on hover for a block for another reason', () => {
+			component = render({ ...base, blocked: true, blocked_reason: 'waiting on the cluster' });
+			expect(flag()!.textContent).toBe('BLOCKED');
+			expect(flag()!.title).toBe('waiting on the cluster');
+			expect(awaitingLine()).toBeNull();
+			expect(document.body.textContent).not.toContain('TH-');
+		});
+
+		it('shows nothing once the block is closed', () => {
+			// flai leaves the reason and the thread out of an unblocked card; a stale one names none
+			component = render({ ...awaitingCard, blocked: false });
+			expect(flag()).toBeNull();
+			expect(awaitingLine()).toBeNull();
+			expect(document.body.textContent).not.toContain('BLOCKED');
+		});
+	});
+
 	it('does not ring a card that is not blocked', () => {
 		component = render(base);
 		expect(document.querySelector('a')!.className).not.toContain('ring-danger');

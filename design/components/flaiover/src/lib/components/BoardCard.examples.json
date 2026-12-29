@@ -282,6 +282,129 @@
       "width": 320
     },
     {
+      "name": "A story awaiting the operator on a thread",
+      "props": {
+        "card": {
+          "id": "S-1067",
+          "type": "story",
+          "title": "Say on the board which thread a story awaits the operator on",
+          "nature": "improvement",
+          "parent": "E-0003",
+          "status": "in-progress",
+          "blocked": true,
+          "blocked_reason": "awaiting the operator on TH-0812",
+          "awaiting_thread": "TH-0812",
+          "age_seconds": 5400
+        },
+        "flow": {
+          "lanes": [
+            {
+              "name": "backlog",
+              "title": "backlog",
+              "kind": "queue",
+              "ordered": true,
+              "initial": true
+            },
+            {
+              "name": "ready",
+              "title": "ready",
+              "kind": "queue",
+              "wip_limit": 5,
+              "takes_limit": true,
+              "ordered": true
+            },
+            {
+              "name": "in-progress",
+              "title": "in-progress",
+              "kind": "active",
+              "wip_limit": 2,
+              "takes_limit": true
+            },
+            {
+              "name": "review",
+              "title": "review",
+              "kind": "waiting",
+              "wip_limit": 3,
+              "takes_limit": true
+            },
+            {
+              "name": "done",
+              "title": "done",
+              "kind": "accepted"
+            },
+            {
+              "name": "cancelled",
+              "title": "cancelled",
+              "kind": "cancelled"
+            }
+          ],
+          "transitions": []
+        }
+      },
+      "width": 320
+    },
+    {
+      "name": "A story blocked for another reason",
+      "props": {
+        "card": {
+          "id": "S-1068",
+          "type": "story",
+          "title": "Deploy the dashboard to the cluster",
+          "nature": "feature",
+          "parent": "E-0003",
+          "status": "in-progress",
+          "blocked": true,
+          "blocked_reason": "waiting on the cluster's new node",
+          "age_seconds": 86400
+        },
+        "flow": {
+          "lanes": [
+            {
+              "name": "backlog",
+              "title": "backlog",
+              "kind": "queue",
+              "ordered": true,
+              "initial": true
+            },
+            {
+              "name": "ready",
+              "title": "ready",
+              "kind": "queue",
+              "wip_limit": 5,
+              "takes_limit": true,
+              "ordered": true
+            },
+            {
+              "name": "in-progress",
+              "title": "in-progress",
+              "kind": "active",
+              "wip_limit": 2,
+              "takes_limit": true
+            },
+            {
+              "name": "review",
+              "title": "review",
+              "kind": "waiting",
+              "wip_limit": 3,
+              "takes_limit": true
+            },
+            {
+              "name": "done",
+              "title": "done",
+              "kind": "accepted"
+            },
+            {
+              "name": "cancelled",
+              "title": "cancelled",
+              "kind": "cancelled"
+            }
+          ],
+          "transitions": []
+        }
+      },
+      "width": 320
+    },
+    {
       "name": "A task",
       "props": {
         "card": {

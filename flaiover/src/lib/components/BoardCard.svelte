@@ -184,6 +184,9 @@
 	// a merge-queue mark, with when on hover and, when the lane passes it over, every reason (S-1013).
 	// While a rebase merge of the story is open, a line under the card's link, beside the asked and
 	// shared lines, says how many blocks wait for the operator and leads to its merge page (S-1028).
+	// While flai serve blocks a story because a thread on it awaits the operator, a line there, in
+	// place of BLOCKED, says Awaiting you on the thread and leads to it on the item's page, as the
+	// inbox does; a block for any other reason keeps BLOCKED, with its reason on hover (S-1067).
 	import { resolve } from '$app/paths';
 	import { age } from '$lib/age';
 	import { stripeFor, tintFor } from '$lib/cardcolour';
@@ -213,6 +216,10 @@
 		parent_title?: string;
 		status?: string;
 		blocked: boolean;
+		/** The open block's reason, and the thread it says the story awaits the operator on (S-1067);
+		 * both absent from an older flai, whose card has blocked alone. */
+		blocked_reason?: string;
+		awaiting_thread?: string;
 		draft?: boolean;
 		age_seconds: number;
 		tasks?: TaskSummary;
@@ -268,7 +275,8 @@
 	const asked = $derived(activity?.hold?.asked ?? []);
 	const shared = $derived(card.type === 'story' ? (card.shared ?? []) : []);
 	const merge = $derived(card.type === 'story' ? card.merge : undefined);
-	const talks = $derived(asked.length > 0 || shared.length > 0 || !!merge);
+	const awaiting = $derived(card.blocked ? card.awaiting_thread : undefined);
+	const talks = $derived(asked.length > 0 || shared.length > 0 || !!merge || !!awaiting);
 	const inReview = $derived(card.type === 'story' && isWaiting(flow, card.status));
 	const approval = $derived(inReview ? card.approval : undefined);
 	const queueMark = $derived(inReview && !approval ? queue : undefined);
@@ -322,7 +330,11 @@
 	>
 		<span>{card.nature}</span>
 		{#if card.type !== 'story'}<span>{card.type}</span>{/if}
-		{#if card.blocked}<span class="font-semibold text-danger">BLOCKED</span>{/if}
+		{#if card.blocked && !awaiting}<span
+				class="font-semibold text-danger"
+				data-testid="blocked"
+				title={card.blocked_reason || undefined}>BLOCKED</span
+			>{/if}
 		{#if card.type === 'story' && card.draft}<span
 				class="font-semibold text-warn"
 				data-testid="draft">DRAFT</span
@@ -409,6 +421,13 @@
 						data-conversation={s.conversation}>{s.conversation}</a
 					>{/if}</span
 			>{/each}
+		{#if awaiting}<a
+				class="font-semibold text-danger underline"
+				href={resolve('/items/[id]', { id: card.id }) + `?thread=${encodeURIComponent(awaiting)}`}
+				data-testid="awaiting"
+				data-thread={awaiting}
+				title={card.blocked_reason}>Awaiting you on {awaiting}</a
+			>{/if}
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		{#if merge}<a
 				class="font-semibold underline {merge.open ? 'text-warn' : 'text-info'}"

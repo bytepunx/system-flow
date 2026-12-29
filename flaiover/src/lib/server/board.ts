@@ -27,6 +27,12 @@ export type Card = {
 	epic?: string;
 	status: string;
 	blocked: boolean;
+	/** The reason of the item's open blocked interval (S-1067); absent when it is not blocked, and
+	 * from an older flai, whose card has blocked alone. */
+	blocked_reason?: string;
+	/** The thread a story awaits the operator on, when flai serve blocked it so (S-1067); absent
+	 * otherwise, and from an older flai. */
+	awaiting_thread?: string;
 	/** A story an agent wrote that the operator has not yet finalized (S-0201); absent otherwise. */
 	draft?: boolean;
 	/** A done card flai keeps only because its release looks pending (S-0087); absent otherwise. */
@@ -144,6 +150,8 @@ export async function board(repo: Repo, now = new Date()): Promise<Board> {
 			...(c.epic ? { epic: c.epic } : {}),
 			status: c.status,
 			blocked: c.blocked,
+			...(c.blocked && c.blocked_reason ? { blocked_reason: c.blocked_reason } : {}),
+			...(c.blocked && c.awaiting_thread ? { awaiting_thread: c.awaiting_thread } : {}),
 			...(c.draft ? { draft: true } : {}),
 			...(c.archived ? { archived: true } : {}),
 			entered_at: c.entered_at,

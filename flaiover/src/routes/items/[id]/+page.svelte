@@ -121,6 +121,14 @@
 	// back, then cancel.
 	const moves = $derived(item ? itemMoves(flow, item.status, item.type) : []);
 	const blocked = $derived((item?.blocked ?? []).some((b) => !b.until));
+	// The reason of the open blocked interval, the last with no end, and the thread it names when
+	// flai serve blocked the story because a thread on it awaits the operator, in exactly the words
+	// of flai's workitem.AwaitingOperatorReason (S-1067): the status line then says Awaiting you on
+	// it, linked to the thread as the inbox links it, in place of BLOCKED.
+	const blockedReason = $derived(
+		[...(item?.blocked ?? [])].reverse().find((b) => !b.until)?.reason ?? ''
+	);
+	const awaiting = $derived(/^awaiting the operator on (TH-\d{4,})$/.exec(blockedReason)?.[1]);
 	// What stands between the story and review or its acceptance, or was waived so as not to (S-0969,
 	// ADR-0406): its unticked criteria once it is worked, and any waived before that.
 	const unticked = $derived.by(() => {
@@ -589,7 +597,20 @@
 			<p class="mt-1 text-sm text-muted" data-testid="item-line">
 				<KindChips type={item.type} nature={item.nature} /> ·
 				<span class="font-medium">{stateTitle(flow, item.status)}</span>
-				{#if blocked}<span class="ml-1 font-semibold text-danger">BLOCKED</span>{/if}
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- the path is resolve()d; the rule does not follow the query added to it -->
+				{#if blocked && awaiting}<a
+						class="ml-1 font-semibold text-danger underline"
+						href={resolve('/items/[id]', { id: item.id }) +
+							`?thread=${encodeURIComponent(awaiting)}`}
+						data-testid="awaiting"
+						data-thread={awaiting}
+						title={blockedReason}>Awaiting you on {awaiting}</a
+					>{:else if blocked}<span
+						class="ml-1 font-semibold text-danger"
+						data-testid="blocked"
+						title={blockedReason || undefined}>BLOCKED</span
+					>{/if}
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				{#if hold && item.type === 'story'}<span
 						class="ml-1 font-semibold text-warn"
 						title={hold.reason}

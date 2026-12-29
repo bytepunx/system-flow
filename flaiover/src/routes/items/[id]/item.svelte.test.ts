@@ -882,6 +882,67 @@ describe('the item page (S-0154)', () => {
 		]);
 	});
 
+	// S-1067: while flai serve blocks a story because a thread on it awaits the operator, the status
+	// line says so and links the thread as the inbox does; any other block says BLOCKED.
+	describe('a story awaiting the operator (S-1067)', () => {
+		const blockedBy = (...blocked: { from: string; until?: string; reason: string }[]) =>
+			({ ...story, blocked }) as typeof story;
+		const line = () => document.querySelector('[data-testid="item-line"]')!;
+		const awaiting = () => line().querySelector<HTMLAnchorElement>('[data-testid="awaiting"]');
+		const flag = () => line().querySelector<HTMLElement>('[data-testid="blocked"]');
+
+		it('names the thread it awaits the operator on, and links it', async () => {
+			serve(
+				blockedBy(
+					{ from: '2026-09-29T08:10:00Z', until: '2026-09-29T09:20:00Z', reason: 'waiting on X' },
+					{ from: '2026-09-30T03:00:00Z', reason: 'awaiting the operator on TH-0812' }
+				)
+			);
+			c = mount(ItemPage, { target: document.body });
+			await settle();
+			expect(awaiting()!.textContent).toBe('Awaiting you on TH-0812');
+			expect(awaiting()!.getAttribute('href')).toBe('/items/S-0154?thread=TH-0812');
+			expect(awaiting()!.title).toBe('awaiting the operator on TH-0812');
+			expect(flag()).toBeNull();
+			expect(line().textContent).not.toContain('BLOCKED');
+		});
+
+		it('says BLOCKED with the reason on hover for a block for another reason', async () => {
+			serve(blockedBy({ from: '2026-09-30T03:00:00Z', reason: 'waiting on Y' }));
+			c = mount(ItemPage, { target: document.body });
+			await settle();
+			expect(flag()!.textContent).toBe('BLOCKED');
+			expect(flag()!.title).toBe('waiting on Y');
+			expect(awaiting()).toBeNull();
+			expect(line().textContent).not.toContain('TH-');
+		});
+
+		it('names no thread for a reason that only resembles the awaiting one', async () => {
+			serve(
+				blockedBy({ from: '2026-09-30T03:00:00Z', reason: 'awaiting the operator on TH-0812 too' })
+			);
+			c = mount(ItemPage, { target: document.body });
+			await settle();
+			expect(flag()!.textContent).toBe('BLOCKED');
+			expect(awaiting()).toBeNull();
+		});
+
+		it('shows nothing once the awaiting block is closed', async () => {
+			serve(
+				blockedBy({
+					from: '2026-09-30T03:00:00Z',
+					until: '2026-09-30T04:00:00Z',
+					reason: 'awaiting the operator on TH-0812'
+				})
+			);
+			c = mount(ItemPage, { target: document.body });
+			await settle();
+			expect(flag()).toBeNull();
+			expect(awaiting()).toBeNull();
+			expect(line().textContent).not.toContain('BLOCKED');
+		});
+	});
+
 	// ADR-0093: a done story says who accepted it and on which day, from its last transition to
 	// done; the orchestrator's acceptance links to the evidence it wrote in the story's Notes.
 	describe('who accepted a done story (ADR-0093)', () => {
