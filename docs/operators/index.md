@@ -1,6 +1,6 @@
 ---
 title: Operators guide
-updated: 2026-12-28
+updated: 2026-12-29
 status: active
 ---
 
@@ -167,7 +167,7 @@ With it on, the done column's **Publish** button works; its confirmation says wh
 
 The journal is `journal.jsonl` beside `flai serve`'s state (the `serve` folder next to your flai configuration), mode 0600, one line per request: when, the action, the method, the project, for whom (the manifest's `owner`), the request, and the outcome (`done`, `failed`, or `disabled`) with what was pushed and published or why not.
 
-Beside it, `requests.json` (mode 0600) records each write that can end the connection it came on, or the `flai serve` taking it: a restart or stop of serve, an upgrade of flai or the dashboard, a checks run, an import. The record is made before the write acts, and is forgotten ten minutes after it ends. When the dashboard sends the same request again, for example after a serve restart dropped its connection, flai answers from the record and does not do it again: with the outcome, or that it is still under way, or that the serve that took it ended before it could say (S-0109). Every flai process on the host takes its turn at the file by a lock file beside it, `requests.json.lock`, which stays there and needs no care. If the record cannot be written, or no turn comes in ten seconds, the write is refused. If the file is damaged, those writes are refused with its path until you remove it.
+Beside it, `requests.json` (mode 0600) records each write that can end the connection it came on, or the `flai serve` taking it: a restart or stop of serve, an upgrade of flai or the dashboard, a checks run, an import. The record is made before the write acts, and is forgotten ten minutes after it ends. When the dashboard sends the same request again, for example after a serve restart dropped its connection, flai answers from the record and does not do it again: with the outcome, or that it is still under way, or that the serve that took it ended before it could say (S-0109). The flai processes on the host take turns at the file by a lock file beside it, `requests.json.lock`, which stays there and needs no care. A flai from a release before S-1079 takes no turn, so while one still writes there, a record can be lost or the file damaged: upgrade each flai on the host. If the record cannot be written, or no turn comes in ten seconds, the write is refused. If the file is damaged, those writes are refused with its path until you remove it.
 
 > **Correction, 2026-09-20.** From flai 1.5.3 to 1.6.1, an acceptance made from the board was pushed and published with your credentials although nothing had enabled it (I-0028). Acceptance had moved from the container, which held no credential, to `flai serve` on the host, which has yours, and the push was not turned off on the way. This page said during that time that nothing was pushed unasked and that the token was not the power to publish; both were wrong. If you accepted from the board with one of those releases, check what was pushed against what you meant to release. The release after 1.6.1 restores the default described above. Since S-0087, acceptance itself does not push at all, whatever this setting is; since S-0195 only publishing does.
 

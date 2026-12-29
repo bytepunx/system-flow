@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { existsSync, mkdtempSync } from 'node:fs';
 import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -35,6 +35,22 @@ async function recorded(folder: string): Promise<string[]> {
 		.map((r) => `${r.method} ${r.outcome}`)
 		.sort();
 }
+
+describe('without a built flai (S-1079)', () => {
+	it('leaves the configuration as it is, for no hook would put it back', async () => {
+		const was = process.env.FLAI_CONFIG;
+		vi.stubEnv('FLAI_BIN', join(shared, 'no-flai'));
+		vi.resetModules();
+		try {
+			const without = await import('./testing');
+			expect(without.haveFlai).toBe(false);
+			expect(process.env.FLAI_CONFIG).toBe(was);
+		} finally {
+			vi.unstubAllEnvs();
+			vi.resetModules();
+		}
+	});
+});
 
 describe.skipIf(!haveFlai)('the flai a test file runs (S-1079, I-0539)', () => {
 	let dir: string;
