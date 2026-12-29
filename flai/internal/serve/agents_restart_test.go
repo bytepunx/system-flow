@@ -13,6 +13,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
+	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
@@ -716,5 +717,412 @@ func TestTheThreadAtTheLimitCarriesRestartAndOneMoreRestart(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// replyStartEnded makes a story in progress whose agent's run ended as run
+// says an hour ago, with the session "earlier" unless session says
+// otherwise, on claude-code run as the stub, so that its prompt is read back.
+func (lab *agentLab) replyStartEnded(title string, run AgentRun, session string) string {
+	lab.t.Helper()
+	id := lab.putEnded(title, run)
+	lab.setAgent(id, &manifest.Agent{Harness: harness.ClaudeCode})
+	lab.endedAgo(id, time.Hour)
+	if session != "earlier" {
+		lab.l.dir.updateAgent(lab.root, func(s *AgentState) {
+			r := *s.Stories[id]
+			r.Session = session
+			s.put(&r)
+		})
+	}
+	return id
+}
+
+// replyStartOpens opens a thread on story by author at at, its first entry
+// the words of author's question.
+func (lab *agentLab) replyStartOpens(story, author string, at time.Time) *threads.Thread {
+	lab.t.Helper()
+	th, err := threads.New(lab.repo, threads.NewOptions{Title: "Which port does " + story + " take?", On: story, Author: author, Text: "Eight or nine?", Now: at})
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	return th
+}
+
+// replyStartGiven is what the stub of story was last given, once it names
+// thread.
+func (lab *agentLab) replyStartGiven(story, thread string) string {
+	lab.t.Helper()
+	out := filepath.Join(lab.outDir, story+".txt")
+	waitFor(lab.t, "the stub of "+story+" was told "+thread, func() bool { got, _ := os.ReadFile(out); return strings.Contains(string(got), thread) })
+	got, _ := os.ReadFile(out)
+	return string(got)
+}
+
+// S-1063 criteria 1 and 3, ADR-0407 § 3: a story in progress whose agent's
+// last run ended worked, not asking, gets its agent started on a reply on a
+// thread on it written after that end: the operator's question on a thread
+// the operator opened, and the orchestrator's on a thread it opened. Each is
+// started once, in its last session, told the thread and who replied, with
+// no words of an answered question or a send back, spending no automatic
+// restart; the journal and the agent event name the reply, and a second look
+// once the run has ended starts nothing more.
+func TestAReplyOnAThreadOnAStoryInProgressStartsItsAgentInItsSession(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.claudeStub()
+	lab.cfg.AutoRestarts = 0 // the started run that ends in progress is not restarted on its own either
+	lab.hold()
+	operator := lab.replyStartEnded("Its operator asks", AgentRun{Outcome: OutcomeWorked}, "earlier")
+	orchestrator := lab.replyStartEnded("Its orchestrator asks", AgentRun{Outcome: OutcomeWorked}, "earlier")
+	ths := map[string]*threads.Thread{
+		operator:     lab.replyStartOpens(operator, "alex", time.Now().Add(-time.Minute)),
+		orchestrator: lab.openFinding(orchestrator, time.Now().Add(-time.Minute)),
+	}
+	by := map[string]string{operator: "alex", orchestrator: "orchestrator"}
+	lab.l.look(ctx, false)
+	for id, th := range ths {
+		waitFor(t, id+" runs for the reply", func() bool { r := lab.run(id); return r.live() && r.SentBack == th.ID })
+		if r := lab.run(id); r.Agent != "builder-"+id || r.Session != "earlier" || r.AutoRestarts != 0 || r.Answered != "" {
+			t.Errorf("%s: the same agent, in its session, spending no restart: %+v", id, r)
+		}
+		got := lab.replyStartGiven(id, th.ID)
+		for _, want := range []string{
+			by[id] + " replied on thread " + th.ID + " on " + id + " after your last run ended. flai did not send " + id + " back: it is in progress.",
+			"flai thread show " + th.ID,
+			"Do what the reply asks in " + id + "'s worktree.",
+			"reply on " + th.ID + " with the flai MCP tool thread_reply. Then go on working " + id + " to review as before.",
+			"--resume earlier",
+		} {
+			if !strings.Contains(got, want) {
+				t.Errorf("%s's agent was given\n%s\nwithout %q", id, got, want)
+			}
+		}
+		for _, not := range []string{"has answered your question", "sent " + id + " back from"} {
+			if strings.Contains(got, not) {
+				t.Errorf("%s's agent was told %q:\n%s", id, not, got)
+			}
+		}
+		journaled := false
+		for _, e := range lab.entries() {
+			journaled = journaled || strings.Contains(e.Detail, "again for "+id+" as builder-"+id+" in its session, for "+by[id]+"'s reply on "+th.ID+" (pid ")
+		}
+		if !journaled {
+			t.Errorf("no journal entry names %s's reply: %+v", id, lab.entries())
+		}
+		events := lab.storyEvents(id)
+		if len(events) == 0 || events[len(events)-1].To != inbox.AgentStarted || events[len(events)-1].Fields[inbox.FieldWhy] != "started again in its session, for "+by[id]+"'s reply on "+th.ID {
+			t.Errorf("%s's agent events: %+v", id, events)
+		}
+	}
+	started := map[string]string{}
+	for id := range ths {
+		lab.release(id)
+		waitFor(t, id+" ends", func() bool { return !lab.run(id).live() })
+		started[id] = lab.run(id).Started
+	}
+	lab.l.look(ctx, false)
+	for id := range ths {
+		if r := lab.run(id); r.live() || r.Started != started[id] {
+			t.Errorf("a second look started %s's agent again for the same reply: %+v", id, r)
+		}
+	}
+	if n := lab.logged("agent started for a reply"); n != 2 {
+		t.Errorf("the starts for a reply were logged %d times, want once each:\n%s", n, lab.logText())
+	}
+}
+
+// S-1063 criterion 4: a story in progress whose last run kept no session
+// gets its agent in a new session on a reply, told to take the story up and
+// the thread, not resumed.
+func TestAReplyStartsANewSessionWhenTheLastRunHasNone(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.claudeStub()
+	lab.hold()
+	id := lab.replyStartEnded("Its run kept no session", AgentRun{Outcome: OutcomeWorked}, "")
+	th := lab.replyStartOpens(id, "alex", time.Now().Add(-time.Minute))
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs for the reply", func() bool { r := lab.run(id); return r.live() && r.SentBack == th.ID })
+	if r := lab.run(id); r.Session == "" || r.Session == "earlier" || r.AutoRestarts != 0 {
+		t.Errorf("want a new session, spending no restart: %+v", r)
+	}
+	got := lab.replyStartGiven(id, th.ID)
+	for _, want := range []string{
+		"because alex replied on thread " + th.ID + " on it after its last agent ended.",
+		"This host has no session of its last agent to go on in.",
+		"flai prime --story " + id,
+		"Do what the reply asks in the worktree.",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the agent was given\n%s\nwithout %q", got, want)
+		}
+	}
+	if strings.Contains(got, "--resume") {
+		t.Errorf("the agent was resumed with no session to go on in:\n%s", got)
+	}
+	lab.release(id)
+}
+
+// S-1063 criteria 3 and 4: two replies before the agent is started, on two
+// threads on its story, start it once, told the newest; once that run ends,
+// the next look starts nothing for either.
+func TestTwoRepliesBeforeTheStartStartTheAgentOnce(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.claudeStub()
+	lab.cfg.AutoRestarts = 0
+	lab.hold()
+	id := lab.replyStartEnded("Two replies wait for it", AgentRun{Outcome: OutcomeWorked}, "earlier")
+	older := lab.replyStartOpens(id, "alex", time.Now().Add(-2*time.Minute))
+	newer := lab.openFinding(id, time.Now().Add(-time.Minute))
+	lab.l.look(ctx, false)
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs for the newest reply", func() bool { r := lab.run(id); return r.live() && r.SentBack == newer.ID })
+	if got := lab.replyStartGiven(id, newer.ID); strings.Contains(got, older.ID) {
+		t.Errorf("the agent was told the older thread too:\n%s", got)
+	}
+	lab.release(id)
+	waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+	started := lab.run(id).Started
+	lab.l.look(ctx, false)
+	if r := lab.run(id); r.live() || r.Started != started {
+		t.Errorf("a look after the run started the agent again: %+v", r)
+	}
+	if n := lab.logged("agent started for a reply"); n != 1 {
+		t.Errorf("the start for the replies was logged %d times, want once:\n%s", n, lab.logText())
+	}
+}
+
+// S-1063 criteria 3 and 4: what starts nothing on a thread on a story in
+// progress: the agent's own question, an entry of its own after the
+// operator's, an entry of a sub-agent of its story's, the operator's reply
+// written before its last run ended, a resolved thread, a recommendation
+// that awaits the operator, a story blocked by hand, and a run the operator
+// stopped; and a story in review, whose reply S-1061 sends back first.
+func TestWhatStartsNoAgentOnAThreadOnItsStory(t *testing.T) {
+	ctx := context.Background()
+	for _, c := range []struct {
+		name string
+		set  func(lab *agentLab, id string)
+	}{
+		{"its own question", func(lab *agentLab, id string) {
+			lab.replyStartOpens(id, "builder-"+id, time.Now().Add(-time.Minute))
+		}},
+		{"its own entry after the operator's", func(lab *agentLab, id string) {
+			th := lab.replyStartOpens(id, "alex", time.Now().Add(-2*time.Minute))
+			if _, err := threads.Reply(lab.repo, th.ID, "builder-"+id, "Nine.", time.Now().Add(-time.Minute)); err != nil {
+				lab.t.Fatal(err)
+			}
+		}},
+		{"its sub-agent's entry", func(lab *agentLab, id string) {
+			th := lab.replyStartOpens(id, "alex", time.Now().Add(-2*time.Minute))
+			if _, err := threads.Reply(lab.repo, th.ID, "builder-"+id+"-T-0001", "Nine.", time.Now().Add(-time.Minute)); err != nil {
+				lab.t.Fatal(err)
+			}
+		}},
+		{"a reply before its run ended", func(lab *agentLab, id string) {
+			lab.replyStartOpens(id, "alex", time.Now().Add(-2*time.Hour))
+		}},
+		{"a resolved thread", func(lab *agentLab, id string) {
+			th := lab.replyStartOpens(id, "alex", time.Now().Add(-time.Minute))
+			if _, err := threads.Resolve(lab.repo, th.ID, "alex", "settled", time.Now()); err != nil {
+				lab.t.Fatal(err)
+			}
+		}},
+		{"a recommendation awaiting the operator", func(lab *agentLab, id string) {
+			th := lab.replyStartOpens(id, "builder-"+id, time.Now().Add(-2*time.Minute))
+			if _, err := threads.ReplyWith(lab.repo, th.ID, "orchestrator", "Nine.", time.Now().Add(-time.Minute), threads.Marks{Recommendation: true}); err != nil {
+				lab.t.Fatal(err)
+			}
+		}},
+		{"a story blocked by hand", func(lab *agentLab, id string) {
+			lab.replyStartOpens(id, "alex", time.Now().Add(-time.Minute))
+			it := lab.storyNow(id)
+			if err := workitem.BlockItem(it, "the CI runner", time.Now()); err != nil {
+				lab.t.Fatal(err)
+			}
+			if err := lab.repo.Save(it); err != nil {
+				lab.t.Fatal(err)
+			}
+		}},
+		{"a run the operator stopped", func(lab *agentLab, id string) {
+			lab.replyStartOpens(id, "alex", time.Now().Add(-time.Minute))
+			lab.l.dir.updateAgent(lab.root, func(s *AgentState) {
+				r := *s.Stories[id]
+				r.Outcome, r.Stopped = OutcomeStopped, "alex"
+				s.put(&r)
+			})
+		}},
+		{"a story in review", func(lab *agentLab, id string) {
+			lab.move(id, workitem.Review)
+			lab.openFinding(id, time.Now().Add(-time.Minute))
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lab := newAgentLab(t)
+			lab.cfg.AutoRestarts = 0
+			id := lab.replyStartEnded("Nothing starts it", AgentRun{Outcome: OutcomeWorked}, "earlier")
+			c.set(lab, id)
+			lab.l.look(ctx, false)
+			if r := lab.run(id); r.live() || r.SentBack != "" || r.Session != "earlier" {
+				t.Errorf("started: %+v", r)
+			}
+			if got := replyStarts(lab.repo, lab.state()); len(got) != 0 {
+				t.Errorf("%d replies wait for the agent, want none", len(got))
+			}
+			if n := lab.logged("agent not started for a reply"); n != 0 {
+				t.Errorf("logged as held:\n%s", lab.logText())
+			}
+		})
+	}
+}
+
+// S-1063 criteria 3 and 4: a story in progress whose last run ended failed,
+// with a restart left, and that then gained a reply, gets its agent started
+// for the reply before restartEnded would restart it: the run counts no
+// automatic restart, and none is logged.
+func TestAReplyStartSpendsNoAutomaticRestart(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.cfg.AutoRestarts = 2
+	lab.hold()
+	id := lab.putEnded("Its agent ended failed in progress", AgentRun{Outcome: OutcomeFailed, AutoRestarts: 1})
+	lab.endedAgo(id, time.Hour)
+	th := lab.openFinding(id, time.Now().Add(-time.Minute))
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs for the reply", func() bool { r := lab.run(id); return r.live() && r.SentBack == th.ID })
+	if r := lab.run(id); r.AutoRestarts != 0 || r.Session != "earlier" {
+		t.Errorf("the start for the reply, in the last session, spending no restart: %+v", r)
+	}
+	if n := lab.logged("agent restarted on its own"); n != 0 {
+		t.Errorf("the reply's start was logged as an automatic restart:\n%s", lab.logText())
+	}
+	lab.release(id)
+}
+
+// S-1063 criteria 3 and 4: while the agent host action is off, or the
+// manifest turns the story's agent off, a reply on a thread on its story
+// starts nothing, and flai serve logs why once for the reply: two looks with
+// the action off log it once. Once the agent is on again, the next look
+// starts it for the reply.
+func TestAReplyStartsNothingWhileTheAgentIsOffAndLogsIt(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.cfg.Enabled = false
+	lab.hold()
+	id := lab.putEnded("Replied to with the agent off", AgentRun{Outcome: OutcomeWorked})
+	lab.endedAgo(id, time.Hour)
+	th := lab.replyStartOpens(id, "alex", time.Now().Add(-time.Minute))
+	const msg = "agent not started for a reply"
+	lab.l.look(ctx, false)
+	lab.l.look(ctx, false)
+	if r := lab.run(id); r.live() || r.SentBack != "" {
+		t.Fatalf("an agent was started with the agent host action off: %+v", r)
+	}
+	if n := lab.logged(msg); n != 1 || !strings.Contains(lab.logText(), `story=`+id+` thread=`+th.ID+` by=alex why="the agent host action is off for this project"`) {
+		t.Errorf("two looks with the agent host action off logged %q %d times; want once with the story, the thread, who replied, and why:\n%s", msg, n, lab.logText())
+	}
+
+	path := filepath.Join(lab.root, manifest.File)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lab.manifestAdds("agent:\n  enabled: false\n")
+	lab.cfg.Enabled = true
+	lab.l.look(ctx, false)
+	if r := lab.run(id); r.live() || r.SentBack != "" {
+		t.Fatalf("an agent was started with the manifest's agent off: %+v", r)
+	}
+	repo, err := workitem.Open(lab.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := lab.logged(msg)
+	said := lab.l.noteReplySentBackOff(repo, lab.cfg, nil)
+	if lab.logged(msg)-before != 1 || !strings.Contains(lab.logText(), "agent.enabled is false") || len(said) != 1 {
+		t.Errorf("with the manifest's agent off, held %v:\n%s", said, lab.logText())
+	}
+
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs for the reply once the agent is on", func() bool { r := lab.run(id); return r.live() && r.SentBack == th.ID })
+	lab.release(id)
+}
+
+// S-1063 criterion 4: a story whose agent cannot be started, its harness
+// named nowhere, gets no agent on a reply, records no run, and the reply
+// keeps awaiting it, with why logged once; once its agent names a harness
+// that starts, the next look starts it.
+func TestAReplyToAnAgentWhoseHarnessIsMissingStartsNothingAndLogsIt(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.hold()
+	id := lab.putEnded("Its harness is missing", AgentRun{Outcome: OutcomeWorked})
+	lab.setAgent(id, &manifest.Agent{Harness: "nowhere"})
+	lab.endedAgo(id, time.Hour)
+	th := lab.replyStartOpens(id, "alex", time.Now().Add(-time.Minute))
+	lab.l.look(ctx, false)
+	lab.l.look(ctx, false)
+	if r := lab.run(id); r.live() || r.SentBack != "" || r.Error != "" || r.Session != "earlier" {
+		t.Fatalf("a run was recorded for an agent that cannot be started: %+v", r)
+	}
+	if f := lab.failedStarts(); len(f) != 0 {
+		t.Errorf("failed starts journalled: %+v", f)
+	}
+	if got := replyStarts(lab.repo, lab.state()); len(got) != 1 || got[0].reply.Thread != th.ID {
+		t.Errorf("the reply awaiting the agent: %+v", got)
+	}
+	if n := lab.logged("agent not started for a reply"); n != 1 || !strings.Contains(lab.logText(), `thread=`+th.ID) || !strings.Contains(lab.logText(), "nowhere") {
+		t.Errorf("two looks logged the reply held %d times; want once, naming the thread and the harness:\n%s", n, lab.logText())
+	}
+	lab.setAgent(id, nil)
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs for the reply once its harness starts", func() bool { r := lab.run(id); return r.live() && r.SentBack == th.ID })
+	lab.release(id)
+}
+
+// S-1063 criterion 4: while the budget state holds the story's provider, a
+// reply on a thread on its story starts nothing and records nothing, the
+// reply keeps awaiting the agent, and the hold is logged; once the hold
+// clears, the next look starts the agent for the reply, once.
+func TestAReplyWaitsForAHeldProviderAndStartsOnceItClears(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.claudeStub()
+	lab.cfg.AutoRestarts = 0
+	lab.hold()
+	lab.holdBudget(time.Now().Add(time.Hour))
+	id := lab.replyStartEnded("Replied to on a held provider", AgentRun{Outcome: OutcomeWorked}, "earlier")
+	th := lab.replyStartOpens(id, "alex", time.Now().Add(-time.Minute))
+	lab.l.look(ctx, false)
+	lab.l.look(ctx, false)
+	if r := lab.run(id); r.live() || r.SentBack != "" || r.Session != "earlier" || r.Error != "" {
+		t.Fatalf("the held story's run = %+v; want it left as it ended", r)
+	}
+	if f := lab.failedStarts(); len(f) != 0 {
+		t.Errorf("failed starts journalled: %+v", f)
+	}
+	if got := replyStarts(lab.repo, lab.state()); len(got) != 1 || got[0].reply.Thread != th.ID {
+		t.Errorf("the reply awaiting the agent: %+v", got)
+	}
+	if n := lab.logged("agents not started: the budget state holds them"); n != 1 || !strings.Contains(lab.logText(), "stories="+id) {
+		t.Errorf("the held start was logged %d times over two looks, want once naming %s:\n%s", n, id, lab.logText())
+	}
+
+	lab.clearBudget()
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs for the reply once the hold clears", func() bool { r := lab.run(id); return r.live() && r.SentBack == th.ID })
+	if r := lab.run(id); r.Session != "earlier" || r.AutoRestarts != 0 {
+		t.Errorf("the start for the reply, in its session, spending no restart: %+v", r)
+	}
+	lab.release(id)
+	waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+	lab.l.look(ctx, false)
+	if n := lab.logged("agent started for a reply"); n != 1 {
+		t.Errorf("the start for the reply was logged %d times, want once:\n%s", n, lab.logText())
 	}
 }

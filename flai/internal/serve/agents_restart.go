@@ -40,7 +40,10 @@ import (
 // again, whatever answered it, and one an agent or the operator wrote is
 // left open (ADR-0205). A story whose agent runs elsewhere is left alone,
 // answered or not (ADR-0242), and so is every story while the project's
-// agent block turns the story's agent off (ADR-0372 § 4).
+// agent block turns the story's agent off (ADR-0372 § 4). A reply on any
+// other thread on the story, or one that comes after a run that ended
+// otherwise than asking, starts its agent through startOnReplies, which
+// leaves to resume each run that what answers it would start here.
 func (l *launcher) resume(ctx context.Context, cfg AgentConfig, repo *workitem.Repo) {
 	st := l.dir.AgentStates()[l.entry.Root]
 	for id, run := range st.Stories {
@@ -121,6 +124,124 @@ func (l *launcher) startSentBack(ctx context.Context, cfg AgentConfig, repo *wor
 	l.startReplySentBack(ctx, cfg, repo, st)
 	l.startKlusterSentBack(ctx, cfg, repo, st)
 	l.startRebaseStopped(ctx, cfg, repo, st)
+	// last, so that a story any start above is for is told that, and not the
+	// reply alone
+	l.startOnReplies(ctx, cfg, repo)
+}
+
+// startOnReplies starts the agent of each story in progress whose last run
+// has ended and that gained a reply after that end on an open thread on it,
+// one of its tasks, or its narrative (replyStarts, ADR-0407 § 3): a reply to
+// the story's agent as threads.ReplyToOwner finds it, by anyone but that
+// agent, whether the run worked, asked, or failed, and whoever opened the
+// thread, not only the answer to its own question that resume starts it for.
+// It is started in its last run's session, told the thread and who replied,
+// or, when that run has no session, in a new one, told to take the story up
+// and the thread. It starts once per reply: the run it starts begins after
+// the reply, so that the next look finds no reply after that run's end, and
+// two replies before it, on one thread or on two, start it once, told the
+// newest. Like startSentBack, it spends no automatic restart and does not
+// wait for room under the in-progress limit. A story that nothing can start,
+// or whose agent runs elsewhere or the manifest turns off (refuseHarness),
+// is left with its reply awaiting the agent, recording nothing, and so is
+// one the budget state holds (start's gate, S-0534): a later look starts it
+// once that no longer holds it. noteReplySentBackOff logs why one is not
+// started.
+func (l *launcher) startOnReplies(ctx context.Context, cfg AgentConfig, repo *workitem.Repo) {
+	for _, r := range replyStarts(repo, l.dir.AgentStates()[l.entry.Root]) {
+		agent := cfg.storyAgent(repo, r.it) // the default under it, ADR-0251, and the built-in, ADR-0261
+		if cfg.refuseHarness(repo, r.it.ID, agent) != nil {
+			continue
+		}
+		s := readyStory{ID: r.it.ID, Agent: agent, SentBack: &harness.SentBack{Thread: r.reply.Thread, Replied: true, Reply: r.reply.Entry.Author}}
+		if r.run.Session != "" {
+			s.Resume, s.SentBack.Resumed = r.run, true
+		}
+		if l.start(ctx, cfg, s) {
+			l.log("agent started for a reply", "story", r.it.ID, "thread", r.reply.Thread, "by", r.reply.Entry.Author, "resumed", s.SentBack.Resumed)
+		}
+	}
+}
+
+// replyStart is a story whose agent waits to be started on a reply on a
+// thread on it (startOnReplies): the story, its newest run, and the newest
+// such reply.
+type replyStart struct {
+	it    *workitem.Item
+	run   *AgentRun
+	reply threads.OwnerReply
+}
+
+// replyStarts are the stories, in ID order, whose agent startOnReplies
+// starts, each with the newest reply it is started on: a story in a state of
+// the active kind, not in review or the validating lane, which a reply sends
+// back first (S-1061), with no block but the one flai serve opened as its
+// agent ended asking (askedOn), since a block an agent or the operator wrote
+// holds its agent (ADR-0407 § 4), and with a newest run that started, has
+// ended, not stopped by the operator nor held for its start's wait, and that
+// resume does not start for an answer first; and an open thread whose owner
+// is that story's agent with a reply to it, by anyone but the run's agent,
+// written after the run ended (sinceEnd). A story flai serve sent back on
+// the operator's reply (replySentBacks) is left to startReplySentBack, and
+// one flai serve never ran an agent for to the session that works it. None
+// when the threads or the stories cannot be read, which, as resume does with
+// what it cannot read, starts nothing.
+func replyStarts(repo *workitem.Repo, st AgentState) []replyStart {
+	all, err := threads.RepliesToOwners(repo)
+	if err != nil {
+		return nil
+	}
+	replies := slices.DeleteFunc(all, func(r threads.OwnerReply) bool { return r.Owner.Kind != threads.OwnerStory })
+	if len(replies) == 0 {
+		return nil
+	}
+	sentBack := map[string]bool{}
+	for _, b := range replySentBacks(repo, st) {
+		sentBack[b.it.ID] = true
+	}
+	byStory := map[string]replyStart{}
+	for _, r := range replies {
+		it, err := repo.Get(r.Owner.Story)
+		if err != nil || it.Type != workitem.Story || !isActive(repo.Flow(), it.Status) || blockedByHand(it) || sentBack[it.ID] {
+			continue
+		}
+		run := st.Stories[it.ID]
+		if run == nil || run.Started == "" || run.Ended == "" || run.live() || run.startHeld() || run.Stopped != "" || run.Outcome == OutcomeStopped {
+			continue
+		}
+		if asked(run) && answered(repo, run) != "" {
+			continue // resume starts it for the answer
+		}
+		if r.Entry.Author == run.Agent || strings.HasPrefix(r.Entry.Author, run.Agent+"-") {
+			continue
+		}
+		since, ok := sinceEnd(run)
+		at, err := time.Parse(time.RFC3339, r.Entry.At)
+		if !ok || err != nil || !at.After(since) {
+			continue
+		}
+		if kept, seen := byStory[it.ID]; seen && kept.reply.Entry.At > r.Entry.At {
+			continue
+		}
+		byStory[it.ID] = replyStart{it: it, run: run, reply: r}
+	}
+	out := make([]replyStart, 0, len(byStory))
+	for _, id := range slices.Sorted(maps.Keys(byStory)) {
+		out = append(out, byStory[id])
+	}
+	return out
+}
+
+// blockedByHand reports whether it has an open block that an agent or the
+// operator wrote: any but the one flai serve opens as its agent ends asking
+// (blockAsked), which names the thread it asked on.
+func blockedByHand(it *workitem.Item) bool {
+	for _, b := range it.Blocked {
+		if b.Until == "" && !awaitingReason.MatchString(b.Reason) {
+			return true
+		}
+	}
+	return false
 }
 
 // startRebaseStopped starts the agent of each story waiting before the
@@ -402,23 +523,48 @@ func (l *launcher) startReplySentBack(ctx context.Context, cfg AgentConfig, repo
 // is what the last look logged, by story and the send back's time, and the
 // answer what this one holds, for the next look: nil while the agent is on,
 // so that a send back still held once the agent is turned off again is
-// logged again.
+// logged again. It logs the same, once for each reply, of each story whose
+// agent startOnReplies would start on a reply on a thread on it
+// (replyStarts, ADR-0407 § 4), and why: the agent host action off, or what
+// refuses its start (refuseHarness), the manifest's turning it off, its
+// harness that does not resolve or is turned off, or its running elsewhere.
+// The budget state's hold on its start is logged by sayHeld, as every start
+// it holds is.
 func (l *launcher) noteReplySentBackOff(repo *workitem.Repo, cfg AgentConfig, said map[string]bool) map[string]bool {
-	if cfg.Enabled && agentOff("the story", "agent", repo.Manifest.Agent) == nil {
-		return nil
-	}
+	st := l.dir.AgentStates()[l.entry.Root]
 	held := map[string]bool{}
-	for _, b := range replySentBacks(repo, l.dir.AgentStates()[l.entry.Root]) {
-		key := b.it.ID + " " + b.at.Format(time.RFC3339)
+	if !cfg.Enabled || agentOff("the story", "agent", repo.Manifest.Agent) != nil {
+		for _, b := range replySentBacks(repo, st) {
+			key := b.it.ID + " " + b.at.Format(time.RFC3339)
+			held[key] = true
+			if said[key] {
+				continue
+			}
+			why := "the agent host action is off for this project"
+			if err := agentOff(b.it.ID, "agent", repo.Manifest.Agent); cfg.Enabled && err != nil {
+				why = err.Error()
+			}
+			l.log("agent not started for a send back", "story", b.it.ID, "thread", b.thread, "why", why)
+		}
+	}
+	for _, r := range replyStarts(repo, st) {
+		why := "the agent host action is off for this project"
+		if cfg.Enabled {
+			err := cfg.refuseHarness(repo, r.it.ID, cfg.storyAgent(repo, r.it))
+			if err == nil {
+				continue
+			}
+			why = err.Error()
+		}
+		key := "reply " + r.it.ID + " " + r.reply.Thread + " " + r.reply.Entry.At
 		held[key] = true
 		if said[key] {
 			continue
 		}
-		why := "the agent host action is off for this project"
-		if err := agentOff(b.it.ID, "agent", repo.Manifest.Agent); cfg.Enabled && err != nil {
-			why = err.Error()
-		}
-		l.log("agent not started for a send back", "story", b.it.ID, "thread", b.thread, "why", why)
+		l.log("agent not started for a reply", "story", r.it.ID, "thread", r.reply.Thread, "by", r.reply.Entry.Author, "why", why)
+	}
+	if len(held) == 0 {
+		return nil
 	}
 	return held
 }

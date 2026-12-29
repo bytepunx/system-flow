@@ -812,6 +812,58 @@ func TestAnAgentSentBackOnTheOperatorsReplyIsToldTheThread(t *testing.T) {
 	}
 }
 
+// S-1063, ADR-0407 § 3: an agent whose story in progress gained a reply on
+// a thread on it after its last run ended is told, in its last session and
+// in a new one, who replied on which thread, that flai did not send the
+// story back, to read the thread, to do what the reply asks, answering on the
+// thread where it asks something, and to go on working the story to review,
+// with no words of an answered question or of a send back; a new session is
+// told to take the story up. With no name, the reply is someone's.
+func TestAnAgentStartedOnAReplyIsToldTheThreadAndWhoReplied(t *testing.T) {
+	r := req(&manifest.Agent{Harness: ClaudeCode})
+	r.Session = "5f0c7d0e-1b2a-4c3d-8e9f-0a1b2c3d4e5f"
+	r.SentBack = &SentBack{Thread: "TH-0012", Replied: true, Reply: "orchestrator"}
+	for _, resumed := range []bool{true, false} {
+		r.SentBack.Resumed = resumed
+		st, err := (claudeCode{}).Start(r, Host{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := st.Argv[2]
+		want := []string{
+			"thread_get (flai thread show TH-0012 on the host)",
+			"Where it asks you something, or you need to ask orchestrator what it means, reply on TH-0012 with the flai MCP tool thread_reply. Then go on working S-0104 to review as before.",
+		}
+		if resumed {
+			want = append(want,
+				"orchestrator replied on thread TH-0012 on S-0104 after your last run ended. flai did not send S-0104 back: it is in progress.",
+				"your inbox lists it, awaiting you, with any other thread that awaits you.",
+				"Do what the reply asks in S-0104's worktree.")
+		} else {
+			want = append(want,
+				"because orchestrator replied on thread TH-0012 on it after its last agent ended. This host has no session of its last agent to go on in.",
+				"read the narrative's Current state and Next steps, reconcile them with git status in the worktree",
+				"your first inbox lists it, awaiting you, with any other thread that awaits you.",
+				"Do what the reply asks in the worktree.",
+				"flai prime --story S-0104")
+		}
+		for _, w := range want {
+			if !strings.Contains(p, w) {
+				t.Errorf("resumed %v: the prompt lacks %q:\n%s", resumed, w, p)
+			}
+		}
+		for _, not := range []string{"has answered your question", "flai sent S-0104 back", "sent it back", "pushes the fix", "merge queue", "accepted again", "to in-progress by hand"} {
+			if strings.Contains(p, not) {
+				t.Errorf("resumed %v: the prompt says %q of a story started on a reply:\n%s", resumed, not, p)
+			}
+		}
+	}
+	r.SentBack = &SentBack{Thread: "TH-0012", Replied: true, Resumed: true}
+	if p := mustPrompt(t, r); !strings.HasPrefix(p, "someone replied on thread TH-0012 on S-0104") {
+		t.Errorf("with no name, the prompt begins:\n%s", p)
+	}
+}
+
 // I-0357, ADR-0292 §1, §3: an agent whose story its kluster namespace sent
 // back is told, in its last session and in a new one, that it may ask for its
 // own deploy before review and wait for the story's kluster event, that a
@@ -1061,6 +1113,7 @@ var storyStarts = map[string]func(*Request){
 	"restarted": func(r *Request) { r.Restart = "ended (exit 1)" },
 	"auto":      func(r *Request) { r.Restart, r.AutoRestart = "ended (exit 1)", "1 of 2" },
 	"sent back": func(r *Request) { r.SentBack = &SentBack{Thread: "TH-0002", What: "a check failed"} },
+	"replied":   func(r *Request) { r.SentBack = &SentBack{Thread: "TH-0002", Replied: true, Reply: "alex"} },
 	"begun":     func(r *Request) { r.Begun = &Begun{By: "alex", At: "2026-10-01T07:40:00Z", Agent: "agent-S-0104"} },
 	"started":   func(r *Request) { r.Started, r.Past = true, []string{"the in-progress limit was full"} },
 }

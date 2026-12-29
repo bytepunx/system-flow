@@ -4056,7 +4056,7 @@ func TestAStoryTheMergeQueueSentBackIsNotStartedWhenItShouldNotBe(t *testing.T) 
 			if _, err := threads.Resolve(lab.repo, th.ID, "alex", "fixed by hand", time.Now()); err != nil {
 				lab.t.Fatal(err)
 			}
-			if _, err := threads.New(lab.repo, threads.NewOptions{Title: th.Title, On: id, Author: "alex", Text: "Is it?", Now: time.Now()}); err != nil {
+			if _, err := threads.New(lab.repo, threads.NewOptions{Title: th.Title, On: id, Author: "builder-" + id, Text: "Is it?", Now: time.Now()}); err != nil {
 				lab.t.Fatal(err)
 			}
 		}},
@@ -4280,7 +4280,7 @@ func TestAStoryAnAcceptanceSentBackIsNotStartedWhenItShouldNotBe(t *testing.T) {
 			if _, err := threads.Resolve(lab.repo, th.ID, "alex", "fixed by hand", time.Now()); err != nil {
 				lab.t.Fatal(err)
 			}
-			if _, err := threads.New(lab.repo, threads.NewOptions{Title: th.Title, On: id, Author: "alex", Text: "Is it?", Now: time.Now()}); err != nil {
+			if _, err := threads.New(lab.repo, threads.NewOptions{Title: th.Title, On: id, Author: "builder-" + id, Text: "Is it?", Now: time.Now()}); err != nil {
 				lab.t.Fatal(err)
 			}
 		}},

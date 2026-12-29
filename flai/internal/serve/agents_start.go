@@ -1276,8 +1276,16 @@ func (l *launcher) await(cmd *exec.Cmd, out *os.File, pid int, end func(code int
 // (I-0397); for a story flai kept where it waits, with its rebase's stop
 // left for its agent (SentBack.Stays), that instead (ADR-0401 §3); for one
 // flai sent back on the operator's reply on a thread, the state it waited in
-// and whose reply (SentBack.RepliedIn, S-1061).
+// and whose reply (SentBack.RepliedIn, S-1061); for one in progress flai
+// did not send back, started on a reply on a thread on it, whose reply
+// (SentBack.Replied, ADR-0407 § 3).
 func sentBackSaid(b *harness.SentBack) string {
+	if b != nil && b.Replied {
+		if b.Reply == "" {
+			return "for a reply"
+		}
+		return "for " + b.Reply + "'s reply"
+	}
 	if b != nil && b.ByHand != "" {
 		return b.ByHand + " having sent it back from review by hand"
 	}
