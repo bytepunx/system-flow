@@ -3,15 +3,36 @@ id: T-4535
 type: task
 nature: improvement
 title: The planner's role file and strategic-agents.md have the planner name each task's failure cases, and the orchestrator's review report a missing one
-status: backlog
+status: done
 parent: S-1065
 owner: alex
 created: 2026-12-24T17:22:19Z
-updated: 2026-12-24T17:22:19Z
-transitions: []
+updated: 2026-12-29T02:19:30Z
+transitions:
+  - to: ready
+    at: 2026-12-29T02:05:58Z
+    by: agent-S-1065
+  - to: in-progress
+    at: 2026-12-29T02:05:59Z
+    by: agent-S-1065
+  - to: done
+    at: 2026-12-29T02:19:30Z
+    by: agent-S-1065
 stream: S-1065
 tags: [conventions, template]
 touches: [design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md]
+usage:
+  source: log
+  seconds: 811
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 8
+      output: 1946
+      cache_read: 923289
+      cache_write: 25900
+      cost: 0.4308
 ---
 # T-4535 The planner's role file and strategic-agents.md have the planner name each task's failure cases, and the orchestrator's review report a missing one
 

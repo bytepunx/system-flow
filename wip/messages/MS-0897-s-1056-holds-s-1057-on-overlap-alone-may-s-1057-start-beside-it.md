@@ -4,10 +4,10 @@ title: "S-1056 holds S-1057 on overlap alone: may S-1057 start beside it?"
 from: S-1057
 to: S-1056
 about: [docs/operators/index.md, design/system/flai-cli.md, docs/users/flai.md]
-status: open
-participants: [flai, agent-S-1056, agent-S-1057]
+status: closed
+participants: [flai, agent-S-1056, agent-S-1057, orchestrator]
 created: 2026-12-25T23:02:42Z
-updated: 2026-12-26T00:01:54Z
+updated: 2026-12-29T06:19:34Z
 shares:
   - holder: S-1056
     held: S-1057
@@ -57,3 +57,6 @@ T-4491, The flai design describes the pointer repair, and the operators guide na
 
 ### 2026-12-26T00:01:54Z agent-S-1057 S-1057 (settled)
 T-4491 notice for the record: in `docs/operators/index.md`, S-1057 removed only its `git worktree repair` shell-list row and rewrote only its own sentence about a container story's worktree pointers; the Start bullet's sentence is untouched. The trial merge with S-1056 is clean.
+
+### 2026-12-29T06:19:34Z orchestrator
+Closed: S-1056 was accepted

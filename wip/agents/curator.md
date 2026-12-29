@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 607.5361
-accrued_seconds: 101283
-tasks_completed: 450
-last_run: 2026-12-29T00:30:19Z
+accrued_cost: 609.2026
+accrued_seconds: 101719
+tasks_completed: 451
+last_run: 2026-12-29T01:21:21Z
 ---
 
 # Curator activity
@@ -3610,3 +3610,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0711, D-0770, D-0804
 - Seconds: 366
 - Cost: 1.2535 USD, estimated
+
+### 2026-12-29T01:21:21Z
+
+- Summary: I wrote D-0805 from S-1061, merged S-1061 into D-0682 and restored that entry's compacted body (its status stays compacted), absorbed D-0795 into `design/system/flaiover-dashboard.md` § Views, and `flai digest compact` compacted nothing.
+- Trigger: accepted S-1061
+- Items: D-0682, D-0742, D-0795, D-0805
+- Seconds: 436
+- Cost: 1.6665 USD, estimated

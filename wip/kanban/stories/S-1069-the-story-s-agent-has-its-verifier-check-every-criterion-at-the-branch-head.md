@@ -3,18 +3,24 @@ id: S-1069
 type: story
 nature: remediation
 title: The story's agent has its verifier check every criterion at the branch head before each move to review, and never ticks a criterion met only in part
-status: ready
+status: in-progress
 parent: E-0045
 owner: alex
 created: 2026-12-28T20:01:06Z
-updated: 2026-12-29T01:13:47Z
+updated: 2026-12-29T03:10:48Z
 transitions:
   - to: ready
     at: 2026-12-29T00:53:49Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-29T02:14:32Z
+    by: agent-S-1069
+blocked:
+  - from: 2026-12-29T03:10:48Z
+    reason: awaiting the operator on TH-1692
 tags: [cli, conventions]
 topics: [acceptance, workflow, testing]
-touches: [design/adrs/README.md, design/conventions/work-management.md, design/conventions/delegation.md, template/root/design/conventions/work-management.md, template/root/design/conventions/delegation.md, template/root/.claude/agents/verifier.md, ".claude/agents/verifier.md", template/CHANGELOG.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/mcpserver/criteria_test.go, design/system/workflow.md, design/system/agent-context.md, docs/users/flaiover.md, docs/users/flai.md]
+touches: [design/adrs/README.md, design/conventions/work-management.md, design/conventions/delegation.md, template/root/design/conventions/work-management.md, template/root/design/conventions/delegation.md, template/root/.claude/agents/verifier.md, ".claude/agents/verifier.md", template/CHANGELOG.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/mcpserver/criteria_test.go, design/system/workflow.md, design/system/agent-context.md, docs/users/flaiover.md, docs/users/flai.md, design/adrs/0405-before-every-move-to-review-a-story-s-agent-has-its-verifier-review-the-diff-at.md, design/issues/I-0571-confirming-the-orchestrator-s-allow-recommendation-on-a-permission-thread.md, design/issues/summary.md]
 after: [S-1064]
 agent:
   harness: claude-code
@@ -22,20 +28,37 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3378
+  priced_by: harness
+  turns:
+    - day: 2026-12-29
+      ceremony: 1
+      work: 42
+  subagents:
+    - type: general-purpose
+      runs: 4
+      calls: 74
+      cost: 3.8087
+      last: 2026-12-29T02:29:18Z
+  models:
+    - model: claude-opus-5-5
+      input: 256
+      output: 83823
+      cache_read: 16336373
+      cache_write: 1038492
+      cost: 11.0982
   strategic:
     - kind: orchestrator
-      seconds: 122
+      seconds: 400
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 21
-          output: 118
-          cache_read: 1124096
-          cache_write: 122069
-          cost: 1.403
+          input: 89
+          output: 517
+          cache_read: 4140460
+          cache_write: 483540
+          cost: 5.3976
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 15m

@@ -3,15 +3,36 @@ id: T-4569
 type: task
 nature: improvement
 title: The strategic agents, conventions, and workflow designs say that failure paths are tested, planned, and reviewed
-status: backlog
+status: done
 parent: S-1065
 owner: alex
 created: 2026-12-28T20:06:09Z
-updated: 2026-12-28T20:06:09Z
-transitions: []
+updated: 2026-12-29T02:19:45Z
+transitions:
+  - to: ready
+    at: 2026-12-29T02:05:59Z
+    by: agent-S-1065
+  - to: in-progress
+    at: 2026-12-29T02:06:00Z
+    by: agent-S-1065
+  - to: done
+    at: 2026-12-29T02:19:45Z
+    by: agent-S-1065
 stream: S-1065
 tags: [conventions]
 touches: [design/system/strategic-agents.md, design/system/conventions.md, design/system/workflow.md]
+usage:
+  source: log
+  seconds: 825
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 11
+      output: 2847
+      cache_read: 1350712
+      cache_write: 37890
+      cost: 0.6302
 ---
 # T-4569 The strategic agents, conventions, and workflow designs say that failure paths are tested, planned, and reviewed
 

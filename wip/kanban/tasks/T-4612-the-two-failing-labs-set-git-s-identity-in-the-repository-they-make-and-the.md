@@ -3,11 +3,11 @@ id: T-4612
 type: task
 nature: remediation
 title: The two failing labs set git's identity in the repository they make, and the whole Go suite passes with no git identity on the host
-status: in-progress
+status: done
 parent: S-1076
 owner: alex
 created: 2026-12-29T00:47:55Z
-updated: 2026-12-29T01:08:58Z
+updated: 2026-12-29T01:24:58Z
 transitions:
   - to: ready
     at: 2026-12-29T01:08:56Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-29T01:08:58Z
     by: agent-S-1076
+  - to: done
+    at: 2026-12-29T01:24:58Z
+    by: agent-S-1076
 stream: S-1076
 tags: [cli, ci]
 touches: [flai/internal/serve/landsync_test.go, flai/cmd/design_test.go]
+usage:
+  source: log
+  seconds: 960
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 190
+      output: 11836
+      cache_read: 2774788
+      cache_write: 87232
+      cost: 1.3494
 ---
 # T-4612 The two failing labs set git's identity in the repository they make, and the whole Go suite passes with no git identity on the host
 

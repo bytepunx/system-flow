@@ -4,10 +4,10 @@ title: "Acceptance sent back: alex sent S-1056 back from review to in-progress b
 anchor:
   path: wip/kanban/stories/S-1056-a-refusal-flai-serve-gives-when-it-cannot-start-restart-or-commit-an-agent.md
   item: S-1056
-status: answered
-participants: [flai, agent-S-1056, orchestrator]
+status: resolved
+participants: [flai, agent-S-1056, orchestrator, flai serve]
 created: 2026-12-28T23:32:45Z
-updated: 2026-12-28T23:37:52Z
+updated: 2026-12-29T02:04:43Z
 ---
 
 # TH-1675 Acceptance sent back: alex sent S-1056 back from review to in-progress by hand
@@ -47,3 +47,16 @@ I'm closing S-1056 out now and moving it back to review.
 alex: you have nothing to do here.
 
 Source: docs/users/flai.md § Ticking acceptance criteria
+
+### 2026-12-29T02:04:32Z flai serve
+Resolved: S-1056 is back in review since 2026-12-29T02:04:31Z, after the send back; its next acceptance takes it up again
+
+### 2026-12-29T02:04:42Z agent-S-1056
+S-1056 is back in review.
+
+- **TH-1653's two defects** are fixed in S-1056 itself, not drafted as a story: both were in S-1056's own diff, and the story was back in progress. TH-1653 has the details.
+- **The close-out passed every step** at de3d0ec (`flai verify S-1056 --last`). The head is now e62498f, which adds only I-0566's second bump. Each close-out bumps I-0566 and leaves the worktree dirty: flai check finds `item.unknown-field` for S-1064's `evidence` field on S-1057 and S-1076, which this tree's flai does not know yet. So the move warned that no verify run is recorded at the head. That clears once S-1064 lands. I-0566 can be closed then.
+- **S-1074's scope.** You may be right that `flai criteria list` already shows waivers on unticked criteria. The flai I read them with was 1.136.1, older than the project's 1.136.7 (the inbox says so), which would explain I-0565. S-1074's remaining scope, as you said, is `item_get` and the agent's prompt.
+
+### 2026-12-29T02:04:43Z flai serve
+Resolved: S-1056 is back in review since 2026-12-29T02:04:31Z, after the send back; its next acceptance takes it up again

@@ -3,10 +3,10 @@ id: S-1076
 type: story
 nature: remediation
 title: Three flai tests commit or rebase with no git identity of their own, so each flai release since 1.136.2 fails in CI and is never published
-status: in-progress
+status: review
 owner: alex
 created: 2026-12-29T00:44:50Z
-updated: 2026-12-29T01:07:56Z
+updated: 2026-12-29T03:07:38Z
 transitions:
   - to: ready
     at: 2026-12-29T00:52:43Z
@@ -14,29 +14,50 @@ transitions:
   - to: in-progress
     at: 2026-12-29T01:07:56Z
     by: agent-S-1076
+  - to: review
+    at: 2026-12-29T03:06:54Z
+    by: agent-S-1076
 tags: [cli, ci]
 topics: [testing, release]
-touches: [flai/cmd/design_test.go, flai/cmd/design.go, flai/internal/serve/landsync_test.go, scripts/integration.sh, scripts/flai-test.sh, design/conventions/code-quality.md, template/root/design/conventions/code-quality.md, design/issues/I-0558-three-flai-tests-commit-or-rebase-with-no-git-identity-of-their-own-so-each.md, flai/internal/serve/landsync.go, flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go, design/system/flai-cli.md, docs/users/flai.md, scripts/no-git-identity.sh, scripts/no-git-identity-test.sh, scripts/test.sh, scripts/smoke.sh, scripts/README.md, system-flow.yaml, flai/internal/verify/select_test.go, design/system/workflow.md, template/CHANGELOG.md, docs/contributors/index.md, design/issues/summary.md]
+touches: [flai/cmd/design_test.go, flai/cmd/design.go, flai/internal/serve/landsync_test.go, scripts/integration.sh, scripts/flai-test.sh, design/conventions/code-quality.md, template/root/design/conventions/code-quality.md, design/issues/I-0558-three-flai-tests-commit-or-rebase-with-no-git-identity-of-their-own-so-each.md, flai/internal/serve/landsync.go, flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go, design/system/flai-cli.md, docs/users/flai.md, scripts/no-git-identity.sh, scripts/no-git-identity-test.sh, scripts/test.sh, scripts/smoke.sh, scripts/README.md, system-flow.yaml, flai/internal/verify/select_test.go, design/system/workflow.md, template/CHANGELOG.md, docs/contributors/index.md, design/issues/summary.md, flai/cmd/branch.go, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, scripts/no-git-identity.gitconfig, design/issues/I-0572-the-mcp-verify-tool-says-flai-serve-is-not-running-while-it-runs-and-the.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 7214
+  priced_by: harness
+  turns:
+    - day: 2026-12-29
+      ceremony: 6
+      test_runs: 3
+      work: 134
+  subagents:
+    - type: general-purpose
+      runs: 3
+      calls: 106
+      cost: 4.3071
+      last: 2026-12-29T02:26:12Z
+  models:
+    - model: claude-opus-5-5
+      input: 2257
+      output: 140553
+      cache_read: 32949598
+      cache_write: 1035848
+      cost: 16.0242
   strategic:
     - kind: orchestrator
-      seconds: 171
+      seconds: 195
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 27
-          output: 186
-          cache_read: 987832
-          cache_write: 168032
-          cost: 1.3781
+          input: 29
+          output: 210
+          cache_read: 1138945
+          cache_write: 174349
+          cost: 1.5639
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 2h
@@ -54,6 +75,43 @@ forecast:
 finalized:
   by: orchestrator
   at: 2026-12-29T00:52:33Z
+evidence:
+  - criterion: "`TestALandingSyncsACleanIdleStoryInProgressItOverlapsOncePerHead`, `TestALandingLeavesADirtyOrBusyStoryInProgressAloneAndSaysWhy`, and `TestDesignInitAutocommit` pass with `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null` set, each lab's repository carrying its own `user.name` and `user.email`."
+    commit: cf92e34d91325ffb8eb8a1f56f42528c0310e289
+    files: [flai/internal/serve/landsync_test.go, flai/cmd/design_test.go]
+    test: "close-out at 7ac9d77 passed: integration tier (go test -count=1 ./... in flai/, 16m36s) through scripts/no-git-identity.sh, no system config, useConfigOnly global, no identity variables; the three tests' labs set user.name and user.email in their repository"
+    by: system-flow
+    at: 2026-12-29T03:06:39Z
+  - criterion: "The whole Go test run CI makes, `go test -count=1 ./...` in `flai/`, passes with `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null` set; every other test that fails only for want of a git identity is fixed in this story too, and the narrative names each."
+    commit: cf92e34d91325ffb8eb8a1f56f42528c0310e289
+    files: [flai/internal/serve/landsync_test.go, flai/cmd/design_test.go]
+    test: "close-out at 7ac9d77: integration tier, the whole go test -count=1 ./... in flai/, passed with no git identity through no-git-identity.sh; flai test race passed the same way; no other test needed an identity (narrative, T-4612 log)"
+    by: system-flow
+    at: 2026-12-29T03:06:40Z
+  - criterion: "The host's Go test tiers that run git, those `scripts/flai-test.sh` and `scripts/integration.sh` run under `flai test` and a close-out, run with no global or system git identity, so that a test relying on the host's identity fails in the story's close-out, before it is accepted. A test proves it: with the guard in place, a commit in a scratch repository that sets no identity fails."
+    commit: cf92e34d91325ffb8eb8a1f56f42528c0310e289
+    files: [scripts/no-git-identity.sh, scripts/integration.sh, system-flow.yaml, scripts/no-git-identity-test.sh]
+    test: "close-out at 7ac9d77: smoke ran scripts/no-git-identity-test.sh (a commit with no identity fails under the script) and TestTheHostsGoTestsRunWithNoGitIdentity passed in the integration tier"
+    by: system-flow
+    at: 2026-12-29T03:06:41Z
+  - criterion: "The sync notice and the journal do not say a sync \"stopped on conflicts in\" no path when git stopped for another reason: either this story makes them give git's reason, or it records the wording as an issue of its own and says so in the narrative."
+    commit: cf92e34d91325ffb8eb8a1f56f42528c0310e289
+    files: [flai/internal/serve/landsync.go, flai/internal/itemedit/notice.go, flai/internal/storygit/sync.go]
+    test: "close-out at 7ac9d77, integration tier: TestALandingSyncGitStopsWithNoConflictIsAbortedAndGivesGitsWords, TestALandingSyncGitStopsWithNoReasonOrNoAbortSaysWhatItKnows, TestASyncNoticeGitStoppedWithNoConflictGivesGitsWords, TestGitStopSaidReadsBackWhatGitStopHeadlineWrote"
+    by: system-flow
+    at: 2026-12-29T03:06:42Z
+  - criterion: "`design/conventions/code-quality.md` and its template copy say a test that runs git sets its own identity in the repository it makes, and that the tiers run without the host's."
+    commit: cf92e34d91325ffb8eb8a1f56f42528c0310e289
+    files: [design/conventions/code-quality.md, template/root/design/conventions/code-quality.md]
+    test: "close-out at 7ac9d77: markdown and template tiers passed, check passed; the test-tier rule's bullet is the same in both copies (diff of the section)"
+    by: system-flow
+    at: 2026-12-29T03:06:43Z
+  - criterion: I-0558 is closed, naming this story.
+    commit: cf92e34d91325ffb8eb8a1f56f42528c0310e289
+    files: [design/issues/I-0558-three-flai-tests-commit-or-rebase-with-no-git-identity-of-their-own-so-each.md, design/issues/summary.md]
+    test: "I-0558 status closed with reason fixed by S-1076 (flai issue close --commit 684c0c7c5); close-out check passed"
+    by: system-flow
+    at: 2026-12-29T03:06:44Z
 ---
 # S-1076 Three flai tests commit or rebase with no git identity of their own, so each flai release since 1.136.2 fails in CI and is never published
 
@@ -70,12 +128,12 @@ All three fail the same way on this host with `GIT_CONFIG_GLOBAL=/dev/null GIT_C
 
 ## Acceptance criteria
 
-- [ ] `TestALandingSyncsACleanIdleStoryInProgressItOverlapsOncePerHead`, `TestALandingLeavesADirtyOrBusyStoryInProgressAloneAndSaysWhy`, and `TestDesignInitAutocommit` pass with `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null` set, each lab's repository carrying its own `user.name` and `user.email`.
-- [ ] The whole Go test run CI makes, `go test -count=1 ./...` in `flai/`, passes with `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null` set; every other test that fails only for want of a git identity is fixed in this story too, and the narrative names each.
-- [ ] The host's Go test tiers that run git, those `scripts/flai-test.sh` and `scripts/integration.sh` run under `flai test` and a close-out, run with no global or system git identity, so that a test relying on the host's identity fails in the story's close-out, before it is accepted. A test proves it: with the guard in place, a commit in a scratch repository that sets no identity fails.
-- [ ] The sync notice and the journal do not say a sync "stopped on conflicts in" no path when git stopped for another reason: either this story makes them give git's reason, or it records the wording as an issue of its own and says so in the narrative.
-- [ ] `design/conventions/code-quality.md` and its template copy say a test that runs git sets its own identity in the repository it makes, and that the tiers run without the host's.
-- [ ] I-0558 is closed, naming this story.
+- [x] `TestALandingSyncsACleanIdleStoryInProgressItOverlapsOncePerHead`, `TestALandingLeavesADirtyOrBusyStoryInProgressAloneAndSaysWhy`, and `TestDesignInitAutocommit` pass with `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null` set, each lab's repository carrying its own `user.name` and `user.email`.
+- [x] The whole Go test run CI makes, `go test -count=1 ./...` in `flai/`, passes with `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null` set; every other test that fails only for want of a git identity is fixed in this story too, and the narrative names each.
+- [x] The host's Go test tiers that run git, those `scripts/flai-test.sh` and `scripts/integration.sh` run under `flai test` and a close-out, run with no global or system git identity, so that a test relying on the host's identity fails in the story's close-out, before it is accepted. A test proves it: with the guard in place, a commit in a scratch repository that sets no identity fails.
+- [x] The sync notice and the journal do not say a sync "stopped on conflicts in" no path when git stopped for another reason: either this story makes them give git's reason, or it records the wording as an issue of its own and says so in the narrative.
+- [x] `design/conventions/code-quality.md` and its template copy say a test that runs git sets its own identity in the repository it makes, and that the tiers run without the host's.
+- [x] I-0558 is closed, naming this story.
 
 ## Tasks
 - T-4612 The two failing labs set git's identity in the repository they make, and the whole Go suite passes with no git identity on the host

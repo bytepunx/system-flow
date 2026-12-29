@@ -3,11 +3,11 @@ id: S-1056
 type: story
 nature: improvement
 title: A refusal flai serve gives when it cannot start, restart, or commit an agent carries its steps as actions, in place of commands to type
-status: in-progress
+status: done
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:58:46Z
-updated: 2026-12-28T23:33:50Z
+updated: 2026-12-29T06:19:34Z
 transitions:
   - to: ready
     at: 2026-12-24T22:34:01Z
@@ -21,6 +21,15 @@ transitions:
   - to: in-progress
     at: 2026-12-28T23:32:45Z
     by: alex
+  - to: review
+    at: 2026-12-29T02:04:31Z
+    by: agent-S-1056
+  - to: validate
+    at: 2026-12-29T05:57:56Z
+    by: flai
+  - to: done
+    at: 2026-12-29T06:19:34Z
+    by: orchestrator
 blocked:
   - from: 2026-12-25T08:31:14Z
     until: 2026-12-25T22:46:34Z
@@ -33,7 +42,7 @@ blocked:
     reason: awaiting the operator on TH-1648
 tags: [cli]
 topics: [dashboard, agents]
-touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/agents_test.go, flai/internal/serve/mcpwait_test.go, flai/internal/serve/usage.go, flai/internal/serve/usage_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_launch_test.go, flai/internal/serve/start.go, flai/internal/serve/start_test.go, flai/internal/serve/restart.go, flai/internal/serve/restart_test.go, flai/internal/serve/commit.go, flai/internal/serve/commit_test.go, flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, flai/internal/actions/refusal.go, flai/internal/actions/refusal_agent.go, flai/internal/actions/refusal_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/container_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, design/system/flaiover-dashboard.md, design/issues/I-0556-a-thread-asking-the-operator-to-waive-a-criterion-can-be-resolved-with-no.md, design/issues/summary.md, design/issues/I-0562-a-refusal-written-in-go-carries-only-actions-so-a-step-kept-in-a-shell-cannot.md, design/issues/I-0563-the-launcher-s-waiting-text-is-one-string-so-the-step-it-names-for-a-story-such.md, design/issues/I-0564-storyagentcanrun-s-reasons-tell-the-operator-to-run-flai-serve-enable-agent-and.md, design/issues/I-0565-item-get-and-flai-criteria-list-do-not-show-a-story-s-waivers-so-its-agent.md]
+touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/agents_test.go, flai/internal/serve/mcpwait_test.go, flai/internal/serve/usage.go, flai/internal/serve/usage_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_launch_test.go, flai/internal/serve/start.go, flai/internal/serve/start_test.go, flai/internal/serve/restart.go, flai/internal/serve/restart_test.go, flai/internal/serve/commit.go, flai/internal/serve/commit_test.go, flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, flai/internal/actions/refusal.go, flai/internal/actions/refusal_agent.go, flai/internal/actions/refusal_test.go, flai/internal/hostapi/contract_test.go, flai/internal/serve/container_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, design/system/flaiover-dashboard.md, design/issues/I-0556-a-thread-asking-the-operator-to-waive-a-criterion-can-be-resolved-with-no.md, design/issues/summary.md, design/issues/I-0562-a-refusal-written-in-go-carries-only-actions-so-a-step-kept-in-a-shell-cannot.md, design/issues/I-0563-the-launcher-s-waiting-text-is-one-string-so-the-step-it-names-for-a-story-such.md, design/issues/I-0564-storyagentcanrun-s-reasons-tell-the-operator-to-run-flai-serve-enable-agent-and.md, design/issues/I-0565-item-get-and-flai-criteria-list-do-not-show-a-story-s-waivers-so-its-agent.md, design/issues/I-0566-flai-check-finds-item-unknown-field-outside-the-story-at-close-out.md, flai/internal/serve/mcpwait_next_test.go]
 after: [S-1031, S-1035]
 agent:
   harness: claude-code
@@ -42,7 +51,7 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 11185
+  seconds: 20308
   priced_by: harness
   turns:
     - day: 2026-12-25
@@ -53,20 +62,24 @@ usage:
       work: 20
     - day: 2026-12-28
       ceremony: 2
-      work: 32
+      work: 79
+    - day: 2026-12-29
+      ceremony: 4
+      test_runs: 1
+      work: 43
   subagents:
     - type: general-purpose
       runs: 3
       calls: 108
-      cost: 3.0188
+      cost: 3.1711
       last: 2026-12-25T07:29:21Z
   models:
     - model: claude-opus-5-5
-      input: 4473
-      output: 158144
-      cache_read: 72992613
-      cache_write: 1788426
-      cost: 30.2898
+      input: 7119
+      output: 202375
+      cache_read: 88631172
+      cache_write: 2324851
+      cost: 38.6041
   strategic:
     - kind: planner
       seconds: 1169
@@ -79,7 +92,7 @@ usage:
           cache_write: 238918
           cost: 4.3145
     - kind: orchestrator
-      seconds: 948
+      seconds: 1153
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -89,17 +102,17 @@ usage:
           cache_write: 311394
           cost: 1.007
         - model: claude-opus-5-6
-          input: 68
-          output: 353
-          cache_read: 3593234
-          cache_write: 375197
-          cost: 3.9749
+          input: 102
+          output: 534
+          cache_read: 5127508
+          cache_write: 601305
+          cost: 6.0914
         - model: claude-sonnet-5-6
-          input: 24
-          output: 137
-          cache_read: 1090687
-          cache_write: 154020
-          cost: 0.6402
+          input: 60
+          output: 321
+          cache_read: 3148588
+          cache_write: 323111
+          cost: 1.7929
 forecast:
   duration: 1h15m
   delivery: 2026-12-25T08:29:00Z
@@ -203,3 +216,19 @@ Left unticked by agent-S-1056 on 2026-12-25. The close-out passed at 6287e7a. Th
 
 TH-1646 asked for the waiver and was resolved without one, so a new operator_only thread asks to waive these parts.
 - 2026-12-28T23:32:45Z: moved to in-progress: We should write remediation stories for the defects found
+- 2026-12-29T05:57:56Z: moved to validate: approved by orchestrator at 2026-12-29T02:25:32Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 781b100f05da1045494e236cf63d86b90213b231
+- Lane: S-1056-20261229T055757Z
+- Enqueued verified: e62498f340626f301a625a74aeecf7ea10acaa18
+- At: 2026-12-29T06:19:34Z
+
+Verdict: approvable at e62498f340626f301a625a74aeecf7ea10acaa18. Criteria 1, 4, and 5 are met. Criteria 2 and 3 are met but for the parts the operator waived on 2026-12-28 (B43, B75, B46, and the guide's reason for auto-approve in B45), which S-1071 and S-1072 take up. Criterion 6 is met with thin tests: each action is tested where it is made, and not every one again in the command's and the host API's tests.
+- 1: flai/internal/serve/agents_start.go, flai/internal/serve/restart.go, flai/internal/serve/mcpwait_test.go, flai/internal/serve/mcpwait_next_test.go
+- 2: flai/internal/serve/agents.go, flai/internal/serve/agents_start.go, flai/internal/serve/usage.go, flai/internal/actions/refusal_agent.go, flai/internal/serve/agents_test.go, flai/internal/serve/usage_test.go
+- 3: flai/internal/serve/start.go, flai/internal/serve/restart.go, flai/internal/serve/commit.go, flai/internal/serve/agents_launch.go, flai/internal/serve/start_test.go, flai/internal/serve/restart_test.go, flai/internal/serve/commit_test.go, flai/internal/serve/agents_launch_test.go
+- 4: flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go
+- 5: flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/usage.go, flai/internal/serve/agents_launch.go, flai/internal/serve/start.go, flai/internal/serve/restart.go, flai/internal/serve/commit.go
+- 6: design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/operators/index.md, docs/users/flai.md, flai/internal/actions/refusal_test.go, flai/internal/serve/mcpwait_test.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go

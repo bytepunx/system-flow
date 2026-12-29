@@ -3,16 +3,34 @@ id: T-4566
 type: task
 nature: improvement
 title: The conventions and the verifier's definition have each criterion reviewed at the head before every move to review, and a part never ticked
-status: backlog
+status: in-progress
 parent: S-1069
 owner: alex
 created: 2026-12-28T20:02:00Z
-updated: 2026-12-28T20:02:00Z
-transitions: []
+updated: 2026-12-29T02:17:29Z
+transitions:
+  - to: ready
+    at: 2026-12-29T02:17:28Z
+    by: agent-S-1069
+  - to: in-progress
+    at: 2026-12-29T02:17:29Z
+    by: agent-S-1069
 stream: S-1069
 tags: [conventions, template]
 touches: [design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/delegation.md, template/root/design/conventions/delegation.md, template/root/.claude/agents/verifier.md, ".claude/agents/verifier.md", template/CHANGELOG.md]
 after: [T-4565]
+usage:
+  source: log
+  seconds: 3198
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 116
+      output: 37920
+      cache_read: 7390261
+      cache_write: 469794
+      cost: 5.0206
 ---
 # T-4566 The conventions and the verifier's definition have each criterion reviewed at the head before every move to review, and a part never ticked
 

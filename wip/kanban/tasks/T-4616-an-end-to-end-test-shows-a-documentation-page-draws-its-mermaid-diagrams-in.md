@@ -3,15 +3,36 @@ id: T-4616
 type: task
 nature: remediation
 title: An end-to-end test shows a documentation page draws its mermaid diagrams in Chromium
-status: backlog
+status: done
 parent: S-1077
 owner: alex
 created: 2026-12-29T00:48:48Z
-updated: 2026-12-29T00:48:48Z
-transitions: []
+updated: 2026-12-29T02:56:40Z
+transitions:
+  - to: ready
+    at: 2026-12-29T02:46:30Z
+    by: agent-S-1077
+  - to: in-progress
+    at: 2026-12-29T02:46:36Z
+    by: agent-S-1077
+  - to: done
+    at: 2026-12-29T02:56:40Z
+    by: agent-S-1077
 stream: S-1077
 tags: [dashboard]
 touches: [flaiover/e2e/diagrams.e2e.ts]
+usage:
+  source: log
+  seconds: 604
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 33
+      output: 7162
+      cache_read: 2116564
+      cache_write: 77403
+      cost: 1.0848
 ---
 # T-4616 An end-to-end test shows a documentation page draws its mermaid diagrams in Chromium
 

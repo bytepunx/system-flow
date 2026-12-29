@@ -3,16 +3,37 @@ id: T-4618
 type: task
 nature: remediation
 title: Bring design/tech up to the versions the lockfile holds, and say how a transitive advisory is cleared
-status: backlog
+status: done
 parent: S-1077
 owner: alex
 created: 2026-12-29T00:49:08Z
-updated: 2026-12-29T00:49:08Z
-transitions: []
+updated: 2026-12-29T03:20:28Z
+transitions:
+  - to: ready
+    at: 2026-12-29T03:20:00Z
+    by: agent-S-1077
+  - to: in-progress
+    at: 2026-12-29T03:20:02Z
+    by: agent-S-1077
+  - to: done
+    at: 2026-12-29T03:20:28Z
+    by: agent-S-1077
 stream: S-1077
 tags: [dashboard]
 touches: [design/tech/README.md, design/tech/sveltekit.md, design/tech/markdown.md, design/tech/node.md]
 after: [T-4617]
+usage:
+  source: log
+  seconds: 26
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 12
+      output: 2699
+      cache_read: 797561
+      cache_write: 29167
+      cost: 0.4088
 ---
 # T-4618 Bring design/tech up to the versions the lockfile holds, and say how a transitive advisory is cleared
 

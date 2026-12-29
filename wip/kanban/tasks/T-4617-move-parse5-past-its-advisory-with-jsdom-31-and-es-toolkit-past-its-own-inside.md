@@ -3,16 +3,37 @@ id: T-4617
 type: task
 nature: remediation
 title: Move parse5 past its advisory with jsdom 31 and es-toolkit past its own inside mermaid 12's range
-status: backlog
+status: done
 parent: S-1077
 owner: alex
 created: 2026-12-29T00:48:59Z
-updated: 2026-12-29T00:50:11Z
-transitions: []
+updated: 2026-12-29T03:18:56Z
+transitions:
+  - to: ready
+    at: 2026-12-29T02:57:25Z
+    by: agent-S-1077
+  - to: in-progress
+    at: 2026-12-29T02:57:27Z
+    by: agent-S-1077
+  - to: done
+    at: 2026-12-29T03:18:56Z
+    by: agent-S-1077
 stream: S-1077
 tags: [dashboard, ci]
-touches: [flaiover/package.json, flaiover/pnpm-lock.yaml, flaiover/pnpm-workspace.yaml]
+touches: [flaiover/package.json, flaiover/pnpm-lock.yaml, flaiover/src/routes/board/board.svelte.test.ts, flaiover/src/lib/components/design/TokenSheet.svelte.test.ts]
 after: [T-4616]
+usage:
+  source: log
+  seconds: 1289
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 71
+      output: 15436
+      cache_read: 4561577
+      cache_write: 166818
+      cost: 2.3379
 ---
 # T-4617 Move parse5 past its advisory with jsdom 31 and es-toolkit past its own inside mermaid 12's range
 

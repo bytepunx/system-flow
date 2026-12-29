@@ -3,15 +3,36 @@ id: T-4534
 type: task
 nature: improvement
 title: code-quality.md and its template copy require failure-path tests beside the success path, with S-1032 as the worked example
-status: backlog
+status: done
 parent: S-1065
 owner: alex
 created: 2026-12-24T17:22:14Z
-updated: 2026-12-24T17:22:14Z
-transitions: []
+updated: 2026-12-29T02:19:16Z
+transitions:
+  - to: ready
+    at: 2026-12-29T02:05:58Z
+    by: agent-S-1065
+  - to: in-progress
+    at: 2026-12-29T02:05:58Z
+    by: agent-S-1065
+  - to: done
+    at: 2026-12-29T02:19:16Z
+    by: agent-S-1065
 stream: S-1065
 tags: [conventions, template]
 touches: [design/conventions/code-quality.md, template/root/design/conventions/code-quality.md]
+usage:
+  source: log
+  seconds: 798
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 7
+      output: 1752
+      cache_read: 831352
+      cache_write: 23321
+      cost: 0.3879
 ---
 # T-4534 code-quality.md and its template copy require failure-path tests beside the success path, with S-1032 as the worked example
 

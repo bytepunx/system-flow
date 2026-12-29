@@ -3,16 +3,37 @@ id: T-4614
 type: task
 nature: remediation
 title: The go-test, integration, and race tiers and make test run git with none of the host's identity, through one script
-status: backlog
+status: done
 parent: S-1076
 owner: alex
 created: 2026-12-29T00:48:20Z
-updated: 2026-12-29T00:48:20Z
-transitions: []
+updated: 2026-12-29T02:25:30Z
+transitions:
+  - to: ready
+    at: 2026-12-29T01:34:14Z
+    by: agent-S-1076
+  - to: in-progress
+    at: 2026-12-29T01:34:21Z
+    by: agent-S-1076
+  - to: done
+    at: 2026-12-29T02:25:30Z
+    by: agent-S-1076
 stream: S-1076
 tags: [cli, ci]
-touches: [scripts/no-git-identity.sh, scripts/no-git-identity-test.sh, scripts/integration.sh, scripts/test.sh, scripts/flai-test.sh, scripts/smoke.sh, scripts/README.md, system-flow.yaml, flai/internal/verify/select_test.go]
+touches: [scripts/no-git-identity.sh, scripts/no-git-identity-test.sh, scripts/no-git-identity.gitconfig, scripts/integration.sh, scripts/test.sh, scripts/flai-test.sh, scripts/smoke.sh, scripts/README.md, system-flow.yaml, flai/internal/verify/select_test.go]
 after: [T-4612]
+usage:
+  source: log
+  seconds: 3069
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 505
+      output: 31474
+      cache_read: 7378301
+      cache_write: 231954
+      cost: 3.5883
 ---
 # T-4614 The go-test, integration, and race tiers and make test run git with none of the host's identity, through one script
 

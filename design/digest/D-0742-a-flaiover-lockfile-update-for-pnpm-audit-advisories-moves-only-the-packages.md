@@ -9,7 +9,7 @@ date: 2026-12-10
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [T-4617]
 ---
 
 # D-0742 A flaiover lockfile update for pnpm audit advisories moves only the packages they name, through overrides that are then removed, never a whole pnpm update, which also moves prettier-plugin-svelte and restyles 83 files

@@ -3,16 +3,37 @@ id: T-4615
 type: task
 nature: remediation
 title: The code quality convention and the designs say a test that runs git sets its own identity and the tiers run without the host's, and I-0558 is closed
-status: backlog
+status: done
 parent: S-1076
 owner: alex
 created: 2026-12-29T00:48:33Z
-updated: 2026-12-29T00:48:33Z
-transitions: []
+updated: 2026-12-29T02:29:22Z
+transitions:
+  - to: ready
+    at: 2026-12-29T02:25:50Z
+    by: agent-S-1076
+  - to: in-progress
+    at: 2026-12-29T02:25:53Z
+    by: agent-S-1076
+  - to: done
+    at: 2026-12-29T02:29:22Z
+    by: agent-S-1076
 stream: S-1076
 tags: [cli, ci]
 touches: [design/system/workflow.md, design/conventions/code-quality.md, template/root/design/conventions/code-quality.md, template/CHANGELOG.md, docs/contributors/index.md, design/issues/I-0558-three-flai-tests-commit-or-rebase-with-no-git-identity-of-their-own-so-each.md, design/issues/summary.md]
 after: [T-4613, T-4614]
+usage:
+  source: log
+  seconds: 209
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 179
+      output: 11150
+      cache_read: 2613819
+      cache_write: 82172
+      cost: 1.2712
 ---
 # T-4615 The code quality convention and the designs say a test that runs git sets its own identity and the tiers run without the host's, and I-0558 is closed
 

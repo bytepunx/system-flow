@@ -3,16 +3,37 @@ id: T-4613
 type: task
 nature: remediation
 title: The sync notice and the journal give git's reason when git stops a landing's sync with no path in conflict
-status: backlog
+status: done
 parent: S-1076
 owner: alex
 created: 2026-12-29T00:48:09Z
-updated: 2026-12-29T00:48:09Z
-transitions: []
+updated: 2026-12-29T02:24:57Z
+transitions:
+  - to: ready
+    at: 2026-12-29T01:34:14Z
+    by: agent-S-1076
+  - to: in-progress
+    at: 2026-12-29T01:34:21Z
+    by: agent-S-1076
+  - to: done
+    at: 2026-12-29T02:24:57Z
+    by: agent-S-1076
 stream: S-1076
 tags: [cli]
-touches: [flai/internal/serve/landsync.go, flai/internal/serve/landsync_test.go, flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go, design/system/flai-cli.md, docs/users/flai.md]
+touches: [flai/internal/serve/landsync.go, flai/internal/serve/landsync_test.go, flai/internal/itemedit/notice.go, flai/internal/itemedit/notice_test.go, design/system/flai-cli.md, docs/users/flai.md, flai/internal/storygit/sync.go, flai/internal/storygit/sync_test.go, flai/cmd/branch.go]
 after: [T-4612]
+usage:
+  source: log
+  seconds: 3036
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 576
+      output: 35869
+      cache_read: 8408692
+      cache_write: 264347
+      cost: 4.0894
 ---
 # T-4613 The sync notice and the journal give git's reason when git stops a landing's sync with no path in conflict
 

@@ -3,15 +3,36 @@ id: T-4536
 type: task
 nature: improvement
 title: work-management.md and its template copy have the story's agent check a criterion's failure-path tests before it ticks it
-status: backlog
+status: done
 parent: S-1065
 owner: alex
 created: 2026-12-24T17:22:22Z
-updated: 2026-12-24T17:22:22Z
-transitions: []
+updated: 2026-12-29T02:19:37Z
+transitions:
+  - to: ready
+    at: 2026-12-29T02:05:59Z
+    by: agent-S-1065
+  - to: in-progress
+    at: 2026-12-29T02:05:59Z
+    by: agent-S-1065
+  - to: done
+    at: 2026-12-29T02:19:37Z
+    by: agent-S-1065
 stream: S-1065
 tags: [conventions, template]
 touches: [design/conventions/work-management.md, template/root/design/conventions/work-management.md]
+usage:
+  source: log
+  seconds: 818
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 9
+      output: 2243
+      cache_read: 1064060
+      cache_write: 29849
+      cost: 0.4965
 ---
 # T-4536 work-management.md and its template copy have the story's agent check a criterion's failure-path tests before it ticks it
 

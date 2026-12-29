@@ -3,16 +3,37 @@ id: T-4567
 type: task
 nature: improvement
 title: The story agent's prompt asks for the verifier's review of every criterion before the move to review, and a test holds what follows an unmet one
-status: backlog
+status: done
 parent: S-1069
 owner: alex
 created: 2026-12-28T20:02:13Z
-updated: 2026-12-28T20:02:13Z
-transitions: []
+updated: 2026-12-29T03:01:29Z
+transitions:
+  - to: ready
+    at: 2026-12-29T02:28:50Z
+    by: agent-S-1069
+  - to: in-progress
+    at: 2026-12-29T02:28:51Z
+    by: agent-S-1069
+  - to: done
+    at: 2026-12-29T03:01:29Z
+    by: agent-S-1069
 stream: S-1069
 tags: [cli]
 touches: [flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/mcpserver/criteria_test.go]
 after: [T-4566]
+usage:
+  source: log
+  seconds: 1958
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 71
+      output: 23326
+      cache_read: 4546105
+      cache_write: 288993
+      cost: 3.0884
 ---
 # T-4567 The story agent's prompt asks for the verifier's review of every criterion before the move to review, and a test holds what follows an unmet one
 

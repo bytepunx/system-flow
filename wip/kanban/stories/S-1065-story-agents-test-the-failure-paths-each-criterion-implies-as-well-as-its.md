@@ -3,15 +3,21 @@ id: S-1065
 type: story
 nature: improvement
 title: Story agents test the failure paths each criterion implies as well as its success path, and the planner and reviews name them
-status: ready
+status: review
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:46Z
-updated: 2026-12-29T01:13:47Z
+updated: 2026-12-29T02:45:45Z
 transitions:
   - to: ready
     at: 2026-12-28T20:09:47Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-29T02:04:38Z
+    by: agent-S-1065
+  - to: review
+    at: 2026-12-29T02:45:45Z
+    by: agent-S-1065
 tags: [conventions, template]
 topics: [testing, acceptance, strategic-agents]
 touches: [design/conventions/code-quality.md, design/conventions/work-management.md, design/conventions/strategic-agents.md, design/workflows/roles, template/root/design/conventions/code-quality.md, template/root/design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, flai/internal/mcpserver/prime_test.go, template/CHANGELOG.md, design/system/strategic-agents.md, design/system/conventions.md, design/system/workflow.md]
@@ -21,12 +27,23 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2481
+  priced_by: harness
+  turns:
+    - day: 2026-12-29
+      ceremony: 2
+      work: 44
+  models:
+    - model: claude-opus-5-5
+      input: 98
+      output: 24730
+      cache_read: 11733078
+      cache_write: 329139
+      cost: 5.4747
   strategic:
     - kind: orchestrator
-      seconds: 180
+      seconds: 267
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -36,11 +53,17 @@ usage:
           cache_write: 53862
           cost: 0.1922
         - model: claude-opus-5-6
-          input: 24
-          output: 194
-          cache_read: 1357872
-          cache_write: 126839
-          cost: 1.6023
+          input: 36
+          output: 332
+          cache_read: 1795328
+          cache_write: 213003
+          cost: 2.2189
+        - model: claude-sonnet-5-6
+          input: 18
+          output: 101
+          cache_read: 455447
+          cache_write: 81719
+          cost: 0.2705
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 15m
@@ -58,6 +81,37 @@ forecast:
 finalized:
   by: orchestrator
   at: 2026-12-28T20:09:15Z
+evidence:
+  - criterion: "`design/conventions/code-quality.md` and its template copy say that each behaviour a story adds or changes gets tests for its failure paths as well as its success path. The failure paths include an error or a refusal returned, a record or file missing, a dependency failing or timing out, an input out of range, and work that ends without the result it waits for. A suite that covers only the passing case does not meet a criterion about that behaviour."
+    commit: bab6a98f5b53bed29c06b3b969482084b8c0f611
+    files: [design/conventions/code-quality.md, template/root/design/conventions/code-quality.md]
+    test: "close-out at bab6a98f5b53bed29c06b3b969482084b8c0f611 passed every step: markdown lint, template, integration (TestTheFailurePathRuleReachesItsAgentsOnThisRepository), smoke"
+    by: agent-S-1065
+    at: 2026-12-29T02:45:27Z
+  - criterion: "The planner's role file under `design/workflows/roles/`, and `strategic-agents.md`, have the planner write into each task that changes behaviour the failure cases its tests cover, beside the success case."
+    commit: bab6a98f5b53bed29c06b3b969482084b8c0f611
+    files: [design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md]
+    test: "close-out at bab6a98f5b53bed29c06b3b969482084b8c0f611 passed every step: markdown lint, template, integration (TestTheFailurePathRuleReachesItsAgentsOnThisRepository), smoke; roles package tests passed with flai test"
+    by: agent-S-1065
+    at: 2026-12-29T02:45:28Z
+  - criterion: "`work-management.md` and its template copy have the story's agent check, before it ticks a criterion, that the tests for it cover its failure paths. The orchestrator's review in `strategic-agents.md` reports a missing failure-path test as a finding against the criterion it bears on."
+    commit: bab6a98f5b53bed29c06b3b969482084b8c0f611
+    files: [design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md]
+    test: "close-out at bab6a98f5b53bed29c06b3b969482084b8c0f611 passed every step: markdown lint, template, integration (TestTheFailurePathRuleReachesItsAgentsOnThisRepository), smoke"
+    by: agent-S-1065
+    at: 2026-12-29T02:45:30Z
+  - criterion: "The convention gives S-1032 as its worked example: a followed run that fails must show failed, and a job that ends without writing its record must end the follow."
+    commit: bab6a98f5b53bed29c06b3b969482084b8c0f611
+    files: [design/conventions/code-quality.md, template/root/design/conventions/code-quality.md]
+    test: "close-out at bab6a98f5b53bed29c06b3b969482084b8c0f611 passed every step: markdown lint, template, integration (TestTheFailurePathRuleReachesItsAgentsOnThisRepository), smoke"
+    by: agent-S-1065
+    at: 2026-12-29T02:45:31Z
+  - criterion: A test proves that the rule reaches the story's agent, the planner, and the verifier in their prime packs.
+    commit: bab6a98f5b53bed29c06b3b969482084b8c0f611
+    files: [flai/internal/mcpserver/prime_test.go]
+    test: TestTheFailurePathRuleReachesItsAgentsOnThisRepository passed in the integration tier of the close-out at bab6a98f5b53bed29c06b3b969482084b8c0f611
+    by: agent-S-1065
+    at: 2026-12-29T02:45:32Z
 ---
 # S-1065 Story agents test the failure paths each criterion implies as well as its success path, and the planner and reviews name them
 
@@ -67,11 +121,11 @@ The automated tests a story adds cover how its behaviour fails as well as how it
 
 ## Acceptance criteria
 
-- [ ] `design/conventions/code-quality.md` and its template copy say that each behaviour a story adds or changes gets tests for its failure paths as well as its success path. The failure paths include an error or a refusal returned, a record or file missing, a dependency failing or timing out, an input out of range, and work that ends without the result it waits for. A suite that covers only the passing case does not meet a criterion about that behaviour.
-- [ ] The planner's role file under `design/workflows/roles/`, and `strategic-agents.md`, have the planner write into each task that changes behaviour the failure cases its tests cover, beside the success case.
-- [ ] `work-management.md` and its template copy have the story's agent check, before it ticks a criterion, that the tests for it cover its failure paths. The orchestrator's review in `strategic-agents.md` reports a missing failure-path test as a finding against the criterion it bears on.
-- [ ] The convention gives S-1032 as its worked example: a followed run that fails must show failed, and a job that ends without writing its record must end the follow.
-- [ ] A test proves that the rule reaches the story's agent, the planner, and the verifier in their prime packs.
+- [x] `design/conventions/code-quality.md` and its template copy say that each behaviour a story adds or changes gets tests for its failure paths as well as its success path. The failure paths include an error or a refusal returned, a record or file missing, a dependency failing or timing out, an input out of range, and work that ends without the result it waits for. A suite that covers only the passing case does not meet a criterion about that behaviour.
+- [x] The planner's role file under `design/workflows/roles/`, and `strategic-agents.md`, have the planner write into each task that changes behaviour the failure cases its tests cover, beside the success case.
+- [x] `work-management.md` and its template copy have the story's agent check, before it ticks a criterion, that the tests for it cover its failure paths. The orchestrator's review in `strategic-agents.md` reports a missing failure-path test as a finding against the criterion it bears on.
+- [x] The convention gives S-1032 as its worked example: a followed run that fails must show failed, and a job that ends without writing its record must end the follow.
+- [x] A test proves that the rule reaches the story's agent, the planner, and the verifier in their prime packs.
 
 ## Tasks
 - T-4534 code-quality.md and its template copy require failure-path tests beside the success path, with S-1032 as the worked example

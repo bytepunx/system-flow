@@ -3,16 +3,37 @@ id: T-4537
 type: task
 nature: improvement
 title: A test proves the failure-path rule reaches the story's agent, the planner, and the verifier in their prime packs, and the template's changelog names it
-status: backlog
+status: done
 parent: S-1065
 owner: alex
 created: 2026-12-24T17:22:31Z
-updated: 2026-12-24T17:22:31Z
-transitions: []
+updated: 2026-12-29T02:27:24Z
+transitions:
+  - to: ready
+    at: 2026-12-29T02:19:53Z
+    by: agent-S-1065
+  - to: in-progress
+    at: 2026-12-29T02:19:53Z
+    by: agent-S-1065
+  - to: done
+    at: 2026-12-29T02:27:24Z
+    by: agent-S-1065
 stream: S-1065
 tags: [cli, template]
 touches: [flai/internal/mcpserver/prime_test.go, template/CHANGELOG.md]
 after: [T-4534, T-4535, T-4536]
+usage:
+  source: log
+  seconds: 451
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 18
+      output: 4495
+      cache_read: 2132741
+      cache_write: 59828
+      cost: 0.9951
 ---
 # T-4537 A test proves the failure-path rule reaches the story's agent, the planner, and the verifier in their prime packs, and the template's changelog names it
 

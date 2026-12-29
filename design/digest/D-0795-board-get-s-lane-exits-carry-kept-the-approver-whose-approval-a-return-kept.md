@@ -6,8 +6,8 @@ sources: [S-1029]
 topics: [flaiover, dashboard, workflow, acceptance]
 paths: [flai/internal/hostapi/lane.go, flaiover/src/lib/review.ts]
 date: 2026-12-24
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/flaiover-dashboard.md#views"
 asked_again: []
 cited: []
 ---

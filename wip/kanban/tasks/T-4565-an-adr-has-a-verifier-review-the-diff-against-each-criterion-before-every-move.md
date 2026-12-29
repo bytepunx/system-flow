@@ -3,15 +3,36 @@ id: T-4565
 type: task
 nature: improvement
 title: An ADR has a verifier review the diff against each criterion before every move to review, amending ADR-0110
-status: backlog
+status: done
 parent: S-1069
 owner: alex
 created: 2026-12-28T20:01:24Z
-updated: 2026-12-28T20:01:24Z
-transitions: []
+updated: 2026-12-29T02:17:22Z
+transitions:
+  - to: ready
+    at: 2026-12-29T02:15:28Z
+    by: agent-S-1069
+  - to: in-progress
+    at: 2026-12-29T02:15:28Z
+    by: agent-S-1069
+  - to: done
+    at: 2026-12-29T02:17:22Z
+    by: agent-S-1069
 stream: S-1069
 tags: [cli, conventions]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0405-before-every-move-to-review-a-story-s-agent-has-its-verifier-review-the-diff-at.md]
+usage:
+  source: log
+  seconds: 114
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 16
+      output: 5132
+      cache_read: 1000122
+      cache_write: 63577
+      cost: 0.6794
 ---
 # T-4565 An ADR has a verifier review the diff against each criterion before every move to review, amending ADR-0110
 

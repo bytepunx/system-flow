@@ -3,16 +3,37 @@ id: T-4568
 type: task
 nature: improvement
 title: The workflow and sub-agent designs and the user guides say the verifier reviews every story before it goes to review
-status: backlog
+status: done
 parent: S-1069
 owner: alex
 created: 2026-12-28T20:02:17Z
-updated: 2026-12-28T20:02:17Z
-transitions: []
+updated: 2026-12-29T02:23:56Z
+transitions:
+  - to: ready
+    at: 2026-12-29T02:17:29Z
+    by: agent-S-1069
+  - to: in-progress
+    at: 2026-12-29T02:17:29Z
+    by: agent-S-1069
+  - to: done
+    at: 2026-12-29T02:23:56Z
+    by: agent-S-1069
 stream: S-1069
 tags: [cli, dashboard]
 touches: [design/system/workflow.md, design/system/agent-context.md, docs/users/flai.md, docs/users/flaiover.md]
 after: [T-4565]
+usage:
+  source: log
+  seconds: 387
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 24
+      output: 7814
+      cache_read: 1522914
+      cache_write: 96811
+      cost: 1.0346
 ---
 # T-4568 The workflow and sub-agent designs and the user guides say the verifier reviews every story before it goes to review
 

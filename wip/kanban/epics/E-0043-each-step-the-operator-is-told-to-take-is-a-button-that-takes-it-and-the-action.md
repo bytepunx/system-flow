@@ -19,7 +19,7 @@ topics: [dashboard]
 touches: [flaiover/src, flai/internal/hostapi, flai/internal/serve, flai/cmd, design/adrs, design/system/flaiover-dashboard.md, docs/operators/index.md]
 usage:
   source: sum
-  seconds: 146830
+  seconds: 165502
   priced_by: harness
   turns:
     - day: 2026-12-23
@@ -39,8 +39,13 @@ usage:
       ceremony: 1
       work: 38
     - day: 2026-12-28
-      ceremony: 8
-      work: 127
+      ceremony: 10
+      test_runs: 1
+      work: 221
+    - day: 2026-12-29
+      ceremony: 6
+      test_runs: 1
+      work: 72
   subagents:
     - type: explorer
       runs: 8
@@ -55,7 +60,7 @@ usage:
     - type: general-purpose
       runs: 91
       calls: 3764
-      cost: 188.5493
+      cost: 188.2786
       last: 2026-12-25T23:51:36Z
     - type: verifier
       runs: 1
@@ -70,11 +75,11 @@ usage:
       cache_write: 1215002
       cost: 1.4696
     - model: claude-opus-5-5
-      input: 61680
-      output: 4050923
-      cache_read: 983616062
-      cache_write: 33562460
-      cost: 486.8067
+      input: 64494
+      output: 4137585
+      cache_read: 1012553308
+      cache_write: 34297433
+      cost: 500.2184
     - model: claude-sonnet-5-6
       input: 34
       output: 13265
@@ -105,7 +110,7 @@ usage:
           cache_write: 1125292
           cost: 13.7395
     - kind: orchestrator
-      seconds: 4777
+      seconds: 5300
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -115,17 +120,17 @@ usage:
           cache_write: 3790400
           cost: 13.194
         - model: claude-opus-5-6
-          input: 188
-          output: 1162
-          cache_read: 8191851
-          cache_write: 1248137
-          cost: 10.0876
+          input: 268
+          output: 1554
+          cache_read: 12356469
+          cache_write: 1723480
+          cost: 15.662
         - model: claude-sonnet-5-6
-          input: 210
-          output: 1069
-          cache_read: 8569633
-          cache_write: 1434497
-          cost: 5.6792
+          input: 264
+          output: 1354
+          cache_read: 11254862
+          cache_write: 1745449
+          cost: 7.2152
 ---
 # E-0043 Each step the operator is told to take is a button that takes it, and the action it starts shows while it runs
 
