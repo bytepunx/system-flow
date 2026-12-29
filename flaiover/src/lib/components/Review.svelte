@@ -18,6 +18,7 @@
 		klusterView,
 		klusterWaiting,
 		changesFor,
+		blockingThreads,
 		laneStanding,
 		readNdjson,
 		resolveClears,
@@ -184,7 +185,8 @@
 	let previewToken = 0;
 	// What the page follows (S-1066): the story's tasks, the threads read on it or them since the page
 	// loaded, and what the last read the follow made could not read, shown beside what it kept.
-	let taskIds: string[] = [];
+	// state, since the Threads section lists their threads too; replaced only when it differs
+	let taskIds = $state<string[]>([]);
 	let knownThreads: string[] = [];
 	let followError = $state<string | null>(null);
 	let followToken = 0;
@@ -257,6 +259,18 @@
 	/** The actions of the newest of entries that carries any; none when none does. */
 	const newestActions = (entries: { actions?: unknown }[]): Action[] =>
 		entries.map((e) => actionsOf(e.actions)).findLast((a) => a.length) ?? [];
+	// The open threads on the story and its tasks, as the same read gives them (S-1066): each one a
+	// blocker of the preview names carries Reply and Resolve in place, beside the blocker.
+	type OpenThread = {
+		id: string;
+		title: string;
+		on: string;
+		last: { author: string; text: string } | null;
+	};
+	let openThreads = $state<OpenThread[]>([]);
+	let threadReplies = $state<Record<string, string>>({});
+	let threadBusy = $state<Record<string, boolean>>({});
+	let threadErrors = $state<Record<string, string>>({});
 
 	// The story's open rebase merge (S-1028), as GET /api/merge/[id] answers it: while one is open
 	// the page says how many blocks wait for the operator and links the merge page. mergeToken
@@ -642,6 +656,10 @@
 		merge = null;
 		mergeToken++;
 		threadActions = [];
+		openThreads = [];
+		threadReplies = {};
+		threadBusy = {};
+		threadErrors = {};
 		resolveBefore = '';
 		// The board is read beside the item: what loads next depends on the item's state's kind.
 		type Board = Partial<Flow> & { writable?: boolean; lane?: LaneView | null };
@@ -653,7 +671,7 @@
 				`/api/items/${target}`
 			);
 			item = read.item;
-			taskIds = (read.children ?? []).map((t) => t.id);
+			setTasks(read.children);
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 			return;
@@ -685,25 +703,81 @@
 		}
 	}
 
+	function setTasks(children: { id: string }[] | null | undefined) {
+		const next = (children ?? []).map((t) => t.id);
+		if (next.join() !== taskIds.join()) taskIds = next;
+	}
+
 	/** The open threads' steps on the story and its tasks, and the threads' IDs, which the follow
 	 * tells a changed thread file by (S-1066); a read that fails offers none, and the page's button
 	 * stays. Answers the IDs read, or null when the read failed or another story's load came after. */
 	async function loadThreadActions(target: string): Promise<string[] | null> {
-		type ThreadRead = { id?: string; status?: string; entries?: { actions?: unknown }[] | null };
+		type ThreadRead = {
+			id?: string;
+			title?: string;
+			status?: string;
+			anchor?: { item?: string };
+			entries?: { author?: string; text?: string; actions?: unknown }[] | null;
+		};
 		const read = (on: string) =>
 			get<ThreadRead[] | null>(`/api/threads?on=${encodeURIComponent(on)}`).then((t) => t ?? []);
 		try {
 			const threads = (await Promise.all([target, ...taskIds].map(read))).flat();
 			if (target !== id) return null;
-			threadActions = threads
-				.filter((t) => t.status !== 'resolved')
-				.flatMap((t) => newestActions(t.entries ?? []));
+			const open = threads.filter((t) => t.status !== 'resolved');
+			threadActions = open.flatMap((t) => newestActions(t.entries ?? []));
+			openThreads = open
+				.filter((t) => t.id)
+				.map((t) => {
+					const e = t.entries?.at(-1);
+					return {
+						id: t.id!,
+						title: t.title ?? '',
+						on: t.anchor?.item ?? target,
+						last: e ? { author: e.author ?? '', text: e.text ?? '' } : null
+					};
+				});
 			const ids = threads.map((t) => t.id ?? '').filter(Boolean);
 			knownThreads = [...new Set([...knownThreads, ...ids])];
 			return ids;
 		} catch {
 			// the Threads section says what failed; here the page's own Rebase and resolve stays
 			return null;
+		}
+	}
+
+	/**
+	 * A reply or a resolution of a thread a blocker names, written in place (S-1066), through the
+	 * same routes as the Threads section. The threads are read again at once, and after a resolve the
+	 * preview too, so the blocker clears without waiting for the event; a refusal keeps the blocker
+	 * and says why beside the thread.
+	 */
+	async function threadWrite(thread: string, what: 'reply' | 'resolve') {
+		const target = id;
+		const text = threadReplies[thread]?.trim() ?? '';
+		if (what === 'reply' && !text) return;
+		threadBusy[thread] = true;
+		delete threadErrors[thread];
+		try {
+			const r = await api(`/api/threads/${encodeURIComponent(thread)}/${what}`, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(what === 'reply' ? { text } : {})
+			});
+			const data = await r.json().catch(() => ({}));
+			if (target !== id) return;
+			if (!r.ok) {
+				threadErrors[thread] =
+					`${what === 'reply' ? 'Reply' : 'Resolve'} refused: ${data.error ?? r.statusText}`;
+				return;
+			}
+			if (what === 'reply') threadReplies[thread] = '';
+			await loadThreadActions(target);
+			if (what === 'resolve' && inReview) void loadPreview(target);
+		} catch (e) {
+			if (target === id) threadErrors[thread] = e instanceof Error ? e.message : String(e);
+		} finally {
+			if (target === id) threadBusy[thread] = false;
 		}
 	}
 
@@ -899,7 +973,7 @@
 			);
 			if (token !== followToken || target !== id) return;
 			item = read.item;
-			taskIds = (read.children ?? []).map((t) => t.id);
+			setTasks(read.children);
 			followError = null;
 		} catch (e) {
 			if (token !== followToken || target !== id) return;
@@ -1367,6 +1441,71 @@
 	}
 </script>
 
+<!-- A thread a blocker names, with Reply and Resolve in place (S-1066). Resolve alone clears the
+     blocker: the operator's reply on a story waiting for its acceptance sends it back to its agent
+     (S-1061), so the line beside Reply says so. -->
+{#snippet threadInPlace(t: OpenThread)}
+	<div
+		class="mt-2 rounded border border-line bg-surface p-2 text-sm text-ink"
+		data-blocking-thread={t.id}
+	>
+		<p>
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- the page is resolve()d; the rule does not follow the thread added to it -->
+			<a
+				class="font-mono text-xs underline"
+				href={resolve('/threads') + `?thread=${encodeURIComponent(t.id)}`}>{t.id}</a
+			>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			<span class="font-medium">{t.title}</span>
+			{#if t.on !== id}<span class="text-xs text-muted" data-testid="blocking-thread-on"
+					>on {t.on}</span
+				>{/if}
+		</p>
+		{#if t.last}
+			<p class="mt-1 text-xs text-muted" data-testid="blocking-thread-last">
+				{t.last.author}: {t.last.text.split('\n').find((l) => l.trim()) ?? ''}
+			</p>
+		{/if}
+		{#if writable}
+			<form
+				class="mt-2 flex flex-wrap gap-2"
+				onsubmit={(e) => {
+					e.preventDefault();
+					void threadWrite(t.id, 'reply');
+				}}
+			>
+				<input
+					class="min-w-0 flex-1 rounded border border-line-strong px-2 py-1 text-xs"
+					placeholder="reply on {t.id}"
+					aria-label="reply on {t.id}"
+					bind:value={threadReplies[t.id]}
+				/>
+				<button
+					type="submit"
+					class="rounded border border-line-strong px-2 py-1 text-xs disabled:opacity-40"
+					data-thread-reply={t.id}
+					disabled={threadBusy[t.id]}>Reply</button
+				>
+				<button
+					type="button"
+					class="rounded bg-primary px-2 py-1 text-xs text-on-primary disabled:opacity-40"
+					data-thread-resolve={t.id}
+					disabled={threadBusy[t.id]}
+					onclick={() => void threadWrite(t.id, 'resolve')}>Resolve</button
+				>
+			</form>
+			<p class="mt-1 text-xs text-muted" data-testid="blocking-thread-note">
+				A reply sends {id} back to its agent, to in-progress. Resolve alone clears this blocker.
+			</p>
+		{/if}
+		{#if threadErrors[t.id]}
+			<p class="mt-1 text-xs text-danger" role="alert" data-testid="blocking-thread-error">
+				{threadErrors[t.id]}
+			</p>
+		{/if}
+	</div>
+{/snippet}
+
 <!-- Rebase and resolve (ADR-0302), beside what holds the acceptance. -->
 {#snippet resolveOffer(storyId: string)}
 	<div class="mt-2" data-testid="resolve-offer">
@@ -1740,7 +1879,7 @@
 	</div>
 
 	<section id="review-threads" class="mt-4">
-		<Threads on={item.id} {writable} />
+		<Threads on={item.id} also={taskIds} {writable} />
 	</section>
 
 	<section id="review-changes" class="mt-4 rounded border border-line bg-surface p-3 text-sm">
@@ -2243,7 +2382,14 @@
 									: 'accepted'} from here yet:{/if}
 						</p>
 						<ul class="mt-1 ml-4 list-disc">
-							{#each blockers as b (b)}<li>{b}</li>{/each}
+							{#each blockers as b (b)}
+								<li>
+									{b}
+									{#each blockingThreads(b, openThreads) as t (t.id)}
+										{@render threadInPlace(t)}
+									{/each}
+								</li>
+							{/each}
 						</ul>
 						{#if resolveAt === 'blockers'}{@render resolveOffer(item.id)}{/if}
 						{#if klusterWait}

@@ -541,6 +541,55 @@
           ]
         }
       ]
+    },
+    {
+      "name": "A story's threads and its tasks'",
+      "props": {
+        "on": "S-1066",
+        "also": [
+          "T-4539"
+        ],
+        "writable": true,
+        "story": "S-1066"
+      },
+      "answers": [
+        {
+          "path": "/api/threads?on=S-1066",
+          "method": "GET",
+          "body": []
+        },
+        {
+          "path": "/api/threads?on=T-4539",
+          "method": "GET",
+          "body": [
+            {
+              "id": "TH-1690",
+              "title": "Which page should the task's link open?",
+              "anchor": {
+                "path": "wip/kanban/tasks/T-4539-each-thread-the-preview-lists-as-a-blocker.md",
+                "item": "T-4539"
+              },
+              "status": "open",
+              "participants": [
+                "agent-S-1066"
+              ],
+              "created": "2026-12-29T07:40:00Z",
+              "updated": "2026-12-29T07:40:00Z",
+              "path": "wip/threads/TH-1690-which-page-should-the-task-s-link-open.md",
+              "entries": [
+                {
+                  "at": "2026-12-29T07:40:00Z",
+                  "author": "agent-S-1066",
+                  "recommendation": false,
+                  "text": "Should the thread's ID open the threads page or the review page?",
+                  "operator": false
+                }
+              ],
+              "story": "S-1066"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -4210,6 +4210,8 @@ describe('Review', () => {
 			previewFails?: boolean;
 			/** Holds each preview read until the test lets it answer, in order. */
 			previewHeld?: ((r: unknown) => void)[];
+			/** A reply or a resolve written on a thread, POST /api/threads/[id]/(reply|resolve). */
+			threadWrite?: (thread: string, what: string, body: Record<string, unknown>) => unknown;
 		};
 		function following(now: Now) {
 			backend({
@@ -4217,7 +4219,12 @@ describe('Review', () => {
 				preview: () => now.preview
 			});
 			const base = api.getMockImplementation()!;
-			api.mockImplementation(async (url: string, init?: { method?: string }) => {
+			api.mockImplementation(async (url: string, init?: { method?: string; body?: string }) => {
+				const write = /^\/api\/threads\/(TH-\d+)\/(reply|resolve)$/.exec(url);
+				if (write && init?.method === 'POST')
+					return now.threadWrite
+						? now.threadWrite(write[1], write[2], JSON.parse(init.body ?? '{}'))
+						: json({});
 				if (url === ITEM) {
 					if (now.itemFails) return json({ error: 'flai is not connected' }, 502);
 					return json({ item: now.item, children: now.children });
@@ -4271,7 +4278,8 @@ describe('Review', () => {
 			following(now);
 			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
 			await settle();
-			expect(reads('/api/threads?on=T-0042')).toBe(1);
+			// the page's read, and the Threads section's, which lists the tasks' threads too
+			expect(reads('/api/threads?on=T-0042')).toBe(2);
 			const before = reads(PREVIEW);
 			// a thread opened on the task since the page loaded holds the acceptance
 			now.threads = { 'T-0042': [thread('TH-0003', 'T-0042')] };
@@ -4358,17 +4366,20 @@ describe('Review', () => {
 			following(now);
 			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
 			await settle();
-			const counts = () =>
-				[ITEM, PREVIEW, '/api/board', '/api/queue', '/api/threads?on=T-0042'].map(reads);
-			const [item, preview, board, queue, taskThreads] = counts();
+			// the Threads section reads its threads again on any item or thread change, on its own; the
+			// page's reads are those beside it
+			const counts = () => [ITEM, PREVIEW, '/api/board', '/api/queue'].map(reads);
+			const before = counts();
 			change('wip/kanban/stories/S-0042-another.md', 'item');
 			change('wip/kanban/tasks/T-0043-another.md', 'item');
 			await gathered();
-			expect(counts()).toEqual([item, preview, board, queue, taskThreads]);
+			expect(counts()).toEqual(before);
+			const taskThreads = reads('/api/threads?on=T-0042');
 			change('wip/threads/TH-0099-on-another-story.md', 'thread');
 			await gathered();
-			// the one read that tells it apart, and nothing else
-			expect(counts()).toEqual([item, preview, board, queue, taskThreads + 1]);
+			// the one read that tells it apart, the Threads section's own, and nothing else
+			expect(counts()).toEqual(before);
+			expect(reads('/api/threads?on=T-0042')).toBe(taskThreads + 2);
 		});
 
 		it('reads once for a burst of changes', async () => {
@@ -4553,6 +4564,180 @@ describe('Review', () => {
 			await gathered();
 			expect(counts()).toEqual(before.map((n) => n + 1));
 			expect(accept().disabled).toBe(false);
+		});
+
+		describe('Reply and Resolve in place on each thread a blocker names (S-1066)', () => {
+			const TWO =
+				'threads TH-0001, TH-0002 are not resolved on S-0041 or its tasks: resolve each before the queue takes it';
+			const inPlace = () =>
+				[...document.querySelectorAll('[data-blocking-thread]')].map((e) =>
+					e.getAttribute('data-blocking-thread')
+				);
+			const resolveOf = (t: string) =>
+				document.querySelector(`[data-thread-resolve="${t}"]`) as HTMLButtonElement;
+			const writes = (suffix: string) =>
+				api.mock.calls.filter(
+					([u, i]) =>
+						u === `/api/threads/${suffix}` && (i as { method?: string })?.method === 'POST'
+				);
+
+			it('resolves the blocking thread there, clears the blocker, and turns Accept on', async () => {
+				const now: Now = {
+					item: STORY,
+					children: [],
+					preview: { branch: 'story/S-0041', blockers: [BLOCKER], plan: null },
+					threads: { 'S-0041': [thread('TH-0001', 'S-0041')] }
+				};
+				now.threadWrite = () => {
+					now.threads = {};
+					now.preview = { branch: 'story/S-0041', blockers: [], plan: null };
+					return json({});
+				};
+				following(now);
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				expect(inPlace()).toEqual(['TH-0001']);
+				expect(accept().disabled).toBe(true);
+				const preview = reads(PREVIEW);
+				resolveOf('TH-0001').click();
+				await settle();
+				expect(writes('TH-0001/resolve')).toHaveLength(1);
+				// read at once, not on the event
+				expect(reads(PREVIEW)).toBe(preview + 1);
+				expect(inPlace()).toEqual([]);
+				expect(document.body.textContent).not.toContain(BLOCKER);
+				expect(accept().disabled).toBe(false);
+			});
+
+			it('posts a reply there and shows it, saying a reply sends the story back', async () => {
+				const t = thread('TH-0001', 'S-0041');
+				const now: Now = {
+					item: STORY,
+					children: [],
+					preview: { branch: 'story/S-0041', blockers: [BLOCKER], plan: null },
+					threads: { 'S-0041': [t] }
+				};
+				now.threadWrite = (_id, _what, body) => {
+					const entry = { at: '2026-12-29T08:00:00Z', author: 'alex', text: String(body.text) };
+					now.threads = { 'S-0041': [{ ...t, entries: [...t.entries, entry] }] };
+					return json({});
+				};
+				following(now);
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				const box = document.querySelector('[data-blocking-thread="TH-0001"]')!;
+				expect(box.querySelector('[data-testid="blocking-thread-note"]')?.textContent).toContain(
+					'A reply sends S-0041 back to its agent, to in-progress. Resolve alone clears this blocker.'
+				);
+				const input = box.querySelector('input')!;
+				input.value = 'Take the first way.';
+				input.dispatchEvent(new Event('input', { bubbles: true }));
+				(box.querySelector('form') as HTMLFormElement).requestSubmit();
+				await settle();
+				expect(writes('TH-0001/reply')).toHaveLength(1);
+				expect(
+					JSON.parse(String((writes('TH-0001/reply')[0][1] as { body: string }).body))
+				).toEqual({ text: 'Take the first way.' });
+				expect(
+					document.querySelector(
+						'[data-blocking-thread="TH-0001"] [data-testid="blocking-thread-last"]'
+					)?.textContent
+				).toContain('alex: Take the first way.');
+				expect(
+					(document.querySelector('[data-blocking-thread="TH-0001"] input') as HTMLInputElement)
+						.value
+				).toBe('');
+				// a reply resolves nothing: the blocker stays until a resolve
+				expect(document.body.textContent).toContain(BLOCKER);
+			});
+
+			it('draws Reply and Resolve for each thread a blocker names, a task’s too', async () => {
+				const now: Now = {
+					item: STORY,
+					children: [{ id: 'T-0042' }],
+					preview: { branch: 'story/S-0041', blockers: [TWO], plan: null },
+					threads: {
+						'S-0041': [thread('TH-0001', 'S-0041')],
+						'T-0042': [thread('TH-0002', 'T-0042')]
+					}
+				};
+				following(now);
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				expect(inPlace()).toEqual(['TH-0001', 'TH-0002']);
+				expect(resolveOf('TH-0001')).toBeTruthy();
+				expect(resolveOf('TH-0002')).toBeTruthy();
+				expect(document.querySelector('[data-thread-reply="TH-0002"]')).toBeTruthy();
+				const on = (t: string) =>
+					document.querySelector(`[data-blocking-thread="${t}"] [data-testid="blocking-thread-on"]`)
+						?.textContent ?? null;
+				expect(on('TH-0002')).toBe('on T-0042');
+				// the story's own thread names no item
+				expect(on('TH-0001')).toBeNull();
+			});
+
+			it('keeps the blocker and says why when the resolve is refused', async () => {
+				const now: Now = {
+					item: STORY,
+					children: [],
+					preview: { branch: 'story/S-0041', blockers: [BLOCKER], plan: null },
+					threads: { 'S-0041': [thread('TH-0001', 'S-0041')] }
+				};
+				now.threadWrite = () => json({ error: 'flai is not connected' }, 502);
+				following(now);
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				resolveOf('TH-0001').click();
+				await settle();
+				expect(
+					document.querySelector('[data-testid="blocking-thread-error"]')?.textContent
+				).toContain('Resolve refused: flai is not connected');
+				expect(inPlace()).toEqual(['TH-0001']);
+				expect(document.body.textContent).toContain(BLOCKER);
+				expect(accept().disabled).toBe(true);
+				expect(resolveOf('TH-0001').disabled).toBe(false);
+			});
+
+			it('clears the blocker and its buttons when the thread is resolved in another tab', async () => {
+				const now: Now = {
+					item: STORY,
+					children: [],
+					preview: { branch: 'story/S-0041', blockers: [BLOCKER], plan: null },
+					threads: { 'S-0041': [thread('TH-0001', 'S-0041')] }
+				};
+				following(now);
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				expect(inPlace()).toEqual(['TH-0001']);
+				now.threads = {};
+				now.preview = { branch: 'story/S-0041', blockers: [], plan: null };
+				change('wip/threads/TH-0001-a-question.md', 'thread');
+				await gathered();
+				expect(inPlace()).toEqual([]);
+				expect(accept().disabled).toBe(false);
+			});
+
+			it('draws nothing for a blocker that is no thread, or a thread the story’s threads do not hold', async () => {
+				const now: Now = {
+					item: STORY,
+					children: [],
+					preview: {
+						branch: 'story/S-0041',
+						blockers: [
+							'the working tree has uncommitted changes',
+							'the lane is held on TH-0099, a thread of flai’s own'
+						],
+						plan: null
+					},
+					threads: { 'S-0041': [thread('TH-0001', 'S-0041')] }
+				};
+				following(now);
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				expect(document.body.textContent).toContain('the working tree has uncommitted changes');
+				expect(inPlace()).toEqual([]);
+				expect(document.querySelector('[data-thread-resolve]')).toBeNull();
+			});
 		});
 	});
 

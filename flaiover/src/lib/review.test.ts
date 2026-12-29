@@ -10,6 +10,8 @@ import {
 	jobElapsed,
 	jobView,
 	itemOfPath,
+	threadsNamed,
+	blockingThreads,
 	klusterView,
 	klusterWaiting,
 	laneStanding,
@@ -1859,6 +1861,31 @@ describe('the validating lane (S-1013)', () => {
 			'101st',
 			'111th'
 		]);
+	});
+});
+
+describe('the threads a blocker names (S-1066)', () => {
+	// as flai's merge queue words openThreads (mergequeue.KindThreadOpen)
+	const two =
+		'threads TH-0001, TH-0012 are not resolved on S-0041 or its tasks: resolve each before the queue takes it';
+	const one =
+		'thread TH-0003 is not resolved on S-0041 or its tasks: resolve each before the queue takes it';
+
+	it('names each thread a sentence names, in its order and once', () => {
+		expect(threadsNamed(two)).toEqual(['TH-0001', 'TH-0012']);
+		expect(threadsNamed(one)).toEqual(['TH-0003']);
+		expect(threadsNamed('TH-0002 and TH-0002 again, then TH-0001')).toEqual(['TH-0002', 'TH-0001']);
+		expect(threadsNamed('S-0041 has unchecked acceptance criteria')).toEqual([]);
+		expect(threadsNamed('PATH-0001 is no thread')).toEqual([]);
+	});
+
+	it('keeps only the open threads on the story or its tasks, in the blocker’s order', () => {
+		const open = [{ id: 'TH-0012' }, { id: 'TH-0001' }, { id: 'TH-0003' }];
+		expect(blockingThreads(two, open).map((t) => t.id)).toEqual(['TH-0001', 'TH-0012']);
+		// a thread of flai's own on the lane, or one resolved since, is not among the open ones
+		expect(blockingThreads('the lane is held on TH-0099', open)).toEqual([]);
+		expect(blockingThreads(two, [{ id: 'TH-0012' }]).map((t) => t.id)).toEqual(['TH-0012']);
+		expect(blockingThreads('S-0041 has unchecked acceptance criteria', open)).toEqual([]);
 	});
 });
 

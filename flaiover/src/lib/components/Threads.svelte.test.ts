@@ -68,6 +68,35 @@ describe('Threads', () => {
 		expect(entry.textContent).not.toContain('**');
 	});
 
+	it("lists the threads of the items also names after the item's own, each linking its item (S-1066)", async () => {
+		const onTask = {
+			...thread('On the task'),
+			id: 'TH-0002',
+			anchor: { path: 'wip/kanban/tasks/T-0002-x.md', item: 'T-0002' }
+		};
+		api.mockImplementation(async (url: string) => ({
+			ok: true,
+			json: async () =>
+				url === '/api/threads?on=S-0001'
+					? [thread('On the story')]
+					: url === '/api/threads?on=T-0002'
+						? [onTask, thread('read twice')]
+						: []
+		}));
+		c = mount(Threads, { target: document.body, props: { on: 'S-0001', also: ['T-0002'] } });
+		await settle();
+		expect(api.mock.calls.map(([u]) => u)).toEqual([
+			'/api/threads?on=S-0001',
+			'/api/threads?on=T-0002'
+		]);
+		expect(document.body.textContent).toContain('1 of 2');
+		(document.querySelector('[aria-label="next thread"]') as HTMLButtonElement).click();
+		flushSync();
+		const shown = document.querySelector('article')!;
+		expect(shown.getAttribute('data-thread')).toBe('TH-0002');
+		expect(shown.querySelector('header a')?.textContent).toBe('T-0002');
+	});
+
 	it("sets the operator's entries apart from agents' by side and colour (S-0127)", async () => {
 		const t = {
 			...thread('A question for you.'),

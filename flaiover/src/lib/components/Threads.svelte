@@ -45,9 +45,12 @@
 		compose,
 		select,
 		agent,
-		story
+		story,
+		also = []
 	}: {
 		on?: string;
+		/** More items whose threads are listed beside on's, such as a story's tasks on its review page (S-1066). */
+		also?: string[];
 		headings?: string[];
 		writable?: boolean;
 		/** A heading to start a new thread on: opens the composer with it selected (the editor's "open a thread on this heading", S-0040). */
@@ -106,12 +109,25 @@
 		go(step);
 	}
 
-	async function load() {
-		const query = [on && `on=${encodeURIComponent(on)}`, showResolved && 'all=1'].filter(Boolean);
+	async function read(anchor: string | undefined): Promise<Thread[] | null> {
+		const query = [anchor && `on=${encodeURIComponent(anchor)}`, showResolved && 'all=1'].filter(
+			Boolean
+		);
 		const r = await api(`/api/threads${query.length ? '?' + query.join('&') : ''}`);
-		if (!r.ok) return;
+		return r.ok ? ((await r.json()) ?? []) : null;
+	}
+	async function load() {
+		const [own, ...more] = await Promise.all([on, ...(on ? also : [])].map(read));
+		if (!own) return;
 		const was = index;
-		threads = await r.json();
+		// a task's threads, by ID, after the item's own; one read twice is listed once
+		const extra = more.flatMap((m) => m ?? []).sort((a, b) => a.id.localeCompare(b.id));
+		threads = [
+			...own,
+			...extra.filter(
+				(t, i) => !own.some((o) => o.id === t.id) && extra.findIndex((x) => x.id === t.id) === i
+			)
+		];
 		if (!threads.some((t) => t.id === current))
 			current = threads[Math.min(was, threads.length - 1)]?.id ?? null;
 	}
@@ -130,6 +146,7 @@
 	});
 	$effect(() => {
 		void on;
+		void also.join();
 		void showResolved;
 		void load();
 	});

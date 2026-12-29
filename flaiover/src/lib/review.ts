@@ -1347,6 +1347,20 @@ export function klusterWaiting(w: KlusterWait): string {
 	return `${w.story} is not stuck: it waits for its namespace${ns} to be ${what} at ${at}. flai serve deploys and checks one story at a time, and Accept turns on here once ${once} there, with no reload.`;
 }
 
+/** The thread IDs a sentence names, such as one of the preview's blockers, in its order and once each. */
+export function threadsNamed(text: string): string[] {
+	return [...new Set(text.match(/\bTH-\d+\b/g) ?? [])];
+}
+
+/**
+ * The open threads on the story or its tasks that a blocker names, in the blocker's order (S-1066),
+ * which the review page draws Reply and Resolve for. A thread it names that is not among them, such
+ * as one of flai's own on the lane, or one resolved since, draws nothing.
+ */
+export function blockingThreads<T extends { id: string }>(blocker: string, open: T[]): T[] {
+	return threadsNamed(blocker).flatMap((id) => open.filter((t) => t.id === id));
+}
+
 /** The work item a repo-relative path names by its file's name, such as S-0041 or T-0042; empty for none. */
 export function itemOfPath(path: string): string {
 	return /^([A-Z]+-\d+)(?:-|\.md$)/.exec(path.split('/').pop() ?? '')?.[1] ?? '';
