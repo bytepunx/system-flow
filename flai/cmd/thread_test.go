@@ -527,3 +527,97 @@ func readThreadFiles(t *testing.T, root string) string {
 	}
 	return b.String()
 }
+
+// S-1075, ADR-0408: flai thread new --ask-waiver names the criteria the thread
+// asks to waive, and refuses one there is nothing to waive in; flai thread
+// resolve refuses to close it in silence, with exit 4 and under --json the
+// action that waives, and passes with --reason or once they are waived.
+func TestThreadAskWaiver(t *testing.T) {
+	t.Parallel()
+	root, _ := criteriaProject(t)
+	open := func(on, ns string) (string, string, int) {
+		return runIn(t, root, "thread", "new", "--on", on, "--by", "agent-S-0001", "--ask-waiver", ns, "Waive them?", "No button can carry them.")
+	}
+	for _, tc := range []struct{ on, ns, want string }{
+		{"S-0001", "1,4", "no acceptance criterion 4 of S-0001"},
+		{"S-0001", "2", "criterion 2 of S-0001 is ticked"},
+		{"system-flow.yaml", "1", "system-flow.yaml is not a story"},
+	} {
+		if _, errOut, code := open(tc.on, tc.ns); code == 0 || !strings.Contains(errOut, tc.want) {
+			t.Errorf("--ask-waiver %s on %s: exit %d, %q, want it refused with %q", tc.ns, tc.on, code, errOut, tc.want)
+		}
+	}
+	if files := readThreadFiles(t, root); files != "" {
+		t.Fatalf("a refused ask opened a thread:\n%s", files)
+	}
+
+	for range 2 {
+		out, errOut, code := open("S-0001", "1,3")
+		if code != 0 || !strings.Contains(out, "asks the operator to waive, of S-0001:\n    1 it works (neither ticked nor waived)\n    3 it is small (neither ticked nor waived)\n") {
+			t.Fatalf("thread new --ask-waiver: %d %q %s", code, out, errOut)
+		}
+	}
+	before := readThreadFiles(t, root)
+
+	_, errOut, code := runIn(t, root, "thread", "resolve", "TH-0001", "--by", "alex")
+	if code != 4 || !strings.Contains(errOut, "criteria 1, 3 are neither ticked nor waived") || !strings.Contains(errOut, "flai criteria waive S-0001 1 3 --reason") {
+		t.Errorf("a silent resolve: exit %d, %q", code, errOut)
+	}
+	out, _, code := runIn(t, root, "thread", "resolve", "TH-0001", "--by", "alex", "--json")
+	var refused struct {
+		Refused struct {
+			ID      string           `json:"id"`
+			Reason  string           `json:"reason"`
+			Actions []actions.Action `json:"actions"`
+		} `json:"refused"`
+	}
+	if err := json.Unmarshal([]byte(out), &refused); err != nil || code != 4 {
+		t.Fatalf("a silent resolve --json: exit %d %v\n%s", code, err, out)
+	}
+	if r := refused.Refused; r.ID != "TH-0001" || strings.Contains(r.Reason, "flai criteria") || len(r.Actions) != 1 || r.Actions[0].Method != "item.criteria" || r.Actions[0].Label != "Waive criteria 1, 3" {
+		t.Errorf("the refusal: %+v", r)
+	}
+	if after := readThreadFiles(t, root); after != before {
+		t.Errorf("the refused resolves wrote the thread:\n%s", after)
+	}
+
+	out, errOut, code = runIn(t, root, "thread", "resolve", "TH-0001", "--by", "alex", "--reason", "Do them as worded.")
+	if code != 0 || !strings.HasPrefix(out, "TH-0001 resolved\n") || !strings.Contains(out, "1 it works (neither ticked nor waived)") {
+		t.Errorf("a resolve with a reason: %d %q %s", code, out, errOut)
+	}
+	if es := thread(t, root, "TH-0001").Entries(); es[len(es)-1].Text != "Resolved: of S-0001, criteria 1, 3 are neither ticked nor waived. Do them as worded." {
+		t.Errorf("the resolving entry: %q", es[len(es)-1].Text)
+	}
+
+	// the action's write waives them, and is a conflict once the story changed
+	hash, _ := refused.Refused.Actions[0].Params["hash"].(string)
+	waive := []string{"criteria", "waive", "S-0001", "1", "3", "--by", "alex", "--hash", hash, "--reason", "As asked on TH-0002"}
+	if _, errOut, code := runIn(t, root, waive...); code != 0 {
+		t.Fatalf("criteria waive: %d %s", code, errOut)
+	}
+	if _, errOut, code := runIn(t, root, waive...); code != 3 {
+		t.Errorf("the same write on the changed story: exit %d, want a conflict, 3: %s", code, errOut)
+	}
+	out, errOut, code = runIn(t, root, "thread", "resolve", "TH-0002", "--by", "alex")
+	if code != 0 || !strings.Contains(out, "1 it works (waived by alex at ") {
+		t.Errorf("a resolve once they are waived: %d %q %s", code, out, errOut)
+	}
+	if out, _, _ := runIn(t, root, "thread", "show", "TH-0002"); !strings.Contains(out, "3 it is small (waived by alex at ") || !strings.Contains(out, "Resolved: of S-0001, criteria 1, 3 are waived by alex at ") {
+		t.Errorf("thread show: %s", out)
+	}
+}
+
+// flai's own resolve of a thread left on a finished story gives a reason, so
+// an ask for a waiver nobody settled does not stop it.
+func TestThreadResolveFinishedTakesAnUnsettledAsk(t *testing.T) {
+	t.Parallel()
+	root, _ := criteriaProject(t)
+	if _, errOut, code := runIn(t, root, "thread", "new", "--on", "S-0001", "--by", "agent-S-0001", "--ask-waiver", "1", "Waive it?", "It cannot be seen here."); code != 0 {
+		t.Fatalf("thread new: %d %s", code, errOut)
+	}
+	setStoryStatus(t, openProject(t, root), "S-0001", "cancelled")
+	out, errOut, code := runIn(t, root, "thread", "resolve", "--finished", "--by", "alex")
+	if code != 0 || !strings.HasPrefix(out, "resolved TH-0001, open on S-0001") || thread(t, root, "TH-0001").Open() {
+		t.Errorf("--finished: %d %q %s", code, out, errOut)
+	}
+}

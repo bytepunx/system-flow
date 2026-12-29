@@ -1,6 +1,6 @@
 ---
 title: flai command reference
-updated: 2026-12-28
+updated: 2026-12-29
 status: active
 ---
 
@@ -2686,7 +2686,7 @@ flai hostapi [method] [params-json] [flags]
 
 Without arguments, list the methods flai serve offers a dashboard. With a method, and optionally its params as a JSON object, print the result as JSON. An error is printed as {"error": {"code", "message", "data"}} with exit 2, data left out when it has none.
 
-threads.list serves each action a thread entry of flai's own carries, the steps it offers the operator, with host\_action, the host action its method needs, and enabled, whether that is on for the project (ADR-0402). Every write keeps a run record by its request\_id, which run.status answers: its method, state (running or ended), started, ended, outcome (done, failed, refused, or disabled), and detail; flai serve also sends a run notification as each run begins and ends.
+threads.list serves each action a thread entry of flai's own carries, the steps it offers the operator, with host\_action, the host action its method needs, and enabled, whether that is on for the project (ADR-0402). A thread that asks the operator to waive acceptance criteria carries waiver\_ask, what became of each, and while the thread is not resolved and one is neither ticked nor waived, the action that waives those (ADR-0408). Every write keeps a run record by its request\_id, which run.status answers: its method, state (running or ended), started, ended, outcome (done, failed, refused, or disabled), and detail; flai serve also sends a run notification as each run begins and ends.
 
 A refusal's data carries the steps it names as actions, each served as threads.list serves an entry's, with host\_action and enabled: those the flai command it ran emitted, in its fatal event or its refused object, and the host API's own. A refusal for a host action that is off keeps action and enable, the command in a shell, for older dashboards, and adds Turn on &lt;action&gt; (settings.action); for settings, auto-approve, auto-upgrade, and auto-publish it carries no action, but reason, the operators guide's words, and guide, its section. When test.run, verify.run, or verify.status reads no result in the command's output, its refusal holds the command's standard error, its last 4000 bytes.
 
@@ -6490,18 +6490,22 @@ A work item that is done, cancelled, or archived is refused, named by its ID or 
 
 --operator-only marks the thread for the operator alone (ADR-0345): its answer is an act only the operator can carry out, such as an operator's setting in system-flow.yaml, a settings page, or anything outside the repository. It ends the first entry with the paragraph "For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm\_after.", and flai serve never confirms a recommendation on the thread in the operator's absence. Leave it off for a question that asks for a decision an agent then carries out.
 
+--ask-waiver 2,3 names the acceptance criteria of the story --on names that the thread asks the operator to waive, by the numbers flai criteria list prints (ADR-0408). The thread keeps their words in asks\_waiver, is marked for the operator alone as with --operator-only, and says in flai thread show and at its resolve what became of each. A thread not on a story, and a number that names no criterion, a ticked one, or one already waived, is refused, and no thread is opened. Only the operator waives, with flai criteria waive or on the dashboard.
+
 Examples:
 
 ```bash
 flai thread new --on design/system/flaiover-dashboard.md --heading "Workbench (E-0006)" "Should threads mirror into docs?" "Question text"
 flai thread new --on S-0038 "Anchor format" "Do we need line anchors?"
 flai thread new --on S-0864 --operator-only "Analysis agent" "Set analysis.agent back to claude-code in system-flow.yaml."
+flai thread new --on S-1056 --ask-waiver 2,3 "Waive criteria 2 and 3?" "No button can carry these two steps: ..."
 ```
 
 Flags:
 
 | Flag | Meaning |
 |------|---------|
+| `--ask-waiver` ints | the numbers of the acceptance criteria, of the story --on names, that the thread asks the operator to waive, such as 2,3; marks the thread for the operator alone (ADR-0408) |
 | `--by` string | author (default: FLAI\_AGENT, then config author) |
 | `--heading` string | heading in the document (must exist) |
 | `--on` string | repository path or item ID the thread is about |
@@ -6552,6 +6556,8 @@ flai thread resolve <id> | resolve --finished [flags]
 
 Closes a thread, with a dated entry "Resolved: &lt;reason&gt;", or "Resolved." without --reason.
 
+On a thread that asks the operator to waive acceptance criteria (flai thread new --ask-waiver, ADR-0408) the entry says first which of them are waived, by whom and when, and which are neither ticked nor waived. While one is neither, and nobody has answered since the thread's opener last wrote, the resolve needs --reason: without it nothing is written and it exits 4, with --json as {"refused": {"id", "reason", "actions"}}, whose action waives those criteria. Waive them with flai criteria waive first, or say with --reason what the agent is to do instead. A resolve never waives.
+
 --finished takes no thread ID: it resolves every thread open or answered on a finished item (ADR-0377), which nobody works, so nobody reads the thread. A thread's item is the one its anchor names, by its ID, its file's path, or a story's narrative, live or archived, else the story its story field names, as on a thread flai moved to system-flow.yaml. An epic or a story is finished when it is done, cancelled, or archived; a task when it is cancelled or archived, or when its story is finished. A task done while its story is still open is not: the story's acceptance resolves its threads then.
 
 Each thread is resolved with the words flai accept, a cancellation, and flai archive use: "Resolved: &lt;id&gt; was archived" when the item's file is in the archive, "&lt;id&gt; was accepted" when it is done, and "&lt;id&gt; was cancelled" when it is cancelled. On a task whose story finished, &lt;id&gt; is the story. The narratives of their stories are mirrored. flai check's threads.archived names the same threads. --dry-run names what it would resolve, each with its item and reason, and writes nothing. --json gives the threads in resolved\_threads, with each one's item, state, and reason under threads, and dry\_run.
@@ -6584,6 +6590,8 @@ flai thread show <id>
 Print a thread with its entries, each with its time, author, and text.
 
 An entry of flai's own can carry actions, the steps it offers the operator, which the dashboard draws as buttons (ADR-0402): each is printed after the entry's text as "action: &lt;label&gt; (&lt;method&gt;)". With --json, each entry carries its actions, each with its method, params, label, follow, and confirm, as flai wrote them.
+
+A thread that asks the operator to waive acceptance criteria (ADR-0408) has each of them printed above its entries with what became of it: ticked, waived by whom and why, reworded or removed since, or neither ticked nor waived. With --json, they are under waiver\_ask.
 
 ### flai touches
 
