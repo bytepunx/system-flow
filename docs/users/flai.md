@@ -4344,7 +4344,7 @@ eligible (1)
 not eligible (1)
   S-0002 Half done                                      in review since 2026-09-15T22:00:00Z
        verify_missing: S-0002 has no flai verify result: run flai verify S-0002 at the head of its branch
-       criteria_unticked: acceptance criteria 2, 3 are unticked on S-0002: tick each one verified with flai criteria tick S-0002 <n>
+       criteria_unticked: acceptance criteria 2, 3 are unticked on S-0002: tick each one verified with flai criteria tick S-0002 <n>, or, as the operator, waive it with flai criteria waive S-0002 <n> --reason <why>
 batch: none
 ```
 
