@@ -374,13 +374,14 @@ type Reader struct {
 
 // Summarize is th as r sees it (ADR-0181). It awaits r, "you", when r takes
 // part in it, among its participants, or it is on r's own story or one of its
-// tasks, and its last entry is someone else's; but not for the agent that
-// opened it while a recommendation on it awaits the operator's confirmation:
-// that is no answer to its question until the operator confirms it
-// (ADR-0090). Any other open thread awaits the operator, "operator", while a
-// recommendation on it is pending or its last entry is by none of the
-// operator's names (threads.OperatorName), and is "other" otherwise, as is a
-// thread with no entries.
+// tasks, or r owns it (Reader.owns, ADR-0407 § 1), and its last entry is
+// someone else's; but not, while a recommendation on it awaits the operator's
+// confirmation, for the agent that opened it, to whose question that is no
+// answer until the operator confirms it (ADR-0090), nor for the agent of the
+// story it is on, whoever opened it (ADR-0407 § 6). Any other open thread
+// awaits the operator, "operator", while a recommendation on it is pending or
+// its last entry is by none of the operator's names (threads.OperatorName),
+// and is "other" otherwise, as is a thread with no entries.
 func Summarize(repo *workitem.Repo, r Reader, th *threads.Thread) ThreadSummary {
 	if r.Agent == "" {
 		r.Agent = "agent"
@@ -394,8 +395,8 @@ func Summarize(repo *workitem.Repo, r Reader, th *threads.Thread) ThreadSummary 
 	out.LastBy, out.LastEntry = entries[n-1].Author, entries[n-1].Text
 	pending := out.PendingRecommendation != nil
 	ownStory := r.Own != "" && out.Story != "" && workitem.CanonicalID(out.Story) == workitem.CanonicalID(r.Own)
-	takesPart := ownStory || slices.Contains(th.Participants, r.Agent)
-	asked := pending && th.Opener() == r.Agent
+	takesPart := ownStory || slices.Contains(th.Participants, r.Agent) || r.owns(repo, th)
+	asked := pending && (ownStory || th.Opener() == r.Agent)
 	switch {
 	case takesPart && out.LastBy != r.Agent && !asked:
 		out.Awaiting = "you"

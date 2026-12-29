@@ -1,6 +1,8 @@
 package inbox
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -190,6 +192,111 @@ func TestAThreadEntryAheadOfTheReadersClockIsToldOnceItsTimeComes(t *testing.T) 
 	}
 	if again := f.threadChanges(t, claude, false); len(again) != 0 {
 		t.Errorf("and not again: %+v", again)
+	}
+}
+
+// recommendAt adds a recommendation by author to the thread id at at.
+func (f *fixture) recommendAt(t *testing.T, id, author string, at time.Time) {
+	t.Helper()
+	if _, err := threads.ReplyWith(f.repo, id, author, "B, because.", at, threads.Marks{Recommendation: true}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// awaitingYou are the thread changes among events that await the reader.
+func awaitingYou(events []Event) []Event {
+	var out []Event
+	for _, e := range events {
+		if e.To == "you" {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// ADR-0407 § 3, S-1063 criterion 2: a reply on a thread reaches its owner as
+// one thread change, for each kind of owner: the story's agent on a thread on
+// its story that its planner opened, the orchestrator, a planner on a story
+// not yet started, and a project role's run, each on a thread it opened. The
+// owner's own entry is no news to it, and a recommendation that awaits the
+// operator reaches no owner, read in the orchestrator's role or not.
+func TestAReplyReachesTheThreadsOwnerOfEachKind(t *testing.T) {
+	for _, owner := range []string{"story", "orchestrator", "planner", "role"} {
+		t.Run(owner, func(t *testing.T) {
+			f := setup(t)
+			f.repo.Manifest.Owner = "alex"
+			roles := filepath.Join(f.repo.Root, "design", "workflows", "roles")
+			if err := os.MkdirAll(roles, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(roles, "reviewer.md"), []byte("---\nname: reviewer\n---\n\n# Reviewer\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			planned := f.storyIn(t, "Planned", []string{"docs/planned"})
+			var r Reader
+			var on, opener string
+			operator := false
+			switch owner {
+			case "story":
+				r, on, opener = Reader{Agent: "agent-" + f.story.ID, Own: f.story.ID}, f.story.ID, "planner-"+f.story.ID
+			case "orchestrator":
+				r, on, opener, operator = Reader{Agent: "orchestrator"}, f.epic.ID, "orchestrator", true
+			case "planner":
+				r, on, opener = Reader{Agent: "planner-" + planned.ID}, planned.ID, "planner-"+planned.ID
+			case "role":
+				r, on, opener = Reader{Agent: "reviewer-" + f.epic.ID}, f.epic.ID, "reviewer-"+f.epic.ID
+			}
+			th := f.openAt(t, "Which way?", on, opener, t0.Add(5*time.Minute))
+			if r.Agent != opener {
+				f.replyAt(t, th.ID, r.Agent, t0.Add(6*time.Minute))
+			}
+			if o := threads.OwnerOf(f.repo, mustThread(t, f, th.ID)); !r.is(o) {
+				t.Fatalf("%s owns the thread: %+v", r.Agent, o)
+			}
+			f.clock = t0.Add(10 * time.Minute)
+			if got := awaitingYou(f.threadChanges(t, r, operator)); len(got) != 0 {
+				t.Fatalf("the owner's own entry is no news to it: %+v", got)
+			}
+
+			at := t0.Add(15 * time.Minute)
+			f.replyAt(t, th.ID, "alex", at)
+			f.clock = t0.Add(20 * time.Minute)
+			got := awaitingYou(f.threadChanges(t, r, operator))
+			if len(got) != 1 || got[0].ID != th.ID || got[0].By != "alex" || got[0].At != at.Format(workitem.TimeFormat) || got[0].Fields[FieldAwaits] != r.Agent || got[0].Fields[FieldOn] != on {
+				t.Fatalf("one thread change for the reply, awaiting the owner: %+v", got)
+			}
+
+			f.replyAt(t, th.ID, r.Agent, t0.Add(25*time.Minute))
+			f.recommendAt(t, th.ID, "codex", t0.Add(30*time.Minute))
+			f.clock = t0.Add(35 * time.Minute)
+			if got := awaitingYou(f.threadChanges(t, r, operator)); len(got) != 0 {
+				t.Errorf("a pending recommendation reaches no owner: %+v", got)
+			}
+			if got := Summarize(f.repo, r, mustThread(t, f, th.ID)).Awaiting; got != "operator" {
+				t.Errorf("the pending recommendation awaits the operator: %s", got)
+			}
+		})
+	}
+}
+
+// ADR-0407 § 1: the opener that owns a thread takes part in it even when its
+// participants do not name it, and an opener that owns none, flai, does not.
+func TestAnOpenerThatOwnsTheThreadTakesPartInIt(t *testing.T) {
+	f := setup(t)
+	f.repo.Manifest.Owner = "alex"
+	th := f.openAt(t, "Which way?", f.epic.ID, "orchestrator", t0)
+	f.replyAt(t, th.ID, "alex", t0.Add(time.Minute))
+	th = mustThread(t, f, th.ID)
+	th.Participants = []string{"alex"}
+	if got := Summarize(f.repo, Reader{Agent: "orchestrator"}, th).Awaiting; got != "you" {
+		t.Errorf("the orchestrator owns the thread it opened: %s", got)
+	}
+	notice := f.openAt(t, "Notice", f.epic.ID, "flai", t0)
+	f.replyAt(t, notice.ID, "alex", t0.Add(time.Minute))
+	notice = mustThread(t, f, notice.ID)
+	notice.Participants = []string{"alex"}
+	if got := Summarize(f.repo, Reader{Agent: "flai"}, notice).Awaiting; got == "you" {
+		t.Errorf("flai's own thread has no owner: %s", got)
 	}
 }
 

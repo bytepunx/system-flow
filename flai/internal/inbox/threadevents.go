@@ -1,6 +1,7 @@
 package inbox
 
 import (
+	"strings"
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/threads"
@@ -25,7 +26,12 @@ const (
 // threadEvents are the changes of kind thread that the open threads read as
 // now: one for each whose newest entry is someone else's than r's and makes it
 // await r, or, with operator, the operator, under Summarize's rule
-// (ADR-0181). Whether that entry is news is the caller's to judge by its time.
+// (ADR-0181). A reply on a thread r owns is one (ADR-0407 § 3): the story's
+// agent owns the threads on its story, as its own, and the orchestrator, a
+// planner, and a project role's run the threads they opened, as participants
+// and as owners (Reader.owns); none is told of its own entry, nor of a
+// recommendation that awaits the operator. Whether that entry is news is the
+// caller's to judge by its time.
 // An entry stamped after now, by a writer whose clock is ahead of the
 // reader's, waits until the reader's clock reaches it: a cursor set at now
 // would let it through on every look until then, where it is told once.
@@ -72,6 +78,31 @@ func threadEvents(repo *workitem.Repo, r Reader, operator bool, now time.Time) (
 		out = append(out, Event{Change: c, Summary: describeThread(c), Fields: map[string]string{FieldAwaits: awaits, FieldOn: on}})
 	}
 	return out, nil
+}
+
+// owns reports whether r owns th (ADR-0407 § 1). Only an opener owns a thread
+// by the name it writes as, the orchestrator, a planner, or a project role's
+// run (threads.OwnerOf), so threads.OwnerOf is asked only of a thread r
+// opened; the story's agent's own threads are those on r's own story, which
+// Summarize counts already.
+func (r Reader) owns(repo *workitem.Repo, th *threads.Thread) bool {
+	if r.Agent == "" || strings.TrimSpace(th.Opener()) != r.Agent {
+		return false
+	}
+	return r.is(threads.OwnerOf(repo, th))
+}
+
+// is reports whether r is the owner o: the story's agent is the reader whose
+// own story is o's, and the orchestrator, a planner, and a project role's run
+// are the reader that writes as o's name.
+func (r Reader) is(o threads.Owner) bool {
+	switch o.Kind {
+	case threads.OwnerStory:
+		return r.Own != "" && workitem.CanonicalID(r.Own) == workitem.CanonicalID(o.Story)
+	case threads.OwnerOrchestrator, threads.OwnerPlanner, threads.OwnerRole:
+		return r.Agent != "" && r.Agent == o.Name
+	}
+	return false
 }
 
 // describeThread says a change of kind thread: whom the thread awaits, who

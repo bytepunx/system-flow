@@ -287,6 +287,41 @@ func TestTheOperatorsThreadsDoNotAwaitAStorysAgent(t *testing.T) {
 	}
 }
 
+// ADR-0407 § 6, I-0515: a pending recommendation on a planner's thread on the
+// agent's story awaits the operator, not the story's agent, though the agent
+// took part in it; a participant that is not the story's agent is still
+// awaited, as ADR-0181 says; and once the recommendation is answered, the
+// thread awaits the story's agent again.
+func TestAPendingRecommendationOnAPlannersThreadOnTheStoryAwaitsTheOperator(t *testing.T) {
+	f := setup(t)
+	f.repo.Manifest.Owner = "alex"
+	agent := "agent-" + f.story.ID
+	th := f.newThread(t, "Split it?", f.story.ID, "planner-"+f.story.ID, "Split the story?")
+	f.reply(t, th.ID, agent, "Waiting on the operator.", false)
+	f.reply(t, th.ID, "codex", "I would split it.", false)
+	th = f.reply(t, th.ID, "orchestrator", "Split it, because.", true)
+	if th.PendingRecommendation() == nil {
+		t.Fatal("the recommendation is pending")
+	}
+
+	in := f.read(t, Options{Agent: agent, Own: f.story.ID})
+	if len(in.Threads) != 0 || in.AwaitingYou != 0 {
+		t.Errorf("the pending recommendation does not await the story's agent: %v, awaiting %d", threadIDs(in), in.AwaitingYou)
+	}
+	op := f.read(t, Options{Agent: agent, Own: f.story.ID, Operator: true})
+	if len(op.Threads) != 1 || op.Threads[0].Awaiting != "operator" {
+		t.Errorf("it awaits the operator: %+v", op.Threads)
+	}
+	if got := Summarize(f.repo, Reader{Agent: "codex"}, th).Awaiting; got != "you" {
+		t.Errorf("a participant that is not the story's agent is still awaited: %s", got)
+	}
+
+	th = f.reply(t, th.ID, "alex", "No, keep it whole.", false)
+	if got := Summarize(f.repo, Reader{Agent: agent, Own: f.story.ID}, th).Awaiting; got != "you" {
+		t.Errorf("the operator's answer awaits the story's agent: %s", got)
+	}
+}
+
 // Ready stories come in the board's pull order, a held one keeping its place
 // with why it is held.
 func TestReadyStoriesInPullOrderWithAHeldOne(t *testing.T) {
