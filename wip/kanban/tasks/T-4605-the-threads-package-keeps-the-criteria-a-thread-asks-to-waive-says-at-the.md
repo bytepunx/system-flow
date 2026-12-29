@@ -3,14 +3,17 @@ id: T-4605
 type: task
 nature: improvement
 title: The threads package keeps the criteria a thread asks to waive, says at the resolve what became of each, and refuses a silent one
-status: ready
+status: in-progress
 parent: S-1075
 owner: alex
 created: 2026-12-28T23:57:38Z
-updated: 2026-12-29T13:00:50Z
+updated: 2026-12-29T13:04:44Z
 transitions:
   - to: ready
     at: 2026-12-29T13:00:50Z
+    by: agent-S-1075
+  - to: in-progress
+    at: 2026-12-29T13:04:44Z
     by: agent-S-1075
 stream: S-1075
 tags: [cli]
