@@ -3,11 +3,11 @@ id: S-1057
 type: story
 nature: improvement
 title: flai serve puts a container story's worktree pointers right itself before its close-out starts, in place of telling the operator to run git worktree repair
-status: review
+status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:59:48Z
-updated: 2026-12-29T06:45:02Z
+updated: 2026-12-29T07:41:09Z
 transitions:
   - to: ready
     at: 2026-12-24T22:34:05Z
@@ -42,6 +42,9 @@ transitions:
   - to: review
     at: 2026-12-29T06:45:02Z
     by: agent-S-1057
+  - to: in-progress
+    at: 2026-12-29T07:41:09Z
+    by: flai
 tags: [cli]
 topics: [dashboard, container, security]
 touches: [flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, design/issues/I-0559-the-validating-lane-s-state-job-sends-a-story-back-when-main-moves-during-its.md, design/issues/summary.md, design/issues/I-0574-the-validating-lane-s-state-job-checks-a-story-with-flai-serve-s-own-flai-older.md]
@@ -227,3 +230,4 @@ Figures:
 - 2026-12-28T23:35:02Z: moved to in-progress: The incorrect criteria must be corrected
 - 2026-12-29T06:20:10Z: moved to validate: approved by orchestrator at 2026-12-29T02:35:23Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
 - 2026-12-29T06:20:21Z: moved to in-progress: state job S-1057-20261229T062011Z on entering validate: suite integration failed: flai verify S-1057 --all --suite integration exited 1: verify: S-1057 stopped at check (failed); its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1057.state.log
+- 2026-12-29T07:41:09Z: moved to in-progress: the operator alex replied on TH-1698: "Confirmed the recommendation of 2026-12-29T06:25:33Z orchestrator."
