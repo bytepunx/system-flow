@@ -2,7 +2,7 @@
 id: D-0738
 title: A test main itself fails that would stop a story's close-out, and that takes minutes to fix, is fixed in a task on that story's branch with its issue recorded, not in a story of its own
 kind: decision
-sources: [S-0902, T-3937, I-0464, S-0936, S-1065, TH-1719, I-0577]
+sources: [S-0902, T-3937, I-0464, S-0936, S-1065, TH-1719, I-0577, S-1079, I-0578]
 topics: [planning, testing, code]
 paths: [flai/internal/agentimage/layer_test.go, flai/internal/serve/agents_restart_test.go]
 date: 2026-12-10
@@ -30,4 +30,6 @@ S-1065 met the larger kind, in a test that passes some runs and fails others. Tw
 
 So for such a test the agent bumps the issue, closes out once more, and moves the story to review only when every tier passed at its head, with nothing committed after it. Had the run stopped on either test again, the agent was to make the story from I-0577 and stay in progress until the fix was on main. The run passed, and S-1065 was accepted with I-0577 open.
 
-Sources: S-0902 (T-3937), I-0464, S-0936 (`wip/archive/agents/S-0936.md`, Decisions), S-1065 (`wip/archive/agents/S-1065.md`, Decisions), TH-1719, I-0577.
+S-1079 met the same test while I-0577 was open. It failed on every `go test` run by hand on `flai/internal/serve`, with main's sources too, and passed in `flai test` and in both close-outs. The agent recorded I-0578, then closed it as a duplicate and bumped I-0577, since the close-outs' failures show that the shell of a story's agent is not the cause.
+
+Sources: S-1079 (`wip/archive/agents/S-1079.md`, Decisions), I-0578, S-0902 (T-3937), I-0464, S-0936 (`wip/archive/agents/S-0936.md`, Decisions), S-1065 (`wip/archive/agents/S-1065.md`, Decisions), TH-1719, I-0577.

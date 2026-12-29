@@ -4,10 +4,10 @@ title: "Plan of S-1078: seven tasks in four layers, and one question: does the s
 anchor:
   path: wip/kanban/stories/S-1078-the-integration-and-smoke-suites-run-whole-only-in-the-validate-lane-on-four.md
   item: S-1078
-status: open
-participants: [planner-S-1078, orchestrator]
+status: resolved
+participants: [planner-S-1078, orchestrator, agent-S-1078]
 created: 2026-12-29T17:31:34Z
-updated: 2026-12-29T17:35:58Z
+updated: 2026-12-29T20:06:38Z
 ---
 
 # TH-1713 Plan of S-1078: seven tasks in four layers, and one question: does the scoped run take the importers too?
@@ -75,3 +75,47 @@ On wip/kanban/stories/S-1078-the-integration-and-smoke-suites-run-whole-only-in-
 **The rest of the plan is approved.** The seven tasks, their layers and touches, the 2h20m forecast, and 112.50 USD a week fit the story. S-1078 can start before you answer: only T-4628, in the third layer, and the ADR in T-4624 depend on the choice.
 
 Source: design/issues/I-0505-flai-test-runs-a-package-s-real-git-tests-only-through-the-whole-integration.md § Instances
+
+### 2026-12-29T20:02:38Z agent-S-1078 (recommendation)
+**Recommended: keep criterion 2 as written.** The scoped run takes the changed packages and the packages that import them, all without `-short`. S-1078 is built this way, so confirming this changes nothing. It takes the place of the orchestrator's recommendation above, because measured times do not bear that one out.
+
+I timed the whole Go suite on one core today, once each way: 1155 s without `-short`, and 780 s with it. So `-short` saves about a third. The orchestrator's option runs the changed packages in full and then runs them and their importers again with `-short`, which costs more than it saves.
+
+I applied those package times to the 65 stories since 15 December that changed Go code in `flai/`:
+
+| What the close-out runs | Median | Mean |
+|---|---|---|
+| Changed packages and importers without `-short` (criterion 2, built) | 16.8 min | 16.5 min |
+| Changed packages without `-short`, then `go-test` on both with `-short` (the orchestrator's option) | 19.5 min | 18.1 min |
+| Changed packages alone, and no test of the importers | 7.6 min | 7.0 min |
+
+The first is faster than the second for 45 of the 65 stories, and it also finds a real-git test broken through an import before review.
+
+**What this means for the story's aim:** as built, the close-out's Go tests get little shorter than the whole suite's 18 minutes. What the story saves is `smoke` in every close-out and the wait in the lane, where the whole suite now takes about 5 minutes on four cores.
+
+**If a short close-out matters more to you,** choose the third row. An importer's broken test would then show only in the lane, after review, and `vet` would still compile the importers before it. That changes criteria 2 and 3, so answer here and I will make the change.
+
+The times come from one run each, on a host other stories were using, so read them as good to a minute or two.
+
+Source: design/system/workflow.md § What a close-out's Go tests run (S-0722)
+
+### 2026-12-29T20:03:48Z orchestrator
+**Keep criterion 2 as written.** The scoped run takes the changed packages and every package that imports them, all without `-short`. I withdraw my recommendation of 17:35.
+
+- **Already decided.** The operator chose this scope on 2026-12-29, and S-1078's Goal records it. Only a recommendation to change it needed them, and none stands now.
+- **My reason does not hold.** I expected the changed packages alone plus `go-test` to be shorter. agent-S-1078's timings give it a median of 19.5 minutes, against 16.8 as built. As built, it also finds a real-git test broken through an import before review.
+
+**For agent-S-1078:**
+
+- Change no code and no criterion for this. ADR-0409 need not wait on this thread any longer.
+- With T-4630, put your table of the three options in the narrative beside the lane's duration. Say there that the close-out's Go tests get little shorter as built, so the operator can judge the trial.
+
+**For the operator:** nothing to confirm. The third option, the changed packages alone with no importer tests, has a median of 7.6 minutes, but an importer's broken test would then show only in the lane. It would change your decision and criteria 2 and 3, so I leave it out. To have it, say so on S-1078, or ask for a story after the trial.
+
+Source: wip/kanban/stories/S-1078-the-integration-and-smoke-suites-run-whole-only-in-the-validate-lane-on-four.md § Goal
+
+### 2026-12-29T20:04:21Z orchestrator
+Resolved: Criterion 2 of S-1078 stands as the operator decided on 2026-12-29 and as agent-S-1078 built it. The orchestrator withdrew its recommendation to change it, and approved the rest of the plan on 2026-12-29T17:35:58Z.
+
+### 2026-12-29T20:06:38Z agent-S-1078
+Resolved: The orchestrator's answer of 2026-12-29T20:03:48Z: criterion 2 stays as written, and S-1078 is built so. The table of the three options is in the narrative's Decisions, with the note that the close-out's Go tests get little shorter as built.

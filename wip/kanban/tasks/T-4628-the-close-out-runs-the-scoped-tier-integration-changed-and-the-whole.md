@@ -3,11 +3,11 @@ id: T-4628
 type: task
 nature: improvement
 title: The close-out runs the scoped tier integration-changed, and the whole integration and smoke suites leave every move before the lane
-status: in-progress
+status: done
 parent: S-1078
 owner: alex
 created: 2026-12-29T17:30:13Z
-updated: 2026-12-29T19:42:30Z
+updated: 2026-12-29T20:01:57Z
 transitions:
   - to: ready
     at: 2026-12-29T19:42:30Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-29T19:42:30Z
     by: agent-S-1078
+  - to: done
+    at: 2026-12-29T20:01:07Z
+    by: agent-S-1078
 stream: S-1078
 tags: [cli]
-touches: [system-flow.yaml, design/workflows/board.md, flai/internal/verify/select_test.go, flai/cmd/suites_e2e_test.go]
+touches: [system-flow.yaml, design/workflows/board.md, flai/internal/verify/select_test.go, flai/cmd/suites_e2e_test.go, design/adrs/0409-this-repository-runs-its-whole-integration-and-smoke-suites-in-the-validating.md]
 after: [T-4622, T-4623, T-4627]
+usage:
+  source: log
+  seconds: 1117
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 32
+      output: 73
+      cache_read: 2304219
+      cache_write: 82954
+      cost: 1.9834
 ---
 # T-4628 The close-out runs the scoped tier integration-changed, and the whole integration and smoke suites leave every move before the lane
 

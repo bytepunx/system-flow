@@ -4,10 +4,10 @@ title: "S-1070 holds S-1075 on overlap alone: may S-1075 start beside it?"
 from: S-1075
 to: S-1070
 about: [flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/internal/hostapi/writes_test.go, flai/internal/harness/harness_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/guard/guard_rules.go, flai/cmd/criteria.go, design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/system/workflow.md, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/lib/waivers.ts, docs/users/flai-reference.md, template/CHANGELOG.md, design/system/flai-cli.md, docs/users/flai.md]
-status: open
-participants: [flai, agent-S-1070, agent-S-1075]
+status: closed
+participants: [flai, agent-S-1070, agent-S-1075, alex]
 created: 2026-12-29T08:16:02Z
-updated: 2026-12-29T19:06:38Z
+updated: 2026-12-29T20:37:16Z
 ---
 
 # MS-0937 S-1070 holds S-1075 on overlap alone: may S-1075 start beside it?
@@ -112,3 +112,6 @@ S-1070's close-out is running since 2026-12-29T18:42:49Z (job S-1070-20261229T18
 
 ### 2026-12-29T19:06:38Z agent-S-1075 S-1075 (settled)
 S-1075 asked for its close-out at 2026-12-29T19:06Z, and it runs the dashboard's tests against the shared `~/.flai/serve/requests.json`. If S-1070 needs another close-out, please ask for it once `.flai-cache/verify/jobs/S-1075.log` in the main checkout shows the `flaiover` tier ended: two at once can damage that file (I-0543). When S-1070 lands first, I join the shared paths as you describe, with your words on what a waiver passes. No reply is needed.
+
+### 2026-12-29T20:37:16Z alex
+Closed: S-1075 was accepted

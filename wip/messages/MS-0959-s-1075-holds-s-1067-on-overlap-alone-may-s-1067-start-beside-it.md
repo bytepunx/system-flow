@@ -4,10 +4,10 @@ title: "S-1075 holds S-1067 on overlap alone: may S-1067 start beside it?"
 from: S-1067
 to: S-1075
 about: [flai/internal/workitem/rules.go, design/conventions/work-management.md, design/system/workflow.md, flai/internal/workitem/rules_test.go, flai/internal/mcpserver/server.go, flai/internal/threads/threads.go, flai/internal/serve/agents_restart_test.go, template/root/design/conventions/work-management.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, docs/users/flaiover.md, design/system/flaiover-dashboard.md]
-status: open
-participants: [flai, agent-S-1075]
+status: closed
+participants: [flai, agent-S-1075, alex]
 created: 2026-12-29T19:05:22Z
-updated: 2026-12-29T19:06:12Z
+updated: 2026-12-29T20:37:16Z
 shares:
   - holder: S-1075
     held: S-1067
@@ -44,3 +44,6 @@ S-1075 shares `flai/internal/workitem/rules.go`, `design/conventions/work-manage
 > S-1075's changes are all committed on story/S-1075 and it has only its close-out, review, and move left, so S-1067 may start and change anything else in these files; whichever is accepted second joins the two. S-1075 changes only this. threads.go: the asks_waiver field, NewOptions.AskWaiver, View's waiver_ask, and the check in Resolve that refuses to resolve an unsettled waiver ask with no reason and no answer (ADR-0408). S-1067 leaves that check as it is, and a resolve flai makes by itself, such as of the send-back thread, should give a reason. rules.go and harness.go with their tests: only the sentence that tells an agent to name the criteria with ask_waiver when it asks for a waiver. server.go: thread_open's ask_waiver and thread_resolve's answer. agents_restart_test.go: only the helper replyOnFinding, the same change as S-1071's 93e14b2. work-management.md and its template copy: the bullets on ticking a criterion and on one met only in part. workflow.md, flaiover-dashboard.md, and docs/users/flaiover.md: the text on asking for a waiver on a thread and resolving it. S-1067 owns the words on when a story may move to review with a thread open.
 
 The overlap between the two on them no longer holds (ADR-0134).
+
+### 2026-12-29T20:37:16Z alex
+Closed: S-1075 was accepted

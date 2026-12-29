@@ -3,16 +3,37 @@ id: T-4630
 type: task
 nature: improvement
 title: Time the lane's integration command at four cores on the story's branch, record it beside the one-core median, and close I-0505 and I-0560
-status: backlog
+status: done
 parent: S-1078
 owner: alex
 created: 2026-12-29T17:30:31Z
-updated: 2026-12-29T17:30:31Z
-transitions: []
+updated: 2026-12-29T20:10:23Z
+transitions:
+  - to: ready
+    at: 2026-12-29T20:04:22Z
+    by: agent-S-1078
+  - to: in-progress
+    at: 2026-12-29T20:04:22Z
+    by: agent-S-1078
+  - to: done
+    at: 2026-12-29T20:10:23Z
+    by: agent-S-1078
 stream: S-1078
 tags: [cli]
 touches: [design/issues/I-0505-flai-test-runs-a-package-s-real-git-tests-only-through-the-whole-integration.md, design/issues/I-0560-flai-test-on-a-story-s-paths-passes-a-git-backed-test-that-only-the-close-out-s.md, design/issues/summary.md]
 after: [T-4628]
+usage:
+  source: log
+  seconds: 352
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 14
+      output: 125
+      cache_read: 1208990
+      cache_write: 15731
+      cost: 1.0176
 ---
 # T-4630 Time the lane's integration command at four cores on the story's branch, record it beside the one-core median, and close I-0505 and I-0560
 

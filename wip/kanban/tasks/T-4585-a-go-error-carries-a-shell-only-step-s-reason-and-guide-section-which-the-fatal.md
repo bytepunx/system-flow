@@ -34,11 +34,11 @@ usage:
       cache_write: 51970
       cost: 0.6602
     - model: claude-sonnet-5-6
-      input: 30
-      output: 172
-      cache_read: 1341662
-      cache_write: 135243
-      cost: 0.7731
+      input: 66
+      output: 368
+      cache_read: 3518259
+      cache_write: 326970
+      cost: 2.0317
 ---
 # T-4585 A Go error carries a shell-only step's reason and guide section, which the fatal event names and the host API's refusal returns
 

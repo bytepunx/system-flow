@@ -23,16 +23,16 @@ tags: [cli]
 touches: [scripts/integration.sh, scripts/README.md, Makefile, design/adrs/0409-this-repository-runs-its-whole-integration-and-smoke-suites-in-the-validating.md, design/system/server-performance.md, design/system/workflow-agents.md]
 usage:
   source: log
-  seconds: 2541
+  seconds: 2987
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-6
-      input: 18
-      output: 46
-      cache_read: 1088844
-      cache_write: 92660
-      cost: 1.0086
+      input: 40
+      output: 97
+      cache_read: 3258125
+      cache_write: 149680
+      cost: 2.8313
 ---
 # T-4622 Run scripts/integration.sh whole on four cores, and add a scoped run of named packages on one core, with timeouts from measured runs
 

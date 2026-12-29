@@ -4,10 +4,10 @@ title: "S-1075 holds S-1073 on overlap alone: may S-1073 start beside it?"
 from: S-1073
 to: S-1075
 about: [flai/internal/serve/agents_restart_test.go, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
-status: open
-participants: [flai, agent-S-1075]
+status: closed
+participants: [flai, agent-S-1075, alex]
 created: 2026-12-29T19:05:22Z
-updated: 2026-12-29T19:06:35Z
+updated: 2026-12-29T20:37:16Z
 shares:
   - holder: S-1075
     held: S-1073
@@ -46,3 +46,6 @@ S-1075 shares `flai/internal/serve/agents_restart_test.go`, `design/system/flaio
 > S-1075's changes are all committed on story/S-1075 and it has only its close-out, review, and move left, so S-1073 may start and change anything else in these files; whichever is accepted second joins the two. agents_restart_test.go: S-1075 changes only the helper replyOnFinding, the same change as S-1071's 93e14b2; S-1073 leaves that helper as it is. flaiover-dashboard.md: S-1075 changes only the text on a thread that asks for a waiver and resolving it; S-1073 changes the rows of StoryAgentCanRun's reasons and its own paragraphs. docs/users/flaiover.md: S-1075 changes only the threads and waiver text; S-1073 changes the Rebase and resolve text.
 
 The overlap between the two on them no longer holds (ADR-0134).
+
+### 2026-12-29T20:37:16Z alex
+Closed: S-1075 was accepted

@@ -32,7 +32,7 @@ usage:
       output: 35
       cache_read: 760932
       cache_write: 70291
-      cost: 0.7096
+      cost: 0.6906
 ---
 # T-4623 An all_only tier whose command holds a placeholder runs for the changed paths in a close-out, and in flai test when its suite is named
 

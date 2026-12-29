@@ -3,10 +3,10 @@ id: S-1075
 type: story
 nature: improvement
 title: A thread asking the operator to waive a criterion can be resolved with no waiver recorded, and the story stays held
-status: review
+status: done
 owner: alex
 created: 2026-12-28T23:35:30Z
-updated: 2026-12-29T19:54:26Z
+updated: 2026-12-29T20:37:16Z
 transitions:
   - to: ready
     at: 2026-12-29T08:09:11Z
@@ -17,6 +17,12 @@ transitions:
   - to: review
     at: 2026-12-29T19:54:26Z
     by: agent-S-1075
+  - to: validate
+    at: 2026-12-29T20:19:32Z
+    by: flai
+  - to: done
+    at: 2026-12-29T20:37:16Z
+    by: alex
 blocked:
   - from: 2026-12-29T13:38:23Z
     until: 2026-12-29T17:25:30Z
@@ -76,21 +82,21 @@ usage:
           cache_write: 371801
           cost: 4.8485
     - kind: orchestrator
-      seconds: 330
+      seconds: 429
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 65
-          output: 458
-          cache_read: 2354448
-          cache_write: 472741
-          cost: 3.395
+          input: 77
+          output: 521
+          cache_read: 2803772
+          cache_write: 562721
+          cost: 4.0563
         - model: claude-sonnet-5-6
-          input: 20
-          output: 116
-          cache_read: 746687
-          cache_write: 141556
-          cost: 0.475
+          input: 40
+          output: 211
+          cache_read: 1493495
+          cache_write: 269346
+          cost: 0.9431
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 20m
@@ -196,3 +202,4 @@ Figures:
 
 - Forecast 1h38m, `flai forecast`'s own figure once the touches were written: size 48 (2 criteria, 46 touches). It stands unadjusted. S-0969, which built the waiver across the same layers, took 1h32m of agent work, and S-1062, on the resolve of threads, took 2h30m. Delivery is flai's.
 - Cost of delay 50 USD a week, as `flai cod` works it out from 20m of time lost per cycle at `planning.hour_rate` 150. It stands unadjusted.
+- 2026-12-29T20:19:32Z: moved to validate: approved by alex at 2026-12-29T19:56:21Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

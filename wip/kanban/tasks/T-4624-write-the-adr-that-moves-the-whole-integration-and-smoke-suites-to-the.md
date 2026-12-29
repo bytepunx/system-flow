@@ -3,11 +3,11 @@ id: T-4624
 type: task
 nature: improvement
 title: Write the ADR that moves the whole integration and smoke suites to the validating lane and scopes the close-out's integration run
-status: in-progress
+status: done
 parent: S-1078
 owner: alex
 created: 2026-12-29T17:29:51Z
-updated: 2026-12-29T18:59:06Z
+updated: 2026-12-29T20:02:48Z
 transitions:
   - to: ready
     at: 2026-12-29T18:59:05Z
@@ -15,21 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-29T18:59:06Z
     by: agent-S-1078
+  - to: done
+    at: 2026-12-29T20:02:48Z
+    by: agent-S-1078
 stream: S-1078
 tags: [cli]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0409-this-repository-runs-its-whole-integration-and-smoke-suites-in-the-validating.md]
 usage:
   source: log
-  seconds: 2539
+  seconds: 3822
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-6
-      input: 18
-      output: 46
-      cache_read: 1088844
-      cache_write: 92660
-      cost: 1.0086
+      input: 61
+      output: 187
+      cache_read: 4056535
+      cache_write: 210330
+      cost: 3.5451
 ---
 # T-4624 Write the ADR that moves the whole integration and smoke suites to the validating lane and scopes the close-out's integration run
 

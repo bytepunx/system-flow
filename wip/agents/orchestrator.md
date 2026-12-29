@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2699.2674
-accrued_seconds: 1655057
-tasks_completed: 6516
-last_run: 2026-12-29T19:57:45Z
+accrued_cost: 2701.7814
+accrued_seconds: 1655365
+tasks_completed: 6523
+last_run: 2026-12-29T20:21:25Z
 ---
 
 # Orchestrator activity
@@ -45660,6 +45660,55 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 31
 - Cost: 0.2069 USD, estimated
 
+### 2026-12-29T19:58:55Z
+
+- Summary: Published flai 1.136.16 (flai/v1.136.16) and flaiover 0.78.8 (flaiover/v0.78.8), pushed, bundling S-1079: threshold policy met, count 1 at or over the threshold of 1, value 175 USD/week against a value threshold of 1000.
+- Items: S-1079
+- Seconds: 20
+- Cost: 0.2825 USD, estimated
+
+### 2026-12-29T19:59:43Z
+
+- Summary: S-1079 is released: flai 1.136.16 and flaiover 0.78.8 are tagged (`flai/v1.136.16`, `flaiover/v0.78.8`) and pushed.
+- Items: none
+- Seconds: 48
+- Cost: 0.0971 USD, estimated
+
+### 2026-12-29T20:03:48Z
+
+- Summary: Answered TH-1713, citing wip/kanban/stories/S-1078-the-integration-and-smoke-suites-run-whole-only-in-the-validate-lane-on-four.md § Goal
+- Items: S-1078
+- Seconds: 31
+- Cost: 0.4439 USD, estimated
+
+### 2026-12-29T20:04:22Z
+
+- Summary: Answered and resolved TH-1713, the plan thread of S-1078 (cost of delay 112.50 USD a week, forecast 2h20m): criterion 2 stays as the operator decided, the scoped close-out run takes the changed packages and their importers without -short. Withdrew my earlier recommendation, since agent-S-1078's timings give it a median of 19.5 minutes against 16.8 as built.
+- Items: S-1078, TH-1713
+- Seconds: 34
+- Cost: 0.1226 USD, estimated
+
+### 2026-12-29T20:05:08Z
+
+- Summary: TH-1713 is answered and resolved: S-1078 keeps acceptance criterion 2 as you decided it on 2026-12-29. A close-out runs the Go tests without `-short` for the changed packages and every package that imports them.
+- Items: none
+- Seconds: 46
+- Cost: 0.1482 USD, estimated
+
+### 2026-12-29T20:20:55Z
+
+- Summary: Took no acceptance action on S-1075: the operator (alex) approved it at 19:56:21Z, and flai moved it from review to validate at 20:19:32Z. Its close-out passed at aed7e2e50, and the verifier read the diff at that commit and found both criteria met. The lane then rebased the branch to d186ada4d, where the verifier found the story's 48 files identical. flai refused my verify call because the lane's job S-1075-20261229T201933Z was running. That job is now running the integration suite at the new head, and flai serve lands the story if it passes. Enqueued nothing and opened no thread. Policy wsjf: value 50 USD a week, forecast 1h38m.
+- Items: S-1075
+- Seconds: 99
+- Cost: 1.1294 USD, estimated
+
+### 2026-12-29T20:21:25Z
+
+- Summary: S-1075 needed no acceptance from me. You approved it at 19:56:21Z, and flai moved it from `review` to the `validate` lane at 20:19:32Z. It has not landed yet.
+- Items: none
+- Seconds: 30
+- Cost: 0.2903 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -46680,4 +46729,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-29T17:31:04Z
 
 - Call: `flai serve agents`
+- Needs: none
+
+### 2026-12-29T20:20:37Z
+
+- Call: `git patch-id --stable`
 - Needs: none

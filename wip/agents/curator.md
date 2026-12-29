@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 625.9029
-accrued_seconds: 105121
-tasks_completed: 461
-last_run: 2026-12-29T19:13:19Z
+accrued_cost: 627.5505
+accrued_seconds: 105274
+tasks_completed: 462
+last_run: 2026-12-29T20:00:39Z
 ---
 
 # Curator activity
@@ -3698,3 +3698,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0462, D-0515, D-0554, D-0583, D-0682, D-0738, D-0801, D-0806, D-0813
 - Seconds: 467
 - Cost: 2.2438 USD, estimated
+
+### 2026-12-29T20:00:39Z
+
+- Summary: I wrote D-0814 from S-1079 (a record whose loss could repeat a write takes its turn with `filelock.Lock` alone and refuses when no turn comes); merged S-1079 into D-0554, D-0738 (with I-0578), and D-0801 (which now says I-0539 is fixed and lists TH-1716, TH-1717, and TH-1718 as asked again); absorbed nothing, as none of the design sections I read among the search hits states an active entry's fact in full; and `flai digest compact` compacted nothing; S-1079's other decisions were left out, as `design/system/flai-cli.md` already states its atomic writes and the rest was task planning or one-off choices.
+- Trigger: accepted S-1079
+- Items: D-0554, D-0738, D-0801, D-0814
+- Seconds: 153
+- Cost: 1.6476 USD, estimated

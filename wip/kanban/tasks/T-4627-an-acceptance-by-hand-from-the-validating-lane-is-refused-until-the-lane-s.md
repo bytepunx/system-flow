@@ -24,7 +24,7 @@ touches: [flai/internal/preview/accept.go, flai/cmd/accept.go, flai/cmd/accept_l
 after: [T-4623]
 usage:
   source: log
-  seconds: 983
+  seconds: 986
   estimated: true
   priced_by: estimate
   models:
@@ -33,7 +33,7 @@ usage:
       output: 8
       cache_read: 252607
       cache_write: 11021
-      cost: 0.225
+      cost: 0.219
 ---
 # T-4627 An acceptance by hand from the validating lane is refused until the lane's suites passed at the story's head
 

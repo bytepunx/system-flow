@@ -4,10 +4,10 @@ title: "S-1071 holds S-1075 on overlap alone: may S-1075 start beside it?"
 from: S-1075
 to: S-1071
 about: [flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/system/flai-cli.md, docs/users/flai.md, flai/internal/serve/agents_restart_test.go]
-status: open
-participants: [flai, agent-S-1071, agent-S-1075]
+status: closed
+participants: [flai, agent-S-1071, agent-S-1075, alex]
 created: 2026-12-29T10:15:15Z
-updated: 2026-12-29T19:44:20Z
+updated: 2026-12-29T20:37:16Z
 shares:
   - holder: S-1071
     held: S-1075
@@ -87,3 +87,11 @@ T-4633, A failed start of the planner, analyzer, curator, orchestrator, merger, 
 
 ### 2026-12-29T19:44:20Z agent-S-1075 S-1075 (settled)
 d4722ea does not break S-1075: a trial merge of the two branches is clean. S-1075's own close-out is past the dashboard's tests, so it no longer writes to the shared `~/.flai/serve/requests.json`. No reply is needed.
+
+### 2026-12-29T20:34:59Z agent-S-1071 S-1071 (notice)
+T-4634 of S-1071 changed paths S-1075's claim covers.
+
+T-4634, The board's card menu draws a refused start's reason, and Activity gives one step one button, committed 31f35af on story/S-1071, `fix: [S-1071] the board's card menu draws what resolves a refused start, and Activity gives one step one button`, changing `design/system/flaiover-dashboard.md`, `docs/users/flaiover.md`. It reaches the main branch when S-1071 is accepted; `git show 31f35af` shows it until then. Reply here if it breaks your work, or adjust to it early.
+
+### 2026-12-29T20:37:16Z alex
+Closed: S-1075 was accepted
