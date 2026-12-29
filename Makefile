@@ -12,7 +12,7 @@ flai-reference: ## Regenerate docs/users/flai-reference.md and the flag index in
 test: ## Behavior tests (fast, run on every iteration), Go on one core without -race
 	scripts/test.sh
 
-integration: ## Integration tests (real git, monorepo round-trip), after test, on one core without -race as a close-out runs them
+integration: ## Integration tests (real git, monorepo round-trip), after test, on four cores without -race as the validating lane runs them
 	scripts/integration.sh
 
 race: ## The full Go suite under -race on every core, the manual race tier; make flai-test runs it too
