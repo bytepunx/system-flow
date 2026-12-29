@@ -3,11 +3,11 @@ id: I-0543
 title: "flaiover's writes test of the built flai fails at random with \"the run could not be recorded before acting\""
 class: defect
 status: open
-count: 3
-cost: 20m
+count: 4
+cost: 18m
 first_reported: 2026-12-25T01:53:52Z
-last_reported: 2026-12-29T13:38:06Z
-updated: 2026-12-29T17:26:44Z
+last_reported: 2026-12-29T17:53:31Z
+updated: 2026-12-29T17:53:31Z
 ---
 
 # I-0543 flaiover's writes test of the built flai fails at random with "the run could not be recorded before acting"
@@ -28,6 +28,10 @@ Root cause found by S-1045, which also covers I-0544. flaiover's tests run `bin/
 ### 2026-12-29T13:38:06Z
 Story: S-1075.
 S-1075's close-out (job S-1075-20261229T133115Z, commit 76fb1d2) stopped at the flaiover tier with 25 failures in 3 files, 500 in place of 200 in items/[id]/move/designer.test.ts:50. The operator's ~/.flai/serve/requests.json was torn again: valid JSON to character 11603, then 7 stray bytes, last written 2026-12-29T10:54Z. The same test passed through flai test in the story's worktree minutes later, which does not journal into that file. S-1071 is held by the same file (TH-1708). Every close-out flai serve runs stops here until the operator repairs it.
+
+### 2026-12-29T17:53:31Z
+Story: S-1075.
+S-1075's close-out (job S-1075-20261229T172632Z) passed every tier in its first round, at 28a31a77b. Main had moved in issue and work-item text, so it ran a second round, at b5d5b68, which stopped at the flaiover tier with 25 failures in 3 files. ~/.flai/serve/requests.json had been torn again at 17:34:43Z, while the close-outs of S-1075 and S-1071 both ran the dashboard's tests: valid JSON to character 25168, then 81 stray characters. S-1070, S-1071, and S-1075 all wait for the operator to remove the file.
 
 ## Remediation
 
