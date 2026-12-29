@@ -4422,6 +4422,24 @@ describe('Review', () => {
 			expect(accept().disabled).toBe(false);
 		});
 
+		it('turns Accept off while the preview it keeps could not be read again', async () => {
+			const now: Now = {
+				item: STORY,
+				children: [],
+				preview: { branch: 'story/S-0041', blockers: [], plan: null },
+				threads: {}
+			};
+			following(now);
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(accept().disabled).toBe(false);
+			now.previewFails = true;
+			change(STORY.path, 'item');
+			await gathered();
+			expect(document.querySelector('[data-testid="preview-error"]')).not.toBeNull();
+			expect(accept().disabled).toBe(true);
+		});
+
 		it('keeps the newer preview when an older read answers after it', async () => {
 			const now: Now = {
 				item: STORY,

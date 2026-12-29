@@ -418,7 +418,8 @@
 			approving,
 			jobRunning: resolveRunning,
 			accepted: !!result,
-			previewed: !!preview,
+			// a preview kept beside a read that failed shows, but accepts nothing on what may no longer hold
+			previewed: !!preview && !previewError,
 			blockers,
 			forge: forgeBlockers.map((b) => b.message),
 			worktreeUncommitted: preview?.worktree_uncommitted ?? [],
