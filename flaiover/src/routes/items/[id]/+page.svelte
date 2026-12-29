@@ -121,8 +121,8 @@
 	// back, then cancel.
 	const moves = $derived(item ? itemMoves(flow, item.status, item.type) : []);
 	const blocked = $derived((item?.blocked ?? []).some((b) => !b.until));
-	// What stands between the story and review, or was waived to let it there (S-0969): its unticked
-	// criteria once it is worked, and any waived before that.
+	// What stands between the story and review or its acceptance, or was waived so as not to (S-0969,
+	// ADR-0406): its unticked criteria once it is worked, and any waived before that.
 	const unticked = $derived.by(() => {
 		if (item?.type !== 'story' || item.archived) return [];
 		const worked = isUnderway(flow, item.status);
@@ -746,7 +746,8 @@
 								>
 									<h2 class="font-medium">Unticked criteria</h2>
 									<p class="mb-2 text-xs text-muted">
-										The story goes to review only once each is ticked below, or waived by you.
+										The story goes to review, and is accepted, only once each is ticked below or
+										waived by you.
 									</p>
 									<ol class="space-y-2">
 										{#each unticked as c (c.n)}

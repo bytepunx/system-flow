@@ -74,6 +74,10 @@ function backend(over: {
 	flow?: Flow;
 	/** The acceptance preview, or a function giving it afresh on each read. */
 	preview?: unknown;
+	/** The whole answer to a read of the preview, in place of preview, such as a refusal. */
+	acceptance?: () => unknown;
+	/** A tick or a waiver, POST /api/items/[id]/criteria, given its body. */
+	criteria?: (body: Record<string, unknown>) => unknown;
 	accept?: () => unknown;
 	/** Rebase and resolve, POST /api/items/[id]/resolve (ADR-0302). */
 	resolve?: () => unknown;
@@ -167,6 +171,11 @@ function backend(over: {
 		if (url.endsWith('/diff')) return over.diff ? over.diff() : json(DIFF);
 		if (url.endsWith('/agent') && init?.method === 'POST')
 			return over.agent ? over.agent() : json({ error: 'no agent' }, 400);
+		if (url.endsWith('/edit'))
+			return json({ hash: 'h1', body: (over.item ?? STORY).body as string });
+		if (url.endsWith('/criteria') && init?.method === 'POST')
+			return over.criteria ? over.criteria(JSON.parse(init.body ?? '{}')) : json({});
+		if (url.endsWith('/acceptance') && over.acceptance) return over.acceptance();
 		if (url.endsWith('/acceptance'))
 			return json(
 				(typeof over.preview === 'function' ? over.preview() : over.preview) ?? {
@@ -281,6 +290,178 @@ describe('Review', () => {
 		expect(shown[0].querySelector('[data-testid="criterion-waiver"]')).toBeNull();
 		expect(shown[1].textContent).toContain('Waived by alex on');
 		expect(shown[1].textContent).toContain('needs the host');
+		// apart from one neither ticked nor waived, by its mark, its words, and the count (ADR-0406)
+		expect(shown[1].querySelector('[aria-hidden]')!.className).toBe('text-warn');
+		expect(shown[1].querySelector('.sr-only')!.textContent).toBe('not checked, waived: ');
+		expect(document.querySelector('#review-criteria h2')!.textContent).toContain(
+			'1 of 2 checked, 1 waived'
+		);
+	});
+
+	// ADR-0406: a waived criterion holds no acceptance, and the page follows its own waivers
+	describe('a waiver given or ended on the page (S-1070)', () => {
+		const RULE = 'S-0041 has unchecked acceptance criteria';
+		const BRANCH = { branch: 'story/S-0041' };
+		const texts = ['Accept as the designer', 'Is quick'];
+		/** A flai that keeps the waivers posted to it, and holds the acceptance on what is left. */
+		const waiving = (waived: string[], unticked = texts.slice(0, 1)) => {
+			const kept = [...waived];
+			const body = `# S-0041\n\n## Acceptance criteria\n- [x] A review page\n${unticked.map((t) => `- [ ] ${t}\n`).join('')}`;
+			return {
+				kept,
+				get item() {
+					const by = { reason: 'needs the host', by: 'alex', at: '2026-12-15T20:00:00Z' };
+					return { ...STORY, body, waivers: kept.map((criterion) => ({ criterion, ...by })) };
+				},
+				preview: (): Record<string, unknown> =>
+					unticked.every((t) => kept.includes(t)) ? BRANCH : { ...BRANCH, blockers: [RULE] },
+				criteria: (b: Record<string, unknown>): unknown => {
+					for (const n of (b.waive as number[]) ?? []) kept.push(unticked[n - 2]);
+					for (const n of (b.unwaive as number[]) ?? [])
+						kept.splice(kept.indexOf(unticked[n - 2]), 1);
+					return json({});
+				}
+			};
+		};
+		const open = async (over: Parameters<typeof backend>[0]) => {
+			backend(over);
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+		};
+		const waive = async () => {
+			button('Waive…').click();
+			flushSync();
+			const input = document.querySelector<HTMLInputElement>('[data-testid="waiver-reason"]')!;
+			input.value = 'needs the host';
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+			flushSync();
+			button('Waive').click();
+			await settle();
+		};
+		const accept = () =>
+			document.querySelector<HTMLButtonElement>('[data-testid="accept-button"]')!;
+		const reads = (suffix: string) =>
+			api.mock.calls.filter((a) => String(a[0]).endsWith(suffix) && !a[1]).length;
+		const acceptance = () => document.querySelector('[data-testid="review-accept"]')!.textContent;
+
+		it('turns Accept on with a waiver, and off as it ends', async () => {
+			await open(waiving([]));
+			expect(accept().disabled).toBe(true);
+			expect(acceptance()).toContain(RULE);
+			const queue = reads('/api/queue');
+
+			await waive();
+			expect(accept().disabled).toBe(false);
+			expect(acceptance()).not.toContain(RULE);
+			expect(document.body.textContent).toContain('1 of 2 checked, 1 waived');
+			expect(reads('/api/queue')).toBe(queue + 1);
+
+			button('End waiver').click();
+			await settle();
+			expect(accept().disabled).toBe(true);
+			expect(acceptance()).toContain(RULE);
+			expect(document.body.textContent).not.toContain('1 waived');
+		});
+
+		it('keeps Accept off while another criterion is neither ticked nor waived', async () => {
+			await open(waiving([], texts));
+			await waive();
+			expect(document.body.textContent).toContain('1 of 3 checked, 1 waived');
+			expect(document.body.textContent).toContain('Neither ticked nor waived.');
+			expect(accept().disabled).toBe(true);
+		});
+
+		it('changes nothing for a refused waiver but its message', async () => {
+			await open({
+				...waiving([]),
+				criteria: () => json({ error: 'S-0041 is archived' }, 422)
+			});
+			const [before, previews] = [acceptance(), reads('/acceptance')];
+			await waive();
+			expect(document.querySelector('#review-criteria [role="alert"]')!.textContent).toBe(
+				'refused: S-0041 is archived'
+			);
+			expect(acceptance()).toBe(before);
+			expect(accept().disabled).toBe(true);
+			expect(document.body.textContent).toContain('1 of 2 checked');
+			expect(document.body.textContent).toContain('Neither ticked nor waived.');
+			expect(reads('/acceptance')).toBe(previews);
+		});
+
+		it('reads the preview again when a refusal finds the waiver ended elsewhere', async () => {
+			const flai = waiving(texts.slice(0, 1));
+			backend(flai);
+			flai.criteria = () => {
+				flai.kept.length = 0;
+				return json({ error: 'criterion 2 has no waiver' }, 422);
+			};
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(accept().disabled).toBe(false);
+			button('End waiver').click();
+			await settle();
+			expect(accept().disabled).toBe(true);
+			expect(acceptance()).toContain(RULE);
+		});
+
+		it('shows the error of a preview it cannot read again, with Accept off until one is', async () => {
+			let down = false;
+			const flai = waiving(texts.slice(0, 1));
+			backend({
+				get item() {
+					return flai.item;
+				},
+				criteria: flai.criteria,
+				acceptance: () => (down ? json({ error: 'flai went away' }, 502) : json(flai.preview()))
+			});
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(accept().disabled).toBe(false);
+			down = true;
+			button('End waiver').click();
+			await settle();
+			expect(acceptance()).toContain('flai went away');
+			expect(accept().disabled).toBe(true);
+			down = false;
+			await waive();
+			expect(acceptance()).not.toContain('flai went away');
+			expect(accept().disabled).toBe(false);
+		});
+
+		it('keeps Accept off while the preview is read again, and passes over an older answer', async () => {
+			const answers: ((p: unknown) => void)[] = [];
+			let held = false;
+			const flai = waiving(texts.slice(0, 1));
+			backend({
+				get item() {
+					return flai.item;
+				},
+				criteria: flai.criteria,
+				acceptance: () =>
+					held ? new Promise((r) => answers.push((p) => r(json(p)))) : json(flai.preview())
+			});
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(accept().disabled).toBe(false);
+			held = true;
+			button('End waiver').click();
+			await settle();
+			expect(accept().disabled).toBe(true);
+			await waive();
+			button('End waiver').click();
+			await settle();
+			expect(answers).toHaveLength(3);
+			// the waiver's own answer, late: the read after it says what holds now
+			answers[1](BRANCH);
+			await settle();
+			expect(accept().disabled).toBe(true);
+			answers[2]({ ...BRANCH, blockers: [RULE] });
+			await settle();
+			answers[0](BRANCH);
+			await settle();
+			expect(accept().disabled).toBe(true);
+			expect(acceptance()).toContain(RULE);
+		});
 	});
 
 	it('shows under a ticked criterion the evidence its agent gave, and none for the operator’s tick (S-1064)', async () => {
@@ -3766,6 +3947,48 @@ describe('Review', () => {
 			await settle();
 			expect(button('Approve').disabled).toBe(true);
 			expect(text('review-accept')).toContain(`This cannot be approved from here yet: ${held}`);
+		});
+
+		// ADR-0406, S-1070: the approval waits on no waived criterion
+		it('turns Approve on with a waiver, reading the lane again, and off as it ends', async () => {
+			const waiver = { criterion: 'Accept as the designer', reason: 'r', by: 'alex', at };
+			let waivers: unknown[] = [];
+			backend({
+				flow: validatingFlow,
+				lane: lane(),
+				get item() {
+					return { ...STORY, waivers };
+				},
+				criteria: (b) => {
+					waivers = b.waive ? [waiver] : [];
+					return json({});
+				},
+				preview: () => ({
+					branch: 'story/S-0041',
+					approves: 'validating',
+					blockers: waivers.length ? [] : ['S-0041 has unchecked acceptance criteria']
+				})
+			});
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(button('Approve').disabled).toBe(true);
+			const boards = () => api.mock.calls.filter((a) => a[0] === '/api/board').length;
+			const before = boards();
+
+			button('Waive…').click();
+			flushSync();
+			const input = document.querySelector<HTMLInputElement>('[data-testid="waiver-reason"]')!;
+			input.value = 'r';
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+			flushSync();
+			button('Waive').click();
+			await settle();
+			expect(button('Approve').disabled).toBe(false);
+			expect(boards()).toBe(before + 1);
+
+			button('End waiver').click();
+			await settle();
+			expect(button('Approve').disabled).toBe(true);
 		});
 
 		it('names the step the job of a story in the lane is on', async () => {

@@ -4,6 +4,7 @@ import { localTime } from './localtime';
 import { holdReload } from './reloadhold';
 import type { QueueEntry, QueueReason } from './components/MergeQueue.svelte';
 import type { Change } from './changes';
+import type { OpenCriterion } from './waivers';
 
 export type Criterion = { text: string; checked: boolean };
 
@@ -1254,6 +1255,7 @@ export type AcceptState = {
 	/** A Rebase and resolve, or a job a state's runs started, of the story is running. */
 	jobRunning: boolean;
 	accepted: boolean;
+	/** The preview is read, and no newer one is being read. */
 	previewed: boolean;
 	/** The preview's blockers, less those the worktree's and forge's cards show. */
 	blockers: string[];
@@ -1263,13 +1265,14 @@ export type AcceptState = {
 	worktreeUncommitted: string[];
 	/** Files a lint refusal names that are not saved since (S-0378). */
 	unsaved: string[];
-	/** The story's acceptance criteria, to name the unticked ones flai's rule counts. */
-	criteria: Criterion[];
+	/** The story's unticked criteria, each with its waiver, to name those flai's rule counts. */
+	open: OpenCriterion[];
 };
 
 /**
  * What holds the review page's Accept, each in words, in the order the page shows them; none when
- * Accept is on. flai's rule that a story's criteria be ticked is named by each unticked criterion.
+ * Accept is on. flai's rule on a story's criteria is named by each criterion neither ticked nor
+ * waived (ADR-0406), and keeps flai's words when the page reads none.
  * An approval waits for no job of the story: the lane pulls it once its tests passed (ADR-0399).
  */
 export function acceptHolds(s: AcceptState): string[] {
@@ -1281,14 +1284,13 @@ export function acceptHolds(s: AcceptState): string[] {
 	if (s.accepted) holds.push(`${s.story} is accepted`);
 	if (!s.previewed)
 		holds.push(`what ${s.approving ? 'approving' : 'accepting'} would do is not worked out yet`);
-	const unticked = s.criteria
-		.map((c, i) => ({ ...c, n: i + 1 }))
-		.filter((c) => !c.checked)
+	const unsatisfied = s.open
+		.filter((c) => !c.waiver)
 		.map((c) => `criterion ${c.n} is unticked: ${c.text}`);
 	// as flai's acceptRuleBlocker words the criteria-ticked rule
 	const criteriaRule = `${s.story} has unchecked acceptance criteria`;
 	for (const b of s.blockers) {
-		if (b === criteriaRule && unticked.length) holds.push(...unticked);
+		if (b === criteriaRule && unsatisfied.length) holds.push(...unsatisfied);
 		else holds.push(b);
 	}
 	holds.push(...s.forge);

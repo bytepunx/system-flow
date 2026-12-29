@@ -91,7 +91,7 @@
 		status: string;
 		body: string;
 		path: string;
-		/** The criteria the operator waived, so that the story went to review with them unticked (S-0969). */
+		/** The criteria the operator waived: unticked, they hold no acceptance (S-0969, ADR-0406). */
 		waivers?: Waiver[];
 		/** What showed each ticked criterion met, as its agent ticked it (S-1064, ADR-0404). */
 		evidence?: Evidence[];
@@ -181,8 +181,13 @@
 	let diffError = $state<string | null>(null);
 	let preview = $state<Preview | null>(null);
 	let previewError = $state<string | null>(null);
-	// previewToken passes over a preview read a later one started after: one takes up to a minute.
+	// A preview is being read: the one shown may be out of date, so Accept waits for the answer.
+	// previewToken passes over a read another one, or another story's load, came after: one takes up
+	// to a minute.
+	let previewReading = $state(false);
 	let previewToken = 0;
+	// The same for the reads of the story its waivers' changes make.
+	let waiverToken = 0;
 	// What the page follows (S-1066): the story's tasks, the threads read on it or them since the page
 	// loaded, and what the last read the follow made could not read, shown beside what it kept.
 	// state, since the Threads section lists their threads too; replaced only when it differs
@@ -382,6 +387,10 @@
 	const criteria = $derived(item ? criteriaOf(item.body) : []);
 	const ticked = $derived(criteria.filter((c) => c.checked).length);
 	const open = $derived(item ? openCriteria(item.body, item.waivers) : []);
+	const waived = $derived(open.filter((c) => c.waiver).length);
+	const counted = $derived(
+		`${ticked} of ${criteria.length} checked${waived ? `, ${waived} waived` : ''}`
+	);
 	const evidence = $derived(criteriaEvidence(criteria, item?.evidence));
 	const inReview = $derived(isWaiting(flow, item?.status));
 	// Where the send-back moves the story; none when the workflow offers a person no such move.
@@ -432,13 +441,14 @@
 			approving,
 			jobRunning: resolveRunning,
 			accepted: !!result,
-			// a preview kept beside a read that failed shows, but accepts nothing on what may no longer hold
-			previewed: !!preview && !previewError,
+			// a preview being read again, or kept beside a read that failed, shows, but accepts nothing on
+			// what may no longer hold
+			previewed: !!preview && !previewReading && !previewError,
 			blockers,
 			forge: forgeBlockers.map((b) => b.message),
 			worktreeUncommitted: preview?.worktree_uncommitted ?? [],
 			unsaved,
-			criteria
+			open
 		})
 	);
 	const canAccept = $derived(!holds.length);
@@ -627,6 +637,7 @@
 		taskIds = [];
 		knownThreads = [];
 		narrative = diff = preview = result = null;
+		previewReading = false;
 		currentStateHtml = nextStepsHtml = '';
 		progress = [];
 		warnings = [];
@@ -781,11 +792,32 @@
 		}
 	}
 
-	/** Reads the story again, and nothing beside it: a waiver changed (S-0969). */
-	async function readItem() {
+	/**
+	 * A waiver was given or ended here, or refused (S-0969): the story is read again, and what its
+	 * criteria decide with it, so that Accept follows with no reload (ADR-0406). A refusal reads the
+	 * acceptance again only when the story it answers for has other criteria or waivers by now.
+	 */
+	async function waiverChanged(written: boolean) {
 		const target = id;
+		const token = ++waiverToken;
+		const followed = followToken;
+		if (written) readAcceptance(target);
 		const fresh = await get<{ item: Item }>(`/api/items/${target}`).catch(() => null);
-		if (fresh && target === id) item = fresh.item;
+		// the page's follow read the story later (S-1066), and what its criteria decide with it
+		if (!fresh || target !== id || token !== waiverToken || followed !== followToken) return;
+		const read = (i: Item | null) => JSON.stringify([i?.body, i?.waivers ?? []]);
+		const moved = read(item) !== read(fresh.item);
+		item = fresh.item;
+		if (!written && moved) readAcceptance(target);
+	}
+
+	/** What a story's criteria decide, read again where the page shows it: preview, queue, and lane. */
+	function readAcceptance(target: string) {
+		if (inReview) {
+			void loadPreview(target);
+			void loadQueue(target);
+		}
+		if (lane) void loadLane(target);
 	}
 
 	async function loadDiff(target: string) {
@@ -810,18 +842,21 @@
 		}
 	}
 
-	// A read that fails keeps the preview shown, with its error beside it, until one passes.
+	// Read again, the preview shown stays until the answer, with Accept off. A read that fails keeps
+	// it too, with its error beside it and Accept still off, until one passes.
 	async function loadPreview(target: string) {
 		const token = ++previewToken;
+		previewReading = true;
 		try {
 			const p = await get<Preview>(`/api/items/${target}/acceptance`);
 			if (target !== id || token !== previewToken) return;
 			preview = p;
 			previewError = null;
 		} catch (e) {
-			if (target === id && token === previewToken)
-				previewError = e instanceof Error ? e.message : String(e);
+			if (target !== id || token !== previewToken) return;
+			previewError = e instanceof Error ? e.message : String(e);
 		}
+		previewReading = false;
 	}
 
 	// Where the story stands with the lane, after an approval or its withdrawal.
@@ -1796,7 +1831,7 @@
 		<section id="review-criteria" class="min-w-0 rounded border border-line bg-surface p-3 text-sm">
 			<h2 class="mb-2 font-medium">
 				Acceptance criteria
-				<span class="text-xs font-normal text-muted">{ticked} of {criteria.length} checked</span>
+				<span class="text-xs font-normal text-muted">{counted}</span>
 			</h2>
 			{#if criteria.length}
 				<ul class="space-y-1">
@@ -1804,12 +1839,19 @@
 						{@const unticked = open.find((o) => o.n === i + 1)}
 						{@const proof = evidence[i]}
 						<li class="flex gap-2">
-							<span aria-hidden="true" class={c.checked ? 'text-good' : 'text-danger'}
+							<span
+								aria-hidden="true"
+								class={c.checked ? 'text-good' : unticked?.waiver ? 'text-warn' : 'text-danger'}
 								>{c.checked ? '☑' : '☐'}</span
 							>
 							<div class="min-w-0 grow">
 								<span class:text-muted={c.checked}
-									><span class="sr-only">{c.checked ? 'checked: ' : 'not checked: '}</span
+									><span class="sr-only"
+										>{c.checked
+											? 'checked: '
+											: unticked?.waiver
+												? 'not checked, waived: '
+												: 'not checked: '}</span
 									>{c.text}</span
 								>
 								{#if unticked && item.type === 'story'}
@@ -1817,7 +1859,7 @@
 										story={id}
 										criterion={unticked}
 										writable={writable && !result && isOpen(flow, item.status)}
-										onchange={readItem}
+										onchange={waiverChanged}
 									/>
 								{/if}
 								<!-- What showed a ticked criterion met, as its agent ticked it (S-1064, ADR-0404); the operator's tick has none. -->

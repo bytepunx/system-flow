@@ -1482,7 +1482,7 @@ describe('acceptHolds (S-0866)', () => {
 		forge: [],
 		worktreeUncommitted: [],
 		unsaved: [],
-		criteria: [{ text: 'A review page', checked: true }]
+		open: []
 	};
 
 	it('holds nothing when Accept is on', () => {
@@ -1494,12 +1494,22 @@ describe('acceptHolds (S-0866)', () => {
 			acceptHolds({
 				...clear,
 				blockers: ['S-0065 has unchecked acceptance criteria', 'kluster checks have not ended'],
-				criteria: [
-					{ text: 'A review page', checked: true },
-					{ text: 'Waits on a thread', checked: false }
-				]
+				open: [{ n: 2, text: 'Waits on a thread' }]
 			})
 		).toEqual(['criterion 2 is unticked: Waits on a thread', 'kluster checks have not ended']);
+	});
+
+	// ADR-0406, S-1070: a waived criterion is satisfied
+	it('names no waived criterion, and beside one only the unwaived', () => {
+		const waiver = { criterion: 'x', reason: 'r', by: 'alex', at: '2026-12-15T20:00:00Z' };
+		const waived = { n: 2, text: 'Waits on a thread', waiver };
+		const rule = 'S-0065 has unchecked acceptance criteria';
+		expect(acceptHolds({ ...clear, open: [waived] })).toEqual([]);
+		expect(
+			acceptHolds({ ...clear, blockers: [rule], open: [waived, { n: 3, text: 'Is slow' }] })
+		).toEqual(['criterion 3 is unticked: Is slow']);
+		// an older flai still refuses it: its own words stand rather than nothing
+		expect(acceptHolds({ ...clear, blockers: [rule], open: [waived] })).toEqual([rule]);
 	});
 
 	it('keeps flai’s criteria rule as it is when the page reads no unticked criterion', () => {

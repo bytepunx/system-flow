@@ -1,5 +1,5 @@
-// A story's waivers: the operator's approvals that it goes to review with a criterion unticked
-// (S-0969, ADR-0379).
+// A story's waivers: the operator's approvals of it with a criterion unticked, which then holds
+// neither its move to review nor its acceptance (S-0969, ADR-0379, ADR-0406).
 
 import { criteriaOf } from './review';
 

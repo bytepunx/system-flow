@@ -283,6 +283,10 @@ describe('the item page (S-0154)', () => {
 			expect(section!.textContent).toContain('2. Two');
 			expect(section!.textContent).not.toContain('One');
 			expect(section!.querySelector('button')!.textContent).toBe('Waive…');
+			// a waiver holds for the acceptance too (ADR-0406)
+			expect(section!.textContent!.replace(/\s+/g, ' ')).toContain(
+				'The story goes to review, and is accepted, only once each is ticked below or waived by you.'
+			);
 		});
 
 		it('says nothing of them before the story is worked', async () => {

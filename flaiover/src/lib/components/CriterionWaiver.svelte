@@ -1,9 +1,9 @@
 <script lang="ts">
-	// The waiver of one unticked criterion (S-0969, ADR-0379): a story does not go to review with a
-	// criterion unticked unless the operator waived it. It says who waived it, when, and why, or that
-	// nobody has, and where the story can be written, waives it for a reason given here or ends the
-	// waiver. flai records it as the operator's and commits it. onchange has the page read the story
-	// again; a refusal stays here.
+	// The waiver of one unticked criterion (S-0969, ADR-0379): a criterion left unticked holds a
+	// story's move to review and its acceptance unless the operator waived it (ADR-0406). It says who
+	// waived it, when, and why, or that nobody has, and where the story can be written, waives it for a
+	// reason given here or ends the waiver. flai records it as the operator's and commits it. onchange
+	// has the page read the story again, told whether flai wrote the change; a refusal stays here.
 	import { api } from '$lib/api';
 	import { localTime } from '$lib/localtime';
 	import { criteriaOf } from '$lib/review';
@@ -18,7 +18,7 @@
 		story: string;
 		criterion: OpenCriterion;
 		writable: boolean;
-		onchange?: () => void | Promise<void>;
+		onchange?: (written: boolean) => void | Promise<void>;
 	} = $props();
 
 	let asking = $state(false);
@@ -35,6 +35,7 @@
 		if (busy) return;
 		busy = true;
 		error = null;
+		let written = false;
 		try {
 			const shown = await api(`/api/items/${story}/edit`);
 			const view = await shown.json().catch(() => ({}));
@@ -47,13 +48,14 @@
 				body: JSON.stringify({ hash: view.hash, ...change })
 			});
 			if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? r.statusText);
+			written = true;
 			asking = false;
 			reason = '';
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		}
 		busy = false;
-		await onchange();
+		await onchange(written);
 	}
 	function waive(event: SubmitEvent) {
 		event.preventDefault();
@@ -79,7 +81,7 @@
 						type="text"
 						class="min-w-0 grow rounded border border-line-strong bg-surface px-2 py-0.5"
 						bind:value={reason}
-						placeholder="why it may go to review unticked"
+						placeholder="why the story may be accepted without it"
 						data-testid="waiver-reason"
 					/>
 				</label>
