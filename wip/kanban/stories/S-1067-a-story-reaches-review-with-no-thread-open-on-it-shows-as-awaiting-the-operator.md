@@ -3,12 +3,15 @@ id: S-1067
 type: story
 nature: remediation
 title: A story reaches review with no thread open on it, shows as awaiting the operator while one waits, and flai's send-back thread resolves when the story goes back to review, ending S-1029's deadlock
-status: backlog
+status: ready
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:03:14Z
-updated: 2026-12-29T13:04:05Z
-transitions: []
+updated: 2026-12-29T17:31:34Z
+transitions:
+  - to: ready
+    at: 2026-12-29T17:31:27Z
+    by: orchestrator
 tags: [cli, dashboard, template, conventions]
 topics: [threads, acceptance, workflow, strategic-agents]
 touches: [flai/internal/workitem/rules.go, flai/internal/workflow/rules.go, flai/internal/serve/statejob.go, flai/internal/serve/verifyjob.go, flai/internal/serve/resolvejob.go, design/workflows/board.md, design/conventions/work-management.md, design/conventions/strategic-agents.md, design/system/workflow.md, design/system/flai-cli.md, flai/internal/workflow/rules_test.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/transition.go, flai/cmd/move.go, flai/cmd/move_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/items_write_test.go, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, template/root/design/workflows/board.md, flai/internal/workflow/baseline/board.md, flai/internal/workflow/baseline_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/statejob_test.go, flai/internal/serve/resolvejob_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/threads/answered.go, flai/internal/threads/answered_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_test.go, template/root/design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, template/CHANGELOG.md, design/adrs/README.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/cmd/accept.go, flai/internal/workitem/awaiting.go, flai/internal/workitem/awaiting_test.go, flai/internal/workitem/boardview.go, flai/internal/workitem/boardview_test.go, flai/cmd/board.go, flai/cmd/board_test.go, flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go, flaiover/src/lib/server/board.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, design/components/flaiover/src/lib/components/BoardCard.examples.json, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/forgestatus.go, flai/internal/serve/forgestatus_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/mergequeue/bisect.go, flai/internal/mergequeue/bisect_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/index.md, docs/operators/runbooks/change-the-board.md, design/system/flaiover-dashboard.md, design/system/kluster.md]
@@ -65,10 +68,10 @@ cost_of_delay:
   at: 2026-12-28T20:21:36Z
 forecast:
   duration: 3h
-  delivery: 2026-12-30T06:23:00Z
-  basis: "Its own forecast of 3h; 23rd in the pull order with an in-progress limit of 4, behind S-1014, S-1065, S-1071, S-1075, S-1073, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054 and S-1055."
+  delivery: 2026-12-29T20:54:00Z
+  basis: "Its own forecast of 3h; 2nd in the pull order with an in-progress limit of 4, behind S-1014, S-1065, S-1071, S-1075 and S-1079."
   by: flai
-  at: 2026-12-29T13:04:05Z
+  at: 2026-12-29T17:31:34Z
 finalized:
   by: orchestrator
   at: 2026-12-28T20:22:56Z
