@@ -3,8 +3,8 @@ id: I-0543
 title: "flaiover's writes test of the built flai fails at random with \"the run could not be recorded before acting\""
 class: defect
 status: open
-count: 5
-cost: 19m
+count: 6
+cost: 21m
 first_reported: 2026-12-25T01:53:52Z
 last_reported: 2026-12-29T17:53:31Z
 updated: 2026-12-29T17:53:31Z
@@ -24,6 +24,10 @@ S-1045's T-4446 ran flai test on its hostapi paths. The flaiover-flai tier faile
 ### 2026-12-25T02:30:59Z
 Story: S-1045.
 Root cause found by S-1045, which also covers I-0544. flaiover's tests run `bin/flai hostapi` writes on /tmp fixtures with the caller's environment, through testing.ts's flaiAsk, which spreads process.env. Under a close-out flai serve runs, and under the MCP test tool, FLAI_CONFIG is unset, so the tree's flai resolves ~/.flai/config.json. Each write then journals its run in the live ~/.flai/serve/requests.json through serve.Dir.Requests. That is guarded by an in-process mutex only, and serve.Dir.write renames one fixed `requests.json.tmp`. Concurrent test processes therefore race: a write fails to record, which is this issue's message, or a rename lands in another process's half-written tmp. At 2026-12-25T02:08:54Z this left the live journal with trailing bytes. It held 28 `run|/tmp/flaiover-…` keys beside the spotter project's real runs. Since then every host API write that reads the journal is refused ("is not the records flai serve wrote; remove it"), the operator's dashboard buttons included, and every close-out stops at flaiover with 500s. Remediation: give the tests a config and serve directory of their own (FLAI_CONFIG in flaiAsk or flaiover-test.sh), and make the journal safe across processes (a file lock and a per-writer tmp name). The operator was asked on TH-1643 to remove or repair the file.
+
+### 2026-12-29T10:58:32Z
+Story: S-1071.
+S-1071's close-out (job S-1071-20261229T104941Z, at b63d342) stopped at the flaiover tier with 8 tests in 3 files answering 500 in place of 200 or 422, routes/api/items/[id]/move/designer.test.ts among them. The operator's ~/.flai/serve/requests.json was last written at 2026-12-29T10:54:36Z and has 7 bytes after a valid 34-record object. All 34 keys name /tmp test fixtures, and none names a real run. While it stays so, flai refuses each write it records first, the dashboard's buttons included. The same tiers passed with FLAI_CONFIG naming a config file of the worktree's own, so the first remediation this issue names, a config of the tests' own, is enough to keep them out of the operator's file. TH-1643 repaired the same file four days earlier.
 
 ### 2026-12-29T13:38:06Z
 Story: S-1075.
