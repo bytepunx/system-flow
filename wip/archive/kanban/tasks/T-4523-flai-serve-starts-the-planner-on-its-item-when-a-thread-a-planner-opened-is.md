@@ -24,16 +24,16 @@ touches: [flai/internal/serve/plan.go, flai/internal/serve/plan_test.go, flai/in
 after: [T-4521, T-4557]
 usage:
   source: log
-  seconds: 3260
+  seconds: 3340
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 78
-      output: 471
-      cache_read: 4903584
-      cache_write: 348844
-      cost: 2.1733
+      input: 212
+      output: 33653
+      cache_read: 5114984
+      cache_write: 360400
+      cost: 3.6227
 ---
 # T-4523 flai serve starts the planner on its item when a thread a planner opened is replied to
 

@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 619.9892
-accrued_seconds: 104073
-tasks_completed: 458
-last_run: 2026-12-29T10:22:04Z
+accrued_cost: 621.7832
+accrued_seconds: 104420
+tasks_completed: 459
+last_run: 2026-12-29T10:59:17Z
 ---
 
 # Curator activity
@@ -3674,3 +3674,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554
 - Seconds: 418
 - Cost: 1.3293 USD, estimated
+
+### 2026-12-29T10:59:17Z
+
+- Summary: I wrote D-0811 from S-1072, merged S-1072 into D-0554, D-0690, and D-0793 (which now says a refused start of a story's agent passes on its **Make the image** action, while I-0530 stays open for the close-out and the checks run), absorbed nothing, and `flai digest compact` compacted nothing (it recorded a citer on D-0734).
+- Trigger: accepted S-1072
+- Items: D-0554, D-0690, D-0734, D-0793, D-0811
+- Seconds: 347
+- Cost: 1.7940 USD, estimated

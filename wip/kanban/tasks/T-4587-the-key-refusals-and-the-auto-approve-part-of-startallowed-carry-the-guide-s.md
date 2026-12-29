@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 659
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 18
-      output: 54
-      cache_read: 1550492
-      cache_write: 45075
-      cost: 1.4959
+      input: 179
+      output: 8131
+      cache_read: 1567681
+      cache_write: 62130
+      cost: 0.9739
 ---
 # T-4587 The key refusals and the auto-approve part of startAllowed carry the guide's reason, from flai serve to agent.start's and agent.restart's answer
 

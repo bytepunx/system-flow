@@ -19,9 +19,8 @@ topics: [dashboard]
 touches: [flaiover/src, flai/internal/hostapi, flai/internal/serve, flai/cmd, design/adrs, design/system/flaiover-dashboard.md, docs/operators/index.md]
 usage:
   source: sum
-  seconds: 180050
-  estimated: true
-  priced_by: estimate
+  seconds: 180820
+  priced_by: harness
   turns:
     - day: 2026-12-23
       ceremony: 5
@@ -45,8 +44,8 @@ usage:
       work: 221
     - day: 2026-12-29
       ceremony: 7
-      test_runs: 8
-      work: 223
+      test_runs: 13
+      work: 253
   subagents:
     - type: explorer
       runs: 8
@@ -82,11 +81,11 @@ usage:
       cache_write: 34535238
       cost: 504.2731
     - model: claude-opus-5-6
-      input: 2083
-      output: 112778
-      cache_read: 26586668
-      cache_write: 2099485
-      cost: 21.7875
+      input: 3892
+      output: 198232
+      cache_read: 37433740
+      cache_write: 2199650
+      cost: 26.2048
     - model: claude-sonnet-5-6
       input: 50
       output: 24054
@@ -117,7 +116,7 @@ usage:
           cache_write: 1125292
           cost: 13.7395
     - kind: orchestrator
-      seconds: 6010
+      seconds: 6086
       estimated: true
       models:
         - model: claude-haiku-5-5
@@ -133,11 +132,11 @@ usage:
           cache_write: 3790400
           cost: 13.194
         - model: claude-opus-5-6
-          input: 392
-          output: 2364
-          cache_read: 16833806
-          cache_write: 2670155
-          cost: 22.0845
+          input: 412
+          output: 2531
+          cache_read: 17392800
+          cache_write: 2763239
+          cost: 22.8729
         - model: claude-sonnet-5-6
           input: 300
           output: 1586

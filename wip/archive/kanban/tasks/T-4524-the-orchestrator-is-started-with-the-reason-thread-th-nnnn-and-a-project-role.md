@@ -24,16 +24,16 @@ touches: [flai/internal/serve/orchestrate.go, flai/internal/serve/orchestrate_re
 after: [T-4521]
 usage:
   source: log
-  seconds: 3259
+  seconds: 3346
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 130
-      output: 737
-      cache_read: 8346343
-      cache_write: 749807
-      cost: 3.7636
+      input: 368
+      output: 58404
+      cache_read: 8876861
+      cache_write: 625461
+      cost: 6.2871
 ---
 # T-4524 The orchestrator is started with the reason thread:TH-nnnn, and a project role by its trigger, on a reply to a thread it opened
 

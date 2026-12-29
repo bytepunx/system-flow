@@ -3,11 +3,11 @@ id: T-4558
 type: task
 nature: improvement
 title: A story's agent that ends while a recommendation on another's thread on its story awaits the operator is judged asked, not failed
-status: in-progress
+status: done
 parent: S-1063
 owner: alex
 created: 2026-12-28T19:46:24Z
-updated: 2026-12-29T10:53:56Z
+updated: 2026-12-29T11:06:28Z
 transitions:
   - to: ready
     at: 2026-12-29T10:53:56Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-29T10:53:56Z
     by: agent-S-1063
+  - to: done
+    at: 2026-12-29T11:06:28Z
+    by: agent-S-1063
 stream: S-1063
 tags: [cli]
-touches: [flai/internal/serve/agents_activity.go, flai/internal/serve/agents_test.go]
+touches: [flai/internal/serve/agents_activity.go, flai/internal/serve/agents_test.go, flai/internal/serve/agents_launch.go]
 after: [T-4522]
+usage:
+  source: log
+  seconds: 752
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 84
+      output: 13353
+      cache_read: 2029596
+      cache_write: 143005
+      cost: 1.4375
 ---
 # T-4558 A story's agent that ends while a recommendation on another's thread on its story awaits the operator is judged asked, not failed
 

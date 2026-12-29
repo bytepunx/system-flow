@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 3259
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 54
-      output: 255
-      cache_read: 2195873
-      cache_write: 203769
-      cost: 0.9929
+      input: 95
+      output: 15172
+      cache_read: 2306013
+      cache_write: 162481
+      cost: 1.6333
 ---
 # T-4525 A running owner of each kind gets a reply on its thread as a change of kind thread
 

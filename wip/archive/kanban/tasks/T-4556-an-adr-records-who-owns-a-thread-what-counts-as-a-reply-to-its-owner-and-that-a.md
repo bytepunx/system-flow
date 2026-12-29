@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 856
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 47
-      output: 216
-      cache_read: 2025676
-      cache_write: 98589
-      cost: 0.879
+      input: 85
+      output: 13431
+      cache_read: 2041382
+      cache_write: 143835
+      cost: 1.4458
 ---
 # T-4556 An ADR records who owns a thread, what counts as a reply to its owner, and that a reply starts a planner without the orchestrator
 

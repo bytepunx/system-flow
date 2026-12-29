@@ -3,17 +3,20 @@ id: S-1075
 type: story
 nature: improvement
 title: A thread asking the operator to waive a criterion can be resolved with no waiver recorded, and the story stays held
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-28T23:35:30Z
-updated: 2026-12-29T10:53:22Z
+updated: 2026-12-29T13:01:22Z
 transitions:
   - to: ready
     at: 2026-12-29T08:09:11Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-29T12:59:55Z
+    by: agent-S-1075
 tags: [cli, dashboard, conventions]
 topics: [threads, workflow, review]
-touches: [design/adrs/README.md, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/waiverask.go, flai/internal/threads/waiverask_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, flai/internal/hostapi/writes_streams.go, flai/internal/hostapi/writes_test.go, flai/cmd/hostapi.go, flaiover/src/lib/components/WaiverAsk.svelte, flaiover/src/lib/components/WaiverAsk.svelte.test.ts, design/components/flaiover/src/lib/components/WaiverAsk.examples.json, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/server/repo.ts, flaiover/src/routes/api/threads/threads.test.ts, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/guard/guard_rules.go, flai/cmd/criteria.go, flai/internal/context/context.go, design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md, design/system/flai-cli.md, design/system/workflow.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0556-a-thread-asking-the-operator-to-waive-a-criterion-can-be-resolved-with-no.md, design/issues/summary.md, flai/cmd/criteria_test.go, flai/internal/guard/guard_test.go]
+touches: [design/adrs/README.md, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/waiverask.go, flai/internal/threads/waiverask_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, flai/internal/hostapi/writes_streams.go, flai/internal/hostapi/writes_test.go, flai/cmd/hostapi.go, flaiover/src/lib/components/WaiverAsk.svelte, flaiover/src/lib/components/WaiverAsk.svelte.test.ts, design/components/flaiover/src/lib/components/WaiverAsk.examples.json, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/server/repo.ts, flaiover/src/routes/api/threads/threads.test.ts, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/guard/guard_rules.go, flai/cmd/criteria.go, flai/internal/context/context.go, design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md, design/system/flai-cli.md, design/system/workflow.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0556-a-thread-asking-the-operator-to-waive-a-criterion-can-be-resolved-with-no.md, design/issues/summary.md, flai/cmd/criteria_test.go, flai/internal/guard/guard_test.go, design/adrs/0408-a-thread-names-the-criteria-it-asks-the-operator-to-waive-and-resolving-it.md]
 after: [S-1056]
 agent:
   harness: claude-code
@@ -24,9 +27,20 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 147
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-29
+      work: 11
+  models:
+    - model: claude-opus-5-6
+      input: 28
+      output: 100
+      cache_read: 1709082
+      cache_write: 421441
+      cost: 1.9112
   strategic:
     - kind: planner
       seconds: 298

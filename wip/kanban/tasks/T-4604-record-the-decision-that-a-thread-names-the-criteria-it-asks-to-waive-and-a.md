@@ -3,15 +3,36 @@ id: T-4604
 type: task
 nature: improvement
 title: Record the decision that a thread names the criteria it asks to waive, and a resolve that leaves one unsettled needs a reason
-status: backlog
+status: done
 parent: S-1075
 owner: alex
 created: 2026-12-28T23:57:16Z
-updated: 2026-12-28T23:57:16Z
-transitions: []
+updated: 2026-12-29T13:02:22Z
+transitions:
+  - to: ready
+    at: 2026-12-29T13:00:50Z
+    by: agent-S-1075
+  - to: in-progress
+    at: 2026-12-29T13:00:50Z
+    by: agent-S-1075
+  - to: done
+    at: 2026-12-29T13:02:22Z
+    by: agent-S-1075
 stream: S-1075
 tags: [cli]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0408-a-thread-names-the-criteria-it-asks-the-operator-to-waive-and-resolving-it.md]
+usage:
+  source: log
+  seconds: 92
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 8
+      output: 13
+      cache_read: 427180
+      cache_write: 74707
+      cost: 0.4502
 ---
 # T-4604 Record the decision that a thread names the criteria it asks to waive, and a resolve that leaves one unsettled needs a reason
 

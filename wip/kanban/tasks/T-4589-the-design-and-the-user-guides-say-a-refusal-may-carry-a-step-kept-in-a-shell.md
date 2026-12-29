@@ -24,16 +24,16 @@ touches: [design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/u
 after: [T-4587, T-4588]
 usage:
   source: log
-  seconds: 14
+  seconds: 20
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 4
-      output: 66
-      cache_read: 437704
-      cache_write: 10631
-      cost: 0.4204
+      input: 50
+      output: 2285
+      cache_read: 440498
+      cache_write: 17458
+      cost: 0.2737
 ---
 # T-4589 The design and the user guides say a refusal may carry a step kept in a shell, and I-0562 is closed
 

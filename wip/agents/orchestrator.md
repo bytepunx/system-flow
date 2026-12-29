@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2684.5743
-accrued_seconds: 1653154
-tasks_completed: 6468
-last_run: 2026-12-29T10:37:19Z
+accrued_cost: 2687.0989
+accrued_seconds: 1653457
+tasks_completed: 6475
+last_run: 2026-12-29T13:03:09Z
 ---
 
 # Orchestrator activity
@@ -45323,6 +45323,55 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 30
 - Cost: 0.2315 USD, estimated
+
+### 2026-12-29T10:54:19Z
+
+- Summary: Published flai 1.136.13 (tag flai/v1.136.13) and flaiover 0.78.7 (tag flaiover/v0.78.7), both patch and pushed, bundling S-1072, under the threshold policy: 1 accepted story not yet released, at or over the count threshold of 1 (value 37.5 USD per week, value threshold 1000)
+- Items: S-1072
+- Seconds: 19
+- Cost: 0.1981 USD, estimated
+
+### 2026-12-29T10:54:54Z
+
+- Summary: I published the release that S-1072 made due, and both tags are pushed:
+- Items: none
+- Seconds: 35
+- Cost: 0.1791 USD, estimated
+
+### 2026-12-29T10:59:45Z
+
+- Summary: Recommended an answer on TH-1708, citing design/digest/D-0801-a-close-out-that-stops-at-the-flaiover-tier-with-500s-from-the-write-tests-may.md
+- Items: S-1071
+- Seconds: 30
+- Cost: 0.4890 USD, estimated
+
+### 2026-12-29T11:00:12Z
+
+- Summary: Recommended on TH-1708, for the operator alone, that they remove the damaged ~/.flai/serve/requests.json so S-1071's close-out can pass (all 34 records are from tests), citing D-0801, and that they make a story from I-0543 covering I-0539 so it does not recur; no policy figure applies
+- Items: TH-1708, S-1071, I-0543, I-0539
+- Seconds: 27
+- Cost: 0.1013 USD, estimated
+
+### 2026-12-29T11:00:42Z
+
+- Summary: S-1071's close-out can't pass until you remove a damaged file on the host, which only you may do. I recommended the fix on TH-1708 and changed nothing myself.
+- Items: none
+- Seconds: 30
+- Cost: 0.0961 USD, estimated
+
+### 2026-12-29T13:02:44Z
+
+- Summary: Enqueued S-1063, first and only story in the queue, at 2a474d48fe6f0f66a2615bd741d8611ac741da81: flai verify passed at that head, the accept preview listed no blocker, and the verifier matched all 5 criteria to changed files. Policy wsjf: value 75 USD a week, forecast 1h34m. Two follow-ups that do not hold it go to the operator on a thread on design/system/flai-cli.md.
+- Items: S-1063
+- Seconds: 137
+- Cost: 1.2887 USD, estimated
+
+### 2026-12-29T13:03:09Z
+
+- Summary: Opened TH-1709 on design/system/flai-cli.md, recommending one follow-up story after S-1063: a reply written during its owner's run and not read by it starts nothing afterwards, and the FLAI_REASONS row in docs/operators/settings.md is out of date. No release evaluated: S-1063 has not landed yet.
+- Items: S-1063, TH-1709
+- Seconds: 25
+- Cost: 0.1723 USD, estimated
 
 ## Refusals
 

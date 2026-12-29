@@ -3,16 +3,37 @@ id: T-4526
 type: task
 nature: improvement
 title: The CLI and strategic-agents designs say who owns a thread and that any reply wakes it, and I-0515 is closed or bumped
-status: backlog
+status: done
 parent: S-1063
 owner: alex
 created: 2026-12-24T17:20:16Z
-updated: 2026-12-28T19:46:51Z
-transitions: []
+updated: 2026-12-29T11:13:02Z
+transitions:
+  - to: ready
+    at: 2026-12-29T11:07:08Z
+    by: agent-S-1063
+  - to: in-progress
+    at: 2026-12-29T11:07:08Z
+    by: agent-S-1063
+  - to: done
+    at: 2026-12-29T11:13:02Z
+    by: agent-S-1063
 stream: S-1063
 tags: [cli]
-touches: [design/system/flai-cli.md, design/system/strategic-agents.md, design/issues/I-0515-flai-serve-restarts-a-story-s-agent-that-ended-waiting-on-a-thread-its-planner.md, design/issues/summary.md]
+touches: [design/system/flai-cli.md, design/system/strategic-agents.md, design/issues/I-0515-flai-serve-restarts-a-story-s-agent-that-ended-waiting-on-a-thread-its-planner.md, design/issues/summary.md, flai/internal/harness/harness.go]
 after: [T-4522, T-4523, T-4524, T-4525, T-4556, T-4558]
+usage:
+  source: log
+  seconds: 354
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 190
+      output: 30237
+      cache_read: 4595652
+      cache_write: 323808
+      cost: 3.2549
 ---
 # T-4526 The CLI and strategic-agents designs say who owns a thread and that any reply wakes it, and I-0515 is closed or bumped
 

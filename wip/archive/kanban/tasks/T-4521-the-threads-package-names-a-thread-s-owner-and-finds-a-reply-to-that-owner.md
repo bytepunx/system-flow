@@ -26,14 +26,20 @@ usage:
   source: log
   seconds: 998
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 66
-      output: 299
-      cache_read: 3218115
-      cache_write: 235126
-      cost: 1.4288
+      input: 137
+      output: 21834
+      cache_read: 3318499
+      cache_write: 233821
+      cost: 2.3504
+    - model: claude-sonnet-5-6
+      input: 54
+      output: 39300
+      cache_read: 3032506
+      cache_write: 396774
+      cost: 1.6883
 ---
 # T-4521 The threads package names a thread's owner and finds a reply to that owner
 

@@ -3,16 +3,37 @@ id: T-4559
 type: task
 nature: improvement
 title: The convention, the workflow and narrative designs, and the user guide no longer say that only an answered question or the orchestrator wakes a thread's owner
-status: backlog
+status: done
 parent: S-1063
 owner: alex
 created: 2026-12-28T19:46:42Z
-updated: 2026-12-28T19:46:42Z
-transitions: []
+updated: 2026-12-29T11:13:15Z
+transitions:
+  - to: ready
+    at: 2026-12-29T11:07:09Z
+    by: agent-S-1063
+  - to: in-progress
+    at: 2026-12-29T11:07:09Z
+    by: agent-S-1063
+  - to: done
+    at: 2026-12-29T11:13:15Z
+    by: agent-S-1063
 stream: S-1063
 tags: [cli, conventions, template]
 touches: [design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, design/system/workflow.md, design/system/agent-narrative.md, docs/users/flai.md]
 after: [T-4556, T-4557, T-4522, T-4523, T-4524, T-4525, T-4558]
+usage:
+  source: log
+  seconds: 366
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 117
+      output: 18553
+      cache_read: 2819918
+      cache_write: 198691
+      cost: 1.9972
 ---
 # T-4559 The convention, the workflow and narrative designs, and the user guide no longer say that only an answered question or the orchestrator wakes a thread's owner
 

@@ -3,12 +3,15 @@ id: T-4605
 type: task
 nature: improvement
 title: The threads package keeps the criteria a thread asks to waive, says at the resolve what became of each, and refuses a silent one
-status: backlog
+status: ready
 parent: S-1075
 owner: alex
 created: 2026-12-28T23:57:38Z
-updated: 2026-12-28T23:57:38Z
-transitions: []
+updated: 2026-12-29T13:00:50Z
+transitions:
+  - to: ready
+    at: 2026-12-29T13:00:50Z
+    by: agent-S-1075
 stream: S-1075
 tags: [cli]
 touches: [flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/waiverask.go, flai/internal/threads/waiverask_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go]

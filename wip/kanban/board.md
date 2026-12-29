@@ -8,7 +8,6 @@ wip_limits:
   review: 4
   validate: 1
 order:
-  - S-1075
   - S-1073
   - S-0241
   - S-1068

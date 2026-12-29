@@ -24,16 +24,16 @@ touches: [flai/internal/serve/agents_restart.go, flai/internal/serve/agents_rest
 after: [T-4521, T-4557]
 usage:
   source: log
-  seconds: 3260
+  seconds: 3334
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 104
-      output: 472
-      cache_read: 8080663
-      cache_write: 932237
-      cost: 3.729
+      input: 360
+      output: 57224
+      cache_read: 8697459
+      cache_write: 612820
+      cost: 6.16
 ---
 # T-4522 flai serve starts a story's agent on any reply on a thread on its story in progress, not only on its own question
 

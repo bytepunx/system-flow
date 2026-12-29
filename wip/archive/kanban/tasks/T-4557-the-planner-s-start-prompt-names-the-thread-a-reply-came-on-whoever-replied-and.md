@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 887
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 59
-      output: 339
-      cache_read: 2309368
-      cache_write: 164192
-      cost: 1.0235
+      input: 98
+      output: 15640
+      cache_read: 2377053
+      cache_write: 167486
+      cost: 1.6836
 ---
 # T-4557 The planner's start prompt names the thread a reply came on, whoever replied and whoever asked for the run
 

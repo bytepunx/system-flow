@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 276
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 10
-      output: 29
-      cache_read: 649919
-      cache_write: 36029
-      cost: 0.6431
+      input: 77
+      output: 3496
+      cache_read: 673960
+      cache_write: 26710
+      cost: 0.4187
 ---
 # T-4588 A refused Start agent or Retry on the story's page and on Activity draws the refusal's buttons, reason, and Why under its words
 
