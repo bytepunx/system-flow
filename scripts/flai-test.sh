@@ -4,7 +4,9 @@
 # The full Go run in integration.sh holds every short test, so test.sh's short
 # Go run is left out here and only its vitest half, flaiover-unit.sh, is kept.
 # integration.sh runs with --race, the race tier's run, on every core: this is
-# where the race detector runs, since no close-out runs it (S-0722).
+# where the race detector runs, since no close-out runs it (S-0722). Its go
+# test runs through no-git-identity.sh, with none of the host's git identity,
+# as a CI runner has none (I-0558).
 # Keep in step with the tiers under tests in system-flow.yaml, which flai test
 # runs for the paths a change touches: shellcheck, gofmt, vet, golangci-lint,
 # vitest, race, and smoke here; go-test, integration.sh's Go run on the

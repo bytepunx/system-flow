@@ -14,6 +14,11 @@
 # start, to one thread of Go code, and -parallel to its default of 1, so that
 # several stories closing out at once do not saturate the host. With --race first it runs the race detector on every core
 # instead, as the manual race tier (flai test race) and make flai-test do.
+#
+# Both runs go through no-git-identity.sh, with none of the host's git
+# identity, as a CI runner has none, so that a test that commits in a
+# repository with no identity of its own fails here, in the close-out, and not
+# first in CI (I-0558).
 set -eu
 . "$(dirname "$0")/env.sh"
 race=""
@@ -31,12 +36,12 @@ if [ -n "$race" ]; then
   # 20261028-231632 (S-0507, I-0225); the slowest package took 252 s on every core
   # with the host at a load of 69 (S-0722).
   echo "integration tests (go test -race, full, every core)"
-  go test -race -count=1 -timeout 20m -skip '^TestGateway' "$@" ./...
+  "$ROOT/scripts/no-git-identity.sh" go test -race -count=1 -timeout 20m -skip '^TestGateway' "$@" ./...
 else
   # 10 minutes a package at one core: the slowest, ./cmd and ./internal/mcpserver,
   # took 130 to 133 s and 121 s in three runs (S-0722), so a host loaded three
   # times over still leaves them inside it, and a hung test is named well before
   # the whole run would end.
   echo "integration tests (go test, full, one core)"
-  GOMAXPROCS=1 go test -p 1 -count=1 -timeout 10m -skip '^TestGateway' "$@" ./...
+  GOMAXPROCS=1 "$ROOT/scripts/no-git-identity.sh" go test -p 1 -count=1 -timeout 10m -skip '^TestGateway' "$@" ./...
 fi

@@ -94,7 +94,7 @@ tests:
     format: go-test-json
     suite: behavior
   - name: go-test
-    command: [env, "GOMAXPROCS=1", go, test, "-json", "-p", "1", "-short", "-count=1", "-timeout", "10m", "-skip", "^TestGateway", "{importers}"]
+    command: ["../scripts/no-git-identity.sh", env, "GOMAXPROCS=1", go, test, "-json", "-p", "1", "-short", "-count=1", "-timeout", "10m", "-skip", "^TestGateway", "{importers}"]
     dir: flai
     paths: ["flai/**/*.go", "flai/**/testdata/**"]
     format: go-test-json
@@ -160,7 +160,7 @@ tests:
   - name: integration
     command: ["../scripts/integration.sh", "-json"]
     dir: flai
-    paths: ["flai/**", "template/**", "scripts/integration.sh"]
+    paths: ["flai/**", "template/**", "scripts/integration.sh", "scripts/no-git-identity.sh", "scripts/no-git-identity.gitconfig"]
     format: go-test-json
     suite: integration
     all_only: true

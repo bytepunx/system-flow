@@ -1,0 +1,6 @@
+# The global git configuration scripts/no-git-identity.sh gives the command it
+# runs: git takes an identity from configuration only, so a commit in a
+# repository that sets none fails rather than taking one worked out from the
+# user's account and the host's name (I-0558).
+[user]
+	useConfigOnly = true

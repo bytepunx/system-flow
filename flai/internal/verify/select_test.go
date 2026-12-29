@@ -1091,8 +1091,9 @@ func TestRepositoryManifestRunsChangedGoPackagesShortAndIntegrationWhole(t *test
 		}
 	}
 	// one package at a time, every go process on one core, and no race
-	// detector, so that close-outs at once do not saturate the host (S-0722)
-	flags := []string{"env", "GOMAXPROCS=1", "go", "test", "-json", "-p", "1", "-short", "-count=1", "-timeout", "10m", "-skip", "^TestGateway"}
+	// detector, so that close-outs at once do not saturate the host (S-0722);
+	// and none of the host's git identity, as a CI runner has none (I-0558)
+	flags := []string{"../scripts/no-git-identity.sh", "env", "GOMAXPROCS=1", "go", "test", "-json", "-p", "1", "-short", "-count=1", "-timeout", "10m", "-skip", "^TestGateway"}
 	if len(got) <= len(flags) || !reflect.DeepEqual(got[:len(flags)], flags) {
 		t.Fatalf("go-test runs %q, want %q and the packages", got, flags)
 	}
@@ -1110,6 +1111,63 @@ func TestRepositoryManifestRunsChangedGoPackagesShortAndIntegrationWhole(t *test
 	}
 	if want := []string{"../scripts/integration.sh", "-json"}; !reflect.DeepEqual(integration, want) {
 		t.Errorf("integration runs %q, want %q, which runs go test without -short", integration, want)
+	}
+}
+
+// goTestLine is a script's line that runs go test, the word go then test, and
+// throughGuard one that runs it through no-git-identity.sh.
+var (
+	goTestLine   = regexp.MustCompile(`(^|[\s"'/])go\s+test(\s|$)`)
+	throughGuard = regexp.MustCompile(`/scripts/no-git-identity\.sh"?\s+go\s+test(\s|$)`)
+)
+
+// I-0558: three tests committed in scratch repositories with no git identity
+// of their own and passed on the host, whose ~/.gitconfig names a user, while
+// every CI run failed on them, as a runner has none. So each place the host
+// runs the Go tests runs go test through scripts/no-git-identity.sh, which
+// gives git none of the host's identity: the go-test tier in
+// system-flow.yaml, which calls go test itself, and each go test of
+// integration.sh, which the integration and race tiers and flai-test.sh run,
+// and of test.sh, which make test runs. Not gated under -short, so that make
+// test catches a tier or a script that runs go test with the host's identity
+// again.
+func TestTheHostsGoTestsRunWithNoGitIdentity(t *testing.T) {
+	root := filepath.Join("..", "..", "..")
+	if _, err := os.Stat(filepath.Join(root, "system-flow.yaml")); err != nil {
+		t.Skip("monorepo not present")
+	}
+	tiers, err := CheckoutTiers(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var goTest []string
+	for _, tier := range tiers {
+		if tier.Name == "go-test" {
+			goTest = tier.Command
+		}
+	}
+	if len(goTest) == 0 || goTest[0] != "../scripts/no-git-identity.sh" || !slices.Contains(goTest, "test") {
+		t.Errorf("the go-test tier runs %q, want go test through ../scripts/no-git-identity.sh", goTest)
+	}
+	for _, script := range []string{"integration.sh", "test.sh"} {
+		data, err := os.ReadFile(filepath.Join(root, "scripts", script))
+		if err != nil {
+			t.Fatal(err)
+		}
+		runs := 0
+		for n, line := range strings.Split(string(data), "\n") {
+			line = strings.TrimSpace(line)
+			if strings.HasPrefix(line, "#") || strings.HasPrefix(line, "echo ") || !goTestLine.MatchString(line) {
+				continue
+			}
+			runs++
+			if !throughGuard.MatchString(line) {
+				t.Errorf("scripts/%s:%d runs %q, want go test through \"$ROOT/scripts/no-git-identity.sh\"", script, n+1, line)
+			}
+		}
+		if runs == 0 {
+			t.Errorf("scripts/%s runs no go test; want each of its go test runs through no-git-identity.sh", script)
+		}
 	}
 }
 

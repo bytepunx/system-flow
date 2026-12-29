@@ -6,7 +6,9 @@
 # agent-image.sh builds with no login when the credential helper fails (I-0339);
 # and check that flai-build.sh stamps a story worktree's bin/flai with the
 # worktree's own commit, not the main checkout's (I-0348); and check that
-# ci-pins.sh fails a release job that runs the tests with the key (I-0418).
+# ci-pins.sh fails a release job that runs the tests with the key (I-0418); and
+# check that no-git-identity.sh, which the Go test runs go through, leaves git
+# none of the host's identity (I-0558).
 # Under flai verify, in a close-out or a merge queue batch, the repository check
 # and the markdown lint run here: TestMonorepoIsClean, in the integration tier,
 # skips there, and so does TestRepositoryLintsClean unless the stories change
@@ -112,6 +114,9 @@ echo "smoke: flai-build.sh stamps a story worktree's bin/flai with the worktree'
 
 echo "smoke: ci-pins.sh fails GoReleaser before hooks and a release-environment job that runs the tests or go mod (I-0418)"
 "$ROOT/scripts/ci-pins-release-key-test.sh"
+
+echo "smoke: no-git-identity.sh runs a command with none of the host's git identity (I-0558)"
+"$ROOT/scripts/no-git-identity-test.sh"
 
 if has markdown:all; then
   echo "smoke: markdown lint: skipped, the markdown tier linted every file in this run"
