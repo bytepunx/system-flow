@@ -1,6 +1,6 @@
 ---
 title: Agents in the workflow, for testing and close-out
-updated: 2026-12-12
+updated: 2026-12-29
 status: active
 topics: [agents, workflow, cli]
 ---
@@ -119,7 +119,7 @@ A strategic role is a markdown file under `design/workflows/roles/` ([ADR-0207](
 |------|-------------------|----------------|
 | Writing the code | The story's agent | The story's |
 | Running the tests of what changed | The story's agent, with `flai test` | The story's |
-| Reading a large diff against the criteria | The verifier | `agent.roles.verify`'s |
+| Reviewing every story's diff against its criteria before each move to review (ADR-0405) | The verifier | `agent.roles.verify`'s |
 | Running the close-out | `flai serve`'s job | None |
 | Fixing a failed close-out | The story's agent, still running | The story's |
 | Fixing a failed state job, rebase and resolve, or batch | The story's agent, started again on a send back | The story's |
