@@ -6,7 +6,7 @@ title: A thread asking the operator to waive a criterion can be resolved with no
 status: ready
 owner: alex
 created: 2026-12-28T23:35:30Z
-updated: 2026-12-29T10:14:58Z
+updated: 2026-12-29T10:53:22Z
 transitions:
   - to: ready
     at: 2026-12-29T08:09:11Z
@@ -58,10 +58,10 @@ cost_of_delay:
   at: 2026-12-28T23:59:05Z
 forecast:
   duration: 1h38m
-  delivery: 2026-12-29T12:30:00Z
-  basis: "Its own forecast of 1h38m; 2nd in the pull order with an in-progress limit of 4, behind S-1014, S-1063, S-1065 and S-1071."
+  delivery: 2026-12-29T13:08:00Z
+  basis: "Its own forecast of 1h38m; 1st in the pull order with an in-progress limit of 4, behind S-1014, S-1063, S-1065 and S-1071."
   by: flai
-  at: 2026-12-29T10:14:58Z
+  at: 2026-12-29T10:53:22Z
 finalized:
   by: orchestrator
   at: 2026-12-29T00:00:36Z
