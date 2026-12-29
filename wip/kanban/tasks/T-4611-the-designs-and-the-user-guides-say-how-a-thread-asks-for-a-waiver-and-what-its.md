@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 169
-      output: 1625
-      cache_read: 318190
-      cache_write: 18113
-      cost: 0.2417
+      input: 113
+      output: 1230
+      cache_read: 318469
+      cache_write: 13982
+      cost: 0.2006
 ---
 # T-4611 The designs and the user guides say how a thread asks for a waiver and what its resolve does, and I-0556 is closed
 

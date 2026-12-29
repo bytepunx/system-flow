@@ -3,10 +3,10 @@ id: S-1079
 type: story
 nature: remediation
 title: flaiover's write tests tear the main checkout's .flai-cache/serve/requests.json through its shared temp file
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-29T17:26:42Z
-updated: 2026-12-29T18:45:52Z
+updated: 2026-12-29T19:57:56Z
 transitions:
   - to: ready
     at: 2026-12-29T17:31:27Z
@@ -14,9 +14,18 @@ transitions:
   - to: in-progress
     at: 2026-12-29T18:05:25Z
     by: agent-S-1079
+  - to: review
+    at: 2026-12-29T19:54:34Z
+    by: system-flow
+  - to: validate
+    at: 2026-12-29T19:57:05Z
+    by: flai
+  - to: done
+    at: 2026-12-29T19:57:56Z
+    by: alex
 tags: [flai]
 topics: [cli, dashboard, go, testing]
-touches: [flai/internal/serve/requests.go, flai/internal/serve/requests_test.go, flai/internal/serve/serve.go, flai/internal/serve/restart_test.go, flaiover/src/lib/server/testing.ts, flaiover/src/lib/server/testing.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/issues/I-0539-flaiover-s-write-tests-tear-the-main-checkout-s-flai-cache-serve-requests-json.md, design/issues/summary.md, design/issues/I-0578-testastorysentbackfromthelaneontheoperatorsreplygetsitsagentonce-fails-when-go.md, docs/operators/index.md, docs/operators/runbooks/backup.md]
+touches: [flai/internal/serve/requests.go, flai/internal/serve/requests_test.go, flai/internal/serve/serve.go, flai/internal/serve/restart_test.go, flaiover/src/lib/server/testing.ts, flaiover/src/lib/server/testing.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/issues/I-0539-flaiover-s-write-tests-tear-the-main-checkout-s-flai-cache-serve-requests-json.md, design/issues/summary.md, design/issues/I-0578-testastorysentbackfromthelaneontheoperatorsreplygetsitsagentonce-fails-when-go.md, docs/operators/index.md, docs/operators/runbooks/backup.md, design/issues/I-0577-testastorysentbackontheoperatorsreplygetsitsagentinitssessiononce-fails-in-a.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -27,20 +36,31 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 1079
-  estimated: true
-  priced_by: estimate
+  seconds: 6555
+  priced_by: harness
   turns:
     - day: 2026-12-29
-      test_runs: 6
-      work: 15
+      test_runs: 11
+      work: 97
+  subagents:
+    - type: verifier
+      runs: 3
+      calls: 28
+      cost: 1.2473
+      last: 2026-12-29T19:53:04Z
   models:
     - model: claude-opus-5-6
-      input: 46
-      output: 193
-      cache_read: 3757565
-      cache_write: 409162
-      cost: 3.5448
+      input: 1957
+      output: 56250
+      cache_read: 16656289
+      cache_write: 522727
+      cost: 8.6459
+    - model: claude-sonnet-5-6
+      input: 62
+      output: 34569
+      cache_read: 1828279
+      cache_write: 287478
+      cost: 1.2473
   strategic:
     - kind: planner
       seconds: 201
@@ -79,6 +99,19 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-29T17:30:46Z
+evidence:
+  - criterion: The cause I-0539 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 789233e7f41bc699cd134330480fcc1869d2cf45
+    files: [flai/internal/serve/requests.go, flai/internal/serve/serve.go, flai/internal/serve/restart_test.go, flai/internal/serve/requests_test.go, flaiover/src/lib/server/testing.ts, flaiover/src/lib/server/testing.test.ts]
+    test: "TestRequestsKeepEveryRecordOfManyProcesses and TestWriteOfManyProcessesLeavesAWholeFile, and testing.test.ts, each seen to fail without its change; the close-out passed at 789233e7f"
+    by: agent-S-1079
+    at: 2026-12-29T19:54:25Z
+  - criterion: "I-0539 is closed with `flai issue close I-0539 --reason` saying what fixed it"
+    commit: 789233e7f41bc699cd134330480fcc1869d2cf45
+    files: [design/issues/I-0539-flaiover-s-write-tests-tear-the-main-checkout-s-flai-cache-serve-requests-json.md, design/issues/summary.md]
+    test: "I-0539 reads status: closed with both fixes named, and summary.md no longer lists it as open"
+    by: agent-S-1079
+    at: 2026-12-29T19:54:25Z
 ---
 # S-1079 flaiover's write tests tear the main checkout's .flai-cache/serve/requests.json through its shared temp file
 
@@ -87,8 +120,8 @@ finalized:
 This story remediates [I-0539](../../../design/issues/I-0539-flaiover-s-write-tests-tear-the-main-checkout-s-flai-cache-serve-requests-json.md), "flaiover's write tests tear the main checkout's .flai-cache/serve/requests.json through its shared temp file". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0539 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0539 is closed with `flai issue close I-0539 --reason` saying what fixed it
+- [x] The cause I-0539 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0539 is closed with `flai issue close I-0539 --reason` saying what fixed it
 
 ## Tasks
 - T-4621 flai's run records survive several processes writing serve/requests.json at once
@@ -138,3 +171,4 @@ Figures:
 
 - Forecast 34m, as `flai forecast` works it out at size 12 (2 criteria, 10 touches). It stands: two small changes, each with a pattern in the tree to follow, and the tests that reproduce the fault are most of the work. Before the touches were written it said 6m, at size 2. Delivery is flai's.
 - Cost of delay 175.00 USD a week, as `flai cod` works it out from 1h10m of time lost per cycle at `planning.hour_rate` 150. It stands, and is likely low: the same fault stopped S-1071's and S-1075's close-outs on 2026-12-29 (TH-1708, TH-1710), which I-0539 does not count.
+- 2026-12-29T19:57:05Z: moved to validate: approved by alex at 2026-12-29T19:56:14Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

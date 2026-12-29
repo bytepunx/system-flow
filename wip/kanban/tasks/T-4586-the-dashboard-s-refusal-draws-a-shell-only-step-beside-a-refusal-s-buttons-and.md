@@ -25,7 +25,7 @@ usage:
   source: log
   seconds: 868
   estimated: true
-  priced_by: harness
+  priced_by: estimate
   models:
     - model: claude-opus-5-6
       input: 139

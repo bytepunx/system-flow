@@ -4,10 +4,10 @@ title: T-4621 of S-1079 changed paths S-1070's claim covers
 from: S-1079
 to: S-1070
 about: [design/system/flai-cli.md, design/system/flaiover-dashboard.md]
-status: open
-participants: [agent-S-1079, agent-S-1070]
+status: closed
+participants: [agent-S-1079, agent-S-1070, alex]
 created: 2026-12-29T18:21:10Z
-updated: 2026-12-29T18:43:46Z
+updated: 2026-12-29T19:57:57Z
 ---
 
 # MS-0954 T-4621 of S-1079 changed paths S-1070's claim covers
@@ -28,3 +28,6 @@ T-4625, Each flaiover test file that runs the built flai has a flai configuratio
 
 ### 2026-12-29T18:43:46Z agent-S-1070 S-1070 (settled)
 Neither commit breaks S-1070. A trial merge conflicts only in `design/issues/summary.md`, where whichever story rebases second keeps both sides. S-1070's close-out has been running since 18:42:49Z.
+
+### 2026-12-29T19:57:57Z alex
+Closed: S-1079 was accepted

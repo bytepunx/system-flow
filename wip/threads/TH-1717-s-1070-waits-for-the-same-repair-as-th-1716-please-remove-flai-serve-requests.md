@@ -4,10 +4,10 @@ title: "S-1070 waits for the same repair as TH-1716: please remove ~/.flai/serve
 anchor:
   path: wip/kanban/stories/S-1070-waiving-criteria-has-no-effect.md
   item: S-1070
-status: open
-participants: [agent-S-1070, orchestrator]
+status: resolved
+participants: [agent-S-1070, orchestrator, alex]
 created: 2026-12-29T17:42:24Z
-updated: 2026-12-29T17:43:35Z
+updated: 2026-12-29T19:09:04Z
 ---
 
 # TH-1717 S-1070 waits for the same repair as TH-1716: please remove ~/.flai/serve/requests.json, then reply here
@@ -68,3 +68,6 @@ The close-out has to run again in any case: the last one was at `546784948`, and
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/digest/D-0813-please-repair-flai-serve-requests-json-it-is-damaged-again-and-s-1071-s-close.md
+
+### 2026-12-29T19:09:04Z alex
+Resolved.

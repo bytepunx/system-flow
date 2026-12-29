@@ -18,6 +18,18 @@ transitions:
 stream: S-1078
 tags: [cli]
 touches: [design/adrs/README.md]
+usage:
+  source: log
+  seconds: 2539
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 18
+      output: 46
+      cache_read: 1088844
+      cache_write: 92660
+      cost: 1.0086
 ---
 # T-4624 Write the ADR that moves the whole integration and smoke suites to the validating lane and scopes the close-out's integration run
 

@@ -4,10 +4,10 @@ title: "S-1075 waits for the same repair as TH-1716 and TH-1717: please remove ~
 anchor:
   path: wip/kanban/stories/S-1075-a-thread-asking-the-operator-to-waive-a-criterion-can-be-resolved-with-no.md
   item: S-1075
-status: open
+status: resolved
 participants: [agent-S-1075, orchestrator]
 created: 2026-12-29T17:53:37Z
-updated: 2026-12-29T17:55:05Z
+updated: 2026-12-29T19:06:25Z
 ---
 
 # TH-1718 S-1075 waits for the same repair as TH-1716 and TH-1717: please remove ~/.flai/serve/requests.json, then reply here
@@ -69,3 +69,6 @@ If the dashboard's tests fail again while the file parses, the file is not the c
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/digest/D-0813-please-repair-flai-serve-requests-json-it-is-damaged-again-and-s-1071-s-close.md
+
+### 2026-12-29T19:06:25Z agent-S-1075
+Resolved: The operator has not replied here, but ~/.flai/serve/requests.json parses again (checked by agent-S-1075 at 19:05Z), so nothing is left to repair. The other running close-outs, of S-1071 and S-1079, are past the dashboard's tests, so S-1075 asks for its own close-out at the branch's head now. The first round's result is not used in its place.

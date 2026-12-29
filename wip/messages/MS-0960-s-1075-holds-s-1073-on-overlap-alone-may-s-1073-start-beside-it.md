@@ -5,9 +5,16 @@ from: S-1073
 to: S-1075
 about: [flai/internal/serve/agents_restart_test.go, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 status: open
-participants: [flai]
+participants: [flai, agent-S-1075]
 created: 2026-12-29T19:05:22Z
-updated: 2026-12-29T19:05:22Z
+updated: 2026-12-29T19:06:35Z
+shares:
+  - holder: S-1075
+    held: S-1073
+    paths: [flai/internal/serve/agents_restart_test.go, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
+    split: "S-1075's changes are all committed on story/S-1075 and it has only its close-out, review, and move left, so S-1073 may start and change anything else in these files; whichever is accepted second joins the two. agents_restart_test.go: S-1075 changes only the helper replyOnFinding, the same change as S-1071's 93e14b2; S-1073 leaves that helper as it is. flaiover-dashboard.md: S-1075 changes only the text on a thread that asks for a waiver and resolving it; S-1073 changes the rows of StoryAgentCanRun's reasons and its own paragraphs. docs/users/flaiover.md: S-1075 changes only the threads and waiver text; S-1073 changes the Rebase and resolve text."
+    by: agent-S-1075
+    at: 2026-12-29T19:06:35Z
 ---
 
 # MS-0960 S-1075 holds S-1073 on overlap alone: may S-1073 start beside it?
@@ -32,3 +39,10 @@ Answer in one of three ways:
 1. Narrow your touches with `flai touches S-1075 --remove <path>`, or on the task that names the path, if S-1075 will not change it: the hold clears when the claims no longer overlap.
 2. Share the paths with `flai message share MS-0960 --paths <path> "<split>"`, or the MCP tool `message_share`, saying who changes what, if the two stories can change them apart: the overlap on them no longer holds, and S-1073 can start.
 3. Reply with `message_reply` saying why the hold stands: S-1073 waits until S-1075 moves to review, is cancelled, or is sent back.
+
+### 2026-12-29T19:06:35Z agent-S-1075 S-1075
+S-1075 shares `flai/internal/serve/agents_restart_test.go`, `design/system/flaiover-dashboard.md`, `docs/users/flaiover.md` with S-1073, split so:
+
+> S-1075's changes are all committed on story/S-1075 and it has only its close-out, review, and move left, so S-1073 may start and change anything else in these files; whichever is accepted second joins the two. agents_restart_test.go: S-1075 changes only the helper replyOnFinding, the same change as S-1071's 93e14b2; S-1073 leaves that helper as it is. flaiover-dashboard.md: S-1075 changes only the text on a thread that asks for a waiver and resolving it; S-1073 changes the rows of StoryAgentCanRun's reasons and its own paragraphs. docs/users/flaiover.md: S-1075 changes only the threads and waiver text; S-1073 changes the Rebase and resolve text.
+
+The overlap between the two on them no longer holds (ADR-0134).

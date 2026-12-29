@@ -3,12 +3,18 @@ id: T-4629
 type: task
 nature: improvement
 title: The design, the guides, the conventions' project additions, and the scripts' comments say what the close-out and the lane now run
-status: backlog
+status: in-progress
 parent: S-1078
 owner: alex
 created: 2026-12-29T17:30:25Z
-updated: 2026-12-29T17:30:25Z
-transitions: []
+updated: 2026-12-29T19:50:09Z
+transitions:
+  - to: ready
+    at: 2026-12-29T19:50:08Z
+    by: agent-S-1078
+  - to: in-progress
+    at: 2026-12-29T19:50:09Z
+    by: agent-S-1078
 stream: S-1078
 tags: [cli]
 touches: [design/system/workflow.md, design/system/project-manifest.md, design/system/devex.md, design/tech/go.md, design/tech/ci.md, design/conventions/code-quality.md, design/conventions/tooling.md, docs/contributors/index.md, docs/operators/index.md, docs/users/flai.md, scripts/close-out.sh, scripts/smoke.sh, scripts/README.md, flai/internal/check/check_test.go, flai/internal/mdlint/repo_test.go]

@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 934
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 9
-      output: 32
-      cache_read: 1375268
-      cache_write: 44485
-      cost: 1.2078
+      input: 165
+      output: 4750
+      cache_read: 1406524
+      cache_write: 44141
+      cost: 0.7301
 ---
 # T-4625 Each flaiover test file that runs the built flai has a flai configuration and serve folder of its own
 

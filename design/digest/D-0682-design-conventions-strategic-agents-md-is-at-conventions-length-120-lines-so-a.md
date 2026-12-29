@@ -2,7 +2,7 @@
 id: D-0682
 title: design/conventions/strategic-agents.md is at conventions.length, 120 lines, so a new rule for the planner goes into a convention with no roles, such as documentation.md's project additions, which the planner reads too
 kind: decision
-sources: [S-0856, T-3635, S-0852, S-0962, S-1061, T-4512]
+sources: [S-0856, T-3635, S-0852, S-0962, S-1061, T-4512, S-1065, T-4535]
 topics: [planning, documentation, orchestration, conventions]
 paths: [design/conventions/strategic-agents.md, design/conventions/documentation.md, template/root/design/conventions/strategic-agents.md]
 date: 2026-11-28
@@ -47,4 +47,10 @@ S-1061 did the same with a rule for the orchestrator. From its narrative's Decis
 
 > T-4512's rule is two sentences at the end of item 4 of Accepting a story, not a bullet of its own as the task said: a bullet took both copies of strategic-agents.md to 121 lines, over the conventions.length limit of 120.
 
-Sources: S-0856, T-3635, S-0852, S-0962, S-1061, T-4512.
+S-1065 cited this entry and folded two rules in the same way, where T-4535 had asked for new bullets: the planner's into the task-drafting bullet of As the planner, and the orchestrator's into steps 1 and 4 of Accepting a story. It also spelled its rule out in place of a link. From its narrative's Decisions (`wip/archive/agents/S-1065.md`):
+
+> The planner and the orchestrator do not read code-quality.md (its roles are story, verify, analyze), so the planner's rule in strategic-agents.md and the role file lists the failure cases inline rather than pointing to code-quality.md.
+
+So a rule for a strategic role does not rest on a convention whose `roles` leave that role out.
+
+Sources: S-0856, T-3635, S-0852, S-0962, S-1061, T-4512, S-1065, T-4535.

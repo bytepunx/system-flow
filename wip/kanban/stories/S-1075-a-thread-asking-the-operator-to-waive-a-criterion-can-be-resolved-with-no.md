@@ -3,16 +3,19 @@ id: S-1075
 type: story
 nature: improvement
 title: A thread asking the operator to waive a criterion can be resolved with no waiver recorded, and the story stays held
-status: in-progress
+status: review
 owner: alex
 created: 2026-12-28T23:35:30Z
-updated: 2026-12-29T19:05:28Z
+updated: 2026-12-29T19:54:26Z
 transitions:
   - to: ready
     at: 2026-12-29T08:09:11Z
     by: orchestrator
   - to: in-progress
     at: 2026-12-29T12:59:55Z
+    by: agent-S-1075
+  - to: review
+    at: 2026-12-29T19:54:26Z
     by: agent-S-1075
 blocked:
   - from: 2026-12-29T13:38:23Z
@@ -35,20 +38,32 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 4002
+  seconds: 6939
   priced_by: harness
   turns:
     - day: 2026-12-29
-      test_runs: 6
+      test_runs: 7
       hand_edits: 1
-      work: 108
+      work: 166
+  subagents:
+    - type: verifier
+      runs: 2
+      calls: 16
+      cost: 0.8661
+      last: 2026-12-29T19:51:20Z
   models:
     - model: claude-opus-5-6
-      input: 10836
-      output: 103977
-      cache_read: 20357505
-      cache_write: 1158870
-      cost: 15.4653
+      input: 10956
+      output: 119284
+      cache_read: 30885134
+      cache_write: 1355957
+      cost: 19.4542
+    - model: claude-sonnet-5-6
+      input: 36
+      output: 18973
+      cache_read: 1103058
+      cache_write: 226385
+      cost: 0.8661
   strategic:
     - kind: planner
       seconds: 298
@@ -61,15 +76,21 @@ usage:
           cache_write: 371801
           cost: 4.8485
     - kind: orchestrator
-      seconds: 201
+      seconds: 330
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 53
-          output: 350
-          cache_read: 1875392
-          cache_write: 363979
-          cost: 2.6768
+          input: 65
+          output: 458
+          cache_read: 2354448
+          cache_write: 472741
+          cost: 3.395
+        - model: claude-sonnet-5-6
+          input: 20
+          output: 116
+          cache_read: 746687
+          cache_write: 141556
+          cost: 0.475
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 20m
@@ -87,6 +108,19 @@ forecast:
 finalized:
   by: orchestrator
   at: 2026-12-29T00:00:36Z
+evidence:
+  - criterion: The cause I-0556 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 1d40bd11dfdb533f29b578bb62d50d3a420080fc
+    files: [flai/internal/threads/waiverask.go, flai/internal/threads/threads.go, flai/cmd/thread.go, flai/internal/mcpserver/server.go, flai/internal/hostapi/writes_streams.go, flaiover/src/lib/components/WaiverAsk.svelte, flaiover/src/lib/components/Threads.svelte]
+    test: "TestResolvingAnAskWithNothingWaivedIsRefused in flai/internal/threads/waiverask_test.go replays TH-1646; close-out passed at 1d40bd11d"
+    by: agent-S-1075
+    at: 2026-12-29T19:54:18Z
+  - criterion: "I-0556 is closed with `flai issue close I-0556 --reason` saying what fixed it"
+    commit: 1d40bd11dfdb533f29b578bb62d50d3a420080fc
+    files: [design/issues/I-0556-a-thread-asking-the-operator-to-waive-a-criterion-can-be-resolved-with-no.md, design/issues/summary.md]
+    test: "flai issue close wrote status closed and its reason; flai check --strict in the close-out at 1d40bd11d"
+    by: agent-S-1075
+    at: 2026-12-29T19:54:20Z
 ---
 # S-1075 A thread asking the operator to waive a criterion can be resolved with no waiver recorded, and the story stays held
 
@@ -97,8 +131,8 @@ This story remediates [I-0556](../../../design/issues/I-0556-a-thread-asking-the
 When the operator resolves a thread that asks for a waiver, flai says whether the story's criteria were waived. If the asking agent named criteria on the thread and none of them is waived, flai asks the operator to waive them or answer otherwise, rather than resolving it silently. A cheaper first step: the thread's resolve offers **Waive criteria n, m** as an action, and the story's agent reads waivers from `item_get` once I-0565 is fixed.
 
 ## Acceptance criteria
-- [ ] The cause I-0556 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0556 is closed with `flai issue close I-0556 --reason` saying what fixed it
+- [x] The cause I-0556 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0556 is closed with `flai issue close I-0556 --reason` saying what fixed it
 
 ## Tasks
 - T-4604 Record the decision that a thread names the criteria it asks to waive, and a resolve that leaves one unsettled needs a reason

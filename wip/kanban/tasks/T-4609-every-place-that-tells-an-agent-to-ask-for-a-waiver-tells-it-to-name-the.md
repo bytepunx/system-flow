@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 169
-      output: 1619
-      cache_read: 316896
-      cache_write: 18040
-      cost: 0.2407
+      input: 113
+      output: 1225
+      cache_read: 317173
+      cache_write: 13925
+      cost: 0.1998
 ---
 # T-4609 Every place that tells an agent to ask for a waiver tells it to name the criteria with ask_waiver
 

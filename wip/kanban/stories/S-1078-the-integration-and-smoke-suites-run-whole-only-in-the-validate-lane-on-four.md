@@ -6,7 +6,7 @@ title: The integration and smoke suites run whole only in the validate lane, on 
 status: in-progress
 owner: alex
 created: 2026-12-29T17:23:57Z
-updated: 2026-12-29T18:58:34Z
+updated: 2026-12-29T19:48:52Z
 transitions:
   - to: ready
     at: 2026-12-29T17:32:46Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-1078
 tags: [cli]
 topics: [testing, verify, workflow]
-touches: [scripts/integration.sh, scripts/README.md, Makefile, scripts/close-out.sh, scripts/smoke.sh, system-flow.yaml, design/workflows/board.md, flai/internal/verify/select.go, flai/internal/verify/select_test.go, flai/internal/manifest/manifest_tests.go, flai/internal/mcpserver/test.go, flai/internal/mcpserver/test_test.go, flai/cmd/test.go, flai/cmd/test_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/cmd/accept.go, flai/cmd/accept_lane_test.go, flai/cmd/suites_e2e_test.go, flai/internal/check/check_test.go, flai/internal/mdlint/repo_test.go, design/adrs/README.md, design/system/workflow.md, design/system/project-manifest.md, design/system/flai-cli.md, design/system/devex.md, design/tech/go.md, design/tech/ci.md, design/conventions/code-quality.md, design/conventions/tooling.md, docs/contributors/index.md, docs/operators/index.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/issues/I-0505-flai-test-runs-a-package-s-real-git-tests-only-through-the-whole-integration.md, design/issues/I-0560-flai-test-on-a-story-s-paths-passes-a-git-backed-test-that-only-the-close-out-s.md, design/issues/summary.md]
+touches: [scripts/integration.sh, scripts/README.md, Makefile, scripts/close-out.sh, scripts/smoke.sh, system-flow.yaml, design/workflows/board.md, flai/internal/verify/select.go, flai/internal/verify/select_test.go, flai/internal/manifest/manifest_tests.go, flai/internal/mcpserver/test.go, flai/internal/mcpserver/test_test.go, flai/cmd/test.go, flai/cmd/test_test.go, flai/internal/preview/accept.go, flai/cmd/accept.go, flai/cmd/accept_lane_test.go, flai/cmd/suites_e2e_test.go, flai/internal/check/check_test.go, flai/internal/mdlint/repo_test.go, design/adrs/README.md, design/system/workflow.md, design/system/project-manifest.md, design/system/flai-cli.md, design/system/devex.md, design/tech/go.md, design/tech/ci.md, design/conventions/code-quality.md, design/conventions/tooling.md, docs/contributors/index.md, docs/operators/index.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/issues/I-0505-flai-test-runs-a-package-s-real-git-tests-only-through-the-whole-integration.md, design/issues/I-0560-flai-test-on-a-story-s-paths-passes-a-git-backed-test-that-only-the-close-out-s.md, design/issues/summary.md, flai/internal/verify/run_test.go, flai/internal/verify/story_test.go, flai/internal/verify/verify.go, design/adrs/0409-this-repository-runs-its-whole-integration-and-smoke-suites-in-the-validating.md, design/system/server-performance.md, design/system/workflow-agents.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -26,9 +26,22 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2572
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-29
+      test_runs: 1
+      hand_edits: 1
+      work: 22
+  models:
+    - model: claude-opus-5-6
+      input: 52
+      output: 205
+      cache_read: 3707047
+      cache_write: 533316
+      cost: 3.6198
   strategic:
     - kind: orchestrator
       seconds: 128

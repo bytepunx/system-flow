@@ -3,11 +3,11 @@ id: T-4622
 type: task
 nature: improvement
 title: Run scripts/integration.sh whole on four cores, and add a scoped run of named packages on one core, with timeouts from measured runs
-status: in-progress
+status: done
 parent: S-1078
 owner: alex
 created: 2026-12-29T17:29:39Z
-updated: 2026-12-29T18:59:04Z
+updated: 2026-12-29T19:48:52Z
 transitions:
   - to: ready
     at: 2026-12-29T18:59:04Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-29T18:59:04Z
     by: agent-S-1078
+  - to: done
+    at: 2026-12-29T19:48:51Z
+    by: agent-S-1078
 stream: S-1078
 tags: [cli]
-touches: [scripts/integration.sh, scripts/README.md, Makefile]
+touches: [scripts/integration.sh, scripts/README.md, Makefile, design/adrs/0409-this-repository-runs-its-whole-integration-and-smoke-suites-in-the-validating.md, design/system/server-performance.md, design/system/workflow-agents.md]
+usage:
+  source: log
+  seconds: 2541
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 18
+      output: 46
+      cache_read: 1088844
+      cache_write: 92660
+      cost: 1.0086
 ---
 # T-4622 Run scripts/integration.sh whole on four cores, and add a scoped run of named packages on one core, with timeouts from measured runs
 

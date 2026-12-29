@@ -24,16 +24,16 @@ touches: [design/issues/I-0539-flaiover-s-write-tests-tear-the-main-checkout-s-f
 after: [T-4621, T-4625]
 usage:
   source: log
-  seconds: 100
+  seconds: 102
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 14
-      output: 57
-      cache_read: 326352
-      cache_write: 58640
-      cost: 0.3276
+      input: 45
+      output: 1288
+      cache_read: 381417
+      cache_write: 11970
+      cost: 0.198
 ---
 # T-4626 The write tests run at once leave the shared run records alone, and I-0539 is closed
 

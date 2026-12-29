@@ -25,7 +25,7 @@ usage:
   source: log
   seconds: 1004
   estimated: true
-  priced_by: harness
+  priced_by: estimate
   models:
     - model: claude-opus-5-6
       input: 236
@@ -33,6 +33,12 @@ usage:
       cache_read: 818735
       cache_write: 51970
       cost: 0.6602
+    - model: claude-sonnet-5-6
+      input: 30
+      output: 172
+      cache_read: 1341662
+      cache_write: 135243
+      cost: 0.7731
 ---
 # T-4585 A Go error carries a shell-only step's reason and guide section, which the fatal event names and the host API's refusal returns
 

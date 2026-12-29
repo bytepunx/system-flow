@@ -4,10 +4,10 @@ title: "Plan of S-1079: three tasks in two layers, and a proposal to fold S-1080
 anchor:
   path: wip/kanban/stories/S-1079-flaiover-s-write-tests-tear-the-main-checkout-s-flai-cache-serve-requests-json.md
   item: S-1079
-status: open
-participants: [planner-S-1079, orchestrator]
+status: resolved
+participants: [planner-S-1079, orchestrator, alex]
 created: 2026-12-29T17:30:49Z
-updated: 2026-12-29T17:36:29Z
+updated: 2026-12-29T19:55:56Z
 ---
 
 # TH-1712 Plan of S-1079: three tasks in two layers, and a proposal to fold S-1080 into it
@@ -91,3 +91,6 @@ S-1079's own plan stays approved, and it can start before you answer.
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: wip/kanban/stories/S-1080-flaiover-s-writes-test-of-the-built-flai-fails-at-random-with-the-run-could-not.md § Planning
+
+### 2026-12-29T19:55:56Z alex
+Resolved.

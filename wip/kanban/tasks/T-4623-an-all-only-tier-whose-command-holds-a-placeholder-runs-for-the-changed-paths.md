@@ -3,11 +3,11 @@ id: T-4623
 type: task
 nature: improvement
 title: An all_only tier whose command holds a placeholder runs for the changed paths in a close-out, and in flai test when its suite is named
-status: in-progress
+status: done
 parent: S-1078
 owner: alex
 created: 2026-12-29T17:29:45Z
-updated: 2026-12-29T18:59:05Z
+updated: 2026-12-29T19:24:23Z
 transitions:
   - to: ready
     at: 2026-12-29T18:59:05Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-29T18:59:05Z
     by: agent-S-1078
+  - to: done
+    at: 2026-12-29T19:24:23Z
+    by: agent-S-1078
 stream: S-1078
 tags: [cli]
-touches: [flai/internal/verify/select.go, flai/internal/verify/select_test.go, flai/internal/manifest/manifest_tests.go, flai/internal/mcpserver/test.go, flai/internal/mcpserver/test_test.go, flai/cmd/test.go, flai/cmd/test_test.go, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, design/system/project-manifest.md]
+touches: [flai/internal/verify/select.go, flai/internal/verify/select_test.go, flai/internal/manifest/manifest_tests.go, flai/internal/mcpserver/test.go, flai/internal/mcpserver/test_test.go, flai/cmd/test.go, flai/cmd/test_test.go, docs/users/flai.md, docs/users/flai-reference.md, docs/operators/settings.md, design/system/project-manifest.md, flai/internal/verify/run_test.go, flai/internal/verify/story_test.go, flai/internal/verify/verify.go]
+usage:
+  source: log
+  seconds: 1518
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 13
+      output: 35
+      cache_read: 760932
+      cache_write: 70291
+      cost: 0.7096
 ---
 # T-4623 An all_only tier whose command holds a placeholder runs for the changed paths in a close-out, and in flai test when its suite is named
 

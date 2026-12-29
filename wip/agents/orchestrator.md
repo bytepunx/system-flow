@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2697.4640
-accrued_seconds: 1654834
-tasks_completed: 6512
-last_run: 2026-12-29T19:04:08Z
+accrued_cost: 2699.0605
+accrued_seconds: 1655026
+tasks_completed: 6515
+last_run: 2026-12-29T19:57:14Z
 ---
 
 # Orchestrator activity
@@ -45631,6 +45631,27 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 42
 - Cost: 0.3122 USD, estimated
+
+### 2026-12-29T19:06:30Z
+
+- Summary: Published a release under the threshold policy: count 1 at or over the threshold of 1 (value 37.5 USD per week, value threshold 1000). flai 1.136.14 to 1.136.15 (tag flai/v1.136.15) and template 1.1.98 to 1.1.99 (published to system-flow-template as v1.1.99, 1e6aca1), both patch, bundling S-1065; pushed, no warnings
+- Items: S-1065
+- Seconds: 25
+- Cost: 0.2056 USD, estimated
+
+### 2026-12-29T19:07:08Z
+
+- Summary: I published S-1065, the only accepted story that was not yet released. The threshold policy was met: 1 story pending against a threshold of 1.
+- Items: none
+- Seconds: 38
+- Cost: 0.1977 USD, estimated
+
+### 2026-12-29T19:57:14Z
+
+- Summary: Verified S-1075 at 1d40bd11dfdb533f29b578bb62d50d3a420080fc: the close-out passed there, the acceptance preview listed no blocker, and the verifier matched both criteria to changed files. queue_add changed nothing: alex had already enqueued it at 2026-12-29T19:56:21Z, so it lands on alex's approval, second in the queue behind S-1079 (enqueued by alex at 19:56:14Z). Policy wsjf; S-1075's value is 50 USD a week and its forecast 1h38m. The verifier found three refusal paths with no test of their own, none of which holds a criterion: waiverask.go on a story with no criteria, waiverask.go on an unreadable story at open, and Threads.svelte when Resolve without waiving is refused. Opened no thread.
+- Items: S-1075
+- Seconds: 129
+- Cost: 1.1932 USD, estimated
 
 ## Refusals
 

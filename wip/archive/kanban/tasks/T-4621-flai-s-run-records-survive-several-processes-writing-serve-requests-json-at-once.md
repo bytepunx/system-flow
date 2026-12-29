@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 917
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 9
-      output: 32
-      cache_read: 1375268
-      cache_write: 44485
-      cost: 1.2078
+      input: 165
+      output: 4750
+      cache_read: 1406524
+      cache_write: 44141
+      cost: 0.7301
+    - model: claude-sonnet-5-6
+      input: 62
+      output: 34569
+      cache_read: 1828279
+      cache_write: 287478
+      cost: 1.2473
 ---
 # T-4621 flai's run records survive several processes writing serve/requests.json at once
 

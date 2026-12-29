@@ -3,12 +3,18 @@ id: T-4628
 type: task
 nature: improvement
 title: The close-out runs the scoped tier integration-changed, and the whole integration and smoke suites leave every move before the lane
-status: backlog
+status: in-progress
 parent: S-1078
 owner: alex
 created: 2026-12-29T17:30:13Z
-updated: 2026-12-29T17:30:13Z
-transitions: []
+updated: 2026-12-29T19:42:30Z
+transitions:
+  - to: ready
+    at: 2026-12-29T19:42:30Z
+    by: agent-S-1078
+  - to: in-progress
+    at: 2026-12-29T19:42:30Z
+    by: agent-S-1078
 stream: S-1078
 tags: [cli]
 touches: [system-flow.yaml, design/workflows/board.md, flai/internal/verify/select_test.go, flai/cmd/suites_e2e_test.go]

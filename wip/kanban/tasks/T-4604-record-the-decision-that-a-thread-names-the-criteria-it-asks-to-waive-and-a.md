@@ -28,11 +28,17 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 262
-      output: 2510
-      cache_read: 491403
-      cache_write: 27974
-      cost: 0.3733
+      input: 174
+      output: 1900
+      cache_read: 491833
+      cache_write: 21593
+      cost: 0.3098
+    - model: claude-sonnet-5-6
+      input: 23
+      output: 11988
+      cache_read: 696979
+      cache_write: 143044
+      cost: 0.5472
 ---
 # T-4604 Record the decision that a thread names the criteria it asks to waive, and a resolve that leaves one unsettled needs a reason
 

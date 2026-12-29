@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 4082
-      output: 39169
-      cache_read: 7668834
-      cache_write: 436556
-      cost: 5.8259
+      input: 2723
+      output: 29644
+      cache_read: 7675543
+      cache_write: 336981
+      cost: 4.8347
 ---
 # T-4605 The threads package keeps the criteria a thread asks to waive, says at the resolve what became of each, and refuses a silent one
 

@@ -3,16 +3,37 @@ id: T-4627
 type: task
 nature: improvement
 title: An acceptance by hand from the validating lane is refused until the lane's suites passed at the story's head
-status: backlog
+status: done
 parent: S-1078
 owner: alex
 created: 2026-12-29T17:30:01Z
-updated: 2026-12-29T17:30:01Z
-transitions: []
+updated: 2026-12-29T19:41:28Z
+transitions:
+  - to: ready
+    at: 2026-12-29T19:25:02Z
+    by: agent-S-1078
+  - to: in-progress
+    at: 2026-12-29T19:25:02Z
+    by: agent-S-1078
+  - to: done
+    at: 2026-12-29T19:41:28Z
+    by: agent-S-1078
 stream: S-1078
 tags: [cli]
-touches: [flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/cmd/accept.go, flai/cmd/accept_lane_test.go, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md]
+touches: [flai/internal/preview/accept.go, flai/cmd/accept.go, flai/cmd/accept_lane_test.go, docs/users/flai.md, docs/users/flai-reference.md, design/system/flai-cli.md]
 after: [T-4623]
+usage:
+  source: log
+  seconds: 983
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 4
+      output: 8
+      cache_read: 252607
+      cache_write: 11021
+      cost: 0.225
 ---
 # T-4627 An acceptance by hand from the validating lane is refused until the lane's suites passed at the story's head
 

@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 623.6591
-accrued_seconds: 104654
-tasks_completed: 460
-last_run: 2026-12-29T13:08:06Z
+accrued_cost: 625.9029
+accrued_seconds: 105121
+tasks_completed: 461
+last_run: 2026-12-29T19:13:19Z
 ---
 
 # Curator activity
@@ -3690,3 +3690,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0690, D-0743, D-0801, D-0812
 - Seconds: 234
 - Cost: 1.8759 USD, estimated
+
+### 2026-12-29T19:13:19Z
+
+- Summary: I wrote no new entries; merged TH-1708 and TH-1710 into D-0801 (D-0813 now points to it) and S-1065 into D-0554, D-0682, D-0738 (with TH-1719) and D-0806 (with TH-1697, TH-1699 and I-0575); absorbed nothing, as no design document, convention, or ADR I found states an active entry's fact in full; and `flai digest compact` compacted nothing (it updated the citers of seven entries, D-0462, D-0515 and D-0583 among them); S-1065's other decisions were left out as task planning or one-off choices.
+- Trigger: accepted S-1065
+- Items: D-0462, D-0515, D-0554, D-0583, D-0682, D-0738, D-0801, D-0806, D-0813
+- Seconds: 467
+- Cost: 2.2438 USD, estimated

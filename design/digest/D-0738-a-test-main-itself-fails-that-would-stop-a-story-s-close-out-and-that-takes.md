@@ -2,14 +2,14 @@
 id: D-0738
 title: A test main itself fails that would stop a story's close-out, and that takes minutes to fix, is fixed in a task on that story's branch with its issue recorded, not in a story of its own
 kind: decision
-sources: [S-0902, T-3937, I-0464, S-0936]
+sources: [S-0902, T-3937, I-0464, S-0936, S-1065, TH-1719, I-0577]
 topics: [planning, testing, code]
-paths: [flai/internal/agentimage/layer_test.go]
+paths: [flai/internal/agentimage/layer_test.go, flai/internal/serve/agents_restart_test.go]
 date: 2026-12-10
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0936]
+cited: [S-0936, S-1065, TH-1719]
 ---
 
 # D-0738 A test main itself fails that would stop a story's close-out, and that takes minutes to fix, is fixed in a task on that story's branch with its issue recorded, not in a story of its own
@@ -24,4 +24,10 @@ The story then closed out and was accepted with the fix. Its narrative left the 
 
 So a story's agent whose close-out stops only on a small failure of main's own records the issue and fixes it in a task on its branch. A failure whose fix is larger, or outside the story's scope, goes to a story of its own made from the issue, and the story waits for that fix on main, as the operator answered on TH-0804 (D-0462).
 
-Sources: S-0902 (T-3937), I-0464, S-0936 (`wip/archive/agents/S-0936.md`, Decisions).
+S-1065 met the larger kind, in a test that passes some runs and fails others. Two tests in `flai/internal/serve/agents_restart_test.go` (I-0577) stopped two of its first three runs, though it changes nothing under `flai/internal/serve`. The operator sent it back on TH-1719: "tests must pass before being approved". The orchestrator, citing this entry, answered there at 2026-12-29T18:44:09Z:
+
+> **Answer: do not fix the race in S-1065.** It gets a story of its own from I-0577, as you recommend. S-1065 goes back to review only once every tier has passed at its head, as alex asked.
+
+So for such a test the agent bumps the issue, closes out once more, and moves the story to review only when every tier passed at its head, with nothing committed after it. Had the run stopped on either test again, the agent was to make the story from I-0577 and stay in progress until the fix was on main. The run passed, and S-1065 was accepted with I-0577 open.
+
+Sources: S-0902 (T-3937), I-0464, S-0936 (`wip/archive/agents/S-0936.md`, Decisions), S-1065 (`wip/archive/agents/S-1065.md`, Decisions), TH-1719, I-0577.
