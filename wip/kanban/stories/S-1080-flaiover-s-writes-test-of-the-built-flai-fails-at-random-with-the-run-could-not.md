@@ -6,7 +6,7 @@ title: "flaiover's writes test of the built flai fails at random with \"the run 
 status: backlog
 owner: alex
 created: 2026-12-29T17:26:44Z
-updated: 2026-12-29T17:26:44Z
+updated: 2026-12-29T17:30:50Z
 transitions: []
 tags: []
 agent:
@@ -17,12 +17,29 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
-draft: true
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 6
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 2
+          output: 15
+          cache_read: 61892
+          cache_write: 29258
+          cost: 0.1108
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 46m
     by: flai
     at: 2026-12-29T17:26:44Z
+finalized:
+  by: alex
+  at: 2026-12-29T17:30:50Z
 ---
 # S-1080 flaiover's writes test of the built flai fails at random with "the run could not be recorded before acting"
 
