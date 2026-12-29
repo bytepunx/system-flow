@@ -260,7 +260,9 @@ A story does not go to review with an acceptance criterion unticked unless you w
 While a story is in progress or in review, its page lists its unticked criteria above the body, under **Unticked criteria**. The review page shows the same under each unticked criterion.
 
 1. Click **Waive…** under the criterion, write why the story may go to review with it unticked, and click **Waive**. flai records your reason, your name, and the time in the story, and commits it.
-2. Answer the agent's thread. The agent starts again and moves the story to review.
+2. Resolve or answer the agent's thread. The agent starts again and moves the story to review.
+
+The agent's thread lists the criteria it asks about, each with what became of it. **Waive criteria 2, 3** there waives them all, once you confirm, with the thread as the reason. Resolving the thread waives nothing. If you click **resolve** while a criterion is neither ticked nor waived and you have not answered, the page asks what the agent is to do instead: write it and click **Resolve without waiving**. The agent reads your reason and works the criterion as it says.
 
 **Change reason…** replaces the reason, and **End waiver** takes the waiver back. Changing the criterion's words ends it too. A waiver lets the story into review only: tick the criterion on the story's page once you have verified it, since **Accept** needs every criterion ticked.
 

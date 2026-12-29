@@ -417,6 +417,14 @@ Whether `settings` is on comes from the page as `settings`, or else is read once
 - **The review page.** `Review.svelte` reads the story's open threads (`loadThreadActions`), each one's newest entry with actions. A send-back's Rebase and resolve, `accept.resolve` with follow `resolve`, takes the place of the page's own **Rebase and resolve** button in `resolveOffer`, drawn through `Actions` while its host action is off. It follows `resolve.status` to its end. When it ends or is refused, `resolveActionEnded` reads the job again from the one read before the click, so the job's panel shows the job it ran, or the one flai serve refused it beside, and the story is read again once that job ends. A read of the threads that fails offers none, and the page's own button stays.
 - **The design page.** `/design` draws **Start the design system**, `design.init` with follow `answer`, for a project with no token file while the dashboard can write (S-1045).
 
+### What a thread asks to waive (S-1075)
+
+`WaiverAsk.svelte` draws a thread's `waiver_ask` ([flai-cli.md](flai-cli.md#a-thread-that-asks-for-a-waiver-s-1075), [ADR-0408](../adrs/0408-a-thread-names-the-criteria-it-asks-the-operator-to-waive-and-resolving-it.md)) in `Threads.svelte`, above the reply box. It lists each criterion by number and words, and says whether it is ticked, waived by whom, when, and why, reworded or removed since, or neither ticked nor waived. While one is neither and the dashboard can write, it draws the served **Waive criteria n, m** through `Actions`, and links the story's page, where the operator waives in words of their own.
+
+- **Resolve.** While `needs_reason` holds, **resolve** posts nothing at once: it opens a field for a reason with **Resolve without waiving**, and says that the story stays out of review until each criterion is ticked or waived. An empty reason posts nothing. Otherwise **resolve** posts as on any thread.
+- **A page that was behind.** `POST /api/threads/:id/resolve` is then refused with 422 and the refusal's `actions`. `Threads.svelte` shows the words, reads the thread again, opens the reason field, and draws the action beside the words only when the thread read again does not carry it.
+- **Following.** A waiver given elsewhere reaches the box as any `item` change does, with no reload, and ends the refusal's notice. A thread from a flai that serves no `waiver_ask` draws and resolves as before.
+
 ### Upgrade flai (S-1038)
 
 A page that asks for something the flai on the host cannot do yet says what, and offers **Upgrade flai**, in place of telling the operator to upgrade flai in a shell. Three parts do it: `$lib/flaineed.ts`, the contract; `$lib/server/upgrade.ts`, the one server helper; and `UpgradeNotice.svelte`, which draws it.

@@ -1422,6 +1422,7 @@ You rarely need to write many. flai works out a story's topics from its own and 
 flai thread new --on design/system/flaiover-dashboard.md --heading "Workbench (E-0006)" "Title" "Question"
 flai thread new --on S-0038 "Title" "Question"        # anchored to an item
 flai thread new --on S-0038 --operator-only "Title" "Question"   # an act only you can carry out
+flai thread new --on S-0038 --ask-waiver 2,3 "Title" "Why"       # asks you to waive criteria 2 and 3
 flai thread list                                       # unresolved threads
 flai thread list --on S-0038 --all
 flai thread show TH-0001
@@ -1440,6 +1441,8 @@ A thread is one file under `wip/threads/`, anchored to a document, a heading in 
 A thread is on a story when it is anchored on the story, on one of its tasks, or on its narrative, `wip/agents/S-nnnn.md` or the archived `wip/archive/agents/S-nnnn.md` ([ADR-0377](../../design/adrs/0377-a-thread-flai-moves-to-system-flow-yaml-names-its-story-a-thread-on-a-story-s.md)). A thread on a narrative keeps its path anchor, so a heading in it is checked against the narrative. A thread on the narrative of a finished story is refused, as one on the story is. When flai opens a thread of its own on `system-flow.yaml` because its story had finished, the thread names that story in its `story` front matter field. A thread with that field is on the story too. Both kinds are mirrored into the story's narrative, listed in the inbox as the story's, and resolved when the story is accepted, cancelled, or archived.
 
 `flai thread resolve --finished` resolves every thread still open or answered on a finished item, found by its anchor, its narrative, or its `story` field. An epic or a story is finished when it is done, cancelled, or archived. A task is finished when it is cancelled or archived, or when its story is finished. A done task of an open story is not: the story's acceptance resolves its threads. Each thread gets the entry `Resolved: S-0002 was accepted`, `was cancelled`, or `was archived`, as an acceptance, a cancellation, or an archive gives it. On a task whose story finished, the entry names the story. `--dry-run` lists the threads, each with its item and reason, and writes nothing. `--json` gives `resolved_threads`, each thread's item, state, and reason under `threads`, and `dry_run`. It takes no thread ID and no `--reason`.
+
+`flai thread new --ask-waiver 2,3`, with `--on` a story, opens a thread that asks you to waive those acceptance criteria ([Waiving a criterion](#waiving-a-criterion)). A story's agent does it with `ask_waiver` of `thread_open`. The thread is for you alone, as with `--operator-only`. A number that names no criterion, a ticked one, or one already waived is refused.
 
 A reply can cite a source with `--source <path>` or `--source <path>#<heading>`: a file in the repository, or an item ID, and a heading in it. Both must exist, or the reply is refused. The source is the entry's last line, `Source: <path> § <heading>`. A reply with `--recommend` is a recommendation (ADR-0090). Its heading ends `(recommendation)`, and the thread keeps its status, so it still awaits you. `flai thread show` marks it and says it awaits you. `flai thread confirm` makes it the answer: it adds an entry by you that names the recommendation and cites its source, and marks the thread `answered`. To answer otherwise, reply as usual. Confirm is refused when no recommendation is pending, and to the one who made it. The orchestrator replies this way when `orchestration.permissions.answer_threads` lets it.
 
@@ -1563,8 +1566,10 @@ An agent ticks through `flai criteria tick` or `criteria_tick` alone: an agent's
 
 Some criteria cannot be verified where the agent works. The agent then leaves the criterion unticked, says why in the story's notes, and asks you on a thread, which waits for you in the inbox. The story stays in progress until you decide.
 
-- **To let it into review**, run `flai criteria waive <story> <n>... --reason "<why>"`, or use **Waive** on the story's page in the dashboard, then answer the thread. The waiver records the criterion, your reason, your name, and the time in the story's front matter.
-- **To refuse**, answer the thread with what the agent should do instead.
+- **To let it into review**, run `flai criteria waive <story> <n>... --reason "<why>"`, or use **Waive** on the story's page in the dashboard, then resolve the thread or answer it. The waiver records the criterion, your reason, your name, and the time in the story's front matter. On the thread itself, the dashboard's **Waive criteria 2, 3** waives everything the thread asks for in one click.
+- **To refuse**, answer the thread with what the agent should do instead, or resolve it with that as the reason: `flai thread resolve TH-nnnn --reason "<what to do>"`.
+
+Resolving a thread never waives. A thread that asks for a waiver names its criteria, and `flai thread show` prints what became of each. While one is neither ticked nor waived and nobody has answered the agent, `flai thread resolve` without `--reason` is refused, since the story would stay held and the agent would have to ask you again ([ADR-0408](../../design/adrs/0408-a-thread-names-the-criteria-it-asks-the-operator-to-waive-and-resolving-it.md)). The entry that resolves the thread says which criteria are waived and which are not.
 
 A waiver lets the story into review and no further. Verify the criterion yourself there and tick it, since a story is accepted only with every criterion ticked. `flai criteria list` and `flai show` print each waiver, after the criterion is ticked too, and the MCP `item_get` gives the story's agent the same under `waivers`. `flai criteria unwaive` ends one, and so does changing the criterion's words.
 
