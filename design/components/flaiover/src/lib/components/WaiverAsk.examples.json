@@ -1,0 +1,155 @@
+{
+  "examples": [
+    {
+      "name": "Neither waived yet",
+      "props": {
+        "ask": {
+          "story": "S-1056",
+          "criteria": [
+            {
+              "n": 2,
+              "text": "Each refusal that names a setting carries the action that changes it",
+              "ticked": false
+            },
+            {
+              "n": 3,
+              "text": "The waiting text's restart is a button",
+              "ticked": false
+            }
+          ],
+          "unsettled": [
+            2,
+            3
+          ],
+          "needs_reason": true,
+          "actions": [
+            {
+              "method": "item.criteria",
+              "params": {
+                "id": "S-1056",
+                "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "waive": [
+                  2,
+                  3
+                ],
+                "reason": "As asked on TH-1646"
+              },
+              "label": "Waive criteria 2, 3",
+              "follow": {
+                "kind": "answer"
+              },
+              "confirm": "Waive acceptance criteria 2, 3 of S-1056? The story then goes to review without it met.",
+              "host_action": "",
+              "enabled": true
+            }
+          ]
+        },
+        "writable": true
+      }
+    },
+    {
+      "name": "One of two waived",
+      "props": {
+        "ask": {
+          "story": "S-1056",
+          "criteria": [
+            {
+              "n": 2,
+              "text": "Each refusal that names a setting carries the action that changes it",
+              "ticked": false,
+              "waived": {
+                "criterion": "Each refusal that names a setting carries the action that changes it",
+                "reason": "As asked on TH-1646",
+                "by": "alex",
+                "at": "2026-12-25T22:47:00Z"
+              }
+            },
+            {
+              "n": 3,
+              "text": "The waiting text's restart is a button",
+              "ticked": false
+            }
+          ],
+          "unsettled": [
+            3
+          ],
+          "needs_reason": true,
+          "actions": [
+            {
+              "method": "item.criteria",
+              "params": {
+                "id": "S-1056",
+                "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "waive": [
+                  3
+                ],
+                "reason": "As asked on TH-1646"
+              },
+              "label": "Waive criterion 3",
+              "follow": {
+                "kind": "answer"
+              },
+              "confirm": "Waive acceptance criterion 3 of S-1056? The story then goes to review without it met.",
+              "host_action": "",
+              "enabled": true
+            }
+          ]
+        },
+        "writable": true
+      }
+    },
+    {
+      "name": "Settled: ticked, waived, and reworded since",
+      "props": {
+        "ask": {
+          "story": "S-1056",
+          "criteria": [
+            {
+              "n": 2,
+              "text": "Each refusal that names a setting carries the action that changes it",
+              "ticked": false,
+              "waived": {
+                "criterion": "Each refusal that names a setting carries the action that changes it",
+                "reason": "As asked on TH-1646",
+                "by": "alex",
+                "at": "2026-12-25T22:47:00Z"
+              }
+            },
+            {
+              "n": 3,
+              "text": "The waiting text's restart is a button",
+              "ticked": true
+            },
+            {
+              "n": 0,
+              "text": "The guide names each button",
+              "ticked": false
+            }
+          ],
+          "unsettled": [],
+          "needs_reason": false
+        },
+        "writable": true
+      }
+    },
+    {
+      "name": "The story cannot be read",
+      "props": {
+        "ask": {
+          "story": "S-1056",
+          "criteria": [
+            {
+              "n": 0,
+              "text": "Each refusal that names a setting carries the action that changes it",
+              "ticked": false
+            }
+          ],
+          "unsettled": [],
+          "needs_reason": false,
+          "error": "S-1056 not found"
+        },
+        "writable": true
+      }
+    }
+  ]
+}

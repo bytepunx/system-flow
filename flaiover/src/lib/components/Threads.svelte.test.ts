@@ -642,4 +642,163 @@ describe('Threads', () => {
 			expect(document.querySelector('[data-testid="action-button"]')).toBeNull();
 		});
 	});
+
+	// I-0556: a thread that asked for a waiver was resolved in silence, and the story stayed held.
+	describe('a thread that asks for a waiver (S-1075, ADR-0408)', () => {
+		const waive = (ns: number[]) => ({
+			method: 'item.criteria',
+			params: { id: 'S-0001', hash: 'h1', waive: ns, reason: 'As asked on TH-0001' },
+			label: `Waive criteria ${ns.join(', ')}`,
+			follow: { kind: 'answer' },
+			confirm: 'Waive them?',
+			host_action: '',
+			enabled: true
+		});
+		const by = (criterion: string) => ({
+			criterion,
+			reason: 'r',
+			by: 'alex',
+			at: '2026-09-26T08:00:00Z'
+		});
+		const asking = (left: number[]) => ({
+			...thread('No button can carry them.'),
+			waiver_ask: {
+				story: 'S-0001',
+				criteria: [2, 3].map((n) => ({
+					n,
+					text: `criterion ${n}`,
+					ticked: false,
+					...(left.includes(n) ? {} : { waived: by(`criterion ${n}`) })
+				})),
+				unsettled: left,
+				needs_reason: left.length > 0,
+				...(left.length ? { actions: [waive(left)] } : {})
+			}
+		});
+		/** Answers GETs with the list as it is then, and POSTs with post. */
+		let list: unknown[];
+		const serve = (
+			post: unknown = { ok: true, status: 200, json: async () => ({ id: 'TH-0001' }) }
+		) =>
+			api.mockImplementation(async (_url: string, init?: { method?: string }) =>
+				init?.method === 'POST' ? post : { ok: true, json: async () => list }
+			);
+		const show = async (props: Record<string, unknown> = {}) => {
+			c = mount(Threads, { target: document.body, props: { on: 'S-0001', ...props } });
+			await settle();
+		};
+		const button = (label: string) =>
+			[...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
+		const press = async (label: string) => {
+			button(label)!.click();
+			await settle();
+		};
+		const posts = () =>
+			api.mock.calls
+				.filter((x) => x[1]?.method === 'POST')
+				.map((x) => [x[0], JSON.parse(x[1].body as string)]);
+		const field = () => document.querySelector<HTMLInputElement>('[data-resolve-reason] input');
+
+		it('asks for a reason before it resolves with nothing waived', async () => {
+			list = [asking([2, 3])];
+			serve();
+			await show();
+			expect(button('Waive criteria 2, 3')).toBeTruthy();
+			expect(field()).toBeNull();
+
+			await press('resolve');
+			expect(posts()).toEqual([]);
+			expect(document.querySelector('[data-resolve-reason]')?.textContent).toContain(
+				'S-0001 stays out of review'
+			);
+			expect(button('Resolve without waiving')!.disabled).toBe(true);
+			field()!.value = '   ';
+			field()!.dispatchEvent(new Event('input', { bubbles: true }));
+			field()!.form!.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+			await settle();
+			expect(posts()).toEqual([]);
+
+			field()!.value = ' Do them as worded. ';
+			field()!.dispatchEvent(new Event('input', { bubbles: true }));
+			flushSync();
+			await press('Resolve without waiving');
+			expect(posts()).toEqual([['/api/threads/TH-0001/resolve', { reason: 'Do them as worded.' }]]);
+			expect(field()).toBeNull();
+		});
+
+		it('shows each waiver as it is given, and resolves at once when both are', async () => {
+			list = [asking([3])];
+			serve();
+			await show();
+			expect(button('Waive criteria 3')).toBeTruthy();
+			expect(document.querySelector('[data-criterion="2"]')?.textContent).toContain('Waived');
+
+			list = [asking([])];
+			changed('wip/kanban/stories/S-0001-x.md');
+			await settle();
+			expect(document.querySelector('[data-testid="waiver-ask"] button')).toBeNull();
+			await press('resolve');
+			expect(posts()).toEqual([['/api/threads/TH-0001/resolve', {}]]);
+		});
+
+		it('shows the step of a refused resolve when the page was behind', async () => {
+			const error = 'TH-0001 asks the operator to waive acceptance criteria of S-0001';
+			list = [asking([])];
+			serve({
+				ok: false,
+				status: 422,
+				statusText: '',
+				json: async () => ({ error, actions: [waive([2, 3])] })
+			});
+			await show();
+			list = [thread('read by a flai that serves no ask')];
+			await press('resolve');
+			expect(document.body.textContent).toContain(`refused: ${error}`);
+			expect(document.querySelector('[data-refusal-actions]')?.textContent).toContain(
+				'Waive criteria 2, 3'
+			);
+		});
+
+		it('asks for the reason once a refused resolve has read the thread again', async () => {
+			const behind = asking([]);
+			list = [behind];
+			serve({
+				ok: false,
+				status: 422,
+				statusText: '',
+				json: async () => ({ error: 'not settled', actions: [waive([2, 3])] })
+			});
+			await show();
+			list = [asking([2, 3])];
+			await press('resolve');
+			expect(field()).not.toBeNull();
+			// the step is drawn once, with what the thread asks to waive
+			expect(document.querySelector('[data-refusal-actions]')).toBeNull();
+			expect(button('Waive criteria 2, 3')).toBeTruthy();
+
+			list = [asking([])];
+			changed('wip/kanban/stories/S-0001-x.md');
+			await settle();
+			expect(document.body.textContent).not.toContain('refused:');
+			expect(field()).toBeNull();
+		});
+
+		it('draws the ask with no button where the page cannot write', async () => {
+			list = [asking([2, 3])];
+			serve();
+			await show({ writable: false });
+			expect(document.querySelector('[data-testid="waiver-ask"]')).not.toBeNull();
+			expect(document.querySelector('[data-testid="waiver-ask"] button')).toBeNull();
+			expect(button('resolve')).toBeUndefined();
+		});
+
+		it('resolves a thread that asks no waiver at once, as before', async () => {
+			list = [thread('Which way?')];
+			serve();
+			await show();
+			expect(document.querySelector('[data-testid="waiver-ask"]')).toBeNull();
+			await press('resolve');
+			expect(posts()).toEqual([['/api/threads/TH-0001/resolve', {}]]);
+		});
+	});
 });

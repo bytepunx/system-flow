@@ -11,8 +11,10 @@
 	import { follow } from '$lib/events';
 	import { localTime } from '$lib/localtime';
 	import type { StoryActivity } from '$lib/activity';
-	import { actionsOf } from '$lib/actions';
+	import { actionsOf, type Action } from '$lib/actions';
+	import type { WaiverAsk as Ask } from '$lib/waivers';
 	import Actions from './Actions.svelte';
+	import WaiverAsk from './WaiverAsk.svelte';
 
 	type Source = { path: string; heading?: string };
 	type Entry = {
@@ -36,6 +38,8 @@
 		entries: Entry[];
 		/** The recommendation awaiting the operator's confirmation, if any (ADR-0090). */
 		pending_recommendation?: Entry | null;
+		/** The criteria it asks the operator to waive, and what became of each (ADR-0408). */
+		waiver_ask?: Ask;
 	};
 
 	let {
@@ -66,6 +70,11 @@
 	let threads = $state<Thread[]>([]);
 	let showResolved = $state(false);
 	let notice = $state<string | null>(null);
+	/** The steps the refusal in notice names, such as waiving what a thread asks for (ADR-0402). */
+	let steps = $state<Action[]>([]);
+	/** The thread whose resolve is being given a reason, and each thread's reason (ADR-0408). */
+	let resolving = $state<string | null>(null);
+	let reasons = $state<Record<string, string>>({});
 	let composing = $state(false);
 	let title = $state('');
 	let text = $state('');
@@ -130,6 +139,12 @@
 		];
 		if (!threads.some((t) => t.id === current))
 			current = threads[Math.min(was, threads.length - 1)]?.id ?? null;
+		// waived meanwhile, here or elsewhere: the refusal that asked for it is over
+		const asks = threads.flatMap((t) => t.waiver_ask ?? []);
+		if (steps.length && asks.length && !asks.some((a) => a.unsettled.length)) {
+			notice = null;
+			steps = [];
+		}
 	}
 	function go(step: number) {
 		const t = threads[index + step];
@@ -156,13 +171,17 @@
 
 	async function post(path: string, body: Record<string, unknown>) {
 		notice = null;
+		steps = [];
 		const r = await api(path, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify(body)
 		});
 		const data = await r.json().catch(() => ({}));
-		if (!r.ok) notice = `refused: ${data.error ?? r.statusText}`;
+		if (!r.ok) {
+			notice = `refused: ${data.error ?? r.statusText}`;
+			steps = actionsOf(data.actions);
+		}
 		await load();
 		return r.ok ? data : null;
 	}
@@ -180,6 +199,30 @@
 		const t = replies[id]?.trim();
 		if (!t) return;
 		if (await post(`/api/threads/${id}/reply`, { text: t })) replies[id] = '';
+	}
+	/** Resolves a thread at once, or asks for the reason it needs while a waiver it asks for is not settled. */
+	async function resolveThread(t: Thread) {
+		if (t.waiver_ask?.needs_reason) {
+			resolving = t.id;
+			return;
+		}
+		// refused with a step, the page was behind: the thread read since says it needs a reason
+		if (!(await post(`/api/threads/${t.id}/resolve`, {})) && steps.length) resolving = t.id;
+	}
+	async function resolveWith(id: string) {
+		const reason = reasons[id]?.trim();
+		if (!reason) return;
+		if (await post(`/api/threads/${id}/resolve`, { reason })) {
+			reasons[id] = '';
+			resolving = null;
+		}
+	}
+	/** Once a waiver passed, the refusal that asked for it is over. */
+	function waived() {
+		notice = null;
+		steps = [];
+		resolving = null;
+		void load();
 	}
 	// flai ends an entry that cites a source with a `Source: <path> § <heading>` paragraph; it is
 	// shown as a link to the document and heading instead (ADR-0090).
@@ -266,6 +309,12 @@
 		{/if}
 	</div>
 	{#if notice}<p class="mt-2 text-xs text-danger">{notice}</p>{/if}
+	{#if steps.length && !actionsOf(shown?.waiver_ask?.actions).length}
+		<!-- Not beside the same step drawn with what the thread asks to waive. -->
+		<div class="mt-1" data-refusal-actions>
+			<Actions actions={steps} onEnded={(_, end) => end.state === 'passed' && waived()} />
+		</div>
+	{/if}
 	{#if composing}
 		<form
 			class="mt-3 space-y-2 rounded border border-line bg-surface p-3"
@@ -416,6 +465,48 @@
 					{/if}
 				</div>
 			{/if}
+			{#if t.waiver_ask}
+				<WaiverAsk
+					ask={t.waiver_ask}
+					writable={writable && t.status !== 'resolved'}
+					here={on === t.waiver_ask.story}
+					onWaived={waived}
+				/>
+			{/if}
+			{#if writable && resolving === t.id && t.status !== 'resolved' && t.waiver_ask?.needs_reason}
+				<!-- Resolved in silence, the agent would be told nothing and the story stay held (I-0556). -->
+				<form
+					class="mt-2 space-y-1 text-xs"
+					data-resolve-reason={t.id}
+					onsubmit={(e) => {
+						e.preventDefault();
+						void resolveWith(t.id);
+					}}
+				>
+					<label class="block text-muted" for="resolve-{t.id}"
+						>{t.waiver_ask.story} stays out of review until each criterion is ticked or waived. Say what
+						its agent is to do instead.</label
+					>
+					<div class="flex flex-wrap gap-2">
+						<input
+							id="resolve-{t.id}"
+							class="min-w-0 flex-1 rounded border border-line-strong px-2 py-1"
+							placeholder="reason"
+							bind:value={reasons[t.id]}
+						/>
+						<button
+							type="submit"
+							class="rounded border border-line-strong px-2 py-1 disabled:opacity-60"
+							disabled={!reasons[t.id]?.trim()}>Resolve without waiving</button
+						>
+						<button
+							type="button"
+							class="rounded border border-line-strong px-2 py-1"
+							onclick={() => (resolving = null)}>Cancel</button
+						>
+					</div>
+				</form>
+			{/if}
 			{#if writable}
 				<form
 					class="mt-2 flex gap-2"
@@ -436,7 +527,7 @@
 						<button
 							type="button"
 							class="rounded border border-line-strong px-2 py-1 text-xs"
-							onclick={() => post(`/api/threads/${t.id}/resolve`, {})}>resolve</button
+							onclick={() => resolveThread(t)}>resolve</button
 						>
 					{/if}
 				</form>

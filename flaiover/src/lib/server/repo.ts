@@ -19,7 +19,7 @@ import type {
 	UpgradeSession,
 	UpgradeStatus
 } from '$lib/upgrade';
-import type { Waiver } from '$lib/waivers';
+import type { Waiver, WaiverAsk } from '$lib/waivers';
 import { posix, resolve } from 'node:path';
 import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
@@ -80,6 +80,8 @@ export type Thread = {
 	updated: string;
 	path: string; // repo-relative
 	entries: ThreadEntry[];
+	/** What the thread asks the operator to waive; not given by a thread that asks none, nor by a flai older than S-1075. */
+	waiver_ask?: WaiverAsk;
 };
 
 /** One dated contribution to a conversation; story is empty on the entry that closes it. */
