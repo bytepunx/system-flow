@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 157
-      output: 13099
-      cache_read: 2492480
-      cache_write: 177821
-      cost: 1.8638
+      input: 253
+      output: 9070
+      cache_read: 2541635
+      cache_write: 105019
+      cost: 1.3618
 ---
 # T-4581 A story with a waived criterion is approved, validated, landed, and published end to end, and flai's help says so
 

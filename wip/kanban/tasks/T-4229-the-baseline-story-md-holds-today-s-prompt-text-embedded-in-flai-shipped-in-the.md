@@ -7,7 +7,7 @@ status: backlog
 parent: S-0998
 owner: alex
 created: 2026-12-17T21:08:04Z
-updated: 2026-12-17T22:25:38Z
+updated: 2026-12-29T21:18:35Z
 transitions: []
 stream: S-0998
 tags: [cli, template]
@@ -33,12 +33,13 @@ usage:
 
 ## Work
 
-Write `story.md` with today's text: each situation's template from `Prompt`'s branches, and the body from what every start shares (`rules`, `delegation`, and the rest). Put it in `flai/internal/roles/baseline/`, add it to `baselineNames` in `baseline.go`, and copy it to the template and this repository. Extend `TestBaselineIsTheTemplatesRoles` to it. Waits for T-4228, whose parser and check the file must pass.
+Write `story.md` with today's text: each situation's template from `Prompt`'s branches, and the body from what every start shares (`rules`, `delegation`, and the rest). Put it in `flai/internal/roles/baseline/`, embed it with `baselineFS` and read it through an accessor of its own, apart from `baselineNames`, so that `roles.Baseline` still lists the strategic roles alone, and copy it to the template and this repository. Extend `TestBaselineIsTheTemplatesRoles` to it. Waits for T-4228, whose parser and check the file must pass.
 
 ## Done when
 
+- A test shows `roles.Baseline` does not list the story role.
 - The three copies are equal, the baseline test covers `story.md`, and `flai check --strict` reports nothing on it.
 
 ## Notes
 
-- Planner (planner-S-0998): adding `story` to `baselineNames` puts it in `roles.Baseline`, which the dashboard's role list (`hostapi.ProjectRoles`), the guard's built-in tools (`guard/writes.go`), and `flai check`'s `roles.baseline` and `roles.definition` read as strategic roles. Embed `story.md` with the same `baselineFS`, but read it through its own accessor and keep it out of `baselineNames`; the plan's thread on S-0998 asks to change the Work to say so.
+- Planner (planner-S-0998): adding `story` to `baselineNames` puts it in `roles.Baseline`, which the dashboard's role list (`hostapi.ProjectRoles`), the guard's built-in tools (`guard/writes.go`), and `flai check`'s `roles.baseline` and `roles.definition` read as strategic roles. The Work says how it stays out, since 2026-12-29, as TH-1530 agreed.

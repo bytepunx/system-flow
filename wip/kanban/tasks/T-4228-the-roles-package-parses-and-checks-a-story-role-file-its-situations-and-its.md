@@ -7,7 +7,7 @@ status: backlog
 parent: S-0998
 owner: alex
 created: 2026-12-17T21:07:58Z
-updated: 2026-12-17T22:25:34Z
+updated: 2026-12-29T21:18:34Z
 transitions: []
 stream: S-0998
 tags: [cli]
@@ -32,12 +32,14 @@ usage:
 
 ## Work
 
-Add the story role to `flai/internal/roles`: its front matter as the ADR fixes it, the situations and their templates, and the fields struct they render over, modelled on `StartFields` and `RenderStart` in `start.go`. Let a built-in file use `role: story`, which `ReservedRoles` refuses today. Validate each template as `ValidateStart` does, over empty and full fields, and report `roles.file` from `check_roles.go` for a template that does not parse or names an unknown field or situation. Waits for no task: it shares no path with the golden test.
+Add the story role to `flai/internal/roles`: its front matter as the ADR fixes it, the situations and their templates, and the fields struct they render over, modelled on `StartFields` and `RenderStart` in `start.go`. Let a built-in file use `role: story`, which `ReservedRoles` refuses today. Make `roles.Load` set the story role's file aside, and read it with a function of its own in `story.go`. Validate each template as `ValidateStart` does, over empty and full fields, and report `roles.file` from `check_roles.go` for a template that does not parse or names an unknown field or situation. Waits for no task: it shares no path with the golden test.
 
 ## Done when
 
 - Tests parse a valid story role and render each situation, and refuse one with a bad template, an unknown field, and an unknown situation.
-- `flai check` reports `roles.file` on such a file.
+- Tests cover a project with no `story.md`, for which the reader says there is none, so that its caller takes the baseline, and one whose file cannot be read, which is an error that names it.
+- A test shows `roles.Load` does not return the story role.
+- `flai check` reports `roles.file` on a file that breaks the format.
 
 ## Notes
 

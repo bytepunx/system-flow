@@ -7,7 +7,7 @@ status: backlog
 parent: S-1005
 owner: alex
 created: 2026-12-17T21:14:16Z
-updated: 2026-12-17T23:33:08Z
+updated: 2026-12-29T21:19:30Z
 transitions: []
 stream: S-1005
 tags: [cli, dashboard]
@@ -22,6 +22,7 @@ List every story role in `flai role list`. Give a story's resolved role in `item
 
 ## Done when
 
+- Tests cover a story whose role no file defines, which is shown by its name and as missing.
 - `role_test.go` and `server_test.go` cover the role, the dashboard shows it, and flaiover's lint and tests pass.
 
 ## Notes

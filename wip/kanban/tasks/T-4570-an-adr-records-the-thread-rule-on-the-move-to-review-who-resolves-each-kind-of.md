@@ -3,12 +3,18 @@ id: T-4570
 type: task
 nature: remediation
 title: An ADR records the thread rule on the move to review, who resolves each kind of thread before it, and the awaiting block on a story whose agent runs
-status: backlog
+status: in-progress
 parent: S-1067
 owner: alex
 created: 2026-12-28T20:19:50Z
-updated: 2026-12-28T20:22:56Z
-transitions: []
+updated: 2026-12-29T21:03:32Z
+transitions:
+  - to: ready
+    at: 2026-12-29T21:03:32Z
+    by: agent-S-1067
+  - to: in-progress
+    at: 2026-12-29T21:03:32Z
+    by: agent-S-1067
 stream: S-1067
 tags: [cli, conventions]
 touches: [design/adrs/README.md]

@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 106
-      output: 8794
-      cache_read: 1673346
-      cache_write: 119382
-      cost: 1.2513
+      input: 170
+      output: 6089
+      cache_read: 1706346
+      cache_write: 70506
+      cost: 0.9142
 ---
 # T-4579 The review page counts a waived criterion as satisfied, and a waiver given there turns Accept on with no reload
 

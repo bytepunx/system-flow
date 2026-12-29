@@ -7,7 +7,7 @@ status: backlog
 parent: S-1004
 owner: alex
 created: 2026-12-17T21:13:46Z
-updated: 2026-12-17T23:22:38Z
+updated: 2026-12-29T21:19:21Z
 transitions: []
 stream: S-1004
 tags: [cli]
@@ -38,6 +38,7 @@ Make `taskdone.Run` read the loop from the project's story role, else the baseli
 ## Done when
 
 - The tests pass, and every existing `taskdone` and `task_done` test passes unchanged.
+- Tests cover a step that fails, which stops the loop at its place in the role's order, and a `story.md` that does not parse, which closes nothing and names the file.
 
 ## Notes
 

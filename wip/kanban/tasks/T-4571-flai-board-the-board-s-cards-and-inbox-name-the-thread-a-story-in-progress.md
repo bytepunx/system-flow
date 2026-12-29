@@ -3,12 +3,18 @@ id: T-4571
 type: task
 nature: remediation
 title: flai board, the board's cards, and inbox name the thread a story in progress awaits the operator on
-status: backlog
+status: in-progress
 parent: S-1067
 owner: alex
 created: 2026-12-28T20:19:56Z
-updated: 2026-12-28T20:19:56Z
-transitions: []
+updated: 2026-12-29T21:03:33Z
+transitions:
+  - to: ready
+    at: 2026-12-29T21:03:33Z
+    by: agent-S-1067
+  - to: in-progress
+    at: 2026-12-29T21:03:33Z
+    by: agent-S-1067
 stream: S-1067
 tags: [cli]
 touches: [flai/internal/workitem/awaiting.go, flai/internal/workitem/awaiting_test.go, flai/internal/workitem/boardview.go, flai/internal/workitem/boardview_test.go, flai/cmd/board.go, flai/cmd/board_test.go, flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go]

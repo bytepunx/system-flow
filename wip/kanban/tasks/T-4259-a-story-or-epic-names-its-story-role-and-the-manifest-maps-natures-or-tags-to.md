@@ -7,11 +7,11 @@ status: backlog
 parent: S-1005
 owner: alex
 created: 2026-12-17T21:14:03Z
-updated: 2026-12-17T23:32:58Z
+updated: 2026-12-29T21:19:25Z
 transitions: []
 stream: S-1005
 tags: [cli]
-touches: [flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_test.go, flai/internal/workitem/item.go, flai/internal/workitem/create.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/itemedit/itemedit.go, flai/cmd/edit.go, flai/cmd/edit_test.go, flai/internal/mcpserver/items_write.go, flai/internal/mcpserver/items_write_test.go]
+touches: [flai/internal/manifest/manifest.go, flai/internal/manifest/manifest_test.go, flai/internal/workitem/item.go, flai/internal/workitem/create.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/itemedit/itemedit.go, flai/cmd/edit.go, flai/cmd/edit_test.go, flai/internal/mcpserver/items_write.go, flai/internal/mcpserver/items_write_test.go, flai/internal/workitem/unknown.go, flai/internal/workitem/fields_test.go]
 ---
 # T-4259 A story or epic names its story role, and the manifest maps natures or tags to one, as the ADR decides
 
@@ -22,6 +22,7 @@ Add what the ADR decides for choosing a story role: on the recommended answer, a
 ## Done when
 
 - `manifest_test.go` and the item tests read and write the field and the mapping, and `flai edit` and `item_edit` set and clear the field.
+- Tests refuse the field on a task, and a value that is no role's name.
 
 ## Notes
 
@@ -29,3 +30,4 @@ Add what the ADR decides for choosing a story role: on the recommended answer, a
   - `flai/internal/workitem/front-matter-fields.txt`: flai refuses an item whose front matter has a field this list lacks. The new field needs an entry in `item:` and in `item.types:` (`role=epic,story`).
   - `flai/internal/itemedit/itemedit.go`: both `flai edit` and `item_edit` apply their changes here.
   - `flai/cmd/edit_test.go` and `flai/internal/mcpserver/items_write_test.go`: they cover setting the field and clearing it.
+- Planner (planner-E-0040, 2026-12-29): `fieldTypes` in `flai/internal/workitem/unknown.go` names the item types that carry a field, and `TestFieldsFileIsTheCode` in `fields_test.go` holds `front-matter-fields.txt` equal to it. `fields_test.go` also takes the field's round trip, as `TestFormulaRoundTrips` does.

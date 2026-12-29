@@ -7,7 +7,7 @@ status: backlog
 parent: S-0998
 owner: alex
 created: 2026-12-17T21:08:08Z
-updated: 2026-12-17T21:08:08Z
+updated: 2026-12-29T21:18:37Z
 transitions: []
 stream: S-0998
 tags: [cli]
@@ -18,11 +18,12 @@ after: [T-4227, T-4229]
 
 ## Work
 
-Make `Prompt` pick the situation, compute the fields from the `Request`, and render the project's `story.md`, else the baseline. Remove the story agent's text from `harness.go`: `rules`, `closeTasks`, `outside`, `instance`, `shared`, `answeredStep`, `delegation`, `startStory`, `takeUp`, and the `why` switch's sentences. Add a test that a project's own `story.md` reaches the prompt. Waits for T-4227, whose recorded prompts must still pass, and T-4229, whose baseline file it renders.
+Make `Prompt` pick the situation, compute the fields from the `Request`, and render the project's `story.md`, else the baseline. Remove the story agent's text from `harness.go`: `rules`, `closeTasks`, `outside`, `instance`, `shared`, `answeredStep`, `delegation`, `review`, `startStory`, `takeUp`, the sentences of `SentBack`'s methods (`stays`, `then`, `byHand`, `replied`, `onReply`), and the `why` switch's sentences. Add a test that a project's own `story.md` reaches the prompt. Waits for T-4227, whose recorded prompts must still pass, and T-4229, whose baseline file it renders.
 
 ## Done when
 
 - The golden test passes unchanged, and every test in `harness_test.go` passes.
 - `harness.go` holds none of the story agent's prompt sentences.
+- Tests cover a project with no `story.md`, which renders the baseline, and one whose template does not render, which stops the start with an error that names the file and `flai check`, as `startPrompt`'s does, and sends no prompt.
 
 ## Notes

@@ -28,11 +28,17 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 58
-      output: 4797
-      cache_read: 912803
-      cache_write: 65122
-      cost: 0.6826
+      input: 93
+      output: 3322
+      cache_read: 930805
+      cache_write: 38460
+      cost: 0.4987
+    - model: claude-sonnet-5-6
+      input: 94
+      output: 42956
+      cache_read: 5289999
+      cache_write: 585502
+      cost: 2.4225
 ---
 # T-4577 Record the decision that a criterion the operator waived holds neither the acceptance nor the validating lane
 

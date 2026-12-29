@@ -7,7 +7,7 @@ status: backlog
 parent: S-1005
 owner: alex
 created: 2026-12-17T21:14:06Z
-updated: 2026-12-17T23:33:02Z
+updated: 2026-12-29T21:19:26Z
 transitions: []
 stream: S-1005
 tags: [cli]
@@ -22,7 +22,7 @@ Load every role file with `role: story` and give each the story role's rules. Re
 
 ## Done when
 
-- Tests cover each level of the resolution and each unknown name.
+- Tests cover each level of the resolution, each unknown name, and a second story role whose file does not parse, which is reported and resolves to no other role in its place.
 
 ## Notes
 

@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2701.7814
-accrued_seconds: 1655365
-tasks_completed: 6523
-last_run: 2026-12-29T20:21:25Z
+accrued_cost: 2705.2530
+accrued_seconds: 1655690
+tasks_completed: 6531
+last_run: 2026-12-29T21:28:22Z
 ---
 
 # Orchestrator activity
@@ -45708,6 +45708,62 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 30
 - Cost: 0.2903 USD, estimated
+
+### 2026-12-29T20:38:23Z
+
+- Summary: Published S-1075 under the threshold policy (count 1, at or over the threshold of 1; value 50 USD a week, threshold 1000): flai 1.136.16 to 1.136.17 (tag flai/v1.136.17), flaiover 0.78.8 to 0.78.9 (tag flaiover/v0.78.9), template 1.1.99 to 1.1.100 (published as v1.1.100, a6a28c7); pushed, no warnings
+- Items: S-1075
+- Seconds: 28
+- Cost: 0.2848 USD, estimated
+
+### 2026-12-29T20:39:02Z
+
+- Summary: S-1075 is released and pushed, with no warnings. The release policy was met: one accepted story was unreleased, and the count threshold is 1.
+- Items: none
+- Seconds: 39
+- Cost: 0.1037 USD, estimated
+
+### 2026-12-29T21:22:34Z
+
+- Summary: thread:TH-1528 (E-0040's plan, revisited by planner-E-0040 on 2026-12-29): read it and posted no reply. The planner asks nothing there: the 11 stories and their order stand, and it proposes no split, merge, addition, or drop. Any reply, or a confirmed recommendation, on this open planner thread would start another planner run with nothing to do (ADR-0407 §2-3), and an epic planner's thread is not mine to resolve. The one missing input, E-0040's cost of delay, is already before the operator on TH-1527 (my operator_only recommendation of time_lost_per_cycle 10h, pending). Set no input, and finalized and promoted nothing: E-0040 has no cost of delay, so its stories have no policy (wsjf) figure.
+- Items: E-0040, TH-1528, TH-1527
+- Seconds: 25
+- Cost: 0.3755 USD, estimated
+
+### 2026-12-29T21:23:07Z
+
+- Summary: TH-1528 needs no answer, so I posted no reply there and changed nothing.
+- Items: none
+- Seconds: 33
+- Cost: 0.2666 USD, estimated
+
+### 2026-12-29T21:25:49Z
+
+- Summary: planned:E-0040: read the plan of 11 stories and changed nothing on it. It asks nothing on TH-1528, and a reply there would only start another planner run. E-0040's cost of delay input is still the operator's on TH-1527 (time_lost_per_cycle 10h recommended, pending), so its stories have no value and none is a candidate.
+- Items: E-0040
+- Seconds: 47
+- Cost: 1.0996 USD, estimated
+
+### 2026-12-29T21:27:17Z
+
+- Summary: Promoted S-1080 to ready: the only candidate flai promote --candidates lists, rank 1 at 0/h (wsjf); S-1079, which it waited for, is done, and the operator resolved TH-1712 without cancelling S-1080. Applied flai order --by wsjf: S-1073 (17.05/h), S-0241 (12.5/h), S-1080 (0/h), S-1068 (no figure).
+- Items: S-1080
+- Seconds: 88
+- Cost: 0.6872 USD, estimated
+
+### 2026-12-29T21:27:49Z
+
+- Summary: Enqueued S-1070, first in the queue, verified at f56a5fcb8fe90b102602987f5ff768b1798cfe2e: its close-out passed every step at that head, as alex asked on the send back, the verifier matched all three criteria to changed files, and the accept preview had no other blocker. Figure: value 75 USD a week, forecast 1h45m (wsjf). The validating lane lands it.
+- Items: S-1070
+- Seconds: 32
+- Cost: 0.2245 USD, estimated
+
+### 2026-12-29T21:28:22Z
+
+- Summary: E-0040's plan stands with all 11 stories, but none can go to ready until you set the epic's cost of delay. While checking the board I also approved S-1070 for landing and moved S-1080 to ready.
+- Items: none
+- Seconds: 33
+- Cost: 0.4297 USD, estimated
 
 ## Refusals
 

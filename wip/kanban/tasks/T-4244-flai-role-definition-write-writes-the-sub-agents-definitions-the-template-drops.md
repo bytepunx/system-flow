@@ -7,7 +7,7 @@ status: backlog
 parent: S-1001
 owner: alex
 created: 2026-12-17T21:12:50Z
-updated: 2026-12-23T01:19:23Z
+updated: 2026-12-29T21:18:51Z
 transitions: []
 stream: S-1001
 tags: [cli, template]
@@ -39,6 +39,9 @@ Make `flai role definition --write` write `explorer.md` and `verifier.md` to `.f
 
 - `role_test.go` covers the writes and the printed commands, and a check test covers each `roles.definition` case.
 - `docs/users/flai-reference.md` matches the help of `flai role definition`.
+- `role_test.go` covers a `.flai-cache/agents/` that cannot be written, which is an error that names it.
 - The template ships no `.claude/agents/explorer.md` or `verifier.md`, and this repository's are the links.
 
 ## Notes
+
+- Planner (planner-E-0040, 2026-12-29): removing the template's two copies is a write under `.claude/` too. The story's agent makes it, not a task sub-agent, and it waits for the operator's `allow` while `auto-approve` is off, as S-1069's writes to `verifier.md` did (TH-1687). `verifier.md` changed in S-1069: T-4242 takes the file as it stands when the story runs.

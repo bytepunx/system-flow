@@ -7,7 +7,7 @@ status: backlog
 parent: S-1001
 owner: alex
 created: 2026-12-17T21:12:34Z
-updated: 2026-12-23T01:19:15Z
+updated: 2026-12-29T21:18:48Z
 transitions: []
 stream: S-1001
 tags: [cli]
@@ -37,6 +37,7 @@ Parse a sub-agent role file in the ADR's format: `role: explore` or `verify` for
 ## Done when
 
 - Tests parse valid sub-agent role files and a story role's list, and refuse each broken case.
+- A test covers a project with neither `explore.md` nor `verify.md`, for which the reader says there is none, so that its caller takes the baseline.
 - A test shows `Load` returns no sub-agent role among the strategic roles.
 
 ## Notes

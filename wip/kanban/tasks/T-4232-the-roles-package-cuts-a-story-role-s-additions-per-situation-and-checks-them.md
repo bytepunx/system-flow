@@ -7,7 +7,7 @@ status: backlog
 parent: S-0999
 owner: alex
 created: 2026-12-17T21:11:56Z
-updated: 2026-12-23T00:58:33Z
+updated: 2026-12-29T21:18:38Z
 transitions: []
 stream: S-0999
 tags: [cli]
@@ -36,7 +36,8 @@ Cut the text under each situation's heading in `## Project additions` of `story.
 
 ## Done when
 
-- Tests cut and render an addition for each situation, and refuse a bad one.
+- Tests cut and render an addition for each situation, and refuse one that does not parse, one that names an unknown field, and one under a heading that names an unknown situation.
+- A test shows a file with no additions gives none.
 
 ## Notes
 

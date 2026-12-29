@@ -7,7 +7,7 @@ status: backlog
 parent: S-0999
 owner: alex
 created: 2026-12-17T21:12:02Z
-updated: 2026-12-17T21:12:02Z
+updated: 2026-12-29T21:18:42Z
 transitions: []
 stream: S-0999
 tags: [cli]
@@ -23,5 +23,6 @@ Append the rendered addition for the situation to the story agent's prompt, afte
 ## Done when
 
 - The tests pass, and the golden test of S-0998 is unchanged.
+- A test covers an addition that does not render, which stops the start with an error that names `story.md`.
 
 ## Notes

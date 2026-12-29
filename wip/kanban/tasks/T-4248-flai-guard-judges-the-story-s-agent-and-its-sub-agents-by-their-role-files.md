@@ -7,7 +7,7 @@ status: backlog
 parent: S-1002
 owner: alex
 created: 2026-12-17T21:13:11Z
-updated: 2026-12-17T22:55:28Z
+updated: 2026-12-29T21:19:15Z
 transitions: []
 stream: S-1002
 tags: [cli]
@@ -23,5 +23,6 @@ Make `Decide` in `call.go` judge a served story's agent, and `asSubAgent` each s
 ## Done when
 
 - Every guard test passes unchanged, and the new tests pass.
+- Tests cover a project with no role file, judged by the baseline, and one whose file does not parse, where the floor still holds and the refusal names the file.
 
 ## Notes

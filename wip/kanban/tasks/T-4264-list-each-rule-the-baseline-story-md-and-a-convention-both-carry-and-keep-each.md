@@ -7,7 +7,7 @@ status: backlog
 parent: S-1006
 owner: alex
 created: 2026-12-17T21:14:36Z
-updated: 2026-12-17T23:35:39Z
+updated: 2026-12-29T21:19:45Z
 transitions: []
 stream: S-1006
 tags: [template, conventions]
@@ -32,7 +32,7 @@ usage:
 
 ## Work
 
-Compare the baseline `story.md` with `work-management.md`, `continuous-improvement.md`, and `delegation.md`, and write the table of rules both carry in S-1006's Notes, with where each is kept and why. Keep each rule once: drop or shorten it in the other place, naming where it is kept. Change the template's copies and this repository's alike, above the marker of a convention only as the template's baseline does. Add a line under `## Unreleased` in `template/CHANGELOG.md`. Waits for no task.
+Compare the baseline `story.md` with `work-management.md`, `continuous-improvement.md`, `delegation.md`, `git.md`, `tooling.md`, `session-start.md`, `decisions.md`, and `code-quality.md`, and write the table of rules both carry in S-1006's Notes, with where each is kept and why. Among them are the verifier's review before review (ADR-0405), the evidence on a tick (ADR-0404), and asking for a waiver (ADR-0408). Keep each rule once: drop or shorten it in the other place, naming where it is kept. Change the template's copies and this repository's alike, above the marker of a convention only as the template's baseline does. Add a line under `## Unreleased` in `template/CHANGELOG.md`. Waits for no task.
 
 ## Done when
 

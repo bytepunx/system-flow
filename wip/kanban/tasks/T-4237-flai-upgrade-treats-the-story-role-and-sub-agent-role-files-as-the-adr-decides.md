@@ -7,7 +7,7 @@ status: backlog
 parent: S-1000
 owner: alex
 created: 2026-12-17T21:12:16Z
-updated: 2026-12-23T01:12:10Z
+updated: 2026-12-29T21:18:45Z
 transitions: []
 stream: S-1000
 tags: [cli, template]
@@ -33,7 +33,7 @@ usage:
 
 ## Work
 
-In `flai/internal/upgrade/upgrade.go`, class the story role and sub-agent role files as the ADR decides. On the recommended answer, add them to `kept()` beside the board's file, so `Compute` adds each when missing, keeps it afterwards, and `Describe` says when the template's baseline moved. Otherwise extend the marker merge. Waits for no task.
+In `flai/internal/upgrade/upgrade.go`, class the story role and sub-agent role files as the ADR decides. On the recommended answer, add them to `kept()` beside the board's file, so `Compute` adds each when missing, keeps it afterwards, and `Describe` says when the template's baseline moved. Otherwise extend the marker merge. Read the files from T-4236's helper in `flai/internal/workflow/operatoronly.go`, so that upgrade and acceptance name the same ones. Waits for T-4236, whose helper it reads.
 
 ## Done when
 
@@ -41,4 +41,4 @@ In `flai/internal/upgrade/upgrade.go`, class the story role and sub-agent role f
 
 ## Notes
 
-- Planner-S-1000, second revisit: `after` is now T-4236, as proposed on TH-1532 and agreed there by the orchestrator. Read the files from T-4236's helper in `flai/internal/workflow/operatoronly.go` rather than spelling them here, so that upgrade and acceptance cannot name different files. The helper is read, not changed, so it is not among this task's touches. This supersedes "Waits for no task" in Work.
+- Planner-S-1000, second revisit: `after` is now T-4236, as proposed on TH-1532 and agreed there by the orchestrator. The helper is read, not changed, so it is not among this task's touches.

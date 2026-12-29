@@ -7,7 +7,7 @@ status: backlog
 parent: S-0999
 owner: alex
 created: 2026-12-17T21:11:58Z
-updated: 2026-12-23T00:58:26Z
+updated: 2026-12-29T21:18:40Z
 transitions: []
 stream: S-0999
 tags: [cli]
@@ -37,6 +37,7 @@ Make `newRoleListCmd` and `newRoleShowCmd` in `flai/cmd/role.go` list the story 
 ## Done when
 
 - `flai role list`, `flai role show story`, and `flai role definition story` print the story role, and `role_test.go` covers each.
+- `role_test.go` covers a project with no `story.md`, which prints the baseline's, and one whose file does not parse, which is refused with the file named.
 
 ## Notes
 

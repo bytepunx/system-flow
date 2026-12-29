@@ -3,10 +3,10 @@ id: S-1070
 type: story
 nature: remediation
 title: Waiving criteria has no effect
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-28T23:29:45Z
-updated: 2026-12-29T20:24:36Z
+updated: 2026-12-29T21:29:50Z
 transitions:
   - to: ready
     at: 2026-12-28T23:29:47Z
@@ -29,9 +29,18 @@ transitions:
   - to: in-progress
     at: 2026-12-29T18:42:18Z
     by: alex
+  - to: review
+    at: 2026-12-29T21:02:03Z
+    by: system-flow
+  - to: validate
+    at: 2026-12-29T21:28:29Z
+    by: flai
+  - to: done
+    at: 2026-12-29T21:29:50Z
+    by: orchestrator
 tags: [dashboard, cli]
 topics: [workflow, review]
-touches: [design/adrs/README.md, design/system/workflow.md, design/system/work-hierarchy.md, design/system/strategic-agents.md, design/system/flai-cli.md, flai/internal/workitem/waivers.go, flai/internal/workitem/waivers_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/workitem_test.go, flai/internal/workitem/item.go, flai/internal/workflow/rules.go, flai/internal/check/check_items.go, flai/internal/check/check_docs.go, flai/internal/check/items_test.go, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/waivers.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/CriterionWaiver.svelte, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", design/system/flaiover-dashboard.md, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/preview/accept_workflow_test.go, flai/internal/preview/orchestrator.go, flai/internal/preview/evidence_test.go, flai/internal/hostapi/writes_test.go, flai/cmd/accept_waived_test.go, flai/cmd/workitems_test.go, flai/cmd/criteria.go, flai/cmd/accept.go, flai/cmd/queue.go, flai/internal/itemedit/criteria.go, flai/internal/mcpserver/accept.go, flai/internal/mcpserver/queue.go, docs/users/flai-reference.md, template/root/design/conventions/work-management.md, design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/conventions/strategic-agents.md, template/root/design/workflows/roles/orchestrator.md, design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/harness/harness_test.go, template/CHANGELOG.md, docs/users/flai.md, docs/users/flaiover.md, docs/users/conventions.md, design/adrs/0406-a-criterion-the-operator-waived-holds-neither-the-acceptance-nor-the-validating.md, "flaiover/src/routes/api/items/[id]/criteria/+server.ts", flai/cmd/accept_formula_test.go, flai/cmd/accept_orchestrator_test.go, flai/cmd/guard.go, flai/internal/guard/guard_rules.go, flai/internal/hostapi/writes_items.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server.go, flai/internal/mergequeue/state.go, design/issues/I-0543-flaiover-s-writes-test-of-the-built-flai-fails-at-random-with-the-run-could-not.md, design/issues/summary.md, flai/internal/mcpserver/resolve.go, design/components/flaiover/src/lib/components/BoardCard.examples.json, flaiover/src/lib/components/CriterionWaiver.svelte.test.ts, design/issues/I-0577-testastorysentbackontheoperatorsreplygetsitsagentinitssessiononce-fails-in-a.md]
+touches: [design/adrs/README.md, design/system/workflow.md, design/system/work-hierarchy.md, design/system/strategic-agents.md, design/system/flai-cli.md, flai/internal/workitem/waivers.go, flai/internal/workitem/waivers_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/workitem_test.go, flai/internal/workitem/item.go, flai/internal/workflow/rules.go, flai/internal/check/check_items.go, flai/internal/check/check_docs.go, flai/internal/check/items_test.go, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/waivers.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/CriterionWaiver.svelte, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", design/system/flaiover-dashboard.md, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/preview/accept_workflow_test.go, flai/internal/preview/orchestrator.go, flai/internal/preview/evidence_test.go, flai/internal/hostapi/writes_test.go, flai/cmd/accept_waived_test.go, flai/cmd/workitems_test.go, flai/cmd/criteria.go, flai/cmd/accept.go, flai/cmd/queue.go, flai/internal/itemedit/criteria.go, flai/internal/mcpserver/accept.go, flai/internal/mcpserver/queue.go, docs/users/flai-reference.md, template/root/design/conventions/work-management.md, design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/conventions/strategic-agents.md, template/root/design/workflows/roles/orchestrator.md, design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/harness/harness_test.go, template/CHANGELOG.md, docs/users/flai.md, docs/users/flaiover.md, docs/users/conventions.md, design/adrs/0406-a-criterion-the-operator-waived-holds-neither-the-acceptance-nor-the-validating.md, "flaiover/src/routes/api/items/[id]/criteria/+server.ts", flai/cmd/accept_formula_test.go, flai/cmd/accept_orchestrator_test.go, flai/cmd/guard.go, flai/internal/guard/guard_rules.go, flai/internal/hostapi/writes_items.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server.go, flai/internal/mergequeue/state.go, design/issues/I-0543-flaiover-s-writes-test-of-the-built-flai-fails-at-random-with-the-run-could-not.md, design/issues/summary.md, flai/internal/mcpserver/resolve.go, design/components/flaiover/src/lib/components/BoardCard.examples.json, flaiover/src/lib/components/CriterionWaiver.svelte.test.ts, design/issues/I-0577-testastorysentbackontheoperatorsreplygetsitsagentinitssessiononce-fails-in-a.md, flai/internal/actions/refusal.go, design/components/flaiover/src/lib/components/WaiverAsk.examples.json]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -42,25 +51,38 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 9321
+  seconds: 17724
   priced_by: harness
+  empty_wakes: 1
   turns:
     - day: 2026-12-29
-      test_runs: 2
-      work: 119
+      test_runs: 9
+      empty_wakes: 1
+      work: 284
   subagents:
     - type: general-purpose
       runs: 5
       calls: 65
-      cost: 5.087
+      cost: 3.7168
       last: 2026-12-29T07:05:43Z
+    - type: verifier
+      runs: 3
+      calls: 42
+      cost: 2.4225
+      last: 2026-12-29T21:00:06Z
   models:
     - model: claude-opus-5-6
-      input: 2139
-      output: 177927
-      cache_read: 33854846
-      cache_write: 2415306
-      cost: 25.3154
+      input: 6501
+      output: 233048
+      cache_read: 65305860
+      cache_write: 2698411
+      cost: 34.9903
+    - model: claude-sonnet-5-6
+      input: 94
+      output: 42956
+      cache_read: 5289999
+      cache_write: 585502
+      cost: 2.4225
   strategic:
     - kind: planner
       seconds: 289
@@ -73,15 +95,15 @@ usage:
           cache_write: 422685
           cost: 5.0999
     - kind: orchestrator
-      seconds: 240
+      seconds: 272
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 42
-          output: 380
-          cache_read: 1685182
-          cache_write: 264603
-          cost: 2.2962
+          input: 44
+          output: 404
+          cache_read: 1866002
+          cache_write: 265843
+          cost: 2.5207
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m
@@ -98,23 +120,23 @@ forecast:
   at: 2026-12-29T06:19:36Z
 evidence:
   - criterion: When an operator has waived criteria, it should no longer be treated as a blocker for acceptance in the review stage
-    commit: 80bbd30fee83cdebc05f620129a76ad1360d2191
-    files: [flai/internal/workitem/waivers.go, flai/internal/preview/accept.go, flai/internal/mergequeue/eligible.go, flai/internal/preview/orchestrator.go, flaiover/src/lib/review.ts, flaiover/src/lib/components/Review.svelte]
-    test: TestAWaivedStoryIsAcceptedInOneStepOnTheBaseline, TestTheOrchestratorAcceptsAWaivedStoryOnItsTickedCriterionsEvidence, TestAWaivedCriterionHoldsNoStoryOutOfTheQueue, and the review page's waiver cases in Review.svelte.test.ts
+    commit: f56a5fcb8fe90b102602987f5ff768b1798cfe2e
+    files: [flai/internal/workitem/waivers.go, flai/internal/workitem/rules.go, flai/internal/preview/accept.go, flai/internal/mergequeue/eligible.go, flai/internal/preview/orchestrator.go, flaiover/src/lib/review.ts, flaiover/src/lib/components/Review.svelte]
+    test: TestAWaivedStoryIsAcceptedInOneStepOnTheBaseline, TestTheAcceptancePreviewPassesOverAWaivedCriterion, TestTheOrchestratorAcceptsAWaivedStoryOnItsTickedCriterionsEvidence, TestAWaivedCriterionHoldsNoStoryOutOfTheQueue, and Review.svelte.test.ts's 'turns Accept on with a waiver, and off as it ends'
     by: system-flow
-    at: 2026-12-29T09:03:21Z
+    at: 2026-12-29T21:01:55Z
   - criterion: As long as all criteria for a story are either met or waived, the story can be approved, validated (against satisfied criteria), and published
-    commit: 80bbd30fee83cdebc05f620129a76ad1360d2191
+    commit: f56a5fcb8fe90b102602987f5ff768b1798cfe2e
     files: [flai/cmd/accept_waived_test.go, flai/internal/workitem/rules.go, flai/internal/preview/accept.go, flai/internal/check/check_items.go]
     test: "TestAWaivedStoryIsApprovedValidatedLandedAndPendingARelease: approved, into the lane, landed, archived, and listed by flai release --pending --dry-run; no test publishes the release, whose code reads no criteria"
     by: system-flow
-    at: 2026-12-29T09:03:23Z
+    at: 2026-12-29T21:01:56Z
   - criterion: Story's with one or more unsatisfied criterion that have not been waived should still block acceptance during review
-    commit: 80bbd30fee83cdebc05f620129a76ad1360d2191
+    commit: f56a5fcb8fe90b102602987f5ff768b1798cfe2e
     files: [flai/cmd/accept_waived_test.go, flai/internal/mergequeue/eligible.go, flai/internal/preview/accept.go, flai/internal/preview/orchestrator.go]
     test: TestAnAcceptanceIsRefusedOnACriterionNeitherTickedNorWaived and TestALaneLandingIsRefusedOnceTheWaiverIsEnded, the waiver ended or never given
     by: system-flow
-    at: 2026-12-29T09:03:25Z
+    at: 2026-12-29T21:01:58Z
 ---
 # S-1070 Waiving criteria has no effect
 
@@ -174,3 +196,17 @@ Figures:
 - 2026-12-29T08:15:56Z: moved to validate: approved by alex at 2026-12-29T08:11:20Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
 - 2026-12-29T08:15:57Z: moved to in-progress: state job S-1070-20261229T081557Z on entering validate: the rebase stopped on conflicts in design/system/flaiover-dashboard.md, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/review.ts: the rebase of story/S-1070 onto main stopped on conflicts in design/system/flaiover-dashboard.md, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/review.ts, which still waits in the worktree: a rebase of story/S-1070 was already in progress in /home/alex/git/bytepunx/system-flow/.flai-cache/worktrees/S-1070, which flai left as it found it; its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1070.state.log
 - 2026-12-29T18:42:18Z: moved to in-progress: All source related to the story must be committed and the tests must pass
+- 2026-12-29T21:28:29Z: moved to validate: approved by orchestrator at 2026-12-29T21:27:45Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: e4a6ba93e7291af468150a0108e9216112c620e9
+- Lane: S-1070-20261229T212830Z
+- Enqueued verified: f56a5fcb8fe90b102602987f5ff768b1798cfe2e
+- At: 2026-12-29T21:29:50Z
+
+Verdict: pass. All three criteria are met at f56a5fcb8fe9, whose close-out passed every step.
+
+- 1: flai/internal/workitem/waivers.go, flai/internal/workitem/rules.go, flai/internal/preview/accept.go, flai/internal/preview/orchestrator.go, flai/internal/mergequeue/eligible.go, flai/internal/check/check_items.go, flaiover/src/lib/review.ts, flaiover/src/lib/components/Review.svelte
+- 2: flai/cmd/accept_waived_test.go, flai/internal/workitem/rules.go, flai/internal/preview/accept.go, flai/internal/mergequeue/eligible.go, flai/internal/check/check_items.go
+- 3: flai/cmd/accept_waived_test.go, flai/internal/workitem/waivers.go, flai/internal/workitem/rules.go, flai/internal/preview/accept.go, flai/internal/preview/orchestrator.go, flai/internal/mergequeue/eligible.go

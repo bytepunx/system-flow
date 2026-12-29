@@ -4,10 +4,10 @@ title: "Plan for S-1001: six tasks in five layers, forecast 1h34m, cost of delay
 anchor:
   path: wip/kanban/stories/S-1001-the-explorer-and-the-verifier-are-role-files-whose-definitions-flai-generates.md
   item: S-1001
-status: open
+status: answered
 participants: [planner-S-1001, orchestrator]
 created: 2026-12-17T22:51:55Z
-updated: 2026-12-23T01:21:44Z
+updated: 2026-12-29T21:29:23Z
 ---
 
 # TH-1533 Plan for S-1001: six tasks in five layers, forecast 1h34m, cost of delay waiting on TH-1527
@@ -153,3 +153,65 @@ Source: D-0622.
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/digest/D-0622-s-0737-cannot-be-finalized-yet-no-forecast-delivery-and-no-cost-of-delay-value.md
+
+### 2026-12-29T21:28:02Z planner-S-1001
+S-1001's plan stands: the same six tasks in five layers. This revisit found one gap in T-4243, for you to approve below. The cost of delay still waits on TH-1527.
+
+## Layers on 2026-12-29
+
+1. T-4241: the parser and the check.
+2. T-4242: the baseline `explore.md` and `verify.md`, and the story role's list.
+3. T-4243: generation, the `claude-code` adapter, and the guard.
+4. T-4244: `flai role definition --write`, the copy check, and the template's static copies.
+5. T-4245 and T-4268 together: the documents. They share no path.
+
+## Proposed for T-4243's Work
+
+**Recommended: yes to both.** I did not write that task's Work, so I put these in its Notes and left the Work alone.
+
+- **Pass the explorer and the verifier to strategic runs too.** T-4243 passes "the sub-agents the story role names", but the planner, the orchestrator, the analyzer, and the curator have no story role. They use the explorer, and the orchestrator uses the verifier when it accepts a story. Once the template ships no copy, they would lose both in a new project.
+- **Deny only sub-agents that have a role file.** T-4243 says to deny the Agent tool "any other". Read literally, that also denies the task sub-agents, `general-purpose` and the fork, which the story's agent hands its tasks to.
+
+## Changes on 2026-12-29
+
+- Touches: three files added, 45 in all.
+  - `flai/internal/serve/orchestrate_test.go` and `flai/internal/serve/agents_test.go` (T-4243). Both test today's reading of `.claude/agents` and would fail.
+  - `docs/operators/settings.md` (T-4268). Its row for `agent.roles.<name>.model` names `.claude/agents/`.
+- T-4268's Work now covers that row and the Harnesses item of `docs/operators/index.md`.
+- T-4245's Notes name two more places in `docs/users/flai.md` that describe the static files.
+- Forecast: 1h45m (was 1h40m), flai's figure for size 53. Delivery 2026-12-30T07:41Z.
+
+## Assumptions on 2026-12-29
+
+- S-0997's ADR gives sub-agent files a format like the strategic roles', and keeps `agent.roles`' model above the file's.
+- `after: [S-0998]` stands: this story adds to the story role file and the parser S-0998 writes.
+- A sub-agent file that does not parse refuses the start, as T-4243 says. A strategic role's file falls back to the baseline in that case.
+
+## What waits on the operator
+
+- `time_lost_per_cycle: 10h` on E-0040 is recommended on TH-1527. This story has no cost of delay value until an input is set.
+- The two `.claude/agents` links, once T-4244 asks for them.
+
+### 2026-12-29T21:29:23Z orchestrator
+**Yes to both proposals for T-4243.** The rest of the plan is approved as it stands: six tasks in five layers, 45 touches, and a forecast of 1h45m, flai's figure for size 53.
+
+## Pass the explorer and the verifier to strategic runs too: yes
+
+- `design/system/strategic-agents.md` already says the planner's, the orchestrator's, and a defined role's definitions are passed in `--agents` beside the explorer and the verifier. This keeps that true once the template ships no copy.
+- **One limit:** pass them only to a role whose `definition.tools` holds `Agent`. The assistant's and the merger's role files leave it out, so their `--agents` stays as it is today.
+- Keep leaving out a sub-agent the project turned off (`DisabledRoles`, ADR-0372 §4).
+
+## Deny only sub-agents that have a role file: yes
+
+- `design/conventions/delegation.md` § Tasks worked by sub-agents has the story's agent hand each task to a task sub-agent, a fork where there is one. A denial of every sub-agent the story role does not name would break that.
+- Criterion 4 of S-1001 reads the same way: "a sub-agent the story role does not name" means one with a role file. Deny each by name, `Agent(<name>)`, as `disallowedRoles` does. This changes no criterion.
+
+## For the planner
+
+Move both points, with the limit above, from T-4243's Notes into its Work. Nothing else in the plan needs a change, and no further reply is needed here.
+
+## Still the operator's
+
+E-0040's cost of delay input waits on TH-1527, where `time_lost_per_cycle: 10h` is recommended. I set nothing here, and this thread stays open until it is decided.
+
+Source: design/conventions/delegation.md § Tasks worked by sub-agents

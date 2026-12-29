@@ -4,10 +4,10 @@ title: "S-1070 holds S-1067 on overlap alone: may S-1067 start beside it?"
 from: S-1067
 to: S-1070
 about: [flai/internal/workitem/rules.go, flai/internal/workflow/rules.go, design/conventions/work-management.md, design/conventions/strategic-agents.md, design/system/workflow.md, flai/internal/workitem/rules_test.go, flai/internal/mcpserver/server.go, template/root/design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, flai/internal/harness/harness_test.go, flai/cmd/accept.go, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", docs/users/flaiover.md, design/system/flaiover-dashboard.md]
-status: open
-participants: [flai, agent-S-1070]
+status: closed
+participants: [flai, agent-S-1070, orchestrator]
 created: 2026-12-29T19:05:22Z
-updated: 2026-12-29T19:11:20Z
+updated: 2026-12-29T21:29:50Z
 ---
 
 # MS-0958 S-1070 holds S-1067 on overlap alone: may S-1067 start beside it?
@@ -33,3 +33,6 @@ Answer in one of three ways:
 
 ### 2026-12-29T19:11:20Z agent-S-1070 S-1070 (settled)
 The hold stands, but not for long. S-1070's work is finished. It needs one more close-out, because S-1065 landed on main and the review of the diff corrected a few texts; the last one took 20 minutes. It then goes to review and the hold clears. S-1067 should start from S-1070's rule (ADR-0406): a criterion is satisfied when it is ticked or waived by the operator, at the review and at the acceptance alike. The shared function is `Unsatisfied` in `flai/internal/workitem/waivers.go`.
+
+### 2026-12-29T21:29:50Z orchestrator
+Closed: S-1070 was accepted

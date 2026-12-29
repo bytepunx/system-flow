@@ -7,7 +7,7 @@ status: backlog
 parent: S-1000
 owner: alex
 created: 2026-12-17T21:12:24Z
-updated: 2026-12-17T22:40:18Z
+updated: 2026-12-29T21:18:46Z
 transitions: []
 stream: S-1000
 tags: [cli]
@@ -37,7 +37,7 @@ Make `changesWorkflowFile` in `flai/internal/mergequeue/eligible.go` and `workfl
 
 ## Done when
 
-- `eligible_test.go` and `docedit_test.go` cover each file.
+- `eligible_test.go` and `docedit_test.go` cover each file, a story and a save that change none of them, and a save on main that is refused with nothing written.
 
 ## Notes
 

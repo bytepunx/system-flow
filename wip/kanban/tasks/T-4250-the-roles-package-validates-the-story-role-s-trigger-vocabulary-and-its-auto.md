@@ -7,7 +7,7 @@ status: backlog
 parent: S-1003
 owner: alex
 created: 2026-12-17T21:13:23Z
-updated: 2026-12-17T23:07:25Z
+updated: 2026-12-29T21:19:17Z
 transitions: []
 stream: S-1003
 tags: [cli]
@@ -17,10 +17,10 @@ touches: [flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/
 
 ## Work
 
-Add the story role's `trigger` entries the ADR names (the pull, a thread answered, a message, a send back, a restart with work left) and its `auto_restarts`, with a judge that says whether an entry admits a start, beside `Trigger.Holds` in `conditions.go`. Report `roles.file` for an unknown entry or a negative count. Waits for no task.
+Add the story role's `trigger` entries the ADR names (the pull, a thread answered, a message, a send back, a restart with work left, and, as the ADR settles them, a reply on any other thread on the story, ADR-0407 §3, and a rebase that stopped while the story waits in review, ADR-0401 §3) and its `auto_restarts`, with a judge that says whether an entry admits a start, beside `Trigger.Holds` in `conditions.go`. Report `roles.file` for an unknown entry or a negative count. Waits for no task.
 
 ## Done when
 
-- Tests cover each entry, an unknown one, and `auto_restarts`.
+- Tests cover each entry, an unknown one, an empty `trigger`, and `auto_restarts` given, left out, 0, and negative.
 
 ## Notes

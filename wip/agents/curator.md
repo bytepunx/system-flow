@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 627.5505
-accrued_seconds: 105274
-tasks_completed: 462
-last_run: 2026-12-29T20:00:39Z
+accrued_cost: 629.0245
+accrued_seconds: 105879
+tasks_completed: 463
+last_run: 2026-12-29T20:47:32Z
 ---
 
 # Curator activity
@@ -3706,3 +3706,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0738, D-0801, D-0814
 - Seconds: 153
 - Cost: 1.6476 USD, estimated
+
+### 2026-12-29T20:47:32Z
+
+- Summary: Took in S-1075: wrote D-0815 (a thread's waiver ask does not tell apart two criteria of one story with the same words, so no story should repeat a criterion); merged S-1075 into D-0554; absorbed nothing, as no design section my searches of every active entry's title turned up states an entry's fact in full; `flai digest compact` compacted nothing; and left out S-1075's other three decisions, as `design/system/flai-cli.md` already states `needs_reason` and the other two were task planning and a one-off file split.
+- Trigger: accepted S-1075
+- Items: D-0554, D-0815
+- Seconds: 605
+- Cost: 1.4740 USD, estimated

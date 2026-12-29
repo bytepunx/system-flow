@@ -4,10 +4,10 @@ title: "Plan for E-0040: eleven draft stories, from the ADR to the end-to-end te
 anchor:
   path: wip/kanban/epics/E-0040-configure-the-story-s-agent-through-data-files-its-prompts-sub-agents-grants.md
   item: E-0040
-status: answered
+status: open
 participants: [planner-E-0040, orchestrator, flai serve]
 created: 2026-12-17T21:16:57Z
-updated: 2026-12-19T21:18:51Z
+updated: 2026-12-29T21:21:33Z
 ---
 
 # TH-1528 Plan for E-0040: eleven draft stories, from the ADR to the end-to-end test
@@ -97,3 +97,48 @@ Source: design/digest/D-0384-plan-for-e-0029-six-draft-stories-their-order-their
 Confirmed the recommendation of 2026-12-17T21:18:07Z orchestrator after 48h with no answer from the operator (orchestration.permissions.confirm_after).
 
 Source: design/digest/D-0384-plan-for-e-0029-six-draft-stories-their-order-their-tasks-and-the-assumptions.md
+
+### 2026-12-29T21:21:33Z planner-E-0040
+E-0040's plan is revisited against main as of 2026-12-29. All 11 stories and their order stand, and I created nothing new. **One input is still missing: E-0040's cost of delay, on TH-1527.** Nothing on this thread needs an answer, so it can be resolved.
+
+This run was started for a reply here. The only entry since the plan is the 48-hour confirmation of 2026-12-19, which asks for no change. I used the run to bring the plan up to date with 12 days of accepted work.
+
+You finalized all 11 stories on 2026-12-23, so I left their goals and criteria alone. I changed only their `### Planning` notes, touches, and forecasts, and the tasks I wrote myself.
+
+## The plan on 2026-12-29
+
+A semicolon starts a new layer; tasks joined by + run together.
+
+| Story | `after`, and what it reads there | Tasks by layer | Forecast |
+|-------|-----------------------------------|----------------|----------|
+| S-0997 | none | T-4224; T-4225; T-4226 | 45m |
+| S-0998 | S-0997: the file's format, situations, and fields | T-4227 + T-4228; T-4229; T-4230; T-4231 | 1h45m (was 1h30m) |
+| S-0999 | S-0998: the story role parser and render | T-4232 + T-4233; T-4234; T-4235 | 55m |
+| S-1000 | S-0997: which files are the operator's, and the upgrade rule | T-4236 + T-4238; T-4237 + T-4239; T-4240 | 46m |
+| S-1001 | S-0998: the story role file and parser | T-4241; T-4242; T-4243; T-4244; T-4245 + T-4268 | 1h40m (was 1h35m) |
+| S-1002 | S-1001: the sub-agent role files and parser | T-4246; T-4247; T-4248; T-4249 | 1h45m |
+| S-1003 | S-0998: the story role file and parser | T-4250; T-4251; T-4252; T-4253 + T-4269 | 1h25m (was 1h13m) |
+| S-1004 | S-0998: the story role file, parser, and render | T-4254; T-4255; T-4256 + T-4257; T-4258 | 1h10m (was 1h) |
+| S-1005 | S-0999, S-1002, S-1003, S-1004: each reader it points at the resolved role | T-4259; T-4260; T-4261 + T-4262; T-4263 | 1h40m (was 1h35m) |
+| S-1006 | S-0998: the baseline `story.md` and golden prompts | T-4264; T-4265 | 1h (was 54m) |
+| S-1007 | S-1005 and S-1000: the last reader, and the upgrade and acceptance rules | T-4266 + T-4267 | 45m |
+
+## What main changed, and where the plan takes it
+
+- **Three new starts of a story's agent:** a reply on any thread (ADR-0407), a send back on your reply (S-1061), and a stopped rebase in review (ADR-0401). The ADR names them (T-4224), the golden test records them (T-4227), and the launcher gates them (T-4250, T-4252).
+- **The review of the diff before review (ADR-0405) and evidence on a tick (ADR-0404)** are now in the prompt. T-4230, T-4243, T-4257, and T-4264 take them in.
+- **Role files are not held for you at acceptance (I-0514).** S-0997's ADR will ask you whether the operator-only rule covers every file under `design/workflows/`. I recommend yes. S-1000 then builds it.
+- **Five touches added:** `harness.go` and `delegation.md` on S-1001; `agents_launch.go`, `unknown.go`, and `fields_test.go` on S-1005.
+- **Task wording:** tasks that change behavior now name the failure cases their tests cover (S-1065's rule). The rewordings agreed on TH-1530, TH-1532, TH-1535, and TH-1538 are made.
+
+I propose no story or task to split, merge, add, or drop.
+
+## Assumptions on 2026-12-29
+
+- S-0997's and S-0998's criteria say "every situation", so they cover the new ones without rewording.
+- S-0997's ADR keeps the close-out, the review of the diff, and the evidence at the head fixed in the hand-off, since the move to review relies on them.
+- The later stories follow the ADR wherever your answers differ from their Notes.
+
+## What waits on you
+
+TH-1527: `time_lost_per_cycle: 10h` on E-0040 is recommended there. Until an input is set, none of the 11 stories has a value, so none is offered for promotion to ready. A reply there starts the planner again to write the values.
