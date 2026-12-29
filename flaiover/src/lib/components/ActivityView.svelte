@@ -7,16 +7,16 @@
 	// agent that failed or was stopped has Retry there instead, under the rule the story page and the
 	// card's menu share, which hides once pressed for that run until flai refuses. A log path in an
 	// agent's why or in flai's refusal links the log page (S-0785). Under a refused Retry's words,
-	// Refusal draws what resolves it: the buttons flai names, and, for a step kept to a shell, the
-	// operators guide's reason and Why (I-0562).
+	// Refusal draws what resolves it: the buttons flai names, but a start of the agent, which Retry is,
+	// and, for a step kept to a shell, the operators guide's reason and Why (I-0562).
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
 	import { age } from '$lib/age';
 	import { localTime } from '$lib/localtime';
 	import { activityLine, retryable, stoppable, type StoryActivity } from '$lib/activity';
 	import type { Flow } from '$lib/lanes';
-	import type { Action, RunEnd } from '$lib/actions';
-	import { refusalParts, type RefusalParts } from '$lib/refusal';
+	import type { RunEnd } from '$lib/actions';
+	import { refusalParts, startsAgentOf, withoutSteps, type RefusalParts } from '$lib/refusal';
 	import { SHELL_ONLY } from './Actions.svelte';
 	import AgentDot from './AgentDot.svelte';
 	import AgentStopConfirm from './AgentStopConfirm.svelte';
@@ -90,12 +90,13 @@
 		onretried?.(id);
 	}
 
-	/** An action of id's refusal ended: one that passed may have started its agent, so read them. */
-	function resolved(id: string, action: Action, end: RunEnd) {
-		if (end.state !== 'passed') return;
-		if (action.method === 'agent.start' || action.method === 'agent.restart')
-			delete retryErrors[id];
-		onretried?.(id);
+	/** What a refused Retry of id's draws under its words: no start of the agent, Retry's own step. */
+	const refusedRest = (id: string) =>
+		withoutSteps(retryErrors[id]?.rest, (a) => startsAgentOf(a, id), SHELL_ONLY);
+
+	/** An action of id's refusal ended: one that passed may have changed its agent, so read them. */
+	function resolved(id: string, end: RunEnd) {
+		if (end.state === 'passed') onretried?.(id);
 	}
 
 	// The story whose agent the operator asked to stop, while the confirmation is open.
@@ -193,13 +194,13 @@
 						>{/if}
 				</p>
 				{#if retryErrors[s.stream]}
-					{@const refused = retryErrors[s.stream]}
+					{@const rest = refusedRest(s.stream)}
 					<p class="mt-1 text-xs text-warn" data-testid="agent-retry-error">
-						<LogText text={refused.message} />
+						<LogText text={retryErrors[s.stream].message} />
 					</p>
-					{#if refused.rest}
+					{#if rest}
 						<div class="mt-1">
-							<Refusal refusal={refused.rest} onEnded={(a, end) => resolved(s.stream, a, end)} />
+							<Refusal refusal={rest} onEnded={(_, end) => resolved(s.stream, end)} />
 						</div>
 					{/if}
 				{/if}

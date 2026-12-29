@@ -620,6 +620,9 @@ describe('StoryAgent (S-0104)', () => {
 			refuse({ error: 'opencode cannot ask', actions: [deny, start], ...shellStep }, tried);
 			await press('story-agent-start');
 			expect(labels()).toEqual([deny.label]);
+			expect(q('refusal-shell-only')!.textContent).toContain(
+				'Another way stays in a shell on the host.'
+			);
 			expect(q('refusal-reason')!.textContent).toBe(`${shellStep.reason}.`);
 			unmount(c!);
 			c = undefined;

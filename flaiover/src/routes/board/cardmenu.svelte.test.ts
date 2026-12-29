@@ -9,7 +9,10 @@ import { projectState, resetForTests } from '$lib/project.svelte';
 const api = vi.fn();
 const goto = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
-vi.mock('$app/paths', () => ({ resolve: (route: string) => route }));
+vi.mock('$app/paths', () => ({
+	resolve: (route: string, params: Record<string, string> = {}) =>
+		route.replace('[...path]', params.path ?? '[...path]')
+}));
 vi.mock('$app/navigation', () => ({ goto: (...args: unknown[]) => goto(...args) }));
 
 import BoardPage from './+page.svelte';
@@ -315,6 +318,75 @@ describe('a card’s menu (S-0202)', () => {
 		await pick('plan');
 		expect(notice()).toContain('the planner is already running for S-0002 (pid 42)');
 		expect(notice()).not.toContain('planner started');
+	});
+
+	// I-0562: a refused start or plan draws what flai sends with it under its words
+	describe('a refused start from the menu', () => {
+		const q = (id: string) => document.querySelector(`[data-testid="${id}"]`);
+		const shellStep = {
+			reason: 'flai keeps the name of the variable and never the key',
+			guide: 'docs/operators/index.md#what-you-still-do-in-a-shell'
+		};
+		const deny = {
+			method: 'settings.harness',
+			params: { name: 'opencode', deny_protected: true },
+			label: 'Deny the protected paths on opencode',
+			follow: { kind: 'answer' }
+		};
+		const refuse = async (id: string, action: string, body: unknown) => {
+			agents = { enabled: true, plan_enabled: true, state: { command: '', stories: {} } };
+			await open();
+			rightClick(link(id));
+			posted = answer(body, false);
+			await pick(action);
+		};
+
+		for (const [id, action] of [
+			['S-0003', 'agent'],
+			['S-0002', 'plan']
+		]) {
+			it(`draws the reason and Why of a step kept to a shell, from ${action}`, async () => {
+				await refuse(id, action, {
+					error: 'could not be started: ROUTER_KEY is unset',
+					...shellStep
+				});
+				expect(notice()).toContain('could not be started: ROUTER_KEY is unset.');
+				expect(q('refusal-message')).toBeNull();
+				expect(q('refusal-reason')!.textContent).toBe(`${shellStep.reason}.`);
+				expect(q('refusal-why')!.getAttribute('href')).toContain(shellStep.guide);
+				// it goes with the notice
+				posted = answer({});
+				rightClick(link(id));
+				await pick(action);
+				expect(q('refusal')).toBeNull();
+			});
+		}
+
+		it('draws a button, and reads the board and the agents again once it passes, not for one that failed', async () => {
+			await refuse('S-0003', 'agent', { error: 'opencode cannot ask', actions: [deny] });
+			const button = () => q('action-button') as HTMLButtonElement;
+			expect(button().textContent).toBe(deny.label);
+			const reads = () =>
+				['/api/board', '/api/host-agent'].map(
+					(path) => api.mock.calls.filter(([u]) => u === path).length
+				);
+			for (const [ok, more] of [
+				[false, 0],
+				[true, 1]
+			] as const) {
+				posted = answer(ok ? { data: {} } : { error: 'no' }, ok);
+				const before = reads();
+				button().click();
+				await settle();
+				expect(reads()).toEqual(before.map((n) => n + more));
+			}
+		});
+
+		it('draws a refusal with neither as its message alone', async () => {
+			await refuse('S-0003', 'agent', { error: 'the in-progress limit leaves no room' });
+			expect(notice()).toContain('the in-progress limit leaves no room');
+			expect(q('refusal')).toBeNull();
+		});
 	});
 
 	it('cancels through the confirmation the board already asks', async () => {

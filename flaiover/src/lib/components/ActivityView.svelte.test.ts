@@ -371,6 +371,12 @@ describe('ActivityView refused Retry', () => {
 		label: 'Restart the agent',
 		follow: { kind: 'answer' }
 	};
+	const deny: Action = {
+		method: 'settings.harness',
+		params: { name: 'opencode', deny_protected: true },
+		label: 'Deny the protected paths on opencode',
+		follow: { kind: 'answer' }
+	};
 	const refused = async (body: unknown) => {
 		api.mockResolvedValue({ ok: false, status: 500, json: async () => body });
 		const onretried = vi.fn();
@@ -406,11 +412,11 @@ describe('ActivityView refused Retry', () => {
 
 	it('draws a button beside the step kept to a shell, and reads the agents once it passes', async () => {
 		const onretried = await refused({
-			error: 'the MCP server is not running',
-			actions: [restart],
+			error: 'opencode cannot ask',
+			actions: [deny],
 			...shellStep
 		});
-		expect(labels()).toEqual([restart.label]);
+		expect(labels()).toEqual([deny.label]);
 		expect(q('refusal-reason')!.textContent).toBe(`${shellStep.reason}.`);
 		expect(q('refusal-why')!.getAttribute('href')).toBe(why);
 		expect(onretried).toHaveBeenCalledTimes(1);
@@ -421,7 +427,27 @@ describe('ActivityView refused Retry', () => {
 		(q('action-button') as HTMLButtonElement).click();
 		await settle();
 		expect(onretried).toHaveBeenCalledTimes(2);
-		expect(q('agent-retry-error')).toBeNull();
+	});
+
+	// S-1072: one step has one button
+	it('leaves out a start of the agent, which Retry is, and keeps what else resolves it', async () => {
+		await refused({ error: 'opencode cannot ask', actions: [restart, deny] });
+		expect(q('agent-retry')).not.toBeNull();
+		expect(labels()).toEqual([deny.label]);
+	});
+
+	it('says a step kept to a shell is another way when Retry is the only button', async () => {
+		await refused({ error: 'the MCP server is not running', actions: [restart], ...shellStep });
+		expect(labels()).toEqual([]);
+		expect(q('refusal-shell-only')!.textContent).toContain(
+			'Another way stays in a shell on the host.'
+		);
+	});
+
+	it('draws nothing under the words when a start of the agent is all there is', async () => {
+		await refused({ error: 'the MCP server is not running', actions: [restart] });
+		expect(q('agent-retry-error')).not.toBeNull();
+		expect(q('refusal')).toBeNull();
 	});
 
 	it('draws a refusal with neither as its message alone', async () => {

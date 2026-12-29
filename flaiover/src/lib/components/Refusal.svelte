@@ -35,11 +35,11 @@
 		`turn the ${refusal.action} host action on${refusal.hostwide ? ' for every project' : ''} from the dashboard`
 	);
 
-	/** What stays in a shell: the host action, another way beside the buttons, or the step itself. */
+	/** What stays in a shell: the host action, another way beside a button here or the page's own, or the step itself. */
 	const shellOnly = $derived(
 		refusal.action
 			? 'host action is turned on only in a shell on the host.'
-			: kind === 'actions'
+			: kind === 'actions' || refusal.another
 				? 'Another way stays in a shell on the host.'
 				: 'This step stays in a shell on the host.'
 	);

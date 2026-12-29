@@ -47,7 +47,7 @@
 	import type { Flow } from '$lib/lanes';
 	import { isClosed } from '$lib/workflow';
 	import { roleRunsByItem } from '$lib/indicators';
-	import { refusalCase, refusalParts, type RefusalParts } from '$lib/refusal';
+	import { refusalParts, startsAgentOf, withoutSteps, type RefusalParts } from '$lib/refusal';
 	import Actions, { SHELL_ONLY } from './Actions.svelte';
 	import AgentDot from './AgentDot.svelte';
 	import AgentStream from './AgentStream.svelte';
@@ -155,8 +155,7 @@
 	const reason = $derived(waitingReason(status, story));
 	const ended = $derived(activity?.state === 'failed' || activity?.state === 'worked');
 
-	const startsAgent = (a: Action) =>
-		(a.method === 'agent.restart' || a.method === 'agent.start') && a.params?.id === story;
+	const startsAgent = (a: Action) => startsAgentOf(a, story);
 	/** What an action does, the same for two that do one thing: either start of the story's agent is. */
 	const stepOf = (a: Action) =>
 		startsAgent(a) ? 'agent' : `${a.method} ${JSON.stringify(a.params)}`;
@@ -180,11 +179,9 @@
 	// What a refused start draws under its words: the refusal without the steps that have a button
 	// here already, a failed run's own among them; nothing when no more is left.
 	const refusedRest = $derived.by(() => {
-		if (!actError?.rest) return undefined;
 		const drawn = [...runActions, ...reasonActions].map(stepOf);
-		const actions = besideOwn(actError.rest.actions).filter((a) => !drawn.includes(stepOf(a)));
-		const rest = { ...actError.rest, actions };
-		return refusalCase(rest, SHELL_ONLY) === 'plain' ? undefined : rest;
+		const has = (a: Action) => (ownStart && startsAgent(a)) || drawn.includes(stepOf(a));
+		return withoutSteps(actError?.rest, has, SHELL_ONLY);
 	});
 
 	/** An action that passed may have changed what the agent does or why the story waits. */

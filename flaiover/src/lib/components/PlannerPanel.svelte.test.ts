@@ -404,6 +404,35 @@ describe('the planner panel (S-0259)', () => {
 		expect((one('planner-plan') as HTMLButtonElement).disabled).toBe(false);
 	});
 
+	it('draws a button under a refusal, and reads the planner again once it passes, not for one that failed (I-0562)', async () => {
+		await show(view());
+		const deny = {
+			method: 'settings.harness',
+			params: { name: 'opencode', deny_protected: true },
+			label: 'Deny the protected paths on opencode',
+			follow: { kind: 'answer' }
+		};
+		api.mockResolvedValue(answer({ error: 'opencode cannot ask', actions: [deny] }, 409));
+		const input = one('planner-id') as HTMLInputElement;
+		input.value = 'E-0016';
+		input.dispatchEvent(new Event('input'));
+		one('planner-plan')!.click();
+		await settle();
+		const run = () => one('action-button') as HTMLButtonElement;
+		expect(text(run())).toBe(deny.label);
+		const before = planned;
+		for (const [status, more] of [
+			[409, 0],
+			[200, 1]
+		]) {
+			api.mockResolvedValue(answer(status === 200 ? { data: {} } : { error: 'no' }, status));
+			run().click();
+			await settle();
+			expect(api.mock.calls.filter(([url]) => url === '/api/actions')).toHaveLength(more + 1);
+			expect(planned).toBe(before + more);
+		}
+	});
+
 	it("draws why a step stays in a shell under flai's refusal, until the next answer (I-0562)", async () => {
 		await show(view());
 		api.mockResolvedValue(

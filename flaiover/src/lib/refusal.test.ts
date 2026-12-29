@@ -9,7 +9,9 @@ import {
 	refusalOf,
 	refusalParts,
 	refusalSaid,
-	withoutCommand
+	startsAgentOf,
+	withoutCommand,
+	withoutSteps
 } from './refusal';
 
 const SHELL_ONLY = ['settings', 'auto-approve', 'auto-upgrade', 'auto-publish'];
@@ -220,6 +222,53 @@ describe('refusalParts', () => {
 			actions: [],
 			guide: 'g.md#h'
 		});
+	});
+});
+
+// S-1072: one step has one button.
+describe('withoutSteps', () => {
+	const guide = 'docs/operators/index.md#what-you-still-do-in-a-shell';
+	const act = (method: string, id = 'S-0001') => ({
+		method,
+		params: { id },
+		label: method,
+		follow: { kind: 'answer' as const }
+	});
+	const [start, other] = [act('agent.start'), act('settings.agent')];
+	const rest = (more: object) => ({ message: '', actions: [start, other], ...more });
+	const starts = (a: Action) => startsAgentOf(a, 'S-0001');
+
+	it('gives a refusal none of whose steps has a button as it came', () => {
+		const r = rest({ guide });
+		expect(withoutSteps(r, () => false, [])).toBe(r);
+		expect(withoutSteps(undefined, () => true, [])).toBeUndefined();
+	});
+
+	it('leaves out the steps that have one, and says another way stays in a shell', () => {
+		expect(withoutSteps(rest({ guide }), starts, [])).toEqual({
+			message: '',
+			actions: [other],
+			guide,
+			another: true
+		});
+		expect(withoutSteps(rest({ guide }), () => true, [])).toEqual({
+			message: '',
+			actions: [],
+			guide,
+			another: true
+		});
+	});
+
+	it('gives nothing when no more is left, Upgrade flai among it', () => {
+		expect(withoutSteps(rest({}), () => true, [])).toBeUndefined();
+		const off = rest({ action: 'agent', enable: 'flai serve enable agent' });
+		expect(withoutSteps(off, () => true, [])).toBeUndefined();
+	});
+
+	it('takes a start and a restart of the story for one step, and no other story', () => {
+		expect(startsAgentOf(act('agent.restart'), 'S-0001')).toBe(true);
+		expect(startsAgentOf(act('agent.start', 'S-0002'), 'S-0001')).toBe(false);
+		expect(startsAgentOf(other, 'S-0001')).toBe(false);
 	});
 });
 

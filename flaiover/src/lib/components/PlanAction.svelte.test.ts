@@ -174,4 +174,67 @@ describe('PlanAction (S-0208)', () => {
 		expect(said).toHaveLength(2);
 		expect(document.querySelector('[data-testid="refusal"]')).toBeNull();
 	});
+
+	describe('a refusal with a button (I-0562)', () => {
+		const deny = {
+			method: 'settings.harness',
+			params: { name: 'opencode', deny_protected: true },
+			label: 'Deny the protected paths on opencode',
+			follow: { kind: 'answer' }
+		};
+		const refusal = () => answer({ error: 'opencode cannot ask', actions: [deny] }, 409);
+		const action = () => document.querySelector<HTMLButtonElement>('[data-testid="action-button"]');
+		const idle = () => answer({ plan_enabled: true, run: null });
+		/** Shows Plan for E-0016, its POST answered by posted, and gives the props to change. */
+		const refusing = async (posted: () => unknown) => {
+			api.mockImplementation(async (_url: string, init?: RequestInit) =>
+				init?.method === 'POST' ? posted() : idle()
+			);
+			const props = $state({ id: 'E-0016', onresult: (t: string) => said.push(t) });
+			c = mount(PlanAction, { target: document.body, props });
+			await settle();
+			button()!.click();
+			await settle();
+			return props;
+		};
+
+		it('draws it, and asks for the planner again once it passes, not for one that failed', async () => {
+			await refusing(refusal);
+			expect(action()!.textContent).toBe(deny.label);
+			const asked = () => api.mock.calls.filter(([url]) => url === '/api/items/E-0016/plan').length;
+			for (const [status, more] of [
+				[409, 0],
+				[200, 1]
+			]) {
+				api.mockImplementation(async (url: string) =>
+					url === '/api/actions'
+						? answer(status === 200 ? { data: {} } : { error: 'no' }, status)
+						: idle()
+				);
+				const before = asked();
+				action()!.click();
+				await settle();
+				expect(asked()).toBe(before + more);
+			}
+		});
+
+		it('drops it when the page shows another item', async () => {
+			const props = await refusing(refusal);
+			expect(action()).not.toBeNull();
+			props.id = 'E-0017';
+			await settle();
+			expect(action()).toBeNull();
+		});
+
+		it('does not draw one that answers after the page moved to another item', async () => {
+			let answered: (a: unknown) => void = () => {};
+			const props = await refusing(() => new Promise((done) => (answered = done)));
+			props.id = 'E-0017';
+			await settle();
+			answered(refusal());
+			await settle();
+			expect(said).toEqual(['refused: opencode cannot ask.']);
+			expect(action()).toBeNull();
+		});
+	});
 });

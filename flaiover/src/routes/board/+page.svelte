@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api } from '$lib/api';
+	import type { Action, RunEnd } from '$lib/actions';
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
 	import { projectState } from '$lib/project.svelte';
@@ -28,7 +29,9 @@
 	} from '$lib/lanes';
 	import AcceptConfirm from '$lib/components/AcceptConfirm.svelte';
 	import AcceptFindings, { findingsOf, type Finding } from '$lib/components/AcceptFindings.svelte';
-	import { refusalOf, type Refusal } from '$lib/refusal';
+	import Refusal from '$lib/components/Refusal.svelte';
+	import { SHELL_ONLY } from '$lib/components/Actions.svelte';
+	import { refusalOf, refusalParts, type Refusal as RefusalData } from '$lib/refusal';
 	import CancelConfirm from '$lib/components/CancelConfirm.svelte';
 	import BoardCard, {
 		type CardCloseOut,
@@ -113,13 +116,15 @@
 	// story, on a refused move, is the item's whose branch the files the refusal names are fixed on;
 	// findings, on a move to done refused for lint the fix left, are listed in place of the text, each
 	// file opened on its own checkout (S-0465), and saved holds the key of each file saved since;
-	// refusal, flai's refusal, whose actions, Accept again among them, are drawn under them (S-1036).
+	// refusal, flai's refusal, whose actions, Accept again among them, are drawn under them (S-1036);
+	// rest, on a refused write from a card's menu, is what resolves it, drawn under the text (I-0562).
 	let notice = $state<{
 		kind: 'error' | 'warn' | 'ok';
 		text: string;
 		story?: string;
 		findings?: Finding[];
-		refusal?: Refusal;
+		refusal?: RefusalData;
+		rest?: RefusalData;
 	} | null>(null);
 	let saved = $state<string[]>([]);
 	let dragging = $state<string | null>(null);
@@ -462,10 +467,18 @@
 			body: JSON.stringify(body)
 		});
 		const answer = await r.json().catch(() => ({}));
-		notice = r.ok
-			? { kind: 'ok', text: typeof done === 'string' ? done : done(answer) }
-			: { kind: 'error', text: answer.error ?? r.statusText };
+		if (r.ok) notice = { kind: 'ok', text: typeof done === 'string' ? done : done(answer) };
+		else {
+			const { message, rest } = refusalParts(answer, r.statusText, SHELL_ONLY);
+			notice = { kind: 'error', text: message, rest };
+		}
 		await load();
+	}
+	/** An action of a refused write's that passed may have changed the cards or their agents. */
+	function onActionEnded(_: Action, end: RunEnd) {
+		if (end.state !== 'passed') return;
+		void load();
+		void loadAgents();
 	}
 	async function pickCard(entry: CardEntry) {
 		const id = menuCard!.id;
@@ -810,6 +823,9 @@
 		links={{ story: notice.story }}
 		ondismiss={() => (notice = null)}
 	/>
+	{#if notice.rest}
+		<div class="mb-3"><Refusal refusal={notice.rest} onEnded={onActionEnded} /></div>
+	{/if}
 {/if}
 {#if board}
 	<!-- The lanes (S-0462): from sm one row as wide as the main area, each lane at least min-w-56,

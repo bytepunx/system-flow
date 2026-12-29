@@ -315,6 +315,33 @@ describe('the role page (S-0420)', () => {
 		);
 	});
 
+	it('draws a button under a refusal, and reads the role again once it passes, not for one that failed (I-0562)', async () => {
+		await show(reviewer());
+		const deny = {
+			method: 'settings.harness',
+			params: { name: 'opencode', deny_protected: true },
+			label: 'Deny the protected paths on opencode',
+			follow: { kind: 'answer' }
+		};
+		api.mockResolvedValue(answer({ error: 'opencode cannot ask', actions: [deny] }, 409));
+		type(one('reviewer-item') as HTMLInputElement, 'S-0003');
+		button('reviewer-run-now')!.click();
+		await settle();
+		const run = () => one('action-button') as HTMLButtonElement;
+		expect(text(run())).toBe(deny.label);
+		const before = changed;
+		for (const [status, more] of [
+			[409, 0],
+			[200, 1]
+		]) {
+			api.mockResolvedValue(answer(status === 200 ? { data: {} } : { error: 'no' }, status));
+			run().click();
+			await settle();
+			expect(api.mock.calls.filter(([url]) => url === '/api/actions')).toHaveLength(more + 1);
+			expect(changed).toBe(before + more);
+		}
+	});
+
 	it("draws why a step stays in a shell under flai's refusal, until the next answer (I-0562)", async () => {
 		backend(() =>
 			answer(

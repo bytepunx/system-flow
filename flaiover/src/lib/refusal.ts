@@ -12,7 +12,8 @@ import { actionsOf, type Action } from '$lib/actions';
  * resolve it; for a step kept to a shell on the host, the operators guide's reason, ending in its
  * full stop, and section; and, for a host action that is off, which one, the command an older flai
  * gave, and whether it must be on for every project. A reason with no guide is flai's own words,
- * not the guide's.
+ * not the guide's. another says the page has a button for one of its steps already, so that a step
+ * kept to a shell is another way (see withoutSteps).
  */
 export type Refusal = {
 	message: string;
@@ -22,6 +23,7 @@ export type Refusal = {
 	reason?: string;
 	guide?: string;
 	hostwide?: boolean;
+	another?: boolean;
 };
 
 /**
@@ -117,6 +119,28 @@ export function refusalParts(
 		return { message: text((body as { error?: unknown } | null)?.error) ?? fallback };
 	}
 	return { message: refusal.message, rest: { ...refusal, message: '' } };
+}
+
+/** Whether a starts the agent of story: a start and a restart are one step (S-1072). */
+export const startsAgentOf = (a: Action, story: string): boolean =>
+	(a.method === 'agent.start' || a.method === 'agent.restart') && a.params?.id === story;
+
+/**
+ * rest, as refusalParts gives it, without the actions the page has a button for already, those has
+ * picks out: one step has one button (S-1072). undefined when nothing more is left to draw.
+ */
+export function withoutSteps(
+	rest: Refusal | undefined,
+	has: (a: Action) => boolean,
+	shellOnly: readonly string[]
+): Refusal | undefined {
+	if (!rest) return undefined;
+	const actions = rest.actions.filter((a) => !has(a));
+	if (actions.length === rest.actions.length) return rest;
+	const left: Refusal = { ...rest, actions, another: true };
+	// upgrade is for a flai that gave no action, and this one did
+	const draws = ['actions', 'shell-only'].includes(refusalCase(left, shellOnly));
+	return draws ? left : undefined;
 }
 
 /** What a page that says each answer of flai's in one line says of it, and a refusal's rest. */
