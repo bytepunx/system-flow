@@ -43,6 +43,14 @@ const settle = async (ms = 0) => {
 	for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
 	flushSync();
 };
+// A screen below sm. jsdom has had matchMedia since 31.1, and its window is 1024 pixels wide, so
+// a test of the narrow board says the screen is narrow rather than leave it to jsdom.
+const narrowScreen = () =>
+	vi.stubGlobal('matchMedia', () => ({
+		matches: false,
+		addEventListener: () => {},
+		removeEventListener: () => {}
+	}));
 
 describe('the board follows the work items (S-0161)', () => {
 	let c: ReturnType<typeof mount> | undefined;
@@ -1041,6 +1049,7 @@ describe("each lane's heading opens or closes it on a narrow screen (S-0462)", (
 	beforeEach(() => {
 		resetForTests();
 		vi.stubGlobal('WebSocket', FakeWebSocket);
+		narrowScreen();
 		// the lanes as they start from nothing stored
 		localStorage.clear();
 		laneCollapse.open = new LaneCollapse(baselineFlow.lanes).open;
@@ -1175,6 +1184,7 @@ describe('a board for a workflow with a state renamed and one added (S-0753)', (
 	beforeEach(() => {
 		resetForTests();
 		vi.stubGlobal('WebSocket', FakeWebSocket);
+		narrowScreen();
 		localStorage.clear();
 		for (const t of itemTypes) boardTypes.set(t, true);
 		boardNatures.shown = new BoardNatures().shown;

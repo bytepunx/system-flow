@@ -247,8 +247,9 @@ describe('TokenSheet (S-0382)', () => {
 			)
 		];
 		expect(shadows.length).toBe(2);
-		expect(shadows[0].getAttribute('style')).toContain('#0000001a');
-		expect(shadows[1].getAttribute('style')).toContain('#00000066');
+		// Each theme's own shadow colour: the style holds it as written or, from jsdom 31, as rgba().
+		expect(shadows[0].getAttribute('style')).toMatch(/#0000001a|rgba\(0, 0, 0, 0\.1\)/);
+		expect(shadows[1].getAttribute('style')).toMatch(/#00000066|rgba\(0, 0, 0, 0\.4\)/);
 	});
 
 	it('writes no value into a style that could not go into a stylesheet', () => {
