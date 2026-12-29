@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
+import type { Action } from '$lib/actions';
 import StoryAgent from './StoryAgent.svelte';
 import { GATHER_MS } from '$lib/events';
 import type { Flow } from '$lib/lanes';
@@ -9,7 +10,7 @@ const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
 vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string>) =>
-		route.replace(/\[(\w+)\]/g, (_, k: string) => params[k])
+		route.replace(/\[(?:\.\.\.)?(\w+)\]/g, (_, k: string) => params[k])
 }));
 
 /** Stands in for the browser's WebSocket, as /api/events speaks through it. */
@@ -45,6 +46,16 @@ const run = {
 	agent: 'agent-S-0104',
 	started: '2026-09-23T18:00:00Z'
 };
+
+/** What flai sends for a step kept to a shell on the host, as the operators guide says it (I-0562). */
+const shellStep = {
+	reason: 'flai keeps the name of the variable and never the key',
+	guide: 'docs/operators/index.md#what-you-still-do-in-a-shell'
+};
+const why = '/docs/docs/operators/index.md#what-you-still-do-in-a-shell';
+const q = (id: string) => document.querySelector(`[data-testid="${id}"]`);
+const labels = () =>
+	[...document.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent);
 
 describe('StoryAgent (S-0104)', () => {
 	let c: ReturnType<typeof mount> | undefined;
@@ -506,6 +517,150 @@ describe('StoryAgent (S-0104)', () => {
 				document.querySelector('[data-testid="story-agent-retry-error"]')!.textContent
 			).toContain('the in-progress limit leaves no room');
 			expect(button()).not.toBeNull();
+		});
+	});
+
+	// I-0562: a refused start or Retry draws what flai sends with it under its words
+	describe('a refused start', () => {
+		const failed = {
+			'S-0104': {
+				state: 'failed',
+				why: 'ended (exit 1)',
+				run: { ...run, ended: '2026-09-23T18:30:00Z' }
+			}
+		};
+		const deny: Action = {
+			method: 'settings.harness',
+			params: { name: 'opencode', deny_protected: true },
+			label: 'Deny the protected paths on opencode',
+			follow: { kind: 'answer' }
+		};
+		const start: Action = {
+			method: 'agent.start',
+			params: { id: 'S-0104' },
+			label: 'Start the agent',
+			follow: { kind: 'answer' }
+		};
+		const refuse = (body: unknown, stories: unknown) =>
+			api.mockImplementation(async (_: string, init?: RequestInit) =>
+				init?.method === 'POST'
+					? { ok: false, json: async () => body }
+					: answer({ enabled: true, state: { command: '', stories } })
+			);
+		const press = async (id: string) => {
+			document.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)!.click();
+			await settle();
+		};
+		const cases = [
+			// Start agent on a story with no run, and Retry on one whose agent failed
+			['ready', {}, 'story-agent-start', 'story-agent-start-error'],
+			['in-progress', failed, 'story-agent-retry', 'story-agent-retry-error']
+		] as const;
+
+		for (const [status, stories, button, error] of cases) {
+			it(`draws the reason and Why of a step kept to a shell, from ${button}`, async () => {
+				await show(stories, true, { status, writable: true });
+				refuse({ error: 'could not be started: ROUTER_KEY is unset', ...shellStep }, stories);
+				await press(button);
+				expect(q(error)!.textContent!.trim()).toBe('could not be started: ROUTER_KEY is unset.');
+				expect(q('refusal-message')).toBeNull();
+				expect(q('refusal-reason')!.textContent).toBe(`${shellStep.reason}.`);
+				expect(q('refusal-why')!.getAttribute('href')).toBe(why);
+				expect(labels()).toEqual([]);
+			});
+
+			it(`draws a button beside the step kept to a shell, from ${button}`, async () => {
+				await show(stories, true, { status, writable: true });
+				refuse({ error: 'opencode cannot ask', actions: [deny], ...shellStep }, stories);
+				await press(button);
+				expect(labels()).toEqual([deny.label]);
+				expect(q('refusal-reason')!.textContent).toBe(`${shellStep.reason}.`);
+				expect(q('refusal-why')!.getAttribute('href')).toBe(why);
+			});
+
+			it(`draws a refusal with neither as its message alone, from ${button}`, async () => {
+				await show(stories, true, { status, writable: true });
+				refuse({ error: 'the in-progress limit leaves no room' }, stories);
+				await press(button);
+				expect(q(error)!.textContent!.trim()).toBe('the in-progress limit leaves no room');
+				expect(q('refusal')).toBeNull();
+			});
+		}
+
+		it('reads the agents again once an action passes, and not for one that failed', async () => {
+			await show({}, true, { status: 'ready', writable: true });
+			refuse({ error: 'opencode cannot ask', actions: [deny] }, {});
+			await press('story-agent-start');
+			const reads = () => api.mock.calls.filter((call) => call[0] === '/api/host-agent').length;
+			for (const [ok, more] of [
+				[false, 0],
+				[true, 1]
+			] as const) {
+				api.mockImplementation(async (path: string) =>
+					path === '/api/actions'
+						? {
+								ok,
+								status: ok ? 200 : 409,
+								json: async () => (ok ? { data: {} } : { error: 'no' })
+							}
+						: answer({ enabled: true, state: { command: '', stories: {} } })
+				);
+				const before = reads();
+				await press('action-button');
+				expect(reads()).toBe(before + more);
+			}
+		});
+
+		// S-1072: one step has one button
+		it('leaves out a step that has a button already, and keeps the step kept to a shell', async () => {
+			const tried = {
+				'S-0104': { ...failed['S-0104'], run: { ...failed['S-0104'].run, actions: [deny] } }
+			};
+			await show({}, true, { status: 'ready', writable: true });
+			refuse({ error: 'opencode cannot ask', actions: [deny, start], ...shellStep }, tried);
+			await press('story-agent-start');
+			expect(labels()).toEqual([deny.label]);
+			expect(q('refusal-reason')!.textContent).toBe(`${shellStep.reason}.`);
+			unmount(c!);
+			c = undefined;
+
+			// with no step kept to a shell, nothing is left to draw under the words
+			await show({}, true, { status: 'ready', writable: true });
+			refuse({ error: 'opencode cannot ask', actions: [deny, start] }, tried);
+			await press('story-agent-start');
+			expect(q('story-agent-start-error')).not.toBeNull();
+			expect(labels()).toEqual([deny.label]);
+			expect(q('refusal')).toBeNull();
+		});
+
+		it("does not show a refusal on the next story's page", async () => {
+			api.mockResolvedValue(answer({ enabled: true, state: { command: '', stories: {} } }));
+			const props = $state({
+				story: 'S-0104',
+				flow: baselineFlow,
+				status: 'ready',
+				writable: true
+			});
+			c = mount(StoryAgent, { target: document.body, props });
+			await settle();
+			refuse({ error: 'opencode cannot ask', actions: [deny] }, {});
+			await press('story-agent-start');
+			expect(labels()).toEqual([deny.label]);
+			props.story = 'S-0105';
+			await settle();
+			expect(q('story-agent-start-error')).toBeNull();
+			expect(labels()).toEqual([]);
+		});
+
+		it('says why a request that could not be made failed, and draws no refusal', async () => {
+			await show({}, true, { status: 'ready', writable: true });
+			api.mockImplementation(async (_: string, init?: RequestInit) => {
+				if (init?.method === 'POST') throw new Error('Failed to fetch');
+				return answer({ enabled: true, state: { command: '', stories: {} } });
+			});
+			await press('story-agent-start');
+			expect(q('story-agent-start-error')!.textContent!.trim()).toBe('Failed to fetch');
+			expect(q('refusal')).toBeNull();
 		});
 	});
 

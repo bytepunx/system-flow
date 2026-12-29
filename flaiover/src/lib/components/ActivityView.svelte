@@ -6,17 +6,23 @@
 	// stopping does and has flai stop it once the operator confirms. Since S-0669 (I-0278) a story's
 	// agent that failed or was stopped has Retry there instead, under the rule the story page and the
 	// card's menu share, which hides once pressed for that run until flai refuses. A log path in an
-	// agent's why or in flai's refusal links the log page (S-0785).
+	// agent's why or in flai's refusal links the log page (S-0785). Under a refused Retry's words,
+	// Refusal draws what resolves it: the buttons flai names, and, for a step kept to a shell, the
+	// operators guide's reason and Why (I-0562).
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
 	import { age } from '$lib/age';
 	import { localTime } from '$lib/localtime';
 	import { activityLine, retryable, stoppable, type StoryActivity } from '$lib/activity';
 	import type { Flow } from '$lib/lanes';
+	import type { Action, RunEnd } from '$lib/actions';
+	import { refusalParts, type RefusalParts } from '$lib/refusal';
+	import { SHELL_ONLY } from './Actions.svelte';
 	import AgentDot from './AgentDot.svelte';
 	import AgentStopConfirm from './AgentStopConfirm.svelte';
 	import AgentStream from './AgentStream.svelte';
 	import LogText from './LogText.svelte';
+	import Refusal from './Refusal.svelte';
 
 	type Stream = {
 		stream: string;
@@ -56,14 +62,14 @@
 
 	// The run Retry was pressed for, per story: its button stays hidden while flai has it.
 	let retried = $state<Record<string, string>>({});
-	let retryErrors = $state<Record<string, string>>({});
+	let retryErrors = $state<Record<string, RefusalParts>>({});
 	const canRetry = (s: Stream, a: StoryActivity) =>
 		retryable(a, canStop, s.status, writable, flow) && retried[s.stream] !== a.run.started;
 
 	async function retry(id: string, started: string) {
 		retried[id] = started;
 		delete retryErrors[id];
-		let error: string | null = null;
+		let error: RefusalParts | null = null;
 		try {
 			const r = await api(`/api/items/${id}/agent`, {
 				method: 'POST',
@@ -71,16 +77,24 @@
 				body: JSON.stringify({ action: 'restart' })
 			});
 			if (!r.ok) {
-				const body = (await r.json().catch(() => ({}))) as { error?: string };
-				error = body.error ?? `the agent could not be restarted (${r.status})`;
+				const body: unknown = await r.json().catch(() => null);
+				error = refusalParts(body, `the agent could not be restarted (${r.status})`, SHELL_ONLY);
 			}
 		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
+			error = { message: e instanceof Error ? e.message : String(e) };
 		}
 		if (error) {
 			retryErrors[id] = error;
 			delete retried[id];
 		}
+		onretried?.(id);
+	}
+
+	/** An action of id's refusal ended: one that passed may have started its agent, so read them. */
+	function resolved(id: string, action: Action, end: RunEnd) {
+		if (end.state !== 'passed') return;
+		if (action.method === 'agent.start' || action.method === 'agent.restart')
+			delete retryErrors[id];
 		onretried?.(id);
 	}
 
@@ -179,9 +193,15 @@
 						>{/if}
 				</p>
 				{#if retryErrors[s.stream]}
+					{@const refused = retryErrors[s.stream]}
 					<p class="mt-1 text-xs text-warn" data-testid="agent-retry-error">
-						<LogText text={retryErrors[s.stream]} />
+						<LogText text={refused.message} />
 					</p>
+					{#if refused.rest}
+						<div class="mt-1">
+							<Refusal refusal={refused.rest} onEnded={(a, end) => resolved(s.stream, a, end)} />
+						</div>
+					{/if}
 				{/if}
 				<AgentStream story={s.stream} started={a.run.started} open={live(a)} log={a.run.log} />
 			{/if}

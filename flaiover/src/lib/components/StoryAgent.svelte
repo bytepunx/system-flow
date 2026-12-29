@@ -21,7 +21,10 @@
 	// output among them, links the log page, so the operator reads it here (S-0785). The steps a
 	// waiting reason or a failed start names are buttons under its words, to a writer; a failed or
 	// finished agent's story gives its waiting reason too, under the agent's line. One step has one
-	// button, so Retry and Start agent stand in for the actions that do the same (S-1072).
+	// button, so Retry and Start agent stand in for the actions that do the same (S-1072). Under the
+	// words of a refused Start agent or Retry, Refusal draws what else resolves it: the steps flai names
+	// that no button here does yet, and, for a step kept to a shell, the operators guide's reason and
+	// Why (I-0562).
 	import { onMount } from 'svelte';
 	import { api } from '$lib/api';
 	import { follow, listen } from '$lib/events';
@@ -44,11 +47,13 @@
 	import type { Flow } from '$lib/lanes';
 	import { isClosed } from '$lib/workflow';
 	import { roleRunsByItem } from '$lib/indicators';
-	import Actions from './Actions.svelte';
+	import { refusalCase, refusalParts, type RefusalParts } from '$lib/refusal';
+	import Actions, { SHELL_ONLY } from './Actions.svelte';
 	import AgentDot from './AgentDot.svelte';
 	import AgentStream from './AgentStream.svelte';
 	import { imageJobAnchor } from './ImageJob.svelte';
 	import LogLink from './LogLink.svelte';
+	import Refusal from './Refusal.svelte';
 
 	let {
 		story,
@@ -71,7 +76,11 @@
 	} = $props();
 	let status = $state<HostAgent | null>(null);
 	let acting = $state<'start' | 'restart' | null>(null);
-	let actError = $state<{ action: 'start' | 'restart'; message: string } | null>(null);
+	let refused = $state<({ story: string; action: 'start' | 'restart' } & RefusalParts) | null>(
+		null
+	);
+	// the page keeps this pane from one story to the next: a refusal is not another story's
+	const actError = $derived(refused?.story === story ? refused : null);
 	// The failed run Retry was pressed for: the button stays hidden while flai has it.
 	let retried = $state<string | null>(null);
 
@@ -168,6 +177,16 @@
 		activity?.state === 'failed' && !!reason?.actions.length && !reasonActions.length
 	);
 
+	// What a refused start draws under its words: the refusal without the steps that have a button
+	// here already, a failed run's own among them; nothing when no more is left.
+	const refusedRest = $derived.by(() => {
+		if (!actError?.rest) return undefined;
+		const drawn = [...runActions, ...reasonActions].map(stepOf);
+		const actions = besideOwn(actError.rest.actions).filter((a) => !drawn.includes(stepOf(a)));
+		const rest = { ...actError.rest, actions };
+		return refusalCase(rest, SHELL_ONLY) === 'plain' ? undefined : rest;
+	});
+
 	/** An action that passed may have changed what the agent does or why the story waits. */
 	function onActionEnded(_: Action, end: RunEnd) {
 		if (end.state === 'passed') void ask();
@@ -176,22 +195,27 @@
 	async function act(action: 'start' | 'restart') {
 		if (acting) return;
 		acting = action;
-		actError = null;
+		refused = null;
+		const asked = story;
 		if (action === 'restart') retried = activity?.run.started ?? null;
 		try {
-			const r = await api(`/api/items/${story}/agent`, {
+			const r = await api(`/api/items/${asked}/agent`, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({ action })
 			});
 			if (!r.ok) {
-				const body = (await r.json().catch(() => ({}))) as { error?: string };
-				actError = { action, message: body.error ?? `the agent could not be ${action}ed` };
+				const body: unknown = await r.json().catch(() => null);
+				refused = {
+					story: asked,
+					action,
+					...refusalParts(body, `the agent could not be ${action}ed`, SHELL_ONLY)
+				};
 			}
 		} catch (e) {
-			actError = { action, message: e instanceof Error ? e.message : String(e) };
+			refused = { story: asked, action, message: e instanceof Error ? e.message : String(e) };
 		}
-		if (actError) retried = null;
+		if (refused) retried = null;
 		acting = null;
 		await ask();
 	}
@@ -205,6 +229,17 @@
 				href={resolve('/settings/[page]', { page: part.page })}
 				data-testid="story-agent-settings-link">{part.text}</a
 			>{:else if part.log}<LogLink path={part.log} />{:else}{part.text}{/if}{/each}{/snippet}
+
+{#snippet refusal(testid: string)}
+	{#if actError}
+		<p class="mt-1 text-xs text-warn" data-testid={testid}>
+			{@render linked(actError.message)}
+		</p>
+		{#if refusedRest}
+			<div class="mt-1"><Refusal refusal={refusedRest} onEnded={onActionEnded} /></div>
+		{/if}
+	{/if}
+{/snippet}
 
 {#snippet imageJob(id: string)}<a
 		class="underline"
@@ -292,9 +327,7 @@
 			</p>
 		{/if}
 		{#if actError?.action === 'restart'}
-			<p class="mt-1 text-xs text-warn" data-testid="story-agent-retry-error">
-				{@render linked(actError.message)}
-			</p>
+			{@render refusal('story-agent-retry-error')}
 		{/if}
 		{#if canStartHere}
 			<button
@@ -313,9 +346,7 @@
 			>
 		{/if}
 		{#if actError?.action === 'start'}
-			<p class="mt-1 text-xs text-warn" data-testid="story-agent-start-error">
-				{@render linked(actError.message)}
-			</p>
+			{@render refusal('story-agent-start-error')}
 		{/if}
 		{#if started}
 			<AgentStream {story} started={activity.run.started} open={live} log={activity.run.log} />
@@ -339,9 +370,7 @@
 			>
 		{/if}
 		{#if actError?.action === 'start'}
-			<p class="mt-1 text-xs text-warn" data-testid="story-agent-start-error">
-				{@render linked(actError.message)}
-			</p>
+			{@render refusal('story-agent-start-error')}
 		{/if}
 	</section>
 {/if}

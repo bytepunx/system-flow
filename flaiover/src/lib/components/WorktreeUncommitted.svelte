@@ -21,7 +21,8 @@
 	// (flai's agent.commit, S-0140). A refused start draws as Refusal: flai's words, the buttons that
 	// resolve it, and, for a step kept to a shell, the operators guide's reason and Why (I-0562).
 	import { api } from '$lib/api';
-	import { refusalFrom, type Refusal as HostRefusal } from '$lib/refusal';
+	import { refusalParts, type Refusal as HostRefusal } from '$lib/refusal';
+	import { SHELL_ONLY } from './Actions.svelte';
 	import Refusal from './Refusal.svelte';
 
 	let {
@@ -44,8 +45,11 @@
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({ action: 'commit' })
 			});
-			if (!r.ok) refusal = await refusalFrom(r);
-			else {
+			if (!r.ok) {
+				const body: unknown = await r.json().catch(() => null);
+				const { message, rest } = refusalParts(body, r.statusText, SHELL_ONLY);
+				refusal = { actions: [], ...rest, message };
+			} else {
 				const data = await r.json();
 				started = `${data.agent ?? 'An agent'} is committing them (pid ${data.pid}). Accept once it has finished: look again then.`;
 			}

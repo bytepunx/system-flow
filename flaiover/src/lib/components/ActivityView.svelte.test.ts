@@ -1,11 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import ActivityView from './ActivityView.svelte';
+import type { Action, RunState } from '$lib/actions';
 import type { StoryActivity } from '$lib/activity';
 import { addedStateFlow, baselineFlow } from '$lib/lanes.fixture';
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
+const runAction = vi.fn();
+vi.mock('$lib/actions', async (actual) => ({
+	...(await actual<typeof import('$lib/actions')>()),
+	run: (...args: unknown[]) => runAction(...args)
+}));
 vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string> = {}) =>
 		route.replace('[id]', params.id ?? '').replace('[...path]', params.path ?? '')
@@ -35,6 +41,16 @@ const run = (id: string, started = '2026-09-29T05:00:00Z') => ({
 const card = (id: string) =>
 	[...document.querySelectorAll('li.rounded')].find((li) => li.textContent!.includes(id)) as
 		HTMLElement | undefined;
+
+/** What flai sends for a step kept to a shell on the host, as the operators guide says it (I-0562). */
+const shellStep = {
+	reason: 'flai keeps the name of the variable and never the key',
+	guide: 'docs/operators/index.md#what-you-still-do-in-a-shell'
+};
+const why = '/docs/docs/operators/index.md#what-you-still-do-in-a-shell';
+const q = (id: string) => document.querySelector(`[data-testid="${id}"]`);
+const labels = () =>
+	[...document.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent);
 
 describe('ActivityView agent streams (S-0142)', () => {
 	let c: ReturnType<typeof mount> | undefined;
@@ -336,5 +352,83 @@ describe('ActivityView stopping an agent (S-0170)', () => {
 			unmount(c);
 		}
 		c = undefined;
+	});
+});
+
+// I-0562: a refused Retry draws what flai sends with it under its words
+describe('ActivityView refused Retry', () => {
+	let c: ReturnType<typeof mount> | undefined;
+	afterEach(() => {
+		if (c) unmount(c);
+		c = undefined;
+		api.mockReset();
+		runAction.mockReset();
+		document.body.innerHTML = '';
+	});
+	const restart: Action = {
+		method: 'agent.restart',
+		params: { id: 'S-0004' },
+		label: 'Restart the agent',
+		follow: { kind: 'answer' }
+	};
+	const refused = async (body: unknown) => {
+		api.mockResolvedValue({ ok: false, status: 500, json: async () => body });
+		const onretried = vi.fn();
+		c = mount(ActivityView, {
+			target: document.body,
+			props: {
+				flow: baselineFlow,
+				streams: [stream('S-0004')],
+				agents: {
+					'S-0004': { state: 'failed', run: { ...run('S-0004'), ended: '2026-11-07T06:25:00Z' } }
+				},
+				canStop: true,
+				writable: true,
+				onretried
+			}
+		});
+		await settle();
+		(q('agent-retry') as HTMLButtonElement).click();
+		await settle();
+		return onretried;
+	};
+
+	it('draws the reason and Why of a step kept to a shell', async () => {
+		await refused({ error: 'could not be started: ROUTER_KEY is unset', ...shellStep });
+		expect(q('agent-retry-error')!.textContent!.trim()).toBe(
+			'could not be started: ROUTER_KEY is unset.'
+		);
+		expect(q('refusal-message')).toBeNull();
+		expect(q('refusal-reason')!.textContent).toBe(`${shellStep.reason}.`);
+		expect(q('refusal-why')!.getAttribute('href')).toBe(why);
+		expect(labels()).toEqual([]);
+	});
+
+	it('draws a button beside the step kept to a shell, and reads the agents once it passes', async () => {
+		const onretried = await refused({
+			error: 'the MCP server is not running',
+			actions: [restart],
+			...shellStep
+		});
+		expect(labels()).toEqual([restart.label]);
+		expect(q('refusal-reason')!.textContent).toBe(`${shellStep.reason}.`);
+		expect(q('refusal-why')!.getAttribute('href')).toBe(why);
+		expect(onretried).toHaveBeenCalledTimes(1);
+		runAction.mockImplementation((_: Action, tell: (s: RunState) => void) => {
+			tell({ state: 'passed' });
+			return () => {};
+		});
+		(q('action-button') as HTMLButtonElement).click();
+		await settle();
+		expect(onretried).toHaveBeenCalledTimes(2);
+		expect(q('agent-retry-error')).toBeNull();
+	});
+
+	it('draws a refusal with neither as its message alone', async () => {
+		await refused({ error: 'the in-progress limit leaves no room' });
+		expect(q('agent-retry-error')!.textContent!.trim()).toBe(
+			'the in-progress limit leaves no room'
+		);
+		expect(q('refusal')).toBeNull();
 	});
 });
