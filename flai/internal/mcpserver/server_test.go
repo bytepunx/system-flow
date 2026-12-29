@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -544,6 +545,54 @@ func TestItemGetGivesWaiversAndEvidence(t *testing.T) {
 	}
 	if got, _ := f.call(t, "item_get", map[string]any{"id": f.task.ID}); got["waivers"] != nil || got["evidence"] != nil {
 		t.Errorf("a task carries waivers or evidence: %v", got)
+	}
+}
+
+// S-1074, I-0565: item_get gives every waiver of a story that holds, whole,
+// a criterion ticked since included, and leaves out one whose criterion was
+// reworded; its description names waivers and says what they spare the agent.
+func TestItemGetGivesEachWaiverThatHolds(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	data, err := os.ReadFile(f.story.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := "2026-12-28T20:00:00Z"
+	want := []workitem.Waiver{
+		{Criterion: "works", Reason: "seen in review", By: "alex", At: at},
+		{Criterion: "seen by hand", Reason: "only the host shows it", By: "bea", At: at},
+	}
+	block := "waivers:\n"
+	for _, w := range append(slices.Clone(want), workitem.Waiver{Criterion: "as it was worded", Reason: "r", By: "alex", At: at}) {
+		block += "  - criterion: " + w.Criterion + "\n    reason: " + w.Reason + "\n    by: " + w.By + "\n    at: " + w.At + "\n"
+	}
+	s := strings.Replace(string(data), "- [x] works\n", "- [x] works\n- [ ] seen by hand\n- [ ] as it is worded now\n", 1)
+	s = strings.Replace(s, "\ntags:", "\n"+block+"tags:", 1)
+	if !strings.Contains(s, "- [ ] seen by hand\n") || !strings.Contains(s, block) {
+		t.Fatalf("the fixture's story is not as expected:\n%s", s)
+	}
+	if err := os.WriteFile(f.story.Path, []byte(s), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	res, err := f.cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "item_get", Arguments: map[string]any{"id": f.story.ID}})
+	if err != nil || res.IsError {
+		t.Fatalf("item_get: %v %+v", err, res)
+	}
+	out, _ := json.Marshal(res.StructuredContent)
+	var got struct {
+		Waivers []workitem.Waiver `json:"waivers"`
+	}
+	if err := json.Unmarshal(out, &got); err != nil || !reflect.DeepEqual(got.Waivers, want) {
+		t.Errorf("waivers = %+v, %v\nwant %+v", got.Waivers, err, want)
+	}
+	tools, err := f.cs.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(tools.Tools, func(tool *mcp.Tool) bool { return tool.Name == "item_get" })
+	if i < 0 || !strings.Contains(tools.Tools[i].Description, "A story carries waivers") || !strings.Contains(tools.Tools[i].Description, "needs no tick from the story's agent") {
+		t.Errorf("item_get's description does not say what waivers are (tool %d)", i)
 	}
 }
 

@@ -711,8 +711,9 @@ type ItemOut struct {
 	Forecast    *workitem.Forecast    `json:"forecast,omitempty" jsonschema:"a story's expected duration and delivery, what they rest on, and who set it and when"`
 	Currency    string                `json:"currency,omitempty" jsonschema:"the currency of the cost of delay's amounts"`
 	// Waivers and Evidence are why a story's unticked criteria may go to
-	// review and what showed its ticked ones met (S-0969, S-1064).
-	Waivers  []workitem.Waiver   `json:"waivers,omitempty" jsonschema:"a story's criteria the operator let go to review unticked: each one's criterion, by its words, the reason, and who waived it and when"`
+	// review and what showed its ticked ones met (S-0969, S-1064). A waiver
+	// whose criterion was reworded no longer holds and is left out (S-1074).
+	Waivers  []workitem.Waiver   `json:"waivers,omitempty" jsonschema:"a story's criteria the operator let go to review unticked: each one's criterion, by its words, the reason, and who waived it and when; the story's agent need not tick one, and one ticked since keeps its waiver here"`
 	Evidence []workitem.Evidence `json:"evidence,omitempty" jsonschema:"what showed each of a story's ticked criteria met: each one's criterion, by its words, the commit, the files, and the test, or for a formula's instance the task, and who ticked it and when; a criterion the operator ticked has none"`
 	// PullRequest is a story's pull request as flai serve last read it, and
 	// PullRequestError why its kept state could not be read (ADR-0167).
@@ -741,7 +742,7 @@ func (s *server) itemOut(ctx context.Context, it *workitem.Item) (ItemOut, error
 		return ItemOut{}, err
 	}
 	out := ItemOut{Agent: it.Agent, DefaultAgent: s.repo.Manifest.Agent, Hash: docedit.Hash(string(data)), ItemBrief: brief(it), Nature: it.Nature, Parent: it.Parent, Owner: it.Owner, Tags: it.Tags, Topics: it.Topics, After: it.After, Created: it.Created, Updated: it.Updated, Archived: it.Archived, Transitions: it.Transitions, Path: s.rel(it.Path), Body: it.Body, Children: []ItemBrief{},
-		Draft: it.Draft, CostOfDelay: it.CostOfDelay, Forecast: it.Forecast, Waivers: it.Waivers, Evidence: it.Evidence}
+		Draft: it.Draft, CostOfDelay: it.CostOfDelay, Forecast: it.Forecast, Waivers: workitem.LiveWaivers(it.Waivers, it.Body), Evidence: it.Evidence}
 	if it.CostOfDelay != nil {
 		out.Currency = s.repo.Manifest.Planning.CurrencyCode()
 	}
