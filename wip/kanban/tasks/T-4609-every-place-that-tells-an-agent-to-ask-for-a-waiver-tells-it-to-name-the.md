@@ -3,16 +3,37 @@ id: T-4609
 type: task
 nature: improvement
 title: Every place that tells an agent to ask for a waiver tells it to name the criteria with ask_waiver
-status: backlog
+status: done
 parent: S-1075
 owner: alex
 created: 2026-12-28T23:58:09Z
-updated: 2026-12-28T23:58:29Z
-transitions: []
+updated: 2026-12-29T13:29:20Z
+transitions:
+  - to: ready
+    at: 2026-12-29T13:29:18Z
+    by: agent-S-1075
+  - to: in-progress
+    at: 2026-12-29T13:29:18Z
+    by: agent-S-1075
+  - to: done
+    at: 2026-12-29T13:29:20Z
+    by: agent-S-1075
 stream: S-1075
 tags: [cli, conventions, template]
 touches: [flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/guard/guard_rules.go, flai/internal/guard/guard_test.go, flai/cmd/criteria.go, flai/cmd/criteria_test.go, flai/internal/context/context.go, design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md]
 after: [T-4606, T-4607]
+usage:
+  source: log
+  seconds: 2
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 169
+      output: 1619
+      cache_read: 316896
+      cache_write: 18040
+      cost: 0.2407
 ---
 # T-4609 Every place that tells an agent to ask for a waiver tells it to name the criteria with ask_waiver
 

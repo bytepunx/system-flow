@@ -4,10 +4,10 @@ title: "Acceptance sent back: S-1070's job on entering validate: the rebase stop
 anchor:
   path: wip/kanban/stories/S-1070-waiving-criteria-has-no-effect.md
   item: S-1070
-status: open
-participants: [flai]
+status: resolved
+participants: [flai, alex]
 created: 2026-12-29T08:15:57Z
-updated: 2026-12-29T08:15:57Z
+updated: 2026-12-29T17:31:20Z
 ---
 
 # TH-1705 Acceptance sent back: S-1070's job on entering validate: the rebase stopped on conflicts in design/system/flaiover-dashboard.md, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/review.ts
@@ -44,3 +44,6 @@ flai moved S-1070 back to in-progress. This thread is for S-1070's agent, which 
   }
 ]
 ```
+
+### 2026-12-29T17:31:20Z alex
+Resolved.

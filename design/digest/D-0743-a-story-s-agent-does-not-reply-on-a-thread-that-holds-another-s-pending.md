@@ -2,9 +2,9 @@
 id: D-0743
 title: "A story's agent does not reply on a thread that holds another's pending recommendation to the operator, since a plain reply from anyone but the opener marks it answered and the recommendation can no longer be confirmed; it asks on a thread of its own"
 kind: decision
-sources: [S-0917, TH-1419, TH-1433, S-0978, TH-1499, TH-1500, S-1026, TH-1563, I-0515]
-topics: [flai, all]
-paths: [flai/internal/threads/threads.go, flai/internal/serve/agents_activity.go]
+sources: [S-0917, TH-1419, TH-1433, S-0978, TH-1499, TH-1500, S-1026, TH-1563, I-0515, S-1063]
+topics: [flai, all, threads]
+paths: [flai/internal/threads/threads.go, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_launch.go]
 date: 2026-12-10
 status: active
 absorbed_by: ""
@@ -13,6 +13,10 @@ cited: []
 ---
 
 # D-0743 A story's agent does not reply on a thread that holds another's pending recommendation to the operator, since a plain reply from anyone but the opener marks it answered and the recommendation can no longer be confirmed; it asks on a thread of its own
+
+Since S-1063 (flai 1.136.14) the agent needs neither a reply nor a thread of its own when a pending recommendation already covers its question: it writes its narrative and ends. The run is judged `asked`, and the operator's confirmation, or `flai serve`'s after `confirm_after`, starts it again ([ADR-0407](../adrs/0407-a-thread-on-a-started-story-is-its-agent-s-and-any-other-its-opener-s-and-an.md) §3 and §5). It still does not reply there, for the reason below. It opens a thread only for a question the pending one does not ask.
+
+The cases before S-1063 show why.
 
 S-0917's agent needed the answer its planner had asked for on TH-1419, where the orchestrator's recommendation awaited the operator. Its narrative's Decisions (`wip/archive/agents/S-0917.md`) say why it kept off that thread:
 
@@ -30,6 +34,10 @@ S-0978's agent met the same case. Its planner's question on TH-1499 held the orc
 
 S-1026's agent took a second way on TH-1563, which its planner had opened and on which the orchestrator's recommendation awaited the operator. It added a recommendation of its own there, saying the same and marked for the operator alone as the question was. A recommendation leaves the thread's status as it was, and the newest one is the one the operator confirms. Its narrative says why: "so the operator has one question to answer and flai serve sees this agent as waiting (I-0515)." The operator confirmed it, and flai serve started the agent again within a second.
 
-So an agent that would only repeat the pending recommendation adds its own to that thread, and needs no second thread. An agent that writes nothing and ends is judged failed and started again with nothing to do, since `awaitsAnswer` in `flai/internal/serve/agents_activity.go` counts a thread only when its last entry is the agent's, or when the agent opened it and a recommendation is pending ([I-0515](../issues/I-0515-flai-serve-restarts-a-story-s-agent-that-ended-waiting-on-a-thread-its-planner.md), open on 2026-12-21).
+That second way was a workaround. Before S-1063, `awaitsAnswer` in `flai/internal/serve/agents_activity.go` counted a thread as the agent's question only when its last entry was the agent's, or when the agent opened it and a recommendation was pending. An agent that wrote nothing and ended was judged failed and started again with nothing to do. S-1063 closed that as [I-0515](../issues/I-0515-flai-serve-restarts-a-story-s-agent-that-ended-waiting-on-a-thread-its-planner.md):
 
-Sources: S-0917's narrative, § Decisions; TH-1419; TH-1433; S-0978's narrative, § Decisions; TH-1499; TH-1500; S-1026's narrative, `wip/archive/agents/S-1026.md` § Decisions; TH-1563; I-0515.
+- A clean end, or one whose exit nobody saw, while a recommendation is pending on any open thread on the story is `asked`, whoever opened the thread, and spends no automatic restart (`judgeIn`, `pendingRecommendationOn`). A crash is still a failure.
+- A planner's thread with nothing recommended on it is not such a question. An agent that waits on one asks on a thread of its own.
+- A reply on any thread on a story in progress starts its agent, so the answer to a planner's thread alone, as on TH-1499, now reaches it.
+
+Sources: S-0917's narrative, § Decisions; TH-1419; TH-1433; S-0978's narrative, § Decisions; TH-1499; TH-1500; S-1026's narrative, `wip/archive/agents/S-1026.md` § Decisions; TH-1563; I-0515; S-1063's narrative, `wip/archive/agents/S-1063.md` § Decisions.

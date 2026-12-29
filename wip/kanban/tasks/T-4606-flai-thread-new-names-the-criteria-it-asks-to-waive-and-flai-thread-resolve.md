@@ -3,16 +3,31 @@ id: T-4606
 type: task
 nature: improvement
 title: flai thread new names the criteria it asks to waive, and flai thread resolve refuses a silent resolve with exit 4 and its action
-status: backlog
+status: done
 parent: S-1075
 owner: alex
 created: 2026-12-28T23:57:47Z
-updated: 2026-12-28T23:57:47Z
-transitions: []
+updated: 2026-12-29T13:29:00Z
+transitions:
+  - to: ready
+    at: 2026-12-29T13:28:57Z
+    by: agent-S-1075
+  - to: in-progress
+    at: 2026-12-29T13:28:58Z
+    by: agent-S-1075
+  - to: done
+    at: 2026-12-29T13:29:00Z
+    by: agent-S-1075
 stream: S-1075
 tags: [cli]
 touches: [flai/cmd/thread.go, flai/cmd/thread_test.go, docs/users/flai-reference.md, docs/operators/settings.md]
 after: [T-4605]
+usage:
+  source: log
+  seconds: 2
+  estimated: true
+  priced_by: harness
+  models: []
 ---
 # T-4606 flai thread new names the criteria it asks to waive, and flai thread resolve refuses a silent resolve with exit 4 and its action
 

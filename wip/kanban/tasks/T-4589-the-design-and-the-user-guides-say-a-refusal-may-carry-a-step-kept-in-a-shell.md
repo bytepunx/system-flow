@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 50
-      output: 2285
-      cache_read: 440498
-      cache_write: 17458
-      cost: 0.2737
+      input: 125
+      output: 2117
+      cache_read: 434609
+      cache_write: 27587
+      cost: 0.3504
 ---
 # T-4589 The design and the user guides say a refusal may carry a step kept in a shell, and I-0562 is closed
 

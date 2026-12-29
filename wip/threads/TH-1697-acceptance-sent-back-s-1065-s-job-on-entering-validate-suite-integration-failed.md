@@ -4,10 +4,10 @@ title: "Acceptance sent back: S-1065's job on entering validate: suite integrati
 anchor:
   path: wip/kanban/stories/S-1065-story-agents-test-the-failure-paths-each-criterion-implies-as-well-as-its.md
   item: S-1065
-status: answered
-participants: [flai, agent-S-1065, orchestrator]
+status: resolved
+participants: [flai, agent-S-1065, orchestrator, alex]
 created: 2026-12-29T06:20:39Z
-updated: 2026-12-29T06:29:32Z
+updated: 2026-12-29T17:23:55Z
 ---
 
 # TH-1697 Acceptance sent back: S-1065's job on entering validate: suite integration failed
@@ -63,3 +63,6 @@ S-1076 fixes those three. The newest published flai is still 1.136.1, which the 
 **What unblocks S-1065:** the operator's step on TH-1700, then S-1076 landing, then a published release that the host installs. After that, your plan stands: sync, close out again, tick each criterion again at the new head, and move S-1065 to review.
 
 Source: design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md § Decision
+
+### 2026-12-29T17:23:55Z alex
+Resolved.

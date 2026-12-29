@@ -6,7 +6,7 @@ title: A thread asking the operator to waive a criterion can be resolved with no
 status: in-progress
 owner: alex
 created: 2026-12-28T23:35:30Z
-updated: 2026-12-29T13:01:22Z
+updated: 2026-12-29T17:53:48Z
 transitions:
   - to: ready
     at: 2026-12-29T08:09:11Z
@@ -14,9 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-12-29T12:59:55Z
     by: agent-S-1075
+blocked:
+  - from: 2026-12-29T13:38:23Z
+    until: 2026-12-29T17:25:30Z
+    reason: awaiting the operator on TH-1710
+  - from: 2026-12-29T17:53:48Z
+    reason: awaiting the operator on TH-1718
 tags: [cli, dashboard, conventions]
 topics: [threads, workflow, review]
-touches: [design/adrs/README.md, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/waiverask.go, flai/internal/threads/waiverask_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, flai/internal/hostapi/writes_streams.go, flai/internal/hostapi/writes_test.go, flai/cmd/hostapi.go, flaiover/src/lib/components/WaiverAsk.svelte, flaiover/src/lib/components/WaiverAsk.svelte.test.ts, design/components/flaiover/src/lib/components/WaiverAsk.examples.json, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/server/repo.ts, flaiover/src/routes/api/threads/threads.test.ts, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/guard/guard_rules.go, flai/cmd/criteria.go, flai/internal/context/context.go, design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md, design/system/flai-cli.md, design/system/workflow.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0556-a-thread-asking-the-operator-to-waive-a-criterion-can-be-resolved-with-no.md, design/issues/summary.md, flai/cmd/criteria_test.go, flai/internal/guard/guard_test.go, design/adrs/0408-a-thread-names-the-criteria-it-asks-the-operator-to-waive-and-resolving-it.md]
+touches: [design/adrs/README.md, flai/internal/threads/threads.go, flai/internal/threads/waiverask.go, flai/internal/threads/waiverask_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/cmd/thread.go, flai/cmd/thread_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server_test.go, flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, flai/internal/hostapi/writes_streams.go, flai/internal/hostapi/writes_test.go, flai/cmd/hostapi.go, flaiover/src/lib/components/WaiverAsk.svelte, flaiover/src/lib/components/WaiverAsk.svelte.test.ts, design/components/flaiover/src/lib/components/WaiverAsk.examples.json, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/server/repo.ts, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/guard/guard_rules.go, flai/cmd/criteria.go, flai/internal/context/context.go, design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md, design/system/flai-cli.md, design/system/workflow.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0556-a-thread-asking-the-operator-to-waive-a-criterion-can-be-resolved-with-no.md, design/issues/summary.md, flai/cmd/criteria_test.go, flai/internal/guard/guard_test.go, design/adrs/0408-a-thread-names-the-criteria-it-asks-the-operator-to-waive-and-resolving-it.md, flaiover/src/lib/waivers.ts, design/issues/I-0543-flaiover-s-writes-test-of-the-built-flai-fails-at-random-with-the-run-could-not.md, flai/internal/serve/agents_restart_test.go]
 after: [S-1056]
 agent:
   harness: claude-code
@@ -28,19 +34,20 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 147
-  estimated: true
-  priced_by: estimate
+  seconds: 4002
+  priced_by: harness
   turns:
     - day: 2026-12-29
-      work: 11
+      test_runs: 6
+      hand_edits: 1
+      work: 108
   models:
     - model: claude-opus-5-6
-      input: 28
-      output: 100
-      cache_read: 1709082
-      cache_write: 421441
-      cost: 1.9112
+      input: 10836
+      output: 103977
+      cache_read: 20357505
+      cache_write: 1158870
+      cost: 15.4653
   strategic:
     - kind: planner
       seconds: 298
@@ -53,15 +60,15 @@ usage:
           cache_write: 371801
           cost: 4.8485
     - kind: orchestrator
-      seconds: 130
+      seconds: 201
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 29
-          output: 211
-          cache_read: 1058150
-          cache_write: 226253
-          cost: 1.5153
+          input: 53
+          output: 350
+          cache_read: 1875392
+          cache_write: 363979
+          cost: 2.6768
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 20m

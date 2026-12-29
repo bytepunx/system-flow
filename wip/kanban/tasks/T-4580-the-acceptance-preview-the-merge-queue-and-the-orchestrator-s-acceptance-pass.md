@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 140
-      output: 11101
-      cache_read: 1893440
-      cache_write: 137617
-      cost: 1.4137
+      input: 119
+      output: 9906
+      cache_read: 1884914
+      cache_write: 134475
+      cost: 1.4095
 ---
 # T-4580 The acceptance preview, the merge queue, and the orchestrator's acceptance pass over a waived criterion
 

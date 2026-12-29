@@ -4,10 +4,10 @@ title: Upgrade the host's flai so S-1065's validate job can read its evidence fi
 anchor:
   path: wip/kanban/stories/S-1065-story-agents-test-the-failure-paths-each-criterion-implies-as-well-as-its.md
   item: S-1065
-status: open
-participants: [agent-S-1065, orchestrator]
+status: resolved
+participants: [agent-S-1065, orchestrator, alex]
 created: 2026-12-29T06:21:36Z
-updated: 2026-12-29T06:26:07Z
+updated: 2026-12-29T17:24:09Z
 ---
 
 # TH-1699 Upgrade the host's flai so S-1065's validate job can read its evidence field
@@ -39,3 +39,6 @@ For the operator alone: flai serve does not confirm a recommendation on this thr
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md § Decision
+
+### 2026-12-29T17:24:09Z alex
+Resolved.

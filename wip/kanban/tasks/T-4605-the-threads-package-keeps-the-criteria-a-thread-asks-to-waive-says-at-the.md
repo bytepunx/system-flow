@@ -3,11 +3,11 @@ id: T-4605
 type: task
 nature: improvement
 title: The threads package keeps the criteria a thread asks to waive, says at the resolve what became of each, and refuses a silent one
-status: in-progress
+status: done
 parent: S-1075
 owner: alex
 created: 2026-12-28T23:57:38Z
-updated: 2026-12-29T13:04:44Z
+updated: 2026-12-29T13:28:37Z
 transitions:
   - to: ready
     at: 2026-12-29T13:00:50Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-29T13:04:44Z
     by: agent-S-1075
+  - to: done
+    at: 2026-12-29T13:28:36Z
+    by: agent-S-1075
 stream: S-1075
 tags: [cli]
-touches: [flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, flai/internal/threads/waiverask.go, flai/internal/threads/waiverask_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go]
+touches: [flai/internal/threads/threads.go, flai/internal/threads/waiverask.go, flai/internal/threads/waiverask_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flaiover/src/lib/waivers.ts]
 after: [T-4604]
+usage:
+  source: log
+  seconds: 1432
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 4082
+      output: 39169
+      cache_read: 7668834
+      cache_write: 436556
+      cost: 5.8259
 ---
 # T-4605 The threads package keeps the criteria a thread asks to waive, says at the resolve what became of each, and refuses a silent one
 

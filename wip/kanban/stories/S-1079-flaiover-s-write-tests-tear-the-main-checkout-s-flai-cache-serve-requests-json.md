@@ -3,17 +3,20 @@ id: S-1079
 type: story
 nature: remediation
 title: flaiover's write tests tear the main checkout's .flai-cache/serve/requests.json through its shared temp file
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-29T17:26:42Z
-updated: 2026-12-29T17:36:58Z
+updated: 2026-12-29T18:45:52Z
 transitions:
   - to: ready
     at: 2026-12-29T17:31:27Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-29T18:05:25Z
+    by: agent-S-1079
 tags: [flai]
 topics: [cli, dashboard, go, testing]
-touches: [flai/internal/serve/requests.go, flai/internal/serve/requests_test.go, flai/internal/serve/serve.go, flai/internal/serve/restart_test.go, flaiover/src/lib/server/testing.ts, flaiover/src/lib/server/testing.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/issues/I-0539-flaiover-s-write-tests-tear-the-main-checkout-s-flai-cache-serve-requests-json.md, design/issues/summary.md]
+touches: [flai/internal/serve/requests.go, flai/internal/serve/requests_test.go, flai/internal/serve/serve.go, flai/internal/serve/restart_test.go, flaiover/src/lib/server/testing.ts, flaiover/src/lib/server/testing.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/issues/I-0539-flaiover-s-write-tests-tear-the-main-checkout-s-flai-cache-serve-requests-json.md, design/issues/summary.md, design/issues/I-0578-testastorysentbackfromthelaneontheoperatorsreplygetsitsagentonce-fails-when-go.md, docs/operators/index.md, docs/operators/runbooks/backup.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -23,9 +26,21 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1079
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-29
+      test_runs: 6
+      work: 15
+  models:
+    - model: claude-opus-5-6
+      input: 46
+      output: 193
+      cache_read: 3757565
+      cache_write: 409162
+      cost: 3.5448
   strategic:
     - kind: planner
       seconds: 201
@@ -38,15 +53,15 @@ usage:
           cache_write: 292165
           cost: 5.8588
     - kind: orchestrator
-      seconds: 114
+      seconds: 131
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 14
-          output: 62
-          cache_read: 725320
-          cache_write: 72181
-          cost: 0.9732
+          input: 16
+          output: 77
+          cache_read: 799556
+          cache_write: 73456
+          cost: 1.0652
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 1h10m

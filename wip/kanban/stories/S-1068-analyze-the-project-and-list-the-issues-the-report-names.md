@@ -23,6 +23,21 @@ agent:
       model: claude-haiku-5-5
       config:
         effort: medium
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 5
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 0
+          output: 4
+          cache_read: 18346
+          cache_write: 623
+          cost: 0.0231
 formula: analysis-cadence
 ---
 # S-1068 Analyze the project and list the issues the report names

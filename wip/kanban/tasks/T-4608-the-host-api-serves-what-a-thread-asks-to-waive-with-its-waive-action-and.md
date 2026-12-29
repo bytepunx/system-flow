@@ -3,16 +3,31 @@ id: T-4608
 type: task
 nature: improvement
 title: The host API serves what a thread asks to waive with its Waive action, and passes a refused resolve's action to the dashboard
-status: backlog
+status: done
 parent: S-1075
 owner: alex
 created: 2026-12-28T23:58:02Z
-updated: 2026-12-28T23:58:02Z
-transitions: []
+updated: 2026-12-29T13:29:09Z
+transitions:
+  - to: ready
+    at: 2026-12-29T13:29:08Z
+    by: agent-S-1075
+  - to: in-progress
+    at: 2026-12-29T13:29:08Z
+    by: agent-S-1075
+  - to: done
+    at: 2026-12-29T13:29:09Z
+    by: agent-S-1075
 stream: S-1075
 tags: [cli, dashboard]
 touches: [flai/internal/hostapi/hostapi.go, flai/internal/hostapi/hostapi_test.go, flai/internal/hostapi/writes_streams.go, flai/internal/hostapi/writes_test.go, flai/cmd/hostapi.go, docs/users/flai-reference.md]
 after: [T-4606]
+usage:
+  source: log
+  seconds: 1
+  estimated: true
+  priced_by: harness
+  models: []
 ---
 # T-4608 The host API serves what a thread asks to waive with its Waive action, and passes a refused resolve's action to the dashboard
 

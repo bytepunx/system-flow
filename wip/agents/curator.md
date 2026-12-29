@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 621.7832
-accrued_seconds: 104420
-tasks_completed: 459
-last_run: 2026-12-29T10:59:17Z
+accrued_cost: 623.6591
+accrued_seconds: 104654
+tasks_completed: 460
+last_run: 2026-12-29T13:08:06Z
 ---
 
 # Curator activity
@@ -3682,3 +3682,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0690, D-0734, D-0793, D-0811
 - Seconds: 347
 - Cost: 1.7940 USD, estimated
+
+### 2026-12-29T13:08:06Z
+
+- Summary: I wrote D-0812 from S-1063 (a project role's reply is dropped when its start fails after its harness resolves), merged S-1063 into D-0690 and D-0743 (which now says I-0515 is fixed, so a story's agent can simply end while a recommendation is pending), absorbed nothing, and `flai digest compact` compacted nothing (it recorded a citer on D-0801); S-1063's other decisions were left out, as ADR-0407 and `design/conventions/strategic-agents.md` already state them or they were task planning.
+- Trigger: accepted S-1063
+- Items: D-0690, D-0743, D-0801, D-0812
+- Seconds: 234
+- Cost: 1.8759 USD, estimated

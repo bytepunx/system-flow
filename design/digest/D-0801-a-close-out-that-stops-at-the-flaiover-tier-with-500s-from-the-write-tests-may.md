@@ -9,7 +9,7 @@ date: 2026-12-28
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-1071, TH-1708]
 ---
 
 # D-0801 A close-out that stops at the flaiover tier with 500s from the write tests may be a torn requests.json, not the story's change

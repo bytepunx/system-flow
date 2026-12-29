@@ -3,11 +3,11 @@ id: S-1065
 type: story
 nature: improvement
 title: Story agents test the failure paths each criterion implies as well as its success path, and the planner and reviews name them
-status: in-progress
+status: done
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:46Z
-updated: 2026-12-29T06:29:43Z
+updated: 2026-12-29T19:05:21Z
 transitions:
   - to: ready
     at: 2026-12-28T20:09:47Z
@@ -24,6 +24,21 @@ transitions:
   - to: in-progress
     at: 2026-12-29T06:20:39Z
     by: flai
+  - to: review
+    at: 2026-12-29T18:05:19Z
+    by: agent-S-1065
+  - to: in-progress
+    at: 2026-12-29T18:41:23Z
+    by: alex
+  - to: review
+    at: 2026-12-29T19:01:19Z
+    by: agent-S-1065
+  - to: validate
+    at: 2026-12-29T19:04:23Z
+    by: flai
+  - to: done
+    at: 2026-12-29T19:05:21Z
+    by: orchestrator
 blocked:
   - from: 2026-12-29T06:22:29Z
     until: 2026-12-29T06:22:36Z
@@ -32,10 +47,11 @@ blocked:
     until: 2026-12-29T06:29:33Z
     reason: awaiting the operator on TH-1697
   - from: 2026-12-29T06:29:43Z
+    until: 2026-12-29T17:24:13Z
     reason: "awaiting a published flai newer than 1.136.1 on the host (TH-1699; S-1076 and TH-1700 come first, per the orchestrator on TH-1697)"
 tags: [conventions, template]
 topics: [testing, acceptance, strategic-agents]
-touches: [design/conventions/code-quality.md, design/conventions/work-management.md, design/conventions/strategic-agents.md, design/workflows/roles, template/root/design/conventions/code-quality.md, template/root/design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, flai/internal/mcpserver/prime_test.go, template/CHANGELOG.md, design/system/strategic-agents.md, design/system/conventions.md, design/system/workflow.md, design/issues/I-0575-flai-serve-s-validate-job-checks-a-story-with-the-host-s-own-flai-not-the.md, design/issues/summary.md, design/issues/I-0566-flai-check-finds-item-unknown-field-outside-the-story-at-close-out.md]
+touches: [design/conventions/code-quality.md, design/conventions/work-management.md, design/conventions/strategic-agents.md, design/workflows/roles, template/root/design/conventions/code-quality.md, template/root/design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, flai/internal/mcpserver/prime_test.go, template/CHANGELOG.md, design/system/strategic-agents.md, design/system/conventions.md, design/system/workflow.md, design/issues/I-0575-flai-serve-s-validate-job-checks-a-story-with-the-host-s-own-flai-not-the.md, design/issues/summary.md, design/issues/I-0566-flai-check-finds-item-unknown-field-outside-the-story-at-close-out.md, design/issues/I-0577-testastorysentbackontheoperatorsreplygetsitsagentinitssessiononce-fails-in-a.md]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -43,22 +59,34 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 2709
+  seconds: 6381
   priced_by: harness
   turns:
     - day: 2026-12-29
-      ceremony: 4
-      work: 69
+      ceremony: 7
+      work: 124
+  subagents:
+    - type: verifier
+      runs: 1
+      calls: 8
+      cost: 0.3535
+      last: 2026-12-29T18:03:46Z
   models:
     - model: claude-opus-5-5
-      input: 3303
-      output: 40902
-      cache_read: 17636024
-      cache_write: 752813
-      cost: 10.381
+      input: 3429
+      output: 64193
+      cache_read: 25688874
+      cache_write: 945548
+      cost: 13.9997
+    - model: claude-sonnet-5-6
+      input: 20
+      output: 6266
+      cache_read: 499742
+      cache_write: 96322
+      cost: 0.3535
   strategic:
     - kind: orchestrator
-      seconds: 305
+      seconds: 449
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -68,17 +96,17 @@ usage:
           cache_write: 53862
           cost: 0.1922
         - model: claude-opus-5-6
-          input: 48
-          output: 414
-          cache_read: 2175077
-          cache_write: 282621
-          cost: 2.7435
+          input: 76
+          output: 678
+          cache_read: 3091175
+          cache_write: 521829
+          cost: 4.1523
         - model: claude-sonnet-5-6
-          input: 18
-          output: 101
-          cache_read: 455447
-          cache_write: 81719
-          cost: 0.2705
+          input: 36
+          output: 186
+          cache_read: 856919
+          cache_write: 149953
+          cost: 0.5219
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 15m
@@ -98,35 +126,35 @@ finalized:
   at: 2026-12-28T20:09:15Z
 evidence:
   - criterion: "`design/conventions/code-quality.md` and its template copy say that each behaviour a story adds or changes gets tests for its failure paths as well as its success path. The failure paths include an error or a refusal returned, a record or file missing, a dependency failing or timing out, an input out of range, and work that ends without the result it waits for. A suite that covers only the passing case does not meet a criterion about that behaviour."
-    commit: bab6a98f5b53bed29c06b3b969482084b8c0f611
+    commit: 6ea05a0b7e81424a35fca3cf58c7c6dc0facb3f5
     files: [design/conventions/code-quality.md, template/root/design/conventions/code-quality.md]
-    test: "close-out at bab6a98f5b53bed29c06b3b969482084b8c0f611 passed every step: markdown lint, template, integration (TestTheFailurePathRuleReachesItsAgentsOnThisRepository), smoke"
+    test: "close-out at 6ea05a0 passed every step (markdown, template, integration, smoke); verifier review: met, code-quality.md:41-46"
     by: agent-S-1065
-    at: 2026-12-29T02:45:27Z
+    at: 2026-12-29T19:01:02Z
   - criterion: "The planner's role file under `design/workflows/roles/`, and `strategic-agents.md`, have the planner write into each task that changes behaviour the failure cases its tests cover, beside the success case."
-    commit: bab6a98f5b53bed29c06b3b969482084b8c0f611
+    commit: 6ea05a0b7e81424a35fca3cf58c7c6dc0facb3f5
     files: [design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md]
-    test: "close-out at bab6a98f5b53bed29c06b3b969482084b8c0f611 passed every step: markdown lint, template, integration (TestTheFailurePathRuleReachesItsAgentsOnThisRepository), smoke; roles package tests passed with flai test"
+    test: "TestTheFailurePathRuleReachesItsAgentsOnThisRepository plan pack and TestBaselineIsTheTemplatesRoles passed in the close-out at 6ea05a0; verifier review: met"
     by: agent-S-1065
-    at: 2026-12-29T02:45:28Z
+    at: 2026-12-29T19:01:02Z
   - criterion: "`work-management.md` and its template copy have the story's agent check, before it ticks a criterion, that the tests for it cover its failure paths. The orchestrator's review in `strategic-agents.md` reports a missing failure-path test as a finding against the criterion it bears on."
-    commit: bab6a98f5b53bed29c06b3b969482084b8c0f611
+    commit: 6ea05a0b7e81424a35fca3cf58c7c6dc0facb3f5
     files: [design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md]
-    test: "close-out at bab6a98f5b53bed29c06b3b969482084b8c0f611 passed every step: markdown lint, template, integration (TestTheFailurePathRuleReachesItsAgentsOnThisRepository), smoke"
+    test: "TestTheFailurePathRuleReachesItsAgentsOnThisRepository story pack passed in the close-out at 6ea05a0; verifier review: met, work-management.md:53, strategic-agents.md:75,78"
     by: agent-S-1065
-    at: 2026-12-29T02:45:30Z
+    at: 2026-12-29T19:01:02Z
   - criterion: "The convention gives S-1032 as its worked example: a followed run that fails must show failed, and a job that ends without writing its record must end the follow."
-    commit: bab6a98f5b53bed29c06b3b969482084b8c0f611
+    commit: 6ea05a0b7e81424a35fca3cf58c7c6dc0facb3f5
     files: [design/conventions/code-quality.md, template/root/design/conventions/code-quality.md]
-    test: "close-out at bab6a98f5b53bed29c06b3b969482084b8c0f611 passed every step: markdown lint, template, integration (TestTheFailurePathRuleReachesItsAgentsOnThisRepository), smoke"
+    test: "close-out at 6ea05a0 passed markdown and template tiers; verifier review: met, code-quality.md:47"
     by: agent-S-1065
-    at: 2026-12-29T02:45:31Z
+    at: 2026-12-29T19:01:02Z
   - criterion: A test proves that the rule reaches the story's agent, the planner, and the verifier in their prime packs.
-    commit: bab6a98f5b53bed29c06b3b969482084b8c0f611
+    commit: 6ea05a0b7e81424a35fca3cf58c7c6dc0facb3f5
     files: [flai/internal/mcpserver/prime_test.go]
-    test: TestTheFailurePathRuleReachesItsAgentsOnThisRepository passed in the integration tier of the close-out at bab6a98f5b53bed29c06b3b969482084b8c0f611
+    test: TestTheFailurePathRuleReachesItsAgentsOnThisRepository passed in the integration tier of the close-out at 6ea05a0
     by: agent-S-1065
-    at: 2026-12-29T02:45:32Z
+    at: 2026-12-29T19:01:02Z
 ---
 # S-1065 Story agents test the failure paths each criterion implies as well as its success path, and the planner and reviews name them
 
@@ -199,3 +227,20 @@ Figures:
 - Cost of delay: 37.50 USD a week, as `flai cod` works it out from the 15m of time lost per cycle set on TH-1668, at `planning.hour_rate` 150. It stands unadjusted. With an input of its own, the story takes no share of the value of E-0045, whose input still waits on TH-1627.
 - 2026-12-29T06:20:26Z: moved to validate: approved by orchestrator at 2026-12-29T03:06:40Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
 - 2026-12-29T06:20:39Z: moved to in-progress: state job S-1065-20261229T062032Z on entering validate: suite integration failed: flai verify S-1065 --all --suite integration exited 1: verify: S-1065 stopped at check (failed); its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1065.state.log
+- 2026-12-29T18:41:23Z: moved to in-progress: tests must pass before being approved
+- 2026-12-29T19:04:23Z: moved to validate: approved by orchestrator at 2026-12-29T19:03:22Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 6ea05a0b7e81424a35fca3cf58c7c6dc0facb3f5
+- Lane: S-1065-20261229T190424Z
+- Enqueued verified: 6ea05a0b7e81424a35fca3cf58c7c6dc0facb3f5
+- At: 2026-12-29T19:05:21Z
+
+Verdict: accept. All five criteria are met at 6ea05a0b7e81424a35fca3cf58c7c6dc0facb3f5, where the close-out passed every step.
+
+- 1: design/conventions/code-quality.md, template/root/design/conventions/code-quality.md
+- 2: design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md
+- 3: design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md
+- 4: design/conventions/code-quality.md, template/root/design/conventions/code-quality.md
+- 5: flai/internal/mcpserver/prime_test.go

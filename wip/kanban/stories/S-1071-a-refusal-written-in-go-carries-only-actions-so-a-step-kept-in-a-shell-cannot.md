@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-28T23:35:23Z
-updated: 2026-12-29T11:13:27Z
+updated: 2026-12-29T18:44:10Z
 transitions:
   - to: ready
     at: 2026-12-29T08:09:11Z
@@ -23,10 +23,17 @@ blocked:
     until: 2026-12-29T11:13:13Z
     reason: awaiting the operator on TH-1708
   - from: 2026-12-29T11:13:27Z
+    until: 2026-12-29T13:28:48Z
     reason: awaiting the operator on TH-1708
+  - from: 2026-12-29T13:41:28Z
+    until: 2026-12-29T17:25:56Z
+    reason: awaiting the operator on TH-1708
+  - from: 2026-12-29T17:36:06Z
+    until: 2026-12-29T18:44:10Z
+    reason: awaiting the operator on TH-1716
 tags: []
 topics: [dashboard, agents]
-touches: [flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/cmd/refusal_test.go, flai/cmd/root.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/usage.go, flai/internal/serve/agents_launch.go, flai/internal/serve/restart.go, flai/internal/serve/agents_test.go, flai/internal/serve/start_test.go, flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go, flaiover/src/lib/refusal.ts, flaiover/src/lib/refusal.test.ts, flaiover/src/lib/components/Refusal.svelte, flaiover/src/lib/components/Refusal.svelte.test.ts, design/components/flaiover/src/lib/components/Refusal.examples.json, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/ActivityView.svelte, flaiover/src/lib/components/ActivityView.svelte.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0562-a-refusal-written-in-go-carries-only-actions-so-a-step-kept-in-a-shell-cannot.md, design/issues/summary.md, flaiover/src/lib/components/WorktreeUncommitted.svelte, flaiover/src/lib/components/WorktreeUncommitted.svelte.test.ts, design/issues/I-0543-flaiover-s-writes-test-of-the-built-flai-fails-at-random-with-the-run-could-not.md]
+touches: [flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/cmd/refusal_test.go, flai/cmd/root.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/usage.go, flai/internal/serve/agents_launch.go, flai/internal/serve/restart.go, flai/internal/serve/agents_test.go, flai/internal/serve/start_test.go, flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go, flaiover/src/lib/refusal.ts, flaiover/src/lib/refusal.test.ts, flaiover/src/lib/components/Refusal.svelte, flaiover/src/lib/components/Refusal.svelte.test.ts, design/components/flaiover/src/lib/components/Refusal.examples.json, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/ActivityView.svelte, flaiover/src/lib/components/ActivityView.svelte.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0562-a-refusal-written-in-go-carries-only-actions-so-a-step-kept-in-a-shell-cannot.md, design/issues/summary.md, flaiover/src/lib/components/WorktreeUncommitted.svelte, flaiover/src/lib/components/WorktreeUncommitted.svelte.test.ts, design/issues/I-0543-flaiover-s-writes-test-of-the-built-flai-fails-at-random-with-the-run-could-not.md, flai/internal/serve/agents_restart_test.go, design/issues/I-0576-two-tests-of-an-agent-started-on-the-operator-s-reply-fail-on-main-since-the.md]
 after: [S-1056]
 agent:
   harness: claude-code
@@ -38,19 +45,19 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 2820
+  seconds: 4183
   priced_by: harness
   turns:
     - day: 2026-12-29
-      test_runs: 12
-      work: 58
+      test_runs: 16
+      work: 94
   models:
     - model: claude-opus-5-6
-      input: 1887
-      output: 85793
-      cache_read: 16540439
-      cache_write: 655525
-      cost: 10.2757
+      input: 6581
+      output: 111223
+      cache_read: 22830342
+      cache_write: 1449187
+      cost: 18.4092
   strategic:
     - kind: planner
       seconds: 272
@@ -63,15 +70,15 @@ usage:
           cache_write: 381652
           cost: 4.7864
     - kind: orchestrator
-      seconds: 236
+      seconds: 302
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 58
-          output: 430
-          cache_read: 2240118
-          cache_write: 312205
-          cost: 3.0039
+          input: 75
+          output: 551
+          cache_read: 2814412
+          cache_write: 423738
+          cost: 3.8388
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 20m

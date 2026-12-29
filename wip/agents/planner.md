@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2105.7531
-accrued_seconds: 259744
-tasks_completed: 516
-last_run: 2026-12-29T00:52:01Z
+accrued_cost: 2120.2374
+accrued_seconds: 260171
+tasks_completed: 519
+last_run: 2026-12-29T17:33:10Z
 ---
 
 # Planner activity
@@ -4117,3 +4117,27 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1077, T-4616, T-4617, T-4618
 - Seconds: 121
 - Cost: 2.2140 USD, estimated
+
+### 2026-12-29T17:30:52Z
+
+- Summary: Planned S-1079: created tasks T-4621 and T-4625 (layer 1) and T-4626 (layer 2), revisited none, and set its touches, tag, topics, forecast (34m), cost of delay value (175 USD a week), and Planning notes; TH-1712 summarises the plan and asks the operator whether to fold S-1080, which has the same cause, into this story.
+- Trigger: backlog
+- Items: S-1079, T-4621, T-4625, T-4626
+- Seconds: 201
+- Cost: 5.8588 USD, estimated
+
+### 2026-12-29T17:32:30Z
+
+- Summary: Planned S-1078 (38 file touches, forecast 2h20m, cost of delay 112.50 USD a week) and created its tasks T-4622, T-4623, T-4624, T-4627, T-4628, T-4629 and T-4630 in four layers, with no earlier tasks to revisit; TH-1713 still waits for the operator to decide whether the close-out's scoped integration run takes the changed packages alone (recommended, about 40% of the suite's test time) or their importers too, as criterion 2 says and the plan assumes until answered (about 85%), and TH-1711 is answered but still open because the guard refuses me `flai thread resolve`.
+- Trigger: asked
+- Items: S-1078, T-4622, T-4623, T-4624, T-4627, T-4628, T-4629, T-4630
+- Seconds: 98
+- Cost: 3.6776 USD, estimated
+
+### 2026-12-29T17:33:10Z
+
+- Summary: Planned S-1080: created T-4631 (a test in `writes.test.ts` of many writes at once) and T-4632 (closes I-0543, and I-0544 if its tests passed), revisited no tasks, set its touches, tags, topics, `after` S-1079, a 17m forecast, and a cost of delay of 0 (lowered from 115.00 USD a week, since S-1079 removes the loss), and opened TH-1715 with the plan; the operator still has to decide on TH-1712 whether to cancel S-1080 and fold it into S-1079, which I recommend.
+- Trigger: backlog
+- Items: S-1080
+- Seconds: 128
+- Cost: 4.9479 USD, estimated

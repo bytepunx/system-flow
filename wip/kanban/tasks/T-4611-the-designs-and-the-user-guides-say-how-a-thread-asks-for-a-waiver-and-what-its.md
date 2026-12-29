@@ -3,16 +3,37 @@ id: T-4611
 type: task
 nature: improvement
 title: The designs and the user guides say how a thread asks for a waiver and what its resolve does, and I-0556 is closed
-status: backlog
+status: done
 parent: S-1075
 owner: alex
 created: 2026-12-28T23:58:35Z
-updated: 2026-12-28T23:58:35Z
-transitions: []
+updated: 2026-12-29T13:30:04Z
+transitions:
+  - to: ready
+    at: 2026-12-29T13:29:36Z
+    by: agent-S-1075
+  - to: in-progress
+    at: 2026-12-29T13:29:36Z
+    by: agent-S-1075
+  - to: done
+    at: 2026-12-29T13:30:04Z
+    by: agent-S-1075
 stream: S-1075
 tags: [cli, dashboard]
 touches: [design/system/flai-cli.md, design/system/workflow.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0556-a-thread-asking-the-operator-to-waive-a-criterion-can-be-resolved-with-no.md, design/issues/summary.md]
 after: [T-4607, T-4609, T-4610]
+usage:
+  source: log
+  seconds: 28
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 169
+      output: 1625
+      cache_read: 318190
+      cache_write: 18113
+      cost: 0.2417
 ---
 # T-4611 The designs and the user guides say how a thread asks for a waiver and what its resolve does, and I-0556 is closed
 

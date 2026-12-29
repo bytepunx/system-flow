@@ -3,16 +3,31 @@ id: T-4610
 type: task
 nature: improvement
 title: A thread that asks for a waiver shows each criterion with its Waive button, and its resolve takes a reason when one is left unsettled
-status: backlog
+status: done
 parent: S-1075
 owner: alex
 created: 2026-12-28T23:58:24Z
-updated: 2026-12-28T23:58:24Z
-transitions: []
+updated: 2026-12-29T13:29:30Z
+transitions:
+  - to: ready
+    at: 2026-12-29T13:29:29Z
+    by: agent-S-1075
+  - to: in-progress
+    at: 2026-12-29T13:29:29Z
+    by: agent-S-1075
+  - to: done
+    at: 2026-12-29T13:29:30Z
+    by: agent-S-1075
 stream: S-1075
 tags: [dashboard]
-touches: [flaiover/src/lib/components/WaiverAsk.svelte, flaiover/src/lib/components/WaiverAsk.svelte.test.ts, design/components/flaiover/src/lib/components/WaiverAsk.examples.json, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/server/repo.ts, flaiover/src/routes/api/threads/threads.test.ts]
+touches: [flaiover/src/lib/components/WaiverAsk.svelte, flaiover/src/lib/components/WaiverAsk.svelte.test.ts, design/components/flaiover/src/lib/components/WaiverAsk.examples.json, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/server/repo.ts]
 after: [T-4608]
+usage:
+  source: log
+  seconds: 1
+  estimated: true
+  priced_by: harness
+  models: []
 ---
 # T-4610 A thread that asks for a waiver shows each criterion with its Waive button, and its resolve takes a reason when one is left unsettled
 

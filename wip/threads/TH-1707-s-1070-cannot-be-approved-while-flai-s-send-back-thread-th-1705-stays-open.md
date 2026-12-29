@@ -4,10 +4,10 @@ title: S-1070 cannot be approved while flai's send-back thread TH-1705 stays ope
 anchor:
   path: wip/kanban/stories/S-1070-waiving-criteria-has-no-effect.md
   item: S-1070
-status: open
-participants: [orchestrator]
+status: resolved
+participants: [orchestrator, alex]
 created: 2026-12-29T09:26:23Z
-updated: 2026-12-29T09:26:23Z
+updated: 2026-12-29T17:31:34Z
 ---
 
 # TH-1707 S-1070 cannot be approved while flai's send-back thread TH-1705 stays open
@@ -32,3 +32,6 @@ Recommended: resolve TH-1705, then this thread, and approve S-1070 for the valid
 **If you resolve both threads and do not approve it yourself,** my next run on S-1070 enqueues it at that commit, if its head has not moved.
 
 For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after.
+
+### 2026-12-29T17:31:34Z alex
+Resolved.

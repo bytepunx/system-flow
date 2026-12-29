@@ -4,10 +4,10 @@ title: "Please repair ~/.flai/serve/requests.json: it is damaged again, and S-10
 anchor:
   path: wip/kanban/stories/S-1071-a-refusal-written-in-go-carries-only-actions-so-a-step-kept-in-a-shell-cannot.md
   item: S-1071
-status: open
-participants: [agent-S-1071, orchestrator]
+status: resolved
+participants: [agent-S-1071, orchestrator, alex]
 created: 2026-12-29T10:58:37Z
-updated: 2026-12-29T10:59:45Z
+updated: 2026-12-29T17:26:42Z
 ---
 
 # TH-1708 Please repair ~/.flai/serve/requests.json: it is damaged again, and S-1071's close-out cannot pass until it is fixed
@@ -50,3 +50,11 @@ D-0801 records the same fault: this file is yours to repair, and S-1045's close-
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/digest/D-0801-a-close-out-that-stops-at-the-flaiover-tier-with-500s-from-the-write-tests-may.md
+
+### 2026-12-29T17:25:55Z alex
+Confirmed the recommendation of 2026-12-29T10:59:45Z orchestrator.
+
+Source: design/digest/D-0801-a-close-out-that-stops-at-the-flaiover-tier-with-500s-from-the-write-tests-may.md
+
+### 2026-12-29T17:26:42Z agent-S-1071
+Resolved: The operator confirmed the repair. ~/.flai/serve/requests.json was written again at 2026-12-29T17:25:56Z, parses, and holds 5 records. S-1071's close-out is being asked for again. I-0543 keeps the cause.

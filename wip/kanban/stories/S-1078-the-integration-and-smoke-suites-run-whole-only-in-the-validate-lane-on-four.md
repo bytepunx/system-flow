@@ -3,14 +3,17 @@ id: S-1078
 type: story
 nature: improvement
 title: The integration and smoke suites run whole only in the validate lane, on four cores, and a close-out runs integration for the changed packages alone
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-29T17:23:57Z
-updated: 2026-12-29T17:36:58Z
+updated: 2026-12-29T18:58:34Z
 transitions:
   - to: ready
     at: 2026-12-29T17:32:46Z
     by: assistant-c-20261229T071115Z-baa917
+  - to: in-progress
+    at: 2026-12-29T18:58:34Z
+    by: agent-S-1078
 tags: [cli]
 topics: [testing, verify, workflow]
 touches: [scripts/integration.sh, scripts/README.md, Makefile, scripts/close-out.sh, scripts/smoke.sh, system-flow.yaml, design/workflows/board.md, flai/internal/verify/select.go, flai/internal/verify/select_test.go, flai/internal/manifest/manifest_tests.go, flai/internal/mcpserver/test.go, flai/internal/mcpserver/test_test.go, flai/cmd/test.go, flai/cmd/test_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/cmd/accept.go, flai/cmd/accept_lane_test.go, flai/cmd/suites_e2e_test.go, flai/internal/check/check_test.go, flai/internal/mdlint/repo_test.go, design/adrs/README.md, design/system/workflow.md, design/system/project-manifest.md, design/system/flai-cli.md, design/system/devex.md, design/tech/go.md, design/tech/ci.md, design/conventions/code-quality.md, design/conventions/tooling.md, docs/contributors/index.md, docs/operators/index.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/issues/I-0505-flai-test-runs-a-package-s-real-git-tests-only-through-the-whole-integration.md, design/issues/I-0560-flai-test-on-a-story-s-paths-passes-a-git-backed-test-that-only-the-close-out-s.md, design/issues/summary.md]
@@ -28,15 +31,15 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 111
+      seconds: 128
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 24
-          output: 148
-          cache_read: 1016974
-          cache_write: 202997
-          cost: 1.487
+          input: 26
+          output: 163
+          cache_read: 1091211
+          cache_write: 204272
+          cost: 1.579
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 45m

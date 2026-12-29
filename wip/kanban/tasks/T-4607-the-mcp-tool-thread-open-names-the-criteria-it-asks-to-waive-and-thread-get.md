@@ -3,16 +3,29 @@ id: T-4607
 type: task
 nature: improvement
 title: The MCP tool thread_open names the criteria it asks to waive, and thread_get says what became of each
-status: backlog
+status: done
 parent: S-1075
 owner: alex
 created: 2026-12-28T23:57:52Z
-updated: 2026-12-28T23:57:52Z
-transitions: []
+updated: 2026-12-29T13:29:04Z
+transitions:
+  - to: ready
+    at: 2026-12-29T13:29:03Z
+    by: agent-S-1075
+  - to: in-progress
+    at: 2026-12-29T13:29:04Z
+    by: agent-S-1075
+  - to: done
+    at: 2026-12-29T13:29:04Z
+    by: agent-S-1075
 stream: S-1075
 tags: [cli]
 touches: [flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server_test.go]
 after: [T-4605]
+usage:
+  source: log
+  seconds: 0
+  models: []
 ---
 # T-4607 The MCP tool thread_open names the criteria it asks to waive, and thread_get says what became of each
 

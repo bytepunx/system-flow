@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 56
-      output: 2530
-      cache_read: 487697
-      cache_write: 19328
-      cost: 0.303
+      input: 139
+      output: 2344
+      cache_read: 481176
+      cache_write: 30543
+      cost: 0.388
 ---
 # T-4586 The dashboard's Refusal draws a shell-only step beside a refusal's buttons, and only for a refusal that names the guide
 

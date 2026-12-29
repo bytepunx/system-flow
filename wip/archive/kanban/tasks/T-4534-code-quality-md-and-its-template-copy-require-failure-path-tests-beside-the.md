@@ -28,11 +28,17 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 157
-      output: 1939
-      cache_read: 836260
-      cache_write: 35697
-      cost: 0.4922
+      input: 112
+      output: 2088
+      cache_read: 835767
+      cache_write: 30763
+      cost: 0.4555
+    - model: claude-sonnet-5-6
+      input: 20
+      output: 6266
+      cache_read: 499742
+      cache_write: 96322
+      cost: 0.3535
 ---
 # T-4534 code-quality.md and its template copy require failure-path tests beside the success path, with S-1032 as the worked example
 

@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 90
-      output: 7125
-      cache_read: 1215225
-      cache_write: 88323
-      cost: 0.9073
+      input: 76
+      output: 6358
+      cache_read: 1209753
+      cache_write: 86307
+      cost: 0.9046
 ---
 # T-4578 The criteria-ticked rule and flai check pass over a waived criterion at done
 

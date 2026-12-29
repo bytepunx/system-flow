@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 135
-      output: 10700
-      cache_read: 1825136
-      cache_write: 132652
-      cost: 1.3627
+      input: 115
+      output: 9549
+      cache_read: 1816918
+      cache_write: 129624
+      cost: 1.3586
 ---
 # T-4582 The conventions, the orchestrator's role, and the user guides say a waived criterion no longer waits for a tick
 

@@ -28,11 +28,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 95
-      output: 4304
-      cache_read: 829830
-      cache_write: 32888
-      cost: 0.5155
+      input: 236
+      output: 3989
+      cache_read: 818735
+      cache_write: 51970
+      cost: 0.6602
 ---
 # T-4585 A Go error carries a shell-only step's reason and guide section, which the fatal event names and the host API's refusal returns
 
