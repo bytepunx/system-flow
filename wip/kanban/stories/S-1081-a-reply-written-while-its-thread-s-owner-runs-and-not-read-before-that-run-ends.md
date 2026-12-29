@@ -7,7 +7,7 @@ status: backlog
 parent: E-0045
 owner: alex
 created: 2026-12-29T21:59:48Z
-updated: 2026-12-29T23:43:13Z
+updated: 2026-12-29T23:55:43Z
 transitions: []
 tags: [cli]
 topics: [threads, strategic-agents, workflow, testing]
@@ -38,10 +38,10 @@ usage:
 draft: true
 forecast:
   duration: 2h3m
-  delivery: 2026-12-30T14:55:00Z
-  basis: "Its own forecast of 2h3m; 22nd in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1080, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054 and S-1055."
+  delivery: 2026-12-30T15:08:00Z
+  basis: "Its own forecast of 2h3m; 22nd in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054 and S-1055."
   by: flai
-  at: 2026-12-29T23:43:13Z
+  at: 2026-12-29T23:55:43Z
 ---
 # S-1081 A reply written while its thread's owner runs, and not read before that run ends, starts the owner again
 

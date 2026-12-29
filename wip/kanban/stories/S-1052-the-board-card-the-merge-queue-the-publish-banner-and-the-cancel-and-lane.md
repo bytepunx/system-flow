@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:55Z
-updated: 2026-12-29T23:48:48Z
+updated: 2026-12-29T23:55:43Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -58,10 +58,10 @@ usage:
 draft: true
 forecast:
   duration: 1h25m
-  delivery: 2026-12-30T12:38:00Z
-  basis: "Raised from flai's 56m (124 s per unit over size 27): the card's new layout keeps its tooltips, drag, menu, focus order, and the board's selectors; ten flaiover-only stories of four to seven criteria took 46m to 80m of agent time, and this one has eight."
-  by: planner-S-1052
-  at: 2026-12-29T23:48:48Z
+  delivery: 2026-12-30T12:50:00Z
+  basis: "Its own forecast of 1h25m; 18th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050 and S-1051."
+  by: flai
+  at: 2026-12-29T23:55:43Z
 ---
 # S-1052 The board card, the merge queue, the publish banner, and the cancel and lane dialogs link every item ID they name
 
