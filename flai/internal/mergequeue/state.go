@@ -106,7 +106,7 @@ type Enqueued struct {
 	// the story's branch when it was enqueued, as given; "" for anyone else.
 	Verified string `json:"verified,omitempty"`
 	// Evidence is the orchestrator's evidence, a Verdict: line and one
-	// "- <n>: <files>" item per criterion, as given; "" for anyone else.
+	// "- <n>: <files>" item per ticked criterion, as given; "" for anyone else.
 	Evidence string `json:"evidence,omitempty"`
 }
 

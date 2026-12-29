@@ -163,7 +163,7 @@ func TestTheOrchestratorsAcceptanceNeedsEvidenceForEveryCriterion(t *testing.T) 
 	mainBefore := gitIn(t, root, "rev-parse", "main")
 
 	_, errOut, code := runIn(t, root, "accept", "S-0001", "--by", "orchestrator", "--verified", head)
-	if code == 0 || !strings.Contains(errOut, "the orchestrator's acceptance of S-0001 needs its evidence: --evidence <file> or -, a Verdict: line and one - <n>: <files> item per criterion (ADR-0093)") {
+	if code == 0 || !strings.Contains(errOut, "the orchestrator's acceptance of S-0001 needs its evidence: --evidence <file> or -, a Verdict: line and one - <n>: <files> item per ticked criterion (ADR-0093)") {
 		t.Errorf("an acceptance without evidence must be refused, saying what to give: %d\n%s", code, errOut)
 	}
 	unmet := evidenceFile(t, "Verdict: pass\n- 1: `cli/elsewhere.go`\n")
@@ -499,7 +499,7 @@ func TestTheOrchestratorAcceptsOnTheKlusterRecordAtTheVerifiedHead(t *testing.T)
 	klusterOn(t, root, true)
 	acceptKlusterPassedAt(t, root, head)
 	_, errOut, code := runIn(t, root, "accept", "S-0001", "--by", "orchestrator", "--verified", head)
-	if code == 0 || !strings.Contains(errOut, "a Verdict: line and one - <n>: <files> item per criterion, or - <n>: kluster deploy and checks passed at <commit> for one its namespace's deploy and checks at the verified head show (ADR-0093)") {
+	if code == 0 || !strings.Contains(errOut, "a Verdict: line and one - <n>: <files> item per ticked criterion, or - <n>: kluster deploy and checks passed at <commit> for one its namespace's deploy and checks at the verified head show (ADR-0093)") {
 		t.Errorf("an acceptance without evidence in a kluster project must name the kluster form: %d\n%s", code, errOut)
 	}
 	evidence, file := acceptKlusterEvidence(t, head[:12])

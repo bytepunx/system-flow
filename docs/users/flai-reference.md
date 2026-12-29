@@ -177,8 +177,9 @@ The operator's acceptance step as one command, per design/conventions/work-manag
 
 ```text
 0. rebase the story branch and fast-forward it into the main branch
-1. move the item to done (its rules apply: children closed, criteria checked);
-   a story's epic follows it, to done when it was the epic's last open story
+1. move the item to done (its rules apply: children closed, criteria
+   ticked or waived by the operator); a story's epic follows it, to done
+   when it was the epic's last open story
 2. flai archive for the item and its children and narrative, and for an
    epic that followed its story to done, the epic and its cancelled stories;
    every thread still open or answered on what is archived is resolved,
@@ -208,7 +209,7 @@ A story whose branch changes a path Claude Code protects (a .claude folder, .mcp
 
 Markdown flai accept commits passes the project's lint (S-0367): the fix command of each test tier that has one runs over what the main checkout has not committed before anything changes and again before step 3's commit, and step 0's rebase runs it over what the story branch changes. When a tier's check still fails on those files, the acceptance is refused with each file, line, and error, before anything changes or before the merge; correct them and accept again. A main-checkout file outside wip that the story's change does not touch refuses nothing: the acceptance leaves it uncommitted, out of its commits, and names it as lint\_left and at warn (ADR-0328). --dry-run runs neither. With --json that refusal exits 4 and prints {"refused": {"id", "reason", "findings"}}, each finding with its tier, checkout (main, or story with the story's ID), path, line, column, level, rule, alias, and message, as markdownlint-cli2 gives them (S-0378).
 
---by orchestrator is the orchestrator's acceptance (ADR-0093), refused unless orchestration.permissions.accept\_reviews is on; under FLAI\_ROLE=orchestrate no other acceptance is allowed. It is refused, before anything is merged, unless --verified names the story branch's head, every acceptance criterion is ticked, every file the branch changes is under the story's touches and on no path Claude Code protects, no thread on the story or its tasks is open, and --evidence, a Verdict: line and one item "- &lt;n&gt;: &lt;files&gt;" per criterion, names a changed file for each of them. For a formula's instance, whose branch may change nothing, each item is "- &lt;n&gt;: T-nnnn done" instead, naming the done task of the criterion's step (S-0422, ADR-0239), or "- &lt;n&gt;: T-nnnn skipped" for a step a stop skipped, naming its task that flai formula stop cancelled, with the stopping step's task done (ADR-0271). While the kluster host action is on and the manifest's kluster: block names a deploy, an item may be "- &lt;n&gt;: kluster deploy and checks passed at &lt;commit&gt;", or "kluster deploy passed" with the checks host action off, which stands when the story's namespace passed there at the branch's head, the commit --verified names, as kluster.AtHead judges it (ADR-0292, S-0662). An instance whose branch is gone is accepted when --verified names the commit its close-out passed at and that commit is on the main branch; any other story with no branch is the operator's. It commits the shared set and leaves the main checkout's other uncommitted files as every acceptance does (above), never with --yes, and is refused only while the story's change would overwrite one of them; --dry-run lists that as the blocker dirty\_main among its orchestrator\_blockers, naming the files and the command that sets them aside, and carrying Set the changes aside, which the dashboard draws and runs through the host API's main.stash (ADR-0189, ADR-0248). The evidence is written, with the commit, under ### Accepted by the orchestrator in the story's Notes. With --dry-run the evidence is optional. While the merge-queue host action is on and the queue batches (accept\_reviews on, under local acceptance), --by orchestrator is refused, naming the queue, but as the queue's landing or with --dry-run: the orchestrator enqueues the story instead, with flai queue add &lt;id&gt; --by orchestrator --verified &lt;commit&gt; --evidence &lt;file&gt; or the MCP tool queue\_add, and the queue lands it (S-0403).
+--by orchestrator is the orchestrator's acceptance (ADR-0093), refused unless orchestration.permissions.accept\_reviews is on; under FLAI\_ROLE=orchestrate no other acceptance is allowed. It is refused, before anything is merged, unless --verified names the story branch's head, every acceptance criterion is ticked or waived by the operator (ADR-0406), every file the branch changes is under the story's touches and on no path Claude Code protects, no thread on the story or its tasks is open, and --evidence, a Verdict: line and one item "- &lt;n&gt;: &lt;files&gt;" per ticked criterion, names a changed file for each of them; a waived criterion needs no item. For a formula's instance, whose branch may change nothing, each item is "- &lt;n&gt;: T-nnnn done" instead, naming the done task of the criterion's step (S-0422, ADR-0239), or "- &lt;n&gt;: T-nnnn skipped" for a step a stop skipped, naming its task that flai formula stop cancelled, with the stopping step's task done (ADR-0271). While the kluster host action is on and the manifest's kluster: block names a deploy, an item may be "- &lt;n&gt;: kluster deploy and checks passed at &lt;commit&gt;", or "kluster deploy passed" with the checks host action off, which stands when the story's namespace passed there at the branch's head, the commit --verified names, as kluster.AtHead judges it (ADR-0292, S-0662). An instance whose branch is gone is accepted when --verified names the commit its close-out passed at and that commit is on the main branch; any other story with no branch is the operator's. It commits the shared set and leaves the main checkout's other uncommitted files as every acceptance does (above), never with --yes, and is refused only while the story's change would overwrite one of them; --dry-run lists that as the blocker dirty\_main among its orchestrator\_blockers, naming the files and the command that sets them aside, and carrying Set the changes aside, which the dashboard draws and runs through the host API's main.stash (ADR-0189, ADR-0248). The evidence is written, with the commit, under ### Accepted by the orchestrator in the story's Notes. With --dry-run the evidence is optional. While the merge-queue host action is on and the queue batches (accept\_reviews on, under local acceptance), --by orchestrator is refused, naming the queue, but as the queue's landing or with --dry-run: the orchestrator enqueues the story instead, with flai queue add &lt;id&gt; --by orchestrator --verified &lt;commit&gt; --evidence &lt;file&gt; or the MCP tool queue\_add, and the queue lands it (S-0403).
 
 When the acceptance's rebase of the story branch stops on conflicts that the merge of the issue files, the ADR index, the issue summary, and the shared markdown files does not settle, whoever accepts, by hand, from the dashboard, or as the orchestrator, it aborts the rebase, so the branch and the main branch are as they were, moves the story back to in-progress as flai with the paths in the reason, opens one thread on the story naming them and the branch, which flai serve starts the story's agent on, and exits saying the story was sent back: the agent resolves them, never the operator. With --json it exits 4 and prints {"refused": {"id", "reason", "sent\_back", "branch", "base", "conflicts", "thread"}}. The merge queue's landing, --batch, keeps its own send back (ADR-0176, ADR-0248).
 
@@ -251,7 +252,7 @@ Flags:
 | `--batch` string | the merge queue batch whose verification the acceptance takes, as flai serve lands it (ADR-0176) |
 | `--by` string | who accepted (default: config author) |
 | `--dry-run` | show what would block acceptance and change nothing |
-| `--evidence` string | with --by orchestrator: file holding its evidence, a Verdict: line and - &lt;n&gt;: &lt;files&gt; per criterion, or - &lt;n&gt;: T-nnnn done for a formula's instance (- reads standard input) |
+| `--evidence` string | with --by orchestrator: file holding its evidence, a Verdict: line and - &lt;n&gt;: &lt;files&gt; per ticked criterion, or - &lt;n&gt;: T-nnnn done for a formula's instance (- reads standard input) |
 | `--lane` string | the validating lane's state job whose verification the acceptance takes, as flai serve lands the story it passed (ADR-0394); a conflicted rebase returns the story to review with the merger or its agent, sending it back only when neither can take it (ADR-0401) |
 | `--resolve` | accept nothing: ask flai serve to rebase a review story its acceptance blockers hold onto the main branch and close it out; conflicts leave it in review for the merger or else its agent on a Rebase stopped thread, and it is sent back only on a failed close-out or conflicts neither can take (S-0804, ADR-0401) |
 | `--trailer` stringArray | line appended to the commit message (repeatable) |
@@ -1182,7 +1183,7 @@ tick and untick are an edit of the body, made as flai edit makes one: an archive
 
 The MCP tool criteria\_tick and the dashboard tick and untick criteria the same way.
 
-A story does not go to review with a criterion unticked unless the operator waived it (ADR-0379). waive records that approval in the story's waivers, with its reason, who gave it, and when; unwaive ends it, and so does rewording the criterion. Both are the operator's: they refuse every session flai serve started, as flai guard does. The operator ticks a waived criterion once it is verified, since done needs every criterion ticked.
+A story goes to review, and is accepted, only with every criterion ticked or waived by the operator (ADR-0379, ADR-0406). waive records that approval in the story's waivers, with its reason, who gave it, and when, and ticks nothing: the box stays unticked, in the archive too, and a tick still says the criterion was verified. unwaive ends it, and so does rewording the criterion, and the story is then held again. Both are the operator's: they refuse every session flai serve started, as flai guard does.
 
 Examples:
 
@@ -1203,7 +1204,7 @@ Subcommands:
 - [tick](#flai-criteria-tick): Tick an item's acceptance criteria by the numbers flai criteria list prints
 - [untick](#flai-criteria-untick): Untick an item's acceptance criteria by the numbers flai criteria list prints
 - [unwaive](#flai-criteria-unwaive): End the waivers of the named acceptance criteria (the operator's)
-- [waive](#flai-criteria-waive): Let a story go to review with the named acceptance criteria unticked (the operator's)
+- [waive](#flai-criteria-waive): Let a story go to review and be accepted with the named acceptance criteria unticked (the operator's)
 
 #### flai criteria list
 
@@ -1270,7 +1271,7 @@ Flags:
 
 #### flai criteria waive
 
-Let a story go to review with the named acceptance criteria unticked (the operator's).
+Let a story go to review and be accepted with the named acceptance criteria unticked (the operator's).
 
 ```text
 flai criteria waive <story> <n>... [flags]
@@ -1283,7 +1284,7 @@ Flags:
 | `--autocommit` | commit the item, unless dashboard.autocommit is false |
 | `--by` string | who waives, as agents are told (default: FLAI\_AGENT, then the config author) |
 | `--hash` string | the hash flai criteria list --json or flai edit --show printed; a change made meanwhile is then a conflict |
-| `--reason` string | why the story may go to review with the criterion unticked, one line (required) |
+| `--reason` string | why the story may go to review and be accepted with the criterion unticked, one line (required) |
 | `--trailer` stringArray | trailer line for the commit (repeatable) |
 
 ### flai curate
@@ -2432,7 +2433,7 @@ No sub-agent, and no session flai serve starts (FLAI\_STARTED\_BY=flai-serve, FL
 
 Nor does any of them run a flai serve sub-command that writes the host configuration or turns a host action on or off: flai serve enable and disable, agent set and clear, agent harness with a setting, its provider among them, a lifecycle flag, or --reset, checks set, timeout, and clear, components idle and max-servers, forge with a setting or --reset, notify set and clear, and import add and remove are refused, as are flai config set and flai template use, which write the same file, because the agent's flai reads the operator's ~/.flai/config.json (S-0511, ADR-0220). The reading forms stay open. Only the operator's own session changes the host configuration.
 
-Nor does any of them waive an acceptance criterion: flai criteria waive and unwaive, which give and end the operator's approval that a story goes to review with a criterion unticked, are refused, the orchestrator's included (S-0969, ADR-0379). flai criteria list stays open.
+Nor does any of them waive an acceptance criterion: flai criteria waive and unwaive, which give and end the operator's approval that a story goes to review and is accepted with a criterion unticked, are refused, the orchestrator's included (S-0969, ADR-0379, ADR-0406). flai criteria list stays open.
 
 With FLAI\_ROLE set, the session's own calls, which carry no agent\_id, are held to its role's file under the design folder's workflows/roles/, the one whose role is FLAI\_ROLE (S-0416, ADR-0207): the planner's, the orchestrator's, the analyzer's, the curator's, and any role a project defines. The reads a sub-agent has pass. Each flai MCP tool, flai command, and file edit (files, a folder it may edit under) the file lists passes, under the condition an entry names; one inside a permissions entry passes only while its setting is on in the system-flow.yaml of the project the hook runs in, read at each call: orchestration.permissions.&lt;p&gt; for the orchestrator, roles.&lt;name&gt;.permissions.&lt;p&gt; for any other role. An entry flai check reports as roles.grant is never granted. Everything else is refused, naming the role, the rule, and the file, and telling it to ask the operator with thread\_open on the item. A shell command that writes a file is held to its files as an edit is, as above. A built-in role with no file in the project is held to flai's baseline copy of it. A defined role with no file or whose project cannot be read, and any role whose own file does not parse, fail closed: reads pass, and every write is refused, naming the file and flai check. A thread condition passes only a --by naming the role itself. A refusal of a built-in role's is worded as before the files held it. The role's sub-agents are held as any sub-agent is. The paragraphs below are what the baseline files list.
 
@@ -3958,7 +3959,7 @@ Flags:
 |------|---------|
 | `--by` string | who made the change (default: FLAI\_AGENT when set, else the config author) |
 | `--dry-run` | for a move to cancelled: list what would be cancelled with it and change nothing |
-| `--evidence` string | with --by orchestrator: file holding its evidence, a Verdict: line and - &lt;n&gt;: &lt;files&gt; per criterion, or - &lt;n&gt;: T-nnnn done for a formula's instance (- reads standard input) |
+| `--evidence` string | with --by orchestrator: file holding its evidence, a Verdict: line and - &lt;n&gt;: &lt;files&gt; per ticked criterion, or - &lt;n&gt;: T-nnnn done for a formula's instance (- reads standard input) |
 | `--reason` string | why (required for cancelled and review → in-progress) |
 | `--trailer` stringArray | line appended to the commit message (repeatable) |
 | `--verified` string | with --by orchestrator: the commit its verifier passed, the story branch's head |
@@ -4200,7 +4201,7 @@ List the stories in review the merge queue would batch, and why each other would
 flai queue
 ```
 
-List the stories in review that the merge queue would batch, in the order they last entered review: the last flai verify passed at the head of the story's branch, every acceptance criterion is ticked, and no thread on the story or its tasks is open. Each other story in review follows, with every reason it is not eligible. Then the batch under verification, its step, the suites it and its bisection run (all, those verify\_at.batch of the workflow file lists, or none; ADR-0312), and its result, and each story's last outcome, from the queue's state in .flai-cache/merge-queue; first, when the queue is held, who held it and when.
+List the stories in review that the merge queue would batch, in the order they last entered review: the last flai verify passed at the head of the story's branch, every acceptance criterion is ticked or waived by the operator (ADR-0406), and no thread on the story or its tasks is open. Each other story in review follows, with every reason it is not eligible. Then the batch under verification, its step, the suites it and its bisection run (all, those verify\_at.batch of the workflow file lists, or none; ADR-0312), and its result, and each story's last outcome, from the queue's state in .flai-cache/merge-queue; first, when the queue is held, who held it and when.
 
 The listing verifies, merges, and moves nothing (ADR-0173). flai queue add and remove enqueue a story and take it out, and flai queue hold and resume stop the queue building batches and let it again; flai accept takes the story it accepts out of the queue. Under acceptance.mode pull-request the queue does not run, because the forge's required checks gate each story (ADR-0169), and no story is listed.
 
@@ -4234,7 +4235,7 @@ Refused, and nothing changes, for a story not in review, for one not eligible, n
 
 With the validating lane, the enqueue is the story's approval. The operator's is kept while the story's flai verify has not finished at the head of its branch: none yet, one running, one from before the head moved, or one that left out a suite. The answer says what the lane waits for, with --json under waits, and the lane pulls the story once it clears (ADR-0399).
 
-The orchestrator enqueues a story it has verified in place of accepting it, with --by orchestrator, while orchestration.permissions.accept\_reviews is on (ADR-0093). It gives --verified, the commit its verifier checked, and --evidence, a file holding its evidence (- reads standard input): a Verdict: line and one item "- &lt;n&gt;: &lt;files&gt;" per criterion, without headings. Both are recorded with the story, and the queue lands it as the orchestrator with that evidence. The enqueue is refused as flai accept --by orchestrator refuses the orchestrator's acceptance: while accept\_reviews is off, without either, with evidence that cannot be read, and unless --verified is the head of the story's branch, every criterion is ticked, every changed file is under the story's touches, no thread on the story or its tasks is open, the evidence names a changed file for every criterion, and the branch changes no path Claude Code protects.
+The orchestrator enqueues a story it has verified in place of accepting it, with --by orchestrator, while orchestration.permissions.accept\_reviews is on (ADR-0093). It gives --verified, the commit its verifier checked, and --evidence, a file holding its evidence (- reads standard input): a Verdict: line and one item "- &lt;n&gt;: &lt;files&gt;" per ticked criterion, without headings; a criterion the operator waived needs none (ADR-0406). Both are recorded with the story, and the queue lands it as the orchestrator with that evidence. The enqueue is refused as flai accept --by orchestrator refuses the orchestrator's acceptance: while accept\_reviews is off, without either, with evidence that cannot be read, and unless --verified is the head of the story's branch, every criterion is ticked or waived by the operator, every changed file is under the story's touches, no thread on the story or its tasks is open, the evidence names a changed file for every ticked criterion, and the branch changes no path Claude Code protects.
 
 --verified and --evidence are refused without --by orchestrator, and under FLAI\_ROLE=orchestrate any --by but orchestrator is. The MCP tool queue\_add enqueues the same way.
 
@@ -4252,7 +4253,7 @@ Flags:
 | Flag | Meaning |
 |------|---------|
 | `--by` string | who enqueues (default FLAI\_AGENT, else the config's author); orchestrator for the orchestrator's enqueue under accept\_reviews |
-| `--evidence` string | with --by orchestrator: file holding its evidence, a Verdict: line and - &lt;n&gt;: &lt;files&gt; per criterion (- reads standard input) |
+| `--evidence` string | with --by orchestrator: file holding its evidence, a Verdict: line and - &lt;n&gt;: &lt;files&gt; per ticked criterion (- reads standard input) |
 | `--verified` string | with --by orchestrator: the commit its verifier checked, the story branch's head |
 
 #### flai queue hold

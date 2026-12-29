@@ -111,12 +111,15 @@ func testWorkItemLifecycle(t *testing.T) {
 	if _, errOut, code := runIn(t, nested, "move", "S-0001", "review"); code != 0 {
 		t.Fatalf("review with the criterion waived: %s", errOut)
 	}
+	// rewording the criterion ends its waiver, and done refuses it; waived, it
+	// is accepted with its box unticked (S-1070)
+	waived, _ := os.ReadFile(storyPath)
+	_ = os.WriteFile(storyPath, bytes.Replace(waived, []byte("- [ ] it works"), []byte("- [ ] it works, reworded"), 1), 0o644)
 	_, errOut, code = runIn(t, nested, "move", "S-0001", "done")
 	if code == 0 || !strings.Contains(errOut, "unchecked") {
-		t.Fatalf("done with unchecked criteria should fail: %s", errOut)
+		t.Fatalf("done with a criterion neither ticked nor waived should fail: %s", errOut)
 	}
-	b, _ = os.ReadFile(storyPath)
-	_ = os.WriteFile(storyPath, bytes.Replace(b, []byte("- [ ] it works"), []byte("- [x] it works"), 1), 0o644)
+	_ = os.WriteFile(storyPath, waived, 0o644)
 	// Moving a story to done is acceptance (S-0046): outside git that is the
 	// transition plus the archive, so the story leaves the board at once.
 	out, errOut, code = runIn(t, nested, "move", "S-0001", "done", "--by", "alex")

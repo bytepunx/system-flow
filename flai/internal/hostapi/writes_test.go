@@ -4153,7 +4153,7 @@ func TestItemCriteriaTicksOrUnticksAsTheOwner(t *testing.T) {
 		t.Errorf("unwaive: %+v %s", e, args)
 	}
 	for params, want := range map[string]string{
-		`"id":"S-0007","waive":[1]`:                            "reason is required: why the story may go to review with the criterion unticked",
+		`"id":"S-0007","waive":[1]`:                            "reason is required: why the story may go to review and be accepted with the criterion unticked",
 		`"id":"S-0007","waive":[1],"reason":"a\nb"`:            "reason is one line",
 		`"id":"S-0007","waive":[1],"unwaive":[2],"reason":"r"`: "waive or unwaive in one call, not both",
 		`"id":"S-0007","reason":"r"`:                           "name the criteria to tick, untick, waive, or unwaive by their numbers",

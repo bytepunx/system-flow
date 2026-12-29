@@ -542,12 +542,12 @@ func itemWriteSpecs() map[string]spec {
 
 		// item.criteria: the designer ticks or unticks an item's acceptance
 		// criteria by number from its page (S-0282), or waives them, so that the
-		// story goes to review with them unticked, or ends their waivers (S-0969,
-		// ADR-0379). flai criteria tick or untick changes those boxes and no
-		// other byte, and waive or unwaive the story's waivers, as the owner,
-		// committed; the hash is what item.show gave, so a change made meanwhile
-		// is a conflict rather than overwritten. One call does one of the four,
-		// since each is a command of flai's.
+		// story goes to review and is accepted with them unticked, or ends their
+		// waivers (S-0969, ADR-0379, ADR-0406). flai criteria tick or untick
+		// changes those boxes and no other byte, and waive or unwaive the story's
+		// waivers, as the owner, committed; the hash is what item.show gave, so a
+		// change made meanwhile is a conflict rather than overwritten. One call
+		// does one of the four, since each is a command of flai's.
 		"item.criteria": {exits: map[int]int{3: Conflict, 4: Refused}, build: func(p channel.Project, raw json.RawMessage) ([]string, string, *channel.Error) {
 			in, e := decode[struct {
 				ID     string `json:"id"`
@@ -586,7 +586,7 @@ func itemWriteSpecs() map[string]spec {
 			case verb == "":
 				return nil, "", bad("name the criteria to tick, untick, waive, or unwaive by their numbers")
 			case verb == "waive" && reason == "":
-				return nil, "", bad("reason is required: why the story may go to review with the criterion unticked")
+				return nil, "", bad("reason is required: why the story may go to review and be accepted with the criterion unticked")
 			case strings.ContainsAny(reason, "\r\n"):
 				return nil, "", bad("reason is one line")
 			}

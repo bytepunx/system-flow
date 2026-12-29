@@ -206,7 +206,7 @@ func TestTheOrchestratorRefusesAnInstanceWhoseStepIsNotDone(t *testing.T) {
 		}
 	}
 	_, errOut, code := runIn(t, root, "accept", "S-0001", "--by", "orchestrator", "--verified", head)
-	if code == 0 || !strings.Contains(errOut, "a Verdict: line and one - <n>: T-nnnn done item per criterion") {
+	if code == 0 || !strings.Contains(errOut, "a Verdict: line and one - <n>: T-nnnn done item per ticked criterion") {
 		t.Errorf("an instance's acceptance without evidence names its form: %d\n%s", code, errOut)
 	}
 	assertNothingAccepted(t, root, mainBefore)

@@ -18,9 +18,9 @@ type Criterion struct {
 	N      int    `json:"n"`    // 1-based, in the order the boxes appear
 	Text   string `json:"text"` // the words after the box
 	Ticked bool   `json:"ticked"`
-	// Waived is the operator's approval that the story goes to review with it
-	// unticked (S-0969, ADR-0379); one ticked since keeps it (S-1074), so ask
-	// Ticked, not Waived, whether it is met.
+	// Waived is the operator's approval that the story goes to review and is
+	// accepted with it unticked (S-0969, ADR-0379, ADR-0406); one ticked since
+	// keeps it (S-1074), so ask Ticked, not Waived, whether it is met.
 	Waived *workitem.Waiver `json:"waived,omitempty"`
 	// Evidence is what showed it met (S-1064, ADR-0404); only on a ticked
 	// one, and none on one the operator ticked without it.
@@ -104,7 +104,7 @@ type WaiversEdit struct {
 // has any more.
 func applyWaivers(it *workitem.Item, e WaiversEdit, by, at string) (bool, error) {
 	if !workitem.Carries(it.Type, "waivers") {
-		return false, invalid("%s is %s %s; only a story's acceptance criteria are waived, since only a story goes to review", it.ID, article(it.Type), it.Type)
+		return false, invalid("%s is %s %s; only a story's acceptance criteria are waived, since only a story's hold its review and its acceptance", it.ID, article(it.Type), it.Type)
 	}
 	boxes := workitem.Boxes(it.Body)
 	if len(boxes) == 0 {
@@ -117,7 +117,7 @@ func applyWaivers(it *workitem.Item, e WaiversEdit, by, at string) (bool, error)
 	if len(e.Waive) > 0 {
 		switch {
 		case reason == "":
-			return false, invalid("a waiver needs a reason: say why %s may go to review with the criterion unticked", it.ID)
+			return false, invalid("a waiver needs a reason: say why %s may go to review and be accepted with the criterion unticked", it.ID)
 		case strings.ContainsAny(reason, "\r\n"):
 			return false, invalid("a waiver's reason is one line")
 		}

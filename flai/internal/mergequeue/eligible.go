@@ -875,7 +875,7 @@ func unticked(it *workitem.Item) *Reason {
 	if len(ns) > 1 {
 		what = "criteria " + strings.Join(names, ", ") + " are"
 	}
-	reason := &Reason{Kind: KindCriteriaUnticked, Criteria: ns, Text: fmt.Sprintf("acceptance %s unticked on %s: tick each one verified with flai criteria tick %s <n>", what, it.ID, it.ID)}
+	reason := &Reason{Kind: KindCriteriaUnticked, Criteria: ns, Text: fmt.Sprintf("acceptance %s unticked on %s: tick each one verified with flai criteria tick %s <n>, or, as the operator, waive it with flai criteria waive %s <n> --reason <why>", what, it.ID, it.ID, it.ID)}
 	if data, err := os.ReadFile(it.Path); err == nil {
 		reason.Actions = []actions.Action{actions.TickCriteria(it.ID, docedit.Hash(string(data)), ns)}
 	}

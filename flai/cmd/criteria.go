@@ -56,12 +56,13 @@ number there is not is refused, and nothing is written.
 The MCP tool criteria_tick and the dashboard tick and untick criteria the
 same way.
 
-A story does not go to review with a criterion unticked unless the operator
-waived it (ADR-0379). waive records that approval in the story's waivers, with
-its reason, who gave it, and when; unwaive ends it, and so does rewording the
-criterion. Both are the operator's: they refuse every session flai serve
-started, as flai guard does. The operator ticks a waived criterion once it is
-verified, since done needs every criterion ticked.`,
+A story goes to review, and is accepted, only with every criterion ticked or
+waived by the operator (ADR-0379, ADR-0406). waive records that approval in
+the story's waivers, with its reason, who gave it, and when, and ticks
+nothing: the box stays unticked, in the archive too, and a tick still says the
+criterion was verified. unwaive ends it, and so does rewording the criterion,
+and the story is then held again. Both are the operator's: they refuse every
+session flai serve started, as flai guard does.`,
 		Example: `  flai criteria list S-0282
   flai criteria tick S-0282 1 3
   flai criteria tick S-0282 1,3 --commit HEAD --file flai/cmd/criteria.go --test "TestCriteriaList" --autocommit
@@ -259,7 +260,7 @@ func numbers(ns []int) []string {
 // newCriteriaWaiveCmd is flai criteria waive, or unwaive when waive is false
 // (S-0969, ADR-0379).
 func newCriteriaWaiveCmd(a *app, waive bool) *cobra.Command {
-	verb, short := "waive", "Let a story go to review with the named acceptance criteria unticked (the operator's)"
+	verb, short := "waive", "Let a story go to review and be accepted with the named acceptance criteria unticked (the operator's)"
 	if !waive {
 		verb, short = "unwaive", "End the waivers of the named acceptance criteria (the operator's)"
 	}
@@ -298,7 +299,7 @@ func newCriteriaWaiveCmd(a *app, waive bool) *cobra.Command {
 		},
 	}
 	if waive {
-		c.Flags().StringVar(&reason, "reason", "", "why the story may go to review with the criterion unticked, one line (required)")
+		c.Flags().StringVar(&reason, "reason", "", "why the story may go to review and be accepted with the criterion unticked, one line (required)")
 	}
 	f.add(c, verb+"s")
 	return c

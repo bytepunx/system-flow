@@ -446,7 +446,7 @@ func TestAWaivedCriterionHoldsNoStoryOutOfTheQueue(t *testing.T) {
 				t.Fatalf("eligible %v, ineligible %+v; want %s held by %s alone", ids(q.Eligible), q.Ineligible, s.ID, KindCriteriaUnticked)
 			}
 			r := q.Ineligible[0].Reasons[0]
-			if !slices.Equal(r.Criteria, c.holds) || !strings.Contains(r.Text, c.text) {
+			if !slices.Equal(r.Criteria, c.holds) || !strings.Contains(r.Text, c.text) || !strings.Contains(r.Text, "waive it with flai criteria waive "+s.ID) {
 				t.Errorf("reason %q on %v, want one saying %q on %v", r.Text, r.Criteria, c.text, c.holds)
 			}
 			data, err := os.ReadFile(s.Path)

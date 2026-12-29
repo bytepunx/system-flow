@@ -375,13 +375,13 @@ var forging = rules{
 }
 
 // criteriaWaives are the subcommands of flai criteria that give or end the
-// operator's approval that a story goes to review with a criterion unticked,
-// the operator's alone (S-0969, ADR-0379).
+// operator's approval that a story goes to review and is accepted with a
+// criterion unticked, the operator's alone (S-0969, ADR-0379, ADR-0406).
 var criteriaWaives = []string{"waive", "unwaive"}
 
 // operatorsWaiver says why no agent runs flai criteria waive or unwaive
 // (S-0969).
-const operatorsWaiver = "a waiver is the operator's approval that a story goes to review with a criterion unticked, so no agent gives or ends one, the orchestrator included; flai criteria waive and unwaive are the operator's (ADR-0379)"
+const operatorsWaiver = "a waiver is the operator's approval that a story goes to review and is accepted with a criterion unticked, so no agent gives or ends one, the orchestrator included; flai criteria waive and unwaive are the operator's (ADR-0379, ADR-0406)"
 
 // askForWaiver ends the refusal of a session's own flai criteria waive: what
 // it does instead.

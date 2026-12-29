@@ -36,11 +36,11 @@ func newQueueCmd(a *app) *cobra.Command {
 		Short: "List the stories in review the merge queue would batch, and why each other would not",
 		Long: `List the stories in review that the merge queue would batch, in the order
 they last entered review: the last flai verify passed at the head of the
-story's branch, every acceptance criterion is ticked, and no thread on the
-story or its tasks is open. Each other story in review follows, with every
-reason it is not eligible. Then the batch under verification, its step, the suites it and its
-bisection run (all, those verify_at.batch of the workflow file lists, or
-none; ADR-0312), and its result, and each story's last outcome, from the
+story's branch, every acceptance criterion is ticked or waived by the operator
+(ADR-0406), and no thread on the story or its tasks is open. Each other story
+in review follows, with every reason it is not eligible. Then the batch under
+verification, its step, the suites it and its bisection run (all, those
+verify_at.batch of the workflow file lists, or none; ADR-0312), and its result, and each story's last outcome, from the
 queue's state in .flai-cache/merge-queue; first, when the queue is held, who
 held it and when.
 
@@ -103,15 +103,15 @@ The orchestrator enqueues a story it has verified in place of accepting it,
 with --by orchestrator, while orchestration.permissions.accept_reviews is on
 (ADR-0093). It gives --verified, the commit its verifier checked, and
 --evidence, a file holding its evidence (- reads standard input): a Verdict:
-line and one item "- <n>: <files>" per criterion, without headings. Both are
-recorded with the story, and the queue lands it as the orchestrator with that
-evidence. The enqueue is refused as flai accept --by orchestrator refuses the
+line and one item "- <n>: <files>" per ticked criterion, without headings; a
+criterion the operator waived needs none (ADR-0406). Both are recorded with the
+story, and the queue lands it as the orchestrator with that evidence. The enqueue is refused as flai accept --by orchestrator refuses the
 orchestrator's acceptance: while accept_reviews is off, without either, with
 evidence that cannot be read, and unless --verified is the head of the
-story's branch, every criterion is ticked, every changed file is under the
-story's touches, no thread on the story or its tasks is open, the evidence
-names a changed file for every criterion, and the branch changes no path
-Claude Code protects.
+story's branch, every criterion is ticked or waived by the operator, every
+changed file is under the story's touches, no thread on the story or its
+tasks is open, the evidence names a changed file for every ticked
+criterion, and the branch changes no path Claude Code protects.
 
 --verified and --evidence are refused without --by orchestrator, and under
 FLAI_ROLE=orchestrate any --by but orchestrator is. The MCP tool queue_add
@@ -157,7 +157,7 @@ enqueues the same way.`,
 	}
 	c.Flags().StringVar(&by, "by", "", "who enqueues (default FLAI_AGENT, else the config's author); orchestrator for the orchestrator's enqueue under accept_reviews")
 	c.Flags().StringVar(&verified, "verified", "", "with --by orchestrator: the commit its verifier checked, the story branch's head")
-	c.Flags().StringVar(&evidence, "evidence", "", "with --by orchestrator: file holding its evidence, a Verdict: line and - <n>: <files> per criterion (- reads standard input)")
+	c.Flags().StringVar(&evidence, "evidence", "", "with --by orchestrator: file holding its evidence, a Verdict: line and - <n>: <files> per ticked criterion (- reads standard input)")
 	return c
 }
 

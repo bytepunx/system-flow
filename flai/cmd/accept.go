@@ -71,8 +71,9 @@ func newAcceptCmd(a *app) *cobra.Command {
 design/conventions/work-management.md and git.md:
 
   0. rebase the story branch and fast-forward it into the main branch
-  1. move the item to done (its rules apply: children closed, criteria checked);
-     a story's epic follows it, to done when it was the epic's last open story
+  1. move the item to done (its rules apply: children closed, criteria
+     ticked or waived by the operator); a story's epic follows it, to done
+     when it was the epic's last open story
   2. flai archive for the item and its children and narrative, and for an
      epic that followed its story to done, the epic and its cancelled stories;
      every thread still open or answered on what is archived is resolved,
@@ -173,11 +174,12 @@ message, as markdownlint-cli2 gives them (S-0378).
 orchestration.permissions.accept_reviews is on; under FLAI_ROLE=orchestrate no
 other acceptance is allowed. It is refused, before anything is merged, unless
 --verified names the story branch's head, every acceptance criterion is
-ticked, every file the branch changes is under the story's touches and on no
-path Claude Code protects, no thread on the story or its tasks is open, and
---evidence, a Verdict: line and one item "- <n>: <files>" per criterion,
-names a changed file for each of them. For a formula's instance, whose
-branch may change nothing, each item is "- <n>: T-nnnn done" instead,
+ticked or waived by the operator (ADR-0406), every file the branch changes is
+under the story's touches and on no path Claude Code protects, no thread on
+the story or its tasks is open, and --evidence, a Verdict: line and one item
+"- <n>: <files>" per ticked criterion, names a changed file for each of them;
+a waived criterion needs no item. For a formula's instance, whose branch may
+change nothing, each item is "- <n>: T-nnnn done" instead,
 naming the done task of the criterion's step (S-0422, ADR-0239), or
 "- <n>: T-nnnn skipped" for a step a stop skipped, naming its task that
 flai formula stop cancelled, with the stopping step's task done (ADR-0271).
@@ -444,7 +446,7 @@ func addAcceptFlags(c *cobra.Command, o *acceptOptions) {
 	}
 	c.Flags().StringArrayVar(&o.trailers, "trailer", nil, "line appended to the commit message (repeatable)")
 	c.Flags().StringVar(&o.verified, "verified", "", "with --by orchestrator: the commit its verifier passed, the story branch's head")
-	c.Flags().StringVar(&o.evidence, "evidence", "", "with --by orchestrator: file holding its evidence, a Verdict: line and - <n>: <files> per criterion, or - <n>: T-nnnn done for a formula's instance (- reads standard input)")
+	c.Flags().StringVar(&o.evidence, "evidence", "", "with --by orchestrator: file holding its evidence, a Verdict: line and - <n>: <files> per ticked criterion, or - <n>: T-nnnn done for a formula's instance (- reads standard input)")
 	c.Flags().BoolVar(&o.withoutQueueTiers, "without-queue-tiers", false, "as the operator: accept while the merge queue batches though the tiers marked queue did not run at the story's head, recorded in its Notes (ADR-0221)")
 	c.Flags().BoolVar(&o.withoutKluster, "without-kluster", false, "as the operator: accept while the kluster host action is on though the story's namespace was not deployed, or its checks did not pass, at its head, recorded in its Notes (ADR-0254)")
 	o.stdin = c.InOrStdin
@@ -1536,11 +1538,11 @@ func (a *app) acceptance(repo *workitem.Repo, it *workitem.Item, o acceptOptions
 			// its Notes, and finishing it writes none (ADR-0189)
 			return opts, none, nil
 		}
-		forms := "one - <n>: <files> item per criterion"
+		forms := "one - <n>: <files> item per ticked criterion"
 		switch k := repo.Manifest.Kluster; {
 		case it.Formula != "":
 			// a formula's instance is evidenced by its steps' tasks (S-0422)
-			forms = "one - <n>: T-nnnn done item per criterion"
+			forms = "one - <n>: T-nnnn done item per ticked criterion"
 		case klusterOn && k != nil && len(k.Deploy) > 0:
 			// the story's namespace shows a criterion met (S-0662)
 			forms += ", or - <n>: kluster deploy and checks passed at <commit> for one its namespace's deploy and checks at the verified head show"
