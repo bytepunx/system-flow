@@ -4559,6 +4559,76 @@ describe('Review', () => {
 			expect(accept()).toBeUndefined();
 		});
 
+		// S-1070, ADR-0406: beside the page's own waivers, which read the story and the preview too
+		const RULE = 'S-0041 has unchecked acceptance criteria';
+		const waived = {
+			...STORY,
+			waivers: [
+				{ criterion: 'Accept as the designer', reason: 'r', by: 'alex', at: '2026-12-29T07:00:00Z' }
+			]
+		};
+
+		it('turns Accept on with a waiver given in another tab, once the preview read for it answers', async () => {
+			const now: Now = {
+				item: STORY,
+				children: [],
+				preview: { branch: 'story/S-0041', blockers: [RULE], plan: null },
+				threads: {}
+			};
+			following(now);
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			expect(accept().disabled).toBe(true);
+			now.item = waived;
+			now.preview = { branch: 'story/S-0041', blockers: [], plan: null };
+			now.previewHeld = [];
+			change(STORY.path, 'item');
+			await gathered();
+			expect(document.body.textContent).toContain('1 of 2 checked, 1 waived');
+			expect(accept().disabled).toBe(true);
+			now.previewHeld.forEach((answer) => answer(null));
+			await settle();
+			expect(accept().disabled).toBe(false);
+		});
+
+		it('passes over a waiver’s own read of the story when the follow read it later', async () => {
+			const now: Now = {
+				item: STORY,
+				children: [],
+				preview: { branch: 'story/S-0041', blockers: [RULE], plan: null },
+				threads: {}
+			};
+			following(now);
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			const base = api.getMockImplementation()!;
+			const late: (() => void)[] = [];
+			api.mockImplementation(async (url: string, init?: { method?: string; body?: string }) => {
+				if (url.endsWith('/criteria') && init?.method === 'POST') now.item = waived;
+				if (url !== ITEM || late.length) return base(url, init);
+				const answer = await base(url, init);
+				return new Promise((r) => late.push(() => r(answer)));
+			});
+			button('Waive…').click();
+			flushSync();
+			const input = document.querySelector<HTMLInputElement>('[data-testid="waiver-reason"]')!;
+			input.value = 'r';
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+			flushSync();
+			button('Waive').click();
+			await settle();
+			expect(late).toHaveLength(1);
+			// ended in another tab before the waiver's read answers
+			now.item = STORY;
+			change(STORY.path, 'item');
+			await gathered();
+			late[0]();
+			await settle();
+			expect(document.body.textContent).toContain('Neither ticked nor waived.');
+			expect(document.body.textContent).not.toContain('1 waived');
+			expect(accept().disabled).toBe(true);
+		});
+
 		it('reads the preview, its issues, and the queue once the story enters review with the page open', async () => {
 			const now: Now = {
 				item: { ...STORY, status: 'in-progress' },
