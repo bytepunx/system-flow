@@ -111,6 +111,27 @@ describe('CriterionWaiver (S-0969)', () => {
 		);
 	});
 
+	it('sends nothing when the story cannot be read, says why, and keeps the reason', async () => {
+		for (const [read, why] of [
+			[async () => answer({ error: 'flai went away' }, 502), 'refused: flai went away'],
+			[() => Promise.reject(new Error('no network')), 'refused: no network']
+		] as const) {
+			show();
+			api.mockImplementation(read);
+			give('r');
+			button('Waive')!.click();
+			await settle();
+			expect(posts()).toEqual([]);
+			expect(document.querySelector('[role="alert"]')!.textContent).toBe(why);
+			expect(document.querySelector<HTMLInputElement>('[data-testid="waiver-reason"]')!.value).toBe(
+				'r'
+			);
+			expect(onchange).toHaveBeenLastCalledWith(false);
+			unmount(c!);
+			c = undefined;
+		}
+	});
+
 	it('only reads where the story cannot be written', () => {
 		show({ writable: false, criterion: { n: 2, text: 'two', waiver } });
 		expect(document.querySelector('button')).toBeNull();

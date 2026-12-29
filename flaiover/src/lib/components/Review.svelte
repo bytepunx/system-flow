@@ -795,19 +795,28 @@
 	/**
 	 * A waiver was given or ended here, or refused (S-0969): the story is read again, and what its
 	 * criteria decide with it, so that Accept follows with no reload (ADR-0406). A refusal reads the
-	 * acceptance again only when the story it answers for has other criteria or waivers by now.
+	 * acceptance again only when the story it answers for has other criteria or waivers by now. A story
+	 * that cannot be read is said so above, as when the page's follow cannot read it.
 	 */
 	async function waiverChanged(written: boolean) {
 		const target = id;
 		const token = ++waiverToken;
 		const followed = followToken;
 		if (written) readAcceptance(target);
-		const fresh = await get<{ item: Item }>(`/api/items/${target}`).catch(() => null);
+		let fresh: Item | null = null;
+		let failed: string | null = null;
+		try {
+			fresh = (await get<{ item: Item }>(`/api/items/${target}`)).item;
+		} catch (e) {
+			failed = e instanceof Error ? e.message : String(e);
+		}
 		// the page's follow read the story later (S-1066), and what its criteria decide with it
-		if (!fresh || target !== id || token !== waiverToken || followed !== followToken) return;
+		if (target !== id || token !== waiverToken || followed !== followToken) return;
+		followError = failed;
+		if (!fresh) return;
 		const read = (i: Item | null) => JSON.stringify([i?.body, i?.waivers ?? []]);
-		const moved = read(item) !== read(fresh.item);
-		item = fresh.item;
+		const moved = read(item) !== read(fresh);
+		item = fresh;
 		if (!written && moved) readAcceptance(target);
 	}
 

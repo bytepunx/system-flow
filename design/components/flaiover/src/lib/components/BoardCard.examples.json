@@ -209,7 +209,7 @@
             },
             {
               "kind": "criteria_unticked",
-              "text": "acceptance criteria 2, 3 unticked on S-0401: tick each one verified with flai criteria tick S-0401 <n>",
+              "text": "acceptance criteria 2, 3 are unticked on S-0401: tick each one verified with flai criteria tick S-0401 <n>, or, as the operator, waive it with flai criteria waive S-0401 <n> --reason <why>",
               "criteria": [
                 2,
                 3

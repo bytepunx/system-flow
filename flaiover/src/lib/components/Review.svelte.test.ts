@@ -316,7 +316,8 @@ describe('Review', () => {
 				preview: (): Record<string, unknown> =>
 					unticked.every((t) => kept.includes(t)) ? BRANCH : { ...BRANCH, blockers: [RULE] },
 				criteria: (b: Record<string, unknown>): unknown => {
-					for (const n of (b.waive as number[]) ?? []) kept.push(unticked[n - 2]);
+					for (const n of (b.waive as number[]) ?? [])
+						if (!kept.includes(unticked[n - 2])) kept.push(unticked[n - 2]);
 					for (const n of (b.unwaive as number[]) ?? [])
 						kept.splice(kept.indexOf(unticked[n - 2]), 1);
 					return json({});
@@ -426,6 +427,36 @@ describe('Review', () => {
 			await waive();
 			expect(acceptance()).not.toContain('flai went away');
 			expect(accept().disabled).toBe(false);
+		});
+
+		it('says so when it cannot read the story after a waiver, until it can', async () => {
+			let [breaks, down] = [true, false];
+			const flai = waiving([]);
+			backend({
+				get item() {
+					if (down) throw new Error('flai went away');
+					return flai.item;
+				},
+				criteria: (b) => {
+					down = breaks;
+					return flai.criteria(b);
+				},
+				acceptance: () => json(flai.preview())
+			});
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+			const failed = () => document.querySelector('[data-testid="follow-error"]');
+			expect(failed()).toBeNull();
+			await waive();
+			expect(failed()!.textContent).toContain('S-0041 could not be read again: flai went away.');
+			// the story as last read, and Accept as flai's own preview says
+			expect(document.body.textContent).toContain('Neither ticked nor waived.');
+			expect(accept().disabled).toBe(false);
+
+			breaks = down = false;
+			await waive();
+			expect(failed()).toBeNull();
+			expect(document.body.textContent).toContain('1 of 2 checked, 1 waived');
 		});
 
 		it('keeps Accept off while the preview is read again, and passes over an older answer', async () => {
