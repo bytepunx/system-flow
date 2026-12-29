@@ -3,8 +3,8 @@ id: I-0543
 title: "flaiover's writes test of the built flai fails at random with \"the run could not be recorded before acting\""
 class: defect
 status: open
-count: 6
-cost: 21m
+count: 7
+cost: 19m
 first_reported: 2026-12-25T01:53:52Z
 last_reported: 2026-12-29T17:53:31Z
 updated: 2026-12-29T17:53:31Z
@@ -32,6 +32,10 @@ S-1071's close-out (job S-1071-20261229T104941Z, at b63d342) stopped at the flai
 ### 2026-12-29T13:38:06Z
 Story: S-1075.
 S-1075's close-out (job S-1075-20261229T133115Z, commit 76fb1d2) stopped at the flaiover tier with 25 failures in 3 files, 500 in place of 200 in items/[id]/move/designer.test.ts:50. The operator's ~/.flai/serve/requests.json was torn again: valid JSON to character 11603, then 7 stray bytes, last written 2026-12-29T10:54Z. The same test passed through flai test in the story's worktree minutes later, which does not journal into that file. S-1071 is held by the same file (TH-1708). Every close-out flai serve runs stops here until the operator repairs it.
+
+### 2026-12-29T17:35:46Z
+Story: S-1071.
+S-1071's second close-out (job S-1071-20261229T172647Z, at c6bf85184) stopped at the flaiover tier: 14 tests failed in 2 files, the one the log shows with a 500 in place of a 422. The live serve/requests.json parsed when the close-out started at 17:26Z. It was last written at 17:34:43Z and has had 80 stray bytes after its JSON since. S-1075's close-out ran its flaiover tier at the same time, 17:27:45Z to 17:34:40Z, and passed. So two close-outs at once wrote to the one file. It then held 72 records: 60 of /tmp/flaiover- folders and 12 of the operator's real runs in this project.
 
 ### 2026-12-29T17:42:12Z
 Story: S-1070.
