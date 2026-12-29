@@ -3,16 +3,37 @@ id: T-4594
 type: task
 nature: remediation
 title: agent.status serves the waiting reasons, and each action on them and on a failed run, with the host action it needs and whether that is on
-status: backlog
+status: done
 parent: S-1072
 owner: alex
 created: 2026-12-28T23:44:30Z
-updated: 2026-12-28T23:44:30Z
-transitions: []
+updated: 2026-12-29T09:00:57Z
+transitions:
+  - to: ready
+    at: 2026-12-29T08:46:45Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-29T08:46:45Z
+    by: system-flow
+  - to: done
+    at: 2026-12-29T09:00:57Z
+    by: agent-S-1072
 stream: S-1072
 tags: [cli]
 touches: [flai/cmd/serve_actions.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/hostapi.go]
 after: [T-4590, T-4592]
+usage:
+  source: log
+  seconds: 852
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 22
+      output: 119
+      cache_read: 884762
+      cache_write: 281938
+      cost: 1.19
 ---
 # T-4594 agent.status serves the waiting reasons, and each action on them and on a failed run, with the host action it needs and whether that is on
 

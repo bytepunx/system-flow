@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 77
-      output: 4925
-      cache_read: 1314563
-      cache_write: 57232
-      cost: 0.7652
+      input: 69
+      output: 4586
+      cache_read: 1318478
+      cache_write: 50749
+      cost: 0.714
 ---
 # T-4491 The flai design describes the pointer repair, and the operators guide names no git worktree repair
 

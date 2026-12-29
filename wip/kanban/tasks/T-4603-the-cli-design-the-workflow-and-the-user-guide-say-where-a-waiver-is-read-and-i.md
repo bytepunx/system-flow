@@ -3,16 +3,37 @@ id: T-4603
 type: task
 nature: remediation
 title: The CLI design, the workflow, and the user guide say where a waiver is read, and I-0565 is closed
-status: backlog
+status: done
 parent: S-1074
 owner: alex
 created: 2026-12-28T23:52:47Z
-updated: 2026-12-28T23:52:47Z
-transitions: []
+updated: 2026-12-29T08:26:29Z
+transitions:
+  - to: ready
+    at: 2026-12-29T08:22:42Z
+    by: agent-S-1074
+  - to: in-progress
+    at: 2026-12-29T08:22:42Z
+    by: agent-S-1074
+  - to: done
+    at: 2026-12-29T08:26:29Z
+    by: agent-S-1074
 stream: S-1074
 tags: [cli]
 touches: [design/system/flai-cli.md, design/system/workflow.md, docs/users/flai.md, design/issues/I-0565-item-get-and-flai-criteria-list-do-not-show-a-story-s-waivers-so-its-agent.md, design/issues/summary.md]
 after: [T-4600, T-4601, T-4602]
+usage:
+  source: log
+  seconds: 219
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 2
+      output: 49
+      cache_read: 325929
+      cache_write: 2243
+      cost: 0.3343
 ---
 # T-4603 The CLI design, the workflow, and the user guide say where a waiver is read, and I-0565 is closed
 

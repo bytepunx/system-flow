@@ -3,11 +3,11 @@ id: T-4600
 type: task
 nature: remediation
 title: item_get gives a story's waivers, each with its criterion, reason, author, and time
-status: in-progress
+status: done
 parent: S-1074
 owner: alex
 created: 2026-12-28T23:52:27Z
-updated: 2026-12-29T08:11:02Z
+updated: 2026-12-29T08:22:27Z
 transitions:
   - to: ready
     at: 2026-12-29T08:11:01Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-29T08:11:02Z
     by: agent-S-1074
+  - to: done
+    at: 2026-12-29T08:22:27Z
+    by: agent-S-1074
 stream: S-1074
 tags: [cli]
 touches: [flai/internal/mcpserver/server.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server_test.go]
+usage:
+  source: log
+  seconds: 685
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 4
+      output: 6
+      cache_read: 415326
+      cache_write: 8424
+      cost: 0.4316
 ---
 # T-4600 item_get gives a story's waivers, each with its criterion, reason, author, and time
 

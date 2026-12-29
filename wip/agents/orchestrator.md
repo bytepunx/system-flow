@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2676.2898
-accrued_seconds: 1652185
-tasks_completed: 6448
-last_run: 2026-12-29T08:13:53Z
+accrued_cost: 2677.9819
+accrued_seconds: 1652387
+tasks_completed: 6452
+last_run: 2026-12-29T08:47:04Z
 ---
 
 # Orchestrator activity
@@ -45183,6 +45183,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 39
 - Cost: 0.3099 USD, estimated
+
+### 2026-12-29T08:15:38Z
+
+- Summary: Published flaiover 0.78.5 -> 0.78.6 (tag flaiover/v0.78.6, pushed), bundling S-1066: threshold policy met, count 1 at or over the threshold of 1, value 25 USD/week against 1000
+- Items: S-1066
+- Seconds: 18
+- Cost: 0.1972 USD, estimated
+
+### 2026-12-29T08:16:13Z
+
+- Summary: flaiover 0.78.6 is released and pushed, tagged `flaiover/v0.78.6`. It bundles one story, S-1066, where the review page reloads a story's blockers by itself and resolves a blocking thread in place.
+- Items: none
+- Seconds: 35
+- Cost: 0.1835 USD, estimated
+
+### 2026-12-29T08:46:28Z
+
+- Summary: Did not enqueue S-1057: alex had approved it at 08:09:39Z and flai serve moved it to validate at 08:45:05Z, before my review ended. Its close-out passed at the head, 5d09b7c582b4, and the accept preview listed no blocker. The verifier matched criteria 1, 2, 4 and 5 to changed files. Criterion 3 fails in one case, confirmed in the code, not reproduced: a request held for an upgrade loses the pointer repair's log lines. Opened TH-1706 on design/system/flai-cli.md, not on the story, where it would withdraw alex's approval; it recommends landing and a follow-up story. No release evaluated: nothing has landed yet. No policy figure: the story has no cost of delay value; forecast 50m.
+- Items: S-1057
+- Seconds: 113
+- Cost: 0.9208 USD, estimated
+
+### 2026-12-29T08:47:04Z
+
+- Summary: S-1057 is landing on alex's own approval, but one of its five criteria has a gap. I did not enqueue it: flai serve moved it into `validate` at 08:45 UTC, before my review ended. It lands by itself if its integration and smoke suites pass.
+- Items: none
+- Seconds: 36
+- Cost: 0.3906 USD, estimated
 
 ## Refusals
 

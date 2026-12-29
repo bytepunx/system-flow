@@ -2,7 +2,7 @@
 id: D-0732
 title: Two tasks that change flaiover run one after the other, not in one layer at once, since its vitest and svelte-check tiers run over the whole project and a sibling's half-done edit fails the other's tests
 kind: decision
-sources: [S-0921, S-0947, S-0949, S-0956, S-0955, S-1020, S-1022, S-1036, S-1037]
+sources: [S-0921, S-0947, S-0949, S-0956, S-0955, S-1020, S-1022, S-1036, S-1037, S-1066]
 topics: [planning, flaiover, sveltekit, code]
 paths: [flaiover/src]
 date: 2026-12-09
@@ -86,4 +86,6 @@ it.
 
 S-1037's and S-1036's agents re-planned their planners' layers into chains on this entry, one task per layer: T-4413 → T-4497 → T-4414 → T-4415 → T-4416, and T-4408 → T-4409 → T-4410 → T-4411 → T-4412. In each, the tasks draw a component the first one builds, and the last describes the pages the others change (`wip/archive/agents/S-1037.md` and `S-1036.md`, Decisions).
 
-Sources: S-0921, S-0947, S-0949, S-0956, S-0955, S-1020, S-1022, S-1036, S-1037.
+S-1066's agent kept its planner's chain on this entry: T-4538 → T-4539 → T-4540, one per layer. The first two both change `Review.svelte` and `review.ts`, and the last describes what the two build (`wip/archive/agents/S-1066.md`, Decisions).
+
+Sources: S-0921, S-0947, S-0949, S-0956, S-0955, S-1020, S-1022, S-1036, S-1037, S-1066.

@@ -3,16 +3,37 @@ id: T-4593
 type: task
 nature: remediation
 title: The board's agent notice lists each waiting reason with its actions, and draws a failed start's under its words
-status: backlog
+status: done
 parent: S-1072
 owner: alex
 created: 2026-12-28T23:44:20Z
-updated: 2026-12-28T23:44:20Z
-transitions: []
+updated: 2026-12-29T08:39:12Z
+transitions:
+  - to: ready
+    at: 2026-12-29T08:22:50Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-29T08:22:51Z
+    by: system-flow
+  - to: done
+    at: 2026-12-29T08:39:12Z
+    by: agent-S-1072
 stream: S-1072
 tags: [dashboard]
 touches: [flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts]
 after: [T-4591]
+usage:
+  source: log
+  seconds: 981
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 23
+      output: 146
+      cache_read: 901470
+      cache_write: 111549
+      cost: 1.0333
 ---
 # T-4593 The board's agent notice lists each waiting reason with its actions, and draws a failed start's under its words
 

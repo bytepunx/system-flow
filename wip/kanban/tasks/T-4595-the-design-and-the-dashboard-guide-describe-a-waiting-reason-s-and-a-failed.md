@@ -3,16 +3,37 @@ id: T-4595
 type: task
 nature: remediation
 title: The design and the dashboard guide describe a waiting reason's and a failed start's buttons, and I-0563 is closed
-status: backlog
+status: done
 parent: S-1072
 owner: alex
 created: 2026-12-28T23:44:53Z
-updated: 2026-12-28T23:44:53Z
-transitions: []
+updated: 2026-12-29T09:01:53Z
+transitions:
+  - to: ready
+    at: 2026-12-29T09:01:15Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-29T09:01:16Z
+    by: system-flow
+  - to: done
+    at: 2026-12-29T09:01:53Z
+    by: agent-S-1072
 stream: S-1072
 tags: [cli, dashboard]
 touches: [design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/issues/I-0563-the-launcher-s-waiting-text-is-one-string-so-the-step-it-names-for-a-story-such.md, design/issues/summary.md]
 after: [T-4593, T-4594]
+usage:
+  source: log
+  seconds: 35
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 6
+      output: 24
+      cache_read: 564582
+      cache_write: 26774
+      cost: 0.6031
 ---
 # T-4595 The design and the dashboard guide describe a waiting reason's and a failed start's buttons, and I-0563 is closed
 

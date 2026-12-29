@@ -3,11 +3,11 @@ id: S-1057
 type: story
 nature: improvement
 title: flai serve puts a container story's worktree pointers right itself before its close-out starts, in place of telling the operator to run git worktree repair
-status: review
+status: done
 parent: E-0043
 owner: alex
 created: 2026-12-23T20:59:48Z
-updated: 2026-12-29T08:07:31Z
+updated: 2026-12-29T09:03:03Z
 transitions:
   - to: ready
     at: 2026-12-24T22:34:05Z
@@ -48,6 +48,12 @@ transitions:
   - to: review
     at: 2026-12-29T08:07:31Z
     by: agent-S-1057
+  - to: validate
+    at: 2026-12-29T08:45:05Z
+    by: flai
+  - to: done
+    at: 2026-12-29T09:03:03Z
+    by: alex
 tags: [cli]
 topics: [dashboard, container, security]
 touches: [flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, design/issues/I-0559-the-validating-lane-s-state-job-sends-a-story-back-when-main-moves-during-its.md, design/issues/summary.md, design/issues/I-0574-the-validating-lane-s-state-job-checks-a-story-with-flai-serve-s-own-flai-older.md]
@@ -59,7 +65,7 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 16480
+  seconds: 20674
   priced_by: harness
   turns:
     - day: 2026-12-25
@@ -74,20 +80,20 @@ usage:
       work: 94
     - day: 2026-12-29
       ceremony: 3
-      work: 43
+      work: 65
   subagents:
     - type: general-purpose
       runs: 3
       calls: 58
-      cost: 2.3492
+      cost: 2.1919
       last: 2026-12-25T23:51:36Z
   models:
     - model: claude-opus-5-5
-      input: 2277
-      output: 146254
-      cache_read: 39036224
-      cache_write: 1699508
-      cost: 22.7237
+      input: 2323
+      output: 155212
+      cache_read: 44625728
+      cache_write: 1717660
+      cost: 24.1661
   strategic:
     - kind: planner
       seconds: 494
@@ -100,7 +106,7 @@ usage:
           cache_write: 321597
           cost: 5.1195
     - kind: orchestrator
-      seconds: 956
+      seconds: 1069
       estimated: true
       models:
         - model: claude-haiku-5-5
@@ -116,17 +122,17 @@ usage:
           cache_write: 254007
           cost: 0.7605
         - model: claude-opus-5-6
-          input: 114
-          output: 649
-          cache_read: 5194617
-          cache_write: 737607
-          cost: 6.9826
+          input: 126
+          output: 706
+          cache_read: 5650157
+          cache_write: 845220
+          cost: 7.6543
         - model: claude-sonnet-5-6
-          input: 36
-          output: 209
-          cache_read: 1240926
-          cache_write: 263658
-          cost: 0.7569
+          input: 50
+          output: 310
+          cache_read: 1612299
+          cache_write: 366990
+          cost: 1.006
 forecast:
   duration: 50m
   delivery: 2026-12-26T00:35:00Z
@@ -138,35 +144,35 @@ finalized:
   at: 2026-12-24T16:28:31Z
 evidence:
   - criterion: "Before a close-out job, or a Rebase and resolve job, runs its first host step for a container story, and before a request reads the verify record for one, flai serve writes the worktree's `.git` file and the registration's `gitdir` and `commondir` from the main checkout's paths when they name anything else. It writes them itself, from the paths it already knows (`storyGitDir`), and runs no git on what the container wrote."
-    commit: b09d75c7d73923c83b4317c12d4d2537aa6318e1
+    commit: 5d09b7c582b4e6694fecc7269d9751de236ae15b
     files: [flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob.go, flai/internal/serve/resolvejob.go]
-    test: "TestPutGitPointersRightWritesEachWrongPointerAndSaysWhatItNamed, TestAContainerStorysCloseOutPutsRedirectedGitFilesRight, TestAContainerResolvePutsItsGitPointersRightBeforeItsSync, TestAContainerStateJobPutsItsGitPointersRightBeforeItsRebase; close-out passed at 14a37ca, same branch changes"
+    test: "TestPutGitPointersRightWritesEachWrongPointerAndSaysWhatItNamed, TestAContainerStorysCloseOutPutsRedirectedGitFilesRight, TestAContainerResolvePutsItsGitPointersRightBeforeItsSync, TestAContainerStateJobPutsItsGitPointersRightBeforeItsRebase; close-out passed at the head"
     by: agent-S-1057
-    at: 2026-12-29T08:07:18Z
+    at: 2026-12-29T08:50:53Z
   - criterion: It puts them right only while no container of the story runs, neither the agent's nor a close-out's. While one runs, the request is refused as today, with words that say a container of the story is running and that it can be asked again once the container has stopped, and no command.
-    commit: b09d75c7d73923c83b4317c12d4d2537aa6318e1
+    commit: 5d09b7c582b4e6694fecc7269d9751de236ae15b
     files: [flai/internal/serve/verifyjob_container.go, flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob_test.go]
     test: TestACloseOutRefusesToPutGitPointersRightWhileAnyContainerOfTheStoryRuns, TestACloseOutRefusesToPutGitPointersRightWhileTheAgentsContainerRuns, TestAContainerResolveRefusesToPutGitPointersRightWhileTheAgentsContainerRuns
     by: agent-S-1057
-    at: 2026-12-29T08:07:19Z
+    at: 2026-12-29T08:50:54Z
   - criterion: The job's log says what each pointer named and what flai serve wrote, so that the operator can see what the container had changed.
-    commit: b09d75c7d73923c83b4317c12d4d2537aa6318e1
+    commit: 5d09b7c582b4e6694fecc7269d9751de236ae15b
     files: [flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_container.go, flai/internal/serve/resolvejob.go]
     test: TestTheGitPointersARequestPutsRightBeginItsJobsLog, TestAContainerCloseOutPutsItsGitPointersRightBeforeItsFirstStep, TestAContainerResolvePutsItsGitPointersRightBeforeItsSync
     by: agent-S-1057
-    at: 2026-12-29T08:07:20Z
+    at: 2026-12-29T08:50:56Z
   - criterion: "`gitPointers` still refuses a pointer that changes after the repair, before each commit and each sync. Its words name no command: they say the container changed the pointer during the job, and that the next request puts it right."
-    commit: b09d75c7d73923c83b4317c12d4d2537aa6318e1
+    commit: 5d09b7c582b4e6694fecc7269d9751de236ae15b
     files: [flai/internal/serve/verifyjob_container.go, flai/internal/serve/resolvejob.go]
     test: TestAPointerChangedDuringTheJobIsStillRefused, TestAPointerChangedDuringAResolvesSyncIsStillRefused
     by: agent-S-1057
-    at: 2026-12-29T08:07:22Z
+    at: 2026-12-29T08:50:57Z
   - criterion: "Tests cover a pointer put right before the job, a repair refused while a container runs, and a change during the job still refused. `design/system/flai-cli.md` describes the repair where it describes `gitPointers`, and the operators guide names no `git worktree repair`."
-    commit: b09d75c7d73923c83b4317c12d4d2537aa6318e1
+    commit: 5d09b7c582b4e6694fecc7269d9751de236ae15b
     files: [flai/internal/serve/verifyjob_test.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go, design/system/flai-cli.md, docs/operators/index.md]
-    test: "flai test go-test and markdown passed; grep finds no git worktree repair in docs/operators/index.md; close-out passed at 14a37ca"
+    test: "flai test go-test and markdown passed; grep finds no git worktree repair in docs/operators/index.md; close-out passed at the head"
     by: agent-S-1057
-    at: 2026-12-29T08:07:23Z
+    at: 2026-12-29T08:50:58Z
 ---
 # S-1057 flai serve puts a container story's worktree pointers right itself before its close-out starts, in place of telling the operator to run git worktree repair
 
@@ -234,3 +240,4 @@ Figures:
 - 2026-12-29T06:20:10Z: moved to validate: approved by orchestrator at 2026-12-29T02:35:23Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
 - 2026-12-29T06:20:21Z: moved to in-progress: state job S-1057-20261229T062011Z on entering validate: suite integration failed: flai verify S-1057 --all --suite integration exited 1: verify: S-1057 stopped at check (failed); its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1057.state.log
 - 2026-12-29T07:41:09Z: moved to in-progress: the operator alex replied on TH-1698: "Confirmed the recommendation of 2026-12-29T06:25:33Z orchestrator."
+- 2026-12-29T08:45:05Z: moved to validate: approved by alex at 2026-12-29T08:09:39Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

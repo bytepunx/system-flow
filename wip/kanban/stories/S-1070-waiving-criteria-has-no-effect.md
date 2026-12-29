@@ -3,10 +3,10 @@ id: S-1070
 type: story
 nature: remediation
 title: Waiving criteria has no effect
-status: review
+status: in-progress
 owner: alex
 created: 2026-12-28T23:29:45Z
-updated: 2026-12-29T07:56:07Z
+updated: 2026-12-29T08:15:57Z
 transitions:
   - to: ready
     at: 2026-12-28T23:29:47Z
@@ -17,6 +17,12 @@ transitions:
   - to: review
     at: 2026-12-29T07:56:07Z
     by: agent-S-1070
+  - to: validate
+    at: 2026-12-29T08:15:56Z
+    by: flai
+  - to: in-progress
+    at: 2026-12-29T08:15:57Z
+    by: flai
 tags: [dashboard, cli]
 topics: [workflow, review]
 touches: [design/adrs/README.md, design/system/workflow.md, design/system/work-hierarchy.md, design/system/strategic-agents.md, design/system/flai-cli.md, flai/internal/workitem/waivers.go, flai/internal/workitem/waivers_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/workitem_test.go, flai/internal/workitem/item.go, flai/internal/workflow/rules.go, flai/internal/check/check_items.go, flai/internal/check/check_docs.go, flai/internal/check/items_test.go, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/waivers.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/CriterionWaiver.svelte, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", design/system/flaiover-dashboard.md, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/preview/accept_workflow_test.go, flai/internal/preview/orchestrator.go, flai/internal/preview/evidence_test.go, flai/internal/hostapi/writes_test.go, flai/cmd/accept_waived_test.go, flai/cmd/workitems_test.go, flai/cmd/criteria.go, flai/cmd/accept.go, flai/cmd/queue.go, flai/internal/itemedit/criteria.go, flai/internal/mcpserver/accept.go, flai/internal/mcpserver/queue.go, docs/users/flai-reference.md, template/root/design/conventions/work-management.md, design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/conventions/strategic-agents.md, template/root/design/workflows/roles/orchestrator.md, design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/harness/harness_test.go, template/CHANGELOG.md, docs/users/flai.md, docs/users/flaiover.md, docs/users/conventions.md, design/adrs/0406-a-criterion-the-operator-waived-holds-neither-the-acceptance-nor-the-validating.md, "flaiover/src/routes/api/items/[id]/criteria/+server.ts", flai/cmd/accept_formula_test.go, flai/cmd/accept_orchestrator_test.go, flai/cmd/guard.go, flai/internal/guard/guard_rules.go, flai/internal/hostapi/writes_items.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server.go, flai/internal/mergequeue/state.go]
@@ -158,3 +164,5 @@ Figures:
 
 - Forecast 1h45m, lowered from `flai forecast`'s 2h15m at size 59 (3 criteria, 56 touches). S-0969, which built the waiver over the same files, took 1h32m of agent work. Here many touches are one sentence, or a copy of a file already counted. Delivery is flai's date less those 30m.
 - Cost of delay 75 USD a week, as `flai cod` works it out from the operator's 30m of time lost per cycle at `planning.hour_rate` 150. It stands unadjusted.
+- 2026-12-29T08:15:56Z: moved to validate: approved by alex at 2026-12-29T08:11:20Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+- 2026-12-29T08:15:57Z: moved to in-progress: state job S-1070-20261229T081557Z on entering validate: the rebase stopped on conflicts in design/system/flaiover-dashboard.md, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/review.ts: the rebase of story/S-1070 onto main stopped on conflicts in design/system/flaiover-dashboard.md, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/review.ts, which still waits in the worktree: a rebase of story/S-1070 was already in progress in /home/alex/git/bytepunx/system-flow/.flai-cache/worktrees/S-1070, which flai left as it found it; its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1070.state.log

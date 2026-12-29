@@ -3,11 +3,11 @@ id: T-4590
 type: task
 nature: remediation
 title: The launcher keeps each reason a ready story waits with its stories and the actions its words name, beside the joined waiting text
-status: in-progress
+status: done
 parent: S-1072
 owner: alex
 created: 2026-12-28T23:43:58Z
-updated: 2026-12-29T08:10:17Z
+updated: 2026-12-29T08:22:16Z
 transitions:
   - to: ready
     at: 2026-12-29T08:10:17Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-29T08:10:17Z
     by: system-flow
+  - to: done
+    at: 2026-12-29T08:22:16Z
+    by: agent-S-1072
 stream: S-1072
 tags: [cli]
-touches: [flai/internal/serve/agents_state.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_launch_test.go, flai/internal/serve/agents_test.go]
+touches: [flai/internal/serve/agents_state.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_test.go]
+usage:
+  source: log
+  seconds: 719
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 19
+      output: 125
+      cache_read: 661801
+      cache_write: 151907
+      cost: 0.83
 ---
 # T-4590 The launcher keeps each reason a ready story waits with its stories and the actions its words name, beside the joined waiting text
 

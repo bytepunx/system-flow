@@ -3,11 +3,11 @@ id: T-4591
 type: task
 nature: remediation
 title: The story's page draws a waiting reason's and a failed start's actions as buttons under their words
-status: in-progress
+status: done
 parent: S-1072
 owner: alex
 created: 2026-12-28T23:44:06Z
-updated: 2026-12-29T08:10:18Z
+updated: 2026-12-29T08:22:33Z
 transitions:
   - to: ready
     at: 2026-12-29T08:10:17Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-29T08:10:18Z
     by: system-flow
+  - to: done
+    at: 2026-12-29T08:22:33Z
+    by: agent-S-1072
 stream: S-1072
 tags: [dashboard]
 touches: [flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts]
+usage:
+  source: log
+  seconds: 735
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 25
+      output: 127
+      cache_read: 900761
+      cache_write: 167672
+      cost: 1.0898
 ---
 # T-4591 The story's page draws a waiting reason's and a failed start's actions as buttons under their words
 

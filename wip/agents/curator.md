@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 616.2060
-accrued_seconds: 102949
-tasks_completed: 455
-last_run: 2026-12-29T08:09:48Z
+accrued_cost: 617.2309
+accrued_seconds: 103179
+tasks_completed: 456
+last_run: 2026-12-29T08:18:39Z
 ---
 
 # Curator activity
@@ -3650,3 +3650,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0644, D-0685, D-0734, D-0806, D-0809, D-0810
 - Seconds: 259
 - Cost: 1.6715 USD, estimated
+
+### 2026-12-29T08:18:39Z
+
+- Summary: I wrote no new entries, merged S-1066 into D-0732, absorbed nothing, and `flai digest compact` compacted nothing; S-1066's other three decisions were left out, as two are already in `design/system/flaiover-dashboard.md` and one was a one-off rebase agreement with S-1070.
+- Trigger: accepted S-1066
+- Items: D-0732
+- Seconds: 230
+- Cost: 1.0249 USD, estimated

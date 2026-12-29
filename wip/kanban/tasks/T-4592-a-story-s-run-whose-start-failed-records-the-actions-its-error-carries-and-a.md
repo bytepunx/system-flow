@@ -3,16 +3,37 @@ id: T-4592
 type: task
 nature: remediation
 title: A story's run whose start failed records the actions its error carries, and a held start its flai serve left carries Restart the agent
-status: backlog
+status: done
 parent: S-1072
 owner: alex
 created: 2026-12-28T23:44:14Z
-updated: 2026-12-28T23:44:41Z
-transitions: []
+updated: 2026-12-29T08:46:41Z
+transitions:
+  - to: ready
+    at: 2026-12-29T08:22:50Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-29T08:22:50Z
+    by: system-flow
+  - to: done
+    at: 2026-12-29T08:46:41Z
+    by: agent-S-1072
 stream: S-1072
 tags: [cli]
 touches: [flai/internal/serve/agents.go, flai/internal/serve/agents_state.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_test.go, flai/internal/serve/container_test.go, flai/internal/serve/mcpwait_test.go]
 after: [T-4590]
+usage:
+  source: log
+  seconds: 1431
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 27
+      output: 133
+      cache_read: 1021326
+      cache_write: 206851
+      cost: 1.2527
 ---
 # T-4592 A story's run whose start failed records the actions its error carries, and a held start its flai serve left carries Restart the agent
 
