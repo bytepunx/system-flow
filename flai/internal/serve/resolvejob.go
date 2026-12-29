@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -134,6 +135,11 @@ type branchRebase struct {
 	// worktree for the story's agent, which flai serve starts on a thread of
 	// the story's own, while the merger cannot run (ADR-0401 §3).
 	toAgent bool
+	// agentRefused is why flai serve cannot start the story's agent on the
+	// stop, StoryAgentCanRun's answer when handToAgent asked and it could
+	// not; nil otherwise. The send-back says it and carries its steps
+	// (AgentRefusedText, I-0564).
+	agentRefused error
 	// noAgent is whether the job leaves no stop for the story's agent, as a
 	// state job out of a state that is not the validating lane, whose story
 	// is sent back with the stop (ADR-0400 §5): only the merger takes it.
@@ -351,10 +357,12 @@ func (r *branchRebase) dropAgentStop(err error) {
 // handToAgent leaves the rebase the job's sync left waiting on conflicts in
 // the story's worktree for the story's agent, while flai serve can start it
 // (agentCanRun), setting toAgent and saying so in out; it answers whether it
-// did, and, when it cannot be started, says why in out (ADR-0401 §3, §5).
+// did, and, when it cannot be started, keeps why in agentRefused for the send
+// back and says it in out (ADR-0401 §3, §5).
 func (r *branchRebase) handToAgent(out io.Writer) bool {
 	p := r.p
 	if err := p.agentCanRun(r.story); err != nil {
+		r.agentRefused = err
 		fmt.Fprintf(out, "%s: %s's agent cannot be started for the conflicts either: %v\n", r.source, r.story, err)
 		return false
 	}
@@ -435,6 +443,18 @@ func StoryAgentCanRun(o Options, root, story string) error {
 		return withActions(refused("the operator stopped %s's agent, which waits for their retry: the operator's **%s** starts a new one", it.ID, restart.Label), restart)
 	}
 	return nil
+}
+
+// AgentRefusedText is what the thread of a send-back of story adds for the
+// operator when flai serve cannot start the story's agent on it: a paragraph
+// saying so and why, StoryAgentCanRun's answer, with the operator's steps why
+// carries, which the entry carries before Rebase and resolve (ADR-0402,
+// I-0564). It is "" with no steps when why is nil.
+func AgentRefusedText(story string, why error) (string, []actions.Action) {
+	if why == nil {
+		return "", nil
+	}
+	return fmt.Sprintf("\n\nflai serve cannot start %s's agent on this thread: %v.", story, why), carriedActions(why)
 }
 
 // rebaseStoppedPrefix begins the title of the thread of a story's own that
@@ -811,7 +831,8 @@ func (r *resolveJob) sendBack(repo *workitem.Repo, job *closeout.Job, reason, ti
 	}
 	job.Outcome, job.Reason = closeout.OutcomeSentBack, reason
 	met, logged := r.logConflict(repo, now)
-	th, err := sendback.Thread(repo, r.story, title, text(back), now, actions.RebaseAndResolve(r.story))
+	refusedText, steps := AgentRefusedText(r.story, r.agentRefused)
+	th, err := sendback.Thread(repo, r.story, title, text(back)+refusedText, now, slices.Concat(steps, []actions.Action{actions.RebaseAndResolve(r.story)})...)
 	if err != nil {
 		writes.Commit(p.o.Logger, it.Path)
 		job.Reason += fmt.Sprintf("; but its thread could not be opened (%v): tell its agent with flai thread new --on %s", err, r.story)

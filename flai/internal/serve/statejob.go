@@ -758,7 +758,9 @@ func outputTail(said, story string, n int) string {
 // (ADR-0400 §5), and the job's log, and carrying the operator's Rebase and
 // resolve of the story beside its words, after Open the narrative when the
 // rebase found no worktree (ADR-0402, sendBackActions), recording both in
-// job.
+// job. When the rebase stopped on conflicts flai serve could not start the
+// story's agent on, the thread says why too, and carries the operator's step
+// that lets it before Rebase and resolve (AgentRefusedText).
 // A send back that could not be written says so in job's reason, with no
 // command for the operator to type. A story that left the state, or
 // entered it again, since the entry the job ran for is left as it is, as is
@@ -864,7 +866,8 @@ func (j *stateJob) settle(repo *workitem.Repo, job *closeout.Job, failed int) {
 			laneSentBack(p.o, p.e, repo, story, job.ID, laneCause(s), laneStep(s), state, t.To, job.Thread, log)
 		}()
 	}
-	th, err := sendback.Thread(repo, story, sendback.StateJobTitle(story, state, what), j.threadText(job, s, log, t.To), now, j.sendBackActions(s)...)
+	refusedText, steps := AgentRefusedText(story, j.agentRefused)
+	th, err := sendback.Thread(repo, story, sendback.StateJobTitle(story, state, what), j.threadText(job, s, log, t.To)+refusedText, now, slices.Concat(steps, j.sendBackActions(s))...)
 	if err != nil {
 		job.Reason += fmt.Sprintf("; but its thread could not be opened (%v), so %s", err, untoldAgent(story))
 		warn("state job's send back thread not opened", err)

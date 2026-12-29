@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -1688,29 +1689,86 @@ func TestAgentFallbackLeavesAConflictedRebaseForTheStorysAgentAndTheStoryInRevie
 // ADR-0401 §5: while neither the merger can run nor the story's agent can be
 // started, a rebase and resolve whose rebase stops on conflicts aborts it and
 // sends the story back with the send back's thread, as before S-1029, and
-// opens no thread for the agent; its log says why neither takes them.
+// opens no thread for the agent; its log says why neither takes them, and
+// the thread's entry says why the agent cannot be started and carries the
+// operator's step that lets it before Rebase and resolve, on a thread still
+// open from an earlier send back too (I-0564).
 func TestAgentFallbackSendsTheStoryBackWhileItsAgentCannotBeStarted(t *testing.T) {
 	t.Parallel()
-	lab, fake, git := newResolveLab(t)
-	git.conflicts = []string{"flai/cmd/a.go"}
-	fake.answer = stoppedSync(lab)
-	lab.mergerOff("the rebase-merge host action is off for this project: flai serve enable rebase-merge")
-	lab.pass.agentCan = func(string) error { return hostActionOff("the agent host action", hostapi.ActionAgent) }
-	lab.start()
-	lab.askResolve()
-	job := lab.endedJob()
-	if !git.aborted() || job.Outcome != closeout.OutcomeSentBack {
-		t.Errorf("aborted %v; the ended job: %+v", git.aborted(), job)
+	for _, tc := range agentRefusals {
+		for _, open := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s, thread open %v", tc.name, open), func(t *testing.T) {
+				t.Parallel()
+				lab, fake, git := newResolveLab(t)
+				git.conflicts = []string{"flai/cmd/a.go"}
+				fake.answer = stoppedSync(lab)
+				lab.mergerOff("the rebase-merge host action is off for this project")
+				steps, why := tc.refusal(lab.story)
+				lab.pass.agentCan = func(string) error { return why }
+				entry := 0
+				if open {
+					if _, err := sendback.Thread(lab.repo, lab.story, storygit.SentBackPrefix+"an earlier one", "The earlier send back.", time.Now().Add(-time.Hour), actions.RebaseAndResolve(lab.story)); err != nil {
+						t.Fatal(err)
+					}
+					entry = 1
+				}
+				lab.start()
+				lab.askResolve()
+				job := lab.endedJob()
+				if !git.aborted() || job.Outcome != closeout.OutcomeSentBack {
+					t.Errorf("aborted %v; the ended job: %+v", git.aborted(), job)
+				}
+				if status, by := lab.status(); status != workitem.InProgress || by != storygit.SentBackAuthor {
+					t.Errorf("the story is %s, last moved by %s; want it sent back", status, by)
+				}
+				ths := lab.threadsOn()
+				if len(ths) != 1 || !strings.HasPrefix(ths[0].Title, storygit.SentBackPrefix) || ths[0].ID != job.Thread || len(ths[0].Entries()) <= entry {
+					t.Fatalf("want the send back's thread alone, got %+v", ths)
+				}
+				agentRefusedOnEntry(t, ths[0].Entries()[entry], lab.story, why, steps)
+				if !strings.Contains(lab.logged(), "resolve: "+lab.story+"'s agent cannot be started for the conflicts either: "+why.Error()) {
+					t.Errorf("the job's log does not say why the agent does not take them:\n%s", lab.logged())
+				}
+			})
+		}
 	}
-	if status, by := lab.status(); status != workitem.InProgress || by != storygit.SentBackAuthor {
-		t.Errorf("the story is %s, last moved by %s; want it sent back", status, by)
+}
+
+// agentRefusals are reasons flai serve cannot start a story's agent on its
+// rebase's stop, as StoryAgentCanRun gives them, each with the operator's
+// steps it carries: a host action off, a stopped agent, and one with none.
+var agentRefusals = []struct {
+	name    string
+	refusal func(story string) ([]actions.Action, error)
+}{
+	{"the agent host action off", func(string) ([]actions.Action, error) {
+		return []actions.Action{actions.TurnOn(hostapi.ActionAgent)}, hostActionOff("the agent host action", hostapi.ActionAgent)
+	}},
+	{"its agent stopped", func(story string) ([]actions.Action, error) {
+		restart := actions.RestartAgent(story)
+		return []actions.Action{restart}, withActions(refused("the operator stopped %s's agent: the operator's **%s** starts a new one", story, restart.Label), restart)
+	}},
+	{"its agent turned off in the manifest", func(story string) ([]actions.Action, error) {
+		return nil, refused("%s's agent is turned off: agent.enabled is false in system-flow.yaml", story)
+	}},
+}
+
+// agentRefusedOnEntry checks that e, an entry of a send back's thread on
+// story, says that flai serve cannot start the story's agent on it and why,
+// and carries steps, then Rebase and resolve, naming no command that turns
+// the agent on or restarts it.
+func agentRefusedOnEntry(t *testing.T, e threads.Entry, story string, why error, steps []actions.Action) {
+	t.Helper()
+	if says := "flai serve cannot start " + story + "'s agent on this thread: " + why.Error() + "."; !strings.Contains(e.Text, says) {
+		t.Errorf("the entry lacks %q:\n%s", says, e.Text)
 	}
-	ths := lab.threadsOn()
-	if len(ths) != 1 || !strings.HasPrefix(ths[0].Title, storygit.SentBackPrefix) || ths[0].ID != job.Thread {
-		t.Errorf("want the send back's thread alone, got %+v", ths)
+	if want := slices.Concat(steps, []actions.Action{actions.RebaseAndResolve(story)}); !reflect.DeepEqual(e.Actions, want) {
+		t.Errorf("the entry carries %+v, want %+v", e.Actions, want)
 	}
-	if !strings.Contains(lab.logged(), "resolve: "+lab.story+"'s agent cannot be started for the conflicts either: the agent host action is off for this project") {
-		t.Errorf("the job's log does not say why the agent does not take them:\n%s", lab.logged())
+	for _, no := range []string{"flai serve enable", "flai serve agent"} {
+		if strings.Contains(e.Text, no) {
+			t.Errorf("the entry gives the operator %q to type:\n%s", no, e.Text)
+		}
 	}
 }
 

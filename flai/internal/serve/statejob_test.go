@@ -1133,19 +1133,26 @@ func TestAStateJobHandsItsConflictsToTheMergerWhileItCanRun(t *testing.T) {
 }
 
 // ADR-0400 §6: while the merger cannot run, a state job aborts its stopped
-// rebase and sends the story back as before, recording nothing.
+// rebase and sends the story back as before, recording nothing. Outside the
+// validating lane it asks nothing of the story's agent, so the send back
+// carries Rebase and resolve alone (ADR-0401 §5).
 func TestAStateJobAbortsItsConflictsWhileTheMergerCannotRun(t *testing.T) {
 	t.Parallel()
 	lab, fake, git := newStateLab(t)
 	git.conflicts = []string{"flai/cmd/a.go"}
 	fake.answer = stoppedSync(lab)
 	lab.mergerOff("flai serve is not running on this host")
+	lab.pass.agentCan = func(string) error {
+		t.Error("the story's agent was asked about outside the validating lane")
+		return hostActionOff("the agent host action", hostapi.ActionAgent)
+	}
 	lab.moveStory(integration)
 	lab.lookOnce()
 	job, _ := lab.stateJob()
 	if !git.aborted() || job.Outcome != closeout.OutcomeSentBack || strings.Contains(job.Reason, "merger") || !strings.Contains(job.StateSteps[0].Reason, "which flai aborted") {
 		t.Errorf("aborted %v; the state job: %+v", git.aborted(), job)
 	}
+	rebaseActionOnEntry(t, lab.threadsOn()[0].Entries()[0], lab.story)
 }
 
 // laneConflictLab is a lane lab whose story and a second, next, are approved
@@ -1301,25 +1308,34 @@ func TestALaneEntryRebaseLeftForTheAgentReturnsTheStoryToReview(t *testing.T) {
 // whose rebase stops on conflicts aborts it and sends the story back to
 // in-progress along the lane's send-back, with the send back's thread, its
 // approval withdrawn, journalled once as lane.sent_back with cause conflict;
-// no thread for the agent is opened, and the lane frees at once.
+// no thread for the agent is opened, and the lane frees at once. The entry
+// says why the agent cannot be started and carries the operator's step that
+// lets it before Rebase and resolve (I-0564).
 func TestALaneEntryRebaseNeitherCanTakeSendsTheStoryBack(t *testing.T) {
 	t.Parallel()
-	lab, next := laneConflictLab(t)
-	lab.mergerOff("the rebase-merge host action is off for this project: flai serve enable rebase-merge")
-	lab.pass.agentCan = func(string) error { return hostActionOff("the agent host action", hostapi.ActionAgent) }
-	j := laneConflictEnter(lab)
-	if !lab.git.aborted() || j.Outcome != closeout.OutcomeSentBack || !strings.Contains(j.StateSteps[0].Reason, "which flai aborted") {
-		t.Errorf("aborted %v; the state job: %+v", lab.git.aborted(), j)
+	for _, tc := range agentRefusals {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			lab, next := laneConflictLab(t)
+			lab.mergerOff("the rebase-merge host action is off for this project")
+			steps, why := tc.refusal(lab.story)
+			lab.pass.agentCan = func(string) error { return why }
+			j := laneConflictEnter(lab)
+			if !lab.git.aborted() || j.Outcome != closeout.OutcomeSentBack || !strings.Contains(j.StateSteps[0].Reason, "which flai aborted") {
+				t.Errorf("aborted %v; the state job: %+v", lab.git.aborted(), j)
+			}
+			ths := lab.threadsOn()
+			if len(ths) != 1 || ths[0].ID != j.Thread || isRebaseStopped(ths[0]) ||
+				ths[0].Title != sendback.StateJobTitle(lab.story, "validating", "the rebase stopped on conflicts in flai/cmd/a.go") {
+				t.Fatalf("want the send back's thread alone, got %+v", ths)
+			}
+			agentRefusedOnEntry(t, ths[0].Entries()[0], lab.story, why, steps)
+			if n := len(lab.laneEntries(laneReturnedMethod)); n != 0 {
+				t.Errorf("a send-back journalled %d returns", n)
+			}
+			lab.checkSentBack(next, metrics.CauseConflict, closeout.StepRebase)
+		})
 	}
-	ths := lab.threadsOn()
-	if len(ths) != 1 || ths[0].ID != j.Thread || isRebaseStopped(ths[0]) ||
-		ths[0].Title != sendback.StateJobTitle(lab.story, "validating", "the rebase stopped on conflicts in flai/cmd/a.go") {
-		t.Errorf("want the send back's thread alone, got %+v", ths)
-	}
-	if n := len(lab.laneEntries(laneReturnedMethod)); n != 0 {
-		t.Errorf("a send-back journalled %d returns", n)
-	}
-	lab.checkSentBack(next, metrics.CauseConflict, closeout.StepRebase)
 }
 
 // S-1034 criteria 4 and 6, inventory row A6: a state job's send back that
