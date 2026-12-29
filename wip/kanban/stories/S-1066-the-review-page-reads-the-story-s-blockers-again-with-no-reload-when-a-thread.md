@@ -3,11 +3,11 @@ id: S-1066
 type: story
 nature: improvement
 title: The review page reads the story's blockers again, with no reload, when a thread on it is answered or resolved or the story changes, and resolves a blocking thread in place
-status: in-progress
+status: review
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:02:56Z
-updated: 2026-12-29T07:27:40Z
+updated: 2026-12-29T07:58:35Z
 transitions:
   - to: ready
     at: 2026-12-28T20:14:11Z
@@ -15,18 +15,37 @@ transitions:
   - to: in-progress
     at: 2026-12-29T07:27:40Z
     by: agent-S-1066
+  - to: review
+    at: 2026-12-29T07:58:35Z
+    by: agent-S-1066
 tags: [dashboard]
 topics: [dashboard, acceptance, threads]
-touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/events.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/lib/events.test.ts, flaiover/src/lib/changes.ts, flaiover/src/lib/changes.test.ts, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, design/components/flaiover/src/lib/components/Threads.examples.json]
+touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, design/components/flaiover/src/lib/components/Threads.examples.json]
 agent:
   harness: claude-code
   model: claude-opus-5-5
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1865
+  priced_by: harness
+  turns:
+    - day: 2026-12-29
+      work: 53
+  subagents:
+    - type: fork
+      runs: 2
+      calls: 77
+      cost: 7.5125
+      last: 2026-12-29T07:40:08Z
+  models:
+    - model: claude-opus-5-5
+      input: 280
+      output: 73235
+      cache_read: 37225671
+      cache_write: 441089
+      cost: 12.0228
   strategic:
     - kind: planner
       seconds: 315
@@ -39,7 +58,7 @@ usage:
           cache_write: 355636
           cost: 4.7186
     - kind: orchestrator
-      seconds: 287
+      seconds: 391
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -49,11 +68,17 @@ usage:
           cache_write: 32174
           cost: 0.1057
         - model: claude-opus-5-6
-          input: 26
-          output: 185
-          cache_read: 1228483
-          cache_write: 100809
-          cost: 1.4279
+          input: 36
+          output: 291
+          cache_read: 1547838
+          cache_write: 187847
+          cost: 1.9095
+        - model: claude-sonnet-5-6
+          input: 16
+          output: 113
+          cache_read: 601233
+          cache_write: 142607
+          cost: 0.3883
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 10m
@@ -71,6 +96,37 @@ forecast:
 finalized:
   by: orchestrator
   at: 2026-12-28T20:14:05Z
+evidence:
+  - criterion: "The review page listens to the project's event stream for a `change` to the story's item file, to its tasks, and to a thread on the story or one of its tasks under `wip/threads/`. On each one, debounced, it reads again the item, its threads and their actions, the accept preview, and the lane and queue."
+    commit: 9f12e67247bcb7f08a3da3bfd178febf1032fe2f
+    files: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/review.ts]
+    test: "Review.svelte.test.ts 'following the story as it changes (S-1066)' and review.test.ts changesFor; close-out passed at 9f12e67"
+    by: agent-S-1066
+    at: 2026-12-29T07:58:20Z
+  - criterion: Each open thread the preview lists as a blocker carries Reply and Resolve in place on the review page. Resolving it there, on the threads page, or in another tab clears the blocker and turns Accept on with no reload.
+    commit: 9f12e67247bcb7f08a3da3bfd178febf1032fe2f
+    files: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/review.ts]
+    test: "Review.svelte.test.ts blocking-thread Reply/Resolve tests, review.test.ts blockingThreads, Threads.svelte.test.ts also; close-out passed at 9f12e67"
+    by: agent-S-1066
+    at: 2026-12-29T07:58:21Z
+  - criterion: Ticking or waiving a criterion, editing the story, and a move (such as S-1061's send-back to in-progress) show on the page with no reload.
+    commit: 9f12e67247bcb7f08a3da3bfd178febf1032fe2f
+    files: [flaiover/src/lib/components/Review.svelte]
+    test: "Review.svelte.test.ts: a tick, a waiver, an edit, and a move each show with no reload; close-out passed at 9f12e67"
+    by: agent-S-1066
+    at: 2026-12-29T07:58:22Z
+  - criterion: "Tests cover the success path and its failure paths: a change to the blocking thread reloads the preview and turns Accept on; a change for another story reloads nothing; a read that fails shows its error and keeps what the page showed; a burst of changes reads once; a socket that reconnects reads everything again."
+    commit: 9f12e67247bcb7f08a3da3bfd178febf1032fe2f
+    files: [flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/review.test.ts]
+    test: "vitest: blocker resolved turns Accept on, other story reads nothing, failed read keeps page, burst reads once, reconnect reads all, older preview dropped; close-out passed at 9f12e67"
+    by: agent-S-1066
+    at: 2026-12-29T07:58:24Z
+  - criterion: "`design/system/flaiover-dashboard.md` and `docs/users/flaiover.md` say the review page follows threads and edits as they happen."
+    commit: 9f12e67247bcb7f08a3da3bfd178febf1032fe2f
+    files: [design/system/flaiover-dashboard.md, docs/users/flaiover.md]
+    test: "markdown and design-routes tiers; close-out passed at 9f12e67"
+    by: agent-S-1066
+    at: 2026-12-29T07:58:25Z
 ---
 # S-1066 The review page reads the story's blockers again, with no reload, when a thread on it is answered or resolved or the story changes, and resolves a blocking thread in place
 
@@ -80,11 +136,11 @@ The review page always shows what blocks the story's acceptance as it is now. To
 
 ## Acceptance criteria
 
-- [ ] The review page listens to the project's event stream for a `change` to the story's item file, to its tasks, and to a thread on the story or one of its tasks under `wip/threads/`. On each one, debounced, it reads again the item, its threads and their actions, the accept preview, and the lane and queue.
-- [ ] Each open thread the preview lists as a blocker carries Reply and Resolve in place on the review page. Resolving it there, on the threads page, or in another tab clears the blocker and turns Accept on with no reload.
-- [ ] Ticking or waiving a criterion, editing the story, and a move (such as S-1061's send-back to in-progress) show on the page with no reload.
-- [ ] Tests cover the success path and its failure paths: a change to the blocking thread reloads the preview and turns Accept on; a change for another story reloads nothing; a read that fails shows its error and keeps what the page showed; a burst of changes reads once; a socket that reconnects reads everything again.
-- [ ] `design/system/flaiover-dashboard.md` and `docs/users/flaiover.md` say the review page follows threads and edits as they happen.
+- [x] The review page listens to the project's event stream for a `change` to the story's item file, to its tasks, and to a thread on the story or one of its tasks under `wip/threads/`. On each one, debounced, it reads again the item, its threads and their actions, the accept preview, and the lane and queue.
+- [x] Each open thread the preview lists as a blocker carries Reply and Resolve in place on the review page. Resolving it there, on the threads page, or in another tab clears the blocker and turns Accept on with no reload.
+- [x] Ticking or waiving a criterion, editing the story, and a move (such as S-1061's send-back to in-progress) show on the page with no reload.
+- [x] Tests cover the success path and its failure paths: a change to the blocking thread reloads the preview and turns Accept on; a change for another story reloads nothing; a read that fails shows its error and keeps what the page showed; a burst of changes reads once; a socket that reconnects reads everything again.
+- [x] `design/system/flaiover-dashboard.md` and `docs/users/flaiover.md` say the review page follows threads and edits as they happen.
 
 ## Tasks
 

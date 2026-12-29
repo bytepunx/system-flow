@@ -4,10 +4,10 @@ title: S-1069 is verified, but only you can approve it, and not before the host 
 anchor:
   path: wip/kanban/stories/S-1069-the-story-s-agent-has-its-verifier-check-every-criterion-at-the-branch-head.md
   item: S-1069
-status: open
-participants: [orchestrator]
+status: resolved
+participants: [orchestrator, alex]
 created: 2026-12-29T07:20:54Z
-updated: 2026-12-29T07:20:54Z
+updated: 2026-12-29T07:42:30Z
 ---
 
 # TH-1704 S-1069 is verified, but only you can approve it, and not before the host runs flai 1.136.9
@@ -38,3 +38,6 @@ flai host upgrade
 **One thing to know, not a blocker:** the messages that resume an agent's session, such as after a send-back or an answered thread, do not repeat the request for the verifier's review. The session's first prompt makes it.
 
 For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after.
+
+### 2026-12-29T07:42:30Z alex
+Resolved.

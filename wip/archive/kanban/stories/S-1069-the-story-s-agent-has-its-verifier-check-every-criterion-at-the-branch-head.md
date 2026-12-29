@@ -3,11 +3,11 @@ id: S-1069
 type: story
 nature: remediation
 title: The story's agent has its verifier check every criterion at the branch head before each move to review, and never ticks a criterion met only in part
-status: review
+status: done
 parent: E-0045
 owner: alex
 created: 2026-12-28T20:01:06Z
-updated: 2026-12-29T07:17:03Z
+updated: 2026-12-29T08:05:20Z
 transitions:
   - to: ready
     at: 2026-12-29T00:53:49Z
@@ -18,6 +18,12 @@ transitions:
   - to: review
     at: 2026-12-29T07:17:03Z
     by: agent-S-1069
+  - to: validate
+    at: 2026-12-29T07:43:34Z
+    by: flai
+  - to: done
+    at: 2026-12-29T08:05:20Z
+    by: alex
 blocked:
   - from: 2026-12-29T03:10:48Z
     until: 2026-12-29T06:21:30Z
@@ -164,3 +170,4 @@ Figures:
 
 - Forecast 42m, as `flai forecast` gives it at size 18 (3 criteria, 15 touches). It stands unadjusted: the work is prose in one ADR, two conventions, and one prompt, with few tests.
 - Cost of delay: 37.50 USD a week, as `flai cod` works it out from the 15m of time lost per cycle set on TH-1667, at `planning.hour_rate` 150. It stands unadjusted. It is half of the 30m that TH-1664 set for S-1064 before the split.
+- 2026-12-29T07:43:34Z: moved to validate: approved by alex at 2026-12-29T07:42:38Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

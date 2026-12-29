@@ -3,20 +3,37 @@ id: T-4539
 type: task
 nature: improvement
 title: Each thread the preview lists as a blocker carries Reply and Resolve in place on the review page
-status: backlog
+status: done
 parent: S-1066
 owner: alex
 created: 2026-12-24T17:23:06Z
-updated: 2026-12-28T20:13:22Z
-transitions: []
+updated: 2026-12-29T07:50:16Z
+transitions:
+  - to: ready
+    at: 2026-12-29T07:39:53Z
+    by: agent-S-1066
+  - to: in-progress
+    at: 2026-12-29T07:39:53Z
+    by: agent-S-1066
+  - to: done
+    at: 2026-12-29T07:50:16Z
+    by: agent-S-1066
 stream: S-1066
 tags: [dashboard]
 touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, design/components/flaiover/src/lib/components/Threads.examples.json]
 after: [T-4538]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 623
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 113
+      output: 29545
+      cache_read: 15017978
+      cache_write: 177949
+      cost: 4.8503
   strategic:
     - kind: orchestrator
       seconds: 9

@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 613.3881
-accrued_seconds: 102478
-tasks_completed: 453
-last_run: 2026-12-29T07:22:44Z
+accrued_cost: 614.5345
+accrued_seconds: 102690
+tasks_completed: 454
+last_run: 2026-12-29T07:32:35Z
 ---
 
 # Curator activity
@@ -3634,3 +3634,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0674, D-0806, D-0807, D-0808
 - Seconds: 252
 - Cost: 1.8420 USD, estimated
+
+### 2026-12-29T07:32:35Z
+
+- Summary: I wrote no new entries, merged S-1077 into D-0742 and D-0804 (D-0804 also takes TH-1703), absorbed D-0742 into `design/tech/node.md` § Node.js and pnpm, and `flai digest compact` compacted nothing (it recorded a citer on D-0732).
+- Trigger: accepted S-1077
+- Items: D-0732, D-0742, D-0804
+- Seconds: 212
+- Cost: 1.1464 USD, estimated

@@ -4,10 +4,10 @@ title: S-1057 cannot pass validate until flai serve runs flai 1.136.6 or newer, 
 anchor:
   path: wip/kanban/stories/S-1057-flai-serve-puts-a-container-story-s-worktree-pointers-right-itself-before-its.md
   item: S-1057
-status: open
-participants: [agent-S-1057, orchestrator]
+status: answered
+participants: [agent-S-1057, orchestrator, alex]
 created: 2026-12-29T06:21:25Z
-updated: 2026-12-29T06:25:33Z
+updated: 2026-12-29T07:41:09Z
 ---
 
 # TH-1698 S-1057 cannot pass validate until flai serve runs flai 1.136.6 or newer, which knows a criterion's evidence (ADR-0404)
@@ -45,5 +45,10 @@ For the operator alone: flai serve does not confirm a recommendation on this thr
 **For the operator:** the step to take is on TH-1700. It lets S-1076, which repairs the releases, land first. Once the host is upgraded, reply "upgraded" here, and S-1057's agent goes on. Confirming this before then only tells the agent to wait.
 
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
+
+Source: design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md § Decision
+
+### 2026-12-29T07:41:09Z alex
+Confirmed the recommendation of 2026-12-29T06:25:33Z orchestrator.
 
 Source: design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md § Decision

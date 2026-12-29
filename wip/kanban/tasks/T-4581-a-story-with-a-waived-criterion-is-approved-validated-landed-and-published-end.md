@@ -24,16 +24,16 @@ touches: [flai/cmd/accept_waived_test.go, flai/cmd/workitems_test.go, flai/cmd/c
 after: [T-4580]
 usage:
   source: log
-  seconds: 1216
+  seconds: 1222
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 42
-      output: 237
-      cache_read: 2196489
-      cache_write: 393651
-      cost: 2.622
+      input: 288
+      output: 21456
+      cache_read: 2464586
+      cache_write: 281424
+      cost: 2.5525
 ---
 # T-4581 A story with a waived criterion is approved, validated, landed, and published end to end, and flai's help says so
 

@@ -18,7 +18,7 @@ tags: [cli, dashboard, conventions]
 topics: [threads, acceptance, workflow, strategic-agents, testing]
 usage:
   source: sum
-  seconds: 43721
+  seconds: 45586
   priced_by: harness
   turns:
     - day: 2026-12-28
@@ -26,8 +26,13 @@ usage:
       work: 320
     - day: 2026-12-29
       ceremony: 11
-      work: 309
+      work: 362
   subagents:
+    - type: fork
+      runs: 2
+      calls: 77
+      cost: 7.5125
+      last: 2026-12-29T07:40:08Z
     - type: general-purpose
       runs: 31
       calls: 854
@@ -40,11 +45,11 @@ usage:
       last: 2026-12-29T07:15:38Z
   models:
     - model: claude-opus-5-5
-      input: 15175
-      output: 889295
-      cache_read: 191722747
-      cache_write: 9306661
-      cost: 112.3819
+      input: 15455
+      output: 962530
+      cache_read: 228948418
+      cache_write: 9747750
+      cost: 124.4047
     - model: claude-sonnet-5-6
       input: 52
       output: 24869
@@ -75,7 +80,7 @@ usage:
           cache_write: 1957851
           cost: 26.4299
     - kind: orchestrator
-      seconds: 3273
+      seconds: 3377
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -85,17 +90,17 @@ usage:
           cache_write: 341387
           cost: 1.3666
         - model: claude-opus-5-6
-          input: 413
-          output: 2830
-          cache_read: 18051475
-          cache_write: 2619610
-          cost: 23.0413
+          input: 423
+          output: 2936
+          cache_read: 18370830
+          cache_write: 2706648
+          cost: 23.5229
         - model: claude-sonnet-5-6
-          input: 114
-          output: 675
-          cache_read: 4734232
-          cache_write: 785112
-          cost: 2.8502
+          input: 130
+          output: 788
+          cache_read: 5335465
+          cache_write: 927719
+          cost: 3.2385
 ---
 # E-0045 Threads and criteria settle while a story is in progress: every answer reaches the agent that owns its thread, and review holds nothing that only review settles
 

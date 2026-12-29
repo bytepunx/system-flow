@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 961
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 24
-      output: 94
-      cache_read: 1077638
-      cache_write: 179514
-      cost: 1.2726
+      input: 140
+      output: 10414
+      cache_read: 1196214
+      cache_write: 136592
+      cost: 1.2389
 ---
 # T-4578 The criteria-ticked rule and flai check pass over a waived criterion at done
 

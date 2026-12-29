@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1519
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 35
-      output: 126
-      cache_read: 1586972
-      cache_write: 371795
-      cost: 1.9828
+      input: 218
+      output: 16226
+      cache_read: 1863819
+      cache_write: 212824
+      cost: 1.9303
 ---
 # T-4580 The acceptance preview, the merge queue, and the orchestrator's acceptance pass over a waived criterion
 

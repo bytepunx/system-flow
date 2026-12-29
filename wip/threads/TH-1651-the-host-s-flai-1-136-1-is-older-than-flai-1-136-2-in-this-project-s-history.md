@@ -3,10 +3,10 @@ id: TH-1651
 title: The host's flai 1.136.1 is older than flai 1.136.2 in this project's history
 anchor:
   path: system-flow.yaml
-status: open
+status: resolved
 participants: [flai serve]
 created: 2026-12-28T18:33:00Z
-updated: 2026-12-28T18:33:00Z
+updated: 2026-12-29T07:31:18Z
 ---
 
 # TH-1651 The host's flai 1.136.1 is older than flai 1.136.2 in this project's history
@@ -39,3 +39,6 @@ flai serve asks once for each release: a newer one asks again.
   }
 ]
 ```
+
+### 2026-12-29T07:31:18Z flai serve
+Resolved: flai 1.136.9 is installed, at or above flai 1.136.2, so flai serve resolves this thread (ADR-0392).

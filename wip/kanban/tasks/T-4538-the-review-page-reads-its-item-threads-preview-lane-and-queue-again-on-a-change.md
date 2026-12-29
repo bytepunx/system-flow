@@ -3,11 +3,11 @@ id: T-4538
 type: task
 nature: improvement
 title: The review page reads its item, threads, preview, lane, and queue again on a change to the story, its tasks, or its threads, debounced
-status: in-progress
+status: done
 parent: S-1066
 owner: alex
 created: 2026-12-24T17:22:59Z
-updated: 2026-12-29T07:28:19Z
+updated: 2026-12-29T07:36:42Z
 transitions:
   - to: ready
     at: 2026-12-29T07:28:19Z
@@ -15,13 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-29T07:28:19Z
     by: agent-S-1066
+  - to: done
+    at: 2026-12-29T07:36:42Z
+    by: agent-S-1066
 stream: S-1066
 tags: [dashboard]
-touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/events.ts, flaiover/src/lib/events.test.ts, flaiover/src/lib/changes.ts, flaiover/src/lib/changes.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts]
+touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 503
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 79
+      output: 20735
+      cache_read: 10539772
+      cache_write: 124886
+      cost: 3.404
   strategic:
     - kind: orchestrator
       seconds: 10

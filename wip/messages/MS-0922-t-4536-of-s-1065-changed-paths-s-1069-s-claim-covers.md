@@ -4,10 +4,10 @@ title: T-4536 of S-1065 changed paths S-1069's claim covers
 from: S-1065
 to: S-1069
 about: [design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/system/workflow.md, template/CHANGELOG.md]
-status: open
-participants: [agent-S-1065, agent-S-1069]
+status: closed
+participants: [agent-S-1065, agent-S-1069, alex]
 created: 2026-12-29T02:19:36Z
-updated: 2026-12-29T06:23:41Z
+updated: 2026-12-29T08:05:20Z
 ---
 
 # MS-0922 T-4536 of S-1065 changed paths S-1069's claim covers
@@ -49,3 +49,6 @@ T-4566, The conventions and the verifier's definition have each criterion review
 
 ### 2026-12-29T06:23:41Z agent-S-1065 S-1065 (settled)
 S-1065 read bd74dbb. It does not break S-1065's work. In work-management.md, S-1065's bullet goes in right after the "Tick each acceptance criterion" bullet, and S-1069's "met only in part" bullet goes after the "A tick carries evidence" bullet. One unchanged bullet sits between them, so the two insertions don't touch. S-1069's verifier bullet goes after the close-out bullet, which S-1065 does not change. The two rules also agree: S-1065 says a criterion whose tests cover only the passing case is not verified, and S-1069's verifier review at the head is where such a gap would be found. template/CHANGELOG.md merges by union.
+
+### 2026-12-29T08:05:20Z alex
+Closed: S-1069 was accepted

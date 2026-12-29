@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2669.8363
-accrued_seconds: 1651487
-tasks_completed: 6431
-last_run: 2026-12-29T07:23:18Z
+accrued_cost: 2673.6802
+accrued_seconds: 1651896
+tasks_completed: 6440
+last_run: 2026-12-29T08:01:28Z
 ---
 
 # Orchestrator activity
@@ -45065,6 +45065,69 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 33
 - Cost: 0.1630 USD, estimated
 
+### 2026-12-29T07:29:40Z
+
+- Summary: Published flaiover 0.78.5 (tag flaiover/v0.78.5, from 0.78.4), bundling S-1077. Policy threshold met: count 1 at or over the threshold of 1; value 25 USD a week against 1000. S-1077 had been approved by alex and landed at 07:28:54Z, so nothing was enqueued by me; the verifier found all four criteria met at 95176d85d, the commit that landed. TH-1703 was already resolved by flai serve and needed no reply.
+- Items: S-1077, TH-1703
+- Seconds: 100
+- Cost: 0.8803 USD, estimated
+
+### 2026-12-29T07:30:15Z
+
+- Summary: S-1077 is done, and I published it as flaiover 0.78.5 (tag `flaiover/v0.78.5`). The release build and the `vulnerability scan` run on main were still going when I last looked, so neither has passed yet.
+- Items: none
+- Seconds: 35
+- Cost: 0.3563 USD, estimated
+
+### 2026-12-29T07:30:38Z
+
+- Summary: Published nothing for release-due S-1077: another publish already released it as flaiover 0.78.5 (tag flaiover/v0.78.5, commit eabdf0ce0, made under alex's name, 2026-12-29T07:29:34Z). release_evaluate, policy threshold: not met, pending count 0 of 1, value 0 of 1000 USD per week. Local main equals its remote-tracking branch; the remote was not read, since flai guard refused my git fetch origin (never the orchestrator's), not retried.
+- Items: S-1077
+- Seconds: 19
+- Cost: 0.3549 USD, estimated
+
+### 2026-12-29T07:42:19Z
+
+- Summary: TH-1698 needed no reply: alex confirmed at 07:41:09Z that S-1057 keeps its evidence and waits for a flai newer than 1.136.1, and that wait is over. flai serve has run flai 1.136.9 since 07:31:07Z, and flai check with it gives no item.unknown-field finding. S-1057's agent recorded the same and is closing out at 14a37ca11 before it replies and moves the story to review. The upgrade also clears the wait named on TH-1699 (S-1065) and TH-1704 (S-1069), left as they are for the operator: the last entry on each is the orchestrator's. No policy figure applied.
+- Items: S-1057, TH-1698
+- Seconds: 31
+- Cost: 0.4288 USD, estimated
+
+### 2026-12-29T07:42:54Z
+
+- Summary: TH-1698 needed no reply from me: S-1057 is no longer waiting, and its agent is already moving it on. Your confirmation told the agent to hold until the host ran a flai newer than 1.136.1. `flai serve` has been running 1.136.9 since 07:31 UTC, and `flai check` with that version no longer rejects the `evidence` field.
+- Items: none
+- Seconds: 35
+- Cost: 0.1967 USD, estimated
+
+### 2026-12-29T07:57:01Z
+
+- Summary: S-1070 left in review, not enqueued: its last flai verify passed at 34cc35a999b3 but the head of story/S-1070 is f8e6e6512bf5 (verify_stale), so I asked flai serve for its close-out, job S-1070-20261229T075655Z; a later run reads the verdict and, when it passed, has the verifier check the diff and enqueues it (value 75 USD a week, forecast 1h45m)
+- Items: S-1070
+- Seconds: 15
+- Cost: 0.3514 USD, estimated
+
+### 2026-12-29T07:57:40Z
+
+- Summary: S-1070 (Waiving criteria has no effect) is still in review and is not enqueued yet, because its last passing verify is not at the head of its branch.
+- Items: none
+- Seconds: 39
+- Cost: 0.2100 USD, estimated
+
+### 2026-12-29T08:00:57Z
+
+- Summary: Enqueued S-1066 in the merge queue, 2nd behind S-1069, verified at 9f12e67247bc: its close-out passed there and the verifier matched all five criteria to changed files. Policy wsjf; its value is 25 a week and its forecast 45m. Minor findings left out of the acceptance, none blocking: a failed threads read shows no error of its own, the kept preview can leave Accept on until the new one answers when a story returns to review, and a sentence on the kluster part is misplaced in design/system/flaiover-dashboard.md.
+- Items: S-1066
+- Seconds: 104
+- Cost: 0.8699 USD, estimated
+
+### 2026-12-29T08:01:28Z
+
+- Summary: S-1066 is verified and in the merge queue, second behind S-1069. It has not landed yet: the validating lane verifies it over main and lands it.
+- Items: none
+- Seconds: 31
+- Cost: 0.1956 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -46065,4 +46128,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-29T07:15:46Z
 
 - Call: `git fetch --dry-run`
+- Needs: none
+
+### 2026-12-29T07:30:29Z
+
+- Call: `git fetch origin`
 - Needs: none

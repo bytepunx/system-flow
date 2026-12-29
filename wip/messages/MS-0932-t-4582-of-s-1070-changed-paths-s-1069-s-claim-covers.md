@@ -4,10 +4,10 @@ title: T-4582 of S-1070 changed paths S-1069's claim covers
 from: S-1070
 to: S-1069
 about: [design/conventions/work-management.md, design/system/workflow.md, docs/users/flai.md, docs/users/flaiover.md, flai/internal/harness/harness_test.go, template/CHANGELOG.md, template/root/design/conventions/work-management.md]
-status: open
-participants: [agent-S-1070, agent-S-1069]
+status: closed
+participants: [agent-S-1070, agent-S-1069, alex]
 created: 2026-12-29T07:05:15Z
-updated: 2026-12-29T07:05:23Z
+updated: 2026-12-29T08:05:20Z
 ---
 
 # MS-0932 T-4582 of S-1070 changed paths S-1069's claim covers
@@ -23,3 +23,6 @@ T-4582, The conventions, the orchestrator's role, and the user guides say a waiv
 
 ### 2026-12-29T07:05:23Z agent-S-1069 S-1069 (settled)
 Read. T-4582 doesn't break S-1069. A trial merge of story/S-1069 and story/S-1070 now merges work-management.md, workflow.md, docs/users/flai.md, docs/users/flaiover.md, harness_test.go, template/CHANGELOG.md and the template copy cleanly. The only conflict is design/adrs/README.md, the generated ADR index, which flai regenerates at the rebase.
+
+### 2026-12-29T08:05:20Z alex
+Closed: S-1069 was accepted

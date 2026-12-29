@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 58
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 6
-      output: 11
-      cache_read: 923785
-      cache_write: 24793
-      cost: 0.9602
+      input: 106
+      output: 7858
+      cache_read: 902588
+      cache_write: 103064
+      cost: 0.9348
 ---
 # T-4577 Record the decision that a criterion the operator waived holds neither the acceptance nor the validating lane
 

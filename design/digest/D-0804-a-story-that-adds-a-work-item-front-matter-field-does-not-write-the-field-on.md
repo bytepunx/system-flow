@@ -2,7 +2,7 @@
 id: D-0804
 title: "A story that adds a work-item front-matter field does not write the field on its own item before the flai that knows it is released; its agent keeps those values in the narrative's Decisions"
 kind: decision
-sources: [S-1064, I-0561, S-1056, I-0566]
+sources: [S-1064, I-0561, S-1056, I-0566, S-1077, TH-1703]
 topics: [workflow, flai, planning]
 paths: [flai/internal/workitem/front-matter-fields.txt, flai/internal/workitem/repo.go, design/system/work-hierarchy.md]
 date: 2026-12-29
@@ -32,6 +32,8 @@ The reason: the listing paths read past an unknown field, but `flai check` stays
 
 S-1056 met that failure from the other side. S-1057 and S-1076 carried `evidence` while S-1056's tree did not know it, so each close-out of S-1056 found `item.unknown-field` on them, outside the story, and recorded it on I-0566. That left its worktree with a change to commit and its branch's head one commit past the verified one (`wip/archive/agents/S-1056.md`, Current state).
 
+S-1077 met it the same way. Its close-out verified one commit, then committed the `item.unknown-field` finding as an issue, so the verify record no longer covered the branch's head. When the operator sent the story back by hand (TH-1703), its agent took that, and a branch behind main, as what was wrong. It folded the new issue into I-0566, rebased, and closed out again at the new head (`wip/archive/agents/S-1077.md`, Decisions).
+
 I-0561 records the friction and was open when this was written: it asks for a stated way to use such a field on its own story.
 
-Sources: S-1064, I-0561, S-1056, I-0566.
+Sources: S-1064, I-0561, S-1056, I-0566, S-1077, TH-1703.

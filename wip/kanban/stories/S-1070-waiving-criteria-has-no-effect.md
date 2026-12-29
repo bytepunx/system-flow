@@ -3,16 +3,19 @@ id: S-1070
 type: story
 nature: remediation
 title: Waiving criteria has no effect
-status: in-progress
+status: review
 owner: alex
 created: 2026-12-28T23:29:45Z
-updated: 2026-12-29T07:25:47Z
+updated: 2026-12-29T07:56:07Z
 transitions:
   - to: ready
     at: 2026-12-28T23:29:47Z
     by: alex
   - to: in-progress
     at: 2026-12-29T06:20:28Z
+    by: agent-S-1070
+  - to: review
+    at: 2026-12-29T07:56:07Z
     by: agent-S-1070
 tags: [dashboard, cli]
 topics: [workflow, review]
@@ -27,25 +30,24 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 3913
-  estimated: true
-  priced_by: estimate
+  seconds: 5769
+  priced_by: harness
   turns:
     - day: 2026-12-29
-      work: 28
+      work: 62
   subagents:
     - type: general-purpose
       runs: 5
       calls: 65
-      cost: 7.1564
+      cost: 6.9667
       last: 2026-12-29T07:05:43Z
   models:
     - model: claude-opus-5-6
-      input: 200
-      output: 845
-      cache_read: 10743916
-      cache_write: 1706492
-      cost: 12.6034
+      input: 2015
+      output: 149859
+      cache_read: 17213673
+      cache_write: 1965581
+      cost: 17.8275
   strategic:
     - kind: planner
       seconds: 289
@@ -58,15 +60,15 @@ usage:
           cache_write: 422685
           cost: 5.0999
     - kind: orchestrator
-      seconds: 100
+      seconds: 115
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 18
-          output: 167
-          cache_read: 882772
-          cache_write: 117692
-          cost: 1.1569
+          input: 26
+          output: 230
+          cache_read: 1098478
+          cache_write: 199728
+          cost: 1.5083
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m
@@ -81,6 +83,25 @@ forecast:
   basis: "Its own forecast of 1h45m; 1st in the pull order with an in-progress limit of 4, behind S-1014 and S-1069."
   by: flai
   at: 2026-12-29T06:19:36Z
+evidence:
+  - criterion: When an operator has waived criteria, it should no longer be treated as a blocker for acceptance in the review stage
+    commit: f8e6e6512bf56f811178ad348368daef2f1b0551
+    files: [flai/internal/workitem/waivers.go, flai/internal/preview/accept.go, flai/internal/mergequeue/eligible.go, flai/internal/preview/orchestrator.go, flaiover/src/lib/review.ts, flaiover/src/lib/components/Review.svelte]
+    test: TestAWaivedStoryIsAcceptedInOneStepOnTheBaseline, TestTheOrchestratorAcceptsAWaivedStoryOnItsTickedCriterionsEvidence, TestAWaivedCriterionHoldsNoStoryOutOfTheQueue, and the review page's waiver cases in Review.svelte.test.ts
+    by: agent-S-1070
+    at: 2026-12-29T07:55:57Z
+  - criterion: As long as all criteria for a story are either met or waived, the story can be approved, validated (against satisfied criteria), and published
+    commit: f8e6e6512bf56f811178ad348368daef2f1b0551
+    files: [flai/cmd/accept_waived_test.go, flai/internal/workitem/rules.go, flai/internal/preview/accept.go, flai/internal/check/check_items.go]
+    test: "TestAWaivedStoryIsApprovedValidatedLandedAndPendingARelease: approved, into the lane, landed, archived, and listed by flai release --pending --dry-run; no test publishes the release, whose code reads no criteria"
+    by: agent-S-1070
+    at: 2026-12-29T07:55:58Z
+  - criterion: Story's with one or more unsatisfied criterion that have not been waived should still block acceptance during review
+    commit: f8e6e6512bf56f811178ad348368daef2f1b0551
+    files: [flai/cmd/accept_waived_test.go, flai/internal/mergequeue/eligible.go, flai/internal/preview/accept.go, flai/internal/preview/orchestrator.go]
+    test: TestAnAcceptanceIsRefusedOnACriterionNeitherTickedNorWaived and TestALaneLandingIsRefusedOnceTheWaiverIsEnded, the waiver ended or never given
+    by: agent-S-1070
+    at: 2026-12-29T07:56:00Z
 ---
 # S-1070 Waiving criteria has no effect
 
@@ -89,9 +110,9 @@ forecast:
 When an operator waves criteria it is noted and captured but it does not satisfy the check at review. This requires the operator to edit the story and hand-tick the criteria in order for it to pass - subverting the purpose of waving it in the first place.
 
 ## Acceptance criteria
-- [ ] When an operator has waived criteria, it should no longer be treated as a blocker for acceptance in the review stage
-- [ ] As long as all criteria for a story are either met or waived, the story can be approved, validated (against satisfied criteria), and published
-- [ ] Story's with one or more unsatisfied criterion that have not been waived should still block acceptance during review
+- [x] When an operator has waived criteria, it should no longer be treated as a blocker for acceptance in the review stage
+- [x] As long as all criteria for a story are either met or waived, the story can be approved, validated (against satisfied criteria), and published
+- [x] Story's with one or more unsatisfied criterion that have not been waived should still block acceptance during review
 
 ## Tasks
 - T-4577 Record the decision that a criterion the operator waived holds neither the acceptance nor the validating lane
