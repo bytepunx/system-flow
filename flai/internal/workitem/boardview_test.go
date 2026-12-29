@@ -980,3 +980,51 @@ func TestBoardCardsGiveTheirDeployAndChecksRun(t *testing.T) {
 		}
 	}
 }
+
+// S-1067, ADR-0205: a card carries its open block's reason, and the thread
+// when flai serve's reason names one; a block written with flai block gives
+// its reason and no thread, a closed block neither, and AwaitingOperator
+// lists the stories in progress awaiting the operator, not one in review.
+func TestBoardCardsGiveTheirBlocksReasonAndThread(t *testing.T) {
+	items := []*Item{
+		{ID: "S-0001", Type: Story, Title: "Asked", Status: InProgress, Blocked: []Block{{From: "2026-12-01T00:00:00Z", Reason: AwaitingOperatorReason("TH-0042")}}},
+		{ID: "S-0002", Type: Story, Title: "Blocked by its agent", Status: InProgress, Blocked: []Block{{From: "2026-12-01T00:00:00Z", Reason: "waiting on TH-0042"}}},
+		{ID: "S-0003", Type: Story, Title: "Was asked", Status: InProgress, Blocked: []Block{{From: "2026-12-01T00:00:00Z", Until: "2026-12-02T00:00:00Z", Reason: AwaitingOperatorReason("TH-0043")}}},
+		{ID: "S-0004", Type: Story, Title: "Resembles", Status: InProgress, Blocked: []Block{{From: "2026-12-01T00:00:00Z", Reason: "awaiting the operator on TH-0044 and more"}}},
+		{ID: "S-0005", Type: Story, Title: "In review", Status: Review, Blocked: []Block{{From: "2026-12-01T00:00:00Z", Reason: AwaitingOperatorReason("TH-0045")}}},
+	}
+	v := NewBoardView(items, &Board{}, time.Now(), false, nil, nil)
+	cards := map[string]BoardCard{}
+	for _, col := range v.Columns {
+		for _, c := range col {
+			cards[c.ID] = c
+		}
+	}
+	for _, tc := range []struct {
+		id, reason, thread string
+	}{
+		{"S-0001", "awaiting the operator on TH-0042", "TH-0042"},
+		{"S-0002", "waiting on TH-0042", ""},
+		{"S-0003", "", ""},
+		{"S-0004", "awaiting the operator on TH-0044 and more", ""},
+		{"S-0005", "awaiting the operator on TH-0045", "TH-0045"},
+	} {
+		c := cards[tc.id]
+		if c.BlockedReason != tc.reason || c.AwaitingThread != tc.thread || c.Blocked != (tc.reason != "") {
+			t.Errorf("%s: blocked %v, reason %q, thread %q; want reason %q, thread %q", tc.id, c.Blocked, c.BlockedReason, c.AwaitingThread, tc.reason, tc.thread)
+		}
+		data, err := json.Marshal(c)
+		if err != nil {
+			t.Fatalf("%s: marshal: %v", tc.id, err)
+		}
+		if got := strings.Contains(string(data), `"blocked_reason"`); got != (tc.reason != "") {
+			t.Errorf("%s: blocked_reason only on a blocked card: %s", tc.id, data)
+		}
+		if got := strings.Contains(string(data), `"awaiting_thread":"`+tc.thread+`"`); got != (tc.thread != "") {
+			t.Errorf("%s: awaiting_thread only on a card blocked on a thread: %s", tc.id, data)
+		}
+	}
+	if got := ids(v.AwaitingOperator()); !slices.Equal(got, []string{"S-0001"}) {
+		t.Errorf("AwaitingOperator: %v, want the story in progress awaiting the operator", got)
+	}
+}

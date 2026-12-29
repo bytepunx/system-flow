@@ -1148,3 +1148,53 @@ func TestTheStorysAgentIsToldToResolveEachAnsweredThreadItOpened(t *testing.T) {
 		}
 	}
 }
+
+// S-1067, ADR-0205: the inbox lists each story in progress whose open block
+// says it awaits the operator on a thread, with the thread; a story blocked
+// with any other reason, one whose block is closed, and one blocked with a
+// reason that only resembles flai serve's are not listed, and a
+// story-scoped read lists only its story.
+func TestTheInboxListsTheStoriesAwaitingTheOperator(t *testing.T) {
+	f := setup(t)
+	th := f.newThread(t, "Which way?", f.story.ID, "agent-"+f.story.ID, "A or B?")
+	block := func(it *workitem.Item, reason string) {
+		t.Helper()
+		if err := workitem.BlockItem(it, reason, t0); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.repo.Save(it); err != nil {
+			t.Fatal(err)
+		}
+	}
+	block(f.story, workitem.AwaitingOperatorReason(th.ID))
+	block(f.storyIn(t, "Blocked by its agent", []string{"docs/a"}, workitem.Ready, workitem.InProgress), "waiting on "+th.ID)
+	block(f.storyIn(t, "Resembles", []string{"docs/b"}, workitem.Ready, workitem.InProgress), workitem.AwaitingOperatorReason(th.ID)+" and more")
+	closed := f.storyIn(t, "Was asked", []string{"docs/c"}, workitem.Ready, workitem.InProgress)
+	block(closed, workitem.AwaitingOperatorReason("TH-0099"))
+	if err := workitem.UnblockItem(closed, t0.Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.repo.Save(closed); err != nil {
+		t.Fatal(err)
+	}
+	other := f.storyIn(t, "Other", []string{"docs/d"}, workitem.Ready, workitem.InProgress)
+
+	in := f.read(t, Options{Agent: "claude"})
+	if want := []AwaitingStory{{ID: f.story.ID, Title: "Story", Thread: th.ID}}; !slices.Equal(in.AwaitingOperator, want) {
+		t.Errorf("awaiting the operator: %+v, want %+v", in.AwaitingOperator, want)
+	}
+	b, err := json.Marshal(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `"awaiting_operator":[{"id":"`+f.story.ID+`","title":"Story","thread":"`+th.ID+`"}]`) {
+		t.Errorf("inbox JSON: %s", b)
+	}
+	if own := f.read(t, Options{Agent: "claude", Story: f.story.ID}); len(own.AwaitingOperator) != 1 {
+		t.Errorf("the story's own read lists it: %+v", own.AwaitingOperator)
+	}
+	elsewhere := f.read(t, Options{Agent: "claude", Story: other.ID})
+	if b, _ := json.Marshal(elsewhere); len(elsewhere.AwaitingOperator) != 0 || strings.Contains(string(b), "awaiting_operator") {
+		t.Errorf("another story's read lists none and leaves the key out: %s", b)
+	}
+}

@@ -87,6 +87,9 @@ func newBoardCmd(a *app) *cobra.Command {
 					if len(cd.Touches) > 0 {
 						fmt.Fprintf(a.out, "         touches %s\n", strings.Join(cd.Touches, ", "))
 					}
+					if cd.BlockedReason != "" {
+						fmt.Fprintf(a.out, "         blocked: %s\n", cd.BlockedReason)
+					}
 					if cd.Held != nil {
 						fmt.Fprintf(a.out, "         %s\n", cd.Held.Reason)
 					}

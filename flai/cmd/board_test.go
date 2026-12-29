@@ -209,3 +209,78 @@ func TestBoardShowsOneEpic(t *testing.T) {
 		}
 	}
 }
+
+// S-1067, ADR-0205: flai board prints an open block's reason on a line of
+// its own under the card, and --json gives the thread a reason in flai
+// serve's words names; a block with any other reason names no thread, and
+// once the block is closed neither is shown.
+func TestBoardShowsWhatABlockedStoryWaitsOn(t *testing.T) {
+	t.Parallel()
+	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
+	root := tempProject(t)
+	for _, args := range [][]string{{"epic", "new", "Epic"}, {"story", "new", "Asked", "--epic", "E-0001"}, {"story", "new", "Blocked", "--epic", "E-0001"}} {
+		if _, errOut, code := runIn(t, root, args...); code != 0 {
+			t.Fatalf("%v: %s", args, errOut)
+		}
+	}
+	for _, name := range []string{"S-0001-asked.md", "S-0002-blocked.md"} {
+		file := filepath.Join(root, "wip/kanban/stories", name)
+		s, _ := os.ReadFile(file)
+		_ = os.WriteFile(file, []byte(strings.Replace(string(s), "## Acceptance criteria\n- [ ]\n", "## Acceptance criteria\n- [x] ok\n", 1)), 0o644)
+	}
+	for _, args := range [][]string{
+		{"move", "S-0001", "ready"}, {"move", "S-0001", "in-progress"}, {"move", "S-0002", "ready"}, {"move", "S-0002", "in-progress"},
+		{"block", "S-0001", "--reason", "awaiting the operator on TH-0007"},
+		{"block", "S-0002", "--reason", "waiting on TH-0007"},
+	} {
+		if _, errOut, code := runIn(t, root, args...); code != 0 {
+			t.Fatalf("%v: %s", args, errOut)
+		}
+	}
+
+	out, errOut, code := runIn(t, root, "board")
+	if code != 0 {
+		t.Fatalf("flai board: %s", errOut)
+	}
+	for _, want := range []string{"BLOCKED\n         blocked: awaiting the operator on TH-0007\n", "BLOCKED\n         blocked: waiting on TH-0007\n"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("flai board prints %q under the card:\n%s", want, out)
+		}
+	}
+	cards := boardCards(t, root)
+	if c := cards["S-0001"]; c["blocked_reason"] != "awaiting the operator on TH-0007" || c["awaiting_thread"] != "TH-0007" {
+		t.Errorf("S-0001's card: %v", c)
+	}
+	if c := cards["S-0002"]; c["blocked_reason"] != "waiting on TH-0007" || c["awaiting_thread"] != nil {
+		t.Errorf("S-0002's card names no thread: %v", c)
+	}
+
+	if _, errOut, code := runIn(t, root, "unblock", "S-0001"); code != 0 {
+		t.Fatalf("unblock: %s", errOut)
+	}
+	if out, _, _ := runIn(t, root, "board"); strings.Contains(out, "awaiting the operator on TH-0007") || !strings.Contains(out, "blocked: waiting on TH-0007") {
+		t.Errorf("a closed block is not shown:\n%s", out)
+	}
+	if c := boardCards(t, root)["S-0001"]; c["blocked_reason"] != nil || c["awaiting_thread"] != nil {
+		t.Errorf("S-0001's card once unblocked: %v", c)
+	}
+}
+
+// boardCards is flai board --json's cards at root, by ID.
+func boardCards(t *testing.T, root string) map[string]map[string]any {
+	t.Helper()
+	js, errOut, code := runIn(t, root, "board", "--json")
+	var view struct {
+		Columns map[string][]map[string]any `json:"columns"`
+	}
+	if code != 0 || json.Unmarshal([]byte(js), &view) != nil {
+		t.Fatalf("flai board --json: %d %s %s", code, js, errOut)
+	}
+	cards := map[string]map[string]any{}
+	for _, col := range view.Columns {
+		for _, c := range col {
+			cards[c["id"].(string)] = c
+		}
+	}
+	return cards
+}

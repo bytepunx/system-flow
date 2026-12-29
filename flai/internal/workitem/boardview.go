@@ -25,13 +25,20 @@ type BoardCard struct {
 	// ParentTitle, Status, and EnteredAt are what the dashboard's board shows
 	// beyond the CLI's (S-0073): a card names its parent without a second
 	// request, and its age is counted from EnteredAt in the browser.
-	ParentTitle string   `json:"parent_title,omitempty"`
-	Status      string   `json:"status"`
-	EnteredAt   string   `json:"entered_at"`
-	Blocked     bool     `json:"blocked"`
-	Age         string   `json:"age_in_column"`
-	AgeSecs     int64    `json:"age_in_column_seconds"`
-	Touches     []string `json:"touches,omitempty"`
+	ParentTitle string `json:"parent_title,omitempty"`
+	Status      string `json:"status"`
+	EnteredAt   string `json:"entered_at"`
+	Blocked     bool   `json:"blocked"`
+	// BlockedReason is the reason of the open blocked interval, and
+	// AwaitingThread the thread it names when flai serve opened it because a
+	// thread on the story awaits the operator (AwaitingThread, S-1067); both
+	// are left out when the item is not blocked, so an older reader reads the
+	// card as before.
+	BlockedReason  string   `json:"blocked_reason,omitempty"`
+	AwaitingThread string   `json:"awaiting_thread,omitempty"`
+	Age            string   `json:"age_in_column"`
+	AgeSecs        int64    `json:"age_in_column_seconds"`
+	Touches        []string `json:"touches,omitempty"`
 	// Archived marks an accepted card shown only because its release is
 	// pending (S-0087): the dashboard leaves it out while the clone's release
 	// tags lag the remote's, when pending cannot be told from published
@@ -479,6 +486,9 @@ func NewBoardView(items []*Item, board *Board, now time.Time, all bool, pendingP
 			Blocked: it.IsBlocked(), Age: HumanDuration(age), AgeSecs: int64(age.Seconds()),
 			Touches: it.Touches, Archived: it.Archived, Draft: it.Type == Story && it.Draft,
 		}
+		if reason, open := it.OpenBlock(); open {
+			card.BlockedReason, card.AwaitingThread = reason, AwaitingThread(reason)
+		}
 		switch it.Type {
 		case Story:
 			card.Epic = it.Parent
@@ -559,6 +569,21 @@ func (v BoardView) ReadyInPullOrder() []BoardCard {
 	for _, c := range v.Columns[pullSource(v.boardFlow())] {
 		if c.Type == Story {
 			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// AwaitingOperator is the stories in the board's active states, in column
+// and pull order, whose open block says they await the operator on a thread
+// (AwaitingThread, S-1067).
+func (v BoardView) AwaitingOperator() []BoardCard {
+	var out []BoardCard
+	for _, st := range v.boardFlow().OfKind(workflow.KindActive) {
+		for _, c := range v.Columns[st.Name] {
+			if c.Type == Story && c.AwaitingThread != "" {
+				out = append(out, c)
+			}
 		}
 	}
 	return out

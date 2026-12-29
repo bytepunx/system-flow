@@ -103,6 +103,9 @@ type Inbox struct {
 	PullHold string               `json:"pull_hold,omitempty" jsonschema:"why no story may be pulled now: the in-progress limit is full, or review is full and waits on acceptance"`
 	Changes  []Event              `json:"changes" jsonschema:"what others changed since this agent last looked, newest kept, at most 50; reported once. A first look under a new name covers the last 24 hours of stories and epics only"`
 	Omitted  int                  `json:"changes_omitted" jsonschema:"how many older changes were left out of changes because of the cap; they are not reported later"`
+	// AwaitingOperator lists the stories in progress whose open block says
+	// they await the operator on a thread (S-1067); absent when none does.
+	AwaitingOperator []AwaitingStory `json:"awaiting_operator,omitempty" jsonschema:"the stories in progress that await the operator on a thread, whoever opened it: flai serve blocked each with the reason awaiting the operator on its thread, and the story keeps its place in progress until the thread is answered (ADR-0205, S-1067). Absent when none does, or, on a story-scoped read, when that story does not"`
 }
 
 // Read builds the agent's inbox and advances its cursor past the changes it
@@ -156,6 +159,11 @@ func Read(ctx context.Context, opt Options) (Inbox, error) {
 		return Inbox{}, err
 	}
 	out.Ready, out.CanPull, out.PullHold, out.Unpublished = view.ReadyInPullOrder(), view.CanPull(), view.PullHold(), view.Unpublished
+	for _, c := range view.AwaitingOperator() {
+		if opt.Story == "" || workitem.CanonicalID(c.ID) == story {
+			out.AwaitingOperator = append(out.AwaitingOperator, AwaitingStory{ID: c.ID, Title: c.Title, Thread: c.AwaitingThread})
+		}
+	}
 	out.FlaiOutdated = release.FlaiOutdated(opt.Runner, opt.Repo.Root, opt.Version)
 	if out.Ready == nil {
 		out.Ready = []workitem.BoardCard{}
@@ -192,6 +200,14 @@ func Read(ctx context.Context, opt Options) (Inbox, error) {
 		out.Budget = opt.Budget()
 	}
 	return out, nil
+}
+
+// AwaitingStory is a story in progress that awaits the operator on a thread
+// (S-1067).
+type AwaitingStory struct {
+	ID     string `json:"id"`
+	Title  string `json:"title"`
+	Thread string `json:"thread" jsonschema:"the thread the story awaits the operator on, as its block's reason names it"`
 }
 
 // AnsweredThread is a thread the story's agent opened that is answered and
