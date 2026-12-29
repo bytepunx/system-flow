@@ -426,3 +426,78 @@ func TestCriteriaTickRefusesATaskOutsideAFormula(t *testing.T) {
 		t.Errorf("the refused tick wrote the story:\n%s", data)
 	}
 }
+
+// S-1069 criterion 3, ADR-0405 §2, §3, ADR-0404 §1: what follows a verifier's
+// review that finds a ticked criterion unmet, with the tools the story's agent
+// uses. The agent ticks each criterion with evidence; the review finds the
+// second unmet, and the agent unticks it with criteria_tick, which drops its
+// evidence and keeps the others'; item_move to review is then refused, naming
+// it, and the story stays in progress. Ticked again with new evidence, the
+// files the review names, or waived by the operator, it lets the move through.
+func TestAnUnmetCriterionIsUntickedAndHoldsTheMoveToReview(t *testing.T) {
+	t.Parallel()
+	for _, then := range []string{"ticked again", "waived"} {
+		t.Run(then, func(t *testing.T) {
+			t.Parallel()
+			f, _ := criteriaFixture(t)
+			for _, to := range []string{"ready", "in-progress", "done"} {
+				if _, failed := f.call(t, "item_move", map[string]any{"id": f.task.ID, "to": to}); failed != "" {
+					t.Fatal(failed)
+				}
+			}
+			out, failed := f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "tick": []int{1, 2, 3}, "evidence": tickEvFor(1, 2, 3)})
+			if failed != "" || criteria(t, out) != "1:x:one,2:x:two,3:x:three" || tickEvOf(t, out, 2)["commit"] != "abc123" {
+				t.Fatalf("the agent's ticks: %v %s", out, failed)
+			}
+
+			// the review finds criterion 2 unmet: the agent unticks it
+			out, failed = f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "untick": []int{2}})
+			if failed != "" || criteria(t, out) != "1:x:one,2: :two,3:x:three" {
+				t.Fatalf("the untick: %v %s", out, failed)
+			}
+			if tickEvOf(t, out, 2) != nil || tickEvOf(t, out, 1) == nil || tickEvOf(t, out, 3) == nil {
+				t.Errorf("the untick must drop criterion 2's evidence and keep the others': %v", out["criteria"])
+			}
+			got, _ := f.call(t, "item_get", map[string]any{"id": f.story.ID})
+			var kept []string
+			for _, e := range got["evidence"].([]any) {
+				kept = append(kept, fmt.Sprint(e.(map[string]any)["criterion"]))
+			}
+			if strings.Join(kept, ",") != "one,three" {
+				t.Errorf("item_get's evidence is for %v, want one and three alone", kept)
+			}
+			if data, _ := os.ReadFile(f.story.Path); strings.Contains(string(data), "- criterion: two\n") {
+				t.Errorf("the story's file keeps the unticked criterion's evidence:\n%s", data)
+			}
+
+			// the move to review is refused, naming it, and moves nothing
+			_, failed = f.call(t, "item_move", map[string]any{"id": f.story.ID, "to": "review"})
+			moveRefusedForCriterion(t, failed, f.story.ID, "")
+			if got, _ := f.call(t, "item_get", map[string]any{"id": f.story.ID}); got["status"] != "in-progress" {
+				t.Errorf("the refused move left the story %v, want in-progress", got["status"])
+			}
+
+			switch then {
+			case "ticked again":
+				ev := []map[string]any{{"n": 2, "commit": "fed789", "files": []string{"flai/internal/harness/harness.go"}, "test": "TestEveryStoryAgentsPromptAsksForTheVerifiersReviewBeforeReview"}}
+				out, failed = f.call(t, "criteria_tick", map[string]any{"id": f.story.ID, "tick": []int{2}, "evidence": ev})
+				if failed != "" || criteria(t, out) != "1:x:one,2:x:two,3:x:three" || tickEvOf(t, out, 2)["commit"] != "fed789" {
+					t.Fatalf("the tick again with new evidence: %v %s", out, failed)
+				}
+			case "waived":
+				it, err := f.repo.Get(f.story.ID)
+				if err != nil {
+					t.Fatal(err)
+				}
+				it.Waivers = append(it.Waivers, workitem.Waiver{Criterion: "two", Reason: "only the host shows it", By: "alex", At: "2026-09-18T17:02:00Z"})
+				if err := f.repo.Save(it); err != nil {
+					t.Fatal(err)
+				}
+			}
+			out, failed = f.call(t, "item_move", map[string]any{"id": f.story.ID, "to": "review"})
+			if failed != "" || out["status"] != "review" {
+				t.Fatalf("once criterion 2 is %s, the move to review must go through: %v %s", then, out, failed)
+			}
+		})
+	}
+}

@@ -938,7 +938,7 @@ func TestAStorysAgentEndsOnAnOpenQuestion(t *testing.T) {
 // give a sub-agent, and to verify before review; the operator's command gets
 // no prompt, and an answered or commit run is not told again.
 func TestThePromptHandsNoisyWorkToSubAgents(t *testing.T) {
-	want := []string{"hand noisy work to sub-agents with the Agent tool", "to the explorer", "to the verifier", "the worktree's path, S-0104 and the task's ID, the question", "a summary with paths and lines, not raw output", "a question it returns for the designer is yours to ask with thread_open", "Before you move S-0104 to review, commit everything, run flai stream sync S-0104 again and resolve what it lists, then ask flai serve for the close-out with the flai MCP tool verify", "check the diff against the acceptance criteria and the conventions"}
+	want := []string{"hand noisy work to sub-agents with the Agent tool", "to the explorer", "to the verifier", "the worktree's path, S-0104 and the task's ID, the question", "a summary with paths and lines, not raw output", "a question it returns for the designer is yours to ask with thread_open", "Before you move S-0104 to review, commit everything, run flai stream sync S-0104 again and resolve what it lists, then ask flai serve for the close-out with the flai MCP tool verify", "the review of S-0104's diff against each acceptance criterion and the conventions to the verifier"}
 	r := req(&manifest.Agent{Harness: ClaudeCode})
 	st, err := (claudeCode{}).Start(r, Host{})
 	if err != nil {
@@ -1021,8 +1021,9 @@ func TestThePromptSaysTheOperatorTurnsIssuesIntoStories(t *testing.T) {
 // S-0189, S-0270: the story's agent runs only the tests for what it changed
 // while it works, and before review runs the close-out, which runs flai
 // verify, itself, fixing what it finds and running it again; the verifier is
-// kept for the review of a large diff against the criteria and the
-// conventions, which reads flai verify --last rather than running the suite.
+// kept for the review of the diff against each criterion and the
+// conventions, which reads flai verify --last rather than running the suite,
+// before every move to review (ADR-0405).
 func TestThePromptRunsTheCloseOutItselfAndKeepsTheVerifierForTheReview(t *testing.T) {
 	p := mustPrompt(t, req(&manifest.Agent{Harness: ClaudeCode}))
 	for _, w := range []string{
@@ -1032,9 +1033,9 @@ func TestThePromptRunsTheCloseOutItselfAndKeepsTheVerifierForTheReview(t *testin
 		"or flai verify S-0104 where it has none",
 		"When the verdict is not passed, fix what it names yourself, commit, and ask again; never hand the close-out to a sub-agent",
 		"The passing run, the job's or yours, is the story's run before review: do not repeat it, and read it again with flai verify S-0104 --last",
-		"Hand that review to one fresh verifier only when the diff is too large to read here: tell it the run passed, and at which commit, and to read the result with flai verify S-0104 --last rather than running the suite",
-		"Fix what it finds yourself, never through a sub-agent, commit, and ask for the close-out again",
-		"the review of a large diff against the acceptance criteria and the conventions to the verifier",
+		"tell it the run passed, and at which commit, and to read the result with flai verify S-0104 --last rather than running the suite",
+		"then fix it yourself, never through a sub-agent, commit, ask for the close-out again, and have the review run again at the new head",
+		"the review of S-0104's diff against each acceptance criterion and the conventions to the verifier",
 	} {
 		if !strings.Contains(p, w) {
 			t.Errorf("prompt lacks %q:\n%s", w, p)
@@ -1049,6 +1050,167 @@ func TestThePromptRunsTheCloseOutItselfAndKeepsTheVerifierForTheReview(t *testin
 	} {
 		if strings.Contains(p, old) {
 			t.Errorf("prompt still hands the run before review to the verifier (%q):\n%s", old, p)
+		}
+	}
+}
+
+// storyStarts are the starts of a story's agent whose prompt holds the whole
+// of the work, the delegation included, each a change to req's request.
+var storyStarts = map[string]func(*Request){
+	"new":       func(*Request) {},
+	"restarted": func(r *Request) { r.Restart = "ended (exit 1)" },
+	"auto":      func(r *Request) { r.Restart, r.AutoRestart = "ended (exit 1)", "1 of 2" },
+	"sent back": func(r *Request) { r.SentBack = &SentBack{Thread: "TH-0002", What: "a check failed"} },
+	"begun":     func(r *Request) { r.Begun = &Begun{By: "alex", At: "2026-10-01T07:40:00Z", Agent: "agent-S-0104"} },
+	"started":   func(r *Request) { r.Started, r.Past = true, []string{"the in-progress limit was full"} },
+}
+
+// S-1069, ADR-0405 §1–§3, §5: the prompt of every story agent, on the host
+// and in a container, asks it, once the close-out has passed and before every
+// move to review, whatever the diff's size, to hand one fresh verifier the
+// diff main...story/<id> at that head and each criterion, which names for each
+// the files that meet it or what is missing; to untick each it finds unmet,
+// which drops its evidence, and fix it and review again at the new head, or
+// ask for a waiver; and to tick each it finds met with the files it names.
+func TestEveryStoryAgentsPromptAsksForTheVerifiersReviewBeforeReview(t *testing.T) {
+	want := []string{
+		"the review of S-0104's diff against each acceptance criterion and the conventions to the verifier",
+		"Then, every time, whatever the diff's size, hand one fresh verifier the diff main...story/S-0104 at the head the close-out passed at and each acceptance criterion",
+		"tell it the run passed, and at which commit, and to read the result with flai verify S-0104 --last rather than running the suite",
+		"ask it to name for each criterion the files that meet it or what is missing, and to check the diff against the conventions",
+		"Untick each criterion it finds unmet with the flai MCP tool criteria_tick and its untick (flai criteria untick S-0104 <n> on the host), which drops its evidence",
+		"then fix it yourself, never through a sub-agent, commit, ask for the close-out again, and have the review run again at the new head, or ask the operator to waive it",
+		"Tick each it finds met again with the files it names as the evidence.",
+		"Where the harness gives you no sub-agents, check each criterion against the diff yourself in the same way.",
+	}
+	for name, set := range storyStarts {
+		for _, inner := range []string{"", ClaudeCode} {
+			r := req(&manifest.Agent{Harness: ClaudeCode})
+			set(&r)
+			r.Inner = inner
+			where := "host"
+			if inner != "" {
+				where = "container"
+			}
+			p := mustPrompt(t, r)
+			for _, w := range want {
+				if !strings.Contains(p, w) {
+					t.Errorf("%s, %s: prompt lacks %q:\n%s", name, where, w, p)
+				}
+			}
+			passed, asked := strings.Index(p, "The passing run, the job's or yours, is the story's run before review"), strings.Index(p, "hand one fresh verifier the diff")
+			if passed < 0 || asked < passed {
+				t.Errorf("%s, %s: the review is not asked for after the passing close-out:\n%s", name, where, p)
+			}
+		}
+	}
+}
+
+// S-1069, ADR-0405: no sentence of any prompt still makes the verifier's
+// review depend on the size of the diff, on the host or in a container, with
+// or without a verifier, for a story or a formula's instance.
+func TestNoPromptMakesTheReviewDependOnTheDiffsSize(t *testing.T) {
+	variants := map[string]func(*Request){
+		"answered":     func(r *Request) { r.Answered = "TH-0001" },
+		"written to":   func(r *Request) { r.Answered = "MS-0001" },
+		"resumed":      func(r *Request) { r.SentBack = &SentBack{Thread: "TH-0002", What: "a check failed", Resumed: true} },
+		"instance":     func(r *Request) { r.Formula = "release" },
+		"verifier off": func(r *Request) { r.DisabledRoles = []string{manifest.RoleVerify} },
+	}
+	for name, set := range storyStarts {
+		variants[name] = set
+	}
+	for name, set := range variants {
+		for _, inner := range []string{"", ClaudeCode} {
+			r := req(&manifest.Agent{Harness: ClaudeCode})
+			set(&r)
+			r.Inner = inner
+			p := mustPrompt(t, r)
+			for _, old := range []string{"too large", "large diff", "only when the diff", "when the review pays"} {
+				if strings.Contains(p, old) {
+					t.Errorf("%s, inner %q: prompt still says %q:\n%s", name, inner, old, p)
+				}
+			}
+		}
+	}
+}
+
+// S-1069, ADR-0405 §7: an agent whose project turned its verifier off
+// (agent.roles.verify.enabled false) is told to check each criterion against
+// the diff itself, in the same way, on the host and in a container, and is
+// handed no verifier; one whose explorer alone is off still asks the verifier.
+func TestAnAgentWithNoVerifierChecksEachCriterionItself(t *testing.T) {
+	for _, inner := range []string{"", ClaudeCode} {
+		r := req(&manifest.Agent{Harness: ClaudeCode})
+		r.Inner = inner
+		r.DisabledRoles = []string{manifest.RoleVerify}
+		p := mustPrompt(t, r)
+		for _, w := range []string{
+			"Then, every time, whatever the diff's size, check the diff main...story/S-0104 at the head the close-out passed at against each acceptance criterion and the conventions yourself, since the project has turned its verifier off: name for each criterion the files that meet it or what is missing.",
+			"Untick each criterion you find unmet with the flai MCP tool criteria_tick and its untick (flai criteria untick S-0104 <n> on the host), which drops its evidence, then fix it yourself, never through a sub-agent, commit, ask for the close-out again, and check again at the new head, or ask the operator to waive it.",
+			"Tick each you find met again with the files that meet it as the evidence.",
+			"hand noisy work to sub-agents with the Agent tool: code, document, and log search across many files to the explorer. A sub-agent",
+		} {
+			if !strings.Contains(p, w) {
+				t.Errorf("inner %q: the prompt with no verifier lacks %q:\n%s", inner, w, p)
+			}
+		}
+		for _, never := range []string{"fresh verifier", "to the verifier", "it finds unmet"} {
+			if strings.Contains(p, never) {
+				t.Errorf("inner %q: the prompt with no verifier says %q:\n%s", inner, never, p)
+			}
+		}
+		r.DisabledRoles = []string{manifest.RoleExplore}
+		if p := mustPrompt(t, r); !strings.Contains(p, "hand one fresh verifier the diff main...story/S-0104") {
+			t.Errorf("inner %q: an agent with its explorer off is not asked for the verifier's review:\n%s", inner, p)
+		}
+	}
+}
+
+// S-1069, ADR-0405 §6: the agent of a formula's instance, whose steps are
+// flai commands, scripts, or roles and which has no diff, is not asked for the
+// verifier's review, on the host or in a container.
+func TestAFormulasInstanceIsNotAskedForTheReview(t *testing.T) {
+	for _, inner := range []string{"", ClaudeCode} {
+		r := req(&manifest.Agent{Harness: ClaudeCode})
+		r.Inner = inner
+		r.Formula = "release"
+		p := mustPrompt(t, r)
+		if w := "S-0104 is a formula's instance, so it needs no verifier's review before the move to review: its steps are flai commands, scripts, or roles, and it has no diff to review."; !strings.Contains(p, w) {
+			t.Errorf("inner %q: an instance's prompt lacks %q:\n%s", inner, w, p)
+		}
+		for _, never := range []string{"fresh verifier", "to the verifier", "main...story/S-0104", "Untick each criterion"} {
+			if strings.Contains(p, never) {
+				t.Errorf("inner %q: an instance's prompt says %q:\n%s", inner, never, p)
+			}
+		}
+	}
+}
+
+// S-1069, ADR-0405 §4: every run working a story, fresh, answered, written
+// to, sent back, in a container, or a formula's instance, is told that a
+// criterion met only in part is never ticked, that it works the rest or asks
+// the operator to waive the part, and that an issue filed for a part meets
+// nothing.
+func TestThePromptNeverTicksACriterionMetOnlyInPart(t *testing.T) {
+	w := "A criterion met only in part is never ticked: work the rest, or ask the operator to waive the part with thread_open and operator_only, naming it; an issue filed for part of a criterion does not meet that part."
+	variants := map[string]func(*Request){
+		"answered":   func(r *Request) { r.Answered = "TH-0001" },
+		"written to": func(r *Request) { r.Answered = "MS-0001" },
+		"resumed":    func(r *Request) { r.SentBack = &SentBack{Thread: "TH-0002", What: "a check failed", Resumed: true} },
+		"instance":   func(r *Request) { r.Formula = "release" },
+	}
+	for name, set := range storyStarts {
+		variants[name] = set
+	}
+	for name, set := range variants {
+		for _, inner := range []string{"", ClaudeCode} {
+			r := req(&manifest.Agent{Harness: ClaudeCode})
+			set(&r)
+			r.Inner = inner
+			if p := mustPrompt(t, r); !strings.Contains(p, w) {
+				t.Errorf("%s, inner %q: prompt lacks %q:\n%s", name, inner, w, p)
+			}
 		}
 	}
 }
@@ -1099,7 +1261,7 @@ func TestThePromptSaysHowTheAgentRunsTheCloseOut(t *testing.T) {
 		`as one Bash call with a timeout of 600000 ms, its exit status echoed after it, such as scripts/close-out.sh S-0104 -m "<message>"; echo "exit $?", never piping its output or redirecting it into a file`,
 		"read its last line, which names the outcome and the step it stopped at, and the findings of the step that failed",
 		"When it stops, fix what it names yourself, commit, and run it again",
-		"Then check the diff against the acceptance criteria and the conventions, naming the criteria it meets by number",
+		"Then, every time, whatever the diff's size, hand one fresh verifier the diff main...story/S-0104 at the head the close-out passed at and each acceptance criterion",
 	}
 	for _, p := range []string{mustPrompt(t, r), mustPrompt(t, restarted)} {
 		at := 0
@@ -1405,7 +1567,9 @@ func TestTheContainersPromptClosesWithTaskDoneAndVerify(t *testing.T) {
 // S-0422: the agent of a formula's instance is told, in a paragraph of its
 // own between the work and the delegation, that its story is an instance of
 // the formula and how its steps are worked; a story with no formula gets the
-// prompt it got before, which the instance's is with that paragraph taken out.
+// prompt it got before, which the instance's is with that paragraph taken out
+// and the verifier's review, which an instance needs not, put back (ADR-0405
+// §6).
 func TestAnInstancesPromptSaysHowItsStepsAreWorked(t *testing.T) {
 	r := req(&manifest.Agent{Harness: ClaudeCode})
 	plain := mustPrompt(t, r)
@@ -1441,8 +1605,11 @@ func TestAnInstancesPromptSaysHowItsStepsAreWorked(t *testing.T) {
 	if work < 0 || work > strings.Index(p, "Keep your own context for decisions and edits") {
 		t.Errorf("the instance's paragraph does not follow the work and come before the delegation:\n%s", p)
 	}
-	if got := strings.Replace(p, para, "", 1); got != plain {
-		t.Errorf("an instance's prompt is not the story's with its paragraph added:\n%s\nwant:\n%s", got, plain)
+	got := strings.Replace(p, para, "", 1)
+	got = strings.Replace(got, review(in), review(r), 1)
+	got = strings.Replace(got, "to the explorer. A sub-agent", "to the explorer, and, before every move to review, the review of S-0104's diff against each acceptance criterion and the conventions to the verifier. A sub-agent", 1)
+	if got != plain {
+		t.Errorf("an instance's prompt is not the story's with its paragraph added and the review taken out:\n%s\nwant:\n%s", got, plain)
 	}
 	if instance(r) != "" || strings.Contains(plain, "formula") {
 		t.Errorf("a story with no formula is told of one:\n%s", plain)
