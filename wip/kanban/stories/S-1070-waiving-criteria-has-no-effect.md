@@ -3,10 +3,10 @@ id: S-1070
 type: story
 nature: remediation
 title: Waiving criteria has no effect
-status: in-progress
+status: review
 owner: alex
 created: 2026-12-28T23:29:45Z
-updated: 2026-12-29T08:15:57Z
+updated: 2026-12-29T09:03:26Z
 transitions:
   - to: ready
     at: 2026-12-28T23:29:47Z
@@ -23,6 +23,9 @@ transitions:
   - to: in-progress
     at: 2026-12-29T08:15:57Z
     by: flai
+  - to: review
+    at: 2026-12-29T09:03:26Z
+    by: system-flow
 tags: [dashboard, cli]
 topics: [workflow, review]
 touches: [design/adrs/README.md, design/system/workflow.md, design/system/work-hierarchy.md, design/system/strategic-agents.md, design/system/flai-cli.md, flai/internal/workitem/waivers.go, flai/internal/workitem/waivers_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/workitem_test.go, flai/internal/workitem/item.go, flai/internal/workflow/rules.go, flai/internal/check/check_items.go, flai/internal/check/check_docs.go, flai/internal/check/items_test.go, flaiover/src/lib/review.ts, flaiover/src/lib/review.test.ts, flaiover/src/lib/waivers.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/CriterionWaiver.svelte, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", design/system/flaiover-dashboard.md, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/preview/accept_workflow_test.go, flai/internal/preview/orchestrator.go, flai/internal/preview/evidence_test.go, flai/internal/hostapi/writes_test.go, flai/cmd/accept_waived_test.go, flai/cmd/workitems_test.go, flai/cmd/criteria.go, flai/cmd/accept.go, flai/cmd/queue.go, flai/internal/itemedit/criteria.go, flai/internal/mcpserver/accept.go, flai/internal/mcpserver/queue.go, docs/users/flai-reference.md, template/root/design/conventions/work-management.md, design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/conventions/strategic-agents.md, template/root/design/workflows/roles/orchestrator.md, design/workflows/roles/orchestrator.md, flai/internal/roles/baseline/orchestrator.md, flai/internal/harness/harness_test.go, template/CHANGELOG.md, docs/users/flai.md, docs/users/flaiover.md, docs/users/conventions.md, design/adrs/0406-a-criterion-the-operator-waived-holds-neither-the-acceptance-nor-the-validating.md, "flaiover/src/routes/api/items/[id]/criteria/+server.ts", flai/cmd/accept_formula_test.go, flai/cmd/accept_orchestrator_test.go, flai/cmd/guard.go, flai/internal/guard/guard_rules.go, flai/internal/hostapi/writes_items.go, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server.go, flai/internal/mergequeue/state.go]
@@ -91,23 +94,23 @@ forecast:
   at: 2026-12-29T06:19:36Z
 evidence:
   - criterion: When an operator has waived criteria, it should no longer be treated as a blocker for acceptance in the review stage
-    commit: f8e6e6512bf56f811178ad348368daef2f1b0551
+    commit: 80bbd30fee83cdebc05f620129a76ad1360d2191
     files: [flai/internal/workitem/waivers.go, flai/internal/preview/accept.go, flai/internal/mergequeue/eligible.go, flai/internal/preview/orchestrator.go, flaiover/src/lib/review.ts, flaiover/src/lib/components/Review.svelte]
     test: TestAWaivedStoryIsAcceptedInOneStepOnTheBaseline, TestTheOrchestratorAcceptsAWaivedStoryOnItsTickedCriterionsEvidence, TestAWaivedCriterionHoldsNoStoryOutOfTheQueue, and the review page's waiver cases in Review.svelte.test.ts
-    by: agent-S-1070
-    at: 2026-12-29T07:55:57Z
+    by: system-flow
+    at: 2026-12-29T09:03:21Z
   - criterion: As long as all criteria for a story are either met or waived, the story can be approved, validated (against satisfied criteria), and published
-    commit: f8e6e6512bf56f811178ad348368daef2f1b0551
+    commit: 80bbd30fee83cdebc05f620129a76ad1360d2191
     files: [flai/cmd/accept_waived_test.go, flai/internal/workitem/rules.go, flai/internal/preview/accept.go, flai/internal/check/check_items.go]
     test: "TestAWaivedStoryIsApprovedValidatedLandedAndPendingARelease: approved, into the lane, landed, archived, and listed by flai release --pending --dry-run; no test publishes the release, whose code reads no criteria"
-    by: agent-S-1070
-    at: 2026-12-29T07:55:58Z
+    by: system-flow
+    at: 2026-12-29T09:03:23Z
   - criterion: Story's with one or more unsatisfied criterion that have not been waived should still block acceptance during review
-    commit: f8e6e6512bf56f811178ad348368daef2f1b0551
+    commit: 80bbd30fee83cdebc05f620129a76ad1360d2191
     files: [flai/cmd/accept_waived_test.go, flai/internal/mergequeue/eligible.go, flai/internal/preview/accept.go, flai/internal/preview/orchestrator.go]
     test: TestAnAcceptanceIsRefusedOnACriterionNeitherTickedNorWaived and TestALaneLandingIsRefusedOnceTheWaiverIsEnded, the waiver ended or never given
-    by: agent-S-1070
-    at: 2026-12-29T07:56:00Z
+    by: system-flow
+    at: 2026-12-29T09:03:25Z
 ---
 # S-1070 Waiving criteria has no effect
 
