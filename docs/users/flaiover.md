@@ -408,7 +408,7 @@ When flai tells you to take a step that the dashboard can take for you, such as 
 
 **Rebase and resolve on a sent-back story.** When flai sends a story back and offers a rebase and resolve, **Rebase and resolve** shows on the send-back's thread, in its inbox entry, and on the story's review page, where it takes the place of the page's own button ([Reviewing a story](#reviewing-a-story)). On the review page it follows the job to its end, and when the job ends the page shows the job in its panel and loads the story again.
 
-**Turn on agent or Restart the agent on a sent-back story.** A rebase and resolve, or the validating lane, sends a story back over a rebase's conflicts only when neither the merger nor the story's agent can take them. The send-back's thread then says why `flai serve` cannot start the agent, and the button that lets it start comes before **Rebase and resolve**:
+**Turn on agent or Restart the agent on a sent-back story.** When a rebase and resolve, or the validating lane, sends a story back because neither the merger nor the story's agent can take a rebase's conflicts, the send-back's thread says why `flai serve` cannot start the agent, and the button that lets it start comes before **Rebase and resolve**:
 
 - **Turn on agent**, while the `agent` host action is off. Once it is on, `flai serve` starts the story's agent on the thread by itself, when the story had an agent on this host before and you did not stop it. For an agent you had stopped, press **Retry** on the story's page.
 - **Restart the agent**, when you stopped the story's agent. It starts a new agent for the story, which reads the thread.
