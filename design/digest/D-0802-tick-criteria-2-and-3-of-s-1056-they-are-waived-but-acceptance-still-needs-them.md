@@ -14,18 +14,6 @@ cited: []
 
 # D-0802 Tick criteria 2 and 3 of S-1056? They are waived, but acceptance still needs them ticked: write the stor(y|ies) for the remediations
 
-The operator, alex, answered TH-1653 at 2026-12-28T23:32:15Z.
-
-What was asked:
-
-```text
-**Recommended:** tick criteria 2 and 3 of S-1056 on its review page (**Tick criteria 2, 3**), then resolve this thread.
-```
-
-The answer:
-
-```text
-write the stor(y|ies) for the remediations
-```
+Merged into D-0787: when the operator answers a review's findings by asking for stories, the story's agent makes an issue and a draft story for each finding, rather than the fixes in the story under review. Here the operator, alex, answered TH-1653 on S-1056 with "write the stor(y|ies) for the remediations" at 2026-12-28T23:32:15Z. Read D-0787 for the whole fact.
 
 Source: TH-1653.

@@ -2,7 +2,7 @@
 id: D-0787
 title: Gaps a review finds in a story under review become one issue and one draft story each, at the operator's word, rather than more work on that story
 kind: answer
-sources: [TH-1615, TH-1606, S-1030]
+sources: [TH-1615, TH-1606, S-1030, TH-1653, TH-1675, S-1056]
 topics: [review, acceptance, planning, workflow]
 paths: [wip/kanban/stories]
 date: 2026-12-24
@@ -26,4 +26,14 @@ S-1030's agent read each gap as one of the three findings. For each it filed an 
 
 So when the operator answers a reviewer's findings by asking for stories, the story's agent makes one issue and one draft story per finding, in the story's epic. It changes nothing more in the story under review. The drafts wait for the operator to finalise them. The reviewer's findings then no longer block the story.
 
-Sources: TH-1615, TH-1606, and the Decisions of `wip/archive/agents/S-1030.md`.
+It went the same way on S-1056. The orchestrator asked the operator on TH-1653 to tick two waived criteria, and named two defects its review had found. The operator, alex, answered at 2026-12-28T23:32:15Z:
+
+```text
+write the stor(y|ies) for the remediations
+```
+
+He also sent S-1056 back to in-progress by hand (TH-1675): "We should write remediation stories for the defects found". S-1056's agent made a draft story from each issue it had recorded, S-1071 to S-1075. Two of them, S-1071 and S-1072, build the parts of criteria 2 and 3 the operator had waived. The orchestrator then asked it for one more, for the two defects of the review that no issue held yet. The story's agent writes these stories, since the orchestrator's role cannot create one.
+
+So before it moves the story back to review, the agent checks that every finding on the thread, the reviewer's as well as its own, has an issue and a draft story, and replies with their IDs. A thread left open for a missing one holds the acceptance.
+
+Sources: TH-1615, TH-1606, the Decisions of `wip/archive/agents/S-1030.md`, TH-1653, and TH-1675.

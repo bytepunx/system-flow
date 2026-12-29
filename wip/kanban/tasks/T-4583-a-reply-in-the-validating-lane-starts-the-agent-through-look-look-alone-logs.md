@@ -3,11 +3,11 @@ id: T-4583
 type: task
 nature: feature
 title: A reply in the validating lane starts the agent through look, look alone logs the agent being off, and a held reply survives the move from review into the lane
-status: in-progress
+status: done
 parent: S-1061
 owner: alex
 created: 2026-12-28T23:37:16Z
-updated: 2026-12-28T23:37:24Z
+updated: 2026-12-29T00:16:59Z
 transitions:
   - to: ready
     at: 2026-12-28T23:37:24Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-28T23:37:24Z
     by: agent-S-1061
+  - to: done
+    at: 2026-12-29T00:16:59Z
+    by: agent-S-1061
 stream: S-1061
 tags: []
-touches: [flai/internal/serve/thread_sendback.go, flai/internal/serve/thread_sendback_test.go, flai/internal/serve/agents_restart_test.go]
+touches: [flai/internal/serve/thread_sendback.go, flai/internal/serve/thread_sendback_test.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/agents_restart.go, flai/internal/threads/threads.go]
+usage:
+  source: log
+  seconds: 2374
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 91
+      output: 520
+      cache_read: 4183389
+      cache_write: 232284
+      cost: 2.7217
 ---
 # T-4583 A reply in the validating lane starts the agent through look, look alone logs the agent being off, and a held reply survives the move from review into the lane
 

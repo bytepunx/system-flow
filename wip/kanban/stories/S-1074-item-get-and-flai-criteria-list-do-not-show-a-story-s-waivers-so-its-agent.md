@@ -6,7 +6,7 @@ title: item_get and flai criteria list do not show a story's waivers, so its age
 status: backlog
 owner: alex
 created: 2026-12-28T23:35:29Z
-updated: 2026-12-28T23:53:26Z
+updated: 2026-12-28T23:56:07Z
 transitions: []
 tags: [cli]
 topics: [workflow, review]
@@ -20,7 +20,31 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
-draft: true
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 242
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 34
+          output: 23525
+          cache_read: 3479539
+          cache_write: 271723
+          cost: 3.3403
+    - kind: orchestrator
+      seconds: 103
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 9
+          output: 50
+          cache_read: 397717
+          cache_write: 55447
+          cost: 0.5307
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 20m
@@ -35,6 +59,9 @@ forecast:
   basis: "Median 137 s per unit of size over 124 done remediation stories in the large band, times size 16 (2 criteria, 14 touches); 31st in the pull order with an in-progress limit of 4."
   by: planner-S-1074
   at: 2026-12-28T23:53:26Z
+finalized:
+  by: orchestrator
+  at: 2026-12-28T23:56:07Z
 ---
 # S-1074 item_get and flai criteria list do not show a story's waivers, so its agent cannot see that the operator waived a criterion
 

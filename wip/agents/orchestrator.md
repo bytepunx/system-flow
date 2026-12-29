@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2634.4779
-accrued_seconds: 1647325
-tasks_completed: 6344
-last_run: 2026-12-28T23:53:24Z
+accrued_cost: 2638.6625
+accrued_seconds: 1647887
+tasks_completed: 6358
+last_run: 2026-12-29T00:20:23Z
 ---
 
 # Orchestrator activity
@@ -44455,6 +44455,104 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 48
 - Cost: 0.2946 USD, estimated
+
+### 2026-12-28T23:54:45Z
+
+- Summary: Published S-1046 as flai/v1.136.5 (from 1.136.4) and flaiover/v0.78.3 (from 0.78.2), tagged and pushed. Policy threshold met: 1 accepted story not yet released, at the count threshold of 1; value 0, S-1046 unvalued.
+- Items: S-1046
+- Seconds: 70
+- Cost: 0.4457 USD, estimated
+
+### 2026-12-28T23:55:28Z
+
+- Summary: Answered TH-1682, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1074
+- Seconds: 43
+- Cost: 0.1421 USD, estimated
+
+### 2026-12-28T23:56:11Z
+
+- Summary: Approved the plan for S-1074 on TH-1682, resolved that thread, and finalized the draft: flai promote --drafts ranked it 1st by wsjf and complete, with value 50 USD a week and forecast 37m. It waits in the backlog for S-1056.
+- Items: S-1074, TH-1682
+- Seconds: 43
+- Cost: 0.1489 USD, estimated
+
+### 2026-12-28T23:56:48Z
+
+- Summary: Resolved TH-1665 on S-1057: read both fixes for criteria 2 and 3 in 9859163c8 and found them made. S-1057 is still in progress; its close-out and full review come once it is back in review.
+- Items: S-1057, TH-1665
+- Seconds: 37
+- Cost: 0.1543 USD, estimated
+
+### 2026-12-28T23:57:28Z
+
+- Summary: S-1046 is published, S-1074 is finalized, and TH-1665 is resolved. You don't need to do anything for these three.
+- Items: none
+- Seconds: 40
+- Cost: 0.1861 USD, estimated
+
+### 2026-12-28T23:58:07Z
+
+- Summary: Changed nothing: TH-1682 and S-1074 were settled by the run before (plan approved, thread resolved, draft finalized; value 50 USD a week, forecast 37m), and flai promote --candidates lists no candidate, since S-1074 is held after S-1056. Left draft S-1075 as it is: its planner still runs (started 2026-12-28T23:54:15Z) and has yet to write a forecast and a value, so no thread was opened. The ready column already stands in wsjf order.
+- Items: S-1074, S-1075, TH-1682
+- Seconds: 33
+- Cost: 0.4795 USD, estimated
+
+### 2026-12-28T23:58:48Z
+
+- Summary: I changed nothing this run: two of the three reasons were already settled, and the third waits on a planner that is still running.
+- Items: none
+- Seconds: 41
+- Cost: 0.1748 USD, estimated
+
+### 2026-12-29T00:00:01Z
+
+- Summary: Answered TH-1683, citing design/adrs/0379-the-move-to-review-refuses-an-unticked-criterion-the-operator-has-not-waived.md § Decision
+- Items: S-1075
+- Seconds: 40
+- Cost: 0.6249 USD, estimated
+
+### 2026-12-29T00:00:39Z
+
+- Summary: Approved the plan for S-1075 on TH-1683 and resolved it: eight tasks in six layers, touches, and after S-1056 fit the story; finalized the draft, listed complete and first by wsjf in flai promote --drafts (value 50 USD a week, forecast 1h38m). Not promoted: held after S-1056 (in progress) and on overlap with S-1061.
+- Items: S-1075, TH-1683
+- Seconds: 38
+- Cost: 0.1513 USD, estimated
+
+### 2026-12-29T00:01:15Z
+
+- Summary: S-1075's plan is approved and the story is no longer a draft. It stays in the backlog because it is held.
+- Items: none
+- Seconds: 36
+- Cost: 0.3382 USD, estimated
+
+### 2026-12-29T00:02:23Z
+
+- Summary: Changed nothing: the run before settled S-1075's plan (TH-1683 approved and resolved, draft finalized; value 50 USD a week, forecast 1h38m). flai promote --candidates lists no candidate: S-1075 is held after S-1056 and on overlap with S-1061, both in progress. Did not start E-0043's planner: alex's word on TH-1656, "Resolved.", asks for no change to the plan.
+- Items: S-1075
+- Seconds: 31
+- Cost: 0.4735 USD, estimated
+
+### 2026-12-29T00:03:05Z
+
+- Summary: I changed nothing this run: the previous run had already settled S-1075.
+- Items: none
+- Seconds: 42
+- Cost: 0.1787 USD, estimated
+
+### 2026-12-29T00:19:40Z
+
+- Summary: Resolved TH-1674, my finding on S-1061's criterion 5: the diff at the branch's head f9b4fd830 has the test that starts the agent through look after a reply in the validating lane, and fixes the thread's three other points. S-1061 is in progress with its close-out running, so nothing was enqueued; it is verified once it is back in review. No policy figure applies to resolving a thread.
+- Items: S-1061, TH-1674
+- Seconds: 25
+- Cost: 0.5460 USD, estimated
+
+### 2026-12-29T00:20:23Z
+
+- Summary: I resolved TH-1674: the gap I found in S-1061's criterion 5 is closed at the branch's head, `f9b4fd830`. I read the diff but ran no tests.
+- Items: none
+- Seconds: 43
+- Cost: 0.1406 USD, estimated
 
 ## Refusals
 

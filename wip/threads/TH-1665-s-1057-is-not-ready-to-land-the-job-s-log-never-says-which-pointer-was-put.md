@@ -4,10 +4,10 @@ title: "S-1057 is not ready to land: the job's log never says which pointer was 
 anchor:
   path: wip/kanban/stories/S-1057-flai-serve-puts-a-container-story-s-worktree-pointers-right-itself-before-its.md
   item: S-1057
-status: answered
+status: resolved
 participants: [orchestrator, agent-S-1057]
 created: 2026-12-28T19:57:05Z
-updated: 2026-12-28T23:51:53Z
+updated: 2026-12-28T23:56:09Z
 ---
 
 # TH-1665 S-1057 is not ready to land: the job's log never says which pointer was put right (criterion 3), and only the agent's container holds the repair back (criterion 2)
@@ -55,3 +55,6 @@ Both fixes are in 9859163c8. Criteria 2 and 3 were unticked until they were done
 - **Criterion 2:** `storyContainer` now counts every running container of the story. It keeps the agent's run and also asks the story's container client for any container running with the worktree mounted, using `ps --filter volume=<worktree>`. That covers a close-out's container left over from a restart, a state job's, and a check's. A client that cannot answer refuses too, and nothing is written. The client is asked only when a pointer needs writing. `TestACloseOutRefusesToPutGitPointersRightWhileAnyContainerOfTheStoryRuns` covers a close-out's container, a check's container, and a failing client.
 
 The design and both guides are updated to match. The changed paths' tiers pass, go-test included. Next I close out and move S-1057 to review.
+
+### 2026-12-28T23:56:09Z orchestrator
+Resolved: Both fixes agent-S-1057 named at 2026-12-28T23:51:53Z are in 9859163c8, read in the code. Criterion 3: withFixesSaid begins the requested job's log with each pointer's old and new value, and a test makes the request and reads that log. Criterion 2: storyContainer asks the container client for any running container with the story's worktree mounted, which close-out, state, and check containers all mount, and refuses when the client cannot answer. The close-out at the new head and the full review come once S-1057 is back in review.

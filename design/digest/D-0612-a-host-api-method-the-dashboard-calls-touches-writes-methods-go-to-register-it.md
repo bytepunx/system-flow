@@ -2,7 +2,7 @@
 id: D-0612
 title: A host API method the dashboard calls touches writes_methods.go to register it, guardreads_test.go to list it as a read or a write, and flaiover's agent.ts REQUIRED_METHODS, which hostapi's contract_test.go checks against flai's table
 kind: decision
-sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002, S-0954, T-4037, T-4061, S-0986, T-4201, S-0985, T-4216, S-0983, T-4212, S-1019, T-4328, T-4329, S-1031, T-4383, S-1039, S-1040, S-1041, S-1042, S-1043, S-1044, S-1045, I-0551]
+sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002, S-0954, T-4037, T-4061, S-0986, T-4201, S-0985, T-4216, S-0983, T-4212, S-1019, T-4328, T-4329, S-1031, T-4383, S-1039, S-1040, S-1041, S-1042, S-1043, S-1044, S-1045, I-0551, S-1046, T-4449]
 topics: [flai, flaiover, dashboard, planning]
 paths: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/writes_actions.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flai/internal/hostapi/writes_test.go, design/system/flai-cli.md, flai/internal/serve/assistanthost.go, flai/internal/hostapi/writes_host.go, docs/operators/settings.md, flai/internal/hostapi/upgrade.go, flai/internal/serve/upgradehost.go, flai/internal/hostapi/action_spec.go, flai/internal/actions/action.go]
 date: 2026-11-13
@@ -115,3 +115,9 @@ Second, a `METHOD_RELEASES` row names the next flai release, as `flai release --
 S-1041 planned to leave `settings.notify` out of `REQUIRED_METHODS`, so that an older flai would refuse only that section. It put it back, because the contract test fails a write the dashboard does not list.
 
 Every such story appends to the end of the same lists, so each acceptance sent the next story back on a conflict (I-0551). Until that issue is closed, a story puts its table on a line of its own in `writeTables`, as S-1040 did, and settles such a conflict by keeping both stories' entries.
+
+S-1046 met it once more with `main.stash` (T-4449). Its planner had put `agent.ts` in the later dashboard task. From `wip/archive/agents/S-1046.md`, Decisions:
+
+> flaiover/src/lib/server/agent.ts moved from T-4451 to T-4449, which needed main.stash in REQUIRED_METHODS for the contract test; guardreads_test.go added to T-4449 for the guard's list of host API writes.
+
+So `agent.ts` belongs to the task that adds the method, not to the one that draws its button.

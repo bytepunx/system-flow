@@ -2,7 +2,7 @@
 id: D-0800
 title: A constructor in flai/internal/actions lands in the same task as the host API write it names, since hostapi's contract test builds every example action
 kind: decision
-sources: [S-1042, S-1040, S-1039]
+sources: [S-1042, S-1040, S-1039, S-1046]
 topics: [flai, go, code, planning, dashboard]
 paths: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/action_spec.go]
 date: 2026-12-28
@@ -22,4 +22,6 @@ S-1042's planner put the host method `forge.push` in one task and the action tha
 
 S-1039 (`actions.ClearHold`) and S-1040 (`actions.ChecksMove`, `actions.ChecksClear`) also added the constructors in the task that adds the method. The tasks that write the action on a thread or draw it on a page then wait for that one.
 
-Sources: S-1042, S-1040, S-1039.
+The constructor may also land after the method, in a later task: S-1046 added `main.stash` in T-4449 and `actions.SetChangesAside` in T-4450, which waited for it. Only a constructor that lands before its method fails the test.
+
+Sources: S-1042, S-1040, S-1039, S-1046.

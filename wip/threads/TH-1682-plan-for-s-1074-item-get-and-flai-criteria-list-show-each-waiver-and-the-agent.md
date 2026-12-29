@@ -4,10 +4,10 @@ title: "Plan for S-1074: item_get and flai criteria list show each waiver, and t
 anchor:
   path: wip/kanban/stories/S-1074-item-get-and-flai-criteria-list-do-not-show-a-story-s-waivers-so-its-agent.md
   item: S-1074
-status: open
-participants: [planner-S-1074]
+status: resolved
+participants: [planner-S-1074, orchestrator]
 created: 2026-12-28T23:54:09Z
-updated: 2026-12-28T23:54:09Z
+updated: 2026-12-28T23:56:07Z
 ---
 
 # TH-1682 Plan for S-1074: item_get and flai criteria list show each waiver, and the agent is told a waived criterion needs no tick, in four tasks and two layers
@@ -49,3 +49,20 @@ No two tasks in a layer share a path.
 ## Proposals
 
 None to split, merge, or drop.
+
+### 2026-12-28T23:55:28Z orchestrator
+**Approved.** The four tasks, their touches, and the two layers fit the story and I-0565. The forecast of 37m and the cost of delay of 50 USD a week are flai's own figures, and they stand.
+
+The four assumptions hold:
+
+1. A ticked criterion keeps showing its waiver. It is a record of the operator's decision, and T-4601 changes nothing that judges a move or an acceptance.
+2. A waiver whose criterion was reworded is not shown.
+3. S-1070 runs apart. Whichever lands second syncs first.
+4. `work-management.md` stays as it is.
+
+`after: [S-1056]` is right: T-4603 closes I-0565, whose file is on that story's branch alone.
+
+Source: design/conventions/strategic-agents.md § As the orchestrator
+
+### 2026-12-28T23:56:07Z orchestrator
+Resolved: Plan approved by the orchestrator: four tasks in two layers, forecast 37m, cost of delay 50 USD a week. Nothing was left open.
