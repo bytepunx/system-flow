@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.94 - 2026-12-29
+
+- S-1064 An agent's tick of a criterion carries evidence, and the move to review refuses evidence that no longer holds at the branch head (patch).
 - S-1064 `design/conventions/work-management.md`: an agent's tick of a criterion carries evidence, the commit, the changed files that meet it, and the test or check that shows it, through `criteria_tick` with `evidence` or `flai criteria tick` with `--commit`, `--file`, and `--test`; a tick without it is refused, and the operator's needs none. After the close-out passes, and before the move to `review`, the agent ticks each criterion again with evidence from the branch's head, since the close-out's sync renames the commits; the move to `review` refuses a ticked criterion whose evidence no longer holds at the head. `flai formula stop` records the step's task as the evidence (ADR-0404).
 
 ## 1.1.93 - 2026-12-28
