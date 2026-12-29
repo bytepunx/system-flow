@@ -385,7 +385,7 @@ const operatorsWaiver = "a waiver is the operator's approval that a story goes t
 
 // askForWaiver ends the refusal of a session's own flai criteria waive: what
 // it does instead.
-const askForWaiver = "Leave the criterion unticked, say why in the story's notes, and ask the operator on a thread on the story opened operator_only with thread_open; flai criteria list reads and is open to you."
+const askForWaiver = "Leave the criterion unticked, say why in the story's notes, and ask the operator on a thread on the story that names it in ask_waiver of thread_open; flai criteria list reads and is open to you."
 
 // waiving are the rules that find flai criteria waive and unwaive on a
 // command line, and no git command.

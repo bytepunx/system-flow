@@ -1703,11 +1703,11 @@ func TestFlaiCriteriaWaiveIsTheOperators(t *testing.T) {
 		who   string
 		ask   string
 	}{
-		{"story's agent", Guard{Commands: g.Commands, Story: "S-0001", Served: true}, "", "the story's agent cannot", "operator_only"},
+		{"story's agent", Guard{Commands: g.Commands, Story: "S-0001", Served: true}, "", "the story's agent cannot", "ask_waiver"},
 		{"story's agent's sub-agent", Guard{Commands: g.Commands, Story: "S-0001", Served: true}, "task", "a sub-agent (task) cannot", "final message"},
-		{"planner", planGuard, "", "the planner cannot", "operator_only"},
-		{"orchestrator", orchestrator(allOn), "", "the orchestrator cannot", "operator_only"},
-		{"a session flai serve started", Guard{Commands: g.Commands, Served: true}, "", "a session flai serve started cannot", "operator_only"},
+		{"planner", planGuard, "", "the planner cannot", "ask_waiver"},
+		{"orchestrator", orchestrator(allOn), "", "the orchestrator cannot", "ask_waiver"},
+		{"a session flai serve started", Guard{Commands: g.Commands, Served: true}, "", "a session flai serve started cannot", "ask_waiver"},
 		{"operator's sub-agent", Guard{Commands: g.Commands}, "verifier", "a sub-agent (verifier) cannot", "final message"},
 	} {
 		for _, c := range waives {

@@ -228,7 +228,7 @@ func TestCriteriaWaiveIsTheOperators(t *testing.T) {
 			t.Setenv(env[0], env[1])
 			for _, args := range [][]string{{"waive", "S-0001", "1", "--reason", "r"}, {"unwaive", "S-0001", "1"}} {
 				_, errOut, code := runIn(t, root, append([]string{"criteria"}, args...)...)
-				if code != 1 || !strings.Contains(errOut, "flai criteria "+args[0]+" is the operator's") || !strings.Contains(errOut, "operator_only") {
+				if code != 1 || !strings.Contains(errOut, "flai criteria "+args[0]+" is the operator's") || !strings.Contains(errOut, "ask_waiver") {
 					t.Errorf("%v: %d %s", args, code, errOut)
 				}
 			}

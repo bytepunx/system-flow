@@ -1246,7 +1246,7 @@ func TestAFormulasInstanceIsNotAskedForTheReview(t *testing.T) {
 // the operator to waive the part, and that an issue filed for a part meets
 // nothing.
 func TestThePromptNeverTicksACriterionMetOnlyInPart(t *testing.T) {
-	w := "A criterion met only in part is never ticked: work the rest, or ask the operator to waive the part with thread_open and operator_only, naming it; an issue filed for part of a criterion does not meet that part."
+	w := "A criterion met only in part is never ticked: work the rest, or ask the operator to waive the part with thread_open and ask_waiver, the criterion's number, naming the part; an issue filed for part of a criterion does not meet that part."
 	variants := map[string]func(*Request){
 		"answered":   func(r *Request) { r.Answered = "TH-0001" },
 		"written to": func(r *Request) { r.Answered = "MS-0001" },
@@ -1760,10 +1760,11 @@ func TestThePromptSaysHowCriteriaAreTicked(t *testing.T) {
 		p := mustPrompt(t, q)
 		for _, w := range []string{
 			`Tick each acceptance criterion with flai criteria tick S-0104 <n> --commit <rev> --file <path> --test "<what>" (or the flai MCP tool criteria_tick with evidence) as soon as you have verified it, giving the commit, the changed files that meet it, and the test or check that shows it, never by editing S-0104's file`,
-			"leave one you cannot verify here unticked, say why in S-0104's notes, and ask the operator to waive it, with the flai MCP tool thread_open on S-0104 with operator_only",
+			"leave one you cannot verify here unticked, say why in S-0104's notes, and ask the operator to waive it, with the flai MCP tool thread_open on S-0104 with ask_waiver, the criterion's number, saying why",
 			"the move to review refuses a criterion neither ticked nor waived, and only the operator waives one",
 			"Before you ask, and when your thread is answered, read which criteria the operator waived in waivers of the flai MCP tool item_get, or beside each criterion in flai criteria list S-0104.",
 			"A waived criterion needs no tick from you: leave it unticked unless you verified it, and do not ask for its waiver again.",
+			"When the thread is resolved with a criterion neither ticked nor waived, do not ask the same again: read the reason in the entry that resolved it, or the answer before it, and work the criterion as it says.",
 			"After the passing close-out, and before the move to review, tick each criterion again with evidence from the branch's head, since the close-out's sync renames the commits: the move to review refuses evidence that names a commit not on the branch or a file it no longer changes.",
 		} {
 			if !strings.Contains(p, w) {

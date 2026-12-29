@@ -312,7 +312,7 @@ func operatorWaives(verb string) error {
 	if mover() == workflow.MoverOperator {
 		return nil
 	}
-	return fmt.Errorf("rule: flai criteria %s is the operator's: no session flai serve started gives or ends a waiver (ADR-0379); ask for it on a thread on the story opened operator_only (the MCP tool thread_open), naming each criterion and why it cannot be verified", verb)
+	return fmt.Errorf("rule: flai criteria %s is the operator's: no session flai serve started gives or ends a waiver (ADR-0379); ask for it on a thread on the story that names each criterion (ask_waiver of the MCP tool thread_open, or flai thread new --ask-waiver) and says why it cannot be verified", verb)
 }
 
 // criteriaFlags are the flags of each flai criteria command that writes.
