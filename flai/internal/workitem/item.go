@@ -110,9 +110,10 @@ type Item struct {
 	// formula run made the story from (S-0421). Stories only; written after
 	// every older key, where an older flai writes back a key it does not know.
 	Formula string `yaml:"formula" json:"formula,omitempty"`
-	// Waivers are the operator's approvals that the story goes to review with
-	// a criterion unticked (S-0969, ADR-0379), which flai criteria waive and
-	// unwaive write. Stories only; written last, as Formula was.
+	// Waivers are the operator's approvals of the story with a criterion
+	// unticked, in review and when done (S-0969, ADR-0379, ADR-0406), which
+	// flai criteria waive and unwaive write. Stories only; written after
+	// Formula.
 	Waivers []Waiver `yaml:"waivers" json:"waivers,omitempty"`
 	// Evidence is what showed each ticked criterion met (S-1064, ADR-0404),
 	// which flai criteria tick writes. Stories only; written after the

@@ -50,7 +50,7 @@ var Vocabulary = []Rule{
 	{RuleHasTask, "The story has at least one task.", []string{TypeStory}, SeverityRefuse},
 	{RuleNoOpenQuestion, "The story's narrative has no open question.", []string{TypeStory}, SeverityRefuse},
 	{RuleCleanWorktree, "Nothing is uncommitted in the story's worktree; a worktree git cannot read warns (I-0017).", []string{TypeStory}, SeverityRefuse},
-	{RuleCriteriaTicked, "Every acceptance criterion is ticked.", []string{TypeStory}, SeverityRefuse},
+	{RuleCriteriaTicked, "Every acceptance criterion is ticked or waived by the operator.", []string{TypeStory}, SeverityRefuse},
 	{RuleKlusterVerified, "The story's namespace is deployed at its branch's head and its checks passed there (ADR-0292).", []string{TypeStory}, SeverityWarn},
 	{RuleChildrenClosed, "Every child is in an accepted or cancelled state.", []string{TypeEpic, TypeStory}, SeverityRefuse},
 	{RuleReasonGiven, "The move gives a reason; a cascade gives its parent's.", Types, SeverityRefuse},

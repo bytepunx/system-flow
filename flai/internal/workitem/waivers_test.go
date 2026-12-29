@@ -78,6 +78,42 @@ func TestLiveWaiversDropsARewordedCriterions(t *testing.T) {
 	}
 }
 
+// S-1070, ADR-0406: a criterion holds a story when it is neither ticked nor
+// waived by its words as they are now; each that does is given in order, with
+// its number among all the criteria.
+func TestUnsatisfiedIsWhatIsNeitherTickedNorWaived(t *testing.T) {
+	const body = "## Acceptance criteria\n\n- [x] one\n- [ ] two\n- [ ] three\n  - [ ] four\n\n## Notes\n\n- [ ] five\n"
+	waived := func(words ...string) []Waiver {
+		var ws []Waiver
+		for _, w := range words {
+			ws = append(ws, Waiver{Criterion: w})
+		}
+		return ws
+	}
+	for _, c := range []struct {
+		name, body string
+		waivers    []Waiver
+		want       []int
+	}{
+		{"no waiver", body, nil, []int{2, 3, 4}},
+		{"one waived", body, waived("three"), []int{2, 4}},
+		{"a waiver of other words", body, waived("two", "three, as it was", "four"), []int{3}},
+		{"every unticked one waived", body, waived("four", "three", "two"), nil},
+		{"every one ticked", "## Acceptance criteria\n- [x] one\n- [X] two\n", nil, nil},
+		{"no criteria", "## Notes\n\n- [ ] five\n", nil, nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var got []int
+			for _, b := range Unsatisfied(c.body, c.waivers) {
+				got = append(got, b.N)
+			}
+			if !reflect.DeepEqual(got, c.want) {
+				t.Errorf("Unsatisfied = %v, want %v", got, c.want)
+			}
+		})
+	}
+}
+
 // S-0969: lines that end in a carriage return hide no criterion from the move
 // to review.
 func TestBoxesReadsLinesThatEndInACarriageReturn(t *testing.T) {

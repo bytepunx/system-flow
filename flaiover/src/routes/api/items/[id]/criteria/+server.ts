@@ -7,8 +7,8 @@ import type { RequestHandler } from './$types';
  * item's acceptance criteria by their numbers, from 1 in the order they appear, as the designer
  * (flai's item.criteria on the host, which is `flai criteria tick` or `untick`, S-0282): those boxes
  * change and no other byte of the body, committed, and the dashboard does not name anyone. waive
- * lets a story go to review with them unticked, for the reason given, and unwaive ends that
- * (S-0969, ADR-0379). One call does one of the four. The hash is the one the item was loaded with: 409 { error, current, hash } when the item
+ * lets a story go to review, and be accepted, with them unticked, for the reason given, and unwaive
+ * ends that (S-0969, ADR-0379, ADR-0406). One call does one of the four. The hash is the one the item was loaded with: 409 { error, current, hash } when the item
  * changed after it was read; 422 { error, ... } when flai refuses (an archived or closed item, or
  * what flai check finds); 400 for a number there is not, or a body that is not this shape.
  * Answers flai's edit result with `criteria` ([{ n, text, ticked, waived? }]) as they now are.

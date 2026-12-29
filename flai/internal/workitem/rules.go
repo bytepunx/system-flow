@@ -249,16 +249,12 @@ func (c *moveCheck) namespaceClause() string {
 	return "; " + v.Summary
 }
 
-// openCriteria is the numbers of the criteria that hold the move: those
-// unticked, but for one the operator waived, which holds only a move into a
-// state of the accepted kind (S-0969, ADR-0379).
+// openCriteria is the numbers of the criteria that hold the move, whatever
+// state it goes into: those neither ticked nor waived (ADR-0406).
 func (c *moveCheck) openCriteria() []string {
-	accepted := c.wf.Kind(c.to) == workflow.KindAccepted
 	var open []string
-	for _, b := range Boxes(c.it.Body) {
-		if !b.Ticked && (accepted || WaiverOf(c.it.Waivers, b.Text) == nil) {
-			open = append(open, strconv.Itoa(b.N))
-		}
+	for _, b := range Unsatisfied(c.it.Body, c.it.Waivers) {
+		open = append(open, strconv.Itoa(b.N))
 	}
 	return open
 }
@@ -414,8 +410,8 @@ var ruleChecks = map[string]func(c *moveCheck) *finding{
 		return found("%s", c.r.UncommittedRule(c.it.ID, dirty, "it goes to "+c.to))
 	},
 	// The operator reads the ticks as what the agent verified (S-0282), so a
-	// story goes to review with a box unticked only on the operator's
-	// approval, a waiver, and to done with none (S-0969, ADR-0379).
+	// story goes to review, and to done, with a box unticked only on the
+	// operator's approval, a waiver (S-0969, ADR-0379, ADR-0406).
 	// A ticked criterion's evidence must still hold at the branch's head,
 	// but on the acceptance, which judges the branch as it is (ADR-0404 §4).
 	workflow.RuleCriteriaTicked: func(c *moveCheck) *finding {

@@ -61,8 +61,7 @@ func warnOfCriteria(t *testing.T) string {
 
 // S-0969, ADR-0379: no story reaches review with a criterion that is neither
 // ticked nor waived: the move refuses, naming each by number, and writes
-// nothing. A waived one lets it through, until the criterion is reworded,
-// and done refuses it while it is unticked all the same.
+// nothing. A waived one lets it through, until the criterion is reworded.
 func TestMoveToReviewRefusesACriterionNeitherTickedNorWaived(t *testing.T) {
 	r := newProject(t)
 	s := storyInProgress(t, r, "- [ ] one\n- [x] two\n- [ ] three\n")
@@ -83,10 +82,50 @@ func TestMoveToReviewRefusesACriterionNeitherTickedNorWaived(t *testing.T) {
 	s.Waivers = append(s.Waivers, waive("three"))
 	w, err := moveWith(t, r, s, Review, MoveOptions{})
 	letThrough(t, w, err)
-	tk, _ := r.Get("T-0001")
-	mustMove(t, r, tk, Cancelled, "not needed")
-	_, err = moveWith(t, r, s, Done, MoveOptions{})
-	refused(t, err, "rule: S-0001 has unchecked acceptance criteria")
+}
+
+// S-1070, ADR-0406: a criterion the operator waived holds the move to done no
+// more than the move to review, and the move leaves its box unticked and its
+// waiver in place. One that is neither ticked nor waived by its words as they
+// are now refuses it.
+func TestMoveToDoneRefusesACriterionNeitherTickedNorWaived(t *testing.T) {
+	const refusal = "rule: S-0001 has unchecked acceptance criteria"
+	for _, c := range []struct {
+		name, criteria string
+		waived         []string
+		want           string // the refusal, "" when the story is done
+	}{
+		{"every one ticked", "- [x] one\n- [x] two\n", nil, ""},
+		{"ticked or waived", "- [x] one\n- [ ] two\n", []string{"two"}, ""},
+		{"every one waived", "- [ ] one\n- [ ] two\n", []string{"one", "two"}, ""},
+		{"one waived and one not", "- [ ] one\n- [ ] two\n", []string{"one"}, refusal},
+		{"reworded since it was waived", "- [x] one\n- [ ] two, reworded\n", []string{"two"}, refusal},
+		{"no waiver", "- [x] one\n- [ ] two\n", nil, refusal},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			r := newProject(t)
+			s := storyInProgress(t, r, "- [x] in review\n")
+			mustMove(t, r, s, Review, "")
+			tk, _ := r.Get("T-0001")
+			mustMove(t, r, tk, Cancelled, "not needed")
+			s.Body = strings.Replace(s.Body, "- [x] in review\n", c.criteria, 1)
+			for _, words := range c.waived {
+				s.Waivers = append(s.Waivers, Waiver{Criterion: words, Reason: "r", By: "alex", At: "2026-12-15T20:00:00Z"})
+			}
+			w, err := moveWith(t, r, s, Done, MoveOptions{})
+			if c.want != "" {
+				refused(t, err, c.want)
+				if s.Status != Review {
+					t.Errorf("a refused move changes nothing: %s", s.Status)
+				}
+				return
+			}
+			letThrough(t, w, err)
+			if s.Status != Done || !strings.Contains(s.Body, c.criteria) || len(s.Waivers) != len(c.waived) {
+				t.Errorf("done changed the criteria or their waivers: %s %+v\n%s", s.Status, s.Waivers, s.Body)
+			}
+		})
+	}
 }
 
 // S-0969: what the story's namespace shows ends the refusal where the move
@@ -121,7 +160,7 @@ func TestARefusedCriterionSaysWhatTheNamespaceShows(t *testing.T) {
 
 // A project whose workflow file gives the rule the severity warn moves a
 // story to review with a box unticked, and is told how many are neither
-// ticked nor waived and what to do (S-0282, S-0969): only done refuses it.
+// ticked nor waived and what to do (S-0282, S-0969): only done refuses them.
 func TestMoveToReviewWarnsOfUntickedCriteriaWhereTheFileSaysWarn(t *testing.T) {
 	r := repoWithWorkflow(t, warnOfCriteria(t))
 	s := storyInProgress(t, r, "- [ ] one\n- [x] two\n- [ ] three\n- [ ] four\n")

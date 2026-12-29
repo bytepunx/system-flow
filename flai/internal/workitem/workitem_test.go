@@ -336,7 +336,7 @@ func TestMoveRules(t *testing.T) {
 	}
 	mustCreate(t, r, Task, "T", "S-0001")
 	s, _ = r.Get("S-0001")
-	// waived, so that it goes to review unticked (S-0969)
+	// waived, so that it goes to review, and to done, unticked (S-0969, S-1070)
 	s.Waivers = []Waiver{{Criterion: "works", Reason: "seen in review", By: "alex", At: t0.UTC().Format(TimeFormat)}}
 	mustMove(t, r, s, Review, "")
 	items, _ = r.List(false)
@@ -349,10 +349,12 @@ func TestMoveRules(t *testing.T) {
 	mustMove(t, r, tk, Done, "") // tasks may skip review
 	items, _ = r.List(false)
 	s, _ = r.Get("S-0001")
+	waivers := s.Waivers
+	s.Waivers = nil
 	if _, err := r.Move(s, Done, MoveOptions{Now: t0, Items: items}); err == nil || !strings.Contains(err.Error(), "unchecked") {
-		t.Errorf("done with unchecked criteria: %v", err)
+		t.Errorf("done with a criterion neither ticked nor waived: %v", err)
 	}
-	s.Body = strings.Replace(s.Body, "- [ ] works", "- [x] works", 1)
+	s.Waivers = waivers
 	mustMove(t, r, s, Done, "")
 	if s.Status != Done || len(s.Transitions) != 4 || s.Transitions[3].By != "test" {
 		t.Errorf("history: %+v", s.Transitions)

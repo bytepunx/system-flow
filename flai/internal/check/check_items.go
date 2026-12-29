@@ -223,7 +223,7 @@ func (c *checker) itemByState(it *workitem.Item, children []*workitem.Item) {
 				c.add(Error, "item.done-children", p, keyLine(p, "status"), "%s is %s but %s is %s", it.ID, it.Status, ch.ID, ch.Status)
 			}
 		}
-		if it.Type == workitem.Story && hasUnchecked(it.Body) {
+		if it.Type == workitem.Story && len(workitem.Unsatisfied(it.Body, it.Waivers)) > 0 {
 			c.add(Error, "story.unchecked", p, headingLine(p, "## Acceptance criteria"), "%s story has unchecked acceptance criteria", it.Status)
 		}
 	}

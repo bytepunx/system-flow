@@ -224,7 +224,6 @@ func (c *checker) words() []string {
 var (
 	criteriaHeading = regexp.MustCompile(`(?m)^## Acceptance criteria\s*$`)
 	checkbox        = regexp.MustCompile(`(?m)^\s*- \[[ xX]\] \S`)
-	unchecked       = regexp.MustCompile(`(?m)^\s*- \[ \] \S`)
 )
 
 func criteriaSection(body string) string {
@@ -239,5 +238,4 @@ func criteriaSection(body string) string {
 	return rest
 }
 
-func hasCriteria(body string) bool  { return checkbox.MatchString(criteriaSection(body)) }
-func hasUnchecked(body string) bool { return unchecked.MatchString(criteriaSection(body)) }
+func hasCriteria(body string) bool { return checkbox.MatchString(criteriaSection(body)) }

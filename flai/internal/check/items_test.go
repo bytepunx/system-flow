@@ -328,6 +328,70 @@ func kindsStory(t *testing.T, repo *workitem.Repo, epic, title, status string, h
 	return s
 }
 
+// S-1070, ADR-0406: a done story, archived or not, is a story.unchecked error
+// while a criterion of it is neither ticked nor waived by its words as they
+// are now, and is not one when each that is unticked is waived.
+func TestUncheckedPassesOverAWaivedCriterion(t *testing.T) {
+	for _, c := range []struct {
+		name, criteria string
+		waived         []string
+		reported       bool
+	}{
+		{"every unticked one waived", "- [x] one\n- [ ] two\n- [ ] three\n", []string{"two", "three"}, false},
+		{"one waived and one not", "- [ ] one\n- [ ] two\n", []string{"one"}, true},
+		{"reworded since it was waived", "- [x] one\n- [ ] two, reworded\n", []string{"two"}, true},
+		{"no waiver", "- [x] one\n- [ ] two\n", nil, true},
+	} {
+		for _, archived := range []bool{false, true} {
+			name := c.name
+			if archived {
+				name += ", archived"
+			}
+			t.Run(name, func(t *testing.T) {
+				repo := overlapProject(t)
+				epic := mustItem(t, repo, workitem.Epic, "E", "")
+				s := kindsStory(t, repo, epic.ID, "Accepted", workitem.Done, []string{workitem.Ready, workitem.InProgress, workitem.Review, workitem.Done}, true)
+				s.Body = strings.Replace(s.Body, "- [x] works\n", c.criteria, 1)
+				for _, words := range c.waived {
+					s.Waivers = append(s.Waivers, workitem.Waiver{Criterion: words, Reason: "r", By: "alex", At: now.Format(workitem.TimeFormat)})
+				}
+				if err := repo.Save(s); err != nil {
+					t.Fatal(err)
+				}
+				if archived {
+					dir := repo.ItemDir(workitem.Story, true)
+					if err := os.MkdirAll(dir, 0o755); err != nil {
+						t.Fatal(err)
+					}
+					if err := os.Rename(s.Path, filepath.Join(dir, filepath.Base(s.Path))); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if _, it := listed(t, repo, s.ID); it.Archived != archived || !strings.Contains(it.Body, c.criteria) || len(it.Waivers) != len(c.waived) {
+					t.Fatalf("the story is not as the case has it: archived %v, waivers %+v\n%s", it.Archived, it.Waivers, it.Body)
+				}
+				res, err := Run(repo, now)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var got []string
+				for _, f := range res.Findings {
+					if f.Rule == "story.unchecked" {
+						got = append(got, f.Level+" "+fileID(f.Path)+": "+f.Message)
+					}
+				}
+				var want []string
+				if c.reported {
+					want = []string{"error " + s.ID + ": done story has unchecked acceptance criteria"}
+				}
+				if !slices.Equal(got, want) {
+					t.Errorf("story.unchecked findings %q, want %q", got, want)
+				}
+			})
+		}
+	}
+}
+
 // kindsRules are the rules that read a state's kind or a transition's
 // effect in the scenario of TestItemRulesReadKindsNotNames, and the
 // workflow's own rules, which find nothing in a workflow it runs.

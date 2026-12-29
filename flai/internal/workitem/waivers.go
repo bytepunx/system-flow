@@ -7,14 +7,15 @@ import (
 	"strings"
 )
 
-// Waiver is the operator's approval that a story goes to review with a
-// criterion unticked (S-0969, ADR-0379). It names the criterion by its words,
-// so that rewording the criterion ends it, and lives in the story's front
-// matter, which no edit of the body reaches.
+// Waiver is the operator's approval of a story with a criterion unticked, on
+// its way to review (S-0969, ADR-0379) and to done (S-1070, ADR-0406). It
+// ticks nothing. It names the criterion by its words, so that rewording the
+// criterion ends it, and lives in the story's front matter, which no edit of
+// the body reaches.
 type Waiver struct {
 	// Criterion is the words after the criterion's box.
 	Criterion string `yaml:"criterion" json:"criterion"`
-	// Reason is why it goes to review unticked, one line.
+	// Reason is why the story passes with it unticked, one line.
 	Reason string `yaml:"reason" json:"reason"`
 	// By and At are who waived it and when.
 	By string `yaml:"by" json:"by"`
@@ -73,6 +74,19 @@ func WaiverOf(waivers []Waiver, criterion string) *Waiver {
 	return &w
 }
 
+// Unsatisfied is the criteria of body that hold a story, in order: those
+// neither ticked nor waived by their words as they are now (ADR-0406). Every
+// reader of a story's criteria on its way to review or done asks it.
+func Unsatisfied(body string, waivers []Waiver) []Box {
+	var out []Box
+	for _, b := range Boxes(body) {
+		if !b.Ticked && WaiverOf(waivers, b.Text) == nil {
+			out = append(out, b)
+		}
+	}
+	return out
+}
+
 // LiveWaivers is waivers without those whose words no criterion of body has
 // any more.
 func LiveWaivers(waivers []Waiver, body string) []Waiver {
@@ -118,7 +132,7 @@ func waiverErrors(it *Item) []string {
 		}
 		switch {
 		case strings.TrimSpace(w.Reason) == "":
-			errs = append(errs, key+".reason is required: why the story goes to review with the criterion unticked")
+			errs = append(errs, key+".reason is required: why the story passes with the criterion unticked")
 		case strings.ContainsAny(w.Reason, "\r\n"):
 			errs = append(errs, key+".reason is more than one line: write it as one")
 		}
