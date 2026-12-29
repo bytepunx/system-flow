@@ -310,6 +310,11 @@ func TestAHandAcceptanceFromTheLaneNeedsTheLanesSuitesPassedAtTheHead(t *testing
 			t.Fatal(err)
 		}
 	}
+	unreadableReport := func(t *testing.T, root string) {
+		if err := os.WriteFile(verify.ReportPath(openProject(t, root), "S-0001"), []byte("{"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	report := func(commit string, passed bool, suites []string) func(*verify.Report) {
 		return func(r *verify.Report) {
 			r.Suites, r.Passed = suites, passed
@@ -342,6 +347,10 @@ func TestAHandAcceptanceFromTheLaneNeedsTheLanesSuitesPassedAtTheHead(t *testing
 				t.Fatal(err)
 			}
 		}, want: "cannot read the close-out job at "},
+		"an unreadable report and no job": {change: func(t *testing.T, root string) {
+			noJob(t, root)
+			unreadableReport(t, root)
+		}, want: "it has had no state job"},
 		"both suites passed at another commit":    {report: report(other, true, both), change: noJob, want: "it has had no state job"},
 		"both suites run at the head, one failed": {report: report("", false, both), change: noJob, want: "it has had no state job"},
 		"the job passed at the head":              {},

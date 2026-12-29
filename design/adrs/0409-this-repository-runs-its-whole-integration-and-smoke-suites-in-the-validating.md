@@ -27,7 +27,7 @@ The whole `integration` and `smoke` suites run for a story in the validating lan
 2. **The scoped tier.** `integration-changed` runs `scripts/integration.sh --packages -json "{importers}"` in `flai/`, for `flai/**`: `go test` without `-short`, on one core, for the changed packages and every package that imports them. It is `all_only`, in a suite of its own, covers `go-test`, and is covered by `integration`.
 3. **How a scoped tier is selected.** An `all_only` tier that gives `paths` and whose `command` holds `{packages}`, `{importers}`, or `{files}` is scoped. A story's close-out selects it by its paths, fills the placeholder from them, and leaves the tier out when they give it nothing. `flai test --suite <suite> <paths>` does the same, since the suite is named; `flai test <paths>` still leaves it out. `--all`, `--at`, and the tier's name run it whole. An `all_only` tier with no placeholder, or with no `paths`, runs whole as before. The manifest gains no key, so an older flai reads it and runs the tier whole.
 4. **Four cores.** `scripts/integration.sh` runs the whole suite with `-p 4` and a `GOMAXPROCS` measured to keep the mean under four cores. The scoped run keeps S-0722's one core, since several close-outs still run at once. The figures are in [workflow.md](../system/workflow.md#what-a-close-outs-go-tests-run-s-0722).
-5. **The acceptance by hand from the lane.** Under an acceptance whose `verify` gives `all`, a story in the lane is refused as `verify_suites` until the suites its lane's `runs` names passed at the head of its branch, in the state job of its entry into the lane or in its last `flai verify`. A job, a report, or a head that cannot be read refuses it too. The lane's own landing already needs its job passed there, and the approval of a story in review is not held.
+5. **The acceptance by hand from the lane.** Under an acceptance whose `verify` gives `all`, a story in the lane is refused as `verify_suites` until the suites its lane's `runs` names passed at the head of its branch, in the state job of its entry into the lane or in its last `flai verify`. A job or a report that cannot be read shows nothing, so the acceptance is refused unless the other shows them passed, and a head that cannot be read always refuses it. The lane's own landing already needs its job passed there, and the approval of a story in review is not held.
 
 What this changes of the ADRs it refines:
 
@@ -45,6 +45,7 @@ The template does not follow: its board gives `verify: all`, and a project that 
 - Most stories change a package that `flai/cmd` or `flai/internal/mcpserver` imports, so `{importers}` still selects most of the suite for them. The lane's four cores are then the larger part of the gain.
 - Four cores can bring out tests that fail only under load. They then send a story back from the lane. Going back to one core is the operator's decision.
 - In any project, an `all_only` tier with `paths` and a placeholder ran whole in a close-out, and now runs for the changed paths. To keep the whole run, write its `command` without a placeholder.
+- A change to `go.mod` or `go.sum` alone selects only the root package in the scoped tier, so what a new version of a library breaks elsewhere shows in the lane, unless `vet` finds it.
 
 ## Alternatives considered
 

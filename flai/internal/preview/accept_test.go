@@ -1114,7 +1114,13 @@ func acceptSuitesFlow(t *testing.T, verify string) *workflow.Workflow {
 	if verify != "" {
 		given = strings.TrimSuffix(given, "}") + ", " + verify + "}"
 	}
-	w, p := workflow.Parse("design/workflows/board.md", strings.Replace(string(base), all, given, 1))
+	return parseFlow(t, strings.Replace(string(base), all, given, 1))
+}
+
+// parseFlow is the workflow of the workflow file board.
+func parseFlow(t *testing.T, board string) *workflow.Workflow {
+	t.Helper()
+	w, p := workflow.Parse("design/workflows/board.md", board)
 	if p != nil {
 		t.Fatalf("the edited workflow does not parse: %s", p)
 	}

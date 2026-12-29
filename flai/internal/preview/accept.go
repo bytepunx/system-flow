@@ -949,10 +949,11 @@ func verifySuitesGate(repo *workitem.Repo, it *workitem.Item, res *Acceptance, o
 // the story's branch, either in its last flai verify, as last read it, or in
 // the state job of its entry into the lane. The move to review may name fewer
 // suites, so without it a story moved into the lane by hand could be accepted
-// with none of them run. A job, a report, or a head that cannot be read holds
-// the acceptance too, saying why. It holds nothing outside the lane, in a lane
-// whose runs names no suite, nor for an acceptance that enqueues the story,
-// which the merge queue's batch verifies.
+// with none of them run. A job or a report that cannot be read shows nothing, so
+// the acceptance is held unless the other shows them passed; a head that cannot
+// be read holds it always. It holds nothing outside the lane, in a lane whose
+// runs names no suite, nor for an acceptance that enqueues the story, which the
+// merge queue's batch verifies.
 func laneSuitesGate(repo *workitem.Repo, it *workitem.Item, res *Acceptance, opts AcceptOptions, last lastVerify) {
 	w := repo.Flow()
 	if !inLane(w, it) || opts.Enqueues() {
