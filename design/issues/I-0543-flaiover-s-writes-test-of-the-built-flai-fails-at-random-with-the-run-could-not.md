@@ -37,9 +37,6 @@ S-1070's close-out (job S-1070-20261229T173209Z, head 5467849) stopped at the fl
 Story: S-1075.
 S-1075's close-out (job S-1075-20261229T172632Z) passed every tier in its first round, at 28a31a77b. Main had moved in issue and work-item text, so it ran a second round, at b5d5b68, which stopped at the flaiover tier with 25 failures in 3 files. ~/.flai/serve/requests.json had been torn again at 17:34:43Z, while the close-outs of S-1075 and S-1071 both ran the dashboard's tests: valid JSON to character 25168, then 81 stray characters. S-1070, S-1071, and S-1075 all wait for the operator to remove the file.
 
-## Impact
-- time_lost_per_cycle: 20m
-
 ## Remediation
 
 Story S-1080 remediates this issue, created from it at 2026-12-29T17:26:44Z.
