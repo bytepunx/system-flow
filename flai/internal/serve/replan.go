@@ -16,6 +16,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/planning"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -67,6 +68,20 @@ import (
 // each epic and story flai plan --candidates lists as lacking a plan is queued
 // at every look until it has one (queueBacklog, ADR-0366).
 //
+// A reply on a thread a planner owns queues the planner on the planner's
+// item, with the trigger reply TH-nnnn, whose thread its prompt names, as an
+// orchestrator's planner run for a thread is started (queueReplies, ADR-0407
+// §3): a reply as threads.RepliesToOwners finds it, the operator's answer or
+// flai serve's confirmation of a recommendation among them, written after the
+// item's newest planner run ended, once orchestration.coalesce has passed
+// since it with the thread still open, while no planner runs on the item or
+// on its epic. It is read from the thread files at each look, like the
+// backlog, so that no reply is lost while flai serve is down. The run it
+// starts is its record: its end makes the replies before it old. A newest run
+// that failed is no record, and holds its item's replies back for planRetry
+// after its end. While the plan host action is off, each reply that would
+// start the planner is logged once instead.
+//
 // The queue holds a story once: a trigger for a story already queued is
 // added to its entry. It runs one planner at a time per project, with the
 // launcher of flai serve, so that the run's end is seen at once, through the
@@ -79,8 +94,9 @@ import (
 //
 // What it has seen is kept in memory only: edits, moves, and scheduled times
 // from its start are acted on, and none that passed while flai serve was
-// down. While the plan host action is off it acts on nothing and keeps up
-// with what happens, so that turning it on does not act on the past.
+// down; the backlog and the replies are read from the files at each look.
+// While the plan host action is off it acts on nothing and keeps up with what
+// happens, so that turning it on does not act on the past.
 
 // triggerReordered is the trigger of a change of the pull order.
 const triggerReordered = "reordered"
@@ -173,12 +189,13 @@ func (r *replanner) look(ctx context.Context) {
 	if r.o.Agent != nil {
 		cfg = r.o.Agent(r.e.Root)
 	}
+	byID := itemsByID(items)
 	if !cfg.Plan {
 		r.queue = nil
 		markAll(r.cadences, now)
+		r.repliesOff(repo, byID, now)
 		return
 	}
-	byID := itemsByID(items)
 	for _, n := range edits {
 		r.queueEdit(planner, byID[n.ID], n, cfg.Name)
 	}
@@ -202,8 +219,122 @@ func (r *replanner) look(ctx context.Context) {
 			}
 		}
 	}
+	r.queueReplies(repo, byID, now)
 	r.queueBacklog(repo, items, byID, cfg, now)
 	r.drain(ctx, byID)
+}
+
+// plannerReply is a reply on a thread a planner owns that starts the planner
+// on its item: the item, the thread, and the reply's time as written.
+type plannerReply struct {
+	item, thread, at string
+}
+
+// queueReplies queues the planner, with the trigger reply TH-nnnn, on the
+// item of each reply repliesDue finds (ADR-0407 §3). What an earlier look
+// queued so is taken off first, so that a reply answered, a thread resolved,
+// or a run started since is not planned for again.
+func (r *replanner) queueReplies(repo *workitem.Repo, byID map[string]*workitem.Item, now time.Time) {
+	r.queue = withoutTriggers(r.queue, func(t string) bool { return planReplyThread(t) != "" })
+	for _, d := range r.repliesDue(repo, byID, r.o.Dir.AgentStates()[r.e.Root], now) {
+		r.queue = enqueue(r.queue, d.item, planReplyTrigger(d.thread))
+	}
+}
+
+// repliesOff logs each reply repliesDue finds, once, while the plan host
+// action is off and so starts no planner for it (ADR-0407 §4).
+func (r *replanner) repliesOff(repo *workitem.Repo, byID map[string]*workitem.Item, now time.Time) {
+	for _, d := range r.repliesDue(repo, byID, r.o.Dir.AgentStates()[r.e.Root], now) {
+		key := "reply off\x00" + d.thread + "\x00" + d.at
+		if r.said[key] {
+			continue
+		}
+		r.said[key] = true
+		r.starter.log("planner not started for a reply", "item", d.item, "thread", d.thread, "reply_at", d.at, "reason", "the plan host action is off")
+	}
+}
+
+// repliesDue are the replies on threads a planner owns, read from the thread
+// files at now, that start the planner on its item (ADR-0407 §3): each
+// thread's reply as threads.RepliesToOwners finds it, on an open thread, at
+// least orchestration.coalesce old, so that several replies in that time
+// start one run, and still awaiting a planner run on the item
+// (planReplyAwaits), by st, flai serve's runs.
+func (r *replanner) repliesDue(repo *workitem.Repo, byID map[string]*workitem.Item, st AgentState, now time.Time) []plannerReply {
+	replies, err := threads.RepliesToOwners(repo)
+	if err != nil {
+		r.warnOnce("replanner could not read the threads", err)
+		return nil
+	}
+	quiet := r.coalesce(repo)
+	var out []plannerReply
+	for _, rep := range replies {
+		item := workitem.CanonicalID(rep.Owner.Item)
+		if rep.Owner.Kind != threads.OwnerPlanner || !planned.MatchString(item) {
+			continue
+		}
+		at, err := time.Parse(time.RFC3339, rep.Entry.At)
+		if err != nil || now.Before(at.Add(quiet)) || !planReplyAwaits(st, byID, item, at, now) {
+			continue
+		}
+		out = append(out, plannerReply{item: item, thread: rep.Thread, at: rep.Entry.At})
+	}
+	return out
+}
+
+// planReplyAwaits says whether a reply at at on a thread the planner of item
+// owns still awaits a planner run on item, by st at now: no planner run is
+// under way on item, nor on its epic for a story, and no run that is its
+// record ended at or after at. The record is item's newest run that ended,
+// unless it failed: a failed one holds the reply back for planRetry after its
+// end, so that a start that fails is not made again at every look, and then
+// the record is the newest earlier run on item that did not fail. A run
+// whose process is gone but that is not settled yet holds it back too.
+func planReplyAwaits(st AgentState, byID map[string]*workitem.Item, item string, at, now time.Time) bool {
+	if it := byID[item]; it != nil && it.Type == workitem.Story && planUnderway(st.Plans[it.Parent]) {
+		return false
+	}
+	run := st.Plans[item]
+	switch {
+	case run == nil:
+		return true
+	case planUnderway(run) || run.Ended == "":
+		return false
+	}
+	end, err := time.Parse(time.RFC3339, run.Ended)
+	if err != nil {
+		return true
+	}
+	if run.Outcome != OutcomeFailed {
+		return at.After(end)
+	}
+	if now.Before(end.Add(planRetry)) {
+		return false
+	}
+	return !slices.ContainsFunc(st.PastPlans, func(p *AgentRun) bool {
+		if p == nil || p.Item != item || p.Outcome == OutcomeFailed {
+			return false
+		}
+		end, err := time.Parse(time.RFC3339, p.Ended)
+		return err == nil && !at.After(end)
+	})
+}
+
+// planUnderway says whether a planner run runs or waits to start, for its
+// agent image or the project's HTTP MCP server.
+func planUnderway(run *AgentRun) bool {
+	return run.running() || run.startHeld()
+}
+
+// coalesce is orchestration.coalesce in repo's manifest, the default when it
+// is not valid, which is warned of once.
+func (r *replanner) coalesce(repo *workitem.Repo) time.Duration {
+	quiet, err := repo.Manifest.Orchestration.CoalesceDuration()
+	if err != nil {
+		r.warnOnce("orchestration coalesce not valid", err)
+		return manifest.DefaultCoalesce
+	}
+	return quiet
 }
 
 // queueBacklog queues the planner, with the trigger backlog, for each epic and
@@ -223,11 +354,7 @@ func (r *replanner) queueBacklog(repo *workitem.Repo, items []*workitem.Item, by
 	if st.Orchestrator != nil && st.Orchestrator.Held {
 		return
 	}
-	quiet, err := repo.Manifest.Orchestration.CoalesceDuration()
-	if err != nil {
-		r.warnOnce("orchestration coalesce not valid", err)
-		quiet = manifest.DefaultCoalesce
-	}
+	quiet := r.coalesce(repo)
 	got, err := planCandidates(repo, items, st, now)
 	if err != nil {
 		r.warnOnce("replanner could not read the backlog to plan", err)
@@ -404,11 +531,12 @@ func (r *replanner) drain(ctx context.Context, byID map[string]*workitem.Item) {
 }
 
 // dropped logs that q was dropped from the queue, and why: once for an entry
-// the backlog alone queued, which the next look queues again.
+// the backlog or replies alone queued, which the next look queues again.
 func (r *replanner) dropped(q queued, why string) {
 	trigger := strings.Join(q.triggers, "; ")
-	if trigger == TriggerBacklog {
-		key := "dropped\x00" + q.item + "\x00" + why
+	remade := !slices.ContainsFunc(q.triggers, func(t string) bool { return t != TriggerBacklog && planReplyThread(t) == "" })
+	if remade {
+		key := "dropped\x00" + q.item + "\x00" + trigger + "\x00" + why
 		if r.said[key] {
 			return
 		}
@@ -420,9 +548,11 @@ func (r *replanner) dropped(q queued, why string) {
 // worked is why the planner is not started on its own for story id, it as
 // read, while its agent works it: it is in a state wf gives the active or the
 // waiting kind (isUnderway), in progress or in review in the baseline, or
-// run, its newest agent run, runs; "" when neither (I-0098).
+// run, its newest agent run, runs; "" when neither (I-0098). An epic has no
+// agent: one in progress, as its first started story takes it, is planned
+// still, as a reply on its planner's thread asks (ADR-0407 §3).
 func worked(wf workflow.Workflow, id string, it *workitem.Item, run *AgentRun) string {
-	if it != nil && isUnderway(wf, it.Status) {
+	if it != nil && it.Type == workitem.Story && isUnderway(wf, it.Status) {
 		return fmt.Sprintf("%s is %s; its agent works it, so the planner is not started for it on its own", id, it.Status)
 	}
 	if run.running() {
@@ -623,9 +753,15 @@ func enqueue(q []queued, item, trigger string) []queued {
 // withoutTrigger is q with trigger taken off every entry, and without the
 // entries it alone queued.
 func withoutTrigger(q []queued, trigger string) []queued {
+	return withoutTriggers(q, func(t string) bool { return t == trigger })
+}
+
+// withoutTriggers is q with the triggers drop takes taken off every entry,
+// and without the entries they alone queued.
+func withoutTriggers(q []queued, drop func(trigger string) bool) []queued {
 	var out []queued
 	for _, e := range q {
-		e.triggers = slices.DeleteFunc(slices.Clone(e.triggers), func(t string) bool { return t == trigger })
+		e.triggers = slices.DeleteFunc(slices.Clone(e.triggers), drop)
 		if len(e.triggers) > 0 {
 			out = append(out, e)
 		}

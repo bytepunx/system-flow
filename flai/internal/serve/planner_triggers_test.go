@@ -10,6 +10,11 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/bytepunx/system-flow/flai/internal/harness"
+	"github.com/bytepunx/system-flow/flai/internal/inbox"
+	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // The planner starts on the trigger entries its role file names, judged as
@@ -247,5 +252,312 @@ func TestThePlannerFollowsTheScheduleItsFileNames(t *testing.T) {
 			lab.release(first)
 			lab.release(second)
 		})
+	}
+}
+
+// A reply on a planner's thread starts the planner on its item (ADR-0407 §3).
+
+// planReplyLab is a replanLab whose planner runs through Claude Code with
+// the stub as its program, so that what the stub is given is its prompt, and
+// whose planner holds until released. planningYAML adds to the planning
+// block, which names the harness. Its threads are written an hour before the
+// lab's clock, and so before any run it starts, which records real times.
+func planReplyLab(t *testing.T, planningYAML string) (*replanLab, time.Time) {
+	t.Helper()
+	lab := newReplanLab(t, "  agent:\n    harness: claude-code\n"+planningYAML)
+	lab.cfg.Harnesses = map[string]harness.Host{harness.ClaudeCode: {Program: lab.cfg.Command[0]}}
+	lab.cfg.Command = nil
+	lab.hold()
+	return lab, lab.clock.Add(-time.Hour)
+}
+
+// planReplyAsked has planner-<item> open a thread on item at at, and records
+// its run as ended asking a second later.
+func (lab *replanLab) planReplyAsked(item, title string, at time.Time) string {
+	lab.t.Helper()
+	by := workitem.ActivityPlanner + "-" + item
+	th, err := threads.New(lab.repo, threads.NewOptions{Title: title, On: item, Author: by, Text: "Which cost of delay should it carry?", Now: at})
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	lab.l.dir.updateAgent(lab.root, func(s *AgentState) {
+		if s.Plans == nil {
+			s.Plans = map[string]*AgentRun{}
+		}
+		s.Plans[item] = &AgentRun{Item: item, Agent: by, Session: "asked-" + item, Started: at.UTC().Format(time.RFC3339), Ended: at.Add(time.Second).UTC().Format(time.RFC3339), Outcome: OutcomeAsked, Thread: th.ID}
+	})
+	return th.ID
+}
+
+// planReplyBy writes author's reply on thread at at.
+func (lab *replanLab) planReplyBy(thread, author string, at time.Time) {
+	lab.t.Helper()
+	if _, err := threads.Reply(lab.repo, thread, author, "High: two weeks late costs the launch.", at); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// planReplyLook looks at at, the lab's clock then.
+func (lab *replanLab) planReplyLook(at time.Time) {
+	lab.clock = at
+	lab.r.look(context.Background())
+}
+
+// planReplySession is the session of item's newest planner run, "" for none.
+func (lab *replanLab) planReplySession(item string) string {
+	if run := lab.planRun(item); run != nil {
+		return run.Session
+	}
+	return ""
+}
+
+// ADR-0407 §3: the operator's answer on a planner's cost of delay thread on
+// an epic starts the planner on that epic once orchestration.coalesce has
+// passed, with the thread as its trigger, named in its prompt, its started
+// event, and its activity entry; the run is the reply's record, so the reply
+// starts no second run, and a reply before the window ends starts none yet.
+func TestAReplyOnAPlannersThreadStartsThePlannerOnItsItem(t *testing.T) {
+	lab, base := planReplyLab(t, "")
+	epic := lab.epic.ID
+	th := lab.planReplyAsked(epic, "Cost of delay of "+epic, base.Add(-2*time.Hour))
+	lab.planReplyBy(th, "alex", base)
+	lab.planReplyLook(base.Add(10 * time.Second))
+	if got := lab.planReplySession(epic); got != "asked-"+epic || len(lab.r.queue) != 0 {
+		t.Fatalf("started within orchestration.coalesce: session %q, queue %v", got, lab.queued())
+	}
+	stream := strings.Join([]string{streamCall("s", "m1", runStart, 999), streamFinal("Set the cost of delay of "+epic+".", 2000, 0.25)}, "\n") + "\n"
+	if err := os.WriteFile(filepath.Join(lab.outDir, "stream-"+epic), []byte(stream), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	lab.planReplyLook(base.Add(time.Minute))
+	waitFor(t, "the planner started", func() bool { return lab.planReplySession(epic) != "asked-"+epic })
+	trigger := "reply " + th
+	if run := lab.planRun(epic); run.Trigger != trigger || run.Agent != "planner-"+epic {
+		t.Errorf("run = %+v, want the trigger %q", run, trigger)
+	}
+	if given := lab.given(epic); !strings.Contains(given, "to plan "+epic+" again: it was planned before, and "+th+" has had a reply since") {
+		t.Errorf("the planner was not told the thread:\n%s", given)
+	}
+	events := inbox.AgentEventsOf(lab.repo, epic, time.Time{})
+	if len(events) == 0 || events[0].To != inbox.AgentStarted || events[0].Fields[inbox.FieldWhy] != "its planner's thread "+th+" had a reply since it was last planned" {
+		t.Errorf("the started event: %+v", events)
+	}
+	session := lab.planReplySession(epic)
+	lab.planReplyLook(base.Add(2 * time.Minute))
+	if got := lab.planReplySession(epic); got != session || len(lab.r.queue) != 0 {
+		t.Fatalf("queued again while its run is under way: session %q, queue %v", got, lab.queued())
+	}
+	lab.release(epic)
+	lab.planEnds(epic)
+	waitFor(t, "its activity logged", func() bool {
+		doc, err := lab.repo.Activity(workitem.ActivityPlanner)
+		return err == nil && len(doc.Entries) == 1
+	})
+	doc, _ := lab.repo.Activity(workitem.ActivityPlanner)
+	if data, _ := os.ReadFile(doc.Path); !strings.Contains(string(data), "\n- Trigger: "+trigger+"\n") {
+		t.Errorf("the entry does not name the reply:\n%s", data)
+	}
+	lab.planReplyLook(base.Add(time.Hour))
+	if got := lab.planReplySession(epic); got != session || len(lab.r.queue) != 0 {
+		t.Errorf("the reply started a second run: session %q, queue %v", got, lab.queued())
+	}
+}
+
+// ADR-0407 §2, §3: an orchestrator's recommendation awaiting the operator
+// starts no planner, and flai serve's confirmation of it after confirm_after
+// does, as the operator's would.
+func TestFlaiServesConfirmationOnAPlannersThreadStartsThePlanner(t *testing.T) {
+	lab, base := planReplyLab(t, "")
+	epic := lab.epic.ID
+	th := lab.planReplyAsked(epic, "Plan of "+epic, base.Add(-3*time.Hour))
+	if _, err := threads.ReplyWith(lab.repo, th, "orchestrator", "Accept the plan as proposed.", base.Add(-90*time.Minute), threads.Marks{Recommendation: true}); err != nil {
+		t.Fatal(err)
+	}
+	lab.planReplyLook(base.Add(-time.Minute))
+	if got := lab.planReplySession(epic); got != "asked-"+epic || len(lab.r.queue) != 0 {
+		t.Fatalf("a pending recommendation started the planner: session %q, queue %v", got, lab.queued())
+	}
+	if _, err := threads.ConfirmByTimeout(lab.repo, th, time.Hour, base); err != nil {
+		t.Fatal(err)
+	}
+	lab.planReplyLook(base.Add(time.Minute))
+	waitFor(t, "the planner started", func() bool { return lab.planReplySession(epic) != "asked-"+epic })
+	if run := lab.planRun(epic); run.Trigger != "reply "+th {
+		t.Errorf("run = %+v, want started by the confirmation", run)
+	}
+	lab.release(epic)
+	lab.planEnds(epic)
+}
+
+// ADR-0407 §2: the planner's own entry is no reply: its opening question,
+// and its entry after the operator's, start nothing.
+func TestAPlannersOwnEntryStartsNothing(t *testing.T) {
+	lab, base := planReplyLab(t, "")
+	epic := lab.epic.ID
+	th := lab.planReplyAsked(epic, "Cost of delay of "+epic, base.Add(-2*time.Hour))
+	lab.planReplyLook(base.Add(-time.Hour))
+	lab.planReplyBy(th, "alex", base.Add(-30*time.Minute))
+	lab.planReplyBy(th, "planner-"+epic, base.Add(-29*time.Minute))
+	lab.planReplyLook(base.Add(time.Minute))
+	if got := lab.planReplySession(epic); got != "asked-"+epic || len(lab.r.queue) != 0 {
+		t.Errorf("the planner's own entry started it: session %q, queue %v", got, lab.queued())
+	}
+}
+
+// ADR-0407 §3: a planner run under way on the item, or on its epic for a
+// story, is not started again for a reply; a reply written while the item's
+// run ran is older than its end, and the story's reply starts its planner
+// once its epic's run has ended.
+func TestAReplyWhileAPlannerRunsStartsNoSecondRun(t *testing.T) {
+	lab, base := planReplyLab(t, "")
+	epic := lab.epic.ID
+	story := lab.backlog("Under the epic", nil)
+	onEpic := lab.planReplyAsked(epic, "Cost of delay of "+epic, base.Add(-2*time.Hour))
+	onStory := lab.planReplyAsked(story, "Touches of "+story, base.Add(-2*time.Hour))
+	lab.planReplyBy(onStory, "alex", base)
+	if !lab.planHere(epic) {
+		t.Fatalf("the operator's planner did not start: %+v", lab.planRun(epic))
+	}
+	running := lab.planReplySession(epic)
+	lab.planReplyBy(onEpic, "alex", time.Now())
+	lab.planReplyLook(time.Now().Add(time.Minute))
+	if lab.planReplySession(epic) != running || lab.planReplySession(story) != "asked-"+story || len(lab.r.queue) != 0 {
+		t.Fatalf("started while the epic's planner runs: epic %q, story %q, queue %v", lab.planReplySession(epic), lab.planReplySession(story), lab.queued())
+	}
+	lab.release(epic)
+	lab.planEnds(epic)
+	lab.planReplyLook(time.Now().Add(2 * time.Minute))
+	waitFor(t, "the story's planner started", func() bool { return lab.planReplySession(story) != "asked-"+story })
+	if run := lab.planRun(story); run.Trigger != "reply "+onStory {
+		t.Errorf("story run = %+v", run)
+	}
+	if got := lab.planReplySession(epic); got != running {
+		t.Errorf("the reply written while the epic's planner ran started it again: %q", got)
+	}
+	lab.release(story)
+	lab.planEnds(story)
+}
+
+// ADR-0407 §3: two replies on a thread, and replies on two threads of one
+// item, within orchestration.coalesce start one run, which names each
+// thread in its trigger and the first in its prompt; a reply before the
+// window since the newest ends starts nothing yet.
+func TestRepliesWithinTheCoalesceWindowStartOneRun(t *testing.T) {
+	lab, base := planReplyLab(t, "")
+	epic := lab.epic.ID
+	first := lab.planReplyAsked(epic, "Cost of delay of "+epic, base.Add(-2*time.Hour))
+	second, err := threads.New(lab.repo, threads.NewOptions{Title: "Order of " + epic, On: epic, Author: "planner-" + epic, Text: "Which story first?", Now: base.Add(-2 * time.Hour)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lab.planReplyBy(first, "alex", base)
+	lab.planReplyBy(first, "orchestrator", base.Add(10*time.Second))
+	lab.planReplyBy(second.ID, "alex", base.Add(15*time.Second))
+	lab.planReplyLook(base.Add(35 * time.Second))
+	if got := lab.planReplySession(epic); got != "asked-"+epic || len(lab.r.queue) != 0 {
+		t.Fatalf("started before the window since the newest reply ended: session %q, queue %v", got, lab.queued())
+	}
+	lab.planReplyLook(base.Add(time.Minute))
+	waitFor(t, "the planner started", func() bool { return lab.planReplySession(epic) != "asked-"+epic })
+	want := "reply " + first + "; reply " + second.ID
+	if run := lab.planRun(epic); run.Trigger != want {
+		t.Errorf("run = %+v, want the trigger %q", run, want)
+	}
+	if given := lab.given(epic); !strings.Contains(given, "and "+first+" has had a reply since") {
+		t.Errorf("the planner was not told the first thread:\n%s", given)
+	}
+	session := lab.planReplySession(epic)
+	lab.release(epic)
+	lab.planEnds(epic)
+	lab.planReplyLook(base.Add(time.Hour))
+	if got := lab.planReplySession(epic); got != session || len(lab.r.queue) != 0 {
+		t.Errorf("the replies started a second run: session %q, queue %v", got, lab.queued())
+	}
+}
+
+// ADR-0407 §3: a thread resolved within orchestration.coalesce of its reply
+// starts nothing.
+func TestAThreadResolvedWithinTheWindowStartsNothing(t *testing.T) {
+	lab, base := planReplyLab(t, "")
+	epic := lab.epic.ID
+	th := lab.planReplyAsked(epic, "Cost of delay of "+epic, base.Add(-2*time.Hour))
+	lab.planReplyBy(th, "alex", base)
+	if _, err := threads.Resolve(lab.repo, th, "alex", "settled elsewhere", base.Add(10*time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	lab.planReplyLook(base.Add(time.Minute))
+	if got := lab.planReplySession(epic); got != "asked-"+epic || len(lab.r.queue) != 0 {
+		t.Errorf("a resolved thread started the planner: session %q, queue %v", got, lab.queued())
+	}
+}
+
+// ADR-0407 §4: with the plan host action off, or the planner's agent block
+// turned off, a reply starts nothing, and why is logged once, not at every
+// look.
+func TestAReplyStartsNoPlannerWhileItIsTurnedOff(t *testing.T) {
+	for _, c := range []struct {
+		name, planning, msg string
+		off                 func(*replanLab)
+	}{
+		{"plan action off", "", `msg="planner not started for a reply"`, func(lab *replanLab) { lab.cfg.Plan = false }},
+		{"agent block off", "    enabled: false\n", `msg="queued planner dropped"`, func(*replanLab) {}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lab, base := planReplyLab(t, c.planning)
+			c.off(lab)
+			epic := lab.epic.ID
+			th := lab.planReplyAsked(epic, "Cost of delay of "+epic, base.Add(-2*time.Hour))
+			lab.planReplyBy(th, "alex", base)
+			lab.planReplyLook(base.Add(time.Minute))
+			lab.planReplyLook(base.Add(2 * time.Minute))
+			if got := lab.planReplySession(epic); got != "asked-"+epic {
+				t.Errorf("started while turned off: %+v", lab.planRun(epic))
+			}
+			logs := lab.logText()
+			if n := strings.Count(logs, c.msg); n != 1 || !strings.Contains(logs, "item="+epic) || !strings.Contains(logs, th) || !strings.Contains(logs, "reason=") {
+				t.Errorf("logged %d times, want once with the item, the thread, and the reason:\n%s", n, logs)
+			}
+		})
+	}
+}
+
+// ADR-0407 §3, §4: a reply awaits a planner run until a run on its item that
+// did not fail ends after it; a run under way, on the item or on a story's
+// epic, or not yet settled, holds it, and a failed one holds it for
+// planRetry.
+func TestAReplyAwaitsAPlannerRunUntilOneEndsAfterIt(t *testing.T) {
+	reply := time.Date(2026, 12, 29, 10, 0, 0, 0, time.UTC)
+	stamp := func(d time.Duration) string { return reply.Add(d).Format(time.RFC3339) }
+	ended := func(item string, d time.Duration, outcome string) *AgentRun {
+		return &AgentRun{Item: item, Started: stamp(d - time.Minute), Ended: stamp(d), Outcome: outcome}
+	}
+	byID := map[string]*workitem.Item{"S-0002": {ID: "S-0002", Type: workitem.Story, Parent: "E-0001"}}
+	for _, c := range []struct {
+		name string
+		item string
+		st   AgentState
+		now  time.Duration
+		want bool
+	}{
+		{"never planned", "E-0001", AgentState{}, time.Minute, true},
+		{"planned before the reply", "E-0001", AgentState{Plans: map[string]*AgentRun{"E-0001": ended("E-0001", -time.Hour, OutcomeAsked)}}, time.Minute, true},
+		{"a run ended after it", "E-0001", AgentState{Plans: map[string]*AgentRun{"E-0001": ended("E-0001", time.Minute, OutcomeWorked)}}, 2 * time.Minute, false},
+		{"a run ended in its second", "E-0001", AgentState{Plans: map[string]*AgentRun{"E-0001": ended("E-0001", 0, OutcomeWorked)}}, 2 * time.Minute, false},
+		{"a run not settled", "E-0001", AgentState{Plans: map[string]*AgentRun{"E-0001": {Item: "E-0001", Started: stamp(-time.Hour)}}}, time.Minute, false},
+		{"a failed run within planRetry", "E-0001", AgentState{Plans: map[string]*AgentRun{"E-0001": ended("E-0001", time.Minute, OutcomeFailed)}}, 30 * time.Minute, false},
+		{"a failed run past planRetry", "E-0001", AgentState{Plans: map[string]*AgentRun{"E-0001": ended("E-0001", time.Minute, OutcomeFailed)}, PastPlans: []*AgentRun{ended("E-0001", -time.Hour, OutcomeWorked)}}, 2 * time.Hour, true},
+		{"a failed run after one that ended after it", "E-0001", AgentState{Plans: map[string]*AgentRun{"E-0001": ended("E-0001", 2*time.Minute, OutcomeFailed)}, PastPlans: []*AgentRun{ended("S-0002", time.Minute, OutcomeWorked), ended("E-0001", time.Minute, OutcomeWorked)}}, 2 * time.Hour, false},
+		{"its epic's start held", "S-0002", AgentState{Plans: map[string]*AgentRun{"E-0001": {Item: "E-0001", Started: stamp(0), ImageHeld: true}}}, time.Minute, false},
+	} {
+		if got := planReplyAwaits(c.st, byID, c.item, reply, reply.Add(c.now)); got != c.want {
+			t.Errorf("%s: awaits = %v, want %v", c.name, got, c.want)
+		}
+	}
+	for trigger, thread := range map[string]string{
+		"reply TH-0001": "TH-0001", "reordered; reply TH-0002; reply TH-0003": "TH-0002", "reply": "", "reply soon": "", "orchestrator; TH-0579": "TH-0579", "backlog": "",
+	} {
+		if got := plannerAskedOn(trigger); got != thread {
+			t.Errorf("%q: names %q, want %q", trigger, got, thread)
+		}
 	}
 }

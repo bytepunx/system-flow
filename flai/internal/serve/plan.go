@@ -53,11 +53,54 @@ const TriggerOrchestrator = "orchestrator"
 // orchestrator's plan_backlog_epics or plan_backlog_stories (ADR-0366).
 const TriggerBacklog = "backlog"
 
+// TriggerPlannerReply is the trigger of a planner run flai serve started on
+// its own for a reply on a thread a planner owns, recorded followed by a space
+// and the thread, such as reply TH-1636 (ADR-0407 §3): planReplyTrigger makes
+// it and planReplyAsked reads it, among the triggers a queued run joins.
+const TriggerPlannerReply = "reply"
+
+// planReplyTrigger is the trigger of a planner run for a reply on thread.
+func planReplyTrigger(thread string) string { return TriggerPlannerReply + " " + thread }
+
+// planReplyThreadID matches a thread's ID, as a reply's trigger names it.
+var planReplyThreadID = regexp.MustCompile(`^TH-\d+$`)
+
+// planReplyThread is the thread trigger, one trigger alone, names when it is a
+// reply's, and empty otherwise.
+func planReplyThread(trigger string) string {
+	if thread, ok := strings.CutPrefix(trigger, TriggerPlannerReply+" "); ok && planReplyThreadID.MatchString(thread) {
+		return thread
+	}
+	return ""
+}
+
+// planReplyAsked is the thread the first reply's trigger among a run's
+// triggers, joined by semicolons, names; empty when none is a reply's.
+func planReplyAsked(triggers string) string {
+	for _, t := range strings.Split(triggers, "; ") {
+		if thread := planReplyThread(t); thread != "" {
+			return thread
+		}
+	}
+	return ""
+}
+
+// plannerAskedOn is the thread the planner of a run started by trigger is
+// told to read, as its prompt's AskedOn: the one the orchestrator's trigger
+// names (S-0524, ADR-0222), else the first a reply's names (ADR-0407 §3);
+// empty for a run started by neither.
+func plannerAskedOn(trigger string) string {
+	if thread, ours := orchestratorAsked(trigger); ours {
+		return thread
+	}
+	return planReplyAsked(trigger)
+}
+
 // orchestratorAsked says whether trigger is the orchestrator's, and the
 // thread it names when it asked for an item planned before for what the
 // operator wrote there since (S-0524, ADR-0222); empty when it names none,
-// as another's trigger always does, so that its planner is told to read no
-// thread.
+// as another's trigger always does: plannerAskedOn reads a reply's thread
+// apart.
 func orchestratorAsked(trigger string) (thread string, ours bool) {
 	if trigger == TriggerOrchestrator {
 		return "", true
@@ -99,7 +142,8 @@ func PlanForOrchestrator(ctx context.Context, o Options, e Entry, item, thread s
 // planFor is Plan for a run started by trigger, what the run records and its
 // activity entry says started it (ADR-0084): asked for the operator's,
 // orchestrator, or orchestrator; TH-nnnn, for the orchestrator's, the
-// replanner's triggers otherwise. It is refused as Plan is.
+// replanner's triggers otherwise, reply TH-nnnn among them (ADR-0407). It is
+// refused as Plan is.
 func planFor(ctx context.Context, o Options, e Entry, item, trigger string) (*AgentRun, error) {
 	ps, err := planCheck(o, e, item)
 	if err != nil {
@@ -183,11 +227,12 @@ func planCheck(o Options, e Entry, item string) (planStart, error) {
 
 // plan starts the planner for item with agent, records the run with what
 // started it, trigger, journals it, and says whether it started. The thread
-// an orchestrator's trigger names goes to the planner's request, whose
-// prompt names it (S-0524, ADR-0222). Its start, or the start it could not
-// make, is an agent event on item (S-0532). A start the budget state of its
-// provider holds is not made and nothing is recorded: held is that state,
-// nil when it was not held (spawnGatedWith, S-0534).
+// an orchestrator's trigger names, or else the first a reply's trigger names,
+// goes to the planner's request, whose prompt names it (plannerAskedOn;
+// S-0524, ADR-0222, ADR-0407 §3). Its start, or the start it could not make,
+// is an agent event on item (S-0532). A start the budget state of its
+// provider holds is not made and nothing is recorded: held is that state, nil
+// when it was not held (spawnGatedWith, S-0534).
 func (l *launcher) plan(ctx context.Context, cfg AgentConfig, item string, agent *manifest.Agent, trigger string) (started bool, held *Budget) {
 	now := l.now().UTC()
 	run := &AgentRun{Item: item, Agent: workitem.ActivityPlanner + "-" + item, Started: now.Format(time.RFC3339), Session: newSession(), Trigger: trigger}
@@ -213,8 +258,7 @@ func (l *launcher) plan(ctx context.Context, cfg AgentConfig, item string, agent
 	if err != nil {
 		return fail(err)
 	}
-	askedOn, _ := orchestratorAsked(trigger)
-	spec, keys, err := l.startOf(on.cfg, run, adapter, name, harness.Request{Role: conventions.RolePlan, Item: item, AskedOn: askedOn, Root: l.entry.Root, Project: l.entry.Key, Agent: on.agent,
+	spec, keys, err := l.startOf(on.cfg, run, adapter, name, harness.Request{Role: conventions.RolePlan, Item: item, AskedOn: plannerAskedOn(trigger), Root: l.entry.Root, Project: l.entry.Key, Agent: on.agent,
 		Name: run.Agent, Flai: cfg.Flai, Session: run.Session})
 	if w := startWait(nil); errors.As(err, &w) {
 		// held for its image job (S-0751) or for the project's HTTP MCP server
@@ -353,9 +397,9 @@ func (l *launcher) heldOnce(said map[string]bool, msg string, b Budget, args ...
 // triggerWhy is why a strategic role's run was started, for its started
 // agent event (S-0532), in a short form of the words its journal entry gives
 // its trigger: the operator's asking and the orchestrator's said as theirs,
-// the orchestrator's with the thread it names (S-0524, ADR-0222), and any
-// other trigger, a schedule's, an acceptance's, or an edit's, as startedBy
-// says it.
+// the orchestrator's with the thread it names (S-0524, ADR-0222), a reply's
+// with the first thread its triggers name (ADR-0407 §3), and any other
+// trigger, a schedule's, an acceptance's, or an edit's, as startedBy says it.
 func triggerWhy(run *AgentRun) string {
 	switch run.Trigger {
 	case TriggerAsked:
@@ -368,6 +412,9 @@ func triggerWhy(run *AgentRun) string {
 		return "the orchestrator asked for it again for what the operator wrote on " + thread
 	case ours:
 		return "the orchestrator asked for it"
+	}
+	if thread := planReplyAsked(run.Trigger); thread != "" {
+		return "its planner's thread " + thread + " had a reply since it was last planned"
 	}
 	return startedBy(run)
 }
