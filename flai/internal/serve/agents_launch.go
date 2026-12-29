@@ -335,7 +335,9 @@ func judgeRun(root string, run *AgentRun, exit *int) {
 // an observed exit other than 0 with no question of its own open, unanswered
 // or answered since it started, failed whatever conversations and messages
 // are open, so that agent.auto_restarts starts it again; an exit nobody saw
-// and exit 0 are judged by its conversations and messages too.
+// and exit 0 are judged by its conversations and messages too, and by a
+// recommendation awaiting the operator on any open thread on the story,
+// whoever opened it, which the run then ended asking on (ADR-0407 § 5).
 func judgeIn(repo *workitem.Repo, err error, run *AgentRun, exit *int) {
 	run.Outcome, run.Why, run.Thread, run.Conversations, run.WaitsOn = OutcomeFailed, "", "", nil, nil
 	code := "an exit code nobody saw"
@@ -361,6 +363,11 @@ func judgeIn(repo *workitem.Repo, err error, run *AgentRun, exit *int) {
 		since = askedAnswered(repo, run)
 	}
 	crashed := exit != nil && *exit != 0
+	if th == nil && since == nil && !crashed {
+		// a recommendation on another's thread on the story awaits the
+		// operator: the agent waits on it, asked (ADR-0407 § 5, I-0515)
+		th = pendingRecommendationOn(repo, run.Story)
+	}
 	if (th != nil || since != nil || !crashed) && judgedAsked(repo, run, th, since) {
 		return
 	}

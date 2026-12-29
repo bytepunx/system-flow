@@ -359,6 +359,29 @@ func awaitsAnswer(th *threads.Thread, agent string) bool {
 	return th.PendingRecommendation() != nil && th.Opener() == agent
 }
 
+// pendingRecommendationOn is the open thread on story, a task of it, or its
+// narrative on which a recommendation awaits the operator's confirmation,
+// whoever opened it, or nil (ADR-0407 § 5, I-0515): a story's agent that
+// ended with exit 0 and no question of its own waits on it, asked, as
+// S-1026's did on its planner's thread, and the confirmation or another
+// answer starts it again (threadAnswered). Any other thread its agent did
+// not write last on is no question: a plan thread often stays open with
+// nothing asked on it. A crash with no question of its own is still a
+// failure (ADR-0347), so judgeIn asks this only of an exit 0 or one nobody
+// saw.
+func pendingRecommendationOn(repo *workitem.Repo, story string) *threads.Thread {
+	all, err := threads.List(repo)
+	if err != nil {
+		return nil
+	}
+	for _, th := range all {
+		if th.Open() && th.PendingRecommendation() != nil && threads.StoryOf(repo, th) == story {
+			return th
+		}
+	}
+	return nil
+}
+
 // askedAnswered is the thread on run's story on which its agent wrote after
 // the run started and whose question has an answer now, as threadAnswered
 // reads one, or nil: an answer that came before the end was judged (I-0095).

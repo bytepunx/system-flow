@@ -2302,6 +2302,163 @@ func TestAnAgentThatEndedAskingIsStartedAgainOnAConfirmationNotARecommendation(t
 	waitFor(t, "it ends at last", func() bool { return !lab.run(id).live() })
 }
 
+// pendingRecPlanThread opens, at at, the thread story's planner opens on on,
+// the story or a task of it, and, when recommend is set, the orchestrator's
+// recommendation on it a second later, left awaiting the operator's
+// confirmation, as S-1026's planner-S-1026 thread was.
+func pendingRecPlanThread(lab *agentLab, story, on string, at time.Time, recommend bool) *threads.Thread {
+	lab.t.Helper()
+	th, err := threads.New(lab.repo, threads.NewOptions{Title: "Plan of " + story, On: on, Author: "planner-" + story, Text: "Split T-0002 in two?", Now: at})
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	if !recommend {
+		return th
+	}
+	if th, err = threads.ReplyWith(lab.repo, th.ID, workitem.ActivityOrchestrator, "Split it.", at.Add(time.Second), threads.Marks{Recommendation: true, Source: threads.Source{Path: story}}); err != nil {
+		lab.t.Fatal(err)
+	}
+	if th.PendingRecommendation() == nil {
+		lab.t.Fatalf("the recommendation on %s is not pending", th.ID)
+	}
+	return th
+}
+
+// I-0515, ADR-0407 § 5, ADR-0347: a story's agent's run that ended while a
+// recommendation on another's thread on its story, a task of it, awaits the
+// operator is asked on that thread when it ended on exit 0 or one nobody
+// saw, spending no automatic restart, and is answered by the confirmation,
+// the operator's or flai serve's on the timeout; a crash with no question of
+// its own is still failed, and so is a run whose story has only a plan thread
+// open with nothing recommended on it or a recommendation confirmed already.
+// The agent's own question comes first.
+func TestAPendingRecommendationOnAnothersThreadOnItsStoryIsAQuestionOnACleanEnd(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		exit *int
+		// recommend leaves a recommendation pending on the planner's
+		// thread, onTask opens it on a task of the story, confirmed
+		// confirms it before the end, and own is the agent's own question
+		// on the story, unanswered
+		recommend, onTask, confirmed, own bool
+		want                              string
+	}{
+		{name: "pending, exit 0", exit: new(int), recommend: true, want: OutcomeAsked},
+		{name: "pending, an exit nobody saw", recommend: true, want: OutcomeAsked},
+		{name: "pending on a task of it, exit 0", exit: new(int), recommend: true, onTask: true, want: OutcomeAsked},
+		{name: "pending, exit 1", exit: exitOf(1), recommend: true, want: OutcomeFailed},
+		{name: "a plan thread with nothing recommended, exit 0", exit: new(int), want: OutcomeFailed},
+		{name: "a recommendation confirmed already, exit 0", exit: new(int), recommend: true, confirmed: true, want: OutcomeFailed},
+		{name: "pending and its own question, exit 0", exit: new(int), recommend: true, own: true, want: OutcomeAsked},
+		{name: "pending and its own question, exit 1", exit: exitOf(1), recommend: true, own: true, want: OutcomeAsked},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lab, _, id, run := i0452Lab(t)
+			at := time.Now().Add(-10 * time.Minute)
+			on := id
+			if c.onTask {
+				task, err := lab.repo.Create(workitem.NewOptions{Type: workitem.Task, Title: "Work", Parent: id, Owner: run.Agent, Now: lab.now})
+				if err != nil {
+					t.Fatal(err)
+				}
+				on = task.ID
+			}
+			plan := pendingRecPlanThread(lab, id, on, at, c.recommend)
+			if c.confirmed {
+				if _, err := threads.Confirm(lab.repo, plan.ID, "alex", at.Add(time.Minute)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			want := plan.ID
+			if c.own {
+				th, err := threads.New(lab.repo, threads.NewOptions{Title: "Which port?", On: id, Author: run.Agent, Text: "Eight or nine?", Now: at.Add(2 * time.Minute)})
+				if err != nil {
+					t.Fatal(err)
+				}
+				want = th.ID
+			}
+			judgeIn(lab.repo, nil, &run, c.exit)
+			if run.Outcome != c.want {
+				t.Fatalf("judged %s (%s), want %s", run.Outcome, run.Why, c.want)
+			}
+			if c.want == OutcomeFailed {
+				if run.Thread != "" || !endedEarly(&run) {
+					t.Errorf("failed, it is not one restarted on its own: %+v", run)
+				}
+				return
+			}
+			if run.Thread != want || endedEarly(&run) || run.Why != "waiting for an answer to "+want+": "+pendingRecTitle(t, lab, want) {
+				t.Fatalf("asked: %+v, want on %s", run, want)
+			}
+			if c.own {
+				return
+			}
+			if got := answered(lab.repo, &run); got != "" {
+				t.Fatalf("answered by %q while the recommendation is pending", got)
+			}
+			if _, err := threads.ConfirmByTimeout(lab.repo, plan.ID, time.Minute, time.Now()); err != nil {
+				t.Fatal(err)
+			}
+			if got := answered(lab.repo, &run); got != plan.ID {
+				t.Errorf("answered by %q after flai serve's confirmation, want %s", got, plan.ID)
+			}
+		})
+	}
+}
+
+// pendingRecTitle is the title of the thread id, as an asked run's why names
+// it.
+func pendingRecTitle(t *testing.T, lab *agentLab, id string) string {
+	t.Helper()
+	th, err := threads.Get(lab.repo, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return th.Title
+}
+
+// I-0515: S-1026's agent ended, exit 0, with nothing left but to wait on its
+// planner's thread, on which the orchestrator's recommendation awaited the
+// operator. It is asked on that thread and spends no automatic restart; the
+// recommendation starts nothing at the looks that follow, and the operator's
+// confirmation starts it again, in its session, for that thread.
+func TestAStorysAgentThatEndsOnARecommendationOnItsPlannersThreadWaitsForTheConfirmation(t *testing.T) {
+	lab := newAgentLab(t)
+	ctx := context.Background()
+	lab.cfg.AutoRestarts = 2
+	lab.hold()
+	id := lab.ready("Waits on its planner's thread")
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs", func() bool { return lab.run(id).live() })
+	lab.move(id, workitem.InProgress)
+	th := pendingRecPlanThread(lab, id, id, time.Now(), true)
+	lab.release(id)
+	waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
+	first := lab.run(id)
+	if first.Outcome != OutcomeAsked || first.Thread != th.ID || first.AutoRestarts != 0 || endedEarly(first) {
+		t.Fatalf("it ended asked on its planner's thread: %+v", first)
+	}
+
+	_ = os.Remove(filepath.Join(lab.outDir, "release-"+id))
+	for range 2 {
+		lab.l.look(ctx, false)
+	}
+	if r := lab.run(id); r.live() || r.Started != first.Started || r.AutoRestarts != 0 {
+		t.Fatalf("started again on the recommendation: %+v", r)
+	}
+
+	if _, err := threads.Confirm(lab.repo, th.ID, "alex", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	lab.l.look(ctx, false)
+	waitFor(t, "it runs again on the confirmation", func() bool { return lab.run(id).live() })
+	if r := lab.run(id); r.Answered != th.ID || r.AutoRestarts != 0 || r.Session != first.Session {
+		t.Errorf("started again in its session for the confirmed recommendation, spending no restart: %+v", r)
+	}
+	lab.release(id)
+	waitFor(t, "it ends at last", func() bool { return !lab.run(id).live() })
+}
+
 func TestTheOrchestratorsAndTheAnalyzersEarlierRunsAreKeptNewestFirst(t *testing.T) {
 	var s AgentState
 	for i := 1; i <= pastRuns+2; i++ {
