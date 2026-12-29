@@ -2,12 +2,13 @@
 
 ## Unreleased
 
+- S-1075 A thread asking the operator to waive a criterion names it, so that it is not resolved in silence with nothing waived and the story still held (patch).
+- S-1075 `design/conventions/work-management.md`: a story's agent that asks for a waiver gives each criterion's number to `thread_open` as `ask_waiver`, or to `flai thread new` as `--ask-waiver`, in place of `operator_only`; when the thread is resolved with a criterion neither ticked nor waived, it works the criterion as the reason in the resolving entry says and does not ask the same again (ADR-0408). It needs the flai release that carries S-1075: an older one has neither.
+
 ## 1.1.99 - 2026-12-29
 
 - S-1065 Story agents test the failure paths each criterion implies as well as its success path, and the planner and reviews name them (patch).
 - S-1065 `design/conventions/code-quality.md`: each behaviour a story adds or changes gets tests for its failure paths as well as its success path, with the failure paths listed and S-1032 as the worked example. `work-management.md`: the story's agent checks a criterion's failure-path tests before it ticks it. `strategic-agents.md` and the planner's role file: the planner names in each behaviour-changing task's Done when the failure cases its tests cover, and the orchestrator's review reports a missing failure-path test against the criterion it bears on.
-- S-1075 A thread asking the operator to waive a criterion names it, so that it is not resolved in silence with nothing waived and the story still held (patch).
-- S-1075 `design/conventions/work-management.md`: a story's agent that asks for a waiver gives each criterion's number to `thread_open` as `ask_waiver`, or to `flai thread new` as `--ask-waiver`, in place of `operator_only`; when the thread is resolved with a criterion neither ticked nor waived, it works the criterion as the reason in the resolving entry says and does not ask the same again (ADR-0408). It needs the flai release that carries S-1075: an older one has neither.
 
 ## 1.1.98 - 2026-12-29
 
