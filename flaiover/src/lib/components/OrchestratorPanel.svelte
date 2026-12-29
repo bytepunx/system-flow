@@ -85,6 +85,7 @@
 	async function ask(action: OrchestratorAction) {
 		if (asking) return;
 		asking = action;
+		said = null;
 		try {
 			const r = await api('/api/orchestrator', {
 				method: 'POST',

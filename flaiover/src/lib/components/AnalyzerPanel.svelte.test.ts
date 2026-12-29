@@ -515,6 +515,18 @@ describe('the analyzer panel (S-0228)', () => {
 				expect(api.mock.calls.filter(([url]) => url === '/api/actions')).toHaveLength(more + 1);
 				expect(changed).toBe(before + more);
 			}
+
+			// asked again, the old refusal goes at once, and the same one back is a button not yet run
+			expect(one('action-passed')).not.toBeNull();
+			let answered: (a: unknown) => void = () => {};
+			api.mockReturnValue(new Promise((done) => (answered = done)));
+			button('analyzer-run')!.click();
+			await settle();
+			expect(one('refusal')).toBeNull();
+			answered(answer({ error: 'opencode cannot ask', actions: [deny] }, 409));
+			await settle();
+			expect(text(run())).toBe(deny.label);
+			expect(one('action-passed')).toBeNull();
 		});
 
 		it("draws why a step stays in a shell under flai's refusal, until the next answer (I-0562)", async () => {

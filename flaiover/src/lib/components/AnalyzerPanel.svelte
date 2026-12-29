@@ -97,6 +97,7 @@
 	async function run() {
 		if (running) return;
 		running = true;
+		said = null;
 		try {
 			const r = await api('/api/analyzer', {
 				method: 'POST',

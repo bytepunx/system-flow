@@ -84,6 +84,7 @@
 			return;
 		}
 		planning = true;
+		said = null;
 		try {
 			const r = await api(`/api/items/${of}/plan`, { method: 'POST' });
 			const data = (await r.json().catch(() => ({}))) as Partial<PlanRun>;

@@ -211,6 +211,7 @@
 	async function ask(action: RoleActionName) {
 		if (asking) return;
 		asking = action;
+		said = null;
 		try {
 			const r = await api(`/api/roles/${encodeURIComponent(role.name)}`, {
 				method: 'POST',
