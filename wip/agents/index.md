@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-29T10:14:58Z
+updated: 2026-12-29T10:15:14Z
 ---
 
 # Active streams
@@ -11,6 +11,7 @@ updated: 2026-12-29T10:14:58Z
 | [S-1063](S-1063.md) | Any reply on a thread wakes the agent that owns it: the story's agent whatever state its story is in, and the orchestrator, planner, or role that opened it | in-progress | agent-S-1063 | 2026-12-29T09:56:50Z |
 | [S-1065](S-1065.md) | Story agents test the failure paths each criterion implies as well as its success path, and the planner and reviews name them | in-progress | agent-S-1065 | 2026-12-29T06:29:50Z |
 | [S-1070](S-1070.md) | Waiving criteria has no effect | review | system-flow | 2026-12-29T09:03:26Z |
+| [S-1071](S-1071.md) | A refusal written in Go carries only actions, so a step kept in a shell cannot carry the operators guide's reason and section | in-progress | agent-S-1071 | 2026-12-29T10:15:14Z |
 | [S-1072](S-1072.md) | The launcher's waiting text is one string, so the step it names for a story, such as Retry, cannot be drawn as a button | review | agent-S-1072 | 2026-12-29T10:02:50Z |
 
 ## Strategic agents

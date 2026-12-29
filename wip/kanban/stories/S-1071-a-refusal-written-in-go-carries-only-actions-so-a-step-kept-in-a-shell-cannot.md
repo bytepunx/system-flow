@@ -3,15 +3,18 @@ id: S-1071
 type: story
 nature: remediation
 title: A refusal written in Go carries only actions, so a step kept in a shell cannot carry the operators guide's reason and section
-status: ready
+status: in-progress
 parent: E-0043
 owner: alex
 created: 2026-12-28T23:35:23Z
-updated: 2026-12-29T10:14:58Z
+updated: 2026-12-29T10:15:14Z
 transitions:
   - to: ready
     at: 2026-12-29T08:09:11Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-29T10:15:14Z
+    by: agent-S-1071
 tags: []
 topics: [dashboard, agents]
 touches: [flai/internal/actions/refusal.go, flai/internal/actions/refusal_test.go, flai/cmd/refusal.go, flai/cmd/refusal_test.go, flai/cmd/root.go, flai/internal/hostapi/writes_outcome.go, flai/internal/hostapi/writes_outcome_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents.go, flai/internal/serve/usage.go, flai/internal/serve/agents_launch.go, flai/internal/serve/restart.go, flai/internal/serve/agents_test.go, flai/internal/serve/gateway_test.go, flai/internal/serve/usage_test.go, flai/internal/serve/start_test.go, flai/cmd/serve_agent_run.go, flai/cmd/serve_actions_test.go, flai/internal/hostapi/writes_describe_test.go, flaiover/src/lib/refusal.ts, flaiover/src/lib/refusal.test.ts, flaiover/src/lib/components/Refusal.svelte, flaiover/src/lib/components/Refusal.svelte.test.ts, design/components/flaiover/src/lib/components/Refusal.examples.json, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/ActivityView.svelte, flaiover/src/lib/components/ActivityView.svelte.test.ts, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0562-a-refusal-written-in-go-carries-only-actions-so-a-step-kept-in-a-shell-cannot.md, design/issues/summary.md]
