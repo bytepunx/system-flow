@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:29Z
-updated: 2026-12-29T21:52:21Z
+updated: 2026-12-29T23:43:13Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -46,10 +46,10 @@ usage:
 draft: true
 forecast:
   duration: 25m
-  delivery: 2026-12-30T13:17:00Z
-  basis: "Its own forecast of 25m; 23rd in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-0241, S-1073, S-1080, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053 and S-1054."
+  delivery: 2026-12-30T12:32:00Z
+  basis: "Its own forecast of 25m; 21st in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1080, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053 and S-1054."
   by: flai
-  at: 2026-12-29T21:52:21Z
+  at: 2026-12-29T23:43:13Z
 ---
 # S-1055 Every table on the charts page links each item ID it lists
 
@@ -90,11 +90,13 @@ Revisited by planner-S-1055 on 2026-12-23 against the page on main (987 lines):
 - Two links exist today: `rework-stories` through `itemHref`, and `drift-table`, which calls `resolve('/items/[id]', …)` itself. Criterion 1 moves both onto the module; criterion 3 keeps their targets.
 - `lib/idlinks.ts` and `IdLink.svelte` are not on main yet.
 
+Revisited by planner-E-0044 on 2026-12-29: S-1038 and S-1044 changed the page, and each table and the left-out line are still there and still plain. The forecast form they added is S-1083's.
+
 Tasks and layers: one task, T-4479, since both touches change together.
 
 `after`: S-1048. This story reads its `lib/idlinks.ts` and `IdLink.svelte`.
 
 Figures:
 
-- Forecast 25m, raised from `flai forecast`'s 5m (49 s per unit over size 6, small band). The page is large and the change spans seven tables, the left-out line, and the drift table's own link, each with an assertion to add. Delivery is `flai forecast`'s, 2026-12-26T01:39Z, from the story's place in the pull order (37th, in-progress limit 2).
+- Forecast 25m, raised from `flai forecast`'s 5m (49 s per unit over size 6, small band). The page is large and the change spans seven tables, the left-out line, and the drift table's own link, each with an assertion to add. Delivery is flai's, which moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where the orchestrator's recommendation of `time_lost_per_cycle: 1h` on E-0044 awaits the operator. The value is written once it is set.

@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:05Z
-updated: 2026-12-29T21:52:21Z
+updated: 2026-12-29T23:43:13Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -23,7 +23,7 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 138
+      seconds: 173
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -32,8 +32,14 @@ usage:
           cache_read: 1042328
           cache_write: 57487
           cost: 0.853
+        - model: claude-opus-5-6
+          input: 10
+          output: 2530
+          cache_read: 262626
+          cache_write: 60273
+          cost: 0.5853
     - kind: orchestrator
-      seconds: 51
+      seconds: 208
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -42,13 +48,25 @@ usage:
           cache_read: 508006
           cache_write: 86939
           cost: 0.2236
+        - model: claude-opus-5-6
+          input: 28
+          output: 255
+          cache_read: 1204795
+          cache_write: 207917
+          cost: 1.7872
+        - model: claude-sonnet-5-6
+          input: 12
+          output: 77
+          cache_read: 274997
+          cache_write: 93244
+          cost: 0.1989
 draft: true
 forecast:
   duration: 1h
-  delivery: 2026-12-30T10:17:00Z
-  basis: "Its own forecast of 1h; 16th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-0241, S-1073, S-1080, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
+  delivery: 2026-12-30T09:38:00Z
+  basis: "Its own forecast of 1h; 14th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1080, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
   by: flai
-  at: 2026-12-29T21:52:21Z
+  at: 2026-12-29T23:43:13Z
 ---
 # S-1048 One module and one component turn every artifact ID the dashboard shows into a link to the item it names
 
@@ -86,20 +104,27 @@ Touches, where each came from:
 | Touch | Source |
 |-------|--------|
 | `lib/idlinks.ts` and its test (new) | Criteria 1 and 6. Layout: `lib/` holds the dashboard's pure modules, such as `lib/activity.ts` and `lib/logs.ts`. |
-| `routes/go/[id]/+server.ts` and `go.test.ts` (new) | Criteria 2 and 6. Layout: the explorer found no route that maps an ID to a document, and that `adrs.list`, `issue.list`, and `docs.tree` are read on the server. |
+| `routes/go/[id]/+server.ts` and `go.test.ts` (new) | Criteria 2 and 6. Layout: no route maps an ID to a document, and `adrs.list`, `issue.list`, and `docs.tree` are read on the server. |
 | `IdLink.svelte`, its test, and its examples file (new) | Criterion 3. Design: `design/components/README.md` gives every component an examples file. |
 | `design/system/flaiover-dashboard.md` | Criterion 5, declared by the epic. `lib/server/design-routes.test.ts` reads its API table. |
 | `docs/users/flaiover.md` | Criterion 5, declared by the epic. |
 
-Not taken from co-change: `docs/users/flai.md` (39%), `design/system/flai-cli.md` (38%), and `docs/operators/index.md` (26%), since no flai behaviour or setting changes; `lib/server/repo.ts` (6%) and `lib/server/search.ts`, which the route reads and does not change; `routes/board/+page.svelte` and `routes/items/[id]/+page.svelte` (6% each), which later stories of E-0044 change. No folder touch.
+Not taken from co-change: `docs/users/flai.md` and `design/system/flai-cli.md` (38% each), `docs/operators/index.md` (26%), and the other flai, workflow, and template files `flai touches suggest` lists, since no flai behaviour or setting changes; `lib/server/repo.ts` (5%) and `lib/server/search.ts`, which the route reads and does not change; `routes/board/+page.svelte`, `routes/items/[id]/+page.svelte` (5% each), and `Review.svelte` (3%), which later stories of E-0044 change. No folder touch.
 
-Revisited by planner-S-1048 on 2026-12-23: `flai touches suggest` lists nothing new for this story's own work. The files the tasks lean on exist on main: `lib/projectlinks.ts`, `lib/server/search.ts` (`adrs()` over `adrs.list`), `lib/server/design-routes.test.ts`, and the `/docs/[...path]` route. `routes/go/` does not exist yet.
+Revisited by planner-S-1048 on 2026-12-29, against main at `ba366f8ac`: main still has no `lib/idlinks.ts`, no `IdLink.svelte`, and no `/go` route. The files the tasks lean on exist: `lib/logs.ts` (`splitLogPaths`), `lib/filelinks.ts` (`parseFileRefs`), `lib/projectlinks.ts` (`projectHref`), `lib/server/search.ts` (`adrs()`), `lib/issues.ts` (`issueDocPath`), `lib/server/design-routes.test.ts`, and the `/docs/[...path]` route. What the code says about the plan:
 
-Tasks and layers: T-4456 first; T-4457 and T-4458 together, each reading T-4456's module; T-4459 last, describing both.
+- `splitLogPaths` cuts out only paths ending in `.log`, so `splitIds` itself must leave an ID inside a repository path, such as `wip/threads/TH-1595-plan.md`.
+- `/go/[id]` is a server route with no page, so a click on an ADR, issue, or digest ID loads the page anew instead of moving within the app, and a 404 there shows SvelteKit's plain error page. `?project=` carries the project across.
+- `issue.list` gives every issue on main, closed ones too, but not one recorded only on an open story's branch, so `/go/<id>` answers 404 for that one until the story is accepted.
 
-`after`: none. This story reads nothing another story of E-0044 writes.
+What E-0043 and the review page's stories added since the inventory is in S-1082, S-1083, and S-1084, so the sweep of criterion 4 checks what is left.
+
+Tasks and layers: T-4456, then T-4457, then T-4458, then T-4459, one per layer. T-4457 and T-4458 each read T-4456's module and share no path, but both change flaiover, whose vitest and svelte-check tiers run over the whole project (D-0732). T-4459 describes both.
+
+`after`: none. This story reads nothing another story of E-0044 writes. S-1067, S-1071, and S-1073 also touch the two documents, which a trial merge judges.
 
 Figures:
 
-- Forecast 1h, raised from `flai forecast`'s 30m (118 s per unit over size 15). The work holds a regex with edge cases, a server route over three host reads, and a sweep of `flaiover/src`, which size by criteria and touches undercounts. Delivery is `flai forecast`'s, 2026-12-25T22:11Z, from the story's place in the pull order (30th, in-progress limit 2).
+- Forecast 1h, raised from `flai forecast`'s 31m (124 s per unit over size 15). The work holds a regex with edge cases, a server route over three host reads, and a sweep of `flaiover/src`, which size by criteria and touches undercounts. Eleven recent flaiover-only stories with five to seven criteria took 59m of agent time at the median: S-1066 31m, S-1022 46m, S-0955 47m, S-0947 51m, S-1032 52m, S-1020 59m, S-0948 62m, S-0949 70m, S-1037 74m, S-1036 77m, S-1038 80m.
+- Delivery 2026-12-30T09:13Z: flai's 08:41Z for 31m, moved by the added 29m at flai's own pace. flai moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where the orchestrator's recommendation of `time_lost_per_cycle: 1h` on E-0044 awaits the operator. The value is written once it is set.

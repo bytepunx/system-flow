@@ -7,12 +7,12 @@ status: backlog
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:08Z
-updated: 2026-12-29T21:52:21Z
+updated: 2026-12-29T23:43:13Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/components/Messages.svelte, flaiover/src/lib/components/Messages.svelte.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/AgentStopConfirm.svelte, flaiover/src/lib/components/AgentStopConfirm.svelte.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/NewAdrForm.svelte.test.ts, design/system/flaiover-dashboard.md]
-after: [S-1048]
+after: [S-1048, S-1049]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -45,11 +45,11 @@ usage:
           cost: 0.4952
 draft: true
 forecast:
-  duration: 50m
-  delivery: 2026-12-30T12:57:00Z
-  basis: "Its own forecast of 50m; 21st in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-0241, S-1073, S-1080, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051 and S-1052."
+  duration: 55m
+  delivery: 2026-12-30T12:18:00Z
+  basis: "Its own forecast of 55m; 19th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1080, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051 and S-1052."
   by: flai
-  at: 2026-12-29T21:52:21Z
+  at: 2026-12-29T23:43:13Z
 ---
 # S-1053 Threads, conversations, a story agent's waits, the review page, issue stories, and the ADR form link every ID they name, and a thread's or conversation's header is its permalink
 
@@ -61,9 +61,9 @@ This is table C of E-0044's inventory, without its front matter row, and the two
 
 ## Acceptance criteria
 
-- [ ] A thread's own ID in its header in `Threads.svelte` links to `/threads?thread=<id>`, and a conversation's own ID in its header in `Messages.svelte` links to `/messages#<id>`.
+- [ ] A thread's own ID in its header in `Threads.svelte` links to `/threads?thread=<id>`, and a conversation's own ID in its header in `Messages.svelte` links to `/messages#<id>`. An ID that either's title names links too.
 - [ ] `Messages.svelte` links the story each entry was written from.
-- [ ] `StoryAgent.svelte` links the thread a waiting agent asked in and each conversation it waits in. `AgentStopConfirm.svelte` links the thread the agent waits on; the item it acts on stays text.
+- [ ] `StoryAgent.svelte` links the thread a waiting agent asked in and each conversation it waits in. `AgentStopConfirm.svelte` links the thread the agent waits on and the IDs in flai's refusal; the item it acts on stays text.
 - [ ] `Review.svelte` links the issues in the release plan, the issue a story was made from, and the issues no story could be made for. The reviewed story's own ID stays text, as table F says.
 - [ ] `IssueStories.svelte` links the issue a story was made from, the issues no story could be made for, each issue recorded on a story's branch, and the story named in its notes about a story's branch.
 - [ ] `NewAdrForm.svelte` links each ADR in its supersedes and refines pickers, and a click on the link opens the ADR in a new tab rather than toggling the box.
@@ -100,11 +100,13 @@ Not taken from co-change: `docs/users/flaiover.md` (61%), since S-1048 writes th
 
 Not taken from layout: the components' `*.examples.json`. Each component already gets the IDs it links from its props (`AgentStopConfirm.svelte` reads its thread from `activity`, `NewAdrForm.svelte` its ADRs from its list), so no prop changes. No folder touch.
 
-Tasks and layers: T-4472, T-4473, and T-4474 together, with no path in common; T-4477 after T-4472, describing the permalinks.
+Tasks and layers: T-4472; then T-4473 and T-4477; then T-4474. T-4472, T-4473, and T-4474 share no path, but all three change flaiover, whose vitest and svelte-check tiers run over the whole project (D-0732), so they run in turn. T-4477 changes only the design, and describes T-4472's permalinks.
 
-`after`: S-1048. This story reads its `IdLink.svelte`, `lib/idlinks.ts`, its `/go` route, through which issues and ADRs link, and its `### Links to artifact IDs` section in `design/system/flaiover-dashboard.md`, under which T-4477 writes.
+`after`: S-1048. This story reads its `IdLink.svelte`, `lib/idlinks.ts`, its `/go` route, through which issues and ADRs link, and its `### Links to artifact IDs` section in `design/system/flaiover-dashboard.md`, under which T-4477 writes. And S-1049: this story reads its `LogText.svelte`, which links IDs, for the titles and the stop dialog's refusal.
+
+Revisited by planner-E-0044 on 2026-12-29. A thread's and a conversation's title often names an item and sits beside no link to it, so criterion 1 now links it. The rest of the review page's text, which S-1064, S-1066, and S-1070 added to, is S-1082's: this story changes only the page's issue lists. `WaiverAsk`, which `Threads.svelte` draws, is S-1083's.
 
 Figures:
 
-- Forecast 50m, `flai forecast`'s 46m raised a little for the new test file and the two checkbox pickers, whose link sits in the box's label and must not toggle it. Delivery is `flai forecast`'s, 2026-12-26.
+- Forecast 55m, `flai forecast`'s 48m raised a little for the new test file and the two checkbox pickers, whose link sits in the box's label and must not toggle it. Delivery is flai's, which moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it, since neither S-1053 nor E-0044 has inputs; the epic's input is asked on TH-1583, which awaits the operator.

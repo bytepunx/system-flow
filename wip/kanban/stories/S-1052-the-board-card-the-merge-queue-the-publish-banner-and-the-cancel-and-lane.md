@@ -7,12 +7,12 @@ status: backlog
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:55Z
-updated: 2026-12-29T21:52:21Z
+updated: 2026-12-29T23:43:13Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, design/components/flaiover/src/lib/components/BoardCard.examples.json, flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, flaiover/src/lib/components/PublishBanner.svelte, flaiover/src/lib/components/PublishBanner.svelte.test.ts, flaiover/src/lib/components/CancelConfirm.svelte, flaiover/src/lib/components/CancelConfirm.svelte.test.ts, flaiover/src/lib/components/LaneMoveDialog.svelte, flaiover/src/lib/components/LaneMoveDialog.svelte.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, flaiover/src/routes/board/cardmenu.svelte.test.ts, design/system/flaiover-dashboard.md]
-after: [S-1048]
+after: [S-1048, S-1049]
 agent:
   harness: claude-code
   model: claude-opus-5-5
@@ -45,11 +45,11 @@ usage:
           cost: 0.4744
 draft: true
 forecast:
-  duration: 1h15m
-  delivery: 2026-12-30T13:25:00Z
-  basis: "Its own forecast of 1h15m; 20th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-0241, S-1073, S-1080, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050 and S-1051."
+  duration: 1h25m
+  delivery: 2026-12-30T12:38:00Z
+  basis: "Its own forecast of 1h25m; 18th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1080, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050 and S-1051."
   by: flai
-  at: 2026-12-29T21:52:21Z
+  at: 2026-12-29T23:43:13Z
 ---
 # S-1052 The board card, the merge queue, the publish banner, and the cancel and lane dialogs link every item ID they name
 
@@ -63,9 +63,9 @@ This is table B of E-0044's inventory, with the board page's pull order lines.
 
 - [ ] A board card's parent epic and each story its hold line names are links, and no link sits inside another. The rest of the card still opens the item, and keyboard focus reaches the card and each inner link in order.
 - [ ] The story named in a card's asked line and the holder story in its share line are links. `holdLine`, `askedLine`, and `shareLine` in `lib/activity.ts` give the renderers the IDs rather than a joined string.
-- [ ] `MergeQueue.svelte` links the stories in the batch, in each bisection step, in queue order, held back, and closing out.
-- [ ] `PublishBanner.svelte` links the stories left out of any release and the items in each component's release plan.
-- [ ] `CancelConfirm.svelte` links the items the cancellation takes along, those in review, the threads it resolves, and the items left with a narrative, branch, or worktree; the item it acts on stays text. `LaneMoveDialog.svelte` links each story in its checkbox labels, and a click on the link opens the story rather than toggling the box.
+- [ ] `MergeQueue.svelte` links the stories in the batch, in each bisection step, in queue order, held back, set aside, and closing out, those of the batch that fills, and the story a batch fails with. flai's text there links its IDs: a hold's reason, a batch's or a step's summary, why a batch was dropped, and what a closing-out story waits for.
+- [ ] `PublishBanner.svelte` links the stories left out of any release and the items in each component's release plan, and the IDs in why a story is left out and in a refused publish.
+- [ ] `CancelConfirm.svelte` links the items the cancellation takes along, those in review, the threads it resolves, and the items left with a narrative, branch, or worktree; the item it acts on stays text, and flai's refusal links its IDs. `LaneMoveDialog.svelte` links each story in its checkbox labels, and a click on the link opens the story rather than toggling the box.
 - [ ] The board page's pull order answer and its `pull order:` line link each story.
 - [ ] Component tests cover each of these, including a card test that finds two links and no nested `<a>`. `LaneMoveDialog.svelte` gains a test file.
 - [ ] `design/system/flaiover-dashboard.md` gains one paragraph, `Board cards`, under `### Links to artifact IDs`, saying how a card holds a second link.
@@ -100,12 +100,15 @@ Not taken from co-change: `docs/users/flaiover.md` (63%), since S-1048 writes th
 
 Tasks and layers:
 
-- Layer 1: T-4467 and T-4469, with no path in common.
-- Layer 2: T-4470 after T-4467, and T-4471 after T-4467. T-4467 now also touches the board page and its two tests, since the card's selectors there follow the card's layout; T-4470 changes the same page and test, so it waits. T-4471 describes the layout T-4467 builds.
+- Layer 1: T-4467.
+- Layer 2: T-4469 and T-4471, both after T-4467. T-4469 shares no path with T-4467, but both change flaiover, whose vitest and svelte-check tiers run over the whole project (D-0732). T-4471 changes only the design, and describes the layout T-4467 builds.
+- Layer 3: T-4470, after T-4467, which changes the same board page and test, and after T-4469, for the same reason as above.
 
-`after`: S-1048. This story reads its `IdLink.svelte` and `lib/idlinks.ts`, which do not exist on main yet.
+`after`: S-1048 and S-1049. This story reads S-1048's `IdLink.svelte` and `lib/idlinks.ts`, and S-1049's `LogText.svelte`, which links IDs, for flai's text in the merge queue, the publish banner, and the cancel dialog.
+
+Revisited by planner-E-0044 on 2026-12-29. S-1046 and the queue's stories added lists and texts the inventory lacks: the stories set aside, those of the batch that fills, the story a batch fails with, and flai's reasons and summaries. They joined criteria 3, 4, and 5, since they sit on the lines this story changes.
 
 Figures:
 
-- Forecast 1h15m, raised from `flai forecast`'s 48m (118 s per unit over size 24). The card's change from one anchor to a stretched link is a layout change with drag, menu, focus order, and the board page's selectors to keep, which a count of criteria and touches does not weigh. Delivery is `flai forecast`'s, 2026-12-26T01:19Z, from the story's place in the pull order (34th, in-progress limit 2).
+- Forecast 1h25m, raised from `flai forecast`'s 52m (124 s per unit over size 25), 10m of it for flai's text in the merge queue and the banner. The card's change from one anchor to a stretched link is a layout change with drag, menu, focus order, and the board page's selectors to keep, which a count of criteria and touches does not weigh. Delivery is flai's, which moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where the orchestrator's recommendation of `time_lost_per_cycle: 1h` on E-0044 awaits the operator. The value is written once it is set.

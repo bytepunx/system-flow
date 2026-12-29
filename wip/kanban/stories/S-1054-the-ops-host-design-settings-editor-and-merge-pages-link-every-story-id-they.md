@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:21Z
-updated: 2026-12-29T21:52:21Z
+updated: 2026-12-29T23:43:13Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -46,10 +46,10 @@ usage:
 draft: true
 forecast:
   duration: 45m
-  delivery: 2026-12-30T13:10:00Z
-  basis: "Its own forecast of 45m; 22nd in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-0241, S-1073, S-1080, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052 and S-1053."
+  delivery: 2026-12-30T12:36:00Z
+  basis: "Its own forecast of 45m; 20th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1080, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052 and S-1053."
   by: flai
-  at: 2026-12-29T21:52:21Z
+  at: 2026-12-29T23:43:13Z
 ---
 # S-1054 The ops, host, design, settings, editor, and merge pages link every story ID they name
 
@@ -62,8 +62,8 @@ This is table D of E-0044's inventory, with the places the explorer found beside
 ## Acceptance criteria
 
 - [ ] `HostAgentNotice.svelte` links the story an agent was started, failed, or ended for.
-- [ ] `routes/ops/deployments/+page.svelte` links the story whose deploy the limit refused, the story whose kluster job holds the lock, and each story in the limit line's holding and kept-from-review lists.
-- [ ] `HostCleanup.svelte` links the story of a cache folder up for removal. `SettingsPanel.svelte` links the story whose shared-path claim was checked. `ImportPrompt.svelte` links the story an import's formula made, still in its code style.
+- [ ] `routes/ops/deployments/+page.svelte` links the story whose deploy the limit refused, the story whose kluster job holds the lock, each story in the limit line's holding and kept-from-review lists, and the story of each kluster job it names.
+- [ ] `HostCleanup.svelte` links the story of a cache folder up for removal, and of each one its report lists. `SettingsPanel.svelte` links the story whose shared-path claim was checked. `ImportPrompt.svelte` links the story an import's formula made, still in its code style.
 - [ ] `routes/design/+page.svelte` links the story whose design system is read and uses the module in place of its `itemHref`. `design/ProposalCompare.svelte` links the proposal's story.
 - [ ] `DocEditor.svelte`, `explorer/SourcePicker.svelte`, and `explorer/ExampleList.svelte` link the story ID inside the branch name `story/S-nnnn`, and the rest of the name stays text.
 - [ ] `routes/merge/[id]/+page.svelte` links the story in "No rebase merge of S-nnnn is open". The heading's story stays text, as table F says.
@@ -97,9 +97,11 @@ Revisited by planner-S-1054 on 2026-12-23: `flai touches suggest` lists nothing 
 
 Tasks and layers: T-4475, then T-4476, then T-4478, one per layer. They share no path, but all three change flaiover, whose vitest and svelte-check tiers run over the whole project, so a sibling's half-done edit would fail the other's tests (D-0732). Chained on the orchestrator's note on TH-1601.
 
+Revisited by planner-E-0044 on 2026-12-29: every line the criteria name is still plain text on main, and `jobLine` on the deployments page and the cleanup's report joined criteria 2 and 3. Why the limit refused a deploy is S-1050's, and flai's refusals in `SettingsPanel`, `DocEditor`, and `ExampleList` are S-1084's.
+
 `after`: S-1048. This story reads its `IdLink.svelte` and `lib/idlinks.ts`, which S-1048's plan still names (T-4456, T-4458).
 
 Figures:
 
-- Forecast 45m, lowered from `flai forecast`'s 58m. Size 29 counts 22 touches, but each component draws an ID it already holds, a line or two beside its test. The chain adds no work, only order. Delivery is `flai forecast`'s, 2026-12-26T02:46Z, from the story's place in the pull order (36th, in-progress limit 2).
+- Forecast 45m, lowered from `flai forecast`'s 1h. Size 29 counts 22 touches, but each component draws an ID it already holds, a line or two beside its test. The chain adds no work, only order. Delivery is flai's, which moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where the orchestrator's recommendation of `time_lost_per_cycle: 1h` on E-0044 awaits the operator. The value is written once it is set.

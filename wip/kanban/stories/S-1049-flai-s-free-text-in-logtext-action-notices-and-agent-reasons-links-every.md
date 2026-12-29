@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:17Z
-updated: 2026-12-29T21:52:21Z
+updated: 2026-12-29T23:43:13Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -24,7 +24,7 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 232
+      seconds: 625
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -33,8 +33,14 @@ usage:
           cache_read: 1981634
           cache_write: 91808
           cost: 1.4403
+        - model: claude-opus-5-6
+          input: 48
+          output: 19533
+          cache_read: 5709240
+          cache_write: 266755
+          cost: 3.6667
     - kind: orchestrator
-      seconds: 144
+      seconds: 242
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -43,13 +49,19 @@ usage:
           cache_read: 1933970
           cache_write: 216775
           cost: 0.8091
+        - model: claude-opus-5-6
+          input: 24
+          output: 225
+          cache_read: 925529
+          cache_write: 182214
+          cost: 1.3999
 draft: true
 forecast:
   duration: 45m
-  delivery: 2026-12-30T11:18:00Z
-  basis: "Its own forecast of 45m; 17th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-0241, S-1073, S-1080, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1048."
+  delivery: 2026-12-30T10:40:00Z
+  basis: "Its own forecast of 45m; 15th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1080, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1048."
   by: flai
-  at: 2026-12-29T21:52:21Z
+  at: 2026-12-29T23:43:13Z
 ---
 # S-1049 flai's free text in LogText, action notices, and agent reasons links every artifact ID it names
 
@@ -82,18 +94,22 @@ Touches, where each came from:
 
 | Touch | Source |
 |-------|--------|
-| `LogText.svelte`, `DismissibleNotice.svelte`, their tests, and their examples files | Declared. Criteria 1, 2, and 4. Layout: both split text with `splitLogPaths` alone, and `DismissibleNotice` also with `linkSegments` and `localTimes`. |
+| `LogText.svelte`, `DismissibleNotice.svelte`, their tests, and their examples files | Declared. Criteria 1, 2, and 4. Layout: both split text with `splitLogPaths`, and `DismissibleNotice` also with `linkSegments` and `localTimes`. |
 | `lib/activity.ts` and its test | Declared. Criterion 3. Layout: `reasonParts` and its `S-` split in `textParts` live there. |
 | `StoryAgent.svelte`, `HostAgentNotice.svelte`, and their tests | Declared. Criterion 3: the only two callers of `reasonParts`; each draws an ID part as `/items/[id]` today, which is wrong for a `TH-` or an `ADR-`. |
 | `design/system/flaiover-dashboard.md` | Declared. Criterion 5. Its own paragraph under S-1048's section, so the stories of the epic do not rewrite one another's lines. |
 
-Revisited by planner-S-1049 on 2026-12-23: every declared touch exists on main, and `flai touches suggest` adds nothing this story changes.
+Not taken from co-change: `docs/users/flaiover.md` (65%), since S-1048 writes the one user guide paragraph for the epic; `design/system/flai-cli.md` (33%), `docs/users/flai.md` (31%), `docs/operators/index.md` (23%), and the other flai, workflow, and template files `flai touches suggest` lists, since no flai behaviour or setting changes; `routes/items/[id]/+page.svelte` and `routes/board/+page.svelte` (7% each) and `Review.svelte` (4%), which call these renderers and need no change here. No folder touch.
 
-Not taken from co-change: `docs/users/flaiover.md` (67%), since S-1048 writes the one user guide paragraph for the epic; `docs/users/flai.md` (32%), `design/system/flai-cli.md` (33%), and `docs/operators/index.md` (23%), since no flai behaviour or setting changes; `routes/items/[id]/+page.svelte` and `routes/board/+page.svelte` (8% each), which call these renderers and need no change. No folder touch.
+Revisited by planner-S-1049 on 2026-12-29, against main at `ba366f8ac`. All 13 touches exist. What the code says about the plan:
 
-`StoryAgent` and `HostAgentNotice` have no examples file today and their props do not change, so none is added.
-
-`lib/activity.ts` keeps its `storyID` regex: `holdWaitsFor`, which `BoardCard`'s hold line reads, still uses it.
+- `LogText` and `DismissibleNotice` are used 57 times, `LogText` in 22 files and `DismissibleNotice` in 6. None of those uses sits inside a link, a button, a label, or a summary in its file's markup, so the new links nest in nothing.
+- `DismissibleNotice` runs `localTimes` before `linkSegments`. The ID split fits last, on the plain runs both leave, since a local time holds nothing that looks like an ID.
+- `linkSegments` gives a file the editor cannot open, such as one under `wip/threads`, back as plain text. An ID in that path must stay part of it, which S-1048's `splitIds` does.
+- `reasonParts` links an `S-` ID inside a repository path today. With `splitIds` that ID stays part of the path.
+- `StoryAgent.svelte` and `HostAgentNotice.svelte` are still the only callers of `reasonParts`, on main and on the branches of S-1014, S-1067, S-1071, S-1073, and S-1078. Each draws every reason through one `linked` snippet, so T-4461 changes that snippet alone. S-1071, in the validating lane, changes other lines of `StoryAgent.svelte` and keeps the snippet.
+- `lib/activity.ts` keeps its `storyID` regex: `holdWaitsFor`, which `BoardCard`'s hold line reads, and `waitingReasons` use it.
+- `StoryAgent` and `HostAgentNotice` have no examples file and their props do not change, so none is added.
 
 Tasks and layers: T-4460, then T-4461, then T-4462. T-4460 and T-4461 share no path, but both change flaiover, whose vitest and svelte-check tiers run over the whole project, so T-4461 waits for T-4460 (D-0732, cited by the orchestrator on TH-1596). T-4462 describes both.
 
@@ -101,5 +117,6 @@ Tasks and layers: T-4460, then T-4461, then T-4462. T-4460 and T-4461 share no p
 
 Figures:
 
-- Forecast 45m, raised from `flai forecast`'s 36m (118 s per unit over size 18). Each renderer already layers two or three splits, and the ID split has to sit among them without breaking a log path, a file link, or a time. Delivery is `flai forecast`'s, 2026-12-25T23:38Z, from the story's place in the pull order (31st, in-progress limit 2).
+- Forecast 45m, raised from `flai forecast`'s 38m (124 s per unit over size 18). Each renderer already layers two or three splits, and the ID split has to sit among them without breaking a log path, a file link, or a time. The last twelve done flaiover-only stories of four to six criteria and eight to twenty touches took 10m to 80m of agent time, 39m at the median, so 45m is near what such stories take.
+- Delivery 2026-12-30T10:22Z: flai's 10:14Z for 38m, moved by the added 7m at flai's own pace. flai moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where the orchestrator's recommendation of `time_lost_per_cycle: 1h` on E-0044 awaits the operator. The value is written once it is set.

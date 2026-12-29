@@ -7,11 +7,11 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:10:16Z
-updated: 2026-12-29T21:52:21Z
+updated: 2026-12-29T23:43:13Z
 transitions: []
 tags: [template, conventions]
-topics: [template, conventions, cli]
-touches: [flai/internal/roles/baseline/story.md, template/root/design/workflows/roles/story.md, design/workflows/roles/story.md, flai/internal/harness/prompt_golden_test.go, flai/internal/harness/testdata, design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/continuous-improvement.md, template/root/design/conventions/continuous-improvement.md, design/conventions/delegation.md, template/root/design/conventions/delegation.md, design/conventions/git.md, template/root/design/conventions/git.md, design/conventions/tooling.md, template/root/design/conventions/tooling.md, design/conventions/session-start.md, template/root/design/conventions/session-start.md, design/conventions/decisions.md, template/root/design/conventions/decisions.md, design/conventions/code-quality.md, template/root/design/conventions/code-quality.md, template/CHANGELOG.md]
+topics: [template, conventions, cli, harness]
+touches: [flai/internal/roles/baseline/story.md, template/root/design/workflows/roles/story.md, design/workflows/roles/story.md, flai/internal/harness/prompt_golden_test.go, flai/internal/harness/testdata, design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/continuous-improvement.md, template/root/design/conventions/continuous-improvement.md, design/conventions/delegation.md, template/root/design/conventions/delegation.md, design/conventions/git.md, template/root/design/conventions/git.md, design/conventions/tooling.md, template/root/design/conventions/tooling.md, design/conventions/session-start.md, template/root/design/conventions/session-start.md, design/conventions/decisions.md, template/root/design/conventions/decisions.md, design/conventions/code-quality.md, template/root/design/conventions/code-quality.md, template/CHANGELOG.md, flai/internal/harness/harness_test.go, flai/internal/harness/container_test.go, design/system/agent-context.md, design/system/workflow-agents.md]
 after: [S-0998]
 agent:
   harness: claude-code
@@ -24,7 +24,7 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 540
+      seconds: 796
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -33,8 +33,14 @@ usage:
           cache_read: 4108379
           cache_write: 163273
           cost: 2.5922
+        - model: claude-opus-5-6
+          input: 38
+          output: 21524
+          cache_read: 2794742
+          cache_write: 189942
+          cost: 2.5091
     - kind: orchestrator
-      seconds: 88
+      seconds: 202
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -43,6 +49,12 @@ usage:
           cache_read: 1681381
           cache_write: 293210
           cost: 0.7227
+        - model: claude-opus-5-6
+          input: 26
+          output: 222
+          cache_read: 1046863
+          cache_write: 211306
+          cost: 1.5958
         - model: claude-sonnet-5-5
           input: 0
           output: 4
@@ -50,11 +62,11 @@ usage:
           cache_write: 3453
           cost: 0.0065
 forecast:
-  duration: 1h
-  delivery: 2026-12-30T09:17:00Z
-  basis: "Its own forecast of 1h; 14th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-0241, S-1073, S-1080, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004 and S-1005."
+  duration: 1h45m
+  delivery: 2026-12-30T08:55:00Z
+  basis: "Its own forecast of 1h45m; 12th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1080, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004 and S-1005."
   by: flai
-  at: 2026-12-29T21:52:21Z
+  at: 2026-12-29T23:43:13Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:45Z
@@ -76,6 +88,7 @@ Each rule the story's agent follows is written once. Today the story agent's pro
 ## Tasks
 - T-4264 List each rule the baseline story.md and a convention both carry, and keep each in one place
 - T-4265 The golden prompts are recorded again, and their diff shows only the rules the table moved
+- T-4654 The prompt tests and the design follow each rule the table moved
 
 ## Notes
 
@@ -84,18 +97,23 @@ Each rule the story's agent follows is written once. Today the story agent's pro
 
 ### Planning
 
-- Revisited on 2026-12-29 by planner-E-0040, against main since 2026-12-23. The touches, `after`, and tasks stand. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
-  - The prompt and the conventions now both carry the verifier's review (ADR-0405), the evidence on a tick (ADR-0404), and how a waiver is asked (ADR-0408), so the table grows by those rules. They are in `work-management.md` and `delegation.md`, which the touches name already.
-  - T-4264's Work now names all eight conventions, as TH-1538 proposed and the orchestrator recommended.
-- Revisited by planner-S-1006 on 2026-12-23: touches, `after`, and both tasks stand. Since the first plan, `harness.go` changed only for the merger (S-1018, S-1027), and `work-management.md` only in its overlapped rule (S-1013); none of it is a rule the story agent's prompt and a convention both carry.
+- Revisited on 2026-12-29 by planner-S-1006, after planner-E-0040's pass of the same day. T-4264, T-4265, and the `after` stand. This pass adds T-4654, four touches, and the topic `harness`, and raises the forecast. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
+- Found on this pass: no task kept the prompt's own tests passing. The earlier plans left `harness_test.go` out as holding no prompt text once S-0998 lands. It holds none, but it asserts the prompt's rules by their phrases, in tests such as `TestThePromptSaysHowCriteriaAreTicked`, and S-0998 keeps those tests. Each rule dropped from the prompt fails them. T-4654 moves them with the rules.
+- On the second note above: all eight conventions reach the story's agent whole, since flai never cuts a convention's `all` sections to fit the budget. The budget is therefore no reason to keep a rule in the prompt. A rule that holds in one situation only is, such as the container's. T-4264's Notes say which.
+- Since 2026-12-23 the prompt and the conventions both gained the verifier's review (ADR-0405), the evidence on a tick (ADR-0404), and how a waiver is asked (ADR-0408). They are in `work-management.md` and `delegation.md`, which the touches name already. T-4264's Work names them, and all eight conventions, as TH-1538 proposed.
 - Touches, all files but one folder:
   - `baseline/story.md` and its template and repository copies: declared, from design. The prompt's rules.
   - `flai/internal/harness/prompt_golden_test.go` and `flai/internal/harness/testdata/`: declared, from layout. The golden prompts S-0998 records, written again. The folder is kept as a folder touch: S-0998 names its files when it runs, one per situation, so no task here can name them yet.
   - `design/conventions/work-management.md`, `continuous-improvement.md`, `delegation.md`, and their template copies: declared, from design. Each loses or keeps the rule as the table says.
-  - `design/conventions/git.md`, `tooling.md`, `session-start.md`, `decisions.md`, `code-quality.md`, and their template copies: added by planner-S-1006, from layout. A search of the conventions for the prompt's phrases finds each carries one of its rules: `git.md` closing a task with `flai task done`, `flai stream sync`, and never rebasing by hand (`closeTasks`); `tooling.md` `flai test` on the changed paths and `flai stream state` (`delegation`, `rules`); `session-start.md` "a brief is not the document" and `flai stream state` (the prompt's opening); `decisions.md` `flai adr new --commit` (`rules`); `code-quality.md` never handing the close-out to a sub-agent and `permission_prompt` (`delegation`). The table decides which of them change; `flai task done` drops any the branch leaves alone. The revisit's search found the same eight and no other.
+  - `design/conventions/git.md`, `tooling.md`, `session-start.md`, `decisions.md`, `code-quality.md`, and their template copies: from layout, added on 2026-12-17. Each carries one of the prompt's rules: `git.md` closing a task with `flai task done`, `flai stream sync`, and never rebasing by hand (`closeTasks`); `tooling.md` `flai test` on the changed paths and `flai stream state` (`delegation`, `rules`); `session-start.md` "a brief is not the document" and `flai stream state` (the prompt's opening); `decisions.md` `flai adr new --commit` (`rules`); `code-quality.md` never handing the close-out to a sub-agent and `permission_prompt` (`delegation`). The table decides which of them change; `flai task done` drops any the branch leaves alone.
+  - `flai/internal/harness/harness_test.go`: layout, added on this pass, and co-change (11%). It asserts the prompt's rules by their phrases.
+  - `flai/internal/harness/container_test.go`: layout, added on this pass. It asserts how the prompt closes a task, in a container and on the host.
+  - `design/system/agent-context.md`: design, added on this pass. Its section on waiting for a sub-agent says the start prompt and `delegation.md` both carry that rule.
+  - `design/system/workflow-agents.md`: design, added on this pass. Its section on the story's agent says what the prompt's rules name.
   - `template/CHANGELOG.md`: co-change (63% when planned for E-0040). The template's conventions and `story.md` change.
-  - Left out from `flai touches suggest`: `docs/users/flai.md` and `design/system/flai-cli.md` (43% to 49%), which describe commands this story does not change; `design/system/strategic-agents.md` and `strategic-agents.md` (16% to 17%), which hold the strategic roles' rules, not the story prompt's; `docs/operators/`, `template/template.yaml`, `workflow.md`, `project-manifest.md` (14% to 19%), which no moved rule reaches; `harness.go` and `harness_test.go` (10% to 11%), which hold no prompt text once S-0998 lands. `design-system.md` names the verifier and `documentation.md` the rebase, but neither carries a rule of the prompt, so both are left out.
+  - Left out from `flai touches suggest`: `docs/users/flai.md` and `design/system/flai-cli.md` (46% and 40%), which describe commands this story does not change; `design/system/strategic-agents.md` and the convention `strategic-agents.md` (15% to 16%), which hold the strategic roles' rules, not the story prompt's; `docs/operators/`, `template/template.yaml`, `workflow.md`, `project-manifest.md`, `docs/users/flai-reference.md` (12% to 18%), which no moved rule reaches; `harness.go` (10%), which holds no prompt text once S-0998 lands. `design-system.md` names the verifier and `documentation.md` the rebase, but neither carries a rule of the prompt, so both are left out.
 - `after`: S-0998. This story reads the baseline `story.md` and the golden prompts S-0998 writes, and changes both. `flai check` warns `wip.after-hub` on S-0998; this `after` is one it keeps.
-- Tasks: T-4264 (the table and the moves), then T-4265 (the golden prompts recorded again over T-4264's baseline). One task holds every move, since each changes the baseline `story.md`.
-- Forecast 1h, over the 56m `flai forecast` gives for size 27 (124 s per unit over 265 done improvement stories in the large band). The template copies double the touch count without doubling the work, but reading eight conventions against the prompt's rules is work the size does not count, and the three rules added since 2026-12-23 tip it. flai's replan keeps the delivery.
+- Tasks, in two layers: T-4264 (the table and the moves), then T-4265 (the golden prompts recorded again) and T-4654 (the prompt tests and the design) together, sharing no path. One task holds every move, since each changes the baseline `story.md`.
+- Forecast 1h45m, over the 1h4m `flai forecast` gives for size 31 (124 s per unit over 265 done improvement stories in the large band). S-1069 changed one rule in the prompt, its tests, and two conventions, and took 1h52m of agent time against a forecast of 42m. This story weighs every shared rule across eight conventions, but writes no new behavior. It was 1h before T-4654.
+- Delivery 2026-12-30T08:17Z is `flai forecast`'s 07:36Z plus the time added. It counts no wait for the operator.
 - Cost of delay: no value yet. `flai cod S-1006` still finds no inputs on the story or on E-0040; TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended. Once they are set, this story's value is its share of E-0040's by forecast.

@@ -7,11 +7,11 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:07:50Z
-updated: 2026-12-29T21:52:21Z
+updated: 2026-12-29T23:43:13Z
 transitions: []
 tags: [cli, template]
-topics: [cli, template, go]
-touches: [flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/harness/prompt_golden_test.go, flai/internal/harness/testdata, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/roles/baseline.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/story.md, flai/internal/check/check_roles.go, template/root/design/workflows/roles/story.md, design/workflows/roles/story.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/workflow-agents.md, template/CHANGELOG.md]
+topics: [cli, template, go, harness]
+touches: [flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/harness/prompt_golden_test.go, flai/internal/harness/testdata, flai/internal/harness/container.go, flai/internal/harness/container_test.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/roles/story.go, flai/internal/roles/story_test.go, flai/internal/roles/baseline.go, flai/internal/roles/baseline_test.go, flai/internal/roles/baseline/story.md, flai/internal/check/check_roles.go, flai/internal/check/roles_test.go, flai/internal/serve/agents_start.go, flai/internal/serve/role_test.go, flai/internal/serve/container_test.go, flai/internal/pilot/run_test.go, template/root/design/workflows/roles/story.md, design/workflows/roles/story.md, design/workflows/roles/README.md, template/root/design/workflows/roles/README.md, design/system/workflow-agents.md, design/system/strategic-agents.md, design/system/flai-cli.md, template/CHANGELOG.md]
 after: [S-0997]
 agent:
   harness: claude-code
@@ -24,7 +24,7 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 975
+      seconds: 1354
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -33,8 +33,14 @@ usage:
           cache_read: 6395506
           cache_write: 242695
           cost: 3.9087
+        - model: claude-opus-5-6
+          input: 54
+          output: 29904
+          cache_read: 5636847
+          cache_write: 280010
+          cost: 3.9657
     - kind: orchestrator
-      seconds: 125
+      seconds: 214
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -43,6 +49,12 @@ usage:
           cache_read: 1686358
           cache_write: 328974
           cost: 0.7395
+        - model: claude-opus-5-6
+          input: 22
+          output: 150
+          cache_read: 808825
+          cache_write: 195091
+          cost: 1.2567
         - model: claude-sonnet-5-5
           input: 1
           output: 4
@@ -50,11 +62,11 @@ usage:
           cache_write: 3454
           cost: 0.0065
 forecast:
-  duration: 1h45m
-  delivery: 2026-12-30T06:09:00Z
-  basis: "Its own forecast of 1h45m; 6th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-0241, S-1073, S-1080, S-1068 and S-0997."
+  duration: 2h
+  delivery: 2026-12-30T04:45:00Z
+  basis: "Its own forecast of 2h; 4th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1080, S-0241, S-1068 and S-0997."
   by: flai
-  at: 2026-12-29T21:52:21Z
+  at: 2026-12-29T23:43:13Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:05Z
@@ -81,6 +93,7 @@ The story's agent is told what it is told today, but from a file. flai carries a
 - T-4229 The baseline story.md holds today's prompt text, embedded in flai, shipped in the template, and carried here
 - T-4230 harness.Prompt renders the story agent's prompt from the story role file and holds no prompt text
 - T-4231 The roles README describes the story role's situations and fields, and workflow-agents.md says the prompt comes from it
+- T-4651 flai serve hands the project's story.md to its story's agent's start, on the host and in a container
 
 ## Notes
 
@@ -90,24 +103,31 @@ The story's agent is told what it is told today, but from a file. flai carries a
 
 ### Planning
 
-- Revisited on 2026-12-29 by planner-E-0040, against main since 2026-12-23. The touches, the folder touch on `flai/internal/harness/testdata`, the `after`, and the tasks' layers stand. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
-  - `harness.go` gained the cases `SentBack.RepliedIn`, `Replied`, and `Stays`, and `review` with three texts. Criterion 1 says every situation, so it covers them; T-4227 records them, and T-4230 takes `review` out of the Go too, though criterion 4's list predates it.
-  - T-4228 and T-4229 now say in their Work how the story role stays out of `roles.Load` and `baselineNames`, as TH-1530 agreed.
-  - The tasks that change behavior name their failure cases, as the planner's convention asks since S-1065.
-- Touches, all files but one folder, unchanged on the second revisit (2026-12-23):
-  - `flai/internal/harness/harness.go`, `harness_test.go`: layout. `Prompt` and its helpers, and about 40 prompt tests.
+- Revisited on 2026-12-29 by planner-S-0998, against main at `ba366f8ac`, after planner-E-0040's pass of the same day. The five tasks and the `after` stand. This pass adds T-4651, nine touches, and the topic `harness`. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
+- Found on this pass: no task put a project's own `story.md` in front of `Prompt`, so criterion 4 would have held in a test and not in a real start. T-4651 does it.
+  - On the host, `builtinFile` in `flai/internal/serve/agents_start.go` gives a role file to the strategic roles alone and nothing to a story's agent.
+  - In a container, the note above on the container's inner run is wrong. The start request carries fields, not a prompt. pilot calls the inner adapter's `Start`, which renders the prompt inside the container. A story's container mounts no `design/` of the main checkout, so the start request must carry the file.
+  - Which copy is read, the main checkout's or the worktree's, is S-0997's ADR's to decide. T-4651 assumes the main checkout's, which T-4224 recommends.
+- Touches, all files but one folder:
+  - `flai/internal/harness/harness.go`, `harness_test.go`: layout. `Prompt` and its helpers, and its prompt tests.
   - `flai/internal/harness/prompt_golden_test.go` and `flai/internal/harness/testdata/`: layout. The test of criterion 1 and its recorded prompts. The folder is kept as a folder touch: the test writes one file per situation, whose names the task cannot know before it lists the situations, and the folder does not exist yet. No other open story touches it but S-1006, which records the prompts again after this story.
   - `flai/internal/roles/roles.go`, `roles_test.go`, `story.go`, `story_test.go`, `baseline.go`, `baseline_test.go`, `baseline/story.md`: layout. The story role's parse, its check, and its embedded baseline beside the six strategic ones.
-  - `flai/internal/check/check_roles.go`: layout. Where `roles.file` is reported.
+  - `flai/internal/check/check_roles.go`: layout. Where `roles.file` is reported. `flai/internal/check/roles_test.go`: layout, added on this pass. Criterion 2 is about what `flai check` reports, and its test belongs there.
+  - `flai/internal/serve/agents_start.go`, `role_test.go`, `container_test.go`, `flai/internal/harness/container.go`, `container_test.go`, `flai/internal/pilot/run_test.go`: layout, added on this pass for T-4651. The project's file reaches the start on the host and in a container.
+  - `design/system/flai-cli.md`: design, added on this pass, and co-change (26%). Its table of the start request's fields gains the new one.
   - `template/root/design/workflows/roles/story.md`, `design/workflows/roles/story.md`: design (criterion 3).
   - `design/workflows/roles/README.md` and its template copy, `design/system/workflow-agents.md`: design (criterion 7). This story writes the README's `## The story role` section; each later story of E-0040 writes its own section.
   - `template/CHANGELOG.md`: co-change. The template gains `story.md`.
-  - Left out from `flai touches suggest`: `flai/internal/harness/adapters.go` (8%), which passes the prompt on unchanged; `flai/internal/serve/agents_test.go` (5%) and `agents.go`, which fill the `Request` the fields come from and need no change unless a field is missing; `docs/users/flai.md` and `design/system/flai-cli.md` (28% to 33%), whose `flai role` sections S-0999 changes when the commands cover the story role; the strategic and work-management conventions (14% to 16%), which S-1006 changes; `template/template.yaml` (12%), which names no role file; and the guides, which S-1007 writes.
+  - `design/system/strategic-agents.md`: co-change (14%), added on this pass. It names `instance` and `answeredStep`, which T-4230 removes; T-4231 changes it.
+  - Left out from `flai touches suggest`: `flai/internal/harness/adapters.go` (7%), which passes the prompt on unchanged; `flai/internal/serve/agents.go` and `agents_test.go` (5%), since the start is built in `agents_start.go`; `docs/users/flai.md` (31%), whose `flai role` sections S-0999 changes when the commands cover the story role; the strategic and work-management conventions (14% to 16%), which S-1006 changes; `template/template.yaml` (11%), which names no role file; and the guides, which S-1007 writes. `--refs` on the functions T-4230 removes lists no code outside the harness that calls one, and the two design files above that name some.
+  - Left out: `flai/internal/pilot/run.go`, which needs no change while the start request carries the file. It changes only if the ADR chooses the worktree's copy.
   - Callers left out on purpose: `roles.Load` reads every file in `design/workflows/roles/`, and its callers in `flai/internal/serve`, `flai/internal/hostapi`, `flai/internal/context/strategic.go`, and `check_roles.go` treat each as a strategic role. `roles.Baseline`, now six roles with `assistant` and `merger`, feeds the dashboard's role list (`hostapi.ProjectRoles`), the guard's built-in tools (`flai/internal/guard/writes.go`), `flai role`, and `flai check`'s `roles.baseline` and `roles.definition`. The story role must stay out of both lists, or `story.md` in the folder turns into a strategic role with a trigger, a generated `.claude/agents/story.md`, and a `roles.reserved` error. So T-4228 makes `Load` set the story role aside and T-4229 embeds it apart from `baselineNames`; the callers then need no change and are not touched. S-0999 brings the story role into `flai role list`, `show`, and `definition`.
   - `Begun.Said` stays in `harness.go`: `flai/internal/serve/agents_activity.go` and `agents_start.go` call it for the serve journal, so it is not prompt text this story removes.
-- Situations found on the second revisit: since the first plan, the send back carries the variants `Queue`, `Acceptance`, `Kluster`, and `State` (ADR-0312 §4), each with its own sentence in `SentBack.then` and its state in `SentBack.from`. They fall under criterion 1's "sent back by flai", and T-4227 records each, resumed and in a new session. `Prompt` also answers `probe`, an agent image trial, and the assistant's turn, and routes the strategic roles and the merger to `startPrompt`. None is the story's agent's prompt, so they stay as they are.
+- Situations beyond criterion 1's words, which its "every situation" covers: the send back's variants `Queue`, `Acceptance`, `Kluster`, and `State` (ADR-0312 §4), and its cases `RepliedIn`, `Replied`, and `Stays`; and `review`'s three texts (ADR-0405), which T-4230 takes out of the Go though criterion 4's list predates it. T-4227 records each. `Prompt` also answers `probe`, an agent image trial, and the assistant's turn, and routes the strategic roles and the merger to `startPrompt`. None is the story's agent's prompt, so they stay as they are.
+- S-1067, in progress, claims `harness.go` too. T-4227 records the prompts as they stand on main when this story starts, so what S-1067 changes there is in them if it lands first. If it lands later, the sync brings its change to text this story has moved to `story.md`: move the change there and record that prompt again.
 - `after`: S-0997. This story writes the file in the format S-0997's ADR fixes: its fields, its situations, and the template fields.
 - Five open stories name this one in `after` (S-0999, S-1001, S-1003, S-1004, S-1006), and `flai check` warns `wip.after-hub`. Each adds to the file and parser this story writes, so each `after` stands.
-- Tasks: T-4227 (the golden test) and T-4228 (the parser) together, sharing no path; then T-4229 (the baseline file, which the parser must pass); then T-4230 (the render, against the golden test and the baseline); then T-4231 (the design). Revisited by planner-S-0998 on 2026-12-23: all five stand.
-- Forecast 1h45m, over the 50m `flai forecast` gives for size 25 (118 s per unit over 197 done feature stories in the large band). It was 1h30m for some 20 branches and the send back's variants, byte for byte, which the size does not show. The 15m added are the three send-back cases, resumed and new, and `review`'s three texts: about 5 KB more prompt than on 2026-12-23. flai's replan keeps the delivery.
+- Tasks, in four layers: T-4227 (the golden test) and T-4228 (the parser) together, sharing no path; then T-4229 (the baseline file, which the parser must pass); then T-4230 (the render, against the golden test and the baseline); then T-4231 (the design) and T-4651 (the project's file at the start) together, sharing no path.
+- Forecast 2h, over the 1h5m `flai forecast` gave for size 33 (118 s per unit over 197 done feature stories in the large band). Two done stories did the same for the strategic roles, moving prompts from Go into role files: S-0419 took 1h38m of agent time and S-0554 1h17m. This one has some 30 prompts to match byte for byte, and T-4651's start in a container, for which S-0705 did the like for a defined role in 50m with its own request field and refusals. It was 1h45m before T-4651.
+- Delivery 2026-12-30T03:45Z is `flai forecast`'s 02:44Z plus the time added. It counts no wait for the operator, whose answers S-0997 needs first.
 - Cost of delay: no value yet. `flai cod S-0998` still finds no inputs on the story or on E-0040. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended, and TH-1530 asks again. Once they are set, this story's value is its share of E-0040's by forecast.

@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:10:29Z
-updated: 2026-12-29T21:52:21Z
+updated: 2026-12-29T23:43:13Z
 transitions: []
 tags: [cli, template, conventions]
 topics: [cli, template, conventions]
@@ -24,7 +24,7 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 551
+      seconds: 811
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -33,8 +33,14 @@ usage:
           cache_read: 3866834
           cache_write: 123430
           cost: 2.2573
+        - model: claude-opus-5-6
+          input: 40
+          output: 20481
+          cache_read: 2771189
+          cache_write: 180138
+          cost: 2.4051
     - kind: orchestrator
-      seconds: 91
+      seconds: 233
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -43,18 +49,30 @@ usage:
           cache_read: 1699054
           cache_write: 251969
           cost: 0.7146
+        - model: claude-opus-5-6
+          input: 30
+          output: 261
+          cache_read: 1508278
+          cache_write: 204902
+          cost: 2.1735
         - model: claude-sonnet-5-5
           input: 0
           output: 3
           cache_read: 4271
           cache_write: 3453
           cost: 0.0065
+        - model: claude-sonnet-5-6
+          input: 18
+          output: 110
+          cache_read: 699779
+          cache_write: 155563
+          cost: 0.461
 forecast:
-  duration: 45m
-  delivery: 2026-12-30T17:59:00Z
-  basis: "Its own forecast of 45m; 15th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-0241, S-1073, S-1080, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005 and S-1006."
+  duration: 1h
+  delivery: 2026-12-30T18:52:00Z
+  basis: "Its own forecast of 1h; 13th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1080, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005 and S-1006."
   by: flai
-  at: 2026-12-29T21:52:21Z
+  at: 2026-12-29T23:43:13Z
 finalized:
   by: alex
   at: 2026-12-23T00:39:39Z
@@ -84,17 +102,20 @@ E-0040's outcome, shown end to end: a project's own `story.md`, changed in a sto
 
 ### Planning
 
-- Revisited on 2026-12-29 by planner-E-0040, against main since 2026-12-23. The touches, both tasks, `after`, and the forecast's 45m stand. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
-  - `change-the-board.md`, the runbook's model, changed only in how it names the validating lane's steps, so the model holds.
+- Revisited on 2026-12-29 by planner-S-1007, after planner-E-0040 the same day, against main at `ba366f8ac`. The two tasks, their one layer, the seven touches, and `after` stand. The forecast went up to 1h, and both tasks gained Notes. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
+- Found on this pass:
+  - **The test needs the built flai, so it cannot run under `-short`.** The hook loads a role file in `guardRole` in `flai/cmd/guard.go`, which a test in `serve` cannot call, since `flai/cmd` imports `serve`. The earlier plans had the test call the guard in process, which would skip the load it is there to show. T-4266's Done when asked for `-short` too, and was changed as agreed on TH-1728.
+  - **The role files must be committed on main in the test.** S-1002 and S-1004 plan to read them there with git, for S-0997's ADR to settle (TH-1534, TH-1536).
 - Touches, all files:
-  - `flai/internal/serve/story_role_e2e_test.go`: layout. A new test beside the launcher (`agents_launch.go`) and `suites_e2e_test.go`, the model for an end-to-end test in `serve` that already imports the guard; neither `guard` nor `taskdone` imports `serve`, so the test can call both with no import cycle. Its start path covers the prompt, the sub-agents, and the triggers, and it calls the guard and `taskdone` for the rest.
+  - `flai/internal/serve/story_role_e2e_test.go`: layout. A new test beside the launcher (`agents_launch.go`), `suites_e2e_test.go`, and the package's labs and `buildFlai`, which only this package can use. The launcher runs in process for the prompt, the sub-agents, and the triggers; the built `flai guard` and `flai task done` run for the rest.
   - `docs/operators/runbooks/change-the-story-agent.md`, `docs/operators/runbooks/README.md`, `docs/operators/index.md`: docs (criteria 3 and 4). The epic names the runbook's path; the index's Runbooks row lists each runbook by name.
   - `design/system/strategic-agents.md`, `design/system/workflow-agents.md`, `docs/users/flai.md`: design and docs (criterion 5). Each earlier story wrote its own section; this one writes the overview that links them.
-  - Left out from `flai touches suggest` (re-run 2026-12-23): `flai-cli.md` (70%), `flai-reference.md` (23%), `settings.md` (19%), `workflow.md` (18%), the dashboard's documents (18%), and `template/CHANGELOG.md` (17%). The earlier stories changed each where their behaviour did, and this story adds no command, flag, setting, or template file; the template carries no operator runbooks.
-  - Left out: `design/workflows/roles/README.md`, which S-1001, S-1004, and S-1005 write. The runbook links it; this story need not change it.
+  - Left out from `flai touches suggest`: `flai-cli.md` (69%), `flai-reference.md` (24%), the dashboard's documents and `workflow.md` (18% to 19%), `settings.md` (18%), `template/CHANGELOG.md` (16%), `design/adrs/README.md` (13%), `project-manifest.md` (12%), and the rest, 7% or less. The earlier stories change each where their behaviour does, and this story adds no command, flag, setting, ADR, or template file; the template carries no operator runbooks.
+  - Left out: `design/workflows/roles/README.md`, which S-0998 to S-1005 write. The runbook links it. A link back was proposed and withdrawn on TH-1539, since the template's copy would link a runbook the template does not carry.
 - `after`:
   - S-1005: the end-to-end test runs a story through its resolved role, the last reader S-1005 points at it, and S-1005 follows S-0999, S-1002, S-1003, and S-1004, which follow S-0998 and S-1001. Each of those writes a part the test checks.
   - S-1000: the runbook tells how `flai upgrade` and acceptance treat the files, as S-1000 builds them.
-- Tasks: T-4266 (the test) and T-4267 (the runbook and the overview), one layer, sharing no path. Revisited 2026-12-23 against S-0998 to S-1005 as re-planned that day: no other story touches the test file or the runbook; `docs/operators/index.md`, `workflow-agents.md`, and `docs/users/flai.md` are touched by S-1000, S-1001, S-1004, and S-1005 in their own sections, all of which this story follows, so the tasks stand unchanged.
-- Forecast 45m, over the 21m `flai forecast` gives for size 12 (101 s per unit over only 6 stories in the medium band). The test wires the launcher, the guard, and `task_done` through a stub harness, and the runbook covers six parts. Delivery 2026-12-23T20:20Z: `flai forecast`'s 19:56Z, 12th in the pull order, moved by the 24m added; flai's replan writes it again.
-- Cost of delay: no value yet. Neither S-1007 nor E-0040 has inputs (`flai cod` re-run 2026-12-23); TH-1527 asks the operator for them, with `time_lost_per_cycle: 10h` on E-0040 recommended.
+  - Not S-1006, which moves rules between the conventions and the baseline `story.md`. The test compares with the baseline's own render, and the runbook names no rule that may move, so neither reads what S-1006 writes.
+- Tasks: T-4266 (the test) and T-4267 (the runbook and the overview), one layer, sharing no path.
+- Forecast 1h, up from 45m, over the 21m `flai forecast` gives for size 12 (101 s per unit over only 6 stories in the medium band). S-0815 wrote end-to-end tests in this package and a runbook section, had the same size and the same 45m forecast, and took 1h20m of agent time (4775 s). It also covered `flai/cmd` and the dashboard and fixed two issues, so this story should take less. Delivery 2026-12-30T13:58Z is flai's 13:19Z, 13th in the pull order, plus the 39m added. It counts no wait for the operator.
+- Cost of delay: no value yet. `flai cod S-1007` finds no inputs on the story or on E-0040. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended. Once they are set, this story's value is its share of E-0040's by forecast.

@@ -7,11 +7,11 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:08:38Z
-updated: 2026-12-29T21:52:21Z
+updated: 2026-12-29T23:43:13Z
 transitions: []
 tags: [cli, template]
-topics: [cli, template, go]
-touches: [flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_workflow_test.go, flai/internal/preview/orchestrator.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/docedit/docedit.go, flai/internal/docedit/docedit_test.go, flai/cmd/accept.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/workflow/operatoronly.go, flai/internal/workflow/operatoronly_test.go, design/system/template.md, design/system/flai-cli.md, docs/users/flai.md]
+topics: [cli, template, go, dashboard]
+touches: [flai/internal/upgrade/upgrade.go, flai/internal/upgrade/upgrade_test.go, flai/internal/preview/accept.go, flai/internal/preview/accept_workflow_test.go, flai/internal/preview/orchestrator.go, flai/internal/mergequeue/eligible.go, flai/internal/mergequeue/eligible_test.go, flai/internal/docedit/docedit.go, flai/internal/docedit/docedit_test.go, flai/cmd/accept.go, flai/internal/roles/roles.go, flai/internal/roles/roles_test.go, flai/internal/workflow/operatoronly.go, flai/internal/workflow/operatoronly_test.go, design/system/template.md, design/system/flai-cli.md, docs/users/flai.md, flai/internal/preview/accept_test.go, flai/cmd/accept_workflow_file_test.go, flai/cmd/accept_approve_test.go, flai/cmd/upgrade_diff.go, flai/cmd/upgrade_diff_test.go, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/system/workflow.md, docs/users/flai-reference.md, design/workflows/README.md, template/root/design/workflows/README.md, template/CHANGELOG.md]
 after: [S-0997]
 agent:
   harness: claude-code
@@ -24,7 +24,7 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 995
+      seconds: 1459
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -33,8 +33,14 @@ usage:
           cache_read: 4787493
           cache_write: 152228
           cost: 2.8131
+        - model: claude-opus-5-6
+          input: 42
+          output: 23368
+          cache_read: 2371616
+          cache_write: 127417
+          cost: 1.9612
     - kind: orchestrator
-      seconds: 130
+      seconds: 332
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -43,6 +49,12 @@ usage:
           cache_read: 2507424
           cache_write: 534030
           cost: 1.1175
+        - model: claude-opus-5-6
+          input: 46
+          output: 305
+          cache_read: 1686133
+          cache_write: 353279
+          cost: 2.5661
         - model: claude-sonnet-5-5
           input: 1
           output: 4
@@ -50,11 +62,11 @@ usage:
           cache_write: 3453
           cost: 0.0065
 forecast:
-  duration: 46m
-  delivery: 2026-12-30T05:03:00Z
-  basis: "Its own forecast of 46m; 8th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1071, S-1078, S-0241, S-1073, S-1080, S-1068, S-0997, S-0998 and S-0999."
+  duration: 1h13m
+  delivery: 2026-12-30T03:53:00Z
+  basis: "Its own forecast of 1h13m; 6th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-1080, S-0241, S-1068, S-0997, S-0998 and S-0999."
   by: flai
-  at: 2026-12-29T21:52:21Z
+  at: 2026-12-29T23:43:13Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:00Z
@@ -80,6 +92,7 @@ The files that define the story's agent and its sub-agents are code the operator
 - T-4238 No role's files may name the story role or a sub-agent role file
 - T-4239 The merge queue and the dashboard's save hold the story role and sub-agent role files as they hold the board's
 - T-4240 template.md, flai-cli.md, and the user guide say how upgrade and acceptance treat the story role and sub-agent role files
+- T-4652 The review page lists every operator-only file a story's branch changes
 
 ## Notes
 
@@ -88,22 +101,33 @@ The files that define the story's agent and its sub-agents are code the operator
 
 ### Planning
 
-- Revisited on 2026-12-29 by planner-E-0040, against main since 2026-12-23. The touches, `after`, layers, and forecast stand. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
-  - I-0514 finds that no role file and no formula is held for the operator at acceptance. S-0997's ADR now decides that in choice 2, and T-4236's helper answers for whatever it names, so criterion 1's "or the files the ADR names" covers it with no wider touches.
-  - The acceptance code was split and its refusals carry actions (ADR-0402). `operatorOnly`, `ChangesWorkflowFile`, `changesWorkflowFile`, and `workflowOnMain` are still where the Notes say.
-  - T-4237's Work now says it reads T-4236's helper, as TH-1532 agreed. The tasks name their failure cases.
-- Touches, all files, unchanged on the second revisit (2026-12-23). The symbols named above are still where the Notes say.
-  - `flai/internal/workflow/operatoronly.go`, `operatoronly_test.go`: layout, added by planner-S-1000. The one list of operator-only files, beside `workflow.Rel`. `flai/internal/preview` imports `flai/internal/mergequeue`, so the queue cannot call a helper in `preview` without a cycle. `workflow` is imported by `preview`, `mergequeue`, `docedit`, `upgrade`, and `roles` already, and imports none of them. `roles.Folder` is in `roles`, which imports `workflow`, so the helper spells the roles folder itself.
-  - `flai/internal/upgrade/upgrade.go`, `upgrade_test.go`: layout. The board's `kept()` rule and the marker merge.
-  - `flai/internal/preview/accept.go`, `accept_workflow_test.go`, `orchestrator.go`, `flai/cmd/accept.go`: layout. Where board.md's operator-only blocker is raised. `flai/cmd/accept.go` may not change if `ChangesWorkflowFile` keeps its signature; kept as declared.
-  - `flai/internal/mergequeue/eligible.go`, `eligible_test.go`: layout. The queue's refusal.
-  - `flai/internal/docedit/docedit.go`, `docedit_test.go`: layout. The dashboard's save on main. `flai doc save` and `flai file save` both reach `workflowOnMain` there, so the host API's `writes.go` need not change.
-  - `flai/internal/roles/roles.go`, `roles_test.go`: layout. The `files` check (criterion 4).
-  - `design/system/template.md`, `docs/users/flai.md`: design and docs (criterion 6).
-  - `design/system/flai-cli.md`: co-change. § The acceptance gate names the operator-only files.
-  - Left out from `flai touches suggest`: `docs/operators/index.md`, `flai-reference.md`, and `settings.md` (16% to 22%), since the story adds no flag and no setting; the dashboard's documents, since the save's refusal text comes from flai; `template/CHANGELOG.md` (14%), since the story changes flai and no template file; `flai/internal/mcpserver/server.go` and `flai/internal/hostapi/writes_test.go` (3% to 4%); and the rest of `design/system/`, which S-0997's ADR and the stories that build the files describe.
+- Revisited on 2026-12-29 by planner-S-1000, its fourth pass and the second that day. The third added T-4652, ten touches, and the topic `dashboard`. This one added four touches and T-4240's wait for T-4652, and raised the forecast. The operator finalized this story on 2026-12-23, so its goal and criteria are as they stood.
+- Two criteria and a sentence of the goal do not match how the code treats `board.md`. TH-1532 proposes words for them, which the orchestrator recommends and the operator has not confirmed:
+  - Criterion 2, and the goal's "or the merge queue": on a board with the validating lane, as this repository's is, the queue lists such a story eligible, and the lane lands it on the operator's approval (ADR-0394 §4). Only without a lane does the queue never batch it.
+  - Criterion 3: `flai file save` refuses every markdown file, on main and on a story's branch. Only the document save takes these files on a branch. The earlier plan said both saves reach `workflowOnMain`, which was wrong.
+- The operator-only files and the files upgrade keeps may be two sets. T-4224 recommends that the ADR hold every file under `design/workflows/` for the operator (I-0514). Upgrade must still merge the strategic roles' files there, so T-4236's helper gives each set its own function.
+- Touches, all files:
+  - `flai/internal/workflow/operatoronly.go`, `operatoronly_test.go`: layout. The lists, beside `workflow.Rel`. `flai/internal/preview` imports `flai/internal/mergequeue`, so the queue cannot call a helper in `preview` without a cycle. `workflow` is imported by `preview`, `mergequeue`, `docedit`, `upgrade`, and `roles` already, and imports none of them. `roles.Folder` is in `roles`, so the helper spells the roles folder itself.
+  - `flai/internal/upgrade/upgrade.go`, `upgrade_test.go`: declared. The board's `kept()` rule and the marker merge.
+  - `flai/cmd/upgrade_diff.go`, `upgrade_diff_test.go`: layout. `flai upgrade diff` says of every kept file that it is the board's workflow file.
+  - `flai/internal/preview/accept.go`, `accept_workflow_test.go`, `orchestrator.go`, `flai/cmd/accept.go`: declared. Where the operator-only blocker is raised. `flai/cmd/accept.go` changes at least in its help, which names the workflow file as the operator's to land.
+  - `flai/internal/preview/accept_test.go`, `flai/cmd/accept_workflow_file_test.go`, `flai/cmd/accept_approve_test.go`: layout. They test the board's rule at a lane landing, at an acceptance, and at the orchestrator's approval.
+  - `docs/users/flai-reference.md`: co-change (17%), new. It is generated from flai's help, and the help of `flai accept` and of `flai upgrade diff` states the board's rule. The third pass left it out because the story adds no flag, which was wrong.
+  - `flai/internal/mergequeue/eligible.go`, `eligible_test.go`: declared. The queue's refusal.
+  - `flai/internal/docedit/docedit.go`, `docedit_test.go`: declared. The dashboard's document save on main. The host API's `writes.go` need not change.
+  - `flai/internal/roles/roles.go`, `roles_test.go`: declared. The `files` check (criterion 4), which already refuses the workflows folder; mostly tests.
+  - `flaiover/src/lib/components/Review.svelte`, `Review.svelte.test.ts`: layout. The box lists the one path in `workflow_file`, and a branch may change several of the files.
+  - `design/system/flaiover-dashboard.md`, `docs/users/flaiover.md`: co-change. They describe that box, and the editor's rule for the board's file.
+  - `design/system/workflow.md`: co-change. It states the operator-only rule for the board's file three times.
+  - `design/workflows/README.md`, `template/root/design/workflows/README.md`: design, new. Each names `board.md` as the file only the operator accepts a change to, and no other story of E-0040 touches them.
+  - `template/CHANGELOG.md`: co-change (10%), new. The template's README changes, so the changelog takes a line.
+  - `design/system/template.md`, `docs/users/flai.md`: declared (criterion 6). `design/system/flai-cli.md`: declared, § The acceptance gate.
+  - Left out from `flai touches suggest`: `docs/operators/index.md` and `docs/operators/settings.md` (19% and 12%), since the story adds no setting and neither states the rule; `design/adrs/README.md` and `design/system/strategic-agents.md` (10%), which S-0997 and the stories that build the files change; and the rest, 8% or less.
   - No folder touch.
-- `after`: S-0997. This story implements the upgrade and acceptance rules S-0997's ADR decides (choice 2): which files are operator-only, the three role files or the whole roles folder, and whether upgrade keeps them as it keeps `board.md` or merges them at the marker. It reads no file another story writes: it matches the files by path, so it may land before or after S-0998 and S-1001 create them.
-- Tasks, in three layers: T-4236 (acceptance, and the helper in `workflow`) and T-4238 (the `files` check); then T-4237 (upgrade, reading the helper) and T-4239 (the queue and the save call the helper); then T-4240 (the documents). Second revisit by planner-S-1000: T-4237 now waits for T-4236, as TH-1532 proposed and the orchestrator agreed, so that upgrade and acceptance read one list; its Notes say so. The rest stand as written.
-- Forecast 46m, as `flai forecast` gives it for size 23 (118 s per unit over 195 done feature stories in the large band). Kept: each rule widens one that exists for `board.md`, and the helper is one list. The delivery is `flai forecast`'s, 5th in the pull order behind S-1014, S-1028, S-0241, S-0997, S-0998, and S-0999.
-- Cost of delay: no value yet. `flai cod` still refuses: neither S-1000 nor E-0040 has inputs. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended; TH-1532 asks again.
+- `after`: S-0997. This story implements the rules S-0997's ADR decides in choice 2: which files are operator-only, and whether upgrade keeps them or merges them at the marker. It matches the files by path and reads no file another story writes, so it may land before or after S-0998 and S-1001 create them.
+- Tasks, in three layers:
+  - T-4236 (acceptance and the helper) and T-4238 (the `files` check).
+  - T-4237 (upgrade), T-4239 (the queue and the save), and T-4652 (the review page), each after T-4236.
+  - T-4240 (the documents), after T-4237, T-4238, T-4239, and T-4652, whose two dashboard documents it adds to.
+- Forecast 1h13m, up from 1h5m, as `flai forecast` gives it for size 37 (118 s per unit over 197 done feature stories in the large band). Kept: S-0844, which built these rules for the board's file, took 1h5m of agent time, and S-0898, which built the review page's box for it, took 16m. The delivery is flai's playout, 7th in the pull order. It counts no wait for the operator's answers.
+- Cost of delay: no value yet. `flai cod` refuses, since neither S-1000 nor E-0040 has inputs. TH-1527 has asked the operator for them on the epic since 2026-12-17, with `time_lost_per_cycle: 10h` recommended. Once they are set, this story's value is its share of E-0040's by forecast.
