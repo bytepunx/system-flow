@@ -4963,8 +4963,10 @@ func TestAThreadAwaitingTheOperatorBlocksAStoryInProgressUntilItIsAnswered(t *te
 // block the agent wrote is kept, and none is written beside it, through the
 // thread and its answer; and a story not in progress is not blocked. A send
 // back of flai serve's, the forge's, the queue's, or the kluster's, blocks
-// nothing either, but the thread at the limit of the agent's restarts, which
-// awaits the operator, does (ADR-0410 §2).
+// nothing either while flai wrote its newest entry; once the story's agent
+// asks the operator on one, it blocks the story, until flai writes on it
+// again. The thread at the limit of the agent's restarts, which awaits the
+// operator, blocks it too (ADR-0410 §2).
 func TestTheAwaitingBlockLeavesAloneWhatIsNotItsOwn(t *testing.T) {
 	ctx := context.Background()
 	t.Run("a thread that awaits the agent", func(t *testing.T) {
@@ -4985,6 +4987,27 @@ func TestTheAwaitingBlockLeavesAloneWhatIsNotItsOwn(t *testing.T) {
 		lab.l.look(ctx, false)
 		if b := lab.blocks(id); len(b) != 0 {
 			t.Errorf("blocked on a send back's thread: %+v", b)
+		}
+	})
+	t.Run("a send back's thread on which the agent asks the operator", func(t *testing.T) {
+		lab := newAgentLab(t)
+		lab.cfg.Enabled = false
+		id := lab.inProgress("Sent back then asked")
+		th := lab.opensToTheOperator(id, storygit.SentBackAuthor, storygit.SentBackPrefix+id+" stopped in validate")
+		if _, err := threads.Reply(lab.repo, th.ID, "builder-"+id, "Operator: drop the empty case, or cover it?", time.Now()); err != nil {
+			t.Fatal(err)
+		}
+		lab.l.look(ctx, false)
+		if reason, open := lab.openBlock(id); !open || reason != workitem.AwaitingOperatorReason(th.ID) {
+			t.Fatalf("blocked %q (open %v), want %q", reason, open, workitem.AwaitingOperatorReason(th.ID))
+		}
+		// flai writes on it again: it asks the agent for a fix once more
+		if _, err := threads.Reply(lab.repo, th.ID, storygit.SentBackAuthor, "Sent back again: validate still stops.", time.Now()); err != nil {
+			t.Fatal(err)
+		}
+		lab.l.look(ctx, false)
+		if b := lab.blocks(id); len(b) != 1 || b[0].Until == "" {
+			t.Errorf("not released once flai wrote the newest entry: %+v", b)
 		}
 	})
 	// ADR-0410 §2, §3: the forge's, the merge queue's, and the kluster's

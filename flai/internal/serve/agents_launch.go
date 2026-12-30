@@ -455,12 +455,16 @@ func awaitingOn(repo *workitem.Repo) (map[string][]string, error) {
 	}
 	out := map[string][]string{}
 	for _, th := range all {
-		if sendback.AsksAgent(th) {
+		if sendback.AsksAgent(th) && sendback.FlaisLast(th) {
 			// A send back's thread of flai's, the forge's, the merge queue's,
 			// and the kluster's included, asks the story's agent for a fix,
-			// which the move back to review settles (ADR-0410 § 2). The
-			// thread at the limit of the agent's restarts awaits the
-			// operator, and blocks the story until they restart it.
+			// which the move back to review settles (ADR-0410 § 2), while
+			// flai wrote its newest entry. Once the story's agent wrote the
+			// newest, it is read like any other thread: it blocks the story
+			// when it awaits the operator, as a question of the agent's to
+			// them does. The thread at the limit of the agent's restarts
+			// awaits the operator, and blocks the story until they restart
+			// it.
 			continue
 		}
 		if _, sum, ok := awaitsOperator(repo, th); ok && sum.Story != "" {

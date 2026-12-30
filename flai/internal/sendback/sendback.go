@@ -391,9 +391,9 @@ const (
 	KindRestartLimit
 	// KindRebaseStopped is flai serve's thread for a rebase's stop that the
 	// story's agent settles (RebaseStoppedPrefix, ADR-0401 §3). The move to
-	// review resolves it once the story is back in progress and moves again,
-	// which the clean-worktree rule lets through only once no rebase waits in
-	// its worktree.
+	// review resolves it once the story is back in progress and moves again:
+	// AtReview passes over it while a rebase still waits in the story's
+	// worktree (rebaseWaits), and resolves it only once none does.
 	KindRebaseStopped
 )
 
@@ -443,13 +443,22 @@ func (k Kind) AsksNewCommit() bool { return k == KindPullRequest || k == KindQue
 // (ADR-0410 §2): of KindSentBack, KindRebaseStopped, KindPullRequest,
 // KindPush, KindQueue, or KindKluster; but not one that repeats an earlier send back (IsRepeat),
 // which awaits the operator and holds the story in progress until they
-// resolve it (§4). flai serve's awaiting block passes over these (§3).
+// resolve it (§4). flai serve's awaiting block passes over these while
+// FlaisLast holds (§3).
 func AsksAgent(th *threads.Thread) bool {
 	switch KindOf(th) {
 	case KindNone, KindRestartLimit:
 		return false
 	}
 	return th.Open() && !IsRepeat(th)
+}
+
+// FlaisLast reports whether th's newest entry is flai's, by one of the names
+// flai writes thread entries under (threads.FlaiAuthor): storygit.SentBackAuthor
+// or ServeAuthor. A thread with no entries has none of flai's.
+func FlaisLast(th *threads.Thread) bool {
+	es := th.Entries()
+	return len(es) > 0 && threads.FlaiAuthor(es[len(es)-1].Author)
 }
 
 // ResolvesAtReview reports whether th is a thread of flai's of a kind that
