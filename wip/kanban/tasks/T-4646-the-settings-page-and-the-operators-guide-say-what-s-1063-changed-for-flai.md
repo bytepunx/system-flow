@@ -3,15 +3,36 @@ id: T-4646
 type: task
 nature: remediation
 title: The settings page and the operators guide say what S-1063 changed for FLAI_REASONS and for an answered planner
-status: backlog
+status: done
 parent: S-1081
 owner: alex
 created: 2026-12-29T22:00:28Z
-updated: 2026-12-29T22:00:28Z
-transitions: []
+updated: 2026-12-30T04:30:20Z
+transitions:
+  - to: ready
+    at: 2026-12-30T04:27:53Z
+    by: agent-S-1081
+  - to: in-progress
+    at: 2026-12-30T04:27:54Z
+    by: agent-S-1081
+  - to: done
+    at: 2026-12-30T04:30:20Z
+    by: agent-S-1081
 stream: S-1081
 tags: [cli]
 touches: [docs/operators/settings.md, docs/operators/index.md]
+usage:
+  source: log
+  seconds: 146
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 6
+      output: 13
+      cache_read: 854946
+      cache_write: 17350
+      cost: 0.68
 ---
 # T-4646 The settings page and the operators guide say what S-1063 changed for FLAI_REASONS and for an answered planner
 

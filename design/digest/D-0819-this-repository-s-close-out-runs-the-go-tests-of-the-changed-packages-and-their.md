@@ -9,7 +9,7 @@ date: 2026-12-30
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-1085, T-4660, TH-1744]
 ---
 
 # D-0819 This repository's close-out runs the Go tests of the changed packages and their importers without -short, since adding the importers' -short tests to the changed packages' full ones measured slower

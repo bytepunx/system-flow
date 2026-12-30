@@ -3,15 +3,36 @@ id: T-4645
 type: task
 nature: remediation
 title: An ADR refining ADR-0407 says when a run has read a reply on a thread it owns
-status: backlog
+status: done
 parent: S-1081
 owner: alex
 created: 2026-12-29T22:00:24Z
-updated: 2026-12-30T00:15:06Z
-transitions: []
+updated: 2026-12-30T04:29:40Z
+transitions:
+  - to: ready
+    at: 2026-12-30T04:27:52Z
+    by: agent-S-1081
+  - to: in-progress
+    at: 2026-12-30T04:27:53Z
+    by: agent-S-1081
+  - to: done
+    at: 2026-12-30T04:29:39Z
+    by: agent-S-1081
 stream: S-1081
 tags: [cli]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0412-a-run-has-read-a-reply-on-a-thread-its-agent-owns-when-the-agent-s-last-look-at.md]
+usage:
+  source: log
+  seconds: 106
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 6
+      output: 13
+      cache_read: 854946
+      cache_write: 17350
+      cost: 0.68
 ---
 # T-4645 An ADR refining ADR-0407 says when a run has read a reply on a thread it owns
 

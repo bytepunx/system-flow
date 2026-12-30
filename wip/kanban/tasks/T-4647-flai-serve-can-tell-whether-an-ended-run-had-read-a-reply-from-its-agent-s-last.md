@@ -3,16 +3,37 @@ id: T-4647
 type: task
 nature: remediation
 title: flai serve can tell whether an ended run had read a reply, from its agent's last look at the inbox
-status: backlog
+status: done
 parent: S-1081
 owner: alex
 created: 2026-12-29T22:00:35Z
-updated: 2026-12-30T00:15:09Z
-transitions: []
+updated: 2026-12-30T04:51:28Z
+transitions:
+  - to: ready
+    at: 2026-12-30T04:30:24Z
+    by: agent-S-1081
+  - to: in-progress
+    at: 2026-12-30T04:30:24Z
+    by: agent-S-1081
+  - to: done
+    at: 2026-12-30T04:51:27Z
+    by: agent-S-1081
 stream: S-1081
 tags: [cli]
-touches: [flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go, flai/internal/serve/reply_read.go, flai/internal/serve/reply_read_test.go]
+touches: [flai/internal/serve/reply_read.go, flai/internal/serve/reply_read_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/inbox/look.go, flai/internal/inbox/look_test.go]
 after: [T-4645]
+usage:
+  source: log
+  seconds: 1263
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 28
+      output: 88
+      cache_read: 1427626
+      cache_write: 141479
+      cost: 1.2232
 ---
 # T-4647 flai serve can tell whether an ended run had read a reply, from its agent's last look at the inbox
 

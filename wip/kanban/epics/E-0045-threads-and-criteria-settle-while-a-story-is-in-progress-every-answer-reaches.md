@@ -18,8 +18,9 @@ tags: [cli, dashboard, conventions]
 topics: [threads, acceptance, workflow, strategic-agents, testing]
 usage:
   source: sum
-  seconds: 84780
-  priced_by: harness
+  seconds: 86342
+  estimated: true
+  priced_by: estimate
   turns:
     - day: 2026-12-28
       ceremony: 25
@@ -29,8 +30,8 @@ usage:
       work: 571
     - day: 2026-12-30
       ceremony: 2
-      test_runs: 1
-      work: 121
+      test_runs: 2
+      work: 148
   subagents:
     - type: claude
       runs: 5
@@ -59,6 +60,12 @@ usage:
       cache_read: 407328705
       cache_write: 19039775
       cost: 229.338
+    - model: claude-opus-5-6
+      input: 62
+      output: 327
+      cache_read: 4755772
+      cache_write: 494716
+      cost: 4.0931
     - model: claude-sonnet-5-6
       input: 218
       output: 111242
@@ -89,7 +96,7 @@ usage:
           cache_write: 2174904
           cost: 29.5849
     - kind: orchestrator
-      seconds: 4476
+      seconds: 4540
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -99,17 +106,17 @@ usage:
           cache_write: 341387
           cost: 1.3666
         - model: claude-opus-5-6
-          input: 594
-          output: 4215
-          cache_read: 24923042
-          cache_write: 3907957
-          cost: 33.0862
+          input: 614
+          output: 4369
+          cache_read: 25464691
+          cache_write: 4071070
+          cost: 33.9713
         - model: claude-sonnet-5-6
-          input: 236
-          output: 1268
-          cache_read: 11336408
-          cache_write: 1620773
-          cost: 6.8306
+          input: 240
+          output: 1290
+          cache_read: 11448346
+          cache_write: 1662145
+          cost: 6.9105
 ---
 # E-0045 Threads and criteria settle while a story is in progress: every answer reaches the agent that owns its thread, and review holds nothing that only review settles
 

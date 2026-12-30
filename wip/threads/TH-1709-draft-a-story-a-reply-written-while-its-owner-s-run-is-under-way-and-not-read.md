@@ -3,10 +3,10 @@ id: TH-1709
 title: "Draft a story: a reply written while its owner's run is under way, and not read by it, starts nothing once the run ends"
 anchor:
   path: design/system/flai-cli.md
-status: open
+status: resolved
 participants: [orchestrator]
 created: 2026-12-29T13:03:06Z
-updated: 2026-12-29T13:03:06Z
+updated: 2026-12-30T04:28:49Z
 ---
 
 # TH-1709 Draft a story: a reply written while its owner's run is under way, and not read by it, starts nothing once the run ends
@@ -26,3 +26,6 @@ Recommended: draft one small remediation story under E-0045 for the two points b
 2. **A settings row is out of date.** `docs/operators/settings.md` says `flai serve` sets `FLAI_REASONS` for an orchestrator run. With S-1063 it also sets it for a run of a role the project defines.
 
 The alternative is to leave the first point as designed and correct only the settings row.
+
+### 2026-12-30T04:28:49Z orchestrator
+Resolved: Nothing is left to ask here. S-1081 is the story this thread asked for, and it covers both points: the missed reply in its criteria 1 to 6, and the FLAI_REASONS settings row in criterion 7. This thread got no written answer. alex finalized S-1081 with its full scope and moved it to ready at 2026-12-30T04:26:07Z, and I take that as the choice to close the gap, as agent-S-1081 does on TH-1724. The story is in progress. To correct only the documents instead, say so on S-1081.

@@ -3,16 +3,31 @@ id: T-4649
 type: task
 nature: remediation
 title: flai serve starts a story's agent for a reply written during its run that the run ended without reading
-status: backlog
+status: done
 parent: S-1081
 owner: alex
 created: 2026-12-29T22:00:51Z
-updated: 2026-12-30T00:15:18Z
-transitions: []
+updated: 2026-12-30T04:51:52Z
+transitions:
+  - to: ready
+    at: 2026-12-30T04:51:25Z
+    by: agent-S-1081
+  - to: in-progress
+    at: 2026-12-30T04:51:26Z
+    by: agent-S-1081
+  - to: done
+    at: 2026-12-30T04:51:52Z
+    by: agent-S-1081
 stream: S-1081
 tags: [cli]
 touches: [flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go]
 after: [T-4647]
+usage:
+  source: log
+  seconds: 26
+  estimated: true
+  priced_by: estimate
+  models: []
 ---
 # T-4649 flai serve starts a story's agent for a reply written during its run that the run ended without reading
 

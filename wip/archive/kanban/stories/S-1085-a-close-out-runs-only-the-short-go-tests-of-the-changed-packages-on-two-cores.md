@@ -3,10 +3,10 @@ id: S-1085
 type: story
 nature: improvement
 title: A close-out runs only the -short Go tests of the changed packages, on two cores, and everything else runs in the validate lane
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-30T03:04:30Z
-updated: 2026-12-30T03:55:41Z
+updated: 2026-12-30T05:44:00Z
 transitions:
   - to: ready
     at: 2026-12-30T03:54:34Z
@@ -14,9 +14,22 @@ transitions:
   - to: in-progress
     at: 2026-12-30T03:54:42Z
     by: agent-S-1085
+  - to: review
+    at: 2026-12-30T05:24:20Z
+    by: agent-S-1085
+  - to: validate
+    at: 2026-12-30T05:36:53Z
+    by: flai
+  - to: done
+    at: 2026-12-30T05:44:00Z
+    by: alex
+blocked:
+  - from: 2026-12-30T04:27:59Z
+    until: 2026-12-30T04:57:45Z
+    reason: awaiting the operator on TH-1744
 tags: [cli]
 topics: [testing, verify, workflow]
-touches: [design/workflows/board.md, system-flow.yaml, design/system/workflow.md, design/adrs, design/adrs/README.md, flai/internal/verify/select_test.go, flai/cmd/suites_e2e_test.go, flai/internal/serve/statejob_test.go, flai/internal/closeout/integration_script_test.go, design/system/project-manifest.md, design/system/devex.md, design/system/server-performance.md, design/system/workflow-agents.md, design/tech/go.md, design/conventions/code-quality.md, design/conventions/tooling.md, docs/contributors/index.md, docs/operators/index.md, docs/users/flai.md, scripts/close-out.sh, scripts/integration.sh, scripts/README.md]
+touches: [design/workflows/board.md, system-flow.yaml, design/system/workflow.md, design/adrs, design/adrs/README.md, flai/internal/verify/select_test.go, flai/cmd/suites_e2e_test.go, flai/internal/serve/statejob_test.go, flai/internal/closeout/integration_script_test.go, design/system/project-manifest.md, design/system/devex.md, design/system/server-performance.md, design/system/workflow-agents.md, design/tech/go.md, design/conventions/code-quality.md, design/conventions/tooling.md, docs/contributors/index.md, docs/operators/index.md, docs/users/flai.md, scripts/close-out.sh, scripts/integration.sh, scripts/README.md, scripts/test.sh, flai/internal/verify/story_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -26,9 +39,33 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 5386
+  priced_by: harness
+  turns:
+    - day: 2026-12-30
+      ceremony: 1
+      test_runs: 9
+      work: 49
+  subagents:
+    - type: verifier
+      runs: 2
+      calls: 20
+      cost: 1.2509
+      last: 2026-12-30T05:16:59Z
+  models:
+    - model: claude-opus-5-6
+      input: 1865
+      output: 82573
+      cache_read: 12478855
+      cache_write: 619281
+      cost: 9.0957
+    - model: claude-sonnet-5-6
+      input: 44
+      output: 30766
+      cache_read: 2050759
+      cache_write: 295244
+      cost: 1.2509
   strategic:
     - kind: planner
       seconds: 505
@@ -41,15 +78,21 @@ usage:
           cache_write: 401075
           cost: 5.8207
     - kind: orchestrator
-      seconds: 240
+      seconds: 315
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 52
-          output: 397
-          cache_read: 1944147
-          cache_write: 393139
-          cost: 2.9324
+          input: 70
+          output: 482
+          cache_read: 2633591
+          cache_write: 466224
+          cost: 3.8916
+        - model: claude-sonnet-5-6
+          input: 6
+          output: 13
+          cache_read: 395134
+          cache_write: 16134
+          cost: 0.2142
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 45m
@@ -67,6 +110,67 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T03:54:31Z
+evidence:
+  - criterion: "The close-out of a story that changes `flai/**`, in progress or in review, runs neither `integration-changed` nor `integration`: its `flai verify` report lists neither as run, and neither the move to review nor the move from review to `validate` needs them"
+    commit: fc7345a9cc62c656b2bae9e0391f30f10aa8b16d
+    files: [design/workflows/board.md, flai/internal/verify/select_test.go, flai/cmd/suites_e2e_test.go]
+    test: "TestRepositoryRunsIntegrationAndSmokeWholeInTheLaneAlone, in progress and in review; flai verify S-1085 --last at the head lists no integration tier"
+    by: agent-S-1085
+    at: 2026-12-30T05:24:12Z
+  - criterion: "The close-out's Go tests run with `-short` for the packages the story changed alone: the command in its `flai verify` report names no package that only imports a changed one, and a failing `-short` test in a changed package still stops the close-out"
+    commit: fc7345a9cc62c656b2bae9e0391f30f10aa8b16d
+    files: [system-flow.yaml, flai/internal/verify/select_test.go, flai/cmd/suites_e2e_test.go]
+    test: "TestRepositoryManifestRunsChangedGoPackagesShortAndIntegrationWhole, TestRepositoryCloseOutStopsAtAFailingShortGoTest; go-test in the last report names the 4 changed packages alone"
+    by: agent-S-1085
+    at: 2026-12-30T05:24:12Z
+  - criterion: "The close-out's Go tests are limited to two cores, by `-p` and `GOMAXPROCS` values a measured run shows keep the mean at or under two cores, with the per-package timeout set from that run and the figures recorded in `design/system/workflow.md` as S-0722 and S-1078 recorded theirs"
+    commit: fc7345a9cc62c656b2bae9e0391f30f10aa8b16d
+    files: [system-flow.yaml, design/system/workflow.md, flai/internal/verify/select_test.go]
+    test: "Measured runs at -p 1, GOMAXPROCS=2: means of 1.15, 1.41, and 1.68 cores, slowest package 206 s against a 10m timeout; the command held by TestRepositoryManifestRunsChangedGoPackagesShortAndIntegrationWhole"
+    by: agent-S-1085
+    at: 2026-12-30T05:24:12Z
+  - criterion: "The close-out still runs the other `static` and `behavior` tiers its paths select, as it does today"
+    commit: fc7345a9cc62c656b2bae9e0391f30f10aa8b16d
+    files: [system-flow.yaml, flai/cmd/suites_e2e_test.go]
+    test: TestRepositoryCloseOutRunsTheShortGoTestsAndNoIntegrationTier, per changed path
+    by: agent-S-1085
+    at: 2026-12-30T05:24:12Z
+  - criterion: "A story that enters `validate` still runs the whole `integration` suite and `smoke` after its rebase over main, a failure there sends it back, and the acceptance from `validate` still needs both passed at the story's head"
+    commit: fc7345a9cc62c656b2bae9e0391f30f10aa8b16d
+    files: [design/workflows/board.md, flai/internal/verify/select_test.go, flai/internal/serve/statejob_test.go]
+    test: "The lane's part of TestRepositoryRunsIntegrationAndSmokeWholeInTheLaneAlone; TestAStateJobWhoseSuiteFailsSendsTheStoryBack; S-1078's acceptance tests in flai/cmd/accept_lane_test.go, unchanged"
+    by: agent-S-1085
+    at: 2026-12-30T05:24:12Z
+  - criterion: A test broken in a package that only imports a changed one, and a real-git test broken in a changed package, each pass the close-out, fail in the lane, and send the story back with the failing test named, shown by a test or by one tried run recorded in the narrative
+    commit: fc7345a9cc62c656b2bae9e0391f30f10aa8b16d
+    files: [flai/cmd/suites_e2e_test.go, flai/internal/serve/statejob_test.go]
+    test: "TestRepositoryTestsTheCloseOutLeavesOutFailTheLanesSuite, both cases; TestAStateJobWhoseSuiteFailsSendsTheStoryBack for the send-back naming the test"
+    by: agent-S-1085
+    at: 2026-12-30T05:24:12Z
+  - criterion: "`flai check --strict` passes with the changed workflow file and manifest, and no suite or tier is left that no transition, state, point, or documented command names"
+    commit: fc7345a9cc62c656b2bae9e0391f30f10aa8b16d
+    files: [design/workflows/board.md, system-flow.yaml, docs/users/flai.md]
+    test: "The check step of the close-out at the head, flai check --strict scoped to the story; integration-changed is named by the documented flai test --suite integration-changed"
+    by: agent-S-1085
+    at: 2026-12-30T05:24:12Z
+  - criterion: "A new ADR records the shape and what it changes of ADR-0409, and `design/workflows/board.md`'s prose, `design/system/workflow.md`, `docs/users/flai.md`, the conventions' project additions that say what a story's agent runs between tasks and at the close-out, and the comments in `scripts/integration.sh` and `scripts/close-out.sh` say what now runs where"
+    commit: fc7345a9cc62c656b2bae9e0391f30f10aa8b16d
+    files: [design/adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md, design/workflows/board.md, design/system/workflow.md, docs/users/flai.md, design/conventions/code-quality.md, design/conventions/tooling.md, scripts/integration.sh, scripts/close-out.sh]
+    test: The verifier's review of the diff, and the markdown and shellcheck tiers of the last close-out
+    by: agent-S-1085
+    at: 2026-12-30T05:24:12Z
+  - criterion: "The tests that hold the repository's shape, `TestRepositoryRunsIntegrationAndSmokeWholeInTheLaneAlone` and the `TestRepositoryCloseOut` tests, hold the new one"
+    commit: fc7345a9cc62c656b2bae9e0391f30f10aa8b16d
+    files: [flai/internal/verify/select_test.go, flai/cmd/suites_e2e_test.go]
+    test: TestRepositoryRunsIntegrationAndSmokeWholeInTheLaneAlone and the TestRepositoryCloseOut tests, passed in go-test of the last close-out
+    by: agent-S-1085
+    at: 2026-12-30T05:24:12Z
+  - criterion: The story's narrative records its own close-out's duration by step beside the figures in the Goal, from its verify report, so the operator can judge the change
+    commit: fc7345a9cc62c656b2bae9e0391f30f10aa8b16d
+    files: [design/system/workflow.md]
+    test: "wip/agents/S-1085.md, Decisions: the close-outs of 7m3s and 4m59.7s by step from their verify reports, beside the Goal's figures"
+    by: agent-S-1085
+    at: 2026-12-30T05:24:12Z
 ---
 # S-1085 A close-out runs only the -short Go tests of the changed packages, on two cores, and everything else runs in the validate lane
 
@@ -87,21 +191,21 @@ The second and third decisions came after the story was planned and started; see
 
 ## Acceptance criteria
 
-- [ ] The close-out of a story that changes `flai/**`, in progress or in review, runs neither `integration-changed` nor `integration`: its `flai verify` report lists neither as run, and neither the move to review nor the move from review to `validate` needs them
-- [ ] The close-out's Go tests run with `-short` for the packages the story changed alone: the command in its `flai verify` report names no package that only imports a changed one, and a failing `-short` test in a changed package still stops the close-out
-- [ ] The close-out's Go tests are limited to two cores, by `-p` and `GOMAXPROCS` values a measured run shows keep the mean at or under two cores, with the per-package timeout set from that run and the figures recorded in `design/system/workflow.md` as S-0722 and S-1078 recorded theirs
-- [ ] The close-out still runs the other `static` and `behavior` tiers its paths select, as it does today
-- [ ] A story that enters `validate` still runs the whole `integration` suite and `smoke` after its rebase over main, a failure there sends it back, and the acceptance from `validate` still needs both passed at the story's head
-- [ ] A test broken in a package that only imports a changed one, and a real-git test broken in a changed package, each pass the close-out, fail in the lane, and send the story back with the failing test named, shown by a test or by one tried run recorded in the narrative
-- [ ] `flai check --strict` passes with the changed workflow file and manifest, and no suite or tier is left that no transition, state, point, or documented command names
-- [ ] A new ADR records the shape and what it changes of ADR-0409, and `design/workflows/board.md`'s prose, `design/system/workflow.md`, `docs/users/flai.md`, the conventions' project additions that say what a story's agent runs between tasks and at the close-out, and the comments in `scripts/integration.sh` and `scripts/close-out.sh` say what now runs where
-- [ ] The tests that hold the repository's shape, `TestRepositoryRunsIntegrationAndSmokeWholeInTheLaneAlone` and the `TestRepositoryCloseOut` tests, hold the new one
-- [ ] The story's narrative records its own close-out's duration by step beside the figures in the Goal, from its verify report, so the operator can judge the change
+- [x] The close-out of a story that changes `flai/**`, in progress or in review, runs neither `integration-changed` nor `integration`: its `flai verify` report lists neither as run, and neither the move to review nor the move from review to `validate` needs them
+- [x] The close-out's Go tests run with `-short` for the packages the story changed alone: the command in its `flai verify` report names no package that only imports a changed one, and a failing `-short` test in a changed package still stops the close-out
+- [x] The close-out's Go tests are limited to two cores, by `-p` and `GOMAXPROCS` values a measured run shows keep the mean at or under two cores, with the per-package timeout set from that run and the figures recorded in `design/system/workflow.md` as S-0722 and S-1078 recorded theirs
+- [x] The close-out still runs the other `static` and `behavior` tiers its paths select, as it does today
+- [x] A story that enters `validate` still runs the whole `integration` suite and `smoke` after its rebase over main, a failure there sends it back, and the acceptance from `validate` still needs both passed at the story's head
+- [x] A test broken in a package that only imports a changed one, and a real-git test broken in a changed package, each pass the close-out, fail in the lane, and send the story back with the failing test named, shown by a test or by one tried run recorded in the narrative
+- [x] `flai check --strict` passes with the changed workflow file and manifest, and no suite or tier is left that no transition, state, point, or documented command names
+- [x] A new ADR records the shape and what it changes of ADR-0409, and `design/workflows/board.md`'s prose, `design/system/workflow.md`, `docs/users/flai.md`, the conventions' project additions that say what a story's agent runs between tasks and at the close-out, and the comments in `scripts/integration.sh` and `scripts/close-out.sh` say what now runs where
+- [x] The tests that hold the repository's shape, `TestRepositoryRunsIntegrationAndSmokeWholeInTheLaneAlone` and the `TestRepositoryCloseOut` tests, hold the new one
+- [x] The story's narrative records its own close-out's duration by step beside the figures in the Goal, from its verify report, so the operator can judge the change
 
 ## Tasks
-- T-4659 The moves before the lane name static and behavior alone, and go-test takes the scoped tier's place in the close-out
-- T-4660 Write the ADR that takes the Go tests that need real git out of the close-out and leaves them to the validating lane
-- T-4661 The design, the guides, the conventions' project additions, and the scripts' comments say that a real-git test first runs in the lane
+- T-4659 The moves before the lane name static and behavior alone, and go-test runs the changed packages alone, on two cores, in the scoped tier's place
+- T-4660 Write the ADR that limits the close-out's Go tests to the short ones of the changed packages, on two cores, and leaves the rest to the validating lane
+- T-4661 The design, the guides, the conventions' project additions, and the scripts' comments say that the close-out tests the changed packages alone and the rest first runs in the lane
 - T-4662 Time the story's own close-out by step and record it in the narrative beside the figures in the Goal
 
 ## Notes
@@ -147,3 +251,4 @@ Written by planner-S-1085 on 2026-12-30, before the operator's second and third 
 **Forecast.** 1h25m. `flai forecast` gives 1h3m: 125 s a unit over 268 large improvement stories, times size 30. Raised by 22m for a second close-out round after the verifier's review. S-1078, the larger story before this one, was forecast at 2h20m and took 3h, much of it in close-out rounds. The delivery moves with it.
 
 **Cost of delay.** 112.50 USD a week, `flai cod`'s figure from the 45m a cycle the orchestrator set on TH-1743, taken as it stands. It counts none of the time an agent waits through a close-out.
+- 2026-12-30T05:36:53Z: moved to validate: approved by alex at 2026-12-30T05:36:00Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

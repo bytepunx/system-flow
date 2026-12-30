@@ -3,16 +3,37 @@ id: T-4662
 type: task
 nature: improvement
 title: Time the story's own close-out by step and record it in the narrative beside the figures in the Goal
-status: backlog
+status: done
 parent: S-1085
 owner: alex
 created: 2026-12-30T03:09:39Z
-updated: 2026-12-30T03:09:39Z
-transitions: []
+updated: 2026-12-30T05:05:44Z
+transitions:
+  - to: ready
+    at: 2026-12-30T04:58:18Z
+    by: agent-S-1085
+  - to: in-progress
+    at: 2026-12-30T04:58:19Z
+    by: agent-S-1085
+  - to: done
+    at: 2026-12-30T05:05:44Z
+    by: agent-S-1085
 stream: S-1085
 tags: [cli]
 touches: [wip/agents/S-1085.md]
 after: [T-4659, T-4660, T-4661]
+usage:
+  source: log
+  seconds: 445
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 147
+      output: 6500
+      cache_read: 982290
+      cache_write: 48748
+      cost: 0.716
 ---
 # T-4662 Time the story's own close-out by step and record it in the narrative beside the figures in the Goal
 

@@ -3,15 +3,21 @@ id: S-1081
 type: story
 nature: remediation
 title: A reply written while its thread's owner runs, and not read before that run ends, starts the owner again
-status: backlog
+status: in-progress
 parent: E-0045
 owner: alex
 created: 2026-12-29T21:59:48Z
-updated: 2026-12-30T04:26:04Z
-transitions: []
+updated: 2026-12-30T04:51:28Z
+transitions:
+  - to: ready
+    at: 2026-12-30T04:26:07Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-30T04:26:16Z
+    by: agent-S-1081
 tags: [cli]
 topics: [threads, strategic-agents, workflow, testing]
-touches: [design/adrs/README.md, flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go, flai/internal/serve/reply_read.go, flai/internal/serve/reply_read_test.go, flai/internal/serve/replan.go, flai/internal/serve/planner_triggers_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, design/system/strategic-agents.md, design/system/flai-cli.md, design/system/workflow.md, docs/users/flai.md, docs/operators/settings.md, docs/operators/index.md]
+touches: [design/adrs/README.md, flai/internal/serve/reply_read.go, flai/internal/serve/reply_read_test.go, flai/internal/serve/replan.go, flai/internal/serve/planner_triggers_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, design/system/strategic-agents.md, design/system/flai-cli.md, design/system/workflow.md, docs/users/flai.md, docs/operators/settings.md, docs/operators/index.md, design/adrs/0412-a-run-has-read-a-reply-on-a-thread-its-agent-owns-when-the-agent-s-last-look-at.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/inbox/look.go, flai/internal/inbox/look_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -21,9 +27,21 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1562
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-30
+      test_runs: 1
+      work: 27
+  models:
+    - model: claude-opus-5-6
+      input: 62
+      output: 327
+      cache_read: 4755772
+      cache_write: 494716
+      cost: 4.0931
   strategic:
     - kind: planner
       seconds: 320
@@ -36,15 +54,15 @@ usage:
           cache_write: 206957
           cost: 3.0052
     - kind: orchestrator
-      seconds: 243
+      seconds: 262
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 48
-          output: 372
-          cache_read: 2122012
-          cache_write: 297784
-          cost: 3.0321
+          input: 56
+          output: 422
+          cache_read: 2309731
+          cache_write: 382285
+          cost: 3.3738
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 15m

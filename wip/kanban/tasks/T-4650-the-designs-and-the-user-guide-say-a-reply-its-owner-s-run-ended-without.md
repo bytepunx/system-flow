@@ -3,16 +3,31 @@ id: T-4650
 type: task
 nature: remediation
 title: The designs and the user guide say a reply its owner's run ended without reading starts the owner again
-status: backlog
+status: done
 parent: S-1081
 owner: alex
 created: 2026-12-29T22:00:57Z
-updated: 2026-12-30T00:15:21Z
-transitions: []
+updated: 2026-12-30T04:52:09Z
+transitions:
+  - to: ready
+    at: 2026-12-30T04:51:26Z
+    by: agent-S-1081
+  - to: in-progress
+    at: 2026-12-30T04:51:26Z
+    by: agent-S-1081
+  - to: done
+    at: 2026-12-30T04:52:09Z
+    by: agent-S-1081
 stream: S-1081
 tags: [cli]
 touches: [design/system/strategic-agents.md, design/system/flai-cli.md, design/system/workflow.md, docs/users/flai.md]
 after: [T-4648, T-4649]
+usage:
+  source: log
+  seconds: 43
+  estimated: true
+  priced_by: estimate
+  models: []
 ---
 # T-4650 The designs and the user guide say a reply its owner's run ended without reading starts the owner again
 

@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2783.5897
-accrued_seconds: 1663500
-tasks_completed: 6728
-last_run: 2026-12-30T03:58:37Z
+accrued_cost: 2786.9349
+accrued_seconds: 1663844
+tasks_completed: 6737
+last_run: 2026-12-30T05:27:28Z
 ---
 
 # Orchestrator activity
@@ -47144,6 +47144,69 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 42
 - Cost: 0.1486 USD, estimated
 
+### 2026-12-30T04:17:17Z
+
+- Summary: Published the release S-1067's acceptance made due: threshold policy met, count 1 at or over the threshold of 1 (value 112.5 USD/week of 1000). Released flai 1.136.21 to 1.136.22 (flai/v1.136.22), flaiover 0.78.12 to 0.78.13 (flaiover/v0.78.13), and template 1.1.101 to 1.1.102 (system-flow-template v1.1.102, 90672ab), all pushed with no warnings. Bundled: S-1067.
+- Items: S-1067
+- Seconds: 27
+- Cost: 0.3114 USD, estimated
+
+### 2026-12-30T04:17:56Z
+
+- Summary: S-1067 is released and pushed, with no warnings. The threshold policy was met: 1 accepted story was unreleased, and the threshold is 1.
+- Items: none
+- Seconds: 39
+- Cost: 0.1083 USD, estimated
+
+### 2026-12-30T04:28:53Z
+
+- Summary: TH-1724 needed nothing more: agent-S-1081 had resolved it, since S-1081 has its 15m input (37.50 USD a week) and alex finalized it and moved it to ready. Resolved my own TH-1709, which asked for S-1081: the story covers both its points and is in progress. TH-1722 is overtaken too, but it is the planner's thread, so it is left for the operator to resolve.
+- Items: S-1081, TH-1724, TH-1709, TH-1722
+- Seconds: 19
+- Cost: 0.3417 USD, estimated
+
+### 2026-12-30T04:29:41Z
+
+- Summary: TH-1724 is settled, and S-1081 is in progress. agent-S-1081 had already resolved the thread: the story has its cost of delay (37.50 USD a week), and you finalized it and moved it to `ready`.
+- Items: none
+- Seconds: 48
+- Cost: 0.1876 USD, estimated
+
+### 2026-12-30T04:57:37Z
+
+- Summary: Resolved TH-1744, planner-S-1085's plan thread, under plan_backlog_stories: agent-S-1085 revised its tasks to the operator's decision (go-test on the changed packages alone, -short, two cores), and its branch's manifest and board at 57f3a3029 match it. No policy figure applies: S-1085 is in progress (value 112.50 USD a week, forecast 1h25m).
+- Items: S-1085, TH-1744
+- Seconds: 19
+- Cost: 0.4619 USD, estimated
+
+### 2026-12-30T04:58:21Z
+
+- Summary: I resolved TH-1744, and S-1085 is no longer blocked. Your decision of 2026-12-30 settled its question: the close-out tests the changed Go packages alone, with `-short`, on two cores.
+- Items: none
+- Seconds: 44
+- Cost: 0.1394 USD, estimated
+
+### 2026-12-30T05:25:56Z
+
+- Summary: ready: promoted nothing and finalized no draft. flai promote --candidates lists none by wsjf, every backlog story lacking a cost of delay value (TH-1527 for E-0040 and TH-1583 for E-0044 await alex). Applied flai order --by wsjf: S-0241 (12.5/h), S-1068 (no figure). Started no planner for E-0045: alex's entry on TH-1745 only resolves it and asks for no change to the plan. Answered no thread: none awaiting the operator has a story's agent's or a planner's unanswered question. flai guard refused flai serve agents, a read I tried once; not retried.
+- Items: S-0241, S-1068, E-0045
+- Seconds: 56
+- Cost: 0.9357 USD, estimated
+
+### 2026-12-30T05:26:52Z
+
+- Summary: review:S-1085: left in review at fc7345a9cc62, not enqueued. The close-out passed at that commit (static and behavior, 4m47s) and the verifier found all ten criteria met, criterion 10 by the narrative alone. The accept dry run's only blocker is workflow_file (design/workflows/board.md; ADR-0301 §7), so only alex approves it. Opened no thread: there is no finding, and an open thread would block alex's approval. Nothing accepted, so no release evaluated. Policy figure: value 112.5 USD a week, forecast 1h25m.
+- Items: S-1085
+- Seconds: 56
+- Cost: 0.7115 USD, estimated
+
+### 2026-12-30T05:27:28Z
+
+- Summary: S-1085 is ready for you to approve, and I found no reason to hold it. I couldn't enqueue it myself: its branch changes `design/workflows/board.md`, and only you can accept a change to that file (ADR-0301 §7).
+- Items: none
+- Seconds: 36
+- Cost: 0.1477 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -48259,4 +48322,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-30T00:50:47Z
 
 - Call: `git range-diff --no-color -s main d1c1cd70166dd8b5fb8fbb25ebc1b45a9a454b7c story/S-1078`
+- Needs: none
+
+### 2026-12-30T05:25:50Z
+
+- Call: `flai serve agents`
 - Needs: none

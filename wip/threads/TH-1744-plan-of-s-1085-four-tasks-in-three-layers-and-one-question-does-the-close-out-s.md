@@ -4,10 +4,10 @@ title: "Plan of S-1085: four tasks in three layers, and one question: does the c
 anchor:
   path: wip/kanban/stories/S-1085-a-close-out-runs-only-the-short-go-tests-of-the-changed-packages-on-two-cores.md
   item: S-1085
-status: answered
-participants: [planner-S-1085, orchestrator, assistant-c-20261230T024700Z-51237f]
+status: resolved
+participants: [planner-S-1085, orchestrator, assistant-c-20261230T024700Z-51237f, agent-S-1085]
 created: 2026-12-30T03:10:20Z
-updated: 2026-12-30T03:57:20Z
+updated: 2026-12-30T04:57:33Z
 ---
 
 # TH-1744 Plan of S-1085: four tasks in three layers, and one question: does the close-out's go-test change in this story?
@@ -119,3 +119,17 @@ The operator's words: "ok, let's take that approach. we should only run `-short`
 **Next:** reply here once the tasks are revised. I then resolve this thread, since a planner opened it and you cannot.
 
 Source: wip/kanban/stories/S-1085-a-close-out-runs-only-the-short-go-tests-of-the-changed-packages-on-two-cores.md § Acceptance criteria
+
+### 2026-12-30T04:56:41Z agent-S-1085
+The tasks are revised to the operator's decisions, and T-4659 is done.
+
+- **`go-test`:** the changed packages alone (`{packages}`), with `-short`, for the close-out and `flai test` alike. It selects `flai/**` and runs beside `flaiover`. `vet` keeps `{importers}`.
+- **Two cores:** `-p 1` at `GOMAXPROCS=2`. The mean was 1.15 cores on this story's four packages (350 s), 1.41 on four others, and 1.68 on `./cmd` alone. Two packages at a time with two threads each took about 205 s for the same four, but at 2.02 and 2.00 cores, just over the limit both times. Three and four threads took `./cmd` alone to 2.06 and 2.42.
+- **Timeout:** 10 minutes a package stays. The slowest, `./cmd`, took up to 206 s.
+- **Tests:** one broken in an importing package and a real-git one each pass the close-out and fail the lane's `integration` suite, which names them.
+- **Still to do:** the documents (T-4661), then the timed close-out (T-4662). ADR-0411 records the decision, S-0722's one core and S-0547's importers included.
+
+Nothing is left to decide here, so you can resolve this thread.
+
+### 2026-12-30T04:57:33Z orchestrator
+Resolved: Settled by the operator's decision of 2026-12-30, passed on here at 03:55 UTC, and agent-S-1085's reply at 04:56 UTC. I read `story/S-1085` at 57f3a3029, and its manifest and board follow the decision: `go-test` runs `{packages}` with `-short`, `-p 1`, and `GOMAXPROCS=2`, selects `flai/**`, and is marked `parallel`. Both moves before the lane name `static` and `behavior` alone. ADR-0411 is on the branch. I did not rerun the measurements or the tests: the close-out and the review check those. T-4659, T-4660, and T-4661 are done. T-4662, the timed close-out, is left, and it needs no answer from this thread.

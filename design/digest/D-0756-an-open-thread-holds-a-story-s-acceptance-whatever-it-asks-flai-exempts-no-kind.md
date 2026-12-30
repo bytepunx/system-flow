@@ -2,9 +2,9 @@
 id: D-0756
 title: "An open thread holds a story's acceptance whatever it asks: flai exempts no kind of thread from the gate, so a thread that needlessly holds a story is removed at its source, by not asking the question"
 kind: decision
-sources: [S-0962, I-0475]
+sources: [S-0962, I-0475, S-1067]
 topics: [orchestration, planning, review, threads]
-paths: [design/adrs/0093-with-accept-reviews-on-the-orchestrator-accepts-a-story-in-review-through-flai.md, design/workflows/roles/orchestrator.md, design/workflows/roles/planner.md, design/conventions/strategic-agents.md, flai/internal/planning/cod.go]
+paths: [design/adrs/0093-with-accept-reviews-on-the-orchestrator-accepts-a-story-in-review-through-flai.md, design/workflows/roles/orchestrator.md, design/workflows/roles/planner.md, design/conventions/strategic-agents.md, flai/internal/planning/cod.go, design/adrs/0410-a-story-s-move-to-review-refuses-while-a-thread-on-it-is-open-or-answered-and.md]
 date: 2026-12-14
 status: active
 absorbed_by: ""
@@ -28,4 +28,6 @@ So `flai cod` now tells a started story that it needs no cost of delay input. Th
 
 A later story that finds a thread holding an acceptance it should not hold stops the thread from being opened, or has its owner answer and resolve it. It does not teach the acceptance gate to skip threads by what they ask.
 
-Sources: S-0962, I-0475.
+Since S-1067 the wait comes earlier. A story's move to review is refused while a thread on it, on a task of it, or on its narrative is open, or answered and not resolved ([ADR-0410](../adrs/0410-a-story-s-move-to-review-refuses-while-a-thread-on-it-is-open-or-answered-and.md) §1), and the story waits in progress. That rule passes over only the threads the move itself resolves, such as an answered thread of the agent's own or a send-back of flai's. It judges them by their kind and state, never by what a question asks. So the advice above stands for both gates.
+
+Sources: S-0962, I-0475, S-1067.

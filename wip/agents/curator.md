@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 635.6105
-accrued_seconds: 107174
-tasks_completed: 467
-last_run: 2026-12-30T01:05:31Z
+accrued_cost: 637.2964
+accrued_seconds: 107494
+tasks_completed: 468
+last_run: 2026-12-30T04:21:40Z
 ---
 
 # Curator activity
@@ -3746,3 +3746,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0732, D-0738, D-0819
 - Seconds: 539
 - Cost: 1.8533 USD, estimated
+
+### 2026-12-30T04:21:40Z
+
+- Summary: Took in S-1067, accepted since the last run: wrote no new entry; merged it into D-0690 (a task that changes a package most others import gets a worktree of its own) and D-0756 (since ADR-0410 an open thread already holds the move to review); absorbed nothing, as none of the design sections I read among the title-search hits for the active entries states an entry's fact in full; `flai digest compact` compacted nothing and rewrote the citers of two entries, D-0583 and D-0819; and left out S-1067's other decisions, as ADR-0410, `design/system/workflow.md`, and `design/system/flai-cli.md` already state them or they were task planning, coordination with other stories, or one-off test fixes.
+- Trigger: accepted S-1067
+- Items: D-0583, D-0690, D-0756, D-0819
+- Seconds: 320
+- Cost: 1.6859 USD, estimated
