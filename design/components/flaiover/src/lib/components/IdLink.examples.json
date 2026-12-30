@@ -1,0 +1,72 @@
+{
+  "examples": [
+    {
+      "name": "An epic, to its item page",
+      "props": {
+        "id": "E-0044"
+      }
+    },
+    {
+      "name": "A story, to its item page",
+      "props": {
+        "id": "S-1048"
+      }
+    },
+    {
+      "name": "A task, to its item page",
+      "props": {
+        "id": "T-4458"
+      }
+    },
+    {
+      "name": "A thread, to the threads page",
+      "props": {
+        "id": "TH-1595"
+      }
+    },
+    {
+      "name": "A conversation, to the messages page",
+      "props": {
+        "id": "MS-0001"
+      }
+    },
+    {
+      "name": "An ADR, to its document",
+      "props": {
+        "id": "ADR-0017"
+      }
+    },
+    {
+      "name": "An issue, to its document",
+      "props": {
+        "id": "I-0037"
+      }
+    },
+    {
+      "name": "A digest entry, to its document",
+      "props": {
+        "id": "D-0012"
+      }
+    },
+    {
+      "name": "A story with a label in place of its ID",
+      "props": {
+        "id": "S-1048",
+        "label": "the story that added ID links"
+      }
+    },
+    {
+      "name": "A task with classes added to the link",
+      "props": {
+        "id": "T-4458",
+        "class": "text-xs text-muted"
+      }
+    },
+    {
+      "name": "A file name that is no artifact ID, as plain text",
+      "props": {
+        "id": "S-1048-one-module.md"
+      }
+    }
+  ]
+}
