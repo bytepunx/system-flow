@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2822.6344
-accrued_seconds: 1669421
-tasks_completed: 6837
-last_run: 2026-12-30T10:09:56Z
+accrued_cost: 2825.1360
+accrued_seconds: 1669721
+tasks_completed: 6840
+last_run: 2026-12-30T10:31:34Z
 ---
 
 # Orchestrator activity
@@ -47907,6 +47907,27 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 65
 - Cost: 0.1809 USD, estimated
 
+### 2026-12-30T10:29:32Z
+
+- Summary: S-1089: flai guard refused git range-diff, with which I meant to compare the verified commit 012a72a4 with the branch's new head b9f382ad ("it runs only git's reads"). Not retried; comparing by the patch id in flai's verify record instead.
+- Items: S-1089
+- Seconds: 178
+- Cost: 1.4369 USD, estimated
+
+### 2026-12-30T10:30:48Z
+
+- Summary: S-1089: verified, and queue_add changed nothing, since alex had already approved it at 2026-12-30T10:27:13Z; it is 2nd in the queue, after S-1054. The verifier found all 10 criteria met at 012a72a4. flai then rebased the branch cleanly onto main after S-1055 landed, and the close-out passed at the head b9f382ad with the same patch id, 4c16a308. The story.go over 2,000 lines that sent it back (TH-1767) is split and now 1694 lines. My verify request was not taken within 10s, while that rebase job had already closed it out. The lane runs integration and smoke next. Value 225 USD a week, forecast 1h15m.
+- Items: S-1089
+- Seconds: 76
+- Cost: 0.9054 USD, estimated
+
+### 2026-12-30T10:31:34Z
+
+- Summary: S-1089 is ready to land. alex approved it at 10:27Z, and it is now in the validating lane, where the `integration` and `smoke` suites still have to pass. If they do, it lands by itself.
+- Items: none
+- Seconds: 46
+- Cost: 0.1593 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -49272,4 +49293,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-30T09:40:19Z
 
 - Call: `$W/.claude/agents/verifier.md`
+- Needs: none
+
+### 2026-12-30T10:29:24Z
+
+- Call: `git range-diff -s main 012a72a46ebf8b024d71c5b365df883669554ecc story/S-1089`
 - Needs: none

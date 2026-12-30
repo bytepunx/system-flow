@@ -3,10 +3,10 @@ id: S-1089
 type: story
 nature: improvement
 title: A close-out after a new commit on the story's branch runs again only the tiers that commit's paths select, and reuses the rest
-status: review
+status: validate
 owner: alex
 created: 2026-12-30T07:45:24Z
-updated: 2026-12-30T10:25:55Z
+updated: 2026-12-30T10:30:44Z
 transitions:
   - to: ready
     at: 2026-12-30T07:57:13Z
@@ -26,6 +26,9 @@ transitions:
   - to: review
     at: 2026-12-30T10:25:55Z
     by: agent-S-1089
+  - to: validate
+    at: 2026-12-30T10:30:44Z
+    by: flai
 blocked:
   - from: 2026-12-30T08:10:10Z
     until: 2026-12-30T08:19:03Z
@@ -84,21 +87,21 @@ usage:
           cache_write: 62909
           cost: 0.915
     - kind: orchestrator
-      seconds: 160
+      seconds: 414
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 27
-          output: 227
-          cache_read: 1049034
-          cache_write: 205282
-          cost: 1.5643
+          input: 51
+          output: 335
+          cache_read: 2338974
+          cache_write: 338193
+          cost: 3.347
         - model: claude-sonnet-5-6
-          input: 7
-          output: 51
-          cache_read: 216099
-          cache_write: 55483
-          cost: 0.1422
+          input: 27
+          output: 155
+          cache_read: 1133542
+          cache_write: 201433
+          cost: 0.7018
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 1h30m
@@ -248,3 +251,4 @@ Written by planner-S-1089 on 2026-12-30. The plan's thread is TH-1761. It asks t
 **Cost of delay.** 225 USD a week: `flai cod`'s figure, unadjusted, from the 1h30m a cycle asked on TH-1760, which the orchestrator set. It is the tier time the rule would have saved a week, by a replay over the verify reports stored since 16 December, 180 minutes in two weeks. It counts an agent's wait. With criterion 1 as written the replay gives 151.
 - 2026-12-30T10:07:22Z: moved to validate: approved by alex at 2026-12-30T10:05:44Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
 - 2026-12-30T10:15:09Z: moved to in-progress: state job S-1089-20261230T100724Z on entering validate: suite integration failed: flai verify S-1089 --all --suite integration exited 1: verify: S-1089 stopped at integration (exit 1); its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1089.state.log
+- 2026-12-30T10:30:44Z: moved to validate: approved by alex at 2026-12-30T10:27:13Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

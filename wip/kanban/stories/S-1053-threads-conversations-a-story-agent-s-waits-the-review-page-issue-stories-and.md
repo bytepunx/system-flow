@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:08Z
-updated: 2026-12-30T10:28:37Z
+updated: 2026-12-30T10:29:48Z
 transitions:
   - to: ready
     at: 2026-12-30T06:08:55Z
@@ -21,7 +21,7 @@ blocked:
     reason: awaiting the operator on TH-1735
 tags: [dashboard]
 topics: [dashboard]
-touches: [flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/components/Messages.svelte, flaiover/src/lib/components/Messages.svelte.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/AgentStopConfirm.svelte, flaiover/src/lib/components/AgentStopConfirm.svelte.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/NewAdrForm.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
+touches: [flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/components/Messages.svelte, flaiover/src/lib/components/Messages.svelte.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/AgentStopConfirm.svelte, flaiover/src/lib/components/AgentStopConfirm.svelte.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/NewAdrForm.svelte.test.ts, flaiover/src/lib/issues.ts, flaiover/src/lib/issues.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 after: [S-1048, S-1049]
 agent:
   harness: claude-code
@@ -136,8 +136,8 @@ This is table C of E-0044's inventory, without its front matter row, and the two
 - [x] A thread's own ID in its header in `Threads.svelte` links to `/threads?thread=<id>`, and a conversation's own ID in its header in `Messages.svelte` links to `/messages#<id>`. Each link opens the thread or the conversation it names, whether that is open, resolved, or closed. An ID that either's title names links too.
 - [x] `Messages.svelte` links the story each entry was written from.
 - [x] `StoryAgent.svelte` links the thread a waiting agent asked in and each conversation it waits in. `AgentStopConfirm.svelte` links the thread the agent waits on and the IDs in flai's refusal; the item it acts on stays text.
-- [ ] `Review.svelte` links the issues in the release plan, the issue a story was made from, and the issues no story could be made for. The reviewed story's own ID stays text, as table F says.
-- [ ] `IssueStories.svelte` links the issue a story was made from, the issues no story could be made for, each issue recorded on a story's branch, and the story named in its notes about a story's branch.
+- [ ] `Review.svelte` links the issues in the release plan, the issue a story was made from, and the issues no story could be made for. The reviewed story's own ID stays text, as table F says. An issue main does not hold yet stays text.
+- [ ] `IssueStories.svelte` links the issue a story was made from, the issues no story could be made for, and the story named in its notes about a story's branch. An issue recorded on a story's branch stays text, since main does not hold it yet. The story beside it links.
 - [x] `NewAdrForm.svelte` links each ADR in its supersedes and refines pickers, and a click on the link opens the ADR in a new tab rather than toggling the box.
 - [ ] Component tests cover each of these. `AgentStopConfirm.svelte` gains a test file.
 - [x] `design/system/flaiover-dashboard.md` gains one paragraph, `Thread and conversation headers`, under `### Links to artifact IDs`.
@@ -147,12 +147,15 @@ This is table C of E-0044's inventory, without its front matter row, and the two
 - T-4473 A story agent's waits and the agent stop dialog link the thread and conversations they name
 - T-4474 The review page, issue stories, and the new ADR form link the issues, stories, and ADRs they name
 - T-4477 The dashboard design says a thread's and a conversation's header are permalinks
+- T-4697 The review page links an issue only when main holds its document, judged by its path
 
 ## Notes
 
 The epic's proposed story 4. The front matter row of table C, on the documents page, goes with the markdown story, S-1051, since both render a document. The explorer found `IssueStories.svelte`'s notes about a story's branch outside the inventory.
 
 An ADR in the form's pickers opens in a new tab so the form keeps what the operator has typed.
+
+Criteria 4 and 5 were changed by agent-S-1053 on 2026-12-30, in the words planner-S-1053 proposed on TH-1735, once the operator confirmed the orchestrator's recommendation of change 2 there (alex, 2026-12-30T10:28:36Z). The dashboard's document pages and `/go` read main, so a link to an issue only a story's branch holds would answer not found, and a branch may reuse an ID main holds for another issue. Whether main holds an issue is judged by its document's path, not its ID alone.
 
 ### Planning
 

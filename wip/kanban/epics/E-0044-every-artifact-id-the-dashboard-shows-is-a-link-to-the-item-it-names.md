@@ -215,7 +215,7 @@ IDs have four digits, but test fixtures keep three ([ADR-0017](../../../design/a
 | `Review.svelte:1895` | Issues no story could be made for | Plain |
 | `IssueStories.svelte:234` | The issue a story was made from | Plain |
 | `IssueStories.svelte:247` | Issues no story could be made for | Plain |
-| `IssueStories.svelte:285` | Each issue recorded on a story's branch | Plain. The recording story links |
+| `IssueStories.svelte:285` | Each issue recorded on a story's branch | Plain. The recording story links. Stays text, as the operator confirmed on TH-1735 for S-1053: `/go` and the documents page read main, so the link would answer not found until the story is accepted, and a branch may reuse an ID main holds for another issue |
 | `NewAdrForm.svelte:171` | Each ADR in the supersedes and refines pickers | Inside a checkbox label |
 | `routes/docs/[...path]/+page.svelte:193` | Front matter values, such as an ADR's `supersedes`, `superseded_by`, and `refines`, an issue's story, or a digest entry's source | Every value is drawn as `String(v)` |
 | `Threads.svelte:487` | The story a waiver ask holds out of review, in the label of the resolve form ("S-nnnn stays out of review until …") | Plain. Found by S-1048 |
