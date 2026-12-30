@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest';
+import { idHref, idKind, splitIds } from './idlinks';
+
+// S-1048: where an artifact ID leads, and text cut into plain runs and the IDs in it.
+const ids = (text: string) => splitIds(text).flatMap((r) => (r.link ? [r.link.id] : []));
+const joined = (text: string) => splitIds(text).reduce((all, r) => all + r.text, '');
+
+describe('idHref', () => {
+	it('leads each kind to its page', () => {
+		for (const [id, href] of [
+			['E-0045', '/items/E-0045'],
+			['S-1048', '/items/S-1048'],
+			['T-4456', '/items/T-4456'],
+			['TH-1595', '/threads?thread=TH-1595'],
+			['MS-0001', '/messages#MS-0001'],
+			['ADR-0017', '/go/ADR-0017'],
+			['I-0037', '/go/I-0037'],
+			['D-0012', '/go/D-0012']
+		]) {
+			expect(idHref(id), id).toBe(href);
+		}
+	});
+
+	it('gives undefined for what is not an ID', () => {
+		for (const s of ['', 'S-', 'S-12', 'MS-DOS', 'XS-1234', 'S-1048 ', 'S-1048-title', 'story']) {
+			expect(idHref(s), s).toBeUndefined();
+			expect(idKind(s), s).toBeUndefined();
+		}
+	});
+
+	it('names the kind of each ID', () => {
+		const fixtures = ['E-001', 'S-001', 'T-001', 'TH-001', 'MS-001', 'ADR-001', 'I-001', 'D-001'];
+		expect(fixtures.map(idKind)).toEqual([
+			'epic',
+			'story',
+			'task',
+			'thread',
+			'conversation',
+			'adr',
+			'issue',
+			'digest'
+		]);
+	});
+});
+
+describe('splitIds', () => {
+	it('splits a text into its plain runs and the IDs in it, with their links', () => {
+		expect(splitIds('S-1048 waits for TH-1595')).toEqual([
+			{ text: 'S-1048', link: { id: 'S-1048', kind: 'story', href: '/items/S-1048' } },
+			{ text: ' waits for ' },
+			{
+				text: 'TH-1595',
+				link: { id: 'TH-1595', kind: 'thread', href: '/threads?thread=TH-1595' }
+			}
+		]);
+	});
+
+	it('links an ID followed by sentence punctuation, without the punctuation', () => {
+		for (const text of [
+			'see S-1048.',
+			'see S-1048, then',
+			'see S-1048: it',
+			'(see S-1048)',
+			"S-1048's goal",
+			'S-1048—the module',
+			'see S-1048; then',
+			'"S-1048"',
+			'`S-1048`'
+		]) {
+			expect(ids(text), text).toEqual(['S-1048']);
+			expect(joined(text), text).toBe(text);
+		}
+		expect(splitIds('see S-1048.')).toEqual([
+			{ text: 'see ' },
+			{ text: 'S-1048', link: { id: 'S-1048', kind: 'story', href: '/items/S-1048' } },
+			{ text: '.' }
+		]);
+	});
+
+	it('leaves an ID in a log path as part of the path', () => {
+		for (const text of [
+			'its output is in .flai-cache/agents/S-1048/run.log on the host',
+			'read ~/.flai/serve/agents/S-1048.log',
+			'read /home/op/.flai/serve/agents/S-1048-run.log.'
+		]) {
+			expect(splitIds(text), text).toEqual([{ text }]);
+		}
+	});
+
+	it('leaves an ID in a repository path or a URL as part of it', () => {
+		for (const text of [
+			'see wip/threads/TH-1595-plan.md',
+			'edit wip/kanban/stories/S-1048-one-module.md:12 next',
+			'read design/adrs/ADR-0017.md.',
+			'open http://localhost:4242/items/S-1048 now',
+			'the conversation /messages#MS-0001'
+		]) {
+			expect(splitIds(text), text).toEqual([{ text }]);
+		}
+	});
+
+	it('leaves an ID in a file name as part of it', () => {
+		for (const text of ['S-1048-one-module.md', 'D-0017.md', 'TH-1595-plan']) {
+			expect(ids(text), text).toEqual([]);
+		}
+	});
+
+	it('links a three-digit fixture ID', () => {
+		expect(ids('S-001 and T-001 and ADR-001')).toEqual(['S-001', 'T-001', 'ADR-001']);
+	});
+
+	it('links an ID at the start and at the end of a text', () => {
+		expect(ids('E-0045 holds S-1048')).toEqual(['E-0045', 'S-1048']);
+		expect(splitIds('S-1048')).toEqual([
+			{ text: 'S-1048', link: { id: 'S-1048', kind: 'story', href: '/items/S-1048' } }
+		]);
+	});
+
+	it('does not link look-alikes', () => {
+		for (const text of ['MS-DOS', 'S- is a prefix', 'S-12', 'XS-1234', 'S-1234a', 'foo_S-1234']) {
+			expect(ids(text), text).toEqual([]);
+		}
+	});
+
+	it('does not find a shorter ID inside a longer one', () => {
+		const kinds = splitIds('ADR-0017 and MS-0001 and TH-1595').map((r) => r.link?.kind);
+		expect(kinds).toEqual(['adr', undefined, 'conversation', undefined, 'thread']);
+		expect(ids('ADR-0017 MS-0001 TH-1595')).toEqual(['ADR-0017', 'MS-0001', 'TH-1595']);
+	});
+
+	it('gives a text with no IDs back as one plain run, and nothing for no text', () => {
+		expect(splitIds('no IDs here, only S- and MS-DOS')).toEqual([
+			{ text: 'no IDs here, only S- and MS-DOS' }
+		]);
+		expect(splitIds('')).toEqual([]);
+	});
+
+	it('gives back the input when its runs are joined', () => {
+		for (const text of [
+			'S-1048 waits for TH-1595 (asked in MS-0001); see wip/threads/TH-1595-plan.md.',
+			'  ADR-0017, I-0037 and D-0012\nE-0045\tT-4456  ',
+			'.flai-cache/agents/S-1048/run.log names S-1048'
+		]) {
+			expect(joined(text), text).toBe(text);
+		}
+	});
+});
