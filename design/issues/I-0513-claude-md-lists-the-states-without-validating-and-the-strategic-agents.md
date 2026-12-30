@@ -2,11 +2,11 @@
 id: I-0513
 title: CLAUDE.md lists the states without validating, and the strategic-agents convention names four roles, not the assistant or the merger
 class: defect
-status: open
+status: closed
 count: 2
 first_reported: 2026-12-21T07:55:17Z
 last_reported: 2026-12-30T05:54:38Z
-updated: 2026-12-30T05:57:35Z
+updated: 2026-12-30T07:29:04Z
 usage:
   strategic:
     - kind: analyzer
@@ -55,3 +55,4 @@ Found by the analysis in [2026-12-21-all.md](../analysis/2026-12-21-all.md).
 Found by the analysis in [2026-12-30-all.md](../analysis/2026-12-30-all.md).
 
 Story S-1088 remediates this issue, created from it at 2026-12-30T05:57:35Z.
+Closed 2026-12-30T07:29:04Z: fixed by S-1088: the Work items section of CLAUDE.md and of the template's CLAUDE.md.tmpl, and docs/users/index.md, name every state of the board, validate among them, and TestTheDocumentsNameEveryStateOfTheBoard holds them to design/workflows/board.md; the opening, first rule, and README row of design/conventions/strategic-agents.md, here and in the template, name the assistant and the merger, and TestTheStrategicAgentsConventionNamesEveryBaselineRole holds them to flai's baseline role files
