@@ -3,11 +3,14 @@ id: S-1102
 type: story
 nature: remediation
 title: A story kept in review on a rebase's stop can still reach a send-back or a stall in three edge cases ADR-0401 leaves open
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-30T12:33:08Z
-updated: 2026-12-30T14:55:57Z
-transitions: []
+updated: 2026-12-30T15:00:30Z
+transitions:
+  - to: ready
+    at: 2026-12-30T14:56:19Z
+    by: alex
 tags: [cli]
 topics: [workflow, acceptance]
 touches: [design/adrs/README.md, flai/internal/serve/mergestall.go, flai/internal/serve/mergestall_test.go, flai/internal/serve/merger.go, flai/internal/serve/merger_test.go, flai/internal/serve/resolvejob.go, flai/internal/serve/resolvejob_test.go, flai/internal/upgrade/rebase.go, flai/internal/upgrade/rebase_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/landsync.go, flai/internal/serve/landsync_test.go, flai/internal/serve/verifyjob.go, flai/internal/serve/verifyjob_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/mcpserver/verify.go, design/system/workflow.md, design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, docs/operators/runbooks/agent-container.md, design/issues/I-0520-a-story-kept-in-review-on-a-rebase-s-stop-can-still-reach-a-send-back-or-a.md, design/issues/summary.md]
@@ -54,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T13:39:50Z
 forecast:
   duration: 2h9m
-  delivery: 2026-12-31T06:47:00Z
-  basis: "Its own forecast of 2h9m; 20th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1097, S-1092, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1098, S-1099, S-1100 and S-1101."
+  delivery: 2026-12-30T19:33:00Z
+  basis: "Its own forecast of 2h9m; 4th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1098, S-1100, S-1092, S-1101 and S-1099."
   by: flai
-  at: 2026-12-30T14:32:43Z
+  at: 2026-12-30T15:00:30Z
 finalized:
   by: alex
   at: 2026-12-30T14:55:57Z

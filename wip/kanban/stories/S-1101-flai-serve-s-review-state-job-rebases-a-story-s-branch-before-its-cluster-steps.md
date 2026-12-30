@@ -3,11 +3,14 @@ id: S-1101
 type: story
 nature: improvement
 title: flai serve's review state job rebases a story's branch before its cluster steps, and kluster.AtHead counts no deploy whose commit the rebase took out of the head's history, so a main commit that changes only wip/ redeploys the namespace in place
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-30T12:33:07Z
-updated: 2026-12-30T14:55:55Z
-transitions: []
+updated: 2026-12-30T15:00:30Z
+transitions:
+  - to: ready
+    at: 2026-12-30T14:56:17Z
+    by: alex
 tags: [cli]
 topics: [kluster, deployment]
 touches: [design/adrs/README.md, flai/internal/kluster/evidence.go, flai/internal/kluster/evidence_test.go, flai/internal/kluster/evidence_git_test.go, flai/internal/kluster/deploy_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster_test.go, flai/cmd/verify_test.go, design/system/kluster.md, docs/users/flai.md, docs/operators/index.md, design/issues/I-0528-flai-serve-s-review-state-job-rebases-a-story-s-branch-before-its-cluster-steps.md, design/issues/summary.md]
@@ -54,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T13:33:40Z
 forecast:
   duration: 50m
-  delivery: 2026-12-31T04:02:00Z
-  basis: "Its own forecast of 50m; 19th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1097, S-1092, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1098, S-1099 and S-1100."
+  delivery: 2026-12-30T17:07:00Z
+  basis: "Its own forecast of 50m; 2nd in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1098, S-1100 and S-1092."
   by: flai
-  at: 2026-12-30T14:32:43Z
+  at: 2026-12-30T15:00:30Z
 finalized:
   by: alex
   at: 2026-12-30T14:55:55Z

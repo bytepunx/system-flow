@@ -3,11 +3,14 @@ id: S-1099
 type: story
 nature: improvement
 title: A story that adds a work-item front-matter field cannot use it on its own item before the flai that knows it is released
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-30T12:33:04Z
-updated: 2026-12-30T14:55:48Z
-transitions: []
+updated: 2026-12-30T15:00:30Z
+transitions:
+  - to: ready
+    at: 2026-12-30T14:56:13Z
+    by: alex
 tags: [cli]
 topics: [workflow, acceptance]
 touches: [design/adrs/README.md, flai/internal/check/pending_fields.go, flai/internal/check/pending_fields_test.go, flai/internal/check/story.go, flai/internal/check/scope.go, flai/internal/check/scope_test.go, flai/internal/check/check_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/internal/mergequeue/preflight.go, flai/internal/mergequeue/preflight_test.go, flai/cmd/check.go, flai/cmd/check_test.go, docs/users/flai-reference.md, flai/internal/workitem/kept.go, flai/internal/workitem/kept_test.go, design/system/server-performance.md, design/system/work-hierarchy.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, design/conventions/code-quality.md, design/issues/I-0561-a-story-that-adds-a-work-item-front-matter-field-cannot-use-it-on-its-own-item.md, design/issues/I-0566-flai-check-finds-item-unknown-field-outside-the-story-at-close-out.md, design/issues/summary.md]
@@ -44,10 +47,10 @@ cost_of_delay:
   at: 2026-12-30T13:23:25Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-31T03:21:00Z
-  basis: "Its own forecast of 1h30m; 17th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1097, S-1092, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1098."
+  delivery: 2026-12-30T18:02:00Z
+  basis: "Its own forecast of 1h30m; 3rd in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1098, S-1100, S-1092 and S-1101."
   by: flai
-  at: 2026-12-30T14:32:43Z
+  at: 2026-12-30T15:00:30Z
 finalized:
   by: alex
   at: 2026-12-30T14:55:48Z
