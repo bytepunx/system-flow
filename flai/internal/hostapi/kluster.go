@@ -1741,6 +1741,8 @@ func dirIsThere(path string) bool {
 	return err == nil && info.IsDir()
 }
 
+func init() { registerWrites(fixedTable(klusterSpecs)) }
+
 // klusterSpecs are the kluster methods. They run no flai command: build
 // takes no params, and do reads the cluster or asks Host.Kluster for a job.
 // kluster.status, kluster.deployments, and kluster.workloads are reads,

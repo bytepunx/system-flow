@@ -527,6 +527,10 @@ func describeUpgradeAbandon(data json.RawMessage) string {
 // with why, which the dashboard is answered as a Rule in flai's words.
 var upgradeExits = map[int]int{1: Rule}
 
+func init() {
+	registerWrites(func(_ func() time.Time, git gitFor) map[string]spec { return upgradeSpecs(git) })
+}
+
 // upgradeSpecs are the template upgrade session's methods (ADR-0398 §8).
 // upgrade.status and upgrade.file are reads, answered in this process
 // whatever the host action says, upgrade.status listing the template's tags

@@ -9,6 +9,8 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 )
 
+func init() { registerWrites(fixedTable(forgePushSpecs)) }
+
 // forgePushSpecs are the writes of a story's branch to the forge (S-1042):
 // forge.push pushes it to origin and opens or updates its pull request, as
 // flai forge push does on the operator's word, under the forge host action.

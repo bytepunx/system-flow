@@ -15,10 +15,11 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
-// writeMethods turns the specs into methods: validate, consult the journal,
-// run, and read the outcome the way the dashboard used to.
-// Every table shares one store of requests, the host's or one in memory, so
-// that run.status reads the run record of a write in any of them.
+// writeMethods turns every registered table (writeTables) into methods, in no
+// order that matters: validate, consult the journal, run, and read the
+// outcome the way the dashboard used to. Every table shares one store of
+// requests, the host's or one in memory, so that run.status reads the run
+// record of a write in any of them.
 func writeMethods(run Runner, now func() time.Time, host Host) map[string]channel.Method {
 	if host.Requests == nil {
 		host.Requests = inMemory()
@@ -37,6 +38,8 @@ func writeMethods(run Runner, now func() time.Time, host Host) map[string]channe
 // with, and upgrade.status lists the template's tags with: this host's,
 // timed on ctx.
 func systemGit(ctx context.Context) execx.Runner { return execx.Timed(ctx, execx.System{}) }
+
+func init() { registerWrites(queueSpecs) }
 
 // queueSpecs are the merge queue's writes under the merge-queue host action
 // (ADR-0173, S-0399): queue.add and queue.remove enqueue and dequeue a story,

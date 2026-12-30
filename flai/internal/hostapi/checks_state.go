@@ -9,6 +9,8 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 )
 
+func init() { registerWrites(fixedTable(checksStateSpecs)) }
+
 // checksStateSpecs are the writes of the host-wide checks list that reaches
 // no project (ADR-0341): moved into the projects it was written for, or
 // removed, as flai serve checks move and clear --host-wide do. Each writes

@@ -326,6 +326,8 @@ func describeImagesEnsure(res any, err *channel.Error) (outcome, detail string) 
 	return "done", fmt.Sprintf("image job %s for %s: queued with %d ahead", s.ID, strings.Join(s.Images, ", "), s.Ahead)
 }
 
+func init() { registerWrites(fixedTable(imageSpecs)) }
+
 // imageSpecs are the images methods. They run no flai command: build checks
 // the params, and do asks Host.Images. images.get and images.log are reads,
 // answered whatever the host action says; images.ensure is refused while the

@@ -339,6 +339,8 @@ func written(v any) (any, *channel.Error) {
 	return Written{Data: data, Warnings: []string{}}, nil
 }
 
+func init() { registerWrites(fixedTable(componentSpecs)) }
+
 // componentSpecs are the writes under the components host action. They run
 // no flai command: build checks the params and do asks flai serve's
 // supervisor.

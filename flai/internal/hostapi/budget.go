@@ -12,6 +12,8 @@ import (
 // maxBudgetKey is the longest provider key budget.clear takes, in bytes.
 const maxBudgetKey = 256
 
+func init() { registerWrites(fixedTable(budgetSpecs)) }
+
 // budgetSpecs are the writes on the host's budget states (S-1039).
 // budget.clear clears the hold of one provider key, or of every one when
 // none is given, as flai serve budget clear does. A budget state holds starts

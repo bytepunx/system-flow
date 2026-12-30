@@ -337,6 +337,8 @@ func decode[T any](raw json.RawMessage) (T, *channel.Error) {
 	return v, params(raw, &v)
 }
 
+func init() { registerWrites(fixedTable(specs)) }
+
 // specs are every write, the settings among them (S-0105).
 func specs() map[string]spec {
 	table := itemSpecs()

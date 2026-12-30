@@ -436,6 +436,10 @@ func describeAssistant(did string) func(res any, err *channel.Error) (outcome, d
 	}
 }
 
+func init() {
+	registerWrites(func(now func() time.Time, _ gitFor) map[string]spec { return assistantSpecs(now) })
+}
+
 // assistantSpecs are the assistant methods, each answered in flai serve's
 // process with no flai command, its build checking the params: two reads
 // answered whatever the host action says, and three writes refused while

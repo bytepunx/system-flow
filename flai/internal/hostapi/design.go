@@ -74,6 +74,8 @@ func designMethods() map[string]channel.Method {
 	}
 }
 
+func init() { registerWrites(fixedTable(designSpecs)) }
+
 // designSpecs are the design system's writes (S-1045). design.init starts the
 // design system as flai design init does: the starter token file and
 // guidance, and the design stylesheet when the manifest names one, committed

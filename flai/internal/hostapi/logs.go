@@ -386,6 +386,8 @@ func readOpenLog(f io.ReaderAt, size, offset int64) (LogRead, error) {
 	return out, nil
 }
 
+func init() { registerWrites(fixedTable(logSpecs)) }
+
 // logSpecs are the log methods: log.read, a read answered whatever the host
 // actions say, whose build checks the params and whose do reads the log.
 func logSpecs() map[string]spec {

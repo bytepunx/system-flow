@@ -128,6 +128,8 @@ func listFormulas(root string) (FormulaList, error) {
 	return out, nil
 }
 
+func init() { registerWrites(fixedTable(formulaSpecs)) }
+
 // formulaSpecs are the formula writes: formula.run, under no host action.
 // flai formula run refuses a formula with a finding and an input that is
 // missing, undeclared, given twice, or holds a control character a run line

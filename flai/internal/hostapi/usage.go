@@ -15,6 +15,8 @@ import (
 // must not stop it halfway through writing the items' usage.
 const usageMeasureTimeout = 30 * time.Minute
 
+func init() { registerWrites(fixedTable(usageSpecs)) }
+
 // usageSpecs are the writes that measure what the project's agents spent.
 func usageSpecs() map[string]spec {
 	return map[string]spec{
