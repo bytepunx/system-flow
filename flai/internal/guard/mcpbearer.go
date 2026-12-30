@@ -256,9 +256,9 @@ func searched(program string, rest []string) []string {
 			flag, value, ok = strings.Cut(long, "=")
 			apart = !ok
 			switch { // GNU programs take a flag cut short, as --regex
-			case shortens(flag, "regexp"), program == "ack" && shortens(flag, "match"):
+			case shortens("--"+flag, "--regexp"), program == "ack" && shortens("--"+flag, "--match"):
 				flag = "e"
-			case shortens(flag, "file"):
+			case shortens("--"+flag, "--file"):
 				flag = "f"
 			}
 		} else if at := strings.IndexAny(w[1:], "ef"+searchNumbers[program]+searchTexts[program]); at >= 0 {
@@ -296,11 +296,6 @@ func searched(program string, rest []string) []string {
 		operands = operands[1:]
 	}
 	return append(files, operands...)
-}
-
-// shortens says whether flag is the long flag whole, or its first letters.
-func shortens(flag, whole string) bool {
-	return flag != "" && len(flag) <= len(whole) && whole[:len(flag)] == flag
 }
 
 // showsEnvironments says whether ps, rest the words after it, is asked for
