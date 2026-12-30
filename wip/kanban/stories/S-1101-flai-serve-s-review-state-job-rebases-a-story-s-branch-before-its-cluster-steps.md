@@ -6,7 +6,7 @@ title: flai serve's review state job rebases a story's branch before its cluster
 status: ready
 owner: alex
 created: 2026-12-30T12:33:07Z
-updated: 2026-12-30T15:00:30Z
+updated: 2026-12-30T15:13:12Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:17Z
@@ -38,15 +38,15 @@ usage:
           cache_write: 289280
           cost: 3.3011
     - kind: orchestrator
-      seconds: 100
+      seconds: 171
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 16
-          output: 78
-          cache_read: 794408
-          cache_write: 135786
-          cost: 1.1782
+          input: 28
+          output: 160
+          cache_read: 1142220
+          cache_write: 217422
+          cost: 1.7245
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 33m
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T13:33:40Z
 forecast:
   duration: 50m
-  delivery: 2026-12-30T17:07:00Z
-  basis: "Its own forecast of 50m; 2nd in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1098, S-1100 and S-1092."
+  delivery: 2026-12-30T18:15:00Z
+  basis: "Its own forecast of 50m; 4th in the pull order with an in-progress limit of 2, behind S-1054, S-1091, S-1092, S-1103 and S-1098."
   by: flai
-  at: 2026-12-30T15:00:30Z
+  at: 2026-12-30T15:13:12Z
 finalized:
   by: alex
   at: 2026-12-30T14:55:55Z

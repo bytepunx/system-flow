@@ -6,7 +6,7 @@ title: Every host API story appends to the same last lines of writeTables, REQUI
 status: ready
 owner: alex
 created: 2026-12-30T12:32:55Z
-updated: 2026-12-30T15:00:30Z
+updated: 2026-12-30T15:13:12Z
 transitions:
   - to: ready
     at: 2026-12-30T13:13:33Z
@@ -38,15 +38,15 @@ usage:
           cache_write: 317617
           cost: 4.586
     - kind: orchestrator
-      seconds: 125
+      seconds: 130
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 25
-          output: 199
-          cache_read: 984282
-          cache_write: 185742
-          cost: 1.4791
+          input: 27
+          output: 210
+          cache_read: 1025388
+          cache_write: 194814
+          cost: 1.543
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 3h50m
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T12:46:17Z
 forecast:
   duration: 2h
-  delivery: 2026-12-30T17:27:00Z
-  basis: "Its own forecast of 2h; 1st in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1098 and S-1100."
+  delivery: 2026-12-30T17:40:00Z
+  basis: "Its own forecast of 2h; 1st in the pull order with an in-progress limit of 2, behind S-1054 and S-1091."
   by: flai
-  at: 2026-12-30T15:00:30Z
+  at: 2026-12-30T15:13:12Z
 finalized:
   by: alex
   at: 2026-12-30T13:13:29Z

@@ -6,7 +6,7 @@ title: flai's markdown lint reads a root .markdownlint-cli2.yaml with no config 
 status: ready
 owner: alex
 created: 2026-12-30T15:04:39Z
-updated: 2026-12-30T15:12:22Z
+updated: 2026-12-30T15:13:12Z
 transitions:
   - to: ready
     at: 2026-12-30T15:11:55Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T15:09:57Z
 forecast:
   duration: 45m
-  delivery: 2026-12-30T17:55:00Z
-  basis: "Its own forecast of 45m; 3rd in the pull order with an in-progress limit of 2, behind S-1054, S-1091, S-1092 and S-1101."
+  delivery: 2026-12-30T17:05:00Z
+  basis: "Its own forecast of 45m; 2nd in the pull order with an in-progress limit of 2, behind S-1054, S-1091 and S-1092."
   by: flai
-  at: 2026-12-30T15:12:22Z
+  at: 2026-12-30T15:13:12Z
 finalized:
   by: alex
   at: 2026-12-30T15:11:46Z
