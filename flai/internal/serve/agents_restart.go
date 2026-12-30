@@ -122,16 +122,16 @@ func (l *launcher) startSentBack(ctx context.Context, cfg AgentConfig, repo *wor
 }
 
 // startOnReplies starts the agent of each story in progress whose last run
-// has ended and that gained a reply after that end on an open thread on it,
-// one of its tasks, or its narrative (replyStarts, ADR-0407 § 3): a reply to
+// has ended without having read a reply on an open thread on it, one of its
+// tasks, or its narrative (replyStarts, ADR-0407 § 3, ADR-0412): a reply to
 // the story's agent as threads.ReplyToOwner finds it, by anyone but that
 // agent, whether the run worked, asked, or failed, and whoever opened the
 // thread, not only the answer to its own question that resume starts it for.
 // It is started in its last run's session, told the thread and who replied,
 // or, when that run has no session, in a new one, told to take the story up
 // and the thread. It starts once per reply: the run it starts begins after
-// the reply, so that the next look finds no reply after that run's end, and
-// two replies before it, on one thread or on two, start it once, told the
+// the reply, and so has read it whatever it does (replyRead), and two
+// replies before it, on one thread or on two, start it once, told the
 // newest. Like startSentBack, it spends no automatic restart and does not
 // wait for room under the in-progress limit. A story that nothing can start,
 // or whose agent runs elsewhere or the manifest turns off (refuseHarness),
@@ -173,7 +173,7 @@ type replyStart struct {
 // ended, not stopped by the operator nor held for its start's wait, and that
 // resume does not start for an answer first; and an open thread whose owner
 // is that story's agent with a reply to it, by anyone but the run's agent,
-// written after the run ended (sinceEnd). A story flai serve sent back on
+// that the run had not read when it ended (replyRead). A story flai serve sent back on
 // the operator's reply (replySentBacks) is left to startReplySentBack, and
 // one flai serve never ran an agent for to the session that works it. None
 // when the threads or the stories cannot be read, which, as resume does with
@@ -207,9 +207,8 @@ func replyStarts(repo *workitem.Repo, st AgentState) []replyStart {
 		if r.Entry.Author == run.Agent || strings.HasPrefix(r.Entry.Author, run.Agent+"-") {
 			continue
 		}
-		since, ok := sinceEnd(run)
 		at, err := time.Parse(time.RFC3339, r.Entry.At)
-		if !ok || err != nil || !at.After(since) {
+		if err != nil || replyRead(repo, run, r.Thread, at) {
 			continue
 		}
 		if kept, seen := byStory[it.ID]; seen && kept.reply.Entry.At > r.Entry.At {

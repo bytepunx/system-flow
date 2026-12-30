@@ -808,7 +808,7 @@ func TestAReplyOnAThreadOnAStoryInProgressStartsItsAgentInItsSession(t *testing.
 		}
 		got := lab.replyStartGiven(id, th.ID)
 		for _, want := range []string{
-			by[id] + " replied on thread " + th.ID + " on " + id + " after your last run ended. flai did not send " + id + " back: it is in progress.",
+			by[id] + " replied on thread " + th.ID + " on " + id + ", and your last run ended without having read the reply. flai did not send " + id + " back: it is in progress.",
 			"flai thread show " + th.ID,
 			"Do what the reply asks in " + id + "'s worktree.",
 			"reply on " + th.ID + " with the flai MCP tool thread_reply. Then go on working " + id + " to review as before.",
@@ -869,7 +869,7 @@ func TestAReplyStartsANewSessionWhenTheLastRunHasNone(t *testing.T) {
 	}
 	got := lab.replyStartGiven(id, th.ID)
 	for _, want := range []string{
-		"because alex replied on thread " + th.ID + " on it after its last agent ended.",
+		"because alex replied on thread " + th.ID + " on it, and its last agent ended without having read the reply.",
 		"This host has no session of its last agent to go on in.",
 		"flai prime --story " + id,
 		"Do what the reply asks in the worktree.",
@@ -941,7 +941,7 @@ func TestWhatStartsNoAgentOnAThreadOnItsStory(t *testing.T) {
 				lab.t.Fatal(err)
 			}
 		}},
-		{"a reply before its run ended", func(lab *agentLab, id string) {
+		{"a reply before its run started", func(lab *agentLab, id string) {
 			lab.replyStartOpens(id, "alex", time.Now().Add(-2*time.Hour))
 		}},
 		{"a resolved thread", func(lab *agentLab, id string) {
