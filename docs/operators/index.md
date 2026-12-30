@@ -961,7 +961,7 @@ Never your home, `~/.ssh`, `~/.flai`, or the Docker socket. So the container nar
 
 ### Defining a role (S-0414)
 
-The planner, the orchestrator, the analyzer, and the curator are each written down as a role file, `design/workflows/roles/<name>.md`, which the template ships ([ADR-0207](../../design/adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md)). A role you define is a file of your own there, in a story you accept. Its front matter names the role, the host action that gates it, what starts it, the items a run takes, its topics, the calls `flai guard` allows it, the calls only your settings allow, each under the setting that allows it, and the fields flai generates its harness definition from; its body is the definition's prompt. ADR-0207 lists every field, condition, and gated call, and the folder's `README.md` lists the roles.
+The planner, the orchestrator, the analyzer, the curator, the assistant, and the merger are each written down as a role file, `design/workflows/roles/<name>.md`, which the template ships ([ADR-0207](../../design/adrs/0207-a-strategic-role-is-a-markdown-file-under-design-workflows-roles-whose-front.md)). A role you define is a file of your own there, in a story you accept. Its front matter names the role, the host action that gates it, what starts it, the items a run takes, its topics, the calls `flai guard` allows it, the calls only your settings allow, each under the setting that allows it, and the fields flai generates its harness definition from; its body is the definition's prompt. ADR-0207 lists every field, condition, and gated call, and the folder's `README.md` lists the roles.
 
 ```bash
 flai role list            # every role, its action, triggers, calls, and permissions

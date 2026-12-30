@@ -1,6 +1,7 @@
 package roles
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -14,7 +15,7 @@ import (
 // package.
 const templateRoles = "../../../template/root/design/workflows/roles"
 
-// S-0416, S-0419, ADR-0373: flai carries the five baseline role files, each parsing
+// S-0416, S-0419, ADR-0373: flai carries the baseline role files, each parsing
 // with no problem at its path under the design folder, byte copies of the
 // template's, front matter and body, since the body is the role's prompt;
 // BaselineFor finds each by its verb.
@@ -255,5 +256,139 @@ func TestTheAssistantsCopiesFileAGapInSystemFlow(t *testing.T) {
 		if !slices.ContainsFunc(r.Commands, func(c Call) bool { return c.Call == call && c.WhenText() == "" }) {
 			t.Errorf("the assistant's file does not grant %s without a condition", call)
 		}
+	}
+}
+
+// conventionParts are the parts of the strategic-agents convention that say
+// which roles it is about: its opening, below the title, and the first of its
+// rules. A file without either is an error, so that a renamed heading does
+// not pass as nothing missing.
+func conventionParts(doc string) (opening, firstRule string, err error) {
+	_, body, found := strings.Cut(doc, "\n# Strategic agents\n")
+	if !found {
+		return "", "", fmt.Errorf("no title # Strategic agents")
+	}
+	opening, rules, found := strings.Cut(body, "\n## Rules\n")
+	if !found {
+		return "", "", fmt.Errorf("no section ## Rules")
+	}
+	rules, _, _ = strings.Cut(rules, "\n## ")
+	for line := range strings.Lines(rules) {
+		if strings.HasPrefix(line, "- ") {
+			return opening, line, nil
+		}
+	}
+	return "", "", fmt.Errorf("no rule under ## Rules")
+}
+
+// indexRow is the row of the conventions index that links the strategic-agents
+// convention, an error when it has none.
+func indexRow(doc string) (string, error) {
+	for line := range strings.Lines(doc) {
+		if strings.HasPrefix(line, "|") && strings.Contains(line, "](strategic-agents.md)") {
+			return line, nil
+		}
+	}
+	return "", fmt.Errorf("no row for strategic-agents.md")
+}
+
+// unnamed are the names a text does not give as "the <name>".
+func unnamed(text string, names []string) []string {
+	text = strings.ToLower(text)
+	var missing []string
+	for _, n := range names {
+		if !strings.Contains(text, "the "+n) {
+			missing = append(missing, n)
+		}
+	}
+	return missing
+}
+
+// S-1088 (I-0513): the strategic-agents convention names every baseline role
+// that works no story in its opening, its first rule, which gives each host
+// action such a role runs behind too, and its row of the conventions index,
+// in this repository and in the template, so that a role added to flai cannot
+// leave the convention behind.
+func TestTheStrategicAgentsConventionNamesEveryBaselineRole(t *testing.T) {
+	var names []string
+	for _, r := range Baseline("design") {
+		if !r.WorksStory {
+			names = append(names, r.Name)
+		}
+	}
+	var actions []string
+	for action, name := range BuiltinActions {
+		if slices.Contains(names, name) {
+			actions = append(actions, action)
+		}
+	}
+	slices.Sort(actions)
+	read := func(path string) string {
+		t.Helper()
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(raw)
+	}
+	for _, dir := range []string{"../../../design/conventions", "../../../template/root/design/conventions"} {
+		path := filepath.Join(dir, "strategic-agents.md")
+		opening, rule, err := conventionParts(read(path))
+		if err != nil {
+			t.Errorf("%s: %v", path, err)
+			continue
+		}
+		if missing := unnamed(opening, names); len(missing) != 0 {
+			t.Errorf("%s: the opening does not name the roles %v", path, missing)
+		}
+		if missing := unnamed(rule, names); len(missing) != 0 {
+			t.Errorf("%s: the first rule does not name the roles %v", path, missing)
+		}
+		for _, a := range actions {
+			if !strings.Contains(rule, "`"+a+"`") {
+				t.Errorf("%s: the first rule does not name the host action %s", path, a)
+			}
+		}
+		path = filepath.Join(dir, "README.md")
+		row, err := indexRow(read(path))
+		if err != nil {
+			t.Errorf("%s: %v", path, err)
+			continue
+		}
+		if missing := unnamed(row, names); len(missing) != 0 {
+			t.Errorf("%s: the row for strategic-agents.md does not name the roles %v", path, missing)
+		}
+	}
+}
+
+// S-1088: a role named only outside the part read is missing from it, and a
+// convention without its title, its rules, or a rule, or an index without its
+// row, is an error.
+func TestTheConventionsPartsAreReadOrRefused(t *testing.T) {
+	names := []string{"planner", "merger"}
+	opening, rule, err := conventionParts("---\n---\n\n# Strategic agents\n\nThe planner and the merger.\n\n## Rules\n\n- The planner runs.\n- The merger runs.\n\n## Next\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := unnamed(opening, names); len(got) != 0 {
+		t.Errorf("the opening names both, missing %v", got)
+	}
+	if got := unnamed(rule, names); !slices.Equal(got, []string{"merger"}) {
+		t.Errorf("the first rule leaves out the merger, missing %v", got)
+	}
+	for name, doc := range map[string]string{
+		"no title":   "\n# Agents\n\n## Rules\n\n- The planner.\n",
+		"no section": "\n# Strategic agents\n\nThe planner.\n\n## Norms\n\n- The planner.\n",
+		"no rule":    "\n# Strategic agents\n\n## Rules\n\nNone.\n\n## Next\n\n- The planner.\n",
+	} {
+		if _, _, err := conventionParts(doc); err == nil {
+			t.Errorf("%s: read, want an error", name)
+		}
+	}
+	if row, err := indexRow("| 140 | [strategic-agents.md](strategic-agents.md) | What the planner does |\n"); err != nil || !slices.Equal(unnamed(row, names), []string{"merger"}) {
+		t.Errorf("a row that leaves out the merger: %q, %v", row, err)
+	}
+	if row, err := indexRow("See [the convention](strategic-agents.md).\n"); err == nil {
+		t.Errorf("an index with no row: %q", row)
 	}
 }
