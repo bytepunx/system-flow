@@ -1,6 +1,7 @@
 package mdlint
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -133,10 +134,7 @@ func (x *extender) follow(file string, keys yaml.MapSlice) (yaml.MapSlice, error
 		return nil, fmt.Errorf("%s extends %s, which was read already: the extends of these files go round in a cycle", x.name(file), x.name(path))
 	}
 	x.read[at] = true
-	// markdownlint tries JSONC first whatever the file's name, such as
-	// .markdownlintrc; only a YAML file's // is not a comment.
-	ext := filepath.Ext(path)
-	json := ext != ".yaml" && ext != ".yml"
+	json := holdsJSON(data)
 	base, err := decode(data, false, json)
 	if err != nil {
 		return nil, fmt.Errorf("%s extends %s, which cannot be parsed: %w", x.name(file), x.name(path), err)
@@ -233,6 +231,14 @@ func realPath(path string) string {
 func isJSON(name string) bool {
 	ext := filepath.Ext(name)
 	return ext == ".json" || ext == ".jsonc"
+}
+
+// holdsJSON reports whether an extended file's bytes are JSON or JSONC: an
+// object once its comments are out. markdownlint tries JSONC first whatever the
+// file's name, such as .markdownlintrc, and taking comments out of YAML would
+// cut a # comment that holds /* or a URL.
+func holdsJSON(data []byte) bool {
+	return bytes.HasPrefix(bytes.TrimSpace(stripComments(data)), []byte("{"))
 }
 
 // Parse reads markdownlint configuration in YAML, JSON, or JSONC. Keys are

@@ -222,6 +222,8 @@ func TestExtendsIsFollowedFromFileToFile(t *testing.T) {
 			map[string]string{".markdownlint.yaml": "extends: " + filepath.ToSlash(filepath.Join(home, "shared", "base.yaml")) + "\n"}},
 		{"JSONC under another name", "MD025",
 			map[string]string{".markdownlint.yaml": "extends: .markdownlintrc\n", ".markdownlintrc": "{\n  // it's shared, see https://example.com\n  \"MD022\": false\n}\n"}},
+		{"YAML under another name, with what would open a JSONC comment", "MD025",
+			map[string]string{".markdownlint.yaml": "extends: .markdownlintrc\n", ".markdownlintrc": "# as for docs/*\n$schema: https://example.com/s.json\nMD022: false\n"}},
 		{"a YAML file whose value holds two slashes", "MD025",
 			map[string]string{".markdownlint.yaml": "extends: base.yaml\n", "base.yaml": "$schema: https://example.com/s.json\nMD022: false\n"}},
 		{"a tag without options, which puts the extended rule's options back to the defaults", "MD022,MD025",
