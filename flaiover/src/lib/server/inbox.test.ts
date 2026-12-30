@@ -258,6 +258,9 @@ describe.skipIf(!existsSync(bin))('activity and inbox on a project', () => {
 			narrative,
 			(await readFile(narrative, 'utf8')).replace('- Which port should it use?\n', '')
 		);
+		// and settle the thread on it, since no story goes to review with one
+		// open (ADR-0410)
+		await shell(dir, ['thread', 'resolve', 'TH-0001', '--by', 'alex', '--reason', 'Settled.']);
 		await shell(dir, ['move', 'S-004', 'review', '--by', 'bot']);
 		const fresh = new Repo(dir, flaiAsk(dir));
 		const box = await inbox(fresh);

@@ -24,6 +24,12 @@ describe.skipIf(!existsSync(bin))('move endpoint attribution', () => {
 		// ticked, since no story goes to review with a criterion unticked (S-0969)
 		const story = join(dir, 'wip/kanban/stories/S-004-four.md');
 		await writeFile(story, (await readFile(story, 'utf8')).replace('- [ ] works', '- [x] works'));
+		// resolved, since no story goes to review with a thread on it open (ADR-0410)
+		const thread = join(dir, 'wip/threads/TH-0001-is-four-really-done.md');
+		await writeFile(
+			thread,
+			(await readFile(thread, 'utf8')).replace('status: answered', 'status: resolved')
+		);
 		process.env.PROJECT_DIR = dir;
 		useRepo(new Repo(dir, flaiAsk(dir)));
 		POST = (await import('./+server')).POST as unknown as Handler;
