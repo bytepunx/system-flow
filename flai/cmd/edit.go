@@ -197,6 +197,9 @@ the item changed.`,
 				if next == nil {
 					ch.ClearAgent = true
 				} else {
+					if err := a.refusedStoryAgent(repo, args[0], next); err != nil {
+						return err
+					}
 					ch.Agent = next
 				}
 			}

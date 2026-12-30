@@ -2,11 +2,15 @@ package cmd
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
 
+	"github.com/bytepunx/system-flow/flai/internal/config"
+	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -60,7 +64,10 @@ removes a role), and clear removes it.`,
 	set := &cobra.Command{
 		Use:   "set",
 		Short: "Set the project's default harness, model, or options",
-		Args:  cobra.NoArgs,
+		Long: `Set the project's default harness, model, or options: only what is given
+changes, and --replace starts from nothing. An option or a role the agent's
+harness would refuse at a start is refused here, and nothing is written.`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			repo, err := a.project()
 			if err != nil {
@@ -104,6 +111,9 @@ removes a role), and clear removes it.`,
 			if err := next.Validate(); err != nil {
 				return err
 			}
+			if err := a.refusedDefault(repo, next); err != nil {
+				return err
+			}
 			if err := manifest.WriteAgent(filepath.Join(repo.Root, manifest.File), next); err != nil {
 				return err
 			}
@@ -138,6 +148,118 @@ removes a role), and clear removes it.`,
 	clearCmd.Flags().StringArrayVar(&trailers, "trailer", nil, "a trailer line for the commit (repeatable)")
 	c.AddCommand(set, clearCmd)
 	return c
+}
+
+// hostConfig reads the host's configuration, and whether it could be read,
+// for judging an agent block before it is written (ADR-0417 § 2). Unlike
+// loadConfig it never creates one that is missing.
+func (a *app) hostConfig() (config.Config, bool) {
+	path := config.ResolvePath(a.configPath)
+	data, err := os.ReadFile(path)
+	var cfg config.Config
+	if err == nil {
+		cfg, err = config.Parse(data)
+	}
+	if err != nil {
+		a.logger().Debug("host configuration not read, so the agent's options are not judged", "component", "agent", "path", path, "err", err.Error())
+		return config.Config{}, false
+	}
+	return cfg, true
+}
+
+// adapterTypes is how a harness's name resolves on this host for repo's
+// project. A host configuration that cannot be read resolves no name, so that
+// nothing is refused by it.
+func (a *app) adapterTypes(repo *workitem.Repo) harness.Resolver {
+	cfg, ok := a.hostConfig()
+	if !ok {
+		return func(string) (string, bool) { return "", false }
+	}
+	return cfg.Agent.AdapterTypes(mainRootOf(repo))
+}
+
+// refusedAgent refuses the write of an agent block that holds what its
+// harness refuses (ADR-0417 § 2), as a rule: each refusal, its key first, with
+// what goOn says to do about it. Nil when nothing is refused.
+func refusedAgent(refused []harness.Refusal, goOn func(harness.Refusal) string) error {
+	if len(refused) == 0 {
+		return nil
+	}
+	says := make([]string, len(refused))
+	for i, r := range refused {
+		says[i] = fmt.Sprintf("%s (%s)", r, goOn(r))
+	}
+	return fmt.Errorf("rule: %s", strings.Join(says, "; "))
+}
+
+// refusedDefault refuses next as the project's default agent for what its
+// harness refuses of it. It is judged as WriteAgent will write it, with the
+// enabled the manifest has, so that an agent or a role turned off is not
+// judged.
+func (a *app) refusedDefault(repo *workitem.Repo, next *manifest.Agent) error {
+	if next == nil {
+		return nil
+	}
+	m := repo.Manifest
+	next = next.Clone()
+	if was := repo.Manifest.Agent; was != nil {
+		next.Enabled = was.Enabled
+		for n, r := range next.Roles {
+			r.Enabled = was.Roles[n].Enabled
+			next.Roles[n] = r
+		}
+	}
+	m.Agent = next
+	return refusedAgent(harness.RefusedIn(m, "agent", a.adapterTypes(repo)), func(r harness.Refusal) string {
+		if r.Role == "" {
+			return "leave it out, or remove it with --unset " + r.Key
+		}
+		return "leave it out, or remove it with " + r.Removal()
+	})
+}
+
+// refusedStoryAgent refuses next as the agent of the story id for what its
+// harness refuses of it. An agent for an item that is no story is the edit's
+// own to refuse.
+func (a *app) refusedStoryAgent(repo *workitem.Repo, id string, next *manifest.Agent) error {
+	it, err := repo.Get(id)
+	if err != nil {
+		return err
+	}
+	if it.Type != workitem.Story {
+		return nil
+	}
+	return refusedAgent(harness.RefusedStory(repo.Manifest, next, a.adapterTypes(repo)), func(r harness.Refusal) string {
+		return "leave it out, or remove it with " + r.Removal()
+	})
+}
+
+// refusedNewStoryAgent refuses given as the agent flags of a new story for
+// what its harness refuses of the agent the story would hold: given over its
+// copy of the project's default. An option only the default holds is refused
+// too, and is the default's to remove.
+func (a *app) refusedNewStoryAgent(repo *workitem.Repo, given *manifest.Agent) error {
+	m, types := repo.Manifest, a.adapterTypes(repo)
+	own := harness.RefusedOver(m.Agent, given, types)
+	return refusedAgent(harness.RefusedStory(m, m.Agent.With(given), types), func(r harness.Refusal) string {
+		if slices.Contains(own, r) {
+			return "leave it out"
+		}
+		return "it comes from the project's default agent, which the story copies: remove it there, or make the story with no agent of its own and give it one whole afterwards"
+	})
+}
+
+// warnCopiedAgent warns on the error stream of each thing its harness refuses
+// of the agent the story it was made with, copied from the project's default:
+// that refuses no story (ADR-0417 § 3).
+func (a *app) warnCopiedAgent(repo *workitem.Repo, it *workitem.Item) {
+	if it.Type != workitem.Story || it.Agent == nil {
+		return
+	}
+	for _, r := range harness.RefusedItem(repo, it, a.adapterTypes(repo)) {
+		a.logger().Warn("the story's agent holds what its harness refuses", "component", "story", "item", it.ID,
+			"detail", fmt.Sprintf("%s's agent cannot start: %s; the story copied it from the project's default agent, so remove it from both", it.ID, r))
+	}
 }
 
 // commitManifest commits system-flow.yaml alone, when asked and the project

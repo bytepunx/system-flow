@@ -1,6 +1,7 @@
 package mcpserver
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -8,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/itemedit"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
@@ -23,7 +25,7 @@ import (
 // an empty provider is none (ADR-0369).
 func TestItemNewAndEditCarryTheAgent(t *testing.T) {
 	t.Parallel()
-	f := setup(t)
+	f := setupWith(t, onHost(t))
 	f.repo.Manifest.Agent = &manifest.Agent{Harness: "claude-code", Model: "claude-opus-5-5", Config: map[string]string{"effort": "high"}}
 	if _, failed := f.call(t, "item_new", map[string]any{"type": "story", "title": "Through a gateway", "agent": map[string]any{"provider": "litellm"}}); !strings.Contains(failed, "agent.provider litellm: an agent's provider is retired (ADR-0369)") ||
 		!strings.Contains(failed, "flai serve agent harness <name> --api <api> --base-url <url> --key-env <variable>") {
@@ -1325,5 +1327,121 @@ func TestItemEditRefusesABodyThatTicks(t *testing.T) {
 	kept := "## Goal\n\nSomething else.\n\n## Acceptance criteria\n- [ ] it works\n\n## Tasks\n\n## Notes\n"
 	if ed, failed := f.call(t, "item_edit", map[string]any{"id": id, "body": kept}); failed != "" || strings.Join(toStrings(ed["changed"]), ",") != "goal" {
 		t.Errorf("a body that ticks nothing: %v %s", ed, failed)
+	}
+}
+
+// onHost is a server's options with a host configuration flai can read, which
+// lists for the project a harness named Careful, of type claude-code.
+func onHost(t *testing.T) func(*Options) {
+	return func(o *Options) {
+		cfg := config.Default()
+		agent, err := cfg.Agent.WithProject(o.Repo.Root, config.ProjectAgent{Harnesses: map[string]config.HarnessHost{"Careful": {Type: "claude-code"}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg.Agent = agent
+		o.HostConfig = func() (config.Config, bool) { return cfg, true }
+	}
+}
+
+// ADR-0417 §§ 2, 3: item_new and item_edit refuse an agent with an option its
+// harness refuses, the key first, and write nothing. item_new refuses the
+// default's option too when an agent is given over it, and makes the story,
+// with a warning in its answer, when none is. An edit that gives no agent is
+// taken whatever the story holds, and so is any where the host cannot judge.
+func TestItemNewAndEditRefuseAnAgentOptionItsHarnessRefuses(t *testing.T) {
+	t.Parallel()
+	read := true // whether the host's configuration can be read
+	f := setupWith(t, func(o *Options) {
+		onHost(t)(o)
+		host := o.HostConfig
+		o.HostConfig = func() (config.Config, bool) {
+			if !read {
+				return config.Config{}, false
+			}
+			return host()
+		}
+	})
+	const says = "agent role explore config effort: claude-code takes no config for role explore; it takes a model"
+	explore := map[string]any{"explore": map[string]any{"model": "claude-haiku-5-5", "config": map[string]any{"effort": "medium"}}}
+	files := func() map[string]string {
+		t.Helper()
+		found, err := filepath.Glob(filepath.Join(f.repo.Root, "wip/kanban/stories/S-*.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[string]string{}
+		for _, p := range found {
+			data, err := os.ReadFile(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out[p] = string(data)
+		}
+		return out
+	}
+	refused := func(want, tool string, args map[string]any) {
+		t.Helper()
+		before := files()
+		if _, failed := f.call(t, tool, args); !strings.Contains(failed, want) {
+			t.Errorf("%s %v: %q, want it refused saying %q", tool, args, failed, want)
+		}
+		if !maps.Equal(files(), before) {
+			t.Errorf("%s %v: a refusal wrote a story", tool, args)
+		}
+	}
+	taken := func(tool string, args map[string]any) map[string]any {
+		t.Helper()
+		out, failed := f.call(t, tool, args)
+		if failed != "" {
+			t.Errorf("%s %v: %s", tool, args, failed)
+		}
+		return out
+	}
+	story := func(agent map[string]any) map[string]any {
+		args := map[string]any{"type": "story", "title": "Judged"}
+		if agent != nil {
+			args["agent"] = agent
+		}
+		return args
+	}
+	edit := func(key string, value any) map[string]any { return map[string]any{"id": f.story.ID, key: value} }
+
+	refused(says+" (leave it out)", "item_new", story(map[string]any{"harness": "claude-code", "roles": explore}))
+	refused(says+" (leave it out)", "item_new", story(map[string]any{"harness": "Careful", "roles": explore}))
+	refused(says+" (leave it out: agent replaces the story's agent whole)", "item_edit", edit("agent", map[string]any{"harness": "claude-code", "roles": explore}))
+	refused(says, "item_edit", edit("agent", map[string]any{"harness": "Careful", "roles": explore}))
+
+	bad := &manifest.Agent{Harness: "claude-code", Roles: map[string]manifest.Role{"explore": {Model: "claude-haiku-5-5", Config: map[string]string{"effort": "medium"}}}}
+	f.repo.Manifest.Agent = bad
+	refused(says+" (it comes from the project's default agent, which the story copies: remove it there", "item_new", story(map[string]any{"model": "claude-sonnet-5"}))
+	out := taken("item_new", story(nil))
+	if w := toStrings(out["warnings"]); len(w) != 1 || !strings.Contains(w[0], "'s agent cannot start: "+says) {
+		t.Errorf("a story made with the refused default is warned of: %v", out["warnings"])
+	}
+	if out := taken("item_new", map[string]any{"type": "epic", "title": "No agent"}); out["warnings"] != nil {
+		t.Errorf("an epic is warned of: %v", out["warnings"])
+	}
+	f.repo.Manifest.Agent = nil
+
+	// the story holds the option already
+	it, err := f.repo.Get(f.story.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	it.Agent = bad.Clone()
+	if err := f.repo.Save(it); err != nil {
+		t.Fatal(err)
+	}
+	refused(says, "item_edit", edit("agent", map[string]any{"harness": "claude-code", "model": "claude-sonnet-5", "roles": explore}))
+	taken("item_edit", edit("tags", []string{"docs"}))
+	taken("item_edit", edit("agent", map[string]any{"harness": "claude-code", "model": "claude-sonnet-5"}))
+	taken("item_edit", edit("agent", map[string]any{"harness": "Elsewhere", "roles": explore}))
+	taken("item_edit", edit("clear_agent", true))
+
+	read = false
+	taken("item_edit", edit("agent", map[string]any{"harness": "claude-code", "roles": explore}))
+	if out := taken("item_new", story(map[string]any{"harness": "claude-code", "roles": explore})); out["warnings"] != nil {
+		t.Errorf("warned of with no host configuration: %v", out["warnings"])
 	}
 }

@@ -1900,6 +1900,80 @@ func TestSettingsManifestSavesThroughFlaiManifestSet(t *testing.T) {
 	}
 }
 
+// I-0586, ADR-0417 § 2, end to end with a real flai built from this tree: the
+// dashboard's saves of the default agent and of the planner's with an option
+// claude-code refuses are refused, each reason beginning with the key it is
+// about, by which the Agents page shows it beside the options; the manifest
+// and the branch are as they were.
+func TestAnAgentSaveItsHarnessRefusesReachesTheCallerWithItsKeyFirst(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds flai and runs it on a project in git")
+	}
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	exe := filepath.Join(t.TempDir(), "flai")
+	if out, err := exec.Command("go", "build", "-o", exe, "github.com/bytepunx/system-flow/flai").CombinedOutput(); err != nil {
+		t.Fatalf("go build: %v\n%s", err, out)
+	}
+	p := designProject(t)
+	if err := config.Save(os.Getenv(config.EnvVar), config.Default()); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(p.Root, "system-flow.yaml")
+	before, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	head := gitIn(t, p.Root, "rev-parse", "HEAD")
+	host := Host{Enabled: func(a, _ string) bool { return a == ActionSettings }, Record: func(Entry) {}}
+	methods := writeMethods(func(ctx context.Context, r Run) (Ran, error) { return runFlai(ctx, exe, r) }, time.Now, host)
+	agent := `{"harness":"claude-code","model":"claude-opus-5-5","config":{"effort":"high"},"roles":{"explore":{"model":"claude-haiku-5-5","config":{"effort":"medium"}}}}`
+	says := "role explore config effort: claude-code takes no config for role explore; it takes a model"
+
+	_, e := methods["settings.default_agent"](context.Background(), p, json.RawMessage(`{"agent":`+agent+`,`+rid+`}`))
+	if e == nil || e.Code != Rule || !strings.HasPrefix(e.Message, "agent "+says) {
+		t.Errorf("settings.default_agent: %+v, want a rule beginning %q", e, "agent "+says)
+	}
+	_, e = methods["settings.manifest"](context.Background(), p, json.RawMessage(`{"set":{"planning.agent":`+agent+`},"request_id":"req-00000002"}`))
+	if e == nil || e.Code != Refused {
+		t.Fatalf("settings.manifest: %+v, want it refused", e)
+	}
+	data, err := json.Marshal(e.Data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Refused []struct{ Field, Reason string } `json:"refused"`
+	}
+	if json.Unmarshal(data, &got) != nil || len(got.Refused) != 1 || got.Refused[0].Field != "planning.agent" || !strings.HasPrefix(got.Refused[0].Reason, "planning.agent "+says) {
+		t.Errorf("settings.manifest: %s, want planning.agent and a reason beginning %q", data, "planning.agent "+says)
+	}
+
+	if after, err := os.ReadFile(file); err != nil || string(after) != string(before) {
+		t.Errorf("a refused save wrote the manifest (%v):\n%s", err, after)
+	}
+	if now := gitIn(t, p.Root, "rev-parse", "HEAD"); now != head {
+		t.Errorf("a refused save committed: %s, was %s", now, head)
+	}
+}
+
+// I-0586: flai's refusal of the default agent, a rule on its error stream,
+// reaches the caller as a rule in its words, the key first.
+func TestSettingsDefaultAgentPassesOnFlaisRefusalOfAnOption(t *testing.T) {
+	p := withDocs(t)
+	why := "agent role explore config effort: claude-code takes no config for role explore; it takes a model (leave it out, or remove it with --role-config explore.effort=)"
+	rec := &recorder{ran: Ran{Exit: 1, Events: []map[string]any{{"level": "FATAL", "msg": "command failed", "err": "rule: " + why}}}}
+	host := Host{Enabled: func(a, _ string) bool { return a == ActionSettings }, Record: func(Entry) {}}
+	_, e := writeMethods(rec.run, time.Now, host)["settings.default_agent"](context.Background(), p, json.RawMessage(`{"agent":{"harness":"claude-code","roles":{"explore":{"config":{"effort":"medium"}}}},`+rid+`}`))
+	if e == nil || e.Code != Rule || e.Message != why {
+		t.Errorf("got %+v, want a rule saying %q", e, why)
+	}
+	if len(rec.runs) != 1 || !slices.Contains(rec.runs[0].Args, "--role-config=explore.effort=medium") {
+		t.Errorf("ran %+v", rec.runs)
+	}
+}
+
 // S-0918 (I-0440), ADR-0372 § 1: the dashboard's save of an analysis.agent
 // whose harness breaks the name rule is refused before flai manifest set
 // runs, with the field and the reason in Data, so nothing writes the

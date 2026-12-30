@@ -55,7 +55,7 @@ func (r Refusal) Path() string {
 // String is the refusal as flai says it of an agent's block, the key first, as
 // the manifest's validation words its own: the dashboard places a refusal
 // beside its field by those words (REFUSED_FIELD in flaiover's agents.ts).
-func (r Refusal) String() string { return "agent " + r.Path() + ": " + r.Reason }
+func (r Refusal) String() string { return r.In("agent") }
 
 // err is the refusal as a start gives it.
 func (r Refusal) err() error { return errors.New(r.Reason) }

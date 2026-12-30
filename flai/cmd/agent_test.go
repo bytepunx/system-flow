@@ -1,12 +1,14 @@
 package cmd
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 )
 
@@ -22,12 +24,12 @@ func TestFlaiAgentSetsTheDefaultNewStoriesGet(t *testing.T) {
 	if _, errOut, code := runIn(t, root, "agent", "set"); code == 0 || !strings.Contains(errOut, "nothing to set") {
 		t.Errorf("empty set: %d %s", code, errOut)
 	}
-	out, errOut, code := runIn(t, root, "agent", "set", "--harness", "claude-code", "--model", "claude-opus-5-5", "--config", "effort=high", "--config", "max_turns=50")
-	if code != 0 || !strings.Contains(out, "default agent: claude-code, claude-opus-5-5, effort=high, max_turns=50") {
+	out, errOut, code := runIn(t, root, "agent", "set", "--harness", "claude-code", "--model", "claude-opus-5-5", "--config", "effort=high", "--config", "max_budget_usd=50")
+	if code != 0 || !strings.Contains(out, "default agent: claude-code, claude-opus-5-5, effort=high, max_budget_usd=50") {
 		t.Fatalf("set: %d %s %s", code, out, errOut)
 	}
-	out, _, _ = runIn(t, root, "agent", "set", "--model", "claude-sonnet-5", "--unset", "max_turns")
-	if !strings.Contains(out, "default agent: claude-code, claude-sonnet-5, effort=high") || strings.Contains(out, "max_turns") {
+	out, _, _ = runIn(t, root, "agent", "set", "--model", "claude-sonnet-5", "--unset", "max_budget_usd")
+	if !strings.Contains(out, "default agent: claude-code, claude-sonnet-5, effort=high") || strings.Contains(out, "max_budget_usd") {
 		t.Errorf("changed one part: %s", out)
 	}
 	if _, errOut, code := runIn(t, root, "agent", "set", "--harness", " Not Valid"); code == 0 || !strings.Contains(errOut, "starts or ends with a space") {
@@ -133,7 +135,7 @@ func TestAStorysAgentIsSetAndEdited(t *testing.T) {
 	root := tempProject(t)
 	runIn(t, root, "agent", "set", "--harness", "claude-code", "--model", "claude-opus-5-5", "--config", "effort=high")
 	runIn(t, root, "epic", "new", "E")
-	if _, errOut, code := runIn(t, root, "story", "new", "S", "--epic", "E-0001", "--model", "claude-sonnet-5", "--agent-config", "max_turns=30"); code != 0 {
+	if _, errOut, code := runIn(t, root, "story", "new", "S", "--epic", "E-0001", "--model", "claude-sonnet-5", "--agent-config", "max_budget_usd=30"); code != 0 {
 		t.Fatal(errOut)
 	}
 	agentLine := func() string {
@@ -145,7 +147,7 @@ func TestAStorysAgentIsSetAndEdited(t *testing.T) {
 		}
 		return ""
 	}
-	if got := agentLine(); got != "agent: claude-code, claude-sonnet-5, effort=high, max_turns=30" {
+	if got := agentLine(); got != "agent: claude-code, claude-sonnet-5, effort=high, max_budget_usd=30" {
 		t.Errorf("created: %q", got)
 	}
 	edit := func(args ...string) {
@@ -155,7 +157,7 @@ func TestAStorysAgentIsSetAndEdited(t *testing.T) {
 		}
 	}
 	edit("--model", "claude-opus-5-5", "--agent-config", "effort=")
-	if got := agentLine(); got != "agent: claude-code, claude-opus-5-5, max_turns=30" {
+	if got := agentLine(); got != "agent: claude-code, claude-opus-5-5, max_budget_usd=30" {
 		t.Errorf("merged, effort removed: %q", got)
 	}
 	edit("--clear-agent", "--harness", "opencode", "--model", "gpt-5.1")
@@ -179,12 +181,13 @@ func TestAStorysAgentIsSetAndEdited(t *testing.T) {
 
 // S-0189: roles are set on the default with flai agent set, given and
 // merged role by role by flai story new, and edited, a role key given with
-// no value and a role --unset-role names removed.
+// no value and a role --unset-role names removed. The harness is one that
+// refuses no role's option (ADR-0417).
 func TestAgentRolesAreSetAndEdited(t *testing.T) {
 	t.Parallel()
 	useConfig(t, filepath.Join(t.TempDir(), "cfg.json"))
 	root := tempProject(t)
-	if out, errOut, code := runIn(t, root, "agent", "set", "--harness", "claude-code", "--model", "claude-opus-5-5", "--role-model", "explore=haiku", "--role-model", "verify=sonnet"); code != 0 || !strings.Contains(out, "default agent: claude-code, claude-opus-5-5; explore: haiku; verify: sonnet") {
+	if out, errOut, code := runIn(t, root, "agent", "set", "--harness", "opencode", "--model", "claude-opus-5-5", "--role-model", "explore=haiku", "--role-model", "verify=sonnet"); code != 0 || !strings.Contains(out, "default agent: opencode, claude-opus-5-5; explore: haiku; verify: sonnet") {
 		t.Fatalf("set: %d %s %s", code, out, errOut)
 	}
 	runIn(t, root, "epic", "new", "E")
@@ -200,7 +203,7 @@ func TestAgentRolesAreSetAndEdited(t *testing.T) {
 		}
 		return ""
 	}
-	if got := agentLine(); got != "agent: claude-code, claude-opus-5-5; explore: haiku; verify: sonnet, effort=medium" {
+	if got := agentLine(); got != "agent: opencode, claude-opus-5-5; explore: haiku; verify: sonnet, effort=medium" {
 		t.Errorf("created: %q", got)
 	}
 	edit := func(args ...string) {
@@ -210,13 +213,13 @@ func TestAgentRolesAreSetAndEdited(t *testing.T) {
 		}
 	}
 	edit("--role-config", "verify.effort=", "--role-model", "verify=claude-sonnet-5-5", "--unset-role", "explore")
-	if got := agentLine(); got != "agent: claude-code, claude-opus-5-5; verify: claude-sonnet-5-5" {
+	if got := agentLine(); got != "agent: opencode, claude-opus-5-5; verify: claude-sonnet-5-5" {
 		t.Errorf("edited: %q", got)
 	}
 	if _, errOut, code := runIn(t, root, "agent", "set", "--role-model", "verify"); code == 0 || !strings.Contains(errOut, "is not role=value") {
 		t.Errorf("a role flag with no value: %d %s", code, errOut)
 	}
-	if out, errOut, code := runIn(t, root, "agent", "set", "--unset-role", "explore", "--unset-role", "verify"); code != 0 || !strings.Contains(out, "default agent: claude-code, claude-opus-5-5\n") {
+	if out, errOut, code := runIn(t, root, "agent", "set", "--unset-role", "explore", "--unset-role", "verify"); code != 0 || !strings.Contains(out, "default agent: opencode, claude-opus-5-5\n") {
 		t.Errorf("roles unset: %d %s %s", code, out, errOut)
 	}
 }
@@ -313,5 +316,213 @@ func TestTheDefaultAgentIsReplacedAndCommitted(t *testing.T) {
 	log, _ = exec.Command("git", "-C", root, "log", "-1", "--format=%s").CombinedOutput()
 	if !strings.Contains(string(log), "clear the project's default agent") {
 		t.Errorf("clear commit: %s", log)
+	}
+}
+
+// refusedBlock is an agent block claude-code refuses to start, the one
+// I-0586's save wrote: a sub-agent role with an option.
+const refusedBlock = "agent:\n  harness: claude-code\n  model: claude-opus-5-5\n  config:\n    effort: high\n  roles:\n    explore:\n      model: claude-haiku-5-5\n      config:\n        effort: medium\n"
+
+// exploreRefused is claude-code's refusal of refusedBlock, its key first.
+const exploreRefused = "agent role explore config effort: claude-code takes no config for role explore; it takes a model"
+
+// hostWithHarnesses writes the host configuration t's commands read, with a
+// harness of the project at root named Careful, of type claude-code.
+func hostWithHarnesses(t *testing.T, root string) {
+	t.Helper()
+	cfg := config.Default()
+	agent, err := cfg.Agent.WithProject(root, config.ProjectAgent{Harnesses: map[string]config.HarnessHost{"Careful": {Type: "claude-code"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.Agent = agent
+	if err := config.Save(configOf(t), cfg); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// withDefaultAgent writes block after the manifest of the project at root as
+// tempProject makes it, straight into the file, and is the whole of it.
+func withDefaultAgent(t *testing.T, root, block string) string {
+	t.Helper()
+	text := "version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\n" + block
+	if err := os.WriteFile(filepath.Join(root, manifest.File), []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return text
+}
+
+// I-0586, ADR-0417 § 2: the command that saved an option every start then
+// refused is refused itself, in the start's words with its key first, and
+// writes and commits nothing. Every refused option is listed, and a harness of
+// the project's own name is judged by its type.
+func TestAgentSetRefusesWhatEveryStartWouldRefuse(t *testing.T) {
+	t.Parallel()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	root := tempProject(t)
+	hostWithHarnesses(t, root)
+	gitIn(t, root, "init", "-q", "-b", "main")
+	gitIn(t, root, "config", "user.email", "t@t")
+	gitIn(t, root, "config", "user.name", "t")
+	gitIn(t, root, "add", "-A")
+	gitIn(t, root, "commit", "-q", "-m", "init")
+	before, head := readManifest(t, root), gitIn(t, root, "rev-parse", "HEAD")
+	saved := func(harness string, more ...string) []string {
+		return append([]string{"agent", "set", "--replace", "--harness=" + harness, "--model=claude-opus-5-5", "--config=effort=high", "--role-model=explore=claude-haiku-5-5", "--role-config=explore.effort=medium"}, more...)
+	}
+	says := "rule: " + exploreRefused + " (leave it out, or remove it with --role-config explore.effort=)"
+	for name, c := range map[string]struct {
+		args []string
+		says []string
+	}{
+		"as it was typed":                 {saved("claude-code"), []string{says}},
+		"as the dashboard runs it":        {saved("claude-code", "--autocommit", "--json"), []string{says}},
+		"a harness of the project's name": {saved("Careful"), []string{says}},
+		"every option it refuses": {saved("claude-code", "--config=zeal=1"), []string{"rule: agent config zeal: claude-code takes no config key", "(leave it out, or remove it with --unset zeal)",
+			exploreRefused + " (leave it out, or remove it with --role-config explore.effort=)"}},
+		"a role it does not have": {[]string{"agent", "set", "--harness=claude-code", "--role-model=plan=haiku"}, []string{"rule: agent role plan: claude-code has no sub-agent for role", "remove it with --unset-role plan)"}},
+	} {
+		out, errOut, code := runIn(t, root, c.args...)
+		if code != 1 || out != "" {
+			t.Errorf("%s: exit %d, output %q, want it refused: %s", name, code, out, errOut)
+		}
+		for _, want := range c.says {
+			if !strings.Contains(errOut, want) {
+				t.Errorf("%s: want the refusal to say %q:\n%s", name, want, errOut)
+			}
+		}
+		if after := readManifest(t, root); after != before {
+			t.Fatalf("%s: the refusal wrote the manifest:\n%s", name, after)
+		}
+	}
+	if now := gitIn(t, root, "rev-parse", "HEAD"); now != head {
+		t.Errorf("a refusal committed: %s, was %s", now, head)
+	}
+}
+
+// ADR-0417 § 2: a default that is refused already is refused a change of
+// another field until the option goes, and a write that removes it, alone or
+// with others, is taken; one that is turned off, or has its role turned off,
+// is not judged.
+func TestAgentSetOnADefaultThatIsRefusedAlready(t *testing.T) {
+	t.Parallel()
+	root := tempProject(t)
+	hostWithHarnesses(t, root)
+	for name, c := range map[string]struct {
+		block string
+		args  []string
+		taken bool
+	}{
+		"another field":                      {refusedBlock, []string{"--model=claude-sonnet-5"}, false},
+		"the option removed":                 {refusedBlock, []string{"--role-config=explore.effort="}, true},
+		"the option removed, a model set":    {refusedBlock, []string{"--role-config=explore.effort=", "--model=claude-sonnet-5"}, true},
+		"its role removed":                   {refusedBlock, []string{"--unset-role=explore"}, true},
+		"another field of one that is off":   {refusedBlock + "  enabled: false\n", []string{"--model=claude-sonnet-5"}, true},
+		"another field, the role turned off": {refusedBlock + "      enabled: false\n", []string{"--model=claude-sonnet-5"}, true},
+	} {
+		before := withDefaultAgent(t, root, c.block)
+		_, errOut, code := runIn(t, root, append([]string{"agent", "set"}, c.args...)...)
+		after := readManifest(t, root)
+		if c.taken && (code != 0 || after == before) {
+			t.Errorf("%s: exit %d, want it taken: %s\n%s", name, code, errOut, after)
+		}
+		if !c.taken && (code != 1 || after != before || !strings.Contains(errOut, exploreRefused)) {
+			t.Errorf("%s: exit %d, want it refused and nothing written: %s\n%s", name, code, errOut, after)
+		}
+	}
+}
+
+// ADR-0417 § 2: where the host cannot say what the harness is, the write is
+// taken: a name the project does not list, and a configuration that cannot be
+// parsed.
+func TestAgentSetIsTakenWhereTheHostCannotJudgeIt(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		harness string
+		host    func(t *testing.T, root string)
+	}{
+		"a harness that does not resolve": {"Elsewhere", hostWithHarnesses},
+		"an unreadable configuration": {"claude-code", func(t *testing.T, _ string) {
+			if err := os.WriteFile(configOf(t), []byte("{not json"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := tempProject(t)
+			c.host(t, root)
+			if _, errOut, code := runIn(t, root, "agent", "set", "--harness="+c.harness, "--role-config=explore.effort=medium"); code != 0 {
+				t.Fatalf("exit %d, want it taken: %s", code, errOut)
+			}
+			if got := readManifest(t, root); !strings.Contains(got, "effort: medium") {
+				t.Errorf("the manifest does not hold it:\n%s", got)
+			}
+		})
+	}
+}
+
+// ADR-0417 §§ 2, 3: flai story new refuses agent flags that would give the
+// story a refused option, its own or the default's, saying where each comes
+// from, and makes no story; with no agent flag the story is made with the
+// default's copy, with a warning on the error stream alone. An epic and a task
+// carry no agent and are not warned of.
+func TestStoryNewRefusesAnOptionItsHarnessRefuses(t *testing.T) {
+	t.Parallel()
+	root := tempProject(t)
+	hostWithHarnesses(t, root)
+	stories := func() []string {
+		t.Helper()
+		found, err := filepath.Glob(filepath.Join(root, "wip/kanban/stories/S-*.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return found
+	}
+	refused := func(says string, args ...string) {
+		t.Helper()
+		if out, errOut, code := runIn(t, root, append([]string{"story", "new", "Refused"}, args...)...); code != 1 || out != "" || !strings.Contains(errOut, says) {
+			t.Errorf("%v: exit %d, output %q, want it refused saying %q: %s", args, code, out, says, errOut)
+		}
+		if made := stories(); len(made) != 0 {
+			t.Fatalf("%v: a refused story was made: %v", args, made)
+		}
+	}
+	own := "rule: " + exploreRefused + " (leave it out)"
+	refused(own, "--harness=claude-code", "--role-config=explore.effort=medium")
+	refused(own, "--harness=Careful", "--role-config=explore.effort=medium", "--autocommit")
+	refused(own, "--role-config=explore.effort=medium") // on the harness an agent that names none starts on
+
+	before := withDefaultAgent(t, root, refusedBlock)
+	refused("rule: "+exploreRefused+" (it comes from the project's default agent, which the story copies: remove it there", "--model=claude-sonnet-5")
+	refused(own, "--role-config=explore.effort=low")
+
+	if _, errOut, code := runIn(t, root, "epic", "new", "E"); code != 0 || strings.Contains(errOut, "refuses") {
+		t.Errorf("an epic: exit %d %s", code, errOut)
+	}
+	for i, args := range [][]string{{"--json"}, {"--json", "--after=S-0001"}} { // unchecked, and checked before it is kept
+		out, errOut, code := runIn(t, root, append([]string{"story", "new", "Copied"}, args...)...)
+		var made struct {
+			ID   string `json:"id"`
+			Item struct {
+				ID string `json:"id"`
+			} `json:"item"`
+		}
+		if err := json.Unmarshal([]byte(out), &made); code != 0 || err != nil || made.ID+made.Item.ID == "" {
+			t.Fatalf("%v: exit %d, %v, want the story made and its JSON alone on the output %q: %s", args, code, err, out, errOut)
+		}
+		if !strings.Contains(errOut, `"level":"WARN"`) || !strings.Contains(errOut, "'s agent cannot start: "+exploreRefused+"; the story copied it from the project's default agent") {
+			t.Errorf("%v: no warning of the copied option: %s", args, errOut)
+		}
+		if n := len(stories()); n != i+1 {
+			t.Errorf("%v: %d stories, want %d", args, n, i+1)
+		}
+	}
+	if _, errOut, code := runIn(t, root, "task", "new", "T", "--story=S-0001"); code != 0 || strings.Contains(errOut, "refuses") {
+		t.Errorf("a task: exit %d %s", code, errOut)
+	}
+	if after := readManifest(t, root); after != before {
+		t.Errorf("the manifest changed:\n%s", after)
 	}
 }

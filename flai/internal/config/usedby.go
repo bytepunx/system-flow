@@ -112,6 +112,25 @@ func (a AgentStart) resolvedName(root, name string) string {
 	return ""
 }
 
+// AdapterTypes is how an agent's harness name resolves to its adapter type in
+// the project at root (ResolveHarness), for harness.Refused, which reads no
+// host configuration (ADR-0417 § 1). The empty name is an agent's that names
+// none, which starts on the project's command when the host has one, and on
+// claude-code otherwise (ADR-0261).
+func (a AgentStart) AdapterTypes(root string) func(name string) (string, bool) {
+	command := len(a.ForProject(root).Command) > 0
+	return func(name string) (string, bool) {
+		if name == "" {
+			name = DefaultHarnessType
+			if command {
+				name = CommandHarness
+			}
+		}
+		h, ok := a.ResolveHarness(root, name)
+		return h.Type, ok
+	}
+}
+
 // HarnessUsers are the keys of the agents that use each harness, by the
 // harness's name, each list sorted (ADR-0372 § 5): an agent is under the
 // harness it resolves to, a disabled one too, and one that resolves to none

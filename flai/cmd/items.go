@@ -93,6 +93,11 @@ the template gives, for a form or a script to start from, and creates nothing.%s
 			if err != nil {
 				return err
 			}
+			if agent != nil {
+				if err := a.refusedNewStoryAgent(repo, agent); err != nil {
+					return err
+				}
+			}
 			opt := workitem.NewOptions{
 				Type: typ, Title: args[0], Nature: nature, Parent: parent,
 				Owner: orDefault(owner, a.author()), Tags: tags, Touches: touches, Topics: topics, After: after, Agent: agent, Draft: draft, Now: a.now(),
@@ -133,6 +138,7 @@ the template gives, for a form or a script to start from, and creates nothing.%s
 				if err != nil {
 					return err
 				}
+				a.warnCopiedAgent(repo, res.Item)
 				told := a.grown(watch, res.Item.ID, a.writer())
 				if a.jsonOut {
 					return a.printJSON(struct {
@@ -154,6 +160,7 @@ the template gives, for a form or a script to start from, and creates nothing.%s
 			if err != nil {
 				return err
 			}
+			a.warnCopiedAgent(repo, it)
 			told := a.grown(watch, it.ID, a.writer())
 			if a.jsonOut {
 				return a.printJSON(struct {

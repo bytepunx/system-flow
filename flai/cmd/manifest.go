@@ -3,13 +3,18 @@ package cmd
 import (
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
+	"github.com/goccy/go-yaml"
 	"github.com/spf13/cobra"
 
 	"github.com/bytepunx/system-flow/flai/internal/formulas"
+	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // newManifestCmd groups the commands that change system-flow.yaml's
@@ -83,10 +88,12 @@ The manifest is checked whole, as it would be after the change, as flai check
 checks it. A key outside the list, a value not of its key's kind, or a problem
 the result would have is refused with the field and the reason, such as
 orchestration.release.value: -1 is not an amount of zero or more, and nothing
-is written; the exit status is 1, as for a workflow rule's refusal. With
---json a refusal is {"refused": [{"field": ..., "reason": ...}]} on standard
-output, and a change {"set": [{"key": ..., "value": ...}], "unset": [...]},
-with "commit" when it was committed.
+is written. So is an option or a role in an agent the change touches that the
+agent's harness would refuse at a start; the exit status is 1, as for a
+workflow rule's refusal. With --json a refusal is
+{"refused": [{"field": ..., "reason": ...}]} on standard output, and a change
+{"set": [{"key": ..., "value": ...}], "unset": [...]}, with "commit" when it was
+committed.
 
 The change is committed, system-flow.yaml alone, only with --autocommit and
 unless the project sets dashboard.autocommit: false.`,
@@ -123,7 +130,11 @@ unless the project sets dashboard.autocommit: false.`,
 			} else if len(problems) > 0 {
 				return a.refusedSettings(&manifest.RefusedError{Problems: problems})
 			}
-			if err := manifest.WriteSettings(filepath.Join(repo.Root, manifest.File), set, unset); err != nil {
+			err = a.refusedAgents(repo, set, unset)
+			if err == nil {
+				err = manifest.WriteSettings(filepath.Join(repo.Root, manifest.File), set, unset)
+			}
+			if err != nil {
 				var refused *manifest.RefusedError
 				if errors.As(err, &refused) {
 					return a.refusedSettings(refused)
@@ -170,6 +181,49 @@ func analysisFormulaProblems(root, design string, set []manifest.Assignment) ([]
 		out = append(out, manifest.Problem{Field: key, Reason: reason})
 	}
 	return out, nil
+}
+
+// refusedAgents refuses the edit of set and unset for what its harness
+// refuses of each agent block it touches, by the block's key or one below it
+// such as agent.enabled, in the manifest as it would be (ADR-0417 § 2): a
+// *manifest.RefusedError with the block's key as each field, and a reason that
+// begins with the key of what is refused. An edit WriteSettings would refuse
+// is refused with its reason.
+func (a *app) refusedAgents(repo *workitem.Repo, set []manifest.Assignment, unset []string) error {
+	data, err := os.ReadFile(filepath.Join(repo.Root, manifest.File))
+	if err != nil {
+		return err
+	}
+	next, err := manifest.EditSettings(data, set, unset)
+	if err != nil {
+		return err
+	}
+	var m manifest.Manifest
+	if err := yaml.Unmarshal(next, &m); err != nil {
+		return fmt.Errorf("read %s as it would be after the change: %w", manifest.File, err)
+	}
+	touched := slices.Clone(unset)
+	for _, s := range set {
+		touched = append(touched, s.Key)
+	}
+	types := a.adapterTypes(repo)
+	var problems []manifest.Problem
+	for _, k := range m.KeyedAgents() {
+		goOn := "leave it out"
+		if !slices.Contains(touched, k.Key) {
+			if !slices.ContainsFunc(touched, func(key string) bool { return strings.HasPrefix(key, k.Key+".") }) {
+				continue
+			}
+			goOn = "the agent holds it already: remove it there first"
+		}
+		for _, r := range harness.RefusedIn(m, k.Key, types) {
+			problems = append(problems, manifest.Problem{Field: k.Key, Reason: fmt.Sprintf("%s (%s)", r.In(k.Key), goOn)})
+		}
+	}
+	if len(problems) > 0 {
+		return &manifest.RefusedError{Problems: problems}
+	}
+	return nil
 }
 
 // settingsHelp lists the catalog's keys for the command's help, each with

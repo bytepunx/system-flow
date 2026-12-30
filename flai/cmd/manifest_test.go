@@ -295,3 +295,65 @@ func TestManifestSetWritesAgentImageArgs(t *testing.T) {
 		t.Errorf("the help names the agent image's keys:\n%s", out)
 	}
 }
+
+// ADR-0417 § 2: flai manifest set refuses an agent that holds an option its
+// harness refuses, with the block's key as the field and first in the reason,
+// where the dashboard's pane reads what it is about, and writes nothing. It
+// judges only the blocks it touches, and only what they hold themselves; one
+// turned off is not judged, and turning it on is.
+func TestManifestSetRefusesAnAgentOptionItsHarnessRefuses(t *testing.T) {
+	t.Parallel()
+	root := tempProject(t)
+	hostWithHarnesses(t, root)
+	const (
+		explore = `"roles":{"explore":{"config":{"effort":"medium"}}}`
+		reason  = "planning.agent role explore config effort: claude-code takes no config for role explore; it takes a model (leave it out)"
+		held    = exploreRefused + " (the agent holds it already: remove it there first)"
+	)
+	for _, c := range []struct {
+		name    string
+		block   string
+		args    []string
+		field   string // refused with it when set, else taken
+		reason  string
+		reasons int
+	}{
+		{"planning.agent", "", []string{`planning.agent={"harness":"claude-code",` + explore + `}`}, "planning.agent", reason, 1},
+		{"beside a setting that is fine", "", []string{"planning.replan=agent", `planning.agent={"harness":"Careful",` + explore + `}`}, "planning.agent", reason, 1},
+		{"on the harness it falls back to", "", []string{`planning.agent={` + explore + `}`}, "planning.agent", reason, 1},
+		{"every option", "", []string{`planning.agent={"config":{"zeal":"1"},` + explore + `}`}, "planning.agent", "planning.agent config zeal: claude-code takes no config key", 2},
+		{"a defined role's", "", []string{`roles.reviewer.agent={"config":{"zeal":"1"}}`}, "roles.reviewer.agent", "roles.reviewer.agent config zeal: claude-code takes no config key", 1},
+		{"a harness not known here", "", []string{`planning.agent={"harness":"Elsewhere",` + explore + `}`}, "", "", 0},
+		{"a block given turned off", "", []string{`planning.agent={"enabled":false,` + explore + `}`}, "", "", 0},
+		{"a block over a refused default", refusedBlock, []string{`planning.agent={"model":"claude-sonnet-5"}`}, "", "", 0},
+		{"no agent's setting", refusedBlock, []string{"planning.schedule=daily"}, "", "", 0},
+		{"the default turned off", refusedBlock, []string{"agent.enabled=false"}, "", "", 0},
+		{"the role turned off", refusedBlock, []string{"agent.roles.explore.enabled=false"}, "", "", 0},
+		{"the default turned on", refusedBlock + "  enabled: false\n", []string{"agent.enabled=true"}, "agent", held, 1},
+		{"the default turned on by unsetting it", refusedBlock + "  enabled: false\n", []string{"--unset", "agent.enabled"}, "agent", held, 1},
+		{"another field of the default", refusedBlock, []string{"agent.auto_restarts=1"}, "agent", held, 1},
+	} {
+		before := withDefaultAgent(t, root, c.block)
+		out, errOut, code := runIn(t, root, append([]string{"manifest", "set", "--json"}, c.args...)...)
+		after := readManifest(t, root)
+		if c.field == "" {
+			if code != 0 || after == before {
+				t.Errorf("%s: exit %d, want it taken: %s %s", c.name, code, out, errOut)
+			}
+			continue
+		}
+		var got struct {
+			Refused []manifest.Problem `json:"refused"`
+		}
+		if err := json.Unmarshal([]byte(out), &got); err != nil || code != 1 || len(got.Refused) != c.reasons {
+			t.Errorf("%s: exit %d, %v, want %d refused: %s %s", c.name, code, err, c.reasons, out, errOut)
+			continue
+		}
+		if p := got.Refused[0]; p.Field != c.field || !strings.HasPrefix(p.Reason, c.reason) {
+			t.Errorf("%s: refused %+v, want %s: %s", c.name, p, c.field, c.reason)
+		}
+		if after != before {
+			t.Errorf("%s: the refusal wrote the manifest:\n%s", c.name, after)
+		}
+	}
+}

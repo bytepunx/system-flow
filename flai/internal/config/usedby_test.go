@@ -88,3 +88,27 @@ func TestAgentUsesFallBack(t *testing.T) {
 		}
 	}
 }
+
+// ADR-0417 § 1: a harness's name gives its adapter type as a start resolves
+// it, and no name the type an agent that names none starts on: the project's
+// command when the host has one, else claude-code.
+func TestAdapterTypes(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "p")
+	start, err := AgentStart{}.WithProject(root, ProjectAgent{Harnesses: map[string]HarnessHost{"Local": {Type: "opencode"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	types := start.AdapterTypes(root)
+	for name, want := range map[string]string{"": "claude-code", "claude-code": "claude-code", DefaultHarness: "claude-code", "Local": "opencode", "container": "container"} {
+		if got, ok := types(name); !ok || got != want {
+			t.Errorf("%q resolves to %q %t, want %q", name, got, ok, want)
+		}
+	}
+	if got, ok := types("Gone"); ok {
+		t.Errorf("a name the project does not list resolves to %q", got)
+	}
+	start.Command = []string{"run-agent"}
+	if got, ok := start.AdapterTypes(root)(""); !ok || got != CommandHarness {
+		t.Errorf("no name with a command set resolves to %q %t", got, ok)
+	}
+}

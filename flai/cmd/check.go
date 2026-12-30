@@ -24,7 +24,7 @@ func newCheckCmd(a *app) *cobra.Command {
 narratives and their index, the board, and documentation front matter.
 
 Findings print as path:line: level: rule: message. Errors exit 1; with
---strict warnings do too, except five that only the operator clears: the
+--strict warnings do too, except six that only the operator clears: the
 review column over its limit, which acceptance clears, an epic behind its
 stories (epic.lags-stories), which moving or accepting the epic clears,
 a built-in role file the project lacks (roles.baseline), whose baseline
@@ -38,7 +38,9 @@ agent.providers (host.providers, read from the same file), the manifest's
 providers (manifest.providers), or an agent, the manifest's or an open
 story's, that names a provider (manifest.provider, item.agent-provider),
 each naming the flai serve agent harness command that sets its values on a
-harness, which carries its own provider now.
+harness, which carries its own provider now, and an option of an agent, the
+manifest's or an open story's, that its harness refuses, so that no agent
+starts with it (agent.refused, ADR-0417), each naming how to remove it.
 
 With --story S-nnnn, a finding is inside the story when it is on the
 story's item file or one of its tasks', its narrative, a thread anchored on
@@ -74,7 +76,8 @@ configuration still holds, unless the story changes system-flow.yaml, which
 only the operator's flai serve checks move or clear --host-wide clears, a
 host.providers, a retired provider the host's configuration still holds,
 unless the story changes system-flow.yaml, which only the operator's removal
-of it clears, and a markdown or narrative.state finding on the
+of it clears, an agent.refused on another story's agent, or on the manifest's
+unless the story changes system-flow.yaml, and a markdown or narrative.state finding on the
 narrative of another story that is neither done nor cancelled, which that
 story's own close-out finds. A finding outside keeps its level and is printed with
 "(outside S-nnnn)"; it is a note that neither an error nor --strict fails

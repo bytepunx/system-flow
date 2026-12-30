@@ -536,3 +536,58 @@ func TestEditRefusesAnAgentsBodyThatTicks(t *testing.T) {
 		t.Error("the operator's tick was not written")
 	}
 }
+
+// ADR-0417 § 2: flai edit refuses agent flags that leave the story's agent
+// with an option its harness refuses, given now or held already, and writes
+// and commits nothing; it takes a write that removes the option, one that
+// removes the agent, and one that gives no agent flag at all.
+func TestEditRefusesAnAgentOptionItsHarnessRefuses(t *testing.T) {
+	t.Parallel()
+	root := editProject(t)
+	hostWithHarnesses(t, root)
+	file := filepath.Join(root, "wip/kanban/stories/S-0001-a-plain-story.md")
+	plain := read(t, file)
+	held := strings.Replace(plain, "tags:", refusedBlock+"tags:", 1)
+	head := gitIn(t, root, "rev-parse", "HEAD")
+	says := "rule: " + exploreRefused + " (leave it out, or remove it with --role-config explore.effort=)"
+	for name, c := range map[string]struct {
+		was   string
+		args  []string
+		taken bool
+	}{
+		"given":                             {plain, []string{"--harness=claude-code", "--role-config=explore.effort=medium", "--autocommit"}, false},
+		"given on the project's harness":    {plain, []string{"--harness=Careful", "--role-config=explore.effort=medium"}, false},
+		"given with a title":                {plain, []string{"--title=Renamed", "--role-config=explore.effort=medium"}, false},
+		"replacing the agent":               {held, []string{"--clear-agent", "--harness=claude-code", "--role-config=explore.effort=low"}, false},
+		"held, the model changed":           {held, []string{"--model=claude-sonnet-5"}, false},
+		"held, removed":                     {held, []string{"--role-config=explore.effort="}, true},
+		"held, removed, the model changed":  {held, []string{"--role-config=explore.effort=", "--model=claude-sonnet-5"}, true},
+		"held, its role removed":            {held, []string{"--unset-role=explore"}, true},
+		"held, the agent removed":           {held, []string{"--clear-agent"}, true},
+		"held, a tag set":                   {held, []string{"--tag=docs"}, true},
+		"given on a harness not known here": {plain, []string{"--harness=Elsewhere", "--role-config=explore.effort=medium"}, true},
+	} {
+		if err := os.WriteFile(file, []byte(c.was), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		_, errOut, code := runIn(t, root, append([]string{"edit", "S-0001"}, c.args...)...)
+		after := read(t, file)
+		if c.taken && (code != 0 || after == c.was) {
+			t.Errorf("%s: exit %d, want it taken: %s", name, code, errOut)
+		}
+		if !c.taken && (code != 1 || after != c.was || !strings.Contains(errOut, says)) {
+			t.Errorf("%s: exit %d, want it refused saying %q and nothing written: %s\n%s", name, code, says, errOut, after)
+		}
+	}
+	if now := gitIn(t, root, "rev-parse", "HEAD"); now != head {
+		t.Errorf("a refusal committed: %s, was %s", now, head)
+	}
+
+	// a title renames the file, so it is edited last
+	if err := os.WriteFile(file, []byte(held), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, errOut, code := runIn(t, root, "edit", "S-0001", "--title=Renamed"); code != 0 {
+		t.Errorf("a title while the agent holds a refused option: exit %d %s", code, errOut)
+	}
+}
