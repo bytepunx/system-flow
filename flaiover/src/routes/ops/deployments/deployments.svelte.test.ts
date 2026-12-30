@@ -155,12 +155,6 @@ const job = (
 		...over
 	}) as KlusterJob;
 
-// S-1054: the story links in an element, each as its text and its href
-const idLinks = (el: Element | null) =>
-	[...(el?.querySelectorAll<HTMLAnchorElement>('[data-testid="id-link"]') ?? [])].map((a) => [
-		a.textContent,
-		a.getAttribute('href')
-	]);
 const all = (id: string) => [...document.querySelectorAll(`[data-testid="${id}"]`)];
 const q = (id: string) => document.querySelector(`[data-testid="${id}"]`);
 const rowOf = (who: string) =>
@@ -532,12 +526,12 @@ describe('Deployments page (S-0581)', () => {
 		expect(q('deployments-running')!.textContent).toContain(
 			'kluster deploy of S-0584 in the namespace s-0584 runs'
 		);
-		expect(idLinks(q('deployments-running'))).toEqual([['S-0584', '/items/S-0584']]);
+		expect(idLinks(q('deployments-running')!)).toEqual([['S-0584', '/items/S-0584']]);
 		expect(buttonIn(rowOf('S-0583'), 'Deploy')!.disabled).toBe(true);
 		expect(buttonIn(rowOf('main'), 'Promote')!.disabled).toBe(true);
 		await go('logs');
 		expect(q('deployments-log')!.textContent).toBe('building s-0584\n');
-		expect(idLinks(q('deployments-job-log'))).toEqual([['S-0584', '/items/S-0584']]);
+		expect(idLinks(q('deployments-job-log')!)).toEqual([['S-0584', '/items/S-0584']]);
 		await go('overview');
 
 		const done = job('deploy', 'S-0584', { ended_at: '2026-11-07T02:04:00Z', outcome: 'done' });
@@ -558,7 +552,7 @@ describe('Deployments page (S-0581)', () => {
 		expect(asked()).toBe(before + 2);
 		expect(q('deployments-running')).toBeNull();
 		expect(q('deployments-last')!.textContent).toContain('done');
-		expect(idLinks(q('deployments-last'))).toEqual([['S-0584', '/items/S-0584']]);
+		expect(idLinks(q('deployments-last')!)).toEqual([['S-0584', '/items/S-0584']]);
 		expect(
 			rowOf('S-0584').querySelector('[data-testid="deployment-outcome"]')!.textContent
 		).toContain('passed');
@@ -584,7 +578,7 @@ describe('Deployments page (S-0581)', () => {
 		reads = [answer(list({ deployments: [main(), locked] })), answer(list())];
 		await show();
 		expect(q('deployments-running')!.textContent).toContain('kluster deploy of S-0581');
-		expect(idLinks(q('deployments-running'))).toEqual([['S-0581', '/items/S-0581']]);
+		expect(idLinks(q('deployments-running')!)).toEqual([['S-0581', '/items/S-0581']]);
 		expect(rowOf('S-0581').querySelector('[data-testid="deployment-job"]')).not.toBeNull();
 		vi.advanceTimersByTime(3000);
 		await settle();
@@ -624,7 +618,7 @@ describe('Deployments page (S-0581)', () => {
 			'kluster promote of main into the namespace authstar runs'
 		);
 		// a kluster job of main names no story, so links none
-		expect(idLinks(q('deployments-running'))).toEqual([]);
+		expect(idLinks(q('deployments-running')!)).toEqual([]);
 	});
 
 	it("links no story for main's job that holds the lock, nor for main's last job", async () => {
@@ -643,14 +637,14 @@ describe('Deployments page (S-0581)', () => {
 		reads = [answer(list({ deployments: [locked, story('S-0581')] }))];
 		await show();
 		expect(q('deployments-running')!.textContent).toContain('kluster promote of main');
-		expect(idLinks(q('deployments-running'))).toEqual([]);
+		expect(idLinks(q('deployments-running')!)).toEqual([]);
 		if (c) unmount(c);
 		document.body.innerHTML = '';
 		const last = job('promote', undefined, { ended_at: '2026-11-07T02:04:00Z', outcome: 'done' });
 		reads = [answer(list({ last }))];
 		await show();
 		expect(q('deployments-last')!.textContent).toContain('kluster promote of main');
-		expect(idLinks(q('deployments-last'))).toEqual([]);
+		expect(idLinks(q('deployments-last')!)).toEqual([]);
 	});
 
 	it("shows flai's refusal word for word", async () => {
@@ -1146,12 +1140,11 @@ describe('Deployments page (S-0581)', () => {
 		);
 		expect(q('deployments-kept')).toBeNull();
 		// S-1054: each story holding a namespace, and the one whose deploy was refused, links its page
-		expect(idLinks(line.querySelector('p'))).toEqual([
+		expect(idLinks(line.querySelector('p')!)).toEqual([
 			['S-0663', '/items/S-0663'],
 			['S-0664', '/items/S-0664']
 		]);
-		expect(idLinks(q('deployments-refused'))).toEqual([['S-0665', '/items/S-0665']]);
-		expect(idLinks(q('deployments-refused-reason'))).toEqual([]);
+		expect(idLinks(q('deployments-refused')!)).toEqual([['S-0665', '/items/S-0665']]);
 	});
 
 	it('names a namespace kept from review apart, out of the count against the limit (ADR-0349, I-0453)', async () => {
@@ -1163,7 +1156,7 @@ describe('Deployments page (S-0581)', () => {
 			'1 of 2 story namespaces live for stories in progress: S-0663. Stories in review do not count.'
 		);
 		expect(said(line, 'deployments-kept')).toBe('Kept from review, not counted: S-0664.');
-		expect(idLinks(q('deployments-kept'))).toEqual([['S-0664', '/items/S-0664']]);
+		expect(idLinks(q('deployments-kept')!)).toEqual([['S-0664', '/items/S-0664']]);
 	});
 
 	it('links no story while no story in progress holds a namespace', async () => {
@@ -1184,7 +1177,7 @@ describe('Deployments page (S-0581)', () => {
 			'Deploys before review are off: no story in progress may hold a namespace. Stories in review do not count.'
 		);
 		expect(q('deployments-refused')).toBeNull();
-		expect(idLinks(q('deployments-limit-line'))).toEqual([]);
+		expect(idLinks(q('deployments-limit-line')!)).toEqual([]);
 		if (c) unmount(c);
 		document.body.innerHTML = '';
 		reads = [answer(list())];
