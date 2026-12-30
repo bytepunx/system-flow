@@ -6,7 +6,7 @@ title: "A tagged flai release whose workflow fails is raised to nobody: flai ser
 status: ready
 owner: alex
 created: 2026-12-30T12:33:03Z
-updated: 2026-12-30T15:23:54Z
+updated: 2026-12-30T16:16:58Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:08Z
@@ -78,10 +78,10 @@ cost_of_delay:
   at: 2026-12-30T13:17:49Z
 forecast:
   duration: 1h15m
-  delivery: 2026-12-30T18:31:00Z
-  basis: "Its own forecast of 1h15m; 3rd in the pull order with an in-progress limit of 2, behind S-1054, S-1091, S-1092 and S-1103."
+  delivery: 2026-12-30T18:22:00Z
+  basis: "Its own forecast of 1h15m; 1st in the pull order with an in-progress limit of 2, behind S-1092 and S-1103."
   by: flai
-  at: 2026-12-30T15:23:54Z
+  at: 2026-12-30T16:16:58Z
 finalized:
   by: alex
   at: 2026-12-30T14:55:45Z

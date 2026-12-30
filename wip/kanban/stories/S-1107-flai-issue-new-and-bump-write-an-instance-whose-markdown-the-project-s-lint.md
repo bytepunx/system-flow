@@ -6,7 +6,7 @@ title: flai issue new and bump write an instance whose markdown the project's li
 status: backlog
 owner: alex
 created: 2026-12-30T15:05:03Z
-updated: 2026-12-30T15:45:41Z
+updated: 2026-12-30T16:16:58Z
 transitions: []
 tags: [cli, issues]
 topics: [testing, docs, issues, adr]
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-12-30T15:25:39Z
 forecast:
   duration: 1h15m
-  delivery: 2026-12-31T16:49:00Z
-  basis: "Its own forecast of 1h15m; 25th in the pull order with an in-progress limit of 2, behind S-1054, S-1091, S-1092, S-1103, S-1098, S-1101, S-1100, S-1099, S-1102, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1104, S-1105 and S-1106."
+  delivery: 2026-12-31T16:44:00Z
+  basis: "Its own forecast of 1h15m; 24th in the pull order with an in-progress limit of 2, behind S-1092, S-1103, S-1098, S-1112, S-1101, S-1100, S-1099, S-1102, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1104, S-1105 and S-1106."
   by: flai
-  at: 2026-12-30T15:45:41Z
+  at: 2026-12-30T16:16:58Z
 finalized:
   by: orchestrator
   at: 2026-12-30T15:31:07Z
