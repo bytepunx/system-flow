@@ -6,7 +6,7 @@ title: flai serve's validate job checks a story with the host's own flai, not th
 status: backlog
 owner: alex
 created: 2026-12-30T12:33:01Z
-updated: 2026-12-30T13:14:44Z
+updated: 2026-12-30T13:16:09Z
 transitions: []
 tags: [cli]
 topics: [workflow, acceptance]
@@ -35,16 +35,15 @@ usage:
           cache_write: 344393
           cost: 4.5348
     - kind: orchestrator
-      seconds: 83
+      seconds: 127
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 16
-          output: 73
-          cache_read: 672481
-          cache_write: 106359
-          cost: 0.9869
-draft: true
+          input: 18
+          output: 79
+          cache_read: 807306
+          cache_write: 115025
+          cost: 1.1687
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 1h
@@ -59,6 +58,9 @@ forecast:
   basis: "Its own forecast of 1h9m; 16th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1094, S-1095, S-1092, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1096."
   by: flai
   at: 2026-12-30T13:14:44Z
+finalized:
+  by: alex
+  at: 2026-12-30T13:16:09Z
 ---
 # S-1097 flai serve's validate job checks a story with the host's own flai, not the manifest's flai.command, so a host behind the tree fails every story ticked with evidence
 
