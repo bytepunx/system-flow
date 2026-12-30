@@ -2,11 +2,12 @@
 
 ## Unreleased
 
+- S-1090 `design/conventions/work-management.md` and `delegation.md`, and the verifier's definition: the story's agent has its verifier review the diff `main...<commit>` while the first close-out runs, at the commit it asked the close-out at, edits nothing in the worktree until the close-out has ended, and fixes what both found in one commit. After a fix, a fresh verifier reviews the fix beside the next close-out: its diff, the criteria found unmet, the other findings, and each criterion found met whose named files the fix changed; the whole diff is reviewed again only when the fix changed a file no finding named or asked for. The move to `review` needs a close-out passed at the head, every criterion found met by a review or waived, and reviews that together cover the branch's own change there. An agent with no sub-agents, or whose verifier is off, reviews the diff itself in the same order (patch, ADR-0416).
+
 ## 1.1.104 - 2026-12-30
 
 - S-1086 The HTTP MCP server registers every tool for every bound caller and gates only the orchestrator's role, while a run's bearer is in its agent's environment, so a role's own shell can call tools its role file and the guard hook withhold (patch).
 - S-1086 `design/conventions/strategic-agents.md`: a role is held to its rules by `flai guard` and, for a call over HTTP with its run's credential, by flai's MCP server, which applies the same rules (ADR-0413). It needs the flai release that carries S-1086: under an older one the guard alone holds it.
-- S-1090 `design/conventions/work-management.md` and `delegation.md`, and the verifier's definition: the story's agent has its verifier review the diff `main...<commit>` while the first close-out runs, at the commit it asked the close-out at, edits nothing in the worktree until the close-out has ended, and fixes what both found in one commit. After a fix, a fresh verifier reviews the fix beside the next close-out: its diff, the criteria found unmet, the other findings, and each criterion found met whose named files the fix changed; the whole diff is reviewed again only when the fix changed a file no finding named or asked for. The move to `review` needs a close-out passed at the head, every criterion found met by a review or waived, and reviews that together cover the branch's own change there. An agent with no sub-agents, or whose verifier is off, reviews the diff itself in the same order (patch, ADR-0416).
 
 ## 1.1.103 - 2026-12-30
 
