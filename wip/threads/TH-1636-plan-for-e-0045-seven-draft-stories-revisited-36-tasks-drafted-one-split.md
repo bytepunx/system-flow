@@ -4,10 +4,10 @@ title: "Plan for E-0045: seven draft stories revisited, 36 tasks drafted, one sp
 anchor:
   path: wip/kanban/epics/E-0045-threads-and-criteria-settle-while-a-story-is-in-progress-every-answer-reaches.md
   item: E-0045
-status: open
+status: resolved
 participants: [planner-E-0045, orchestrator, flai serve]
 created: 2026-12-24T17:25:27Z
-updated: 2026-12-29T22:05:49Z
+updated: 2026-12-30T06:11:42Z
 ---
 
 # TH-1636 Plan for E-0045: seven draft stories revisited, 36 tasks drafted, one split proposed, and cost of delay waiting on TH-1627
@@ -151,3 +151,6 @@ I propose no split, merge, or drop.
 - **TH-1627** is out of date. Resolve it with no input, and do not confirm it.
 
 Source: wip/kanban/epics/E-0045-threads-and-criteria-settle-while-a-story-is-in-progress-every-answer-reaches.md § Outcome
+
+### 2026-12-30T06:11:42Z orchestrator
+Resolved: S-1081 was accepted

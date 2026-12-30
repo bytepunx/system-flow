@@ -3,10 +3,10 @@ id: E-0045
 type: epic
 nature: improvement
 title: "Threads and criteria settle while a story is in progress: every answer reaches the agent that owns its thread, and review holds nothing that only review settles"
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-24T17:00:50Z
-updated: 2026-12-29T21:59:48Z
+updated: 2026-12-30T06:11:42Z
 transitions:
   - to: ready
     at: 2026-12-28T19:41:04Z
@@ -14,13 +14,21 @@ transitions:
   - to: in-progress
     at: 2026-12-28T19:41:12Z
     by: agent-S-1061
+  - to: review
+    at: 2026-12-30T06:02:58Z
+    by: flai
+  - to: validate
+    at: 2026-12-30T06:02:58Z
+    by: flai
+  - to: done
+    at: 2026-12-30T06:11:42Z
+    by: orchestrator
 tags: [cli, dashboard, conventions]
 topics: [threads, acceptance, workflow, strategic-agents, testing]
 usage:
   source: sum
-  seconds: 86342
-  estimated: true
-  priced_by: estimate
+  seconds: 90289
+  priced_by: harness
   turns:
     - day: 2026-12-28
       ceremony: 25
@@ -31,7 +39,7 @@ usage:
     - day: 2026-12-30
       ceremony: 2
       test_runs: 2
-      work: 148
+      work: 211
   subagents:
     - type: claude
       runs: 5
@@ -49,10 +57,10 @@ usage:
       cost: 93.8296
       last: 2026-12-30T02:35:56Z
     - type: verifier
-      runs: 9
-      calls: 97
-      cost: 5.9255
-      last: 2026-12-30T03:09:43Z
+      runs: 12
+      calls: 129
+      cost: 7.3774
+      last: 2026-12-30T05:56:46Z
   models:
     - model: claude-opus-5-5
       input: 21713
@@ -61,17 +69,17 @@ usage:
       cache_write: 19039775
       cost: 229.338
     - model: claude-opus-5-6
-      input: 62
-      output: 327
-      cache_read: 4755772
-      cache_write: 494716
-      cost: 4.0931
+      input: 1925
+      output: 60885
+      cache_read: 17410096
+      cache_write: 562038
+      cost: 9.2019
     - model: claude-sonnet-5-6
-      input: 218
-      output: 111242
-      cache_read: 10761283
-      cache_write: 1494590
-      cost: 5.9255
+      input: 290
+      output: 148397
+      cache_read: 13303271
+      cache_write: 1824988
+      cost: 7.3774
   strategic:
     - kind: planner
       seconds: 12332
@@ -96,7 +104,7 @@ usage:
           cache_write: 2174904
           cost: 29.5849
     - kind: orchestrator
-      seconds: 4540
+      seconds: 4728
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -106,17 +114,17 @@ usage:
           cache_write: 341387
           cost: 1.3666
         - model: claude-opus-5-6
-          input: 614
-          output: 4369
-          cache_read: 25464691
-          cache_write: 4071070
-          cost: 33.9713
+          input: 626
+          output: 4443
+          cache_read: 25928886
+          cache_write: 4184739
+          cost: 34.6974
         - model: claude-sonnet-5-6
-          input: 240
-          output: 1290
-          cache_read: 11448346
-          cache_write: 1662145
-          cost: 6.9105
+          input: 268
+          output: 1390
+          cache_read: 12668470
+          cache_write: 1823501
+          cost: 7.6328
 ---
 # E-0045 Threads and criteria settle while a story is in progress: every answer reaches the agent that owns its thread, and review holds nothing that only review settles
 
@@ -152,3 +160,6 @@ The operator asked for this epic's stories on 2026-12-24 in the assistant's conv
 - `Review.svelte` reloads its blockers on merge, resolve, kluster, and checks events only, not on a change to a thread or to the item.
 - 2026-12-28T19:41:04Z: moved to ready: follows S-1061, which moved to ready
 - 2026-12-28T19:41:12Z: moved to in-progress: follows S-1061, which moved to in-progress
+- 2026-12-30T06:02:58Z: moved to review: follows S-1081, which moved to validate
+- 2026-12-30T06:02:58Z: moved to validate: follows S-1081, which moved to validate
+- 2026-12-30T06:11:42Z: moved to done: follows S-1081, which moved to done

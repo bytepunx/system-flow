@@ -1,9 +1,9 @@
 ---
 kind: analyzer
-accrued_cost: 79.2545
-accrued_seconds: 5715
-tasks_completed: 8
-last_run: 2026-12-21T07:56:59Z
+accrued_cost: 88.1242
+accrued_seconds: 6282
+tasks_completed: 9
+last_run: 2026-12-30T05:55:54Z
 ---
 
 # Analyzer activity
@@ -75,3 +75,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: I-0478, I-0479, I-0483, I-0506, I-0510, I-0512, I-0513, I-0514
 - Seconds: 503
 - Cost: 6.9930 USD, estimated
+
+### 2026-12-30T05:55:54Z
+
+- Summary: Wrote `design/analysis/2026-12-30-all.md` (window 2026-11-30 to 2026-12-30, seven findings, indexed in `design/analysis/README.md`): 49 stories landed in two weeks against 53 the week before, mainly because a refused sub-agent role setting stopped the orchestrator, planner, and curator for four days unseen, seven flai releases failed to publish, and the lane sent 26 stories back; filed I-0586, I-0587, and I-0588 and bumped I-0478, I-0479, I-0513, I-0514, I-0551, and I-0575, all written in S-1068's worktree for that story to commit.
+- Trigger: formula analysis-cadence S-1068
+- Items: none
+- Seconds: 567
+- Cost: 8.8697 USD, estimated

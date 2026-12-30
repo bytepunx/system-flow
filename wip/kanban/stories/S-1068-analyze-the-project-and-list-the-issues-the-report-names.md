@@ -3,16 +3,22 @@ id: S-1068
 type: story
 nature: improvement
 title: Analyze the project and list the issues the report names
-status: ready
+status: review
 owner: alex
 created: 2026-12-28T06:00:10Z
-updated: 2026-12-28T06:00:13Z
+updated: 2026-12-30T05:58:37Z
 transitions:
   - to: ready
     at: 2026-12-28T06:00:13Z
     by: flai-serve
+  - to: in-progress
+    at: 2026-12-30T05:45:55Z
+    by: agent-S-1068
+  - to: review
+    at: 2026-12-30T05:58:37Z
+    by: agent-S-1068
 tags: []
-touches: [wip/kanban/stories/S-1068-analyze-the-project-and-list-the-issues-the-report-names.md]
+touches: [wip/kanban/stories/S-1068-analyze-the-project-and-list-the-issues-the-report-names.md, design/issues/I-0478-the-http-mcp-server-registers-every-tool-for-every-bound-caller-and-gates-only.md, design/issues/I-0479-flai-guard-s-reading-of-a-role-s-shell-line-knows-no-interpreter-that-writes.md, design/issues/I-0513-claude-md-lists-the-states-without-validating-and-the-strategic-agents.md, design/issues/I-0514-a-story-whose-branch-changes-a-role-file-or-a-formula-is-not-held-for-the.md, design/issues/I-0551-every-host-api-story-appends-to-the-same-last-lines-of-writetables-required.md, design/issues/I-0575-flai-serve-s-validate-job-checks-a-story-with-the-host-s-own-flai-not-the.md, design/issues/I-0586-a-sub-agent-role-config-the-claude-code-harness-refuses-is-accepted-by-flai.md, design/issues/I-0587-a-tagged-flai-release-whose-workflow-fails-is-raised-to-nobody-flai-serve-says.md, design/issues/I-0588-a-flai-actions-block-in-text-that-flai-quotes-into-its-own-thread-entry-is-read.md, design/issues/summary.md, design/issues/I-0589-the-analysis-cadence-formula-s-step-2-lists-no-issue-when-the-analyzer-files.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -21,12 +27,21 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
-      config:
-        effort: medium
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 769
+  priced_by: harness
+  turns:
+    - day: 2026-12-30
+      ceremony: 1
+      work: 29
+  models:
+    - model: claude-opus-5-6
+      input: 66
+      output: 14530
+      cache_read: 6318934
+      cache_write: 247360
+      cost: 3.5335
   strategic:
     - kind: orchestrator
       seconds: 29
@@ -45,6 +60,15 @@ usage:
           cache_write: 41373
           cost: 0.0799
 formula: analysis-cadence
+evidence:
+  - criterion: Run the analyzer and write its report
+    task: T-4551
+    by: agent-S-1068
+    at: 2026-12-30T05:58:32Z
+  - criterion: List the open issues the analyzer's report names
+    task: T-4552
+    by: agent-S-1068
+    at: 2026-12-30T05:58:32Z
 ---
 # S-1068 Analyze the project and list the issues the report names
 
@@ -54,8 +78,8 @@ Run the analyzer on its focus, or on all three, and list the open issues its rep
 
 ## Acceptance criteria
 
-- [ ] Run the analyzer and write its report
-- [ ] List the open issues the analyzer's report names
+- [x] Run the analyzer and write its report
+- [x] List the open issues the analyzer's report names
 
 ## Tasks
 - T-4551 Run the analyzer and write its report
@@ -64,3 +88,23 @@ Run the analyzer on its focus, or on all three, and list the open issues its rep
 ## Notes
 
 Made by `flai formula run analysis-cadence` from `design/workflows/formulas/analysis-cadence.md`, with the inputs `focus=`.
+
+The analyzer wrote `design/analysis/2026-12-30-all.md` in the main checkout, over 2026-11-30 to 2026-12-30. Its nine open issues are on this story's branch, so step 2, run in the main checkout, exited 0 and listed none of them (I-0589). The same listing in the worktree gave these nine:
+
+| Issue | Class | Title | Story that links it |
+|-------|-------|-------|---------------------|
+| I-0478 | impression | The HTTP MCP server registers every tool for every bound caller and gates only the orchestrator's role, while a run's bearer is in its agent's environment, so a role's own shell can call tools its role file and the guard hook withhold | S-1086 |
+| I-0479 | impression | flai guard's reading of a role's shell line knows no interpreter that writes (python3, node, awk, curl -o, tar), takes env -S's glued string as one program, and allows /tmp by prefix without resolving a link | S-1087 |
+| I-0513 | defect | CLAUDE.md lists the states without validating, and the strategic-agents convention names four roles, not the assistant or the merger | S-1088 |
+| I-0514 | impression | A story whose branch changes a role file or a formula is not held for the operator at acceptance, as one that changes the workflow file is | S-0997 |
+| I-0551 | efficiency | Every host API story appends to the same last lines of writeTables, REQUIRED_METHODS, METHOD_RELEASES, and Examples, so each acceptance sends the next one back from validate on a rebase conflict | none |
+| I-0575 | blocker | flai serve's validate job checks a story with the host's own flai, not the manifest's flai.command, so a host behind the tree fails every story ticked with evidence | none |
+| I-0586 | defect | A sub-agent role config the claude-code harness refuses is accepted by flai agent set, every strategic start then fails with no thread to the operator, and a story made meanwhile keeps the refused block after the default is fixed | none |
+| I-0587 | efficiency | A tagged flai release whose workflow fails is raised to nobody: flai serve says only that the release is not published, and the host stays behind main | none |
+| I-0588 | impression | A flai-actions block in text that flai quotes into its own thread entry is read back as the entry's actions, so a move's reason written by someone else can put a button in front of the operator | none |
+
+I-0586, I-0587, and I-0588 are new; the analyzer bumped the other six.
+
+S-1086, S-1087, and S-1088 are backlog drafts this story's agent made, for the operator to finalize or cancel. `flai check` warned `issues.no-story` on their three issues, open more than a week, which stopped T-4551's close.
+
+This story also filed I-0589, a defect the report does not name: the formula's step 2 reads the main checkout, where an instance's issues are not.

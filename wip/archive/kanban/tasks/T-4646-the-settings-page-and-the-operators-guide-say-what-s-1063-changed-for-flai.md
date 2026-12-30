@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 146
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 6
-      output: 13
-      cache_read: 854946
-      cache_write: 17350
-      cost: 0.68
+      input: 95
+      output: 3016
+      cache_read: 862299
+      cache_write: 27837
+      cost: 0.4558
 ---
 # T-4646 The settings page and the operators guide say what S-1063 changed for FLAI_REASONS and for an answered planner
 

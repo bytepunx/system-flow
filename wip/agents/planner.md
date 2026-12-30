@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2232.7203
-accrued_seconds: 272182
-tasks_completed: 550
-last_run: 2026-12-30T03:14:10Z
+accrued_cost: 2242.5188
+accrued_seconds: 272931
+tasks_completed: 553
+last_run: 2026-12-30T06:10:50Z
 ---
 
 # Planner activity
@@ -4389,3 +4389,26 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1085, T-4659, T-4660, T-4661, T-4662
 - Seconds: 505
 - Cost: 5.8207 USD, estimated
+
+### 2026-12-30T06:03:22Z
+
+- Summary: Planned S-1086: created T-4663 to T-4668 in four layers, set 33 touches, topics mcp and security, forecast 2h, cost of delay value 15 USD a week; plan on TH-1748
+- Items: S-1086, T-4663, T-4664, T-4665, T-4666, T-4667, T-4668
+- Seconds: 312
+- Cost: 4.7430 USD, estimated
+
+### 2026-12-30T06:04:01Z
+
+- Summary: Planned S-1086: created T-4663, T-4664, T-4665, T-4666, T-4667 and T-4668 in four layers (no tasks existed to revisit), and set its touches, topics, a 2h forecast and a cost of delay value of 15 USD a week; `flai promote --drafts` lists it as complete, and the plan, with the two gaps it leaves open (the project's token and a story's sub-agents), is on TH-1748.
+- Trigger: backlog
+- Items: S-1086, T-4663, T-4664, T-4665, T-4666, T-4667, T-4668
+- Seconds: 39
+- Cost: 0.2591 USD, estimated
+
+### 2026-12-30T06:10:50Z
+
+- Summary: S-1087 planned: created T-4669, T-4670, T-4671, T-4672, T-4673, T-4674, and T-4675 in seven sequential layers (no tasks to revisit), set its touches, tag, and topic, a 2h15m forecast, and a cost of delay of 15 USD a week, with the plan and its assumptions on TH-1750.
+- Trigger: backlog
+- Items: S-1087, T-4669, T-4670, T-4671, T-4672, T-4673, T-4674, T-4675
+- Seconds: 398
+- Cost: 4.7964 USD, estimated

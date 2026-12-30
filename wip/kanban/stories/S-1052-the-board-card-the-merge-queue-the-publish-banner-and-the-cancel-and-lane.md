@@ -3,12 +3,15 @@ id: S-1052
 type: story
 nature: improvement
 title: The board card, the merge queue, the publish banner, and the cancel and lane dialogs link every item ID they name
-status: backlog
+status: ready
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:55Z
-updated: 2026-12-30T05:44:02Z
-transitions: []
+updated: 2026-12-30T06:08:40Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:08:40Z
+    by: alex
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, design/components/flaiover/src/lib/components/BoardCard.examples.json, flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, flaiover/src/lib/components/PublishBanner.svelte, flaiover/src/lib/components/PublishBanner.svelte.test.ts, flaiover/src/lib/components/CancelConfirm.svelte, flaiover/src/lib/components/CancelConfirm.svelte.test.ts, flaiover/src/lib/components/LaneMoveDialog.svelte, flaiover/src/lib/components/LaneMoveDialog.svelte.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, flaiover/src/routes/board/cardmenu.svelte.test.ts, flaiover/e2e/board-layout.e2e.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
@@ -40,7 +43,7 @@ usage:
           cache_write: 364009
           cost: 5.2927
     - kind: orchestrator
-      seconds: 297
+      seconds: 302
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -51,17 +54,19 @@ usage:
           cost: 0.4744
         - model: claude-opus-5-6
           input: 34
-          output: 194
-          cache_read: 1425616
-          cache_write: 218223
-          cost: 2.0721
-draft: true
+          output: 196
+          cache_read: 1452144
+          cache_write: 218943
+          cost: 2.1062
 forecast:
   duration: 1h25m
   delivery: 2026-12-30T18:39:00Z
   basis: "Its own forecast of 1h25m; 18th in the pull order with an in-progress limit of 4, behind S-1014, S-1081, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050 and S-1051."
   by: flai
   at: 2026-12-30T05:44:02Z
+finalized:
+  by: alex
+  at: 2026-12-30T06:07:44Z
 ---
 # S-1052 The board card, the merge queue, the publish banner, and the cancel and lane dialogs link every item ID they name
 

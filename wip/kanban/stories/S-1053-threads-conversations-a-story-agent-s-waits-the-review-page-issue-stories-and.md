@@ -3,12 +3,15 @@ id: S-1053
 type: story
 nature: improvement
 title: Threads, conversations, a story agent's waits, the review page, issue stories, and the ADR form link every ID they name, and a thread's or conversation's header is its permalink
-status: backlog
+status: ready
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:08Z
-updated: 2026-12-30T06:07:47Z
-transitions: []
+updated: 2026-12-30T06:08:55Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:08:55Z
+    by: alex
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/components/Messages.svelte, flaiover/src/lib/components/Messages.svelte.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/AgentStopConfirm.svelte, flaiover/src/lib/components/AgentStopConfirm.svelte.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/NewAdrForm.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
@@ -40,7 +43,7 @@ usage:
           cache_write: 357124
           cost: 5.2108
     - kind: orchestrator
-      seconds: 236
+      seconds: 241
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -51,10 +54,10 @@ usage:
           cost: 0.4952
         - model: claude-opus-5-6
           input: 16
-          output: 72
-          cache_read: 845871
-          cache_write: 116713
-          cost: 1.2125
+          output: 74
+          cache_read: 872399
+          cache_write: 117433
+          cost: 1.2466
 forecast:
   duration: 1h
   delivery: 2026-12-30T18:26:00Z

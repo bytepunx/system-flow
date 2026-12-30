@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 106
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 6
-      output: 13
-      cache_read: 854946
-      cache_write: 17350
-      cost: 0.68
+      input: 95
+      output: 3016
+      cache_read: 862299
+      cache_write: 27837
+      cost: 0.4558
+    - model: claude-sonnet-5-6
+      input: 72
+      output: 37155
+      cache_read: 2541988
+      cache_write: 330398
+      cost: 1.4519
 ---
 # T-4645 An ADR refining ADR-0407 says when a run has read a reply on a thread it owns
 

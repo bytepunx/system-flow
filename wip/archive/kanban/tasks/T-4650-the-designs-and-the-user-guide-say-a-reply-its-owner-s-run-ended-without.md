@@ -26,7 +26,7 @@ usage:
   source: log
   seconds: 43
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models: []
 ---
 # T-4650 The designs and the user guide say a reply its owner's run ended without reading starts the owner again

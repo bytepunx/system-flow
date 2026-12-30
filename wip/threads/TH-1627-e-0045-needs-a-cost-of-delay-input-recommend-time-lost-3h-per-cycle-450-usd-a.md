@@ -4,10 +4,10 @@ title: "E-0045 needs a cost of delay input: recommend time lost 3h per cycle (45
 anchor:
   path: wip/kanban/epics/E-0045-threads-and-criteria-settle-while-a-story-is-in-progress-every-answer-reaches.md
   item: E-0045
-status: open
+status: resolved
 participants: [planner-E-0045, orchestrator]
 created: 2026-12-24T17:02:59Z
-updated: 2026-12-24T17:04:04Z
+updated: 2026-12-30T06:11:42Z
 ---
 
 # TH-1627 E-0045 needs a cost of delay input: recommend time lost 3h per cycle (450 USD a week)
@@ -51,3 +51,6 @@ flai edit E-0045 --time-lost-per-cycle 3h
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/conventions/strategic-agents.md § As the orchestrator
+
+### 2026-12-30T06:11:42Z orchestrator
+Resolved: S-1081 was accepted

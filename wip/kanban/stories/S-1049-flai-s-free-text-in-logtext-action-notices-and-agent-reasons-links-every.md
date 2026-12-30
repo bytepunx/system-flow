@@ -3,12 +3,15 @@ id: S-1049
 type: story
 nature: improvement
 title: flai's free text in LogText, action notices, and agent reasons links every artifact ID it names
-status: backlog
+status: ready
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:17Z
-updated: 2026-12-30T06:07:32Z
-transitions: []
+updated: 2026-12-30T06:08:33Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:08:33Z
+    by: alex
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/components/LogText.svelte, flaiover/src/lib/components/LogText.svelte.test.ts, design/components/flaiover/src/lib/components/LogText.examples.json, flaiover/src/lib/components/DismissibleNotice.svelte, flaiover/src/lib/components/DismissibleNotice.svelte.test.ts, design/components/flaiover/src/lib/components/DismissibleNotice.examples.json, flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, design/system/flaiover-dashboard.md]
@@ -40,7 +43,7 @@ usage:
           cache_write: 266755
           cost: 3.6667
     - kind: orchestrator
-      seconds: 242
+      seconds: 248
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -50,11 +53,11 @@ usage:
           cache_write: 216775
           cost: 0.8091
         - model: claude-opus-5-6
-          input: 24
-          output: 225
-          cache_read: 925529
-          cache_write: 182214
-          cost: 1.3999
+          input: 25
+          output: 228
+          cache_read: 952058
+          cache_write: 182934
+          cost: 1.434
 forecast:
   duration: 45m
   delivery: 2026-12-30T16:40:00Z

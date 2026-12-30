@@ -6,9 +6,11 @@ title: flai guard's reading of a role's shell line knows no interpreter that wri
 status: backlog
 owner: alex
 created: 2026-12-30T05:57:32Z
-updated: 2026-12-30T06:08:08Z
+updated: 2026-12-30T06:10:37Z
 transitions: []
-tags: []
+tags: [flai]
+topics: [security]
+touches: [design/adrs, flai/internal/guard/guard_shell.go, flai/internal/guard/guard_shell_test.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_expansion_test.go, flai/internal/guard/writes.go, flai/internal/guard/writes_test.go, flai/internal/guard/writers.go, flai/internal/guard/writers_test.go, flai/internal/guard/interpreters.go, flai/internal/guard/interpreters_test.go, flai/internal/guard/guard_scripts_test.go, flai/internal/guard/code.go, flai/internal/guard/code_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/guard/call.go, flai/internal/guard/guard_test.go, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/settings.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/system/agent-context.md, design/issues/I-0479-flai-guard-s-reading-of-a-role-s-shell-line-knows-no-interpreter-that-writes.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -22,6 +24,26 @@ usage:
   seconds: 0
   models: []
   strategic:
+    - kind: planner
+      seconds: 398
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 50
+          output: 44795
+          cache_read: 6361275
+          cache_write: 328511
+          cost: 4.7964
+    - kind: orchestrator
+      seconds: 69
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 12
+          output: 133
+          cache_read: 485432
+          cache_write: 100838
+          cost: 0.7333
     - kind: analyzer
       seconds: 160
       estimated: true
@@ -43,6 +65,15 @@ cost_of_delay:
     time_lost_per_cycle: 6m
     by: orchestrator
     at: 2026-12-30T06:07:45Z
+  value: 15
+  by: planner-S-1087
+  at: 2026-12-30T06:10:15Z
+forecast:
+  duration: 2h15m
+  delivery: 2026-12-30T23:07:00Z
+  basis: "flai forecast's 1h25m (158 s per unit of size over only 3 done large improvement stories on claude-opus-5-6, size 32), raised to 2h15m: S-0919, six tasks on the same reading of the same package, took 1h44m of agent work, and this has seven, with a table of cases per language and program."
+  by: planner-S-1087
+  at: 2026-12-30T06:10:37Z
 finalized:
   by: alex
   at: 2026-12-30T06:08:08Z
@@ -61,9 +92,43 @@ This story remediates [I-0479](../../../design/issues/I-0479-flai-guard-s-readin
 - T-4669 Decide in an ADR how flai guard judges an interpreter's code, the programs that write, env -S, and a path under the temporary folder
 - T-4670 flai guard reads env -S's string as the command it runs, a script given to fish, tcsh, or csh, and a program behind more wrappers
 - T-4671 flai guard resolves a path's links before it takes it as one under the temporary folder, and judges a link made there by what it leads to
+- T-4672 flai guard finds the files curl, wget, tar, unzip, make's own files, and other programs that write by a flag
+- T-4673 flai guard finds the code an interpreter is given, on the line, in a heredoc or a pipe, or in a script file
+- T-4674 flai guard holds an interpreter's code to the write rule of a strategic role and of a read-only sub-agent
+- T-4675 Say in guard's help, the guides, and the design how flai guard reads an interpreter's code, show it through the hook, and close I-0479
 
 ## Notes
 
 The analyzer found I-0479: the analyses the goal links give its evidence.
 
 Strategic usage carried over from I-0479: analyzer 2m40s, 1.7994 USD.
+
+### Planning
+
+**The solution proposed.** The issue recommends none, so this is the planner's, for T-4669 to decide. The guard keeps its list of what writes and gains the parts it lacks:
+
+- **An interpreter's code is read.** Under the write rule of a strategic role and of a read-only sub-agent, the guard reads the code given on the line, in a heredoc or a pipe, or in a script file. A write to a literal path is judged as any write. A path it cannot read, or a program the code starts, is refused, and the refusal says to print the result and redirect it.
+- **Programs that write by a flag are listed**: `curl`, `wget`, `tar`, and the like.
+- **`env -S`'s string is split** into the command it runs, so every rule sees it.
+- **Links are resolved** before a path counts as one under the temporary folder, and a link made there is judged by what it leads to.
+
+**What it does not close.** The guard reads text and is no sandbox. Code that hides what it calls, a compiled program, and a `make` target or package script of the project still get past it. T-4669 lists these, and criterion 1 is judged against that list. A task sub-agent's code stays unread, as its shell writes are today.
+
+**What it costs the roles.** Counted in the planner sessions kept under `.flai-cache/agents/plan`, by a search of their text: 7,053 shell calls, of which 463 run an interpreter and 19 of those write a file. The other roles' sessions could not be read from here. The analyses say the analyzer edits its report with `python3`: a literal path under `design/analysis/` still passes, and one in a variable does not.
+
+**Touches.** The story declared none.
+
+- Design: `design/adrs/` for the ADR, kept as a folder since flai gives the ADR's number when it is written. `design/system/strategic-agents.md`, `design/system/flai-cli.md`, `design/system/agent-context.md`, `docs/users/flai.md`, and `docs/operators/settings.md` each say today what the guard does not see.
+- Layout, read in the code: `writes.go`, `interpreters.go`, `guard_shell.go`, `guard_refusals.go`, `roles.go`, `call.go`, and `assist.go` in `flai/internal/guard/`, with their tests.
+- Co-change with those (`flai touches suggest`): `flai/cmd/guard.go`, `flai/cmd/guard_test.go`, and `docs/users/flai-reference.md`.
+- New files: `writers.go` and `code.go`, each with its test.
+- Declared by the second criterion: I-0479's file and `design/issues/summary.md`.
+- Left out: `flai/internal/guard/guard.go`, `guard_rules.go`, `guard_tables.go`, and `authors.go`, which co-change lists. They hold the rules on flai and git, which read `parse`'s words and need no change of their own. The role files and the template stay as they are: the refusal tells an agent what to write.
+
+**Layers.** One task each. T-4670 to T-4674 change one Go package, where tasks worked at once break each other's builds (D-0690).
+
+**After.** None. S-1086 changes `call.go`, `flai/cmd/guard.go`, and some of the same documents, and writes nothing this story reads.
+
+**Forecast.** 2h15m. `flai forecast` says 1h25m, from only 3 stories of this size on this model. Raised because S-0919, on the same reading of the same package, took 1h44m of agent work in six tasks. This has seven, with a table of cases per language and program. The delivery is flai's, 50 minutes later.
+
+**Cost of delay.** 15 USD a week: `flai cod`'s figure, unadjusted, from the 6m a cycle asked on TH-1749, which the orchestrator set. No occurrence is recorded, so it prices upkeep and not the exposure.

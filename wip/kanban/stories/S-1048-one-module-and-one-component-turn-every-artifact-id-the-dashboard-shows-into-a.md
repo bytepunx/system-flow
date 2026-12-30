@@ -3,12 +3,15 @@ id: S-1048
 type: story
 nature: improvement
 title: One module and one component turn every artifact ID the dashboard shows into a link to the item it names
-status: backlog
+status: ready
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:05Z
-updated: 2026-12-30T06:07:16Z
-transitions: []
+updated: 2026-12-30T06:07:21Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:07:21Z
+    by: alex
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts, "flaiover/src/routes/go/[id]/+server.ts", "flaiover/src/routes/go/[id]/go.test.ts", flaiover/src/lib/components/IdLink.svelte, flaiover/src/lib/components/IdLink.svelte.test.ts, design/components/flaiover/src/lib/components/IdLink.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
@@ -39,7 +42,7 @@ usage:
           cache_write: 60273
           cost: 0.5853
     - kind: orchestrator
-      seconds: 208
+      seconds: 214
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -49,11 +52,11 @@ usage:
           cache_write: 86939
           cost: 0.2236
         - model: claude-opus-5-6
-          input: 28
-          output: 255
-          cache_read: 1204795
-          cache_write: 207917
-          cost: 1.7872
+          input: 29
+          output: 258
+          cache_read: 1231324
+          cache_write: 208637
+          cost: 1.8213
         - model: claude-sonnet-5-6
           input: 12
           output: 77

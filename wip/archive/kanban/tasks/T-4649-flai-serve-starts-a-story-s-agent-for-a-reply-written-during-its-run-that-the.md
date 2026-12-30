@@ -26,7 +26,7 @@ usage:
   source: log
   seconds: 26
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models: []
 ---
 # T-4649 flai serve starts a story's agent for a reply written during its run that the run ended without reading

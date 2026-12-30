@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1263
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 28
-      output: 88
-      cache_read: 1427626
-      cache_write: 141479
-      cost: 1.2232
+      input: 172
+      output: 5425
+      cache_read: 1551142
+      cache_write: 50074
+      cost: 0.8198
 ---
 # T-4647 flai serve can tell whether an ended run had read a reply, from its agent's last look at the inbox
 

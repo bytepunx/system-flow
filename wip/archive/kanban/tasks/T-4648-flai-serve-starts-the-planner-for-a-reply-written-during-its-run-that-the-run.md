@@ -26,7 +26,7 @@ usage:
   source: log
   seconds: 22
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models: []
 ---
 # T-4648 flai serve starts the planner for a reply written during its run that the run ended without reading

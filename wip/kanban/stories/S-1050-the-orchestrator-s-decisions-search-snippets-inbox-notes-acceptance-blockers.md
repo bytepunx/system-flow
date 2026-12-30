@@ -3,12 +3,15 @@ id: S-1050
 type: story
 nature: improvement
 title: The orchestrator's decisions, search snippets, inbox notes, acceptance blockers, block reasons, and the dashboard's own notices link the IDs they name
-status: backlog
+status: ready
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:31Z
-updated: 2026-12-30T06:07:36Z
-transitions: []
+updated: 2026-12-30T06:08:35Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:08:35Z
+    by: alex
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/components/OrchestratorPanel.svelte, flaiover/src/lib/components/OrchestratorPanel.svelte.test.ts, flaiover/src/routes/search/+page.svelte, flaiover/src/routes/search/search.svelte.test.ts, flaiover/src/lib/components/InboxView.svelte, flaiover/src/lib/components/Inbox.svelte.test.ts, flaiover/src/lib/components/AcceptConfirm.svelte, flaiover/src/lib/components/AcceptConfirm.svelte.test.ts, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", flaiover/src/lib/components/PlannerPanel.svelte, flaiover/src/lib/components/PlannerPanel.svelte.test.ts, flaiover/src/lib/components/PlanAction.svelte, flaiover/src/lib/components/PlanAction.svelte.test.ts, flaiover/src/lib/components/RolePage.svelte, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/components/NewItemForm.svelte, flaiover/src/lib/components/NewItemForm.svelte.test.ts, flaiover/src/lib/components/design/ProposeChange.svelte, flaiover/src/lib/components/design/ProposeChange.svelte.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts]
@@ -40,7 +43,7 @@ usage:
           cache_write: 130662
           cost: 1.8839
     - kind: orchestrator
-      seconds: 240
+      seconds: 246
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -51,10 +54,10 @@ usage:
           cost: 0.6186
         - model: claude-opus-5-6
           input: 30
-          output: 224
-          cache_read: 1264562
-          cache_write: 183514
-          cost: 1.8311
+          output: 226
+          cache_read: 1291091
+          cache_write: 184234
+          cost: 1.8652
 forecast:
   duration: 55m
   delivery: 2026-12-30T17:56:00Z

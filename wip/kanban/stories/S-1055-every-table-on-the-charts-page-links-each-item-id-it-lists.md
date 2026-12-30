@@ -3,12 +3,15 @@ id: S-1055
 type: story
 nature: improvement
 title: Every table on the charts page links each item ID it lists
-status: backlog
+status: ready
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:29Z
-updated: 2026-12-30T06:07:56Z
-transitions: []
+updated: 2026-12-30T06:09:15Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:09:15Z
+    by: alex
 tags: [dashboard]
 topics: [dashboard]
 touches: ["flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts"]
@@ -40,7 +43,7 @@ usage:
           cache_write: 271959
           cost: 3.3656
     - kind: orchestrator
-      seconds: 253
+      seconds: 258
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -51,10 +54,10 @@ usage:
           cost: 0.6562
         - model: claude-opus-5-6
           input: 32
-          output: 222
-          cache_read: 1462470
-          cache_write: 201534
-          cost: 2.0927
+          output: 224
+          cache_read: 1488998
+          cache_write: 202253
+          cost: 2.1268
 forecast:
   duration: 25m
   delivery: 2026-12-30T18:33:00Z

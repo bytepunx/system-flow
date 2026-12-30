@@ -2,7 +2,7 @@
 id: D-0818
 title: A story's agent runs flai test once for consecutive tasks whose paths select the same Go packages, after the last of them, and still commits and closes each task alone
 kind: decision
-sources: [S-1073, S-0599]
+sources: [S-1073, S-0599, S-1085]
 topics: [testing, go, delegation]
 paths: [design/conventions/testing.md, design/conventions/tooling.md]
 date: 2026-12-30
@@ -32,6 +32,8 @@ well: that run covers itemedit's importers, serve among them, and every tier
 passed.
 ```
 
-It holds because the Go tier tests the changed packages and their importers, so a run after the later task takes in the earlier one's change. It does not hold for tasks whose paths select different packages or tiers. The close-out still runs every suite the story needs.
+It holds for S-1073's case: both tasks change the same packages, so a run after the later one takes in the earlier one's change. It does not hold for tasks whose paths select different packages or tiers.
 
-Sources: S-1073, S-0599.
+S-0599's case no longer holds. Its run covered `itemedit` through the importers that the Go tier tested then. Since S-1085 the `go-test` tier tests the changed packages alone, with `-short`, in `flai test` as in the close-out ([ADR-0411](../adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md)). So the one run is given the paths of every task it covers, not only the last task's.
+
+Sources: S-1073, S-0599, S-1085.

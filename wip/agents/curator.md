@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 637.2964
-accrued_seconds: 107494
-tasks_completed: 468
-last_run: 2026-12-30T04:21:40Z
+accrued_cost: 639.2556
+accrued_seconds: 107808
+tasks_completed: 469
+last_run: 2026-12-30T05:49:24Z
 ---
 
 # Curator activity
@@ -3754,3 +3754,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0583, D-0690, D-0756, D-0819
 - Seconds: 320
 - Cost: 1.6859 USD, estimated
+
+### 2026-12-30T05:49:24Z
+
+- Summary: Took in S-1085, the only story accepted since the last run: wrote D-0820 (a script under `scripts/` is not edited while a `flai test` tier or a close-out runs it); merged S-1085 into D-0554, into D-0818 (S-0599's case no longer holds, since `go-test` now tests the changed packages alone) and, with TH-1744, into D-0819 (now marked replaced by the operator's decision of 2026-12-30); absorbed D-0819 by ADR-0411 and nothing else, having searched the design on every active entry's title and read closely only the likeliest matches; `flai digest compact` compacted nothing and rewrote the citers of one entry, D-0819; and left out S-1085's other decisions, as ADR-0411 and `design/system/workflow.md` already state the lasting ones and the rest were task planning, one-off timings or corrections.
+- Trigger: accepted S-1085
+- Items: D-0554, D-0818, D-0819, D-0820
+- Seconds: 314
+- Cost: 1.9592 USD, estimated

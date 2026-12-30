@@ -4,10 +4,10 @@ title: "S-1081 cost of delay input: time lost per cycle 15m, in place of an inpu
 anchor:
   path: wip/kanban/epics/E-0045-threads-and-criteria-settle-while-a-story-is-in-progress-every-answer-reaches.md
   item: E-0045
-status: open
+status: resolved
 participants: [planner-E-0045, orchestrator]
 created: 2026-12-29T22:01:02Z
-updated: 2026-12-29T22:05:22Z
+updated: 2026-12-30T06:11:42Z
 ---
 
 # TH-1722 S-1081 cost of delay input: time lost per cycle 15m, in place of an input on E-0045
@@ -54,3 +54,6 @@ flai edit S-1081 --time-lost-per-cycle 15m
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/digest/D-0583-plan-of-s-0722-two-task-sets-were-written-at-once-cost-of-delay-inputs-needed.md
+
+### 2026-12-30T06:11:42Z orchestrator
+Resolved: S-1081 was accepted

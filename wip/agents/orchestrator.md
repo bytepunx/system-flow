@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2786.9349
-accrued_seconds: 1663844
-tasks_completed: 6737
-last_run: 2026-12-30T05:27:28Z
+accrued_cost: 2792.8056
+accrued_seconds: 1664635
+tasks_completed: 6752
+last_run: 2026-12-30T06:10:56Z
 ---
 
 # Orchestrator activity
@@ -47207,6 +47207,111 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 36
 - Cost: 0.1477 USD, estimated
 
+### 2026-12-30T05:45:05Z
+
+- Summary: release-due S-1085: published nothing. release_evaluate, run twice, gives policy threshold, met false, count 0 of 1, value 0 of 1000 USD, pending empty: no accepted story waits for a release, S-1085 (accepted by alex 2026-12-30T05:44:00Z) included. Which release or publish took it was not confirmed: flai guard refused git for-each-ref on the tags, and it was not retried.
+- Items: S-1085
+- Seconds: 23
+- Cost: 0.5167 USD, estimated
+
+### 2026-12-30T05:45:51Z
+
+- Summary: I published nothing for S-1085, because no accepted story is waiting for a release.
+- Items: none
+- Seconds: 46
+- Cost: 0.0955 USD, estimated
+
+### 2026-12-30T06:01:48Z
+
+- Summary: Enqueued S-1081 for the validating lane, first in the queue, verified at 02c5bea4ce16e35f009fbbe068274ffddb94dfb5: flai verify passed there, the verifier matched all 7 ticked criteria to changed files and tests, and the accept preview listed no blocker (value 37.5 USD a week, forecast 1h56m). The verifier's one note holds nothing: an agent that asked a question and ended with its story unfinished is still started on the answer, even if it had read it, by the resume path S-1081 does not change.
+- Items: S-1081
+- Seconds: 188
+- Cost: 1.4484 USD, estimated
+
+### 2026-12-30T06:02:36Z
+
+- Summary: S-1081 is approved and first in the merge queue. It has not landed yet: `flai serve` next verifies it over main in the validating lane.
+- Items: none
+- Seconds: 48
+- Cost: 0.2291 USD, estimated
+
+### 2026-12-30T06:03:07Z
+
+- Summary: Answered TH-1746, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1086
+- Seconds: 25
+- Cost: 0.4717 USD, estimated
+
+### 2026-12-30T06:04:01Z
+
+- Summary: Settled TH-1746: approved S-1086's plan, set its first cost of delay input, time_lost_per_cycle 6m, as planner-S-1086 recommended, and resolved the thread; the planner set the value, 15 USD a week. flai guard refused `flai serve agents` as a command the orchestrator never runs; not retried.
+- Items: S-1086
+- Seconds: 54
+- Cost: 0.3827 USD, estimated
+
+### 2026-12-30T06:05:00Z
+
+- Summary: Finalized draft S-1086 (complete per flai promote --drafts, wsjf 7.5/h, value 15 USD a week over a 2h forecast), promoted it to ready as the only candidate (rank 1, ready 1 of 10 before), and ordered ready by wsjf: S-0241 12.5/h, S-1086 7.5/h. flai guard refused `flai board limit`; the limit was read from the MCP board instead.
+- Items: S-1086
+- Seconds: 59
+- Cost: 0.6930 USD, estimated
+
+### 2026-12-30T06:05:51Z
+
+- Summary: Answered TH-1748, citing design/adrs/0348-the-http-mcp-server-knows-a-caller-by-a-credential-flai-serve-makes-for-each.md
+- Items: S-1086
+- Seconds: 51
+- Cost: 0.2896 USD, estimated
+
+### 2026-12-30T06:06:33Z
+
+- Summary: Settled TH-1748: approved planner-S-1086's plan for S-1086 (six tasks in four layers, forecast 2h, value 15 USD a week), the project token left out of scope under ADR-0348, and resolved the thread.
+- Items: S-1086
+- Seconds: 42
+- Cost: 0.3003 USD, estimated
+
+### 2026-12-30T06:07:18Z
+
+- Summary: S-1086 is no longer a draft and is now in `ready`. It was the only backlog story that could be promoted.
+- Items: none
+- Seconds: 45
+- Cost: 0.0823 USD, estimated
+
+### 2026-12-30T06:07:51Z
+
+- Summary: Answered TH-1749, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1087
+- Seconds: 25
+- Cost: 0.5716 USD, estimated
+
+### 2026-12-30T06:08:35Z
+
+- Summary: Set S-1087's first cost of delay input, time_lost_per_cycle 6m, as planner-S-1087 recommended on TH-1749 (15 USD a week by flai cod), and resolved the thread. No occurrence is recorded and S-1086 has the same figure, so the 50 USD penalty and 15m were not taken.
+- Items: S-1087, TH-1749
+- Seconds: 44
+- Cost: 0.1617 USD, estimated
+
+### 2026-12-30T06:09:21Z
+
+- Summary: Applied the wsjf order to ready after alex moved S-1048 there: S-0241 (12.5/h), S-1086 (7.5/h), S-1048 (no value). TH-1746, TH-1748, S-1086's draft, and its plan were settled by the earlier run and needed nothing. flai guard refused flai serve agents, not retried.
+- Items: S-0241, S-1086, S-1048
+- Seconds: 46
+- Cost: 0.0000 USD
+
+### 2026-12-30T06:10:16Z
+
+- Summary: Applied the wsjf order again after alex moved S-1049 to S-1055 to ready: S-0241 (12.5/h) and S-1086 (7.5/h) lead, and S-1048 to S-1055 follow with no value until TH-1583 is answered. flai guard refused flai board limit, not retried.
+- Items: S-0241, S-1086, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055
+- Seconds: 55
+- Cost: 0.3408 USD, estimated
+
+### 2026-12-30T06:10:56Z
+
+- Summary: All five reasons are settled.
+- Items: none
+- Seconds: 40
+- Cost: 0.2873 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -48327,4 +48432,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-30T05:25:50Z
 
 - Call: `flai serve agents`
+- Needs: none
+
+### 2026-12-30T05:44:53Z
+
+- Call: `git for-each-ref --sort=-creatordate --count=4 --format=%(refname:short) %(creatordate:iso) refs/tags`
+- Needs: none
+
+### 2026-12-30T06:03:50Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2026-12-30T06:04:49Z
+
+- Call: `flai board limit`
+- Needs: none
+
+### 2026-12-30T06:07:46Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2026-12-30T06:10:10Z
+
+- Call: `flai board limit`
+- Needs: none
+
+### 2026-12-30T06:11:22Z
+
+- Call: `. /dev/null`
 - Needs: none

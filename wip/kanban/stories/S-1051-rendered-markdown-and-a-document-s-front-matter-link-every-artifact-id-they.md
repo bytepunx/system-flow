@@ -3,12 +3,15 @@ id: S-1051
 type: story
 nature: improvement
 title: Rendered markdown and a document's front matter link every artifact ID they name, outside links and code
-status: backlog
+status: ready
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:41Z
-updated: 2026-12-30T06:07:39Z
-transitions: []
+updated: 2026-12-30T06:08:37Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:08:37Z
+    by: alex
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/markdown.ts, flaiover/src/lib/markdown.test.ts, "flaiover/src/routes/docs/[...path]/+page.svelte", flaiover/src/routes/docs/docs.svelte.test.ts, design/system/flaiover-dashboard.md, design/tech/markdown.md]
@@ -40,7 +43,7 @@ usage:
           cache_write: 283304
           cost: 3.3942
     - kind: orchestrator
-      seconds: 231
+      seconds: 236
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -51,10 +54,10 @@ usage:
           cost: 0.3012
         - model: claude-opus-5-6
           input: 29
-          output: 190
-          cache_read: 1156625
-          cache_write: 185219
-          cost: 1.6918
+          output: 192
+          cache_read: 1183154
+          cache_write: 185939
+          cost: 1.7259
 forecast:
   duration: 40m
   delivery: 2026-12-30T17:09:00Z
