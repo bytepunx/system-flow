@@ -3,16 +3,37 @@ id: T-4675
 type: task
 nature: improvement
 title: Say in guard's help, the guides, and the design how flai guard reads an interpreter's code, show it through the hook, and close I-0479
-status: backlog
+status: done
 parent: S-1087
 owner: alex
 created: 2026-12-30T06:09:02Z
-updated: 2026-12-30T06:09:02Z
-transitions: []
+updated: 2026-12-30T07:04:57Z
+transitions:
+  - to: ready
+    at: 2026-12-30T07:00:20Z
+    by: agent-S-1087
+  - to: in-progress
+    at: 2026-12-30T07:00:21Z
+    by: agent-S-1087
+  - to: done
+    at: 2026-12-30T07:04:57Z
+    by: agent-S-1087
 stream: S-1087
 tags: [flai]
 touches: [flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/settings.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/system/agent-context.md, design/issues/I-0479-flai-guard-s-reading-of-a-role-s-shell-line-knows-no-interpreter-that-writes.md, design/issues/summary.md]
 after: [T-4674]
+usage:
+  source: log
+  seconds: 255
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 12
+      output: 48
+      cache_read: 440240
+      cache_write: 26577
+      cost: 0.3646
 ---
 # T-4675 Say in guard's help, the guides, and the design how flai guard reads an interpreter's code, show it through the hook, and close I-0479
 

@@ -3,16 +3,37 @@ id: T-4671
 type: task
 nature: improvement
 title: flai guard resolves a path's links before it takes it as one under the temporary folder, and judges a link made there by what it leads to
-status: backlog
+status: done
 parent: S-1087
 owner: alex
 created: 2026-12-30T06:08:06Z
-updated: 2026-12-30T06:08:16Z
-transitions: []
+updated: 2026-12-30T06:37:00Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:31:46Z
+    by: agent-S-1087
+  - to: in-progress
+    at: 2026-12-30T06:31:47Z
+    by: agent-S-1087
+  - to: done
+    at: 2026-12-30T06:37:00Z
+    by: agent-S-1087
 stream: S-1087
 tags: [flai]
-touches: [flai/internal/guard/writes.go, flai/internal/guard/writes_test.go, flai/internal/guard/roles_test.go, flai/internal/guard/assist_test.go]
+touches: [flai/internal/guard/links.go, flai/internal/guard/links_test.go, flai/internal/guard/writes.go, flai/internal/guard/assist.go, flai/internal/guard/call.go, flai/internal/guard/roles.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/import.go, flai/internal/guard/push.go, flai/internal/guard/elsewhere.go]
 after: [T-4670]
+usage:
+  source: log
+  seconds: 313
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 8
+      output: 27
+      cache_read: 774607
+      cache_write: 28820
+      cost: 0.6275
 ---
 # T-4671 flai guard resolves a path's links before it takes it as one under the temporary folder, and judges a link made there by what it leads to
 

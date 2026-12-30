@@ -3,11 +3,11 @@ id: T-4676
 type: task
 nature: remediation
 title: A strategic agent's container mounts /dev/null over the project's MCP token
-status: in-progress
+status: done
 parent: S-1086
 owner: alex
 created: 2026-12-30T06:16:25Z
-updated: 2026-12-30T06:16:30Z
+updated: 2026-12-30T06:29:23Z
 transitions:
   - to: ready
     at: 2026-12-30T06:16:29Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-30T06:16:30Z
     by: system-flow
+  - to: done
+    at: 2026-12-30T06:29:23Z
+    by: agent-S-1086
 stream: S-1086
 tags: []
 touches: [flai/internal/harness/container.go, flai/internal/harness/container_test.go, flai/internal/serve/container.go, flai/internal/serve/container_test.go]
 after: [T-4663]
+usage:
+  source: log
+  seconds: 773
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 11
+      output: 27
+      cache_read: 620687
+      cache_write: 21852
+      cost: 0.5018
 ---
 # T-4676 A strategic agent's container mounts /dev/null over the project's MCP token
 

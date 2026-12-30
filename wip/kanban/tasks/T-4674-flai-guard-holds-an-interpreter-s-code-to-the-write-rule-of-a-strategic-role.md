@@ -3,16 +3,37 @@ id: T-4674
 type: task
 nature: improvement
 title: flai guard holds an interpreter's code to the write rule of a strategic role and of a read-only sub-agent
-status: backlog
+status: done
 parent: S-1087
 owner: alex
 created: 2026-12-30T06:08:51Z
-updated: 2026-12-30T06:08:51Z
-transitions: []
+updated: 2026-12-30T06:59:57Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:48:37Z
+    by: agent-S-1087
+  - to: in-progress
+    at: 2026-12-30T06:48:37Z
+    by: agent-S-1087
+  - to: done
+    at: 2026-12-30T06:59:57Z
+    by: agent-S-1087
 stream: S-1087
 tags: [flai]
-touches: [flai/internal/guard/code.go, flai/internal/guard/code_test.go, flai/internal/guard/writes.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/guard/call.go, flai/internal/guard/guard_test.go, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go]
+touches: [flai/internal/guard/code.go, flai/internal/guard/code_languages.go, flai/internal/guard/awk.go, flai/internal/guard/effects.go, flai/internal/guard/code_test.go, flai/internal/guard/assist.go, flai/internal/guard/call.go, flai/internal/guard/roles.go, flai/internal/guard/writes.go, flai/internal/guard/writes_test.go, flai/internal/guard/writers.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_shell.go]
 after: [T-4673]
+usage:
+  source: log
+  seconds: 680
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 36
+      output: 216
+      cache_read: 4954962
+      cache_write: 121744
+      cost: 3.9651
 ---
 # T-4674 flai guard holds an interpreter's code to the write rule of a strategic role and of a read-only sub-agent
 

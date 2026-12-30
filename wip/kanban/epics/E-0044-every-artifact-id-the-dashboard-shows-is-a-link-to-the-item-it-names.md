@@ -19,11 +19,50 @@ topics: [dashboard]
 touches: [flaiover/src, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 usage:
   source: sum
-  seconds: 0
-  models: []
+  seconds: 4377
+  priced_by: harness
+  turns:
+    - day: 2026-12-30
+      ceremony: 6
+      work: 133
+  subagents:
+    - type: explorer
+      runs: 1
+      calls: 10
+      cost: 0.1421
+      last: 2026-12-30T06:14:24Z
+    - type: general-purpose
+      runs: 4
+      calls: 75
+      cost: 1.9772
+      last: 2026-12-30T06:34:48Z
+    - type: verifier
+      runs: 4
+      calls: 43
+      cost: 2.0592
+      last: 2026-12-30T07:14:01Z
+  models:
+    - model: claude-haiku-5-5
+      input: 22
+      output: 21966
+      cache_read: 894078
+      cache_write: 144570
+      cost: 0.1421
+    - model: claude-opus-5-5
+      input: 2195
+      output: 112332
+      cache_read: 30308265
+      cache_write: 759074
+      cost: 13.5361
+    - model: claude-sonnet-5-6
+      input: 94
+      output: 50449
+      cache_read: 3774490
+      cache_write: 470847
+      cost: 2.0592
   strategic:
     - kind: planner
-      seconds: 8574
+      seconds: 8632
       estimated: true
       models:
         - model: claude-haiku-5-5
@@ -39,13 +78,13 @@ usage:
           cache_write: 1079682
           cost: 19.9746
         - model: claude-opus-5-6
-          input: 647
-          output: 368318
-          cache_read: 79345048
-          cache_write: 4296822
-          cost: 58.4703
+          input: 659
+          output: 372598
+          cache_read: 80125452
+          cache_write: 4504566
+          cost: 60.374
     - kind: orchestrator
-      seconds: 2758
+      seconds: 2977
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -55,17 +94,17 @@ usage:
           cache_write: 1114728
           cost: 4.8028
         - model: claude-opus-5-6
-          input: 326
-          output: 2176
-          cache_read: 15237205
-          cache_write: 2367575
-          cost: 22.1199
+          input: 354
+          output: 2398
+          cache_read: 16434043
+          cache_write: 2592064
+          cost: 23.8918
         - model: claude-sonnet-5-6
-          input: 28
-          output: 160
-          cache_read: 682156
-          cache_write: 181384
-          cost: 0.4572
+          input: 42
+          output: 225
+          cache_read: 1112711
+          cache_write: 276585
+          cost: 0.7319
 ---
 # E-0044 Every artifact ID the dashboard shows is a link to the item it names
 
@@ -131,6 +170,13 @@ IDs have four digits, but test fixtures keep three ([ADR-0017](../../../design/a
 | `PlannerPanel.svelte:82`, `PlanAction.svelte:54`, `RolePage.svelte:201` | `planner started for E-nnnn …` and `… to run the role on S-nnnn …` notices | Plain strings |
 | `NewItemForm.svelte:291`, `design/ProposeChange.svelte:121`, `:133` | `S-nnnn was created, but moving it … was refused` | Plain strings |
 | `routes/ops/deployments/+page.svelte:180`–`192` | Checks and deploy request answers: `S-nnnn's checks are queued …` | Plain strings |
+| `routes/charts/[kind]/+page.svelte:385` | A failed read of the statistics, `{error}`, as flai says it | Plain, not `LogText`. Raised on TH-1737. Found by S-1048 |
+| `lib/components/AgentPage.svelte:347`–`349` | A failed reload of an agent's page, `{error}`, as flai says it | Plain, not `LogText`. Raised on TH-1752. Found by S-1048 |
+| `lib/components/UpgradeBlock.svelte:147` | A rebase-merge block's note, as its agent wrote it, on `/merge/[id]` | Plain, not `LogText`. Found by S-1048 at `a000904ec` |
+| `lib/components/UpgradeBlock.svelte:213`, `:201` | Each message of a block's conversation, and flai's error for a block action | Plain, not `LogText`. Found by S-1048 at `a000904ec` |
+| `lib/components/LogFeed.svelte:235`, `:220` | A step's reason, and the feed's error | Plain, not `LogText`. Found by S-1048 at `a000904ec` |
+| `routes/workflow/[role]/+page.svelte:123`, `:160`, `:175`, the `{error}` and `{settingsError}` of `routes/workflow/analyzer`, `assistant`, `orchestrator`, and `planner`, `routes/agents/[agent]/+page.svelte:80`, `:95`, `routes/ops/klusters/+page.svelte:406`, `:571`, `:740`, `routes/inbox/+page.svelte:35`, `routes/+page.svelte:110` | A failed read, as flai says it, as the two rows above | Plain, not `LogText`. Found by S-1048 at `a000904ec` |
+| Titles drawn as plain text, such as `routes/adrs/+page.svelte:98`, `lib/components/DeploymentRow.svelte:246`, `lib/components/ForecastTable.svelte:25`, and `lib/components/IssueReport.svelte:158` | An item's, an ADR's, or an issue's title that names an ID, as five ADR titles do | Plain. A title drawn inside a link to its own item cannot hold another link, so only a title drawn as text can. Found by S-1048 at `a000904ec`, by a search, not a full count: the row stands for titles as a class |
 
 #### B. Board, merge queue, publishing
 
@@ -152,6 +198,9 @@ IDs have four digits, but test fixtures keep three ([ADR-0017](../../../design/a
 | `CancelConfirm.svelte:127` | Items among them in review | Joined list, plain |
 | `CancelConfirm.svelte:137` | Threads the cancellation resolves | Joined list, plain |
 | `CancelConfirm.svelte:143` | Items whose narrative, branch, or worktree is left behind | Plain |
+| `MergeQueue.svelte:541` | The story a set-aside row names ("Set aside: S-nnnn's changes are in the stash") | Plain. Found by S-1048 |
+| `routes/board/+page.svelte:786` | The pull order, `pull order: S-nnnn, S-nnnn` | Joined list, plain. Found by S-1048 |
+| `MergeQueue.svelte:498` | The stories in the batch that fills until the window ends | Joined list, plain. Found by S-1048 |
 
 #### C. Items, review, issues, ADRs, threads, messages
 
@@ -169,6 +218,9 @@ IDs have four digits, but test fixtures keep three ([ADR-0017](../../../design/a
 | `IssueStories.svelte:285` | Each issue recorded on a story's branch | Plain. The recording story links |
 | `NewAdrForm.svelte:171` | Each ADR in the supersedes and refines pickers | Inside a checkbox label |
 | `routes/docs/[...path]/+page.svelte:193` | Front matter values, such as an ADR's `supersedes`, `superseded_by`, and `refines`, an issue's story, or a digest entry's source | Every value is drawn as `String(v)` |
+| `Threads.svelte:487` | The story a waiver ask holds out of review, in the label of the resolve form ("S-nnnn stays out of review until …") | Plain. Found by S-1048 |
+| `IssueStories.svelte:83`, `:98` (`uncommitted`) | The story in a note about a story's branch ("the issue not committed on S-nnnn's branch") | Plain string. Found by S-1048 |
+| `IssueActions.svelte:197`, `IssueReport.svelte:179` | flai's refusal to record, close, or report an issue, which can name the story given | Plain, not `LogText`. Found by S-1048 at `a000904ec` |
 
 #### D. Ops, host, design, settings
 
@@ -183,6 +235,8 @@ IDs have four digits, but test fixtures keep three ([ADR-0017](../../../design/a
 | `ImportPrompt.svelte:118` | The story an import's formula made | In `<code>` |
 | `SettingsPanel.svelte:734` | The story whose shared-path claim was checked | Plain |
 | `DocEditor.svelte:352`, `explorer/SourcePicker.svelte:85` | The story in `story/S-nnnn`, the branch an edit saves on | Plain. The story ID could link inside the branch name |
+| `explorer/ExampleList.svelte:170` | The story in `story/S-nnnn`, the branch a saved example is committed on | Plain, as the row above. Found by S-1048 |
+| `routes/ops/deployments/+page.svelte:681`, `:688` | The stories in progress holding a namespace, and those kept from review | Joined lists, plain. Found by S-1048 |
 | `routes/merge/[id]/+page.svelte:312` | "No rebase merge of S-nnnn is open" | Plain. The item page and review page link beside it |
 
 #### E. Charts
@@ -194,6 +248,7 @@ IDs have four digits, but test fixtures keep three ([ADR-0017](../../../design/a
 | `routes/charts/[kind]/+page.svelte:895`, `:902` | Each item in the usage and cost tables | Plain |
 | `routes/charts/[kind]/+page.svelte:957` | Each item in the timer table | Plain |
 | `routes/charts/[kind]/+page.svelte:974` | Each item in the completed items table | Plain |
+| `routes/charts/[kind]/+page.svelte:594` | Ready stories left out of the cost-of-delay order | Joined list, plain. Found by S-1048 |
 
 #### F. IDs on the page or dialog they name: settled by the operator on 2026-12-22
 
@@ -217,6 +272,10 @@ Only these IDs, each naming the page or dialog it is shown on, may stay text. Ev
 - The browser's own `prompt()` and `confirm()`: `routes/board/+page.svelte:625`, `routes/adrs/+page.svelte:39`.
 - The chart canvases in `Chart.svelte`.
 - Raw logs in the log viewer, unless the operator wants them linked too.
+- A menu's group heading: `CardMenu.svelte:59` heads the card menu with the card it acts on. The menu's entries are its controls, and the heading names the card it opened on, as a confirmation dialog names its item. Found by S-1048.
+- Not an artifact ID: the assistant's conversation on its role page, `routes/workflow/assistant/+page.svelte:125` and `:179`. An assistant conversation is kept in flai serve's state folder under an ID of its own, not an `MS-` conversation under `wip/messages`, so it is none of the epic's kinds. Found by S-1048.
+
+S-1048 checked this inventory against `flaiover/src` at `4ec0ad1f5`. The rows marked "Found by S-1048" are what it added, with their line numbers at that commit, not at `737bf8d27`, or at `a000904ec` where the row says so. Some of them a later story of this epic already names in its criteria, such as the pull order, the deployments page's lists, and `IssueStories`' notes. They are listed here so the inventory is whole. Everything else it found plain is listed above, or is held by S-1082, S-1083, or S-1084 in their criteria.
 
 ### One possible split
 

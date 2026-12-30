@@ -3,16 +3,37 @@ id: T-4673
 type: task
 nature: improvement
 title: flai guard finds the code an interpreter is given, on the line, in a heredoc or a pipe, or in a script file
-status: backlog
+status: done
 parent: S-1087
 owner: alex
 created: 2026-12-30T06:08:37Z
-updated: 2026-12-30T06:08:37Z
-transitions: []
+updated: 2026-12-30T06:48:18Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:45:21Z
+    by: agent-S-1087
+  - to: in-progress
+    at: 2026-12-30T06:45:22Z
+    by: agent-S-1087
+  - to: done
+    at: 2026-12-30T06:48:18Z
+    by: agent-S-1087
 stream: S-1087
 tags: [flai]
-touches: [flai/internal/guard/interpreters.go, flai/internal/guard/interpreters_test.go, flai/internal/guard/guard_shell.go, flai/internal/guard/guard_shell_test.go, flai/internal/guard/guard_scripts_test.go]
+touches: [flai/internal/guard/scripts.go, flai/internal/guard/scripts_test.go, flai/internal/guard/interpreters.go, flai/internal/guard/guard_shell.go, flai/internal/guard/guard_refusals.go]
 after: [T-4672]
+usage:
+  source: log
+  seconds: 176
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 6
+      output: 17
+      cache_read: 805295
+      cache_write: 24159
+      cost: 0.6478
 ---
 # T-4673 flai guard finds the code an interpreter is given, on the line, in a heredoc or a pipe, or in a script file
 

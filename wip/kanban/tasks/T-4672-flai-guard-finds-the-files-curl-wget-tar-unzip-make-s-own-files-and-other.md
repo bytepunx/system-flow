@@ -3,16 +3,37 @@ id: T-4672
 type: task
 nature: improvement
 title: flai guard finds the files curl, wget, tar, unzip, make's own files, and other programs that write by a flag
-status: backlog
+status: done
 parent: S-1087
 owner: alex
 created: 2026-12-30T06:08:28Z
-updated: 2026-12-30T06:08:28Z
-transitions: []
+updated: 2026-12-30T06:44:59Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:37:23Z
+    by: agent-S-1087
+  - to: in-progress
+    at: 2026-12-30T06:37:24Z
+    by: agent-S-1087
+  - to: done
+    at: 2026-12-30T06:44:59Z
+    by: agent-S-1087
 stream: S-1087
 tags: [flai]
-touches: [flai/internal/guard/writers.go, flai/internal/guard/writers_test.go, flai/internal/guard/writes.go, flai/internal/guard/roles_test.go]
+touches: [flai/internal/guard/writers.go, flai/internal/guard/writers_test.go, flai/internal/guard/sed.go, flai/internal/guard/writes.go, flai/internal/guard/writes_test.go, flai/internal/guard/assist.go, flai/internal/guard/call.go, flai/internal/guard/roles.go, flai/internal/guard/guard.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_shell.go]
 after: [T-4671]
+usage:
+  source: log
+  seconds: 455
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 12
+      output: 45
+      cache_read: 1369958
+      cache_write: 49124
+      cost: 1.1083
 ---
 # T-4672 flai guard finds the files curl, wget, tar, unzip, make's own files, and other programs that write by a flag
 

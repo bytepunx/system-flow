@@ -6,7 +6,7 @@ title: flai guard's reading of a role's shell line knows no interpreter that wri
 status: in-progress
 owner: alex
 created: 2026-12-30T05:57:32Z
-updated: 2026-12-30T06:13:05Z
+updated: 2026-12-30T07:19:51Z
 transitions:
   - to: ready
     at: 2026-12-30T06:12:55Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-1087
 tags: [flai]
 topics: [security]
-touches: [design/adrs, flai/internal/guard/guard_shell.go, flai/internal/guard/guard_shell_test.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_expansion_test.go, flai/internal/guard/writes.go, flai/internal/guard/writes_test.go, flai/internal/guard/writers.go, flai/internal/guard/writers_test.go, flai/internal/guard/interpreters.go, flai/internal/guard/interpreters_test.go, flai/internal/guard/guard_scripts_test.go, flai/internal/guard/code.go, flai/internal/guard/code_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/guard/call.go, flai/internal/guard/guard_test.go, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/settings.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/system/agent-context.md, design/issues/I-0479-flai-guard-s-reading-of-a-role-s-shell-line-knows-no-interpreter-that-writes.md, design/issues/summary.md]
+touches: [design/adrs, flai/internal/guard/guard_shell.go, flai/internal/guard/guard_shell_test.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/writes.go, flai/internal/guard/writes_test.go, flai/internal/guard/writers.go, flai/internal/guard/writers_test.go, flai/internal/guard/interpreters.go, flai/internal/guard/interpreters_test.go, flai/internal/guard/guard_scripts_test.go, flai/internal/guard/code.go, flai/internal/guard/code_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/guard/call.go, flai/internal/guard/guard_test.go, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/settings.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/system/agent-context.md, design/issues/I-0479-flai-guard-s-reading-of-a-role-s-shell-line-knows-no-interpreter-that-writes.md, design/issues/summary.md, flai/internal/guard/authors.go, flai/internal/guard/guard_rules.go, flai/internal/guard/guard_wrappers_test.go, flai/internal/guard/elsewhere.go, flai/internal/guard/import.go, flai/internal/guard/links.go, flai/internal/guard/links_test.go, flai/internal/guard/push.go, flai/internal/guard/guard.go, flai/internal/guard/sed.go, flai/internal/guard/scripts.go, flai/internal/guard/scripts_test.go, flai/internal/guard/awk.go, flai/internal/guard/code_languages.go, flai/internal/guard/effects.go]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -27,19 +27,21 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 445
+  seconds: 3092
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-30
-      work: 14
+      test_runs: 13
+      hand_edits: 1
+      work: 47
   models:
     - model: claude-opus-5-6
-      input: 34
-      output: 235
-      cache_read: 1823066
-      cache_write: 438031
-      cost: 1.7606
+      input: 130
+      output: 717
+      cache_read: 11781693
+      cache_write: 769798
+      cost: 9.8033
   strategic:
     - kind: planner
       seconds: 398
@@ -113,6 +115,7 @@ This story remediates [I-0479](../../../design/issues/I-0479-flai-guard-s-readin
 - T-4673 flai guard finds the code an interpreter is given, on the line, in a heredoc or a pipe, or in a script file
 - T-4674 flai guard holds an interpreter's code to the write rule of a strategic role and of a read-only sub-agent
 - T-4675 Say in guard's help, the guides, and the design how flai guard reads an interpreter's code, show it through the hook, and close I-0479
+- T-4683 The reading of sed, awk, Perl, Ruby, Python, and JavaScript code misses no call the review of S-1087 found
 
 ## Notes
 

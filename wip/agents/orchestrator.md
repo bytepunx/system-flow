@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2796.6430
-accrued_seconds: 1665191
-tasks_completed: 6762
-last_run: 2026-12-30T06:20:24Z
+accrued_cost: 2801.8020
+accrued_seconds: 1665943
+tasks_completed: 6778
+last_run: 2026-12-30T07:28:44Z
 ---
 
 # Orchestrator activity
@@ -47382,6 +47382,118 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 64
 - Cost: 0.0000 USD
 
+### 2026-12-30T06:21:17Z
+
+- Summary: flai 1.136.24 is published with S-1081 in it, and the other two reasons for this run are settled.
+- Items: none
+- Seconds: 53
+- Cost: 0.2821 USD, estimated
+
+### 2026-12-30T06:22:32Z
+
+- Summary: Answered TH-1752, citing wip/kanban/epics/E-0044-every-artifact-id-the-dashboard-shows-is-a-link-to-the-item-it-names.md § Outcome
+- Items: S-1084
+- Seconds: 43
+- Cost: 0.6766 USD, estimated
+
+### 2026-12-30T06:23:25Z
+
+- Summary: Answered TH-1753, citing wip/kanban/epics/E-0044-every-artifact-id-the-dashboard-shows-is-a-link-to-the-item-it-names.md § Outcome
+- Items: S-1083
+- Seconds: 53
+- Cost: 0.0000 USD
+
+### 2026-12-30T06:24:07Z
+
+- Summary: Approved the rechecked plan for S-1084 on TH-1752 and resolved it: two tasks in two layers, 40 touches unchanged on main, forecast 1h20m (flai says 1h52m). Set no cost of delay: it waits for the operator on TH-1583.
+- Items: S-1084, TH-1752
+- Seconds: 42
+- Cost: 0.1613 USD, estimated
+
+### 2026-12-30T06:24:46Z
+
+- Summary: Approved the rechecked plan for S-1083 on TH-1753 and resolved it: three tasks in three layers, 21 touches unchanged on main, forecast raised from 55m to 1h10m (flai says 1h5m). Set no cost of delay: it waits for the operator on TH-1583.
+- Items: S-1083, TH-1753
+- Seconds: 39
+- Cost: 0.0000 USD
+
+### 2026-12-30T06:25:23Z
+
+- Summary: The plans for S-1083 and S-1084 are approved, and their threads, TH-1753 and TH-1752, are resolved. Main has changed none of either story's files since the planners checked. I ran no tests.
+- Items: none
+- Seconds: 37
+- Cost: 0.1798 USD, estimated
+
+### 2026-12-30T06:26:21Z
+
+- Summary: Answered TH-1754, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1088
+- Seconds: 27
+- Cost: 0.5040 USD, estimated
+
+### 2026-12-30T06:26:56Z
+
+- Summary: Answered TH-1755, citing design/workflows/board.md § Board
+- Items: S-1088
+- Seconds: 35
+- Cost: 0.0000 USD
+
+### 2026-12-30T06:27:36Z
+
+- Summary: thread:TH-1754 and thread:TH-1755 (S-1088), under plan_backlog_stories: set time_lost_per_cycle 5m on S-1088, its first input and the figure the planner recommended, from which the planner wrote a value of 12.50 USD a week. Approved the plan (T-4677, T-4678, T-4679 in two layers, 14 touches, forecast 35m). Answered and resolved both threads.
+- Items: S-1088, TH-1754, TH-1755
+- Seconds: 40
+- Cost: 0.2921 USD, estimated
+
+### 2026-12-30T06:28:19Z
+
+- Summary: draft:S-1088: finalized it (flai promote --drafts listed it complete; criteria, touches, forecast 35m, and value 12.50 USD a week are consistent), then moved it to ready as the only candidate of flai promote --candidates (wsjf rank 1, 21.43/h; ready held 8 of 10). Applied flai order --by wsjf: S-1088 is first in ready, before S-0241 (12.5/h). It starts when the in-progress limit, full at 4 of 4, has room.
+- Items: S-1088
+- Seconds: 43
+- Cost: 0.6148 USD, estimated
+
+### 2026-12-30T06:29:04Z
+
+- Summary: S-1088 is in `ready`, first in the pull order. It will start when a slot opens, since in-progress is full at 4 of 4.
+- Items: none
+- Seconds: 45
+- Cost: 0.1182 USD, estimated
+
+### 2026-12-30T06:30:45Z
+
+- Summary: draft:S-1088, thread:TH-1755, planned:S-1088: changed nothing, since my previous run had settled all three. TH-1755 is resolved with the plan approved (T-4677, T-4678, T-4679). S-1088 is finalized, in ready, and first by wsjf (21.43/h). It waits for room in in-progress (4 of 4). flai promote --drafts, flai promote --candidates, and flai plan --candidates list nothing, and the ready order matches flai order --by wsjf.
+- Items: S-1088, TH-1755
+- Seconds: 34
+- Cost: 0.3706 USD, estimated
+
+### 2026-12-30T06:31:24Z
+
+- Summary: S-1088 needed nothing more in this run: my previous run had already settled all three reasons, so I only logged that.
+- Items: none
+- Seconds: 39
+- Cost: 0.3470 USD, estimated
+
+### 2026-12-30T07:27:16Z
+
+- Summary: review:S-1048: enqueued S-1048 at 294cb67022cbc05297b1aba4e9d3d63bd686cc18, first and only in the queue, for the validating lane to land. The close-out passed at that head, the verifier found all six criteria met, and the accept dry run listed no blocker. Criterion 4 is met by E-0044's Notes, which no file in the branch's diff holds; the evidence says so. Policy wsjf: no figure for S-1048, since it has no cost of delay value (E-0044's input waits on TH-1583).
+- Items: S-1048
+- Seconds: 134
+- Cost: 1.2087 USD, estimated
+
+### 2026-12-30T07:27:57Z
+
+- Summary: Opened TH-1756 on S-1049: recommended that its agent makes splitIds' path check in flaiover/src/lib/idlinks.ts linear before LogText calls it, since the verifier timed 3.7 s on 148 KB of text. It does not hold S-1048, which calls splitIds on no page. No policy figure bears on it.
+- Items: S-1049, TH-1756
+- Seconds: 41
+- Cost: 0.0000 USD
+
+### 2026-12-30T07:28:44Z
+
+- Summary: S-1048 is approved and in the validating lane, which lands it if its checks there pass. It was enqueued at `294cb670`.
+- Items: none
+- Seconds: 47
+- Cost: 0.4038 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -48532,4 +48644,214 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-30T06:11:22Z
 
 - Call: `. /dev/null`
+- Needs: none
+
+### 2026-12-30T07:17:46Z
+
+- Call: `~/.flai/bin/flai board limit`
+- Needs: none
+
+### 2026-12-30T07:17:46Z (2)
+
+- Call: `~/.flai/bin/flai issue show I-0566`
+- Needs: none
+
+### 2026-12-30T07:17:47Z
+
+- Call: `.flai-cache/worktrees/$w/bin/flai version --json`
+- Needs: none
+
+### 2026-12-30T07:17:47Z (2)
+
+- Call: `git init -q main`
+- Needs: none
+
+### 2026-12-30T07:17:47Z (3)
+
+- Call: `. /dev/null`
+- Needs: none
+
+### 2026-12-30T07:17:48Z
+
+- Call: `~/.flai/bin/flai verify S-1076 --job`
+- Needs: none
+
+### 2026-12-30T07:17:50Z
+
+- Call: `git fetch --dry-run`
+- Needs: none
+
+### 2026-12-30T07:17:53Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-30T07:17:53Z (2)
+
+- Call: `git range-diff`
+- Needs: none
+
+### 2026-12-30T07:17:50Z (2)
+
+- Call: `git range-diff --no-color -s main...37246ff16e02 main...story/S-1057`
+- Needs: none
+
+### 2026-12-30T07:17:49Z
+
+- Call: `git for-each-ref --sort=-creatordate --count=8 --format=%(refname:short) %(creatordate:iso) refs/tags`
+- Needs: none
+
+### 2026-12-30T07:17:56Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2026-12-30T07:17:52Z
+
+- Call: `git fetch origin`
+- Needs: none
+
+### 2026-12-30T07:17:58Z
+
+- Call: `git patch-id --stable`
+- Needs: none
+
+### 2026-12-30T07:17:49Z (2)
+
+- Call: `~/.flai/bin/flai host check`
+- Needs: none
+
+### 2026-12-30T07:18:01Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2026-12-30T07:18:04Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-30T07:18:00Z
+
+- Call: `$F promote --drafts`
+- Needs: none
+
+### 2026-12-30T07:18:05Z
+
+- Call: `$F promote --drafts --json`
+- Needs: none
+
+### 2026-12-30T07:18:06Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-30T07:17:59Z
+
+- Call: `git for-each-ref --sort=-creatordate --count=6 --format=%(refname:short) %(creatordate:iso) %(objectname:short) %(*objectname:short) refs/tags`
+- Needs: none
+
+### 2026-12-30T07:18:07Z
+
+- Call: `git fetch --dry-run`
+- Needs: none
+
+### 2026-12-30T07:18:03Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-30T07:18:09Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-30T07:18:10Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-30T07:18:08Z
+
+- Call: `git range-diff --stat main e0340a9 90d3c86`
+- Needs: none
+
+### 2026-12-30T07:18:15Z
+
+- Call: `git range-diff --no-color -s main d1c1cd70166dd8b5fb8fbb25ebc1b45a9a454b7c story/S-1078`
+- Needs: none
+
+### 2026-12-30T07:18:06Z (2)
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-30T07:18:12Z
+
+- Call: `git ls-remote origin refs/heads/main refs/tags/flai/v1.136.20`
+- Needs: none
+
+### 2026-12-30T07:18:08Z (2)
+
+- Call: `git patch-id`
+- Needs: none
+
+### 2026-12-30T07:18:19Z
+
+- Call: `git for-each-ref --sort=-creatordate --count=4 --format=%(refname:short) %(creatordate:iso) refs/tags`
+- Needs: none
+
+### 2026-12-30T07:18:13Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-30T07:18:21Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2026-12-30T07:18:20Z
+
+- Call: `flai board limit`
+- Needs: none
+
+### 2026-12-30T07:18:20Z (2)
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2026-12-30T07:18:14Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-30T07:18:23Z
+
+- Call: `. /dev/null`
+- Needs: none
+
+### 2026-12-30T07:18:22Z
+
+- Call: `flai board limit`
+- Needs: none
+
+### 2026-12-30T07:18:19Z (2)
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2026-12-30T07:18:15Z (2)
+
+- Call: `sort > ${TMPDIR:-/tmp}/o.txt`
+- Needs: none
+
+### 2026-12-30T07:19:09Z
+
+- Call: `git ls-remote origin refs/heads/main refs/tags/flai/v1.136.20`
+- Needs: none
+
+### 2026-12-30T07:19:13Z
+
+- Call: `git range-diff`
 - Needs: none

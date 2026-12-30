@@ -3,16 +3,37 @@ id: T-4667
 type: task
 nature: improvement
 title: Over HTTP, a call that presents a run's credential is judged by the guard as that run's role
-status: backlog
+status: done
 parent: S-1086
 owner: alex
 created: 2026-12-30T06:01:32Z
-updated: 2026-12-30T06:01:54Z
-transitions: []
+updated: 2026-12-30T06:40:01Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:39:30Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-30T06:39:31Z
+    by: system-flow
+  - to: done
+    at: 2026-12-30T06:40:01Z
+    by: system-flow
 stream: S-1086
 tags: [flai]
 touches: [flai/cmd/mcp_http.go, flai/cmd/mcp_judge.go, flai/cmd/mcp_judge_test.go, flai/cmd/mcp_http_test.go, flai/cmd/guard.go, docs/users/flai-reference.md]
 after: [T-4664, T-4665, T-4666]
+usage:
+  source: log
+  seconds: 30
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 4
+      output: 54
+      cache_read: 46820
+      cache_write: 13746
+      cost: 0.0473
 ---
 # T-4667 Over HTTP, a call that presents a run's credential is judged by the guard as that run's role
 

@@ -3,20 +3,37 @@ id: T-4458
 type: task
 nature: improvement
 title: IdLink draws one artifact ID as a link to its href
-status: backlog
+status: done
 parent: S-1048
 owner: alex
 created: 2026-12-23T05:54:57Z
-updated: 2026-12-29T23:25:32Z
-transitions: []
+updated: 2026-12-30T06:33:19Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:31:01Z
+    by: agent-S-1048
+  - to: in-progress
+    at: 2026-12-30T06:31:01Z
+    by: agent-S-1048
+  - to: done
+    at: 2026-12-30T06:33:19Z
+    by: agent-S-1048
 stream: S-1048
 tags: [dashboard]
 touches: [flaiover/src/lib/components/IdLink.svelte, flaiover/src/lib/components/IdLink.svelte.test.ts, design/components/flaiover/src/lib/components/IdLink.examples.json]
 after: [T-4456, T-4457]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 138
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 103
+      output: 5285
+      cache_read: 1425996
+      cache_write: 35714
+      cost: 0.6369
   strategic:
     - kind: orchestrator
       seconds: 22

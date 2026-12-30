@@ -3,11 +3,11 @@ id: T-4665
 type: task
 nature: improvement
 title: The MCP server asks a judge before each tool call, and the guard reads a flai tool's raw arguments for it
-status: in-progress
+status: done
 parent: S-1086
 owner: alex
 created: 2026-12-30T06:01:14Z
-updated: 2026-12-30T06:16:28Z
+updated: 2026-12-30T06:29:27Z
 transitions:
   - to: ready
     at: 2026-12-30T06:16:28Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-30T06:16:28Z
     by: system-flow
+  - to: done
+    at: 2026-12-30T06:29:27Z
+    by: agent-S-1086
 stream: S-1086
 tags: [flai]
-touches: [flai/internal/mcpserver/gate.go, flai/internal/mcpserver/gate_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/orchestrate.go, flai/internal/mcpserver/orchestrate_test.go, flai/internal/guard/claudecode.go, flai/internal/guard/claudecode_test.go]
+touches: [flai/internal/mcpserver/gate.go, flai/internal/mcpserver/gate_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/orchestrate.go, flai/internal/guard/claudecode.go, flai/internal/guard/claudecode_test.go]
 after: [T-4663]
+usage:
+  source: log
+  seconds: 779
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 11
+      output: 27
+      cache_read: 620687
+      cache_write: 21852
+      cost: 0.5018
 ---
 # T-4665 The MCP server asks a judge before each tool call, and the guard reads a flai tool's raw arguments for it
 

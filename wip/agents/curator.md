@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 640.9701
-accrued_seconds: 107968
-tasks_completed: 470
-last_run: 2026-12-30T06:14:34Z
+accrued_cost: 642.0245
+accrued_seconds: 108120
+tasks_completed: 471
+last_run: 2026-12-30T06:24:22Z
 ---
 
 # Curator activity
@@ -3770,3 +3770,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0690, D-0732, D-0821
 - Seconds: 160
 - Cost: 1.7145 USD, estimated
+
+### 2026-12-30T06:24:22Z
+
+- Summary: Took in S-1068, the only story accepted since the last run: wrote D-0822 (when the analyzer files its issues under an `analysis-cadence` instance's story, they are on that story's branch, so its agent commits them there and lists them from its worktree with the report's path; I-0589, still open, records the mismatch); merged nothing; absorbed nothing, having searched the design on all 120 active entries' titles and read closely only the likeliest matches, none of which states an entry's fact in full; `flai digest compact` compacted nothing and rewrote the citers of two entries, D-0682 and D-0732; and left out S-1068's task-order decision, which was task planning, while its other three decisions are in D-0822.
+- Trigger: accepted S-1068
+- Items: D-0682, D-0732, D-0822
+- Seconds: 152
+- Cost: 1.0544 USD, estimated

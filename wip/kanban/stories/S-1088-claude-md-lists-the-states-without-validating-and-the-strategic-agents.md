@@ -3,14 +3,17 @@ id: S-1088
 type: story
 nature: remediation
 title: CLAUDE.md lists the states without validating, and the strategic-agents convention names four roles, not the assistant or the merger
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-30T05:57:35Z
-updated: 2026-12-30T06:28:20Z
+updated: 2026-12-30T07:24:31Z
 transitions:
   - to: ready
     at: 2026-12-30T06:28:14Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-30T07:24:31Z
+    by: agent-S-1088
 tags: [conventions, template]
 topics: [conventions, template]
 touches: [CLAUDE.md, template/root/CLAUDE.md.tmpl, docs/users/index.md, flai/internal/workflow/docs_test.go, design/system/conventions.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/conventions/README.md, template/root/design/conventions/README.md, docs/operators/index.md, flai/internal/roles/baseline_test.go, template/CHANGELOG.md, design/issues/I-0513-claude-md-lists-the-states-without-validating-and-the-strategic-agents.md, design/issues/summary.md]
@@ -23,9 +26,21 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 278
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-30
+      test_runs: 3
+      work: 13
+  models:
+    - model: claude-opus-5-6
+      input: 36
+      output: 173
+      cache_read: 3749781
+      cache_write: 331968
+      cost: 3.1899
   strategic:
     - kind: planner
       seconds: 291
@@ -38,15 +53,15 @@ usage:
           cache_write: 278568
           cost: 3.7565
     - kind: orchestrator
-      seconds: 67
+      seconds: 144
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 14
-          output: 139
-          cache_read: 546167
-          cache_write: 91757
-          cost: 0.7961
+          input: 30
+          output: 278
+          cache_read: 1254657
+          cache_write: 173583
+          cost: 1.7815
     - kind: analyzer
       seconds: 63
       estimated: true

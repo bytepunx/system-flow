@@ -23,7 +23,7 @@ tags: [design]
 touches: [design/adrs/README.md, design/adrs/0413-the-http-mcp-server-judges-each-tool-call-of-a-run-s-caller-with-flai-guard-s.md]
 usage:
   source: log
-  seconds: 97
+  seconds: 100
   estimated: true
   priced_by: estimate
   models:
@@ -32,7 +32,7 @@ usage:
       output: 52
       cache_read: 847954
       cache_write: 77857
-      cost: 0.7204
+      cost: 0.7231
 ---
 # T-4663 Decide in an ADR how the HTTP MCP server holds a run's caller to its role
 

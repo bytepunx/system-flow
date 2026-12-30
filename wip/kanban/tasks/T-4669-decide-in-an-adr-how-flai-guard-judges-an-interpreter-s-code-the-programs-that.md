@@ -23,7 +23,7 @@ tags: [flai]
 touches: [design/adrs/README.md]
 usage:
   source: log
-  seconds: 371
+  seconds: 373
   estimated: true
   priced_by: estimate
   models:
@@ -32,7 +32,7 @@ usage:
       output: 143
       cache_read: 979985
       cache_write: 136353
-      cost: 0.8693
+      cost: 0.872
 ---
 # T-4669 Decide in an ADR how flai guard judges an interpreter's code, the programs that write, env -S, and a path under the temporary folder
 

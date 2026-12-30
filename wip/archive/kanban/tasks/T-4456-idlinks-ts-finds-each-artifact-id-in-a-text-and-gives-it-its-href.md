@@ -3,11 +3,11 @@ id: T-4456
 type: task
 nature: improvement
 title: idlinks.ts finds each artifact ID in a text and gives it its href
-status: in-progress
+status: done
 parent: S-1048
 owner: alex
 created: 2026-12-23T05:54:47Z
-updated: 2026-12-30T06:13:29Z
+updated: 2026-12-30T06:24:14Z
 transitions:
   - to: ready
     at: 2026-12-30T06:13:28Z
@@ -15,13 +15,30 @@ transitions:
   - to: in-progress
     at: 2026-12-30T06:13:29Z
     by: agent-S-1048
+  - to: done
+    at: 2026-12-30T06:24:14Z
+    by: agent-S-1048
 stream: S-1048
 tags: [dashboard]
 touches: [flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 645
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 162
+      output: 8270
+      cache_read: 2231350
+      cache_write: 55884
+      cost: 0.9966
+    - model: claude-sonnet-5-6
+      input: 39
+      output: 20805
+      cache_read: 1556562
+      cache_write: 194173
+      cost: 0.8492
   strategic:
     - kind: orchestrator
       seconds: 23

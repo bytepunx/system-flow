@@ -3,16 +3,37 @@ id: T-4670
 type: task
 nature: improvement
 title: flai guard reads env -S's string as the command it runs, a script given to fish, tcsh, or csh, and a program behind more wrappers
-status: backlog
+status: done
 parent: S-1087
 owner: alex
 created: 2026-12-30T06:07:51Z
-updated: 2026-12-30T06:08:20Z
-transitions: []
+updated: 2026-12-30T06:30:57Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:21:45Z
+    by: agent-S-1087
+  - to: in-progress
+    at: 2026-12-30T06:21:46Z
+    by: agent-S-1087
+  - to: done
+    at: 2026-12-30T06:30:57Z
+    by: agent-S-1087
 stream: S-1087
 tags: [flai]
-touches: [flai/internal/guard/guard_shell.go, flai/internal/guard/guard_shell_test.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_expansion_test.go, flai/internal/guard/writes.go, flai/internal/guard/writes_test.go]
+touches: [flai/internal/guard/guard_shell.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/writes.go, flai/internal/guard/authors.go, flai/internal/guard/guard_rules.go, flai/internal/guard/guard_wrappers_test.go]
 after: [T-4669]
+usage:
+  source: log
+  seconds: 551
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 16
+      output: 105
+      cache_read: 1213279
+      cache_write: 32702
+      cost: 0.9732
 ---
 # T-4670 flai guard reads env -S's string as the command it runs, a script given to fish, tcsh, or csh, and a program behind more wrappers
 

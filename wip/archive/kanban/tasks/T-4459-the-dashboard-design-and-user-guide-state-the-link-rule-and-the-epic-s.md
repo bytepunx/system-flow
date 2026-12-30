@@ -3,16 +3,43 @@ id: T-4459
 type: task
 nature: improvement
 title: The dashboard design and user guide state the link rule, and the epic's inventory is checked against the code
-status: backlog
+status: done
 parent: S-1048
 owner: alex
 created: 2026-12-23T05:55:05Z
-updated: 2026-12-29T22:01:09Z
-transitions: []
+updated: 2026-12-30T06:36:16Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:33:51Z
+    by: agent-S-1048
+  - to: in-progress
+    at: 2026-12-30T06:33:51Z
+    by: agent-S-1048
+  - to: done
+    at: 2026-12-30T06:36:16Z
+    by: agent-S-1048
 stream: S-1048
 tags: [dashboard]
 touches: [design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 after: [T-4457, T-4458]
+usage:
+  source: log
+  seconds: 145
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-haiku-5-5
+      input: 22
+      output: 21966
+      cache_read: 894078
+      cache_write: 144570
+      cost: 0.1421
+    - model: claude-opus-5-5
+      input: 236
+      output: 12093
+      cache_read: 3262808
+      cache_write: 81717
+      cost: 1.4572
 ---
 # T-4459 The dashboard design and user guide state the link rule, and the epic's inventory is checked against the code
 

@@ -3,11 +3,11 @@ id: T-4666
 type: task
 nature: improvement
 title: flai guard refuses a role's and a sub-agent's shell line that takes the MCP server's bearer
-status: in-progress
+status: done
 parent: S-1086
 owner: alex
 created: 2026-12-30T06:01:21Z
-updated: 2026-12-30T06:16:29Z
+updated: 2026-12-30T06:39:34Z
 transitions:
   - to: ready
     at: 2026-12-30T06:16:28Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-30T06:16:29Z
     by: system-flow
+  - to: done
+    at: 2026-12-30T06:39:34Z
+    by: system-flow
 stream: S-1086
 tags: [flai]
-touches: [flai/internal/guard/mcpbearer.go, flai/internal/guard/mcpbearer_test.go, flai/internal/guard/call.go, flai/internal/guard/guard.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md]
+touches: [flai/internal/guard/mcpbearer.go, flai/internal/guard/mcpbearer_test.go, flai/internal/guard/call.go, flai/internal/guard/guard.go, flai/cmd/guard.go, docs/users/flai-reference.md]
 after: [T-4663]
+usage:
+  source: log
+  seconds: 1385
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 35
+      output: 123
+      cache_read: 4258719
+      cache_write: 143247
+      cost: 3.438
 ---
 # T-4666 flai guard refuses a role's and a sub-agent's shell line that takes the MCP server's bearer
 

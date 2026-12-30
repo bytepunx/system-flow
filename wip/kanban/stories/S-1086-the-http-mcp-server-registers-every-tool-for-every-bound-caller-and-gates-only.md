@@ -6,7 +6,7 @@ title: The HTTP MCP server registers every tool for every bound caller and gates
 status: in-progress
 owner: alex
 created: 2026-12-30T05:57:30Z
-updated: 2026-12-30T06:16:25Z
+updated: 2026-12-30T07:11:32Z
 transitions:
   - to: ready
     at: 2026-12-30T06:04:54Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-1086
 tags: [flai]
 topics: [mcp, security]
-touches: [design/adrs, flai/internal/serve/agents.go, flai/internal/serve/agents_state.go, flai/internal/serve/assistant.go, flai/internal/serve/agents_state_test.go, flai/internal/serve/assistant_test.go, flai/internal/mcpserver/gate.go, flai/internal/mcpserver/gate_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/orchestrate.go, flai/internal/mcpserver/orchestrate_test.go, flai/internal/guard/claudecode.go, flai/internal/guard/claudecode_test.go, flai/internal/guard/mcpbearer.go, flai/internal/guard/mcpbearer_test.go, flai/internal/guard/call.go, flai/internal/guard/guard.go, flai/cmd/guard.go, flai/cmd/guard_test.go, flai/cmd/mcp_http.go, flai/cmd/mcp_judge.go, flai/cmd/mcp_judge_test.go, flai/cmd/mcp_http_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/index.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, design/issues/I-0478-the-http-mcp-server-registers-every-tool-for-every-bound-caller-and-gates-only.md, design/issues/summary.md]
+touches: [design/adrs, flai/internal/serve/agents.go, flai/internal/serve/agents_state.go, flai/internal/serve/assistant.go, flai/internal/serve/agents_state_test.go, flai/internal/serve/assistant_test.go, flai/internal/mcpserver/gate.go, flai/internal/mcpserver/gate_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/orchestrate.go, flai/internal/guard/claudecode.go, flai/internal/guard/claudecode_test.go, flai/internal/guard/mcpbearer.go, flai/internal/guard/mcpbearer_test.go, flai/internal/guard/call.go, flai/internal/guard/guard.go, flai/cmd/guard.go, flai/cmd/mcp_http.go, flai/cmd/mcp_judge.go, flai/cmd/mcp_judge_test.go, flai/cmd/mcp_http_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/index.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, design/issues/I-0478-the-http-mcp-server-registers-every-tool-for-every-bound-caller-and-gates-only.md, design/issues/summary.md, flai/internal/serve/agents_test.go, flai/internal/harness/container.go, flai/internal/harness/container_test.go, flai/internal/serve/container.go, flai/internal/serve/container_test.go, design/issues/I-0590-on-the-host-a-role-can-read-the-project-s-mcp-token-with-its-harness-s-read.md, design/issues/I-0591-the-http-mcp-server-s-orchestrator-permission-checks-read-the-manifest-as-it.md, design/issues/I-0592-over-http-auto-approve-never-reaches-a-story-s-agent-whose-configured-name-the.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -27,20 +27,21 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 241
+  seconds: 1906
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-30
+      test_runs: 12
       hand_edits: 1
-      work: 15
+      work: 35
   models:
     - model: claude-opus-5-6
-      input: 36
-      output: 185
-      cache_read: 2010266
-      cache_write: 500208
-      cost: 1.9536
+      input: 102
+      output: 489
+      cache_read: 8969844
+      cache_write: 788078
+      cost: 7.6213
   strategic:
     - kind: planner
       seconds: 351

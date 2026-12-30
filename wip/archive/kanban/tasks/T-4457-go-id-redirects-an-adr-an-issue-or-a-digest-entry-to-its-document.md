@@ -3,20 +3,37 @@ id: T-4457
 type: task
 nature: improvement
 title: "/go/<id> redirects an ADR, an issue, or a digest entry to its document"
-status: backlog
+status: done
 parent: S-1048
 owner: alex
 created: 2026-12-23T05:54:54Z
-updated: 2026-12-29T23:25:30Z
-transitions: []
+updated: 2026-12-30T06:29:41Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:24:43Z
+    by: agent-S-1048
+  - to: in-progress
+    at: 2026-12-30T06:24:44Z
+    by: agent-S-1048
+  - to: done
+    at: 2026-12-30T06:29:41Z
+    by: agent-S-1048
 stream: S-1048
 tags: [dashboard]
-touches: ["flaiover/src/routes/go/[id]/+server.ts", "flaiover/src/routes/go/[id]/go.test.ts"]
+touches: ["flaiover/src/routes/go/[id]/+server.ts", "flaiover/src/routes/go/[id]/go.test.ts", flaiover/src/lib/idlinks.ts]
 after: [T-4456]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 297
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 189
+      output: 9676
+      cache_read: 2610574
+      cache_write: 65382
+      cost: 1.1659
   strategic:
     - kind: orchestrator
       seconds: 22

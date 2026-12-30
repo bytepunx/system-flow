@@ -3,16 +3,37 @@ id: T-4668
 type: task
 nature: improvement
 title: Say in the design, the guides, and the convention that the HTTP MCP server holds a run to its role, and close I-0478
-status: backlog
+status: done
 parent: S-1086
 owner: alex
 created: 2026-12-30T06:02:08Z
-updated: 2026-12-30T06:02:08Z
-transitions: []
+updated: 2026-12-30T06:43:50Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:40:16Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-30T06:40:16Z
+    by: system-flow
+  - to: done
+    at: 2026-12-30T06:43:50Z
+    by: system-flow
 stream: S-1086
 tags: [docs]
-touches: [design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, design/issues/I-0478-the-http-mcp-server-registers-every-tool-for-every-bound-caller-and-gates-only.md, design/issues/summary.md]
+touches: [design/system/strategic-agents.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, design/issues/I-0478-the-http-mcp-server-registers-every-tool-for-every-bound-caller-and-gates-only.md, design/issues/summary.md, design/adrs/0413-the-http-mcp-server-judges-each-tool-call-of-a-run-s-caller-with-flai-guard-s.md]
 after: [T-4667]
+usage:
+  source: log
+  seconds: 197
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 12
+      output: 39
+      cache_read: 554421
+      cache_write: 50027
+      cost: 0.4721
 ---
 # T-4668 Say in the design, the guides, and the convention that the HTTP MCP server holds a run to its role, and close I-0478
 
