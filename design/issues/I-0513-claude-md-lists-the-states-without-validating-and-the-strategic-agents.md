@@ -3,10 +3,10 @@ id: I-0513
 title: CLAUDE.md lists the states without validating, and the strategic-agents convention names four roles, not the assistant or the merger
 class: defect
 status: open
-count: 1
+count: 2
 first_reported: 2026-12-21T07:55:17Z
-last_reported: 2026-12-21T07:55:17Z
-updated: 2026-12-21T07:55:17Z
+last_reported: 2026-12-30T05:54:38Z
+updated: 2026-12-30T05:54:38Z
 usage:
   strategic:
     - kind: analyzer
@@ -38,9 +38,18 @@ CLAUDE.md lists the states without validating, and the strategic-agents conventi
 Report: design/analysis/2026-12-21-all.md.
 Found by the analysis of 2026-12-21. An agent reads CLAUDE.md and the convention at every session start. The state list is true of the baseline board only; this repository's has validating. The convention's baseline is the template's to change, so the fix lands in design/system first and in template/ in the same story. No measured cost.
 
+### 2026-12-30T05:54:38Z
+Story: S-1068.
+Report: design/analysis/2026-12-30-all.md.
+The analysis of 2026-12-30 (Finding 5) finds both sentences unchanged. The lane's state is now named validate, with validating as its alias, so the name to add to CLAUDE.md has changed since this issue was filed.
+
 ## Impact
 Read at e0ad3d9e6: CLAUDE.md line 42 says every item "moves through `backlog`, `ready`, `in-progress`, `review`, `done`, or `cancelled`"; design/workflows/board.md has the validating lane since S-1013 and design/system/workflow.md line 20 gives its limit. design/conventions/strategic-agents.md opens "What the planner, the orchestrator, the analyzer, and the curator do" and its Rules name those four as the agents flai serve starts without a story; the assistant (ADR-0373) and the merger (design/workflows/roles/merger.md, ADR-0398) are built-in roles it does not name.
+
+At 0da81042c: CLAUDE.md line 42 lists backlog, ready, in-progress, review, done, cancelled; design/workflows/board.md line 10 names the state validate with the alias validating. design/conventions/strategic-agents.md lines 13 and 17 name four roles; design/workflows/roles/assistant.md and merger.md exist.
 
 ## Remediation
 
 Found by the analysis in [2026-12-21-all.md](../analysis/2026-12-21-all.md).
+
+Found by the analysis in [2026-12-30-all.md](../analysis/2026-12-30-all.md).

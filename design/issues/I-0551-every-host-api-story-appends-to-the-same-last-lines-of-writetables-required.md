@@ -3,11 +3,11 @@ id: I-0551
 title: Every host API story appends to the same last lines of writeTables, REQUIRED_METHODS, METHOD_RELEASES, and Examples, so each acceptance sends the next one back from validate on a rebase conflict
 class: efficiency
 status: open
-count: 3
-cost: 54m
+count: 4
+cost: 1h
 first_reported: 2026-12-25T07:16:51Z
-last_reported: 2026-12-28T19:22:36Z
-updated: 2026-12-28T19:22:36Z
+last_reported: 2026-12-30T05:54:35Z
+updated: 2026-12-30T05:54:35Z
 ---
 
 # I-0551 Every host API story appends to the same last lines of writeTables, REQUIRED_METHODS, METHOD_RELEASES, and Examples, so each acceptance sends the next one back from validate on a rebase conflict
@@ -29,4 +29,16 @@ S-1045 was sent back from validate twice for this. TH-1645 came after S-1043 and
 Story: S-1046.
 S-1046 was sent back from validate twice (TH-1647, TH-1652) on rebase conflicts, plus once mid-close-out when main moved during the run. Each conflict was another host API story's entry at the same last lines: the Examples list in flai/internal/actions/action_test.go (stream.open, forge.push), the constructors before Examples in action.go (PushStory), METHOD_RELEASES in flaiover/src/lib/server/agent.ts (usage.measure, forge.push, design.init), the operators guide's shell-list rows, and the one-line flai hostapi row in design/system/flai-cli.md. Each was settled by keeping both sides, and every round cost a 20-minute close-out.
 
+### 2026-12-30T05:54:35Z
+Story: S-1068.
+Report: design/analysis/2026-12-30-all.md.
+The analysis of 2026-12-30 (Finding 3) measures what the three recorded stories cost: rework_seconds 4,394, 4,035, and 5,347, about 3.8 hours over five send-backs. Eight of the nine conflict send-backs after S-1029 landed were made by a host flai that did not yet have ADR-0401's rule, since seven releases went unpublished (I-0587); S-1070's, on 2026-12-29T08:15Z, was made by one that did.
+
+## Impact
+flai stats rework.weeks[]: W51 sent back 0; W52 13 (conflict 9), rework_seconds 21,638; W53 13 (conflict 2), rework_seconds 88,745. Journal lane.sent_back cause=conflict: ten entries from 2026-12-24T06:41Z to 2026-12-29T08:15Z; five name flai/internal/hostapi/action_spec.go, flaiover/src/lib/server/agent.ts, flai/internal/actions/action_test.go, or flai/internal/hostapi/writes_test.go (TH-1644, TH-1645, TH-1647, TH-1649, TH-1652). items[].rework rework_seconds: S-1042 4,394, S-1045 4,035, S-1046 5,347.
+
+- time_lost_per_cycle: 3h50m
+
 ## Remediation
+
+Found by the analysis in [2026-12-30-all.md](../analysis/2026-12-30-all.md).
