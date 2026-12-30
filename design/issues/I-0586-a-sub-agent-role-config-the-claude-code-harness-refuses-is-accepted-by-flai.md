@@ -7,7 +7,7 @@ count: 1
 cost: 48h
 first_reported: 2026-12-30T05:54:00Z
 last_reported: 2026-12-30T05:54:00Z
-updated: 2026-12-30T05:54:00Z
+updated: 2026-12-30T12:32:54Z
 ---
 
 # I-0586 A sub-agent role config the claude-code harness refuses is accepted by flai agent set, every strategic start then fails with no thread to the operator, and a story made meanwhile keeps the refused block after the default is fixed
@@ -30,3 +30,5 @@ Journal ~/.flai/serve/journal.jsonl, project sf: settings.default_agent at 2026-
 ## Remediation
 
 Found by the analysis in [2026-12-30-all.md](../analysis/2026-12-30-all.md).
+
+Story S-1091 remediates this issue, created from it at 2026-12-30T12:32:54Z.
