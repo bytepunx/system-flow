@@ -3,11 +3,11 @@ id: S-1053
 type: story
 nature: improvement
 title: Threads, conversations, a story agent's waits, the review page, issue stories, and the ADR form link every ID they name, and a thread's or conversation's header is its permalink
-status: validate
+status: done
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:08Z
-updated: 2026-12-30T12:00:57Z
+updated: 2026-12-30T12:02:05Z
 transitions:
   - to: ready
     at: 2026-12-30T06:08:55Z
@@ -21,6 +21,9 @@ transitions:
   - to: validate
     at: 2026-12-30T12:00:57Z
     by: flai
+  - to: done
+    at: 2026-12-30T12:02:05Z
+    by: orchestrator
 blocked:
   - from: 2026-12-30T09:48:49Z
     until: 2026-12-30T10:28:37Z
@@ -233,3 +236,21 @@ Figures:
 - Delivery 2026-12-30T12:34Z: flai's 12:22Z for 48m, moved by the added 12m. flai moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it, since neither S-1053 nor E-0044 has inputs; the epic's input is asked on TH-1583, which awaits the operator.
 - 2026-12-30T12:00:57Z: moved to validate: approved by orchestrator at 2026-12-30T11:59:32Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 612d1b8e09600d52ae8489807ea653a2c9b69257
+- Lane: S-1053-20261230T120058Z
+- Enqueued verified: 612d1b8e09600d52ae8489807ea653a2c9b69257
+- At: 2026-12-30T12:02:05Z
+
+Verdict: pass, all 8 criteria met, verified at 612d1b8e09600d52ae8489807ea653a2c9b69257
+
+- 1: flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/components/Messages.svelte, flaiover/src/lib/components/Messages.svelte.test.ts
+- 2: flaiover/src/lib/components/Messages.svelte, flaiover/src/lib/components/Messages.svelte.test.ts
+- 3: flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/AgentStopConfirm.svelte, flaiover/src/lib/components/AgentStopConfirm.svelte.test.ts
+- 4: flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/issues.ts, flaiover/src/lib/issues.test.ts
+- 5: flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts
+- 6: flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/NewAdrForm.svelte.test.ts
+- 7: flaiover/src/lib/components/AgentStopConfirm.svelte.test.ts, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/components/Messages.svelte.test.ts, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/IssueStories.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte.test.ts, flaiover/src/lib/issues.test.ts
+- 8: design/system/flaiover-dashboard.md

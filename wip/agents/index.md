@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-30T12:00:57Z
+updated: 2026-12-30T12:02:05Z
 ---
 
 # Active streams
@@ -8,7 +8,6 @@ updated: 2026-12-30T12:00:57Z
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
 | [S-1014](S-1014.md) | Compare rework, lead time, and throughput in the weeks before and after the validating lane, and recommend keeping, changing, or dropping it | ready | agent-S-1014 | 2026-12-21T04:37:26Z |
-| [S-1053](S-1053.md) | Threads, conversations, a story agent's waits, the review page, issue stories, and the ADR form link every ID they name, and a thread's or conversation's header is its permalink | validate | agent-S-1053 | 2026-12-30T11:57:11Z |
 | [S-1054](S-1054.md) | The ops, host, design, settings, editor, and merge pages link every story ID they name | in-progress | agent-S-1054 | 2026-12-30T09:57:54Z |
 | [S-1084](S-1084.md) | The settings panels and the editors link every artifact ID in flai's answers, refusals, and check findings | in-progress | agent-S-1084 | 2026-12-30T11:56:31Z |
 
@@ -17,6 +16,6 @@ updated: 2026-12-30T12:00:57Z
 | Agent | Activities | Cost | Seconds | Last run |
 |-------|------------|------|---------|----------|
 | [planner](planner.md) | 560 | 2265.6819 USD | 274443 | 2026-12-30T07:56:47Z |
-| [orchestrator](orchestrator.md) | 6859 | 2831.8719 USD | 1670696 | 2026-12-30T11:59:38Z |
+| [orchestrator](orchestrator.md) | 6860 | 2832.1472 USD | 1670737 | 2026-12-30T12:00:19Z |
 | [analyzer](analyzer.md) | 9 | 88.1242 USD | 6282 | 2026-12-30T05:55:54Z |
 | [curator](curator.md) | 481 | 660.3648 USD | 114302 | 2026-12-30T11:55:57Z |
