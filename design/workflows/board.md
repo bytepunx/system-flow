@@ -52,7 +52,7 @@ In this repository no close-out runs an integration tier, nor the tests of a pac
 
 | Step | Suites |
 |------|--------|
-| The close-out, in progress or in review | `static` and `behavior`. Its Go tests are the `go-test` tier: those of the changed packages alone, with `-short`, which skips each test that needs real git or the monorepo, on two cores |
+| The close-out, in progress or in review | `static` and `behavior`. Its Go tests are the `go-test` tier: those of the changed packages alone, with `-short`, which skips each test that needs real git or the monorepo, and the few `settings-index` tests of `flai/cmd`, both on two cores |
 | The lane, `validate` | `integration`, the whole Go suite on four cores, and `smoke` |
 
 The move to review names the first two, so a close-out neither runs `integration` or `smoke` nor is asked for them. The story's move from `review` into the lane names the same two. A close-out runs the suites of the moves out of the state the story is in, so without that `verify` one asked for in review, such as Rebase and resolve, would run every suite. Both give `warn`, as the move to review did before.

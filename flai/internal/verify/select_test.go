@@ -934,7 +934,8 @@ func TestRepositoryManifestChecksTheSettingsIndexWhenItChanges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"go", "test", "-json", "-short", "-count=1", "-timeout", "5m", "-run", "^(TestSettingsIndex|TestReferenceIsCurrent$|TestFlagIndexIsCurrent$)", "./cmd"}
+	// on two cores, as every Go test of a close-out (S-1085)
+	want := []string{"env", "GOMAXPROCS=2", "go", "test", "-json", "-p", "1", "-short", "-count=1", "-timeout", "5m", "-run", "^(TestSettingsIndex|TestReferenceIsCurrent$|TestFlagIndexIsCurrent$)", "./cmd"}
 	for _, changed := range []string{"docs/operators/settings.md", "docs/users/flai-reference.md", "flai/internal/manifest/settings.go"} {
 		var got []string
 		ok := false

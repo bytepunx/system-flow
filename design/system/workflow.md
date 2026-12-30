@@ -572,7 +572,7 @@ So a test of a package that only imports a changed one, and a test that needs re
 
 ### What a close-out's Go tests run (S-0722)
 
-In this repository a close-out's Go tests run on two cores and without the race detector ([ADR-0411](../adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md)). They are the `go-test` tier, in a close-out as in `flai test`: the changed packages alone, with `-short`. It runs `go test -p 1` at `GOMAXPROCS=2`: one package at a time, and the go command, the compiler, and each test binary on two threads of Go code. The `integration-changed` tier, `scripts/integration.sh --packages`, runs only when its suite is named: the changed packages and their importers, without `-short`, with `-p 1` at `GOMAXPROCS=1`, on one core. The commands are in [project-manifest.md](project-manifest.md) and [scripts/README.md](../../scripts/README.md).
+In this repository a close-out's Go tests run on two cores and without the race detector ([ADR-0411](../adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md)). They are the `go-test` tier, in a close-out as in `flai test`: the changed packages alone, with `-short`. A change to Go code, `docs/operators/settings.md`, or another source of the settings index also runs the `settings-index` tier, a few tests of `./cmd` by name. Both run `go test -p 1` at `GOMAXPROCS=2`: one package at a time, and the go command, the compiler, and each test binary on two threads of Go code. The `integration-changed` tier, `scripts/integration.sh --packages`, runs only when its suite is named: the changed packages and their importers, without `-short`, with `-p 1` at `GOMAXPROCS=1`, on one core. The commands are in [project-manifest.md](project-manifest.md) and [scripts/README.md](../../scripts/README.md).
 
 The bound is by design in a close-out. More than one story usually closes out at once, and three close-outs under `-race` on every core took the 24-core host to a load of 84. S-0722 set it to one core, and S-1085 to two. Measured on this host for the whole suite:
 
@@ -585,7 +585,7 @@ The bound is by design in a close-out. More than one story usually closes out at
 | Four packages at `GOMAXPROCS=4`, three runs | 260 to 330 s | 834 to 1158 s | mean 4.2 to 4.6 |
 | Four packages at `GOMAXPROCS=2`, three runs | 290 to 313 s | 781 to 803 s | mean 3.5 to 3.7 |
 
-The settings of `go-test` were measured with `-short` on sets of changed packages, one run each but where the row says otherwise, on this host at a load of 18 to 26 from other work (S-1085). A story's branch changes four packages at the median, most often `./cmd` and `./internal/serve`, so the first set is `./cmd`, `./internal/closeout`, `./internal/serve`, and `./internal/verify`:
+The settings of `go-test` were measured with `-short` on sets of changed packages, one run each but where the row says otherwise, on this host at a load of 18 to 26, two or three of these runs at a time beside other work (S-1085). A story's branch changes four packages at the median, most often `./cmd` and `./internal/serve`, so the first set is `./cmd`, `./internal/closeout`, `./internal/serve`, and `./internal/verify`:
 
 | Packages | `-p` | `GOMAXPROCS` | Wall | User CPU | Cores |
 |----------|------|--------------|------|----------|-------|
@@ -600,7 +600,7 @@ The settings of `go-test` were measured with `-short` on sets of changed package
 | **`./internal/guard`, `hostapi`, `mcpserver`, and `harness`** | **1** | **2** | **163 s** | **200 s** | **mean 1.41** |
 | The whole module | 2 | 2 | 416 s | 611 s | mean 2.00 |
 
-The mean is user and system CPU over wall time. `-p 1` at `GOMAXPROCS=2`, in bold, is the setting chosen: it kept the mean under two for each of the three sets. Two packages of two threads each, and three or four threads for `./cmd` alone, did not. `-p 2` at `GOMAXPROCS=1` took as long for the four, and would hold a story that changes one package to one core. Its slowest package was `./cmd`, at up to 206 s, so the timeout for a package stays 10 minutes, about three times that.
+The mean is user and system CPU over wall time. `-p 1` at `GOMAXPROCS=2`, in bold, is the setting chosen: it kept the mean under two for each of the three sets. Two packages of two threads each, and three or four threads for `./cmd` alone, did not. `-p 2` at `GOMAXPROCS=1` took as long for the four, and would hold a story that changes one package to one core. At the setting chosen the slowest package was `./cmd`, at up to 206 s, so the timeout for a package stays 10 minutes, about three times that. Contention can lower a mean, so `./cmd` was measured once more with no other of these runs beside it: 155 s at a mean of 1.68 again.
 
 A node process the components tests start, such as Vite, can burst past one core for a few seconds; `GOMAXPROCS` does not bound it.
 
