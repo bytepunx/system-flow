@@ -6,7 +6,7 @@ title: Every artifact ID the dashboard shows is a link to the item it names
 status: in-progress
 owner: alex
 created: 2026-12-23T04:02:03Z
-updated: 2026-12-30T06:12:04Z
+updated: 2026-12-30T11:22:13Z
 transitions:
   - to: ready
     at: 2026-12-30T06:07:21Z
@@ -19,15 +19,15 @@ topics: [dashboard]
 touches: [flaiover/src, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 usage:
   source: sum
-  seconds: 21412
+  seconds: 22507
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-30
-      ceremony: 28
-      test_runs: 4
+      ceremony: 29
+      test_runs: 5
       hand_edits: 1
-      work: 645
+      work: 664
   subagents:
     - type: explorer
       runs: 1
@@ -40,10 +40,10 @@ usage:
       cost: 10.9633
       last: 2026-12-30T10:12:14Z
     - type: verifier
-      runs: 15
-      calls: 122
-      cost: 5.7172
-      last: 2026-12-30T10:53:41Z
+      runs: 16
+      calls: 134
+      cost: 6.2736
+      last: 2026-12-30T11:17:15Z
   models:
     - model: claude-haiku-5-5
       input: 22
@@ -58,17 +58,17 @@ usage:
       cache_write: 3643123
       cost: 70.3003
     - model: claude-opus-5-6
-      input: 4968
-      output: 43693
-      cache_read: 10377773
-      cache_write: 856181
-      cost: 9.4311
+      input: 7700
+      output: 85955
+      cache_read: 13691283
+      cache_write: 983695
+      cost: 12.3577
     - model: claude-sonnet-5-6
-      input: 276
-      output: 129284
-      cache_read: 8903592
-      cache_write: 1413350
-      cost: 5.7172
+      input: 302
+      output: 142835
+      cache_read: 9977835
+      cache_write: 1538703
+      cost: 6.2736
   strategic:
     - kind: planner
       seconds: 8632
@@ -93,7 +93,7 @@ usage:
           cache_write: 4504566
           cost: 60.374
     - kind: orchestrator
-      seconds: 3394
+      seconds: 3543
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -103,17 +103,17 @@ usage:
           cache_write: 1114728
           cost: 4.8028
         - model: claude-opus-5-6
-          input: 414
-          output: 2884
-          cache_read: 18297964
-          cache_write: 3112285
-          cost: 26.8716
+          input: 433
+          output: 3018
+          cache_read: 18921585
+          cache_write: 3271461
+          cost: 27.8518
         - model: claude-sonnet-5-6
-          input: 92
-          output: 521
-          cache_read: 2765840
-          cache_write: 570506
-          cost: 1.762
+          input: 104
+          output: 616
+          cache_read: 3011796
+          cache_write: 650474
+          cost: 1.9337
 ---
 # E-0044 Every artifact ID the dashboard shows is a link to the item it names
 
@@ -186,6 +186,8 @@ IDs have four digits, but test fixtures keep three ([ADR-0017](../../../design/a
 | `lib/components/LogFeed.svelte:235`, `:220` | A step's reason, and the feed's error | Plain, not `LogText`. Found by S-1048 at `a000904ec` |
 | `routes/workflow/[role]/+page.svelte:123`, `:160`, `:175`, the `{error}` and `{settingsError}` of `routes/workflow/analyzer`, `assistant`, `orchestrator`, and `planner`, `routes/agents/[agent]/+page.svelte:80`, `:95`, `routes/ops/klusters/+page.svelte:406`, `:571`, `:740`, `routes/inbox/+page.svelte:35`, `routes/+page.svelte:110` | A failed read, as flai says it, as the two rows above | Plain, not `LogText`. Found by S-1048 at `a000904ec` |
 | Titles drawn as plain text, such as `routes/adrs/+page.svelte:98`, `lib/components/DeploymentRow.svelte:246`, `lib/components/ForecastTable.svelte:25`, and `lib/components/IssueReport.svelte:158` | An item's, an ADR's, or an issue's title that names an ID, as five ADR titles do | Plain. A title drawn inside a link to its own item cannot hold another link, so only a title drawn as text can. Found by S-1048 at `a000904ec`, by a search, not a full count: the row stands for titles as a class |
+| `lib/components/ShellStep.svelte:47`, `lib/components/Actions.svelte:118`, `:125` | flai's reason for a step kept to a shell on the host, under a refusal, and the label of an action that is off or not offered, drawn outside a button | Plain, not `LogText`. Found by S-1083's review at `73cc31582`; no story of this epic names them |
+| `routes/assistant/+page.svelte:447` | The title of the conversation the delete dialog asks about, which can name an ID | Plain. The dialog acts on the conversation, not on the item its title names. Found by S-1083's review at `73cc31582`; no story of this epic names it |
 
 #### B. Board, merge queue, publishing
 
@@ -282,6 +284,7 @@ Only these IDs, each naming the page or dialog it is shown on, may stay text. Ev
 - The chart canvases in `Chart.svelte`.
 - Raw logs in the log viewer, unless the operator wants them linked too.
 - A menu's group heading: `CardMenu.svelte:59` heads the card menu with the card it acts on. The menu's entries are its controls, and the heading names the card it opened on, as a confirmation dialog names its item. Found by S-1048.
+- An ID directly before or after `…`: flai cuts a stream line, a conversation's title, and a search snippet at a character count and marks the cut with `…`, so the ID there may be part of a longer one, as `S-108…` is of `S-1083`, and would link another item. A whole ID beside `…` cannot be told from a cut one, so it stays text too. S-1083, as approved on TH-1741.
 - Not an artifact ID: the assistant's conversation on its role page, `routes/workflow/assistant/+page.svelte:125` and `:179`. An assistant conversation is kept in flai serve's state folder under an ID of its own, not an `MS-` conversation under `wip/messages`, so it is none of the epic's kinds. Found by S-1048.
 
 S-1048 checked this inventory against `flaiover/src` at `4ec0ad1f5`. The rows marked "Found by S-1048" are what it added, with their line numbers at that commit, not at `737bf8d27`, or at `a000904ec` where the row says so. Some of them a later story of this epic already names in its criteria, such as the pull order, the deployments page's lists, and `IssueStories`' notes. They are listed here so the inventory is whole. Everything else it found plain is listed above, or is held by S-1082, S-1083, or S-1084 in their criteria.

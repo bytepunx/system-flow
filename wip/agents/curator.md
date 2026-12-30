@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 654.9754
-accrued_seconds: 112225
-tasks_completed: 478
-last_run: 2026-12-30T10:50:47Z
+accrued_cost: 657.1064
+accrued_seconds: 112955
+tasks_completed: 479
+last_run: 2026-12-30T11:21:14Z
 ---
 
 # Curator activity
@@ -3834,3 +3834,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0591, D-0690, D-0823, D-0827, D-0830
 - Seconds: 599
 - Cost: 1.7684 USD, estimated
+
+### 2026-12-30T11:21:14Z
+
+- Summary: Took in S-1082, the only story with candidates since the last run: merged it into D-0554 and D-0732 and wrote no new entry; absorbed nothing, having searched the design on all 127 active titles, compared about 40 of the likeliest with the text nearest them, and found none stated in full (nearest: D-0554, D-0728, D-0804, D-0807, D-0828); `flai digest compact` compacted nothing and rewrote the citers of one entry, D-0554.
+- Trigger: accepted S-1082
+- Items: D-0554, D-0732
+- Seconds: 730
+- Cost: 2.1310 USD, estimated

@@ -23,16 +23,22 @@ tags: [dashboard]
 touches: [flaiover/src/lib/components/Refusal.svelte, flaiover/src/lib/components/Refusal.svelte.test.ts, flaiover/src/lib/components/ActionButton.svelte, flaiover/src/lib/components/ActionButton.svelte.test.ts, flaiover/src/lib/components/WaiverAsk.svelte, flaiover/src/lib/components/WaiverAsk.svelte.test.ts, flaiover/src/lib/components/ForecastEdit.svelte, flaiover/src/lib/components/ForecastEdit.svelte.test.ts]
 usage:
   source: log
-  seconds: 263
+  seconds: 264
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 14
-      output: 41
-      cache_read: 2362613
-      cache_write: 31820
-      cost: 1.8651
+      input: 955
+      output: 14640
+      cache_read: 2359323
+      cache_write: 159862
+      cost: 2.0474
+    - model: claude-sonnet-5-6
+      input: 26
+      output: 13551
+      cache_read: 1074243
+      cache_write: 125353
+      cost: 0.5564
 ---
 # T-4640 A refusal, an action's button, a waiver ask, and the forecast form link the IDs in flai's words
 
