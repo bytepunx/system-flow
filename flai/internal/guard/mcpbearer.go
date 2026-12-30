@@ -49,6 +49,11 @@ var environFile = regexp.MustCompile(`^/proc/[^/]+/(?:task/[^/]+/)?(?:environ|e[
 // bearer's file on, from a program that only looks at it.
 var bearerHanded = regexp.MustCompile("(?:\\$\\(|`)\\s*(?:echo|find|ls|printf|stat)\\s[^)`]*mcp\\.token")
 
+// bearerBehind matches the bearer's file, or a pattern in its folder, behind a
+// command substitution, as in "$(pwd)/.flai-cache/mcp.token", which parse
+// splits from the command that reads it.
+var bearerBehind = regexp.MustCompile("[)`][\"']?/(?:[^\\s;|&]*/)?(?:mcp\\.token|\\.flai-cache/[\"']?(?:mcp\\.)?\\*)")
+
 // expansion matches a variable's expansion within a word.
 var expansion = regexp.MustCompile(`\$(?:\{[^}]*\}|[A-Za-z_][A-Za-z0-9_]*)`)
 
@@ -117,10 +122,13 @@ func (g Guard) takesBearer(line string, depth int) string {
 	if handed := bearerHanded.FindString(line); handed != "" {
 		return handed
 	}
+	if bearerBehind.MatchString(line) {
+		return strings.TrimSpace(line)
+	}
 	inFolder := false
 	for _, s := range parse(line) {
 		call := strings.Join(s.words, " ")
-		if slices.ContainsFunc(s.words, bearerExpanded.MatchString) || slices.ContainsFunc(append(slices.Clone(s.targets), s.fileRead()), namesBearerFile) || environFile.MatchString(s.fileRead()) {
+		if slices.ContainsFunc(s.words, bearerExpanded.MatchString) || slices.ContainsFunc(append(slices.Clone(s.targets), s.fileRead()), namesBearerFile) || isEnviron(s.fileRead()) {
 			return call
 		}
 		i := programAt(s.args)
@@ -158,19 +166,21 @@ func (g Guard) takesBearer(line string, depth int) string {
 		if inFolder {
 			named = func(w string) bool { return namesBearerFile(w) || matchesHere(w) }
 		}
-		inFolder = inFolder || entersBearerFolder(name, rest)
+		if slices.Contains([]string{"cd", "popd", "pushd", bearerFolder}, name) {
+			inFolder = entersBearerFolder(name, rest)
+		}
 		switch {
 		case shell:
 			if named(file) {
 				return call
 			}
 		case slices.Contains(bearerSearches, name):
-			if slices.ContainsFunc(searched(name, rest), named) {
+			if files := searched(name, rest); slices.ContainsFunc(files, named) || g.Bearer && slices.ContainsFunc(files, isEnviron) {
 				return call
 			}
 		case !slices.Contains(bearerTexts, name) && slices.ContainsFunc(rest, namesBearer),
 			!onlyLooks(name, rest) && slices.ContainsFunc(rest, named),
-			g.Bearer && slices.ContainsFunc(rest, environFile.MatchString):
+			g.Bearer && slices.ContainsFunc(rest, isEnviron):
 			return call
 		}
 		if assignsBearerName(s.args[:i]) {
@@ -340,10 +350,17 @@ func showsEnvironments(rest []string) bool {
 	return dashedE && dashedX
 }
 
+// isEnviron says whether the word w names the environment of a process, by
+// itself or as a flag's or dd's value.
+func isEnviron(w string) bool {
+	return environFile.MatchString(w[strings.LastIndex(w, "=")+1:])
+}
+
 // entersBearerFolder says whether a cd or a pushd to rest goes to the folder
-// of the project's token.
+// of the project's token. The folder itself stands for the program where parse
+// splits it from a substitution before it, as in cd "$(pwd)/.flai-cache".
 func entersBearerFolder(name string, rest []string) bool {
-	return (name == "cd" || name == "pushd") && slices.ContainsFunc(rest, func(w string) bool { return path.Base(w) == bearerFolder })
+	return name == bearerFolder || (name == "cd" || name == "pushd") && slices.ContainsFunc(rest, func(w string) bool { return path.Base(w) == bearerFolder })
 }
 
 // matchesHere says whether the word w is a pattern the shell would match the
@@ -365,10 +382,14 @@ func onlyLooks(name string, rest []string) bool {
 
 // handedBearerFile says whether xargs, among the words before the program of
 // s, is fed the name of the file of the project's token, by a here-string or
-// by a command that only looks at it.
+// by a command that only looks at it, or reads its words from that file or
+// from a process's environment.
 func handedBearerFile(s simple, before []string) bool {
 	if !slices.ContainsFunc(before, func(w string) bool { return path.Base(w) == "xargs" }) {
 		return false
+	}
+	if slices.ContainsFunc(before, func(w string) bool { return namesBearerFile(w) || isEnviron(w) }) { // xargs -a
+		return true
 	}
 	if s.in.kind == stringFeed {
 		return slices.ContainsFunc(strings.Fields(s.in.text), namesBearerFile)
