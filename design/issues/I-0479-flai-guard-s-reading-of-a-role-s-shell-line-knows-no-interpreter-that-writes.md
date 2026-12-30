@@ -6,7 +6,7 @@ status: open
 count: 3
 first_reported: 2026-12-14T06:11:42Z
 last_reported: 2026-12-30T05:54:45Z
-updated: 2026-12-30T05:54:45Z
+updated: 2026-12-30T05:57:32Z
 usage:
   strategic:
     - kind: analyzer
@@ -61,3 +61,5 @@ Found by the analysis in [2026-12-14-all.md](../analysis/2026-12-14-all.md).
 Found by the analysis in [2026-12-21-all.md](../analysis/2026-12-21-all.md).
 
 Found by the analysis in [2026-12-30-all.md](../analysis/2026-12-30-all.md).
+
+Story S-1087 remediates this issue, created from it at 2026-12-30T05:57:32Z.
