@@ -118,8 +118,169 @@ func TestConfig(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(cli2, ".markdownlint-cli2.yaml"), []byte("config:\n  default: true\n  MD047: false\nglobs: [\"**/*.md\"]\n"), 0o644)
 	_ = os.WriteFile(filepath.Join(cli2, ".markdownlint.yaml"), []byte("default: false\n"), 0o644)
 	c, err = Load(cli2)
-	if err != nil || c.Path != ".markdownlint-cli2.yaml" || c.Enabled("MD047") || !c.Enabled("MD009") {
-		t.Errorf("cli2 file first, rules under config: %+v %v", c, err)
+	if err != nil || c.Path != ".markdownlint.yaml" || c.Enabled("MD047") || c.Enabled("MD009") {
+		t.Errorf("the .markdownlint file wins over a cli2 file's config: %+v %v", c, err)
+	}
+}
+
+// writeConfigs writes each file, by its path below a new project root, and
+// returns the root.
+func writeConfigs(t *testing.T, files map[string]string) string {
+	t.Helper()
+	root := t.TempDir()
+	for name, body := range files {
+		p := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root
+}
+
+// titled has a front matter title and text right below its heading, which
+// markdownlint's default rules refuse as MD022 and MD025.
+const titled = "---\ntitle: T\n---\n# H\nText\n"
+
+// titledRules allow what titled does.
+const titledRules = "MD022:\n  lines_below: 0\nMD025:\n  front_matter_title: \"\"\n"
+
+// The expectations here are what the pinned markdownlint-cli2 0.24.2 reports
+// for titled on the same files, but for the script, whose rules flai cannot
+// read and so lints nothing with (I-0603).
+func TestRulesComeFromTheFileMarkdownlintCli2TakesThemFrom(t *testing.T) {
+	const ignores = "ignores: [\"node_modules/**\"]\n"
+	cases := []struct {
+		name, path, want string
+		files            map[string]string
+	}{
+		{"I-0603, a cli2 file with no config beside a .markdownlint file", ".markdownlint.yaml", "",
+			map[string]string{".markdownlint-cli2.yaml": ignores, ".markdownlint.yaml": titledRules}},
+		{"a cli2 file's config that extends a file", ".markdownlint-cli2.yaml", "",
+			map[string]string{".markdownlint-cli2.yaml": ignores + "config:\n  extends: base.yaml\n", "base.yaml": titledRules}},
+		{"a cli2 file with a config beside a .markdownlint file", ".markdownlint.yaml", "MD025",
+			map[string]string{".markdownlint-cli2.yaml": "config:\n  default: false\n", ".markdownlint.yaml": "MD022: false\n"}},
+		{"a cli2 file with a config alone", ".markdownlint-cli2.jsonc", "MD025",
+			map[string]string{".markdownlint-cli2.jsonc": "{\n  // rules\n  \"config\": {\"MD022\": false}\n}\n"}},
+		{"a cli2 file with no config alone", ".markdownlint-cli2.yaml", "MD022,MD025",
+			map[string]string{".markdownlint-cli2.yaml": ignores}},
+		{"a script beside a .markdownlint file", ".markdownlint.yaml", "MD025",
+			map[string]string{".markdownlint.cjs": "module.exports = {};\n", ".markdownlint.yaml": "MD022: false\n"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c, err := Load(writeConfigs(t, tc.files))
+			if err != nil || c == nil {
+				t.Fatalf("load: %v %v", c, err)
+			}
+			if got := foundRules(c, titled); c.Path != tc.path || got != tc.want {
+				t.Errorf("rules from %s find %q, want %s and %q", c.Path, got, tc.path, tc.want)
+			}
+		})
+	}
+	for _, script := range []string{".markdownlint.cjs", ".markdownlint.mjs"} {
+		c, err := Load(writeConfigs(t, map[string]string{script: "export default {};\n", ".markdownlint-cli2.yaml": "config:\n  default: true\n"}))
+		if c != nil || err != nil {
+			t.Errorf("%s gives the rules and flai cannot run it, so nothing is linted: %+v %v", script, c, err)
+		}
+	}
+}
+
+// foundRules is the rules content breaks under c, in order.
+func foundRules(c *Config, content string) string {
+	var out []string
+	for _, f := range c.Lint(content) {
+		out = append(out, f.Rule)
+	}
+	return strings.Join(out, ",")
+}
+
+func TestExtendsIsFollowedFromFileToFile(t *testing.T) {
+	home := writeConfigs(t, map[string]string{"shared/base.yaml": titledRules})
+	t.Setenv("HOME", home)
+	cases := []struct {
+		name, want string
+		files      map[string]string
+	}{
+		{"a chain across folders, each path relative to the file naming it", "",
+			map[string]string{
+				".markdownlint.yaml":  "extends: config/a.yaml\n",
+				"config/a.yaml":       "extends: deep/b.jsonc\nMD025: false\n",
+				"config/deep/b.jsonc": "{\n  // the base\n  \"MD022\": false, \"MD025\": true\n}\n",
+			}},
+		{"a key the naming file overrides, its options replaced whole", "MD022",
+			map[string]string{".markdownlint.yaml": "extends: base.yaml\nMD022:\n  lines_above: 1\n", "base.yaml": titledRules}},
+		{"a tag of the extended file, applied before the naming file's rule", "",
+			map[string]string{".markdownlint.yaml": "extends: base.yaml\nMD022: false\nMD025: false\n", "base.yaml": "default: true\nheadings: true\n"}},
+		{"the same under a cli2 file's config, whose keys come first", "MD022,MD025",
+			map[string]string{".markdownlint-cli2.yaml": "config:\n  extends: base.yaml\n  MD022: false\n  MD025: false\n", "base.yaml": "default: true\nheadings: true\n"}},
+		{"a file below the home folder", "",
+			map[string]string{".markdownlint.yaml": "extends: ~/shared/base.yaml\n"}},
+		{"an absolute path", "",
+			map[string]string{".markdownlint.yaml": "extends: " + filepath.ToSlash(filepath.Join(home, "shared", "base.yaml")) + "\n"}},
+		{"no value", "MD025",
+			map[string]string{".markdownlint.yaml": "extends: null\nMD022: false\n"}},
+		{"false", "MD025",
+			map[string]string{".markdownlint.yaml": "extends: false\nMD022: false\n"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c, err := Load(writeConfigs(t, tc.files))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := foundRules(c, titled); got != tc.want {
+				t.Errorf("found %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestAnExtendsThatCannotBeFollowedNamesTheFiles(t *testing.T) {
+	cases := []struct {
+		name  string
+		files map[string]string
+		want  []string
+	}{
+		{"missing", map[string]string{".markdownlint.yaml": "extends: config/none.yaml\n"},
+			[]string{".markdownlint.yaml", "no file config/none.yaml", "never as the name of a package"}},
+		{"missing further down the chain", map[string]string{".markdownlint.yaml": "extends: config/a.yaml\n", "config/a.yaml": "extends: none.yaml\n"},
+			[]string{"config/a.yaml extends", "no file config/none.yaml"}},
+		{"missing under a cli2 file's config", map[string]string{".markdownlint-cli2.yaml": "config:\n  extends: markdownlint-config-x\n"},
+			[]string{".markdownlint-cli2.yaml", "markdownlint-config-x"}},
+		{"a folder", map[string]string{".markdownlint.yaml": "extends: config\n", "config/a.yaml": ""},
+			[]string{".markdownlint.yaml extends config, which cannot be read"}},
+		{"malformed", map[string]string{".markdownlint.yaml": "extends: base.yaml\n", "base.yaml": "default: [oops\n"},
+			[]string{".markdownlint.yaml extends base.yaml, which cannot be parsed"}},
+		{"not a path", map[string]string{".markdownlint.yaml": "extends: [base.yaml]\n", "base.yaml": ""},
+			[]string{".markdownlint.yaml", "not the path of a file"}},
+		{"a file that extends itself", map[string]string{".markdownlint.yaml": "extends: .markdownlint.yaml\n"},
+			[]string{".markdownlint.yaml extends .markdownlint.yaml", "cycle"}},
+		{"a cycle of two", map[string]string{".markdownlint.yaml": "extends: config/a.yaml\n", "config/a.yaml": "extends: ../.markdownlint.yaml\n"},
+			[]string{"config/a.yaml extends .markdownlint.yaml", "cycle"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c, err := Load(writeConfigs(t, tc.files))
+			if c != nil || err == nil {
+				t.Fatalf("want an error and no configuration: %+v %v", c, err)
+			}
+			for _, w := range tc.want {
+				if !strings.Contains(err.Error(), w) {
+					t.Errorf("error %q does not say %q", err, w)
+				}
+			}
+		})
+	}
+	// A folder linked into itself gives the one file ever longer paths.
+	root := writeConfigs(t, map[string]string{".markdownlint.yaml": "extends: a.yaml\n", "a.yaml": "extends: loop/a.yaml\n"})
+	if err := os.Symlink(".", filepath.Join(root, "loop")); err != nil {
+		t.Skipf("no symbolic links here: %v", err)
+	}
+	if _, err := Load(root); err == nil || !strings.Contains(err.Error(), "cycle") {
+		t.Errorf("a cycle through a symbolic link: %v", err)
 	}
 }
 

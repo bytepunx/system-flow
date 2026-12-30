@@ -11,18 +11,21 @@ import (
 	"github.com/goccy/go-yaml"
 )
 
-// ConfigFiles are the markdownlint configuration files flai reads from a
-// project's root, in markdownlint-cli2's order of precedence. The cli2 files
-// carry the rules under their config key.
+// ConfigFiles are the files at a project's root that markdownlint-cli2 takes
+// its rules from, in its order of precedence. A .markdownlint file wins over a
+// .markdownlint-cli2 file, whose rules are under its config key, even when the
+// cli2 file has one. The first file there gives the rules.
 var ConfigFiles = []string{
-	".markdownlint-cli2.jsonc", ".markdownlint-cli2.yaml",
 	".markdownlint.jsonc", ".markdownlint.json", ".markdownlint.yaml", ".markdownlint.yml",
+	".markdownlint.cjs", ".markdownlint.mjs",
+	".markdownlint-cli2.jsonc", ".markdownlint-cli2.yaml",
 }
 
 // Config is a project's markdownlint configuration as flai applies it: which
 // of the rules flai implements are on, and their options.
 type Config struct {
-	// Path is the file it was read from, relative to the project root.
+	// Path is the file at the project root its rules were read from, relative
+	// to the root. Files it extends are not named.
 	Path    string
 	enabled map[string]bool
 	options map[string]map[string]any
@@ -36,8 +39,8 @@ type Config struct {
 const RulesVersion = 1
 
 // Hash identifies the configuration and the rules it is applied with: the
-// configuration's bytes and form, the rules flai implements, RulesVersion,
-// and the kept findings' format. Findings kept under one hash are reused only
+// bytes and form of each file the configuration came from, the rules flai
+// implements, RulesVersion, and the kept findings' format. Findings kept under one hash are reused only
 // under the same hash. A nil configuration has none.
 func (c *Config) Hash() string {
 	if c == nil {
@@ -46,7 +49,7 @@ func (c *Config) Hash() string {
 	return c.hash
 }
 
-// configHash is the hash Parse gives a configuration read from data.
+// configHash is the hash of a configuration read from data alone.
 func configHash(data []byte, cli2, json bool) string {
 	h := sha256.New()
 	fmt.Fprintf(h, "mdlint rules %d kept %d cli2 %t json %t\n", RulesVersion, keptVersion, cli2, json)
@@ -57,33 +60,195 @@ func configHash(data []byte, cli2, json bool) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// Load reads the project's markdownlint configuration from root. A project
-// without one gets nil and no error: flai lints nothing there.
+// Load reads the project's markdownlint configuration from root, following
+// extends from file to file as markdownlint does. A project without one gets
+// nil and no error: flai lints nothing there. So does one whose rules are in a
+// script, which flai cannot run. An extends that leads to a file that cannot be
+// read or parsed, or back to one already read, is an error naming both files.
 func Load(root string) (*Config, error) {
 	for _, name := range ConfigFiles {
-		data, err := os.ReadFile(filepath.Join(root, name))
+		path := filepath.Join(root, name)
+		data, err := os.ReadFile(path)
 		if os.IsNotExist(err) {
 			continue
 		}
 		if err != nil {
 			return nil, err
 		}
-		c, err := Parse(data, strings.HasPrefix(name, ".markdownlint-cli2"), strings.Contains(name, ".json"))
+		if ext := filepath.Ext(name); ext == ".cjs" || ext == ".mjs" {
+			return nil, nil
+		}
+		cli2, json := strings.HasPrefix(name, ".markdownlint-cli2"), isJSON(name)
+		keys, err := decode(data, cli2, json)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
+		x := extender{root: root, read: map[string]bool{realPath(path): true}, hash: configHash(data, cli2, json)}
+		merged, err := x.follow(path, keys)
+		if err != nil {
+			return nil, err
+		}
+		if cli2 {
+			// markdownlint-cli2 writes the extended rules into the config
+			// key's own object, whose keys so keep their places before them.
+			merged = overlay(keys, merged)
+		}
+		c := build(merged, x.hash)
 		c.Path = name
 		return c, nil
 	}
 	return nil, nil
 }
 
+// extender follows extends from the file at a project's root.
+type extender struct {
+	root string
+	read map[string]bool // the files read so far, by their real paths
+	hash string          // of every file read so far
+}
+
+// follow returns the keys of file laid over those of the file it extends, and
+// so on down the chain; keys alone when it extends none.
+func (x *extender) follow(file string, keys yaml.MapSlice) (yaml.MapSlice, error) {
+	ref, err := extendsOf(keys)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", x.name(file), err)
+	}
+	if ref == "" {
+		return keys, nil
+	}
+	path := expandHome(ref)
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(filepath.Dir(file), path)
+	}
+	data, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return nil, fmt.Errorf("%s extends %q, and there is no file %s: flai reads extends as the path of a file, never as the name of a package", x.name(file), ref, x.name(path))
+	}
+	if err != nil {
+		return nil, fmt.Errorf("%s extends %s, which cannot be read: %w", x.name(file), x.name(path), err)
+	}
+	at := realPath(path)
+	if x.read[at] {
+		return nil, fmt.Errorf("%s extends %s, which was read already: the extends of these files go round in a cycle", x.name(file), x.name(path))
+	}
+	x.read[at] = true
+	json := isJSON(path)
+	base, err := decode(data, false, json)
+	if err != nil {
+		return nil, fmt.Errorf("%s extends %s, which cannot be parsed: %w", x.name(file), x.name(path), err)
+	}
+	sum := sha256.Sum256([]byte(x.hash + "\n" + configHash(data, false, json)))
+	x.hash = hex.EncodeToString(sum[:])
+	if base, err = x.follow(path, base); err != nil {
+		return nil, err
+	}
+	return overlay(base, keys), nil
+}
+
+// name is path relative to the project root, or path itself outside it.
+func (x *extender) name(path string) string {
+	if r, err := filepath.Rel(x.root, path); err == nil && filepath.IsLocal(r) {
+		return filepath.ToSlash(r)
+	}
+	return path
+}
+
+// extendsOf returns what the keys' extends names, empty when they have none or
+// give it no value.
+func extendsOf(keys yaml.MapSlice) (string, error) {
+	for _, it := range keys {
+		if k, _ := it.Key.(string); k != "extends" {
+			continue
+		}
+		switch v := it.Value.(type) {
+		case string:
+			return v, nil
+		case nil:
+			return "", nil
+		default:
+			if v == false {
+				return "", nil
+			}
+			return "", fmt.Errorf("extends is %v, not the path of a file", v)
+		}
+	}
+	return "", nil
+}
+
+// overlay returns base with each key of over laid on it, its value replaced
+// whole. A key both have keeps its place in base, and one only over has comes
+// after them, since markdownlint applies keys in order.
+func overlay(base, over yaml.MapSlice) yaml.MapSlice {
+	out := append(yaml.MapSlice(nil), base...)
+	at := map[string]int{}
+	for i, it := range out {
+		if k, ok := it.Key.(string); ok {
+			at[k] = i
+		}
+	}
+	for _, it := range over {
+		k, ok := it.Key.(string)
+		if !ok {
+			continue // names no rule
+		}
+		if i, ok := at[k]; ok {
+			out[i].Value = it.Value
+			continue
+		}
+		out = append(out, it)
+	}
+	return out
+}
+
+// expandHome turns a leading ~ into the user's home folder, as markdownlint
+// does.
+func expandHome(path string) string {
+	if path != "~" && !strings.HasPrefix(path, "~/") {
+		return path
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return path
+	}
+	return home + path[1:]
+}
+
+// realPath is path with its symbolic links resolved, which tells a file read
+// twice by two paths; path itself when they cannot be.
+func realPath(path string) string {
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		path = resolved
+	}
+	if abs, err := filepath.Abs(path); err == nil {
+		path = abs
+	}
+	return path
+}
+
+// isJSON reports whether the file named is JSON or JSONC.
+func isJSON(name string) bool {
+	ext := filepath.Ext(name)
+	return ext == ".json" || ext == ".jsonc"
+}
+
 // Parse reads markdownlint configuration in YAML, JSON, or JSONC. Keys are
 // applied in order, as markdownlint applies them: default first, then each
 // rule, alias, or tag. cli2 says the rules are under the config key; json
-// that the file is JSON or JSONC, whose comments are taken out first.
+// that the file is JSON or JSONC, whose comments are taken out first. It has
+// the file's bytes and not its path, so it passes over extends, which Load
+// follows.
 func Parse(data []byte, cli2, json bool) (*Config, error) {
-	hash := configHash(data, cli2, json)
+	keys, err := decode(data, cli2, json)
+	if err != nil {
+		return nil, err
+	}
+	return build(keys, configHash(data, cli2, json)), nil
+}
+
+// decode reads a configuration file's rules, in order: its keys, or with cli2
+// those under its config key, none when it has no such key.
+func decode(data []byte, cli2, json bool) (yaml.MapSlice, error) {
 	if json {
 		data = stripComments(data)
 	}
@@ -91,15 +256,20 @@ func Parse(data []byte, cli2, json bool) (*Config, error) {
 	if err := yaml.UnmarshalWithOptions(data, &top, yaml.UseOrderedMap()); err != nil {
 		return nil, err
 	}
-	if cli2 {
-		var rules yaml.MapSlice
-		for _, it := range top {
-			if k, _ := it.Key.(string); k == "config" {
-				rules, _ = it.Value.(yaml.MapSlice)
-			}
-		}
-		top = rules
+	if !cli2 {
+		return top, nil
 	}
+	var rules yaml.MapSlice
+	for _, it := range top {
+		if k, _ := it.Key.(string); k == "config" {
+			rules, _ = it.Value.(yaml.MapSlice)
+		}
+	}
+	return rules, nil
+}
+
+// build applies a configuration's keys to the rules flai implements.
+func build(top yaml.MapSlice, hash string) *Config {
 	c := &Config{enabled: map[string]bool{}, options: map[string]map[string]any{}, hash: hash}
 	def := true
 	for _, it := range top {
@@ -138,7 +308,7 @@ func Parse(data []byte, cli2, json bool) (*Config, error) {
 			}
 		}
 	}
-	return c, nil
+	return c
 }
 
 // Enabled reports whether a rule, by ID, is on.

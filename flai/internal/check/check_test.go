@@ -1065,6 +1065,10 @@ func TestMarkdownRules(t *testing.T) {
 	if got := run(); len(got) != 1 || got[0].Rule != "markdown.config" {
 		t.Errorf("an unreadable configuration is reported once: %v", got)
 	}
+	_ = os.WriteFile(filepath.Join(root, ".markdownlint.yaml"), []byte("extends: none.yaml\n"), 0o644)
+	if got := run(); len(got) != 1 || got[0].Rule != "markdown.config" || got[0].Level != Warning || !strings.Contains(got[0].Message, "none.yaml") {
+		t.Errorf("a configuration that extends a missing file is reported once: %v", got)
+	}
 }
 
 // S-0600: with a .flai-cache folder, a second check takes the findings of

@@ -162,6 +162,40 @@ func TestAChangedConfigurationLintsEveryFileAgain(t *testing.T) {
 	}
 }
 
+func TestAChangedExtendedFileLintsEveryFileAgain(t *testing.T) {
+	dir, cache, paths := keptFolder(t)
+	root := writeConfigs(t, map[string]string{
+		".markdownlint.yaml": "extends: a.yaml\n",
+		"a.yaml":             "extends: b.yaml\n",
+		"b.yaml":             "default: true\n",
+	})
+	load := func() *Config {
+		c, err := Load(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	reads := countReads(t)
+	load().LintFolderKept(dir, cache)
+	reads()
+	load().LintFolderKept(dir, cache)
+	if r := reads(); len(r) != 0 {
+		t.Fatalf("lint with nothing changed read %v, want none", r)
+	}
+	if err := os.WriteFile(filepath.Join(root, "b.yaml"), []byte("MD009: false\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c := load()
+	got := c.LintFolderKept(dir, cache)
+	if r := reads(); len(r) != len(paths) {
+		t.Fatalf("lint after the extended file changed read %v, want all %d files", r, len(paths))
+	}
+	if want := lintSerially(t, c, paths); !reflect.DeepEqual(got, want) {
+		t.Fatalf("findings = %v, want %v", got, want)
+	}
+}
+
 func TestAConfigurationOfAnotherFormHasAnotherHash(t *testing.T) {
 	data := []byte(`{"default": true}`)
 	json, _ := Parse(data, false, true)
