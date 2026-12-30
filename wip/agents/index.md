@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-30T16:51:45Z
+updated: 2026-12-30T16:52:04Z
 ---
 
 # Active streams
@@ -11,6 +11,7 @@ updated: 2026-12-30T16:51:45Z
 | [S-1092](S-1092.md) | Every host API story appends to the same last lines of writeTables, REQUIRED_METHODS, METHOD_RELEASES, and Examples, so each acceptance sends the next one back from validate on a rebase conflict | in-progress | agent-S-1092 | 2026-12-30T16:39:51Z |
 | [S-1098](S-1098.md) | A tagged flai release whose workflow fails is raised to nobody: flai serve says only that the release is not published, and the host stays behind main | ready | agent-S-1098 | 2026-12-30T15:27:34Z |
 | [S-1100](S-1100.md) | Confirming the orchestrator's allow recommendation on a permission thread refuses the write, since permission_prompt reads the confirmation's first word | ready | agent-S-1100 | 2026-12-30T15:07:50Z |
+| [S-1101](S-1101.md) | flai serve's review state job rebases a story's branch before its cluster steps, and kluster.AtHead counts no deploy whose commit the rebase took out of the head's history, so a main commit that changes only wip/ redeploys the namespace in place | in-progress | agent-S-1101 | 2026-12-30T16:52:04Z |
 | [S-1112](S-1112.md) | The /api/projects side-by-side test (S-0186) fails a close-out when the host is loaded, seeing no concurrent calls | review | agent-S-1112 | 2026-12-30T16:51:16Z |
 
 ## Strategic agents

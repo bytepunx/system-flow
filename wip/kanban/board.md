@@ -9,7 +9,6 @@ wip_limits:
   validate: 1
 order:
   - S-1098
-  - S-1101
   - S-1100
   - S-1099
   - S-1102

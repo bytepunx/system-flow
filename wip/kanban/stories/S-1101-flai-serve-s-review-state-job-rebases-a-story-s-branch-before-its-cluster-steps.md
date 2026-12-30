@@ -3,14 +3,20 @@ id: S-1101
 type: story
 nature: improvement
 title: flai serve's review state job rebases a story's branch before its cluster steps, and kluster.AtHead counts no deploy whose commit the rebase took out of the head's history, so a main commit that changes only wip/ redeploys the namespace in place
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-30T12:33:07Z
-updated: 2026-12-30T16:51:45Z
+updated: 2026-12-30T16:52:06Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:17Z
     by: alex
+  - to: in-progress
+    at: 2026-12-30T16:52:04Z
+    by: agent-S-1101
+blocked:
+  - from: 2026-12-30T16:52:06Z
+    reason: awaiting the operator on TH-1779
 tags: [cli]
 topics: [kluster, deployment]
 touches: [design/adrs/README.md, flai/internal/kluster/evidence.go, flai/internal/kluster/evidence_test.go, flai/internal/kluster/evidence_git_test.go, flai/internal/kluster/deploy_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster_test.go, flai/cmd/verify_test.go, design/system/kluster.md, docs/users/flai.md, docs/operators/index.md, design/issues/I-0528-flai-serve-s-review-state-job-rebases-a-story-s-branch-before-its-cluster-steps.md, design/issues/summary.md]
