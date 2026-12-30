@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:05Z
-updated: 2026-12-30T05:44:02Z
+updated: 2026-12-30T06:07:16Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -60,13 +60,15 @@ usage:
           cache_read: 274997
           cache_write: 93244
           cost: 0.1989
-draft: true
 forecast:
   duration: 1h
   delivery: 2026-12-30T15:38:00Z
   basis: "Its own forecast of 1h; 14th in the pull order with an in-progress limit of 4, behind S-1014, S-1081, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
   by: flai
   at: 2026-12-30T05:44:02Z
+finalized:
+  by: alex
+  at: 2026-12-30T06:07:16Z
 ---
 # S-1048 One module and one component turn every artifact ID the dashboard shows into a link to the item it names
 
