@@ -283,10 +283,25 @@ describe('the item page (S-0154)', () => {
 			expect(section!.textContent).toContain('2. Two');
 			expect(section!.textContent).not.toContain('One');
 			expect(section!.querySelector('button')!.textContent).toBe('Waive…');
+			// a criterion that names no ID is drawn as it is
+			expect(section!.querySelector('li p')!.textContent).toBe('2. Two');
+			expect(section!.querySelector('li a')).toBeNull();
 			// a waiver holds for the acceptance too (ADR-0406)
 			expect(section!.textContent!.replace(/\s+/g, ' ')).toContain(
 				'The story goes to review, and is accepted, only once each is ticked below or waived by you.'
 			);
+		});
+
+		it('links the IDs a criterion names (S-1050)', async () => {
+			const section = await show({
+				...story,
+				status: 'in-progress',
+				body: '# S-0154\n\n## Acceptance criteria\n\n- [ ] Two, as ADR-0017 says\n'
+			});
+			expect(section!.textContent).toContain('1. Two, as ADR-0017 says');
+			expect([...section!.querySelectorAll('li a')].map((a) => a.getAttribute('href'))).toEqual([
+				'/go/ADR-0017'
+			]);
 		});
 
 		it('says nothing of them before the story is worked', async () => {
@@ -865,7 +880,7 @@ describe('the item page (S-0154)', () => {
 			...story,
 			blocked: [
 				{ from: '2026-09-29T08:10:00Z', until: '2026-09-29T09:20:00Z', reason: 'waiting on X' },
-				{ from: '2026-09-30T03:00:00Z', reason: 'waiting on Y' }
+				{ from: '2026-09-30T03:00:00Z', reason: 'waiting on Y from S-0090' }
 			]
 		} as typeof story);
 		at('history');
@@ -878,8 +893,17 @@ describe('the item page (S-0154)', () => {
 		);
 		expect(blocked).toEqual([
 			'2026-09-29 04:10 EDT → 2026-09-29 05:20 EDT: waiting on X',
-			'2026-09-29 23:00 EDT → open: waiting on Y'
+			'2026-09-29 23:00 EDT → open: waiting on Y from S-0090'
 		]);
+		// S-1050: a reason links the ID it names, and one that names none is drawn as it is
+		const [first, second] = heading.nextElementSibling!.querySelectorAll('li');
+		expect(first.querySelector('a')).toBeNull();
+		expect([...second.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+			'/items/S-0090'
+		]);
+		// the page's own heading names its ID as text, not a link to itself
+		expect(document.querySelector('h1')!.textContent).toContain('S-0154');
+		expect(document.querySelector('h1 a')).toBeNull();
 	});
 
 	// S-1067: while flai serve blocks a story because a thread on it awaits the operator, the status

@@ -163,7 +163,7 @@
 				{#each view.decisions as d (d.at + d.summary)}
 					<li data-testid="orchestrator-decision">
 						<span class="font-mono text-xs text-muted">{localTime(d.at)}</span>
-						<span data-testid="orchestrator-decision-summary">{d.summary}</span>
+						<span data-testid="orchestrator-decision-summary"><LogText text={d.summary} /></span>
 					</li>
 				{/each}
 			</ol>

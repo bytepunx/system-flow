@@ -2,6 +2,7 @@
 	import { api } from '$lib/api';
 	import { resolve } from '$app/paths';
 	import KindChips from '$lib/components/KindChips.svelte';
+	import LogText from '$lib/components/LogText.svelte';
 	import { stripeClass, tintFor } from '$lib/cardcolour';
 
 	type Hit = {
@@ -37,6 +38,15 @@
 			indexed = body.indexed;
 		}, 150);
 	}
+	// flai cuts a snippet at a fixed width and marks each cut end with … (search.Snippet), so the
+	// word at a cut end may be part of an ID, S-1050 cut to S-105… or MS-0123 to …S-0123, and would
+	// link another item: it stays text, and the rest links the IDs it names (S-1050).
+	function snippetParts(snippet: string): { head: string; body: string; tail: string } {
+		const head = snippet.startsWith('…') ? /^\S*/.exec(snippet)![0] : '';
+		const rest = snippet.slice(head.length);
+		const tail = rest.endsWith('…') ? /\S*$/.exec(rest)![0] : '';
+		return { head, body: rest.slice(0, rest.length - tail.length), tail };
+	}
 	const href = (h: Hit) =>
 		h.kind === 'item'
 			? resolve('/docs/[...path]', { path: h.path })
@@ -65,6 +75,7 @@
 </form>
 <ul class="mt-4 space-y-3">
 	{#each hits as h (h.path)}
+		{@const cut = snippetParts(h.snippet)}
 		<!-- An item hit wears the board card's coding (S-0055); a document stays plain. -->
 		<li
 			class="rounded border border-line p-3 {h.kind === 'item' && h.nature
@@ -82,7 +93,9 @@
 					: ''}{#if h.kind === 'item' && h.type === 'story' && h.draft}<span class="mx-1">·</span
 					><span class="font-semibold text-warn" data-testid="hit-draft">Draft</span>{/if}</span
 			>
-			<p class="mt-1 text-sm text-ink-soft">{h.snippet}</p>
+			<p class="mt-1 text-sm text-ink-soft" data-testid="hit-snippet">
+				{cut.head}<LogText text={cut.body} />{cut.tail}
+			</p>
 			<p class="mt-1 font-mono text-xs text-muted">{h.path}</p>
 		</li>
 	{:else}

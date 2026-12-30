@@ -122,5 +122,5 @@
 	{/if}
 {/each}
 {#each inbox.notes as n (n)}
-	<p class="text-xs text-muted">{n}</p>
+	<p class="text-xs text-muted"><LogText text={n} /></p>
 {/each}

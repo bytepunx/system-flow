@@ -9,6 +9,11 @@ const settle = async () => {
 	for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
 	flushSync();
 };
+// S-1050: flai's words in the dialog link the artifact IDs they name.
+const idLinks = (root: ParentNode | null | undefined = document) =>
+	[...(root?.querySelectorAll<HTMLAnchorElement>('a[data-testid="id-link"]') ?? [])].map((a) =>
+		a.getAttribute('href')
+	);
 const json = (body: unknown, ok = true) => ({
 	ok,
 	statusText: ok ? 'OK' : 'Conflict',
@@ -122,6 +127,8 @@ describe('AcceptConfirm', () => {
 		await settle();
 		expect(document.querySelector('[data-testid="unreleased"]')).toBeNull();
 		expect(document.body.textContent).toContain('No release: S-0052 is research');
+		// the reason no release is cut links the story it names
+		expect(idLinks()).toEqual(['/items/S-0052']);
 		unmount(c);
 	});
 
@@ -181,6 +188,11 @@ describe('AcceptConfirm', () => {
 		expect(document.querySelector('[role=alert]')?.textContent).toContain(
 			'design/experiments/S-0176-trial.md'
 		);
+		// the blocker links the story and the ADR it names, not the IDs inside its paths
+		expect(idLinks(document.querySelector('[role=alert]'))).toEqual([
+			'/items/S-0176',
+			'/go/ADR-0066'
+		]);
 		const accept = [...document.querySelectorAll('button')][1] as HTMLButtonElement;
 		expect(accept.disabled).toBe(true);
 		accept.click();
@@ -198,7 +210,10 @@ describe('AcceptConfirm', () => {
 			props: { id: 'S-0046', onconfirm, oncancel: vi.fn() }
 		});
 		await settle();
-		expect(document.querySelector('[role=alert]')?.textContent).toContain('committer identity');
+		const alert = document.querySelector('[role=alert]')!;
+		// a blocker that names no ID is drawn as it is, with no link
+		expect(alert.querySelector('li')!.textContent).toBe('git has no committer identity here');
+		expect(alert.querySelector('a')).toBeNull();
 		expect(([...document.querySelectorAll('button')][1] as HTMLButtonElement).disabled).toBe(true);
 		unmount(c);
 	});
@@ -213,9 +228,12 @@ describe('AcceptConfirm', () => {
 			props: { id: 'S-0046', onconfirm, oncancel: vi.fn() }
 		});
 		await settle();
-		expect(document.querySelector('[role=alert]')?.textContent).toContain(
-			'a story is accepted from review'
+		const alert = document.querySelector('[role=alert]')!;
+		expect(alert.textContent!.trim()).toBe(
+			'S-0046 is in-progress; a story is accepted from review'
 		);
+		// the error that stops the preview links the story it names
+		expect(idLinks(alert)).toEqual(['/items/S-0046']);
 		const accept = [...document.querySelectorAll('button')][1] as HTMLButtonElement;
 		expect(accept.disabled).toBe(true);
 		accept.click();

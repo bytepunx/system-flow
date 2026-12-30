@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Moving a story to done is acceptance (S-0046): show what it will do
 	// before it happens. Cancelling changes nothing; the card stays in review.
+	import LogText from './LogText.svelte';
 	import UnreleasedList from './UnreleasedList.svelte';
 	import WorktreeUncommitted, { otherBlockers } from './WorktreeUncommitted.svelte';
 	import { api } from '$lib/api';
@@ -97,7 +98,7 @@
 		</p>
 		{#if error}
 			<p class="mt-3 rounded border border-danger bg-danger-soft p-2 text-danger" role="alert">
-				{error}
+				<LogText text={error} />
 			</p>
 		{:else if !preview}
 			<p class="mt-3 text-muted">Working out what acceptance will do…</p>
@@ -106,7 +107,7 @@
 				<div class="mt-3 rounded border border-danger bg-danger-soft p-2 text-danger" role="alert">
 					<p class="font-medium">This cannot be accepted from here yet:</p>
 					<ul class="mt-1 ml-4 list-disc">
-						{#each blockers as b (b)}<li>{b}</li>{/each}
+						{#each blockers as b (b)}<li><LogText text={b} /></li>{/each}
 					</ul>
 				</div>
 			{/if}
@@ -156,7 +157,7 @@
 				<li>Archive the story, its tasks, and its narrative, and commit.</li>
 				{#if preview.plan?.skipped}
 					<li>
-						No release: {preview.plan.skipped}.
+						No release: <LogText text={preview.plan.skipped} />.
 						<UnreleasedList unreleased={preview.plan.unreleased} />
 					</li>
 				{:else if preview.plan}

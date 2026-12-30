@@ -71,9 +71,27 @@ describe('inbox and activity views', () => {
 		expect(links).toEqual(['/review/S-0041', '/items/S-0042', '/items/S-0042', '/items/T-0003']);
 		expect(document.body.textContent).toContain('blocked: waiting on keys');
 		expect(document.body.textContent).toContain('flai is not available');
+		// a note that names no ID is drawn as it is
+		expect(document.querySelector('section ~ p')!.textContent).toBe(BOX.notes[0]);
 		// when the thread changed, in the local zone (S-0329): the tests run in New York
 		expect(document.body.textContent).toContain('2026-09-19 00:00 EDT');
 		expect(document.body.textContent).not.toContain('2026-09-19T04:00:00Z');
+	});
+
+	// S-1050: an inbox note links the IDs it names.
+	it('links the IDs a note names', () => {
+		const note = 'S-0042 is not listed: its narrative is missing (I-0012).';
+		c = mount(InboxView, {
+			target: document.body,
+			props: { inbox: { ...BOX, notes: [note] } }
+		});
+		flushSync();
+		const p = document.querySelector('section ~ p')!;
+		expect(p.textContent).toBe(note);
+		expect([...p.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+			'/items/S-0042',
+			'/go/I-0012'
+		]);
 	});
 
 	const QUESTION_BOX: Inbox = {

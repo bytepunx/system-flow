@@ -340,6 +340,24 @@ describe('the orchestrator panel (S-0228)', () => {
 		expect(one('orchestrator-decisions')).toBeNull();
 	});
 
+	// S-1050: a decision's words link the IDs they name; words that name none are drawn as they are.
+	it('links the IDs its last decisions name', async () => {
+		await show(view({ decisions: view().activity.entries.slice().reverse() }));
+		const [answered, promoted] = all('orchestrator-decision-summary');
+		expect(text(answered)).toBe('answered TH-0107: the design names the split');
+		expect([...answered.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+			'/threads?thread=TH-0107'
+		]);
+		expect([...promoted.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+			'/items/S-0252'
+		]);
+		unmount(c!);
+		document.body.innerHTML = '';
+		await show(view({ decisions: decided(1) }));
+		expect(text(one('orchestrator-decision-summary'))).toBe('decision 1: because 1');
+		expect(one('orchestrator-decision-summary')!.querySelector('a')).toBeNull();
+	});
+
 	it('asks for another page of its log', async () => {
 		const asked: { page: number; size: number }[] = [];
 		await show(view({ activity_page: { page: 1, size: 20, total: 41 } }), '?tab=activity', {

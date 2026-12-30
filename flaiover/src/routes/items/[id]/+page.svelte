@@ -1,5 +1,6 @@
 <script lang="ts">
 	import KindChips from '$lib/components/KindChips.svelte';
+	import LogText from '$lib/components/LogText.svelte';
 	import DismissibleNotice from '$lib/components/DismissibleNotice.svelte';
 	import { themeState } from '$lib/theme.svelte';
 	import { api } from '$lib/api';
@@ -773,7 +774,7 @@
 									<ol class="space-y-2">
 										{#each unticked as c (c.n)}
 											<li>
-												<p>{c.n}. {c.text}</p>
+												<p>{c.n}. <LogText text={c.text} /></p>
 												<CriterionWaiver
 													story={item.id}
 													criterion={c}
@@ -869,7 +870,7 @@
 									{#each item.blocked as b (b.from)}
 										<li>
 											<span class="font-mono text-muted">{localTime(b.from)}</span> →
-											{b.until ? localTime(b.until) : 'open'}: {b.reason}
+											{b.until ? localTime(b.until) : 'open'}: <LogText text={b.reason} />
 										</li>
 									{/each}
 								</ul>
