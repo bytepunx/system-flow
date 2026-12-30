@@ -67,7 +67,8 @@ describe('inbox and activity views', () => {
 		);
 		expect(headings).toEqual(['Stories in review 1', 'Threads awaiting you 1', 'Blocked items 1']);
 		const links = [...document.querySelectorAll('a')].map((a) => a.getAttribute('href'));
-		expect(links).toEqual(['/review/S-0041', '/items/S-0042', '/items/T-0003']);
+		// the thread's detail names S-0042, which LogText links too (S-1049)
+		expect(links).toEqual(['/review/S-0041', '/items/S-0042', '/items/S-0042', '/items/T-0003']);
 		expect(document.body.textContent).toContain('blocked: waiting on keys');
 		expect(document.body.textContent).toContain('flai is not available');
 		// when the thread changed, in the local zone (S-0329): the tests run in New York

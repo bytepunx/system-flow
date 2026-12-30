@@ -97,4 +97,68 @@ describe('DismissibleNotice (S-0151)', () => {
 			'the planner is already running for E-0016 (pid 42, started 2026-10-03 06:00 EDT)'
 		);
 	});
+
+	const show = (props: { text: string; links?: { story: string } }) => {
+		c = mount(DismissibleNotice, {
+			target: document.body,
+			props: { ...props, ondismiss: () => {}, testid: 'said' }
+		});
+		flushSync();
+		return document.querySelector<HTMLElement>('[data-testid="said"]')!;
+	};
+	const idsIn = (el: Element) =>
+		[...el.querySelectorAll<HTMLAnchorElement>('[data-testid="id-link"]')].map((a) => [
+			a.dataset.id,
+			a.getAttribute('href')
+		]);
+
+	it('links a story, a thread, and an ADR it names, without links (S-1049)', () => {
+		const text = 'S-1049 asks on TH-1595 whether ADR-0017 still holds.';
+		const said = show({ text });
+		expect(said.textContent).toBe(text);
+		expect(idsIn(said)).toEqual([
+			['S-1049', '/items/S-1049'],
+			['TH-1595', '/threads?thread=TH-1595'],
+			['ADR-0017', '/go/ADR-0017']
+		]);
+	});
+
+	it('links the IDs it names beside the files it opens and the logs it links, given links (S-1049)', () => {
+		const log = '/home/op/.flai/serve/agents/flow-S-0378-20261003T100000Z.log';
+		const text = `S-0378 cannot start: see TH-1595, ${log}, ADR-0017, and docs/users/flai.md:12`;
+		const said = show({ text, links: { story: 'S-0378' } });
+		expect(said.textContent).toBe(text);
+		expect(idsIn(said)).toEqual([
+			['S-0378', '/items/S-0378'],
+			['TH-1595', '/threads?thread=TH-1595'],
+			['ADR-0017', '/go/ADR-0017']
+		]);
+		const logs = [...said.querySelectorAll<HTMLAnchorElement>('[data-testid="log-link"]')];
+		expect(logs).toHaveLength(1);
+		expect(logs[0].dataset.path).toBe(log);
+		expect(logs[0].querySelector('[data-testid="id-link"]')).toBeNull();
+		const file = said.querySelector('button')!;
+		expect(file.textContent).toBe('docs/users/flai.md:12');
+		expect(file.querySelector('[data-testid="id-link"]')).toBeNull();
+	});
+
+	it('keeps an ID inside a repository path as text (S-1049)', () => {
+		const text = 'the answer is in wip/threads/TH-1595-plan.md now';
+		const said = show({ text });
+		expect(idsIn(said)).toEqual([]);
+		expect(said.textContent).toBe(text);
+	});
+
+	it('shows a time in the local zone beside an ID it links (S-1049)', () => {
+		const said = show({ text: 'S-1049 was moved at 2026-10-03T10:00:00Z' });
+		expect(said.textContent).toBe('S-1049 was moved at 2026-10-03 06:00 EDT');
+		expect(idsIn(said)).toEqual([['S-1049', '/items/S-1049']]);
+	});
+
+	it('renders text with no ID as it is (S-1049)', () => {
+		const text = 'refused: the worktree has uncommitted changes';
+		const said = show({ text });
+		expect(idsIn(said)).toEqual([]);
+		expect(said.textContent).toBe(text);
+	});
 });

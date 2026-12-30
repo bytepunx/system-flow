@@ -17,6 +17,12 @@
       "props": {
         "text": "the catalog is up to date"
       }
+    },
+    {
+      "name": "A status naming a story, a thread, and an ADR",
+      "props": {
+        "text": "S-1049 asks on TH-1595 whether ADR-0017 still holds; the planner's output is in ~/.flai/serve/agents/planner-S-1049.log"
+      }
     }
   ]
 }

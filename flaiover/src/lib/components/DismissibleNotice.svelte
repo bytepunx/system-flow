@@ -3,10 +3,14 @@
 	// right-aligned X that dismisses it. The caller holds the text and clears it on ondismiss, so
 	// the next action's notice shows again. Notices that show state, not an action's outcome, are
 	// not dismissible and do not use this. A time flai names in its answer shows in the local zone,
-	// and a log path it names is a link to the log page (S-0785).
+	// and a log path it names is a link to the log page (S-0785). Each artifact ID in the rest is an
+	// IdLink to where it leads (S-1049), split last, after the times and the files, so a log path or
+	// a repository file that holds an ID keeps its own link.
 	import { localTimes } from '$lib/localtime';
+	import { splitIds } from '$lib/idlinks';
 	import { linkSegments, type LinkOptions } from '$lib/filelinks';
 	import { splitLogPaths } from '$lib/logs';
+	import IdLink from './IdLink.svelte';
 	import LogLink from './LogLink.svelte';
 
 	let {
@@ -29,6 +33,10 @@
 	} = $props();
 </script>
 
+{#snippet ids(plain: string)}{#each splitIds(plain) as r, j (j)}{#if r.link}<IdLink
+				id={r.link.id}
+			/>{:else}{r.text}{/if}{/each}{/snippet}
+
 <div class="flex items-start gap-2 {classes}" {role}>
 	<p class="min-w-0 flex-1" data-testid={testid}>
 		{#each splitLogPaths(text) as seg, l (l)}{#if 'path' in seg}<LogLink
@@ -39,7 +47,9 @@
 							aria-label={s.edit.label}
 							title={s.edit.label}
 							onclick={s.edit.open}>{s.text}</button
-						>{:else}{s.text}{/if}{/each}{:else}{localTimes(seg.text)}{/if}{/each}
+						>{:else}{@render ids(s.text)}{/if}{/each}{:else}{@render ids(
+					localTimes(seg.text)
+				)}{/if}{/each}
 	</p>
 	<button
 		type="button"

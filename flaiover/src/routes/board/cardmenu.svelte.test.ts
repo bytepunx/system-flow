@@ -79,7 +79,9 @@ describe('a card’s menu (S-0202)', () => {
 		await settle();
 	};
 	const wrapper = (id: string) => document.querySelector<HTMLElement>(`[data-card="${id}"]`)!;
-	const link = (id: string) => document.querySelector<HTMLAnchorElement>(`a[data-id="${id}"]`)!;
+	// the card's own link, not an ID link in the board's notice that names the card (S-1049)
+	const link = (id: string) =>
+		document.querySelector<HTMLAnchorElement>(`[data-card="${id}"] a[data-id="${id}"]`)!;
 	const menu = () => document.querySelector<HTMLElement>('[data-testid="card-menu"]');
 	const rightClick = (el: Element, init: MouseEventInit = {}) => {
 		const e = new MouseEvent('contextmenu', {

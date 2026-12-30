@@ -14,6 +14,13 @@
         "role": "alert",
         "class": "rounded border border-danger px-3 py-2 text-sm text-danger"
       }
+    },
+    {
+      "name": "A notice naming a story, a thread, and an ADR",
+      "props": {
+        "text": "S-1049 moved to review; TH-1595 asks whether ADR-0017 still holds.",
+        "class": "rounded border border-line bg-raised px-3 py-2 text-sm"
+      }
     }
   ]
 }
