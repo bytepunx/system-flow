@@ -312,7 +312,9 @@ func notServed(_, _, _ string) bool { return false }
 // role when its run is the orchestrator's (ADR-0278 §3), the assistant's when
 // its run is a turn of the operator's assistant (S-0974), and auto-approve
 // when its run is the story's agent (ADR-0243); an unbound caller, the
-// project token's, gets none of them, whatever name it claims (ADR-0348). No
+// project token's, gets none of them, whatever name it claims (ADR-0348). A
+// bound caller's tool calls are judged as its run's role before they run
+// (mcpJudge, ADR-0413); an unbound caller's are not. No
 // caller takes either role from the server's own FLAI_ROLE. The
 // role goes by the run's name alone, not by whether that run
 // is alive as the server is built: every request of a bound caller is bound
@@ -334,7 +336,9 @@ func (a *app) mcpHTTPServer(repo *workitem.Repo, agent string, bound bool, closi
 			opt.Role = guard.RoleAssist
 		}
 	}
-	if !bound {
+	if bound {
+		opt.Judge = a.mcpJudge(mainRootOf(repo), agent)
+	} else {
 		opt.ServedAgent = notServed
 	}
 	return mcpserver.New(opt)
@@ -546,10 +550,22 @@ container may dial host.docker.internal (ADR-0216).
 
 A run flai serve starts presents the credential it was handed as
 ` + serve.MCPTokenEnv + `, which admits it only while the run runs, and is named by
-its run, whatever it claims (ADR-0348). A session started by hand presents
+its run, whatever it claims (ADR-0348). Each tool it calls is judged before
+the tool runs by flai guard's rules, as the role its run is recorded with, so
+that a call its shell sends is held as the harness's own is (ADR-0413): a
+strategic role, one a project defines, and the operator's assistant call the
+tools their role file lists, each under its conditions and while the
+permission it needs is on or, for the assistant, allowed for the message; a
+story's agent keeps its own. The run, the role file, and the settings are read
+at each call. A refused call answers a tool error with the guard's reason and
+is logged with the agent, its role, and the tool, and the orchestrator's in
+its activity document too; while the run or the project cannot be read, only
+the reads every sub-agent has are answered. permission_prompt is not judged.
+
+A session started by hand presents
 the token and is named by the X-Flai-Agent header, else by the client's own
-name; it gets no orchestrator role, and permission_prompt asks it on a thread
-even under auto-approve.
+name; its calls are not judged, it gets no orchestrator role, and
+permission_prompt asks it on a thread even under auto-approve.
 
 An address beyond this machine is allowed and warned about: the token travels
 in every request, and TLS is a proxy's or a tunnel's job, not flai's. A Docker

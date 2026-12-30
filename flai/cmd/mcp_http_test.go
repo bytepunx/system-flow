@@ -785,6 +785,15 @@ func TestMCPOverHTTPGivesTheAssistantsRoleOnlyToItsTurnsCredential(t *testing.T)
 	t.Parallel()
 	pid, _ := standInRun(t)
 	root := tempProject(t)
+	manifestPath := filepath.Join(root, "system-flow.yaml")
+	data, err := os.ReadFile(manifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// with the permission on, the assistant's turn is judged to reach the tool
+	if err := os.WriteFile(manifestPath, append(data, "roles:\n  assistant:\n    permissions:\n      publish_repos: true\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	repo, err := workitem.Open(root)
 	if err != nil {
 		t.Fatal(err)
@@ -811,7 +820,9 @@ func TestMCPOverHTTPGivesTheAssistantsRoleOnlyToItsTurnsCredential(t *testing.T)
 		}
 		t.Cleanup(func() { _ = cs.Close() })
 		got := mcpAnswer(ctx, t, cs, mcp.CallToolParams{Name: "release_publish", Arguments: map[string]any{"reason": "asked"}})
-		if c.takes == strings.Contains(got, "any other agent publishes only when the operator asks") {
+		// the tool's refusal of an unbound caller, the judge's of a story's agent
+		refused := strings.Contains(got, "any other agent publishes only when the operator asks") || strings.Contains(got, "only the orchestrator and the assistant call release_publish")
+		if c.takes == refused || c.takes && strings.Contains(got, "publish_repos") {
 			t.Errorf("%s: %s", c.who, got)
 		}
 	}
