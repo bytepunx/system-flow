@@ -2,12 +2,12 @@
 id: I-0512
 title: A story blocked on a date keeps its in-progress lane until the date comes, so S-1014 holds one of two lanes for 16 days
 class: efficiency
-status: open
+status: closed
 count: 1
 cost: 1h48m
 first_reported: 2026-12-21T07:54:58Z
 last_reported: 2026-12-21T07:54:58Z
-updated: 2026-12-30T12:32:58Z
+updated: 2026-12-30T13:57:12Z
 usage:
   strategic:
     - kind: analyzer
@@ -49,3 +49,4 @@ flai stats --json at 2026-12-21T07:48:46Z: aging[] lists S-1014 in progress, blo
 Found by the analysis in [2026-12-21-all.md](../analysis/2026-12-21-all.md).
 
 Story S-1094 remediates this issue, created from it at 2026-12-30T12:32:58Z.
+Closed 2026-12-30T13:57:12Z: S-1094, ADR-0418: flai block --until <date> moves a story in progress back to ready with the block, so it holds no lane (T-4716), and flai serve closes the block at its first look past the date, after which the story starts in pull order (T-4717). wait_for_work passes over a blocked story (T-4715). TestAStoryBlockedUntilADateGivesItsLaneToTheNext reproduces the issue with an in-progress limit of 1 and fails without the change.
