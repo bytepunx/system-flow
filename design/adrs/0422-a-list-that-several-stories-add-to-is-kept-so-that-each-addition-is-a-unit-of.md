@@ -49,7 +49,7 @@ This refines ADR-0326, which merges whole declarations: it says that a shared li
 - The order in which Go files register is not a contract, and nothing may rest on it.
 - When flai is too old for the dashboard, the banner names the missing methods in order of name.
 - Three conflicts stay possible, and the merger or the story's agent settles them ([ADR-0400](0400-a-story-s-rebase-that-stops-on-conflicts-flai-cannot-settle-becomes-a-rebase.md), [ADR-0401](0401-when-main-s-head-moves-flai-serve-rebases-each-story-waiting-before-the.md)):
-  - Two methods whose names are neighbours in the dashboard's table, or in `hostAPIWrites`.
+  - Two methods whose names are neighbours in the dashboard's table, or in `hostAPIWrites`. The rebase settles a stop whole or leaves it whole, so such a stop also names the files that it would have merged alone.
   - Two reads with nearby names in `HostAPIReads`, in `flai/internal/guard/guard_tables.go`. That list is sorted but holds several methods on a line. None of I-0551's instances names it, so it is left as it is.
   - Two stories that change the imports of one Go file, or an entry that is there already.
 
