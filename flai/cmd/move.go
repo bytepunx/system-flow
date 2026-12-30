@@ -5,6 +5,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -191,10 +192,8 @@ word and records it in its Notes (ADR-0254).`,
 			// threads its agent opened and flai's send backs, as item_move
 			// does (ADR-0292 §6, ADR-0312, S-1027, ADR-0403 §3, ADR-0404,
 			// ADR-0410)
-			k := mcpserver.NewReviewKluster(a.runner, repo, a.hostActionOn)
 			movedBy, now := a.movedBy(by), a.now()
-			checks := workitem.MoveChecks{Kluster: k.Check, Rebase: verify.RebaseCheck(a.runner, repo), Evidence: verify.EvidenceCheck(a.runner, repo), ResolveAnswered: mcpserver.ResolveAnsweredAtReview(repo, movedBy, now), OpenThreads: mcpserver.OpenThreadsAtReview(repo)}
-			res, err := repo.TransitionChecked(it, args[1], movedBy, reason, now, a.yes, checks)
+			res, err := repo.TransitionChecked(it, args[1], movedBy, reason, now, a.yes, a.moveChecks(repo, movedBy, now))
 			if err != nil {
 				return err
 			}
@@ -241,6 +240,13 @@ word and records it in its Notes (ADR-0254).`,
 	c.Flags().StringVar(&by, "by", "", "who made the change (default: FLAI_AGENT when set, else the config author)")
 	addAcceptFlags(c, &accept)
 	return c
+}
+
+// moveChecks answers the rules of a move made by by at now that read the host:
+// the story's kluster, its branch, its evidence, and its threads.
+func (a *app) moveChecks(repo *workitem.Repo, by string, now time.Time) workitem.MoveChecks {
+	k := mcpserver.NewReviewKluster(a.runner, repo, a.hostActionOn)
+	return workitem.MoveChecks{Kluster: k.Check, Rebase: verify.RebaseCheck(a.runner, repo), Evidence: verify.EvidenceCheck(a.runner, repo), ResolveAnswered: mcpserver.ResolveAnsweredAtReview(repo, by, now), OpenThreads: mcpserver.OpenThreadsAtReview(repo)}
 }
 
 // printFollowed names the move a story's epic made with it (S-0200).
@@ -309,11 +315,35 @@ func (a *app) movedBy(by string) string {
 }
 
 func newBlockCmd(a *app) *cobra.Command {
-	var reason string
+	var reason, until string
 	c := &cobra.Command{
 		Use:   "block <id>",
 		Short: "Open a blocked interval on an item",
-		Args:  cobra.ExactArgs(1),
+		Long: `Open a blocked interval on an item, with the reason.
+
+Without --until the item keeps its state, so a story in progress keeps its
+lane, until flai unblock closes the block.
+
+With --until a story waits for a date and gives up its lane (ADR-0418). A
+story in progress moves back to ready in the same write, and a story in any
+other open state stays where it is. The date is a UTC date, read as its
+midnight, or an RFC 3339 time, and is written at the start of the reason.
+flai serve closes the block at its first look on or after the date, and the
+story then starts in pull order once a lane is free. flai unblock ends the
+wait early, and is what ends it where flai serve does not run.
+
+It refuses, and writes nothing, for a task or an epic, for a date that has
+come already, for a story blocked already, and where the workflow does not let
+the story move back to ready. The block flai serve itself writes while a
+thread on the story awaits the operator is replaced; the thread stays open.
+
+A story's agent commits its work and writes its narrative's state before it
+blocks its story until a date, and then ends its session: a new one goes on
+from the narrative once the date has come.`,
+		Example: `  flai block T-021 --reason "waiting on X"
+  flai block S-004 --until 2027-01-04 --reason "the weeks to measure end then"
+  flai block S-004 --until 2027-01-04T09:00:00Z --reason "the limit resets"`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			repo, err := a.project()
 			if err != nil {
@@ -322,6 +352,9 @@ func newBlockCmd(a *app) *cobra.Command {
 			it, err := repo.Get(args[0])
 			if err != nil {
 				return err
+			}
+			if cmd.Flags().Changed("until") {
+				return a.blockUntil(repo, it, until, reason)
 			}
 			if err := workitem.BlockItem(it, reason, a.now()); err != nil {
 				return err
@@ -337,8 +370,44 @@ func newBlockCmd(a *app) *cobra.Command {
 		},
 	}
 	c.Flags().StringVar(&reason, "reason", "", "why the item is blocked")
+	c.Flags().StringVar(&until, "until", "", "the date a story waits for, such as 2027-01-04 or an RFC 3339 time: it gives up its lane, and flai serve clears the block then")
 	_ = c.MarkFlagRequired("reason")
 	return c
+}
+
+// blockUntil blocks story it until the date until (ADR-0418) and says what
+// became of its lane and who clears the block.
+func (a *app) blockUntil(repo *workitem.Repo, it *workitem.Item, until, why string) error {
+	at, err := workitem.ParseUntil(until)
+	if err != nil {
+		return fmt.Errorf("--until: %w", err)
+	}
+	by, now, from := a.movedBy(""), a.now(), it.Status
+	res, err := repo.BlockUntil(it, at, why, by, workflow.Mover{Who: mover()}, now, a.moveChecks(repo, by, now))
+	if err != nil {
+		return err
+	}
+	for _, w := range res.Warnings {
+		a.logger().Warn("workflow policy warning", "component", "workitem", "item", it.ID, "detail", w)
+	}
+	reason, _ := it.OpenBlock()
+	if a.jsonOut {
+		out := map[string]any{"id": it.ID, "blocked": true, "reason": reason, "until": at.Format(workitem.TimeFormat), "status": it.Status}
+		if res.Followed != nil {
+			out["followed"] = res.Followed
+		}
+		return a.printJSON(out)
+	}
+	fmt.Fprintf(a.out, "%s blocked %s\n", it.ID, reason)
+	if it.Status != from {
+		fmt.Fprintf(a.out, "  %s → %s: its lane is free\n", it.ID, it.Status)
+		a.printFollowed(res.Followed)
+	}
+	fmt.Fprintf(a.out, "  flai serve clears the block at that time; flai unblock %s ends the wait early\n", it.ID)
+	if it.Status != from && mover() == workflow.MoverAgent {
+		fmt.Fprintf(a.out, "  end your session now: flai serve starts an agent on %s again after the date\n", it.ID)
+	}
+	return nil
 }
 
 func newUnblockCmd(a *app) *cobra.Command {

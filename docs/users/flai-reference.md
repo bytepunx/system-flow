@@ -660,11 +660,30 @@ Open a blocked interval on an item.
 flai block <id> [flags]
 ```
 
+Open a blocked interval on an item, with the reason.
+
+Without --until the item keeps its state, so a story in progress keeps its lane, until flai unblock closes the block.
+
+With --until a story waits for a date and gives up its lane (ADR-0418). A story in progress moves back to ready in the same write, and a story in any other open state stays where it is. The date is a UTC date, read as its midnight, or an RFC 3339 time, and is written at the start of the reason. flai serve closes the block at its first look on or after the date, and the story then starts in pull order once a lane is free. flai unblock ends the wait early, and is what ends it where flai serve does not run.
+
+It refuses, and writes nothing, for a task or an epic, for a date that has come already, for a story blocked already, and where the workflow does not let the story move back to ready. The block flai serve itself writes while a thread on the story awaits the operator is replaced; the thread stays open.
+
+A story's agent commits its work and writes its narrative's state before it blocks its story until a date, and then ends its session: a new one goes on from the narrative once the date has come.
+
+Examples:
+
+```bash
+flai block T-021 --reason "waiting on X"
+flai block S-004 --until 2027-01-04 --reason "the weeks to measure end then"
+flai block S-004 --until 2027-01-04T09:00:00Z --reason "the limit resets"
+```
+
 Flags:
 
 | Flag | Meaning |
 |------|---------|
 | `--reason` string | why the item is blocked |
+| `--until` string | the date a story waits for, such as 2027-01-04 or an RFC 3339 time: it gives up its lane, and flai serve clears the block then |
 
 ### flai board
 

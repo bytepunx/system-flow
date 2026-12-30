@@ -640,6 +640,7 @@ Every flag of every flai command, with the commands that take it. What a flag me
 | `--type` | [flai serve agent harness](../users/flai-reference.md#flai-serve-agent-harness), [flai stats](../users/flai-reference.md#flai-stats) |
 | `--unset` | [flai agent set](../users/flai-reference.md#flai-agent-set), [flai components config](../users/flai-reference.md#flai-components-config), [flai manifest set](../users/flai-reference.md#flai-manifest-set) |
 | `--unset-role` | [flai agent set](../users/flai-reference.md#flai-agent-set), [flai edit](../users/flai-reference.md#flai-edit) |
+| `--until` | [flai block](../users/flai-reference.md#flai-block) |
 | `--upstream` | [flai issue bump](../users/flai-reference.md#flai-issue-bump), [flai issue list](../users/flai-reference.md#flai-issue-list), [flai issue new](../users/flai-reference.md#flai-issue-new) |
 | `--url` | [flai serve notify set](../users/flai-reference.md#flai-serve-notify-set) |
 | `--var` | [flai import](../users/flai-reference.md#flai-import), [flai new](../users/flai-reference.md#flai-new), [flai upgrade](../users/flai-reference.md#flai-upgrade), [flai upgrade diff](../users/flai-reference.md#flai-upgrade-diff), [flai upgrade start](../users/flai-reference.md#flai-upgrade-start) |
