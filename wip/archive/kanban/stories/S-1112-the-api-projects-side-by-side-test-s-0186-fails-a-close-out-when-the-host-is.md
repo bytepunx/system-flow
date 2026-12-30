@@ -3,10 +3,10 @@ id: S-1112
 type: story
 nature: improvement
 title: The /api/projects side-by-side test (S-0186) fails a close-out when the host is loaded, seeing no concurrent calls
-status: review
+status: done
 owner: alex
 created: 2026-12-30T15:05:32Z
-updated: 2026-12-30T16:51:17Z
+updated: 2026-12-30T16:54:35Z
 transitions:
   - to: ready
     at: 2026-12-30T15:54:06Z
@@ -17,6 +17,12 @@ transitions:
   - to: review
     at: 2026-12-30T16:51:17Z
     by: agent-S-1112
+  - to: validate
+    at: 2026-12-30T16:53:22Z
+    by: flai
+  - to: done
+    at: 2026-12-30T16:54:35Z
+    by: orchestrator
 tags: [dashboard, tests]
 topics: [testing]
 touches: [flaiover/src/routes/api/projects/projects.test.ts, flaiover/src/lib/server/project-events.test.ts, design/issues/I-0600-the-api-projects-side-by-side-test-s-0186-fails-a-close-out-when-the-host-is.md, design/issues/summary.md, design/issues/I-0584-agent-test-ts-fails-under-load-two-of-its-tests-go-on-before-the-hub-has.md, design/issues/I-0572-the-mcp-verify-tool-says-flai-serve-is-not-running-while-it-runs-and-the.md]
@@ -147,3 +153,16 @@ No touch is a folder. What co-change lists, such as `project.svelte.ts` and the 
 - **Forecast, 25m:** raised from flai's 6m. S-0264, S-0655, and S-0640 each fixed a dashboard test that failed under load, in 8m, 15m, and 40m of agent time. Delivery moves by the same 19m.
 - **Cost of delay, 50 USD a week:** flai's figure from the inputs, unchanged. The wait is still on main, and one loss of 20m in its first week is all there is to go by.
 - **No `after`:** the story reads no other open story's output.
+- 2026-12-30T16:53:22Z: moved to validate: approved by orchestrator at 2026-12-30T16:53:18Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 0efbae77cc637090accacf65b6c834b83b9fe149
+- Lane: S-1112-20261230T165331Z
+- Enqueued verified: 0b3283ea322b2a6861b40d001db8c235d4cfc450
+- At: 2026-12-30T16:54:35Z
+
+Verdict: pass. Both criteria are met at 0b3283ea3, whose close-out passed.
+
+- 1: flaiover/src/routes/api/projects/projects.test.ts, flaiover/src/lib/server/project-events.test.ts
+- 2: design/issues/I-0600-the-api-projects-side-by-side-test-s-0186-fails-a-close-out-when-the-host-is.md, design/issues/summary.md
