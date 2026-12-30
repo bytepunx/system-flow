@@ -337,11 +337,10 @@ type Note struct {
 // the other way round (I-0203). When the head or base commit
 // differ otherwise, as after a clean rebase, they are reused only when the
 // branch's own change has the same patch id, but for those that the paths the
-// main branch brought in select, which run again (ADR-0156, ADR-0342); with AsAcceptance, only the paths it brought in that
-// overlap the branch's change set count (ADR-0303, S-0867). The report's
-// SuiteRuns record what the run did of each suite. It commits nothing and
-// records
-// no issue. The report, whole, is stored as the story's last (SaveReport)
+// main branch brought in select, which run again (ADR-0156, ADR-0342); with
+// AsAcceptance, only the paths it brought in that overlap the branch's change
+// set count (ADR-0303, S-0867). The report's SuiteRuns record what the run did
+// of each suite. It commits nothing and records no issue. The report, whole, is stored as the story's last (SaveReport)
 // whether it passes or not, and, when the worktree was clean as it began and
 // ctx did not end, kept in the record as the verdict at its head (KeepAt);
 // with NoStore it is stored nowhere.
@@ -420,6 +419,11 @@ type storyRun struct {
 	// lane that runs a suite: the run there takes no tier carried from an
 	// earlier commit of the branch (ADR-0415 §6).
 	stateRuns bool
+	// unclean are the suites of which the run reused a tier that ran, in the
+	// run recorded, with something uncommitted: that tier's pass is not of the
+	// commit, so the suite's entry is not clean though the worktree is now
+	// (ADR-0415 §1).
+	unclean map[string]bool
 	// syncOnly says the run is SyncOnly's, whose sync step alone judges as
 	// the acceptance does with AsAcceptance; a full run verifies the branch it
 	// has, so its sync step passes over no commit of main (ADR-0330).
@@ -625,6 +629,7 @@ func (v *storyRun) run(ctx context.Context) (Report, error) {
 // stay reused. It answers ctx's error when ctx ends during a tier.
 func (v *storyRun) runTiers(ctx context.Context, rep *Report, selected, listed []Selected) ([]Step, error) {
 	r := v.reusable(selected, listed)
+	v.unclean = r.unclean
 	steps := make([]Step, len(selected))
 	// the check step passed, as every step before the tiers did, and the
 	// reused tiers passed in the run they come from (S-0610)
@@ -681,12 +686,14 @@ func (v *storyRun) runTiers(ctx context.Context, rep *Report, selected, listed [
 // listed, run and left to the merge queue alike, as verifyrecord.Group groups
 // its tier steps, each with the fingerprint of the project's tiers and the
 // suite's listed ones (ADR-0312 §7), and the hash of the project's tiers as
-// declared (ADR-0415 §5).
+// declared (ADR-0415 §5); one with a tier reused from an unclean entry is not
+// clean.
 func (v *storyRun) suiteRecords(rep Report, listed []Selected) []verifyrecord.Suite {
 	suites := verifyrecord.Group(rep.record(), suiteOf(v.opts.Tiers))
 	for i := range suites {
 		suites[i].Fingerprint = fingerprint(v.opts.Tiers, ofSuite(listed, suites[i].Name))
 		suites[i].Declared = declared(v.opts.Tiers)
+		suites[i].Clean = suites[i].Clean && !v.unclean[suites[i].Name]
 	}
 	return suites
 }
@@ -1485,6 +1492,9 @@ type reuse struct {
 	noteAt string
 	note   string
 	notes  map[int]string
+	// unclean are the suites with a tier reused from an entry whose run had
+	// something uncommitted.
+	unclean map[string]bool
 }
 
 // reusable is what the story's last report lets this run reuse of the
@@ -1519,7 +1529,7 @@ type reuse struct {
 // tier another selected tier covers is not reused while that one runs, which
 // runs in its place.
 func (v *storyRun) reusable(selected, listed []Selected) reuse {
-	r := reuse{kept: make([]*Step, len(selected)), notes: map[int]string{}}
+	r := reuse{kept: make([]*Step, len(selected)), notes: map[int]string{}, unclean: map[string]bool{}}
 	if v.opts.Fresh || v.baseCommit == "" {
 		return r
 	}
@@ -1590,6 +1600,12 @@ func (v *storyRun) reusable(selected, listed []Selected) reuse {
 		r.kept[i] = &s
 	}
 	v.coverAgain(&r, selected)
+	for i, sel := range selected {
+		name := sel.Tier.SuiteOrName()
+		if r.kept[i] != nil && r.kept[i].State == Reused && !gates[name].suite.Clean {
+			r.unclean[name] = true
+		}
+	}
 	v.noteReuse(&r, selected, gates)
 	if sent != nil {
 		r.note = v.sentBackNote(sent, sentGate)
@@ -1634,7 +1650,9 @@ func (v *storyRun) noteReuse(r *reuse, selected []Selected, gates map[string]sui
 				if sel.CoveredBy != "" && r.keeps(selected, sel.CoveredBy) {
 					cover = sel.CoveredBy
 				}
-				r.notes[i] = g.gained.selectedNote(sel.Tier.Name, cover)
+				t, held := g.suite.Tier(sel.Tier.Name)
+				again := held && t.State != verifyrecord.NotReached && t.State != verifyrecord.Queued
+				r.notes[i] = g.gained.selectedNote(sel.Tier.Name, cover, again)
 			}
 			continue
 		}

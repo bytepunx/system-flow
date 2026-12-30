@@ -63,13 +63,17 @@ func (v *storyRun) newCommitsSince(rec verifyrecord.Suite) (*newCommits, bool) {
 	return n, true
 }
 
-// selectedNote says why a tier that n's paths select ran: again, or, when
-// cover names the tier that covers it and was reused, by itself.
-func (n *newCommits) selectedNote(tier, cover string) string {
+// selectedNote says why a tier that n's paths select ran: again, for the
+// first time when again is false, or, when cover names the tier that covers it
+// and was reused, by itself.
+func (n *newCommits) selectedNote(tier, cover string, again bool) string {
 	paths := n.selects[tier]
 	why := fmt.Sprintf("%s the branch's new commits since %s changed %s it", plural(len(paths), "path"), shortHash(n.since), selectVerb(len(paths)))
 	if cover != "" {
 		return fmt.Sprintf("run by itself: %s and not %s, which covers it: %s", why, cover, few(paths, 3))
+	}
+	if !again {
+		return fmt.Sprintf("run: %s: %s", why, few(paths, 3))
 	}
 	return fmt.Sprintf("run again: %s: %s", why, few(paths, 3))
 }

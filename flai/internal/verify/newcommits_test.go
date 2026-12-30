@@ -250,6 +250,27 @@ func TestVerifyAfterNewCommitsReusesNothingWhereTheRuleDoesNotApply(t *testing.T
 	}
 }
 
+// ADR-0415 §1: a tier that passed over something uncommitted did not pass on
+// its commit. A run at the same head with the change discarded reuses it as
+// before, but no run after a new commit does, until it runs clean.
+func TestVerifyCarriesNoTierThatPassedOverAnUncommittedChange(t *testing.T) {
+	f := newCommitFixture(t)
+	f.git.out["status --porcelain --untracked-files=all"] = " M flai/internal/x/x.go"
+	f.verify(t)
+	f.git.out["status --porcelain --untracked-files=all"] = ""
+	if again := f.verify(t); !again.Clean || stepOf(t, again, "go-test").State != Reused {
+		t.Fatalf("at the same head, clean %v, tiers %v; want them reused as before", again.Clean, tierStates(again))
+	}
+	f.commit("c2", "0123abc", "design/a.md")
+	if rep := f.verify(t); !reflect.DeepEqual(tierStates(rep), allRan) {
+		t.Fatalf("after a commit, tiers %v, want every tier run", tierStates(rep))
+	}
+	f.commit("c3", "c2", "design/a.md")
+	if rep := f.verify(t); stepOf(t, rep, "go-test").State != Reused {
+		t.Errorf("after a clean run, tiers %v, want go-test reused", tierStates(rep))
+	}
+}
+
 // A rebase onto another base commit is judged by the patch id and by main's
 // new paths, as before ADR-0415, though the reported commit happens to be an
 // ancestor.
@@ -325,6 +346,9 @@ func TestVerifyAfterNewCommitsRunsATierSelectedForTheFirstTime(t *testing.T) {
 	rep := f.verify(t)
 	if want := []string{"lint:reused", "markdown:passed", "go-test:reused"}; !reflect.DeepEqual(tierStates(rep), want) {
 		t.Errorf("tiers %v, want %v", tierStates(rep), want)
+	}
+	if got, want := stepOf(t, rep, "markdown").Note, "run: 1 path the branch's new commits since 0123abc changed selects it: design/a.md"; got != want {
+		t.Errorf("the note of a tier run for the first time is %q, want %q", got, want)
 	}
 }
 
@@ -573,6 +597,30 @@ func TestVerifyInALaneTakesNoTierPassedAtAnEarlierCommit(t *testing.T) {
 		// they ran at the head now, so the lane's next ask may take them
 		if again := f.verify(t); !again.FromRecord {
 			t.Errorf("tiers run at the head are not answered from the record: %v", states(again))
+		}
+	})
+	t.Run("the carried tiers were reused again across a rebase", func(t *testing.T) {
+		f := newCommitFixture(t)
+		diff := "diff --git a/x b/x"
+		f.git.out["merge-base HEAD main"], f.git.out[patchDiff("mb1")] = "mb1", diff
+		f.git.out["patch-id --stable"] = "p1 0123abc"
+		f.verify(t)
+		f.commit("4567def", "0123abc", "design/a.md")
+		f.verify(t)
+		f.git.out["rev-parse HEAD"] = "89abcde"
+		f.git.out["rev-parse --verify --quiet main^{commit}"] = "9abcdef"
+		f.git.out["merge-base HEAD main"], f.git.out[patchDiff("mb2")] = "mb2", diff
+		f.git.out["diff --no-renames --name-only mb1 mb2"] = "other/notes.txt"
+		rebased := f.verify(t)
+		if s := stepOf(t, rebased, "go-test"); s.State != Reused || !s.Carried {
+			t.Fatalf("go-test across the rebase is %+v, want it reused and still carried", s)
+		}
+		if s := stepOf(t, rebased, "markdown"); s.State != Reused || s.Carried {
+			t.Fatalf("markdown across the rebase is %+v, want it reused and not carried", s)
+		}
+		f.inLane(t)
+		if rep, want := f.verify(t), []string{"lint:passed", "markdown:reused", "routes:skipped", "go-test:passed", "ui:passed"}; !reflect.DeepEqual(tierStates(rep), want) {
+			t.Errorf("tiers %v, want %v", tierStates(rep), want)
 		}
 	})
 	t.Run("the lane's own suite, by name", func(t *testing.T) {
