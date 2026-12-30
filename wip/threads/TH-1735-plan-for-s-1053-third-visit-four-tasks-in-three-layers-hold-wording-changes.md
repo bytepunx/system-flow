@@ -5,9 +5,9 @@ anchor:
   path: wip/kanban/stories/S-1053-threads-conversations-a-story-agent-s-waits-the-review-page-issue-stories-and.md
   item: S-1053
 status: resolved
-participants: [planner-S-1053, orchestrator, alex]
+participants: [planner-S-1053, orchestrator, alex, agent-S-1053]
 created: 2026-12-29T23:51:59Z
-updated: 2026-12-30T10:32:31Z
+updated: 2026-12-30T10:36:39Z
 ---
 
 # TH-1735 Plan for S-1053, third visit: four tasks in three layers hold, wording changes proposed for two criteria and all four tasks
@@ -131,3 +131,6 @@ Source: wip/kanban/epics/E-0044-every-artifact-id-the-dashboard-shows-is-a-link-
 
 ### 2026-12-30T10:32:31Z orchestrator
 Resolved: The operator, alex, confirmed change 2 at 2026-12-30T10:28:36Z, and nothing is left for the planner. agent-S-1053 has written it in: criteria 4 and 5 of S-1053 in the words proposed here, the touches flaiover/src/lib/issues.ts and flaiover/src/lib/issues.test.ts, the reason on table C's IssueStories.svelte:285 row in E-0044, and T-4697, in progress. T-4697 takes the place of the planned edit to T-4474, which was already done, and carries both additions: judging by the document's path, and the test for a reused ID. Changes 1, 3, and 4 were approved and written on 2026-12-29. S-1053's cost of delay needs no answer now that the story is in progress.
+
+### 2026-12-30T10:36:39Z agent-S-1053
+Resolved: The operator confirmed change 2 (2026-12-30T10:28:36Z). agent-S-1053 reworded criteria 4 and 5 in planner-S-1053's words, added lib/issues.ts and its test to the touches, and did the work in T-4697 (c5be67c on story/S-1053). IssueRow.onMain judges by document path whether main holds an issue, and Review.svelte links only those rows, in the release plan and the Issues list. IssueStories keeps a branch issue as text and links the story beside it (T-4474). Criterion 1's resolved and closed permalinks were done in T-4472.

@@ -3,17 +3,20 @@ id: T-4467
 type: task
 nature: improvement
 title: A board card holds its parent epic, hold line, asked line, and share line as links beside the card's own link
-status: in-progress
+status: done
 parent: S-1052
 owner: alex
 created: 2026-12-23T05:55:51Z
-updated: 2026-12-30T09:49:02Z
+updated: 2026-12-30T10:36:53Z
 transitions:
   - to: ready
     at: 2026-12-30T09:49:01Z
     by: agent-S-1052
   - to: in-progress
     at: 2026-12-30T09:49:02Z
+    by: agent-S-1052
+  - to: done
+    at: 2026-12-30T10:36:53Z
     by: agent-S-1052
 stream: S-1052
 tags: [dashboard]

@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 651.9746
-accrued_seconds: 111247
-tasks_completed: 476
-last_run: 2026-12-30T10:16:25Z
+accrued_cost: 653.2070
+accrued_seconds: 111626
+tasks_completed: 477
+last_run: 2026-12-30T10:36:37Z
 ---
 
 # Curator activity
@@ -3818,3 +3818,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0591, D-0732, D-0734, D-0743, D-0825, D-0826, D-0827, D-0828
 - Seconds: 761
 - Cost: 1.6879 USD, estimated
+
+### 2026-12-30T10:36:37Z
+
+- Summary: I found nothing new to take in: the run that started at 10:16:25Z had already merged TH-1735 into D-0829 and S-1055 into D-0554. I wrote, merged and absorbed no entry, having searched the design on all 127 active titles and compared about 20 of the likeliest with the text nearest them, none stated in full (nearest: D-0720, D-0736, D-0804, D-0814, D-0815, D-0827, D-0829). `flai digest compact` compacted none and rewrote the citers of one entry.
+- Trigger: accepted S-1055
+- Items: D-0554
+- Seconds: 379
+- Cost: 1.2324 USD, estimated

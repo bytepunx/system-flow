@@ -3,11 +3,11 @@ id: T-4637
 type: task
 nature: improvement
 title: The review page's lane, job, blocker, and queue text link the IDs they name
-status: in-progress
+status: done
 parent: S-1082
 owner: agent
 created: 2026-12-29T22:00:05Z
-updated: 2026-12-30T10:26:33Z
+updated: 2026-12-30T10:37:43Z
 transitions:
   - to: ready
     at: 2026-12-30T10:26:32Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-30T10:26:33Z
     by: agent-S-1082
+  - to: done
+    at: 2026-12-30T10:37:43Z
+    by: agent-S-1082
 stream: S-1082
 tags: [dashboard]
 touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts]
+usage:
+  source: log
+  seconds: 669
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 26
+      output: 217
+      cache_read: 2283603
+      cache_write: 165763
+      cost: 1.9048
 ---
 # T-4637 The review page's lane, job, blocker, and queue text link the IDs they name
 

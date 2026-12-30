@@ -19,12 +19,14 @@ topics: [dashboard]
 touches: [flaiover/src, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 usage:
   source: sum
-  seconds: 18507
-  priced_by: harness
+  seconds: 19651
+  estimated: true
+  priced_by: estimate
   turns:
     - day: 2026-12-30
       ceremony: 28
-      work: 569
+      test_runs: 1
+      work: 611
   subagents:
     - type: explorer
       runs: 1
@@ -49,11 +51,17 @@ usage:
       cache_write: 144570
       cost: 0.1421
     - model: claude-opus-5-5
-      input: 5558
-      output: 489059
-      cache_read: 167014653
-      cache_write: 3545200
-      cost: 67.8158
+      input: 5610
+      output: 489343
+      cache_read: 171639751
+      cache_write: 3643123
+      cost: 70.3003
+    - model: claude-opus-5-6
+      input: 40
+      output: 306
+      cache_read: 2854989
+      cache_write: 411877
+      cost: 2.5405
     - model: claude-sonnet-5-6
       input: 252
       output: 114786
@@ -84,7 +92,7 @@ usage:
           cache_write: 4504566
           cost: 60.374
     - kind: orchestrator
-      seconds: 3357
+      seconds: 3394
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -94,11 +102,11 @@ usage:
           cache_write: 1114728
           cost: 4.8028
         - model: claude-opus-5-6
-          input: 404
-          output: 2834
-          cache_read: 17906169
-          cache_write: 2996205
-          cost: 26.2366
+          input: 414
+          output: 2884
+          cache_read: 18297964
+          cache_write: 3112285
+          cost: 26.8716
         - model: claude-sonnet-5-6
           input: 92
           output: 521

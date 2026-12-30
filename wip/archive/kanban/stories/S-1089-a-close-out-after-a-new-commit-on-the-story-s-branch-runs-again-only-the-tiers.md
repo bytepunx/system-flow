@@ -3,10 +3,10 @@ id: S-1089
 type: story
 nature: improvement
 title: A close-out after a new commit on the story's branch runs again only the tiers that commit's paths select, and reuses the rest
-status: validate
+status: done
 owner: alex
 created: 2026-12-30T07:45:24Z
-updated: 2026-12-30T10:30:44Z
+updated: 2026-12-30T10:40:34Z
 transitions:
   - to: ready
     at: 2026-12-30T07:57:13Z
@@ -29,6 +29,9 @@ transitions:
   - to: validate
     at: 2026-12-30T10:30:44Z
     by: flai
+  - to: done
+    at: 2026-12-30T10:40:34Z
+    by: alex
 blocked:
   - from: 2026-12-30T08:10:10Z
     until: 2026-12-30T08:19:03Z
@@ -87,15 +90,15 @@ usage:
           cache_write: 62909
           cost: 0.915
     - kind: orchestrator
-      seconds: 414
+      seconds: 466
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 51
-          output: 335
-          cache_read: 2338974
-          cache_write: 338193
-          cost: 3.347
+          input: 53
+          output: 337
+          cache_read: 2483520
+          cache_write: 350776
+          cost: 3.5434
         - model: claude-sonnet-5-6
           input: 27
           output: 155

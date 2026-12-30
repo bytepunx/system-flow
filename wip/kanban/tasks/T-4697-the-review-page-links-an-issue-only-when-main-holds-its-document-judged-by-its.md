@@ -3,11 +3,11 @@ id: T-4697
 type: task
 nature: feature
 title: The review page links an issue only when main holds its document, judged by its path
-status: in-progress
+status: done
 parent: S-1053
 owner: alex
 created: 2026-12-30T10:29:48Z
-updated: 2026-12-30T10:29:58Z
+updated: 2026-12-30T10:36:09Z
 transitions:
   - to: ready
     at: 2026-12-30T10:29:53Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-30T10:29:58Z
     by: agent-S-1053
+  - to: done
+    at: 2026-12-30T10:36:09Z
+    by: agent-S-1053
 stream: S-1053
 tags: [dashboard]
 touches: [flaiover/src/lib/issues.ts, flaiover/src/lib/issues.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts]
 after: [T-4474]
+usage:
+  source: log
+  seconds: 367
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 34
+      output: 166
+      cache_read: 1502487
+      cache_write: 75920
+      cost: 0.8304
 ---
 # T-4697 The review page links an issue only when main holds its document, judged by its path
 
