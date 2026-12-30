@@ -99,6 +99,14 @@ describe('splitIds', () => {
 		}
 	});
 
+	it('links each ID of IDs joined by slashes alone, which are no path', () => {
+		expect(ids('S-0514/T-2198 took it')).toEqual(['S-0514', 'T-2198']);
+		expect(ids('(I-0205/S-0494).')).toEqual(['I-0205', 'S-0494']);
+		expect(ids("S-0514/T-2198's change")).toEqual(['S-0514', 'T-2198']);
+		expect(joined('a S-0514/T-2198 b')).toBe('a S-0514/T-2198 b');
+		expect(ids('S-0514/notes.md')).toEqual([]);
+	});
+
 	it('leaves an ID in a file name as part of it', () => {
 		for (const text of ['S-1048-one-module.md', 'D-0017.md', 'TH-1595-plan']) {
 			expect(ids(text), text).toEqual([]);

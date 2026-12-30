@@ -61,12 +61,19 @@ function hrefOf(kind: IdKind, id: string): string {
 	}
 }
 
-// Whether the whitespace-delimited token from start to end holds a slash: a repository path, a log
-// path, or a URL, whose IDs stay part of it.
+// Whether the whitespace-delimited token from start to end is a path: it holds a slash, as a
+// repository path, a log path, or a URL does, whose IDs stay part of it. IDs joined by slashes
+// alone, as in S-0514/T-2198, are a list of IDs, not a path.
 function inPath(text: string, start: number, end: number): boolean {
 	const from = text.slice(0, start).search(/\S*$/);
 	const to = end + text.slice(end).search(/\s|$/);
-	return text.slice(from, to).includes('/');
+	const token = text.slice(from, to);
+	if (!token.includes('/')) return false;
+	const bare = token
+		.replace(/^[^\w]+/, '')
+		.replace(/'s\W*$/, '')
+		.replace(/[^\w]+$/, '');
+	return !bare.split('/').every((part) => WHOLE.test(part));
 }
 
 /**
