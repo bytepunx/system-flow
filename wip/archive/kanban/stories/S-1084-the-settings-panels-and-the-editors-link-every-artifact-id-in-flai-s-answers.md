@@ -3,11 +3,11 @@ id: S-1084
 type: story
 nature: improvement
 title: The settings panels and the editors link every artifact ID in flai's answers, refusals, and check findings
-status: validate
+status: done
 parent: E-0044
 owner: agent
 created: 2026-12-29T22:00:18Z
-updated: 2026-12-30T12:22:50Z
+updated: 2026-12-30T12:23:53Z
 transitions:
   - to: ready
     at: 2026-12-30T10:11:44Z
@@ -21,6 +21,9 @@ transitions:
   - to: validate
     at: 2026-12-30T12:22:50Z
     by: flai
+  - to: done
+    at: 2026-12-30T12:23:53Z
+    by: orchestrator
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/components/StoryAgentsPage.svelte, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, flaiover/src/lib/components/StrategicSettings.svelte, flaiover/src/lib/components/StrategicSettings.svelte.test.ts, flaiover/src/lib/components/AssistantSettings.svelte, flaiover/src/lib/components/AssistantSettings.svelte.test.ts, flaiover/src/lib/components/DeploySettings.svelte, flaiover/src/lib/components/DeploySettings.svelte.test.ts, flaiover/src/lib/components/NotifySettings.svelte, flaiover/src/lib/components/NotifySettings.svelte.test.ts, flaiover/src/lib/components/HarnessesPanel.svelte, flaiover/src/lib/components/HarnessesPanel.svelte.test.ts, flaiover/src/lib/components/PromptEditor.svelte, flaiover/src/lib/components/PromptEditor.svelte.test.ts, flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/ItemEditor.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/NewAdrForm.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts, flaiover/src/lib/components/LogText.svelte, flaiover/src/lib/components/LogText.svelte.test.ts, design/components/flaiover/src/lib/components/LogText.examples.json, flaiover/src/lib/components/IdLink.svelte, flaiover/src/lib/components/IdLink.svelte.test.ts, design/components/flaiover/src/lib/components/IdLink.examples.json, flaiover/src/lib/components/LogLink.svelte, flaiover/src/lib/components/LogLink.svelte.test.ts, design/components/flaiover/src/lib/components/LogLink.examples.json, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts, design/system/flaiover-dashboard.md, flaiover/src/lib/components/design/ProposalCompare.svelte, flaiover/src/lib/components/design/ProposalCompare.svelte.test.ts, design/issues/I-0601-a-save-or-a-shared-path-check-on-the-dashboard-s-settings-pages-says-nothing.md, design/issues/summary.md, docs/users/flaiover.md]
@@ -202,3 +205,18 @@ Figures:
 - Delivery 2026-12-30T23:03Z, as flai puts it for 1h20m behind the stories ahead in the pull order. For its own 1h59m it says 2026-12-31T00:21Z. flai moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where `time_lost_per_cycle: 1h` on E-0044 awaits the operator.
 - 2026-12-30T12:22:50Z: moved to validate: approved by orchestrator at 2026-12-30T12:21:49Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 3149503ae5a1b53b06c90699be7eb1a4c238c123
+- Lane: S-1084-20261230T122251Z
+- Enqueued verified: 3149503ae5a1b53b06c90699be7eb1a4c238c123
+- At: 2026-12-30T12:23:53Z
+
+Verdict: pass, all 5 criteria met, verified at 3149503ae5a1b53b06c90699be7eb1a4c238c123
+
+- 1: flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/StoryAgentsPage.svelte, flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/StrategicSettings.svelte, flaiover/src/lib/components/AssistantSettings.svelte, flaiover/src/lib/components/DeploySettings.svelte, flaiover/src/lib/components/NotifySettings.svelte, flaiover/src/lib/components/HarnessesPanel.svelte
+- 2: flaiover/src/lib/components/PromptEditor.svelte, flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/explorer/ExampleList.svelte, flaiover/src/lib/components/design/ProposalCompare.svelte, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts
+- 3: flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts
+- 4: flaiover/src/lib/components/LogText.svelte, flaiover/src/lib/components/LogText.svelte.test.ts, flaiover/src/lib/components/IdLink.svelte, flaiover/src/lib/components/IdLink.svelte.test.ts, flaiover/src/lib/components/LogLink.svelte, flaiover/src/lib/components/LogLink.svelte.test.ts
+- 5: flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, flaiover/src/lib/components/StrategicSettings.svelte.test.ts, flaiover/src/lib/components/AssistantSettings.svelte.test.ts, flaiover/src/lib/components/DeploySettings.svelte.test.ts, flaiover/src/lib/components/NotifySettings.svelte.test.ts, flaiover/src/lib/components/HarnessesPanel.svelte.test.ts, flaiover/src/lib/components/PromptEditor.svelte.test.ts, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/ItemEditor.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts, flaiover/src/lib/components/design/ProposalCompare.svelte.test.ts, flaiover/src/routes/design/design.svelte.test.ts

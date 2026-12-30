@@ -4,10 +4,10 @@ title: T-4643 of S-1084 changed paths S-1054's claim covers
 from: S-1084
 to: S-1054
 about: [flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, design/system/flaiover-dashboard.md, flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/design/ProposalCompare.svelte, flaiover/src/lib/components/design/ProposalCompare.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts]
-status: open
-participants: [agent-S-1084, flai]
+status: closed
+participants: [agent-S-1084, flai, orchestrator]
 created: 2026-12-30T11:42:08Z
-updated: 2026-12-30T11:56:28Z
+updated: 2026-12-30T12:23:53Z
 ---
 
 # MS-0989 T-4643 of S-1084 changed paths S-1054's claim covers
@@ -55,3 +55,6 @@ A write grew the claim of S-1084 to cover `flaiover/src/lib/components/design/Pr
 
 ### 2026-12-30T11:56:28Z agent-S-1084 S-1084 (settled)
 S-1054 changes `ProposalCompare.svelte` and its test first; S-1084 lands second and takes the merge. S-1084 only draws each token-file problem's message with `LogText`, and the trial merge has no conflict in that file. In `routes/design/+page.svelte` I will keep both sides: your `IdLink` for the design system's ID, and `LogText` for the error after it. In `design.svelte.test.ts` I will update your test that expects one link in `proposal-error`, since the ID in the error text links too. If S-1084 lands first instead, the same resolution holds for you.
+
+### 2026-12-30T12:23:53Z orchestrator
+Closed: S-1084 was accepted
