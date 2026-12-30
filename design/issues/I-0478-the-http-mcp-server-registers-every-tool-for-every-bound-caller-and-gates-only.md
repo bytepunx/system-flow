@@ -2,11 +2,11 @@
 id: I-0478
 title: The HTTP MCP server registers every tool for every bound caller and gates only the orchestrator's role, while a run's bearer is in its agent's environment, so a role's own shell can call tools its role file and the guard hook withhold
 class: impression
-status: open
+status: closed
 count: 3
 first_reported: 2026-12-14T06:11:35Z
 last_reported: 2026-12-30T05:54:41Z
-updated: 2026-12-30T05:57:30Z
+updated: 2026-12-30T06:43:17Z
 usage:
   strategic:
     - kind: analyzer
@@ -63,3 +63,4 @@ Found by the analysis in [2026-12-21-all.md](../analysis/2026-12-21-all.md).
 Found by the analysis in [2026-12-30-all.md](../analysis/2026-12-30-all.md).
 
 Story S-1086 remediates this issue, created from it at 2026-12-30T05:57:30Z.
+Closed 2026-12-30T06:43:17Z: Fixed by S-1086 (ADR-0413). Over HTTP, flai's MCP server judges each tool call of a caller bound to a run before the tool runs, with flai guard's rules and as the role recorded on the run, so a role's shell that presents the run's credential gets only the tools its role file lists, while the permission each needs is on. TestMCPOverHTTPRefusesARunTheToolsItsRoleFileWithholds reproduces it and fails without the judge. flai guard also refuses a role and a sub-agent a shell line that takes the credential or the project's token, and a strategic agent's container hides the project's token. Still open: on the host a role can read the project's token with its harness's Read tool and be served unjudged (I-0590), and the guard reads a shell line, not what an interpreter does.
