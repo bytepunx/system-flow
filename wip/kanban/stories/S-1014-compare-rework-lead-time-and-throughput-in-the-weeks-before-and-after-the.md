@@ -3,11 +3,11 @@ id: S-1014
 type: story
 nature: experiment
 title: Compare rework, lead time, and throughput in the weeks before and after the validating lane, and recommend keeping, changing, or dropping it
-status: in-progress
+status: ready
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:57:44Z
-updated: 2026-12-19T04:35:24Z
+updated: 2026-12-30T08:19:24Z
 transitions:
   - to: ready
     at: 2026-12-18T18:01:36Z
@@ -15,6 +15,9 @@ transitions:
   - to: in-progress
     at: 2026-12-19T04:31:46Z
     by: agent-S-1014
+  - to: ready
+    at: 2026-12-30T08:19:24Z
+    by: alex
 blocked:
   - from: 2026-12-19T04:35:24Z
     reason: "the after weeks, 2026-W52 and W53, have not happened yet: no figure after the validating lane exists until 2027-01-04; unblock on or after that date (TH-1550 asks whether to measure later, past the holidays)"

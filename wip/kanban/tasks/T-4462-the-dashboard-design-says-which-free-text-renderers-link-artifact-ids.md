@@ -3,16 +3,37 @@ id: T-4462
 type: task
 nature: improvement
 title: The dashboard design says which free text renderers link artifact IDs
-status: backlog
+status: done
 parent: S-1049
 owner: alex
 created: 2026-12-23T05:55:23Z
-updated: 2026-12-29T22:01:12Z
-transitions: []
+updated: 2026-12-30T08:17:30Z
+transitions:
+  - to: ready
+    at: 2026-12-30T08:17:02Z
+    by: agent-S-1049
+  - to: in-progress
+    at: 2026-12-30T08:17:03Z
+    by: agent-S-1049
+  - to: done
+    at: 2026-12-30T08:17:30Z
+    by: agent-S-1049
 stream: S-1049
 tags: [dashboard]
 touches: [design/system/flaiover-dashboard.md]
 after: [T-4460, T-4461]
+usage:
+  source: log
+  seconds: 21
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 4
+      output: 32
+      cache_read: 644788
+      cache_write: 3523
+      cost: 0.2686
 ---
 # T-4462 The dashboard design says which free text renderers link artifact IDs
 

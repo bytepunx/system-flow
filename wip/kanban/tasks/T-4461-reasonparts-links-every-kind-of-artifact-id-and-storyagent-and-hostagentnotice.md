@@ -3,20 +3,37 @@ id: T-4461
 type: task
 nature: improvement
 title: reasonParts links every kind of artifact ID, and StoryAgent and HostAgentNotice draw its parts
-status: backlog
+status: done
 parent: S-1049
 owner: alex
 created: 2026-12-23T05:55:17Z
-updated: 2026-12-29T23:33:16Z
-transitions: []
+updated: 2026-12-30T08:16:32Z
+transitions:
+  - to: ready
+    at: 2026-12-30T08:11:40Z
+    by: agent-S-1049
+  - to: in-progress
+    at: 2026-12-30T08:11:40Z
+    by: agent-S-1049
+  - to: done
+    at: 2026-12-30T08:16:32Z
+    by: agent-S-1049
 stream: S-1049
 tags: [dashboard]
 touches: [flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts]
 after: [T-4460]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 292
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 36
+      output: 241
+      cache_read: 1457383
+      cache_write: 57179
+      cost: 0.6275
   strategic:
     - kind: orchestrator
       seconds: 37

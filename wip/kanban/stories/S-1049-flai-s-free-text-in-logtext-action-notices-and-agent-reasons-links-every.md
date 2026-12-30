@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:17Z
-updated: 2026-12-30T08:07:53Z
+updated: 2026-12-30T08:10:37Z
 transitions:
   - to: ready
     at: 2026-12-30T06:08:33Z
@@ -21,7 +21,7 @@ blocked:
     reason: awaiting the operator on TH-1756
 tags: [dashboard]
 topics: [dashboard]
-touches: [flaiover/src/lib/components/LogText.svelte, flaiover/src/lib/components/LogText.svelte.test.ts, design/components/flaiover/src/lib/components/LogText.examples.json, flaiover/src/lib/components/DismissibleNotice.svelte, flaiover/src/lib/components/DismissibleNotice.svelte.test.ts, design/components/flaiover/src/lib/components/DismissibleNotice.examples.json, flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, design/system/flaiover-dashboard.md, flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts]
+touches: [flaiover/src/lib/components/LogText.svelte, flaiover/src/lib/components/LogText.svelte.test.ts, design/components/flaiover/src/lib/components/LogText.examples.json, flaiover/src/lib/components/DismissibleNotice.svelte, flaiover/src/lib/components/DismissibleNotice.svelte.test.ts, design/components/flaiover/src/lib/components/DismissibleNotice.examples.json, flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, design/system/flaiover-dashboard.md, flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts, flaiover/src/lib/components/Inbox.svelte.test.ts, flaiover/src/routes/board/cardmenu.svelte.test.ts]
 after: [S-1048]
 agent:
   harness: claude-code
@@ -30,19 +30,25 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 377
+  seconds: 1239
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-30
-      work: 19
+      work: 35
+  subagents:
+    - type: general-purpose
+      runs: 2
+      calls: 23
+      cost: 0.4105
+      last: 2026-12-30T08:12:00Z
   models:
     - model: claude-opus-5-5
-      input: 42
-      output: 265
-      cache_read: 3661790
-      cache_write: 251972
-      cost: 1.6214
+      input: 126
+      output: 728
+      cache_read: 9274520
+      cache_write: 407013
+      cost: 4.011
   strategic:
     - kind: planner
       seconds: 625

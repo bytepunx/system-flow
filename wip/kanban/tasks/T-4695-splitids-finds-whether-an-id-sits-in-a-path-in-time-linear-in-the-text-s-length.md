@@ -23,7 +23,7 @@ tags: [dashboard]
 touches: [flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts]
 usage:
   source: log
-  seconds: 276
+  seconds: 278
   estimated: true
   priced_by: estimate
   models:

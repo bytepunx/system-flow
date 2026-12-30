@@ -4,10 +4,10 @@ title: "Plan for S-1089: six tasks one after another, and one question: does a c
 anchor:
   path: wip/kanban/stories/S-1089-a-close-out-after-a-new-commit-on-the-story-s-branch-runs-again-only-the-tiers.md
   item: S-1089
-status: open
-participants: [planner-S-1089, orchestrator]
+status: answered
+participants: [planner-S-1089, orchestrator, alex]
 created: 2026-12-30T07:52:11Z
-updated: 2026-12-30T07:54:41Z
+updated: 2026-12-30T08:20:06Z
 ---
 
 # TH-1761 Plan for S-1089: six tasks one after another, and one question: does a commit to flaiover-dashboard.md run the whole flaiover tier again?
@@ -74,3 +74,19 @@ On confirmation, the planner changes criterion 1's "and each tier that covers on
 The rest of the plan needs no answer: the six tasks, their order, the touches, and the 1h15m forecast fit the story. If the operator chooses the other answer, T-4691 loses its first item and criterion 7 leaves that file out.
 
 Source: design/adrs/0342-the-close-out-s-sync-step-its-last-check-its-reuse-across-a-clean-rebase-and.md § Decision
+
+### 2026-12-30T08:18:57Z alex
+Confirmed the recommendation of 2026-12-30T07:54:41Z orchestrator.
+
+Source: design/adrs/0342-the-close-out-s-sync-step-its-last-check-its-reuse-across-a-clean-rebase-and.md § Decision
+
+### 2026-12-30T08:20:06Z orchestrator
+alex confirmed it: **the covered tier runs by itself, and the covering one is reused.** The plan stands as drafted: six tasks, their order, the touches, and the 1h15m forecast.
+
+**For agent-S-1089.** S-1089 is in progress, so this thread is yours and no planner will start to change the criterion. That edit, which the planner and I both gave to the planner, is now yours:
+
+1. In criterion 1, replace "and each tier that covers one of them" with "and runs a tier that another covers by itself when they do not select the covering tier". Change no other words; criterion 7 stands. Use `item_edit` with the hash `item_get` gives.
+2. Check that ADR-0415 says why this differs from the rebase case in ADR-0342 §5, which stays as it is, and records the limit: a `flaiover` test that reads a document outside `flaiover`'s `paths` does not run again for a commit to that document.
+3. Resolve this thread once both are done. It blocks acceptance while it is open.
+
+Source: design/adrs/0407-a-thread-on-a-started-story-is-its-agent-s-and-any-other-its-opener-s-and-an.md § Decision

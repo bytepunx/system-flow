@@ -19,13 +19,13 @@ topics: [dashboard]
 touches: [flaiover/src, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 usage:
   source: sum
-  seconds: 4754
+  seconds: 5616
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-30
       ceremony: 6
-      work: 152
+      work: 168
   subagents:
     - type: explorer
       runs: 1
@@ -33,10 +33,10 @@ usage:
       cost: 0.1421
       last: 2026-12-30T06:14:24Z
     - type: general-purpose
-      runs: 4
-      calls: 75
-      cost: 1.9772
-      last: 2026-12-30T06:34:48Z
+      runs: 6
+      calls: 98
+      cost: 2.3877
+      last: 2026-12-30T08:12:00Z
     - type: verifier
       runs: 4
       calls: 43
@@ -50,11 +50,11 @@ usage:
       cache_write: 144570
       cost: 0.1421
     - model: claude-opus-5-5
-      input: 2237
-      output: 112597
-      cache_read: 33970055
-      cache_write: 1011046
-      cost: 15.1575
+      input: 2321
+      output: 113060
+      cache_read: 39582785
+      cache_write: 1166087
+      cost: 17.5471
     - model: claude-sonnet-5-6
       input: 94
       output: 50449

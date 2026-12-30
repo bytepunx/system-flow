@@ -6,7 +6,7 @@ title: A close-out after a new commit on the story's branch runs again only the 
 status: in-progress
 owner: alex
 created: 2026-12-30T07:45:24Z
-updated: 2026-12-30T08:10:10Z
+updated: 2026-12-30T08:24:47Z
 transitions:
   - to: ready
     at: 2026-12-30T07:57:13Z
@@ -16,10 +16,13 @@ transitions:
     by: agent-S-1089
 blocked:
   - from: 2026-12-30T08:10:10Z
+    until: 2026-12-30T08:19:03Z
+    reason: awaiting the operator on TH-1761
+  - from: 2026-12-30T08:20:07Z
     reason: awaiting the operator on TH-1761
 tags: [cli]
 topics: [testing, verify, workflow]
-touches: [design/adrs, design/adrs/README.md, flai/internal/verify/story.go, flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go, flai/internal/verify/story_test.go, flai/internal/verifyrecord/record.go, flai/internal/verifyrecord/record_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/suites_e2e_test.go, flai/cmd/accept_suites_test.go, docs/users/flai-reference.md, design/system/workflow.md, design/system/flai-cli.md, design/system/project-manifest.md, docs/users/flai.md, docs/users/flaiover.md, scripts/close-out.sh, wip/agents/S-1089.md]
+touches: [design/adrs, design/adrs/README.md, flai/internal/verify/story.go, flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go, flai/internal/verifyrecord/record.go, flai/internal/verifyrecord/record_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/suites_e2e_test.go, flai/cmd/accept_suites_test.go, docs/users/flai-reference.md, design/system/workflow.md, design/system/flai-cli.md, design/system/project-manifest.md, docs/users/flai.md, docs/users/flaiover.md, scripts/close-out.sh, wip/agents/S-1089.md, flai/internal/verify/record.go]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -29,9 +32,21 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 749
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-30
+      hand_edits: 2
+      work: 18
+  models:
+    - model: claude-opus-5-6
+      input: 48
+      output: 280
+      cache_read: 2955523
+      cache_write: 539480
+      cost: 2.7222
   strategic:
     - kind: planner
       seconds: 88
@@ -44,15 +59,15 @@ usage:
           cache_write: 62909
           cost: 0.915
     - kind: orchestrator
-      seconds: 110
+      seconds: 137
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 11
-          output: 120
-          cache_read: 624391
-          cache_write: 74258
-          cost: 0.8707
+          input: 19
+          output: 179
+          cache_read: 830363
+          cache_write: 133724
+          cost: 1.201
         - model: claude-sonnet-5-6
           input: 7
           output: 51
@@ -89,7 +104,7 @@ So that a fix costs what it changed: when the branch's head descends from the co
 
 ## Acceptance criteria
 
-- [ ] When a story's last verify report holds a suite as passed at a commit the branch's head descends from, with the same base commit, `flai verify` runs again each tier of that suite that the paths changed between that commit and the head select, and each tier that covers one of them, and reports every other tier the report shows passed or reused as reused, with the time of the run that ran it
+- [ ] When a story's last verify report holds a suite as passed at a commit the branch's head descends from, with the same base commit, `flai verify` runs again each tier of that suite that the paths changed between that commit and the head select, and runs a tier that another covers by itself when they do not select the covering tier, and reports every other tier the report shows passed or reused as reused, with the time of the run that ran it
 - [ ] A tier the last report shows failed, not reached, or left to the merge queue runs, as today, and `--fresh` reuses nothing, as today
 - [ ] The steps that are not tiers, rebase, sync, narrative, and `flai check`, run in every round, as today
 - [ ] A reuse holds over several commits: a tier that ran at one commit and was reused at the next is reused again at a third only when the paths changed since the report it is judged against do not select it, shown by a test of three commits

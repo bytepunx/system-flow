@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2808.3150
-accrued_seconds: 1667108
-tasks_completed: 6797
-last_run: 2026-12-30T08:09:23Z
+accrued_cost: 2810.7676
+accrued_seconds: 1667493
+tasks_completed: 6804
+last_run: 2026-12-30T08:21:42Z
 ---
 
 # Orchestrator activity
@@ -47626,6 +47626,55 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 49
 - Cost: 0.1737 USD, estimated
+
+### 2026-12-30T08:10:39Z
+
+- Summary: Published flai 1.136.25 (tag flai/v1.136.25, patch, from 1.136.24), bundling S-1087. Policy threshold met: count 1 at or over the threshold of 1; value 15 USD per week against 1000. Pushed, no warnings.
+- Items: S-1087
+- Seconds: 19
+- Cost: 0.2142 USD, estimated
+
+### 2026-12-30T08:11:34Z
+
+- Summary: flai 1.136.25 is published: the tag `flai/v1.136.25` is pushed, and it contains one story, S-1087. It is a patch release from 1.136.24.
+- Items: none
+- Seconds: 55
+- Cost: 0.2035 USD, estimated
+
+### 2026-12-30T08:18:06Z
+
+- Summary: S-1088: the verifier found both criteria met at e10908fc, whose code and documents equal f058b82c, where the close-out passed. Enqueued nothing: alex approved it at 08:01:52 and flai serve pulled it into validate at 08:16:10, before I could. It lands by itself if the lane passes. Value 12.50 USD a week, forecast 35m. Opened TH-1763 on design/system/flai-cli.md: its two document tests do not run when only those documents change; recommended an issue, no story.
+- Items: S-1088
+- Seconds: 126
+- Cost: 1.0502 USD, estimated
+
+### 2026-12-30T08:19:08Z
+
+- Summary: S-1088 needed nothing from me: you approved it at 08:01:52 UTC, and it is now in the validating lane. It lands by itself if the lane passes. I had not seen the lane's result when this run ended.
+- Items: none
+- Seconds: 62
+- Cost: 0.3867 USD, estimated
+
+### 2026-12-30T08:20:06Z
+
+- Summary: Answered TH-1761, citing design/adrs/0407-a-thread-on-a-started-story-is-its-agent-s-and-any-other-its-opener-s-and-an.md § Decision
+- Items: S-1089
+- Seconds: 27
+- Cost: 0.3303 USD, estimated
+
+### 2026-12-30T08:20:55Z
+
+- Summary: TH-1761: alex confirmed that a covered tier the new commits select runs by itself and its covering tier is reused. S-1089 is in progress, so by ADR-0407 I replied handing agent-S-1089 the change to criterion 1, a check of ADR-0415, and the thread's resolve; the thread stays open until then. The plan is approved as drafted: forecast 1h15m, value 225 USD a week.
+- Items: S-1089, TH-1761
+- Seconds: 49
+- Cost: 0.0000 USD
+
+### 2026-12-30T08:21:42Z
+
+- Summary: TH-1761 is answered, and the rest is now with S-1089's agent. You confirmed that when a new commit selects only a tier that another tier covers, the covered tier runs by itself and the covering one is reused.
+- Items: none
+- Seconds: 47
+- Cost: 0.2677 USD, estimated
 
 ## Refusals
 

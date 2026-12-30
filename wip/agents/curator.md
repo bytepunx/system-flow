@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 644.3695
-accrued_seconds: 109361
-tasks_completed: 472
-last_run: 2026-12-30T07:50:36Z
+accrued_cost: 646.0505
+accrued_seconds: 109540
+tasks_completed: 473
+last_run: 2026-12-30T08:12:49Z
 ---
 
 # Curator activity
@@ -3786,3 +3786,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0682, D-0732, D-0782
 - Seconds: 1241
 - Cost: 2.3450 USD, estimated
+
+### 2026-12-30T08:12:49Z
+
+- Summary: Took in S-1087, the only story accepted since the last run: wrote no new entry; merged it into D-0735 (its body now says `flai guard` judges a redirect whose whole target is a command substitution, and that I-0593 holds the gap left; its title still states the old behaviour, as `flai digest edit` cannot change a title), D-0690, and D-0554; absorbed nothing, having searched the design on all 121 active entries' titles and read closely only a few of the likeliest matches, none of which states an entry's fact in full; `flai digest compact` compacted nothing and rewrote the citers of two entries, D-0810 and D-0820; and left out S-1087's other two decisions, as ADR-0414 already states the one and the other was a one-off measurement.
+- Trigger: accepted S-1087
+- Items: D-0554, D-0690, D-0735, D-0810, D-0820
+- Seconds: 179
+- Cost: 1.6810 USD, estimated

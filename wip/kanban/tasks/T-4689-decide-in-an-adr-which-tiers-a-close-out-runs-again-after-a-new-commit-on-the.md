@@ -3,15 +3,36 @@ id: T-4689
 type: task
 nature: improvement
 title: Decide in an ADR which tiers a close-out runs again after a new commit on the story's branch, and which it reuses
-status: backlog
+status: done
 parent: S-1089
 owner: agent
 created: 2026-12-30T07:51:22Z
-updated: 2026-12-30T07:55:54Z
-transitions: []
+updated: 2026-12-30T08:17:07Z
+transitions:
+  - to: ready
+    at: 2026-12-30T08:14:15Z
+    by: agent-S-1089
+  - to: in-progress
+    at: 2026-12-30T08:14:15Z
+    by: agent-S-1089
+  - to: done
+    at: 2026-12-30T08:17:07Z
+    by: agent-S-1089
 stream: S-1089
 tags: [cli]
 touches: [design/adrs/README.md]
+usage:
+  source: log
+  seconds: 172
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 8
+      output: 20
+      cache_read: 565544
+      cache_write: 62696
+      cost: 0.4893
 ---
 # T-4689 Decide in an ADR which tiers a close-out runs again after a new commit on the story's branch, and which it reuses
 

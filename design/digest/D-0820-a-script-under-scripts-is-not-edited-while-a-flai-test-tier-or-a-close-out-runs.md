@@ -9,7 +9,7 @@ date: 2026-12-30
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [T-4684]
 ---
 
 # D-0820 A script under scripts/ is not edited while a flai test tier or a close-out runs it, since sh reads the file as it runs and an edit then fails a run whose tests all passed

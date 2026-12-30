@@ -3,11 +3,11 @@ id: T-4460
 type: task
 nature: improvement
 title: LogText and DismissibleNotice link every artifact ID in their text
-status: in-progress
+status: done
 parent: S-1049
 owner: alex
 created: 2026-12-23T05:55:13Z
-updated: 2026-12-30T08:04:04Z
+updated: 2026-12-30T08:10:37Z
 transitions:
   - to: ready
     at: 2026-12-30T08:04:03Z
@@ -15,14 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-30T08:04:04Z
     by: agent-S-1049
+  - to: done
+    at: 2026-12-30T08:10:37Z
+    by: agent-S-1049
 stream: S-1049
 tags: [dashboard]
-touches: [flaiover/src/lib/components/LogText.svelte, flaiover/src/lib/components/LogText.svelte.test.ts, design/components/flaiover/src/lib/components/LogText.examples.json, flaiover/src/lib/components/DismissibleNotice.svelte, flaiover/src/lib/components/DismissibleNotice.svelte.test.ts, design/components/flaiover/src/lib/components/DismissibleNotice.examples.json]
+touches: [flaiover/src/lib/components/LogText.svelte, flaiover/src/lib/components/LogText.svelte.test.ts, design/components/flaiover/src/lib/components/LogText.examples.json, flaiover/src/lib/components/DismissibleNotice.svelte, flaiover/src/lib/components/DismissibleNotice.svelte.test.ts, design/components/flaiover/src/lib/components/DismissibleNotice.examples.json, flaiover/src/lib/components/Inbox.svelte.test.ts, flaiover/src/routes/board/cardmenu.svelte.test.ts]
 after: [T-4695]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 393
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 32
+      output: 138
+      cache_read: 2079275
+      cache_write: 61862
+      cost: 0.8871
   strategic:
     - kind: orchestrator
       seconds: 20

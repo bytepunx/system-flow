@@ -3,10 +3,10 @@ id: S-1088
 type: story
 nature: remediation
 title: CLAUDE.md lists the states without validating, and the strategic-agents convention names four roles, not the assistant or the merger
-status: review
+status: done
 owner: alex
 created: 2026-12-30T05:57:35Z
-updated: 2026-12-30T08:01:38Z
+updated: 2026-12-30T08:26:32Z
 transitions:
   - to: ready
     at: 2026-12-30T06:28:14Z
@@ -17,6 +17,12 @@ transitions:
   - to: review
     at: 2026-12-30T08:01:38Z
     by: agent-S-1088
+  - to: validate
+    at: 2026-12-30T08:16:10Z
+    by: flai
+  - to: done
+    at: 2026-12-30T08:26:32Z
+    by: alex
 tags: [conventions, template]
 topics: [conventions, template]
 touches: [CLAUDE.md, template/root/CLAUDE.md.tmpl, docs/users/index.md, flai/internal/workflow/docs_test.go, design/system/conventions.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/conventions/README.md, template/root/design/conventions/README.md, docs/operators/index.md, flai/internal/roles/baseline_test.go, template/CHANGELOG.md, design/issues/I-0513-claude-md-lists-the-states-without-validating-and-the-strategic-agents.md, design/issues/summary.md, design/system/strategic-agents.md, design/system/agent-narrative.md, design/system/repository-layout.md, docs/users/flai.md, template/root/wip/agents/README.md, design/system/workflow-agents.md, design/system/flaiover-dashboard.md, flai/cmd/role.go, docs/users/flai-reference.md, design/issues/I-0594-the-merger-s-and-the-baseline-roles-activity-is-not-logged-in-a-project-without.md, design/issues/I-0595-documents-and-command-help-that-s-1088-did-not-touch-still-give-four-built-in.md]
@@ -68,21 +74,21 @@ usage:
           cache_write: 278568
           cost: 3.7565
     - kind: orchestrator
-      seconds: 261
+      seconds: 387
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 44
-          output: 363
-          cache_read: 1791266
-          cache_write: 270911
-          cost: 2.5691
+          input: 54
+          output: 419
+          cache_read: 2127081
+          cache_write: 365771
+          cost: 3.1045
         - model: claude-sonnet-5-6
-          input: 14
-          output: 105
-          cache_read: 336044
-          cache_write: 124004
-          cost: 0.2412
+          input: 38
+          output: 210
+          cache_read: 1181106
+          cache_write: 255614
+          cost: 0.756
     - kind: analyzer
       seconds: 63
       estimated: true
@@ -175,3 +181,4 @@ Strategic usage carried over from I-0513: analyzer 1m3s, 0.8742 USD.
 **Forecast.** 35m. `flai forecast` says 1h15m, from 14 touches in the large band. Lowered because most of those are one sentence each. S-0937, S-1058, S-1059, and S-1060, remediations of stale documents, took 30, 16, 3, and 6 minutes of agent work. This one adds two small tests. The delivery is flai's, 40 minutes earlier.
 
 **Cost of delay.** 12.50 USD a week: `flai cod`'s figure, unadjusted, from the 5m a cycle asked on TH-1754, which the orchestrator set. I-0513 records no measured cost, so nothing argues for another figure.
+- 2026-12-30T08:16:10Z: moved to validate: approved by alex at 2026-12-30T08:01:52Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

@@ -3,12 +3,21 @@ id: T-4691
 type: task
 nature: improvement
 title: A covered tier the new commits select runs itself while its cover is reused, held by a test on this repository's manifest
-status: backlog
+status: done
 parent: S-1089
 owner: agent
 created: 2026-12-30T07:51:36Z
-updated: 2026-12-30T07:51:36Z
-transitions: []
+updated: 2026-12-30T08:26:28Z
+transitions:
+  - to: ready
+    at: 2026-12-30T08:22:35Z
+    by: agent-S-1089
+  - to: in-progress
+    at: 2026-12-30T08:22:35Z
+    by: agent-S-1089
+  - to: done
+    at: 2026-12-30T08:26:28Z
+    by: agent-S-1089
 stream: S-1089
 tags: [cli]
 touches: [flai/internal/verify/story.go, flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go]

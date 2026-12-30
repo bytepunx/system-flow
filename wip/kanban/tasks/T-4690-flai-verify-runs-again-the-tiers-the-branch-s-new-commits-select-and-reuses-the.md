@@ -3,16 +3,37 @@ id: T-4690
 type: task
 nature: improvement
 title: flai verify runs again the tiers the branch's new commits select, and reuses the rest, when the head descends from the last report's commit
-status: backlog
+status: done
 parent: S-1089
 owner: agent
 created: 2026-12-30T07:51:34Z
-updated: 2026-12-30T07:51:34Z
-transitions: []
+updated: 2026-12-30T08:22:14Z
+transitions:
+  - to: ready
+    at: 2026-12-30T08:21:15Z
+    by: agent-S-1089
+  - to: in-progress
+    at: 2026-12-30T08:21:15Z
+    by: agent-S-1089
+  - to: done
+    at: 2026-12-30T08:22:14Z
+    by: agent-S-1089
 stream: S-1089
 tags: [cli]
-touches: [flai/internal/verify/story.go, flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go, flai/internal/verify/story_test.go, flai/internal/verifyrecord/record.go, flai/internal/verifyrecord/record_test.go]
+touches: [flai/internal/verify/story.go, flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go, flai/internal/verify/record.go, flai/internal/verifyrecord/record.go, flai/internal/verifyrecord/record_test.go]
 after: [T-4689]
+usage:
+  source: log
+  seconds: 57
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 4
+      output: 12
+      cache_read: 396174
+      cache_write: 10936
+      cost: 0.3171
 ---
 # T-4690 flai verify runs again the tiers the branch's new commits select, and reuses the rest, when the head descends from the last report's commit
 
