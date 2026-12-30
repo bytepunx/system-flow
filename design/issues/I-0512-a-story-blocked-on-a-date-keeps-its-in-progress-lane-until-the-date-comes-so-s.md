@@ -7,7 +7,7 @@ count: 1
 cost: 1h48m
 first_reported: 2026-12-21T07:54:58Z
 last_reported: 2026-12-21T07:54:58Z
-updated: 2026-12-21T07:54:58Z
+updated: 2026-12-30T12:32:58Z
 usage:
   strategic:
     - kind: analyzer
@@ -47,3 +47,5 @@ flai stats --json at 2026-12-21T07:48:46Z: aging[] lists S-1014 in progress, blo
 ## Remediation
 
 Found by the analysis in [2026-12-21-all.md](../analysis/2026-12-21-all.md).
+
+Story S-1094 remediates this issue, created from it at 2026-12-30T12:32:58Z.
