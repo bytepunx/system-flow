@@ -221,16 +221,29 @@ func (s AgentState) RunWithCredential(hash string) *AgentRun {
 	if hash == "" {
 		return nil
 	}
-	runs := slices.Concat(slices.Collect(maps.Values(s.Stories)), slices.Collect(maps.Values(s.Plans)), []*AgentRun{s.Orchestrator, s.Analyzer, s.Curator}, slices.Collect(maps.Values(s.Assistant)))
-	for _, byItem := range s.Roles {
-		runs = append(runs, slices.Collect(maps.Values(byItem))...)
-	}
-	for _, r := range runs {
-		if r != nil && r.MCPCredentialHash != "" && subtle.ConstantTimeCompare([]byte(r.MCPCredentialHash), []byte(hash)) == 1 {
+	for _, r := range s.current() {
+		if r.MCPCredentialHash != "" && subtle.ConstantTimeCompare([]byte(r.MCPCredentialHash), []byte(hash)) == 1 {
 			return r
 		}
 	}
 	return nil
+}
+
+// RunsOf are the current runs, as RunWithCredential reads them, whose agent
+// is named agent and that hold a credential of the HTTP MCP server, in no
+// order. It does not judge which is still alive: the caller does (ADR-0413).
+func (s AgentState) RunsOf(agent string) []*AgentRun {
+	return slices.DeleteFunc(s.current(), func(r *AgentRun) bool { return r.Agent != agent || r.MCPCredentialHash == "" })
+}
+
+// current is every run that is the newest for what it is for, never a past
+// one, in no order.
+func (s AgentState) current() []*AgentRun {
+	runs := slices.Concat(slices.Collect(maps.Values(s.Stories)), slices.Collect(maps.Values(s.Plans)), []*AgentRun{s.Orchestrator, s.Analyzer, s.Curator}, slices.Collect(maps.Values(s.Assistant)))
+	for _, byItem := range s.Roles {
+		runs = append(runs, slices.Collect(maps.Values(byItem))...)
+	}
+	return slices.DeleteFunc(runs, func(r *AgentRun) bool { return r == nil })
 }
 
 // put records a run as its story's newest, and keeps Running and Last true,
@@ -526,7 +539,7 @@ func (r *AgentRun) clone() *AgentRun {
 		exit := *r.Exit
 		c.Exit = &exit
 	}
-	c.Entries, c.Conversations, c.WaitsOn, c.Mounts = slices.Clone(r.Entries), slices.Clone(r.Conversations), slices.Clone(r.WaitsOn), slices.Clone(r.Mounts)
+	c.Entries, c.Conversations, c.WaitsOn, c.Mounts, c.Allowed = slices.Clone(r.Entries), slices.Clone(r.Conversations), slices.Clone(r.WaitsOn), slices.Clone(r.Mounts), slices.Clone(r.Allowed)
 	c.Actions, c.StoryAgent = cloneActions(r.Actions), r.StoryAgent.Clone()
 	return &c
 }

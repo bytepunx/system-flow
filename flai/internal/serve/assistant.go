@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -162,7 +163,7 @@ func (s *assistantStarter) Check() error {
 func (s *assistantStarter) Run(ctx context.Context, req assistant.TurnRequest, started func(pid int)) assistant.TurnResult {
 	l := s.l
 	now := l.now().UTC()
-	run := &AgentRun{Agent: assistantName + "-" + req.Conversation, Role: conventions.RoleAssist, Conversation: req.Conversation, Started: now.Format(time.RFC3339), Session: req.Session, Trigger: TriggerAsked}
+	run := &AgentRun{Agent: assistantName + "-" + req.Conversation, Role: conventions.RoleAssist, Conversation: req.Conversation, Started: now.Format(time.RFC3339), Session: req.Session, Trigger: TriggerAsked, Allowed: slices.Clone(req.Allowed)}
 	if run.Session == "" {
 		run.Session = newSession()
 	}

@@ -379,6 +379,12 @@ type AgentRun struct {
 	// Conversation is the conversation with the operator's assistant whose
 	// turn this run is, by its id (ADR-0373 § 4); empty on every other run.
 	Conversation string `json:"conversation,omitempty"`
+	// Allowed are the assistant's permissions the operator allowed for the
+	// message this turn answers alone, by name, as FLAI_ALLOW tells the
+	// turn's own flai guard, from which the HTTP MCP server judges the
+	// turn's calls (ADR-0413 § 2). Empty when none was, on every other run,
+	// and on turns before S-1086.
+	Allowed []string `json:"allowed,omitempty"`
 	// Merge is the story whose rebase merge a merger run was started to
 	// settle (ADR-0400 §3), journalled under the rebase-merge host action;
 	// empty on its run for a template upgrade session, and on every other
@@ -565,6 +571,26 @@ func (r *AgentRun) assists() bool { return r.Role == conventions.RoleAssist && r
 // defined is a run of a role the project defines (S-0417), whatever else it
 // names.
 func (r *AgentRun) defined() bool { return r.RoleName != "" }
+
+// GuardRole is the role flai guard holds the run to, as its session's
+// FLAI_ROLE names it, read from what the run records rather than from what
+// its caller says (ADR-0413 § 2): the verb recorded on it, of the curator, the
+// assistant, the merger, or a role the project defines, else the planner's,
+// the analyzer's, or the orchestrator's by the work it names, and "" on a
+// story's agent's.
+func (r *AgentRun) GuardRole() string {
+	switch {
+	case r.Role != "":
+		return r.Role
+	case r.Story != "":
+		return ""
+	case r.Item != "":
+		return conventions.RolePlan
+	case r.analyzes():
+		return conventions.RoleAnalyze
+	}
+	return conventions.RoleOrchestrate
+}
 
 // live is a run that has not ended.
 func (r *AgentRun) live() bool { return r != nil && r.Ended == "" && r.Error == "" && r.PID > 0 }

@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -511,11 +512,19 @@ func TestAnAssistantTurnIsToldWhatItsMessageAllows(t *testing.T) {
 	if said := fmt.Sprintf("%+v", lab.entries()); !strings.Contains(said, "the operator allowed it ") || !strings.Contains(said, "manage_deployments") {
 		t.Errorf("the journal does not name what was allowed: %s", said)
 	}
+	// the HTTP MCP server judges the turn's calls by its record (ADR-0413 § 2)
+	allowed := slices.Sorted(slices.Values(lab.state().Assistant[c.ID].Allowed))
+	if !slices.Equal(allowed, []string{"manage_deployments", "use_kluster"}) {
+		t.Errorf("the turn's record allows %v, want what its message allows", allowed)
+	}
 	if _, err := lab.assist(c.ID, "And now?"); err != nil {
 		t.Fatal(err)
 	}
 	if given := lab.turnGiven(2); !strings.Contains(given, "\nallow: unset\n") {
 		t.Errorf("the next turn was allowed something:\n%s", given)
+	}
+	if got := lab.state().Assistant[c.ID].Allowed; len(got) != 0 {
+		t.Errorf("the next turn's record allows %v, want nothing", got)
 	}
 }
 

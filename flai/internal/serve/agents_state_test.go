@@ -122,3 +122,56 @@ func TestRoleStatesListEveryEndedAssistantTurn(t *testing.T) {
 		t.Errorf("a defined role's ended runs = %d, want %d", h, pastRuns)
 	}
 }
+
+// ADR-0413 § 2: a run's role is the one flai guard holds its session to, read
+// from its record, whichever kind of run it is, and one recorded before the
+// change allows nothing for its message.
+func TestARunsGuardRoleIsReadFromItsRecord(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, record, want string }{
+		{"a story's agent", `{"story":"S-0001","agent":"agent-S-0001"}`, ""},
+		{"the planner", `{"story":"","item":"E-0001","agent":"planner-E-0001"}`, conventions.RolePlan},
+		{"the orchestrator", `{"story":"","agent":"orchestrator"}`, conventions.RoleOrchestrate},
+		{"the analyzer", `{"story":"","agent":"analyzer","focus":"all"}`, conventions.RoleAnalyze},
+		{"the curator", `{"story":"","agent":"curator","role":"curate"}`, conventions.RoleCurate},
+		{"the assistant", `{"story":"","agent":"assistant-c-1","role":"assist","conversation":"c-1"}`, conventions.RoleAssist},
+		{"the merger", `{"story":"","agent":"merger","role":"merge","role_name":"merger","merge":"S-0001"}`, conventions.RoleMerge},
+		{"a defined role on an item", `{"story":"","item":"S-0001","agent":"triager-S-0001","role":"triage","role_name":"triager"}`, "triage"},
+	} {
+		var r AgentRun
+		if err := json.Unmarshal([]byte(c.record), &r); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if got := r.GuardRole(); got != c.want {
+			t.Errorf("%s: GuardRole = %q, want %q", c.name, got, c.want)
+		}
+		if len(r.Allowed) != 0 {
+			t.Errorf("%s: a record with no allowed allows %v", c.name, r.Allowed)
+		}
+	}
+}
+
+// ADR-0413 § 4: RunsOf finds a caller's runs by its agent's name among the
+// newest of each kind that hold a credential, and never a past run.
+func TestRunsOfFindsTheCurrentRunsOfAnAgent(t *testing.T) {
+	t.Parallel()
+	var s AgentState
+	past := &AgentRun{Item: "E-0001", Agent: "planner-E-0001", Started: "2026-12-12T10:00:00Z", MCPCredentialHash: "h1"}
+	now := &AgentRun{Item: "E-0001", Agent: "planner-E-0001", Started: "2026-12-12T10:05:00Z", MCPCredentialHash: "h2"}
+	role := &AgentRun{Agent: "triager", Role: "triage", RoleName: "triager", Started: "2026-12-12T10:05:00Z", MCPCredentialHash: "h3"}
+	stdio := &AgentRun{Story: "S-0001", Agent: "agent-S-0001", Started: "2026-12-12T10:05:00Z"}
+	for _, r := range []*AgentRun{past, now, role, stdio} {
+		s.put(r)
+	}
+	if got := s.RunsOf("planner-E-0001"); len(got) != 1 || got[0] != now {
+		t.Errorf("RunsOf(planner-E-0001) = %+v, want its newest run alone", got)
+	}
+	if got := s.RunsOf("triager"); len(got) != 1 || got[0] != role {
+		t.Errorf("RunsOf(triager) = %+v, want the defined role's run", got)
+	}
+	for _, none := range []string{"agent-S-0001", "orchestrator", ""} {
+		if got := s.RunsOf(none); len(got) != 0 {
+			t.Errorf("RunsOf(%q) = %+v, want none", none, got)
+		}
+	}
+}
