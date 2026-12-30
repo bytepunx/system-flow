@@ -6,7 +6,7 @@ title: Every host API story appends to the same last lines of writeTables, REQUI
 status: backlog
 owner: alex
 created: 2026-12-30T12:32:55Z
-updated: 2026-12-30T12:46:17Z
+updated: 2026-12-30T13:00:03Z
 transitions: []
 tags: [cli, dashboard]
 topics: [code, workflow]
@@ -55,10 +55,10 @@ cost_of_delay:
   at: 2026-12-30T12:46:17Z
 forecast:
   duration: 2h
-  delivery: 2026-12-31T00:02:00Z
-  basis: "flai forecast: 1h24m, median 129 s per unit over 11 done large improvement stories on claude-opus-5-6, times size 39 (2 criteria, 37 touches); raised to 2h, near the median agent time of ten host API stories between S-1031 and S-1046."
-  by: planner-S-1092
-  at: 2026-12-30T12:46:17Z
+  delivery: 2026-12-31T00:25:00Z
+  basis: "Its own forecast of 2h; 15th in the pull order with an in-progress limit of 4, behind S-1054, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1091."
+  by: flai
+  at: 2026-12-30T13:00:03Z
 ---
 # S-1092 Every host API story appends to the same last lines of writeTables, REQUIRED_METHODS, METHOD_RELEASES, and Examples, so each acceptance sends the next one back from validate on a rebase conflict
 

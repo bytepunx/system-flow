@@ -6,7 +6,7 @@ title: A sub-agent role config the claude-code harness refuses is accepted by fl
 status: backlog
 owner: alex
 created: 2026-12-30T12:32:54Z
-updated: 2026-12-30T12:38:48Z
+updated: 2026-12-30T13:00:03Z
 transitions: []
 tags: [cli, dashboard]
 topics: [agents, harness, settings, threads]
@@ -55,10 +55,10 @@ cost_of_delay:
   at: 2026-12-30T12:38:48Z
 forecast:
   duration: 3h
-  delivery: 2026-12-31T01:49:00Z
-  basis: "flai forecast: median 276 s per unit over 8 done large remediation stories on claude-opus-5-6, times size 39 (2 criteria, 37 touches); kept, for seven tasks in five layers."
-  by: planner-S-1091
-  at: 2026-12-30T12:38:48Z
+  delivery: 2026-12-31T02:11:00Z
+  basis: "Its own forecast of 3h; 14th in the pull order with an in-progress limit of 4, behind S-1054, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
+  by: flai
+  at: 2026-12-30T13:00:03Z
 ---
 # S-1091 A sub-agent role config the claude-code harness refuses is accepted by flai agent set, every strategic start then fails with no thread to the operator, and a story made meanwhile keeps the refused block after the default is fixed
 

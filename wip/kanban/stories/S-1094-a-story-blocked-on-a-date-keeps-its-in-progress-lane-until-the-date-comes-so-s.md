@@ -6,7 +6,7 @@ title: A story blocked on a date keeps its in-progress lane until the date comes
 status: backlog
 owner: alex
 created: 2026-12-30T12:32:58Z
-updated: 2026-12-30T12:54:14Z
+updated: 2026-12-30T13:00:03Z
 transitions: []
 tags: [cli]
 topics: [workflow, orchestration]
@@ -71,10 +71,10 @@ cost_of_delay:
   at: 2026-12-30T12:54:14Z
 forecast:
   duration: 2h
-  delivery: 2026-12-31T02:04:00Z
-  basis: "Raised from flai's 1h1m (129 s per unit of size, 2 criteria and 26 touches): seven finished stories on blocks, threads, and flai serve's look took 32m to 6h16m of agent time, median 3h25m, and this one is narrower than the longest four. 16th in the pull order with an in-progress limit of 4."
-  by: planner-S-1094
-  at: 2026-12-30T12:54:14Z
+  delivery: 2026-12-31T02:24:00Z
+  basis: "Its own forecast of 2h; 16th in the pull order with an in-progress limit of 4, behind S-1054, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1091 and S-1092."
+  by: flai
+  at: 2026-12-30T13:00:03Z
 ---
 # S-1094 A story blocked on a date keeps its in-progress lane until the date comes, so S-1014 holds one of two lanes for 16 days
 
