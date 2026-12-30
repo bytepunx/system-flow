@@ -50,6 +50,7 @@
 	import ProposalCompare from '$lib/components/design/ProposalCompare.svelte';
 	import ProposeChange from '$lib/components/design/ProposeChange.svelte';
 	import DismissibleNotice from '$lib/components/DismissibleNotice.svelte';
+	import LogText from '$lib/components/LogText.svelte';
 	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
 	import { needOf, type FlaiNeed } from '$lib/flaineed';
 	import { holdReload } from '$lib/reloadhold';
@@ -472,10 +473,12 @@
 <svelte:head><title>Design system · flaiover</title></svelte:head>
 
 <h1 class="text-2xl font-semibold">Design system</h1>
-<!-- a reload that fails says so above what was last shown rather than in its place -->
+<!-- a reload that fails says so above what was last shown rather than in its place; LogText draws
+     flai's words on this page and each finding's message, each ID in them a link that opens in a new
+     tab, so that the edits and the request typed here stay (S-1084) -->
 {#if error}
 	<p class="mt-4 rounded border border-danger bg-danger-soft p-3 text-sm text-danger" role="alert">
-		{error}
+		<LogText text={error} newTab />
 	</p>
 {/if}
 {#if design === null}
@@ -516,7 +519,10 @@
 			<ul class="mt-1 list-disc pl-5">
 				{#each design.problems as p, i (i)}
 					<li>
-						line {p.line}{#if p.path}&nbsp;· <code>{p.path}</code>{/if}: {p.message}
+						line {p.line}{#if p.path}&nbsp;· <code>{p.path}</code>{/if}: <LogText
+							text={p.message}
+							newTab
+						/>
 					</li>
 				{/each}
 			</ul>
@@ -547,7 +553,7 @@
 					{/if}
 					{#if rawError}
 						<p class="mt-3 rounded border border-danger bg-danger-soft p-2 text-sm text-danger">
-							{rawError}
+							<LogText text={rawError} newTab />
 						</p>
 					{/if}
 					{#if notice}
@@ -564,11 +570,13 @@
 							role="alert"
 							data-testid="design-save-error"
 						>
-							<p>{saveError}</p>
+							<p><LogText text={saveError} newTab /></p>
 							{#if findings.length}
 								<ul class="mt-1 ml-4 list-disc font-mono text-xs">
 									{#each findings as f, i (i)}
-										<li>{f.path}:{f.line}: {f.level}: {f.rule}: {f.message}</li>
+										<li>
+											{f.path}:{f.line}: {f.level}: {f.rule}: <LogText text={f.message} newTab />
+										</li>
 									{/each}
 								</ul>
 							{/if}
@@ -651,7 +659,7 @@
 			</p>
 		{:else if guidance && 'error' in guidance}
 			<p class="mt-2 rounded border border-danger bg-danger-soft p-3 text-sm text-danger">
-				{guidance.error}
+				<LogText text={guidance.error} newTab />
 			</p>
 		{:else if guidance}
 			<article bind:this={content} class="prose mt-2 max-w-none">
@@ -668,7 +676,7 @@
 		</p>
 		{#if proposalsError}
 			<p class="mt-2 rounded border border-danger bg-danger-soft p-3 text-sm text-danger">
-				{proposalsError}
+				<LogText text={proposalsError} newTab />
 			</p>
 		{/if}
 		{#if cannotList}
@@ -737,7 +745,7 @@
 						role="alert"
 						data-testid="proposal-error"
 					>
-						Could not read {chosen.id}'s design system: {chosen.error}
+						Could not read {chosen.id}'s design system: <LogText text={chosen.error} newTab />
 					</p>
 				{:else if chosen.design}
 					<ProposalCompare
@@ -756,7 +764,7 @@
 		<h2 id="design-request" class="mb-2 text-lg font-semibold">Request a change</h2>
 		{#if epicsError}
 			<p class="mb-3 rounded border border-danger bg-danger-soft p-3 text-sm text-danger">
-				{epicsError}
+				<LogText text={epicsError} newTab />
 			</p>
 		{/if}
 		<ProposeChange {epics} {flow} tokens={design.path} stylesheet={design.stylesheet} />

@@ -50,6 +50,14 @@ const labels = () =>
 	[...document.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent!.trim());
 const box = () => q<HTMLTextAreaElement>('prompt-editor-additions')!;
 const saveButton = () => q<HTMLButtonElement>('prompt-editor-save')!;
+/** Each ID link inside an element: its ID, where it leads, and the tab it opens in (S-1084). */
+const leads = (el: Element) =>
+	[...el.querySelectorAll<HTMLAnchorElement>('a[data-id]')].map((a) => [
+		a.dataset.id,
+		a.getAttribute('href'),
+		a.getAttribute('target')
+	]);
+const STORY = ['S-0042', '/items/S-0042', '_blank'];
 function type(value: string) {
 	box().value = value;
 	box().dispatchEvent(new Event('input', { bubbles: true }));
@@ -276,5 +284,103 @@ describe('PromptEditor', () => {
 		const alert = q<HTMLElement>('prompt-editor-load-error')!;
 		expect(alert.getAttribute('role')).toBe('alert');
 		expect(alert.textContent).toContain('design/workflows/roles/assistant.md does not exist');
+	});
+
+	describe('the IDs flai names (S-1084)', () => {
+		const open = async (props: { prompt?: Prompt } = { prompt: PROMPT }) => {
+			c = mount(PromptEditor, { target: document.body, props });
+			await settle();
+		};
+		const save = async () => {
+			type('## Project additions\n\n- Mine.\n');
+			saveButton().click();
+			await settle();
+		};
+
+		it("links them in a refused save and in a finding's message, in a new tab, and keeps the text", async () => {
+			const findings = [
+				{ line: 13, rule: 'MD013', message: 'S-0042 asks for a shorter line' },
+				{ line: 14, rule: 'MD038', message: 'Spaces in code [Context: "as in S-108..."]' }
+			];
+			backend(PROMPT, () => json({ error: 'S-0042 holds the file', findings }, 422));
+			await open();
+			await save();
+			const alert = q('prompt-editor-refusal')!;
+			expect(alert.querySelector('p')!.textContent).toBe('S-0042 holds the file');
+			expect(leads(alert.querySelector('p')!)).toEqual([STORY]);
+			const [named, cut] = [...alert.querySelectorAll('li')];
+			expect(named.textContent).toBe('line 1: MD013: S-0042 asks for a shorter line');
+			expect(leads(named)).toEqual([STORY]);
+			expect(cut.textContent).toBe('line 2: MD038: Spaces in code [Context: "as in S-108..."]');
+			expect(leads(cut)).toEqual([]);
+			expect(box().value).toBe('## Project additions\n\n- Mine.\n');
+		});
+
+		it('draws a refusal with no findings and no ID as before, with no link', async () => {
+			backend(PROMPT, () => json({ error: 'the file is locked' }, 400));
+			await open();
+			await save();
+			const alert = q('prompt-editor-refusal')!;
+			expect(alert.textContent!.trim()).toBe('the file is locked');
+			expect(alert.querySelector('ul')).toBeNull();
+			expect(alert.querySelector('a')).toBeNull();
+		});
+
+		it("links them in a lint finding's message, and leaves one the lint cut as text", async () => {
+			backend(PROMPT, undefined, () =>
+				json({
+					findings: [
+						{ line: 13, rule: 'MD013', message: 'S-0042 asks for a shorter line' },
+						{ line: 14, rule: 'MD038', message: 'Spaces in code [Context: "as in S-108..."]' }
+					]
+				})
+			);
+			await open();
+			const [named, cut] = [...q('prompt-editor-lint')!.querySelectorAll('li')];
+			expect(named.lastElementChild!.textContent).toBe('S-0042 asks for a shorter line');
+			expect(leads(named.lastElementChild!)).toEqual([STORY]);
+			expect(cut.lastElementChild!.textContent).toBe('Spaces in code [Context: "as in S-108..."]');
+			expect(leads(cut)).toEqual([]);
+		});
+
+		it('links them in why the prompt could not be linted', async () => {
+			backend(PROMPT, undefined, () => json({ error: 'S-0042 broke the lint' }, 500));
+			await open();
+			const said = q('prompt-editor-lint')!.querySelector('p')!;
+			expect(said.textContent).toBe('Could not lint: S-0042 broke the lint');
+			expect(leads(said)).toEqual([STORY]);
+		});
+
+		it('links them in why the prompt could not be read', async () => {
+			api.mockImplementation(async () => json({ error: 'S-0042 moved the file' }, 404));
+			await open({});
+			const alert = q('prompt-editor-load-error')!;
+			expect(alert.textContent!.trim()).toBe(
+				"Could not read the assistant's prompt: S-0042 moved the file"
+			);
+			expect(leads(alert)).toEqual([STORY]);
+		});
+
+		it('links them in why a saved prompt was not committed', async () => {
+			backend(PROMPT, ({ additions }) =>
+				json({ ...PROMPT, additions, committed: false, commit_error: 'S-0042 is merging' })
+			);
+			await open();
+			await save();
+			const notice = q('prompt-editor-notice')!;
+			expect(notice.textContent!.trim()).toBe('Saved, not committed: S-0042 is merging');
+			expect(leads(notice)).toEqual([STORY]);
+		});
+
+		it('reads a committed save as before, with no link', async () => {
+			backend(PROMPT, ({ additions }) =>
+				json({ ...PROMPT, additions, committed: true, commit: 'abc1234' })
+			);
+			await open();
+			await save();
+			const notice = q('prompt-editor-notice')!;
+			expect(notice.textContent!.trim()).toBe('Saved and committed as abc1234.');
+			expect(notice.querySelector('a')).toBeNull();
+		});
 	});
 });

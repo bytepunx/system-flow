@@ -2,13 +2,16 @@
 	// Record an architecture decision by writing it, in markdown, and nothing else (S-0060).
 	// The number, file name, front matter, date, index row, and commit are flai's. Shaped like
 	// the new item form (S-0059): the designer's choices and text go out, and what flai
-	// answered is shown, with the text kept on a refusal.
+	// answered is shown, with the text kept on a refusal. LogText draws the refusal and each
+	// finding's message, each ID in them a link that opens in a new tab, so that what was typed stays
+	// (S-1084).
 	import { api } from '$lib/api';
 	import { render } from '$lib/markdown';
 	import { dropDraft, keepDraft, restoreDraft } from '$lib/formdraft';
 	import { idHref } from '$lib/idlinks';
 	import { projectHref } from '$lib/projectlinks';
 	import { projectState } from '$lib/project.svelte';
+	import LogText from './LogText.svelte';
 
 	type Finding = { level: string; rule: string; path: string; line: number; message: string };
 	type Adr = { id: string; title: string; status: string };
@@ -235,11 +238,13 @@
 			role="alert"
 			data-testid="refusal"
 		>
-			<p>{error}</p>
+			<p><LogText text={error} newTab /></p>
 			{#if findings.length}
 				<ul class="mt-1 list-disc pl-5">
 					{#each findings as f (f.rule + f.path + f.line + f.message)}
-						<li class="font-mono text-xs">{f.path}:{f.line}: {f.level}: {f.rule}: {f.message}</li>
+						<li class="font-mono text-xs">
+							{f.path}:{f.line}: {f.level}: {f.rule}: <LogText text={f.message} newTab />
+						</li>
 					{/each}
 				</ul>
 			{/if}

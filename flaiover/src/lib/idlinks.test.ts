@@ -131,6 +131,32 @@ describe('splitIds', () => {
 		expect(ids('…then S-1083')).toEqual(['S-1083']);
 	});
 
+	// flai check's markdown lint cuts the line a finding quotes with ..., so the ID beside it may be
+	// part of a longer one too (S-1084)
+	it('leaves an ID directly before or after ..., which flai may have cut, as text', () => {
+		for (const text of [
+			'S-1084...',
+			'S-108...',
+			'...S-1084',
+			'T-...S-1084',
+			'[Context: "waits for S-108..."]',
+			'...S-1084...'
+		]) {
+			expect(splitIds(text), text).toEqual([{ text }]);
+		}
+		expect(ids('...S-0123 asks S-0042 for S-105...')).toEqual(['S-0042']);
+		expect(ids('S-0514/T-219...')).toEqual(['S-0514']);
+	});
+
+	it('links an ID with a space, or other text, between it and ..., or before a full stop (S-1084)', () => {
+		for (const text of ['S-1084 ...', '... S-1084', 'S-1084.', 'S-1084, ...', '.S-1084']) {
+			expect(ids(text), text).toEqual(['S-1084']);
+			expect(joined(text), text).toBe(text);
+		}
+		expect(idKind('S-1084')).toBe('story');
+		expect(idKind('S-1084...')).toBeUndefined();
+	});
+
 	it('links a three-digit fixture ID', () => {
 		expect(ids('S-001 and T-001 and ADR-001')).toEqual(['S-001', 'T-001', 'ADR-001']);
 	});

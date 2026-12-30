@@ -6,13 +6,16 @@
 	// until it is finalized, and is finalized here (S-0201). An epic's or story's cost of delay inputs
 	// are in a closed panel (S-0204); the planner's value is not a field. What is typed and not saved
 	// is kept in the browser and laid over the next read (S-0871), so leaving the pane, a reload of
-	// the page, or a change on the server does not lose it.
+	// the page, or a change on the server does not lose it. LogText draws flai's words and each
+	// finding's message, each ID in them a link that opens in a new tab, so that what was typed stays
+	// (S-1084).
 	import { untrack } from 'svelte';
 	import { api } from '$lib/api';
 	import { render } from '$lib/markdown';
 	import { agentFrom, configText, parseConfig, sameAgent, type Agent } from '$lib/agent';
 	import AgentFields from './AgentFields.svelte';
 	import CostOfDelayPanel from './CostOfDelayPanel.svelte';
+	import LogText from './LogText.svelte';
 	import TouchesInput from './TouchesInput.svelte';
 	import { costFields, costPatch, DEFAULT_CURRENCY } from '$lib/costofdelay';
 	import { dropDraft, keepDraft, restoreDraft } from '$lib/formdraft';
@@ -337,14 +340,14 @@
 {#if !view}
 	{#if error}
 		<p class="rounded border border-danger bg-danger-soft p-3 text-sm text-danger" role="alert">
-			{error}
+			<LogText text={error} newTab />
 		</p>
 	{:else}
 		<p class="text-sm text-muted">Loading…</p>
 	{/if}
 {:else if !view.editable}
 	<p class="rounded border border-line-strong bg-raised p-3 text-sm" role="status">
-		{view.reason}
+		<LogText text={view.reason ?? ''} newTab />
 		<button type="button" class="ml-2 underline" onclick={cancel}>back</button>
 	</p>
 {:else}
@@ -515,11 +518,13 @@
 				role="alert"
 				data-testid="edit-error"
 			>
-				<p>{error}</p>
+				<p><LogText text={error} newTab /></p>
 				{#if findings.length}
 					<ul class="mt-1 list-disc pl-5 text-xs">
 						{#each findings as f (f.rule + f.path + f.line + f.message)}
-							<li class="font-mono">{f.path}:{f.line}: {f.level}: {f.rule}: {f.message}</li>
+							<li class="font-mono">
+								{f.path}:{f.line}: {f.level}: {f.rule}: <LogText text={f.message} newTab />
+							</li>
 						{/each}
 					</ul>
 					<p class="mt-1 text-xs">Nothing was changed; your text is still here.</p>

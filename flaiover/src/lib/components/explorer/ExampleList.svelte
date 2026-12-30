@@ -9,6 +9,7 @@
 <script lang="ts" module>
 	import type { ComponentExample } from '$lib/server/repo';
 	import type { Answers, Props, Theme } from '$lib/explorer/protocol';
+	import LogText from '$lib/components/LogText.svelte';
 
 	/** One finding of flai check's that refused a save. */
 	export type Finding = {
@@ -173,12 +174,14 @@
 		</form>
 	{/if}
 	{#if failure}
+		<!-- LogText links each ID in flai's words and in a finding's message, in a new tab, so that the
+		     name typed and the panels stay as they are (S-1084) -->
 		<div
 			class="mt-2 rounded border border-danger bg-danger-soft p-3 text-sm text-danger"
 			role="alert"
 			data-testid="example-save-error"
 		>
-			<p>{failure.error}</p>
+			<p><LogText text={failure.error} newTab /></p>
 			{#if failure.conflict}
 				<p class="mt-1 text-xs">
 					The file changed while it was saved; save again to add to it as it is now.
@@ -187,7 +190,9 @@
 			{#if failure.findings?.length}
 				<ul class="mt-1 list-disc pl-5">
 					{#each failure.findings as f (f.rule + f.path + f.line + f.message)}
-						<li class="font-mono text-xs">{f.path}:{f.line}: {f.level}: {f.rule}: {f.message}</li>
+						<li class="font-mono text-xs">
+							{f.path}:{f.line}: {f.level}: {f.rule}: <LogText text={f.message} newTab />
+						</li>
 					{/each}
 				</ul>
 			{/if}

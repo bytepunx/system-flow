@@ -54,6 +54,14 @@ function type(el: HTMLTextAreaElement, value: string) {
 	el.dispatchEvent(new Event('input', { bubbles: true }));
 	flushSync();
 }
+/** Each ID link inside an element: its ID, where it leads, and the tab it opens in (S-1084). */
+const leads = (el: Element) =>
+	[...el.querySelectorAll<HTMLAnchorElement>('a[data-id]')].map((a) => [
+		a.dataset.id,
+		a.getAttribute('href'),
+		a.getAttribute('target')
+	]);
+const STORY = ['S-0042', '/items/S-0042', '_blank'];
 const sent = () =>
 	JSON.parse(
 		api.mock.calls.filter((c) => (c[1] as { method?: string })?.method === 'PUT').at(-1)![1].body
@@ -484,6 +492,108 @@ describe('DocEditor', () => {
 			expect(testid('doc-draft-restored')).toBeNull();
 			expect(saveButton().disabled).toBe(true);
 			expect(drafts()).toBe(0);
+		});
+	});
+
+	describe('the IDs flai names (S-1084)', () => {
+		const PATH = 'design/system/plan.md';
+		const READ = { path: PATH, content: DOC, hash: 'h1', mode: 'full' };
+		const open = async () => {
+			c = mount(DocEditor, { target: document.body, props: { path: PATH } });
+			await settle();
+		};
+		const save = async () => {
+			type(bodyBox(), bodyBox().value + 'more\n');
+			saveButton().click();
+			await settle();
+		};
+		const alert = () => document.querySelector('[role="alert"]')!;
+
+		it("links them in a refused save and in a finding's message, in a new tab, and keeps the text", async () => {
+			const finding = { level: 'warning', rule: 'story.after', line: 1 };
+			backend(READ, () =>
+				json(
+					{
+						error: 'S-0042 has 2 findings',
+						findings: [
+							{ ...finding, path: PATH, message: 'waits for S-0042, which is done' },
+							{ ...finding, path: 'wip/kanban/stories/S-0007-x.md', message: 'quotes S-108...' }
+						]
+					},
+					422
+				)
+			);
+			await open();
+			await save();
+			expect(alert().querySelector('p')!.textContent).toBe('S-0042 has 2 findings');
+			expect(leads(alert().querySelector('p')!)).toEqual([STORY]);
+			const [named, plain] = [...alert().querySelectorAll('li')];
+			expect(named.textContent).toBe(
+				`${PATH}:1: warning: story.after: waits for S-0042, which is done`
+			);
+			expect(leads(named)).toEqual([STORY]);
+			// neither the ID in the path nor the one the lint cut is a link
+			expect(plain.textContent).toBe(
+				'wip/kanban/stories/S-0007-x.md:1: warning: story.after: quotes S-108...'
+			);
+			expect(leads(plain)).toEqual([]);
+			expect(bodyBox().value).toContain('more');
+		});
+
+		it('draws a refusal with no findings and no ID as before, with no link', async () => {
+			backend(READ, () => json({ error: 'the folder is read-only' }, 400));
+			await open();
+			await save();
+			expect(alert().textContent!.trim()).toBe('the folder is read-only');
+			expect(alert().querySelector('ul')).toBeNull();
+			expect(alert().querySelector('a')).toBeNull();
+		});
+
+		it('links them in why the document could not be read', async () => {
+			api.mockImplementation(async (url: string) =>
+				url.startsWith('/api/docs/edit')
+					? json({ error: 'S-0042 has no worktree' }, 404)
+					: json(url === '/api/board' ? baselineFlow : [])
+			);
+			await open();
+			expect(alert().textContent!.trim()).toBe('S-0042 has no worktree');
+			expect(leads(alert())).toEqual([STORY]);
+		});
+
+		it('links them in why the document, or its front matter, is read-only', async () => {
+			backend({ ...READ, mode: 'none', reason: 'S-0042 is archived' });
+			await open();
+			const status = document.querySelector('[role="status"]')!;
+			expect(status.textContent!.trim()).toBe(
+				'This document cannot be edited here: S-0042 is archived.'
+			);
+			expect(leads(status)).toEqual([STORY]);
+			unmount(c!);
+			backend({ ...READ, mode: 'body', reason: 'flai owns it: see S-0042' });
+			await open();
+			const heading = document.querySelector('h2')!;
+			expect(heading.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+				'Front matter· read-only: flai owns it: see S-0042'
+			);
+			expect(leads(heading)).toEqual([STORY]);
+		});
+
+		it('links them in why the document could not be linted', async () => {
+			backend(READ, undefined, [], () => json({ error: 'S-0042 broke the lint' }, 500));
+			await open();
+			const said = document.querySelector('[data-testid="doc-editor-lint"] p')!;
+			expect(said.textContent).toBe('Could not lint: S-0042 broke the lint');
+			expect(leads(said)).toEqual([STORY]);
+		});
+
+		it('keeps a lint finding a button with text, since a button can hold no link', async () => {
+			backend(READ, undefined, [], () =>
+				json({ findings: [{ line: 8, rule: 'MD013', message: 'S-0042 is too long' }] })
+			);
+			await open();
+			const finding = document.querySelector('[data-testid="doc-editor-lint"] li button')!;
+			expect(finding.lastElementChild!.textContent).toBe('S-0042 is too long');
+			expect(finding.querySelector('a')).toBeNull();
 		});
 	});
 });

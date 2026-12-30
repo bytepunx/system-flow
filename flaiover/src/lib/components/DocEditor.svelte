@@ -8,6 +8,7 @@
 	import { api } from '$lib/api';
 	import { dropDraft, keepDraft, restoreDraft } from '$lib/formdraft';
 	import { docDraftKey } from '$lib/edit';
+	import LogText from '$lib/components/LogText.svelte';
 	import { resolve } from '$app/paths';
 	import { tick, untrack } from 'svelte';
 	import { themeState } from '$lib/theme.svelte';
@@ -336,9 +337,11 @@
 	}
 </script>
 
+<!-- LogText draws flai's words and each check finding's message, each ID in them a link that opens in
+     a new tab, so that what was typed stays (S-1084). -->
 {#if error && !doc}
 	<p class="rounded border border-danger bg-danger-soft p-3 text-sm text-danger" role="alert">
-		{error}
+		<LogText text={error} newTab />
 	</p>
 {:else if !doc}
 	<p class="text-sm text-muted">Loading…</p>
@@ -392,14 +395,14 @@
 
 	{#if doc.mode === 'none'}
 		<p class="rounded border border-line bg-surface p-3 text-sm" role="status">
-			This document cannot be edited here: {doc.reason}.
+			This document cannot be edited here: <LogText text={doc.reason ?? ''} newTab />.
 		</p>
 	{:else}
 		{#if frontMatter !== null}
 			<section class="mb-3">
 				<h2 class="mb-1 text-xs font-medium text-muted">
 					Front matter{#if doc.mode === 'body'}
-						· read-only: {doc.reason}{/if}
+						· read-only: <LogText text={doc.reason ?? ''} newTab />{/if}
 				</h2>
 				{#if doc.mode === 'body'}
 					<pre
@@ -447,8 +450,10 @@
 					The markdown tier decides at acceptance.
 				</h2>
 				{#if lintError}
-					<p class="mt-1 text-muted">{lintError}</p>
+					<p class="mt-1 text-muted"><LogText text={lintError} newTab /></p>
 				{:else if lint.length}
+					<!-- a finding here is a button to its line, and a button can hold no link, so its message
+					     stays text (S-1084) -->
 					<ul class="mt-1 max-h-40 overflow-y-auto rounded border border-line">
 						{#each lint as f, i (i)}
 							<li>
@@ -483,11 +488,11 @@
 				class="mt-3 rounded border border-danger bg-danger-soft p-2 text-sm text-danger"
 				role="alert"
 			>
-				<p>{error}</p>
+				<p><LogText text={error} newTab /></p>
 				{#if findings.length}
 					<ul class="mt-1 ml-4 list-disc font-mono text-xs">
 						{#each findings as f (f.rule + f.path + f.line + f.message)}
-							<li>{f.path}:{f.line}: {f.level}: {f.rule}: {f.message}</li>
+							<li>{f.path}:{f.line}: {f.level}: {f.rule}: <LogText text={f.message} newTab /></li>
 						{/each}
 					</ul>
 				{/if}

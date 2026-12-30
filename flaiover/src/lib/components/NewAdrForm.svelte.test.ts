@@ -36,6 +36,14 @@ const type = (el: HTMLInputElement | HTMLTextAreaElement, value: string) => {
 	el.dispatchEvent(new Event('input', { bubbles: true }));
 	flushSync();
 };
+/** Each ID link inside an element: its ID, where it leads, and the tab it opens in (S-1084). */
+const leads = (el: Element) =>
+	[...el.querySelectorAll<HTMLAnchorElement>('a[data-id]')].map((a) => [
+		a.dataset.id,
+		a.getAttribute('href'),
+		a.getAttribute('target')
+	]);
+const STORY = ['S-0042', '/items/S-0042', '_blank'];
 const box = (group: string, id: string) =>
 	q(group).querySelector<HTMLInputElement>(`input[value="${id}"]`)!;
 const button = () => document.querySelector<HTMLButtonElement>('form button')!;
@@ -311,6 +319,48 @@ describe('NewAdrForm', () => {
 			expect(has('adr-restored')).toBe(false);
 			expect(q<HTMLInputElement>('title').value).toBe('');
 			expect(q<HTMLTextAreaElement>('body').value).toBe(TEMPLATE);
+		});
+	});
+
+	describe('the IDs flai names (S-1084)', () => {
+		const refuse = async (body: unknown) => {
+			backend(() => ({ ok: false, statusText: 'Unprocessable', json: async () => body }));
+			c = mount(NewAdrForm, { target: document.body, props: { oncreated: vi.fn() } });
+			await settle();
+			type(q<HTMLInputElement>('title'), 'Refused');
+			await submit();
+		};
+
+		it("links them in a refusal and in a finding's message, in a new tab, and keeps the title", async () => {
+			const finding = { level: 'warning', rule: 'adr.links', line: 9 };
+			await refuse({
+				error: 'S-0042 is recording an ADR',
+				findings: [
+					{ ...finding, path: 'design/adrs/README.md', message: 'refines ADR-0007 twice' },
+					{ ...finding, path: 'wip/threads/TH-0007-x.md', message: 'needs a title' }
+				]
+			});
+			const why = q('refusal').querySelector('p')!;
+			expect(why.textContent).toBe('S-0042 is recording an ADR');
+			expect(leads(why)).toEqual([STORY]);
+			const [named, plain] = [...q('refusal').querySelectorAll('li')];
+			expect(named.textContent).toBe(
+				'design/adrs/README.md:9: warning: adr.links: refines ADR-0007 twice'
+			);
+			expect(leads(named)).toEqual([['ADR-0007', '/go/ADR-0007', '_blank']]);
+			// the ID in the path is no link
+			expect(plain.textContent).toBe(
+				'wip/threads/TH-0007-x.md:9: warning: adr.links: needs a title'
+			);
+			expect(leads(plain)).toEqual([]);
+			expect(q<HTMLInputElement>('title').value).toBe('Refused');
+		});
+
+		it('draws a refusal with no findings and no ID as before, with no link', async () => {
+			await refuse({ error: 'the folder is read-only' });
+			expect(q('refusal').querySelector('p')!.textContent).toBe('the folder is read-only');
+			expect(q('refusal').querySelector('ul')).toBeNull();
+			expect(q('refusal').querySelector('a')).toBeNull();
 		});
 	});
 });

@@ -16,6 +16,7 @@
 	import { resolve } from '$app/paths';
 	import type { RunEnd } from '$lib/actions';
 	import { api } from '$lib/api';
+	import LogText from '$lib/components/LogText.svelte';
 	import { rebase } from '$lib/form';
 	import { projectState } from '$lib/project.svelte';
 	import { refusalOf, type Refusal as HostRefusal } from '$lib/refusal';
@@ -56,7 +57,6 @@
 	import Actions from './Actions.svelte';
 	import AgentsPanel from './AgentsPanel.svelte';
 	import HarnessesPanel from './HarnessesPanel.svelte';
-	import LogText from './LogText.svelte';
 	import NotifySettings from './NotifySettings.svelte';
 	import Refusal from './Refusal.svelte';
 

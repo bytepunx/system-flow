@@ -66,6 +66,14 @@ const answer = (body: unknown, status = 200) => ({
 	statusText: '',
 	json: async () => body
 });
+/** Each ID link inside an element: its ID, where it leads, and the tab it opens in (S-1084). */
+const leads = (el: Element) =>
+	[...el.querySelectorAll<HTMLAnchorElement>('a[data-id]')].map((a) => [
+		a.dataset.id,
+		a.getAttribute('href'),
+		a.getAttribute('target')
+	]);
+const NAMED = ['S-0042', '/items/S-0042', '_blank'];
 const settle = async () => {
 	for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
 	flushSync();
@@ -218,7 +226,47 @@ describe('the design page (S-0382)', () => {
 		serve(() => answer({ error: older }, 501));
 		await show();
 		expect(document.querySelector('[role="alert"]')!.textContent!.trim()).toBe(older);
+		expect(document.querySelector('[role="alert"] a')).toBeNull();
 		expect(q('token-sheet')).toBeNull();
+	});
+
+	it('links the IDs in why the design system could not be read, in a new tab (S-1084)', async () => {
+		serve(() => answer({ error: 'S-0042 broke the token file' }, 500));
+		await show();
+		const alert = document.querySelector('[role="alert"]')!;
+		expect(alert.textContent!.trim()).toBe('S-0042 broke the token file');
+		expect(leads(alert)).toEqual([NAMED]);
+	});
+
+	it('links the IDs in why the guidance could not be read (S-1084)', async () => {
+		serve(
+			() => answer(withSystem),
+			() => answer({ error: 'S-0042 moved the guidance' }, 500)
+		);
+		await show();
+		const said = q('design-guidance')!.querySelector('p')!;
+		expect(said.textContent!.trim()).toBe('S-0042 moved the guidance');
+		expect(leads(said)).toEqual([NAMED]);
+	});
+
+	it("links the IDs in a token file problem's message, and leaves one cut short as text (S-1084)", async () => {
+		serve(() =>
+			answer({
+				...withSystem,
+				problems: [
+					{ path: 'color.brand', line: 30, message: 'S-0042 left color.brand with no $value' },
+					{ path: '', line: 31, message: 'quotes S-108...' }
+				]
+			})
+		);
+		await show();
+		const [named, cut] = [...q('design-problems')!.querySelectorAll('li')];
+		expect(named.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+			'line 30 · color.brand: S-0042 left color.brand with no $value'
+		);
+		expect(leads(named)).toEqual([NAMED]);
+		expect(cut.textContent!.trim()).toBe('line 31: quotes S-108...');
+		expect(leads(cut)).toEqual([]);
 	});
 });
 
@@ -459,6 +507,59 @@ describe('editing the design system on the design page (S-0383)', { timeout: 15_
 		expect(field('color.primary, light').value).toBe('#336699');
 		expect(preview().light).toContain('--ds-color-primary: #336699;');
 		expect(button('Save').disabled).toBe(false);
+	});
+
+	it("links the IDs in a refused save and in a finding's message, in a new tab, keeping the edits (S-1084)", async () => {
+		const finding = { level: 'error', rule: 'design.tokens', line: 9 };
+		put = () =>
+			answer(
+				{
+					error: 'S-0042 holds the token file',
+					findings: [
+						{ ...finding, path: TOKENS, message: 'S-0042 needs 4.5:1' },
+						{ ...finding, path: 'wip/threads/TH-0007-x.md', message: 'needs a title' }
+					]
+				},
+				422
+			);
+		await edit();
+		type('color.primary, light', '#336699');
+		button('Save').click();
+		await settle();
+		const alert = q('design-save-error')!;
+		expect(alert.querySelector('p')!.textContent).toBe('S-0042 holds the token file');
+		expect(leads(alert.querySelector('p')!)).toEqual([NAMED]);
+		const [named, plain] = [...alert.querySelectorAll('li')];
+		expect(named.textContent).toBe(`${TOKENS}:9: error: design.tokens: S-0042 needs 4.5:1`);
+		expect(leads(named)).toEqual([NAMED]);
+		// the ID in the path is no link
+		expect(plain.textContent).toBe(
+			'wip/threads/TH-0007-x.md:9: error: design.tokens: needs a title'
+		);
+		expect(leads(plain)).toEqual([]);
+		expect(field('color.primary, light').value).toBe('#336699');
+	});
+
+	it('draws a refused save with no findings and no ID as before, with no link (S-1084)', async () => {
+		put = () => answer({ error: 'the folder is read-only' }, 400);
+		await edit();
+		type('color.primary, light', '#336699');
+		button('Save').click();
+		await settle();
+		expect(q('design-save-error')!.textContent!.trim()).toBe('the folder is read-only');
+		expect(q('design-save-error')!.querySelector('a')).toBeNull();
+	});
+
+	it('links the IDs in why the token file could not be read, in a new tab (S-1084)', async () => {
+		get = () => answer({ error: 'S-0042 moved it' }, 500);
+		await edit();
+		const said = [...q('design-edit')!.querySelectorAll('p')].find((p) =>
+			p.textContent!.includes('Could not read')
+		)!;
+		expect(words(said)).toBe(
+			'Could not read the token file, so it cannot be saved: S-0042 moved it'
+		);
+		expect(leads(said)).toEqual([NAMED]);
 	});
 
 	it('shows a conflict with its diff, and saves mine over it with the hash the conflict gives', async () => {
@@ -857,6 +958,31 @@ describe('the proposals and the request for a change on the design page (S-0384)
 			"Could not read S-0391's design system: S-0391 has no worktree: start it again"
 		);
 		expect(q('proposal-compare')).toBeNull();
+	});
+
+	it("links the IDs in why a proposal's design system could not be read, in a new tab (S-1084)", async () => {
+		await show();
+		story = () => answer({ error: 'S-0042 took its worktree' }, 400);
+		compare('S-0391').click();
+		await settle();
+		const refused = q('proposal-error')!;
+		expect(words(refused)).toBe("Could not read S-0391's design system: S-0042 took its worktree");
+		expect(leads(refused)).toContainEqual(NAMED);
+	});
+
+	it('links the IDs in why the proposals and the epics could not be read, in a new tab (S-1084)', async () => {
+		await show();
+		api.mockImplementation(async () => answer({ error: 'S-0042 is deploying' }, 502));
+		followed.of.item();
+		await settle();
+		const proposals = [...q('design-proposals')!.querySelectorAll('p')].find((p) =>
+			p.textContent!.includes('Could not list')
+		)!;
+		expect(words(proposals)).toBe('Could not list the proposals: S-0042 is deploying');
+		expect(leads(proposals)).toEqual([NAMED]);
+		const epics = q('design-request')!.querySelector('p')!;
+		expect(words(epics)).toBe('Could not read the epics: S-0042 is deploying');
+		expect(leads(epics)).toEqual([NAMED]);
 	});
 
 	it('closes the comparison when its proposal leaves the list, and keeps it while it stays', async () => {

@@ -84,11 +84,14 @@
 	// with; flai commits it. While the settings host action is off the editor and Save are disabled
 	// and it says so, and Refusal that it is turned on only in a shell, with no command (S-1036). A
 	// refusal, lint findings, a stale hash, or the gate, is said beside the editor; one for a host
-	// action, the gate's included, is drawn by Refusal, with the actions that resolve it.
+	// action, the gate's included, is drawn by Refusal, with the actions that resolve it. LogText
+	// draws flai's other words and each finding's message, each ID in them a link that opens in a new
+	// tab, so that what was typed stays (S-1084).
 	import { untrack } from 'svelte';
 	import { api } from '$lib/api';
 	import { refusalOf, type Refusal as HostRefusal } from '$lib/refusal';
 	import { ofHostAction, settingsOff } from '$lib/settings';
+	import LogText from './LogText.svelte';
 	import Refusal from './Refusal.svelte';
 
 	type LintFinding = { line: number; rule: string; alias?: string; message: string };
@@ -240,7 +243,7 @@
 			role="alert"
 			data-testid="prompt-editor-load-error"
 		>
-			Could not read the assistant's prompt: {loadError}
+			Could not read the assistant's prompt: <LogText text={loadError} newTab />
 		</p>
 	{:else if !prompt}
 		<p class="text-muted">Loading the assistant's prompt…</p>
@@ -288,14 +291,14 @@
 					with this project's configuration.
 				</h2>
 				{#if lintError}
-					<p class="mt-1 text-muted">{lintError}</p>
+					<p class="mt-1 text-muted"><LogText text={lintError} newTab /></p>
 				{:else if lint.length}
 					<ul class="mt-1 max-h-40 overflow-y-auto rounded border border-line">
 						{#each lint as f, i (i)}
 							<li class="flex gap-2 px-2 py-0.5 font-mono">
 								<span class="text-muted">{where(f)}</span><span class="text-warn"
 									>{f.rule}{f.alias ? `/${f.alias}` : ''}</span
-								><span class="font-sans">{f.message}</span>
+								><span class="font-sans"><LogText text={f.message} newTab /></span>
 							</li>
 						{/each}
 					</ul>
@@ -318,11 +321,11 @@
 				role="alert"
 				data-testid="prompt-editor-refusal"
 			>
-				<p>{refusal.error}</p>
+				<p><LogText text={refusal.error} newTab /></p>
 				{#if refusal.findings.length}
 					<ul class="mt-1 ml-4 list-disc font-mono text-xs">
 						{#each refusal.findings as f, i (i)}
-							<li>{where(f)}: {f.rule}: {f.message}</li>
+							<li>{where(f)}: {f.rule}: <LogText text={f.message} newTab /></li>
 						{/each}
 					</ul>
 				{/if}
@@ -348,7 +351,7 @@
 				role="status"
 				data-testid="prompt-editor-notice"
 			>
-				{notice}
+				<LogText text={notice} newTab />
 			</p>
 		{/if}
 

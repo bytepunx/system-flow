@@ -40,6 +40,14 @@ const type = (selector: string, value: string) => {
 	el.dispatchEvent(new Event('input', { bubbles: true }));
 	flushSync();
 };
+/** Each ID link inside an element: its ID, where it leads, and the tab it opens in (S-1084). */
+const leads = (el: Element) =>
+	[...el.querySelectorAll<HTMLAnchorElement>('a[data-id]')].map((a) => [
+		a.dataset.id,
+		a.getAttribute('href'),
+		a.getAttribute('target')
+	]);
+const STORY = ['S-0042', '/items/S-0042', '_blank'];
 const submit = async () => {
 	document
 		.querySelector('form')!
@@ -568,6 +576,72 @@ describe('ItemEditor (S-0085)', () => {
 			expect(notice()).toBeNull();
 			await remount();
 			expect(field('edit-title')).toBe(view.title);
+		});
+	});
+
+	describe('the IDs flai names (S-1084)', () => {
+		const serve = (put: { status: number; body: unknown }) =>
+			api.mockImplementation((_url: string, init?: { method?: string }) =>
+				Promise.resolve(init?.method === 'PUT' ? answer(put.status, put.body) : answer(200, view))
+			);
+		const box = () => document.querySelector('[data-testid="edit-error"]')!;
+
+		it("links them in a refused save and in a finding's message, in a new tab, and keeps the text", async () => {
+			const finding = { path: view.path, line: 1, level: 'error', rule: 'story.after' };
+			serve({
+				status: 422,
+				body: {
+					error: 'S-0042 refuses this change',
+					findings: [
+						{ ...finding, message: 'waits for S-0042, which is cancelled' },
+						{ ...finding, message: 'needs a criterion' }
+					]
+				}
+			});
+			await mountIt();
+			type('[data-testid="edit-title"]', 'Mine');
+			await submit();
+			expect(box().querySelector('p')!.textContent).toBe('S-0042 refuses this change');
+			expect(leads(box().querySelector('p')!)).toEqual([STORY]);
+			const [named, plain] = [...box().querySelectorAll('li')];
+			// the ID in the path is no link
+			expect(named.textContent).toBe(
+				`${view.path}:1: error: story.after: waits for S-0042, which is cancelled`
+			);
+			expect(leads(named)).toEqual([STORY]);
+			expect(plain.textContent).toBe(`${view.path}:1: error: story.after: needs a criterion`);
+			expect(leads(plain)).toEqual([]);
+			expect(document.querySelector<HTMLInputElement>('[data-testid="edit-title"]')!.value).toBe(
+				'Mine'
+			);
+		});
+
+		it('draws a refusal with no findings and no ID as before, with no link', async () => {
+			serve({ status: 400, body: { error: 'the title is taken' } });
+			await mountIt();
+			type('[data-testid="edit-title"]', 'Mine');
+			await submit();
+			expect(box().textContent!.trim()).toBe('the title is taken');
+			expect(box().querySelector('ul')).toBeNull();
+			expect(box().querySelector('a')).toBeNull();
+		});
+
+		it('links them in why the item could not be read', async () => {
+			api.mockResolvedValue(answer(500, { error: 'S-0042 holds the lock' }));
+			await mountIt();
+			const alert = document.querySelector('[role="alert"]')!;
+			expect(alert.textContent!.trim()).toBe('S-0042 holds the lock');
+			expect(leads(alert)).toEqual([STORY]);
+		});
+
+		it('links them in why the item cannot be edited, beside its back button', async () => {
+			api.mockResolvedValue(
+				answer(200, { ...view, editable: false, reason: 'S-0042 replaced this one' })
+			);
+			await mountIt();
+			const status = document.querySelector('[role="status"]')!;
+			expect(status.textContent!.replace(/\s+/g, ' ').trim()).toBe('S-0042 replaced this one back');
+			expect(leads(status)).toEqual([STORY]);
 		});
 	});
 });

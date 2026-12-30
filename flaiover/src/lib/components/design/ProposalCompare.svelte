@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
 	import type { DesignSystem, DesignTheme, DesignToken } from '$lib/server/repo';
+	import LogText from '$lib/components/LogText.svelte';
 	import { diffDesign, valueText, type TokenChange } from '$lib/design/diff';
 	import { unsafeVariable } from '$lib/design/preview';
 	import PreviewFrame from './PreviewFrame.svelte';
@@ -80,8 +81,12 @@
 			<p class="font-medium">{story}'s token file has problems:</p>
 			<ul class="mt-1 list-disc pl-5">
 				{#each proposal.problems as p, i (i)}
+					<!-- each ID a problem names links in a new tab, as on the Design page around it (S-1084) -->
 					<li>
-						line {p.line}{#if p.path}&nbsp;· <code>{p.path}</code>{/if}: {p.message}
+						line {p.line}{#if p.path}&nbsp;· <code>{p.path}</code>{/if}: <LogText
+							text={p.message}
+							newTab
+						/>
 					</li>
 				{/each}
 			</ul>

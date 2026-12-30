@@ -151,4 +151,22 @@ describe('ProposalCompare (S-0384)', () => {
 		);
 		expect(document.querySelector('[data-testid="proposal-differences"] tbody')).toBeNull();
 	});
+
+	it("links the IDs in a problem's message, in a new tab, and none in one that names none (S-1084)", () => {
+		render({
+			...PROPOSAL,
+			problems: [
+				{ line: 3, message: 'S-0042 left color.brand with no $value' },
+				{ line: 4, message: 'unexpected end of JSON input' }
+			]
+		});
+		const [named, plain] = [...document.querySelectorAll('[data-testid="proposal-problems"] li')];
+		expect(words(named)).toBe('line 3: S-0042 left color.brand with no $value');
+		const link = named.querySelector('a')!;
+		expect(link.textContent).toBe('S-0042');
+		expect(link.getAttribute('href')).toBe('/items/S-0042');
+		expect(link.getAttribute('target')).toBe('_blank');
+		expect(words(plain)).toBe('line 4: unexpected end of JSON input');
+		expect(plain.querySelector('a')).toBeNull();
+	});
 });

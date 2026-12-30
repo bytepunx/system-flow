@@ -14,6 +14,14 @@ const LONG: ComponentExample = {
 	width: 375
 };
 const EMPTY: ComponentExample = { name: 'Empty', props: {} };
+/** Each ID link inside an element: its ID, where it leads, and the tab it opens in (S-1084). */
+const leads = (el: Element) =>
+	[...el.querySelectorAll<HTMLAnchorElement>('a[data-id]')].map((a) => [
+		a.dataset.id,
+		a.getAttribute('href'),
+		a.getAttribute('target')
+	]);
+const STORY = ['S-0042', '/items/S-0042', '_blank'];
 
 describe('exampleFrom', () => {
 	it('keeps the theme when one is shown and the width when one is picked', () => {
@@ -153,5 +161,41 @@ describe('ExampleList (S-0443)', () => {
 	it('offers no save without a path to save to', () => {
 		show({ path: undefined });
 		expect(q('example-save-as')).toBeNull();
+	});
+
+	it("links the IDs in a refusal and in a finding's message, in a new tab, and keeps the name (S-1084)", async () => {
+		const finding = { level: 'warning', rule: 'components.examples', line: 6 };
+		const findings = [
+			{ ...finding, path: PATH, message: 'S-0042 removed the prop x' },
+			{ ...finding, path: 'wip/threads/TH-0007-x.md', message: 'no prop y' }
+		];
+		show({}, { error: 'S-0042 holds the file', findings });
+		await click('example-save-as');
+		type('Bad');
+		await submit();
+		const alert = q('example-save-error')!;
+		expect(alert.querySelector('p')!.textContent).toBe('S-0042 holds the file');
+		expect(leads(alert.querySelector('p')!)).toEqual([STORY]);
+		const [named, plain] = [...alert.querySelectorAll('li')];
+		expect(named.textContent).toBe(
+			`${PATH}:6: warning: components.examples: S-0042 removed the prop x`
+		);
+		expect(leads(named)).toEqual([STORY]);
+		// the ID in the path is no link
+		expect(plain.textContent).toBe(
+			'wip/threads/TH-0007-x.md:6: warning: components.examples: no prop y'
+		);
+		expect(leads(plain)).toEqual([]);
+		expect((q('example-name') as HTMLInputElement).value).toBe('Bad');
+	});
+
+	it('draws a refusal with no findings and no ID as before, with no link (S-1084)', async () => {
+		show({}, { error: 'the folder is read-only' });
+		await click('example-save-as');
+		type('Bad');
+		await submit();
+		const alert = q('example-save-error')!;
+		expect(alert.textContent!.trim()).toBe('the folder is read-only');
+		expect(alert.querySelector('a')).toBeNull();
 	});
 });
