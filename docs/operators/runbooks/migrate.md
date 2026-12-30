@@ -133,7 +133,7 @@ Both refuse and change nothing while the main checkout is on another branch, suc
    git log --oneline main..HEAD
    ```
 
-2. See what is uncommitted, flai's own files under `wip/` among it. Git carries these files over in the next step, or refuses to switch and names those that differ between the branches. Commit those on the old branch first; step 3 brings them to main:
+2. See what is uncommitted, flai's own files under `wip/` among it. Git carries these files over in the next step, or refuses to switch and names those that differ between the branches. Commit those on the old branch first, and take that commit too in step 3:
 
    ```bash
    git status --short
@@ -147,7 +147,7 @@ Both refuse and change nothing while the main checkout is on another branch, suc
    git cherry-pick <commit>       # or one commit alone
    ```
 
-4. Rename an old branch named `template-upgrade`, or any other the refusal names as in the way. Renaming keeps its commits. Delete it instead, with `git branch -d`, when main has them all. A branch with another name can stay as it is:
+4. Rename an old branch named `template-upgrade`, or any other the refusal names as in the way. Renaming keeps its commits. Delete it instead, with `git branch -d`, when you merged it. A branch with another name can stay as it is:
 
    ```bash
    git branch -m template-upgrade old-template-upgrade
