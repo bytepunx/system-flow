@@ -8,11 +8,21 @@
 	// is kept in the browser and laid over the next read (S-0871), so leaving the pane, a reload of
 	// the page, or a change on the server does not lose it. LogText draws flai's words and each
 	// finding's message, each ID in them a link that opens in a new tab, so that what was typed stays
-	// (S-1084).
+	// (S-1084). A story's sub-agent roles that have options are shown with them, and a button removes
+	// them (S-1091), so that an option its harness refuses is put right here; none is added here.
 	import { untrack } from 'svelte';
 	import { api } from '$lib/api';
 	import { render } from '$lib/markdown';
-	import { agentFrom, configText, parseConfig, sameAgent, type Agent } from '$lib/agent';
+	import {
+		agentFrom,
+		configText,
+		parseConfig,
+		roleLine,
+		roleOptions,
+		sameAgent,
+		withoutOptions,
+		type Agent
+	} from '$lib/agent';
 	import AgentFields from './AgentFields.svelte';
 	import CostOfDelayPanel from './CostOfDelayPanel.svelte';
 	import LogText from './LogText.svelte';
@@ -62,6 +72,8 @@
 		harness: string;
 		model: string;
 		agentConfig: string;
+		/** each role's options as text, '' once removed */
+		roleConfig: Record<string, string>;
 		cost: ReturnType<typeof costFields>;
 		body: string;
 	};
@@ -84,6 +96,8 @@
 	let harness = $state('');
 	let model = $state('');
 	let agentConfig = $state('');
+	// the options of the agent's sub-agent roles, by role; '' for those the operator removed (S-1091)
+	let roleConfig = $state<Record<string, string>>({});
 	let cost = $state(costFields());
 	let body = $state('');
 	let preview = $state(false);
@@ -120,6 +134,7 @@
 			harness: v.agent?.harness ?? '',
 			model: v.agent?.model ?? '',
 			agentConfig: configText(v.agent?.config),
+			roleConfig: roleOptions(v.agent?.roles),
 			cost: costFields(v.cost_of_delay),
 			body: v.body
 		};
@@ -138,6 +153,7 @@
 			harness,
 			model,
 			agentConfig,
+			roleConfig: $state.snapshot(roleConfig),
 			cost: $state.snapshot(cost),
 			body
 		};
@@ -155,6 +171,7 @@
 		harness = f.harness;
 		model = f.model;
 		agentConfig = f.agentConfig;
+		roleConfig = f.roleConfig;
 		cost = f.cost;
 		body = f.body;
 	}
@@ -218,6 +235,23 @@
 		void load();
 	});
 
+	const optionsRead = $derived(roleOptions(view?.agent?.roles));
+	const optionsRemoved = $derived(Object.keys(optionsRead).filter((r) => roleConfig[r] === ''));
+	const rolesKept = $derived(withoutOptions(view?.agent?.roles, optionsRemoved));
+
+	/** Remove a role's options from what a save sends, or put them back. */
+	function toggleOptions(role: string) {
+		roleConfig[role] = optionsRemoved.includes(role) ? optionsRead[role] : '';
+	}
+
+	/** What a save does to a role whose options were removed. */
+	function removalNote(role: string): string {
+		const kept = rolesKept[role];
+		if (!kept) return `Saving removes ${role} from this story: it sets nothing but these options.`;
+		const line = roleLine(kept);
+		return `Saving removes these options and keeps ${role}${line ? ` as ${line}` : ''}.`;
+	}
+
 	/** Only what differs from what was loaded is sent, so an untouched field is never rewritten. */
 	function change(): Record<string, unknown> {
 		if (!view) return {};
@@ -233,9 +267,7 @@
 			const parsed = parseConfig(agentConfig);
 			// a config line that is not key=value is said at save; nothing is sent until it is
 			const next =
-				'error' in parsed
-					? view.agent
-					: agentFrom(harness, model, parsed.config, view.agent?.roles);
+				'error' in parsed ? view.agent : agentFrom(harness, model, parsed.config, rolesKept);
 			if (!sameAgent(next, view.agent)) out.agent = next ?? null;
 		}
 		if (view.type !== 'task') {
@@ -463,6 +495,37 @@
 				defaults={view.default_agent}
 				note="Empty fields leave this story without them; the default applies only to new stories"
 			/>
+			{#if Object.keys(optionsRead).length}
+				<fieldset class="rounded border border-line p-3 text-sm" data-testid="role-options">
+					<legend class="px-1 text-xs text-muted">options of this story's sub-agents</legend>
+					<ul class="space-y-3">
+						{#each Object.entries(optionsRead) as [role, options] (role)}
+							{@const removed = optionsRemoved.includes(role)}
+							{@const label = `${removed ? 'Undo removing' : 'Remove'} ${role}'s options`}
+							<li data-role={role}>
+								<div class="flex flex-wrap items-start justify-between gap-2">
+									<div class="min-w-0">
+										<span class="font-medium">{role}</span>
+										<p
+											class="font-mono text-xs break-words whitespace-pre-wrap"
+											class:line-through={removed}
+										>
+											{options}
+										</p>
+									</div>
+									<!-- one button for both, so that the focus stays on it -->
+									<button
+										type="button"
+										class="rounded border border-line-strong px-2 py-1"
+										onclick={() => toggleOptions(role)}>{label}</button
+									>
+								</div>
+								<p class="text-xs text-muted" role="status">{removed ? removalNote(role) : ''}</p>
+							</li>
+						{/each}
+					</ul>
+				</fieldset>
+			{/if}
 		{/if}
 		{#if view.type !== 'task'}
 			<CostOfDelayPanel bind:fields={cost} currency={view.currency || DEFAULT_CURRENCY} />

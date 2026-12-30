@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { agentFrom, agentLine, configText, parseConfig, sameAgent } from './agent';
+import {
+	agentFrom,
+	agentLine,
+	configText,
+	parseConfig,
+	roleOptions,
+	sameAgent,
+	withoutOptions,
+	type Role
+} from './agent';
 
 describe('agent helpers (S-0103)', () => {
 	it('reads and writes the config as key=value lines', () => {
@@ -47,5 +56,46 @@ describe('agent helpers (S-0103)', () => {
 				roles: { verify: { model: 'sonnet' } }
 			})
 		).toBe('claude-code, claude-opus-5-5, effort=high; verify: sonnet');
+	});
+
+	it('gives the options of the roles that have some, by name in order (S-1091)', () => {
+		expect(
+			roleOptions({
+				verify: { config: { max_turns: '9', effort: 'low' } },
+				explore: { model: 'haiku', config: { effort: 'medium' } },
+				plan: { model: 'sonnet' },
+				review: { model: 'opus', config: {} }
+			})
+		).toEqual({ explore: 'effort=medium', verify: 'effort=low\nmax_turns=9' });
+		expect(roleOptions(undefined)).toEqual({});
+	});
+
+	it('removes the options of the roles named, keeps the rest, and drops a role left with nothing (S-1091)', () => {
+		const roles: Record<string, Role & { enabled?: boolean }> = {
+			explore: { harness: 'claude-code', model: 'haiku', config: { effort: 'medium' } },
+			verify: { config: { effort: 'low' } },
+			plan: { enabled: false, config: { effort: 'low' } }
+		};
+		const before = structuredClone(roles);
+		const kept = withoutOptions(roles, ['explore', 'verify', 'plan']);
+		expect(kept).toEqual({
+			explore: { harness: 'claude-code', model: 'haiku' },
+			plan: { enabled: false }
+		});
+		expect(roles).toEqual(before);
+		expect(withoutOptions(roles, ['explore'])).toEqual({
+			...roles,
+			explore: { harness: 'claude-code', model: 'haiku' }
+		});
+		expect(withoutOptions(roles, [])).toEqual(roles);
+		expect(withoutOptions(undefined, ['explore'])).toEqual({});
+	});
+
+	it('sees removed role options as a change, and an agent left with nothing as none (S-1091)', () => {
+		const a = { model: 'opus', roles: { explore: { config: { effort: 'medium' } } } };
+		const next = agentFrom('', 'opus', {}, withoutOptions(a.roles, ['explore']));
+		expect(next).toEqual({ model: 'opus' });
+		expect(sameAgent(next, a)).toBe(false);
+		expect(agentFrom('', '', {}, withoutOptions(a.roles, ['explore']))).toBeUndefined();
 	});
 });

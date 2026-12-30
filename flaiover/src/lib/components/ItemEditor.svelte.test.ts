@@ -320,6 +320,176 @@ describe('ItemEditor (S-0085)', () => {
 		expect(sent()).toEqual({ agent: null, hash: view.hash });
 	});
 
+	// S-1091: a story's sub-agent roles show their options, which a button removes
+	describe("a sub-agent role's options", () => {
+		const withRoles = {
+			...view,
+			agent: {
+				harness: 'claude-code',
+				model: 'claude-opus-5-6',
+				roles: {
+					explore: { model: 'claude-haiku-5-5', config: { effort: 'medium', max_turns: '9' } },
+					verify: { config: { effort: 'low' } },
+					plan: { model: 'claude-sonnet-5' }
+				}
+			}
+		};
+		const serve = (
+			put: { status: number; body: unknown } = { status: 200, body: { changed: ['agent'] } },
+			shown: unknown = withRoles
+		) =>
+			api.mockImplementation((_url: string, init?: { method?: string }) =>
+				Promise.resolve(init?.method === 'PUT' ? answer(put.status, put.body) : answer(200, shown))
+			);
+		const box = () => document.querySelector('[data-testid="role-options"]');
+		const row = (role: string) => box()!.querySelector(`[data-role="${role}"]`)!;
+		const button = (role: string) => row(role).querySelector('button')!;
+		const note = (role: string) => row(role).querySelector('[role="status"]')!.textContent;
+		const saveButton = () =>
+			document.querySelector<HTMLButtonElement>('[data-testid="edit-save"]')!;
+		const press = (role: string) => {
+			button(role).click();
+			flushSync();
+		};
+
+		it('shows them for each role that has some, and saves without them, keeping the model', async () => {
+			serve();
+			await mountIt();
+			expect([...box()!.querySelectorAll('li')].map((li) => li.dataset.role)).toEqual([
+				'explore',
+				'verify'
+			]);
+			expect(row('explore').querySelector('p')!.textContent).toBe('effort=medium\nmax_turns=9');
+			expect(note('explore')).toBe('');
+			expect(saveButton().disabled).toBe(true);
+			press('explore');
+			expect(note('explore')).toBe(
+				'Saving removes these options and keeps explore as claude-haiku-5-5.'
+			);
+			expect(saveButton().disabled).toBe(false);
+			await submit();
+			expect(sent()).toEqual({
+				agent: {
+					...withRoles.agent,
+					roles: { ...withRoles.agent.roles, explore: { model: 'claude-haiku-5-5' } }
+				},
+				hash: view.hash
+			});
+			expect(saved).toHaveBeenCalledWith(['agent']);
+		});
+
+		it('drops a role that only held options, and an agent that only held that role', async () => {
+			serve();
+			await mountIt();
+			press('verify');
+			expect(note('verify')).toBe(
+				'Saving removes verify from this story: it sets nothing but these options.'
+			);
+			await submit();
+			const { explore, plan } = withRoles.agent.roles;
+			expect(sent()).toEqual({
+				agent: { ...withRoles.agent, roles: { explore, plan } },
+				hash: view.hash
+			});
+			unmount(c!);
+			localStorage.clear();
+			serve(undefined, { ...view, agent: { roles: { verify: withRoles.agent.roles.verify } } });
+			await mountIt();
+			press('verify');
+			await submit();
+			expect(sent()).toEqual({ agent: null, hash: view.hash });
+		});
+
+		it('shows nothing new for a story whose roles have no options, or that has no agent', async () => {
+			for (const agent of [undefined, { model: 'm', roles: { plan: { model: 'n' } } }]) {
+				serve(undefined, { ...view, agent });
+				await mountIt();
+				expect(document.querySelector('[data-testid="agent-fields"]')).not.toBeNull();
+				expect(box()).toBeNull();
+				unmount(c!);
+				c = undefined;
+			}
+		});
+
+		it('is a button named for its role that keeps the focus, and undoes the removal', async () => {
+			serve();
+			await mountIt();
+			const b = button('explore');
+			expect(b.type).toBe('button'); // Enter and Space press it, and it submits nothing
+			expect(b.tabIndex).toBe(0);
+			expect(b.textContent).toBe("Remove explore's options");
+			expect(button('verify').textContent).toBe("Remove verify's options");
+			b.focus();
+			press('explore');
+			expect(document.activeElement).toBe(b);
+			expect(b.isConnected).toBe(true);
+			expect(b.textContent).toBe("Undo removing explore's options");
+			press('explore');
+			expect(document.activeElement).toBe(b);
+			expect(b.textContent).toBe("Remove explore's options");
+			expect(note('explore')).toBe('');
+			expect(saveButton().disabled).toBe(true);
+			expect(api.mock.calls.some((call) => call[1]?.method === 'PUT')).toBe(false);
+		});
+
+		it('keeps the removal and says why when flai refuses the save', async () => {
+			const why = 'agent role verify config effort: claude-code takes no options for a role';
+			serve({ status: 400, body: { error: why } });
+			await mountIt();
+			press('explore');
+			await submit();
+			expect(document.querySelector('[data-testid="edit-error"]')!.textContent!.trim()).toBe(why);
+			expect(button('explore').textContent).toBe("Undo removing explore's options");
+			expect(saved).not.toHaveBeenCalled();
+			// the refused role's options go too, and the next save carries both
+			press('verify');
+			serve();
+			await submit();
+			expect(sent().agent.roles).toEqual({
+				explore: { model: 'claude-haiku-5-5' },
+				plan: { model: 'claude-sonnet-5' }
+			});
+		});
+
+		it('keeps the removal and says why when the item changed meanwhile, and saves it over', async () => {
+			serve({ status: 409, body: { error: 'conflict', hash: 'b'.repeat(64) } });
+			await mountIt();
+			press('explore');
+			await submit();
+			const said = document.querySelector('[data-testid="edit-conflict"]')!;
+			expect(said.textContent).toContain('changed after you opened it');
+			expect(button('explore').textContent).toBe("Undo removing explore's options");
+			expect(saved).not.toHaveBeenCalled();
+			serve();
+			[...said.querySelectorAll('button')].find((b) => b.textContent!.includes('over it'))!.click();
+			await settle();
+			expect(sent().hash).toBe('b'.repeat(64));
+			expect(sent().agent.roles.explore).toEqual({ model: 'claude-haiku-5-5' });
+		});
+
+		it('keeps the removal across a remount, and meets the conflict when the options changed', async () => {
+			serve();
+			await mountIt();
+			press('explore');
+			unmount(c!);
+			const roles = {
+				...withRoles.agent.roles,
+				explore: { model: 'claude-haiku-5-5', config: { effort: 'high' } }
+			};
+			serve(undefined, {
+				...withRoles,
+				agent: { ...withRoles.agent, roles },
+				hash: 'b'.repeat(64)
+			});
+			await mountIt();
+			expect(document.querySelector('[data-testid="edit-restored"]')).not.toBeNull();
+			expect(button('explore').textContent).toBe("Undo removing explore's options");
+			expect(button('verify').textContent).toBe("Remove verify's options");
+			await submit();
+			expect(sent().hash).toBe(view.hash);
+		});
+	});
+
 	// S-0204: an epic's or story's cost of delay inputs in a closed panel; a save sends the changed
 	// inputs, an emptied one as "", and never the planner's value
 	describe('the cost of delay panel', () => {
