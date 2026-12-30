@@ -3,11 +3,14 @@ id: S-1087
 type: story
 nature: improvement
 title: flai guard's reading of a role's shell line knows no interpreter that writes (python3, node, awk, curl -o, tar), takes env -S's glued string as one program, and allows /tmp by prefix without resolving a link
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-30T05:57:32Z
-updated: 2026-12-30T06:11:44Z
-transitions: []
+updated: 2026-12-30T06:13:00Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:12:55Z
+    by: orchestrator
 tags: [flai]
 topics: [security]
 touches: [design/adrs, flai/internal/guard/guard_shell.go, flai/internal/guard/guard_shell_test.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_expansion_test.go, flai/internal/guard/writes.go, flai/internal/guard/writes_test.go, flai/internal/guard/writers.go, flai/internal/guard/writers_test.go, flai/internal/guard/interpreters.go, flai/internal/guard/interpreters_test.go, flai/internal/guard/guard_scripts_test.go, flai/internal/guard/code.go, flai/internal/guard/code_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/guard/call.go, flai/internal/guard/guard_test.go, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/settings.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/system/agent-context.md, design/issues/I-0479-flai-guard-s-reading-of-a-role-s-shell-line-knows-no-interpreter-that-writes.md, design/issues/summary.md]
@@ -35,15 +38,15 @@ usage:
           cache_write: 328511
           cost: 4.7964
     - kind: orchestrator
-      seconds: 69
+      seconds: 139
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 12
-          output: 133
-          cache_read: 485432
-          cache_write: 100838
-          cost: 0.7333
+          input: 26
+          output: 206
+          cache_read: 1092816
+          cache_write: 227407
+          cost: 1.6501
     - kind: analyzer
       seconds: 160
       estimated: true
@@ -70,10 +73,10 @@ cost_of_delay:
   at: 2026-12-30T06:10:15Z
 forecast:
   duration: 2h15m
-  delivery: 2026-12-30T23:58:00Z
-  basis: "Its own forecast of 2h15m; 25th in the pull order with an in-progress limit of 4, behind S-1014, S-0241, S-1086, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1082, S-1083 and S-1084."
+  delivery: 2026-12-30T10:41:00Z
+  basis: "Its own forecast of 2h15m; 2nd in the pull order with an in-progress limit of 4, behind S-1014, S-1048, S-1086 and S-0241."
   by: flai
-  at: 2026-12-30T06:11:44Z
+  at: 2026-12-30T06:13:00Z
 finalized:
   by: alex
   at: 2026-12-30T06:08:08Z
