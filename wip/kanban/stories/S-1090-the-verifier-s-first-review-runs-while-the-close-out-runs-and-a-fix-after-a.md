@@ -6,7 +6,7 @@ title: The verifier's first review runs while the close-out runs, and a fix afte
 status: ready
 owner: alex
 created: 2026-12-30T07:45:37Z
-updated: 2026-12-30T07:57:13Z
+updated: 2026-12-30T08:09:40Z
 transitions:
   - to: ready
     at: 2026-12-30T07:57:13Z
@@ -63,10 +63,10 @@ cost_of_delay:
   at: 2026-12-30T07:52:17Z
 forecast:
   duration: 1h45m
-  delivery: 2026-12-30T23:47:00Z
-  basis: "flai forecast gives 1h (149 s per unit over only 4 stories, times size 24); raised because S-1069, which changed nearly the same files, took 1h52m of agent time against a forecast of 42m."
-  by: planner-S-1090
-  at: 2026-12-30T07:52:17Z
+  delivery: 2026-12-30T11:38:00Z
+  basis: "Its own forecast of 1h45m; 2nd in the pull order with an in-progress limit of 4, behind S-1014, S-1049, S-1086 and S-1089."
+  by: flai
+  at: 2026-12-30T08:09:40Z
 finalized:
   by: system-flow
   at: 2026-12-30T07:45:57Z

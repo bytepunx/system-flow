@@ -6,7 +6,7 @@ title: A close-out after a new commit on the story's branch runs again only the 
 status: ready
 owner: alex
 created: 2026-12-30T07:45:24Z
-updated: 2026-12-30T07:57:13Z
+updated: 2026-12-30T08:09:40Z
 transitions:
   - to: ready
     at: 2026-12-30T07:57:13Z
@@ -63,10 +63,10 @@ cost_of_delay:
   at: 2026-12-30T07:54:39Z
 forecast:
   duration: 1h15m
-  delivery: 2026-12-30T23:16:00Z
-  basis: "flai forecast's median of 149 s a unit over 4 large improvement stories times size 30, unadjusted; S-0888, which last changed this rule, took 1h16m."
-  by: planner-S-1089
-  at: 2026-12-30T07:52:24Z
+  delivery: 2026-12-30T10:39:00Z
+  basis: "Its own forecast of 1h15m; 1st in the pull order with an in-progress limit of 4, behind S-1014, S-1049 and S-1086."
+  by: flai
+  at: 2026-12-30T08:09:40Z
 finalized:
   by: system-flow
   at: 2026-12-30T07:45:55Z
