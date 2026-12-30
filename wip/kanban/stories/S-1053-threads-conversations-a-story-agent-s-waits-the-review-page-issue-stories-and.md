@@ -3,11 +3,11 @@ id: S-1053
 type: story
 nature: improvement
 title: Threads, conversations, a story agent's waits, the review page, issue stories, and the ADR form link every ID they name, and a thread's or conversation's header is its permalink
-status: in-progress
+status: validate
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:08Z
-updated: 2026-12-30T11:38:58Z
+updated: 2026-12-30T12:00:57Z
 transitions:
   - to: ready
     at: 2026-12-30T06:08:55Z
@@ -15,6 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-30T09:48:45Z
     by: agent-S-1053
+  - to: review
+    at: 2026-12-30T11:57:15Z
+    by: agent-S-1053
+  - to: validate
+    at: 2026-12-30T12:00:57Z
+    by: flai
 blocked:
   - from: 2026-12-30T09:48:49Z
     until: 2026-12-30T10:28:37Z
@@ -30,26 +36,36 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 2466
-  estimated: true
-  priced_by: estimate
+  seconds: 7345
+  priced_by: harness
   turns:
     - day: 2026-12-30
-      ceremony: 5
-      work: 63
+      ceremony: 12
+      work: 256
   subagents:
     - type: general-purpose
       runs: 4
       calls: 91
-      cost: 3.3743
+      cost: 2.2486
       last: 2026-12-30T10:12:14Z
+    - type: verifier
+      runs: 3
+      calls: 27
+      cost: 1.2516
+      last: 2026-12-30T11:46:41Z
   models:
     - model: claude-opus-5-5
-      input: 346
-      output: 96098
-      cache_read: 21756422
-      cache_write: 715280
-      cost: 11.8712
+      input: 2483
+      output: 162513
+      cache_read: 59264481
+      cache_write: 892245
+      cost: 21.3551
+    - model: claude-sonnet-5-6
+      input: 60
+      output: 32502
+      cache_read: 2116315
+      cache_write: 285914
+      cost: 1.2516
   strategic:
     - kind: planner
       seconds: 818
@@ -68,7 +84,7 @@ usage:
           cache_write: 357124
           cost: 5.2108
     - kind: orchestrator
-      seconds: 278
+      seconds: 381
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -78,11 +94,17 @@ usage:
           cache_write: 136403
           cost: 0.4952
         - model: claude-opus-5-6
-          input: 26
-          output: 124
-          cache_read: 1264194
-          cache_write: 233513
-          cost: 1.8816
+          input: 34
+          output: 166
+          cache_read: 1503340
+          cache_write: 336616
+          cost: 2.3115
+        - model: claude-sonnet-5-6
+          input: 18
+          output: 109
+          cache_read: 490302
+          cache_write: 95350
+          cost: 0.3088
 forecast:
   duration: 1h
   delivery: 2026-12-30T11:32:00Z
@@ -94,35 +116,53 @@ finalized:
   at: 2026-12-30T06:07:47Z
 evidence:
   - criterion: "A thread's own ID in its header in `Threads.svelte` links to `/threads?thread=<id>`, and a conversation's own ID in its header in `Messages.svelte` links to `/messages#<id>`. Each link opens the thread or the conversation it names, whether that is open, resolved, or closed. An ID that either's title names links too."
-    commit: f6c7a47c4db7bdf4f5e15135cc5410a2f76c8207
+    commit: 612d1b8e09600d52ae8489807ea653a2c9b69257
     files: [flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Messages.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/components/Messages.svelte.test.ts]
-    test: "flai test on Threads/Messages: vitest (permalink hrefs, title IDs, resolved thread and closed conversation opened, unknown ID, failed read), lint, svelte-check passed"
+    test: "close-out passed at 612d1b8e0 (flaiover tier): Threads/Messages tests for header permalinks, title IDs, resolved thread and closed conversation opened from a link, item change, late reads, unknown ID, failed read"
     by: agent-S-1053
-    at: 2026-12-30T10:22:11Z
+    at: 2026-12-30T11:57:02Z
   - criterion: "`Messages.svelte` links the story each entry was written from."
-    commit: f6c7a47c4db7bdf4f5e15135cc5410a2f76c8207
+    commit: 612d1b8e09600d52ae8489807ea653a2c9b69257
     files: [flaiover/src/lib/components/Messages.svelte, flaiover/src/lib/components/Messages.svelte.test.ts]
-    test: "Messages.svelte.test.ts entry story link; flai test passed"
+    test: "close-out passed at 612d1b8e0: Messages.svelte.test.ts entry story links to /items/<id>"
     by: agent-S-1053
-    at: 2026-12-30T10:22:11Z
+    at: 2026-12-30T11:57:02Z
   - criterion: "`StoryAgent.svelte` links the thread a waiting agent asked in and each conversation it waits in. `AgentStopConfirm.svelte` links the thread the agent waits on and the IDs in flai's refusal; the item it acts on stays text."
-    commit: 38177a7cfee1921f04a92a71f9b8c75bc61acb5a
+    commit: 612d1b8e09600d52ae8489807ea653a2c9b69257
     files: [flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/AgentStopConfirm.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/AgentStopConfirm.svelte.test.ts]
-    test: "StoryAgent and AgentStopConfirm tests: thread and conversation links, no-thread, refusal IDs linked, refusal with no ID, acted-on story stays text; flai test passed"
+    test: "close-out passed at 612d1b8e0: StoryAgent and AgentStopConfirm tests for thread and conversation links, refusal IDs, and the acted-on story staying text"
     by: agent-S-1053
-    at: 2026-12-30T10:22:11Z
+    at: 2026-12-30T11:57:02Z
   - criterion: "`NewAdrForm.svelte` links each ADR in its supersedes and refines pickers, and a click on the link opens the ADR in a new tab rather than toggling the box."
-    commit: f6c4d1bc155bf6c33731fc1b53757fdba8973440
+    commit: 612d1b8e09600d52ae8489807ea653a2c9b69257
     files: [flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/NewAdrForm.svelte.test.ts]
-    test: "NewAdrForm tests: picker links target=_blank, box unchanged on click, both-line ADR links; flai test passed"
+    test: "close-out passed at 612d1b8e0: NewAdrForm tests for picker links with target=_blank, the box unchanged on click, and the both-line ADR links"
     by: agent-S-1053
-    at: 2026-12-30T10:22:11Z
+    at: 2026-12-30T11:57:02Z
   - criterion: "`design/system/flaiover-dashboard.md` gains one paragraph, `Thread and conversation headers`, under `### Links to artifact IDs`."
-    commit: 8d25751edb28db54c7d6016e05e51bca0e292442
+    commit: 612d1b8e09600d52ae8489807ea653a2c9b69257
     files: [design/system/flaiover-dashboard.md]
-    test: "flai test markdown and design-routes passed; paragraph Thread and conversation headers under Links to artifact IDs"
+    test: "close-out passed at 612d1b8e0 (markdown, design-routes); the Thread and conversation headers paragraph is under ### Links to artifact IDs"
     by: agent-S-1053
-    at: 2026-12-30T10:22:11Z
+    at: 2026-12-30T11:57:02Z
+  - criterion: "`Review.svelte` links the issues in the release plan, the issue a story was made from, and the issues no story could be made for. The reviewed story's own ID stays text, as table F says. An issue main does not hold yet stays text."
+    commit: 612d1b8e09600d52ae8489807ea653a2c9b69257
+    files: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/issues.ts, flaiover/src/lib/issues.test.ts]
+    test: "close-out passed at 612d1b8e0: Review tests link main's issues in the release plan and Issues list with branch-only ones as text, plus made-from and failed issues; issues.test.ts onMain by document path, reused ID included"
+    by: agent-S-1053
+    at: 2026-12-30T11:57:02Z
+  - criterion: "`IssueStories.svelte` links the issue a story was made from, the issues no story could be made for, and the story named in its notes about a story's branch. An issue recorded on a story's branch stays text, since main does not hold it yet. The story beside it links."
+    commit: 612d1b8e09600d52ae8489807ea653a2c9b69257
+    files: [flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts]
+    test: "close-out passed at 612d1b8e0: IssueStories tests link main issues and the branch's story, and keep a branch issue as text in the line and in flai's wording that names it"
+    by: agent-S-1053
+    at: 2026-12-30T11:57:02Z
+  - criterion: "Component tests cover each of these. `AgentStopConfirm.svelte` gains a test file."
+    commit: 612d1b8e09600d52ae8489807ea653a2c9b69257
+    files: [flaiover/src/lib/components/AgentStopConfirm.svelte.test.ts, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/components/Messages.svelte.test.ts, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/IssueStories.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte.test.ts]
+    test: "close-out passed at 612d1b8e0, flaiover tier (vitest, svelte-check, lint); new AgentStopConfirm.svelte.test.ts"
+    by: agent-S-1053
+    at: 2026-12-30T11:57:02Z
 ---
 # S-1053 Threads, conversations, a story agent's waits, the review page, issue stories, and the ADR form link every ID they name, and a thread's or conversation's header is its permalink
 
@@ -137,10 +177,10 @@ This is table C of E-0044's inventory, without its front matter row, and the two
 - [x] A thread's own ID in its header in `Threads.svelte` links to `/threads?thread=<id>`, and a conversation's own ID in its header in `Messages.svelte` links to `/messages#<id>`. Each link opens the thread or the conversation it names, whether that is open, resolved, or closed. An ID that either's title names links too.
 - [x] `Messages.svelte` links the story each entry was written from.
 - [x] `StoryAgent.svelte` links the thread a waiting agent asked in and each conversation it waits in. `AgentStopConfirm.svelte` links the thread the agent waits on and the IDs in flai's refusal; the item it acts on stays text.
-- [ ] `Review.svelte` links the issues in the release plan, the issue a story was made from, and the issues no story could be made for. The reviewed story's own ID stays text, as table F says. An issue main does not hold yet stays text.
-- [ ] `IssueStories.svelte` links the issue a story was made from, the issues no story could be made for, and the story named in its notes about a story's branch. An issue recorded on a story's branch stays text, since main does not hold it yet. The story beside it links.
+- [x] `Review.svelte` links the issues in the release plan, the issue a story was made from, and the issues no story could be made for. The reviewed story's own ID stays text, as table F says. An issue main does not hold yet stays text.
+- [x] `IssueStories.svelte` links the issue a story was made from, the issues no story could be made for, and the story named in its notes about a story's branch. An issue recorded on a story's branch stays text, since main does not hold it yet. The story beside it links.
 - [x] `NewAdrForm.svelte` links each ADR in its supersedes and refines pickers, and a click on the link opens the ADR in a new tab rather than toggling the box.
-- [ ] Component tests cover each of these. `AgentStopConfirm.svelte` gains a test file.
+- [x] Component tests cover each of these. `AgentStopConfirm.svelte` gains a test file.
 - [x] `design/system/flaiover-dashboard.md` gains one paragraph, `Thread and conversation headers`, under `### Links to artifact IDs`.
 
 ## Tasks
@@ -192,3 +232,4 @@ Figures:
 - Forecast 1h, raised from `flai forecast`'s 48m (124 s per unit over size 23) for the second read that opens a resolved thread or a closed conversation, the new test file, and the ADR pickers. Four done flaiover-only stories of five to seven criteria and nine to 32 touches took 31m to 58m of agent time (S-1066, S-1022, S-1032, S-1020), and this one has eight criteria.
 - Delivery 2026-12-30T12:34Z: flai's 12:22Z for 48m, moved by the added 12m. flai moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it, since neither S-1053 nor E-0044 has inputs; the epic's input is asked on TH-1583, which awaits the operator.
+- 2026-12-30T12:00:57Z: moved to validate: approved by orchestrator at 2026-12-30T11:59:32Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

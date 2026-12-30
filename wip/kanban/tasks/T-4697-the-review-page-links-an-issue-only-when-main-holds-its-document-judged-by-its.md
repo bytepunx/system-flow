@@ -24,16 +24,16 @@ touches: [flaiover/src/lib/issues.ts, flaiover/src/lib/issues.test.ts, flaiover/
 after: [T-4474]
 usage:
   source: log
-  seconds: 367
+  seconds: 371
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 34
-      output: 166
-      cache_read: 1502487
-      cache_write: 75920
-      cost: 0.8304
+      input: 66
+      output: 4314
+      cache_read: 1573284
+      cache_write: 23686
+      cost: 0.5669
 ---
 # T-4697 The review page links an issue only when main holds its document, judged by its path
 

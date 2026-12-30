@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 658.6313
-accrued_seconds: 113780
-tasks_completed: 480
-last_run: 2026-12-30T11:44:21Z
+accrued_cost: 660.3648
+accrued_seconds: 114302
+tasks_completed: 481
+last_run: 2026-12-30T11:55:57Z
 ---
 
 # Curator activity
@@ -3850,3 +3850,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0732, D-0827
 - Seconds: 825
 - Cost: 1.5249 USD, estimated
+
+### 2026-12-30T11:55:57Z
+
+- Summary: Took in S-1052, the only story with candidates since the last run: wrote no new entry; merged it into D-0732, D-0734, D-0750, D-0826, and D-0827, leaving out its board card and dialog link choices, which `design/system/flaiover-dashboard.md` already states; absorbed nothing, having searched the design on all 127 active titles and read closely only eight entries (D-0756, D-0757, D-0768, D-0771, D-0772, D-0804, D-0807, D-0815), none of which I found stated in full in the sections nearest them; `flai digest compact` compacted nothing and rewrote no entry's citers.
+- Trigger: accepted S-1052
+- Items: D-0732, D-0734, D-0750, D-0826, D-0827
+- Seconds: 522
+- Cost: 1.7335 USD, estimated

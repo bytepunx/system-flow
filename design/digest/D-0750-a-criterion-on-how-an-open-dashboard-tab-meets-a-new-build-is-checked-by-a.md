@@ -2,7 +2,7 @@
 id: D-0750
 title: A criterion on how an open dashboard tab meets a new build is checked by a Playwright test in flaiover/e2e, run by hand with scripts/flaiover-e2e.sh, whose second build is /_app/version.json answered with another name
 kind: decision
-sources: [S-0942, T-3982, S-0955]
+sources: [S-0942, T-3982, S-0955, S-1052]
 topics: [flaiover, dashboard, testing]
 paths: [flaiover/e2e, scripts/flaiover-e2e.sh]
 date: 2026-12-11
@@ -32,4 +32,6 @@ The e2e walk is run by hand with scripts/flaiover-e2e.sh, as no tier runs flaiov
 
 So a Playwright walk of any flaiover page, not only a new build's, lives in `flaiover/e2e` and is run by hand.
 
-Sources: S-0942, T-3982, S-0955.
+S-1052 added a case to `flaiover/e2e/board-layout.e2e.ts` for a board card whose link is stretched over it with an overlay. Its planner gave the reason in the story's Notes: "A browser shows what jsdom cannot: a click through the overlay and the keyboard order." jsdom lays nothing out, so no component test sees whether an overlay covers a tooltip or a link. Its narrative (`wip/archive/agents/S-1052.md`, Next steps) says again that no tier runs the file.
+
+Sources: S-0942, T-3982, S-0955, S-1052.

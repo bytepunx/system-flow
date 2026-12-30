@@ -2,9 +2,9 @@
 id: D-0734
 title: A story whose design or docs text would go into a table row another open story also edits writes it in a section of its own, since the trial merge conflicts on a row both change even in different words
 kind: decision
-sources: [S-0922, S-0917, S-1030, S-1069, S-1050]
+sources: [S-0922, S-0917, S-1030, S-1069, S-1050, S-1052]
 topics: [documentation, git, stream-sync]
-paths: [design/system/flai-cli.md, design/system/workflow.md, design/conventions/work-management.md]
+paths: [design/system/flai-cli.md, design/system/workflow.md, design/conventions/work-management.md, design/system/flaiover-dashboard.md]
 date: 2026-12-09
 status: active
 absorbed_by: ""
@@ -50,3 +50,5 @@ merges cleanly with story/S-1070.
 It took the same care with a list. S-1065 adds a bullet to `design/conventions/work-management.md` right after the "Tick each acceptance criterion" bullet, so S-1069 put its own new bullet one bullet further down. An unchanged bullet then stands between the two insertions (MS-0922).
 
 S-1050 did the same in `design/system/flaiover-dashboard.md`, which several E-0044 stories claim. From its Decisions (`wip/archive/agents/S-1050.md`): "in a paragraph of its own so that sibling stories' edits to that section still merge".
+
+A paragraph of its own is not enough when two stories both add theirs at the end of one section. S-1052 and S-1053 did so in `design/system/flaiover-dashboard.md` § Links to artifact IDs, and the trial merge conflicted there (MS-0981). S-1052 moved its paragraph up, before one that neither story changes, and the next sync found the two merging cleanly. From its Decisions (`wip/archive/agents/S-1052.md`): "Moved the Board cards paragraph before the Markdown paragraph rather than at the section's end." So a story puts its new paragraph between two that stand already, not at the end where a sibling adds its own.

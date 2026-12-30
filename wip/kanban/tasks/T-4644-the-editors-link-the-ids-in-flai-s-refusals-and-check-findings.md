@@ -3,11 +3,11 @@ id: T-4644
 type: task
 nature: improvement
 title: The editors link the IDs in flai's refusals and check findings
-status: in-progress
+status: done
 parent: S-1084
 owner: agent
 created: 2026-12-29T22:00:21Z
-updated: 2026-12-30T11:42:39Z
+updated: 2026-12-30T11:55:13Z
 transitions:
   - to: ready
     at: 2026-12-30T11:42:39Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-30T11:42:39Z
     by: agent-S-1084
+  - to: done
+    at: 2026-12-30T11:55:13Z
+    by: agent-S-1084
 stream: S-1084
 tags: [dashboard]
-touches: [flaiover/src/lib/components/PromptEditor.svelte, flaiover/src/lib/components/PromptEditor.svelte.test.ts, flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/ItemEditor.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/NewAdrForm.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts, design/system/flaiover-dashboard.md]
+touches: [flaiover/src/lib/components/PromptEditor.svelte, flaiover/src/lib/components/PromptEditor.svelte.test.ts, flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/ItemEditor.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/NewAdrForm.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts, design/system/flaiover-dashboard.md, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/design/ProposalCompare.svelte, flaiover/src/lib/components/design/ProposalCompare.svelte.test.ts]
 after: [T-4643]
+usage:
+  source: log
+  seconds: 747
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 30
+      output: 258
+      cache_read: 3000483
+      cache_write: 211158
+      cost: 2.511
 ---
 # T-4644 The editors link the IDs in flai's refusals and check findings
 

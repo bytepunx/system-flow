@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2830.6575
-accrued_seconds: 1670532
-tasks_completed: 6856
-last_run: 2026-12-30T11:45:38Z
+accrued_cost: 2832.1472
+accrued_seconds: 1670737
+tasks_completed: 6860
+last_run: 2026-12-30T12:00:19Z
 ---
 
 # Orchestrator activity
@@ -48039,6 +48039,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 46
 - Cost: 0.2499 USD, estimated
+
+### 2026-12-30T11:48:09Z
+
+- Summary: Published flaiover 0.78.21 (from 0.78.20), tag flaiover/v0.78.21, pushed, bundling S-1052 at patch level: the threshold policy was met by count, 1 accepted unreleased story at or over the threshold of 1 (value 0 USD/week against 1000, S-1052 unvalued)
+- Items: S-1052
+- Seconds: 21
+- Cost: 0.3275 USD, estimated
+
+### 2026-12-30T11:48:49Z
+
+- Summary: flaiover 0.78.21 is published: `release_publish` tagged it `flaiover/v0.78.21` and pushed it. It was 0.78.20 before, and this patch release holds one story, S-1052.
+- Items: none
+- Seconds: 40
+- Cost: 0.1482 USD, estimated
+
+### 2026-12-30T11:59:38Z
+
+- Summary: Enqueued S-1053 at 612d1b8e0 for the validating lane, 2nd in the queue's list behind S-1054, which is back in progress. The close-out passed at the branch's head, the verifier found all 8 ticked criteria met by changed files, and the accept preview listed no blocker. Policy wsjf: no figure, since S-1053 has no cost of delay value; its forecast is 1h.
+- Items: S-1053
+- Seconds: 103
+- Cost: 0.7387 USD, estimated
+
+### 2026-12-30T12:00:19Z
+
+- Summary: S-1053 is verified and enqueued at commit `612d1b8e0`. It is not landed yet: `flai serve` pulls it into the validating lane and lands it from there.
+- Items: none
+- Seconds: 41
+- Cost: 0.2753 USD, estimated
 
 ## Refusals
 
