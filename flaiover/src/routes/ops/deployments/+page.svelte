@@ -37,7 +37,9 @@
 	// with the story's job that waits or runs, answered from the namespace's record for a story in
 	// review, or held it until it has restarted, with where the output goes. flai's refusal or error is shown word for word. With
 	// the kluster host action off, or no kluster: block, the page says which and links the Klusters
-	// page's setup, naming no command and no file to edit (S-0586).
+	// page's setup, naming no command and no file to edit (S-0586). Each story the limit line names,
+	// and the story of each kluster job the page names, links its item page; main's job names none
+	// (S-1054).
 	import type {
 		KlusterAsked,
 		KlusterDeployment,
@@ -60,6 +62,7 @@
 	import { resolve } from '$app/paths';
 	import PageSidebar from '$lib/components/PageSidebar.svelte';
 	import LogFeed from '$lib/components/LogFeed.svelte';
+	import IdLink from '$lib/components/IdLink.svelte';
 	import LogLink from '$lib/components/LogLink.svelte';
 	import LogText from '$lib/components/LogText.svelte';
 	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
@@ -178,12 +181,6 @@
 
 	const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 	const short = (commit: string | undefined) => (commit ? commit.slice(0, 12) : '—');
-	const jobLine = (j: KlusterJob) =>
-		j.story
-			? `kluster ${j.action} of ${j.story} in the namespace ${j.namespace}`
-			: j.namespace
-				? `kluster ${j.action} of main into the namespace ${j.namespace}`
-				: `kluster ${j.action} of the cluster ${j.cluster}`;
 	// what flai serve did with a Run checks, in a sentence; a held request's reason follows it
 	const askedLine = (a: KlusterAsked) => {
 		if (a.held) return `flai serve holds ${a.story}'s checks request and queues nothing yet.`;
@@ -421,6 +418,32 @@
 	<a class="font-mono font-medium underline" href={resolve('/items/[id]', { id: story })}>{story}</a
 	>
 	{#if title}<span class="ml-1">{title}</span>{/if}
+{/snippet}
+
+<!-- a kluster job in a sentence, its story linked (S-1054); main's job names no story -->
+{#snippet jobLine(j: KlusterJob)}
+	{#if j.story}
+		kluster {j.action} of <IdLink id={j.story} /> in the namespace {j.namespace}
+	{:else if j.namespace}
+		kluster {j.action} of main into the namespace {j.namespace}
+	{:else}
+		kluster {j.action} of the cluster {j.cluster}
+	{/if}
+{/snippet}
+
+<!-- stories as a list, each linked (S-1054) -->
+{#snippet storyList(ids: string[])}
+	{#each ids as id, i (i)}{i ? ', ' : ''}<IdLink {id} />{/each}
+{/snippet}
+
+<!-- the stories holding a namespace, after a colon; nothing when none does -->
+{#snippet holders()}
+	{#if holding.length}: {@render storyList(holding)}{/if}
+{/snippet}
+
+<!-- the story a lock's job is of, or main -->
+{#snippet jobStory(story: string | undefined)}
+	{#if story}<IdLink id={story} />{:else}main{/if}
 {/snippet}
 
 {#snippet setup(text: string)}
@@ -677,21 +700,19 @@
 				{#if data.limit === 0}
 					Deploys before review are off: no story in progress may hold a namespace.
 				{:else}
-					{limitBadge} live for stories in progress{holding.length
-						? `: ${holding.join(', ')}`
-						: ''}.
+					{limitBadge} live for stories in progress{@render holders()}.
 				{/if}
 				Stories in review do not count.
 			</p>
 			{#if kept.length}
 				<p class="mt-2" data-testid="deployments-kept">
-					Kept from review, not counted: {kept.join(', ')}.
+					Kept from review, not counted: {@render storyList(kept)}.
 				</p>
 			{/if}
 			{#if refusal}
 				<p class="mt-2 text-warn" data-testid="deployments-refused">
-					Refused for the limit: {refusal.story}'s deploy, asked by {refusal.by || 'a shell'} at
-					{localTime(refusal.at)}.
+					Refused for the limit: <IdLink id={refusal.story} />'s deploy, asked by
+					{refusal.by || 'a shell'} at {localTime(refusal.at)}.
 				</p>
 				<p class="mt-1 text-xs text-muted" data-testid="deployments-refused-reason">
 					<LogText text={refusal.reason} />
@@ -831,7 +852,7 @@
 {#snippet jobLog(j: KlusterJob | undefined)}
 	{#if j && (j.log || j.log_tail)}
 		<div class="rounded border border-line p-3 text-sm" data-testid="deployments-job-log">
-			<p>{jobLine(j)}{j.outcome ? `, ${j.outcome}` : ', running'}</p>
+			<p>{@render jobLine(j)}{j.outcome ? `, ${j.outcome}` : ', running'}</p>
 			{#if j.log}
 				<p class="mt-1 text-xs text-muted" data-testid="deployments-job-log-path">
 					Its progress: <LogLink path={j.log} />{#if j.logs}; its steps' logs are in the folder
@@ -1027,7 +1048,7 @@
 			role="status"
 			data-testid="deployments-running"
 		>
-			{jobLine(data.running)} runs, since {localTime(data.running.started_at)}.
+			{@render jobLine(data.running)} runs, since {localTime(data.running.started_at)}.
 			<a class="ml-1 underline" href="#logs" onclick={() => open('logs', data?.running?.namespace)}
 				>Follow it</a
 			>
@@ -1038,13 +1059,13 @@
 			role="status"
 			data-testid="deployments-running"
 		>
-			kluster {lockJob.kind} of {lockJob.story || 'main'} in the namespace {lockJob.namespace} runs, since
-			{localTime(lockJob.started_at)}.
+			kluster {lockJob.kind} of {@render jobStory(lockJob.story)} in the namespace
+			{lockJob.namespace} runs, since {localTime(lockJob.started_at)}.
 		</p>
 	{:else if data.last}
 		<div class="mt-4 rounded border border-line p-3 text-sm" data-testid="deployments-last">
 			<p>
-				Last: {jobLine(data.last)}
+				Last: {@render jobLine(data.last)}
 				<span class={outcomeClass(data.last.outcome)}>{data.last.outcome}</span>
 				at {data.last.ended_at ? localTime(data.last.ended_at) : '—'}.
 			</p>

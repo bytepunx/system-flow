@@ -57,6 +57,7 @@
 	import Actions from './Actions.svelte';
 	import AgentsPanel from './AgentsPanel.svelte';
 	import HarnessesPanel from './HarnessesPanel.svelte';
+	import IdLink from './IdLink.svelte';
 	import NotifySettings from './NotifySettings.svelte';
 	import Refusal from './Refusal.svelte';
 
@@ -789,7 +790,7 @@
 					</p>
 				{:else if checked}
 					<div class="mt-1 text-xs" role="status" data-testid="shared-checked">
-						{#if checked.story}<p>{checked.story}'s claim:</p>{/if}
+						{#if checked.story}<p><IdLink id={checked.story} />'s claim:</p>{/if}
 						<ul class="space-y-1">
 							{#each checked.entries ?? [] as e, i (i)}
 								<li data-testid="checked-{e.entry}">

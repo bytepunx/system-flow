@@ -14,7 +14,8 @@
 	// names links the log page (S-0785). Each waiting reason has a line of its own with the steps it
 	// names as buttons under it, and so has a failed start, by the rule of Stop the agent: Actions
 	// gates each on its host action. A step the failed start draws is not drawn again under a reason.
-	// An older flai sends the reasons as one string, which shows as it is (S-1072).
+	// An older flai sends the reasons as one string, which shows as it is (S-1072). The story an agent
+	// was started, failed, or ended for links its item page (S-1054).
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
 	import { reasonParts, waitingReasons, type AgentRun, type HostAgent } from '$lib/activity';
@@ -158,7 +159,7 @@
 		{#if st.running}
 			<p>
 				{@render title('Agent started')}
-				{#if open}for {st.running.story} by
+				{#if open}for <IdLink id={st.running.story} /> by
 					<code class="rounded bg-surface px-1">{st.running.command}</code> as {st.running.agent},
 					{localTime(st.running.started)}. It is running on the host.{/if}
 			</p>
@@ -170,7 +171,7 @@
 		{:else if st.last?.error}
 			<p class="text-danger" data-testid="host-agent-failed">
 				{@render title('No agent could be started')}
-				{#if open}for {st.last.story}:
+				{#if open}for <IdLink id={st.last.story} />:
 					<code class="rounded bg-surface px-1">{st.last.command}</code>
 					{@render linked(st.last.error)} ({localTime(st.last.started)}). Set the agent's command on
 					the
@@ -188,7 +189,7 @@
 			{/if}
 		{:else if st.last}
 			<p>
-				{@render title('Agent ended')}{#if open}: the one started for {st.last.story} by
+				{@render title('Agent ended')}{#if open}: the one started for <IdLink id={st.last.story} /> by
 					<code class="rounded bg-surface px-1">{st.last.command}</code>
 					{localTime(st.last.started)} ended{st.last.ended ? ` ${localTime(st.last.ended)}` : ''}{st
 						.last.exit

@@ -17,6 +17,12 @@ const settle = async () => {
 const answer = (body: unknown) => ({ ok: true, json: async () => body });
 const notice = () => document.querySelector<HTMLElement>('[data-testid="host-agent"]');
 const text = () => notice()!.textContent!.replace(/\s+/g, ' ');
+// S-1054: the ID links the notice draws, each as its text and its href
+const idLinks = () =>
+	[...notice()!.querySelectorAll<HTMLAnchorElement>('[data-testid="id-link"]')].map((a) => [
+		a.textContent,
+		a.getAttribute('href')
+	]);
 const toggle = () => document.querySelector<HTMLButtonElement>('[data-testid="host-agent-toggle"]');
 const run = {
 	story: 'S-0079',
@@ -57,6 +63,7 @@ describe('HostAgentNotice (S-0079)', () => {
 		await show({ enabled: true, state: { command: 'claude', running: run } });
 		// S-0329: started at 16:00 UTC, shown in the local zone, New York's under test
 		expect(text()).toContain('Agent started for S-0079 by claude as builder, 2026-09-20 12:00 EDT');
+		expect(idLinks()).toEqual([['S-0079', '/items/S-0079']]);
 		expect(text()).not.toContain('UTC');
 		// S-1037: it names no command for the operator; its buttons collapse it and stop the agent
 		expect(text()).not.toContain('done on the host');
@@ -81,6 +88,8 @@ describe('HostAgentNotice (S-0079)', () => {
 			'executable file not found'
 		);
 		expect(text()).toContain('not found in $PATH (2026-09-20 12:00 EDT)');
+		expect(text()).toContain('No agent could be started for S-0079: claude');
+		expect(idLinks()).toEqual([['S-0079', '/items/S-0079']]);
 		expect(text()).not.toContain('UTC');
 		// S-1037: in place of a command for the operator, the page that sets the agent's command
 		expect(text()).not.toContain('flai serve agent set');
@@ -104,6 +113,8 @@ describe('HostAgentNotice (S-0079)', () => {
 		expect(text()).toContain(
 			'by claude 2026-09-20 12:00 EDT ended 2026-09-20 12:30 EDT with exit code 2'
 		);
+		expect(text()).toContain('the one started for S-0079 by claude');
+		expect(idLinks()).toEqual([['S-0079', '/items/S-0079']]);
 		expect(text()).not.toContain('UTC');
 	});
 

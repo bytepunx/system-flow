@@ -1105,6 +1105,9 @@ describe('SettingsPanel (S-0105)', () => {
 			await settle();
 			expect(sent).toEqual([{ kind: 'shared_check', story: 'S-0001' }]);
 			expect(q('shared-checked')!.textContent).toContain("S-0001's claim:");
+			// S-1054: the story whose claim was checked links its item page
+			const story = q('shared-checked')!.querySelector('[data-testid="id-link"]')!;
+			expect([story.textContent, story.getAttribute('href')]).toEqual(['S-0001', '/items/S-0001']);
 			expect(q('checked-design/adrs')!.textContent!.replace(/\s+/g, ' ')).toContain(
 				'shared, inside design/adrs'
 			);

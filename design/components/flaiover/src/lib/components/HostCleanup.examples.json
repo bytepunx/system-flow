@@ -35,7 +35,7 @@
               {
                 "kind": "cache-folder",
                 "path": "/home/op/.flai/agents/harbour/S-0042",
-                "project": "harbour",
+                "project": "/home/op/git/harbour",
                 "story": "S-0042",
                 "story_status": "done",
                 "size": 52310
@@ -43,7 +43,7 @@
               {
                 "kind": "cache-folder",
                 "path": "/home/op/.flai/agents/quay/S-0117",
-                "project": "quay",
+                "project": "/home/op/git/quay",
                 "story": "S-0117",
                 "story_status": "gone",
                 "size": 4823011
@@ -89,7 +89,7 @@
               {
                 "kind": "cache-folder",
                 "path": "/home/op/.flai/agents/harbour/S-0042",
-                "project": "harbour",
+                "project": "/home/op/git/harbour",
                 "story": "S-0042",
                 "story_status": "done",
                 "size": 52310,
@@ -98,7 +98,7 @@
               {
                 "kind": "cache-folder",
                 "path": "/home/op/.flai/agents/quay/S-0117",
-                "project": "quay",
+                "project": "/home/op/git/quay",
                 "story": "S-0117",
                 "story_status": "gone",
                 "size": 4823011,
@@ -109,6 +109,37 @@
             "removed": 4,
             "failed": 1,
             "log": []
+          }
+        },
+        {
+          "path": "/api/settings",
+          "method": "GET",
+          "body": {
+            "here": false,
+            "host": {
+              "projects": {
+                "running": true,
+                "served": [
+                  {
+                    "key": "harbour",
+                    "name": "harbour",
+                    "root": "/home/op/git/harbour",
+                    "from": "registry",
+                    "state": "connected",
+                    "settings": true
+                  },
+                  {
+                    "key": "quay",
+                    "name": "quay",
+                    "root": "/home/op/git/quay",
+                    "from": "registry",
+                    "state": "connected",
+                    "settings": true
+                  }
+                ],
+                "unserved": []
+              }
+            }
           }
         }
       ]
@@ -149,7 +180,7 @@
               {
                 "kind": "cache-folder",
                 "path": "/home/op/.flai/agents/harbour/S-0042",
-                "project": "harbour",
+                "project": "/home/op/git/harbour",
                 "story": "S-0042",
                 "story_status": "done",
                 "size": 52310
@@ -157,7 +188,7 @@
               {
                 "kind": "cache-folder",
                 "path": "/home/op/.flai/agents/quay/S-0117",
-                "project": "quay",
+                "project": "/home/op/git/quay",
                 "story": "S-0117",
                 "story_status": "gone",
                 "size": 4823011
@@ -203,7 +234,7 @@
               {
                 "kind": "cache-folder",
                 "path": "/home/op/.flai/agents/harbour/S-0042",
-                "project": "harbour",
+                "project": "/home/op/git/harbour",
                 "story": "S-0042",
                 "story_status": "done",
                 "size": 52310,
@@ -212,7 +243,7 @@
               {
                 "kind": "cache-folder",
                 "path": "/home/op/.flai/agents/quay/S-0117",
-                "project": "quay",
+                "project": "/home/op/git/quay",
                 "story": "S-0117",
                 "story_status": "gone",
                 "size": 4823011,
@@ -223,6 +254,37 @@
             "removed": 4,
             "failed": 1,
             "log": []
+          }
+        },
+        {
+          "path": "/api/settings",
+          "method": "GET",
+          "body": {
+            "here": false,
+            "host": {
+              "projects": {
+                "running": true,
+                "served": [
+                  {
+                    "key": "harbour",
+                    "name": "harbour",
+                    "root": "/home/op/git/harbour",
+                    "from": "registry",
+                    "state": "connected",
+                    "settings": true
+                  },
+                  {
+                    "key": "quay",
+                    "name": "quay",
+                    "root": "/home/op/git/quay",
+                    "from": "registry",
+                    "state": "connected",
+                    "settings": true
+                  }
+                ],
+                "unserved": []
+              }
+            }
           }
         }
       ]
@@ -281,7 +343,7 @@
               {
                 "kind": "cache-folder",
                 "path": "/home/op/.flai/agents/harbour/S-0042",
-                "project": "harbour",
+                "project": "/home/op/git/harbour",
                 "story": "S-0042",
                 "story_status": "done",
                 "size": 52310
@@ -289,7 +351,7 @@
               {
                 "kind": "cache-folder",
                 "path": "/home/op/.flai/agents/quay/S-0117",
-                "project": "quay",
+                "project": "/home/op/git/quay",
                 "story": "S-0117",
                 "story_status": "gone",
                 "size": 4823011
@@ -299,6 +361,37 @@
             "removed": 0,
             "failed": 0,
             "host_enabled": false
+          }
+        },
+        {
+          "path": "/api/settings",
+          "method": "GET",
+          "body": {
+            "here": false,
+            "host": {
+              "projects": {
+                "running": true,
+                "served": [
+                  {
+                    "key": "harbour",
+                    "name": "harbour",
+                    "root": "/home/op/git/harbour",
+                    "from": "registry",
+                    "state": "connected",
+                    "settings": true
+                  },
+                  {
+                    "key": "quay",
+                    "name": "quay",
+                    "root": "/home/op/git/quay",
+                    "from": "registry",
+                    "state": "connected",
+                    "settings": true
+                  }
+                ],
+                "unserved": []
+              }
+            }
           }
         }
       ]
@@ -338,7 +431,7 @@
               {
                 "kind": "cache-folder",
                 "path": "/home/op/.flai/agents/harbour/S-0042",
-                "project": "harbour",
+                "project": "/home/op/git/harbour",
                 "story": "S-0042",
                 "story_status": "done",
                 "size": 52310
@@ -346,7 +439,7 @@
               {
                 "kind": "cache-folder",
                 "path": "/home/op/.flai/agents/quay/S-0117",
-                "project": "quay",
+                "project": "/home/op/git/quay",
                 "story": "S-0117",
                 "story_status": "gone",
                 "size": 4823011
@@ -364,6 +457,37 @@
           "status": 403,
           "body": {
             "error": "the host action \"host\" is not enabled for harbour. On the host, in the project, run: flai serve enable host"
+          }
+        },
+        {
+          "path": "/api/settings",
+          "method": "GET",
+          "body": {
+            "here": false,
+            "host": {
+              "projects": {
+                "running": true,
+                "served": [
+                  {
+                    "key": "harbour",
+                    "name": "harbour",
+                    "root": "/home/op/git/harbour",
+                    "from": "registry",
+                    "state": "connected",
+                    "settings": true
+                  },
+                  {
+                    "key": "quay",
+                    "name": "quay",
+                    "root": "/home/op/git/quay",
+                    "from": "registry",
+                    "state": "connected",
+                    "settings": true
+                  }
+                ],
+                "unserved": []
+              }
+            }
           }
         }
       ]

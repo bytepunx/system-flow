@@ -6,7 +6,14 @@
 	// action, after one confirmation; while that is off, HostActionNotice offers its Turn on, and
 	// the panel lists again once it passes. flai lists again and removes what is left over then,
 	// so the page shows its report, what went and why anything did not, and lists again.
+	// A folder's story links its item page in the project the folder belongs to (S-1054): flai names
+	// that project by its root folder, whose key the served projects in GET /api/settings give, read
+	// once a folder with a story to link is listed. The story stays text when flai marks it gone, or
+	// when the project's key is not known, as when the settings cannot be read.
 	import { api } from '$lib/api';
+	import { idHref } from '$lib/idlinks';
+	import { projectHref } from '$lib/projectlinks';
+	import type { SettingsView } from '$lib/settings';
 	import { onMount } from 'svelte';
 	import HostActionNotice from './HostActionNotice.svelte';
 
@@ -41,6 +48,10 @@
 	let confirming = $state(false);
 	let report = $state<Report | null>(null);
 	let failed = $state<string | null>(null);
+	// The key of each project flai serve serves, by its root folder; empty until read, or when the
+	// read fails.
+	let keys = $state<Record<string, string>>({});
+	let keysAsked = false;
 
 	const groups = $derived(KINDS.map(group).filter((g) => g.items.length));
 	const removed = $derived(report?.items.filter((i) => i.removed) ?? []);
@@ -74,17 +85,27 @@
 		return i.names?.length ? `${id} ${i.names.join(', ')}` : id;
 	}
 
-	// What else says what it is: an image with no name is untagged; a folder's story and status.
-	function note(i: Item): string {
-		if (i.kind !== 'cache-folder') return i.names?.length ? '' : 'untagged';
-		return [i.story, i.story_status].filter(Boolean).join(', ');
+	// Whether something else says what it is: an image with no name is untagged; a folder has its
+	// story and status.
+	function noted(i: Item): boolean {
+		return i.kind === 'cache-folder' ? !!(i.story || i.story_status) : !i.names?.length;
 	}
 
-	// The item in one line, for the report.
-	function what(i: Item): string {
-		const n = note(i);
-		if (!n) return name(i);
-		return i.kind === 'cache-folder' ? `${name(i)} (${n})` : `${name(i)} ${n}`;
+	const rootOf = (path: string) => path.replace(/\/+$/, '');
+
+	// Whether an item is a folder whose story may link: it names its story and project, and flai
+	// does not mark the story gone.
+	function linkable(i: Item): boolean {
+		return i.kind === 'cache-folder' && !!i.story && !!i.project && i.story_status !== 'gone';
+	}
+
+	// Where a folder's story leads in its project; undefined when it may not link, or the project's
+	// key is not known.
+	function storyHref(i: Item): string | undefined {
+		if (!linkable(i) || !i.story || !i.project) return undefined;
+		const key = keys[rootOf(i.project)];
+		const target = idHref(i.story);
+		return key && target ? projectHref(target, key) : undefined;
 	}
 
 	function summary(r: Report): string {
@@ -104,10 +125,28 @@
 				loadFailed = body.error ?? r.statusText;
 				return;
 			}
-			view = { ...body, items: body.items ?? [] };
+			const items: Item[] = body.items ?? [];
+			view = { ...body, items };
 			loadFailed = null;
+			void loadKeys(items);
 		} catch {
 			loadFailed = 'Could not reach the dashboard.';
+		}
+	}
+
+	// The served projects' keys by their roots, read once a listed folder's story may link; a failed
+	// read leaves every story as text.
+	async function loadKeys(items: Item[]) {
+		if (keysAsked || !items.some(linkable)) return;
+		keysAsked = true;
+		try {
+			const r = await api('/api/settings');
+			if (!r.ok) return;
+			const body: SettingsView = await r.json();
+			const served = body.host?.projects?.served ?? [];
+			keys = Object.fromEntries(served.map((p) => [rootOf(p.root), p.key]));
+		} catch {
+			// the stories stay text
 		}
 	}
 
@@ -129,7 +168,9 @@
 				failed = body.error ?? r.statusText;
 				return;
 			}
-			report = { ...body, items: body.items ?? [] };
+			const items: Item[] = body.items ?? [];
+			report = { ...body, items };
+			void loadKeys(items);
 			await load();
 		} catch {
 			failed = 'Could not reach the dashboard.';
@@ -142,6 +183,39 @@
 		void load();
 	});
 </script>
+
+<!-- eslint-disable svelte/no-navigation-without-resolve -- idHref resolve()s the page; only ?project= is added -->
+{#snippet story(i: Item)}
+	{@const href = storyHref(i)}
+	{#if href}
+		<a class="font-mono underline" {href} data-testid="id-link" data-id={i.story}>{i.story}</a>
+	{:else}
+		{i.story}
+	{/if}
+{/snippet}
+<!-- eslint-enable svelte/no-navigation-without-resolve -->
+
+<!-- What else says what it is: an image with no name is untagged; a folder's story and status. -->
+{#snippet note(i: Item)}
+	{#if i.kind !== 'cache-folder'}
+		{i.names?.length ? '' : 'untagged'}
+	{:else if i.story}
+		{@render story(i)}{i.story_status ? `, ${i.story_status}` : ''}
+	{:else}
+		{i.story_status ?? ''}
+	{/if}
+{/snippet}
+
+<!-- The item in one line, for the report. -->
+{#snippet what(i: Item)}
+	{#if !noted(i)}
+		{name(i)}
+	{:else if i.kind === 'cache-folder'}
+		{name(i)} ({@render note(i)})
+	{:else}
+		{name(i)} {@render note(i)}
+	{/if}
+{/snippet}
 
 <div
 	class="mt-4 max-w-3xl rounded border border-line bg-surface p-4 text-sm"
@@ -156,14 +230,16 @@
 			{#if removed.length}
 				<ul class="mt-1" aria-label="Removed" data-testid="host-cleanup-removed">
 					{#each removed as i, n (n)}
-						<li class="py-0.5">{what(i)} removed</li>
+						<li class="py-0.5">{@render what(i)} removed</li>
 					{/each}
 				</ul>
 			{/if}
 			{#if kept.length}
 				<ul class="mt-1" aria-label="Not removed" data-testid="host-cleanup-kept">
 					{#each kept as i, n (n)}
-						<li class="py-0.5 text-warn">{what(i)} not removed: {i.error ?? 'no reason given'}</li>
+						<li class="py-0.5 text-warn">
+							{@render what(i)} not removed: {i.error ?? 'no reason given'}
+						</li>
 					{/each}
 				</ul>
 			{/if}
@@ -190,7 +266,7 @@
 				{#each g.items as i, n (n)}
 					<li class="flex items-baseline gap-2 py-0.5" data-testid="host-cleanup-item">
 						<span class="min-w-0 truncate font-mono" title={i.id ?? i.path}>{name(i)}</span>
-						<span class="text-muted">{note(i)}</span>
+						<span class="text-muted">{@render note(i)}</span>
 						<span class="ml-auto shrink-0 tabular-nums">{bytes(i.size)}</span>
 					</li>
 				{/each}
