@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:08Z
-updated: 2026-12-30T05:44:02Z
+updated: 2026-12-30T06:07:47Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -55,13 +55,15 @@ usage:
           cache_read: 845871
           cache_write: 116713
           cost: 1.2125
-draft: true
 forecast:
   duration: 1h
   delivery: 2026-12-30T18:26:00Z
   basis: "Its own forecast of 1h; 19th in the pull order with an in-progress limit of 4, behind S-1014, S-1081, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051 and S-1052."
   by: flai
   at: 2026-12-30T05:44:02Z
+finalized:
+  by: alex
+  at: 2026-12-30T06:07:47Z
 ---
 # S-1053 Threads, conversations, a story agent's waits, the review page, issue stories, and the ADR form link every ID they name, and a thread's or conversation's header is its permalink
 
