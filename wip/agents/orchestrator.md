@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2801.8020
-accrued_seconds: 1665943
-tasks_completed: 6778
-last_run: 2026-12-30T07:28:44Z
+accrued_cost: 2808.1413
+accrued_seconds: 1667059
+tasks_completed: 6796
+last_run: 2026-12-30T08:08:34Z
 ---
 
 # Orchestrator activity
@@ -47493,6 +47493,132 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 47
 - Cost: 0.4038 USD, estimated
+
+### 2026-12-30T07:31:45Z
+
+- Summary: Published flaiover 0.78.14 (from 0.78.13, tag flaiover/v0.78.14, pushed), bundling S-1048, under the threshold policy: 1 accepted story not yet released, at or over the count threshold of 1 (value 0 of 1000, S-1048 unvalued)
+- Items: S-1048
+- Seconds: 17
+- Cost: 0.2101 USD, estimated
+
+### 2026-12-30T07:32:28Z
+
+- Summary: flaiover 0.78.14 is published, up from 0.78.13. The tag `flaiover/v0.78.14` is pushed, and the release contains S-1048.
+- Items: none
+- Seconds: 43
+- Cost: 0.1812 USD, estimated
+
+### 2026-12-30T07:51:02Z
+
+- Summary: Recommended an answer on TH-1757, citing design/adrs/0405-before-every-move-to-review-a-story-s-agent-has-its-verifier-review-the-diff-at.md § Decision
+- Items: S-1090
+- Seconds: 44
+- Cost: 0.4314 USD, estimated
+
+### 2026-12-30T07:51:44Z
+
+- Summary: Answered TH-1758, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1090
+- Seconds: 42
+- Cost: 0.0000 USD
+
+### 2026-12-30T07:52:27Z
+
+- Summary: S-1090: recommended 1a and 2a on TH-1757 (first review beside the first close-out; a fix's review reads the fix and the met criteria whose files it changed), left open for the operator since it changes ADR-0405 §1 and §5. Set the story's first cost of delay input, time_lost_per_cycle 1h, as its planner recommended on TH-1758, and resolved that thread; no value yet, the planner works it out.
+- Items: S-1090
+- Seconds: 43
+- Cost: 0.1156 USD, estimated
+
+### 2026-12-30T07:53:11Z
+
+- Summary: TH-1758 is settled, and TH-1757 waits for your answer. Both are on S-1090, which has the verifier's first review run beside the close-out.
+- Items: none
+- Seconds: 44
+- Cost: 0.1257 USD, estimated
+
+### 2026-12-30T07:54:01Z
+
+- Summary: Answered TH-1759, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1090
+- Seconds: 37
+- Cost: 0.6737 USD, estimated
+
+### 2026-12-30T07:54:41Z
+
+- Summary: Recommended an answer on TH-1761, citing design/adrs/0342-the-close-out-s-sync-step-its-last-check-its-reuse-across-a-clean-rebase-and.md § Decision
+- Items: S-1089
+- Seconds: 40
+- Cost: 0.1688 USD, estimated
+
+### 2026-12-30T07:55:15Z
+
+- Summary: Answered TH-1760, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1089
+- Seconds: 34
+- Cost: 0.0000 USD
+
+### 2026-12-30T07:55:51Z
+
+- Summary: Approved the plan of S-1090 on TH-1759 (five tasks, forecast 1h45m, value 150 USD a week) and resolved the thread. Its two choices that change ADR-0405 stay with the operator on TH-1757. TH-1758 was already settled and resolved by an earlier run, so nothing was done there.
+- Items: S-1090
+- Seconds: 36
+- Cost: 0.1790 USD, estimated
+
+### 2026-12-30T07:56:29Z
+
+- Summary: Set S-1089's first cost of delay input, time_lost_per_cycle 1h30m, as its planner recommended on TH-1760, and resolved the thread. Recommended on TH-1761 that a covered tier runs by itself while its cover is reused, and left it open for the operator: it changes criterion 1's words and no ADR settles it. The rest of the plan (six tasks, forecast 1h15m) fits.
+- Items: S-1089
+- Seconds: 38
+- Cost: 0.0000 USD
+
+### 2026-12-30T07:57:13Z
+
+- Summary: Resolved TH-1760 again: the planner's confirmation, written after the first resolve, had reopened it. S-1089's value is 225 USD a week from the 1h30m input.
+- Items: S-1089
+- Seconds: 44
+- Cost: 0.3737 USD, estimated
+
+### 2026-12-30T07:57:55Z
+
+- Summary: All four threads are handled: three are resolved, and TH-1761 stays open for your decision.
+- Items: none
+- Seconds: 42
+- Cost: 0.1664 USD, estimated
+
+### 2026-12-30T07:58:51Z
+
+- Summary: TH-1760 was already settled: S-1089 has time_lost_per_cycle 1h30m and its planner wrote 225 USD a week. The plans of S-1089 (six tasks, 1h15m) and S-1090 (five tasks, 1h45m) were already reviewed; their open choices wait for the operator on TH-1761 and TH-1757. Ran flai order --by wsjf --apply on the ready column: S-1089 first at 180/h, S-1090 second at 85.71/h.
+- Items: S-1089, S-1090
+- Seconds: 51
+- Cost: 0.9408 USD, estimated
+
+### 2026-12-30T08:04:55Z
+
+- Summary: Reviewed S-1087 at ac70b8664ab4: the close-out passed at the branch's head and the verifier found both criteria met. Enqueued nothing: alex had approved it at 07:57:53 UTC and it is in the validating lane (value 15 USD a week). Opened TH-1762 on two small gaps in the guard's reading, perl -MFile::Copy and code partly from a variable, recommending one new issue.
+- Items: S-1087
+- Seconds: 364
+- Cost: 1.5750 USD, estimated
+
+### 2026-12-30T08:05:37Z
+
+- Summary: All four reasons are dealt with. S-1087 is landing on your approval, and S-1089 and S-1090 are ready, but each needs an answer from you.
+- Items: none
+- Seconds: 42
+- Cost: 0.1691 USD, estimated
+
+### 2026-12-30T08:07:56Z
+
+- Summary: Verified S-1088 at 1cd5cbe99: the close-out passed at the branch's head, and the verifier matched both criteria to changed files. queue_add changed nothing, since alex had enqueued it at 08:01:52Z; it is second in the queue, behind S-1087, which is in validate. Cost of delay 12.5 a week, forecast 35m.
+- Items: S-1088
+- Seconds: 117
+- Cost: 1.0288 USD, estimated
+
+### 2026-12-30T08:08:34Z
+
+- Summary: Resolved TH-1756 on S-1049, which I opened: agent-S-1049 made splitIds linear in T-4695, commit 22a7751fb, with a test on 148 KB holding 4,000 IDs. I read the diff and the test and did not run them. No policy figure applies.
+- Items: S-1049, T-4695
+- Seconds: 38
+- Cost: 0.0000 USD
 
 ## Refusals
 

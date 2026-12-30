@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 455
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 12
-      output: 45
-      cache_read: 1369958
-      cache_write: 49124
-      cost: 1.1083
+      input: 267
+      output: 17360
+      cache_read: 1407028
+      cache_write: 61354
+      cost: 1.1205
 ---
 # T-4672 flai guard finds the files curl, wget, tar, unzip, make's own files, and other programs that write by a flag
 

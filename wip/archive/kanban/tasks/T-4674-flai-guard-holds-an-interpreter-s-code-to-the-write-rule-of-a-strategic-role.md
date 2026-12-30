@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 680
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 36
-      output: 216
-      cache_read: 4954962
-      cache_write: 121744
-      cost: 3.9651
+      input: 955
+      output: 62105
+      cache_read: 5033577
+      cache_write: 219492
+      cost: 4.0086
 ---
 # T-4674 flai guard holds an interpreter's code to the write rule of a strategic role and of a read-only sub-agent
 

@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 212
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 9
-      output: 26
-      cache_read: 1365820
-      cache_write: 45178
-      cost: 1.1027
+      input: 483
+      output: 5912
+      cache_read: 1396257
+      cache_write: 58907
+      cost: 0.8707
 ---
 # T-4678 The strategic-agents convention, its template, and the documents that describe it name the assistant and the merger, and a test holds them to the role files
 

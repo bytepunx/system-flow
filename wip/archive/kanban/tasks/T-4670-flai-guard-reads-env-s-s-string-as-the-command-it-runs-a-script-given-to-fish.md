@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 551
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 16
-      output: 105
-      cache_read: 1213279
-      cache_write: 32702
-      cost: 0.9732
+      input: 234
+      output: 15243
+      cache_read: 1235403
+      cache_write: 53871
+      cost: 0.9838
 ---
 # T-4670 flai guard reads env -S's string as the command it runs, a script given to fish, tcsh, or csh, and a program behind more wrappers
 

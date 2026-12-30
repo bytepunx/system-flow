@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 176
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 6
-      output: 17
-      cache_read: 805295
-      cache_write: 24159
-      cost: 0.6478
+      input: 156
+      output: 10147
+      cache_read: 822407
+      cache_write: 35862
+      cost: 0.6549
 ---
 # T-4673 flai guard finds the code an interpreter is given, on the line, in a heredoc or a pipe, or in a script file
 

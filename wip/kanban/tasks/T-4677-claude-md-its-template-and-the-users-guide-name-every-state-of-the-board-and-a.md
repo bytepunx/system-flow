@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 192
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 7
-      output: 23
-      cache_read: 1041108
-      cache_write: 36251
-      cost: 0.8419
+      input: 369
+      output: 4514
+      cache_read: 1066103
+      cache_write: 44978
+      cost: 0.6648
+    - model: claude-sonnet-5-6
+      input: 88
+      output: 53038
+      cache_read: 4636280
+      cache_write: 512756
+      cost: 2.2761
 ---
 # T-4677 CLAUDE.md, its template, and the users guide name every state of the board, and a test holds them to it
 

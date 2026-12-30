@@ -3,18 +3,25 @@ id: S-1049
 type: story
 nature: improvement
 title: flai's free text in LogText, action notices, and agent reasons links every artifact ID it names
-status: ready
+status: in-progress
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:17Z
-updated: 2026-12-30T07:29:52Z
+updated: 2026-12-30T08:07:53Z
 transitions:
   - to: ready
     at: 2026-12-30T06:08:33Z
     by: alex
+  - to: in-progress
+    at: 2026-12-30T07:56:48Z
+    by: agent-S-1049
+blocked:
+  - from: 2026-12-30T07:57:27Z
+    until: 2026-12-30T08:07:53Z
+    reason: awaiting the operator on TH-1756
 tags: [dashboard]
 topics: [dashboard]
-touches: [flaiover/src/lib/components/LogText.svelte, flaiover/src/lib/components/LogText.svelte.test.ts, design/components/flaiover/src/lib/components/LogText.examples.json, flaiover/src/lib/components/DismissibleNotice.svelte, flaiover/src/lib/components/DismissibleNotice.svelte.test.ts, design/components/flaiover/src/lib/components/DismissibleNotice.examples.json, flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, design/system/flaiover-dashboard.md]
+touches: [flaiover/src/lib/components/LogText.svelte, flaiover/src/lib/components/LogText.svelte.test.ts, design/components/flaiover/src/lib/components/LogText.examples.json, flaiover/src/lib/components/DismissibleNotice.svelte, flaiover/src/lib/components/DismissibleNotice.svelte.test.ts, design/components/flaiover/src/lib/components/DismissibleNotice.examples.json, flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, design/system/flaiover-dashboard.md, flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts]
 after: [S-1048]
 agent:
   harness: claude-code
@@ -22,9 +29,20 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 377
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-30
+      work: 19
+  models:
+    - model: claude-opus-5-5
+      input: 42
+      output: 265
+      cache_read: 3661790
+      cache_write: 251972
+      cost: 1.6214
   strategic:
     - kind: planner
       seconds: 625
@@ -88,6 +106,7 @@ This is the shared half of table A of E-0044's inventory.
 - T-4460 LogText and DismissibleNotice link every artifact ID in their text
 - T-4461 reasonParts links every kind of artifact ID, and StoryAgent and HostAgentNotice draw its parts
 - T-4462 The dashboard design says which free text renderers link artifact IDs
+- T-4695 splitIds finds whether an ID sits in a path in time linear in the text's length
 
 ## Notes
 

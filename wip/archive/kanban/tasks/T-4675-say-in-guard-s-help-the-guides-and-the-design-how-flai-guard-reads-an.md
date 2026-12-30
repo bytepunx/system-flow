@@ -24,16 +24,16 @@ touches: [flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.m
 after: [T-4674]
 usage:
   source: log
-  seconds: 255
+  seconds: 276
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 12
-      output: 48
-      cache_read: 440240
-      cache_write: 26577
-      cost: 0.3646
+      input: 88
+      output: 5711
+      cache_read: 462860
+      cache_write: 20183
+      cost: 0.3686
 ---
 # T-4675 Say in guard's help, the guides, and the design how flai guard reads an interpreter's code, show it through the hook, and close I-0479
 

@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 313
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 8
-      output: 27
-      cache_read: 774607
-      cache_write: 28820
-      cost: 0.6275
+      input: 151
+      output: 9829
+      cache_read: 796604
+      cache_write: 34736
+      cost: 0.6344
 ---
 # T-4671 flai guard resolves a path's links before it takes it as one under the temporary folder, and judges a link made there by what it leads to
 

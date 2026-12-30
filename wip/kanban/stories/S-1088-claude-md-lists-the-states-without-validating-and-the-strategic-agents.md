@@ -3,10 +3,10 @@ id: S-1088
 type: story
 nature: remediation
 title: CLAUDE.md lists the states without validating, and the strategic-agents convention names four roles, not the assistant or the merger
-status: in-progress
+status: review
 owner: alex
 created: 2026-12-30T05:57:35Z
-updated: 2026-12-30T07:24:31Z
+updated: 2026-12-30T08:01:38Z
 transitions:
   - to: ready
     at: 2026-12-30T06:28:14Z
@@ -14,9 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-30T07:24:31Z
     by: agent-S-1088
+  - to: review
+    at: 2026-12-30T08:01:38Z
+    by: agent-S-1088
 tags: [conventions, template]
 topics: [conventions, template]
-touches: [CLAUDE.md, template/root/CLAUDE.md.tmpl, docs/users/index.md, flai/internal/workflow/docs_test.go, design/system/conventions.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/conventions/README.md, template/root/design/conventions/README.md, docs/operators/index.md, flai/internal/roles/baseline_test.go, template/CHANGELOG.md, design/issues/I-0513-claude-md-lists-the-states-without-validating-and-the-strategic-agents.md, design/issues/summary.md]
+touches: [CLAUDE.md, template/root/CLAUDE.md.tmpl, docs/users/index.md, flai/internal/workflow/docs_test.go, design/system/conventions.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/conventions/README.md, template/root/design/conventions/README.md, docs/operators/index.md, flai/internal/roles/baseline_test.go, template/CHANGELOG.md, design/issues/I-0513-claude-md-lists-the-states-without-validating-and-the-strategic-agents.md, design/issues/summary.md, design/system/strategic-agents.md, design/system/agent-narrative.md, design/system/repository-layout.md, docs/users/flai.md, template/root/wip/agents/README.md, design/system/workflow-agents.md, design/system/flaiover-dashboard.md, flai/cmd/role.go, docs/users/flai-reference.md, design/issues/I-0594-the-merger-s-and-the-baseline-roles-activity-is-not-logged-in-a-project-without.md, design/issues/I-0595-documents-and-command-help-that-s-1088-did-not-touch-still-give-four-built-in.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -27,20 +30,32 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 278
-  estimated: true
-  priced_by: estimate
+  seconds: 2234
+  priced_by: harness
   turns:
     - day: 2026-12-30
+      ceremony: 1
       test_runs: 3
-      work: 13
+      work: 62
+  subagents:
+    - type: verifier
+      runs: 3
+      calls: 40
+      cost: 2.2761
+      last: 2026-12-30T07:53:05Z
   models:
     - model: claude-opus-5-6
-      input: 36
-      output: 173
-      cache_read: 3749781
-      cache_write: 331968
-      cost: 3.1899
+      input: 3979
+      output: 48708
+      cache_read: 11503104
+      cache_write: 485310
+      cost: 7.1732
+    - model: claude-sonnet-5-6
+      input: 88
+      output: 53038
+      cache_read: 4636280
+      cache_write: 512756
+      cost: 2.2761
   strategic:
     - kind: planner
       seconds: 291
@@ -53,15 +68,21 @@ usage:
           cache_write: 278568
           cost: 3.7565
     - kind: orchestrator
-      seconds: 144
+      seconds: 261
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 30
-          output: 278
-          cache_read: 1254657
-          cache_write: 173583
-          cost: 1.7815
+          input: 44
+          output: 363
+          cache_read: 1791266
+          cache_write: 270911
+          cost: 2.5691
+        - model: claude-sonnet-5-6
+          input: 14
+          output: 105
+          cache_read: 336044
+          cache_write: 124004
+          cost: 0.2412
     - kind: analyzer
       seconds: 63
       estimated: true
@@ -95,6 +116,19 @@ forecast:
 finalized:
   by: orchestrator
   at: 2026-12-30T06:27:34Z
+evidence:
+  - criterion: The cause I-0513 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 1cd5cbe998307871372569f92a4c02c93feccd48
+    files: [CLAUDE.md, template/root/CLAUDE.md.tmpl, docs/users/index.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, design/conventions/README.md, template/root/design/conventions/README.md, flai/internal/workflow/docs_test.go, flai/internal/roles/baseline_test.go]
+    test: "TestTheDocumentsNameEveryStateOfTheBoard and TestTheStrategicAgentsConventionNamesEveryBaselineRole: both failed on the documents before the change, and passed in close-out S-1088-20261230T075611Z, reused at this head"
+    by: agent-S-1088
+    at: 2026-12-30T08:01:24Z
+  - criterion: "I-0513 is closed with `flai issue close I-0513 --reason` saying what fixed it"
+    commit: 1cd5cbe998307871372569f92a4c02c93feccd48
+    files: [design/issues/I-0513-claude-md-lists-the-states-without-validating-and-the-strategic-agents.md, design/issues/summary.md]
+    test: "I-0513 is closed with its reason, by flai issue close; flai check passed in close-out S-1088-20261230T080043Z"
+    by: agent-S-1088
+    at: 2026-12-30T08:01:24Z
 ---
 # S-1088 CLAUDE.md lists the states without validating, and the strategic-agents convention names four roles, not the assistant or the merger
 
@@ -103,8 +137,8 @@ finalized:
 This story remediates [I-0513](../../../design/issues/I-0513-claude-md-lists-the-states-without-validating-and-the-strategic-agents.md), "CLAUDE.md lists the states without validating, and the strategic-agents convention names four roles, not the assistant or the merger", which the analyses in [2026-12-21-all.md](../../../design/analysis/2026-12-21-all.md) and [2026-12-30-all.md](../../../design/analysis/2026-12-30-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0513 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0513 is closed with `flai issue close I-0513 --reason` saying what fixed it
+- [x] The cause I-0513 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0513 is closed with `flai issue close I-0513 --reason` saying what fixed it
 
 ## Tasks
 - T-4677 CLAUDE.md, its template, and the users guide name every state of the board, and a test holds them to it

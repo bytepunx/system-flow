@@ -3,15 +3,22 @@ id: T-4460
 type: task
 nature: improvement
 title: LogText and DismissibleNotice link every artifact ID in their text
-status: backlog
+status: in-progress
 parent: S-1049
 owner: alex
 created: 2026-12-23T05:55:13Z
-updated: 2026-12-29T23:33:13Z
-transitions: []
+updated: 2026-12-30T08:04:04Z
+transitions:
+  - to: ready
+    at: 2026-12-30T08:04:03Z
+    by: agent-S-1049
+  - to: in-progress
+    at: 2026-12-30T08:04:04Z
+    by: agent-S-1049
 stream: S-1049
 tags: [dashboard]
 touches: [flaiover/src/lib/components/LogText.svelte, flaiover/src/lib/components/LogText.svelte.test.ts, design/components/flaiover/src/lib/components/LogText.examples.json, flaiover/src/lib/components/DismissibleNotice.svelte, flaiover/src/lib/components/DismissibleNotice.svelte.test.ts, design/components/flaiover/src/lib/components/DismissibleNotice.examples.json]
+after: [T-4695]
 usage:
   source: sum
   seconds: 0

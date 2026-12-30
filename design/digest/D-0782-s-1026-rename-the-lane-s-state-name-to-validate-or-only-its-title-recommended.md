@@ -9,7 +9,7 @@ date: 2026-12-21
 status: absorbed
 absorbed_by: "design/system/workflow.md#the-validating-lane-e-0041"
 asked_again: []
-cited: [TH-1563]
+cited: [S-1088, TH-1563]
 ---
 
 # D-0782 S-1026: rename the lane's state name to validate, or only its title: Recommended: rename the state itself to `validate`

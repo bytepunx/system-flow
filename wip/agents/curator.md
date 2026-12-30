@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 642.0245
-accrued_seconds: 108120
-tasks_completed: 471
-last_run: 2026-12-30T06:24:22Z
+accrued_cost: 644.3695
+accrued_seconds: 109361
+tasks_completed: 472
+last_run: 2026-12-30T07:50:36Z
 ---
 
 # Curator activity
@@ -3778,3 +3778,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0682, D-0732, D-0822
 - Seconds: 152
 - Cost: 1.0544 USD, estimated
+
+### 2026-12-30T07:50:36Z
+
+- Summary: Took in S-1048, the only story accepted since the last run: wrote no new entry; merged S-1048 into D-0732; absorbed nothing, having searched the design on all 121 active entries' titles and read closely only the likeliest matches (D-0642, D-0668, D-0724, D-0740, D-0771, D-0777), none of which a document states in full; `flai digest compact` compacted nothing and rewrote the citers of two entries, D-0682 and D-0782; left out S-1048's other decisions, as `design/system/flaiover-dashboard.md` already states the link rule and the rest were one-off; and a first copy of the absorption search, which hung on a mistake in my script, was stopped at its time limit without output, which changes nothing here, since the corrected search ran to its end.
+- Trigger: accepted S-1048
+- Items: D-0682, D-0732, D-0782
+- Seconds: 1241
+- Cost: 2.3450 USD, estimated

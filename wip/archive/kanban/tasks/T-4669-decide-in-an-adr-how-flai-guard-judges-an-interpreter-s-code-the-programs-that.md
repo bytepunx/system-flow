@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 373
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 16
-      output: 143
-      cache_read: 979985
-      cache_write: 136353
-      cost: 0.872
+      input: 210
+      output: 13657
+      cache_read: 1106862
+      cache_write: 48265
+      cost: 0.8815
+    - model: claude-sonnet-5-6
+      input: 54
+      output: 56060
+      cache_read: 2608347
+      cache_write: 532190
+      cost: 2.152
 ---
 # T-4669 Decide in an ADR how flai guard judges an interpreter's code, the programs that write, env -S, and a path under the temporary folder
 

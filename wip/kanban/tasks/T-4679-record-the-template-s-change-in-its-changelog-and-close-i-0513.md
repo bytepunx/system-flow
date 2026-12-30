@@ -24,16 +24,16 @@ touches: [template/CHANGELOG.md, design/issues/I-0513-claude-md-lists-the-states
 after: [T-4677, T-4678]
 usage:
   source: log
-  seconds: 8
+  seconds: 12
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 2
-      output: 28
-      cache_read: 344337
-      cache_write: 3335
-      cost: 0.2717
+      input: 119
+      output: 1457
+      cache_read: 344040
+      cache_write: 14515
+      cost: 0.2145
 ---
 # T-4679 Record the template's change in its changelog and close I-0513
 
