@@ -6,7 +6,7 @@ title: Confirming the orchestrator's allow recommendation on a permission thread
 status: backlog
 owner: alex
 created: 2026-12-30T12:33:05Z
-updated: 2026-12-30T14:32:43Z
+updated: 2026-12-30T14:55:50Z
 transitions: []
 tags: [cli]
 topics: [orchestration]
@@ -44,7 +44,6 @@ usage:
           cache_read: 1044400
           cache_write: 147365
           cost: 1.5104
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 45m
@@ -59,6 +58,9 @@ forecast:
   basis: "Its own forecast of 1h9m; 18th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1097, S-1092, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1098 and S-1099."
   by: flai
   at: 2026-12-30T14:32:43Z
+finalized:
+  by: alex
+  at: 2026-12-30T14:55:50Z
 ---
 # S-1100 Confirming the orchestrator's allow recommendation on a permission thread refuses the write, since permission_prompt reads the confirmation's first word
 
