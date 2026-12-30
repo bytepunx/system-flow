@@ -28,7 +28,7 @@ func (a *app) mcpJudge(root, agent string) mcpserver.Judge {
 		log := a.logger().With("component", "mcp", "agent", agent, "tool", tool)
 		unjudged := func(err error) (string, error) {
 			if !slices.Contains(guard.MCPReads, tool) {
-				log.Warn("tool call refused", "why", err.Error())
+				log.Warn("tool call refused", "err", err.Error())
 			}
 			return "", err
 		}
@@ -63,6 +63,9 @@ func (a *app) mcpJudge(root, agent string) mcpserver.Judge {
 		v := guard.Decide(g, guard.Call{Session: run.Session, Role: g.Role, Story: g.Story, Kind: guard.FlaiTool, Name: tool, Tool: tool, Args: args})
 		if v.Outcome == guard.Allow {
 			return "", nil
+		}
+		if g.RoleProblem != "" {
+			log = log.With("err", g.RoleProblem)
 		}
 		log.Warn("tool call refused")
 		if g.Role == guard.RoleOrchestrate && v.Call != "" {

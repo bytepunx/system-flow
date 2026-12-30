@@ -361,6 +361,9 @@ func TestMCPOverHTTPLeavesARunItCannotJudgeTheReads(t *testing.T) {
 	if got := lab.call("triager", "inbox", map[string]any{}); !strings.HasPrefix(got, "error: ") || !strings.Contains(got, "triager.md") || !strings.Contains(got, "flai check") {
 		t.Errorf("with its file not parsing, the role was answered: %s", got)
 	}
+	if said := lab.log.String(); !strings.Contains(said, "tool call refused") || !strings.Contains(said, "err=") || !strings.Contains(said, "triager.md") {
+		t.Errorf("the log does not say why the role's file holds it to nothing: %s", said)
+	}
 	lab.done("triager", "item_get", map[string]any{"id": "S-0001"})
 	lab.write("design/workflows/roles/triager.md", triagerFile)
 	lab.done("triager", "inbox", map[string]any{})

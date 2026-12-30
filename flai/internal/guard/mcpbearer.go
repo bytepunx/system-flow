@@ -44,6 +44,10 @@ var bearerNamed = regexp.MustCompile(`(?:^|[^A-Za-z0-9_])` + BearerEnv + `(?:[^A
 // environFile matches the environment of a process as Linux shows it.
 var environFile = regexp.MustCompile(`^/proc/[^/]+/(?:task/[^/]+/)?environ$`)
 
+// bearerFileNamed matches a word whose last part is bearerFile, alone or in a
+// brace expansion.
+var bearerFileNamed = regexp.MustCompile(`(?:^|[/{,])mcp\.token(?:$|[},])`)
+
 // psFlags matches a word of ps's flags.
 var psFlags = regexp.MustCompile(`^[A-Za-z]+$`)
 
@@ -58,6 +62,8 @@ var (
 	searchTexts       = map[string]string{"ag": "G", "grep": "Dd", "rg": "ETgrt"}
 	searchLongNumbers = []string{"after-context", "before-context", "context", "max-columns", "max-count", "max-depth", "threads"}
 	searchLongTexts   = []string{"exclude", "exclude-dir", "glob", "iglob", "include", "type", "type-not"}
+	// psLongValues are ps's long flags whose value is the next word.
+	psLongValues = []string{"--Group", "--User", "--cols", "--columns", "--format", "--group", "--lines", "--pid", "--ppid", "--quick-pid", "--rows", "--sid", "--sort", "--tty", "--user", "--width"}
 	// bearerTexts are the programs that may name BearerEnv: they write or read
 	// text, and read no variable by its name.
 	bearerTexts = []string{"echo", "flai", "flai.sh", "git", "printf", "sed", "unset"}
@@ -120,6 +126,9 @@ func (g Guard) takesBearer(line string, depth int) string {
 			if at := slices.Index(rest, "grep"); at >= 0 {
 				name, rest = "grep", rest[at+1:]
 			}
+		}
+		if name == "git" || name == "flai" || name == "flai.sh" {
+			rest = notSearched(name, rest)
 		}
 		script, file, shell := shellRuns(s.args[i], rest)
 		if file != "" && depth < scriptDepth {
@@ -217,7 +226,7 @@ func searched(program string, rest []string) []string {
 			flag, value, ok = strings.Cut(long, "=")
 			apart = !ok
 			switch { // GNU programs take a flag cut short, as --regex
-			case shortens(flag, "regexp"):
+			case shortens(flag, "regexp"), program == "ack" && shortens(flag, "match"):
 				flag = "e"
 			case shortens(flag, "file"):
 				flag = "f"
@@ -266,21 +275,55 @@ func shortens(flag, whole string) bool {
 
 // showsEnvironments says whether ps, rest the words after it, is asked for
 // the environment of the processes it lists: its e with no dash, as in ps e
-// and ps auxe, or the -E of another system's.
+// and ps auxe, or the -E of another system's, in no flag's value.
 func showsEnvironments(rest []string) bool {
-	for i, w := range rest {
-		if flags, ok := strings.CutPrefix(w, "-"); ok {
-			if psFlags.MatchString(flags) && strings.Contains(flags, "E") {
-				return true
+	for i := 0; i < len(rest); i++ {
+		w := rest[i]
+		if strings.HasPrefix(w, "--") {
+			if slices.Contains(psLongValues, w) {
+				i++
 			}
 			continue
 		}
-		ofFlag := i > 0 && (strings.HasPrefix(rest[i-1], "--") || strings.HasPrefix(rest[i-1], "-") && strings.ContainsAny(rest[i-1][len(rest[i-1])-1:], "CGOUgkopqstu"))
-		if !ofFlag && psFlags.MatchString(w) && strings.Contains(w, "e") {
+		asks, values := "e", "OUkopqt"
+		if strings.HasPrefix(w, "-") {
+			asks, values = "E", "CGOUgkopqstu"
+			w = w[1:]
+		}
+		if at := strings.IndexAny(w, values); at >= 0 {
+			if at == len(w)-1 {
+				i++
+			}
+			w = w[:at]
+		}
+		if strings.Contains(w, asks) && psFlags.MatchString(w) {
 			return true
 		}
 	}
 	return false
+}
+
+// notSearched are the words after git or flai, by name, but the text of a
+// search: the value of git's -S, -G, and --grep, and what flai doc search
+// looks for.
+func notSearched(name string, rest []string) []string {
+	if name != "git" {
+		if len(rest) > 1 && rest[0] == "doc" && rest[1] == "search" {
+			return nil
+		}
+		return rest
+	}
+	var words []string
+	for i := 0; i < len(rest); i++ {
+		switch w := rest[i]; {
+		case w == "-S" || w == "-G" || w == "--grep":
+			i++
+		case strings.HasPrefix(w, "-S") || strings.HasPrefix(w, "-G") || strings.HasPrefix(w, "--grep="):
+		default:
+			words = append(words, w)
+		}
+	}
+	return words
 }
 
 // printsEnvironment says whether a simple command, its program at i of args,
@@ -318,11 +361,16 @@ func assignsBearerName(args []string) bool {
 }
 
 // namesBearerFile says whether the word w names the file of the project's
-// token, by itself or as a flag's value or curl's @file, or with a pattern the
-// shell would match it with: its last part mcp.token, in .flai-cache or, as
-// after a cd there, in no folder.
+// token, by itself or as a flag's value or curl's @file: the file's own name in
+// any folder, which a relative path, a brace, or a variable may hide, or a
+// pattern the shell would match it with, in .flai-cache, in a parent folder,
+// or, as after a cd there, in no folder. In a word with a space, which may be
+// text, it is the name in .flai-cache alone.
 func namesBearerFile(w string) bool {
 	if i := strings.LastIndexAny(w, "=@<"); i >= 0 && namesBearerFile(w[i+1:]) {
+		return true
+	}
+	if !strings.ContainsAny(w, " \t\n") && bearerFileNamed.MatchString(w) {
 		return true
 	}
 	w = path.Clean(w)
@@ -330,11 +378,8 @@ func namesBearerFile(w string) bool {
 	if ok, err := path.Match(name, bearerFile); err != nil || !ok {
 		return false
 	}
-	if !strings.Contains(w, "/") {
+	if !strings.Contains(w, "/") || dir == ".." {
 		return strings.HasPrefix(name, "mcp")
-	}
-	if strings.ContainsAny(dir, "$`") {
-		return name == bearerFile
 	}
 	ok, err := path.Match(dir, bearerFolder)
 	return err == nil && ok && strings.HasPrefix(dir, ".")
