@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2816.0079
-accrued_seconds: 1668208
-tasks_completed: 6820
-last_run: 2026-12-30T09:16:31Z
+accrued_cost: 2821.0496
+accrued_seconds: 1669068
+tasks_completed: 6830
+last_run: 2026-12-30T10:01:05Z
 ---
 
 # Orchestrator activity
@@ -47788,6 +47788,76 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 42
 - Cost: 0.2316 USD, estimated
 
+### 2026-12-30T09:19:21Z
+
+- Summary: Published flaiover 0.78.15 → 0.78.16 (tag flaiover/v0.78.16, pushed), bundling S-1051. Policy threshold met: count 1 at or over the threshold of 1; value 0 USD a week against 1000, S-1051 unvalued.
+- Items: S-1051
+- Seconds: 18
+- Cost: 0.2168 USD, estimated
+
+### 2026-12-30T09:20:07Z
+
+- Summary: flaiover 0.78.16 is released. I tagged it `flaiover/v0.78.16` and pushed it, with S-1051 as the only story in it. The release policy was met: one accepted story was unreleased, and the threshold is 1. The release is logged in `wip/agents/orchestrator.md`.
+- Items: none
+- Seconds: 46
+- Cost: 0.2085 USD, estimated
+
+### 2026-12-30T09:40:32Z
+
+- Summary: TH-1766 (S-1090 asks again to Write .claude/agents/verifier.md): posted nothing, because only alex's own reply starting with allow lets the write through, and confirming a recommendation there refuses it (I-0571, still open). It asks again because the "Resolved." entry on TH-1765, written before alex's allow, was read as a refusal (I-0597, on S-1090's branch). A diff shows the content is identical to the template copy alex allowed on TH-1764. I would allow it. flai guard refused one read-only shell command of mine for a path that began with a shell variable (ADR-0361); I made the comparison with literal paths. No policy figure applies.
+- Items: S-1090, TH-1766
+- Seconds: 38
+- Cost: 0.7174 USD, estimated
+
+### 2026-12-30T09:41:30Z
+
+- Summary: TH-1766 is settled: alex replied `allow` at 09:40:08Z, while I was checking it. S-1090's agent has written and committed `.claude/agents/verifier.md` (02c1a3bf9), and T-4685 is done.
+- Items: none
+- Seconds: 58
+- Cost: 0.2249 USD, estimated
+
+### 2026-12-30T09:49:54Z
+
+- Summary: Verified S-1050 at 33ff48cb6: the close-out passed at the branch head and the verifier matched all four criteria to changed files, with no blocker. Its queue_add changed nothing, because alex had already enqueued the story at 09:49:16Z; it stands second in the queue behind S-1090, for the validating lane to land. Policy figure under wsjf: none, as S-1050 has no cost of delay value (forecast 55m; E-0044's input awaits the operator on TH-1583).
+- Items: S-1050
+- Seconds: 96
+- Cost: 0.8150 USD, estimated
+
+### 2026-12-30T09:50:41Z
+
+- Summary: S-1050 is verified and waiting to land. It is second in the queue, behind S-1090.
+- Items: none
+- Seconds: 47
+- Cost: 0.2006 USD, estimated
+
+### 2026-12-30T09:56:48Z
+
+- Summary: review:S-1090: verified, and nothing left to approve. The close-out passed at the branch's head bf172ae3a19a and the verifier matched all 8 criteria (8 to the narrative, 4 partly to it). The accept dry run's only blocker is protected_paths (.claude/agents/verifier.md and its template copy; ADR-0106), so only the operator approves it, and alex already had, at 09:48:56 UTC, first in the queue; flai moved it to validate at 09:52:46 UTC. I did not enqueue it, and opened no thread, since an open thread would hold it. Policy figure: value 150 USD a week, forecast 1h45m.
+- Items: S-1090
+- Seconds: 358
+- Cost: 1.0542 USD, estimated
+
+### 2026-12-30T09:57:38Z
+
+- Summary: S-1090 is in the validating lane, and you don't need to do anything. You approved it at 09:48:56 UTC, and flai moved it from review to `validate` at 09:52:46 UTC.
+- Items: none
+- Seconds: 50
+- Cost: 0.3019 USD, estimated
+
+### 2026-12-30T10:00:23Z
+
+- Summary: Enqueued S-1054 under accept_reviews, third in the queue behind S-1090 and S-1050, verified at a235714a0d8f: flai verify passed at that head and the verifier matched all 7 ticked criteria to changed files. Policy wsjf: forecast 1h, no cost of delay value set. Minor, not a blocker: docs/users/flaiover.md line 54 still says a link keeps the project you are looking at, while cache folder and import story links now open another project.
+- Items: S-1054
+- Seconds: 107
+- Cost: 1.0480 USD, estimated
+
+### 2026-12-30T10:01:05Z
+
+- Summary: S-1054 is approved and third in the merge queue, behind S-1090 and S-1050. It has not landed yet; the validating lane still has to verify it over main.
+- Items: none
+- Seconds: 42
+- Cost: 0.2544 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -49148,4 +49218,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-30T07:19:13Z
 
 - Call: `git range-diff`
+- Needs: none
+
+### 2026-12-30T09:40:19Z
+
+- Call: `$W/.claude/agents/verifier.md`
 - Needs: none

@@ -3,20 +3,37 @@ id: T-4476
 type: task
 nature: improvement
 title: The design page, the proposal compare, and the import prompt link their story, and the design page drops its itemHref
-status: backlog
+status: done
 parent: S-1054
 owner: alex
 created: 2026-12-23T05:56:34Z
-updated: 2026-12-30T00:04:42Z
-transitions: []
+updated: 2026-12-30T09:26:18Z
+transitions:
+  - to: ready
+    at: 2026-12-30T09:20:02Z
+    by: agent-S-1054
+  - to: in-progress
+    at: 2026-12-30T09:20:04Z
+    by: agent-S-1054
+  - to: done
+    at: 2026-12-30T09:26:18Z
+    by: agent-S-1054
 stream: S-1054
 tags: [dashboard]
 touches: [flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/lib/components/design/ProposalCompare.svelte, flaiover/src/lib/components/design/ProposalCompare.svelte.test.ts, flaiover/src/lib/components/ImportPrompt.svelte, flaiover/src/lib/components/ImportPrompt.svelte.test.ts]
 after: [T-4475]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 374
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 31
+      output: 8036
+      cache_read: 2761423
+      cache_write: 44929
+      cost: 1.0103
   strategic:
     - kind: orchestrator
       seconds: 11

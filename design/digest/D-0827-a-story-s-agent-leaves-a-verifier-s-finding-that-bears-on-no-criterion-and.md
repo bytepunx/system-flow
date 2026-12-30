@@ -1,0 +1,29 @@
+---
+id: D-0827
+title: A story's agent leaves a verifier's finding that bears on no criterion and breaks nothing, and names it in its Decisions, rather than fix it before the move to review, since a fix costs another close-out and review
+kind: decision
+sources: [S-1051, S-1086]
+topics: [delegation, workflow, acceptance]
+paths: [design/conventions/delegation.md, design/conventions/work-management.md]
+date: 2026-12-30
+status: active
+absorbed_by: ""
+asked_again: []
+cited: []
+---
+
+# D-0827 A story's agent leaves a verifier's finding that bears on no criterion and breaks nothing, and names it in its Decisions, rather than fix it before the move to review, since a fix costs another close-out and review
+
+Under [ADR-0405](../adrs/0405-before-every-move-to-review-a-story-s-agent-has-its-verifier-review-the-diff-at.md) §5, a fix after the verifier's review costs a commit, a new close-out, and a review at the new head. The ADR says what to do with an unmet criterion. It does not say what to do with a finding that bears on none.
+
+S-1051's agent left two such findings and moved the story to review. From its narrative (`wip/archive/agents/S-1051.md`, Decisions):
+
+> Left the verifier's two optional nits, since neither bears on a criterion and fixing either would cost another close-out and review
+
+One was a sentence a design paragraph lacks, the other a comment that now sits above another function.
+
+S-1086's agent also left three minor findings of its last review, and named each in its Decisions (`wip/archive/agents/S-1086.md`). Its reasons were its own: two err on the side of refusing, and the third is a spelling [ADR-0413](../adrs/0413-the-http-mcp-server-judges-each-tool-call-of-a-run-s-caller-with-flai-guard-s.md) does not claim to catch.
+
+So a story's agent leaves such a finding and names it in its Decisions with the reason. This does not cover a criterion found unmet or met in part, which is unticked and then fixed or waived (ADR-0405 §2 and §4), nor a finding that a convention is broken or that the change is wrong. When another finding needs a fix commit anyway, the minor ones cost little more in the same commit. D-0825 holds the operator's answer that narrows the review after a fix, so the cost that is the reason here falls once S-1090 lands.
+
+Sources: S-1051, S-1086.

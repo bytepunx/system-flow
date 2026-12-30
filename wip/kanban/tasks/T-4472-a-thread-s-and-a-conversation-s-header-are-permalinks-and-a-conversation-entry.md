@@ -3,12 +3,21 @@ id: T-4472
 type: task
 nature: improvement
 title: A thread's and a conversation's header are permalinks, and a conversation entry links the story it was written from
-status: backlog
+status: done
 parent: S-1053
 owner: alex
 created: 2026-12-23T05:56:14Z
-updated: 2026-12-29T23:55:52Z
-transitions: []
+updated: 2026-12-30T09:59:22Z
+transitions:
+  - to: ready
+    at: 2026-12-30T09:49:49Z
+    by: agent-S-1053
+  - to: in-progress
+    at: 2026-12-30T09:49:52Z
+    by: agent-S-1053
+  - to: done
+    at: 2026-12-30T09:59:22Z
+    by: agent-S-1053
 stream: S-1053
 tags: [dashboard]
 touches: [flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/components/Messages.svelte, flaiover/src/lib/components/Messages.svelte.test.ts]

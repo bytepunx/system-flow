@@ -23,16 +23,22 @@ tags: [dashboard]
 touches: [flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/lib/components/HostCleanup.svelte, flaiover/src/lib/components/HostCleanup.svelte.test.ts, design/components/flaiover/src/lib/components/HostCleanup.examples.json, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts]
 usage:
   source: log
-  seconds: 985
+  seconds: 986
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 118
-      output: 681
-      cache_read: 6167324
-      cache_write: 146116
-      cost: 2.6155
+      input: 70
+      output: 18224
+      cache_read: 6262808
+      cache_write: 101898
+      cost: 2.2912
+    - model: claude-sonnet-5-6
+      input: 22
+      output: 8515
+      cache_read: 717193
+      cache_write: 110122
+      cost: 0.4322
 ---
 # T-4475 Host agent notices, the deployments page, host cleanup, and the settings panel link the story they name
 

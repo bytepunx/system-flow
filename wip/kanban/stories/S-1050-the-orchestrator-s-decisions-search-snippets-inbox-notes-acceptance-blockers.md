@@ -3,11 +3,11 @@ id: S-1050
 type: story
 nature: improvement
 title: The orchestrator's decisions, search snippets, inbox notes, acceptance blockers, block reasons, and the dashboard's own notices link the IDs they name
-status: in-progress
+status: review
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:31Z
-updated: 2026-12-30T09:14:08Z
+updated: 2026-12-30T09:47:36Z
 transitions:
   - to: ready
     at: 2026-12-30T06:08:35Z
@@ -15,9 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-30T09:14:08Z
     by: agent-S-1050
+  - to: review
+    at: 2026-12-30T09:47:36Z
+    by: agent-S-1050
 tags: [dashboard]
 topics: [dashboard]
-touches: [flaiover/src/lib/components/OrchestratorPanel.svelte, flaiover/src/lib/components/OrchestratorPanel.svelte.test.ts, flaiover/src/routes/search/+page.svelte, flaiover/src/routes/search/search.svelte.test.ts, flaiover/src/lib/components/InboxView.svelte, flaiover/src/lib/components/Inbox.svelte.test.ts, flaiover/src/lib/components/AcceptConfirm.svelte, flaiover/src/lib/components/AcceptConfirm.svelte.test.ts, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", flaiover/src/lib/components/PlannerPanel.svelte, flaiover/src/lib/components/PlannerPanel.svelte.test.ts, flaiover/src/lib/components/PlanAction.svelte, flaiover/src/lib/components/PlanAction.svelte.test.ts, flaiover/src/lib/components/RolePage.svelte, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/components/NewItemForm.svelte, flaiover/src/lib/components/NewItemForm.svelte.test.ts, flaiover/src/lib/components/design/ProposeChange.svelte, flaiover/src/lib/components/design/ProposeChange.svelte.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts]
+touches: [flaiover/src/lib/components/OrchestratorPanel.svelte, flaiover/src/lib/components/OrchestratorPanel.svelte.test.ts, flaiover/src/routes/search/+page.svelte, flaiover/src/routes/search/search.svelte.test.ts, flaiover/src/lib/components/InboxView.svelte, flaiover/src/lib/components/Inbox.svelte.test.ts, flaiover/src/lib/components/AcceptConfirm.svelte, flaiover/src/lib/components/AcceptConfirm.svelte.test.ts, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", flaiover/src/lib/components/PlannerPanel.svelte.test.ts, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/components/NewItemForm.svelte, flaiover/src/lib/components/NewItemForm.svelte.test.ts, flaiover/src/lib/components/design/ProposeChange.svelte, flaiover/src/lib/components/design/ProposeChange.svelte.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, design/system/flaiover-dashboard.md]
 after: [S-1049]
 agent:
   harness: claude-code
@@ -25,9 +28,37 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2019
+  priced_by: harness
+  turns:
+    - day: 2026-12-30
+      ceremony: 5
+      work: 60
+  subagents:
+    - type: general-purpose
+      runs: 2
+      calls: 60
+      cost: 1.5419
+      last: 2026-12-30T09:23:02Z
+    - type: verifier
+      runs: 2
+      calls: 12
+      cost: 0.669
+      last: 2026-12-30T09:46:26Z
+  models:
+    - model: claude-opus-5-5
+      input: 268
+      output: 53080
+      cache_read: 21209056
+      cache_write: 460979
+      cost: 8.5036
+    - model: claude-sonnet-5-6
+      input: 28
+      output: 14172
+      cache_read: 696436
+      cache_write: 183041
+      cost: 0.669
   strategic:
     - kind: planner
       seconds: 484
@@ -46,7 +77,7 @@ usage:
           cache_write: 130662
           cost: 1.8839
     - kind: orchestrator
-      seconds: 246
+      seconds: 342
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -56,11 +87,17 @@ usage:
           cache_write: 159820
           cost: 0.6186
         - model: claude-opus-5-6
-          input: 30
-          output: 226
-          cache_read: 1291091
-          cache_write: 184234
-          cost: 1.8652
+          input: 40
+          output: 319
+          cache_read: 1614804
+          cache_write: 272388
+          cost: 2.3798
+        - model: claude-sonnet-5-6
+          input: 18
+          output: 104
+          cache_read: 478008
+          cache_write: 88498
+          cost: 0.3004
 forecast:
   duration: 55m
   delivery: 2026-12-30T10:41:00Z
@@ -70,6 +107,31 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T06:07:36Z
+evidence:
+  - criterion: "flai's text is drawn through `LogText` and links its IDs: the orchestrator's last decisions in `OrchestratorPanel.svelte`, a search hit's snippet in `routes/search/+page.svelte`, the inbox notes in `InboxView.svelte`, what blocks an acceptance in `AcceptConfirm.svelte`, a block's reason in the item page's History, an unticked criterion's words on the item page, and why the limit refused a deploy on `routes/ops/deployments/+page.svelte`."
+    commit: c1b5b21c5dbffcfead12a3e439afcfd678fd1dd9
+    files: [flaiover/src/lib/components/OrchestratorPanel.svelte, flaiover/src/routes/search/+page.svelte, flaiover/src/lib/components/InboxView.svelte, flaiover/src/lib/components/AcceptConfirm.svelte, "flaiover/src/routes/items/[id]/+page.svelte", flaiover/src/routes/ops/deployments/+page.svelte]
+    test: "close-out at 33ff48c passed (vitest: OrchestratorPanel, search, Inbox, AcceptConfirm, item, deployments tests find each ID's link)"
+    by: agent-S-1050
+    at: 2026-12-30T09:47:27Z
+  - criterion: "The dashboard's own notices link the ID they name: `planner started for E-nnnn …` in `PlannerPanel.svelte` and `PlanAction.svelte`, `… to run the role on S-nnnn …` in `RolePage.svelte`, `S-nnnn was created, but moving it … was refused` in `NewItemForm.svelte` and `design/ProposeChange.svelte`, and the checks and deploy answers `S-nnnn's checks are queued …` on `routes/ops/deployments/+page.svelte`. The check findings the two forms list link their IDs too."
+    commit: c1b5b21c5dbffcfead12a3e439afcfd678fd1dd9
+    files: [flaiover/src/lib/components/NewItemForm.svelte, flaiover/src/lib/components/design/ProposeChange.svelte, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/lib/components/PlannerPanel.svelte.test.ts, flaiover/src/lib/components/RolePage.svelte.test.ts, "flaiover/src/routes/items/[id]/item.svelte.test.ts"]
+    test: "close-out at 33ff48c passed (vitest: PlannerPanel, RolePage, item notice, NewItemForm, ProposeChange findings, deployments queued/held answers link their IDs)"
+    by: agent-S-1050
+    at: 2026-12-30T09:47:27Z
+  - criterion: A search snippet keeps its highlight of the matched words, and the hit's own link to its result still works.
+    commit: 57322f64603588ff91cddc6af9cecb71a2c3ebc6
+    files: [flaiover/src/routes/search/+page.svelte, flaiover/src/routes/search/search.svelte.test.ts, design/system/flaiover-dashboard.md]
+    test: "search.svelte.test.ts: links the IDs a snippet names, keeps the hit's title link to its result, and leaves an ID cut at either end as text"
+    by: agent-S-1050
+    at: 2026-12-30T09:47:27Z
+  - criterion: Each changed component's test finds a link for the ID it names.
+    commit: c1b5b21c5dbffcfead12a3e439afcfd678fd1dd9
+    files: [flaiover/src/lib/components/OrchestratorPanel.svelte.test.ts, flaiover/src/routes/search/search.svelte.test.ts, flaiover/src/lib/components/Inbox.svelte.test.ts, flaiover/src/lib/components/AcceptConfirm.svelte.test.ts, "flaiover/src/routes/items/[id]/item.svelte.test.ts", flaiover/src/lib/components/PlannerPanel.svelte.test.ts, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/components/NewItemForm.svelte.test.ts, flaiover/src/lib/components/design/ProposeChange.svelte.test.ts, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts]
+    test: close-out at 33ff48c passed every step, vitest tier included
+    by: agent-S-1050
+    at: 2026-12-30T09:47:27Z
 ---
 # S-1050 The orchestrator's decisions, search snippets, inbox notes, acceptance blockers, block reasons, and the dashboard's own notices link the IDs they name
 
@@ -79,14 +141,15 @@ The places of table A of E-0044's inventory that draw flai's text, or the dashbo
 
 ## Acceptance criteria
 
-- [ ] flai's text is drawn through `LogText` and links its IDs: the orchestrator's last decisions in `OrchestratorPanel.svelte`, a search hit's snippet in `routes/search/+page.svelte`, the inbox notes in `InboxView.svelte`, what blocks an acceptance in `AcceptConfirm.svelte`, a block's reason in the item page's History, an unticked criterion's words on the item page, and why the limit refused a deploy on `routes/ops/deployments/+page.svelte`.
-- [ ] The dashboard's own notices link the ID they name: `planner started for E-nnnn …` in `PlannerPanel.svelte` and `PlanAction.svelte`, `… to run the role on S-nnnn …` in `RolePage.svelte`, `S-nnnn was created, but moving it … was refused` in `NewItemForm.svelte` and `design/ProposeChange.svelte`, and the checks and deploy answers `S-nnnn's checks are queued …` on `routes/ops/deployments/+page.svelte`. The check findings the two forms list link their IDs too.
-- [ ] A search snippet keeps its highlight of the matched words, and the hit's own link to its result still works.
-- [ ] Each changed component's test finds a link for the ID it names.
+- [x] flai's text is drawn through `LogText` and links its IDs: the orchestrator's last decisions in `OrchestratorPanel.svelte`, a search hit's snippet in `routes/search/+page.svelte`, the inbox notes in `InboxView.svelte`, what blocks an acceptance in `AcceptConfirm.svelte`, a block's reason in the item page's History, an unticked criterion's words on the item page, and why the limit refused a deploy on `routes/ops/deployments/+page.svelte`.
+- [x] The dashboard's own notices link the ID they name: `planner started for E-nnnn …` in `PlannerPanel.svelte` and `PlanAction.svelte`, `… to run the role on S-nnnn …` in `RolePage.svelte`, `S-nnnn was created, but moving it … was refused` in `NewItemForm.svelte` and `design/ProposeChange.svelte`, and the checks and deploy answers `S-nnnn's checks are queued …` on `routes/ops/deployments/+page.svelte`. The check findings the two forms list link their IDs too.
+- [x] A search snippet keeps its highlight of the matched words, and the hit's own link to its result still works.
+- [x] Each changed component's test finds a link for the ID it names.
 
 ## Tasks
 - T-4463 flai's text in the orchestrator panel, search hits, the inbox, the acceptance dialog, and item History is drawn through LogText
 - T-4464 The planner, role, new item, proposal, and deployments notices link the ID they name
+- T-4696 The dashboard design says a search snippet's word at a cut end stays text
 
 ## Notes
 

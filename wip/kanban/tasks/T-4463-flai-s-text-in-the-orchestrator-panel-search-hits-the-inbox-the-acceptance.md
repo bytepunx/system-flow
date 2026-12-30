@@ -3,11 +3,11 @@ id: T-4463
 type: task
 nature: improvement
 title: flai's text in the orchestrator panel, search hits, the inbox, the acceptance dialog, and item History is drawn through LogText
-status: in-progress
+status: done
 parent: S-1050
 owner: alex
 created: 2026-12-23T05:55:29Z
-updated: 2026-12-30T09:14:59Z
+updated: 2026-12-30T09:22:00Z
 transitions:
   - to: ready
     at: 2026-12-30T09:14:54Z
@@ -15,9 +15,30 @@ transitions:
   - to: in-progress
     at: 2026-12-30T09:14:59Z
     by: agent-S-1050
+  - to: done
+    at: 2026-12-30T09:22:00Z
+    by: agent-S-1050
 stream: S-1050
 tags: [dashboard]
 touches: [flaiover/src/lib/components/OrchestratorPanel.svelte, flaiover/src/lib/components/OrchestratorPanel.svelte.test.ts, flaiover/src/routes/search/+page.svelte, flaiover/src/routes/search/search.svelte.test.ts, flaiover/src/lib/components/InboxView.svelte, flaiover/src/lib/components/Inbox.svelte.test.ts, flaiover/src/lib/components/AcceptConfirm.svelte, flaiover/src/lib/components/AcceptConfirm.svelte.test.ts, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts"]
+usage:
+  source: log
+  seconds: 421
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 40
+      output: 7991
+      cache_read: 3192809
+      cache_write: 69396
+      cost: 1.2801
+    - model: claude-sonnet-5-6
+      input: 28
+      output: 14172
+      cache_read: 696436
+      cache_write: 183041
+      cost: 0.669
 ---
 # T-4463 flai's text in the orchestrator panel, search hits, the inbox, the acceptance dialog, and item History is drawn through LogText
 

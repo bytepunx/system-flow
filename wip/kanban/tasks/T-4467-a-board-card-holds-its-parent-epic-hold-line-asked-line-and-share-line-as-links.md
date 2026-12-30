@@ -3,12 +3,18 @@ id: T-4467
 type: task
 nature: improvement
 title: A board card holds its parent epic, hold line, asked line, and share line as links beside the card's own link
-status: backlog
+status: in-progress
 parent: S-1052
 owner: alex
 created: 2026-12-23T05:55:51Z
-updated: 2026-12-29T23:47:23Z
-transitions: []
+updated: 2026-12-30T09:49:02Z
+transitions:
+  - to: ready
+    at: 2026-12-30T09:49:01Z
+    by: agent-S-1052
+  - to: in-progress
+    at: 2026-12-30T09:49:02Z
+    by: agent-S-1052
 stream: S-1052
 tags: [dashboard]
 touches: [flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, design/components/flaiover/src/lib/components/BoardCard.examples.json, flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, flaiover/src/routes/board/cardmenu.svelte.test.ts, flaiover/e2e/board-layout.e2e.ts]

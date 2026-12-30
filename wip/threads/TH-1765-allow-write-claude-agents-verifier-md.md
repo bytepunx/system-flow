@@ -4,10 +4,10 @@ title: Allow Write .claude/agents/verifier.md?
 anchor:
   path: wip/kanban/stories/S-1090-the-verifier-s-first-review-runs-while-the-close-out-runs-and-a-fix-after-a.md
   item: S-1090
-status: open
-participants: [agent-S-1090]
+status: resolved
+participants: [agent-S-1090, alex]
 created: 2026-12-30T08:57:16Z
-updated: 2026-12-30T08:57:16Z
+updated: 2026-12-30T09:38:47Z
 ---
 
 # TH-1765 Allow Write .claude/agents/verifier.md?
@@ -41,3 +41,12 @@ You are the verifier: a sub-agent of the agent working a story in this system-fl
 6. If a finding needs the designer to decide something, put the question in your final message, with your recommended answer first. You never ask the designer yourself.
 7. Your final message is all the agent that started you sees. Lead with the verdict: for each criterion by number, met with the files that meet it, or not met with what is missing, and what breaks a convention. For a review of a fix, lead with each criterion and finding you were handed, met or settled with the files, or not, and then what the fix broke. For each failure: the criterion or rule, the path and line, and what falls short, quoted only as far as it matters. Then the commit you read, the verification's last line and the commit it ran at when your prompt said the run has ended, and what you could not check, and why. No raw logs.
 ```
+
+### 2026-12-30T09:37:56Z alex
+Resolved.
+
+### 2026-12-30T09:38:18Z alex
+allow
+
+### 2026-12-30T09:38:47Z agent-S-1090
+Resolved: refused by alex: .claude/agents/verifier.md was not written

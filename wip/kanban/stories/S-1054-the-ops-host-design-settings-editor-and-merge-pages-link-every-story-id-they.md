@@ -3,11 +3,11 @@ id: S-1054
 type: story
 nature: improvement
 title: The ops, host, design, settings, editor, and merge pages link every story ID they name
-status: in-progress
+status: review
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:21Z
-updated: 2026-12-30T08:59:43Z
+updated: 2026-12-30T09:57:54Z
 transitions:
   - to: ready
     at: 2026-12-30T06:09:01Z
@@ -15,9 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-30T08:59:43Z
     by: agent-S-1054
+  - to: review
+    at: 2026-12-30T09:57:54Z
+    by: agent-S-1054
 tags: [dashboard]
 topics: [dashboard]
-touches: [flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/lib/components/HostCleanup.svelte, flaiover/src/lib/components/HostCleanup.svelte.test.ts, design/components/flaiover/src/lib/components/HostCleanup.examples.json, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/lib/components/design/ProposalCompare.svelte, flaiover/src/lib/components/design/ProposalCompare.svelte.test.ts, flaiover/src/lib/components/ImportPrompt.svelte, flaiover/src/lib/components/ImportPrompt.svelte.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/explorer/SourcePicker.svelte, flaiover/src/lib/components/explorer/SourcePicker.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts, "flaiover/src/routes/merge/[id]/+page.svelte", flaiover/src/routes/merge/merge.svelte.test.ts]
+touches: [flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/lib/components/HostCleanup.svelte, flaiover/src/lib/components/HostCleanup.svelte.test.ts, design/components/flaiover/src/lib/components/HostCleanup.examples.json, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/lib/components/design/ProposalCompare.svelte, flaiover/src/lib/components/design/ProposalCompare.svelte.test.ts, flaiover/src/lib/components/ImportPrompt.svelte, flaiover/src/lib/components/ImportPrompt.svelte.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/explorer/SourcePicker.svelte, flaiover/src/lib/components/explorer/SourcePicker.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts, "flaiover/src/routes/merge/[id]/+page.svelte", flaiover/src/routes/merge/merge.svelte.test.ts, design/system/flaiover-dashboard.md]
 after: [S-1048]
 agent:
   harness: claude-code
@@ -26,26 +29,36 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1047
-  estimated: true
-  priced_by: estimate
+  seconds: 3505
+  priced_by: harness
   turns:
     - day: 2026-12-30
-      ceremony: 1
-      work: 14
+      ceremony: 5
+      work: 96
   subagents:
     - type: general-purpose
-      runs: 1
-      calls: 53
-      cost: 2.0883
-      last: 2026-12-30T09:01:02Z
+      runs: 3
+      calls: 107
+      cost: 3.1412
+      last: 2026-12-30T09:28:36Z
+    - type: verifier
+      runs: 2
+      calls: 19
+      cost: 0.8111
+      last: 2026-12-30T09:56:22Z
   models:
     - model: claude-opus-5-5
-      input: 140
-      output: 798
-      cache_read: 7410610
-      cache_write: 378000
-      cost: 3.2265
+      input: 432
+      output: 112909
+      cache_read: 38801170
+      cache_write: 631307
+      cost: 14.1953
+    - model: claude-sonnet-5-6
+      input: 42
+      output: 15979
+      cache_read: 1345789
+      cache_write: 206641
+      cost: 0.8111
   strategic:
     - kind: planner
       seconds: 757
@@ -64,7 +77,7 @@ usage:
           cache_write: 380220
           cost: 5.1508
     - kind: orchestrator
-      seconds: 282
+      seconds: 389
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -74,11 +87,17 @@ usage:
           cache_write: 173072
           cost: 0.9741
         - model: claude-opus-5-6
-          input: 16
-          output: 87
-          cache_read: 825734
-          cache_write: 145397
-          cost: 1.2228
+          input: 24
+          output: 144
+          cache_read: 1062320
+          cache_write: 241125
+          cost: 1.6385
+        - model: claude-sonnet-5-6
+          input: 24
+          output: 135
+          cache_read: 1054745
+          cache_write: 141394
+          cost: 0.6323
 forecast:
   duration: 1h
   delivery: 2026-12-30T11:42:00Z
@@ -88,6 +107,49 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T06:07:52Z
+evidence:
+  - criterion: "`HostAgentNotice.svelte` links the story an agent was started, failed, or ended for."
+    commit: a235714a0d8f342de350a1c27c2ca82e86dad412
+    files: [flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts]
+    test: "HostAgentNotice.svelte.test.ts finds the story link for started, failed, and ended; close-out passed at a235714 (flaiover tier)"
+    by: agent-S-1054
+    at: 2026-12-30T09:57:45Z
+  - criterion: "`routes/ops/deployments/+page.svelte` links the story whose deploy the limit refused, the story whose kluster job holds the lock, each story in the limit line's holding and kept-from-review lists, and the story of each kluster job it names."
+    commit: a235714a0d8f342de350a1c27c2ca82e86dad412
+    files: [flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts]
+    test: "deployments.svelte.test.ts finds links for the refused story, lock job, holding and kept lists, and each kluster job, none for main's job or an empty list; close-out passed at a235714"
+    by: agent-S-1054
+    at: 2026-12-30T09:57:45Z
+  - criterion: "`HostCleanup.svelte` links the story of a cache folder up for removal, and of each one its report lists. `SettingsPanel.svelte` links the story whose shared-path claim was checked. `ImportPrompt.svelte` links the story an import's formula made, still in its code style. A cache folder's story links in the project the folder belongs to. It stays text when the story is gone or the project's key is not known. The import's story links in the new project once that project has connected, and is text until then."
+    commit: a235714a0d8f342de350a1c27c2ca82e86dad412
+    files: [flaiover/src/lib/components/HostCleanup.svelte, flaiover/src/lib/components/HostCleanup.svelte.test.ts, design/components/flaiover/src/lib/components/HostCleanup.examples.json, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/components/ImportPrompt.svelte, flaiover/src/lib/components/ImportPrompt.svelte.test.ts, design/system/flaiover-dashboard.md]
+    test: "HostCleanup tests: other project's key, gone story, unknown root, failed settings read; SettingsPanel claim link; ImportPrompt: unconnected text, link once connected, no story; close-out passed at a235714"
+    by: agent-S-1054
+    at: 2026-12-30T09:57:45Z
+  - criterion: "`routes/design/+page.svelte` links the story whose design system is read and uses the module in place of its `itemHref`. `design/ProposalCompare.svelte` links the proposal's story."
+    commit: a235714a0d8f342de350a1c27c2ca82e86dad412
+    files: [flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/lib/components/design/ProposalCompare.svelte, flaiover/src/lib/components/design/ProposalCompare.svelte.test.ts]
+    test: "design.svelte.test.ts and ProposalCompare.svelte.test.ts find the story links; the page has no itemHref; close-out passed at a235714"
+    by: agent-S-1054
+    at: 2026-12-30T09:57:45Z
+  - criterion: "`DocEditor.svelte`, `explorer/SourcePicker.svelte`, and `explorer/ExampleList.svelte` link the story ID inside the branch name `story/S-nnnn`, and the rest of the name stays text."
+    commit: a235714a0d8f342de350a1c27c2ca82e86dad412
+    files: [flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/explorer/SourcePicker.svelte, flaiover/src/lib/components/explorer/SourcePicker.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts]
+    test: "Each test finds the ID link in a new tab while the branch reads story/S-nnnn, and no link on main; close-out passed at a235714"
+    by: agent-S-1054
+    at: 2026-12-30T09:57:45Z
+  - criterion: "`routes/merge/[id]/+page.svelte` links the story in \"No rebase merge of S-nnnn is open\". The heading's story stays text, as table F says."
+    commit: a235714a0d8f342de350a1c27c2ca82e86dad412
+    files: ["flaiover/src/routes/merge/[id]/+page.svelte", flaiover/src/routes/merge/merge.svelte.test.ts]
+    test: "merge.svelte.test.ts finds the link in 'No rebase merge of S-0042 is open', none in the heading, and text for a non-ID address; close-out passed at a235714"
+    by: agent-S-1054
+    at: 2026-12-30T09:57:45Z
+  - criterion: Each changed component's test finds a link for the story it names.
+    commit: a235714a0d8f342de350a1c27c2ca82e86dad412
+    files: [flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/lib/components/HostCleanup.svelte.test.ts, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/components/ImportPrompt.svelte.test.ts, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/lib/components/design/ProposalCompare.svelte.test.ts, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/explorer/SourcePicker.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts, flaiover/src/routes/merge/merge.svelte.test.ts]
+    test: "Each of the 11 changed components' tests finds its id-link; verifier review at a235714; close-out passed at a235714"
+    by: agent-S-1054
+    at: 2026-12-30T09:57:45Z
 ---
 # S-1054 The ops, host, design, settings, editor, and merge pages link every story ID they name
 
@@ -99,13 +161,13 @@ This is table D of E-0044's inventory, with the places the explorer found beside
 
 ## Acceptance criteria
 
-- [ ] `HostAgentNotice.svelte` links the story an agent was started, failed, or ended for.
-- [ ] `routes/ops/deployments/+page.svelte` links the story whose deploy the limit refused, the story whose kluster job holds the lock, each story in the limit line's holding and kept-from-review lists, and the story of each kluster job it names.
-- [ ] `HostCleanup.svelte` links the story of a cache folder up for removal, and of each one its report lists. `SettingsPanel.svelte` links the story whose shared-path claim was checked. `ImportPrompt.svelte` links the story an import's formula made, still in its code style. A cache folder's story links in the project the folder belongs to. It stays text when the story is gone or the project's key is not known. The import's story links in the new project once that project has connected, and is text until then.
-- [ ] `routes/design/+page.svelte` links the story whose design system is read and uses the module in place of its `itemHref`. `design/ProposalCompare.svelte` links the proposal's story.
-- [ ] `DocEditor.svelte`, `explorer/SourcePicker.svelte`, and `explorer/ExampleList.svelte` link the story ID inside the branch name `story/S-nnnn`, and the rest of the name stays text.
-- [ ] `routes/merge/[id]/+page.svelte` links the story in "No rebase merge of S-nnnn is open". The heading's story stays text, as table F says.
-- [ ] Each changed component's test finds a link for the story it names.
+- [x] `HostAgentNotice.svelte` links the story an agent was started, failed, or ended for.
+- [x] `routes/ops/deployments/+page.svelte` links the story whose deploy the limit refused, the story whose kluster job holds the lock, each story in the limit line's holding and kept-from-review lists, and the story of each kluster job it names.
+- [x] `HostCleanup.svelte` links the story of a cache folder up for removal, and of each one its report lists. `SettingsPanel.svelte` links the story whose shared-path claim was checked. `ImportPrompt.svelte` links the story an import's formula made, still in its code style. A cache folder's story links in the project the folder belongs to. It stays text when the story is gone or the project's key is not known. The import's story links in the new project once that project has connected, and is text until then.
+- [x] `routes/design/+page.svelte` links the story whose design system is read and uses the module in place of its `itemHref`. `design/ProposalCompare.svelte` links the proposal's story.
+- [x] `DocEditor.svelte`, `explorer/SourcePicker.svelte`, and `explorer/ExampleList.svelte` link the story ID inside the branch name `story/S-nnnn`, and the rest of the name stays text.
+- [x] `routes/merge/[id]/+page.svelte` links the story in "No rebase merge of S-nnnn is open". The heading's story stays text, as table F says.
+- [x] Each changed component's test finds a link for the story it names.
 
 ## Tasks
 - T-4475 Host agent notices, the deployments page, host cleanup, and the settings panel link the story they name

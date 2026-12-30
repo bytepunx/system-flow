@@ -3,20 +3,37 @@ id: T-4464
 type: task
 nature: improvement
 title: The planner, role, new item, proposal, and deployments notices link the ID they name
-status: backlog
+status: done
 parent: S-1050
 owner: alex
 created: 2026-12-23T05:55:35Z
-updated: 2026-12-29T23:37:39Z
-transitions: []
+updated: 2026-12-30T09:27:54Z
+transitions:
+  - to: ready
+    at: 2026-12-30T09:22:39Z
+    by: agent-S-1050
+  - to: in-progress
+    at: 2026-12-30T09:22:42Z
+    by: agent-S-1050
+  - to: done
+    at: 2026-12-30T09:27:54Z
+    by: agent-S-1050
 stream: S-1050
 tags: [dashboard]
-touches: [flaiover/src/lib/components/PlannerPanel.svelte, flaiover/src/lib/components/PlannerPanel.svelte.test.ts, flaiover/src/lib/components/PlanAction.svelte, flaiover/src/lib/components/PlanAction.svelte.test.ts, flaiover/src/lib/components/RolePage.svelte, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/components/NewItemForm.svelte, flaiover/src/lib/components/NewItemForm.svelte.test.ts, flaiover/src/lib/components/design/ProposeChange.svelte, flaiover/src/lib/components/design/ProposeChange.svelte.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, "flaiover/src/routes/items/[id]/item.svelte.test.ts"]
+touches: [flaiover/src/lib/components/PlannerPanel.svelte.test.ts, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/components/NewItemForm.svelte, flaiover/src/lib/components/NewItemForm.svelte.test.ts, flaiover/src/lib/components/design/ProposeChange.svelte, flaiover/src/lib/components/design/ProposeChange.svelte.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, "flaiover/src/routes/items/[id]/item.svelte.test.ts"]
 after: [T-4463]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 312
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 41
+      output: 8121
+      cache_read: 3244918
+      cache_write: 70528
+      cost: 1.301
   strategic:
     - kind: orchestrator
       seconds: 20

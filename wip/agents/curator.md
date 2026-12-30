@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 648.5360
-accrued_seconds: 110158
-tasks_completed: 474
-last_run: 2026-12-30T08:37:22Z
+accrued_cost: 650.2867
+accrued_seconds: 110486
+tasks_completed: 475
+last_run: 2026-12-30T09:23:59Z
 ---
 
 # Curator activity
@@ -3802,3 +3802,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0682, D-0690, D-0743, D-0824
 - Seconds: 618
 - Cost: 2.4855 USD, estimated
+
+### 2026-12-30T09:23:59Z
+
+- Summary: Took in S-1086, S-1049, S-1051, and TH-1757: wrote D-0826 (a shared flaiover renderer that starts to draw links breaks tests of pages outside the task's touches) and D-0827 (a story's agent leaves a verifier's finding that bears on no criterion and names it in its Decisions); merged S-1049 and S-1051 into D-0732 and D-0554, and S-1086 into D-0724; left D-0825, which already holds TH-1757's answer, active, as the ADR that records it, ADR-0416, is not on main yet; absorbed nothing, having searched the design on every active entry's title and read closely only nine of the likeliest matches (D-0468, D-0724, D-0736, D-0756, D-0766, D-0798, D-0800, D-0802, D-0807), none of which a document states in full; `flai digest compact` compacted nothing and rewrote the citers of one entry, D-0825; and left out the stories' other decisions, as ADR-0413, I-0590, and `design/system/flaiover-dashboard.md` already state them or they were one-off.
+- Trigger: accepted S-1051
+- Items: D-0554, D-0724, D-0732, D-0825, D-0826, D-0827
+- Seconds: 328
+- Cost: 1.7507 USD, estimated

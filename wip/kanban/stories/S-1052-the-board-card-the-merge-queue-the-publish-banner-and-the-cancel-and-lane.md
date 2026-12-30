@@ -3,15 +3,18 @@ id: S-1052
 type: story
 nature: improvement
 title: The board card, the merge queue, the publish banner, and the cancel and lane dialogs link every item ID they name
-status: ready
+status: in-progress
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:55Z
-updated: 2026-12-30T09:01:55Z
+updated: 2026-12-30T09:47:45Z
 transitions:
   - to: ready
     at: 2026-12-30T06:08:40Z
     by: alex
+  - to: in-progress
+    at: 2026-12-30T09:47:45Z
+    by: agent-S-1052
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, design/components/flaiover/src/lib/components/BoardCard.examples.json, flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, flaiover/src/lib/components/PublishBanner.svelte, flaiover/src/lib/components/PublishBanner.svelte.test.ts, flaiover/src/lib/components/CancelConfirm.svelte, flaiover/src/lib/components/CancelConfirm.svelte.test.ts, flaiover/src/lib/components/LaneMoveDialog.svelte, flaiover/src/lib/components/LaneMoveDialog.svelte.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, flaiover/src/routes/board/cardmenu.svelte.test.ts, flaiover/e2e/board-layout.e2e.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]

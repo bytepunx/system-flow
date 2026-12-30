@@ -3,20 +3,37 @@ id: T-4478
 type: task
 nature: improvement
 title: The branch name story/S-nnnn links its story in the editor and the explorer, and the merge page links its story
-status: backlog
+status: done
 parent: S-1054
 owner: alex
 created: 2026-12-23T05:56:44Z
-updated: 2026-12-30T00:04:46Z
-transitions: []
+updated: 2026-12-30T09:34:31Z
+transitions:
+  - to: ready
+    at: 2026-12-30T09:28:13Z
+    by: agent-S-1054
+  - to: in-progress
+    at: 2026-12-30T09:28:15Z
+    by: agent-S-1054
+  - to: done
+    at: 2026-12-30T09:34:31Z
+    by: agent-S-1054
 stream: S-1054
 tags: [dashboard]
 touches: [flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/explorer/SourcePicker.svelte, flaiover/src/lib/components/explorer/SourcePicker.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts, "flaiover/src/routes/merge/[id]/+page.svelte", flaiover/src/routes/merge/merge.svelte.test.ts]
 after: [T-4476]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 376
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 34
+      output: 8951
+      cache_read: 3075860
+      cache_write: 50045
+      cost: 1.1253
   strategic:
     - kind: orchestrator
       seconds: 11

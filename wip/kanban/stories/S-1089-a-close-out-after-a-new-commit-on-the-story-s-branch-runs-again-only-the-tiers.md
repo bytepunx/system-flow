@@ -3,16 +3,19 @@ id: S-1089
 type: story
 nature: improvement
 title: A close-out after a new commit on the story's branch runs again only the tiers that commit's paths select, and reuses the rest
-status: in-progress
+status: review
 owner: alex
 created: 2026-12-30T07:45:24Z
-updated: 2026-12-30T08:48:40Z
+updated: 2026-12-30T10:03:11Z
 transitions:
   - to: ready
     at: 2026-12-30T07:57:13Z
     by: assistant-c-20261230T054038Z-e3d5b3
   - to: in-progress
     at: 2026-12-30T08:10:08Z
+    by: agent-S-1089
+  - to: review
+    at: 2026-12-30T10:03:11Z
     by: agent-S-1089
 blocked:
   - from: 2026-12-30T08:10:10Z
@@ -23,7 +26,7 @@ blocked:
     reason: awaiting the operator on TH-1761
 tags: [cli]
 topics: [testing, verify, workflow]
-touches: [design/adrs, design/adrs/README.md, flai/internal/verify/story.go, flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go, flai/internal/verifyrecord/record.go, flai/internal/verifyrecord/record_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/accept_suites_test.go, docs/users/flai-reference.md, design/system/workflow.md, design/system/flai-cli.md, design/system/project-manifest.md, docs/users/flai.md, docs/users/flaiover.md, scripts/close-out.sh, wip/agents/S-1089.md, flai/internal/verify/record.go, design/issues/I-0596-some-tiers-paths-leave-out-files-their-result-depends-on-so-a-commit-that.md, design/issues/summary.md, design/adrs/0415-at-a-head-that-descends-from-the-reported-commit-on-the-same-base-commit-flai.md]
+touches: [design/adrs, design/adrs/README.md, flai/internal/verify/story.go, flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go, flai/internal/verifyrecord/record.go, flai/internal/verifyrecord/record_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/accept_suites_test.go, docs/users/flai-reference.md, design/system/workflow.md, design/system/flai-cli.md, design/system/project-manifest.md, docs/users/flai.md, docs/users/flaiover.md, scripts/close-out.sh, wip/agents/S-1089.md, flai/internal/verify/record.go, design/issues/I-0596-some-tiers-paths-leave-out-files-their-result-depends-on-so-a-commit-that.md, design/issues/summary.md, design/adrs/0415-at-a-head-that-descends-from-the-reported-commit-on-the-same-base-commit-flai.md, flai/internal/preview/accept.go, flai/cmd/accept.go, flai/cmd/accept_lane_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -99,6 +102,67 @@ forecast:
 finalized:
   by: system-flow
   at: 2026-12-30T07:45:55Z
+evidence:
+  - criterion: "When a story's last verify report holds a suite as passed at a commit the branch's head descends from, with the same base commit, `flai verify` runs again each tier of that suite that the paths changed between that commit and the head select, and runs a tier that another covers by itself when they do not select the covering tier, and reports every other tier the report shows passed or reused as reused, with the time of the run that ran it"
+    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
+    files: [flai/internal/verify/newcommits.go, flai/internal/verify/story.go, flai/internal/verify/newcommits_test.go]
+    test: TestVerifyAfterNewCommitsRunsWhatTheirPathsSelect, TestVerifyAfterNewCommitsRunsACoveredTierByItself, TestVerifyAfterNewCommitsRunsATierWithoutPathsAfterAnyChange
+    by: agent-S-1089
+    at: 2026-12-30T10:03:00Z
+  - criterion: "A tier the last report shows failed, not reached, or left to the merge queue runs, as today, and `--fresh` reuses nothing, as today"
+    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
+    files: [flai/internal/verify/story.go, flai/internal/verifyrecord/record.go, flai/internal/verify/newcommits_test.go]
+    test: "TestVerifyAfterNewCommitsRunsWhatTheReportDidNotPass; the fresh case of TestVerifyAfterNewCommitsReusesNothingWhereTheRuleDoesNotApply"
+    by: agent-S-1089
+    at: 2026-12-30T10:03:00Z
+  - criterion: "The steps that are not tiers, rebase, sync, narrative, and `flai check`, run in every round, as today"
+    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
+    files: [flai/internal/verify/story.go, flai/internal/verify/newcommits_test.go]
+    test: TestVerifyAfterNewCommitsRunsWhatTheirPathsSelect asserts that rebase, sync, narrative, and check ran in the second run
+    by: agent-S-1089
+    at: 2026-12-30T10:03:00Z
+  - criterion: "A reuse holds over several commits: a tier that ran at one commit and was reused at the next is reused again at a third only when the paths changed since the report it is judged against do not select it, shown by a test of three commits"
+    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
+    files: [flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go]
+    test: TestVerifyReusesATierOverSeveralCommits
+    by: agent-S-1089
+    at: 2026-12-30T10:03:00Z
+  - criterion: When the head does not descend from the reported commit, as after an amend or a rebase, the rules of ADR-0156 and ADR-0342 decide as they do today, shown by a test
+    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
+    files: [flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go]
+    test: "TestVerifyAfterARebaseIsJudgedByThePatchId; the head-does-not-descend case of TestVerifyAfterNewCommitsReusesNothingWhereTheRuleDoesNotApply"
+    by: agent-S-1089
+    at: 2026-12-30T10:03:00Z
+  - criterion: "The report and `flai verify`'s output name, for a tier that ran again, that the branch's new commits selected it, and for a reused one the run it comes from, so a reader can tell why each tier ran or did not"
+    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
+    files: [flai/internal/verify/newcommits.go, flai/internal/verify/story.go, flai/cmd/verify.go, flai/cmd/verify_test.go]
+    test: TestVerifyAfterANewCommitSaysWhyEachTierRanOrDidNot
+    by: agent-S-1089
+    at: 2026-12-30T10:03:00Z
+  - criterion: "In this repository, a close-out after a commit that changes only `design/**` or `docs/**` markdown on a branch that also changes `flaiover/**` runs `markdown` and reuses `flaiover`, and one after such a commit on a branch that changes `flai/**` reuses `go-test`, shown by a test with this repository's manifest"
+    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
+    files: [flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go]
+    test: TestThisRepositorysDocumentsRunNeitherFlaioverNorGoTest
+    by: agent-S-1089
+    at: 2026-12-30T10:03:00Z
+  - criterion: "The validating lane and the acceptance judge a story as they do today: nothing they run or require is taken from a reused tier that they would not take today"
+    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
+    files: [flai/internal/verify/newcommits.go, flai/internal/verify/record.go, flai/internal/verify/story.go, flai/internal/verifyrecord/record.go, flai/internal/preview/accept.go, flai/cmd/accept_lane_test.go, flai/cmd/accept_suites_test.go]
+    test: TestVerifyInALaneTakesNoTierPassedAtAnEarlierCommit, TestVerifyAsAcceptanceDoesNotReuseByTheNewCommits, TestAHandAcceptanceFromTheLaneNeedsTheLanesSuitesPassedAtTheHead, TestAnAcceptanceReadsACarriedTierAsAnyReusedOne
+    by: agent-S-1089
+    at: 2026-12-30T10:03:00Z
+  - criterion: "A new ADR records the rule and what it refines of ADR-0156 and ADR-0342, and `design/system/workflow.md`, `design/system/flai-cli.md`, `docs/users/flai.md`, and the comments of `scripts/close-out.sh` say what a close-out after a fix runs"
+    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
+    files: [design/adrs/0415-at-a-head-that-descends-from-the-reported-commit-on-the-same-base-commit-flai.md, design/adrs/README.md, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, scripts/close-out.sh]
+    test: the markdown, shellcheck, and check steps of close-out S-1089-20261230T095651Z, and the verifier's reading of each document
+    by: agent-S-1089
+    at: 2026-12-30T10:03:00Z
+  - criterion: The story's narrative records one close-out of its own after a documents-only commit, by step, beside S-1048's figures in the Goal
+    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
+    files: [design/system/workflow.md]
+    test: "read in the main checkout's narrative wip/agents/S-1089.md, Context, which the branch does not carry: jobs S-1089-20261230T083414Z (5m8.1s) and S-1089-20261230T083936Z (9.7s) by step, beside S-1048's figures; workflow.md quotes the first run's tier times"
+    by: agent-S-1089
+    at: 2026-12-30T10:03:10Z
 ---
 # S-1089 A close-out after a new commit on the story's branch runs again only the tiers that commit's paths select, and reuses the rest
 
@@ -112,16 +176,16 @@ So that a fix costs what it changed: when the branch's head descends from the co
 
 ## Acceptance criteria
 
-- [ ] When a story's last verify report holds a suite as passed at a commit the branch's head descends from, with the same base commit, `flai verify` runs again each tier of that suite that the paths changed between that commit and the head select, and runs a tier that another covers by itself when they do not select the covering tier, and reports every other tier the report shows passed or reused as reused, with the time of the run that ran it
-- [ ] A tier the last report shows failed, not reached, or left to the merge queue runs, as today, and `--fresh` reuses nothing, as today
-- [ ] The steps that are not tiers, rebase, sync, narrative, and `flai check`, run in every round, as today
-- [ ] A reuse holds over several commits: a tier that ran at one commit and was reused at the next is reused again at a third only when the paths changed since the report it is judged against do not select it, shown by a test of three commits
-- [ ] When the head does not descend from the reported commit, as after an amend or a rebase, the rules of ADR-0156 and ADR-0342 decide as they do today, shown by a test
-- [ ] The report and `flai verify`'s output name, for a tier that ran again, that the branch's new commits selected it, and for a reused one the run it comes from, so a reader can tell why each tier ran or did not
-- [ ] In this repository, a close-out after a commit that changes only `design/**` or `docs/**` markdown on a branch that also changes `flaiover/**` runs `markdown` and reuses `flaiover`, and one after such a commit on a branch that changes `flai/**` reuses `go-test`, shown by a test with this repository's manifest
-- [ ] The validating lane and the acceptance judge a story as they do today: nothing they run or require is taken from a reused tier that they would not take today
-- [ ] A new ADR records the rule and what it refines of ADR-0156 and ADR-0342, and `design/system/workflow.md`, `design/system/flai-cli.md`, `docs/users/flai.md`, and the comments of `scripts/close-out.sh` say what a close-out after a fix runs
-- [ ] The story's narrative records one close-out of its own after a documents-only commit, by step, beside S-1048's figures in the Goal
+- [x] When a story's last verify report holds a suite as passed at a commit the branch's head descends from, with the same base commit, `flai verify` runs again each tier of that suite that the paths changed between that commit and the head select, and runs a tier that another covers by itself when they do not select the covering tier, and reports every other tier the report shows passed or reused as reused, with the time of the run that ran it
+- [x] A tier the last report shows failed, not reached, or left to the merge queue runs, as today, and `--fresh` reuses nothing, as today
+- [x] The steps that are not tiers, rebase, sync, narrative, and `flai check`, run in every round, as today
+- [x] A reuse holds over several commits: a tier that ran at one commit and was reused at the next is reused again at a third only when the paths changed since the report it is judged against do not select it, shown by a test of three commits
+- [x] When the head does not descend from the reported commit, as after an amend or a rebase, the rules of ADR-0156 and ADR-0342 decide as they do today, shown by a test
+- [x] The report and `flai verify`'s output name, for a tier that ran again, that the branch's new commits selected it, and for a reused one the run it comes from, so a reader can tell why each tier ran or did not
+- [x] In this repository, a close-out after a commit that changes only `design/**` or `docs/**` markdown on a branch that also changes `flaiover/**` runs `markdown` and reuses `flaiover`, and one after such a commit on a branch that changes `flai/**` reuses `go-test`, shown by a test with this repository's manifest
+- [x] The validating lane and the acceptance judge a story as they do today: nothing they run or require is taken from a reused tier that they would not take today
+- [x] A new ADR records the rule and what it refines of ADR-0156 and ADR-0342, and `design/system/workflow.md`, `design/system/flai-cli.md`, `docs/users/flai.md`, and the comments of `scripts/close-out.sh` say what a close-out after a fix runs
+- [x] The story's narrative records one close-out of its own after a documents-only commit, by step, beside S-1048's figures in the Goal
 
 ## Tasks
 - T-4689 Decide in an ADR which tiers a close-out runs again after a new commit on the story's branch, and which it reuses

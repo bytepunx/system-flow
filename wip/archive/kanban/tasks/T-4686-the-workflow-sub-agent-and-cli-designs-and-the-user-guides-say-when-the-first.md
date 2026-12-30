@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 325
-      output: 15909
-      cache_read: 1090576
-      cache_write: 126861
-      cost: 1.4055
+      input: 217
+      output: 12852
+      cache_read: 1085625
+      cache_write: 91179
+      cost: 1.1088
 ---
 # T-4686 The workflow, sub-agent, and CLI designs and the user guides say when the first review runs and what a fix's review reads
 

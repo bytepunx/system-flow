@@ -3,12 +3,18 @@ id: T-4473
 type: task
 nature: improvement
 title: A story agent's waits and the agent stop dialog link the thread and conversations they name
-status: backlog
+status: in-progress
 parent: S-1053
 owner: alex
 created: 2026-12-23T05:56:18Z
-updated: 2026-12-29T23:55:55Z
-transitions: []
+updated: 2026-12-30T10:01:27Z
+transitions:
+  - to: ready
+    at: 2026-12-30T10:01:25Z
+    by: agent-S-1053
+  - to: in-progress
+    at: 2026-12-30T10:01:27Z
+    by: agent-S-1053
 stream: S-1053
 tags: [dashboard]
 touches: [flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/AgentStopConfirm.svelte, flaiover/src/lib/components/AgentStopConfirm.svelte.test.ts]

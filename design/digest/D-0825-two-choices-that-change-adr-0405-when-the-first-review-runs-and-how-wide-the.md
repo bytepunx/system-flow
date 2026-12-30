@@ -9,7 +9,7 @@ date: 2026-12-30
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [TH-1757]
 ---
 
 # D-0825 Two choices that change ADR-0405: when the first review runs, and how wide the review after a fix is: Recommended: 1a and 2a, as the planner recommends

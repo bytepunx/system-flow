@@ -3,12 +3,18 @@ id: T-4477
 type: task
 nature: improvement
 title: The dashboard design says a thread's and a conversation's header are permalinks
-status: backlog
+status: in-progress
 parent: S-1053
 owner: alex
 created: 2026-12-23T05:56:39Z
-updated: 2026-12-29T23:56:02Z
-transitions: []
+updated: 2026-12-30T10:01:28Z
+transitions:
+  - to: ready
+    at: 2026-12-30T10:01:25Z
+    by: agent-S-1053
+  - to: in-progress
+    at: 2026-12-30T10:01:28Z
+    by: agent-S-1053
 stream: S-1053
 tags: [dashboard]
 touches: [design/system/flaiover-dashboard.md, docs/users/flaiover.md]

@@ -3,16 +3,43 @@ id: T-4688
 type: task
 nature: improvement
 title: Close the story out in the new order, and record its close-outs and reviews with their times beside the Goal's table
-status: backlog
+status: done
 parent: S-1090
 owner: alex
 created: 2026-12-30T07:50:24Z
-updated: 2026-12-30T07:50:24Z
-transitions: []
+updated: 2026-12-30T09:48:11Z
+transitions:
+  - to: ready
+    at: 2026-12-30T09:42:03Z
+    by: agent-S-1090
+  - to: in-progress
+    at: 2026-12-30T09:42:03Z
+    by: agent-S-1090
+  - to: done
+    at: 2026-12-30T09:48:11Z
+    by: agent-S-1090
 stream: S-1090
 tags: [cli]
 touches: [wip/agents/S-1090.md]
 after: [T-4685, T-4686, T-4687]
+usage:
+  source: log
+  seconds: 368
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 382
+      output: 22655
+      cache_read: 1913738
+      cache_write: 160731
+      cost: 1.9547
+    - model: claude-sonnet-5-6
+      input: 60
+      output: 27414
+      cache_read: 2171387
+      cache_write: 273298
+      cost: 1.1746
 ---
 # T-4688 Close the story out in the new order, and record its close-outs and reviews with their times beside the Goal's table
 

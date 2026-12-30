@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 248
-      output: 12105
-      cache_read: 829812
-      cache_write: 96527
-      cost: 1.0694
+      input: 165
+      output: 9779
+      cache_read: 826045
+      cache_write: 69378
+      cost: 0.8437
 ---
 # T-4687 The story agent's prompt has the review run beside the close-out and a fix reviewed on its own, with and without a verifier
 

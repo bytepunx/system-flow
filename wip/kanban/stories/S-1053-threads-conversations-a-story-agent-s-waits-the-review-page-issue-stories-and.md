@@ -3,15 +3,21 @@ id: S-1053
 type: story
 nature: improvement
 title: Threads, conversations, a story agent's waits, the review page, issue stories, and the ADR form link every ID they name, and a thread's or conversation's header is its permalink
-status: ready
+status: in-progress
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:08Z
-updated: 2026-12-30T09:18:24Z
+updated: 2026-12-30T09:48:49Z
 transitions:
   - to: ready
     at: 2026-12-30T06:08:55Z
     by: alex
+  - to: in-progress
+    at: 2026-12-30T09:48:45Z
+    by: agent-S-1053
+blocked:
+  - from: 2026-12-30T09:48:49Z
+    reason: awaiting the operator on TH-1735
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/components/Messages.svelte, flaiover/src/lib/components/Messages.svelte.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/AgentStopConfirm.svelte, flaiover/src/lib/components/AgentStopConfirm.svelte.test.ts, flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/NewAdrForm.svelte.test.ts, design/system/flaiover-dashboard.md, docs/users/flaiover.md]

@@ -19,13 +19,12 @@ topics: [dashboard]
 touches: [flaiover/src, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 usage:
   source: sum
-  seconds: 11030
-  estimated: true
-  priced_by: estimate
+  seconds: 15507
+  priced_by: harness
   turns:
     - day: 2026-12-30
-      ceremony: 13
-      work: 349
+      ceremony: 22
+      work: 491
   subagents:
     - type: explorer
       runs: 1
@@ -33,15 +32,15 @@ usage:
       cost: 0.1421
       last: 2026-12-30T06:14:24Z
     - type: general-purpose
-      runs: 9
-      calls: 176
-      cost: 4.9942
-      last: 2026-12-30T09:01:02Z
+      runs: 13
+      calls: 290
+      cost: 7.589
+      last: 2026-12-30T09:28:36Z
     - type: verifier
-      runs: 9
-      calls: 70
-      cost: 3.3206
-      last: 2026-12-30T09:13:20Z
+      runs: 13
+      calls: 101
+      cost: 4.8007
+      last: 2026-12-30T09:56:22Z
   models:
     - model: claude-haiku-5-5
       input: 22
@@ -50,17 +49,17 @@ usage:
       cache_write: 144570
       cost: 0.1421
     - model: claude-opus-5-5
-      input: 4616
-      output: 212496
-      cache_read: 92449062
-      cache_write: 2086482
-      cost: 36.6617
+      input: 5176
+      output: 377687
+      cache_read: 145048678
+      cache_write: 2800768
+      cost: 56.1341
     - model: claude-sonnet-5-6
-      input: 160
-      output: 79072
-      cache_read: 5162499
-      cache_write: 805321
-      cost: 3.3206
+      input: 230
+      output: 109223
+      cache_read: 7204724
+      cache_write: 1195003
+      cost: 4.8007
   strategic:
     - kind: planner
       seconds: 8632
@@ -85,7 +84,7 @@ usage:
           cache_write: 4504566
           cost: 60.374
     - kind: orchestrator
-      seconds: 3081
+      seconds: 3302
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -95,17 +94,17 @@ usage:
           cache_write: 1114728
           cost: 4.8028
         - model: claude-opus-5-6
-          input: 374
-          output: 2572
-          cache_read: 16917970
-          cache_write: 2763503
-          cost: 24.7094
+          input: 398
+          output: 2778
+          cache_read: 17607285
+          cache_write: 2991810
+          cost: 25.8565
         - model: claude-sonnet-5-6
-          input: 50
-          output: 282
-          cache_read: 1233087
-          cache_write: 340614
-          cost: 0.8293
+          input: 92
+          output: 521
+          cache_read: 2765840
+          cache_write: 570506
+          cost: 1.762
 ---
 # E-0044 Every artifact ID the dashboard shows is a link to the item it names
 
