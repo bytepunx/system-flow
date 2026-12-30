@@ -3,11 +3,14 @@ id: S-1112
 type: story
 nature: improvement
 title: The /api/projects side-by-side test (S-0186) fails a close-out when the host is loaded, seeing no concurrent calls
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-30T15:05:32Z
-updated: 2026-12-30T15:45:41Z
-transitions: []
+updated: 2026-12-30T15:54:12Z
+transitions:
+  - to: ready
+    at: 2026-12-30T15:54:06Z
+    by: orchestrator
 tags: [dashboard, tests]
 topics: [testing]
 touches: [flaiover/src/routes/api/projects/projects.test.ts, flaiover/src/lib/server/project-events.test.ts, design/issues/I-0600-the-api-projects-side-by-side-test-s-0186-fails-a-close-out-when-the-host-is.md, design/issues/summary.md]
@@ -34,7 +37,16 @@ usage:
           cache_read: 2233700
           cache_write: 220712
           cost: 2.5063
-draft: true
+    - kind: orchestrator
+      seconds: 69
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 7
+          output: 35
+          cache_read: 541888
+          cache_write: 21136
+          cost: 0.7141
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 20m
@@ -45,10 +57,13 @@ cost_of_delay:
   at: 2026-12-30T15:44:00Z
 forecast:
   duration: 25m
-  delivery: 2026-12-31T17:59:00Z
-  basis: "Its own forecast of 25m; 30th in the pull order with an in-progress limit of 2, behind S-1054, S-1091, S-1092, S-1103, S-1098, S-1101, S-1100, S-1099, S-1102, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1104, S-1105, S-1106, S-1107, S-1108, S-1109, S-1110 and S-1111."
+  delivery: 2026-12-30T18:27:00Z
+  basis: "Its own forecast of 25m; 3rd in the pull order with an in-progress limit of 2, behind S-1091, S-1092, S-1103 and S-1098."
   by: flai
-  at: 2026-12-30T15:45:41Z
+  at: 2026-12-30T15:54:12Z
+finalized:
+  by: orchestrator
+  at: 2026-12-30T15:52:56Z
 ---
 # S-1112 The /api/projects side-by-side test (S-0186) fails a close-out when the host is loaded, seeing no concurrent calls
 
@@ -75,7 +90,7 @@ The cause, read from the code and I-0600's figures and not reproduced by the pla
 
 The solution: `connect` waits until the registry says the project is connected, and rejects with an error naming the project when that does not come. The side-by-side test holds its answers until nine asks are in, and measures no time. Only test files change, so no design or user document does.
 
-`project-events.test.ts` has the same helper, so the story fixes both. TH-1793 asks whether to keep that scope. `agent.test.ts` has the same wait too, but some of its tests connect a flai that is meant to be refused, so it needs another fix. I-0584, open and with no story yet, records other load failures in that file, and TH-1793 recommends that its story takes this wait.
+`project-events.test.ts` has the same helper, so the story fixes both. The orchestrator approved that scope, the three tasks, and the figures on TH-1793, at 2026-12-30T15:52:22Z. `agent.test.ts` has the same wait too and stays out: some of its tests connect a flai that is meant to be refused, so it needs another fix. I-0584, open and with no story yet, records other load failures in that file, and its story is to take this wait.
 
 The story declared no touches. Where each came from:
 
