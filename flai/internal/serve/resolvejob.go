@@ -541,8 +541,8 @@ func RebaseStoppedText(story, worktree string, conflicts []string, who, branch, 
 		"This thread is for %s's agent, which settles the conflicts; the operator does not. "+
 		"In the worktree, resolve each path, `git add` it, and run `flai stream sync %s`, which continues the rebase; then ask for the close-out with the MCP tool `verify` or `flai verify %s --job`, and end. "+
 		"Do not move %s to in-progress for the conflict alone. If you cannot settle it, send %s back yourself with `flai move %s in-progress --reason \"<why>\"`. "+
-		"flai serve resolves this thread once no rebase waits in the worktree and a close-out has passed at the branch's head.",
-		worktree, story, story, state, story, story, story, story, story, story)
+		"flai serve resolves this thread once no rebase waits in the worktree and a close-out has passed at the branch's head. If you sent %s back, your move of it back to review resolves this thread, once no rebase waits there.",
+		worktree, story, story, state, story, story, story, story, story, story, story)
 	if log != "" {
 		fmt.Fprintf(&b, " The job's whole output is in `%s`.", log)
 	}

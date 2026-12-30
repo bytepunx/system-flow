@@ -16,6 +16,7 @@ package sendback
 import (
 	"fmt"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -497,6 +498,10 @@ func AtReview(repo *workitem.Repo, story *workitem.Item) ([]threads.Answer, erro
 			continue
 		}
 		kind := KindOf(th)
+		if kind == KindRebaseStopped && rebaseWaits(repo, id) {
+			// the rebase it asks the agent to finish still waits (ADR-0410 §2)
+			continue
+		}
 		a := threads.Answer{Thread: th, SentBack: kind != KindRestartLimit, Restarted: kind == KindRestartLimit}
 		if kind.AsksNewCommit() {
 			if !headRead {
@@ -516,6 +521,20 @@ func AtReview(repo *workitem.Repo, story *workitem.Item) ([]threads.Answer, erro
 		out = append(out, a)
 	}
 	return out, nil
+}
+
+// rebaseWaits reports whether a rebase waits in story's worktree to be
+// continued or aborted, as repo.Git reads it; false when repo has no Git or
+// the story has no worktree, where no rebase can wait.
+func rebaseWaits(repo *workitem.Repo, story string) bool {
+	dir := repo.WorktreePath(story)
+	if repo.Git == nil || dir == "" {
+		return false
+	}
+	if _, err := os.Stat(dir); err != nil {
+		return false
+	}
+	return storygit.RebaseInProgress(repo.Git, dir)
 }
 
 // branchHead is the commit story's branch is at, as repo.Git reads it in

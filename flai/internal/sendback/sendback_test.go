@@ -1293,3 +1293,32 @@ func TestFailedAtReadsBackTheCommitAtNewCommitNames(t *testing.T) {
 		t.Errorf("FailedAt = %q, want %q", got, b)
 	}
 }
+
+// S-1067, ADR-0410 §2: the move back to review resolves flai serve's
+// Rebase stopped thread only once no rebase waits in the story's worktree;
+// while one waits, AtReview leaves it out, so the rule refuses the move
+// naming it.
+func TestARebaseStoppedThreadWaitsForTheRebaseInTheWorktree(t *testing.T) {
+	t.Parallel()
+	lab := newKindLabBy(t, RebaseStoppedPrefix+"S-0001", storygit.SentBackAuthor, false)
+	wt := lab.repo.WorktreePath(lab.story.ID)
+	if err := os.MkdirAll(wt, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command("git", "-C", wt, "init", "-q").CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v: %s", err, out)
+	}
+	waits := filepath.Join(wt, ".git", "rebase-merge")
+	if err := os.MkdirAll(waits, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if list, err := AtReview(lab.repo, lab.story); err != nil || len(list) != 0 {
+		t.Errorf("AtReview while a rebase waits: %d, %v, want none", len(list), err)
+	}
+	if err := os.RemoveAll(waits); err != nil {
+		t.Fatal(err)
+	}
+	if list, err := AtReview(lab.repo, lab.story); err != nil || len(list) != 1 || list[0].Thread.ID != lab.th.ID {
+		t.Errorf("AtReview once no rebase waits: %d, %v, want %s", len(list), err, lab.th.ID)
+	}
+}

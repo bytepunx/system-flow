@@ -49,7 +49,7 @@ func sentBackMergerText(story, branch, who string, stop *syncStopped, merge *upg
 	fmt.Fprintf(&b, "\nThe merger has them: %s. The rebase waits in `%s`, on `%s`, and flai moved %s back to in-progress. "+
 		"The merger settles the conflicts in the worktree and records each block with `flai upgrade resolve --story %s`; the operator settles a block it leaves open on the dashboard's merge page, `/merge/%s`. "+
 		"This thread is for %s's agent, which leaves the conflicting paths alone meanwhile: `flai stream sync %s` refuses, naming what waits, until every file is approved, and once they are, flai stages them and `flai stream sync %s` continues the rebase. "+
-		"Then close out again and move %s to review again; flai serve resolves this thread once %s is back in review. `%s` shows what waits. %s",
-		merge.Waits(), stop.Worktree, branch, story, story, story, story, story, story, story, story, storygit.MergeStatus(story), sendback.RebaseAgain(story))
+		"Then close out again and move %s to review again: that move resolves this thread. `%s` shows what waits. %s",
+		merge.Waits(), stop.Worktree, branch, story, story, story, story, story, story, story, storygit.MergeStatus(story), sendback.RebaseAgain(story))
 	return b.String()
 }

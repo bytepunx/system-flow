@@ -651,9 +651,6 @@ func replySentBackOf(w workflow.Workflow, it *workitem.Item) (replySentBack, boo
 	return replySentBack{it: it, thread: thread, at: at, from: before.To, waited: waited}, true
 }
 
-// replier is the operator's name on b's thread's newest reply since the
-// story came to wait (waitingSince), as threads.OperatorReplies finds it;
-// empty when none is found, which the agent is told as the operator.
 // openedBy reports whether who, not empty, opened thread: the operator's
 // own thread on a story, which is theirs to resolve (ADR-0410 §2).
 func openedBy(repo *workitem.Repo, thread, who string) bool {
@@ -664,6 +661,9 @@ func openedBy(repo *workitem.Repo, thread, who string) bool {
 	return err == nil && th.Opener() == who
 }
 
+// replier is the operator's name on b's thread's newest reply since the
+// story came to wait (waitingSince), as threads.OperatorReplies finds it;
+// empty when none is found, which the agent is told as the operator.
 func (b replySentBack) replier(repo *workitem.Repo) string {
 	replies, err := threads.OperatorReplies(repo, b.it.ID, b.waited)
 	if err != nil {
