@@ -3650,7 +3650,7 @@ The built-in roles keep their own: `flai check` reports `roles.planner.agent` an
 
 With `claude-code` the role runs as a definition flai generates from its file: the file's `description` and `tools`, its body as the prompt, and the model its agent names, else the file's `model`, or the session's when that is `inherit`. Nothing is written to `.claude/`. A command you set with `flai serve agent set` gets `FLAI_ROLE`, the file's `role`; `FLAI_ITEM` when the run is on an item; and `FLAI_INPUTS`, the inputs as a JSON array of `{name, value}`, when there are any. `flai guard` holds the role to its file ([Role files](#role-files)). The run does not count against the in-progress limit and holds no story back.
 
-When it ends, `flai serve` records how: `worked`, `asked` (it ended with its question to you open, on its item or, for a run on none, anywhere; the answer does not start it again, so ask for another run), or `failed`.
+When it ends, `flai serve` records how: `worked`, `asked` (it ended with its question to you open, on its item or, for a run on none, anywhere; the answer starts it again only when the role's file names a `thread` event it matches, so otherwise ask for another run), or `failed`.
 
 | What | Where |
 |------|-------|
