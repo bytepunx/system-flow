@@ -980,7 +980,7 @@ describe('Review', () => {
 			'docs/a.md',
 			'docs/b.md'
 		]);
-		const link = notice.querySelector('a')!;
+		const link = [...notice.querySelectorAll('a')].at(-1)!;
 		expect(link.textContent).toBe('TH-0042');
 		expect(link.getAttribute('href')).toBe('/threads?thread=TH-0042');
 		expect(document.body.textContent).not.toContain('Not accepted');
@@ -1161,7 +1161,7 @@ describe('Review', () => {
 					(li) => li.textContent
 				)
 			).toEqual([BEHIND]);
-			const link = notice.querySelector('a')!;
+			const link = [...notice.querySelectorAll('a')].at(-1)!;
 			expect(link.textContent).toBe('TH-0042');
 			expect(link.getAttribute('href')).toBe('/threads?thread=TH-0042');
 			expect(document.body.textContent).toContain('S-0041 is in-progress, not in review');
@@ -1523,7 +1523,7 @@ describe('Review', () => {
 						(li) => li.textContent
 					)
 				).toEqual(['docs/a.md', 'docs/b.md']);
-				const link = end.querySelector('a')!;
+				const link = end.querySelector('[data-testid="resolve-thread"] a')!;
 				expect(link.textContent).toBe('TH-0042');
 				expect(link.getAttribute('href')).toBe('/threads?thread=TH-0042');
 				expect(document.body.textContent).toContain('S-0041 is in-progress, not in review');
@@ -1550,7 +1550,7 @@ describe('Review', () => {
 				);
 				expect(shown('resolve-reason')).toContain(`its output is in ${LOG}`);
 				expect(end.querySelector('[data-testid="resolve-conflicts"]')).toBeNull();
-				expect(end.querySelector('a')?.textContent).toBe('TH-0042');
+				expect(end.querySelector('[data-testid="resolve-thread"] a')?.textContent).toBe('TH-0042');
 			});
 
 			// I-0396, ADR-0325: a story moved out of review while its job ran reads as having left
@@ -1583,7 +1583,7 @@ describe('Review', () => {
 				expect(end.textContent).not.toContain('Stayed in review');
 				expect(end.textContent).not.toContain('no Rebase and resolve ran');
 				expect(shown('resolve-reason')).toBe(reason);
-				expect(end.querySelector('a')).toBeNull();
+				expect(end.querySelector('[data-testid="resolve-thread"]')).toBeNull();
 			});
 
 			it('says a job flai serve stopped at close-out when its story left review', async () => {
@@ -1613,7 +1613,7 @@ describe('Review', () => {
 				);
 				expect(shown('resolve-reason')).toBe(reason);
 				expect(end.querySelector('[data-testid="resolve-conflicts"]')).toBeNull();
-				expect(end.querySelector('a')).toBeNull();
+				expect(end.querySelector('[data-testid="resolve-thread"]')).toBeNull();
 			});
 
 			it('says a job flai serve’s restart interrupted sent nothing back', async () => {
@@ -1904,7 +1904,7 @@ describe('Review', () => {
 					expect(end.getAttribute('data-end')).toBe('sent-back');
 					expect(end.textContent).toContain('Sent back from testing: suite integration failed');
 					expect(shown('resolve-reason')).toBe(reason);
-					const link = end.querySelector('a')!;
+					const link = end.querySelector('[data-testid="resolve-thread"] a')!;
 					expect(link.textContent).toBe('TH-0009');
 					expect(link.getAttribute('href')).toBe('/threads?thread=TH-0009');
 					expect(shown('resolve-thread')).toBe('TH-0009 names what failed for its agent.');
@@ -3557,7 +3557,7 @@ describe('Review', () => {
 			expect(failing.querySelector('a')!.getAttribute('aria-label')).toBe('lint log');
 			const pending = entry('check_pending');
 			expect(words(pending)).toContain('Check pending test');
-			expect(pending.querySelector('a')).toBeNull();
+			expect(pending.querySelector('a:not([data-testid="id-link"])')).toBeNull();
 			const changes = entry('changes_requested');
 			expect(words(changes)).toContain('Changes requested alex review');
 			expect(changes.querySelector('a')!.getAttribute('href')).toBe(FORGE[2].url);
@@ -3591,7 +3591,7 @@ describe('Review', () => {
 			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
 			await settle();
 			expect(words(box()!)).toContain('The pull request holds this acceptance:');
-			expect(box()!.querySelector('a')).toBeNull();
+			expect(box()!.querySelector('a:not([data-testid="id-link"])')).toBeNull();
 			expect(words(entry('pull_request_missing'))).toContain('No pull request');
 			expect(document.body.textContent).not.toContain('This cannot be accepted from here yet');
 			expect(button('Accept').disabled).toBe(true);
@@ -5077,5 +5077,341 @@ describe('Review', () => {
 		const items = [...document.querySelectorAll('ol li')].map((li) => li.textContent);
 		expect(items).toEqual(['Accept.', 'Then archive.']);
 		expect(document.body.textContent).not.toContain('**All**');
+	});
+
+	// S-1082 (E-0044): flai's texts on the page link each ID they name, and read as they did with none.
+	describe('the IDs flai’s texts name (S-1082)', () => {
+		const at = '2026-12-30T10:00:00Z';
+		const PLAN = { level: 'none', commits: [], steps: [] };
+		const found = (selector: string) => {
+			const el = document.querySelector(selector);
+			if (!el) throw new Error(`${selector} is not on the page`);
+			return el;
+		};
+		const id = (testid: string) => `[data-testid="${testid}"]`;
+		const words = (selector: string) =>
+			(found(selector).textContent ?? '').replace(/\s+/g, ' ').trim();
+		/** The IDs an element links, in order. */
+		const linksIn = (selector: string) =>
+			[...found(selector).querySelectorAll<HTMLElement>('a[data-testid="id-link"]')].map(
+				(a) => a.dataset.id
+			);
+		const hrefsIn = (selector: string) =>
+			[...found(selector).querySelectorAll('a[data-testid="id-link"]')].map((a) =>
+				a.getAttribute('href')
+			);
+		const open = async (over: Parameters<typeof backend>[0]) => {
+			backend(over);
+			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+			await settle();
+		};
+		const lane = (over: Record<string, unknown>) => ({
+			state: 'validate',
+			approve: 'review',
+			limit: 1,
+			stories: [],
+			held: false,
+			holds: [],
+			line: [],
+			sent_back: [],
+			...over
+		});
+		const JOB = 'S-0041-20261230T100000Z';
+		const LOG = '/repo/.flai-cache/verify/jobs/S-0041.log';
+		const job = (over: Record<string, unknown>) => ({
+			id: JOB,
+			story: 'S-0041',
+			kind: 'resolve',
+			by: 'alex',
+			started: at,
+			log: LOG,
+			running: true,
+			...over
+		});
+		const queue = () =>
+			json({
+				enabled: true,
+				queue: { mode: 'local', eligible: [], ineligible: [], enqueued: [], outcomes: [] }
+			});
+
+		describe.each([
+			{ names: 'an ID', tail: 'waits for S-0777 on TH-0777', ids: ['S-0777', 'TH-0777'] },
+			{ names: 'no ID', tail: 'waits for nothing', ids: [] as string[] }
+		])('a text that names $names', ({ tail, ids }) => {
+			/** The element draws the text whole and links the text's IDs, then any of its own. */
+			const says = (selector: string, text: string, ...own: string[]) => {
+				expect(words(selector)).toContain(text);
+				expect(linksIn(selector)).toEqual([...ids, ...own]);
+			};
+
+			it('in the lane’s passed-over reasons, holds, and exit reason', async () => {
+				await open({
+					lane: lane({
+						held: true,
+						holds: [{ kind: 'hold', since: at, text: `the hold ${tail}`, thread: 'TH-0009' }],
+						line: [
+							{
+								story: 'S-0041',
+								title: 'x',
+								entered_review: at,
+								approved: { story: 'S-0041', by: 'alex', at },
+								place: 1,
+								eligible: false,
+								reasons: [{ kind: 'other', text: `the lane ${tail}` }]
+							}
+						],
+						sent_back: [
+							{
+								story: 'S-0041',
+								kind: 'returned',
+								job: JOB,
+								from: 'validate',
+								to: 'review',
+								reason: `the landing ${tail}`,
+								thread: 'TH-0010',
+								at,
+								detail: ''
+							}
+						]
+					})
+				});
+				says(`${id('lane-passed-over')} li`, `the lane ${tail}`);
+				says(id('lane-hold'), `the hold ${tail}`, 'TH-0009');
+				expect(hrefsIn(id('lane-hold')).at(-1)).toBe('/threads?thread=TH-0009');
+				says(id('lane-exit-reason'), `the landing ${tail}`);
+				expect(hrefsIn(id('lane-exit-thread'))).toEqual(['/threads?thread=TH-0010']);
+				// the page's own sentences, the approval's among them, keep S-0041 as text
+				const lines = [...ids, ...ids, 'TH-0009', ...ids, 'TH-0010'];
+				expect(linksIn(id('review-lane'))).toEqual(lines);
+			});
+
+			it('in what holds the acceptance, by whom, and why no release is cut', async () => {
+				const forge = `the check lint ${tail}`;
+				await open({
+					preview: {
+						branch: 'story/S-0041',
+						blockers: [`the acceptance ${tail}`, forge],
+						forge_blockers: [{ code: 'check_failing', name: 'lint', message: forge }],
+						approval_waits: [`the approval ${tail}`],
+						verify_running: { id: JOB, started: at },
+						verify_running_why: `the close-out ${tail}`,
+						protected: ['.claude/settings.json'],
+						operator_only: `Only the operator accepts it: it ${tail}`,
+						plan: { ...PLAN, skipped: `the release ${tail}` }
+					}
+				});
+				const general = '[data-testid="review-accept"] [role="alert"]:not([data-testid]) li';
+				says(general, `the acceptance ${tail}`);
+				says('[data-code="check_failing"]', forge);
+				says(`${id('approval-waits')} li`, `the approval ${tail}`);
+				says(id('preview-verify-running'), `the close-out ${tail}`);
+				says(`${id('accept-protected')} p`, `Only the operator accepts it: it ${tail}`);
+				says('#review-release', `No release: the release ${tail}.`);
+			});
+
+			it('in the error of a preview that cannot be read', async () => {
+				await open({ acceptance: () => json({ error: `the preview ${tail}` }, 502) });
+				says(id('preview-error'), `the preview ${tail}`);
+			});
+
+			it('in a send-back’s reason and blockers', async () => {
+				await open({
+					accept: () =>
+						ndjson([
+							{
+								event: 'error',
+								status: 422,
+								error: 'sent back',
+								data: {
+									sent_back: true,
+									reason: `the rebase ${tail}`,
+									conflicts: ['docs/a.md'],
+									blockers: [`its agent ${tail}`],
+									thread: 'TH-0042'
+								}
+							}
+						])
+				});
+				button('Accept').click();
+				await settle();
+				says(id('sent-back-reason'), `the rebase ${tail}`);
+				says(`${id('sent-back-blockers')} li`, `its agent ${tail}`);
+				const box = id('accept-sent-back');
+				expect(hrefsIn(box).at(-1)).toBe('/threads?thread=TH-0042');
+				expect(words(box)).toContain('moves S-0041 to review again.');
+				expect(linksIn(box)).not.toContain('S-0041');
+			});
+
+			it('in the merge queue’s refusal and its reasons', async () => {
+				await open({
+					queue,
+					queueWrite: () =>
+						json(
+							{
+								text: `not enqueued: it ${tail}`,
+								reasons: [{ kind: 'other', text: `the queue ${tail}` }]
+							},
+							422
+						)
+				});
+				button('Enqueue').click();
+				await settle();
+				says(id('queue-refusal-text'), `not enqueued: it ${tail}`);
+				says(id('queue-refusal-reason'), `other: the queue ${tail}`);
+			});
+
+			it('in the merge queue’s refusal with no reasons', async () => {
+				await open({ queue, queueWrite: () => json({ error: `flai ${tail}` }, 502) });
+				button('Enqueue').click();
+				await settle();
+				says(id('queue-refusal'), `flai ${tail}`);
+				expect(document.querySelector(id('queue-refusal-reason'))).toBeNull();
+			});
+
+			describe('in Rebase and resolve', () => {
+				const held = {
+					branch: 'story/S-0041',
+					blockers: ['main has moved on'],
+					resolvable: true,
+					resolves: ['verify_behind_main'],
+					plan: PLAN
+				};
+				const press = async (over: Parameters<typeof backend>[0]) => {
+					await open({ preview: held });
+					backend({ preview: held, ...over });
+					document.querySelector<HTMLButtonElement>(id('resolve'))!.click();
+					await settle();
+				};
+				const started = () =>
+					json({ id: 'S-0041', job: JOB, started: true, log: LOG, reason: `the job ${tail}` });
+
+				it('its refusal', async () => {
+					await press({ resolve: () => json({ error: `flai serve ${tail}` }, 502) });
+					says(id('resolve-error'), `Nothing started for S-0041. flai said: flai serve ${tail}`);
+				});
+
+				it('its refusal beside a job that runs', async () => {
+					await press({
+						resolve: () => json({ error: `flai serve ${tail}` }, 422),
+						resolveStatus: () => json({ id: 'S-0041', job: job({ step: 'rebase' }) })
+					});
+					says(
+						id('resolve-refused'),
+						`did not start for S-0041 while this job runs. flai said: flai serve ${tail}`
+					);
+				});
+
+				it('its answer, its end reason, and its rounds', async () => {
+					const round = (n: number) => ({ round: n, why: `round ${n} ${tail}` });
+					await press({
+						resolve: started,
+						resolveStatus: () =>
+							json({
+								id: 'S-0041',
+								job: job({
+									running: false,
+									ended: at,
+									verdict: 'stopped',
+									stopped_at: 'rebase',
+									outcome: 'sent back',
+									reason: `the end ${tail}`,
+									thread: 'TH-0042',
+									round: 2,
+									rounds: 3,
+									round_reasons: [round(2)]
+								})
+							})
+					});
+					says(id('resolve-answer'), `the job ${tail}`);
+					says(id('resolve-reason'), `the end ${tail}`);
+					says(`${id('resolve-round-reasons')} li`, `Round 2: round 2 ${tail}`);
+					expect(words(id('resolve-round'))).toBe('Ended in round 2 of 3');
+					expect(hrefsIn(id('resolve-thread'))).toEqual(['/threads?thread=TH-0042']);
+				});
+
+				it('the round it is on', async () => {
+					await open({
+						preview: held,
+						resolveStatus: () =>
+							json({
+								id: 'S-0041',
+								job: job({
+									step: 'sync',
+									round: 2,
+									rounds: 3,
+									round_reasons: [{ round: 2, why: `main ${tail}` }]
+								})
+							})
+					});
+					says(id('resolve-round'), `Round 2 of 3: main ${tail}`);
+				});
+
+				it('the error of a job that cannot be read', async () => {
+					await press({
+						resolve: started,
+						resolveStatus: () => json({ error: `the read ${tail}` }, 502)
+					});
+					says(id('resolve-follow-error'), `The job could not be read: the read ${tail}`);
+				});
+			});
+		});
+
+		it('keeps a log path a blocker names one log link', async () => {
+			const log = '.flai-cache/verify/jobs/S-0777.log';
+			await open({
+				preview: { branch: 'story/S-0041', blockers: [`T-0001 failed: ${log}`], plan: PLAN }
+			});
+			const box = '[data-testid="review-accept"] [role="alert"] li';
+			expect(linksIn(box)).toEqual(['T-0001']);
+			expect(
+				[...found(box).querySelectorAll<HTMLElement>(id('log-link'))].map((a) => a.dataset.path)
+			).toEqual([log]);
+		});
+
+		it('leaves the reviewed story’s ID text in the page’s own sentences', async () => {
+			await open({
+				preview: {
+					branch: 'story/S-0041',
+					blockers: ['main has moved on'],
+					resolvable: true,
+					resolves: ['verify_behind_main'],
+					plan: PLAN
+				},
+				resolveStatus: () =>
+					json({
+						id: 'S-0041',
+						job: job({
+							kind: 'state',
+							state: 'review',
+							step: 'kluster deploy',
+							waits_on: { kind: 'kluster deploy', story: 'S-0041', commit: 'abc', since: at }
+						})
+					})
+			});
+			expect(words('h1')).toBe('Review S-0041');
+			expect(words(id('resolve-waits'))).toContain('S-0041');
+			expect(linksIn(id('review-accept'))).toEqual([]);
+			unmount(c!);
+			document.body.innerHTML = '';
+			await open({});
+			button('Accept').click();
+			await settle();
+			expect(words(id('accepted'))).toBe('S-0041 is accepted.');
+			expect(linksIn('body')).toEqual([]);
+			unmount(c!);
+			document.body.innerHTML = '';
+			await open({
+				preview: {
+					branch: 'story/S-0041',
+					blockers: ['main has moved on'],
+					resolvable: true,
+					resolves: ['verify_behind_main'],
+					plan: PLAN
+				}
+			});
+			expect(words(id('resolve-clears'))).toContain('what holds S-0041 here');
+			expect(words(id('resolve-offer'))).toContain('story/S-0041 onto main');
+			expect(linksIn('body')).toEqual([]);
+		});
 	});
 });

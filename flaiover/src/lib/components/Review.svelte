@@ -65,6 +65,7 @@
 	import { localTime } from '$lib/localtime';
 	import { themeState } from '$lib/theme.svelte';
 	import { linkSegments, type LinkSegment } from '$lib/filelinks';
+	import IdLink from './IdLink.svelte';
 	import LogText from './LogText.svelte';
 	import VerifySuites, { verifyStep } from './VerifySuites.svelte';
 	import { changedComponents, componentFile, diffPaths } from '$lib/explorer/changed';
@@ -1577,7 +1578,7 @@
 		{/if}
 		{#if resolveError}
 			<p class="mt-1" data-testid="resolve-error">
-				Nothing started for {storyId}. flai said: {resolveError}
+				Nothing started for {storyId}. flai said: <LogText text={resolveError} />
 			</p>
 		{/if}
 	</div>
@@ -1593,12 +1594,14 @@
 		<p class="font-medium">{resolveView?.label ?? 'Rebase and resolve'}</p>
 		{#if resolveError && resolveRunning && !resolveStarted}
 			<p class="mt-1 text-xs text-muted" data-testid="resolve-refused">
-				Rebase and resolve did not start for {storyId} while this job runs. flai said: {resolveError}
+				Rebase and resolve did not start for {storyId} while this job runs. flai said: <LogText
+					text={resolveError}
+				/>
 			</p>
 		{/if}
 		{#if resolveStarted}
 			<p class="mt-1 text-xs text-muted" data-testid="resolve-answer">
-				{resolveStarted.reason}
+				<LogText text={resolveStarted.reason} />
 			</p>
 		{/if}
 		{#if resolveView?.end}
@@ -1606,7 +1609,7 @@
 			<div role="status" data-testid="resolve-end" data-end={end.kind}>
 				<p class="mt-1 font-medium {END_TONE[end.kind]}">{end.headline}</p>
 				{#if end.reason}
-					<p class="mt-1" data-testid="resolve-reason">{end.reason}</p>
+					<p class="mt-1" data-testid="resolve-reason"><LogText text={end.reason} /></p>
 				{/if}
 				{#if end.conflicts.length}
 					<p class="mt-1 text-muted">The rebase stopped on:</p>
@@ -1616,13 +1619,7 @@
 				{/if}
 				{#if end.thread}
 					<p class="mt-1" data-testid="resolve-thread">
-						<!-- eslint-disable svelte/no-navigation-without-resolve -- the page is resolve()d; the rule does not follow the thread added to it -->
-						<a
-							class="font-mono underline"
-							href={resolve('/threads') + `?thread=${encodeURIComponent(end.thread)}`}
-							>{end.thread}</a
-						>
-						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						<IdLink id={end.thread} />
 						{#if end.kind === 'held'}
 							names the conflicts for its agent, which continues the rebase while {storyId} stays in review.
 						{:else if resolveView.state}
@@ -1641,16 +1638,16 @@
 			{/if}
 		{/if}
 		{#if resolveView?.round}
-			<p class="mt-1" data-testid="resolve-round">{resolveView.round}</p>
+			<p class="mt-1" data-testid="resolve-round"><LogText text={resolveView.round} /></p>
 			{#if resolveView.roundReasons.length}
 				<ul class="mt-1 ml-4 list-disc text-xs" data-testid="resolve-round-reasons">
-					{#each resolveView.roundReasons as r (r)}<li>{r}</li>{/each}
+					{#each resolveView.roundReasons as r (r)}<li><LogText text={r} /></li>{/each}
 				</ul>
 			{/if}
 		{/if}
 		{#if resolveFollowError}
 			<p class="mt-1 text-xs text-danger" role="alert" data-testid="resolve-follow-error">
-				The job could not be read: {resolveFollowError}
+				The job could not be read: <LogText text={resolveFollowError} />
 			</p>
 		{/if}
 		{#if resolveLog}
@@ -1692,7 +1689,9 @@
 			<div class="mt-2 text-warn" data-testid="lane-passed-over">
 				<p class="font-medium">The lane passes it over at its turn, and it keeps its place:</p>
 				<ul class="mt-1 ml-4 list-disc">
-					{#each s.passedOver as r, i (i)}<li data-kind={r.kind}>{r.text}</li>{/each}
+					{#each s.passedOver as r, i (i)}<li data-kind={r.kind}>
+							<LogText text={r.text} />
+						</li>{/each}
 				</ul>
 			</div>
 		{/if}
@@ -1705,16 +1704,10 @@
 				<ul class="mt-1 ml-4 list-disc space-y-1">
 					{#each s.holds as h, i (i)}
 						<li data-testid="lane-hold" data-kind={h.kind}>
-							{h.text}{#if h.since}
+							<LogText text={h.text} />{#if h.since}
 								<span class="text-xs">(since {localTime(h.since)})</span>{/if}
 							{#if h.thread}
-								<!-- eslint-disable svelte/no-navigation-without-resolve -- the page is resolve()d; the rule does not follow the thread added to it -->
-								<a
-									class="font-mono underline"
-									href={resolve('/threads') + `?thread=${encodeURIComponent(h.thread)}`}
-									>{h.thread}</a
-								>
-								<!-- eslint-enable svelte/no-navigation-without-resolve -->
+								<IdLink id={h.thread} />
 							{/if}
 						</li>
 					{/each}
@@ -1729,16 +1722,11 @@
 				</p>
 				<p class="mt-1">{x.approval} Its job was <code class="font-mono">{x.job}</code>.</p>
 				{#if x.reason}
-					<p class="mt-1" data-testid="lane-exit-reason">{x.reason}</p>
+					<p class="mt-1" data-testid="lane-exit-reason"><LogText text={x.reason} /></p>
 				{/if}
 				{#if x.thread}
 					<p class="mt-1" data-testid="lane-exit-thread">
-						<!-- eslint-disable svelte/no-navigation-without-resolve -- the page is resolve()d; the rule does not follow the thread added to it -->
-						<a
-							class="font-mono underline"
-							href={resolve('/threads') + `?thread=${encodeURIComponent(x.thread)}`}>{x.thread}</a
-						>
-						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						<IdLink id={x.thread} />
 						names what failed for its agent.
 					</p>
 				{/if}
@@ -1982,7 +1970,7 @@
 					<li>Move the story to done, archive it with its tasks and narrative, and commit.</li>
 					{#if preview.plan?.skipped}
 						<li>
-							No release: {preview.plan.skipped}.
+							No release: <LogText text={preview.plan.skipped} />.
 							<UnreleasedList unreleased={preview.plan.unreleased} />
 						</li>
 					{:else if preview.plan?.steps?.length}
@@ -2374,7 +2362,7 @@
 					role="alert"
 					data-testid="preview-error"
 				>
-					{previewError}{#if preview}
+					<LogText text={previewError} />{#if preview}
 						What follows is the preview as it was last read.{/if}
 				</p>
 			{/if}
@@ -2411,7 +2399,7 @@
 												>{forgeLink(b.code)}</a
 											>{/if}
 									</span>
-									<p class="text-xs">{b.message}</p>
+									<p class="text-xs"><LogText text={b.message} /></p>
 								</li>
 							{/each}
 						</ul>
@@ -2419,7 +2407,7 @@
 				{/if}
 				{#if preview.verify_running_why}
 					<p class="mb-2 text-muted" data-testid="preview-verify-running">
-						{preview.verify_running_why}
+						<LogText text={preview.verify_running_why} />
 					</p>
 				{/if}
 				{#if blockers.length}
@@ -2435,7 +2423,7 @@
 						<ul class="mt-1 ml-4 list-disc">
 							{#each blockers as b (b)}
 								<li>
-									{b}
+									<LogText text={b} />
 									{#each blockingThreads(b, openThreads) as t (t.id)}
 										{@render threadInPlace(t)}
 									{/each}
@@ -2452,7 +2440,7 @@
 					<div class="mb-2 text-muted" data-testid="approval-waits">
 						<p class="font-medium">You can approve it now. The lane takes it once this clears:</p>
 						<ul class="mt-1 ml-4 list-disc">
-							{#each preview.approval_waits as w (w)}<li>{w}</li>{/each}
+							{#each preview.approval_waits as w (w)}<li><LogText text={w} /></li>{/each}
 						</ul>
 					</div>
 				{/if}
@@ -2473,7 +2461,7 @@
 						class="mb-2 rounded border border-warn bg-warn-soft p-2 text-warn"
 						data-testid="accept-protected"
 					>
-						<p class="font-medium">{preview.operator_only}</p>
+						<p class="font-medium"><LogText text={preview.operator_only} /></p>
 						<ul class="mt-1 ml-4 list-disc font-mono text-xs">
 							{#each operatorOnlyPaths(preview) as p (p)}<li>{p}</li>{/each}
 						</ul>
@@ -2520,7 +2508,7 @@
 					data-testid="accept-sent-back"
 				>
 					<p class="font-medium">Sent back to in-progress</p>
-					<p class="mt-1">{sentBack.reason}</p>
+					<p class="mt-1" data-testid="sent-back-reason"><LogText text={sentBack.reason} /></p>
 					{#if sentBack.conflicts.length}
 						<p class="mt-1 text-muted">
 							The rebase of {sentBack.branch ?? `story/${item.id}`} stopped on:
@@ -2532,18 +2520,12 @@
 					{#if sentBack.blockers.length}
 						<p class="mt-1 text-muted">Its agent resolves:</p>
 						<ul class="mt-1 ml-4 list-disc" data-testid="sent-back-blockers">
-							{#each sentBack.blockers as b (b)}<li>{b}</li>{/each}
+							{#each sentBack.blockers as b (b)}<li><LogText text={b} /></li>{/each}
 						</ul>
 					{/if}
 					{#if sentBack.thread}
 						<p class="mt-1">
-							<!-- eslint-disable svelte/no-navigation-without-resolve -- the page is resolve()d; the rule does not follow the thread added to it -->
-							<a
-								class="font-mono underline"
-								href={resolve('/threads') + `?thread=${encodeURIComponent(sentBack.thread)}`}
-								>{sentBack.thread}</a
-							>
-							<!-- eslint-enable svelte/no-navigation-without-resolve -->
+							<IdLink id={sentBack.thread} />
 							names them for the story's agent, which resolves them and moves {item.id} to review again.
 						</p>
 					{/if}
@@ -2621,12 +2603,12 @@
 						data-testid="queue-refusal"
 					>
 						<p class="font-medium">The merge queue is unchanged. flai said:</p>
-						<p data-testid="queue-refusal-text">{queueRefusal.text}</p>
+						<p data-testid="queue-refusal-text"><LogText text={queueRefusal.text} /></p>
 						{#if queueRefusal.reasons.length}
 							<ul class="mt-1 ml-4 list-disc">
 								{#each queueRefusal.reasons as r, i (i)}
 									<li data-testid="queue-refusal-reason" data-kind={r.kind}>
-										<span class="font-mono">{r.kind}</span>: {r.text}
+										<span class="font-mono">{r.kind}</span>: <LogText text={r.text} />
 									</li>
 								{/each}
 							</ul>
