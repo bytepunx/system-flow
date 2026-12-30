@@ -6,7 +6,7 @@ title: The HTTP MCP server registers every tool for every bound caller and gates
 status: in-progress
 owner: alex
 created: 2026-12-30T05:57:30Z
-updated: 2026-12-30T06:12:04Z
+updated: 2026-12-30T06:16:25Z
 transitions:
   - to: ready
     at: 2026-12-30T06:04:54Z
@@ -26,9 +26,21 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 241
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-30
+      hand_edits: 1
+      work: 15
+  models:
+    - model: claude-opus-5-6
+      input: 36
+      output: 185
+      cache_read: 2010266
+      cache_write: 500208
+      cost: 1.9536
   strategic:
     - kind: planner
       seconds: 351
@@ -101,6 +113,7 @@ This story remediates [I-0478](../../../design/issues/I-0478-the-http-mcp-server
 - T-4666 flai guard refuses a role's and a sub-agent's shell line that takes the MCP server's bearer
 - T-4667 Over HTTP, a call that presents a run's credential is judged by the guard as that run's role
 - T-4668 Say in the design, the guides, and the convention that the HTTP MCP server holds a run to its role, and close I-0478
+- T-4676 A strategic agent's container mounts /dev/null over the project's MCP token
 
 ## Notes
 

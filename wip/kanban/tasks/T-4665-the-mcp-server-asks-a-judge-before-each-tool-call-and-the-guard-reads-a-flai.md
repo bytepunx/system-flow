@@ -3,12 +3,18 @@ id: T-4665
 type: task
 nature: improvement
 title: The MCP server asks a judge before each tool call, and the guard reads a flai tool's raw arguments for it
-status: backlog
+status: in-progress
 parent: S-1086
 owner: alex
 created: 2026-12-30T06:01:14Z
-updated: 2026-12-30T06:01:14Z
-transitions: []
+updated: 2026-12-30T06:16:28Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:16:28Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-30T06:16:28Z
+    by: system-flow
 stream: S-1086
 tags: [flai]
 touches: [flai/internal/mcpserver/gate.go, flai/internal/mcpserver/gate_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/orchestrate.go, flai/internal/mcpserver/orchestrate_test.go, flai/internal/guard/claudecode.go, flai/internal/guard/claudecode_test.go]

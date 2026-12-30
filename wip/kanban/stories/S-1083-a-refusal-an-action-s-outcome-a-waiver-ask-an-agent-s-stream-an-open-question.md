@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: agent
 created: 2026-12-29T22:00:10Z
-updated: 2026-12-30T06:13:00Z
+updated: 2026-12-30T06:18:14Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -37,21 +37,27 @@ usage:
           cache_write: 363140
           cost: 4.9801
     - kind: orchestrator
-      seconds: 166
+      seconds: 203
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 34
-          output: 195
-          cache_read: 1768300
-          cache_write: 252845
-          cost: 2.5253
+          input: 35
+          output: 201
+          cache_read: 1894782
+          cache_write: 257231
+          cost: 2.6885
+        - model: claude-sonnet-5-6
+          input: 5
+          output: 28
+          cache_read: 135720
+          cache_write: 29380
+          cost: 0.0861
 forecast:
-  duration: 55m
-  delivery: 2026-12-30T20:25:00Z
-  basis: "Its own forecast of 55m; 22nd in the pull order with an in-progress limit of 4, behind S-1014, S-1048, S-1086, S-0241, S-1087, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1082."
-  by: flai
-  at: 2026-12-30T06:13:00Z
+  duration: 1h10m
+  delivery: 2026-12-30T20:54:00Z
+  basis: "flai forecast's 1h9m (158 s per unit over size 26, from done improvement stories on claude-opus-5-6), rounded up; the earlier 55m rested on stories that ran on claude-opus-5-5."
+  by: planner-S-1083
+  at: 2026-12-30T06:18:14Z
 finalized:
   by: alex
   at: 2026-12-30T06:08:01Z
@@ -84,7 +90,7 @@ Found on 2026-12-29, when planner-E-0044 planned the epic again: E-0043 and the 
 
 ### Planning
 
-Revisited by planner-S-1083 on 2026-12-30, against main at `e9b9bc2f0`. The three tasks and three layers hold. What the code says about the plan, with the changes to the criteria and the tasks approved on TH-1741:
+Revisited by planner-S-1083 on 2026-12-30, against main at `e9b9bc2f0`, and again at `2611e95fd`. Between the two, none of the story's nine components and pages or their tests changed. The three tasks and three layers hold. What the code says about the plan, with the changes to the criteria and the tasks approved on TH-1741:
 
 - flai cuts a stream line at 2,000, 400, or 300 characters and a conversation's title at 80, and ends each with `…`. A search snippet is cut at both ends. A cut can fall inside an ID: `S-1083` becomes `S-108…`, which would link to S-0108, and `MS-1083` becomes `…S-1083`. Criterion 3 and T-4641 leave an ID beside `…` as text, in S-1048's `splitIds`, so every page follows it.
 - The assistant's page draws three more of flai's texts plain: why the chat cannot send, a conversation list that could not be read, and a refused deletion. Criterion 4 and T-4642 now list them.
@@ -106,7 +112,7 @@ Touches, where each came from:
 | `lib/idlinks.ts` and its test | Criterion 3, approved on TH-1741. S-1048 makes both files. |
 | `design/system/flaiover-dashboard.md` | Approved on TH-1741, and co-change (30%). One paragraph of its own, `Cut IDs`, under S-1048's section, so the stories of the epic do not rewrite one another's lines. |
 
-Not taken from co-change: `docs/users/flaiover.md` (26%), since S-1048 writes the user guide's paragraph; `routes/activity/+page.svelte` (30%), which only draws `ActivityView` and `AgentStream`; `lib/activity.ts` (22%) and `lib/refusal.ts` (15%) with their tests, whose words stay strings; `InboxView.svelte` (15%), which is S-1050's; `StoryAgent.svelte` (15%), which is S-1049's and S-1053's; and the other callers, which change nothing. Not taken from layout: `lib/actions.ts`, whose words stay strings, and the components' examples files, since no prop changes. No folder touch.
+Not taken from co-change: `docs/users/flaiover.md` (68%), since S-1048 writes the user guide's paragraph; `design/system/flai-cli.md` (35%), `docs/users/flai.md` (32%), `docs/operators/index.md` (24%), and the other flai, workflow, and template files `flai touches suggest` lists, since no flai behaviour or setting changes; `routes/activity/+page.svelte`, which only draws `ActivityView` and `AgentStream`; `lib/activity.ts` and `lib/refusal.ts` with their tests, whose words stay strings; `InboxView.svelte`, which is S-1050's; `StoryAgent.svelte`, which is S-1049's and S-1053's; and the other callers, which change nothing. Not taken from layout: `lib/actions.ts`, whose words stay strings, and the components' examples files, since no prop changes. No folder touch.
 
 Tasks and layers: a chain of three, T-4640, then T-4641, then T-4642, since all change flaiover (D-0732).
 
@@ -114,6 +120,6 @@ Tasks and layers: a chain of three, T-4640, then T-4641, then T-4642, since all 
 
 Figures:
 
-- Forecast 55m, `flai forecast`'s 54m (124 s per unit over size 26) rounded up. Nine files each draw a text or a few through a component that exists, with tests beside them; the care is in the white space and in cut IDs. Done flaiover-only stories of like size took 31m to 59m of agent time (S-1066, S-1022, S-1032, S-1020).
-- Delivery 2026-12-30T14:17Z: flai's 14:16Z for 54m, moved by the added 1m. flai moves it with the pull order.
+- Forecast 1h10m, raised from 55m: `flai forecast`'s 1h9m (158 s per unit over size 26) rounded up. The 55m rested on 124 s per unit and on flaiover stories that ran on claude-opus-5-5, such as S-1020, S-1022, and S-1032, which took 46m to 58m. This story runs on claude-opus-5-6, on which each of the 11 done stories took 138 s per unit or more. The three behind flai's figure (S-1075, S-1078, S-1085) also changed flai's code, which this story does not. It is not lowered for that, since the white space and the cut IDs need care.
+- Delivery 2026-12-30T20:54Z: flai's 20:52Z for 1h9m, moved by the added 1m at flai's own pace. flai moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where `time_lost_per_cycle: 1h` on E-0044 awaits the operator.

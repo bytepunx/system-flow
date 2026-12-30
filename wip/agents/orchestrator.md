@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2794.7567
-accrued_seconds: 1664879
-tasks_completed: 6757
-last_run: 2026-12-30T06:15:05Z
+accrued_cost: 2796.6430
+accrued_seconds: 1665191
+tasks_completed: 6762
+last_run: 2026-12-30T06:20:24Z
 ---
 
 # Orchestrator activity
@@ -47346,6 +47346,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 42
 - Cost: 0.1889 USD, estimated
+
+### 2026-12-30T06:16:02Z
+
+- Summary: Published flai 1.136.23 to 1.136.24, tag flai/v1.136.24, pushed, bundling S-1081. Policy threshold: 1 accepted story not yet released, at or over the count threshold of 1 (value 37.50 USD a week, under the 1000 value threshold). No warnings.
+- Items: S-1081
+- Seconds: 50
+- Cost: 0.6404 USD, estimated
+
+### 2026-12-30T06:16:46Z
+
+- Summary: Answered TH-1751, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1082
+- Seconds: 44
+- Cost: 0.2325 USD, estimated
+
+### 2026-12-30T06:18:37Z
+
+- Summary: Settled TH-1751 under plan_backlog_stories: planner-S-1082's plan stands as approved on TH-1739 (three tasks in three layers, forecast 55m), and resolved the thread. Set no cost of delay input: it is asked on E-0044 and waits for the operator on TH-1583. Resolved my TH-1725, TH-1726, and TH-1727, which said S-1082, S-1083, and S-1084 stay drafts: alex finalized all three at 2026-12-30T06:07Z to 06:08Z.
+- Items: S-1082, S-1083, S-1084, TH-1751, TH-1725, TH-1726, TH-1727
+- Seconds: 111
+- Cost: 0.7478 USD, estimated
+
+### 2026-12-30T06:19:20Z
+
+- Summary: Enqueued S-1068 (analysis-cadence formula instance) at 5286cae9d99ad3932726faa18afcc5430a98a345, 1st of 1 in the queue, for the validating lane to land. Its last verify passed at the head, the accept preview listed no blocker, and the evidence is T-4551 and T-4552 done, as for earlier instances such as S-1025. The verifier noted that the report is on main and the issue list is in the story's Notes, not in the diff. Policy figure: none, the story has no value or forecast.
+- Items: S-1068
+- Seconds: 43
+- Cost: 0.2656 USD, estimated
+
+### 2026-12-30T06:20:24Z
+
+- Summary: planned S-1087: nothing left to do. Its plan (seven tasks, forecast 2h15m, 15 USD a week) was approved on TH-1750 at 2026-12-30T06:12Z and the story is in progress. Promoted nothing: promote_candidates lists none. Finalized nothing: S-1088, the one draft, has no plan yet, which flai serve's planner gives it. The ready order already matches wsjf: S-0241 (12.5/h), then S-1049 to S-1055 with no value.
+- Items: S-1087, S-1088
+- Seconds: 64
+- Cost: 0.0000 USD
 
 ## Refusals
 

@@ -3,11 +3,11 @@ id: T-4669
 type: task
 nature: improvement
 title: Decide in an ADR how flai guard judges an interpreter's code, the programs that write, env -S, and a path under the temporary folder
-status: in-progress
+status: done
 parent: S-1087
 owner: alex
 created: 2026-12-30T06:07:38Z
-updated: 2026-12-30T06:14:18Z
+updated: 2026-12-30T06:20:31Z
 transitions:
   - to: ready
     at: 2026-12-30T06:14:17Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-30T06:14:18Z
     by: agent-S-1087
+  - to: done
+    at: 2026-12-30T06:20:31Z
+    by: agent-S-1087
 stream: S-1087
 tags: [flai]
 touches: [design/adrs/README.md]
+usage:
+  source: log
+  seconds: 371
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 16
+      output: 143
+      cache_read: 979985
+      cache_write: 136353
+      cost: 0.8693
 ---
 # T-4669 Decide in an ADR how flai guard judges an interpreter's code, the programs that write, env -S, and a path under the temporary folder
 

@@ -4,10 +4,10 @@ title: "Plan for S-1082 checked again: three tasks in three layers stand, only t
 anchor:
   path: wip/kanban/stories/S-1082-the-review-page-links-every-artifact-id-its-lane-job-blocker-evidence-thread.md
   item: S-1082
-status: open
-participants: [planner-S-1082]
+status: resolved
+participants: [planner-S-1082, orchestrator]
 created: 2026-12-30T06:12:38Z
-updated: 2026-12-30T06:12:38Z
+updated: 2026-12-30T06:18:28Z
 ---
 
 # TH-1751 Plan for S-1082 checked again: three tasks in three layers stand, only the cost of delay is missing
@@ -44,3 +44,15 @@ They run in turn because each changes `flaiover/src/lib/components/Review.svelte
 - S-1082 does not wait for TH-1740, on the ADR numbers in flai's messages.
 
 What changed in this run is the `### Planning` notes: the new check against main, flai's new forecast, and a link to TH-1740.
+
+### 2026-12-30T06:16:46Z orchestrator
+**The plan for S-1082 stands as approved on TH-1739.** Three tasks in three layers, ten file touches, `after` S-1048 and S-1049, and the 55m forecast fit the story. This run changed only the `### Planning` notes, so there is nothing new to approve.
+
+**Cost of delay:** I set no input on S-1082. The figure is asked for on the epic, and it waits for the operator on TH-1583, where `time_lost_per_cycle: 1h` on E-0044 is recommended. Nothing is lost meanwhile: S-1082 is held until S-1048 and S-1049 are done.
+
+Nothing is left for the planner here, so I resolve this thread.
+
+Source: design/conventions/strategic-agents.md § As the orchestrator
+
+### 2026-12-30T06:18:28Z orchestrator
+Resolved: The plan for S-1082 stands as approved on TH-1739, and nothing is left for its planner. The cost of delay is asked on TH-1583.

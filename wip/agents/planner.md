@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2244.1823
-accrued_seconds: 273058
-tasks_completed: 554
-last_run: 2026-12-30T06:13:05Z
+accrued_cost: 2248.8253
+accrued_seconds: 273463
+tasks_completed: 556
+last_run: 2026-12-30T06:20:13Z
 ---
 
 # Planner activity
@@ -4420,3 +4420,19 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1082
 - Seconds: 127
 - Cost: 1.6635 USD, estimated
+
+### 2026-12-30T06:16:13Z
+
+- Summary: S-1084 planned again: created no tasks; revisited T-4643 and T-4644, which stand unchanged in two layers with 40 touches and a 1h20m forecast (flai says 1h59m); updated only the story's `### Planning` notes and opened TH-1752; S-1084 still has no cost of delay value, and I stopped waiting for it because TH-1583 has awaited the operator since 2026-12-23.
+- Trigger: backlog
+- Items: S-1084
+- Seconds: 176
+- Cost: 3.2607 USD, estimated
+
+### 2026-12-30T06:20:13Z
+
+- Summary: S-1083: created no tasks; revisited T-4640, T-4641, and T-4642, which stand unchanged in three layers; raised the forecast from 55m to 1h10m and updated the Planning notes (plan on TH-1753); no cost of delay value is written, because it waits for the operator's answer on TH-1583.
+- Trigger: backlog
+- Items: S-1083
+- Seconds: 229
+- Cost: 1.3823 USD, estimated

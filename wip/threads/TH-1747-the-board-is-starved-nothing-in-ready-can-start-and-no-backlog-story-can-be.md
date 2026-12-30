@@ -3,10 +3,10 @@ id: TH-1747
 title: "The board is starved: nothing in ready can start and no backlog story can be promoted"
 anchor:
   path: wip/kanban/board.md
-status: open
+status: resolved
 participants: [flai serve]
 created: 2026-12-30T06:00:59Z
-updated: 2026-12-30T06:00:59Z
+updated: 2026-12-30T06:19:16Z
 ---
 
 # TH-1747 The board is starved: nothing in ready can start and no backlog story can be promoted
@@ -47,3 +47,6 @@ Each backlog story, in the pull order, and the decision it waits on:
 - S-1086 The HTTP MCP server registers every tool for every bound caller and gates only the orchestrator's role, while a run's bearer is in its agent's environment, so a role's own shell can call tools its role file and the guard hook withhold: a draft; finalize it. It waits on TH-1746 S-1086 needs a cost of delay input: recommend time lost 6m per cycle (15 USD a week).
 - S-1087 flai guard's reading of a role's shell line knows no interpreter that writes (python3, node, awk, curl -o, tar), takes env -S's glued string as one program, and allows /tmp by prefix without resolving a link: a draft; finalize it.
 - S-1088 CLAUDE.md lists the states without validating, and the strategic-agents convention names four roles, not the assistant or the merger: a draft; finalize it.
+
+### 2026-12-30T06:19:16Z flai serve
+Resolved: Every in-progress lane is taken, so the board is no longer starved.

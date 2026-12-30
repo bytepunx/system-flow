@@ -3,12 +3,18 @@ id: T-4664
 type: task
 nature: improvement
 title: A run's record gives its role and what the operator allowed it for the message, for the MCP server to read
-status: backlog
+status: in-progress
 parent: S-1086
 owner: alex
 created: 2026-12-30T06:01:07Z
-updated: 2026-12-30T06:01:07Z
-transitions: []
+updated: 2026-12-30T06:16:27Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:16:27Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-30T06:16:27Z
+    by: system-flow
 stream: S-1086
 tags: [flai]
 touches: [flai/internal/serve/agents.go, flai/internal/serve/agents_state.go, flai/internal/serve/assistant.go, flai/internal/serve/agents_state_test.go, flai/internal/serve/assistant_test.go]

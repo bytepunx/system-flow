@@ -23,7 +23,7 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 8398
+      seconds: 8574
       estimated: true
       models:
         - model: claude-haiku-5-5
@@ -39,13 +39,13 @@ usage:
           cache_write: 1079682
           cost: 19.9746
         - model: claude-opus-5-6
-          input: 617
-          output: 352605
-          cache_read: 75939602
-          cache_write: 4013667
-          cost: 55.2096
+          input: 647
+          output: 368318
+          cache_read: 79345048
+          cache_write: 4296822
+          cost: 58.4703
     - kind: orchestrator
-      seconds: 2603
+      seconds: 2758
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -55,17 +55,17 @@ usage:
           cache_write: 1114728
           cost: 4.8028
         - model: claude-opus-5-6
-          input: 320
-          output: 2156
-          cache_read: 14674889
-          cache_write: 2350813
-          cost: 21.3978
+          input: 326
+          output: 2176
+          cache_read: 15237205
+          cache_write: 2367575
+          cost: 22.1199
         - model: claude-sonnet-5-6
-          input: 12
-          output: 77
-          cache_read: 274997
-          cache_write: 93244
-          cost: 0.1989
+          input: 28
+          output: 160
+          cache_read: 682156
+          cache_write: 181384
+          cost: 0.4572
 ---
 # E-0044 Every artifact ID the dashboard shows is a link to the item it names
 
