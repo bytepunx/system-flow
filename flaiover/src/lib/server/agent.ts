@@ -70,9 +70,10 @@ export class AgentError extends Error {
 
 /**
  * Every method this dashboard asks of flai, with the flai release that brings it, or an empty string
- * for a method offered before releases were kept here. The image carries no flai of its own (S-0075),
- * so the flai on the host can be older than the dashboard: it says what it offers when it connects,
- * and what is missing here is told to the designer at once, not discovered a page at a time.
+ * for one whose release was not kept, as for each offered before 1.122.0. The image carries no flai
+ * of its own (S-0075), so the flai on the host can be older than the dashboard: it says what it
+ * offers when it connects, and what is missing here is told to the designer at once, not discovered
+ * a page at a time.
  *
  * To add a method, give it a line of its own in name order, with the release that brings it, and
  * touch no other line, so that two stories that each add one rebase without a conflict (ADR-0422).

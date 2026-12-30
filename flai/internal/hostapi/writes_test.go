@@ -70,7 +70,8 @@ func coverWrites(c writeCover) {
 
 func init() { coverWrites(writeCover{table: specs, good: specsGood, refused: specsRefused}) }
 
-// specsGood is a valid call of each method of specs.
+// specsGood is a valid call of each method of specs. A new write is in a table
+// and a cover of its own, not here (ADR-0422).
 var specsGood = map[string]goodCall{
 	"item.move":          {`{"id":"S-0001","to":"cancelled","reason":"  not\n needed ",` + rid + `}`, "move S-0001 cancelled --by=olive --reason=not needed --json", ""},
 	"story.start":        {`{"story":"S-0001","budget":" 120KB ",` + rid + `}`, "story start S-0001 --budget=120KB --json", ""},

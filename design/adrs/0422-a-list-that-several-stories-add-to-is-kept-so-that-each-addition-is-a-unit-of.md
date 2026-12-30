@@ -36,7 +36,7 @@ One list that every host API story adds to is in none of the five threads: `host
 
 **A list that several stories add to is kept in a form in which each addition is a unit of its own that flai's rebase can place without judgement.** The form follows from the file:
 
-1. **In Go, the list is assembled from top-level declarations.** Each entry is a declaration of its own, beside the code it is about: a table of host API writes registers itself in the file that defines it, an action's example and its test case stand beside its constructor and in a declaration each, and a table's rows in the write tests are in that table's own test file. Two stories that add in different files never meet. Two that add in one file each add whole declarations, which ADR-0326's merge settles. No comment stands on its own between two declarations of such a file, since that merge refuses a file that has one.
+1. **In Go, the list is assembled from top-level declarations.** Each entry is a declaration of its own, beside the code it is about: a table of host API writes registers itself in the file that defines it, an action's example and its test case stand beside its constructor and in a declaration each, and a table's rows in the write tests are registered with it, in the test file of the file that defines it. A story that adds a write adds a table for it, of one method when it has one, also where the file has a table already: an entry added inside a table changes that table's declaration. Two stories that add in different files never meet. Two that add in one file each add whole declarations, which ADR-0326's merge settles. No comment stands on its own between two declarations of such a file, since that merge refuses a file that has one.
 2. **In the dashboard, the methods it asks for and the release that brings each are one table, sorted by method, one method on a line.** The release is a value of the row and no longer sets its place, so no addition goes last because it is new. A test holds the order.
 3. **In a design document, each host API method, or each family of methods described together, has a list item of its own**, sorted by method, in place of a share of one table row.
 
@@ -44,14 +44,15 @@ This refines ADR-0326, which merges whole declarations: it says that a shared li
 
 ## Consequences
 
-- Two stories that each add a host API method land one after the other with nothing left to settle. `flai/internal/hostapi/additions_test.go` replays the recorded pairs on real branches, with the old lists as its control.
+- Two stories that each add a write to the host API in this form land one after the other with nothing left to settle, whether their tables are in files of their own or in one file. `flai/internal/hostapi/additions_test.go` replays the recorded pairs on real branches, with the old lists as its control.
 - An entry is found beside the code it is about. No one place lists every table or every example, so tests take over what a reader checked by eye: a method in two tables, a constructor with no example, a row out of order.
 - The order in which Go files register is not a contract, and nothing may rest on it.
 - When flai is too old for the dashboard, the banner names the missing methods in order of name.
-- Three conflicts stay possible, and the merger or the story's agent settles them ([ADR-0400](0400-a-story-s-rebase-that-stops-on-conflicts-flai-cannot-settle-becomes-a-rebase.md), [ADR-0401](0401-when-main-s-head-moves-flai-serve-rebases-each-story-waiting-before-the.md)):
-  - Two methods whose names are neighbours in the dashboard's table, or in `hostAPIWrites`. The rebase settles a stop whole or leaves it whole, so such a stop also names the files that it would have merged alone.
+- These conflicts stay possible, and the merger or the story's agent settles them ([ADR-0400](0400-a-story-s-rebase-that-stops-on-conflicts-flai-cannot-settle-becomes-a-rebase.md), [ADR-0401](0401-when-main-s-head-moves-flai-serve-rebases-each-story-waiting-before-the.md)):
+  - Two methods whose names are neighbours in the dashboard's table, or in `hostAPIWrites`, whose comments gofmt aligns: a method with a name longer than any there moves every line of it. The rebase settles a stop whole or leaves it whole, so such a stop also names the files that it would have merged alone.
   - Two reads with nearby names in `HostAPIReads`, in `flai/internal/guard/guard_tables.go`. That list is sorted but holds several methods on a line. None of I-0551's instances names it, so it is left as it is.
-  - Two stories that change the imports of one Go file, or an entry that is there already.
+  - Two reads whose tables are added to the one line of `MethodsFor` in `flai/internal/hostapi/hostapi.go` that joins them. None of the instances names it either.
+  - Two stories that change the imports of one Go file, or an entry that is there already. The tables made before this decision stay as they are, so a method added inside one of them counts as such a change.
 
 ## Alternatives considered
 

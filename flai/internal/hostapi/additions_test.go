@@ -31,23 +31,35 @@ const (
 	actionsTests  = "flai/internal/actions/action_test.go"
 	contractTests = "flai/internal/hostapi/contract_test.go"
 	guardTests    = "flai/internal/hostapi/guardreads_test.go"
+	writesPath    = "flai/internal/hostapi/writes_methods.go"
+	writesTests   = "flai/internal/hostapi/writes_test.go"
 	dashboardPath = "flaiover/src/lib/server/agent.ts"
 	cliDesign     = "design/system/flai-cli.md"
 )
 
 // addition is a write a story adds to the host API: the story, the method, the
-// name in Go of its table, and its action's constructor.
+// name in Go of its table, and its action's constructor. Its table is in a
+// file of its own, or, with shared, in one that has tables already, and its
+// test rows in that file's tests.
 type addition struct {
 	story, method, table, constructor string
+
+	shared bool
+}
+
+// inSharedFile is a with its table in the file that has tables already.
+func (a addition) inSharedFile() addition {
+	a.shared = true
+	return a
 }
 
 // The methods three stories added at the same time, each sent back from the
 // validating lane by the one before it (I-0551). S-1045 made no action, so its
 // constructor is the test's.
 var (
-	forgePushAdded  = addition{"S-1042", "forge.push", "forgePush", "PushStory"}
-	designInitAdded = addition{"S-1045", "design.init", "design", "StartDesign"}
-	mainStashAdded  = addition{"S-1046", "main.stash", "mainStash", "SetChangesAside"}
+	forgePushAdded  = addition{story: "S-1042", method: "forge.push", table: "forgePush", constructor: "PushStory"}
+	designInitAdded = addition{story: "S-1045", method: "design.init", table: "design", constructor: "StartDesign"}
+	mainStashAdded  = addition{story: "S-1046", method: "main.stash", table: "mainStash", constructor: "SetChangesAside"}
 )
 
 // tree is the text of files, by their path from the repository's root.
@@ -64,8 +76,15 @@ func TestTwoStoriesThatEachAddAHostAPIMethodRebaseWithNothingToSettle(t *testing
 		{forgePushAdded, designInitAdded},
 		{forgePushAdded, mainStashAdded},
 		{designInitAdded, mainStashAdded},
+		{forgePushAdded.inSharedFile(), designInitAdded.inSharedFile()},
+		{forgePushAdded.inSharedFile(), mainStashAdded.inSharedFile()},
+		{designInitAdded.inSharedFile(), mainStashAdded.inSharedFile()},
 	} {
-		t.Run(c.second.method+" onto "+c.first.method, func(t *testing.T) {
+		name := c.second.method + " onto " + c.first.method
+		if c.first.shared {
+			name += " in one file"
+		}
+		t.Run(name, func(t *testing.T) {
 			first, second := withMethod(t, base, c.first), withMethod(t, base, c.second)
 			res, got := rebased(t, base, first, second)
 			if !res.Synced || len(res.Conflicts) != 0 {
@@ -87,8 +106,8 @@ func TestTwoStoriesThatEachAddAHostAPIMethodRebaseWithNothingToSettle(t *testing
 // the files it could merge too, when it cannot settle one of them.
 func TestTwoNeighbouringMethodsStopOnTheTwoListsOfCodeKeptByNameAlone(t *testing.T) {
 	base := withoutMethods(t, sharedFiles(t), mainStashAdded)
-	first := withMethod(t, base, addition{"S-0001", "main.behind", "mainBehind", "ShowBehind"})
-	second := withMethod(t, base, addition{"S-0002", "main.status", "mainStatus", "ShowStatus"})
+	first := withMethod(t, base, addition{story: "S-0001", method: "main.behind", table: "mainBehind", constructor: "ShowBehind"})
+	second := withMethod(t, base, addition{story: "S-0002", method: "main.status", table: "mainStatus", constructor: "ShowStatus"})
 	lists := []string{dashboardPath, guardTests}
 	for _, path := range lists {
 		t.Run(path, func(t *testing.T) {
@@ -159,7 +178,7 @@ func sharedFiles(t *testing.T) tree {
 		t.Skip("flaiover is not beside flai in this checkout: " + err.Error())
 	}
 	files := tree{}
-	for _, path := range []string{actionsPath, actionsTests, contractTests, guardTests, dashboardPath, cliDesign} {
+	for _, path := range []string{actionsPath, actionsTests, contractTests, guardTests, writesPath, writesTests, dashboardPath, cliDesign} {
 		data, err := os.ReadFile(filepath.Join(root, path))
 		if err != nil {
 			t.Fatal(err)
@@ -237,8 +256,8 @@ func withoutMethods(t *testing.T, files tree, gone ...addition) tree {
 	return out
 }
 
-// withMethod is files with what a story adds for a: its table in a file of
-// its own with its test rows, its action's constructor with its example and
+// withMethod is files with what a story adds for a: its table with its test
+// rows, its action's constructor with its example and
 // its test, the host action expected of it, and its line of each list kept by
 // name.
 func withMethod(t *testing.T, files tree, a addition) tree {
@@ -252,23 +271,24 @@ func withMethod(t *testing.T, files tree, a addition) tree {
 	column := strings.Index(writes.entries[0].text, "//")
 	out[guardTests] = writes.with(a.method, fmt.Sprintf("%-*s// what %s does", column, "\t"+strconv.Quote(a.method)+",", a.method))
 
-	out["flai/internal/hostapi/"+a.table+"_added.go"] = fmt.Sprintf(`package hostapi
-
-func init() { registerWrites(fixedTable(%[1]sAdded)) }
-
-// %[1]sAdded are the writes %[2]s adds.
+	table := fmt.Sprintf(`// %[1]sAdded are the writes %[2]s adds.
 func %[1]sAdded() map[string]spec { return map[string]spec{%[3]q: {}} }
-`, a.table, a.story, a.method)
-	out["flai/internal/hostapi/"+a.table+"_added_test.go"] = fmt.Sprintf(`package hostapi
 
-func init() {
+func init() { registerWrites(fixedTable(%[1]sAdded)) }`, a.table, a.story, a.method)
+	rows := fmt.Sprintf(`func init() {
 	coverWrites(writeCover{
 		table:   %[1]sAdded,
 		good:    map[string]goodCall{%[2]q: {params: "{}"}},
 		refused: map[string][]string{%[2]q: {"[]"}},
 	})
-}
-`, a.table, a.method)
+}`, a.table, a.method)
+	if a.shared {
+		out[writesPath] = withDecls(t, writesPath, out[writesPath], "registerWrites", table)
+		out[writesTests] = withDecls(t, writesTests, out[writesTests], "coverWrites", rows)
+	} else {
+		out["flai/internal/hostapi/"+a.table+"_added.go"] = "package hostapi\n\n" + table + "\n"
+		out["flai/internal/hostapi/"+a.table+"_added_test.go"] = "package hostapi\n\n" + rows + "\n"
+	}
 	out[actionsPath] = withDecls(t, actionsPath, out[actionsPath], "example", fmt.Sprintf(`// %[1]s is the operator's %[2]s of story.
 func %[1]s(story string) Action {
 	return Action{Method: %[2]q, Params: map[string]any{"id": story}, Label: %[1]q, Follow: Follow{Kind: FollowRun}}
@@ -421,16 +441,14 @@ func withoutDecls(t *testing.T, path, text string, a addition) string {
 func withDecls(t *testing.T, path, text, helper, decls string) string {
 	t.Helper()
 	funcs, span := goDecls(t, path, text)
-	declared, end := false, 0
+	end := 0
 	for _, fn := range funcs {
-		if fn.Name.Name == helper {
-			declared = true
-		} else if mentions(fn, helper) {
+		if fn.Name.Name != helper && mentions(fn, helper) {
 			_, end = span(fn)
 		}
 	}
-	if !declared || end == 0 {
-		t.Fatalf("%s has no function %s that others call, which ADR-0422 has each addition to it call: change this test with the file", path, helper)
+	if end == 0 {
+		t.Fatalf("%s has no function that calls %s, which ADR-0422 has each addition to it call: change this test with the file", path, helper)
 	}
 	rest := strings.TrimLeft(text[end:], "\n")
 	if rest != "" {

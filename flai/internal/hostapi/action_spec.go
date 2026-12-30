@@ -20,7 +20,8 @@ var registeredWrites []writeTable
 
 // registerWrites adds a table to the host API's writes. The file that defines
 // a table registers it in an init of its own, beside the table, so that a new
-// table changes no line another story's table is on (ADR-0422).
+// table changes no line another story's table is on. A new write has a table
+// of its own, not an entry in one that is there (ADR-0422).
 func registerWrites(table writeTable) {
 	registeredWrites = append(registeredWrites, table)
 }
