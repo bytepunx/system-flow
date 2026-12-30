@@ -1754,7 +1754,7 @@
 				onclick={s.edit.open}>{s.text}</button
 			>
 		{:else}
-			{s.text}
+			<LogText text={s.text} />
 		{/if}
 	{/each}
 {/snippet}
@@ -1927,7 +1927,7 @@
 			</p>
 		{/if}
 		{#if diffError}
-			<p class="text-muted">{diffError}</p>
+			<p class="text-muted"><LogText text={diffError} /></p>
 		{:else if !diff}
 			<p class="text-muted">Loading…</p>
 		{:else}
@@ -2012,7 +2012,7 @@
 				>
 			</h2>
 			{#if issuesError}
-				<p class="text-muted">{issuesError}</p>
+				<p class="text-muted"><LogText text={issuesError} /></p>
 			{:else}
 				<ul class="space-y-1">
 					{#each issues as row (row.id)}
@@ -2217,7 +2217,7 @@
 							{#each verify.notes as n, i (i)}
 								<li>
 									{#if n.where}<span class="font-medium">{n.where}:</span>{/if}
-									<span class="whitespace-pre-wrap">{n.message}</span>
+									<span class="whitespace-pre-wrap"><LogText text={n.message} /></span>
 								</li>
 							{/each}
 						</ul>
@@ -2238,8 +2238,8 @@
 		>
 			<h2 class="mb-2 font-medium">Committed with the acceptance</h2>
 			<p class="text-muted">
-				The main checkout's uncommitted files in the shared set (wip, design, and the shared paths,
-				ADR-0248), which the acceptance commits with the story.
+				The main checkout's uncommitted files in the shared set (wip, design, and the shared paths),
+				which the acceptance commits with the story.
 			</p>
 			<div class="text-muted" data-testid="shared-uncommitted">
 				<ul class="mt-1 ml-4 list-disc font-mono text-xs">
@@ -2252,7 +2252,7 @@
 
 {#if error}
 	<p class="rounded border border-danger bg-danger-soft p-3 text-sm text-danger" role="alert">
-		{error}
+		<LogText text={error} />
 	</p>
 {:else if !item}
 	<p class="text-sm text-muted">Loading…</p>
@@ -2268,7 +2268,8 @@
 			role="alert"
 			data-testid="follow-error"
 		>
-			{item.id} could not be read again: {followError}. The page shows it as it was last read.
+			{item.id} could not be read again: <LogText text={followError} />. The page shows it as it was
+			last read.
 		</p>
 	{/if}
 
@@ -2484,13 +2485,15 @@
 			{#if progress.length || running}
 				<ol class="mt-3 space-y-1 border-t border-line pt-2" aria-live="polite">
 					{#each progress as p (p.step)}
-						<li><span class="text-good" aria-hidden="true">✓</span> {p.msg}</li>
+						<li><span class="text-good" aria-hidden="true">✓</span> <LogText text={p.msg} /></li>
 					{/each}
 					{#if running}<li class="text-muted">Working…</li>{/if}
 				</ol>
 			{/if}
 			{#each warnings as w (w)}
-				<p class="mt-2 rounded border border-warn bg-warn-soft p-2 text-warn">{w}</p>
+				<p class="mt-2 rounded border border-warn bg-warn-soft p-2 text-warn">
+					<LogText text={w} />
+				</p>
 			{/each}
 			{#if resolveStarted || resolveJob}
 				{@render jobBox(item.id)}

@@ -101,6 +101,21 @@ describe('ForgeStatus', () => {
 		expect(rows[0].closest('ul')).not.toBeNull();
 	});
 
+	// S-1082
+	const linked = (el: Element) =>
+		[...el.querySelectorAll<HTMLElement>('[data-testid="id-link"]')].map((a) => a.dataset.id);
+
+	it('links the IDs a check’s summary names, and draws none for a check with no summary', () => {
+		const [failed, pending, passed] = STATUS.checks;
+		const summary = 'S-0777 waits on TH-0777';
+		render({ ...STATUS, checks: [{ ...failed, summary }, pending, { ...passed, summary: 'ok' }] });
+		const rows = [...document.querySelectorAll('[data-check]')];
+		expect(text(rows[0].querySelector('p')!)).toBe(summary);
+		expect(rows.map(linked)).toEqual([['S-0777', 'TH-0777'], [], []]);
+		expect(rows[1].querySelector('p')).toBeNull();
+		expect(text(rows[2].querySelector('p')!)).toBe('ok');
+	});
+
 	it("lists each review's author and state, and its link when it has one", () => {
 		render(STATUS);
 		const rows = [...document.querySelectorAll('[data-review]')];
@@ -218,6 +233,20 @@ describe('ForgeStatus', () => {
 			expect(pushed.said).toBe('Pushed 0123456789ab to the forge 2026-10-17 06:00 EDT.');
 			const forced = line({ outcome: 'pushed', at: '2026-10-17T10:00:00Z', forced: true });
 			expect(forced.said).toBe('Force-pushed to the forge 2026-10-17 06:00 EDT.');
+		});
+
+		it('links the IDs the push’s reason names, and says no reason where there is none', () => {
+			const at = '2026-10-17T10:00:00Z';
+			const push = { outcome: 'failed', reason: 'S-0777 waits on TH-0777', at };
+			mountWith({ status: null, push });
+			const line = () => document.querySelector('[data-testid="forge-push"]')!;
+			const failed = 'The last push failed 2026-10-17 06:00 EDT';
+			expect(text(line())).toBe(`${failed}: S-0777 waits on TH-0777`);
+			expect(linked(line())).toEqual(['S-0777', 'TH-0777']);
+			unmount(component!);
+			mountWith({ status: null, push: { outcome: 'failed', at } });
+			expect(text(line())).toBe(`${failed}.`);
+			expect(linked(line())).toEqual([]);
 		});
 
 		it('says nothing of a push where none is given', () => {

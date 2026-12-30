@@ -65,6 +65,7 @@
 	// is asked to read the pull request again, so that its status follows the push.
 	import { localTime } from '$lib/localtime';
 	import Actions from './Actions.svelte';
+	import LogText from './LogText.svelte';
 
 	type Props = {
 		/** The story's pull request, or null when flai serve has read none. */
@@ -136,7 +137,7 @@
 		{/if}
 		{#if push}
 			<p class="mb-2 text-xs {pushTone}" data-testid="forge-push" data-outcome={push.outcome}>
-				{pushLine}
+				<LogText text={pushLine} />
 			</p>
 		{/if}
 		{#if status}
@@ -168,7 +169,9 @@
 										aria-label="{check.name} log">log</a
 									>{/if}
 							</span>
-							{#if check.summary}<p class="text-xs text-muted">{check.summary}</p>{/if}
+							{#if check.summary}<p class="text-xs text-muted">
+									<LogText text={check.summary} />
+								</p>{/if}
 						</li>
 					{/each}
 				</ul>

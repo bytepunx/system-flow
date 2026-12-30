@@ -47,6 +47,8 @@
 	import { openEditor } from '$lib/editor.svelte';
 	import { refusalCase, type Refusal as HostRefusal } from '$lib/refusal';
 	import { SHELL_ONLY } from './Actions.svelte';
+	import IdLink from './IdLink.svelte';
+	import LogText from './LogText.svelte';
 	import Refusal from './Refusal.svelte';
 
 	let {
@@ -105,6 +107,7 @@
 	<ul class="mt-1 space-y-1 font-mono text-xs">
 		{#each findings as f, i (i)}
 			{@const where = f.line ? `${f.path}:${f.line}` : f.path}
+			{@const story = storyOf(f)}
 			<li data-testid="accept-finding">
 				{#if opens(f)}
 					<button
@@ -116,9 +119,9 @@
 				{:else}
 					<span class="font-medium">{where}</span>
 				{/if}
-				{#if storyOf(f)}<span class="text-muted">on {storyOf(f)}'s branch</span>{/if}
+				{#if story}<span class="text-muted">on <IdLink id={story} />'s branch</span>{/if}
 				{#if f.rule}<span>{f.alias ? `${f.rule}/${f.alias}` : f.rule}</span>{/if}
-				<span class="whitespace-pre-wrap">{f.message}</span>
+				<span class="whitespace-pre-wrap"><LogText text={f.message} /></span>
 				{#if saved.includes(fileKey(f))}
 					<span class="text-good" data-testid="finding-saved">saved</span>
 				{/if}

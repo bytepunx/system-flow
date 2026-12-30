@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import type { VerifyNeed, VerifyRow, VerifySuiteGroup } from '$lib/review';
+	import LogText from './LogText.svelte';
 
 	/** One step of flai verify as its row: its state, name, whether a tier, duration, and a failed step's findings. */
 	export { verifyStep };
@@ -48,7 +49,7 @@
 				{#each row.findings as f, j (j)}
 					<li>
 						{#if f.where}<span class="font-medium">{f.where}{f.message ? ':' : ''}</span>{/if}
-						<span class="whitespace-pre-wrap">{f.message}</span>
+						<span class="whitespace-pre-wrap"><LogText text={f.message} /></span>
 					</li>
 				{/each}
 				{#if row.omitted}<li>… {row.omitted} more findings left out</li>{/if}

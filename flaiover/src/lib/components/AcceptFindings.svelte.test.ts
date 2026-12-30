@@ -78,6 +78,24 @@ describe('AcceptFindings', () => {
 		expect(rows()[1]).toContain('MD041/first-line-heading');
 	});
 
+	// S-1082: the branch's story and the IDs a message names are links
+	it('links the story whose branch a finding is on, and the IDs its message names', () => {
+		const message = 'S-0777 names TH-0777,\n  which is resolved';
+		render({ id: 'S-0041', status: 'review', findings: [finding({ message }), onMain] });
+		const links = (e: Element) =>
+			[...e.querySelectorAll<HTMLElement>('a[data-testid="id-link"]')].map((a) => a.dataset.id);
+		const [branch, main] = document.querySelectorAll('[data-testid="accept-finding"]');
+		expect(links(branch)).toEqual(['S-0041', 'S-0777', 'TH-0777']);
+		expect(branch.querySelector('a')!.getAttribute('href')).toBe('/items/S-0041');
+		const kept = branch.querySelector('.whitespace-pre-wrap')!;
+		expect(kept.textContent).toBe(message);
+		// a finding on main shows no branch story, and a message with no ID reads as it did
+		expect(links(main)).toEqual([]);
+		expect(words(main)).toBe(`design/notes.md:7 MD041/first-line-heading ${onMain.message}`);
+		// the list's own sentence keeps the item's ID as text
+		expect(links(document.querySelector('[data-testid="accept-findings"] p')!)).toEqual([]);
+	});
+
 	it('says only that the item was not accepted when no status is given', () => {
 		render({ id: 'S-0041', findings: [finding()] });
 		const first = document.querySelector('[data-testid="accept-findings"] p')!;

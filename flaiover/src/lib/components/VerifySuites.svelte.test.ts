@@ -70,6 +70,21 @@ describe('VerifySuites', () => {
 		expect(all('verify-need')).toEqual([]);
 	});
 
+	// S-1082
+	it('links the IDs a finding’s message names, and keeps its white space', () => {
+		const messages = ['S-0777 waits on TH-0777\n  want 1', 'want 1\n  got 2'];
+		const findings = messages.map((message) => ({ where: 'x', message }));
+		const rows = [row('go-test', { state: 'failed', label: 'failed', findings })];
+		render({ suites: [{ name: '', passed: false, label: 'failed', rows }] });
+		const shown = [...document.querySelectorAll('.whitespace-pre-wrap')];
+		expect(shown.map((e) => e.textContent)).toEqual(messages);
+		expect(
+			shown.map((e) =>
+				[...e.querySelectorAll<HTMLElement>('[data-testid="id-link"]')].map((a) => a.dataset.id)
+			)
+		).toEqual([['S-0777', 'TH-0777'], []]);
+	});
+
 	it('draws a tier the report gives no suite as its row alone, as before suites', () => {
 		render({
 			suites: [

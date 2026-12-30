@@ -925,7 +925,10 @@ describe('Review', () => {
 		const committed = shared.closest('#review-committed')!;
 		expect(committed).not.toBeNull();
 		expect(committed.querySelector('h2')!.textContent).toContain('Committed with the acceptance');
-		expect(committed.textContent).toContain('ADR-0248');
+		// flaiover shows the sentence in every project, so it names no ADR of this one (S-1082)
+		expect(committed.querySelector('p')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+			"The main checkout's uncommitted files in the shared set (wip, design, and the shared paths), which the acceptance commits with the story."
+		);
 		expect(document.querySelector('[data-page-sidebar]')!.contains(committed)).toBe(true);
 		expect(shared.closest('[data-testid="review-accept"]')).toBeNull();
 		expect(document.querySelector('[data-testid="review-accept"]')!.textContent).not.toContain(
@@ -5345,6 +5348,98 @@ describe('Review', () => {
 				says(`${own} ${id('blocking-thread-error')}`, `Resolve refused: flai ${tail}`);
 			});
 
+			it('in a refused acceptance beside the file it names, and its progress and warnings', async () => {
+				await open({
+					accept: () =>
+						ndjson([
+							{ event: 'progress', step: 'merged', msg: `the step ${tail}` },
+							{ event: 'warning', msg: `the warning ${tail}` },
+							{
+								event: 'error',
+								status: 500,
+								error: `it ${tail}\n  see docs/users/flai.md:12, it ${tail}.`
+							}
+						])
+				});
+				button('Accept').click();
+				await settle();
+				const box = `${id('review-accept')} [role="alert"] pre`;
+				expect(words(box)).toBe(`it ${tail} see docs/users/flai.md:12, it ${tail}.`);
+				expect(linksIn(box)).toEqual([...ids, ...ids]);
+				const files = [...found(box).querySelectorAll('button')];
+				expect(files.map((b) => b.textContent)).toEqual(['docs/users/flai.md:12']);
+				files[0].click();
+				expect(openEditor).toHaveBeenCalledWith(
+					expect.objectContaining({ path: 'docs/users/flai.md', line: 12, story: 'S-0041' })
+				);
+				// the page's own sentence over it keeps the story's ID as text
+				expect(words(`${id('review-accept')} [role="alert"] p`)).toContain('S-0041 is review.');
+				expect(linksIn(`${id('review-accept')} [role="alert"]`)).toEqual([...ids, ...ids]);
+				says(`${id('review-accept')} ol li`, `the step ${tail}`);
+				says(`${id('review-accept')} ol + p`, `the warning ${tail}`);
+			});
+
+			it('in a verify note', async () => {
+				await open({
+					verify: () =>
+						json({
+							report: {
+								story: 'S-0041',
+								commit: '0123456789abcdef0123',
+								base: 'main',
+								ran_at: at,
+								duration_ms: 3,
+								passed: true,
+								steps: [{ name: 'rebase', state: 'passed', duration_ms: 3 }],
+								notes: [
+									{ rule: 'x', level: 'warning', path: 'wip/a.md', message: `the note ${tail}` }
+								]
+							}
+						})
+				});
+				says(`${id('verify-notes')} li`, `the note ${tail}`);
+			});
+
+			it('in the errors of the story, its changes, and its issues when they cannot be read', async () => {
+				await open({
+					diff: () => json({ error: `the diff ${tail}` }, 502),
+					get issues(): unknown[] {
+						throw new Error(`the issues ${tail}`);
+					}
+				});
+				says('#review-changes', `the diff ${tail}`);
+				says('#review-issues', `the issues ${tail}`);
+				unmount(c!);
+				document.body.innerHTML = '';
+				await open({
+					get item(): Record<string, unknown> {
+						throw new Error(`the story ${tail}`);
+					}
+				});
+				says('[role="alert"]', `the story ${tail}`);
+			});
+
+			it('in the error of a story that cannot be read again, whose own ID stays text', async () => {
+				let down = false;
+				const waivers = [{ criterion: 'Accept as the designer', reason: 'r', by: 'alex', at }];
+				await open({
+					get item() {
+						if (down) throw new Error(`flai ${tail}`);
+						return { ...STORY, waivers };
+					},
+					criteria: () => {
+						down = true;
+						return json({});
+					}
+				});
+				button('End waiver').click();
+				await settle();
+				says(
+					id('follow-error'),
+					`S-0041 could not be read again: flai ${tail}. The page shows it as it was last read.`
+				);
+			});
+
 			describe('in Rebase and resolve', () => {
 				const held = {
 					branch: 'story/S-0041',
@@ -5443,6 +5538,17 @@ describe('Review', () => {
 			expect(
 				[...found(box).querySelectorAll<HTMLElement>(id('log-link'))].map((a) => a.dataset.path)
 			).toEqual([log]);
+		});
+
+		it('draws a refusal that names only a file as its button alone', async () => {
+			const error = 'conflicts in docs/users/flai.md:12.';
+			await open({ accept: () => ndjson([{ event: 'error', status: 500, error }]) });
+			button('Accept').click();
+			await settle();
+			const box = `${id('review-accept')} [role="alert"] pre`;
+			expect(words(box)).toBe(error);
+			expect(linksIn(box)).toEqual([]);
+			expect(found(box).querySelectorAll('button')).toHaveLength(1);
 		});
 
 		it('leaves the reviewed story’s ID text in the page’s own sentences', async () => {
