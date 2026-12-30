@@ -7,7 +7,7 @@ count: 4
 cost: 29m
 first_reported: 2026-12-29T17:47:40Z
 last_reported: 2026-12-29T20:24:36Z
-updated: 2026-12-29T20:24:36Z
+updated: 2026-12-30T12:32:57Z
 ---
 
 # I-0577 TestAStorySentBackOnTheOperatorsReplyGetsItsAgentInItsSessionOnce fails in a close-out's integration tier: a second look starts the agent again for the same send back
@@ -34,3 +34,5 @@ Story: S-1070.
 S-1070's close-out (job S-1070-20261229T194249Z, round 2, head b0fee9172) stopped at tier integration after 18m48s on TestAStorySentBackFromTheLaneOnTheOperatorsReplyGetsItsAgentOnce, agents_restart_test.go:470. Repeated eight times alone there, it and its sibling failed. Cause: replyOnFinding dates the operator's reply one second ahead, so a stub run that ends within that second is older than the reply and is started again. S-1070 takes the fix S-1071 and S-1078 carry, which waits out that second; both tests then pass eight times of eight.
 
 ## Remediation
+
+Story S-1093 remediates this issue, created from it at 2026-12-30T12:32:57Z.
