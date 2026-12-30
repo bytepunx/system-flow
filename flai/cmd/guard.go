@@ -214,6 +214,20 @@ review and is accepted with a criterion unticked, are refused, the
 orchestrator's included (S-0969, ADR-0379, ADR-0406). flai criteria list
 stays open.
 
+Nor does a sub-agent, or a session with FLAI_ROLE set, take the bearer of
+the project's HTTP MCP server on a shell line, whatever its role file or
+permissions allow (S-1086, ADR-0413): a call the shell sends with it passes
+no hook. A line is refused that expands FLAI_MCP_TOKEN, names it to a
+program that may read it, as printenv FLAI_MCP_TOKEN or a python3 -c does,
+or names .flai-cache/mcp.token to a program that reads files, in a shell's
+-c script, an eval, a script file, or a heredoc as well; and, while the
+session holds a bearer, one that prints the whole environment, as env or
+printenv does with no name. A search for either name with grep, rg, or git
+grep passes, without the $. The refusal tells it to call the flai tool
+itself or to ask. It does not see code that reads the variable in an
+interpreter's heredoc, a search or a copy of a folder that holds the file,
+or a read with the harness's Read tool.
+
 With FLAI_ROLE set, the session's own calls, which carry no agent_id, are
 held to its role's file under the design folder's workflows/roles/, the
 one whose role is FLAI_ROLE (S-0416, ADR-0207): the planner's, the
@@ -531,7 +545,8 @@ neither is set, a file edit does not run it.`,
 // flags that take no value from its command tree under root.
 func guardFor(root *cobra.Command) guard.Guard {
 	g := guard.Guard{Role: os.Getenv("FLAI_ROLE"), Story: os.Getenv("FLAI_STORY"), Served: os.Getenv(guard.StartedByEnv) == guard.StartedByServe,
-		Agent: os.Getenv("FLAI_AGENT"), Session: os.Getenv("FLAI_SESSION"), Item: os.Getenv("FLAI_ITEM"), NoValue: noValueFlags(root)}
+		Agent: os.Getenv("FLAI_AGENT"), Session: os.Getenv("FLAI_SESSION"), Item: os.Getenv("FLAI_ITEM"), NoValue: noValueFlags(root),
+		Bearer: os.Getenv(guard.BearerEnv) != ""}
 	if g.Role == guard.RoleAssist {
 		// the hook's environment is the harness's, which flai set for the turn
 		g.Allowed = guard.AllowedIn(os.Getenv(guard.AllowEnv))
@@ -631,17 +646,10 @@ func (a *app) mergersProject() (*workitem.Repo, error) {
 // guardRole gives g what it needs to hold a session to its role file
 // (S-0416, ADR-0207): flai's subcommands from root's tree and, from the
 // project the hook runs in, the merger's main checkout of it
-// (mergersProject), its root and design folder, the analyzer's
-// reports folder, the threads' openers, the file whose role is g.Role, and
-// the manifest's roles.<name>.permissions of it; the orchestrator's stay in
-// orchestration.permissions, which the caller reads. For a role a project
-// defines, a project or folder it cannot read, or no file that holds the
-// role, sets RoleProblem, naming the file or the folder and flai check, and
-// the guard fails closed. A built-in role with no file of its own in the
-// project is held to flai's baseline file of it, with no root when the
-// project cannot be read, so that it edits no file, and to the manifest's
-// roles.<name>.permissions of it when it can; its own <name>.md that
-// does not parse, or a folder it cannot read, fails it closed too.
+// (mergersProject), what holdToRole reads. For a role a project defines, a
+// project it cannot read sets RoleProblem, and the guard fails closed. A
+// built-in role is held to flai's baseline file of it, with no root, when the
+// project cannot be read, so that it edits no file.
 func (a *app) guardRole(g *guard.Guard, root *cobra.Command) {
 	g.Subcommands = map[string][]string{}
 	for _, c := range root.Commands() {
@@ -678,6 +686,23 @@ func (a *app) guardRole(g *guard.Guard, root *cobra.Command) {
 		a.logger().Warn("project unreadable, the role is refused every write", "component", "guard", "role", g.Role, "err", err.Error())
 		return
 	}
+	holdToRole(g, repo)
+}
+
+// holdToRole gives g what holds its role to its file in repo, for the hook
+// and for the HTTP MCP server's judge alike (ADR-0413): the project's root,
+// design folder, and workflow, the analyzer's reports folder, the threads'
+// openers, the merger's rebase merge, the file whose role is g.Role, and the
+// manifest's roles.<name>.permissions of it; the orchestrator's stay in
+// orchestration.permissions, which the caller reads. A folder of role files it
+// cannot read, or, for a role a project defines, no file that holds the role,
+// sets RoleProblem, naming the file or the folder and flai check, and the
+// guard fails closed. A built-in role with no file of its own in the project
+// is held to flai's baseline file of it, and to the manifest's
+// roles.<name>.permissions of it; its own <name>.md that does not parse fails
+// it closed too.
+func holdToRole(g *guard.Guard, repo *workitem.Repo) {
+	builtIn := guard.BuiltInFromFile(g.Role)
 	design := repo.Manifest.Layout["design"]
 	// a move's target and a role file's to conditions name the project's
 	// states, its own workflow file's when it has one (ADR-0307)

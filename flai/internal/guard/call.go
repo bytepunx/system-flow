@@ -1,11 +1,14 @@
 package guard
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -90,6 +93,56 @@ type Args struct {
 	CostOfDelay    map[string]json.RawMessage `json:"-"`
 }
 
+// argNames are the arguments Args reads, by the names its fields' tags give.
+var argNames = func() []string {
+	var names []string
+	t := reflect.TypeFor[Args]()
+	for i := range t.NumField() {
+		if name := t.Field(i).Tag.Get("json"); name != "-" {
+			names = append(names, name)
+		}
+	}
+	return names
+}()
+
+// ReadArgs reads a flai tool's arguments from the JSON object a call gives,
+// for a harness's hook and for the HTTP MCP server alike, so that both decide
+// on the same call (ADR-0413 §1): the arguments Args names, the names of all
+// of them as Fields, and the keys of cost_of_delay. No arguments, or null, are
+// an object with none. An argument is read by its exact name, as the tools
+// read theirs, where Go's own decoder would take To for to and the guard
+// would judge a call other than the one that runs. A cost_of_delay that is
+// not an object is left nil rather than failing the arguments, which flai
+// guard would let through unread.
+func ReadArgs(data []byte) (Args, error) {
+	var args Args
+	if len(bytes.TrimSpace(data)) == 0 {
+		data = []byte("{}")
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return Args{}, err
+	}
+	read := map[string]json.RawMessage{}
+	for _, name := range argNames {
+		if raw, ok := fields[name]; ok {
+			read[name] = raw
+		}
+	}
+	exact, err := json.Marshal(read)
+	if err != nil {
+		return Args{}, err
+	}
+	if err := json.Unmarshal(exact, &args); err != nil {
+		return Args{}, err
+	}
+	args.Fields = slices.Sorted(maps.Keys(fields))
+	if raw, ok := fields["cost_of_delay"]; ok && json.Unmarshal(raw, &args.CostOfDelay) != nil {
+		args.CostOfDelay = nil
+	}
+	return args, nil
+}
+
 // Outcome is what the guard decides on a call.
 type Outcome int
 
@@ -130,7 +183,9 @@ func deny(why string) Verdict {
 // that write the host configuration (ADR-0220), flai assistant (S-0970), and
 // a Write that replaces a
 // work item file with content that is not that item (ADR-0298) for every
-// caller, but the assistant's kluster calls, which its role file judges, then the rules of a sub-agent, or of the session's own
+// caller, but the assistant's kluster calls, which its role file judges; a
+// line that takes the HTTP MCP server's bearer for a sub-agent and a role held
+// to its file (ADR-0413); then the rules of a sub-agent, or of the session's own
 // role, each role's from its role file, and the author a served agent writes
 // as. A session with no role, or a story's or a verifier's, never publishes.
 // A story's own agent's write to a path flai protects in its worktree, which
@@ -159,6 +214,9 @@ func Decide(g Guard, c Call) Verdict {
 		return v
 	}
 	if v := itemWrite(c); v.Outcome != Allow {
+		return v
+	}
+	if v := g.bearer(c); v.Outcome != Allow {
 		return v
 	}
 	if c.Subagent {

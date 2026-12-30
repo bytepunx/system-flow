@@ -234,6 +234,18 @@
 // host. A sub-agent puts the setting it needs in its final message, and a
 // served session asks the operator on a thread. The reads, such as flai serve
 // status and the show and list forms, are left alone by this rule.
+//
+// No sub-agent, and no session held to a role file, takes the bearer of the
+// project's HTTP MCP server on a shell line (S-1086, ADR-0413), whatever its
+// role file or permissions allow: a line that expands FLAI_MCP_TOKEN, names it
+// to a program that may read it, as printenv FLAI_MCP_TOKEN does, or names
+// .flai-cache/mcp.token to one that reads files, on the line, in the script a
+// shell is given, or in a here-document. While the session holds a bearer, so
+// is one that prints the whole environment, as env and printenv do with no
+// name. A search for either name, with grep or rg, passes. The guard reads the
+// line, not what a program does: it does not see code that reads the variable
+// in an interpreter's here-document, a search or a copy of a folder that holds
+// the file, or a file read with the harness's own Read.
 package guard
 
 import (
@@ -388,6 +400,10 @@ type Guard struct {
 	// conflicting paths (ADR-0400 §3); nil for its run on a template upgrade
 	// session, and for every other role.
 	Merge *MergeScope
+	// Bearer says the session holds a credential of the project's HTTP MCP
+	// server, as FLAI_MCP_TOKEN in the hook's environment does, so that a
+	// line that prints the whole environment prints it (ADR-0413).
+	Bearer bool
 }
 
 // MergeScope is what holds the merger's run on a story's rebase merge
