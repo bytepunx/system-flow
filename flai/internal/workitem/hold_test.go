@@ -300,6 +300,28 @@ func TestOpenedStoryHoldsTheNext(t *testing.T) {
 	}
 }
 
+// S-1094: FirstPullable passes over a blocked ready story, which the pull
+// refuses, and answers none when every ready story is blocked or held; a
+// block that has ended holds nothing.
+func TestFirstPullablePassesOverABlockedStory(t *testing.T) {
+	ended := claimed("S-0002", Ready, "docs")
+	ended.Blocked = []Block{{From: "2026-12-01T00:00:00Z", Until: "2026-12-02T00:00:00Z", Reason: "over"}}
+	blocked := claimed("S-0001", Ready, "design")
+	blocked.Blocked = []Block{{From: "2026-12-01T00:00:00Z", Reason: "waits"}}
+	items := []*Item{claimed("S-0004", InProgress, "flai"), blocked, ended, claimed("S-0003", Ready, "flai/cmd")}
+	board := &Board{Order: []string{"S-0001", "S-0003", "S-0002"}}
+	first := func() *BoardCard {
+		return NewBoardView(items, board, time.Now(), false, nil, NewHolds(items, holdProjects)).FirstPullable()
+	}
+	if c := first(); c == nil || c.ID != "S-0002" {
+		t.Errorf("first pullable = %+v, want S-0002, past the blocked and the held", c)
+	}
+	ended.Blocked[0].Until = ""
+	if c := first(); c != nil {
+		t.Errorf("every ready story is blocked or held, yet %s is pullable", c.ID)
+	}
+}
+
 // The board marks held ready stories, and FirstPullable skips them.
 func TestBoardMarksHeldStories(t *testing.T) {
 	items := []*Item{

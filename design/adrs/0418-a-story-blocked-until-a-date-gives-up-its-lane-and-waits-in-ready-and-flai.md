@@ -6,6 +6,7 @@ date: 2026-12-30
 supersedes: []
 superseded_by: []
 refines: [ADR-0004, ADR-0055, ADR-0205]
+topics: [workflow, orchestration, cli]
 ---
 
 # ADR-0418 A story blocked until a date gives up its lane and waits in ready, and flai serve closes the block when the date comes
