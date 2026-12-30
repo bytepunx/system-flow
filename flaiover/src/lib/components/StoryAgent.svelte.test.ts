@@ -159,7 +159,26 @@ describe('StoryAgent (S-0104)', () => {
 			'agent waiting (claude-code, claude-haiku-4-5): waiting for an answer to TH-0009: Which port?'
 		);
 		expect(text()).toContain('It asked in TH-0009: answer it below and it goes on.');
+		// S-1053: the thread it asked in links the threads page
+		const asked = q('story-agent-asked')!;
+		expect(
+			[...asked.querySelectorAll('[data-testid="id-link"]')].map((a) => [
+				a.getAttribute('data-id'),
+				a.getAttribute('href')
+			])
+		).toEqual([['TH-0009', '/threads?thread=TH-0009']]);
 		expect(document.querySelector('[data-testid="story-agent-waits-on"]')).toBeNull();
+	});
+
+	// S-1053: an agent that waits with no thread named says nothing of one, and links none
+	it('names no thread, and links none, for an agent that waits without one', async () => {
+		await show({ 'S-0104': { state: 'waiting', why: 'waiting for the merge queue', run } });
+		expect(text()).toContain(
+			'agent waiting (claude-code, claude-haiku-4-5): waiting for the merge queue'
+		);
+		expect(q('story-agent-asked')).toBeNull();
+		expect(text()).not.toContain('It asked in');
+		expect(section()!.querySelector('[data-testid="id-link"]')).toBeNull();
 	});
 
 	// S-0335: an agent that waits on another story's agent's reply names that story, linked, rather
@@ -180,6 +199,34 @@ describe('StoryAgent (S-0104)', () => {
 		);
 		expect(line.querySelector('a')!.getAttribute('href')).toContain('/items/S-0201');
 		expect(text()).not.toContain('answer it below');
+	});
+
+	// S-1053: each conversation it waits in links the messages page, one link each
+	it('links each story and each conversation the agent waits in', async () => {
+		await show({
+			'S-0104': {
+				state: 'waiting',
+				why: 'waiting for the agents of S-0201 and S-0202 to reply',
+				waits_on: ['S-0201', 'S-0202'],
+				conversations: ['MS-0002', 'MS-0003'],
+				run: { ...run, outcome: 'asked', ended: '2026-09-23T18:05:00Z' }
+			}
+		});
+		const line = q('story-agent-waits-on')!;
+		expect(line.textContent!.replace(/\s+/g, ' ')).toContain(
+			'It waits on the agents of S-0201, S-0202 in MS-0002, MS-0003: it goes on when one replies or writes to this story.'
+		);
+		expect(
+			[...line.querySelectorAll('[data-testid="id-link"]')].map((a) => [
+				a.getAttribute('data-id'),
+				a.getAttribute('href')
+			])
+		).toEqual([
+			['S-0201', '/items/S-0201'],
+			['S-0202', '/items/S-0202'],
+			['MS-0002', '/messages#MS-0002'],
+			['MS-0003', '/messages#MS-0003']
+		]);
 	});
 
 	// S-0154: flai serve says when a story's agent starts or ends, which changes no file.

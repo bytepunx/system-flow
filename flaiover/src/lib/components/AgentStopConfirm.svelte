@@ -1,8 +1,12 @@
 <script lang="ts">
 	// Stopping a story's agent ends what it is doing and cannot be taken back (S-0170): say what it
-	// does before it happens. Closing the dialog changes nothing.
+	// does before it happens. Closing the dialog changes nothing. The thread the agent waits on links
+	// the threads page, and each ID in flai's refusal links where it leads; the story the dialog acts
+	// on stays text (S-1053).
 	import type { StoryActivity } from '$lib/activity';
 	import { localTime } from '$lib/localtime';
+	import IdLink from './IdLink.svelte';
+	import LogText from './LogText.svelte';
 
 	let {
 		story,
@@ -26,6 +30,8 @@
 	// An agent that ended waiting for an answer has no process: stopping it only keeps the answer
 	// from starting it again.
 	const asked = $derived(!!activity.run.ended && activity.run.outcome === 'asked');
+	// The thread it waits on, linked; a block drops the space its text starts with, so the space
+	// before the link is said outside the block.
 	const thread = $derived(activity.thread ?? activity.run.thread);
 
 	async function confirm() {
@@ -56,8 +62,9 @@
 		<div class="mt-3 rounded border border-warn bg-warn-soft p-2" role="note" data-warning>
 			{#if asked}
 				<p>
-					It ended waiting for an answer{thread ? ` to ${thread}` : ''}. Stopped, it is not started
-					again when the answer comes.
+					It ended waiting for an answer{thread ? ' to ' : ''}{#if thread}<IdLink
+							id={thread}
+						/>{/if}. Stopped, it is not started again when the answer comes.
 				</p>
 			{:else}
 				<p>
@@ -77,7 +84,7 @@
 		</div>
 		{#if error}
 			<p class="mt-3 rounded border border-danger bg-danger-soft p-2 text-danger" role="alert">
-				{error}
+				<LogText text={error} />
 			</p>
 		{/if}
 		<div class="mt-4 flex justify-end gap-2">

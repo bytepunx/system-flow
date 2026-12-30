@@ -24,7 +24,8 @@
 	// button, so Retry and Start agent stand in for the actions that do the same (S-1072). Under the
 	// words of a refused Start agent or Retry, Refusal draws what else resolves it: the steps flai names
 	// that no button here does yet, and, for a step kept to a shell, the operators guide's reason and
-	// Why (I-0562).
+	// Why (I-0562). The thread a waiting agent asked in and each conversation it waits in link where
+	// they lead, as the stories it waits on do (S-1053).
 	import { onMount } from 'svelte';
 	import { api } from '$lib/api';
 	import { follow, listen } from '$lib/events';
@@ -306,17 +307,19 @@
 			</p>
 		{/if}
 		{#if activity.state === 'waiting' && activity.thread}
-			<p class="mt-1 text-xs">It asked in {activity.thread}: answer it below and it goes on.</p>
+			<p class="mt-1 text-xs" data-testid="story-agent-asked">
+				It asked in <IdLink id={activity.thread} />: answer it below and it goes on.
+			</p>
 		{/if}
 		{#if activity.state === 'waiting' && activity.waits_on?.length}
+			<!-- each story and each conversation it waits in links where it leads (S-1053) -->
 			<p class="mt-1 text-xs" data-testid="story-agent-waits-on">
 				It waits on {activity.waits_on.length === 1 ? 'the agent of' : 'the agents of'}
-				{#each activity.waits_on as id, i (id)}{i ? ', ' : ''}<a
-						class="underline"
-						href={resolve('/items/[id]', { id })}>{id}</a
-					>{/each}{activity.conversations?.length
-					? ` in ${activity.conversations.join(', ')}`
-					: ''}: it goes on when one replies or writes to this story.
+				{#each activity.waits_on as id, i (id)}{i ? ', ' : ''}<IdLink
+						{id}
+					/>{/each}{#each activity.conversations ?? [] as id, i (id)}{i ? ', ' : ' in '}<IdLink
+						{id}
+					/>{/each}: it goes on when one replies or writes to this story.
 			</p>
 		{/if}
 		{#if activity.state === 'failed'}
