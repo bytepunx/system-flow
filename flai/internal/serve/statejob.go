@@ -14,6 +14,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
+	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
@@ -707,6 +708,13 @@ func (j *stateJob) verifyArgv(flai, suite string) []string {
 	return argv
 }
 
+// withoutConfig is env without the path of the configuration flai serve runs
+// by, which it exports: a worktree's flai.command chooses its own, so that
+// the branch's tests never run against the operator's.
+func withoutConfig(env []string) []string {
+	return slices.DeleteFunc(env, func(kv string) bool { return strings.HasPrefix(kv, config.EnvVar+"=") })
+}
+
 // runSuite is the job's step for suite: flai verify of the story limited to
 // it, or for every suite, in the worktree on the host, by the flai the
 // worktree's manifest names in flai.command and else by flai serve's own
@@ -736,7 +744,7 @@ func (j *stateJob) runSuite(ctx context.Context, out io.Writer, suite string) (b
 		fmt.Fprintf(out, "state: %s in the container %s\n", words, cmd.Name)
 	} else if command := j.flaiCommand(out); command != "" {
 		words = strings.Join(j.verifyArgv(command, suite), " ")
-		run, env = j.verifyArgv(filepath.Join(j.worktree, filepath.FromSlash(command)), suite), closeOutEnv(os.Environ(), j.by, j.id)
+		run, env = j.verifyArgv(filepath.Join(j.worktree, filepath.FromSlash(command)), suite), withoutConfig(closeOutEnv(os.Environ(), j.by, j.id))
 		fmt.Fprintf(out, "state: %s, the flai.command of the worktree's manifest\n", words)
 	} else {
 		flai, err := p.exe()

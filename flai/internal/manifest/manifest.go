@@ -139,8 +139,8 @@ type Requirement struct {
 	// tree builds, such as scripts/flai.sh: task done's check step runs it in
 	// a story's worktree in place of the running flai's own check, and the
 	// state job runs its flai verify there in place of flai serve's own, so
-	// the branch's rules check the branch (ADR-0201). Only a project that
-	// builds flai sets it.
+	// the branch's rules check the branch (ADR-0201, ADR-0419). Only a
+	// project that builds flai sets it.
 	Command string `yaml:"command,omitempty" json:"command,omitempty"`
 }
 

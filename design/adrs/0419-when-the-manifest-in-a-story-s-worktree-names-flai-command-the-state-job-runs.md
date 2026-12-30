@@ -23,7 +23,7 @@ The state job ([ADR-0312](0312-a-tier-belongs-to-a-suite-and-the-workflow-file-n
 
 When the manifest in a story's worktree names `flai.command`, the state job runs that command's `flai verify` there for each suite, in place of flai serve's own.
 
-1. **What runs.** After the rebase step, each suite step on the host reads `flai.command` in the worktree's `system-flow.yaml` and runs `<worktree>/<flai.command> verify <S-nnnn> --all --suite <suite>`, with the directory and the environment flai serve's own flai had.
+1. **What runs.** After the rebase step, each suite step on the host reads `flai.command` in the worktree's `system-flow.yaml` and runs `<worktree>/<flai.command> verify <S-nnnn> --all --suite <suite>`, with the directory and the environment flai serve's own flai had, but for `FLAI_CONFIG`. flai serve exports the path of the operator's configuration there, and `scripts/env.sh` keeps a value that is set, so the branch's tests would run against the operator's configuration. Without it the command chooses its own.
 2. **Reading the key.** The key is read without the manifest's other rules. `Load` refuses a manifest whose `flai.minimum` is above the running flai, which is the case of a host behind the branch. The rule for the path stays: an absolute path, one that leaves the repository, or one that is not clean is refused, and nothing runs from it.
 3. **When flai serve's own flai runs.** It runs when the key is unset, and when the manifest is missing, does not parse, or gives a refused path. That flai's `flai verify` then reports what is wrong with the manifest. The job's log says why the command was passed over.
 4. **A failure.** A command that exits non-zero, is missing, or cannot be executed fails the step and sends the story back, as a failing suite does. The step's reason, the thread, and the job's log name the command, so that they say which flai judged the story. flai serve's own flai is not tried in its place.
@@ -38,7 +38,7 @@ This refines ADR-0201 and ADR-0312.
 
 - In a project whose manifest names `flai.command`, as this repository's does, a host behind the branch no longer sends back a story whose close-out passed.
 - The first suite after a rebase may wait for the command to build flai in the worktree.
-- A wrapper that falls back to the installed flai, as `scripts/flai.sh` does without `go`, says so in the output, which the log and a send-back's thread carry. The result is then the installed flai's, as it was before.
+- A wrapper may run a flai older than the branch. Without `go`, `scripts/flai.sh` runs the worktree's `bin/flai` as it is, else the installed flai, and warns first. The job's log carries the warning; a send-back's thread carries only the last lines of the output, which may leave it out.
 - A project that names no `flai.command` gains nothing: its host still has to be upgraded before a story that uses a new format enters the lane.
 
 ## Alternatives considered

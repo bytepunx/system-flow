@@ -9,6 +9,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
+	"github.com/bytepunx/system-flow/flai/internal/config"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
@@ -160,6 +161,33 @@ func TestAStateJobRunsTheFlaiItsWorktreesManifestNames(t *testing.T) {
 	}
 	if !strings.Contains(log, "state: "+words+", the flai.command of the worktree's manifest\n") {
 		t.Errorf("the job's log does not name %s:\n%s", words, log)
+	}
+}
+
+// The flai.command is not handed the configuration flai serve runs by, which
+// flai serve exports: scripts/env.sh keeps one that is set, and the branch's
+// tests would then run against the operator's. flai serve's own flai keeps it.
+func TestAStateJobKeepsFlaiServesConfigurationFromTheFlaiCommand(t *testing.T) {
+	for _, tc := range []struct{ name, block, want string }{
+		{"the flai.command", "flai:\n  command: " + treeFlai + "\n", "unset"},
+		{"flai serve's own flai", "", "/operator/config.json"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			lab := newFlaiLab(t)
+			t.Setenv(config.EnvVar, "/operator/config.json")
+			lab.write(manifest.File, flaiManifest(tc.block))
+			says := "[ \"$1\" = verify ] && echo \"config ${" + config.EnvVar + "-unset} for $FLAI_AGENT\"\n[ \"$1\" = verify ] || echo head-r > HEAD\n"
+			own, err := lab.pass.exe()
+			if err != nil {
+				t.Fatal(err)
+			}
+			lab.program(own, "host", says, 0o755)
+			lab.program(filepath.Join(lab.worktree, treeFlai), "tree", says, 0o755)
+			job, log := lab.enter()
+			if want := "config " + tc.want + " for "; job.Verdict != closeout.VerdictPassed || !strings.Contains(log, want) {
+				t.Errorf("the state job: %+v; want it passed, its suite run with %q:\n%s", job, want, log)
+			}
+		})
 	}
 }
 

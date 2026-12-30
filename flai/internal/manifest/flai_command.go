@@ -11,7 +11,7 @@ import (
 // FlaiCommand is the flai.command the manifest at path names, or "" when it
 // names none, read without Load's other rules: Load refuses a manifest whose
 // flai.minimum is above the running flai, and a flai behind a branch must
-// still learn which program runs the branch's own (ADR-0201). A path Load
+// still learn which program runs the branch's own (ADR-0419). A path Load
 // refuses is refused here too, naming the key, so that nothing runs from it.
 func FlaiCommand(path string) (string, error) {
 	data, err := os.ReadFile(path)
