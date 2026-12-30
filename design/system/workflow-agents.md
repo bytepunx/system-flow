@@ -71,7 +71,7 @@ The story's agent hands reading to two sub-agents of its own session ([ADR-0059]
 | Definition | `.claude/agents/explorer.md`, from `template/root/.claude/agents/` | `.claude/agents/verifier.md`, from the same folder |
 | Tools | `Read`, `Grep`, `Glob`, and flai's read MCP tools | the same, with `Bash` |
 | Model in the definition | `haiku` | `sonnet` |
-| Does | Finds and reads code, design, and logs, and answers with paths | Reviews the story's diff against its criteria and the conventions, reading the last `flai verify` result, never running the tests |
+| Does | Finds and reads code, design, and logs, and answers with paths | Reviews the story's diff against its criteria and the conventions while the first close-out runs, and each fix while the close-out runs again, never running the tests ([ADR-0405](../adrs/0405-before-every-move-to-review-a-story-s-agent-has-its-verifier-review-the-diff-at.md), [ADR-0416](../adrs/0416-a-story-s-agent-has-its-verifier-review-the-diff-while-the-first-close-out-runs.md)). It reads the last `flai verify` result only when its prompt says the run has ended |
 | May change | Nothing | Nothing |
 
 - **Their model.** The story's `agent.roles` map gives each role verb its own `harness`, `model`, and `config` (`manifest.Role`; [ADR-0065](../adrs/0065-a-story-s-agent-carries-a-model-per-sub-agent-role-and-claude-code-runs-each.md)). For `claude-code`, `subAgents` in `flai/internal/harness/adapters.go` reads the definition named in `claudeCodeRoles` and passes it with the role's model in `--agents`. The definition file gives everything but the model.
@@ -119,7 +119,7 @@ A strategic role is a markdown file under `design/workflows/roles/` ([ADR-0207](
 |------|-------------------|----------------|
 | Writing the code | The story's agent | The story's |
 | Running the tests of what changed | The story's agent, with `flai test` | The story's |
-| Reviewing every story's diff against its criteria before each move to review (ADR-0405) | The verifier | `agent.roles.verify`'s |
+| Reviewing every story's diff against its criteria before each move to review (ADR-0405, ADR-0416) | The verifier | `agent.roles.verify`'s |
 | Running the close-out | `flai serve`'s job | None |
 | Fixing a failed close-out | The story's agent, still running | The story's |
 | Fixing a failed state job, rebase and resolve, or batch | The story's agent, started again on a send back | The story's |
