@@ -15,6 +15,8 @@
 	import IssueStories from '$lib/components/IssueStories.svelte';
 	import IssueActions from '$lib/components/IssueActions.svelte';
 	import { hashId, type SidebarEntry } from '$lib/pagesidebar.svelte';
+	import IdLink from '$lib/components/IdLink.svelte';
+	import { splitIds } from '$lib/idlinks';
 
 	type Node = {
 		name: string;
@@ -184,13 +186,28 @@
 				</p>
 			{/if}
 			{#if doc?.frontMatter}
+				{#snippet value(v: unknown)}
+					{#if typeof v === 'object'}
+						{JSON.stringify(v)}
+					{:else}
+						{#each splitIds(String(v)) as run, i (i)}
+							{#if run.link}<IdLink id={run.text} />{:else}{run.text}{/if}
+						{/each}
+					{/if}
+				{/snippet}
 				<details class="mb-4 rounded border border-line bg-surface p-3 text-xs">
 					<summary class="cursor-pointer font-medium">Front matter · {current}</summary>
 					<dl class="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
 						{#each Object.entries(doc.frontMatter) as [k, v] (k)}
 							<dt class="text-muted">{k}</dt>
+							<!-- S-1051: a value's IDs, and each list entry's, are links; an empty list, null,
+							     and a nested object or list read as their JSON. -->
 							<dd class="font-mono break-all">
-								{typeof v === 'object' ? JSON.stringify(v) : String(v)}
+								{#if Array.isArray(v) && v.length}
+									{#each v as entry, i (i)}{i ? ', ' : ''}{@render value(entry)}{/each}
+								{:else}
+									{@render value(v)}
+								{/if}
 							</dd>
 						{/each}
 					</dl>

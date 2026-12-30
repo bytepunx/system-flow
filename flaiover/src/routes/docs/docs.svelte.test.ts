@@ -194,6 +194,103 @@ describe('the documents page (S-0223)', () => {
 	});
 });
 
+describe("the front matter's artifact IDs (S-1051)", () => {
+	let c: ReturnType<typeof mount> | undefined;
+	afterEach(() => {
+		if (c) unmount(c);
+		c = undefined;
+		api.mockReset();
+		page.params = { path: '' };
+		document.body.innerHTML = '';
+	});
+
+	const adrPath = 'design/adrs/ADR-0004-later.md';
+	const adr = {
+		path: adrPath,
+		frontMatter: {
+			id: 'ADR-0004',
+			title: 'S-1051 plan',
+			status: 'accepted',
+			supersedes: ['ADR-0003'],
+			topics: ['dashboard', 'flaiover'],
+			refines: [],
+			superseded_by: null,
+			usage: { source: 'sum', seconds: 0 },
+			waivers: [{ check: 'S-0001' }, ['S-0002']],
+			count: 2,
+			draft: false
+		},
+		body: '\n# ADR-0004 Later\n'
+	};
+	const digestPath = 'design/digest/D-0017-a-fact.md';
+	const digest = {
+		path: digestPath,
+		frontMatter: { id: 'D-0017', sources: ['S-1073', 'TH-1653'] },
+		body: '\n# A fact\n'
+	};
+	const open = async (path: string) => {
+		page.params = { path };
+		api.mockImplementation(async (url: string) => {
+			if (url === '/api/docs/tree') return answer(tree);
+			if (url === `/api/docs/file?path=${encodeURIComponent(adrPath)}`) return answer(adr);
+			if (url === `/api/docs/file?path=${encodeURIComponent(digestPath)}`) return answer(digest);
+			if (url === '/api/board') return answer({ writable: false });
+			return answer([]);
+		});
+		c = mount(DocsPage, { target: document.body });
+		await settle();
+	};
+	// The front matter's value for a key, as it reads, and its links, by text and href.
+	const value = (key: string) =>
+		[...document.querySelectorAll('dl dt')].find((dt) => dt.textContent!.trim() === key)!
+			.nextElementSibling!;
+	const reads = (key: string) => value(key).textContent!.trim();
+	const linksIn = (key: string) =>
+		[...value(key).querySelectorAll('[data-testid="id-link"]')].map((a) => [
+			a.textContent,
+			a.getAttribute('href')
+		]);
+
+	it('draws a linked supersedes value, and an ID inside a text as a link', async () => {
+		await open(adrPath);
+		expect(reads('supersedes')).toBe('ADR-0003');
+		expect(linksIn('supersedes')).toEqual([['ADR-0003', '/go/ADR-0003']]);
+		expect(reads('id')).toBe('ADR-0004');
+		expect(linksIn('id')).toEqual([['ADR-0004', '/go/ADR-0004']]);
+		expect(reads('title')).toBe('S-1051 plan');
+		expect(linksIn('title')).toEqual([['S-1051', '/items/S-1051']]);
+	});
+
+	it("links each of a list's entries, joined by a comma and a space", async () => {
+		await open(digestPath);
+		expect(reads('sources')).toBe('S-1073, TH-1653');
+		expect(linksIn('sources')).toEqual([
+			['S-1073', '/items/S-1073'],
+			['TH-1653', '/threads?thread=TH-1653']
+		]);
+	});
+
+	it('leaves a value and a list with no ID as they read, with no link', async () => {
+		await open(adrPath);
+		expect(reads('status')).toBe('accepted');
+		expect(reads('topics')).toBe('dashboard, flaiover');
+		expect(reads('count')).toBe('2');
+		expect(reads('draft')).toBe('false');
+		for (const key of ['status', 'topics', 'count', 'draft']) expect(linksIn(key)).toEqual([]);
+	});
+
+	it('draws an empty list, null, a nested object, and a list entry that is one as JSON', async () => {
+		await open(adrPath);
+		expect(reads('refines')).toBe('[]');
+		expect(reads('superseded_by')).toBe('null');
+		expect(reads('usage')).toBe('{"source":"sum","seconds":0}');
+		// an entry that is an object or a list is its JSON, its IDs unlinked
+		expect(reads('waivers')).toBe('{"check":"S-0001"}, ["S-0002"]');
+		for (const key of ['refines', 'superseded_by', 'usage', 'waivers'])
+			expect(linksIn(key)).toEqual([]);
+	});
+});
+
 describe('the documents page sidebar (S-0461)', () => {
 	let c: ReturnType<typeof mount> | undefined;
 	afterEach(() => {
