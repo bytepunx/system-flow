@@ -3,11 +3,11 @@ id: S-1054
 type: story
 nature: improvement
 title: The ops, host, design, settings, editor, and merge pages link every story ID they name
-status: review
+status: in-progress
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:21Z
-updated: 2026-12-30T09:57:54Z
+updated: 2026-12-30T10:12:09Z
 transitions:
   - to: ready
     at: 2026-12-30T06:09:01Z
@@ -18,6 +18,9 @@ transitions:
   - to: review
     at: 2026-12-30T09:57:54Z
     by: agent-S-1054
+  - to: in-progress
+    at: 2026-12-30T10:12:09Z
+    by: flai
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/lib/components/HostCleanup.svelte, flaiover/src/lib/components/HostCleanup.svelte.test.ts, design/components/flaiover/src/lib/components/HostCleanup.examples.json, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/lib/components/design/ProposalCompare.svelte, flaiover/src/lib/components/design/ProposalCompare.svelte.test.ts, flaiover/src/lib/components/ImportPrompt.svelte, flaiover/src/lib/components/ImportPrompt.svelte.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/explorer/SourcePicker.svelte, flaiover/src/lib/components/explorer/SourcePicker.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts, "flaiover/src/routes/merge/[id]/+page.svelte", flaiover/src/routes/merge/merge.svelte.test.ts, design/system/flaiover-dashboard.md]
@@ -212,3 +215,4 @@ Figures:
 - Forecast 1h, `flai forecast`'s own figure (124 s per unit over size 29, before the examples file), raised from 45m. Most components draw an ID they already hold, but the two that name another project's story each need that project found and its absence tested. Four done flaiover-only stories of like size took 31m to 58m of agent time: S-1066 31m, S-1022 46m, S-1032 52m, S-1020 58m.
 - Delivery 2026-12-30T13:14Z, `flai forecast`'s for 1h. flai moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where the orchestrator's recommendation of `time_lost_per_cycle: 1h` on E-0044 awaits the operator. The value is written once it is set.
+- 2026-12-30T10:12:09Z: moved to in-progress: rebase and resolve job S-1054-20261230T100438Z: story/S-1054's close-out after its clean rebase onto main stopped at flaiover with 1 finding; its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1054.log; its agent fixes it, closes out again, and moves it to review
