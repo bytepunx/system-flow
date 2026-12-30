@@ -590,13 +590,15 @@ func (v BoardView) AwaitingOperator() []BoardCard {
 }
 
 // FirstPullable is the first story in the pull's source, in pull order,
-// that is not held, or nil when every one is (S-0128).
+// that is neither held nor blocked, or nil when every one is (S-0128,
+// S-1094).
 func (v BoardView) FirstPullable() *BoardCard { return FirstClear(v.ReadyInPullOrder()) }
 
-// FirstClear is the first of cards that is not held, or nil.
+// FirstClear is the first of cards that is neither held nor blocked, or nil:
+// the pull refuses a blocked story (the rule not-blocked), so none is offered.
 func FirstClear(cards []BoardCard) *BoardCard {
 	for _, c := range cards {
-		if c.Held == nil {
+		if c.Held == nil && !c.Blocked {
 			return &c
 		}
 	}

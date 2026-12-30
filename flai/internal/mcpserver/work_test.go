@@ -231,6 +231,65 @@ func TestWaitForWorkWaitsWhileReviewIsFull(t *testing.T) {
 	}
 }
 
+// block opens or closes the story's blocked interval, as flai block and flai
+// unblock do.
+func blockStory(t *testing.T, repo *workitem.Repo, id, reason string) {
+	t.Helper()
+	it, err := repo.Get(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reason == "" {
+		err = workitem.UnblockItem(it, t0)
+	} else {
+		err = workitem.BlockItem(it, reason, t0)
+	}
+	if err == nil {
+		err = repo.Save(it)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// S-1094: a blocked ready story, which story_start refuses, is passed over
+// for the next clear one; with only blocked and held ones left it waits and
+// says so, and offers the blocked one once its block is closed.
+func TestWaitForWorkPassesOverABlockedStory(t *testing.T) {
+	t.Parallel()
+	f := setupWith(t, holdLong)
+	f.toReview(t)
+	blocked := f.readyStory(t, "Blocked", t0)
+	clear := f.readyStory(t, "Clear", t0, "flai/internal/mcpserver")
+	blockStory(t, f.repo, blocked.ID, "waits for a date")
+	f.limitInProgress(t, 3)
+	if out := answered(t, f.held(t, 1)); out["reason"] != "pull" || storyOf(out) != clear.ID {
+		t.Fatalf("the clear story: %v", out)
+	}
+	c, _ := f.repo.Get(clear.ID)
+	if _, err := f.repo.Transition(c, workitem.InProgress, "codex", "", t0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.repo.OpenStream(c, workitem.StreamOptions{Agent: "codex", Now: t0}); err != nil {
+		t.Fatal(err)
+	}
+	quiet := answered(t, f.held(t, 1))
+	if ready := quiet["ready"].([]any); quiet["timed_out"] != true || quiet["waiting_for"] != WaitingForHeld || len(ready) != 1 || ready[0].(map[string]any)["blocked"] != true {
+		t.Fatalf("only a blocked story ready: %v", quiet)
+	}
+	f.readyStory(t, "Held", t0, "flai/internal")
+	quiet = answered(t, f.held(t, 1))
+	if ready := quiet["ready"].([]any); quiet["timed_out"] != true || quiet["waiting_for"] != WaitingForHeld || len(ready) != 2 {
+		t.Fatalf("a blocked and a held story ready: %v", quiet)
+	}
+
+	done := f.heldWork(t, heldSeconds)
+	blockStory(t, f.repo, blocked.ID, "")
+	if out := answered(t, done); out["reason"] != "pull" || storyOf(out) != blocked.ID {
+		t.Errorf("once unblocked: %v", out)
+	}
+}
+
 // S-0128: a ready story whose claim overlaps that of a story in progress is
 // passed over for the next clear one; when every ready story is held it
 // waits, says so, and offers the held one as soon as it is clear. Another

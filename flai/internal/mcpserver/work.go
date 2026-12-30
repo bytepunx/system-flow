@@ -24,7 +24,7 @@ const (
 	WaitingForRoom   = "room"   // a story is ready, and the in-progress limit is full
 	WaitingForReview = "review" // a story is ready, and review is full: it waits on acceptance (S-0243)
 	WaitingForReady  = "ready"  // no story is ready
-	WaitingForHeld   = "held"   // every ready story is held by an open story's claim or its after (S-0128, S-0130)
+	WaitingForHeld   = "held"   // every ready story is blocked, or held by an open story's claim or its after (S-0128, S-0130, S-1094)
 )
 
 // WorkIn bounds one wait.
@@ -37,10 +37,10 @@ type WorkOut struct {
 	Reason     string               `json:"reason" jsonschema:"resume: your story is still in progress, go back to it; thread: a thread awaiting you, awaiting 'you' as inbox says, was written to; pull: pull story now; empty when it timed out"`
 	Story      *workitem.BoardCard  `json:"story,omitempty" jsonschema:"the story to resume or to pull"`
 	Threads    []ThreadSummary      `json:"threads" jsonschema:"threads awaiting you, those you take part in or on your own story, that were written to since wait_for_work last answered; never one awaiting the operator or another"`
-	Ready      []workitem.BoardCard `json:"ready" jsonschema:"stories ready to pull, in pull order; one an open story's claim holds (an overlap with a story in progress holds only when a trial merge of that story's branch at this one's base conflicts, ADR-0230), or that waits for a story it names in after, carries held with the reason and what clears it, and is not offered"`
+	Ready      []workitem.BoardCard `json:"ready" jsonschema:"stories ready to pull, in pull order; one an open story's claim holds (an overlap with a story in progress holds only when a trial merge of that story's branch at this one's base conflicts, ADR-0230), or that waits for a story it names in after, carries held with the reason and what clears it, and is not offered; nor is one that is blocked"`
 	CanPull    bool                 `json:"can_pull" jsonschema:"whether the in-progress limit leaves room and review is under its limit, so that one may be pulled"`
 	PullHold   string               `json:"pull_hold,omitempty" jsonschema:"why no story may be pulled now: the in-progress limit is full, or review is full and waits on acceptance"`
-	WaitingFor string               `json:"waiting_for,omitempty" jsonschema:"when it timed out: room, when a story is ready but the in-progress limit is full; review, when a story is ready but review is full and waits on the operator's acceptance; held, when every ready story is held (ready says why each is); ready, when no story is ready"`
+	WaitingFor string               `json:"waiting_for,omitempty" jsonschema:"when it timed out: room, when a story is ready but the in-progress limit is full; review, when a story is ready but review is full and waits on the operator's acceptance; held, when every ready story is held or blocked (ready says which: held gives the reason, and item_get gives a blocked one's); ready, when no story is ready"`
 	TimedOut   bool                 `json:"timed_out"`
 	// review is set when review being full, not the in-progress limit, is
 	// what holds the pull (S-0243).
@@ -49,9 +49,10 @@ type WorkOut struct {
 
 // work says what an idle agent should do now, if anything: resume its own
 // story, answer a thread written to since `since`, or pull the first ready
-// story that is not held when the in-progress limit leaves room and review is
-// under its limit (a held one keeps its place and is offered once clear,
-// S-0128; a full review holds every one, S-0243). A thread that was already
+// story that is neither held nor blocked when the in-progress limit leaves
+// room and review is under its limit (a held or blocked one keeps its place
+// and is offered once clear, S-0128, S-1094; a full review holds every one,
+// S-0243). A thread that was already
 // awaiting the agent before is not work here, so one the agent cannot answer
 // does not wake it again and again; inbox lists every thread awaiting it. Only
 // a thread awaiting the agent counts, so the operator's threads never wake it

@@ -341,6 +341,29 @@ func TestWaitForWorkAcrossAFolderSkipsHeldStories(t *testing.T) {
 	}
 }
 
+// S-1094: across a folder, wait_for_work passes over a blocked story to the
+// first clear one in any project, and waits when only blocked ones are left.
+func TestWaitForWorkAcrossAFolderSkipsBlockedStories(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	alpha := makeProject(t, filepath.Join(root, "alpha"), "alpha")
+	beta := makeProject(t, filepath.Join(root, "beta"), "beta")
+	blocked := readyStoryIn(t, alpha, "Blocked", t0, "flai")
+	blockStory(t, alpha, blocked.ID, "waits for a date")
+	clear := readyStoryIn(t, beta, "Clear", t0, "docs")
+	f := folderSetup(t, root)
+
+	out, failed := f.call(t, "wait_for_work", map[string]any{"timeout_seconds": 1})
+	if s, _ := out["story"].(map[string]any); failed != "" || out["reason"] != "pull" || out["project"] != "beta" || s["id"] != clear.ID {
+		t.Fatalf("the clear story in beta: %v %s", out, failed)
+	}
+	blockStory(t, beta, clear.ID, "waits too")
+	quiet, failed := f.call(t, "wait_for_work", map[string]any{"timeout_seconds": 1})
+	if failed != "" || quiet["timed_out"] != true || quiet["waiting_for"] != WaitingForHeld || quiet["reason"] != "" {
+		t.Fatalf("only blocked stories are left: %v %s", quiet, failed)
+	}
+}
+
 // I-0059: across a folder too, wait_for_work and wait_for_events hold for
 // the timeout asked, up to 30 minutes, and for their defaults when none is.
 func TestWaitsAcrossAFolderHoldUpToTheLongestWait(t *testing.T) {
