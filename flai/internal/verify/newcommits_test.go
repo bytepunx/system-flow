@@ -480,6 +480,19 @@ func TestVerifyAfterNewCommitsRunsACoveredTierByItself(t *testing.T) {
 			t.Errorf("tiers %v, want %v", tierStates(rep), want)
 		}
 	})
+	t.Run("the branch no longer selects the covering tier", func(t *testing.T) {
+		f := newCommitFixture(t)
+		f.git.out["diff --name-only --diff-filter=d main...HEAD"] = "design/dashboard.md\nui/app.ts"
+		if first := f.verify(t); stepOf(t, first, "routes").State != Skipped {
+			t.Fatalf("first run %v", states(first))
+		}
+		f.git.out["diff --name-only --diff-filter=d main...HEAD"] = "design/dashboard.md"
+		f.commit("c2", "0123abc", "design/dashboard.md\nui/app.ts")
+		s := stepOf(t, f.verify(t), "routes")
+		if want := "run: 1 path the branch's new commits since 0123abc changed selects it: design/dashboard.md"; s.State != Passed || s.Note != want {
+			t.Errorf("routes is %s with the note %q, want it passed with %q", s.State, s.Note, want)
+		}
+	})
 	t.Run("the covering tier failed", func(t *testing.T) {
 		f := newCommitFixture(t)
 		f.proc.steps["ui"] = step{exit: 1}
