@@ -7,7 +7,7 @@ count: 4
 cost: 1h
 first_reported: 2026-12-25T07:16:51Z
 last_reported: 2026-12-30T05:54:35Z
-updated: 2026-12-30T05:54:35Z
+updated: 2026-12-30T12:32:55Z
 ---
 
 # I-0551 Every host API story appends to the same last lines of writeTables, REQUIRED_METHODS, METHOD_RELEASES, and Examples, so each acceptance sends the next one back from validate on a rebase conflict
@@ -42,3 +42,5 @@ flai stats rework.weeks[]: W51 sent back 0; W52 13 (conflict 9), rework_seconds 
 ## Remediation
 
 Found by the analysis in [2026-12-30-all.md](../analysis/2026-12-30-all.md).
+
+Story S-1092 remediates this issue, created from it at 2026-12-30T12:32:55Z.
