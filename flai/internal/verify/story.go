@@ -952,6 +952,32 @@ func SuitesNotRun(rep Report, ok bool, need *workflow.Suites) []string {
 	return out
 }
 
+// SuitesCarried are the suites of need of which report rep holds a tier
+// carried from an earlier commit of the branch (ADR-0415), in need's order,
+// or in the report's when need is every suite: what did not run whole at the
+// report's commit. The validating lane's suites must have.
+func SuitesCarried(rep Report, need *workflow.Suites) []string {
+	if need == nil {
+		return nil
+	}
+	var carried []string
+	for _, s := range rep.SuiteRuns {
+		if slices.ContainsFunc(s.Tiers, func(t verifyrecord.Tier) bool { return t.Carried }) {
+			carried = append(carried, s.Name)
+		}
+	}
+	if need.All {
+		return carried
+	}
+	var out []string
+	for _, name := range need.Names {
+		if slices.Contains(carried, name) {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
 // SuitesNotRunText is the refusal of story id's acceptance, or of its place in
 // the merge queue, for the suites its last flai verify did not run
 // (SuitesNotRun), naming them and the close-out that runs them.

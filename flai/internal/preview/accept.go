@@ -946,8 +946,9 @@ func verifySuitesGate(repo *workitem.Repo, it *workitem.Item, res *Acceptance, o
 // laneSuitesGate sets on res the blocker verify_suites of story it's
 // acceptance by hand from the validating lane, whose verify needs every suite
 // (S-1078): the suites the lane's runs names must have passed at the head of
-// the story's branch, either in its last flai verify, as last read it, or in
-// the state job of its entry into the lane. The move to review may name fewer
+// the story's branch, either in its last flai verify, as last read it, with no
+// tier of them carried from an earlier commit (ADR-0415 §6), or in the state
+// job of its entry into the lane. The move to review may name fewer
 // suites, so without it a story moved into the lane by hand could be accepted
 // with none of them run. A job or a report that cannot be read shows nothing, so
 // the acceptance is held unless the other shows them passed; a head that cannot
@@ -964,7 +965,11 @@ func laneSuitesGate(repo *workitem.Repo, it *workitem.Item, res *Acceptance, opt
 		return
 	}
 	missing := verify.SuitesNotRun(last.rep, last.ok && last.err == nil, need)
-	ran := len(missing) == 0 && (!need.All || last.rep.Suites == nil)
+	var carried []string
+	if last.ok && last.err == nil {
+		carried = verify.SuitesCarried(last.rep, need)
+	}
+	ran := len(missing) == 0 && len(carried) == 0 && (!need.All || last.rep.Suites == nil)
 	if ran && last.err == nil && last.ok && last.rep.Passed && last.head != "" && last.rep.Commit == last.head {
 		return
 	}
@@ -972,11 +977,14 @@ func laneSuitesGate(repo *workitem.Repo, it *workitem.Item, res *Acceptance, opt
 	if why == "" {
 		return
 	}
+	if len(carried) > 0 {
+		why = fmt.Sprintf("its last flai verify reused tiers of %s that passed at an earlier commit, and %s", strings.Join(carried, ", "), why)
+	}
 	what := "every suite"
 	if !need.All {
 		what = strings.Join(need.Names, ", ")
 	}
-	res.SuitesNotRun = missing
+	res.SuitesNotRun = slices.Concat(missing, carried)
 	b := Blocker{Code: BlockVerifySuites, Message: fmt.Sprintf("%s is accepted from %s only once %s passed at its branch's head, which neither its last flai verify nor the state job of its entry into %s shows: %s; wait for that job, or ask for its close-out, with the MCP tool verify or flai verify %s --job, which runs every suite there, and accept it once that passes (ADR-0312 §3)", it.ID, it.Status, what, it.Status, why, it.ID)}
 	res.VerifySuitesBlocker = &b
 	res.Blockers = append(res.Blockers, b.Message)

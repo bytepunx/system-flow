@@ -12,6 +12,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
 	"github.com/bytepunx/system-flow/flai/internal/preview"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
+	"github.com/bytepunx/system-flow/flai/internal/verifyrecord"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -299,7 +300,8 @@ func TestALaneLandingIsRefusedForAStoryNotInTheLane(t *testing.T) {
 // state job of the story's entry into the lane or in its last flai verify.
 // With no job, one running, failed, at another head, of an earlier entry, or
 // unreadable it is refused, saying which; a report of both suites that did
-// not pass, or is of another commit, does not stand in for the job.
+// not pass, is of another commit, or holds a tier of one carried from an
+// earlier commit (ADR-0415 §6) does not stand in for the job.
 func TestAHandAcceptanceFromTheLaneNeedsTheLanesSuitesPassedAtTheHead(t *testing.T) {
 	t.Parallel()
 	jobFile := func(root string) string {
@@ -328,6 +330,15 @@ func TestAHandAcceptanceFromTheLaneNeedsTheLanesSuitesPassedAtTheHead(t *testing
 	}
 	other := strings.Repeat("a", 40)
 	both := []string{"behavior", "integration"}
+	carried := func(suite string) func(*verify.Report) {
+		return func(r *verify.Report) {
+			r.Suites = append([]string{"static"}, both...)
+			for _, name := range r.Suites {
+				r.SuiteRuns = append(r.SuiteRuns, verifyrecord.Suite{Name: name, Passed: true, Commit: r.Commit, Tiers: []verifyrecord.Tier{
+					{Name: name, State: verifyrecord.Reused, Carried: name == suite}}})
+			}
+		}
+	}
 	for name, c := range map[string]struct {
 		report func(*verify.Report)
 		job    func(*closeout.Job)
@@ -351,8 +362,12 @@ func TestAHandAcceptanceFromTheLaneNeedsTheLanesSuitesPassedAtTheHead(t *testing
 			noJob(t, root)
 			unreadableReport(t, root)
 		}, want: "it has had no state job"},
+		"a tier of the lane's suite carried": {report: carried("integration"), change: noJob,
+			want: "its last flai verify reused tiers of integration that passed at an earlier commit, and it has had no state job"},
 		"both suites passed at another commit":    {report: report(other, true, both), change: noJob, want: "it has had no state job"},
 		"both suites run at the head, one failed": {report: report("", false, both), change: noJob, want: "it has had no state job"},
+		"such a tier carried, the job passed":     {report: carried("integration")},
+		"a tier of another suite carried":         {report: carried("static"), change: noJob},
 		"the job passed at the head":              {},
 		"the last verify ran both at the head":    {report: report("", true, both), change: noJob},
 		"the last verify ran every suite there":   {report: report("", true, nil), change: noJob},
