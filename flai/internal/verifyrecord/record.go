@@ -38,6 +38,11 @@ type Tier struct {
 	CoveredBy string `json:"covered_by,omitempty"`
 	// ReusedFrom is when the run that ran a Reused tier began.
 	ReusedFrom *time.Time `json:"reused_from,omitempty"`
+	// Carried says a Reused tier was carried from an earlier commit of the
+	// branch past commits that do not select it, in this run or in one it was
+	// reused from: it ran at a commit whose change the branch has added to
+	// since (ADR-0415 §6).
+	Carried bool `json:"carried,omitempty"`
 }
 
 // Suite is what a run recorded of one suite: the tiers it selected of it, in
@@ -61,6 +66,11 @@ type Suite struct {
 	// commands; "" for a suite read from a report written before suites were
 	// recorded, which no later run reuses.
 	Fingerprint string `json:"fingerprint,omitempty"`
+	// Declared hashes the project's tiers as declared, without the selected
+	// ones' commands, so that a run after new commits on the branch can judge
+	// each tier by its paths (ADR-0415 §5); "" for a suite recorded before it
+	// was, which no such run reuses.
+	Declared string `json:"declared,omitempty"`
 	// Clean says the verdict is of exactly Commit: the run began with
 	// nothing uncommitted, or the close-out committed what it verified.
 	Clean bool      `json:"clean,omitempty"`
@@ -88,10 +98,21 @@ func (s Suite) TierNames() []string {
 	return names
 }
 
-// ranNone says the run ran none of the suite's tiers: each was left to the
-// merge queue or not reached.
-func (s Suite) ranNone() bool {
-	return !slices.ContainsFunc(s.Tiers, func(t Tier) bool { return t.State != Queued && t.State != NotReached })
+// ranNone says the run whose tiers by name are ended ran none of the suite's
+// tiers: each was left to the merge queue or not reached, or skipped for a
+// tier that was, as every covered tier is when a step before the tiers fails;
+// a chain of covers is followed at most as far as there are tiers.
+func (s Suite) ranNone(ended map[string]Tier) bool {
+	return !slices.ContainsFunc(s.Tiers, func(t Tier) bool {
+		for range len(ended) + 1 {
+			next, ok := ended[t.CoveredBy]
+			if t.State != Skipped || !ok {
+				break
+			}
+			t = next
+		}
+		return t.State != Queued && t.State != NotReached
+	})
 }
 
 // Step is what the record reads of one step of a stored report.
@@ -101,6 +122,7 @@ type Step struct {
 	State      State      `json:"state"`
 	CoveredBy  string     `json:"covered_by,omitempty"`
 	ReusedFrom *time.Time `json:"reused_from,omitempty"`
+	Carried    bool       `json:"carried,omitempty"`
 }
 
 // Record is what the record reads of a stored verify report: a story's last
@@ -162,7 +184,7 @@ func Group(r Record, suiteOf func(tier string) string) []Suite {
 		if _, dup := out[i].Tier(s.Name); dup {
 			continue
 		}
-		out[i].Tiers = append(out[i].Tiers, Tier{Name: s.Name, State: s.State, CoveredBy: s.CoveredBy, ReusedFrom: s.ReusedFrom})
+		out[i].Tiers = append(out[i].Tiers, Tier{Name: s.Name, State: s.State, CoveredBy: s.CoveredBy, ReusedFrom: s.ReusedFrom, Carried: s.Carried})
 		if !passing(ended, s) {
 			out[i].Passed = false
 		}
@@ -193,12 +215,17 @@ func passing(ended map[string]Step, s Step) bool {
 
 // Merge is old's suites with add's in their place by name, so that a run of
 // fewer suites erases none that another run recorded; but an entry of add
-// that ran none of its tiers, each left to the merge queue or not reached,
-// leaves old's in place. old's order is kept and add's other suites follow in
+// that ran none of its tiers, each left to the merge queue, not reached, or
+// skipped for one that was, leaves old's in place. old's order is kept and add's other suites follow in
 // theirs. kept names the suites whose entry is old's.
 func Merge(old, add []Suite) (merged []Suite, kept []string) {
-	byName := map[string]Suite{}
+	byName, ended := map[string]Suite{}, map[string]Tier{}
 	for _, s := range add {
+		for _, t := range s.Tiers {
+			if _, seen := ended[t.Name]; !seen {
+				ended[t.Name] = t
+			}
+		}
 		if _, seen := byName[s.Name]; !seen {
 			byName[s.Name] = s
 		}
@@ -209,7 +236,7 @@ func Merge(old, add []Suite) (merged []Suite, kept []string) {
 			continue
 		}
 		placed[o.Name] = true
-		if s, ok := byName[o.Name]; ok && !s.ranNone() {
+		if s, ok := byName[o.Name]; ok && !s.ranNone(ended) {
 			merged = append(merged, s)
 			continue
 		}

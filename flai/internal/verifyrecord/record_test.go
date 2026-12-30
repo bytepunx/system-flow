@@ -125,6 +125,30 @@ func TestMergeKeepsTheSuitesARunDidNotRun(t *testing.T) {
 	}
 }
 
+// A tier skipped for one that was not reached ran nothing, in its own suite or
+// another, so an entry of such tiers displaces none (ADR-0415); one skipped
+// for a tier that passed stands.
+func TestMergeCountsATierSkippedForAnUnreachedOneAsNotRun(t *testing.T) {
+	t.Parallel()
+	staticOld := suite("static", "c1", true, Tier{Name: "types", State: Passed})
+	behaviorOld := suite("behavior", "c1", true, Tier{Name: "ui", State: Passed})
+	old := []Suite{staticOld, behaviorOld}
+	stopped := []Suite{
+		suite("static", "c2", false, Tier{Name: "types", State: Skipped, CoveredBy: "ui"}),
+		suite("behavior", "c2", false, Tier{Name: "routes", State: Skipped, CoveredBy: "ui"}, Tier{Name: "ui", State: NotReached}),
+	}
+	if merged, kept := Merge(old, stopped); !reflect.DeepEqual(merged, old) || !reflect.DeepEqual(kept, []string{"static", "behavior"}) {
+		t.Errorf("a run that stopped before the tiers left %+v, kept %v", merged, kept)
+	}
+	ran := []Suite{
+		suite("static", "c2", true, Tier{Name: "types", State: Skipped, CoveredBy: "ui"}),
+		suite("behavior", "c2", true, Tier{Name: "ui", State: Passed}),
+	}
+	if merged, kept := Merge(old, ran); !reflect.DeepEqual(merged, ran) || kept != nil {
+		t.Errorf("a run whose covering tier passed left %+v, kept %v", merged, kept)
+	}
+}
+
 // AllPassed says every named suite passed at the commit.
 func TestAllPassed(t *testing.T) {
 	t.Parallel()
