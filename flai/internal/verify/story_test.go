@@ -2101,7 +2101,8 @@ func TestVerifyTiersRefusesACheckoutGitCannotRead(t *testing.T) {
 // I-0221: a branch that changes only a callee package, so that the test of a
 // caller package of the same module breaks, fails the close-out at a go-test
 // tier that runs {importers}; the same tier running {packages} tests the
-// callee alone and passes, as the close-out did before.
+// callee alone and passes, as this repository's go-test does by choice, leaving
+// the caller to the validating lane (ADR-0411).
 func TestVerifyFailsAGoTestTierAtTheCallerTheBranchBreaks(t *testing.T) {
 	t.Parallel()
 	for _, tool := range []string{"git", "go"} {
