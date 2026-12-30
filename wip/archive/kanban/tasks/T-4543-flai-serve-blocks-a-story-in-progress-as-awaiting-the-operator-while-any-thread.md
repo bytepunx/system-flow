@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 4609
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 151
-      output: 706
-      cache_read: 8456447
-      cache_write: 486102
-      cost: 3.7032
+      input: 282
+      output: 41444
+      cache_read: 8742838
+      cache_write: 365031
+      cost: 4.5211
 ---
 # T-4543 flai serve blocks a story in progress as awaiting the operator while any thread on it awaits the operator, whoever opened it
 

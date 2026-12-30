@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2774.3745
-accrued_seconds: 1662633
-tasks_completed: 6711
-last_run: 2026-12-30T00:51:27Z
+accrued_cost: 2783.5897
+accrued_seconds: 1663500
+tasks_completed: 6728
+last_run: 2026-12-30T03:58:37Z
 ---
 
 # Orchestrator activity
@@ -47024,6 +47024,125 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 33
 - Cost: 0.1942 USD, estimated
+
+### 2026-12-30T00:57:19Z
+
+- Summary: Published flai 1.136.21 (from 1.136.20, patch), tag flai/v1.136.21, pushed, bundling S-1078. Policy threshold was met: count 1 at or over the threshold of 1; value 112.5 USD per week against 1000. No story was held back and there were no warnings.
+- Items: S-1078
+- Seconds: 17
+- Cost: 0.2083 USD, estimated
+
+### 2026-12-30T00:57:53Z
+
+- Summary: I published flai 1.136.21, a patch release up from 1.136.20, and pushed its tag `flai/v1.136.21`. It contains one story, S-1078, which changes where the integration and smoke suites run.
+- Items: none
+- Seconds: 34
+- Cost: 0.1812 USD, estimated
+
+### 2026-12-30T03:10:14Z
+
+- Summary: Answered TH-1743, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1085
+- Seconds: 18
+- Cost: 0.4408 USD, estimated
+
+### 2026-12-30T03:10:47Z
+
+- Summary: Set time_lost_per_cycle 45m on S-1085, its first cost of delay input, as planner-S-1085 recommended on TH-1743 (112.50 USD a week by the planner's figure; the same input as S-1078 on TH-1711), then answered and resolved TH-1743. The value is left to the planner.
+- Items: S-1085
+- Seconds: 33
+- Cost: 0.2244 USD, estimated
+
+### 2026-12-30T03:11:17Z
+
+- Summary: TH-1743 is settled: S-1085 now has its first cost of delay input, `time_lost_per_cycle: 45m`, as its planner recommended. `planner-S-1085` then set the value to 112.50 USD a week, and I resolved the thread.
+- Items: none
+- Seconds: 30
+- Cost: 0.1354 USD, estimated
+
+### 2026-12-30T03:12:44Z
+
+- Summary: Recommended an answer on TH-1744, citing design/system/workflow.md § What a close-out's Go tests run (S-0722)
+- Items: S-1085
+- Seconds: 57
+- Cost: 0.7484 USD, estimated
+
+### 2026-12-30T03:13:11Z
+
+- Summary: Recommended on TH-1744 that S-1085's close-out keep go-test's packages, -short, and one core, and only run it beside flaiover: the story's Notes reserve that choice for the operator. The plan's tasks, touches, and forecast fit. S-1085 stays a draft until TH-1744 is answered, though flai promote --drafts lists it complete, first at 79.41/h (value 112.50 USD a week, forecast 1h25m). TH-1743 was already resolved and its value set. Nothing promoted: flai promote --candidates lists none.
+- Items: S-1085
+- Seconds: 27
+- Cost: 0.1861 USD, estimated
+
+### 2026-12-30T03:13:40Z
+
+- Summary: S-1085 stays a draft until you answer its one open question on TH-1744. It is otherwise complete, and its plan fits the story.
+- Items: none
+- Seconds: 29
+- Cost: 0.2102 USD, estimated
+
+### 2026-12-30T03:15:33Z
+
+- Summary: Reason planned S-1085 needed no new action: the plan (T-4659 to T-4662) was already judged to fit, and my recommendation on TH-1744, whether go-test changes in this story, still awaits the operator. S-1085 stays a draft until that answer, though flai promote --drafts lists it complete, first by wsjf (value 112.50 USD a week, forecast 1h25m). Nothing promoted: flai promote --candidates lists none.
+- Items: S-1085
+- Seconds: 19
+- Cost: 0.3962 USD, estimated
+
+### 2026-12-30T03:16:07Z
+
+- Summary: S-1085 stays a draft: its one open question, on TH-1744, still needs your answer. My last run had already checked the plan (T-4659 to T-4662) and found it fits the story, so this run changed nothing.
+- Items: none
+- Seconds: 34
+- Cost: 0.2256 USD, estimated
+
+### 2026-12-30T03:21:21Z
+
+- Summary: S-1067 left in review, not enqueued: queue_add refused it as verify_stale (last flai verify passed at 86500d00c, branch head a7bdc75fa), though verify had answered passed for the head from the per-commit record. Asked for a fresh close-out at the head, job S-1067-20261230T032117Z; a later run reads its verdict and enqueues. The verifier found all six criteria met at a7bdc75fa, with three non-blocking findings: no test of the awaiting block when threads cannot be read or its save fails, none of the block a repeated send-back leaves, and stale send-back wording at strategic-agents.md line 79. Policy figure: cost of delay value 112.5 USD a week, forecast 3h.
+- Items: S-1067
+- Seconds: 174
+- Cost: 2.3181 USD, estimated
+
+### 2026-12-30T03:21:58Z
+
+- Summary: S-1067 is still in review and is not enqueued yet. The merge queue refused it because its last verify is recorded at `86500d00c`, while the branch head is `a7bdc75fa`, one docs-only commit later.
+- Items: none
+- Seconds: 37
+- Cost: 0.2422 USD, estimated
+
+### 2026-12-30T03:43:10Z
+
+- Summary: Left S-1067 in review, not enqueued (value 112.50 USD a week, forecast 3h): its close-out passed at a7bdc75, but the verifier found criterion 2 not met, since a thread on a done task that awaits the operator refuses the move to review and no awaiting block shows it. Opened TH-1745 with what its agent is to change, and asked the operator whether the move to review may resolve a send-back thread on which the agent's question has no answer.
+- Items: S-1067
+- Seconds: 195
+- Cost: 2.4462 USD, estimated
+
+### 2026-12-30T03:43:45Z
+
+- Summary: I did not enqueue S-1067: acceptance criterion 2 is not met, so it stays in review. The other five criteria are met, and the close-out passed at the branch's head, `a7bdc75`. The findings come from reading the code; nothing was reproduced.
+- Items: none
+- Seconds: 35
+- Cost: 0.1670 USD, estimated
+
+### 2026-12-30T03:57:20Z
+
+- Summary: Answered TH-1744, citing wip/kanban/stories/S-1085-a-close-out-runs-only-the-short-go-tests-of-the-changed-packages-on-two-cores.md § Acceptance criteria
+- Items: S-1085
+- Seconds: 51
+- Cost: 0.7816 USD, estimated
+
+### 2026-12-30T03:57:55Z
+
+- Summary: Replied on TH-1744 (S-1085, in progress): the operator's decision, passed on by the assistant, replaces my recommendation: go-test in the close-out takes the changed packages alone, with -short, on two cores. The story's branch still had the earlier scope at 03:57 UTC, so I named for agent-S-1085 what changes in T-4659, T-4660, and T-4661. The thread stays open until it replies with the revised tasks; I then resolve it. No policy figure applies: the story is under way, so its 112.50 USD a week orders nothing.
+- Items: S-1085
+- Seconds: 35
+- Cost: 0.1549 USD, estimated
+
+### 2026-12-30T03:58:37Z
+
+- Summary: I replied on TH-1744 (S-1085), and the question there is settled. Your decision, which the assistant passed on, replaces my recommendation: the close-out's Go tests run for the changed packages alone, with `-short`, on two cores.
+- Items: none
+- Seconds: 42
+- Cost: 0.1486 USD, estimated
 
 ## Refusals
 

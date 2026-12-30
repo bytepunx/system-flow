@@ -26,14 +26,20 @@ usage:
   source: log
   seconds: 4596
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 172
-      output: 874
-      cache_read: 10880242
-      cache_write: 892601
-      cost: 4.8753
+      input: 372
+      output: 54561
+      cache_read: 11509900
+      cache_write: 480561
+      cost: 5.952
+    - model: claude-sonnet-5-6
+      input: 34
+      output: 15046
+      cache_read: 1944007
+      cache_write: 212946
+      cost: 0.8773
 ---
 # T-4541 A move rule refuses the move to review while a thread on the story or one of its tasks is open or answered and not resolved
 

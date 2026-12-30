@@ -2,7 +2,7 @@
 id: D-0738
 title: A test main itself fails that would stop a story's close-out, and that takes minutes to fix, is fixed in a task on that story's branch with its issue recorded, not in a story of its own
 kind: decision
-sources: [S-0902, T-3937, I-0464, S-0936, S-1065, TH-1719, I-0577, S-1079, I-0578, S-1071, I-0576, S-1070, S-1080, I-0584]
+sources: [S-0902, T-3937, I-0464, S-0936, S-1065, TH-1719, I-0577, S-1079, I-0578, S-1071, I-0576, S-1070, S-1080, I-0584, S-1078]
 topics: [planning, testing, code]
 paths: [flai/internal/agentimage/layer_test.go, flai/internal/serve/agents_restart_test.go]
 date: 2026-12-10
@@ -32,8 +32,8 @@ So for such a test the agent bumps the issue, closes out once more, and moves th
 
 S-1079 met the same test while I-0577 was open. It failed on every `go test` run by hand on `flai/internal/serve`, with main's sources too, and passed in `flai test` and in both close-outs. The agent recorded I-0578, then closed it as a duplicate and bumped I-0577, since the close-outs' failures show that the shell of a story's agent is not the cause.
 
-S-1071 met the same two tests and found the cause, so there it was the small kind. `replyOnFinding`, their helper, dated the operator's reply one second ahead, and a stub run that ended within that second was started again. The tests failed on main in 11 of 12 runs. S-1071 recorded I-0576 and changed the helper alone, to wait until the reply's time has come. From its Decisions (`wip/archive/agents/S-1071.md`): "this story's close-out could not pass without it. Only the test changes." S-1070 took the same fix on its branch (I-0577).
+S-1071 met the same two tests and found the cause, so there it was the small kind. `replyOnFinding`, their helper, dated the operator's reply one second ahead, and a stub run that ended within that second was started again. The tests failed on main in 11 of 12 runs. S-1071 recorded I-0576 and changed the helper alone, to wait until the reply's time has come. From its Decisions (`wip/archive/agents/S-1071.md`): "this story's close-out could not pass without it. Only the test changes." S-1070 took the same fix on its branch (I-0577). So did S-1078, before either was on main: `replyOnFinding` "gets S-1071's 93e14b2 byte for byte, as S-1075 carries it too: without it I-0577 stops this story's close-out" (`wip/archive/agents/S-1078.md`, Decisions). So a fix another open story already carries is taken as it is, not written a second way.
 
 S-1080 left one alone. Its close-out stopped once on two tests of `flaiover/src/lib/server/agent.test.ts` that fail under load, and a later close-out passed. It recorded the issue, now I-0584, and did not fix it: "S-1080's work is I-0543's, and the file is outside its touches" (`wip/archive/agents/S-1080.md`, Decisions).
 
-Sources: S-1071, I-0576, S-1070, S-1080, I-0584, S-1079 (`wip/archive/agents/S-1079.md`, Decisions), I-0578, S-0902 (T-3937), I-0464, S-0936 (`wip/archive/agents/S-0936.md`, Decisions), S-1065 (`wip/archive/agents/S-1065.md`, Decisions), TH-1719, I-0577.
+Sources: S-1078 (`wip/archive/agents/S-1078.md`, Decisions), S-1071, I-0576, S-1070, S-1080, I-0584, S-1079 (`wip/archive/agents/S-1079.md`, Decisions), I-0578, S-0902 (T-3937), I-0464, S-0936 (`wip/archive/agents/S-0936.md`, Decisions), S-1065 (`wip/archive/agents/S-1065.md`, Decisions), TH-1719, I-0577.

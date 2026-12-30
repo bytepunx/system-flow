@@ -18,9 +18,8 @@ tags: [cli, dashboard, conventions]
 topics: [threads, acceptance, workflow, strategic-agents, testing]
 usage:
   source: sum
-  seconds: 74804
-  estimated: true
-  priced_by: estimate
+  seconds: 84780
+  priced_by: harness
   turns:
     - day: 2026-12-28
       ceremony: 25
@@ -29,7 +28,9 @@ usage:
       ceremony: 20
       work: 571
     - day: 2026-12-30
-      work: 4
+      ceremony: 2
+      test_runs: 1
+      work: 121
   subagents:
     - type: claude
       runs: 5
@@ -42,28 +43,28 @@ usage:
       cost: 7.5125
       last: 2026-12-29T07:40:08Z
     - type: general-purpose
-      runs: 47
-      calls: 1525
-      cost: 83.4181
-      last: 2026-12-29T23:39:06Z
+      runs: 50
+      calls: 1644
+      cost: 93.8296
+      last: 2026-12-30T02:35:56Z
     - type: verifier
-      runs: 6
-      calls: 56
-      cost: 3.5462
-      last: 2026-12-29T18:03:46Z
+      runs: 9
+      calls: 97
+      cost: 5.9255
+      last: 2026-12-30T03:09:43Z
   models:
     - model: claude-opus-5-5
-      input: 19468
-      output: 1446846
-      cache_read: 366116299
-      cache_write: 18279372
-      cost: 203.292
+      input: 21713
+      output: 1920574
+      cache_read: 407328705
+      cache_write: 19039775
+      cost: 229.338
     - model: claude-sonnet-5-6
-      input: 126
-      output: 70435
-      cache_read: 5488940
-      cache_write: 917058
-      cost: 3.5462
+      input: 218
+      output: 111242
+      cache_read: 10761283
+      cache_write: 1494590
+      cost: 5.9255
   strategic:
     - kind: planner
       seconds: 12332
@@ -88,7 +89,7 @@ usage:
           cache_write: 2174904
           cost: 29.5849
     - kind: orchestrator
-      seconds: 4107
+      seconds: 4476
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -98,17 +99,17 @@ usage:
           cache_write: 341387
           cost: 1.3666
         - model: claude-opus-5-6
-          input: 562
-          output: 4030
-          cache_read: 23526786
-          cache_write: 3710301
-          cost: 31.0836
+          input: 594
+          output: 4215
+          cache_read: 24923042
+          cache_write: 3907957
+          cost: 33.0862
         - model: claude-sonnet-5-6
-          input: 170
-          output: 967
-          cache_read: 6658762
-          cache_write: 1154141
-          cost: 4.0689
+          input: 236
+          output: 1268
+          cache_read: 11336408
+          cache_write: 1620773
+          cost: 6.8306
 ---
 # E-0045 Threads and criteria settle while a story is in progress: every answer reaches the agent that owns its thread, and review holds nothing that only review settles
 

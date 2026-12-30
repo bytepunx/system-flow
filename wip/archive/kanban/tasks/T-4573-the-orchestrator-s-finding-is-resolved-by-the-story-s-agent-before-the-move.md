@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 4615
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 55
-      output: 285
-      cache_read: 2447891
-      cache_write: 66787
-      cost: 1.0414
+      input: 79
+      output: 11654
+      cache_read: 2458528
+      cache_write: 102648
+      cost: 1.2714
 ---
 # T-4573 The orchestrator's finding is resolved by the story's agent before the move back to review, in the conventions and in what the agent is told
 

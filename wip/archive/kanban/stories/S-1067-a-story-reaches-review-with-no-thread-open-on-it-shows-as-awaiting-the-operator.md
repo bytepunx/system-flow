@@ -3,11 +3,11 @@ id: S-1067
 type: story
 nature: remediation
 title: A story reaches review with no thread open on it, shows as awaiting the operator while one waits, and flai's send-back thread resolves when the story goes back to review, ending S-1029's deadlock
-status: in-progress
+status: done
 parent: E-0045
 owner: alex
 created: 2026-12-24T17:03:14Z
-updated: 2026-12-30T00:44:54Z
+updated: 2026-12-30T04:16:09Z
 transitions:
   - to: ready
     at: 2026-12-29T17:31:27Z
@@ -15,9 +15,18 @@ transitions:
   - to: in-progress
     at: 2026-12-29T21:02:11Z
     by: agent-S-1067
+  - to: review
+    at: 2026-12-30T03:17:48Z
+    by: agent-S-1067
+  - to: validate
+    at: 2026-12-30T04:07:48Z
+    by: flai
+  - to: done
+    at: 2026-12-30T04:16:09Z
+    by: alex
 tags: [cli, dashboard, template, conventions]
 topics: [threads, acceptance, workflow, strategic-agents]
-touches: [flai/internal/workitem/rules.go, flai/internal/workflow/rules.go, flai/internal/serve/statejob.go, flai/internal/serve/verifyjob.go, flai/internal/serve/resolvejob.go, design/workflows/board.md, design/conventions/work-management.md, design/conventions/strategic-agents.md, design/system/workflow.md, design/system/flai-cli.md, flai/internal/workitem/rules_test.go, flai/internal/workitem/transition.go, flai/cmd/move.go, flai/cmd/move_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/items_write_test.go, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, template/root/design/workflows/board.md, flai/internal/workflow/baseline/board.md, flai/internal/workflow/baseline_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/statejob_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/threads/answered.go, flai/internal/threads/answered_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_test.go, template/root/design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, template/CHANGELOG.md, design/adrs/README.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/cmd/accept.go, flai/internal/workitem/awaiting.go, flai/internal/workitem/awaiting_test.go, flai/internal/workitem/boardview.go, flai/internal/workitem/boardview_test.go, flai/cmd/board.go, flai/cmd/board_test.go, flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go, flaiover/src/lib/server/board.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, design/components/flaiover/src/lib/components/BoardCard.examples.json, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", flai/internal/serve/forge.go, flai/internal/serve/forgestatus.go, flai/internal/serve/forgestatus_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/mergequeue/bisect.go, flai/internal/mergequeue/bisect_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/index.md, docs/operators/runbooks/change-the-board.md, design/system/flaiover-dashboard.md, design/system/kluster.md, design/adrs/0410-a-story-s-move-to-review-refuses-while-a-thread-on-it-is-open-or-answered-and.md, flai/internal/mcpserver/folder.go, flai/cmd/queue_test.go]
+touches: [flai/internal/workitem/rules.go, flai/internal/workflow/rules.go, flai/internal/serve/statejob.go, flai/internal/serve/verifyjob.go, flai/internal/serve/resolvejob.go, design/workflows/board.md, design/conventions/work-management.md, design/conventions/strategic-agents.md, design/system/workflow.md, design/system/flai-cli.md, flai/internal/workitem/rules_test.go, flai/internal/workitem/transition.go, flai/cmd/move.go, flai/cmd/move_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/items_write_test.go, flai/internal/threads/threads.go, flai/internal/threads/threads_test.go, template/root/design/workflows/board.md, flai/internal/workflow/baseline/board.md, flai/internal/workflow/baseline_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/statejob_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/threads/answered.go, flai/internal/threads/answered_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_test.go, template/root/design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/workflows/roles/planner.md, template/root/design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md, template/CHANGELOG.md, design/adrs/README.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/cmd/accept.go, flai/internal/workitem/awaiting.go, flai/internal/workitem/awaiting_test.go, flai/internal/workitem/boardview.go, flai/internal/workitem/boardview_test.go, flai/cmd/board.go, flai/cmd/board_test.go, flai/internal/inbox/inbox.go, flai/internal/inbox/inbox_test.go, flaiover/src/lib/server/board.ts, flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, design/components/flaiover/src/lib/components/BoardCard.examples.json, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", flai/internal/serve/forge.go, flai/internal/serve/forgestatus.go, flai/internal/serve/forgestatus_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/mergequeue/bisect.go, flai/internal/mergequeue/bisect_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/index.md, docs/operators/runbooks/change-the-board.md, design/system/flaiover-dashboard.md, design/system/kluster.md, design/adrs/0410-a-story-s-move-to-review-refuses-while-a-thread-on-it-is-open-or-answered-and.md, flai/internal/mcpserver/folder.go, flai/cmd/queue_test.go, flaiover/src/lib/server/inbox.test.ts, "flaiover/src/routes/api/items/[id]/move/designer.test.ts", flai/cmd/accept_merger.go, flaiover/src/lib/server/board.test.ts]
 after: [S-1061, S-1062, S-1063]
 agent:
   harness: claude-code
@@ -26,28 +35,40 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 12572
-  estimated: true
-  priced_by: estimate
+  seconds: 22548
+  priced_by: harness
   turns:
     - day: 2026-12-29
       ceremony: 3
       work: 54
     - day: 2026-12-30
-      work: 4
+      ceremony: 2
+      test_runs: 1
+      work: 121
   subagents:
     - type: general-purpose
-      runs: 9
-      calls: 435
-      cost: 21.4302
-      last: 2026-12-29T23:39:06Z
+      runs: 12
+      calls: 554
+      cost: 31.8417
+      last: 2026-12-30T02:35:56Z
+    - type: verifier
+      runs: 3
+      calls: 41
+      cost: 2.3793
+      last: 2026-12-30T03:09:43Z
   models:
     - model: claude-opus-5-5
-      input: 1020
-      output: 5456
-      cache_read: 59873081
-      cache_write: 3460119
-      cost: 26.2274
+      input: 3265
+      output: 479184
+      cache_read: 101085487
+      cache_write: 4220522
+      cost: 52.2734
+    - model: claude-sonnet-5-6
+      input: 92
+      output: 40807
+      cache_read: 5272343
+      cache_write: 577532
+      cost: 2.3793
   strategic:
     - kind: planner
       seconds: 599
@@ -66,7 +87,7 @@ usage:
           cache_write: 423114
           cost: 6.0469
     - kind: orchestrator
-      seconds: 263
+      seconds: 632
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -76,11 +97,17 @@ usage:
           cache_write: 32173
           cost: 0.1057
         - model: claude-opus-5-6
-          input: 50
-          output: 337
-          cache_read: 2117637
-          cache_write: 391570
-          cost: 2.7169
+          input: 82
+          output: 522
+          cache_read: 3513893
+          cache_write: 589226
+          cost: 4.7195
+        - model: claude-sonnet-5-6
+          input: 66
+          output: 301
+          cache_read: 4677646
+          cache_write: 466632
+          cost: 2.7617
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 45m
@@ -98,6 +125,43 @@ forecast:
 finalized:
   by: orchestrator
   at: 2026-12-28T20:22:56Z
+evidence:
+  - criterion: "The move from `in-progress` to `review` refuses while a thread on the story or one of its tasks is open or answered and not resolved. The refusal names each thread and whom it awaits. `design/workflows/board.md`, the template's copy, and the baseline workflow flai carries put the rule on that move, by widening `no-open-question` (`flai/internal/workitem/rules.go`), which reads only the narrative's own questions today, or by a rule of its own."
+    commit: a7bdc75fa6f7a43deed77069173a8891344f0cb3
+    files: [flai/internal/workitem/rules.go, flai/internal/workitem/transition.go, flai/internal/threads/threads.go, flai/internal/mcpserver/server.go, flai/cmd/move.go]
+    test: "TestMoveToReviewRefusesWhileAThreadOnItIsNotResolved, TestItemMoveToReviewRefusesWhileAThreadOnItIsNotResolved; close-out passed at a7bdc75"
+    by: agent-S-1067
+    at: 2026-12-30T03:17:28Z
+  - criterion: "While a thread on a story in progress awaits the operator, whoever opened it, the board card, the story's page, `flai board`, and `inbox` show the story as awaiting the operator on TH-nnnn. The block flai serve writes today only for an agent that ended asking (ADR-0205) covers such a thread too, and the story keeps its place in progress."
+    commit: a7bdc75fa6f7a43deed77069173a8891344f0cb3
+    files: [flai/internal/serve/agents_launch.go, flai/internal/workitem/awaiting.go, flai/internal/workitem/boardview.go, flai/cmd/board.go, flai/internal/inbox/inbox.go, flaiover/src/lib/components/BoardCard.svelte, "flaiover/src/routes/items/[id]/+page.svelte", flaiover/src/lib/server/board.ts]
+    test: "TestAThreadAwaitingTheOperatorBlocksAStoryInProgressUntilItIsAnswered, TestTheAwaitingBlockLeavesAloneWhatIsNotItsOwn, TestTheInboxListsTheStoriesAwaitingTheOperator, BoardCard and board.test.ts; close-out passed at a7bdc75"
+    by: agent-S-1067
+    at: 2026-12-30T03:17:28Z
+  - criterion: "flai serve's send-back thread, from the validating lane's job (such as TH-1621) and from a rebase and resolve, resolves when the story's agent moves the story back to `review` with the fix, not when it enters `validate`. A test replays S-1029 (a lane entry whose rebase stopped, the agent's fix, the move to review) and finds the story approvable, with no thread holding it."
+    commit: a7bdc75fa6f7a43deed77069173a8891344f0cb3
+    files: [flai/internal/sendback/sendback.go, flai/internal/mcpserver/server.go, flai/internal/serve/agents_restart.go, flai/internal/serve/statejob.go, flai/internal/serve/resolvejob.go]
+    test: "TestTheMoveBackToReviewResolvesTheStateJobsSendBack (replays S-1029), TestARebaseStoppedThreadWaitsForTheRebaseInTheWorktree; close-out passed at a7bdc75"
+    by: agent-S-1067
+    at: 2026-12-30T03:17:28Z
+  - criterion: "`work-management.md` and `strategic-agents.md`, and their template copies, say that no criterion is written that only review, the lane, or the acceptance can meet, such as \"the operator accepts\", \"passes in validate\", or \"lands on main\", since every story passes those gates anyway. The planner's role file says so too. The orchestrator's only thread on a story in review is a finding, which the operator's reply sends back (S-1061)."
+    commit: a7bdc75fa6f7a43deed77069173a8891344f0cb3
+    files: [design/conventions/work-management.md, design/conventions/strategic-agents.md, template/root/design/conventions/work-management.md, template/root/design/conventions/strategic-agents.md, design/workflows/roles/planner.md, flai/internal/roles/baseline/planner.md]
+    test: flai check and the template tier of the close-out at a7bdc75
+    by: agent-S-1067
+    at: 2026-12-30T03:17:28Z
+  - criterion: "Tests cover the success path and its failure paths: the move to review is refused while a thread is open and while one is answered, and passes once both are resolved; a thread on a task refuses it too; a story whose thread awaits the operator shows as awaiting and stays in progress; a send-back thread is resolved by the move back to review and not by a move to validate that is refused; a thread that cannot be read refuses the move, saying so."
+    commit: a7bdc75fa6f7a43deed77069173a8891344f0cb3
+    files: [flai/cmd/move_test.go, flai/internal/mcpserver/items_write_test.go, flai/internal/serve/agents_test.go, flai/internal/sendback/sendback_test.go]
+    test: TestMoveToReviewRefusesWhileAThreadOnItIsNotResolved, TestItemMoveToReviewRefusesWhileAThreadOnItIsNotResolved, TestAThreadAwaitingTheOperatorBlocksAStoryInProgressUntilItIsAnswered, TestTheMoveBackToReviewResolvesTheSendBacksThread, TestARefusedMoveResolvesNoSendBack
+    by: agent-S-1067
+    at: 2026-12-30T03:17:28Z
+  - criterion: "`design/system/workflow.md` and `design/system/flai-cli.md` describe the rule, the awaiting status, and when the send-back thread resolves."
+    commit: a7bdc75fa6f7a43deed77069173a8891344f0cb3
+    files: [design/system/workflow.md, design/system/flai-cli.md]
+    test: markdown tier (flai test on the docs at a7bdc75) and the close-out at a7bdc75
+    by: agent-S-1067
+    at: 2026-12-30T03:17:28Z
 ---
 # S-1067 A story reaches review with no thread open on it, shows as awaiting the operator while one waits, and flai's send-back thread resolves when the story goes back to review, ending S-1029's deadlock
 
@@ -107,12 +171,12 @@ Threads are settled while a story is in progress, not in review or in the valida
 
 ## Acceptance criteria
 
-- [ ] The move from `in-progress` to `review` refuses while a thread on the story or one of its tasks is open or answered and not resolved. The refusal names each thread and whom it awaits. `design/workflows/board.md`, the template's copy, and the baseline workflow flai carries put the rule on that move, by widening `no-open-question` (`flai/internal/workitem/rules.go`), which reads only the narrative's own questions today, or by a rule of its own.
-- [ ] While a thread on a story in progress awaits the operator, whoever opened it, the board card, the story's page, `flai board`, and `inbox` show the story as awaiting the operator on TH-nnnn. The block flai serve writes today only for an agent that ended asking (ADR-0205) covers such a thread too, and the story keeps its place in progress.
-- [ ] flai serve's send-back thread, from the validating lane's job (such as TH-1621) and from a rebase and resolve, resolves when the story's agent moves the story back to `review` with the fix, not when it enters `validate`. A test replays S-1029 (a lane entry whose rebase stopped, the agent's fix, the move to review) and finds the story approvable, with no thread holding it.
-- [ ] `work-management.md` and `strategic-agents.md`, and their template copies, say that no criterion is written that only review, the lane, or the acceptance can meet, such as "the operator accepts", "passes in validate", or "lands on main", since every story passes those gates anyway. The planner's role file says so too. The orchestrator's only thread on a story in review is a finding, which the operator's reply sends back (S-1061).
-- [ ] Tests cover the success path and its failure paths: the move to review is refused while a thread is open and while one is answered, and passes once both are resolved; a thread on a task refuses it too; a story whose thread awaits the operator shows as awaiting and stays in progress; a send-back thread is resolved by the move back to review and not by a move to validate that is refused; a thread that cannot be read refuses the move, saying so.
-- [ ] `design/system/workflow.md` and `design/system/flai-cli.md` describe the rule, the awaiting status, and when the send-back thread resolves.
+- [x] The move from `in-progress` to `review` refuses while a thread on the story or one of its tasks is open or answered and not resolved. The refusal names each thread and whom it awaits. `design/workflows/board.md`, the template's copy, and the baseline workflow flai carries put the rule on that move, by widening `no-open-question` (`flai/internal/workitem/rules.go`), which reads only the narrative's own questions today, or by a rule of its own.
+- [x] While a thread on a story in progress awaits the operator, whoever opened it, the board card, the story's page, `flai board`, and `inbox` show the story as awaiting the operator on TH-nnnn. The block flai serve writes today only for an agent that ended asking (ADR-0205) covers such a thread too, and the story keeps its place in progress.
+- [x] flai serve's send-back thread, from the validating lane's job (such as TH-1621) and from a rebase and resolve, resolves when the story's agent moves the story back to `review` with the fix, not when it enters `validate`. A test replays S-1029 (a lane entry whose rebase stopped, the agent's fix, the move to review) and finds the story approvable, with no thread holding it.
+- [x] `work-management.md` and `strategic-agents.md`, and their template copies, say that no criterion is written that only review, the lane, or the acceptance can meet, such as "the operator accepts", "passes in validate", or "lands on main", since every story passes those gates anyway. The planner's role file says so too. The orchestrator's only thread on a story in review is a finding, which the operator's reply sends back (S-1061).
+- [x] Tests cover the success path and its failure paths: the move to review is refused while a thread is open and while one is answered, and passes once both are resolved; a thread on a task refuses it too; a story whose thread awaits the operator shows as awaiting and stays in progress; a send-back thread is resolved by the move back to review and not by a move to validate that is refused; a thread that cannot be read refuses the move, saying so.
+- [x] `design/system/workflow.md` and `design/system/flai-cli.md` describe the rule, the awaiting status, and when the send-back thread resolves.
 
 ## Tasks
 - T-4541 A move rule refuses the move to review while a thread on the story or one of its tasks is open or answered and not resolved
@@ -128,6 +192,9 @@ Threads are settled while a story is in progress, not in review or in the valida
 - T-4574 The forge, merge queue, and kluster send-back threads are resolved by the move back to review too, so none of them holds it
 - T-4575 The help of flai move, the user and operator guides, and the dashboard design describe the thread rule, the awaiting status, and the send-back's resolve
 - T-4655 flai's Rebase stopped thread resolves at the move back to review, and an agent sent back on the operator's own thread leaves it to them
+- T-4656 flaiover's tests of the built flai settle the fixture's thread on S-004 before its move to review
+- T-4657 The review's findings: stale thread texts, a misplaced doc comment, the updated dates, a test of the board's pass-through, and the Rebase stopped thread waiting for the rebase
+- T-4658 A send-back thread the agent asked the operator on blocks the story as awaiting them, and only flai's newest entry leaves it out
 
 ## Notes
 
@@ -193,3 +260,4 @@ Figures:
 - Forecast 3h, as `flai forecast` gives it at size 79 (6 criteria, 73 touches). It stands unadjusted. It was 1h30m at 41 touches. The six new tasks cover what the earlier plan assumed to be there, and the threads the new rule would otherwise hold for good. Delivery is flai's date for it.
 - Cost of delay: 112.50 USD a week, as `flai cod` works it out from the 45m of time lost per cycle set on TH-1672, at `planning.hour_rate` 150. It stands unadjusted. With an input of its own, the story takes no share of the value of E-0045, whose input still waits on TH-1627.
 - At 3h the story is large. It is kept whole, as TH-1673 answered: the rule and the awaiting status explain each other, share an ADR and the designs, and are ordered by the layers (D-0542).
+- 2026-12-30T04:07:48Z: moved to validate: approved by alex at 2026-12-30T04:06:50Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

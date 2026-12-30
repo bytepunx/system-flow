@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 2342
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 126
-      output: 663
-      cache_read: 5964101
-      cache_write: 450300
-      cost: 2.6564
+      input: 203
+      output: 29728
+      cache_read: 6271168
+      cache_write: 261834
+      cost: 3.2429
 ---
 # T-4542 flai serve's send-back thread says it resolves once the story is back in review, and the move back to review resolves it
 

@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 2227
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 91
-      output: 560
-      cache_read: 2838560
-      cache_write: 367755
-      cost: 1.3279
+      input: 101
+      output: 14860
+      cache_read: 3134746
+      cache_write: 130882
+      cost: 1.621
 ---
 # T-4571 flai board, the board's cards, and inbox name the thread a story in progress awaits the operator on
 

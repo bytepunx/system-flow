@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 2367
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 56
-      output: 298
-      cache_read: 2086364
-      cache_write: 77226
-      cost: 0.896
+      input: 68
+      output: 10027
+      cache_read: 2115289
+      cache_write: 88318
+      cost: 1.0939
 ---
 # T-4572 The board card and the story's page show a story as awaiting the operator on the thread, linked to it
 

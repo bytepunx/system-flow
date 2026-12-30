@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 633.7572
-accrued_seconds: 106635
-tasks_completed: 466
-last_run: 2026-12-30T00:29:23Z
+accrued_cost: 635.6105
+accrued_seconds: 107174
+tasks_completed: 467
+last_run: 2026-12-30T01:05:31Z
 ---
 
 # Curator activity
@@ -3738,3 +3738,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0732, D-0799, D-0818
 - Seconds: 255
 - Cost: 1.4286 USD, estimated
+
+### 2026-12-30T01:05:31Z
+
+- Summary: Took in S-1078: wrote D-0819 (this repository's close-out runs the Go tests of the changed packages and their importers without `-short`, with the timings of the options from TH-1713); merged S-1078 into D-0738; absorbed nothing, as I found no design document, convention, or ADR that states an active entry's fact in full (ADR-0403 states only half of D-0756), having matched all 118 active entries by search and word overlap and read closely only the likeliest; `flai digest compact` compacted nothing and rewrote the citers of one entry, D-0732; and left out S-1078's other decisions, as ADR-0409, `design/system/workflow.md`, and `design/system/project-manifest.md` already state most of them and the rest were task planning, one-off checks, or a note that lapses at the next flai release.
+- Trigger: accepted S-1078
+- Items: D-0732, D-0738, D-0819
+- Seconds: 539
+- Cost: 1.8533 USD, estimated

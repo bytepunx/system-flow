@@ -24,16 +24,16 @@ touches: [flai/internal/threads/answered.go, flai/internal/threads/answered_test
 after: [T-4542, T-4573]
 usage:
   source: log
-  seconds: 3177
+  seconds: 3180
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 250
-      output: 1287
-      cache_read: 21411502
-      cache_write: 777071
-      cost: 9.1884
+      input: 701
+      output: 102833
+      cache_read: 21692931
+      cache_write: 905723
+      cost: 11.2179
 ---
 # T-4574 The forge, merge queue, and kluster send-back threads are resolved by the move back to review too, so none of them holds it
 

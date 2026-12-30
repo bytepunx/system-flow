@@ -22,6 +22,18 @@ stream: S-1067
 tags: [cli]
 touches: [design/system/workflow.md, design/system/flai-cli.md]
 after: [T-4545, T-4542, T-4543, T-4571, T-4574]
+usage:
+  source: log
+  seconds: 1490
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 252
+      output: 37033
+      cache_read: 7812225
+      cache_write: 326176
+      cost: 4.0399
 ---
 # T-4546 The workflow and CLI designs describe the thread rule on the move to review, the awaiting status, and when the send-back thread resolves
 

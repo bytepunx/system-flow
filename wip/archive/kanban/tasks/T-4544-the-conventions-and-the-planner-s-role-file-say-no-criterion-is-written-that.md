@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 2221
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 47
-      output: 270
-      cache_read: 1429844
-      cache_write: 76295
-      cost: 0.6238
+      input: 48
+      output: 6980
+      cache_read: 1472524
+      cache_write: 61481
+      cost: 0.7615
 ---
 # T-4544 The conventions and the planner's role file say no criterion is written that only review, the lane, or the acceptance can meet
 

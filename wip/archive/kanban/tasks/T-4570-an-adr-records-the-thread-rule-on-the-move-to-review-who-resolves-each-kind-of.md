@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 2213
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 60
-      output: 273
-      cache_read: 2315476
-      cache_write: 117549
-      cost: 1.0076
+      input: 77
+      output: 11276
+      cache_read: 2378708
+      cache_write: 99316
+      cost: 1.2301
 ---
 # T-4570 An ADR records the thread rule on the move to review, who resolves each kind of thread before it, and the awaiting block on a story whose agent runs
 
