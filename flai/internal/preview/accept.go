@@ -969,7 +969,9 @@ func laneSuitesGate(repo *workitem.Repo, it *workitem.Item, res *Acceptance, opt
 	missing := verify.SuitesNotRun(last.rep, last.ok && last.err == nil, need)
 	var carried []string
 	if last.ok && last.err == nil {
-		carried = verify.SuitesCarried(last.rep, need)
+		// the report keeps the entry of a suite its run did not select: that
+		// suite is missing, not carried
+		carried = slices.DeleteFunc(verify.SuitesCarried(last.rep, need), func(s string) bool { return slices.Contains(missing, s) })
 	}
 	ran := len(missing) == 0 && len(carried) == 0 && (!need.All || last.rep.Suites == nil)
 	if ran && last.err == nil && last.ok && last.rep.Passed && last.head != "" && last.rep.Commit == last.head {

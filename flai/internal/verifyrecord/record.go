@@ -320,14 +320,7 @@ func AtHead(cacheDir, story, head string, suiteOf func(tier string) string) (ver
 		return nil, false, err
 	}
 	suites := rec.SuitesOf(suiteOf)
-	tiers := map[string]Tier{}
-	for _, s := range suites {
-		for _, t := range s.Tiers {
-			if _, seen := tiers[t.Name]; !seen {
-				tiers[t.Name] = t
-			}
-		}
-	}
+	tiers := tiersByName(suites)
 	for _, s := range suites {
 		v := Verdict{Suite: s.Name, Tiers: s.TierNames()}
 		for _, t := range s.Tiers {

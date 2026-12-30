@@ -632,6 +632,31 @@ func TestVerifyInALaneTakesNoTierPassedAtAnEarlierCommit(t *testing.T) {
 			t.Errorf("tiers run at the head are not answered from the record: %v", states(again))
 		}
 	})
+	t.Run("the record holds a tier skipped for a carried one of another suite", func(t *testing.T) {
+		f := newCommitFixture(t)
+		f.opts.Tiers = slices.Clone(newCommitTiers)
+		f.opts.Tiers[4].Suite = "browser"
+		f.verify(t)
+		f.commit("4567def", "0123abc", "design/a.md")
+		second := f.verify(t)
+		if !stepOf(t, second, "ui").Carried || stepOf(t, second, "routes").State != Skipped {
+			t.Fatalf("second run %v", states(second))
+		}
+		suites := slices.Clone(second.SuiteRuns)
+		i := slices.IndexFunc(suites, func(s verifyrecord.Suite) bool { return s.Name == "behavior" })
+		// behavior's own tiers as if they had run at the head
+		suites[i].Tiers = slices.Clone(suites[i].Tiers)
+		for j := range suites[i].Tiers {
+			suites[i].Tiers[j].Carried = false
+		}
+		listed := SelectStory(f.opts.FS, f.opts.Tiers, strings.Split(newCommitBranch, "\n"))
+		for _, lane := range []bool{false, true} {
+			v := &storyRun{opts: f.opts, stateRuns: lane, commit: suites[i].Commit, base: suites[i].Base, baseCommit: suites[i].BaseCommit}
+			if got := v.covers(suites, []string{"behavior"}, listed); got == lane {
+				t.Errorf("in a lane %v, the record answers for the suite: %v", lane, got)
+			}
+		}
+	})
 	t.Run("the carried tiers were reused again across a rebase", func(t *testing.T) {
 		f := newCommitFixture(t)
 		diff := "diff --git a/x b/x"
@@ -688,14 +713,16 @@ func TestSuitesCarried(t *testing.T) {
 		{Name: "static", Tiers: []verifyrecord.Tier{{Name: "lint", State: verifyrecord.Reused, Carried: true}}},
 		{Name: "behavior", Tiers: []verifyrecord.Tier{{Name: "go-test", State: verifyrecord.Passed}}},
 		{Name: "integration", Tiers: []verifyrecord.Tier{{Name: "all", State: verifyrecord.Reused, Carried: true}}},
+		{Name: "docs", Tiers: []verifyrecord.Tier{{Name: "links", State: verifyrecord.Skipped, CoveredBy: "all"}}},
 	}}
 	for name, c := range map[string]struct {
 		need *workflow.Suites
 		want []string
 	}{
 		"no suites needed": {},
-		"every suite":      {need: &workflow.Suites{All: true}, want: []string{"static", "integration"}},
+		"every suite":      {need: &workflow.Suites{All: true}, want: []string{"static", "integration", "docs"}},
 		"one carried":      {need: &workflow.Suites{Names: []string{"integration", "behavior"}}, want: []string{"integration"}},
+		"one covered":      {need: &workflow.Suites{Names: []string{"docs"}}, want: []string{"docs"}},
 		"none carried":     {need: &workflow.Suites{Names: []string{"behavior", "absent"}}},
 	} {
 		if got := SuitesCarried(rep, c.need); !reflect.DeepEqual(got, c.want) {

@@ -340,6 +340,12 @@ func TestAHandAcceptanceFromTheLaneNeedsTheLanesSuitesPassedAtTheHead(t *testing
 			}
 		}
 	}
+	// the entry an earlier run of every suite left, which the last run, of
+	// behavior alone, did not replace
+	keptCarried := func(r *verify.Report) {
+		carried("integration")(r)
+		r.Suites = []string{"behavior"}
+	}
 	for name, c := range map[string]struct {
 		report func(*verify.Report)
 		job    func(*closeout.Job)
@@ -365,6 +371,8 @@ func TestAHandAcceptanceFromTheLaneNeedsTheLanesSuitesPassedAtTheHead(t *testing
 		}, want: "it has had no state job"},
 		"a tier of the lane's suite carried": {report: carried("integration"), change: noJob,
 			want: "its last flai verify reused tiers of integration that passed at an earlier commit, and it has had no state job"},
+		"a tier carried in a suite the last verify did not run": {report: keptCarried, change: noJob,
+			want: "shows: it has had no state job"},
 		"both suites passed at another commit":    {report: report(other, true, both), change: noJob, want: "it has had no state job"},
 		"both suites run at the head, one failed": {report: report("", false, both), change: noJob, want: "it has had no state job"},
 		"such a tier carried, the job passed":     {report: carried("integration")},
@@ -408,8 +416,8 @@ func TestAHandAcceptanceFromTheLaneNeedsTheLanesSuitesPassedAtTheHead(t *testing
 				}
 				return
 			}
-			if name == "a tier of the lane's suite carried" && !slices.Equal(dry.SuitesNotRun, []string{"integration"}) {
-				t.Errorf("suites_not_run is %q, want the carried suite", dry.SuitesNotRun)
+			if strings.HasPrefix(name, "a tier ") && !slices.Equal(dry.SuitesNotRun, []string{"integration"}) {
+				t.Errorf("suites_not_run is %q, want integration once", dry.SuitesNotRun)
 			}
 			if b == nil || b.Code != preview.BlockVerifySuites || !strings.Contains(b.Message, c.want) ||
 				!strings.HasPrefix(b.Message, "S-0001 is accepted from validating only once behavior, integration passed at its branch's head") ||
