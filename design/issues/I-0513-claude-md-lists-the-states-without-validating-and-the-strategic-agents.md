@@ -6,7 +6,7 @@ status: open
 count: 2
 first_reported: 2026-12-21T07:55:17Z
 last_reported: 2026-12-30T05:54:38Z
-updated: 2026-12-30T05:54:38Z
+updated: 2026-12-30T05:57:35Z
 usage:
   strategic:
     - kind: analyzer
@@ -53,3 +53,5 @@ At 0da81042c: CLAUDE.md line 42 lists backlog, ready, in-progress, review, done,
 Found by the analysis in [2026-12-21-all.md](../analysis/2026-12-21-all.md).
 
 Found by the analysis in [2026-12-30-all.md](../analysis/2026-12-30-all.md).
+
+Story S-1088 remediates this issue, created from it at 2026-12-30T05:57:35Z.
