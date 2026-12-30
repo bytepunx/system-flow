@@ -7,7 +7,7 @@ status: backlog
 parent: S-1100
 owner: alex
 created: 2026-12-30T13:29:11Z
-updated: 2026-12-30T13:29:11Z
+updated: 2026-12-30T15:09:09Z
 transitions: []
 stream: S-1100
 tags: [cli]
@@ -22,6 +22,7 @@ Waits for T-4745, whose first-word rule and lookup of a confirmed recommendation
 
 - In `flai/internal/ask/ask.go`, have `answerOn` judge an owner's confirmation by the recommendation it confirms, looked up among the entries after the ask alone. A recommendation to allow lets the write through. A recommendation to refuse refuses it, and the reason given to the agent is the recommendation's words, not "Confirmed the recommendation of …".
 - Pass over a confirmation whose recommendation is not found, or begins with neither word, as one an older flai wrote may. The write is then held as unanswered, the thread stays open, and the owner's later `allow` on it is taken. The refusal the agent gets says that the owner confirmed a recommendation that does not say allow or refuse, and that a plain `allow` on the thread is what lets the write through.
+- Put the thread back to `open`, once, when its newest entry is a confirmation that is no answer: confirming set it to `answered`, so it no longer awaits the owner although the write still needs their `allow` (the orchestrator's first point on TH-1778). Cover it with a test.
 - Take a confirmation from those who may answer today and from nobody else. The one `flai serve` writes after `orchestration.permissions.confirm_after` is never an answer, even when the story and the project name no owner.
 - An owner's plain reply is read as before, by its own first word, and `ask` reads T-4745's rule in place of its own list.
 - Say in the request's text that a recommendation on the thread begins with `allow` or `refuse`, and that the owner's confirmation of it answers the same way. Say in the reason a thread is resolved with that the owner confirmed whose recommendation.
@@ -38,3 +39,11 @@ The changed request text means that a write asked by an older flai, and made aga
 - `flai test` passes on the changed paths.
 
 ## Notes
+
+**Handover, 2026-12-30.** alex moved S-1100 from `in-progress` to `ready` at 15:05:49Z while its agent ran, and gave no reason. The agent did not pull it again, and ended.
+
+- This task's code and tests are committed on `story/S-1100`, and `flai test` passed on its paths. The task was never moved out of `backlog`.
+- When the story is pulled again, move this task to `in-progress`, read that commit against Done when, and close it with `flai task done T-4746`, which also syncs the branch.
+- ADR-0420 (T-4745) stays `proposed` until the operator answers TH-1778. Then accept it with `flai adr accept`. Do not reply on that thread.
+- After that come T-4747 and T-4748, the close-out, the review of the diff, and the criteria. None of these has started.
+- The narrative's Current state is older than this note: flai writes it only while the story is in progress or in review.

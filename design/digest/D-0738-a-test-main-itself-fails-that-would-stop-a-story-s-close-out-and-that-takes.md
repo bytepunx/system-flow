@@ -2,14 +2,14 @@
 id: D-0738
 title: A test main itself fails that would stop a story's close-out, and that takes minutes to fix, is fixed in a task on that story's branch with its issue recorded, not in a story of its own
 kind: decision
-sources: [S-0902, T-3937, I-0464, S-0936, S-1065, TH-1719, I-0577, S-1079, I-0578, S-1071, I-0576, S-1070, S-1080, I-0584, S-1078, S-1093]
+sources: [S-0902, T-3937, I-0464, S-0936, S-1065, TH-1719, I-0577, S-1079, I-0578, S-1071, I-0576, S-1070, S-1080, I-0584, S-1078, S-1093, S-1095, T-4758, TH-1782, I-0603, I-0605]
 topics: [planning, testing, code]
 paths: [flai/internal/agentimage/layer_test.go, flai/internal/serve/agents_restart_test.go]
 date: 2026-12-10
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0936, S-1065, TH-1719]
+cited: [S-0936, S-1065, S-1095, T-4758, TH-1719]
 ---
 
 # D-0738 A test main itself fails that would stop a story's close-out, and that takes minutes to fix, is fixed in a task on that story's branch with its issue recorded, not in a story of its own
@@ -38,4 +38,6 @@ S-1080 left one alone. Its close-out stopped once on two tests of `flaiover/src/
 
 S-1093 was the story of its own made from I-0577, and found the fix on main already, as `d66f48bfc`, since S-1075. It changed no code and wrote no new test, since "the two tests I-0577 names are the reproduction". It showed them failing without the wait and passing with it (D-0492), then closed I-0577 (`wip/archive/agents/S-1093.md`, Decisions). So once a fix has landed inside another story, the issue's own story confirms it and closes the issue, as S-0936 did for I-0464.
 
-Sources: S-1093 (`wip/archive/agents/S-1093.md`, Decisions), S-1078 (`wip/archive/agents/S-1078.md`, Decisions), S-1071, I-0576, S-1070, S-1080, I-0584, S-1079 (`wip/archive/agents/S-1079.md`, Decisions), I-0578, S-0902 (T-3937), I-0464, S-0936 (`wip/archive/agents/S-0936.md`, Decisions), S-1065 (`wip/archive/agents/S-1065.md`, Decisions), TH-1719, I-0577.
+S-1095 met the small kind in a markdown lint, not a test, and in the validating lane, not the close-out. I-0603, an issue committed straight to main, held file patterns with bare asterisks (MD037). The smoke suite lints the whole repository, so the validate job stopped there and flai sent S-1095 back on TH-1782, with nothing of its own wrong. T-4758 put the patterns in code spans on the branch: "main's own and a one-line fix" (`wip/archive/agents/S-1095.md`, Decisions). The agent recorded the cause as I-0605: `flai issue new` and `bump` do not lint what they write.
+
+Sources: S-1095 (`wip/archive/agents/S-1095.md`, Decisions), T-4758, TH-1782, I-0603, I-0605, S-1093 (`wip/archive/agents/S-1093.md`, Decisions), S-1078 (`wip/archive/agents/S-1078.md`, Decisions), S-1071, I-0576, S-1070, S-1080, I-0584, S-1079 (`wip/archive/agents/S-1079.md`, Decisions), I-0578, S-0902 (T-3937), I-0464, S-0936 (`wip/archive/agents/S-0936.md`, Decisions), S-1065 (`wip/archive/agents/S-1065.md`, Decisions), TH-1719, I-0577.

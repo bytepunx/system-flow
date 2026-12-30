@@ -24,7 +24,7 @@ touches: [flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test
 after: [T-4699]
 usage:
   source: log
-  seconds: 3575
+  seconds: 3593
   estimated: true
   priced_by: estimate
   models:
@@ -33,7 +33,7 @@ usage:
       output: 173
       cache_read: 2197441
       cache_write: 191578
-      cost: 1.8929
+      cost: 1.9064
 ---
 # T-4702 flai check advises on each agent block of the manifest and of an open story that holds an option its harness refuses
 

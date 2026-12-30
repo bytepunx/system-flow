@@ -2,12 +2,12 @@
 id: D-0833
 title: "Plan for S-1095: four tasks in three layers, forecast 1h19m, 82 USD a week, and one solution to confirm: Recommended: confirm the solution: `flai upgrade start` and `finish` refuse a main checkout…"
 kind: answer
-sources: [TH-1773]
+sources: [TH-1773, S-1095, I-0510]
 topics: [template, git, flai, cli, go, code, all]
 paths: [flai/internal/storygit/projectmain.go, flai/internal/storygit/projectmain_test.go, flai/internal/upgrade/session.go, flai/internal/upgrade/session_test.go, flai/internal/upgrade/finish.go, flai/internal/upgrade/finish_test.go, flai/cmd/upgrade_session.go, flai/cmd/upgrade_session_test.go, docs/users/flai-reference.md, design/system/template.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/runbooks/migrate.md, design/issues/I-0510-a-template-upgrade-session-cuts-its-branch-from-the-main-checkout-s-head-not.md, design/issues/summary.md]
 date: 2026-12-30
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/template.md#the-upgrade-session"
 asked_again: []
 cited: []
 ---
@@ -50,4 +50,6 @@ The answer:
 Source: design/adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md § 1. The branch and the worktree
 ```
 
-Source: TH-1773.
+S-1095 built it so, and closed I-0510 with it. ADR-0418 holds the rule that says which branch is main. Two things were left to I-0490, which S-1096 remediates: the dashboard cannot put a main checkout back on main, and an acceptance or a sync still takes the branch checked out as main.
+
+Sources: TH-1773; S-1095; I-0510.

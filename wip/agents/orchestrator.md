@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2865.4939
-accrued_seconds: 1674854
-tasks_completed: 6944
-last_run: 2026-12-30T14:27:06Z
+accrued_cost: 2875.0798
+accrued_seconds: 1676778
+tasks_completed: 6969
+last_run: 2026-12-30T15:22:31Z
 ---
 
 # Orchestrator activity
@@ -48656,6 +48656,181 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 67
 - Cost: 0.1791 USD, estimated
 
+### 2026-12-30T14:34:42Z
+
+- Summary: Published flai 1.136.30 (tag flai/v1.136.30, from 1.136.29, pushed) with S-1095, under the threshold policy: count 1 at or over the threshold of 1; value 82 USD of 1000.
+- Items: S-1095
+- Seconds: 48
+- Cost: 0.3210 USD, estimated
+
+### 2026-12-30T14:36:50Z
+
+- Summary: flai 1.136.30 is released: tag `flai/v1.136.30` is pushed, up from 1.136.29. I haven't checked that its release workflow finished.
+- Items: none
+- Seconds: 128
+- Cost: 0.1137 USD, estimated
+
+### 2026-12-30T14:39:55Z
+
+- Summary: Resolved TH-1775, the plan of S-1097: the operator confirmed its solution, and ADR-0419 on story/S-1097 records it with the addition the confirmation asked for. The story is in progress with its three tasks done, so nothing was set or finalized. Figures unchanged: forecast 1h9m, value 150 USD a week. flai guard refused one read-only shell call that named its program with a variable; I read the task through item_get instead.
+- Items: S-1097
+- Seconds: 43
+- Cost: 0.5908 USD, estimated
+
+### 2026-12-30T14:43:24Z
+
+- Summary: TH-1775, the plan for S-1097, is resolved: you confirmed the solution, and nothing was left for the planner.
+- Items: none
+- Seconds: 209
+- Cost: 0.1202 USD, estimated
+
+### 2026-12-30T14:52:55Z
+
+- Summary: S-1097 (review, value 150 USD a week, forecast 1h9m), already approved into the queue by alex at 14:51:59Z: its last flai verify passed at 28b84d9c204d, but the branch head is 78c2da1ade8e, one close-out commit later that changes only design/issues, so I asked flai serve for its close-out. flai serve holds it until it has restarted on flai 1.136.30, at most 45 minutes. Left in review, not verified against its criteria and not enqueued by me; a later run reads the verdict.
+- Items: S-1097
+- Seconds: 23
+- Cost: 0.4119 USD, estimated
+
+### 2026-12-30T14:53:38Z
+
+- Summary: S-1097 stays in review: its last `flai verify` passed, but not at the branch's current head. I have not checked its criteria against the diff, and I have not enqueued it myself.
+- Items: none
+- Seconds: 43
+- Cost: 0.2933 USD, estimated
+
+### 2026-12-30T14:56:26Z
+
+- Summary: S-1094's close-out passed at 7f2f6bf2169b168cc0ab9f9176d75c2745f05e0a, its branch's head after flai rebased it onto main a5068974. No new enqueue was made: my approval of 14:25:54Z, verified at f22a7b748, still stands, since the verify record says the branch's own change is the same as at that commit. S-1094 is eligible in the queue with both criteria ticked, and the validate lane pulls it next; S-1054, listed before it, is in progress. Value 118 USD a week, forecast 2h (policy wsjf). flai guard refused git range-diff, so the comparison rests on the verify record.
+- Items: S-1094
+- Seconds: 58
+- Cost: 0.7073 USD, estimated
+
+### 2026-12-30T15:00:21Z
+
+- Summary: Edited draft S-1101: nothing to finalize or promote, since alex finalized it at 14:55:55Z and moved it to ready at 14:56:17Z. Applied the wsjf order to the ready column: S-1101 went from 6th to 2nd at 99/h (82.50 USD a week, forecast 50m), behind S-1092 at 143.75/h; the order is now S-1092, S-1101, S-1099, S-1102, S-1096, S-0241, S-1014. TH-1779 still holds my recommendation unconfirmed, so it was left to the operator. Promoted nothing: flai promote --candidates lists no candidate, and flai promote --drafts no draft.
+- Items: S-1101, TH-1779
+- Seconds: 67
+- Cost: 0.4824 USD, estimated
+
+### 2026-12-30T14:58:59Z
+
+- Summary: S-1094 has passed its close-out and is now in the `validate` lane, where `flai serve` verifies it over main and lands it if that passes.
+- Items: none
+- Seconds: 153
+- Cost: 0.2020 USD, estimated
+
+### 2026-12-30T15:02:45Z
+
+- Summary: Pull order changed: ran flai order --by wsjf --apply, which left the ready column S-1092 (143.75/h), S-1101 (99/h), S-1099 (60/h), S-1102 (34.88/h), S-1096 (15/h), S-0241 (12.5/h), S-1014 (no cost of delay value). Promoted nothing: flai promote --candidates lists none, since all 11 backlog stories, S-0997 to S-1007, lack a cost of delay value, which waits on E-0040's input on TH-1527. No drafts to finalize.
+- Items: S-1092, S-1101, S-1099, S-1102, S-1096, S-0241, S-1014
+- Seconds: 29
+- Cost: 0.4470 USD, estimated
+
+### 2026-12-30T15:02:03Z
+
+- Summary: S-1101 is ready to start: you finalized it and moved it to `ready`, so I had nothing to finalize or promote.
+- Items: none
+- Seconds: 102
+- Cost: 0.1549 USD, estimated
+
+### 2026-12-30T15:04:10Z
+
+- Summary: I've finished the reorder run and am ending here, since flai reports my reasons are done.
+- Items: none
+- Seconds: 85
+- Cost: 0.1392 USD, estimated
+
+### 2026-12-30T15:07:18Z
+
+- Summary: S-1097 (review, value 150 USD a week, forecast 1h9m): verified at its branch head 78c2da1ade8e, where its close-out passed at 14:58:29Z. The verifier found both criteria met, with failure paths tested. queue_add changed nothing: alex enqueued it at 14:51:59Z, so it keeps third place, after S-1054 and S-1094, and lands as alex. Minor, no thread opened: no state-job test runs a flai.command that hangs or suites: all, and the FLAI_CONFIG row in docs/operators/settings.md does not say the state job withholds it from flai.command.
+- Items: S-1097
+- Seconds: 103
+- Cost: 0.9913 USD, estimated
+
+### 2026-12-30T15:08:23Z
+
+- Summary: S-1097 is verified and ready to land. You had already queued it at 14:51:59Z, so my enqueue changed nothing. It lands under your name, third in the queue after S-1054 and S-1094.
+- Items: none
+- Seconds: 65
+- Cost: 0.1853 USD, estimated
+
+### 2026-12-30T15:11:02Z
+
+- Summary: Answered TH-1783, citing design/adrs/0061-flai-lints-the-markdown-it-writes-in-wip-with-its-own-implementation-of-the.md § Consequences
+- Items: S-1103
+- Seconds: 97
+- Cost: 0.8182 USD, estimated
+
+### 2026-12-30T15:12:24Z
+
+- Summary: Approved S-1103's plan on TH-1783 and resolved the thread: flai reads its lint rules where markdownlint-cli2 does, as ADR-0061 settles; forecast 45m, 75 USD a week. alex finalized S-1103 and moved it to ready meanwhile, so my finalize changed nothing. flai guard refused `flai board limit`, run only to read the limits; not retried, the board gave them.
+- Items: S-1103
+- Seconds: 82
+- Cost: 0.5252 USD, estimated
+
+### 2026-12-30T15:13:37Z
+
+- Summary: Ordered the ready column by wsjf after S-1103 entered it: S-1092 (143.75/h), S-1098 (120/h), S-1103 (100/h, kept where placed by hand), S-1101 (99/h), S-1100 (97.83/h), S-1099 (60/h), S-1102 (34.88/h), S-1096 (15/h), S-0241 (12.5/h), S-1014 (no value). Ready is at its limit of 10.
+- Items: S-1103
+- Seconds: 73
+- Cost: 0.1925 USD, estimated
+
+### 2026-12-30T15:14:46Z
+
+- Summary: S-1103 is planned, finalized, and in `ready`, third in the pull order. You finalized it and moved it there yourself while I was approving its plan.
+- Items: none
+- Seconds: 69
+- Cost: 0.1543 USD, estimated
+
+### 2026-12-30T15:16:00Z
+
+- Summary: Recommended an answer on TH-1784, citing design/adrs/0397-flai-serve-lands-a-story-from-the-validating-lane-with-flai-accept-lane-on-its.md § 4. Main's move counts by any overlap, and a passed job that cannot land restarts once per head of main
+- Items: S-1104
+- Seconds: 62
+- Cost: 0.8829 USD, estimated
+
+### 2026-12-30T15:17:03Z
+
+- Summary: S-1104 (backlog draft, 62.50 USD a week, forecast 1h27m): recommended on TH-1784 that the operator confirm flai verify --over <commit> for the validating lane's suites, citing ADR-0397 § 4, since the flag and its ADR are a decision not yet recorded. flai promote --drafts lists the draft as complete; left a draft until the answer.
+- Items: S-1104
+- Seconds: 63
+- Cost: 0.2234 USD, estimated
+
+### 2026-12-30T15:18:24Z
+
+- Summary: S-1097 (review, 150 USD a week, forecast 1h9m): nothing to enqueue. Its close-out passed at its branch head 3d8f5efa203b at 15:11:33Z, whose record says the branch's own change is the same as at 78c2da1, the commit my verifier passed; alex enqueued it at 14:51:59Z, and it waits while S-1094 holds the validating lane's limit of 1. flai guard refused git range-diff, run to compare the two heads; not retried.
+- Items: S-1097
+- Seconds: 81
+- Cost: 0.0000 USD
+
+### 2026-12-30T15:19:26Z
+
+- Summary: Applied the wsjf order to the ready column after the reorder: S-1092 (143.75/h), S-1103 (100/h, kept where flaiover placed it at 15:12:32Z), S-1098 (120/h), S-1101 (99/h), S-1100 (97.83/h), S-1099 (60/h), S-1102 (34.88/h), S-1096 (15/h), S-0241 (12.5/h), S-1014 (no value); the order did not change. S-1103's plan was already approved and TH-1783 resolved, and alex had finalized it and moved it to ready. No candidate to promote; ready is at its limit of 10.
+- Items: S-1103
+- Seconds: 62
+- Cost: 0.0000 USD
+
+### 2026-12-30T15:20:27Z
+
+- Summary: S-1104 needs one decision from you. Nothing else on this run's list needs you.
+- Items: none
+- Seconds: 61
+- Cost: 0.2666 USD, estimated
+
+### 2026-12-30T15:21:35Z
+
+- Summary: Recommended an answer on TH-1785, citing design/adrs/0229-the-close-out-runs-as-a-flai-serve-job-the-story-s-agent-asks-for-with-the.md § Decision
+- Items: S-1105
+- Seconds: 62
+- Cost: 1.1400 USD, estimated
+
+### 2026-12-30T15:22:31Z
+
+- Summary: Recommended confirming the plan for S-1105 on TH-1785 (62.50 USD a week, forecast 2h3m): its solution changes ADR-0229 § 1, which is the operator's to decide. flai serve's log confirms the cause: the lane's preflight ran every 34 to 51 s that night, and an asker waits 10 s.
+- Items: S-1105
+- Seconds: 56
+- Cost: 0.2225 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -50066,4 +50241,24 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-30T13:43:24Z
 
 - Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-30T14:39:40Z
+
+- Call: `$bin show T-4734`
+- Needs: none
+
+### 2026-12-30T14:55:54Z
+
+- Call: `git range-diff main f22a7b748a01e77e03bbae33e56147b0edb58dfc 7f2f6bf2169b168cc0ab9f9176d75c2745f05e0a`
+- Needs: none
+
+### 2026-12-30T15:10:24Z
+
+- Call: `~/.flai/bin/flai board limit`
+- Needs: none
+
+### 2026-12-30T15:16:55Z
+
+- Call: `git range-diff -s main 78c2da1ade8e story/S-1097`
 - Needs: none

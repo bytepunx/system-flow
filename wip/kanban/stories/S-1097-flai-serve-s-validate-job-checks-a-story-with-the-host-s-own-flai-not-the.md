@@ -3,10 +3,10 @@ id: S-1097
 type: story
 nature: remediation
 title: flai serve's validate job checks a story with the host's own flai, not the manifest's flai.command, so a host behind the tree fails every story ticked with evidence
-status: in-progress
+status: review
 owner: alex
 created: 2026-12-30T12:33:01Z
-updated: 2026-12-30T14:15:10Z
+updated: 2026-12-30T14:51:40Z
 transitions:
   - to: ready
     at: 2026-12-30T13:16:16Z
@@ -14,8 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-30T13:49:04Z
     by: agent-S-1097
+  - to: review
+    at: 2026-12-30T14:51:40Z
+    by: agent-S-1097
 blocked:
   - from: 2026-12-30T13:49:05Z
+    until: 2026-12-30T14:38:06Z
     reason: awaiting the operator on TH-1775
 tags: [cli]
 topics: [workflow, acceptance]
@@ -30,14 +34,14 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 1586
+  seconds: 2400
   priced_by: harness
   empty_wakes: 1
   turns:
     - day: 2026-12-30
       ceremony: 1
       test_runs: 2
-      work: 37
+      work: 52
   subagents:
     - type: verifier
       runs: 2
@@ -46,11 +50,11 @@ usage:
       last: 2026-12-30T14:11:10Z
   models:
     - model: claude-opus-5-6
-      input: 8910
-      output: 44848
-      cache_read: 7189176
-      cache_write: 496867
-      cost: 6.3454
+      input: 8944
+      output: 50362
+      cache_read: 10326088
+      cache_write: 543394
+      cost: 7.4554
     - model: claude-sonnet-5-6
       input: 40
       output: 23038
@@ -69,15 +73,21 @@ usage:
           cache_write: 344393
           cost: 4.5348
     - kind: orchestrator
-      seconds: 136
+      seconds: 305
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 19
-          output: 84
-          cache_read: 838051
-          cache_write: 116143
-          cost: 1.2091
+          input: 51
+          output: 274
+          cache_read: 1904405
+          cache_write: 363296
+          cost: 2.878
+        - model: claude-sonnet-5-6
+          input: 18
+          output: 137
+          cache_read: 505919
+          cache_write: 106461
+          cost: 0.3251
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 1h
@@ -97,17 +107,17 @@ finalized:
   at: 2026-12-30T13:16:09Z
 evidence:
   - criterion: The cause I-0575 describes no longer occurs, with a test that reproduces it where one fits
-    commit: 2522538890cb903320b21621339f7bd9f6a50b12
+    commit: 3e1a6da00fb82d1c1cfbc5b8e4677d4dac756b56
     files: [flai/internal/serve/statejob.go, flai/internal/manifest/flai_command.go, flai/internal/serve/statejob_flai_test.go]
-    test: "TestAStateJobRunsTheFlaiItsWorktreesManifestNames, which fails with main's statejob.go and passes with the change; close-out S-1097-20261230T141454Z passed"
+    test: "TestAStateJobRunsTheFlaiItsWorktreesManifestNames, which fails with main's statejob.go and passes with the change; close-out S-1097-20261230T143838Z passed"
     by: agent-S-1097
-    at: 2026-12-30T14:15:10Z
+    at: 2026-12-30T14:51:21Z
   - criterion: "I-0575 is closed with `flai issue close I-0575 --reason` saying what fixed it"
-    commit: cfd3f9e714e460ab6eda7d22eb0b27b5b19e357c
+    commit: 46c3d74b6c05f8a57e7397a80c216bead0c8f2f3
     files: [design/issues/I-0575-flai-serve-s-validate-job-checks-a-story-with-the-host-s-own-flai-not-the.md, design/issues/summary.md]
-    test: "I-0575 is closed with its reason, naming ADR-0419 and the test; flai check --strict passed in close-out S-1097-20261230T141454Z"
+    test: "I-0575 is closed with its reason, naming ADR-0419 and the test; flai check --strict passed in close-out S-1097-20261230T143838Z"
     by: agent-S-1097
-    at: 2026-12-30T14:15:10Z
+    at: 2026-12-30T14:51:21Z
 ---
 # S-1097 flai serve's validate job checks a story with the host's own flai, not the manifest's flai.command, so a host behind the tree fails every story ticked with evidence
 

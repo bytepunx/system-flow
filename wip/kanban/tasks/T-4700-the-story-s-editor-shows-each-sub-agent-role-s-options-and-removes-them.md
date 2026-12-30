@@ -33,7 +33,7 @@ usage:
       output: 156
       cache_read: 1486552
       cache_write: 161909
-      cost: 1.3061
+      cost: 1.3155
 ---
 # T-4700 The story's editor shows each sub-agent role's options and removes them
 

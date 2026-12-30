@@ -3,16 +3,37 @@ id: T-4704
 type: task
 nature: remediation
 title: The design and the guides say where an agent's refused option is stopped and how the operator learns of it, and I-0586 is closed
-status: backlog
+status: done
 parent: S-1091
 owner: alex
 created: 2026-12-30T12:38:24Z
-updated: 2026-12-30T12:38:24Z
-transitions: []
+updated: 2026-12-30T15:13:51Z
+transitions:
+  - to: ready
+    at: 2026-12-30T15:12:18Z
+    by: agent-S-1091
+  - to: in-progress
+    at: 2026-12-30T15:12:19Z
+    by: agent-S-1091
+  - to: done
+    at: 2026-12-30T15:13:51Z
+    by: agent-S-1091
 stream: S-1091
 tags: [cli, dashboard]
-touches: [design/system/flai-cli.md, design/system/project-manifest.md, design/system/strategic-agents.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/index.md, docs/operators/settings.md, design/issues/I-0586-a-sub-agent-role-config-the-claude-code-harness-refuses-is-accepted-by-flai.md, design/issues/summary.md]
+touches: [design/system/flai-cli.md, design/system/project-manifest.md, design/system/strategic-agents.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/index.md, docs/operators/settings.md, design/issues/I-0586-a-sub-agent-role-config-the-claude-code-harness-refuses-is-accepted-by-flai.md, design/issues/summary.md, design/system/flaiover-dashboard.md]
 after: [T-4700, T-4701, T-4703]
+usage:
+  source: log
+  seconds: 4
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 2
+      output: 8
+      cache_read: 21792
+      cache_write: 6342
+      cost: 0.0225
 ---
 # T-4704 The design and the guides say where an agent's refused option is stopped and how the operator learns of it, and I-0586 is closed
 

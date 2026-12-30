@@ -3,11 +3,11 @@ id: T-4703
 type: task
 nature: remediation
 title: flai serve keeps one thread open to the operator while a strategic agent cannot be started or an open story holds a refused option
-status: in-progress
+status: done
 parent: S-1091
 owner: alex
 created: 2026-12-30T12:38:05Z
-updated: 2026-12-30T14:32:12Z
+updated: 2026-12-30T15:12:26Z
 transitions:
   - to: ready
     at: 2026-12-30T14:32:11Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-30T14:32:12Z
     by: agent-S-1091
+  - to: done
+    at: 2026-12-30T15:12:26Z
+    by: agent-S-1091
 stream: S-1091
 tags: [cli]
-touches: [flai/internal/serve/refused_thread.go, flai/internal/serve/refused_thread_test.go, flai/internal/serve/agents_launch.go]
+touches: [flai/internal/serve/refused_thread.go, flai/internal/serve/refused_thread_test.go, flai/internal/serve/agents_launch.go, flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/internal/serve/agents.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_test.go]
 after: [T-4702]
+usage:
+  source: log
+  seconds: 2411
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 66
+      output: 427
+      cache_read: 7379277
+      cache_write: 805467
+      cost: 6.531
 ---
 # T-4703 flai serve keeps one thread open to the operator while a strategic agent cannot be started or an open story holds a refused option
 

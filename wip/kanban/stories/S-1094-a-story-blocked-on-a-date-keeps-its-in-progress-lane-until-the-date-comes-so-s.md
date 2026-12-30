@@ -3,10 +3,10 @@ id: S-1094
 type: story
 nature: improvement
 title: A story blocked on a date keeps its in-progress lane until the date comes, so S-1014 holds one of two lanes for 16 days
-status: review
+status: validate
 owner: alex
 created: 2026-12-30T12:32:58Z
-updated: 2026-12-30T14:22:24Z
+updated: 2026-12-30T14:58:26Z
 transitions:
   - to: ready
     at: 2026-12-30T13:13:41Z
@@ -17,6 +17,9 @@ transitions:
   - to: review
     at: 2026-12-30T14:22:24Z
     by: agent-S-1094
+  - to: validate
+    at: 2026-12-30T14:58:26Z
+    by: flai
 blocked:
   - from: 2026-12-30T13:14:01Z
     until: 2026-12-30T13:15:17Z
@@ -72,15 +75,15 @@ usage:
           cache_write: 317115
           cost: 4.0218
     - kind: orchestrator
-      seconds: 345
+      seconds: 403
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 43
-          output: 299
-          cache_read: 1705256
-          cache_write: 333382
-          cost: 2.5795
+          input: 55
+          output: 404
+          cache_read: 2163873
+          cache_write: 431237
+          cost: 3.2868
         - model: claude-sonnet-5-6
           input: 18
           output: 116
@@ -215,3 +218,4 @@ Figures:
 - Forecast 2h, raised from flai's 1h1m. Seven finished stories on blocks, threads, and `flai serve`'s look, S-0498, S-0723, S-0862, S-1061, S-1063, S-1064, and S-1067, took 32m to 6h16m of agent time, with a median of 3h25m. This story is narrower than the longest four: it adds one condition to the look and no new way to start an agent, so it is set below them.
 - Delivery 2026-12-31T02:04Z: flai's 01:05Z for 1h1m, moved by the 59 minutes added. flai moves it with the pull order.
 - Cost of delay 118 USD a week, down from `flai cod`'s 270. flai takes 1h48m lost every week. The issue records it lost once, for a block of 16 days, so about 47m a week, at 150 USD an hour. It may still be high: the in-progress limit is 4 now, not 2, and S-1014 no longer holds a lane. The input, `time_lost_per_cycle` 1h48m, is unchanged.
+- 2026-12-30T14:58:26Z: moved to validate: approved by orchestrator at 2026-12-30T14:25:54Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

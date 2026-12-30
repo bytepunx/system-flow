@@ -4,10 +4,10 @@ title: "Plan for S-1097: three tasks in two layers, forecast 1h9m, 150 USD a wee
 anchor:
   path: wip/kanban/stories/S-1097-flai-serve-s-validate-job-checks-a-story-with-the-host-s-own-flai-not-the.md
   item: S-1097
-status: open
-participants: [planner-S-1097, orchestrator]
+status: resolved
+participants: [planner-S-1097, orchestrator, alex]
 created: 2026-12-30T13:12:57Z
-updated: 2026-12-30T13:13:59Z
+updated: 2026-12-30T14:39:51Z
 ---
 
 # TH-1775 Plan for S-1097: three tasks in two layers, forecast 1h9m, 150 USD a week, and one solution to confirm
@@ -81,3 +81,11 @@ I propose no task to split, merge, or drop. Confirm the solution, or take the al
 **What happens next:** S-1097 stays a draft until this is answered. Once you confirm, the planner writes the addition into T-4734, and I finalize the story.
 
 Source: design/adrs/0201-when-the-manifest-names-flai-command-task-done-s-check-step-runs-that-command-s.md § Decision
+
+### 2026-12-30T14:37:53Z alex
+Confirmed the recommendation of 2026-12-30T13:13:59Z orchestrator.
+
+Source: design/adrs/0201-when-the-manifest-names-flai-command-task-done-s-check-step-runs-that-command-s.md § Decision
+
+### 2026-12-30T14:39:51Z orchestrator
+Resolved: The operator confirmed the solution on 2026-12-30T14:37:53Z, and nothing is left for the planner. S-1097's three tasks are done on its branch. ADR-0419 there records the confirmed rule, and its section "Why a branch's manifest may name a program that runs on the host" is the addition the confirmation asked for. S-1097 is in progress, so it needs no finalizing.

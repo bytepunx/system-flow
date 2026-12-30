@@ -32,7 +32,7 @@ usage:
       output: 147
       cache_read: 341997
       cache_write: 25792
-      cost: 0.2915
+      cost: 0.2936
 ---
 # T-4698 An ADR decides where flai refuses an agent's setting its harness refuses, and how the operator learns of an agent that cannot start
 

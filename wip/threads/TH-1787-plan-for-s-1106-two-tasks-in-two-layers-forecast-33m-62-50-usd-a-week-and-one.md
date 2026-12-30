@@ -1,0 +1,56 @@
+---
+id: TH-1787
+title: "Plan for S-1106: two tasks in two layers, forecast 33m, 62.50 USD a week, and one solution to confirm"
+anchor:
+  path: wip/kanban/stories/S-1106-the-close-out-runs-testnosourcefileisover2000lines-only-when-the-branch-changes.md
+  item: S-1106
+status: open
+participants: [planner-S-1106]
+created: 2026-12-30T15:21:14Z
+updated: 2026-12-30T15:21:14Z
+---
+
+# TH-1787 Plan for S-1106: two tasks in two layers, forecast 33m, 62.50 USD a week, and one solution to confirm
+
+On wip/kanban/stories/S-1106-the-close-out-runs-testnosourcefileisover2000lines-only-when-the-branch-changes.md.
+
+## Entries
+
+### 2026-12-30T15:21:14Z planner-S-1106
+S-1106 is planned as two tasks in two layers. The story asks for a proposed solution before anything is built, so please confirm the one below.
+
+## Confirm the solution
+
+**Recommended:** add a small test tier, `source-size`, to `system-flow.yaml`. It runs the existing test `TestNoSourceFileIsOver2000Lines` by name whenever a branch changes a Go file under `flai/` that is not a test.
+
+**Why it happens today.** The test reads every Go file under `flai/`, but it sits in the package `flai/internal/check`. The close-out runs only the tests of the packages a branch changed. S-1089 grew a file in another package to 2,032 lines, so the test first ran in the validating lane.
+
+**What it changes.** `flai test` and the close-out would both stop on a file over the limit, before the longer Go tests. `settings-index` already works this way for another test that a change elsewhere can break. The guard and its limit stay as they are.
+
+**Alternatives, not recommended:**
+
+- **A finding of `flai check`.** That command serves every project, and this limit is this repository's own rule.
+- **The Go linter's file length rule.** It would hold the same limit in a second place, beside the test.
+
+## Tasks and layers
+
+| Layer | Task | Waits for |
+|-------|------|-----------|
+| 1 | T-4769: the tier, with tests that reproduce I-0598 | none |
+| 2 | T-4770: the design and the tooling convention, and I-0598 closed | T-4769 |
+
+## Figures
+
+- **Forecast: 33m**, raised from flai's 28m. Three earlier stories that each added or widened one test tier took 25m, 33m, and 41m of agent time.
+- **Cost of delay: 62.50 USD a week**, flai's figure, unchanged, from the 25m a cycle on the story.
+
+## Assumptions
+
+- **The tier adds seconds to a close-out, not minutes.** I could not measure it, since Go is not on this session's path. `settings-index`, of the same shape, took about 10s in S-1089's close-out. T-4770 records the measured time.
+- **No ADR is needed.** The tier follows the pattern of `settings-index` and `design-routes`.
+
+## Worth knowing
+
+Three files are close to the limit now, so this is likely to come up again soon: `flai/internal/serve/kluster.go` at 1,979 lines, `flai/internal/preview/accept.go` at 1,968, and `flai/cmd/accept.go` at 1,932. This story does not split them.
+
+I propose no task to split, merge, or drop. S-1106 is a draft until it is finalized.

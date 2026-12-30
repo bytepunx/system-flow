@@ -9,7 +9,7 @@ date: 2026-10-06
 status: compacted
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [T-4751]
 ---
 
 # D-0179 S-0296 plan: three tasks in two layers after S-0221; does it wait for S-0286, and will you turn accept_reviews on: take recommendations

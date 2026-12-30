@@ -9,7 +9,7 @@ date: 2026-12-28
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [T-4724, T-4727]
+cited: [S-1096, T-4724, T-4727, T-4728]
 ---
 
 # D-0800 A constructor in flai/internal/actions lands in the same task as the host API write it names, since hostapi's contract test builds every example action

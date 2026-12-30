@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 332
-      output: 1670
-      cache_read: 267654
-      cache_write: 18498
-      cost: 0.2362
+      input: 232
+      output: 1307
+      cache_read: 268053
+      cache_write: 14106
+      cost: 0.1935
 ---
 # T-4735 The design and the settings index say which flai a state job runs
 

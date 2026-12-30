@@ -20,7 +20,7 @@ after: [T-4746]
 
 Waits for T-4746, whose test shows that the cause is gone.
 
-- Close the issue with `flai issue close I-0571 --reason`, naming the fix, the ADR, and the test that reproduces TH-1687.
+- Close the issue with `flai issue close I-0571 --reason`, naming the fix, the ADR, the test that reproduces TH-1687, and D-0828, the digest entry that tells agents a confirmed `allow` refuses the write (the orchestrator's second point on TH-1778). The entry's other half, on I-0597, still holds.
 - Leave I-0597 open: a bare `Resolved.` entry read as a refusal is another cause in the same function, unless the operator adds it to this story on the plan's thread.
 
 ## Done when

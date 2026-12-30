@@ -3,15 +3,36 @@ id: T-4745
 type: task
 nature: remediation
 title: A recommendation on a permission thread begins with allow or refuse, by an ADR, and threads finds the one a confirmation confirms
-status: backlog
+status: done
 parent: S-1100
 owner: alex
 created: 2026-12-30T13:28:53Z
-updated: 2026-12-30T13:29:03Z
-transitions: []
+updated: 2026-12-30T15:07:51Z
+transitions:
+  - to: ready
+    at: 2026-12-30T14:59:38Z
+    by: agent-S-1100
+  - to: in-progress
+    at: 2026-12-30T14:59:40Z
+    by: agent-S-1100
+  - to: done
+    at: 2026-12-30T15:07:50Z
+    by: agent-S-1100
 stream: S-1100
 tags: [cli]
-touches: [design/adrs/README.md, flai/internal/threads/permission.go, flai/internal/threads/permission_test.go, flai/internal/threads/threads.go]
+touches: [design/adrs/README.md, flai/internal/threads/permission.go, flai/internal/threads/permission_test.go, flai/internal/threads/threads.go, design/adrs/0420-the-owner-s-confirmation-of-a-recommendation-on-a-permission-thread-is-their.md]
+usage:
+  source: log
+  seconds: 490
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 629
+      output: 14871
+      cache_read: 1228442
+      cache_write: 162903
+      cost: 1.8488
 ---
 # T-4745 A recommendation on a permission thread begins with allow or refuse, by an ADR, and threads finds the one a confirmation confirms
 

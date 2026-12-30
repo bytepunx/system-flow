@@ -9,7 +9,7 @@ date: 2026-12-29
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-1097]
 ---
 
 # D-0806 S-1076 cannot pass validate while its file carries evidence and flai serve runs 1.136.1: run TH-1700's untick and tick: Recommended: yes, the first option

@@ -33,7 +33,7 @@ usage:
       output: 114
       cache_read: 1402819
       cache_write: 206952
-      cost: 1.2755
+      cost: 1.2845
 ---
 # T-4699 Each harness says what it refuses in an agent's options and roles, in the words its start refuses them with
 

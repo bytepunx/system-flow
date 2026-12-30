@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:21Z
-updated: 2026-12-30T10:12:09Z
+updated: 2026-12-30T15:20:20Z
 transitions:
   - to: ready
     at: 2026-12-30T06:09:01Z
@@ -21,6 +21,9 @@ transitions:
   - to: in-progress
     at: 2026-12-30T10:12:09Z
     by: flai
+blocked:
+  - from: 2026-12-30T15:20:20Z
+    reason: awaiting the operator on TH-1786
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/lib/components/HostCleanup.svelte, flaiover/src/lib/components/HostCleanup.svelte.test.ts, design/components/flaiover/src/lib/components/HostCleanup.examples.json, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/lib/components/design/ProposalCompare.svelte, flaiover/src/lib/components/design/ProposalCompare.svelte.test.ts, flaiover/src/lib/components/ImportPrompt.svelte, flaiover/src/lib/components/ImportPrompt.svelte.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/explorer/SourcePicker.svelte, flaiover/src/lib/components/explorer/SourcePicker.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts, "flaiover/src/routes/merge/[id]/+page.svelte", flaiover/src/routes/merge/merge.svelte.test.ts, design/system/flaiover-dashboard.md]

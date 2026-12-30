@@ -3,12 +3,18 @@ id: T-4738
 type: task
 nature: improvement
 title: flai serve tells the operator on one thread of a flai release still unpublished an hour after its tag, by an ADR
-status: backlog
+status: in-progress
 parent: S-1098
 owner: alex
 created: 2026-12-30T13:16:45Z
-updated: 2026-12-30T13:16:45Z
-transitions: []
+updated: 2026-12-30T15:05:59Z
+transitions:
+  - to: ready
+    at: 2026-12-30T15:05:57Z
+    by: agent-S-1098
+  - to: in-progress
+    at: 2026-12-30T15:05:59Z
+    by: agent-S-1098
 stream: S-1098
 tags: [cli]
 touches: [design/adrs/README.md, flai/internal/serve/releasewait.go, flai/internal/serve/releasewait_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/serve.go, flai/cmd/serve.go, flai/cmd/serve_actions.go, flai/cmd/serve_actions_test.go]

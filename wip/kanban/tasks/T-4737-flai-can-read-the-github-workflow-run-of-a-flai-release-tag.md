@@ -3,15 +3,36 @@ id: T-4737
 type: task
 nature: improvement
 title: flai can read the GitHub workflow run of a flai release tag
-status: backlog
+status: done
 parent: S-1098
 owner: alex
 created: 2026-12-30T13:16:31Z
-updated: 2026-12-30T13:16:31Z
-transitions: []
+updated: 2026-12-30T15:03:43Z
+transitions:
+  - to: ready
+    at: 2026-12-30T14:58:52Z
+    by: agent-S-1098
+  - to: in-progress
+    at: 2026-12-30T14:58:54Z
+    by: agent-S-1098
+  - to: done
+    at: 2026-12-30T15:03:43Z
+    by: agent-S-1098
 stream: S-1098
 tags: [cli]
 touches: [flai/internal/selfupgrade/workflowrun.go, flai/internal/selfupgrade/workflowrun_test.go]
+usage:
+  source: log
+  seconds: 289
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 6
+      output: 14
+      cache_read: 1005582
+      cache_write: 25453
+      cost: 0.8195
 ---
 # T-4737 flai can read the GitHub workflow run of a flai release tag
 

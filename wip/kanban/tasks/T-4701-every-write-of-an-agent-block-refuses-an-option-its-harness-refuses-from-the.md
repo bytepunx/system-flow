@@ -24,7 +24,7 @@ touches: [flai/cmd/agent.go, flai/cmd/edit.go, flai/cmd/items.go, flai/cmd/manif
 after: [T-4699]
 usage:
   source: log
-  seconds: 3576
+  seconds: 3580
   estimated: true
   priced_by: estimate
   models:
@@ -33,7 +33,7 @@ usage:
       output: 261
       cache_read: 4317417
       cache_write: 1396890
-      cost: 4.5274
+      cost: 4.5597
 ---
 # T-4701 Every write of an agent block refuses an option its harness refuses, from the command line, the MCP tools, and the dashboard
 

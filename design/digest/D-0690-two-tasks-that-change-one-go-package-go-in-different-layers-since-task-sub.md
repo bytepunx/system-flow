@@ -9,7 +9,7 @@ date: 2026-11-29
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-1071, S-1072, S-1073, S-1087, S-1089, T-4725]
+cited: [S-1071, S-1072, S-1073, S-1087, S-1089, T-4725, T-4728, T-4729]
 ---
 
 # D-0690 Two tasks that change one Go package go in different layers, since task sub-agents editing one package at once break each other's builds and collide on test helper names

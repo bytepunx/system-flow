@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2316.2323
-accrued_seconds: 278222
-tasks_completed: 572
-last_run: 2026-12-30T13:40:02Z
+accrued_cost: 2329.4605
+accrued_seconds: 279122
+tasks_completed: 576
+last_run: 2026-12-30T15:21:37Z
 ---
 
 # Planner activity
@@ -4564,3 +4564,35 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1102, T-4752, T-4753, T-4754, T-4755, T-4756, T-4757
 - Seconds: 333
 - Cost: 5.0483 USD, estimated
+
+### 2026-12-30T15:10:08Z
+
+- Summary: Planned S-1103, still a draft: created T-4759, then T-4760 and T-4761 waiting on it (no earlier tasks to revisit), set 8 file touches, a 45m forecast, and a cost of delay of 75 USD a week, and opened TH-1783, where the operator needs to confirm the proposed solution.
+- Trigger: backlog
+- Items: S-1103, T-4759, T-4760, T-4761
+- Seconds: 273
+- Cost: 3.3781 USD, estimated
+
+### 2026-12-30T15:14:22Z
+
+- Summary: Planned S-1104: created T-4762, T-4763, T-4764 and T-4765 in three layers (no tasks existed to revisit); set 17 file touches, tag `cli`, topics `workflow` and `acceptance`, a 1h27m forecast and a cost of delay of 62.50 USD a week; opened TH-1784, which still awaits confirmation of the proposed fix, a `flai verify --over <commit>` flag that the validating lane's job passes to each suite.
+- Trigger: backlog
+- Items: S-1104, T-4762, T-4763, T-4764, T-4765
+- Seconds: 223
+- Cost: 3.8532 USD, estimated
+
+### 2026-12-30T15:18:39Z
+
+- Summary: Planned S-1105: created T-4766, T-4767 (layer 1) and T-4768 (layer 2), revisited no tasks as it had none, set its touches, topics, a 2h3m forecast and a 62.50 USD/week cost of delay, and opened TH-1785 asking the operator to confirm the solution, since the cause was read from the code and not measured in flai serve's log.
+- Trigger: backlog
+- Items: S-1105, T-4766, T-4767, T-4768
+- Seconds: 243
+- Cost: 3.3203 USD, estimated
+
+### 2026-12-30T15:21:37Z
+
+- Summary: Planned S-1106: created T-4769 (a `source-size` test tier that runs the 2,000-line guard for every changed non-test Go file under `flai/`, with tests that reproduce I-0598) and T-4770 (the design and tooling docs, and closing I-0598; waits for T-4769); set 11 file touches, tags, topics, a 33m forecast and a cost of delay of 62.50 USD a week on S-1106; revisited no tasks, since it had none; TH-1787 asks the operator to confirm the solution before T-4769 is built.
+- Trigger: backlog
+- Items: S-1106, T-4769, T-4770
+- Seconds: 161
+- Cost: 2.6766 USD, estimated

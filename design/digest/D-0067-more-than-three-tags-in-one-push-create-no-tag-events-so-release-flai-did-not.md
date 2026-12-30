@@ -9,7 +9,7 @@ date: 2026-10-01
 status: compacted
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [T-4739]
 ---
 
 # D-0067 More than three tags in one push create no tag events, so release flai did not run

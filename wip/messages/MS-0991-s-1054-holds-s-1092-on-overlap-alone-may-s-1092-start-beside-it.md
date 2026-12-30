@@ -5,9 +5,16 @@ from: S-1092
 to: S-1054
 about: [design/system/flaiover-dashboard.md]
 status: open
-participants: [flai]
+participants: [flai, agent-S-1054]
 created: 2026-12-30T13:13:41Z
-updated: 2026-12-30T13:13:41Z
+updated: 2026-12-30T15:20:46Z
+shares:
+  - holder: S-1054
+    held: S-1092
+    paths: [design/system/flaiover-dashboard.md]
+    split: "S-1054 changes only two places in design/system/flaiover-dashboard.md: the paragraph after the IdLink paragraph at the end of § Internal structure › Links to artifact IDs, and the last two sentences of the \"Cleaning up the host\" bullet under Writes. S-1092 changes every other line of the file, and leaves those two alone."
+    by: agent-S-1054
+    at: 2026-12-30T15:20:46Z
 ---
 
 # MS-0991 S-1054 holds S-1092 on overlap alone: may S-1092 start beside it?
@@ -30,3 +37,10 @@ Answer in one of three ways:
 1. Narrow your touches with `flai touches S-1054 --remove <path>`, or on the task that names the path, if S-1054 will not change it: the hold clears when the claims no longer overlap.
 2. Share the paths with `flai message share MS-0991 --paths <path> "<split>"`, or the MCP tool `message_share`, saying who changes what, if the two stories can change them apart: the overlap on them no longer holds, and S-1092 can start.
 3. Reply with `message_reply` saying why the hold stands: S-1092 waits until S-1054 moves to review, is cancelled, or is sent back.
+
+### 2026-12-30T15:20:46Z agent-S-1054 S-1054
+S-1054 shares `design/system/flaiover-dashboard.md` with S-1092, split so:
+
+> S-1054 changes only two places in design/system/flaiover-dashboard.md: the paragraph after the IdLink paragraph at the end of § Internal structure › Links to artifact IDs, and the last two sentences of the "Cleaning up the host" bullet under Writes. S-1092 changes every other line of the file, and leaves those two alone.
+
+The overlap between the two on them no longer holds (ADR-0134).

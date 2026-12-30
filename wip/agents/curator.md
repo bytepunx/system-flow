@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 667.4450
-accrued_seconds: 115434
-tasks_completed: 484
-last_run: 2026-12-30T13:04:40Z
+accrued_cost: 670.1878
+accrued_seconds: 116511
+tasks_completed: 485
+last_run: 2026-12-30T14:51:09Z
 ---
 
 # Curator activity
@@ -3882,3 +3882,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0492, D-0554, D-0612, D-0690, D-0714, D-0734, D-0738, D-0800, D-0803
 - Seconds: 269
 - Cost: 2.0169 USD, estimated
+
+### 2026-12-30T14:51:09Z
+
+- Summary: Took in S-1095, I-0510, and the plan answers on TH-1769, TH-1772, and TH-1773: wrote no new entry, since D-0831, D-0832, and D-0833 already held the three answers; merged S-1095 into D-0821 (with TH-1773), D-0738 (with TH-1782, T-4758, I-0603, and I-0605), and D-0833 (with I-0510); left out S-1095's task layering and its split test runs as one-off; absorbed D-0833 into `design/system/template.md` § The upgrade session, and nothing else, having searched the design on every active title and compared 14 of the likeliest entries with the sections found; `flai digest compact` compacted nothing and updated the citers on 15 entries; D-0834, written from TH-1775's answer during this run, is left as flai wrote it.
+- Trigger: accepted S-1095
+- Items: D-0067, D-0179, D-0430, D-0554, D-0612, D-0690, D-0732, D-0738, D-0743, D-0800, D-0804, D-0806, D-0807, D-0821, D-0828, D-0833, D-0834
+- Seconds: 1077
+- Cost: 2.7428 USD, estimated

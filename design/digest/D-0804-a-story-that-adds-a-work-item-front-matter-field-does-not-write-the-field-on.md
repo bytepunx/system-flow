@@ -9,7 +9,7 @@ date: 2026-12-29
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [T-4744, TH-1777]
 ---
 
 # D-0804 A story that adds a work-item front-matter field does not write the field on its own item before the flai that knows it is released; its agent keeps those values in the narrative's Decisions
