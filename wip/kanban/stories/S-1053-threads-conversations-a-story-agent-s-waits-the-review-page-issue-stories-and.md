@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:08Z
-updated: 2026-12-29T23:57:10Z
+updated: 2026-12-30T00:25:01Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -58,10 +58,10 @@ usage:
 draft: true
 forecast:
   duration: 1h
-  delivery: 2026-12-30T12:34:00Z
-  basis: "flai's 48m (124 s per unit over size 23) raised to 1h for the second read that opens a resolved thread or a closed conversation, the new test file, and the ADR pickers; delivery is flai's 12:22Z moved by the added 12m."
-  by: planner-S-1053
-  at: 2026-12-29T23:57:10Z
+  delivery: 2026-12-30T13:07:00Z
+  basis: "Its own forecast of 1h; 19th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051 and S-1052."
+  by: flai
+  at: 2026-12-30T00:25:01Z
 ---
 # S-1053 Threads, conversations, a story agent's waits, the review page, issue stories, and the ADR form link every ID they name, and a thread's or conversation's header is its permalink
 
