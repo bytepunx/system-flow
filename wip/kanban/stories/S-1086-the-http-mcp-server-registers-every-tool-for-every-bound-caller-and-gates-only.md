@@ -6,7 +6,7 @@ title: The HTTP MCP server registers every tool for every bound caller and gates
 status: ready
 owner: alex
 created: 2026-12-30T05:57:30Z
-updated: 2026-12-30T06:04:54Z
+updated: 2026-12-30T06:11:44Z
 transitions:
   - to: ready
     at: 2026-12-30T06:04:54Z
@@ -73,10 +73,10 @@ cost_of_delay:
   at: 2026-12-30T06:03:17Z
 forecast:
   duration: 2h
-  delivery: 2026-12-30T22:25:00Z
-  basis: "flai forecast's 1h33m (158 s per unit of size over only 3 done large improvement stories on claude-opus-5-6, size 35), raised to 2h: S-0897, the same server and packages in five tasks, took 1h32m of agent work, and this has six, with a test for each role."
-  by: planner-S-1086
-  at: 2026-12-30T06:02:36Z
+  delivery: 2026-12-30T10:10:00Z
+  basis: "Its own forecast of 2h; 2nd in the pull order with an in-progress limit of 4, behind S-1014 and S-0241."
+  by: flai
+  at: 2026-12-30T06:11:44Z
 finalized:
   by: orchestrator
   at: 2026-12-30T06:04:00Z

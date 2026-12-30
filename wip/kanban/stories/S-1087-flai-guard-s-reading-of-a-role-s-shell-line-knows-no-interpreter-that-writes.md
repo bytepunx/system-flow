@@ -6,7 +6,7 @@ title: flai guard's reading of a role's shell line knows no interpreter that wri
 status: backlog
 owner: alex
 created: 2026-12-30T05:57:32Z
-updated: 2026-12-30T06:10:37Z
+updated: 2026-12-30T06:11:44Z
 transitions: []
 tags: [flai]
 topics: [security]
@@ -70,10 +70,10 @@ cost_of_delay:
   at: 2026-12-30T06:10:15Z
 forecast:
   duration: 2h15m
-  delivery: 2026-12-30T23:07:00Z
-  basis: "flai forecast's 1h25m (158 s per unit of size over only 3 done large improvement stories on claude-opus-5-6, size 32), raised to 2h15m: S-0919, six tasks on the same reading of the same package, took 1h44m of agent work, and this has seven, with a table of cases per language and program."
-  by: planner-S-1087
-  at: 2026-12-30T06:10:37Z
+  delivery: 2026-12-30T23:58:00Z
+  basis: "Its own forecast of 2h15m; 25th in the pull order with an in-progress limit of 4, behind S-1014, S-0241, S-1086, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1082, S-1083 and S-1084."
+  by: flai
+  at: 2026-12-30T06:11:44Z
 finalized:
   by: alex
   at: 2026-12-30T06:08:08Z
