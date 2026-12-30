@@ -3,14 +3,20 @@ id: S-1089
 type: story
 nature: improvement
 title: A close-out after a new commit on the story's branch runs again only the tiers that commit's paths select, and reuses the rest
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-30T07:45:24Z
-updated: 2026-12-30T08:09:40Z
+updated: 2026-12-30T08:10:10Z
 transitions:
   - to: ready
     at: 2026-12-30T07:57:13Z
     by: assistant-c-20261230T054038Z-e3d5b3
+  - to: in-progress
+    at: 2026-12-30T08:10:08Z
+    by: agent-S-1089
+blocked:
+  - from: 2026-12-30T08:10:10Z
+    reason: awaiting the operator on TH-1761
 tags: [cli]
 topics: [testing, verify, workflow]
 touches: [design/adrs, design/adrs/README.md, flai/internal/verify/story.go, flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go, flai/internal/verify/story_test.go, flai/internal/verifyrecord/record.go, flai/internal/verifyrecord/record_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/suites_e2e_test.go, flai/cmd/accept_suites_test.go, docs/users/flai-reference.md, design/system/workflow.md, design/system/flai-cli.md, design/system/project-manifest.md, docs/users/flai.md, docs/users/flaiover.md, scripts/close-out.sh, wip/agents/S-1089.md]
