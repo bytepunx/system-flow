@@ -2671,7 +2671,7 @@ not-reached tier markdown
 verify: S-0037 stopped at go-test (exit 1)
 ```
 
-With `--json` the answer is the report: `story`, the `commit` and `base` it verified, the `base_commit` the main branch had, the `merge_base` where the branch left it and the `patch` id of the branch's own change, the `fingerprint` of its tiers, `ran_at`, `duration_ms`, `passed`, `stopped_at`, the `paths` the branch changed, `suites` when not every suite ran, `suite_runs` (what the run recorded of each suite: its tiers and how each ended, whether it passed, and the commit, base, merge base, patch, and fingerprint it ran at), `steps` (each with `name`, `tier`, `state`, `duration_ms`, `findings`, and `omitted`, a passing step's `note`, a tier's `command` and `exit_code`, a reused tier's `reused_from`, and a skipped tier's `covered_by`; a tier left to the merge queue has `state` `queued`, and a `queue` tier that ran has `ran_for`), and `notes`. With `--record-issues` it adds `recorded`: the issues the notes were recorded in, in the story's worktree, as `flai check --record-issues` records them.
+With `--json` the answer is the report: `story`, the `commit` and `base` it verified, the `base_commit` the main branch had, the `merge_base` where the branch left it and the `patch` id of the branch's own change, the `fingerprint` of its tiers, `ran_at`, `duration_ms`, `passed`, `stopped_at`, the `paths` the branch changed, `suites` when not every suite ran, `suite_runs` (what the run recorded of each suite: its tiers and how each ended, whether it passed, and the commit, base, merge base, patch, fingerprint, and hash of the declared tiers it ran at), `steps` (each with `name`, `tier`, `state`, `duration_ms`, `findings`, and `omitted`, a passing step's `note`, a tier's `command` and `exit_code`, a reused tier's `reused_from` and `carried`, and a skipped tier's `covered_by`; a tier left to the merge queue has `state` `queued`, and a `queue` tier that ran has `ran_for`), and `notes`. With `--record-issues` it adds `recorded`: the issues the notes were recorded in, in the story's worktree, as `flai check --record-issues` records them.
 
 Every run stores its report, passed or not, in the project's `.flai-cache/verify/`. `--last` prints the story's stored report and runs nothing; with `--json` it prints `null` when there is none. It reads the report against the head of the story's branch. After the verdict, a line `from before the head moved: this report is at <commit>, the head of story/S-nnnn is <commit>` says the report is not at the head, and a line `close-out running: job <id> at <commit>, at its step <step>, since <time>` names a close-out job running at another commit ([The close-out job](#the-close-out-job)). `--json` carries them as `moved` and `running`. With no report but a job running, it prints `verify: S-nnnn has no stored result yet` and the close-out line, and `--json` gives `story` and `running` alone. In a project with a kluster, `--last` ends with what the `kluster` step read of the story's namespace, and `--json` carries it as `kluster`. The story's review page on the dashboard shows the same report ([Reviewing a story](flaiover.md#reviewing-a-story)).
 
@@ -2683,7 +2683,7 @@ A run resumes from the stored report when nothing that decides the tiers has cha
 
 | The report's | Is | A run is full after |
 |--------------|----|---------------------|
-| `commit` | The branch's head | A commit on the branch |
+| `commit` | The branch's head | A rebase that changed the branch's own change; after a commit, [only the tiers it selects run](#resuming-after-a-new-commit) |
 | `base_commit` | The main branch's commit | A commit on main, or a `flai stream sync` that takes one |
 | `fingerprint` | A hash of the manifest's `tests` and of the selected tiers' names, directories, and commands, those left to the merge queue included | An edit to `tests`, or a change that selects other tiers |
 
@@ -2807,9 +2807,41 @@ reused tier smoke (from 2026-12-05T10:12:40Z)
 
 When main brought in only paths under flai's folders, every tier the report passed is reused, and the note under the first says `main brought in only paths under flai's folders (wip/, design/digest/, design/analysis/, design/issues/) the branch does not change`.
 
-A branch whose own change differs, such as one with a commit added since, reuses nothing.
+A branch whose own change differs after the rebase, such as one with a commit added too, reuses nothing.
 
-The close-out runs `flai verify --record-issues` without `--fresh` unless asked. So a second close-out at the same head resumes, a round after a clean sync reuses what the main branch's new paths do not reach, and the last line ends with the same `(reused N tiers from <time>)`. A close-out that commits changes the branch's own change, so the run after it is full. To check a commit the record already passed, such as a second close-out inside the agent's container, run `scripts/close-out.sh --fresh S-0037 -m "<message>"`, or set `CLOSE_OUT_FRESH=1`: the first round's `flai verify` runs every step, and a later round reuses what that round passed. `--all`, or `CLOSE_OUT_ALL=1`, has every round run every suite and the tiers left to the merge queue. Both go before the story, since what follows it is `git commit`'s (S-0671, I-0280).
+### Resuming after a new commit
+
+When you commit a fix and close the story out again, only the tiers the fix can reach run ([ADR-0415](../../design/adrs/0415-at-a-head-that-descends-from-the-reported-commit-on-the-same-base-commit-flai.md)). flai lists the paths changed between the last run's commit and the branch's head, a deleted file and both names of a renamed one among them. Each tier whose `paths` match one of them runs again, with the command it has in a full run. Every other tier the report passed or reused is reused, with the time of the run that ran it, however many commits ago that was. The steps before the tiers run every time.
+
+Here a commit after a review changed one guide on a branch that also changes `flai/`:
+
+```text
+passed check (1.4s)
+reused tier gofmt (from 2026-12-30T09:12:40Z)
+    reused from 4997ac6: the 1 path the branch's new commits since changed selects none of the tiers reused
+passed tier markdown (2.4s)
+    run again: 1 path the branch's new commits since 4997ac6 changed selects it: docs/users/flai.md
+reused tier go-test (from 2026-12-30T09:12:40Z)
+verify: S-0037 passed every step (reused 2 tiers from 2026-12-30T09:12:40Z)
+```
+
+When the commit selects a tier that another covers, and not the one that covers it, the covered tier runs by itself and the covering one is reused. In this repository a change to `design/system/flaiover-dashboard.md` runs `design-routes`, one test file, and not the whole `flaiover` tier.
+
+Every tier still runs, or the rules of a rebase above decide, when one of these holds:
+
+- The branch was rebased or amended, so its head does not descend from the last run's commit, or the main branch's commit differs.
+- Something was uncommitted in the last run, or is now. Commit first, then close out.
+- The manifest's `tests` changed.
+- The last report is from a flai before this rule.
+- `--fresh` is given.
+
+A tier that failed, was not reached, or was left to the merge queue runs whatever the commit changed. In a state whose entry runs something, such as a validating lane, flai takes no tier passed at an earlier commit: the lane's suites run whole. With `--json` a tier reused this way has `carried` `true`.
+
+A tier's `paths` are what flai goes by. If one of your tests reads a file its tier's `paths` do not name, add the file to them, or a commit that changes only that file reuses the tier.
+
+### What the close-out reuses
+
+The close-out runs `flai verify --record-issues` without `--fresh` unless asked. So a second close-out at the same head resumes, a round after a clean sync reuses what the main branch's new paths do not reach, and the last line ends with the same `(reused N tiers from <time>)`. A close-out that had something uncommitted verified more than the commit its report names, so the run after it is full: commit before you ask for the close-out, and the next one runs only what your next commit reaches. To check a commit the record already passed, such as a second close-out inside the agent's container, run `scripts/close-out.sh --fresh S-0037 -m "<message>"`, or set `CLOSE_OUT_FRESH=1`: the first round's `flai verify` runs every step, and a later round reuses what that round passed. `--all`, or `CLOSE_OUT_ALL=1`, has every round run every suite and the tiers left to the merge queue. Both go before the story, since what follows it is `git commit`'s (S-0671, I-0280).
 
 A rebase and resolve job runs no round for main's new paths that send back no tier the acceptance needs: its last check passes over them, and the acceptance judges them ([The close-out job](#the-close-out-job), [ADR-0330](../../design/adrs/0330-a-rebase-and-resolve-job-s-close-out-passes-its-last-check-over-a-main-that.md)). Every other close-out's round reuses tiers as above.
 

@@ -15,6 +15,10 @@
 # Usage: scripts/close-out.sh [--fresh] [--all] S-nnnn [git commit options: -m,
 # or -F with a file outside the worktree, which git add -A would otherwise
 # commit]
+# Commit a fix before asking for the next close-out: at the same base commit it
+# then runs again only the tiers the fix's paths select, and reuses the rest
+# (ADR-0415). After one that began with something uncommitted, or after a
+# change to system-flow.yaml's tests, every tier runs.
 # --fresh, or CLOSE_OUT_FRESH=1, has the first round's flai verify run every
 # step whatever the verify record holds, so a second close-out, in another
 # place such as the agent's container, checks a commit the record already
@@ -190,7 +194,10 @@ while :; do
   # passed, and one after a clean rebase reuses the tiers main's new paths do
   # not select, wherever they stand (ADR-0156, ADR-0342), or, under
   # CLOSE_OUT_RESOLVE_REUSE=1, those main's new paths that overlap the
-  # branch's change set do not select (S-0867); verify's last line then ends
+  # branch's change set do not select (S-0867). One after new commits on the
+  # branch, such as a fix a review asked for, runs again only the tiers whose
+  # paths match what they changed, when the base commit is the same and neither
+  # run had anything uncommitted (ADR-0415). verify's last line then ends
   # "(reused N tiers from <time>)".
   run "$story" --record-issues ${fresh:+"--fresh"} ${all:+"--all"} ${reuse:+"--as-acceptance"}
   # Only the first round is fresh: a later one reuses what this run passed.
