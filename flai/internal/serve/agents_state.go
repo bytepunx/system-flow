@@ -13,6 +13,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
+	"github.com/bytepunx/system-flow/flai/internal/mcphttp"
 	"github.com/bytepunx/system-flow/flai/internal/roles"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -229,11 +230,15 @@ func (s AgentState) RunWithCredential(hash string) *AgentRun {
 	return nil
 }
 
-// RunsOf are the current runs, as RunWithCredential reads them, whose agent
-// is named agent and that hold a credential of the HTTP MCP server, in no
-// order. It does not judge which is still alive: the caller does (ADR-0413).
+// RunsOf are the current runs, as RunWithCredential reads them, that hold a
+// credential of the HTTP MCP server and that it knows as agent, the run's
+// agent made safe (mcphttp.SafeAgent), since an agent may be configured with
+// any name, in no order. It does not judge which is still alive: the caller
+// does (ADR-0413).
 func (s AgentState) RunsOf(agent string) []*AgentRun {
-	return slices.DeleteFunc(s.current(), func(r *AgentRun) bool { return r.Agent != agent || r.MCPCredentialHash == "" })
+	return slices.DeleteFunc(s.current(), func(r *AgentRun) bool {
+		return mcphttp.SafeAgent(r.Agent) != agent || r.MCPCredentialHash == ""
+	})
 }
 
 // current is every run that is the newest for what it is for, never a past

@@ -74,7 +74,7 @@ func newJudgedLab(t *testing.T) *judgedLab {
 		Orchestrator: run(serve.AgentRun{Agent: "orchestrator"}),
 		Analyzer:     run(serve.AgentRun{Agent: "analyzer", Focus: "all"}),
 		Curator:      run(serve.AgentRun{Agent: "curator", Role: guard.RoleCurate}),
-		Roles:        map[string]map[string]*serve.AgentRun{"triager": {"": run(serve.AgentRun{Agent: "triager", Role: "triage", RoleName: "triager"})}},
+		Roles:        map[string]map[string]*serve.AgentRun{"triager": {"": run(serve.AgentRun{Agent: "triager", Role: "triage", RoleName: "triager"})}, "merger": {"": run(serve.AgentRun{Agent: "merger", Role: guard.RoleMerge, RoleName: "merger", Merge: "S-0001"})}},
 		Assistant:    map[string]*serve.AgentRun{"c1": run(serve.AgentRun{Agent: "assistant-c1", Role: guard.RoleAssist, Conversation: "c1"})},
 	}
 	lab.record()
@@ -170,8 +170,8 @@ func (lab *judgedLab) wip() map[string]string {
 
 // I-0478, ADR-0413 §1: a request a role's own shell sends with its run's
 // credential reaches no tool the role's file withholds, for the planner, the
-// analyzer, the curator, a role the project defines, and the assistant: the
-// call is refused with the guard's words, nothing is written, and the
+// analyzer, the curator, the merger, a role the project defines, and the
+// assistant: the call is refused with the guard's words, nothing is written, and the
 // refusal is logged with who, as what, and which tool, and nothing the call
 // gave.
 func TestMCPOverHTTPRefusesARunTheToolsItsRoleFileWithholds(t *testing.T) {
@@ -189,9 +189,10 @@ func TestMCPOverHTTPRefusesARunTheToolsItsRoleFileWithholds(t *testing.T) {
 		"analyzer":       {"item_edit", "item_move", "thread_resolve", "story_start"},
 		"curator":        {"item_edit", "item_move", "thread_resolve", "story_start"},
 		"triager":        {"item_edit", "item_move", "thread_resolve", "story_start"},
+		"merger":         {"inbox", "item_edit", "item_move", "thread_resolve", "story_start"},
 		"assistant-c1":   {"item_move", "story_start"},
 	} {
-		role := map[string]string{"planner-S-0001": "plan", "analyzer": "analyze", "curator": "curate", "triager": "triage", "assistant-c1": "assist"}[who]
+		role := map[string]string{"planner-S-0001": "plan", "analyzer": "analyze", "curator": "curate", "triager": "triage", "merger": "merge", "assistant-c1": "assist"}[who]
 		for _, tool := range withheld {
 			lab.log.Reset()
 			if got := lab.call(who, tool, calls[tool]); !strings.HasPrefix(got, "error: the ") || !strings.Contains(got, " cannot ") {
@@ -240,12 +241,59 @@ func TestMCPOverHTTPAnswersARunTheToolsItsRoleFileLists(t *testing.T) {
 		lab.done(who, "inbox", map[string]any{})
 		lab.done(who, "item_get", map[string]any{"id": "S-0001"})
 	}
+	for _, who := range []string{"orchestrator", "analyzer", "curator"} {
+		lab.done(who, "thread_open", map[string]any{"on": "S-0001", "title": "From " + who, "text": "Is it?"})
+	}
+	if got := lab.call("merger", "activity_log", map[string]any{"text": "Merged S-0001."}); strings.Contains(got, "the merger cannot") {
+		t.Errorf("the merger's listed tool did not reach the tool: %s", got)
+	}
+	lab.done("merger", "item_get", map[string]any{"id": "S-0001"})
 	lab.done("agent-S-0001", "item_edit", map[string]any{"id": "S-0001", "title": "The slice"})
 	lab.done("agent-S-0001", "thread_reply", map[string]any{"id": lab.thread, "text": "This one."})
 	if got := lab.call("agent-S-0001", "shared_paths_edit", map[string]any{"add": []string{"x"}}); !strings.HasPrefix(got, "error: the story's agent cannot ") {
 		t.Errorf("a story's agent changed the shared paths: %s", got)
 	}
 	lab.done("operator", "thread_resolve", map[string]any{"id": lab.thread})
+}
+
+// ADR-0413 §1: a run's caller is judged on either revision of the protocol,
+// with sessions and without, which the server answers by handlers of their
+// own.
+func TestMCPOverHTTPJudgesARunOnEitherRevision(t *testing.T) {
+	t.Parallel()
+	lab := newJudgedLab(t)
+	for _, revision := range []string{"", "2025-11-25"} {
+		cs, err := mcpHTTPClientAt(lab.ctx, lab.url, "flai-run-planner-S-0001", "orchestrator", revision)
+		if err != nil {
+			t.Fatalf("revision %q: %v", revision, err)
+		}
+		if got := mcpAnswer(lab.ctx, t, cs, mcp.CallToolParams{Name: "item_move", Arguments: map[string]any{"id": "S-0001", "to": "ready"}}); !strings.HasPrefix(got, "error: the planner cannot ") {
+			t.Errorf("revision %q: item_move answered %q, want the guard's refusal", revision, got)
+		}
+		if got := mcpAnswer(lab.ctx, t, cs, mcp.CallToolParams{Name: "inbox", Arguments: map[string]any{}}); strings.HasPrefix(got, "error: ") {
+			t.Errorf("revision %q: inbox: %s", revision, got)
+		}
+		_ = cs.Close()
+	}
+}
+
+// ADR-0413 §2: a run whose agent the operator named with characters the
+// server makes safe, or past the length it keeps, is found by that name and
+// judged as itself.
+func TestMCPOverHTTPJudgesARunWhoseNameIsMadeSafe(t *testing.T) {
+	t.Parallel()
+	lab := newJudgedLab(t)
+	run := *lab.state.Stories["S-0001"]
+	for _, name := range []string{"Claude Code-S-0001", strings.Repeat("long", 20) + "-S-0001"} {
+		named := run
+		named.Agent, named.MCPCredentialHash = name, mcphttp.CredentialHash("flai-run-"+name)
+		lab.state.Stories["S-0001"] = &named
+		lab.record()
+		lab.done(name, "inbox", map[string]any{})
+		if got := lab.call(name, "shared_paths_edit", map[string]any{"add": []string{"x"}}); !strings.HasPrefix(got, "error: the story's agent cannot ") {
+			t.Errorf("%s: shared_paths_edit answered %q, want the guard's refusal", name, got)
+		}
+	}
 }
 
 // ADR-0413 §2: release_publish, which the assistant was served on the hook's
@@ -303,7 +351,8 @@ func TestMCPOverHTTPLogsTheOrchestratorsRefusal(t *testing.T) {
 
 // ADR-0413 §4: while a role's file does not parse, the project cannot be
 // read, or the state does not name one running run for the caller, it is
-// answered the reads and refused the rest, saying why.
+// answered the reads and refused the rest, saying why, and each refusal is
+// logged with why.
 func TestMCPOverHTTPLeavesARunItCannotJudgeTheReads(t *testing.T) {
 	t.Parallel()
 	lab := newJudgedLab(t)
@@ -316,10 +365,25 @@ func TestMCPOverHTTPLeavesARunItCannotJudgeTheReads(t *testing.T) {
 	lab.write("design/workflows/roles/triager.md", triagerFile)
 	lab.done("triager", "inbox", map[string]any{})
 
-	a := &app{configPath: lab.cfg, errOut: &bytes.Buffer{}, log: slog.New(slog.DiscardHandler)}
+	a := &app{configPath: lab.cfg, errOut: &bytes.Buffer{}, log: slog.New(slog.NewTextHandler(lab.log, nil))}
 	root := mainRootOf(lab.repo)
+	logged := func(when string, wants ...string) {
+		t.Helper()
+		said := lab.log.String()
+		for _, want := range append(wants, "level=WARN", "tool call refused") {
+			if !strings.Contains(said, want) {
+				t.Errorf("%s: the log does not hold %q: %s", when, want, said)
+			}
+		}
+		lab.log.Reset()
+	}
+	lab.log.Reset()
 	if why, err := a.mcpJudge(root, "nobody")("item_edit", nil); err == nil || !strings.Contains(err.Error(), "0 running runs of nobody") {
 		t.Errorf("a caller with no run = %q, %v; want an error", why, err)
+	}
+	logged("with no run", "agent=nobody", "tool=item_edit", "0 running runs")
+	if _, err := a.mcpJudge(root, "nobody")("item_get", nil); err == nil || lab.log.Len() > 0 {
+		t.Errorf("a read that is answered was logged as refused, %v: %s", err, lab.log)
 	}
 	twin := *lab.state.Curator
 	twin.Role, twin.RoleName = "triage", "curator"
@@ -328,13 +392,19 @@ func TestMCPOverHTTPLeavesARunItCannotJudgeTheReads(t *testing.T) {
 	if why, err := a.mcpJudge(root, "curator")("inbox", nil); err == nil || !strings.Contains(err.Error(), "2 running runs of curator") {
 		t.Errorf("a name two runs share = %q, %v; want an error", why, err)
 	}
+	logged("with two runs of the name", "agent=curator", "2 running runs")
 	if why, err := a.mcpJudge(root, "triager")("item_edit", json.RawMessage(`["S-0001"]`)); err == nil || !strings.Contains(err.Error(), "arguments") {
 		t.Errorf("arguments that are no object = %q, %v; want an error", why, err)
 	}
+	if strings.Contains(lab.log.String(), "S-0001") {
+		t.Errorf("the log holds the arguments: %s", lab.log)
+	}
+	logged("with arguments that are no object", "agent=triager", "role=triage")
 	lab.write("system-flow.yaml", "version: [\n")
 	if why, err := a.mcpJudge(root, "triager")("inbox", nil); err == nil || !strings.Contains(err.Error(), "the project cannot be read") {
 		t.Errorf("a project that cannot be read = %q, %v; want an error", why, err)
 	}
+	logged("with a project that cannot be read", "agent=triager", "role=triage", "tool=inbox")
 }
 
 // ADR-0413 §6: the guard names the variable flai serve hands a run its

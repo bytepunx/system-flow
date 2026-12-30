@@ -677,8 +677,14 @@ func writeServeAgents(t *testing.T, cfg string, state map[string]serve.AgentStat
 // mcpHTTPClient is a session with the server at url, of the 2025-11-25
 // revision, presenting bearer and naming agent in X-Flai-Agent.
 func mcpHTTPClient(ctx context.Context, url, bearer, agent string) (*mcp.ClientSession, error) {
+	return mcpHTTPClientAt(ctx, url, bearer, agent, "2025-11-25")
+}
+
+// mcpHTTPClientAt is mcpHTTPClient at a revision of the protocol, "" the
+// newest, which has no sessions.
+func mcpHTTPClientAt(ctx context.Context, url, bearer, agent, revision string) (*mcp.ClientSession, error) {
 	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
-	return client.Connect(ctx, &mcp.StreamableClientTransport{Endpoint: url, HTTPClient: &http.Client{Transport: mcpBearer{bearer, agent}}, DisableStandaloneSSE: true}, &mcp.ClientSessionOptions{ProtocolVersion: "2025-11-25"})
+	return client.Connect(ctx, &mcp.StreamableClientTransport{Endpoint: url, HTTPClient: &http.Client{Transport: mcpBearer{bearer, agent}}, DisableStandaloneSSE: true}, &mcp.ClientSessionOptions{ProtocolVersion: revision})
 }
 
 // orchestratorOnly is what an orchestrator-only tool answers a caller without

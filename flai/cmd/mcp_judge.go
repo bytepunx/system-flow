@@ -21,23 +21,32 @@ import (
 // any. It is an error, which leaves the caller the reads alone, when no one
 // run of that name runs, or its role's project cannot be read. A refusal is
 // logged with the agent, its role, and the tool, never the arguments, and the
-// orchestrator's in its activity document, as flai guard's is.
+// orchestrator's in its activity document, as flai guard's is. A tool refused
+// since the call cannot be judged is logged with why, in the log alone.
 func (a *app) mcpJudge(root, agent string) mcpserver.Judge {
 	return func(tool string, raw json.RawMessage) (string, error) {
+		log := a.logger().With("component", "mcp", "agent", agent, "tool", tool)
+		unjudged := func(err error) (string, error) {
+			if !slices.Contains(guard.MCPReads, tool) {
+				log.Warn("tool call refused", "why", err.Error())
+			}
+			return "", err
+		}
 		runs := slices.DeleteFunc(a.serveDir().AgentStates()[root].RunsOf(agent), func(r *serve.AgentRun) bool { return !runsNow(r) })
 		if len(runs) != 1 {
-			return "", fmt.Errorf("flai serve records %d running runs of %s that hold a credential, and the call is judged as the one that calls", len(runs), agent)
+			return unjudged(fmt.Errorf("flai serve records %d running runs of %s that hold a credential, and the call is judged as the one that calls", len(runs), agent))
 		}
 		run := runs[0]
+		log = log.With("role", run.GuardRole())
 		args, err := guard.ReadArgs(raw)
 		if err != nil {
-			return "", fmt.Errorf("its arguments cannot be read: %w", err)
+			return unjudged(fmt.Errorf("its arguments cannot be read: %w", err))
 		}
 		g := guard.Guard{Role: run.GuardRole(), Story: run.Story, Served: true, Agent: run.Agent, Session: run.Session, Item: run.Item}
 		var repo *workitem.Repo
 		if guard.HeldByFile(g.Role) {
 			if repo, err = workitem.Open(root); err != nil {
-				return "", fmt.Errorf("the project cannot be read for the role %s: %w", g.Role, err)
+				return unjudged(fmt.Errorf("the project cannot be read for the role %s: %w", g.Role, err))
 			}
 			switch g.Role {
 			case guard.RoleOrchestrate:
@@ -55,7 +64,6 @@ func (a *app) mcpJudge(root, agent string) mcpserver.Judge {
 		if v.Outcome == guard.Allow {
 			return "", nil
 		}
-		log := a.logger().With("component", "mcp", "agent", agent, "role", g.Role, "tool", tool)
 		log.Warn("tool call refused")
 		if g.Role == guard.RoleOrchestrate && v.Call != "" {
 			if _, err := repo.AppendRefusal(workitem.ActivityOrchestrator, workitem.ActivityRefusal{At: a.now(), Call: v.Call, Needs: v.Needs}); err != nil {

@@ -152,7 +152,8 @@ func TestARunsGuardRoleIsReadFromItsRecord(t *testing.T) {
 }
 
 // ADR-0413 § 4: RunsOf finds a caller's runs by its agent's name among the
-// newest of each kind that hold a credential, and never a past run.
+// newest of each kind that hold a credential, as the HTTP MCP server makes the
+// name safe, and never a past run.
 func TestRunsOfFindsTheCurrentRunsOfAnAgent(t *testing.T) {
 	t.Parallel()
 	var s AgentState
@@ -160,7 +161,8 @@ func TestRunsOfFindsTheCurrentRunsOfAnAgent(t *testing.T) {
 	now := &AgentRun{Item: "E-0001", Agent: "planner-E-0001", Started: "2026-12-12T10:05:00Z", MCPCredentialHash: "h2"}
 	role := &AgentRun{Agent: "triager", Role: "triage", RoleName: "triager", Started: "2026-12-12T10:05:00Z", MCPCredentialHash: "h3"}
 	stdio := &AgentRun{Story: "S-0001", Agent: "agent-S-0001", Started: "2026-12-12T10:05:00Z"}
-	for _, r := range []*AgentRun{past, now, role, stdio} {
+	spaced := &AgentRun{Story: "S-0002", Agent: "Claude Code-S-0002", Started: "2026-12-12T10:05:00Z", MCPCredentialHash: "h4"}
+	for _, r := range []*AgentRun{past, now, role, stdio, spaced} {
 		s.put(r)
 	}
 	if got := s.RunsOf("planner-E-0001"); len(got) != 1 || got[0] != now {
@@ -168,6 +170,9 @@ func TestRunsOfFindsTheCurrentRunsOfAnAgent(t *testing.T) {
 	}
 	if got := s.RunsOf("triager"); len(got) != 1 || got[0] != role {
 		t.Errorf("RunsOf(triager) = %+v, want the defined role's run", got)
+	}
+	if got := s.RunsOf("Claude-Code-S-0002"); len(got) != 1 || got[0] != spaced {
+		t.Errorf("RunsOf(Claude-Code-S-0002) = %+v, want the run whose agent's name is made safe so", got)
 	}
 	for _, none := range []string{"agent-S-0001", "orchestrator", ""} {
 		if got := s.RunsOf(none); len(got) != 0 {

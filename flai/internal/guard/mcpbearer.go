@@ -44,10 +44,20 @@ var bearerNamed = regexp.MustCompile(`(?:^|[^A-Za-z0-9_])` + BearerEnv + `(?:[^A
 // environFile matches the environment of a process as Linux shows it.
 var environFile = regexp.MustCompile(`^/proc/[^/]+/(?:task/[^/]+/)?environ$`)
 
+// psFlags matches a word of ps's flags.
+var psFlags = regexp.MustCompile(`^[A-Za-z]+$`)
+
 var (
 	// bearerSearches are the programs whose first operand is the text they
 	// look for, unless a flag gives it.
 	bearerSearches = []string{"ack", "ag", "egrep", "fgrep", "grep", "rg", "zgrep"}
+	// searchNumbers and searchTexts are, by program, the letters of its flags
+	// that take a number and any other text that names no file it reads, and
+	// searchLongNumbers and searchLongTexts the long flags that do in every one.
+	searchNumbers     = map[string]string{"ack": "ABCm", "ag": "ABCmW", "grep": "ABCm", "rg": "ABCMdjm"}
+	searchTexts       = map[string]string{"ag": "G", "grep": "Dd", "rg": "ETgrt"}
+	searchLongNumbers = []string{"after-context", "before-context", "context", "max-columns", "max-count", "max-depth", "threads"}
+	searchLongTexts   = []string{"exclude", "exclude-dir", "glob", "iglob", "include", "type", "type-not"}
 	// bearerTexts are the programs that may name BearerEnv: they write or read
 	// text, and read no variable by its name.
 	bearerTexts = []string{"echo", "flai", "flai.sh", "git", "printf", "sed", "unset"}
@@ -126,7 +136,7 @@ func (g Guard) takesBearer(line string, depth int) string {
 				return call
 			}
 		case slices.Contains(bearerSearches, name):
-			if slices.ContainsFunc(searched(rest), namesBearerFile) {
+			if slices.ContainsFunc(searched(name, rest), namesBearerFile) {
 				return call
 			}
 		case !slices.Contains(bearerTexts, name) && slices.ContainsFunc(rest, namesBearer),
@@ -180,33 +190,102 @@ func shellRuns(program string, rest []string) (text, file string, shell bool) {
 	return "", file, true
 }
 
-// searched are the words of a text search, rest the words after its program,
-// that may name a file it reads: all but the text it looks for, which is the
-// value of -e or --regexp, or else its first operand.
-func searched(rest []string) []string {
-	var files []string
-	given := slices.ContainsFunc(rest, func(w string) bool {
-		return w == "-e" || w == "-f" || strings.HasPrefix(w, "--regexp") || strings.HasPrefix(w, "--file")
-	})
+// searched are the words of a text search by program, rest the words after it,
+// that may name a file it reads: all but the text it looks for, which a flag
+// gives, attached or apart, or else its first operand, and but the values of
+// the flags that take one and read no file. A flag it does not know is taken
+// to have no value of its own, so that what it cannot read is held as a file.
+func searched(program string, rest []string) []string {
+	if strings.HasSuffix(program, "grep") {
+		program = "grep"
+	}
+	var files, operands []string
+	given := false
 	for i := 0; i < len(rest); i++ {
-		switch w := rest[i]; {
-		case w == "-e" || w == "--regexp":
-			i++
-		case strings.HasPrefix(w, "--regexp="):
-		case strings.HasPrefix(w, "-"):
-			files = append(files, w)
-		case !given:
+		w := rest[i]
+		if w == "--" {
+			operands = append(operands, rest[i+1:]...)
+			break
+		}
+		if len(w) < 2 || w[0] != '-' {
+			operands = append(operands, w)
+			continue
+		}
+		var flag, value string
+		apart := false
+		if long, ok := strings.CutPrefix(w, "--"); ok {
+			flag, value, ok = strings.Cut(long, "=")
+			apart = !ok
+			switch { // GNU programs take a flag cut short, as --regex
+			case shortens(flag, "regexp"):
+				flag = "e"
+			case shortens(flag, "file"):
+				flag = "f"
+			}
+		} else if at := strings.IndexAny(w[1:], "ef"+searchNumbers[program]+searchTexts[program]); at >= 0 {
+			flag, value = w[at+1:at+2], w[at+2:]
+			apart = value == ""
+		}
+		next := ""
+		if apart && i+1 < len(rest) {
+			next = rest[i+1]
+		}
+		switch {
+		case flag == "e" || flag == "f":
 			given = true
+			if apart {
+				value = next
+				i++
+			}
+			if flag == "f" {
+				files = append(files, value)
+			}
+		case flag != "" && (strings.Contains(searchNumbers[program], flag) || slices.Contains(searchLongNumbers, flag)):
+			// some take the number or leave it out
+			if apart && next != "" && strings.Trim(next, "0123456789") == "" {
+				i++
+			}
+		case flag != "" && (strings.Contains(searchTexts[program], flag) || slices.Contains(searchLongTexts, flag)):
+			if apart {
+				i++
+			}
 		default:
 			files = append(files, w)
 		}
 	}
-	return files
+	if !given && len(operands) > 0 {
+		operands = operands[1:]
+	}
+	return append(files, operands...)
+}
+
+// shortens says whether flag is the long flag whole, or its first letters.
+func shortens(flag, whole string) bool {
+	return flag != "" && len(flag) <= len(whole) && whole[:len(flag)] == flag
+}
+
+// showsEnvironments says whether ps, rest the words after it, is asked for
+// the environment of the processes it lists: its e with no dash, as in ps e
+// and ps auxe, or the -E of another system's.
+func showsEnvironments(rest []string) bool {
+	for i, w := range rest {
+		if flags, ok := strings.CutPrefix(w, "-"); ok {
+			if psFlags.MatchString(flags) && strings.Contains(flags, "E") {
+				return true
+			}
+			continue
+		}
+		ofFlag := i > 0 && (strings.HasPrefix(rest[i-1], "--") || strings.HasPrefix(rest[i-1], "-") && strings.ContainsAny(rest[i-1][len(rest[i-1])-1:], "CGOUgkopqstu"))
+		if !ofFlag && psFlags.MatchString(w) && strings.Contains(w, "e") {
+			return true
+		}
+	}
+	return false
 }
 
 // printsEnvironment says whether a simple command, its program at i of args,
 // prints every variable it is given: env with no command, printenv with no
-// name, or set, export, or another declarer with no name.
+// name, set, export, or another declarer with no name, or ps with its e.
 func printsEnvironment(args []string, i int) bool {
 	if i == len(args) {
 		return slices.ContainsFunc(args, func(w string) bool { return path.Base(w) == "env" })
@@ -215,6 +294,8 @@ func printsEnvironment(args []string, i int) bool {
 	switch name := path.Base(args[i]); {
 	case name == "set":
 		return len(rest) == 0
+	case name == "ps":
+		return showsEnvironments(rest)
 	case name == "printenv", slices.Contains(declarers, name):
 		return !slices.ContainsFunc(rest, func(w string) bool { return !strings.HasPrefix(w, "-") })
 	}
