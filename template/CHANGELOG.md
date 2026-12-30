@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.104 - 2026-12-30
+
+- S-1086 The HTTP MCP server registers every tool for every bound caller and gates only the orchestrator's role, while a run's bearer is in its agent's environment, so a role's own shell can call tools its role file and the guard hook withhold (patch).
 - S-1086 `design/conventions/strategic-agents.md`: a role is held to its rules by `flai guard` and, for a call over HTTP with its run's credential, by flai's MCP server, which applies the same rules (ADR-0413). It needs the flai release that carries S-1086: under an older one the guard alone holds it.
 
 ## 1.1.103 - 2026-12-30

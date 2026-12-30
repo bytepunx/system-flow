@@ -3,17 +3,20 @@ id: S-1049
 type: story
 nature: improvement
 title: flai's free text in LogText, action notices, and agent reasons links every artifact ID it names
-status: in-progress
+status: review
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:17Z
-updated: 2026-12-30T08:10:37Z
+updated: 2026-12-30T08:59:32Z
 transitions:
   - to: ready
     at: 2026-12-30T06:08:33Z
     by: alex
   - to: in-progress
     at: 2026-12-30T07:56:48Z
+    by: agent-S-1049
+  - to: review
+    at: 2026-12-30T08:59:32Z
     by: agent-S-1049
 blocked:
   - from: 2026-12-30T07:57:27Z
@@ -91,6 +94,37 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T06:07:32Z
+evidence:
+  - criterion: "`LogText.svelte` links every ID in its text through S-1048's module, beside the log paths it links today. A log path that holds an ID stays one log link."
+    commit: 53721a0a0954582fcc21ecaf97405db4406c0c71
+    files: [flaiover/src/lib/components/LogText.svelte, flaiover/src/lib/components/LogText.svelte.test.ts, flaiover/src/lib/idlinks.ts]
+    test: "LogText.svelte.test.ts (IDs of three kinds linked, a log path holding an ID stays one log link); close-out S-1049-20261230T084902Z passed at 53721a0, flaiover tier"
+    by: agent-S-1049
+    at: 2026-12-30T08:59:21Z
+  - criterion: "`DismissibleNotice.svelte` links every ID in its text, with or without `links`. Repository files and log paths keep their own links, and local times are still rendered."
+    commit: 53721a0a0954582fcc21ecaf97405db4406c0c71
+    files: [flaiover/src/lib/components/DismissibleNotice.svelte, flaiover/src/lib/components/DismissibleNotice.svelte.test.ts]
+    test: "DismissibleNotice.svelte.test.ts (IDs linked with and without links, file buttons and log links kept, local time rendered); close-out S-1049-20261230T084902Z passed at 53721a0"
+    by: agent-S-1049
+    at: 2026-12-30T08:59:21Z
+  - criterion: "`reasonParts` links every kind of ID, not only `S-`, through the module's split, and keeps its log paths and `/settings/<slug>` links. `StoryAgent.svelte` and `HostAgentNotice.svelte` draw the new parts."
+    commit: 53721a0a0954582fcc21ecaf97405db4406c0c71
+    files: [flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts]
+    test: "activity.test.ts reasonParts with TH-/ADR- IDs, a log path and a /settings link; StoryAgent and HostAgentNotice tests draw IdLink parts; close-out at 53721a0 passed"
+    by: agent-S-1049
+    at: 2026-12-30T08:59:21Z
+  - criterion: "Component tests show an ID of each of three kinds linked in `LogText` and `DismissibleNotice`, and a reason with a `TH-` and an `ADR-` ID linked. The examples files of `LogText` and `DismissibleNotice` gain an example with IDs."
+    commit: 53721a0a0954582fcc21ecaf97405db4406c0c71
+    files: [flaiover/src/lib/components/LogText.svelte.test.ts, flaiover/src/lib/components/DismissibleNotice.svelte.test.ts, flaiover/src/lib/activity.test.ts, design/components/flaiover/src/lib/components/LogText.examples.json, design/components/flaiover/src/lib/components/DismissibleNotice.examples.json]
+    test: "component tests for S-, TH-, ADR- links and the reason test; flai check components.examples passed in close-out at 53721a0"
+    by: agent-S-1049
+    at: 2026-12-30T08:59:21Z
+  - criterion: "`design/system/flaiover-dashboard.md` gains one paragraph, `Free text`, under `### Links to artifact IDs`, naming the three renderers."
+    commit: 53721a0a0954582fcc21ecaf97405db4406c0c71
+    files: [design/system/flaiover-dashboard.md]
+    test: "Free text (S-1049) paragraph under ### Links to artifact IDs; markdown and design-routes tiers passed in close-out at 53721a0; verifier review at 53721a0"
+    by: agent-S-1049
+    at: 2026-12-30T08:59:21Z
 ---
 # S-1049 flai's free text in LogText, action notices, and agent reasons links every artifact ID it names
 
@@ -102,11 +136,11 @@ This is the shared half of table A of E-0044's inventory.
 
 ## Acceptance criteria
 
-- [ ] `LogText.svelte` links every ID in its text through S-1048's module, beside the log paths it links today. A log path that holds an ID stays one log link.
-- [ ] `DismissibleNotice.svelte` links every ID in its text, with or without `links`. Repository files and log paths keep their own links, and local times are still rendered.
-- [ ] `reasonParts` links every kind of ID, not only `S-`, through the module's split, and keeps its log paths and `/settings/<slug>` links. `StoryAgent.svelte` and `HostAgentNotice.svelte` draw the new parts.
-- [ ] Component tests show an ID of each of three kinds linked in `LogText` and `DismissibleNotice`, and a reason with a `TH-` and an `ADR-` ID linked. The examples files of `LogText` and `DismissibleNotice` gain an example with IDs.
-- [ ] `design/system/flaiover-dashboard.md` gains one paragraph, `Free text`, under `### Links to artifact IDs`, naming the three renderers.
+- [x] `LogText.svelte` links every ID in its text through S-1048's module, beside the log paths it links today. A log path that holds an ID stays one log link.
+- [x] `DismissibleNotice.svelte` links every ID in its text, with or without `links`. Repository files and log paths keep their own links, and local times are still rendered.
+- [x] `reasonParts` links every kind of ID, not only `S-`, through the module's split, and keeps its log paths and `/settings/<slug>` links. `StoryAgent.svelte` and `HostAgentNotice.svelte` draw the new parts.
+- [x] Component tests show an ID of each of three kinds linked in `LogText` and `DismissibleNotice`, and a reason with a `TH-` and an `ADR-` ID linked. The examples files of `LogText` and `DismissibleNotice` gain an example with IDs.
+- [x] `design/system/flaiover-dashboard.md` gains one paragraph, `Free text`, under `### Links to artifact IDs`, naming the three renderers.
 
 ## Tasks
 - T-4460 LogText and DismissibleNotice link every artifact ID in their text
