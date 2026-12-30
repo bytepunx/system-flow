@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -480,8 +481,10 @@ func AppliedSubject(to string) string {
 // commits that as the branch's first commit, keeps each changed file's
 // base, new template, and project copies, and saves the session with every changed
 // file pending. It refuses while a session is open, while the main checkout
-// has uncommitted files outside the folders flai writes, and when the
-// branch or the worktree's folder exists. A start that fails once the
+// is not on the project's main branch, whose head is then the checkout's,
+// while a branch is in the way of the upgrade's (RequireStartable), while the
+// main checkout has uncommitted files outside the folders flai writes, and
+// when the branch or the worktree's folder exists. A start that fails once the
 // worktree is added removes it and the branch again. The main checkout's
 // files and its branch are not changed.
 func Start(o StartOptions) (*Session, error) {
@@ -493,10 +496,13 @@ func Start(o StartOptions) (*Session, error) {
 	} else if !errors.Is(err, ErrNoSession) {
 		return nil, err
 	}
+	to := o.Manifest.Version
+	if err := RequireStartable(o.Runner, o.Root, to); err != nil {
+		return nil, err
+	}
 	if err := refuseDirty(o.Runner, o.Root); err != nil {
 		return nil, err
 	}
-	to := o.Manifest.Version
 	branch := BranchName(to)
 	if ok, err := branchExists(o.Runner, o.Root, branch); err != nil {
 		return nil, err
@@ -679,6 +685,97 @@ func writeCopy(root, folder, path string, content []byte, mode fs.FileMode) erro
 		return fmt.Errorf("write the template upgrade's %s copy of %s: %w", folder, path, err)
 	}
 	return nil
+}
+
+// RequireStartable refuses to start a template upgrade to version to while
+// the main checkout at root is not on the project's main branch, or while git
+// could not make the upgrade's branch for another branch in its way, naming
+// both faults at once and what to do. An empty to, before the version is
+// resolved, looks only for a branch in the way of every upgrade's branch, and
+// only once the checkout is found off main.
+func RequireStartable(r execx.Runner, root, to string) error {
+	_, err := storygit.RequireOnMain(r, root)
+	var off *storygit.OffMainError
+	if err != nil && !errors.As(err, &off) {
+		return fmt.Errorf("start a template upgrade: %w", err)
+	}
+	if off == nil && to == "" {
+		return nil
+	}
+	renames, err := branchesInTheWay(r, root, to)
+	if err != nil {
+		return err
+	}
+	switch {
+	case off == nil && len(renames) == 0:
+		return nil
+	case off == nil:
+		return fmt.Errorf("start a template upgrade: git cannot make its branch %s beside %s; rename what is in the way, which keeps its commits, and start again: %s", BranchName(to), inTheWayNames(renames), inTheWayCommands(renames))
+	case len(renames) == 0:
+		return fmt.Errorf("start a template upgrade: %w, and start again", off)
+	}
+	return fmt.Errorf("start a template upgrade: %w; then rename %s, which git cannot keep beside the upgrade's branch, and start again: %s; renaming alone is not enough, since the main checkout would still be off the main branch", off, inTheWayNames(renames), inTheWayCommands(renames))
+}
+
+// rename is a branch in the way of an upgrade's, and a free name for it.
+type rename struct{ from, to string }
+
+// branchesInTheWay lists the local branches of the repository at root beside
+// which git cannot make the branch of an upgrade to version to: one whose
+// name is a folder of that branch's, as template-upgrade is, and one below it.
+// With no version it lists only the first kind.
+func branchesInTheWay(r execx.Runner, root, to string) ([]rename, error) {
+	out, err := r.Run(root, "git", "for-each-ref", "--format=%(refname)", "refs/heads")
+	if err != nil {
+		return nil, fmt.Errorf("start a template upgrade: list the branches of %s to see whether one is in the way of the upgrade's: %w: %s", root, err, strings.TrimSpace(out))
+	}
+	var names []string
+	for _, l := range strings.Split(out, "\n") {
+		if n := strings.TrimPrefix(strings.TrimSpace(l), "refs/heads/"); n != "" {
+			names = append(names, n)
+		}
+	}
+	branch := BranchPrefix
+	if to != "" {
+		branch = BranchName(to)
+	}
+	var found []rename
+	for _, n := range names {
+		if strings.HasPrefix(branch, n+"/") || to != "" && strings.HasPrefix(n, branch+"/") {
+			free := freeName(names, "old-"+strings.ReplaceAll(n, "/", "-"))
+			names = append(names, free)
+			found = append(found, rename{from: n, to: free})
+		}
+	}
+	return found, nil
+}
+
+// freeName is name, or name with the first number from 2 that makes it a
+// branch git can make beside names.
+func freeName(names []string, name string) string {
+	free := name
+	for i := 2; slices.ContainsFunc(names, func(n string) bool { return n == free || strings.HasPrefix(n, free+"/") }); i++ {
+		free = fmt.Sprintf("%s-%d", name, i)
+	}
+	return free
+}
+
+// inTheWayNames names the branches in the way.
+func inTheWayNames(renames []rename) string {
+	var out []string
+	for _, b := range renames {
+		out = append(out, "the branch "+b.from)
+	}
+	return strings.Join(out, " and ")
+}
+
+// inTheWayCommands is the commands that rename the branches in the way.
+func inTheWayCommands(renames []rename) string {
+	var out []string
+	for _, b := range renames {
+		out = append(out, "git branch -m "+b.from+" "+b.to)
+	}
+	return strings.Join(out, " && ")
 }
 
 // refuseDirty refuses a main checkout at root with uncommitted files outside

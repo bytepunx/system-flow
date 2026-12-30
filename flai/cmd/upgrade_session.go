@@ -118,7 +118,12 @@ given, and when the lock cannot be read.
 
 It works on the main checkout, from wherever in the repository it runs. It
 refuses while a session is open, and while the main checkout has uncommitted
-files outside the folders flai writes, naming them. It cuts the branch
+files outside the folders flai writes, naming them. It refuses while the main
+checkout is not on the project's main branch, naming both branches and the
+way back: main is the first that exists of the local branch origin's default
+names, main, master, and the branch checked out. It refuses while a branch
+such as template-upgrade is in the way of the upgrade's own, naming it and the
+git branch -m that clears it. A refusal changes nothing. It cuts the branch
 template-upgrade/v<to> from main's head commit, adds its worktree at
 .flai-cache/upgrade/worktree, applies the new template there as flai upgrade
 --replace-all --force applies it, with the lock and the manifest's template
@@ -141,6 +146,11 @@ or abandon. --json prints the session.`,
 			}
 			main, err := a.sessionMain("flai upgrade start")
 			if err != nil {
+				return err
+			}
+			// off main the lock is another branch's, so this comes before the
+			// version is judged by it
+			if err := upgrade.RequireStartable(a.runner, main.Root, ""); err != nil {
 				return err
 			}
 			u, ok, err := a.resolveUpgradeIn(main, tplRepo, ref, false, false)
@@ -421,7 +431,9 @@ func newUpgradeFinishCmd(a *app) *cobra.Command {
 		Short: "Land the template upgrade on main once every file is approved",
 		Long: `Land the open template upgrade session on main, per ADR-0398 §7. It
 refuses while a file is pending, naming the files, after sending back to
-pending each approved file changed on disk since. It commits the worktree on
+pending each approved file changed on disk since. It refuses while the main
+checkout is not on the project's main branch, which it tells as flai upgrade
+start does, and the session stays open. It commits the worktree on
 the upgrade branch with the lock's applied time and the manifest's template
 fields, and merges main into the branch when main moved since the session
 started; a path that conflicts goes back to pending and it stops. It runs

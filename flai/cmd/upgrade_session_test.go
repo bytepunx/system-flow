@@ -352,6 +352,33 @@ func TestUpgradeSessionStartRefusesADirtyMainCheckout(t *testing.T) {
 	}
 }
 
+// I-0510: on a branch left by a replace-all made by hand, the lock is that
+// branch's and names the new version, so start judges the checkout before it
+// would answer "already at template".
+func TestUpgradeSessionStartRefusesOffMainBeforeItReadsTheVersion(t *testing.T) {
+	t.Parallel()
+	dest := sessionProject(t)
+	gitIn(t, dest, "switch", "-q", "-c", "template-upgrade")
+	if _, errOut, code := runIn(t, dest, "upgrade", "--replace-all", "--yes"); code != 0 {
+		t.Fatalf("the upgrade by hand: %d %s", code, errOut)
+	}
+	gitIn(t, dest, "add", "-A")
+	gitIn(t, dest, "commit", "-q", "-m", "a replace-all by hand")
+
+	out, errOut, code := runIn(t, dest, "upgrade", "start")
+	if code == 0 || strings.Contains(out+errOut, "already at template") {
+		t.Fatalf("start off main: %d %s%s", code, out, errOut)
+	}
+	for _, w := range []string{"on the branch template-upgrade", "git switch main", "git branch -m template-upgrade old-template-upgrade"} {
+		if !strings.Contains(errOut, w) {
+			t.Errorf("the refusal %q lacks %q", errOut, w)
+		}
+	}
+	if _, err := upgrade.Load(dest); !errors.Is(err, upgrade.ErrNoSession) {
+		t.Errorf("a refused start opened a session: %v", err)
+	}
+}
+
 // S-1017: approve takes paths or --all, and refuses both and neither before
 // it looks for a project.
 func TestUpgradeApproveRefusesBothOrNeither(t *testing.T) {

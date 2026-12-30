@@ -273,6 +273,160 @@ func TestStartRefusesADirtyMainCheckoutButNotAWipFile(t *testing.T) {
 	}
 }
 
+// startRefused fails t unless Start refuses with every word of has, shows
+// none of git's own ref error, and leaves no upgrade branch, worktree, or
+// session.
+func startRefused(t *testing.T, f *sessionFix, has ...string) {
+	t.Helper()
+	before := f.git(t, f.root, "for-each-ref")
+	_, err := Start(f.opts)
+	if err == nil {
+		t.Fatal("Start opened a session, want a refusal")
+	}
+	for _, w := range has {
+		if !strings.Contains(err.Error(), w) {
+			t.Errorf("the refusal %q lacks %q", err, w)
+		}
+	}
+	if strings.Contains(err.Error(), "cannot lock ref") {
+		t.Errorf("the refusal shows git's lock error: %v", err)
+	}
+	if after := f.git(t, f.root, "for-each-ref"); after != before {
+		t.Errorf("a refused start changed the refs from\n%s\nto\n%s", before, after)
+	}
+	if _, err := os.Stat(StatePath(f.root)); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("a refused start left the session's folder: %v", err)
+	}
+	if _, err := Load(f.root); !errors.Is(err, ErrNoSession) {
+		t.Errorf("a refused start left a session: %v", err)
+	}
+}
+
+// I-0510: the main checkout stood on template-upgrade, left by an upgrade
+// made by hand. Start names the branch, main, and the rename in one refusal,
+// and once both are put right cuts the upgrade from main's head.
+func TestStartRefusesAMainCheckoutLeftOnTemplateUpgrade(t *testing.T) {
+	f := sessionFixture(t)
+	f.git(t, f.root, "switch", "-q", "-c", "template-upgrade")
+	sessionWrite(t, f.root, "by-hand.txt", "a commit main lacks\n")
+	f.git(t, f.root, "add", "-A")
+	f.git(t, f.root, "commit", "-q", "-m", "a replace-all by hand")
+	const rename = "git branch -m template-upgrade old-template-upgrade"
+	startRefused(t, f, "on the branch template-upgrade", "main branch main", "git switch main", rename, "renaming alone is not enough")
+
+	// back on main alone, the branch is still in the way
+	f.git(t, f.root, "switch", "-q", "main")
+	startRefused(t, f, "the branch template-upgrade", "template-upgrade/v10.0.0", rename)
+
+	f.git(t, f.root, "branch", "-m", "template-upgrade", "old-template-upgrade")
+	s, err := Start(f.opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.StartCommit != f.head {
+		t.Errorf("start commit = %s, want main's head %s", s.StartCommit, f.head)
+	}
+	if _, err := os.Stat(filepath.Join(s.Worktree, "by-hand.txt")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("the worktree holds the other branch's file: %v", err)
+	}
+	sessionMainUnchanged(t, f)
+}
+
+func TestStartRefusesAMainCheckoutOffMain(t *testing.T) {
+	for name, tc := range map[string]struct {
+		git [][]string
+		has []string
+	}{
+		"another branch":               {[][]string{{"switch", "-q", "-c", "feature"}}, []string{"on the branch feature", "git switch main"}},
+		"a detached HEAD":              {[][]string{{"switch", "-q", "--detach"}}, []string{"detached HEAD", "git switch main"}},
+		"a branch below the upgrade's": {[][]string{{"branch", "template-upgrade/v10.0.0/old"}}, []string{"git branch -m template-upgrade/v10.0.0/old old-template-upgrade-v10.0.0-old"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := sessionFixture(t)
+			for _, args := range tc.git {
+				f.git(t, f.root, args...)
+			}
+			startRefused(t, f, tc.has...)
+		})
+	}
+}
+
+// startRefs answers git's for-each-ref as RequireStartable reads it: the
+// branches with the one checked out, or their names alone, failing the call
+// numbered fail, from 1.
+type startRefs struct {
+	branches []string // the first is checked out unless detached
+	detached bool
+	fail     int
+	calls    int
+}
+
+func (r *startRefs) Run(_, _ string, args ...string) (string, error) {
+	r.calls++
+	if r.calls == r.fail {
+		return "fatal: bad ref store", errors.New("exit status 128")
+	}
+	var out []string
+	for i, b := range r.branches {
+		line := "refs/heads/" + b
+		if i == 0 && !r.detached && strings.Contains(strings.Join(args, " "), "%(HEAD)") {
+			line += " *"
+		}
+		out = append(out, line)
+	}
+	return strings.Join(out, "\n"), nil
+}
+
+func (r *startRefs) RunInput(dir, name, _ string, args ...string) (string, error) {
+	return r.Run(dir, name, args...)
+}
+func (r *startRefs) LookPath(name string) (string, error) { return name, nil }
+
+func TestRequireStartable(t *testing.T) {
+	for _, tc := range []struct {
+		name, to  string
+		r         startRefs
+		has, lack []string // none for has: it may start
+	}{
+		{"on main", "2.0.0", startRefs{branches: []string{"main", "template-upgrades", "template-upgrade/v1.0.0"}}, nil, nil},
+		{"on main, a branch in the way", "2.0.0", startRefs{branches: []string{"main", "template-upgrade"}},
+			[]string{"git branch -m template-upgrade old-template-upgrade"}, []string{"not on the project's main branch"}},
+		{"on main before the version is known", "", startRefs{branches: []string{"main", "template-upgrade"}}, nil, nil},
+		{"off main before the version is known", "", startRefs{branches: []string{"template-upgrade", "main", "template-upgrade/x"}},
+			[]string{"git switch main", "git branch -m template-upgrade old-template-upgrade", "renaming alone is not enough"}, []string{"template-upgrade/x"}},
+		{"off main, nothing in the way", "2.0.0", startRefs{branches: []string{"feature", "main"}},
+			[]string{"on the branch feature", "git switch main"}, []string{"git branch -m"}},
+		{"detached", "2.0.0", startRefs{branches: []string{"main"}, detached: true}, []string{"detached HEAD", "git switch main"}, nil},
+		{"the new name is taken", "2.0.0", startRefs{branches: []string{"main", "template-upgrade", "old-template-upgrade", "old-template-upgrade-2/x"}},
+			[]string{"git branch -m template-upgrade old-template-upgrade-3"}, nil},
+		{"git fails to name main", "2.0.0", startRefs{branches: []string{"main"}, fail: 1}, []string{"bad ref store", "exit status 128"}, []string{"git switch"}},
+		{"git fails to list the branches", "2.0.0", startRefs{branches: []string{"main"}, fail: 2}, []string{"bad ref store", "exit status 128"}, []string{"git branch -m"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := RequireStartable(&tc.r, "/p", tc.to)
+			if len(tc.has) == 0 {
+				if err != nil {
+					t.Fatalf("refused: %v", err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatal("may start, want a refusal")
+			}
+			for _, w := range tc.has {
+				if !strings.Contains(err.Error(), w) {
+					t.Errorf("%q lacks %q", err, w)
+				}
+			}
+			for _, w := range tc.lack {
+				if strings.Contains(err.Error(), w) {
+					t.Errorf("%q has %q", err, w)
+				}
+			}
+		})
+	}
+}
+
 func TestStartRefusesWhileASessionIsOpen(t *testing.T) {
 	f := sessionFixture(t)
 	if _, err := Start(f.opts); err != nil {

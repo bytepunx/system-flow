@@ -208,6 +208,50 @@ func TestFinishLandsTheBranchOnMainInOneMergeCommitWithItsSummary(t *testing.T) 
 	finishGone(t, f, s, res)
 }
 
+// A main checkout moved to another branch during a session takes no upgrade:
+// Finish refuses before it commits anything, keeps the session, and lands it
+// once the checkout is back on main.
+func TestFinishRefusesAMainCheckoutOffMain(t *testing.T) {
+	f := sessionFixture(t)
+	s, err := Start(f.opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	finishApprove(t, f.root)
+	f.git(t, f.root, "switch", "-q", "-c", "feature")
+	var fields string
+	_, err = Finish(finishOptions(f, &fields))
+	if err == nil {
+		t.Fatal("Finish landed on another branch")
+	}
+	for _, w := range []string{"on the branch feature", "git switch main", "the session stays open"} {
+		if !strings.Contains(err.Error(), w) {
+			t.Errorf("the refusal %q lacks %q", err, w)
+		}
+	}
+	if fields != "" {
+		t.Errorf("WriteFields was called with %s", fields)
+	}
+	if got := f.git(t, s.Worktree, "log", "-1", "--format=%s"); got != AppliedSubject("10.0.0") {
+		t.Errorf("the branch gained a commit: %s", got)
+	}
+	if got := f.git(t, f.root, "rev-parse", "feature"); got != f.head {
+		t.Errorf("feature moved to %s", got)
+	}
+	if _, err := Load(f.root); err != nil {
+		t.Errorf("the session is gone: %v", err)
+	}
+
+	f.git(t, f.root, "switch", "-q", "main")
+	res, err := Finish(finishOptions(f, &fields))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := f.git(t, f.root, "rev-parse", "main"); got != res.Commit {
+		t.Errorf("main = %s, want the merge commit %s", got, res.Commit)
+	}
+}
+
 func TestFinishMergesMainIntoTheBranchWhenMainMoved(t *testing.T) {
 	f := sessionFixture(t)
 	s, err := Start(f.opts)

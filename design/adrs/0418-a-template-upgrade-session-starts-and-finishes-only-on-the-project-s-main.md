@@ -1,7 +1,7 @@
 ---
 id: ADR-0418
 title: "A template upgrade session starts and finishes only on the project's main branch, the first that exists of origin's default, main, master, and the branch checked out"
-status: proposed
+status: accepted
 date: 2026-12-30
 supersedes: []
 superseded_by: []
@@ -17,7 +17,7 @@ topics: [template, cli, git]
 
 On a checkout left on another branch, `flai upgrade start` therefore cut the upgrade from that branch, and `flai upgrade finish` would have landed on it ([I-0510](../issues/I-0510-a-template-upgrade-session-cuts-its-branch-from-the-main-checkout-s-head-not.md)). On authstar the checkout stood on `template-upgrade`, left by an upgrade made by hand.
 
-TH-1773 asks the operator to confirm the rule.
+The operator confirmed the rule on TH-1773.
 
 ## Decision
 

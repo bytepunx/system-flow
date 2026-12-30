@@ -75,7 +75,8 @@ func LayerSubject(to string) string {
 }
 
 // Finish lands the session open in the main checkout (ADR-0398 §7): it
-// refuses while a file is pending, commits the worktree on the upgrade
+// refuses while a file is pending, and while the main checkout is not on the
+// project's main branch, commits the worktree on the upgrade
 // branch with the lock's applied time and the manifest's template fields,
 // merges main into the branch when main moved since the session started,
 // runs the check, merges the branch into main with --no-ff in one commit
@@ -156,13 +157,16 @@ func finishPending(s *Session) []string {
 	return out
 }
 
-// finishMainBranch is the branch checked out in the main checkout at root,
-// which the upgrade lands on.
+// finishMainBranch is the project's main branch, which the upgrade lands on;
+// it refuses while the main checkout at root, where it lands, is not on it.
 func finishMainBranch(r execx.Runner, root string) (string, error) {
-	out, err := r.Run(root, "git", "symbolic-ref", "-q", "--short", "HEAD")
-	b := strings.TrimSpace(out)
-	if err != nil || b == "" {
-		return "", fmt.Errorf("read the branch checked out in the main checkout %s to land the template upgrade on: its HEAD is detached or unreadable; check out main there and finish again", root)
+	b, err := storygit.RequireOnMain(r, root)
+	var off *storygit.OffMainError
+	if errors.As(err, &off) {
+		return "", fmt.Errorf("land the template upgrade: %w, and finish again; the session stays open", err)
+	}
+	if err != nil {
+		return "", fmt.Errorf("land the template upgrade: %w", err)
 	}
 	return b, nil
 }
