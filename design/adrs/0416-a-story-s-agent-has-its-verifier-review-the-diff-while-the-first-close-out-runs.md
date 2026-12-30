@@ -6,6 +6,7 @@ date: 2026-12-30
 supersedes: []
 superseded_by: []
 refines: [ADR-0405]
+topics: [acceptance, workflow, testing, conventions, delegation]
 ---
 
 # ADR-0416 A story's agent has its verifier review the diff while the first close-out runs and fixes what both find in one commit, and the review after a fix reads the fix, the findings, and each met criterion whose files it changed
