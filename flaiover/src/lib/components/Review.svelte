@@ -46,7 +46,6 @@
 	import type { CardJob } from './BoardCard.svelte';
 	import type { LogRead } from '$lib/logs';
 	import { acceptLabel, issueRows, type Issue, type IssueRow } from '$lib/issues';
-	import IdLink from './IdLink.svelte';
 	import DiffView from '$lib/components/DiffView.svelte';
 	import CriterionWaiver from '$lib/components/CriterionWaiver.svelte';
 	import { openCriteria, type Waiver } from '$lib/waivers';
