@@ -252,7 +252,7 @@ What the run could not show is recorded as issues:
 
 ## An agent that cannot be started (S-1091)
 
-A strategic agent whose newest run could not be started, for an option its harness refuses or for any other cause, is named with the reason on one thread by `flai serve` on `system-flow.yaml`, however often it is tried ([ADR-0417](../adrs/0417-flai-refuses-an-agent-s-option-where-it-is-set-in-its-harness-s-own-words-and.md) § 5). The thread also names each open story whose own agent holds a refused option. `flai serve` resolves it once every agent on it can start. What it lists, and when an agent leaves the list, is in [flai-cli.md](flai-cli.md#what-a-harness-refuses-of-an-agent-adr-0417).
+A strategic agent whose newest run could not be started, for an option its harness refuses or for any other cause, is named with the reason on one thread by `flai serve` on `system-flow.yaml`, however often it is tried ([ADR-0417](../adrs/0417-flai-refuses-an-agent-s-option-where-it-is-set-in-its-harness-s-own-words-and.md) § 5). The thread also names each open story whose own agent holds a refused option. `flai serve` resolves it once nothing is left on it: an agent refused for an option leaves as soon as its harness takes its settings, and any other once it has started again. What it lists, and when an agent leaves the list, is in [flai-cli.md](flai-cli.md#what-a-harness-refuses-of-an-agent-adr-0417).
 
 ## The planner
 

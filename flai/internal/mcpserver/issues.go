@@ -39,6 +39,8 @@ type IssueStoryOut struct {
 	Issue  string `json:"issue"`
 	Draft  bool   `json:"draft"`
 
+	Warnings []string `json:"warnings,omitempty" jsonschema:"each option or role its harness refuses in the agent the story copied from the project's default; the story stands, and its agent cannot start until the option is removed from the story"`
+
 	IssueCommit      *storygit.Commit `json:"issue_commit,omitempty" jsonschema:"with story, the commit of the issue on that story's branch: its hash, subject, and paths (relative to the worktree, as git names them)"`
 	TouchesAdded     []string         `json:"touches_added,omitempty" jsonschema:"with story, the paths added to that story's touches; absent when its touches already covered every file committed"`
 	IssueCommitError string           `json:"issue_commit_error,omitempty" jsonschema:"with story, why the issue was not committed on that story's branch, or its touches not widened; the new story is made all the same"`
@@ -93,7 +95,7 @@ func (s *server) issueStory(ctx context.Context, _ *mcp.CallToolRequest, in Issu
 	if err != nil {
 		return nil, IssueStoryOut{}, fmt.Errorf("making a story for %s: %w", is.ID, refusal(err))
 	}
-	out := IssueStoryOut{ID: res.Item.ID, Title: res.Item.Title, Nature: res.Item.Nature, Path: s.rel(res.Item.Path), Issue: is.ID, Draft: res.Item.Draft}
+	out := IssueStoryOut{ID: res.Item.ID, Title: res.Item.Title, Nature: res.Item.Nature, Path: s.rel(res.Item.Path), Issue: is.ID, Draft: res.Item.Draft, Warnings: s.copiedAgentWarnings(res.Item)}
 	if recorder != "" {
 		done, err := s.commitLinkedIssue(src, is, recorder, res.Item.ID, in.Trailers)
 		out.IssueCommit, out.TouchesAdded = done.Commit, done.TouchesAdded

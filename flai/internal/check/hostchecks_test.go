@@ -237,8 +237,8 @@ func TestAManifestsRefusedOptionIsAWarning(t *testing.T) {
 		starts, ends string
 	}{
 		{8, `agent config zeal: claude-code takes no config key "zeal"`, "/settings/agents, or with flai agent set --unset zeal"},
-		{8, "agent role explore config effort: claude-code takes no config for role explore; it takes a model. No agent starts with it;", "/settings/agents, or with flai agent set --role-config explore.effort="},
-		{16, "planning.agent role verify config effort: claude-code takes no config for role verify; it takes a model. No agent starts with it;", "remove it with flai manifest set planning.agent=<json>, the block as JSON without it"},
+		{8, "agent role explore config effort: claude-code takes no config for role explore; it takes a model. It stops every start that uses it;", "/settings/agents, or with flai agent set --role-config explore.effort="},
+		{16, "planning.agent role verify config effort: claude-code takes no config for role verify; it takes a model. It stops every start that uses it;", "remove it with flai manifest set planning.agent=<json>, the block as JSON without it"},
 		{22, `orchestration.agent config zeal: claude-code takes no config key "zeal"`, "remove it from system-flow.yaml by hand"},
 	} {
 		f := got[i]

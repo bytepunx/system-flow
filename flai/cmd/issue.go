@@ -993,6 +993,7 @@ pushed.`,
 			if err != nil {
 				return fmt.Errorf("making a story for %s: %w", is.ID, err)
 			}
+			a.warnCopiedAgent(repo, res.Item)
 			var onBranch storyCommitted
 			issueErr := ""
 			if recorder != "" {

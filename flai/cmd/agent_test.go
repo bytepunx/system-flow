@@ -404,8 +404,8 @@ func TestAgentSetRefusesWhatEveryStartWouldRefuse(t *testing.T) {
 
 // ADR-0417 § 2: a default that is refused already is refused a change of
 // another field until the option goes, and a write that removes it, alone or
-// with others, is taken; one that is turned off, or has its role turned off,
-// is not judged.
+// with others, is taken. One that is turned off, or has its role turned off, is
+// judged all the same: the strategic agents still start with what it holds.
 func TestAgentSetOnADefaultThatIsRefusedAlready(t *testing.T) {
 	t.Parallel()
 	root := tempProject(t)
@@ -415,12 +415,14 @@ func TestAgentSetOnADefaultThatIsRefusedAlready(t *testing.T) {
 		args  []string
 		taken bool
 	}{
-		"another field":                      {refusedBlock, []string{"--model=claude-sonnet-5"}, false},
-		"the option removed":                 {refusedBlock, []string{"--role-config=explore.effort="}, true},
-		"the option removed, a model set":    {refusedBlock, []string{"--role-config=explore.effort=", "--model=claude-sonnet-5"}, true},
-		"its role removed":                   {refusedBlock, []string{"--unset-role=explore"}, true},
-		"another field of one that is off":   {refusedBlock + "  enabled: false\n", []string{"--model=claude-sonnet-5"}, true},
-		"another field, the role turned off": {refusedBlock + "      enabled: false\n", []string{"--model=claude-sonnet-5"}, true},
+		"another field":                          {refusedBlock, []string{"--model=claude-sonnet-5"}, false},
+		"the option removed":                     {refusedBlock, []string{"--role-config=explore.effort="}, true},
+		"the option removed, a model set":        {refusedBlock, []string{"--role-config=explore.effort=", "--model=claude-sonnet-5"}, true},
+		"its role removed":                       {refusedBlock, []string{"--unset-role=explore"}, true},
+		"another field of one that is off":       {refusedBlock + "  enabled: false\n", []string{"--model=claude-sonnet-5"}, false},
+		"another field, the role turned off":     {refusedBlock + "      enabled: false\n", []string{"--model=claude-sonnet-5"}, false},
+		"the option given, the role turned off":  {"agent:\n  harness: claude-code\n  roles:\n    explore:\n      enabled: false\n", []string{"--role-config=explore.effort=medium"}, false},
+		"the option given, the agent turned off": {"agent:\n  harness: claude-code\n  enabled: false\n", []string{"--role-config=explore.effort=medium"}, false},
 	} {
 		before := withDefaultAgent(t, root, c.block)
 		_, errOut, code := runIn(t, root, append([]string{"agent", "set"}, c.args...)...)
@@ -524,5 +526,49 @@ func TestStoryNewRefusesAnOptionItsHarnessRefuses(t *testing.T) {
 	}
 	if after := readManifest(t, root); after != before {
 		t.Errorf("the manifest changed:\n%s", after)
+	}
+}
+
+// ADR-0417 § 3: a story flai formula run or flai issue story makes copies the
+// default agent as flai story new's does, so each warns of a refused option on
+// its error stream, and makes the story all the same.
+func TestAStoryMadeWithNoAgentGivenIsWarnedOf(t *testing.T) {
+	t.Parallel()
+	const warned = "'s agent cannot start: " + exploreRefused + "; the story copied it from the project's default agent"
+	withFormula := func(t *testing.T) string {
+		return formulaProject(t, map[string]string{"release-check.md": releaseCheck})
+	}
+	for _, c := range []struct {
+		name  string
+		root  func(t *testing.T) string
+		first []string
+		args  []string
+	}{
+		{"a formula's", withFormula, nil, []string{"formula", "run", "release-check", "--input", "version=1.4.0", "--json"}},
+		{"an issue's", issueProject, []string{"issue", "new", "Fixture was ignored", "--class", "defect"}, []string{"issue", "story", "I-0001", "--json"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root := c.root(t)
+			hostWithHarnesses(t, root)
+			mf := filepath.Join(root, manifest.File)
+			if err := os.WriteFile(mf, []byte(strings.TrimRight(readManifest(t, root), "\n")+"\n"+refusedBlock), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if c.first != nil {
+				if _, errOut, code := runIn(t, root, c.first...); code != 0 {
+					t.Fatal(errOut)
+				}
+			}
+			out, errOut, code := runIn(t, root, c.args...)
+			if code != 0 || !json.Valid([]byte(out)) {
+				t.Fatalf("exit %d, want the story made and JSON alone on the output %q: %s", code, out, errOut)
+			}
+			if n := strings.Count(errOut, warned); n != 1 {
+				t.Errorf("warned of %d times, want once: %s", n, errOut)
+			}
+			if made, _ := filepath.Glob(filepath.Join(root, "wip/kanban/stories/S-*.md")); len(made) != 1 {
+				t.Errorf("stories made: %v", made)
+			}
+		})
 	}
 }

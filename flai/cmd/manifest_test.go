@@ -299,8 +299,9 @@ func TestManifestSetWritesAgentImageArgs(t *testing.T) {
 // ADR-0417 § 2: flai manifest set refuses an agent that holds an option its
 // harness refuses, with the block's key as the field and first in the reason,
 // where the dashboard's pane reads what it is about, and writes nothing. It
-// judges only the blocks it touches, and only what they hold themselves; one
-// turned off is not judged, and turning it on is.
+// judges only the blocks it touches, and only what they hold themselves. A
+// write that only turns an agent or a role off is taken, and turning it on is
+// judged; the default agent turned off is judged as one that is on.
 func TestManifestSetRefusesAnAgentOptionItsHarnessRefuses(t *testing.T) {
 	t.Parallel()
 	root := tempProject(t)
@@ -331,6 +332,8 @@ func TestManifestSetRefusesAnAgentOptionItsHarnessRefuses(t *testing.T) {
 		{"the role turned off", refusedBlock, []string{"agent.roles.explore.enabled=false"}, "", "", 0},
 		{"the default turned on", refusedBlock + "  enabled: false\n", []string{"agent.enabled=true"}, "agent", held, 1},
 		{"the default turned on by unsetting it", refusedBlock + "  enabled: false\n", []string{"--unset", "agent.enabled"}, "agent", held, 1},
+		{"another field of the default, turned off", refusedBlock + "  enabled: false\n", []string{"agent.auto_restarts=1"}, "agent", held, 1},
+		{"turned off with another field", refusedBlock, []string{"agent.enabled=false", "agent.auto_restarts=1"}, "agent", held, 1},
 		{"another field of the default", refusedBlock, []string{"agent.auto_restarts=1"}, "agent", held, 1},
 	} {
 		before := withDefaultAgent(t, root, c.block)

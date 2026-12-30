@@ -204,6 +204,9 @@ func (a *app) refusedAgents(repo *workitem.Repo, set []manifest.Assignment, unse
 	}
 	touched := slices.Clone(unset)
 	for _, s := range set {
+		if strings.HasSuffix(s.Key, ".enabled") && s.Value == "false" {
+			continue // an agent that cannot start can always be turned off
+		}
 		touched = append(touched, s.Key)
 	}
 	types := a.adapterTypes(repo)

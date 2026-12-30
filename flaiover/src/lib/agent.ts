@@ -1,9 +1,9 @@
 // Who works a story (S-0103): the harness that runs it, the model, and options for the harness.
 // The project's default is in system-flow.yaml; a story carries its own copy, which it overrides.
 // Roles (S-0189) are the agents for the work a story's agent hands to sub-agents, explore and
-// verify; the dashboard shows them and keeps them on a save, but for the options the operator
-// removes from one in the story's editor (S-1091), and flai sets them. Where an agent's model calls
-// go is its harness's provider (ADR-0369), never the agent's own.
+// verify; the dashboard shows them and keeps them on a save, but for a role, or a role's options,
+// the operator removes in the story's editor (S-1091), and flai sets them. Where an agent's model
+// calls go is its harness's provider (ADR-0369), never the agent's own.
 
 export type Role = { harness?: string; model?: string; config?: Record<string, string> };
 export type Agent = Role & { roles?: Record<string, Role> };
@@ -54,14 +54,16 @@ export function roleOptions(roles?: Record<string, Role>): Record<string, string
 	return out;
 }
 
-/** The roles with the options of those named removed and the rest of each kept. A role left with
- * nothing goes, since flai refuses a role that sets nothing. */
+/** The roles with the options of those named removed and the rest of each kept, and without those
+ * dropped. A role left with nothing goes, since flai refuses a role that sets nothing. */
 export function withoutOptions(
 	roles: Record<string, Role> | undefined,
-	names: string[]
+	names: string[],
+	dropped: string[] = []
 ): Record<string, Role> {
 	const out: Record<string, Role> = {};
 	for (const [n, role] of Object.entries(roles ?? {})) {
+		if (dropped.includes(n)) continue;
 		const kept = { ...role };
 		if (names.includes(n)) delete kept.config;
 		if (Object.keys(kept).length) out[n] = kept;

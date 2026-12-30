@@ -421,7 +421,7 @@ func refusedList(named []refusedAgent) string {
 func refusedThreadText(named []refusedAgent) string {
 	return "flai serve cannot start the agents listed below: strategic agents whose last start failed, and open stories whose agent holds an option its harness refuses.\n\n" +
 		"- **A strategic agent** is put right on [Configuration › Agents](" + harness.AgentsPage + "), in its own settings or in the project's default agent, which it falls back to. A harness that is disabled or not set up is put right on [Configuration › Harnesses](" + harness.HarnessesPage + ").\n" +
-		"- **A story** is put right in the editor on its own page, by removing the option. A story keeps the agent it was made with, so a change of the default agent does not reach it.\n\n" +
+		"- **A story** is put right in the editor on its own page, by removing the option, or the sub-agent, its line names. A story keeps the agent it was made with, so a change of the default agent does not reach it.\n\n" +
 		"flai serve adds an entry here when the list changes, and resolves this thread once nothing is left on it. An agent refused for an option leaves the list as soon as its harness takes its settings, and any other once it has started again.\n\n" +
 		refusedList(named)
 }

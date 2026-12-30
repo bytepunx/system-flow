@@ -88,6 +88,9 @@ describe('agent helpers (S-0103)', () => {
 			explore: { harness: 'claude-code', model: 'haiku' }
 		});
 		expect(withoutOptions(roles, [])).toEqual(roles);
+		expect(withoutOptions(roles, ['explore'], ['plan', 'explore'])).toEqual({
+			verify: roles.verify
+		});
 		expect(withoutOptions(undefined, ['explore'])).toEqual({});
 	});
 

@@ -193,22 +193,10 @@ func refusedAgent(refused []harness.Refusal, goOn func(harness.Refusal) string) 
 }
 
 // refusedDefault refuses next as the project's default agent for what its
-// harness refuses of it. It is judged as WriteAgent will write it, with the
-// enabled the manifest has, so that an agent or a role turned off is not
-// judged.
+// harness refuses of it, turned off or not: the strategic agents fall back to
+// it either way (harness.RefusedIn).
 func (a *app) refusedDefault(repo *workitem.Repo, next *manifest.Agent) error {
-	if next == nil {
-		return nil
-	}
 	m := repo.Manifest
-	next = next.Clone()
-	if was := repo.Manifest.Agent; was != nil {
-		next.Enabled = was.Enabled
-		for n, r := range next.Roles {
-			r.Enabled = was.Roles[n].Enabled
-			next.Roles[n] = r
-		}
-	}
 	m.Agent = next
 	return refusedAgent(harness.RefusedIn(m, "agent", a.adapterTypes(repo)), func(r harness.Refusal) string {
 		if r.Role == "" {

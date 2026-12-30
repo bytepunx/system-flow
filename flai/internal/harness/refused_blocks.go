@@ -13,21 +13,15 @@ import (
 
 // RefusedOver is what own's harness refuses of own, laid over base as a start
 // lays it (manifest.Agent.With): the refusals of an option, a role's harness,
-// or a role that own itself sets. It is nil for a block turned off with
-// enabled: false, so that an agent that cannot start can always be turned off
-// (ADR-0417 § 2).
+// or a role that own itself sets, but for a role in disabled. enabled is not
+// read, own's nor a role's: With carries neither to an agent, so what is turned
+// off in own still stops an agent that own is laid under or over.
 func RefusedOver(base, own *manifest.Agent, resolve Resolver, disabled ...string) []Refusal {
-	if own == nil || !own.IsEnabled() {
+	if own == nil {
 		return nil
 	}
-	off := disabled
-	for _, n := range own.RoleNames() {
-		if !own.Roles[n].IsEnabled() {
-			off = append(off[:len(off):len(off)], n) // With carries no role's enabled
-		}
-	}
 	var out []Refusal
-	for _, r := range Refused(base.With(own), resolve, off...) {
+	for _, r := range Refused(base.With(own), resolve, disabled...) {
 		if r.heldBy(own) {
 			out = append(out, r)
 		}
@@ -57,7 +51,11 @@ func (r Refusal) heldBy(a *manifest.Agent) bool {
 // RefusedIn is what is refused of the manifest's agent block at key, such as
 // agent or planning.agent, as KeyedAgents names it: over the project's default
 // agent, which every other block is laid over at its start. Nil for a block
-// that is not there.
+// that is not there, and for one other than the default turned off with
+// enabled: false, since nothing starts with it. The default agent is judged
+// turned off too, and so is a role it turns off: that stops the stories' agents
+// and their sub-agents alone, and every strategic agent still starts with the
+// rest of the block (ADR-0372 § 4).
 func RefusedIn(m manifest.Manifest, key string, resolve Resolver) []Refusal {
 	for _, k := range m.KeyedAgents() {
 		if k.Key != key {
@@ -65,6 +63,9 @@ func RefusedIn(m manifest.Manifest, key string, resolve Resolver) []Refusal {
 		}
 		if key == "agent" {
 			return RefusedOver(nil, k.Agent, resolve)
+		}
+		if !k.Agent.IsEnabled() {
+			return nil
 		}
 		return RefusedOver(m.Agent, k.Agent, resolve)
 	}

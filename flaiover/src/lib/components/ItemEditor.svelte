@@ -8,8 +8,8 @@
 	// is kept in the browser and laid over the next read (S-0871), so leaving the pane, a reload of
 	// the page, or a change on the server does not lose it. LogText draws flai's words and each
 	// finding's message, each ID in them a link that opens in a new tab, so that what was typed stays
-	// (S-1084). A story's sub-agent roles that have options are shown with them, and a button removes
-	// them (S-1091), so that an option its harness refuses is put right here; none is added here.
+	// (S-1084). A story's sub-agent roles are shown, and buttons remove a role's options or the role
+	// whole (S-1091), so that what its harness refuses of one is put right here; none is added here.
 	import { untrack } from 'svelte';
 	import { api } from '$lib/api';
 	import { render } from '$lib/markdown';
@@ -74,6 +74,8 @@
 		agentConfig: string;
 		/** each role's options as text, '' once removed */
 		roleConfig: Record<string, string>;
+		/** the roles removed whole, in name order */
+		rolesDropped: string[];
 		cost: ReturnType<typeof costFields>;
 		body: string;
 	};
@@ -98,6 +100,7 @@
 	let agentConfig = $state('');
 	// the options of the agent's sub-agent roles, by role; '' for those the operator removed (S-1091)
 	let roleConfig = $state<Record<string, string>>({});
+	let rolesDropped = $state<string[]>([]);
 	let cost = $state(costFields());
 	let body = $state('');
 	let preview = $state(false);
@@ -135,6 +138,7 @@
 			model: v.agent?.model ?? '',
 			agentConfig: configText(v.agent?.config),
 			roleConfig: roleOptions(v.agent?.roles),
+			rolesDropped: [],
 			cost: costFields(v.cost_of_delay),
 			body: v.body
 		};
@@ -154,6 +158,7 @@
 			model,
 			agentConfig,
 			roleConfig: $state.snapshot(roleConfig),
+			rolesDropped: $state.snapshot(rolesDropped),
 			cost: $state.snapshot(cost),
 			body
 		};
@@ -172,6 +177,7 @@
 		model = f.model;
 		agentConfig = f.agentConfig;
 		roleConfig = f.roleConfig;
+		rolesDropped = f.rolesDropped;
 		cost = f.cost;
 		body = f.body;
 	}
@@ -235,17 +241,33 @@
 		void load();
 	});
 
+	const roleNames = $derived(Object.keys(view?.agent?.roles ?? {}).sort());
 	const optionsRead = $derived(roleOptions(view?.agent?.roles));
 	const optionsRemoved = $derived(Object.keys(optionsRead).filter((r) => roleConfig[r] === ''));
-	const rolesKept = $derived(withoutOptions(view?.agent?.roles, optionsRemoved));
+	const rolesKept = $derived(withoutOptions(view?.agent?.roles, optionsRemoved, rolesDropped));
 
 	/** Remove a role's options from what a save sends, or put them back. */
 	function toggleOptions(role: string) {
 		roleConfig[role] = optionsRemoved.includes(role) ? optionsRead[role] : '';
 	}
 
-	/** What a save does to a role whose options were removed. */
+	/** Remove a role whole from what a save sends, or put it back. */
+	function toggleRole(role: string) {
+		rolesDropped = rolesDropped.includes(role)
+			? rolesDropped.filter((r) => r !== role)
+			: [...rolesDropped, role].sort();
+	}
+
+	/** What a role runs as, without its options, which are shown below it. */
+	function roleRuns(role: string): string {
+		const r = view?.agent?.roles?.[role];
+		return r ? roleLine({ harness: r.harness, model: r.model }) : '';
+	}
+
+	/** What a save does to a role that was removed, or whose options were; empty for any other. */
 	function removalNote(role: string): string {
+		if (rolesDropped.includes(role)) return `Saving removes ${role} from this story.`;
+		if (!optionsRemoved.includes(role)) return '';
 		const kept = rolesKept[role];
 		if (!kept) return `Saving removes ${role} from this story: it sets nothing but these options.`;
 		const line = roleLine(kept);
@@ -495,32 +517,51 @@
 				defaults={view.default_agent}
 				note="Empty fields leave this story without them; the default applies only to new stories"
 			/>
-			{#if Object.keys(optionsRead).length}
-				<fieldset class="rounded border border-line p-3 text-sm" data-testid="role-options">
-					<legend class="px-1 text-xs text-muted">options of this story's sub-agents</legend>
+			{#if roleNames.length}
+				<fieldset class="rounded border border-line p-3 text-sm" data-testid="agent-roles">
+					<legend class="px-1 text-xs text-muted">this story's sub-agents</legend>
 					<ul class="space-y-3">
-						{#each Object.entries(optionsRead) as [role, options] (role)}
+						{#each roleNames as role (role)}
+							{@const dropped = rolesDropped.includes(role)}
 							{@const removed = optionsRemoved.includes(role)}
-							{@const label = `${removed ? 'Undo removing' : 'Remove'} ${role}'s options`}
+							{@const runs = roleRuns(role)}
 							<li data-role={role}>
 								<div class="flex flex-wrap items-start justify-between gap-2">
 									<div class="min-w-0">
-										<span class="font-medium">{role}</span>
-										<p
-											class="font-mono text-xs break-words whitespace-pre-wrap"
-											class:line-through={removed}
-										>
-											{options}
-										</p>
+										<span class:line-through={dropped}>
+											<span class="font-medium">{role}</span>
+											{#if runs}<span class="text-muted">{runs}</span>{/if}
+										</span>
+										{#if optionsRead[role]}
+											<p
+												class="font-mono text-xs break-words whitespace-pre-wrap"
+												class:line-through={removed || dropped}
+											>
+												{optionsRead[role]}
+											</p>
+										{/if}
 									</div>
-									<!-- one button for both, so that the focus stays on it -->
-									<button
-										type="button"
-										class="rounded border border-line-strong px-2 py-1"
-										onclick={() => toggleOptions(role)}>{label}</button
-									>
+									<!-- each button both removes and undoes, so that the focus stays on it -->
+									<div class="flex flex-wrap gap-2">
+										{#if optionsRead[role] && !dropped}
+											<button
+												type="button"
+												class="rounded border border-line-strong px-2 py-1"
+												data-remove="options"
+												onclick={() => toggleOptions(role)}
+												>{removed ? 'Undo removing' : 'Remove'} {role}'s options</button
+											>
+										{/if}
+										<button
+											type="button"
+											class="rounded border border-line-strong px-2 py-1"
+											data-remove="role"
+											onclick={() => toggleRole(role)}
+											>{dropped ? 'Undo removing' : 'Remove'} {role}</button
+										>
+									</div>
 								</div>
-								<p class="text-xs text-muted" role="status">{removed ? removalNote(role) : ''}</p>
+								<p class="text-xs text-muted" role="status">{removalNote(role)}</p>
 							</li>
 						{/each}
 					</ul>

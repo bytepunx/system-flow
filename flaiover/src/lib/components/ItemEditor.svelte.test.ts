@@ -320,8 +320,8 @@ describe('ItemEditor (S-0085)', () => {
 		expect(sent()).toEqual({ agent: null, hash: view.hash });
 	});
 
-	// S-1091: a story's sub-agent roles show their options, which a button removes
-	describe("a sub-agent role's options", () => {
+	// S-1091: a story's sub-agent roles are shown, and buttons remove a role's options or the role
+	describe("a story's sub-agent roles", () => {
 		const withRoles = {
 			...view,
 			agent: {
@@ -341,24 +341,28 @@ describe('ItemEditor (S-0085)', () => {
 			api.mockImplementation((_url: string, init?: { method?: string }) =>
 				Promise.resolve(init?.method === 'PUT' ? answer(put.status, put.body) : answer(200, shown))
 			);
-		const box = () => document.querySelector('[data-testid="role-options"]');
+		const box = () => document.querySelector('[data-testid="agent-roles"]');
 		const row = (role: string) => box()!.querySelector(`[data-role="${role}"]`)!;
-		const button = (role: string) => row(role).querySelector('button')!;
+		const button = (role: string, removes = 'options') =>
+			row(role).querySelector<HTMLButtonElement>(`[data-remove="${removes}"]`)!;
 		const note = (role: string) => row(role).querySelector('[role="status"]')!.textContent;
 		const saveButton = () =>
 			document.querySelector<HTMLButtonElement>('[data-testid="edit-save"]')!;
-		const press = (role: string) => {
-			button(role).click();
+		const press = (role: string, removes = 'options') => {
+			button(role, removes).click();
 			flushSync();
 		};
 
-		it('shows them for each role that has some, and saves without them, keeping the model', async () => {
+		it("shows each role with its options, and saves without a role's options, keeping its model", async () => {
 			serve();
 			await mountIt();
 			expect([...box()!.querySelectorAll('li')].map((li) => li.dataset.role)).toEqual([
 				'explore',
+				'plan',
 				'verify'
 			]);
+			expect(row('plan').textContent).toContain('claude-sonnet-5');
+			expect(button('plan')).toBeNull(); // it has no options to remove
 			expect(row('explore').querySelector('p')!.textContent).toBe('effort=medium\nmax_turns=9');
 			expect(note('explore')).toBe('');
 			expect(saveButton().disabled).toBe(true);
@@ -400,8 +404,35 @@ describe('ItemEditor (S-0085)', () => {
 			expect(sent()).toEqual({ agent: null, hash: view.hash });
 		});
 
-		it('shows nothing new for a story whose roles have no options, or that has no agent', async () => {
-			for (const agent of [undefined, { model: 'm', roles: { plan: { model: 'n' } } }]) {
+		// a role its harness has no sub-agent for, or on a harness of another type, has no option that
+		// could go instead (ADR-0417 § 1)
+		it('removes a role whole, whether or not it has options, and undoes it', async () => {
+			serve();
+			await mountIt();
+			const b = button('plan', 'role');
+			expect(b.textContent).toBe('Remove plan');
+			b.focus();
+			press('plan', 'role');
+			expect(document.activeElement).toBe(b);
+			expect(b.textContent).toBe('Undo removing plan');
+			expect(note('plan')).toBe('Saving removes plan from this story.');
+			press('plan', 'role');
+			expect(note('plan')).toBe('');
+			expect(saveButton().disabled).toBe(true);
+			press('plan', 'role');
+			press('explore');
+			press('explore', 'role');
+			expect(button('explore')).toBeNull(); // the role goes, its options with it
+			expect(note('explore')).toBe('Saving removes explore from this story.');
+			await submit();
+			expect(sent()).toEqual({
+				agent: { ...withRoles.agent, roles: { verify: withRoles.agent.roles.verify } },
+				hash: view.hash
+			});
+		});
+
+		it('shows nothing new for a story whose agent has no roles, or that has no agent', async () => {
+			for (const agent of [undefined, { model: 'm' }]) {
 				serve(undefined, { ...view, agent });
 				await mountIt();
 				expect(document.querySelector('[data-testid="agent-fields"]')).not.toBeNull();

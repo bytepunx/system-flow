@@ -375,6 +375,7 @@ func (a *app) formulaRun(name string, given map[string]string, epic string, opt 
 		msg += ", ready"
 	}
 	run.Commit, run.CommitError = a.commitFormulaRun(repo, opt.autocommit, msg, opt.trailers, paths)
+	a.warnCopiedAgent(repo, story.Item)
 	if a.jsonOut {
 		return a.printJSON(run)
 	}

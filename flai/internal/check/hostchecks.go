@@ -81,7 +81,7 @@ func refusedOptions(res *Result, repo *workitem.Repo, cfg config.Config) {
 	for _, k := range repo.Manifest.KeyedAgents() {
 		block, _, _ := strings.Cut(k.Key, ".")
 		for _, r := range harness.RefusedIn(repo.Manifest, k.Key, resolve) {
-			addHostFindingAt(res, codeAgentRefused, manifest.File, keyLine(mf, block), fmt.Sprintf("%s. No agent starts with it; remove it %s", r.In(k.Key), blockRemoval(k.Key, r)))
+			addHostFindingAt(res, codeAgentRefused, manifest.File, keyLine(mf, block), fmt.Sprintf("%s. It stops every start that uses it; remove it %s", r.In(k.Key), blockRemoval(k.Key, r)))
 		}
 	}
 	items, err := repo.List(false)

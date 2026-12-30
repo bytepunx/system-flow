@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/bytepunx/system-flow/flai/internal/issues"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/usage"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -683,4 +684,22 @@ func countStories(items []*workitem.Item) int {
 		}
 	}
 	return n
+}
+
+// ADR-0417 § 3: issue_story makes the story with the default agent's copy
+// whatever that holds, and warns in its answer of what its harness refuses.
+func TestIssueStoryWarnsOfARefusedDefault(t *testing.T) {
+	t.Parallel()
+	f := setupWith(t, onHost(t))
+	f.repo.Manifest.Agent = &manifest.Agent{Harness: "claude-code", Roles: map[string]manifest.Role{"explore": {Config: map[string]string{"effort": "medium"}}}}
+	if _, err := issues.New(f.repo, issues.NewOptions{Title: "Fixture was ignored", Class: "defect", Now: t0}); err != nil {
+		t.Fatal(err)
+	}
+	out, failed := f.call(t, "issue_story", map[string]any{"id": "I-1"})
+	if failed != "" {
+		t.Fatal(failed)
+	}
+	if w := toStrings(out["warnings"]); len(w) != 1 || !strings.Contains(w[0], "'s agent cannot start: agent role explore config effort: claude-code takes no config for role explore") {
+		t.Errorf("a story made with the refused default is warned of: %v", out["warnings"])
+	}
 }

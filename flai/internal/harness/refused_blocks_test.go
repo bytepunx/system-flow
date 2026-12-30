@@ -10,8 +10,9 @@ import (
 )
 
 // ADR-0417 § 2: a block of the manifest is judged over the default agent it
-// falls back to and answered only for what it holds itself, and one that is
-// turned off is not judged.
+// falls back to and answered only for what it holds itself. One that is turned
+// off is not judged, since nothing starts with it, but a role turned off in it
+// is: enabled reaches no strategic agent's roles.
 func TestAManifestsBlockIsRefusedWhatItHoldsItself(t *testing.T) {
 	off := false
 	effort := map[string]string{"effort": "medium"}
@@ -32,7 +33,7 @@ func TestAManifestsBlockIsRefusedWhatItHoldsItself(t *testing.T) {
 		"orchestration.agent":  {"role verify config effort"},
 		"analysis.agent":       nil,
 		"digest.agent":         nil,
-		"assistant.agent":      nil,
+		"assistant.agent":      {"role verify config effort"},
 		"roles.reviewer.agent": {"config zeal"},
 		"roles.nobody.agent":   nil,
 	} {
@@ -43,6 +44,27 @@ func TestAManifestsBlockIsRefusedWhatItHoldsItself(t *testing.T) {
 	got := harness.RefusedIn(m, "orchestration.agent", byType)[0].In("orchestration.agent")
 	if want := "orchestration.agent role verify config effort: claude-code takes no config for role verify; it takes a model"; got != want {
 		t.Errorf("said as %q, want %q", got, want)
+	}
+}
+
+// ADR-0372 § 4, ADR-0417 § 2: turning the default agent or its role off stops
+// the stories' agents or their sub-agent alone, and every strategic agent
+// still starts with the block's options, so it is judged all the same.
+func TestADefaultTurnedOffIsStillRefusedWhatItHolds(t *testing.T) {
+	off := false
+	effort := map[string]string{"effort": "medium"}
+	for name, a := range map[string]*manifest.Agent{
+		"the agent off": {Harness: harness.ClaudeCode, Enabled: &off, Roles: map[string]manifest.Role{manifest.RoleExplore: {Config: effort}}},
+		"the role off":  {Harness: harness.ClaudeCode, Roles: map[string]manifest.Role{manifest.RoleExplore: {Config: effort, Enabled: &off}}},
+	} {
+		m := manifest.Manifest{Agent: a}
+		want := []string{"role explore config effort"}
+		if got := paths(harness.RefusedIn(m, "agent", byType)); !slices.Equal(got, want) {
+			t.Errorf("%s: refused %q, want %q", name, got, want)
+		}
+		if got := paths(harness.Refused(m.PlanningAgent(), byType)); !slices.Equal(got, want) {
+			t.Errorf("%s: the planner's start is refused %q, want %q", name, got, want)
+		}
 	}
 }
 

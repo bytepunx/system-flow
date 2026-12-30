@@ -1074,18 +1074,18 @@ S-1091, [ADR-0417](../adrs/0417-flai-refuses-an-agent-s-option-where-it-is-set-i
 | `container` | An `inner` it cannot run; otherwise what the inner harness refuses |
 | `command` | Nothing: the operator's program reads the options |
 
-`refused_blocks.go` judges a block where it is written: over the block it falls back to at its start, and only for what it holds itself (`RefusedIn` for a block of the manifest, `RefusedStory` for a story's). An option that comes from the default agent is the default's to put right. Nothing is refused of a block turned off with `enabled: false`, of a harness whose name does not resolve, of `none`, or when the host configuration cannot be read.
+`refused_blocks.go` judges a block where it is written: over the block it falls back to at its start, and only for what it holds itself (`RefusedIn` for a block of the manifest, `RefusedStory` for a story's). An option that comes from the default agent is the default's to put right. The default agent is judged turned off too, and so is a role it turns off, since every strategic agent still falls back to them (ADR-0372 § 4). Nothing is refused of any other block turned off with `enabled: false`, of a harness whose name does not resolve, of `none`, or when the host configuration cannot be read.
 
 **The writes.** Each refuses with nothing written, the key first: `agent role explore config effort: claude-code takes no config for role explore; it takes a model`.
 
 | Write | What it judges |
 |-------|----------------|
 | `flai agent set`, and the host API's `settings.default_agent`, which runs it | The default agent as it would be |
-| `flai manifest set`, and `settings.manifest` | Each agent block the change touches, as it would be; the refusal's field is the block's key |
+| `flai manifest set`, and `settings.manifest` | Each agent block the change touches, as it would be, but for one it only turns off, or a role of it; the refusal's field is the block's key |
 | `flai edit`, `item_edit`, and `item.edit`, when they give an agent field | The story's block as it would be |
 | `flai story new`, `item_new`, and `item.new`, when they give an agent field | The block the story would hold, an option copied from the default included |
 
-So a block refused already is refused in every write of it until the option goes, and a write that removes it is taken. A story made with no agent field of its own is made with the default's copy whatever that holds, since a scheduled story must not be lost to it. `flai story new` then warns on its error stream, and `item_new` in `warnings`.
+So a block refused already is refused in every write of it until the option goes, and a write that removes it is taken. A story made with no agent field of its own is made with the default's copy whatever that holds, since a scheduled story must not be lost to it. `flai story new`, `flai issue story`, and `flai formula run` then warn on their error stream (`warnCopiedAgent`), and `item_new` and `issue_story` in `warnings`. A new harness for the default agent judges no other block: `flai check` lists what it refuses of those that fall back to it.
 
 **The check.** `agent.refused` (`refusedOptions` in `flai/internal/check/hostchecks.go`) is a warning `--strict` passes over, for each refused option of the manifest's blocks, on `system-flow.yaml`, and of each open story's own block, on the story's file (`RefusedStories`). Each says how to remove it. It is marked unchecked, since the host decides what a name resolves to: a check scoped to a story shows that story's own and leaves out every other, and a close-out records no issue for it.
 
@@ -1094,7 +1094,7 @@ So a block refused already is refused in every write of it until the option goes
 - each strategic agent, the merger and each defined role among them, whose newest run over all its items could not be started, once, with the reason its start gave. A start held for the budget, an image job, or the MCP server is no failure, and an agent turned off, by its block or its host action, is left out;
 - each option `RefusedStories` gives.
 
-It opens the thread when there is something to list, adds an entry only when the list changes, and resolves it when nothing is left. The steps a start's error carries, such as **Make the image**, are drawn on the entry as actions (ADR-0402). A run its harness refused for an option is recorded with `option_refused`, and leaves the list as soon as `harness.Refused` gives nothing for the agent it would start with now. Any other leaves once a later run of that agent starts. A start refused before a run is recorded, as the planner's, the analyzer's, and the curator's on a disabled harness are, is answered to whoever asked for it and is not listed.
+It opens the thread when there is something to list, adds an entry only when the list changes, and resolves it when nothing is left. The steps a start's error carries, such as **Make the image**, are drawn on the entry as actions (ADR-0402). A run its harness refused for an option is recorded with `option_refused`, and leaves the list as soon as `harness.Refused` gives nothing for the agent it would start with now. Any other leaves once a later run of that agent starts. A start refused before a run is recorded, as every strategic agent's but the orchestrator's is on a harness that is disabled or not listed (`refuseUnstartable`), is answered to whoever asked for it, or logged, and is not listed.
 
 The record is `refused-threads.json` in the serve folder, by project root: the thread, and what its newest entry names. A restart therefore opens no second thread. A thread the operator resolved is followed by another only once the list gains a name or a reason. When the record is lost, the open thread is found by its title.
 

@@ -490,14 +490,14 @@ While `flai serve` cannot start one of the project's agents as it is set, it kee
 | Line | What to do |
 |------|------------|
 | A strategic agent, such as the planner, with an option its harness refuses: `claude-code takes no config for role explore; it takes a model` | Remove the option on the dashboard's Agents page, `/settings/agents`. Most often it is in the project's default agent, which every strategic agent falls back to |
-| A strategic agent whose harness is disabled or not listed | Turn the harness on or add it on the Harnesses page, `/settings/harnesses`, or name another for the agent |
+| The orchestrator, whose harness is disabled or not listed | Turn the harness on or add it on the Harnesses page, `/settings/harnesses`, or name another for it |
 | A strategic agent whose image could not be made | Clear the cause the line gives, then press the button on the entry |
-| A story, with the option its harness refuses | Open the story, press **edit…**, and remove the option. A story keeps the agent it was made with, so a change of the default agent does not reach it |
+| A story, with the option, or the sub-agent, its harness refuses | Open the story, press **edit…**, and remove the option or the sub-agent. A story keeps the agent it was made with, so a change of the default agent does not reach it |
 
 - **One thread, however many failures.** Each agent is one line, over every item it was tried on. An entry is added only when the list changes.
 - **It closes itself.** An agent refused for an option leaves the list as soon as its harness takes its settings. Any other leaves once it has started again. A story leaves once its option is gone. When nothing is left, `flai serve` resolves the thread.
 - **If you resolve it first,** another is opened only when something new cannot start.
-- **What is not on it.** A start held for the budget, an image being made, or the MCP server, and an agent you turned off.
+- **What is not on it.** A start held for the budget, an image being made, or the MCP server, and an agent you turned off. Nor is any other strategic agent than the orchestrator whose harness is disabled or not listed: no run of it is recorded, and the reason is in the answer to whoever asked for it, or in `flai serve`'s log.
 
 Saving such an option is refused in the first place, on the dashboard and by every flai command, where this host knows the harness ([Who works a story](../users/flai.md#who-works-a-story-its-agent)). The thread is for one written by hand, saved on another host or by an older flai, or refused for another reason. `flai serve` keeps what it said in `refused-threads.json` in `~/.flai/serve/`.
 

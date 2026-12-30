@@ -450,12 +450,12 @@ $ flai agent set --role-config explore.effort=medium
 rule: agent role explore config effort: claude-code takes no config for role explore; it takes a model (leave it out, or remove it with --role-config explore.effort=)
 ```
 
-An agent that already holds such an option cannot start. Until you remove the option, every other change of that agent is refused too, except turning it off.
+An agent that already holds such an option cannot start. Until you remove the option, every other change of that agent is refused too, except turning it off. The project's default agent is judged even while it, or the sub-agent role, is turned off: that stops the stories' agents or their sub-agent alone, and the planner and the other strategic agents still start with the option.
 
 - **Find them.** `flai check` warns `agent.refused` of each one in `system-flow.yaml` and in each open story, with how to remove it. `flai serve` also keeps [one thread](../operators/index.md#the-thread-on-agents-that-cannot-be-started-s-1091) open to you while there is one.
 - **The default agent.** `flai agent set --unset <key>` removes an option of its own, and `flai agent set --role-config <role>.<key>=` one of a role.
-- **A story.** A story keeps the agent it was made with, so putting the default right does not reach it. `flai edit S-0007 --role-config explore.effort=` removes a role's option, `--agent-config <key>=` one of its own, and the story's [editor](flaiover.md#editing-a-story-or-an-epic) removes either.
-- **A story made with a refused default.** It is made all the same, with a warning, so that a scheduled story is not lost. Remove the option from the default and from the story.
+- **A story.** A story keeps the agent it was made with, so putting the default right does not reach it. `flai edit S-0007 --role-config explore.effort=` removes a role's option, `--unset-role <role>` a role its harness cannot run, and `--agent-config <key>=` an option of its own. The story's [editor](flaiover.md#editing-a-story-or-an-epic) removes any of them.
+- **A story made with a refused default.** It is made all the same, by `flai story new`, `flai issue story`, `flai formula run`, `item_new`, or `issue_story`, with a warning, so that a scheduled story is not lost. Remove the option from the default and from the story.
 
 flai judges an option by the harness on this host. Where it does not know the harness's name, or cannot read the host's configuration, the save is taken, and the start says what is wrong.
 

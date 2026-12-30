@@ -36,20 +36,21 @@ Each answer begins with the key it is about, such as `agent role explore config 
 `flai agent set`, `flai edit`, `flai story new`, `flai manifest set`, and the MCP tools `item_new` and `item_edit` resolve the harness on the host as a start does (ADR-0372 § 2), with ADR-0261's fallbacks for a block that names none. They refuse the write when the block, as it would be after it, holds an option the harness refuses. Nothing is written. The dashboard's saves run those commands, so they refuse too. The refusal says how to remove the option.
 
 - **A block refused already, changed in another field**, is refused until the option goes. The same write may remove it, and a write that only removes it is taken. An agent that cannot start is not worth a commit of its model.
-- **A write judges only the options its own block holds.** An option that comes from the default agent under it is the default's to put right, and holds up no write of another block. A write that sets no agent field is not judged.
-- **A block turned off with `enabled: false` is not judged**, so that an agent that cannot start can always be turned off. Turning it on is a write of the block, and is judged.
+- **A write judges only the options its own block holds.** An option that comes from the default agent under it is the default's to put right, and holds up no write of another block. A write that sets no agent field is not judged. Nor does a new harness for the default agent judge the blocks that fall back to it: an option of theirs that the new harness refuses is `flai check`'s to list, and the thread's once a start fails.
+- **A write that only turns an agent or a role off is taken**, so that an agent that cannot start can always be turned off. Turning it on is judged.
+- **The default agent is judged whether it is on or off, and so is a role it turns off.** ADR-0372 § 4 turns off the stories' agents with the one, and a sub-agent of their sessions with the other. Every strategic agent still falls back to the block, and its start gives its harness the option. Any other block turned off is not judged, since nothing starts with it.
 - **A harness whose name does not resolve** is not judged: the write is taken as today, `flai check` warns `agent.harness`, and the start refuses.
 - **A host configuration that cannot be read** is not judged either, nor is `none`, which flai starts nothing on. A repository is edited on hosts that run no agent.
 
 ### 3. A copied default is no refusal
 
-A story made with the project's default agent, and no agent field of its own, is made even when that default holds a refused option. A story made on a schedule must not be lost to a setting nobody gave it. The command warns on its error stream, the MCP tool in its answer, and the story is listed as § 4 and § 5 say.
+A story made with the project's default agent, and no agent field of its own, is made even when that default holds a refused option. A story made on a schedule must not be lost to a setting nobody gave it. The command that made it (`flai story new`, `flai issue story`, or `flai formula run`) warns on its error stream, the MCP tool (`item_new` or `issue_story`) in its answer, and the story is listed as § 4 and § 5 say.
 
 ### 4. `flai check` lists what is refused already
 
 One rule in `flai/internal/check/hostchecks.go` reports each refused option of the manifest's agent blocks, on `system-flow.yaml` with its key, and of each open story's own block, on the story's file with the command that removes it. It is a warning `--strict` passes over, marked as unchecked where the host cannot be read, for the reason ADR-0372 § 1 gives: another host, or CI, resolves the name otherwise. A story that is done, cancelled, or archived is history and is left alone.
 
-flai lists the stories and rewrites none. A story's agent block is the operator's. They remove the option in the story's editor, which gains a control for it, or with `flai edit`.
+flai lists the stories and rewrites none. A story's agent block is the operator's. They remove the option, or a role its harness cannot run, in the story's editor, which gains a control for each, or with `flai edit`.
 
 ### 5. One thread
 
@@ -58,7 +59,7 @@ flai lists the stories and rewrites none. A story's agent block is the operator'
 - **a strategic agent whose newest run could not be started**, whatever the cause, with the reason its start gave. The planner, the orchestrator, the analyzer, the curator, and each role the project defines count once each, over all their items;
 - **an open story whose own block holds a refused option**, by § 4's list.
 
-A start held for the budget, an image job, or the MCP server has not failed, and is not named. Nor is an agent the operator turned off. The thread sends the operator to the Agents page or to the story's editor.
+A start held for the budget, an image job, or the MCP server has not failed, and is not named. Nor is an agent the operator turned off, nor a start refused before a run is recorded, as every strategic agent's but the orchestrator's is on a harness that is disabled or not listed (ADR-0372 § 3): the list is read from the runs. The thread sends the operator to the Agents page or to the story's editor.
 
 It is recorded in the serve folder by project, so it is opened once and a restart of `flai serve` opens no second. A new entry is written only when what it names changes. A start refused for an option leaves the list once the harness would refuse the block no more. Any other failed start leaves it once that role has a later run that started. When nothing is left, `flai serve` resolves the thread with an entry saying so.
 
