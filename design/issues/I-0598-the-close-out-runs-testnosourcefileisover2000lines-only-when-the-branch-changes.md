@@ -7,7 +7,7 @@ count: 1
 cost: 25m
 first_reported: 2026-12-30T10:18:16Z
 last_reported: 2026-12-30T10:18:16Z
-updated: 2026-12-30T10:18:16Z
+updated: 2026-12-30T15:04:57Z
 ---
 
 # I-0598 The close-out runs TestNoSourceFileIsOver2000Lines only when the branch changes flai/internal/check, so a file grown past 2,000 lines is found only in the validating lane
@@ -22,3 +22,5 @@ Story: S-1089.
 S-1089: the branch took flai/internal/verify/story.go from under 2,000 lines to 2,032. The test that forbids it reads every Go file under flai but sits in the package flai/internal/check, and the go-test tier runs the packages the branch changed, so every close-out after the file passed 2,000 lines passed too. The lane's integration suite found it after 7m30s and sent the story back (TH-1767), which costs a fix, a close-out, a review, and a second lane run. Fix: run the guard for any change to a Go file under flai, for instance as a small tier of its own or as a finding of flai check.
 
 ## Remediation
+
+Story S-1106 remediates this issue, created from it at 2026-12-30T15:04:57Z.
