@@ -7,7 +7,7 @@ count: 3
 cost: 23m
 first_reported: 2026-12-20T22:23:56Z
 last_reported: 2026-12-21T10:18:17Z
-updated: 2026-12-21T10:18:17Z
+updated: 2026-12-30T12:32:59Z
 usage:
   strategic:
     - kind: analyzer
@@ -52,3 +52,5 @@ Read at e0ad3d9e6: flai/internal/upgrade/session.go line 382 runs `git rev-parse
 ## Remediation
 
 Found by the analysis in [2026-12-21-all.md](../analysis/2026-12-21-all.md).
+
+Story S-1095 remediates this issue, created from it at 2026-12-30T12:32:59Z.
