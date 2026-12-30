@@ -143,6 +143,28 @@ describe('splitIds', () => {
 		expect(splitIds('')).toEqual([]);
 	});
 
+	// TH-1756: the old scan sliced and searched all the text before each ID, and took 3.7 s on
+	// 148 KB holding 4,000 IDs; walking out to the whitespace takes a few milliseconds.
+	it('splits a long text holding many IDs in time linear in its length', () => {
+		const n = 4000;
+		const line = Array.from(
+			{ length: n },
+			(_, i) =>
+				`S-${String(i + 1000).padStart(4, '0')} waits on wip/threads/TH-${i + 1000}-a.md and`
+		).join(' ');
+		const glued = Array.from({ length: n }, (_, i) => `T-${i + 1000}`).join('/');
+		const started = performance.now();
+		const found = ids(line);
+		const gluedIds = ids(glued);
+		const took = performance.now() - started;
+		expect(line.length).toBeGreaterThan(148_000);
+		expect(found).toHaveLength(n);
+		expect(found[n - 1]).toBe(`S-${n + 999}`);
+		expect(gluedIds).toHaveLength(n);
+		expect(joined(line)).toBe(line);
+		expect(took).toBeLessThan(1000);
+	});
+
 	it('gives back the input when its runs are joined', () => {
 		for (const text of [
 			'S-1048 waits for TH-1595 (asked in MS-0001); see wip/threads/TH-1595-plan.md.',
