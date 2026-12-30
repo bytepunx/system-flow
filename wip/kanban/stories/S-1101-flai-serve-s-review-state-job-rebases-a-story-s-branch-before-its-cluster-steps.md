@@ -6,7 +6,7 @@ title: flai serve's review state job rebases a story's branch before its cluster
 status: backlog
 owner: alex
 created: 2026-12-30T12:33:07Z
-updated: 2026-12-30T14:32:43Z
+updated: 2026-12-30T14:55:55Z
 transitions: []
 tags: [cli]
 topics: [kluster, deployment]
@@ -44,7 +44,6 @@ usage:
           cache_read: 794408
           cache_write: 135786
           cost: 1.1782
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 33m
@@ -59,6 +58,9 @@ forecast:
   basis: "Its own forecast of 50m; 19th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1097, S-1092, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1098, S-1099 and S-1100."
   by: flai
   at: 2026-12-30T14:32:43Z
+finalized:
+  by: alex
+  at: 2026-12-30T14:55:55Z
 ---
 # S-1101 flai serve's review state job rebases a story's branch before its cluster steps, and kluster.AtHead counts no deploy whose commit the rebase took out of the head's history, so a main commit that changes only wip/ redeploys the namespace in place
 
