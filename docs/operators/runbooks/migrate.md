@@ -1,6 +1,6 @@
 ---
 title: "Runbook: migrate"
-updated: 2026-12-19
+updated: 2026-12-30
 status: active
 ---
 
@@ -88,7 +88,7 @@ git diff --stat            # one reviewable change; commit it
 
 A session keeps main as it is until the upgrade lands, in one merge commit ([ADR-0398](../../../design/adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md)). Each command works on the main checkout, from wherever in the repository it runs.
 
-1. On a clean main checkout, start it. It cuts the branch `template-upgrade/v<to>` from main, applies the template in the worktree `.flai-cache/upgrade/worktree` as `flai upgrade --replace-all` does, commits that, and lists each changed file, pending:
+1. On a clean main checkout, on the project's main branch, start it. It cuts the branch `template-upgrade/v<to>` from main, applies the template in the worktree `.flai-cache/upgrade/worktree` as `flai upgrade --replace-all` does, commits that, and lists each changed file, pending:
 
    ```bash
    flai upgrade start             # or --ref <tag>
@@ -121,6 +121,45 @@ To drop the upgrade at any step, abandon it. It removes the worktree, the branch
 
 ```bash
 flai upgrade abandon
+```
+
+#### When start or finish says the main checkout is not on main
+
+Both refuse and change nothing while the main checkout is on another branch, such as a `template-upgrade` left from an upgrade done by hand ([ADR-0418](../../../design/adrs/0418-a-template-upgrade-session-starts-and-finishes-only-on-the-project-s-main.md)). Put it right in this order, in the main checkout. Where the refusal names another branch than `main`, use that one.
+
+1. See what main lacks. Decide whether each commit belongs on main:
+
+   ```bash
+   git log --oneline main..HEAD
+   ```
+
+2. See what is uncommitted, flai's own files under `wip/` among it. Git carries these files over in the next step, or refuses to switch and names those that differ between the branches. Commit those on the old branch first, and merge it in step 3:
+
+   ```bash
+   git status --short
+   ```
+
+3. Go back to main, then merge what step 1 found to belong there:
+
+   ```bash
+   git switch main
+   git merge template-upgrade     # only when main should have its commits
+   ```
+
+4. Rename the old branch, which keeps its commits. Delete it instead, with `git branch -d`, when main has them all:
+
+   ```bash
+   git branch -m template-upgrade old-template-upgrade
+   ```
+
+5. Run `flai upgrade start`, or `flai upgrade finish`, again.
+
+Renaming the old branch alone is not enough: the main checkout stays on it under its new name, and start refuses again.
+
+Look at the open stories too. A sync rebases a story onto the branch checked out in the main checkout, so a story synced while that was the old branch may hold its commits, and would land them with its own. List what each holds beyond main, and take out what is not the story's before you accept it:
+
+```bash
+git log --oneline main..story/S-nnnn
 ```
 
 ## Work item IDs from three digits to four
