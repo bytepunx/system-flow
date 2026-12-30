@@ -10,7 +10,9 @@
 	// Under the box the operator may allow the assistant, for the turn that answers this message
 	// alone, a permission that is off in its settings (S-0970): what each does and what can go wrong
 	// beside its tick, the ticks cleared once the message is taken and when another conversation is
-	// shown; and each message says what was allowed with it.
+	// shown; and each message says what was allowed with it. The title, the operator's messages, and
+	// the gate's reason are drawn by LogText, so that an artifact ID in one is a link (S-1083); a
+	// message keeps its line breaks.
 	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import {
@@ -23,6 +25,7 @@
 	import { localTime } from '$lib/localtime';
 	import { render } from '$lib/markdown';
 	import { UNTITLED } from './ConversationTile.svelte';
+	import LogText from './LogText.svelte';
 
 	let {
 		messages,
@@ -112,7 +115,7 @@
 
 <section class="flex h-full min-h-0 flex-col gap-3" data-testid="assistant-chat">
 	<h2 class="truncate text-lg font-medium text-ink" data-testid="chat-title">
-		{title.trim() || UNTITLED}
+		<LogText text={title.trim() || UNTITLED} />
 	</h2>
 
 	<div
@@ -158,7 +161,7 @@
 								class="mt-0.5 max-w-full rounded-lg bg-primary-soft px-3 py-2 text-sm whitespace-pre-wrap text-ink"
 								data-testid="chat-text"
 							>
-								{m.text}
+								<LogText text={m.text} />
 							</p>
 						{:else}
 							<!-- Replies and flai's notices are markdown; raw HTML in them shows as text. -->
@@ -242,7 +245,7 @@
 			>
 			<span id="{uid}-hint" class="text-xs text-muted" data-testid="chat-hint">
 				{#if !gate.allowed}
-					<span class="text-warn" data-testid="chat-refused">{gate.why}</span>
+					<span class="text-warn" data-testid="chat-refused"><LogText text={gate.why} /></span>
 				{:else}
 					Enter sends, Shift+Enter starts a new line.
 				{/if}

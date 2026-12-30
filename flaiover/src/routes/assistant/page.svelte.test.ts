@@ -7,6 +7,8 @@
 // S-1036: a send refused for a host action that is off is drawn by Refusal and never names the
 // command: its Turn on; Upgrade flai for an older flai's refusal with only the command; and that
 // settings is turned on only in a shell while the Turn on's settings host action is off.
+// S-1083: an artifact ID in why the assistant is off, a failed read, or a refused deletion is a
+// link; a tile and its menu stay text.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type { Action } from '$lib/actions';
@@ -59,6 +61,14 @@ const refusedOff = (actions?: Action[]) =>
 		...(actions ? { actions } : {})
 	});
 
+/** The ID links within an element, each as its text and where it goes. */
+const idLinks = (within: ParentNode | null) =>
+	[...within!.querySelectorAll('[data-testid="id-link"]')].map((a) => [
+		a.textContent,
+		a.getAttribute('href')
+	]);
+/** An ID link inside a control or another link, of which there must be none. */
+const nested = () => document.querySelector('button a, a a, [role="menu"] a');
 const settle = async () => {
 	for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
 	flushSync();
@@ -106,7 +116,8 @@ const host = {
 	conversations: new Map<string, Held>(),
 	permissions: undefined as AssistantPermission[] | undefined,
 	deleteRefusal: '',
-	listRefusal: ''
+	listRefusal: '',
+	readRefusal: ''
 };
 type Sent = { method: string; url: string; body: unknown };
 let sent: Sent[] = [];
@@ -140,6 +151,7 @@ function backend(conversations: Held[]) {
 		const c = host.conversations.get(id);
 		if (!c) return answer(404, { error: `no conversation ${id}` });
 		if (method === 'GET') {
+			if (host.readRefusal) return answer(500, { error: host.readRefusal });
 			const offset = Number(new URLSearchParams(query).get('offset') ?? 0);
 			return answer(200, {
 				id,
@@ -213,6 +225,7 @@ describe('the Assistant page (S-0955)', () => {
 		host.why = '';
 		host.deleteRefusal = '';
 		host.listRefusal = '';
+		host.readRefusal = '';
 		host.permissions = undefined;
 		sent = [];
 	});
@@ -278,6 +291,38 @@ describe('the Assistant page (S-0955)', () => {
 				'Could not read the conversations: flai serve is not running'
 			);
 			expect(one('assistant-chat')).toBeNull();
+		});
+
+		it('links the IDs in why the conversations could not be read', async () => {
+			backend(three());
+			host.listRefusal = 'the store is held by S-1083, see I-0037';
+			await show();
+			expect(idLinks(one('assistant-list-error'))).toEqual([
+				['S-1083', '/items/S-1083'],
+				['I-0037', '/go/I-0037']
+			]);
+		});
+
+		it('links the IDs in why a conversation could not be read', async () => {
+			backend(three());
+			host.readRefusal = 'its messages are held by T-4642';
+			await show();
+			expect(text(one('assistant-conversation-error'))).toBe(
+				'Could not read the conversation c-2: its messages are held by T-4642'
+			);
+			expect(idLinks(one('assistant-conversation-error'))).toEqual([['T-4642', '/items/T-4642']]);
+		});
+
+		it('links the IDs in the chat’s title, and leaves a tile and its menu as text', async () => {
+			backend([held('c-1', 'Why S-1083 waits', 1)]);
+			await show();
+			expect(idLinks(one('chat-title'))).toEqual([['S-1083', '/items/S-1083']]);
+			expect(text(tile('c-1'))).toContain('Why S-1083 waits');
+			expect(idLinks(tile('c-1'))).toEqual([]);
+			await rightClick(tile('c-1'));
+			expect(text(one('conversation-menu'))).toContain('Why S-1083 waits');
+			expect(idLinks(one('conversation-menu'))).toEqual([]);
+			expect(nested()).toBeNull();
 		});
 	});
 
@@ -532,6 +577,34 @@ describe('the Assistant page (S-0955)', () => {
 			expect(text(one('conversation-delete-error'))).toBe(host.deleteRefusal);
 			expect(tiles()).toHaveLength(3);
 		});
+
+		it('links the IDs in flai’s refusal', async () => {
+			backend(three());
+			host.deleteRefusal = 'S-1083 reads conversation c-1, as TH-1550 says';
+			await show();
+			await rightClick(tile('c-1'));
+			menuDelete().click();
+			await settle();
+			one('conversation-delete-confirm')!.click();
+			await settle();
+			expect(text(one('conversation-delete-error'))).toBe(host.deleteRefusal);
+			expect(idLinks(one('conversation-delete-error'))).toEqual([
+				['S-1083', '/items/S-1083'],
+				['TH-1550', '/threads?thread=TH-1550']
+			]);
+			expect(nested()).toBeNull();
+		});
+	});
+
+	it('links the IDs in why the assistant is off', async () => {
+		backend(three());
+		host.on = false;
+		host.why = 'the assistant waits for S-1083, as ADR-0181 decides';
+		await show();
+		expect(idLinks(one('assistant-off-why'))).toEqual([
+			['S-1083', '/items/S-1083'],
+			['ADR-0181', '/go/ADR-0181']
+		]);
 	});
 
 	it('says the assistant is off, why, and where to turn it on, and refuses sends', async () => {

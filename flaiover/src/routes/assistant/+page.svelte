@@ -24,7 +24,9 @@
 	// conversation after asking, and says why not while its turn runs. While the assistant is off the
 	// page says which is off and how to turn it on, as flai's why gives it, and the chat refuses. A
 	// request refused for a host action that is off is drawn by Refusal, with the actions that resolve
-	// it and no command; its message alone where the page says it in a sentence (S-1036).
+	// it and no command; its message alone where the page says it in a sentence (S-1036). LogText
+	// draws flai's words the page says itself, why the assistant is off, a failed read, and a refused
+	// deletion, so that an artifact ID in them is a link (S-1083); a tile, a control, stays text.
 	import { onMount, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
@@ -49,6 +51,7 @@
 	import { hashId } from '$lib/pagesidebar.svelte';
 	import { refusalOf } from '$lib/refusal';
 	import AssistantChat from '$lib/components/AssistantChat.svelte';
+	import LogText from '$lib/components/LogText.svelte';
 	import ConversationTile, { UNTITLED, type MenuAt } from '$lib/components/ConversationTile.svelte';
 	import Menu, { type MenuClose } from '$lib/components/Menu.svelte';
 	import PageSidebar from '$lib/components/PageSidebar.svelte';
@@ -301,7 +304,7 @@
 		role="alert"
 		data-testid={testid}
 	>
-		{error}
+		<LogText text={error} />
 	</p>
 {/snippet}
 
@@ -346,7 +349,7 @@
 			data-testid="assistant-off"
 		>
 			<p class="font-medium">The assistant is off, so nothing can be sent to it.</p>
-			<p class="mt-1" data-testid="assistant-off-why">{model.why}</p>
+			<p class="mt-1" data-testid="assistant-off-why"><LogText text={model.why} /></p>
 			<p class="mt-1 text-xs">
 				Enabled on
 				<a class="underline" href="{resolve('/workflow/assistant')}?tab=settings"
@@ -453,7 +456,7 @@
 					role="alert"
 					data-testid="conversation-delete-error"
 				>
-					{deleteError}
+					<LogText text={deleteError} />
 				</p>
 			{/if}
 			<div class="mt-4 flex justify-end gap-2">

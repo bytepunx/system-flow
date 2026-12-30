@@ -2,12 +2,16 @@
 // rendered as markdown, the reply being written marked, flai's failure set apart, sending with
 // Enter and a new line with Shift+Enter, the box kept when a send is not taken, Send waiting with
 // the gate's reason or while a send is in flight, the empty state, and following the newest message.
+// S-1083: an artifact ID in the title, the operator's message, or the gate's reason is a link.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import AssistantChat from './AssistantChat.svelte';
 import { TURN_RUNS, type AssistantPermission, type Gate, type ShownMessage } from '$lib/assistant';
 
-vi.mock('$app/paths', () => ({ resolve: (route: string) => route }));
+vi.mock('$app/paths', () => ({
+	resolve: (route: string, params: Record<string, string> = {}) =>
+		route.replace(/\[(\w+)\]/g, (_, k: string) => params[k])
+}));
 
 const OPEN: Gate = { allowed: true, why: '' };
 const OFF: Gate = {
@@ -32,6 +36,12 @@ const settle = async () => {
 const q = <T extends HTMLElement = HTMLElement>(id: string) =>
 	document.querySelector<T>(`[data-testid="${id}"]`);
 const all = (id: string) => [...document.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)];
+/** The ID links within an element, each as its text and where it goes. */
+const idLinks = (within: ParentNode | null) =>
+	[...within!.querySelectorAll('[data-testid="id-link"]')].map((a) => [
+		a.textContent,
+		a.getAttribute('href')
+	]);
 const input = () => q<HTMLTextAreaElement>('chat-input')!;
 const sendButton = () => q<HTMLButtonElement>('chat-send')!;
 const type = (value: string) => {
@@ -149,6 +159,46 @@ describe('AssistantChat (S-0955)', () => {
 		unmount(c!);
 		show({ messages: [], empty: 'Ask about the board.' });
 		expect(q('chat-empty')?.textContent).toBe('Ask about the board.');
+	});
+
+	it('links the IDs in the title', () => {
+		show({ title: 'Why is S-1083 waiting for ADR-0181?' });
+		expect(q('chat-title')?.textContent?.trim()).toBe('Why is S-1083 waiting for ADR-0181?');
+		expect(idLinks(q('chat-title'))).toEqual([
+			['S-1083', '/items/S-1083'],
+			['ADR-0181', '/go/ADR-0181']
+		]);
+	});
+
+	it('leaves an ID that the title was cut inside as text', () => {
+		show({ title: 'Compare S-1082 with S-108…' });
+		expect(q('chat-title')?.textContent?.trim()).toBe('Compare S-1082 with S-108…');
+		expect(idLinks(q('chat-title'))).toEqual([['S-1082', '/items/S-1082']]);
+	});
+
+	it('links the IDs in the operator’s message, its line breaks kept', () => {
+		const asked = 'Why is T-4642 open?\n\n  See TH-1550,\nand E-0044.';
+		show({ messages: [{ author: 'operator', text: asked, at: '2026-12-30T10:00:00Z' }] });
+		const said = q('chat-text')!;
+		expect(said.textContent?.trim()).toBe(asked);
+		expect(said.classList).toContain('whitespace-pre-wrap');
+		expect(idLinks(said)).toEqual([
+			['T-4642', '/items/T-4642'],
+			['TH-1550', '/threads?thread=TH-1550'],
+			['E-0044', '/items/E-0044']
+		]);
+	});
+
+	it('links the IDs in the reason nothing can be sent, and none inside a control', () => {
+		show({
+			title: 'About S-1083',
+			gate: { allowed: false, why: 'the assistant is held by S-1084 until I-0037 is closed' }
+		});
+		expect(idLinks(q('chat-refused'))).toEqual([
+			['S-1084', '/items/S-1084'],
+			['I-0037', '/go/I-0037']
+		]);
+		expect(document.querySelector('button a, a a, label a, summary a')).toBeNull();
 	});
 
 	it('sends with Enter, trimmed, and clears the box once the send is taken', async () => {
