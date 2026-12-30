@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import http from 'node:http';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -8,8 +8,10 @@ import type { AddressInfo } from 'node:net';
 import WebSocket from 'ws';
 import { GET } from './+server';
 import {
+	AgentHub,
 	AgentRegistry,
 	CLOSE_UNSIGNED,
+	connectedWithin,
 	PROTOCOL,
 	proof,
 	registry,
@@ -26,6 +28,10 @@ beforeAll(() => {
 	process.env.FLAIOVER_AGENT_KEY_FILE = file;
 });
 
+/** How long connect waits for the registry to take a flai up: below vitest's 5 s limit, so that a
+ * run reports connect's error and not a timeout. */
+const TAKEN_UP_MS = 4000;
+
 // A minimal flai, over a real socket: enough to answer the three methods the glance route asks for
 // (S-0080). Duplicated from agent.test.ts rather than shared, since it is the only thing this file
 // needs from there.
@@ -33,7 +39,8 @@ function connect(
 	url: string,
 	answer: (method: string) => unknown | Promise<unknown>,
 	project: { key: string; name: string },
-	hello: Record<string, unknown> = { protocol: 1 }
+	hello: Record<string, unknown> = { protocol: 1 },
+	ms = TAKEN_UP_MS
 ): Promise<WebSocket> {
 	return new Promise((resolve, reject) => {
 		const ws = new WebSocket(url);
@@ -60,7 +67,7 @@ function connect(
 						params: { proof: proof(KEY, 'flai', m.result.nonce, mine) }
 					})
 				);
-				return setTimeout(() => resolve(ws), 30);
+				return;
 			}
 			void Promise.resolve(answer(m.method)).then((result) => {
 				if (result !== undefined) ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }));
@@ -68,6 +75,11 @@ function connect(
 			});
 		});
 		ws.on('error', reject);
+		void connectedWithin(registry().hub(project.key), ms).then((up) => {
+			if (up) return resolve(ws);
+			ws.terminate();
+			reject(new Error(`the registry did not take up project "${project.key}" in ${ms} ms`));
+		});
 	});
 }
 
@@ -97,7 +109,60 @@ function refused(
 describe('/api/projects (S-0080)', () => {
 	// These fake flais carry no release stamp; signing is agent.test.ts's (S-0237).
 	beforeEach(() => void registry(process.env, { allowUnsigned: true }));
-	afterEach(() => resetAgent());
+	afterEach(() => {
+		vi.restoreAllMocks();
+		resetAgent();
+	});
+
+	it('connect resolves only once the registry has taken the flai up, however late (I-0600)', async () => {
+		const adopt = AgentHub.prototype.adopt;
+		vi.spyOn(AgentHub.prototype, 'adopt').mockImplementation(async function (
+			this: AgentHub,
+			...args
+		) {
+			await new Promise((r) => setTimeout(r, 300)); // a loaded host
+			return adopt.apply(this, args);
+		});
+		const server = http.createServer();
+		server.on('upgrade', (req, socket, head) =>
+			(registry() as unknown as AgentRegistry).handleUpgrade(req, socket, head)
+		);
+		await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+		const port = (server.address() as AddressInfo).port;
+		const flai = await connect(`ws://127.0.0.1:${port}/agent`, () => ({}), {
+			key: 'harbour',
+			name: 'Harbour'
+		});
+		try {
+			expect(registry().peek('harbour')?.status().connected).toBe(true);
+		} finally {
+			flai.terminate();
+			server.close();
+		}
+	});
+
+	it('connect rejects, naming the project, when the registry never takes the flai up (I-0600)', async () => {
+		vi.spyOn(AgentHub.prototype, 'adopt').mockResolvedValue(false);
+		const server = http.createServer();
+		server.on('upgrade', (req, socket, head) =>
+			(registry() as unknown as AgentRegistry).handleUpgrade(req, socket, head)
+		);
+		await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+		const port = (server.address() as AddressInfo).port;
+		try {
+			await expect(
+				connect(
+					`ws://127.0.0.1:${port}/agent`,
+					() => ({}),
+					{ key: 'harbour', name: 'Harbour' },
+					{ protocol: 1 },
+					300
+				)
+			).rejects.toThrow('project "harbour"');
+		} finally {
+			server.close();
+		}
+	});
 
 	it('is empty when nothing has connected', async () => {
 		const body = await (await GET({} as never)).json();
@@ -193,28 +258,36 @@ describe('/api/projects (S-0080)', () => {
 		);
 		await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
 		const port = (server.address() as AddressInfo).port;
-		const SLOW_MS = 300;
+		const GLANCE = ['board.get', 'inbox.designer', 'agent.status'];
+		const CALLS = 3;
 		let asking = 0;
-		let mostAtOnce = 0;
-		// a flai that takes SLOW_MS over every answer, counting the asks it holds at once
-		const slow = async (method: string) => {
-			mostAtOnce = Math.max(mostAtOnce, ++asking);
-			await new Promise((r) => setTimeout(r, SLOW_MS));
-			asking--;
+		let release = () => {};
+		const allIn = new Promise<void>((r) => (release = r));
+		// a flai that holds every glance ask until those of all the calls are in, so that calls
+		// served one after another never get an answer; settings.get, which each call asks too, is
+		// answered at once
+		const holding = async (method: string) => {
+			if (!GLANCE.includes(method)) return {};
+			if (++asking === CALLS * GLANCE.length) release();
+			await allIn;
 			return method === 'board.get' ? { columns: {} } : {};
 		};
-		const flai = await connect(`ws://127.0.0.1:${port}/agent`, slow, {
+		const flai = await connect(`ws://127.0.0.1:${port}/agent`, holding, {
 			key: 'harbour',
 			name: 'Harbour'
 		});
 		try {
-			const started = Date.now();
-			await Promise.all([1, 2, 3].map(() => GET({} as never)));
-			const elapsed = Date.now() - started;
-			// one after another would take at least three times SLOW_MS; side by side, about SLOW_MS
-			expect(elapsed).toBeLessThan(3 * SLOW_MS);
-			expect(mostAtOnce).toBeGreaterThanOrEqual(3 * 3); // three glance asks per call, all at once
+			const calls = Array.from({ length: CALLS }, () => GET({} as never));
+			// a call that ends before every ask is in gave up on its answers: the calls were not
+			// side by side
+			await Promise.race([allIn, ...calls]);
+			expect(asking).toBeGreaterThanOrEqual(CALLS * GLANCE.length);
+			for (const call of calls) {
+				const body = await (await call).json();
+				expect(body.projects[0]).toMatchObject({ key: 'harbour', review: 0, threadsAwaiting: 0 });
+			}
 		} finally {
+			release();
 			flai.terminate();
 			server.close();
 		}
