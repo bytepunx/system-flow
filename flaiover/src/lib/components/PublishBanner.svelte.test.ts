@@ -1,3 +1,5 @@
+// S-0087: the accepted, unreleased work and its Publish; S-1052: each item it names, and each
+// artifact ID in why an item is left out and in a refused publish, a link.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import PublishBanner from './PublishBanner.svelte';
@@ -24,6 +26,11 @@ const plans = [
 ];
 const pending = () => document.querySelector<HTMLElement>('[data-testid="publish-pending"]');
 const behind = () => document.querySelector<HTMLElement>('[data-testid="publish-behind"]');
+// The IDs linked under an element, in order, with where each leads.
+const linked = (e: Element) =>
+	[...e.querySelectorAll<HTMLAnchorElement>('a[data-testid="id-link"]')].map(
+		(a) => `${a.dataset.id} ${a.getAttribute('href')}`
+	);
 
 describe('PublishBanner', () => {
 	let c: ReturnType<typeof mount> | undefined;
@@ -47,6 +54,7 @@ describe('PublishBanner', () => {
 		expect(text).toContain('cli');
 		expect(text).toContain('1.0.0 → 1.1.0 (minor)');
 		expect(text).toContain('S-0101, S-0102');
+		expect(linked(pending()!)).toEqual(['S-0101 /items/S-0101', 'S-0102 /items/S-0102']);
 		expect(document.querySelectorAll('button')).toHaveLength(0);
 		expect(text).toContain('Publishing from the board is off');
 		expect(text).not.toContain('flai serve enable push');
@@ -115,7 +123,25 @@ describe('PublishBanner', () => {
 		const refused = document.querySelector('[data-testid="publish-refused"]')!.textContent!;
 		expect(refused).toContain('Not published:');
 		expect(refused).toContain('have diverged');
+		expect(linked(document.querySelector('[data-testid="publish-refused"]')!)).toEqual([]);
 		expect(pending()).not.toBeNull();
+	});
+
+	it('links the IDs in flai’s refusal of a publish', async () => {
+		api.mockResolvedValue({
+			ok: false,
+			statusText: 'Conflict',
+			json: async () => ({ error: 'S-0102 is not accepted yet; see TH-0042' })
+		});
+		c = mount(PublishBanner, { target: document.body, props: { plans, enabled: true } });
+		flushSync();
+		document.querySelector<HTMLButtonElement>('[data-testid="publish-now"]')!.click();
+		await settle();
+		const refused = document.querySelector<HTMLElement>('[data-testid="publish-refused"]')!;
+		expect(refused.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+			'Not published: S-0102 is not accepted yet; see TH-0042'
+		);
+		expect(linked(refused)).toEqual(['S-0102 /items/S-0102', 'TH-0042 /threads?thread=TH-0042']);
 	});
 	// S-0174: a clone missing release tags its remote has is told so, with no plan and no button.
 	it('says which release tags the clone is missing and how to fetch them, offering nothing', () => {
@@ -225,5 +251,30 @@ describe('PublishBanner', () => {
 		expect(text).toContain('Both sides');
 		expect(text).toContain('no tag says which it delivers to');
 		expect(pending()).not.toBeNull();
+	});
+
+	it('links each item left out and the IDs in why, and draws a reason with none as it is', () => {
+		const unplanned = [
+			{ id: 'S-0103', title: 'Both sides', reason: 'S-0103 touches cli, web, as ADR-0067 forbids' },
+			{ id: 'E-0004', reason: 'no component' }
+		];
+		c = mount(PublishBanner, {
+			target: document.body,
+			props: { plans: [], enabled: true, unplanned }
+		});
+		flushSync();
+		const rows = [
+			...document.querySelectorAll<HTMLElement>('[data-testid="publish-unplanned"] li')
+		];
+		expect(rows[0].textContent!.replace(/\s+/g, ' ').trim()).toBe(
+			'S-0103 Both sides: S-0103 touches cli, web, as ADR-0067 forbids'
+		);
+		expect(rows[1].textContent).toMatch(/: no component\s*$/);
+		expect(linked(rows[0])).toEqual([
+			'S-0103 /items/S-0103',
+			'S-0103 /items/S-0103',
+			'ADR-0067 /go/ADR-0067'
+		]);
+		expect(linked(rows[1])).toEqual(['E-0004 /items/E-0004']);
 	});
 });

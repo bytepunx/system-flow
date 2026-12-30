@@ -9,9 +9,13 @@
 	// release tags its remote has (S-0174), or behind its remote branch (S-0195), offers nothing to
 	// publish and names the command that brings it in step; a remote that could not be asked is a
 	// warning over the plan (S-0174). Accepted items no plan covers are named with why (I-0024).
+	// Each item the banner names is a link to it, and so is each artifact ID in flai's text, why an
+	// item is left out and a refusal, drawn with LogText (S-1052).
 	import { api } from '$lib/api';
 	import DismissibleNotice from '$lib/components/DismissibleNotice.svelte';
 	import HostActionNotice from '$lib/components/HostActionNotice.svelte';
+	import IdLink from '$lib/components/IdLink.svelte';
+	import LogText from '$lib/components/LogText.svelte';
 	import { lagging, type RemoteTags, type Unplanned } from '$lib/publish';
 
 	type PendingItem = { id: string; title: string; level: string };
@@ -68,6 +72,10 @@
 	}
 </script>
 
+{#snippet ids(items: PendingItem[])}
+	{#each items as it, i (i)}{i ? ', ' : ''}<IdLink id={it.id} />{/each}
+{/snippet}
+
 {#if result}
 	<DismissibleNotice
 		class="mb-2 rounded border border-good bg-good-soft p-2 text-xs text-good"
@@ -116,7 +124,7 @@
 		<p class="font-semibold">Left out of any release:</p>
 		<ul class="mt-1 space-y-1">
 			{#each unplanned as u (u.id)}
-				<li><span class="font-mono">{u.id}</span> {u.title ?? ''}: {u.reason}</li>
+				<li><IdLink id={u.id} /> {u.title ?? ''}: <LogText text={u.reason} /></li>
 			{/each}
 		</ul>
 	</div>
@@ -132,7 +140,7 @@
 			{#each plans as p (p.component.name)}
 				<li>
 					<span class="font-mono">{p.component.name}</span>
-					{p.from} → {p.to} ({p.level}): {p.items.map((it) => it.id).join(', ')}
+					{p.from} → {p.to} ({p.level}): {@render ids(p.items)}
 				</li>
 			{/each}
 		</ul>
@@ -164,7 +172,7 @@
 		{#if failed}
 			<p class="mt-1" data-testid="publish-refused">
 				<span class="font-semibold">Not published:</span>
-				{failed}
+				<LogText text={failed} />
 			</p>
 		{/if}
 	</div>

@@ -4,7 +4,8 @@
 // files hold back, with its files; S-0552: the coalesce window the next batch fills in; S-0549: the landing's preflight's hold, with its files, findings, and thread;
 // I-0384: a story whose close-out runs at its new head, with the job and its step; ADR-0402 § 4:
 // the merge-queue host action off, named with its Turn on; S-1046: a held-back story's Set the
-// changes aside, and the stash it set them aside in.
+// changes aside, and the stash it set them aside in; S-1052: each story the panel names, and each
+// artifact ID in flai's text there, a link.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import MergeQueue, {
@@ -621,6 +622,226 @@ describe('MergeQueue', () => {
 		expect(el('merge-queue-preflight-thread')).toBeNull();
 	});
 
+	describe('links each story it names and each ID in flai’s text (S-1052)', () => {
+		afterEach(() => run.mockReset());
+		// The IDs linked under an element, in order, each checked to lead to its item.
+		const linked = (e: Element) =>
+			[...e.querySelectorAll<HTMLAnchorElement>('a[data-testid="id-link"]')].map((a) => {
+				const id = a.dataset.id!;
+				if (/^[EST]-/.test(id)) expect(a.getAttribute('href')).toBe(`/items/${id}`);
+				return id;
+			});
+		const red = {
+			passed: false,
+			stopped_at: 'unit',
+			summary: 'TestRebase failed on S-0002’s change, see I-0384',
+			finished_at: '2026-10-19T09:52:00Z'
+		};
+
+		it('links the stories in the batch, in each bisection step, the one it fails with, and in queue order', () => {
+			render({
+				...running,
+				batch: {
+					stories: ['S-0001', 'S-0002', 'S-0003'],
+					started_at: '2026-10-19T09:30:00Z',
+					step: 'landing S-0001',
+					result: red,
+					bisect: {
+						steps: [
+							{
+								stories: ['S-0001', 'S-0002'],
+								commit: '0123456789abcdef',
+								started_at: '2026-10-19T09:53:00Z',
+								result: red
+							}
+						],
+						good: 1,
+						bad: 2,
+						failing: 'S-0002',
+						commit: '0123456789abcdef'
+					}
+				}
+			});
+			const batch = el('merge-queue-batch')!;
+			// the step, landing S-0001, is flai's text, so its ID is linked too
+			expect(linked(batch.querySelector('p')!)).toEqual(['S-0001', 'S-0002', 'S-0003', 'S-0001']);
+			expect(linked(el('merge-queue-bisect')!.querySelector('li')!)).toEqual([
+				'S-0001',
+				'S-0002',
+				'S-0002',
+				'I-0384'
+			]);
+			const step = el('merge-queue-bisect')!.querySelector('li')!;
+			expect(step.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+				'Bisect 1: main with S-0001, S-0002 at 0123456, failed at unit: TestRebase failed on S-0002’s change, see I-0384'
+			);
+			expect(linked(el('merge-queue-failing')!)).toEqual(['S-0002']);
+			expect(linked(el('merge-queue-order')!)).toEqual(['S-0003', 'S-0001']);
+		});
+
+		it('links the IDs in a failed batch’s summary, and draws a batch with no summary with none', () => {
+			const batch = { stories: ['S-0003'], step: 'verified', result: red };
+			render({ ...running, batch });
+			expect(linked(el('merge-queue-result')!)).toEqual(['S-0002', 'I-0384']);
+			expect(text('merge-queue-result')).toMatch(
+				/^Failed at unit, 2026-10-1\d \d\d:\d\d .+: TestRebase failed on S-0002’s change, see I-0384$/
+			);
+			unmount(component!);
+			render({ ...running, batch: { ...batch, result: { ...red, summary: undefined } } });
+			expect(text('merge-queue-result')).toMatch(/^Failed at unit, 2026-10-1\d \d\d:\d\d \S+\.$/);
+			expect(linked(el('merge-queue-result')!)).toEqual([]);
+			expect(el('merge-queue-result')!.querySelector('[data-testid="log-text"]')).toBeNull();
+		});
+
+		it('links the IDs in a passed batch’s summary and a step’s, and draws a step with no summary with none', () => {
+			render({
+				...running,
+				batch: {
+					stories: ['S-0003'],
+					step: 'verified',
+					result: {
+						passed: true,
+						summary: 'passed with S-0003',
+						finished_at: '2026-10-19T09:52:00Z'
+					},
+					bisect: {
+						steps: [
+							{
+								stories: ['S-0003'],
+								commit: '0123456789abcdef',
+								started_at: '2026-10-19T09:53:00Z',
+								result: { ...red, summary: undefined }
+							}
+						],
+						good: 0,
+						bad: 1
+					}
+				}
+			});
+			expect(linked(el('merge-queue-result')!)).toEqual(['S-0003']);
+			const step = el('merge-queue-bisect')!.querySelector('li')!;
+			expect(step.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+				'Bisect 1: main with S-0003 at 0123456, failed at unit'
+			);
+			expect(linked(step)).toEqual(['S-0003']);
+		});
+
+		it('links the IDs in why a batch was dropped, and draws a reason with none as it is', () => {
+			const dropped = {
+				reason: 'S-0003 left review on TH-0042',
+				by: 'alex',
+				at: '2026-10-18T11:00:00Z'
+			};
+			render({ ...running, batch: { stories: ['S-0003'], step: 'verify', dropped } });
+			const box = el('merge-queue-dropped')!;
+			expect(linked(box)).toEqual(['S-0003', 'TH-0042']);
+			expect(box.querySelector('a[data-id="TH-0042"]')!.getAttribute('href')).toBe(
+				'/threads?thread=TH-0042'
+			);
+			unmount(component!);
+			render({
+				...running,
+				batch: {
+					stories: ['S-0003'],
+					step: 'verify',
+					dropped: { ...dropped, reason: 'main moved' }
+				}
+			});
+			expect(linked(el('merge-queue-dropped')!)).toEqual([]);
+			expect(text('merge-queue-dropped')).toMatch(/: main moved$/);
+		});
+
+		it('links the stories of the batch that fills', () => {
+			render({
+				...running,
+				batch: undefined,
+				window: { ends: '2026-10-31T07:41:00Z', stories: ['S-0003', 'S-0001'], batch_max: 4 }
+			});
+			expect(linked(el('merge-queue-window')!)).toEqual(['S-0003', 'S-0001']);
+			expect(text('merge-queue-window')).toMatch(/2 of 4 stories \(S-0003, S-0001\)\.$/);
+		});
+
+		it('links the stories held back, set aside, and closing out, and the IDs in what one waits for', () => {
+			const passed = {
+				state: 'passed' as const,
+				detail: 'Set aside in the stash flai: dirty_main hold for S-0004'
+			};
+			run.mockImplementation((_a: Action, f: (s: RunState) => void) => {
+				f(passed);
+				return () => {};
+			});
+			render(
+				{
+					...running,
+					ineligible: [
+						{
+							...entry('S-0004', 'Overwrites'),
+							reasons: [
+								{
+									kind: 'dirty_main',
+									text: 'S-0004 would overwrite a.txt',
+									paths: ['a.txt'],
+									actions: [
+										{
+											method: 'main.stash',
+											params: { paths: ['a.txt'], hold: 'dirty_main', story: 'S-0004' },
+											label: 'Set the changes aside',
+											follow: { kind: 'run' }
+										}
+									]
+								}
+							]
+						},
+						{
+							...entry('S-0005', 'Synced'),
+							reasons: [{ kind: 'verify_running', text: 'S-0005 waits for S-0004 to land' }]
+						}
+					]
+				},
+				{ writable: true }
+			);
+			expect(linked(el('merge-queue-held-back-row')!)).toEqual(['S-0004']);
+			expect(linked(el('merge-queue-closing-out-row')!)).toEqual(['S-0005', 'S-0005', 'S-0004']);
+			expect(text('merge-queue-closing-out-row')).toBe('S-0005: S-0005 waits for S-0004 to land');
+			document.querySelector<HTMLElement>('[data-testid="action-button"]')!.click();
+			flushSync();
+			expect(linked(el('merge-queue-set-aside-row')!)).toEqual(['S-0004']);
+		});
+
+		it('links the IDs in why the queue is off, in a preflight finding, and the preflight’s thread', () => {
+			render({ ...off, off_reason: 'ADR-0234 runs it under local acceptance only' });
+			expect(linked(el('merge-queue-off')!)).toEqual(['ADR-0234']);
+			expect(el('merge-queue-off')!.querySelector('a')!.getAttribute('href')).toBe('/go/ADR-0234');
+			unmount(component!);
+			render({
+				...running,
+				held: true,
+				held_by: 'alex',
+				preflight: {
+					since: '2026-11-01T08:00:00Z',
+					findings: [
+						{
+							tier: 'flai-check',
+							checkout: 'main',
+							path: 'wip/kanban/stories/S-0007-a.md',
+							rule: 'links',
+							message: 'links T-0021, which is not found'
+						},
+						{ tier: 'lint', checkout: 'main', path: 'a.md', message: 'trailing spaces' }
+					],
+					thread: 'TH-0042'
+				}
+			});
+			const findings = [
+				...document.querySelectorAll('[data-testid="merge-queue-preflight-finding"]')
+			].map((li) => li.textContent!.replace(/\s+/g, ' ').trim());
+			expect(findings).toEqual(['links links T-0021, which is not found', 'trailing spaces']);
+			const box = el('merge-queue-preflight')!;
+			expect(linked(box)).toEqual(['T-0021', 'TH-0042']);
+			expect(linked(el('merge-queue-held')!)).toEqual([]);
+		});
+	});
+
 	describe('the hold switch', () => {
 		afterEach(() => api.mockReset());
 		const toggle = () => {
@@ -664,7 +885,25 @@ describe('MergeQueue', () => {
 			expect(text('merge-queue-hold-error')).toBe(
 				'the host action "merge-queue" is not enabled for this project'
 			);
+			expect(el('merge-queue-hold-error')!.querySelector('a')).toBeNull();
 			expect(onchanged).not.toHaveBeenCalled();
+		});
+
+		it('links the IDs in flai’s refusal of a hold (S-1052)', async () => {
+			api.mockResolvedValue(
+				answer({ error: 'the batch of S-0003 lands now; hold after it (TH-0042)' }, 409)
+			);
+			render(running, { enabled: true, writable: true });
+			toggle();
+			await settle();
+			expect(text('merge-queue-hold-error')).toBe(
+				'the batch of S-0003 lands now; hold after it (TH-0042)'
+			);
+			const links = [...el('merge-queue-hold-error')!.querySelectorAll('a')];
+			expect(links.map((a) => a.getAttribute('href'))).toEqual([
+				'/items/S-0003',
+				'/threads?thread=TH-0042'
+			]);
 		});
 
 		it('is offered only while the action is on and the dashboard can write, and offers its Turn on', async () => {

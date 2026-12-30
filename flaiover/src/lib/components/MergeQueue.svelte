@@ -226,13 +226,15 @@
 	// no batch is under way and the next one waits out merge_queue.coalesce, the panel says when that
 	// window ends and how full the batch is, in place of No batch (S-0552). While the landing's
 	// preflight holds the queue, the panel says since when, each file with its findings, and the
-	// thread to the operator (S-0549).
-	import { resolve } from '$app/paths';
+	// thread to the operator (S-0549). Each story the panel names is a link to it, and so is each
+	// artifact ID in flai's text there, drawn with LogText (S-1052).
 	import { actionsOf } from '$lib/actions';
 	import { api } from '$lib/api';
 	import { localTime } from '$lib/localtime';
 	import Actions from './Actions.svelte';
 	import HostActionNotice from './HostActionNotice.svelte';
+	import IdLink from './IdLink.svelte';
+	import LogText from './LogText.svelte';
 
 	type Props = {
 		/** The queue from board.get, or undefined when the flai on the host sent none. */
@@ -315,11 +317,14 @@
 
 	// A bisection step's result in a word and its colour, and, when it failed, where and why.
 	function stepResult(r: BatchResult | undefined) {
-		if (!r) return { word: 'running', tone: 'text-ink', why: '' };
-		if (r.passed) return { word: 'passed', tone: 'text-good', why: '' };
-		const at = r.stopped_at ? ` at ${r.stopped_at}` : '';
-		const why = r.summary ? `${at}: ${r.summary}` : at;
-		return { word: 'failed', tone: 'text-danger', why };
+		if (!r) return { word: 'running', tone: 'text-ink', at: '', why: '' };
+		if (r.passed) return { word: 'passed', tone: 'text-good', at: '', why: '' };
+		return {
+			word: 'failed',
+			tone: 'text-danger',
+			at: r.stopped_at ? ` at ${r.stopped_at}` : '',
+			why: r.summary ?? ''
+		};
 	}
 
 	let holding = $state(false);
@@ -348,6 +353,14 @@
 	}
 </script>
 
+{#snippet stories(ids: string[])}
+	{#each ids as id, i (i)}{i ? ', ' : ''}<IdLink {id} />{/each}
+{/snippet}
+
+{#snippet why(text: string | undefined, end = '')}
+	{#if text}: <LogText {text} />{:else}{end}{/if}
+{/snippet}
+
 <section
 	class="mb-2 rounded border border-line p-2 text-xs text-muted"
 	aria-label="Merge queue"
@@ -363,7 +376,7 @@
 			<p class="font-semibold text-ink">
 				The merge queue does not run under {queue.mode} acceptance.
 			</p>
-			<p class="mt-1">Why: {queue.off_reason}</p>
+			<p class="mt-1">Why: <LogText text={queue.off_reason ?? ''} /></p>
 		</div>
 	{:else}
 		<div class="flex flex-wrap items-center justify-between gap-2">
@@ -406,7 +419,7 @@
 									<li data-testid="merge-queue-preflight-finding">
 										{x.line ? `line ${x.line}: ` : ''}{#if x.rule}<span class="font-mono text-ink"
 												>{x.rule}</span
-											>{/if}{x.rule ? ` ${x.message}` : x.message}
+											>{/if}<LogText text={x.rule ? ` ${x.message}` : x.message} />
 									</li>
 								{/each}
 							</ul>
@@ -415,13 +428,7 @@
 				</ul>
 				{#if pf.thread}
 					<p class="mt-1" data-testid="merge-queue-preflight-thread">
-						Thread to the operator:
-						<!-- eslint-disable svelte/no-navigation-without-resolve -- the page is resolve()d; the rule does not follow the thread added to it -->
-						<a
-							class="font-mono underline"
-							href={resolve('/threads') + `?thread=${encodeURIComponent(pf.thread)}`}>{pf.thread}</a
-						>.
-						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						Thread to the operator: <IdLink id={pf.thread} />.
 					</p>
 				{/if}
 			</div>
@@ -437,7 +444,7 @@
 		{/if}
 		{#if holdError}
 			<p class="mt-1 text-danger" role="alert" data-testid="merge-queue-hold-error">
-				{holdError}
+				<LogText text={holdError} />
 			</p>
 		{/if}
 		{#if batch}
@@ -445,24 +452,21 @@
 				<p>
 					Batch
 					{#each marked as m (m.story)}{m.sep}<span class="font-mono text-ink" data-story={m.story}
-							>{m.story}</span
+							><IdLink id={m.story} /></span
 						>{m.gap}{#if m.mark}<span class="font-semibold {m.tone}" data-testid="merge-queue-mark"
 								>({m.mark})</span
 							>{/if}{/each}
 					at step
-					<span class="font-semibold text-ink">{batch.step}</span>
+					<span class="font-semibold text-ink"><LogText text={batch.step} /></span>
 				</p>
 				{#if batch.result?.passed}
 					<p class="text-good" data-testid="merge-queue-result">
-						Passed, {localTime(batch.result.finished_at)}{batch.result.summary
-							? `: ${batch.result.summary}`
-							: '.'}
+						Passed, {localTime(batch.result.finished_at)}{@render why(batch.result.summary, '.')}
 					</p>
 				{:else if batch.result}
 					<p class="text-danger" data-testid="merge-queue-result">
-						Failed{batch.result.stopped_at ? ` at ${batch.result.stopped_at}` : ''}, {localTime(
-							batch.result.finished_at
-						)}{batch.result.summary ? `: ${batch.result.summary}` : '.'}
+						Failed{batch.result.stopped_at ? ` at ${batch.result.stopped_at}` : ''},
+						{localTime(batch.result.finished_at)}{@render why(batch.result.summary, '.')}
 					</p>
 				{/if}
 				{#if batch.bisect}
@@ -471,21 +475,23 @@
 							{@const r = stepResult(st.result)}
 							<li data-step={i + 1}>
 								Bisect {i + 1}: main with
-								<span class="font-mono text-ink">{st.stories.join(', ')}</span> at
+								<span class="font-mono text-ink">{@render stories(st.stories)}</span> at
 								<span class="font-mono">{st.commit.slice(0, 7)}</span>,
-								<span class="font-semibold {r.tone}">{r.word}</span>{r.why}
+								<span class="font-semibold {r.tone}">{r.word}</span>{r.at}{@render why(r.why)}
 							</li>
 						{/each}
 					</ol>
 					{#if batch.bisect.failing}
 						<p class="mt-1 text-danger" data-testid="merge-queue-failing">
-							The batch fails with {batch.bisect.failing}{failingAt}: sent back to in-progress.
+							The batch fails with <IdLink id={batch.bisect.failing} />{failingAt}: sent back to
+							in-progress.
 						</p>
 					{/if}
 				{/if}
 				{#if batch.dropped}
 					<p class="text-warn" data-testid="merge-queue-dropped">
-						Dropped by {batch.dropped.by}, {localTime(batch.dropped.at)}: {batch.dropped.reason}
+						Dropped by {batch.dropped.by}, {localTime(batch.dropped.at)}:
+						<LogText text={batch.dropped.reason} />
 					</p>
 				{/if}
 			</div>
@@ -495,7 +501,7 @@
 				Next batch fills until <span class="text-ink">{localTime(queue.window.ends)}</span>:
 				<span class="font-semibold text-ink">{w.length} of {queue.window.batch_max}</span>
 				{queue.window.batch_max === 1 ? 'story' : 'stories'}{w.length ? ' (' : ''}<span
-					class="font-mono text-ink">{w.join(', ')}</span
+					class="font-mono text-ink">{@render stories(w)}</span
 				>{w.length ? ')' : ''}.
 			</p>
 		{:else}
@@ -505,7 +511,7 @@
 			<ol class="mt-1 space-y-0.5" data-testid="merge-queue-order">
 				{#each eligible as e, i (e.story)}
 					<li data-story={e.story}>
-						{i + 1}. <span class="font-mono text-ink">{e.story}</span>
+						{i + 1}. <IdLink id={e.story} class="text-ink" />
 						{e.title}{#if e.enqueued}<span class="font-semibold text-good">, enqueued</span>{/if}
 					</li>
 				{/each}
@@ -522,7 +528,7 @@
 				<ul class="mt-1 space-y-1">
 					{#each heldBack as h (h.story)}
 						<li data-story={h.story} data-testid="merge-queue-held-back-row">
-							<span class="font-mono text-ink">{h.story}</span>:
+							<IdLink id={h.story} class="text-ink" />:
 							<span class="font-mono break-all text-ink">{h.paths.join(', ')}</span>
 							{#if writable && h.actions.length}
 								<div class="mt-0.5" data-testid="merge-queue-held-back-actions">
@@ -538,7 +544,7 @@
 			<ul class="mt-1 space-y-0.5" data-testid="merge-queue-set-aside">
 				{#each setAside as s (s.story)}
 					<li data-story={s.story} data-testid="merge-queue-set-aside-row">
-						Set aside: <span class="font-mono text-ink">{s.story}</span>'s changes are in the stash
+						Set aside: <IdLink id={s.story} class="text-ink" />'s changes are in the stash
 						<code class="rounded bg-ground px-1 break-all text-ink">{s.stash}</code>. To get them
 						back once it has landed, restore them from that stash, found by its name, in a shell on
 						the host.
@@ -554,7 +560,7 @@
 				<ul class="mt-1 space-y-0.5">
 					{#each closingOut as c (c.story)}
 						<li data-story={c.story} data-testid="merge-queue-closing-out-row">
-							<span class="font-mono text-ink">{c.story}</span>: {c.text}
+							<IdLink id={c.story} class="text-ink" />: <LogText text={c.text} />
 						</li>
 					{/each}
 				</ul>
