@@ -6,7 +6,7 @@ title: Every host API story appends to the same last lines of writeTables, REQUI
 status: ready
 owner: alex
 created: 2026-12-30T12:32:55Z
-updated: 2026-12-30T15:23:54Z
+updated: 2026-12-30T15:45:41Z
 transitions:
   - to: ready
     at: 2026-12-30T13:13:33Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T12:46:17Z
 forecast:
   duration: 2h
-  delivery: 2026-12-30T17:51:00Z
+  delivery: 2026-12-30T18:13:00Z
   basis: "Its own forecast of 2h; 1st in the pull order with an in-progress limit of 2, behind S-1054 and S-1091."
   by: flai
-  at: 2026-12-30T15:23:54Z
+  at: 2026-12-30T15:45:41Z
 finalized:
   by: alex
   at: 2026-12-30T13:13:29Z

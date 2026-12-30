@@ -6,7 +6,7 @@ title: A story that adds a work-item front-matter field cannot use it on its own
 status: ready
 owner: alex
 created: 2026-12-30T12:33:04Z
-updated: 2026-12-30T15:13:12Z
+updated: 2026-12-30T15:45:41Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:13Z
@@ -47,10 +47,10 @@ cost_of_delay:
   at: 2026-12-30T13:23:25Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-30T20:04:00Z
+  delivery: 2026-12-30T20:26:00Z
   basis: "Its own forecast of 1h30m; 6th in the pull order with an in-progress limit of 2, behind S-1054, S-1091, S-1092, S-1103, S-1098, S-1101 and S-1100."
   by: flai
-  at: 2026-12-30T15:13:12Z
+  at: 2026-12-30T15:45:41Z
 finalized:
   by: alex
   at: 2026-12-30T14:55:48Z

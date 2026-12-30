@@ -6,7 +6,7 @@ title: An older flai refuses to open a project whose board names a rule a newer 
 status: backlog
 owner: alex
 created: 2026-12-30T15:05:13Z
-updated: 2026-12-30T15:33:00Z
+updated: 2026-12-30T15:45:41Z
 transitions: []
 tags: [cli]
 topics: [workflow, adr, release]
@@ -55,10 +55,10 @@ cost_of_delay:
   at: 2026-12-30T15:33:00Z
 forecast:
   duration: 1h15m
-  delivery: 2026-12-31T17:33:00Z
-  basis: "Raised from flai's 1h2m (median 126 s per unit over 12 done large improvement stories, times size 29), since the earlier stories on the workflow file, S-0741, S-0755, S-0806, and S-0917, took 1h19m to 1h56m of agent time; kept below them, since this one adds no key and no new reader of the file."
-  by: planner-S-1109
-  at: 2026-12-30T15:33:00Z
+  delivery: 2026-12-31T17:36:00Z
+  basis: "Its own forecast of 1h15m; 27th in the pull order with an in-progress limit of 2, behind S-1054, S-1091, S-1092, S-1103, S-1098, S-1101, S-1100, S-1099, S-1102, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1104, S-1105, S-1106, S-1107 and S-1108."
+  by: flai
+  at: 2026-12-30T15:45:41Z
 ---
 # S-1109 An older flai refuses to open a project whose board names a rule a newer flai added, so a story cannot add a new rule to this repository's own board
 

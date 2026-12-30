@@ -6,7 +6,7 @@ title: The /api/projects side-by-side test (S-0186) fails a close-out when the h
 status: backlog
 owner: alex
 created: 2026-12-30T15:05:32Z
-updated: 2026-12-30T15:44:00Z
+updated: 2026-12-30T15:45:41Z
 transitions: []
 tags: [dashboard, tests]
 topics: [testing]
@@ -45,10 +45,10 @@ cost_of_delay:
   at: 2026-12-30T15:44:00Z
 forecast:
   duration: 25m
-  delivery: 2026-12-31T17:48:00Z
-  basis: "Raised from flai's 6m (median 50 s per unit over 77 done improvement stories in the small band, times size 6): S-0264, S-0655, and S-0640, which each fixed a dashboard test that failed under load, took 8m, 15m, and 40m of agent time, and this story changes two test files."
-  by: planner-S-1112
-  at: 2026-12-30T15:44:00Z
+  delivery: 2026-12-31T17:59:00Z
+  basis: "Its own forecast of 25m; 30th in the pull order with an in-progress limit of 2, behind S-1054, S-1091, S-1092, S-1103, S-1098, S-1101, S-1100, S-1099, S-1102, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1104, S-1105, S-1106, S-1107, S-1108, S-1109, S-1110 and S-1111."
+  by: flai
+  at: 2026-12-30T15:45:41Z
 ---
 # S-1112 The /api/projects side-by-side test (S-0186) fails a close-out when the host is loaded, seeing no concurrent calls
 

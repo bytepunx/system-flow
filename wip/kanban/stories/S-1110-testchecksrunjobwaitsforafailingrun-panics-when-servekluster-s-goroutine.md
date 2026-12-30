@@ -6,7 +6,7 @@ title: TestChecksRunJobWaitsForAFailingRun panics when serveKluster's goroutine 
 status: backlog
 owner: alex
 created: 2026-12-30T15:05:18Z
-updated: 2026-12-30T15:45:19Z
+updated: 2026-12-30T15:45:41Z
 transitions: []
 tags: [cli, tests]
 topics: [testing]
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-12-30T15:35:50Z
 forecast:
   duration: 40m
-  delivery: 2026-12-31T17:02:00Z
-  basis: "Raised from flai's 29m (median 170 s per unit over 92 done remediation stories in the medium band, times size 10): S-1024, which fixed the same race in one test and another in a second, took 69m of agent time, and this story proves its fix with a widened race as that one did."
-  by: planner-S-1110
-  at: 2026-12-30T15:35:50Z
+  delivery: 2026-12-31T17:04:00Z
+  basis: "Its own forecast of 40m; 28th in the pull order with an in-progress limit of 2, behind S-1054, S-1091, S-1092, S-1103, S-1098, S-1101, S-1100, S-1099, S-1102, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1104, S-1105, S-1106, S-1107, S-1108 and S-1109."
+  by: flai
+  at: 2026-12-30T15:45:41Z
 finalized:
   by: orchestrator
   at: 2026-12-30T15:45:01Z
