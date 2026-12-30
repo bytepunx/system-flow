@@ -6,9 +6,11 @@ title: A rebase that applies cleanly can still leave two stories' identical impo
 status: backlog
 owner: alex
 created: 2026-12-30T15:05:26Z
-updated: 2026-12-30T15:05:26Z
+updated: 2026-12-30T15:41:23Z
 transitions: []
-tags: []
+tags: [cli, git]
+topics: [git, docs]
+touches: [design/adrs/README.md, flai/internal/storygit/imports.go, flai/internal/storygit/imports_test.go, flai/internal/storygit/sync.go, flai/cmd/stream.go, flai/cmd/stream_sync.go, flai/cmd/stream_sync_test.go, docs/users/flai-reference.md, flai/internal/mergequeue/batch.go, flai/internal/mergequeue/batch_test.go, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, design/issues/I-0599-a-rebase-that-applies-cleanly-can-still-leave-two-stories-identical-imports.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -17,12 +19,36 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 215
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 32
+          output: 20181
+          cache_read: 3173037
+          cache_write: 270670
+          cost: 3.2037
 draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 20m
     by: flai
     at: 2026-12-30T15:05:26Z
+  value: 50
+  by: planner-S-1111
+  at: 2026-12-30T15:41:23Z
+forecast:
+  duration: 1h
+  delivery: 2026-12-31T18:07:00Z
+  basis: "flai's 36m from the improvement median times size 17, raised to 1h because S-0570, S-0702, and S-0857, which each added a step to the same rebase, took 51m, 55m, and 1h15m; delivery is flai's play-out moved by the raise"
+  by: planner-S-1111
+  at: 2026-12-30T15:41:23Z
 ---
 # S-1111 A rebase that applies cleanly can still leave two stories' identical imports duplicated, which only the close-out's svelte-check finds
 
@@ -35,7 +61,33 @@ This story remediates [I-0599](../../../design/issues/I-0599-a-rebase-that-appli
 - [ ] I-0599 is closed with `flai issue close I-0599 --reason` saying what fixed it
 
 ## Tasks
+- T-4783 An ADR and a sync step take a story's doubled import out after a clean rebase, with a test that reproduces I-0599
+- T-4784 flai stream sync names each file it took a doubled import out of, in its report and its JSON
+- T-4785 The merge queue's batch takes a doubled import out of each story it rebases
+- T-4786 The design and the user guide say a rebase takes out a doubled import, and I-0599 is closed with what fixed it
 
 ## Notes
 
 Cost of delay inputs set by flai from I-0599. time_lost_per_cycle 20m: 20m per occurrence × 1 occurrence ÷ 1 cycle of 168h (first reported 2026-12-30T11:22:07Z, 0.2 days before this story; under one cycle counts as one).
+
+### Planning
+
+Proposed solution, to be confirmed on TH-1792 before T-4783 is built: after a rebase that ends clean, flai takes out the branch's copy of an import that main and the branch both added with the same text, and commits that on the branch, as ADR-0257 does for changelog lines.
+
+The story declared no touches. Where each came from:
+
+| Touch | Source |
+|-------|--------|
+| `flai/internal/storygit/sync.go` | Layout: holds the steps after a clean rebase |
+| `flai/internal/storygit/imports.go`, `imports_test.go` | Layout: new files, since `sync.go` is near the 2,000-line limit |
+| `flai/internal/mergequeue/batch.go`, `batch_test.go` | Layout and co-change: the batch rebases with its own code |
+| `flai/cmd/stream.go`, `stream_sync.go`, `stream_sync_test.go` | Co-change and D-0592: the sync's JSON and report are written here |
+| `docs/users/flai-reference.md` | Co-change: generated from the command's help |
+| `design/system/workflow.md`, `design/system/flai-cli.md`, `docs/users/flai.md` | Design: describe what a rebase settles |
+| `design/adrs/README.md` | Design: the index gains the new ADR, whose file has no name yet |
+| The I-0599 file, `design/issues/summary.md` | Criterion 2: closing the issue writes both |
+
+No touch is a folder. `flai/cmd/branch.go`, `flai/cmd/accept.go`, and `flai/internal/taskdone/taskdone.go`, which co-change lists, are left out: they call the shared rebase and print its result through code this story already changes.
+
+- **Forecast, 1h:** raised from flai's 36m. S-0570, S-0702, and S-0857 each added a step to the same rebase, and took 51m, 55m, and 1h15m of agent time. The delivery moves by the same 24 minutes.
+- **Cost of delay, 50 USD a week:** flai's figure, unchanged: 20m a cycle at 150 USD an hour, one cycle a week.

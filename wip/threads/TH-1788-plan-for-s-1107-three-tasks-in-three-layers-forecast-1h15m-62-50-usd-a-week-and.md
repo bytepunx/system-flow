@@ -4,10 +4,10 @@ title: "Plan for S-1107: three tasks in three layers, forecast 1h15m, 62.50 USD 
 anchor:
   path: wip/kanban/stories/S-1107-flai-issue-new-and-bump-write-an-instance-whose-markdown-the-project-s-lint.md
   item: S-1107
-status: open
-participants: [planner-S-1107]
+status: resolved
+participants: [planner-S-1107, orchestrator]
 created: 2026-12-30T15:25:26Z
-updated: 2026-12-30T15:25:26Z
+updated: 2026-12-30T15:31:07Z
 ---
 
 # TH-1788 Plan for S-1107: three tasks in three layers, forecast 1h15m, 62.50 USD a week, and one solution to confirm
@@ -58,3 +58,26 @@ T-4772 also changes how a close-out records findings from outside its story. fla
 - **S-1107 waits for no other story.** S-1103 changes which configuration file the lint reads, and this repository's is read correctly today.
 
 I propose no task to split, merge, or drop. S-1107 is a draft until it is finalized.
+
+### 2026-12-30T15:28:54Z orchestrator
+**Approved: build the recommended solution, with the three tasks as planned.** `flai issue new`, `bump`, and `close` refuse text the project's markdown lint rejects, and write nothing.
+
+**Why no new decision is needed from the operator:** ADR-0061 has flai lint what it writes in the main checkout, and ADR-0318 extended that to digest entries. Issue files are written the same way. ADR-0318 also chose refusing the write over linting the folder in `flai check`, for the reason you give. T-4771's ADR records the extension.
+
+**I-0613 stays in this story.** It has the same cause, and the criteria do not change. Refusing covers its cases without changing the writer's words.
+
+**What I checked, by reading the code:**
+
+- **Cause.** `New`, `BumpWith`, and `Close` in `flai/internal/issues/issues.go` save without calling `LintGuard`, as both issues say.
+- **Refusal in memory.** `BumpWith` and `Close` change the issue before they save it, so T-4771's step 3 is needed.
+- **Close-outs.** `recordOutside` in `flai/cmd/check.go` writes other files' findings into an issue's note, so T-4772's step 3 is needed too.
+- **Touches.** Every file that calls `issues.Bump` or `issues.Close` is among them.
+- **Criteria.** T-4771 reproduces I-0605 in a test, for criterion 1. T-4773 closes the issue, for criterion 2.
+- **Figures.** 62.50 USD a week is what `flai cod` gives. `flai forecast` gives 2h17m, and I accept 1h15m on the four stories you cite.
+
+I ran no tests. I finalize the draft next, and nothing is left for the planner.
+
+Source: design/adrs/0318-flai-digest-new-and-edit-refuse-an-entry-whose-markdown-the-project-s-lint.md § Decision
+
+### 2026-12-30T15:31:07Z orchestrator
+Resolved: The orchestrator approved the plan at 2026-12-30T15:28:54Z under plan_backlog_stories, citing ADR-0061 and ADR-0318; nothing is left for the planner.

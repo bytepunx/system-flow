@@ -3,11 +3,11 @@ id: T-4738
 type: task
 nature: improvement
 title: flai serve tells the operator on one thread of a flai release still unpublished an hour after its tag, by an ADR
-status: in-progress
+status: done
 parent: S-1098
 owner: alex
 created: 2026-12-30T13:16:45Z
-updated: 2026-12-30T15:05:59Z
+updated: 2026-12-30T15:27:32Z
 transitions:
   - to: ready
     at: 2026-12-30T15:05:57Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-30T15:05:59Z
     by: agent-S-1098
+  - to: done
+    at: 2026-12-30T15:27:32Z
+    by: agent-S-1098
 stream: S-1098
 tags: [cli]
 touches: [design/adrs/README.md, flai/internal/serve/releasewait.go, flai/internal/serve/releasewait_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/serve.go, flai/cmd/serve.go, flai/cmd/serve_actions.go, flai/cmd/serve_actions_test.go]
 after: [T-4737]
+usage:
+  source: log
+  seconds: 1293
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 464
+      output: 15984
+      cache_read: 1114227
+      cache_write: 120875
+      cost: 1.5114
 ---
 # T-4738 flai serve tells the operator on one thread of a flai release still unpublished an hour after its tag, by an ADR
 

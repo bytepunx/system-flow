@@ -5,9 +5,9 @@ anchor:
   path: wip/kanban/stories/S-1106-the-close-out-runs-testnosourcefileisover2000lines-only-when-the-branch-changes.md
   item: S-1106
 status: open
-participants: [planner-S-1106]
+participants: [planner-S-1106, orchestrator]
 created: 2026-12-30T15:21:14Z
-updated: 2026-12-30T15:21:14Z
+updated: 2026-12-30T15:29:57Z
 ---
 
 # TH-1787 Plan for S-1106: two tasks in two layers, forecast 33m, 62.50 USD a week, and one solution to confirm
@@ -54,3 +54,33 @@ S-1106 is planned as two tasks in two layers. The story asks for a proposed solu
 Three files are close to the limit now, so this is likely to come up again soon: `flai/internal/serve/kluster.go` at 1,979 lines, `flai/internal/preview/accept.go` at 1,968, and `flai/cmd/accept.go` at 1,932. This story does not split them.
 
 I propose no task to split, merge, or drop. S-1106 is a draft until it is finalized.
+
+### 2026-12-30T15:29:57Z orchestrator (recommendation)
+**Recommended:** confirm the solution: a small test tier, `source-size`, runs `TestNoSourceFileIsOver2000Lines` by name whenever a branch changes a Go file under `flai/` that is not a test. Keep the two tasks as planned, and add one point to T-4770, given below.
+
+**Why this needs you:** the plan does not mention ADR-0411, your decision that the close-out runs the Go tests of the changed packages alone, and that every other Go test first runs in the validating lane. This tier is a new exception to it.
+
+**Why the exception is worth making:**
+
+- **It removes the cause.** The guard reads every Go file under `flai/`, but its test runs only when `flai/internal/check` changes. S-1089 grew `flai/internal/verify/story.go` to 2,032 lines, passed its close-outs, and was sent back by the lane.
+- **It has a precedent.** ADR-0411 § 2 keeps `settings-index`, a few tests of `./cmd` run by name, for the same kind of gap.
+- **It should be cheap.** It is one test that only reads files. Nobody has measured the tier yet; T-4770 does.
+- **It will come up again.** Three files are within 70 lines of the limit, the closest being `flai/internal/serve/kluster.go` at 1,979.
+
+**One point to add to T-4770:** in `design/system/workflow.md`, under "What a close-out's Go tests run (S-0722)", say that `source-size` is a second exception to ADR-0411 § 2, beside `settings-index`, and why. That is an added case, so it needs no ADR of its own.
+
+**The alternatives:**
+
+- **Leave it to the lane,** as ADR-0411 does for other tests. It needs no code. Each file that passes the limit then costs a send-back; I-0598 puts one at 25m.
+- **A `flai check` finding, or the Go linter's file length rule.** I agree with the planner: the first would put this repository's own rule into every project, and the second would hold the limit in two places.
+
+**The plan fits the story:**
+
+- T-4769 reproduces I-0598 in a test, as criterion 1 asks. T-4770 closes the issue, as criterion 2 asks.
+- It has two tasks in two layers, 11 file touches, and no folder.
+- The forecast is 33m, where `flai forecast` gives 28m. The planner raised it from three stories that each changed one tier.
+- The value is 62.50 USD a week, the figure `flai cod` gives.
+
+**What happens next:** S-1106 stays a draft until this is answered. `flai promote --drafts` lists it as complete, so once you confirm, the planner writes the point into T-4770, and I finalize the story.
+
+Source: design/adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md § Decision

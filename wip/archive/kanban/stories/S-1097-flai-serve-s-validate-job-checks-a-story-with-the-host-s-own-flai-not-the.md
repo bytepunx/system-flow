@@ -3,10 +3,10 @@ id: S-1097
 type: story
 nature: remediation
 title: flai serve's validate job checks a story with the host's own flai, not the manifest's flai.command, so a host behind the tree fails every story ticked with evidence
-status: review
+status: done
 owner: alex
 created: 2026-12-30T12:33:01Z
-updated: 2026-12-30T14:51:40Z
+updated: 2026-12-30T15:45:38Z
 transitions:
   - to: ready
     at: 2026-12-30T13:16:16Z
@@ -17,6 +17,12 @@ transitions:
   - to: review
     at: 2026-12-30T14:51:40Z
     by: agent-S-1097
+  - to: validate
+    at: 2026-12-30T15:33:03Z
+    by: flai
+  - to: done
+    at: 2026-12-30T15:45:38Z
+    by: alex
 blocked:
   - from: 2026-12-30T13:49:05Z
     until: 2026-12-30T14:38:06Z
@@ -73,15 +79,15 @@ usage:
           cache_write: 344393
           cost: 4.5348
     - kind: orchestrator
-      seconds: 305
+      seconds: 324
       estimated: true
       models:
         - model: claude-opus-5-6
           input: 51
-          output: 274
-          cache_read: 1904405
-          cache_write: 363296
-          cost: 2.878
+          output: 275
+          cache_read: 1969159
+          cache_write: 365534
+          cost: 2.9631
         - model: claude-sonnet-5-6
           input: 18
           output: 137
@@ -174,3 +180,4 @@ Forecast 1h9m: flai's figure, unchanged. S-0495, which gave task done the same k
 Cost of delay 150 USD a week: flai's figure, unchanged. The 1h a cycle holds: I-0575's first instance and I-0574 are two occurrences at 30m each. The second instance of I-0575 is the analyzer's count of the same morning and adds none.
 
 No `after`: the story reads no other open story's output.
+- 2026-12-30T15:33:03Z: moved to validate: approved by alex at 2026-12-30T14:51:59Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

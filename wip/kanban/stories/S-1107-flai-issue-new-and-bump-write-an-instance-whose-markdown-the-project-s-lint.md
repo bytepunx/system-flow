@@ -6,7 +6,7 @@ title: flai issue new and bump write an instance whose markdown the project's li
 status: backlog
 owner: alex
 created: 2026-12-30T15:05:03Z
-updated: 2026-12-30T15:25:39Z
+updated: 2026-12-30T15:31:07Z
 transitions: []
 tags: [cli, issues]
 topics: [testing, docs, issues, adr]
@@ -19,7 +19,31 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
-draft: true
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 238
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 30
+          output: 22273
+          cache_read: 3068834
+          cache_write: 282071
+          cost: 3.3159
+    - kind: orchestrator
+      seconds: 330
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 15
+          output: 69
+          cache_read: 1156296
+          cache_write: 64044
+          cost: 1.553
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 25m
@@ -34,6 +58,9 @@ forecast:
   basis: Lowered from flai's 2h17m (median 273 s per unit over 9 done large remediation stories, times size 30), since ten of its 28 touches are tests where only a call's arguments change, to the range of S-0836, S-0275, S-0911, and S-0978, which took 48m, 1h8m, 1h14m, and 1h26m of agent time.
   by: planner-S-1107
   at: 2026-12-30T15:25:39Z
+finalized:
+  by: orchestrator
+  at: 2026-12-30T15:31:07Z
 ---
 # S-1107 flai issue new and bump write an instance whose markdown the project's lint rejects, which stops every story entering validate until a branch fixes it
 

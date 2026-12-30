@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2875.0798
-accrued_seconds: 1676822
-tasks_completed: 6970
-last_run: 2026-12-30T15:23:15Z
+accrued_cost: 2880.9364
+accrued_seconds: 1678034
+tasks_completed: 6986
+last_run: 2026-12-30T15:44:07Z
 ---
 
 # Orchestrator activity
@@ -48838,6 +48838,118 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 44
 - Cost: 0.0000 USD
 
+### 2026-12-30T15:26:00Z
+
+- Summary: Published flai 1.136.31 (tag flai/v1.136.31, pushed) under the threshold policy: count 1 at or over the threshold of 1, value 118 USD a week against 1000. It bundles S-1094.
+- Items: S-1094
+- Seconds: 57
+- Cost: 0.4210 USD, estimated
+
+### 2026-12-30T15:24:48Z
+
+- Summary: TH-1785 now has my recommendation: confirm the S-1105 plan. I finalized and promoted nothing, because the two complete drafts, S-1104 and S-1105, each wait for your answer.
+- Items: none
+- Seconds: 93
+- Cost: 0.2379 USD, estimated
+
+### 2026-12-30T15:28:54Z
+
+- Summary: Answered TH-1788, citing design/adrs/0318-flai-digest-new-and-edit-refuse-an-entry-whose-markdown-the-project-s-lint.md § Decision
+- Items: S-1107
+- Seconds: 174
+- Cost: 0.9912 USD, estimated
+
+### 2026-12-30T15:29:57Z
+
+- Summary: Recommended an answer on TH-1787, citing design/adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md § Decision
+- Items: S-1106
+- Seconds: 63
+- Cost: 0.0000 USD
+
+### 2026-12-30T15:31:10Z
+
+- Summary: Approved S-1107's plan on TH-1788 and resolved it: ADR-0061 and ADR-0318 settle that flai issue new, bump, and close refuse text the lint rejects. Finalized S-1107, complete in flai promote --drafts: forecast 1h15m, value 62.50 USD a week.
+- Items: S-1107
+- Seconds: 73
+- Cost: 0.2336 USD, estimated
+
+### 2026-12-30T15:32:06Z
+
+- Summary: Recommended on TH-1787 that the operator confirm S-1106's source-size test tier, a new exception to ADR-0411, with one point added to T-4770. S-1106 stays a draft until it is answered: forecast 33m, value 62.50 USD a week.
+- Items: S-1106
+- Seconds: 56
+- Cost: 0.2370 USD, estimated
+
+### 2026-12-30T15:33:09Z
+
+- Summary: Left S-1107 in the backlog: it is the first candidate by wsjf at 50 per hour, but the ready column is full at 10 of 10.
+- Items: S-1107
+- Seconds: 63
+- Cost: 0.2431 USD, estimated
+
+### 2026-12-30T15:34:02Z
+
+- Summary: All five reasons are handled: S-1094 is released, S-1107 is finalized, and S-1106 waits for your answer on TH-1787.
+- Items: none
+- Seconds: 53
+- Cost: 0.2043 USD, estimated
+
+### 2026-12-30T15:35:29Z
+
+- Summary: Answered TH-1789, citing design/adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md § Decision
+- Items: S-1108
+- Seconds: 70
+- Cost: 0.9070 USD, estimated
+
+### 2026-12-30T15:36:46Z
+
+- Summary: Recommended an answer on TH-1790, citing design/adrs/0307-flai-reads-the-workflow-file-of-the-checkout-it-opens-refuses-to-open-a.md § 2. A file flai cannot run refuses the open
+- Items: S-1109
+- Seconds: 77
+- Cost: 0.2368 USD, estimated
+
+### 2026-12-30T15:38:20Z
+
+- Summary: Approved S-1108's plan on TH-1789 and resolved it: keep the short test, since ADR-0411 leaves the only existing one to the validating lane. Finalized S-1108, complete in flai promote --drafts: forecast 14m, value 3.25 USD a week.
+- Items: S-1108
+- Seconds: 94
+- Cost: 0.2469 USD, estimated
+
+### 2026-12-30T15:39:30Z
+
+- Summary: Recommended on TH-1790 that the operator confirm S-1109's solution, running a board without a rule flai does not know, since it makes an exception to ADR-0307 § 2. S-1109 stays a draft until it is answered: forecast 1h15m, value 45 USD a week.
+- Items: S-1109
+- Seconds: 70
+- Cost: 0.0000 USD
+
+### 2026-12-30T15:40:28Z
+
+- Summary: Promoted nothing: S-1107 (50 per hour by wsjf) and S-1108 (13.93 per hour) are the candidates, but the ready column is full at 10 of 10. Left S-1097 alone: the operator approved it, its close-out passed, and it is in the validating lane.
+- Items: S-1107, S-1108, S-1097
+- Seconds: 58
+- Cost: 0.2553 USD, estimated
+
+### 2026-12-30T15:41:08Z
+
+- Summary: S-1108 is approved and finalized, and S-1109 needs one answer from you on TH-1790. Nothing moved to ready, because that column is full at 10 of 10.
+- Items: none
+- Seconds: 40
+- Cost: 0.4639 USD, estimated
+
+### 2026-12-30T15:42:42Z
+
+- Summary: Answered TH-1791, citing design/conventions/code-quality.md § Rules
+- Items: S-1110
+- Seconds: 86
+- Cost: 1.1786 USD, estimated
+
+### 2026-12-30T15:44:07Z
+
+- Summary: Recommended an answer on TH-1792, citing design/adrs/0257-a-rebase-of-a-story-branch-puts-the-branch-s-own-changelog-lines-back-under-the.md § Decision
+- Items: S-1111
+- Seconds: 85
+- Cost: 0.0000 USD
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -50268,4 +50380,19 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-30T15:16:55Z
 
 - Call: `git range-diff -s main 78c2da1ade8e story/S-1097`
+- Needs: none
+
+### 2026-12-30T15:27:31Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-30T15:42:02Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-30T15:42:28Z
+
+- Call: `git init -q -b main r`
 - Needs: none
