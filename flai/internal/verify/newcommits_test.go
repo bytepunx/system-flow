@@ -250,6 +250,25 @@ func TestVerifyAfterNewCommitsReusesNothingWhereTheRuleDoesNotApply(t *testing.T
 	}
 }
 
+// ADR-0415 §2: a tier that gives no paths may depend on any file, so it runs
+// again after any change, and is reused when no path changed.
+func TestVerifyAfterNewCommitsRunsATierWithoutPathsAfterAnyChange(t *testing.T) {
+	f := newCommitFixture(t)
+	f.opts.Tiers = append(slices.Clone(newCommitTiers), Tier{Name: "licences", Suite: "behavior", AllOnly: true, Command: []string{"licences"}})
+	if first := f.verify(t); stepOf(t, first, "licences").State != Passed {
+		t.Fatalf("first run %v", states(first))
+	}
+	f.commit("c2", "0123abc", "other/notes.txt")
+	rep := f.verify(t)
+	if s := stepOf(t, rep, "licences"); s.State != Passed || stepOf(t, rep, "go-test").State != Reused {
+		t.Errorf("tiers %v, want licences run and go-test reused", tierStates(rep))
+	}
+	f.commit("c3", "c2", "")
+	if s := stepOf(t, f.verify(t), "licences"); s.State != Reused {
+		t.Errorf("after a commit that changed no path, licences is %s, want it reused", s.State)
+	}
+}
+
 // ADR-0415 §1: a tier that passed over something uncommitted did not pass on
 // its commit. A run at the same head with the change discarded reuses it as
 // before, but no run after a new commit does, until it runs clean.

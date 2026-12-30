@@ -1651,7 +1651,7 @@ func (v *storyRun) noteReuse(r *reuse, selected []Selected, gates map[string]sui
 					cover = sel.CoveredBy
 				}
 				t, held := g.suite.Tier(sel.Tier.Name)
-				again := held && t.State != verifyrecord.NotReached && t.State != verifyrecord.Queued
+				again := held && t.State != verifyrecord.NotReached && t.State != verifyrecord.Queued && t.State != verifyrecord.Skipped
 				r.notes[i] = g.gained.selectedNote(sel.Tier.Name, cover, again)
 			}
 			continue

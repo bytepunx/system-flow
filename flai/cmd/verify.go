@@ -135,8 +135,8 @@ After new commits on the branch, when the head descends from the last run's
 commit, the base commit is the same, neither run had anything uncommitted,
 and the project's tiers are declared as they were, only the tiers whose paths
 match a path changed between the two commits run again, a deleted file and
-both names of a renamed one among them, each with the command a full run
-gives it. The rest are reused, with the time of the run that ran them,
+both names of a renamed one among them, and those that give no paths, each
+with the command a full run gives it. The rest are reused, with the time of the run that ran them,
 however many commits ago. A tier those paths select and whose covering tier
 they do not runs by itself, and the covering one is reused. A note under each
 tier run again names the paths that select it, and one under the first tier

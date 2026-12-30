@@ -2811,7 +2811,7 @@ A branch whose own change differs after the rebase, such as one with a commit ad
 
 ### Resuming after a new commit
 
-When you commit a fix and close the story out again, only the tiers the fix can reach run ([ADR-0415](../../design/adrs/0415-at-a-head-that-descends-from-the-reported-commit-on-the-same-base-commit-flai.md)). flai lists the paths changed between the last run's commit and the branch's head, a deleted file and both names of a renamed one among them. Each tier whose `paths` match one of them runs again, with the command it has in a full run. Every other tier the report passed or reused is reused, with the time of the run that ran it, however many commits ago that was. The steps before the tiers run every time.
+When you commit a fix and close the story out again, only the tiers the fix can reach run ([ADR-0415](../../design/adrs/0415-at-a-head-that-descends-from-the-reported-commit-on-the-same-base-commit-flai.md)). flai lists the paths changed between the last run's commit and the branch's head, a deleted file and both names of a renamed one among them. Each tier whose `paths` match one of them runs again, with the command it has in a full run, and so does a tier that gives no `paths`. Every other tier the report passed or reused is reused, with the time of the run that ran it, however many commits ago that was. The steps before the tiers run every time.
 
 Here a commit after a review changed one guide on a branch that also changes `flai/`:
 
@@ -2835,13 +2835,13 @@ Every tier still runs, or the rules of a rebase above decide, when one of these 
 - The last report is from a flai before this rule.
 - `--fresh` is given.
 
-A tier that failed, was not reached, or was left to the merge queue runs whatever the commit changed. In a state whose entry runs something, such as a validating lane, flai takes no tier passed at an earlier commit: the lane's suites run whole. With `--json` a tier reused this way has `carried` `true`.
+A tier that failed, was not reached, or was left to the merge queue runs whatever the commit changed. In a state whose entry runs something, such as a validating lane, flai takes no tier reused this way: each one runs there. A tier that passed on the same change before a clean rebase is still reused. With `--json` a tier reused this way has `carried` `true`.
 
 A tier's `paths` are what flai goes by. If one of your tests reads a file its tier's `paths` do not name, add the file to them, or a commit that changes only that file reuses the tier.
 
 ### What the close-out reuses
 
-The close-out runs `flai verify --record-issues` without `--fresh` unless asked. So a second close-out at the same head resumes, a round after a clean sync reuses what the main branch's new paths do not reach, and the last line ends with the same `(reused N tiers from <time>)`. A close-out that had something uncommitted verified more than the commit its report names, so the run after it is full: commit before you ask for the close-out, and the next one runs only what your next commit reaches. To check a commit the record already passed, such as a second close-out inside the agent's container, run `scripts/close-out.sh --fresh S-0037 -m "<message>"`, or set `CLOSE_OUT_FRESH=1`: the first round's `flai verify` runs every step, and a later round reuses what that round passed. `--all`, or `CLOSE_OUT_ALL=1`, has every round run every suite and the tiers left to the merge queue. Both go before the story, since what follows it is `git commit`'s (S-0671, I-0280).
+The close-out runs `flai verify --record-issues` without `--fresh` unless asked. So a second close-out at the same head resumes, a round after a clean sync reuses what the main branch's new paths do not reach, and the last line ends with the same `(reused N tiers from <time>)`. A close-out that ran tiers with something uncommitted verified more than the commit its report names, so once you commit, the next one reuses none of them: commit before you ask for the close-out, and the next one runs only what your next commit reaches. To check a commit the record already passed, such as a second close-out inside the agent's container, run `scripts/close-out.sh --fresh S-0037 -m "<message>"`, or set `CLOSE_OUT_FRESH=1`: the first round's `flai verify` runs every step, and a later round reuses what that round passed. `--all`, or `CLOSE_OUT_ALL=1`, has every round run every suite and the tiers left to the merge queue. Both go before the story, since what follows it is `git commit`'s (S-0671, I-0280).
 
 A rebase and resolve job runs no round for main's new paths that send back no tier the acceptance needs: its last check passes over them, and the acceptance judges them ([The close-out job](#the-close-out-job), [ADR-0330](../../design/adrs/0330-a-rebase-and-resolve-job-s-close-out-passes-its-last-check-over-a-main-that.md)). Every other close-out's round reuses tiers as above.
 

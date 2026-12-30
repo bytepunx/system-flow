@@ -17,8 +17,8 @@
 # commit]
 # Commit a fix before asking for the next close-out: at the same base commit it
 # then runs again only the tiers the fix's paths select, and reuses the rest
-# (ADR-0415). After one that began with something uncommitted, or after a
-# change to system-flow.yaml's tests, every tier runs.
+# (ADR-0415). It reuses no tier that ran with something uncommitted, and none
+# after a change to system-flow.yaml's tests.
 # --fresh, or CLOSE_OUT_FRESH=1, has the first round's flai verify run every
 # step whatever the verify record holds, so a second close-out, in another
 # place such as the agent's container, checks a commit the record already
