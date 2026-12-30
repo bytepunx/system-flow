@@ -400,6 +400,9 @@ func (l *launcher) containerReady(cfg AgentConfig, run *AgentRun, req harness.Re
 		if err := containerHooks(l.entry.Root); err != nil {
 			return err
 		}
+		if err := containerToken(l.entry.Root); err != nil {
+			return err
+		}
 	}
 	return containerCache(l.entry.Root, harness.ContainerSubject(req), inner == harness.ClaudeCode)
 }
@@ -495,6 +498,24 @@ func containerHooks(root string) error {
 		return fmt.Errorf("make %s, which the container harness mounts read-only and docker would make the root user's: %w; make it yourself, or run the agent on another harness", hooks, err)
 	}
 	return nil
+}
+
+// containerToken makes the file of the HTTP MCP server's token in the main
+// checkout at root, empty and the operator's alone, when it is missing: a
+// strategic agent's container mounts /dev/null over it, so that the agent
+// cannot read the token (ADR-0413 §7), and docker would make a missing mount
+// point the root user's. The server writes its token into an empty file as
+// into none, and one already there is left as it is.
+func containerToken(root string) error {
+	path := filepath.Join(root, ".flai-cache", MCPTokenFile)
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return fmt.Errorf("make %s, which holds the file the container harness hides from a strategic agent: %w; make it yourself, or run the agent on another harness", filepath.Dir(path), err)
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return fmt.Errorf("make %s, which the container harness hides from a strategic agent and docker would make the root user's: %w; make it a file you own, or run the agent on another harness", path, err)
+	}
+	return f.Close()
 }
 
 // containerCache makes the cache folder of the container of subject, as

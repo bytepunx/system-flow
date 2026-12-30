@@ -45,6 +45,10 @@ const (
 	containerCacheDir = "FLAI_CACHE_DIR"
 )
 
+// mcpTokenFile is the file under a project's .flai-cache that holds its HTTP
+// MCP server's token, as serve.MCPTokenFile names it.
+const mcpTokenFile = "mcp.token"
+
 // containerHostName is the name by which a container reaches the host.
 const containerHostName = "host.docker.internal"
 
@@ -366,7 +370,10 @@ func createLockFile(path string) error {
 // defines (S-0705): it mounts the project's
 // main checkout read-write at its host path as the working directory, the
 // checkout's .git/hooks and .git/config read-only over it, so that nothing in
-// the container can name a command git runs on the host (ADR-0281), the
+// the container can name a command git runs on the host (ADR-0281),
+// /dev/null read-only over the checkout's .flai-cache/mcp.token, so that the
+// project's bearer, whose caller the HTTP MCP server judges by no role, is
+// not in the container to read (ADR-0413 §7), the
 // role's cache folder, the operator's outside folders read-write at their
 // own paths, as a story's agent's are (outsideArgs, ADR-0289 §8), and the
 // operator's login read-only, and nothing else; it passes the variables of
@@ -390,10 +397,12 @@ func roleStart(r Request, host Host, inner, image string) (Start, error) {
 	}
 	hooks := filepath.Join(r.Root, ".git", "hooks")
 	config := filepath.Join(r.Root, ".git", "config")
+	token := filepath.Join(r.Root, ".flai-cache", mcpTokenFile)
 	argv := append(dockerRun(host, ContainerName(subject, r.Session)),
 		"-v", r.Root+":"+r.Root, "-w", r.Root,
 		"-v", hooks+":"+hooks+":ro",
 		"-v", config+":"+config+":ro",
+		"-v", "/dev/null:"+token+":ro",
 		"-v", cache+":"+cache)
 	argv = append(argv, outArgs...)
 	st, err := containerStart(argv, roleContainerEnv, nil, r, host, image, cache, stdin)

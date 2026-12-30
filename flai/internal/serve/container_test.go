@@ -1019,8 +1019,8 @@ func (lab *agentLab) roleContainerStarted(role string, run *AgentRun) harness.Re
 // start request, which the fake docker recorded under role, FLAI_ROLE's
 // value: docker run of the container named for subject and the session,
 // mounting the main checkout read-write at its path as the working
-// directory, its .git/hooks and .git/config read-only (ADR-0281), and
-// subject's cache folder, and no story's worktree; FLAI_ROLE passed by name
+// directory, its .git/hooks and .git/config read-only (ADR-0281), /dev/null
+// over its MCP token (ADR-0413 §7), and subject's cache folder, and no story's worktree; FLAI_ROLE passed by name
 // and FLAI_STORY not at all; the hooks folder and subject's cache folder,
 // with the link to the login, made; and the image's Claude Code version
 // recorded on the run.
@@ -1042,7 +1042,7 @@ func (lab *agentLab) strategicContainerStarted(role, subject string, run *AgentR
 	config := filepath.Join(root, ".git", "config")
 	cache := harness.ContainerCache(root, subject)
 	for _, want := range []string{"--name " + harness.ContainerName(subject, run.Session) + " ", " -v " + root + ":" + root + " ", " -w " + root + " ",
-		" -v " + hooks + ":" + hooks + ":ro ", " -v " + config + ":" + config + ":ro ", " -v " + cache + ":" + cache + " ", " -e FLAI_ROLE ", " flai-agent-claude-code:local"} {
+		" -v " + hooks + ":" + hooks + ":ro ", " -v " + config + ":" + config + ":ro ", " -v /dev/null:" + filepath.Join(root, ".flai-cache", MCPTokenFile) + ":ro ", " -v " + cache + ":" + cache + " ", " -e FLAI_ROLE ", " flai-agent-claude-code:local"} {
 		if !strings.Contains(args, want) {
 			t.Errorf("docker's arguments lack %q: %s", want, args)
 		}
@@ -1300,6 +1300,40 @@ func TestAStrategicContainerIsRefusedACheckoutWithNoGitConfig(t *testing.T) {
 				t.Errorf("the refusal changed .git/config: %v, then %v", before, after)
 			}
 		})
+	}
+}
+
+// ADR-0413 §7: the file a strategic agent's container hides is made, empty
+// and the operator's alone, when it is missing, so that docker makes none, and
+// a token already there is left as it is.
+func TestAStrategicContainersTokenFileIsMadeWhenMissing(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	path := filepath.Join(root, ".flai-cache", MCPTokenFile)
+	if err := containerToken(root); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(path)
+	if err != nil || info.Size() != 0 || !info.Mode().IsRegular() || info.Mode().Perm() != 0o600 {
+		t.Fatalf("the token file = %+v, %v; want an empty file, mode 0600", info, err)
+	}
+	if err := os.WriteFile(path, []byte("kept\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := containerToken(root); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != "kept\n" {
+		t.Errorf("the token file holds %q, %v; want what it held", data, err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(path, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := containerToken(root); err == nil || !strings.Contains(err.Error(), path) {
+		t.Errorf("a folder in its place: %v, want an error naming %s", err, path)
 	}
 }
 

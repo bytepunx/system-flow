@@ -240,7 +240,8 @@ func TestTheContainersStartNamesItsImageNameAndMounts(t *testing.T) {
 			rw(worktree), ro(common), rw(reg), ro(filepath.Join(sr.Root, "wip")), ro(filepath.Join(sr.Root, "system-flow.yaml")),
 			rw(filepath.Join(sr.Root, ".flai-cache", "verify")), rw(filepath.Join(sr.Root, ".flai-cache", "items-checked.lock")), rw(scache), login}}},
 		{"planner, layer image", rr, host, harness.ContainerRun{Image: layer, Name: "flai-agent-plan-3f2a-b1", Mounts: []harness.ContainerMount{
-			rw(rr.Root), ro(filepath.Join(rr.Root, ".git", "hooks")), ro(filepath.Join(rr.Root, ".git", "config")), rw(rcache), login}}},
+			rw(rr.Root), ro(filepath.Join(rr.Root, ".git", "hooks")), ro(filepath.Join(rr.Root, ".git", "config")),
+			{Host: "/dev/null", Path: filepath.Join(rr.Root, ".flai-cache", "mcp.token"), ReadOnly: true}, rw(rcache), login}}},
 	} {
 		st, err := harness.Adapters[harness.Container].Start(c.r, c.host)
 		if err != nil {
@@ -667,9 +668,9 @@ var roleRuns = []struct {
 // S-0509, ADR-0247, ADR-0281: a strategic agent's container mounts the main
 // checkout read-write as its working directory, its .git/hooks and its
 // .git/config read-only, so that the container cannot name a command git runs
-// on the host, the role's cache folder, and the login read-only, and nothing
-// else; it is named for the role, and passed FLAI_ROLE by name rather than
-// FLAI_STORY.
+// on the host, /dev/null over the project's MCP token (ADR-0413 §7), the
+// role's cache folder, and the login read-only, and nothing else; it is named
+// for the role, and passed FLAI_ROLE by name rather than FLAI_STORY.
 func TestAStrategicAgentsContainerMountsTheCheckout(t *testing.T) {
 	for _, c := range roleRuns {
 		r, host := roleReq(t, c.role)
@@ -679,11 +680,12 @@ func TestAStrategicAgentsContainerMountsTheCheckout(t *testing.T) {
 			t.Fatalf("%s: %v", c.role, err)
 		}
 		root, hooks, config := r.Root, filepath.Join(r.Root, ".git", "hooks"), filepath.Join(r.Root, ".git", "config")
+		token := filepath.Join(r.Root, ".flai-cache", "mcp.token")
 		cache := filepath.Join(r.Root, ".flai-cache", "agents", c.role)
 		user := strconv.Itoa(os.Getuid()) + ":" + strconv.Itoa(os.Getgid())
 		want := []string{"docker", "run", "--rm", "-i", "--name", "flai-agent-" + c.role + "-3f2a-b1", "--user", user,
 			"--network", "bridge", "--add-host", "host.docker.internal:host-gateway",
-			"-v", root + ":" + root, "-w", root, "-v", hooks + ":" + hooks + ":ro", "-v", config + ":" + config + ":ro", "-v", cache + ":" + cache, "-v", host.Login + ":/run/claude-login:ro",
+			"-v", root + ":" + root, "-w", root, "-v", hooks + ":" + hooks + ":ro", "-v", config + ":" + config + ":ro", "-v", "/dev/null:" + token + ":ro", "-v", cache + ":" + cache, "-v", host.Login + ":/run/claude-login:ro",
 			"-e", "FLAI_AGENT", "-e", "FLAI_SESSION", "-e", "FLAI_ROLE", "-e", "FLAI_STARTED_BY", "-e", "FLAI_MCP_URL", "-e", "FLAI_MCP_TOKEN",
 			"-e", "FLAI_CONFIG", "-e", "FLAI_CACHE_DIR", "-e", "GATEWAY_KEY", "flai-agent-claude-code:local"}
 		if st.Harness != harness.Container || !slices.Equal(st.Argv, want) {
@@ -822,9 +824,9 @@ func definedReq(t *testing.T) (harness.Request, harness.Host) {
 
 // I-0258, S-0705: a role the project defines runs on the container harness
 // as a built-in role does, rather than being refused: its container mounts
-// the main checkout, its .git/hooks and .git/config read-only, its cache
-// folder, and the login, in the order a built-in role's does and nothing
-// else, and both its container and its cache folder are named for the
+// the main checkout, its .git/hooks and .git/config read-only, /dev/null
+// over its MCP token (ADR-0413 §7), its cache folder, and the login, in the
+// order a built-in role's does and nothing else, and both its container and its cache folder are named for the
 // role's name, not its verb, which a built-in role could share.
 func TestADefinedRolesContainerMountsWhatABuiltInRolesDoesNamedForItsName(t *testing.T) {
 	r, host := definedReq(t)
@@ -833,11 +835,12 @@ func TestADefinedRolesContainerMountsWhatABuiltInRolesDoesNamedForItsName(t *tes
 		t.Fatalf("the container harness refuses a role the project defines: %v", err)
 	}
 	root, hooks, config := r.Root, filepath.Join(r.Root, ".git", "hooks"), filepath.Join(r.Root, ".git", "config")
+	token := filepath.Join(r.Root, ".flai-cache", "mcp.token")
 	cache := filepath.Join(r.Root, ".flai-cache", "agents", "triager")
 	user := strconv.Itoa(os.Getuid()) + ":" + strconv.Itoa(os.Getgid())
 	want := []string{"docker", "run", "--rm", "-i", "--name", "flai-agent-triager-3f2a-b1", "--user", user,
 		"--network", "bridge", "--add-host", "host.docker.internal:host-gateway",
-		"-v", root + ":" + root, "-w", root, "-v", hooks + ":" + hooks + ":ro", "-v", config + ":" + config + ":ro", "-v", cache + ":" + cache, "-v", host.Login + ":/run/claude-login:ro",
+		"-v", root + ":" + root, "-w", root, "-v", hooks + ":" + hooks + ":ro", "-v", config + ":" + config + ":ro", "-v", "/dev/null:" + token + ":ro", "-v", cache + ":" + cache, "-v", host.Login + ":/run/claude-login:ro",
 		"-e", "FLAI_AGENT", "-e", "FLAI_SESSION", "-e", "FLAI_ROLE", "-e", "FLAI_STARTED_BY", "-e", "FLAI_MCP_URL", "-e", "FLAI_MCP_TOKEN",
 		"-e", "FLAI_CONFIG", "-e", "FLAI_CACHE_DIR", "-e", "GATEWAY_KEY", "flai-agent-claude-code:local"}
 	if st.Harness != harness.Container || !slices.Equal(st.Argv, want) {
@@ -869,7 +872,7 @@ func TestADefinedRolesContainerMountsWhatABuiltInRolesDoesNamedForItsName(t *tes
 		if prel == filepath.Join(".flai-cache", "agents", "plan") {
 			prel = filepath.Join(".flai-cache", "agents", "triager")
 		}
-		if rel != prel || m.ReadOnly != p.ReadOnly || m.Host != m.Path {
+		if rel != prel || m.ReadOnly != p.ReadOnly || m.Host != m.Path && (m.Host != "/dev/null" || p.Host != m.Host) {
 			t.Errorf("mount %d is %+v, and the planner's is %+v: want the same but for the cache folder's name", i, m, p)
 		}
 	}
