@@ -388,7 +388,18 @@ const (
 	// KindRestartLimit is the thread to the operator at the limit of the
 	// story's agent's automatic restarts (RestartLimitTitle).
 	KindRestartLimit
+	// KindRebaseStopped is flai serve's thread for a rebase's stop that the
+	// story's agent settles (RebaseStoppedPrefix, ADR-0401 §3). The move to
+	// review resolves it once the story is back in progress and moves again,
+	// which the clean-worktree rule lets through only once no rebase waits in
+	// its worktree.
+	KindRebaseStopped
 )
+
+// RebaseStoppedPrefix begins the title of flai serve's thread for a rebase's
+// stop that the story's agent settles, "Rebase stopped: S-nnnn", by
+// storygit.SentBackAuthor (ADR-0401 §3).
+const RebaseStoppedPrefix = "Rebase stopped: "
 
 // KindOf is the kind of flai's thread th is, KindNone for any other.
 func KindOf(th *threads.Thread) Kind {
@@ -397,6 +408,9 @@ func KindOf(th *threads.Thread) Kind {
 	case storygit.SentBackAuthor:
 		if strings.HasPrefix(t, storygit.SentBackPrefix) {
 			return KindSentBack
+		}
+		if strings.HasPrefix(t, RebaseStoppedPrefix) {
+			return KindRebaseStopped
 		}
 	case ServeAuthor:
 		switch {
@@ -425,8 +439,8 @@ func (k Kind) AsksNewCommit() bool { return k == KindPullRequest || k == KindQue
 
 // AsksAgent reports whether th is an open send back's thread of flai's that
 // asks the story's agent for a fix, which its move back to review settles
-// (ADR-0410 §2): of KindSentBack, KindPullRequest, KindPush, KindQueue, or
-// KindKluster; but not one that repeats an earlier send back (IsRepeat),
+// (ADR-0410 §2): of KindSentBack, KindRebaseStopped, KindPullRequest,
+// KindPush, KindQueue, or KindKluster; but not one that repeats an earlier send back (IsRepeat),
 // which awaits the operator and holds the story in progress until they
 // resolve it (§4). flai serve's awaiting block passes over these (§3).
 func AsksAgent(th *threads.Thread) bool {

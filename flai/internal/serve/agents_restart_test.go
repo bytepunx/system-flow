@@ -1212,3 +1212,40 @@ func TestTheAwaitingBlockStopsNoStart(t *testing.T) {
 		waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
 	})
 }
+
+// S-1067, ADR-0410 §2: the title of flai serve's thread for a rebase's stop
+// begins as sendback reads it, so that the move back to review resolves it
+// and the awaiting block passes over it.
+func TestTheRebaseStoppedTitleIsTheOneSendbackKnows(t *testing.T) {
+	t.Parallel()
+	if rebaseStoppedPrefix != sendback.RebaseStoppedPrefix {
+		t.Fatalf("serve titles the thread %q, sendback reads %q", rebaseStoppedPrefix, sendback.RebaseStoppedPrefix)
+	}
+	th := &threads.Thread{ID: "TH-0001", Title: rebaseStoppedTitle("S-0001"), Status: "open", Body: "### 2026-12-20T09:00:00Z " + storygit.SentBackAuthor + "\n\nText.\n"}
+	if k := sendback.KindOf(th); k != sendback.KindRebaseStopped || !sendback.AsksAgent(th) {
+		t.Errorf("KindOf(%q) = %d, asks the agent %v", th.Title, k, sendback.AsksAgent(th))
+	}
+}
+
+// S-1067, ADR-0410 §2: the agent sent back on the operator's reply on a
+// thread the operator opened is told it is theirs, and not on one another
+// opened, on a name not known, or on a thread that cannot be read.
+func TestASendBackOnTheOperatorsOwnThreadKnowsItIsTheirs(t *testing.T) {
+	lab := newAgentLab(t)
+	id := lab.inProgress("Asked by the operator")
+	own := lab.opensToTheOperator(id, "alex", "Cover the empty case too")
+	other := lab.opensToTheOperator(id, "orchestrator", "Criterion 2 is not met")
+	for _, c := range []struct {
+		thread, who string
+		want        bool
+	}{
+		{own.ID, "alex", true},
+		{other.ID, "alex", false},
+		{own.ID, "", false},
+		{"TH-9999", "alex", false},
+	} {
+		if got := openedBy(lab.repo, c.thread, c.who); got != c.want {
+			t.Errorf("openedBy(%s, %q) = %v, want %v", c.thread, c.who, got, c.want)
+		}
+	}
+}

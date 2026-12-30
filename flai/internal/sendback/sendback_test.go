@@ -2,6 +2,7 @@ package sendback
 
 import (
 	"bytes"
+	"cmp"
 	"fmt"
 	"log/slog"
 	"os"
@@ -1010,6 +1011,8 @@ func TestKindOfKnowsEachOfFlaisThreads(t *testing.T) {
 		{KlusterDeployTitle(id), ServeAuthor, KindKluster, false},
 		{KlusterChecksTitle(id), ServeAuthor, KindKluster, false},
 		{RestartLimitTitle(id, "3 times"), ServeAuthor, KindRestartLimit, false},
+		{RebaseStoppedPrefix + id, storygit.SentBackAuthor, KindRebaseStopped, false},
+		{RebaseStoppedPrefix + id, "agent-" + id, KindNone, false},
 		{PullRequestTitle(12, id, "the required check ci failed"), "agent-" + id, KindNone, false},
 		{QueueTitle("20261019-160000", id, "unit"), "alex", KindNone, false},
 		{"Pull request #twelve of " + id + ": ci failed", ServeAuthor, KindNone, false},
@@ -1044,6 +1047,12 @@ type kindLab struct {
 // AtNewCommit of the commit that failed.
 func newKindLab(t *testing.T, title string, newCommit bool) *kindLab {
 	t.Helper()
+	return newKindLabBy(t, title, ServeAuthor, newCommit)
+}
+
+// newKindLabBy is newKindLab with the thread opened by by.
+func newKindLabBy(t *testing.T, title, by string, newCommit bool) *kindLab {
+	t.Helper()
 	repo, st, git := gitProject(t)
 	w, problem := workflow.Parse("design/workflows/board.md", kindFlow)
 	if problem != nil {
@@ -1061,7 +1070,7 @@ func newKindLab(t *testing.T, title string, newCommit bool) *kindLab {
 	if newCommit {
 		text += " " + AtNewCommit(st.ID, workitem.Review, lab.failed)
 	}
-	th, err := threads.NewByFlai(repo, threads.NewOptions{Title: title, On: st.ID, Author: ServeAuthor, Text: text, Now: lab.at.Add(3 * time.Minute)})
+	th, err := threads.NewByFlai(repo, threads.NewOptions{Title: title, On: st.ID, Author: by, Text: text, Now: lab.at.Add(3 * time.Minute)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1143,21 +1152,22 @@ func (lab *kindLab) thread() *threads.Thread {
 
 // kindCases are flai's threads that the move back to review resolves, other
 // than those titled with storygit.SentBackPrefix, each with what its resolve
-// says it was.
+// says it was, and who opens it, flai serve when by is "".
 func kindCases(id string) []struct {
-	name, title, said string
-	newCommit         bool
+	name, title, said, by string
+	newCommit             bool
 } {
 	return []struct {
-		name, title, said string
-		newCommit         bool
+		name, title, said, by string
+		newCommit             bool
 	}{
-		{"a failed required check or a requested change", PullRequestTitle(1, id, "the required check build failed"), "sent back by flai serve", true},
-		{"a failing merge queue batch", QueueTitle("20261019-160000", id, "unit"), "sent back by flai serve", true},
-		{"a failed push or pull request", PushFailureTitle(id), "sent back by flai serve", false},
-		{"a failed kluster deploy", KlusterDeployTitle(id), "sent back by flai serve", false},
-		{"a failed kluster checks run", KlusterChecksTitle(id), "sent back by flai serve", false},
-		{"the agent past its restarts", RestartLimitTitle(id, "3 times"), "opened by flai serve", false},
+		{"a failed required check or a requested change", PullRequestTitle(1, id, "the required check build failed"), "sent back by flai serve", "", true},
+		{"a failing merge queue batch", QueueTitle("20261019-160000", id, "unit"), "sent back by flai serve", "", true},
+		{"a failed push or pull request", PushFailureTitle(id), "sent back by flai serve", "", false},
+		{"a failed kluster deploy", KlusterDeployTitle(id), "sent back by flai serve", "", false},
+		{"a failed kluster checks run", KlusterChecksTitle(id), "sent back by flai serve", "", false},
+		{"the agent past its restarts", RestartLimitTitle(id, "3 times"), "opened by flai serve", "", false},
+		{"a rebase's stop its agent settles", RebaseStoppedPrefix + id, "sent back by flai", storygit.SentBackAuthor, false},
 	}
 }
 
@@ -1171,7 +1181,7 @@ func TestTheMoveBackToReviewAtANewCommitResolvesEachKindOfFlaisThread(t *testing
 	for _, c := range kindCases("S-0001") {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			lab := newKindLab(t, c.title, c.newCommit)
+			lab := newKindLabBy(t, c.title, cmp.Or(c.by, ServeAuthor), c.newCommit)
 			id := lab.story.ID
 			if id != "S-0001" {
 				t.Fatalf("the lab's story is %s, want S-0001", id)
@@ -1205,7 +1215,7 @@ func TestAtTheCommitThatFailedTheMoveIsRefusedForANewCommitsThreadOnly(t *testin
 	for _, c := range kindCases("S-0001") {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			lab := newKindLab(t, c.title, c.newCommit)
+			lab := newKindLabBy(t, c.title, cmp.Or(c.by, ServeAuthor), c.newCommit)
 			list, err := AtReview(lab.repo, lab.story)
 			if err != nil {
 				t.Fatal(err)
@@ -1258,7 +1268,7 @@ func TestANewCommitsThreadWithNoFailedCommitOrBranchIsNotAtReviews(t *testing.T)
 func TestAsksAgentIsEachSendBackButNotTheRestartLimit(t *testing.T) {
 	t.Parallel()
 	for _, c := range kindCases("S-0104") {
-		th := &threads.Thread{ID: "TH-0001", Title: c.title, Status: "open", Body: "### 2026-12-20T09:00:00Z flai serve\n\nText.\n"}
+		th := &threads.Thread{ID: "TH-0001", Title: c.title, Status: "open", Body: "### 2026-12-20T09:00:00Z " + cmp.Or(c.by, ServeAuthor) + "\n\nText.\n"}
 		restart := c.name == "the agent past its restarts"
 		if AsksAgent(th) == restart || !ResolvesAtReview(th) {
 			t.Errorf("%s: AsksAgent %v, ResolvesAtReview %v", c.name, AsksAgent(th), ResolvesAtReview(th))

@@ -819,6 +819,37 @@ func TestAnAgentSentBackOnTheOperatorsReplyIsToldTheThread(t *testing.T) {
 	}
 }
 
+// ADR-0410 §2: an agent sent back on the operator's reply on a thread the
+// operator opened is told to reply with the fix and the commit and to leave
+// the thread to them, since it holds the move to review until they resolve
+// it; it is not told to resolve it.
+func TestAnAgentSentBackOnTheOperatorsOwnThreadLeavesItToThem(t *testing.T) {
+	r := req(&manifest.Agent{Harness: ClaudeCode})
+	r.Session = "5f0c7d0e-1b2a-4c3d-8e9f-0a1b2c3d4e5f"
+	r.SentBack = &SentBack{Thread: "TH-0012", RepliedIn: "review", Reply: "alex", Theirs: true}
+	for _, resumed := range []bool{true, false} {
+		r.SentBack.Resumed = resumed
+		st, err := (claudeCode{}).Start(r, Host{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := st.Argv[2]
+		for _, want := range []string{
+			"reply on TH-0012 with thread_reply, saying what you changed and the commit that holds it.",
+			"TH-0012 is the thread of the operator alex, so leave it to them to resolve: do not resolve it yourself.",
+			"The move of S-0104 to review refuses while TH-0012 is open, and flai serve shows S-0104 as awaiting the operator on it until they do.",
+			"Once they have resolved it, move S-0104 to review again.",
+		} {
+			if !strings.Contains(p, want) {
+				t.Errorf("resumed %v: the prompt lacks %q:\n%s", resumed, want, p)
+			}
+		}
+		if strings.Contains(p, "Then resolve TH-0012") {
+			t.Errorf("resumed %v: the prompt tells the agent to resolve the operator's own thread:\n%s", resumed, p)
+		}
+	}
+}
+
 // ADR-0410 §4: an agent whose story an acceptance or a state job sent back
 // in a repeat of an earlier send back is told, in its last session and in a
 // new one, to leave the thread to the operator and to move the story to

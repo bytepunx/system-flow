@@ -321,6 +321,10 @@ type SentBack struct {
 	// Kluster, ByHand, State, Repeat, and Stays are unused then.
 	RepliedIn string
 	Reply     string
+	// Theirs is set, with RepliedIn, when the operator who replied opened
+	// Thread: the thread is theirs to resolve, so the agent replies with the
+	// fix and leaves it to them (ADR-0410 §2).
+	Theirs bool
 	// Replied is set when flai did not send the story back at all but started
 	// its agent, the story in progress, on a reply on Thread, any open thread
 	// on the story, one of its tasks, or its narrative, by Reply, the reply's
@@ -417,6 +421,9 @@ func (b *SentBack) Replier() string {
 // refuses while the thread is open; the orchestrator checks its finding at
 // the new head once the story is back in review (ADR-0410 §2).
 func (b *SentBack) replied(story, where string) string {
+	if b.Theirs {
+		return fmt.Sprintf("Work what the reply asks in %[1]s, and if you need to ask %[2]s what it means, ask on %[3]s with the flai MCP tool thread_reply. Once it is done, close out, and reply on %[3]s with thread_reply, saying what you changed and the commit that holds it. %[3]s is the thread of %[2]s, so leave it to them to resolve: do not resolve it yourself. The move of %[4]s to review refuses while %[3]s is open, and flai serve shows %[4]s as awaiting the operator on it until they do. Once they have resolved it, move %[4]s to review again.", where, b.Replier(), b.Thread, story)
+	}
 	return fmt.Sprintf("Work what the reply asks in %[1]s, and if you need to ask %[2]s what it means, ask on %[3]s with the flai MCP tool thread_reply. Once it is done, reply on %[3]s with thread_reply, saying what you changed and the commit that holds it. Then resolve %[3]s with the flai MCP tool thread_resolve (flai thread resolve %[3]s --reason \"<reason>\" on the host), with a reason naming the fix and the commit. If a planner opened %[3]s, leave it to the orchestrator or the operator instead, and ask there when it holds the move. Then close out, and move %[4]s to review again: the move refuses while %[3]s is open. Once %[4]s is back in review, the orchestrator checks the finding at its new head, and opens a new thread if it still stands.", where, b.Replier(), b.Thread, story)
 }
 
