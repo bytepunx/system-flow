@@ -6,7 +6,7 @@ title: A template upgrade session cuts its branch from the main checkout's HEAD,
 status: backlog
 owner: alex
 created: 2026-12-30T12:32:59Z
-updated: 2026-12-30T13:00:03Z
+updated: 2026-12-30T13:13:45Z
 transitions: []
 tags: [cli]
 topics: [template, git]
@@ -34,6 +34,16 @@ usage:
           cache_read: 4398362
           cache_write: 271983
           cost: 3.5767
+    - kind: orchestrator
+      seconds: 90
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 14
+          output: 80
+          cache_read: 612095
+          cache_write: 111487
+          cost: 0.9145
     - kind: analyzer
       seconds: 63
       estimated: true
@@ -50,7 +60,6 @@ usage:
           cache_read: 1183320
           cache_write: 34193
           cost: 0.0658
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 49m
@@ -65,6 +74,9 @@ forecast:
   basis: "Its own forecast of 1h19m; 17th in the pull order with an in-progress limit of 4, behind S-1054, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1091, S-1092 and S-1094."
   by: flai
   at: 2026-12-30T13:00:03Z
+finalized:
+  by: alex
+  at: 2026-12-30T13:13:45Z
 ---
 # S-1095 A template upgrade session cuts its branch from the main checkout's HEAD, not main, and fails on git's lock error when a branch named template-upgrade exists
 
