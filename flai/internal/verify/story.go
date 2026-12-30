@@ -1567,12 +1567,7 @@ func (v *storyRun) reusable(selected, listed []Selected) reuse {
 		if t.Carried && v.stateRuns {
 			continue
 		}
-		// an entry of an earlier run than the last says nothing of its steps
-		var step *Step
-		if s, ok := ran[t.Name]; ok && g.suite.RanAt.Equal(last.RanAt) {
-			step = &s
-		}
-		s := reusedStep(step, sel)
+		s, lastRan := reusedStep(ran, t, sel)
 		// A tier another selected tier covers ran nothing, so it is not
 		// reused: it stays Skipped (S-0342).
 		if t.State == verifyrecord.Skipped && sel.CoveredBy != "" {
@@ -1584,6 +1579,9 @@ func (v *storyRun) reusable(selected, listed []Selected) reuse {
 			continue
 		}
 		from := g.suite.RanAt.UTC()
+		if lastRan {
+			from = last.RanAt.UTC()
+		}
 		if t.State == verifyrecord.Reused && t.ReusedFrom != nil {
 			from = t.ReusedFrom.UTC()
 		}
@@ -1719,17 +1717,17 @@ func (v *storyRun) gate(suites []verifyrecord.Suite, name string, selected, list
 	return g
 }
 
-// reusedStep is the step a reused tier begins from: ran, the last run's step
-// of it, with no note, when that run recorded the tier's suite and ran,
-// reused, or skipped the tier; else one with the selected tier's command,
-// since the entry of its suite is an earlier run's.
-func reusedStep(ran *Step, sel Selected) Step {
-	if ran != nil && (ran.State == Passed || ran.State == Reused || ran.State == Skipped) {
-		s := *ran
+// reusedStep is the step a reused tier begins from: the last run's of its
+// name, with no note, and lastRan true, when that run ran or reused it, or
+// skipped it as its suite's entry t says; else one with the selected tier's
+// command, since the entry is an earlier run's. A last run that stopped before
+// the tiers skips a covered tier too, over an entry that shows it passed.
+func reusedStep(ran map[string]Step, t verifyrecord.Tier, sel Selected) (step Step, lastRan bool) {
+	if s, ok := ran[sel.Tier.Name]; ok && (s.State == Passed || s.State == Reused || (s.State == Skipped && t.State == verifyrecord.Skipped)) {
 		s.Note = ""
-		return s
+		return s, true
 	}
-	return Step{Name: sel.Tier.Name, Tier: true, Command: sel.Argv, Dir: sel.Tier.Dir}
+	return Step{Name: sel.Tier.Name, Tier: true, Command: sel.Argv, Dir: sel.Tier.Dir}, false
 }
 
 // outsideFlaiFolders leaves out of paths the main branch brought in those

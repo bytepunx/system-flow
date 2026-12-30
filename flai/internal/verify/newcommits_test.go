@@ -3,6 +3,8 @@ package verify
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -11,6 +13,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/verifyrecord"
+	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
 // newCommitTiers are tiers of two suites: static holds the Go lint and the
@@ -352,5 +355,247 @@ func TestVerifyAfterARunThatStoppedEarlyJudgesEachSuiteByItsEntry(t *testing.T) 
 		if s := stepOf(t, rep, name); !s.ReusedFrom.Equal(first.RanAt) {
 			t.Errorf("%s reused from %v, want the first run's %v", name, s.ReusedFrom, first.RanAt)
 		}
+	}
+}
+
+// ADR-0415 §4: a covered tier that the new commits select while the tier that
+// covers it is not selected runs by itself, and the covering one is reused;
+// when the covering one runs, for its own paths or since the report did not
+// show it passed, the covered one is skipped.
+func TestVerifyAfterNewCommitsRunsACoveredTierByItself(t *testing.T) {
+	t.Run("the covered tier alone, then neither, then both", func(t *testing.T) {
+		f := newCommitFixture(t)
+		first := f.verify(t)
+		f.commit("c2", "0123abc", "design/dashboard.md")
+		second := f.verify(t)
+		if want := []string{"lint:reused", "markdown:passed", "routes:passed", "go-test:reused", "ui:reused"}; !reflect.DeepEqual(tierStates(second), want) || !slices.Contains(f.proc.ran, "routes") || slices.Contains(f.proc.ran, "ui") {
+			t.Fatalf("tiers %v, ran %q; want %v", tierStates(second), f.proc.ran, want)
+		}
+		s := stepOf(t, second, "routes")
+		if want := "run by itself: 1 path the branch's new commits since 0123abc changed selects it and not ui, which covers it: design/dashboard.md"; s.Note != want || s.CoveredBy != "" {
+			t.Errorf("routes' note %q, covered by %q; want %q", s.Note, s.CoveredBy, want)
+		}
+		f.commit("c3", "c2", "flai/internal/x/x.go")
+		third := f.verify(t)
+		if want := []string{"lint:passed", "markdown:reused", "routes:reused", "go-test:passed", "ui:reused"}; !reflect.DeepEqual(tierStates(third), want) {
+			t.Fatalf("tiers %v, want %v", tierStates(third), want)
+		}
+		if r, u := stepOf(t, third, "routes"), stepOf(t, third, "ui"); !r.ReusedFrom.Equal(second.RanAt) || !u.ReusedFrom.Equal(first.RanAt) {
+			t.Errorf("routes reused from %v and ui from %v, want %v and %v", r.ReusedFrom, u.ReusedFrom, second.RanAt, first.RanAt)
+		}
+		// ui runs for its own path, in place of routes, which had run itself
+		f.commit("c4", "c3", "ui/app.ts")
+		fourth := f.verify(t)
+		if want := []string{"lint:reused", "markdown:reused", "routes:skipped", "go-test:reused", "ui:passed"}; !reflect.DeepEqual(tierStates(fourth), want) || !reflect.DeepEqual(f.proc.ran, []string{"ui"}) {
+			t.Errorf("tiers %v, ran %q; want %v", tierStates(fourth), f.proc.ran, want)
+		}
+		if s := stepOf(t, fourth, "routes"); s.CoveredBy != "ui" || s.ReusedFrom != nil || s.Carried || s.Note != "" {
+			t.Errorf("the skipped routes is %+v", s)
+		}
+	})
+	t.Run("the covered tier fails and stops the run there, and runs again at the same head", func(t *testing.T) {
+		f := newCommitFixture(t)
+		f.verify(t)
+		f.commit("c2", "0123abc", "design/dashboard.md")
+		f.proc.steps["routes"] = step{exit: 1}
+		want := []string{"lint:reused", "markdown:passed", "routes:failed", "go-test:reused", "ui:reused"}
+		rep := f.verify(t)
+		if rep.Passed || rep.StoppedAt != "routes" || !reflect.DeepEqual(tierStates(rep), want) {
+			t.Fatalf("stopped at %q, tiers %v, want %v", rep.StoppedAt, tierStates(rep), want)
+		}
+		if note := stepOf(t, rep, "routes").Note; !strings.HasPrefix(note, "run by itself: ") {
+			t.Errorf("the failed routes' note is %q", note)
+		}
+		f.proc.steps["routes"] = step{}
+		again := f.verify(t)
+		if !again.Passed || !reflect.DeepEqual(f.proc.ran, []string{"routes"}) {
+			t.Errorf("again: passed %v, tiers %v, ran %q; want routes run alone", again.Passed, tierStates(again), f.proc.ran)
+		}
+	})
+	t.Run("a run stopped before the tiers leaves the covered tier's own run", func(t *testing.T) {
+		f := newCommitFixture(t)
+		f.verify(t)
+		f.commit("c2", "0123abc", "design/dashboard.md")
+		second := f.verify(t)
+		f.commit("c3", "c2", "design/a.md")
+		f.editNarrative(t, "## Next steps", "## Later steps")
+		if third := f.verify(t); third.StoppedAt != StepNarrative || stepOf(t, third, "routes").State != Skipped {
+			t.Fatalf("third run %v", states(third))
+		}
+		f.editNarrative(t, "## Later steps", "## Next steps")
+		rep := f.verify(t)
+		if s := stepOf(t, rep, "routes"); s.State != Reused || !s.ReusedFrom.Equal(second.RanAt) {
+			t.Errorf("routes %+v, want it reused from the second run, %v", s, second.RanAt)
+		}
+	})
+	t.Run("the covering tier's own paths changed", func(t *testing.T) {
+		f := newCommitFixture(t)
+		f.verify(t)
+		f.commit("c2", "0123abc", "ui/routes/r.ts")
+		rep := f.verify(t)
+		if want := []string{"lint:reused", "markdown:reused", "routes:skipped", "go-test:reused", "ui:passed"}; !reflect.DeepEqual(tierStates(rep), want) {
+			t.Errorf("tiers %v, want %v", tierStates(rep), want)
+		}
+	})
+	t.Run("the covering tier failed", func(t *testing.T) {
+		f := newCommitFixture(t)
+		f.proc.steps["ui"] = step{exit: 1}
+		if first := f.verify(t); first.StoppedAt != "ui" {
+			t.Fatalf("first run %v", states(first))
+		}
+		f.proc.steps["ui"] = step{}
+		f.commit("c2", "0123abc", "design/dashboard.md")
+		rep := f.verify(t)
+		if want := []string{"lint:reused", "markdown:passed", "routes:skipped", "go-test:reused", "ui:passed"}; !reflect.DeepEqual(tierStates(rep), want) {
+			t.Errorf("tiers %v, want %v", tierStates(rep), want)
+		}
+	})
+	t.Run("the covering tier was not reached", func(t *testing.T) {
+		f := newCommitFixture(t)
+		f.proc.steps["go"] = step{exit: 1}
+		if first := f.verify(t); stepOf(t, first, "ui").State != NotReached {
+			t.Fatalf("first run %v", states(first))
+		}
+		f.proc.steps["go"] = step{}
+		f.commit("c2", "0123abc", "design/dashboard.md")
+		rep := f.verify(t)
+		if want := []string{"lint:reused", "markdown:passed", "routes:skipped", "go-test:passed", "ui:passed"}; !reflect.DeepEqual(tierStates(rep), want) {
+			t.Errorf("tiers %v, want %v", tierStates(rep), want)
+		}
+	})
+}
+
+// S-1089's reason, on this repository's own manifest and for the suites the
+// move to review names: a commit of documents alone runs the markdown lint,
+// and the one test of the dashboard's design when it changes that, and neither
+// the dashboard's whole tests nor the Go tests. No tier's command runs here.
+func TestThisRepositorysDocumentsRunNeitherFlaioverNorGoTest(t *testing.T) {
+	tiers, err := CheckoutTiers("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name string
+		// branch is what the branch changes before the commit
+		branch, commit string
+		ran, reused    []string
+	}{
+		{"a flaiover branch, a user's guide", "flaiover/src/lib/a.ts", "docs/users/flai.md", []string{"markdown"}, []string{"settings-index", "flaiover"}},
+		{"a flaiover branch, a design document", "flaiover/src/routes/+page.svelte", "design/system/workflow.md", []string{"markdown"}, []string{"flaiover"}},
+		{"a flaiover branch, the dashboard's design", "flaiover/src/routes/+page.svelte", "design/system/flaiover-dashboard.md", []string{"design-routes", "markdown"}, []string{"flaiover"}},
+		{"a flai branch, a user's guide", "flai/internal/x/x.go", "docs/users/flai.md", []string{"markdown"}, []string{"gofmt", "vet", "golangci-lint", "settings-index", "go-test"}},
+		{"a flai branch, a design document", "flai/internal/x/x.go", "design/system/flai-cli.md", []string{"markdown"}, []string{"gofmt", "vet", "golangci-lint", "settings-index", "go-test"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newCommitFixture(t)
+			f.opts.Tiers, f.opts.Suites = tiers, []string{"static", "behavior"}
+			f.git.out["diff --name-only --diff-filter=d main...HEAD"] = tc.branch
+			first := f.verify(t)
+			if !first.Passed {
+				t.Fatalf("first run %v", states(first))
+			}
+			for _, name := range tc.reused {
+				if s := stepOf(t, first, name); s.State != Passed {
+					t.Fatalf("the first run left %s %s", name, s.State)
+				}
+			}
+			f.commit("4567def", "0123abc", tc.commit)
+			f.git.out["diff --name-only --diff-filter=d main...HEAD"] = tc.branch + "\n" + tc.commit
+			rep := f.verify(t)
+			var ran, reused []string
+			for _, s := range rep.Steps {
+				switch {
+				case s.Tier && s.State == Passed:
+					ran = append(ran, s.Name)
+				case s.Tier && s.State == Reused:
+					reused = append(reused, s.Name)
+				}
+			}
+			if !rep.Passed || !reflect.DeepEqual(ran, tc.ran) || !reflect.DeepEqual(reused, tc.reused) {
+				t.Errorf("passed %v, ran %v, reused %v; want ran %v, reused %v", rep.Passed, ran, reused, tc.ran, tc.reused)
+			}
+		})
+	}
+}
+
+// inLane gives the fixture's project a workflow file whose state in-progress,
+// the story's, runs the behavior suite on entry, as a validating lane runs
+// the integration suite.
+func (f *verifyFixture) inLane(t *testing.T) {
+	t.Helper()
+	board := baselineBoard(t)
+	at := strings.Index(board, "{name: in-progress")
+	if at < 0 {
+		t.Fatal("the baseline has no state in-progress")
+	}
+	end := at + strings.Index(board[at:], "}")
+	path := filepath.Join(f.root, "design", "workflows", "board.md")
+	if err := os.WriteFile(path, []byte(board[:end]+", runs: {suites: [behavior]}"+board[end:]), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	repo, err := workitem.Open(f.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := repo.Flow().StateRuns("in-progress"); r == nil || r.Suites == nil {
+		t.Fatalf("in-progress runs %+v, want the behavior suite", r)
+	}
+	f.opts.Project = repo
+}
+
+// ADR-0415 §6: a run in a state whose entry runs something, as the validating
+// lane, takes nothing from a tier passed at an ancestor of the head: not by
+// the paths since, and not from a report or a record at the head whose tiers
+// were carried there.
+func TestVerifyInALaneTakesNoTierPassedAtAnEarlierCommit(t *testing.T) {
+	t.Run("the head descends from the report's commit", func(t *testing.T) {
+		f := newCommitFixture(t)
+		f.verify(t)
+		f.commit("4567def", "0123abc", "design/a.md")
+		f.inLane(t)
+		if rep := f.verify(t); !reflect.DeepEqual(tierStates(rep), allRan) {
+			t.Errorf("tiers %v, want every tier run", tierStates(rep))
+		}
+	})
+	t.Run("the report at the head carried tiers", func(t *testing.T) {
+		f := newCommitFixture(t)
+		f.verify(t)
+		f.commit("4567def", "0123abc", "design/a.md")
+		second := f.verify(t)
+		if again := f.verify(t); !again.FromRecord || !again.RanAt.Equal(second.RanAt) {
+			t.Fatalf("outside a lane the record does not answer the verdict: %v", states(again))
+		}
+		f.inLane(t)
+		rep := f.verify(t)
+		if want := []string{"lint:passed", "markdown:reused", "routes:skipped", "go-test:passed", "ui:passed"}; rep.FromRecord || !rep.Passed || !reflect.DeepEqual(tierStates(rep), want) {
+			t.Errorf("from the record %v, tiers %v; want %v", rep.FromRecord, tierStates(rep), want)
+		}
+		// they ran at the head now, so the lane's next ask may take them
+		if again := f.verify(t); !again.FromRecord {
+			t.Errorf("tiers run at the head are not answered from the record: %v", states(again))
+		}
+	})
+	t.Run("the lane's own suite, by name", func(t *testing.T) {
+		f := newCommitFixture(t)
+		f.verify(t)
+		f.commit("4567def", "0123abc", "design/a.md")
+		f.verify(t)
+		f.inLane(t)
+		f.opts.Suites, f.opts.NoStore = []string{"behavior"}, true
+		if rep := f.verify(t); !reflect.DeepEqual(tierStates(rep), []string{"routes:skipped", "go-test:passed", "ui:passed"}) {
+			t.Errorf("tiers %v, want the lane's suite run whole", tierStates(rep))
+		}
+	})
+}
+
+// ADR-0415 §6: a run with AsAcceptance decides as before at a head that
+// descends from the report's commit: by the patch id, which differs.
+func TestVerifyAsAcceptanceDoesNotReuseByTheNewCommits(t *testing.T) {
+	f := newCommitFixture(t)
+	f.verify(t)
+	f.commit("4567def", "0123abc", "design/a.md")
+	f.opts.AsAcceptance = true
+	if rep := f.verify(t); !reflect.DeepEqual(tierStates(rep), allRan) {
+		t.Errorf("tiers %v, want every tier run", tierStates(rep))
 	}
 }
