@@ -725,7 +725,7 @@ The project's build, deploy, and teardown scripts are the project's code. The Kl
 
 | When | What it runs | From |
 |------|--------------|------|
-| A story enters a state whose `runs:` names `deploy`, review on the baseline | A deploy into the story's namespace, such as `s-0579`: `build`, the image load, `deploy`, then the checks when the state names them | The story's worktree, at the head the state's job left after it rebased the branch onto main |
+| A story enters a state whose `runs:` names `deploy`, review on the baseline | A deploy into the story's namespace, such as `s-0579`: `build`, the image load, `deploy`, then the checks when the state names them. Nothing when both already passed at that head, which a rebase over changes to `design/`, `docs/`, and `wip/` alone does not undo ([At the head](../users/flai.md#what-flai-says-of-the-namespace-before-review)) | The story's worktree, at the head the state's job left after it rebased the branch onto main |
 | A story in such a state gets a new head | A deploy again, in place | The worktree, at the new head |
 | A story enters a state whose `runs:` names `checks` and no `deploy` | A checks run against its namespace, when the namespace is deployed at the head | The worktree |
 | A story is cancelled, or moved back to ready or backlog | A teardown: `teardown`, then the namespace deleted | The worktree, or the main checkout when it is gone |
