@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: agent
 created: 2026-12-29T22:00:10Z
-updated: 2026-12-30T06:21:37Z
+updated: 2026-12-30T06:28:20Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -27,15 +27,15 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 375
+      seconds: 433
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 46
-          output: 36073
-          cache_read: 6766436
-          cache_write: 363140
-          cost: 4.9801
+          input: 58
+          output: 40353
+          cache_read: 7546840
+          cache_write: 570884
+          cost: 6.8838
     - kind: orchestrator
       seconds: 203
       estimated: true
@@ -54,10 +54,10 @@ usage:
           cost: 0.0861
 forecast:
   duration: 1h10m
-  delivery: 2026-12-30T21:22:00Z
-  basis: "Its own forecast of 1h10m; 21st in the pull order with an in-progress limit of 4, behind S-1014, S-1048, S-1086, S-1087, S-0241, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1082."
+  delivery: 2026-12-30T21:42:00Z
+  basis: "Its own forecast of 1h10m; 22nd in the pull order with an in-progress limit of 4, behind S-1014, S-1048, S-1086, S-1087, S-1088, S-0241, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1082."
   by: flai
-  at: 2026-12-30T06:21:37Z
+  at: 2026-12-30T06:28:20Z
 finalized:
   by: alex
   at: 2026-12-30T06:08:01Z
