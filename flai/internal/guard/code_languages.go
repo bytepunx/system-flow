@@ -12,7 +12,7 @@ const writeModes = "wax+"
 
 // ticks matches a command in backticks where an expression may begin: a
 // backtick in a pattern or a text, as Markdown has them, is none.
-const ticks = "(?:^|[;,{=]|=>|\\b(?:print|puts|p|say|echo|return|for|foreach|if|unless|while|chomp|scalar|split|join|die)\\b)[\\s(]*(`)"
+const ticks = "(?:^|[;,{=\\n]|=>|&&|\\|\\||\\{\\s*\\|[\\w, ]*\\||\\b(?:print|puts|p|say|echo|return|for|foreach|if|unless|while|chomp|scalar|split|join|die)\\b)[\\s(]*(`)"
 
 // languages are the languages whose calls the guard knows by a table, by
 // name; awk's and Tcl's code has a reader of its own.

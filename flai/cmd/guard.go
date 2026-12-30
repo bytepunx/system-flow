@@ -155,11 +155,14 @@ that starts a program or runs text as code, as subprocess, child_process,
 system, and eval do, and code it cannot read: another program's output, a
 file that is missing or over 64 KB, and one the line itself writes first. The
 refusal says what to write instead. A link made with ln, or cp's -s or -l, is
-judged for what it leads to. make passes with a makefile git tracks and is
-refused with another. It reads text and is no sandbox: it does not see what a
+judged for what it leads to. make is refused with a makefile git does not
+track, named by -f or -C, and with --eval, and passes otherwise. It reads text and is no sandbox: it does not see what a
 module, a library, python -m, a package script, a make target, or a compiled
 program writes, a program on no list, a command given to a program's own
-flag, code that hides what it calls, nor a hard link made earlier.
+flag, code that hides what it calls, a variable or a command substitution
+within a name past /tmp, as in /tmp/$x, nor a hard link made earlier or a
+link the line unpacks or moves, or another process makes meanwhile. The words
+after a command substitution are read as a command of their own.
 
 Every sub-agent may run flai components list, and a sub-agent that is not
 read-only, a story's task sub-agent among them, may run flai components

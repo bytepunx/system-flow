@@ -119,8 +119,8 @@ func patterns(sources ...string) []*regexp.Regexp {
 	return out
 }
 
-// built is l with its calls' patterns compiled, once, when it is first asked
-// for, since every flai command would compile them otherwise.
+// built is l with the patterns of its calls that write compiled, once, when it
+// is first asked for, since every flai command would compile them otherwise.
 func built(l *language) func() *language {
 	return sync.OnceValue(func() *language {
 		for i := range l.writes {
