@@ -26,7 +26,7 @@ usage:
   source: log
   seconds: 13
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models: []
 ---
 # T-4693 The workflow and CLI design, the users' guides, and the close-out script's comments say what a close-out after a fix runs

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.105 - 2026-12-30
+
+- S-1090 The verifier's first review runs while the close-out runs, and a fix after a review costs one close-out and a review of the fix (patch).
 - S-1090 `design/conventions/work-management.md` and `delegation.md`, and the verifier's definition: the story's agent has its verifier review the diff `main...<commit>` while the first close-out runs, at the commit it asked the close-out at, edits nothing in the worktree until the close-out has ended, and fixes what both found in one commit. After a fix, a fresh verifier reviews the fix beside the next close-out: its diff, the criteria found unmet, the other findings, and each criterion found met whose named files the fix changed; the whole diff is reviewed again only when the fix changed a file no finding named or asked for. The move to `review` needs a close-out passed at the head, every criterion found met by a review or waived, and reviews that together cover the branch's own change there. An agent with no sub-agents, or whose verifier is off, reviews the diff itself in the same order (patch, ADR-0416).
 
 ## 1.1.104 - 2026-12-30

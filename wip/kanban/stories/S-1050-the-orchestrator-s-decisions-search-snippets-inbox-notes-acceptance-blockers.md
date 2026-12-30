@@ -3,11 +3,11 @@ id: S-1050
 type: story
 nature: improvement
 title: The orchestrator's decisions, search snippets, inbox notes, acceptance blockers, block reasons, and the dashboard's own notices link the IDs they name
-status: review
+status: validate
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:31Z
-updated: 2026-12-30T09:47:36Z
+updated: 2026-12-30T10:03:39Z
 transitions:
   - to: ready
     at: 2026-12-30T06:08:35Z
@@ -18,6 +18,9 @@ transitions:
   - to: review
     at: 2026-12-30T09:47:36Z
     by: agent-S-1050
+  - to: validate
+    at: 2026-12-30T10:03:39Z
+    by: flai
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/components/OrchestratorPanel.svelte, flaiover/src/lib/components/OrchestratorPanel.svelte.test.ts, flaiover/src/routes/search/+page.svelte, flaiover/src/routes/search/search.svelte.test.ts, flaiover/src/lib/components/InboxView.svelte, flaiover/src/lib/components/Inbox.svelte.test.ts, flaiover/src/lib/components/AcceptConfirm.svelte, flaiover/src/lib/components/AcceptConfirm.svelte.test.ts, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", flaiover/src/lib/components/PlannerPanel.svelte.test.ts, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/components/NewItemForm.svelte, flaiover/src/lib/components/NewItemForm.svelte.test.ts, flaiover/src/lib/components/design/ProposeChange.svelte, flaiover/src/lib/components/design/ProposeChange.svelte.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, design/system/flaiover-dashboard.md]
@@ -187,3 +190,4 @@ Figures:
 - Forecast 55m, `flai forecast`'s 54m rounded (124 s per unit over size 26: 4 criteria, 22 touches). The five done flaiover-only stories nearest in size, 15 to 19 touches and 5 or 6 criteria (4 for S-0202), took 10m to 58m of agent time, 46m at the median. This one has more files, and the cut IDs of the snippet to handle, so 55m stands.
 - Delivery is `flai forecast`'s, which moves with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where the orchestrator's recommendation of `time_lost_per_cycle: 1h` on E-0044 awaits the operator. The value is written once it is set.
+- 2026-12-30T10:03:39Z: moved to validate: approved by alex at 2026-12-30T09:49:16Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

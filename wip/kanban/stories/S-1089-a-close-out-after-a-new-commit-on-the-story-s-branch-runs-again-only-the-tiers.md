@@ -37,27 +37,32 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 1824
-  estimated: true
-  priced_by: estimate
+  seconds: 6815
+  priced_by: harness
   turns:
     - day: 2026-12-30
-      test_runs: 1
+      test_runs: 3
       hand_edits: 4
-      work: 38
+      work: 129
   subagents:
     - type: verifier
-      runs: 1
-      calls: 0
-      cost: 0
-      last: 2026-12-30T08:40:06Z
+      runs: 7
+      calls: 66
+      cost: 5.2373
+      last: 2026-12-30T10:01:05Z
   models:
     - model: claude-opus-5-6
-      input: 96
-      output: 547
-      cache_read: 9707076
-      cache_write: 681825
-      cost: 8.107
+      input: 9430
+      output: 142616
+      cache_read: 25193579
+      cache_write: 926266
+      cost: 15.3389
+    - model: claude-sonnet-5-6
+      input: 154
+      output: 147136
+      cache_read: 7551898
+      cache_write: 1204187
+      cost: 5.2373
   strategic:
     - kind: planner
       seconds: 88
