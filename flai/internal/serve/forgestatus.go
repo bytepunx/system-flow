@@ -14,6 +14,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/forge"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/mdlint"
+	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -29,8 +30,11 @@ import (
 // everything new at that read, a SendBack kept for each failure so that it
 // never sends the story back twice, and a move by flai along the workflow's
 // transition with the send-back effect, from review to in-progress with the
-// baseline (ADR-0301). The thread is resolved once the story is back in
-// review at another commit, or is in a state that closes it.
+// baseline (ADR-0301). The story's move back to review resolves the thread
+// once its branch is at another commit than the one that failed, and refuses
+// at that commit (ADR-0410 §2); flai serve resolves one that move left open
+// once the story is back in review at another commit, or is in a state that
+// closes it, and passes over one already resolved.
 
 const (
 	// sendBackBy moves a story back along the send-back transition.
@@ -278,7 +282,7 @@ func openThread(repo *workitem.Repo, id string) bool {
 // not record: it is used again rather than a second one opened.
 func (p *forgePass) openSendBack(repo *workitem.Repo, st forge.Status, fresh []failure, review, to string, now time.Time) (*threads.Thread, error) {
 	text := func(fenced bool) string {
-		return sendBackText(st, fresh, fenced) + "\n\n" + sendBackNext(st.Story, review, to)
+		return sendBackText(st, fresh, fenced) + "\n\n" + sendBackNext(st.Story, review, to, st.HeadSHA)
 	}
 	opt := threads.NewOptions{Title: sendBackTitle(st, fresh), On: st.Story, Author: forgeAuthor, Text: text(false), Now: now}
 	if open, err := threads.OpenByFlai(repo, st.Story, forgeAuthor, opt.Title); err == nil && len(open) > 0 {
@@ -294,7 +298,8 @@ func (p *forgePass) openSendBack(repo *workitem.Repo, st forge.Status, fresh []f
 }
 
 // resolveSendBacks resolves each open thread flai serve opened for a send
-// back of st that pick picks, saying why; one someone resolved is left so.
+// back of st that pick picks, saying why; one someone resolved, as the
+// story's move back to review does (ADR-0410 §2), is left so.
 func (p *forgePass) resolveSendBacks(repo *workitem.Repo, st forge.Status, pick func(forge.SendBack) bool, why string) {
 	done := map[string]bool{}
 	for _, b := range st.SentBack {
@@ -379,7 +384,7 @@ func sendBackTitle(st forge.Status, fresh []failure) string {
 	default:
 		what = fmt.Sprintf("%s failed and %s requested changes", count(len(checks), "required check"), count(len(reviews), "review"))
 	}
-	return fmt.Sprintf("Pull request #%d of %s: %s", st.PullRequest, st.Story, what)
+	return sendback.PullRequestTitle(st.PullRequest, st.Story, what)
 }
 
 // count is n things, "s" added for more than one.
@@ -423,9 +428,11 @@ func sendBackText(st forge.Status, fresh []failure, fenced bool) string {
 }
 
 // sendBackNext says what happens now to story, moved from review, the state
-// it awaits its acceptance in, back to to.
-func sendBackNext(story, review, to string) string {
-	return fmt.Sprintf("flai moved %[1]s back to %[2]s. Fix the branch, close out, and move the story to %[3]s: flai serve pushes the fix, and resolves this thread once the story is back in %[3]s at a new commit.", story, to, review)
+// it awaits its acceptance in, back to to, after failures at head: the
+// move back to review resolves the thread at a new commit, in the words
+// sendback.FailedAt reads head back from (ADR-0410 §2).
+func sendBackNext(story, review, to, head string) string {
+	return fmt.Sprintf("flai moved %[1]s back to %[2]s. Fix the branch, close out, and move the story to %[3]s, and flai serve pushes the fix. %[4]s", story, to, review, sendback.AtNewCommit(story, review, head))
 }
 
 // sendBackReason names each failure the story is sent back for, for its move

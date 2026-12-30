@@ -584,7 +584,7 @@ func TestASentBackAgentIsToldTheThread(t *testing.T) {
 	for _, want := range []string{
 		"flai sent S-0104 back from review to in-progress, on thread TH-0009: the required check ci failed on abc1234 of pull request #12.",
 		"Read the thread with the flai MCP tool thread_get (flai thread show TH-0009 on the host); your inbox lists it, awaiting you.",
-		"Fix the branch in S-0104's worktree, close out, and move S-0104 to review again; flai serve pushes the fix, and resolves TH-0009 once S-0104 is back in review at a new commit.",
+		"Fix the branch in S-0104's worktree, close out, and move S-0104 to review again; the move of S-0104 back to review resolves TH-0009 once its branch is at a new commit, refusing at the commit that failed, and flai serve pushes the fix.",
 		"Do not hold the flai MCP tool wait_for_events for an answer", // the rules every story's agent has
 	} {
 		if !strings.Contains(p, want) {
@@ -629,15 +629,16 @@ func TestASentBackAgentIsToldTheThread(t *testing.T) {
 	}
 }
 
-// S-0400, ADR-0176: an agent whose story the merge queue sent back is told
-// that flai serve resolves the thread once the story is back in review at a
-// new commit and the queue batches it again once enqueued, not that flai
-// serve pushes the fix, in its last session and in a new one.
+// S-0400, ADR-0176, ADR-0410 §2: an agent whose story the merge queue sent
+// back is told that the move back to review resolves the thread once the
+// branch is at a new commit, refusing at the one that failed, and the queue
+// batches it again once enqueued, not that flai serve pushes the fix, in its
+// last session and in a new one.
 func TestAnAgentTheMergeQueueSentBackIsToldTheQueueBatchesItAgain(t *testing.T) {
 	r := req(&manifest.Agent{Harness: ClaudeCode})
 	r.Session = "5f0c7d0e-1b2a-4c3d-8e9f-0a1b2c3d4e5f"
 	r.SentBack = &SentBack{Thread: "TH-0011", What: "merge queue batch 20261019-220000 fails with S-0104 at unit", Resumed: true, Queue: true}
-	queue := "Fix the branch in S-0104's worktree, close out, and move S-0104 to review again; flai serve resolves TH-0011 once S-0104 is back in review at a new commit, and the merge queue batches it again once it is enqueued."
+	queue := "Fix the branch in S-0104's worktree, close out, and move S-0104 to review again; the move of S-0104 back to review resolves TH-0011 once its branch is at a new commit, refusing at the commit that failed, and the merge queue batches it again once it is enqueued."
 	st, err := (claudeCode{}).Start(r, Host{})
 	if err != nil {
 		t.Fatal(err)
@@ -669,7 +670,7 @@ func TestAnAgentTheMergeQueueSentBackIsToldTheQueueBatchesItAgain(t *testing.T) 
 	p = st.Argv[2]
 	for _, want := range []string{
 		"because flai sent it back from review to in-progress, on thread TH-0011: merge queue batch 20261019-220000 fails with S-0104 at unit. This host has no session of its last agent to go on in.",
-		"Fix the branch there, close out, and move S-0104 to review again; flai serve resolves TH-0011 once S-0104 is back in review at a new commit, and the merge queue batches it again once it is enqueued.",
+		"Fix the branch there, close out, and move S-0104 to review again; the move of S-0104 back to review resolves TH-0011 once its branch is at a new commit, refusing at the commit that failed, and the merge queue batches it again once it is enqueued.",
 	} {
 		if !strings.Contains(p, want) {
 			t.Errorf("new session's prompt lacks %q:\n%s", want, p)
@@ -739,8 +740,8 @@ func TestAnAgentAnAcceptanceSentBackIsToldItIsAcceptedAgain(t *testing.T) {
 
 // I-0397: an agent whose story the operator sent back by hand is told, in
 // its last session and in a new one, who sent it back, that the thread holds
-// why, to ask them on it when it must, and that flai serve resolves the thread
-// once the story is back in review, with no words of an acceptance's, a
+// why, to ask them on it when it must, and that the move back to review
+// resolves the thread (ADR-0410 §2), with no words of an acceptance's, a
 // queue's, or a pull request's send back.
 func TestAnAgentSentBackByHandIsToldWhoSentItBack(t *testing.T) {
 	r := req(&manifest.Agent{Harness: ClaudeCode})
@@ -757,7 +758,7 @@ func TestAnAgentSentBackByHandIsToldWhoSentItBack(t *testing.T) {
 			"alex sent", "back from review to in-progress by hand; thread TH-0012 holds why",
 			"thread_get (flai thread show TH-0012 on the host)",
 			"ask on TH-0012 with the flai MCP tool thread_reply",
-			"move S-0104 to review again; flai serve resolves TH-0012 once S-0104 is back in review.",
+			"move S-0104 to review again; the move of S-0104 back to review resolves TH-0012.",
 		} {
 			if !strings.Contains(p, want) {
 				t.Errorf("resumed %v: the prompt lacks %q:\n%s", resumed, want, p)
@@ -931,8 +932,8 @@ func TestAnAgentItsKlusterSentBackIsToldItMayDeployBeforeReview(t *testing.T) {
 		for _, want := range []string{
 			"move S-0104 to review again; before that move, you may ask flai serve to deploy S-0104 at its committed head with the flai MCP tool kluster_deploy (flai kluster deploy S-0104 --job on the host), which runs its checks once the deploy passes while the checks host action is on,",
 			"hold wait_for_events for S-0104's kluster event",
-			"a deploy and its checks that pass at the head resolve TH-0013.",
-			"flai serve deploys S-0104 again in place only when its deploy, and its checks while the checks host action is on, have not passed at its head, and resolves TH-0013 once they pass.",
+			"a deploy and its checks that pass at the head resolve TH-0013, and so does the move of S-0104 back to review, at a new commit or the same one.",
+			"flai serve deploys S-0104 again in place only when its deploy, and its checks while the checks host action is on, have not passed at its head, and opens a new thread if they fail.",
 			"say so on TH-0013 rather than change the branch for it.",
 		} {
 			if !strings.Contains(p, want) {

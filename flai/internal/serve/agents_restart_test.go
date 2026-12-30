@@ -726,10 +726,15 @@ func TestTheThreadAtTheLimitCarriesRestartAndOneMoreRestart(t *testing.T) {
 					t.Errorf("the thread names %q:\n%s", cmd, text)
 				}
 			}
-			for _, say := range []string{"**Restart the agent** starts it again", "**" + opening.Actions[1].Label + "** sets this project's agent.auto_restarts to " + strconv.Itoa(c.limit+1), "one more than the limit it reached", "The host's agent.auto_restarts", "I-0489"} {
+			for _, say := range []string{"**Restart the agent** starts it again", "**" + opening.Actions[1].Label + "** sets this project's agent.auto_restarts to " + strconv.Itoa(c.limit+1), "one more than the limit it reached", "The host's agent.auto_restarts", "I-0489",
+				// ADR-0410 §2: the move to review resolves it
+				"The move of " + id + " to review resolves this thread, since an agent went on to make it."} {
 				if !strings.Contains(text, say) {
 					t.Errorf("the thread says\n%s\nwithout %q", text, say)
 				}
+			}
+			if k := sendback.KindOf(ths[0]); k != sendback.KindRestartLimit || !sendback.ResolvesAtReview(ths[0]) || sendback.AsksAgent(ths[0]) {
+				t.Errorf("the thread %q is of kind %d to the move to review, want the restart limit's, resolved at the move and asking the operator", ths[0].Title, k)
 			}
 		})
 	}

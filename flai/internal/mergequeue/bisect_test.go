@@ -16,6 +16,7 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -562,7 +563,10 @@ func TestTheFailingStoryIsSentBackOnceWithAThread(t *testing.T) {
 	if !th.Open() || th.Title != "Merge queue batch 20261019-160000 fails with "+failing+" at unit" {
 		t.Errorf("thread %q open %v", th.Title, th.Open())
 	}
-	for _, says := range []string{"`unit`", "`4e4e4e4e4e4e`", "`fa11fa11fa11`", "`ba5e00000000`", first, "TestFiles: f2.txt is there", "story/" + failing, "flai verify " + failing, "flai queue add " + failing, "**Close out again**", "**Enqueue " + failing + "**"} {
+	for _, says := range []string{"`unit`", "`4e4e4e4e4e4e`", "`fa11fa11fa11`", "`ba5e00000000`", first, "TestFiles: f2.txt is there", "story/" + failing, "flai verify " + failing, "flai queue add " + failing, "**Close out again**", "**Enqueue " + failing + "**",
+		// ADR-0410 §2: the move back to review resolves it at another commit
+		// than the verified head that failed, which the move reads back
+		sendback.AtNewCommit(failing, workitem.Review, "fa11fa11fa11fa11")} {
 		if !strings.Contains(th.Body, says) {
 			t.Errorf("thread does not say %q:\n%s", says, th.Body)
 		}
@@ -870,6 +874,81 @@ func TestASentBackStoryInReviewAtANewCommitHasItsThreadResolved(t *testing.T) {
 	resolved, err = ResolveSentBack(d, repo)
 	if err != nil || len(resolved) != 0 {
 		t.Errorf("resolved again %v, %v; want nothing", resolved, err)
+	}
+}
+
+// S-1067, ADR-0410 §2: the merge queue's send back's thread, as SendBack
+// words it, is not the move's to resolve while the story's branch is at the
+// verified head that failed; at a new commit the move back to review
+// resolves it, by the story's agent, with the resolver flai move and
+// item_move call, and flai serve's next ResolveSentBack neither fails on it
+// nor writes on it.
+func TestTheMoveBackToReviewResolvesTheQueuesThreadAtANewCommitAndServeLeavesIt(t *testing.T) {
+	repo, _ := gitProject(t, "")
+	repo.Git = execx.System{}
+	back, head := readyStory(t, repo, "Back in review", t0.Add(time.Hour), "a.txt", "a\n")
+	if _, err := Update(repo.CacheDir(), func(s *State) error {
+		s.RecordOutcome(Outcome{Story: back, Outcome: OutcomeFailing, At: t2, Detail: "sent back to in-progress: merge queue batch 20261019-160000 fails with it at unit", Base: "ba5e0000000000000000", Head: head})
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	it, err := repo.Get(back)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.Transition(it, workitem.InProgress, "flai", "merge queue batch 20261019-160000 fails with it", t2); err != nil {
+		t.Fatal(err)
+	}
+	th, err := threads.NewByFlai(repo, threads.NewOptions{Title: sendback.QueueTitle("20261019-160000", back, "unit"), On: back, Author: sendBackAuthor,
+		Text: "It fails.\n\n" + sentBackText(back, workitem.Review, workitem.InProgress, head), Now: t2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	atReview := func() []threads.Answer {
+		t.Helper()
+		story, err := repo.Get(back)
+		if err != nil {
+			t.Fatal(err)
+		}
+		list, err := sendback.AtReview(repo, story)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return list
+	}
+	if list := atReview(); len(list) != 0 {
+		t.Fatalf("at the head that failed the move resolves %d threads, want none", len(list))
+	}
+	wt := repo.WorktreePath(back)
+	writeFile(t, wt, "a.txt", "a, fixed\n")
+	runGit(t, wt, "commit", "-q", "-am", back+"'s fix")
+	fixed := runGit(t, wt, "rev-parse", "HEAD")
+	list := atReview()
+	if len(list) != 1 || list[0].Thread.ID != th.ID || list[0].Head != fixed {
+		t.Fatalf("at the fix the move resolves %+v, want %s at %s", list, th.ID, fixed)
+	}
+	at := t2.Add(time.Hour)
+	if _, _, err := threads.ResolveAnswered(repo, list, "agent-"+back, "resolved at "+back+"'s move to review", at); err != nil {
+		t.Fatal(err)
+	}
+	if it, err = repo.Get(back); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.Transition(it, workitem.Review, "agent-"+back, "fixed", at); err != nil {
+		t.Fatal(err)
+	}
+	resolved := thread(t, repo, th.ID)
+	if last := resolved.Entries()[len(resolved.Entries())-1]; resolved.Open() || last.Author != "agent-"+back || !strings.Contains(last.Text, "back to review with the fix at "+fixed[:12]+", a new commit") {
+		t.Fatalf("%s after the move: %s, last entry %+v", th.ID, resolved.Status, last)
+	}
+	d := Deps{Runner: execx.System{}, Now: func() time.Time { return at.Add(time.Minute) }}
+	got, err := ResolveSentBack(d, repo)
+	if err != nil || len(got) != 0 {
+		t.Fatalf("flai serve's look after the move: resolved %v, %v; want nothing", got, err)
+	}
+	if after := thread(t, repo, th.ID); after.Open() || after.Body != resolved.Body {
+		t.Errorf("flai serve's look wrote on or opened %s again:\n%s", th.ID, after.Body)
 	}
 }
 

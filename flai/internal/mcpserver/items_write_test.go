@@ -1288,6 +1288,11 @@ func TestItemMoveToReviewRefusesEvidenceThatNoLongerHoldsAtTheHead(t *testing.T)
 		}
 	}
 	evidence(head, "flai/x.go")
+	// the fixture's answered thread on S-004, which alex opened, holds the
+	// move to review too (ADR-0410 §1)
+	if _, err := threads.Resolve(repo, "TH-0001", "alex", "Settled.", time.Now()); err != nil {
+		t.Fatal(err)
+	}
 	if out, failed := f.call(t, "item_move", map[string]any{"id": "S-004", "to": "review"}); failed != "" || out["status"] != "review" {
 		t.Errorf("evidence that holds at the head moves: %v %s", out, failed)
 	}

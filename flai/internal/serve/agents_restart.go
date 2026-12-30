@@ -421,7 +421,7 @@ func queueSendBackThread(repo *workitem.Repo, story string) (string, bool) {
 		return "", false
 	}
 	for _, th := range all {
-		if th.Open() && th.Opener() == forgeAuthor && strings.HasPrefix(th.Title, "Merge queue batch ") {
+		if th.Open() && th.Opener() == forgeAuthor && sendback.IsQueueTitle(th.Title) {
 			return th.ID, true
 		}
 	}
@@ -847,11 +847,12 @@ func endedEarly(run *AgentRun) bool {
 
 // limitAuthor is who the thread flai serve opens at the limit of automatic
 // restarts is by.
-const limitAuthor = "flai serve"
+const limitAuthor = sendback.ServeAuthor
 
 // stopRestarting opens a thread to the operator on run's story, which ended
 // once more than flai serve restarts it on its own, and records it on run so
-// that it is opened once. When the thread cannot be opened, it warns once
+// that it is opened once. The story's move to review resolves the thread, as
+// it shows that an agent went on (ADR-0410 §2), and its text says so. When the thread cannot be opened, it warns once
 // and tries again at the next look of a flai serve started since.
 func (l *launcher) stopRestarting(repo *workitem.Repo, cfg AgentConfig, run *AgentRun) {
 	key := run.Story + " " + run.Started
@@ -866,11 +867,11 @@ func (l *launcher) stopRestarting(repo *workitem.Repo, cfg AgentConfig, run *Age
 	limit := restartLimitSaid(cfg.AutoRestarts, cfg.AutoRestartsFrom)
 	acts := limitActions(run.Story, cfg.AutoRestarts)
 	text := fmt.Sprintf("%[1]s's agent has ended %[2]s in a row with %[1]s in progress, and %[3]s: the story has no agent now. Its last run %[4]s.\n\n"+
-		"%[5]s%[6]s",
-		run.Story, times, limit, restartWhy(run), countedRuns(repo, run.Story, ends), limitAdviceSaid(acts, cfg.AutoRestarts+1))
+		"%[5]s%[6]s\n\n%[7]s",
+		run.Story, times, limit, restartWhy(run), countedRuns(repo, run.Story, ends), limitAdviceSaid(acts, cfg.AutoRestarts+1), limitResolvedSaid(run.Story))
 	at := l.now().UTC()
 	entry := hostapi.Entry{At: at.Format(time.RFC3339), Action: hostapi.ActionAgent, Method: "serve.agent", Project: l.entry.Key, Root: l.entry.Root, By: limitAuthor}
-	th, err := threads.NewByFlai(repo, threads.NewOptions{Title: fmt.Sprintf("%s's agent ended %s with the story in progress; restart it when it should go on", run.Story, times), On: run.Story, Author: limitAuthor, Text: text, Now: at, Actions: acts})
+	th, err := threads.NewByFlai(repo, threads.NewOptions{Title: sendback.RestartLimitTitle(run.Story, times), On: run.Story, Author: limitAuthor, Text: text, Now: at, Actions: acts})
 	if err != nil {
 		if l.untold == nil {
 			l.untold = map[string]bool{}
@@ -916,6 +917,13 @@ func limitAdviceSaid(acts []actions.Action, n int) string {
 		"**%s** sets this project's agent.auto_restarts to %d, one more than the limit it reached, so that flai serve restarts a story's agent of this project on its own once more before it stops; it starts no agent itself. "+
 		"The host's agent.auto_restarts, which applies where a project sets none, has no button here (I-0489) and is changed on the host in a shell.",
 		acts[0].Label, acts[1].Label, n)
+}
+
+// limitResolvedSaid is the thread at the limit's last paragraph, which says
+// that the move of story to review resolves it, since an agent went on to
+// make it (ADR-0410 §2).
+func limitResolvedSaid(story string) string {
+	return fmt.Sprintf("The move of %s to review resolves this thread, since an agent went on to make it.", story)
 }
 
 // restartLimitSaid is what the thread at the limit says of the limit on automatic

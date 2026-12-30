@@ -759,7 +759,9 @@ func TestAFailedDeployOpensOneThreadSendsTheStoryBackAndAPassResolvesIt(t *testi
 		// again only what has not passed at the head
 		"its agent may ask flai serve to deploy it at its committed head, with the MCP tool kluster_deploy or flai kluster deploy " + story + " --job",
 		"flai serve deploys it again in place only when its deploy, and its checks while the checks host action is on, have not passed at its head",
-		"resolves this thread once a deploy passes, whether the agent or the review asked for it"} {
+		"resolves this thread once a deploy passes at the agent's asking",
+		// ADR-0410 §2: the move back to review resolves it, at any head
+		"the move of " + story + " back to review resolves it, at a new head or the same one"} {
 		if !strings.Contains(ths[0].Body, want) {
 			t.Errorf("the failure thread does not name %q:\n%s", want, ths[0].Body)
 		}
@@ -811,6 +813,55 @@ func TestAFailedDeployOpensOneThreadSendsTheStoryBackAndAPassResolvesIt(t *testi
 	}
 	if tr, _ := readKlusterTried(lab.root, ns); tr.SentBack != nil {
 		t.Errorf("the passing deploy kept the old send back: %+v", tr.SentBack)
+	}
+}
+
+// S-1067, ADR-0410 §2: the story's move back to review resolves the failed
+// deploy's thread at any head; flai serve's next look neither fails on that
+// thread nor writes on it: a deploy that fails again in review, at the same
+// head, opens a new thread beside it, and one that passes, at a new head,
+// leaves the thread the move resolved as it was and opens none.
+func TestTheKlusterPassLeavesAThreadTheMoveResolvedAsItIs(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	story := lab.inReview("Broken", klHeadA)
+	ns, _ := kluster.StoryNamespace(story)
+	fails := 2
+	lab.kluster.fail = func(_, _ string) error {
+		if fails == 0 {
+			return nil
+		}
+		fails--
+		return &kluster.StepError{Namespace: ns, Step: kluster.StepDeploy, ExitCode: 3, Err: errors.New("exit status 3")}
+	}
+	resolveAtTheMove := func(th *threads.Thread) *threads.Thread {
+		t.Helper()
+		if _, err := threads.Resolve(lab.repo, th.ID, "agent-"+story, "resolved at "+story+"'s move to review", time.Now()); err != nil {
+			t.Fatal(err)
+		}
+		got, err := threads.Get(lab.repo, th.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		lab.move(story, workitem.Review)
+		return got
+	}
+	lab.round()
+	ths := lab.threadsOn(story)
+	if len(ths) != 1 || !ths[0].Open() || lab.status(story) != workitem.InProgress {
+		t.Fatalf("threads after a failed deploy = %d, the story %s; want one open, in progress", len(ths), lab.status(story))
+	}
+	first := resolveAtTheMove(ths[0])
+	lab.round()
+	ths = lab.threadsOn(story)
+	if len(ths) != 2 || ths[0].Open() || ths[0].Body != first.Body || !ths[1].Open() || lab.status(story) != workitem.InProgress {
+		t.Fatalf("a deploy failing again at the same head: %d threads, the first %s, the story %s; want the first as the move left it and a new one open", len(ths), ths[0].Status, lab.status(story))
+	}
+	lab.git.set(story, klHeadB)
+	second := resolveAtTheMove(ths[1])
+	lab.round()
+	ths = lab.threadsOn(story)
+	if len(ths) != 2 || ths[0].Body != first.Body || ths[1].Body != second.Body || lab.status(story) != workitem.Review {
+		t.Fatalf("a deploy passing at a new head: %d threads, the story %s; want both as the move left them, in review", len(ths), lab.status(story))
 	}
 }
 
@@ -1620,7 +1671,8 @@ func TestFailingChecksAgainstTheNamespaceSendTheStoryBack(t *testing.T) {
 	for _, want := range []string{"ended failed", "golden", klHeadA, "sent " + story + " back to in-progress",
 		// I-0357: the agent may deploy, and so check, before review
 		"its agent may ask flai serve to deploy it at its committed head, with the MCP tool kluster_deploy or flai kluster deploy " + story + " --job, which runs the checks once the deploy passes",
-		"resolves this thread once a checks run against it passes, whether the agent or the review asked for it"} {
+		"resolves this thread once a checks run against it passes at the agent's asking",
+		"the move of " + story + " back to review resolves it, at a new head or the same one"} {
 		if !strings.Contains(ths[0].Body, want) {
 			t.Errorf("the thread does not name %q:\n%s", want, ths[0].Body)
 		}

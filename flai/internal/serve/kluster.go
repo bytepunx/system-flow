@@ -23,6 +23,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/metrics"
+	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
@@ -66,9 +67,11 @@ import (
 // what this pass records and send nothing back themselves. The send back is kept with what the pass tried, naming the
 // thread, so that the story's agent is started on it once
 // (startKlusterSentBack), and the story keeps its namespace while it stands
-// in progress where the send back put it. Back in review, at a new head or
-// the same one, it is deployed again in place; a deploy that passes resolves
-// the deploy's thread, and a checks run that passes the checks'. A head tried
+// in progress where the send back put it. The story's move back to review
+// resolves either thread, at a new head or the same one (ADR-0410 §2). Back
+// in review, it is deployed again in place; a deploy that passes resolves
+// the deploy's thread still open, and a checks run that passes the
+// checks', and one already resolved is left so. A head tried
 // once, passed or failed, is not tried again until the story returns to
 // review after a send back, so a failure is not retried every minute.
 //
@@ -1487,9 +1490,9 @@ func failedCheck(run ChecksRun) string {
 	return "the check " + run.Steps[len(run.Steps)-1].Name
 }
 
-func checksFailureTitle(story string) string {
-	return fmt.Sprintf("flai serve's checks against %s's kluster namespace failed", story)
-}
+// checksFailureTitle is the title of the checks failure thread on story,
+// which the story's move back to review knows it by (sendback.KindKluster).
+func checksFailureTitle(story string) string { return sendback.KlusterChecksTitle(story) }
 
 // checksFailureText names the outcome, the check it ended at, the namespace,
 // the commit, and the log, and says what flai serve did with the story, as
@@ -1517,17 +1520,18 @@ func checksFailureActions(story string) []actions.Action {
 // heldText says what flai serve did with story after a failure in its
 // namespace: sent it back to to, in-progress in the baseline, keeping its
 // namespace, or, with unsent, why it did not; and when it resolves the
-// thread, once what passes says passes. A story sent back is told that its
-// agent may ask for its deploy before review, and that the review deploys it
-// again only when that has not passed at its head (ADR-0292 §1, §3). The
+// thread, once what passes says passes, and that the story's move back to
+// review resolves it too, at any head (ADR-0410 §2). A story sent back is
+// told that its agent may ask for its deploy before review, and that the
+// review deploys it again only when that has not passed at its head (ADR-0292 §1, §3). The
 // agent's commands stay, and the operator's **Deploy** button, the thread's
 // action, is named beside them (ADR-0402 § 3). An empty to is a send back
 // the workflow names no state for.
 func heldText(story, to, unsent, passes string) string {
 	if unsent != "" {
-		return fmt.Sprintf("flai serve did not send %[1]s %[4]s: %[2]s. It deploys again at the story's next head in review, and resolves this thread once %[3]s. The operator's **Deploy %[1]s** deploys it at its committed head before then.", story, unsent, passes, backTo(to))
+		return fmt.Sprintf("flai serve did not send %[1]s %[4]s: %[2]s. It deploys again at the story's next head in review, and resolves this thread once %[3]s; a move of %[1]s to review resolves it too. The operator's **Deploy %[1]s** deploys it at its committed head before then.", story, unsent, passes, backTo(to))
 	}
-	return fmt.Sprintf("flai serve sent %[1]s %[3]s, and keeps its namespace as the failure left it, so that its agent and the operator can look at what failed. The agent fixes the change or, when the cause is outside the story, says so on this thread. Before the story is back in review, its agent may ask flai serve to deploy it at its committed head, with the MCP tool kluster_deploy or flai kluster deploy %[1]s --job, which runs the checks once the deploy passes while the checks host action is on; the operator's **Deploy %[1]s** does the same. Once %[1]s is back in review, at a new head or the same one, flai serve deploys it again in place only when its deploy, and its checks while the checks host action is on, have not passed at its head. flai serve resolves this thread once %[2]s, whether the agent or the review asked for it. Cancelling or accepting %[1]s tears the namespace down.", story, passes, backTo(to))
+	return fmt.Sprintf("flai serve sent %[1]s %[3]s, and keeps its namespace as the failure left it, so that its agent and the operator can look at what failed. The agent fixes the change or, when the cause is outside the story, says so on this thread. Before the story is back in review, its agent may ask flai serve to deploy it at its committed head, with the MCP tool kluster_deploy or flai kluster deploy %[1]s --job, which runs the checks once the deploy passes while the checks host action is on; the operator's **Deploy %[1]s** does the same. Once %[1]s is back in review, at a new head or the same one, flai serve deploys it again in place only when its deploy, and its checks while the checks host action is on, have not passed at its head. flai serve resolves this thread once %[2]s at the agent's asking, and the move of %[1]s back to review resolves it, at a new head or the same one; a deploy or checks run in review that fails opens a new one. Cancelling or accepting %[1]s tears the namespace down.", story, passes, backTo(to))
 }
 
 // backTo says where a send back goes: back to to, or back when the workflow
@@ -1900,9 +1904,9 @@ func klusterThread(repo *workitem.Repo, on, title string) *threads.Thread {
 	return open[0]
 }
 
-func klusterFailureTitle(story string) string {
-	return fmt.Sprintf("flai serve could not deploy %s into its kluster namespace", story)
-}
+// klusterFailureTitle is the title of the deploy failure thread on story,
+// which the story's move back to review knows it by (sendback.KindKluster).
+func klusterFailureTitle(story string) string { return sendback.KlusterDeployTitle(story) }
 
 // klusterFailureText names the job, the step, its exit code, the commit, the
 // log, and the error, and says what flai serve did with the story, as

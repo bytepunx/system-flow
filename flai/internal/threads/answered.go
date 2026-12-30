@@ -19,8 +19,10 @@ import (
 // and the agent has written nothing since (S-1062). Its agent resolves it once
 // the answer is carried out; the story's move to review resolves those it did
 // not, all or none. The move resolves with them each send back's thread of
-// flai's on the story that does not await the operator (ADR-0410 §2), which
-// sendback.AtReview lists beside them as an Answer that is SentBack.
+// flai's on the story that does not await the operator, and the thread at
+// the limit of its agent's automatic restarts (ADR-0410 §2), which
+// sendback.AtReview lists beside them as an Answer that is SentBack, or
+// Restarted.
 
 // Answer is a thread Answered lists, with the entry that answers it, or a
 // send back's thread that the story's move back to review resolves.
@@ -37,11 +39,22 @@ type Answer struct {
 	// agent for a fix and is settled by the agent's move of the story back to
 	// review with it (ADR-0410 §2), rather than answered.
 	SentBack bool
+	// Head is, for a SentBack one that asked for a new commit, the commit the
+	// story's branch is at, other than the one that failed; empty otherwise.
+	Head string
+	// Restarted marks the thread flai serve opened to the operator when the
+	// story's agent ended past the limit of its automatic restarts, which the
+	// story's move to review settles, as it shows that an agent went on
+	// (ADR-0410 §2); Entry is flai serve's newest entry on it.
+	Restarted bool
 }
 
 // Describe says in one line which entry answered the thread, or, for a
 // SentBack one, when flai sent the story back on it.
 func (a Answer) Describe() string {
+	if a.Restarted {
+		return fmt.Sprintf("opened by %s at %s on its agent's limit of automatic restarts", a.Entry.Author, a.Entry.At)
+	}
 	if a.SentBack {
 		return fmt.Sprintf("sent back by %s at %s", a.Entry.Author, a.Entry.At)
 	}
@@ -153,14 +166,29 @@ type keptFile struct {
 }
 
 // settled is the reason a's thread is resolved with, before the cause: its
-// answer carried out, or, for a SentBack one, its story moved back to review
-// with the fix (ADR-0410 §2).
+// answer carried out; for a SentBack one, its story moved back to review
+// with the fix, at its Head when it has one; and for a Restarted one, an
+// agent of its story gone on to move it to review (ADR-0410 §2).
 func (a Answer) settled(r *workitem.Repo) string {
-	if !a.SentBack {
+	if !a.SentBack && !a.Restarted {
 		return a.Describe() + " and carried out"
 	}
 	story := workitem.CanonicalID(StoryOf(r, a.Thread))
+	if a.Restarted {
+		return fmt.Sprintf("%s, and an agent of %s went on and moved %s to review", a.Describe(), story, story)
+	}
+	if a.Head != "" {
+		return fmt.Sprintf("%s, and %s's agent moved %s back to review with the fix at %s, a new commit", a.Describe(), story, story, shortCommit(a.Head))
+	}
 	return fmt.Sprintf("%s, and %s's agent moved %s back to review with the fix", a.Describe(), story, story)
+}
+
+// shortCommit is the first twelve characters of a commit's name.
+func shortCommit(sha string) string {
+	if len(sha) > 12 {
+		return sha[:12]
+	}
+	return sha
 }
 
 // ResolveAnswered resolves every thread of list, each with the reason its

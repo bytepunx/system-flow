@@ -2728,7 +2728,7 @@ func TestAgentRestartsStopAtTheLimitWithOneThread(t *testing.T) {
 		list += "- " + e.At + " " + e.To + ": `" + e.Fields[inbox.FieldWhy] + "`\n"
 	}
 	want := id + "'s agent has ended 3 times in a row with " + id + " in progress, and flai serve has restarted it on its own 2 times, as many as the host's agent.auto_restarts allows, and restarts it no more: the story has no agent now. Its last run ended (exit 0) with " + id + " in in-progress.\n\n" +
-		list + "\n" + limitAdvice(id, 2)
+		list + "\n" + limitAdvice(id, 2) + "\n\n" + limitResolvedSaid(id)
 	if text != want {
 		t.Errorf("the thread says\n%s\nwant\n%s", text, want)
 	}
@@ -2765,9 +2765,9 @@ func TestAgentRestartsStopAtTheLimitWithOneThread(t *testing.T) {
 	waitFor(t, "it ends", func() bool { return !lab.run(id).live() })
 }
 
-// limitAdvice is the last paragraph of the thread flai serve opens on story
-// at the limit of automatic restarts, limit, word for word: what its two
-// actions do, by their labels, and no command (S-1056).
+// limitAdvice is the paragraph before the last of the thread flai serve
+// opens on story at the limit of automatic restarts, limit, word for word:
+// what its two actions do, by their labels, and no command (S-1056).
 func limitAdvice(story string, limit int) string {
 	return limitAdviceSaid(limitActions(story, limit), limit+1)
 }
@@ -2849,7 +2849,7 @@ func TestAgentRestartsOffOpensTheThreadAtTheFirstEnd(t *testing.T) {
 		t.Errorf("the thread says\n%s", text)
 	}
 	// S-0532: with no agent events of the story in the log, it lists none
-	want := id + "'s agent has ended once in a row with " + id + " in progress, and flai serve does not restart a story's agent on its own here (the host's agent.auto_restarts is 0): the story has no agent now. Its last run ended (exit 0) with " + id + " in in-progress.\n\n" + limitAdvice(id, 0)
+	want := id + "'s agent has ended once in a row with " + id + " in progress, and flai serve does not restart a story's agent on its own here (the host's agent.auto_restarts is 0): the story has no agent now. Its last run ended (exit 0) with " + id + " in in-progress.\n\n" + limitAdvice(id, 0) + "\n\n" + limitResolvedSaid(id)
 	if text := ths[0].Entries()[0].Text; text != want {
 		t.Errorf("the thread says\n%s\nwant\n%s", text, want)
 	}
@@ -3956,7 +3956,7 @@ func TestAStorySentBackFromReviewGetsItsAgentOnce(t *testing.T) {
 	for _, want := range []string{
 		"flai sent " + id + " back from review to in-progress, on thread " + th.ID + ": the required check `ci` failed on abc1234def56 of pull request #12.",
 		"thread_get (flai thread show " + th.ID + " on the host); your inbox lists it, awaiting you",
-		"move " + id + " to review again; flai serve pushes the fix",
+		"move " + id + " to review again; the move of " + id + " back to review resolves " + th.ID + " once its branch is at a new commit, refusing at the commit that failed, and flai serve pushes the fix",
 		"--resume " + first.Session,
 	} {
 		if !strings.Contains(string(got), want) {
@@ -4207,7 +4207,7 @@ func TestAStoryTheMergeQueueSentBackGetsItsAgentOnce(t *testing.T) {
 	for _, want := range []string{
 		"flai sent " + id + " back from review to in-progress, on thread " + th.ID + ": merge queue batch " + queueBatch + " fails with it at unit.",
 		"thread_get (flai thread show " + th.ID + " on the host); your inbox lists it, awaiting you",
-		"move " + id + " to review again; flai serve resolves " + th.ID + " once " + id + " is back in review at a new commit, and the merge queue batches it again once it is enqueued.",
+		"move " + id + " to review again; the move of " + id + " back to review resolves " + th.ID + " once its branch is at a new commit, refusing at the commit that failed, and the merge queue batches it again once it is enqueued.",
 		"--resume " + first.Session,
 	} {
 		if !strings.Contains(string(got), want) {
@@ -4431,7 +4431,7 @@ func TestAStorySentBackByHandGetsItsAgentToldWhoSentItBack(t *testing.T) {
 		"alex sent " + id + " back from review to in-progress by hand; thread " + th.ID + " holds why",
 		"thread_get (flai thread show " + th.ID + " on the host)",
 		"ask on " + th.ID + " with the flai MCP tool thread_reply",
-		"flai serve resolves " + th.ID + " once " + id + " is back in review",
+		"the move of " + id + " back to review resolves " + th.ID,
 		"--resume " + first.Session,
 	} {
 		if !strings.Contains(string(got), want) {
@@ -4961,7 +4961,10 @@ func TestAThreadAwaitingTheOperatorBlocksAStoryInProgressUntilItIsAnswered(t *te
 // S-1067 criterion 2, ADR-0410 § 3: what the awaiting block leaves alone. A
 // thread that awaits the story's agent, the operator's own, blocks nothing; a
 // block the agent wrote is kept, and none is written beside it, through the
-// thread and its answer; and a story not in progress is not blocked.
+// thread and its answer; and a story not in progress is not blocked. A send
+// back of flai serve's, the forge's, the queue's, or the kluster's, blocks
+// nothing either, but the thread at the limit of the agent's restarts, which
+// awaits the operator, does (ADR-0410 §2).
 func TestTheAwaitingBlockLeavesAloneWhatIsNotItsOwn(t *testing.T) {
 	ctx := context.Background()
 	t.Run("a thread that awaits the agent", func(t *testing.T) {
@@ -4982,6 +4985,32 @@ func TestTheAwaitingBlockLeavesAloneWhatIsNotItsOwn(t *testing.T) {
 		lab.l.look(ctx, false)
 		if b := lab.blocks(id); len(b) != 0 {
 			t.Errorf("blocked on a send back's thread: %+v", b)
+		}
+	})
+	// ADR-0410 §2, §3: the forge's, the merge queue's, and the kluster's
+	// send backs ask the agent for a fix too
+	for _, title := range []func(string) string{
+		func(id string) string { return sendback.PullRequestTitle(1, id, "the required check build failed") },
+		func(id string) string { return sendback.QueueTitle("20261019-160000", id, "unit") },
+		sendback.PushFailureTitle, sendback.KlusterDeployTitle, sendback.KlusterChecksTitle,
+	} {
+		lab := newAgentLab(t)
+		lab.cfg.Enabled = false
+		id := lab.inProgress("Sent back by flai serve")
+		th := lab.opensToTheOperator(id, sendback.ServeAuthor, title(id))
+		lab.l.look(ctx, false)
+		if b := lab.blocks(id); len(b) != 0 {
+			t.Errorf("blocked on %q: %+v", th.Title, b)
+		}
+	}
+	t.Run("the thread at the limit of the agent's restarts is the operator's", func(t *testing.T) {
+		lab := newAgentLab(t)
+		lab.cfg.Enabled = false
+		id := lab.inProgress("Past its restarts")
+		th := lab.opensToTheOperator(id, limitAuthor, sendback.RestartLimitTitle(id, "3 times"))
+		lab.l.look(ctx, false)
+		if reason, open := lab.openBlock(id); !open || reason != workitem.AwaitingOperatorReason(th.ID) {
+			t.Errorf("blocked %q (open %v), want %q", reason, open, workitem.AwaitingOperatorReason(th.ID))
 		}
 	})
 	t.Run("a block the agent wrote", func(t *testing.T) {

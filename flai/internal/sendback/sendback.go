@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -357,24 +358,106 @@ func IsRepeat(th *threads.Thread) bool {
 	return false
 }
 
-// ResolvesAtReview reports whether th is a send back's thread of flai's that
-// its story's move back to review resolves (ADR-0410 §2): open, opened by
-// storygit.SentBackAuthor, and titled with storygit.SentBackPrefix, the
-// acceptance's, the rebase and resolve job's, a state job's, and a send back
-// by hand's; but not one that repeats an earlier send back (IsRepeat), which
-// awaits the operator and holds the story in progress until they resolve it
-// (§4).
+// ServeAuthor is who flai serve opens its threads as: the forge's, the merge
+// queue's, and the kluster's send backs, and the thread at the limit of an
+// agent's automatic restarts.
+const ServeAuthor = "flai serve"
+
+// Kind is which of flai's threads on a story a thread is, as its opener and
+// its title tell it (ADR-0410 §2).
+type Kind int
+
+const (
+	// KindNone is no thread the move to review resolves as flai's.
+	KindNone Kind = iota
+	// KindSentBack is a send back titled with storygit.SentBackPrefix, by
+	// storygit.SentBackAuthor: the acceptance's, the rebase and resolve
+	// job's, a state job's, and a send back by hand's.
+	KindSentBack
+	// KindPullRequest is the forge's send back on a required check that
+	// failed or a requested change (PullRequestTitle).
+	KindPullRequest
+	// KindPush is the forge's failed push or pull request (PushFailureTitle).
+	KindPush
+	// KindQueue is the merge queue's send back on a batch that fails with the
+	// story (QueueTitle).
+	KindQueue
+	// KindKluster is the kluster's failed deploy or checks run
+	// (KlusterDeployTitle, KlusterChecksTitle).
+	KindKluster
+	// KindRestartLimit is the thread to the operator at the limit of the
+	// story's agent's automatic restarts (RestartLimitTitle).
+	KindRestartLimit
+)
+
+// KindOf is the kind of flai's thread th is, KindNone for any other.
+func KindOf(th *threads.Thread) Kind {
+	t := th.Title
+	switch th.Opener() {
+	case storygit.SentBackAuthor:
+		if strings.HasPrefix(t, storygit.SentBackPrefix) {
+			return KindSentBack
+		}
+	case ServeAuthor:
+		switch {
+		case isPullRequestTitle(t):
+			return KindPullRequest
+		case strings.HasPrefix(t, pushFailureWords) && strings.HasSuffix(t, pushFailureEnd):
+			return KindPush
+		case strings.HasPrefix(t, queueWords):
+			return KindQueue
+		case strings.HasPrefix(t, deployWords) && strings.HasSuffix(t, deployEnd),
+			strings.HasPrefix(t, checksWords) && strings.HasSuffix(t, checksEnd):
+			return KindKluster
+		case strings.HasSuffix(t, restartLimitEnd):
+			return KindRestartLimit
+		}
+	}
+	return KindNone
+}
+
+// AsksNewCommit reports whether a send back of kind k asks its story's agent
+// for a new commit: the forge's failed required check or requested change,
+// and the merge queue's failing batch. The move back to review resolves one
+// only once the story's branch is at another commit than the one that failed
+// (ADR-0410 §2).
+func (k Kind) AsksNewCommit() bool { return k == KindPullRequest || k == KindQueue }
+
+// AsksAgent reports whether th is an open send back's thread of flai's that
+// asks the story's agent for a fix, which its move back to review settles
+// (ADR-0410 §2): of KindSentBack, KindPullRequest, KindPush, KindQueue, or
+// KindKluster; but not one that repeats an earlier send back (IsRepeat),
+// which awaits the operator and holds the story in progress until they
+// resolve it (§4). flai serve's awaiting block passes over these (§3).
+func AsksAgent(th *threads.Thread) bool {
+	switch KindOf(th) {
+	case KindNone, KindRestartLimit:
+		return false
+	}
+	return th.Open() && !IsRepeat(th)
+}
+
+// ResolvesAtReview reports whether th is a thread of flai's of a kind that
+// its story's move back to review resolves (ADR-0410 §2): one AsksAgent
+// reports, and the open thread at the limit of the agent's automatic
+// restarts, which the move shows an agent went on from. One that
+// AsksNewCommit is resolved only at another commit than the one that failed,
+// as AtReview judges it.
 func ResolvesAtReview(th *threads.Thread) bool {
-	return th.Open() && th.Opener() == storygit.SentBackAuthor && strings.HasPrefix(th.Title, storygit.SentBackPrefix) && !IsRepeat(th)
+	return AsksAgent(th) || (th.Open() && KindOf(th) == KindRestartLimit)
 }
 
 // AtReview lists, in thread ID order, the threads that story's move to
 // review resolves, after the move's rules pass and all or none with it, by
 // threads.ResolveAnswered: those its agent opened that are answered
-// (threads.Answered, ADR-0403 §1), and the send backs' threads of flai's on
-// it, on one of its tasks, or on its narrative that ResolvesAtReview
-// reports, each as an Answer that is SentBack with flai's newest entry
-// (ADR-0410 §2). The rule on that move passes over exactly these (§1).
+// (threads.Answered, ADR-0403 §1), and flai's threads on it, on one of its
+// tasks, or on its narrative that ResolvesAtReview reports, each as an
+// Answer that is SentBack, or Restarted, with its opener's newest entry
+// (ADR-0410 §2). A send back that AsksNewCommit is listed only when the story's
+// branch, as repo.Git reads it, is at another commit than the one its thread
+// names as failed (FailedAt), with that head; at the same commit, or with
+// either not known, it is not, so that the rule on that move refuses it. The
+// rule passes over exactly these (§1).
 func AtReview(repo *workitem.Repo, story *workitem.Item) ([]threads.Answer, error) {
 	answered, err := threads.Answered(repo, story.ID, threads.StoryAgents(repo, story))
 	if err != nil {
@@ -389,6 +472,7 @@ func AtReview(repo *workitem.Repo, story *workitem.Item) ([]threads.Answer, erro
 		byID[a.Thread.ID] = a
 	}
 	id := workitem.CanonicalID(story.ID)
+	head, headRead := "", false
 	var out []threads.Answer
 	for _, th := range all { // in thread ID order
 		if a, ok := byID[th.ID]; ok {
@@ -398,15 +482,137 @@ func AtReview(repo *workitem.Repo, story *workitem.Item) ([]threads.Answer, erro
 		if !ResolvesAtReview(th) || workitem.CanonicalID(threads.StoryOf(repo, th)) != id {
 			continue
 		}
-		a := threads.Answer{Thread: th, SentBack: true}
+		kind := KindOf(th)
+		a := threads.Answer{Thread: th, SentBack: kind != KindRestartLimit, Restarted: kind == KindRestartLimit}
+		if kind.AsksNewCommit() {
+			if !headRead {
+				head, headRead = branchHead(repo, id), true
+			}
+			failed := FailedAt(th)
+			if head == "" || failed == "" || sameCommit(head, failed) {
+				continue
+			}
+			a.Head = head
+		}
 		for _, e := range th.Entries() {
-			if e.Author == storygit.SentBackAuthor {
+			if e.Author == th.Opener() {
 				a.Entry = e
 			}
 		}
 		out = append(out, a)
 	}
 	return out, nil
+}
+
+// branchHead is the commit story's branch is at, as repo.Git reads it in
+// repo's root, whose branches its worktrees share; "" when repo has no Git
+// or git cannot read it.
+func branchHead(repo *workitem.Repo, story string) string {
+	if repo.Git == nil {
+		return ""
+	}
+	out, err := repo.Git.Run(repo.Root, "git", "rev-parse", "--verify", "--quiet", "refs/heads/"+storygit.Branch(story)+"^{commit}")
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(out)
+}
+
+// sameCommit reports whether head, a commit's whole name, is failed, a
+// commit's name whole or cut short.
+func sameCommit(head, failed string) bool {
+	return len(failed) >= 7 && strings.HasPrefix(head, failed)
+}
+
+// AtNewCommit is the sentence a send back that AsksNewCommit says on its
+// thread of when it resolves: the move of story back to review, the state
+// the story awaits its acceptance in, once its branch is at another commit
+// than head, the one that failed, which FailedAt reads back.
+func AtNewCommit(story, review, head string) string {
+	return fmt.Sprintf("The move of %s back to %s resolves this thread once %s is at a commit other than `%s`, the one that failed; at that commit the move is refused, naming this thread.",
+		story, review, "`"+storygit.Branch(story)+"`", head)
+}
+
+// failedAtRE reads the commit AtNewCommit names as the one that failed.
+var failedAtRE = regexp.MustCompile("is at a commit other than `([0-9a-f]{7,64})`, the one that failed")
+
+// FailedAt is the commit that failed that th's opener named last in
+// AtNewCommit's words; "" when none of its entries does, as on a thread an
+// older flai opened.
+func FailedAt(th *threads.Thread) string {
+	es := th.Entries()
+	for i := len(es) - 1; i >= 0; i-- {
+		if es[i].Author != th.Opener() {
+			continue
+		}
+		if m := failedAtRE.FindStringSubmatch(es[i].Text); m != nil {
+			return m[1]
+		}
+	}
+	return ""
+}
+
+const (
+	pullRequestWords = "Pull request #"
+	pushFailureWords = "flai serve could not push "
+	pushFailureEnd   = "'s branch or open its pull request"
+	queueWords       = "Merge queue batch "
+	deployWords      = "flai serve could not deploy "
+	deployEnd        = " into its kluster namespace"
+	checksWords      = "flai serve's checks against "
+	checksEnd        = "'s kluster namespace failed"
+	restartLimitEnd  = " with the story in progress; restart it when it should go on"
+)
+
+// PullRequestTitle is the title of the forge's send back of story on its
+// pull request pr, saying what failed: "Pull request #12 of S-0104: the
+// required check ci failed".
+func PullRequestTitle(pr int, story, what string) string {
+	return fmt.Sprintf("%s%d of %s: %s", pullRequestWords, pr, story, what)
+}
+
+// isPullRequestTitle reports whether title is one PullRequestTitle words.
+func isPullRequestTitle(title string) bool {
+	rest, ok := strings.CutPrefix(title, pullRequestWords)
+	if !ok {
+		return false
+	}
+	n, rest, ok := strings.Cut(rest, " of ")
+	if !ok || n == "" || strings.Trim(n, "0123456789") != "" {
+		return false
+	}
+	story, _, ok := strings.Cut(rest, ": ")
+	return ok && workitem.TypeOfID(story) == workitem.Story
+}
+
+// PushFailureTitle is the title of the thread flai serve opens on story, in
+// review, when it cannot push its branch or open its pull request.
+func PushFailureTitle(story string) string {
+	return pushFailureWords + story + pushFailureEnd
+}
+
+// QueueTitle is the title of the merge queue's send back of story, with
+// which its batch fails at tier.
+func QueueTitle(batch, story, tier string) string {
+	return fmt.Sprintf("%s%s fails with %s at %s", queueWords, batch, story, tier)
+}
+
+// IsQueueTitle reports whether title is one QueueTitle words.
+func IsQueueTitle(title string) bool { return strings.HasPrefix(title, queueWords) }
+
+// KlusterDeployTitle is the title of flai serve's thread on story when its
+// deploy into its kluster namespace fails.
+func KlusterDeployTitle(story string) string { return deployWords + story + deployEnd }
+
+// KlusterChecksTitle is the title of flai serve's thread on story when its
+// checks against its kluster namespace fail.
+func KlusterChecksTitle(story string) string { return checksWords + story + checksEnd }
+
+// RestartLimitTitle is the title of the thread flai serve opens to the
+// operator on story when its agent ended times, "once" or "3 times", with
+// the story in progress, past the limit of its automatic restarts.
+func RestartLimitTitle(story, times string) string {
+	return fmt.Sprintf("%s's agent ended %s%s", story, times, restartLimitEnd)
 }
 
 // sentBackBy names who made the send back a conflict log line's where names.

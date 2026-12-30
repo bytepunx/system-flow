@@ -297,3 +297,40 @@ func TestResolveAnsweredOfNoneDoesNothing(t *testing.T) {
 	}
 	sameFiles(t, before, threadFiles(t, r, story.ID))
 }
+
+// ADR-0410 §2: a send back that asked for a new commit is resolved with a
+// reason naming the move and the new commit, and the thread at the limit of
+// the agent's restarts with one naming the move and the agent gone on.
+func TestResolveAnsweredSaysWhatSettledASendBackAtANewCommitAndTheRestartLimit(t *testing.T) {
+	r, story := answeredStory(t)
+	id := story.ID
+	open := func(title string) Answer {
+		t.Helper()
+		th, err := New(r, NewOptions{Title: title, On: id, Author: "flai serve", Text: "It failed.", Now: t0.Add(time.Hour)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return Answer{Thread: th, Entry: th.Entries()[0]}
+	}
+	check := open("Merge queue batch 1 fails with " + id + " at unit")
+	check.SentBack, check.Head = true, "bbbbbbbbbbbb2222222222222222222222222222"
+	limit := open(id + "'s agent ended 3 times with the story in progress; restart it when it should go on")
+	limit.Restarted = true
+	cause := "resolved at " + id + "'s move to review"
+	if _, _, err := ResolveAnswered(r, []Answer{check, limit}, "agent-"+id, cause, t0.Add(2*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ id, want string }{
+		{check.Thread.ID, "Resolved: sent back by flai serve at 2026-09-17T22:00:00Z, and " + id + "'s agent moved " + id + " back to review with the fix at bbbbbbbbbbbb, a new commit; " + cause},
+		{limit.Thread.ID, "Resolved: opened by flai serve at 2026-09-17T22:00:00Z on its agent's limit of automatic restarts, and an agent of " + id + " went on and moved " + id + " to review; " + cause},
+	} {
+		th, err := Get(r, c.id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		es := th.Entries()
+		if th.Open() || es[len(es)-1].Text != c.want {
+			t.Errorf("%s: %s, last entry %q, want %q", c.id, th.Status, es[len(es)-1].Text, c.want)
+		}
+	}
+}

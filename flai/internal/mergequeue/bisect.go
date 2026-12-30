@@ -15,6 +15,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/mdlint"
+	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -33,7 +34,7 @@ const (
 // opens its thread, as the forge's send-back does.
 const (
 	sendBackBy     = "flai"
-	sendBackAuthor = "flai serve"
+	sendBackAuthor = sendback.ServeAuthor
 )
 
 // withDefaults is d with what it leaves nil filled as RunBatch fills it.
@@ -303,7 +304,7 @@ func SendBack(d Deps, repo *workitem.Repo) (bool, error) {
 	if moved {
 		from := it.Status
 		text := func(quote bool) string {
-			return failingText(batch, failed, head, quote) + sentBackText(story, from, to)
+			return failingText(batch, failed, head, quote) + sentBackText(story, from, to, head.Verified)
 		}
 		th, err := openFailing(repo, batch, failed, text(true), now)
 		var refused *mdlint.Error
@@ -349,7 +350,10 @@ func SendBack(d Deps, repo *workitem.Repo) (bool, error) {
 // back opened on each story whose last outcome is OutcomeFailing and that is
 // in review again with its branch at a head other than the one that failed,
 // so that the thread no longer keeps it from the queue, and answers the
-// stories it resolved one for. It does nothing under pull-request acceptance.
+// stories it resolved one for: one the story's move back to review left
+// open, as a move by flai serve or by an older flai would. A thread that move
+// resolved, at that head (ADR-0410 §2), is left so. It does nothing under
+// pull-request acceptance.
 func ResolveSentBack(d Deps, repo *workitem.Repo) ([]string, error) {
 	d = withDefaults(d)
 	if repo.Manifest.Acceptance.PullRequest() {
@@ -378,7 +382,7 @@ func ResolveSentBack(d Deps, repo *workitem.Repo) ([]string, error) {
 			return resolved, fmt.Errorf("resolve the merge queue's send back thread on %s: read its threads: %w; fix the thread file it names, and flai serve tries again at its next look", it.ID, err)
 		}
 		for _, th := range all {
-			if !th.Open() || th.Opener() != sendBackAuthor || !strings.HasPrefix(th.Title, "Merge queue batch ") {
+			if !th.Open() || th.Opener() != sendBackAuthor || !sendback.IsQueueTitle(th.Title) {
 				continue
 			}
 			why := fmt.Sprintf("%s is back in %s at %s, a new commit; it is batched again once it is enqueued", it.ID, it.Status, short(head))
@@ -398,7 +402,7 @@ func ResolveSentBack(d Deps, repo *workitem.Repo) ([]string, error) {
 func openFailing(repo *workitem.Repo, batch *Batch, failed Result, text string, now time.Time) (*threads.Thread, error) {
 	story := batch.Bisect.Failing
 	opt := threads.NewOptions{
-		Title: fmt.Sprintf("Merge queue batch %s fails with %s at %s", batch.ID, story, failed.StoppedAt),
+		Title: sendback.QueueTitle(batch.ID, story, failed.StoppedAt),
 		On:    story, Author: sendBackAuthor, Text: text, Now: now, Actions: sentBackActions(story),
 	}
 	if open, err := threads.OpenByFlai(repo, story, sendBackAuthor, opt.Title); err == nil && len(open) > 0 {
@@ -449,13 +453,16 @@ func failingText(batch *Batch, failed Result, head Head, quote bool) string {
 
 // sentBackText says what to do once flai has sent story back from the state
 // it waited for its acceptance in, from, to the state to: review and
-// in-progress with the baseline. The commands are the story's agent's; the
-// operator's close-out and enqueuing are sentBackActions' buttons, named by
-// their labels (ADR-0402 § 3).
-func sentBackText(story, from, to string) string {
+// in-progress with the baseline, and that the move back to review resolves
+// the thread once the branch is at another commit than head, the verified
+// head that failed, in the words sendback.FailedAt reads it back from
+// (ADR-0410 §2). The commands are the story's agent's; the operator's
+// close-out and enqueuing are sentBackActions' buttons, named by their
+// labels (ADR-0402 § 3).
+func sentBackText(story, from, to, head string) string {
 	act := sentBackActions(story)
-	return fmt.Sprintf("flai moved %s back to %s and took it out of the merge queue. Fix it on %s, run flai verify %s, move it to %s, and enqueue it again with flai queue add %s. The operator can close it out with **%s** and enqueue it with **%s**.",
-		story, to, codeSpan(storygit.Branch(story)), story, from, story, act[0].Label, act[1].Label)
+	return fmt.Sprintf("flai moved %s back to %s and took it out of the merge queue. Fix it on %s, run flai verify %s, move it to %s, and enqueue it again with flai queue add %s. %s The operator can close it out with **%s** and enqueue it with **%s**.",
+		story, to, codeSpan(storygit.Branch(story)), story, from, story, sendback.AtNewCommit(story, from, head), act[0].Label, act[1].Label)
 }
 
 // sentBackActions are the operator's steps on story once the queue has sent it

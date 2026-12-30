@@ -991,3 +991,295 @@ func TestAtReviewSelectsTheAnsweredAndTheSendBacks(t *testing.T) {
 		t.Error("ResolvesAtReview of the state job's send back: false")
 	}
 }
+
+// ADR-0410 §2: KindOf knows each of flai's threads on a story by its opener
+// and its title, as the code that opens it words the title; a thread with
+// the same title by anyone else is none of them.
+func TestKindOfKnowsEachOfFlaisThreads(t *testing.T) {
+	t.Parallel()
+	const id = "S-0104"
+	for _, c := range []struct {
+		title, by string
+		want      Kind
+		newCommit bool
+	}{
+		{StateJobTitle(id, "validate", "the rebase stopped"), storygit.SentBackAuthor, KindSentBack, false},
+		{PullRequestTitle(12, id, "the required check ci failed"), ServeAuthor, KindPullRequest, true},
+		{PushFailureTitle(id), ServeAuthor, KindPush, false},
+		{QueueTitle("20261019-160000", id, "unit"), ServeAuthor, KindQueue, true},
+		{KlusterDeployTitle(id), ServeAuthor, KindKluster, false},
+		{KlusterChecksTitle(id), ServeAuthor, KindKluster, false},
+		{RestartLimitTitle(id, "3 times"), ServeAuthor, KindRestartLimit, false},
+		{PullRequestTitle(12, id, "the required check ci failed"), "agent-" + id, KindNone, false},
+		{QueueTitle("20261019-160000", id, "unit"), "alex", KindNone, false},
+		{"Pull request #twelve of " + id + ": ci failed", ServeAuthor, KindNone, false},
+		{JobWaitTitle(id, "state job", id+"-20261209T172404Z"), ServeAuthor, KindNone, false},
+	} {
+		th := &threads.Thread{ID: "TH-0001", Title: c.title, Status: "open", Body: "### 2026-12-20T09:00:00Z " + c.by + "\n\nText.\n"}
+		if got := KindOf(th); got != c.want || got.AsksNewCommit() != c.newCommit {
+			t.Errorf("KindOf(%q by %s) = %d, asks a new commit %v; want %d, %v", c.title, c.by, got, got.AsksNewCommit(), c.want, c.newCommit)
+		}
+	}
+}
+
+// kindFlow is atReviewFlow with the no-open-question rule on the move to
+// review, as this repository's board has it, so that a thread the move does
+// not resolve refuses it.
+var kindFlow = strings.Replace(atReviewFlow, "{from: in-progress, to: review, rules: [reason-given]}", "{from: in-progress, to: review, rules: [reason-given, no-open-question]}", 1)
+
+// kindLab is a story in a git repository sent back to in-progress, its
+// branch at failed, the commit that failed, with one of flai's threads on it.
+type kindLab struct {
+	t      *testing.T
+	repo   *workitem.Repo
+	story  *workitem.Item
+	git    func(args ...string) string
+	failed string
+	th     *threads.Thread
+	at     time.Time
+}
+
+// newKindLab is a kindLab whose thread, by flai serve, is titled title,
+// saying what failed and, for a send back that asks for a new commit,
+// AtNewCommit of the commit that failed.
+func newKindLab(t *testing.T, title string, newCommit bool) *kindLab {
+	t.Helper()
+	repo, st, git := gitProject(t)
+	w, problem := workflow.Parse("design/workflows/board.md", kindFlow)
+	if problem != nil {
+		t.Fatalf("the board: %v", problem)
+	}
+	repo.Workflow = &w
+	repo.Git = execx.System{}
+	git("branch", storygit.Branch(st.ID))
+	lab := &kindLab{t: t, repo: repo, story: st, git: git, failed: strings.TrimSpace(git("rev-parse", "HEAD")), at: time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC)}
+	for n, to := range []string{workitem.InProgress, workitem.Review} {
+		lab.move(to, "agent-"+st.ID, "the agent moves it", n)
+	}
+	lab.move(workitem.InProgress, "flai", "flai serve sends it back", 2)
+	text := "It failed; fix it."
+	if newCommit {
+		text += " " + AtNewCommit(st.ID, workitem.Review, lab.failed)
+	}
+	th, err := threads.NewByFlai(repo, threads.NewOptions{Title: title, On: st.ID, Author: ServeAuthor, Text: text, Now: lab.at.Add(3 * time.Minute)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lab.th = th
+	return lab
+}
+
+func (lab *kindLab) move(to, by, reason string, n int) {
+	lab.t.Helper()
+	st, err := lab.repo.Get(lab.story.ID)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	if _, err := lab.repo.Transition(st, to, by, reason, lab.at.Add(time.Duration(n)*time.Minute)); err != nil {
+		lab.t.Fatal(err)
+	}
+	lab.story, _ = lab.repo.Get(st.ID)
+}
+
+// fix commits the agent's fix on the story's branch, which the main
+// checkout does not check out, and answers its head.
+func (lab *kindLab) fix() string {
+	lab.t.Helper()
+	commit := strings.TrimSpace(lab.git("commit-tree", lab.failed+"^{tree}", "-p", lab.failed, "-m", "fix"))
+	lab.git("update-ref", "refs/heads/"+storygit.Branch(lab.story.ID), commit)
+	return commit
+}
+
+// toReview is the agent's move of the story to review, as flai move and
+// item_move make it: the no-open-question rule with the threads AtReview
+// selects passed over, and the resolve at the move.
+func (lab *kindLab) toReview() (*workitem.MoveResult, error) {
+	lab.t.Helper()
+	st, err := lab.repo.Get(lab.story.ID)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	now := lab.at.Add(10 * time.Minute)
+	by := "agent-" + st.ID
+	checks := workitem.MoveChecks{ResolveAnswered: atReviewResolver(lab.repo, by, now), OpenThreads: atReviewThreads(lab.repo)}
+	res, moved := lab.repo.TransitionChecked(st, workitem.Review, by, "fixed and closed out", now, false, checks)
+	lab.story, _ = lab.repo.Get(st.ID)
+	return res, moved
+}
+
+// atReviewThreads is the no-open-question rule's ThreadCheck as flai move's
+// and item_move's is: each thread not resolved on the story, marked AtReview
+// that AtReview selects.
+func atReviewThreads(repo *workitem.Repo) workitem.ThreadCheck {
+	return func(story *workitem.Item) ([]workitem.OpenThread, error) {
+		list, err := threads.Unresolved(repo, story.ID)
+		if err != nil {
+			return nil, err
+		}
+		at, err := AtReview(repo, story)
+		if err != nil {
+			return nil, err
+		}
+		resolves := map[string]bool{}
+		for _, a := range at {
+			resolves[a.Thread.ID] = true
+		}
+		var out []workitem.OpenThread
+		for _, th := range list {
+			out = append(out, workitem.OpenThread{ID: th.ID, Title: th.Title, Awaits: story.ID + "'s agent", AtReview: resolves[th.ID]})
+		}
+		return out, nil
+	}
+}
+
+func (lab *kindLab) thread() *threads.Thread {
+	lab.t.Helper()
+	th, err := threads.Get(lab.repo, lab.th.ID)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	return th
+}
+
+// kindCases are flai's threads that the move back to review resolves, other
+// than those titled with storygit.SentBackPrefix, each with what its resolve
+// says it was.
+func kindCases(id string) []struct {
+	name, title, said string
+	newCommit         bool
+} {
+	return []struct {
+		name, title, said string
+		newCommit         bool
+	}{
+		{"a failed required check or a requested change", PullRequestTitle(1, id, "the required check build failed"), "sent back by flai serve", true},
+		{"a failing merge queue batch", QueueTitle("20261019-160000", id, "unit"), "sent back by flai serve", true},
+		{"a failed push or pull request", PushFailureTitle(id), "sent back by flai serve", false},
+		{"a failed kluster deploy", KlusterDeployTitle(id), "sent back by flai serve", false},
+		{"a failed kluster checks run", KlusterChecksTitle(id), "sent back by flai serve", false},
+		{"the agent past its restarts", RestartLimitTitle(id, "3 times"), "opened by flai serve", false},
+	}
+}
+
+// S-1067, ADR-0410 §2: for each of the forge's, the merge queue's, and the
+// kluster's threads, and the thread at the limit of the agent's restarts, a
+// story sent back, fixed at a new commit, and moved to review has the thread
+// resolved by the move, by its agent, with a reason naming the move, and the
+// new commit for one that asked for it.
+func TestTheMoveBackToReviewAtANewCommitResolvesEachKindOfFlaisThread(t *testing.T) {
+	t.Parallel()
+	for _, c := range kindCases("S-0001") {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			lab := newKindLab(t, c.title, c.newCommit)
+			id := lab.story.ID
+			if id != "S-0001" {
+				t.Fatalf("the lab's story is %s, want S-0001", id)
+			}
+			head := lab.fix()
+			res, err := lab.toReview()
+			if err != nil {
+				t.Fatalf("the move to review: %v", err)
+			}
+			if !slices.Equal(res.ResolvedThreads, []string{lab.th.ID}) {
+				t.Errorf("resolved at the move: %v, want %s", res.ResolvedThreads, lab.th.ID)
+			}
+			th := lab.thread()
+			last := th.Entries()[len(th.Entries())-1]
+			if th.Open() || last.Author != "agent-"+id || !strings.Contains(last.Text, c.said) || !strings.HasSuffix(last.Text, "resolved at "+id+"'s move to review") {
+				t.Errorf("the thread after the move: %s, last entry by %s: %q", th.Status, last.Author, last.Text)
+			}
+			if at := head[:12] + ", a new commit"; c.newCommit != strings.Contains(last.Text, at) {
+				t.Errorf("the resolve names the new commit %v, want %v: %q", strings.Contains(last.Text, at), c.newCommit, last.Text)
+			}
+		})
+	}
+}
+
+// S-1067, ADR-0410 §2: at the commit that failed, a failed required check's
+// and a failing batch's threads are not AtReview's, so that the rule refuses
+// the move naming the thread, and the refused move resolves nothing; the
+// kinds that resolve at any head go through at that commit.
+func TestAtTheCommitThatFailedTheMoveIsRefusedForANewCommitsThreadOnly(t *testing.T) {
+	t.Parallel()
+	for _, c := range kindCases("S-0001") {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			lab := newKindLab(t, c.title, c.newCommit)
+			list, err := AtReview(lab.repo, lab.story)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if c.newCommit == (len(list) == 1) {
+				t.Fatalf("AtReview at the commit that failed: %d threads, want one only for a kind that resolves at any head", len(list))
+			}
+			res, err := lab.toReview()
+			if !c.newCommit {
+				if err != nil || lab.thread().Open() {
+					t.Fatalf("the move at the same head: %v, the thread %s; want it through and the thread resolved", err, lab.thread().Status)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), lab.th.ID) || !strings.Contains(err.Error(), c.title) {
+				t.Fatalf("the move at the commit that failed: %v, want refused naming %s %q", err, lab.th.ID, c.title)
+			}
+			if res != nil && len(res.ResolvedThreads) != 0 {
+				t.Errorf("the refused move resolved %v", res.ResolvedThreads)
+			}
+			if th := lab.thread(); !th.Open() || len(th.Entries()) != 1 || lab.story.Status != workitem.InProgress {
+				t.Errorf("after the refused move the thread is %s with %d entries and the story %s, want open as it was, in progress", th.Status, len(th.Entries()), lab.story.Status)
+			}
+		})
+	}
+}
+
+// ADR-0410 §2: a send back that asks for a new commit whose thread names no
+// commit that failed, as one an older flai opened, or whose story's branch
+// git cannot read, is not AtReview's: the move cannot tell its head is new.
+func TestANewCommitsThreadWithNoFailedCommitOrBranchIsNotAtReviews(t *testing.T) {
+	t.Parallel()
+	lab := newKindLab(t, QueueTitle("20261019-160000", "S-0001", "unit"), false)
+	lab.fix()
+	if list, err := AtReview(lab.repo, lab.story); err != nil || len(list) != 0 {
+		t.Errorf("AtReview of a thread naming no commit that failed: %d, %v, want none", len(list), err)
+	}
+	lab = newKindLab(t, QueueTitle("20261019-160000", "S-0001", "unit"), true)
+	lab.fix()
+	lab.repo.Git = nil
+	if list, err := AtReview(lab.repo, lab.story); err != nil || len(list) != 0 {
+		t.Errorf("AtReview with no git to read the branch: %d, %v, want none", len(list), err)
+	}
+}
+
+// ADR-0410 §2, §3: AsksAgent is each send back of flai's that asks the
+// story's agent for a fix, which flai serve's awaiting block passes over,
+// and not the thread at the limit of the agent's restarts, which awaits the
+// operator, nor a resolved one; ResolvesAtReview is both.
+func TestAsksAgentIsEachSendBackButNotTheRestartLimit(t *testing.T) {
+	t.Parallel()
+	for _, c := range kindCases("S-0104") {
+		th := &threads.Thread{ID: "TH-0001", Title: c.title, Status: "open", Body: "### 2026-12-20T09:00:00Z flai serve\n\nText.\n"}
+		restart := c.name == "the agent past its restarts"
+		if AsksAgent(th) == restart || !ResolvesAtReview(th) {
+			t.Errorf("%s: AsksAgent %v, ResolvesAtReview %v", c.name, AsksAgent(th), ResolvesAtReview(th))
+		}
+		th.Status = "resolved"
+		if AsksAgent(th) || ResolvesAtReview(th) {
+			t.Errorf("%s resolved: AsksAgent %v, ResolvesAtReview %v, want neither", c.name, AsksAgent(th), ResolvesAtReview(th))
+		}
+	}
+}
+
+// FailedAt reads back the commit AtNewCommit names, from the opener's
+// newest entry that names one.
+func TestFailedAtReadsBackTheCommitAtNewCommitNames(t *testing.T) {
+	t.Parallel()
+	const a, b = "aaaaaaaaaaaa1111111111111111111111111111", "bbbbbbbbbbbb2222222222222222222222222222"
+	body := "### 2026-12-20T09:00:00Z flai serve\n\nFailed. " + AtNewCommit("S-0104", "review", a) + "\n\n" +
+		"### 2026-12-20T09:05:00Z flai serve\n\nFailed again. " + AtNewCommit("S-0104", "review", b) + "\n\n" +
+		"### 2026-12-20T09:06:00Z agent-S-0104\n\nAt a commit other than `cccccccccccc`, the one that failed.\n"
+	th := &threads.Thread{ID: "TH-0001", Title: QueueTitle("1", "S-0104", "unit"), Status: "open", Body: body}
+	if got := FailedAt(th); got != b {
+		t.Errorf("FailedAt = %q, want %q", got, b)
+	}
+}

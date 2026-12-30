@@ -19,6 +19,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/forge"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/itemedit"
+	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
@@ -37,7 +38,9 @@ import (
 // then opens the story's one pull request, found by its head branch, or
 // updates it when its title, body, or base is not what flai would write.
 // A failure opens one thread on the story, adds an entry to it only when
-// the reason changes, and is resolved by the first look that succeeds.
+// the reason changes, and is resolved by the first look that succeeds, or,
+// once the story left review, by the next look or the story's move back to
+// review, whichever comes first (ADR-0410 §2).
 // The operator's push, flai forge push on the command line or the host API's
 // forge.push behind the thread's Push to the forge, runs the same PushStory
 // on the operator's word. A story whose pull request is merged on the forge,
@@ -48,7 +51,7 @@ const (
 	// forgeEvery is how often the stories in review are looked at.
 	forgeEvery = time.Minute
 	// forgeAuthor opens, writes on, and resolves the failure thread.
-	forgeAuthor = "flai serve"
+	forgeAuthor = sendback.ServeAuthor
 	// forgeTimeout bounds the forge calls for one story.
 	forgeTimeout = 2 * time.Minute
 	// pullRequestTemplate is the project's pull request template, from its root.
@@ -735,7 +738,8 @@ func (p *forgePass) settle(repo *workitem.Repo, st ForgeState) {
 }
 
 // leftReview resolves the failure thread of each story flai recorded one
-// for that is no longer in review: flai pushes it no more.
+// for that is no longer in review: flai pushes it no more. A thread the
+// story's move back to review resolved first is left as it is (ADR-0410 §2).
 func (p *forgePass) leftReview(repo *workitem.Repo, inReview map[string]bool) {
 	files, _ := filepath.Glob(filepath.Join(repo.CacheDir(), "forge", "*.json"))
 	for _, f := range files {
@@ -797,9 +801,9 @@ func failureThread(repo *workitem.Repo, story string) *threads.Thread {
 	return open[0]
 }
 
-func failureTitle(story string) string {
-	return fmt.Sprintf("flai serve could not push %s's branch or open its pull request", story)
-}
+// failureTitle is the title of the failure thread on story, which the
+// story's move back to review knows it by (sendback.KindPush).
+func failureTitle(story string) string { return sendback.PushFailureTitle(story) }
 
 // failureText names the reason, which says what clears it, in a block that
 // keeps its variable names and commands as they are, offers the operator's
@@ -807,7 +811,7 @@ func failureTitle(story string) string {
 // operator to the story's review page, where its pull request shows.
 func failureText(st ForgeState) string {
 	return fmt.Sprintf("flai serve could not push %s to origin or open or update its pull request:\n\n```text\n%s\n```\n\n"+
-		"It tries again every minute, and resolves this thread once the push and the pull request succeed; once the cause is cleared, push it now with **Push to the forge**. %s's review page shows its pull request as flai serve last read it.",
+		"It tries again every minute, and resolves this thread once the push and the pull request succeed, or once %[3]s is no longer in review; the move of %[3]s back to review resolves it too. Once the cause is cleared, push it now with **Push to the forge**. %[3]s's review page shows its pull request as flai serve last read it.",
 		storygit.Branch(st.Story), st.Reason, st.Story)
 }
 

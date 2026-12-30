@@ -537,6 +537,45 @@ func TestTheForgePassPushesAStoryInTheStateTheAcceptanceLeavesFrom(t *testing.T)
 	}
 }
 
+// S-1067, ADR-0410 §2: the story's move back to review resolves the failing
+// check's thread at a new commit, before flai serve reads the pull request
+// again; flai serve's next look neither fails on that thread nor writes on
+// it, and a check failing at the new head opens a new thread beside it.
+func TestTheForgePassLeavesAThreadTheMoveResolvedAsItIs(t *testing.T) {
+	lab, git := newStatusLab(t)
+	lab.forge.set(lab.branch(), headA, []forge.Check{buildFailed("")}, nil)
+	lab.look()
+	ths := lab.threadsOn()
+	if len(ths) != 1 || !ths[0].Open() || !strings.Contains(ths[0].Body, "is at a commit other than `"+headA+"`, the one that failed") {
+		t.Fatalf("threads after a failing check: %+v", ths)
+	}
+	th := ths[0]
+	if _, err := threads.Resolve(lab.repo, th.ID, "agent-"+lab.story, "resolved at "+lab.story+"'s move to review", lab.clock); err != nil {
+		t.Fatal(err)
+	}
+	resolved, err := threads.Get(lab.repo, th.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	git.local = headB
+	lab.move(lab.story, workitem.Review)
+	lab.forge.set(lab.branch(), headB, []forge.Check{{Name: "build", State: forge.CheckPassed, Required: true}}, nil)
+	lab.look()
+	after, err := threads.Get(lab.repo, th.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after.Open() || after.Body != resolved.Body || len(lab.threadsOn()) != 1 || lab.item().Status != workitem.Review || lab.sentBackBy() != 1 {
+		t.Fatalf("after the look at the new head: the thread %s with %d entries (was %d), %d threads, the story %s", after.Status, len(after.Entries()), len(resolved.Entries()), len(lab.threadsOn()), lab.item().Status)
+	}
+	lab.forge.set(lab.branch(), headB, []forge.Check{buildFailed("")}, nil)
+	lab.look()
+	ths = lab.threadsOn()
+	if len(ths) != 2 || ths[0].Open() || ths[0].Body != resolved.Body || !ths[1].Open() || lab.item().Status != workitem.InProgress {
+		t.Fatalf("a check failing at the new head: %+v, the story %s", ths, lab.item().Status)
+	}
+}
+
 // S-0743 criteria 3 and 4: under the same workflow a failing required check
 // and a requested change send the story from awaiting back to doing, along
 // the send-back transition, with today's reason and thread; back in awaiting
@@ -550,7 +589,8 @@ func TestTheForgePassSendsAStoryBackAlongTheSendBackTransition(t *testing.T) {
 	if len(ths) != 1 || !ths[0].Open() || ths[0].Title != "Pull request #1 of "+lab.story+": the required check build failed" {
 		t.Fatalf("threads after a failing check: %+v", ths)
 	}
-	if want := "flai moved " + lab.story + " back to doing. Fix the branch, close out, and move the story to awaiting: flai serve pushes the fix, and resolves this thread once the story is back in awaiting at a new commit."; !strings.Contains(ths[0].Body, want) {
+	if want := "flai moved " + lab.story + " back to doing. Fix the branch, close out, and move the story to awaiting, and flai serve pushes the fix. " +
+		"The move of " + lab.story + " back to awaiting resolves this thread once `story/" + lab.story + "` is at a commit other than `" + headA + "`, the one that failed; at that commit the move is refused, naming this thread."; !strings.Contains(ths[0].Body, want) {
 		t.Errorf("the thread does not say %q:\n%s", want, ths[0].Body)
 	}
 	reason := "the required check `build` failed on aaaaaaaaaaaa of pull request #1"

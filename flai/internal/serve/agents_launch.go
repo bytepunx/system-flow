@@ -455,9 +455,12 @@ func awaitingOn(repo *workitem.Repo) (map[string][]string, error) {
 	}
 	out := map[string][]string{}
 	for _, th := range all {
-		if sendback.ResolvesAtReview(th) {
-			// A send back's thread of flai's asks the story's agent for a
-			// fix, which the move back to review settles (ADR-0410 § 2).
+		if sendback.AsksAgent(th) {
+			// A send back's thread of flai's, the forge's, the merge queue's,
+			// and the kluster's included, asks the story's agent for a fix,
+			// which the move back to review settles (ADR-0410 § 2). The
+			// thread at the limit of the agent's restarts awaits the
+			// operator, and blocks the story until they restart it.
 			continue
 		}
 		if _, sum, ok := awaitsOperator(repo, th); ok && sum.Story != "" {
