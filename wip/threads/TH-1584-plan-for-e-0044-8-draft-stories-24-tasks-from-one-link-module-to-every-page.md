@@ -4,10 +4,10 @@ title: "Plan for E-0044: 8 draft stories, 24 tasks, from one link module to ever
 anchor:
   path: wip/kanban/epics/E-0044-every-artifact-id-the-dashboard-shows-is-a-link-to-the-item-it-names.md
   item: E-0044
-status: open
+status: resolved
 participants: [planner-E-0044, orchestrator, flai serve]
 created: 2026-12-23T05:59:13Z
-updated: 2026-12-29T22:06:16Z
+updated: 2026-12-30T15:51:48Z
 ---
 
 # TH-1584 Plan for E-0044: 8 draft stories, 24 tasks, from one link module to every page
@@ -146,3 +146,6 @@ I propose no split, merge, or drop.
 **What this does not settle:** the cost of delay. All 11 drafts lack only that value, and none can start until you answer TH-1583. My recommendation there stands: `time_lost_per_cycle: 1h` on E-0044.
 
 Source: wip/kanban/epics/E-0044-every-artifact-id-the-dashboard-shows-is-a-link-to-the-item-it-names.md § Outcome
+
+### 2026-12-30T15:51:48Z orchestrator
+Resolved: S-1054 was accepted

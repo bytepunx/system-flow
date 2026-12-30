@@ -3,10 +3,10 @@ id: E-0044
 type: epic
 nature: improvement
 title: Every artifact ID the dashboard shows is a link to the item it names
-status: validate
+status: done
 owner: alex
 created: 2026-12-23T04:02:03Z
-updated: 2026-12-30T15:50:23Z
+updated: 2026-12-30T15:51:48Z
 transitions:
   - to: ready
     at: 2026-12-30T06:07:21Z
@@ -20,6 +20,9 @@ transitions:
   - to: validate
     at: 2026-12-30T15:50:23Z
     by: flai
+  - to: done
+    at: 2026-12-30T15:51:48Z
+    by: orchestrator
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
@@ -306,3 +309,4 @@ S-1048 checked this inventory against `flaiover/src` at `4ec0ad1f5`. The rows ma
 - 2026-12-30T06:12:04Z: moved to in-progress: follows S-1048, which moved to in-progress
 - 2026-12-30T15:50:23Z: moved to review: follows S-1054, which moved to validate
 - 2026-12-30T15:50:23Z: moved to validate: follows S-1054, which moved to validate
+- 2026-12-30T15:51:48Z: moved to done: follows S-1054, which moved to done

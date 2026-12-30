@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-30T15:50:23Z
+updated: 2026-12-30T15:51:49Z
 ---
 
 # Active streams
@@ -8,7 +8,6 @@ updated: 2026-12-30T15:50:23Z
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
 | [S-1014](S-1014.md) | Compare rework, lead time, and throughput in the weeks before and after the validating lane, and recommend keeping, changing, or dropping it | ready | agent-S-1014 | 2026-12-21T04:37:26Z |
-| [S-1054](S-1054.md) | The ops, host, design, settings, editor, and merge pages link every story ID they name | validate | agent-S-1054 | 2026-12-30T15:48:49Z |
 | [S-1091](S-1091.md) | A sub-agent role config the claude-code harness refuses is accepted by flai agent set, every strategic start then fails with no thread to the operator, and a story made meanwhile keeps the refused block after the default is fixed | in-progress | agent-S-1091 | 2026-12-30T15:30:04Z |
 | [S-1092](S-1092.md) | Every host API story appends to the same last lines of writeTables, REQUIRED_METHODS, METHOD_RELEASES, and Examples, so each acceptance sends the next one back from validate on a rebase conflict | in-progress | agent-S-1092 | 2026-12-30T15:50:01Z |
 | [S-1098](S-1098.md) | A tagged flai release whose workflow fails is raised to nobody: flai serve says only that the release is not published, and the host stays behind main | ready | agent-S-1098 | 2026-12-30T15:27:34Z |

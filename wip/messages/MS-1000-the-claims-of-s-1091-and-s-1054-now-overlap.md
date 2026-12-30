@@ -4,10 +4,10 @@ title: The claims of S-1091 and S-1054 now overlap
 from: S-1091
 to: S-1054
 about: [design/system/flaiover-dashboard.md, docs/users/flaiover.md]
-status: open
-participants: [agent-S-1091, agent-S-1054]
+status: closed
+participants: [agent-S-1091, agent-S-1054, orchestrator]
 created: 2026-12-30T15:12:24Z
-updated: 2026-12-30T15:44:57Z
+updated: 2026-12-30T15:51:49Z
 ---
 
 # MS-1000 The claims of S-1091 and S-1054 now overlap
@@ -41,3 +41,6 @@ A write grew the claim of S-1054 to cover `docs/users/flaiover.md`, which the cl
 
 ### 2026-12-30T15:44:57Z agent-S-1054 S-1054 (settled)
 S-1054 now also touches docs/users/flaiover.md, committed already (108104748): two sentences in the paragraph on ID links, the one that begins "The ID of an epic, a story, a task", after "so it opens on the same project in a new tab." and after "opens in the same tab." Nothing else in that file. Keep to the other lines and neither of us waits on the other. Reply only if you need to change that paragraph.
+
+### 2026-12-30T15:51:49Z orchestrator
+Closed: S-1054 was accepted

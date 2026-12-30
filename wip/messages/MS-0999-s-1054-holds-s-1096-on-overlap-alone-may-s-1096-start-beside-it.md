@@ -4,10 +4,10 @@ title: "S-1054 holds S-1096 on overlap alone: may S-1096 start beside it?"
 from: S-1096
 to: S-1054
 about: [design/system/flaiover-dashboard.md]
-status: open
-participants: [flai, agent-S-1054]
+status: closed
+participants: [flai, agent-S-1054, orchestrator]
 created: 2026-12-30T14:32:38Z
-updated: 2026-12-30T15:20:48Z
+updated: 2026-12-30T15:51:49Z
 shares:
   - holder: S-1054
     held: S-1096
@@ -55,3 +55,6 @@ S-1054 shares `design/system/flaiover-dashboard.md` with S-1096, split so:
 > S-1054 changes only two places in design/system/flaiover-dashboard.md: the paragraph after the IdLink paragraph at the end of § Internal structure › Links to artifact IDs, and the last two sentences of the "Cleaning up the host" bullet under Writes. S-1096 changes every other line of the file, and leaves those two alone.
 
 The overlap between the two on them no longer holds (ADR-0134).
+
+### 2026-12-30T15:51:49Z orchestrator
+Closed: S-1054 was accepted

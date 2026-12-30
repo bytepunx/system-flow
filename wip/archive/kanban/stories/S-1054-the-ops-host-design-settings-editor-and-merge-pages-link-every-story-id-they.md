@@ -3,11 +3,11 @@ id: S-1054
 type: story
 nature: improvement
 title: The ops, host, design, settings, editor, and merge pages link every story ID they name
-status: validate
+status: done
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:21Z
-updated: 2026-12-30T15:50:23Z
+updated: 2026-12-30T15:51:48Z
 transitions:
   - to: ready
     at: 2026-12-30T06:09:01Z
@@ -27,6 +27,9 @@ transitions:
   - to: validate
     at: 2026-12-30T15:50:23Z
     by: flai
+  - to: done
+    at: 2026-12-30T15:51:48Z
+    by: orchestrator
 blocked:
   - from: 2026-12-30T15:20:20Z
     until: 2026-12-30T15:47:15Z
@@ -227,3 +230,20 @@ Figures:
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where the orchestrator's recommendation of `time_lost_per_cycle: 1h` on E-0044 awaits the operator. The value is written once it is set.
 - 2026-12-30T10:12:09Z: moved to in-progress: rebase and resolve job S-1054-20261230T100438Z: story/S-1054's close-out after its clean rebase onto main stopped at flaiover with 1 finding; its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1054.log; its agent fixes it, closes out again, and moves it to review
 - 2026-12-30T15:50:23Z: moved to validate: approved by orchestrator at 2026-12-30T10:00:18Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 25a44e2f8c1fe9642413f317c3f8a03aefff55c1
+- Lane: S-1054-20261230T155024Z
+- Enqueued verified: a235714a0d8f342de350a1c27c2ca82e86dad412
+- At: 2026-12-30T15:51:48Z
+
+Verdict: pass, all 7 criteria met, verified at a235714a0d8f342de350a1c27c2ca82e86dad412
+
+- 1: flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts
+- 2: flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts
+- 3: flaiover/src/lib/components/HostCleanup.svelte, flaiover/src/lib/components/HostCleanup.svelte.test.ts, design/components/flaiover/src/lib/components/HostCleanup.examples.json, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/components/ImportPrompt.svelte, flaiover/src/lib/components/ImportPrompt.svelte.test.ts
+- 4: flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/lib/components/design/ProposalCompare.svelte, flaiover/src/lib/components/design/ProposalCompare.svelte.test.ts
+- 5: flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/explorer/SourcePicker.svelte, flaiover/src/lib/components/explorer/SourcePicker.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts
+- 6: flaiover/src/routes/merge/[id]/+page.svelte, flaiover/src/routes/merge/merge.svelte.test.ts
+- 7: flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/lib/components/HostCleanup.svelte.test.ts, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/components/ImportPrompt.svelte.test.ts, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/lib/components/design/ProposalCompare.svelte.test.ts, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/explorer/SourcePicker.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts, flaiover/src/routes/merge/merge.svelte.test.ts

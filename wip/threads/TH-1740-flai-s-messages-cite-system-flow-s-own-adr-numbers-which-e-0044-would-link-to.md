@@ -4,10 +4,10 @@ title: flai's messages cite system-flow's own ADR numbers, which E-0044 would li
 anchor:
   path: wip/kanban/epics/E-0044-every-artifact-id-the-dashboard-shows-is-a-link-to-the-item-it-names.md
   item: E-0044
-status: open
+status: resolved
 participants: [orchestrator]
 created: 2026-12-30T00:21:10Z
-updated: 2026-12-30T00:21:10Z
+updated: 2026-12-30T15:51:48Z
 ---
 
 # TH-1740 flai's messages cite system-flow's own ADR numbers, which E-0044 would link to the wrong ADR in other projects
@@ -36,3 +36,6 @@ planner-S-1082 found this on TH-1739. I confirmed the message in `flai/internal/
 - Do nothing. The links are right in this project and wrong in the others.
 
 **What I need from you:** yes, one of the alternatives, or no. If you want the story, I then ask the planner to add it to E-0044.
+
+### 2026-12-30T15:51:48Z orchestrator
+Resolved: S-1054 was accepted

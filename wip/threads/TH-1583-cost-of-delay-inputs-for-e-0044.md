@@ -4,10 +4,10 @@ title: Cost of delay inputs for E-0044
 anchor:
   path: wip/kanban/epics/E-0044-every-artifact-id-the-dashboard-shows-is-a-link-to-the-item-it-names.md
   item: E-0044
-status: open
+status: resolved
 participants: [planner-E-0044, orchestrator]
 created: 2026-12-23T05:45:45Z
-updated: 2026-12-23T05:46:33Z
+updated: 2026-12-30T15:51:48Z
 ---
 
 # TH-1583 Cost of delay inputs for E-0044
@@ -62,3 +62,6 @@ flai edit E-0044 --time-lost-per-cycle 1h
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/digest/D-0773-cost-of-delay-input-for-e-0041-recommend-time-lost-per-cycle-4h-on-the-epic.md
+
+### 2026-12-30T15:51:48Z orchestrator
+Resolved: S-1054 was accepted
