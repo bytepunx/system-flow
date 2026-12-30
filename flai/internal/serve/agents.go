@@ -322,6 +322,12 @@ type AgentRun struct {
 	// run whose start failed (S-1072, ADR-0402 § 2); empty when its error
 	// carried none, and on every other run.
 	Actions []actions.Action `json:"actions,omitempty"`
+	// OptionRefused marks a run whose start its harness refused for an option
+	// of its agent's block, Error being a reason harness.Refused gives, so that
+	// flai serve can tell when the block is put right without another start
+	// (ADR-0417 § 5); false on every other failed start, and on runs before
+	// S-1091.
+	OptionRefused bool `json:"option_refused,omitempty"`
 	// Session is the harness's session, which a start after an answer resumes.
 	Session string `json:"session,omitempty"`
 	// Answered is what this run was started again for: the thread whose

@@ -81,14 +81,14 @@ func refusedOptions(res *Result, repo *workitem.Repo, cfg config.Config) {
 	for _, k := range repo.Manifest.KeyedAgents() {
 		block, _, _ := strings.Cut(k.Key, ".")
 		for _, r := range harness.RefusedIn(repo.Manifest, k.Key, resolve) {
-			addHostFindingAt(res, codeAgentRefused, manifest.File, keyLine(mf, block), fmt.Sprintf("%s. No agent starts with it; remove it on the dashboard's Agents page, /settings/agents, or with %s", r.In(k.Key), blockRemoval(k.Key, r)))
+			addHostFindingAt(res, codeAgentRefused, manifest.File, keyLine(mf, block), fmt.Sprintf("%s. No agent starts with it; remove it %s", r.In(k.Key), blockRemoval(k.Key, r)))
 		}
 	}
 	items, err := repo.List(false)
 	if err != nil {
 		return // Run lists the same items first, and fails with this error
 	}
-	for _, s := range RefusedStories(repo, items, cfg) {
+	for _, s := range RefusedStories(repo, items, resolve) {
 		path := s.Item.Path
 		if rel, err := filepath.Rel(repo.Root, path); err == nil {
 			path = rel
@@ -99,17 +99,23 @@ func refusedOptions(res *Result, repo *workitem.Repo, cfg config.Config) {
 	}
 }
 
-// blockRemoval is the command that removes what r refuses from the manifest's
-// agent block at key: flai agent set writes the default agent alone, and flai
-// manifest set writes any other block whole.
+// blockRemoval is how what r refuses is removed from the manifest's agent
+// block at key: the default agent's on the dashboard or with flai agent set,
+// which writes that block alone; any other block's with flai manifest set,
+// which writes it whole, or by hand where that command does not take the key.
+// The Agents page shows no role of those blocks, so it is not named for them.
 func blockRemoval(key string, r harness.Refusal) string {
-	switch {
-	case key != "agent":
-		return fmt.Sprintf("flai manifest set %s=<json>, the block as JSON without it", key)
-	case r.Role == "":
-		return "flai agent set --unset " + r.Key
+	if key != "agent" {
+		if _, ok := manifest.SettingFor(key); !ok {
+			return "from " + manifest.File + " by hand"
+		}
+		return fmt.Sprintf("with flai manifest set %s=<json>, the block as JSON without it", key)
 	}
-	return "flai agent set " + r.Removal()
+	flag := r.Removal()
+	if r.Role == "" {
+		flag = "--unset " + r.Key
+	}
+	return "on the dashboard's Agents page, /settings/agents, or with flai agent set " + flag
 }
 
 // RefusedStory is an open story whose own agent block holds options its
@@ -121,11 +127,11 @@ type RefusedStory struct {
 
 // RefusedStories are the stories among items, in their order, that are open,
 // neither closed by the project's workflow nor archived, and whose own agent
-// block holds an option its harness refuses on the host whose configuration is
-// cfg (harness.RefusedItem). flai check and flai serve's thread both list them
-// here, so that they name the same stories (ADR-0417 §§ 4, 5).
-func RefusedStories(repo *workitem.Repo, items []*workitem.Item, cfg config.Config) []RefusedStory {
-	resolve := cfg.Agent.AdapterTypes(mainRoot(repo))
+// block holds an option its harness refuses, resolve saying what a harness's
+// name is on the host (harness.RefusedItem). flai check and flai serve's
+// thread both list them here, so that they name the same stories (ADR-0417
+// §§ 4, 5).
+func RefusedStories(repo *workitem.Repo, items []*workitem.Item, resolve harness.Resolver) []RefusedStory {
 	var out []RefusedStory
 	for _, it := range items {
 		if it.Closed() || it.Archived {

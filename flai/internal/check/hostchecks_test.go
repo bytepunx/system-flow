@@ -224,12 +224,13 @@ func saveStory(t *testing.T, repo *workitem.Repo, title, status string, a *manif
 func TestAManifestsRefusedOptionIsAWarning(t *testing.T) {
 	repo := planningProject(t, "agent:\n  harness: Claude Code (Default)\n  config:\n    zeal: high\n  roles:\n    explore:\n      config:\n        effort: medium\n"+
 		"planning:\n  agent:\n    roles:\n      verify:\n        config:\n          effort: low\n"+
+		"orchestration:\n  agent:\n    config:\n      zeal: high\n"+
 		"analysis:\n  agent:\n    model: claude-sonnet-5\n")
 	res := &Result{}
 	HostChecks(res, repo, hostRead(config.Config{}))
 	got := ruleFindings(res, codeAgentRefused)
-	if len(got) != 3 || res.Warnings != 3 || res.Advisory != 3 || !res.OK(true) {
-		t.Fatalf("want three advisory warnings: %+v, %+v", got, res)
+	if len(got) != 4 || res.Warnings != 4 || res.Advisory != 4 || !res.OK(true) {
+		t.Fatalf("want four advisory warnings: %+v, %+v", got, res)
 	}
 	for i, c := range []struct {
 		line         int
@@ -237,7 +238,8 @@ func TestAManifestsRefusedOptionIsAWarning(t *testing.T) {
 	}{
 		{8, `agent config zeal: claude-code takes no config key "zeal"`, "/settings/agents, or with flai agent set --unset zeal"},
 		{8, "agent role explore config effort: claude-code takes no config for role explore; it takes a model. No agent starts with it;", "/settings/agents, or with flai agent set --role-config explore.effort="},
-		{16, "planning.agent role verify config effort: claude-code takes no config for role verify; it takes a model. No agent starts with it;", "/settings/agents, or with flai manifest set planning.agent=<json>, the block as JSON without it"},
+		{16, "planning.agent role verify config effort: claude-code takes no config for role verify; it takes a model. No agent starts with it;", "remove it with flai manifest set planning.agent=<json>, the block as JSON without it"},
+		{22, `orchestration.agent config zeal: claude-code takes no config key "zeal"`, "remove it from system-flow.yaml by hand"},
 	} {
 		f := got[i]
 		if f.Level != Warning || f.Path != manifest.File || f.Line != c.line || !f.advisory || !f.unchecked ||
@@ -294,7 +296,7 @@ func TestAStorysRefusedOptionIsAWarning(t *testing.T) {
 		t.Fatal(err)
 	}
 	var listed []string
-	for _, s := range RefusedStories(repo, items, config.Config{}) {
+	for _, s := range RefusedStories(repo, items, config.AgentStart{}.AdapterTypes(repo.Root)) {
 		listed = append(listed, s.Item.ID)
 	}
 	if want := []string{open[0].ID, open[1].ID, open[2].ID}; !slices.Equal(listed, want) {

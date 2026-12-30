@@ -811,6 +811,11 @@ func (l *launcher) look(ctx context.Context, _ bool) {
 	l.holding = nil
 	defer l.sayHeld()
 	cfg := l.config(l.entry.Root).withProjectRestarts(repo.Manifest)
+	// after the orphans are settled, whose starts may have failed: keeps the
+	// operator's thread on the agents that cannot be started open while there
+	// is one to name, or an open story whose agent holds a refused option, and
+	// resolves it once there is none (ADR-0417 § 5)
+	l.noteRefusedThread(repo, cfg, items)
 	if cfg.Enabled {
 		l.resume(ctx, cfg, repo)
 		// before restartEnded: a run from before the send back that ended

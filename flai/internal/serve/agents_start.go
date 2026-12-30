@@ -956,6 +956,7 @@ func (l *launcher) startOf(cfg AgentConfig, run *AgentRun, adapter harness.Adapt
 	req.Outside = slices.Clone(host.Outside)
 	spec, err := adapter.Start(req, host)
 	if err != nil {
+		run.OptionRefused = slices.ContainsFunc(adapter.Refuses(req.Agent, req.DisabledRoles), func(r harness.Refusal) bool { return r.Reason == err.Error() })
 		return harness.Start{}, nil, err
 	}
 	if c := spec.Container; c != nil {

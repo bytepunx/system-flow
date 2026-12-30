@@ -666,7 +666,9 @@ func TestAStorysHarnessIsStartedWithItsModel(t *testing.T) {
 	if r := lab.run(unknown); r == nil || !strings.Contains(r.Why, `harness "cursor" is not one of the project's harnesses`) || !strings.Contains(r.Why, "flai serve agent harness cursor --add --type <type>") {
 		t.Fatalf("unknown harness: %+v", r)
 	}
-	if j := lab.entries(); len(j) != 3 || j[1].Outcome != "failed" || j[2].Outcome != "failed" {
+	// the thread on the refused option journals its opening beside them
+	j := slices.DeleteFunc(lab.entries(), func(e hostapi.Entry) bool { return e.Method != "serve.agent" })
+	if len(j) != 3 || j[1].Outcome != "failed" || j[2].Outcome != "failed" {
 		t.Errorf("journal: %+v", j)
 	}
 }
