@@ -24,16 +24,16 @@ touches: [design/system/workflow.md, design/system/agent-context.md, design/syst
 after: [T-4684]
 usage:
   source: log
-  seconds: 723
+  seconds: 728
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 24
-      output: 89
-      cache_read: 965691
-      cache_write: 135457
-      cost: 1.8782
+      input: 325
+      output: 15909
+      cache_read: 1090576
+      cache_write: 126861
+      cost: 1.4055
 ---
 # T-4686 The workflow, sub-agent, and CLI designs and the user guides say when the first review runs and what a fix's review reads
 

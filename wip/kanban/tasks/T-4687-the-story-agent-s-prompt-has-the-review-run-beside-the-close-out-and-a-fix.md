@@ -24,16 +24,16 @@ touches: [flai/internal/harness/harness.go, flai/internal/harness/harness_test.g
 after: [T-4684]
 usage:
   source: log
-  seconds: 713
+  seconds: 727
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 21
-      output: 67
-      cache_read: 675544
-      cache_write: 117912
-      cost: 1.3534
+      input: 248
+      output: 12105
+      cache_read: 829812
+      cache_write: 96527
+      cost: 1.0694
 ---
 # T-4687 The story agent's prompt has the review run beside the close-out and a fix reviewed on its own, with and without a verifier
 
