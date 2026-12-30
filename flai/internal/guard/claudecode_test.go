@@ -2,6 +2,7 @@ package guard
 
 import (
 	"bytes"
+	"encoding/json"
 	"reflect"
 	"slices"
 	"testing"
@@ -150,5 +151,46 @@ func TestReadersAreByHarness(t *testing.T) {
 	}
 	if _, ok := ReaderFor("codex"); ok {
 		t.Error("a reader for codex")
+	}
+}
+
+// ADR-0413 § 1: the hook and the HTTP MCP server read a flai tool's arguments
+// with one function, so that they judge one call alike: a draft given false is
+// told from one left out, a cost_of_delay that is no object is left nil, and
+// an argument is read by its exact name, as the tool reads it.
+func TestReadArgsReadsWhatTheHookReads(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, input string
+		want        Args
+	}{
+		{"draft false given", `{"id":"S-0001","draft":false}`, Args{ID: "S-0001", Fields: []string{"draft", "id"}}},
+		{"draft left out", `{"id":"S-0001"}`, Args{ID: "S-0001", Fields: []string{"id"}}},
+		{"cost of delay inputs", `{"id":"S-0001","cost_of_delay":{"revenue_per_week":5}}`, Args{ID: "S-0001", Fields: []string{"cost_of_delay", "id"}, CostOfDelay: map[string]json.RawMessage{"revenue_per_week": json.RawMessage("5")}}},
+		{"cost of delay no object", `{"id":"S-0001","cost_of_delay":5}`, Args{ID: "S-0001", Fields: []string{"cost_of_delay", "id"}}},
+		{"another case after the name", `{"id":"S-0001","to":"ready","To":"backlog"}`, Args{ID: "S-0001", To: "ready", Fields: []string{"To", "id", "to"}}},
+		{"no arguments", `{}`, Args{}},
+	} {
+		got, err := ReadArgs([]byte(c.input))
+		if err != nil || len(got.Fields) != len(c.want.Fields) || (len(got.Fields) > 0 && !reflect.DeepEqual(got, c.want)) {
+			t.Errorf("%s: ReadArgs = %+v, %v; want %+v", c.name, got, err, c.want)
+		}
+		var e Event
+		if err := json.Unmarshal([]byte(`{"tool_name":"mcp__flai__item_edit","tool_input":`+c.input+`}`), &e); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if hook := (Guard{}).call(e).Args; !reflect.DeepEqual(hook, got) {
+			t.Errorf("%s: the hook reads %+v, ReadArgs %+v", c.name, hook, got)
+		}
+	}
+	for _, none := range []string{"", " ", "null"} {
+		if got, err := ReadArgs([]byte(none)); err != nil || len(got.Fields) != 0 {
+			t.Errorf("ReadArgs(%q) = %+v, %v; want no arguments", none, got, err)
+		}
+	}
+	for _, bad := range []string{`[]`, `"to"`, `{"draft":"yes"}`, `{`} {
+		if got, err := ReadArgs([]byte(bad)); err == nil {
+			t.Errorf("ReadArgs(%s) = %+v, want an error", bad, got)
+		}
 	}
 }

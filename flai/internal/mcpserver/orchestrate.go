@@ -150,8 +150,10 @@ func (s *server) releasePublish(ctx context.Context, _ *mcp.CallToolRequest, in 
 	// flai guard gives the tool to the orchestrator while publish is on, and
 	// to the assistant while publish_repos is; a session it does not stand in
 	// front of is held the same, as item_move holds the orchestrator's move to
-	// ready (S-0219), save that only the guard knows what the operator allowed
-	// the assistant for one message (S-0974)
+	// ready (S-0219). The assistant's was held before the tool ran, by the
+	// Judge of the server over HTTP, the one way a turn reaches flai: it reads
+	// what the operator allowed for the one message from the turn's record
+	// (S-0974, ADR-0413)
 	switch {
 	case s.assistant():
 	case !s.orchestrator():

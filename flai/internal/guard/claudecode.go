@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -73,23 +72,18 @@ type Input struct {
 // the content it gives.
 const claudeCodeWhole = "Write"
 
-// UnmarshalJSON decodes a tool call's input, the names of its fields, and
-// the keys of its cost_of_delay. A cost_of_delay that is not an object is
-// left nil rather than failing the input, which flai guard would let through
-// unread.
+// UnmarshalJSON decodes a tool call's input, with a flai tool's Args as
+// ReadArgs reads them.
 func (in *Input) UnmarshalJSON(data []byte) error {
 	type input Input
 	if err := json.Unmarshal(data, (*input)(in)); err != nil {
 		return err
 	}
-	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(data, &fields); err != nil {
+	args, err := ReadArgs(data)
+	if err != nil {
 		return err
 	}
-	in.Fields = slices.Sorted(maps.Keys(fields))
-	if raw, ok := fields["cost_of_delay"]; ok && json.Unmarshal(raw, &in.CostOfDelay) != nil {
-		in.CostOfDelay = nil
-	}
+	in.Args = args
 	return nil
 }
 
