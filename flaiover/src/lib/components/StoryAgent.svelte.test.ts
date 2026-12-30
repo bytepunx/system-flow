@@ -864,6 +864,28 @@ describe('StoryAgent (S-0104)', () => {
 			);
 		});
 
+		it('links every kind of ID the reason names where it leads (S-1049)', async () => {
+			const ids = {
+				code: 'after',
+				reason: 'held (after): waits for S-1049, which asks TH-1595 under ADR-0017'
+			};
+			await show(
+				{ 'S-0104': { state: 'waiting', why: ids.reason, run: standIn, hold: ids } },
+				true,
+				{ status: 'ready', writable: true }
+			);
+			expect(reason()!.textContent!.replace(/\s+/g, ' ').trim()).toBe(ids.reason);
+			const links = [...reason()!.querySelectorAll('[data-testid="id-link"]')].map((a) => [
+				a.getAttribute('data-id'),
+				a.getAttribute('href')
+			]);
+			expect(links).toEqual([
+				['S-1049', '/items/S-1049'],
+				['TH-1595', '/threads?thread=TH-1595'],
+				['ADR-0017', '/go/ADR-0017']
+			]);
+		});
+
 		it('shows while the agent action is off, without Start agent', async () => {
 			await show(held, false, { status: 'ready', writable: true });
 			expect(reason()).not.toBeNull();

@@ -52,6 +52,7 @@
 	import AgentDot from './AgentDot.svelte';
 	import AgentStream from './AgentStream.svelte';
 	import { imageJobAnchor } from './ImageJob.svelte';
+	import IdLink from './IdLink.svelte';
 	import LogLink from './LogLink.svelte';
 	import Refusal from './Refusal.svelte';
 
@@ -220,10 +221,9 @@
 	}
 </script>
 
-{#snippet linked(reason: string)}{#each reasonParts(reason) as part, i (i)}{#if part.id}<a
-				class="underline"
-				href={resolve('/items/[id]', { id: part.id })}>{part.text}</a
-			>{:else if part.page}<a
+{#snippet linked(reason: string)}{#each reasonParts(reason) as part, i (i)}{#if part.id}<IdLink
+				id={part.id}
+			/>{:else if part.page}<a
 				class="underline"
 				href={resolve('/settings/[page]', { page: part.page })}
 				data-testid="story-agent-settings-link">{part.text}</a

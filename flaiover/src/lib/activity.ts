@@ -7,6 +7,7 @@
 import { actionsOf, type Action } from '$lib/actions';
 import type { Flow } from '$lib/lanes';
 import type { RawRoleState } from '$lib/roles';
+import { splitIds } from '$lib/idlinks';
 import { splitLogPaths } from '$lib/logs';
 import { settingsPage, type SettingsPageSlug } from '$lib/settingspages';
 import { isActive, isPullable } from '$lib/workflow';
@@ -282,33 +283,36 @@ export function waitingReason(h: HostAgent | null, story: string): WaitingReason
 	return waitingReasons(h).find((w) => w.stories.includes(story));
 }
 
-/** A part of a reason: text, a story ID to link, or a Configuration page's slug to link. */
+/** A part of a reason: text, an artifact ID to link, a Configuration page's slug to link, or a log path. */
 export type ReasonPart = { text: string; id?: string; page?: SettingsPageSlug; log?: string };
 
 /**
- * A hold's reason, a refusal, or a waiting reason cut into text, the story IDs in it, the
- * /settings/<page> paths in it that name a Configuration page (ADR-0261), and the log paths in it
- * (S-0785, splitLogPaths), so each can be a link. A path naming no page stays text, and a comma or
- * full stop after a path is not part of it. Log paths are cut out first, so a story ID in a log's
- * name stays in its path.
+ * A hold's reason, a refusal, or a waiting reason cut into text, the artifact IDs in it of every
+ * kind (S-1049, splitIds), the /settings/<page> paths in it that name a Configuration page
+ * (ADR-0261), and the log paths in it (S-0785, splitLogPaths), so each can be a link. A path naming
+ * no page stays text, and a comma or full stop after a path is not part of it. Log paths are cut
+ * out first, so an ID in a log's name stays in its path, and an ID inside a repository path, a URL,
+ * or a file's name stays in its text, as splitIds leaves it.
  */
 export function reasonParts(reason: string): ReasonPart[] {
 	const parts: ReasonPart[] = [];
 	for (const seg of splitLogPaths(reason)) {
 		if ('path' in seg) push(parts, { text: seg.path, log: seg.path });
-		else textParts(parts, seg.text);
+		else
+			for (const run of splitIds(seg.text)) {
+				if (run.link) push(parts, { text: run.text, id: run.link.id });
+				else settingsParts(parts, run.text);
+			}
 	}
 	return parts;
 }
 
-/** Adds the story IDs and settings pages of text, which names no log, to parts. */
-function textParts(parts: ReasonPart[], text: string) {
-	const pieces = text.split(/\b(S-\d+)\b|(?<![\w/.])(\/settings\/[a-z][a-z-]*[a-z])/);
-	for (let i = 0; i < pieces.length; i += 3) {
+/** Adds the settings pages of text, which names no log and no artifact ID, to parts. */
+function settingsParts(parts: ReasonPart[], text: string) {
+	const pieces = text.split(/(?<![\w/.])(\/settings\/[a-z][a-z-]*[a-z])/);
+	for (let i = 0; i < pieces.length; i += 2) {
 		push(parts, { text: pieces[i] ?? '' });
-		const id = pieces[i + 1];
-		const path = pieces[i + 2];
-		if (id) push(parts, { text: id, id });
+		const path = pieces[i + 1];
 		if (path) {
 			const page = settingsPage(path.slice('/settings/'.length))?.slug;
 			push(parts, page ? { text: path, page } : { text: path });

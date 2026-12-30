@@ -112,6 +112,21 @@ describe('HostAgentNotice (S-0079)', () => {
 		expect(text()).toContain('A ready story is waiting: S-0150 waits for room.');
 	});
 
+	it('links every kind of ID a waiting reason names where it leads (S-1049)', async () => {
+		const waiting = 'S-1049 waits for an answer to TH-1595 under ADR-0017';
+		await show({ enabled: true, state: { command: 'claude', waiting } });
+		expect(text()).toContain(`A ready story is waiting: ${waiting}.`);
+		const links = [...notice()!.querySelectorAll('[data-testid="id-link"]')].map((a) => [
+			a.getAttribute('data-id'),
+			a.getAttribute('href')
+		]);
+		expect(links).toEqual([
+			['S-1049', '/items/S-1049'],
+			['TH-1595', '/threads?thread=TH-1595'],
+			['ADR-0017', '/go/ADR-0017']
+		]);
+	});
+
 	// ADR-0261: a waiting reason or a failed start links the settings page it names, and its stories
 	it('links the settings pages and the stories a waiting reason and a failed start name', async () => {
 		await show({

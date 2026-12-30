@@ -171,6 +171,30 @@ describe('a held story (S-0129)', () => {
 			{ text: 'see /settings/nowhere or https://host/settings/agents' }
 		]);
 	});
+	it('cuts out every kind of artifact ID, beside its log paths and settings pages (S-1049)', () => {
+		const log = '/home/op/.flai/serve/agents/flow-S-0042-20261003T100000Z.log';
+		expect(
+			reasonParts(`waits for TH-1595 under ADR-0017; read ${log}, then set it on /settings/agents`)
+		).toEqual([
+			{ text: 'waits for ' },
+			{ text: 'TH-1595', id: 'TH-1595' },
+			{ text: ' under ' },
+			{ text: 'ADR-0017', id: 'ADR-0017' },
+			{ text: '; read ' },
+			{ text: log, log },
+			{ text: ', then set it on ' },
+			{ text: '/settings/agents', page: 'agents' }
+		]);
+	});
+	it('keeps an ID inside a repository path in its text (S-1049)', () => {
+		expect(reasonParts('S-0042 touches wip/threads/TH-1595-plan.md and wip/S-0042/notes')).toEqual([
+			{ text: 'S-0042', id: 'S-0042' },
+			{ text: ' touches wip/threads/TH-1595-plan.md and wip/S-0042/notes' }
+		]);
+	});
+	it('gives a reason with no ID, page, or log as one text part (S-1049)', () => {
+		expect(reasonParts('no agent command is set')).toEqual([{ text: 'no agent command is set' }]);
+	});
 	it('says the hold, not an agent with no name', () => {
 		expect(
 			activityLine({ state: 'waiting', why: overlap.reason, run: standIn, hold: overlap })

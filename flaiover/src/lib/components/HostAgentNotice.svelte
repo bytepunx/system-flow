@@ -21,6 +21,7 @@
 	import { actionsOf, type Action, type RunEnd } from '$lib/actions';
 	import { localTime } from '$lib/localtime';
 	import Actions from './Actions.svelte';
+	import IdLink from './IdLink.svelte';
 	import LogLink from './LogLink.svelte';
 
 	let { refresh = 0, status: given }: { refresh?: number; status?: HostAgent | null } = $props();
@@ -122,10 +123,9 @@
 	}
 </script>
 
-{#snippet linked(reason: string)}{#each reasonParts(reason) as part, i (i)}{#if part.id}<a
-				class="underline"
-				href={resolve('/items/[id]', { id: part.id })}>{part.text}</a
-			>{:else if part.page}<a
+{#snippet linked(reason: string)}{#each reasonParts(reason) as part, i (i)}{#if part.id}<IdLink
+				id={part.id}
+			/>{:else if part.page}<a
 				class="underline"
 				href={resolve('/settings/[page]', { page: part.page })}
 				data-testid="host-agent-settings-link">{part.text}</a
