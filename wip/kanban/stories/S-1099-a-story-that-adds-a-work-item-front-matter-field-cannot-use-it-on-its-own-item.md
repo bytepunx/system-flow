@@ -6,7 +6,7 @@ title: A story that adds a work-item front-matter field cannot use it on its own
 status: backlog
 owner: alex
 created: 2026-12-30T12:33:04Z
-updated: 2026-12-30T13:23:25Z
+updated: 2026-12-30T14:32:43Z
 transitions: []
 tags: [cli]
 topics: [workflow, acceptance]
@@ -45,10 +45,10 @@ cost_of_delay:
   at: 2026-12-30T13:23:25Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-31T02:55:00Z
-  basis: flai's 59m raised to 1h30m, near S-1073's measured 1h28m in the same code, since two code changes, an ADR, and six documents exceed the median its size rests on.
-  by: planner-S-1099
-  at: 2026-12-30T13:23:25Z
+  delivery: 2026-12-31T03:21:00Z
+  basis: "Its own forecast of 1h30m; 17th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1097, S-1092, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1098."
+  by: flai
+  at: 2026-12-30T14:32:43Z
 ---
 # S-1099 A story that adds a work-item front-matter field cannot use it on its own item before the flai that knows it is released
 

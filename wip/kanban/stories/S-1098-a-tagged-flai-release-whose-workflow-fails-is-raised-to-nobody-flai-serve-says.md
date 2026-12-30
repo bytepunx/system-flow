@@ -6,7 +6,7 @@ title: "A tagged flai release whose workflow fails is raised to nobody: flai ser
 status: backlog
 owner: alex
 created: 2026-12-30T12:33:03Z
-updated: 2026-12-30T13:17:52Z
+updated: 2026-12-30T14:32:43Z
 transitions: []
 tags: [cli]
 topics: [release]
@@ -55,10 +55,10 @@ cost_of_delay:
   at: 2026-12-30T13:17:49Z
 forecast:
   duration: 1h15m
-  delivery: 2026-12-31T02:17:00Z
-  basis: "Its own forecast of 1h15m; 17th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1094, S-1095, S-1092, S-1097, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
+  delivery: 2026-12-31T02:36:00Z
+  basis: "Its own forecast of 1h15m; 16th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1097, S-1092, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
   by: flai
-  at: 2026-12-30T13:17:52Z
+  at: 2026-12-30T14:32:43Z
 ---
 # S-1098 A tagged flai release whose workflow fails is raised to nobody: flai serve says only that the release is not published, and the host stays behind main
 

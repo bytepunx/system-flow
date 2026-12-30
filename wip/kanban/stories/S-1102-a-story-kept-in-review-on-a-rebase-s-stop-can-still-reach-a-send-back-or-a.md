@@ -6,7 +6,7 @@ title: A story kept in review on a rebase's stop can still reach a send-back or 
 status: backlog
 owner: alex
 created: 2026-12-30T12:33:08Z
-updated: 2026-12-30T13:39:50Z
+updated: 2026-12-30T14:32:43Z
 transitions: []
 tags: [cli]
 topics: [workflow, acceptance]
@@ -55,10 +55,10 @@ cost_of_delay:
   at: 2026-12-30T13:39:50Z
 forecast:
   duration: 2h9m
-  delivery: 2026-12-31T06:29:00Z
-  basis: "flai forecast's figure at size 28 (2 criteria, 26 touches), unadjusted: 276 s per unit over 8 done remediation stories on claude-opus-5-6, between S-1081's 1h32m and S-1029's 4h38m in the same code."
-  by: planner-S-1102
-  at: 2026-12-30T13:39:50Z
+  delivery: 2026-12-31T06:47:00Z
+  basis: "Its own forecast of 2h9m; 20th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1097, S-1092, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1098, S-1099, S-1100 and S-1101."
+  by: flai
+  at: 2026-12-30T14:32:43Z
 ---
 # S-1102 A story kept in review on a rebase's stop can still reach a send-back or a stall in three edge cases ADR-0401 leaves open
 
