@@ -1,6 +1,6 @@
 ---
 title: Work item hierarchy and schema
-updated: 2026-12-29
+updated: 2026-12-30
 status: active
 topics: [all]
 ---
@@ -124,7 +124,7 @@ stateDiagram-v2
 
 Tasks may go straight from `in-progress` to `done`: review is the human acceptance step and happens at story level, so a task-level review column would only add ceremony. Stories and epics must pass through `review`.
 
-Blocked is not a state. It is a flag with a timestamped interval so the item keeps its column and blocked time is measured separately. See the `blocked` key below.
+Blocked is not a state. It is a flag with a timestamped interval so the item keeps its column and blocked time is measured separately. A story in progress blocked until a date is the exception: it goes back to `ready` ([ADR-0418](../adrs/0418-a-story-blocked-until-a-date-gives-up-its-lane-and-waits-in-ready-and-flai.md)). See the `blocked` key below.
 
 ## Front matter schema
 

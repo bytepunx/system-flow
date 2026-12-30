@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- S-1094 `design/conventions/work-management.md`: an agent whose story can only go on at a date blocks it with `flai block --until <date>`, which moves the story back to ready so that it holds no lane, once its work is committed and its narrative's state is written, and then ends its session (ADR-0418). It needs the flai release that carries S-1094: an older one refuses the flag.
+
 ## 1.1.105 - 2026-12-30
 
 - S-1090 The verifier's first review runs while the close-out runs, and a fix after a review costs one close-out and a review of the fix (patch).
