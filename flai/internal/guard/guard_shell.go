@@ -14,10 +14,14 @@ import (
 var shells = []string{"sh", "bash", "zsh", "dash", "ksh", "fish", "tcsh", "csh"}
 
 // heredoc is a here-document a line opens: the delimiter that ends its body,
-// with quotes removed, and whether <<- strips the body's leading tabs.
+// with quotes removed, whether <<- strips the body's leading tabs, whether the
+// delimiter is quoted, so that the shell expands nothing in the body, and the
+// body, once the line is read that far.
 type heredoc struct {
-	delim string
-	tabs  bool
+	delim  string
+	tabs   bool
+	quoted bool
+	body   string
 }
 
 // commands splits a shell command line into simple commands, each as its
@@ -60,11 +64,12 @@ func arguments(line string) [][]string {
 // files its output redirections write, as written (S-0368), and what it
 // reads on its standard input. A descriptor duplication, such as 2>&1 or
 // >&2, writes no file. cut says a command substitution where a word of its
-// own is due ends the words parse gives it, as in rm $(cat list).
+// own is due ends the words parse gives it, as in rm $(cat list), and joined
+// that one within its last argument does, as in rm "a$(cat list)".
 type simple struct {
 	words, args, targets []string
 	in                   feed
-	cut                  bool
+	cut, joined          bool
 }
 
 // The kinds of standard input a simple command reads, as parse finds them.
@@ -81,11 +86,13 @@ const (
 // shows, a pipe from the command before it, writer, nil when that is not one
 // simple command, as in { a; b; } | sh; the file a < redirection names, a
 // here-string's word, or a descriptor <& duplicates, as text; or a
-// here-document. The last redirection on the command decides.
+// here-document, doc. What a command substitution or a process substitution
+// gives is a pipe with no writer. The last redirection on the command decides.
 type feed struct {
 	kind   int
 	text   string
 	writer *simple
+	doc    *heredoc
 }
 
 // The kinds of word a redirection operator written apart from its target
@@ -144,7 +151,7 @@ func parse(line string) []simple {
 	inWord := false
 	var quote rune
 	var subs []substitution
-	var pending []heredoc
+	var pending []*heredoc
 	start, arith, skip := 0, 0, 0
 	redir, awaits, feeding := -1, noTarget, noFeed
 	// from and at are where the word being read begins and ends on the line;
@@ -207,15 +214,24 @@ func parse(line string) []simple {
 	}
 	// substitutes ends the word before a command substitution, which is the
 	// file a redirection waiting for its target writes, or else cuts the
-	// command short
+	// command short, or is what a < or <<< waiting for its word reads
+	ticked := false
 	substitutes := func() {
-		apart := !inWord
-		end()
-		if awaits == fileTarget {
-			cur.targets, awaits = append(cur.targets, madeName), noTarget
+		apart, redirects := !inWord, inWord && redir >= 0
+		if inWord && (awaits == inputTarget || redirects && feedOf(word.String()[redir:]) != noFeed) {
+			end()
+			cur.in, awaits, feeding = feed{kind: pipeFeed}, noTarget, noFeed
 			return
 		}
-		cur.cut = apart && awaits == noTarget
+		end()
+		switch {
+		case awaits == fileTarget:
+			cur.targets, awaits = append(cur.targets, madeName), noTarget
+		case feeding != noFeed:
+			cur.in, awaits, feeding = feed{kind: pipeFeed}, noTarget, noFeed
+		case awaits == noTarget && !redirects:
+			cur.cut, cur.joined = apart, !apart
+		}
 	}
 	for i, r := range line {
 		if i < skip {
@@ -279,7 +295,7 @@ func parse(line string) []simple {
 				inWord, skip, from = true, i+2, i
 				continue
 			}
-			pending, skip, cur.in = append(pending, h), next, feed{kind: heredocFeed}
+			pending, skip, cur.in = append(pending, h), next, feed{kind: heredocFeed, doc: h}
 		case r == '\n' && len(pending) > 0:
 			split()
 			body, next := bodies(line, i+1, pending)
@@ -326,7 +342,15 @@ func parse(line string) []simple {
 		case r == ';' || r == '&' || r == '|' || r == '\n' || r == '(' || r == ')' || r == '`' || r == '{' || r == '}':
 			opaque = r == '(' || r == '`'
 			if r == '`' {
-				substitutes()
+				if ticked = !ticked; ticked {
+					substitutes()
+				}
+			}
+			if r == '(' {
+				end()
+				if feeding == fileFeed {
+					cur.in, awaits, feeding = feed{kind: pipeFeed}, noTarget, noFeed
+				}
 			}
 			split()
 			if r == '\n' {
@@ -800,7 +824,8 @@ func descriptor(target string) bool {
 // opens reads the heredoc operator at line[i:], << or <<-, and the delimiter
 // word after it: the heredoc, and where the line goes on after the word. It
 // is not one when no word follows.
-func opens(line string, i int) (h heredoc, next int, ok bool) {
+func opens(line string, i int) (h *heredoc, next int, ok bool) {
+	h = &heredoc{}
 	j := i + 2
 	if j < len(line) && line[j] == '-' {
 		h.tabs = true
@@ -821,9 +846,10 @@ func opens(line string, i int) (h heredoc, next int, ok bool) {
 			}
 			delim.WriteByte(c)
 		case c == '\'' || c == '"':
-			quote = c
+			quote, h.quoted = c, true
 		case c == '\\' && j+1 < len(line):
 			j++
+			h.quoted = true
 			delim.WriteByte(line[j])
 		case strings.IndexByte(" \t\n;&|<>()`", c) >= 0:
 			h.delim = delim.String()
@@ -837,9 +863,10 @@ func opens(line string, i int) (h heredoc, next int, ok bool) {
 }
 
 // bodies reads the bodies of the heredocs pending, in order, from line[from:]
-// on: their text, and where the line goes on after the last one's delimiter.
-// A body with no delimiter runs to the end, as in bash.
-func bodies(line string, from int, pending []heredoc) (string, int) {
+// on: their text, which each keeps its own of too, and where the line goes on
+// after the last one's delimiter. A body with no delimiter runs to the end, as
+// in bash.
+func bodies(line string, from int, pending []*heredoc) (string, int) {
 	var text strings.Builder
 	at := from
 	for _, h := range pending {
@@ -853,6 +880,10 @@ func bodies(line string, from int, pending []heredoc) (string, int) {
 			if mark == h.delim {
 				break
 			}
+			if h.tabs {
+				l = strings.TrimLeft(l, "\t")
+			}
+			h.body += l + "\n"
 			text.WriteString(l + "\n")
 		}
 	}

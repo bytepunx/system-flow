@@ -528,16 +528,9 @@ func (g Guard) runScript(name string, r rules, depth int) (why, needs string) {
 // judgeScript judges the script file name, as fileScript describes, given
 // what reading it gave: its first bytes, up to one past scriptLimit, or err.
 func (g Guard) judgeScript(name string, data []byte, err error, r rules, depth int) (why, needs string) {
-	reason := ""
+	reason := unreadable(data, err)
 	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		reason = "does not exist"
-	case errors.Is(err, errNotRegular):
-		reason = errNotRegular.Error()
-	case err != nil:
-		reason = "cannot be read (" + err.Error() + ")"
-	case len(data) > scriptLimit:
-		reason = fmt.Sprintf("is over %d KB", scriptLimit>>10)
+	case reason != "":
 	case depth >= scriptDepth:
 		reason = fmt.Sprintf("runs script files more than %d deep", scriptDepth)
 	default:
