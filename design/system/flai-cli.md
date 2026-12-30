@@ -1061,6 +1061,43 @@ S-0943, [ADR-0367](../adrs/0367-a-harness-is-a-named-entry-a-project-keeps-on-th
 
 A type with no adapter answers the single failed check `type`. `flai serve agent harness test <name>` (`newServeAgentHarnessTestCmd`, `flai/cmd/serve_harness.go`), a subcommand of the harness command, so a harness named `test` is not reached by its positional form, probes a harness the project at the working directory or `--project <root>` lists, refusing any other name and naming the listed ones (`probeInput`). It resolves the harness as a start does: `ForProject`, `harnessHost` under the type's key, with `Claude Code (Default)` read as `claude-code`, and the entry's `Provider` and `Guard`. It prints a line per check and each failed check's fix, or with `--json` the `ProbeResult`, and exits 1 when a check failed. A refusal also exits 1, with nothing on standard output. The host method `settings.harness_test` (`harnessTest` in `flai/internal/hostapi/settings.go`) takes `{name}` alone, checked by `CheckHarnessName`, and runs the command with `--json` as a read under no host action. Its `answers` take exit 1 with the object as the result, and an exit 1 without one is a rule with flai's reason.
 
+### What a harness refuses of an agent (ADR-0417)
+
+S-1091, [ADR-0417](../adrs/0417-flai-refuses-an-agent-s-option-where-it-is-set-in-its-harness-s-own-words-and.md), refining [ADR-0372](../adrs/0372-an-agent-names-a-project-harness-by-its-name-an-adapter-type-still-resolving.md) § 1. A harness takes some options and refuses others. flai says so where an agent is set, in `flai check`, and on a thread, by the rules a start refuses with.
+
+**The rule.** `harness.Refused(agent, resolve, disabled...)` (`flai/internal/harness/refused.go`) gives everything an agent's harness refuses in its block, without building a start, each a `Refusal`: the role, the field, the option's key, and the reason in the start's words. It asks the adapter's `Refuses`, by whose rules its `Start` refuses too. `resolve` says what a harness's name is on this host (`AgentStart.AdapterTypes`), the empty name being the one ADR-0261 falls back to.
+
+| Adapter | Refuses |
+|---------|---------|
+| `claude-code` | An option it does not take, or not with that value; a role it has no sub-agent for; a role on a harness of another type; each option of a role |
+| `opencode` | An option it does not take, or not with that value |
+| `container` | An `inner` it cannot run; otherwise what the inner harness refuses |
+| `command` | Nothing: the operator's program reads the options |
+
+`refused_blocks.go` judges a block where it is written: over the block it falls back to at its start, and only for what it holds itself (`RefusedIn` for a block of the manifest, `RefusedStory` for a story's). An option that comes from the default agent is the default's to put right. Nothing is refused of a block turned off with `enabled: false`, of a harness whose name does not resolve, of `none`, or when the host configuration cannot be read.
+
+**The writes.** Each refuses with nothing written, the key first: `agent role explore config effort: claude-code takes no config for role explore; it takes a model`.
+
+| Write | What it judges |
+|-------|----------------|
+| `flai agent set`, and the host API's `settings.default_agent`, which runs it | The default agent as it would be |
+| `flai manifest set`, and `settings.manifest` | Each agent block the change touches, as it would be; the refusal's field is the block's key |
+| `flai edit`, `item_edit`, and `item.edit`, when they give an agent field | The story's block as it would be |
+| `flai story new`, `item_new`, and `item.new`, when they give an agent field | The block the story would hold, an option copied from the default included |
+
+So a block refused already is refused in every write of it until the option goes, and a write that removes it is taken. A story made with no agent field of its own is made with the default's copy whatever that holds, since a scheduled story must not be lost to it. `flai story new` then warns on its error stream, and `item_new` in `warnings`.
+
+**The check.** `agent.refused` (`refusedOptions` in `flai/internal/check/hostchecks.go`) is a warning `--strict` passes over, for each refused option of the manifest's blocks, on `system-flow.yaml`, and of each open story's own block, on the story's file (`RefusedStories`). Each says how to remove it. It is marked unchecked, since the host decides what a name resolves to: a check scoped to a story shows that story's own and leaves out every other, and a close-out records no issue for it.
+
+**The thread.** `flai serve` keeps one thread of its own open on `system-flow.yaml` while it cannot start one of the project's agents as it is set (`flai/internal/serve/refused_thread.go`). At each look it lists:
+
+- each strategic agent, the merger and each defined role among them, whose newest run over all its items could not be started, once, with the reason its start gave. A start held for the budget, an image job, or the MCP server is no failure, and an agent turned off, by its block or its host action, is left out;
+- each option `RefusedStories` gives.
+
+It opens the thread when there is something to list, adds an entry only when the list changes, and resolves it when nothing is left. The steps a start's error carries, such as **Make the image**, are drawn on the entry as actions (ADR-0402). A run its harness refused for an option is recorded with `option_refused`, and leaves the list as soon as `harness.Refused` gives nothing for the agent it would start with now. Any other leaves once a later run of that agent starts. A start refused before a run is recorded, as the planner's, the analyzer's, and the curator's on a disabled harness are, is answered to whoever asked for it and is not listed.
+
+The record is `refused-threads.json` in the serve folder, by project root: the thread, and what its newest entry names. A restart therefore opens no second thread. A thread the operator resolved is followed by another only once the list gains a name or a reason. When the record is lost, the open thread is found by its title.
+
 ### The container harness (S-0508)
 
 The adapter `container` (`flai/internal/harness/container.go`) runs a story's agent in an agent image, whose entrypoint is pilot (above). It runs the planner, the orchestrator, the analyzer, and the curator too, with other mounts ([below](#a-strategic-agents-container-s-0509)); this section is a story's agent's. `harness: container` on a story's agent, or on the project's default, selects it through `harness.For`. `config.inner` names the inner harness, `claude-code` when it names none; `container`, `command`, and a name `harness.Adapters` lacks are refused before the start. `Capabilities` and `Reader` are the inner harness's, since pilot relays its log unchanged, and `MCPOverHTTP` is true. What the operator sets is in the host's `agent.harnesses.container`: `images` by inner harness (`flai-agent-claude-code:local` by default), `network`, and `login`, set with `flai serve agent harness container --image <inner>=<ref> --network <name> --login <path>` (`flai/cmd/serve_harness.go`, `flai/internal/config/config.go`) and shown by `flai serve settings` and `flai serve agent show`. The user guide has them in [In a container](../../docs/users/flai.md#in-a-container-the-container-harness).

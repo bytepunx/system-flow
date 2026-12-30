@@ -483,6 +483,24 @@ OpenCode's files are protected whatever the harness. On `claude-code` too, while
 
 **Tested on fixtures, and the guard on a live OpenCode.** The adapter and `flai serve`'s start, resume, and refusals for it are tested against a stub `opencode` that replays a `--format json` stream, written from OpenCode v1.19.5's source. The guard plugin is tested on a real `opencode` 1.19.5, when one is on `PATH`, against a scripted model: a sub-agent's `flai move` is refused, and the story's agent's own goes through (`TestFlaiGuardPluginOnOpenCode` in `flai/tests/integration`). The rest of what flai relies on was read from that release's source, not run: [agent-adapters.md § OpenCode](../../design/system/agent-adapters.md#opencode). A later OpenCode may differ.
 
+### The thread on agents that cannot be started (S-1091)
+
+While `flai serve` cannot start one of the project's agents as it is set, it keeps one thread open to you, by `flai serve`, on `system-flow.yaml` ([ADR-0417](../../design/adrs/0417-flai-refuses-an-agent-s-option-where-it-is-set-in-its-harness-s-own-words-and.md)). It is titled "flai serve cannot start some of this project's agents as they are set", and lists each agent with the reason. What to do depends on the line:
+
+| Line | What to do |
+|------|------------|
+| A strategic agent, such as the planner, with an option its harness refuses: `claude-code takes no config for role explore; it takes a model` | Remove the option on the dashboard's Agents page, `/settings/agents`. Most often it is in the project's default agent, which every strategic agent falls back to |
+| A strategic agent whose harness is disabled or not listed | Turn the harness on or add it on the Harnesses page, `/settings/harnesses`, or name another for the agent |
+| A strategic agent whose image could not be made | Clear the cause the line gives, then press the button on the entry |
+| A story, with the option its harness refuses | Open the story, press **edit…**, and remove the option. A story keeps the agent it was made with, so a change of the default agent does not reach it |
+
+- **One thread, however many failures.** Each agent is one line, over every item it was tried on. An entry is added only when the list changes.
+- **It closes itself.** An agent refused for an option leaves the list as soon as its harness takes its settings. Any other leaves once it has started again. A story leaves once its option is gone. When nothing is left, `flai serve` resolves the thread.
+- **If you resolve it first,** another is opened only when something new cannot start.
+- **What is not on it.** A start held for the budget, an image being made, or the MCP server, and an agent you turned off.
+
+Saving such an option is refused in the first place, on the dashboard and by every flai command, where this host knows the harness ([Who works a story](../users/flai.md#who-works-a-story-its-agent)). The thread is for one written by hand, saved on another host or by an older flai, or refused for another reason. `flai serve` keeps what it said in `refused-threads.json` in `~/.flai/serve/`.
+
 ### When a provider is out of budget (S-0534)
 
 When an agent's run ends on its provider's usage limit, a 429 or Claude Code's `usage_limit_reached`, `flai serve` stops starting agents on that provider until the limit resets ([ADR-0209](../../design/adrs/0209-the-orchestrator-runs-for-a-reason-and-ends-started-by-flai-serve-on-the-events.md) §5). This holds on every project the host serves, for every role and every story's agent. Before S-0534 each project's orchestrator started again every minute, and each story's agent spent its automatic restarts, against an API that refused every call.

@@ -2,12 +2,12 @@
 id: I-0586
 title: A sub-agent role config the claude-code harness refuses is accepted by flai agent set, every strategic start then fails with no thread to the operator, and a story made meanwhile keeps the refused block after the default is fixed
 class: defect
-status: open
+status: closed
 count: 1
 cost: 48h
 first_reported: 2026-12-30T05:54:00Z
 last_reported: 2026-12-30T05:54:00Z
-updated: 2026-12-30T12:32:54Z
+updated: 2026-12-30T15:13:19Z
 ---
 
 # I-0586 A sub-agent role config the claude-code harness refuses is accepted by flai agent set, every strategic start then fails with no thread to the operator, and a story made meanwhile keeps the refused block after the default is fixed
@@ -32,3 +32,4 @@ Journal ~/.flai/serve/journal.jsonl, project sf: settings.default_agent at 2026-
 Found by the analysis in [2026-12-30-all.md](../analysis/2026-12-30-all.md).
 
 Story S-1091 remediates this issue, created from it at 2026-12-30T12:32:54Z.
+Closed 2026-12-30T15:13:19Z: Fixed in S-1091 under ADR-0417. The harness's adapter says which options and sub-agent roles it refuses, and every write of an agent block (flai agent set, flai edit, flai story new, flai manifest set, the host API, and the MCP server) refuses them in the harness's own words (T-4699, T-4701). A start that a refused option still stops opens one thread to the operator, which flai serve keeps current and resolves (T-4703). A story that keeps a refused block copied from the default is listed by flai check as agent.refused and on that thread, and the story's editor shows the option and removes it (T-4700, T-4702).
