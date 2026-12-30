@@ -1,6 +1,6 @@
 ---
 title: Markdown rendering
-updated: 2026-12-29
+updated: 2026-12-30
 status: active
 topics: [dashboard]
 ---
@@ -15,6 +15,8 @@ topics: [dashboard]
 | `@tailwindcss/typography` | 0.5 | Prose styling |
 
 Rendering happens in the browser from the raw markdown `/api/docs/file` returns, so the SPA owns presentation. The server reads no project file: it asks flai on the host for the document with `doc.get`, and flai parses the front matter, so flaiover depends on no YAML parser (S-0074; `src/lib/server/no-project-files.test.ts` fails if `yaml` comes back). Relative `.md` links are rewritten to `/docs/<repo path>` explorer routes; anchors and absolute URLs are left alone. `src/lib/markdown.ts` (S-0012).
+
+Two core rules of `src/lib/markdown.ts` add links of their own: `log_links` links a log path in text or in a code span to the log page (S-0785), and `id_links`, after it, links each artifact ID to where `idHref` says it leads (S-1051, [flaiover-dashboard.md](../system/flaiover-dashboard.md#links-to-artifact-ids)). Both leave text already inside a link, a heading's included, and fenced and indented code as they are, and `id_links` links a code span only when it holds one ID whole.
 
 ## Raw HTML is shown as text
 
