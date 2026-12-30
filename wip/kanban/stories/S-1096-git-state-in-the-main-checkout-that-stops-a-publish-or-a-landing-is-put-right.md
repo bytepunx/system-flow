@@ -6,7 +6,7 @@ title: Git state in the main checkout that stops a publish or a landing is put r
 status: backlog
 owner: alex
 created: 2026-12-30T12:33:00Z
-updated: 2026-12-30T13:14:44Z
+updated: 2026-12-30T13:16:04Z
 transitions: []
 tags: [cli, dashboard]
 topics: [dashboard, release, git]
@@ -45,7 +45,6 @@ usage:
           cache_read: 1554264
           cache_write: 398401
           cost: 2.4713
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m
@@ -60,6 +59,9 @@ forecast:
   basis: "Its own forecast of 5h; 15th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1094, S-1095, S-1092, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
   by: flai
   at: 2026-12-30T13:14:44Z
+finalized:
+  by: alex
+  at: 2026-12-30T13:16:04Z
 ---
 # S-1096 Git state in the main checkout that stops a publish or a landing is put right only in a shell
 
