@@ -15,42 +15,82 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/actions"
 )
 
-// The dashboard lists the methods it asks for (REQUIRED_METHODS in
+// The dashboard keeps the methods it asks for in one table (METHODS in
 // flaiover's agent.ts) and tells the designer when the connected flai lacks
-// one. That list and this table are one contract kept in two languages; this
+// one. That table and this one are one contract kept in two languages; this
 // test fails when they drift either way.
 func TestTheDashboardAsksForExactlyWhatFlaiOffers(t *testing.T) {
 	src, err := os.ReadFile("../../../flaiover/src/lib/server/agent.ts")
 	if err != nil {
 		t.Skip("flaiover is not beside flai in this checkout: " + err.Error())
 	}
-	block := regexp.MustCompile(`(?s)REQUIRED_METHODS = \[(.*?)\];`).FindSubmatch(src)
-	if block == nil {
-		t.Fatal("REQUIRED_METHODS not found in agent.ts")
+	offered := slices.Sorted(maps.Keys(Methods("test", nil)))
+	for _, fault := range methodDrift(string(src), offered) {
+		t.Error(fault)
 	}
-	asked := map[string]bool{}
-	for _, m := range regexp.MustCompile(`'([a-z._]+)'`).FindAllSubmatch(block[1], -1) {
-		asked[string(m[1])] = true
+}
+
+// methodDrift says how the table METHODS in src, the source of flaiover's
+// agent.ts, differs from the methods flai offers: nothing when they are the
+// same, and a fault when it finds no table, or a line in it that it cannot
+// read as a method's row.
+func methodDrift(src string, offered []string) []string {
+	table := regexp.MustCompile(`(?s)\nexport const METHODS\b[^=\n]*= \{\n(.*?)\n\};\n`).FindStringSubmatch(src)
+	if table == nil {
+		return []string{"the table METHODS is not found in agent.ts"}
 	}
-	offered := Methods("test", nil)
-	var missing, unasked []string
-	for name := range asked {
-		if _, ok := offered[name]; !ok {
-			missing = append(missing, name)
+	row := regexp.MustCompile(`^'([a-z._]+)': '[^']*',$`)
+	var faults, asked []string
+	for line := range strings.Lines(table[1]) {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "//") {
+			continue
+		}
+		m := row.FindStringSubmatch(line)
+		if m == nil {
+			faults = append(faults, "a line of METHODS in agent.ts is not one method and its release with a comma after: "+line)
+			continue
+		}
+		asked = append(asked, m[1])
+	}
+	for _, name := range asked {
+		if !slices.Contains(offered, name) {
+			faults = append(faults, "the dashboard asks for a method flai does not offer: "+name)
 		}
 	}
-	for name := range offered {
-		if !asked[name] {
-			unasked = append(unasked, name)
+	for _, name := range offered {
+		if !slices.Contains(asked, name) {
+			faults = append(faults, "flai offers a method the dashboard does not list in METHODS: "+name)
 		}
 	}
-	sort.Strings(missing)
-	sort.Strings(unasked)
-	if len(missing) > 0 {
-		t.Errorf("the dashboard asks for methods flai does not offer: %s", strings.Join(missing, ", "))
-	}
-	if len(unasked) > 0 {
-		t.Errorf("flai offers methods the dashboard does not list in REQUIRED_METHODS: %s", strings.Join(unasked, ", "))
+	return faults
+}
+
+// Each way the dashboard's table and flai's methods can differ is a fault of
+// methodDrift, a table it does not find among them, so that the contract test
+// never passes on a table it did not read.
+func TestMethodDriftNamesWhatDiffers(t *testing.T) {
+	const head = "\nexport const METHODS: Readonly<Record<string, string>> = {\n"
+	const table = head + "\t// S-0001: a comment that names 'doc.get'\n\t'board.get': '',\n\t'item.new': '1.2.3',\n};\n"
+	offered := []string{"board.get", "item.new"}
+	for _, c := range []struct {
+		name, src string
+		offered   []string
+		want      []string
+	}{
+		{"the same", table, offered, nil},
+		{"no table", "\nexport const REQUIRED_METHODS = [\n\t'board.get',\n\t'item.new'\n];\n", offered,
+			[]string{"the table METHODS is not found in agent.ts"}},
+		{"flai lacks one", table, []string{"board.get"},
+			[]string{"the dashboard asks for a method flai does not offer: item.new"}},
+		{"flai offers one more", table, []string{"board.get", "doc.get", "item.new"},
+			[]string{"flai offers a method the dashboard does not list in METHODS: doc.get"}},
+		{"a row it cannot read", head + "\t'board.get': '',\n\t'item.new': '1.2.3'\n};\n", []string{"board.get"},
+			[]string{"a line of METHODS in agent.ts is not one method and its release with a comma after: 'item.new': '1.2.3'"}},
+	} {
+		if got := methodDrift(c.src, c.offered); !slices.Equal(got, c.want) {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
 	}
 }
 

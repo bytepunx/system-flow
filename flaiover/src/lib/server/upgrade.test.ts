@@ -28,11 +28,11 @@ describe('newerFlai', () => {
 			'This flai cannot list the manual tiers yet (method not found: tests.manual); flai 1.127.11 or newer can.'
 		);
 	});
-	it('names a release by a method prefix METHOD_RELEASES names', async () => {
+	it('names the release METHODS gives the method', async () => {
 		const e = await refusal("show S-0001's rebase merge", 'merge.status', missing('merge.status'));
 		expect(needOf(e.data)?.release).toBe('1.136.0');
 	});
-	it('names no release when METHOD_RELEASES names none for the method', async () => {
+	it('names no release when METHODS gives none for the method', async () => {
 		const e = await refusal('show the agent images', 'images.get', missing('images.get'));
 		expect(e.data).toEqual({
 			[NEEDS_FLAI]: { what: 'show the agent images', method: 'images.get' }

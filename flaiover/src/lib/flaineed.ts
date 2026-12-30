@@ -8,7 +8,8 @@ import type { Action } from '$lib/actions';
 /**
  * What needs a newer flai: what the page asked for, in words that follow "cannot" ("show the agent
  * images"); the host API method the connected flai lacks, where one is known; the flai release
- * that brings it, where METHOD_RELEASES names one; and the connected flai's version, where known.
+ * that brings it, where METHODS in lib/server/agent.ts gives one; and the connected flai's version,
+ * where known.
  */
 export type FlaiNeed = { what: string; method?: string; release?: string; flai?: string };
 

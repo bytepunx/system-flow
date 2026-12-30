@@ -17,8 +17,8 @@ export function needsNewerFlai(need: FlaiNeed, cause?: string): RepoError {
 
 /**
  * Run fn, a 501 from a host flai without method answered as needsNewerFlai says, with what and
- * method and the release that brings method where METHOD_RELEASES names one; a 501 that carries its
- * need already, and every other outcome, passes through as it is.
+ * method and the release that brings method where METHODS gives one; a 501 that carries its need
+ * already, and every other outcome, passes through as it is.
  */
 export async function newerFlai<T>(
 	what: string,

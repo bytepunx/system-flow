@@ -69,284 +69,308 @@ export class AgentError extends Error {
 }
 
 /**
- * Every method this dashboard asks of flai. The image carries no flai of its own (S-0075), so the
- * flai on the host can be older than the dashboard: it says what it offers when it connects, and
- * what is missing here is told to the designer at once, not discovered a page at a time.
+ * Every method this dashboard asks of flai, with the flai release that brings it, or an empty string
+ * for a method offered before releases were kept here. The image carries no flai of its own (S-0075),
+ * so the flai on the host can be older than the dashboard: it says what it offers when it connects,
+ * and what is missing here is told to the designer at once, not discovered a page at a time.
+ *
+ * To add a method, give it a line of its own in name order, with the release that brings it, and
+ * touch no other line, so that two stories that each add one rebase without a conflict (ADR-0422).
+ * A comment is about the method below it and any other it names. Prettier leaves the table alone, or
+ * it would take the comma off the last line, which a method added after it would then change.
  */
-export const REQUIRED_METHODS = [
-	'project.info',
-	'board.get',
-	'items.list',
-	'items.count',
-	// S-0971: the items the text typed in the board's search box matches
-	'items.match',
-	'item.get',
-	'threads.list',
-	'messages.list',
-	'messages.get',
-	'docs.tree',
-	// S-0872: the paths a story's touches box offers as the user types
-	'paths.complete',
-	'doc.get',
-	'doc.lint',
-	'design.get',
+// prettier-ignore
+export const METHODS: Readonly<Record<string, string>> = {
+	'accept.preview': '',
+	// S-0788: the operator's Rebase and resolve, sending a review story back to its agent
+	// (ADR-0302)
+	'accept.resolve': '',
+	'accept.run': '',
+	'activity.document': '',
+	'activity.get': '',
+	'adr.accept': '',
+	'adr.new': '',
+	'adr.template': '',
+	'adrs.list': '',
+	// S-0140: an agent to commit what a story in review left uncommitted, gated by the agent host
+	// action
+	'agent.commit': '',
+	// S-0116: a new agent for a story whose agent dropped or failed, gated by the agent host action
+	'agent.restart': '',
+	// S-0115: a ready story's agent now, gated by the agent host action
+	'agent.start': '',
+	'agent.status': '',
+	// S-0170: the story's agent stopped, with what it started, gated by the agent host action
+	'agent.stop': '',
+	// S-0142: what a story's agent said and did, read from its log; read-only like agent.status
+	'agent.stream': '',
+	// S-0223: the analyzer for the project, with a focus or none, gated by the analyze host action
+	'analyze.run': '',
+	// S-0954: assistant.*: the operator's assistant's conversations, listed and read under no host
+	// action, and sent to, marked read, and deleted behind the assistant host action (ADR-0374)
+	'assistant.delete': '1.122.0',
+	'assistant.get': '1.122.0',
+	'assistant.list': '1.122.0',
+	'assistant.read': '1.122.0',
+	'assistant.send': '1.122.0',
+	'board.archive': '',
+	'board.get': '',
+	'board.limit': '',
+	// S-1039: the dashboard's Clear the hold, gated by the settings host action on every project
+	'budget.clear': '1.136.3',
+	'checks.cancel': '',
+	'checks.run': '',
+	'checks.status': '',
+	'checks.tail': '',
+	// S-0438: components.*: a sub-project's component dev server, started and stopped behind the
+	// components host action
+	'components.list': '',
+	'components.start': '',
+	'components.status': '',
+	'components.stop': '',
+	// S-0431: the curator for the project, with a since or none, gated by the curate host action
+	// (ADR-0196)
+	'curate.run': '',
+	'dashboard.check': '',
+	'dashboard.restart': '',
+	'dashboard.status': '',
+	'dashboard.stop': '',
+	'dashboard.upgrade': '',
+	// S-0298: the published releases of flai (host.versions) and of the dashboard
+	// (dashboard.versions), reads
+	'dashboard.versions': '',
+	'design.get': '',
+	// S-1045: the design system started as flai design init starts it, committed on the main
+	// branch, under no host action
+	'design.init': '1.136.3',
 	// S-0384: the open stories whose branches change the design system
-	'design.proposals',
-	// S-1045: the design system started as flai design init starts it, committed on the main branch,
+	'design.proposals': '',
+	'doc.get': '',
+	'doc.lint': '',
+	'doc.save': '',
+	'doc.show': '',
+	'docs.tree': '',
+	// S-0436: a text file that is not markdown, such as the design token file, read, and saved
+	// (file.save) (ADR-0147)
+	'file.get': '',
+	'file.save': '',
+	// S-1042: a story's branch pushed to the forge, under the forge host action
+	'forge.push': '1.136.3',
+	// S-0394: a story's pull request, its checks and reviews, as flai serve last read them
+	// (ADR-0167)
+	'forge.status': '',
+	// S-0984: the project's formulas with their inputs, steps, and findings, and a formula's
+	// instance made with its inputs (formula.run), both under no host action (I-0494)
+	'formula.list': '',
+	'formula.run': '',
+	// S-0106: flai host, reached through flai serve: host.autostart, host.check, host.process,
+	// host.status, host.upgrade
+	'host.autostart': '',
+	'host.check': '',
+	'host.process': '',
+	// S-0983: what flai host prune would remove, a read (host.prune_list), and its removal behind
+	// the host host action (host.prune) (ADR-0393 §6)
+	'host.prune': '',
+	'host.prune_list': '',
+	'host.status': '',
+	'host.upgrade': '',
+	'host.versions': '',
+	// S-0757: the project's agent images and flai serve's image jobs (images.get), a job's log
+	// (images.log), and a new job behind the agent host action (images.ensure)
+	'images.ensure': '',
+	'images.get': '',
+	'images.log': '',
+	'inbox.designer': '',
+	// S-0275: an issue filed (issue.new), bumped, or closed (issue.close) against a story,
+	// committed in the main checkout
+	'issue.bump': '',
+	'issue.close': '',
+	// S-0198: the open issues, and a story made from one (issue.story), offered at acceptance
+	'issue.list': '',
+	'issue.new': '',
+	'issue.story': '',
+	'item.block': '',
+	'item.criteria': '',
+	'item.edit': '',
+	'item.finalize': '',
+	'item.get': '',
+	'item.move': '',
+	'item.move.preview': '',
+	'item.new': '',
+	'item.order': '',
+	'item.show': '',
+	'item.template': '',
+	'item.unblock': '',
+	'items.count': '',
+	'items.list': '',
+	// S-0971: the items the text typed in the board's search box matches
+	'items.match': '',
+	// S-0663: the checks run against a story's namespace, behind the kluster host action
+	'kluster.checks': '',
+	// S-0581: the namespaces deployed to the kluster (kluster.deployments), and deploy, teardown,
+	// and promote (kluster.deploy, kluster.teardown, kluster.promote)
+	'kluster.deploy': '',
+	'kluster.deployments': '',
+	// S-0580: the project's kluster, its status (kluster.status), and up and down (kluster.up,
+	// kluster.down) behind the kluster host action
+	'kluster.down': '',
+	// S-0586: the cluster's nodes and pods (kluster.workloads), and port-forwards behind the
+	// kluster host action (kluster.forward.*)
+	'kluster.forward.start': '',
+	'kluster.forward.stop': '',
+	// S-0595: a step's log read from an offset, the Deployments page's live feed (ADR-0263)
+	'kluster.log': '',
+	'kluster.promote': '',
+	'kluster.status': '',
+	'kluster.teardown': '',
+	'kluster.up': '',
+	'kluster.workloads': '',
+	// S-0785: a log flai wrote for the project, read from an offset, the log viewer's feed
+	'log.read': '',
+	// S-1046: the main checkout's changes a dirty-main hold names, set aside in a named stash,
 	// under no host action
-	'design.init',
-	'adrs.list',
-	'activity.get',
-	'activity.document',
-	'inbox.designer',
-	'search.query',
-	'item.move',
-	'item.move.preview',
-	'item.order',
-	'board.limit',
-	'board.archive',
-	'item.block',
-	'item.unblock',
-	'item.new',
-	'item.template',
-	'item.show',
-	'item.edit',
-	'item.finalize',
-	'item.criteria',
-	'task.done',
-	'story.start',
-	'accept.preview',
-	'accept.run',
-	// S-0788: the operator's Rebase and resolve, sending a review story back to its agent (ADR-0302)
-	'accept.resolve',
-	'stream.diff',
-	'stream.log',
-	'stream.answer',
-	'stream.state',
+	'main.stash': '1.136.3',
+	// S-1027: merge.*: a story's rebase merge and a file's lines and blocks read under no host
+	// action, and a block restored, approved, or talked about behind the rebase-merge host action
+	// (ADR-0400 §8)
+	'merge.block': '1.136.0',
+	'merge.file': '1.136.0',
+	'merge.status': '1.136.0',
+	'messages.get': '',
+	'messages.list': '',
+	// S-0228: the orchestrator held stopped (orchestrate.stop), and let start again
+	// (orchestrate.start), gated by the orchestrate host action
+	'orchestrate.start': '',
+	'orchestrate.stop': '',
+	// S-0217: the orchestrator's arithmetic, read-only: order.by, promote.candidates,
+	// release.evaluate
+	'order.by': '',
+	// S-0872: the paths a story's touches box offers as the user types
+	'paths.complete': '',
+	// S-0208: the planner for an epic or a story, gated by the plan host action
+	'plan.run': '',
+	'project.info': '',
+	'promote.candidates': '',
+	'publish.preview': '',
+	'publish.run': '',
+	// S-0399: queue.*: a story enqueued in the merge queue and taken out, and the queue held and
+	// resumed, gated by the merge-queue host action (ADR-0173)
+	'queue.add': '',
+	'queue.hold': '',
+	'queue.remove': '',
+	'release.evaluate': '',
+	// S-0804: a story's last close-out or rebase and resolve job, with its steps and log
+	'resolve.status': '',
+	// S-0417: a role the project defines, on an item its file takes or on none, gated by the host
+	// action its file names
+	'role.run': '',
+	// S-1031: a write's run record by its request_id, which an action follows when its method has
+	// no status of its own (ADR-0402)
+	'run.status': '1.136.0',
+	'search.query': '',
+	// S-0105: the host's settings, gated by the settings host action: each settings.* that no other
+	// comment here is about
+	'settings.action': '',
+	'settings.agent': '',
+	'settings.check': '',
+	// S-1040: the host-wide checks list moved into projects' own checks (settings.checks_move), or
+	// removed (settings.checks_clear), under the settings action enabled for every project
+	'settings.checks_clear': '1.136.3',
+	'settings.checks_move': '1.136.3',
+	'settings.checks_timeout': '',
+	// S-0489: the hosts the dashboard accepts, under the settings action enabled for every project
+	'settings.dashboard_hosts': '',
+	'settings.dashboard_token': '',
+	'settings.default_agent': '',
+	'settings.get': '',
+	'settings.harness': '',
+	// S-0946: a harness of the project probed, a read under no host action that spends no model
+	// call
+	'settings.harness_test': '',
+	'settings.import': '',
+	// S-0229: the strategic agents' settings in the manifest, under the settings action
+	'settings.manifest': '',
+	'settings.mcp_token': '',
+	// S-1041: the host's reminder channel, under the settings action enabled for every project
+	'settings.notify': '',
+	'settings.serve': '',
+	// S-0295: the shared paths, changed under the settings action and checked by anyone
+	// (settings.shared_check)
+	'settings.shared': '',
+	'settings.shared_check': '',
+	// S-0491: a sub-project added, changed, or removed in the manifest, under the settings action
+	'settings.subproject': '',
+	'settings.unserve': '',
+	'stats.get': '',
+	'story.start': '',
+	'stream.answer': '',
+	'stream.diff': '',
+	'stream.log': '',
 	// S-1043: the operator opens a story's missing narrative and worktree, as flai stream open does
-	'stream.open',
-	'thread.new',
-	'thread.reply',
-	'thread.resolve',
-	'thread.confirm',
-	'doc.show',
-	'doc.save',
-	// S-0436: a text file that is not markdown, such as the design token file, read and saved (ADR-0147)
-	'file.get',
-	'file.save',
-	'adr.new',
-	'adr.template',
-	'adr.accept',
-	'stats.get',
-	'agent.status',
-	'publish.preview',
-	// S-0217: the orchestrator's arithmetic, read-only
-	'order.by',
-	'promote.candidates',
-	'release.evaluate',
-	'publish.run',
-	'dashboard.status',
-	'dashboard.check',
-	'dashboard.restart',
-	'dashboard.upgrade',
-	'dashboard.stop',
-	'checks.status',
-	'checks.tail',
-	'checks.run',
-	'checks.cancel',
+	'stream.open': '',
+	'stream.state': '',
+	'task.done': '',
 	// S-0273: flai test in a story's worktree, behind the checks host action; since S-0985 a manual
 	// tier by name too, behind the manual-tests host action (ADR-0391)
-	'test.run',
+	'test.run': '',
 	// S-0985: the manual tiers with their schedules, next times, and last runs, a read (ADR-0391)
-	'tests.manual',
-	// S-0270: flai verify for a story, run behind the checks host action, and its last result
-	'verify.run',
-	'verify.status',
-	// S-0804: a story's last close-out or rebase and resolve job, with its steps and log
-	'resolve.status',
-	// S-1031: a write's run record by its request_id, which an action follows when its method has no status of its own (ADR-0402)
-	'run.status',
-	// S-0394: a story's pull request, its checks and reviews, as flai serve last read them (ADR-0167)
-	'forge.status',
-	// S-1042: a story's branch pushed to the forge, under the forge host action
-	'forge.push',
-	// S-0438: a sub-project's component dev server, started and stopped behind the components host action
-	'components.status',
-	'components.list',
-	'components.start',
-	'components.stop',
-	// S-0580: the project's kluster, its status, and up and down behind the kluster host action
-	'kluster.status',
-	'kluster.up',
-	'kluster.down',
-	// S-0581: the namespaces deployed to the kluster, and deploy, teardown, and promote
-	'kluster.deployments',
-	'kluster.deploy',
-	'kluster.teardown',
-	'kluster.promote',
-	// S-0663: the checks run against a story's namespace, behind the kluster host action
-	'kluster.checks',
-	// S-0586: the cluster's nodes and pods, and port-forwards behind the kluster host action
-	'kluster.workloads',
-	'kluster.forward.start',
-	'kluster.forward.stop',
-	// S-0595: a step's log read from an offset, the Deployments page's live feed (ADR-0263)
-	'kluster.log',
-	// S-0757: the project's agent images and flai serve's image jobs, a job's log, and a new job behind the agent host action
-	'images.get',
-	'images.log',
-	'images.ensure',
-	// S-0785: a log flai wrote for the project, read from an offset, the log viewer's feed
-	'log.read',
-	// S-0106: flai host, reached through flai serve
-	'host.status',
-	'host.check',
-	'host.autostart',
-	'host.process',
-	'host.upgrade',
-	// S-0983: what flai host prune would remove, a read, and its removal behind the host host action
-	// (ADR-0393 §6)
-	'host.prune_list',
-	'host.prune',
-	// S-0298: the published releases of flai and of the dashboard, reads
-	'host.versions',
-	'dashboard.versions',
-	// S-0105: the host's settings, gated by the settings host action
-	'settings.get',
-	'settings.action',
-	'settings.default_agent',
-	'settings.agent',
-	'settings.harness',
-	// S-1039: the dashboard's Clear the hold, gated by the settings host action on every project
-	'budget.clear',
-	'settings.check',
-	'settings.checks_timeout',
-	// S-1040: the host-wide checks list moved into projects' own checks, or removed, under the settings
-	// action enabled for every project
-	'settings.checks_move',
-	'settings.checks_clear',
-	'settings.import',
-	'settings.serve',
-	'settings.unserve',
-	'settings.mcp_token',
-	'settings.dashboard_token',
-	// S-0295: the shared paths, changed under the settings action and checked by anyone
-	'settings.shared',
-	'settings.shared_check',
-	// S-0946: a harness of the project probed, a read under no host action that spends no model call
-	'settings.harness_test',
-	// S-0229: the strategic agents' settings in the manifest, under the settings action
-	'settings.manifest',
-	// S-0489: the hosts the dashboard accepts, under the settings action enabled for every project
-	'settings.dashboard_hosts',
-	// S-1041: the host's reminder channel, under the settings action enabled for every project
-	'settings.notify',
-	// S-0491: a sub-project added, changed, or removed in the manifest, under the settings action
-	'settings.subproject',
-	// S-0116: a new agent for a story whose agent dropped or failed, gated by the agent host action
-	'agent.restart',
-	// S-0115: a ready story's agent now, gated by the agent host action
-	'agent.start',
-	// S-0140: an agent to commit what a story in review left uncommitted, gated by the agent host action
-	'agent.commit',
-	// S-0170: the story's agent stopped, with what it started, gated by the agent host action
-	'agent.stop',
-	// S-1044: every story's agent usage measured from flai serve's logs and written, gated by the agent
-	// host action
-	'usage.measure',
-	// S-0142: what a story's agent said and did, read from its log; read-only like agent.status
-	'agent.stream',
-	// S-0198: the open issues, and a story made from one, offered at acceptance
-	'issue.list',
-	'issue.story',
-	// S-0275: an issue filed, bumped, or closed against a story, committed in the main checkout
-	'issue.new',
-	'issue.bump',
-	'issue.close',
-	// S-0208: the planner for an epic or a story, gated by the plan host action
-	'plan.run',
-	// S-0223: the analyzer for the project, with a focus or none, gated by the analyze host action
-	'analyze.run',
-	// S-0431: the curator for the project, with a since or none, gated by the curate host action (ADR-0196)
-	'curate.run',
-	// S-0417: a role the project defines, on an item its file takes or on none, gated by the host action its file names
-	'role.run',
-	// S-0984: the project's formulas with their inputs, steps, and findings, and a formula's instance
-	// made with its inputs, both under no host action (I-0494)
-	'formula.list',
-	'formula.run',
-	// S-0228: the orchestrator held stopped, and let start again, gated by the orchestrate host action
-	'orchestrate.stop',
-	'orchestrate.start',
-	// S-0399: a story enqueued in the merge queue and taken out, and the queue held and resumed, gated
-	// by the merge-queue host action (ADR-0173)
-	'queue.add',
-	'queue.remove',
-	'queue.hold',
-	// S-0958: the stories whose usage names a sub-agent type, for the Explorer and Verifier pages (ADR-0370)
-	'usage.subagents',
-	// S-0954: the operator's assistant's conversations, listed and read under no host action, and
-	// sent to, marked read, and deleted behind the assistant host action (ADR-0374)
-	'assistant.list',
-	'assistant.get',
-	'assistant.send',
-	'assistant.read',
-	'assistant.delete',
-	// S-1019: the template upgrade session, its state and a file's lines and blocks read under no host
-	// action, and started, approved, finished, and abandoned behind the template-upgrade host action
-	// (ADR-0398)
-	'upgrade.status',
-	'upgrade.file',
-	'upgrade.start',
-	'upgrade.approve',
-	'upgrade.finish',
-	'upgrade.abandon',
+	'tests.manual': '1.127.11',
+	'thread.confirm': '',
+	'thread.new': '',
+	'thread.reply': '',
+	'thread.resolve': '',
+	'threads.list': '',
+	// S-1019: upgrade.* but upgrade.block: the template upgrade session, its state and a file's
+	// lines and blocks read under no host action, and started, approved, finished, and abandoned
+	// behind the template-upgrade host action (ADR-0398)
+	'upgrade.abandon': '1.134.0',
+	'upgrade.approve': '1.134.0',
 	// S-1021: a block restored, approved as it is, or talked about on its conversation, behind the
 	// template-upgrade host action (ADR-0398 §5, §6)
-	'upgrade.block',
-	// S-1027: a story's rebase merge and a file's lines and blocks read under no host action, and a
-	// block restored, approved, or talked about behind the rebase-merge host action (ADR-0400 §8)
-	'merge.status',
-	'merge.file',
-	'merge.block',
-	// S-1046: the main checkout's changes a dirty-main hold names, set aside in a named stash, under
-	// no host action
-	'main.stash'
-];
+	'upgrade.block': '1.135.0',
+	'upgrade.file': '1.134.0',
+	'upgrade.finish': '1.134.0',
+	'upgrade.start': '1.134.0',
+	'upgrade.status': '1.134.0',
+	// S-1044: every story's agent usage measured from flai serve's logs and written, gated by the
+	// agent host action
+	'usage.measure': '1.136.3',
+	// S-0958: the stories whose usage names a sub-agent type, for the Explorer and Verifier pages
+	// (ADR-0370)
+	'usage.subagents': '',
+	// S-0270: flai verify for a story, run behind the checks host action, and its last result
+	// (verify.status)
+	'verify.run': '',
+	'verify.status': '',
+};
+
+/** Every method this dashboard asks of flai, in name order. */
+export const REQUIRED_METHODS = Object.keys(METHODS);
+
+/** Orders two releases by their numbers, the older first, so that 1.136.9 is before 1.136.10. */
+function byRelease(a: string, b: string): number {
+	return a.localeCompare(b, 'en', { numeric: true });
+}
 
 /**
- * The flai release that brings each method of REQUIRED_METHODS added since this table was begun, by a
- * method's name or, ending in a dot, its prefix, oldest release first. A method it does not name was
- * offered before the first release it names, and every release offers what the ones before it did,
- * so the last release that names any method a flai lacks brings every method it lacks (S-0954).
+ * The release that brings every one of missing: the newest that table gives any of them, since every
+ * release offers what the ones before it did (S-0954); none when it gives none of them one.
  */
-export const METHOD_RELEASES: readonly { method: string; release: string }[] = [
-	{ method: 'assistant.', release: '1.122.0' },
-	{ method: 'tests.manual', release: '1.127.11' },
-	{ method: 'upgrade.', release: '1.134.0' },
-	{ method: 'upgrade.block', release: '1.135.0' },
-	{ method: 'merge.', release: '1.136.0' },
-	{ method: 'run.status', release: '1.136.0' },
-	{ method: 'settings.checks_move', release: '1.136.3' },
-	{ method: 'settings.checks_clear', release: '1.136.3' },
-	{ method: 'budget.clear', release: '1.136.3' },
-	{ method: 'usage.measure', release: '1.136.3' },
-	{ method: 'forge.push', release: '1.136.3' },
-	{ method: 'design.init', release: '1.136.3' },
-	{ method: 'main.stash', release: '1.136.3' }
-];
-
-/** The release that brings every one of missing, as METHOD_RELEASES says; none when it names none. */
-export function releaseBringing(missing: readonly string[]): string | undefined {
-	const names = (e: { method: string }) => (m: string) =>
-		e.method.endsWith('.') ? m.startsWith(e.method) : m === e.method;
-	return METHOD_RELEASES.findLast((e) => missing.some(names(e)))?.release;
+export function releaseBringing(
+	missing: readonly string[],
+	table: Readonly<Record<string, string>> = METHODS
+): string | undefined {
+	return missing
+		.map((m) => table[m])
+		.filter(Boolean)
+		.sort(byRelease)
+		.at(-1);
 }
 
 /**
  * What a connected flai that lacks some of REQUIRED_METHODS cannot do yet, as data (S-1038): show
  * this project, for want of the first method it lacks, with the release that brings them all when
- * METHOD_RELEASES names one and the flai's version when it gave one.
+ * METHODS gives one and the flai's version when it gave one.
  */
 export function tooOldNeed(flai: string | undefined, missing: readonly string[]): FlaiNeed {
 	const need: FlaiNeed = { what: 'show this project' };

@@ -16,6 +16,7 @@ import {
 	CLOSE_UNSIGNED,
 	CURATOR,
 	heldBudget,
+	METHODS,
 	ORCHESTRATOR,
 	PROTOCOL,
 	proof,
@@ -44,6 +45,19 @@ function stamp(statement: string, key: KeyObject = release.privateKey) {
 }
 const SIGNED = stamp('flai 9.9.9 abc1234');
 const DASHBOARD = stamp('flaiover 1.2.3 def5678');
+
+/** What is wrong with a table of methods and releases kept as METHODS is, each naming its method. */
+function tableFaults(table: Readonly<Record<string, string>>): string[] {
+	const methods = Object.keys(table);
+	return methods.flatMap((method, i) => {
+		const faults: string[] = [];
+		const above = methods[i - 1];
+		if (above > method) faults.push(`${method} is out of order: it goes before ${above}`);
+		if (table[method] && !/^\d+\.\d+\.\d+$/.test(table[method]))
+			faults.push(`${method} has the release "${table[method]}", which is not three numbers`);
+		return faults;
+	});
+}
 
 type Flai = {
 	ws: WebSocket;
@@ -696,24 +710,55 @@ describe('AgentRegistry and AgentHub', () => {
 		expect(projects).toEqual(heard.map((args) => ['harbour', ...args]));
 	});
 
+	// ADR-0422: the table is kept in name order, so that a method two stories add goes on two lines
+	it('keeps METHODS in name order, each release three numbers', () => {
+		expect(tableFaults(METHODS)).toEqual([]);
+		expect(REQUIRED_METHODS).toEqual(Object.keys(METHODS));
+	});
+
+	it('names the method whose row is out of order or whose release is not three numbers', () => {
+		expect(tableFaults({ 'item.get': '', 'item.new': '1.2.3', 'items.list': '' })).toEqual([]);
+		expect(tableFaults({ 'item.new': '', 'main.stash': '1.2.3', 'item.get': '' })).toEqual([
+			'item.get is out of order: it goes before main.stash'
+		]);
+		for (const release of ['1.136', '1.136.3.1', 'v1.136.3', '1.136.x', 'next'])
+			expect(tableFaults({ 'item.get': '', 'item.new': release })).toEqual([
+				`item.new has the release "${release}", which is not three numbers`
+			]);
+	});
+
+	it('gives the newest release among those of the methods missing, compared as numbers', () => {
+		const table = {
+			'a.last': '1.136.10',
+			'b.first': '1.122.0',
+			'c.older': '1.136.9',
+			'd.minor': '1.99.12',
+			'e.none': '',
+			'f.none': ''
+		};
+		expect(releaseBringing(['b.first', 'c.older', 'd.minor'], table)).toBe('1.136.9');
+		expect(releaseBringing(['a.last', 'c.older'], table)).toBe('1.136.10');
+		expect(releaseBringing(['c.older', 'a.last'], table)).toBe('1.136.10');
+		// a method with no release is older than every method with one, whose release brings it too
+		expect(releaseBringing(['b.first', 'e.none'], table)).toBe('1.122.0');
+		expect(releaseBringing(['e.none', 'f.none'], table)).toBeUndefined();
+		expect(releaseBringing([], table)).toBeUndefined();
+	});
+
 	// S-0954: a flai older than the assistant's methods is told which release brings them
 	it('names the release that brings the methods a flai lacks, when it knows it', () => {
 		const assistant = REQUIRED_METHODS.filter((m) => m.startsWith('assistant.'));
 		expect(assistant).toEqual([
-			'assistant.list',
+			'assistant.delete',
 			'assistant.get',
-			'assistant.send',
+			'assistant.list',
 			'assistant.read',
-			'assistant.delete'
+			'assistant.send'
 		]);
 		expect(releaseBringing(assistant)).toBe('1.122.0');
-		// an older method missing too: the newest release named brings every older method as well
-		expect(releaseBringing(['accept.run', 'assistant.get'])).toBe('1.122.0');
-		expect(releaseBringing(['accept.run'])).toBeUndefined();
-		expect(releaseBringing([])).toBeUndefined();
 		// S-1038: the words name what the flai cannot do and the release that can, and no shell command
 		expect(tooOld('1.121.0', assistant)).toBe(
-			'flai 1.121.0 cannot show this project yet (it lacks 5 of the methods this dashboard asks for: assistant.list, assistant.get, assistant.send, …); flai 1.122.0 or newer can.'
+			'flai 1.121.0 cannot show this project yet (it lacks 5 of the methods this dashboard asks for: assistant.delete, assistant.get, assistant.list, …); flai 1.122.0 or newer can.'
 		);
 		expect(tooOld('1.7.0', ['checks.run', 'checks.cancel'])).toBe(
 			'flai 1.7.0 cannot show this project yet (it lacks 2 of the methods this dashboard asks for: checks.run, checks.cancel).'
@@ -727,11 +772,11 @@ describe('AgentRegistry and AgentHub', () => {
 		const assistant = REQUIRED_METHODS.filter((m) => m.startsWith('assistant.'));
 		expect(tooOldNeed('1.121.0', assistant)).toEqual({
 			what: 'show this project',
-			method: 'assistant.list',
+			method: 'assistant.delete',
 			release: '1.122.0',
 			flai: '1.121.0'
 		});
-		// no release METHOD_RELEASES names, and no version the flai gave
+		// no release METHODS gives, and no version the flai gave
 		expect(tooOldNeed('', ['checks.run', 'checks.cancel'])).toEqual({
 			what: 'show this project',
 			method: 'checks.run'
@@ -755,14 +800,14 @@ describe('AgentRegistry and AgentHub', () => {
 		cleanup.push(() => old.ws.terminate());
 		const status = hub.status();
 		expect(status.missing).toEqual([
-			'assistant.list',
+			'assistant.delete',
 			'assistant.get',
-			'assistant.send',
+			'assistant.list',
 			'assistant.read',
-			'assistant.delete'
+			'assistant.send'
 		]);
 		expect(tooOld(status.flai, status.missing ?? [])).toContain(
-			'lacks 5 of the methods this dashboard asks for: assistant.list, assistant.get, assistant.send, …); flai 1.122.0 or newer can.'
+			'lacks 5 of the methods this dashboard asks for: assistant.delete, assistant.get, assistant.list, …); flai 1.122.0 or newer can.'
 		);
 		expect(tooOldNeed(status.flai, status.missing ?? []).release).toBe('1.122.0');
 	});
