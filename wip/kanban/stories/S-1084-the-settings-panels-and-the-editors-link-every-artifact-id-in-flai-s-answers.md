@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: agent
 created: 2026-12-29T22:00:18Z
-updated: 2026-12-30T00:34:04Z
+updated: 2026-12-30T00:56:25Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -49,10 +49,10 @@ usage:
 draft: true
 forecast:
   duration: 1h20m
-  delivery: 2026-12-30T16:20:00Z
-  basis: "flai forecast's 1h34m lowered: 14 of the 40 touches carry one optional prop, a short rule, or one design page, and like flaiover stories took 31m to 59m"
-  by: planner-S-1084
-  at: 2026-12-30T00:34:04Z
+  delivery: 2026-12-30T16:39:00Z
+  basis: "Its own forecast of 1h20m; 25th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1081, S-1082 and S-1083."
+  by: flai
+  at: 2026-12-30T00:56:25Z
 ---
 # S-1084 The settings panels and the editors link every artifact ID in flai's answers, refusals, and check findings
 

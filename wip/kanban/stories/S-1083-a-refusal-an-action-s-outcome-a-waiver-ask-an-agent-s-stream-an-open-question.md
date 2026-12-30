@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: agent
 created: 2026-12-29T22:00:10Z
-updated: 2026-12-30T00:27:40Z
+updated: 2026-12-30T00:56:25Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -49,10 +49,10 @@ usage:
 draft: true
 forecast:
   duration: 55m
-  delivery: 2026-12-30T14:17:00Z
-  basis: "flai's 54m (124 s per unit over size 26) rounded up to 55m for nine files whose texts each go through a component that exists, and the cut ID rule with its paragraph; delivery is flai's 14:16Z moved by the added 1m."
-  by: planner-S-1083
-  at: 2026-12-30T00:27:40Z
+  delivery: 2026-12-30T14:48:00Z
+  basis: "Its own forecast of 55m; 24th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-1081 and S-1082."
+  by: flai
+  at: 2026-12-30T00:56:25Z
 ---
 # S-1083 A refusal, an action's outcome, a waiver ask, an agent's stream, an open question, and the assistant's chat link every artifact ID they name
 
