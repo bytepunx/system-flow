@@ -119,12 +119,24 @@ describe('a held story (S-0129)', () => {
 		};
 		expect(holdWaitsFor(cancelled)).toEqual(['S-0004']);
 		expect(holdWaitsFor(both)).toEqual(['S-0001', 'S-0002']);
-		expect(holdLine(both)).toBe('held (after): S-0001, S-0002');
+		expect(holdLine(both)).toEqual({ words: 'held (after)', ids: ['S-0001', 'S-0002'] });
 	});
-	it('puts the code and the stories it waits for on the card', () => {
-		expect(holdLine(overlap)).toBe('held (overlap): S-0128');
-		expect(holdLine(noTouches)).toBe('held (no-touches): S-0128, S-0131');
-		expect(holdLine({ code: 'overlap', reason: 'held (overlap)' })).toBe('held (overlap)');
+	// S-1052: the stories come beside the words, for the card to link each
+	it('puts the code and the stories it waits for on the card, each story as an ID', () => {
+		expect(holdLine(overlap)).toEqual({ words: 'held (overlap)', ids: ['S-0128'] });
+		expect(holdLine(noTouches)).toEqual({
+			words: 'held (no-touches)',
+			ids: ['S-0128', 'S-0131']
+		});
+	});
+	it('gives a hold whose reason names no story to wait for its code alone, with no IDs', () => {
+		expect(holdLine({ code: 'overlap', reason: 'held (overlap)' })).toEqual({
+			words: 'held (overlap)',
+			ids: []
+		});
+		// a story named outside a starts when clause is not one it waits for
+		const outside = { code: 'after', reason: 'held (after): see S-0009; starts when touched' };
+		expect(holdLine(outside)).toEqual({ words: 'held (after)', ids: [] });
 	});
 	it('cuts the reason at each story ID so each can be a link', () => {
 		expect(
@@ -234,19 +246,38 @@ describe('a hold asked about, and a share', () => {
 		conversation: 'MS-0012'
 	};
 
-	it('names the holder asked on the card', () => {
-		expect(askedLine(asked[0])).toBe('asked S-0232');
-		expect(askedLine(asked[1])).toBe('asked S-0240');
+	// S-1052: the holder comes beside the words, for the card to link it
+	it('names the holder asked on the card, as an ID', () => {
+		expect(askedLine(asked[0])).toEqual({ words: 'asked', ids: ['S-0232'] });
+		expect(askedLine(asked[1])).toEqual({ words: 'asked', ids: ['S-0240'] });
+	});
+	it('keeps a holder that is no artifact ID in the words, with no IDs', () => {
+		expect(askedLine({ ...asked[0], by: 'agent-S-0232' })).toEqual({
+			words: 'asked agent-S-0232',
+			ids: []
+		});
+		expect(askedLine({ ...asked[0], by: 'S-12' })).toEqual({ words: 'asked S-12', ids: [] });
 	});
 	it('says in the title whose agent was asked, where, and when', () => {
 		expect(askedTitle(asked[0])).toBe(
 			'the agent of S-0232 was asked about the hold in MS-0012 at 2026-10-08T09:00:00Z'
 		);
 	});
-	it('names the shared paths and the holder on the card', () => {
-		expect(shareLine(share)).toBe(
-			'shares flaiover/src/lib/activity.ts, flai/cmd/serve.go with S-0232'
-		);
+	it('names the shared paths and the holder on the card, the holder as an ID', () => {
+		expect(shareLine(share)).toEqual({
+			words: 'shares flaiover/src/lib/activity.ts, flai/cmd/serve.go with',
+			ids: ['S-0232']
+		});
+	});
+	it('keeps an ID inside a shared path in the words, and a holder that is no ID too', () => {
+		expect(shareLine({ ...share, paths: ['wip/agents/S-0232.md'] })).toEqual({
+			words: 'shares wip/agents/S-0232.md with',
+			ids: ['S-0232']
+		});
+		expect(shareLine({ ...share, holder: 'someone' })).toEqual({
+			words: 'shares flaiover/src/lib/activity.ts, flai/cmd/serve.go with someone',
+			ids: []
+		});
 	});
 	it('says in the title who shared, when, in which conversation, and the split', () => {
 		expect(shareTitle(share)).toBe(

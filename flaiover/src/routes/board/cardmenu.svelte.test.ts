@@ -34,6 +34,7 @@ type Card = {
 	blocked: boolean;
 	draft?: boolean;
 	epic?: string;
+	parent?: string;
 	age_seconds: number;
 };
 const card = (id: string, status: string, more: Partial<Card> = {}): Card => ({
@@ -207,6 +208,19 @@ describe('a card’s menu (S-0202)', () => {
 
 		rightClick(link('S-0003'), { clientX: 0, clientY: 0, button: 0 });
 		expect(menu()!.getAttribute('aria-label')).toBe('S-0003 actions');
+	});
+
+	// S-1052: another card's link to the card carries its data-id too
+	it('gives focus back to the card’s own link, not to another card’s link to it', async () => {
+		columns.backlog[0] = { ...columns.backlog[0], parent: 'S-0002' };
+		await open();
+		const other = wrapper('S-0001').querySelector('a[data-id="S-0002"]');
+		expect(other).not.toBeNull();
+		rightClick(link('S-0002'));
+		menu()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		await settle();
+		expect(document.activeElement).toBe(link('S-0002'));
+		expect(document.activeElement).not.toBe(other);
 	});
 
 	it('closes when focus leaves it, and on a choice', async () => {

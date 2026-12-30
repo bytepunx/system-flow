@@ -7,7 +7,7 @@
 import { actionsOf, type Action } from '$lib/actions';
 import type { Flow } from '$lib/lanes';
 import type { RawRoleState } from '$lib/roles';
-import { splitIds } from '$lib/idlinks';
+import { idKind, splitIds } from '$lib/idlinks';
 import { splitLogPaths } from '$lib/logs';
 import { settingsPage, type SettingsPageSlug } from '$lib/settingspages';
 import { isActive, isPullable } from '$lib/workflow';
@@ -231,15 +231,25 @@ export function holdWaitsFor(h: Hold): string[] {
 	return [...new Set(clauses.flatMap((c) => c.match(storyID) ?? []))];
 }
 
-/** The card's short line for a hold: its code and the stories it waits for. */
-export function holdLine(h: Hold): string {
-	const ids = holdWaitsFor(h);
-	return `held (${h.code})${ids.length ? `: ${ids.join(', ')}` : ''}`;
+/**
+ * A card's line as its words and the artifact IDs it names after them (S-1052), so the card draws
+ * each ID as a link of its own.
+ */
+export type IdLine = { words: string; ids: string[] };
+
+/** The line for words naming one story: the story as its ID, or in the words when it is none. */
+function naming(words: string, story: string): IdLine {
+	return idKind(story) ? { words, ids: [story] } : { words: `${words} ${story}`, ids: [] };
+}
+
+/** The card's short line for a hold: its code, and the stories it waits for. */
+export function holdLine(h: Hold): IdLine {
+	return { words: `held (${h.code})`, ids: holdWaitsFor(h) };
 }
 
 /** The card's short line for a holder asked about a hold, before the link to its conversation. */
-export function askedLine(a: Asked): string {
-	return `asked ${a.by}`;
+export function askedLine(a: Asked): IdLine {
+	return naming('asked', a.by);
 }
 
 /** The asked line's title: whose agent was asked, in which conversation, and when. */
@@ -248,8 +258,8 @@ export function askedTitle(a: Asked): string {
 }
 
 /** The card's short line for a share: the paths it shares and the story it shares them with. */
-export function shareLine(s: Share): string {
-	return `shares ${s.paths.join(', ')} with ${s.holder}`;
+export function shareLine(s: Share): IdLine {
+	return naming(`shares ${s.paths.join(', ')} with`, s.holder);
 }
 
 /** The share line's title: who shared the paths, when, in which conversation, and the split. */

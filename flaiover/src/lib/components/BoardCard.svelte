@@ -160,33 +160,35 @@
 </script>
 
 <script lang="ts">
-	// One card on the kanban board: a single link to the item, draggable when
-	// the board is writable. The bottom row carries nature, type, and the
-	// blocked flag on the left and the parent's ID on the right (S-0048). The background
-	// is tinted by nature and the left edge striped by type (S-0055); the text stays. A held story
-	// says why it waits after BLOCKED: the hold's code and the stories it waits for (S-0129). A story
-	// with tasks counts them by state, with its plan's layers (S-0176). A draft story, one an agent
-	// wrote that the operator has not finalized, says DRAFT after BLOCKED (S-0201). A held story
-	// whose holding stories' agents were asked about the hold names each of them, and a story
-	// started on a share names the shared paths and the holder, each with a link to its conversation
-	// on the messages page (S-0338). Those lines sit in a row under the card's link, drawn as part of
-	// the card, since a link cannot hold another. A story in review says its place in the merge
-	// queue, or that it is not eligible, with every reason on hover and for a screen reader (S-0398).
-	// A story in rebase and resolve says the step it is on, with its tier and round while it closes
-	// out, and its job's ID on hover (S-0867). An epic counts its stories at the right end of the
-	// bottom row, where a story names its parent: the total, then ready, in progress, and done, as
+	// One card on the kanban board, draggable when the board is writable: its title is its link to
+	// the item, stretched over the whole card, and the IDs it names are links of their own above
+	// it, the parent's and those of the stories a hold, an ask, or a share names (S-1052). The
+	// bottom row carries nature, type, and the blocked flag on the left and the parent's ID on the
+	// right (S-0048). The background is tinted by nature and the left edge striped by type
+	// (S-0055); the text stays. A held story says why it waits after BLOCKED: the hold's code and
+	// the stories it waits for (S-0129). A story with tasks counts them by state, with its plan's
+	// layers (S-0176). A draft story, one an agent wrote that the operator has not finalized, says
+	// DRAFT after BLOCKED (S-0201). A held story whose holding stories' agents were asked about the
+	// hold names each of them, and a story started on a share names the shared paths and the
+	// holder, each with a link to its conversation on the messages page (S-0338). Those lines sit
+	// in a row under the card's details. A story in review says its place in the merge queue, or
+	// that it is not eligible, with every reason on hover and for a screen reader (S-0398). A story
+	// in rebase and resolve says the step it is on, with its tier and round while it closes out,
+	// and its job's ID on hover (S-0867). An epic counts its stories at the right end of the bottom
+	// row, where a story names its parent: the total, then ready, in progress, and done, as
 	// `N: r|p|d`, in words on hover and for a screen reader (S-0870). Beside the ID, the item's agent
-	// indicators: its story's agent, its close-out while it runs, and each role run under way on it,
-	// such as the planner's on an epic or a story it plans (S-0874), and its deploy and its checks run
-	// while each runs (ADR-0357). A story in the validating lane says the step its state job is on,
-	// beside where a rebase step would be, with the job and when the step started on hover; an
-	// approved story waiting for the lane says who approved it and its place in the line in place of
-	// a merge-queue mark, with when on hover and, when the lane passes it over, every reason (S-1013).
-	// While a rebase merge of the story is open, a line under the card's link, beside the asked and
-	// shared lines, says how many blocks wait for the operator and leads to its merge page (S-1028).
-	// While flai serve blocks a story because a thread on it awaits the operator, a line there, in
-	// place of BLOCKED, says Awaiting you on the thread and leads to it on the item's page, as the
-	// inbox does; a block for any other reason keeps BLOCKED, with its reason on hover (S-1067).
+	// indicators: its story's agent, its close-out while it runs, and each role run under way on
+	// it, such as the planner's on an epic or a story it plans (S-0874), and its deploy and its
+	// checks run while each runs (ADR-0357). A story in the validating lane says the step its state
+	// job is on, beside where a rebase step would be, with the job and when the step started on
+	// hover; an approved story waiting for the lane says who approved it and its place in the line
+	// in place of a merge-queue mark, with when on hover and, when the lane passes it over, every
+	// reason (S-1013). While a rebase merge of the story is open, a line under the card's details,
+	// beside the asked and shared lines, says how many blocks wait for the operator and leads to
+	// its merge page (S-1028). While flai serve blocks a story because a thread on it awaits the
+	// operator, a line there, in place of BLOCKED, says Awaiting you on the thread and leads to it
+	// on the item's page, as the inbox does; a block for any other reason keeps BLOCKED, with its
+	// reason on hover (S-1067).
 	import { resolve } from '$app/paths';
 	import { age } from '$lib/age';
 	import { stripeFor, tintFor } from '$lib/cardcolour';
@@ -197,6 +199,7 @@
 		holdLine,
 		shareLine,
 		shareTitle,
+		type IdLine,
 		type Share,
 		type StoryActivity
 	} from '$lib/activity';
@@ -205,6 +208,7 @@
 	import { isWaiting } from '$lib/workflow';
 	import type { RoleOn } from '$lib/indicators';
 	import AgentDot from './AgentDot.svelte';
+	import IdLink from './IdLink.svelte';
 	import type { QueueMark } from './MergeQueue.svelte';
 
 	type Card = {
@@ -268,7 +272,7 @@
 		onkeydown?: (e: KeyboardEvent) => void;
 	} = $props();
 
-	// Epics have no parent. The indicator is not a link: the card is one.
+	// Epics have no parent.
 	const parentLabel = $derived(
 		card.parent ? (card.parent_title ? `${card.parent} ${card.parent_title}` : card.parent) : ''
 	);
@@ -286,154 +290,208 @@
 	);
 	// Messages.svelte gives each conversation its ID as an anchor.
 	const conversation = (id: string) => `${resolve('/messages')}#${id}`;
+	const href = $derived(
+		inReview ? resolve('/review/[id]', { id: card.id }) : resolve('/items/[id]', { id: card.id })
+	);
+	let link = $state<HTMLAnchorElement>();
+
+	// A click on the card outside its links and buttons opens the item, as one on its link's overlay
+	// does: the marks above the overlay, there to show their tooltips, pass their clicks on to the
+	// link, with the click's keys, so the router and a new tab treat it as the link's own.
+	function open(e: MouseEvent) {
+		if (e.defaultPrevented || !link || (e.target as Element).closest('a, button')) return;
+		link.dispatchEvent(new MouseEvent('click', e));
+	}
+
+	// The whole card is the drag's image, even when the drag starts on an ID link, which the browser
+	// would otherwise drag as a link of its own.
+	function dragstart(e: DragEvent) {
+		if (!draggable) return;
+		const whole = e.currentTarget as HTMLElement;
+		if (e.target !== whole && e.dataTransfer) {
+			const box = whole.getBoundingClientRect();
+			e.dataTransfer.setDragImage(whole, e.clientX - box.left, e.clientY - box.top);
+		}
+		ondragstart?.();
+	}
 </script>
 
-<a
-	href={inReview
-		? resolve('/review/[id]', { id: card.id })
-		: resolve('/items/[id]', { id: card.id })}
+{#snippet named(line: IdLine, lead: string)}
+	{line.words}{#each line.ids as id, i (id)}{i ? ', ' : lead}<IdLink {id} />{/each}
+{/snippet}
+
+<!-- The card is a box holding its link, the title, whose overlay covers the whole card, so a click
+     anywhere on it opens the item; the ID links and the marks with a tooltip sit above the overlay,
+     as do the ID with the agent's dots and the lines under the face (S-1052). The box, not a link,
+     is what drags. -->
+<div
+	class="relative mb-2"
+	role="presentation"
+	data-board-card={card.id}
 	{draggable}
-	{ondragstart}
+	ondragstart={dragstart}
 	{ondragend}
-	{onkeydown}
-	data-id={card.id}
-	data-nature={card.nature}
-	data-type={card.type}
-	class="{talks
-		? 'rounded-t'
-		: 'mb-2 rounded'} block border border-line p-2 text-xs hover:border-t-line-strong hover:border-r-line-strong hover:border-b-line-strong {tintFor(
-		card.nature
-	)} {stripeFor(card.type)} {card.blocked ? 'ring-1 ring-danger' : ''} {dragging
-		? 'border-dashed opacity-50'
-		: ''}"
+	onclick={open}
 >
-	<div class="flex items-center justify-between">
-		<span class="flex items-center gap-1.5"
-			><span class="font-mono font-medium">{card.id}</span><AgentDot
-				{activity}
-				closeout={card.type === 'story' ? card.closeout : undefined}
-				rebase={card.type === 'story' ? card.rebase : undefined}
-				deploy={card.type === 'story' ? card.deploy : undefined}
-				checks={card.type === 'story' ? card.checks : undefined}
-				{roles}
-			/></span
-		>
-		<span class="text-muted">{age(card.age_seconds)}</span>
-	</div>
-	<div class="mt-1 leading-snug break-words">{card.title}</div>
-	<!-- The details sit under a thin divider, in one size for the whole row, the title's:
-	     the operator chose 12 px from a rendered comparison, and the parent ID inherits it
-	     (S-0054). -->
 	<div
-		class="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-t border-line pt-2 text-xs text-muted"
-		data-testid="details"
-	>
-		<span>{card.nature}</span>
-		{#if card.type !== 'story'}<span>{card.type}</span>{/if}
-		{#if card.blocked && !awaiting}<span
-				class="font-semibold text-danger"
-				data-testid="blocked"
-				title={card.blocked_reason || undefined}>BLOCKED</span
-			>{/if}
-		{#if card.type === 'story' && card.draft}<span
-				class="font-semibold text-warn"
-				data-testid="draft">DRAFT</span
-			>{/if}
-		{#if activity?.hold}<span class="font-semibold text-warn" data-testid="held"
-				>{holdLine(activity.hold)}</span
-			>{/if}
-		{#if activity?.elsewhere}<span class="font-semibold text-warn" data-testid="elsewhere"
-				>{elsewhereLine(activity.elsewhere)}</span
-			>{/if}
-		{#if card.rebase}<span
-				class="font-semibold {rebaseSentBack(card.rebase) ? 'text-warn' : 'text-info'}"
-				data-testid="rebase"
-				title={card.rebase.job ? `rebase and resolve job ${card.rebase.job}` : undefined}
-				>{rebaseLine(card.rebase)}</span
-			>{/if}
-		{#if laneStep}<span
-				class="font-semibold text-info"
-				data-testid="lane-step"
-				title={laneStepTitle(laneStep)}>{laneStepLine(laneStep)}</span
-			>{/if}
-		{#if approval}<span
-				class="font-semibold {approval.eligible ? 'text-good' : 'text-warn'}"
-				data-testid="approval"
-				title={approvalTitle(approval)}
-				>{approvalLine(approval)}{#if !approval.eligible}, not eligible<span class="sr-only"
-						>: {(approval.reasons ?? []).map((r) => r.text).join('; ')}</span
-					>{/if}</span
-			>{/if}
-		{#if queueMark && 'place' in queueMark}<span
-				class="font-semibold text-good"
-				data-testid="queue-mark"
-				title="eligible: number {queueMark.place} in the merge queue">queue {queueMark.place}</span
-			>{:else if queueMark}<span
-				class="font-semibold text-warn"
-				data-testid="queue-mark"
-				title={queueReasons.join('\n')}
-				>not eligible<span class="sr-only">: {queueReasons.join('; ')}</span></span
-			>{/if}
-		{#if card.type === 'story' && card.tasks}<span
-				data-testid="tasks"
-				title={tasksTitle(card.tasks)}
-				aria-label={tasksTitle(card.tasks)}>{tasksLine(card.tasks)}</span
-			>{/if}
-		{#if waiting}<span class="font-semibold text-warn" data-testid="waiting-to-publish"
-				>waiting to publish</span
-			>{/if}
-		{#if card.type === 'epic' && card.stories}<span
-				class="ml-auto shrink-0 font-mono"
-				data-testid="stories"
-				title={storiesTitle(card.stories)}
-				aria-label={storiesTitle(card.stories)}>{storiesLine(card.stories)}</span
-			>{/if}
-		{#if card.parent}
-			<span
-				class="ml-auto shrink-0 font-mono"
-				data-testid="parent"
-				title={parentLabel}
-				aria-label="parent {parentLabel}">{card.parent}</span
-			>
-		{/if}
-	</div>
-</a>
-{#if talks}
-	<div
-		class="mb-2 flex flex-col gap-0.5 rounded-b border border-t-0 border-line px-2 pb-2 text-xs text-muted {tintFor(
+		data-testid="face"
+		data-nature={card.nature}
+		data-type={card.type}
+		class="{talks
+			? 'rounded-t'
+			: 'rounded'} border border-line p-2 text-xs hover:border-t-line-strong hover:border-r-line-strong hover:border-b-line-strong {tintFor(
 			card.nature
-		)} {stripeFor(card.type)} {dragging ? 'border-dashed opacity-50' : ''}"
-		data-testid="talks"
+		)} {stripeFor(card.type)} {card.blocked ? 'ring-1 ring-danger' : ''} {dragging
+			? 'border-dashed opacity-50'
+			: ''}"
 	>
-		<!-- eslint-disable svelte/no-navigation-without-resolve -- conversation() resolve()s the page; the rule does not follow the anchor added to it -->
-		{#each asked as a (a.by)}<span data-testid="asked" title={askedTitle(a)}
-				>{askedLine(a)} in
-				<a
-					class="font-mono underline"
-					href={conversation(a.conversation)}
-					data-conversation={a.conversation}>{a.conversation}</a
-				></span
-			>{/each}
-		{#each shared as s, i (i)}<span class="break-all" data-testid="shared" title={shareTitle(s)}
-				>{shareLine(s)}{s.conversation ? ' in ' : ''}{#if s.conversation}<a
-						class="font-mono underline"
-						href={conversation(s.conversation)}
-						data-conversation={s.conversation}>{s.conversation}</a
-					>{/if}</span
-			>{/each}
-		{#if awaiting}<a
-				class="font-semibold text-danger underline"
-				href={resolve('/items/[id]', { id: card.id }) + `?thread=${encodeURIComponent(awaiting)}`}
-				data-testid="awaiting"
-				data-thread={awaiting}
-				title={card.blocked_reason}>Awaiting you on {awaiting}</a
-			>{/if}
-		<!-- eslint-enable svelte/no-navigation-without-resolve -->
-		{#if merge}<a
-				class="font-semibold underline {merge.open ? 'text-warn' : 'text-info'}"
-				href={resolve('/merge/[id]', { id: card.id })}
-				data-testid="merge"
-				title={mergeTitle(merge)}>{mergeLine(merge)}</a
-			>{/if}
+		<div class="flex items-center justify-between">
+			<span class="relative z-10 flex items-center gap-1.5"
+				><span class="font-mono font-medium">{card.id}</span><AgentDot
+					{activity}
+					closeout={card.type === 'story' ? card.closeout : undefined}
+					rebase={card.type === 'story' ? card.rebase : undefined}
+					deploy={card.type === 'story' ? card.deploy : undefined}
+					checks={card.type === 'story' ? card.checks : undefined}
+					{roles}
+				/></span
+			>
+			<span class="text-muted">{age(card.age_seconds)}</span>
+		</div>
+		<div class="mt-1 leading-snug break-words">
+			<a
+				bind:this={link}
+				{href}
+				draggable="false"
+				{onkeydown}
+				data-id={card.id}
+				aria-label="{card.id} {card.title}"
+				class="after:absolute after:inset-0">{card.title}</a
+			>
+		</div>
+		<!-- The details sit under a thin divider, in one size for the whole row, the title's:
+		     the operator chose 12 px from a rendered comparison, and the parent ID inherits it
+		     (S-0054). -->
+		<div
+			class="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-t border-line pt-2 text-xs text-muted"
+			data-testid="details"
+		>
+			<span>{card.nature}</span>
+			{#if card.type !== 'story'}<span>{card.type}</span>{/if}
+			{#if card.blocked && !awaiting}<span
+					class="relative z-10 font-semibold text-danger"
+					data-testid="blocked"
+					title={card.blocked_reason || undefined}>BLOCKED</span
+				>{/if}
+			{#if card.type === 'story' && card.draft}<span
+					class="font-semibold text-warn"
+					data-testid="draft">DRAFT</span
+				>{/if}
+			{#if activity?.hold}<span class="relative z-10 font-semibold text-warn" data-testid="held"
+					>{@render named(holdLine(activity.hold), ': ')}</span
+				>{/if}
+			{#if activity?.elsewhere}<span class="font-semibold text-warn" data-testid="elsewhere"
+					>{elsewhereLine(activity.elsewhere)}</span
+				>{/if}
+			{#if card.rebase}<span
+					class="relative z-10 font-semibold {rebaseSentBack(card.rebase)
+						? 'text-warn'
+						: 'text-info'}"
+					data-testid="rebase"
+					title={card.rebase.job ? `rebase and resolve job ${card.rebase.job}` : undefined}
+					>{rebaseLine(card.rebase)}</span
+				>{/if}
+			{#if laneStep}<span
+					class="relative z-10 font-semibold text-info"
+					data-testid="lane-step"
+					title={laneStepTitle(laneStep)}>{laneStepLine(laneStep)}</span
+				>{/if}
+			{#if approval}<span
+					class="relative z-10 font-semibold {approval.eligible ? 'text-good' : 'text-warn'}"
+					data-testid="approval"
+					title={approvalTitle(approval)}
+					>{approvalLine(approval)}{#if !approval.eligible}, not eligible<span class="sr-only"
+							>: {(approval.reasons ?? []).map((r) => r.text).join('; ')}</span
+						>{/if}</span
+				>{/if}
+			{#if queueMark && 'place' in queueMark}<span
+					class="relative z-10 font-semibold text-good"
+					data-testid="queue-mark"
+					title="eligible: number {queueMark.place} in the merge queue"
+					>queue {queueMark.place}</span
+				>{:else if queueMark}<span
+					class="relative z-10 font-semibold text-warn"
+					data-testid="queue-mark"
+					title={queueReasons.join('\n')}
+					>not eligible<span class="sr-only">: {queueReasons.join('; ')}</span></span
+				>{/if}
+			{#if card.type === 'story' && card.tasks}<span
+					class="relative z-10"
+					data-testid="tasks"
+					title={tasksTitle(card.tasks)}
+					aria-label={tasksTitle(card.tasks)}>{tasksLine(card.tasks)}</span
+				>{/if}
+			{#if waiting}<span class="font-semibold text-warn" data-testid="waiting-to-publish"
+					>waiting to publish</span
+				>{/if}
+			{#if card.type === 'epic' && card.stories}<span
+					class="relative z-10 ml-auto shrink-0 font-mono"
+					data-testid="stories"
+					title={storiesTitle(card.stories)}
+					aria-label={storiesTitle(card.stories)}>{storiesLine(card.stories)}</span
+				>{/if}
+			{#if card.parent}
+				<span
+					class="relative z-10 ml-auto shrink-0 font-mono"
+					data-testid="parent"
+					role="group"
+					title={parentLabel}
+					aria-label="parent {parentLabel}"><IdLink id={card.parent} /></span
+				>
+			{/if}
+		</div>
 	</div>
-{/if}
+	{#if talks}
+		<div
+			class="relative z-10 flex flex-col gap-0.5 rounded-b border border-t-0 border-line px-2 pb-2 text-xs text-muted {tintFor(
+				card.nature
+			)} {stripeFor(card.type)} {dragging ? 'border-dashed opacity-50' : ''}"
+			data-testid="talks"
+		>
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- conversation() resolve()s the page; the rule does not follow the anchor added to it -->
+			{#each asked as a (a.by)}<span data-testid="asked" title={askedTitle(a)}
+					>{@render named(askedLine(a), ' ')} in
+					<a
+						class="font-mono underline"
+						href={conversation(a.conversation)}
+						draggable="false"
+						data-conversation={a.conversation}>{a.conversation}</a
+					></span
+				>{/each}
+			{#each shared as s, i (i)}<span class="break-all" data-testid="shared" title={shareTitle(s)}
+					>{@render named(shareLine(s), ' ')}{s.conversation ? ' in ' : ''}{#if s.conversation}<a
+							class="font-mono underline"
+							href={conversation(s.conversation)}
+							draggable="false"
+							data-conversation={s.conversation}>{s.conversation}</a
+						>{/if}</span
+				>{/each}
+			{#if awaiting}<a
+					class="font-semibold text-danger underline"
+					href={resolve('/items/[id]', { id: card.id }) + `?thread=${encodeURIComponent(awaiting)}`}
+					draggable="false"
+					data-testid="awaiting"
+					data-thread={awaiting}
+					title={card.blocked_reason}>Awaiting you on {awaiting}</a
+				>{/if}
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			{#if merge}<a
+					class="font-semibold underline {merge.open ? 'text-warn' : 'text-info'}"
+					href={resolve('/merge/[id]', { id: card.id })}
+					draggable="false"
+					data-testid="merge"
+					title={mergeTitle(merge)}>{mergeLine(merge)}</a
+				>{/if}
+		</div>
+	{/if}
+</div>

@@ -41,6 +41,9 @@ function render(card: Props['card'], props: Partial<Props> = {}) {
 }
 const parent = () => document.querySelector<HTMLElement>('[data-testid="parent"]');
 const details = () => document.querySelector<HTMLElement>('[data-testid="details"]');
+// the card's face, which carries its tint, stripe, and ring, and its own link (S-1052)
+const face = () => document.querySelector<HTMLElement>('[data-testid="face"]')!;
+const cardLink = () => document.querySelector<HTMLAnchorElement>('a[data-id="S-0048"]')!;
 // a font size utility, not a colour: text-[11px], text-xs, text-sm
 const sizeClass = /(^|\s)text-(\[\d+px\]|xs|sm|base)(\s|$)/;
 
@@ -74,7 +77,7 @@ describe('BoardCard', () => {
 	it('shows nothing, and leaves no empty element, for a story without a parent', () => {
 		component = render(base);
 		expect(parent()).toBeNull();
-		const row = document.querySelector('a')!.lastElementChild!;
+		const row = face().lastElementChild!;
 		expect([...row.children].map((c) => c.textContent)).toEqual(['improvement']);
 	});
 
@@ -116,7 +119,7 @@ describe('BoardCard', () => {
 	it('puts the details under a divider, in one size for the whole row', () => {
 		component = render({ ...base, id: 'T-0160', type: 'task', blocked: true, parent: 'S-0048' });
 		const row = details()!;
-		expect(row).toBe(document.querySelector('a')!.lastElementChild);
+		expect(row).toBe(face().lastElementChild);
 		expect(row.className).toContain('border-t');
 		// 12 px, the title's size, chosen by the operator
 		expect(row.className).toMatch(/(^|\s)text-xs(\s|$)/);
@@ -139,7 +142,7 @@ describe('BoardCard', () => {
 		['experiment', 'bg-nature-experiment']
 	])('tints a %s card with its nature token, and still says the nature', (nature, tint) => {
 		component = render({ ...base, nature });
-		const card = document.querySelector('a')!;
+		const card = face();
 		expect(card.className.split(/\s+/)).toContain(tint);
 		expect(card.className).not.toContain('bg-ground');
 		expect(card.dataset.nature).toBe(nature);
@@ -152,7 +155,7 @@ describe('BoardCard', () => {
 		['task', 'T-0160', 'border-l-type-task']
 	])('stripes the left edge of a %s with its type token', (type, id, stripe) => {
 		component = render({ ...base, id, type });
-		const classes = document.querySelector('a')!.className.split(/\s+/);
+		const classes = face().className.split(/\s+/);
 		expect(classes).toContain('border-l-4');
 		expect(classes).toContain(stripe);
 		// hovering strengthens the other three edges and leaves the stripe alone
@@ -162,7 +165,7 @@ describe('BoardCard', () => {
 
 	it('keeps the plain card for a nature or a type it does not know', () => {
 		component = render({ ...base, nature: 'chore', type: 'theme' });
-		const classes = document.querySelector('a')!.className.split(/\s+/);
+		const classes = face().className.split(/\s+/);
 		expect(classes).toContain('bg-ground');
 		expect(classes).not.toContain('border-l-4');
 		expect(classes).toContain('hover:border-l-line-strong');
@@ -171,7 +174,7 @@ describe('BoardCard', () => {
 
 	it('rings a blocked card on its tint, and keeps the written flag', () => {
 		component = render({ ...base, nature: 'research', blocked: true });
-		const card = document.querySelector('a')!;
+		const card = face();
 		expect(card.className).toContain('ring-danger');
 		expect(card.className).toContain('bg-nature-research');
 		expect(card.textContent).toContain('BLOCKED');
@@ -196,12 +199,13 @@ describe('BoardCard', () => {
 			expect(line.textContent).toBe('Awaiting you on TH-0812');
 			expect(line.getAttribute('href')).toBe('/items/S-0048?thread=TH-0812');
 			expect(line.title).toBe('awaiting the operator on TH-0812');
-			// under the card's link, since a link cannot hold another
+			// under the card's face, above its link's overlay
 			expect(line.closest('[data-testid="talks"]')).not.toBeNull();
-			expect(document.querySelector('a[data-id]')!.contains(line)).toBe(false);
+			expect(face().contains(line)).toBe(false);
+			expect(line.getAttribute('draggable')).toBe('false');
 			expect(flag()).toBeNull();
 			expect(document.body.textContent).not.toContain('BLOCKED');
-			expect(document.querySelector('a[data-id]')!.className).toContain('ring-danger');
+			expect(face().className).toContain('ring-danger');
 		});
 
 		it('keeps BLOCKED for a card from an older flai, with blocked alone', () => {
@@ -231,7 +235,7 @@ describe('BoardCard', () => {
 
 	it('does not ring a card that is not blocked', () => {
 		component = render(base);
-		expect(document.querySelector('a')!.className).not.toContain('ring-danger');
+		expect(face().className).not.toContain('ring-danger');
 	});
 
 	it('shows a "waiting to publish" flag when told the card is merged but unreleased', () => {
@@ -248,7 +252,7 @@ describe('BoardCard', () => {
 
 	it('fades and dashes the card being dragged, on its tint', () => {
 		component = render({ ...base, nature: 'feature' }, { dragging: true });
-		const classes = document.querySelector('a')!.className.split(/\s+/);
+		const classes = face().className.split(/\s+/);
 		expect(classes).toEqual(expect.arrayContaining(['opacity-50', 'border-dashed']));
 		expect(classes).toContain('bg-nature-feature');
 	});
@@ -256,7 +260,7 @@ describe('BoardCard', () => {
 	it('hands key presses to the board and carries its ID for the board to find it again', () => {
 		const onkeydown = vi.fn();
 		component = render(base, { onkeydown });
-		const card = document.querySelector('a')!;
+		const card = cardLink();
 		expect(card.dataset.id).toBe('S-0048');
 		card.dispatchEvent(
 			new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, bubbles: true })
@@ -264,15 +268,156 @@ describe('BoardCard', () => {
 		expect(onkeydown).toHaveBeenCalledOnce();
 	});
 
-	it('stays one draggable link to the item, with no link inside it', () => {
-		const ondragstart = vi.fn();
-		component = render({ ...base, parent: 'E-0006' }, { draggable: true, ondragstart });
-		const links = document.querySelectorAll('a');
-		expect(links).toHaveLength(1);
-		expect(links[0].getAttribute('href')).toBe('/items/S-0048');
-		expect(links[0].getAttribute('draggable')).toBe('true');
-		links[0].dispatchEvent(new Event('dragstart', { bubbles: true }));
-		expect(ondragstart).toHaveBeenCalledOnce();
+	// S-1052: the card's title is its link, stretched over the card, and the parent and the stories
+	// a hold waits for are links of their own above it, never inside it
+	describe('its links', () => {
+		const hold = {
+			code: 'overlap',
+			reason:
+				'held (overlap): touches flaiover, which S-0133 (in progress) and S-0134 (in review) touch; starts when S-0133 and S-0134 are accepted, cancelled, or sent back'
+		};
+		const held = {
+			state: 'waiting' as const,
+			why: hold.reason,
+			run: { story: 'S-0048', command: '', agent: '', started: '' },
+			hold
+		};
+		const links = () => [...document.querySelectorAll<HTMLAnchorElement>('a')];
+		const box = () => document.querySelector<HTMLElement>('[data-board-card="S-0048"]')!;
+		const epicLink = () => parent()!.querySelector('a')!;
+		/** Clicks el with init, and says whether the card's link was clicked, with which keys. */
+		const clickReaches = (el: Element, init: MouseEventInit = {}) => {
+			const reached: MouseEvent[] = [];
+			const spy = (e: Event) => reached.push(e as MouseEvent);
+			// jsdom does not navigate: that a link was clicked is enough
+			const stay = (e: Event) => e.preventDefault();
+			cardLink().addEventListener('click', spy);
+			document.addEventListener('click', stay);
+			el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...init }));
+			cardLink().removeEventListener('click', spy);
+			document.removeEventListener('click', stay);
+			return reached;
+		};
+
+		it('has the card’s link, the parent’s, and each held-for story’s, and no link in a link', () => {
+			component = render(
+				{ ...base, blocked: true, parent: 'E-0009', parent_title: 'Agents' },
+				{ activity: held, draggable: true }
+			);
+			const card = cardLink();
+			expect(card.getAttribute('href')).toBe('/items/S-0048');
+			expect(card.textContent).toBe(base.title);
+			expect(card.getAttribute('aria-label')).toBe(`S-0048 ${base.title}`);
+			// its overlay covers the card, whose box is what it is positioned in
+			expect(card.className).toMatch(/\bafter:absolute\b/);
+			expect(card.className).toMatch(/\bafter:inset-0\b/);
+			expect(box().className).toMatch(/\brelative\b/);
+			const epic = epicLink();
+			expect(epic.getAttribute('href')).toBe('/items/E-0009');
+			expect(epic.textContent).toBe('E-0009');
+			// above the overlay, as the held line is
+			expect(parent()!.className).toMatch(/\brelative z-10\b/);
+			const heldLine = document.querySelector('[data-testid="held"]')!;
+			expect(heldLine.className).toMatch(/\brelative z-10\b/);
+			const holders = [...heldLine.querySelectorAll<HTMLAnchorElement>('a')];
+			expect(holders.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+				['S-0133', '/items/S-0133'],
+				['S-0134', '/items/S-0134']
+			]);
+			expect(heldLine.textContent).toBe('held (overlap): S-0133, S-0134');
+			// the card's link first, then each inner link in the document's order, which is Tab's
+			expect(links()).toEqual([card, ...holders, epic]);
+			for (const a of links()) expect(a.parentElement!.closest('a')).toBeNull();
+			expect(document.querySelectorAll('a a')).toHaveLength(0);
+		});
+
+		it('has exactly one link on a card with no parent and no hold', () => {
+			component = render(base, { draggable: true });
+			expect(links()).toEqual([cardLink()]);
+			expect(parent()).toBeNull();
+			expect(document.querySelector('[data-testid="held"]')).toBeNull();
+		});
+
+		it('says a hold whose reason names no story it waits for without a link or a colon', () => {
+			component = render(base, {
+				activity: { ...held, hold: { code: 'no-touches', reason: 'held (no-touches)' } }
+			});
+			const line = document.querySelector('[data-testid="held"]')!;
+			expect(line.textContent).toBe('held (no-touches)');
+			expect(links()).toEqual([cardLink()]);
+		});
+
+		it('drags as a whole from its box, the card’s link and the ID links not draggable as links of their own', () => {
+			const ondragstart = vi.fn();
+			const ondragend = vi.fn();
+			component = render(
+				{ ...base, parent: 'E-0009' },
+				{ activity: held, draggable: true, ondragstart, ondragend }
+			);
+			expect(box().getAttribute('draggable')).toBe('true');
+			expect(cardLink().getAttribute('draggable')).toBe('false');
+			// a drag that starts on the card's link, on an ID link, or on the box is the card's
+			for (const el of [cardLink(), epicLink(), box()])
+				el.dispatchEvent(new Event('dragstart', { bubbles: true }));
+			expect(ondragstart).toHaveBeenCalledTimes(3);
+			box().dispatchEvent(new Event('dragend', { bubbles: true }));
+			expect(ondragend).toHaveBeenCalledOnce();
+		});
+
+		it('takes the whole card as the image of a drag that starts on an ID link', () => {
+			component = render({ ...base, parent: 'E-0009' }, { draggable: true, ondragstart: vi.fn() });
+			const setDragImage = vi.fn();
+			const drag = (el: Element) => {
+				const e = new Event('dragstart', { bubbles: true });
+				Object.assign(e, { dataTransfer: { setDragImage }, clientX: 0, clientY: 0 });
+				el.dispatchEvent(e);
+			};
+			drag(epicLink());
+			expect(setDragImage).toHaveBeenCalledOnce();
+			expect(setDragImage.mock.calls[0][0]).toBe(box());
+			// the box itself is the drag's image already
+			drag(box());
+			expect(setDragImage).toHaveBeenCalledOnce();
+		});
+
+		it('starts no drag of the card on a board it cannot change', () => {
+			const ondragstart = vi.fn();
+			component = render({ ...base, parent: 'E-0009' }, { ondragstart });
+			expect(box().getAttribute('draggable')).toBe('false');
+			epicLink().dispatchEvent(new Event('dragstart', { bubbles: true }));
+			expect(ondragstart).not.toHaveBeenCalled();
+		});
+
+		it('opens the item on a click on a mark with a tooltip, keeping the click’s keys', () => {
+			component = render(
+				{ ...base, blocked: true, blocked_reason: 'waiting on the cluster', parent: 'E-0009' },
+				{ activity: held, draggable: true }
+			);
+			const flag = document.querySelector<HTMLElement>('[data-testid="blocked"]')!;
+			// above the overlay, so its tooltip shows on hover
+			expect(flag.title).toBe('waiting on the cluster');
+			expect(flag.className).toMatch(/\brelative z-10\b/);
+			const reached = clickReaches(flag, { ctrlKey: true });
+			expect(reached).toHaveLength(1);
+			expect(reached[0].ctrlKey).toBe(true);
+			// so do the agent's dot and the face around them
+			expect(clickReaches(document.querySelector('[data-testid="agent-dot"]')!)).toHaveLength(1);
+			expect(clickReaches(details()!)).toHaveLength(1);
+		});
+
+		it('opens the link clicked, not the item, on a click on an inner link', () => {
+			component = render({ ...base, parent: 'E-0009' }, { activity: held, draggable: true });
+			expect(clickReaches(epicLink())).toHaveLength(0);
+			expect(clickReaches(document.querySelector('[data-testid="held"] a')!)).toHaveLength(0);
+			// and the card's own link is clicked once, not again by its box
+			expect(clickReaches(cardLink())).toHaveLength(1);
+		});
+
+		it('leaves a click another handler took alone', () => {
+			component = render(base);
+			details()!.addEventListener('click', (e) => e.preventDefault());
+			expect(clickReaches(details()!)).toHaveLength(0);
+		});
 	});
 
 	// S-0104: what the story's agent is doing, as a dot beside the ID
@@ -363,14 +508,21 @@ describe('BoardCard', () => {
 		expect(asked()[0].getAttribute('title')).toBe(
 			'the agent of S-0232 was asked about the hold in MS-0012 at 2026-10-08T09:00:00Z'
 		);
-		const link = asked()[0].querySelector('a')!;
+		// S-1052: the holder asked is a link to it, and the conversation one to the conversation
+		const [holder, link] = asked()[0].querySelectorAll('a');
+		expect(holder.getAttribute('href')).toBe('/items/S-0232');
+		expect(holder.textContent).toBe('S-0232');
 		expect(link.getAttribute('href')).toBe('/messages#MS-0012');
-		// the row is the card's, beside its link and never in it
+		expect(link.getAttribute('draggable')).toBe('false');
+		// above the overlay, as the whole row is, for its tooltip
+		const talks = document.querySelector('[data-testid="talks"]')!;
+		expect(talks.className).toMatch(/\brelative z-10\b/);
+		// the row is the card's, under its face and never in its link
 		const card = document.querySelector('a[data-id="S-0338"]')!;
 		expect(card.contains(link)).toBe(false);
 		expect(card.querySelectorAll('a')).toHaveLength(0);
-		expect(card.nextElementSibling).toBe(document.querySelector('[data-testid="talks"]'));
-		expect(card.className).not.toMatch(/\bmb-2\b/);
+		expect(face().nextElementSibling).toBe(talks);
+		expect(face().className).not.toMatch(/\brounded(\s|$)/);
 		expect(document.querySelector('[data-testid="held"]')!.textContent).toBe(
 			'held (overlap): S-0232'
 		);
@@ -380,8 +532,9 @@ describe('BoardCard', () => {
 		expect(document.querySelector('[data-testid="held"]')).not.toBeNull();
 		expect(asked()).toHaveLength(0);
 		expect(document.querySelector('[data-testid="talks"]')).toBeNull();
-		expect(document.querySelectorAll('a')).toHaveLength(1);
-		expect(document.querySelector('a')!.className).toMatch(/\bmb-2\b/);
+		// the card's link and the held-for story's
+		expect(document.querySelectorAll('a')).toHaveLength(2);
+		expect(face().className).toMatch(/\brounded(\s|$)/);
 		unmount(component);
 		component = render(base, { activity: { ...activity, hold: { ...hold, asked: [] } } });
 		expect(document.querySelector('[data-testid="talks"]')).toBeNull();
@@ -410,7 +563,12 @@ describe('BoardCard', () => {
 		expect(line()[0].getAttribute('title')).toBe(
 			'S-0232 shares flaiover/src/lib/activity.ts with S-0338, by agent-S-0232 at 2026-10-08T09:10:00Z in MS-0012: S-0338 changes the hold types'
 		);
-		expect(line()[0].querySelector('a')!.getAttribute('href')).toBe('/messages#MS-0012');
+		// S-1052: the holder is a link to it, and the conversation one to the conversation
+		const links = [...line()[0].querySelectorAll('a')];
+		expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+			['S-0232', '/items/S-0232'],
+			['MS-0012', '/messages#MS-0012']
+		]);
 		expect(document.querySelector('a[data-id="S-0338"]')!.contains(line()[0])).toBe(false);
 		expect(details()!.lastElementChild).toBe(parent());
 		unmount(component);
@@ -425,7 +583,8 @@ describe('BoardCard', () => {
 			'shares flaiover/src/lib/activity.ts with S-0232 in MS-0012',
 			'shares a, b with S-0240'
 		]);
-		expect(line()[1].querySelector('a')).toBeNull();
+		// no conversation: the holder's link alone
+		expect([...line()[1].querySelectorAll('a')].map((a) => a.textContent)).toEqual(['S-0240']);
 	});
 
 	// S-0338: a card neither asked about nor started on a share shows neither line
@@ -451,8 +610,8 @@ describe('BoardCard', () => {
 		expect(line()!.parentElement).toBe(details());
 		expect(details()!.lastElementChild).toBe(parent());
 		expect(line()!.className).not.toMatch(sizeClass);
-		// still one link
-		expect(document.querySelectorAll('a')).toHaveLength(1);
+		// the card's link and the parent's
+		expect(document.querySelectorAll('a')).toHaveLength(2);
 		unmount(component);
 		component = render(base);
 		expect(line()).toBeNull();
@@ -631,10 +790,10 @@ describe('BoardCard', () => {
 			);
 			expect(a.className).toContain('text-warn');
 			expect(a.className).not.toMatch(sizeClass);
-			// the row is the card's, beside its link and never in it, and the rebase line stays
-			const card = document.querySelector('a[data-id="S-0048"]')!;
-			expect(card.querySelectorAll('a')).toHaveLength(0);
-			expect(card.nextElementSibling).toBe(document.querySelector('[data-testid="talks"]'));
+			// the row is the card's, under its face, and the rebase line stays
+			expect(cardLink().querySelectorAll('a')).toHaveLength(0);
+			expect(face().nextElementSibling).toBe(document.querySelector('[data-testid="talks"]'));
+			expect(a.getAttribute('draggable')).toBe('false');
 			expect(document.querySelector('[data-testid="talks"]')!.contains(a)).toBe(true);
 			expect(document.querySelector('[data-testid="rebase"]')!.textContent).toBe(
 				'rebasing: resolving conflicts'
@@ -838,7 +997,7 @@ describe('BoardCard', () => {
 	// S-0758: whether a story waits on review is its lane's kind, not its state's name
 	describe('a lane’s kind', () => {
 		const mark = () => document.querySelector<HTMLElement>('[data-testid="queue-mark"]');
-		const href = () => document.querySelector('a')!.getAttribute('href');
+		const href = () => cardLink().getAttribute('href');
 
 		it('links a story in review to its review page and marks its place, under the baseline', () => {
 			component = render({ ...base, status: 'review' }, { queue: { place: 1 } });

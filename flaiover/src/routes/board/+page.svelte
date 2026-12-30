@@ -343,6 +343,10 @@
 		(board?.columns[state] ?? []).filter((c) => c.type === 'story').map((c) => c.id);
 	const writable = () => board?.writable === true;
 
+	// A card's own link, inside its wrapper: another card's ID link to it, or a notice's, carries
+	// the same data-id (S-1052).
+	const cardLink = (id: string) => `[data-card="${id}"] a[data-id="${id}"]`;
+
 	// The column's empty space is below its cards; over a card the card's own handler decides.
 	const onCard = (e: DragEvent) => (e.target as HTMLElement | null)?.closest('[data-card]') != null;
 
@@ -363,7 +367,7 @@
 			await tick();
 			const again =
 				document.querySelector<HTMLElement>(refocus) ??
-				document.querySelector<HTMLElement>(`a[data-id="${id}"]`);
+				document.querySelector<HTMLElement>(cardLink(id));
 			again?.focus();
 		}
 	}
@@ -546,7 +550,7 @@
 		// Escape gives focus back to the card it was opened on
 		if (how !== 'escape' || !id) return;
 		await tick();
-		document.querySelector<HTMLElement>(`a[data-id="${id}"]`)?.focus();
+		document.querySelector<HTMLElement>(cardLink(id))?.focus();
 	}
 
 	// One move after another, each by flai's rules; one notice says what moved and what was refused.
@@ -1037,7 +1041,7 @@
 									const dir = keyStep(e);
 									if (!dir || !reorderable(c, writable(), flow.lanes)) return;
 									e.preventDefault();
-									step(c, dir, `a[data-id="${c.id}"]`);
+									step(c, dir, cardLink(c.id));
 								}}
 							/>
 							{#if reorderable(c, board.writable, flow.lanes) && !dragging}

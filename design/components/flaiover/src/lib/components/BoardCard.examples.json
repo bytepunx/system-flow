@@ -1313,6 +1313,101 @@
         "draggable": true
       },
       "width": 320
+    },
+    {
+      "name": "A held story whose holder was asked, started on a share, its parent and stories as links",
+      "props": {
+        "card": {
+          "id": "S-0446",
+          "type": "story",
+          "title": "The board card links the epic and the stories it names",
+          "nature": "improvement",
+          "parent": "E-0003",
+          "parent_title": "Flaiover dashboard",
+          "status": "ready",
+          "blocked": true,
+          "age_seconds": 5400,
+          "shared": [
+            {
+              "holder": "S-0440",
+              "held": "S-0446",
+              "paths": [
+                "flaiover/src/lib/activity.ts"
+              ],
+              "split": "S-0446 changes the card's lines; S-0440 leaves them alone",
+              "by": "agent-S-0440",
+              "at": "2026-10-16T08:40:00Z",
+              "conversation": "MS-0021"
+            }
+          ]
+        },
+        "flow": {
+          "lanes": [
+            {
+              "name": "backlog",
+              "title": "backlog",
+              "kind": "queue",
+              "ordered": true,
+              "initial": true
+            },
+            {
+              "name": "ready",
+              "title": "ready",
+              "kind": "queue",
+              "wip_limit": 5,
+              "takes_limit": true,
+              "ordered": true
+            },
+            {
+              "name": "in-progress",
+              "title": "in-progress",
+              "kind": "active",
+              "wip_limit": 2,
+              "takes_limit": true
+            },
+            {
+              "name": "review",
+              "title": "review",
+              "kind": "waiting",
+              "wip_limit": 3,
+              "takes_limit": true
+            },
+            {
+              "name": "done",
+              "title": "done",
+              "kind": "accepted"
+            },
+            {
+              "name": "cancelled",
+              "title": "cancelled",
+              "kind": "cancelled"
+            }
+          ],
+          "transitions": []
+        },
+        "draggable": true,
+        "activity": {
+          "state": "waiting",
+          "why": "held (overlap): touches flaiover/src/lib/components, which S-0441 (in progress) touches; starts when S-0441 is accepted, cancelled, or sent back",
+          "run": {
+            "story": "S-0446",
+            "command": "",
+            "agent": "",
+            "started": ""
+          },
+          "hold": {
+            "code": "overlap",
+            "reason": "held (overlap): touches flaiover/src/lib/components, which S-0441 (in progress) touches; starts when S-0441 is accepted, cancelled, or sent back",
+            "asked": [
+              {
+                "by": "S-0441",
+                "conversation": "MS-0022",
+                "at": "2026-10-16T09:00:00Z"
+              }
+            ]
+          }
+        }
+      }
     }
   ]
 }

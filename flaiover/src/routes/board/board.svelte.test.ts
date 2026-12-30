@@ -960,7 +960,7 @@ describe('a move to done refused for lint the fix left (S-0465)', () => {
 		c = mount(BoardPage, { target: document.body });
 		await settle();
 		document
-			.querySelector('a[data-id="S-0041"]')!
+			.querySelector('[data-card="S-0041"] a[data-id="S-0041"]')!
 			.dispatchEvent(new Event('dragstart', { bubbles: true }));
 		document
 			.querySelector('section[data-lane="done"]')!
@@ -1126,7 +1126,7 @@ describe("each lane's heading opens or closes it on a narrow screen (S-0462)", (
 			lane(state).querySelector('[data-testid="lane-counts"]')!.textContent!.trim();
 		expect(counts('backlog')).toBe('0 | 0 | 0');
 		document
-			.querySelector('a[data-id="S-0001"]')!
+			.querySelector('[data-card="S-0001"] a[data-id="S-0001"]')!
 			.dispatchEvent(new Event('dragstart', { bubbles: true }));
 		document
 			.querySelector('section[data-lane="backlog"]')!
@@ -1244,7 +1244,7 @@ describe('a board for a workflow with a state renamed and one added (S-0753)', (
 		flushSync();
 	};
 	const drag = (id: string) => {
-		const link = document.querySelector(`a[data-id="${id}"]`)!;
+		const link = document.querySelector(`[data-card="${id}"] a[data-id="${id}"]`)!;
 		link.dispatchEvent(new Event('dragstart', { bubbles: true }));
 	};
 	const takes = (name: string) => {
@@ -1651,7 +1651,8 @@ describe('a board for a workflow with the validating lane (S-1013)', () => {
 		await open();
 		const inLane = lane('validating').querySelector('[data-testid="lane-step"]')!;
 		expect(inLane.textContent).toBe('running integration');
-		const card = (id: string) => document.querySelector(`a[data-id="${id}"]`)!;
+		// the card's wrapper: its details sit beside its link, not in it (S-1052)
+		const card = (id: string) => document.querySelector(`[data-card="${id}"]`)!;
 		expect(card('S-0002').querySelector('[data-testid="approval"]')!.textContent).toBe(
 			'approved by olive, 1st in line'
 		);

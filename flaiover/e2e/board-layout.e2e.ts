@@ -133,4 +133,51 @@ test.describe('at 1440px', () => {
 		await expectOpen(page, STATES);
 		expect(await overflow(page)).toBeLessThanOrEqual(0);
 	});
+
+	// S-1052: the card's title is its link, stretched over the card, and its parent a link of its
+	// own above it; a mark with a tooltip sits above the overlay too, and a click on it still opens
+	// the item.
+	test('a card opens its item from its title and a mark with a tooltip, and its parent from the parent', async ({
+		page
+	}) => {
+		const held = boardCard('S-9002', 'ready', {
+			parent: 'E-0001',
+			parent_title: 'An epic',
+			blocked: true,
+			blocked_reason: 'waiting on the cluster'
+		});
+		await page.route(/\/api\/board(\?|$)/, (route) =>
+			route.fulfill({ json: fakeBoard([held], { order: ['S-9002'] }) })
+		);
+		await arrive(page);
+		const card = page.locator('[data-card="S-9002"]');
+		const link = card.locator('a[data-id="S-9002"]');
+		const parent = card.locator('[data-testid="parent"] a');
+		const flag = card.locator('[data-testid="blocked"]');
+		await expect(link).toHaveText('A story in ready');
+		await expect(parent).toHaveText('E-0001');
+		await expect(flag).toHaveAttribute('title', 'waiting on the cluster');
+		// the flag is what the pointer finds over it, so its tooltip shows, not the link's overlay
+		const onTop = await flag.evaluate((el) => {
+			const box = el.getBoundingClientRect();
+			return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === el;
+		});
+		expect(onTop).toBe(true);
+
+		// Tab reaches the card's link from the lane's heading, then the parent's
+		await toggle(page, 'ready').focus();
+		await page.keyboard.press('Tab');
+		await expect(link).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(parent).toBeFocused();
+
+		await link.click();
+		await expect(page).toHaveURL(/\/items\/S-9002(\?|$)/);
+		await page.goBack();
+		await flag.click();
+		await expect(page).toHaveURL(/\/items\/S-9002(\?|$)/);
+		await page.goBack();
+		await parent.click();
+		await expect(page).toHaveURL(/\/items\/E-0001(\?|$)/);
+	});
 });
