@@ -55,19 +55,35 @@ func (s *sedReader) delimited(delim byte, regex bool) bool {
 		s.at++
 		switch {
 		case c == '\\':
-			s.at++
+			s.at = min(s.at+1, len(s.text))
 		case c == delim:
 			return true
 		case regex && c == '[':
-			// a ] that comes first, after a ^ or not, is one of the set
-			s.skip("^")
-			s.skip("]")
-			if end := strings.IndexByte(s.text[min(s.at, len(s.text)):], ']'); end >= 0 {
-				s.at += end + 1
-			}
+			s.at += endOfSet(s.text[s.at:], false)
 		}
 	}
 	return false
+}
+
+// endOfSet is where the bracket expression ends whose [ text follows, past its
+// ], and 0 when it does not end on its line. A ] that comes first, after a ^
+// or not, is one of the set, as is each in a class such as [:space:]; escapes
+// says a backslash escapes the character after it, as in awk.
+func endOfSet(text string, escapes bool) int {
+	at := len(text) - len(strings.TrimPrefix(strings.TrimPrefix(text, "^"), "]"))
+	for ; at < len(text) && text[at] != '\n'; at++ {
+		switch {
+		case text[at] == ']':
+			return at + 1
+		case text[at] == '\\' && escapes:
+			at++
+		case text[at] == '[' && at+1 < len(text) && strings.IndexByte(":.=", text[at+1]) >= 0:
+			if end := strings.Index(text[at+2:], text[at+1:at+2]+"]"); end >= 0 {
+				at += end + 3
+			}
+		}
+	}
+	return 0
 }
 
 // address goes past one address, when there is one: a number, with a step, $,

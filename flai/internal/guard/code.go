@@ -167,7 +167,7 @@ func (l *language) judge(k code) wrote {
 				// the parenthesis may be what stands before the next call's name
 				from--
 			}
-			if !paren && (!l.bare || !beginsArgument(k.text[end:])) {
+			if !paren && !l.givenBare(k.text, name, end) {
 				from = max(from, name+1)
 				continue
 			}
@@ -189,10 +189,42 @@ func (l *language) judge(k code) wrote {
 	return out
 }
 
-// beginsArgument says whether text, after a call's name with no parenthesis,
-// begins an argument: a quote or a variable.
-func beginsArgument(text string) bool {
-	return text != "" && strings.IndexByte("\"'$@", text[0]) >= 0
+// statement matches the text before a word where a statement or an expression
+// begins, in the languages whose calls may go without parentheses, so that the
+// word is a call and not one in a text.
+const statement = `(?:^|[;{(=|&\n]|=>|\b(?:and|or|not|if|unless|while|until|then|do|else|begin|return|print|puts|p)\b)\s*`
+
+// atStatement is statement at the end of a text, and bareArgument matches what
+// begins an argument that is no quote and no variable, a word, a splat, a
+// list, a reference, or a glob.
+var (
+	atStatement  = regexp.MustCompile(statement + `$`)
+	bareArgument = regexp.MustCompile(`^(?:\w|\*[\w$@]|&\w|\[|\\|<[\w$*.~/])`)
+)
+
+// givenBare says whether the call text[name:end], which no parenthesis
+// follows, is given an argument: a variable, or a quote after a blank; or a
+// quote with none before it, which may end a text, or a word or the like after
+// one, for a call named with its module or one that begins a statement, since
+// any other is a word of a text.
+func (l *language) givenBare(text string, name, end int) bool {
+	if !l.bare || end == len(text) {
+		return false
+	}
+	call := strings.TrimRight(text[name:end], " \t")
+	blank, quote := len(call) < end-name, strings.IndexByte("\"'", text[end]) >= 0
+	switch {
+	case strings.IndexByte("$@", text[end]) >= 0, quote && blank:
+		return true
+	case !quote && (!blank || !bareArgument.MatchString(text[end:])):
+		return false
+	}
+	return strings.ContainsAny(call, ".:") || beginsStatement(text, name)
+}
+
+// beginsStatement says whether a statement or an expression begins at text[at].
+func beginsStatement(text string, at int) bool {
+	return atStatement.MatchString(text[max(0, at-40):at])
 }
 
 // judge is what the call w writes given its arguments, and false when one is

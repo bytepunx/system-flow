@@ -72,11 +72,19 @@ var pythonCalls = &language{
 
 // pathMethods matches a call of a path object's method that writes, or of an
 // open method.
-var pathMethods = regexp.MustCompile(`\.\s*(write_text|write_bytes|touch|unlink|rmdir|mkdir|rename|symlink_to|hardlink_to|open|extractall|extract)\s*\(`)
+var pathMethods = regexp.MustCompile(`\.\s*(write_text|write_bytes|touch|unlink|rmdir|mkdir|rename|replace|symlink_to|hardlink_to|open|extractall|extract)\s*\(`)
 
 // moduleReceiver matches a module whose function of a method's name the
 // table of the language judges, at the end of the text before it.
 var moduleReceiver = regexp.MustCompile(`(?:^|[^\w])(?:os|shutil|io|codecs|gzip|bz2|lzma|tarfile|shelve|dbm|dbm\.\w+|builtins)\s*$`)
+
+// pathObject matches a path object made by a call at the end of the text
+// before a method's name, and pathClass the class itself, whose method takes
+// the object as its first argument.
+var (
+	pathObject = regexp.MustCompile(`\bPath\([^()]*\)\s*$`)
+	pathClass  = regexp.MustCompile(`\bPath\s*$`)
+)
 
 // openMode matches a string that is the mode of an open, and no name.
 var openMode = regexp.MustCompile(`^[rwaxbtU+]{1,4}$`)
@@ -99,6 +107,9 @@ func pythonMethods(l *language, text string) wrote {
 		if !ok {
 			return wrote{files: out.files, unread: unnamed(l.name, text[at[2]:])}
 		}
+		if pathClass.MatchString(before) && len(args) > 0 {
+			before, args = args[0], args[1:]
+		}
 		var names []string
 		switch name {
 		case "extract", "extractall":
@@ -115,17 +126,21 @@ func pythonMethods(l *language, text string) wrote {
 				out.files = append(out.files, ".")
 			}
 		case "open":
-			mode, _ := argument(args, "0,mode")
+			mode, given := argument(args, "0,mode")
 			value, literal := l.literal(mode)
+			if _, named := argument(args, ",mode"); given && !literal && (named || pathObject.MatchString(before)) {
+				return wrote{files: out.files, unread: unnamed(l.name, text[lineStart(text, at[0]):])}
+			}
 			if !literal || !openMode.MatchString(value) || !strings.ContainsAny(value, writeModes) {
 				continue
 			}
 			fallthrough
 		default:
-			if name == "rename" {
+			if name == "rename" || name == "replace" {
 				to, given := argument(args, "0,target")
-				if !given {
-					// a table's rename, which names its columns
+				if !given || name == "replace" && (len(args) != 1 || strings.HasPrefix(to, "{")) {
+					// a table's rename, which names its columns, and a
+					// string's replace, which takes two
 					continue
 				}
 				names = append(names, to)
@@ -168,7 +183,13 @@ var nodeCalls = &language{
 		{call: `Deno\.copyFile(?:Sync)?`, paths: []string{"1"}},
 		{call: `Deno\.open(?:Sync)?`, paths: []string{"0"}, mode: "1", modes: writeModes},
 	},
-	hides: patterns(`(\bBun\.file\([^)]*\)\s*\.\s*(?:writer|write|delete|unlink)\b)`),
+	hides: patterns(
+		`(\bBun\.file\([^)]*\)\s*\.\s*(?:writer|write|delete|unlink)\b)`,
+		// one of fs's kept under another name, handed on, or called through one
+		`(\.\s*`+nodeWrites+`\s*(?:$|[\n;,)\]}|]|\.\s*(?:bind|call|apply)\b))`,
+		`(\[\s*["']`+nodeWrites+`["']\s*\])`,
+		`(\b`+nodeWrites+`\s*(?::|\bas\b)\s*\w)`,
+	),
 	runs: patterns(
 		`\b(child_process\b)`,
 		`(?:^|[^\w.$])((?:eval|Function)\s*\()`,
@@ -180,6 +201,9 @@ var nodeCalls = &language{
 	),
 }
 
+// nodeWrites matches a function of fs that writes by a name nothing else has.
+const nodeWrites = `(?:(?:writeFile|appendFile|truncate|mkdtemp|copyFile|rmdir|unlink|symlink|mkdir)(?:Sync)?|(?:rm|cp|open|link|rename)Sync|createWriteStream)`
+
 // nodeFiles matches a JavaScript text that names Node's fs module.
 const nodeFiles = `\bfs\b|\bfsp\b`
 
@@ -187,7 +211,7 @@ const nodeFiles = `\bfs\b|\bfsp\b`
 // mode may be part of the path, is perlOpens'.
 var perlCalls = &language{
 	name:   langPerl,
-	before: `\w$@%&>:/{-`,
+	before: `\w$@%>/-`,
 	bare:   true,
 	quoted: regexp.MustCompile(`[$@]`),
 	writes: []writing{
@@ -197,20 +221,26 @@ var perlCalls = &language{
 		{call: `copy|cp`, paths: []string{"1"}, needs: `File::Copy`},
 		{call: `move|mv`, paths: []string{"0", "1"}, needs: `File::Copy`},
 	},
-	hides: patterns(`(?:^|[;{\s])((?:unlink|rmdir|mkdir)\s*(?:$|[;}]|glob\b|<))`, `\b(sysopen\b)`),
+	hides: patterns(`(?:^|[;{\s])((?:unlink|rmdir|mkdir)\s*(?:$|[;}]|glob\b|<))`, `\b(sysopen\b)`, `\b((?:IO::File|FileHandle)\s*->\s*new\b[^;\n]*[,>])`, `(->\s*spew\w*)`),
 	runs: patterns(
 		ticks,
-		`(?:^|[^\w$@%&>:/{-])((?:system|exec|readpipe|syscall)\s*[("'$@q])`,
-		`(?:^|[^\w$@%&>:/{-])(qx\s*[^\w\s,;=)])`,
-		`(?:^|[^\w$@%&>:/{-])((?:eval|do)\s*[("'$q])`,
-		`(?:^|[^\w$@%&>:/{-])(eval\s*(?:$|;))`,
+		`(?:^|[^\w$@%>/-])((?:system|exec|readpipe|syscall)(?:\s*[($@{]|\s+["']))`,
+		`(?:^|[^\w$@%>/-])(qx\s*[^\w\s,;=)])`,
+		`(?:^|[^\w$@%>/-])((?:eval|do)(?:\s*[($]|\s+["']))`,
+		statement+`((?:system|exec|readpipe|syscall|eval|do)(?:["']|\s+(?:\w|<[\w$]|\\)))`,
+		statement+`((?:system|exec|readpipe|syscall|eval|do)\s+q\W)`,
+		`(?:^|[^\w$@%>/-])(eval\s*(?:$|;))`,
 		`\b(IPC::\w+)`,
 	),
 	more: perlOpens,
 }
 
 // perlOpen matches a call of Perl's open, with its file handle.
-var perlOpen = regexp.MustCompile(`(?:^|[^\w$@%&>:/{-])(open)\b\s*(\()?\s*(?:my\b|our\b|local\b|[A-Z$*])`)
+var perlOpen = regexp.MustCompile(`(?:^|[^\w$@%>/-])(open)\b\s*(\()?\s*(?:my\b|our\b|local\b|[A-Z$*]|[a-z]\w*\s*,)`)
+
+// lowercase matches a file handle named in small letters, which reads as a word
+// of a text does.
+var lowercase = regexp.MustCompile(`^[a-z]\w*\s*,`)
 
 // perlOpens are the files Perl's open writes: its third argument when the
 // second is a mode that writes, or what follows the mode in the second; one
@@ -222,6 +252,9 @@ func perlOpens(l *language, text string) wrote {
 		begin := at[3]
 		if paren {
 			begin = at[5]
+		}
+		if handle := strings.TrimLeft(text[begin:], " \t"); !paren && lowercase.MatchString(handle) && !beginsStatement(text, at[2]) {
+			continue
 		}
 		args, ok := callArguments(text[begin:], paren)
 		if !ok {
@@ -263,21 +296,22 @@ func perlOpens(l *language, text string) wrote {
 // rubyCalls are Ruby's, which may go without parentheses.
 var rubyCalls = &language{
 	name:   langRuby,
-	before: `\w.$@:`,
+	before: `\w.$@`,
 	bare:   true,
 	quoted: regexp.MustCompile(`#[{$@]`),
 	writes: []writing{
-		{call: `(?:(?:File|IO)\.(?:open|new)|open)`, paths: []string{"0"}, mode: "1,mode", modes: writeModes},
-		{call: `(?:File|IO)\.(?:write|binwrite|truncate|mkfifo)|File\.(?:delete|unlink)|Dir\.(?:mkdir|rmdir|delete|unlink)`, paths: []string{"0"}},
-		{call: `File\.(?:rename|symlink|link)`, paths: []string{"0", "1"}},
-		{call: `FileUtils\.(?:rm|rm_f|rm_r|rm_rf|remove|rmtree|mkdir|mkdir_p|makedirs|mkpath|rmdir|touch|remove_dir|remove_file|remove_entry)`, paths: []string{"0"}},
-		{call: `FileUtils\.(?:cp|cp_r|copy|copy_file|copy_entry|install)`, paths: []string{"1"}},
-		{call: `FileUtils\.(?:mv|move|ln|ln_s|ln_sf|link|symlink)`, paths: []string{"0", "1"}},
+		{call: `(?:(?:File|IO)(?:\.|::)(?:open|new)|(?:Kernel\.)?open)`, paths: []string{"0"}, mode: "1,mode", modes: writeModes},
+		{call: `(?:File|IO)(?:\.|::)(?:write|binwrite|truncate|mkfifo)|File(?:\.|::)(?:delete|unlink)|Dir(?:\.|::)(?:mkdir|rmdir|delete|unlink)`, paths: []string{"0"}},
+		{call: `File(?:\.|::)(?:rename|symlink|link)`, paths: []string{"0", "1"}},
+		{call: `FileUtils(?:\.|::)(?:rm|rm_f|rm_r|rm_rf|remove|rmtree|mkdir|mkdir_p|makedirs|mkpath|rmdir|touch|remove_dir|remove_file|remove_entry)`, paths: []string{"0"}},
+		{call: `FileUtils(?:\.|::)(?:cp|cp_r|copy|copy_file|copy_entry|install)`, paths: []string{"1"}},
+		{call: `FileUtils(?:\.|::)(?:mv|move|ln|ln_s|ln_sf|link|symlink)`, paths: []string{"0", "1"}},
 	},
 	hides: patterns(`\b(include\s+FileUtils\b)`, `\b(Pathname\b[^\n;]*\.(?:write|binwrite|delete|unlink|rmtree|mkpath|mkdir|rmdir|rename)\b)`),
 	runs: patterns(
 		ticks,
-		`(?:^|[^\w.$@:])((?:system|exec|spawn|eval|load|syscall)\s*[("'%])`,
+		`(?:^|[^\w.$@:]|::)((?:system|exec|spawn|eval|load|syscall)(?:\s*[(%$@]|\s+["']))`,
+		statement+`((?:system|exec|spawn|eval|load|syscall)(?:["']|\s+(?:\w|\*\w|\[|<<)))`,
 		`(?:^|[^\w])((?:Kernel|Process)\.(?:system|exec|spawn|load|eval)\b)`,
 		`(?:^|[^\w])((?:instance|class|module)_eval\b|binding\.eval\b)`,
 		`(?:^|[^\w])(%x\W)`,
@@ -289,7 +323,7 @@ var rubyCalls = &language{
 // phpCalls are PHP's.
 var phpCalls = &language{
 	name:   langPHP,
-	before: `\w$>:`,
+	before: `\w$>`,
 	quoted: regexp.MustCompile(`\$`),
 	writes: []writing{
 		{call: `(?i:file_put_contents|unlink|mkdir|rmdir|touch)`, paths: []string{"0,filename,directory"}},
@@ -300,7 +334,7 @@ var phpCalls = &language{
 	hides: patterns(`(?i)(->\s*(?:extractTo|openFile)\s*\()`),
 	runs: patterns(
 		ticks,
-		`(?i)(?:^|[^\w$>:])((?:exec|system|passthru|shell_exec|popen|proc_open|pcntl_exec|eval|assert|create_function|dl)\s*\()`,
+		`(?i)(?:^|[^\w$>:]|[^:]:)((?:exec|system|passthru|shell_exec|popen|proc_open|pcntl_exec|eval|assert|create_function|dl)\s*\()`,
 	),
 }
 

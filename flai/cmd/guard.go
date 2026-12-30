@@ -124,8 +124,9 @@ go fmt, prettier --write, eslint --fix, or golangci-lint --fix, through the
 flags and operands by which curl, wget, tar, unzip, zip, gzip, rsync, scp,
 split, sort, uniq, yq, sed's w, a text editor, and git diff --output write,
 or through the code it runs, as below, and passes when each file it writes
-is a path written out that leads under /tmp or the system temporary folder,
-its symbolic links followed, or is a device such as /dev/null, or the
+is a path written out that leads under /tmp, /dev/shm, or the system
+temporary folder, its symbolic links followed, or is a device such as
+/dev/null, or the
 redirection duplicates a descriptor (2>&1). A relative path, or one held in
 a variable, is refused. The refusal names the command and the file and tells
 the sub-agent to put the correction in its final message. Every other sub-agent, a task sub-agent
@@ -136,10 +137,10 @@ A strategic role's own shell command that writes a file is held to the
 folders its role file's files names, as its Edit and Write are (S-0920,
 ADR-0351): the planner's, the orchestrator's, the analyzer's, the
 curator's, and a defined role's. Every file a simple command writes, by the
-forms above, passes only when it leads under /tmp or the system temporary
-folder, is a device such as /dev/null, or is under such a folder; a
-descriptor duplication (2>&1) writes none. A relative path is taken from the project's root; one held in
-a variable is refused. The analyzer may write under the design folder's
+forms above, passes only when it leads under /tmp, /dev/shm, or the system
+temporary folder, is a device such as /dev/null, or is under such a folder; a
+descriptor duplication (2>&1) writes none. A relative path is taken from the
+project's root; one held in a variable is refused. The analyzer may write under the design folder's
 analysis/; the planner, the orchestrator, and the curator, whose files name
 no folder, write nowhere else. The refusal names the command, the file, and
 the folders the role may edit.
@@ -157,7 +158,8 @@ refusal says what to write instead. A link made with ln, or cp's -s or -l, is
 judged for what it leads to. make passes with a makefile git tracks and is
 refused with another. It reads text and is no sandbox: it does not see what a
 module, a library, python -m, a package script, a make target, or a compiled
-program writes, nor code that hides what it calls.
+program writes, a program on no list, a command given to a program's own
+flag, code that hides what it calls, nor a hard link made earlier.
 
 Every sub-agent may run flai components list, and a sub-agent that is not
 read-only, a story's task sub-agent among them, may run flai components

@@ -82,25 +82,22 @@ func (a *awkReader) pattern() bool {
 	case "print", "printf", "return", "in", "case":
 		return true
 	}
+	if before := strings.TrimRight(a.text[:a.at], " \t\r"); strings.HasSuffix(before, "++") || strings.HasSuffix(before, "--") {
+		return false
+	}
 	return a.before == 0 || !awkName(a.before) && strings.IndexByte(`)]$"`, a.before) < 0
 }
 
 // skipPattern goes past the pattern that begins here; a / within brackets
 // does not end it.
 func (a *awkReader) skipPattern() {
-	set := false
 	for a.at++; a.at < len(a.text); a.at++ {
-		switch c := a.text[a.at]; {
-		case c == '\\':
+		switch a.text[a.at] {
+		case '\\':
 			a.at++
-		case c == '[' && !set:
-			set = true
-			if rest := strings.TrimPrefix(a.text[a.at+1:], "^"); strings.HasPrefix(rest, "]") {
-				a.at += len(a.text[a.at+1:]) - len(rest) + 1
-			}
-		case c == ']':
-			set = false
-		case c == '/' && !set, c == '\n':
+		case '[':
+			a.at += endOfSet(a.text[a.at+1:], true)
+		case '/', '\n':
 			a.at++
 			return
 		}

@@ -212,6 +212,12 @@ func TestSedWritesReadsTheScript(t *testing.T) {
 		{"y", nil, false},
 		{"s", nil, false},
 		{"/x", nil, false},
+		{`s/a\`, nil, false},
+		{`/a\`, nil, false},
+		{`y/a\`, nil, false},
+		{"s/[[:space:]/]+/_new_/g", nil, false},
+		{"s/[^][.w.]/]/e/w out", []string{"out"}, false},
+		{"s/[a/w x", nil, false},
 		{"", nil, false},
 	} {
 		files, runs := sedWrites(c.script)
