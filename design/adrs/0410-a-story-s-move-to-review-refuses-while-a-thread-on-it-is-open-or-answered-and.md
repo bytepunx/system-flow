@@ -76,6 +76,7 @@ The orchestrator's finding changes what S-1061 wrote. S-1061 had the orchestrato
 ### 3. The awaiting block covers every thread that awaits the operator
 
 - ADR-0205 §5's block, `awaiting the operator on TH-nnnn`, now covers any thread on a story in progress, on one of its tasks, or on its narrative that awaits the operator, whoever opened it.
+- flai's own send-back threads that ask the agent for a fix (§2) do not count while flai wrote their newest entry. Once the agent writes on one, it awaits the operator and counts like any other.
 - It holds while the agent runs, after the agent ended asking, and after it ended any other way.
 - flai serve releases the block when no thread on the story awaits the operator. When another such thread remains, flai serve closes the interval and opens one that names it.
 - The story stays in progress and counts to the in-progress limit.
