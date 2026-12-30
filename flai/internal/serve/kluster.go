@@ -1226,10 +1226,10 @@ func (p *klusterPass) ranChecks(repo *workitem.Repo, j klusterJob, outcome strin
 
 // untried puts what the pass tried for story's namespace back as it stood
 // before a job flai serve's stop cut: before, or nothing when had says there
-// was none. What was tried keeps a head only for a job that ended, or, as
-// running, for a checks run alone a killed flai serve left, which counts as
-// not tried, so the next serve's first look queues the cut one again at the
-// same head (ADR-0335 §2).
+// was none, so the next serve's first look queues the cut one again at the
+// same head (ADR-0335 §2). What was tried keeps a head for a job that ended,
+// and, as running, for a checks run alone under way, which a killed flai
+// serve leaves so and lookReview counts as not tried.
 func (p *klusterPass) untried(repo *workitem.Repo, story string, before klusterTried, had bool) {
 	if had {
 		p.tried(repo, before)
