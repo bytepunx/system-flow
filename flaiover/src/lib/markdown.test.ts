@@ -275,3 +275,93 @@ describe('log paths (S-0785)', () => {
 		expect(root.querySelectorAll('a')).toHaveLength(2);
 	});
 });
+
+describe('artifact IDs (S-1051)', () => {
+	function shown(markdown: string) {
+		const root = document.createElement('div');
+		root.innerHTML = render(markdown, 'design/system/a.md');
+		return root;
+	}
+	const hrefs = (root: Element) =>
+		[...root.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+
+	it('links an ID in prose, in a list item, and in a table cell to its item page', () => {
+		const lines = ['See S-1051 now.', '', '- after T-4465', '', '| ID |', '|---|', '| E-0045 |'];
+		const root = shown(lines.join('\n'));
+		expect(hrefs(root)).toEqual(['/items/S-1051', '/items/T-4465', '/items/E-0045']);
+		expect(root.querySelector('p a')!.textContent).toBe('S-1051');
+		expect(root.querySelector('li a')!.textContent).toBe('T-4465');
+		expect(root.querySelector('td a')!.textContent).toBe('E-0045');
+		expect(root.querySelector('p')!.textContent).toBe('See S-1051 now.');
+	});
+
+	it('links each kind to where it leads', () => {
+		const root = shown('TH-1595, ADR-0017, D-0012, I-0037, and MS-0001\n');
+		expect(hrefs(root)).toEqual([
+			'/threads?thread=TH-1595',
+			'/go/ADR-0017',
+			'/go/D-0012',
+			'/go/I-0037',
+			'/messages#MS-0001'
+		]);
+	});
+
+	it('leaves an ID in a heading text, with the id the heading had', () => {
+		const heading = shown('## S-1051 plan\n').querySelector('h2')!;
+		expect(heading.id).toBe('s-1051-plan');
+		expect(hrefs(heading)).toEqual(['#s-1051-plan']);
+		expect(heading.textContent).toBe('S-1051 plan');
+	});
+
+	it('leaves an ID that is the text of a link, or of an autolink, to that link', () => {
+		const root = shown('[S-1051 notes](../b.md) and https://example.com/S-1051\n');
+		expect(hrefs(root)).toEqual(['/docs/design/b.md', 'https://example.com/S-1051']);
+		expect(root.querySelector('a a')).toBeNull();
+	});
+
+	it('leaves an ID in a fenced or an indented block as text', () => {
+		const root = shown(['```', 'flai move S-1051 review', '```', '', '    S-1051', ''].join('\n'));
+		expect(hrefs(root)).toEqual([]);
+		expect([...root.querySelectorAll('pre')].map((p) => p.textContent)).toEqual([
+			'flai move S-1051 review\n',
+			'S-1051\n'
+		]);
+	});
+
+	it('links a code span that is one ID whole, keeping its code element inside the link', () => {
+		const html = render('Pull `S-1051` next.\n', '');
+		expect(html).toContain('<a href="/items/S-1051"><code>S-1051</code></a>');
+	});
+
+	it('leaves an ID in a code span that says more unlinked', () => {
+		const root = shown('Run `flai move S-1051 review` now.\n');
+		expect(hrefs(root)).toEqual([]);
+		expect(root.querySelector('code')!.textContent).toBe('flai move S-1051 review');
+	});
+
+	it('leaves an ID in a log path part of the log link', () => {
+		const log = '.flai-cache/kluster/logs/S-1051/build-api.log';
+		const root = shown(`its log is ${log} and \`~/S-1051.log\`\n`);
+		const links = [...root.querySelectorAll('a')].map((a) => [a.dataset.path, a.textContent]);
+		expect(links).toEqual([
+			[log, log],
+			['~/S-1051.log', '~/S-1051.log']
+		]);
+	});
+
+	it('leaves an ID in a repository path as text, in prose and in a code span', () => {
+		const root = shown(
+			'see wip/threads/TH-1595-plan.md, `wip/threads/TH-1595-plan.md`, and design/digest/D-0012.md\n'
+		);
+		expect(hrefs(root)).toEqual([]);
+		expect(root.textContent!.trim()).toBe(
+			'see wip/threads/TH-1595-plan.md, wip/threads/TH-1595-plan.md, and design/digest/D-0012.md'
+		);
+	});
+
+	it('renders text with no ID as it did', () => {
+		expect(render('No IDs here: S-12, MS-DOS, and `story`.\n', '')).toBe(
+			'<p>No IDs here: S-12, MS-DOS, and <code>story</code>.</p>\n'
+		);
+	});
+});

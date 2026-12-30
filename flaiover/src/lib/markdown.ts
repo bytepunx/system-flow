@@ -1,13 +1,15 @@
 // Client-side markdown rendering for the documentation explorer. Runs in
 // the browser from raw markdown served by /api/docs/file. Mermaid and shiki
-// are loaded lazily by enhance() after the HTML is in the DOM, and each
-// repository markdown file the HTML links or names gets an edit control (S-0378).
+// are loaded lazily by enhance() after the HTML is in the DOM, each
+// repository markdown file the HTML links or names gets an edit control (S-0378),
+// and each artifact ID it names links to where it leads (S-1051).
 import MarkdownIt from 'markdown-it';
 import anchor from 'markdown-it-anchor';
 import taskLists from 'markdown-it-task-lists';
 import type { StateCore, Token } from 'markdown-it';
 import type { Attachment } from 'svelte/attachments';
 import { editLink, fileRef, type EditLink, type LinkOptions } from './filelinks';
+import { idHref, splitIds } from './idlinks';
 import { logHref, splitLogPaths } from './logs';
 import { projectState } from './project.svelte';
 
@@ -41,14 +43,22 @@ md.renderer.rules.fence = (tokens, idx, options, env, self) => {
 // views, as LogLink does (S-0785): flai serve names a failure's log on threads and messages, often
 // in backticks, and the operator reads it there rather than in a shell. A code span keeps its code
 // element inside the link. Fenced and indented code, and text already inside a link, stay as they are.
-function logLink(state: StateCore, path: string, inner: Token): Token[] {
+function linkTo(state: StateCore, attrs: [string, string][], inner: Token): Token[] {
 	const open = new state.Token('link_open', 'a', 1);
-	open.attrs = [
-		['href', logHref(path, projectState.current)],
-		['title', `Show ${path}`],
-		['data-path', path]
-	];
+	open.attrs = attrs;
 	return [open, inner, new state.Token('link_close', 'a', -1)];
+}
+
+function logLink(state: StateCore, path: string, inner: Token): Token[] {
+	return linkTo(
+		state,
+		[
+			['href', logHref(path, projectState.current)],
+			['title', `Show ${path}`],
+			['data-path', path]
+		],
+		inner
+	);
 }
 
 function leaf(state: StateCore, like: Token, content: string): Token {
@@ -58,7 +68,9 @@ function leaf(state: StateCore, like: Token, content: string): Token {
 	return t;
 }
 
-function linkLogPaths(state: StateCore): void {
+// Replace each text and code span token of every inline block that is not inside a link. Fenced
+// and indented code are blocks of their own, never inline, so no rule here reaches them.
+function outsideLinks(state: StateCore, replace: (t: Token) => Token[]): void {
 	for (const block of state.tokens) {
 		if (block.type !== 'inline' || !block.children) continue;
 		let inLink = 0;
@@ -66,15 +78,45 @@ function linkLogPaths(state: StateCore): void {
 			if (t.type === 'link_open') inLink++;
 			if (t.type === 'link_close') inLink--;
 			if (inLink > 0 || (t.type !== 'text' && t.type !== 'code_inline')) return [t];
-			const parts = splitLogPaths(t.content);
-			if (!parts.some((p) => 'path' in p)) return [t];
-			return parts.flatMap((p) =>
-				'path' in p ? logLink(state, p.path, leaf(state, t, p.path)) : [leaf(state, t, p.text)]
-			);
+			return replace(t);
 		});
 	}
 }
+
+function linkLogPaths(state: StateCore): void {
+	outsideLinks(state, (t) => {
+		const parts = splitLogPaths(t.content);
+		if (!parts.some((p) => 'path' in p)) return [t];
+		return parts.flatMap((p) =>
+			'path' in p ? logLink(state, p.path, leaf(state, t, p.path)) : [leaf(state, t, p.text)]
+		);
+	});
+}
 md.core.ruler.push('log_links', linkLogPaths);
+
+// Each bare artifact ID in text links to where it leads in the dashboard, as lib/idlinks says
+// (S-1051): documents, threads, and messages name stories, threads, and ADRs, and the operator
+// follows them rather than searching. It runs after log_links, so an ID in a log path stays part of
+// that link, and it leaves text inside any link as it is, which keeps an ID in a heading text, the
+// anchor plugin having wrapped the heading in its permalink first, and the heading's id what it
+// was. A code span is linked only when it is one ID whole, keeping its code element inside the
+// link; an ID inside a path or a file's name stays text, as splitIds leaves it.
+function linkIds(state: StateCore): void {
+	outsideLinks(state, (t) => {
+		if (t.type === 'code_inline') {
+			const href = idHref(t.content);
+			return href ? linkTo(state, [['href', href]], t) : [t];
+		}
+		const runs = splitIds(t.content);
+		if (!runs.some((r) => r.link)) return [t];
+		return runs.flatMap((r) =>
+			r.link
+				? linkTo(state, [['href', r.link.href]], leaf(state, t, r.text))
+				: [leaf(state, t, r.text)]
+		);
+	});
+}
+md.core.ruler.push('id_links', linkIds);
 
 /** Resolve a relative link against the directory of the current document. */
 export function resolveRelative(docPath: string, href: string): string {
