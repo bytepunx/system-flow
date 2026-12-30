@@ -1128,6 +1128,9 @@ describe('Review', () => {
 				expect(waiting()).toBe(
 					'S-0041 is not stuck: it waits for its namespace s-0041 to be deployed and checked at the head c0ffee000000. flai serve deploys and checks one story at a time, and Accept turns on here once its deploy and checks pass there, with no reload.'
 				);
+				// the page's own sentence: the story's ID in it is no link (S-1082)
+				const line = document.querySelector('[data-testid="kluster-waiting"]')!;
+				expect(line.querySelector('a')).toBeNull();
 				expect(button('Accept').disabled).toBe(true);
 			});
 
