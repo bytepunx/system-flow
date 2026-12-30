@@ -51,7 +51,7 @@ On a window 768 pixels wide or more, the rail stays at the left. On a narrower o
 
 Every time the dashboard shows is in your browser's time zone, such as `2026-10-07 15:35 EDT`, and every date is the date there. flai records times in UTC; the dashboard converts them as it shows them, including a time flai names in a message it answers with. The text of a document or a narrative, and its front matter, is shown as it is written.
 
-The ID of an epic, a story, a task, a thread, a conversation, an ADR, an issue, or a digest entry, drawn as a link, underlined in a fixed-width font, leads to what it names: an epic, a story, or a task to its item page, a thread to the thread, a conversation to the conversation, and an ADR, an issue, or a digest entry to its document. Only the ID of the page or dialog you are on stays text, such as an item's own heading. An ID inside a file's path or a web address stays part of it, while IDs joined by a slash alone, such as `S-0514/T-2198`, each lead to their own item. A link keeps the project you are looking at, so it opens on the same project in a new tab. An issue recorded only on a story still open is not found until the story is accepted.
+The ID of an epic, a story, a task, a thread, a conversation, an ADR, an issue, or a digest entry, drawn as a link, underlined in a fixed-width font, leads to what it names: an epic, a story, or a task to its item page, a thread to the thread, a conversation to the conversation, and an ADR, an issue, or a digest entry to its document. A link keeps the project you are looking at, so it opens on the same project in a new tab. An issue recorded only on a story still open is not found until the story is accepted.
 
 ## Host flai
 
