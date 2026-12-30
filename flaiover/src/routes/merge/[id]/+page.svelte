@@ -9,7 +9,8 @@
 	// through POST /api/merge/[id]/block, whose answer is the file and the status after it, and the
 	// page says how many blocks wait for the operator. There is no Start, Accept, Finish, or Abandon:
 	// flai starts a merge, approves a file once none of its blocks is open, and continues the rebase
-	// once every file is (ADR-0400 §4). While no merge is open the page says so. With the rebase-merge
+	// once every file is (ADR-0400 §4). While no merge is open the page says so, the story it names
+	// a link (S-1054); the heading's story stays text, as it names this page. With the rebase-merge
 	// host action off, as the status says or a write's 403 finds, the blocks' writes are disabled and
 	// a notice names the action and links the Features page, with a 403's refusal drawn by Refusal,
 	// its Turn on reading the status again once it passes (S-1036); a 501 draws UpgradeNotice (S-1038).
@@ -24,6 +25,7 @@
 	import { api } from '$lib/api';
 	import { listen } from '$lib/events';
 	import { needOf, type FlaiNeed } from '$lib/flaineed';
+	import IdLink from '$lib/components/IdLink.svelte';
 	import LogText from '$lib/components/LogText.svelte';
 	import Refusal from '$lib/components/Refusal.svelte';
 	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
@@ -321,7 +323,7 @@
 	</div>
 {:else}
 	<p class="mt-4 text-sm" data-testid="merge-none">
-		No rebase merge of {data.story || id} is open. See its
+		No rebase merge of <IdLink id={data.story || id} /> is open. See its
 		<a class="underline" href={itemPage} data-testid="merge-story">item page</a>
 		or its
 		<a class="underline" href={reviewPage} data-testid="merge-review">review page</a>.

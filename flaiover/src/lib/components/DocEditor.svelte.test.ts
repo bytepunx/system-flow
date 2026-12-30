@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import DocEditor from './DocEditor.svelte';
 import { addedStateFlow, baselineFlow } from '$lib/lanes.fixture';
+import { projectState, resetForTests } from '$lib/project.svelte';
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
@@ -75,6 +76,7 @@ describe('DocEditor', () => {
 		c = undefined;
 		api.mockReset();
 		document.body.innerHTML = '';
+		resetForTests();
 	});
 
 	it('edits body and front matter of a design document and saves with the loaded hash', async () => {
@@ -385,6 +387,36 @@ describe('DocEditor', () => {
 			commit: 'abc1234',
 			committed: true
 		});
+	});
+
+	// S-1054: the story in the branch name links its item page, in a new tab so that the dialog's
+	// page stays as it is, with the tab's project
+	it('links the story in the branch name in a new tab, and the name still reads story/S-nnnn', async () => {
+		backend({ path: 'docs/users/flai.md', content: DOC, hash: 'h1', mode: 'full' });
+		projectState.pick('acme', false);
+		c = mount(DocEditor, {
+			target: document.body,
+			props: { path: 'docs/users/flai.md', story: 'S-0378' }
+		});
+		await settle();
+		const branch = document.querySelector('[data-testid="doc-editor-branch"]')!;
+		expect(branch.textContent).toBe('saves on branch story/S-0378');
+		const links = [...branch.querySelectorAll<HTMLAnchorElement>('a')];
+		expect(links).toHaveLength(1);
+		expect(links[0].textContent).toBe('S-0378');
+		expect(links[0].dataset.testid).toBe('id-link');
+		expect(links[0].dataset.id).toBe('S-0378');
+		expect(links[0].getAttribute('href')).toBe('/items/S-0378?project=acme');
+		expect(links[0].target).toBe('_blank');
+		expect(links[0].rel).toBe('noopener');
+	});
+
+	it('names no branch and links no story for a document saved on main', async () => {
+		backend({ path: 'docs/users/flai.md', content: DOC, hash: 'h1', mode: 'full' });
+		c = mount(DocEditor, { target: document.body, props: { path: 'docs/users/flai.md' } });
+		await settle();
+		expect(document.querySelector('[data-testid="doc-editor-branch"]')).toBeNull();
+		expect(document.querySelector('[data-testid="id-link"]')).toBeNull();
 	});
 
 	// S-0871: unsaved text is kept in the browser and laid over the next read

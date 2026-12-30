@@ -1,9 +1,11 @@
 // S-0442: the source picker offers Main and each story in progress or in review, hands up the one
-// chosen, and with a story lists the components its branch changes, marked, to pick.
+// chosen, and with a story lists the components its branch changes, marked, to pick. The story in
+// its branch's name links its item page in a new tab, with the tab's project (S-1054).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount, type ComponentProps } from 'svelte';
 import type { Component } from '$lib/server/repo';
 import { addedStateFlow, baselineFlow } from '$lib/lanes.fixture';
+import { projectState, resetForTests } from '$lib/project.svelte';
 import SourcePicker, { openStories, type ChangedComponent } from './SourcePicker.svelte';
 
 const STORIES = [
@@ -59,6 +61,7 @@ describe('SourcePicker (S-0442)', () => {
 		if (c) unmount(c);
 		c = undefined;
 		document.body.innerHTML = '';
+		resetForTests();
 	});
 
 	const q = (testid: string) => document.querySelector(`[data-testid="${testid}"]`);
@@ -113,6 +116,26 @@ describe('SourcePicker (S-0442)', () => {
 			text: 'S-0300 not in progress or in review'
 		});
 		expect(document.body.textContent).toContain('story/S-0300');
+	});
+
+	it("links the story in its branch's name in a new tab, and the name still reads story/S-nnnn", () => {
+		projectState.pick('acme', false);
+		show({ story: 'S-0442' });
+		expect(q('source-branch')!.textContent).toBe('story/S-0442');
+		const links = [...q('source-branch')!.querySelectorAll<HTMLAnchorElement>('a')];
+		expect(links).toHaveLength(1);
+		expect(links[0].textContent).toBe('S-0442');
+		expect(links[0].dataset.testid).toBe('id-link');
+		expect(links[0].dataset.id).toBe('S-0442');
+		expect(links[0].getAttribute('href')).toBe('/items/S-0442?project=acme');
+		expect(links[0].target).toBe('_blank');
+		expect(links[0].rel).toBe('noopener');
+	});
+
+	it('shows no branch and no link on Main', () => {
+		show();
+		expect(q('source-branch')).toBeNull();
+		expect(document.querySelector('[data-testid="id-link"]')).toBeNull();
 	});
 
 	it("lists the components the story's branch changes, marked, and picks one", () => {

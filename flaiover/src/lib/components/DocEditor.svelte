@@ -4,7 +4,9 @@
 	// a preview with the explorer's renderer, and what flai answered. It opens
 	// at a line, saves on a story's branch when given one, and lists flai's
 	// markdown lint findings as the text is edited (S-0378). Unsaved text is kept in the browser per
-	// story branch and path, and laid over the next read of the document (S-0871).
+	// story branch and path, and laid over the next read of the document (S-0871). The story in the
+	// branch name links its item page in a new tab, so that following it leaves the editor open
+	// (S-1054).
 	import { api } from '$lib/api';
 	import { dropDraft, keepDraft, restoreDraft } from '$lib/formdraft';
 	import { docDraftKey } from '$lib/edit';
@@ -12,6 +14,9 @@
 	import { resolve } from '$app/paths';
 	import { tick, untrack } from 'svelte';
 	import { themeState } from '$lib/theme.svelte';
+	import { idHref } from '$lib/idlinks';
+	import { projectHref } from '$lib/projectlinks';
+	import { projectState } from '$lib/project.svelte';
 	import { render, enhance } from '$lib/markdown';
 	import {
 		compose,
@@ -94,6 +99,11 @@
 	const content = $derived(compose(frontMatter, body));
 	const dirty = $derived(doc !== null && content !== doc.content);
 	const workedOn = $derived(touching(path, workers, flow));
+	// Where the story in the branch name leads, with the tab's project; undefined for no story.
+	const storyHref = $derived.by(() => {
+		const target = story && idHref(story);
+		return target && projectHref(target, projectState.current);
+	});
 	const blockedByTouches = $derived(workedOn.length > 0 && !acknowledged);
 
 	$effect(() => ondirty?.(dirty));
@@ -351,9 +361,20 @@
 		<a class="font-mono text-sm underline" href={resolve('/docs/[...path]', { path: doc.path })}
 			>{doc.path}</a
 		>
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- idHref resolve()s the page; only ?project= is added -->
 		{#if story}<span class="text-xs text-muted" data-testid="doc-editor-branch"
-				>saves on branch <span class="font-mono">story/{story}</span></span
+				>saves on branch <span class="font-mono"
+					>story/{#if storyHref}<a
+							class="font-mono underline"
+							href={storyHref}
+							target="_blank"
+							rel="noopener"
+							data-testid="id-link"
+							data-id={story}>{story}</a
+						>{:else}{story}{/if}</span
+				></span
 			>{/if}
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		{#if dirty}<span class="text-xs text-warn">unsaved changes</span>{/if}
 	</div>
 

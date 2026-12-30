@@ -1,9 +1,11 @@
 // S-0443: the example list shows the picked component's examples, hands up the one chosen, and
 // saves the panel as a named example, showing a conflict or a refusal with its findings and keeping
-// the name to save again.
+// the name to save again. The story in its branch's name links its item page in a new tab, with
+// the tab's project (S-1054).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount, type ComponentProps } from 'svelte';
 import type { ComponentExample } from '$lib/server/repo';
+import { projectState, resetForTests } from '$lib/project.svelte';
 import ExampleList, { exampleFrom, type SaveFailure } from './ExampleList.svelte';
 
 const PATH = 'design/components/flaiover/src/lib/components/Card.examples.json';
@@ -54,6 +56,7 @@ describe('ExampleList (S-0443)', () => {
 		if (c) unmount(c);
 		c = undefined;
 		document.body.innerHTML = '';
+		resetForTests();
 	});
 
 	const q = (testid: string) => document.querySelector(`[data-testid="${testid}"]`);
@@ -111,6 +114,8 @@ describe('ExampleList (S-0443)', () => {
 		await click('example-save-as');
 		expect(q('example-save-form')!.textContent).toContain(PATH);
 		expect(q('example-save-form')!.textContent).toContain('on main');
+		expect(q('example-branch')).toBeNull();
+		expect(q('example-save-form')!.querySelector('a')).toBeNull();
 		expect((q('example-save') as HTMLButtonElement).disabled).toBe(true);
 		type('  Short  ');
 		await submit();
@@ -128,6 +133,21 @@ describe('ExampleList (S-0443)', () => {
 		expect(q('example-save-form')!.textContent).toContain('story/S-0443');
 		type('New');
 		expect(q('example-replaces')).toBeNull();
+	});
+
+	it("links the story in its branch's name in a new tab, and the name still reads story/S-nnnn", async () => {
+		projectState.pick('acme', false);
+		show({ story: 'S-0443' });
+		await click('example-save-as');
+		expect(q('example-branch')!.textContent).toBe('story/S-0443');
+		const links = [...q('example-branch')!.querySelectorAll<HTMLAnchorElement>('a')];
+		expect(links).toHaveLength(1);
+		expect(links[0].textContent).toBe('S-0443');
+		expect(links[0].dataset.testid).toBe('id-link');
+		expect(links[0].dataset.id).toBe('S-0443');
+		expect(links[0].getAttribute('href')).toBe('/items/S-0443?project=acme');
+		expect(links[0].target).toBe('_blank');
+		expect(links[0].rel).toBe('noopener');
 	});
 
 	it('shows a conflict and keeps the name to save again', async () => {

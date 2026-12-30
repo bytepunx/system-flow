@@ -2,6 +2,7 @@
 	The Components page's source (S-0442): the main checkout, or a story in progress or in review,
 	whose worktree the catalogue and the dev server are then read from. With a story, the components
 	its branch changes are listed here, before the catalogue, each marked and picked as in the list.
+	The story in its branch's name links its item page in a new tab (S-1054).
 -->
 <script lang="ts" module>
 	import type { Flow } from '$lib/lanes';
@@ -30,6 +31,10 @@
 </script>
 
 <script lang="ts">
+	import { idHref } from '$lib/idlinks';
+	import { projectHref } from '$lib/projectlinks';
+	import { projectState } from '$lib/project.svelte';
+
 	let {
 		stories,
 		story,
@@ -62,6 +67,12 @@
 			? [...stories, { id: story, title: 'not in progress or in review', status: '' }]
 			: stories
 	);
+	// Where the story in its branch's name leads, with the tab's project, opened in a new tab so that
+	// the page keeps its answers and width (S-1054); undefined for main.
+	const storyHref = $derived.by(() => {
+		const target = story && idHref(story);
+		return target && projectHref(target, projectState.current);
+	});
 </script>
 
 <div class="flex flex-col gap-2" data-testid="source-picker">
@@ -80,10 +91,21 @@
 		</select>
 	</label>
 	{#if story}
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- idHref resolve()s the page; only ?project= is added -->
 		<p class="text-xs text-muted">
 			The catalogue and the dev server are those of the worktree of
-			<span class="font-mono">story/{story}</span>.
+			<span class="font-mono" data-testid="source-branch"
+				>story/{#if storyHref}<a
+						class="font-mono underline"
+						href={storyHref}
+						target="_blank"
+						rel="noopener"
+						data-testid="id-link"
+						data-id={story}>{story}</a
+					>{:else}{story}{/if}</span
+			>.
 		</p>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		<section aria-labelledby="source-changed-heading" data-testid="source-changed">
 			<h2 id="source-changed-heading" class="text-sm font-semibold">Changed on its branch</h2>
 			{#if changedError}

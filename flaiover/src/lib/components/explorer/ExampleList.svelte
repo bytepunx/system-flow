@@ -3,8 +3,8 @@
 	examples file under design/components. Choosing one hands it up for the page to load its props,
 	theme, and width into the panel, and its answers into the answers panel (S-0476); Save as example
 	asks for a name and hands it up for the page to save the panels as they stand, on main or on the
-	story the page reads. A save that fails shows
-	flai's words and its findings, and the name stays to save again.
+	story the page reads, whose ID in its branch's name links its item page in a new tab (S-1054). A
+	save that fails shows flai's words and its findings, and the name stays to save again.
 -->
 <script lang="ts" module>
 	import type { ComponentExample } from '$lib/server/repo';
@@ -44,6 +44,10 @@
 </script>
 
 <script lang="ts">
+	import { idHref } from '$lib/idlinks';
+	import { projectHref } from '$lib/projectlinks';
+	import { projectState } from '$lib/project.svelte';
+
 	let {
 		examples,
 		path,
@@ -71,6 +75,12 @@
 	let saved = $state<string | null>(null);
 
 	const replaces = $derived(examples.some((e) => e.name === name.trim()));
+	// Where the story in its branch's name leads, with the tab's project, opened in a new tab so that
+	// the page keeps its answers and width (S-1054); undefined for main.
+	const storyHref = $derived.by(() => {
+		const target = story && idHref(story);
+		return target && projectHref(target, projectState.current);
+	});
 
 	function choose(example: ComponentExample) {
 		chosen = example.name;
@@ -166,11 +176,21 @@
 					>Cancel</button
 				>
 			</div>
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- idHref resolve()s the page; only ?project= is added -->
 			<p class="text-xs text-muted">
 				Saved to <span class="font-mono">{path}</span>
-				{#if story}on <span class="font-mono">story/{story}</span>{:else}on main{/if}, and
-				committed.
+				{#if story}on <span class="font-mono" data-testid="example-branch"
+						>story/{#if storyHref}<a
+								class="font-mono underline"
+								href={storyHref}
+								target="_blank"
+								rel="noopener"
+								data-testid="id-link"
+								data-id={story}>{story}</a
+							>{:else}{story}{/if}</span
+					>{:else}on main{/if}, and committed.
 			</p>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</form>
 	{/if}
 	{#if failure}

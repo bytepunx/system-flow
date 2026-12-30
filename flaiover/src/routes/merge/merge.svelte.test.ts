@@ -5,7 +5,8 @@
 // /api/merge/[id]/block; how many blocks wait for the operator; no Start, Accept, Finish, or
 // Abandon; the rebase-merge host action off, as the status says or a write's 403 finds; no merge
 // open; flai serve's notices for its own story read again, another story's not; and a flai too old
-// for merge.status drawn as UpgradeNotice with Upgrade flai (S-1038).
+// for merge.status drawn as UpgradeNotice with Upgrade flai (S-1038). With no merge open, the story
+// it names links its item page, and the heading's story stays text (S-1054).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import type { Listener, MergeNotice } from '$lib/events';
@@ -14,7 +15,9 @@ import { STORY_SIDES, type UpgradeBlock, type UpgradeFileStatus } from '$lib/upg
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
-vi.mock('$app/state', () => ({ page: { params: { id: 'S-0042' } } }));
+// the page's address, whose [id] a test may set to something other than a story ID
+const route = vi.hoisted(() => ({ page: { params: { id: 'S-0042' } } }));
+vi.mock('$app/state', () => route);
 vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string> = {}) =>
 		route.replace(/\[(\w+)\]/g, (_, k: string) => params[k])
@@ -223,6 +226,7 @@ describe('the merge page (S-1028)', () => {
 		sent = [];
 		events.listeners = [];
 		Object.assign(host, { files: null, blocks: {}, enabled: true, refuse: null, note: '' });
+		route.page.params.id = STORY;
 		backend();
 	});
 	afterEach(() => {
@@ -239,6 +243,33 @@ describe('the merge page (S-1028)', () => {
 		expect(one<HTMLAnchorElement>('merge-review')!.getAttribute('href')).toBe(`/review/${STORY}`);
 		expect(one('upgrade-rail')).toBeNull();
 		expect(sent.map((s) => s.url)).toEqual([statusURL]);
+	});
+
+	it('links the story in the words that no merge is open, and leaves the heading’s story text', async () => {
+		await show();
+		const links = [
+			...one('merge-none')!.querySelectorAll<HTMLAnchorElement>('[data-testid="id-link"]')
+		];
+		expect(links).toHaveLength(1);
+		expect(links[0].textContent).toBe(STORY);
+		expect(links[0].dataset.id).toBe(STORY);
+		expect(links[0].getAttribute('href')).toBe(`/items/${STORY}`);
+		expect(links[0].target).toBe('');
+		expect(document.querySelector('h1')!.textContent).toBe(`Rebase merge of ${STORY}`);
+		expect(document.querySelector('h1 a')).toBeNull();
+	});
+
+	it('leaves the words text when the address holds no story ID', async () => {
+		const name = 'not-a-story';
+		route.page.params.id = name;
+		api.mockImplementation(async (url: string) =>
+			url === `/api/merge/${name}`
+				? answer(200, { story: '', merge: null, enabled: true })
+				: answer(404, {})
+		);
+		await show();
+		expect(text(one('merge-none'))).toContain(`No rebase merge of ${name} is open.`);
+		expect(one('merge-none')!.querySelector('[data-testid="id-link"]')).toBeNull();
 	});
 
 	it('names the story, its round, and its commits, beside the file whose block is open', async () => {
