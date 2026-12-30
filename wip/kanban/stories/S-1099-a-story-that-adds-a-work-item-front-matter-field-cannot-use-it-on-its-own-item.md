@@ -6,7 +6,7 @@ title: A story that adds a work-item front-matter field cannot use it on its own
 status: ready
 owner: alex
 created: 2026-12-30T12:33:04Z
-updated: 2026-12-30T15:00:30Z
+updated: 2026-12-30T15:12:22Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:13Z
@@ -28,15 +28,15 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 168
+      seconds: 172
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 29
-          output: 161
-          cache_read: 1277622
-          cache_write: 242371
-          cost: 1.927
+          input: 31
+          output: 171
+          cache_read: 1318727
+          cache_write: 251442
+          cost: 1.9909
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 36m
@@ -47,10 +47,10 @@ cost_of_delay:
   at: 2026-12-30T13:23:25Z
 forecast:
   duration: 1h30m
-  delivery: 2026-12-30T18:02:00Z
-  basis: "Its own forecast of 1h30m; 3rd in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1098, S-1100, S-1092 and S-1101."
+  delivery: 2026-12-30T19:02:00Z
+  basis: "Its own forecast of 1h30m; 4th in the pull order with an in-progress limit of 2, behind S-1054, S-1091, S-1092, S-1101 and S-1103."
   by: flai
-  at: 2026-12-30T15:00:30Z
+  at: 2026-12-30T15:12:22Z
 finalized:
   by: alex
   at: 2026-12-30T14:55:48Z

@@ -6,7 +6,7 @@ title: Git state in the main checkout that stops a publish or a landing is put r
 status: ready
 owner: alex
 created: 2026-12-30T12:33:00Z
-updated: 2026-12-30T15:00:30Z
+updated: 2026-12-30T15:12:22Z
 transitions:
   - to: ready
     at: 2026-12-30T13:16:13Z
@@ -39,15 +39,15 @@ usage:
           cache_write: 426860
           cost: 6.5088
     - kind: orchestrator
-      seconds: 149
+      seconds: 153
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 42
-          output: 294
-          cache_read: 1585009
-          cache_write: 399519
-          cost: 2.5117
+          input: 43
+          output: 304
+          cache_read: 1626114
+          cache_write: 408590
+          cost: 2.5756
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m
@@ -58,10 +58,10 @@ cost_of_delay:
   at: 2026-12-30T13:05:55Z
 forecast:
   duration: 5h
-  delivery: 2026-12-30T23:01:00Z
-  basis: "Its own forecast of 5h; 5th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1098, S-1100, S-1092, S-1101, S-1099 and S-1102."
+  delivery: 2026-12-31T00:48:00Z
+  basis: "Its own forecast of 5h; 6th in the pull order with an in-progress limit of 2, behind S-1054, S-1091, S-1092, S-1101, S-1103, S-1099 and S-1102."
   by: flai
-  at: 2026-12-30T15:00:30Z
+  at: 2026-12-30T15:12:22Z
 finalized:
   by: alex
   at: 2026-12-30T13:16:04Z

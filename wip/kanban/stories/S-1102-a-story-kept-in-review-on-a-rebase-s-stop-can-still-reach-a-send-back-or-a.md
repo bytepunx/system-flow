@@ -6,7 +6,7 @@ title: A story kept in review on a rebase's stop can still reach a send-back or 
 status: ready
 owner: alex
 created: 2026-12-30T12:33:08Z
-updated: 2026-12-30T15:00:30Z
+updated: 2026-12-30T15:12:22Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:19Z
@@ -38,15 +38,15 @@ usage:
           cache_write: 390904
           cost: 5.0483
     - kind: orchestrator
-      seconds: 188
+      seconds: 192
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 28
-          output: 154
-          cache_read: 1228868
-          cache_write: 241896
-          cost: 1.8634
+          input: 29
+          output: 164
+          cache_read: 1269973
+          cache_write: 250967
+          cost: 1.9273
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T13:39:50Z
 forecast:
   duration: 2h9m
-  delivery: 2026-12-30T19:33:00Z
-  basis: "Its own forecast of 2h9m; 4th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1098, S-1100, S-1092, S-1101 and S-1099."
+  delivery: 2026-12-30T21:08:00Z
+  basis: "Its own forecast of 2h9m; 5th in the pull order with an in-progress limit of 2, behind S-1054, S-1091, S-1092, S-1101, S-1103 and S-1099."
   by: flai
-  at: 2026-12-30T15:00:30Z
+  at: 2026-12-30T15:12:22Z
 finalized:
   by: alex
   at: 2026-12-30T14:55:57Z
