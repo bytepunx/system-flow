@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.102 - 2026-12-30
+
+- S-1067 A story reaches review with no thread open on it, shows as awaiting the operator while one waits, and flai's send-back thread resolves when the story goes back to review, ending S-1029's deadlock (patch).
 - S-1067 `design/conventions/work-management.md`, `design/conventions/strategic-agents.md`, and the planner's role file: no criterion is written that only review, the lane, or the acceptance can meet, such as "the operator accepts", "passes in validate", or "lands on main", since every story passes those gates anyway. `strategic-agents.md`: the orchestrator's only thread on a story in review is a finding, which the operator's reply sends back to the story's agent.
 - S-1067 `design/conventions/work-management.md` and `strategic-agents.md`: the story's agent resolves the orchestrator's finding before the move back to review, once it has replied there with the fix and the commit. The orchestrator checks the finding at the new head and opens a new thread if it still stands.
 
