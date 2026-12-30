@@ -6,6 +6,9 @@
 	import { api } from '$lib/api';
 	import { render } from '$lib/markdown';
 	import { dropDraft, keepDraft, restoreDraft } from '$lib/formdraft';
+	import { idHref } from '$lib/idlinks';
+	import { projectHref } from '$lib/projectlinks';
+	import { projectState } from '$lib/project.svelte';
 
 	type Finding = { level: string; rule: string; path: string; line: number; message: string };
 	type Adr = { id: string; title: string; status: string };
@@ -44,6 +47,11 @@
 	const html = $derived(render(body, 'design/adrs/new.md'));
 	const both = $derived(supersedes.filter((id) => refines.includes(id)));
 	const ready = $derived(title.trim() !== '' && body.trim() !== '' && both.length === 0 && !busy);
+
+	/** Where an ADR's link leads, with the project this tab views, as IdLink's do (S-1053). */
+	function adrHref(id: string): string {
+		return projectHref(idHref(id) ?? '', projectState.current);
+	}
 
 	/** The form's typed fields as one plain object, the shape its draft is kept in. */
 	function fields(): Fields {
@@ -119,6 +127,19 @@
 	}
 </script>
 
+<!-- An ADR named in the form, as a link that opens it in a new tab, so the form keeps what was typed.
+	Inside a checkbox's label a click on it opens the ADR and leaves the box as it is. -->
+<!-- eslint-disable svelte/no-navigation-without-resolve -- idHref resolve()s the page; only ?project= is added -->
+{#snippet adrLink(id: string)}<a
+		class="font-mono underline"
+		href={adrHref(id)}
+		target="_blank"
+		rel="noopener"
+		data-testid="adr-link"
+		data-id={id}>{id}</a
+	>{/snippet}
+<!-- eslint-enable svelte/no-navigation-without-resolve -->
+
 {#if restored}
 	<p
 		class="mb-4 rounded border border-line bg-info-soft px-3 py-2 text-sm text-info"
@@ -168,7 +189,7 @@
 								{:else}
 									<input type="checkbox" bind:group={refines} value={a.id} />
 								{/if}
-								<span class="font-mono">{a.id}</span>
+								{@render adrLink(a.id)}
 								{a.title}
 							</label>
 						{/each}
@@ -178,7 +199,8 @@
 		</div>
 		{#if both.length}
 			<p class="text-xs text-danger" data-testid="both">
-				{both.join(', ')} cannot be both superseded and refined; choose one.
+				{#each both as id, i (id)}{i ? ', ' : ''}{@render adrLink(id)}{/each} cannot be both superseded
+				and refined; choose one.
 			</p>
 		{/if}
 	{/if}

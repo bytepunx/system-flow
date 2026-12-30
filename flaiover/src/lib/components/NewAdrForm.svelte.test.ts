@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import NewAdrForm from './NewAdrForm.svelte';
+import { projectState, resetForTests } from '$lib/project.svelte';
 
 const api = vi.fn();
 vi.mock('$lib/api', () => ({ api: (...args: unknown[]) => api(...args) }));
@@ -121,6 +122,82 @@ describe('NewAdrForm', () => {
 		flushSync();
 		expect(q('both').textContent).toContain('ADR-0007 cannot be both');
 		expect(button().disabled).toBe(true);
+	});
+
+	describe('links to the ADRs it names (S-1053)', () => {
+		const adrLinks = (root: HTMLElement) =>
+			[...root.querySelectorAll<HTMLAnchorElement>('a[data-testid="adr-link"]')].map((a) => [
+				a.textContent,
+				a.getAttribute('href'),
+				a.getAttribute('target'),
+				a.getAttribute('rel')
+			]);
+
+		afterEach(() => {
+			resetForTests();
+		});
+
+		it('links each ADR in both pickers, opening it in a new tab, its title as text', async () => {
+			backend();
+			c = mount(NewAdrForm, { target: document.body, props: { oncreated: vi.fn() } });
+			await settle();
+			for (const group of ['supersedes', 'refines']) {
+				expect(adrLinks(q(group))).toEqual([
+					['ADR-0007', '/go/ADR-0007', '_blank', 'noopener'],
+					['ADR-0018', '/go/ADR-0018', '_blank', 'noopener']
+				]);
+				const label = box(group, 'ADR-0007').closest('label')!;
+				expect(label.textContent).toContain('SvelteKit SPA');
+				expect(label.querySelectorAll('a')).toHaveLength(1);
+			}
+		});
+
+		it('adds the project this tab views to the link', async () => {
+			projectState.current = 'alpha';
+			backend();
+			c = mount(NewAdrForm, { target: document.body, props: { oncreated: vi.fn() } });
+			await settle();
+			expect(adrLinks(q('supersedes'))[0][1]).toBe('/go/ADR-0007?project=alpha');
+		});
+
+		it('leaves the box as it is when its link is clicked', async () => {
+			backend();
+			c = mount(NewAdrForm, { target: document.body, props: { oncreated: vi.fn() } });
+			await settle();
+			const link = (group: string) =>
+				box(group, 'ADR-0007').closest('label')!.querySelector<HTMLAnchorElement>('a')!;
+			// the click is not prevented, by the form or the test: the box keeps its state because a
+			// click on a link in a label does not activate the label's control
+			const clicked: boolean[] = [];
+			const watch = (e: Event) => clicked.push(e.defaultPrevented);
+			document.addEventListener('click', watch);
+			link('supersedes').click();
+			flushSync();
+			expect(box('supersedes', 'ADR-0007').checked).toBe(false);
+			box('refines', 'ADR-0007').click();
+			flushSync();
+			link('refines').click();
+			flushSync();
+			expect(box('refines', 'ADR-0007').checked).toBe(true);
+			document.removeEventListener('click', watch);
+			expect(clicked[0]).toBe(false);
+		});
+
+		it('links the ADRs of the line that refuses one both superseded and refined, in a new tab', async () => {
+			backend();
+			c = mount(NewAdrForm, { target: document.body, props: { oncreated: vi.fn() } });
+			await settle();
+			for (const id of ['ADR-0007', 'ADR-0018']) {
+				box('supersedes', id).click();
+				box('refines', id).click();
+			}
+			flushSync();
+			expect(q('both').textContent).toContain('ADR-0007, ADR-0018 cannot be both superseded');
+			expect(adrLinks(q('both'))).toEqual([
+				['ADR-0007', '/go/ADR-0007', '_blank', 'noopener'],
+				['ADR-0018', '/go/ADR-0018', '_blank', 'noopener']
+			]);
+		});
 	});
 
 	it('shows a refusal with its findings and keeps the text', async () => {

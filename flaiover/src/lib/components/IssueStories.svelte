@@ -13,6 +13,8 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
+	import IdLink from '$lib/components/IdLink.svelte';
+	import LogText from '$lib/components/LogText.svelte';
 	import {
 		branchIssues,
 		branchKey,
@@ -49,8 +51,11 @@
 	let boxes = $state.raw<HTMLInputElement[]>([]);
 	// The branches' issues checked, by branchKey: a branch may reuse an ID main holds.
 	let checkedBranch = $state<string[]>([]);
-	let made = $state<{ issue: string; id: string; title: string; note?: string }[]>([]);
-	let unmade = $state<{ issue: string; error: string }[]>([]);
+	// Each made or not by the issue's ID and, for a branch's issue, the story on whose branch it is;
+	// key is the two as one string, since a branch may reuse an ID main holds.
+	type Pick = { key: string; issue: string; story?: string };
+	let made = $state<(Pick & { id: string; title: string; note?: string })[]>([]);
+	let unmade = $state<(Pick & { error: string })[]>([]);
 
 	const offered = $derived(boxes.map((box) => box.dataset.issue!));
 	const picked = $derived(checked.filter((id) => offered.includes(id)));
@@ -95,7 +100,7 @@
 		made = [];
 		unmade = [];
 		for (const { id, story } of picks) {
-			const issue = story ? `${id} on ${story}'s branch` : id;
+			const pick: Pick = { key: story ? `${id} on ${story}'s branch` : id, issue: id, story };
 			try {
 				const r = await api(`/api/issues/${id}/story`, {
 					method: 'POST',
@@ -103,19 +108,19 @@
 					body: JSON.stringify(story ? { story } : {})
 				});
 				const data = await r.json().catch(() => ({}));
-				if (!r.ok) unmade = [...unmade, { issue, error: data.error ?? r.statusText }];
+				if (!r.ok) unmade = [...unmade, { ...pick, error: data.error ?? r.statusText }];
 				else
 					made = [
 						...made,
 						{
-							issue,
+							...pick,
 							id: String(data.id),
 							title: String(data.title),
 							note: uncommitted(data, story)
 						}
 					];
 			} catch (e) {
-				unmade = [...unmade, { issue, error: e instanceof Error ? e.message : String(e) }];
+				unmade = [...unmade, { ...pick, error: e instanceof Error ? e.message : String(e) }];
 			}
 		}
 		checked = [];
@@ -200,6 +205,12 @@
 	});
 </script>
 
+<!-- An issue made or not: main's links; for one on a story's branch the story links and the issue
+	stays text, as before. -->
+{#snippet issueName(p: Pick)}{#if p.story}{p.issue} on <IdLink id={p.story} />'s branch{:else}<IdLink
+			id={p.issue}
+		/>{/if}{/snippet}
+
 <div class="mb-2 text-sm" data-testid="issue-stories">
 	<p class="flex flex-wrap items-center gap-2">
 		<button
@@ -228,11 +239,11 @@
 	{#if error}
 		<p class="mt-2 text-muted" data-testid="issue-stories-error">{error}</p>
 	{/if}
-	{#each made as m (m.issue)}
+	{#each made as m (m.key)}
 		<p class="mt-2" data-testid="issue-story-made">
 			Made <a class="underline" href={resolve('/items/[id]', { id: m.id })}>{m.id}</a>
-			{m.title} from {m.issue}, in backlog.{#if m.note}
-				{m.note}{/if}
+			{m.title} from {@render issueName(m)}, in backlog.{#if m.note}
+				<LogText text={m.note} />{/if}
 		</p>
 	{/each}
 	{#if unmade.length}
@@ -243,8 +254,8 @@
 		>
 			<p class="font-medium">No story was made for these issues. flai said:</p>
 			<ul class="mt-1 ml-4 list-disc">
-				{#each unmade as u (u.issue)}<li>
-						<span class="font-medium">{u.issue}</span>: {u.error}
+				{#each unmade as u (u.key)}<li>
+						<span class="font-medium">{@render issueName(u)}</span>: <LogText text={u.error} />
 					</li>{/each}
 			</ul>
 		</div>

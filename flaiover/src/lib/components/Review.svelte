@@ -45,7 +45,8 @@
 	import AgentDot from './AgentDot.svelte';
 	import type { CardJob } from './BoardCard.svelte';
 	import type { LogRead } from '$lib/logs';
-	import { acceptLabel, issueRows, type Issue, type IssueRow } from '$lib/issues';
+	import { acceptLabel, issueDocPath, issueRows, type Issue, type IssueRow } from '$lib/issues';
+	import IdLink from './IdLink.svelte';
 	import DiffView from '$lib/components/DiffView.svelte';
 	import CriterionWaiver from '$lib/components/CriterionWaiver.svelte';
 	import { openCriteria, type Waiver } from '$lib/waivers';
@@ -289,6 +290,9 @@
 	// once the acceptance has succeeded.
 	let issues = $state<IssueRow[]>([]);
 	let issuesError = $state<string | null>(null);
+	// The documents of the issues main holds, by issueDocPath: the release plan links an issue only
+	// when main holds its document, since /go reads main and a branch may reuse an ID main holds.
+	let onMain = $state.raw<Set<string>>(new Set());
 	let creating = $state(false);
 	let made = $state<{ issue: string; id: string; title: string; note?: string }[]>([]);
 	let unmade = $state<{ issue: string; error: string }[]>([]);
@@ -652,6 +656,7 @@
 		const token = ++resolveToken;
 		issues = [];
 		issuesError = null;
+		onMain = new Set();
 		made = [];
 		unmade = [];
 		verify = null;
@@ -1151,7 +1156,10 @@
 				issueList(''),
 				issueList(`?story=${encodeURIComponent(target)}`)
 			]);
-			if (target === id) issues = issueRows(target, main, own);
+			if (target === id) {
+				onMain = new Set(main.map((issue) => issueDocPath(issue.path)));
+				issues = issueRows(target, main, own);
+			}
 		} catch (e) {
 			if (target === id) issuesError = e instanceof Error ? e.message : String(e);
 		}
@@ -1979,9 +1987,9 @@
 					{/if}
 					{#if chosen.length}
 						<li data-testid="accept-makes-stories">
-							Then, once it is accepted, make a backlog story for each checked issue: {chosen
-								.map((r) => r.id)
-								.join(', ')}.
+							Then, once it is accepted, make a backlog story for each checked issue: {#each chosen as r, i (r.id)}{i
+									? ', '
+									: ''}{#if onMain.has(r.doc)}<IdLink id={r.id} />{:else}{r.id}{/if}{/each}.
 						</li>
 					{/if}
 					<li data-testid="accept-stays-local">
@@ -2291,8 +2299,8 @@
 			{#each made as m (m.issue)}
 				<p data-testid="issue-story-made">
 					Made <a class="underline" href={resolve('/items/[id]', { id: m.id })}>{m.id}</a>
-					{m.title} from {m.issue}, in backlog.{#if m.note}
-						{m.note}{/if}
+					{m.title} from <IdLink id={m.issue} />, in backlog.{#if m.note}
+						<LogText text={m.note} />{/if}
 				</p>
 			{/each}
 		</div>
@@ -2305,7 +2313,7 @@
 				<p class="font-medium">No story was made for these issues. flai said:</p>
 				<ul class="mt-1 ml-4 list-disc">
 					{#each unmade as u (u.issue)}<li>
-							<span class="font-medium">{u.issue}</span>: {u.error}
+							<IdLink id={u.issue} class="font-medium" />: <LogText text={u.error} />
 						</li>{/each}
 				</ul>
 			</div>

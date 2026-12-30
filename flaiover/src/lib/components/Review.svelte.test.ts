@@ -2477,6 +2477,105 @@ describe('Review', () => {
 			expect(button('Accept').textContent?.trim()).toBe('Accept');
 		});
 
+		describe('links to the issues it names (S-1053)', () => {
+			const idLinks = (el: Element) =>
+				[...el.querySelectorAll('a[data-testid="id-link"]')].map((a) => [
+					a.textContent,
+					a.getAttribute('href')
+				]);
+			const plan = () => document.querySelector('[data-testid="accept-makes-stories"]')!;
+			const inputs = () => [
+				...document.querySelectorAll<HTMLInputElement>('[data-testid="issues-section"] input')
+			];
+			const OTHER = '/repo/wt/design/issues/I-0009-other.md';
+			const MADE = {
+				id: 'S-0060',
+				title: 'Title of I-0012',
+				issue: 'I-0012',
+				committed: false,
+				commit_error: 'index.lock exists'
+			};
+
+			it('links each checked issue main holds in the release plan; one only the branch holds reads as before', async () => {
+				// the branch's I-0009 reuses an ID main holds, for another document: main's link would
+				// open the other issue
+				backend({
+					issues: [...MAIN, issue('I-0009')],
+					ownIssues: [...OWN, issue('I-0009', { path: OTHER })]
+				});
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				// the boxes: I-0009 and I-0012, the story's own, then main's I-0003
+				inputs()[2].click();
+				flushSync();
+				expect(plan().textContent).toContain(
+					'make a backlog story for each checked issue: I-0009, I-0012, I-0003.'
+				);
+				expect(idLinks(plan())).toEqual([['I-0003', '/go/I-0003']]);
+				// the Issues list's rows are as they were: each ID a link to its document
+				const rows = [...document.querySelectorAll('[data-testid="issues-section"] li a')];
+				expect(rows.map((a) => a.getAttribute('href'))).toEqual([
+					'/docs/design/issues/I-0009-other.md',
+					'/docs/design/issues/I-0012-slug.md',
+					'/docs/design/issues/I-0003-slug.md'
+				]);
+				const section = document.querySelector('[data-testid="issues-section"]')!;
+				expect(idLinks(section)).toEqual([]);
+			});
+
+			it('links the issue each story was made from, those none could be made for, and the IDs in flai’s reason', async () => {
+				backend({
+					issues: MAIN,
+					ownIssues: OWN,
+					issueStory: (id) =>
+						id === 'I-0012'
+							? json(MADE)
+							: json({ error: 'I-0003 is already linked by open story S-0061' }, 400)
+				});
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				inputs()[1].click();
+				flushSync();
+				button('Accept').click();
+				await settle();
+				const made = document.querySelector('[data-testid="issue-story-made"]')!;
+				expect(made.textContent).toContain('Title of I-0012 from I-0012, in backlog.');
+				expect(idLinks(made)).toEqual([['I-0012', '/go/I-0012']]);
+				// a note that names no ID reads as it did
+				expect(made.querySelector('[data-testid="log-text"]')!.textContent).toBe(
+					'not committed: index.lock exists'
+				);
+				const failed = document.querySelector('[data-testid="issue-story-failed"]')!;
+				expect(failed.textContent).toContain(
+					'I-0003: I-0003 is already linked by open story S-0061'
+				);
+				expect(idLinks(failed)).toEqual([
+					['I-0003', '/go/I-0003'],
+					['I-0003', '/go/I-0003'],
+					['S-0061', '/items/S-0061']
+				]);
+				// the reviewed story's own ID stays text
+				expect(document.querySelector('[data-testid="id-link"][data-id="S-0041"]')).toBeNull();
+				expect(document.body.textContent).toContain('S-0041 is accepted');
+			});
+
+			it('reads a reason that names no ID as it did', async () => {
+				backend({
+					issues: MAIN,
+					ownIssues: OWN,
+					issueStory: () => json({ error: 'the check refused it' }, 400)
+				});
+				c = mount(Review, { target: document.body, props: { id: 'S-0041' } });
+				await settle();
+				button('Accept').click();
+				await settle();
+				const failed = document.querySelector('[data-testid="issue-story-failed"]')!;
+				const reason = failed.querySelector('li')!.textContent!.trim();
+				expect(reason).toBe('I-0012: the check refused it');
+				expect(idLinks(failed)).toEqual([['I-0012', '/go/I-0012']]);
+			});
+		});
+
 		it('shows no issues section when there is none to offer', async () => {
 			backend({ issues: [issue('I-0001', { status: 'closed' })] });
 			c = mount(Review, { target: document.body, props: { id: 'S-0041' } });

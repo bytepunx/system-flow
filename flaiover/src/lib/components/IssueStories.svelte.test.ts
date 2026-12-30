@@ -67,6 +67,12 @@ const tick = (input: HTMLInputElement) => {
 	input.click();
 	flushSync();
 };
+// The IDs linked under an element (S-1053), each with where it leads.
+const idLinks = (el: Element) =>
+	[...el.querySelectorAll('a[data-testid="id-link"]')].map((a) => [
+		a.textContent,
+		a.getAttribute('href')
+	]);
 
 describe('IssueStories', () => {
 	let c: ReturnType<typeof mount> | undefined;
@@ -217,10 +223,39 @@ describe('IssueStories', () => {
 		expect(failed.getAttribute('role')).toBe('alert');
 		expect(failed.textContent).toContain('No story was made for these issues. flai said:');
 		expect(failed.textContent).toContain('I-0003: the check refused it');
+		// S-1053: the issue each was made from, or not, links; a note and a reason that name no ID
+		// read as they did, with no link
+		expect(idLinks(made)).toEqual([['I-0001', '/go/I-0001']]);
+		expect(made.querySelector('[data-testid="log-text"]')!.textContent).toBe(
+			'not committed: index.lock exists'
+		);
+		expect(idLinks(failed)).toEqual([['I-0003', '/go/I-0003']]);
+		expect(failed.querySelector('[data-testid="log-text"]')!.textContent).toBe(
+			'the check refused it'
+		);
 		// the list is read again: I-0001, now linked, shows its story in place of a checkbox
 		expect(offered()).toEqual(['I-0002', 'I-0003']);
 		expect(cell('I-0001').querySelector('a')!.textContent).toBe('S-0900');
 		expect(boxes().every((b) => !b.checked && !b.disabled)).toBe(true);
+	});
+
+	it("links the IDs in flai's reason that an issue got no story (S-1053)", async () => {
+		api.mockImplementation(async (url: string) =>
+			url === ISSUES
+				? json([issue('I-0003')])
+				: json({ error: 'I-0003 is already linked by open story S-0061' }, false, 'Conflict')
+		);
+		await open(true, 'I-0003');
+		tick(box('I-0003'));
+		create().click();
+		await settle();
+		const failed = q('issue-story-failed')!;
+		expect(failed.textContent).toContain('I-0003: I-0003 is already linked by open story S-0061');
+		expect(idLinks(failed)).toEqual([
+			['I-0003', '/go/I-0003'],
+			['I-0003', '/go/I-0003'],
+			['S-0061', '/items/S-0061']
+		]);
 	});
 
 	it('says so when no open issue lacks a story', async () => {
@@ -341,6 +376,13 @@ describe('IssueStories', () => {
 		expect(q('issue-story-failed')!.textContent).toContain(
 			"I-0450 on S-0900's branch: a rebase is unfinished"
 		);
+		// S-1053: the story on whose branch the issue is links, in the line and in the note; the issue
+		// a branch holds is drawn as text, as before
+		expect(idLinks(made)).toEqual([
+			['S-0900', '/items/S-0900'],
+			['S-0900', '/items/S-0900']
+		]);
+		expect(idLinks(q('issue-story-failed')!)).toEqual([['S-0900', '/items/S-0900']]);
 		// read again: the linked one shows its story, the others their checkboxes, unchecked
 		const [, linked, unlinked] = branches();
 		expect(branchCheck(linked)).toBeNull();
