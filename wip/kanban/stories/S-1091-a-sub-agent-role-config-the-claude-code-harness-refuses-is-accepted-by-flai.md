@@ -6,9 +6,11 @@ title: A sub-agent role config the claude-code harness refuses is accepted by fl
 status: backlog
 owner: alex
 created: 2026-12-30T12:32:54Z
-updated: 2026-12-30T12:32:54Z
+updated: 2026-12-30T12:38:48Z
 transitions: []
-tags: []
+tags: [cli, dashboard]
+topics: [agents, harness, settings, threads]
+touches: [design/adrs/README.md, flai/internal/harness/refused.go, flai/internal/harness/refused_test.go, flai/internal/harness/adapters.go, flai/internal/harness/opencode.go, flai/internal/harness/container.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flaiover/src/lib/agent.ts, flaiover/src/lib/agent.test.ts, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/ItemEditor.svelte.test.ts, flai/cmd/agent.go, flai/cmd/edit.go, flai/cmd/items.go, flai/cmd/manifest.go, flai/cmd/agent_test.go, flai/cmd/edit_test.go, flai/cmd/manifest_test.go, flai/internal/mcpserver/items_write.go, flai/internal/mcpserver/items_write_test.go, flai/internal/hostapi/writes_test.go, docs/users/flai-reference.md, flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/internal/serve/refused_thread.go, flai/internal/serve/refused_thread_test.go, flai/internal/serve/agents_launch.go, design/system/flai-cli.md, design/system/project-manifest.md, design/system/strategic-agents.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/index.md, docs/operators/settings.md, design/issues/I-0586-a-sub-agent-role-config-the-claude-code-harness-refuses-is-accepted-by-flai.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -17,12 +19,46 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 353
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 40
+          output: 35376
+          cache_read: 5535850
+          cache_write: 414087
+          cost: 5.1275
+    - kind: orchestrator
+      seconds: 140
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 30
+          output: 221
+          cache_read: 1127385
+          cache_write: 282881
+          cost: 1.7789
 draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 48h
     by: flai
     at: 2026-12-30T12:32:54Z
+  value: 1800
+  by: planner-S-1091
+  at: 2026-12-30T12:38:48Z
+forecast:
+  duration: 3h
+  delivery: 2026-12-31T01:49:00Z
+  basis: "flai forecast: median 276 s per unit over 8 done large remediation stories on claude-opus-5-6, times size 39 (2 criteria, 37 touches); kept, for seven tasks in five layers."
+  by: planner-S-1091
+  at: 2026-12-30T12:38:48Z
 ---
 # S-1091 A sub-agent role config the claude-code harness refuses is accepted by flai agent set, every strategic start then fails with no thread to the operator, and a story made meanwhile keeps the refused block after the default is fixed
 
@@ -35,9 +71,64 @@ This story remediates [I-0586](../../../design/issues/I-0586-a-sub-agent-role-co
 - [ ] I-0586 is closed with `flai issue close I-0586 --reason` saying what fixed it
 
 ## Tasks
+- T-4698 An ADR decides where flai refuses an agent's setting its harness refuses, and how the operator learns of an agent that cannot start
+- T-4699 Each harness says what it refuses in an agent's options and roles, in the words its start refuses them with
+- T-4700 The story's editor shows each sub-agent role's options and removes them
+- T-4701 Every write of an agent block refuses an option its harness refuses, from the command line, the MCP tools, and the dashboard
+- T-4702 flai check advises on each agent block of the manifest and of an open story that holds an option its harness refuses
+- T-4703 flai serve keeps one thread open to the operator while a strategic agent cannot be started or an open story holds a refused option
+- T-4704 The design and the guides say where an agent's refused option is stopped and how the operator learns of it, and I-0586 is closed
 
 ## Notes
 
 The analyzer found I-0586: the analysis the goal links gives its evidence.
 
 Cost of delay inputs set by flai from I-0586. time_lost_per_cycle 48h carried over from I-0586's Impact section. Its Impact time_lost_per_cycle was taken rather than the 48h derived from its cost and count.
+
+### Planning
+
+Planned by planner-S-1091 on 2026-12-30, against main at `332553f00`.
+
+The cause, read in the code. Every write of an agent block checks only its shape, in `flai/internal/manifest/agent.go`. Which options a harness takes is asked only while a start is built: `options` in `flai/internal/harness/harness.go`, and the loop over the roles in `subAgents` in `adapters.go`. What a harness's name resolves to is on the host, so the manifest cannot judge it (ADR-0372 §1). A strategic start that fails is journalled and logged, and opens no thread. The story's editor saves a story's roles unchanged and shows none of them, so only a shell can remove a role's option from a story.
+
+The proposed solution, which T-4698 records in an ADR:
+
+1. The harness itself says what it refuses in an agent block, and the start, every write, `flai check`, and `flai serve` ask it.
+2. `flai serve` keeps one thread on `system-flow.yaml`, as ADR-0332 and `checks_thread.go` do. It names each strategic agent that could not be started, and each open story whose block holds a refused option.
+3. The operator removes such an option in the story's editor. flai does not rewrite stories.
+
+No open story holds a role option on 2026-12-30: S-1068, the one that did, was put right by hand.
+
+Touches, where each came from. The story declared none.
+
+| Touches | Source |
+|---------|--------|
+| `flai/internal/harness`: `adapters.go`, `harness.go`, `opencode.go`, `container.go`, `harness_test.go` | Goal and layout: the refusals are there. `harness_test.go` changed with `adapters.go` in 94% of commits, `harness.go` in 71%. |
+| `refused.go`, `refused_test.go` | Layout: new files for the function the callers share. |
+| `flai/cmd/agent.go`, `edit.go`, `items.go`, `manifest.go`, and their tests; `items_write.go` and its test | Goal and layout: the writers of an agent block. Co-change with `agent.go`: `agent_test.go` 75%, `edit.go` and `items.go` 50%, `items_write.go` 38%. |
+| `flai/internal/hostapi/writes_test.go` | Co-change, 62%, and layout: the dashboard's writes run those commands. `settings.go` (62%) and `writes.go` (50%) are left out, since the commands refuse for them. |
+| `docs/users/flai-reference.md` | Co-change, 62%: generated from the commands' help. |
+| `hostchecks.go` and its test | Layout: the host's findings, `agent.harness` among them. |
+| `refused_thread.go`, `refused_thread_test.go`, `agents_launch.go` | Design (ADR-0332 §4) and layout: new files after `checks_thread.go`, called from the launcher's look. |
+| `ItemEditor.svelte`, `agent.ts`, and their tests | Layout: the story's editor and the agent it saves. |
+| `flai-cli.md`, `project-manifest.md`, `strategic-agents.md`, the user guides, the operators guide, and the settings index | Design: they describe these settings and threads. |
+| `design/adrs/README.md` | Goal: the solution is a decision. The ADR's own file has no name yet; `task_done` adds it. |
+| I-0586's file and `design/issues/summary.md` | Criterion 2. |
+
+Left out of co-change: `plan.go`, `orchestrate.go`, `curate.go`, `analyze.go`, and `agents.go` in `flai/internal/serve` (19% to 20%), since the thread reads the runs they already record. No folder touch.
+
+Tasks and layers:
+
+1. T-4698.
+2. T-4699 and T-4700, one in Go and one in flaiover.
+3. T-4701 and T-4702, in different packages.
+4. T-4703, which reads T-4702's list of stories.
+5. T-4704.
+
+No `after`: the story reads nothing another open story writes.
+
+Figures:
+
+- Forecast 3h, as `flai forecast` works it out at size 39. It stands. S-0918, which checked an agent's harness at each save, took 1h29m of agent work, and S-0894, which built the thread this one follows, took 49m. This story also changes the check and the editor, and writes an ADR.
+- Delivery 2026-12-31T01:49Z, as flai puts it behind the 14 stories ahead in the pull order. flai moves it with that order.
+- Cost of delay 1800 USD a week, lowered from `flai cod`'s 7200. flai takes 48h lost every week. I-0586 occurred once in the analysis's 30 days, so I took 0.25 cycles a week: 48h × 150 USD × 0.25, as S-0893's planner did for the same input and count. The input, `time_lost_per_cycle` 48h, is unchanged.

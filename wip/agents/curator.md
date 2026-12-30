@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 663.0619
-accrued_seconds: 114830
-tasks_completed: 482
-last_run: 2026-12-30T12:11:03Z
+accrued_cost: 665.4281
+accrued_seconds: 115165
+tasks_completed: 483
+last_run: 2026-12-30T12:29:37Z
 ---
 
 # Curator activity
@@ -3866,3 +3866,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0732, D-0829
 - Seconds: 528
 - Cost: 2.6971 USD, estimated
+
+### 2026-12-30T12:29:37Z
+
+- Summary: Took in S-1084, the only story with candidates since the last run: wrote no new entry; merged it into D-0732 and D-0734 (D-0734 now also covers two stories adding an import at the same line, with I-0599's duplicate-import caveat); left out its other decisions, as `design/system/flaiover-dashboard.md` already states them or they were one-off; absorbed nothing, having searched the design on all 127 active titles and checked about 20 of the likeliest against the design text by keyword or section, none of which I found stated in full (nearest: D-0800, D-0804, D-0807, D-0830); `flai digest compact` compacted nothing and rewrote no entry's citers.
+- Trigger: accepted S-1084
+- Items: D-0732, D-0734
+- Seconds: 335
+- Cost: 2.3662 USD, estimated

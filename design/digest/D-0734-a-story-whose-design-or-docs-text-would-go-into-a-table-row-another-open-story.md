@@ -2,9 +2,9 @@
 id: D-0734
 title: A story whose design or docs text would go into a table row another open story also edits writes it in a section of its own, since the trial merge conflicts on a row both change even in different words
 kind: decision
-sources: [S-0922, S-0917, S-1030, S-1069, S-1050, S-1052]
+sources: [S-0922, S-0917, S-1030, S-1069, S-1050, S-1052, S-1084]
 topics: [documentation, git, stream-sync]
-paths: [design/system/flai-cli.md, design/system/workflow.md, design/conventions/work-management.md, design/system/flaiover-dashboard.md]
+paths: [design/system/flai-cli.md, design/system/workflow.md, design/conventions/work-management.md, design/system/flaiover-dashboard.md, flaiover/src/lib/components/SettingsPanel.svelte]
 date: 2026-12-09
 status: active
 absorbed_by: ""
@@ -52,3 +52,7 @@ It took the same care with a list. S-1065 adds a bullet to `design/conventions/w
 S-1050 did the same in `design/system/flaiover-dashboard.md`, which several E-0044 stories claim. From its Decisions (`wip/archive/agents/S-1050.md`): "in a paragraph of its own so that sibling stories' edits to that section still merge".
 
 A paragraph of its own is not enough when two stories both add theirs at the end of one section. S-1052 and S-1053 did so in `design/system/flaiover-dashboard.md` § Links to artifact IDs, and the trial merge conflicted there (MS-0981). S-1052 moved its paragraph up, before one that neither story changes, and the next sync found the two merging cleanly. From its Decisions (`wip/archive/agents/S-1052.md`): "Moved the Board cards paragraph before the Markdown paragraph rather than at the section's end." So a story puts its new paragraph between two that stand already, not at the end where a sibling adds its own.
+
+Code meets the same conflict where two stories each insert a line at one place. S-1084 and S-1054 each added a component import at the same line of `flaiover/src/lib/components/SettingsPanel.svelte`, and the trial merge conflicted there (MS-0989). S-1084 moved its own import up beside the other `$lib` imports and left S-1054's where it was. From its Decisions (`wip/archive/agents/S-1084.md`): "This story moved its own, so the two merge."
+
+That works for two different imports. When both stories import the same component on different lines, the trial merge and the rebase are clean and leave the import twice, which only svelte-check finds (I-0599).

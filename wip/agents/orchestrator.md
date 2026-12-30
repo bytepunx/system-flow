@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2834.0206
-accrued_seconds: 1670990
-tasks_completed: 6864
-last_run: 2026-12-30T12:22:32Z
+accrued_cost: 2843.9564
+accrued_seconds: 1672052
+tasks_completed: 6892
+last_run: 2026-12-30T12:59:21Z
 ---
 
 # Orchestrator activity
@@ -48096,6 +48096,202 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 39
 - Cost: 0.4732 USD, estimated
 
+### 2026-12-30T12:24:51Z
+
+- Summary: Published flaiover 0.78.22 to 0.78.23 (patch), tag flaiover/v0.78.23, pushed, bundling S-1084. Threshold policy met: 1 accepted story not yet released, at or over the count threshold of 1 (value 0 USD, S-1084 unvalued, against 1000).
+- Items: S-1084
+- Seconds: 17
+- Cost: 0.2993 USD, estimated
+
+### 2026-12-30T12:25:28Z
+
+- Summary: flaiover 0.78.23 is released: the tag `flaiover/v0.78.23` is pushed, up from 0.78.22 as a patch. It bundles S-1084, "The settings panels and the editors link every artifact ID in flai's answers, refusals, and check findings".
+- Items: none
+- Seconds: 37
+- Cost: 0.1032 USD, estimated
+
+### 2026-12-30T12:38:23Z
+
+- Summary: Left S-1091 a draft and opened no thread: flai promote --drafts ranks it 1 by wsjf but incomplete (no forecast duration, no forecast delivery, no cost of delay value), and planner-S-1091 (started 2026-12-30T12:33:26Z) was still writing its plan at 12:38:12Z, with six tasks drafted so far. The planner's next edit or thread starts the orchestrator again to judge it.
+- Items: S-1091
+- Seconds: 30
+- Cost: 0.2386 USD, estimated
+
+### 2026-12-30T12:38:56Z
+
+- Summary: S-1091 stays a draft, because its planner was still writing the plan at 12:38:12Z. That run's edit to the tags, topics and touches is what started me.
+- Items: none
+- Seconds: 33
+- Cost: 0.3232 USD, estimated
+
+### 2026-12-30T12:40:21Z
+
+- Summary: Recommended an answer on TH-1769, citing design/adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md § Decision
+- Items: S-1091
+- Seconds: 53
+- Cost: 0.9538 USD, estimated
+
+### 2026-12-30T12:40:58Z
+
+- Summary: Recommended on TH-1769 that the operator confirm planner-S-1091's solution for I-0586 and its plan (seven tasks in five layers, 37 touches, forecast 3h, value 1800 USD a week): the solution is a design decision not yet recorded, as on TH-1378. Left S-1091 a draft until it is answered, though flai promote --drafts lists it complete, 1st by wsjf; opened no thread, since TH-1769 says so. flai promote --candidates lists none, so nothing was promoted.
+- Items: S-1091
+- Seconds: 37
+- Cost: 0.2065 USD, estimated
+
+### 2026-12-30T12:41:36Z
+
+- Summary: S-1091 stays a draft until you answer TH-1769. I posted a recommendation there to confirm the planner's solution for I-0586 and its plan as written.
+- Items: none
+- Seconds: 38
+- Cost: 0.2140 USD, estimated
+
+### 2026-12-30T12:42:39Z
+
+- Summary: Changed nothing on S-1091 for its planned event (T-4698 to T-4704): the previous run had already judged this plan and recommended confirming it on TH-1769 at 2026-12-30T12:40:21Z, and the story and its tasks are unchanged since. It stays a draft until the operator answers, because the solution is a design decision not yet recorded; flai promote --drafts lists it complete, 1st by wsjf.
+- Items: S-1091
+- Seconds: 20
+- Cost: 0.3800 USD, estimated
+
+### 2026-12-30T12:43:16Z
+
+- Summary: S-1091 stays a draft until you answer TH-1769. I changed nothing in this run, because the previous run had already reviewed this plan and nothing has changed since.
+- Items: none
+- Seconds: 37
+- Cost: 0.2158 USD, estimated
+
+### 2026-12-30T12:45:21Z
+
+- Summary: draft:S-1092: left as a draft, no thread opened. Its planner (pid 3062252, started 2026-12-30T12:39:38Z) still runs and has written its tags, topics, touches, and eight tasks (T-4705 to T-4712). flai promote --drafts ranks it 2 by wsjf, incomplete: no forecast duration, no forecast delivery, no cost of delay value, which the planner writes. Its cost of delay input is set already (time_lost_per_cycle 3h50m, by flai from I-0551).
+- Items: S-1092
+- Seconds: 33
+- Cost: 0.3644 USD, estimated
+
+### 2026-12-30T12:45:55Z
+
+- Summary: S-1092 stays a draft, because its planner is still running and has not finished the plan.
+- Items: none
+- Seconds: 34
+- Cost: 0.1703 USD, estimated
+
+### 2026-12-30T12:47:48Z
+
+- Summary: Recommended an answer on TH-1770, citing design/adrs/0326-a-rebase-that-stops-on-a-go-file-merges-it-by-top-level-declarations-when-each.md § Decision
+- Items: S-1092
+- Seconds: 49
+- Cost: 0.7434 USD, estimated
+
+### 2026-12-30T12:48:25Z
+
+- Summary: Recommended on TH-1770 that the operator confirm planner-S-1092's solution for I-0551 and its plan (eight tasks in five layers, 37 touches, forecast 2h, value 287.50 USD a week), with HostAPIReads named in T-4705's ADR as a conflict that stays possible: the solution is a design decision not yet recorded, as on TH-1769. Left S-1092 a draft until it is answered, though flai promote --drafts lists it complete, 2nd by wsjf; opened no other thread, since TH-1770 says so.
+- Items: S-1092, TH-1770
+- Seconds: 37
+- Cost: 0.0000 USD
+
+### 2026-12-30T12:49:00Z
+
+- Summary: S-1092 stays a draft until you answer TH-1770. I recommended there that you confirm the planner's solution for I-0551, with its eight tasks as planned.
+- Items: none
+- Seconds: 35
+- Cost: 0.4102 USD, estimated
+
+### 2026-12-30T12:49:58Z
+
+- Summary: Answered TH-1771, citing design/issues/I-0577-testastorysentbackontheoperatorsreplygetsitsagentinitssessiononce-fails-in-a.md § Instances
+- Items: S-1093
+- Seconds: 46
+- Cost: 0.9232 USD, estimated
+
+### 2026-12-30T12:50:35Z
+
+- Summary: Approved the plan of S-1093 on TH-1771, resolved the thread, and finalized the draft: its fix, d66f48bfc, is on main and matches I-0577's cause; two touches, forecast 15m, value 2.50 USD a week
+- Items: S-1093, TH-1771
+- Seconds: 37
+- Cost: 0.3532 USD, estimated
+
+### 2026-12-30T12:51:12Z
+
+- Summary: Promoted S-1093 to ready, rank 1 of the candidates by wsjf at 10/h, and applied the wsjf order: S-0241, S-1093, S-1014. Left S-1092 a draft: my recommendation on TH-1770 still awaits the operator
+- Items: S-1093, S-1092, TH-1770
+- Seconds: 37
+- Cost: 0.5372 USD, estimated
+
+### 2026-12-30T12:51:50Z
+
+- Summary: S-1093 is under way, and S-1092 stays a draft until you answer TH-1770.
+- Items: none
+- Seconds: 38
+- Cost: 0.1251 USD, estimated
+
+### 2026-12-30T12:52:15Z
+
+- Summary: Changed nothing for TH-1771 and planned S-1093: the run before had approved the plan, resolved the thread, finalized the draft, and promoted it (rank 1 by wsjf at 10/h). S-1093 is in progress with T-4713, and the ready order already matches wsjf
+- Items: S-1093, TH-1771, T-4713
+- Seconds: 21
+- Cost: 0.4932 USD, estimated
+
+### 2026-12-30T12:52:58Z
+
+- Summary: Both reasons were already settled by the run before this one, so I changed nothing except the activity log.
+- Items: none
+- Seconds: 43
+- Cost: 0.1493 USD, estimated
+
+### 2026-12-30T12:53:45Z
+
+- Summary: Left S-1094 a draft and opened no thread: flai promote --drafts ranks it 3 by wsjf and incomplete (no forecast duration, no forecast delivery, no cost of delay value), but its planner has run since 12:49:37Z and is still writing it (the edit that started this run is the planner's own, of tags, topics, and touches), so those figures are the planner's to write; judge the draft again when the planner's run ends.
+- Items: S-1094
+- Seconds: 35
+- Cost: 0.3586 USD, estimated
+
+### 2026-12-30T12:54:19Z
+
+- Summary: S-1094 stays a draft, because its planner is still writing it. I changed nothing on it and opened no thread.
+- Items: none
+- Seconds: 34
+- Cost: 0.1630 USD, estimated
+
+### 2026-12-30T12:55:17Z
+
+- Summary: Recommended an answer on TH-1772, citing design/system/workflow.md § Blocking
+- Items: S-1094
+- Seconds: 44
+- Cost: 0.5618 USD, estimated
+
+### 2026-12-30T12:55:54Z
+
+- Summary: Recommended on TH-1772 that the operator confirm S-1094's solution (a story blocked until a date goes back to ready and flai serve unblocks it on the date), with its five tasks, 26 touches, 2h forecast, and 118 USD a week. It changes the board's blocking rule and is not yet recorded, so it is the operator's to decide. S-1094 is third in flai promote --drafts by wsjf and complete, but left a draft until TH-1772 is answered; no second thread opened.
+- Items: S-1094
+- Seconds: 37
+- Cost: 0.1741 USD, estimated
+
+### 2026-12-30T12:56:29Z
+
+- Summary: S-1094's plan is ready for your decision on TH-1772, and I recommend you confirm it. The story stays a draft until you answer.
+- Items: none
+- Seconds: 35
+- Cost: 0.2187 USD, estimated
+
+### 2026-12-30T12:58:04Z
+
+- Summary: Enqueued S-1093 second in the merge queue, after S-1054, at commit aa0c66526: its close-out passed there, the verifier found both criteria met, and the accept preview listed no blocker. Its fix, d66f48bfc, is already on main; the branch only closes I-0577. Value 2.5 USD a week, forecast 15m.
+- Items: S-1093
+- Seconds: 88
+- Cost: 0.8956 USD, estimated
+
+### 2026-12-30T12:58:43Z
+
+- Summary: Took no new action on S-1094's plan, T-4714 to T-4718: my recommendation of 12:55 on TH-1772 already covers it and awaits the operator, since the solution changes a rule of the board. The story stays a draft, complete by flai promote --drafts, third by wsjf at 59/h. No story is a candidate for ready.
+- Items: S-1094
+- Seconds: 39
+- Cost: 0.1793 USD, estimated
+
+### 2026-12-30T12:59:21Z
+
+- Summary: flai guard refused me `flai serve agents`, which I ran to see whether S-1054's agent is at work: the orchestrator never runs it, whatever its permissions. Not retried. S-1054 has been in progress since flai sent it back at 2026-12-30T10:12:09Z and is still first in the merge queue.
+- Items: S-1054
+- Seconds: 38
+- Cost: 0.1808 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -49476,4 +49672,14 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-30T10:41:34Z
 
 - Call: `git for-each-ref --sort=-creatordate --count=4 --format=%(refname:short) %(objectname:short) %(*objectname:short) %(creatordate:iso-strict) refs/tags`
+- Needs: none
+
+### 2026-12-30T12:49:40Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2026-12-30T12:58:41Z
+
+- Call: `flai serve agents`
 - Needs: none

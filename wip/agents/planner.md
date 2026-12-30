@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2265.6819
-accrued_seconds: 274443
-tasks_completed: 560
-last_run: 2026-12-30T07:56:47Z
+accrued_cost: 2285.6488
+accrued_seconds: 275924
+tasks_completed: 565
+last_run: 2026-12-30T12:59:19Z
 ---
 
 # Planner activity
@@ -4468,3 +4468,43 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1089, T-4689, T-4690, T-4691, T-4692, T-4693, T-4694
 - Seconds: 88
 - Cost: 0.9150 USD, estimated
+
+### 2026-12-30T12:39:29Z
+
+- Summary: S-1091 planned: created T-4698, T-4699, T-4700, T-4701, T-4702, T-4703, and T-4704 in five layers and revisited no tasks (it had none), set its 37 file touches, topics, a 3h forecast, and a cost of delay of 1800 USD a week (lowered from flai's 7200 because I-0586 occurred once in 30 days), and opened TH-1769 with the plan and the proposed solution for the operator to confirm.
+- Trigger: backlog
+- Items: S-1091, T-4698, T-4699, T-4700, T-4701, T-4702, T-4703, T-4704
+- Seconds: 353
+- Cost: 5.1275 USD, estimated
+
+### 2026-12-30T12:46:33Z
+
+- Summary: Planned S-1092 (still a draft in the backlog): created T-4705, T-4706, T-4707, T-4708, T-4709, T-4710, T-4711 and T-4712 in five layers, revisited no tasks as it had none, set its tags, topics, 37 file touches, a 2h forecast and a cost of delay of 287.50 USD a week, and opened TH-1770, which asks the operator to confirm the proposed fix for I-0551.
+- Trigger: backlog
+- Items: S-1092, T-4705, T-4706, T-4707, T-4708, T-4709, T-4710, T-4711, T-4712
+- Seconds: 408
+- Cost: 4.5860 USD, estimated
+
+### 2026-12-30T12:49:34Z
+
+- Summary: Planned S-1093 as one task because the fix is already on main (`d66f48bfc`, from S-1075), though I could not run the tests here to confirm it: created T-4713 (reproduce the failure, confirm the fix with repeated runs, close I-0577), revisited no tasks, set the story's touches, a 15m forecast, and a cost of delay of 2.50 USD a week, and opened TH-1771, which awaits approval of the plan or the alternative of cancelling S-1093 and closing I-0577 now.
+- Trigger: backlog
+- Items: S-1093, T-4713
+- Seconds: 154
+- Cost: 2.6549 USD, estimated
+
+### 2026-12-30T12:54:50Z
+
+- Summary: Planned S-1094: created T-4714, T-4715, T-4716, T-4717, and T-4718 in four layers (no tasks existed to revisit), set 26 file touches, a 2h forecast, and a cost of delay of 118 USD a week, and opened TH-1772, which asks the operator to confirm the solution: `flai block --until <date>` returns the story to ready and `flai serve` unblocks it on the date.
+- Trigger: backlog
+- Items: S-1094, T-4714, T-4715, T-4716, T-4717, T-4718
+- Seconds: 307
+- Cost: 4.0218 USD, estimated
+
+### 2026-12-30T12:59:19Z
+
+- Summary: Planned S-1095: created T-4719, T-4720, T-4721 and T-4722 in three layers and revisited no tasks; set 15 file touches, tags, topics, a 1h19m forecast and a cost of delay of 82 USD a week (flai's figure was 122.50); TH-1773 awaits the operator's confirmation that `flai upgrade start` and `finish` refuse a main checkout that is not on main.
+- Trigger: backlog
+- Items: S-1095, T-4719, T-4720, T-4721, T-4722
+- Seconds: 259
+- Cost: 3.5767 USD, estimated
