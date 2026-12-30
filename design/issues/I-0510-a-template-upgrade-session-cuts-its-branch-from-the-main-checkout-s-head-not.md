@@ -2,12 +2,12 @@
 id: I-0510
 title: A template upgrade session cuts its branch from the main checkout's HEAD, not main, and fails on git's lock error when a branch named template-upgrade exists
 class: defect
-status: open
+status: closed
 count: 3
 cost: 23m
 first_reported: 2026-12-20T22:23:56Z
 last_reported: 2026-12-21T10:18:17Z
-updated: 2026-12-30T12:32:59Z
+updated: 2026-12-30T13:38:00Z
 usage:
   strategic:
     - kind: analyzer
@@ -54,3 +54,4 @@ Read at e0ad3d9e6: flai/internal/upgrade/session.go line 382 runs `git rev-parse
 Found by the analysis in [2026-12-21-all.md](../analysis/2026-12-21-all.md).
 
 Story S-1095 remediates this issue, created from it at 2026-12-30T12:32:59Z.
+Closed 2026-12-30T13:38:00Z: Fixed by S-1095 (ADR-0418). A template upgrade no longer takes the branch checked out in the main checkout as main. `flai upgrade start` refuses a main checkout that is off the project's main branch, naming the branch checked out, main, and the way back, so a session's branch is always cut from main's head. It also refuses a branch in the way of `template-upgrade/v<to>`, such as one named `template-upgrade`, and gives the `git branch -m` that clears it, in place of git's lock error; one refusal names both faults when both hold. `flai upgrade finish` refuses off main too, with the session left open, so an upgrade lands on no other branch. The runbook docs/operators/runbooks/migrate.md has the steps back to main in order. Two things stay open in I-0490, which S-1096 remediates: the dashboard has no way to put a main checkout back on main, and an acceptance or a sync still takes the branch checked out as main.
