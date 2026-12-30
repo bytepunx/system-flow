@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: agent
 created: 2026-12-29T22:00:18Z
-updated: 2026-12-30T06:15:28Z
+updated: 2026-12-30T06:21:37Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -54,10 +54,10 @@ usage:
           cost: 0.0861
 forecast:
   duration: 1h20m
-  delivery: 2026-12-30T23:03:00Z
-  basis: "Its own forecast of 1h20m; 24th in the pull order with an in-progress limit of 4, behind S-1014, S-0241, S-1086, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1082 and S-1083."
+  delivery: 2026-12-31T00:33:00Z
+  basis: "Its own forecast of 1h20m; 22nd in the pull order with an in-progress limit of 4, behind S-1014, S-1048, S-1086, S-1087, S-0241, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1055, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1082 and S-1083."
   by: flai
-  at: 2026-12-30T06:11:44Z
+  at: 2026-12-30T06:21:37Z
 finalized:
   by: alex
   at: 2026-12-30T06:08:05Z
