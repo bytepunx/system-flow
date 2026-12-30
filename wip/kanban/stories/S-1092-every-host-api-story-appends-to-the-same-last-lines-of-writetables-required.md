@@ -3,11 +3,14 @@ id: S-1092
 type: story
 nature: improvement
 title: Every host API story appends to the same last lines of writeTables, REQUIRED_METHODS, METHOD_RELEASES, and Examples, so each acceptance sends the next one back from validate on a rebase conflict
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-30T12:32:55Z
-updated: 2026-12-30T13:13:29Z
-transitions: []
+updated: 2026-12-30T13:14:44Z
+transitions:
+  - to: ready
+    at: 2026-12-30T13:13:33Z
+    by: alex
 tags: [cli, dashboard]
 topics: [code, workflow]
 touches: [design/adrs/README.md, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/action_spec_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_spec.go, flai/internal/hostapi/components.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/images.go, flai/internal/hostapi/logs.go, flai/internal/hostapi/formulas.go, flai/internal/hostapi/budget.go, flai/internal/hostapi/assistant.go, flai/internal/hostapi/upgrade.go, flai/internal/hostapi/checks_state.go, flai/internal/hostapi/usage.go, flai/internal/hostapi/forge_push.go, flai/internal/hostapi/design.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/server/upgrade.ts, flaiover/src/lib/server/upgrade.test.ts, flaiover/src/lib/flaineed.ts, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/formulas_test.go, flai/internal/hostapi/upgrade_test.go, flai/internal/hostapi/checks_state_test.go, flai/internal/hostapi/usage_test.go, flai/internal/hostapi/design_test.go, flai/internal/hostapi/additions_test.go, design/system/flai-cli.md, design/system/flaiover-dashboard.md, design/conventions/code-quality.md, design/issues/I-0551-every-host-api-story-appends-to-the-same-last-lines-of-writetables-required.md, design/issues/summary.md]
@@ -54,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T12:46:17Z
 forecast:
   duration: 2h
-  delivery: 2026-12-31T00:25:00Z
-  basis: "Its own forecast of 2h; 15th in the pull order with an in-progress limit of 4, behind S-1054, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1091."
+  delivery: 2026-12-30T15:41:00Z
+  basis: "Its own forecast of 2h; 1st in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1094 and S-1095."
   by: flai
-  at: 2026-12-30T13:00:03Z
+  at: 2026-12-30T13:14:44Z
 finalized:
   by: alex
   at: 2026-12-30T13:13:29Z

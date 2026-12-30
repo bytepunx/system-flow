@@ -6,9 +6,11 @@ title: flai serve's validate job checks a story with the host's own flai, not th
 status: backlog
 owner: alex
 created: 2026-12-30T12:33:01Z
-updated: 2026-12-30T12:33:01Z
+updated: 2026-12-30T13:14:44Z
 transitions: []
-tags: []
+tags: [cli]
+topics: [workflow, acceptance]
+touches: [design/adrs/README.md, flai/internal/manifest/flai_command.go, flai/internal/manifest/flai_command_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_flai_test.go, design/system/flai-cli.md, design/system/workflow.md, design/system/workflow-agents.md, design/system/project-manifest.md, docs/operators/settings.md, design/issues/I-0575-flai-serve-s-validate-job-checks-a-story-with-the-host-s-own-flai-not-the.md, design/issues/I-0574-the-validating-lane-s-state-job-checks-a-story-with-flai-serve-s-own-flai-older.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -17,12 +19,46 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 295
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 44
+          output: 30888
+          cache_read: 5808540
+          cache_write: 344393
+          cost: 4.5348
+    - kind: orchestrator
+      seconds: 83
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 16
+          output: 73
+          cache_read: 672481
+          cache_write: 106359
+          cost: 0.9869
 draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 1h
     by: flai
     at: 2026-12-30T12:33:01Z
+  value: 150
+  by: planner-S-1097
+  at: 2026-12-30T13:13:29Z
+forecast:
+  duration: 1h9m
+  delivery: 2026-12-31T02:00:00Z
+  basis: "Its own forecast of 1h9m; 16th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1094, S-1095, S-1092, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1096."
+  by: flai
+  at: 2026-12-30T13:14:44Z
 ---
 # S-1097 flai serve's validate job checks a story with the host's own flai, not the manifest's flai.command, so a host behind the tree fails every story ticked with evidence
 
@@ -35,9 +71,47 @@ This story remediates [I-0575](../../../design/issues/I-0575-flai-serve-s-valida
 - [ ] I-0575 is closed with `flai issue close I-0575 --reason` saying what fixed it
 
 ## Tasks
+- T-4734 The state job runs a story's flai verify with the flai.command its worktree's manifest names, by an ADR
+- T-4735 The design and the settings index say which flai a state job runs
+- T-4736 I-0575 is closed with what fixed it, and I-0574, its duplicate, with it
 
 ## Notes
 
 The analyzer found I-0575: the analysis the goal links gives its evidence.
 
 Cost of delay inputs set by flai from I-0575. time_lost_per_cycle 1h carried over from I-0575's Impact section. Its Impact time_lost_per_cycle was taken rather than the 1h derived from its cost and count.
+
+### Planning
+
+Planned by planner-S-1097 on 2026-12-30. The plan is summarised on TH-1775, which asks the operator to confirm the solution.
+
+The cause, read in the code. `runSuite` in `flai/internal/serve/statejob.go` runs `flai verify` with flai serve's own executable. The close-out runs the worktree's script, so the tree's flai. The two disagree whenever the host is behind a format main has gained.
+
+The proposed solution: when the worktree's manifest names `flai.command`, the state job runs that command's `flai verify` there, as ADR-0201 has task done's check do. The key is read without `manifest.Load`, which refuses a manifest whose `flai.minimum` is above the running flai.
+
+Touches, where each came from. The story declared none.
+
+| Touches | Source |
+|---------|--------|
+| `flai/internal/serve/statejob.go` | Goal: the state job's suite step. |
+| `flai/internal/serve/statejob_flai_test.go` | Layout: a new test file, since `statejob_test.go` is long and other stories change it. |
+| `flai/internal/manifest/flai_command.go` and its test | Layout: new files for the reader of the key. |
+| `design/adrs/README.md` | Design: the index row of the ADR that refines ADR-0201 and ADR-0312. The ADR's own file has no number yet. |
+| `design/system/flai-cli.md`, `workflow.md`, `workflow-agents.md` | Design: each says which flai a state job runs, or how. |
+| `design/system/project-manifest.md`, `docs/operators/settings.md` | Design: the two descriptions of `flai.command`. |
+| I-0575's file and `design/issues/summary.md` | Criterion 2. |
+| I-0574's file | Design: the same fault recorded for S-1057, with no story of its own. |
+
+Left out, with why:
+
+- `resolvejob.go`, `verifyjob.go`, `closeout.go`, and `kluster.go`, co-change 27% to 36%: the rebase runs no check, the close-out runs the worktree's script, and the cluster's steps run no flai.
+- `verifyjob_container.go`: a container story's suites run with the image's flai, as its close-out did.
+- `lane_land.go` and `flai/cmd/accept.go`: the landing runs no `flai check` of its own.
+- `flai/internal/mergequeue/preflight.go`: it already checks main again with `flai.command` (ADR-0311).
+- `docs/users/flai.md` and `docs/users/flai-reference.md`, co-change 22% and 11%: no command or flag changes, and neither says which flai a state job runs.
+
+Forecast 1h9m: flai's figure, unchanged. S-0495, which gave task done the same key, took 24m from in-progress to review. S-1073, a remediation in the same package, took 1h28m of agent time. The figure lies between them.
+
+Cost of delay 150 USD a week: flai's figure, unchanged. The 1h a cycle holds: I-0575's first instance and I-0574 are two occurrences at 30m each. The second instance of I-0575 is the analyzer's count of the same morning and adds none.
+
+No `after`: the story reads no other open story's output.

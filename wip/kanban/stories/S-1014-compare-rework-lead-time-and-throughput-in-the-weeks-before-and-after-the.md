@@ -7,7 +7,7 @@ status: ready
 parent: E-0041
 owner: alex
 created: 2026-12-17T21:57:44Z
-updated: 2026-12-30T13:00:03Z
+updated: 2026-12-30T13:14:44Z
 transitions:
   - to: ready
     at: 2026-12-18T18:01:36Z
@@ -75,10 +75,10 @@ usage:
           cost: 0.1209
 forecast:
   duration: 1h
-  delivery: 2026-12-30T15:02:00Z
-  basis: "Its own forecast of 1h; 2nd in the pull order with an in-progress limit of 4, behind S-1054 and S-0241."
+  delivery: 2026-12-30T17:16:00Z
+  basis: "Its own forecast of 1h; 3rd in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1094, S-1095, S-1092 and S-0241."
   by: flai
-  at: 2026-12-30T13:00:03Z
+  at: 2026-12-30T13:14:44Z
 finalized:
   by: alex
   at: 2026-12-18T18:01:20Z
