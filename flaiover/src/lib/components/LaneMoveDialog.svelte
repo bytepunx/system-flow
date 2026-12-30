@@ -1,7 +1,12 @@
 <script lang="ts">
 	// Move stories of one lane a column forward or back, from the lane's menu (S-0167). The
 	// designer ticks which; the card the menu was opened on starts ticked. Closing changes nothing.
+	// Each story's ID is a link that opens it in a new tab, so the dialog keeps its ticks, and sits
+	// outside the box's label, so a click on it opens the story rather than ticking the box (S-1052).
 	import { untrack } from 'svelte';
+	import { idHref } from '$lib/idlinks';
+	import { projectState } from '$lib/project.svelte';
+	import { projectHref } from '$lib/projectlinks';
 
 	type Story = { id: string; title: string };
 
@@ -30,6 +35,12 @@
 	);
 	let reason = $state('');
 	let busy = $state(false);
+
+	// Where a story leads, with the tab's project as IdLink adds it.
+	const hrefOf = (id: string) => {
+		const target = idHref(id);
+		return target && projectHref(target, projectState.current);
+	};
 
 	const all = $derived(stories.length > 0 && ticked.length === stories.length);
 	const can = $derived(!busy && ticked.length > 0 && (!reasonRequired || reason.trim() !== ''));
@@ -78,12 +89,26 @@
 			</label>
 			<ul class="mt-1 max-h-72 overflow-y-auto rounded border border-line p-2">
 				{#each stories as s (s.id)}
-					<li>
-						<label class="flex items-baseline gap-2">
-							<input type="checkbox" value={s.id} bind:group={ticked} />
-							<span class="font-mono">{s.id}</span>
-							<span>{s.title}</span>
-						</label>
+					{@const href = hrefOf(s.id)}
+					<li class="flex items-baseline gap-2">
+						<input
+							type="checkbox"
+							id="lane-move-{s.id}"
+							value={s.id}
+							aria-label="{s.id} {s.title}"
+							bind:group={ticked}
+						/>
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- idHref resolve()s the page; only ?project= is added -->
+						{#if href}<a
+								class="font-mono underline"
+								{href}
+								target="_blank"
+								rel="noopener"
+								data-testid="id-link"
+								data-id={s.id}>{s.id}</a
+							>{:else}<span class="font-mono">{s.id}</span>{/if}
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						<label for="lane-move-{s.id}">{s.title}</label>
 					</li>
 				{/each}
 			</ul>

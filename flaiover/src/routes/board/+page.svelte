@@ -64,6 +64,7 @@
 	import PublishBanner from '$lib/components/PublishBanner.svelte';
 	import { doneLane, type RemoteTags, type Unplanned } from '$lib/publish';
 	import DismissibleNotice from '$lib/components/DismissibleNotice.svelte';
+	import IdLink from '$lib/components/IdLink.svelte';
 	import CardReorder from '$lib/components/CardReorder.svelte';
 	import {
 		canReorderOnto,
@@ -787,7 +788,9 @@
 		>
 	{/if}
 	{#if board?.order.length}
-		<span class="text-xs text-muted">pull order: {board.order.join(', ')}</span>
+		<span class="text-xs text-muted" data-testid="pull-order"
+			>pull order: {#each board.order as id, i (id)}{i ? ', ' : ''}<IdLink {id} />{/each}</span
+		>
 	{/if}
 </div>
 <BoardControls>

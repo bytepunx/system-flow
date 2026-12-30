@@ -2,10 +2,16 @@
 	// Cancelling an item cancels everything open under it (S-0070, ADR-0028):
 	// show what goes with it, and take the reason, before it happens.
 	// Closing the dialog changes nothing. The lane it cancels to, and which of what goes with it waits
-	// on review, are the workflow's (S-0758).
+	// on review, are the workflow's (S-0758). Each item and thread it names is a link that opens in a
+	// new tab, so the reason typed here is kept, and the item it acts on stays text; flai's refusal
+	// links its IDs with LogText (S-1052).
 	import { api } from '$lib/api';
+	import { idHref } from '$lib/idlinks';
 	import type { Flow } from '$lib/lanes';
+	import { projectState } from '$lib/project.svelte';
+	import { projectHref } from '$lib/projectlinks';
 	import { cancelledState, isWaiting } from '$lib/workflow';
+	import LogText from './LogText.svelte';
 
 	type Cascaded = { id: string; type: string; title: string; from: string };
 	type Left = { id: string; narrative?: string; branch?: string; worktree?: string };
@@ -38,6 +44,12 @@
 
 	const items = $derived(preview?.cancelled ?? []);
 	const inReview = $derived(items.filter((c) => isWaiting(known, c.from)));
+	// Where an ID the dialog names leads, with the tab's project as IdLink adds it; none for the item
+	// it acts on, which stays text.
+	const hrefOf = (other: string) => {
+		const target = other === id ? undefined : idHref(other);
+		return target && projectHref(target, projectState.current);
+	};
 	const kept = (l: Left) =>
 		[l.narrative && 'narrative', l.branch && `branch ${l.branch}`, l.worktree && 'worktree']
 			.filter(Boolean)
@@ -84,6 +96,24 @@
 	}
 </script>
 
+<!-- eslint-disable svelte/no-navigation-without-resolve -- idHref resolve()s the page; only ?project= is added -->
+{#snippet link(other: string)}
+	{@const href = hrefOf(other)}
+	{#if href}<a
+			class="font-mono underline"
+			{href}
+			target="_blank"
+			rel="noopener"
+			data-testid="id-link"
+			data-id={other}>{other}</a
+		>{:else}<span class="font-mono">{other}</span>{/if}
+{/snippet}
+<!-- eslint-enable svelte/no-navigation-without-resolve -->
+
+{#snippet links(ids: string[])}
+	{#each ids as other, i (i)}{i ? ', ' : ''}{@render link(other)}{/each}
+{/snippet}
+
 <div
 	class="fixed inset-0 z-50 flex items-start justify-center bg-ink/40 p-4 pt-24"
 	role="presentation"
@@ -103,7 +133,7 @@
 		</p>
 		{#if error}
 			<p class="mt-3 rounded border border-danger bg-danger-soft p-2 text-danger" role="alert">
-				{error}
+				<LogText text={error} />
 			</p>
 		{:else if !preview}
 			<p class="mt-3 text-muted">Working out what goes with it…</p>
@@ -116,7 +146,7 @@
 				<ul class="mt-1 max-h-56 overflow-y-auto rounded border border-line p-2" data-cascade>
 					{#each items as c (c.id)}
 						<li class={c.type === 'task' ? 'ml-4' : ''}>
-							<span class="font-mono">{c.id}</span>
+							{@render link(c.id)}
 							<span class="text-muted">{c.type}, {c.from}</span>
 							{c.title}
 						</li>
@@ -124,7 +154,7 @@
 				</ul>
 				{#if inReview.length}
 					<p class="mt-2 rounded border border-warn bg-warn-soft p-2" role="note">
-						{inReview.map((c) => c.id).join(', ')}
+						{@render links(inReview.map((c) => c.id))}
 						{inReview.length === 1 ? 'is' : 'are'} in review. The work stays on its branch, unmerged;
 						accept it first if you want it.
 					</p>
@@ -134,13 +164,14 @@
 			{/if}
 			{#if preview.resolved_threads?.length}
 				<p class="mt-2" data-threads>
-					This also resolves {preview.resolved_threads.join(', ')}, open on what it cancels.
+					This also resolves {@render links(preview.resolved_threads)}, open on what it cancels.
 				</p>
 			{/if}
 			{#if preview.left_behind?.length}
-				<p class="mt-2 text-muted">
+				<p class="mt-2 text-muted" data-left-behind>
 					Left as it is, for you to keep or remove:
-					{#each preview.left_behind as l, i (l.id)}{i ? '; ' : ' '}{l.id} ({kept(l)}){/each}.
+					{#each preview.left_behind as l, i (l.id)}{i ? '; ' : ' '}{@render link(l.id)}
+						({kept(l)}){/each}.
 				</p>
 			{/if}
 			<label class="mt-3 block">

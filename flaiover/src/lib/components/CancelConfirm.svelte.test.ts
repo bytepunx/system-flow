@@ -18,6 +18,9 @@ const json = (body: unknown, ok = true) => ({
 });
 const button = (text: string) =>
 	[...document.querySelectorAll('button')].find((b) => b.textContent?.includes(text))!;
+/** The IDs drawn as links under a selector, in order. */
+const linked = (under: string) =>
+	[...document.querySelectorAll<HTMLAnchorElement>(`${under} a[data-id]`)].map((a) => a.dataset.id);
 
 describe('CancelConfirm', () => {
 	afterEach(() => {
@@ -62,6 +65,18 @@ describe('CancelConfirm', () => {
 		expect(document.querySelector('[data-threads]')?.textContent).toContain(
 			'resolves TH-0004, TH-0009'
 		);
+		// S-1052: each item and thread it names is a link, opening in a new tab so the reason is kept
+		expect(linked('[data-cascade]')).toEqual(['S-0065', 'T-0301', 'S-0068']);
+		expect(linked('[role="note"]')).toEqual(['S-0068']);
+		expect(linked('[data-threads]')).toEqual(['TH-0004', 'TH-0009']);
+		expect(linked('[data-left-behind]')).toEqual(['S-0068']);
+		const task = document.querySelector<HTMLAnchorElement>('[data-cascade] a[data-id="T-0301"]')!;
+		expect(task.getAttribute('href')).toBe('/items/T-0301');
+		expect(task.target).toBe('_blank');
+		expect(task.rel).toBe('noopener');
+		const thread = document.querySelector<HTMLAnchorElement>('[data-threads] a')!;
+		expect(thread.getAttribute('href')).toBe('/threads?thread=TH-0004');
+		expect(document.querySelector('a[data-id="E-0007"]')).toBeNull();
 
 		const go = button('Cancel E-0007 and 3 more');
 		expect(go.disabled).toBe(true);
@@ -90,12 +105,41 @@ describe('CancelConfirm', () => {
 		expect(document.body.textContent).toContain('Nothing open under it');
 		expect(document.querySelector('[data-threads]')).toBeNull();
 		expect(button('Cancel T-0001')).toBeTruthy();
+		expect(document.querySelector('a')).toBeNull();
 		unmount(c);
 	});
 
-	it('shows a refusal and offers no confirm', async () => {
+	it('keeps the item it acts on as text among the items left behind, and links the rest', async () => {
 		api.mockResolvedValue(
-			json({ error: 'rule: S-0004 cannot go from review to cancelled' }, false)
+			json({
+				id: 'S-0070',
+				cancelled: [{ id: 'T-0410', type: 'task', title: 'Draw it', from: 'in-progress' }],
+				left_behind: [
+					{
+						id: 'S-0070',
+						narrative: 'wip/agents/S-0070.md',
+						worktree: '.flai-cache/worktrees/S-0070'
+					},
+					{ id: 'T-0410', branch: 'task/T-0410' }
+				]
+			})
+		);
+		const c = mount(CancelConfirm, {
+			target: document.body,
+			props: { id: 'S-0070', flow: baselineFlow, onconfirm: vi.fn(), oncancel: vi.fn() }
+		});
+		await settle();
+		const left = document.querySelector('[data-left-behind]')!;
+		expect(left.textContent).toMatch(/S-0070\s+\(narrative, worktree\);/);
+		expect(left.textContent).toMatch(/T-0410\s+\(branch task\/T-0410\)/);
+		expect(linked('[data-left-behind]')).toEqual(['T-0410']);
+		expect(document.querySelector('a[data-id="S-0070"]')).toBeNull();
+		unmount(c);
+	});
+
+	it('shows a refusal, linking the IDs in it, and offers no confirm', async () => {
+		api.mockResolvedValue(
+			json({ error: 'rule: S-0004 cannot go from review to cancelled while T-0010 is open' }, false)
 		);
 		const c = mount(CancelConfirm, {
 			target: document.body,
@@ -105,6 +149,8 @@ describe('CancelConfirm', () => {
 		expect(document.querySelector('[role="alert"]')?.textContent).toContain(
 			'cannot go from review'
 		);
+		const t = document.querySelector<HTMLAnchorElement>('[role="alert"] a[data-id="T-0010"]')!;
+		expect(t.getAttribute('href')).toBe('/items/T-0010');
 		expect(button('Cancel S-0004').disabled).toBe(true);
 		unmount(c);
 	});

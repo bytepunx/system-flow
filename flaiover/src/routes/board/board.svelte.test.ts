@@ -1660,3 +1660,78 @@ describe('a board for a workflow with the validating lane (S-1013)', () => {
 		expect(card('S-0003').querySelector('[data-testid="lane-step"]')).toBeNull();
 	});
 });
+
+// S-1052: the pull order line beside the heading and the answer to a reorder link each story.
+describe('the pull order links each story (S-1052)', () => {
+	let c: ReturnType<typeof mount> | undefined;
+	const card = (id: string) => ({
+		id,
+		type: 'story',
+		title: id,
+		nature: 'feature',
+		status: 'ready',
+		blocked: false,
+		age_seconds: 0
+	});
+	beforeEach(() => {
+		resetForTests();
+		vi.stubGlobal('WebSocket', FakeWebSocket);
+		narrowScreen();
+		localStorage.clear();
+		for (const t of itemTypes) boardTypes.set(t, true);
+		boardNatures.shown = new BoardNatures().shown;
+		api.mockImplementation(async (url: string, init?: { method?: string }) => {
+			if (init?.method === 'POST')
+				return answer({ status: 'reordered', sequence: ['S-0012', 'S-0011'] });
+			if (url === '/api/board')
+				return answer({
+					...baselineFlow,
+					wip_limits: {},
+					order: ['S-0011', 'S-0012'],
+					writable: true,
+					columns: { ready: [card('S-0011'), card('S-0012')] }
+				});
+			if (url === '/api/publish') return answer({ plans: [], push_enabled: false });
+			return answer({ enabled: false });
+		});
+	});
+	afterEach(() => {
+		if (c) unmount(c);
+		c = undefined;
+		api.mockReset();
+		vi.unstubAllGlobals();
+		document.body.innerHTML = '';
+		localStorage.clear();
+	});
+	// this file stands resolve() in for the route itself, so an ID link's href is its route
+	const linked = (under: string) =>
+		[...document.querySelectorAll<HTMLAnchorElement>(`${under} a[data-id]`)].map((a) => [
+			a.dataset.id,
+			a.getAttribute('href')
+		]);
+
+	it('links each story in the pull order line', async () => {
+		c = mount(BoardPage, { target: document.body });
+		await settle();
+		const line = document.querySelector('[data-testid="pull-order"]')!;
+		expect(line.textContent).toBe('pull order: S-0011, S-0012');
+		expect(linked('[data-testid="pull-order"]')).toEqual([
+			['S-0011', '/items/[id]'],
+			['S-0012', '/items/[id]']
+		]);
+	});
+
+	it('links each story in the answer to a reorder', async () => {
+		c = mount(BoardPage, { target: document.body });
+		await settle();
+		document.querySelector<HTMLButtonElement>('button[data-step="up"][data-for="S-0012"]')!.click();
+		await settle();
+		expect(api).toHaveBeenCalledWith('/api/items/S-0012/order', expect.anything());
+		const notice = document.querySelector('[data-testid="board-notice"]')!;
+		expect(notice.textContent).toBe('reordered: S-0012, S-0011');
+		expect(linked('[data-testid="board-notice"]')).toEqual([
+			['S-0012', '/items/[id]'],
+			['S-0011', '/items/[id]']
+		]);
+	});
+});
