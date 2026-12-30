@@ -5,10 +5,12 @@
 	// the refusal's own actions, each a button of its own, such as a Turn on, and any step it names as
 	// kept to a shell, with the guide's reason and Why (I-0562). A click while the run runs starts
 	// nothing; after its outcome the button runs the action again. Leaving the page stops
-	// following the run, which goes on.
+	// following the run, which goes on. The question, the detail, and the reason link the artifact IDs
+	// they name, through LogText (S-1083); a label, inside its button, stays text.
 	import { onDestroy } from 'svelte';
 	import { run, type Action, type RunEnd, type RunState } from '$lib/actions';
 	import ActionButton from './ActionButton.svelte';
+	import LogText from './LogText.svelte';
 	import ShellStep from './ShellStep.svelte';
 
 	let {
@@ -57,7 +59,7 @@
 <span class="inline-flex flex-col items-start gap-1" data-testid="action">
 	{#if asking}
 		<span class="flex flex-wrap items-center gap-2" data-testid="action-confirm">
-			<span>{action.confirm}</span>
+			<LogText text={action.confirm ?? ''} />
 			<button
 				type="button"
 				class="rounded border border-line-strong bg-surface px-2 py-0.5 text-ink"
@@ -83,17 +85,17 @@
 	{/if}
 	{#if runState.state === 'running'}
 		<span class="text-xs text-muted" role="status" data-testid="action-running">
-			Running{runState.detail ? `: ${runState.detail}` : ''}.
+			Running{#if runState.detail}: <LogText text={runState.detail} />{/if}.
 			{@render linkTo(runState.link, 'Follow it')}
 		</span>
 	{:else if runState.state === 'passed'}
 		<span class="text-xs text-good" role="status" data-testid="action-passed">
-			Done{runState.detail ? `: ${runState.detail}` : ''}.
+			Done{#if runState.detail}: <LogText text={runState.detail} />{/if}.
 			{@render linkTo(runState.link, 'See it')}
 		</span>
 	{:else if runState.state === 'failed'}
 		<span class="text-xs text-danger" role="alert" data-testid="action-failed">
-			Failed: {runState.reason}
+			Failed: <LogText text={runState.reason} />
 			{@render linkTo(runState.link, 'See it')}
 		</span>
 		{#if runState.actions?.length}

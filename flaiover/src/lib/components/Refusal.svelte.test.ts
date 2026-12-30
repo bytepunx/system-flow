@@ -33,6 +33,13 @@ const labels = () =>
 	[...document.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent);
 const shown = () => document.body.textContent ?? '';
 
+/** Each artifact ID drawn as a link within an element, with where it leads (S-1083). */
+const idLinks = (within: ParentNode | null) =>
+	[...within!.querySelectorAll('[data-testid="id-link"]')].map((a) => [
+		a.textContent,
+		a.getAttribute('href')
+	]);
+
 /** flai's refusal of the kluster host action, off for the project (hostapi notEnabled). */
 const off = {
 	error:
@@ -268,6 +275,40 @@ describe('Refusal', () => {
 		expect(q('refusal-shell-only')).toBeNull();
 		expect(api).not.toHaveBeenCalled();
 		expect(shown()).not.toContain('flai serve enable');
+		unmount(c);
+	});
+
+	it('links each artifact ID the message names, with and without buttons (S-1083)', async () => {
+		const error = 'S-0123 waits for the answer on TH-0009, as ADR-0402 says.';
+		for (const actions of [[], [turnOn(true)]]) {
+			const c = mount(Refusal, {
+				target: document.body,
+				props: { refusal: refusalOf({ error, actions }) }
+			});
+			await settle();
+			expect(q('refusal-message')?.textContent).toBe(error);
+			expect(idLinks(q('refusal-message'))).toEqual([
+				['S-0123', '/items/S-0123'],
+				['TH-0009', '/threads?thread=TH-0009'],
+				['ADR-0402', '/go/ADR-0402']
+			]);
+			expect(labels()).toEqual(actions.map((a) => a.label));
+			expect(document.querySelector('button a, a a, label a, summary a')).toBeNull();
+			unmount(c);
+		}
+	});
+
+	it('keeps a log path the message names one log link, whatever ID it holds (S-1083)', async () => {
+		const log = '~/.flai/serve/agents/planner-S-0123.log';
+		const error = `the planner failed: read ${log} on the host.`;
+		const c = mount(Refusal, {
+			target: document.body,
+			props: { refusal: refusalOf({ error }) }
+		});
+		await settle();
+		expect(q('refusal-message')?.textContent).toBe(error);
+		expect(q('log-link')?.textContent).toBe(log);
+		expect(idLinks(q('refusal-message'))).toEqual([]);
 		unmount(c);
 	});
 });

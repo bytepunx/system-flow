@@ -46,6 +46,12 @@ function answer(save: ReturnType<typeof json>) {
 		init?.method === 'PUT' ? save : json({ id: 'S-0009', hash: HASH })
 	);
 }
+/** Each artifact ID drawn as a link within an element, with where it leads (S-1083). */
+const idLinks = (within: ParentNode | null) =>
+	[...within!.querySelectorAll('[data-testid="id-link"]')].map((a) => [
+		a.textContent,
+		a.getAttribute('href')
+	]);
 const puts = () => api.mock.calls.filter((c) => c[1]?.method === 'PUT');
 
 describe('ForecastEdit', () => {
@@ -89,6 +95,7 @@ describe('ForecastEdit', () => {
 		expect(q('forecast-saved')!.textContent).toBe(
 			"S-0009's forecast is 6h, delivered by 2026-10-09T17:00:00Z."
 		);
+		expect(idLinks(q('forecast-saved'))).toEqual([['S-0009', '/items/S-0009']]);
 		expect(q('forecast-error')).toBeNull();
 		unmount(c);
 	});
@@ -154,6 +161,42 @@ describe('ForecastEdit', () => {
 		unmount(c);
 	});
 
+	it("links the IDs in the error and in a finding's message, and none in its path (S-1083)", async () => {
+		answer(
+			json(
+				{
+					error: 'S-0007 is refused',
+					findings: [
+						{
+							path: 'wip/kanban/stories/S-0007.md',
+							line: 4,
+							level: 'error',
+							rule: 'item.parent',
+							message: 'E-0044 is cancelled'
+						},
+						// a path that is the ID alone stays text too: only the message links
+						{ path: 'S-0009', line: 1, level: 'warn', rule: 'item.goal', message: 'no goal' }
+					]
+				},
+				422
+			)
+		);
+		const c = mount(ForecastEdit, { target: document.body, props: { stories } });
+		flushSync();
+		type('forecast-duration', '6h');
+		submit();
+		await settle();
+		const rows = [...q('forecast-error')!.querySelectorAll('li')];
+		expect(rows.map((r) => r.textContent)).toEqual([
+			'wip/kanban/stories/S-0007.md:4: error: item.parent: E-0044 is cancelled',
+			'S-0009:1: warn: item.goal: no goal'
+		]);
+		expect(idLinks(q('forecast-error')!.querySelector('p'))).toEqual([['S-0007', '/items/S-0007']]);
+		expect(rows.map(idLinks)).toEqual([[['E-0044', '/items/E-0044']], []]);
+		expect(document.querySelector('button a, a a, label a, summary a')).toBeNull();
+		unmount(c);
+	});
+
 	it('shows why the story could not be read, and puts nothing', async () => {
 		api.mockResolvedValue(json({ error: 'S-0007 not found' }, 404));
 		const c = mount(ForecastEdit, { target: document.body, props: { stories } });
@@ -162,6 +205,7 @@ describe('ForecastEdit', () => {
 		submit();
 		await settle();
 		expect(q('forecast-error')!.textContent).toContain('S-0007 not found');
+		expect(idLinks(q('forecast-error'))).toEqual([['S-0007', '/items/S-0007']]);
 		expect(puts()).toEqual([]);
 		unmount(c);
 	});

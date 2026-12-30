@@ -1,15 +1,17 @@
 <script lang="ts">
 	// A refusal of the host API (S-1036, ADR-0402), in place of the command a page showed: flai's
-	// message without the sentence that gives the enable command, then what resolves it. Its actions
-	// through Actions, such as a Turn on while the settings host action is on. For a host action that
-	// is off, refused by a flai older than S-1035 with only the command, that this flai cannot turn
-	// it on from the dashboard, and Upgrade flai through UpgradeNotice. For a step kept to a shell,
-	// alone or under the actions, such as a host action turned on only there or a provider's key, that
-	// it is, the guide's reason, and Why, through ShellStep (I-0562). Otherwise the message alone. It
-	// never shows a command to type.
+	// message without the sentence that gives the enable command, with each artifact ID and log path it
+	// names as a link, through LogText (S-1083), then what resolves it. Its actions through Actions,
+	// such as a Turn on while the settings host action is on. For a host action that is off, refused by
+	// a flai older than S-1035 with only the command, that this flai cannot turn it on from the
+	// dashboard, and Upgrade flai through UpgradeNotice. For a step kept to a shell, alone or under the
+	// actions, such as a host action turned on only there or a provider's key, that it is, the guide's
+	// reason, and Why, through ShellStep (I-0562). Otherwise the message alone. It never shows a
+	// command to type.
 	import type { Action, RunEnd } from '$lib/actions';
 	import { refusalCase, type Refusal } from '$lib/refusal';
 	import Actions, { SHELL_ONLY } from './Actions.svelte';
+	import LogText from './LogText.svelte';
 	import ShellStep from './ShellStep.svelte';
 	import UpgradeNotice from './UpgradeNotice.svelte';
 
@@ -36,7 +38,7 @@
 
 <div class="flex flex-col items-start gap-1 text-xs" role="alert" data-testid="refusal">
 	{#if refusal.message}
-		<p class="text-danger" data-testid="refusal-message">{refusal.message}</p>
+		<p class="text-danger" data-testid="refusal-message"><LogText text={refusal.message} /></p>
 	{/if}
 	{#if kind === 'actions'}
 		<Actions actions={refusal.actions} {settings} {onEnded} />

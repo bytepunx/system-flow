@@ -3,7 +3,10 @@
 	// type the duration it was expected to take and, when known, the UTC time it was expected by, and
 	// Set forecast reads the story for its hash and saves the forecast through flai's item.edit. flai
 	// decides what is allowed; a refusal shows its error, and the check's findings when it gives them.
+	// What it says links the artifact IDs it names, through LogText (S-1083), but a finding's path,
+	// line, level, and rule stay text.
 	import { api } from '$lib/api';
+	import LogText from './LogText.svelte';
 
 	type Finding = { path: string; line: number; level: string; rule: string; message: string };
 
@@ -116,7 +119,7 @@
 	>
 </form>
 {#if saved}
-	<p class="mt-2 text-sm" role="status" data-testid="forecast-saved">{saved}</p>
+	<p class="mt-2 text-sm" role="status" data-testid="forecast-saved"><LogText text={saved} /></p>
 {/if}
 {#if error}
 	<div
@@ -124,11 +127,13 @@
 		role="alert"
 		data-testid="forecast-error"
 	>
-		<p>{error}</p>
+		<p><LogText text={error} /></p>
 		{#if findings.length}
 			<ul class="mt-1 list-disc pl-5 text-xs">
 				{#each findings as f (f.rule + f.path + f.line + f.message)}
-					<li class="font-mono">{f.path}:{f.line}: {f.level}: {f.rule}: {f.message}</li>
+					<li class="font-mono">
+						{f.path}:{f.line}: {f.level}: {f.rule}: <LogText text={f.message} />
+					</li>
 				{/each}
 			</ul>
 			<p class="mt-1 text-xs">Nothing was changed.</p>

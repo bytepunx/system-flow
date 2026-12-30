@@ -38,6 +38,13 @@ const ask = {
 const line = (n: number) =>
 	document.querySelector(`[data-criterion="${n}"]`)?.textContent?.replace(/\s+/g, ' ').trim();
 
+/** Each artifact ID drawn as a link within an element, with where it leads (S-1083). */
+const idLinks = (within: ParentNode | null) =>
+	[...within!.querySelectorAll('[data-testid="id-link"]')].map((a) => [
+		a.textContent,
+		a.getAttribute('href')
+	]);
+
 describe('WaiverAsk (S-1075)', () => {
 	let c: ReturnType<typeof mount> | undefined;
 	const onWaived = vi.fn();
@@ -114,5 +121,34 @@ describe('WaiverAsk (S-1075)', () => {
 		});
 		expect(document.body.textContent).toContain('The story could not be read: S-0007 not found');
 		expect(line(0)).toBe('two Its state is unknown.');
+		// the read error names the story, which it links (S-1083)
+		expect(idLinks(document.querySelector('p.text-danger'))).toEqual([['S-0007', '/items/S-0007']]);
+	});
+
+	it("links the IDs in a criterion's words and a waiver's reason (S-1083)", async () => {
+		await show({
+			ask: {
+				...ask,
+				criteria: [
+					{
+						n: 1,
+						text: 'I-0042 is closed',
+						ticked: false,
+						waived: { ...waived, reason: 'As asked on TH-0001' }
+					},
+					{ n: 3, text: 'S-0009 reads it', ticked: false }
+				]
+			}
+		});
+		expect(line(1)).toMatch(/^1\. I-0042 is closed Waived by alex on .*: As asked on TH-0001$/);
+		expect(idLinks(document.querySelector('[data-criterion="1"]'))).toEqual([
+			['I-0042', '/go/I-0042'],
+			['TH-0001', '/threads?thread=TH-0001']
+		]);
+		expect(line(3)).toBe('3. S-0009 reads it Neither ticked nor waived.');
+		expect(idLinks(document.querySelector('[data-criterion="3"]'))).toEqual([
+			['S-0009', '/items/S-0009']
+		]);
+		expect(document.querySelector('button a, a a, label a, summary a')).toBeNull();
 	});
 });

@@ -11,7 +11,7 @@ vi.mock('$lib/actions', () => ({ run: (...args: unknown[]) => run(...args) }));
 
 vi.mock('$app/paths', () => ({
 	resolve: (route: string, params: Record<string, string> = {}) =>
-		route.replace('[...path]', params.path ?? '')
+		route.replace('[...path]', params.path ?? '').replace('[id]', params.id ?? '')
 }));
 
 import ActionButton from './ActionButton.svelte';
@@ -26,6 +26,13 @@ const deploy: Action = {
 const q = (id: string) => document.querySelector(`[data-testid="${id}"]`);
 const all = (id: string) => [...document.querySelectorAll(`[data-testid="${id}"]`)];
 const button = () => q('action-button') as HTMLButtonElement;
+
+/** Each artifact ID drawn as a link within an element, with where it leads (S-1083). */
+const idLinks = (within: ParentNode | null) =>
+	[...within!.querySelectorAll('[data-testid="id-link"]')].map((a) => [
+		a.textContent,
+		a.getAttribute('href')
+	]);
 
 /** Mounts the button with run held, and gives the onState of the last run started. */
 function setup(action: Action = deploy, onEnded?: () => void) {
@@ -185,6 +192,65 @@ describe('ActionButton', () => {
 		flushSync();
 		expect(run).toHaveBeenCalledTimes(1);
 		expect(button().disabled).toBe(true);
+		unmount(c);
+	});
+
+	it('links the IDs in the confirm question, the detail, and the reason, and none in a label (S-1083)', () => {
+		const { c, tell } = setup({ ...deploy, confirm: 'Deploy S-0123, as TH-0009 asked?' });
+		const nested = () => document.querySelector('button a, a a');
+		expect(idLinks(document.body)).toEqual([]);
+		button().click();
+		flushSync();
+		expect(q('action-confirm')?.textContent).toContain('Deploy S-0123, as TH-0009 asked?');
+		expect(idLinks(q('action-confirm'))).toEqual([
+			['S-0123', '/items/S-0123'],
+			['TH-0009', '/threads?thread=TH-0009']
+		]);
+		expect(nested()).toBeNull();
+		(q('action-confirm-yes') as HTMLButtonElement).click();
+		flushSync();
+
+		tell({ state: 'running', link: '/ops/deployments', detail: 'waiting on S-0007' });
+		expect(q('action-running')?.textContent).toContain('Running: waiting on S-0007. Follow it');
+		expect(idLinks(q('action-running'))).toEqual([['S-0007', '/items/S-0007']]);
+		expect(q('action-link')?.textContent).toBe('Follow it');
+
+		tell({ state: 'passed', link: '/ops/deployments', detail: 'made I-0042' });
+		expect(q('action-passed')?.textContent).toContain('Done: made I-0042. See it');
+		expect(idLinks(q('action-passed'))).toEqual([['I-0042', '/go/I-0042']]);
+
+		tell({
+			state: 'failed',
+			reason: 'S-0123 is held by S-0007: see .flai-cache/kluster/logs/s-0123/S-0123.log',
+			link: '/ops/deployments',
+			actions: [deploy]
+		});
+		expect(q('action-failed')?.textContent).toContain(
+			'Failed: S-0123 is held by S-0007: see .flai-cache/kluster/logs/s-0123/S-0123.log See it'
+		);
+		expect(idLinks(q('action-failed'))).toEqual([
+			['S-0123', '/items/S-0123'],
+			['S-0007', '/items/S-0007']
+		]);
+		expect(q('log-link')?.textContent).toBe('.flai-cache/kluster/logs/s-0123/S-0123.log');
+		expect(all('action-button').map((b) => b.textContent)).toEqual([
+			'Deploy S-0123',
+			'Deploy S-0123'
+		]);
+		expect(nested()).toBeNull();
+		unmount(c);
+	});
+
+	it('says a run or an outcome with no detail as it did (S-1083)', () => {
+		const { c, tell } = setup();
+		button().click();
+		flushSync();
+		expect(q('action-running')?.textContent?.trim()).toBe('Running.');
+		tell({ state: 'passed' });
+		expect(q('action-passed')?.textContent?.trim()).toBe('Done.');
+		tell({ state: 'failed', reason: 'no room' });
+		expect(q('action-failed')?.textContent?.trim()).toBe('Failed: no room');
+		expect(idLinks(document.body)).toEqual([]);
 		unmount(c);
 	});
 
