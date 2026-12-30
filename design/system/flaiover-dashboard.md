@@ -827,7 +827,7 @@ Rows A1–A32, B1–B100, and C1–C59 come from S-1030, with their Places settl
 
 ## Strategic agents' pages (S-0259, S-0228, S-0420)
 
-Every role the project runs has one page, the role page, `RolePage.svelte`, on the layout the strategic agents share, `AgentPage.svelte` ([The layout](#the-layout-s-0947)), and the modules `$lib/strategic.ts` and `$lib/roles.ts` (S-0420). The roles are those `agent.status` reports under `roles`: each role file that loads, and flai's baseline of each built-in role, the planner, the orchestrator, the analyzer, and the curator, whose file the project lacks ([flai-cli.md](flai-cli.md#commands)).
+Every role the project runs has one page, the role page, `RolePage.svelte`, on the layout the strategic agents share, `AgentPage.svelte` ([The layout](#the-layout-s-0947)), and the modules `$lib/strategic.ts` and `$lib/roles.ts` (S-0420). The roles are those `agent.status` reports under `roles`: each role file that loads, and flai's baseline of each built-in role, the planner, the orchestrator, the analyzer, the curator, the assistant, and the merger, whose file the project lacks ([flai-cli.md](flai-cli.md#commands)).
 
 | Page | Where | What it reads |
 |------|-------|---------------|

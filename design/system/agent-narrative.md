@@ -1,6 +1,6 @@
 ---
 title: Agent narrative
-updated: 2026-12-29
+updated: 2026-12-30
 status: active
 topics: [all]
 ---
@@ -20,6 +20,7 @@ wip/agents/
 ├── orchestrator.md   # the orchestrator's activity document, written by flai
 ├── analyzer.md       # the analyzer's activity document, written by flai
 ├── curator.md        # the curator's activity document, written by flai
+├── merger.md         # the merger's activity document, written by flai
 └── reviewer.md       # the activity document of a role the project defines, by its name, written by flai
 ```
 
@@ -102,7 +103,7 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 
 | Front matter | Meaning |
 |--------------|---------|
-| `kind` | `planner`, `orchestrator`, `analyzer`, `curator`, or a defined role's name; the file's name |
+| `kind` | `planner`, `orchestrator`, `analyzer`, `curator`, `merger`, or a defined role's name; the file's name |
 | `accrued_cost` | Sum of the entries' cost, in US dollars |
 | `accrued_seconds` | Sum of the entries' wall-clock seconds |
 | `tasks_completed` | Number of activities logged |

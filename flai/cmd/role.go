@@ -55,10 +55,10 @@ matter with name, description, tools on one comma-separated line, and model,
 then the prompt, the file's body without the marker's line. The model is the
 file's definition.model, inherit when it names none; flai serve puts the
 role's agent's model over it at start. A built-in role (planner,
-orchestrator, analyzer, curator) is generated from the project's role file,
-or from the baseline flai carries when the project has none; a role the
-project defines is generated from its file under the design folder's
-workflows/roles. An unknown name is refused, naming the roles there are, and
+orchestrator, analyzer, curator, assistant, merger) is generated from the
+project's role file, or from the baseline flai carries when the project has
+none; a role the project defines is generated from its file under the design
+folder's workflows/roles. An unknown name is refused, naming the roles there are, and
 so is a role file that lacks a description, tools, or a body.
 
 With --write it writes the definition of each named role, or of every

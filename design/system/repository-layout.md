@@ -1,6 +1,6 @@
 ---
 title: Repository layout
-updated: 2026-11-02
+updated: 2026-12-30
 status: active
 topics: [all]
 ---

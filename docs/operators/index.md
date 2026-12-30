@@ -983,13 +983,13 @@ flai check                # roles.file, roles.grant, and roles.definition on a f
 
 `flai check` reports a start prompt that does not parse, or names a field flai does not fill in, and a trigger entry the role's launcher in `flai serve` does not serve.
 
-**A session you start by hand.** `flai serve` passes a role's definition to the session it starts, but a Claude Code session you start yourself, with `claude --agent planner` or from your IDE, reads `.claude/agents/<name>.md`. The template ships none for the four built-in roles. Once per project, run `flai role definition --write`, which writes each built-in role's definition to `.flai-cache/agents/<name>.md`, git-ignored, and prints a command like this for each one whose `.claude/agents/<name>.md` is not yet a link to it:
+**A session you start by hand.** `flai serve` passes a role's definition to the session it starts, but a Claude Code session you start yourself, with `claude --agent planner` or from your IDE, reads `.claude/agents/<name>.md`. The template ships none for the six built-in roles. Once per project, run `flai role definition --write`, which writes each built-in role's definition to `.flai-cache/agents/<name>.md`, git-ignored, and prints a command like this for each one whose `.claude/agents/<name>.md` is not yet a link to it:
 
 ```bash
 ln -sf ../../.flai-cache/agents/planner.md .claude/agents/planner.md
 ```
 
-Run each command it prints and commit the links: flai writes nothing under `.claude/`. A project made from the template before S-0553 has a copy of each of the four there. Replace each copy with its link the same way; until then `flai check` holds each copy to its role file and reports `roles.definition` on one that differs. After a role file changes, run `flai role definition --write` again so that a session you start by hand reads the new definition; `flai serve` needs no such step. In a checkout where it has not run, such as a fresh clone or a story's worktree, the links dangle and a session you start there has no planner, orchestrator, analyzer, or curator: Claude Code refuses `--agent` with `not found`.
+Run each command it prints and commit the links: flai writes nothing under `.claude/`. A project made from the template before S-0553 has a copy of the planner's, the orchestrator's, the analyzer's, and the curator's there. Replace each copy with its link the same way; until then `flai check` holds each copy to its role file and reports `roles.definition` on one that differs. After a role file changes, run `flai role definition --write` again so that a session you start by hand reads the new definition; `flai serve` needs no such step. In a checkout where it has not run, such as a fresh clone or a story's worktree, the links dangle and a session you start there has none of the built-in roles: Claude Code refuses `--agent` with `not found`.
 
 ### The host action a role names: running a role you define (S-0417)
 
