@@ -129,9 +129,14 @@
 	}
 	/** The anchors whose threads are listed: on's, and also's beside it. */
 	const anchors = () => [on, ...(on ? also : [])];
+	// The anchors the list was last read for: when they change, as the item page reuses this between
+	// items, the list is not known again until it is read for the new ones, and a link's thread is
+	// looked for afresh; a read for the old ones that answers late is passed over.
+	let anchored: string | undefined;
 	async function load() {
+		const key = anchored;
 		const [own, ...more] = await Promise.all(anchors().map((a) => read(a)));
-		if (!own) return;
+		if (!own || key !== anchored) return;
 		loaded = true;
 		const was = index;
 		// a task's threads, by ID, after the item's own; one read twice is listed once
@@ -180,9 +185,13 @@
 		if (lists.some((l) => l?.some((t) => t.id === id))) showResolved = true;
 	}
 	$effect(() => {
-		void on;
-		void also.join();
+		const key = anchors().join(' ');
 		void showResolved;
+		if (key !== anchored) {
+			anchored = key;
+			loaded = false;
+			sought = undefined;
+		}
 		void load();
 	});
 	// A reply, a new thread, or a resolution by anyone shows without a reload (S-0154); a thread's
@@ -505,8 +514,8 @@
 					}}
 				>
 					<label class="block text-muted" for="resolve-{t.id}"
-						>{t.waiver_ask.story} stays out of review until each criterion is ticked or waived. Say what
-						its agent is to do instead.</label
+						><IdLink id={t.waiver_ask.story} /> stays out of review until each criterion is ticked or
+						waived. Say what its agent is to do instead.</label
 					>
 					<div class="flex flex-wrap gap-2">
 						<input

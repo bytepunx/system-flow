@@ -89,6 +89,12 @@
 		return notes.length ? notes.join('; ') : undefined;
 	}
 
+	// flai's reason and note around each mention of an issue only a story's branch holds, which /go,
+	// reading main, cannot show (S-1053): the issue stays text there and the other IDs link.
+	function around(text: string, issue: string): string[] {
+		return text.split(new RegExp(`(?<![\\w-])${issue}(?![\\w-])`));
+	}
+
 	// One at a time: each makes a commit of its own on the main checkout, and a branch's issue another
 	// on that branch.
 	async function create() {
@@ -210,6 +216,10 @@
 {#snippet issueName(p: Pick)}{#if p.story}{p.issue} on <IdLink id={p.story} />'s branch{:else}<IdLink
 			id={p.issue}
 		/>{/if}{/snippet}
+<!-- flai's words about an issue: the IDs in them link, but a branch's issue, as above. -->
+{#snippet said(p: Pick, text: string)}{#if p.story}{#each around(text, p.issue) as part, i (i)}{i
+				? p.issue
+				: ''}{#if part}<LogText text={part} />{/if}{/each}{:else}<LogText {text} />{/if}{/snippet}
 
 <div class="mb-2 text-sm" data-testid="issue-stories">
 	<p class="flex flex-wrap items-center gap-2">
@@ -243,7 +253,7 @@
 		<p class="mt-2" data-testid="issue-story-made">
 			Made <a class="underline" href={resolve('/items/[id]', { id: m.id })}>{m.id}</a>
 			{m.title} from {@render issueName(m)}, in backlog.{#if m.note}
-				<LogText text={m.note} />{/if}
+				{@render said(m, m.note)}{/if}
 		</p>
 	{/each}
 	{#if unmade.length}
@@ -255,7 +265,7 @@
 			<p class="font-medium">No story was made for these issues. flai said:</p>
 			<ul class="mt-1 ml-4 list-disc">
 				{#each unmade as u (u.key)}<li>
-						<span class="font-medium">{@render issueName(u)}</span>: <LogText text={u.error} />
+						<span class="font-medium">{@render issueName(u)}</span>: {@render said(u, u.error)}
 					</li>{/each}
 			</ul>
 		</div>

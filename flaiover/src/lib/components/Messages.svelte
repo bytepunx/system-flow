@@ -183,7 +183,9 @@
 							<span data-between>{@render storyLink(c.from)} → {@render storyLink(c.to)}</span>
 						{/if}
 						{#if c.closed}
-							<span data-closed>closed{c.closed_reason ? `: ${c.closed_reason}` : ''}</span>
+							<span data-closed
+								>closed{#if c.closed_reason}: <LogText text={c.closed_reason} />{/if}</span
+							>
 						{:else if c.awaiting === story}
 							<span data-awaiting={c.awaiting}>awaits this story</span>
 						{:else if c.awaiting}

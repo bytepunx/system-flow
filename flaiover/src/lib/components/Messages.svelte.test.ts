@@ -227,6 +227,9 @@ describe('Messages (S-0336)', () => {
 		const [m] = shown();
 		expect(m.querySelector('header')!.textContent).toContain('closed');
 		expect(m.querySelector('[data-closed]')!.textContent).toBe('closed: S-0002 was accepted');
+		// S-1053: an ID flai's reason names links
+		const reason = m.querySelector('[data-closed] a[data-testid="id-link"]')!;
+		expect([reason.textContent, reason.getAttribute('href')]).toEqual(['S-0002', '/items/S-0002']);
 		expect(m.querySelector('[data-awaiting]')).toBeNull();
 		expect(m.querySelector('details')!.open).toBe(false);
 	});

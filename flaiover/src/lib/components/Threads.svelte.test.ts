@@ -509,6 +509,32 @@ describe('Threads', () => {
 		expect(document.querySelector('article')!.dataset.thread).not.toBe('TH-0003');
 	});
 
+	it('looks for a link’s resolved thread again when the item it is on changes (S-1053)', async () => {
+		// the item page keeps this component from item to item, and the link's ID with it
+		api.mockImplementation(async (path: string) => ({
+			ok: true,
+			json: async () =>
+				path.includes('on=S-0002') && path.endsWith('all=1')
+					? [numbered(4), resolvedThread]
+					: path.includes('on=S-0002')
+						? [numbered(4)]
+						: [1, 2].map(numbered)
+		}));
+		const props = $state({ on: 'S-0001', select: 'TH-0003' });
+		c = mount(Threads, { target: document.body, props });
+		await settle();
+		// not on S-0001, open or resolved
+		expect(api).toHaveBeenCalledWith('/api/threads?on=S-0001&all=1');
+		expect(resolvedBox().checked).toBe(false);
+
+		props.on = 'S-0002';
+		await settle();
+		await settle();
+		expect(api).toHaveBeenCalledWith('/api/threads?on=S-0002&all=1');
+		expect(resolvedBox().checked).toBe(true);
+		expect(document.querySelector('article')!.dataset.thread).toBe('TH-0003');
+	});
+
 	it('keeps the open threads listed when the read of the resolved ones fails (S-1053)', async () => {
 		api.mockImplementation(byQuery(() => ({ ok: false, json: async () => ({}) })));
 		c = mount(Threads, { target: document.body, props: { on: 'S-0001', select: 'TH-0003' } });
@@ -802,6 +828,11 @@ describe('Threads', () => {
 			expect(document.querySelector('[data-resolve-reason]')?.textContent).toContain(
 				'S-0001 stays out of review'
 			);
+			// S-1053: the story the ask holds out of review links to its page
+			const held = idLinks(document.querySelector('[data-resolve-reason] label')!);
+			expect(held.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+				['S-0001', '/items/S-0001']
+			]);
 			expect(button('Resolve without waiving')!.disabled).toBe(true);
 			field()!.value = '   ';
 			field()!.dispatchEvent(new Event('input', { bubbles: true }));

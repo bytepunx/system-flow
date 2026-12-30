@@ -343,7 +343,12 @@ describe('IssueStories', () => {
 			if (url === ISSUES) return json(list);
 			posts.push([url, JSON.parse(String(init!.body))]);
 			if (url === '/api/issues/I-0450/story')
-				return json({ error: 'a rebase is unfinished' }, false, 'Bad Gateway');
+				// flai's words name the issue, as newIssueStoryCmd's do
+				return json(
+					{ error: 'making a story for I-0450: a rebase is unfinished, see S-0900' },
+					false,
+					'Bad Gateway'
+				);
 			const { story } = posts.at(-1)![1] as { story?: string };
 			list = list.map((i) =>
 				url.includes(i.id) && i.recorded_by?.story === story ? { ...i, story: 'S-0910' } : i
@@ -352,7 +357,7 @@ describe('IssueStories', () => {
 				id: 'S-0910',
 				title: 'Fix it',
 				committed: true,
-				issue_commit_error: 'index.lock exists'
+				issue_commit_error: 'committing I-0449: index.lock exists'
 			});
 		});
 		await open(true, 'I-0012');
@@ -371,18 +376,21 @@ describe('IssueStories', () => {
 		const made = q('issue-story-made')!;
 		expect(made.textContent).toContain("Fix it from I-0449 on S-0900's branch, in backlog.");
 		expect(made.textContent).toContain(
-			"the issue not committed on S-0900's branch: index.lock exists"
+			"the issue not committed on S-0900's branch: committing I-0449: index.lock exists"
 		);
 		expect(q('issue-story-failed')!.textContent).toContain(
-			"I-0450 on S-0900's branch: a rebase is unfinished"
+			"I-0450 on S-0900's branch: making a story for I-0450: a rebase is unfinished, see S-0900"
 		);
-		// S-1053: the story on whose branch the issue is links, in the line and in the note; the issue
-		// a branch holds is drawn as text, as before
+		// S-1053: the story on whose branch the issue is links, in the line and in flai's words; the
+		// issue a branch holds is drawn as text in both, since /go reads main
 		expect(idLinks(made)).toEqual([
 			['S-0900', '/items/S-0900'],
 			['S-0900', '/items/S-0900']
 		]);
-		expect(idLinks(q('issue-story-failed')!)).toEqual([['S-0900', '/items/S-0900']]);
+		expect(idLinks(q('issue-story-failed')!)).toEqual([
+			['S-0900', '/items/S-0900'],
+			['S-0900', '/items/S-0900']
+		]);
 		// read again: the linked one shows its story, the others their checkboxes, unchecked
 		const [, linked, unlinked] = branches();
 		expect(branchCheck(linked)).toBeNull();

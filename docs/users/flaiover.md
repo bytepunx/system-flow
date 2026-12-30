@@ -328,7 +328,7 @@ Nothing shows in the namespace part when the action is off, the project's `klust
 
 **Release plan.** Accepting cuts no release by itself (S-0087); publishing what has accumulated is a step of its own, from the done column.
 
-**Issues.** The issues this story recorded or bumped come first, checked. Every other open issue follows, unchecked. Each issue's ID opens its document.
+**Issues.** The issues this story recorded or bumped come first, checked. Every other open issue follows, unchecked. Each issue main holds opens its document from its ID. One only the story's branch holds reads as text until the story is accepted, as it does in the release plan.
 
 **The pull request.** The story's pull request shows after Checks, as on the item page ([A story's pull request](#a-storys-pull-request)).
 
