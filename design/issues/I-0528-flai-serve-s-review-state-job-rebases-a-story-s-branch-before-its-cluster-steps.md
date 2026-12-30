@@ -2,12 +2,12 @@
 id: I-0528
 title: flai serve's review state job rebases a story's branch before its cluster steps, and kluster.AtHead counts no deploy whose commit the rebase took out of the head's history, so a main commit that changes only wip/ redeploys the namespace in place
 class: efficiency
-status: open
+status: closed
 count: 1
 cost: 33m
 first_reported: 2026-12-24T06:06:25Z
 last_reported: 2026-12-24T06:06:25Z
-updated: 2026-12-30T12:33:07Z
+updated: 2026-12-30T17:15:04Z
 ---
 
 # I-0528 flai serve's review state job rebases a story's branch before its cluster steps, and kluster.AtHead counts no deploy whose commit the rebase took out of the head's history, so a main commit that changes only wip/ redeploys the namespace in place
@@ -24,3 +24,4 @@ Transferred from the authstar project, where it was I-0104, worked by authstar's
 ## Remediation
 
 Story S-1101 remediates this issue, created from it at 2026-12-30T12:33:07Z.
+Closed 2026-12-30T17:15:04Z: Fixed by S-1101 and ADR-0423: kluster.AtHead judges a namespace's record by the paths that differ between its commit's tree and the head's, whatever a rebase did to the history between them, so a rebase over a commit of main that changed only design/, docs/, or wip/ deploys and checks nothing again. TestAStateJobsRebaseOverOnlyWipDeploysNothingAgain and TestAStoryRebasedOverOnlyWipIsNotDeployedAgain (flai/internal/serve) reproduce the cause, and TestAtHeadAfterARealRebase (flai/internal/kluster) shows it with git itself. The authstar project can drop its workaround, its D-0179, once its host runs a flai release with this fix.
