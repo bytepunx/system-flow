@@ -71,7 +71,9 @@ import (
 // story branch does (ADR-0255, I-0264). So is a checks.host-wide, unless one
 // of changed is system-flow.yaml or a folder of changed holds it: only the
 // operator's flai serve checks move or clear on the host clears it (ADR-0341
-// §4). So is a markdown or
+// §4). So is an agent.refused, unless it is on the story's own item file or on
+// a path of changed: another story's agent, or the manifest's, is the
+// operator's to put right (ADR-0417 § 4). So is a markdown or
 // narrative.state finding on the narrative of another story that is neither
 // done nor cancelled: that story's own close-out finds it (ADR-0123, I-0096;
 // ADR-0125, I-0109). So is a touches.folder on another story, and a
@@ -199,7 +201,7 @@ func ScopeToStories(res *Result, repo *workitem.Repo, stories []string, changed 
 		if ((f.Rule == "wip.overlap" || f.Rule == "touches.folder" || f.Rule == "wip.after-hub" || f.Rule == "wip.after-reason") && !namesStory(f, ids)) ||
 			((f.Rule == "item.archive" || f.Rule == "board.wip-limit" || f.Rule == "issues.no-story" || f.Rule == "threads.archived" || f.Rule == "narrative.missing" || f.Rule == "item.blocked-closed" || f.Rule == "story.unaccepted" || f.Rule == "docs.unstarted-story") && !inside(f.Path)) ||
 			(f.Rule == "board.wip-state" && !inside(f.Path) && !under(flowFile)) ||
-			(f.unchecked && !under(f.Path) && !slices.ContainsFunc(f.inside, under)) ||
+			(f.unchecked && !under(f.Path) && !in[resolve(f.Path)] && !slices.ContainsFunc(f.inside, under)) ||
 			((strings.HasPrefix(f.Rule, "markdown.") || f.Rule == "narrative.state") && others[resolve(f.Path)]) {
 			res.drop(f)
 			continue

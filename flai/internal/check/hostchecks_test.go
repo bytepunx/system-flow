@@ -3,6 +3,7 @@ package check
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -188,5 +189,183 @@ func TestScopedCheckLeavesOutChecksHostWide(t *testing.T) {
 			}
 			assertCountsMatch(t, scoped)
 		})
+	}
+}
+
+// hostRead gives cfg as a host configuration that was read.
+func hostRead(cfg config.Config) func() (config.Config, bool) {
+	return func() (config.Config, bool) { return cfg, true }
+}
+
+// refusedAgent is an agent on harness name whose explore role sets an effort,
+// which claude-code refuses, as the project's default did in I-0586.
+func refusedAgent(name string) *manifest.Agent {
+	return &manifest.Agent{Harness: name, Roles: map[string]manifest.Role{
+		manifest.RoleExplore: {Model: "claude-haiku-5-5", Config: map[string]string{"effort": "medium"}}}}
+}
+
+// saveStory adds a story titled title to repo in the state status, with agent
+// a as its own.
+func saveStory(t *testing.T, repo *workitem.Repo, title, status string, a *manifest.Agent) *workitem.Item {
+	t.Helper()
+	s := mustItem(t, repo, workitem.Story, title, "")
+	s.Status, s.Agent = status, a
+	if err := repo.Save(s); err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+// S-1091, ADR-0417 § 4: each option the harness of an agent block of the
+// manifest refuses is an agent.refused warning --strict passes over, marked
+// unchecked, on the line of its block, naming its key, the harness's words,
+// and a command that removes it. The default agent's option is not reported
+// again for a block that falls back to it.
+func TestAManifestsRefusedOptionIsAWarning(t *testing.T) {
+	repo := planningProject(t, "agent:\n  harness: Claude Code (Default)\n  config:\n    zeal: high\n  roles:\n    explore:\n      config:\n        effort: medium\n"+
+		"planning:\n  agent:\n    roles:\n      verify:\n        config:\n          effort: low\n"+
+		"analysis:\n  agent:\n    model: claude-sonnet-5\n")
+	res := &Result{}
+	HostChecks(res, repo, hostRead(config.Config{}))
+	got := ruleFindings(res, codeAgentRefused)
+	if len(got) != 3 || res.Warnings != 3 || res.Advisory != 3 || !res.OK(true) {
+		t.Fatalf("want three advisory warnings: %+v, %+v", got, res)
+	}
+	for i, c := range []struct {
+		line         int
+		starts, ends string
+	}{
+		{8, `agent config zeal: claude-code takes no config key "zeal"`, "/settings/agents, or with flai agent set --unset zeal"},
+		{8, "agent role explore config effort: claude-code takes no config for role explore; it takes a model. No agent starts with it;", "/settings/agents, or with flai agent set --role-config explore.effort="},
+		{16, "planning.agent role verify config effort: claude-code takes no config for role verify; it takes a model. No agent starts with it;", "/settings/agents, or with flai manifest set planning.agent=<json>, the block as JSON without it"},
+	} {
+		f := got[i]
+		if f.Level != Warning || f.Path != manifest.File || f.Line != c.line || !f.advisory || !f.unchecked ||
+			!strings.HasPrefix(f.Message, c.starts) || !strings.HasSuffix(f.Message, c.ends) {
+			t.Errorf("finding %d: %+v, want an advisory, unchecked warning on line %d from %q to %q", i, f, c.line, c.starts, c.ends)
+		}
+	}
+	if got := findings(t, repo, codeAgentRefused); len(got) != 0 {
+		t.Errorf("Run, which reads no host configuration, reports it: %+v", got)
+	}
+}
+
+// S-1091, ADR-0417 § 4: an open story whose own agent block holds an option
+// its harness refuses is an agent.refused warning on its file, naming the
+// story and the flai edit that removes the option. A closed or an archived
+// story, one that runs elsewhere, one whose harness does not resolve, and one
+// that takes its options from the default get none.
+func TestAStorysRefusedOptionIsAWarning(t *testing.T) {
+	repo := planningProject(t, "")
+	var open []*workitem.Item
+	for _, status := range []string{"backlog", "ready", "in-progress"} {
+		open = append(open, saveStory(t, repo, "Open "+status, status, refusedAgent("claude-code")))
+	}
+	saveStory(t, repo, "Done", "done", refusedAgent("claude-code"))
+	saveStory(t, repo, "Cancelled", "cancelled", refusedAgent("claude-code"))
+	saveStory(t, repo, "Elsewhere", "ready", refusedAgent(manifest.HarnessNone))
+	saveStory(t, repo, "Unknown harness", "ready", refusedAgent("Work Box"))
+	saveStory(t, repo, "No agent", "ready", nil)
+	archived := saveStory(t, repo, "Archived", "ready", refusedAgent("claude-code"))
+	dir := repo.ItemDir(workitem.Story, true)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(archived.Path, filepath.Join(dir, filepath.Base(archived.Path))); err != nil {
+		t.Fatal(err)
+	}
+
+	res := &Result{}
+	HostChecks(res, repo, hostRead(config.Config{}))
+	got := ruleFindings(res, codeAgentRefused)
+	if len(got) != len(open) || res.Warnings != len(open) || res.Advisory != len(open) || !res.OK(true) {
+		t.Fatalf("want an advisory warning for each open story alone: %+v, %+v", got, res)
+	}
+	for i, it := range open {
+		f := got[i]
+		want := it.ID + "'s agent role explore config effort: claude-code takes no config for role explore; it takes a model. flai serve does not start the story with it; remove it in the story's editor on the dashboard, or with flai edit " + it.ID + " --role-config explore.effort="
+		if f.Level != Warning || filepath.Join(repo.Root, f.Path) != it.Path || f.Line != keyLine(it.Path, "agent") || f.Line == 1 || !f.advisory || !f.unchecked || f.Message != want {
+			t.Errorf("%s: %+v\nwant an advisory, unchecked warning on its agent line saying %q", it.Title, f, want)
+		}
+	}
+
+	items, err := repo.List(true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var listed []string
+	for _, s := range RefusedStories(repo, items, config.Config{}) {
+		listed = append(listed, s.Item.ID)
+	}
+	if want := []string{open[0].ID, open[1].ID, open[2].ID}; !slices.Equal(listed, want) {
+		t.Errorf("listed with the archive: %v, want %v", listed, want)
+	}
+}
+
+// S-1091, ADR-0372 § 1, ADR-0417 § 2: what a harness's name resolves to is the
+// host's, by the project's main checkout, so without the host's configuration
+// nothing is judged, and a name only the host lists is judged by its type.
+func TestARefusedOptionIsJudgedByTheHostsHarness(t *testing.T) {
+	repo := planningProject(t, "agent:\n  harness: Work Box\n  roles:\n    explore:\n      config:\n        effort: medium\n")
+	saveStory(t, repo, "Named", "ready", refusedAgent("Work Box"))
+	saveStory(t, repo, "Default type", "ready", refusedAgent("claude-code"))
+	main := repo.Root
+	repo.MainRoot, repo.Root = main, filepath.Join(main, ".flai-cache/worktrees/S-0001")
+	host := func(typ string) config.Config {
+		return config.Config{Agent: config.AgentStart{Projects: map[string]config.ProjectAgent{
+			main: {Harnesses: map[string]config.HarnessHost{"Work Box": {Type: typ}}}}}}
+	}
+	for _, c := range []struct {
+		name string
+		read func() (config.Config, bool)
+		want int
+	}{
+		{"the name is of type claude-code", hostRead(host("claude-code")), 3},
+		{"the name is of type command, which refuses nothing", hostRead(host("command")), 1},
+		{"the name does not resolve", hostRead(config.Config{}), 1},
+		{"no configuration read", func() (config.Config, bool) { return host("claude-code"), false }, 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			res := &Result{}
+			HostChecks(res, repo, c.read)
+			if got := ruleFindings(res, codeAgentRefused); len(got) != c.want {
+				t.Errorf("want %d: %+v", c.want, got)
+			}
+		})
+	}
+}
+
+// S-1091, ADR-0255, ADR-0417 § 4: a check scoped to a story leaves out another
+// story's agent.refused, with the counts it added, rather than keep it as a
+// note, so a close-out records no issue for it. The story's own is inside it,
+// whether or not its branch changes its item file, advisory, and passes
+// --strict.
+func TestScopedCheckLeavesOutAnotherStorysRefusedOption(t *testing.T) {
+	const refused = "agent:\n  harness: claude-code\n  roles:\n    explore:\n      config:\n        effort: medium\n"
+	const own = "wip/kanban/stories/S-004-four.md"
+	root := scopeProject(t)
+	edit(t, root, own, "tags: []\n", "tags: []\n"+refused)
+	addStory(t, root, "S-006", "E-001", refused)
+	repo, err := workitem.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, changed := range [][]string{nil, {own}} {
+		res := &Result{}
+		HostChecks(res, repo, hostRead(config.Config{}))
+		if got := ruleFindings(res, codeAgentRefused); len(got) != 2 {
+			t.Fatalf("unscoped, want both stories': %+v", got)
+		}
+		if err := ScopeToStory(res, repo, "S-004", changed); err != nil {
+			t.Fatal(err)
+		}
+		got := ruleFindings(res, codeAgentRefused)
+		if len(got) != 1 || got[0].Path != own || got[0].Outside || !got[0].advisory {
+			t.Errorf("scoped to S-004 with %v changed, want its own alone, inside and advisory: %+v", changed, got)
+		}
+		if res.Warnings != 1 || res.Advisory != 1 || res.Outside != 0 || !res.OK(true) {
+			t.Errorf("%v changed: the counts of what was left out stay: %+v", changed, res)
+		}
+		assertCountsMatch(t, res)
 	}
 }

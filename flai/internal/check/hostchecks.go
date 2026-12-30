@@ -4,9 +4,12 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/bytepunx/system-flow/flai/internal/config"
+	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -31,14 +34,16 @@ func HostConfig() (cfg config.Config, ok bool) {
 	return cfg, true
 }
 
-// HostChecks adds what the host configuration read gives holds that only the
-// host clears, each a warning --strict passes over, marked unchecked, with
-// system-flow.yaml as its path, so that a check scoped to a story that does
-// not change system-flow.yaml leaves it out (ADR-0255): agent.harness
-// (agentHarnesses), checks.host-wide (hostWideChecks), and host.providers
+// HostChecks adds what flai can say only with the host configuration read
+// gives, each a warning --strict passes over, marked unchecked, on
+// system-flow.yaml, so that a check scoped to a story that does not change
+// system-flow.yaml leaves it out (ADR-0255): agent.harness (agentHarnesses),
+// agent.refused (refusedOptions), which is on a story's own file for the
+// story's own agent, checks.host-wide (hostWideChecks), and host.providers
 // (hostProviders). A configuration read cannot give adds only agent.harness,
-// judged against Claude Code (Default) alone. The caller supplies read so
-// this package's tests never read the host's own file.
+// judged against Claude Code (Default) alone: what the host's harnesses refuse
+// is not judged without it (ADR-0417 § 2). The caller supplies read so this
+// package's tests never read the host's own file.
 func HostChecks(res *Result, repo *workitem.Repo, read func() (config.Config, bool)) {
 	cfg, ok := read()
 	if !ok {
@@ -46,8 +51,91 @@ func HostChecks(res *Result, repo *workitem.Repo, read func() (config.Config, bo
 		return
 	}
 	agentHarnesses(res, repo, cfg)
+	refusedOptions(res, repo, cfg)
 	hostWideChecks(res, repo, cfg)
 	hostProviders(res, cfg)
+}
+
+// mainRoot is the project's main checkout, by which the host configuration
+// names it: repo's own folder when it is no worktree of another.
+func mainRoot(repo *workitem.Repo) string {
+	if repo.MainRoot != "" {
+		return repo.MainRoot
+	}
+	return repo.Root
+}
+
+// codeAgentRefused is the advisory on an option of an agent block that the
+// block's harness refuses (ADR-0417 § 4).
+const codeAgentRefused = "agent.refused"
+
+// refusedOptions adds agent.refused for each option the harness of an agent
+// refuses (ADR-0417 § 4): of each agent block of the manifest
+// (harness.RefusedIn), on the line of the block's top-level key in
+// system-flow.yaml, and of each open story's own block (RefusedStories), on
+// the agent key's line in the story's file. Each names the key, the reason in
+// the harness's words, and how to remove it.
+func refusedOptions(res *Result, repo *workitem.Repo, cfg config.Config) {
+	resolve := cfg.Agent.AdapterTypes(mainRoot(repo))
+	mf := filepath.Join(repo.Root, manifest.File)
+	for _, k := range repo.Manifest.KeyedAgents() {
+		block, _, _ := strings.Cut(k.Key, ".")
+		for _, r := range harness.RefusedIn(repo.Manifest, k.Key, resolve) {
+			addHostFindingAt(res, codeAgentRefused, manifest.File, keyLine(mf, block), fmt.Sprintf("%s. No agent starts with it; remove it on the dashboard's Agents page, /settings/agents, or with %s", r.In(k.Key), blockRemoval(k.Key, r)))
+		}
+	}
+	items, err := repo.List(false)
+	if err != nil {
+		return // Run lists the same items first, and fails with this error
+	}
+	for _, s := range RefusedStories(repo, items, cfg) {
+		path := s.Item.Path
+		if rel, err := filepath.Rel(repo.Root, path); err == nil {
+			path = rel
+		}
+		for _, r := range s.Refusals {
+			addHostFindingAt(res, codeAgentRefused, path, keyLine(s.Item.Path, "agent"), fmt.Sprintf("%s's %s. flai serve does not start the story with it; remove it in the story's editor on the dashboard, or with flai edit %s %s", s.Item.ID, r, s.Item.ID, r.Removal()))
+		}
+	}
+}
+
+// blockRemoval is the command that removes what r refuses from the manifest's
+// agent block at key: flai agent set writes the default agent alone, and flai
+// manifest set writes any other block whole.
+func blockRemoval(key string, r harness.Refusal) string {
+	switch {
+	case key != "agent":
+		return fmt.Sprintf("flai manifest set %s=<json>, the block as JSON without it", key)
+	case r.Role == "":
+		return "flai agent set --unset " + r.Key
+	}
+	return "flai agent set " + r.Removal()
+}
+
+// RefusedStory is an open story whose own agent block holds options its
+// harness refuses, with what is refused.
+type RefusedStory struct {
+	Item     *workitem.Item
+	Refusals []harness.Refusal
+}
+
+// RefusedStories are the stories among items, in their order, that are open,
+// neither closed by the project's workflow nor archived, and whose own agent
+// block holds an option its harness refuses on the host whose configuration is
+// cfg (harness.RefusedItem). flai check and flai serve's thread both list them
+// here, so that they name the same stories (ADR-0417 §§ 4, 5).
+func RefusedStories(repo *workitem.Repo, items []*workitem.Item, cfg config.Config) []RefusedStory {
+	resolve := cfg.Agent.AdapterTypes(mainRoot(repo))
+	var out []RefusedStory
+	for _, it := range items {
+		if it.Closed() || it.Archived {
+			continue
+		}
+		if rs := harness.RefusedItem(repo, it, resolve); len(rs) > 0 {
+			out = append(out, RefusedStory{Item: it, Refusals: rs})
+		}
+	}
+	return out
 }
 
 // hostWideChecks adds checks.host-wide when the checks host action is on for
@@ -61,11 +149,7 @@ func hostWideChecks(res *Result, repo *workitem.Repo, cfg config.Config) {
 	if !cfg.Checks.HostWideHeld() {
 		return
 	}
-	main := repo.MainRoot
-	if main == "" {
-		main = repo.Root
-	}
-	if !cfg.ActionEnabled(checksAction, main) {
+	if !cfg.ActionEnabled(checksAction, mainRoot(repo)) {
 		return
 	}
 	addHostFinding(res, "checks.host-wide", cfg.Checks.HostWideRefusal())
@@ -84,7 +168,13 @@ func hostProviders(res *Result, cfg config.Config) {
 // addHostFinding adds an advisory, unchecked warning under rule on
 // system-flow.yaml's first line.
 func addHostFinding(res *Result, rule, message string) {
-	res.Findings = append(res.Findings, Finding{Level: Warning, Rule: rule, Path: manifest.File, Line: 1,
+	addHostFindingAt(res, rule, manifest.File, 1, message)
+}
+
+// addHostFindingAt adds an advisory, unchecked warning under rule on line of
+// path, relative to the project's root.
+func addHostFindingAt(res *Result, rule, path string, line int, message string) {
+	res.Findings = append(res.Findings, Finding{Level: Warning, Rule: rule, Path: path, Line: line,
 		Message: message, advisory: true, unchecked: true})
 	res.Warnings++
 	res.Advisory++

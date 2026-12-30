@@ -157,12 +157,8 @@ const codeAgentHarness = "agent.harness"
 // the key, the dashboard's Harnesses page, the command that adds the harness,
 // and the names the project has.
 func agentHarnesses(res *Result, repo *workitem.Repo, cfg config.Config) {
-	main := repo.MainRoot
-	if main == "" {
-		main = repo.Root
-	}
 	var listed []string
-	for _, h := range cfg.Agent.ProjectHarnesses(main) {
+	for _, h := range cfg.Agent.ProjectHarnesses(mainRoot(repo)) {
 		listed = append(listed, h.Name)
 	}
 	types := manifest.StartableHarnesses()
