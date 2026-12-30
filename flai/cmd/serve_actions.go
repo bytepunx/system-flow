@@ -274,17 +274,37 @@ func (m hostMCP) upgrade(ctx context.Context, version string) (bool, error) {
 	return said.Restarting, nil
 }
 
-// releasePublished is how flai serve learns whether a flai release is
-// published before it names it on a thread (ADR-0161): among the releases
-// flai self-upgrade --list reads, from FLAI_RELEASES_API when set.
-func releasePublished(r execx.Runner) serve.ReleasePublished {
-	return func(ctx context.Context, version string) (bool, error) {
-		published, err := selfupgrade.List(ctx, selfupgrade.Options{APIBase: strings.TrimSpace(os.Getenv("FLAI_RELEASES_API")), Token: selfupgrade.Token(r)}, selfupgrade.TagPrefix)
+// publishedReleases is how flai serve learns which flai releases are
+// published before it asks for one or names it on a thread (ADR-0161): those
+// flai self-upgrade --list reads.
+func publishedReleases(r execx.Runner) serve.PublishedReleases {
+	return func(ctx context.Context) ([]string, error) {
+		published, err := selfupgrade.List(ctx, releasesOptions(r), selfupgrade.TagPrefix)
 		if err != nil {
-			return false, err
+			return nil, err
 		}
-		return slices.ContainsFunc(published, func(rel selfupgrade.Release) bool { return rel.Version == version }), nil
+		out := make([]string, 0, len(published))
+		for _, rel := range published {
+			out = append(out, rel.Version)
+		}
+		return out, nil
 	}
+}
+
+// releaseRun is how flai serve reads the workflow run of a flai release that
+// is not published (ADR-0421): from where, and with the token, it lists the
+// published releases.
+func releaseRun(r execx.Runner) serve.ReleaseRun {
+	return func(ctx context.Context, version string) (selfupgrade.WorkflowRun, error) {
+		return selfupgrade.ReleaseRun(ctx, releasesOptions(r), version)
+	}
+}
+
+// releasesOptions has flai serve read flai's releases and their workflow runs
+// from FLAI_RELEASES_API when set, with the host's GitHub token when it has
+// one.
+func releasesOptions(r execx.Runner) selfupgrade.Options {
+	return selfupgrade.Options{APIBase: strings.TrimSpace(os.Getenv("FLAI_RELEASES_API")), Token: selfupgrade.Token(r)}
 }
 
 // hostActions are the host actions there are for the projects at roots,

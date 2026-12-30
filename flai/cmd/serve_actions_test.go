@@ -2785,6 +2785,44 @@ func TestServeAsksItsHostForTheRelease(t *testing.T) {
 	}
 }
 
+// ADR-0161, ADR-0421: flai serve lists the published flai releases, and reads
+// the workflow run of one that is not, from the one place FLAI_RELEASES_API
+// names, and hears why either failed.
+func TestServeReadsReleasesAndTheirRunsFromOnePlace(t *testing.T) {
+	var asked []string
+	down := false
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.Path)
+		switch {
+		case down:
+			w.WriteHeader(http.StatusNotFound)
+		case strings.HasSuffix(r.URL.Path, "/releases"):
+			_, _ = w.Write([]byte(`[{"tag_name":"flai/v1.50.0"},{"tag_name":"flai/v1.49.0"},{"tag_name":"flai/v1.51.0","draft":true},{"tag_name":"flaiover/v9.0.0"}]`))
+		default:
+			_, _ = w.Write([]byte(`{"workflow_runs":[{"head_branch":"flai/v1.51.0","status":"completed","conclusion":"failure","html_url":"https://github.com/x/y/actions/runs/1"}]}`))
+		}
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv("FLAI_RELEASES_API", srv.URL)
+	list, read := publishedReleases(desktopDocker), releaseRun(desktopDocker)
+	if got, err := list(context.Background()); err != nil || strings.Join(got, " ") != "1.50.0 1.49.0" {
+		t.Errorf("published: %v %v", got, err)
+	}
+	if run, err := read(context.Background(), "1.51.0"); err != nil || run.Conclusion != "failure" || run.URL != "https://github.com/x/y/actions/runs/1" {
+		t.Errorf("the run: %+v %v", run, err)
+	}
+	if len(asked) != 2 || !strings.HasSuffix(asked[1], "/actions/workflows/release-flai.yml/runs") {
+		t.Errorf("asked for %v", asked)
+	}
+	down = true
+	if _, err := list(context.Background()); err == nil {
+		t.Error("a list that failed answered none")
+	}
+	if _, err := read(context.Background(), "1.51.0"); err == nil {
+		t.Error("a read that failed answered none")
+	}
+}
+
 // S-0116: flai serve agent restart says why it will not start an agent.
 func TestServeAgentRestartSaysWhyItRefuses(t *testing.T) {
 	t.Parallel()

@@ -61,6 +61,10 @@ import (
 // by their title, and leaves one for a newer release open; a development
 // build resolves none, and one that cannot be resolved waits for the next
 // start (ADR-0392 §6, I-0471).
+//
+// A release that stays not published for an hour, as one whose workflow
+// failed does, is told to the operator on a thread of its own
+// (releasewait.go, ADR-0421).
 
 const (
 	// upgradeEvery is how often the served projects are looked at again.
@@ -195,10 +199,6 @@ func (d *jobDrain) holding() (string, bool) {
 // it installed it and so restarts.
 type HostUpgrade func(ctx context.Context, version string) (restarting bool, err error)
 
-// ReleasePublished answers whether the flai release version is published,
-// so that the host can install it.
-type ReleasePublished func(ctx context.Context, version string) (bool, error)
-
 func (d Dir) upgradeAsksFile() string { return filepath.Join(string(d), "upgrade-asks.json") }
 
 // upgradeAsks reads the newest flai release the operator was asked to
@@ -248,7 +248,11 @@ type upgrader struct {
 	writing   func() int
 	tell      func(e Entry, title, text string, acts []actions.Action) (thread string, err error)
 	journal   func(hostapi.Entry)
-	published ReleasePublished // nil names a release without looking
+	published PublishedReleases // nil names a release without looking
+	// releaseRun reads the workflow run of a release not published for an
+	// hour, and reply adds an entry to the thread on it (ADR-0421).
+	releaseRun ReleaseRun
+	reply      func(e Entry, id, text string) error
 	// hold has the verify and kluster passes start no job while the
 	// upgrade to version waits for theirs to end, and answers how many run
 	// and the kluster passes' share; lift lets them start jobs again; nil
@@ -271,6 +275,9 @@ type upgrader struct {
 	attempts map[string]*upgradeAttempt // by release
 	told     map[string]string          // root → release asked about, as recorded
 	public   map[string]bool            // the releases found published
+	listed   bool                       // this look listed the published releases
+	listErr  error                      // why it could not
+	watch    releaseWatch               // the releases waited for (ADR-0421)
 	// drainFrom is when the look that first found the upgrade waiting on a
 	// job ran; zero while none waits.
 	drainFrom time.Time
@@ -286,16 +293,18 @@ func newUpgrader(o Options, drain *jobDrain) *upgrader {
 		auto: func(root string) bool {
 			return o.Host.Enabled != nil && o.Host.Enabled(hostapi.ActionAutoUpgrade, root)
 		},
-		upgrade:   o.Upgrade,
-		writing:   hostapi.WritesRunning,
-		tell:      upgradeThread(o.Now),
-		journal:   o.Host.Record,
-		published: o.Published,
-		hold:      drain.hold,
-		lift:      drain.lift,
-		running:   strings.TrimPrefix(o.Version, "v"),
-		threadsOf: upgradeThreadsOn,
-		resolve:   resolveUpgradeThread(o.Now),
+		upgrade:    o.Upgrade,
+		writing:    hostapi.WritesRunning,
+		tell:       upgradeThread(o.Now),
+		journal:    o.Host.Record,
+		published:  o.Published,
+		releaseRun: o.ReleaseRun,
+		reply:      replyUpgradeThread(o.Now),
+		hold:       drain.hold,
+		lift:       drain.lift,
+		running:    strings.TrimPrefix(o.Version, "v"),
+		threadsOf:  upgradeThreadsOn,
+		resolve:    resolveUpgradeThread(o.Now),
 	}
 }
 
@@ -318,6 +327,19 @@ func resolveUpgradeThread(now func() time.Time) func(e Entry, id, why string) er
 			return err
 		}
 		_, err = threads.Resolve(repo, id, upgradeAuthor, why, now())
+		return err
+	}
+}
+
+// replyUpgradeThread adds an entry to a thread of the project e's as flai
+// serve.
+func replyUpgradeThread(now func() time.Time) func(e Entry, id, text string) error {
+	return func(e Entry, id, text string) error {
+		repo, err := workitem.Open(e.Root)
+		if err != nil {
+			return err
+		}
+		_, err = threads.Reply(repo, id, upgradeAuthor, text, now())
 		return err
 	}
 }
@@ -381,20 +403,34 @@ type behindProject struct {
 }
 
 // look catches up with, or asks about, every served project whose history
-// holds a newer flai release than the one serving it, when it is due.
+// holds a newer flai release than the one serving it, and judges the releases
+// waited for (ADR-0421), when it is due.
 func (u *upgrader) look(ctx context.Context, served []Entry) {
 	now := u.now()
 	due, fresh := u.due(now, served)
 	if !due {
 		return
 	}
+	u.listed, u.listErr = false, nil
 	for _, e := range fresh {
 		u.settle(ctx, e)
 	}
+	outs := map[string]*release.Outdated{}
+	for _, e := range served {
+		outs[e.Root] = u.outdated(e.Root)
+	}
+	u.catchUp(ctx, now, served, outs)
+	u.watchReleases(ctx, now, served, outs)
+}
+
+// catchUp asks the host for the highest release the projects with
+// auto-upgrade on are behind, and the operator about the others; outs holds,
+// by root, what release.FlaiOutdated answered.
+func (u *upgrader) catchUp(ctx context.Context, now time.Time, served []Entry, outs map[string]*release.Outdated) {
 	var auto []behindProject
 	best := -1 // the one behind the highest release, of auto
 	for _, e := range served {
-		out := u.outdated(e.Root)
+		out := outs[e.Root]
 		if out == nil {
 			continue
 		}
@@ -599,26 +635,51 @@ func (u *upgrader) isPublished(ctx context.Context, e Entry, version string) boo
 	return true
 }
 
-// lookPublished answers whether version is published, looking at the
-// published releases, bounded at publishedTimeout, only until it is found
-// so, which is remembered; err when they cannot be listed. With no lookup
-// wired it answers yes without looking. While serve stops its answer means
-// nothing, so the callers look at ctx first.
+// lookPublished answers whether version is published, listing the published
+// releases only until it is found so, which is remembered; err when they
+// cannot be listed. With no lookup wired it answers yes without looking.
+// While serve stops its answer means nothing, so the callers look at ctx
+// first.
 func (u *upgrader) lookPublished(ctx context.Context, version string) (bool, error) {
 	if u.published == nil || u.public[version] {
 		return true, nil
 	}
-	pctx, cancel := context.WithTimeout(ctx, publishedTimeout)
-	defer cancel()
-	ok, err := u.published(pctx, version)
-	if err != nil || !ok {
+	if err := u.listPublished(ctx); err != nil {
 		return false, err
 	}
+	return u.public[version], nil
+}
+
+// listPublished lists the published releases, bounded at publishedTimeout,
+// once a look, and remembers them; later calls of the look answer as the
+// first did (ADR-0421 §6).
+func (u *upgrader) listPublished(ctx context.Context) error {
+	if u.listed {
+		return u.listErr
+	}
+	pctx, cancel := context.WithTimeout(ctx, publishedTimeout)
+	defer cancel()
+	versions, err := u.published(pctx)
+	u.listed, u.listErr = true, err
+	if err != nil {
+		u.watch.unlisted = u.last
+		return err
+	}
+	u.watch.unlisted = time.Time{}
 	if u.public == nil {
 		u.public = map[string]bool{}
 	}
-	u.public[version] = true
-	return true, nil
+	for _, version := range versions {
+		u.public[version] = true
+	}
+	return nil
+}
+
+// runsRelease says whether flai serve runs a release, which compares with
+// others, and not a development build.
+func (u *upgrader) runsRelease() bool {
+	_, ok := buildinfo.Semver(u.running)
+	return ok && !buildinfo.Development(u.running)
 }
 
 // settle resolves the open upgrade threads flai serve opened on the project
@@ -627,10 +688,7 @@ func (u *upgrader) lookPublished(ctx context.Context, version string) (bool, err
 // the next start (ADR-0392 §6). A development build resolves none, as it
 // compares with no release, and nothing is done while serve stops.
 func (u *upgrader) settle(ctx context.Context, e Entry) {
-	if u.threadsOf == nil || buildinfo.Development(u.running) || ctx.Err() != nil {
-		return
-	}
-	if _, ok := buildinfo.Semver(u.running); !ok {
+	if u.threadsOf == nil || !u.runsRelease() || ctx.Err() != nil {
 		return
 	}
 	all, err := u.threadsOf(e)

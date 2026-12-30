@@ -184,7 +184,7 @@ there does.`,
 			// the component dev servers stop when it does (S-0438)
 			host, stopComponents := a.serveHost(ctx)
 			defer stopComponents()
-			return serve.Run(ctx, serve.Options{Folder: folder, Dir: a.serveDir(), Version: buildinfo.Version, Logger: a.logger(), Now: a.now, Host: host, Agent: a.agentConfig, MCP: mcp, Upgrade: hostUpgrade(mcp), Published: releasePublished(a.runner), ImportRoots: a.importRoots,
+			return serve.Run(ctx, serve.Options{Folder: folder, Dir: a.serveDir(), Version: buildinfo.Version, Logger: a.logger(), Now: a.now, Host: host, Agent: a.agentConfig, MCP: mcp, Upgrade: hostUpgrade(mcp), Published: publishedReleases(a.runner), ReleaseRun: releaseRun(a.runner), ImportRoots: a.importRoots,
 				Images: a.serveImageLists(), Docker: a.runner, AllowUnsigned: a.hostAllowsUnsigned, ForgeToken: a.serveForgeToken, Notify: a.serveNotify, Checks: a.checksConfig,
 				ImageEnsure: a.imageEnsure})
 		},

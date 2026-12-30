@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -39,7 +41,7 @@ type upgradeLab struct {
 	upgrader *upgrader
 	public   map[string]bool // the releases published; nil when flai serve does not look
 	unlisted error           // what listing the published releases answers instead
-	checked  []string        // the releases looked for
+	checked  int             // the times the published releases were listed
 	drain    *jobDrain       // the verify passes' jobs, begun and ended by the test
 	repos    bool            // the upgrader lists and resolves the projects' real threads
 }
@@ -79,9 +81,9 @@ func (lab *upgradeLab) restart() {
 		}
 	}
 	if lab.public != nil {
-		u.published = func(_ context.Context, version string) (bool, error) {
-			lab.checked = append(lab.checked, version)
-			return lab.public[version], lab.unlisted
+		u.published = func(context.Context) ([]string, error) {
+			lab.checked++
+			return slices.Collect(maps.Keys(lab.public)), lab.unlisted
 		}
 	}
 	if lab.repos {
@@ -473,8 +475,8 @@ func TestAPublishedReleaseIsNotLookedForAgain(t *testing.T) {
 	if len(lab.threads) != 2 {
 		t.Fatalf("each project is asked on its own thread: %v", lab.threads)
 	}
-	if strings.Join(lab.checked, " ") != "1.49.0" {
-		t.Errorf("looked for the published release %v, want once", lab.checked)
+	if lab.checked != 1 {
+		t.Errorf("looked for the published release %d times, want once", lab.checked)
 	}
 }
 
@@ -498,8 +500,8 @@ func TestTheThreadAfterAnHourOfRefusalsDoesNotWaitForPublication(t *testing.T) {
 	if len(lab.threads) != 1 || !strings.Contains(lab.threads[0], "is not published") {
 		t.Fatalf("an hour of refusals tells the operator the host's answer: %v", lab.threads)
 	}
-	if len(lab.asked) != 5 || len(lab.checked) != len(lab.asked) {
-		t.Errorf("asked %v every 15 minutes, looking for the release %v once for each ask and not for the thread", lab.asked, lab.checked)
+	if len(lab.asked) != 5 || lab.checked != len(lab.asked) {
+		t.Errorf("asked %v every 15 minutes, looking for the release %d times, want once for each ask and not for the thread", lab.asked, lab.checked)
 	}
 	if logs := lab.logs.String(); !strings.Contains(logs, `level=WARN msg="flai upgrade asked without knowing the release is published"`) {
 		t.Errorf("the ask without knowing is logged at warn:\n%s", logs)
@@ -550,8 +552,8 @@ func TestTheUpgradeWaitsForTheReleaseToBePublished(t *testing.T) {
 	}
 	lab.after(time.Minute)
 	lab.look("harbour")
-	if strings.Join(lab.checked, " ") != "1.49.0 1.49.0 1.49.0 1.49.0" {
-		t.Errorf("looked for the release %v, want once a look until it was found published", lab.checked)
+	if lab.checked != 4 {
+		t.Errorf("looked for the release %d times, want once a look until it was found published", lab.checked)
 	}
 }
 
