@@ -892,7 +892,7 @@ func TestARepeatedSendBackLeavesTheThreadToTheOperator(t *testing.T) {
 }
 
 // S-1063, ADR-0407 § 3: an agent whose story in progress gained a reply on
-// a thread on it after its last run ended is told, in its last session and
+// a thread on it that its last run had not read is told, in its last session and
 // in a new one, who replied on which thread, that flai did not send the
 // story back, to read the thread, to do what the reply asks, answering on the
 // thread where it asks something, and to go on working the story to review,
@@ -915,12 +915,12 @@ func TestAnAgentStartedOnAReplyIsToldTheThreadAndWhoReplied(t *testing.T) {
 		}
 		if resumed {
 			want = append(want,
-				"orchestrator replied on thread TH-0012 on S-0104 after your last run ended. flai did not send S-0104 back: it is in progress.",
+				"orchestrator replied on thread TH-0012 on S-0104, and your last run ended without having read the reply. flai did not send S-0104 back: it is in progress.",
 				"your inbox lists it, awaiting you, with any other thread that awaits you.",
 				"Do what the reply asks in S-0104's worktree.")
 		} else {
 			want = append(want,
-				"because orchestrator replied on thread TH-0012 on it after its last agent ended. This host has no session of its last agent to go on in.",
+				"because orchestrator replied on thread TH-0012 on it, and its last agent ended without having read the reply. This host has no session of its last agent to go on in.",
 				"read the narrative's Current state and Next steps, reconcile them with git status in the worktree",
 				"your first inbox lists it, awaiting you, with any other thread that awaits you.",
 				"Do what the reply asks in the worktree.",
