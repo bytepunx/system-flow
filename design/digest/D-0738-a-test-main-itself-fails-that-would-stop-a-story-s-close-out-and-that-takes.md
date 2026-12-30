@@ -2,7 +2,7 @@
 id: D-0738
 title: A test main itself fails that would stop a story's close-out, and that takes minutes to fix, is fixed in a task on that story's branch with its issue recorded, not in a story of its own
 kind: decision
-sources: [S-0902, T-3937, I-0464, S-0936, S-1065, TH-1719, I-0577, S-1079, I-0578, S-1071, I-0576, S-1070, S-1080, I-0584, S-1078]
+sources: [S-0902, T-3937, I-0464, S-0936, S-1065, TH-1719, I-0577, S-1079, I-0578, S-1071, I-0576, S-1070, S-1080, I-0584, S-1078, S-1093]
 topics: [planning, testing, code]
 paths: [flai/internal/agentimage/layer_test.go, flai/internal/serve/agents_restart_test.go]
 date: 2026-12-10
@@ -36,4 +36,6 @@ S-1071 met the same two tests and found the cause, so there it was the small kin
 
 S-1080 left one alone. Its close-out stopped once on two tests of `flaiover/src/lib/server/agent.test.ts` that fail under load, and a later close-out passed. It recorded the issue, now I-0584, and did not fix it: "S-1080's work is I-0543's, and the file is outside its touches" (`wip/archive/agents/S-1080.md`, Decisions).
 
-Sources: S-1078 (`wip/archive/agents/S-1078.md`, Decisions), S-1071, I-0576, S-1070, S-1080, I-0584, S-1079 (`wip/archive/agents/S-1079.md`, Decisions), I-0578, S-0902 (T-3937), I-0464, S-0936 (`wip/archive/agents/S-0936.md`, Decisions), S-1065 (`wip/archive/agents/S-1065.md`, Decisions), TH-1719, I-0577.
+S-1093 was the story of its own made from I-0577, and found the fix on main already, as `d66f48bfc`, since S-1075. It changed no code and wrote no new test, since "the two tests I-0577 names are the reproduction". It showed them failing without the wait and passing with it (D-0492), then closed I-0577 (`wip/archive/agents/S-1093.md`, Decisions). So once a fix has landed inside another story, the issue's own story confirms it and closes the issue, as S-0936 did for I-0464.
+
+Sources: S-1093 (`wip/archive/agents/S-1093.md`, Decisions), S-1078 (`wip/archive/agents/S-1078.md`, Decisions), S-1071, I-0576, S-1070, S-1080, I-0584, S-1079 (`wip/archive/agents/S-1079.md`, Decisions), I-0578, S-0902 (T-3937), I-0464, S-0936 (`wip/archive/agents/S-0936.md`, Decisions), S-1065 (`wip/archive/agents/S-1065.md`, Decisions), TH-1719, I-0577.

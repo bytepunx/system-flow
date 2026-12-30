@@ -3,10 +3,10 @@ id: I-0547
 title: flai upgrade finish refuses to land over findings main already has, which the upgrade did not cause
 class: defect
 status: open
-count: 2
+count: 3
 first_reported: 2026-12-25T05:14:38Z
-last_reported: 2026-12-30T12:12:11Z
-updated: 2026-12-30T12:12:11Z
+last_reported: 2026-12-30T13:51:50Z
+updated: 2026-12-30T13:51:50Z
 ---
 
 # I-0547 flai upgrade finish refuses to land over findings main already has, which the upgrade did not cause
@@ -23,5 +23,9 @@ Upgrading spotter to v1.1.92. Once the two errors the upgrade caused were fixed,
 ### 2026-12-30T12:12:11Z
 Project: broadkeep.
 Upgrading 1.1.92 to 1.1.105, after the upgrade's own error was fixed, finish still fails strict check on an issues.no-story warning for an issue opened days before the upgrade. Main fails it the same way, so the upgrade cannot land until the operator turns that issue into a story or closes it.
+
+### 2026-12-30T13:51:50Z
+Project: authstar.
+A fully approved upgrade session's finish was refused on one issues.no-story warning that main has too: an issue resolved outside the repository whose closing never reached main because its story was cancelled. Nothing in the upgrade caused it.
 
 ## Remediation

@@ -3,14 +3,24 @@ id: S-1091
 type: story
 nature: remediation
 title: A sub-agent role config the claude-code harness refuses is accepted by flai agent set, every strategic start then fails with no thread to the operator, and a story made meanwhile keeps the refused block after the default is fixed
-status: backlog
+status: in-progress
 owner: alex
 created: 2026-12-30T12:32:54Z
-updated: 2026-12-30T13:13:23Z
-transitions: []
+updated: 2026-12-30T14:31:14Z
+transitions:
+  - to: ready
+    at: 2026-12-30T13:13:26Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-30T13:13:34Z
+    by: agent-S-1091
+blocked:
+  - from: 2026-12-30T13:13:40Z
+    until: 2026-12-30T13:14:41Z
+    reason: awaiting the operator on TH-1769
 tags: [cli, dashboard]
 topics: [agents, harness, settings, threads]
-touches: [design/adrs/README.md, flai/internal/harness/refused.go, flai/internal/harness/refused_test.go, flai/internal/harness/adapters.go, flai/internal/harness/opencode.go, flai/internal/harness/container.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flaiover/src/lib/agent.ts, flaiover/src/lib/agent.test.ts, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/ItemEditor.svelte.test.ts, flai/cmd/agent.go, flai/cmd/edit.go, flai/cmd/items.go, flai/cmd/manifest.go, flai/cmd/agent_test.go, flai/cmd/edit_test.go, flai/cmd/manifest_test.go, flai/internal/mcpserver/items_write.go, flai/internal/mcpserver/items_write_test.go, flai/internal/hostapi/writes_test.go, docs/users/flai-reference.md, flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/internal/serve/refused_thread.go, flai/internal/serve/refused_thread_test.go, flai/internal/serve/agents_launch.go, design/system/flai-cli.md, design/system/project-manifest.md, design/system/strategic-agents.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/index.md, docs/operators/settings.md, design/issues/I-0586-a-sub-agent-role-config-the-claude-code-harness-refuses-is-accepted-by-flai.md, design/issues/summary.md]
+touches: [design/adrs/README.md, flai/internal/harness/refused.go, flai/internal/harness/refused_test.go, flai/internal/harness/adapters.go, flai/internal/harness/container.go, flai/internal/harness/harness.go, flaiover/src/lib/agent.ts, flaiover/src/lib/agent.test.ts, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/ItemEditor.svelte.test.ts, flai/cmd/agent.go, flai/cmd/edit.go, flai/cmd/items.go, flai/cmd/manifest.go, flai/cmd/agent_test.go, flai/cmd/edit_test.go, flai/cmd/manifest_test.go, flai/internal/mcpserver/items_write.go, flai/internal/mcpserver/items_write_test.go, flai/internal/hostapi/writes_test.go, docs/users/flai-reference.md, flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/internal/serve/refused_thread.go, flai/internal/serve/refused_thread_test.go, flai/internal/serve/agents_launch.go, design/system/flai-cli.md, design/system/project-manifest.md, design/system/strategic-agents.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/index.md, docs/operators/settings.md, design/issues/I-0586-a-sub-agent-role-config-the-claude-code-harness-refuses-is-accepted-by-flai.md, design/issues/summary.md, design/adrs/0417-flai-refuses-an-agent-s-option-where-it-is-set-in-its-harness-s-own-words-and.md, flai/cmd/check.go, flai/cmd/mcp.go, flai/cmd/mcp_http.go, flai/internal/config/usedby.go, flai/internal/config/usedby_test.go, flai/internal/harness/refused_blocks.go, flai/internal/harness/refused_blocks_test.go, flai/internal/mcpserver/server.go, flai/internal/check/check.go, flai/internal/check/check_layout.go, flai/internal/check/scope.go]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -20,9 +30,26 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 4642
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-30
+      work: 34
+  subagents:
+    - type: general-purpose
+      runs: 4
+      calls: 57
+      cost: 7.0513
+      last: 2026-12-30T13:31:59Z
+  models:
+    - model: claude-opus-5-6
+      input: 196
+      output: 1026
+      cache_read: 12327084
+      cache_write: 2418288
+      cost: 11.6831
   strategic:
     - kind: planner
       seconds: 353
@@ -35,15 +62,15 @@ usage:
           cache_write: 414087
           cost: 5.1275
     - kind: orchestrator
-      seconds: 140
+      seconds: 162
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 30
-          output: 221
-          cache_read: 1127385
-          cache_write: 282881
-          cost: 1.7789
+          input: 35
+          output: 247
+          cache_read: 1344743
+          cache_write: 325392
+          cost: 2.108
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 48h

@@ -3,16 +3,37 @@ id: T-4717
 type: task
 nature: improvement
 title: flai serve closes a dated block when its date comes and starts the story's agent once a lane is free
-status: backlog
+status: done
 parent: S-1094
 owner: alex
 created: 2026-12-30T12:53:13Z
-updated: 2026-12-30T12:53:13Z
-transitions: []
+updated: 2026-12-30T13:57:18Z
+transitions:
+  - to: ready
+    at: 2026-12-30T13:30:45Z
+    by: agent-S-1094
+  - to: in-progress
+    at: 2026-12-30T13:30:46Z
+    by: agent-S-1094
+  - to: done
+    at: 2026-12-30T13:57:17Z
+    by: agent-S-1094
 stream: S-1094
 tags: [cli]
-touches: [flai/internal/serve/dated_block.go, flai/internal/serve/dated_block_test.go, flai/internal/serve/agents_launch.go]
+touches: [flai/internal/serve/dated_block.go, flai/internal/serve/dated_block_test.go, flai/internal/serve/agents_launch.go, design/system/agent-coordination.md, design/system/agent-narrative.md, flai/internal/serve/agents.go, flai/internal/serve/agents_activity.go]
 after: [T-4716]
+usage:
+  source: log
+  seconds: 1591
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 403
+      output: 15815
+      cache_read: 3522753
+      cache_write: 139445
+      cost: 2.1355
 ---
 # T-4717 flai serve closes a dated block when its date comes and starts the story's agent once a lane is free
 

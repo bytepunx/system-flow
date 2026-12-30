@@ -3,12 +3,18 @@ id: T-4703
 type: task
 nature: remediation
 title: flai serve keeps one thread open to the operator while a strategic agent cannot be started or an open story holds a refused option
-status: backlog
+status: in-progress
 parent: S-1091
 owner: alex
 created: 2026-12-30T12:38:05Z
-updated: 2026-12-30T12:38:17Z
-transitions: []
+updated: 2026-12-30T14:32:12Z
+transitions:
+  - to: ready
+    at: 2026-12-30T14:32:11Z
+    by: agent-S-1091
+  - to: in-progress
+    at: 2026-12-30T14:32:12Z
+    by: agent-S-1091
 stream: S-1091
 tags: [cli]
 touches: [flai/internal/serve/refused_thread.go, flai/internal/serve/refused_thread_test.go, flai/internal/serve/agents_launch.go]

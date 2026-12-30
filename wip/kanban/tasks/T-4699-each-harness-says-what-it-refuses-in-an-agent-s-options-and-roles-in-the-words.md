@@ -3,16 +3,37 @@ id: T-4699
 type: task
 nature: remediation
 title: Each harness says what it refuses in an agent's options and roles, in the words its start refuses them with
-status: backlog
+status: done
 parent: S-1091
 owner: alex
 created: 2026-12-30T12:37:33Z
-updated: 2026-12-30T12:37:49Z
-transitions: []
+updated: 2026-12-30T13:26:55Z
+transitions:
+  - to: ready
+    at: 2026-12-30T13:17:16Z
+    by: agent-S-1091
+  - to: in-progress
+    at: 2026-12-30T13:17:17Z
+    by: agent-S-1091
+  - to: done
+    at: 2026-12-30T13:26:54Z
+    by: agent-S-1091
 stream: S-1091
 tags: [cli]
-touches: [flai/internal/harness/refused.go, flai/internal/harness/refused_test.go, flai/internal/harness/adapters.go, flai/internal/harness/opencode.go, flai/internal/harness/container.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go]
+touches: [flai/internal/harness/refused.go, flai/internal/harness/refused_test.go, flai/internal/harness/adapters.go, flai/internal/harness/container.go, flai/internal/harness/harness.go]
 after: [T-4698]
+usage:
+  source: log
+  seconds: 577
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 23
+      output: 114
+      cache_read: 1402819
+      cache_write: 206952
+      cost: 1.2755
 ---
 # T-4699 Each harness says what it refuses in an agent's options and roles, in the words its start refuses them with
 

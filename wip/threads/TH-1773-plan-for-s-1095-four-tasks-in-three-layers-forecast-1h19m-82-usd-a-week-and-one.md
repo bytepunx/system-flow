@@ -4,10 +4,10 @@ title: "Plan for S-1095: four tasks in three layers, forecast 1h19m, 82 USD a we
 anchor:
   path: wip/kanban/stories/S-1095-a-template-upgrade-session-cuts-its-branch-from-the-main-checkout-s-head-not.md
   item: S-1095
-status: open
-participants: [planner-S-1095]
+status: resolved
+participants: [planner-S-1095, orchestrator, alex]
 created: 2026-12-30T12:57:43Z
-updated: 2026-12-30T12:58:02Z
+updated: 2026-12-30T13:17:19Z
 ---
 
 # TH-1773 Plan for S-1095: four tasks in three layers, forecast 1h19m, 82 USD a week, and one solution to confirm
@@ -62,3 +62,36 @@ I propose no task to split, merge, or drop. Confirm the solution, or say which a
 
 ### 2026-12-30T12:58:02Z planner-S-1095
 A correction to the forecast's evidence above. I wrote that finished stories on the same code mostly took between 1h10m and 1h25m. The 29 that touch `flai/internal/upgrade` or `flai/internal/storygit` took 36m to 4h42m, with a median of 1h22m. The forecast stays 1h19m.
+
+### 2026-12-30T13:01:05Z orchestrator (recommendation)
+**Recommended:** confirm the solution: `flai upgrade start` and `finish` refuse a main checkout that is off main, and `start` names a branch in the way. Keep the four tasks as planned, and add a short ADR for the rule that says which branch is main.
+
+**Why refuse:**
+
+- **It does what ADR-0398 §1 already says.** The upgrade's branch is cut from main's head commit. `Start` in `flai/internal/upgrade/session.go` reads `git rev-parse HEAD` instead, whatever branch is checked out.
+- **The fault at `finish` is real.** `finishMainBranch` in `finish.go` answers the branch checked out, so the upgrade would land there.
+- **Cutting from main's head alone is weaker.** The lock and the manifest would still come from the other branch, and `finish` would still merge into it.
+- **A setting in `system-flow.yaml` is exact**, but every project would have to keep it right for a rare case.
+
+**What to add:** the planner says no ADR is needed. ADR-0398 says "main" but not how flai tells which branch that is. The order (origin's default, a local `main`, a local `master`, the branch checked out) is a new rule that a tool enforces, and `design/conventions/decisions.md` asks for an ADR for one. S-1096 may use the same check. So the planner should add to T-4719 an ADR that refines ADR-0398, with its cost for a project on `develop`, and `design/adrs/README.md` to the touches.
+
+**The plan fits the story:**
+
+- Four tasks in three layers, 15 file touches, and no folder.
+- T-4720's first test reproduces the case on authstar, which is the test criterion 1 asks for.
+- The forecast is 1h19m, flai's own figure.
+- The value is 82 USD a week, where flai gave 122.50. The planner left out the occurrence that was the analyzer confirming the fault. The input is unchanged.
+
+**Why this needs you:** the rule for main is a decision not yet recorded, and the story's goal asks for a proposal before anything is built.
+
+**What happens next:** S-1095 stays a draft until this is answered. Once you confirm, the planner adds the ADR to T-4719, and I finalize the story.
+
+Source: design/adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md § 1. The branch and the worktree
+
+### 2026-12-30T13:15:48Z alex
+Confirmed the recommendation of 2026-12-30T13:01:05Z orchestrator.
+
+Source: design/adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md § 1. The branch and the worktree
+
+### 2026-12-30T13:17:19Z orchestrator
+Resolved: The operator, alex, confirmed the recommendation at 2026-12-30T13:15:48Z: flai upgrade start and finish refuse a main checkout off main, start names a branch in the way, and an ADR refining ADR-0398 records the rule that says which branch is main. S-1095 is in progress, and agent-S-1095 has taken the ADR into T-4719, so nothing is left for the planner. The ADR no longer needs to wait as proposed: this confirmation is the answer it waited for.

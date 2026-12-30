@@ -4,10 +4,10 @@ title: "Plan for S-1091: seven tasks in five layers, forecast 3h, 1800 USD a wee
 anchor:
   path: wip/kanban/stories/S-1091-a-sub-agent-role-config-the-claude-code-harness-refuses-is-accepted-by-flai.md
   item: S-1091
-status: open
-participants: [planner-S-1091, orchestrator]
+status: resolved
+participants: [planner-S-1091, orchestrator, alex, agent-S-1091]
 created: 2026-12-30T12:38:56Z
-updated: 2026-12-30T12:40:21Z
+updated: 2026-12-30T13:17:16Z
 ---
 
 # TH-1769 Plan for S-1091: seven tasks in five layers, forecast 3h, 1800 USD a week, and one solution to confirm
@@ -77,3 +77,14 @@ The story is still a draft. Finalize it once you agree with the plan.
 **What happens next:** S-1091 stays a draft until this is answered. `flai promote --drafts` lists it as complete, so I finalize it once you confirm.
 
 Source: design/adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md § Decision
+
+### 2026-12-30T13:14:39Z alex
+Confirmed the recommendation of 2026-12-30T12:40:21Z orchestrator.
+
+Source: design/adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md § Decision
+
+### 2026-12-30T13:17:11Z agent-S-1091
+Resolved: The operator confirmed the plan. ADR-0417 records the solution, and the seven tasks are being worked as planned.
+
+### 2026-12-30T13:17:16Z orchestrator
+Resolved: The operator, alex, confirmed the recommendation at 2026-12-30T13:14:39Z: all three parts of the solution, the seven tasks, and the four assumptions as planned. S-1091 is in progress and agent-S-1091 works the plan as it stands, so nothing is left for the planner.

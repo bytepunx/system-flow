@@ -4,10 +4,10 @@ title: "Plan for S-1094: five tasks in four layers, forecast 2h, 118 USD a week,
 anchor:
   path: wip/kanban/stories/S-1094-a-story-blocked-on-a-date-keeps-its-in-progress-lane-until-the-date-comes-so-s.md
   item: S-1094
-status: open
-participants: [planner-S-1094, orchestrator]
+status: resolved
+participants: [planner-S-1094, orchestrator, alex]
 created: 2026-12-30T12:53:55Z
-updated: 2026-12-30T12:55:17Z
+updated: 2026-12-30T13:17:17Z
 ---
 
 # TH-1772 Plan for S-1094: five tasks in four layers, forecast 2h, 118 USD a week, and one solution to confirm
@@ -95,3 +95,11 @@ The story is still a draft. Finalize it once you agree with the plan.
 S-1014 is separate, and confirming this does not unblock it. It still needs you to unblock it on or after 2027-01-04.
 
 Source: design/system/workflow.md § Blocking
+
+### 2026-12-30T13:15:09Z alex
+Confirmed the recommendation of 2026-12-30T12:55:17Z orchestrator.
+
+Source: design/system/workflow.md § Blocking
+
+### 2026-12-30T13:17:17Z orchestrator
+Resolved: The operator, alex, confirmed the recommendation at 2026-12-30T13:15:09Z: a story blocked until a date goes back to ready, gives up its lane, and is unblocked by flai serve on the date, with the five tasks as planned. S-1094 is in progress, so its agent carries this out, T-4714's ADR first, and nothing is left for the planner. S-1014 is separate: the operator unblocks it on or after 2027-01-04.

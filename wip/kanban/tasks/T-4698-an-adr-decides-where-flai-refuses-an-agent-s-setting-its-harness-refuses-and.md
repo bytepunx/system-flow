@@ -3,15 +3,36 @@ id: T-4698
 type: task
 nature: remediation
 title: An ADR decides where flai refuses an agent's setting its harness refuses, and how the operator learns of an agent that cannot start
-status: backlog
+status: done
 parent: S-1091
 owner: alex
 created: 2026-12-30T12:37:22Z
-updated: 2026-12-30T12:37:22Z
-transitions: []
+updated: 2026-12-30T13:17:05Z
+transitions:
+  - to: ready
+    at: 2026-12-30T13:16:07Z
+    by: agent-S-1091
+  - to: in-progress
+    at: 2026-12-30T13:16:08Z
+    by: agent-S-1091
+  - to: done
+    at: 2026-12-30T13:17:05Z
+    by: agent-S-1091
 stream: S-1091
 tags: [cli]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0417-flai-refuses-an-agent-s-option-where-it-is-set-in-its-harness-s-own-words-and.md]
+usage:
+  source: log
+  seconds: 57
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 8
+      output: 147
+      cache_read: 341997
+      cache_write: 25792
+      cost: 0.2915
 ---
 # T-4698 An ADR decides where flai refuses an agent's setting its harness refuses, and how the operator learns of an agent that cannot start
 

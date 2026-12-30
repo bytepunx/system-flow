@@ -2,7 +2,7 @@
 id: D-0554
 title: A story's agent works a task itself, not through a task sub-agent, when the task is a few lines in a file it has already read, since a hand-off would cost more reading than the edit
 kind: decision
-sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969, S-0970, S-0971, S-0973, S-0972, S-0974, S-0975, S-0977, S-0976, S-0979, S-0988, S-0990, S-0996, S-1016, S-1040, S-1074, S-1072, S-1065, S-1079, S-1075, S-1070, S-1071, S-1080, S-1073, S-1085, S-1081, S-1087, S-1088, S-1049, S-1051, S-1055, S-1089, S-1082, S-1083]
+sources: [S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969, S-0970, S-0971, S-0973, S-0972, S-0974, S-0975, S-0977, S-0976, S-0979, S-0988, S-0990, S-0996, S-1016, S-1040, S-1074, S-1072, S-1065, S-1079, S-1075, S-1070, S-1071, S-1080, S-1073, S-1085, S-1081, S-1087, S-1088, S-1049, S-1051, S-1055, S-1089, S-1082, S-1083, S-1093]
 topics: [delegation, code, testing]
 paths: [design/conventions/delegation.md]
 date: 2026-11-10
@@ -198,4 +198,6 @@ S-1082, which linked the artifact IDs in the review page's texts, worked its thr
 
 S-1083, which linked the artifact IDs in nine more flaiover components and pages, worked its three tasks of three layers itself and cited this entry, from its Decisions (`wip/archive/agents/S-1083.md`): "each is a few lines per component, and I have read every file it changes (D-0554)."
 
-Sources: S-1083, S-1082, S-1089, S-1055, S-1051, S-1049, S-1088, S-1087, S-1081, S-1085, S-1073, S-1080, S-1071, S-1070, S-1075, S-1079, S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969, S-0970, S-0971, S-0973, S-0972, S-0974, S-0975, S-0977, S-0976, S-0979, S-0988, S-0990, S-0996, S-1016, S-1040, S-1074, S-1072 (`wip/archive/agents/<story>.md`, Decisions).
+S-1093, which confirmed a fix already on main and closed I-0577, worked its one task, T-4713, itself, from its Decisions (`wip/archive/agents/S-1093.md`): "it was three short test runs and one command."
+
+Sources: S-1093, S-1083, S-1082, S-1089, S-1055, S-1051, S-1049, S-1088, S-1087, S-1081, S-1085, S-1073, S-1080, S-1071, S-1070, S-1075, S-1079, S-0649, S-0650, S-0653, S-0651, S-0652, S-0671, S-0703, S-0779, S-0730, S-0795, S-0819, S-0827, S-0835, S-0848, S-0854, S-0861, S-0906, S-0910, S-0929, S-0931, S-0932, S-0937, S-0934, S-0938, S-0933, S-0936, S-0939, S-0940, S-0942, S-0968, S-0969, S-0970, S-0971, S-0973, S-0972, S-0974, S-0975, S-0977, S-0976, S-0979, S-0988, S-0990, S-0996, S-1016, S-1040, S-1074, S-1072 (`wip/archive/agents/<story>.md`, Decisions).

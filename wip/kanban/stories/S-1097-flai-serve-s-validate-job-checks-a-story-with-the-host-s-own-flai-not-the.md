@@ -3,17 +3,23 @@ id: S-1097
 type: story
 nature: remediation
 title: flai serve's validate job checks a story with the host's own flai, not the manifest's flai.command, so a host behind the tree fails every story ticked with evidence
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-30T12:33:01Z
-updated: 2026-12-30T13:17:52Z
+updated: 2026-12-30T14:15:10Z
 transitions:
   - to: ready
     at: 2026-12-30T13:16:16Z
     by: alex
+  - to: in-progress
+    at: 2026-12-30T13:49:04Z
+    by: agent-S-1097
+blocked:
+  - from: 2026-12-30T13:49:05Z
+    reason: awaiting the operator on TH-1775
 tags: [cli]
 topics: [workflow, acceptance]
-touches: [design/adrs/README.md, flai/internal/manifest/flai_command.go, flai/internal/manifest/flai_command_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_flai_test.go, design/system/flai-cli.md, design/system/workflow.md, design/system/workflow-agents.md, design/system/project-manifest.md, docs/operators/settings.md, design/issues/I-0575-flai-serve-s-validate-job-checks-a-story-with-the-host-s-own-flai-not-the.md, design/issues/I-0574-the-validating-lane-s-state-job-checks-a-story-with-flai-serve-s-own-flai-older.md, design/issues/summary.md]
+touches: [design/adrs/README.md, flai/internal/manifest/flai_command.go, flai/internal/manifest/flai_command_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_flai_test.go, design/system/flai-cli.md, design/system/workflow.md, design/system/workflow-agents.md, design/system/project-manifest.md, docs/operators/settings.md, design/issues/I-0575-flai-serve-s-validate-job-checks-a-story-with-the-host-s-own-flai-not-the.md, design/issues/I-0574-the-validating-lane-s-state-job-checks-a-story-with-flai-serve-s-own-flai-older.md, design/issues/summary.md, design/adrs/0419-when-the-manifest-in-a-story-s-worktree-names-flai-command-the-state-job-runs.md, flai/internal/manifest/manifest.go, design/issues/I-0608-a-close-out-job-hands-the-worktree-s-flai-and-its-tests-flai-serve-s-flai.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -23,9 +29,34 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1586
+  priced_by: harness
+  empty_wakes: 1
+  turns:
+    - day: 2026-12-30
+      ceremony: 1
+      test_runs: 2
+      work: 37
+  subagents:
+    - type: verifier
+      runs: 2
+      calls: 17
+      cost: 0.9219
+      last: 2026-12-30T14:11:10Z
+  models:
+    - model: claude-opus-5-6
+      input: 8910
+      output: 44848
+      cache_read: 7189176
+      cache_write: 496867
+      cost: 6.3454
+    - model: claude-sonnet-5-6
+      input: 40
+      output: 23038
+      cache_read: 1396897
+      cache_write: 220720
+      cost: 0.9219
   strategic:
     - kind: planner
       seconds: 295
@@ -38,15 +69,15 @@ usage:
           cache_write: 344393
           cost: 4.5348
     - kind: orchestrator
-      seconds: 127
+      seconds: 136
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 18
-          output: 79
-          cache_read: 807306
-          cache_write: 115025
-          cost: 1.1687
+          input: 19
+          output: 84
+          cache_read: 838051
+          cache_write: 116143
+          cost: 1.2091
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 1h
@@ -64,6 +95,19 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T13:16:09Z
+evidence:
+  - criterion: The cause I-0575 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 2522538890cb903320b21621339f7bd9f6a50b12
+    files: [flai/internal/serve/statejob.go, flai/internal/manifest/flai_command.go, flai/internal/serve/statejob_flai_test.go]
+    test: "TestAStateJobRunsTheFlaiItsWorktreesManifestNames, which fails with main's statejob.go and passes with the change; close-out S-1097-20261230T141454Z passed"
+    by: agent-S-1097
+    at: 2026-12-30T14:15:10Z
+  - criterion: "I-0575 is closed with `flai issue close I-0575 --reason` saying what fixed it"
+    commit: cfd3f9e714e460ab6eda7d22eb0b27b5b19e357c
+    files: [design/issues/I-0575-flai-serve-s-validate-job-checks-a-story-with-the-host-s-own-flai-not-the.md, design/issues/summary.md]
+    test: "I-0575 is closed with its reason, naming ADR-0419 and the test; flai check --strict passed in close-out S-1097-20261230T141454Z"
+    by: agent-S-1097
+    at: 2026-12-30T14:15:10Z
 ---
 # S-1097 flai serve's validate job checks a story with the host's own flai, not the manifest's flai.command, so a host behind the tree fails every story ticked with evidence
 
@@ -72,8 +116,8 @@ finalized:
 This story remediates [I-0575](../../../design/issues/I-0575-flai-serve-s-validate-job-checks-a-story-with-the-host-s-own-flai-not-the.md), "flai serve's validate job checks a story with the host's own flai, not the manifest's flai.command, so a host behind the tree fails every story ticked with evidence", which the analysis in [2026-12-30-all.md](../../../design/analysis/2026-12-30-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0575 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0575 is closed with `flai issue close I-0575 --reason` saying what fixed it
+- [x] The cause I-0575 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0575 is closed with `flai issue close I-0575 --reason` saying what fixed it
 
 ## Tasks
 - T-4734 The state job runs a story's flai verify with the flai.command its worktree's manifest names, by an ADR

@@ -3,15 +3,42 @@ id: T-4719
 type: task
 nature: remediation
 title: storygit names the project's main branch from origin's default or a local main or master, and says when the main checkout is not on it
-status: backlog
+status: done
 parent: S-1095
 owner: alex
 created: 2026-12-30T12:56:59Z
-updated: 2026-12-30T12:57:31Z
-transitions: []
+updated: 2026-12-30T13:20:11Z
+transitions:
+  - to: ready
+    at: 2026-12-30T13:15:32Z
+    by: agent-S-1095
+  - to: in-progress
+    at: 2026-12-30T13:15:33Z
+    by: agent-S-1095
+  - to: done
+    at: 2026-12-30T13:20:11Z
+    by: agent-S-1095
 stream: S-1095
 tags: [cli]
-touches: [flai/internal/storygit/projectmain.go, flai/internal/storygit/projectmain_test.go]
+touches: [flai/internal/storygit/projectmain.go, flai/internal/storygit/projectmain_test.go, design/adrs/0418-a-template-upgrade-session-starts-and-finishes-only-on-the-project-s-main.md, design/adrs/README.md]
+usage:
+  source: log
+  seconds: 278
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 263
+      output: 8971
+      cache_read: 1295547
+      cache_write: 83001
+      cost: 1.0971
+    - model: claude-sonnet-5-6
+      input: 31
+      output: 14664
+      cache_read: 809760
+      cache_write: 185036
+      cost: 0.6903
 ---
 # T-4719 storygit names the project's main branch from origin's default or a local main or master, and says when the main checkout is not on it
 

@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2285.6488
-accrued_seconds: 275924
-tasks_completed: 565
-last_run: 2026-12-30T12:59:19Z
+accrued_cost: 2316.2323
+accrued_seconds: 278222
+tasks_completed: 572
+last_run: 2026-12-30T13:40:02Z
 ---
 
 # Planner activity
@@ -4508,3 +4508,59 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1095, T-4719, T-4720, T-4721, T-4722
 - Seconds: 259
 - Cost: 3.5767 USD, estimated
+
+### 2026-12-30T13:08:45Z
+
+- Summary: Planned S-1096: created T-4723, T-4724, T-4725, T-4726, T-4727, T-4728, T-4729, T-4730, T-4731, T-4732 and T-4733 in nine layers (it had no tasks to revisit), and set its touches, topics, `after: [S-1095]`, a 5h forecast (flai gave 2h48m) and a cost of delay of 75 USD a week; its three choices, one of which narrows the goal, still wait for the operator's answer on TH-1774, where the orchestrator recommends confirming all three, and its two additions are already in the tasks.
+- Trigger: backlog
+- Items: S-1096, T-4723, T-4724, T-4725, T-4726, T-4727, T-4728, T-4729, T-4730, T-4731, T-4732, T-4733
+- Seconds: 559
+- Cost: 6.5088 USD, estimated
+
+### 2026-12-30T13:13:47Z
+
+- Summary: Planned S-1097: I created T-4734 (the ADR, the state job fix and a test that reproduces I-0575), then T-4735 (design and settings docs) and T-4736 (close I-0575 and its duplicate I-0574), which both wait for T-4734; there were no tasks to revisit; I set 13 file touches, a 1h9m forecast and a cost of delay of 150 USD a week, and S-1097 stays a draft until the operator confirms on TH-1775 that the validate job should run the worktree's `flai.command`.
+- Trigger: backlog
+- Items: S-1097, T-4734, T-4735, T-4736
+- Seconds: 295
+- Cost: 4.5348 USD, estimated
+
+### 2026-12-30T13:19:40Z
+
+- Summary: Planned S-1098: created T-4737, T-4738, T-4739 and T-4740 in three layers and revisited no tasks; set its tags, topic, 18 file touches, a 1h15m forecast (flai's figure was 43m) and a cost of delay of 150 USD a week; TH-1776 awaits the operator's confirmation of the solution, one `flai serve` thread for a flai release still unpublished after an hour.
+- Trigger: backlog
+- Items: S-1098, T-4737, T-4738, T-4739, T-4740
+- Seconds: 344
+- Cost: 3.9162 USD, estimated
+
+### 2026-12-30T13:25:40Z
+
+- Summary: S-1099 planned (story enriched with touches, a 1h30m forecast, and a 90 USD a week cost of delay): created T-4741 and T-4742 (layer 1) and T-4743 and T-4744 (layer 2), revisited no earlier tasks as there were none, and TH-1777 awaits the operator's confirmation of the solution (`flai check` only advises on a field that main or the item's own story branch knows) before the draft is finalized.
+- Trigger: backlog
+- Items: S-1099, T-4741, T-4742, T-4743, T-4744
+- Seconds: 349
+- Cost: 3.9013 USD, estimated
+
+### 2026-12-30T13:30:12Z
+
+- Summary: Planned S-1100, still a draft: created T-4745, T-4746, T-4747 and T-4748 in three layers (no existing tasks to revisit), set 13 touches, the topic `orchestration`, a 1h9m forecast and a cost of delay of 112.50 USD a week, and opened TH-1778, where the operator still needs to confirm the solution (confirming a recommendation on a permission thread answers it by the recommendation's first word) and decide whether I-0597 stays out.
+- Trigger: backlog
+- Items: S-1100, T-4745, T-4746, T-4747, T-4748
+- Seconds: 222
+- Cost: 3.3730 USD, estimated
+
+### 2026-12-30T13:33:54Z
+
+- Summary: S-1101 is planned and stays a draft in the backlog: I created T-4749, T-4750 and T-4751 in two layers, with no existing tasks to revisit; set its touches, topics, tag, a 50m forecast and a cost of delay of 82.50 USD a week; and opened TH-1779, which awaits your confirmation that a deploy counts as at the head when nothing outside `design/`, `docs/` and `wip/` differs, whatever a rebase did.
+- Trigger: backlog
+- Items: S-1101, T-4749, T-4750, T-4751
+- Seconds: 196
+- Cost: 3.3011 USD, estimated
+
+### 2026-12-30T13:40:02Z
+
+- Summary: S-1102 planned: created six tasks in three layers (T-4752, T-4753 and T-4754, then T-4755, then T-4756 and T-4757), with no existing tasks to revisit; set its tags, topics, 26 file touches, a 2h9m forecast and a cost of delay of 75 USD a week; TH-1780 asks the operator to confirm the solution, and the story stays a draft in the backlog.
+- Trigger: backlog
+- Items: S-1102, T-4752, T-4753, T-4754, T-4755, T-4756, T-4757
+- Seconds: 333
+- Cost: 5.0483 USD, estimated

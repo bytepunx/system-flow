@@ -3,16 +3,37 @@ id: T-4702
 type: task
 nature: remediation
 title: flai check advises on each agent block of the manifest and of an open story that holds an option its harness refuses
-status: backlog
+status: done
 parent: S-1091
 owner: alex
 created: 2026-12-30T12:38:03Z
-updated: 2026-12-30T12:38:03Z
-transitions: []
+updated: 2026-12-30T14:31:13Z
+transitions:
+  - to: ready
+    at: 2026-12-30T13:31:19Z
+    by: agent-S-1091
+  - to: in-progress
+    at: 2026-12-30T13:31:20Z
+    by: agent-S-1091
+  - to: done
+    at: 2026-12-30T14:31:13Z
+    by: agent-S-1091
 stream: S-1091
 tags: [cli]
-touches: [flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go]
+touches: [flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/internal/check/check_layout.go, flai/internal/check/scope.go, flai/internal/check/check.go]
 after: [T-4699]
+usage:
+  source: log
+  seconds: 3575
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 35
+      output: 173
+      cache_read: 2197441
+      cache_write: 191578
+      cost: 1.8929
 ---
 # T-4702 flai check advises on each agent block of the manifest and of an open story that holds an option its harness refuses
 

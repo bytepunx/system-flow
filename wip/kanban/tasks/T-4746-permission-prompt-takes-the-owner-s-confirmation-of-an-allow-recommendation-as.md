@@ -1,0 +1,40 @@
+---
+id: T-4746
+type: task
+nature: remediation
+title: permission_prompt takes the owner's confirmation of an allow recommendation as their allow
+status: backlog
+parent: S-1100
+owner: alex
+created: 2026-12-30T13:29:11Z
+updated: 2026-12-30T13:29:11Z
+transitions: []
+stream: S-1100
+tags: [cli]
+touches: [flai/internal/ask/ask.go, flai/internal/ask/ask_test.go, flai/internal/mcpserver/permission.go, flai/internal/mcpserver/permission_test.go]
+after: [T-4745]
+---
+# T-4746 permission_prompt takes the owner's confirmation of an allow recommendation as their allow
+
+## Work
+
+Waits for T-4745, whose first-word rule and lookup of a confirmed recommendation it reads.
+
+- In `flai/internal/ask/ask.go`, have `answerOn` judge an owner's confirmation by the recommendation it confirms, looked up among the entries after the ask alone. A recommendation to allow lets the write through. A recommendation to refuse refuses it, and the reason given to the agent is the recommendation's words, not "Confirmed the recommendation of …".
+- Pass over a confirmation whose recommendation is not found, or begins with neither word, as one an older flai wrote may. The write is then held as unanswered, the thread stays open, and the owner's later `allow` on it is taken. The refusal the agent gets says that the owner confirmed a recommendation that does not say allow or refuse, and that a plain `allow` on the thread is what lets the write through.
+- Take a confirmation from those who may answer today and from nobody else. The one `flai serve` writes after `orchestration.permissions.confirm_after` is never an answer, even when the story and the project name no owner.
+- An owner's plain reply is read as before, by its own first word, and `ask` reads T-4745's rule in place of its own list.
+- Say in the request's text that a recommendation on the thread begins with `allow` or `refuse`, and that the owner's confirmation of it answers the same way. Say in the reason a thread is resolved with that the owner confirmed whose recommendation.
+- Bring the tool description in `flai/internal/mcpserver/permission.go` into line, for both of its forms, the held one and the one refused at once.
+
+The changed request text means that a write asked by an older flai, and made again by this one, asks on a new thread once. The ADR records it.
+
+## Done when
+
+- A test reproduces TH-1687: the agent asks, the orchestrator recommends `allow`, the owner confirms with `threads.Confirm`, and the write goes through, both while it is held and when it is made again after the bound.
+- Tests cover a confirmed `refuse`, which refuses with the recommendation's words.
+- Tests cover a confirmation that is no answer: of a recommendation with neither word, by an agent that is not an owner, by `flai serve`'s timeout, and of a recommendation that stands only in the content the agent asks to write. In each the write is refused, the thread stays open, and a later plain `allow` by the owner lets the same write through.
+- The tests of a plain `allow`, a plain refusal, and an unanswered ask pass, changed only where the request's text is.
+- `flai test` passes on the changed paths.
+
+## Notes

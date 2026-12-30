@@ -3,16 +3,37 @@ id: T-4716
 type: task
 nature: improvement
 title: flai block --until blocks a story until a date and moves one in progress back to ready in the same write
-status: backlog
+status: done
 parent: S-1094
 owner: alex
 created: 2026-12-30T12:53:02Z
-updated: 2026-12-30T12:53:02Z
-transitions: []
+updated: 2026-12-30T13:29:59Z
+transitions:
+  - to: ready
+    at: 2026-12-30T13:22:23Z
+    by: agent-S-1094
+  - to: in-progress
+    at: 2026-12-30T13:22:23Z
+    by: agent-S-1094
+  - to: done
+    at: 2026-12-30T13:29:59Z
+    by: agent-S-1094
 stream: S-1094
 tags: [cli]
 touches: [flai/internal/workitem/dated.go, flai/internal/workitem/dated_test.go, flai/cmd/move.go, flai/cmd/block_until_test.go, docs/users/flai-reference.md, docs/operators/settings.md]
 after: [T-4714]
+usage:
+  source: log
+  seconds: 456
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 97
+      output: 3812
+      cache_read: 849163
+      cache_write: 33613
+      cost: 0.5148
 ---
 # T-4716 flai block --until blocks a story until a date and moves one in progress back to ready in the same write
 

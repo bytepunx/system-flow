@@ -6,9 +6,11 @@ title: flai serve's review state job rebases a story's branch before its cluster
 status: backlog
 owner: alex
 created: 2026-12-30T12:33:07Z
-updated: 2026-12-30T12:33:07Z
+updated: 2026-12-30T13:33:40Z
 transitions: []
-tags: []
+tags: [cli]
+topics: [kluster, deployment]
+touches: [design/adrs/README.md, flai/internal/kluster/evidence.go, flai/internal/kluster/evidence_test.go, flai/internal/kluster/evidence_git_test.go, flai/internal/kluster/deploy_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster_test.go, flai/cmd/verify_test.go, design/system/kluster.md, docs/users/flai.md, docs/operators/index.md, design/issues/I-0528-flai-serve-s-review-state-job-rebases-a-story-s-branch-before-its-cluster-steps.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -17,12 +19,46 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 196
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 28
+          output: 19365
+          cache_read: 2997473
+          cache_write: 289280
+          cost: 3.3011
+    - kind: orchestrator
+      seconds: 100
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 16
+          output: 78
+          cache_read: 794408
+          cache_write: 135786
+          cost: 1.1782
 draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 33m
     by: flai
     at: 2026-12-30T12:33:07Z
+  value: 82.5
+  by: planner-S-1101
+  at: 2026-12-30T13:33:40Z
+forecast:
+  duration: 50m
+  delivery: 2026-12-31T03:40:00Z
+  basis: "flai forecast's 35m raised to 50m, since S-0835, the nearest earlier fix to the same rule and packages, took 53m of agent time; delivery is flai's play-out of the pull order plus the 15m."
+  by: planner-S-1101
+  at: 2026-12-30T13:33:40Z
 ---
 # S-1101 flai serve's review state job rebases a story's branch before its cluster steps, and kluster.AtHead counts no deploy whose commit the rebase took out of the head's history, so a main commit that changes only wip/ redeploys the namespace in place
 
@@ -35,7 +71,43 @@ This story remediates [I-0528](../../../design/issues/I-0528-flai-serve-s-review
 - [ ] I-0528 is closed with `flai issue close I-0528 --reason` saying what fixed it
 
 ## Tasks
+- T-4749 kluster.AtHead judges a record by what differs between its commit's tree and the head's, whatever their history, by an ADR
+- T-4750 The design and the guides say a rebase that changes only design, docs, and wip leaves a namespace at the head
+- T-4751 I-0528 is closed with what fixed it
 
 ## Notes
 
 Cost of delay inputs set by flai from I-0528. time_lost_per_cycle 33m: 33m per occurrence × 1 occurrence ÷ 1 cycle of 168h (first reported 2026-12-24T06:06:25Z, 6.3 days before this story; under one cycle counts as one).
+
+### Planning
+
+Planned by planner-S-1101 on 2026-12-30. The plan is summarised on TH-1779, which asks the operator to confirm the solution.
+
+The cause, read in the code. `AtHead` in `flai/internal/kluster/evidence.go` asks git whether the deployed commit is an ancestor of the head before it diffs anything. After a rebase it never is, so the namespace is deployed again whatever main changed.
+
+The proposed solution: judge by the diff between the two trees alone, by an ADR that refines ADR-0292 §3. A commit git no longer has is not at the head.
+
+Touches, where each came from. The story declared none.
+
+| Touches | Source |
+|---------|--------|
+| `flai/internal/kluster/evidence.go` and `evidence_test.go` | Goal: `AtHead` and its tests. |
+| `flai/internal/kluster/evidence_git_test.go` | Layout: a new file for the test that rebases with real git. |
+| `flai/internal/kluster/deploy_test.go`, `flai/cmd/verify_test.go` | Layout: both expect the words of the ancestor check, which goes. |
+| `flai/internal/serve/kluster_test.go` | Goal: the test that reproduces I-0528 in the kluster pass. |
+| `flai/internal/serve/statejob.go` and `statejob_test.go` | Layout: `movedOff` rests on the old rule (ADR-0358 §3). |
+| `design/adrs/README.md` | Design: the index row of the ADR. The ADR's own file has no number yet. |
+| `design/system/kluster.md`, `docs/users/flai.md`, `docs/operators/index.md` | Design: each says when a namespace is deployed again or stands at the head. |
+| I-0528's file and `design/issues/summary.md` | Criterion 2. |
+
+Left out, with why:
+
+- `flai/internal/kluster/deploy.go`, `flai/internal/serve/kluster.go`, `kluster_env.go`, and `flai/internal/preview/orchestrator.go`: they call `AtHead`, or a function that does, and take its answer as it is.
+- `flaiover/src/lib/review.ts`: its words, "followed only by changes under design, docs, and wip", stay true.
+- `design/system/flai-cli.md`, co-change 23%, and `docs/users/flai-reference.md`, 8%: no command or flag changes, and neither gives the rule.
+
+Forecast 50m, raised from flai's 35m. S-0835, the nearest earlier fix to the same rule and packages, took 53m of agent time. Its forecast was 50m.
+
+Cost of delay 82.50 USD a week: flai's figure, unchanged. I-0528 counts one occurrence, though its instance describes three in authstar, so the figure may be low. The inputs are left as they are.
+
+No `after`: the story reads no other open story's output. S-1097 changes `statejob.go` too, in another function, which a trial merge judges.

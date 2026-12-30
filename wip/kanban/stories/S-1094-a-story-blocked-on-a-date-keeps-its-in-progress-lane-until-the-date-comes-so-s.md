@@ -3,14 +3,27 @@ id: S-1094
 type: story
 nature: improvement
 title: A story blocked on a date keeps its in-progress lane until the date comes, so S-1014 holds one of two lanes for 16 days
-status: backlog
+status: review
 owner: alex
 created: 2026-12-30T12:32:58Z
-updated: 2026-12-30T13:13:37Z
-transitions: []
+updated: 2026-12-30T14:22:24Z
+transitions:
+  - to: ready
+    at: 2026-12-30T13:13:41Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-30T13:13:58Z
+    by: agent-S-1094
+  - to: review
+    at: 2026-12-30T14:22:24Z
+    by: agent-S-1094
+blocked:
+  - from: 2026-12-30T13:14:01Z
+    until: 2026-12-30T13:15:17Z
+    reason: awaiting the operator on TH-1772
 tags: [cli]
 topics: [workflow, orchestration]
-touches: [design/adrs/README.md, flai/internal/workitem/dated.go, flai/internal/workitem/dated_test.go, flai/internal/workitem/boardview.go, flai/internal/workitem/boardview_test.go, flai/internal/mcpserver/work.go, flai/internal/mcpserver/work_test.go, flai/internal/mcpserver/folder_test.go, flai/cmd/move.go, flai/cmd/block_until_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/serve/dated_block.go, flai/internal/serve/dated_block_test.go, flai/internal/serve/agents_launch.go, design/system/workflow.md, design/system/work-hierarchy.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/conventions.md, docs/operators/index.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md, design/issues/I-0512-a-story-blocked-on-a-date-keeps-its-in-progress-lane-until-the-date-comes-so-s.md, design/issues/summary.md]
+touches: [design/adrs/README.md, flai/internal/workitem/dated.go, flai/internal/workitem/dated_test.go, flai/internal/workitem/boardview.go, flai/internal/mcpserver/work.go, flai/internal/mcpserver/work_test.go, flai/internal/mcpserver/folder_test.go, flai/cmd/move.go, flai/cmd/block_until_test.go, docs/users/flai-reference.md, docs/operators/settings.md, flai/internal/serve/dated_block.go, flai/internal/serve/dated_block_test.go, flai/internal/serve/agents_launch.go, design/system/workflow.md, design/system/work-hierarchy.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/conventions.md, docs/operators/index.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md, design/issues/I-0512-a-story-blocked-on-a-date-keeps-its-in-progress-lane-until-the-date-comes-so-s.md, design/issues/summary.md, design/adrs/0418-a-story-blocked-until-a-date-gives-up-its-lane-and-waits-in-ready-and-flai.md, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server.go, flai/internal/workitem/hold_test.go, design/issues/I-0604-testcommitcommitswhatthesendbackwroteandleavestherest-fails-under-load-when.md, design/system/agent-coordination.md, design/system/agent-narrative.md, flai/internal/serve/agents.go, flai/internal/serve/agents_activity.go]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -20,9 +33,33 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 4114
+  priced_by: harness
+  turns:
+    - day: 2026-12-30
+      test_runs: 6
+      hand_edits: 3
+      work: 60
+  subagents:
+    - type: verifier
+      runs: 2
+      calls: 23
+      cost: 0.9411
+      last: 2026-12-30T14:14:48Z
+  models:
+    - model: claude-opus-5-6
+      input: 1879
+      output: 73652
+      cache_read: 16405536
+      cache_write: 649396
+      cost: 9.9451
+    - model: claude-sonnet-5-6
+      input: 50
+      output: 22553
+      cache_read: 1729712
+      cache_write: 217008
+      cost: 0.9411
   strategic:
     - kind: planner
       seconds: 307
@@ -35,15 +72,21 @@ usage:
           cache_write: 317115
           cost: 4.0218
     - kind: orchestrator
-      seconds: 155
+      seconds: 345
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 22
-          output: 185
-          cache_read: 829052
-          cache_write: 179961
-          cost: 1.2738
+          input: 43
+          output: 299
+          cache_read: 1705256
+          cache_write: 333382
+          cost: 2.5795
+        - model: claude-sonnet-5-6
+          input: 18
+          output: 116
+          cache_read: 802514
+          cache_write: 153257
+          cost: 0.5067
     - kind: analyzer
       seconds: 63
       estimated: true
@@ -77,6 +120,19 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T13:13:37Z
+evidence:
+  - criterion: The cause I-0512 describes no longer occurs, with a test that reproduces it where one fits
+    commit: de8652adbafe1e74fea7cf554877aa28da6ef6c0
+    files: [flai/internal/serve/dated_block.go, flai/internal/serve/agents_launch.go, flai/internal/serve/dated_block_test.go]
+    test: TestAStoryBlockedUntilADateGivesItsLaneToTheNext reproduces I-0512 with an in-progress limit of 1, and fails on main's launcher
+    by: agent-S-1094
+    at: 2026-12-30T14:22:06Z
+  - criterion: "I-0512 is closed with `flai issue close I-0512 --reason` saying what fixed it"
+    commit: 9396c7165a129afc1d90f0fa682150ea0afc065e
+    files: [design/issues/I-0512-a-story-blocked-on-a-date-keeps-its-in-progress-lane-until-the-date-comes-so-s.md, design/issues/summary.md]
+    test: "I-0512's front matter says status: closed, its reason names ADR-0418, the tasks, and the test, and summary.md no longer lists it"
+    by: agent-S-1094
+    at: 2026-12-30T14:22:06Z
 ---
 # S-1094 A story blocked on a date keeps its in-progress lane until the date comes, so S-1014 holds one of two lanes for 16 days
 
@@ -85,8 +141,8 @@ finalized:
 This story remediates [I-0512](../../../design/issues/I-0512-a-story-blocked-on-a-date-keeps-its-in-progress-lane-until-the-date-comes-so-s.md), "A story blocked on a date keeps its in-progress lane until the date comes, so S-1014 holds one of two lanes for 16 days", which the analysis in [2026-12-21-all.md](../../../design/analysis/2026-12-21-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0512 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0512 is closed with `flai issue close I-0512 --reason` saying what fixed it
+- [x] The cause I-0512 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0512 is closed with `flai issue close I-0512 --reason` saying what fixed it
 
 ## Tasks
 - T-4714 An ADR decides that a story blocked until a date gives up its lane, waits in ready, and is unblocked by flai serve when the date comes

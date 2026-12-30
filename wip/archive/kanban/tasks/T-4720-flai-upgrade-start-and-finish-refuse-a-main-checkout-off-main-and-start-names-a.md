@@ -3,16 +3,37 @@ id: T-4720
 type: task
 nature: remediation
 title: flai upgrade start and finish refuse a main checkout off main, and start names a branch in the way of the upgrade's branch
-status: backlog
+status: done
 parent: S-1095
 owner: alex
 created: 2026-12-30T12:57:12Z
-updated: 2026-12-30T12:57:12Z
-transitions: []
+updated: 2026-12-30T13:37:44Z
+transitions:
+  - to: ready
+    at: 2026-12-30T13:19:50Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-30T13:19:51Z
+    by: system-flow
+  - to: done
+    at: 2026-12-30T13:37:43Z
+    by: agent-S-1095
 stream: S-1095
 tags: [cli]
-touches: [flai/internal/upgrade/session.go, flai/internal/upgrade/session_test.go, flai/internal/upgrade/finish.go, flai/internal/upgrade/finish_test.go, flai/cmd/upgrade_session.go, flai/cmd/upgrade_session_test.go, docs/users/flai-reference.md]
+touches: [flai/internal/upgrade/session.go, flai/internal/upgrade/session_test.go, flai/internal/upgrade/finish.go, flai/internal/upgrade/finish_test.go, flai/cmd/upgrade_session.go, flai/cmd/upgrade_session_test.go, docs/users/flai-reference.md, design/adrs/0418-a-template-upgrade-session-starts-and-finishes-only-on-the-project-s-main.md, design/adrs/README.md]
 after: [T-4719]
+usage:
+  source: log
+  seconds: 1072
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 195
+      output: 6667
+      cache_read: 962807
+      cache_write: 61684
+      cost: 0.8153
 ---
 # T-4720 flai upgrade start and finish refuse a main checkout off main, and start names a branch in the way of the upgrade's branch
 

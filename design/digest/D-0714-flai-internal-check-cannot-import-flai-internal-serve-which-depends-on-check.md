@@ -9,7 +9,7 @@ date: 2026-12-08
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [T-4699]
 ---
 
 # D-0714 flai/internal/check cannot import flai/internal/serve, which depends on check through verify and closeout: text or logic both need, such as the host-wide checks refusal, lives in flai/internal/config or another package below both

@@ -3,16 +3,43 @@ id: T-4721
 type: task
 nature: remediation
 title: The design and the guides say when a template upgrade refuses to start or finish, and how to put the main checkout right
-status: backlog
+status: done
 parent: S-1095
 owner: alex
 created: 2026-12-30T12:57:23Z
-updated: 2026-12-30T12:57:23Z
-transitions: []
+updated: 2026-12-30T13:45:37Z
+transitions:
+  - to: ready
+    at: 2026-12-30T13:37:56Z
+    by: agent-S-1095
+  - to: in-progress
+    at: 2026-12-30T13:37:57Z
+    by: agent-S-1095
+  - to: done
+    at: 2026-12-30T13:38:33Z
+    by: agent-S-1095
 stream: S-1095
 tags: [docs]
-touches: [design/system/template.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/runbooks/migrate.md]
+touches: [design/system/template.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/runbooks/migrate.md, design/system/flaiover-dashboard.md, docs/operators/index.md]
 after: [T-4720]
+usage:
+  source: log
+  seconds: 36
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 11
+      output: 365
+      cache_read: 52696
+      cache_write: 3376
+      cost: 0.0446
+    - model: claude-sonnet-5-6
+      input: 13
+      output: 6364
+      cache_read: 351412
+      cache_write: 80300
+      cost: 0.2996
 ---
 # T-4721 The design and the guides say when a template upgrade refuses to start or finish, and how to put the main checkout right
 

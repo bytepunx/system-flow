@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 665.4281
-accrued_seconds: 115165
-tasks_completed: 483
-last_run: 2026-12-30T12:29:37Z
+accrued_cost: 667.4450
+accrued_seconds: 115434
+tasks_completed: 484
+last_run: 2026-12-30T13:04:40Z
 ---
 
 # Curator activity
@@ -3874,3 +3874,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0732, D-0734
 - Seconds: 335
 - Cost: 2.3662 USD, estimated
+
+### 2026-12-30T13:04:40Z
+
+- Summary: Took in S-1093 and I-0577, the only sources with candidates since the last run: wrote no new entry; merged S-1093 into D-0492 (take a fix out with `go test -overlay` to prove it), D-0554, and D-0738 (an issue's own story confirms a fix already on main and closes the issue), which already cited I-0577; absorbed nothing, having searched the design on all 127 active titles and compared about 12 of the likeliest with the design text by section or keyword, none of which I found stated in full (nearest: D-0796, D-0804, D-0827, D-0830); `flai digest compact` compacted nothing and updated the citers on six entries, among them D-0612, D-0690, D-0714, D-0734, D-0800, and D-0803.
+- Trigger: accepted S-1093
+- Items: D-0492, D-0554, D-0612, D-0690, D-0714, D-0734, D-0738, D-0800, D-0803
+- Seconds: 269
+- Cost: 2.0169 USD, estimated

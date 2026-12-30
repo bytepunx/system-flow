@@ -1,0 +1,30 @@
+---
+id: T-4751
+type: task
+nature: improvement
+title: I-0528 is closed with what fixed it
+status: backlog
+parent: S-1101
+owner: alex
+created: 2026-12-30T13:33:14Z
+updated: 2026-12-30T13:33:14Z
+transitions: []
+stream: S-1101
+tags: [cli]
+touches: [design/issues/I-0528-flai-serve-s-review-state-job-rebases-a-story-s-branch-before-its-cluster-steps.md, design/issues/summary.md]
+after: [T-4749]
+---
+# T-4751 I-0528 is closed with what fixed it
+
+## Work
+
+Waits for T-4749, whose fix and ADR the reason names.
+
+Close I-0528 with `flai issue close I-0528 --reason`, naming the ADR and the test that reproduces the cause. The issue came from the authstar project, which works around it by its D-0179 until a flai release carries the fix: say so in the reason, so that its operator knows when to drop the workaround. Write nothing in that project.
+
+## Done when
+
+- I-0528 is closed, with a reason that says what fixed it.
+- `design/issues/summary.md` agrees with the issue, as `flai check --strict` finds.
+
+## Notes

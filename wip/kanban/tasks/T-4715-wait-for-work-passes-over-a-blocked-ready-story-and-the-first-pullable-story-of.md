@@ -3,15 +3,36 @@ id: T-4715
 type: task
 nature: remediation
 title: wait_for_work passes over a blocked ready story, and the first pullable story of the board is never a blocked one
-status: backlog
+status: done
 parent: S-1094
 owner: alex
 created: 2026-12-30T12:52:55Z
-updated: 2026-12-30T12:52:55Z
-transitions: []
+updated: 2026-12-30T13:21:56Z
+transitions:
+  - to: ready
+    at: 2026-12-30T13:15:28Z
+    by: agent-S-1094
+  - to: in-progress
+    at: 2026-12-30T13:15:28Z
+    by: agent-S-1094
+  - to: done
+    at: 2026-12-30T13:21:56Z
+    by: agent-S-1094
 stream: S-1094
 tags: [cli]
-touches: [flai/internal/workitem/boardview.go, flai/internal/workitem/boardview_test.go, flai/internal/mcpserver/work.go, flai/internal/mcpserver/work_test.go, flai/internal/mcpserver/folder_test.go]
+touches: [flai/internal/workitem/boardview.go, flai/internal/mcpserver/work.go, flai/internal/mcpserver/work_test.go, flai/internal/mcpserver/folder_test.go]
+usage:
+  source: log
+  seconds: 388
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 98
+      output: 3842
+      cache_read: 855744
+      cache_write: 33874
+      cost: 0.5188
 ---
 # T-4715 wait_for_work passes over a blocked ready story, and the first pullable story of the board is never a blocked one
 

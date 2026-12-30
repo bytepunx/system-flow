@@ -3,16 +3,37 @@ id: T-4700
 type: task
 nature: remediation
 title: The story's editor shows each sub-agent role's options and removes them
-status: backlog
+status: done
 parent: S-1091
 owner: alex
 created: 2026-12-30T12:37:39Z
-updated: 2026-12-30T12:37:39Z
-transitions: []
+updated: 2026-12-30T13:27:48Z
+transitions:
+  - to: ready
+    at: 2026-12-30T13:17:18Z
+    by: agent-S-1091
+  - to: in-progress
+    at: 2026-12-30T13:17:20Z
+    by: agent-S-1091
+  - to: done
+    at: 2026-12-30T13:27:48Z
+    by: agent-S-1091
 stream: S-1091
 tags: [dashboard]
 touches: [flaiover/src/lib/agent.ts, flaiover/src/lib/agent.test.ts, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/ItemEditor.svelte.test.ts]
 after: [T-4698]
+usage:
+  source: log
+  seconds: 628
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 33
+      output: 156
+      cache_read: 1486552
+      cache_write: 161909
+      cost: 1.3061
 ---
 # T-4700 The story's editor shows each sub-agent role's options and removes them
 

@@ -3,16 +3,37 @@ id: T-4701
 type: task
 nature: remediation
 title: Every write of an agent block refuses an option its harness refuses, from the command line, the MCP tools, and the dashboard
-status: backlog
+status: done
 parent: S-1091
 owner: alex
 created: 2026-12-30T12:37:58Z
-updated: 2026-12-30T12:37:58Z
-transitions: []
+updated: 2026-12-30T14:30:59Z
+transitions:
+  - to: ready
+    at: 2026-12-30T13:31:18Z
+    by: agent-S-1091
+  - to: in-progress
+    at: 2026-12-30T13:31:19Z
+    by: agent-S-1091
+  - to: done
+    at: 2026-12-30T14:30:59Z
+    by: agent-S-1091
 stream: S-1091
 tags: [cli]
-touches: [flai/cmd/agent.go, flai/cmd/edit.go, flai/cmd/items.go, flai/cmd/manifest.go, flai/cmd/agent_test.go, flai/cmd/edit_test.go, flai/cmd/manifest_test.go, flai/internal/mcpserver/items_write.go, flai/internal/mcpserver/items_write_test.go, flai/internal/hostapi/writes_test.go, docs/users/flai-reference.md]
+touches: [flai/cmd/agent.go, flai/cmd/edit.go, flai/cmd/items.go, flai/cmd/manifest.go, flai/cmd/agent_test.go, flai/cmd/edit_test.go, flai/cmd/manifest_test.go, flai/internal/mcpserver/items_write.go, flai/internal/mcpserver/items_write_test.go, flai/internal/hostapi/writes_test.go, docs/users/flai-reference.md, flai/cmd/check.go, flai/cmd/mcp.go, flai/cmd/mcp_http.go, flai/internal/config/usedby.go, flai/internal/config/usedby_test.go, flai/internal/harness/refused.go, flai/internal/harness/refused_blocks.go, flai/internal/harness/refused_blocks_test.go, flai/internal/mcpserver/server.go]
 after: [T-4699]
+usage:
+  source: log
+  seconds: 3576
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 57
+      output: 261
+      cache_read: 4317417
+      cache_write: 1396890
+      cost: 4.5274
 ---
 # T-4701 Every write of an agent block refuses an option its harness refuses, from the command line, the MCP tools, and the dashboard
 

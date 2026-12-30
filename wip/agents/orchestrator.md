@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2843.9564
-accrued_seconds: 1672052
-tasks_completed: 6892
-last_run: 2026-12-30T12:59:21Z
+accrued_cost: 2865.4939
+accrued_seconds: 1674854
+tasks_completed: 6944
+last_run: 2026-12-30T14:27:06Z
 ---
 
 # Orchestrator activity
@@ -48292,6 +48292,370 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 38
 - Cost: 0.1808 USD, estimated
 
+### 2026-12-30T13:00:02Z
+
+- Summary: S-1093 is approved and queued to land, and S-1094 is waiting for your answer on TH-1772.
+- Items: none
+- Seconds: 41
+- Cost: 0.1902 USD, estimated
+
+### 2026-12-30T13:01:05Z
+
+- Summary: Recommended an answer on TH-1773, citing design/adrs/0398-an-assisted-template-upgrade-runs-as-a-session-on-its-own-branch-and-worktree.md § 1. The branch and the worktree
+- Items: S-1095
+- Seconds: 54
+- Cost: 0.7376 USD, estimated
+
+### 2026-12-30T13:01:41Z
+
+- Summary: Recommended on TH-1773 that the operator confirm S-1095's plan, T-4719 to T-4722, with one addition: an ADR in T-4719 for the rule that says which branch is main. It is a decision not yet recorded, so I left S-1095 a draft, though flai promote --drafts lists it as complete, third by wsjf at 62.28/h (82 USD a week over 1h19m). Promoted nothing: flai promote --candidates lists no candidate. flai guard refused one git symbolic-ref read of origin's default branch; I did not retry it.
+- Items: S-1095, TH-1773
+- Seconds: 36
+- Cost: 0.1769 USD, estimated
+
+### 2026-12-30T13:02:18Z
+
+- Summary: S-1095's plan is ready for your decision on TH-1773, and I recommend you confirm it. The story stays a draft until you answer.
+- Items: none
+- Seconds: 37
+- Cost: 0.1911 USD, estimated
+
+### 2026-12-30T13:04:31Z
+
+- Summary: Left S-1096 a draft and opened no thread: its planner is still running (pid 3109177, started 12:59:20Z) and adding tasks, and the edit that started me was the planner's own. flai promote --drafts lists it fifth by wsjf and incomplete: no forecast duration, no forecast delivery, no cost of delay value, which the planner sets before it ends. To be judged when its plan is finished.
+- Items: S-1096
+- Seconds: 25
+- Cost: 0.3530 USD, estimated
+
+### 2026-12-30T13:05:10Z
+
+- Summary: S-1096 stays a draft for now, because its planner is still working on it. The edit that started me was the planner's own: it set the tags, topics and touches, and it is still adding tasks.
+- Items: none
+- Seconds: 39
+- Cost: 0.1595 USD, estimated
+
+### 2026-12-30T13:06:55Z
+
+- Summary: Recommended an answer on TH-1774, citing design/adrs/0385-the-operator-works-through-flaiover-and-each-need-for-direct-shell-access-is.md § Decision
+- Items: S-1096
+- Seconds: 53
+- Cost: 0.8329 USD, estimated
+
+### 2026-12-30T13:07:30Z
+
+- Summary: Recommended on TH-1774 that the operator confirm S-1096's plan (three choices as planned), with two additions: the new issue names git push origin main before pull-request acceptance, and main.switch take refuses a story branch. Escalated because choice 1 narrows the goal and the design is not yet recorded. Left S-1096 a draft, though flai promote --drafts lists it complete (5th by wsjf, forecast 5h, 75 USD a week), until TH-1774 is answered; no second thread opened.
+- Items: S-1096
+- Seconds: 35
+- Cost: 0.0000 USD
+
+### 2026-12-30T13:08:06Z
+
+- Summary: S-1096 is still a draft. It waits for your answer on TH-1774, where I recommended you confirm the planner's plan with two additions.
+- Items: none
+- Seconds: 36
+- Cost: 0.4946 USD, estimated
+
+### 2026-12-30T13:09:13Z
+
+- Summary: Left S-1096 a draft: the edit that started me was its planner's notes, and T-4723, T-4727, T-4730 and T-4732 now hold the two additions I asked for on TH-1774. flai promote --drafts lists it complete, 5th by wsjf (75 USD a week, forecast 5h), but its three choices, one of which narrows the goal, still await the operator on TH-1774. Opened no second thread. Promoted nothing: flai promote --candidates lists no candidate.
+- Items: S-1096
+- Seconds: 21
+- Cost: 0.5738 USD, estimated
+
+### 2026-12-30T13:09:50Z
+
+- Summary: S-1096 is still a draft, because its plan needs your answer on TH-1774 before I can finalize it.
+- Items: none
+- Seconds: 37
+- Cost: 0.3688 USD, estimated
+
+### 2026-12-30T13:11:08Z
+
+- Summary: planned:S-1096: judged the plan after its planner's run and changed nothing. T-4723 to T-4733 (eleven tasks, nine layers) fit the story, and T-4723, T-4727, T-4730, and T-4732 hold the two additions I asked for on TH-1774. flai check --strict on the story is clean. Posted no reply: my recommendation of 13:06:55Z on TH-1774 is still pending, and choice 1 narrows the goal, so it is the operator's to decide. Not finalized for that reason, though flai promote --drafts lists S-1096 as complete, 5th by wsjf (75 USD a week, forecast 5h). Promoted nothing: flai promote --candidates lists no candidate.
+- Items: S-1096
+- Seconds: 41
+- Cost: 0.7116 USD, estimated
+
+### 2026-12-30T13:11:43Z
+
+- Summary: S-1096's plan is ready for your decision on TH-1774, and I recommend you confirm it. The story stays a draft until you answer.
+- Items: none
+- Seconds: 35
+- Cost: 0.1801 USD, estimated
+
+### 2026-12-30T13:13:59Z
+
+- Summary: Recommended an answer on TH-1775, citing design/adrs/0201-when-the-manifest-names-flai-command-task-done-s-check-step-runs-that-command-s.md § Decision
+- Items: S-1097
+- Seconds: 83
+- Cost: 0.9869 USD, estimated
+
+### 2026-12-30T13:14:43Z
+
+- Summary: Recommended on TH-1775 that the operator confirm S-1097's solution (the validating lane's job checks a story with the branch's own flai.command), with its three tasks T-4734 to T-4736 as planned and one addition to T-4734's ADR: why a command named in a branch's manifest may run on the host. No recorded decision says which flai that job runs, so it is the operator's to decide. Left S-1097 a draft, though flai promote --drafts lists it complete, first by wsjf (150 USD a week, forecast 1h9m), until TH-1775 is answered; no second thread opened. Promoted nothing: flai promote --candidates lists no candidate.
+- Items: S-1097, TH-1775
+- Seconds: 44
+- Cost: 0.1818 USD, estimated
+
+### 2026-12-30T13:15:30Z
+
+- Summary: Applied flai order --by wsjf to the ready column, which had changed during this run: S-1092 first (143.75/h), then S-0241 (12.5/h), then S-1014 (no cost of delay value).
+- Items: S-1092, S-0241, S-1014
+- Seconds: 47
+- Cost: 0.1869 USD, estimated
+
+### 2026-12-30T13:16:13Z
+
+- Summary: S-1097's plan is ready for your decision on TH-1775, and I recommend you confirm it. The story stays a draft until you answer.
+- Items: none
+- Seconds: 43
+- Cost: 0.1824 USD, estimated
+
+### 2026-12-30T13:17:23Z
+
+- Summary: Resolved the plan threads TH-1769 (S-1091), TH-1772 (S-1094), and TH-1773 (S-1095): alex confirmed each recommendation between 13:14:39Z and 13:15:48Z, alex had already finalized the stories, and all three are in progress with their agents, so nothing was left for the planners. Values and forecasts as planned: 1800 USD a week over 3h, 118 over 2h, and 82 over 1h19m.
+- Items: S-1091, S-1094, S-1095, TH-1769, TH-1772, TH-1773
+- Seconds: 65
+- Cost: 0.9872 USD, estimated
+
+### 2026-12-30T13:18:21Z
+
+- Summary: Applied flai order --by wsjf to the ready column after alex moved S-1096 and S-1097 there: S-1092 (143.75/h), S-1097 (130.43/h), S-1096 (15/h), S-0241 (12.5/h), S-1014 (no cost of delay value). Promoted nothing: flai promote --candidates lists no candidate.
+- Items: S-1092, S-1097, S-1096, S-0241, S-1014
+- Seconds: 58
+- Cost: 0.0000 USD
+
+### 2026-12-30T13:18:59Z
+
+- Summary: Changed nothing on S-1097: its plan (T-4734 to T-4736, 150 USD a week, forecast 1h9m) was judged on TH-1775 at 13:13:59Z, and that recommendation still awaits the operator, who has since finalized the story and moved it to ready. T-4734 does not yet hold the addition to its ADR asked for there. Its Work tells the agent to read the thread's answer first. A flai serve agents call, meant only to read, was refused by flai guard and not retried.
+- Items: S-1097, TH-1775
+- Seconds: 38
+- Cost: 0.0000 USD
+
+### 2026-12-30T13:19:42Z
+
+- Summary: The three plans you confirmed are closed out, and all three stories are in progress: S-1091, S-1094 and S-1095. S-1097 is in `ready`, but its plan still needs your answer on TH-1775.
+- Items: none
+- Seconds: 43
+- Cost: 0.2388 USD, estimated
+
+### 2026-12-30T13:20:58Z
+
+- Summary: Recommended an answer on TH-1776, citing design/adrs/0332-a-run-that-ends-on-the-harness-s-failed-login-holds-every-start-on-its-account.md § Decision
+- Items: S-1098
+- Seconds: 68
+- Cost: 0.7815 USD, estimated
+
+### 2026-12-30T13:21:53Z
+
+- Summary: thread:TH-1776 and draft:S-1098: recommended confirming the plan's solution (one thread to the operator when a flai release is still unpublished an hour after flai serve found it so), with two points to add to T-4738, since it is a design decision not yet recorded that refines ADR-0161 and ADR-0392. Not finalized: flai promote --drafts (wsjf, rank 1) lists S-1098 as complete, forecast 1h15m, value 150 USD a week, but it waits on the operator's answer on TH-1776.
+- Items: S-1098, T-4738, TH-1776
+- Seconds: 55
+- Cost: 0.0000 USD
+
+### 2026-12-30T13:22:37Z
+
+- Summary: ready: ran flai order --by wsjf --apply after the operator's reorder; the order did not change: S-1092 (143.75/h), S-1097 (130.43/h), S-1096 (15/h), S-0241 (12.5/h), S-1014 (no value). Promoted nothing: flai promote --candidates lists no candidate, with ready at 5 of 10 and in progress full at 4 of 4.
+- Items: S-1092, S-1097, S-1096, S-0241, S-1014
+- Seconds: 44
+- Cost: 0.2019 USD, estimated
+
+### 2026-12-30T13:23:27Z
+
+- Summary: S-1098 stays a draft until you confirm its solution on TH-1776. My recommendation there is to accept the plan.
+- Items: none
+- Seconds: 50
+- Cost: 0.2385 USD, estimated
+
+### 2026-12-30T13:24:50Z
+
+- Summary: Recommended an answer on TH-1777, citing design/adrs/0311-the-merge-queue-s-preflight-checks-main-again-with-a-flai-built-from-main-when.md § Decision
+- Items: S-1099
+- Seconds: 79
+- Cost: 1.1692 USD, estimated
+
+### 2026-12-30T13:25:40Z
+
+- Summary: draft:S-1099 and TH-1777: recommended confirming the plan's solution (flai check treats a work item's unknown field as advisory when main or the item's own story branch lists it), with two points to add: a cancelled story's field stays advisory (T-4741), and I-0561's closing reason names D-0804 and D-0807 (T-4744). It is a design decision not yet recorded, so it awaits the operator. Not finalized: flai promote --drafts (wsjf, rank 2, 60/h) lists S-1099 as complete, forecast 1h30m, value 90 USD a week.
+- Items: S-1099, T-4741, T-4744
+- Seconds: 50
+- Cost: 0.2111 USD, estimated
+
+### 2026-12-30T13:26:19Z
+
+- Summary: planned:S-1098: nothing changed. The plan of T-4737 to T-4740 was reviewed in an earlier run, whose recommendation on TH-1776 still awaits the operator. S-1098 stays a draft until then: flai promote --drafts (wsjf, rank 1, 120/h) lists it as complete, forecast 1h15m, value 150 USD a week.
+- Items: S-1098
+- Seconds: 39
+- Cost: 0.0000 USD
+
+### 2026-12-30T13:27:06Z
+
+- Summary: Both plans now wait on your answer, so S-1098 and S-1099 stay drafts. `flai promote --drafts` lists both as complete, and I can finalize each once you confirm its solution.
+- Items: none
+- Seconds: 47
+- Cost: 0.3734 USD, estimated
+
+### 2026-12-30T13:27:46Z
+
+- Summary: Reviewed planner-S-1099's reply on TH-1777: T-4741 and T-4744 now carry the two points I asked for, and the plan, layers, and figures fit the story (forecast 1h30m, value 90 USD a week). Posted nothing new: my recommendation of 13:24:50Z to confirm the solution still awaits the operator, since it is a decision not yet recorded. Left S-1099 a draft until it is confirmed; flai promote --drafts lists it complete.
+- Items: S-1099, T-4741, T-4744, TH-1777
+- Seconds: 21
+- Cost: 0.3898 USD, estimated
+
+### 2026-12-30T13:28:34Z
+
+- Summary: S-1099's plan is ready, and it waits on your answer on TH-1777. I posted nothing new there, because my recommendation of 13:24 UTC still stands.
+- Items: none
+- Seconds: 48
+- Cost: 0.1965 USD, estimated
+
+### 2026-12-30T13:30:00Z
+
+- Summary: Left the edited draft S-1100 as it is and opened no thread: flai plan --candidates says its planner still runs (started 13:26:23Z), and flai promote --drafts lists it 3rd by wsjf, incomplete, with no forecast duration, no forecast delivery, and no cost of delay value, which that run is still to set. S-1098 and S-1099, 1st and 2nd by wsjf and complete, stay drafts: TH-1776 and TH-1777 await the operator's confirmation of each solution. flai guard refused one read of flai serve agents, which the orchestrator never runs; not retried.
+- Items: S-1100, S-1098, S-1099
+- Seconds: 54
+- Cost: 0.4708 USD, estimated
+
+### 2026-12-30T13:31:26Z
+
+- Summary: Recommended an answer on TH-1778, citing design/adrs/0097-permission-prompt-takes-an-answer-from-the-story-s-owner-or-the-project-s-owner.md § Decision
+- Items: S-1100
+- Seconds: 86
+- Cost: 0.6534 USD, estimated
+
+### 2026-12-30T13:32:06Z
+
+- Summary: Reviewed the finished plan for S-1100 and recommended on TH-1778 that the operator confirm its solution, leave I-0597 out, and add two points (T-4746, T-4748): what counts as the owner's permission is a decision not yet recorded. S-1100 is now complete and 2nd by wsjf in flai promote --drafts (112.50 USD a week, forecast 1h9m), and stays a draft until TH-1778 is answered.
+- Items: S-1100
+- Seconds: 40
+- Cost: 0.1795 USD, estimated
+
+### 2026-12-30T13:32:49Z
+
+- Summary: S-1100 is fully planned but still a draft, because its solution needs your confirmation on TH-1778. I recommended there that you confirm it; it changes what counts as your permission for a write to a protected path.
+- Items: none
+- Seconds: 43
+- Cost: 0.3024 USD, estimated
+
+### 2026-12-30T13:33:31Z
+
+- Summary: TH-1778, planned and edited draft S-1100: posted nothing new. The plan (T-4745 to T-4748, forecast 1h9m, 112.50 USD a week) was judged on TH-1778 at 13:31:26Z, nothing on it changed since, and that recommendation awaits the operator because no recorded decision says a confirmation answers a permission thread. Left S-1100 a draft until then, though flai promote --drafts lists it complete, 2nd by wsjf.
+- Items: S-1100, TH-1778
+- Seconds: 38
+- Cost: 0.5206 USD, estimated
+
+### 2026-12-30T13:34:16Z
+
+- Summary: Edited draft S-1101: left it as it is and opened no thread. flai plan --candidates says its planner still runs (started 13:30:30Z), and flai promote --drafts lists it 4th by wsjf, incomplete: no forecast duration, no forecast delivery, and no cost of delay value, which that run is still to set. Promoted nothing: flai promote --candidates lists no candidate.
+- Items: S-1101
+- Seconds: 45
+- Cost: 0.0000 USD
+
+### 2026-12-30T13:35:09Z
+
+- Summary: S-1100 and S-1101 are both planned and both need your decision. They stay drafts until you answer.
+- Items: none
+- Seconds: 53
+- Cost: 0.3243 USD, estimated
+
+### 2026-12-30T13:36:48Z
+
+- Summary: Recommended an answer on TH-1779, citing design/adrs/0292-a-story-s-agent-asks-flai-serve-to-deploy-check-and-tear-down-its-own-story-s.md § 3. When a namespace is made, deployed again, and torn down
+- Items: S-1101
+- Seconds: 54
+- Cost: 0.9702 USD, estimated
+
+### 2026-12-30T13:37:34Z
+
+- Summary: Recommended on TH-1779 that the operator confirm S-1101's solution (kluster.AtHead judges a deploy by the files that differ, whatever a rebase did to the history), with T-4749 to T-4751 as planned. It changes a rule of ADR-0292 § 3, so it is the operator's to decide. Left S-1101 a draft until TH-1779 is answered, though flai promote --drafts lists it complete, second by wsjf (82.50 USD a week, forecast 50m); no second thread opened. Promoted nothing: flai promote --candidates lists no candidate.
+- Items: S-1101, TH-1779
+- Seconds: 46
+- Cost: 0.2080 USD, estimated
+
+### 2026-12-30T13:38:38Z
+
+- Summary: S-1101's plan is ready for your decision on TH-1779, and I recommend you confirm it. The story stays a draft until you answer.
+- Items: none
+- Seconds: 64
+- Cost: 0.2178 USD, estimated
+
+### 2026-12-30T13:40:25Z
+
+- Summary: Recommended an answer on TH-1780, citing design/adrs/0401-when-main-s-head-moves-flai-serve-rebases-each-story-waiting-before-the.md § 3. A conflicted rebase of a story waiting before the lane
+- Items: S-1102
+- Seconds: 79
+- Cost: 0.8647 USD, estimated
+
+### 2026-12-30T13:41:39Z
+
+- Summary: Left S-1102 a draft and recommended on TH-1780 that the operator confirm its plan, all four points: flai promote --drafts lists it complete, fifth by wsjf (value 75 USD a week, forecast 2h9m), but its solution refines ADR-0400 and ADR-0401, a decision not yet recorded; finalize it once TH-1780 is confirmed
+- Items: S-1102
+- Seconds: 74
+- Cost: 0.1919 USD, estimated
+
+### 2026-12-30T13:42:52Z
+
+- Summary: S-1102 stays a draft until you confirm its plan on TH-1780, where I recommended that you do.
+- Items: none
+- Seconds: 73
+- Cost: 0.2053 USD, estimated
+
+### 2026-12-30T13:43:34Z
+
+- Summary: Changed nothing on S-1102: its plan, draft, and TH-1780 were handled in the run before, and the recommendation there still awaits the operator. flai promote --drafts lists it complete, fifth by wsjf (value 75 USD a week, forecast 2h9m); it stays a draft until TH-1780 is confirmed. No candidates to promote, and the ready column is already in wsjf order. flai guard refused `flai serve agents`, a status read I did not need; not retried
+- Items: S-1102
+- Seconds: 35
+- Cost: 0.8068 USD, estimated
+
+### 2026-12-30T13:44:39Z
+
+- Summary: S-1102 stays a draft until you answer TH-1780, and I changed nothing on it this run. All three reasons for this run concern that story, and the run before had already reviewed its plan and posted a recommendation.
+- Items: none
+- Seconds: 65
+- Cost: 0.2178 USD, estimated
+
+### 2026-12-30T13:52:41Z
+
+- Summary: Enqueued S-1095 in the merge queue at 927cebc48ab0a550940dfe2f0455974e23c99edf, second in the queue's list after S-1054, which is in progress again. flai verify passed at that head, the accept preview listed no blocker, and the verifier matched both criteria to changed files. The real-git tests that reproduce I-0510 skip under -short, so they run in the integration suite, not in the close-out. Figures: value 82 USD a week, forecast 1h19m.
+- Items: S-1095
+- Seconds: 89
+- Cost: 0.9489 USD, estimated
+
+### 2026-12-30T13:53:36Z
+
+- Summary: S-1095 is enqueued in the merge queue at commit `927cebc4`, and the queue lands it from here.
+- Items: none
+- Seconds: 55
+- Cost: 0.2001 USD, estimated
+
+### 2026-12-30T14:20:26Z
+
+- Summary: Enqueued S-1095 for the validating lane at 51f36679edba, second in the queue after S-1054 (policy wsjf; value 82 USD a week, forecast 1h19m): its close-out passed at the branch's head, the verifier found both criteria met, and the MD037 finding in I-0603 that failed smoke in validate is fixed. Smoke has not run again since; the lane runs it. One gap noted, not blocking: finish's wrapper has no test of git failing to read the branches, which RequireOnMain's own test covers.
+- Items: S-1095
+- Seconds: 109
+- Cost: 0.9781 USD, estimated
+
+### 2026-12-30T14:21:19Z
+
+- Summary: S-1095 is verified and enqueued for the validating lane at `51f36679edba`, second in the queue after S-1054. It has not landed yet: `flai serve` pulls it into `validate`, and lands it if its suites pass there.
+- Items: none
+- Seconds: 53
+- Cost: 0.3185 USD, estimated
+
+### 2026-12-30T14:25:59Z
+
+- Summary: Enqueued S-1094 in the merge queue, third after S-1054 and S-1095, verified at f22a7b748a01e77e03bbae33e56147b0edb58dfc: its close-out passed at that head and the verifier matched both criteria to changed files; value 118 USD a week, forecast 2h (policy wsjf). Low findings left unblocking: a run can show failed when the date comes before it ends, and a failed write of a dated block has no test of its own.
+- Items: S-1094
+- Seconds: 168
+- Cost: 1.4833 USD, estimated
+
+### 2026-12-30T14:27:06Z
+
+- Summary: I enqueued S-1094 in the merge queue at `f22a7b748`. It is third in the list, after S-1054 (now back in progress) and S-1095, which is in validate. Validate is at its limit of 1, so S-1094 waits for S-1095.
+- Items: none
+- Seconds: 67
+- Cost: 0.1791 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -49682,4 +50046,24 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-30T12:58:41Z
 
 - Call: `flai serve agents`
+- Needs: none
+
+### 2026-12-30T13:00:48Z
+
+- Call: `git -C /home/alex/git/bytepunx/system-flow symbolic-ref refs/remotes/origin/HEAD`
+- Needs: none
+
+### 2026-12-30T13:17:01Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-30T13:29:52Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-30T13:43:24Z
+
+- Call: `~/.flai/bin/flai serve agents`
 - Needs: none

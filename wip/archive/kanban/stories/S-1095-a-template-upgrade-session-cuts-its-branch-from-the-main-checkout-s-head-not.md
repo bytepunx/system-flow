@@ -3,14 +3,42 @@ id: S-1095
 type: story
 nature: remediation
 title: A template upgrade session cuts its branch from the main checkout's HEAD, not main, and fails on git's lock error when a branch named template-upgrade exists
-status: backlog
+status: done
 owner: alex
 created: 2026-12-30T12:32:59Z
-updated: 2026-12-30T13:13:45Z
-transitions: []
+updated: 2026-12-30T14:32:32Z
+transitions:
+  - to: ready
+    at: 2026-12-30T13:13:49Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-30T13:13:58Z
+    by: agent-S-1095
+  - to: review
+    at: 2026-12-30T13:48:56Z
+    by: agent-S-1095
+  - to: validate
+    at: 2026-12-30T13:54:10Z
+    by: flai
+  - to: in-progress
+    at: 2026-12-30T14:01:58Z
+    by: flai
+  - to: review
+    at: 2026-12-30T14:17:53Z
+    by: agent-S-1095
+  - to: validate
+    at: 2026-12-30T14:21:45Z
+    by: flai
+  - to: done
+    at: 2026-12-30T14:32:32Z
+    by: orchestrator
+blocked:
+  - from: 2026-12-30T13:14:01Z
+    until: 2026-12-30T13:15:49Z
+    reason: awaiting the operator on TH-1773
 tags: [cli]
 topics: [template, git]
-touches: [flai/internal/storygit/projectmain.go, flai/internal/storygit/projectmain_test.go, flai/internal/upgrade/session.go, flai/internal/upgrade/session_test.go, flai/internal/upgrade/finish.go, flai/internal/upgrade/finish_test.go, flai/cmd/upgrade_session.go, flai/cmd/upgrade_session_test.go, docs/users/flai-reference.md, design/system/template.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/runbooks/migrate.md, design/issues/I-0510-a-template-upgrade-session-cuts-its-branch-from-the-main-checkout-s-head-not.md, design/issues/summary.md]
+touches: [flai/internal/storygit/projectmain.go, flai/internal/storygit/projectmain_test.go, flai/internal/upgrade/session.go, flai/internal/upgrade/session_test.go, flai/internal/upgrade/finish.go, flai/internal/upgrade/finish_test.go, flai/cmd/upgrade_session.go, flai/cmd/upgrade_session_test.go, docs/users/flai-reference.md, design/system/template.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/runbooks/migrate.md, design/issues/I-0510-a-template-upgrade-session-cuts-its-branch-from-the-main-checkout-s-head-not.md, design/issues/summary.md, design/adrs/0418-a-template-upgrade-session-starts-and-finishes-only-on-the-project-s-main.md, design/adrs/README.md, design/system/flaiover-dashboard.md, docs/operators/index.md, design/issues/I-0605-flai-issue-new-and-bump-write-an-instance-whose-markdown-the-project-s-lint.md, design/issues/I-0603-flai-s-markdown-lint-reads-a-root-markdownlint-cli2-yaml-with-no-config-key-in.md, design/issues/I-0609-flai-guard-refuses-a-verifier-git-range-diff-which-delegation-md-and-the.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -20,9 +48,32 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 3061
+  priced_by: harness
+  turns:
+    - day: 2026-12-30
+      test_runs: 5
+      work: 46
+  subagents:
+    - type: verifier
+      runs: 4
+      calls: 22
+      cost: 1.1644
+      last: 2026-12-30T14:06:49Z
+  models:
+    - model: claude-opus-5-6
+      input: 1847
+      output: 63057
+      cache_read: 9106232
+      cache_write: 583406
+      cost: 7.7113
+    - model: claude-sonnet-5-6
+      input: 52
+      output: 24736
+      cache_read: 1365930
+      cache_write: 312125
+      cost: 1.1644
   strategic:
     - kind: planner
       seconds: 259
@@ -35,15 +86,21 @@ usage:
           cache_write: 271983
           cost: 3.5767
     - kind: orchestrator
-      seconds: 90
+      seconds: 309
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 14
-          output: 80
-          cache_read: 612095
-          cache_write: 111487
-          cost: 0.9145
+          input: 42
+          output: 258
+          cache_read: 1730743
+          cache_write: 339110
+          cost: 2.6215
+        - model: claude-sonnet-5-6
+          input: 32
+          output: 215
+          cache_read: 821505
+          cache_write: 217740
+          cost: 0.5491
     - kind: analyzer
       seconds: 63
       estimated: true
@@ -77,6 +134,19 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T13:13:45Z
+evidence:
+  - criterion: The cause I-0510 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 51f36679edba3b06ba1e0428066cadaf70acfc07
+    files: [flai/internal/storygit/projectmain.go, flai/internal/upgrade/session.go, flai/internal/upgrade/finish.go, flai/cmd/upgrade_session.go, flai/internal/upgrade/session_test.go, flai/internal/upgrade/finish_test.go, flai/cmd/upgrade_session_test.go]
+    test: "TestStartRefusesAMainCheckoutLeftOnTemplateUpgrade reproduces I-0510 with real git; TestFinishRefusesAMainCheckoutOffMain covers finish; the validate job's whole integration suite passed on 2026-12-30"
+    by: agent-S-1095
+    at: 2026-12-30T14:17:49Z
+  - criterion: "I-0510 is closed with `flai issue close I-0510 --reason` saying what fixed it"
+    commit: 51f36679edba3b06ba1e0428066cadaf70acfc07
+    files: [design/issues/I-0510-a-template-upgrade-session-cuts-its-branch-from-the-main-checkout-s-head-not.md, design/issues/summary.md]
+    test: "flai issue close I-0510 --reason; flai check --strict in the close-out"
+    by: agent-S-1095
+    at: 2026-12-30T14:17:49Z
 ---
 # S-1095 A template upgrade session cuts its branch from the main checkout's HEAD, not main, and fails on git's lock error when a branch named template-upgrade exists
 
@@ -85,14 +155,15 @@ finalized:
 This story remediates [I-0510](../../../design/issues/I-0510-a-template-upgrade-session-cuts-its-branch-from-the-main-checkout-s-head-not.md), "A template upgrade session cuts its branch from the main checkout's HEAD, not main, and fails on git's lock error when a branch named template-upgrade exists", which the analysis in [2026-12-21-all.md](../../../design/analysis/2026-12-21-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0510 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0510 is closed with `flai issue close I-0510 --reason` saying what fixed it
+- [x] The cause I-0510 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0510 is closed with `flai issue close I-0510 --reason` saying what fixed it
 
 ## Tasks
 - T-4719 storygit names the project's main branch from origin's default or a local main or master, and says when the main checkout is not on it
 - T-4720 flai upgrade start and finish refuse a main checkout off main, and start names a branch in the way of the upgrade's branch
 - T-4721 The design and the guides say when a template upgrade refuses to start or finish, and how to put the main checkout right
 - T-4722 I-0510 is closed with what fixed it
+- T-4758 I-0603's text passes the markdown lint that stopped S-1095 in validate
 
 ## Notes
 
@@ -140,3 +211,18 @@ Forecast 1h19m: flai's figure, unchanged. The 29 finished stories that touch the
 Cost of delay 82 USD a week, adjusted from flai's 122.50. The input counts three occurrences, but the one of 2026-12-21T07:55:10Z is the analyzer confirming the fault in the code. Two occurrences of 23m over 1.4 cycles are 33m a week, at 150 USD an hour. The input stands as flai set it. The stories sent back in authstar are left out, since I-0490 counts them.
 
 No `after`: the story reads no other open story's output.
+- 2026-12-30T13:54:10Z: moved to validate: approved by orchestrator at 2026-12-30T13:52:36Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+- 2026-12-30T14:01:58Z: moved to in-progress: state job S-1095-20261230T135412Z on entering validate: suite smoke failed: flai verify S-1095 --all --suite smoke exited 1: verify: S-1095 stopped at smoke (exit 1); its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1095.state.log
+- 2026-12-30T14:21:45Z: moved to validate: approved by orchestrator at 2026-12-30T14:20:22Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 51f36679edba3b06ba1e0428066cadaf70acfc07
+- Lane: S-1095-20261230T142147Z
+- Enqueued verified: 51f36679edba3b06ba1e0428066cadaf70acfc07
+- At: 2026-12-30T14:32:32Z
+
+Verdict: pass, both criteria met, verified at 51f36679edba3b06ba1e0428066cadaf70acfc07
+
+- 1: flai/internal/storygit/projectmain.go, flai/internal/storygit/projectmain_test.go, flai/internal/upgrade/session.go, flai/internal/upgrade/session_test.go, flai/internal/upgrade/finish.go, flai/internal/upgrade/finish_test.go, flai/cmd/upgrade_session.go, flai/cmd/upgrade_session_test.go
+- 2: design/issues/I-0510-a-template-upgrade-session-cuts-its-branch-from-the-main-checkout-s-head-not.md, design/issues/summary.md

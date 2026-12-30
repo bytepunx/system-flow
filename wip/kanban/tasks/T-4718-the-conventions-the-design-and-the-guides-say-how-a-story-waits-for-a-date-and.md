@@ -3,16 +3,37 @@ id: T-4718
 type: task
 nature: improvement
 title: The conventions, the design, and the guides say how a story waits for a date, and I-0512 is closed
-status: backlog
+status: done
 parent: S-1094
 owner: alex
 created: 2026-12-30T12:53:25Z
-updated: 2026-12-30T12:53:25Z
-transitions: []
+updated: 2026-12-30T14:14:30Z
+transitions:
+  - to: ready
+    at: 2026-12-30T13:37:06Z
+    by: agent-S-1094
+  - to: in-progress
+    at: 2026-12-30T13:37:07Z
+    by: agent-S-1094
+  - to: done
+    at: 2026-12-30T13:58:01Z
+    by: agent-S-1094
 stream: S-1094
 tags: [cli]
-touches: [design/system/workflow.md, design/system/work-hierarchy.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/conventions.md, docs/operators/index.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md, design/issues/I-0512-a-story-blocked-on-a-date-keeps-its-in-progress-lane-until-the-date-comes-so-s.md, design/issues/summary.md]
+touches: [design/system/workflow.md, design/system/work-hierarchy.md, design/system/flai-cli.md, docs/users/flai.md, docs/users/conventions.md, docs/operators/index.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, template/CHANGELOG.md, design/issues/I-0512-a-story-blocked-on-a-date-keeps-its-in-progress-lane-until-the-date-comes-so-s.md, design/issues/summary.md, flai/internal/workitem/dated_test.go]
 after: [T-4715, T-4717]
+usage:
+  source: log
+  seconds: 1254
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 156
+      output: 6105
+      cache_read: 1359858
+      cache_write: 53829
+      cost: 0.8244
 ---
 # T-4718 The conventions, the design, and the guides say how a story waits for a date, and I-0512 is closed
 

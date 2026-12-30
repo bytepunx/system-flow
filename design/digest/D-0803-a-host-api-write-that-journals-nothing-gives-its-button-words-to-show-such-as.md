@@ -9,7 +9,7 @@ date: 2026-12-29
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [T-4724]
 ---
 
 # D-0803 A host API write that journals nothing gives its button words to show, such as the name of a stash it made, through its spec's ran, since flaiover's actions.ts passes on a run's detail and not the write's answer

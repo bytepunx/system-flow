@@ -3,15 +3,42 @@ id: T-4714
 type: task
 nature: improvement
 title: An ADR decides that a story blocked until a date gives up its lane, waits in ready, and is unblocked by flai serve when the date comes
-status: backlog
+status: done
 parent: S-1094
 owner: alex
 created: 2026-12-30T12:52:43Z
-updated: 2026-12-30T12:52:43Z
-transitions: []
+updated: 2026-12-30T13:21:47Z
+transitions:
+  - to: ready
+    at: 2026-12-30T13:15:27Z
+    by: agent-S-1094
+  - to: in-progress
+    at: 2026-12-30T13:15:28Z
+    by: agent-S-1094
+  - to: done
+    at: 2026-12-30T13:21:47Z
+    by: agent-S-1094
 stream: S-1094
 tags: [cli]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0418-a-story-blocked-until-a-date-gives-up-its-lane-and-waits-in-ready-and-flai.md, flai/internal/mcpserver/folder.go, flai/internal/mcpserver/server.go, flai/internal/workitem/hold_test.go]
+usage:
+  source: log
+  seconds: 379
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 86
+      output: 3359
+      cache_read: 748159
+      cache_write: 29615
+      cost: 0.4535
+    - model: claude-sonnet-5-6
+      input: 38
+      output: 17201
+      cache_read: 1319247
+      cache_write: 165511
+      cost: 0.7178
 ---
 # T-4714 An ADR decides that a story blocked until a date gives up its lane, waits in ready, and is unblocked by flai serve when the date comes
 
