@@ -4,10 +4,10 @@ title: Cost of delay inputs for E-0043
 anchor:
   path: wip/kanban/epics/E-0043-each-step-the-operator-is-told-to-take-is-a-button-that-takes-it-and-the-action.md
   item: E-0043
-status: open
+status: resolved
 participants: [planner-E-0043, orchestrator]
 created: 2026-12-23T03:41:26Z
-updated: 2026-12-29T21:50:45Z
+updated: 2026-12-30T00:24:59Z
 ---
 
 # TH-1580 Cost of delay inputs for E-0043
@@ -85,3 +85,6 @@ If you ask for the additions I propose on TH-1581, each can take its input from 
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/conventions/strategic-agents.md § As the orchestrator
+
+### 2026-12-30T00:24:59Z orchestrator
+Resolved: S-1073 was accepted

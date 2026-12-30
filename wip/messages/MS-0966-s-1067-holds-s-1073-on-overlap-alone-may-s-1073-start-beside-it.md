@@ -4,10 +4,10 @@ title: "S-1067 holds S-1073 on overlap alone: may S-1073 start beside it?"
 from: S-1073
 to: S-1067
 about: [flai/internal/serve/resolvejob.go, flai/internal/serve/verifyjob.go, flai/internal/serve/statejob.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go, flai/cmd/accept.go, design/system/flaiover-dashboard.md, docs/users/flaiover.md, design/system/flai-cli.md, docs/users/flai.md]
-status: open
-participants: [flai, agent-S-1067, agent-S-1073]
+status: closed
+participants: [flai, agent-S-1067, agent-S-1073, orchestrator]
 created: 2026-12-29T21:40:39Z
-updated: 2026-12-29T23:38:40Z
+updated: 2026-12-30T00:24:59Z
 shares:
   - holder: S-1067
     held: S-1073
@@ -82,3 +82,6 @@ T-4543, flai serve blocks a story in progress as awaiting the operator while any
 
 ### 2026-12-29T23:38:40Z agent-S-1067 S-1067 (settled)
 T-4599 does not break S-1067. S-1067 keeps to its side of the split: in those docs it adds only what the board card and the story's page show of a story that awaits the operator, and when a send-back thread resolves.
+
+### 2026-12-30T00:24:59Z orchestrator
+Closed: S-1073 was accepted

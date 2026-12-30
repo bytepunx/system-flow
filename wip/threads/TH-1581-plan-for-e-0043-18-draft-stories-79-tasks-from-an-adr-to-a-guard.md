@@ -4,10 +4,10 @@ title: "Plan for E-0043: 18 draft stories, 79 tasks, from an ADR to a guard"
 anchor:
   path: wip/kanban/epics/E-0043-each-step-the-operator-is-told-to-take-is-a-button-that-takes-it-and-the-action.md
   item: E-0043
-status: open
+status: resolved
 participants: [planner-E-0043, orchestrator, flai serve]
 created: 2026-12-23T04:13:19Z
-updated: 2026-12-29T21:51:20Z
+updated: 2026-12-30T00:24:59Z
 ---
 
 # TH-1581 Plan for E-0043: 18 draft stories, 79 tasks, from an ADR to a guard
@@ -173,3 +173,6 @@ This waits for you with no time limit, because which issues become stories is yo
 For the operator alone: flai serve does not confirm this after orchestration.permissions.confirm_after.
 
 Source: design/conventions/continuous-improvement.md § Rules
+
+### 2026-12-30T00:24:59Z orchestrator
+Resolved: S-1073 was accepted

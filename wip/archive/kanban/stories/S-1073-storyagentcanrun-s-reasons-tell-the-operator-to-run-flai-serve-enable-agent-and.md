@@ -3,11 +3,11 @@ id: S-1073
 type: story
 nature: remediation
 title: StoryAgentCanRun's reasons tell the operator to run flai serve enable agent and flai serve agent restart, with no action
-status: validate
+status: done
 parent: E-0043
 owner: alex
 created: 2026-12-28T23:35:28Z
-updated: 2026-12-30T00:06:33Z
+updated: 2026-12-30T00:24:59Z
 transitions:
   - to: ready
     at: 2026-12-29T08:09:11Z
@@ -21,6 +21,9 @@ transitions:
   - to: validate
     at: 2026-12-30T00:06:33Z
     by: flai
+  - to: done
+    at: 2026-12-30T00:24:59Z
+    by: orchestrator
 tags: []
 topics: [dashboard, agents]
 touches: [flai/internal/serve/resolvejob.go, flai/internal/serve/verifyjob.go, flai/internal/serve/statejob.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/operator_text_test.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go, flai/cmd/accept_stop.go, flai/cmd/accept.go, flai/cmd/root.go, flai/cmd/accept_conflict_test.go, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0564-storyagentcanrun-s-reasons-tell-the-operator-to-run-flai-serve-enable-agent-and.md, design/issues/summary.md]
@@ -183,3 +186,15 @@ Figures:
 - Forecast 1h46m, as `flai forecast` works it out on 2026-12-29 at size 19 (2 criteria, 17 touches), 333 s per unit over 4 done stories of this kind. It was 44m on 2026-12-28, from fewer such stories. It stands at the new figure: S-1072, the nearest story, was forecast at 57m and took 1h54m, with 23 touches. Delivery is flai's.
 - Cost of delay 12.50 USD a week, as `flai cod` works it out from 5m of time lost per cycle at `planning.hour_rate` 150. It stands. The input rests on one occurrence, so a second would raise it.
 - 2026-12-30T00:06:33Z: moved to validate: approved by orchestrator at 2026-12-29T23:31:11Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 90d3c861b5d250e94184b64d632487455595c1f4
+- Lane: S-1073-20261230T000634Z
+- Enqueued verified: e0340a91e88d85899be25b1f954a6ccc20a5a7e1
+- At: 2026-12-30T00:24:59Z
+
+Verdict: both criteria are met and nothing blocks landing; the close-out passed at e0340a91e88d85899be25b1f954a6ccc20a5a7e1.
+
+- 1: flai/internal/serve/resolvejob.go, flai/internal/serve/statejob.go, flai/internal/serve/verifyjob.go, flai/cmd/accept_stop.go, flai/cmd/accept.go, flai/cmd/root.go, flai/internal/serve/operator_text_test.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go, flai/internal/serve/agents_restart_test.go, flai/cmd/accept_conflict_test.go
+- 2: design/issues/I-0564-storyagentcanrun-s-reasons-tell-the-operator-to-run-flai-serve-enable-agent-and.md, design/issues/summary.md

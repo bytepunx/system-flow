@@ -3,10 +3,10 @@ id: E-0043
 type: epic
 nature: improvement
 title: Each step the operator is told to take is a button that takes it, and the action it starts shows while it runs
-status: validate
+status: done
 owner: alex
 created: 2026-12-23T03:40:07Z
-updated: 2026-12-30T00:06:33Z
+updated: 2026-12-30T00:24:59Z
 transitions:
   - to: ready
     at: 2026-12-23T04:24:59Z
@@ -20,6 +20,9 @@ transitions:
   - to: validate
     at: 2026-12-30T00:06:33Z
     by: flai
+  - to: done
+    at: 2026-12-30T00:24:59Z
+    by: orchestrator
 tags: [dashboard, cli]
 topics: [dashboard]
 touches: [flaiover/src, flai/internal/hostapi, flai/internal/serve, flai/cmd, design/adrs, design/system/flaiover-dashboard.md, docs/operators/index.md]
@@ -259,3 +262,4 @@ The stories go in this order. Each one leaves every other place as it is.
 - 2026-12-23T04:26:29Z: moved to in-progress: follows S-1030, which moved to in-progress
 - 2026-12-30T00:06:33Z: moved to review: follows S-1073, which moved to validate
 - 2026-12-30T00:06:33Z: moved to validate: follows S-1073, which moved to validate
+- 2026-12-30T00:24:59Z: moved to done: follows S-1073, which moved to done

@@ -4,10 +4,10 @@ title: "Plan for E-0043, revisited for TH-1582: two new drafts (S-1056, S-1057),
 anchor:
   path: wip/kanban/epics/E-0043-each-step-the-operator-is-told-to-take-is-a-button-that-takes-it-and-the-action.md
   item: E-0043
-status: answered
+status: resolved
 participants: [planner-E-0043, orchestrator, flai serve]
 created: 2026-12-23T21:05:41Z
-updated: 2026-12-25T21:08:07Z
+updated: 2026-12-30T00:24:59Z
 ---
 
 # TH-1607 Plan for E-0043, revisited for TH-1582: two new drafts (S-1056, S-1057), six stories widened, and one split proposed (S-1035)
@@ -104,3 +104,6 @@ Source: design/conventions/work-management.md
 Confirmed the recommendation of 2026-12-23T21:07:55Z orchestrator after 48h with no answer from the operator (orchestration.permissions.confirm_after).
 
 Source: design/conventions/work-management.md
+
+### 2026-12-30T00:24:59Z orchestrator
+Resolved: S-1073 was accepted
