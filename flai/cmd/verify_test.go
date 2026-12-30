@@ -924,6 +924,96 @@ func TestVerifyResumesAtTheTierThatFailedAndSaysWhatItReused(t *testing.T) {
 	}
 }
 
+// commitGit is resumeGit with the branch at head, which descends from
+// 0123abc4567 by commits that changed since, and its whole change paths.
+type commitGit struct {
+	resumeGit
+	head, since, paths string
+}
+
+func (g commitGit) Run(dir, name string, args ...string) (string, error) {
+	switch strings.Join(args, " ") {
+	case "rev-parse HEAD":
+		return g.head, nil
+	case "diff --name-only --diff-filter=d main...HEAD":
+		return g.paths, nil
+	case "merge-base --is-ancestor 0123abc4567 " + g.head:
+		return "", nil
+	case "diff --no-renames --name-only 0123abc4567 " + g.head:
+		return g.since, nil
+	}
+	return g.resumeGit.Run(dir, name, args...)
+}
+
+func (g commitGit) RunInput(dir, name, _ string, args ...string) (string, error) {
+	return g.Run(dir, name, args...)
+}
+
+// ADR-0415 §7: after a commit on the branch, the text and --json say of each
+// tier that ran again which of the commit's paths selected it, of the first
+// reused one which commit it is reused from, and of each which run ran it,
+// also when a tier run again fails.
+func TestVerifyAfterANewCommitSaysWhyEachTierRanOrDidNot(t *testing.T) {
+	t.Parallel()
+	root, worktree := verifyFixture(t, "exit 0")
+	path := filepath.Join(worktree, "system-flow.yaml")
+	manifest, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	marker := filepath.Join(t.TempDir(), "app-fails")
+	app := "  - name: app\n    command: [sh, -c, 'test ! -f \"" + marker + "\" || exit 3', app, \"{files}\"]\n    paths: [\"app/**\"]\n"
+	if err := os.WriteFile(path, []byte(string(manifest)+app), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	const paths = "app/a.txt\ndocs/README.md"
+	out, errOut, code := runVerify(t, root, commitGit{head: "0123abc4567", paths: paths}, "verify", "S-004")
+	if code != 0 || !strings.Contains(out, "\npassed tier unit (") || !strings.Contains(out, "\npassed tier app (") {
+		t.Fatalf("first run: exit %d\n%s%s", code, out, errOut)
+	}
+
+	// the commit changes app/ alone, and its tier fails
+	if err := os.WriteFile(marker, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git := commitGit{head: "89abcde4567", since: "app/a.txt", paths: paths}
+	const (
+		reusedNote = "reused from 0123abc: the 1 path the branch's new commits since changed selects none of the tiers reused"
+		ranNote    = "run again: 1 path the branch's new commits since 0123abc changed selects it: app/a.txt"
+	)
+	out, errOut, code = runVerify(t, root, git, "verify", "S-004")
+	if code != 1 || !strings.Contains(out, "\nreused tier unit (from 2026-09-17T01:00:00Z)\n    "+reusedNote+"\n") ||
+		!strings.Contains(out, "\nfailed tier app (") || !strings.Contains(out, ")\n    "+ranNote+"\n") {
+		t.Errorf("the run whose tier fails: exit %d\n%s%s", code, out, errOut)
+	}
+	if got := lastLine(out); got != "verify: S-004 stopped at app (exit 3) (reused 1 tier from 2026-09-17T01:00:00Z)" {
+		t.Errorf("last line %q", got)
+	}
+
+	// from the first run again, the tier passes, and --json says the same
+	if err := os.Remove(marker); err != nil {
+		t.Fatal(err)
+	}
+	if out, errOut, code = runVerify(t, root, commitGit{head: "0123abc4567", paths: paths}, "verify", "S-004", "--fresh"); code != 0 {
+		t.Fatalf("the first commit again: exit %d\n%s%s", code, out, errOut)
+	}
+	out, errOut, code = runVerify(t, root, git, "verify", "S-004", "--json")
+	var rep verify.Report
+	if err := json.Unmarshal([]byte(out), &rep); err != nil || code != 0 {
+		t.Fatalf("--json: exit %d, %v\n%s%s", code, err, out, errOut)
+	}
+	unit, ran := rep.Steps[4], rep.Steps[5]
+	if unit.Name != "unit" || unit.State != verify.Reused || !unit.Carried || unit.ReusedFrom == nil || unit.Note != reusedNote {
+		t.Errorf("the reused tier is %+v", unit)
+	}
+	if ran.Name != "app" || ran.State != verify.Passed || ran.Carried || ran.ReusedFrom != nil || ran.Note != ranNote {
+		t.Errorf("the tier run again is %+v", ran)
+	}
+	if !strings.Contains(out, `"carried": true`) {
+		t.Errorf("--json does not mark the reused tier carried:\n%s", out)
+	}
+}
+
 // --fresh reaches the story's run: it runs every selected tier where a run
 // without it reuses them.
 func TestVerifyFreshRunsEveryTier(t *testing.T) {

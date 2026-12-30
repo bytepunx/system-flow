@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/mergequeue"
 	"github.com/bytepunx/system-flow/flai/internal/preview"
@@ -225,4 +226,44 @@ func TestAnAcceptanceNeedsASuiteItsWhenNamesOnlyOfAStoryItMatches(t *testing.T) 
 	if story := acceptedS0001(t, root); !story.Archived || story.Status != workitem.Done {
 		t.Errorf("the story must be accepted and archived: %s %v", story.Status, story.Archived)
 	}
+}
+
+// ADR-0415 §6: the acceptance reads a tier carried from an earlier commit of
+// the branch as any reused tier of a report at the head: a main that selects
+// it sends it back, and one that does not holds nothing; and a report that is
+// not at the head holds the acceptance as before, however its tiers passed.
+func TestAnAcceptanceReadsACarriedTierAsAnyReusedOne(t *testing.T) {
+	t.Parallel()
+	root, _ := acceptSuitesProject(t, false, false)
+	base := commitAcceptSuites(t, root, "[behavior]")
+	head := rebaseS0001(t, root)
+	from := time.Date(2026, 9, 17, 0, 0, 0, 0, time.UTC)
+	store := func(commit string, carried bool) {
+		t.Helper()
+		rep := verify.Report{Story: "S-0001", Commit: commit, Base: "main", BaseCommit: base, MergeBase: base, Passed: true, Paths: []string{"cli/feature.go"}, Steps: []verify.Step{
+			{Name: "check", State: verify.Passed},
+			{Name: "go-test", Tier: true, State: verify.Reused, ReusedFrom: &from, Carried: carried},
+			{Name: "integration", Tier: true, State: verify.Reused, ReusedFrom: &from, Carried: carried},
+		}}
+		if err := verify.SaveReport(openProject(t, root), rep); err != nil {
+			t.Fatal(err)
+		}
+	}
+	same := func(name, commit string, held bool) {
+		t.Helper()
+		store(commit, false)
+		plain := dryRunAccept(t, root)
+		store(commit, true)
+		carried := dryRunAccept(t, root)
+		if !slices.Equal(carried.Blockers, plain.Blockers) || !slices.Equal(carried.StaleTiers, plain.StaleTiers) {
+			t.Errorf("%s: carried %q %q, reused %q %q", name, carried.Blockers, carried.StaleTiers, plain.Blockers, plain.StaleTiers)
+		}
+		if held != (len(carried.Blockers) > 0) {
+			t.Errorf("%s: blockers %q, want held %v", name, carried.Blockers, held)
+		}
+	}
+	same("at the head, main unmoved", head, false)
+	commitOnMain(t, root, "cli/feature.go", "package cli\n\n// main's\n", "feat: main changes the story's file")
+	same("at the head, main changed what selects the tiers", head, true)
+	same("not at the head", base, true)
 }

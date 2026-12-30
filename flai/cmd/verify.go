@@ -130,7 +130,21 @@ select, leaving out those under flai's folders the branch does not change,
 and each that covers one they select: those run again. A tier after one run
 again is reused when the paths do not select it. A note under the first
 reused tier, or under the first tier run again, says why (ADR-0156,
-ADR-0342). Any other change makes the run full; --fresh forces one.
+ADR-0342).
+After new commits on the branch, when the head descends from the last run's
+commit, the base commit is the same, neither run had anything uncommitted,
+and the project's tiers are declared as they were, only the tiers whose paths
+match a path changed between the two commits run again, a deleted file and
+both names of a renamed one among them, each with the command a full run
+gives it. The rest are reused, with the time of the run that ran them,
+however many commits ago. A tier those paths select and whose covering tier
+they do not runs by itself, and the covering one is reused. A note under each
+tier run again names the paths that select it, and one under the first tier
+reused the commit it is reused from; --json marks such a tier carried. A tier
+the last run showed failed, not reached, or queued runs, as ever. A story in
+a state whose entry runs something, as a lane that runs a suite, takes no
+tier carried from an earlier commit, and --as-acceptance reuses none so
+(ADR-0415). Any other change makes the run full; --fresh forces one.
 
 flai verify commits nothing. The answer is a line for each step, its state
 and duration, the failing step's first findings under it, at most --max
@@ -145,7 +159,7 @@ and the base's commit, the merge base and the branch's patch id, when it ran,
 how long it took, passed, stopped_at, the
 paths the branch changed, the suites it selected the tiers of when they are
 not every suite, and each step's state, duration, and findings, a
-reused tier's reused_from, a skipped tier's covered_by, a tier left to the
+reused tier's reused_from and whether it was carried, a skipped tier's covered_by, a tier left to the
 merge queue as queued, the ran_for of a tier marked queue that ran here,
 and the notes.
 
