@@ -17,6 +17,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/metrics"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
@@ -30,8 +31,10 @@ import (
 // transition that entered the state: once per entry, and again on a later
 // entry. Its steps are the rebase of the story's branch onto the main branch,
 // as the Rebase and resolve job rebases it (branchRebase), then each suite
-// the state names, run as flai verify S-nnnn --all --suite <suite>, in the
-// story's container when its agent runs in one (ADR-0274), then the cluster's
+// the state names, run as flai verify S-nnnn --all --suite <suite>, by the
+// flai the worktree's manifest names in flai.command and else by flai
+// serve's own (ADR-0419), or in the story's container when its agent runs in
+// one (ADR-0274), then the cluster's
 // steps, deploy then checks, each of which waits for flai serve's kluster
 // pass (kluster.go) to record that step at the head the job left, as passed
 // or failed: the pass deploys a story in a state whose runs name the deploy,
@@ -679,6 +682,21 @@ func (j *stateJob) klusterSaid(step, head string, deploys bool) (outcome, reason
 	return "", ""
 }
 
+// flaiCommand is the flai.command the manifest in the job's worktree names,
+// a program there that runs the flai the branch builds, whose flai verify
+// judges the branch in place of flai serve's own, which may be older than a
+// format the branch carries (I-0575); "" runs flai serve's own flai. A
+// manifest that is missing, does not parse, or names a refused path gives
+// "" too, and out says why: that flai's verify then reports it.
+func (j *stateJob) flaiCommand(out io.Writer) string {
+	command, err := manifest.FlaiCommand(filepath.Join(j.worktree, manifest.File))
+	if err != nil {
+		fmt.Fprintf(out, "state: flai serve's own flai runs the suite, since the worktree's manifest gives no flai.command to run: %v\n", err)
+		return ""
+	}
+	return command
+}
+
 // verifyArgv is flai's verify of the job's story for suite, with no tier left
 // to the merge queue, as the executable flai names it.
 func (j *stateJob) verifyArgv(flai, suite string) []string {
@@ -690,10 +708,11 @@ func (j *stateJob) verifyArgv(flai, suite string) []string {
 }
 
 // runSuite is the job's step for suite: flai verify of the story limited to
-// it, or for every suite, in the worktree on the host, or in the story's
-// container when its agent runs in one, which nothing from the worktree runs
-// beside on the host (ADR-0274). It keeps the last lines of what a failing
-// run printed, for the send back's thread.
+// it, or for every suite, in the worktree on the host, by the flai the
+// worktree's manifest names in flai.command and else by flai serve's own
+// (ADR-0419), or in the story's container when its agent runs in one, which
+// nothing from the worktree runs beside on the host (ADR-0274). It keeps the
+// last lines of what a failing run printed, for the send back's thread.
 func (j *stateJob) runSuite(ctx context.Context, out io.Writer, suite string) (bool, string) {
 	p := j.p
 	words := strings.Join(j.verifyArgv("flai", suite), " ")
@@ -715,6 +734,10 @@ func (j *stateJob) runSuite(ctx context.Context, out io.Writer, suite string) (b
 		}
 		run, env = cmd.Argv, append(closeOutEnv(withoutGitEnv(os.Environ()), j.by, j.id), cmd.Env...)
 		fmt.Fprintf(out, "state: %s in the container %s\n", words, cmd.Name)
+	} else if command := j.flaiCommand(out); command != "" {
+		words = strings.Join(j.verifyArgv(command, suite), " ")
+		run, env = j.verifyArgv(filepath.Join(j.worktree, filepath.FromSlash(command)), suite), closeOutEnv(os.Environ(), j.by, j.id)
+		fmt.Fprintf(out, "state: %s, the flai.command of the worktree's manifest\n", words)
 	} else {
 		flai, err := p.exe()
 		if err != nil {

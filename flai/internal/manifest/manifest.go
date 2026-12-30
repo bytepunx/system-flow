@@ -137,9 +137,10 @@ type Requirement struct {
 	Minimum string `yaml:"minimum,omitempty" json:"minimum,omitempty"`
 	// Command is the repository path of a program that runs the flai the
 	// tree builds, such as scripts/flai.sh: task done's check step runs it in
-	// a story's worktree in place of the running flai's own check, so the
-	// branch's rules check the branch (ADR-0201). Only a project that builds
-	// flai sets it.
+	// a story's worktree in place of the running flai's own check, and the
+	// state job runs its flai verify there in place of flai serve's own, so
+	// the branch's rules check the branch (ADR-0201). Only a project that
+	// builds flai sets it.
 	Command string `yaml:"command,omitempty" json:"command,omitempty"`
 }
 
@@ -534,7 +535,7 @@ func Load(path string) (Manifest, error) {
 	if errs := m.MergeQueue.Errors(); len(errs) > 0 {
 		return Manifest{}, fmt.Errorf("%s: %s", path, strings.Join(errs, "; "))
 	}
-	if r := repoPathProblem(strings.TrimSpace(m.Flai.Command), "a program", "scripts/flai.sh", "scripts/flai.sh"); r != "" {
+	if r := flaiCommandProblem(m.Flai.Command); r != "" {
 		return Manifest{}, fmt.Errorf("%s: flai.command %q %s", path, m.Flai.Command, r)
 	}
 	if min := m.Flai.Minimum; min != "" {
