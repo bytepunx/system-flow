@@ -89,6 +89,11 @@ export type IssueRow = {
 	count: number;
 	/** Its document, for a link: design/issues and its file name. */
 	doc: string;
+	/**
+	 * Main holds its document, so its ID links (S-1053). One only the story's branch holds, or whose
+	 * ID the branch reused for another document, has no page main can show yet.
+	 */
+	onMain: boolean;
 	/** The story under review recorded or bumped it. */
 	recorded: boolean;
 	/** Ticked when the page opens: a story is made for it on acceptance. */
@@ -101,9 +106,11 @@ const num = (id: string) => Number(id.replace(/^I-/, '')) || 0;
  * The issues a story's review page offers: first every open issue the story recorded or bumped,
  * checked, then every other open issue, unchecked. An issue an open story already links, or a closed
  * one, is left out. `own` is the story's own list (issue.list with its story), read from its worktree,
- * and its copy of an issue wins over `main`'s.
+ * and its copy of an issue wins over `main`'s. Whether main holds a row's issue is judged by its
+ * document, not its ID alone, since a branch may reuse an ID main holds for another issue.
  */
 export function issueRows(story: string, main: Issue[], own: Issue[]): IssueRow[] {
+	const mainDocs = new Set(main.map((issue) => issueDocPath(issue.path)));
 	const byId = new Map<string, { issue: Issue; recorded: boolean }>();
 	for (const issue of main)
 		byId.set(issue.id, { issue, recorded: (issue.stories ?? []).includes(story) });
@@ -116,6 +123,7 @@ export function issueRows(story: string, main: Issue[], own: Issue[]): IssueRow[
 			class: issue.class,
 			count: issue.count,
 			doc: issueDocPath(issue.path),
+			onMain: mainDocs.has(issueDocPath(issue.path)),
 			recorded,
 			checked: recorded
 		}));

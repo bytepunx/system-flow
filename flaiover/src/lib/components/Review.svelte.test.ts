@@ -2451,7 +2451,8 @@ describe('Review', () => {
 		const OWN = [issue('I-0012', { stories: ['S-0041'] })];
 		const boxes = () =>
 			[...document.querySelectorAll<HTMLInputElement>('[data-testid="issues-section"] input')].map(
-				(b) => [b.closest('li')!.querySelector('a')!.textContent, b.checked]
+				// the row's ID, a link or, for an issue only the branch holds, text (S-1053)
+				(b) => [/I-\d{4}/.exec(b.closest('li')!.textContent ?? '')?.[0], b.checked]
 			);
 		const posted = () =>
 			api.mock.calls
@@ -2466,8 +2467,10 @@ describe('Review', () => {
 				['I-0012', true],
 				['I-0003', false]
 			]);
+			// I-0012 only the branch holds, as text (S-1053); main's I-0003 links to its document
 			const link = document.querySelector('[data-testid="issues-section"] a')!;
-			expect(link.getAttribute('href')).toBe('/docs/design/issues/I-0012-slug.md');
+			expect(link.textContent).toBe('I-0003');
+			expect(link.getAttribute('href')).toBe('/docs/design/issues/I-0003-slug.md');
 			expect(button('Accept').textContent?.trim()).toBe('Accept and Create Stories');
 			expect(document.querySelector('[data-testid="accept-makes-stories"]')?.textContent).toContain(
 				'I-0012'
@@ -2496,7 +2499,7 @@ describe('Review', () => {
 				commit_error: 'index.lock exists'
 			};
 
-			it('links each checked issue main holds in the release plan; one only the branch holds reads as before', async () => {
+			it('links each issue main holds, in the release plan and the Issues list; one only the branch holds is text', async () => {
 				// the branch's I-0009 reuses an ID main holds, for another document: main's link would
 				// open the other issue
 				backend({
@@ -2512,14 +2515,21 @@ describe('Review', () => {
 					'make a backlog story for each checked issue: I-0009, I-0012, I-0003.'
 				);
 				expect(idLinks(plan())).toEqual([['I-0003', '/go/I-0003']]);
-				// the Issues list's rows are as they were: each ID a link to its document
-				const rows = [...document.querySelectorAll('[data-testid="issues-section"] li a')];
-				expect(rows.map((a) => a.getAttribute('href'))).toEqual([
-					'/docs/design/issues/I-0009-other.md',
-					'/docs/design/issues/I-0012-slug.md',
-					'/docs/design/issues/I-0003-slug.md'
-				]);
+				// the Issues list links main's I-0003 to its document; the branch's I-0009 and I-0012,
+				// which main's /docs cannot show yet, are text
 				const section = document.querySelector('[data-testid="issues-section"]')!;
+				const rows = [...section.querySelectorAll('li')];
+				expect(rows.map((li) => /I-\d{4}/.exec(li.textContent ?? '')?.[0])).toEqual([
+					'I-0009',
+					'I-0012',
+					'I-0003'
+				]);
+				expect(
+					rows.map((li) => {
+						const a = li.querySelector('a');
+						return a && [a.textContent, a.getAttribute('href')];
+					})
+				).toEqual([null, null, ['I-0003', '/docs/design/issues/I-0003-slug.md']]);
 				expect(idLinks(section)).toEqual([]);
 			});
 

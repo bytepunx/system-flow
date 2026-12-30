@@ -55,9 +55,35 @@ describe('issueRows', () => {
 				class: 'efficiency',
 				count: 3,
 				doc: 'design/issues/I-0005-slug.md',
+				onMain: true,
 				recorded: true,
 				checked: true
 			}
+		]);
+	});
+
+	it('says main holds an issue only when main has its document (S-1053)', () => {
+		const main = [issue('I-0002'), issue('I-0005')];
+		const own = [
+			// only on the branch
+			issue('I-0012', { path: '/repo/wt/design/issues/I-0012-slug.md', stories: ['S-0198'] }),
+			// main's issue, bumped on the branch: the same document
+			issue('I-0005', { path: '/repo/wt/design/issues/I-0005-slug.md', stories: ['S-0198'] })
+		];
+		expect(issueRows('S-0198', main, own).map((r) => [r.id, r.onMain])).toEqual([
+			['I-0005', true],
+			['I-0012', false],
+			['I-0002', true]
+		]);
+	});
+
+	it('says main does not hold an issue whose ID the branch reused for another document', () => {
+		const main = [issue('I-0009')];
+		const own = [
+			issue('I-0009', { path: '/repo/wt/design/issues/I-0009-other.md', stories: ['S-0198'] })
+		];
+		expect(issueRows('S-0198', main, own)).toMatchObject([
+			{ id: 'I-0009', doc: 'design/issues/I-0009-other.md', onMain: false }
 		]);
 	});
 
