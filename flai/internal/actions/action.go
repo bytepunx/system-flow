@@ -8,7 +8,10 @@
 // it, read from the method's spec, when it serves the action (ADR-0402 § 1).
 package actions
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // The follow kinds of ADR-0402 § 5: each names the read and the event the
 // dashboard uses to follow a run of the action's method.
@@ -64,6 +67,21 @@ type Follow struct {
 	Story string `json:"story,omitempty"`
 }
 
+// examples are the actions example was given, in no order that matters.
+var examples []Action
+
+// example gives a, one action of the constructor it stands beside, to
+// Examples. Each constructor calls it once, in an init of its own, so that a
+// new constructor changes no line another story's is on (ADR-0422).
+func example(a Action) { examples = append(examples, a) }
+
+// Examples gives one action of each constructor, for the host API's test that
+// every method an action names is a write the dashboard may call. An action
+// only a refusal carries is in RefusalExamples instead. No constructor makes
+// assistant.send: its message is the operator's own words, which no button can
+// supply, so flai writes no action for it.
+func Examples() []Action { return slices.Clone(examples) }
+
 // RebaseAndResolve is the operator's Rebase and resolve of story: accept.resolve
 // asks flai serve for the job that rebases the story's branch over main and
 // closes it out again, followed by resolve.status (ADR-0313).
@@ -76,6 +94,8 @@ func RebaseAndResolve(story string) Action {
 	}
 }
 
+func init() { example(RebaseAndResolve("S-0001")) }
+
 // Deploy is the operator's deploy of story into its namespace: kluster.deploy,
 // followed by the deploy indicator of ADR-0357.
 func Deploy(story string) Action {
@@ -86,6 +106,8 @@ func Deploy(story string) Action {
 		Follow: Follow{Kind: FollowKluster, Story: story},
 	}
 }
+
+func init() { example(Deploy("S-0001")) }
 
 // RunChecks is the operator's run of the project's checks for story:
 // checks.run, followed by the checks indicator of ADR-0357.
@@ -98,6 +120,8 @@ func RunChecks(story string) Action {
 	}
 }
 
+func init() { example(RunChecks("S-0001")) }
+
 // StartCluster is the operator's start of the project's cluster: kluster.up,
 // followed on Ops › Deployments.
 func StartCluster() Action {
@@ -108,6 +132,8 @@ func StartCluster() Action {
 		Follow: Follow{Kind: FollowKluster},
 	}
 }
+
+func init() { example(StartCluster()) }
 
 // TearDown is the operator's teardown of story's namespace: kluster.teardown,
 // asked first since the namespace's deployment goes with it.
@@ -121,6 +147,8 @@ func TearDown(story string) Action {
 	}
 }
 
+func init() { example(TearDown("S-0001")) }
+
 // Promote is the operator's deploy of main's head into the default namespace:
 // kluster.promote, asked first since it replaces what runs there.
 func Promote() Action {
@@ -133,6 +161,8 @@ func Promote() Action {
 	}
 }
 
+func init() { example(Promote()) }
+
 // RunTier is the operator's run of the test tier named tier in the main
 // checkout: test.run, followed through run.status (ADR-0391 § 6).
 func RunTier(tier string) Action {
@@ -144,6 +174,8 @@ func RunTier(tier string) Action {
 	}
 }
 
+func init() { example(RunTier("gateway")) }
+
 // MakeImages is the operator's new image job for the project's agent images:
 // images.ensure, followed by the image job on Ops › Images.
 func MakeImages() Action {
@@ -154,6 +186,8 @@ func MakeImages() Action {
 		Follow: Follow{Kind: FollowImage},
 	}
 }
+
+func init() { example(MakeImages()) }
 
 // UpgradeFlai is the operator's upgrade of flai on the host to the release
 // version, a bare X.Y.Z, a leading v dropped: host.upgrade, asked first since
@@ -169,6 +203,8 @@ func UpgradeFlai(version string) Action {
 	}
 }
 
+func init() { example(UpgradeFlai("1.2.3")) }
+
 // TurnOn is the operator's turning on of hostAction for the project:
 // settings.action. Callers never pass settings, auto-approve, auto-upgrade, or
 // auto-publish, which are turned on in a shell alone (ADR-0402 § 4); the
@@ -182,6 +218,8 @@ func TurnOn(hostAction string) Action {
 	}
 }
 
+func init() { example(TurnOn("checks")) }
+
 // ClearHold is the operator's clear of the budget or login hold on provider,
 // the key flai serve budget lists, such as claude-code meclod, so that the
 // next start on it goes: budget.clear, which ends with its answer.
@@ -193,6 +231,8 @@ func ClearHold(provider string) Action {
 		Follow: Follow{Kind: FollowAnswer},
 	}
 }
+
+func init() { example(ClearHold("claude-code meclod")) }
 
 // ResumeQueue is the operator's resumption of the held merge queue:
 // queue.hold with held false, followed by the merge queue on the board, where,
@@ -206,6 +246,8 @@ func ResumeQueue() Action {
 	}
 }
 
+func init() { example(ResumeQueue()) }
+
 // Enqueue is the operator's enqueuing of story in the merge queue: queue.add,
 // followed by the story's turn in the merge queue on the board.
 func Enqueue(story string) Action {
@@ -216,6 +258,8 @@ func Enqueue(story string) Action {
 		Follow: Follow{Kind: FollowQueue, Story: story},
 	}
 }
+
+func init() { example(Enqueue("S-0001")) }
 
 // Publish is the operator's release of everything accepted and unreleased:
 // publish.run, asked first since it tags and pushes to the remote, followed
@@ -230,6 +274,8 @@ func Publish() Action {
 	}
 }
 
+func init() { example(Publish()) }
+
 // Accept is the operator's acceptance of story: accept.run, asked first since
 // acceptance merges the story into main and archives it, followed through
 // run.status.
@@ -243,6 +289,8 @@ func Accept(story string) Action {
 	}
 }
 
+func init() { example(Accept("S-0001")) }
+
 // StartStory is the operator's start of the ready story: story.start, followed
 // through the story's agent.
 func StartStory(story string) Action {
@@ -254,6 +302,8 @@ func StartStory(story string) Action {
 	}
 }
 
+func init() { example(StartStory("S-0001")) }
+
 // CloseOut is the operator's new close-out of story in its worktree:
 // verify.run, followed through verify.status on the review page.
 func CloseOut(story string) Action {
@@ -264,6 +314,8 @@ func CloseOut(story string) Action {
 		Follow: Follow{Kind: FollowCloseOut, Story: story},
 	}
 }
+
+func init() { example(CloseOut("S-0001")) }
 
 // OpenNarrative is the operator's opening, or reopening, of story's narrative
 // and worktree, as flai stream open does: stream.open, which ends with its
@@ -277,6 +329,8 @@ func OpenNarrative(story string) Action {
 	}
 }
 
+func init() { example(OpenNarrative("S-0001")) }
+
 // StartTemplateUpgrade is the operator's opening of a template upgrade
 // session at the version flai upgrade would apply: upgrade.start, followed on
 // the Template upgrade page.
@@ -289,6 +343,8 @@ func StartTemplateUpgrade() Action {
 	}
 }
 
+func init() { example(StartTemplateUpgrade()) }
+
 // StartMCP is the operator's start of the project's MCP server on the host:
 // host.process with process mcp and action start, followed through run.status.
 func StartMCP() Action {
@@ -299,6 +355,8 @@ func StartMCP() Action {
 		Follow: Follow{Kind: FollowRun},
 	}
 }
+
+func init() { example(StartMCP()) }
 
 // Curate is the operator's run of the curator from its last run: curate.run,
 // followed through agent.status on the curator's page.
@@ -311,6 +369,8 @@ func Curate() Action {
 	}
 }
 
+func init() { example(Curate()) }
+
 // Plan is the operator's run of the planner for the epic or story item:
 // plan.run, followed through agent.status on the item's page.
 func Plan(item string) Action {
@@ -321,6 +381,8 @@ func Plan(item string) Action {
 		Follow: Follow{Kind: FollowAgent},
 	}
 }
+
+func init() { example(Plan("E-0001")) }
 
 // Analyze is the operator's run of the analyzer on focus, or on every focus
 // when focus is empty: analyze.run, followed through agent.status on the
@@ -338,6 +400,8 @@ func Analyze(focus string) Action {
 	}
 }
 
+func init() { example(Analyze("risk")) }
+
 // StartOrchestrator is the operator's start of the orchestrator, its hold
 // lifted: orchestrate.start, followed through agent.status on its page.
 func StartOrchestrator() Action {
@@ -348,6 +412,8 @@ func StartOrchestrator() Action {
 		Follow: Follow{Kind: FollowAgent},
 	}
 }
+
+func init() { example(StartOrchestrator()) }
 
 // ChecksMove is the operator's move of the host-wide checks list into the own
 // checks of the project whose main checkout is root: settings.checks_move,
@@ -361,6 +427,8 @@ func ChecksMove(root string) Action {
 	}
 }
 
+func init() { example(ChecksMove("/home/me/git/blog")) }
+
 // ChecksClear is the operator's removal of the host-wide checks list:
 // settings.checks_clear, asked first since the list goes for good.
 func ChecksClear() Action {
@@ -373,6 +441,8 @@ func ChecksClear() Action {
 	}
 }
 
+func init() { example(ChecksClear()) }
+
 // PushStory is the operator's push of story's branch to origin, its pull
 // request opened or updated: forge.push, followed through run.status.
 func PushStory(story string) Action {
@@ -383,6 +453,8 @@ func PushStory(story string) Action {
 		Follow: Follow{Kind: FollowRun},
 	}
 }
+
+func init() { example(PushStory("S-0001")) }
 
 // The kinds of hold whose changes SetChangesAside sets aside, which name the
 // stash main.stash makes for them.
@@ -424,43 +496,7 @@ func SetChangesAside(hold, story string, paths []string) Action {
 	}
 }
 
-// No constructor makes assistant.send: its message is the operator's own
-// words, which no button can supply, so flai writes no action for it.
-
-// Examples gives one action of each constructor, for the host API's test that
-// every method an action names is a write the dashboard may call.
-// SetChangesAside's names no story: main.stash only checks a story it is
-// given, so the test, which renames each param in turn to see the method
-// read it, could not tell an optional story read from one ignored.
-func Examples() []Action {
-	return []Action{
-		RebaseAndResolve("S-0001"),
-		Deploy("S-0001"),
-		RunChecks("S-0001"),
-		StartCluster(),
-		TearDown("S-0001"),
-		Promote(),
-		RunTier("gateway"),
-		MakeImages(),
-		UpgradeFlai("1.2.3"),
-		TurnOn("checks"),
-		ClearHold("claude-code meclod"),
-		ResumeQueue(),
-		Enqueue("S-0001"),
-		Publish(),
-		Accept("S-0001"),
-		StartStory("S-0001"),
-		CloseOut("S-0001"),
-		OpenNarrative("S-0001"),
-		StartTemplateUpgrade(),
-		StartMCP(),
-		Curate(),
-		Plan("E-0001"),
-		Analyze("risk"),
-		StartOrchestrator(),
-		ChecksMove("/home/me/git/blog"),
-		ChecksClear(),
-		PushStory("S-0001"),
-		SetChangesAside(HoldDirtyMain, "", []string{"cli/feature.go"}),
-	}
-}
+// The example names no story: main.stash only checks a story it is given, so
+// the host API's test, which renames each param in turn to see the method read
+// it, could not tell an optional story read from one ignored.
+func init() { example(SetChangesAside(HoldDirtyMain, "", []string{"cli/feature.go"})) }
