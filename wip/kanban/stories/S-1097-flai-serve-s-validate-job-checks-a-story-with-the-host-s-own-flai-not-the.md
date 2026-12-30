@@ -3,11 +3,14 @@ id: S-1097
 type: story
 nature: remediation
 title: flai serve's validate job checks a story with the host's own flai, not the manifest's flai.command, so a host behind the tree fails every story ticked with evidence
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-30T12:33:01Z
-updated: 2026-12-30T13:16:09Z
-transitions: []
+updated: 2026-12-30T13:17:52Z
+transitions:
+  - to: ready
+    at: 2026-12-30T13:16:16Z
+    by: alex
 tags: [cli]
 topics: [workflow, acceptance]
 touches: [design/adrs/README.md, flai/internal/manifest/flai_command.go, flai/internal/manifest/flai_command_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_flai_test.go, design/system/flai-cli.md, design/system/workflow.md, design/system/workflow-agents.md, design/system/project-manifest.md, docs/operators/settings.md, design/issues/I-0575-flai-serve-s-validate-job-checks-a-story-with-the-host-s-own-flai-not-the.md, design/issues/I-0574-the-validating-lane-s-state-job-checks-a-story-with-flai-serve-s-own-flai-older.md, design/issues/summary.md]
@@ -54,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T13:13:29Z
 forecast:
   duration: 1h9m
-  delivery: 2026-12-31T02:00:00Z
-  basis: "Its own forecast of 1h9m; 16th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1094, S-1095, S-1092, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1096."
+  delivery: 2026-12-30T16:20:00Z
+  basis: "Its own forecast of 1h9m; 2nd in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1094, S-1095 and S-1092."
   by: flai
-  at: 2026-12-30T13:14:44Z
+  at: 2026-12-30T13:17:52Z
 finalized:
   by: alex
   at: 2026-12-30T13:16:09Z

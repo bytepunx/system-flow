@@ -7,7 +7,7 @@ status: backlog
 parent: E-0040
 owner: alex
 created: 2026-12-17T21:08:24Z
-updated: 2026-12-30T13:14:44Z
+updated: 2026-12-30T13:17:52Z
 transitions: []
 tags: [cli, template]
 topics: [cli, template, go, harness]
@@ -63,10 +63,10 @@ usage:
           cost: 0.0065
 forecast:
   duration: 1h
-  delivery: 2026-12-30T21:23:00Z
-  basis: "Its own forecast of 1h; 6th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1094, S-1095, S-1092, S-0241, S-1014, S-0997 and S-0998."
+  delivery: 2026-12-30T22:22:00Z
+  basis: "Its own forecast of 1h; 8th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1094, S-1095, S-1092, S-1097, S-1096, S-0241, S-1014, S-0997 and S-0998."
   by: flai
-  at: 2026-12-30T13:14:44Z
+  at: 2026-12-30T13:17:52Z
 finalized:
   by: alex
   at: 2026-12-23T00:40:03Z
