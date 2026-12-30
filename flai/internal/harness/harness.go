@@ -14,6 +14,7 @@ package harness
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"regexp"
@@ -647,6 +648,11 @@ type Adapter interface {
 	// Start builds the command. It refuses what the story says that the
 	// harness does not take.
 	Start(req Request, host Host) (Start, error)
+	// Refuses is everything in the agent's block that Start refuses, by the
+	// same rules and in the order Start would, without a start (ADR-0417 § 1).
+	// The agent's harness and its roles' are named by their adapter types, and
+	// a role in disabled is left out. Refused calls it with both.
+	Refuses(a *manifest.Agent, disabled []string) []Refusal
 	// Capabilities are what flai serve may count on the harness to do.
 	Capabilities() Capabilities
 	// Reader is a fresh reader of the harness's log into usage events, for
@@ -762,32 +768,15 @@ type option struct {
 	says  string // what a value must be, for a refusal
 }
 
-// options checks a story's config against what a harness takes and returns
-// the flags, in key order.
+// options are the flags of a story's config, in key order, refusing the first
+// option configRefusals finds the harness does not take.
 func options(harness string, config map[string]string, takes map[string]option) ([]string, error) {
-	keys := make([]string, 0, len(config))
-	for k := range config {
-		keys = append(keys, k)
+	if refused := configRefusals(harness, config, takes); len(refused) > 0 {
+		return nil, refused[0].err()
 	}
-	sort.Strings(keys)
 	var out []string
-	for _, k := range keys {
-		o, ok := takes[k]
-		if !ok && len(takes) == 0 {
-			return nil, fmt.Errorf("%s takes no config, and the agent sets %q; leave config out of the story's agent", harness, k)
-		}
-		if !ok {
-			known := make([]string, 0, len(takes))
-			for n := range takes {
-				known = append(known, n)
-			}
-			sort.Strings(known)
-			return nil, fmt.Errorf("%s takes no config key %q; it takes %s", harness, k, strings.Join(known, ", "))
-		}
-		if !o.value.MatchString(config[k]) {
-			return nil, fmt.Errorf("%s config %s=%q: it must be %s", harness, k, config[k], o.says)
-		}
-		out = append(out, o.flag, config[k])
+	for _, k := range slices.Sorted(maps.Keys(config)) {
+		out = append(out, takes[k].flag, config[k])
 	}
 	return out, nil
 }

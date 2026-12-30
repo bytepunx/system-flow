@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/goccy/go-yaml"
@@ -416,8 +415,8 @@ var claudeCodeStrategic = map[string]string{conventions.RolePlan: "planner", con
 // definition flai generates from the role's file under its name
 // (roleDefinition). Nothing is read from or written under .claude/ for
 // either (S-0417, S-0553). Empty when nothing is to be passed. A role
-// sub-agents cannot run, because it names another harness or config, or has
-// no definition, refuses the start, as a role file that lacks what its
+// sub-agents cannot run, by claudeCodeRoleRefusals, or that has no
+// definition, refuses the start, as a role file that lacks what its
 // definition needs does.
 func subAgents(r Request) (string, error) {
 	out := map[string]map[string]any{}
@@ -437,20 +436,17 @@ func subAgents(r Request) (string, error) {
 	}
 	a := r.Agent
 	for _, n := range a.RoleNames() {
-		role := a.Roles[n]
-		def, ok := claudeCodeRoles[n]
-		switch {
-		case slices.Contains(r.DisabledRoles, n):
+		if slices.Contains(r.DisabledRoles, n) {
 			continue // turned off: denied the session (disallowedRoles), not defined
-		case !ok:
-			return "", fmt.Errorf("claude-code has no sub-agent for role %q; it runs %s", n, strings.Join(roleNames(), " and "))
-		case role.Harness != "" && role.Harness != ClaudeCode:
-			return "", fmt.Errorf("claude-code cannot run role %s on harness %q: a sub-agent runs in the story's own session, so name a harness of type claude-code for it, or none", n, role.Harness)
-		case len(role.Config) > 0:
-			return "", fmt.Errorf("claude-code takes no config for role %s; it takes a model", n)
-		case role.Model == "":
+		}
+		role := a.Roles[n]
+		if refused := claudeCodeRoleRefusals(n, role); len(refused) > 0 {
+			return "", refused[0].err()
+		}
+		if role.Model == "" {
 			continue
 		}
+		def := claudeCodeRoles[n]
 		agent, err := readDefinition(r.Root, def)
 		if err != nil {
 			return "", fmt.Errorf("role %s runs the sub-agent %s, and %w", n, def, err)
@@ -525,15 +521,6 @@ func readDefinition(root, def string) (map[string]any, error) {
 		return nil, fmt.Errorf("its definition %s does not read: %w", path, err)
 	}
 	return agent, nil
-}
-
-func roleNames() []string {
-	out := make([]string, 0, len(claudeCodeRoles))
-	for n := range claudeCodeRoles {
-		out = append(out, n)
-	}
-	sort.Strings(out)
-	return out
 }
 
 // definition reads a Claude Code sub-agent definition, YAML front matter

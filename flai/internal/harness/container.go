@@ -444,13 +444,19 @@ func containerSubject(r Request) error {
 // it refuses is refused here, as pilot would refuse it.
 func pilotStdin(pr Request) ([]byte, error) {
 	if _, err := Adapters[pr.Inner].Start(pr, Host{}); err != nil {
-		return nil, fmt.Errorf("the inner harness %s refuses the start: %w", pr.Inner, err)
+		return nil, innerRefuses(pr.Inner, err)
 	}
 	stdin, err := json.Marshal(pr)
 	if err != nil {
 		return nil, fmt.Errorf("the start request for pilot: %w", err)
 	}
 	return stdin, nil
+}
+
+// innerRefuses is err, the inner harness's refusal, as the container's start
+// gives it.
+func innerRefuses(inner string, err error) error {
+	return fmt.Errorf("the inner harness %s refuses the start: %w", inner, err)
 }
 
 // dockerRun is the host's container program's run of the container named
@@ -704,17 +710,24 @@ func pilotRequest(r Request, inner, root, cache string) Request {
 		pr.RoleName = r.RoleFile.Name
 	}
 	pr.Inner, pr.Cache, pr.MCPURLEnv, pr.MCPTokenEnv, pr.MCPHostEnv = inner, cache, containerURLEnv, containerTokenEnv, ""
-	if a := r.Agent; a != nil {
-		ia := *a
-		ia.Harness = inner
-		ia.Config = maps.Clone(a.Config)
-		delete(ia.Config, "inner")
-		if len(ia.Config) == 0 {
-			ia.Config = nil
-		}
-		pr.Agent = &ia
-	}
+	pr.Agent = innerAgent(r.Agent, inner)
 	return pr
+}
+
+// innerAgent is a as the inner harness is started with it: on that harness,
+// without the option inner, which is the container's own. Nil for none.
+func innerAgent(a *manifest.Agent, inner string) *manifest.Agent {
+	if a == nil {
+		return nil
+	}
+	ia := *a
+	ia.Harness = inner
+	ia.Config = maps.Clone(a.Config)
+	delete(ia.Config, "inner")
+	if len(ia.Config) == 0 {
+		ia.Config = nil
+	}
+	return &ia
 }
 
 // mountable refuses a login that reaches what a container never mounts: the
