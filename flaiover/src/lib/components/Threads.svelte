@@ -14,6 +14,8 @@
 	import { actionsOf, type Action } from '$lib/actions';
 	import type { WaiverAsk as Ask } from '$lib/waivers';
 	import Actions from './Actions.svelte';
+	import IdLink from './IdLink.svelte';
+	import LogText from './LogText.svelte';
 	import WaiverAsk from './WaiverAsk.svelte';
 
 	type Source = { path: string; heading?: string };
@@ -68,6 +70,8 @@
 	} = $props();
 
 	let threads = $state<Thread[]>([]);
+	/** Whether the first read has listed the threads, so a select not among them is known absent. */
+	let loaded = $state(false);
 	let showResolved = $state(false);
 	let notice = $state<string | null>(null);
 	/** The steps the refusal in notice names, such as waiving what a thread asks for (ADR-0402). */
@@ -118,16 +122,17 @@
 		go(step);
 	}
 
-	async function read(anchor: string | undefined): Promise<Thread[] | null> {
-		const query = [anchor && `on=${encodeURIComponent(anchor)}`, showResolved && 'all=1'].filter(
-			Boolean
-		);
+	async function read(anchor: string | undefined, all = showResolved): Promise<Thread[] | null> {
+		const query = [anchor && `on=${encodeURIComponent(anchor)}`, all && 'all=1'].filter(Boolean);
 		const r = await api(`/api/threads${query.length ? '?' + query.join('&') : ''}`);
 		return r.ok ? ((await r.json()) ?? []) : null;
 	}
+	/** The anchors whose threads are listed: on's, and also's beside it. */
+	const anchors = () => [on, ...(on ? also : [])];
 	async function load() {
-		const [own, ...more] = await Promise.all([on, ...(on ? also : [])].map(read));
+		const [own, ...more] = await Promise.all(anchors().map((a) => read(a)));
 		if (!own) return;
+		loaded = true;
 		const was = index;
 		// a task's threads, by ID, after the item's own; one read twice is listed once
 		const extra = more.flatMap((m) => m ?? []).sort((a, b) => a.id.localeCompare(b.id));
@@ -159,6 +164,21 @@
 		selected = current = select;
 		void tick().then(() => section?.scrollIntoView?.({ block: 'start' }));
 	});
+	// A thread a link names that is not among the open ones may be resolved (S-1053): the same read
+	// with the resolved ones looks for it once, and only when it is there is show resolved turned
+	// on, so the reload lists it and the effect above opens it. An ID that names none, or a read
+	// that fails, leaves the list as it is.
+	let sought: string | undefined;
+	$effect(() => {
+		if (!select || !loaded || showResolved || select === sought) return;
+		if (select === selected || threads.some((t) => t.id === select)) return;
+		sought = select;
+		void seek(select);
+	});
+	async function seek(id: string) {
+		const lists = await Promise.all(anchors().map((a) => read(a, true)));
+		if (lists.some((l) => l?.some((t) => t.id === id))) showResolved = true;
+	}
 	$effect(() => {
 		void on;
 		void also.join();
@@ -355,8 +375,9 @@
 		{@const hidden = earlier[t.id] ? 0 : Math.max(0, t.entries.length - LATEST)}
 		<article class="mt-3 rounded border border-line bg-surface p-3" data-thread={t.id}>
 			<header class="flex flex-wrap items-center gap-2">
-				<span class="font-mono text-xs text-muted">{t.id}</span>
-				<span class="font-medium">{t.title}</span>
+				<!-- Its permalink, which opens it on the threads page, resolved or not (S-1053). -->
+				<IdLink id={t.id} class="text-xs text-muted" />
+				<span class="font-medium"><LogText text={t.title} /></span>
 				<span class="rounded px-1.5 py-0.5 text-[10px] uppercase {badge[t.status]}">{t.status}</span
 				>
 				{#if t.anchor.heading}<span class="text-xs text-muted">§ {t.anchor.heading}</span>{/if}

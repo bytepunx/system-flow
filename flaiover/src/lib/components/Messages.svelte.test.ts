@@ -53,6 +53,17 @@ const conversation = (id: string, over: Record<string, unknown> = {}) => ({
 	...over
 });
 const shown = () => [...document.querySelectorAll('[data-conversation]')] as HTMLElement[];
+const idLinks = (el: Element) => [
+	...el.querySelectorAll<HTMLAnchorElement>('[data-testid="id-link"]')
+];
+const closedBox = () => document.querySelector('input[type="checkbox"]') as HTMLInputElement;
+const closed = (id: string) =>
+	conversation(id, { status: 'closed', closed: true, closed_reason: 'S-0002 was accepted' });
+// The open conversations for /api/messages, and what the read with the closed ones answers.
+const byQuery = (withClosed: () => unknown) => async (path: string) =>
+	path.endsWith('all=1')
+		? withClosed()
+		: answer([conversation('MS-0001'), conversation('MS-0002')]);
 
 describe('Messages (S-0336)', () => {
 	let c: ReturnType<typeof mount> | undefined;
@@ -85,6 +96,10 @@ describe('Messages (S-0336)', () => {
 		const entry = m.querySelector('[data-entry]')!;
 		expect(entry.textContent).toContain('2026-10-08 03:00 EDT');
 		expect(entry.textContent).toContain('agent-S-0001');
+		// S-1053: the story the entry was written from links to its page
+		expect(idLinks(entry.querySelector('div')!).map((a) => a.getAttribute('href'))).toEqual([
+			'/items/S-0001'
+		]);
 		expect(entry.querySelector('strong')?.textContent).toBe('keep');
 		expect(entry.querySelector('code')?.textContent).toBe('locate');
 		expect(m.querySelector('form, textarea, input:not([type="checkbox"])')).toBeNull();
@@ -92,28 +107,108 @@ describe('Messages (S-0336)', () => {
 
 	// S-0338: a board card links a conversation by its ID, so each is an anchor, and the first load
 	// scrolls to the one the address names, which the browser could not find before the list came
-	it('anchors each conversation by its ID and scrolls to the one the address names', async () => {
+	// The address's hash for the length of a test, and the conversations scrolled to meanwhile.
+	async function at(hash: string, f: (scrolled: string[]) => Promise<void>) {
 		const scrolled: string[] = [];
 		const was = Element.prototype.scrollIntoView;
 		Element.prototype.scrollIntoView = function (this: Element) {
 			scrolled.push(this.id);
 		};
-		history.replaceState(null, '', '#MS-0002');
+		history.replaceState(null, '', hash);
 		try {
-			api.mockResolvedValue(answer([conversation('MS-0001'), conversation('MS-0002')]));
-			c = mount(Messages, { target: document.body });
-			await settle();
-			expect(shown().map((m) => m.id)).toEqual(['MS-0001', 'MS-0002']);
-			expect(scrolled).toEqual(['MS-0002']);
-			// a later load, on a change, leaves the reader where they are
-			events.heard.forEach((l) => l.f());
-			await settle();
-			expect(scrolled).toEqual(['MS-0002']);
+			await f(scrolled);
 		} finally {
 			history.replaceState(null, '', location.pathname);
 			Element.prototype.scrollIntoView = was;
 		}
+	}
+	const followLink = async (hash: string) => {
+		history.replaceState(null, '', hash);
+		dispatchEvent(new HashChangeEvent('hashchange'));
+		await settle();
+	};
+
+	it('anchors each conversation by its ID and scrolls to the one the address names', () =>
+		at('#MS-0002', async (scrolled) => {
+			api.mockImplementation(
+				byQuery(() => answer([conversation('MS-0001'), conversation('MS-0002'), closed('MS-0003')]))
+			);
+			c = mount(Messages, { target: document.body });
+			await settle();
+			expect(shown().map((m) => m.id)).toEqual(['MS-0001', 'MS-0002']);
+			expect(scrolled).toEqual(['MS-0002']);
+			// S-1053: its ID in the header is its permalink, and an ID its title names links too
+			const header = shown()[1].querySelector('header')!;
+			expect(idLinks(header).map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+				['MS-0002', '/messages#MS-0002'],
+				['MS-0002', '/messages#MS-0002']
+			]);
+			expect(header.querySelector('[data-testid="log-text"]')!.textContent).toBe('about MS-0002');
+			// found among the open ones, so the closed ones are not read
+			expect(api).not.toHaveBeenCalledWith('/api/messages?all=1');
+			// a later load, on a change, leaves the reader where they are
+			events.heard.forEach((l) => l.f());
+			await settle();
+			expect(scrolled).toEqual(['MS-0002']);
+			// a link followed on the page to an open one brings it into view
+			await followLink('#MS-0001');
+			expect(scrolled).toEqual(['MS-0002', 'MS-0001']);
+			expect(closedBox().checked).toBe(false);
+			// and to a closed one turns show closed on, and opens its entries
+			await followLink('#MS-0003');
+			expect(closedBox().checked).toBe(true);
+			expect(shown().map((m) => m.id)).toEqual(['MS-0001', 'MS-0002', 'MS-0003']);
+			expect(scrolled).toEqual(['MS-0002', 'MS-0001', 'MS-0003']);
+			expect(shown()[2].querySelector('details')!.open).toBe(true);
+		}));
+
+	it('reads a title with no ID as it did (S-1053)', async () => {
+		api.mockResolvedValue(answer([conversation('MS-0001', { title: 'Who keeps locate?' })]));
+		c = mount(Messages, { target: document.body });
+		await settle();
+		const header = shown()[0].querySelector('header')!;
+		expect(idLinks(header).map((a) => a.textContent)).toEqual(['MS-0001']);
+		expect(header.querySelector('.font-medium')!.textContent).toBe('Who keeps locate?');
 	});
+
+	it('opens a closed conversation the address names, turning show closed on (S-1053)', () =>
+		at('#MS-0003', async (scrolled) => {
+			api.mockImplementation(
+				byQuery(() => answer([conversation('MS-0001'), conversation('MS-0002'), closed('MS-0003')]))
+			);
+			c = mount(Messages, { target: document.body });
+			await settle();
+			expect(closedBox().checked).toBe(true);
+			expect(shown().map((m) => m.id)).toEqual(['MS-0001', 'MS-0002', 'MS-0003']);
+			expect(scrolled).toEqual(['MS-0003']);
+			const m = shown()[2];
+			expect(m.querySelector('[data-closed]')!.textContent).toBe('closed: S-0002 was accepted');
+			expect(m.querySelector('details')!.open).toBe(true);
+		}));
+
+	it('leaves the page on the open conversations when the ID the address names is none (S-1053)', () =>
+		at('#MS-0009', async (scrolled) => {
+			api.mockImplementation(byQuery(() => answer([conversation('MS-0001'), closed('MS-0003')])));
+			c = mount(Messages, { target: document.body });
+			await settle();
+			expect(api).toHaveBeenCalledWith('/api/messages?all=1');
+			expect(closedBox().checked).toBe(false);
+			expect(shown().map((m) => m.id)).toEqual(['MS-0001', 'MS-0002']);
+			expect(scrolled).toEqual([]);
+		}));
+
+	it('keeps the open conversations listed when the read of the closed ones fails (S-1053)', () =>
+		at('#MS-0003', async (scrolled) => {
+			api.mockImplementation(
+				byQuery(() => ({ ok: false, statusText: 'Gateway Timeout', json: async () => ({}) }))
+			);
+			c = mount(Messages, { target: document.body });
+			await settle();
+			expect(api).toHaveBeenCalledWith('/api/messages?all=1');
+			expect(closedBox().checked).toBe(false);
+			expect(shown().map((m) => m.id)).toEqual(['MS-0001', 'MS-0002']);
+			expect(scrolled).toEqual([]);
+		}));
 
 	it('says a closed conversation is closed and why, with its entries on request', async () => {
 		api.mockResolvedValue(

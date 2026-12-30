@@ -40,6 +40,13 @@ const thread = (text: string) => ({
 });
 
 const scrollIntoView = Element.prototype.scrollIntoView;
+// The link in a thread's header to what it is anchored on, not its permalink or an ID in its title.
+const anchorLink = 'header a:not([data-testid="id-link"])';
+const idLinks = (el: Element) => [
+	...el.querySelectorAll<HTMLAnchorElement>('[data-testid="id-link"]')
+];
+const resolvedBox = () =>
+	document.querySelector('section label input[type="checkbox"]') as HTMLInputElement;
 
 describe('Threads', () => {
 	let c: ReturnType<typeof mount> | undefined;
@@ -94,7 +101,7 @@ describe('Threads', () => {
 		flushSync();
 		const shown = document.querySelector('article')!;
 		expect(shown.getAttribute('data-thread')).toBe('TH-0002');
-		expect(shown.querySelector('header a')?.textContent).toBe('T-0002');
+		expect(shown.querySelector(anchorLink)?.textContent).toBe('T-0002');
 	});
 
 	it("sets the operator's entries apart from agents' by side and colour (S-0127)", async () => {
@@ -425,6 +432,16 @@ describe('Threads', () => {
 		for (const p of pagers()) expect(p.querySelector('span')!.textContent).toBe('2 of 3');
 		expect(scroll).toHaveBeenCalledTimes(1);
 		expect(scroll.mock.instances[0]).toBe(document.querySelector('section[data-threads]'));
+		// S-1053: its ID in the header is its permalink, and a title with no ID reads as it did
+		const header = document.querySelector('article header')!;
+		const [permalink, ...more] = idLinks(header);
+		expect(permalink.textContent).toBe('TH-0002');
+		expect(permalink.getAttribute('href')).toBe('/threads?thread=TH-0002');
+		expect(more).toEqual([]);
+		expect(header.querySelector('[data-testid="log-text"]')!.textContent).toBe('Q2');
+		// found among the open ones, so the resolved ones are not read
+		expect(api.mock.calls.some(([u]) => String(u).includes('all=1'))).toBe(false);
+		expect(resolvedBox().checked).toBe(false);
 
 		// Paging away and a reload keep the reader where they went, not where the link pointed.
 		arrow(pagers()[0], 'next').click();
@@ -445,6 +462,78 @@ describe('Threads', () => {
 		await settle();
 
 		expect(document.querySelector('article')!.dataset.thread).toBe('TH-0001');
+		// S-1053: the resolved ones are read once to look for it, and, not there either, the page
+		// stays on the open ones with show resolved off
+		expect(api.mock.calls.map(([u]) => u)).toEqual([
+			'/api/threads?on=S-0001',
+			'/api/threads?on=S-0001&all=1'
+		]);
+		expect(resolvedBox().checked).toBe(false);
+		expect(pagers()[0].querySelector('span')!.textContent).toBe('1 of 2');
+		changed('wip/threads/TH-0001-x.md');
+		await settle();
+		expect(api.mock.calls.filter(([u]) => String(u).includes('all=1'))).toHaveLength(1);
+	});
+
+	// S-1053: a link to a resolved thread opens it, turning show resolved on once.
+	const resolvedThread = { ...numbered(3), status: 'resolved' };
+	const byQuery = (resolvedRead: () => unknown) => async (path: string) =>
+		path.endsWith('all=1') ? resolvedRead() : { ok: true, json: async () => [1, 2].map(numbered) };
+
+	it('opens a resolved thread a link names, turning show resolved on once (S-1053)', async () => {
+		const scroll = vi.fn();
+		Element.prototype.scrollIntoView = scroll;
+		api.mockImplementation(
+			byQuery(() => ({
+				ok: true,
+				json: async () => [...[1, 2].map(numbered), resolvedThread]
+			}))
+		);
+		c = mount(Threads, { target: document.body, props: { on: 'S-0001', select: 'TH-0003' } });
+		await settle();
+
+		const shown = document.querySelector('article')!;
+		expect(shown.dataset.thread).toBe('TH-0003');
+		expect(shown.querySelector('header')!.textContent).toContain('resolved');
+		expect(idLinks(shown.querySelector('header')!)[0].getAttribute('href')).toBe(
+			'/threads?thread=TH-0003'
+		);
+		expect(resolvedBox().checked).toBe(true);
+		expect(pagers()[0].querySelector('span')!.textContent).toBe('3 of 3');
+		expect(scroll).toHaveBeenCalledTimes(1);
+
+		// once: the reader turning it off again is not overruled
+		resolvedBox().click();
+		await settle();
+		expect(resolvedBox().checked).toBe(false);
+		expect(document.querySelector('article')!.dataset.thread).not.toBe('TH-0003');
+	});
+
+	it('keeps the open threads listed when the read of the resolved ones fails (S-1053)', async () => {
+		api.mockImplementation(byQuery(() => ({ ok: false, json: async () => ({}) })));
+		c = mount(Threads, { target: document.body, props: { on: 'S-0001', select: 'TH-0003' } });
+		await settle();
+
+		expect(api).toHaveBeenCalledWith('/api/threads?on=S-0001&all=1');
+		expect(document.querySelector('article')!.dataset.thread).toBe('TH-0001');
+		expect(pagers()[0].querySelector('span')!.textContent).toBe('1 of 2');
+		expect(resolvedBox().checked).toBe(false);
+	});
+
+	it('links an ID its title names, beside its permalink (S-1053)', async () => {
+		api.mockResolvedValue({
+			ok: true,
+			json: async () => [{ ...numbered(1), title: 'Plan for E-0044' }]
+		});
+		c = mount(Threads, { target: document.body });
+		await settle();
+
+		const header = document.querySelector('article header')!;
+		expect(idLinks(header).map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+			['TH-0001', '/threads?thread=TH-0001'],
+			['E-0044', '/items/E-0044']
+		]);
+		expect(header.querySelector('[data-testid="log-text"]')!.textContent).toBe('Plan for E-0044');
 	});
 
 	it('shows no pager for a single thread (S-0133)', async () => {
@@ -476,10 +565,12 @@ describe('Threads', () => {
 		expect([...document.querySelectorAll('button')].map((b) => b.textContent)).not.toContain(
 			'new thread'
 		);
-		expect(document.querySelector('article header a')!.getAttribute('href')).toBe('/items/S-0001');
+		expect(document.querySelector(`article ${anchorLink}`)!.getAttribute('href')).toBe(
+			'/items/S-0001'
+		);
 		arrow(pagers()[0], 'next').click();
 		flushSync();
-		expect(document.querySelector('article header a')!.getAttribute('href')).toBe(
+		expect(document.querySelector(`article ${anchorLink}`)!.getAttribute('href')).toBe(
 			'/docs/design/issues/I-0027-a.md'
 		);
 		// still answerable here
