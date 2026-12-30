@@ -6,6 +6,7 @@ date: 2026-12-30
 supersedes: []
 superseded_by: []
 refines: [ADR-0141, ADR-0351, ADR-0361, ADR-0382]
+topics: [cli]
 ---
 
 # ADR-0414 flai guard judges the files that code, a program, and a link under the temporary folder write on a role's shell line, and refuses what it cannot read
