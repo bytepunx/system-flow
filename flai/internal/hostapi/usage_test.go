@@ -11,6 +11,20 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 )
 
+func init() {
+	coverWrites(writeCover{
+		table: usageSpecs,
+		good: map[string]goodCall{
+			// S-1044: every story's agent usage measured from flai serve's logs and written
+			"usage.measure": {`{` + rid + `}`, "serve agent usage --all --write --json", ""},
+		},
+		refused: map[string][]string{
+			// S-1044: usage.measure's params are an object, and it needs a request ID
+			"usage.measure": {`"--force"`, `["--all"]`, `{}`},
+		},
+	})
+}
+
 // S-1044: usage.measure is refused while the agent host action is off,
 // before anything runs, journalled as disabled, and its run record ends
 // disabled.

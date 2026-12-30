@@ -14,6 +14,28 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/gittest"
 )
 
+func init() {
+	coverWrites(writeCover{
+		table: formulaSpecs,
+		good: map[string]goodCall{
+			// S-0984: a formula's instance, with its inputs in order, its epic, and ready, committed for the dashboard
+			"formula.run": {`{"name":"release-check","inputs":[{"name":"version","value":"--json 1.4.0"},{"name":"area","value":"the\ndocs"}],"epic":"E-0007","ready":true,` + rid + `}`,
+				"formula run release-check --input=version=--json 1.4.0 --input=area=the\ndocs --epic=E-0007 --ready --autocommit --trailer=" + Trailer + " --json", ""},
+		},
+		refused: map[string][]string{
+			// S-0984: a formula's name, each input's name one word and its value with no NUL, an epic's ID
+			"formula.run": {
+				`{` + rid + `}`, `{"name":"--help",` + rid + `}`, `{"name":"Release Check",` + rid + `}`, `{"name":"release-check --ready",` + rid + `}`,
+				`{"name":["release-check"],` + rid + `}`, `{"name":"release-check","inputs":[{"name":"--epic","value":"E-1"}],` + rid + `}`,
+				`{"name":"release-check","inputs":[{"name":"version=1","value":"2"}],` + rid + `}`, `{"name":"release-check","inputs":[{"name":"","value":"2"}],` + rid + `}`,
+				`{"name":"release-check","inputs":[{"name":"version","value":"1\u0000"}],` + rid + `}`, `{"name":"release-check","inputs":{"version":"1"},` + rid + `}`,
+				`{"name":"release-check","epic":"S-0001",` + rid + `}`, `{"name":"release-check","epic":"--json",` + rid + `}`, `{"name":"release-check","ready":"yes",` + rid + `}`,
+				`{"name":"release-check"}`,
+			},
+		},
+	})
+}
+
 // releaseFormula is a formula with a required input and one with a default,
 // a script step, and a flai step after it.
 const releaseFormula = `---

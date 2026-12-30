@@ -140,6 +140,82 @@ func TestTheDashboardReadsTheRoleEntryFlaiAnswers(t *testing.T) {
 	}
 }
 
+// need is what the test below expects of a method an action names: the host
+// action it needs, "" for none, and whether it refuses a project that does not
+// accept by pull request.
+type need struct {
+	action        string
+	inPullRequest bool
+}
+
+// needed is what needs and needsInPullRequest were given, by method.
+var needed = map[string]need{}
+
+// needs says the host action method needs, "" for none. Each method an action
+// names has its own call, in an init of its own, so that a new one changes no
+// line another story's is on (ADR-0422).
+func needs(method, action string) { expect(method, need{action: action}) }
+
+// needsInPullRequest is needs for a method that refuses a project not under
+// pull-request acceptance.
+func needsInPullRequest(method, action string) {
+	expect(method, need{action: action, inPullRequest: true})
+}
+
+func expect(method string, n need) {
+	if _, twice := needed[method]; twice {
+		panic(method + " has its expected host action declared twice")
+	}
+	needed[method] = n
+}
+
+func init() { needs("accept.resolve", "") }
+func init() { needs("kluster.deploy", ActionKluster) }
+func init() { needs("checks.run", ActionChecks) }
+func init() { needs("kluster.up", ActionKluster) }
+func init() { needs("kluster.teardown", ActionKluster) }
+func init() { needs("kluster.promote", ActionKluster) }
+func init() { needs("test.run", ActionChecks) }
+func init() { needs("images.ensure", ActionAgent) }
+func init() { needs("host.upgrade", ActionHost) }
+func init() { needs("settings.action", ActionSettings) }
+func init() { needs("budget.clear", ActionSettings) }
+func init() { needs("queue.hold", ActionMergeQueue) }
+func init() { needs("queue.add", ActionMergeQueue) }
+
+// S-1046: asked for from the dirty-main hold itself, as accept.run is
+func init() { needs("main.stash", "") }
+func init() { needs("publish.run", ActionPush) }
+func init() { needs("accept.run", "") }
+func init() { needs("story.start", "") }
+func init() { needs("verify.run", ActionChecks) }
+func init() { needs("upgrade.start", ActionTemplateUpgrade) }
+func init() { needs("host.process", ActionHost) }
+func init() { needs("curate.run", ActionCurate) }
+func init() { needs("plan.run", ActionPlan) }
+func init() { needs("analyze.run", ActionAnalyze) }
+func init() { needs("orchestrate.start", ActionOrchestrate) }
+func init() { needs("item.move", "") }
+func init() { needs("item.criteria", "") }
+func init() { needs("thread.new", "") }
+func init() { needs("settings.manifest", ActionSettings) }
+func init() { needs("agent.start", ActionAgent) }
+
+// S-1043: opening a story's narrative, as the other stream writes, under none
+func init() { needs("stream.open", "") }
+
+// S-1040: the host-wide checks' writes, under settings for every project
+func init() { needs("settings.checks_move", ActionSettings) }
+func init() { needs("settings.checks_clear", ActionSettings) }
+
+// S-1042: a story's branch pushed to the forge, under forge
+func init() { needsInPullRequest("forge.push", ActionForge) }
+
+// S-1056: an agent refusal's steps, the harness's under settings for every project
+func init() { needs("settings.harness", ActionSettings) }
+func init() { needs("agent.restart", ActionAgent) }
+func init() { needs("agent.stop", ActionAgent) }
+
 // ADR-0402 § 1: flai writes no action whose method is not a write the
 // dashboard may call. Each action flai makes names a write the host API
 // registers, its params with a request_id pass that write's own check, and
@@ -148,53 +224,10 @@ func TestTheDashboardReadsTheRoleEntryFlaiAnswers(t *testing.T) {
 // only where the project accepts by pull request. The actions a refusal
 // carries (actions.RefusalExamples) are held to the same contract.
 func TestEveryActionFlaiMakesNamesAWriteTheDashboardMayCall(t *testing.T) {
-	needs := map[string]string{ // method: the host action it needs, "" for none
-		"accept.resolve":    "",
-		"kluster.deploy":    ActionKluster,
-		"checks.run":        ActionChecks,
-		"kluster.up":        ActionKluster,
-		"kluster.teardown":  ActionKluster,
-		"kluster.promote":   ActionKluster,
-		"test.run":          ActionChecks,
-		"images.ensure":     ActionAgent,
-		"host.upgrade":      ActionHost,
-		"settings.action":   ActionSettings,
-		"budget.clear":      ActionSettings,
-		"queue.hold":        ActionMergeQueue,
-		"queue.add":         ActionMergeQueue,
-		"main.stash":        "", // S-1046: asked for from the dirty-main hold itself, as accept.run is
-		"publish.run":       ActionPush,
-		"accept.run":        "",
-		"story.start":       "",
-		"verify.run":        ActionChecks,
-		"upgrade.start":     ActionTemplateUpgrade,
-		"host.process":      ActionHost,
-		"curate.run":        ActionCurate,
-		"plan.run":          ActionPlan,
-		"analyze.run":       ActionAnalyze,
-		"orchestrate.start": ActionOrchestrate,
-		"item.move":         "",
-		"item.criteria":     "",
-		"thread.new":        "",
-		"settings.manifest": ActionSettings,
-		"agent.start":       ActionAgent,
-		// S-1043: opening a story's narrative, as the other stream writes, under none
-		"stream.open": "",
-		// S-1040: the host-wide checks' writes, under settings for every project
-		"settings.checks_move":  ActionSettings,
-		"settings.checks_clear": ActionSettings,
-		// S-1042: a story's branch pushed to the forge, under forge
-		"forge.push": ActionForge,
-		// S-1056: an agent refusal's steps, the harness's under settings for every project
-		"settings.harness": ActionSettings,
-		"agent.restart":    ActionAgent,
-		"agent.stop":       ActionAgent,
-	}
 	local := withDocs(t)
 	// A method that refuses a project not under pull-request acceptance
 	// builds its action's params in one that is (S-1042).
 	pr := underPullRequest(t, withDocs(t))
-	inPullRequest := map[string]bool{"forge.push": true}
 	offered := Methods("test", nil)
 	for _, a := range append(actions.Examples(), actions.RefusalExamples()...) {
 		sp, ok := writeSpec(a.Method)
@@ -212,7 +245,8 @@ func TestEveryActionFlaiMakesNamesAWriteTheDashboardMayCall(t *testing.T) {
 		params["request_id"] = "contract-0001"
 		raw, _ := json.Marshal(params)
 		p := local
-		if inPullRequest[a.Method] {
+		want, known := needed[a.Method]
+		if want.inPullRequest {
 			p = pr
 		}
 		args, stdin, e := sp.build(p, raw)
@@ -231,17 +265,16 @@ func TestEveryActionFlaiMakesNamesAWriteTheDashboardMayCall(t *testing.T) {
 				t.Errorf("%s does not read the param %s its action gives: %s builds as %s does", a.Method, key, other, raw)
 			}
 		}
-		want, known := needs[a.Method]
 		if !known {
-			t.Errorf("%s has no expected host action in this test: add it to needs", a.Method)
+			t.Errorf("%s has no expected host action in this test: give it one with needs, in an init of its own", a.Method)
 			continue
 		}
-		if got, _ := writeAction(a.Method); got != want {
-			t.Errorf("%s needs the host action %q, the test expects %q", a.Method, got, want)
+		if got, _ := writeAction(a.Method); got != want.action {
+			t.Errorf("%s needs the host action %q, the test expects %q", a.Method, got, want.action)
 		}
 		if sp.actionOf != nil {
-			if got := sp.actionOf(p, raw); got != want {
-				t.Errorf("%s with %s is the host action %q, the test expects %q", a.Method, raw, got, want)
+			if got := sp.actionOf(p, raw); got != want.action {
+				t.Errorf("%s with %s is the host action %q, the test expects %q", a.Method, raw, got, want.action)
 			}
 		}
 	}

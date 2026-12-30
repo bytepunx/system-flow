@@ -11,6 +11,22 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 )
 
+func init() {
+	coverWrites(writeCover{
+		table: checksStateSpecs,
+		good: map[string]goodCall{
+			// S-1040: the host-wide checks moved into the projects named, or the request's, and removed
+			"settings.checks_move":  {`{"to":["/home/me/git/blog","/home/me/git/shop"],` + rid + `}`, "serve checks move --to=/home/me/git/blog --to=/home/me/git/shop --json", ""},
+			"settings.checks_clear": {`{` + rid + `}`, "serve checks clear --host-wide --json", ""},
+		},
+		refused: map[string][]string{
+			// S-1040: a root that is not absolute or not one line, roots not a list, and no request ID; clear takes no params
+			"settings.checks_move":  {`{"to":["blog"],` + rid + `}`, `{"to":["/a","./b"],` + rid + `}`, `{"to":["/a\n--help"],` + rid + `}`, `{"to":["/a\u0000"],` + rid + `}`, `{"to":"/home/me/git/blog",` + rid + `}`, `{"to":["/home/me/git/blog"]}`},
+			"settings.checks_clear": {`"--force"`, `["--host-wide"]`, `{}`},
+		},
+	})
+}
+
 // S-1040: settings.checks_move moves the host-wide checks into the projects
 // it names, or into the project the request arrives through when it names
 // none, and settings.checks_clear removes them, each running flai serve

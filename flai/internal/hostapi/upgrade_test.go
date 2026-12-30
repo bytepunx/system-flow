@@ -19,6 +19,61 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/upgrade"
 )
 
+func init() {
+	coverWrites(writeCover{
+		table: func() map[string]spec { return upgradeSpecs(systemGit) },
+		good: map[string]goodCall{
+			// S-1019, ADR-0398 §8: the template upgrade session, its reads answered in flai serve's process, its
+			// writes the flai upgrade commands under the template-upgrade host action
+			"upgrade.status":  {`{}`, "", ""},
+			"upgrade.file":    {`{"path":"CLAUDE.md"}`, "", ""},
+			"upgrade.start":   {`{"ref":"1.2.0","vars":["team=billing","motto=--not a flag"],` + rid + `}`, "upgrade start --ref=1.2.0 --var=team=billing --var=motto=--not a flag --json", ""},
+			"upgrade.approve": {`{"paths":["CLAUDE.md","design/conventions/./git.md"],` + rid + `}`, "upgrade approve --json -- CLAUDE.md design/conventions/git.md", ""},
+			"upgrade.finish":  {`{"trailers":["Co-Authored-By: Olive <olive@example.test>"],` + rid + `}`, "upgrade finish --trailer=" + Trailer + " --trailer=Co-Authored-By: Olive <olive@example.test> --json", ""},
+			"upgrade.abandon": {`{` + rid + `}`, "upgrade abandon --json", ""},
+			// S-1021: a block restored, approved as it is, or talked about
+			"upgrade.block": {`{"path":"./CLAUDE.md","block":2,"action":"say","text":" --keep the build line\nand the test line ",` + rid + `}`, "upgrade block --say=--keep the build line\nand the test line --json -- CLAUDE.md 2", ""},
+			// S-1027, ADR-0400 §8: a story's rebase merge, its reads answered in flai serve's process, its block
+			// action flai upgrade block --story under the rebase-merge host action
+			"merge.status": {`{"story":"S-0042"}`, "", ""},
+			"merge.file":   {`{"story":"S-0042","path":"flai/cmd/root.go"}`, "", ""},
+			"merge.block":  {`{"story":"S-0042","path":"./flai/cmd/root.go","block":1,"action":"restore",` + rid + `}`, "upgrade block --story=S-0042 --restore --json -- flai/cmd/root.go 1", ""},
+		},
+		refused: map[string][]string{
+			// S-1019: no field the method does not name, a path of the session from the project's root, a ref and
+			// variables that are no flag, paths or all but not both, trailers of one line; refused before flai runs
+			"upgrade.status": {`"--force"`, `[]`, `{"path":"CLAUDE.md"}`, `{` + rid + `}`},
+			"upgrade.file": {`{}`, `{"path":""}`, `{"path":"../x"}`, `{"path":"a/../../x"}`, `{"path":"/etc/passwd"}`, `{"path":"-x"}`, `{"path":"a\nb"}`,
+				`{"path":["CLAUDE.md"]}`, `{"path":"CLAUDE.md","all":true}`},
+			"upgrade.start": {`{"ref":"--help",` + rid + `}`, `{"ref":"1.2.0 --force",` + rid + `}`, `{"ref":"a..b",` + rid + `}`, `{"vars":["team"],` + rid + `}`,
+				`{"vars":["=billing"],` + rid + `}`, `{"vars":["--template=x=1"],` + rid + `}`, `{"vars":["team=a\nb"],` + rid + `}`, `{"vars":"team=billing",` + rid + `}`,
+				`{"force":true,` + rid + `}`, `["--force"]`, `{"ref":"1.2.0"}`},
+			"upgrade.approve": {`{` + rid + `}`, `{"paths":[],` + rid + `}`, `{"paths":["CLAUDE.md"],"all":true,` + rid + `}`, `{"paths":["../x"],` + rid + `}`,
+				`{"paths":["/etc/passwd"],` + rid + `}`, `{"paths":[""],` + rid + `}`, `{"paths":["--all"],` + rid + `}`, `{"paths":"CLAUDE.md",` + rid + `}`,
+				`{"all":"yes",` + rid + `}`, `{"all":true}`},
+			"upgrade.finish": {`{"trailers":["not a trailer"],` + rid + `}`, `{"trailers":["Signed-off-by: a\nb"],` + rid + `}`, `{"trailers":["--no-verify: x"],` + rid + `}`,
+				`{"trailers":"Signed-off-by: a",` + rid + `}`, `{"push":true,` + rid + `}`, `{}`},
+			"upgrade.abandon": {`"--force"`, `{"keep":true,` + rid + `}`, `{}`},
+			// S-1021: a path of the session, a block from 1, one of the three actions, text for say alone and not blank
+			"upgrade.block": {`{"block":1,"action":"approve",` + rid + `}`, `{"path":"../x","block":1,"action":"approve",` + rid + `}`, `{"path":"-x","block":1,"action":"approve",` + rid + `}`,
+				`{"path":"CLAUDE.md","action":"approve",` + rid + `}`, `{"path":"CLAUDE.md","block":0,"action":"approve",` + rid + `}`, `{"path":"CLAUDE.md","block":-1,"action":"approve",` + rid + `}`,
+				`{"path":"CLAUDE.md","block":"1","action":"approve",` + rid + `}`, `{"path":"CLAUDE.md","block":1.5,"action":"approve",` + rid + `}`, `{"path":"CLAUDE.md","block":1,` + rid + `}`,
+				`{"path":"CLAUDE.md","block":1,"action":"merge",` + rid + `}`, `{"path":"CLAUDE.md","block":1,"action":"--restore",` + rid + `}`, `{"path":"CLAUDE.md","block":1,"action":"say",` + rid + `}`,
+				`{"path":"CLAUDE.md","block":1,"action":"say","text":" \n ",` + rid + `}`, `{"path":"CLAUDE.md","block":1,"action":"say","text":"a\u0000b",` + rid + `}`,
+				`{"path":"CLAUDE.md","block":1,"action":"restore","text":"why",` + rid + `}`, `{"path":"CLAUDE.md","block":1,"action":"approve","text":"",` + rid + `}`,
+				`{"path":"CLAUDE.md","block":1,"action":"approve","all":true,` + rid + `}`, `{"path":"CLAUDE.md","block":1,"action":"approve"}`},
+			// S-1027: a story's ID as flai writes it, a path of its merge, and the block's checks as upgrade.block's
+			"merge.status": {`{}`, `{"story":"s-42"}`, `{"story":"S-0042 --json"}`, `{"story":"--help"}`, `{"story":"S-0042","path":"x"}`, `"S-0042"`},
+			"merge.file": {`{"path":"CLAUDE.md"}`, `{"story":"S-0042"}`, `{"story":"S-0042","path":"../x"}`, `{"story":"S-0042","path":"-x"}`,
+				`{"story":"../S-0042","path":"CLAUDE.md"}`, `{"story":"S-0042","path":"CLAUDE.md","block":1}`},
+			"merge.block": {`{"path":"CLAUDE.md","block":1,"action":"approve",` + rid + `}`, `{"story":"--all","path":"CLAUDE.md","block":1,"action":"approve",` + rid + `}`,
+				`{"story":"S-0042","path":"../x","block":1,"action":"approve",` + rid + `}`, `{"story":"S-0042","path":"CLAUDE.md","block":0,"action":"approve",` + rid + `}`,
+				`{"story":"S-0042","path":"CLAUDE.md","block":1,"action":"merge",` + rid + `}`, `{"story":"S-0042","path":"CLAUDE.md","block":1,"action":"say","text":" ",` + rid + `}`,
+				`{"story":"S-0042","path":"CLAUDE.md","block":1,"action":"restore","text":"why",` + rid + `}`, `{"story":"S-0042","path":"CLAUDE.md","block":1,"action":"approve"}`},
+		},
+	})
+}
+
 // fakeGit answers git ls-remote with out, or err, and records each call.
 type fakeGit struct {
 	out   string

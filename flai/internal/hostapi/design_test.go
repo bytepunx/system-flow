@@ -14,6 +14,22 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
+func init() {
+	coverWrites(writeCover{
+		table: designSpecs,
+		good: map[string]goodCall{
+			// S-1045: the design system started as flai design init starts it, committed for the dashboard
+			"design.init": {`{"topics":[" ui ","flaiover"],` + rid + `}`, "design init --autocommit --trailer=" + Trailer + " --topics=ui --topics=flaiover --json", ""},
+		},
+		refused: map[string][]string{
+			// S-1045: topics that are topic words, sub-projects the manifest lists (the harbour's lists none), no
+			// other field, and a request ID
+			"design.init": {`{"topics":["--json"],` + rid + `}`, `{"topics":["a,b"],` + rid + `}`, `{"topics":["two words"],` + rid + `}`, `{"topics":"ui",` + rid + `}`,
+				`{"projects":["--trailer=x"],` + rid + `}`, `{"projects":["web"],` + rid + `}`, `{"force":true,` + rid + `}`, `["--force"]`, `{"topics":["ui"]}`},
+		},
+	})
+}
+
 // The token file and guidance where the harbour's manifest, with no design
 // block, puts them.
 const (

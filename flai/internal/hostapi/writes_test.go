@@ -33,15 +33,45 @@ import (
 
 const rid = `"request_id":"req-00000001"`
 
-// good is one valid call per write method and the command line it must
+// goodCall is one valid call of a write method and the command line it must
 // become, {root} in it standing for the main checkout of the project asked.
-// TestEveryWriteIsCovered fails when a method is added without an entry here
-// and in refused below.
-var good = map[string]struct {
+type goodCall struct {
 	params string
 	args   string
 	stdin  string
-}{
+}
+
+// writeCover is a table of writes with a valid call of each of its methods,
+// and, per method, params that must never reach a command line.
+type writeCover struct {
+	table   func() map[string]spec
+	good    map[string]goodCall
+	refused map[string][]string
+}
+
+// writeCovers are the covers coverWrites was given, in no order that matters.
+var writeCovers []writeCover
+
+// good and refused are what every cover declares, by method.
+var (
+	good    = map[string]goodCall{}
+	refused = map[string][]string{}
+)
+
+// coverWrites has every test of the writes run on the cover's table too. The
+// test file of a table covers it in an init of its own, so that a new table
+// changes no line another story's rows are on (ADR-0422), and
+// TestEveryWriteIsCovered names what a cover leaves out.
+func coverWrites(c writeCover) {
+	writeCovers = append(writeCovers, c)
+	maps.Copy(good, c.good)
+	maps.Copy(refused, c.refused)
+}
+
+func init() { coverWrites(writeCover{table: specs, good: specsGood, refused: specsRefused}) }
+
+// specsGood is a valid call of each method of specs.
+var specsGood = map[string]goodCall{
 	"item.move":          {`{"id":"S-0001","to":"cancelled","reason":"  not\n needed ",` + rid + `}`, "move S-0001 cancelled --by=olive --reason=not needed --json", ""},
 	"story.start":        {`{"story":"S-0001","budget":" 120KB ",` + rid + `}`, "story start S-0001 --budget=120KB --json", ""},
 	"item.order":         {`{"id":"S-0002","before":"S-0001",` + rid + `}`, "order S-0002 --before=S-0001 --json", ""},
@@ -99,21 +129,6 @@ var good = map[string]struct {
 	"test.run":        {`{"paths":["flai/internal/verify"," docs "],"all":true,"max":3,` + rid + `}`, "test --all --max=3 --json -- flai/internal/verify docs", ""},
 	// S-0985, ADR-0391 §6: the manual tiers, their schedules, and their last runs
 	"tests.manual": {`{}`, "test --manual --json", ""},
-	// S-1019, ADR-0398 §8: the template upgrade session, its reads answered in flai serve's process, its
-	// writes the flai upgrade commands under the template-upgrade host action
-	"upgrade.status":  {`{}`, "", ""},
-	"upgrade.file":    {`{"path":"CLAUDE.md"}`, "", ""},
-	"upgrade.start":   {`{"ref":"1.2.0","vars":["team=billing","motto=--not a flag"],` + rid + `}`, "upgrade start --ref=1.2.0 --var=team=billing --var=motto=--not a flag --json", ""},
-	"upgrade.approve": {`{"paths":["CLAUDE.md","design/conventions/./git.md"],` + rid + `}`, "upgrade approve --json -- CLAUDE.md design/conventions/git.md", ""},
-	"upgrade.finish":  {`{"trailers":["Co-Authored-By: Olive <olive@example.test>"],` + rid + `}`, "upgrade finish --trailer=" + Trailer + " --trailer=Co-Authored-By: Olive <olive@example.test> --json", ""},
-	"upgrade.abandon": {`{` + rid + `}`, "upgrade abandon --json", ""},
-	// S-1021: a block restored, approved as it is, or talked about
-	"upgrade.block": {`{"path":"./CLAUDE.md","block":2,"action":"say","text":" --keep the build line\nand the test line ",` + rid + `}`, "upgrade block --say=--keep the build line\nand the test line --json -- CLAUDE.md 2", ""},
-	// S-1027, ADR-0400 §8: a story's rebase merge, its reads answered in flai serve's process, its block
-	// action flai upgrade block --story under the rebase-merge host action
-	"merge.status": {`{"story":"S-0042"}`, "", ""},
-	"merge.file":   {`{"story":"S-0042","path":"flai/cmd/root.go"}`, "", ""},
-	"merge.block":  {`{"story":"S-0042","path":"./flai/cmd/root.go","block":1,"action":"restore",` + rid + `}`, "upgrade block --story=S-0042 --restore --json -- flai/cmd/root.go 1", ""},
 	// S-0270: flai verify for a story, and its last report, which flai serve
 	// answers in its own process, with no command line (S-0662)
 	"verify.run":     {`{"id":"S-0001","max":3,` + rid + `}`, "verify S-0001 --max=3 --json", ""},
@@ -165,16 +180,6 @@ var good = map[string]struct {
 	"issue.close": {`{"id":"I-0007","reason":" fixed by\n S-0275 ",` + rid + `}`, "issue close I-0007 --reason=fixed by S-0275 --autocommit --trailer=" + Trailer + " --json", ""},
 	// S-0417: a role the project defines, with its item and its inputs in order
 	"role.run": {`{"name":"reviewer","item":"S-0001","inputs":[{"name":"focus","value":"docs --only"},{"name":"depth","value":"2"}],` + rid + `}`, "role run reviewer S-0001 --input=focus=docs --only --input=depth=2 --json", ""},
-	// S-0984: a formula's instance, with its inputs in order, its epic, and ready, committed for the dashboard
-	"formula.run": {`{"name":"release-check","inputs":[{"name":"version","value":"--json 1.4.0"},{"name":"area","value":"the\ndocs"}],"epic":"E-0007","ready":true,` + rid + `}`,
-		"formula run release-check --input=version=--json 1.4.0 --input=area=the\ndocs --epic=E-0007 --ready --autocommit --trailer=" + Trailer + " --json", ""},
-	// S-1040: the host-wide checks moved into the projects named, or the request's, and removed
-	"settings.checks_move":  {`{"to":["/home/me/git/blog","/home/me/git/shop"],` + rid + `}`, "serve checks move --to=/home/me/git/blog --to=/home/me/git/shop --json", ""},
-	"settings.checks_clear": {`{` + rid + `}`, "serve checks clear --host-wide --json", ""},
-	// S-1044: every story's agent usage measured from flai serve's logs and written
-	"usage.measure": {`{` + rid + `}`, "serve agent usage --all --write --json", ""},
-	// S-1045: the design system started as flai design init starts it, committed for the dashboard
-	"design.init": {`{"topics":[" ui ","flaiover"],` + rid + `}`, "design init --autocommit --trailer=" + Trailer + " --topics=ui --topics=flaiover --json", ""},
 }
 
 // manifestSave is a save of the strategic agents' settings: a value of every
@@ -187,8 +192,10 @@ const (
 		`planning.agent={"harness":"claude-code","model":"claude-sonnet-5","provider":"litellm","config":{"effort":"medium"}} planning.schedule=0 6 * * 1-5`
 )
 
-// refused is, per method, params that must never reach a command line.
-var refused = map[string][]string{
+// specsRefused is what each method of specs refuses, and, beside them, each of
+// the assistant's methods that takes params, whose valid calls its own tests
+// make.
+var specsRefused = map[string][]string{
 	"item.move":     {`{"id":"--help","to":"ready",` + rid + `}`, `{"id":"S-0001","to":"--yes",` + rid + `}`, `{"id":"S-0001; rm -rf /","to":"ready",` + rid + `}`, `{"id":"S-0001","to":"ready"}`, `{"id":"S-0001","to":"ready","request_id":"x"}`},
 	"item.order":    {`{"id":"S-0002","before":"--top",` + rid + `}`, `{"id":"S-0002","top":true,"bottom":true,` + rid + `}`, `{"id":"S-0002",` + rid + `}`},
 	"item.block":    {`{"id":"T-0001","reason":"  ",` + rid + `}`, `{"id":"T","reason":"x",` + rid + `}`},
@@ -376,15 +383,6 @@ var refused = map[string][]string{
 		`{"id":"--help",` + rid + `}`, `{"id":"S-0001",` + rid + `}`, `{"id":"I-0001 --story=S-1",` + rid + `}`, `{"id":"I-0001","story":"E-0001",` + rid + `}`,
 		`{"id":"I-0001","story":"--json",` + rid + `}`, `{"id":"I-0001","cost":"x",` + rid + `}`, `{` + rid + `}`, `{"id":"I-0001"}`,
 	},
-	// S-0984: a formula's name, each input's name one word and its value with no NUL, an epic's ID
-	"formula.run": {
-		`{` + rid + `}`, `{"name":"--help",` + rid + `}`, `{"name":"Release Check",` + rid + `}`, `{"name":"release-check --ready",` + rid + `}`,
-		`{"name":["release-check"],` + rid + `}`, `{"name":"release-check","inputs":[{"name":"--epic","value":"E-1"}],` + rid + `}`,
-		`{"name":"release-check","inputs":[{"name":"version=1","value":"2"}],` + rid + `}`, `{"name":"release-check","inputs":[{"name":"","value":"2"}],` + rid + `}`,
-		`{"name":"release-check","inputs":[{"name":"version","value":"1\u0000"}],` + rid + `}`, `{"name":"release-check","inputs":{"version":"1"},` + rid + `}`,
-		`{"name":"release-check","epic":"S-0001",` + rid + `}`, `{"name":"release-check","epic":"--json",` + rid + `}`, `{"name":"release-check","ready":"yes",` + rid + `}`,
-		`{"name":"release-check"}`,
-	},
 	"issue.close": {
 		`{"id":"--help","reason":"r",` + rid + `}`, `{"id":"I-1; ls","reason":"r",` + rid + `}`, `{"id":"S-0001","reason":"r",` + rid + `}`,
 		`{"id":"I-0001",` + rid + `}`, `{"id":"I-0001","reason":" \n ",` + rid + `}`, `{"id":"I-0001","reason":["r"],` + rid + `}`, `{"id":"I-0001","reason":"r"}`,
@@ -395,36 +393,6 @@ var refused = map[string][]string{
 	"assistant.send":   {`{"text":" \n ",` + rid + `}`, `{"id":"a/b","text":"hi",` + rid + `}`, `{"text":"hi"}`, `{"text":["hi"],` + rid + `}`},
 	"assistant.read":   {`{"id":"",` + rid + `}`, `{"id":"c-1","at":"yesterday",` + rid + `}`, `{"id":"c-1"}`},
 	"assistant.delete": {`{` + rid + `}`, `{"id":"c 1",` + rid + `}`, `{"id":"c-1"}`},
-	// S-1019: no field the method does not name, a path of the session from the project's root, a ref and
-	// variables that are no flag, paths or all but not both, trailers of one line; refused before flai runs
-	"upgrade.status": {`"--force"`, `[]`, `{"path":"CLAUDE.md"}`, `{` + rid + `}`},
-	"upgrade.file": {`{}`, `{"path":""}`, `{"path":"../x"}`, `{"path":"a/../../x"}`, `{"path":"/etc/passwd"}`, `{"path":"-x"}`, `{"path":"a\nb"}`,
-		`{"path":["CLAUDE.md"]}`, `{"path":"CLAUDE.md","all":true}`},
-	"upgrade.start": {`{"ref":"--help",` + rid + `}`, `{"ref":"1.2.0 --force",` + rid + `}`, `{"ref":"a..b",` + rid + `}`, `{"vars":["team"],` + rid + `}`,
-		`{"vars":["=billing"],` + rid + `}`, `{"vars":["--template=x=1"],` + rid + `}`, `{"vars":["team=a\nb"],` + rid + `}`, `{"vars":"team=billing",` + rid + `}`,
-		`{"force":true,` + rid + `}`, `["--force"]`, `{"ref":"1.2.0"}`},
-	"upgrade.approve": {`{` + rid + `}`, `{"paths":[],` + rid + `}`, `{"paths":["CLAUDE.md"],"all":true,` + rid + `}`, `{"paths":["../x"],` + rid + `}`,
-		`{"paths":["/etc/passwd"],` + rid + `}`, `{"paths":[""],` + rid + `}`, `{"paths":["--all"],` + rid + `}`, `{"paths":"CLAUDE.md",` + rid + `}`,
-		`{"all":"yes",` + rid + `}`, `{"all":true}`},
-	"upgrade.finish": {`{"trailers":["not a trailer"],` + rid + `}`, `{"trailers":["Signed-off-by: a\nb"],` + rid + `}`, `{"trailers":["--no-verify: x"],` + rid + `}`,
-		`{"trailers":"Signed-off-by: a",` + rid + `}`, `{"push":true,` + rid + `}`, `{}`},
-	"upgrade.abandon": {`"--force"`, `{"keep":true,` + rid + `}`, `{}`},
-	// S-1021: a path of the session, a block from 1, one of the three actions, text for say alone and not blank
-	"upgrade.block": {`{"block":1,"action":"approve",` + rid + `}`, `{"path":"../x","block":1,"action":"approve",` + rid + `}`, `{"path":"-x","block":1,"action":"approve",` + rid + `}`,
-		`{"path":"CLAUDE.md","action":"approve",` + rid + `}`, `{"path":"CLAUDE.md","block":0,"action":"approve",` + rid + `}`, `{"path":"CLAUDE.md","block":-1,"action":"approve",` + rid + `}`,
-		`{"path":"CLAUDE.md","block":"1","action":"approve",` + rid + `}`, `{"path":"CLAUDE.md","block":1.5,"action":"approve",` + rid + `}`, `{"path":"CLAUDE.md","block":1,` + rid + `}`,
-		`{"path":"CLAUDE.md","block":1,"action":"merge",` + rid + `}`, `{"path":"CLAUDE.md","block":1,"action":"--restore",` + rid + `}`, `{"path":"CLAUDE.md","block":1,"action":"say",` + rid + `}`,
-		`{"path":"CLAUDE.md","block":1,"action":"say","text":" \n ",` + rid + `}`, `{"path":"CLAUDE.md","block":1,"action":"say","text":"a\u0000b",` + rid + `}`,
-		`{"path":"CLAUDE.md","block":1,"action":"restore","text":"why",` + rid + `}`, `{"path":"CLAUDE.md","block":1,"action":"approve","text":"",` + rid + `}`,
-		`{"path":"CLAUDE.md","block":1,"action":"approve","all":true,` + rid + `}`, `{"path":"CLAUDE.md","block":1,"action":"approve"}`},
-	// S-1027: a story's ID as flai writes it, a path of its merge, and the block's checks as upgrade.block's
-	"merge.status": {`{}`, `{"story":"s-42"}`, `{"story":"S-0042 --json"}`, `{"story":"--help"}`, `{"story":"S-0042","path":"x"}`, `"S-0042"`},
-	"merge.file": {`{"path":"CLAUDE.md"}`, `{"story":"S-0042"}`, `{"story":"S-0042","path":"../x"}`, `{"story":"S-0042","path":"-x"}`,
-		`{"story":"../S-0042","path":"CLAUDE.md"}`, `{"story":"S-0042","path":"CLAUDE.md","block":1}`},
-	"merge.block": {`{"path":"CLAUDE.md","block":1,"action":"approve",` + rid + `}`, `{"story":"--all","path":"CLAUDE.md","block":1,"action":"approve",` + rid + `}`,
-		`{"story":"S-0042","path":"../x","block":1,"action":"approve",` + rid + `}`, `{"story":"S-0042","path":"CLAUDE.md","block":0,"action":"approve",` + rid + `}`,
-		`{"story":"S-0042","path":"CLAUDE.md","block":1,"action":"merge",` + rid + `}`, `{"story":"S-0042","path":"CLAUDE.md","block":1,"action":"say","text":" ",` + rid + `}`,
-		`{"story":"S-0042","path":"CLAUDE.md","block":1,"action":"restore","text":"why",` + rid + `}`, `{"story":"S-0042","path":"CLAUDE.md","block":1,"action":"approve"}`},
 	// S-0417: a role's name in kebab case, an item's ID, each input's name one word and its value one line, inputs in a list
 	"role.run": {
 		`{"name":"--help",` + rid + `}`, `{"name":"Reviewer",` + rid + `}`, `{"item":"S-0001",` + rid + `}`, `{"name":"reviewer","item":"--help",` + rid + `}`,
@@ -432,15 +400,6 @@ var refused = map[string][]string{
 		`{"name":"reviewer","inputs":[{"name":"a=b","value":"v"}],` + rid + `}`, `{"name":"reviewer","inputs":[{"name":"focus","value":"a\n--help"}],` + rid + `}`,
 		`{"name":"reviewer","inputs":{"focus":"docs"},` + rid + `}`, `{"name":"reviewer"}`,
 	},
-	// S-1040: a root that is not absolute or not one line, roots not a list, and no request ID; clear takes no params
-	"settings.checks_move":  {`{"to":["blog"],` + rid + `}`, `{"to":["/a","./b"],` + rid + `}`, `{"to":["/a\n--help"],` + rid + `}`, `{"to":["/a\u0000"],` + rid + `}`, `{"to":"/home/me/git/blog",` + rid + `}`, `{"to":["/home/me/git/blog"]}`},
-	"settings.checks_clear": {`"--force"`, `["--host-wide"]`, `{}`},
-	// S-1044: usage.measure's params are an object, and it needs a request ID
-	"usage.measure": {`"--force"`, `["--all"]`, `{}`},
-	// S-1045: topics that are topic words, sub-projects the manifest lists (the harbour's lists none), no
-	// other field, and a request ID
-	"design.init": {`{"topics":["--json"],` + rid + `}`, `{"topics":["a,b"],` + rid + `}`, `{"topics":["two words"],` + rid + `}`, `{"topics":"ui",` + rid + `}`,
-		`{"projects":["--trailer=x"],` + rid + `}`, `{"projects":["web"],` + rid + `}`, `{"force":true,` + rid + `}`, `["--force"]`, `{"topics":["ui"]}`},
 }
 
 type recorder struct {
@@ -468,32 +427,103 @@ func hostFor(name string) Host {
 	return Host{Enabled: func(a, _ string) bool { return a == action }}
 }
 
-// coveredSpecs are the methods good and refused cover with every call: the
-// specs, the formulas' (S-0984), the template upgrade's (S-1019), the
-// host-wide checks' (S-1040), the usage measure's (S-1044), and the design
-// system's (S-1045).
+// coveredSpecs are the methods good and refused cover with every call: those
+// of every table a cover names.
 func coveredSpecs() map[string]spec {
-	out := specs()
-	maps.Copy(out, formulaSpecs())
-	maps.Copy(out, upgradeSpecs(systemGit))
-	maps.Copy(out, checksStateSpecs())
-	maps.Copy(out, usageSpecs())
-	maps.Copy(out, designSpecs())
+	out := map[string]spec{}
+	for _, c := range writeCovers {
+		maps.Copy(out, c.table())
+	}
 	return out
 }
 
-func TestEveryWriteIsCovered(t *testing.T) {
-	covered := coveredSpecs()
-	for name := range covered {
-		if _, ok := good[name]; !ok {
-			t.Errorf("%s has no valid call in good: add one with the command line it must become", name)
+// coverFaults says, by method, what the covers leave out of the tables they
+// name or declare twice, and the calls they declare for no method of them.
+func coverFaults(covers []writeCover) []string {
+	covered := map[string]bool{}
+	calls, refusals := map[string]int{}, map[string]int{}
+	for _, c := range covers {
+		for name := range c.table() {
+			covered[name] = true
 		}
-		if len(refused[name]) == 0 {
-			t.Errorf("%s has no refusals in refused: say what must never reach its command line", name)
+		for name := range c.good {
+			calls[name]++
+		}
+		for name, params := range c.refused {
+			if len(params) > 0 {
+				refusals[name]++
+			}
 		}
 	}
-	if len(good) != len(covered) {
-		t.Errorf("good names %d methods, there are %d", len(good), len(covered))
+	var faults []string
+	for name := range covered {
+		if calls[name] == 0 {
+			faults = append(faults, name+" has no valid call: add one, with the command line it must become, to its table's cover")
+		}
+		if refusals[name] == 0 {
+			faults = append(faults, name+" has no refusals: say in its table's cover what must never reach its command line")
+		}
+	}
+	for name, n := range calls {
+		if n > 1 {
+			faults = append(faults, name+" has its valid call declared twice")
+		}
+		if !covered[name] {
+			faults = append(faults, name+" has a valid call, but no table a cover names holds it")
+		}
+	}
+	for name, n := range refusals {
+		if n > 1 {
+			faults = append(faults, name+" has its refusals declared twice")
+		}
+	}
+	slices.Sort(faults)
+	return faults
+}
+
+func TestEveryWriteIsCovered(t *testing.T) {
+	for _, fault := range coverFaults(writeCovers) {
+		t.Error(fault)
+	}
+}
+
+func TestCoverFaultsNameTheMethod(t *testing.T) {
+	table := func(methods ...string) func() map[string]spec {
+		return func() map[string]spec {
+			out := map[string]spec{}
+			for _, m := range methods {
+				out[m] = spec{}
+			}
+			return out
+		}
+	}
+	calls := func(methods ...string) map[string]goodCall {
+		out := map[string]goodCall{}
+		for _, m := range methods {
+			out[m] = goodCall{params: `{}`}
+		}
+		return out
+	}
+	no := []string{`{"id":"--help"}`}
+	whole := writeCover{table: table("a.new"), good: calls("a.new"), refused: map[string][]string{"a.new": no}}
+	for _, c := range []struct {
+		name  string
+		cover writeCover
+		want  []string
+	}{
+		{"nothing left out", writeCover{table: table("b.new"), good: calls("b.new"), refused: map[string][]string{"b.new": no}}, nil},
+		{"no valid call", writeCover{table: table("b.new"), refused: map[string][]string{"b.new": no}},
+			[]string{"b.new has no valid call: add one, with the command line it must become, to its table's cover"}},
+		{"no refusals", writeCover{table: table("b.new"), good: calls("b.new"), refused: map[string][]string{"b.new": {}}},
+			[]string{"b.new has no refusals: say in its table's cover what must never reach its command line"}},
+		{"declared twice", writeCover{table: table("b.new"), good: calls("a.new", "b.new"), refused: map[string][]string{"a.new": no, "b.new": no}},
+			[]string{"a.new has its refusals declared twice", "a.new has its valid call declared twice"}},
+		{"a call of no covered method", writeCover{table: table(), good: calls("b.new")},
+			[]string{"b.new has a valid call, but no table a cover names holds it"}},
+	} {
+		if got := coverFaults([]writeCover{whole, c.cover}); !slices.Equal(got, c.want) {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
 	}
 }
 
@@ -3842,7 +3872,9 @@ func TestTheJournalNamesTheReleaseAnUpgradeAskedFor(t *testing.T) {
 }
 
 // detachedWrites are the methods whose record outlives flai serve (S-0109),
-// the usage measure's among them (S-1044).
+// the usage measure's among them (S-1044). They are not taken from every
+// registered table: that would add upgrade.start and upgrade.finish, which
+// these tests do not run (S-1092).
 func detachedWrites() []string {
 	var out []string
 	table := specs()
