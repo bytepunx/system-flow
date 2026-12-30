@@ -125,7 +125,7 @@ flai upgrade abandon
 
 #### When start or finish says the main checkout is not on main
 
-Both refuse and change nothing while the main checkout is on another branch, such as a `template-upgrade` left from an upgrade done by hand ([ADR-0418](../../../design/adrs/0418-a-template-upgrade-session-starts-and-finishes-only-on-the-project-s-main.md)). Put it right in this order, in the main checkout. Where the refusal names another branch than `main`, use that one.
+Both refuse and change nothing while the main checkout is on another branch, such as a `template-upgrade` left from an upgrade done by hand, or on no branch ([ADR-0418](../../../design/adrs/0418-a-template-upgrade-session-starts-and-finishes-only-on-the-project-s-main.md)). Put it right in this order, in the main checkout. Where the refusal names another branch than `main`, use that one. On no branch, a detached HEAD, give its commits one first with `git switch -c old-work`, and use that name for the old branch below.
 
 1. See what main lacks. Decide whether each commit belongs on main:
 
@@ -133,20 +133,21 @@ Both refuse and change nothing while the main checkout is on another branch, suc
    git log --oneline main..HEAD
    ```
 
-2. See what is uncommitted, flai's own files under `wip/` among it. Git carries these files over in the next step, or refuses to switch and names those that differ between the branches. Commit those on the old branch first, and merge it in step 3:
+2. See what is uncommitted, flai's own files under `wip/` among it. Git carries these files over in the next step, or refuses to switch and names those that differ between the branches. Commit those on the old branch first; step 3 brings them to main:
 
    ```bash
    git status --short
    ```
 
-3. Go back to main, then merge what step 1 found to belong there:
+3. Go back to main. Then merge the old branch when main should have all its commits, or take only the commits that belong there:
 
    ```bash
    git switch main
-   git merge template-upgrade     # only when main should have its commits
+   git merge template-upgrade     # every commit on it
+   git cherry-pick <commit>       # or one commit alone
    ```
 
-4. Rename the old branch, which keeps its commits. Delete it instead, with `git branch -d`, when main has them all:
+4. Rename an old branch named `template-upgrade`, or any other the refusal names as in the way. Renaming keeps its commits. Delete it instead, with `git branch -d`, when main has them all. A branch with another name can stay as it is:
 
    ```bash
    git branch -m template-upgrade old-template-upgrade
