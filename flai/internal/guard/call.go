@@ -291,9 +291,9 @@ func (g Guard) asSubAgent(c Call) Verdict {
 			if !readOnly {
 				continue
 			}
-			file := written(s)
+			file := g.written(s)
 			if ran, ok := klusterExecCommand(s.args); ok && file == "" {
-				file = written(simple{args: ran})
+				file = g.written(simple{args: ran})
 			}
 			if file != "" {
 				return deny(fmt.Sprintf("a sub-agent (%s) cannot run %q: it reads, and it writes no file but under the temporary folder (ADR-0141); this writes %s. Put the correction in your final message; the story's agent makes it.", who, run, leads(file)))

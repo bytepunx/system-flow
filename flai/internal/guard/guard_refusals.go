@@ -606,6 +606,17 @@ func trackedScript(name string) bool {
 	return err == nil && strings.HasPrefix(out, "scripts/") && !strings.Contains(out, "\n")
 }
 
+// tracked says whether git tracks the file name, relative to the working
+// directory, in the checkout that directory is in, with Tracked, or, while it
+// is nil, by asking git.
+func (g Guard) tracked(name string) bool {
+	if g.Tracked != nil {
+		return g.Tracked(name)
+	}
+	out, err := execx.System{}.Run("", "git", "ls-files", "--error-unmatch", "--", name)
+	return err == nil && out != "" && !strings.Contains(out, "\n")
+}
+
 // shebangShell says whether a file's text begins with a #! line that names a
 // shell, directly, as #!/bin/sh, or through env, as #!/usr/bin/env bash.
 func shebangShell(text []byte) bool {

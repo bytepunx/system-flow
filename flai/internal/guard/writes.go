@@ -158,47 +158,77 @@ const patchNames = "the files the patch names"
 // written is the first file the simple command c writes outside the
 // temporary folder (S-0368, ADR-0141), as writes finds them, "" when it
 // writes none.
-func written(c simple) string { return outside(writes(c)) }
+func (g Guard) written(c simple) string { return outside(g.writes(c)) }
 
 // writes are every file the simple command c writes, under the temporary
 // folder or not, in the order it names them (S-0920, ADR-0351): the targets
-// of its redirections, and the operands of tee, sed -i, perl -i, cp, mv, rm,
-// touch, mkdir, rmdir, truncate, ln, install, patch, or dd of=, or of a
-// formatter given its write flag. Its program is found past assignments and
-// wrappers such as env, sudo, timeout, and xargs; a shell's -c script,
-// eval's words, and find -exec's command are judged too.
-func writes(c simple) []string {
-	files := slices.Clone(c.targets)
+// of its redirections, and what operands finds its program writes. Its
+// program is found past assignments and wrappers such as env, sudo, timeout,
+// and xargs; a shell's -c script, eval's words, and find -exec's command are
+// judged too. A command substitution that stands for an operand is a file the
+// guard cannot tell, and so are the operands xargs gives a program.
+func (g Guard) writes(c simple) []string {
+	out := slices.Clone(c.targets)
 	i := program(c.args)
+	for j, w := range c.args[:i] {
+		if path.Base(w) == "time" {
+			flags, _ := getopt(c.args[j+1:i], "fo", "output=", "format=")
+			out = append(out, files(flags, "-o", "--output")...)
+		}
+	}
 	if i == len(c.args) {
-		return files
+		return out
 	}
 	name, rest := path.Base(c.args[i]), c.args[i+1:]
 	switch {
 	case slices.Contains(shells, name):
 		script, _ := commandScript(rest)
-		return append(files, writesOf(script)...)
+		return append(out, g.writesOf(script)...)
 	case name == "eval":
-		return append(files, writesOf(strings.Join(rest, " "))...)
+		return append(out, g.writesOf(strings.Join(rest, " "))...)
 	case name == "find":
+		out = append(out, findFiles(rest)...)
 		for j, f := range rest {
 			if f == "-exec" || f == "-execdir" || f == "-ok" || f == "-okdir" {
-				return append(files, writes(simple{args: rest[j+1:]})...)
+				return append(out, g.writes(simple{args: rest[j+1:]})...)
 			}
 		}
-		return files
+		return out
 	}
-	return append(files, operands(name, rest)...)
+	if reads := xargsReads(c.args[:i]); reads != "" {
+		rest = append(slices.Clone(rest), reads)
+	}
+	if c.cut && (len(positionals(rest, nil)) > 0 || !slices.Contains(copies, name)) {
+		rest = append(slices.Clone(rest), madeName)
+	}
+	return append(out, g.operands(name, rest)...)
+}
+
+// copies are the programs that write their last operand alone, so that a
+// command substitution before any other is not one they write.
+var copies = []string{"cp", "install", "ln", "rsync", "scp"}
+
+// xargsReads is xargsNames when words, those before a program, have xargs run
+// it with operands it reads, not in the place of a word -I names; else "".
+func xargsReads(words []string) string {
+	i := slices.IndexFunc(words, func(w string) bool { return path.Base(w) == "xargs" })
+	if i < 0 {
+		return ""
+	}
+	if flags, _ := getopt(words[i+1:], "InPLdEsa:ie", "replace"); has(flags, "-I", "-i", "--replace") {
+		return ""
+	}
+	return xargsNames
 }
 
 // writesOf are every file a script writes, as writes finds them in each of
 // its simple commands.
-func writesOf(script string) []string {
-	var files []string
+func (g Guard) writesOf(script string) []string {
+	var out []string
 	for _, c := range parse(script) {
-		files = append(files, writes(c)...)
+		out = append(out, g.writes(c)...)
 	}
-	return files
+	return out
 }
 
 // outside is the first of files that is not under the temporary folder.
@@ -236,13 +266,22 @@ func program(args []string) int {
 }
 
 // operands are the files a program given rest writes, whichever it reaches.
-func operands(name string, rest []string) []string {
+func (g Guard) operands(name string, rest []string) []string {
 	if values, ok := operandValues[name]; ok {
 		return positionals(rest, values)
 	}
+	if reads, ok := writers[name]; ok {
+		return reads(rest)
+	}
 	switch name {
-	case "sed":
-		return sedFiles(rest)
+	case "sed", "gsed":
+		return g.sedFiles(rest)
+	case "make", "gmake":
+		return g.makeFiles(rest)
+	case "awk", "gawk":
+		return gawkFiles(rest)
+	case "git":
+		return gitFiles(rest)
 	case "perl":
 		return perlFiles(rest)
 	case "cp", "install", "ln":
@@ -339,54 +378,6 @@ func flagged(rest []string, letter rune, long ...string) bool {
 func orHere(files []string) []string {
 	if len(files) == 0 {
 		return []string{"."}
-	}
-	return files
-}
-
-// sedFiles are the files sed edits in place, none without -i or --in-place:
-// its operands but the script, unless -e or -f gives the script. A short
-// flag's letters are read as sed reads them: i takes the rest of the word as
-// a suffix, and e, f, and l a value, the rest of the word or the next.
-func sedFiles(rest []string) []string {
-	inPlace, script := false, false
-	var files []string
-	for i := 0; i < len(rest); i++ {
-		w := rest[i]
-		switch {
-		case w == "--in-place" || strings.HasPrefix(w, "--in-place="):
-			inPlace = true
-		case w == "--expression" || w == "--file":
-			script = true
-			i++
-		case strings.HasPrefix(w, "--expression=") || strings.HasPrefix(w, "--file="):
-			script = true
-		case w == "--line-length":
-			i++
-		case strings.HasPrefix(w, "--"):
-			// another long flag, which takes no value
-		case strings.HasPrefix(w, "-") && len(w) > 1:
-			for j, l := range w[1:] {
-				if l == 'i' {
-					inPlace = true
-					break
-				}
-				if l == 'e' || l == 'f' || l == 'l' {
-					script = script || l != 'l'
-					if j == len(w)-2 {
-						i++
-					}
-					break
-				}
-			}
-		default:
-			files = append(files, w)
-		}
-	}
-	if !inPlace {
-		return nil
-	}
-	if !script && len(files) > 0 {
-		files = files[1:]
 	}
 	return files
 }

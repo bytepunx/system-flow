@@ -92,7 +92,7 @@ func TestWrittenFindsAShellCommandsWrite(t *testing.T) {
 	} {
 		got := ""
 		for _, s := range parse(c.line) {
-			if got = written(s); got != "" {
+			if got = g.written(s); got != "" {
 				break
 			}
 		}
@@ -127,14 +127,14 @@ func TestWritesFindsEveryFileACommandWrites(t *testing.T) {
 	} {
 		var got []string
 		for _, s := range parse(c.line) {
-			got = append(got, writes(s)...)
+			got = append(got, g.writes(s)...)
 		}
 		if !slices.Equal(got, c.want) {
 			t.Errorf("%q writes %q, want %q", c.line, got, c.want)
 		}
 		first := ""
 		for _, s := range parse(c.line) {
-			if first = written(s); first != "" {
+			if first = g.written(s); first != "" {
 				break
 			}
 		}

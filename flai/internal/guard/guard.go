@@ -340,7 +340,9 @@ import (
 // past 64 KB (ADR-0361); while it is nil the file system is read, and a file
 // that is not a regular one is not opened. ProjectScript says whether git
 // tracks such a file under the scripts/ folder of the working directory's
-// checkout, whose script passes; while it is nil git is asked.
+// checkout, whose script passes; while it is nil git is asked. Tracked says
+// whether git tracks a file, so that make may run the makefile it is
+// (ADR-0414); while it is nil git is asked.
 //
 // GitDir is the git folder a checkout shares with its repository's other
 // worktrees, by which the guard tells this project's repository from another
@@ -379,6 +381,7 @@ type Guard struct {
 	NoValue         NoValue
 	ReadScript      func(name string) ([]byte, error)
 	ProjectScript   func(name string) bool
+	Tracked         func(name string) bool
 	GitDir          func(folder string) (string, error)
 	Folder          func(name string) bool
 	// Merge holds the merger's run on a story's rebase merge to that story's

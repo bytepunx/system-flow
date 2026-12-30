@@ -254,12 +254,12 @@ func (h held) shellWrite(line string) (call, what, why, needs string) {
 		what = fmt.Sprintf("run %q", call)
 		if on {
 			links = links || makesLink(s)
-			if file := closed(s, links); file != "" {
+			if file := h.g.closed(s, links); file != "" {
 				return call, what, "this writes, or changes to, " + leads(file) + ", and " + closedToShell, ""
 			}
 			continue
 		}
-		for _, file := range writes(s) {
+		for _, file := range h.g.writes(s) {
 			if temporary(file) {
 				continue
 			}

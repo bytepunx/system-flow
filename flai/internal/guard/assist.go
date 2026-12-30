@@ -89,8 +89,8 @@ var (
 // command. A file under the temporary folder counts only when it leads out of
 // it, by where it leads, or, by its own name, when the line made a link
 // before, links, that it may be written through (ADR-0414 § 6).
-func closed(c simple, links bool) string {
-	files := writes(c)
+func (g Guard) closed(c simple, links bool) string {
+	files := g.writes(c)
 	if i := program(c.args); i < len(c.args) {
 		rest := c.args[i+1:]
 		script := ""
@@ -110,7 +110,7 @@ func closed(c simple, links bool) string {
 		}
 		for _, inner := range parse(script) {
 			links = links || makesLink(inner)
-			if f := closed(inner, links); f != "" {
+			if f := g.closed(inner, links); f != "" {
 				return f
 			}
 		}

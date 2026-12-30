@@ -59,10 +59,12 @@ func arguments(line string) [][]string {
 // arguments, the words without its redirections and their targets, and the
 // files its output redirections write, as written (S-0368), and what it
 // reads on its standard input. A descriptor duplication, such as 2>&1 or
-// >&2, writes no file.
+// >&2, writes no file. cut says a command substitution where a word of its
+// own is due ends the words parse gives it, as in rm $(cat list).
 type simple struct {
 	words, args, targets []string
 	in                   feed
+	cut                  bool
 }
 
 // The kinds of standard input a simple command reads, as parse finds them.
@@ -204,12 +206,16 @@ func parse(line string) []simple {
 		cur, awaits, feeding, made = simple{}, noTarget, noFeed, nil
 	}
 	// substitutes ends the word before a command substitution, which is the
-	// file a redirection waiting for its target writes
+	// file a redirection waiting for its target writes, or else cuts the
+	// command short
 	substitutes := func() {
+		apart := !inWord
 		end()
 		if awaits == fileTarget {
 			cur.targets, awaits = append(cur.targets, madeName), noTarget
+			return
 		}
+		cur.cut = apart && awaits == noTarget
 	}
 	for i, r := range line {
 		if i < skip {
