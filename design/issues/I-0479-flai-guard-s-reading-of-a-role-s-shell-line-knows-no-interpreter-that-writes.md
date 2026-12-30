@@ -2,11 +2,11 @@
 id: I-0479
 title: flai guard's reading of a role's shell line knows no interpreter that writes (python3, node, awk, curl -o, tar), takes env -S's glued string as one program, and allows /tmp by prefix without resolving a link
 class: impression
-status: open
+status: closed
 count: 3
 first_reported: 2026-12-14T06:11:42Z
 last_reported: 2026-12-30T05:54:45Z
-updated: 2026-12-30T05:57:32Z
+updated: 2026-12-30T07:04:37Z
 usage:
   strategic:
     - kind: analyzer
@@ -63,3 +63,4 @@ Found by the analysis in [2026-12-21-all.md](../analysis/2026-12-21-all.md).
 Found by the analysis in [2026-12-30-all.md](../analysis/2026-12-30-all.md).
 
 Story S-1087 remediates this issue, created from it at 2026-12-30T05:57:32Z.
+Closed 2026-12-30T07:04:37Z: Fixed by S-1087 (ADR-0414): flai guard reads the code a role's shell line gives an interpreter, or the script file it names, and the flags by which programs such as curl and tar write; splits the string env -S is given into the command it is; and follows the links of a path under the temporary folder. What it still cannot see is in ADR-0414 § 8. TestGuardReadsTheCodeStringAndLinkOfARolesShellLine in flai/cmd/guard_test.go reproduces the three forms at the hook, and the tests in flai/internal/guard cover each language, program, and link.
