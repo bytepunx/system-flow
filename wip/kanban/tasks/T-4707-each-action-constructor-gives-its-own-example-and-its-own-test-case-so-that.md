@@ -3,12 +3,18 @@ id: T-4707
 type: task
 nature: improvement
 title: Each action constructor gives its own example and its own test case, so that Examples and its tests are no shared lists
-status: backlog
+status: in-progress
 parent: S-1092
 owner: alex
 created: 2026-12-30T12:43:45Z
-updated: 2026-12-30T12:43:45Z
-transitions: []
+updated: 2026-12-30T15:51:57Z
+transitions:
+  - to: ready
+    at: 2026-12-30T15:51:56Z
+    by: agent-S-1092
+  - to: in-progress
+    at: 2026-12-30T15:51:57Z
+    by: agent-S-1092
 stream: S-1092
 tags: [cli]
 touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go]

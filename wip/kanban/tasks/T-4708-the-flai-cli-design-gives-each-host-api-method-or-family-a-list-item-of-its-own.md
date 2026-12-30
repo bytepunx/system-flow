@@ -3,12 +3,18 @@ id: T-4708
 type: task
 nature: improvement
 title: The flai CLI design gives each host API method or family a list item of its own, in place of one table row for all of them
-status: backlog
+status: in-progress
 parent: S-1092
 owner: alex
 created: 2026-12-30T12:43:58Z
-updated: 2026-12-30T12:44:52Z
-transitions: []
+updated: 2026-12-30T15:51:57Z
+transitions:
+  - to: ready
+    at: 2026-12-30T15:51:57Z
+    by: agent-S-1092
+  - to: in-progress
+    at: 2026-12-30T15:51:57Z
+    by: agent-S-1092
 stream: S-1092
 tags: [cli]
 touches: [design/system/flai-cli.md]

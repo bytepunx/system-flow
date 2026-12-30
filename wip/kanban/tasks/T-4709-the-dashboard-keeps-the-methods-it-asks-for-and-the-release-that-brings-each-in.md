@@ -3,12 +3,18 @@ id: T-4709
 type: task
 nature: improvement
 title: The dashboard keeps the methods it asks for and the release that brings each in one table sorted by method
-status: backlog
+status: in-progress
 parent: S-1092
 owner: alex
 created: 2026-12-30T12:44:19Z
-updated: 2026-12-30T12:44:19Z
-transitions: []
+updated: 2026-12-30T15:51:58Z
+transitions:
+  - to: ready
+    at: 2026-12-30T15:51:57Z
+    by: agent-S-1092
+  - to: in-progress
+    at: 2026-12-30T15:51:58Z
+    by: agent-S-1092
 stream: S-1092
 tags: [dashboard, cli]
 touches: [flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.ts, flaiover/src/lib/server/upgrade.ts, flaiover/src/lib/server/upgrade.test.ts, flaiover/src/lib/flaineed.ts, flai/internal/hostapi/contract_test.go]

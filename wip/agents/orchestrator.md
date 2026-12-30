@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2881.8348
-accrued_seconds: 1678238
-tasks_completed: 6990
-last_run: 2026-12-30T15:47:52Z
+accrued_cost: 2882.4771
+accrued_seconds: 1678284
+tasks_completed: 6991
+last_run: 2026-12-30T15:51:31Z
 ---
 
 # Orchestrator activity
@@ -48977,6 +48977,13 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 62
 - Cost: 0.2209 USD, estimated
+
+### 2026-12-30T15:51:31Z
+
+- Summary: Published flai 1.136.32 (tag flai/v1.136.32, pushed) under the threshold policy: 1 accepted story not yet released, at the count threshold of 1; value 150 USD a week. It bundles S-1097.
+- Items: S-1097
+- Seconds: 46
+- Cost: 0.6423 USD, estimated
 
 ## Refusals
 
