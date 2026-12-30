@@ -3714,7 +3714,7 @@ The agent has the diff reviewed before every move to review, the first time whil
 - It asks for the close-out, then hands one fresh verifier the diff at the commit it asked at and each criterion. The verifier names for each criterion the files that meet it or what is missing, and does not run the suite.
 - It edits nothing in the worktree until the close-out's `verified` event, even when the review is back first. Then it unticks each criterion the verifier found unmet, and fixes what the review and the close-out found in one commit, or asks you to waive a criterion.
 - After a fix it asks for the close-out again and, while it runs, hands a fresh verifier the review of the fix. That review reads the fix, the criteria found unmet, the other findings, and each criterion found met whose named files the fix changed. The whole diff is reviewed again only when the fix changed a file no finding named or asked for.
-- It moves the story to review once a close-out has passed at the branch's head and the reviews together cover the branch's change there.
+- It moves the story to review once a close-out has passed at the branch's head, a review has found every criterion met or you have waived it, and the reviews together cover the branch's change there. Before the move it ticks each criterion again with the files its review named as the evidence.
 - It never ticks a criterion met only in part.
 - Without sub-agents, or with the verifier off (`agent.roles.verify.enabled` false), the agent reviews the diff itself while the close-out runs.
 - A formula's instance needs no review.
