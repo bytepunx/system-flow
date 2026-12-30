@@ -7,7 +7,7 @@ count: 1
 cost: 1h
 first_reported: 2026-12-30T05:54:07Z
 last_reported: 2026-12-30T05:54:07Z
-updated: 2026-12-30T05:54:07Z
+updated: 2026-12-30T12:33:03Z
 ---
 
 # I-0587 A tagged flai release whose workflow fails is raised to nobody: flai serve says only that the release is not published, and the host stays behind main
@@ -30,3 +30,5 @@ git tags flai/v1.136.2 (2026-12-24T17:54Z) to flai/v1.136.8 (2026-12-29T06:20Z) 
 ## Remediation
 
 Found by the analysis in [2026-12-30-all.md](../analysis/2026-12-30-all.md).
+
+Story S-1098 remediates this issue, created from it at 2026-12-30T12:33:03Z.
