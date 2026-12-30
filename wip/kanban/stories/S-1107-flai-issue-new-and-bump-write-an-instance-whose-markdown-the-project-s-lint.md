@@ -6,9 +6,11 @@ title: flai issue new and bump write an instance whose markdown the project's li
 status: backlog
 owner: alex
 created: 2026-12-30T15:05:03Z
-updated: 2026-12-30T15:05:03Z
+updated: 2026-12-30T15:25:39Z
 transitions: []
-tags: []
+tags: [cli, issues]
+topics: [testing, docs, issues, adr]
+touches: [design/adrs/README.md, flai/internal/issues/issues.go, flai/internal/issues/record.go, flai/internal/issues/issues_test.go, flai/internal/issues/record_test.go, flai/internal/issues/fold_test.go, flai/internal/issues/impact_test.go, flai/internal/issues/merge_test.go, flai/internal/issues/same_second_test.go, flai/internal/issues/stories_test.go, flai/internal/issues/usage_test.go, flai/cmd/issue.go, flai/cmd/issue_test.go, flai/cmd/check.go, flai/cmd/check_test.go, flai/cmd/accept_summary_test.go, flai/cmd/stream_sync_test.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go, flai/internal/mergequeue/batch_test.go, flai/internal/serve/serve_test.go, docs/users/flai-reference.md, docs/users/flai.md, design/system/flai-cli.md, design/system/continuous-improvement.md, design/issues/I-0605-flai-issue-new-and-bump-write-an-instance-whose-markdown-the-project-s-lint.md, design/issues/I-0613-flai-issue-new-bump-and-close-write-a-title-note-or-reason-into-design-issues.md, design/issues/summary.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -23,6 +25,15 @@ cost_of_delay:
     time_lost_per_cycle: 25m
     by: flai
     at: 2026-12-30T15:05:03Z
+  value: 62.5
+  by: planner-S-1107
+  at: 2026-12-30T15:25:39Z
+forecast:
+  duration: 1h15m
+  delivery: 2026-12-31T17:19:00Z
+  basis: Lowered from flai's 2h17m (median 273 s per unit over 9 done large remediation stories, times size 30), since ten of its 28 touches are tests where only a call's arguments change, to the range of S-0836, S-0275, S-0911, and S-0978, which took 48m, 1h8m, 1h14m, and 1h26m of agent time.
+  by: planner-S-1107
+  at: 2026-12-30T15:25:39Z
 ---
 # S-1107 flai issue new and bump write an instance whose markdown the project's lint rejects, which stops every story entering validate until a branch fixes it
 
@@ -35,7 +46,35 @@ This story remediates [I-0605](../../../design/issues/I-0605-flai-issue-new-and-
 - [ ] I-0605 is closed with `flai issue close I-0605 --reason` saying what fixed it
 
 ## Tasks
+- T-4771 flai/internal/issues refuses a new, bumped, or closed issue whose markdown the project's lint rejects, writing nothing
+- T-4772 flai issue answers a lint refusal with exit 4 and each finding, and a close-out records any finding's words without being refused
+- T-4773 The design and the user guide say what flai issue refuses, and I-0605 and I-0613 are closed with what fixed them
 
 ## Notes
 
 Cost of delay inputs set by flai from I-0605. time_lost_per_cycle 25m: 25m per occurrence × 1 occurrence ÷ 1 cycle of 168h (first reported 2026-12-30T14:04:49Z, 0 days before this story; under one cycle counts as one).
+
+### Planning
+
+Proposed solution, to be confirmed on TH-1788 before T-4771 is built: `flai issue new`, `bump`, and `close` pass the issue they would write through `workitem.Repo.LintGuard`, as the writers of work items, threads, and digest entries do, and refuse text the lint rejects, writing nothing.
+
+The tasks also cover [I-0613](../../../design/issues/I-0613-flai-issue-new-bump-and-close-write-a-title-note-or-reason-into-design-issues.md), recorded after this story was made, which has the same cause and adds `close`, bare URLs, and email addresses.
+
+The story declared no touches. Where each came from:
+
+| Touch | Source |
+|-------|--------|
+| `flai/internal/issues/issues.go`, `record.go` | Layout: every issue file is written there |
+| `flai/internal/issues/issues_test.go`, `record_test.go` | Co-change and layout: the reproducing tests |
+| `fold_test.go`, `impact_test.go`, `merge_test.go`, `same_second_test.go`, `stories_test.go`, `usage_test.go`, all in `flai/internal/issues` | References: they call `Bump` or `Close`, whose arguments change |
+| `flai/cmd/accept_summary_test.go`, `flai/cmd/stream_sync_test.go`, `flai/internal/mergequeue/batch_test.go`, `flai/internal/serve/serve_test.go` | References: they call `Bump` |
+| `flai/cmd/issue.go`, `flai/internal/mcpserver/issues.go`, and their tests | Co-change and references: the commands and the MCP tools |
+| `flai/cmd/check.go`, `flai/cmd/check_test.go` | References: a close-out records findings through `RecordOnce` |
+| `docs/users/flai-reference.md`, `docs/users/flai.md`, `design/system/flai-cli.md`, `design/system/continuous-improvement.md` | Co-change and design: they describe the commands |
+| `design/adrs/README.md` | Layout: the ADR index, written with the new ADR, whose file no task can name yet |
+| The I-0605 and I-0613 files, `design/issues/summary.md` | Criterion 2 and T-4773: closing an issue writes both |
+
+No touch is a folder. `docs/operators/settings.md`, which co-change lists, is left out because no flag or setting changes. `flai/internal/hostapi` is left out because it already maps exit 4 of the issue commands to a refusal.
+
+- **Forecast, 1h15m:** lowered from flai's 2h17m, which counts 28 touches. Ten of them are tests where only a call's arguments change. S-0836, S-0275, S-0911, and S-0978, on the lint or the issue commands, took 48m, 1h8m, 1h14m, and 1h26m of agent time. The delivery moves by the same 1h2m.
+- **Cost of delay, 62.50 USD a week:** flai's figure, unchanged: 25m a cycle at 150 USD an hour, one cycle a week. I-0613's 10m is not in the inputs, which are the operator's.
