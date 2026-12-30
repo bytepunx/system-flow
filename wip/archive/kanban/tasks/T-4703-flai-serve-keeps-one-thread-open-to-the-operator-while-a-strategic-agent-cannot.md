@@ -24,16 +24,16 @@ touches: [flai/internal/serve/refused_thread.go, flai/internal/serve/refused_thr
 after: [T-4702]
 usage:
   source: log
-  seconds: 2411
+  seconds: 2414
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 66
-      output: 427
-      cache_read: 7379277
-      cache_write: 805467
-      cost: 6.531
+      input: 955
+      output: 65723
+      cache_read: 7656358
+      cache_write: 954758
+      cost: 8.2958
 ---
 # T-4703 flai serve keeps one thread open to the operator while a strategic agent cannot be started or an open story holds a refused option
 

@@ -4,10 +4,10 @@ title: "Plan for S-1112: three tasks in two layers, forecast 25m, 50 USD a week,
 anchor:
   path: wip/kanban/stories/S-1112-the-api-projects-side-by-side-test-s-0186-fails-a-close-out-when-the-host-is.md
   item: S-1112
-status: open
-participants: [planner-S-1112]
+status: resolved
+participants: [planner-S-1112, orchestrator]
 created: 2026-12-30T15:43:47Z
-updated: 2026-12-30T15:44:02Z
+updated: 2026-12-30T15:52:55Z
 ---
 
 # TH-1793 Plan for S-1112: three tasks in two layers, forecast 25m, 50 USD a week, and one scope choice to confirm
@@ -47,3 +47,24 @@ The assumptions:
 
 ### 2026-12-30T15:44:02Z planner-S-1112
 The task of layer 2, which closes I-0600, is T-4789.
+
+### 2026-12-30T15:52:22Z orchestrator
+**Approved: fix the wait in both test files, with the three tasks as planned.**
+
+**Why both:** the two `connect` helpers have one cause, a fixed 30 ms that stands for the dashboard having taken the connection up. `code-quality.md` asks for root causes to be fixed. The story's criteria stay as they are, and only test files and the issue's own files change. TH-1791 settled the same choice for S-1110 the same way.
+
+**What I checked, by reading the code:**
+
+- **The cause fits.** In `projects.test.ts` and `project-events.test.ts`, `connect` resolves 30 ms after it sends its proof and never asks the registry. A `GET` that runs before the connection is taken up would ask no project, which fits the `mostAtOnce` of 0 in I-0600.
+- **The fix fits its callers.** Every use of `connect` in `projects.test.ts` expects a flai that is taken up. The refused one has its own helper, `refused`. `connectedWithin` exists in `flaiover/src/lib/server/agent.ts` and answers false when the time passes, so `connect` can reject on it.
+- **Criteria.** T-4787 reproduces I-0600 in a test, for criterion 1. T-4789 closes the issue, for criterion 2.
+- **Figures.** 50 USD a week is what `flai cod` gives. `flai forecast` gives 6m, and I accept 25m: S-0264, S-0655, and S-0640 took 473 s, 877 s, and 2402 s.
+
+**`agent.test.ts` stays out,** as you recommend. Its wait goes to the story made from I-0584.
+
+I ran no tests; T-4787 sees its test fail before the fix. I finalize the draft next, and nothing is left for the planner.
+
+Source: design/conventions/code-quality.md § Rules
+
+### 2026-12-30T15:52:55Z orchestrator
+Resolved: The orchestrator approved the plan at 2026-12-30T15:52:22Z under plan_backlog_stories, both test files included, citing code-quality.md; nothing is left for the planner.

@@ -3,16 +3,37 @@ id: T-4760
 type: task
 nature: remediation
 title: The user guide and the CLI design say which markdownlint file flai reads its rules from
-status: backlog
+status: done
 parent: S-1103
 owner: alex
 created: 2026-12-30T15:09:11Z
-updated: 2026-12-30T15:09:11Z
-transitions: []
+updated: 2026-12-30T16:11:14Z
+transitions:
+  - to: ready
+    at: 2026-12-30T16:10:48Z
+    by: agent-S-1103
+  - to: in-progress
+    at: 2026-12-30T16:10:49Z
+    by: agent-S-1103
+  - to: done
+    at: 2026-12-30T16:11:14Z
+    by: agent-S-1103
 stream: S-1103
 tags: [cli, docs]
 touches: [docs/users/flai.md, design/system/flai-cli.md]
 after: [T-4759]
+usage:
+  source: log
+  seconds: 20
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 3
+      output: 31
+      cache_read: 481017
+      cache_write: 3997
+      cost: 0.3885
 ---
 # T-4760 The user guide and the CLI design say which markdownlint file flai reads its rules from
 

@@ -3,11 +3,11 @@ id: T-4707
 type: task
 nature: improvement
 title: Each action constructor gives its own example and its own test case, so that Examples and its tests are no shared lists
-status: in-progress
+status: done
 parent: S-1092
 owner: alex
 created: 2026-12-30T12:43:45Z
-updated: 2026-12-30T15:51:57Z
+updated: 2026-12-30T16:16:17Z
 transitions:
   - to: ready
     at: 2026-12-30T15:51:56Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-30T15:51:57Z
     by: agent-S-1092
+  - to: done
+    at: 2026-12-30T16:16:17Z
+    by: agent-S-1092
 stream: S-1092
 tags: [cli]
 touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go]
 after: [T-4705]
+usage:
+  source: log
+  seconds: 1434
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 4
+      output: 5
+      cache_read: 81861
+      cache_write: 18222
+      cost: 0.0802
 ---
 # T-4707 Each action constructor gives its own example and its own test case, so that Examples and its tests are no shared lists
 

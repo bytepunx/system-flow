@@ -24,16 +24,16 @@ touches: [design/system/flai-cli.md, design/system/project-manifest.md, design/s
 after: [T-4700, T-4701, T-4703]
 usage:
   source: log
-  seconds: 4
+  seconds: 92
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 2
-      output: 8
-      cache_read: 21792
-      cache_write: 6342
-      cost: 0.0225
+      input: 10
+      output: 710
+      cache_read: 82689
+      cache_write: 10311
+      cost: 0.0896
 ---
 # T-4704 The design and the guides say where an agent's refused option is stopped and how the operator learns of it, and I-0586 is closed
 

@@ -3,10 +3,10 @@ id: S-1091
 type: story
 nature: remediation
 title: A sub-agent role config the claude-code harness refuses is accepted by flai agent set, every strategic start then fails with no thread to the operator, and a story made meanwhile keeps the refused block after the default is fixed
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-30T12:32:54Z
-updated: 2026-12-30T15:13:52Z
+updated: 2026-12-30T16:16:55Z
 transitions:
   - to: ready
     at: 2026-12-30T13:13:26Z
@@ -14,13 +14,22 @@ transitions:
   - to: in-progress
     at: 2026-12-30T13:13:34Z
     by: agent-S-1091
+  - to: review
+    at: 2026-12-30T16:04:52Z
+    by: agent-S-1091
+  - to: validate
+    at: 2026-12-30T16:09:05Z
+    by: flai
+  - to: done
+    at: 2026-12-30T16:16:55Z
+    by: orchestrator
 blocked:
   - from: 2026-12-30T13:13:40Z
     until: 2026-12-30T13:14:41Z
     reason: awaiting the operator on TH-1769
 tags: [cli, dashboard]
 topics: [agents, harness, settings, threads]
-touches: [design/adrs/README.md, flai/internal/harness/refused.go, flai/internal/harness/refused_test.go, flai/internal/harness/adapters.go, flai/internal/harness/container.go, flai/internal/harness/harness.go, flaiover/src/lib/agent.ts, flaiover/src/lib/agent.test.ts, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/ItemEditor.svelte.test.ts, flai/cmd/agent.go, flai/cmd/edit.go, flai/cmd/items.go, flai/cmd/manifest.go, flai/cmd/agent_test.go, flai/cmd/edit_test.go, flai/cmd/manifest_test.go, flai/internal/mcpserver/items_write.go, flai/internal/mcpserver/items_write_test.go, flai/internal/hostapi/writes_test.go, docs/users/flai-reference.md, flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/internal/serve/refused_thread.go, flai/internal/serve/refused_thread_test.go, flai/internal/serve/agents_launch.go, design/system/flai-cli.md, design/system/project-manifest.md, design/system/strategic-agents.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/index.md, docs/operators/settings.md, design/issues/I-0586-a-sub-agent-role-config-the-claude-code-harness-refuses-is-accepted-by-flai.md, design/issues/summary.md, design/adrs/0417-flai-refuses-an-agent-s-option-where-it-is-set-in-its-harness-s-own-words-and.md, flai/cmd/check.go, flai/cmd/mcp.go, flai/cmd/mcp_http.go, flai/internal/config/usedby.go, flai/internal/config/usedby_test.go, flai/internal/harness/refused_blocks.go, flai/internal/harness/refused_blocks_test.go, flai/internal/mcpserver/server.go, flai/internal/check/check.go, flai/internal/check/check_layout.go, flai/internal/check/scope.go, flai/internal/serve/agents.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_test.go, design/system/flaiover-dashboard.md]
+touches: [design/adrs/README.md, flai/internal/harness/refused.go, flai/internal/harness/refused_test.go, flai/internal/harness/adapters.go, flai/internal/harness/container.go, flai/internal/harness/harness.go, flaiover/src/lib/agent.ts, flaiover/src/lib/agent.test.ts, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/ItemEditor.svelte.test.ts, flai/cmd/agent.go, flai/cmd/edit.go, flai/cmd/items.go, flai/cmd/manifest.go, flai/cmd/agent_test.go, flai/cmd/edit_test.go, flai/cmd/manifest_test.go, flai/internal/mcpserver/items_write.go, flai/internal/mcpserver/items_write_test.go, flai/internal/hostapi/writes_test.go, docs/users/flai-reference.md, flai/internal/check/hostchecks.go, flai/internal/check/hostchecks_test.go, flai/internal/serve/refused_thread.go, flai/internal/serve/refused_thread_test.go, flai/internal/serve/agents_launch.go, design/system/flai-cli.md, design/system/project-manifest.md, design/system/strategic-agents.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/index.md, docs/operators/settings.md, design/issues/I-0586-a-sub-agent-role-config-the-claude-code-harness-refuses-is-accepted-by-flai.md, design/issues/summary.md, design/adrs/0417-flai-refuses-an-agent-s-option-where-it-is-set-in-its-harness-s-own-words-and.md, flai/cmd/check.go, flai/cmd/mcp.go, flai/cmd/mcp_http.go, flai/internal/config/usedby.go, flai/internal/config/usedby_test.go, flai/internal/harness/refused_blocks.go, flai/internal/harness/refused_blocks_test.go, flai/internal/mcpserver/server.go, flai/internal/check/check.go, flai/internal/check/check_layout.go, flai/internal/check/scope.go, flai/internal/serve/agents.go, flai/internal/serve/agents_start.go, flai/internal/serve/agents_test.go, design/system/flaiover-dashboard.md, flai/cmd/formula.go, flai/cmd/issue.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -31,25 +40,35 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 7130
-  estimated: true
-  priced_by: estimate
+  seconds: 10285
+  priced_by: harness
   turns:
     - day: 2026-12-30
-      work: 48
+      work: 102
   subagents:
     - type: general-purpose
       runs: 5
       calls: 75
-      cost: 10.6182
+      cost: 13.4875
       last: 2026-12-30T14:32:36Z
+    - type: verifier
+      runs: 2
+      calls: 28
+      cost: 1.6
+      last: 2026-12-30T15:55:22Z
   models:
     - model: claude-opus-5-6
-      input: 266
-      output: 1469
-      cache_read: 19998593
-      cache_write: 3234292
-      cost: 18.5388
+      input: 4098
+      output: 282048
+      cache_read: 32857161
+      cache_write: 4097332
+      cost: 35.6015
+    - model: claude-sonnet-5-6
+      input: 62
+      output: 36102
+      cache_read: 3042713
+      cache_write: 373826
+      cost: 1.6
   strategic:
     - kind: planner
       seconds: 353
@@ -62,15 +81,21 @@ usage:
           cache_write: 414087
           cost: 5.1275
     - kind: orchestrator
-      seconds: 162
+      seconds: 303
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 35
-          output: 247
-          cache_read: 1344743
-          cache_write: 325392
-          cost: 2.108
+          input: 47
+          output: 320
+          cache_read: 1833819
+          cache_write: 437021
+          cost: 2.8672
+        - model: claude-sonnet-5-6
+          input: 20
+          output: 132
+          cache_read: 854319
+          cache_write: 163981
+          cost: 0.5409
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 48h
@@ -88,6 +113,19 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T13:13:23Z
+evidence:
+  - criterion: The cause I-0586 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 902c19922773146add931215f7552225940ee1bb
+    files: [flai/internal/harness/refused.go, flai/internal/harness/refused_blocks.go, flai/cmd/agent.go, flai/cmd/manifest.go, flai/internal/mcpserver/items_write.go, flai/internal/check/hostchecks.go, flai/internal/serve/refused_thread.go, flaiover/src/lib/components/ItemEditor.svelte]
+    test: "TestAgentSetRefusesWhatEveryStartWouldRefuse reproduces the save of I-0586, refused_thread_test.go the failed starts with one thread, TestAManifestsRefusedOptionIsAWarning and ItemEditor.svelte.test.ts what is held already; the close-out passed every step at 902c199"
+    by: agent-S-1091
+    at: 2026-12-30T16:04:49Z
+  - criterion: "I-0586 is closed with `flai issue close I-0586 --reason` saying what fixed it"
+    commit: 902c19922773146add931215f7552225940ee1bb
+    files: [design/issues/I-0586-a-sub-agent-role-config-the-claude-code-harness-refuses-is-accepted-by-flai.md, design/issues/summary.md]
+    test: "I-0586 reads status closed, with the reason under Remediation; the close-out's flai check passed at 902c199"
+    by: agent-S-1091
+    at: 2026-12-30T16:04:49Z
 ---
 # S-1091 A sub-agent role config the claude-code harness refuses is accepted by flai agent set, every strategic start then fails with no thread to the operator, and a story made meanwhile keeps the refused block after the default is fixed
 
@@ -96,8 +134,8 @@ finalized:
 This story remediates [I-0586](../../../design/issues/I-0586-a-sub-agent-role-config-the-claude-code-harness-refuses-is-accepted-by-flai.md), "A sub-agent role config the claude-code harness refuses is accepted by flai agent set, every strategic start then fails with no thread to the operator, and a story made meanwhile keeps the refused block after the default is fixed", which the analysis in [2026-12-30-all.md](../../../design/analysis/2026-12-30-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0586 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0586 is closed with `flai issue close I-0586 --reason` saying what fixed it
+- [x] The cause I-0586 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0586 is closed with `flai issue close I-0586 --reason` saying what fixed it
 
 ## Tasks
 - T-4698 An ADR decides where flai refuses an agent's setting its harness refuses, and how the operator learns of an agent that cannot start
@@ -161,3 +199,16 @@ Figures:
 - Forecast 3h, as `flai forecast` works it out at size 39. It stands. S-0918, which checked an agent's harness at each save, took 1h29m of agent work, and S-0894, which built the thread this one follows, took 49m. This story also changes the check and the editor, and writes an ADR.
 - Delivery 2026-12-31T01:49Z, as flai puts it behind the 14 stories ahead in the pull order. flai moves it with that order.
 - Cost of delay 1800 USD a week, lowered from `flai cod`'s 7200. flai takes 48h lost every week. I-0586 occurred once in the analysis's 30 days, so I took 0.25 cycles a week: 48h × 150 USD × 0.25, as S-0893's planner did for the same input and count. The input, `time_lost_per_cycle` 48h, is unchanged.
+- 2026-12-30T16:09:05Z: moved to validate: approved by orchestrator at 2026-12-30T16:08:01Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 902c19922773146add931215f7552225940ee1bb
+- Lane: S-1091-20261230T160906Z
+- Enqueued verified: 902c19922773146add931215f7552225940ee1bb
+- At: 2026-12-30T16:16:55Z
+
+Verdict: both criteria are met at 902c19922773146add931215f7552225940ee1bb, where the close-out passed every step; one minor defect in the operator's advice, outside I-0586's own case, does not hold the story.
+
+- 1: flai/internal/harness/refused.go, flai/internal/harness/refused_blocks.go, flai/internal/harness/adapters.go, flai/cmd/agent.go, flai/cmd/edit.go, flai/cmd/items.go, flai/cmd/manifest.go, flai/internal/mcpserver/items_write.go, flai/internal/check/hostchecks.go, flai/internal/serve/refused_thread.go, flaiover/src/lib/agent.ts, flaiover/src/lib/components/ItemEditor.svelte, flai/cmd/agent_test.go, flai/internal/harness/refused_test.go, flai/internal/check/hostchecks_test.go, flai/internal/serve/refused_thread_test.go, flaiover/src/lib/components/ItemEditor.svelte.test.ts
+- 2: design/issues/I-0586-a-sub-agent-role-config-the-claude-code-harness-refuses-is-accepted-by-flai.md, design/issues/summary.md

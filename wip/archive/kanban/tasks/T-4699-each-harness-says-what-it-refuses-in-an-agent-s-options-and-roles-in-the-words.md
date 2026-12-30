@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 577
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 23
-      output: 114
-      cache_read: 1402819
-      cache_write: 206952
-      cost: 1.2845
+      input: 188
+      output: 12926
+      cache_read: 1505856
+      cache_write: 187782
+      cost: 1.6316
 ---
 # T-4699 Each harness says what it refuses in an agent's options and roles, in the words its start refuses them with
 

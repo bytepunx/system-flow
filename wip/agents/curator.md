@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 673.2151
-accrued_seconds: 117953
-tasks_completed: 486
-last_run: 2026-12-30T15:47:58Z
+accrued_cost: 675.4223
+accrued_seconds: 118522
+tasks_completed: 487
+last_run: 2026-12-30T16:01:27Z
 ---
 
 # Curator activity
@@ -3898,3 +3898,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0430, D-0492, D-0554, D-0592, D-0738, D-0743, D-0806, D-0821, D-0828, D-0832, D-0834
 - Seconds: 1442
 - Cost: 3.0273 USD, estimated
+
+### 2026-12-30T16:01:27Z
+
+- Summary: Took in S-1054, the only story with candidates since the last run, and wrote no new entry; merged S-1054, with TH-1736, into D-0732; left out its other decisions, as `design/system/flaiover-dashboard.md` § Links to artifact IDs already states its link rules or they were one-off; absorbed nothing, having searched the design on all 128 active titles and checked 24 of the likeliest by keyword, five of them (D-0768, D-0804, D-0807, D-0812, D-0826) read in full, against the nearest design sections for four of those, and found none stated in full; `flai digest compact` compacted nothing and updated the citers on D-0430 and D-0821.
+- Trigger: accepted S-1054
+- Items: D-0430, D-0732, D-0821
+- Seconds: 569
+- Cost: 2.2072 USD, estimated

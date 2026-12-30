@@ -3,16 +3,37 @@ id: T-4761
 type: task
 nature: remediation
 title: I-0603 is closed with what fixed it
-status: backlog
+status: done
 parent: S-1103
 owner: alex
 created: 2026-12-30T15:09:14Z
-updated: 2026-12-30T15:09:14Z
-transitions: []
+updated: 2026-12-30T16:11:39Z
+transitions:
+  - to: ready
+    at: 2026-12-30T16:10:49Z
+    by: agent-S-1103
+  - to: in-progress
+    at: 2026-12-30T16:10:50Z
+    by: agent-S-1103
+  - to: done
+    at: 2026-12-30T16:11:39Z
+    by: agent-S-1103
 stream: S-1103
 tags: [cli]
 touches: [design/issues/I-0603-flai-s-markdown-lint-reads-a-root-markdownlint-cli2-yaml-with-no-config-key-in.md, design/issues/summary.md]
 after: [T-4759]
+usage:
+  source: log
+  seconds: 19
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 3
+      output: 31
+      cache_read: 481017
+      cache_write: 3997
+      cost: 0.3885
 ---
 # T-4761 I-0603 is closed with what fixed it
 

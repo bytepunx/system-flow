@@ -3,17 +3,20 @@ id: S-1103
 type: story
 nature: remediation
 title: flai's markdown lint reads a root .markdownlint-cli2.yaml with no config key in place of .markdownlint.yaml, and follows no extends, so it lints wip/ with markdownlint's default rules
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-30T15:04:39Z
-updated: 2026-12-30T15:13:12Z
+updated: 2026-12-30T16:15:47Z
 transitions:
   - to: ready
     at: 2026-12-30T15:11:55Z
     by: alex
+  - to: in-progress
+    at: 2026-12-30T16:04:59Z
+    by: agent-S-1103
 tags: [cli]
 topics: [markdown, lint]
-touches: [flai/internal/mdlint/config.go, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/kept_test.go, flai/internal/check/check_test.go, docs/users/flai.md, design/system/flai-cli.md, design/issues/I-0603-flai-s-markdown-lint-reads-a-root-markdownlint-cli2-yaml-with-no-config-key-in.md, design/issues/summary.md]
+touches: [flai/internal/mdlint/config.go, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/kept_test.go, flai/internal/check/check_test.go, docs/users/flai.md, design/system/flai-cli.md, design/issues/I-0603-flai-s-markdown-lint-reads-a-root-markdownlint-cli2-yaml-with-no-config-key-in.md, design/issues/summary.md, design/issues/I-0615-flai-s-markdown-lint-passes-over-enabled-false-in-a-rule-s-options-so-it.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -23,9 +26,21 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 372
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-30
+      test_runs: 7
+      work: 10
+  models:
+    - model: claude-opus-5-6
+      input: 36
+      output: 370
+      cache_read: 3835340
+      cache_write: 309748
+      cost: 3.3202
   strategic:
     - kind: planner
       seconds: 273

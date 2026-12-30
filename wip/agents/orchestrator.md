@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2882.4771
-accrued_seconds: 1678284
-tasks_completed: 6991
-last_run: 2026-12-30T15:51:31Z
+accrued_cost: 2886.7694
+accrued_seconds: 1678765
+tasks_completed: 7001
+last_run: 2026-12-30T16:09:24Z
 ---
 
 # Orchestrator activity
@@ -48985,6 +48985,76 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 46
 - Cost: 0.6423 USD, estimated
 
+### 2026-12-30T15:52:22Z
+
+- Summary: Answered TH-1793, citing design/conventions/code-quality.md § Rules
+- Items: S-1112
+- Seconds: 51
+- Cost: 0.6059 USD, estimated
+
+### 2026-12-30T15:52:57Z
+
+- Summary: Published flaiover 0.78.24 (tag flaiover/v0.78.24, pushed) under the threshold policy: 1 accepted story not yet released, at the count threshold of 1; S-1054 has no value. It bundles S-1054, which the validating lane accepted at 25a44e2f8 at 2026-12-30T15:51:48Z on the approval of 10:00:18Z, so it needed no review of mine. flai guard refused one call, git range-diff on its branch; it was not retried.
+- Items: S-1054
+- Seconds: 35
+- Cost: 0.2125 USD, estimated
+
+### 2026-12-30T15:53:32Z
+
+- Summary: Approved S-1112's plan on TH-1793 and resolved the thread: both test files with the fixed 30 ms wait are fixed, in three tasks, citing code-quality.md; forecast 25m, 50 USD a week. Then finalized S-1112, complete and first in flai promote --drafts. Left S-1111 a draft: its solution awaits the operator on TH-1792, where my recommendation stands.
+- Items: S-1112, S-1111
+- Seconds: 35
+- Cost: 0.2164 USD, estimated
+
+### 2026-12-30T15:54:11Z
+
+- Summary: Moved S-1112 to ready, first of four candidates by wsjf at 120/h, which fills the column at 10 of 10; S-1110 (75/h), S-1107 (50/h), and S-1108 (13.93/h) wait for room. Then ordered ready by wsjf: S-1112 is third, behind S-1103, which was placed by hand, and S-1098, also at 120/h.
+- Items: S-1112
+- Seconds: 39
+- Cost: 0.9169 USD, estimated
+
+### 2026-12-30T15:54:47Z
+
+- Summary: Two releases are out, S-1112 is ready to pull, and **S-1111 is waiting for your answer on TH-1792**.
+- Items: none
+- Seconds: 36
+- Cost: 0.1575 USD, estimated
+
+### 2026-12-30T15:55:34Z
+
+- Summary: Published nothing for release-due S-1054: release_evaluate under threshold is not met, count 0 of 1 and value 0 of 1000 USD, nothing pending. Another publish got there first: flaiover/v0.78.24 (commit 634820c62) holds S-1054's acceptance a8b666f27, and origin/main as last fetched holds the tag's commit. flai guard refused `git ls-remote --tags origin`, so the tag itself was not checked on the remote; not retried.
+- Items: S-1054
+- Seconds: 26
+- Cost: 0.4020 USD, estimated
+
+### 2026-12-30T15:56:14Z
+
+- Summary: I've finished the release check for S-1054, and I published nothing because S-1054 is already out in `flaiover/v0.78.24`.
+- Items: none
+- Seconds: 40
+- Cost: 0.0973 USD, estimated
+
+### 2026-12-30T16:08:06Z
+
+- Summary: Enqueued S-1091 in the merge queue, first and only story in it, verified at 902c19922773146add931215f7552225940ee1bb: the close-out passed there, the accept preview listed no blocker, and both criteria match changed files. Policy wsjf: value 1800 USD a week, forecast 3h.
+- Items: S-1091
+- Seconds: 141
+- Cost: 1.3001 USD, estimated
+
+### 2026-12-30T16:08:47Z
+
+- Summary: Opened TH-1794 on design/system/strategic-agents.md, recommending a low-severity issue: the thread S-1091 adds sends the operator to the Agents page for a sub-agent option in a strategic agent's own block, which that page does not show. It does not hold S-1091.
+- Items: S-1091
+- Seconds: 41
+- Cost: 0.0000 USD
+
+### 2026-12-30T16:09:24Z
+
+- Summary: S-1091 is verified and enqueued, and `flai serve` has moved it to `validate`, where it is checked over main and then landed. It has not landed yet.
+- Items: none
+- Seconds: 37
+- Cost: 0.3837 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -50435,4 +50505,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-30T15:51:10Z
 
 - Call: `git range-diff --stat main a235714a0 story/S-1054`
+- Needs: none
+
+### 2026-12-30T15:55:24Z
+
+- Call: `git ls-remote --tags origin flaiover/v0.78.24`
 - Needs: none

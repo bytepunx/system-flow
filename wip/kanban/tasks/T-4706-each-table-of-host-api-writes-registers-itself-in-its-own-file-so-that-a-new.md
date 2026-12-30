@@ -3,11 +3,11 @@ id: T-4706
 type: task
 nature: improvement
 title: Each table of host API writes registers itself in its own file, so that a new table changes no shared line
-status: in-progress
+status: done
 parent: S-1092
 owner: alex
 created: 2026-12-30T12:43:38Z
-updated: 2026-12-30T15:51:56Z
+updated: 2026-12-30T16:15:49Z
 transitions:
   - to: ready
     at: 2026-12-30T15:51:56Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-30T15:51:56Z
     by: agent-S-1092
+  - to: done
+    at: 2026-12-30T16:15:49Z
+    by: agent-S-1092
 stream: S-1092
 tags: [cli]
 touches: [flai/internal/hostapi/action_spec.go, flai/internal/hostapi/action_spec_test.go, flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/writes_spec.go, flai/internal/hostapi/components.go, flai/internal/hostapi/kluster.go, flai/internal/hostapi/images.go, flai/internal/hostapi/logs.go, flai/internal/hostapi/formulas.go, flai/internal/hostapi/budget.go, flai/internal/hostapi/assistant.go, flai/internal/hostapi/upgrade.go, flai/internal/hostapi/checks_state.go, flai/internal/hostapi/usage.go, flai/internal/hostapi/forge_push.go, flai/internal/hostapi/design.go]
 after: [T-4705]
+usage:
+  source: log
+  seconds: 1433
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 4
+      output: 5
+      cache_read: 81861
+      cache_write: 18222
+      cost: 0.0802
 ---
 # T-4706 Each table of host API writes registers itself in its own file, so that a new table changes no shared line
 

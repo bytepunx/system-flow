@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 3593
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 35
-      output: 173
-      cache_read: 2197441
-      cache_write: 191578
-      cost: 1.9064
+      input: 279
+      output: 19184
+      cache_read: 2234802
+      cache_write: 278683
+      cost: 2.4215
 ---
 # T-4702 flai check advises on each agent block of the manifest and of an open story that holds an option its harness refuses
 

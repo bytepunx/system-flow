@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 628
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 33
-      output: 156
-      cache_read: 1486552
-      cache_write: 161909
-      cost: 1.3155
+      input: 192
+      output: 13237
+      cache_read: 1542057
+      cache_write: 192297
+      cost: 1.6709
 ---
 # T-4700 The story's editor shows each sub-agent role's options and removes them
 

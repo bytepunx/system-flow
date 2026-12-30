@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 3580
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 57
-      output: 261
-      cache_read: 4317417
-      cache_write: 1396890
-      cost: 4.5597
+      input: 667
+      output: 45885
+      cache_read: 5345414
+      cache_write: 666580
+      cost: 5.7919
 ---
 # T-4701 Every write of an agent block refuses an option its harness refuses, from the command line, the MCP tools, and the dashboard
 

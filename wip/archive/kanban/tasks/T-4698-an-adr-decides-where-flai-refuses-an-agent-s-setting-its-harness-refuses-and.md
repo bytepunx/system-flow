@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 57
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 8
-      output: 147
-      cache_read: 341997
-      cache_write: 25792
-      cost: 0.2936
+      input: 43
+      output: 2953
+      cache_read: 344050
+      cache_write: 42904
+      cost: 0.3728
+    - model: claude-sonnet-5-6
+      input: 40
+      output: 23420
+      cache_read: 1973845
+      cache_write: 242505
+      cost: 1.0379
 ---
 # T-4698 An ADR decides where flai refuses an agent's setting its harness refuses, and how the operator learns of an agent that cannot start
 

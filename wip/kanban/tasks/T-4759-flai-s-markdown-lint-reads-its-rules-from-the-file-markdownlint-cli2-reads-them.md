@@ -3,15 +3,36 @@ id: T-4759
 type: task
 nature: remediation
 title: flai's markdown lint reads its rules from the file markdownlint-cli2 reads them from, and follows extends
-status: backlog
+status: done
 parent: S-1103
 owner: alex
 created: 2026-12-30T15:09:01Z
-updated: 2026-12-30T15:09:01Z
-transitions: []
+updated: 2026-12-30T16:15:41Z
+transitions:
+  - to: ready
+    at: 2026-12-30T16:06:57Z
+    by: agent-S-1103
+  - to: in-progress
+    at: 2026-12-30T16:06:57Z
+    by: agent-S-1103
+  - to: done
+    at: 2026-12-30T16:10:26Z
+    by: agent-S-1103
 stream: S-1103
 tags: [cli, mdlint]
-touches: [flai/internal/mdlint/config.go, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/kept_test.go, flai/internal/check/check_test.go]
+touches: [flai/internal/mdlint/config.go, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/kept_test.go, flai/internal/check/check_test.go, docs/users/flai.md]
+usage:
+  source: log
+  seconds: 209
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 8
+      output: 111
+      cache_read: 1192119
+      cache_write: 20680
+      cost: 0.9714
 ---
 # T-4759 flai's markdown lint reads its rules from the file markdownlint-cli2 reads them from, and follows extends
 
