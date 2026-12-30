@@ -120,12 +120,15 @@ explorer's and the verifier's do, or when it is Claude Code's Explore or
 Plan; the definition is read on each call. A command writes through a
 redirection (>, >>, >|, &>, N>), tee, sed -i, perl -i, cp, mv, rm, touch,
 mkdir, rmdir, truncate, ln, install, patch, dd of=, gofmt -w, goimports -w,
-go fmt, prettier --write, eslint --fix, or golangci-lint --fix, and passes
-when each file it writes is a path written out under /tmp, the system
-temporary folder, or /dev, or the redirection duplicates a descriptor
-(2>&1). A relative path, or one held in a variable, is refused. The refusal
-names the command and the file and tells the sub-agent to put the
-correction in its final message. Every other sub-agent, a task sub-agent
+go fmt, prettier --write, eslint --fix, or golangci-lint --fix, through the
+flags and operands by which curl, wget, tar, unzip, zip, gzip, rsync, scp,
+split, sort, uniq, yq, sed's w, a text editor, and git diff --output write,
+or through the code it runs, as below, and passes when each file it writes
+is a path written out that leads under /tmp or the system temporary folder,
+its symbolic links followed, or is a device such as /dev/null, or the
+redirection duplicates a descriptor (2>&1). A relative path, or one held in
+a variable, is refused. The refusal names the command and the file and tells
+the sub-agent to put the correction in its final message. Every other sub-agent, a task sub-agent
 and general-purpose among them, writes through the shell as before, as it
 does when the definition or the project cannot be read.
 
@@ -133,14 +136,28 @@ A strategic role's own shell command that writes a file is held to the
 folders its role file's files names, as its Edit and Write are (S-0920,
 ADR-0351): the planner's, the orchestrator's, the analyzer's, the
 curator's, and a defined role's. Every file a simple command writes, by the
-forms above, passes only when it is under /tmp, the system temporary
-folder, or /dev, or under such a folder; a descriptor duplication (2>&1)
-writes none. A relative path is taken from the project's root; one held in
+forms above, passes only when it leads under /tmp or the system temporary
+folder, is a device such as /dev/null, or is under such a folder; a
+descriptor duplication (2>&1) writes none. A relative path is taken from the project's root; one held in
 a variable is refused. The analyzer may write under the design folder's
 analysis/; the planner, the orchestrator, and the curator, whose files name
 no folder, write nowhere else. The refusal names the command, the file, and
-the folders the role may edit. A write by an interpreter or a script, such
-as python -c or make, is not seen.
+the folders the role may edit.
+
+Under either rule the guard reads the code the command runs (S-1087,
+ADR-0414): what a line gives python, node, bun, deno, perl, ruby, php, lua,
+Rscript, tclsh, or awk with a flag such as -c, in a heredoc or a
+here-string, or through a pipe from echo, printf, or cat, the script file it
+names, and a shell's. A write whose path the code gives as a literal is
+judged as any other. It refuses a write whose path the code computes, code
+that starts a program or runs text as code, as subprocess, child_process,
+system, and eval do, and code it cannot read: another program's output, a
+file that is missing or over 64 KB, and one the line itself writes first. The
+refusal says what to write instead. A link made with ln, or cp's -s or -l, is
+judged for what it leads to. make passes with a makefile git tracks and is
+refused with another. It reads text and is no sandbox: it does not see what a
+module, a library, python -m, a package script, a make target, or a compiled
+program writes, nor code that hides what it calls.
 
 Every sub-agent may run flai components list, and a sub-agent that is not
 read-only, a story's task sub-agent among them, may run flai components

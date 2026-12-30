@@ -510,6 +510,35 @@ func TestGuardHoldsARolesShellWriteToItsRoleFile(t *testing.T) {
 	}
 }
 
+// I-0479, S-1087, ADR-0414: flai guard refuses the three forms the issue
+// records, a write by an interpreter's code, a git command in env -S's one
+// string, and a write through a link under the temporary folder, and lets code
+// that only reads pass.
+func TestGuardReadsTheCodeStringAndLinkOfARolesShellLine(t *testing.T) {
+	root := tempProject(t)
+	link := filepath.Join(t.TempDir(), "out")
+	if err := os.Symlink("/usr/share", link); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		command string
+		code    int
+		err     string
+	}{
+		{`python3 -c "open('flai/x.go', 'w').write('x')"`, 2, "this writes flai/x.go, and its role file names no folder it may edit."},
+		{"env -S 'git commit -m x'", 2, "it runs only git's reads"},
+		{"touch " + link + "/x", 2, "this writes " + link + "/x"},
+		{`python3 -c "print(open('system-flow.yaml').read())"`, 0, ""},
+	} {
+		t.Setenv("FLAI_ROLE", "plan")
+		in, _ := json.Marshal(map[string]any{"tool_name": "Bash", "tool_input": map[string]string{"command": c.command}})
+		_, errOut, code := runStdin(t, root, string(in), "guard")
+		if code != c.code || (c.err == "" && errOut != "") || !strings.Contains(errOut, c.err) {
+			t.Errorf("%q: code %d, stderr %q", c.command, code, errOut)
+		}
+	}
+}
+
 // I-0165, I-0156, S-0477, ADR-0186: flai guard, with flai's own command
 // names, lets a task sub-agent list and serve the component library, through
 // bin/flai and scripts/flai.sh alike, lets a read-only one list but refuses
