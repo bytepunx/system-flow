@@ -6,8 +6,8 @@ sources: [TH-1775]
 topics: [workflow, acceptance, flai, cli, go, code, all]
 paths: [design/adrs/README.md, flai/internal/manifest/flai_command.go, flai/internal/manifest/flai_command_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_flai_test.go, design/system/flai-cli.md, design/system/workflow.md, design/system/workflow-agents.md, design/system/project-manifest.md, docs/operators/settings.md, design/issues/I-0575-flai-serve-s-validate-job-checks-a-story-with-the-host-s-own-flai-not-the.md, design/issues/I-0574-the-validating-lane-s-state-job-checks-a-story-with-flai-serve-s-own-flai-older.md, design/issues/summary.md, design/adrs/0419-when-the-manifest-in-a-story-s-worktree-names-flai-command-the-state-job-runs.md, flai/internal/manifest/manifest.go, design/issues/I-0608-a-close-out-job-hands-the-worktree-s-flai-and-its-tests-flai-serve-s-flai.md]
 date: 2026-12-30
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0419-when-the-manifest-in-a-story-s-worktree-names-flai-command-the-state-job-runs.md#decision"
 asked_again: []
 cited: []
 ---

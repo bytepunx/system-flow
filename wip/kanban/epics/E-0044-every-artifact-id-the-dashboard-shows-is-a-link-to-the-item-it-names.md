@@ -3,10 +3,10 @@ id: E-0044
 type: epic
 nature: improvement
 title: Every artifact ID the dashboard shows is a link to the item it names
-status: in-progress
+status: validate
 owner: alex
 created: 2026-12-23T04:02:03Z
-updated: 2026-12-30T11:42:06Z
+updated: 2026-12-30T15:50:23Z
 transitions:
   - to: ready
     at: 2026-12-30T06:07:21Z
@@ -14,19 +14,25 @@ transitions:
   - to: in-progress
     at: 2026-12-30T06:12:04Z
     by: agent-S-1048
+  - to: review
+    at: 2026-12-30T15:50:23Z
+    by: flai
+  - to: validate
+    at: 2026-12-30T15:50:23Z
+    by: flai
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 usage:
   source: sum
-  seconds: 37081
+  seconds: 38791
   priced_by: harness
   turns:
     - day: 2026-12-30
-      ceremony: 39
+      ceremony: 47
       test_runs: 5
       hand_edits: 1
-      work: 981
+      work: 1027
   subagents:
     - type: explorer
       runs: 1
@@ -36,13 +42,13 @@ usage:
     - type: general-purpose
       runs: 23
       calls: 596
-      cost: 24.4932
+      cost: 25.1402
       last: 2026-12-30T11:43:10Z
     - type: verifier
-      runs: 25
-      calls: 213
-      cost: 10.3111
-      last: 2026-12-30T12:17:50Z
+      runs: 26
+      calls: 227
+      cost: 11.0954
+      last: 2026-12-30T15:33:01Z
   models:
     - model: claude-haiku-5-5
       input: 22
@@ -51,11 +57,11 @@ usage:
       cache_write: 144570
       cost: 0.1421
     - model: claude-opus-5-5
-      input: 10046
-      output: 801727
-      cache_read: 252679158
-      cache_write: 4801323
-      cost: 99.588
+      input: 12728
+      output: 830124
+      cache_read: 259260366
+      cache_write: 5297163
+      cost: 105.4497
     - model: claude-opus-5-6
       input: 9593
       output: 179223
@@ -63,11 +69,11 @@ usage:
       cache_write: 1816278
       cost: 21.8366
     - model: claude-sonnet-5-6
-      input: 480
-      output: 233231
-      cache_read: 16165284
-      cache_write: 2544478
-      cost: 10.3111
+      input: 512
+      output: 241050
+      cache_read: 17242623
+      cache_write: 2783836
+      cost: 11.0954
   strategic:
     - kind: planner
       seconds: 8632
@@ -298,3 +304,5 @@ S-1048 checked this inventory against `flaiover/src` at `4ec0ad1f5`. The rows ma
 5. Ops, host, design, settings, and charts (tables D and E).
 - 2026-12-30T06:07:21Z: moved to ready: follows S-1048, which moved to ready
 - 2026-12-30T06:12:04Z: moved to in-progress: follows S-1048, which moved to in-progress
+- 2026-12-30T15:50:23Z: moved to review: follows S-1054, which moved to validate
+- 2026-12-30T15:50:23Z: moved to validate: follows S-1054, which moved to validate

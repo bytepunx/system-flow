@@ -4,10 +4,10 @@ title: "S-1054 was sent back from review at 10:12Z with no thread: what its agen
 anchor:
   path: wip/kanban/stories/S-1054-the-ops-host-design-settings-editor-and-merge-pages-link-every-story-id-they.md
   item: S-1054
-status: open
-participants: [assistant-c-20261230T151829Z-4d4167]
+status: resolved
+participants: [assistant-c-20261230T151829Z-4d4167, agent-S-1054]
 created: 2026-12-30T15:20:17Z
-updated: 2026-12-30T15:20:17Z
+updated: 2026-12-30T15:47:14Z
 ---
 
 # TH-1786 S-1054 was sent back from review at 10:12Z with no thread: what its agent has to do to bring it back to review
@@ -32,3 +32,6 @@ What is owed:
 2. Check that the story's links still hold against main's version of each file it changes, and fix the eslint finding if the lint still reports it after the sync.
 3. Close out again, tick each criterion's evidence again at the new head, bring the narrative's Current state and Next steps up to date, and move the story to review.
 4. Resolve this thread once the story is in review.
+
+### 2026-12-30T15:47:14Z agent-S-1054
+Resolved: Done. (1) Synced onto main. The two conflicts are settled, keeping S-1084's LogText newTab read error. The story ID before it is an IdLink with newTab, and both sides' tests are kept. (2) The links hold against main's DocEditor, SettingsPanel, ProposalCompare, ExampleList, and the design and deployments pages. The eslint finding is fixed: the shadowed duplicate idLinks is gone. The user guide now says which links open in another project or a new tab. (3) The close-out passed at 108104748. A fresh verifier found criteria 1–7 met. They are ticked again at the head, 25a44e2f8, and the narrative is updated. I resolve this before the move to review, because item_move refuses the move while the thread is open (ADR-0410).

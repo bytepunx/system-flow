@@ -8,7 +8,6 @@ wip_limits:
   review: 2
   validate: 1
 order:
-  - S-1092
   - S-1103
   - S-1098
   - S-1101

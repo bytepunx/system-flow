@@ -3,15 +3,36 @@ id: T-4705
 type: task
 nature: improvement
 title: An ADR decides how a list that several stories add to is kept, so that two additions do not meet on one line
-status: backlog
+status: done
 parent: S-1092
 owner: alex
 created: 2026-12-30T12:43:25Z
-updated: 2026-12-30T12:43:25Z
-transitions: []
+updated: 2026-12-30T15:50:02Z
+transitions:
+  - to: ready
+    at: 2026-12-30T15:48:41Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-30T15:48:41Z
+    by: system-flow
+  - to: done
+    at: 2026-12-30T15:50:01Z
+    by: agent-S-1092
 stream: S-1092
 tags: [cli, dashboard]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0422-a-list-that-several-stories-add-to-is-kept-so-that-each-addition-is-a-unit-of.md]
+usage:
+  source: log
+  seconds: 80
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 10
+      output: 27
+      cache_read: 1728288
+      cache_write: 49598
+      cost: 1.4162
 ---
 # T-4705 An ADR decides how a list that several stories add to is kept, so that two additions do not meet on one line
 

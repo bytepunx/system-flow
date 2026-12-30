@@ -2,14 +2,14 @@
 id: D-0821
 title: When the operator finalizes a draft while its plan's thread is unanswered, the story's agent takes the finalized scope as the choice, builds what it says, and records that in its Decisions
 kind: decision
-sources: [S-1081, TH-1709, TH-1724, S-0387, S-0395, TH-0501, S-0458, TH-0553, S-0564, TH-0845, S-0628, TH-0949, S-0893, TH-1378, S-0978, TH-1499, S-1095, TH-1773]
+sources: [S-1081, TH-1709, TH-1724, S-0387, S-0395, TH-0501, S-0458, TH-0553, S-0564, TH-0845, S-0628, TH-0949, S-0893, TH-1378, S-0978, TH-1499, S-1095, TH-1773, S-1094, TH-1772, S-1097, TH-1775]
 topics: [threads, planning, orchestration, all]
 paths: [design/conventions/strategic-agents.md, design/conventions/work-management.md]
 date: 2026-12-30
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-1095]
+cited: [S-1095, S-1098, S-1100]
 ---
 
 # D-0821 When the operator finalizes a draft while its plan's thread is unanswered, the story's agent takes the finalized scope as the choice, builds what it says, and records that in its Decisions
@@ -31,12 +31,14 @@ Earlier stories did the same, each from its own Decisions:
 - S-0628 built remedy A, since "The operator finalized S-0628 with A's tasks", while TH-0949 still awaited the operator.
 - S-0893 and S-0978 built on a recommendation still pending on TH-1378 and TH-1499.
 - S-1095: "TH-1773 has no written answer, but alex finalized S-1095 with the recommended solution in its Notes and tasks and moved it to ready on 2026-12-30." The answer came all the same: the operator confirmed the recommendation on TH-1773 at 2026-12-30T13:15:48Z, two minutes after the story started. The agent still committed ADR-0418 as `proposed` four minutes later, and accepted it in its next task.
+- S-1094 read the finalized draft "as agreement with the plan" while it took TH-1772 as unanswered. The operator had confirmed the recommendation there at 2026-12-30T13:15:09Z, a minute after the story started, and the agent corrected its Decisions later.
+- S-1097 built the solution TH-1775 recommended while the thread was open: "the operator moved the story to ready after the recommendation, with the plan in its Notes, and the change is easy to undo on the branch." It left the thread for the operator to settle before review. They confirmed it at 2026-12-30T14:37:53Z, 49 minutes after the story started.
 
 This has limits:
 
 - It settles only what the finalized criteria, tasks, or Notes state. S-0628's cost of delay input, which no scope states, stayed with the operator.
-- An ADR whose decision the thread asks for stays `proposed` until the thread is answered, as S-0893 and S-0978 kept theirs (D-0430). The confirmation may follow the finalizing by minutes, as it did for S-1095, so the agent reads the thread again before it leaves the ADR `proposed`.
+- An ADR whose decision the thread asks for stays `proposed` until the thread is answered, as S-0893 and S-0978 kept theirs (D-0430). The confirmation may follow the finalizing by minutes, as it did for S-1095 and S-1094, so the agent reads the thread again before it leaves the ADR `proposed`.
 - The agent does not reply on a thread that holds another's pending recommendation (D-0743).
 - An open thread on the story still holds its move to review ([ADR-0410](../adrs/0410-a-story-s-move-to-review-refuses-while-a-thread-on-it-is-open-or-answered-and.md)), so the thread is resolved with this reason by whoever may resolve it. S-1081's agent did so on TH-1724, and the orchestrator on TH-1378 and TH-1709.
 
-Sources: the Decisions of the narratives of S-1081, S-0387, S-0395, S-0458, S-0564, S-0628, S-0893, S-0978, and S-1095 (`wip/archive/agents/<story>.md`); TH-1709, TH-1724, TH-0501, TH-0553, TH-0845, TH-0949, TH-1378, TH-1499, and TH-1773.
+Sources: the Decisions of the narratives of S-1081, S-0387, S-0395, S-0458, S-0564, S-0628, S-0893, S-0978, S-1095, S-1094, and S-1097 (`wip/archive/agents/<story>.md`); TH-1709, TH-1724, TH-0501, TH-0553, TH-0845, TH-0949, TH-1378, TH-1499, TH-1773, TH-1772, and TH-1775.

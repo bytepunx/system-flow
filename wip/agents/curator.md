@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 670.1878
-accrued_seconds: 116511
-tasks_completed: 485
-last_run: 2026-12-30T14:51:09Z
+accrued_cost: 673.2151
+accrued_seconds: 117953
+tasks_completed: 486
+last_run: 2026-12-30T15:47:58Z
 ---
 
 # Curator activity
@@ -3890,3 +3890,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0067, D-0179, D-0430, D-0554, D-0612, D-0690, D-0732, D-0738, D-0743, D-0800, D-0804, D-0806, D-0807, D-0821, D-0828, D-0833, D-0834
 - Seconds: 1077
 - Cost: 2.7428 USD, estimated
+
+### 2026-12-30T15:47:58Z
+
+- Summary: Took in S-1094 and S-1097, the only stories with candidates (S-1097 was accepted during this run), and wrote no new entry; merged S-1094 into D-0554, D-0738 (with I-0604) and D-0821 (with TH-1772), and S-1097 into D-0554, D-0806 and D-0821 (with TH-1775); left out their other decisions, as ADR-0418 or ADR-0419 already states them or they were one-off; absorbed D-0832 into ADR-0418 § Decision (S-1094's ADR) and D-0834 into ADR-0419 § Decision, and nothing else, having searched the design on all 130 active titles and checked only about 14 other likely entries by keyword, none of which I found stated in full; `flai digest compact`, run once before S-1097 was taken in, compacted nothing and updated the citers on seven entries, among them D-0430, D-0492, D-0592, D-0743 and D-0828; for the operator: main holds two ADRs numbered 0418, S-1094's on dated blocks and S-1095's on template upgrades, `flai check` reports no error for it, and one needs renumbering.
+- Trigger: accepted S-1094
+- Items: D-0430, D-0492, D-0554, D-0592, D-0738, D-0743, D-0806, D-0821, D-0828, D-0832, D-0834
+- Seconds: 1442
+- Cost: 3.0273 USD, estimated

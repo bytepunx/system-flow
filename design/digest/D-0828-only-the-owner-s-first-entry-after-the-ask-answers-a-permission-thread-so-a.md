@@ -9,7 +9,7 @@ date: 2026-12-30
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [TH-1778]
+cited: [S-1100, T-4748, TH-1778]
 ---
 
 # D-0828 Only the owner's first entry after the ask answers a permission thread, so a bare resolve or a confirmed recommendation there refuses the write even when an allow follows, and the agent makes the same write again to ask on a new thread

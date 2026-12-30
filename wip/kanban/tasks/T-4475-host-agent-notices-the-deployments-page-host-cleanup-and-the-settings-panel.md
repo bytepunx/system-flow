@@ -28,17 +28,17 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 70
-      output: 18224
-      cache_read: 6262808
-      cache_write: 101898
-      cost: 2.2912
+      input: 429
+      output: 19467
+      cache_read: 6252026
+      cache_write: 155279
+      cost: 2.7631
     - model: claude-sonnet-5-6
-      input: 22
-      output: 8515
-      cache_read: 717193
-      cache_write: 110122
-      cost: 0.4322
+      input: 56
+      output: 17952
+      cache_read: 1827868
+      cache_write: 336436
+      cost: 1.2035
 ---
 # T-4475 Host agent notices, the deployments page, host cleanup, and the settings panel link the story they name
 
