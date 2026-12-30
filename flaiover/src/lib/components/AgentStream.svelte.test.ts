@@ -33,6 +33,13 @@ const box = () => document.querySelector<HTMLDetailsElement>('[data-testid="agen
 const lines = () =>
 	[...box().querySelectorAll('li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim());
 
+/** Each artifact ID drawn as a link within an element, with where it leads (S-1083). */
+const idLinks = (within: ParentNode | null) =>
+	[...within!.querySelectorAll('[data-testid="id-link"]')].map((a) => [
+		a.textContent,
+		a.getAttribute('href')
+	]);
+
 describe('AgentStream (S-0142)', () => {
 	let c: ReturnType<typeof mount> | undefined;
 	afterEach(() => {
@@ -233,6 +240,44 @@ describe('AgentStream (S-0142)', () => {
 		await settle();
 		expect(api).toHaveBeenNthCalledWith(4, '/api/agent-stream/S-0142');
 		expect(lines()).toEqual(['session session started']);
+	});
+
+	it('links the IDs an entry names, and keeps its white space (S-1083)', async () => {
+		const log = '.flai-cache/agents/S-0142/run.log';
+		const entries: AgentStreamRead['entries'] = [
+			{ kind: 'text', text: '  Read S-0009:\n\n    - TH-0001  asks\n\t- ADR-0402\n' },
+			{ kind: 'tool', tool: 'Bash', text: `flai show T-0001 > ${log}` },
+			{ kind: 'result', text: 'S-0009 not found', error: true },
+			{ kind: 'text', text: 'nothing to link' }
+		];
+		api.mockResolvedValueOnce(answer(read({ running: false, entries })));
+		await show();
+		const rows = [...box().querySelectorAll('li')];
+		expect(rows[0].textContent).toBe(entries[0].text);
+		expect(rows[0].className).toContain('whitespace-pre-wrap');
+		expect(idLinks(rows[0])).toEqual([
+			['S-0009', '/items/S-0009'],
+			['TH-0001', '/threads?thread=TH-0001'],
+			['ADR-0402', '/go/ADR-0402']
+		]);
+		expect(rows[1].textContent).toBe(`▸ Bash\u00a0${entries[1].text}`);
+		expect(idLinks(rows[1])).toEqual([['T-0001', '/items/T-0001']]);
+		expect(rows[1].querySelector('[data-testid="log-link"]')!.textContent).toBe(log);
+		expect(rows[2].className).toContain('text-danger');
+		expect(rows[2].textContent).toBe('↳\u00a0S-0009 not found');
+		expect(idLinks(rows[2])).toEqual([['S-0009', '/items/S-0009']]);
+		expect(rows[3].textContent).toBe('nothing to link');
+		expect(idLinks(rows[3])).toEqual([]);
+		expect(document.querySelector('button a, a a, summary a')).toBeNull();
+	});
+
+	it('leaves an ID where flai cut the entry as text (S-1083)', async () => {
+		const text = 'S-0009 waits for S-108…';
+		api.mockResolvedValueOnce(answer(read({ running: false, entries: [{ kind: 'text', text }] })));
+		await show();
+		const row = box().querySelector('li')!;
+		expect(row.textContent).toBe(text);
+		expect(idLinks(row)).toEqual([['S-0009', '/items/S-0009']]);
 	});
 
 	it('shows an agent that has ended once, closed when told', async () => {

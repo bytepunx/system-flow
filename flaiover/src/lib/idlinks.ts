@@ -28,8 +28,10 @@ const KINDS: Record<string, IdKind> = {
 // A prefix and three or more digits (test fixtures keep three, ADR-0017), not part of a longer
 // word or ID on either side, so ADR-0017 holds no D-0017 and MS-0001 no S-0001. An ID followed by
 // a hyphen and a letter or digit, or a full stop and a word character, is a file's name, as in
-// S-1048-one-module.md or D-0017.md, not an ID.
-const ID = /(?<![\w-])(ADR|TH|MS|E|S|T|I|D)-\d{3,}(?!\w|-[a-zA-Z\d]|\.\w)/g;
+// S-1048-one-module.md or D-0017.md, not an ID. One directly beside … may be part of a longer one
+// that flai cut at a character count, as S-108… and …S-0123 are of S-1083 and MS-0123, and would
+// link another item, so it is no ID either (S-1083).
+const ID = /(?<![\w…-])(ADR|TH|MS|E|S|T|I|D)-\d{3,}(?!\w|…|-[a-zA-Z\d]|\.\w)/g;
 const WHOLE = new RegExp(`^(?:${ID.source})$`);
 const SPACE = /\s/;
 
@@ -86,7 +88,8 @@ function isPath(token: string): boolean {
 
 /**
  * Split text into plain runs and the artifact IDs in it, each with its link; an ID inside a path,
- * a URL, or a file's name stays text. The runs' texts joined give back the text.
+ * a URL, or a file's name, or directly beside the … of a cut text, stays text. The runs' texts
+ * joined give back the text.
  */
 export function splitIds(text: string): IdRun[] {
 	const out: IdRun[] = [];

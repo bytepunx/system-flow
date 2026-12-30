@@ -113,6 +113,24 @@ describe('splitIds', () => {
 		}
 	});
 
+	// flai cuts a stream line, a conversation's title, and a search snippet at a character count, and
+	// marks the cut with …, so the ID beside it may be part of a longer one (S-1083)
+	it('leaves an ID directly before or after …, which flai may have cut, as text', () => {
+		for (const text of ['waits for S-108…', 'waits for S-1083…', '…S-1083 waits', '…S-1083…']) {
+			expect(splitIds(text), text).toEqual([{ text }]);
+		}
+		expect(ids('…S-0123 asks S-0042 for S-105…')).toEqual(['S-0042']);
+		expect(ids('S-0514/T-219…')).toEqual(['S-0514']);
+		expect(ids('…S-0514/T-2198')).toEqual(['T-2198']);
+		expect(joined('S-0514/T-219…')).toBe('S-0514/T-219…');
+	});
+
+	it('links an ID with a space, or other text, between it and … (S-1083)', () => {
+		expect(ids('S-1083 … and … TH-1741')).toEqual(['S-1083', 'TH-1741']);
+		expect(ids('S-1083, then…')).toEqual(['S-1083']);
+		expect(ids('…then S-1083')).toEqual(['S-1083']);
+	});
+
 	it('links a three-digit fixture ID', () => {
 		expect(ids('S-001 and T-001 and ADR-001')).toEqual(['S-001', 'T-001', 'ADR-001']);
 	});

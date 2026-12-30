@@ -11,7 +11,9 @@
 	// newest orchestrator run, whatever `story` names (S-0218). With `role` it follows the project's
 	// newest run of that strategic role, the orchestrator's or the analyzer's, whatever `story` names
 	// (S-0228). Given the run's log, the note on earlier entries links it, on the log page (S-0785),
-	// and a read flai refused names each log path it gives as a link there too.
+	// and a read flai refused names each log path it gives as a link there too. Each entry's text
+	// links the artifact IDs and the log paths it names, through LogText, its white space kept, but
+	// for an ID where flai cut the entry (S-1083).
 	import { tick, untrack } from 'svelte';
 	import { api } from '$lib/api';
 	import type { AgentStreamEntry, AgentStreamRead } from '$lib/activity';
@@ -225,7 +227,9 @@
 		{/if}
 		{#each entries as e, i (i)}
 			<li class="break-words whitespace-pre-wrap {tone(e)}" data-kind={e.kind}>
-				{#if label(e)}<span class="font-semibold">{label(e)}</span>&nbsp;{/if}{e.text}
+				{#if label(e)}<span class="font-semibold">{label(e)}</span>&nbsp;{/if}<LogText
+					text={e.text}
+				/>
 			</li>
 		{/each}
 		{#if !entries.length && !error}

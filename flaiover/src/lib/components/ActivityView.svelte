@@ -173,7 +173,8 @@
 				<dt class="text-muted">last log</dt>
 				<dd class="whitespace-pre-wrap">
 					{#if s.last_log}<span class="text-muted">{localTime(s.last_log.at)}</span>
-						{s.last_log.text}{:else}<span class="text-muted">nothing logged</span>{/if}
+						<LogText text={s.last_log.text} />{:else}<span class="text-muted">nothing logged</span
+						>{/if}
 				</dd>
 			</dl>
 			<p class="mt-2 text-xs">

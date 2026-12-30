@@ -1,10 +1,12 @@
 <script lang="ts">
 	// A story's open questions, hand-written in its narrative (S-0173): read from the shared inbox,
 	// each answerable here as on the inbox. The one an inbox link names is marked and brought into
-	// view; a question answered since says so rather than vanishing without a word.
+	// view; a question answered since says so rather than vanishing without a word. A question links
+	// the artifact IDs it names, through LogText (S-1083).
 	import { inboxState } from '$lib/inbox.svelte';
 	import { tick } from 'svelte';
 	import { localTime } from '$lib/localtime';
+	import LogText from './LogText.svelte';
 	import QuestionAnswer from './QuestionAnswer.svelte';
 
 	let {
@@ -56,7 +58,7 @@
 					data-question={q.key}
 					aria-current={q.key === select ? 'true' : undefined}
 				>
-					<span>{q.title}</span>
+					<LogText text={q.title} />
 					{#if q.at}<span class="block text-xs text-muted">{localTime(q.at)}</span>{/if}
 					{#if writable}<QuestionAnswer entry={q} />{/if}
 				</li>

@@ -39,6 +39,13 @@ const BOX: Inbox = {
 	]
 };
 
+/** Each artifact ID drawn as a link within an element, with where it leads (S-1083). */
+const idLinks = (within: ParentNode | null) =>
+	[...within!.querySelectorAll('[data-testid="id-link"]')].map((a) => [
+		a.textContent,
+		a.getAttribute('href')
+	]);
+
 describe('a story’s open questions (S-0173)', () => {
 	let c: ReturnType<typeof mount> | undefined;
 	afterEach(() => {
@@ -62,6 +69,27 @@ describe('a story’s open questions (S-0173)', () => {
 		c = mount(OpenQuestions, { target: document.body, props: { story: 'S-0009' } });
 		flushSync();
 		expect(document.querySelector('[data-testid="open-questions"]')).toBeNull();
+	});
+
+	it('links the IDs a question names, and none in its answer’s controls (S-1083)', () => {
+		const asked = 'Does S-0002 wait for ADR-0017, or for S-00…';
+		inboxState.data = {
+			...BOX,
+			entries: [question('S-0001', 'a', asked), question('S-0001', 'b', 'Which host?')]
+		};
+		c = mount(OpenQuestions, {
+			target: document.body,
+			props: { story: 'S-0001', writable: true }
+		});
+		flushSync();
+		const [first, second] = document.querySelectorAll('[data-question]');
+		expect(first.querySelector('[data-testid="log-text"]')!.textContent).toBe(asked);
+		expect(idLinks(first)).toEqual([
+			['S-0002', '/items/S-0002'],
+			['ADR-0017', '/go/ADR-0017']
+		]);
+		expect(idLinks(second)).toEqual([]);
+		expect(document.querySelector('button a, a a, label a')).toBeNull();
 	});
 
 	it('shows when a question was asked in the local zone (S-0329)', () => {

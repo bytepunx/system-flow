@@ -52,6 +52,13 @@ const q = (id: string) => document.querySelector(`[data-testid="${id}"]`);
 const labels = () =>
 	[...document.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent);
 
+/** Each artifact ID drawn as a link within an element, with where it leads (S-1083). */
+const idLinks = (within: ParentNode | null) =>
+	[...within!.querySelectorAll('[data-testid="id-link"]')].map((a) => [
+		a.textContent,
+		a.getAttribute('href')
+	]);
+
 describe('ActivityView agent streams (S-0142)', () => {
 	let c: ReturnType<typeof mount> | undefined;
 	afterEach(() => {
@@ -140,6 +147,33 @@ describe('ActivityView agent streams (S-0142)', () => {
 		expect(card('S-0001')!.querySelector('dd[title]')!.getAttribute('title')).toBe(
 			'2026-01-14 19:20 EST'
 		);
+	});
+
+	it("links the IDs in a story's last log line, which keeps its line breaks (S-1083)", async () => {
+		const text = 'T-0001 done.\n  S-0002 waits on TH-0001, cut at S-00…';
+		c = mount(ActivityView, {
+			target: document.body,
+			props: {
+				flow: baselineFlow,
+				streams: [
+					{ ...stream('S-0001'), last_log: { at: '2026-01-15T00:10:00Z', text } },
+					stream('S-0003')
+				]
+			}
+		});
+		await settle();
+		const logged = (id: string) =>
+			[...card(id)!.querySelectorAll('dt')].find((d) => d.textContent === 'last log')!
+				.nextElementSibling as HTMLElement;
+		expect(logged('S-0001').className).toContain('whitespace-pre-wrap');
+		expect(logged('S-0001').querySelector('[data-testid="log-text"]')!.textContent).toBe(text);
+		expect(idLinks(logged('S-0001'))).toEqual([
+			['T-0001', '/items/T-0001'],
+			['S-0002', '/items/S-0002'],
+			['TH-0001', '/threads?thread=TH-0001']
+		]);
+		expect(logged('S-0003').textContent).toBe('nothing logged');
+		expect(document.querySelector('button a, a a')).toBeNull();
 	});
 
 	it('shows the narratives alone when flai knows of no agent', async () => {
