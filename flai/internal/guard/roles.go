@@ -248,12 +248,14 @@ func (g Guard) asRole(c Call) Verdict {
 // it is off (S-0972).
 func (h held) shellWrite(line string) (call, what, why, needs string) {
 	on, setting := h.granted(func(p roles.Permission) bool { return p.Writes })
+	links := false
 	for _, s := range parse(line) {
 		call = strings.Join(s.words, " ")
 		what = fmt.Sprintf("run %q", call)
 		if on {
-			if file := closed(s); file != "" {
-				return call, what, "this writes, or changes to, " + file + ", and " + closedToShell, ""
+			links = links || makesLink(s)
+			if file := closed(s, links); file != "" {
+				return call, what, "this writes, or changes to, " + leads(file) + ", and " + closedToShell, ""
 			}
 			continue
 		}
@@ -264,9 +266,9 @@ func (h held) shellWrite(line string) (call, what, why, needs string) {
 			switch why := h.edit(file); {
 			case why == "":
 			case setting != "":
-				return call, what, "this writes " + file + ", which needs " + setting + ", " + h.isOff(setting), setting
+				return call, what, "this writes " + leads(file) + ", which needs " + setting + ", " + h.isOff(setting), setting
 			default:
-				return call, what, "this writes " + file + ", and " + why, ""
+				return call, what, "this writes " + leads(file) + ", and " + why, ""
 			}
 		}
 	}

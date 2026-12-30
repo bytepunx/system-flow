@@ -211,22 +211,6 @@ func outside(files []string) string {
 	return ""
 }
 
-// temporary says whether a file is one a read-only sub-agent, or a strategic
-// role whatever its role file says (ADR-0351), may write: an absolute path
-// in or under /tmp, os.TempDir, or /dev, so that a folder there may be a
-// cp's or mv's destination. A relative path resolves inside
-// the checkout, and a variable is not expanded, so neither is (ADR-0141). An
-// os.TempDir of / is not taken as the temporary folder.
-func temporary(file string) bool {
-	if !path.IsAbs(file) {
-		return false
-	}
-	clean := path.Clean(file)
-	return slices.ContainsFunc([]string{"/tmp", "/dev", path.Clean(filepath.ToSlash(os.TempDir()))}, func(dir string) bool {
-		return dir != "/" && (clean == dir || strings.HasPrefix(clean, dir+"/"))
-	})
-}
-
 // program is the index in args of the program a simple command runs, past
 // assignments and wrappers and their flags; len(args) when there is none.
 func program(args []string) int {
@@ -262,18 +246,7 @@ func operands(name string, rest []string) []string {
 	case "perl":
 		return perlFiles(rest)
 	case "cp", "install", "ln":
-		if t := cmp.Or(value(rest, "-t"), value(rest, "--target-directory")); t != "" {
-			return []string{t}
-		}
-		files := positionals(rest, copyValues)
-		switch {
-		case name == "install" && slices.Contains(rest, "-d"):
-			return files
-		case name == "ln" && len(files) == 1:
-			return []string{"."}
-		case len(files) > 0:
-			return files[len(files)-1:]
-		}
+		return copied(name, rest)
 	case "patch":
 		if slices.Contains(rest, "--dry-run") {
 			return nil
@@ -319,6 +292,46 @@ func operands(name string, rest []string) []string {
 		}
 	}
 	return nil
+}
+
+// copied are the files cp, install, or ln writes: its last operand, or the
+// folder -t names, every folder install -d makes, the working one for a ln
+// given one operand, and, when it makes links, what they lead to, as linked
+// says.
+func copied(name string, rest []string) []string {
+	files := positionals(rest, copyValues)
+	if name == "install" && slices.Contains(rest, "-d") {
+		return files
+	}
+	dest := cmp.Or(value(rest, "-t"), value(rest, "--target-directory"))
+	folder := dest != ""
+	switch {
+	case dest != "":
+	case name == "ln" && len(files) == 1:
+		dest, folder = ".", true
+	case len(files) == 0:
+		return nil
+	default:
+		folder = len(files) > 2
+		dest, files = files[len(files)-1], files[:len(files)-1]
+	}
+	symbolic := flagged(rest, 's', "--symbolic", "--symbolic-link")
+	if name == "ln" || name == "cp" && (symbolic || flagged(rest, 'l', "--link")) {
+		relative := name == "cp" || flagged(rest, 'r', "--relative")
+		return append([]string{dest}, linked(files, dest, symbolic && !relative, folder)...)
+	}
+	return []string{dest}
+}
+
+// flagged says whether rest holds the short flag letter, alone or in a cluster,
+// or one of long.
+func flagged(rest []string, letter rune, long ...string) bool {
+	return slices.ContainsFunc(rest, func(w string) bool {
+		if strings.HasPrefix(w, "--") {
+			return slices.Contains(long, w)
+		}
+		return len(w) > 1 && w[0] == '-' && strings.ContainsRune(w, letter)
+	})
 }
 
 // orHere is files, or the working directory, which a formatter given no

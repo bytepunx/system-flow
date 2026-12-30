@@ -279,21 +279,13 @@ func inside(folder, file string) bool {
 	return err == nil && rel != "." && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
-// resolved is p, clean and absolute, with the symbolic links of the longest
-// part of it that exists resolved and the rest joined on as it stands.
+// resolved is where the absolute path p leads, as follow says, or p itself
+// when a link in it cannot be followed, through which nothing can be written.
 func resolved(p string) string {
-	rest := ""
-	for {
-		if r, err := filepath.EvalSymlinks(p); err == nil {
-			return filepath.Join(r, rest)
-		}
-		parent := filepath.Dir(p)
-		if parent == p {
-			return filepath.Join(p, rest)
-		}
-		rest = filepath.Join(filepath.Base(p), rest)
-		p = parent
+	if at, ok := follow(p); ok {
+		return at
 	}
+	return filepath.Clean(p)
 }
 
 var (

@@ -2,6 +2,7 @@ package guard
 
 import (
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -85,17 +86,17 @@ var (
 // closedFolders or closedFiles hold, "" when there is none. What cp, mv,
 // install, and ln take is judged by its own name too, which it keeps in the
 // folder they put it in, and a shell's -c script and eval's words command by
-// command.
-func closed(c simple) string {
+// command. A file under the temporary folder counts only when it leads out of
+// it, by where it leads, or, by its own name, when the line made a link
+// before, links, that it may be written through (ADR-0414 § 6).
+func closed(c simple, links bool) string {
 	files := writes(c)
 	if i := program(c.args); i < len(c.args) {
 		rest := c.args[i+1:]
 		script := ""
 		switch name := path.Base(c.args[i]); {
 		case slices.Contains(shells, name):
-			if j := slices.IndexFunc(rest, shellFlags.MatchString); j >= 0 && j+1 < len(rest) {
-				script = rest[j+1]
-			}
+			script, _ = commandScript(rest)
 		case name == "eval":
 			script = strings.Join(rest, " ")
 		case name == "cd" || name == "pushd":
@@ -108,21 +109,39 @@ func closed(c simple) string {
 			}
 		}
 		for _, inner := range parse(script) {
-			if f := closed(inner); f != "" {
+			links = links || makesLink(inner)
+			if f := closed(inner, links); f != "" {
 				return f
 			}
 		}
 	}
 	for _, f := range files {
-		if temporary(f) {
+		if temporary(f) && !links {
 			continue
 		}
-		clean := path.Clean(f)
-		if slices.Contains(closedFiles, path.Base(clean)) || slices.ContainsFunc(closedFolders, func(dir string) bool { return strings.Contains("/"+clean+"/", "/"+dir+"/") }) {
+		if closedName(f) || path.IsAbs(f) && closedName(filepath.ToSlash(resolved(filepath.FromSlash(f)))) {
 			return f
 		}
 	}
 	return ""
+}
+
+// closedName says whether the path file is one of closedFiles, or in one of
+// closedFolders, by its own words.
+func closedName(file string) bool {
+	clean := path.Clean(file)
+	return slices.Contains(closedFiles, path.Base(clean)) || slices.ContainsFunc(closedFolders, func(dir string) bool { return strings.Contains("/"+clean+"/", "/"+dir+"/") })
+}
+
+// makesLink says whether the simple command c makes links: ln, or cp with a
+// flag for one.
+func makesLink(c simple) bool {
+	i := program(c.args)
+	if i == len(c.args) {
+		return false
+	}
+	name, rest := path.Base(c.args[i]), c.args[i+1:]
+	return name == "ln" || name == "cp" && (flagged(rest, 's', "--symbolic-link") || flagged(rest, 'l', "--link"))
 }
 
 // asksAssistant ends a refusal of the assistant's for want of the setting

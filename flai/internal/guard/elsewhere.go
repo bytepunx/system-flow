@@ -102,7 +102,7 @@ func (g Guard) ours(p string) bool {
 		return false
 	}
 	// cd takes a .. after a link as written, and cd -P from where it leads
-	for _, f := range []string{filepath.Clean(p), followed(p)} {
+	for _, f := range []string{filepath.Clean(p), resolved(p)} {
 		if why, _ := g.outside(f); why != inProject {
 			return false
 		}

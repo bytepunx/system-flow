@@ -268,7 +268,7 @@ func (g Guard) outside(folder string) (why string, repository bool) {
 // as the words give it or as the file system follows it.
 func (g Guard) within(p string) bool {
 	root := resolved(filepath.Clean(g.Root))
-	return slices.ContainsFunc([]string{resolved(filepath.Clean(p)), followed(p)}, func(f string) bool { return f == root || inside(root, f) })
+	return slices.ContainsFunc([]string{resolved(filepath.Clean(p)), resolved(p)}, func(f string) bool { return f == root || inside(root, f) })
 }
 
 // remote says why the assistant may not push from the repository at folder to

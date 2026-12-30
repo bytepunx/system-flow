@@ -129,7 +129,7 @@ func (g Guard) importPlace(folder string) string {
 	if !filepath.IsAbs(folder) || strings.ContainsAny(folder, globs) {
 		return fmt.Sprintf("the guard cannot tell which folder %s is; give the folder's full path", folder)
 	}
-	if g.belowImportRoot(resolved(filepath.Clean(folder))) && g.belowImportRoot(followed(folder)) {
+	if g.belowImportRoot(resolved(filepath.Clean(folder))) && g.belowImportRoot(resolved(folder)) {
 		return ""
 	}
 	roots := "the host's import folders, " + strings.Join(g.ImportRoots, ", ")
@@ -145,19 +145,4 @@ func (g Guard) belowImportRoot(folder string) bool {
 	return slices.ContainsFunc(g.ImportRoots, func(r string) bool {
 		return filepath.IsAbs(r) && inside(resolved(filepath.Clean(r)), folder)
 	})
-}
-
-// followed is the absolute path p as the file system follows it, each .. from
-// where the links before it lead, which is not where filepath.Clean, and so
-// flai import, takes it when the part before a .. is a link.
-func followed(p string) string {
-	at := string(filepath.Separator)
-	for part := range strings.SplitSeq(p, string(filepath.Separator)) {
-		if part == ".." {
-			at = filepath.Dir(at)
-			continue
-		}
-		at = resolved(filepath.Join(at, part))
-	}
-	return at
 }
