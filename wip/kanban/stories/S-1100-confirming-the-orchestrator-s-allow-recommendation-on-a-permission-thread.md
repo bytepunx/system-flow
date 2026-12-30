@@ -6,7 +6,7 @@ title: Confirming the orchestrator's allow recommendation on a permission thread
 status: ready
 owner: alex
 created: 2026-12-30T12:33:05Z
-updated: 2026-12-30T16:16:58Z
+updated: 2026-12-30T16:51:45Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:15Z
@@ -78,10 +78,10 @@ cost_of_delay:
   at: 2026-12-30T13:30:02Z
 forecast:
   duration: 1h9m
-  delivery: 2026-12-30T19:59:00Z
-  basis: "Its own forecast of 1h9m; 4th in the pull order with an in-progress limit of 2, behind S-1092, S-1103, S-1098, S-1112 and S-1101."
+  delivery: 2026-12-30T19:53:00Z
+  basis: "Its own forecast of 1h9m; 3rd in the pull order with an in-progress limit of 2, behind S-1092, S-1098 and S-1101."
   by: flai
-  at: 2026-12-30T16:16:58Z
+  at: 2026-12-30T16:51:45Z
 finalized:
   by: alex
   at: 2026-12-30T14:55:50Z
