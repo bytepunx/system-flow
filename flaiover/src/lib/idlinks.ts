@@ -57,8 +57,7 @@ function hrefOf(kind: IdKind, id: string): string {
 		case 'adr':
 		case 'issue':
 		case 'digest':
-			// The resolver route comes in another task of S-1048: resolve cannot type /go/[id] yet.
-			return `${resolve('/')}go/${id}`;
+			return resolve('/go/[id]', { id });
 	}
 }
 
