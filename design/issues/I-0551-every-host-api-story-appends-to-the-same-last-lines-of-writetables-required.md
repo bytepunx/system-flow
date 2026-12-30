@@ -2,12 +2,12 @@
 id: I-0551
 title: Every host API story appends to the same last lines of writeTables, REQUIRED_METHODS, METHOD_RELEASES, and Examples, so each acceptance sends the next one back from validate on a rebase conflict
 class: efficiency
-status: open
+status: closed
 count: 4
 cost: 1h
 first_reported: 2026-12-25T07:16:51Z
 last_reported: 2026-12-30T05:54:35Z
-updated: 2026-12-30T12:32:55Z
+updated: 2026-12-30T16:56:19Z
 ---
 
 # I-0551 Every host API story appends to the same last lines of writeTables, REQUIRED_METHODS, METHOD_RELEASES, and Examples, so each acceptance sends the next one back from validate on a rebase conflict
@@ -44,3 +44,4 @@ flai stats rework.weeks[]: W51 sent back 0; W52 13 (conflict 9), rework_seconds 
 Found by the analysis in [2026-12-30-all.md](../analysis/2026-12-30-all.md).
 
 Story S-1092 remediates this issue, created from it at 2026-12-30T12:32:55Z.
+Closed 2026-12-30T16:56:19Z: Fixed by S-1092 under ADR-0422: a list that several stories add to is kept so that each addition is a unit of its own. Each table of host API writes, each action's example and test, each table's test rows, and each action's expected host action is a declaration of its own (T-4706, T-4707, T-4710). The dashboard's REQUIRED_METHODS and METHOD_RELEASES are one table, METHODS, sorted by method (T-4709), and the flai hostapi row of flai-cli.md is a list with an item per method or family (T-4708). The commits are those of S-1092 with these changes; a rebase renames them, so they are found by the story's ID. TestTwoStoriesThatEachAddAHostAPIMethodRebaseWithNothingToSettle in flai/internal/hostapi/additions_test.go replays forge.push, design.init, and main.stash in pairs, and the lists in their old shape stop the same rebase (T-4711). Still possible: two methods with neighbouring names in METHODS or hostAPIWrites, two reads with nearby names in guard.HostAPIReads, and two stories that change one Go file's imports or one entry; the merger or the story's agent settles those.
