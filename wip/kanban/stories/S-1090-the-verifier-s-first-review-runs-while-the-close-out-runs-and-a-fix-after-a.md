@@ -3,14 +3,20 @@ id: S-1090
 type: story
 nature: improvement
 title: The verifier's first review runs while the close-out runs, and a fix after a review costs one close-out and a review of the fix
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-30T07:45:37Z
-updated: 2026-12-30T08:26:56Z
+updated: 2026-12-30T08:27:06Z
 transitions:
   - to: ready
     at: 2026-12-30T07:57:13Z
     by: assistant-c-20261230T054038Z-e3d5b3
+  - to: in-progress
+    at: 2026-12-30T08:27:05Z
+    by: agent-S-1090
+blocked:
+  - from: 2026-12-30T08:27:06Z
+    reason: awaiting the operator on TH-1757
 tags: [cli, conventions, template]
 topics: [delegation, acceptance, workflow, testing]
 touches: [design/adrs/README.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/delegation.md, template/root/design/conventions/delegation.md, ".claude/agents/verifier.md", template/root/.claude/agents/verifier.md, template/CHANGELOG.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, design/system/workflow.md, design/system/agent-context.md, design/system/flai-cli.md, design/system/workflow-agents.md, docs/users/flai.md, docs/users/flaiover.md]

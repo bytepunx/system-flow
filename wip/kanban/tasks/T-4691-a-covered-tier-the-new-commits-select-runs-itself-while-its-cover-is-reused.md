@@ -22,6 +22,18 @@ stream: S-1089
 tags: [cli]
 touches: [flai/internal/verify/story.go, flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go]
 after: [T-4690]
+usage:
+  source: log
+  seconds: 233
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 12
+      output: 81
+      cache_read: 1119948
+      cache_write: 39221
+      cost: 0.9029
 ---
 # T-4691 A covered tier the new commits select runs itself while its cover is reused, held by a test on this repository's manifest
 

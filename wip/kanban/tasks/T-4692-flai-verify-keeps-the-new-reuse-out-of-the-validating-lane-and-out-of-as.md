@@ -3,12 +3,18 @@ id: T-4692
 type: task
 nature: improvement
 title: flai verify keeps the new reuse out of the validating lane and out of --as-acceptance, and its help says when a tier is reused after a commit
-status: backlog
+status: in-progress
 parent: S-1089
 owner: agent
 created: 2026-12-30T07:51:38Z
-updated: 2026-12-30T07:51:38Z
-transitions: []
+updated: 2026-12-30T08:27:19Z
+transitions:
+  - to: ready
+    at: 2026-12-30T08:27:19Z
+    by: agent-S-1089
+  - to: in-progress
+    at: 2026-12-30T08:27:19Z
+    by: agent-S-1089
 stream: S-1089
 tags: [cli]
 touches: [flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/suites_e2e_test.go, flai/cmd/accept_suites_test.go, flai/internal/verify/story.go, flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go, docs/users/flai-reference.md]

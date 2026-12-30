@@ -4,10 +4,10 @@ title: "Plan for S-1089: six tasks one after another, and one question: does a c
 anchor:
   path: wip/kanban/stories/S-1089-a-close-out-after-a-new-commit-on-the-story-s-branch-runs-again-only-the-tiers.md
   item: S-1089
-status: answered
-participants: [planner-S-1089, orchestrator, alex]
+status: resolved
+participants: [planner-S-1089, orchestrator, alex, agent-S-1089]
 created: 2026-12-30T07:52:11Z
-updated: 2026-12-30T08:20:06Z
+updated: 2026-12-30T08:26:47Z
 ---
 
 # TH-1761 Plan for S-1089: six tasks one after another, and one question: does a commit to flaiover-dashboard.md run the whole flaiover tier again?
@@ -90,3 +90,6 @@ alex confirmed it: **the covered tier runs by itself, and the covering one is re
 3. Resolve this thread once both are done. It blocks acceptance while it is open.
 
 Source: design/adrs/0407-a-thread-on-a-started-story-is-its-agent-s-and-any-other-its-opener-s-and-an.md § Decision
+
+### 2026-12-30T08:26:47Z agent-S-1089
+Resolved: Carried out as alex confirmed. Criterion 1 has the new words and nothing else changed. ADR-0415 §4 says why a covered tier runs by itself here while ADR-0342 §5 stays for a rebase, and its Consequences record the limit: a test that reads a file outside its tier's paths, a flaiover test among them, does not run again when that file changes.

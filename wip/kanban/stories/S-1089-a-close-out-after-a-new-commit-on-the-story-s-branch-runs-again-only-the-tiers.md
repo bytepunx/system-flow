@@ -6,7 +6,7 @@ title: A close-out after a new commit on the story's branch runs again only the 
 status: in-progress
 owner: alex
 created: 2026-12-30T07:45:24Z
-updated: 2026-12-30T08:24:47Z
+updated: 2026-12-30T08:26:59Z
 transitions:
   - to: ready
     at: 2026-12-30T07:57:13Z
@@ -19,6 +19,7 @@ blocked:
     until: 2026-12-30T08:19:03Z
     reason: awaiting the operator on TH-1761
   - from: 2026-12-30T08:20:07Z
+    until: 2026-12-30T08:26:59Z
     reason: awaiting the operator on TH-1761
 tags: [cli]
 topics: [testing, verify, workflow]
@@ -33,20 +34,20 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 749
+  seconds: 1005
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-30
-      hand_edits: 2
-      work: 18
+      hand_edits: 3
+      work: 22
   models:
     - model: claude-opus-5-6
-      input: 48
-      output: 280
-      cache_read: 2955523
-      cache_write: 539480
-      cost: 2.7222
+      input: 60
+      output: 361
+      cache_read: 4075471
+      cache_write: 578701
+      cost: 3.6251
   strategic:
     - kind: planner
       seconds: 88

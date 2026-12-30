@@ -24,7 +24,7 @@ touches: [flai/internal/verify/story.go, flai/internal/verify/newcommits.go, fla
 after: [T-4689]
 usage:
   source: log
-  seconds: 57
+  seconds: 59
   estimated: true
   priced_by: estimate
   models:
