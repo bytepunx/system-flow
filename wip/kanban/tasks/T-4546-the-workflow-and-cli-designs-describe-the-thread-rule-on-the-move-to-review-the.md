@@ -3,17 +3,20 @@ id: T-4546
 type: task
 nature: remediation
 title: The workflow and CLI designs describe the thread rule on the move to review, the awaiting status, and when the send-back thread resolves
-status: in-progress
+status: done
 parent: S-1067
 owner: alex
 created: 2026-12-24T17:24:40Z
-updated: 2026-12-30T00:32:15Z
+updated: 2026-12-30T00:57:05Z
 transitions:
   - to: ready
     at: 2026-12-30T00:32:15Z
     by: agent-S-1067
   - to: in-progress
     at: 2026-12-30T00:32:15Z
+    by: agent-S-1067
+  - to: done
+    at: 2026-12-30T00:57:05Z
     by: agent-S-1067
 stream: S-1067
 tags: [cli]

@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-30T00:56:25Z
+updated: 2026-12-30T00:57:06Z
 ---
 
 # Active streams
@@ -8,7 +8,7 @@ updated: 2026-12-30T00:56:25Z
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
 | [S-1014](S-1014.md) | Compare rework, lead time, and throughput in the weeks before and after the validating lane, and recommend keeping, changing, or dropping it | in-progress | agent-S-1014 | 2026-12-21T04:37:26Z |
-| [S-1067](S-1067.md) | A story reaches review with no thread open on it, shows as awaiting the operator while one waits, and flai's send-back thread resolves when the story goes back to review, ending S-1029's deadlock | in-progress | agent-S-1067 | 2026-12-30T00:32:19Z |
+| [S-1067](S-1067.md) | A story reaches review with no thread open on it, shows as awaiting the operator while one waits, and flai's send-back thread resolves when the story goes back to review, ending S-1029's deadlock | in-progress | agent-S-1067 | 2026-12-30T00:57:06Z |
 
 ## Strategic agents
 
