@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 653.2070
-accrued_seconds: 111626
-tasks_completed: 477
-last_run: 2026-12-30T10:36:37Z
+accrued_cost: 654.9754
+accrued_seconds: 112225
+tasks_completed: 478
+last_run: 2026-12-30T10:50:47Z
 ---
 
 # Curator activity
@@ -3826,3 +3826,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554
 - Seconds: 379
 - Cost: 1.2324 USD, estimated
+
+### 2026-12-30T10:50:47Z
+
+- Summary: Took in S-1089: wrote D-0830 (the close-out passes a Go file grown past 2,000 lines, so an agent counts a large file's lines before review); merged S-1089 into D-0554, D-0591, D-0690 and D-0827; absorbed D-0823 into ADR-0415 § Decision, after searching the design on all 127 active titles and comparing closely only D-0823, D-0678, D-0740, D-0771 and D-0788, the last four not stated in full and left active; `flai digest compact` compacted nothing; and left out the story's other decisions, as ADR-0415 or I-0596 already states them.
+- Trigger: accepted S-1089
+- Items: D-0554, D-0591, D-0690, D-0823, D-0827, D-0830
+- Seconds: 599
+- Cost: 1.7684 USD, estimated

@@ -3,12 +3,21 @@ id: T-4470
 type: task
 nature: improvement
 title: The cancel and lane move dialogs and the board page's pull order lines link each item they name
-status: backlog
+status: done
 parent: S-1052
 owner: alex
 created: 2026-12-23T05:56:05Z
-updated: 2026-12-29T23:47:32Z
-transitions: []
+updated: 2026-12-30T11:05:24Z
+transitions:
+  - to: ready
+    at: 2026-12-30T10:56:10Z
+    by: agent-S-1052
+  - to: in-progress
+    at: 2026-12-30T10:56:10Z
+    by: agent-S-1052
+  - to: done
+    at: 2026-12-30T11:05:24Z
+    by: agent-S-1052
 stream: S-1052
 tags: [dashboard]
 touches: [flaiover/src/lib/components/CancelConfirm.svelte, flaiover/src/lib/components/CancelConfirm.svelte.test.ts, flaiover/src/lib/components/LaneMoveDialog.svelte, flaiover/src/lib/components/LaneMoveDialog.svelte.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts]

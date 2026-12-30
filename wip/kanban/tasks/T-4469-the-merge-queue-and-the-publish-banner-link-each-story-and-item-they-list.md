@@ -3,12 +3,21 @@ id: T-4469
 type: task
 nature: improvement
 title: The merge queue and the publish banner link each story and item they list
-status: backlog
+status: done
 parent: S-1052
 owner: alex
 created: 2026-12-23T05:56:00Z
-updated: 2026-12-29T23:47:27Z
-transitions: []
+updated: 2026-12-30T10:52:34Z
+transitions:
+  - to: ready
+    at: 2026-12-30T10:41:17Z
+    by: agent-S-1052
+  - to: in-progress
+    at: 2026-12-30T10:41:17Z
+    by: agent-S-1052
+  - to: done
+    at: 2026-12-30T10:52:34Z
+    by: agent-S-1052
 stream: S-1052
 tags: [dashboard]
 touches: [flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, flaiover/src/lib/components/PublishBanner.svelte, flaiover/src/lib/components/PublishBanner.svelte.test.ts]

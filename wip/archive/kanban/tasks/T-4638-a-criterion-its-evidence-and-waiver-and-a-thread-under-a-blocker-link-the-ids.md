@@ -3,11 +3,11 @@ id: T-4638
 type: task
 nature: improvement
 title: A criterion, its evidence and waiver, and a thread under a blocker link the IDs they name
-status: in-progress
+status: done
 parent: S-1082
 owner: agent
 created: 2026-12-29T22:00:06Z
-updated: 2026-12-30T10:38:15Z
+updated: 2026-12-30T10:43:01Z
 transitions:
   - to: ready
     at: 2026-12-30T10:38:15Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-30T10:38:15Z
     by: system-flow
+  - to: done
+    at: 2026-12-30T10:43:01Z
+    by: agent-S-1082
 stream: S-1082
 tags: [dashboard]
 touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/CriterionWaiver.svelte, flaiover/src/lib/components/CriterionWaiver.svelte.test.ts]
 after: [T-4637]
+usage:
+  source: log
+  seconds: 286
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 509
+      output: 4498
+      cache_read: 708205
+      cache_write: 53769
+      cost: 0.6638
 ---
 # T-4638 A criterion, its evidence and waiver, and a thread under a blocker link the IDs they name
 

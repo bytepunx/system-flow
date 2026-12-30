@@ -2,7 +2,7 @@
 id: D-0591
 title: A story's own ADR, accepted on its branch but not yet on main, is amended in place when the story's work changes it, rather than refined by a second ADR
 kind: decision
-sources: [S-0702, S-0767, S-0813, S-1010]
+sources: [S-0702, S-0767, S-0813, S-1010, S-1089]
 topics: [conventions, design, flai]
 paths: [design/adrs, design/system/documentation-standard.md]
 date: 2026-11-11
@@ -24,6 +24,8 @@ S-0813 amended ADR-0323 in place when the operator's answer on TH-1336 changed i
 
 S-1010 amended its own ADR-0395 in place to correct its Context, not its decision: "ADR-0395 refines ADR-0338 §1 and was amended in place before review (D-0591) to replace an unverified claim about S-0940 with what the story's notes record" (wip/archive/agents/S-1010.md, Decisions). So the rule covers a correction of fact in the ADR's text as well as a changed decision.
 
+S-1089 amended its own ADR-0415 in place when it settled that an acceptance by hand from the validating lane takes no tier carried from an earlier commit: "ADR-0415 §6 and its Consequences are amended in place to say so, since the ADR is this story's own and not yet on main (D-0591)" (wip/archive/agents/S-1089.md, Decisions).
+
 So immutability starts once the ADR is on main. Before then it is the story's own draft: amend its text and its title in place, keep its file name, and record the rejected first version under Alternatives considered, rather than add a second ADR.
 
-Sources: S-0702, S-0767, S-0813, S-1010.
+Sources: S-0702, S-0767, S-0813, S-1010, S-1089.

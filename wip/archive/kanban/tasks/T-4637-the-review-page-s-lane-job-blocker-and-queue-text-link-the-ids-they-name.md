@@ -23,16 +23,22 @@ tags: [dashboard]
 touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts]
 usage:
   source: log
-  seconds: 669
+  seconds: 670
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 26
-      output: 217
-      cache_read: 2283603
-      cache_write: 165763
-      cost: 1.9048
+      input: 1721
+      output: 15194
+      cache_read: 2392516
+      cache_write: 181646
+      cost: 2.2424
+    - model: claude-sonnet-5-6
+      input: 24
+      output: 14498
+      cache_read: 1154648
+      cache_write: 150383
+      cost: 0.6365
 ---
 # T-4637 The review page's lane, job, blocker, and queue text link the IDs they name
 

@@ -3,12 +3,18 @@ id: T-4641
 type: task
 nature: improvement
 title: An agent's stream, a story's last log line, and an open question link the IDs they name
-status: backlog
+status: in-progress
 parent: S-1083
 owner: agent
 created: 2026-12-29T22:00:13Z
-updated: 2026-12-30T00:26:56Z
-transitions: []
+updated: 2026-12-30T11:08:02Z
+transitions:
+  - to: ready
+    at: 2026-12-30T11:08:02Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-30T11:08:02Z
+    by: system-flow
 stream: S-1083
 tags: [dashboard]
 touches: [flaiover/src/lib/components/AgentStream.svelte, flaiover/src/lib/components/AgentStream.svelte.test.ts, flaiover/src/lib/components/ActivityView.svelte, flaiover/src/lib/components/ActivityView.svelte.test.ts, flaiover/src/lib/components/OpenQuestions.svelte, flaiover/src/lib/components/OpenQuestions.svelte.test.ts, flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts, design/system/flaiover-dashboard.md]

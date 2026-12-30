@@ -3,12 +3,21 @@ id: T-4471
 type: task
 nature: improvement
 title: The dashboard design says how a board card holds a second link
-status: backlog
+status: done
 parent: S-1052
 owner: alex
 created: 2026-12-23T05:56:11Z
-updated: 2026-12-29T23:47:35Z
-transitions: []
+updated: 2026-12-30T10:53:05Z
+transitions:
+  - to: ready
+    at: 2026-12-30T10:41:18Z
+    by: agent-S-1052
+  - to: in-progress
+    at: 2026-12-30T10:41:18Z
+    by: agent-S-1052
+  - to: done
+    at: 2026-12-30T10:53:05Z
+    by: agent-S-1052
 stream: S-1052
 tags: [dashboard]
 touches: [design/system/flaiover-dashboard.md, docs/users/flaiover.md]

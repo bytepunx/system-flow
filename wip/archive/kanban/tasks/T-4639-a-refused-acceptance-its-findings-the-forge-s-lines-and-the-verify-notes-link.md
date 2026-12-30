@@ -3,16 +3,37 @@ id: T-4639
 type: task
 nature: improvement
 title: A refused acceptance, its findings, the forge's lines, and the verify notes link the IDs they name
-status: backlog
+status: done
 parent: S-1082
 owner: agent
 created: 2026-12-29T22:00:07Z
-updated: 2026-12-30T00:21:20Z
-transitions: []
+updated: 2026-12-30T10:51:12Z
+transitions:
+  - to: ready
+    at: 2026-12-30T10:44:12Z
+    by: agent-S-1082
+  - to: in-progress
+    at: 2026-12-30T10:44:13Z
+    by: agent-S-1082
+  - to: done
+    at: 2026-12-30T10:51:12Z
+    by: agent-S-1082
 stream: S-1082
 tags: [dashboard]
 touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/AcceptFindings.svelte, flaiover/src/lib/components/AcceptFindings.svelte.test.ts, flaiover/src/lib/components/ForgeStatus.svelte, flaiover/src/lib/components/ForgeStatus.svelte.test.ts, flaiover/src/lib/components/VerifySuites.svelte, flaiover/src/lib/components/VerifySuites.svelte.test.ts]
 after: [T-4638]
+usage:
+  source: log
+  seconds: 419
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 435
+      output: 3837
+      cache_read: 604254
+      cache_write: 45877
+      cost: 0.5663
 ---
 # T-4639 A refused acceptance, its findings, the forge's lines, and the verify notes link the IDs they name
 

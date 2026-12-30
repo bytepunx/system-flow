@@ -3,15 +3,18 @@ id: S-1083
 type: story
 nature: improvement
 title: A refusal, an action's outcome, a waiver ask, an agent's stream, an open question, and the assistant's chat link every artifact ID they name
-status: ready
+status: in-progress
 parent: E-0044
 owner: agent
 created: 2026-12-29T22:00:10Z
-updated: 2026-12-30T10:40:37Z
+updated: 2026-12-30T11:01:09Z
 transitions:
   - to: ready
     at: 2026-12-30T10:11:40Z
     by: alex
+  - to: in-progress
+    at: 2026-12-30T11:01:09Z
+    by: agent-S-1083
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/components/Refusal.svelte, flaiover/src/lib/components/Refusal.svelte.test.ts, flaiover/src/lib/components/ActionButton.svelte, flaiover/src/lib/components/ActionButton.svelte.test.ts, flaiover/src/lib/components/WaiverAsk.svelte, flaiover/src/lib/components/WaiverAsk.svelte.test.ts, flaiover/src/lib/components/ForecastEdit.svelte, flaiover/src/lib/components/ForecastEdit.svelte.test.ts, flaiover/src/lib/components/AgentStream.svelte, flaiover/src/lib/components/AgentStream.svelte.test.ts, flaiover/src/lib/components/ActivityView.svelte, flaiover/src/lib/components/ActivityView.svelte.test.ts, flaiover/src/lib/components/OpenQuestions.svelte, flaiover/src/lib/components/OpenQuestions.svelte.test.ts, flaiover/src/lib/components/AssistantChat.svelte, flaiover/src/lib/components/AssistantChat.svelte.test.ts, flaiover/src/routes/assistant/+page.svelte, flaiover/src/routes/assistant/page.svelte.test.ts, flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts, design/system/flaiover-dashboard.md]
@@ -25,9 +28,22 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 361
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-30
+      test_runs: 1
+      hand_edits: 1
+      work: 13
+  models:
+    - model: claude-opus-5-6
+      input: 34
+      output: 131
+      cache_read: 3518307
+      cache_write: 335393
+      cost: 3.0019
   strategic:
     - kind: planner
       seconds: 433

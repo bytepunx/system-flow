@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2826.2094
-accrued_seconds: 1669903
-tasks_completed: 6844
-last_run: 2026-12-30T10:35:06Z
+accrued_cost: 2826.7761
+accrued_seconds: 1669968
+tasks_completed: 6846
+last_run: 2026-12-30T10:42:22Z
 ---
 
 # Orchestrator activity
@@ -47956,6 +47956,20 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 49
 - Cost: 0.2420 USD, estimated
 
+### 2026-12-30T10:41:39Z
+
+- Summary: Release due for S-1089: published nothing, because it is already released. release_evaluate (threshold, count 1 or 1000 USD/week) answered not met, 0 stories pending, 0 USD/week. flai/v1.136.29 at 983ab5e0f covers S-1089's acceptance a9e7b4d4f, and this clone's origin/main is at that commit. The release-due event had read 1 story, 225 USD/week. I did not call release_publish. flai guard refused git fetch --dry-run and git for-each-ref; I did not retry them, so the remote's tag is not checked.
+- Items: S-1089
+- Seconds: 22
+- Cost: 0.4467 USD, estimated
+
+### 2026-12-30T10:42:22Z
+
+- Summary: S-1089 is already released as `flai/v1.136.29`, so I published nothing.
+- Items: none
+- Seconds: 43
+- Cost: 0.1200 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -49326,4 +49340,14 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-30T10:29:24Z
 
 - Call: `git range-diff -s main 012a72a46ebf8b024d71c5b365df883669554ecc story/S-1089`
+- Needs: none
+
+### 2026-12-30T10:41:29Z
+
+- Call: `git fetch --dry-run origin`
+- Needs: none
+
+### 2026-12-30T10:41:34Z
+
+- Call: `git for-each-ref --sort=-creatordate --count=4 --format=%(refname:short) %(objectname:short) %(*objectname:short) %(creatordate:iso-strict) refs/tags`
 - Needs: none
