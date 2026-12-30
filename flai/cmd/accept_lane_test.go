@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -406,6 +407,9 @@ func TestAHandAcceptanceFromTheLaneNeedsTheLanesSuitesPassedAtTheHead(t *testing
 					t.Errorf("the acceptance must land with no verify_suites: %+v, exit %d\n%s", b, code, errOut)
 				}
 				return
+			}
+			if name == "a tier of the lane's suite carried" && !slices.Equal(dry.SuitesNotRun, []string{"integration"}) {
+				t.Errorf("suites_not_run is %q, want the carried suite", dry.SuitesNotRun)
 			}
 			if b == nil || b.Code != preview.BlockVerifySuites || !strings.Contains(b.Message, c.want) ||
 				!strings.HasPrefix(b.Message, "S-0001 is accepted from validating only once behavior, integration passed at its branch's head") ||

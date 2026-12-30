@@ -43,7 +43,7 @@ This refines ADR-0156 §2, whose first condition for a reuse at another head is 
 ## Consequences
 
 - A close-out after a commit of documents alone runs `markdown`, and `design-routes` when the document is one it checks, and reuses `flaiover` and `go-test`.
-- A tier keeps its pass on the word of its `paths`. A test that reads a file outside its tier's `paths` is not run again when that file changes. The fix for such a tier is to widen its `paths`. The `integration` suite, whole in the validating lane, is what catches it in this repository, for a Go test. The lane runs no lint and no `flaiover` tier.
+- A tier keeps its pass on the word of its `paths`. A test that reads a file outside its tier's `paths` is not run again when that file changes. The fix for such a tier is to widen its `paths`. The `integration` suite, whole in the validating lane, is what catches it in this repository, for a Go test. The lane runs no Go lint and no `flaiover` tier.
 - A reader of the report can meet a covered tier that passed beside a covering tier that was reused.
 - A commit followed by a rebase in one step still makes a full run, since the base commit differs. About half of the close-outs that follow a commit are such ones.
 - A verdict at the head can rest on passes of several earlier commits. Each step says which run it comes from, and `flai verify <story> --fresh` runs them all.

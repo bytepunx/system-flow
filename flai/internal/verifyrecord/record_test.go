@@ -211,3 +211,22 @@ func TestPaths(t *testing.T) {
 		t.Errorf("commit path %s, want %s", got, want)
 	}
 }
+
+// ADR-0415 §6: a suite is carried by its own tier or by the tier, of any
+// suite, that one of its tiers was skipped for, through a chain of covers.
+func TestCarriedSuitesFollowsTheCoveringTier(t *testing.T) {
+	t.Parallel()
+	suites := []Suite{
+		suite("static", "c2", true, Tier{Name: "lint", State: Passed}),
+		suite("short", "c2", true, Tier{Name: "unit", State: Skipped, CoveredBy: "whole"}),
+		suite("behavior", "c2", true, Tier{Name: "whole", State: Skipped, CoveredBy: "all"}, Tier{Name: "ui", State: Reused}),
+		suite("integration", "c2", true, Tier{Name: "all", State: Reused, Carried: true}),
+		suite("loop", "c2", true, Tier{Name: "x", State: Skipped, CoveredBy: "y"}, Tier{Name: "y", State: Skipped, CoveredBy: "x"}, Tier{Name: "z", State: Skipped, CoveredBy: "gone"}),
+	}
+	if got, want := CarriedSuites(suites), []string{"short", "behavior", "integration"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("carried suites %q, want %q", got, want)
+	}
+	if got := CarriedSuites(nil); got != nil {
+		t.Errorf("no suites carry %q", got)
+	}
+}

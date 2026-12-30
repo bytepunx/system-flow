@@ -190,7 +190,9 @@ type Acceptance struct {
 	// blocker verify_suites they bring, also in Blockers, in every acceptance
 	// verify_behind_main gates (ADR-0312 §3); empty and nil on the baseline,
 	// whose acceptance needs every suite, and when the last run selected each
-	// listed suite. An acceptance that enqueues the story has
+	// listed suite. In an acceptance by hand from the validating lane they are
+	// the lane's suites that verify did not select, or of which it carried a
+	// tier from an earlier commit (ADR-0415 §6). An acceptance that enqueues the story has
 	// SuitesNotRunQueued in place of the blocker: it lands nothing, and the
 	// merge queue holds the story, not eligible as verify_suites, as
 	// StaleTiersQueued stands in for verify_behind_main (ADR-0308).

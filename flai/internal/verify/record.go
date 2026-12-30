@@ -185,9 +185,13 @@ func (v *storyRun) recorded() (Report, bool, error) {
 // base commit the main branch is at or ahead of by commits the sync step
 // passes over. A report stored before suites were recorded holds none. In a
 // state whose entry runs something, an entry with a tier carried from an
-// earlier commit does not count (ADR-0415 §6).
+// earlier commit, or skipped for one that was, does not count (ADR-0415 §6).
 func (v *storyRun) covers(suites []verifyrecord.Suite, need []string, listed []Selected) bool {
 	ahead := map[string]bool{}
+	var carried []string
+	if v.stateRuns {
+		carried = verifyrecord.CarriedSuites(suites)
+	}
 	for _, name := range need {
 		i := slices.IndexFunc(suites, func(s verifyrecord.Suite) bool { return s.Name == name })
 		if i < 0 {
@@ -198,7 +202,7 @@ func (v *storyRun) covers(suites []verifyrecord.Suite, need []string, listed []S
 			s.Fingerprint != fingerprint(v.opts.Tiers, of) || !slices.Equal(s.TierNames(), tierNames(of)) {
 			return false
 		}
-		if v.stateRuns && slices.ContainsFunc(s.Tiers, func(t verifyrecord.Tier) bool { return t.Carried }) {
+		if slices.Contains(carried, name) {
 			return false
 		}
 		if !v.opts.LeaveToQueue && slices.ContainsFunc(s.Tiers, func(t verifyrecord.Tier) bool { return t.State == verifyrecord.Queued }) {

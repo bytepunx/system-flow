@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/verifyrecord"
+	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
 
@@ -677,5 +678,28 @@ func TestVerifyAsAcceptanceDoesNotReuseByTheNewCommits(t *testing.T) {
 	f.opts.AsAcceptance = true
 	if rep := f.verify(t); !reflect.DeepEqual(tierStates(rep), allRan) {
 		t.Errorf("tiers %v, want every tier run", tierStates(rep))
+	}
+}
+
+// ADR-0415 §6: the suites of a lane that a report carried, among those its
+// runs names or, when it names all, among every one.
+func TestSuitesCarried(t *testing.T) {
+	rep := Report{SuiteRuns: []verifyrecord.Suite{
+		{Name: "static", Tiers: []verifyrecord.Tier{{Name: "lint", State: verifyrecord.Reused, Carried: true}}},
+		{Name: "behavior", Tiers: []verifyrecord.Tier{{Name: "go-test", State: verifyrecord.Passed}}},
+		{Name: "integration", Tiers: []verifyrecord.Tier{{Name: "all", State: verifyrecord.Reused, Carried: true}}},
+	}}
+	for name, c := range map[string]struct {
+		need *workflow.Suites
+		want []string
+	}{
+		"no suites needed": {},
+		"every suite":      {need: &workflow.Suites{All: true}, want: []string{"static", "integration"}},
+		"one carried":      {need: &workflow.Suites{Names: []string{"integration", "behavior"}}, want: []string{"integration"}},
+		"none carried":     {need: &workflow.Suites{Names: []string{"behavior", "absent"}}},
+	} {
+		if got := SuitesCarried(rep, c.need); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: %q, want %q", name, got, c.want)
+		}
 	}
 }

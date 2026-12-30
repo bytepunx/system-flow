@@ -100,19 +100,53 @@ func (s Suite) TierNames() []string {
 
 // ranNone says the run whose tiers by name are ended ran none of the suite's
 // tiers: each was left to the merge queue or not reached, or skipped for a
-// tier that was, as every covered tier is when a step before the tiers fails;
-// a chain of covers is followed at most as far as there are tiers.
+// tier that was, as every covered tier is when a step before the tiers fails.
 func (s Suite) ranNone(ended map[string]Tier) bool {
 	return !slices.ContainsFunc(s.Tiers, func(t Tier) bool {
-		for range len(ended) + 1 {
-			next, ok := ended[t.CoveredBy]
-			if t.State != Skipped || !ok {
-				break
-			}
-			t = next
-		}
+		t = ranFor(ended, t)
 		return t.State != Queued && t.State != NotReached
 	})
+}
+
+// ranFor is the tier that ran for t, by the tiers in ended: the one that
+// covered it when it was Skipped, through a chain of covers followed at most
+// as far as there are tiers, else t.
+func ranFor(ended map[string]Tier, t Tier) Tier {
+	for range len(ended) + 1 {
+		next, ok := ended[t.CoveredBy]
+		if t.State != Skipped || !ok {
+			break
+		}
+		t = next
+	}
+	return t
+}
+
+// tiersByName are the suites' tiers by name, the first of each.
+func tiersByName(suites []Suite) map[string]Tier {
+	ended := map[string]Tier{}
+	for _, s := range suites {
+		for _, t := range s.Tiers {
+			if _, seen := ended[t.Name]; !seen {
+				ended[t.Name] = t
+			}
+		}
+	}
+	return ended
+}
+
+// CarriedSuites are the names of the suites, in their order, that hold a tier
+// whose pass was carried from an earlier commit of the branch (ADR-0415): one
+// carried itself, or one skipped for a tier that was, in any of the suites.
+func CarriedSuites(suites []Suite) []string {
+	ended := tiersByName(suites)
+	var out []string
+	for _, s := range suites {
+		if slices.ContainsFunc(s.Tiers, func(t Tier) bool { return ranFor(ended, t).Carried }) {
+			out = append(out, s.Name)
+		}
+	}
+	return out
 }
 
 // Step is what the record reads of one step of a stored report.
@@ -216,16 +250,12 @@ func passing(ended map[string]Step, s Step) bool {
 // Merge is old's suites with add's in their place by name, so that a run of
 // fewer suites erases none that another run recorded; but an entry of add
 // that ran none of its tiers, each left to the merge queue, not reached, or
-// skipped for one that was, leaves old's in place. old's order is kept and add's other suites follow in
-// theirs. kept names the suites whose entry is old's.
+// skipped for one that was, leaves old's in place. old's order is kept and
+// add's other suites follow in theirs. kept names the suites whose entry is
+// old's.
 func Merge(old, add []Suite) (merged []Suite, kept []string) {
-	byName, ended := map[string]Suite{}, map[string]Tier{}
+	byName, ended := map[string]Suite{}, tiersByName(add)
 	for _, s := range add {
-		for _, t := range s.Tiers {
-			if _, seen := ended[t.Name]; !seen {
-				ended[t.Name] = t
-			}
-		}
 		if _, seen := byName[s.Name]; !seen {
 			byName[s.Name] = s
 		}
