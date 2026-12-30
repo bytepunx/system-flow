@@ -7,7 +7,7 @@ count: 2
 cost: 30m
 first_reported: 2026-12-16T16:26:27Z
 last_reported: 2026-12-20T22:23:59Z
-updated: 2026-12-20T22:23:59Z
+updated: 2026-12-30T12:33:00Z
 ---
 
 # I-0490 Git state in the main checkout that stops a publish or a landing is put right only in a shell
@@ -36,3 +36,5 @@ What stays open here:
 - Restoring a stash **Set the changes aside** made: found by its name with `git stash list`, restored with `git stash apply <stash>`.
 - A main checkout left on another branch, as in the instance of 2026-12-20.
 - The other rows of the inventory in `design/system/flaiover-dashboard.md` that name this issue as their gap, such as A24, B6, B7, B14, B92, B117, and C43 for a moved remote.
+
+Story S-1096 remediates this issue, created from it at 2026-12-30T12:33:00Z.
