@@ -241,25 +241,28 @@ func (g Guard) asRole(c Call) Verdict {
 // shellWrite is the first simple command of a command line that writes a file
 // the role's file refuses it, as edit judges a file a file tool writes, said
 // as the call and what it does, with why (S-0920, ADR-0351). Every file it
-// writes but those under the temporary folder is judged, as writes finds
-// them, a relative one from the project's root; all are "" when the file
-// refuses none. A permissions entry with writes: true opens every file while
+// writes but those under the temporary folder is judged, as lineReader finds
+// them, a relative one from the project's root; and code the guard cannot
+// read, or cannot tell what it writes or starts, is refused (ADR-0414). All
+// are "" when the file refuses none. A permissions entry with writes: true opens every file while
 // its setting is on, but those closed names, and needs is its setting while
 // it is off (S-0972).
 func (h held) shellWrite(line string) (call, what, why, needs string) {
 	on, setting := h.granted(func(p roles.Permission) bool { return p.Writes })
 	links := false
+	reader := lineReader{g: h.g, scripts: h.file.Role != RoleAssist}
 	for _, s := range parse(line) {
 		call = strings.Join(s.words, " ")
 		what = fmt.Sprintf("run %q", call)
+		e := reader.read(s)
 		if on {
 			links = links || makesLink(s)
-			if file := h.g.closed(s, links); file != "" {
+			if file := h.g.closed(s, e, links); file != "" {
 				return call, what, "this writes, or changes to, " + leads(file) + ", and " + closedToShell, ""
 			}
 			continue
 		}
-		for _, file := range h.g.writes(s) {
+		for _, file := range e.files {
 			if temporary(file) {
 				continue
 			}
@@ -270,6 +273,13 @@ func (h held) shellWrite(line string) (call, what, why, needs string) {
 			default:
 				return call, what, "this writes " + leads(file) + ", and " + why, ""
 			}
+		}
+		switch {
+		case e.unread == "":
+		case setting != "":
+			return call, what, e.unread + "; as it stands it needs " + setting + ", " + h.isOff(setting), setting
+		default:
+			return call, what, e.unread, ""
 		}
 	}
 	return "", "", "", ""

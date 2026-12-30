@@ -88,10 +88,16 @@ var (
 // folder they put it in, and a shell's -c script and eval's words command by
 // command. A file under the temporary folder counts only when it leads out of
 // it, by where it leads, or, by its own name, when the line made a link
-// before, links, that it may be written through (ADR-0414 § 6).
-func (g Guard) closed(c simple, links bool) string {
-	files := g.writes(c)
-	if i := program(c.args); i < len(c.args) {
+// before, links, that it may be written through (ADR-0414 § 6). e is what c
+// does: code of its that writes counts when its text names one of them.
+func (g Guard) closed(c simple, e effect, links bool) string {
+	files := slices.Clone(e.files)
+	for _, text := range e.codes {
+		if name := closedIn(text); name != "" {
+			return name
+		}
+	}
+	if i := programAt(c.args); i < len(c.args) {
 		rest := c.args[i+1:]
 		script := ""
 		switch name := path.Base(c.args[i]); {
@@ -110,7 +116,8 @@ func (g Guard) closed(c simple, links bool) string {
 		}
 		for _, inner := range parse(script) {
 			links = links || makesLink(inner)
-			if f := g.closed(inner, links); f != "" {
+			reader := lineReader{g: g}
+			if f := g.closed(inner, reader.read(inner), links); f != "" {
 				return f
 			}
 		}
@@ -136,7 +143,7 @@ func closedName(file string) bool {
 // makesLink says whether the simple command c makes links: ln, or cp with a
 // flag for one.
 func makesLink(c simple) bool {
-	i := program(c.args)
+	i := programAt(c.args)
 	if i == len(c.args) {
 		return false
 	}

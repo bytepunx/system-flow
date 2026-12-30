@@ -532,7 +532,7 @@ func (g Guard) judgeScript(name string, data []byte, err error, r rules, depth i
 	switch {
 	case reason != "":
 	case depth >= scriptDepth:
-		reason = fmt.Sprintf("runs script files more than %d deep", scriptDepth)
+		reason = tooDeep()
 	default:
 		if c, w, n := g.script(string(data), r, depth+1); w != "" {
 			why, needs = fmt.Sprintf("its script, %s, runs %q: %s", name, strings.Join(c, " "), w), n
@@ -546,6 +546,9 @@ func (g Guard) judgeScript(name string, data []byte, err error, r rules, depth i
 	}
 	return why, needs
 }
+
+// tooDeep says why the guard reads no script file below scriptDepth others.
+func tooDeep() string { return fmt.Sprintf("runs script files more than %d deep", scriptDepth) }
 
 // unreadScript says why a role's rules refuse a shell the script file name,
 // which the guard cannot read for reason (ADR-0361).
@@ -612,11 +615,15 @@ func (g Guard) tracked(name string) bool {
 
 // shebangShell says whether a file's text begins with a #! line that names a
 // shell, directly, as #!/bin/sh, or through env, as #!/usr/bin/env bash.
-func shebangShell(text []byte) bool {
+func shebangShell(text []byte) bool { return slices.Contains(shells, path.Base(shebang(text))) }
+
+// shebang is the program the #! line that begins a file's text names, past
+// env and its flags, "" when it has none.
+func shebang(text []byte) string {
 	line, _, _ := bytes.Cut(text, []byte("\n"))
 	rest, ok := bytes.CutPrefix(line, []byte("#!"))
 	if !ok {
-		return false
+		return ""
 	}
 	f := strings.Fields(string(rest))
 	if len(f) > 0 && path.Base(f[0]) == "env" {
@@ -625,7 +632,10 @@ func shebangShell(text []byte) bool {
 			f = f[1:]
 		}
 	}
-	return len(f) > 0 && slices.Contains(shells, path.Base(f[0]))
+	if len(f) == 0 {
+		return ""
+	}
+	return f[0]
 }
 
 // subcommands is the first two words of another program's than flai that

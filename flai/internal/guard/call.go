@@ -283,6 +283,7 @@ func (g Guard) asSubAgent(c Call) Verdict {
 				return held{g: g, line: c.Command}.npmRun(nil, manager, words, at)
 			}
 		}
+		reader := lineReader{g: g, scripts: true}
 		for _, s := range parse(c.Command) {
 			run := strings.Join(s.words, " ")
 			if why, _ := g.refuse(s.args, r); why != "" {
@@ -291,12 +292,13 @@ func (g Guard) asSubAgent(c Call) Verdict {
 			if !readOnly {
 				continue
 			}
-			file := g.written(s)
-			if ran, ok := klusterExecCommand(s.args); ok && file == "" {
-				file = g.written(simple{args: ran})
+			e := reader.read(s)
+			writes := e.unread
+			if file := outside(e.files); file != "" {
+				writes = "this writes " + leads(file)
 			}
-			if file != "" {
-				return deny(fmt.Sprintf("a sub-agent (%s) cannot run %q: it reads, and it writes no file but under the temporary folder (ADR-0141); this writes %s. Put the correction in your final message; the story's agent makes it.", who, run, leads(file)))
+			if writes != "" {
+				return deny(fmt.Sprintf("a sub-agent (%s) cannot run %q: it reads, and it writes no file but under the temporary folder (ADR-0141); %s. Put the correction in your final message; the story's agent makes it.", who, run, writes))
 			}
 		}
 	}

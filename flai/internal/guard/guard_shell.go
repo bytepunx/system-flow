@@ -767,6 +767,10 @@ func shellScript(rest []string) (file int, stdin bool) {
 			i++
 		case len(w) > 1 && (w[0] == '-' || w[0] == '+'):
 			reads = reads || w[0] == '-' && w[1] != '-' && strings.ContainsRune(w, 's')
+			if w[1] != '-' && strings.HasSuffix(strings.ToLower(w), "o") {
+				// -euo takes the next word, as -o does
+				i++
+			}
 		case reads:
 			return -1, true
 		default:

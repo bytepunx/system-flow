@@ -8,6 +8,15 @@ import (
 	"testing"
 )
 
+// writes are the files the simple command c writes, as lineReader finds them.
+func (g Guard) writes(c simple) []string {
+	r := lineReader{g: g, scripts: true}
+	return r.read(c).files
+}
+
+// written is the first file c writes outside the temporary folder.
+func (g Guard) written(c simple) string { return outside(g.writes(c)) }
+
 // I-0052, S-0368, ADR-0141: written finds the file a simple command writes
 // outside the temporary folder, through a redirection or a program that
 // writes its operands, past wrappers and in a shell's script; a file under

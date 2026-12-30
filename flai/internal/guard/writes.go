@@ -155,55 +155,6 @@ var patchValues = map[string]bool{"-B": true, "-D": true, "-F": true, "-V": true
 // patchNames stands for what patch writes when no operand names the file.
 const patchNames = "the files the patch names"
 
-// written is the first file the simple command c writes outside the
-// temporary folder (S-0368, ADR-0141), as writes finds them, "" when it
-// writes none.
-func (g Guard) written(c simple) string { return outside(g.writes(c)) }
-
-// writes are every file the simple command c writes, under the temporary
-// folder or not, in the order it names them (S-0920, ADR-0351): the targets
-// of its redirections, and what operands finds its program writes. Its
-// program is found past assignments and wrappers such as env, sudo, timeout,
-// and xargs; a shell's -c script, eval's words, and find -exec's command are
-// judged too. A command substitution that stands for an operand is a file the
-// guard cannot tell, and so are the operands xargs gives a program.
-func (g Guard) writes(c simple) []string {
-	out := slices.Clone(c.targets)
-	i := program(c.args)
-	for j, w := range c.args[:i] {
-		if path.Base(w) == "time" {
-			flags, _ := getopt(c.args[j+1:i], "fo", "output=", "format=")
-			out = append(out, files(flags, "-o", "--output")...)
-		}
-	}
-	if i == len(c.args) {
-		return out
-	}
-	name, rest := path.Base(c.args[i]), c.args[i+1:]
-	switch {
-	case slices.Contains(shells, name):
-		script, _ := commandScript(rest)
-		return append(out, g.writesOf(script)...)
-	case name == "eval":
-		return append(out, g.writesOf(strings.Join(rest, " "))...)
-	case name == "find":
-		out = append(out, findFiles(rest)...)
-		for j, f := range rest {
-			if f == "-exec" || f == "-execdir" || f == "-ok" || f == "-okdir" {
-				return append(out, g.writes(simple{args: rest[j+1:]})...)
-			}
-		}
-		return out
-	}
-	if reads := xargsReads(c.args[:i]); reads != "" {
-		rest = append(slices.Clone(rest), reads)
-	}
-	if c.cut && (len(positionals(rest, nil)) > 0 || !slices.Contains(copies, name)) {
-		rest = append(slices.Clone(rest), madeName)
-	}
-	return append(out, g.operands(name, rest)...)
-}
-
 // copies are the programs that write their last operand alone, so that a
 // command substitution before any other is not one they write.
 var copies = []string{"cp", "install", "ln", "rsync", "scp"}
@@ -219,16 +170,6 @@ func xargsReads(words []string) string {
 		return ""
 	}
 	return xargsNames
-}
-
-// writesOf are every file a script writes, as writes finds them in each of
-// its simple commands.
-func (g Guard) writesOf(script string) []string {
-	var out []string
-	for _, c := range parse(script) {
-		out = append(out, g.writes(c)...)
-	}
-	return out
 }
 
 // outside is the first of files that is not under the temporary folder.

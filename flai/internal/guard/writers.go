@@ -412,19 +412,8 @@ func rubyFiles(rest []string) []string {
 // script unless -e or -f gives it, and those its script writes, as sedWrites
 // reads it; --sandbox lets a script write none.
 func (g Guard) sedFiles(rest []string) []string {
-	flags, ops := getopt(rest, "efl:i", "expression=", "file=", "line-length=", "in-place", "sandbox")
-	scripts, from := flagsOf(flags, "-e", "--expression"), flagsOf(flags, "-f", "--file")
-	if len(scripts)+len(from) == 0 && len(ops) > 0 {
-		scripts, ops = ops[:1], ops[1:]
-	}
-	var out []string
-	if has(flags, "-i", "--in-place") {
-		out = append(out, ops...)
-	}
-	if has(flags, "--sandbox") {
-		return out
-	}
-	scripts = []string{strings.Join(scripts, "\n")}
+	text, from, out := sedScripts(rest)
+	scripts := []string{text}
 	for _, f := range from {
 		text, err := g.readScript(f)
 		if err != nil || len(text) > scriptLimit {
@@ -441,6 +430,24 @@ func (g Guard) sedFiles(rest []string) []string {
 		}
 	}
 	return out
+}
+
+// sedScripts are the script sed's flags or first operand give it, the files -f
+// names, and the files it edits in place; the script is "" and there are no
+// files of it with --sandbox, under which it writes none.
+func sedScripts(rest []string) (script string, from, edits []string) {
+	flags, ops := getopt(rest, "efl:i", "expression=", "file=", "line-length=", "in-place", "sandbox")
+	scripts, from := flagsOf(flags, "-e", "--expression"), flagsOf(flags, "-f", "--file")
+	if len(scripts)+len(from) == 0 && len(ops) > 0 {
+		scripts, ops = ops[:1], ops[1:]
+	}
+	if has(flags, "-i", "--in-place") {
+		edits = slices.Clone(ops)
+	}
+	if has(flags, "--sandbox") {
+		return "", nil, edits
+	}
+	return strings.Join(scripts, "\n"), from, edits
 }
 
 // gitFiles are the files git's own reading commands write: what diff, log, and
