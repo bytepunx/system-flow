@@ -20,6 +20,7 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/metrics"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
@@ -987,13 +988,7 @@ func TestAStateJobWhoseBranchMovesEndsAndOneStartsAtTheNewHead(t *testing.T) {
 			lab.pass.lookStates(context.Background())
 			waitsAt("head-r")
 			first, _ := lab.stateJob()
-			moved := filepath.Join(lab.worktree, "HEAD.moved")
-			if err := os.WriteFile(moved, []byte("head-n\n"), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.Rename(moved, filepath.Join(lab.worktree, "HEAD")); err != nil {
-				t.Fatal(err)
-			}
+			lab.moveBranch("head-n")
 			lab.wg.Wait()
 
 			ended, _ := lab.stateJob()
@@ -1037,6 +1032,141 @@ func TestAStateJobWhoseBranchMovesEndsAndOneStartsAtTheNewHead(t *testing.T) {
 				t.Errorf("the story is %s with threads %+v; want it left in %s with none", status, lab.threadsOn(), integration)
 			}
 		})
+	}
+}
+
+// treeGit is branchGit answering, too, git diff --name-only -z of the commits
+// each key of differs names, "<from> <to>", with the paths that differ
+// between their trees, whatever their history.
+type treeGit struct {
+	branchGit
+	differs map[string][]string
+}
+
+func (g treeGit) Run(dir, name string, args ...string) (string, error) {
+	if n := len(args); name == "git" && n == 6 && strings.Join(args[:4], " ") == "diff --name-only --no-renames -z" {
+		if paths, ok := g.differs[args[4]+" "+args[5]]; ok {
+			return strings.Join(paths, "\x00") + "\x00", nil
+		}
+	}
+	return g.branchGit.Run(dir, name, args...)
+}
+
+func (g treeGit) RunInput(dir, name, _ string, args ...string) (string, error) {
+	return g.Run(dir, name, args...)
+}
+
+// moveBranch moves the story's branch to head, as a rebase in its worktree
+// leaves it, in one step for a job that reads it meanwhile.
+func (lab *verifyLab) moveBranch(head string) {
+	lab.t.Helper()
+	moved := filepath.Join(lab.worktree, "HEAD.moved")
+	if err := os.WriteFile(moved, []byte(head+"\n"), 0o644); err != nil {
+		lab.t.Fatal(err)
+	}
+	if err := os.Rename(moved, filepath.Join(lab.worktree, "HEAD")); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// I-0528, ADR-0423: a story deployed and checked at its head, whose state job
+// rebases it over a commit of main that changed only wip/, passes its cluster
+// steps with the deploy and checks it has: the kluster pass runs neither
+// again. Before S-1101 the rebase alone deployed and checked it again.
+func TestAStateJobsRebaseOverOnlyWipDeploysNothingAgain(t *testing.T) {
+	t.Parallel()
+	lab, fake, git := newStateLabOn(t, klusterChecksFlow)
+	fake.answer = passing(lab)
+	checks, out := nsCheck(t, 0)
+	kp, fk := lab.klusterOn(git, klusterBlock, true, &checks)
+	lab.pass.o.Git = treeGit{lab.pass.o.Git.(branchGit), map[string][]string{"head-0 head-r": {"wip/kanban/board.md"}}}
+	kp.o.Git = lab.pass.o.Git
+	writeFakeRecord(lab.pass.e.Root, kluster.Record{Story: lab.story, Commit: "head-0", Outcome: kluster.OutcomePassed, AskedBy: forgeAuthor,
+		ChecksCommit: "head-0", ChecksOutcome: kluster.OutcomePassed, ChecksAskedBy: forgeAuthor})
+	lab.moveStory(integration)
+	lab.pass.lookStates(context.Background())
+	lab.awaitStep("kluster deploy")
+	klusterRound(kp)
+	lab.wg.Wait()
+	klusterRound(kp)
+	if got := fk.deploys(); len(got) != 0 {
+		t.Errorf("the rebase over wip/ alone deployed the story again: %v", got)
+	}
+	if _, err := os.Stat(out); err == nil {
+		t.Error("the rebase over wip/ alone ran the checks again")
+	}
+	job, _ := lab.stateJob()
+	want := []string{"rebase:passed", "kluster deploy:passed", "kluster checks:passed"}
+	if !slices.Equal(outcomes(job), want) || job.Outcome != closeout.OutcomeStayedInState {
+		t.Fatalf("the state job: %+v, steps %v; want %v", job, outcomes(job), want)
+	}
+	if s, _ := stepOf(job, "kluster deploy"); !strings.Contains(s.Reason, "at head-0, at the head head-r") {
+		t.Errorf("the deploy's reason %q; want it naming the commit deployed and the head", s.Reason)
+	}
+}
+
+// ADR-0358 §3, ADR-0423: a state job whose branch moved to a head that
+// differs from its own only in wip/, and was deployed there, ends as head
+// moved all the same: its rebase and suites ran at the head it left.
+func TestAStateJobWhoseBranchMovedOverOnlyWipStillEndsAsMoved(t *testing.T) {
+	t.Parallel()
+	lab, fake, git := newStateLab(t)
+	fake.answer = passing(lab)
+	lab.klusterOn(git, klusterBlock, true, nil)
+	lab.pass.o.Git = treeGit{lab.pass.o.Git.(branchGit), map[string][]string{"head-n head-r": {"wip/kanban/board.md"}}}
+	lab.moveStory(integration)
+	lab.pass.lookStates(context.Background())
+	lab.awaitStep("kluster deploy")
+	lab.moveBranch("head-n")
+	writeFakeRecord(lab.pass.e.Root, kluster.Record{Story: lab.story, Commit: "head-n", Outcome: kluster.OutcomePassed, AskedBy: forgeAuthor})
+	lab.wg.Wait()
+	job, _ := lab.stateJob()
+	if s, _ := stepOf(job, "kluster deploy"); s.Outcome != closeout.StepSkipped || job.Outcome != closeout.OutcomeMoved || !strings.Contains(s.Reason, "moved from head-r to head-n") {
+		t.Fatalf("the state job: %+v, steps %v; want it ended as %q", job, outcomes(job), closeout.OutcomeMoved)
+	}
+}
+
+// ADR-0423: a story sent back for checks that failed and rebased over wip/
+// alone keeps that failure at its head, so the review runs the checks again,
+// alone. While that run is under way, the state job waits for it rather than
+// taking the failure the record still holds for its outcome.
+func TestAStateJobWaitsForTheChecksRunUnderWayNotTheFailureBeforeIt(t *testing.T) {
+	t.Parallel()
+	lab, fake, git := newStateLabOn(t, klusterChecksFlow)
+	fake.answer = passing(lab)
+	gate := filepath.Join(t.TempDir(), "gate")
+	checks := ChecksConfig{Enabled: true, Timeout: time.Minute, Commands: []manifest.NamedCommand{{Name: "held", Command: []string{"sh", "-c", "until [ -e " + gate + " ]; do sleep 0.05; done"}}}}
+	kp, fk := lab.klusterOn(git, klusterBlock, true, &checks)
+	lab.pass.o.Git = treeGit{lab.pass.o.Git.(branchGit), map[string][]string{"head-0 head-r": {"wip/kanban/board.md"}}}
+	kp.o.Git = lab.pass.o.Git
+	root := lab.pass.e.Root
+	writeFakeRecord(root, kluster.Record{Story: lab.story, Commit: "head-0", Outcome: kluster.OutcomePassed, AskedBy: forgeAuthor,
+		ChecksCommit: "head-0", ChecksOutcome: kluster.OutcomeFailed, ChecksAskedBy: forgeAuthor})
+	lab.moveStory(integration)
+	lab.pass.lookStates(context.Background())
+	lab.awaitStep("kluster checks")
+	ran := make(chan struct{})
+	go func() {
+		defer close(ran)
+		klusterRound(kp)
+	}()
+	waitForRunning(t, ChecksOf(root), lab.story)
+	j := &stateJob{branchRebase: branchRebase{p: lab.pass, story: lab.story, worktree: lab.worktree}, state: integration, entry: lab.entered()}
+	if outcome, reason := j.klusterSaid(workflow.KlusterChecks, "head-r", true); outcome != "" {
+		t.Errorf("while the checks run, the checks step is %s: %s; want it to wait", outcome, reason)
+	}
+	if err := os.WriteFile(gate, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	<-ran
+	lab.wg.Wait()
+	if got := fk.deploys(); len(got) != 0 {
+		t.Errorf("the story was deployed again: %v", got)
+	}
+	job, _ := lab.stateJob()
+	want := []string{"rebase:passed", "kluster deploy:passed", "kluster checks:passed"}
+	if !slices.Equal(outcomes(job), want) || job.Outcome != closeout.OutcomeStayedInState || lab.sendBacks() != 0 {
+		t.Fatalf("the state job: %+v, steps %v; want %v and nothing sent back", job, outcomes(job), want)
 	}
 }
 

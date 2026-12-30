@@ -565,13 +565,18 @@ func (j *stateJob) awaitKluster(ctx context.Context, out io.Writer, step string,
 	j.waitOn(&wait)
 	defer j.waitOn(nil)
 	for {
-		if outcome, reason := j.klusterSaid(step, head, deploys); outcome != "" {
+		outcome, reason := j.klusterSaid(step, head, deploys)
+		// the branch's head, as the kluster pass reads it to deploy, not the
+		// worktree's, which a rebase in it detaches meanwhile; read after the
+		// record, so that a pass recorded at a head the branch moved to is
+		// never this job's
+		now, err := kluster.StoryHead(gitOf(p.o), j.worktree, j.story)
+		moved := err == nil && now != head
+		if outcome != "" && (!moved || outcome != closeout.StepPassed) {
 			fmt.Fprintf(out, "state: kluster %s %s: %s\n", step, outcome, reason)
 			return outcome, reason
 		}
-		// the branch's head, as the kluster pass reads it to deploy, not the
-		// worktree's, which a rebase in it detaches meanwhile
-		if now, err := kluster.StoryHead(gitOf(p.o), j.worktree, j.story); err == nil && now != head {
+		if moved {
 			reason := j.movedOff(step, head, now)
 			fmt.Fprintf(out, "state: kluster %s %s: %s\n", step, closeout.StepSkipped, reason)
 			return closeout.StepSkipped, reason
@@ -597,9 +602,11 @@ func (j *stateJob) awaitKluster(ctx context.Context, out io.Writer, step string,
 // movedOff records that the story's branch moved from the head from, at
 // which the job's cluster step step waited, to the head to, which ends the
 // job, and answers why the step ends. flai serve's kluster pass deploys the
-// branch's head, to, and a deploy at to is never at from as kluster.AtHead
-// judges it, to not being in from's history, so the step ends whether or
-// not to contains from: a fast-forward ends it as a rewrite does (S-0923).
+// branch's head, to. A deploy there may stand at from too as kluster.AtHead
+// judges it, when only design, docs, and wip differ between them (ADR-0423),
+// but the job's rebase and suites ran at from, so the step ends whatever the
+// record says passed, and whether or not to contains from: a fast-forward
+// ends it as a rewrite does (S-0923, ADR-0358 §3).
 func (j *stateJob) movedOff(step, from, to string) string {
 	how := "which does not contain it, so flai serve's kluster pass will record no"
 	if _, err := gitOf(j.p.o).Run(j.worktree, "git", "merge-base", "--is-ancestor", from, to); err == nil {
@@ -629,7 +636,8 @@ func drainRelease(d *jobDrain) string {
 // for, which it does not try again, and the deploy failed, or the pass's own
 // checks run at the head, after a deploy or alone, did not pass, a run the
 // agent asked for before the entry being what the pass runs the checks again
-// for; or when the story left the entry. It is skipped
+// for, as is the failure the record holds while the pass's own run at the
+// head is under way; or when the story left the entry. It is skipped
 // when the pass no longer runs the step (klusterSkip), or, for the checks of
 // a state whose runs name no deploy, when no deploy that passed is at the
 // head for them to run against. A project or a record that cannot be read
@@ -650,6 +658,9 @@ func (j *stateJob) klusterSaid(step, head string, deploys bool) (outcome, reason
 	if err != nil {
 		return closeout.StepSkipped, fmt.Sprintf("flai serve's kluster pass deploys no namespace for %s: %v", story, err)
 	}
+	// what the pass tried is read before the record, which a run writes first:
+	// a run said to have ended has its outcome in the record read after it
+	t, _ := readKlusterTried(root, ns)
 	r, recorded, err := kluster.ReadRecord(root, ns)
 	if err != nil {
 		p.o.Logger.Debug("kluster record not read for a state job's cluster step", "component", "serve", "root", p.e.Root, "story", story, "step", step, "err", err.Error())
@@ -659,10 +670,13 @@ func (j *stateJob) klusterSaid(step, head string, deploys bool) (outcome, reason
 		judged, err := kluster.AtHead(gitOf(p.o), root, repo.Manifest, commit, head)
 		return err == nil && judged.AtHead
 	}
-	t, _ := readKlusterTried(root, ns)
 	triedHere := t.Head == head && t.triedIn(j.state) && (!t.At.Before(j.entry) || t.SentBack == nil)
 	deployed := recorded && r.Outcome == kluster.OutcomePassed && at(r.Commit)
 	checks := step == workflow.KlusterChecks
+	left := it.Status != j.state || !it.EnteredAt().UTC().Equal(j.entry)
+	// the pass's checks run alone is under way: until it ends, the record
+	// holds the outcome of the run before it, unless the story left on its end
+	rerun := t.Outcome == kluster.OutcomeRunning && !left
 	switch {
 	case !checks && deployed:
 		return closeout.StepPassed, fmt.Sprintf("flai serve's kluster pass deployed %s into its namespace %s at %s, at the head %s", story, ns, short(r.Commit), short(head))
@@ -670,11 +684,11 @@ func (j *stateJob) klusterSaid(step, head string, deploys bool) (outcome, reason
 		return closeout.StepFailed, fmt.Sprintf("flai serve's kluster deploy of %s into its namespace %s at %s failed: flai kluster deployments shows its record", story, ns, short(head))
 	case checks && deployed && r.ChecksOutcome == kluster.OutcomePassed && at(r.ChecksCommit):
 		return closeout.StepPassed, fmt.Sprintf("flai serve's checks of %s against its namespace %s passed at %s, at the head %s", story, ns, short(r.ChecksCommit), short(head))
-	case checks && triedHere && r.ChecksAskedBy == forgeAuthor && r.ChecksOutcome != "" && r.ChecksOutcome != kluster.OutcomePassed && at(r.ChecksCommit):
+	case checks && triedHere && !rerun && r.ChecksAskedBy == forgeAuthor && r.ChecksOutcome != "" && r.ChecksOutcome != kluster.OutcomePassed && at(r.ChecksCommit):
 		return closeout.StepFailed, fmt.Sprintf("flai serve's checks of %s against its namespace %s at %s ended %s: flai checks status %s shows the run", story, ns, short(head), r.ChecksOutcome, story)
 	case checks && !deploys && !deployed:
 		return closeout.StepSkipped, fmt.Sprintf("%s's runs name no deploy, and %s's namespace %s is not deployed at its head %s with a deploy that passed, so its checks have nothing to run against", j.state, story, ns, short(head))
-	case it.Status != j.state || !it.EnteredAt().UTC().Equal(j.entry):
+	case left:
 		return closeout.StepFailed, fmt.Sprintf("%s left %s for %s before flai serve's kluster pass recorded its %s at %s", story, j.state, it.Status, step, short(head))
 	}
 	if why := klusterSkip(p.o, p.e.Root, repo, it, step); why != "" {

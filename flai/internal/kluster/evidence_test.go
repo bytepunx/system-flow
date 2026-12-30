@@ -19,16 +19,29 @@ var (
 	evC4 = strings.Repeat("4", 40)
 )
 
+// evOld is a commit a rebase took out of the history: git keeps it, on no
+// branch, until it is pruned.
+var evOld = strings.Repeat("0", 40)
+
 // graphGit is an execx.Runner that answers git from a linear history:
-// rev-parse resolves a story's branch from heads, merge-base --is-ancestor
-// walks parent, and diff --name-only -z lists the files each commit after
-// the first up to the second changed.
+// rev-parse resolves a story's branch from heads, and diff --name-only -z
+// lists the files each commit after the first up to the second changed, or,
+// from a commit in rebased, which is in no head's history, the files rebased
+// says differ from it, whatever the head. cat-file -e finds the commits files
+// and rebased name, and a diff from any other fails, as of a commit git lost.
 type graphGit struct {
 	heads   map[string]string
 	parent  map[string]string
 	files   map[string][]string
+	rebased map[string][]string
 	diffErr error
 	calls   [][]string
+}
+
+func (g *graphGit) has(commit string) bool {
+	_, in := g.files[commit]
+	_, out := g.rebased[commit]
+	return in || out
 }
 
 func newGraphGit(head string) *graphGit {
@@ -53,20 +66,21 @@ func (g *graphGit) Run(_, _ string, args ...string) (string, error) {
 			return head + "\n", nil
 		}
 		return "", errors.New("exit status 1")
-	case "merge-base":
-		for c := args[3]; c != ""; c = g.parent[c] {
-			if c == args[2] {
-				return "", nil
-			}
+	case "cat-file":
+		if commit := strings.TrimSuffix(args[len(args)-1], "^{commit}"); !g.has(commit) {
+			return "", errors.New("fatal: Not a valid object name " + commit)
 		}
-		return "", errors.New("exit status 1")
+		return "", nil
 	case "diff":
 		if g.diffErr != nil {
 			return "", g.diffErr
 		}
 		from, to := args[len(args)-2], args[len(args)-1]
-		var out []string
-		for c := to; c != "" && c != from; c = g.parent[c] {
+		if !g.has(from) {
+			return "", errors.New("fatal: bad object " + from)
+		}
+		out, isRebased := g.rebased[from]
+		for c := to; c != "" && c != from && !isRebased; c = g.parent[c] {
 			out = append(out, g.files[c]...)
 		}
 		if len(out) == 0 {
@@ -315,14 +329,72 @@ func TestEvidenceRefusesANameThatIsNoStory(t *testing.T) {
 	}
 }
 
-func TestAtHeadJudgesRebasesLayoutsAndGitFailures(t *testing.T) {
-	g := newGraphGit(evC4)
-	g.parent[evC2] = "" // c1 is no longer in the history of the head
-	j, err := AtHead(g, "/main", evManifest(), evC1, evC4)
-	if err != nil || j.AtHead || !strings.Contains(j.Why, "rebased or reset") {
-		t.Errorf("a rebased commit: %+v %v", j, err)
+// I-0528, ADR-0423: a commit a rebase took out of the head's history is
+// judged by the paths that differ between its tree and the head's, as one in
+// the history is. Before S-1101 no such commit was at the head, so a rebase
+// over a commit of main that changed only wip/ deployed the story again.
+func TestAtHeadJudgesACommitARebaseTookOutOfTheHistoryByItsTree(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		rebased map[string][]string
+		atHead  bool
+		outside []string
+		why     string
+	}{
+		{name: "over nothing that changed a file", rebased: map[string][]string{evOld: nil}, atHead: true},
+		{name: "over design, docs, and wip", rebased: map[string][]string{evOld: {"wip/kanban/board.md", "docs/users/flai.md", "design/issues/I-0528-x.md"}}, atHead: true},
+		{name: "over code", rebased: map[string][]string{evOld: {"wip/kanban/board.md", "flai/main.go"}},
+			outside: []string{"flai/main.go"}, why: "flai/main.go"},
+		{name: "a commit git lost", why: "git no longer has 000000000000, so what changed from it to the head 222222222222 cannot be told"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			g := newGraphGit(evC2)
+			g.rebased = c.rebased
+			j, err := AtHead(g, "/main", evManifest(), evOld, evC2)
+			if err != nil || j.AtHead != c.atHead || j.Exact || j.Commit != evOld || j.Head != evC2 || !slices.Equal(j.Outside, c.outside) {
+				t.Fatalf("judged %+v, %v; want at the head %v with %v outside, no error", j, err, c.atHead, c.outside)
+			}
+			if c.atHead && j.Why != "" || !strings.Contains(j.Why, c.why) {
+				t.Errorf("why %q, want it to say %q", j.Why, c.why)
+			}
+		})
 	}
-	g = newGraphGit(evC3)
+}
+
+// ADR-0423: what a rebase over design, docs, and wip alone leaves at the head
+// is the outcome as well: a deploy and checks that passed before it pass
+// there, and a deploy that failed before it failed there.
+func TestEvidenceFromBeforeARebaseOverWipStandsAtTheHead(t *testing.T) {
+	read := func(outcome, checks string) Evidence {
+		t.Helper()
+		root := t.TempDir()
+		at := evOld
+		if checks == "" {
+			at = ""
+		}
+		evRecord(t, root, evOld, outcome, at, checks)
+		g := newGraphGit(evC2)
+		g.rebased = map[string][]string{evOld: {"wip/kanban/board.md"}}
+		e, err := ReadEvidence(g, root, evManifest(), "S-0662", true, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return e
+	}
+	if e := read(OutcomePassed, OutcomePassed); !e.Passed || !e.Deploy.PassedAtHead || !e.Checks.PassedAtHead || e.Deploy.Head.Exact || e.Next() != "" {
+		t.Errorf("deployed and checked before the rebase: %+v", e)
+	}
+	e := read(OutcomeFailed, "")
+	if e.Passed || !e.Deploy.Head.AtHead || e.Deploy.PassedAtHead {
+		t.Errorf("failed before the rebase: %+v", e.Deploy)
+	}
+	if s := e.Summary(); !strings.Contains(s, "failed at the deploy step") {
+		t.Errorf("summary %q", s)
+	}
+}
+
+func TestAtHeadJudgesLayoutsAndGitFailures(t *testing.T) {
+	g := newGraphGit(evC3)
 	g.files[evC3] = []string{"documentation/guide.md", "wip/agents/x.md", "design/a.md"}
 	m := evManifest()
 	m.Layout["docs"] = "./documentation/"

@@ -226,7 +226,9 @@ func (f *fakeKluster) all() []string {
 // story, and git status in a folder from dirty, by folder: clean when it
 // names none. Once history sets parent, it answers merge-base --is-ancestor
 // by walking parent, and diff --name-only with the files each commit after
-// the first up to the second changed, or diffErr. It answers git show
+// the first up to the second changed, or with what rebased says differs from
+// the first, a commit a rebase took out of the history, or diffErr, and
+// cat-file -e with every commit there. It answers git show
 // <commit>:<path> with the file at path in root, as though every commit held
 // the main checkout's files, but for a commit shows names: that one holds
 // its files alone, by path, and git show of any other path in it fails as
@@ -238,6 +240,7 @@ type klusterHeads struct {
 	dirty   map[string]string
 	parent  map[string]string
 	files   map[string][]string
+	rebased map[string][]string
 	shows   map[string]map[string]string
 	diffErr error
 }
@@ -283,10 +286,13 @@ func (g *klusterHeads) history(files map[string][]string, commits ...string) {
 	}
 }
 
-// ancestry answers merge-base --is-ancestor and diff --name-only from the
-// history, ok false for any other git command or with no history set.
+// ancestry answers merge-base --is-ancestor, diff --name-only, and cat-file
+// -e from the history, ok false for any other git command or with no history
+// set.
 func (g *klusterHeads) ancestry(args []string) (out string, ok bool, err error) {
 	switch {
+	case g.parent != nil && len(args) == 3 && args[0] == "cat-file":
+		return "", true, nil
 	case g.parent == nil || len(args) < 4:
 		return "", false, nil
 	case args[0] == "merge-base" && args[1] == "--is-ancestor":
@@ -301,8 +307,8 @@ func (g *klusterHeads) ancestry(args []string) (out string, ok bool, err error) 
 			return "", true, g.diffErr
 		}
 		from, to := args[len(args)-2], args[len(args)-1]
-		var paths []string
-		for c := to; c != "" && c != from; c = g.parent[c] {
+		paths, isRebased := g.rebased[from]
+		for c := to; c != "" && c != from && !isRebased; c = g.parent[c] {
 			paths = append(paths, g.files[c]...)
 		}
 		if len(paths) == 0 {
@@ -690,6 +696,51 @@ func TestAStoryWhoseRecordPassedBeforeOnlyWipAndDesignCommitsIsNotDeployedAgain(
 	lab.round()
 	if got, want := strings.Join(lab.kluster.deploys(), ";"), "deploy "+story+" "+closeOut; got != want {
 		t.Fatalf("a head whose diff git cannot take: deploys %q, want %q", got, want)
+	}
+}
+
+// I-0528, ADR-0423: a story in review, deployed and checked by flai serve,
+// whose branch is then rebased over a commit of main that changed only wip/
+// is neither deployed nor checked again; one rebased over main's code is
+// deployed again. Before S-1101 every rebase deployed it again, its commit
+// being out of the head's history.
+func TestAStoryRebasedOverOnlyWipIsNotDeployedAgain(t *testing.T) {
+	const deployed, rebased = klHeadA, klHeadB
+	for _, c := range []struct {
+		name    string
+		changed []string
+		again   bool
+	}{
+		{name: "over wip", changed: []string{"wip/kanban/board.md"}},
+		{name: "over code", changed: []string{"wip/kanban/board.md", "flai/main.go"}, again: true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lab := newKlusterLab(t, klusterBlock)
+			cfg, out := nsCheck(t, 0)
+			lab.withChecks(cfg)
+			lab.git.history(nil, deployed)
+			story := lab.inReview("Rebased", deployed)
+			lab.round()
+			reviewChecked(t, lab, story, deployed, out)
+			if err := os.Remove(out); err != nil {
+				t.Fatal(err)
+			}
+
+			lab.git.rebased = map[string][]string{deployed: c.changed}
+			lab.git.set(story, rebased)
+			lab.round()
+			lab.round()
+			want := "deploy " + story + " " + deployed
+			if c.again {
+				want += ";deploy " + story + " " + rebased
+			}
+			if got := strings.Join(lab.kluster.deploys(), ";"); got != want {
+				t.Errorf("deploys = %q, want %q", got, want)
+			}
+			if _, err := os.Stat(out); (err == nil) != c.again {
+				t.Errorf("the checks ran again: %v, want %v", err == nil, c.again)
+			}
+		})
 	}
 }
 

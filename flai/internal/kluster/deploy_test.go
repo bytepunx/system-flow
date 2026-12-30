@@ -692,7 +692,7 @@ func TestAcceptGate(t *testing.T) {
 		{"no record", nil, true, []string{"s-0578 was never deployed"}},
 		{"deploy at another commit", with(func(r *Record) {
 			r.Commit, r.ChecksCommit, r.ChecksOutcome = commitB, commitB, OutcomePassed
-		}), true, []string{"last deploy", "at fedcba987654", "not at the story's head 0123456789ab", "it passed", "not in the history of the head"}},
+		}), true, []string{"last deploy", "at fedcba987654", "not at the story's head 0123456789ab", "it passed", "git no longer has fedcba987654"}},
 		{"deploy failed", with(func(r *Record) { r.Outcome, r.FailedStep = OutcomeFailed, StepDeploy }), false, []string{"the deploy of S-0578", "at 0123456789ab failed at the deploy step"}},
 		{"deploy failed before its first step", with(func(r *Record) { r.Outcome = OutcomeFailed }), true, []string{"the deploy of S-0578", "failed before its first step"}},
 		{"deploy interrupted", with(func(r *Record) { r.Outcome = OutcomeRunning }), true, []string{"the deploy of S-0578", "was interrupted"}},
@@ -816,6 +816,9 @@ func TestReviewNeeds(t *testing.T) {
 		{"deploy interrupted at the head", true, evC3, OutcomeInterrupted, "", "", evC3, true, NeedDeploy, "interrupted"},
 		{"deploy interrupted at the head, checks off", true, evC3, OutcomeInterrupted, "", "", evC3, false, NeedDeploy, "interrupted"},
 		{"checks interrupted at the head", true, evC3, OutcomePassed, evC3, OutcomeInterrupted, evC3, true, NeedChecks, "ended interrupted"},
+		// I-0528, ADR-0423: a rebase over wip/ alone leaves the deploy at the head
+		{"deployed and checked before a rebase over wip", true, evOld, OutcomePassed, evOld, OutcomePassed, evC3, true, NeedNothing, ""},
+		{"checks failed before a rebase over wip", true, evOld, OutcomePassed, evOld, OutcomeFailed, evC3, true, NeedChecks, "ended failed"},
 		{"no record", false, "", "", "", "", evC3, true, NeedDeploy, "was never deployed"},
 		{"no record, checks off", false, "", "", "", "", evC3, false, NeedDeploy, "was never deployed"},
 	}
@@ -825,7 +828,9 @@ func TestReviewNeeds(t *testing.T) {
 			if c.record {
 				evRecord(t, root, c.commit, c.outcome, c.checksAt, c.checksOutcome)
 			}
-			need, reason, err := ReviewNeeds(newGraphGit(c.head), root, evManifest(), "S-0662", c.head, c.checksOn)
+			git := newGraphGit(c.head)
+			git.rebased = map[string][]string{evOld: {"wip/kanban/board.md"}}
+			need, reason, err := ReviewNeeds(git, root, evManifest(), "S-0662", c.head, c.checksOn)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -838,7 +843,7 @@ func TestReviewNeeds(t *testing.T) {
 			if !strings.Contains(reason, c.reason) {
 				t.Errorf("reason %q does not say %q", reason, c.reason)
 			}
-			ok, _, _ := AcceptGate(newGraphGit(c.head), root, evManifest(), "S-0662", c.head, c.checksOn)
+			ok, _, _ := AcceptGate(git, root, evManifest(), "S-0662", c.head, c.checksOn)
 			if ok != (need == NeedNothing) {
 				t.Errorf("AcceptGate ok = %v where ReviewNeeds answers %s", ok, need)
 			}

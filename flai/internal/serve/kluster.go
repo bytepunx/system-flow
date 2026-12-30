@@ -278,9 +278,11 @@ func (p *klusterPass) refuseOverLimit(file kluster.Request, limit int, format st
 // klusterTriedPath, so that a head is tried once in a state, State, whether
 // a record was written or the deploy was refused before it, and a failed
 // teardown is tried again only once the story has moved to another column
-// than Teardown names. It keeps too the send back a failure at Head made of
-// the story, if one did. A file from before State was kept has none, and
-// stands for every state.
+// than Teardown names. Outcome is the deploy's, passed or failed; for a checks
+// run alone it is running until the run ends and passed after, the run's own
+// outcome being in the namespace's record. It keeps too the send back a
+// failure at Head made of the story, if one did. A file from before State was
+// kept has none, and stands for every state.
 type klusterTried struct {
 	Story    string           `json:"story"`
 	Head     string           `json:"head,omitempty"`
@@ -756,8 +758,10 @@ func (p *klusterPass) lookReview(ctx context.Context, repo *workitem.Repo, flow 
 			continue
 		}
 		// back from a send back, it is deployed again in place, at a new head or
-		// the same one: its deploy writes what was tried afresh
-		if t, tried := readKlusterTried(root, ns); tried && t.SentBack == nil && t.Head == head && t.triedIn(it.Status) {
+		// the same one: its deploy writes what was tried afresh. A checks run
+		// alone still said to be running either is, and enqueue passes it over,
+		// or was killed with flai serve, and runs again
+		if t, tried := readKlusterTried(root, ns); tried && t.SentBack == nil && t.Outcome != kluster.OutcomeRunning && t.Head == head && t.triedIn(it.Status) {
 			continue
 		}
 		kind := klusterDeploy
@@ -1117,14 +1121,18 @@ func (p *klusterPass) runIn(ctx context.Context, repo *workitem.Repo, j klusterJ
 		}
 		// a head is tried once in a state, as a deploy's is: its send back, if
 		// the run fails, is kept with it; a run flai serve's stop cuts leaves
-		// what was tried as it stood (ADR-0335 §2)
+		// what was tried as it stood (ADR-0335 §2). It is running until the run
+		// ends, so that a state job does not take the failure of the run before
+		// it, which the record still holds, for its own (statejob's klusterSaid)
 		ns, _ := kluster.StoryNamespace(j.story)
 		before, had := readKlusterTried(mainCheckout(repo), ns)
-		p.tried(repo, klusterTried{Story: j.story, Head: j.head, State: it.Status, Outcome: kluster.OutcomePassed, At: p.o.Now().UTC()})
+		p.tried(repo, klusterTried{Story: j.story, Head: j.head, State: it.Status, Outcome: kluster.OutcomeRunning, At: p.o.Now().UTC()})
 		end := p.checksJob(ctx, repo, j)
 		if end.outcome == "" {
 			p.untried(repo, j.story, before, had)
+			return end
 		}
+		p.ranChecks(repo, j)
 		return end
 	case klusterTeardown:
 		return p.teardown(ctx, repo, j)
@@ -1195,6 +1203,19 @@ func (p *klusterPass) tried(repo *workitem.Repo, t klusterTried) {
 	if err := writeKlusterTried(mainCheckout(repo), ns, t); err != nil {
 		p.o.Logger.Warn("kluster job not recorded", "component", "serve", "root", p.e.Root, "story", t.Story, "err", err.Error())
 	}
+}
+
+// ranChecks keeps that j, a checks run alone the looks queued, has ended: what
+// was tried at its head no longer says it is running, a send back the run
+// made kept with it. The run's own outcome is in the namespace's record.
+func (p *klusterPass) ranChecks(repo *workitem.Repo, j klusterJob) {
+	ns, _ := kluster.StoryNamespace(j.story)
+	t, ok := readKlusterTried(mainCheckout(repo), ns)
+	if !ok || t.Head != j.head || t.Outcome != kluster.OutcomeRunning {
+		return
+	}
+	t.Outcome = kluster.OutcomePassed
+	p.tried(repo, t)
 }
 
 // untried puts what the pass tried for story's namespace back as it stood

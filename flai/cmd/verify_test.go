@@ -1896,7 +1896,7 @@ func TestVerifyLastPrintsTheNamespacesDeployAndChecksRun(t *testing.T) {
 	}
 	out, _, _ = runVerify(t, root, git, "verify", "S-004", "--last")
 	if want := "    deploy at fedcba9: failed at the deploy step (exit 2), asked by agent-S-004, ended 2026-11-13T09:30:00Z, log " + kluster.LogPath(root, "s-004", kluster.StepDeploy) +
-		", not at the head: fedcba987654 is not in the history of the head 0123abc4567: the branch was rebased or reset since\n"; !strings.Contains(out, want) {
+		", not at the head: git no longer has fedcba987654, so what changed from it to the head 0123abc4567 cannot be told\n"; !strings.Contains(out, want) {
 		t.Errorf("--last at an older commit lacks\n%s\n%s", want, out)
 	}
 }

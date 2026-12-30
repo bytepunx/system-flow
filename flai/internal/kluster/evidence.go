@@ -11,9 +11,10 @@ import (
 )
 
 // HeadJudgement is how a record's commit stands to a story branch's head,
-// as ADR-0292 §3 judges it: at the head when it is the head, or when every
-// path that changed from it to the head is under the manifest's design,
-// docs, or wip folder.
+// as ADR-0292 §3 judges it, widened to a rebased one by ADR-0423: at the
+// head when it is the head, or when every path that differs between its tree
+// and the head's is under the manifest's design, docs, or wip folder,
+// whatever their history.
 type HeadJudgement struct {
 	// Commit is the commit judged, and Head the head it was judged against.
 	Commit string `json:"commit"`
@@ -22,8 +23,8 @@ type HeadJudgement struct {
 	AtHead bool `json:"at_head"`
 	Exact  bool `json:"exact,omitempty"`
 	// Outside is up to maxOutside of the paths outside the design, docs,
-	// and wip folders that changed from Commit to Head, when that is why
-	// it is not at the head.
+	// and wip folders that differ from Commit to Head, when that is why it is
+	// not at the head.
 	Outside []string `json:"outside,omitempty"`
 	// Why says why the commit is not at the head; empty when it is.
 	Why string `json:"why,omitempty"`
@@ -33,11 +34,12 @@ type HeadJudgement struct {
 const maxOutside = 5
 
 // AtHead judges whether commit, a record's, is at head, a story branch's,
-// with git in the checkout root (ADR-0292 §3): it is when it is head, or
-// when commit is in head's history and every path that differs between
-// them is under the folders m's layout names design, docs, and wip. An
-// empty commit or head, or a commit git does not find in head's history,
-// is not at the head; only a diff git cannot take is an error.
+// with git in the checkout root (ADR-0292 §3, ADR-0423): it is when it is
+// head, or when every path that differs between their trees is under the
+// folders m's layout names design, docs, and wip. A deploy builds a tree, not
+// a history, so a commit a rebase took out of head's history is judged as any
+// other. An empty commit or head, or a commit git no longer has, is not at
+// the head; only a diff git cannot take of a commit it has is an error.
 func AtHead(git execx.Runner, root string, m manifest.Manifest, commit, head string) (HeadJudgement, error) {
 	j := HeadJudgement{Commit: commit, Head: head}
 	switch {
@@ -51,13 +53,13 @@ func AtHead(git execx.Runner, root string, m manifest.Manifest, commit, head str
 		j.AtHead, j.Exact = true, true
 		return j, nil
 	}
-	if _, err := git.Run(root, "git", "merge-base", "--is-ancestor", commit, head); err != nil {
-		j.Why = fmt.Sprintf("%s is not in the history of the head %s: the branch was rebased or reset since", shortCommit(commit), shortCommit(head))
-		return j, nil //nolint:nilerr // exit 1 is no ancestor and 128 no such commit: either way not at the head
-	}
 	out, err := git.Run(root, "git", "diff", "--name-only", "--no-renames", "-z", commit, head)
 	if err != nil {
-		return HeadJudgement{}, fmt.Errorf("list the paths that changed from %s to the head %s with git diff in %s, to tell whether its deploy stands at the head: %w; check that git can read the repository there", shortCommit(commit), shortCommit(head), root, err)
+		if _, missing := git.Run(root, "git", "cat-file", "-e", commit+"^{commit}"); missing != nil {
+			j.Why = fmt.Sprintf("git no longer has %s, so what changed from it to the head %s cannot be told", shortCommit(commit), shortCommit(head))
+			return j, nil //nolint:nilerr // a commit git has pruned, or never had, is not at the head
+		}
+		return HeadJudgement{}, fmt.Errorf("list the paths that differ from %s to the head %s with git diff in %s, to tell whether its deploy stands at the head: %w; check that git can read the repository there", shortCommit(commit), shortCommit(head), root, err)
 	}
 	folders := headFolders(m)
 	var outside []string
