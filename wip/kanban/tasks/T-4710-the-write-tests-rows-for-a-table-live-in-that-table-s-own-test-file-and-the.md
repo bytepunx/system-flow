@@ -3,12 +3,18 @@ id: T-4710
 type: task
 nature: improvement
 title: The write tests' rows for a table live in that table's own test file, and the actions' expected host actions are a declaration each
-status: backlog
+status: in-progress
 parent: S-1092
 owner: alex
 created: 2026-12-30T12:44:29Z
-updated: 2026-12-30T12:44:29Z
-transitions: []
+updated: 2026-12-30T16:17:35Z
+transitions:
+  - to: ready
+    at: 2026-12-30T16:17:35Z
+    by: agent-S-1092
+  - to: in-progress
+    at: 2026-12-30T16:17:35Z
+    by: agent-S-1092
 stream: S-1092
 tags: [cli]
 touches: [flai/internal/hostapi/writes_test.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/formulas_test.go, flai/internal/hostapi/upgrade_test.go, flai/internal/hostapi/checks_state_test.go, flai/internal/hostapi/usage_test.go, flai/internal/hostapi/design_test.go]
