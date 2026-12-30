@@ -3,14 +3,22 @@
 // started watching: made at startup, before any flai, that was a placeholder that never connects,
 // and every change afterwards went nowhere. Tested against the real process-wide registry with real
 // WebSocket connections that prove the credential, the way flai serve does.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import http from 'node:http';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import WebSocket from 'ws';
-import { proof, registry, REQUIRED_METHODS, resetAgent, withProject } from './agent';
+import {
+	AgentHub,
+	connectedWithin,
+	proof,
+	registry,
+	REQUIRED_METHODS,
+	resetAgent,
+	withProject
+} from './agent';
 import { knownRepos, Repo, repo, useRepo, type Ask } from './repo';
 
 const KEY = 'shared-credential-for-tests';
@@ -20,10 +28,15 @@ type Flai = { ws: WebSocket; change: (path: string) => void; agent: (story: stri
 /** What a fake flai answers a request with; by default, its project's manifest for every method. */
 type Answer = (method: string) => unknown;
 
+/** How long connect waits for the registry to take a flai up: below vitest's 5 s limit, so that a
+ * run reports connect's error and not a timeout. */
+const TAKEN_UP_MS = 4000;
+
 function connect(
 	url: string,
 	project: { key: string; name: string },
-	answer?: Answer
+	answer?: Answer,
+	ms = TAKEN_UP_MS
 ): Promise<Flai> {
 	return new Promise((resolve, reject) => {
 		const ws = new WebSocket(url);
@@ -69,7 +82,7 @@ function connect(
 						params: { proof: proof(KEY, 'flai', m.result.nonce, mine) }
 					})
 				);
-				return setTimeout(() => resolve(flai), 30);
+				return;
 			}
 			if (typeof m.id === 'number')
 				ws.send(
@@ -85,6 +98,11 @@ function connect(
 				);
 		});
 		ws.on('error', reject);
+		void connectedWithin(registry().hub(project.key), ms).then((up) => {
+			if (up) return resolve(flai);
+			ws.terminate();
+			reject(new Error(`the registry did not take up project "${project.key}" in ${ms} ms`));
+		});
 	});
 }
 
@@ -118,12 +136,33 @@ describe('live changes per project (S-0095)', () => {
 	});
 
 	afterEach(() => {
+		vi.restoreAllMocks();
 		for (const f of flais.splice(0)) f.ws.terminate();
 		for (const key of [...knownRepos().keys()]) useRepo(null, key);
 		resetAgent();
 		server.close();
 		delete process.env.FLAIOVER_AGENT_KEY_FILE;
 		rmSync(dir, { recursive: true, force: true });
+	});
+
+	it('connect resolves only once the registry has taken the flai up, however late (I-0600)', async () => {
+		const adopt = AgentHub.prototype.adopt;
+		vi.spyOn(AgentHub.prototype, 'adopt').mockImplementation(async function (
+			this: AgentHub,
+			...args
+		) {
+			await new Promise((r) => setTimeout(r, 300)); // a loaded host
+			return adopt.apply(this, args);
+		});
+		flais.push(await connect(url, { key: 'harbour', name: 'Harbour' }));
+		expect(registry().peek('harbour')?.status().connected).toBe(true);
+	});
+
+	it('connect rejects, naming the project, when the registry never takes the flai up (I-0600)', async () => {
+		vi.spyOn(AgentHub.prototype, 'adopt').mockResolvedValue(false);
+		await expect(connect(url, { key: 'harbour', name: 'Harbour' }, undefined, 300)).rejects.toThrow(
+			'project "harbour"'
+		);
 	});
 
 	it('a Repo watching from startup, before any flai, hears the first one to connect', async () => {
