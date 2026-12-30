@@ -407,10 +407,10 @@ func TestAPlannersOwnEntryStartsNothing(t *testing.T) {
 }
 
 // ADR-0407 §3: a planner run under way on the item, or on its epic for a
-// story, is not started again for a reply; a reply written while the item's
-// run ran is older than its end, and the story's reply starts its planner
-// once its epic's run has ended.
-func TestAReplyWhileAPlannerRunsStartsNoSecondRun(t *testing.T) {
+// story, is not started again for a reply; once the epic's run has ended, a
+// reply written while it ran, which it never looked for, starts the planner
+// on it once more (ADR-0412), and the story's reply starts the story's.
+func TestAReplyWhileAPlannerRunsStartsOneRunOnceThatRunEnds(t *testing.T) {
 	lab, base := planReplyLab(t, "")
 	epic := lab.epic.ID
 	story := lab.backlog("Under the epic", nil)
@@ -421,6 +421,10 @@ func TestAReplyWhileAPlannerRunsStartsNoSecondRun(t *testing.T) {
 		t.Fatalf("the operator's planner did not start: %+v", lab.planRun(epic))
 	}
 	running := lab.planReplySession(epic)
+	waitFor(t, "a second after the run's start", func() bool {
+		started, err := time.Parse(time.RFC3339, lab.planRun(epic).Started)
+		return err == nil && time.Now().Truncate(time.Second).After(started)
+	})
 	lab.planReplyBy(onEpic, "alex", time.Now())
 	lab.planReplyLook(time.Now().Add(time.Minute))
 	if lab.planReplySession(epic) != running || lab.planReplySession(story) != "asked-"+story || len(lab.r.queue) != 0 {
@@ -428,16 +432,23 @@ func TestAReplyWhileAPlannerRunsStartsNoSecondRun(t *testing.T) {
 	}
 	lab.release(epic)
 	lab.planEnds(epic)
-	lab.planReplyLook(time.Now().Add(2 * time.Minute))
-	waitFor(t, "the story's planner started", func() bool { return lab.planReplySession(story) != "asked-"+story })
-	if run := lab.planRun(story); run.Trigger != "reply "+onStory {
-		t.Errorf("story run = %+v", run)
-	}
-	if got := lab.planReplySession(epic); got != running {
-		t.Errorf("the reply written while the epic's planner ran started it again: %q", got)
-	}
 	lab.release(story)
-	lab.planEnds(story)
+	waitFor(t, "both planners started and ended", func() bool { // one at a time
+		lab.planReplyLook(time.Now().Add(2 * time.Minute))
+		e, s := lab.planRun(epic), lab.planRun(story)
+		return e.Session != running && e.Ended != "" && s.Session != "asked-"+story && s.Ended != ""
+	})
+	if run := lab.planRun(epic); run.Trigger != "reply "+onEpic {
+		t.Errorf("epic run = %+v, want the trigger reply %s", run, onEpic)
+	}
+	if run := lab.planRun(story); run.Trigger != "reply "+onStory {
+		t.Errorf("story run = %+v, want the trigger reply %s", run, onStory)
+	}
+	again := lab.planReplySession(epic)
+	lab.planReplyLook(time.Now().Add(time.Hour))
+	if got := lab.planReplySession(epic); got != again || len(lab.r.queue) != 0 {
+		t.Errorf("the reply started a third run: session %q, queue %v", got, lab.queued())
+	}
 }
 
 // ADR-0407 §3: two replies on a thread, and replies on two threads of one
@@ -523,11 +534,13 @@ func TestAReplyStartsNoPlannerWhileItIsTurnedOff(t *testing.T) {
 	}
 }
 
-// ADR-0407 §3, §4: a reply awaits a planner run until a run on its item that
-// did not fail ends after it; a run under way, on the item or on a story's
+// ADR-0407 §3, §4, ADR-0412: with no look of the planner on record, a reply
+// awaits a planner run until one on its item that did not fail starts after
+// it, or in its second, and ends; a run under way, on the item or on a story's
 // epic, or not yet settled, holds it, and a failed one holds it for
 // planRetry.
-func TestAReplyAwaitsAPlannerRunUntilOneEndsAfterIt(t *testing.T) {
+func TestAReplyAwaitsAPlannerRunUntilOneStartsAfterItAndEnds(t *testing.T) {
+	repo := newAgentLab(t).repo
 	reply := time.Date(2026, 12, 29, 10, 0, 0, 0, time.UTC)
 	stamp := func(d time.Duration) string { return reply.Add(d).Format(time.RFC3339) }
 	ended := func(item string, d time.Duration, outcome string) *AgentRun {
@@ -543,15 +556,16 @@ func TestAReplyAwaitsAPlannerRunUntilOneEndsAfterIt(t *testing.T) {
 	}{
 		{"never planned", "E-0001", AgentState{}, time.Minute, true},
 		{"planned before the reply", "E-0001", AgentState{Plans: map[string]*AgentRun{"E-0001": ended("E-0001", -time.Hour, OutcomeAsked)}}, time.Minute, true},
-		{"a run ended after it", "E-0001", AgentState{Plans: map[string]*AgentRun{"E-0001": ended("E-0001", time.Minute, OutcomeWorked)}}, 2 * time.Minute, false},
-		{"a run ended in its second", "E-0001", AgentState{Plans: map[string]*AgentRun{"E-0001": ended("E-0001", 0, OutcomeWorked)}}, 2 * time.Minute, false},
+		{"a run started in its second", "E-0001", AgentState{Plans: map[string]*AgentRun{"E-0001": ended("E-0001", time.Minute, OutcomeWorked)}}, 2 * time.Minute, false},
+		{"a run ended in its second", "E-0001", AgentState{Plans: map[string]*AgentRun{"E-0001": ended("E-0001", 0, OutcomeWorked)}}, 2 * time.Minute, true},
+		{"written while a run ran", "E-0001", AgentState{Plans: map[string]*AgentRun{"E-0001": ended("E-0001", 30*time.Second, OutcomeWorked)}}, 2 * time.Minute, true},
 		{"a run not settled", "E-0001", AgentState{Plans: map[string]*AgentRun{"E-0001": {Item: "E-0001", Started: stamp(-time.Hour)}}}, time.Minute, false},
 		{"a failed run within planRetry", "E-0001", AgentState{Plans: map[string]*AgentRun{"E-0001": ended("E-0001", time.Minute, OutcomeFailed)}}, 30 * time.Minute, false},
 		{"a failed run past planRetry", "E-0001", AgentState{Plans: map[string]*AgentRun{"E-0001": ended("E-0001", time.Minute, OutcomeFailed)}, PastPlans: []*AgentRun{ended("E-0001", -time.Hour, OutcomeWorked)}}, 2 * time.Hour, true},
-		{"a failed run after one that ended after it", "E-0001", AgentState{Plans: map[string]*AgentRun{"E-0001": ended("E-0001", 2*time.Minute, OutcomeFailed)}, PastPlans: []*AgentRun{ended("S-0002", time.Minute, OutcomeWorked), ended("E-0001", time.Minute, OutcomeWorked)}}, 2 * time.Hour, false},
+		{"a failed run after one that started in its second", "E-0001", AgentState{Plans: map[string]*AgentRun{"E-0001": ended("E-0001", 2*time.Minute, OutcomeFailed)}, PastPlans: []*AgentRun{ended("S-0002", time.Minute, OutcomeWorked), ended("E-0001", time.Minute, OutcomeWorked)}}, 2 * time.Hour, false},
 		{"its epic's start held", "S-0002", AgentState{Plans: map[string]*AgentRun{"E-0001": {Item: "E-0001", Started: stamp(0), ImageHeld: true}}}, time.Minute, false},
 	} {
-		if got := planReplyAwaits(c.st, byID, c.item, reply, reply.Add(c.now)); got != c.want {
+		if got := planReplyAwaits(repo, c.st, byID, c.item, "TH-0001", reply, reply.Add(c.now)); got != c.want {
 			t.Errorf("%s: awaits = %v, want %v", c.name, got, c.want)
 		}
 	}

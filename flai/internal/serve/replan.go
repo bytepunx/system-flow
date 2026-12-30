@@ -72,12 +72,12 @@ import (
 // item, with the trigger reply TH-nnnn, whose thread its prompt names, as an
 // orchestrator's planner run for a thread is started (queueReplies, ADR-0407
 // §3): a reply as threads.RepliesToOwners finds it, the operator's answer or
-// flai serve's confirmation of a recommendation among them, written after the
-// item's newest planner run ended, once orchestration.coalesce has passed
-// since it with the thread still open, while no planner runs on the item or
+// flai serve's confirmation of a recommendation among them, that the item's
+// newest planner run had not read when it ended (replyRead, ADR-0412), once
+// orchestration.coalesce has passed since it with the thread still open, while no planner runs on the item or
 // on its epic. It is read from the thread files at each look, like the
 // backlog, so that no reply is lost while flai serve is down. The run it
-// starts is its record: its end makes the replies before it old. A newest run
+// starts begins after it, and so is its record, whatever it does. A newest run
 // that failed is no record, and holds its item's replies back for planRetry
 // after its end. While the plan host action is off, each reply that would
 // start the planner is logged once instead.
@@ -274,7 +274,7 @@ func (r *replanner) repliesDue(repo *workitem.Repo, byID map[string]*workitem.It
 			continue
 		}
 		at, err := time.Parse(time.RFC3339, rep.Entry.At)
-		if err != nil || now.Before(at.Add(quiet)) || !planReplyAwaits(st, byID, item, at, now) {
+		if err != nil || now.Before(at.Add(quiet)) || !planReplyAwaits(repo, st, byID, item, rep.Thread, at, now) {
 			continue
 		}
 		out = append(out, plannerReply{item: item, thread: rep.Thread, at: rep.Entry.At})
@@ -282,15 +282,16 @@ func (r *replanner) repliesDue(repo *workitem.Repo, byID map[string]*workitem.It
 	return out
 }
 
-// planReplyAwaits says whether a reply at at on a thread the planner of item
-// owns still awaits a planner run on item, by st at now: no planner run is
-// under way on item, nor on its epic for a story, and no run that is its
-// record ended at or after at. The record is item's newest run that ended,
-// unless it failed: a failed one holds the reply back for planRetry after its
-// end, so that a start that fails is not made again at every look, and then
-// the record is the newest earlier run on item that did not fail. A run
-// whose process is gone but that is not settled yet holds it back too.
-func planReplyAwaits(st AgentState, byID map[string]*workitem.Item, item string, at, now time.Time) bool {
+// planReplyAwaits says whether the reply at at on thread, which the planner
+// of item owns, still awaits a planner run on item, by st at now: no planner
+// run is under way on item, nor on its epic for a story, and no run that is
+// its record had read it when it ended (replyRead, ADR-0412). The record is
+// item's newest run that ended, unless it failed: a failed one holds the
+// reply back for planRetry after its end, so that a start that fails is not
+// made again at every look, and is no record of having read it, though it
+// looked; then the record is the earlier runs on item that did not fail. A
+// run whose process is gone but that is not settled yet holds it back too.
+func planReplyAwaits(repo *workitem.Repo, st AgentState, byID map[string]*workitem.Item, item, thread string, at, now time.Time) bool {
 	if it := byID[item]; it != nil && it.Type == workitem.Story && planUnderway(st.Plans[it.Parent]) {
 		return false
 	}
@@ -301,22 +302,14 @@ func planReplyAwaits(st AgentState, byID map[string]*workitem.Item, item string,
 	case planUnderway(run) || run.Ended == "":
 		return false
 	}
-	end, err := time.Parse(time.RFC3339, run.Ended)
-	if err != nil {
-		return true
-	}
 	if run.Outcome != OutcomeFailed {
-		return at.After(end)
+		return !replyRead(repo, run, thread, at)
 	}
-	if now.Before(end.Add(planRetry)) {
+	if end, err := time.Parse(time.RFC3339, run.Ended); err == nil && now.Before(end.Add(planRetry)) {
 		return false
 	}
 	return !slices.ContainsFunc(st.PastPlans, func(p *AgentRun) bool {
-		if p == nil || p.Item != item || p.Outcome == OutcomeFailed {
-			return false
-		}
-		end, err := time.Parse(time.RFC3339, p.Ended)
-		return err == nil && !at.After(end)
+		return p != nil && p.Item == item && p.Outcome != OutcomeFailed && p.Ended != "" && replyRead(repo, p, thread, at)
 	})
 }
 
