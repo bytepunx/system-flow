@@ -1495,20 +1495,15 @@
 		data-blocking-thread={t.id}
 	>
 		<p>
-			<!-- eslint-disable svelte/no-navigation-without-resolve -- the page is resolve()d; the rule does not follow the thread added to it -->
-			<a
-				class="font-mono text-xs underline"
-				href={resolve('/threads') + `?thread=${encodeURIComponent(t.id)}`}>{t.id}</a
-			>
-			<!-- eslint-enable svelte/no-navigation-without-resolve -->
-			<span class="font-medium">{t.title}</span>
+			<IdLink id={t.id} class="text-xs" />
+			<span class="font-medium"><LogText text={t.title} /></span>
 			{#if t.on !== id}<span class="text-xs text-muted" data-testid="blocking-thread-on"
-					>on {t.on}</span
+					>on <IdLink id={t.on} /></span
 				>{/if}
 		</p>
 		{#if t.last}
 			<p class="mt-1 text-xs text-muted" data-testid="blocking-thread-last">
-				{t.last.author}: {t.last.text.split('\n').find((l) => l.trim()) ?? ''}
+				{t.last.author}: <LogText text={t.last.text.split('\n').find((l) => l.trim()) ?? ''} />
 			</p>
 		{/if}
 		{#if writable}
@@ -1545,7 +1540,7 @@
 		{/if}
 		{#if threadErrors[t.id]}
 			<p class="mt-1 text-xs text-danger" role="alert" data-testid="blocking-thread-error">
-				{threadErrors[t.id]}
+				<LogText text={threadErrors[t.id]} />
 			</p>
 		{/if}
 	</div>
@@ -1849,7 +1844,7 @@
 											: unticked?.waiver
 												? 'not checked, waived: '
 												: 'not checked: '}</span
-									>{c.text}</span
+									><LogText text={c.text} /></span
 								>
 								{#if unticked && item.type === 'story'}
 									<CriterionWaiver
@@ -1863,10 +1858,10 @@
 								{#if proof}
 									<div class="mt-1 text-xs text-muted" data-testid="criterion-evidence">
 										{#if proof.task}
-											<p>Met by the task <code class="text-ink">{proof.task}</code></p>
+											<p>Met by the task <IdLink id={proof.task} class="text-ink" /></p>
 										{:else}
 											<p>At <code class="rounded bg-ground px-1 text-ink">{proof.commit}</code></p>
-											<p class="break-words">Shown by {proof.test}</p>
+											<p class="break-words">Shown by <LogText text={proof.test} /></p>
 											{#if proof.files.length}
 												<p class="font-mono" data-testid="criterion-evidence-files">
 													{proof.files.join(', ')}

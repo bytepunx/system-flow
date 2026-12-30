@@ -70,6 +70,8 @@ const DIFF = {
 
 function backend(over: {
 	item?: Record<string, unknown>;
+	/** The story's tasks; none when absent. */
+	children?: { id: string }[];
 	/** The board's lanes and moves, GET /api/board; the baseline's when absent. */
 	flow?: Flow;
 	/** The acceptance preview, or a function giving it afresh on each read. */
@@ -110,6 +112,8 @@ function backend(over: {
 	merge?: () => unknown;
 	/** The open threads on an item, GET /api/threads?on=, given the item; none when absent. */
 	threads?: (on: string) => unknown;
+	/** A reply or a resolve on a thread, POST /api/threads/[id]/(reply|resolve). */
+	threadWrite?: () => unknown;
 	/** An action a button runs, POST /api/actions, given its body (ADR-0402). */
 	actions?: (body: Record<string, unknown>) => unknown;
 	/** Whether the settings host action is on, GET /api/settings's here; off when absent. */
@@ -122,6 +126,8 @@ function backend(over: {
 			return over.issueStory
 				? over.issueStory(made[1])
 				: json({ id: 'S-0099', title: 'x', issue: made[1], committed: true });
+		if (/^\/api\/threads\/[^/?]+\/(reply|resolve)$/.test(url) && init?.method === 'POST')
+			return over.threadWrite ? over.threadWrite() : json({});
 		if (url === '/api/settings') return json({ here: over.settings === true });
 		if (url === '/api/host') return json({ host_enabled: true });
 		if (url === '/api/queue')
@@ -213,7 +219,8 @@ function backend(over: {
 				: json([]);
 		if (url.startsWith('/api/merge/'))
 			return over.merge ? over.merge() : json({ error: 'flai is older than merge.status' }, 501);
-		if (url.startsWith('/api/items/')) return json({ item: over.item ?? STORY, children: [] });
+		if (url.startsWith('/api/items/'))
+			return json({ item: over.item ?? STORY, children: over.children ?? [] });
 		return json({});
 	});
 }
@@ -5266,6 +5273,76 @@ describe('Review', () => {
 				await settle();
 				says(id('queue-refusal'), `flai ${tail}`);
 				expect(document.querySelector(id('queue-refusal-reason'))).toBeNull();
+			});
+
+			it('in a criterion, its evidence’s test line, and its waiver’s reason', async () => {
+				const by = { by: 'S-0041', at };
+				const met = `the page ${tail}`;
+				await open({
+					item: {
+						...STORY,
+						body: `# S-0041\n\n## Acceptance criteria\n- [x] ${met}\n- [x] A step\n- [ ] Last\n`,
+						evidence: [
+							{ criterion: met, commit: 'abc', files: [], test: `vitest ${tail}`, ...by },
+							{ criterion: 'A step', commit: '', files: null, test: '', task: 'T-0042', ...by }
+						],
+						waivers: [{ criterion: 'Last', reason: `the host ${tail}`, by: 'alex', at }]
+					}
+				});
+				const li = (n: number) => `#review-criteria > ul > li:nth-child(${n})`;
+				says(`${li(1)} > div > span`, `checked: the page ${tail}`);
+				says(`${li(1)} ${id('criterion-evidence')}`, `Shown by vitest ${tail}`);
+				expect(words(`${li(2)} ${id('criterion-evidence')}`)).toContain('Met by the task T-0042');
+				expect(hrefsIn(`${li(2)} ${id('criterion-evidence')}`)).toEqual(['/items/T-0042']);
+				says(`${li(3)} ${id('criterion-waiver')}`, `the host ${tail}`);
+			});
+
+			it('in a thread under a blocker, its title, last entry, and a refused reply', async () => {
+				const thread = (t: string, item: string, texts: string[]) => ({
+					id: t,
+					title: `The question ${tail}`,
+					anchor: { path: `wip/kanban/x/${item}-x.md`, item },
+					status: 'open',
+					participants: [],
+					updated: at,
+					entries: texts.map((text) => ({ at, author: 'sam', text }))
+				});
+				await open({
+					children: [{ id: 'T-0042' }],
+					preview: {
+						branch: 'story/S-0041',
+						blockers: ['threads TH-0001, TH-0002 are not resolved on S-0041 or its tasks'],
+						plan: null
+					},
+					threads: (on) =>
+						json(
+							on === 'S-0041'
+								? [thread('TH-0001', 'S-0041', [])]
+								: [thread('TH-0002', 'T-0042', ['first', `\nthe entry ${tail}\nmore`])]
+						),
+					threadWrite: () => json({ error: `flai ${tail}` }, 422)
+				});
+				const own = '[data-blocking-thread="TH-0001"]';
+				const task = '[data-blocking-thread="TH-0002"]';
+				// the story's own thread names no item, and one with no entry shows no last line
+				expect(words(`${own} p`)).toBe(`TH-0001 The question ${tail}`);
+				expect(linksIn(own)).toEqual(['TH-0001', ...ids]);
+				expect(document.querySelector(`${own} ${id('blocking-thread-on')}`)).toBeNull();
+				expect(document.querySelector(`${own} ${id('blocking-thread-last')}`)).toBeNull();
+				expect(words(`${task} p`)).toBe(`TH-0002 The question ${tail} on T-0042`);
+				expect(linksIn(`${task} p`)).toEqual(['TH-0002', ...ids, 'T-0042']);
+				expect(hrefsIn(`${task} p`)[0]).toBe('/threads?thread=TH-0002');
+				expect(hrefsIn(`${task} ${id('blocking-thread-on')}`)).toEqual(['/items/T-0042']);
+				says(`${task} ${id('blocking-thread-last')}`, `sam: the entry ${tail}`);
+				const input = found(`${task} input`) as HTMLInputElement;
+				input.value = 'The first.';
+				input.dispatchEvent(new Event('input', { bubbles: true }));
+				(found(`${task} form`) as HTMLFormElement).requestSubmit();
+				await settle();
+				says(`${task} ${id('blocking-thread-error')}`, `Reply refused: flai ${tail}`);
+				document.querySelector<HTMLButtonElement>('[data-thread-resolve="TH-0001"]')!.click();
+				await settle();
+				says(`${own} ${id('blocking-thread-error')}`, `Resolve refused: flai ${tail}`);
 			});
 
 			describe('in Rebase and resolve', () => {

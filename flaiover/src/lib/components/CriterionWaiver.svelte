@@ -8,6 +8,7 @@
 	import { localTime } from '$lib/localtime';
 	import { criteriaOf } from '$lib/review';
 	import type { OpenCriterion } from '$lib/waivers';
+	import LogText from './LogText.svelte';
 
 	let {
 		story,
@@ -67,7 +68,7 @@
 	{#if waiver}
 		<p>
 			<span class="text-warn">Waived</span> by {waiver.by} on {localTime(waiver.at)}:
-			<span class="break-words">{waiver.reason}</span>
+			<span class="break-words"><LogText text={waiver.reason} /></span>
 		</p>
 	{:else}
 		<p class="text-danger">Neither ticked nor waived.</p>
@@ -114,5 +115,5 @@
 			</div>
 		{/if}
 	{/if}
-	{#if error}<p class="mt-1 text-danger" role="alert">refused: {error}</p>{/if}
+	{#if error}<p class="mt-1 text-danger" role="alert">refused: <LogText text={error} /></p>{/if}
 </div>

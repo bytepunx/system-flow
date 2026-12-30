@@ -86,6 +86,28 @@ describe('CriterionWaiver (S-0969)', () => {
 		expect(posts()).toEqual([['/api/items/S-0007/criteria', { hash: 'h1', unwaive: [2] }]]);
 	});
 
+	// S-1082: a waiver's reason and flai's refusal link the IDs they name
+	it.each([
+		['waits for S-0777 on TH-0777', ['S-0777', 'TH-0777']],
+		['waits for nothing', []]
+	])('links the IDs in the reason and in a refusal: %s', async (text, ids) => {
+		const links = (selector: string) =>
+			[...document.querySelectorAll<HTMLElement>(`${selector} [data-testid="id-link"]`)].map(
+				(a) => a.dataset.id
+			);
+		show(
+			{ criterion: { n: 2, text: 'two', waiver: { ...waiver, reason: text } } },
+			BODY,
+			answer({ error: `flai ${text}` }, 422)
+		);
+		expect(document.querySelector('.break-words')!.textContent).toBe(text);
+		expect(links('.break-words')).toEqual(ids);
+		button('End waiver')!.click();
+		await settle();
+		expect(document.querySelector('[role="alert"]')!.textContent).toBe(`refused: flai ${text}`);
+		expect(links('[role="alert"]')).toEqual(ids);
+	});
+
 	it('sends nothing when the number names another criterion by now, and reads the story again', async () => {
 		show({}, '## Acceptance criteria\n\n- [ ] new\n- [ ] one\n- [ ] two\n');
 		give('r');
