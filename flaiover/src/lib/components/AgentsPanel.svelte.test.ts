@@ -33,6 +33,14 @@ const q = <T extends HTMLElement = HTMLElement>(id: string) =>
 const tile = (name: string) => q<HTMLAnchorElement>(`agent-tile-${name}`)!;
 const within = (el: Element, id: string) =>
 	el.querySelector(`[data-testid="${id}"]`)?.textContent?.trim();
+/** Each ID link inside an element: its ID, where it leads, and the tab it opens in (S-1084). */
+const leads = (el: Element) =>
+	[...el.querySelectorAll<HTMLAnchorElement>('a[data-id]')].map((a) => [
+		a.dataset.id,
+		a.getAttribute('href'),
+		a.getAttribute('target')
+	]);
+const STORY = ['S-0042', '/items/S-0042', '_blank'];
 const labels = () =>
 	[...document.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent!.trim());
 const answer = (status: number, body: unknown) => ({
@@ -504,5 +512,59 @@ describe('AgentsPanel (S-0949)', () => {
 		rightClick(tile('planner'));
 		expect(menu()).toBeNull();
 		expect(sent).toEqual([]);
+	});
+
+	describe('the IDs flai names (S-1084)', () => {
+		const save = async (field: string) => {
+			type(field, 'claude-opus-5-6');
+			q<HTMLButtonElement>('agent-save')!.click();
+			await settle();
+		};
+
+		it('links them in the reason beside a refused field, in a new tab, keeping what was typed', async () => {
+			const reason = 'planning.agent model is held by S-0042';
+			backend({ manifest: [422, { refused: [{ field: 'planning.agent', reason }] }] });
+			await show(view());
+			await choose('planner');
+			await save('agent-model');
+			expect(q('refused-model')!.textContent!.trim()).toBe(reason);
+			expect(leads(q('refused-model')!)).toEqual([STORY]);
+			expect(leads(q('agent-said')!)).toEqual([]);
+			expect(q<HTMLInputElement>('agent-model')!.value).toBe('claude-opus-5-6');
+		});
+
+		it('links them in why a save could not reach flai, and none in a save that passed', async () => {
+			api.mockRejectedValue(new Error('no answer while S-0042 deploys'));
+			await show(view());
+			await choose('planner');
+			await save('agent-model');
+			expect(q('agent-said')!.textContent).toBe('no answer while S-0042 deploys');
+			expect(leads(q('agent-said')!)).toEqual([STORY]);
+			backend();
+			q<HTMLButtonElement>('agent-save')!.click();
+			await settle();
+			expect(q('agent-said')!.textContent).toBe('saved in abcdef1');
+			expect(leads(q('agent-said')!)).toEqual([]);
+		});
+
+		it('links them in what a refused turn off from the menu says', async () => {
+			backend({ manifest: [409, { error: 'S-0042 is writing system-flow.yaml' }] });
+			await show(view());
+			rightClick(tile('planner'));
+			menu()!.querySelector<HTMLElement>('[role="menuitem"]')!.click();
+			await settle();
+			expect(q('agents-notice')!.textContent).toBe(
+				'Not Planner turned off: S-0042 is writing system-flow.yaml'
+			);
+			expect(leads(q('agents-notice')!)).toEqual([STORY]);
+		});
+
+		it('links them in why the agents could not be read', async () => {
+			const v = view();
+			v.host!.agent.agents_error = 'S-0042 broke agent.roles';
+			await show(v);
+			expect(q('agents-error')!.textContent).toBe('S-0042 broke agent.roles');
+			expect(leads(q('agents-error')!)).toEqual([STORY]);
+		});
 	});
 });

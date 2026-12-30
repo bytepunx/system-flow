@@ -8,7 +8,7 @@ import IdLink from './IdLink.svelte';
 let target: HTMLElement;
 let component: ReturnType<typeof mount> | undefined;
 
-function show(props: { id: string; label?: string; class?: string }) {
+function show(props: { id: string; label?: string; class?: string; newTab?: boolean }) {
 	component = mount(IdLink, { target, props });
 	flushSync();
 }
@@ -90,5 +90,17 @@ describe('IdLink', () => {
 		show({ id: 'X-0001', label: 'nothing' });
 		expect(links()).toEqual([]);
 		expect(target.textContent).toBe('nothing');
+	});
+
+	it('opens in a new tab with newTab, and in this one without it (S-1084)', () => {
+		show({ id: 'S-1048', newTab: true });
+		expect(links()[0].getAttribute('target')).toBe('_blank');
+		expect(links()[0].getAttribute('rel')).toBe('noopener');
+		expect(href()).toBe('/items/S-1048');
+		expect(target.textContent).toBe('S-1048');
+		unmount(component!);
+		show({ id: 'S-1048' });
+		expect(links()[0].hasAttribute('target')).toBe(false);
+		expect(links()[0].hasAttribute('rel')).toBe(false);
 	});
 });

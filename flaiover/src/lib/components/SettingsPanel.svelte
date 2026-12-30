@@ -10,6 +10,9 @@
 	// host actions leave out those that start an agent, which the Agents page turns on (S-0963).
 	// A host-wide checks list the host still holds is settled with Move the checks or Clear the
 	// checks, and the page reads flai again once either passes (S-1040).
+	// What flai answers, refuses, or could not read is drawn by LogText, each ID in it a link that
+	// opens in a new tab, so that what was typed stays; the Projects section's text is about other
+	// projects, whose IDs would open this project's items, so it stays text (S-1084).
 	import { resolve } from '$app/paths';
 	import type { RunEnd } from '$lib/actions';
 	import { api } from '$lib/api';
@@ -53,6 +56,7 @@
 	import Actions from './Actions.svelte';
 	import AgentsPanel from './AgentsPanel.svelte';
 	import HarnessesPanel from './HarnessesPanel.svelte';
+	import LogText from './LogText.svelte';
 	import NotifySettings from './NotifySettings.svelte';
 	import Refusal from './Refusal.svelte';
 
@@ -479,14 +483,19 @@
 			role={said[section].ok ? 'status' : 'alert'}
 			data-testid="said-{section}"
 		>
-			{said[section].text}
+			<!-- the Projects section speaks of other projects, whose IDs are not this project's (S-1084) -->
+			{#if section === 'projects'}
+				{said[section].text}
+			{:else}
+				<LogText text={said[section].text} newTab />
+			{/if}
 		</p>
 	{/if}
 {/snippet}
 
 {#if error}
 	<div class="rounded border border-danger bg-danger-soft p-3 text-sm text-danger" role="alert">
-		{error}
+		<LogText text={error} newTab />
 	</div>
 {:else if !view}
 	<p class="text-sm text-muted">Asking flai on the host…</p>
@@ -564,7 +573,7 @@
 									</div>
 								{:else if actionRefused?.name === a.name}
 									<p class="text-xs text-danger" role="alert" data-testid="action-{a.name}-said">
-										{actionRefused.text}
+										<LogText text={actionRefused.text} newTab />
 									</p>
 								{/if}
 							</div>
@@ -776,7 +785,7 @@
 				</div>
 				{#if checked?.error}
 					<p class="text-xs text-danger" role="alert" data-testid="shared-checked">
-						{checked.error}
+						<LogText text={checked.error} newTab />
 					</p>
 				{:else if checked}
 					<div class="mt-1 text-xs" role="status" data-testid="shared-checked">
@@ -794,7 +803,9 @@
 							{/each}
 						</ul>
 						{#if checked.entries?.length === 0}<p class="text-muted">Nothing to check.</p>{/if}
-						{#each checked.warnings ?? [] as w, i (i)}<p class="text-muted">{w}</p>{/each}
+						{#each checked.warnings ?? [] as w, i (i)}
+							<p class="text-muted"><LogText text={w} newTab /></p>
+						{/each}
 					</div>
 				{/if}
 			</section>
@@ -970,7 +981,7 @@
 				</p>
 				{#if subprojectsError}
 					<p class="text-xs text-danger" role="alert" data-testid="subprojects-error">
-						{subprojectsError}
+						<LogText text={subprojectsError} newTab />
 					</p>
 				{:else if subprojects === null}
 					<p class="text-xs text-muted">Asking flai on the host…</p>

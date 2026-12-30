@@ -9,7 +9,8 @@
 	// says each reason under its field; one for a host action is drawn by Refusal, with the actions
 	// that resolve it. While the settings host action is off every input is disabled and the panel
 	// says why, and Refusal that it is turned on only in a shell, with no command (S-1036). A role
-	// with no settings listed says so in a line.
+	// with no settings listed says so in a line. What flai answers or refuses is drawn by LogText, each
+	// ID in it a link that opens in a new tab, so that what was typed stays (S-1084).
 	import { untrack } from 'svelte';
 	import { api } from '$lib/api';
 	import type { RunEnd } from '$lib/actions';
@@ -30,6 +31,7 @@
 		type StrategicSetting,
 		type StrategicSettings
 	} from '$lib/settings';
+	import LogText from './LogText.svelte';
 	import Refusal from './Refusal.svelte';
 
 	let {
@@ -189,7 +191,7 @@
 	{#if reasons(s.key).length}
 		<div id="{id(s.key)}-refused" role="alert" data-testid="refused-{s.key}">
 			{#each reasons(s.key) as r, i (i)}
-				<p class="text-xs text-danger">{r.reason}</p>
+				<p class="text-xs text-danger"><LogText text={r.reason} newTab /></p>
 			{/each}
 		</div>
 	{/if}
@@ -226,7 +228,7 @@
 			data-testid="strategic-refused"
 		>
 			{#each elsewhere as r, i (i)}
-				<p><code>{r.field}</code>: {r.reason}</p>
+				<p><code>{r.field}</code>: <LogText text={r.reason} newTab /></p>
 			{/each}
 		</div>
 	{/if}
@@ -367,7 +369,7 @@
 			role={said.ok ? 'status' : 'alert'}
 			data-testid="strategic-said"
 		>
-			{said.text}
+			<LogText text={said.text} newTab />
 		</p>
 	{/if}
 {/snippet}

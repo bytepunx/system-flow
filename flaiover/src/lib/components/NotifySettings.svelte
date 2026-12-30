@@ -8,7 +8,8 @@
 	// is on everywhere, and Refusal says that settings is turned on only in a shell, with no command
 	// (S-1036). A refusal for a host action is drawn by Refusal, with the actions that resolve it; any
 	// other is said in its words. A flai that sends no host.notify, or answers the write 501, is too
-	// old: UpgradeNotice takes the form's place.
+	// old: UpgradeNotice takes the form's place. What flai answers or refuses is drawn by LogText, each
+	// ID in it a link that opens in a new tab, so that what was typed stays (S-1084).
 	import { api } from '$lib/api';
 	import type { RunEnd } from '$lib/actions';
 	import { needOf, type FlaiNeed } from '$lib/flaineed';
@@ -23,6 +24,7 @@
 		type NotifyRequest,
 		type SettingsView
 	} from '$lib/settings';
+	import LogText from './LogText.svelte';
 	import Refusal from './Refusal.svelte';
 	import UpgradeNotice from './UpgradeNotice.svelte';
 
@@ -215,6 +217,6 @@
 		role={said.ok ? 'status' : 'alert'}
 		data-testid="said-notify"
 	>
-		{said.text}
+		<LogText text={said.text} newTab />
 	</p>
 {/if}

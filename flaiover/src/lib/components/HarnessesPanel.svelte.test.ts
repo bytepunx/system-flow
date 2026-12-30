@@ -51,6 +51,14 @@ const q = <T extends HTMLElement = HTMLElement>(id: string) =>
 const tile = (name: string) =>
 	document.querySelector<HTMLButtonElement>(`[data-testid=harness-tile][data-harness="${name}"]`)!;
 const within = (el: Element, id: string) => el.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+/** Each ID link inside an element: its ID, where it leads, and the tab it opens in (S-1084). */
+const leads = (el: Element) =>
+	[...el.querySelectorAll<HTMLAnchorElement>('a[data-id]')].map((a) => [
+		a.dataset.id,
+		a.getAttribute('href'),
+		a.getAttribute('target')
+	]);
+const STORY = ['S-0042', '/items/S-0042', '_blank'];
 const answer = (status: number, body: unknown) => ({
 	ok: status < 400,
 	status,
@@ -582,6 +590,73 @@ describe('HarnessesPanel (S-0948)', () => {
 			await settle();
 			expect(q('harness-add-refused')).toBeNull();
 			expect(labels()).toEqual(['Turn on kluster']);
+		});
+	});
+
+	describe('the IDs flai names (S-1084)', () => {
+		const press = async (id: string) => {
+			q<HTMLButtonElement>(id)!.click();
+			await settle();
+		};
+		const provider = async () => {
+			at.url = new URL('http://localhost/settings/harnesses?harness=Fast&tab=provider');
+			await show();
+			type(q<HTMLInputElement>('harness-input-base_url')!, 'x');
+		};
+
+		it('links them in the reason beside a refused field, in a new tab, keeping what was typed', async () => {
+			const why = 'agent.harnesses.Fast.base_url is held by S-0042';
+			backend({ harness: [400, { error: why }] });
+			await provider();
+			await press('harness-save');
+			expect(q('harness-refused-base_url')!.textContent!.trim()).toBe(why);
+			expect(leads(q('harness-refused-base_url')!)).toEqual([STORY]);
+			expect(leads(q('harnesses-said')!)).toEqual([]);
+			expect(q<HTMLInputElement>('harness-input-base_url')!.value).toBe('x');
+		});
+
+		it('links them in why flai could not be reached, and none in a save that passed', async () => {
+			api.mockRejectedValue(new Error('no answer while S-0042 deploys'));
+			await provider();
+			await press('harness-test');
+			expect(q('harnesses-said')!.textContent).toBe('no answer while S-0042 deploys');
+			expect(leads(q('harnesses-said')!)).toEqual([STORY]);
+			backend();
+			await press('harness-save');
+			expect(q('harnesses-said')!.textContent).toBe('saved');
+			expect(leads(q('harnesses-said')!)).toEqual([]);
+		});
+
+		it("links them in a check's detail and fix, its reason beside the field, and a test's warnings", async () => {
+			at.url = new URL('http://localhost/settings/harnesses?harness=Sandbox&tab=container');
+			const probe: HarnessProbe & { warnings: string[] } = {
+				harness: 'Sandbox',
+				type: 'container',
+				passed: false,
+				checks: [
+					{ name: 'program', state: 'passed', detail: 'docker is /usr/bin/docker' },
+					{ name: 'image', state: 'failed', detail: 'S-0042 removed it', fix: 'answer TH-0007' }
+				],
+				warnings: ['S-0042 is changing this harness']
+			};
+			const THREAD = ['TH-0007', '/threads?thread=TH-0007', '_blank'];
+			backend({ harness_test: [200, probe] });
+			await show();
+			await press('harness-test');
+			const image = q('harness-check-image')!;
+			expect(image.textContent!.replace(/\s+/g, ' ').trim()).toMatch(
+				/: failed S-0042 removed it; answer TH-0007$/
+			);
+			expect(leads(image)).toEqual([STORY, THREAD]);
+			const program = q('harness-check-program')!;
+			expect(program.textContent).toContain('docker is /usr/bin/docker');
+			expect(leads(program)).toEqual([]);
+			const beside = q('harness-failed-images')!;
+			expect(beside.textContent).toBe('S-0042 removed it; answer TH-0007');
+			expect(leads(beside)).toEqual([STORY, THREAD]);
+			const warning = q('harness-checks')!.querySelector(':scope > p:last-child')!;
+			expect(warning.textContent).toBe('S-0042 is changing this harness');
+			expect(leads(warning)).toEqual([STORY]);
 		});
 	});
 });

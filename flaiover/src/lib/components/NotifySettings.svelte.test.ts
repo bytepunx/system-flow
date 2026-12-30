@@ -26,6 +26,14 @@ const q = <T extends HTMLElement = HTMLElement>(id: string) =>
 const text = (id: string) => q(id)!.textContent!.replace(/\s+/g, ' ').trim();
 const labels = () =>
 	[...document.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent!.trim());
+/** Each ID link inside an element: its ID, where it leads, and the tab it opens in (S-1084). */
+const leads = (el: Element) =>
+	[...el.querySelectorAll<HTMLAnchorElement>('a[data-id]')].map((a) => [
+		a.dataset.id,
+		a.getAttribute('href'),
+		a.getAttribute('target')
+	]);
+const STORY = ['S-0042', '/items/S-0042', '_blank'];
 const answer = (status: number, body: unknown) => ({
 	ok: status < 400,
 	status,
@@ -249,5 +257,28 @@ describe('NotifySettings (S-1041)', () => {
 		expect(q('notify-save')).toBeNull();
 		expect(q('said-notify')).toBeNull();
 		expect(onsaved).not.toHaveBeenCalled();
+	});
+
+	it('links the IDs flai names in its answer, in a new tab, and none in a save that passed (S-1084)', async () => {
+		const save = async () => {
+			type('notify-url', 'https://ntfy.sh/x');
+			await settle();
+			q<HTMLButtonElement>('notify-save')!.click();
+			await settle();
+		};
+		backend([409, { error: 'S-0042 is setting the channel' }]);
+		await show(view(NONE));
+		await save();
+		expect(q('said-notify')!.textContent).toBe('S-0042 is setting the channel');
+		expect(leads(q('said-notify')!)).toEqual([STORY]);
+		expect(q<HTMLInputElement>('notify-url')!.value).toBe('https://ntfy.sh/x');
+		api.mockRejectedValue(new Error('no answer while S-0042 deploys'));
+		await save();
+		expect(q('said-notify')!.textContent).toBe('no answer while S-0042 deploys');
+		expect(leads(q('said-notify')!)).toEqual([STORY]);
+		backend();
+		await save();
+		expect(q('said-notify')!.textContent).toBe('Saved the webhook.');
+		expect(leads(q('said-notify')!)).toEqual([]);
 	});
 });

@@ -20,7 +20,9 @@
 	// needs it, and Refusal that it is turned on only in a shell, with Why and no command (S-1036); a
 	// save flai refuses for a host action is drawn by Refusal, with the actions that resolve it, such
 	// as a Turn on, or Upgrade flai for an older flai's refusal, and once one passes the caller reads
-	// the view again. Its Activity is the log a page at a time; the caller fetches each page.
+	// the view again. What a save says, its reasons included, is drawn by LogText, each ID in it a
+	// link that opens in a new tab, so that what was typed stays (S-1084). Its Activity is the log a
+	// page at a time; the caller fetches each page.
 	import { onMount, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { agentGate, settingsTiles, type AgentTile } from '$lib/agents';
@@ -429,7 +431,7 @@
 					role={said.ok ? 'status' : 'alert'}
 					data-testid="{kind}-auto-restarts-said"
 				>
-					{said.text}
+					<LogText text={said.text} newTab />
 				</p>
 			{/if}
 		{/if}

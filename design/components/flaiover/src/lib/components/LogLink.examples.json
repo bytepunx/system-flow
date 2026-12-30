@@ -12,6 +12,13 @@
         "path": "~/.flai/serve/agents/planner.log",
         "label": "the planner's output"
       }
+    },
+    {
+      "name": "A log, opening in a new tab",
+      "props": {
+        "path": "~/.flai/serve/flai-serve.log",
+        "newTab": true
+      }
     }
   ]
 }

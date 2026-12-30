@@ -67,6 +67,13 @@
       "props": {
         "id": "S-1048-one-module.md"
       }
+    },
+    {
+      "name": "A story, opening in a new tab",
+      "props": {
+        "id": "S-1048",
+        "newTab": true
+      }
     }
   ]
 }

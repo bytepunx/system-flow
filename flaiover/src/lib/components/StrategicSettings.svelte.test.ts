@@ -18,6 +18,14 @@ const q = <T extends HTMLElement = HTMLElement>(id: string) =>
 	document.querySelector<T>(`[data-testid="${id}"]`);
 const labels = () =>
 	[...document.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent!.trim());
+/** Each ID link inside an element: its ID, where it leads, and the tab it opens in (S-1084). */
+const leads = (el: Element) =>
+	[...el.querySelectorAll<HTMLAnchorElement>('a[data-id]')].map((a) => [
+		a.dataset.id,
+		a.getAttribute('href'),
+		a.getAttribute('target')
+	]);
+const STORY = ['S-0042', '/items/S-0042', '_blank'];
 const answer = (status: number, body: unknown) => ({
 	ok: status < 400,
 	status,
@@ -437,6 +445,53 @@ describe('StrategicSettings (S-0229)', () => {
 				'settings is turned on only in a shell'
 			);
 			expect(document.body.textContent).not.toContain('flai serve enable');
+		});
+	});
+
+	describe('the IDs flai names (S-1084)', () => {
+		const COUNT = 'orchestration.release.count';
+		const save = async () => {
+			type(q<HTMLInputElement>(`input-${COUNT}`)!, '2');
+			q<HTMLButtonElement>('strategic-save')!.click();
+			await settle();
+		};
+
+		it('links them in the reason under a refused field and in one at the top, in a new tab', async () => {
+			posts(422, {
+				refused: [
+					{ field: COUNT, reason: 'S-0042 holds it' },
+					{ field: 'orchestration.release', reason: 'S-0042 holds the release' }
+				]
+			});
+			show('orchestration', strategic(true));
+			await save();
+			expect(q(`refused-${COUNT}`)!.textContent!.trim()).toBe('S-0042 holds it');
+			expect(leads(q(`refused-${COUNT}`)!)).toEqual([STORY]);
+			expect(q('strategic-refused')!.textContent!.trim()).toBe(
+				'orchestration.release: S-0042 holds the release'
+			);
+			expect(leads(q('strategic-refused')!)).toEqual([STORY]);
+			expect(leads(q('strategic-said')!)).toEqual([]);
+		});
+
+		it('links them in a refusal with only an error, and in why flai could not be reached', async () => {
+			posts(409, { error: 'S-0042 is writing system-flow.yaml' });
+			show('orchestration', strategic(true));
+			await save();
+			expect(q('strategic-said')!.textContent).toBe('S-0042 is writing system-flow.yaml');
+			expect(leads(q('strategic-said')!)).toEqual([STORY]);
+			api.mockRejectedValue(new Error('no answer while S-0042 deploys'));
+			await save();
+			expect(q('strategic-said')!.textContent).toBe('no answer while S-0042 deploys');
+			expect(leads(q('strategic-said')!)).toEqual([STORY]);
+		});
+
+		it('reads a save that passed as before, with no link', async () => {
+			posts(200, { commit: 'abcdef1234' });
+			show('orchestration', strategic(true));
+			await save();
+			expect(q('strategic-said')!.textContent).toBe('saved in abcdef1');
+			expect(leads(q('strategic-said')!)).toEqual([]);
 		});
 	});
 });

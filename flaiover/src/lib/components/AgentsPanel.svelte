@@ -10,7 +10,9 @@
 	// settings host action; while it is off every control is disabled and Refusal says it is turned
 	// on only in a shell, with Why and no command (S-1036). A change flai refuses for a host action is
 	// drawn by Refusal, with the actions that resolve it, such as a Turn on, or Upgrade flai for an
-	// older flai's refusal; once one passes the page reads the settings again.
+	// older flai's refusal; once one passes the page reads the settings again. What flai answers,
+	// refuses, or could not read is drawn by LogText, each ID in it a link that opens in a new tab, so
+	// that what was typed stays (S-1084).
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
@@ -42,6 +44,7 @@
 		type SettingsView
 	} from '$lib/settings';
 	import { longPress } from '../../routes/board/longpress';
+	import LogText from './LogText.svelte';
 	import Menu, { type MenuClose, type MenuEntry } from './Menu.svelte';
 	import PageSidebar from './PageSidebar.svelte';
 	import RefusalNotice from './Refusal.svelte';
@@ -290,7 +293,7 @@
 	{#if reasons(at).length}
 		<div role="alert" data-testid="refused-{at}">
 			{#each reasons(at) as r, i (i)}
-				<p class="text-xs text-danger">{r.reason}</p>
+				<p class="text-xs text-danger"><LogText text={r.reason} newTab /></p>
 			{/each}
 		</div>
 	{/if}
@@ -299,7 +302,7 @@
 {#snippet saidLine(s: Said, testid: string)}
 	{#if s.refusal}
 		<div class="space-y-1" data-testid={testid}>
-			<p class="text-xs text-danger">{s.text}</p>
+			<p class="text-xs text-danger"><LogText text={s.text} newTab /></p>
 			<RefusalNotice refusal={s.refusal} settings={view.here} onEnded={(_, end) => resolved(end)} />
 		</div>
 	{:else}
@@ -308,7 +311,7 @@
 			role={s.ok ? 'status' : 'alert'}
 			data-testid={testid}
 		>
-			{s.text}
+			<LogText text={s.text} newTab />
 		</p>
 	{/if}
 {/snippet}
@@ -477,7 +480,7 @@
 	{#if notice}{@render saidLine(notice, 'agents-notice')}{/if}
 	{#if view.host?.agent.agents_error}
 		<p class="text-xs text-danger" role="alert" data-testid="agents-error">
-			{view.host.agent.agents_error}
+			<LogText text={view.host.agent.agents_error} newTab />
 		</p>
 	{/if}
 	<PageSidebar label="Agents" entries={[]} header={rail}>

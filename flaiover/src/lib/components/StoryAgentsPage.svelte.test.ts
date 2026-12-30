@@ -63,6 +63,14 @@ const settle = async () => {
 const one = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const all = (id: string) => [...document.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)];
 const text = (el: Element | null) => el!.textContent!.replace(/\s+/g, ' ').trim();
+/** Each ID link inside an element: its ID, where it leads, and the tab it opens in (S-1084). */
+const leads = (el: Element) =>
+	[...el.querySelectorAll<HTMLAnchorElement>('a[data-id]')].map((a) => [
+		a.dataset.id,
+		a.getAttribute('href'),
+		a.getAttribute('target')
+	]);
+const STORY = ['S-0042', '/items/S-0042', '_blank'];
 const labels = () => all('action-button').map((b) => b.textContent!.trim());
 /** That an element says settings is turned on only in a shell, with Why, and names no command. */
 function shellOnly(el: Element) {
@@ -724,6 +732,43 @@ describe('the story agents’ pages (S-0950)', () => {
 			await show(subAgent(name), 'activity');
 			expect(one(`${name}-entries-none`)).not.toBeNull();
 			expect(text(one(`${name}-activity-count`))).toBe('No entries');
+		});
+	});
+
+	describe('the IDs a save names (S-1084)', () => {
+		const SAID = 'story-agent-auto-restarts-said';
+		const save = async () => {
+			one('story-agent-auto-restarts-save')!.click();
+			await settle();
+		};
+
+		it('links them in each reason flai refused the value for, in a new tab', async () => {
+			saveAnswer = {
+				status: 400,
+				body: { refused: [{ reason: 'S-0042 holds it' }, { reason: 'is not a whole number' }] }
+			};
+			await show(storyAgent(), 'settings');
+			await save();
+			expect(one(SAID)!.textContent).toBe('Not saved: S-0042 holds it; is not a whole number');
+			expect(leads(one(SAID)!)).toEqual([STORY]);
+		});
+
+		it('links them in a refusal with only an error, and in why flai could not be reached', async () => {
+			saveAnswer = { status: 409, body: { error: 'S-0042 is writing system-flow.yaml' } };
+			await show(storyAgent(), 'settings');
+			await save();
+			expect(leads(one(SAID)!)).toEqual([STORY]);
+			api.mockRejectedValue(new Error('no answer while S-0042 deploys'));
+			await save();
+			expect(one(SAID)!.textContent).toBe('no answer while S-0042 deploys');
+			expect(leads(one(SAID)!)).toEqual([STORY]);
+		});
+
+		it('reads a save that passed as before, with no link', async () => {
+			await show(storyAgent(), 'settings');
+			await save();
+			expect(one(SAID)!.textContent).toBe('saved in abc1234');
+			expect(one(SAID)!.querySelector('a')).toBeNull();
 		});
 	});
 });

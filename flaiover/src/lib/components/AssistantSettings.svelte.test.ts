@@ -27,6 +27,14 @@ const q = <T extends HTMLElement = HTMLElement>(id: string) =>
 const text = (id: string) => q(id)?.textContent?.replace(/\s+/g, ' ').trim();
 const labels = () =>
 	[...document.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent!.trim());
+/** Each ID link inside an element: its ID, where it leads, and the tab it opens in (S-1084). */
+const leads = (el: Element) =>
+	[...el.querySelectorAll<HTMLAnchorElement>('a[data-id]')].map((a) => [
+		a.dataset.id,
+		a.getAttribute('href'),
+		a.getAttribute('target')
+	]);
+const STORY = ['S-0042', '/items/S-0042', '_blank'];
 const answer = (status: number, body: unknown) => ({
 	ok: status < 400,
 	status,
@@ -324,5 +332,28 @@ describe('AssistantSettings (S-0956)', () => {
 			await show(withPermissions({ here: false }));
 			expect([input(KLUSTER).disabled, input(SCRIPTS).disabled]).toEqual([true, true]);
 		});
+	});
+
+	it('links the IDs flai names in its answer, in a new tab, and none in a save that passed (S-1084)', async () => {
+		const SAID = 'assistant-settings-said';
+		const turn = async () => {
+			q<HTMLInputElement>('assistant-settings-enabled')!.click();
+			await settle();
+		};
+		api.mockResolvedValue(
+			answer(422, { refused: [{ field: 'assistant.agent.enabled', reason: 'S-0042 holds it' }] })
+		);
+		await show(view());
+		await turn();
+		expect(q(SAID)!.textContent).toBe('Not saved: S-0042 holds it');
+		expect(leads(q(SAID)!)).toEqual([STORY]);
+		api.mockRejectedValue(new Error('no answer while S-0042 deploys'));
+		await turn();
+		expect(q(SAID)!.textContent).toBe('no answer while S-0042 deploys');
+		expect(leads(q(SAID)!)).toEqual([STORY]);
+		api.mockResolvedValue(answer(200, { commit: 'abcdef1234567' }));
+		await turn();
+		expect(q(SAID)!.textContent).toBe('Turned off, saved in abcdef1');
+		expect(leads(q(SAID)!)).toEqual([]);
 	});
 });

@@ -10,8 +10,8 @@ import LogText from './LogText.svelte';
 let target: HTMLElement;
 let component: ReturnType<typeof mount> | undefined;
 
-function show(text: string) {
-	component = mount(LogText, { target, props: { text } });
+function show(text: string, newTab?: boolean) {
+	component = mount(LogText, { target, props: { text, newTab } });
 	flushSync();
 }
 const links = () => [...target.querySelectorAll<HTMLAnchorElement>('[data-testid="log-link"]')];
@@ -92,5 +92,17 @@ describe('LogText', () => {
 		show(text);
 		expect(ids()).toEqual([]);
 		expect(target.textContent).toBe(text);
+	});
+
+	it('opens each link in a new tab with newTab, and in this one without it (S-1084)', () => {
+		const text = 'S-0042 holds it: see TH-0007 and /tmp/a.log.';
+		const tabs = () =>
+			[...ids(), ...links()].map((a) => [a.getAttribute('target'), a.getAttribute('rel')]);
+		show(text, true);
+		expect(target.textContent).toBe(text);
+		expect(tabs()).toEqual(Array(3).fill(['_blank', 'noopener']));
+		unmount(component!);
+		show(text);
+		expect(tabs()).toEqual(Array(3).fill([null, null]));
 	});
 });

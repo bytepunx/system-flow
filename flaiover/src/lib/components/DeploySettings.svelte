@@ -9,7 +9,9 @@
 	// agent to write the project's scripts. After a save the component reads kluster.status again and
 	// gives it to saved, so the page shows what flai now says. A new read of the settings is rebased
 	// under the form (S-0574, S-0871): what the operator changed and has not saved stays, the rest
-	// shows the read, and the unsaved edits are kept in the browser across a reload until saved.
+	// shows the read, and the unsaved edits are kept in the browser across a reload until saved. What
+	// flai answers or refuses is drawn by LogText, each ID in it a link that opens in a new tab, so
+	// that what was typed stays (S-1084).
 	import type { KlusterSetting, KlusterStatus } from '$lib/server/repo';
 	import {
 		argv,
@@ -28,6 +30,7 @@
 	import { onMount, untrack } from 'svelte';
 	import type { Flow } from '$lib/lanes';
 	import { isOpen } from '$lib/workflow';
+	import LogText from './LogText.svelte';
 
 	let {
 		settings,
@@ -341,13 +344,14 @@
 			role={s.ok ? 'status' : 'alert'}
 			data-testid={id}
 		>
-			{s.text}
+			<LogText text={s.text} newTab />
 		</p>
 	{/if}
 {/snippet}
 
 {#snippet settingField(key: string)}
 	{@const s = settingOf(key)}
+	{@const why = refusalOf(key)}
 	{#if s}
 		<label class="mt-3 block text-sm" data-testid="field-{key}">
 			<span class="font-mono">{key.replace('kluster.', '')}</span>
@@ -371,8 +375,10 @@
 					bind:value={form[key]}
 				/>
 			{/if}
-			{#if refusalOf(key)}
-				<span class="block text-xs text-danger" data-testid="refused-{key}">{refusalOf(key)}</span>
+			{#if why}
+				<span class="block text-xs text-danger" data-testid="refused-{key}"
+					><LogText text={why} newTab /></span
+				>
 			{/if}
 		</label>
 	{/if}
@@ -416,6 +422,7 @@
 			{@render settingField('kluster.build')}
 		{:else}
 			{@const s = settingOf('kluster.components')}
+			{@const why = refusalOf('kluster.components')}
 			<p class="mt-2 text-xs text-muted">{s?.meaning}</p>
 			<ol class="mt-2 space-y-3" data-testid="kluster-components">
 				{#each rows as row, i (i)}
@@ -468,9 +475,9 @@
 			<button type="button" class="{button} mt-2 border border-line" {disabled} onclick={addRow}
 				>Add a component</button
 			>
-			{#if refusalOf('kluster.components')}
+			{#if why}
 				<span class="block text-xs text-danger" data-testid="refused-kluster.components"
-					>{refusalOf('kluster.components')}</span
+					><LogText text={why} newTab /></span
 				>
 			{/if}
 		{/if}

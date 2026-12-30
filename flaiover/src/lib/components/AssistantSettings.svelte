@@ -11,7 +11,8 @@
 	// goes back to what the manifest holds; one for a host action is drawn by Refusal, with the
 	// actions that resolve it, its Turn on reading the settings again once it passes. While the
 	// settings host action is off every switch is disabled and the page says so, and Refusal that it
-	// is turned on only in a shell, with no command (S-1036).
+	// is turned on only in a shell, with no command (S-1036). What flai answers or refuses is drawn by
+	// LogText, each ID in it a link that opens in a new tab (S-1084).
 	import { resolve } from '$app/paths';
 	import { api } from '$lib/api';
 	import { permissionLabel } from '$lib/assistant';
@@ -25,6 +26,7 @@
 		type SettingsView,
 		type StrategicSetting
 	} from '$lib/settings';
+	import LogText from './LogText.svelte';
 	import Refusal from './Refusal.svelte';
 
 	let {
@@ -137,7 +139,7 @@
 			role={said.ok ? 'status' : 'alert'}
 			data-testid={testid}
 		>
-			{said.text}
+			<LogText text={said.text} newTab />
 		</p>
 	{/if}
 {/snippet}

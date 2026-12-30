@@ -40,6 +40,14 @@ function shellOnly(el: Element) {
 	expect(line!.querySelector('[data-testid="refusal-why"]')).not.toBeNull();
 	expect(el.textContent).not.toContain('flai serve enable');
 }
+/** Each ID link inside an element: its ID, where it leads, and the tab it opens in (S-1084). */
+const leads = (el: Element) =>
+	[...el.querySelectorAll<HTMLAnchorElement>('a[data-id]')].map((a) => [
+		a.dataset.id,
+		a.getAttribute('href'),
+		a.getAttribute('target')
+	]);
+const STORY = ['S-0042', '/items/S-0042', '_blank'];
 const answer = (status: number, body: unknown) => ({
 	ok: status < 400,
 	status,
@@ -1441,6 +1449,126 @@ describe('SettingsPanel (S-0105)', () => {
 			pane<HTMLButtonElement>('harness-reset').click();
 			await settle();
 			expect(args().value).toBe('');
+		});
+	});
+
+	describe('the IDs flai names (S-1084)', () => {
+		const type = (id: string, value: string) => {
+			q<HTMLInputElement>(id)!.value = value;
+			q<HTMLInputElement>(id)!.dispatchEvent(new Event('input', { bubbles: true }));
+			flushSync();
+		};
+		const press = async (id: string) => {
+			q<HTMLButtonElement>(id)!.click();
+			await settle();
+		};
+		const shared = () => {
+			const v = view(true, true);
+			v.host!.shared = ['design/adrs'];
+			return v;
+		};
+
+		it('links them in a refused save, in a new tab, and keeps what was typed', async () => {
+			const why = 'S-0042 holds /home/me/git: see TH-0007';
+			backend(view(true, true), { import: [400, { error: why }] });
+			await show('file-system');
+			type('new-folder', '/home/me/git');
+			await press('add-folder');
+			const said = q('said-import')!;
+			expect(said.textContent).toBe(why);
+			expect(leads(said)).toEqual([STORY, ['TH-0007', '/threads?thread=TH-0007', '_blank']]);
+			expect(q<HTMLInputElement>('new-folder')!.value).toBe('/home/me/git');
+		});
+
+		it('reads a save that passed as before, with no link', async () => {
+			backend(view(true, true));
+			await show('file-system');
+			type('new-folder', '/home/me/src');
+			await press('add-folder');
+			expect(q('said-import')!.textContent).toBe('saved');
+			expect(leads(q('said-import')!)).toEqual([]);
+		});
+
+		it('links them in a refused host action, beside its row', async () => {
+			backend(view(true, false), { action: [400, { error: 'S-0042 is pushing' }] });
+			await show('features');
+			const box = q<HTMLInputElement>('action-push')!;
+			box.checked = true;
+			box.dispatchEvent(new Event('change', { bubbles: true }));
+			await settle();
+			expect(q('action-push-said')!.textContent).toBe('S-0042 is pushing');
+			expect(leads(q('action-push-said')!)).toEqual([STORY]);
+		});
+
+		it('links them in why the settings and the sub-projects could not be read', async () => {
+			api.mockImplementation(async () => answer(500, { error: 'S-0042 broke system-flow.yaml' }));
+			await show('features');
+			expect(leads(document.querySelector('[role="alert"]')!)).toEqual([STORY]);
+			api.mockImplementation(async (url: string) =>
+				url === '/api/manifest'
+					? answer(500, { error: 'S-0042 broke projects' })
+					: answer(200, view(true, false))
+			);
+			await show('projects');
+			expect(q('subprojects-error')!.textContent).toBe('S-0042 broke projects');
+			expect(leads(q('subprojects-error')!)).toEqual([STORY]);
+		});
+
+		it('links them in why flai could not be reached for the settings', async () => {
+			api.mockRejectedValue(new Error('no answer while S-0042 deploys'));
+			await show('features');
+			expect(leads(document.querySelector('[role="alert"]')!)).toEqual([STORY]);
+		});
+
+		it("links them in a shared path check's error and warnings", async () => {
+			backend(shared(), { shared_check: [404, { error: 'no claim on S-0042' }] });
+			await show('file-system');
+			type('shared-check-text', 'S-0042');
+			await press('shared-check');
+			expect(q('shared-checked')!.textContent).toBe('no claim on S-0042');
+			expect(leads(q('shared-checked')!)).toEqual([STORY]);
+			backend(shared(), {
+				shared_check: [200, { entries: [], warnings: ['S-0042 claims nothing', 'none matched'] }]
+			});
+			type('shared-check-text', 'docs');
+			await press('shared-check');
+			const [named, plain] = [...q('shared-checked')!.querySelectorAll('p')].slice(-2);
+			expect(named.textContent).toBe('S-0042 claims nothing');
+			expect(leads(named)).toEqual([STORY]);
+			expect(plain.textContent).toBe('none matched');
+			expect(leads(plain)).toEqual([]);
+		});
+
+		it('keeps them text in the Projects section, which is about other projects', async () => {
+			const v = view(true, true);
+			v.host!.projects = {
+				running: true,
+				served: [
+					{
+						key: 'sf',
+						name: 'system-flow',
+						root: '/home/me/git/sf',
+						from: 'registry',
+						state: 'connected',
+						settings: true
+					}
+				],
+				unserved: []
+			};
+			backend(v, { unserve: [400, { error: 'S-0042 is in progress there' }] });
+			await show('projects');
+			q('served-sf')!.querySelector<HTMLButtonElement>('[data-testid="remove-project"]')!.click();
+			flushSync();
+			await press('confirm-remove-yes');
+			expect(q('said-projects')!.textContent!.trim()).toBe('S-0042 is in progress there');
+			expect(leads(q('section-projects')!)).toEqual([]);
+
+			v.host!.projects = { running: true, served: [], unserved: [], error: 'S-0042 broke it' };
+			backend(v);
+			await show('projects');
+			const alert = q('section-projects')!.querySelector('[role="alert"]')!;
+			expect(alert.textContent).toBe('S-0042 broke it');
+			expect(leads(q('section-projects')!)).toEqual([]);
 		});
 	});
 });

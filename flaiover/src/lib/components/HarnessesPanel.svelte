@@ -12,7 +12,9 @@
 	// the page says so, and Refusal that it is turned on only in a shell, with no command (S-1036). A
 	// change flai refuses for a host action is drawn by Refusal, with the actions that resolve it,
 	// its Turn on reading the settings again once it passes. What it shows and sends is
-	// $lib/harnesses's; this component lays it out and posts it.
+	// $lib/harnesses's; this component lays it out and posts it. What flai answers, refuses, or finds
+	// in a test is drawn by LogText, each ID in it a link that opens in a new tab, so that what was
+	// typed stays (S-1084).
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -31,6 +33,7 @@
 	import { refusalOf, type Refusal as HostRefusal } from '$lib/refusal';
 	import {
 		addChange,
+		checkReason,
 		cloneChange,
 		deleteState,
 		denyGivesUp,
@@ -57,6 +60,7 @@
 		type HarnessGroup
 	} from '$lib/harnesses';
 	import { longPress } from '../../routes/board/longpress';
+	import LogText from './LogText.svelte';
 	import Menu, { type MenuClose, type MenuEntry, type MenuGroup } from './Menu.svelte';
 	import Refusal from './Refusal.svelte';
 	import Tabs from './Tabs.svelte';
@@ -469,7 +473,7 @@
 	{#if list.length}
 		<div role="alert" data-testid={testid}>
 			{#each list as r, i (i)}
-				<p class="mt-1 text-xs text-danger">{r}</p>
+				<p class="mt-1 text-xs text-danger"><LogText text={r} newTab /></p>
 			{/each}
 		</div>
 	{/if}
@@ -477,6 +481,7 @@
 
 {#snippet field(h: NamedHarness, f: HarnessField)}
 	{@const id = `${uid}-${f.key}`}
+	{@const failed = failedOf(f.key)}
 	<div data-testid="harness-field-{f.key}">
 		{#if f.input === 'checkbox'}
 			<label class="flex items-start gap-2">
@@ -558,9 +563,9 @@
 			</p>
 		{/if}
 		{@render reasons(whyOf(f.key), `harness-refused-${f.key}`)}
-		{#if failedOf(f.key)}
+		{#if failed}
 			<p class="mt-1 text-xs text-danger" role="alert" data-testid="harness-failed-{f.key}">
-				{failedOf(f.key)}
+				<LogText text={failed} newTab />
 			</p>
 		{/if}
 	</div>
@@ -577,7 +582,7 @@
 			role={said.ok ? 'status' : 'alert'}
 			data-testid="harnesses-said"
 		>
-			{said.text}
+			<LogText text={said.text} newTab />
 		</p>
 	{/if}
 {/snippet}
@@ -595,12 +600,12 @@
 					<li data-testid="harness-check-{c.name}" data-state={c.state}>
 						<span class="font-medium">{c.label}</span>:
 						<span class={STATE_TONE[c.state]}>{c.state}</span>
-						<span class="text-muted">{c.detail}{c.fix ? `; ${c.fix}` : ''}</span>
+						<span class="text-muted"><LogText text={checkReason(c)} newTab /></span>
 					</li>
 				{/each}
 			</ul>
 			{#each tested?.warnings ?? [] as w, i (i)}
-				<p class="mt-1 text-muted">{w}</p>
+				<p class="mt-1 text-muted"><LogText text={w} newTab /></p>
 			{/each}
 		</div>
 	{/if}

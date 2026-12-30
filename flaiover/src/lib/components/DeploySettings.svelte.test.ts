@@ -19,6 +19,14 @@ vi.mock('$app/paths', () => ({
 
 import DeploySettings from './DeploySettings.svelte';
 
+/** Each ID link inside an element: its ID, where it leads, and the tab it opens in (S-1084). */
+const leads = (el: Element) =>
+	[...el.querySelectorAll<HTMLAnchorElement>('a[data-id]')].map((a) => [
+		a.dataset.id,
+		a.getAttribute('href'),
+		a.getAttribute('target')
+	]);
+const STORY = ['S-0042', '/items/S-0042', '_blank'];
 const answer = (body: unknown, status = 200) => ({
 	ok: status < 400,
 	status,
@@ -418,5 +426,67 @@ describe('DeploySettings (S-0595, ADR-0263)', () => {
 		document.body.innerHTML = '';
 		await show();
 		expect(fieldOf('kluster.deploy').value).toBe('scripts/kluster-deploy.sh');
+	});
+
+	describe('the IDs flai names (S-1084)', () => {
+		const refuse = (key: string, reason: string) =>
+			(writes['/api/settings'] = answer({ refused: [{ field: key, reason }] }, 422));
+		const save = async () => {
+			buttonNamed('Save')!.click();
+			await settle();
+		};
+
+		it('links them in the reason beside a refused field, in a new tab, keeping what was typed', async () => {
+			await show();
+			type(fieldOf('kluster.namespace'), 's-0042');
+			refuse('kluster.namespace', 'S-0042 holds that namespace');
+			await save();
+			const beside = q('refused-kluster.namespace')!;
+			expect(beside.textContent).toBe('S-0042 holds that namespace');
+			expect(leads(beside)).toEqual([STORY]);
+			expect(q('field-kluster.namespace')!.contains(beside)).toBe(true);
+			expect(leads(q('kluster-save-deploy')!)).toEqual([]);
+			expect(fieldOf('kluster.namespace').value).toBe('s-0042');
+		});
+
+		it('links them in the reason beside the components', async () => {
+			await show({ settings: COMPONENTS });
+			type(all('component-name')[0] as HTMLInputElement, 'gateway');
+			refuse('kluster.components', 'S-0042 builds gateway');
+			await save();
+			expect(leads(q('refused-kluster.components')!)).toEqual([STORY]);
+		});
+
+		it('links them in a refusal with only an error, and in why flai could not be reached', async () => {
+			await show();
+			type(fieldOf('kluster.namespace'), 'q');
+			writes['/api/settings'] = answer({ error: 'S-0042 is writing system-flow.yaml' }, 409);
+			await save();
+			expect(q('kluster-save-deploy')!.textContent).toBe('S-0042 is writing system-flow.yaml');
+			expect(leads(q('kluster-save-deploy')!)).toEqual([STORY]);
+			api.mockRejectedValue(new Error('no answer while S-0042 deploys'));
+			await save();
+			expect(q('kluster-save-deploy')!.textContent).toBe('no answer while S-0042 deploys');
+			expect(leads(q('kluster-save-deploy')!)).toEqual([STORY]);
+		});
+
+		it('links them in why the story for an agent was not created', async () => {
+			await show();
+			writes['/api/items'] = answer({ error: 'S-0042 has that title' }, 409);
+			buttonNamed('Write these with an agent')!.click();
+			await settle();
+			const said = q('kluster-agent-said')!;
+			expect(said.textContent).toBe('The story was not created: S-0042 has that title');
+			expect(leads(said)).toEqual([STORY]);
+		});
+
+		it('reads a save that passed as before, with no link', async () => {
+			await show();
+			type(fieldOf('kluster.namespace'), 'q');
+			writes['/api/settings'] = answer({ commit: 'def5678abc' });
+			await save();
+			expect(q('kluster-save-deploy')!.textContent).toBe('Saved in def5678.');
+			expect(leads(q('kluster-save-deploy')!)).toEqual([]);
+		});
 	});
 });
