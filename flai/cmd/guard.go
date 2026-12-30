@@ -224,7 +224,8 @@ or names .flai-cache/mcp.token to a program that reads files, in a shell's
 session holds a bearer, one that prints the whole environment, as env or
 printenv does with no name. A search for either name with grep, rg, or git
 grep passes, without the $. The refusal tells it to call the flai tool
-itself or to ask. It does not see code that reads the variable in an
+itself or to ask. It knows the usual ways to write such a line, not every
+one, and does not see code that reads the variable in an
 interpreter's heredoc, a search or a copy of a folder that holds the file,
 or a read with the harness's Read tool.
 

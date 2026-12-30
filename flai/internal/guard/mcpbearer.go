@@ -36,13 +36,21 @@ const (
 
 // bearerExpanded matches an expansion of BearerEnv, as $NAME, ${NAME}, or
 // within ${…}, that no backslash before it makes text.
-var bearerExpanded = regexp.MustCompile(`(?:^|[^\\])\$(?:\{[^}]*)?` + BearerEnv + `(?:[^A-Za-z0-9_]|$)`)
+var bearerExpanded = regexp.MustCompile(`(?:^|[^\\])(?:\\\\)*\$(?:\{[^}]*)?` + BearerEnv + `(?:[^A-Za-z0-9_]|$)`)
 
 // bearerNamed matches BearerEnv as a whole name.
 var bearerNamed = regexp.MustCompile(`(?:^|[^A-Za-z0-9_])` + BearerEnv + `(?:[^A-Za-z0-9_]|$)`)
 
-// environFile matches the environment of a process as Linux shows it.
-var environFile = regexp.MustCompile(`^/proc/[^/]+/(?:task/[^/]+/)?environ$`)
+// environFile matches the environment of a process as Linux shows it, or a
+// pattern of it.
+var environFile = regexp.MustCompile(`^/proc/[^/]+/(?:task/[^/]+/)?(?:environ|e[a-z]*[*?\[][^/]*)$`)
+
+// bearerHanded matches a command substitution that hands the name of the
+// bearer's file on, from a program that only looks at it.
+var bearerHanded = regexp.MustCompile("(?:\\$\\(|`)\\s*(?:echo|find|ls|printf|stat)\\s[^)`]*mcp\\.token")
+
+// expansion matches a variable's expansion within a word.
+var expansion = regexp.MustCompile(`\$(?:\{[^}]*\}|[A-Za-z_][A-Za-z0-9_]*)`)
 
 // bearerFileNamed matches a word whose last part is bearerFile, alone or in a
 // brace expansion.
@@ -106,6 +114,10 @@ func (g Guard) bearer(c Call) Verdict {
 // none does, with the script a shell or eval is given on the line read as the
 // line is, and a script file, depth files deep, as script reads one.
 func (g Guard) takesBearer(line string, depth int) string {
+	if handed := bearerHanded.FindString(line); handed != "" {
+		return handed
+	}
+	inFolder := false
 	for _, s := range parse(line) {
 		call := strings.Join(s.words, " ")
 		if slices.ContainsFunc(s.words, bearerExpanded.MatchString) || slices.ContainsFunc(append(slices.Clone(s.targets), s.fileRead()), namesBearerFile) || environFile.MatchString(s.fileRead()) {
@@ -123,7 +135,7 @@ func (g Guard) takesBearer(line string, depth int) string {
 		}
 		name, rest := path.Base(s.args[i]), s.args[i+1:]
 		if name == "git" {
-			if at := slices.Index(rest, "grep"); at >= 0 {
+			if at := gitGrep(rest); at >= 0 {
 				name, rest = "grep", rest[at+1:]
 			}
 		}
@@ -139,17 +151,25 @@ func (g Guard) takesBearer(line string, depth int) string {
 		if script != "" && g.takesBearer(script, depth+1) != "" {
 			return call
 		}
+		if handedBearerFile(s, s.args[:i]) {
+			return call
+		}
+		named := namesBearerFile
+		if inFolder {
+			named = func(w string) bool { return namesBearerFile(w) || matchesHere(w) }
+		}
+		inFolder = inFolder || entersBearerFolder(name, rest)
 		switch {
 		case shell:
-			if namesBearerFile(file) {
+			if named(file) {
 				return call
 			}
 		case slices.Contains(bearerSearches, name):
-			if slices.ContainsFunc(searched(name, rest), namesBearerFile) {
+			if slices.ContainsFunc(searched(name, rest), named) {
 				return call
 			}
 		case !slices.Contains(bearerTexts, name) && slices.ContainsFunc(rest, namesBearer),
-			!slices.Contains(bearerLooks, name) && slices.ContainsFunc(rest, namesBearerFile),
+			!onlyLooks(name, rest) && slices.ContainsFunc(rest, named),
 			g.Bearer && slices.ContainsFunc(rest, environFile.MatchString):
 			return call
 		}
@@ -274,9 +294,12 @@ func shortens(flag, whole string) bool {
 }
 
 // showsEnvironments says whether ps, rest the words after it, is asked for
-// the environment of the processes it lists: its e with no dash, as in ps e
-// and ps auxe, or the -E of another system's, in no flag's value.
+// the environment of the processes it lists, in no flag's value: its e with no
+// dash, as in ps e and ps auxe; its e with a dash beside an x, as in ps -auxe,
+// which ps reads as with no dash since -x is no flag of its own; or the -E of
+// another system's.
 func showsEnvironments(rest []string) bool {
+	dashedE, dashedX := false, false
 	for i := 0; i < len(rest); i++ {
 		w := rest[i]
 		if strings.HasPrefix(w, "--") {
@@ -285,22 +308,94 @@ func showsEnvironments(rest []string) bool {
 			}
 			continue
 		}
-		asks, values := "e", "OUkopqt"
-		if strings.HasPrefix(w, "-") {
-			asks, values = "E", "CGOUgkopqstu"
-			w = w[1:]
+		flags, dashed := strings.CutPrefix(w, "-")
+		values := "OUkopqt"
+		if dashed {
+			// not u, which stands beside x in ps -aux and names no one there
+			values = "CGOUgkopqst"
 		}
-		if at := strings.IndexAny(w, values); at >= 0 {
-			if at == len(w)-1 {
+		if at := strings.IndexAny(flags, values); at >= 0 {
+			if at == len(flags)-1 {
 				i++
 			}
-			w = w[:at]
+			flags = flags[:at]
 		}
-		if strings.Contains(w, asks) && psFlags.MatchString(w) {
+		if !psFlags.MatchString(flags) {
+			continue
+		}
+		if !dashed {
+			if strings.Contains(flags, "e") {
+				return true
+			}
+			continue
+		}
+		if strings.Contains(flags, "E") {
 			return true
 		}
+		dashedE, dashedX = dashedE || strings.Contains(flags, "e"), dashedX || strings.Contains(flags, "x")
+		if flags == "u" {
+			i++
+		}
 	}
-	return false
+	return dashedE && dashedX
+}
+
+// entersBearerFolder says whether a cd or a pushd to rest goes to the folder
+// of the project's token.
+func entersBearerFolder(name string, rest []string) bool {
+	return (name == "cd" || name == "pushd") && slices.ContainsFunc(rest, func(w string) bool { return path.Base(w) == bearerFolder })
+}
+
+// matchesHere says whether the word w is a pattern the shell would match the
+// file of the project's token with in the folder that holds it.
+func matchesHere(w string) bool {
+	w = path.Clean(w)
+	ok, err := path.Match(w, bearerFile)
+	return err == nil && ok
+}
+
+// onlyLooks says whether a program, rest the words after it, may name the
+// file of the project's token, since it reads none of what a file holds.
+func onlyLooks(name string, rest []string) bool {
+	if name == "find" {
+		return !slices.ContainsFunc(rest, func(w string) bool { return strings.HasPrefix(w, "-exec") || strings.HasPrefix(w, "-ok") })
+	}
+	return slices.Contains(bearerLooks, name)
+}
+
+// handedBearerFile says whether xargs, among the words before the program of
+// s, is fed the name of the file of the project's token, by a here-string or
+// by a command that only looks at it.
+func handedBearerFile(s simple, before []string) bool {
+	if !slices.ContainsFunc(before, func(w string) bool { return path.Base(w) == "xargs" }) {
+		return false
+	}
+	if s.in.kind == stringFeed {
+		return slices.ContainsFunc(strings.Fields(s.in.text), namesBearerFile)
+	}
+	if s.in.writer == nil {
+		return false
+	}
+	args := s.in.writer.args
+	i := programAt(args)
+	return i < len(args) && onlyLooks(path.Base(args[i]), args[i+1:]) && slices.ContainsFunc(args[i+1:], namesBearerFile)
+}
+
+// gitGrep is where the words after git's name its grep, -1 when that is not
+// the command it runs.
+func gitGrep(rest []string) int {
+	for i := 0; i < len(rest); i++ {
+		switch {
+		case rest[i] == "-C" || rest[i] == "-c":
+			i++
+		case !strings.HasPrefix(rest[i], "-"):
+			if rest[i] == "grep" {
+				return i
+			}
+			return -1
+		}
+	}
+	return -1
 }
 
 // notSearched are the words after git or flai, by name, but the text of a
@@ -339,6 +434,8 @@ func printsEnvironment(args []string, i int) bool {
 		return len(rest) == 0
 	case name == "ps":
 		return showsEnvironments(rest)
+	case slices.Contains(declarers, name) && slices.ContainsFunc(rest, func(w string) bool { return strings.HasPrefix(w, "-") && strings.ContainsAny(w, "fF") }):
+		return false // the functions
 	case name == "printenv", slices.Contains(declarers, name):
 		return !slices.ContainsFunc(rest, func(w string) bool { return !strings.HasPrefix(w, "-") })
 	}
@@ -374,7 +471,7 @@ func namesBearerFile(w string) bool {
 		return true
 	}
 	w = path.Clean(w)
-	name, dir := path.Base(w), path.Base(path.Dir(w))
+	name, dir := expansion.ReplaceAllString(path.Base(w), "*"), path.Base(path.Dir(w))
 	if ok, err := path.Match(name, bearerFile); err != nil || !ok {
 		return false
 	}
