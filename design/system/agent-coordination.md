@@ -1,6 +1,6 @@
 ---
 title: Coordinating stories that run in parallel
-updated: 2026-11-17
+updated: 2026-12-30
 status: active
 topics: [cli, dashboard]
 ---
@@ -18,7 +18,7 @@ The finding of S-0124, for E-0009. The operator drags stories into `ready`, and 
 | Document editor | flaiover `DocEditor.svelte` | The designer's Save is held until they tick "I know" when an in-progress item touches the document. The only gate anywhere, and not on agents. |
 | In-progress limit | `CanPull` in `workitem/boardview.go`, the launcher's `free` in `serve/agents_launch.go` | The only thing that holds a ready story back. `flai move` only warns past it. |
 | Pull order | `order:` in `board.md`, `flai order` (S-0057) | `wait_for_work` offers `Ready[0]`; the launcher starts ready stories in this order. |
-| Blocked flag | `flai block` ([ADR-0004](../adrs/0004-workflow-states-and-transitions.md)) | The launcher skips a blocked ready story without saying so; `wait_for_work` does not skip it. Red ring and `BLOCKED` on the card. |
+| Blocked flag | `flai block` ([ADR-0004](../adrs/0004-workflow-states-and-transitions.md)) | The launcher skips a blocked ready story without saying so, and since S-1094 `wait_for_work` skips it too. Red ring and `BLOCKED` on the card. |
 | Story branches | `story/S-nnnn` in `.flai-cache/worktrees/` (ADR-0019) | A conflict between two open stories surfaces only after one is accepted, as a rebase conflict at the other's `flai stream sync` or `flai accept`. Nothing compares two open branches. |
 | Dependencies | none | Only `parent`. No `depends_on` or `blocked_by`. |
 | Yellow on the board | `AgentDot` in flaiover, fed by `serve.Activity()` | Yellow means the agent is waiting: a question is open, the story is blocked, or a retry is queued for room. A story the launcher skips gets no per-story reason; the reasons are joined into one `Waiting` string in `serve/agents.json`. |
@@ -107,7 +107,7 @@ The September 2026 preprints are not peer reviewed; only their central ideas are
 
 - A story's claim is its `touches` and its open tasks' `touches`, with sub-project names and tags read as their paths. The claim holds while the story is in progress or in review.
 - A ready story is held when its claim overlaps an open story's claim, when its claim is empty or an open story's is, or when it names a story in `after:` that is not done.
-- The launcher and `wait_for_work` take the first ready story that is not held, in pull order. A held story keeps its place.
+- The launcher and `wait_for_work` take the first ready story that is neither held nor blocked, in pull order. A held story keeps its place.
 - `flai move` warns on a held story and does not refuse it. Start agent overrides the hold.
 - The card is yellow and says the reason and what clears it.
 - `flai stream sync` trial-merges open branches and reports paths changed outside the claim. Acceptance tells overlapping open stories what changed.

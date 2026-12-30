@@ -18,7 +18,7 @@ const (
 	ActivityWorking = "working" // running
 	ActivityWaiting = "waiting" // waiting for the designer or another story's agent, running or not
 	ActivityFailed  = "failed"  // ended, or never started, without its story in review
-	ActivityWorked  = "worked"  // ended with its story in review or done
+	ActivityWorked  = "worked"  // ended with its story in review or done, or waiting for a date, which its why names
 )
 
 // StoryActivity is what a story's agent is doing.
@@ -271,7 +271,7 @@ func runActivity(repo *workitem.Repo, st AgentState, convs *conversations) map[s
 			// waiting, not failed
 			a.State, a.Why = ActivityWaiting, run.Why
 		case run.Outcome == OutcomeWorked:
-			a.State = ActivityWorked
+			a.State, a.Why = ActivityWorked, run.Why
 		case run.Outcome == OutcomeAsked:
 			a.State, a.Thread, a.Why = ActivityWaiting, run.Thread, run.Why
 			a.WaitsOn, a.Conversations = run.WaitsOn, run.Conversations

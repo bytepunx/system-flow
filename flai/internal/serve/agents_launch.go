@@ -325,7 +325,8 @@ func judgeRun(root string, run *AgentRun, exit *int) {
 // is not nil: worked, asked, or failed, with why, and what an asked run waits
 // on. It worked when the story left the active and queue kinds forward, into
 // a state of the waiting or the accepted kind (review or done in the
-// baseline). It ended asking when a question of its own on the
+// baseline), or when the story waits in a queue state for a date, which its
+// why names (ADR-0418). It ended asking when a question of its own on the
 // story is open and unanswered, when a conversation of its story awaits
 // another story's agent's reply (S-0335), its own task-done notices passed
 // over, or when a message to its story came on a conversation after the run
@@ -355,8 +356,15 @@ func judgeIn(repo *workitem.Repo, err error, run *AgentRun, exit *int) {
 		run.Why = fmt.Sprintf("ended (%s); %s could not be read: %v", code, run.Story, err)
 		return
 	}
-	if wf := repo.Flow(); isWaiting(wf, it.Status) || isAccepted(wf, it.Status) {
+	wf := repo.Flow()
+	if isWaiting(wf, it.Status) || isAccepted(wf, it.Status) {
 		run.Outcome = OutcomeWorked
+		return
+	}
+	if at, dated := it.BlockedUntil(); dated && isQueued(wf, it.Status) {
+		// it gave up its lane until a date, whatever else is open on it: the
+		// agent that starts once the date has come reads that (ADR-0418)
+		run.Outcome, run.Why = OutcomeWorked, "waits in "+it.Status+" until "+at.Format(workitem.TimeFormat)
 		return
 	}
 	th := asking(repo, run.Story, run.Agent)
@@ -767,7 +775,10 @@ func (l *launcher) look(ctx context.Context, _ bool) {
 	if err != nil {
 		return
 	}
-	if l.markAwaitingAll(repo, items) {
+	// the dated blocks first, so that a story in progress whose date has come
+	// is blocked again at this look when a thread on it awaits the operator
+	unblocked := l.closeDatedBlocks(repo, items)
+	if l.markAwaitingAll(repo, items) || unblocked {
 		// a story it unblocked may be ready to start, or no longer held
 		if stories, holds, free, review, items, err = l.readyChecked(repo); err != nil {
 			return

@@ -265,7 +265,7 @@ func (c AgentConfig) refuseUnstartable(whose string, agent *manifest.Agent) erro
 
 // Outcomes of an agent that has ended.
 const (
-	OutcomeWorked = "worked" // it left its story in review or done
+	OutcomeWorked = "worked" // it left its story in review or done, or blocked until a date in a queue state
 	OutcomeAsked  = "asked"  // it ended waiting for an answer or a reply, and is started again when there is one
 	OutcomeFailed = "failed" // it could not be started, or left its story anywhere else
 	// OutcomeStopped is an agent the operator stopped (S-0170): its story is
