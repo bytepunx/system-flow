@@ -2,12 +2,12 @@
 id: I-0577
 title: "TestAStorySentBackOnTheOperatorsReplyGetsItsAgentInItsSessionOnce fails in a close-out's integration tier: a second look starts the agent again for the same send back"
 class: defect
-status: open
+status: closed
 count: 4
 cost: 29m
 first_reported: 2026-12-29T17:47:40Z
 last_reported: 2026-12-29T20:24:36Z
-updated: 2026-12-30T12:32:57Z
+updated: 2026-12-30T12:54:32Z
 ---
 
 # I-0577 TestAStorySentBackOnTheOperatorsReplyGetsItsAgentInItsSessionOnce fails in a close-out's integration tier: a second look starts the agent again for the same send back
@@ -36,3 +36,4 @@ S-1070's close-out (job S-1070-20261229T194249Z, round 2, head b0fee9172) stoppe
 ## Remediation
 
 Story S-1093 remediates this issue, created from it at 2026-12-30T12:32:57Z.
+Closed 2026-12-30T12:54:32Z: fixed by d66f48bfc, on main since S-1075. The cause was in the tests, not in flai: their helper `replyOnFinding` dated the operator's reply one second ahead, so a stub run that ended within that second was older than the reply and was rightly started again. The helper now returns only once the reply's time has come. S-1093 checked it on 2026-12-30 with 15 repeats of each of the two tests: without the wait 27 of 30 runs failed with this message, with it 30 of 30 passed, and 30 of 30 again with GOMAXPROCS=1.
