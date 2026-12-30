@@ -23,12 +23,12 @@
 	// a ready story with topic design under the open epic they choose; which epics are open, and the
 	// lane the story is moved to, are read from the board's flow, /api/board (S-0838). Comparing
 	// waits while the tokens are being edited. A flai too old to list the proposals draws
-	// UpgradeNotice in their place.
+	// UpgradeNotice in their place. Each proposal's story, and the one whose design system is read,
+	// links its item page (S-1054).
 	import type { DesignContrast, DesignProposal, DesignSystem, DesignTheme } from '$lib/server/repo';
 	import { api } from '$lib/api';
 	import { onMount, tick } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { follow } from '$lib/events';
 	import type { Flow } from '$lib/lanes';
 	import { isOpen } from '$lib/workflow';
@@ -56,6 +56,7 @@
 	import { holdReload } from '$lib/reloadhold';
 	import type { Action, RunEnd } from '$lib/actions';
 	import Actions from '$lib/components/Actions.svelte';
+	import IdLink from '$lib/components/IdLink.svelte';
 
 	/** The token file as GET /api/design/tokens answers it: its raw text and its SHA-256. */
 	type Raw = { path: string; content: string; hash: string };
@@ -142,7 +143,6 @@
 
 	const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-	const itemHref = (id: string) => resolve('/items/[id]', { id });
 	const th = 'py-2 pr-4 text-left font-medium text-muted';
 	const td = 'py-2 pr-4';
 
@@ -703,7 +703,7 @@
 				<tbody>
 					{#each proposals as p (p.id)}
 						<tr class="border-t border-line align-top" data-testid="proposal-{p.id}">
-							<td class={td}><a class="font-mono underline" href={itemHref(p.id)}>{p.id}</a></td>
+							<td class={td}><IdLink id={p.id} /></td>
 							<td class={td}>{p.title}</td>
 							<td class="py-2 pr-4 whitespace-nowrap">{p.status}</td>
 							<td class={td}>
@@ -745,7 +745,10 @@
 						role="alert"
 						data-testid="proposal-error"
 					>
-						Could not read {chosen.id}'s design system: <LogText text={chosen.error} newTab />
+						Could not read <IdLink id={chosen.id} newTab />'s design system: <LogText
+							text={chosen.error}
+							newTab
+						/>
 					</p>
 				{:else if chosen.design}
 					<ProposalCompare
@@ -755,7 +758,7 @@
 						title={chosenTitle}
 					/>
 				{:else}
-					<p class="text-sm text-muted">Reading {chosen.id}'s design system…</p>
+					<p class="text-sm text-muted">Reading <IdLink id={chosen.id} />'s design system…</p>
 				{/if}
 			</div>
 		{/if}

@@ -4,8 +4,12 @@
 	// Declining is not remembered, so picking it again asks again. Importing runs flai import
 	// --formula on the host, which commits the import untested and starts the import formula's story,
 	// which checks it and runs its tests, in the project it became; then this switches to it.
+	// That story links its item page in the new project once the project has connected (S-1054),
+	// and is text until then.
 	import { onDestroy, onMount } from 'svelte';
 	import { api } from '$lib/api';
+	import { idHref } from '$lib/idlinks';
+	import { projectHref } from '$lib/projectlinks';
 	import { projectState, type Project } from '$lib/project.svelte';
 	import { readNdjson } from '$lib/review';
 
@@ -79,6 +83,11 @@
 		if (result && committed) await open();
 	}
 
+	/** Whether flai serve serves the project, no longer a repository offered for import, connected. */
+	function connected(key: string): boolean {
+		return projectState.list.some((p) => p.key === key && !p.candidate && p.connected);
+	}
+
 	// flai serve serves the imported repository as a project within a second or two: wait for its
 	// connection, then show it.
 	async function open() {
@@ -87,7 +96,7 @@
 		opening = true;
 		for (let i = 0; i < 30; i++) {
 			await projectState.refresh();
-			if (projectState.list.some((p) => p.key === key && !p.candidate && p.connected)) {
+			if (connected(key)) {
 				projectState.pick(key);
 				return;
 			}
@@ -98,6 +107,14 @@
 	}
 
 	const failed = $derived((result?.commit?.tests ?? []).filter((t) => !t.ok));
+	// Where the import formula's story leads in the new project; undefined until that project has
+	// connected, or when the import made no story.
+	const storyHref = $derived.by(() => {
+		const story = result?.formula?.story;
+		const key = result?.key;
+		const target = story && idHref(story);
+		return target && key && connected(key) ? projectHref(target, key) : undefined;
+	});
 </script>
 
 <section class="max-w-2xl" data-testid="import-prompt">
@@ -115,7 +132,17 @@
 			<p class="mt-4" data-testid="import-done">
 				Imported and committed as <code>{result.commit?.commit}</code>.
 				{#if result.formula?.story}
-					<code>{result.formula.story}</code> checks it and runs its tests.
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- idHref resolve()s the page; only ?project= is added -->
+					<code
+						>{#if storyHref}<a
+								class="font-mono underline"
+								href={storyHref}
+								data-testid="id-link"
+								data-id={result.formula.story}>{result.formula.story}</a
+							>{:else}{result.formula.story}{/if}</code
+					>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					checks it and runs its tests.
 				{/if}
 				{opening ? 'Opening it…' : ''}
 			</p>

@@ -1,10 +1,16 @@
 // S-0098: picking a repository the host offers for import asks whether to import it; a decline
 // says to pick another and is not remembered; an import shows its tests and, once committed,
-// switches to the project the repository became.
+// switches to the project the repository became. The story the import formula made links in that
+// project once it has connected, and is text until then (S-1054).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import ImportPrompt from './ImportPrompt.svelte';
 import { projectState, resetForTests, type Project } from '$lib/project.svelte';
+
+vi.mock('$app/paths', () => ({
+	resolve: (route: string, params?: Record<string, string>) =>
+		params ? route.replace(/\[(\w+)\]/g, (_, k: string) => params[k]) : route
+}));
 
 const candidate: Project = {
 	key: 'import-widget',
@@ -17,6 +23,20 @@ const preview = {
 	tests: [{ name: 'go test ./...', dir: '.', command: ['go', 'test', './...'] }],
 	tests_from: 'repository'
 };
+
+// An import committed, its formula's story S-0001 made, in the project widget.
+const withStory = [
+	{ event: 'progress', msg: 'importing' },
+	{
+		event: 'done',
+		committed: true,
+		result: {
+			key: 'widget',
+			commit: { committed: true, commit: 'abc1234', tests_from: 'formula', tests: [] },
+			formula: { story: 'S-0001', status: 'ready', tasks: [] }
+		}
+	}
+];
 
 function ndjson(lines: unknown[]): Response {
 	return new Response(lines.map((l) => JSON.stringify(l)).join('\n') + '\n', {
@@ -37,6 +57,13 @@ describe('ImportPrompt (S-0098)', () => {
 	const squash = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 	const button = (label: string) =>
 		[...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)!;
+	const done = () => document.querySelector('[data-testid="import-done"]');
+	// the story links in what the import says, each as its text and its href
+	const idLinks = () =>
+		[...(done()?.querySelectorAll('[data-testid="id-link"]') ?? [])].map((a) => [
+			a.textContent,
+			a.getAttribute('href')
+		]);
 
 	beforeEach(() => {
 		resetForTests();
@@ -163,29 +190,41 @@ describe('ImportPrompt (S-0098)', () => {
 		await settle();
 		expect(text()).toContain('Imported and committed as abc1234');
 		expect(text()).not.toContain('checks it and runs its tests');
+		expect(idLinks()).toEqual([]);
 		expect(projectState.current).toBe('widget');
 	});
 
-	it('a committed import names the story the import formula started to check it', async () => {
-		importAnswer = [
-			{ event: 'progress', msg: 'importing' },
-			{
-				event: 'done',
-				committed: true,
-				result: {
-					key: 'widget',
-					commit: { committed: true, commit: 'abc1234', tests_from: 'formula', tests: [] },
-					formula: { story: 'S-0001', status: 'ready', tasks: [] }
-				}
-			}
-		];
+	it('a committed import names the story the import formula started to check it, linked in its project', async () => {
+		importAnswer = withStory;
 		projects = [{ key: 'widget', name: 'widget', connected: true }];
 		c = mount(ImportPrompt, { target: document.body, props: { project: candidate } });
 		await settle();
 		button('Import').click();
 		await settle();
-		const done = squash(document.querySelector('[data-testid="import-done"]')?.textContent);
-		expect(done).toContain('committed as abc1234. S-0001 checks it and runs its tests.');
+		expect(squash(done()?.textContent)).toContain(
+			'committed as abc1234. S-0001 checks it and runs its tests.'
+		);
+		expect(idLinks()).toEqual([['S-0001', '/items/S-0001?project=widget']]);
+		expect(done()!.querySelector('code > [data-testid="id-link"]')).not.toBeNull();
 		expect(document.querySelector('[data-testid="import-not-committed"]')).toBeNull();
+	});
+
+	it('names the story as text until the new project connects, then links it in that project', async () => {
+		importAnswer = withStory;
+		projects = [{ key: 'widget', name: 'widget', connected: false }];
+		c = mount(ImportPrompt, { target: document.body, props: { project: candidate } });
+		await settle();
+		button('Import').click();
+		await settle();
+		expect(squash(done()?.textContent)).toContain('S-0001 checks it and runs its tests.');
+		expect(squash(done()?.querySelector('code:last-of-type')?.textContent)).toBe('S-0001');
+		expect(idLinks()).toEqual([]);
+		expect(projectState.current).toBe('import-widget');
+
+		projects = [{ key: 'widget', name: 'widget', connected: true }];
+		await new Promise((r) => setTimeout(r, 600));
+		await settle();
+		expect(idLinks()).toEqual([['S-0001', '/items/S-0001?project=widget']]);
+		expect(projectState.current).toBe('widget');
 	});
 });

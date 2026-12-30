@@ -3,6 +3,7 @@
 	each one's tokens, side by side, and the tokens they differ in, per theme, each marked changed,
 	added, or removed, with main's value and the proposal's. A proposal whose token file has
 	problems shows them; one with no tokens to compare says so rather than list every token removed.
+	Each mention of the proposal's story links its item page (S-1054).
 -->
 <script lang="ts">
 	import type { DesignSystem, DesignTheme, DesignToken } from '$lib/server/repo';
@@ -10,6 +11,7 @@
 	import { diffDesign, valueText, type TokenChange } from '$lib/design/diff';
 	import { unsafeVariable } from '$lib/design/preview';
 	import PreviewFrame from './PreviewFrame.svelte';
+	import IdLink from '$lib/components/IdLink.svelte';
 
 	let {
 		main,
@@ -67,18 +69,18 @@
 
 <section aria-labelledby="proposal-compare-heading" data-testid="proposal-compare">
 	<h3 id="proposal-compare-heading" class="text-lg font-semibold">
-		Proposal {story}: {title}
+		Proposal <IdLink id={story} />: {title}
 	</h3>
 	<p class="mt-1 text-sm text-muted">
-		The sample components with the main branch's tokens and with {story}'s, and the tokens they
-		differ in.
+		The sample components with the main branch's tokens and with <IdLink id={story} />'s, and the
+		tokens they differ in.
 	</p>
 	{#if proposal.problems.length}
 		<div
 			class="mt-4 rounded border border-danger bg-danger-soft p-3 text-sm text-danger"
 			data-testid="proposal-problems"
 		>
-			<p class="font-medium">{story}'s token file has problems:</p>
+			<p class="font-medium"><IdLink id={story} />'s token file has problems:</p>
 			<ul class="mt-1 list-disc pl-5">
 				{#each proposal.problems as p, i (i)}
 					<!-- each ID a problem names links in a new tab, as on the Design page around it (S-1084) -->
@@ -107,7 +109,7 @@
 			aria-labelledby="proposal-compare-proposal"
 			data-testid="compare-proposal"
 		>
-			<h4 id="proposal-compare-proposal" class={h4}>Proposal {story}</h4>
+			<h4 id="proposal-compare-proposal" class={h4}>Proposal <IdLink id={story} /></h4>
 			<PreviewFrame
 				light={tokensOf(proposal, 'light')}
 				dark={tokensOf(proposal, 'dark')}
@@ -124,12 +126,12 @@
 		<h4 id="proposal-compare-differences" class="text-lg font-semibold">Tokens that differ</h4>
 		{#if !proposal.themes.length}
 			<p class="mt-2 text-sm text-warn" data-testid="proposal-no-tokens">
-				{story}'s token file {proposal.exists ? 'does not parse' : 'is missing'}, so it has no
-				tokens to compare.
+				<IdLink id={story} />'s token file {proposal.exists ? 'does not parse' : 'is missing'}, so
+				it has no tokens to compare.
 			</p>
 		{:else if !differences.length}
 			<p class="mt-2 text-sm text-muted" data-testid="proposal-no-difference">
-				{story} changes no token; its guidance may still differ.
+				<IdLink id={story} /> changes no token; its guidance may still differ.
 			</p>
 		{:else}
 			{#each differences as group (group.theme)}

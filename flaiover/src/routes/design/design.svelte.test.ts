@@ -829,6 +829,7 @@ describe('the proposals and the request for a change on the design page (S-0384)
 		followed.kinds = [];
 		followed.of = {};
 		document.body.innerHTML = '';
+		projectState.current = null;
 	});
 
 	// Serves design.get, the guidance, the proposals, the epics, the board's flow, and a
@@ -865,6 +866,12 @@ describe('the proposals and the request for a change on the design page (S-0384)
 		[...row.querySelectorAll('[data-testid="proposal-path"]')].map(words);
 	const storyReads = () =>
 		api.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith(STORY));
+	// the story links in an element, each as its text and its href (S-1054)
+	const idLinks = (e: Element | null) =>
+		[...e!.querySelectorAll('[data-testid="id-link"]')].map((a) => [
+			a.textContent,
+			a.getAttribute('href')
+		]);
 	function button(text: string) {
 		const found = [...document.querySelectorAll('button')].find(
 			(b) => b.textContent!.trim() === text
@@ -876,12 +883,12 @@ describe('the proposals and the request for a change on the design page (S-0384)
 	it('lists each proposal with its link, title, state, and which of the token file and guidance it changes', async () => {
 		await show();
 		const bluer = q('proposal-S-0390')!;
-		expect(bluer.querySelector('a')!.getAttribute('href')).toBe('/items/S-0390');
+		expect(idLinks(bluer)).toEqual([['S-0390', '/items/S-0390']]);
 		expect(words(bluer)).toContain('A bluer primary');
 		expect(words(bluer)).toContain('in-progress');
 		expect(pathsOf(bluer)).toEqual([`token file ${TOKENS}`]);
 		const accent = q('proposal-S-0391')!;
-		expect(accent.querySelector('a')!.getAttribute('href')).toBe('/items/S-0391');
+		expect(idLinks(accent)).toEqual([['S-0391', '/items/S-0391']]);
 		expect(words(accent)).toContain('ready');
 		expect(pathsOf(accent)).toEqual([`token file ${TOKENS}`, `guidance ${GUIDANCE}`]);
 		expect(q('proposals-none')).toBeNull();
@@ -957,6 +964,10 @@ describe('the proposals and the request for a change on the design page (S-0384)
 		expect(words(refused)).toBe(
 			"Could not read S-0391's design system: S-0391 has no worktree: start it again"
 		);
+		expect(leads(refused)).toEqual([
+			['S-0391', '/items/S-0391', '_blank'],
+			['S-0391', '/items/S-0391', '_blank']
+		]);
 		expect(q('proposal-compare')).toBeNull();
 	});
 
@@ -983,6 +994,18 @@ describe('the proposals and the request for a change on the design page (S-0384)
 		const epics = q('design-request')!.querySelector('p')!;
 		expect(words(epics)).toBe('Could not read the epics: S-0042 is deploying');
 		expect(leads(epics)).toEqual([NAMED]);
+	});
+
+	it('links the story whose design system is being read, and the one compared, in its project', async () => {
+		projectState.current = 'alpha';
+		await show();
+		story = () => new Promise(() => {});
+		compare('S-0390').click();
+		await settle();
+		const chosen = q('proposal-chosen')!;
+		expect(words(chosen)).toContain("Reading S-0390's design system…");
+		expect(idLinks(chosen)).toEqual([['S-0390', '/items/S-0390?project=alpha']]);
+		expect(idLinks(q('proposal-S-0390'))).toEqual([['S-0390', '/items/S-0390?project=alpha']]);
 	});
 
 	it('closes the comparison when its proposal leaves the list, and keeps it while it stays', async () => {

@@ -1,9 +1,15 @@
 // S-0384: a proposal for the design system previewed on the gallery beside the main branch's, with
-// each token that differs marked and its two values shown.
-import { afterEach, describe, expect, it } from 'vitest';
+// each token that differs marked and its two values shown. Each mention of the proposal's story links
+// its item page (S-1054).
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import ProposalCompare from './ProposalCompare.svelte';
 import type { DesignSystem, DesignToken } from '$lib/server/repo';
+
+vi.mock('$app/paths', () => ({
+	resolve: (route: string, params?: Record<string, string>) =>
+		params ? route.replace(/\[(\w+)\]/g, (_, k: string) => params[k]) : route
+}));
 
 const colour = (name: string, hex: string): DesignToken => ({
 	path: `color.${name}`,
@@ -67,6 +73,13 @@ describe('ProposalCompare (S-0384)', () => {
 	const words = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
 	const row = (theme: string, path: string) => q(`[data-testid="difference-${theme}-${path}"]`);
 	const side = (r: Element, s: string) => r.querySelector(`[data-side="${s}"]`)!;
+	// the story links in an element, each as its text and its href
+	const idLinks = (el: Element) =>
+		[...el.querySelectorAll('[data-testid="id-link"]')].map((a) => [
+			a.textContent,
+			a.getAttribute('href')
+		]);
+	const story = ['S-0400', '/items/S-0400'];
 
 	it("previews the gallery with main's tokens and the proposal's, side by side, each labelled", () => {
 		render();
@@ -83,6 +96,15 @@ describe('ProposalCompare (S-0384)', () => {
 		expect(tokens(main)).toContain('--ds-color-primary: #2563eb;');
 		expect(tokens(proposal)).toContain('--ds-color-primary: #dc2626;');
 		expect(tokens(proposal)).not.toContain('#2563eb');
+	});
+
+	it("links the proposal's story in the heading, the introduction, and the proposal's preview", () => {
+		render();
+		expect(idLinks(q('h3'))).toEqual([story]);
+		expect(idLinks(q('h3 + p'))).toEqual([story]);
+		expect(idLinks(q('[data-testid="compare-proposal"] h4'))).toEqual([story]);
+		expect(idLinks(q('[data-testid="compare-main"]'))).toEqual([]);
+		expect(idLinks(q('[data-testid="proposal-compare"]'))).toHaveLength(3);
 	});
 
 	it("marks each token that differs, per theme, with main's value and the proposal's", () => {
@@ -133,6 +155,7 @@ describe('ProposalCompare (S-0384)', () => {
 		expect(words(q('[data-testid="proposal-no-difference"]'))).toBe(
 			'S-0400 changes no token; its guidance may still differ.'
 		);
+		expect(idLinks(q('[data-testid="proposal-no-difference"]'))).toEqual([story]);
 		expect(document.querySelector('[data-testid="proposal-differences"] table')).toBeNull();
 		expect(document.querySelectorAll('iframe').length).toBe(2);
 	});
@@ -146,9 +169,11 @@ describe('ProposalCompare (S-0384)', () => {
 		expect(words(q('[data-testid="proposal-problems"]'))).toContain(
 			'line 3: unexpected end of JSON input'
 		);
+		expect(idLinks(q('[data-testid="proposal-problems"] p'))).toEqual([story]);
 		expect(words(q('[data-testid="proposal-no-tokens"]'))).toBe(
 			"S-0400's token file does not parse, so it has no tokens to compare."
 		);
+		expect(idLinks(q('[data-testid="proposal-no-tokens"]'))).toEqual([story]);
 		expect(document.querySelector('[data-testid="proposal-differences"] tbody')).toBeNull();
 	});
 
