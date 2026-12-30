@@ -557,6 +557,31 @@ describe('Threads', () => {
 		expect(pagers()).toEqual([]);
 	});
 
+	it('passes over a look for a resolved thread that answers after the item changed (S-1053)', async () => {
+		let release: (v: unknown) => void = () => {};
+		const late = new Promise((r) => (release = r));
+		api.mockImplementation(async (path: string) =>
+			path === '/api/threads?on=S-0001&all=1'
+				? (late as Promise<unknown>)
+				: {
+						ok: true,
+						json: async () => (path.includes('S-0002') ? [numbered(4)] : [1, 2].map(numbered))
+					}
+		);
+		const props = $state({ on: 'S-0001', select: 'TH-0003' });
+		c = mount(Threads, { target: document.body, props });
+		await settle();
+		expect(api).toHaveBeenCalledWith('/api/threads?on=S-0001&all=1');
+		props.on = 'S-0002';
+		await settle();
+
+		// S-0001's look answers now, with the thread: S-0002 has no TH-0003, so nothing turns on
+		release({ ok: true, json: async () => [...[1, 2].map(numbered), resolvedThread] });
+		await settle();
+		expect(resolvedBox().checked).toBe(false);
+		expect(document.querySelector('article')!.dataset.thread).toBe('TH-0004');
+	});
+
 	it('keeps the open threads listed when the read of the resolved ones fails (S-1053)', async () => {
 		api.mockImplementation(byQuery(() => ({ ok: false, json: async () => ({}) })));
 		c = mount(Threads, { target: document.body, props: { on: 'S-0001', select: 'TH-0003' } });
