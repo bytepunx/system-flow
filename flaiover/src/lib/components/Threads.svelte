@@ -181,8 +181,9 @@
 		void seek(select);
 	});
 	async function seek(id: string) {
+		const key = anchored;
 		const lists = await Promise.all(anchors().map((a) => read(a, true)));
-		if (lists.some((l) => l?.some((t) => t.id === id))) showResolved = true;
+		if (key === anchored && lists.some((l) => l?.some((t) => t.id === id))) showResolved = true;
 	}
 	$effect(() => {
 		const key = anchors().join(' ');

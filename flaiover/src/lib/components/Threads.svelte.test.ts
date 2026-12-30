@@ -535,6 +535,28 @@ describe('Threads', () => {
 		expect(document.querySelector('article')!.dataset.thread).toBe('TH-0003');
 	});
 
+	it('passes over a read for the item it was on that answers after the item changed (S-1053)', async () => {
+		let release: (v: unknown) => void = () => {};
+		const late = new Promise((r) => (release = r));
+		api.mockImplementation(async (path: string) =>
+			path.includes('on=S-0002')
+				? { ok: true, json: async () => [numbered(4)] }
+				: (late as Promise<unknown>)
+		);
+		const props = $state({ on: 'S-0001' });
+		c = mount(Threads, { target: document.body, props });
+		await settle();
+		props.on = 'S-0002';
+		await settle();
+		expect(document.querySelector('article')!.dataset.thread).toBe('TH-0004');
+
+		// S-0001's read answers now: the list stays S-0002's
+		release({ ok: true, json: async () => [1, 2].map(numbered) });
+		await settle();
+		expect(document.querySelector('article')!.dataset.thread).toBe('TH-0004');
+		expect(pagers()).toEqual([]);
+	});
+
 	it('keeps the open threads listed when the read of the resolved ones fails (S-1053)', async () => {
 		api.mockImplementation(byQuery(() => ({ ok: false, json: async () => ({}) })));
 		c = mount(Threads, { target: document.body, props: { on: 'S-0001', select: 'TH-0003' } });
