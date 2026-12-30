@@ -7,7 +7,7 @@ count: 2
 cost: 30m
 first_reported: 2026-12-29T06:21:28Z
 last_reported: 2026-12-30T05:54:30Z
-updated: 2026-12-30T05:54:30Z
+updated: 2026-12-30T12:33:01Z
 ---
 
 # I-0575 flai serve's validate job checks a story with the host's own flai, not the manifest's flai.command, so a host behind the tree fails every story ticked with evidence
@@ -34,3 +34,5 @@ Journal: the host ran flai 1.136.1 from 2026-12-24T16:37:19Z to 2026-12-29T07:30
 ## Remediation
 
 Found by the analysis in [2026-12-30-all.md](../analysis/2026-12-30-all.md).
+
+Story S-1097 remediates this issue, created from it at 2026-12-30T12:33:01Z.
