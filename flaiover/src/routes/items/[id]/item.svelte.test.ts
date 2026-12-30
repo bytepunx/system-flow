@@ -815,6 +815,27 @@ describe('the item page (S-0154)', () => {
 				'refused: the planner is already running for E-0016'
 			);
 		});
+
+		// S-1050: the notice PlanAction hands the page links the epic it names
+		it("links the item the page's notice says the planner started for", async () => {
+			await show(epic);
+			const base = api.getMockImplementation()!;
+			api.mockImplementation(async (url: string, init?: RequestInit) =>
+				url === '/api/items/E-0016/plan' && init?.method === 'POST'
+					? answer({ pid: 42, log: '/home/op/.flai/serve/plan-E-0016.log' })
+					: base(url, init)
+			);
+			button()!.click();
+			await settle();
+			const notice = document.querySelector('[data-testid="item-notice"]')!;
+			expect(notice.textContent).toBe(
+				'planner started for E-0016 (pid 42); its output: /home/op/.flai/serve/plan-E-0016.log'
+			);
+			const ids = [...notice.querySelectorAll('[data-testid="id-link"]')];
+			expect(ids.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+				['E-0016', '/items/E-0016']
+			]);
+		});
 	});
 
 	// S-0176: a story's page shows its task plan, and follows it as tasks move

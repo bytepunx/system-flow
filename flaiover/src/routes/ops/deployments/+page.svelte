@@ -694,7 +694,7 @@
 					{localTime(refusal.at)}.
 				</p>
 				<p class="mt-1 text-xs text-muted" data-testid="deployments-refused-reason">
-					{refusal.reason}
+					<LogText text={refusal.reason} />
 				</p>
 			{/if}
 		</div>
@@ -1004,7 +1004,7 @@
 			role="status"
 			data-testid="deployments-checks-asked"
 		>
-			<p data-testid="deployments-checks-asked-line">{askedLine(checksAsked)}</p>
+			<p data-testid="deployments-checks-asked-line"><LogText text={askedLine(checksAsked)} /></p>
 			{#if checksAsked.held && checksAsked.reason}
 				<p class="mt-1 text-muted" data-testid="deployments-checks-asked-reason">
 					<LogText text={checksAsked.reason} />

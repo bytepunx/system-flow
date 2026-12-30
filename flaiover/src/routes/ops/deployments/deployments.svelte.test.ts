@@ -843,6 +843,12 @@ describe('Deployments page (S-0581)', () => {
 		});
 	const said = (el: Element, id: string) =>
 		el.querySelector(`[data-testid="${id}"]`)!.textContent!.replace(/\s+/g, ' ').trim();
+	// S-1050: the ID links drawn in an element, each with where it leads
+	const idLinks = (el: Element) =>
+		[...el.querySelectorAll('[data-testid="id-link"]')].map((a) => [
+			a.textContent,
+			a.getAttribute('href')
+		]);
 
 	it('lists each story in progress beside those in review, with its column, head, deploy, checks, and who asked', async () => {
 		reads = [answer(live())];
@@ -1001,6 +1007,8 @@ describe('Deployments page (S-0581)', () => {
 		expect(said(document.body, 'deployments-checks-asked-line')).toBe(
 			"Nothing new is queued: S-0581's deploy S-0581-deploy-20261113T075900Z waits or runs, with 1 ahead. Its checks run as the deploy's tail."
 		);
+		// the story is a link to its page; the deploy job's name, which begins with it, stays text
+		expect(idLinks(q('deployments-checks-asked-line')!)).toEqual([['S-0581', '/items/S-0581']]);
 		expect(said(document.body, 'deployments-checks-asked-log')).toBe(
 			`The checks runs' logs go to ${CHECKS_LOGS}.`
 		);
@@ -1016,6 +1024,7 @@ describe('Deployments page (S-0581)', () => {
 		expect(said(document.body, 'deployments-checks-asked-line')).toBe(
 			"S-0663's checks are queued as S-0663-checks-20261113T080000Z, with 2 ahead."
 		);
+		expect(idLinks(q('deployments-checks-asked-line')!)).toEqual([['S-0663', '/items/S-0663']]);
 		writes['/api/kluster/deploy'] = answer(live());
 		buttonIn(rowOf('S-0664'), 'Deploy')!.click();
 		await settle();
@@ -1074,6 +1083,9 @@ describe('Deployments page (S-0581)', () => {
 			"flai serve holds S-0663's checks request and queues nothing yet."
 		);
 		expect(said(document.body, 'deployments-checks-asked-reason')).toBe(reason);
+		expect(idLinks(q('deployments-checks-asked-line')!)).toEqual([['S-0663', '/items/S-0663']]);
+		// a reason that names no ID is drawn as it is
+		expect(idLinks(q('deployments-checks-asked-reason')!)).toEqual([]);
 		expect(q('deployments-checks-asked-log')).toBeNull();
 	});
 
@@ -1086,6 +1098,11 @@ describe('Deployments page (S-0581)', () => {
 			`Refused for the limit: S-0665's deploy, asked by agent-S-0665 at ${localTime('2026-11-13T07:30:00Z')}.`
 		);
 		expect(said(line, 'deployments-refused-reason')).toBe(REASON);
+		// S-1050: each story the limit's reason names is a link to its page
+		expect(idLinks(line.querySelector('[data-testid="deployments-refused-reason"]')!)).toEqual([
+			['S-0663', '/items/S-0663'],
+			['S-0664', '/items/S-0664']
+		]);
 		expect(line.textContent!.replace(/\s+/g, ' ')).toContain(
 			'2 of 2 story namespaces live for stories in progress: S-0663, S-0664. Stories in review do not count.'
 		);

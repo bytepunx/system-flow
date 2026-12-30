@@ -301,6 +301,11 @@ describe('the role page (S-0420)', () => {
 		expect(text(one('reviewer-said'))).toBe(
 			'started claude to run the reviewer on S-0003 as reviewer (pid 43)'
 		);
+		// S-1050: the story it runs on is a link to its page
+		const ids = [...one('reviewer-said')!.querySelectorAll('[data-testid="id-link"]')];
+		expect(ids.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+			['S-0003', '/items/S-0003']
+		]);
 		expect(changed).toBe(1);
 	});
 
@@ -530,6 +535,8 @@ describe('the role page (S-0420)', () => {
 		expect(text(one('orchestrator-said'))).toBe(
 			'stopped the orchestrator orchestrator (pid 42) and held it stopped'
 		);
+		// a notice that names no ID is drawn as it is, with no link
+		expect(one('orchestrator-said')!.querySelector('[data-testid="id-link"]')).toBeNull();
 		expect(text(one('orchestrator-state'))).toBe('Idle');
 		await show(orchestrator(true), { activity: activity({ kind: 'orchestrator', entries: [] }) });
 		expect(text(one('orchestrator-state'))).toBe('Held');

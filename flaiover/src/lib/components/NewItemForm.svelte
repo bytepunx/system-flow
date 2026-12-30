@@ -11,6 +11,7 @@
 	import { agentFrom, parseConfig, type Agent } from '$lib/agent';
 	import AgentFields from './AgentFields.svelte';
 	import CostOfDelayPanel from './CostOfDelayPanel.svelte';
+	import LogText from './LogText.svelte';
 	import TouchesInput from './TouchesInput.svelte';
 	import { costFields, costInputs, DEFAULT_CURRENCY } from '$lib/costofdelay';
 	import { movesTo, startLane, startLanes, type Flow } from '$lib/lanes';
@@ -451,7 +452,7 @@
 			bind:this={refusalEl}
 			data-testid="refusal"
 		>
-			<p>{error}</p>
+			<p><LogText text={error} /></p>
 			{#if created}
 				<p class="mt-1">
 					<a class="underline" href={resolve('/items/[id]', { id: created })} data-testid="created"
@@ -462,7 +463,9 @@
 			{#if findings.length}
 				<ul class="mt-1 list-disc pl-5">
 					{#each findings as f (f.rule + f.path + f.line + f.message)}
-						<li class="font-mono text-xs">{f.path}:{f.line}: {f.level}: {f.rule}: {f.message}</li>
+						<li class="font-mono text-xs">
+							{f.path}:{f.line}: {f.level}: {f.rule}: <LogText text={f.message} />
+						</li>
 					{/each}
 				</ul>
 				<p class="mt-1 text-xs">Nothing was created. Your text is still here.</p>

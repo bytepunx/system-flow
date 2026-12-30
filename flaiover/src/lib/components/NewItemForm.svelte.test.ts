@@ -309,6 +309,13 @@ describe('NewItemForm', () => {
 						path: 'wip/x.md',
 						line: 23,
 						message: 'MD007/ul-indent Unordered list indentation [Expected: 0; Actual: 1]'
+					},
+					{
+						level: 'error',
+						rule: 'item.after',
+						path: 'wip/x.md',
+						line: 4,
+						message: 'after names S-0042, which is no item'
 					}
 				]
 			})
@@ -331,6 +338,15 @@ describe('NewItemForm', () => {
 		expect(refusal).toContain(
 			'wip/x.md:23: warning: markdown.MD007: MD007/ul-indent Unordered list indentation [Expected: 0; Actual: 1]'
 		);
+		// S-1050: the ID a finding names is a link to its page; the refusal and the findings that
+		// name none are drawn as they are
+		expect(refusal).toContain(
+			'wip/x.md:4: error: item.after: after names S-0042, which is no item'
+		);
+		const ids = [...q('refusal').querySelectorAll('[data-testid="id-link"]')];
+		expect(ids.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+			['S-0042', '/items/S-0042']
+		]);
 		expect(q<HTMLTextAreaElement>('body').value).toBe('## Goal\nNo notes.\n');
 		expect(q<HTMLInputElement>('title').value).toBe('Refused');
 		expect(oncreated).not.toHaveBeenCalled();
@@ -678,6 +694,11 @@ describe('NewItemForm', () => {
 				'S-0099 was created, but moving it to ready was refused: rule: a story needs an acceptance criterion'
 			);
 			expect(q<HTMLAnchorElement>('created').getAttribute('href')).toBe('/items/S-0099');
+			// S-1050: the story the refusal names is a link to its page too
+			const ids = [...q('refusal').querySelectorAll('[data-testid="id-link"]')];
+			expect(ids.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+				['S-0099', '/items/S-0099']
+			]);
 			expect(oncreated).not.toHaveBeenCalled();
 			expect(button().disabled).toBe(true);
 		});

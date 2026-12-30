@@ -388,6 +388,11 @@ describe('the planner panel (S-0259)', () => {
 		expect(log.textContent).toBe('/home/op/.flai/serve/plan-E-0016.log');
 		expect(new URL(log.href).searchParams.get('path')).toBe('/home/op/.flai/serve/plan-E-0016.log');
 		expect(one('planner-said')!.getAttribute('role')).toBe('status');
+		// S-1050: the epic it names is a link to its page; the one in the log path stays the log's
+		const ids = [...one('planner-said')!.querySelectorAll('[data-testid="id-link"]')];
+		expect(ids.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+			['E-0016', '/items/E-0016']
+		]);
 		expect(planned).toBe(1);
 	});
 
@@ -466,6 +471,8 @@ describe('the planner panel (S-0259)', () => {
 		expect(text(one('planner-said'))).toBe(
 			'refused: could not be started: the provider of harness command reads its key from UNSET_KEY, which is unset.'
 		);
+		// a notice that names no ID is drawn as it is, with no link
+		expect(one('planner-said')!.querySelector('[data-testid="id-link"]')).toBeNull();
 		const drawn = document.querySelector('[data-testid="refusal"]')!;
 		expect(drawn.querySelector('[data-testid="refusal-reason"]')!.textContent).toBe(
 			'flai keeps the name of the variable and never the key.'

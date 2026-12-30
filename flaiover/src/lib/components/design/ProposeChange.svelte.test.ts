@@ -171,7 +171,14 @@ describe('ProposeChange (S-0384)', () => {
 	it("shows flai's refusal to create, with its findings, keeps the words, and moves nothing", async () => {
 		const calls = backend(() =>
 			refused('flai check has 1 finding(s) with this story; nothing was created', [
-				{ level: 'error', rule: 'item.parent', path: 'wip/x.md', line: 3, message: 'no such epic' }
+				{ level: 'error', rule: 'item.parent', path: 'wip/x.md', line: 3, message: 'no such epic' },
+				{
+					level: 'error',
+					rule: 'item.after',
+					path: 'wip/x.md',
+					line: 4,
+					message: 'after names S-0042, which is no item'
+				}
 			])
 		);
 		const oncreated = render();
@@ -182,6 +189,13 @@ describe('ProposeChange (S-0384)', () => {
 			'The story was not created: flai check has 1 finding(s) with this story; nothing was created'
 		);
 		expect(error).toContain('wip/x.md:3: error: item.parent: no such epic');
+		expect(error).toContain('wip/x.md:4: error: item.after: after names S-0042, which is no item');
+		// S-1050: the ID a finding names is a link to its page; the refusal and the finding that name
+		// none are drawn as they are
+		const ids = [...q('propose-error').querySelectorAll('[data-testid="id-link"]')];
+		expect(ids.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+			['S-0042', '/items/S-0042']
+		]);
 		expect(calls.map((c) => c.url)).toEqual(['/api/items']);
 		expect(q<HTMLInputElement>('propose-title').value).toBe('Warmer primary colour');
 		expect(q<HTMLTextAreaElement>('propose-request').value).toBe(
@@ -200,6 +214,11 @@ describe('ProposeChange (S-0384)', () => {
 		expect(words(q('propose-error'))).toBe(
 			'S-0400 was created and is in backlog, but moving it to ready was refused: the in-progress limit is reached'
 		);
+		// S-1050: the story the refusal names is a link to its page
+		const ids = [...q('propose-error').querySelectorAll('[data-testid="id-link"]')];
+		expect(ids.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+			['S-0400', '/items/S-0400']
+		]);
 		const created = q('propose-created');
 		expect(words(created)).toBe('S-0400 is in backlog.');
 		expect(created.querySelector('a')!.getAttribute('href')).toBe('/items/S-0400');
