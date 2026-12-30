@@ -36,12 +36,12 @@ type Config struct {
 // same change as any change to what a rule reports, its findings, lines, or
 // words, so that findings kept under .flai-cache by an older flai are linted
 // again rather than reused (S-0600).
-const RulesVersion = 1
+const RulesVersion = 2
 
 // Hash identifies the configuration and the rules it is applied with: the
 // bytes and form of each file the configuration came from, the rules flai
-// implements, RulesVersion, and the kept findings' format. Findings kept under one hash are reused only
-// under the same hash. A nil configuration has none.
+// implements, RulesVersion, and the kept findings' format. Findings kept under
+// one hash are reused only under the same hash. A nil configuration has none.
 func (c *Config) Hash() string {
 	if c == nil {
 		return ""
@@ -133,7 +133,10 @@ func (x *extender) follow(file string, keys yaml.MapSlice) (yaml.MapSlice, error
 		return nil, fmt.Errorf("%s extends %s, which was read already: the extends of these files go round in a cycle", x.name(file), x.name(path))
 	}
 	x.read[at] = true
-	json := isJSON(path)
+	// markdownlint tries JSONC first whatever the file's name, such as
+	// .markdownlintrc; only a YAML file's // is not a comment.
+	ext := filepath.Ext(path)
+	json := ext != ".yaml" && ext != ".yml"
 	base, err := decode(data, false, json)
 	if err != nil {
 		return nil, fmt.Errorf("%s extends %s, which cannot be parsed: %w", x.name(file), x.name(path), err)
@@ -302,10 +305,9 @@ func build(top yaml.MapSlice, hash string) *Config {
 			on = false
 		}
 		for _, id := range resolve(key) {
-			c.enabled[id] = on
-			if opts != nil {
-				c.options[id] = opts
-			}
+			// A later key replaces an earlier one's options too, with the
+			// defaults when it gives none.
+			c.enabled[id], c.options[id] = on, opts
 		}
 	}
 	return c
