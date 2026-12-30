@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-30T11:30:28Z
+updated: 2026-12-30T11:31:18Z
 ---
 
 # Active streams
@@ -11,6 +11,7 @@ updated: 2026-12-30T11:30:28Z
 | [S-1052](S-1052.md) | The board card, the merge queue, the publish banner, and the cancel and lane dialogs link every item ID they name | in-progress | agent-S-1052 | 2026-12-30T11:07:20Z |
 | [S-1053](S-1053.md) | Threads, conversations, a story agent's waits, the review page, issue stories, and the ADR form link every ID they name, and a thread's or conversation's header is its permalink | in-progress | agent-S-1053 | 2026-12-30T10:36:09Z |
 | [S-1054](S-1054.md) | The ops, host, design, settings, editor, and merge pages link every story ID they name | in-progress | agent-S-1054 | 2026-12-30T09:57:54Z |
+| [S-1084](S-1084.md) | The settings panels and the editors link every artifact ID in flai's answers, refusals, and check findings | in-progress | agent-S-1084 | 2026-12-30T11:31:18Z |
 
 ## Strategic agents
 
