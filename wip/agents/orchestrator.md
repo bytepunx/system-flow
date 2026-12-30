@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2767.6230
-accrued_seconds: 1662031
-tasks_completed: 6694
-last_run: 2026-12-30T00:23:39Z
+accrued_cost: 2774.3745
+accrued_seconds: 1662633
+tasks_completed: 6711
+last_run: 2026-12-30T00:51:27Z
 ---
 
 # Orchestrator activity
@@ -46906,6 +46906,125 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 31
 - Cost: 0.2048 USD, estimated
 
+### 2026-12-30T00:26:29Z
+
+- Summary: Answered TH-1741, citing wip/kanban/epics/E-0044-every-artifact-id-the-dashboard-shows-is-a-link-to-the-item-it-names.md § Outcome
+- Items: S-1083
+- Seconds: 69
+- Cost: 1.1659 USD, estimated
+
+### 2026-12-30T00:26:58Z
+
+- Summary: Published flai 1.136.20 (tag flai/v1.136.20, pushed) with S-1073, a patch. Policy threshold, met by count: 1 accepted story unreleased, at the threshold of 1; summed value 12.50 USD a week, under 1000. flai guard refused `git ls-remote` to check the pushed tag; not retried.
+- Items: S-1073
+- Seconds: 29
+- Cost: 0.0000 USD
+
+### 2026-12-30T00:27:24Z
+
+- Summary: Approved planner-S-1083's plan on TH-1741: three tasks in three layers, 50m forecast, and four wording changes, with two additions: the cut-ID rule also covers an ID directly after `…`, and T-4641 writes the rule in the dashboard design. Left the thread open so the planner writes the changes in.
+- Items: S-1083, TH-1741
+- Seconds: 26
+- Cost: 0.2155 USD, estimated
+
+### 2026-12-30T00:27:51Z
+
+- Summary: Kept S-1083 a draft: flai promote --drafts lists it incomplete, with no cost of delay value (forecast 50m, wsjf). It waits on the operator's answer to TH-1583. Opened no new thread, since TH-1726 already says so. promote_candidates lists no candidate.
+- Items: S-1083
+- Seconds: 27
+- Cost: 0.0000 USD
+
+### 2026-12-30T00:28:25Z
+
+- Summary: Resolved TH-1741: planner-S-1083 wrote the approved changes and both additions into S-1083 and its three tasks; 21 touches, forecast 55m. S-1083 stays a draft with no cost of delay value until the operator answers TH-1583.
+- Items: S-1083, TH-1741
+- Seconds: 34
+- Cost: 0.4463 USD, estimated
+
+### 2026-12-30T00:28:55Z
+
+- Summary: All three reasons are handled: S-1073 is released, and S-1083's plan is approved, but S-1083 stays a draft until you set its epic's cost of delay.
+- Items: none
+- Seconds: 30
+- Cost: 0.1965 USD, estimated
+
+### 2026-12-30T00:29:35Z
+
+- Summary: Kept S-1083 a draft: flai promote --drafts lists it incomplete, lacking only a cost of delay value (forecast 55m, 11th by wsjf). Its criteria, three tasks in three layers, 21 touches, and forecast agree with what was approved on TH-1741, which was already resolved, so nothing was left to settle. The value waits on the operator's answer to TH-1583; TH-1726 already says so, so no new thread. promote_candidates lists no candidate.
+- Items: S-1083
+- Seconds: 37
+- Cost: 0.6976 USD, estimated
+
+### 2026-12-30T00:30:04Z
+
+- Summary: S-1083 is planned but stays a draft, because it has no cost of delay value until you answer TH-1583.
+- Items: none
+- Seconds: 29
+- Cost: 0.1908 USD, estimated
+
+### 2026-12-30T00:32:42Z
+
+- Summary: Answered TH-1742, citing wip/kanban/epics/E-0044-every-artifact-id-the-dashboard-shows-is-a-link-to-the-item-it-names.md § Outcome
+- Items: S-1084
+- Seconds: 72
+- Cost: 0.8735 USD, estimated
+
+### 2026-12-30T00:33:10Z
+
+- Summary: Approved the plan for S-1084 on TH-1742 under plan_backlog_stories: two tasks in two layers and all five wording changes, with four additions (component examples and a design paragraph for the new-tab prop, the design page's other read errors, a note in E-0044 on why the Projects section stays text, unit tests for IDs beside '...'). The planner's forecast is 1h, about 1h15m with the changes. Left the thread open so the planner writes them. S-1084 stays a draft: flai promote --drafts lists it as lacking only a cost of delay value, which waits on TH-1583.
+- Items: S-1084, TH-1742
+- Seconds: 28
+- Cost: 0.0000 USD
+
+### 2026-12-30T00:33:39Z
+
+- Summary: I approved the plan for S-1084 on TH-1742. Its two tasks in two layers fit the story, and so do all five wording changes. I checked the changes by reading the code on main, and I ran no tests.
+- Items: none
+- Seconds: 29
+- Cost: 0.4166 USD, estimated
+
+### 2026-12-30T00:34:40Z
+
+- Summary: Settled the plan of S-1084 and resolved TH-1742: planner-S-1084 wrote in all five approved wording changes and the four additions (two tasks, two layers, 40 touches, after S-1049 and S-1083, forecast 1h20m). Left S-1084 a draft: flai promote --drafts lists it as incomplete, with no cost of delay value, which waits for the operator on TH-1583; TH-1727 already says so, so no new thread. Left the draft S-1081, complete at 37.50 USD a week over 1h56m, until the operator answers TH-1709, as its Notes ask and TH-1724 says. Nothing promoted: flai promote --candidates lists none. flai guard refused a read of flai serve agents; not retried.
+- Items: S-1084, S-1081
+- Seconds: 40
+- Cost: 0.6417 USD, estimated
+
+### 2026-12-30T00:35:09Z
+
+- Summary: S-1084's plan is settled, but the story stays a draft: it has no cost of delay value, and that waits for your answer on TH-1583.
+- Items: none
+- Seconds: 29
+- Cost: 0.3560 USD, estimated
+
+### 2026-12-30T00:35:35Z
+
+- Summary: S-1084 stays a draft and nothing was changed: flai promote --drafts lists it 12th by wsjf and incomplete, lacking only a cost of delay value, which waits on the operator's answer on TH-1583 (TH-1727 says so already, so no new thread). Its plan (T-4643, T-4644, two layers, 40 touches, forecast 1h20m) fits the story, and TH-1742 was already approved and resolved.
+- Items: S-1084
+- Seconds: 23
+- Cost: 0.3919 USD, estimated
+
+### 2026-12-30T00:36:03Z
+
+- Summary: S-1084 stays a draft, and I changed nothing in this run. It lacks only a cost of delay value, which waits on your answer on TH-1583.
+- Items: none
+- Seconds: 28
+- Cost: 0.2226 USD, estimated
+
+### 2026-12-30T00:50:54Z
+
+- Summary: review:S-1078: nothing to enqueue. The close-out passed at the branch's head fe58b42a8aaa, but alex had already approved the story at 2026-12-30T00:12:05Z (TH-1723 resolved), and flai serve pulled it into the validate lane at 00:50:22Z. Only alex could approve it, since it changes design/workflows/board.md (ADR-0301 §7). I started no verifier on the new head: the last check of the criteria was at d1c1cd70166d. flai guard refused two of my shell calls comparing the two heads (one wrote temp files, one was git range-diff); not retried. Not landed yet, so no release evaluated. Policy figure: value 112.5 USD a week, forecast 2h20m.
+- Items: S-1078
+- Seconds: 39
+- Cost: 0.7424 USD, estimated
+
+### 2026-12-30T00:51:27Z
+
+- Summary: S-1078 is in the `validate` lane on your approval, so there was nothing for me to enqueue. It has not landed yet.
+- Items: none
+- Seconds: 33
+- Cost: 0.1942 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -47996,4 +48115,29 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-30T00:14:27Z
 
 - Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-30T00:25:59Z
+
+- Call: `git ls-remote origin refs/heads/main refs/tags/flai/v1.136.20`
+- Needs: none
+
+### 2026-12-30T00:29:26Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-30T00:34:31Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-30T00:50:42Z
+
+- Call: `sort > ${TMPDIR:-/tmp}/o.txt`
+- Needs: none
+
+### 2026-12-30T00:50:47Z
+
+- Call: `git range-diff --no-color -s main d1c1cd70166dd8b5fb8fbb25ebc1b45a9a454b7c story/S-1078`
 - Needs: none

@@ -9,7 +9,7 @@ date: 2026-12-09
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [S-0947, S-0949, S-0950, S-0955, S-0956, S-1020, S-1022, S-1036, S-1037, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1066, S-1071, S-1072, S-1082, S-1083, S-1084, T-4017, T-4045, T-4414, T-4415, T-4458, T-4461, T-4464, T-4466, T-4469, T-4470, T-4473, T-4474, T-4476, T-4478, T-4641, T-4642, T-4644, TH-1584, TH-1596, TH-1597, TH-1601, TH-1729, TH-1730, TH-1732, TH-1733, TH-1734, TH-1735]
+cited: [S-0947, S-0949, S-0950, S-0955, S-0956, S-1020, S-1022, S-1036, S-1037, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054, S-1066, S-1071, S-1072, S-1082, S-1083, S-1084, T-4017, T-4045, T-4414, T-4415, T-4458, T-4461, T-4464, T-4466, T-4469, T-4470, T-4473, T-4474, T-4476, T-4478, T-4641, T-4642, T-4644, TH-1584, TH-1596, TH-1597, TH-1601, TH-1729, TH-1730, TH-1732, TH-1733, TH-1734, TH-1735, TH-1736, TH-1739, TH-1741]
 ---
 
 # D-0732 Two tasks that change flaiover run one after the other, not in one layer at once, since its vitest and svelte-check tiers run over the whole project and a sibling's half-done edit fails the other's tests

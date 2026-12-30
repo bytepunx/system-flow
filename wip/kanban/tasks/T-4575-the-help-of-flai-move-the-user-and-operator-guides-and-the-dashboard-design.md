@@ -3,12 +3,18 @@ id: T-4575
 type: task
 nature: remediation
 title: The help of flai move, the user and operator guides, and the dashboard design describe the thread rule, the awaiting status, and the send-back's resolve
-status: backlog
+status: in-progress
 parent: S-1067
 owner: alex
 created: 2026-12-28T20:20:30Z
-updated: 2026-12-28T20:20:41Z
-transitions: []
+updated: 2026-12-30T00:32:16Z
+transitions:
+  - to: ready
+    at: 2026-12-30T00:32:16Z
+    by: agent-S-1067
+  - to: in-progress
+    at: 2026-12-30T00:32:16Z
+    by: agent-S-1067
 stream: S-1067
 tags: [cli, dashboard]
 touches: [flai/cmd/move.go, docs/users/flai-reference.md, docs/users/flai.md, docs/users/flaiover.md, docs/operators/index.md, docs/operators/runbooks/change-the-board.md, design/system/flaiover-dashboard.md, design/system/kluster.md]

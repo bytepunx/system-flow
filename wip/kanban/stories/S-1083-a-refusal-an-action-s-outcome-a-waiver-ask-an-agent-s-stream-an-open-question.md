@@ -7,11 +7,11 @@ status: backlog
 parent: E-0044
 owner: agent
 created: 2026-12-29T22:00:10Z
-updated: 2026-12-30T00:25:00Z
+updated: 2026-12-30T00:27:40Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
-touches: [flaiover/src/lib/components/Refusal.svelte, flaiover/src/lib/components/Refusal.svelte.test.ts, flaiover/src/lib/components/ActionButton.svelte, flaiover/src/lib/components/ActionButton.svelte.test.ts, flaiover/src/lib/components/WaiverAsk.svelte, flaiover/src/lib/components/WaiverAsk.svelte.test.ts, flaiover/src/lib/components/ForecastEdit.svelte, flaiover/src/lib/components/ForecastEdit.svelte.test.ts, flaiover/src/lib/components/AgentStream.svelte, flaiover/src/lib/components/AgentStream.svelte.test.ts, flaiover/src/lib/components/ActivityView.svelte, flaiover/src/lib/components/ActivityView.svelte.test.ts, flaiover/src/lib/components/OpenQuestions.svelte, flaiover/src/lib/components/OpenQuestions.svelte.test.ts, flaiover/src/lib/components/AssistantChat.svelte, flaiover/src/lib/components/AssistantChat.svelte.test.ts, flaiover/src/routes/assistant/+page.svelte, flaiover/src/routes/assistant/page.svelte.test.ts]
+touches: [flaiover/src/lib/components/Refusal.svelte, flaiover/src/lib/components/Refusal.svelte.test.ts, flaiover/src/lib/components/ActionButton.svelte, flaiover/src/lib/components/ActionButton.svelte.test.ts, flaiover/src/lib/components/WaiverAsk.svelte, flaiover/src/lib/components/WaiverAsk.svelte.test.ts, flaiover/src/lib/components/ForecastEdit.svelte, flaiover/src/lib/components/ForecastEdit.svelte.test.ts, flaiover/src/lib/components/AgentStream.svelte, flaiover/src/lib/components/AgentStream.svelte.test.ts, flaiover/src/lib/components/ActivityView.svelte, flaiover/src/lib/components/ActivityView.svelte.test.ts, flaiover/src/lib/components/OpenQuestions.svelte, flaiover/src/lib/components/OpenQuestions.svelte.test.ts, flaiover/src/lib/components/AssistantChat.svelte, flaiover/src/lib/components/AssistantChat.svelte.test.ts, flaiover/src/routes/assistant/+page.svelte, flaiover/src/routes/assistant/page.svelte.test.ts, flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts, design/system/flaiover-dashboard.md]
 after: [S-1049]
 agent:
   harness: claude-code
@@ -21,13 +21,38 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 375
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 46
+          output: 36073
+          cache_read: 6766436
+          cache_write: 363140
+          cost: 4.9801
+    - kind: orchestrator
+      seconds: 166
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 34
+          output: 195
+          cache_read: 1768300
+          cache_write: 252845
+          cost: 2.5253
 draft: true
 forecast:
-  duration: 50m
-  delivery: 2026-12-30T14:05:00Z
-  basis: "flai's 48m (124 s per unit over size 23) rounded up to 50m for nine files whose texts each go through a component that exists; delivery is flai's 14:03Z moved by the added 2m."
+  duration: 55m
+  delivery: 2026-12-30T14:17:00Z
+  basis: "flai's 54m (124 s per unit over size 26) rounded up to 55m for nine files whose texts each go through a component that exists, and the cut ID rule with its paragraph; delivery is flai's 14:16Z moved by the added 1m."
   by: planner-S-1083
-  at: 2026-12-30T00:25:00Z
+  at: 2026-12-30T00:27:40Z
 ---
 # S-1083 A refusal, an action's outcome, a waiver ask, an agent's stream, an open question, and the assistant's chat link every artifact ID they name
 
@@ -38,9 +63,9 @@ E-0043 gave the dashboard one component for a refusal, one for an action's butto
 ## Acceptance criteria
 
 - [ ] `Refusal.svelte` links the IDs in flai's message. `ActionButton.svelte` links those in its confirm question, its running and done detail, and its failure's reason. A button's label stays text.
-- [ ] `WaiverAsk.svelte` links the IDs in each criterion's words, a waiver's reason, and a read error. `ForecastEdit.svelte` links the story in its saved line and the IDs in its error and findings.
-- [ ] `AgentStream.svelte` links the IDs in each stream line, and each line keeps its white space. `ActivityView.svelte` links those in a story's last log line. `OpenQuestions.svelte` links those in each question.
-- [ ] `AssistantChat.svelte` links the IDs in the chat's title and in the operator's own messages, whose line breaks stay. The assistant page links those in its error and its off line. A conversation's tile, which is a control of its own, stays text.
+- [ ] `WaiverAsk.svelte` links the IDs in each criterion's words, a waiver's reason, and a read error. `ForecastEdit.svelte` links the story in its saved line and the IDs in its error and in each finding's message.
+- [ ] `AgentStream.svelte` links the IDs in each stream line, and each line keeps its white space. `ActivityView.svelte` links those in a story's last log line. `OpenQuestions.svelte` links those in each question. An ID directly before or after `…`, as where flai cut the text, stays text.
+- [ ] `AssistantChat.svelte` links the IDs in the chat's title and in the operator's own messages, whose line breaks stay. So does the chat's reason that nothing can be sent. The assistant page links those in its off line, in why the conversations or one of them could not be read, and in why a deletion was refused. A conversation's tile, which is a control of its own, stays text.
 - [ ] Each changed component's test finds a link for an ID in each of these texts, and no link sits inside a button or another link.
 
 ## Tasks
@@ -57,15 +82,17 @@ Found on 2026-12-29, when planner-E-0044 planned the epic again: E-0043 and the 
 
 ### Planning
 
-Revisited by planner-S-1083 on 2026-12-30, against main at `e9b9bc2f0`. The three tasks and three layers hold, and all 18 touches exist. What the code says about the plan:
+Revisited by planner-S-1083 on 2026-12-30, against main at `e9b9bc2f0`. The three tasks and three layers hold. What the code says about the plan, with the changes to the criteria and the tasks approved on TH-1741:
 
-- flai cuts a stream line at 2,000, 400, or 300 characters and a conversation's title at 80, and ends each with `…`. A cut can fall inside an ID: `S-1083` becomes `S-108…`, which would link to S-0108. A rule for it is proposed on TH-1741.
-- The assistant's page draws three more of flai's texts plain: why the chat cannot send, a conversation list that could not be read, and a refused deletion. They are proposed for criterion 4 there too.
+- flai cuts a stream line at 2,000, 400, or 300 characters and a conversation's title at 80, and ends each with `…`. A search snippet is cut at both ends. A cut can fall inside an ID: `S-1083` becomes `S-108…`, which would link to S-0108, and `MS-1083` becomes `…S-1083`. Criterion 3 and T-4641 leave an ID beside `…` as text, in S-1048's `splitIds`, so every page follows it.
+- The assistant's page draws three more of flai's texts plain: why the chat cannot send, a conversation list that could not be read, and a refused deletion. Criterion 4 and T-4642 now list them.
 - `LogText` adds no white space of its own, since Svelte trims what is around its blocks, so a stream line's should stay as it is with no change to `LogText`. T-4641's test shows it. Through `LogText` a stream line's log paths become links too.
 - None of the callers read draws these components inside a link, a button, a label, or a summary.
 - `ShellStep.svelte`, which S-1071 added under a refusal and a failed action, stays text: flai gives it two fixed reasons, which name no item. So do the assistant's permissions, whose words are fixed.
 - Titles in a list stay text, as TH-1584 has it: a story's and a task's on `ActivityView`, and a conversation's on its tile and in its menu.
 - The links to a story's page that `WaiverAsk` and `ActivityView` draw today stay as they are.
+
+Not settled here: flai's messages cite system-flow's own ADRs, whose links would open the wrong ADR or none in another project. That is TH-1740.
 
 Touches, where each came from:
 
@@ -74,15 +101,17 @@ Touches, where each came from:
 | `Refusal.svelte`, `ActionButton.svelte`, `WaiverAsk.svelte`, `ForecastEdit.svelte`, and their tests | Declared. Criteria 1, 2, and 5. Layout: E-0043's components, each with flai's text in plain braces. |
 | `AgentStream.svelte`, `ActivityView.svelte`, `OpenQuestions.svelte`, and their tests | Declared. Criteria 3 and 5. Layout: each draws its text in plain braces. |
 | `AssistantChat.svelte`, `routes/assistant/+page.svelte`, and their tests | Declared. Criteria 4 and 5. Layout: the same. It also settles the assistant page's conversation message that S-1048's sweep was to check. |
+| `lib/idlinks.ts` and its test | Criterion 3, approved on TH-1741. S-1048 makes both files. |
+| `design/system/flaiover-dashboard.md` | Approved on TH-1741, and co-change (30%). One paragraph of its own, `Cut IDs`, under S-1048's section, so the stories of the epic do not rewrite one another's lines. |
 
-Not taken from co-change: `design/system/flaiover-dashboard.md` (30%) and `docs/users/flaiover.md` (26%), since S-1048 and S-1049 describe the rule and the renderers; `routes/activity/+page.svelte` (30%), which only draws `ActivityView` and `AgentStream`; `lib/activity.ts` (22%) and `lib/refusal.ts` (15%) with their tests, whose words stay strings; `InboxView.svelte` (15%), which is S-1050's; `StoryAgent.svelte` (15%), which is S-1049's and S-1053's; and the other callers, which change nothing. Not taken from layout: `lib/actions.ts`, whose words stay strings, and the components' examples files, since no prop changes. No folder touch.
+Not taken from co-change: `docs/users/flaiover.md` (26%), since S-1048 writes the user guide's paragraph; `routes/activity/+page.svelte` (30%), which only draws `ActivityView` and `AgentStream`; `lib/activity.ts` (22%) and `lib/refusal.ts` (15%) with their tests, whose words stay strings; `InboxView.svelte` (15%), which is S-1050's; `StoryAgent.svelte` (15%), which is S-1049's and S-1053's; and the other callers, which change nothing. Not taken from layout: `lib/actions.ts`, whose words stay strings, and the components' examples files, since no prop changes. No folder touch.
 
 Tasks and layers: a chain of three, T-4640, then T-4641, then T-4642, since all change flaiover (D-0732).
 
-`after`: S-1049. This story reads its `LogText.svelte`, which links IDs. S-1049 waits for S-1048 itself.
+`after`: S-1049. This story reads its `LogText.svelte`, which links IDs. S-1049 waits for S-1048 itself, whose `lib/idlinks.ts` T-4641 changes, so S-1048 is on main by then and is not named.
 
 Figures:
 
-- Forecast 50m, `flai forecast`'s 48m (124 s per unit over size 23) rounded up. Nine files each draw a text or a few through a component that exists, with tests beside them; the care is in the white space and in cut IDs. Done flaiover-only stories of like size took 31m to 59m of agent time (S-1066, S-1022, S-1032, S-1020).
-- Delivery 2026-12-30T14:05Z: flai's 14:03Z for 48m, moved by the added 2m. flai moves it with the pull order.
+- Forecast 55m, `flai forecast`'s 54m (124 s per unit over size 26) rounded up. Nine files each draw a text or a few through a component that exists, with tests beside them; the care is in the white space and in cut IDs. Done flaiover-only stories of like size took 31m to 59m of agent time (S-1066, S-1022, S-1032, S-1020).
+- Delivery 2026-12-30T14:17Z: flai's 14:16Z for 54m, moved by the added 1m. flai moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where `time_lost_per_cycle: 1h` on E-0044 awaits the operator.

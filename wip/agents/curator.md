@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 632.3286
-accrued_seconds: 106380
-tasks_completed: 465
-last_run: 2026-12-29T23:59:35Z
+accrued_cost: 633.7572
+accrued_seconds: 106635
+tasks_completed: 466
+last_run: 2026-12-30T00:29:23Z
 ---
 
 # Curator activity
@@ -3730,3 +3730,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0583, D-0732, D-0738, D-0793, D-0801, D-0807, D-0810, D-0816, D-0817
 - Seconds: 231
 - Cost: 1.7779 USD, estimated
+
+### 2026-12-30T00:29:23Z
+
+- Summary: Took in S-1073: wrote D-0818 (a story's agent runs `flai test` once for consecutive tasks that select the same Go packages, and still closes each task alone; also from S-0599); merged S-1073 into D-0554 and D-0799 (which now adds inventory row B126's leftover command and says E-0043 is accepted); absorbed nothing, as none of the design sections I read among the title-search hits states an active entry's fact in full; `flai digest compact` compacted nothing and rewrote the citers of one entry, D-0732; and left out S-1073's other three decisions, as `design/system/flai-cli.md` already states `AgentRefusedText` and the other two were task planning and a one-off test gap.
+- Trigger: accepted S-1073
+- Items: D-0554, D-0732, D-0799, D-0818
+- Seconds: 255
+- Cost: 1.4286 USD, estimated

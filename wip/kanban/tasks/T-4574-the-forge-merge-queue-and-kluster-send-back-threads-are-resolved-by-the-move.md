@@ -3,11 +3,11 @@ id: T-4574
 type: task
 nature: remediation
 title: The forge, merge queue, and kluster send-back threads are resolved by the move back to review too, so none of them holds it
-status: in-progress
+status: done
 parent: S-1067
 owner: alex
 created: 2026-12-28T20:20:24Z
-updated: 2026-12-30T00:24:33Z
+updated: 2026-12-30T00:31:44Z
 transitions:
   - to: ready
     at: 2026-12-29T23:38:43Z
@@ -15,10 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-29T23:38:43Z
     by: agent-S-1067
+  - to: done
+    at: 2026-12-30T00:31:43Z
+    by: agent-S-1067
 stream: S-1067
 tags: [cli]
-touches: [flai/internal/threads/answered.go, flai/internal/threads/answered_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/forgestatus.go, flai/internal/serve/forgestatus_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/mergequeue/bisect.go, flai/internal/mergequeue/bisect_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_test.go, flai/internal/mcpserver/items_write_test.go]
+touches: [flai/internal/threads/answered.go, flai/internal/threads/answered_test.go, flai/internal/serve/forge.go, flai/internal/serve/forgestatus.go, flai/internal/serve/forgestatus_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_test.go, flai/internal/mergequeue/bisect.go, flai/internal/mergequeue/bisect_test.go, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, flai/internal/sendback/sendback.go, flai/internal/sendback/sendback_test.go, flai/internal/serve/agents_restart.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_test.go, flai/internal/mcpserver/items_write_test.go]
 after: [T-4542, T-4573]
+usage:
+  source: log
+  seconds: 3177
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-5
+      input: 250
+      output: 1287
+      cache_read: 21411502
+      cache_write: 777071
+      cost: 9.1884
 ---
 # T-4574 The forge, merge queue, and kluster send-back threads are resolved by the move back to review too, so none of them holds it
 

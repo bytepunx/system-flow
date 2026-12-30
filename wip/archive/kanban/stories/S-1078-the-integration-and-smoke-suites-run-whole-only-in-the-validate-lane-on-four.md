@@ -3,10 +3,10 @@ id: S-1078
 type: story
 nature: improvement
 title: The integration and smoke suites run whole only in the validate lane, on four cores, and a close-out runs integration for the changed packages alone
-status: review
+status: done
 owner: alex
 created: 2026-12-29T17:23:57Z
-updated: 2026-12-29T21:58:54Z
+updated: 2026-12-30T00:56:24Z
 transitions:
   - to: ready
     at: 2026-12-29T17:32:46Z
@@ -17,6 +17,12 @@ transitions:
   - to: review
     at: 2026-12-29T21:58:54Z
     by: agent-S-1078
+  - to: validate
+    at: 2026-12-30T00:50:22Z
+    by: flai
+  - to: done
+    at: 2026-12-30T00:56:24Z
+    by: alex
 tags: [cli]
 topics: [testing, verify, workflow]
 touches: [scripts/integration.sh, scripts/README.md, Makefile, scripts/close-out.sh, scripts/smoke.sh, system-flow.yaml, design/workflows/board.md, flai/internal/verify/select.go, flai/internal/verify/select_test.go, flai/internal/manifest/manifest_tests.go, flai/internal/mcpserver/test.go, flai/internal/mcpserver/test_test.go, flai/cmd/test.go, flai/cmd/test_test.go, flai/internal/preview/accept.go, flai/cmd/accept.go, flai/cmd/accept_lane_test.go, flai/cmd/suites_e2e_test.go, flai/internal/check/check_test.go, flai/internal/mdlint/repo_test.go, design/adrs/README.md, design/system/workflow.md, design/system/project-manifest.md, design/system/flai-cli.md, design/system/devex.md, design/tech/go.md, design/tech/ci.md, design/conventions/code-quality.md, design/conventions/tooling.md, docs/contributors/index.md, docs/operators/index.md, docs/operators/settings.md, docs/users/flai.md, docs/users/flai-reference.md, design/issues/I-0505-flai-test-runs-a-package-s-real-git-tests-only-through-the-whole-integration.md, design/issues/I-0560-flai-test-on-a-story-s-paths-passes-a-git-backed-test-that-only-the-close-out-s.md, design/issues/summary.md, flai/internal/verify/run_test.go, flai/internal/verify/story_test.go, flai/internal/verify/verify.go, design/adrs/0409-this-repository-runs-its-whole-integration-and-smoke-suites-in-the-validating.md, design/system/server-performance.md, design/system/workflow-agents.md, design/issues/I-0580-testalandingrefusedforthestorysownreasonreturnsittoreview-fails-under-load-the.md, flai/internal/serve/agents_restart_test.go, flai/internal/closeout/integration_script_test.go, flai/internal/preview/accept_lane_test.go, flai/internal/preview/accept_test.go]
@@ -58,15 +64,15 @@ usage:
       cost: 1.7372
   strategic:
     - kind: orchestrator
-      seconds: 416
+      seconds: 455
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 58
-          output: 333
-          cache_read: 2542665
-          cache_write: 444659
-          cost: 3.6666
+          input: 70
+          output: 385
+          cache_read: 3033147
+          cache_write: 547080
+          cost: 4.409
         - model: claude-sonnet-5-6
           input: 20
           output: 119
@@ -230,3 +236,4 @@ Written by planner-S-1078 on 2026-12-29. The plan and one question to the operat
 **Forecast.** 2h20m. `flai forecast` gives 1h40m: 124 s a unit over 265 large improvement stories, times size 48. Raised by 40m for the whole-suite runs T-4622 and T-4630 time, one on one core near 16 minutes and four or more on four. The delivery moves with it.
 
 **Cost of delay.** 112.50 USD a week, `flai cod`'s figure from the 45m a cycle set on TH-1711, taken as it stands.
+- 2026-12-30T00:50:22Z: moved to validate: approved by alex at 2026-12-30T00:12:05Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

@@ -18,7 +18,7 @@ tags: [cli, dashboard, conventions]
 topics: [threads, acceptance, workflow, strategic-agents, testing]
 usage:
   source: sum
-  seconds: 71593
+  seconds: 74804
   estimated: true
   priced_by: estimate
   turns:
@@ -27,7 +27,9 @@ usage:
       work: 320
     - day: 2026-12-29
       ceremony: 20
-      work: 568
+      work: 571
+    - day: 2026-12-30
+      work: 4
   subagents:
     - type: claude
       runs: 5
@@ -40,10 +42,10 @@ usage:
       cost: 7.5125
       last: 2026-12-29T07:40:08Z
     - type: general-purpose
-      runs: 46
-      calls: 1406
-      cost: 74.7784
-      last: 2026-12-29T22:22:30Z
+      runs: 47
+      calls: 1525
+      cost: 83.4181
+      last: 2026-12-29T23:39:06Z
     - type: verifier
       runs: 6
       calls: 56
@@ -51,11 +53,11 @@ usage:
       last: 2026-12-29T18:03:46Z
   models:
     - model: claude-opus-5-5
-      input: 19214
-      output: 1445535
-      cache_read: 344200161
-      cache_write: 17499591
-      cost: 193.8936
+      input: 19468
+      output: 1446846
+      cache_read: 366116299
+      cache_write: 18279372
+      cost: 203.292
     - model: claude-sonnet-5-6
       input: 126
       output: 70435
@@ -86,7 +88,7 @@ usage:
           cache_write: 2174904
           cost: 29.5849
     - kind: orchestrator
-      seconds: 4087
+      seconds: 4107
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -96,11 +98,11 @@ usage:
           cache_write: 341387
           cost: 1.3666
         - model: claude-opus-5-6
-          input: 556
-          output: 3994
-          cache_read: 23318540
-          cache_write: 3661794
-          cost: 30.7627
+          input: 562
+          output: 4030
+          cache_read: 23526786
+          cache_write: 3710301
+          cost: 31.0836
         - model: claude-sonnet-5-6
           input: 170
           output: 967

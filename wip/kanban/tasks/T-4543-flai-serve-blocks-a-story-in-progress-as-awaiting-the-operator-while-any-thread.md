@@ -24,16 +24,16 @@ touches: [flai/internal/serve/agents_launch.go, flai/internal/serve/agents_test.
 after: [T-4570, T-4571, T-4542]
 usage:
   source: log
-  seconds: 4595
+  seconds: 4609
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-5
-      input: 150
-      output: 698
-      cache_read: 8330644
-      cache_write: 485389
-      cost: 3.6509
+      input: 151
+      output: 706
+      cache_read: 8456447
+      cache_write: 486102
+      cost: 3.7032
 ---
 # T-4543 flai serve blocks a story in progress as awaiting the operator while any thread on it awaits the operator, whoever opened it
 
