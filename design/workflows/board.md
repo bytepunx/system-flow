@@ -1,6 +1,6 @@
 ---
 title: Board
-updated: 2026-12-29
+updated: 2026-12-30
 status: active
 states:
   - {name: backlog, kind: queue, initial: true, order: true}
@@ -16,8 +16,8 @@ transitions:
   - from: in-progress
     to: review
     rules: [has-task, no-open-question, clean-worktree, criteria-ticked, kluster-verified]
-    verify: {suites: [static, behavior, integration-changed], severity: warn}
-  - {from: review, to: validate, types: [story], by: [flai, operator], rules: [children-closed, criteria-ticked], verify: {suites: [static, behavior, integration-changed], severity: warn}}
+    verify: {suites: [static, behavior], severity: warn}
+  - {from: review, to: validate, types: [story], by: [flai, operator], rules: [children-closed, criteria-ticked], verify: {suites: [static, behavior], severity: warn}}
   - {from: review, to: validate, types: [epic], rules: [criteria-ticked]}
   - {from: validate, to: done, types: [epic, story], by: [acceptance], effects: [accept], rules: [children-closed, criteria-ticked, kluster-verified], verify: {suites: all, when: {integration: ["flai/**", "template/**"], smoke: ["flai/**", "template/**"]}}}
   - {from: review, to: done, types: [task], rules: [children-closed]}
@@ -48,16 +48,18 @@ The lane's limit lives in `wip/kanban/board.md`, as every limit does. A lane who
 
 `verify` on a transition names the test suites a move by it needs its last `flai verify` to have passed, `all` for every suite, and `warn` lets the move go with a warning; `runs` on a state names what flai runs when a story enters it, suites and the cluster's deploy and checks; `verify_at` names the suites the merge queue's batch, the publish, and CI run (ADR-0312 §8). A move by a transition with `verify` needs those suites passed at the story's head, and the close-out runs the suites the moves out of the story's state need. A state's `runs` starts flai serve's state job when a story enters the state, which runs its suites and the cluster's steps and sends the story back when one fails.
 
-In this repository the whole `integration` and `smoke` suites run in the lane alone (ADR-0409). What each step runs, for a story whose paths select it:
+In this repository no close-out runs an integration tier, nor the tests of a package that only imports a changed one. Those first run in the lane, with the whole `integration` suite and `smoke` (ADR-0411, ADR-0409). What each step runs, for a story whose paths select it:
 
 | Step | Suites |
 |------|--------|
-| The close-out, in progress or in review | `static`, `behavior`, and `integration-changed`: the Go tests, those that need real git included, of the changed packages and the packages that import them, on one core |
+| The close-out, in progress or in review | `static` and `behavior`. Its Go tests are the `go-test` tier: those of the changed packages alone, with `-short`, which skips each test that needs real git or the monorepo, on two cores |
 | The lane, `validate` | `integration`, the whole Go suite on four cores, and `smoke` |
 
-The move to review names the first three, so a close-out neither runs `integration` or `smoke` nor is asked for them. The story's move from `review` into the lane names the same three. A close-out runs the suites of the moves out of the state the story is in, so without that `verify` one asked for in review, such as Rebase and resolve, would run every suite. Both give `warn`, as the move to review did before.
+The move to review names the first two, so a close-out neither runs `integration` or `smoke` nor is asked for them. The story's move from `review` into the lane names the same two. A close-out runs the suites of the moves out of the state the story is in, so without that `verify` one asked for in review, such as Rebase and resolve, would run every suite. Both give `warn`, as the move to review did before.
 
-The acceptance keeps `suites: all`. flai serve judges whether a story in review may enter the lane by the suites the acceptance lists, and a story there has not run `integration` or `smoke` yet, so listing them would keep every story out. Under `all`, the lane's own landing needs its job passed at the story's head, and an acceptance by hand from the lane is refused as `verify_suites` until the lane's suites passed there.
+Two kinds of broken test pass the close-out and fail in the lane: a test in a package that imports a changed one, and a test that needs real git. The lane sends the story back to `in-progress` with a thread that names the test. To find one before the close-out, `flai test --suite integration-changed <paths>` runs every test of the changed packages and of those that import them. No move names it, so no close-out runs it.
+
+The acceptance keeps `suites: all`. flai serve judges whether a story in review may enter the lane by the suites the acceptance lists, and a story there has not run `integration` or `smoke` yet, so listing them would keep every story out. Under `all`, the lane's own landing needs its job passed at the story's head, and an acceptance by hand from the lane is refused as `verify_suites` until the lane's suites passed there. Those two are the only gates that hold a story which broke either kind.
 
 `when` in the acceptance's `verify` is ADR-0359's: while the merge queue can batch, the acceptance needs `integration` and `smoke` only for a story that touches or changes `flai/` or `template/`. With the lane the merge queue builds no batch, so `when` leaves nothing out today. `runs` takes no `when`: the lane's job names both suites, and runs only the tiers the story's paths select, so a story that changes neither `flai/` nor `template/`, nor a script the two run, runs none of them there.
 

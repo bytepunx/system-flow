@@ -93,12 +93,6 @@ tests:
     paths: ["docs/operators/settings.md", "docs/users/flai-reference.md", "install.sh", "flai/**/*.go", "!flai/**/*_test.go", "flaiover/src/**/*.ts", "!flaiover/src/**/*.test.ts", "!flaiover/src/**/*.spec.ts", "!flaiover/src/**/testing.ts", "flaiover/server.js", "flaiover/scheme.js"]
     format: go-test-json
     suite: behavior
-  - name: go-test
-    command: ["../scripts/no-git-identity.sh", env, "GOMAXPROCS=1", go, test, "-json", "-p", "1", "-short", "-count=1", "-timeout", "10m", "-skip", "^TestGateway", "{importers}"]
-    dir: flai
-    paths: ["flai/**/*.go", "flai/**/testdata/**"]
-    format: go-test-json
-    suite: behavior
   - name: flaiover-lint
     command: ["../scripts/flaiover-lint.sh", "{files}"]
     dir: flaiover
@@ -149,6 +143,13 @@ tests:
     format: plain
     suite: behavior
     all_only: true
+  - name: go-test
+    command: ["../scripts/no-git-identity.sh", env, "GOMAXPROCS=2", go, test, "-json", "-p", "1", "-short", "-count=1", "-timeout", "10m", "-skip", "^TestGateway", "{packages}"]
+    dir: flai
+    paths: ["flai/**"]
+    format: go-test-json
+    suite: behavior
+    parallel: true
   - name: flaiover
     command: [scripts/flaiover-test.sh]
     paths: ["flaiover/**", "!flaiover/node_modules/**", "!flaiover/build/**", "!flaiover/.svelte-kit/**", "scripts/flaiover-*.sh", "scripts/env.sh"]

@@ -522,16 +522,16 @@ func repositoryTiers(rep verify.Report) []string {
 
 // repositoryCloseOutSuites are the suites this repository's workflow file
 // gives the moves of a story into review and into the validating lane.
-var repositoryCloseOutSuites = []string{"static", "behavior", "integration-changed"}
+var repositoryCloseOutSuites = []string{"static", "behavior"}
 
-// S-1078: a close-out by this repository's manifest and workflow file, each
-// tier a stub that passes, runs the scoped integration-changed tier, which
-// covers go-test, for a story that changes flai/, and neither the whole
-// integration suite nor smoke for any story: those run in the validating
-// lane. It leaves nothing to a batch, which the lane never builds (ADR-0394
-// choice 5), and --all, as a close-out asked for in the lane runs, still runs
-// both.
-func TestRepositoryCloseOutRunsTheScopedIntegrationTierAndNoWholeSuite(t *testing.T) {
+// S-1078, S-1085: a close-out by this repository's manifest and workflow file,
+// each tier a stub that passes, runs go-test for a story that changes flai/, a
+// file that is no Go file included, and no integration tier, the scoped
+// integration-changed among them, nor smoke for any story: integration and
+// smoke run in the validating lane. It leaves nothing to a batch, which the
+// lane never builds (ADR-0394 choice 5), and --all, as a close-out asked for in
+// the lane runs, still runs both.
+func TestRepositoryCloseOutRunsTheShortGoTestsAndNoIntegrationTier(t *testing.T) {
 	t.Parallel()
 	closeOut := func(t *testing.T, changed string, args ...string) verify.Report {
 		t.Helper()
@@ -543,7 +543,8 @@ func TestRepositoryCloseOutRunsTheScopedIntegrationTierAndNoWholeSuite(t *testin
 		return decodeReport(t, out)
 	}
 	for changed, want := range map[string][]string{
-		"flai/x.go":              {"gofmt passed", "vet passed", "golangci-lint passed", "settings-index passed", "go-test skipped", "integration-changed passed"},
+		"flai/x.go":              {"gofmt passed", "vet passed", "golangci-lint passed", "settings-index passed", "go-test passed"},
+		"flai/x.txt":             {"go-test passed"},
 		"template/x.md":          {"markdown passed", "template passed"},
 		"scripts/integration.sh": {"shellcheck passed"},
 		"docs/x.md":              {"markdown passed"},
@@ -559,7 +560,7 @@ func TestRepositoryCloseOutRunsTheScopedIntegrationTierAndNoWholeSuite(t *testin
 	t.Run("--all", func(t *testing.T) {
 		t.Parallel()
 		got := repositoryTiers(closeOut(t, "flai/x.go", "--all"))
-		for _, want := range []string{"integration-changed skipped", "integration passed", "smoke passed"} {
+		for _, want := range []string{"go-test skipped", "integration-changed skipped", "integration passed", "smoke passed"} {
 			if !slices.Contains(got, want) {
 				t.Errorf("--all runs %q, want %q among them", got, want)
 			}
@@ -567,21 +568,123 @@ func TestRepositoryCloseOutRunsTheScopedIntegrationTierAndNoWholeSuite(t *testin
 	})
 }
 
-// S-1078: a test that fails in the scoped integration tier stops the
-// close-out there, which fails naming it.
-func TestRepositoryCloseOutStopsAtAFailingScopedIntegrationTier(t *testing.T) {
+// repositoryFailure is a shell command that prints, as go test -json does, that
+// the test failing failed, and exits 1.
+func repositoryFailure(failing string) string {
+	const pkg = `"Package":"example.com/flai/taskdone"`
+	return "printf '%s\\n' '" + strings.Join([]string{
+		`{"Action":"run",` + pkg + `,"Test":"` + failing + `"}`,
+		`{"Action":"output",` + pkg + `,"Test":"` + failing + `","Output":"    x_test.go:12: the merge left no commit\n"}`,
+		`{"Action":"fail",` + pkg + `,"Test":"` + failing + `"}`,
+		`{"Action":"fail",` + pkg + `}`,
+	}, "\n") + "'; exit 1"
+}
+
+// repositoryFailed checks that rep stopped at tier, whose findings name the
+// test failing.
+func repositoryFailed(t *testing.T, rep verify.Report, tier, failing string) {
+	t.Helper()
+	if got := repositoryTiers(rep); rep.Passed || rep.StoppedAt != tier || !slices.Contains(got, tier+" failed") {
+		t.Errorf("flai verify stopped at %q, passed %v, with %q; want it stopped at %s", rep.StoppedAt, rep.Passed, got, tier)
+	}
+	for _, s := range rep.Steps {
+		if s.Name == tier && !slices.ContainsFunc(s.Findings, func(f verify.Finding) bool { return strings.Contains(f.Name, failing) }) {
+			t.Errorf("the findings of %s are %+v, want one naming %s", tier, s.Findings, failing)
+		}
+	}
+}
+
+// S-1085: a test that fails under -short in go-test stops the close-out
+// there, which fails naming it.
+func TestRepositoryCloseOutStopsAtAFailingShortGoTest(t *testing.T) {
 	t.Parallel()
 	root := repositoryFixture(t, func(m, board string) (string, string) {
-		const passes = "  - name: integration-changed\n    command: [\"true\"]\n"
-		return suitesE2EReplace(t, "the manifest", m, passes, strings.Replace(passes, "true", "false", 1)), board
+		script, err := json.Marshal(repositoryFailure("TestShort"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return suitesE2EReplace(t, "the manifest", m, "  - name: go-test\n    command: [\"true\"]\n", "  - name: go-test\n    command: [sh, \"-c\", "+string(script)+"]\n"), board
 	})
 	out, errOut, code := runVerify(t, root, changedGit{changed: "flai/x.go\n"}, "verify", "S-004", "--json")
 	if code == 0 {
-		t.Fatalf("flai verify must fail with integration-changed failing:\n%s%s", out, errOut)
+		t.Fatalf("flai verify must fail with go-test failing:\n%s%s", out, errOut)
 	}
-	rep := decodeReport(t, out)
-	if got := repositoryTiers(rep); rep.Passed || rep.StoppedAt != "integration-changed" || !slices.Contains(got, "integration-changed failed") {
-		t.Errorf("the close-out stopped at %q, passed %v, with %q; want it stopped at integration-changed", rep.StoppedAt, rep.Passed, got)
+	repositoryFailed(t, decodeReport(t, out), "go-test", "TestShort")
+}
+
+// S-1085: the two kinds of test a story can break that its close-out does not
+// run: one in a package that only imports a changed one, and one that needs
+// real git, which skips under -short. Each passes the close-out by this
+// repository's go-test command, and fails the integration suite as the lane's
+// job runs it, which names the test. The state job quotes what that run
+// printed in the thread that sends the story back
+// (TestAStateJobWhoseSuiteFailsSendsTheStoryBack in flai/internal/serve).
+func TestRepositoryTestsTheCloseOutLeavesOutFailTheLanesSuite(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		failing string
+		// found is a shell test of a go test command's arguments, which holds
+		// when that command runs the failing test
+		found string
+	}{
+		"a package that only imports a changed one": {"TestCaller", `case " $0 $* " in *" ./caller "*|*integration.sh*) true;; *) false;; esac`},
+		"real git in a changed package":             {"TestRealGit", `case " $0 $* " in *" -short "*) false;; *) true;; esac`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			root := repositoryFixture(t, func(m, board string) (string, string) {
+				original, err := os.ReadFile(filepath.Join("..", "..", "system-flow.yaml"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, tier := range []string{"go-test", "integration"} {
+					// the repository's own command, given to a stub that fails when it
+					// would run the failing test
+					args := regexp.MustCompile(`(?m)^  - name: ` + tier + `\n    command: \[(.*)\]$`).FindSubmatch(original)
+					if args == nil {
+						t.Fatalf("no command of the tier %s in the manifest", tier)
+					}
+					script, err := json.Marshal("if " + tc.found + "; then " + repositoryFailure(tc.failing) + "; fi")
+					if err != nil {
+						t.Fatal(err)
+					}
+					m = suitesE2EReplace(t, "the manifest", m, "  - name: "+tier+"\n    command: [\"true\"]\n",
+						"  - name: "+tier+"\n    command: [sh, \"-c\", "+string(script)+", "+string(args[1])+"]\n")
+				}
+				return m, board
+			})
+			flai := filepath.Join(root, ".flai-cache", "worktrees", "S-004", "flai")
+			for file, text := range map[string]string{
+				"go.mod":           "module example.com/flai\n",
+				"changed/x.go":     "package changed\n",
+				"caller/caller.go": "package caller\n\nimport _ \"example.com/flai/changed\"\n",
+			} {
+				if err := os.MkdirAll(filepath.Dir(filepath.Join(flai, file)), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(flai, file), []byte(text), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			git := changedGit{changed: "flai/changed/x.go\n"}
+			out, errOut, code := runVerify(t, root, git, "verify", "S-004", "--json")
+			if code != 0 {
+				t.Fatalf("the close-out must pass, since it does not run %s: exit %d\n%s%s", tc.failing, code, out, errOut)
+			}
+			if rep := decodeReport(t, out); !rep.Passed || !slices.Contains(repositoryTiers(rep), "go-test passed") {
+				t.Errorf("the close-out ran %q, want go-test passed among them", repositoryTiers(rep))
+			}
+			out, errOut, code = runVerify(t, root, git, "verify", "S-004", "--all", "--suite", "integration", "--json")
+			if code == 0 {
+				t.Fatalf("the lane's run of the integration suite must fail:\n%s%s", out, errOut)
+			}
+			repositoryFailed(t, decodeReport(t, out), "integration", tc.failing)
+			// the lane's job runs it without --json, and its thread quotes this text
+			out, errOut, _ = runVerify(t, root, git, "verify", "S-004", "--all", "--suite", "integration")
+			if !strings.Contains(out+errOut, tc.failing) {
+				t.Errorf("the lane's run must print the failing test's name:\n%s%s", out, errOut)
+			}
+		})
 	}
 }
 

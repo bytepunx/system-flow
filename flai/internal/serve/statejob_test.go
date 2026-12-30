@@ -331,16 +331,34 @@ func TestStateJobRebaseWithNoWorktreeCarriesOpenTheNarrative(t *testing.T) {
 
 // S-0810 criterion 2: a suite that fails skips the suites after it and sends
 // the story back, with the thread quoting the last lines it printed, but its
-// progress lines, and naming the job's log.
+// progress lines, and naming the job's log. So does the integration suite,
+// where a test that needs real git first runs in this repository, so that the
+// thread names the failing test (S-1085).
 func TestAStateJobWhoseSuiteFailsSendsTheStoryBack(t *testing.T) {
 	t.Parallel()
-	lab, fake, _ := newStateLab(t)
+	for _, tc := range []struct{ suite, tier, finding string }{
+		{"behavior", "go-test", "x_test.go:12: the answer is not 42"},
+		{"integration", "integration", "internal/taskdone/commit_test.go:12 TestRealGit: the merge left no commit"},
+	} {
+		t.Run(tc.suite, func(t *testing.T) {
+			t.Parallel()
+			stateSuiteFails(t, tc.suite, tc.tier, tc.finding)
+		})
+	}
+}
+
+// stateSuiteFails enters a story into a state that runs suite and then smoke,
+// fails suite's tier with finding, and checks that the story is sent back with
+// a thread that quotes it.
+func stateSuiteFails(t *testing.T, suite, tier, finding string) {
+	t.Helper()
+	lab, fake, _ := newStateLabOn(t, strings.Replace(statesFlow, "suites: [behavior, smoke]", "suites: ["+suite+", smoke]", 1))
 	pass := passing(lab)
 	fake.answer = func(argv []string, out io.Writer) int {
-		if strings.Join(argv, " ") == suiteArgv(lab.story, "behavior") {
-			_, _ = io.WriteString(out, "verify: "+lab.story+" 2026-11-18T10:00:00Z tier started go-test\n"+
-				"failed tier go-test (3s)\n  x_test.go:12: the answer is not 42\n"+
-				"verify: "+lab.story+" stopped at go-test (exit 1)\n")
+		if strings.Join(argv, " ") == suiteArgv(lab.story, suite) {
+			_, _ = io.WriteString(out, "verify: "+lab.story+" 2026-11-18T10:00:00Z tier started "+tier+"\n"+
+				"failed tier "+tier+" (3s)\n    "+finding+"\n"+
+				"verify: "+lab.story+" stopped at "+tier+" (exit 1)\n")
 			return 1
 		}
 		return pass(argv, out)
@@ -348,9 +366,9 @@ func TestAStateJobWhoseSuiteFailsSendsTheStoryBack(t *testing.T) {
 	lab.moveStory(integration)
 	lab.lookOnce()
 	job, _ := lab.stateJob()
-	wantSteps := []string{"rebase:passed", "suite behavior:failed", "suite smoke:skipped", "kluster deploy:skipped"}
-	if job.StoppedAt != "suite behavior" || job.Outcome != closeout.OutcomeSentBack || !slices.Equal(outcomes(job), wantSteps) ||
-		!strings.Contains(job.StateSteps[1].Reason, "exited 1: verify: "+lab.story+" stopped at go-test (exit 1)") {
+	wantSteps := []string{"rebase:passed", "suite " + suite + ":failed", "suite smoke:skipped", "kluster deploy:skipped"}
+	if job.StoppedAt != "suite "+suite || job.Outcome != closeout.OutcomeSentBack || !slices.Equal(outcomes(job), wantSteps) ||
+		!strings.Contains(job.StateSteps[1].Reason, "exited 1: verify: "+lab.story+" stopped at "+tier+" (exit 1)") {
 		t.Errorf("the state job: %+v, steps %v; want %v", job, outcomes(job), wantSteps)
 	}
 	if got := argvs(fake.ran()); len(got) != 2 {
@@ -360,16 +378,16 @@ func TestAStateJobWhoseSuiteFailsSendsTheStoryBack(t *testing.T) {
 		t.Errorf("the story is %s, last moved by %s; want it sent back", status, by)
 	}
 	ths := lab.threadsOn()
-	if len(ths) != 1 || ths[0].Title != sendback.StateJobTitle(lab.story, integration, "suite behavior failed") {
+	if len(ths) != 1 || ths[0].Title != sendback.StateJobTitle(lab.story, integration, "suite "+suite+" failed") {
 		t.Fatalf("the send back's thread: %+v", ths)
 	}
 	text := ths[0].Entries()[0].Text
-	for _, s := range []string{"x_test.go:12: the answer is not 42", "stopped at its step suite behavior", closeout.StateLogSuffix} {
+	for _, s := range []string{finding, "stopped at its step suite " + suite, closeout.StateLogSuffix} {
 		if !strings.Contains(text, s) {
 			t.Errorf("the thread's text lacks %q:\n%s", s, text)
 		}
 	}
-	if strings.Contains(text, "tier started go-test") {
+	if strings.Contains(text, "tier started "+tier) {
 		t.Errorf("the thread quotes a progress line:\n%s", text)
 	}
 	rebaseActionOnEntry(t, ths[0].Entries()[0], lab.story, "fix what failed", "`flai verify "+lab.story+" --job`")

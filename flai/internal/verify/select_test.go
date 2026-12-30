@@ -921,10 +921,10 @@ func TestRepositoryManifestRunsFlaioverTestsOfTheBuiltFlaiForHostAPIChanges(t *t
 //
 // I-0308: a change to the manifest's settings catalog passed flai test while
 // docs/users/flai-reference.md went stale, because TestReferenceIsCurrent and
-// TestFlagIndexIsCurrent skipped under -short. They no longer do, so go-test
-// runs them for a change to flai/internal/manifest/settings.go, through its
-// importer flai/cmd, and settings-index runs them for a hand edit of either
-// generated page.
+// TestFlagIndexIsCurrent skipped under -short. They no longer do, so
+// settings-index runs them for a change to flai/internal/manifest/settings.go,
+// and for a hand edit of either generated page. go-test does not, for the
+// first: it runs no package that only imports a changed one (ADR-0411).
 func TestRepositoryManifestChecksTheSettingsIndexWhenItChanges(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
 	if _, err := os.Stat(filepath.Join(root, "system-flow.yaml")); err != nil {
@@ -935,7 +935,7 @@ func TestRepositoryManifestChecksTheSettingsIndexWhenItChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{"go", "test", "-json", "-short", "-count=1", "-timeout", "5m", "-run", "^(TestSettingsIndex|TestReferenceIsCurrent$|TestFlagIndexIsCurrent$)", "./cmd"}
-	for _, changed := range []string{"docs/operators/settings.md", "docs/users/flai-reference.md"} {
+	for _, changed := range []string{"docs/operators/settings.md", "docs/users/flai-reference.md", "flai/internal/manifest/settings.go"} {
 		var got []string
 		ok := false
 		for _, s := range Select(os.DirFS(root), tiers, []string{changed}, false) {
@@ -946,16 +946,6 @@ func TestRepositoryManifestChecksTheSettingsIndexWhenItChanges(t *testing.T) {
 		if !ok || !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: settings-index runs %q (selected %v), want %q", changed, got, ok, want)
 		}
-	}
-	const catalog = "flai/internal/manifest/settings.go"
-	var goTest []string
-	for _, s := range Select(os.DirFS(root), tiers, []string{catalog}, false) {
-		if s.Tier.Name == "go-test" {
-			goTest = s.Argv
-		}
-	}
-	if !slices.Contains(goTest, "-short") || !slices.Contains(goTest, "./cmd") {
-		t.Errorf("%s: go-test runs %q, want flai/cmd's tests under -short, which hold TestReferenceIsCurrent", catalog, goTest)
 	}
 	covered := ""
 	for _, s := range Select(os.DirFS(root), tiers, nil, true) {
@@ -1073,8 +1063,9 @@ func TestRepositoryManifestChecksTheDashboardDesignsRoutesWhenEitherChanges(t *t
 // change. The integration tier runs scripts/integration.sh, without -short,
 // so they all still run in the validating lane. go-test skips the paid
 // gateway tests, as integration.sh does, and names its timeout. It runs the
-// changed packages' importers too (S-0547, I-0221). Not gated
-// under -short, so that make test catches a manifest that changes either.
+// changed packages alone, not those that import them, whose tests the lane
+// runs (S-1085, ADR-0411). Not gated under -short, so that make test catches a
+// manifest that changes either.
 func TestRepositoryManifestRunsChangedGoPackagesShortAndIntegrationWhole(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
 	if _, err := os.Stat(filepath.Join(root, "system-flow.yaml")); err != nil {
@@ -1090,18 +1081,13 @@ func TestRepositoryManifestRunsChangedGoPackagesShortAndIntegrationWhole(t *test
 			got = s.Argv
 		}
 	}
-	// one package at a time, every go process on one core, and no race
-	// detector, so that close-outs at once do not saturate the host (S-0722);
-	// and none of the host's git identity, as a CI runner has none (I-0558)
-	flags := []string{"../scripts/no-git-identity.sh", "env", "GOMAXPROCS=1", "go", "test", "-json", "-p", "1", "-short", "-count=1", "-timeout", "10m", "-skip", "^TestGateway"}
-	if len(got) <= len(flags) || !reflect.DeepEqual(got[:len(flags)], flags) {
-		t.Fatalf("go-test runs %q, want %q and the packages", got, flags)
-	}
-	// a change to verify runs cmd's tests too, which call it
-	for _, pkg := range []string{"./internal/verify", "./cmd"} {
-		if !slices.Contains(got[len(flags):], pkg) {
-			t.Errorf("go-test runs %q, want it to hold %s", got, pkg)
-		}
+	// one package at a time, every go process on two threads of Go code, and
+	// no race detector, so that close-outs at once do not saturate the host:
+	// two cores (S-0722, S-1085); and none of the host's git identity, as a CI runner has none (I-0558)
+	flags := []string{"../scripts/no-git-identity.sh", "env", "GOMAXPROCS=2", "go", "test", "-json", "-p", "1", "-short", "-count=1", "-timeout", "10m", "-skip", "^TestGateway"}
+	// verify alone: the tests of cmd, which imports it, run in the lane
+	if want := slices.Concat(flags, []string{"./internal/verify"}); !reflect.DeepEqual(got, want) {
+		t.Fatalf("go-test runs %q, want %q", got, want)
 	}
 	var integration []string
 	for _, s := range Select(os.DirFS(root), tiers, []string{"flai/internal/verify/select.go"}, true) {
@@ -1177,15 +1163,15 @@ func TestTheHostsGoTestsRunWithNoGitIdentity(t *testing.T) {
 	}
 }
 
-// S-1078: which Go and smoke tiers this repository's manifest and workflow
-// file run for a story. Its close-out, in progress and in review, runs the
-// scoped integration-changed tier, which covers go-test, for the changed Go
-// packages and their importers, a package whose embedded file changed
-// included, and neither integration nor smoke. The validating lane's runs
-// name both, each whole, for a story that changes flai/ or template/ (I-0270)
-// or a script they run. A story that changes only documents runs none of them
-// in either. Not gated under -short, so that make test catches a manifest or
-// a board that changes it.
+// S-1078, S-1085: which Go and smoke tiers this repository's manifest and
+// workflow file run for a story. Its close-out, in progress and in review,
+// runs go-test, under -short, for the changed Go packages alone, a package
+// whose embedded file changed included, and no importer, nor any integration tier:
+// neither the scoped integration-changed nor integration, nor smoke. The
+// validating lane's runs name integration and smoke, each whole, for a story
+// that changes flai/ or template/ (I-0270) or a script they run. A story that
+// changes only documents runs none of them in either. Not gated under -short,
+// so that make test catches a manifest or a board that changes it.
 func TestRepositoryRunsIntegrationAndSmokeWholeInTheLaneAlone(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
 	if _, err := os.Stat(filepath.Join(root, "system-flow.yaml")); err != nil {
@@ -1211,16 +1197,16 @@ func TestRepositoryRunsIntegrationAndSmokeWholeInTheLaneAlone(t *testing.T) {
 	const whole = "../scripts/integration.sh -json"
 	for _, tc := range []struct {
 		changed string
-		// pkgs are among the packages the close-out's scoped tier runs, none
-		// when it does not run
-		pkgs []string
+		// pkg is the package the close-out's go-test runs, "" when it does not
+		// run; cmd imports each
+		pkg  string
 		lane []string
 	}{
-		{"flai/internal/verify/select.go", []string{"./internal/verify", "./cmd"}, []string{whole, "scripts/smoke.sh"}},
-		{"flai/internal/workflow/baseline/board.md", []string{"./internal/workflow", "./cmd"}, []string{whole, "scripts/smoke.sh"}},
-		{"template/root/design/conventions/code-quality.md", nil, []string{whole, "scripts/smoke.sh"}},
-		{"scripts/integration.sh", nil, []string{whole, "scripts/smoke.sh"}},
-		{"docs/users/flai.md", nil, nil},
+		{"flai/internal/verify/select.go", "./internal/verify", []string{whole, "scripts/smoke.sh"}},
+		{"flai/internal/workflow/baseline/board.md", "./internal/workflow", []string{whole, "scripts/smoke.sh"}},
+		{"template/root/design/conventions/code-quality.md", "", []string{whole, "scripts/smoke.sh"}},
+		{"scripts/integration.sh", "", []string{whole, "scripts/smoke.sh"}},
+		{"docs/users/flai.md", "", nil},
 	} {
 		if _, err := os.Stat(filepath.Join(root, tc.changed)); err != nil {
 			t.Fatalf("%s: %v; name another file there", tc.changed, err)
@@ -1231,24 +1217,18 @@ func TestRepositoryRunsIntegrationAndSmokeWholeInTheLaneAlone(t *testing.T) {
 			for _, s := range SelectStorySuites(os.DirFS(root), tiers, paths, NeededSuites(*w, state)) {
 				switch {
 				case !slices.Contains(watched, s.Tier.Name):
-				case s.Tier.Name == "go-test" && s.CoveredBy == "integration-changed":
-				case s.Tier.Name == "integration-changed" && len(tc.pkgs) > 0:
+				case s.Tier.Name == "go-test" && s.CoveredBy == "" && tc.pkg != "":
 					got = s.Argv
 				default:
 					t.Errorf("%s: the close-out in %s runs %s, %q", tc.changed, state, s.Tier.Name, s.Argv)
 				}
 			}
-			if len(tc.pkgs) == 0 {
+			if tc.pkg == "" {
 				continue
 			}
-			flags := []string{"../scripts/integration.sh", "--packages", "-json"}
-			if len(got) <= len(flags) || !slices.Equal(got[:len(flags)], flags) || slices.Contains(got, "./...") {
-				t.Errorf("%s: the close-out in %s runs integration-changed as %q, want %q and the packages", tc.changed, state, got, flags)
-			}
-			for _, pkg := range tc.pkgs {
-				if !slices.Contains(got, pkg) {
-					t.Errorf("%s: the close-out in %s runs integration-changed on %q, want %s among them", tc.changed, state, got, pkg)
-				}
+			pkgs := slices.DeleteFunc(slices.Clone(got), func(arg string) bool { return !strings.HasPrefix(arg, "./") })
+			if !slices.Contains(got, "-short") || !slices.Equal(pkgs, []string{tc.pkg}) {
+				t.Errorf("%s: the close-out in %s runs go-test as %q, want it under -short for %s alone", tc.changed, state, got, tc.pkg)
 			}
 		}
 		var inLane []string
