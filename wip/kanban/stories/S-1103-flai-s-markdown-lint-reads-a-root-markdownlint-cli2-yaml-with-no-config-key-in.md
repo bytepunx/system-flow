@@ -3,11 +3,14 @@ id: S-1103
 type: story
 nature: remediation
 title: flai's markdown lint reads a root .markdownlint-cli2.yaml with no config key in place of .markdownlint.yaml, and follows no extends, so it lints wip/ with markdownlint's default rules
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-30T15:04:39Z
-updated: 2026-12-30T15:11:46Z
-transitions: []
+updated: 2026-12-30T15:12:09Z
+transitions:
+  - to: ready
+    at: 2026-12-30T15:11:55Z
+    by: alex
 tags: [cli]
 topics: [markdown, lint]
 touches: [flai/internal/mdlint/config.go, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/kept_test.go, flai/internal/check/check_test.go, docs/users/flai.md, design/system/flai-cli.md, design/issues/I-0603-flai-s-markdown-lint-reads-a-root-markdownlint-cli2-yaml-with-no-config-key-in.md, design/issues/summary.md]
@@ -19,6 +22,31 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 273
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 30
+          output: 24226
+          cache_read: 3050908
+          cache_write: 285415
+          cost: 3.3781
+    - kind: orchestrator
+      seconds: 97
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 14
+          output: 76
+          cache_read: 544537
+          cache_write: 97974
+          cost: 0.8182
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m
@@ -29,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T15:09:57Z
 forecast:
   duration: 45m
-  delivery: 2026-12-31T12:40:00Z
-  basis: "flai forecast's 29m (170 s per unit of size over 92 done medium remediation stories, size 10), raised to 45m because S-0836, a recent fix in the same package, took 48m of agent time; delivery is flai's plus the 16m added."
-  by: planner-S-1103
-  at: 2026-12-30T15:09:57Z
+  delivery: 2026-12-30T22:12:00Z
+  basis: "Its own forecast of 45m; 7th in the pull order with an in-progress limit of 2, behind S-1054, S-1091, S-1092, S-1101, S-1099, S-1102, S-1096 and S-0241."
+  by: flai
+  at: 2026-12-30T15:12:09Z
 finalized:
   by: alex
   at: 2026-12-30T15:11:46Z

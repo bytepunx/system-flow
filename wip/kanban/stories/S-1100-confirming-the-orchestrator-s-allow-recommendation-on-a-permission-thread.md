@@ -3,14 +3,27 @@ id: S-1100
 type: story
 nature: remediation
 title: Confirming the orchestrator's allow recommendation on a permission thread refuses the write, since permission_prompt reads the confirmation's first word
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-30T12:33:05Z
-updated: 2026-12-30T14:55:50Z
-transitions: []
+updated: 2026-12-30T15:12:09Z
+transitions:
+  - to: ready
+    at: 2026-12-30T14:56:15Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-30T14:56:33Z
+    by: agent-S-1100
+  - to: ready
+    at: 2026-12-30T15:05:49Z
+    by: alex
+blocked:
+  - from: 2026-12-30T14:56:37Z
+    until: 2026-12-30T15:05:59Z
+    reason: awaiting the operator on TH-1778
 tags: [cli]
 topics: [orchestration]
-touches: [design/adrs/README.md, flai/internal/threads/permission.go, flai/internal/threads/permission_test.go, flai/internal/threads/threads.go, flai/internal/ask/ask.go, flai/internal/ask/ask_test.go, flai/internal/mcpserver/permission.go, flai/internal/mcpserver/permission_test.go, docs/users/flai.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/issues/I-0571-confirming-the-orchestrator-s-allow-recommendation-on-a-permission-thread.md, design/issues/summary.md]
+touches: [design/adrs/README.md, flai/internal/threads/permission.go, flai/internal/threads/permission_test.go, flai/internal/threads/threads.go, flai/internal/ask/ask.go, flai/internal/ask/ask_test.go, flai/internal/mcpserver/permission.go, flai/internal/mcpserver/permission_test.go, docs/users/flai.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/issues/I-0571-confirming-the-orchestrator-s-allow-recommendation-on-a-permission-thread.md, design/issues/summary.md, design/adrs/0420-the-owner-s-confirmation-of-a-recommendation-on-a-permission-thread-is-their.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -20,9 +33,20 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 764
+  priced_by: harness
+  turns:
+    - day: 2026-12-30
+      hand_edits: 1
+      work: 21
+  models:
+    - model: claude-opus-5-6
+      input: 1787
+      output: 42221
+      cache_read: 3487714
+      cache_write: 462503
+      cost: 5.2491
   strategic:
     - kind: planner
       seconds: 222
@@ -54,10 +78,10 @@ cost_of_delay:
   at: 2026-12-30T13:30:02Z
 forecast:
   duration: 1h9m
-  delivery: 2026-12-31T04:06:00Z
-  basis: "Its own forecast of 1h9m; 18th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1097, S-1092, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1098 and S-1099."
+  delivery: 2026-12-31T01:20:00Z
+  basis: "Its own forecast of 1h9m; 10th in the pull order with an in-progress limit of 2, behind S-1054, S-1091, S-1092, S-1101, S-1099, S-1102, S-1096, S-0241, S-1103, S-1014 and S-1098."
   by: flai
-  at: 2026-12-30T14:32:43Z
+  at: 2026-12-30T15:12:09Z
 finalized:
   by: alex
   at: 2026-12-30T14:55:50Z

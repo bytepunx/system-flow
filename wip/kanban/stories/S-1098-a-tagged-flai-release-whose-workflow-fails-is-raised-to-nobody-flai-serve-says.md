@@ -3,14 +3,27 @@ id: S-1098
 type: story
 nature: improvement
 title: "A tagged flai release whose workflow fails is raised to nobody: flai serve says only that the release is not published, and the host stays behind main"
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-30T12:33:03Z
-updated: 2026-12-30T14:32:43Z
-transitions: []
+updated: 2026-12-30T15:12:09Z
+transitions:
+  - to: ready
+    at: 2026-12-30T14:56:08Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-30T14:56:31Z
+    by: agent-S-1098
+  - to: ready
+    at: 2026-12-30T15:05:48Z
+    by: alex
+blocked:
+  - from: 2026-12-30T14:56:36Z
+    until: 2026-12-30T15:05:59Z
+    reason: awaiting the operator on TH-1776
 tags: [cli]
 topics: [release]
-touches: [flai/internal/selfupgrade/workflowrun.go, flai/internal/selfupgrade/workflowrun_test.go, design/adrs/README.md, flai/internal/serve/releasewait.go, flai/internal/serve/releasewait_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/serve.go, flai/cmd/serve.go, flai/cmd/serve_actions.go, flai/cmd/serve_actions_test.go, design/system/flai-cli.md, design/tech/ci.md, docs/operators/index.md, docs/operators/runbooks/backup.md, docs/users/flai.md, design/issues/I-0587-a-tagged-flai-release-whose-workflow-fails-is-raised-to-nobody-flai-serve-says.md, design/issues/summary.md]
+touches: [flai/internal/selfupgrade/workflowrun.go, flai/internal/selfupgrade/workflowrun_test.go, design/adrs/README.md, flai/internal/serve/releasewait.go, flai/internal/serve/releasewait_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/serve.go, flai/cmd/serve.go, flai/cmd/serve_actions.go, flai/cmd/serve_actions_test.go, design/system/flai-cli.md, design/tech/ci.md, docs/operators/index.md, docs/operators/runbooks/backup.md, docs/users/flai.md, design/issues/I-0587-a-tagged-flai-release-whose-workflow-fails-is-raised-to-nobody-flai-serve-says.md, design/issues/summary.md, design/adrs/0421-flai-serve-tells-the-operator-on-one-thread-of-a-flai-release-still-unpublished.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -20,9 +33,20 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 434
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-30
+      work: 11
+  models:
+    - model: claude-opus-5-6
+      input: 28
+      output: 98
+      cache_read: 2075115
+      cache_write: 331477
+      cost: 1.9129
   strategic:
     - kind: planner
       seconds: 344
@@ -44,7 +68,6 @@ usage:
           cache_read: 589765
           cache_write: 150731
           cost: 0.9384
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 1h
@@ -55,10 +78,13 @@ cost_of_delay:
   at: 2026-12-30T13:17:49Z
 forecast:
   duration: 1h15m
-  delivery: 2026-12-31T02:36:00Z
-  basis: "Its own forecast of 1h15m; 16th in the pull order with an in-progress limit of 4, behind S-1054, S-1091, S-1097, S-1092, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
+  delivery: 2026-12-31T00:38:00Z
+  basis: "Its own forecast of 1h15m; 9th in the pull order with an in-progress limit of 2, behind S-1054, S-1091, S-1092, S-1101, S-1099, S-1102, S-1096, S-0241, S-1103 and S-1014."
   by: flai
-  at: 2026-12-30T14:32:43Z
+  at: 2026-12-30T15:12:09Z
+finalized:
+  by: alex
+  at: 2026-12-30T14:55:45Z
 ---
 # S-1098 A tagged flai release whose workflow fails is raised to nobody: flai serve says only that the release is not published, and the host stays behind main
 
