@@ -3,17 +3,23 @@ id: S-1112
 type: story
 nature: improvement
 title: The /api/projects side-by-side test (S-0186) fails a close-out when the host is loaded, seeing no concurrent calls
-status: ready
+status: review
 owner: alex
 created: 2026-12-30T15:05:32Z
-updated: 2026-12-30T15:54:12Z
+updated: 2026-12-30T16:51:17Z
 transitions:
   - to: ready
     at: 2026-12-30T15:54:06Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-30T16:39:25Z
+    by: agent-S-1112
+  - to: review
+    at: 2026-12-30T16:51:17Z
+    by: agent-S-1112
 tags: [dashboard, tests]
 topics: [testing]
-touches: [flaiover/src/routes/api/projects/projects.test.ts, flaiover/src/lib/server/project-events.test.ts, design/issues/I-0600-the-api-projects-side-by-side-test-s-0186-fails-a-close-out-when-the-host-is.md, design/issues/summary.md]
+touches: [flaiover/src/routes/api/projects/projects.test.ts, flaiover/src/lib/server/project-events.test.ts, design/issues/I-0600-the-api-projects-side-by-side-test-s-0186-fails-a-close-out-when-the-host-is.md, design/issues/summary.md, design/issues/I-0584-agent-test-ts-fails-under-load-two-of-its-tests-go-on-before-the-hub-has.md, design/issues/I-0572-the-mcp-verify-tool-says-flai-serve-is-not-running-while-it-runs-and-the.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -23,9 +29,32 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 722
+  priced_by: harness
+  turns:
+    - day: 2026-12-30
+      test_runs: 2
+      work: 20
+  subagents:
+    - type: verifier
+      runs: 2
+      calls: 10
+      cost: 0.5166
+      last: 2026-12-30T16:46:26Z
+  models:
+    - model: claude-opus-5-6
+      input: 48
+      output: 19297
+      cache_read: 5787679
+      cache_write: 305664
+      cost: 3.989
+    - model: claude-sonnet-5-6
+      input: 28
+      output: 12027
+      cache_read: 469927
+      cache_write: 139707
+      cost: 0.5166
   strategic:
     - kind: planner
       seconds: 220
@@ -64,6 +93,19 @@ forecast:
 finalized:
   by: orchestrator
   at: 2026-12-30T15:52:56Z
+evidence:
+  - criterion: The cause I-0600 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 98862662993562ad3d15a9af907f3abf5445dcfe
+    files: [flaiover/src/routes/api/projects/projects.test.ts, flaiover/src/lib/server/project-events.test.ts]
+    test: "connect resolves only once the registry has taken the flai up, however late (I-0600), in both files: failed on the 30 ms wait, passes in the close-out at 988626629"
+    by: agent-S-1112
+    at: 2026-12-30T16:51:13Z
+  - criterion: "I-0600 is closed with `flai issue close I-0600 --reason` saying what fixed it"
+    commit: 98862662993562ad3d15a9af907f3abf5445dcfe
+    files: [design/issues/I-0600-the-api-projects-side-by-side-test-s-0186-fails-a-close-out-when-the-host-is.md, design/issues/summary.md]
+    test: "I-0600 is closed with its reason and is not in the summary; flai check --strict passed in the close-out"
+    by: agent-S-1112
+    at: 2026-12-30T16:51:15Z
 ---
 # S-1112 The /api/projects side-by-side test (S-0186) fails a close-out when the host is loaded, seeing no concurrent calls
 
@@ -72,8 +114,8 @@ finalized:
 This story remediates [I-0600](../../../design/issues/I-0600-the-api-projects-side-by-side-test-s-0186-fails-a-close-out-when-the-host-is.md), "The /api/projects side-by-side test (S-0186) fails a close-out when the host is loaded, seeing no concurrent calls". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0600 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0600 is closed with `flai issue close I-0600 --reason` saying what fixed it
+- [x] The cause I-0600 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0600 is closed with `flai issue close I-0600 --reason` saying what fixed it
 
 ## Tasks
 - T-4787 The /api/projects tests start once the dashboard has taken up their flai, and the side-by-side test measures no time

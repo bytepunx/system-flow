@@ -24,7 +24,7 @@ touches: [flaiover/src/lib/server/agent.ts, flaiover/src/lib/server/agent.test.t
 after: [T-4705]
 usage:
   source: log
-  seconds: 1433
+  seconds: 1478
   estimated: true
   priced_by: estimate
   models:
@@ -33,7 +33,7 @@ usage:
       output: 106
       cache_read: 951302
       cache_write: 118303
-      cost: 0.8568
+      cost: 0.8569
 ---
 # T-4709 The dashboard keeps the methods it asks for and the release that brings each in one table sorted by method
 

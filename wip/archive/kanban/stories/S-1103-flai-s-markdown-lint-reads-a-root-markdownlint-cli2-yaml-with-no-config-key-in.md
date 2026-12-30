@@ -3,10 +3,10 @@ id: S-1103
 type: story
 nature: remediation
 title: flai's markdown lint reads a root .markdownlint-cli2.yaml with no config key in place of .markdownlint.yaml, and follows no extends, so it lints wip/ with markdownlint's default rules
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-30T15:04:39Z
-updated: 2026-12-30T16:15:47Z
+updated: 2026-12-30T16:51:40Z
 transitions:
   - to: ready
     at: 2026-12-30T15:11:55Z
@@ -14,6 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-12-30T16:04:59Z
     by: agent-S-1103
+  - to: review
+    at: 2026-12-30T16:39:16Z
+    by: agent-S-1103
+  - to: validate
+    at: 2026-12-30T16:45:13Z
+    by: flai
+  - to: done
+    at: 2026-12-30T16:51:40Z
+    by: orchestrator
 tags: [cli]
 topics: [markdown, lint]
 touches: [flai/internal/mdlint/config.go, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/kept_test.go, flai/internal/check/check_test.go, docs/users/flai.md, design/system/flai-cli.md, design/issues/I-0603-flai-s-markdown-lint-reads-a-root-markdownlint-cli2-yaml-with-no-config-key-in.md, design/issues/summary.md, design/issues/I-0615-flai-s-markdown-lint-passes-over-enabled-false-in-a-rule-s-options-so-it.md]
@@ -27,20 +36,31 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 372
-  estimated: true
-  priced_by: estimate
+  seconds: 2087
+  priced_by: harness
   turns:
     - day: 2026-12-30
-      test_runs: 7
-      work: 10
+      test_runs: 10
+      work: 26
+  subagents:
+    - type: verifier
+      runs: 3
+      calls: 19
+      cost: 0.8864
+      last: 2026-12-30T16:19:00Z
   models:
     - model: claude-opus-5-6
-      input: 36
-      output: 370
-      cache_read: 3835340
-      cache_write: 309748
-      cost: 3.3202
+      input: 1809
+      output: 41753
+      cache_read: 10756202
+      cache_write: 375396
+      cost: 5.9967
+    - model: claude-sonnet-5-6
+      input: 48
+      output: 24077
+      cache_read: 1147625
+      cache_write: 212315
+      cost: 0.8864
   strategic:
     - kind: planner
       seconds: 273
@@ -53,15 +73,21 @@ usage:
           cache_write: 285415
           cost: 3.3781
     - kind: orchestrator
-      seconds: 252
+      seconds: 499
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 22
-          output: 148
-          cache_read: 1083421
-          cache_write: 122672
-          cost: 1.5359
+          input: 34
+          output: 197
+          cache_read: 1510732
+          cache_write: 250941
+          cost: 2.2383
+        - model: claude-sonnet-5-6
+          input: 32
+          output: 175
+          cache_read: 1023286
+          cache_write: 103942
+          cost: 0.5992
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m
@@ -79,6 +105,19 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T15:11:46Z
+evidence:
+  - criterion: The cause I-0603 describes no longer occurs, with a test that reproduces it where one fits
+    commit: d85b4e335cd02f931114ed6d1d773be32c896180
+    files: [flai/internal/mdlint/config.go, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/kept_test.go, flai/internal/check/check_test.go]
+    test: "TestRulesComeFromTheFileMarkdownlintCli2TakesThemFrom reproduces I-0603 and fails on main's config.go; the close-out passed at d85b4e335"
+    by: agent-S-1103
+    at: 2026-12-30T16:20:30Z
+  - criterion: "I-0603 is closed with `flai issue close I-0603 --reason` saying what fixed it"
+    commit: d85b4e335cd02f931114ed6d1d773be32c896180
+    files: [design/issues/I-0603-flai-s-markdown-lint-reads-a-root-markdownlint-cli2-yaml-with-no-config-key-in.md, design/issues/summary.md]
+    test: "flai check --strict in the close-out at d85b4e335; the issue is closed with its reason"
+    by: agent-S-1103
+    at: 2026-12-30T16:20:30Z
 ---
 # S-1103 flai's markdown lint reads a root .markdownlint-cli2.yaml with no config key in place of .markdownlint.yaml, and follows no extends, so it lints wip/ with markdownlint's default rules
 
@@ -87,8 +126,8 @@ finalized:
 This story remediates [I-0603](../../../design/issues/I-0603-flai-s-markdown-lint-reads-a-root-markdownlint-cli2-yaml-with-no-config-key-in.md), "flai's markdown lint reads a root .markdownlint-cli2.yaml with no config key in place of .markdownlint.yaml, and follows no extends, so it lints wip/ with markdownlint's default rules". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0603 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0603 is closed with `flai issue close I-0603 --reason` saying what fixed it
+- [x] The cause I-0603 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0603 is closed with `flai issue close I-0603 --reason` saying what fixed it
 
 ## Tasks
 - T-4759 flai's markdown lint reads its rules from the file markdownlint-cli2 reads them from, and follows extends
@@ -129,3 +168,16 @@ Forecast 45m, raised from flai's 29m. S-0836, a recent fix in the same package, 
 Cost of delay 75 USD a week: flai's figure, unchanged. I-0603 counts one occurrence.
 
 No `after`: the story reads no other open story's output.
+- 2026-12-30T16:45:13Z: moved to validate: approved by orchestrator at 2026-12-30T16:44:04Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: d85b4e335cd02f931114ed6d1d773be32c896180
+- Lane: S-1103-20261230T164514Z
+- Enqueued verified: d85b4e335cd02f931114ed6d1d773be32c896180
+- At: 2026-12-30T16:51:40Z
+
+Verdict: both ticked criteria are met at d85b4e335cd02f931114ed6d1d773be32c896180, with no blocking convention break.
+
+- 1: flai/internal/mdlint/config.go, flai/internal/mdlint/mdlint_test.go, flai/internal/mdlint/kept_test.go, flai/internal/check/check_test.go
+- 2: design/issues/I-0603-flai-s-markdown-lint-reads-a-root-markdownlint-cli2-yaml-with-no-config-key-in.md, design/issues/summary.md

@@ -24,7 +24,7 @@ touches: [flai/internal/actions/action.go, flai/internal/actions/action_test.go]
 after: [T-4705]
 usage:
   source: log
-  seconds: 1434
+  seconds: 1460
   estimated: true
   priced_by: estimate
   models:

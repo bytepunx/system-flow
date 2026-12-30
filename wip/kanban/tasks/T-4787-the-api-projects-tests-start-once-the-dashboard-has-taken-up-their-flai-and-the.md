@@ -3,15 +3,42 @@ id: T-4787
 type: task
 nature: remediation
 title: The /api/projects tests start once the dashboard has taken up their flai, and the side-by-side test measures no time
-status: backlog
+status: done
 parent: S-1112
 owner: alex
 created: 2026-12-30T15:43:27Z
-updated: 2026-12-30T15:43:27Z
-transitions: []
+updated: 2026-12-30T16:43:53Z
+transitions:
+  - to: ready
+    at: 2026-12-30T16:39:47Z
+    by: agent-S-1112
+  - to: in-progress
+    at: 2026-12-30T16:39:47Z
+    by: agent-S-1112
+  - to: done
+    at: 2026-12-30T16:43:53Z
+    by: system-flow
 stream: S-1112
 tags: [dashboard, tests]
 touches: [flaiover/src/routes/api/projects/projects.test.ts]
+usage:
+  source: log
+  seconds: 246
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 8
+      output: 3155
+      cache_read: 946274
+      cache_write: 49975
+      cost: 0.6522
+    - model: claude-sonnet-5-6
+      input: 20
+      output: 8657
+      cache_read: 338236
+      cache_write: 100556
+      cost: 0.3718
 ---
 # T-4787 The /api/projects tests start once the dashboard has taken up their flai, and the side-by-side test measures no time
 

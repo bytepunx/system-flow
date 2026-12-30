@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2886.7694
-accrued_seconds: 1678765
-tasks_completed: 7001
-last_run: 2026-12-30T16:09:24Z
+accrued_cost: 2888.7246
+accrued_seconds: 1679097
+tasks_completed: 7005
+last_run: 2026-12-30T16:44:42Z
 ---
 
 # Orchestrator activity
@@ -49054,6 +49054,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 37
 - Cost: 0.3837 USD, estimated
+
+### 2026-12-30T16:17:53Z
+
+- Summary: Published flai 1.136.33 (flai/v1.136.33, from 1.136.32) and flaiover 0.78.25 (flaiover/v0.78.25, from 0.78.24), bundling S-1091; pushed. Policy threshold met: value 1800 USD/week at or over 1000, count 1 at or over 1.
+- Items: S-1091
+- Seconds: 17
+- Cost: 0.2181 USD, estimated
+
+### 2026-12-30T16:18:28Z
+
+- Summary: S-1091 is released: flai 1.136.33 and flaiover 0.78.25 are tagged and pushed.
+- Items: none
+- Seconds: 35
+- Cost: 0.2023 USD, estimated
+
+### 2026-12-30T16:44:09Z
+
+- Summary: Enqueued S-1103 under accept_reviews, verified at d85b4e335cd02f931114ed6d1d773be32c896180: first and only story in the queue, value 75 USD a week, forecast 45m. The close-out passed at the branch's head, the accept preview listed no blocker, and the verifier matched both ticked criteria to changed files. Minor gap noted, not blocking: no test shows a write under wip/ refused on a broken extends, though the load error it returns is tested.
+- Items: S-1103
+- Seconds: 247
+- Cost: 1.3016 USD, estimated
+
+### 2026-12-30T16:44:42Z
+
+- Summary: S-1103 is verified and approved to land, first and only story in the queue. It has not landed yet: `flai serve` pulls it into the `validate` lane, runs the integration and smoke suites there, and lands it if they pass.
+- Items: none
+- Seconds: 33
+- Cost: 0.2332 USD, estimated
 
 ## Refusals
 

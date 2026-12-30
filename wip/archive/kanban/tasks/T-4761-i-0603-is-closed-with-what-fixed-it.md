@@ -24,16 +24,16 @@ touches: [design/issues/I-0603-flai-s-markdown-lint-reads-a-root-markdownlint-cl
 after: [T-4759]
 usage:
   source: log
-  seconds: 19
+  seconds: 49
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 3
-      output: 31
-      cache_read: 481017
-      cache_write: 3997
-      cost: 0.3885
+      input: 81
+      output: 1881
+      cache_read: 484586
+      cache_write: 16912
+      cost: 0.2702
 ---
 # T-4761 I-0603 is closed with what fixed it
 

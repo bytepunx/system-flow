@@ -24,7 +24,7 @@ touches: [design/system/flai-cli.md]
 after: [T-4705]
 usage:
   source: log
-  seconds: 1434
+  seconds: 1472
   estimated: true
   priced_by: estimate
   models:
@@ -33,7 +33,7 @@ usage:
       output: 53
       cache_read: 559248
       cache_write: 126077
-      cost: 0.5489
+      cost: 0.549
 ---
 # T-4708 The flai CLI design gives each host API method or family a list item of its own, in place of one table row for all of them
 

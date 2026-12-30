@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 675.4223
-accrued_seconds: 118522
-tasks_completed: 487
-last_run: 2026-12-30T16:01:27Z
+accrued_cost: 677.5184
+accrued_seconds: 119127
+tasks_completed: 488
+last_run: 2026-12-30T16:27:11Z
 ---
 
 # Curator activity
@@ -3906,3 +3906,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0430, D-0732, D-0821
 - Seconds: 569
 - Cost: 2.2072 USD, estimated
+
+### 2026-12-30T16:27:11Z
+
+- Summary: Took in S-1091, the only story with candidates since the last run, and wrote no new entry; merged it into D-0591, D-0604, D-0690, D-0714 and D-0821 (with TH-1769), and left out its other decisions, as ADR-0417 or `design/system/flai-cli.md` already states them or they were one-off; absorbed D-0831 into ADR-0417 § Decision, and nothing else, having searched the design on all 128 active titles and read 10 other likely entries (D-0678, D-0722, D-0736, D-0740, D-0756, D-0768, D-0771, D-0788, D-0810, D-0815), eight checked against the nearest ADR text and two only by keyword or search results, none of which I found stated in full; `flai digest compact` compacted nothing and updated no entry's citers.
+- Trigger: accepted S-1091
+- Items: D-0591, D-0604, D-0690, D-0714, D-0821, D-0831
+- Seconds: 605
+- Cost: 2.0961 USD, estimated

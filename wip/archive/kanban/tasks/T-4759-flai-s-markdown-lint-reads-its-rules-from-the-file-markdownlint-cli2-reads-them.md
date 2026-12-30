@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 209
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 8
-      output: 111
-      cache_read: 1192119
-      cache_write: 20680
-      cost: 0.9714
+      input: 204
+      output: 4704
+      cache_read: 1211729
+      cache_write: 42290
+      cost: 0.6756
+    - model: claude-sonnet-5-6
+      input: 34
+      output: 17065
+      cache_read: 813408
+      cache_write: 150484
+      cost: 0.6283
 ---
 # T-4759 flai's markdown lint reads its rules from the file markdownlint-cli2 reads them from, and follows extends
 

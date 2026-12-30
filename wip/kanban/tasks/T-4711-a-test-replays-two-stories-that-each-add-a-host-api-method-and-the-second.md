@@ -3,12 +3,18 @@ id: T-4711
 type: task
 nature: improvement
 title: A test replays two stories that each add a host API method, and the second rebases onto the first with nothing left to settle
-status: backlog
+status: in-progress
 parent: S-1092
 owner: alex
 created: 2026-12-30T12:44:39Z
-updated: 2026-12-30T12:44:39Z
-transitions: []
+updated: 2026-12-30T16:22:07Z
+transitions:
+  - to: ready
+    at: 2026-12-30T16:22:07Z
+    by: agent-S-1092
+  - to: in-progress
+    at: 2026-12-30T16:22:07Z
+    by: agent-S-1092
 stream: S-1092
 tags: [cli, dashboard]
 touches: [flai/internal/hostapi/additions_test.go]

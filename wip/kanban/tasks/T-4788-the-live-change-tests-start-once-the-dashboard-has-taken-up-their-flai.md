@@ -3,15 +3,36 @@ id: T-4788
 type: task
 nature: remediation
 title: The live-change tests start once the dashboard has taken up their flai
-status: backlog
+status: done
 parent: S-1112
 owner: alex
 created: 2026-12-30T15:43:33Z
-updated: 2026-12-30T15:43:33Z
-transitions: []
+updated: 2026-12-30T16:44:11Z
+transitions:
+  - to: ready
+    at: 2026-12-30T16:39:47Z
+    by: agent-S-1112
+  - to: in-progress
+    at: 2026-12-30T16:39:48Z
+    by: agent-S-1112
+  - to: done
+    at: 2026-12-30T16:44:11Z
+    by: system-flow
 stream: S-1112
 tags: [dashboard, tests]
 touches: [flaiover/src/lib/server/project-events.test.ts]
+usage:
+  source: log
+  seconds: 263
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 8
+      output: 3155
+      cache_read: 946274
+      cache_write: 49975
+      cost: 0.6522
 ---
 # T-4788 The live-change tests start once the dashboard has taken up their flai
 

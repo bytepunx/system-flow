@@ -32,7 +32,7 @@ usage:
       output: 27
       cache_read: 1728288
       cache_write: 49598
-      cost: 1.424
+      cost: 1.4241
 ---
 # T-4705 An ADR decides how a list that several stories add to is kept, so that two additions do not meet on one line
 
