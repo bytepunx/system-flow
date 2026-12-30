@@ -3,12 +3,18 @@ id: T-4463
 type: task
 nature: improvement
 title: flai's text in the orchestrator panel, search hits, the inbox, the acceptance dialog, and item History is drawn through LogText
-status: backlog
+status: in-progress
 parent: S-1050
 owner: alex
 created: 2026-12-23T05:55:29Z
-updated: 2026-12-29T23:37:34Z
-transitions: []
+updated: 2026-12-30T09:14:59Z
+transitions:
+  - to: ready
+    at: 2026-12-30T09:14:54Z
+    by: agent-S-1050
+  - to: in-progress
+    at: 2026-12-30T09:14:59Z
+    by: agent-S-1050
 stream: S-1050
 tags: [dashboard]
 touches: [flaiover/src/lib/components/OrchestratorPanel.svelte, flaiover/src/lib/components/OrchestratorPanel.svelte.test.ts, flaiover/src/routes/search/+page.svelte, flaiover/src/routes/search/search.svelte.test.ts, flaiover/src/lib/components/InboxView.svelte, flaiover/src/lib/components/Inbox.svelte.test.ts, flaiover/src/lib/components/AcceptConfirm.svelte, flaiover/src/lib/components/AcceptConfirm.svelte.test.ts, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts"]

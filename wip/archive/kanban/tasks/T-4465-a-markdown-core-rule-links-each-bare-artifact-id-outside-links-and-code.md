@@ -22,9 +22,23 @@ stream: S-1051
 tags: [dashboard]
 touches: [flaiover/src/lib/markdown.ts, flaiover/src/lib/markdown.test.ts]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 476
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 21
+      output: 5389
+      cache_read: 1730192
+      cache_write: 55326
+      cost: 0.852
+    - model: claude-sonnet-5-6
+      input: 15
+      output: 6352
+      cache_read: 279793
+      cache_write: 77082
+      cost: 0.2842
   strategic:
     - kind: orchestrator
       seconds: 23

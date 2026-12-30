@@ -23,9 +23,17 @@ tags: [dashboard]
 touches: ["flaiover/src/routes/docs/[...path]/+page.svelte", flaiover/src/routes/docs/docs.svelte.test.ts]
 after: [T-4465]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 225
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 22
+      output: 5760
+      cache_read: 1849303
+      cache_write: 59135
+      cost: 0.9107
   strategic:
     - kind: orchestrator
       seconds: 23
