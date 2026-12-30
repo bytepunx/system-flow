@@ -1196,7 +1196,7 @@ The strategic agents' and the host settings rebase and keep no draft.
 
 ### Links to artifact IDs
 
-The rule (S-1048): an artifact ID the dashboard draws is a link to the item it names. A component draws one ID with `IdLink.svelte`, and a text that holds IDs is cut by `splitIds` in `src/lib/idlinks.ts`, which gives each ID its link; neither builds an ID's href by hand. Only the ID that names the page or dialog it is on stays text, such as an item page's own heading or the item a confirmation dialog asks about. S-1048 made the module and the component; the places that still draw an ID as plain text are listed in E-0044's notes, and its other stories bring them under the rule.
+The rule (S-1048): an artifact ID the dashboard draws is a link to the item it names. A component draws one ID with `IdLink.svelte`, and a text that holds IDs is cut by `splitIds` in `src/lib/idlinks.ts`, which gives each ID its link; neither builds an ID's href by hand. Only the ID that names the page or dialog it is on stays text, such as an item page's own heading or the item a confirmation dialog asks about.
 
 `idKind` reads what an ID names from its prefix, and `idHref` gives where it leads:
 
