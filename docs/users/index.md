@@ -1,6 +1,6 @@
 ---
 title: Users guide
-updated: 2026-12-17
+updated: 2026-12-30
 status: draft
 ---
 
@@ -25,7 +25,7 @@ What you do is meant to be done from flaiover, and more of it can be with time (
 
 ## Work items in one minute
 
-Work is an **epic** (a deliverable spanning several stories), a **story** (one incremental deliverable), or a **task** (a piece of work for a story). Each has a nature, one of `feature`, `improvement`, `remediation`, `research`, `experiment`, and moves through `backlog`, `ready`, `in-progress`, `review`, `done`. Every move is timestamped in the item's front matter, which is where the charts come from.
+Work is an **epic** (a deliverable spanning several stories), a **story** (one incremental deliverable), or a **task** (a piece of work for a story). Each has a nature, one of `feature`, `improvement`, `remediation`, `research`, `experiment`, and moves through the states of the project's board, `design/workflows/board.md`: `backlog`, `ready`, `in-progress`, `review`, `validate`, `done`, or `cancelled`. `validate` is the validating lane, which epics and stories pass and tasks do not. Every move is timestamped in the item's front matter, which is where the charts come from.
 
 A story looks like this:
 

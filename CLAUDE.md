@@ -39,7 +39,7 @@ Do not create top-level folders beyond these and the sub-projects listed in `sys
 
 ## Work items
 
-Epics span stories; stories are incremental deliverables; tasks are the pieces of a story. Every item has a nature (`feature`, `improvement`, `remediation`, `research`, `experiment`) and moves through `backlog`, `ready`, `in-progress`, `review`, `done`, or `cancelled`, with every transition timestamped. Use the CLI so front matter stays valid:
+Epics span stories; stories are incremental deliverables; tasks are the pieces of a story. Every item has a nature (`feature`, `improvement`, `remediation`, `research`, `experiment`) and moves through the states of the project's board, `design/workflows/board.md`: `backlog`, `ready`, `in-progress`, `review`, `validate`, `done`, or `cancelled`, with every transition timestamped. `validate` is the validating lane, which epics and stories pass and tasks do not. The board file is the authority: a project may add, rename, or leave out states there. Use the CLI so front matter stays valid:
 
 ```bash
 flai story new --epic E-0001 "Title"
