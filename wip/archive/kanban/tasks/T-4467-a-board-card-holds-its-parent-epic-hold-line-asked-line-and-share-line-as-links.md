@@ -22,9 +22,23 @@ stream: S-1052
 tags: [dashboard]
 touches: [flaiover/src/lib/components/BoardCard.svelte, flaiover/src/lib/components/BoardCard.svelte.test.ts, design/components/flaiover/src/lib/components/BoardCard.examples.json, flaiover/src/lib/activity.ts, flaiover/src/lib/activity.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, flaiover/src/routes/board/cardmenu.svelte.test.ts, flaiover/e2e/board-layout.e2e.ts]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2871
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 1154
+      output: 123418
+      cache_read: 21842332
+      cache_write: 492345
+      cost: 9.9368
+    - model: claude-sonnet-5-6
+      input: 58
+      output: 31689
+      cache_read: 2183299
+      cache_write: 415070
+      cost: 1.573
   strategic:
     - kind: orchestrator
       seconds: 10

@@ -2,7 +2,7 @@
 id: D-0827
 title: A story's agent leaves a verifier's finding that bears on no criterion and breaks nothing, and names it in its Decisions, rather than fix it before the move to review, since a fix costs another close-out and review
 kind: decision
-sources: [S-1051, S-1086, S-1090, S-1089]
+sources: [S-1051, S-1086, S-1090, S-1089, S-1083]
 topics: [delegation, workflow, acceptance]
 paths: [design/conventions/delegation.md, design/conventions/work-management.md]
 date: 2026-12-30
@@ -33,4 +33,6 @@ Both cases of a finding left were before [ADR-0416](../adrs/0416-a-story-s-agent
 
 S-1089's agent left a flaw for the same reason, though its narrative does not say who found it: in one case a refusal of an acceptance by hand from the lane names the wrong `flai verify` run as the one that reused a suite's tiers. From its Decisions (`wip/archive/agents/S-1089.md`): "The refusal and what it advises are right, so the wording was not worth another close-out."
 
-Sources: S-1051, S-1086, S-1090, S-1089.
+S-1083's agent left three texts its verifier saw still drawing an ID as plain text, which none of its criteria name. It listed them in the inventory of its epic, E-0044, as well as in its Decisions (`wip/archive/agents/S-1083.md`), so a later story of the epic can take them.
+
+Sources: S-1051, S-1086, S-1090, S-1089, S-1083.

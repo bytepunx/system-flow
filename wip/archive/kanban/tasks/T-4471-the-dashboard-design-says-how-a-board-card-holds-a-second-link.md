@@ -23,9 +23,17 @@ tags: [dashboard]
 touches: [design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 after: [T-4467]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 707
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 71
+      output: 7619
+      cache_read: 1348473
+      cache_write: 30396
+      cost: 0.6135
   strategic:
     - kind: orchestrator
       seconds: 9

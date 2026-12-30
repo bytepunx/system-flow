@@ -6,7 +6,7 @@ title: Every artifact ID the dashboard shows is a link to the item it names
 status: in-progress
 owner: alex
 created: 2026-12-23T04:02:03Z
-updated: 2026-12-30T11:22:13Z
+updated: 2026-12-30T11:42:06Z
 transitions:
   - to: ready
     at: 2026-12-30T06:07:21Z
@@ -19,15 +19,15 @@ topics: [dashboard]
 touches: [flaiover/src, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 usage:
   source: sum
-  seconds: 22507
+  seconds: 29997
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-30
-      ceremony: 29
+      ceremony: 31
       test_runs: 5
       hand_edits: 1
-      work: 664
+      work: 746
   subagents:
     - type: explorer
       runs: 1
@@ -35,15 +35,15 @@ usage:
       cost: 0.1421
       last: 2026-12-30T06:14:24Z
     - type: general-purpose
-      runs: 17
-      calls: 381
-      cost: 10.9633
-      last: 2026-12-30T10:12:14Z
+      runs: 22
+      calls: 587
+      cost: 24.4458
+      last: 2026-12-30T11:31:40Z
     - type: verifier
-      runs: 16
-      calls: 134
-      cost: 6.2736
-      last: 2026-12-30T11:17:15Z
+      runs: 19
+      calls: 159
+      cost: 7.8466
+      last: 2026-12-30T11:38:57Z
   models:
     - model: claude-haiku-5-5
       input: 22
@@ -52,23 +52,23 @@ usage:
       cache_write: 144570
       cost: 0.1421
     - model: claude-opus-5-5
-      input: 5610
-      output: 489343
-      cache_read: 171639751
-      cache_write: 3643123
-      cost: 70.3003
+      input: 7909
+      output: 735312
+      cache_read: 215171099
+      cache_write: 4624358
+      cost: 90.1041
     - model: claude-opus-5-6
-      input: 7700
-      output: 85955
-      cache_read: 13691283
-      cache_write: 983695
-      cost: 12.3577
+      input: 7746
+      output: 86162
+      cache_read: 16850938
+      cache_write: 1484834
+      cost: 15.2158
     - model: claude-sonnet-5-6
-      input: 302
-      output: 142835
-      cache_read: 9977835
-      cache_write: 1538703
-      cost: 6.2736
+      input: 360
+      output: 174524
+      cache_read: 12161134
+      cache_write: 1953773
+      cost: 7.8466
   strategic:
     - kind: planner
       seconds: 8632
@@ -93,7 +93,7 @@ usage:
           cache_write: 4504566
           cost: 60.374
     - kind: orchestrator
-      seconds: 3543
+      seconds: 3728
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -103,17 +103,17 @@ usage:
           cache_write: 1114728
           cost: 4.8028
         - model: claude-opus-5-6
-          input: 433
-          output: 3018
-          cache_read: 18921585
-          cache_write: 3271461
-          cost: 27.8518
+          input: 455
+          output: 3124
+          cache_read: 19744099
+          cache_write: 3451607
+          cost: 29.109
         - model: claude-sonnet-5-6
-          input: 104
-          output: 616
-          cache_read: 3011796
-          cache_write: 650474
-          cost: 1.9337
+          input: 126
+          output: 725
+          cache_read: 4135054
+          cache_write: 811132
+          cost: 2.6124
 ---
 # E-0044 Every artifact ID the dashboard shows is a link to the item it names
 
@@ -284,7 +284,8 @@ Only these IDs, each naming the page or dialog it is shown on, may stay text. Ev
 - The chart canvases in `Chart.svelte`.
 - Raw logs in the log viewer, unless the operator wants them linked too.
 - A menu's group heading: `CardMenu.svelte:59` heads the card menu with the card it acts on. The menu's entries are its controls, and the heading names the card it opened on, as a confirmation dialog names its item. Found by S-1048.
-- An ID directly before or after `…`: flai cuts a stream line, a conversation's title, and a search snippet at a character count and marks the cut with `…`, so the ID there may be part of a longer one, as `S-108…` is of `S-1083`, and would link another item. A whole ID beside `…` cannot be told from a cut one, so it stays text too. S-1083, as approved on TH-1741.
+- An ID directly before or after `…` or `...`: flai cuts a stream line, a conversation's title, and a search snippet at a character count and marks the cut with `…`, so the ID there may be part of a longer one, as `S-108…` is of `S-1083`, and would link another item. `flai check` cuts the line a markdown finding quotes to 30 characters with `...`, so an ID beside it may be cut too. A whole ID beside either mark cannot be told from a cut one, so it stays text too. S-1083, as approved on TH-1741, and S-1084, as approved on TH-1742.
+- The Projects section of `SettingsPanel.svelte`: its text, flai's answers included, is about other projects, whose IDs would open this project's items. S-1084, as approved on TH-1742.
 - Not an artifact ID: the assistant's conversation on its role page, `routes/workflow/assistant/+page.svelte:125` and `:179`. An assistant conversation is kept in flai serve's state folder under an ID of its own, not an `MS-` conversation under `wip/messages`, so it is none of the epic's kinds. Found by S-1048.
 
 S-1048 checked this inventory against `flaiover/src` at `4ec0ad1f5`. The rows marked "Found by S-1048" are what it added, with their line numbers at that commit, not at `737bf8d27`, or at `a000904ec` where the row says so. Some of them a later story of this epic already names in its criteria, such as the pull order, the deployments page's lists, and `IssueStories`' notes. They are listed here so the inventory is whole. Everything else it found plain is listed above, or is held by S-1082, S-1083, or S-1084 in their criteria.

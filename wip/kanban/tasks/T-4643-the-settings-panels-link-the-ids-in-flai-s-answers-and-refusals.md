@@ -3,11 +3,11 @@ id: T-4643
 type: task
 nature: improvement
 title: The settings panels link the IDs in flai's answers and refusals
-status: in-progress
+status: done
 parent: S-1084
 owner: agent
 created: 2026-12-29T22:00:19Z
-updated: 2026-12-30T11:31:02Z
+updated: 2026-12-30T11:42:09Z
 transitions:
   - to: ready
     at: 2026-12-30T11:31:01Z
@@ -15,9 +15,24 @@ transitions:
   - to: in-progress
     at: 2026-12-30T11:31:02Z
     by: agent-S-1084
+  - to: done
+    at: 2026-12-30T11:42:09Z
+    by: agent-S-1084
 stream: S-1084
 tags: [dashboard]
 touches: [flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/components/StoryAgentsPage.svelte, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, flaiover/src/lib/components/StrategicSettings.svelte, flaiover/src/lib/components/StrategicSettings.svelte.test.ts, flaiover/src/lib/components/AssistantSettings.svelte, flaiover/src/lib/components/AssistantSettings.svelte.test.ts, flaiover/src/lib/components/DeploySettings.svelte, flaiover/src/lib/components/DeploySettings.svelte.test.ts, flaiover/src/lib/components/NotifySettings.svelte, flaiover/src/lib/components/NotifySettings.svelte.test.ts, flaiover/src/lib/components/HarnessesPanel.svelte, flaiover/src/lib/components/HarnessesPanel.svelte.test.ts, flaiover/src/lib/components/LogText.svelte, flaiover/src/lib/components/LogText.svelte.test.ts, design/components/flaiover/src/lib/components/LogText.examples.json, flaiover/src/lib/components/IdLink.svelte, flaiover/src/lib/components/IdLink.svelte.test.ts, design/components/flaiover/src/lib/components/IdLink.examples.json, flaiover/src/lib/components/LogLink.svelte, flaiover/src/lib/components/LogLink.svelte.test.ts, design/components/flaiover/src/lib/components/LogLink.examples.json]
+usage:
+  source: log
+  seconds: 665
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 34
+      output: 127
+      cache_read: 2848789
+      cache_write: 269513
+      cost: 2.4345
 ---
 # T-4643 The settings panels link the IDs in flai's answers and refusals
 

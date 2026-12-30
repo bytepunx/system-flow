@@ -23,9 +23,17 @@ tags: [dashboard]
 touches: [flaiover/src/lib/components/CancelConfirm.svelte, flaiover/src/lib/components/CancelConfirm.svelte.test.ts, flaiover/src/lib/components/LaneMoveDialog.svelte, flaiover/src/lib/components/LaneMoveDialog.svelte.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts]
 after: [T-4467, T-4469]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 554
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 201
+      output: 21462
+      cache_read: 3798375
+      cache_write: 85619
+      cost: 1.728
   strategic:
     - kind: orchestrator
       seconds: 9

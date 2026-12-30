@@ -23,9 +23,17 @@ tags: [dashboard]
 touches: [flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, flaiover/src/lib/components/PublishBanner.svelte, flaiover/src/lib/components/PublishBanner.svelte.test.ts]
 after: [T-4467]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 677
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 197
+      output: 21095
+      cache_read: 3733346
+      cache_write: 84153
+      cost: 1.6984
   strategic:
     - kind: orchestrator
       seconds: 10

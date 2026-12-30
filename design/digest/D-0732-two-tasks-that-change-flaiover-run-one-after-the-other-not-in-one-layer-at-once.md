@@ -2,7 +2,7 @@
 id: D-0732
 title: Two tasks that change flaiover run one after the other, not in one layer at once, since its vitest and svelte-check tiers run over the whole project and a sibling's half-done edit fails the other's tests
 kind: decision
-sources: [S-0921, S-0947, S-0949, S-0956, S-0955, S-1020, S-1022, S-1036, S-1037, S-1066, S-1048, S-1049, S-1051, S-1050, S-1082]
+sources: [S-0921, S-0947, S-0949, S-0956, S-0955, S-1020, S-1022, S-1036, S-1037, S-1066, S-1048, S-1049, S-1051, S-1050, S-1082, S-1083]
 topics: [planning, flaiover, sveltekit, code]
 paths: [flaiover/src]
 date: 2026-12-09
@@ -96,4 +96,6 @@ S-1050's agent kept its planner's chain on this entry: T-4463 → T-4464, one pe
 
 S-1082's agent kept its planner's chain on this entry: T-4637 → T-4638 → T-4639, one per layer. Each edits `Review.svelte` and its test (`wip/archive/agents/S-1082.md`, Decisions).
 
-Sources: S-0921, S-0947, S-0949, S-0956, S-0955, S-1020, S-1022, S-1036, S-1037, S-1066, S-1048, S-1049, S-1051, S-1050, S-1082.
+S-1083's agent kept its planner's chain on this entry: T-4640 → T-4641 → T-4642, one per layer. The last also uses a rule on cut IDs the second makes (`wip/archive/agents/S-1083.md`, Decisions).
+
+Sources: S-0921, S-0947, S-0949, S-0956, S-0955, S-1020, S-1022, S-1036, S-1037, S-1066, S-1048, S-1049, S-1051, S-1050, S-1082, S-1083.

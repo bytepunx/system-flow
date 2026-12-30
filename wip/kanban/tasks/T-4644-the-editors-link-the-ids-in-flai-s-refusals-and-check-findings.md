@@ -3,12 +3,18 @@ id: T-4644
 type: task
 nature: improvement
 title: The editors link the IDs in flai's refusals and check findings
-status: backlog
+status: in-progress
 parent: S-1084
 owner: agent
 created: 2026-12-29T22:00:21Z
-updated: 2026-12-30T00:33:10Z
-transitions: []
+updated: 2026-12-30T11:42:39Z
+transitions:
+  - to: ready
+    at: 2026-12-30T11:42:39Z
+    by: agent-S-1084
+  - to: in-progress
+    at: 2026-12-30T11:42:39Z
+    by: agent-S-1084
 stream: S-1084
 tags: [dashboard]
 touches: [flaiover/src/lib/components/PromptEditor.svelte, flaiover/src/lib/components/PromptEditor.svelte.test.ts, flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/ItemEditor.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/NewAdrForm.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts, design/system/flaiover-dashboard.md]
