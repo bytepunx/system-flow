@@ -983,7 +983,7 @@ flai block S-0004 --until 2027-01-04 --reason "the weeks to measure end then"
 #   flai serve clears the block at that time; flai unblock S-0004 ends the wait early
 ```
 
-The date is a UTC date, read as its midnight, or an RFC 3339 time such as `2027-01-04T09:00:00Z`. A story in progress moves back to ready with the block, and keeps its branch, worktree, narrative, and tasks. A story in any other open state stays where it is. On the date `flai serve` clears the block, and the story starts in pull order once a lane is free and nothing holds it. Until then no agent starts on it, `wait_for_work` does not offer it, and an answer on one of its threads starts nothing. Where `flai serve` does not run, run `flai unblock` yourself.
+The date is a UTC date, read as its midnight, or an RFC 3339 time such as `2027-01-04T09:00:00Z`. A story in progress moves back to ready with the block, and keeps its branch, worktree, narrative, and tasks. A story in any other open state stays where it is. On the date `flai serve` clears the block, and the story starts in pull order once a lane is free and nothing holds it. While it waits in ready no agent starts on it by itself, `wait_for_work` does not offer it, and an answer on one of its threads starts nothing. Where `flai serve` does not run, run `flai unblock` yourself.
 
 The command refuses, and changes nothing, for a task or an epic, a date that has come already, and a story blocked already. The block `flai serve` writes while a thread awaits you is replaced instead, and the thread stays open.
 

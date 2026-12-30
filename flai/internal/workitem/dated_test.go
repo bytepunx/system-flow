@@ -222,3 +222,15 @@ func TestBlockUntilRefusedWritesNothing(t *testing.T) {
 		})
 	}
 }
+
+func TestBlockUntilWithNoReasonWritesNothing(t *testing.T) {
+	r := newProject(t)
+	it := storyInProgress(t, r, "- [ ] works\n")
+	_, err := r.BlockUntil(it, untilDate, " \n", "test", workflow.Mover{Who: workflow.MoverOperator}, t0, MoveChecks{})
+	if err == nil || !strings.Contains(err.Error(), "a reason is required") {
+		t.Errorf("err = %v", err)
+	}
+	if got, err := r.Get(it.ID); err != nil || got.IsBlocked() || got.Status != InProgress {
+		t.Errorf("written on a refusal: %v, %+v", err, got)
+	}
+}
