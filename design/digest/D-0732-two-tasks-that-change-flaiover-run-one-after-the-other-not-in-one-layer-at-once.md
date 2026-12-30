@@ -2,7 +2,7 @@
 id: D-0732
 title: Two tasks that change flaiover run one after the other, not in one layer at once, since its vitest and svelte-check tiers run over the whole project and a sibling's half-done edit fails the other's tests
 kind: decision
-sources: [S-0921, S-0947, S-0949, S-0956, S-0955, S-1020, S-1022, S-1036, S-1037, S-1066, S-1048, S-1049, S-1051, S-1050, S-1082, S-1083, S-1052]
+sources: [S-0921, S-0947, S-0949, S-0956, S-0955, S-1020, S-1022, S-1036, S-1037, S-1066, S-1048, S-1049, S-1051, S-1050, S-1082, S-1083, S-1052, S-1053]
 topics: [planning, flaiover, sveltekit, code]
 paths: [flaiover/src]
 date: 2026-12-09
@@ -100,4 +100,6 @@ S-1083's agent kept its planner's chain on this entry: T-4640 → T-4641 → T-4
 
 S-1052's agent kept its planner's layers on this entry: T-4467 → {T-4469, T-4471} → T-4470. T-4469 shares no path with T-4467 and still waits for it. T-4471 changes only documents, so it ran beside T-4469, as S-0947's did (`wip/archive/agents/S-1052.md`, Decisions).
 
-Sources: S-0921, S-0947, S-0949, S-0956, S-0955, S-1020, S-1022, S-1036, S-1037, S-1066, S-1048, S-1049, S-1051, S-1050, S-1082, S-1083, S-1052.
+S-1053's agent kept its planner's layers on this entry: T-4472 → {T-4473, T-4477} → T-4474. T-4477 changes only documents, so it shares a layer with T-4473, as in S-1052 (`wip/archive/agents/S-1053.md`, Decisions).
+
+Sources: S-0921, S-0947, S-0949, S-0956, S-0955, S-1020, S-1022, S-1036, S-1037, S-1066, S-1048, S-1049, S-1051, S-1050, S-1082, S-1083, S-1052, S-1053.

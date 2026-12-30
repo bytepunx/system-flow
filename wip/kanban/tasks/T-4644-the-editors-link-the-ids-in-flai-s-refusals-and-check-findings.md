@@ -24,16 +24,16 @@ touches: [flaiover/src/lib/components/PromptEditor.svelte, flaiover/src/lib/comp
 after: [T-4643]
 usage:
   source: log
-  seconds: 747
+  seconds: 754
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 30
-      output: 258
-      cache_read: 3000483
-      cache_write: 211158
-      cost: 2.511
+      input: 575
+      output: 28307
+      cache_read: 3187663
+      cache_write: 252693
+      cost: 2.8769
 ---
 # T-4644 The editors link the IDs in flai's refusals and check findings
 

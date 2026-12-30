@@ -3,10 +3,10 @@ id: I-0487
 title: Upgrading a project's template and migrating its files are run only in a shell
 class: efficiency
 status: open
-count: 2
+count: 3
 first_reported: 2026-12-16T16:26:26Z
-last_reported: 2026-12-19T06:28:04Z
-updated: 2026-12-19T06:28:04Z
+last_reported: 2026-12-30T12:12:10Z
+updated: 2026-12-30T12:12:10Z
 ---
 
 # I-0487 Upgrading a project's template and migrating its files are run only in a shell
@@ -23,6 +23,10 @@ flai upgrade applies a newer template, and flai migrate ids, flai migrate settin
 ### 2026-12-19T06:28:04Z
 Project: authstar.
 The operator asked the assistant to upgrade this project to the newest template with flai upgrade, keeping the project's own additions to the template. The guard refused flai upgrade, even with --dry-run, because the assistant's role file lists no such call. The operator has to run flai upgrade in a terminal on a clean tree and settle each conflict there.
+
+### 2026-12-30T12:12:10Z
+Project: broadkeep.
+The operator asked the assistant to resolve a stuck template upgrade (1.1.92 to 1.1.105). The assistant could fix the file that failed the check, but its role cannot run flai upgrade status, approve, or finish, so the operator has to approve the fixed file and land the upgrade from a shell.
 
 ## Remediation
 

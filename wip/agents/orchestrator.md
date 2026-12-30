@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2832.1472
-accrued_seconds: 1670737
-tasks_completed: 6860
-last_run: 2026-12-30T12:00:19Z
+accrued_cost: 2834.0206
+accrued_seconds: 1670990
+tasks_completed: 6864
+last_run: 2026-12-30T12:22:32Z
 ---
 
 # Orchestrator activity
@@ -48067,6 +48067,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 41
 - Cost: 0.2753 USD, estimated
+
+### 2026-12-30T12:03:10Z
+
+- Summary: Published flaiover 0.78.22 (from 0.78.21, tag flaiover/v0.78.22, pushed), bundling S-1053, under the threshold policy: 1 accepted story unreleased, at or over the count threshold of 1 (value 0 of 1000 USD per week; S-1053 has no value)
+- Items: S-1053
+- Seconds: 22
+- Cost: 0.2982 USD, estimated
+
+### 2026-12-30T12:03:57Z
+
+- Summary: I published flaiover 0.78.22, up from 0.78.21. It contains S-1053, and the tag `flaiover/v0.78.22` is pushed.
+- Items: none
+- Seconds: 47
+- Cost: 0.0977 USD, estimated
+
+### 2026-12-30T12:21:53Z
+
+- Summary: Enqueued S-1084 at 3149503ae5a1, second in the queue after S-1054 (which is back in progress): its close-out passed at the branch's head and the verifier found all 5 criteria met with no blocker. Policy figure: none, S-1084 has no cost of delay value while E-0044's input waits on TH-1583. Verifier's minor note, not held against it: a refused host action in the Projects section still links IDs through Refusal, S-1083's code, though the design says that section stays text.
+- Items: S-1084
+- Seconds: 145
+- Cost: 1.0043 USD, estimated
+
+### 2026-12-30T12:22:32Z
+
+- Summary: S-1084 is verified and enqueued at `3149503ae5a1`, second in the queue after S-1054, which is back in progress. It has not landed yet: `flai serve` pulls it into the validating lane, verifies it over main and lands it.
+- Items: none
+- Seconds: 39
+- Cost: 0.4732 USD, estimated
 
 ## Refusals
 

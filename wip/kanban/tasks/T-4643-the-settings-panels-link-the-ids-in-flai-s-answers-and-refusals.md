@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 667
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 34
-      output: 127
-      cache_read: 2848789
-      cache_write: 269513
-      cost: 2.438
+      input: 558
+      output: 27485
+      cache_read: 3095026
+      cache_write: 245349
+      cost: 2.7933
+    - model: claude-sonnet-5-6
+      input: 60
+      output: 26205
+      cache_read: 1887835
+      cache_write: 304791
+      cost: 1.2129
 ---
 # T-4643 The settings panels link the IDs in flai's answers and refusals
 

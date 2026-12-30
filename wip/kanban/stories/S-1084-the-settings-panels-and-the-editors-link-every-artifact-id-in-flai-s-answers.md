@@ -3,11 +3,11 @@ id: S-1084
 type: story
 nature: improvement
 title: The settings panels and the editors link every artifact ID in flai's answers, refusals, and check findings
-status: in-progress
+status: validate
 parent: E-0044
 owner: agent
 created: 2026-12-29T22:00:18Z
-updated: 2026-12-30T11:56:38Z
+updated: 2026-12-30T12:22:50Z
 transitions:
   - to: ready
     at: 2026-12-30T10:11:44Z
@@ -15,9 +15,15 @@ transitions:
   - to: in-progress
     at: 2026-12-30T11:30:34Z
     by: agent-S-1084
+  - to: review
+    at: 2026-12-30T12:18:48Z
+    by: agent-S-1084
+  - to: validate
+    at: 2026-12-30T12:22:50Z
+    by: flai
 tags: [dashboard]
 topics: [dashboard]
-touches: [flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/components/StoryAgentsPage.svelte, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, flaiover/src/lib/components/StrategicSettings.svelte, flaiover/src/lib/components/StrategicSettings.svelte.test.ts, flaiover/src/lib/components/AssistantSettings.svelte, flaiover/src/lib/components/AssistantSettings.svelte.test.ts, flaiover/src/lib/components/DeploySettings.svelte, flaiover/src/lib/components/DeploySettings.svelte.test.ts, flaiover/src/lib/components/NotifySettings.svelte, flaiover/src/lib/components/NotifySettings.svelte.test.ts, flaiover/src/lib/components/HarnessesPanel.svelte, flaiover/src/lib/components/HarnessesPanel.svelte.test.ts, flaiover/src/lib/components/PromptEditor.svelte, flaiover/src/lib/components/PromptEditor.svelte.test.ts, flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/ItemEditor.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/NewAdrForm.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts, flaiover/src/lib/components/LogText.svelte, flaiover/src/lib/components/LogText.svelte.test.ts, design/components/flaiover/src/lib/components/LogText.examples.json, flaiover/src/lib/components/IdLink.svelte, flaiover/src/lib/components/IdLink.svelte.test.ts, design/components/flaiover/src/lib/components/IdLink.examples.json, flaiover/src/lib/components/LogLink.svelte, flaiover/src/lib/components/LogLink.svelte.test.ts, design/components/flaiover/src/lib/components/LogLink.examples.json, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts, design/system/flaiover-dashboard.md, flaiover/src/lib/components/design/ProposalCompare.svelte, flaiover/src/lib/components/design/ProposalCompare.svelte.test.ts, design/issues/I-0601-a-save-or-a-shared-path-check-on-the-dashboard-s-settings-pages-says-nothing.md, design/issues/summary.md]
+touches: [flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/components/StoryAgentsPage.svelte, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, flaiover/src/lib/components/StrategicSettings.svelte, flaiover/src/lib/components/StrategicSettings.svelte.test.ts, flaiover/src/lib/components/AssistantSettings.svelte, flaiover/src/lib/components/AssistantSettings.svelte.test.ts, flaiover/src/lib/components/DeploySettings.svelte, flaiover/src/lib/components/DeploySettings.svelte.test.ts, flaiover/src/lib/components/NotifySettings.svelte, flaiover/src/lib/components/NotifySettings.svelte.test.ts, flaiover/src/lib/components/HarnessesPanel.svelte, flaiover/src/lib/components/HarnessesPanel.svelte.test.ts, flaiover/src/lib/components/PromptEditor.svelte, flaiover/src/lib/components/PromptEditor.svelte.test.ts, flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/ItemEditor.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/NewAdrForm.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts, flaiover/src/lib/components/LogText.svelte, flaiover/src/lib/components/LogText.svelte.test.ts, design/components/flaiover/src/lib/components/LogText.examples.json, flaiover/src/lib/components/IdLink.svelte, flaiover/src/lib/components/IdLink.svelte.test.ts, design/components/flaiover/src/lib/components/IdLink.examples.json, flaiover/src/lib/components/LogLink.svelte, flaiover/src/lib/components/LogLink.svelte.test.ts, design/components/flaiover/src/lib/components/LogLink.examples.json, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts, design/system/flaiover-dashboard.md, flaiover/src/lib/components/design/ProposalCompare.svelte, flaiover/src/lib/components/design/ProposalCompare.svelte.test.ts, design/issues/I-0601-a-save-or-a-shared-path-check-on-the-dashboard-s-settings-pages-says-nothing.md, design/issues/summary.md, docs/users/flaiover.md]
 after: [S-1049, S-1083]
 agent:
   harness: claude-code
@@ -29,25 +35,36 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 1475
-  estimated: true
-  priced_by: estimate
+  seconds: 2901
+  priced_by: harness
   turns:
     - day: 2026-12-30
-      work: 18
+      ceremony: 1
+      work: 53
   subagents:
     - type: general-purpose
       runs: 2
       calls: 19
-      cost: 1.9844
+      cost: 2.2736
       last: 2026-12-30T11:43:10Z
+    - type: verifier
+      runs: 3
+      calls: 27
+      cost: 1.2129
+      last: 2026-12-30T12:17:50Z
   models:
     - model: claude-opus-5-6
-      input: 78
-      output: 473
-      cache_read: 6473969
-      cache_write: 719350
-      cost: 5.624
+      input: 1893
+      output: 93268
+      cache_read: 10502850
+      cache_write: 832583
+      cost: 9.4789
+    - model: claude-sonnet-5-6
+      input: 60
+      output: 26205
+      cache_read: 1887835
+      cache_write: 304791
+      cost: 1.2129
   strategic:
     - kind: planner
       seconds: 550
@@ -60,21 +77,21 @@ usage:
           cache_write: 668358
           cost: 8.7169
     - kind: orchestrator
-      seconds: 257
+      seconds: 402
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 44
-          output: 293
-          cache_read: 1786106
-          cache_write: 359115
-          cost: 2.6787
+          input: 52
+          output: 340
+          cache_read: 2018166
+          cache_write: 448325
+          cost: 3.083
         - model: claude-sonnet-5-6
-          input: 5
-          output: 27
-          cache_read: 135719
-          cache_write: 29380
-          cost: 0.0861
+          input: 29
+          output: 145
+          cache_read: 1114652
+          cache_write: 186958
+          cost: 0.6861
 forecast:
   duration: 1h20m
   delivery: 2026-12-30T13:09:00Z
@@ -84,6 +101,37 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T06:08:05Z
+evidence:
+  - criterion: "The settings panels link the IDs in flai's answer and refusal: `SettingsPanel`, `StoryAgentsPage`, `AgentsPanel`, `StrategicSettings`, `AssistantSettings`, `DeploySettings`, `NotifySettings`, and `HarnessesPanel`, with the reason beside each field a save refused and each check's detail. So do why the settings, the sub-projects, or the agents could not be read, a shared path check's error and warnings, and a harness check's fix and warnings. The Projects section's text, which is about other projects, stays text."
+    commit: 3149503ae5a1b53b06c90699be7eb1a4c238c123
+    files: [flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/StoryAgentsPage.svelte, flaiover/src/lib/components/AgentsPanel.svelte, flaiover/src/lib/components/StrategicSettings.svelte, flaiover/src/lib/components/AssistantSettings.svelte, flaiover/src/lib/components/DeploySettings.svelte, flaiover/src/lib/components/NotifySettings.svelte, flaiover/src/lib/components/HarnessesPanel.svelte]
+    test: "Each panel's .svelte.test.ts, among them SettingsPanel's 'links them in a shared path check's error and warnings' and 'keeps them text in the Projects section'; close-out S-1084-20261230T121746Z passed, reusing the flaiover tier of S-1084-20261230T120659Z"
+    by: agent-S-1084
+    at: 2026-12-30T12:18:35Z
+  - criterion: "The editors link the IDs in flai's refusal, its reason for a read-only document, and each check finding's message: `PromptEditor`, `DocEditor`, `ItemEditor`, `NewAdrForm`, and `explorer/ExampleList`. So do why a document, an item, or the prompt could not be read or linted, and why a saved prompt was not committed. The design page links the IDs in why the design system, its guidance, its token file, the proposals, a proposal's design system, or the epics could not be read, in why the token file could not be saved, and in each finding's message."
+    commit: 3149503ae5a1b53b06c90699be7eb1a4c238c123
+    files: [flaiover/src/lib/components/PromptEditor.svelte, flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/ItemEditor.svelte, flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/explorer/ExampleList.svelte, flaiover/src/lib/components/design/ProposalCompare.svelte, flaiover/src/routes/design/+page.svelte]
+    test: "Each editor's .svelte.test.ts, ProposalCompare.svelte.test.ts, and design.svelte.test.ts, among them PromptEditor's 'links them in why a saved prompt was not committed'; the flaiover tier of the close-out passed"
+    by: agent-S-1084
+    at: 2026-12-30T12:18:35Z
+  - criterion: "A finding that is a button leading to its line stays a button with text, since a link cannot sit inside it. An ID directly before or after `...` stays text, as one beside `…` does."
+    commit: 3149503ae5a1b53b06c90699be7eb1a4c238c123
+    files: [flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/idlinks.ts]
+    test: "DocEditor.svelte.test.ts 'keeps a lint finding a button with text, since a button can hold no link' and the '...' cases of idlinks.test.ts; the flaiover tier of the close-out passed"
+    by: agent-S-1084
+    at: 2026-12-30T12:18:35Z
+  - criterion: Each link this story adds, to an item or to a log, opens in a new tab, so the form beside it keeps what was typed.
+    commit: 3149503ae5a1b53b06c90699be7eb1a4c238c123
+    files: [flaiover/src/lib/components/LogText.svelte, flaiover/src/lib/components/IdLink.svelte, flaiover/src/lib/components/LogLink.svelte]
+    test: "The newTab tests of LogText, IdLink, and LogLink, and each component's test that its link has target _blank and the text typed stays; the flaiover tier of the close-out passed"
+    by: agent-S-1084
+    at: 2026-12-30T12:18:35Z
+  - criterion: Each changed component's test finds a link for an ID in a refusal or a finding, and a text with no ID reads as it did.
+    commit: 3149503ae5a1b53b06c90699be7eb1a4c238c123
+    files: [flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/components/StoryAgentsPage.svelte.test.ts, flaiover/src/lib/components/AgentsPanel.svelte.test.ts, flaiover/src/lib/components/StrategicSettings.svelte.test.ts, flaiover/src/lib/components/AssistantSettings.svelte.test.ts, flaiover/src/lib/components/DeploySettings.svelte.test.ts, flaiover/src/lib/components/NotifySettings.svelte.test.ts, flaiover/src/lib/components/HarnessesPanel.svelte.test.ts, flaiover/src/lib/components/PromptEditor.svelte.test.ts, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/ItemEditor.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts, flaiover/src/lib/components/design/ProposalCompare.svelte.test.ts, flaiover/src/routes/design/design.svelte.test.ts]
+    test: "Each file holds a test that finds the link and one that a text with no ID has none, as the verifier's review of the diff confirmed; the flaiover tier of the close-out passed"
+    by: agent-S-1084
+    at: 2026-12-30T12:18:35Z
 ---
 # S-1084 The settings panels and the editors link every artifact ID in flai's answers, refusals, and check findings
 
@@ -93,11 +141,11 @@ A save from a settings panel or an editor runs `flai check`, and its refusal or 
 
 ## Acceptance criteria
 
-- [ ] The settings panels link the IDs in flai's answer and refusal: `SettingsPanel`, `StoryAgentsPage`, `AgentsPanel`, `StrategicSettings`, `AssistantSettings`, `DeploySettings`, `NotifySettings`, and `HarnessesPanel`, with the reason beside each field a save refused and each check's detail. So do why the settings, the sub-projects, or the agents could not be read, a shared path check's error and warnings, and a harness check's fix and warnings. The Projects section's text, which is about other projects, stays text.
-- [ ] The editors link the IDs in flai's refusal, its reason for a read-only document, and each check finding's message: `PromptEditor`, `DocEditor`, `ItemEditor`, `NewAdrForm`, and `explorer/ExampleList`. So do why a document, an item, or the prompt could not be read or linted, and why a saved prompt was not committed. The design page links the IDs in why the design system, its guidance, its token file, the proposals, a proposal's design system, or the epics could not be read, in why the token file could not be saved, and in each finding's message.
-- [ ] A finding that is a button leading to its line stays a button with text, since a link cannot sit inside it. An ID directly before or after `...` stays text, as one beside `…` does.
-- [ ] Each link this story adds, to an item or to a log, opens in a new tab, so the form beside it keeps what was typed.
-- [ ] Each changed component's test finds a link for an ID in a refusal or a finding, and a text with no ID reads as it did.
+- [x] The settings panels link the IDs in flai's answer and refusal: `SettingsPanel`, `StoryAgentsPage`, `AgentsPanel`, `StrategicSettings`, `AssistantSettings`, `DeploySettings`, `NotifySettings`, and `HarnessesPanel`, with the reason beside each field a save refused and each check's detail. So do why the settings, the sub-projects, or the agents could not be read, a shared path check's error and warnings, and a harness check's fix and warnings. The Projects section's text, which is about other projects, stays text.
+- [x] The editors link the IDs in flai's refusal, its reason for a read-only document, and each check finding's message: `PromptEditor`, `DocEditor`, `ItemEditor`, `NewAdrForm`, and `explorer/ExampleList`. So do why a document, an item, or the prompt could not be read or linted, and why a saved prompt was not committed. The design page links the IDs in why the design system, its guidance, its token file, the proposals, a proposal's design system, or the epics could not be read, in why the token file could not be saved, and in each finding's message.
+- [x] A finding that is a button leading to its line stays a button with text, since a link cannot sit inside it. An ID directly before or after `...` stays text, as one beside `…` does.
+- [x] Each link this story adds, to an item or to a log, opens in a new tab, so the form beside it keeps what was typed.
+- [x] Each changed component's test finds a link for an ID in a refusal or a finding, and a text with no ID reads as it did.
 
 ## Tasks
 
@@ -153,3 +201,4 @@ Figures:
 - Forecast 1h20m, kept below `flai forecast`'s 1h59m (158 s per unit over size 45). flai's figure rests on three stories, S-1075, S-1078, and S-1085. The last two changed scripts, Go code, and policy documents, and wrote no Svelte. Here 13 components and the design page draw about 50 of flai's texts between them, and the other 12 files carry one optional prop with its examples, a short rule, and two paragraphs. Done flaiover-only stories of a smaller size took 31m to 59m of agent time (S-1066, S-1022, S-1032, S-1020).
 - Delivery 2026-12-30T23:03Z, as flai puts it for 1h20m behind the stories ahead in the pull order. For its own 1h59m it says 2026-12-31T00:21Z. flai moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where `time_lost_per_cycle: 1h` on E-0044 awaits the operator.
+- 2026-12-30T12:22:50Z: moved to validate: approved by orchestrator at 2026-12-30T12:21:49Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

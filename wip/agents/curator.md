@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 660.3648
-accrued_seconds: 114302
-tasks_completed: 481
-last_run: 2026-12-30T11:55:57Z
+accrued_cost: 663.0619
+accrued_seconds: 114830
+tasks_completed: 482
+last_run: 2026-12-30T12:11:03Z
 ---
 
 # Curator activity
@@ -3858,3 +3858,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0732, D-0734, D-0750, D-0826, D-0827
 - Seconds: 522
 - Cost: 1.7335 USD, estimated
+
+### 2026-12-30T12:11:03Z
+
+- Summary: Took in S-1053, the only story with candidates since the last run: wrote no new entry; merged it into D-0732 and D-0829; left out its choice to work on what TH-1735 did not hold up, which `design/conventions/work-management.md` already asks for; absorbed nothing, having searched the design on all 127 active titles and read closely only the sections nearest 13 of them (D-0736, D-0744, D-0750, D-0757, D-0766, D-0768, D-0777, D-0779, D-0781, D-0803, D-0822, D-0827, D-0829), none of which states its entry in full; `flai digest compact` compacted nothing and rewrote no entry's citers.
+- Trigger: accepted S-1053
+- Items: D-0732, D-0829
+- Seconds: 528
+- Cost: 2.6971 USD, estimated
