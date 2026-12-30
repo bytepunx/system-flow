@@ -789,8 +789,9 @@ func Reply(r *workitem.Repo, id, author, text string, now time.Time) (*Thread, e
 // ReplyWith appends an entry with marks (ADR-0090). A plain reply, with or
 // without a source, sets the status as Reply does. A recommendation leaves
 // the status as it was, so the thread still awaits the operator, who makes it
-// the answer with Confirm; it is refused on a resolved thread and from the
-// thread's opener. The operator-alone mark, which needs a recommendation, is
+// the answer with Confirm; it is refused on a resolved thread, from the
+// thread's opener, and on a permission thread when it begins with neither
+// allow nor refuse. The operator-alone mark, which needs a recommendation, is
 // written as its own paragraph above the source line (ADR-0206). A source
 // must exist in the repository, and its heading in it, as an anchor must.
 func ReplyWith(r *workitem.Repo, id, author, text string, now time.Time, marks Marks) (*Thread, error) {
@@ -834,6 +835,9 @@ func ReplyWith(r *workitem.Repo, id, author, text string, now time.Time, marks M
 		}
 		if author == th.Opener() {
 			return nil, fmt.Errorf("%s opened %s: a recommendation answers someone else's thread", author, th.ID)
+		}
+		if err := checkPermissionRecommendation(th, text); err != nil {
+			return nil, err
 		}
 		heading += recommendationMark
 	}
