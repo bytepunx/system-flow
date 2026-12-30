@@ -1,0 +1,41 @@
+---
+id: D-0821
+title: When the operator finalizes a draft while its plan's thread is unanswered, the story's agent takes the finalized scope as the choice, builds what it says, and records that in its Decisions
+kind: decision
+sources: [S-1081, TH-1709, TH-1724, S-0387, S-0395, TH-0501, S-0458, TH-0553, S-0564, TH-0845, S-0628, TH-0949, S-0893, TH-1378, S-0978, TH-1499]
+topics: [threads, planning, orchestration, all]
+paths: [design/conventions/strategic-agents.md, design/conventions/work-management.md]
+date: 2026-12-30
+status: active
+absorbed_by: ""
+asked_again: []
+cited: []
+---
+
+# D-0821 When the operator finalizes a draft while its plan's thread is unanswered, the story's agent takes the finalized scope as the choice, builds what it says, and records that in its Decisions
+
+A planner or the orchestrator asks the operator to choose on a thread, and the story is drafted with the recommended choice written in. The operator then finalizes the draft or moves it to ready, and writes nothing on the thread. The story's agent does not ask again. It builds the finalized scope and says why in its narrative's Decisions.
+
+S-1081 is the latest case. TH-1709 asked whether to close a gap in the code or only correct the documents. From its Decisions (`wip/archive/agents/S-1081.md`):
+
+> TH-1709 has no written answer. alex finalized S-1081 with its full scope and moved it to ready on 2026-12-30, which is taken as choosing to close the gap.
+
+The orchestrator resolved TH-1709 on the same reading, and added the way back: "To correct only the documents instead, say so on S-1081."
+
+Earlier stories did the same, each from its own Decisions:
+
+- S-0387: "The operator finalized S-0387 after TH-0447's recommendation to approve the full plan, so the full plan is built".
+- S-0395 took one question as answered because "the operator finalized S-0395 with that criterion". It also asked for a confirmation on a thread of its own, TH-0501, which then held its acceptance and closed with no answer.
+- S-0458: "TH-0553 had no answer, and its question 2 said silence keeps the planner's recommendation; the operator finalized the story with it written in."
+- S-0564: "The operator finalized S-0564 without answering question 1 on TH-0845", so its agent went with the recommendation, which the story's Notes allowed.
+- S-0628 built remedy A, since "The operator finalized S-0628 with A's tasks", while TH-0949 still awaited the operator.
+- S-0893 and S-0978 built on a recommendation still pending on TH-1378 and TH-1499.
+
+This has limits:
+
+- It settles only what the finalized criteria, tasks, or Notes state. S-0628's cost of delay input, which no scope states, stayed with the operator.
+- An ADR whose decision the thread asks for stays `proposed` until the thread is answered, as S-0893 and S-0978 kept theirs (D-0430).
+- The agent does not reply on a thread that holds another's pending recommendation (D-0743).
+- An open thread on the story still holds its move to review ([ADR-0410](../adrs/0410-a-story-s-move-to-review-refuses-while-a-thread-on-it-is-open-or-answered-and.md)), so the thread is resolved with this reason by whoever may resolve it. S-1081's agent did so on TH-1724, and the orchestrator on TH-1378 and TH-1709.
+
+Sources: the Decisions of the narratives of S-1081, S-0387, S-0395, S-0458, S-0564, S-0628, S-0893, and S-0978 (`wip/archive/agents/<story>.md`); TH-1709, TH-1724, TH-0501, TH-0553, TH-0845, TH-0949, TH-1378, and TH-1499.

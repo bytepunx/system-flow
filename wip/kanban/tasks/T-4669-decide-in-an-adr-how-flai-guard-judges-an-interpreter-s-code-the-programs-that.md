@@ -3,12 +3,18 @@ id: T-4669
 type: task
 nature: improvement
 title: Decide in an ADR how flai guard judges an interpreter's code, the programs that write, env -S, and a path under the temporary folder
-status: backlog
+status: in-progress
 parent: S-1087
 owner: alex
 created: 2026-12-30T06:07:38Z
-updated: 2026-12-30T06:07:56Z
-transitions: []
+updated: 2026-12-30T06:14:18Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:14:17Z
+    by: agent-S-1087
+  - to: in-progress
+    at: 2026-12-30T06:14:18Z
+    by: agent-S-1087
 stream: S-1087
 tags: [flai]
 touches: [design/adrs/README.md]

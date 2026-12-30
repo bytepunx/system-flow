@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2792.8056
-accrued_seconds: 1664635
-tasks_completed: 6752
-last_run: 2026-12-30T06:10:56Z
+accrued_cost: 2794.7567
+accrued_seconds: 1664879
+tasks_completed: 6757
+last_run: 2026-12-30T06:15:05Z
 ---
 
 # Orchestrator activity
@@ -47311,6 +47311,41 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 40
 - Cost: 0.2873 USD, estimated
+
+### 2026-12-30T06:12:11Z
+
+- Summary: Answered TH-1750, citing design/adrs/0351-flai-guard-holds-a-strategic-role-s-shell-command-to-the-folders-its-role-file.md § Alternatives considered
+- Items: S-1087
+- Seconds: 70
+- Cost: 0.9168 USD, estimated
+
+### 2026-12-30T06:12:59Z
+
+- Summary: Settled TH-1750 under plan_backlog_stories: approved planner-S-1087's plan as drafted (seven tasks in seven layers, forecast 2h15m, value 15 USD a week) and resolved the thread; the reply gives the story's agent two points for T-4669's ADR: the assistant's closed list still omits secret files, and the merger is under the rule.
+- Items: S-1087
+- Seconds: 48
+- Cost: 0.6213 USD, estimated
+
+### 2026-12-30T06:13:47Z
+
+- Summary: Promoted S-1087 to ready under promote_to_ready: the only candidate, rank 1 by wsjf at 6.67/h, with ready at 8 of 10. Applied the wsjf order to the ready column before and after (order_ready).
+- Items: S-1087
+- Seconds: 48
+- Cost: 0.2241 USD, estimated
+
+### 2026-12-30T06:14:23Z
+
+- Summary: Draft S-1050: nothing to finalize. alex finalized it at 2026-12-30T06:07:36Z and moved it to ready; it is held until S-1049 is done, and has no cost of delay value while TH-1583 is unanswered. A `. /dev/null` in one of my read commands was refused by flai guard (ADR-0361); I dropped it, as nothing needed it.
+- Items: S-1050
+- Seconds: 36
+- Cost: 0.0000 USD
+
+### 2026-12-30T06:15:05Z
+
+- Summary: S-1087's plan is approved and the story is now in progress. S-1050 needed nothing from me, because you had already finalized it.
+- Items: none
+- Seconds: 42
+- Cost: 0.1889 USD, estimated
 
 ## Refusals
 

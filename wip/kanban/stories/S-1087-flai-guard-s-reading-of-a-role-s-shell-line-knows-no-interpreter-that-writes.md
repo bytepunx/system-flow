@@ -3,14 +3,17 @@ id: S-1087
 type: story
 nature: improvement
 title: flai guard's reading of a role's shell line knows no interpreter that writes (python3, node, awk, curl -o, tar), takes env -S's glued string as one program, and allows /tmp by prefix without resolving a link
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-30T05:57:32Z
-updated: 2026-12-30T06:13:00Z
+updated: 2026-12-30T06:13:05Z
 transitions:
   - to: ready
     at: 2026-12-30T06:12:55Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-30T06:13:05Z
+    by: agent-S-1087
 tags: [flai]
 topics: [security]
 touches: [design/adrs, flai/internal/guard/guard_shell.go, flai/internal/guard/guard_shell_test.go, flai/internal/guard/guard_refusals.go, flai/internal/guard/guard_expansion_test.go, flai/internal/guard/writes.go, flai/internal/guard/writes_test.go, flai/internal/guard/writers.go, flai/internal/guard/writers_test.go, flai/internal/guard/interpreters.go, flai/internal/guard/interpreters_test.go, flai/internal/guard/guard_scripts_test.go, flai/internal/guard/code.go, flai/internal/guard/code_test.go, flai/internal/guard/roles.go, flai/internal/guard/roles_test.go, flai/internal/guard/call.go, flai/internal/guard/guard_test.go, flai/internal/guard/assist.go, flai/internal/guard/assist_test.go, flai/cmd/guard.go, flai/cmd/guard_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/settings.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/system/agent-context.md, design/issues/I-0479-flai-guard-s-reading-of-a-role-s-shell-line-knows-no-interpreter-that-writes.md, design/issues/summary.md]
@@ -38,15 +41,15 @@ usage:
           cache_write: 328511
           cost: 4.7964
     - kind: orchestrator
-      seconds: 139
+      seconds: 235
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 26
-          output: 206
-          cache_read: 1092816
-          cache_write: 227407
-          cost: 1.6501
+          input: 34
+          output: 246
+          cache_read: 1745288
+          cache_write: 251759
+          cost: 2.4955
     - kind: analyzer
       seconds: 160
       estimated: true

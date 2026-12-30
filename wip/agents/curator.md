@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 639.2556
-accrued_seconds: 107808
-tasks_completed: 469
-last_run: 2026-12-30T05:49:24Z
+accrued_cost: 640.9701
+accrued_seconds: 107968
+tasks_completed: 470
+last_run: 2026-12-30T06:14:34Z
 ---
 
 # Curator activity
@@ -3762,3 +3762,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0818, D-0819, D-0820
 - Seconds: 314
 - Cost: 1.9592 USD, estimated
+
+### 2026-12-30T06:14:34Z
+
+- Summary: Took in S-1081, the only story accepted since the last run: wrote D-0821 (when the operator finalizes a draft while its plan's thread is unanswered, the story's agent takes the finalized scope as the choice and records it; also drawn from S-0387, S-0395, S-0458, S-0564, S-0628, S-0893, and S-0978); merged S-1081 into D-0554; absorbed nothing, having searched the design on every active entry's title and read closely only the likeliest matches, none of which states an entry's fact in full; `flai digest compact` compacted nothing and rewrote the citers of two entries, D-0690 and D-0732; and left out S-1081's decision on runs whose start or end cannot be read, as ADR-0412 already states it.
+- Trigger: accepted S-1081
+- Items: D-0554, D-0690, D-0732, D-0821
+- Seconds: 160
+- Cost: 1.7145 USD, estimated

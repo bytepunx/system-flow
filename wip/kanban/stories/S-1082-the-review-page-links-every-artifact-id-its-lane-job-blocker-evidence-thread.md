@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: agent
 created: 2026-12-29T22:00:03Z
-updated: 2026-12-30T06:11:44Z
+updated: 2026-12-30T06:12:29Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -27,15 +27,15 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 339
+      seconds: 466
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 36
-          output: 32519
-          cache_read: 5113780
-          cache_write: 360699
-          cost: 4.5589
+          input: 66
+          output: 45454
+          cache_read: 6773489
+          cache_write: 494794
+          cost: 6.2224
     - kind: orchestrator
       seconds: 151
       estimated: true
@@ -88,15 +88,14 @@ Texts that hold a list of paths or a file button keep both: the ID split runs on
 
 ### Planning
 
-Revisited by planner-S-1082 on 2026-12-30, against main at `e9b9bc2f0`. The three tasks and three layers hold, and all ten touches exist. What the code says about the plan, each point written into the criteria and the tasks as approved on TH-1739:
+Revisited by planner-S-1082 on 2026-12-30 at 06:11Z, against main at `ea82e5d66`, after the operator finalized the story. The three tasks and three layers hold. Neither the ten touched files nor `lib/review.ts` changed on main since the plan approved on TH-1739 was read against `e9b9bc2f0`, and no open story branch changes the five components. What the code says about the plan, each point written into the criteria and the tasks:
 
 - Seven texts are the dashboard's own words, from `lib/review.ts`, and name no item but the reviewed story: the lane's approval, place, step, and room, what a rebase clears, `Waits on`, and the kluster's waiting line. They stay text, which settles `Waits on` for S-1048's sweep. flai sets the story in `Waits on` to the job's own story.
-- The page drew more of flai's text plain than the criteria listed: an acceptance's progress and warnings, its read errors, a refused reply on a thread, why no release is cut, and why only the operator accepts. Criteria 2, 4, and 5 now list them.
 - One sentence of the page itself names ADR-0248, which another project's dashboard shows too. T-4639 takes the number out.
 - Five thread links on the page are built by hand. T-4637 and T-4638 draw them with `IdLink`.
 - A thread under a blocker is always on the story or one of its tasks, never on a path.
 
-Not settled here: flai's messages cite system-flow's own ADRs, whose links would open the wrong ADR or none in another project. The orchestrator asks the operator about it on E-0044.
+Not settled here: flai's messages cite system-flow's own ADRs, whose links would open the wrong ADR or none in another project. TH-1740 on E-0044 asks the operator about it, and this story does not wait for the answer.
 
 Touches, where each came from:
 
@@ -116,6 +115,6 @@ Left to other stories: the page's issue lists are S-1053's, the narrative's mark
 
 Figures:
 
-- Forecast 55m, raised from `flai forecast`'s 36m (124 s per unit over size 17). About 30 texts and five links sit in a page of 2,666 lines, reached in three passes that each add their assertions to a test file of 5,081 lines. Four done flaiover-only stories of five to seven criteria took 31m to 58m of agent time (S-1066, S-1022, S-1032, S-1020).
-- Delivery 2026-12-30T13:48Z: flai's 13:29Z for 36m, moved by the added 19m. flai moves it with the pull order.
+- Forecast 55m, raised from `flai forecast`'s 45m (158 s per unit over size 17). About 30 texts and five links sit in a page of 2,666 lines, reached in three passes that each add their assertions to a test file of 5,081 lines. Four done flaiover-only stories of five to seven criteria took 31m to 58m of agent time (S-1066, S-1022, S-1032, S-1020).
+- Delivery 2026-12-30T19:57Z, as flai's replan of 06:11Z worked it out from the 55m. flai moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where `time_lost_per_cycle: 1h` on E-0044 awaits the operator.

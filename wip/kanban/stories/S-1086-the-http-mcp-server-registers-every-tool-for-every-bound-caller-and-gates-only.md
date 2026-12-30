@@ -3,14 +3,17 @@ id: S-1086
 type: story
 nature: improvement
 title: The HTTP MCP server registers every tool for every bound caller and gates only the orchestrator's role, while a run's bearer is in its agent's environment, so a role's own shell can call tools its role file and the guard hook withhold
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-30T05:57:30Z
-updated: 2026-12-30T06:11:44Z
+updated: 2026-12-30T06:12:04Z
 transitions:
   - to: ready
     at: 2026-12-30T06:04:54Z
     by: orchestrator
+  - to: in-progress
+    at: 2026-12-30T06:12:04Z
+    by: agent-S-1086
 tags: [flai]
 topics: [mcp, security]
 touches: [design/adrs, flai/internal/serve/agents.go, flai/internal/serve/agents_state.go, flai/internal/serve/assistant.go, flai/internal/serve/agents_state_test.go, flai/internal/serve/assistant_test.go, flai/internal/mcpserver/gate.go, flai/internal/mcpserver/gate_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/orchestrate.go, flai/internal/mcpserver/orchestrate_test.go, flai/internal/guard/claudecode.go, flai/internal/guard/claudecode_test.go, flai/internal/guard/mcpbearer.go, flai/internal/guard/mcpbearer_test.go, flai/internal/guard/call.go, flai/internal/guard/guard.go, flai/cmd/guard.go, flai/cmd/guard_test.go, flai/cmd/mcp_http.go, flai/cmd/mcp_judge.go, flai/cmd/mcp_judge_test.go, flai/cmd/mcp_http_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/index.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, design/issues/I-0478-the-http-mcp-server-registers-every-tool-for-every-bound-caller-and-gates-only.md, design/issues/summary.md]

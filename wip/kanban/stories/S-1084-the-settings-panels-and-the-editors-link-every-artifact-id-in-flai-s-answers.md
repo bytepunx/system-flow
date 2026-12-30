@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: agent
 created: 2026-12-29T22:00:18Z
-updated: 2026-12-30T06:11:44Z
+updated: 2026-12-30T06:15:28Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -83,7 +83,7 @@ The new item form's and the proposal form's findings are S-1050's, which changes
 
 ### Planning
 
-Revisited by planner-S-1084 on 2026-12-30, against main at `fd420e2b9`. The two tasks and two layers hold. What the code says about the plan, with the changes to the criteria and the tasks approved on TH-1742:
+Revisited by planner-S-1084 on 2026-12-30, first against main at `fd420e2b9` and again at `dde75281d`. The two tasks and two layers hold. Between the two commits main changed one file this story touches, `design/system/flaiover-dashboard.md`, in rows this story does not write. What the code says about the plan, with the changes to the criteria and the tasks approved on TH-1742:
 
 - A refusal shows beside text not yet saved. Most settings panels, `PromptEditor`, and the explorer keep no draft, and the edit page discards the document editor's draft when it is left, so a link that replaces the page loses what was typed. The links open in a new tab, as S-1054's beside the same editors do.
 - The Projects section of `SettingsPanel` shows flai's words on other projects, whose IDs would open this project's items. It stays text.
@@ -91,6 +91,9 @@ Revisited by planner-S-1084 on 2026-12-30, against main at `fd420e2b9`. The two 
 - The design page draws a refused token save and five read errors as plain text, and no other story lists them.
 - Only `DocEditor`'s lint findings are buttons. `PromptEditor`'s are list items.
 - A refusal for a host action is drawn by `Refusal`, which is S-1083's.
+- `ItemEditor` draws why an item cannot be edited, `view.reason`, as plain text. Criterion 2's reason for a read-only document covers it, though T-4644's Work names only the document's.
+- `DocEditor` says why a saved document was not committed in its notice, which `DismissibleNotice` draws, so S-1049 links it. `PromptEditor` draws its own.
+- `StoryAgentsPage` hands a failed reload to `AgentPage.svelte`, which draws it as plain text for each agent's page. It is not a settings answer, and stays outside this story.
 
 Not settled here: some settings refusals cite system-flow's own ADRs, whose links would open the wrong ADR or none in another project. That is TH-1740.
 
@@ -103,11 +106,11 @@ Touches, where each came from:
 | `LogText.svelte`, `IdLink.svelte`, `LogLink.svelte`, their tests, and their examples files | Criterion 4, approved on TH-1742. S-1048 makes `IdLink` and its files, and `LogLink.svelte.test.ts` is new. |
 | `routes/design/+page.svelte` and `design.svelte.test.ts` | Criterion 2, approved on TH-1742. Layout: its token save's refusal and its read errors. |
 | `lib/idlinks.ts` and its test | Criterion 3, approved on TH-1742. S-1048 makes both, and S-1083 writes the rule this story widens. |
-| `design/system/flaiover-dashboard.md` | Approved on TH-1742, and co-change (19%). S-1083's paragraph `Cut IDs`, and one of its own on the new tab, under S-1048's section. |
+| `design/system/flaiover-dashboard.md` | Approved on TH-1742. S-1083's paragraph `Cut IDs`, and one of its own on the new tab, under S-1048's section. |
 
-`SettingsPanel`, `DocEditor`, `ExampleList`, and the design page are S-1054's too, for the story in a claim check, in a branch name, and of a proposal, and `NewAdrForm` is S-1053's, for its pickers: other lines, and a trial merge judges the overlap. The branches of S-1014, S-1067, and S-1078 change none of these files.
+`SettingsPanel`, `DocEditor`, `ExampleList`, and the design page are S-1054's too, for the story in a claim check, in a branch name, and of a proposal, and `NewAdrForm` is S-1053's, for its pickers: other lines, and a trial merge judges the overlap. Of the stories in progress, S-1014, S-1048, S-1086, and S-1087, only S-1048 claims files of this one, which it makes or describes first.
 
-Not taken from co-change: `lib/settings.ts` (30%), whose words stay strings; `docs/users/flaiover.md` (22%), since S-1048 writes the user guide's paragraph; `NewItemForm.svelte` (12%), which is S-1050's; the server, route, and flai files, since no answer changes. Not taken from layout: the panels' and the editors' examples files, since their props do not change. No folder touch.
+Not taken from co-change: `docs/users/flaiover.md` (60%), since S-1048 writes the user guide's paragraph; `design/system/flai-cli.md` (31%), `docs/users/flai.md` (29%), `docs/operators/index.md` (21%), and the other flai, workflow, and template files, since no flai behaviour or setting changes; `lib/settings.ts` (5%), whose words stay strings; the server, route, and flai files, since no answer changes. Not taken from layout: the panels' and the editors' examples files, since their props do not change. No folder touch.
 
 Tasks and layers: a chain of two, T-4643, then T-4644, since both change flaiover (D-0732), and T-4644 uses the new-tab prop T-4643 adds.
 
@@ -118,6 +121,6 @@ Tasks and layers: a chain of two, T-4643, then T-4644, since both change flaiove
 
 Figures:
 
-- Forecast 1h20m, lowered from `flai forecast`'s 1h34m (124 s per unit over size 45), and raised from 45m. The 13 components and the design page draw about 50 of flai's texts between them. The other 12 files carry one optional prop with its examples, a short rule, and two paragraphs. Done flaiover-only stories of a smaller size took 31m to 59m of agent time (S-1066, S-1022, S-1032, S-1020).
-- Delivery 2026-12-30T16:20Z: flai's 16:34Z for 1h34m, moved by the 14m less. It was 15:31Z before S-1083 joined `after`. flai moves it with the pull order.
+- Forecast 1h20m, kept below `flai forecast`'s 1h59m (158 s per unit over size 45). flai's figure rests on three stories, S-1075, S-1078, and S-1085. The last two changed scripts, Go code, and policy documents, and wrote no Svelte. Here 13 components and the design page draw about 50 of flai's texts between them, and the other 12 files carry one optional prop with its examples, a short rule, and two paragraphs. Done flaiover-only stories of a smaller size took 31m to 59m of agent time (S-1066, S-1022, S-1032, S-1020).
+- Delivery 2026-12-30T23:03Z, as flai puts it for 1h20m behind the stories ahead in the pull order. For its own 1h59m it says 2026-12-31T00:21Z. flai moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where `time_lost_per_cycle: 1h` on E-0044 awaits the operator.

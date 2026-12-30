@@ -3,15 +3,24 @@ id: T-4663
 type: task
 nature: improvement
 title: Decide in an ADR how the HTTP MCP server holds a run's caller to its role
-status: backlog
+status: done
 parent: S-1086
 owner: alex
 created: 2026-12-30T06:00:58Z
-updated: 2026-12-30T06:01:59Z
-transitions: []
+updated: 2026-12-30T06:15:51Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:14:11Z
+    by: agent-S-1086
+  - to: in-progress
+    at: 2026-12-30T06:14:11Z
+    by: agent-S-1086
+  - to: done
+    at: 2026-12-30T06:15:51Z
+    by: agent-S-1086
 stream: S-1086
 tags: [design]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0413-the-http-mcp-server-judges-each-tool-call-of-a-run-s-caller-with-flai-guard-s.md]
 ---
 # T-4663 Decide in an ADR how the HTTP MCP server holds a run's caller to its role
 

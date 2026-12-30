@@ -3,15 +3,18 @@ id: S-1048
 type: story
 nature: improvement
 title: One module and one component turn every artifact ID the dashboard shows into a link to the item it names
-status: ready
+status: in-progress
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:05Z
-updated: 2026-12-30T06:11:44Z
+updated: 2026-12-30T06:12:04Z
 transitions:
   - to: ready
     at: 2026-12-30T06:07:21Z
     by: alex
+  - to: in-progress
+    at: 2026-12-30T06:12:04Z
+    by: agent-S-1048
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts, "flaiover/src/routes/go/[id]/+server.ts", "flaiover/src/routes/go/[id]/go.test.ts", flaiover/src/lib/components/IdLink.svelte, flaiover/src/lib/components/IdLink.svelte.test.ts, design/components/flaiover/src/lib/components/IdLink.examples.json, design/system/flaiover-dashboard.md, docs/users/flaiover.md]

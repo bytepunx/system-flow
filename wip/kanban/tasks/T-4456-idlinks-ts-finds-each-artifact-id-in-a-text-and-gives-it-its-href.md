@@ -3,12 +3,18 @@ id: T-4456
 type: task
 nature: improvement
 title: idlinks.ts finds each artifact ID in a text and gives it its href
-status: backlog
+status: in-progress
 parent: S-1048
 owner: alex
 created: 2026-12-23T05:54:47Z
-updated: 2026-12-29T23:25:25Z
-transitions: []
+updated: 2026-12-30T06:13:29Z
+transitions:
+  - to: ready
+    at: 2026-12-30T06:13:28Z
+    by: agent-S-1048
+  - to: in-progress
+    at: 2026-12-30T06:13:29Z
+    by: agent-S-1048
 stream: S-1048
 tags: [dashboard]
 touches: [flaiover/src/lib/idlinks.ts, flaiover/src/lib/idlinks.test.ts]

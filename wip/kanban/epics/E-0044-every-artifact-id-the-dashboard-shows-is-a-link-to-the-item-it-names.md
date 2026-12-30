@@ -3,14 +3,17 @@ id: E-0044
 type: epic
 nature: improvement
 title: Every artifact ID the dashboard shows is a link to the item it names
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-23T04:02:03Z
-updated: 2026-12-30T06:07:21Z
+updated: 2026-12-30T06:12:04Z
 transitions:
   - to: ready
     at: 2026-12-30T06:07:21Z
     by: alex
+  - to: in-progress
+    at: 2026-12-30T06:12:04Z
+    by: agent-S-1048
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
@@ -20,7 +23,7 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 8271
+      seconds: 8398
       estimated: true
       models:
         - model: claude-haiku-5-5
@@ -36,11 +39,11 @@ usage:
           cache_write: 1079682
           cost: 19.9746
         - model: claude-opus-5-6
-          input: 587
-          output: 339670
-          cache_read: 74279893
-          cache_write: 3879572
-          cost: 53.5461
+          input: 617
+          output: 352605
+          cache_read: 75939602
+          cache_write: 4013667
+          cost: 55.2096
     - kind: orchestrator
       seconds: 2603
       estimated: true
@@ -223,3 +226,4 @@ Only these IDs, each naming the page or dialog it is shown on, may stay text. Ev
 4. Items, review, issues, ADRs, threads, and messages (table C), and the thread and conversation permalinks of table F.
 5. Ops, host, design, settings, and charts (tables D and E).
 - 2026-12-30T06:07:21Z: moved to ready: follows S-1048, which moved to ready
+- 2026-12-30T06:12:04Z: moved to in-progress: follows S-1048, which moved to in-progress
