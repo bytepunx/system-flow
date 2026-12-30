@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 100
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 12
-      output: 52
-      cache_read: 847954
-      cache_write: 77857
-      cost: 0.7231
+      input: 191
+      output: 6808
+      cache_read: 915931
+      cache_write: 40578
+      cost: 0.6447
+    - model: claude-sonnet-5-6
+      input: 65
+      output: 49734
+      cache_read: 2745609
+      cache_write: 306867
+      cost: 1.5392
 ---
 # T-4663 Decide in an ADR how the HTTP MCP server holds a run's caller to its role
 

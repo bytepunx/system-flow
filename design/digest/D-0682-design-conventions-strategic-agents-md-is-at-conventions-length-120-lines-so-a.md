@@ -2,7 +2,7 @@
 id: D-0682
 title: design/conventions/strategic-agents.md is at conventions.length, 120 lines, so a new rule for the planner goes into a convention with no roles, such as documentation.md's project additions, which the planner reads too
 kind: decision
-sources: [S-0856, T-3635, S-0852, S-0962, S-1061, T-4512, S-1065, T-4535]
+sources: [S-0856, T-3635, S-0852, S-0962, S-1061, T-4512, S-1065, T-4535, S-1088]
 topics: [planning, documentation, orchestration, conventions]
 paths: [design/conventions/strategic-agents.md, design/conventions/documentation.md, template/root/design/conventions/strategic-agents.md]
 date: 2026-11-28
@@ -53,4 +53,6 @@ S-1065 cited this entry and folded two rules in the same way, where T-4535 had a
 
 So a rule for a strategic role does not rest on a convention whose `roles` leave that role out.
 
-Sources: S-0856, T-3635, S-0852, S-0962, S-1061, T-4512, S-1065, T-4535.
+S-1088 cited this entry when it named the assistant and the merger in the convention: it widened the first rule and added no bullet. From its narrative's Decisions (`wip/archive/agents/S-1088.md`): "The file stays at 120 lines (D-0682)."
+
+Sources: S-1088, S-0856, T-3635, S-0852, S-0962, S-1061, T-4512, S-1065, T-4535.

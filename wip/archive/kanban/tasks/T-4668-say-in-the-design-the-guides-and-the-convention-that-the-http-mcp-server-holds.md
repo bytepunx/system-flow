@@ -24,16 +24,16 @@ touches: [design/system/strategic-agents.md, design/system/flai-cli.md, docs/use
 after: [T-4667]
 usage:
   source: log
-  seconds: 197
+  seconds: 214
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 12
-      output: 39
-      cache_read: 554421
-      cache_write: 50027
-      cost: 0.4721
+      input: 124
+      output: 4445
+      cache_read: 598001
+      cache_write: 26493
+      cost: 0.4209
 ---
 # T-4668 Say in the design, the guides, and the convention that the HTTP MCP server holds a run to its role, and close I-0478
 

@@ -3,12 +3,21 @@ id: T-4466
 type: task
 nature: improvement
 title: The documents page links the artifact IDs in a document's front matter values
-status: backlog
+status: done
 parent: S-1051
 owner: alex
 created: 2026-12-23T05:55:46Z
-updated: 2026-12-29T23:41:29Z
-transitions: []
+updated: 2026-12-30T08:58:35Z
+transitions:
+  - to: ready
+    at: 2026-12-30T08:54:50Z
+    by: agent-S-1051
+  - to: in-progress
+    at: 2026-12-30T08:54:50Z
+    by: agent-S-1051
+  - to: done
+    at: 2026-12-30T08:58:35Z
+    by: agent-S-1051
 stream: S-1051
 tags: [dashboard]
 touches: ["flaiover/src/routes/docs/[...path]/+page.svelte", flaiover/src/routes/docs/docs.svelte.test.ts]

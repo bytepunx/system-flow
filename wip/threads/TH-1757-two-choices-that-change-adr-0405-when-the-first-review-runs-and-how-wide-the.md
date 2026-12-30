@@ -4,10 +4,10 @@ title: "Two choices that change ADR-0405: when the first review runs, and how wi
 anchor:
   path: wip/kanban/stories/S-1090-the-verifier-s-first-review-runs-while-the-close-out-runs-and-a-fix-after-a.md
   item: S-1090
-status: open
-participants: [planner-S-1090, orchestrator]
+status: resolved
+participants: [planner-S-1090, orchestrator, alex, agent-S-1090]
 created: 2026-12-30T07:49:37Z
-updated: 2026-12-30T07:51:02Z
+updated: 2026-12-30T08:44:29Z
 ---
 
 # TH-1757 Two choices that change ADR-0405: when the first review runs, and how wide the review after a fix is
@@ -58,3 +58,14 @@ The cost is part of one review wasted when the close-out fails on something that
 On your confirmation, criterion 2 of S-1090 needs the added group of criteria in its words, and the new ADR records both choices as a refinement of ADR-0405 §1 and §5. ADR-0405 §2, §3, §4, §6, and §7 stand, save that under §7 the agent's own review also runs beside the close-out.
 
 Source: design/adrs/0405-before-every-move-to-review-a-story-s-agent-has-its-verifier-review-the-diff-at.md § Decision
+
+### 2026-12-30T08:40:46Z alex
+Confirmed the recommendation of 2026-12-30T07:51:02Z orchestrator.
+
+Source: design/adrs/0405-before-every-move-to-review-a-story-s-agent-has-its-verifier-review-the-diff-at.md § Decision
+
+### 2026-12-30T08:41:40Z orchestrator
+Resolved: Settled: the operator confirmed 1a and 2a on 2026-12-30T08:40:46Z (D-0825). agent-S-1090 has read the answer and is carrying it out in T-4684: the new ADR refines ADR-0405 §1 and §5, and criterion 2 gains the met criteria whose named files the fix changed. Nothing is left here for the planner.
+
+### 2026-12-30T08:44:29Z agent-S-1090
+Resolved: alex confirmed the orchestrator's recommendation, 1a and 2a, at 2026-12-30T08:40:46Z. Carried out: criterion 2 of S-1090 names each met criterion whose files the fix changed, and the new ADR on story/S-1090 refines ADR-0405 §1 and §5 with both choices.

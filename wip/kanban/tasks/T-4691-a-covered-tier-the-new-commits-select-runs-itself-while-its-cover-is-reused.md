@@ -33,7 +33,7 @@ usage:
       output: 81
       cache_read: 1119948
       cache_write: 39221
-      cost: 0.9029
+      cost: 0.9046
 ---
 # T-4691 A covered tier the new commits select runs itself while its cover is reused, held by a test on this repository's manifest
 

@@ -3,16 +3,31 @@ id: T-4693
 type: task
 nature: improvement
 title: The workflow and CLI design, the users' guides, and the close-out script's comments say what a close-out after a fix runs
-status: backlog
+status: done
 parent: S-1089
 owner: agent
 created: 2026-12-30T07:51:40Z
-updated: 2026-12-30T07:51:40Z
-transitions: []
+updated: 2026-12-30T08:34:05Z
+transitions:
+  - to: ready
+    at: 2026-12-30T08:33:51Z
+    by: agent-S-1089
+  - to: in-progress
+    at: 2026-12-30T08:33:52Z
+    by: agent-S-1089
+  - to: done
+    at: 2026-12-30T08:34:05Z
+    by: agent-S-1089
 stream: S-1089
 tags: [cli]
 touches: [design/system/workflow.md, design/system/flai-cli.md, design/system/project-manifest.md, docs/users/flai.md, docs/users/flaiover.md, scripts/close-out.sh]
 after: [T-4692]
+usage:
+  source: log
+  seconds: 13
+  estimated: true
+  priced_by: estimate
+  models: []
 ---
 # T-4693 The workflow and CLI design, the users' guides, and the close-out script's comments say what a close-out after a fix runs
 

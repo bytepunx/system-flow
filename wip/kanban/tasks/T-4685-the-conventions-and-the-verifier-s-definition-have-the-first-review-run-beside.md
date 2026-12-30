@@ -3,16 +3,34 @@ id: T-4685
 type: task
 nature: improvement
 title: The conventions and the verifier's definition have the first review run beside the close-out, and a fix reviewed on its own
-status: backlog
+status: in-progress
 parent: S-1090
 owner: alex
 created: 2026-12-30T07:49:53Z
-updated: 2026-12-30T07:49:53Z
-transitions: []
+updated: 2026-12-30T08:44:47Z
+transitions:
+  - to: ready
+    at: 2026-12-30T08:44:45Z
+    by: agent-S-1090
+  - to: in-progress
+    at: 2026-12-30T08:44:47Z
+    by: agent-S-1090
 stream: S-1090
 tags: [conventions, template]
 touches: [design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/delegation.md, template/root/design/conventions/delegation.md, ".claude/agents/verifier.md", template/root/.claude/agents/verifier.md, template/CHANGELOG.md]
 after: [T-4684]
+usage:
+  source: log
+  seconds: 724
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 22
+      output: 97
+      cache_read: 824900
+      cache_write: 111513
+      cost: 1.5972
 ---
 # T-4685 The conventions and the verifier's definition have the first review run beside the close-out, and a fix reviewed on its own
 

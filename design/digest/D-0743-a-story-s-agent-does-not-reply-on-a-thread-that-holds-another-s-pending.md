@@ -9,7 +9,7 @@ date: 2026-12-10
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-1090]
 ---
 
 # D-0743 A story's agent does not reply on a thread that holds another's pending recommendation to the operator, since a plain reply from anyone but the opener marks it answered and the recommendation can no longer be confirmed; it asks on a thread of its own

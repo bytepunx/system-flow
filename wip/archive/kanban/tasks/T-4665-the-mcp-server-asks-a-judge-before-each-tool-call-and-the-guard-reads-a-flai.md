@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 779
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 11
-      output: 27
-      cache_read: 620687
-      cache_write: 21852
-      cost: 0.5018
+      input: 132
+      output: 4725
+      cache_read: 635678
+      cache_write: 28162
+      cost: 0.4475
 ---
 # T-4665 The MCP server asks a judge before each tool call, and the guard reads a flai tool's raw arguments for it
 

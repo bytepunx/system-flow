@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1385
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 35
-      output: 123
-      cache_read: 4258719
-      cache_write: 143247
-      cost: 3.438
+      input: 907
+      output: 32368
+      cache_read: 4354959
+      cache_write: 192936
+      cost: 3.0655
 ---
 # T-4666 flai guard refuses a role's and a sub-agent's shell line that takes the MCP server's bearer
 

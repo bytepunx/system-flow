@@ -3,10 +3,10 @@ id: S-1086
 type: story
 nature: improvement
 title: The HTTP MCP server registers every tool for every bound caller and gates only the orchestrator's role, while a run's bearer is in its agent's environment, so a role's own shell can call tools its role file and the guard hook withhold
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-30T05:57:30Z
-updated: 2026-12-30T07:11:32Z
+updated: 2026-12-30T08:58:38Z
 transitions:
   - to: ready
     at: 2026-12-30T06:04:54Z
@@ -14,6 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-12-30T06:12:04Z
     by: agent-S-1086
+  - to: review
+    at: 2026-12-30T08:43:36Z
+    by: agent-S-1086
+  - to: validate
+    at: 2026-12-30T08:47:59Z
+    by: flai
+  - to: done
+    at: 2026-12-30T08:58:38Z
+    by: orchestrator
 tags: [flai]
 topics: [mcp, security]
 touches: [design/adrs, flai/internal/serve/agents.go, flai/internal/serve/agents_state.go, flai/internal/serve/assistant.go, flai/internal/serve/agents_state_test.go, flai/internal/serve/assistant_test.go, flai/internal/mcpserver/gate.go, flai/internal/mcpserver/gate_test.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/orchestrate.go, flai/internal/guard/claudecode.go, flai/internal/guard/claudecode_test.go, flai/internal/guard/mcpbearer.go, flai/internal/guard/mcpbearer_test.go, flai/internal/guard/call.go, flai/internal/guard/guard.go, flai/cmd/guard.go, flai/cmd/mcp_http.go, flai/cmd/mcp_judge.go, flai/cmd/mcp_judge_test.go, flai/cmd/mcp_http_test.go, docs/users/flai-reference.md, docs/users/flai.md, docs/operators/index.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/conventions/strategic-agents.md, template/root/design/conventions/strategic-agents.md, template/CHANGELOG.md, design/issues/I-0478-the-http-mcp-server-registers-every-tool-for-every-bound-caller-and-gates-only.md, design/issues/summary.md, flai/internal/serve/agents_test.go, flai/internal/harness/container.go, flai/internal/harness/container_test.go, flai/internal/serve/container.go, flai/internal/serve/container_test.go, design/issues/I-0590-on-the-host-a-role-can-read-the-project-s-mcp-token-with-its-harness-s-read.md, design/issues/I-0591-the-http-mcp-server-s-orchestrator-permission-checks-read-the-manifest-as-it.md, design/issues/I-0592-over-http-auto-approve-never-reaches-a-story-s-agent-whose-configured-name-the.md]
@@ -27,21 +36,32 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 1906
-  estimated: true
-  priced_by: estimate
+  seconds: 9115
+  priced_by: harness
   turns:
     - day: 2026-12-30
-      test_runs: 12
+      test_runs: 18
       hand_edits: 1
-      work: 35
+      work: 89
+  subagents:
+    - type: verifier
+      runs: 5
+      calls: 66
+      cost: 3.6133
+      last: 2026-12-30T08:40:24Z
   models:
     - model: claude-opus-5-6
-      input: 102
-      output: 489
-      cache_read: 8969844
-      cache_write: 788078
-      cost: 7.6213
+      input: 4472
+      output: 159664
+      cache_read: 21482232
+      cache_write: 951717
+      cost: 15.1214
+    - model: claude-sonnet-5-6
+      input: 152
+      output: 116753
+      cache_read: 6445413
+      cache_write: 720382
+      cost: 3.6133
   strategic:
     - kind: planner
       seconds: 351
@@ -54,15 +74,21 @@ usage:
           cache_write: 382435
           cost: 5.0021
     - kind: orchestrator
-      seconds: 237
+      seconds: 374
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 35
-          output: 374
-          cache_read: 1633179
-          cache_write: 92674
-          cost: 2.1714
+          input: 45
+          output: 465
+          cache_read: 1953674
+          cache_write: 173525
+          cost: 2.6712
+        - model: claude-sonnet-5-6
+          input: 18
+          output: 90
+          cache_read: 584974
+          cache_write: 149219
+          cost: 0.3863
     - kind: analyzer
       seconds: 160
       estimated: true
@@ -96,6 +122,19 @@ forecast:
 finalized:
   by: orchestrator
   at: 2026-12-30T06:04:00Z
+evidence:
+  - criterion: The cause I-0478 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 866b87bc308801ecbb083589f5abe49e98f89f82
+    files: [flai/internal/mcpserver/gate.go, flai/internal/mcpserver/server.go, flai/cmd/mcp_judge.go, flai/cmd/mcp_http.go, flai/cmd/mcp_judge_test.go, flai/internal/serve/agents.go, flai/internal/serve/agents_state.go, flai/internal/serve/assistant.go, flai/internal/guard/mcpbearer.go, flai/internal/harness/container.go, flai/internal/serve/container.go]
+    test: "TestMCPOverHTTPRefusesARunTheToolsItsRoleFileWithholds fails without the judge and passes with it; the close-out passed at this commit"
+    by: agent-S-1086
+    at: 2026-12-30T08:43:19Z
+  - criterion: "I-0478 is closed with `flai issue close I-0478 --reason` saying what fixed it"
+    commit: 866b87bc308801ecbb083589f5abe49e98f89f82
+    files: [design/issues/I-0478-the-http-mcp-server-registers-every-tool-for-every-bound-caller-and-gates-only.md, design/issues/summary.md]
+    test: "I-0478 is status closed with the reason naming S-1086, ADR-0413, and what stays open; flai check passed in the close-out"
+    by: agent-S-1086
+    at: 2026-12-30T08:43:19Z
 ---
 # S-1086 The HTTP MCP server registers every tool for every bound caller and gates only the orchestrator's role, while a run's bearer is in its agent's environment, so a role's own shell can call tools its role file and the guard hook withhold
 
@@ -104,8 +143,8 @@ finalized:
 This story remediates [I-0478](../../../design/issues/I-0478-the-http-mcp-server-registers-every-tool-for-every-bound-caller-and-gates-only.md), "The HTTP MCP server registers every tool for every bound caller and gates only the orchestrator's role, while a run's bearer is in its agent's environment, so a role's own shell can call tools its role file and the guard hook withhold", which the analyses in [2026-12-14-all.md](../../../design/analysis/2026-12-14-all.md), [2026-12-21-all.md](../../../design/analysis/2026-12-21-all.md) and [2026-12-30-all.md](../../../design/analysis/2026-12-30-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0478 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0478 is closed with `flai issue close I-0478 --reason` saying what fixed it
+- [x] The cause I-0478 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0478 is closed with `flai issue close I-0478 --reason` saying what fixed it
 
 ## Tasks
 - T-4663 Decide in an ADR how the HTTP MCP server holds a run's caller to its role
@@ -148,3 +187,16 @@ Read, not run: the gap itself, as the analyses say. T-4667's test is the first t
 **Forecast.** 2h. `flai forecast` says 1h33m, from only 3 stories of this size on this model. Raised because S-0897, on the same server and packages, took 1h32m of agent work in five tasks. This has six, with a test for each role.
 
 **Cost of delay.** 15 USD a week: `flai cod`'s figure, unadjusted, from the 6m a cycle asked on TH-1746, which the orchestrator set. No occurrence is recorded, so it prices upkeep and not the exposure.
+- 2026-12-30T08:47:59Z: moved to validate: approved by orchestrator at 2026-12-30T08:46:31Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 866b87bc308801ecbb083589f5abe49e98f89f82
+- Lane: S-1086-20261230T084800Z
+- Enqueued verified: 866b87bc308801ecbb083589f5abe49e98f89f82
+- At: 2026-12-30T08:58:38Z
+
+Verdict: accept, both criteria met, at 866b87bc308801ecbb083589f5abe49e98f89f82
+
+- 1: flai/cmd/mcp_judge.go, flai/cmd/mcp_http.go, flai/cmd/guard.go, flai/internal/mcpserver/gate.go, flai/internal/mcpserver/server.go, flai/internal/mcpserver/orchestrate.go, flai/internal/serve/agents.go, flai/internal/serve/agents_state.go, flai/internal/serve/assistant.go, flai/internal/serve/container.go, flai/internal/guard/call.go, flai/internal/guard/claudecode.go, flai/internal/guard/guard.go, flai/internal/guard/mcpbearer.go, flai/internal/harness/container.go, flai/cmd/mcp_judge_test.go, flai/internal/mcpserver/gate_test.go, flai/internal/guard/mcpbearer_test.go
+- 2: design/issues/I-0478-the-http-mcp-server-registers-every-tool-for-every-bound-caller-and-gates-only.md, design/issues/summary.md

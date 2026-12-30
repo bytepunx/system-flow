@@ -3,15 +3,47 @@ id: T-4684
 type: task
 nature: improvement
 title: "An ADR has the first review run beside the first close-out and a fix reviewed on its own, refining ADR-0405 §1 and §5"
-status: backlog
+status: done
 parent: S-1090
 owner: alex
 created: 2026-12-30T07:49:30Z
-updated: 2026-12-30T07:50:44Z
-transitions: []
+updated: 2026-12-30T08:44:39Z
+transitions:
+  - to: ready
+    at: 2026-12-30T08:41:13Z
+    by: agent-S-1090
+  - to: in-progress
+    at: 2026-12-30T08:41:14Z
+    by: agent-S-1090
+  - to: done
+    at: 2026-12-30T08:44:38Z
+    by: agent-S-1090
 stream: S-1090
 tags: [conventions]
-touches: [design/adrs/README.md]
+touches: [design/adrs/README.md, design/adrs/0416-a-story-s-agent-has-its-verifier-review-the-diff-while-the-first-close-out-runs.md]
+usage:
+  source: log
+  seconds: 204
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 12
+      output: 44
+      cache_read: 1586354
+      cache_write: 28800
+      cost: 2.7547
+  strategic:
+    - kind: orchestrator
+      seconds: 11
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 6
+          output: 37
+          cache_read: 197097
+          cache_write: 34796
+          cost: 0.2888
 ---
 # T-4684 An ADR has the first review run beside the first close-out and a fix reviewed on its own, refining ADR-0405 §1 and §5
 

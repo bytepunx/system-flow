@@ -33,7 +33,7 @@ usage:
       output: 12
       cache_read: 396174
       cache_write: 10936
-      cost: 0.3171
+      cost: 0.3177
 ---
 # T-4690 flai verify runs again the tiers the branch's new commits select, and reuses the rest, when the head descends from the last report's commit
 

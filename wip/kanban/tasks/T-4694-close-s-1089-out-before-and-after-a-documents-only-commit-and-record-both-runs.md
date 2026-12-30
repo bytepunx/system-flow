@@ -3,16 +3,37 @@ id: T-4694
 type: task
 nature: improvement
 title: Close S-1089 out before and after a documents-only commit, and record both runs by step in its narrative
-status: backlog
+status: done
 parent: S-1089
 owner: agent
 created: 2026-12-30T07:51:42Z
-updated: 2026-12-30T07:51:42Z
-transitions: []
+updated: 2026-12-30T08:40:06Z
+transitions:
+  - to: ready
+    at: 2026-12-30T08:34:13Z
+    by: agent-S-1089
+  - to: in-progress
+    at: 2026-12-30T08:34:13Z
+    by: agent-S-1089
+  - to: done
+    at: 2026-12-30T08:40:06Z
+    by: agent-S-1089
 stream: S-1089
 tags: [cli]
 touches: [wip/agents/S-1089.md]
 after: [T-4693]
+usage:
+  source: log
+  seconds: 353
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 18
+      output: 129
+      cache_read: 3025083
+      cache_write: 16023
+      cost: 2.3731
 ---
 # T-4694 Close S-1089 out before and after a documents-only commit, and record both runs by step in its narrative
 

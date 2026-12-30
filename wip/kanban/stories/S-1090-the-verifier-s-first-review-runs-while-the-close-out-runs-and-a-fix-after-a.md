@@ -6,7 +6,7 @@ title: The verifier's first review runs while the close-out runs, and a fix afte
 status: in-progress
 owner: alex
 created: 2026-12-30T07:45:37Z
-updated: 2026-12-30T08:27:06Z
+updated: 2026-12-30T08:56:57Z
 transitions:
   - to: ready
     at: 2026-12-30T07:57:13Z
@@ -16,10 +16,13 @@ transitions:
     by: agent-S-1090
 blocked:
   - from: 2026-12-30T08:27:06Z
+    until: 2026-12-30T08:40:47Z
     reason: awaiting the operator on TH-1757
+  - from: 2026-12-30T08:51:36Z
+    reason: awaiting the operator on TH-1764
 tags: [cli, conventions, template]
 topics: [delegation, acceptance, workflow, testing]
-touches: [design/adrs/README.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/delegation.md, template/root/design/conventions/delegation.md, ".claude/agents/verifier.md", template/root/.claude/agents/verifier.md, template/CHANGELOG.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, design/system/workflow.md, design/system/agent-context.md, design/system/flai-cli.md, design/system/workflow-agents.md, docs/users/flai.md, docs/users/flaiover.md]
+touches: [design/adrs/README.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/delegation.md, template/root/design/conventions/delegation.md, ".claude/agents/verifier.md", template/root/.claude/agents/verifier.md, template/CHANGELOG.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, design/system/workflow.md, design/system/agent-context.md, design/system/flai-cli.md, design/system/workflow-agents.md, docs/users/flai.md, docs/users/flaiover.md, design/adrs/0416-a-story-s-agent-has-its-verifier-review-the-diff-while-the-first-close-out-runs.md, design/system/conventions.md, docs/operators/index.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -29,9 +32,27 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 1007
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-30
+      hand_edits: 2
+      work: 18
+  subagents:
+    - type: general-purpose
+      runs: 3
+      calls: 24
+      cost: 2.6897
+      last: 2026-12-30T08:45:31Z
+  models:
+    - model: claude-opus-5-6
+      input: 100
+      output: 4332
+      cache_read: 5168569
+      cache_write: 680669
+      cost: 9.9834
   strategic:
     - kind: planner
       seconds: 543
@@ -44,15 +65,15 @@ usage:
           cache_write: 667963
           cost: 10.2814
     - kind: orchestrator
-      seconds: 185
+      seconds: 236
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 31
-          output: 218
-          cache_read: 1146918
-          cache_write: 239326
-          cost: 1.7279
+          input: 55
+          output: 363
+          cache_read: 1934736
+          cache_write: 381080
+          cost: 2.8859
         - model: claude-sonnet-5-6
           input: 7
           output: 50
@@ -98,7 +119,7 @@ The goal is fewer rounds for the same review. The first review does not need the
 ## Acceptance criteria
 
 - [ ] The conventions and the story agent's prompt have the agent hand the diff `main...story/S-nnnn` and each criterion to a verifier when it asks flai serve for the first close-out, and take up the review's findings and the close-out's verdict together, so that one commit carries the fixes for both
-- [ ] After a fix, the agent hands a verifier the diff from the reviewed head to the new head, the criteria the review before it found unmet, and its other findings; the verifier answers for each whether it is now met, and names anything the fix itself broke. No whole review of `main...story/S-nnnn` runs again unless the fix changed files outside what the findings named
+- [ ] After a fix, the agent hands a verifier the diff from the reviewed head to the new head, the criteria the review before it found unmet, its other findings, and each criterion it found met whose named files the fix changed (TH-1757); the verifier answers for each whether it is now met, and names anything the fix itself broke. No whole review of `main...story/S-nnnn` runs again unless the fix changed files outside what the findings named
 - [ ] Before the move to review, a close-out has passed at the branch's head, and every criterion has been found met by a review, the first or one of a fix, that covers the changes up to that head: a criterion is ticked with the files the verifier named for it, as ADR-0404 §6 has it, and a criterion met in part is still never ticked
 - [ ] `flai guard` and the tools let a story's agent wait for the close-out's `verified` event while its verifier runs, or the convention says how the agent waits for both, and a test or a tried run recorded in the narrative shows the two running at once
 - [ ] Where the harness has no sub-agents or the verifier is off, the agent reviews the diff itself while the close-out runs, in the same order

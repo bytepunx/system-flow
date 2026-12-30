@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 30
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 4
-      output: 54
-      cache_read: 46820
-      cache_write: 13746
-      cost: 0.0473
+      input: 12
+      output: 445
+      cache_read: 59923
+      cache_write: 2655
+      cost: 0.0422
 ---
 # T-4667 Over HTTP, a call that presents a run's credential is judged by the guard as that run's role
 

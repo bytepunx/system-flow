@@ -3,16 +3,37 @@ id: T-4687
 type: task
 nature: improvement
 title: The story agent's prompt has the review run beside the close-out and a fix reviewed on its own, with and without a verifier
-status: backlog
+status: done
 parent: S-1090
 owner: alex
 created: 2026-12-30T07:50:14Z
-updated: 2026-12-30T07:50:14Z
-transitions: []
+updated: 2026-12-30T08:57:05Z
+transitions:
+  - to: ready
+    at: 2026-12-30T08:44:57Z
+    by: agent-S-1090
+  - to: in-progress
+    at: 2026-12-30T08:44:58Z
+    by: agent-S-1090
+  - to: done
+    at: 2026-12-30T08:57:05Z
+    by: agent-S-1090
 stream: S-1090
 tags: [cli]
 touches: [flai/internal/harness/harness.go, flai/internal/harness/harness_test.go]
-after: [T-4685]
+after: [T-4684]
+usage:
+  source: log
+  seconds: 713
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 21
+      output: 67
+      cache_read: 675544
+      cache_write: 117912
+      cost: 1.3534
 ---
 # T-4687 The story agent's prompt has the review run beside the close-out and a fix reviewed on its own, with and without a verifier
 

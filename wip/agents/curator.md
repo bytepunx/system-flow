@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 646.0505
-accrued_seconds: 109540
-tasks_completed: 473
-last_run: 2026-12-30T08:12:49Z
+accrued_cost: 648.5360
+accrued_seconds: 110158
+tasks_completed: 474
+last_run: 2026-12-30T08:37:22Z
 ---
 
 # Curator activity
@@ -3794,3 +3794,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0690, D-0735, D-0810, D-0820
 - Seconds: 179
 - Cost: 1.6810 USD, estimated
+
+### 2026-12-30T08:37:22Z
+
+- Summary: Took in S-1088, the only story accepted since the last run, and TH-1761: wrote D-0824 (a story that adds a built-in role, a host action for one, or a board state names it in the lists two Go tests hold, and searches the design, docs, and command help for the lists no test holds; I-0595, still open, names stale ones); merged S-1088 into D-0554 and D-0682; left D-0823, written at once from the operator's answer on TH-1761, active and unchanged, as the ADR that records it, ADR-0415, is not on main yet; absorbed nothing, having searched the design on all active entries' titles and read closely only about 24 of the likeliest matches, none of which a document states in full; `flai digest compact` compacted nothing and rewrote the citers of three entries, D-0554, D-0690, and D-0743; and left out S-1088's other decisions, as `design/conventions/strategic-agents.md` states which roles its rules bind and the rest were one-off corrections or are recorded in I-0594 and I-0595.
+- Trigger: accepted S-1088
+- Items: D-0554, D-0682, D-0690, D-0743, D-0824
+- Seconds: 618
+- Cost: 2.4855 USD, estimated

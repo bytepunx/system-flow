@@ -6,7 +6,7 @@ title: A close-out after a new commit on the story's branch runs again only the 
 status: in-progress
 owner: alex
 created: 2026-12-30T07:45:24Z
-updated: 2026-12-30T08:26:59Z
+updated: 2026-12-30T08:48:40Z
 transitions:
   - to: ready
     at: 2026-12-30T07:57:13Z
@@ -23,7 +23,7 @@ blocked:
     reason: awaiting the operator on TH-1761
 tags: [cli]
 topics: [testing, verify, workflow]
-touches: [design/adrs, design/adrs/README.md, flai/internal/verify/story.go, flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go, flai/internal/verifyrecord/record.go, flai/internal/verifyrecord/record_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/suites_e2e_test.go, flai/cmd/accept_suites_test.go, docs/users/flai-reference.md, design/system/workflow.md, design/system/flai-cli.md, design/system/project-manifest.md, docs/users/flai.md, docs/users/flaiover.md, scripts/close-out.sh, wip/agents/S-1089.md, flai/internal/verify/record.go]
+touches: [design/adrs, design/adrs/README.md, flai/internal/verify/story.go, flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go, flai/internal/verifyrecord/record.go, flai/internal/verifyrecord/record_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/accept_suites_test.go, docs/users/flai-reference.md, design/system/workflow.md, design/system/flai-cli.md, design/system/project-manifest.md, docs/users/flai.md, docs/users/flaiover.md, scripts/close-out.sh, wip/agents/S-1089.md, flai/internal/verify/record.go, design/issues/I-0596-some-tiers-paths-leave-out-files-their-result-depends-on-so-a-commit-that.md, design/issues/summary.md, design/adrs/0415-at-a-head-that-descends-from-the-reported-commit-on-the-same-base-commit-flai.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -34,20 +34,27 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 1005
+  seconds: 1824
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-30
-      hand_edits: 3
-      work: 22
+      test_runs: 1
+      hand_edits: 4
+      work: 38
+  subagents:
+    - type: verifier
+      runs: 1
+      calls: 0
+      cost: 0
+      last: 2026-12-30T08:40:06Z
   models:
     - model: claude-opus-5-6
-      input: 60
-      output: 361
-      cache_read: 4075471
-      cache_write: 578701
-      cost: 3.6251
+      input: 96
+      output: 547
+      cache_read: 9707076
+      cache_write: 681825
+      cost: 8.107
   strategic:
     - kind: planner
       seconds: 88

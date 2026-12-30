@@ -3,12 +3,21 @@ id: T-4465
 type: task
 nature: improvement
 title: A markdown core rule links each bare artifact ID outside links and code
-status: backlog
+status: done
 parent: S-1051
 owner: alex
 created: 2026-12-23T05:55:42Z
-updated: 2026-12-29T23:41:25Z
-transitions: []
+updated: 2026-12-30T08:52:35Z
+transitions:
+  - to: ready
+    at: 2026-12-30T08:44:38Z
+    by: agent-S-1051
+  - to: in-progress
+    at: 2026-12-30T08:44:39Z
+    by: agent-S-1051
+  - to: done
+    at: 2026-12-30T08:52:35Z
+    by: agent-S-1051
 stream: S-1051
 tags: [dashboard]
 touches: [flaiover/src/lib/markdown.ts, flaiover/src/lib/markdown.test.ts]

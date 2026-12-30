@@ -3,16 +3,37 @@ id: T-4686
 type: task
 nature: improvement
 title: The workflow, sub-agent, and CLI designs and the user guides say when the first review runs and what a fix's review reads
-status: backlog
+status: done
 parent: S-1090
 owner: alex
 created: 2026-12-30T07:50:01Z
-updated: 2026-12-30T07:50:01Z
-transitions: []
+updated: 2026-12-30T08:56:57Z
+transitions:
+  - to: ready
+    at: 2026-12-30T08:44:48Z
+    by: agent-S-1090
+  - to: in-progress
+    at: 2026-12-30T08:44:48Z
+    by: agent-S-1090
+  - to: done
+    at: 2026-12-30T08:56:56Z
+    by: agent-S-1090
 stream: S-1090
 tags: [cli]
-touches: [design/system/workflow.md, design/system/agent-context.md, design/system/flai-cli.md, design/system/workflow-agents.md, docs/users/flai.md, docs/users/flaiover.md]
+touches: [design/system/workflow.md, design/system/agent-context.md, design/system/flai-cli.md, design/system/workflow-agents.md, docs/users/flai.md, docs/users/flaiover.md, design/system/conventions.md, docs/operators/index.md]
 after: [T-4684]
+usage:
+  source: log
+  seconds: 723
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 24
+      output: 89
+      cache_read: 965691
+      cache_write: 135457
+      cost: 1.8782
 ---
 # T-4686 The workflow, sub-agent, and CLI designs and the user guides say when the first review runs and what a fix's review reads
 

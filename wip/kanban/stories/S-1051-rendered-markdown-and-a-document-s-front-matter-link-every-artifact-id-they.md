@@ -3,15 +3,18 @@ id: S-1051
 type: story
 nature: improvement
 title: Rendered markdown and a document's front matter link every artifact ID they name, outside links and code
-status: ready
+status: in-progress
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:41Z
-updated: 2026-12-30T08:09:40Z
+updated: 2026-12-30T08:43:44Z
 transitions:
   - to: ready
     at: 2026-12-30T06:08:37Z
     by: alex
+  - to: in-progress
+    at: 2026-12-30T08:43:44Z
+    by: agent-S-1051
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/markdown.ts, flaiover/src/lib/markdown.test.ts, "flaiover/src/routes/docs/[...path]/+page.svelte", flaiover/src/routes/docs/docs.svelte.test.ts, design/system/flaiover-dashboard.md, design/tech/markdown.md]

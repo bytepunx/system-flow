@@ -32,7 +32,7 @@ usage:
       output: 20
       cache_read: 565544
       cache_write: 62696
-      cost: 0.4893
+      cost: 0.4902
 ---
 # T-4689 Decide in an ADR which tiers a close-out runs again after a new commit on the story's branch, and which it reuses
 
