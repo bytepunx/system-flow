@@ -17,9 +17,11 @@
 #   multiply: at GOMAXPROCS=4 three runs used 4.2 to 4.6 cores on average, and
 #   at 2 three used 3.5 to 3.7 and took about as long.
 # - With --packages first, the packages given as arguments, and no other, on one
-#   core (-p 1, GOMAXPROCS=1), so that several stories closing out at once do
-#   not saturate the host (S-0722): the integration-changed tier, which a
-#   close-out runs in the whole suite's place.
+#   core (-p 1, GOMAXPROCS=1), so that several runs at once do not saturate the
+#   host (S-0722): the integration-changed tier, which runs only by its suite,
+#   flai test --suite integration-changed <paths>, and in no close-out
+#   (ADR-0411). A close-out runs the go-test tier: the changed packages alone,
+#   with -short, on two cores.
 # - With --race first, the whole suite under the race detector on every core, as
 #   the manual race tier (flai test race) and make flai-test do. The other two
 #   run without it.

@@ -146,7 +146,7 @@ A tier's `queue` and `when` are retired. The workflow file says what they said: 
 - **The upgrade.** `flai upgrade`, when it adds the template's workflow file to a project that has none, writes the mapped `verify` and `when` on the move to review and the acceptance, and says so in its plan. A project's own file it never writes.
 - **The new key.** `when` inside `verify` is listed in the fields file ([Fields an older flai does not know](work-hierarchy.md#fields-an-older-flai-does-not-know)), so the first publish from the release that carries it raises `flai.minimum`. An older flai refuses a file that gives it. The template's file and the baseline give no `when` before that release is the oldest a project runs. The manifest still parses and checks `queue` and `when`, for a project whose keys are honoured.
 
-This repository's workflow file gives `verify.when` for `integration` and `smoke` on the acceptance alone, `verify: {suites: all, when: {integration: ["flai/**", "template/**"], smoke: ["flai/**", "template/**"]}}`, and neither tier gives `queue` or `when` (S-0927). With the validating lane on the board, the merge queue builds no batch, so the queue cannot batch and `when` defers nothing. The moves before the lane name their suites instead, and leave the two out ([ADR-0409](../adrs/0409-this-repository-runs-its-whole-integration-and-smoke-suites-in-the-validating.md), [What this repository runs before the lane and in it](#what-this-repository-runs-before-the-lane-and-in-it-s-1078)).
+This repository's workflow file gives `verify.when` for `integration` and `smoke` on the acceptance alone, `verify: {suites: all, when: {integration: ["flai/**", "template/**"], smoke: ["flai/**", "template/**"]}}`, and neither tier gives `queue` or `when` (S-0927). With the validating lane on the board, the merge queue builds no batch, so the queue cannot batch and `when` defers nothing. The moves before the lane name their suites instead, and leave out every suite that runs an integration tier ([ADR-0411](../adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md), [What this repository runs before the lane and in it](#what-this-repository-runs-before-the-lane-and-in-it-s-1078)).
 
 ## Pull policy
 
@@ -557,24 +557,24 @@ Each story's card in the lane gets `lane_step` (`flai/internal/hostapi/board_reb
 
 ### What this repository runs before the lane and in it (S-1078)
 
-The whole `integration` and `smoke` suites run in the validating lane alone ([ADR-0409](../adrs/0409-this-repository-runs-its-whole-integration-and-smoke-suites-in-the-validating.md)).
+The whole `integration` and `smoke` suites run in the validating lane alone ([ADR-0409](../adrs/0409-this-repository-runs-its-whole-integration-and-smoke-suites-in-the-validating.md)), and no close-out runs an integration tier or the tests of a package that only imports a changed one ([ADR-0411](../adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md)).
 
 | Step | Suites | Go tests |
 |------|--------|----------|
-| Close-out, in progress or in review | `static`, `behavior`, `integration-changed` | The changed packages and every package that imports them, real-git tests included, on one core |
-| The lane, `validate` | `integration`, `smoke` | The whole suite, on four cores |
+| Close-out, in progress or in review | `static`, `behavior` | The changed packages alone, with `-short`, on two cores: `go-test` |
+| The lane, `validate` | `integration`, `smoke` | The whole suite, every package and the real-git tests included, on four cores |
 
 The moves from in-progress to review and from review to `validate` name the close-out's suites. The second does so because a close-out runs the suites of the moves out of the state its story is in. The acceptance keeps `all`, since the lane's pull judges a story in review by the suites the acceptance lists. A story whose paths select none of a suite's tiers runs none of them, so one that changes only documents runs the check and the markdown lint before the lane, and no test in it. Before the lane, the repository check is `flai verify`'s own `check` step and the markdown lint the `markdown` tier; `smoke`'s `check.sh` and `lint-md.sh` run in the lane.
 
-`flai test --suite integration-changed <paths>` runs the same scoped tier between tasks, so a real-git test is seen to pass or fail before the close-out.
+So a test of a package that only imports a changed one, and a test that needs real git, first run in the lane. One that a story breaks passes the story's close-out and its review, and the lane sends the story back to in-progress with a thread that names the test. The scoped tier `integration-changed`, a suite no move names, runs before the close-out when an agent names it: `flai test --suite integration-changed <paths>` runs the tests of the changed packages and their importers without `-short`.
 
 `TestRepositoryRunsIntegrationAndSmokeWholeInTheLaneAlone` in `flai/internal/verify` and the `TestRepositoryCloseOut` tests in `flai/cmd` hold this against the manifest and the workflow file.
 
 ### What a close-out's Go tests run (S-0722)
 
-In this repository a close-out's Go tests run on one core and without the race detector. The `integration-changed` tier, `scripts/integration.sh --packages`, runs the changed packages and their importers without `-short`, in place of `go-test`, which `flai test` runs for the same packages with `-short`. Both run `go test -p 1` at `GOMAXPROCS=1`: one package at a time, and the go command, the compiler, and each test binary on one thread of Go code. The commands are in [project-manifest.md](project-manifest.md) and [scripts/README.md](../../scripts/README.md).
+In this repository a close-out's Go tests run on two cores and without the race detector ([ADR-0411](../adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md)). They are the `go-test` tier, in a close-out as in `flai test`: the changed packages alone, with `-short`. It runs `go test -p 1` at `GOMAXPROCS=2`: one package at a time, and the go command, the compiler, and each test binary on two threads of Go code. The `integration-changed` tier, `scripts/integration.sh --packages`, runs only when its suite is named: the changed packages and their importers, without `-short`, with `-p 1` at `GOMAXPROCS=1`, on one core. The commands are in [project-manifest.md](project-manifest.md) and [scripts/README.md](../../scripts/README.md).
 
-One core is by design in a close-out. More than one story usually closes out at once, and three close-outs under `-race` on every core took the 24-core host to a load of 84. Measured on this host for the whole suite:
+The bound is by design in a close-out. More than one story usually closes out at once, and three close-outs under `-race` on every core took the 24-core host to a load of 84. S-0722 set it to one core, and S-1085 to two. Measured on this host for the whole suite:
 
 | Run | Wall | User CPU | Cores |
 |-----|------|----------|-------|
@@ -585,13 +585,30 @@ One core is by design in a close-out. More than one story usually closes out at 
 | Four packages at `GOMAXPROCS=4`, three runs | 260 to 330 s | 834 to 1158 s | mean 4.2 to 4.6 |
 | Four packages at `GOMAXPROCS=2`, three runs | 290 to 313 s | 781 to 803 s | mean 3.5 to 3.7 |
 
+The settings of `go-test` were measured with `-short` on sets of changed packages, one run each but where the row says otherwise, on this host at a load of 18 to 26 from other work (S-1085). A story's branch changes four packages at the median, most often `./cmd` and `./internal/serve`, so the first set is `./cmd`, `./internal/closeout`, `./internal/serve`, and `./internal/verify`:
+
+| Packages | `-p` | `GOMAXPROCS` | Wall | User CPU | Cores |
+|----------|------|--------------|------|----------|-------|
+| Those four | 2 | 1 | 342 s | 249 s | mean 1.15 |
+| Those four, two runs | 2 | 2 | 202 and 207 s | 264 and 268 s | mean 2.02 and 2.00 |
+| **Those four** | **1** | **2** | **350 s** | **259 s** | **mean 1.15** |
+| Those four | 1 | 3 | 304 s | 270 s | mean 1.37 |
+| Those four | 1 | 4 | 262 s | 267 s | mean 1.56 |
+| **`./cmd` alone** | **1** | **2** | **169 s** | **167 s** | **mean 1.68** |
+| `./cmd` alone | 1 | 3 | 144 s | 179 s | mean 2.06 |
+| `./cmd` alone | 1 | 4 | 125 s | 185 s | mean 2.42 |
+| **`./internal/guard`, `hostapi`, `mcpserver`, and `harness`** | **1** | **2** | **163 s** | **200 s** | **mean 1.41** |
+| The whole module | 2 | 2 | 416 s | 611 s | mean 2.00 |
+
+The mean is user and system CPU over wall time. `-p 1` at `GOMAXPROCS=2`, in bold, is the setting chosen: it kept the mean under two for each of the three sets. Two packages of two threads each, and three or four threads for `./cmd` alone, did not. `-p 2` at `GOMAXPROCS=1` took as long for the four, and would hold a story that changes one package to one core. Its slowest package was `./cmd`, at up to 206 s, so the timeout for a package stays 10 minutes, about three times that.
+
 A node process the components tests start, such as Vite, can burst past one core for a few seconds; `GOMAXPROCS` does not bound it.
 
-The lane validates one story at a time, so the reason for one core does not hold there: `scripts/integration.sh` with no first flag, the `integration` tier, runs the whole suite with `-p 4` at `GOMAXPROCS=2`. The two multiply, since four test binaries of four threads each can use sixteen cores: at `GOMAXPROCS=4` the mean was above four cores in each run, and at 2 it is below, for about the same time. Each run's timeout for a package rests on the slowest one measured: 10 minutes on four cores, where `./cmd` took up to 209 s, and 20 minutes on one core, where it took 356 s. The lane's own times are the `integration` steps in `.flai-cache/verify/jobs/S-nnnn.state.json`, since a state job writes no verify report.
+The lane validates one story at a time, so the reason for the bound does not hold there: `scripts/integration.sh` with no first flag, the `integration` tier, runs the whole suite with `-p 4` at `GOMAXPROCS=2`. The two multiply, since four test binaries of four threads each can use sixteen cores: at `GOMAXPROCS=4` the mean was above four cores in each run, and at 2 it is below, for about the same time. Each run's timeout for a package rests on the slowest one measured: 10 minutes on four cores, where `./cmd` took up to 209 s, and 20 minutes on one core, where it took 356 s. The lane's own times are the `integration` steps in `.flai-cache/verify/jobs/S-nnnn.state.json`, since a state job writes no verify report.
 
 The race detector is the manual `race` tier, `scripts/integration.sh --race`: the whole suite under `-race` on every core. It runs only by name, `flai test race`, and in `make flai-test`, never for paths, under `--all`, in a close-out, or in the batch. So a close-out no longer catches a data race. Run `flai test race` after a change to concurrent code, such as goroutines, locks, channels, or shared caches, and before a release.
 
-The Go tests run git with none of the host's configuration or identity, as a CI runner has none. `scripts/no-git-identity.sh` runs them. Under it git reads no system configuration, takes `scripts/no-git-identity.gitconfig` as its global configuration in place of `~/.gitconfig`, and takes no identity from the environment. That file sets `user.useConfigOnly`, so git does not work an identity out from the account and the host's name. The `go-test` tier, `scripts/test.sh` (`make test`), and every run of `scripts/integration.sh` go through it: the `integration-changed` and `integration` tiers, the manual `race` tier, and `make flai-test`. So a test that commits in a repository with no identity of its own fails in the close-out, before review, and not first in CI. With the operator's `~/.gitconfig`, three such tests passed on the host and failed every flai release from 1.136.2 in CI (I-0558). `TestTheHostsGoTestsRunWithNoGitIdentity` fails when one of them stops running `go test` through the script. CI's own `go test` commands do not use it, because their runners have no identity already.
+The Go tests run git with none of the host's configuration or identity, as a CI runner has none. `scripts/no-git-identity.sh` runs them. Under it git reads no system configuration, takes `scripts/no-git-identity.gitconfig` as its global configuration in place of `~/.gitconfig`, and takes no identity from the environment. That file sets `user.useConfigOnly`, so git does not work an identity out from the account and the host's name. The `go-test` tier, `scripts/test.sh` (`make test`), and every run of `scripts/integration.sh` go through it: the `integration-changed` and `integration` tiers, the manual `race` tier, and `make flai-test`. So a test that commits in a repository with no identity of its own fails before main, and not first in CI: in the close-out when it runs under `-short`, else in the lane. With the operator's `~/.gitconfig`, three such tests passed on the host and failed every flai release from 1.136.2 in CI (I-0558). `TestTheHostsGoTestsRunWithNoGitIdentity` fails when one of them stops running `go test` through the script. CI's own `go test` commands do not use it, because their runners have no identity already.
 
 ## Blocking
 

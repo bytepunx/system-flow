@@ -1,6 +1,6 @@
 ---
 title: Contributors guide
-updated: 2026-12-29
+updated: 2026-12-30
 status: draft
 ---
 
@@ -80,13 +80,13 @@ runGit(t, root, "config", "user.email", "t@example.com")
 
 ### Which Go tests run when
 
-`flai test <path>...` runs the short Go tests of the packages you name and of those that import them. The tests that need real git skip there. Run them before the close-out by naming their suite:
+`flai test <path>...` runs the short Go tests of the packages you name, on two cores. It leaves out the packages that import them, and the tests that need real git skip there. Run both before the close-out by naming their suite:
 
 ```sh
 flai test --suite integration-changed flai/internal/taskdone
 ```
 
-A close-out runs that tier for what the branch changed, on one core, so several close-outs at once do not saturate the host. The whole Go suite, on four cores, and the smoke tests run once the story enters the validating lane, after review. A failure there sends the story back ([ADR-0409](../../design/adrs/0409-this-repository-runs-its-whole-integration-and-smoke-suites-in-the-validating.md), [workflow](../../design/system/workflow.md#what-this-repository-runs-before-the-lane-and-in-it-s-1078)). `make integration` runs the whole suite as the lane does.
+A close-out does not run that tier ([ADR-0411](../../design/adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md)). It runs the short Go tests of the packages the branch changed, on two cores, so several close-outs at once do not saturate the host. The whole Go suite, on four cores, and the smoke tests run once the story enters the validating lane, after review. A failure there, such as a real-git test the story broke or a test in a package that imports a changed one, sends the story back, so run those tests first when your change bears on them ([ADR-0409](../../design/adrs/0409-this-repository-runs-its-whole-integration-and-smoke-suites-in-the-validating.md), [workflow](../../design/system/workflow.md#what-this-repository-runs-before-the-lane-and-in-it-s-1078)). `make integration` runs the whole suite as the lane does.
 
 ### Race detector
 

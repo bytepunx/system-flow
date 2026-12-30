@@ -1,6 +1,6 @@
 ---
 title: Server-side response times
-updated: 2026-12-29
+updated: 2026-12-30
 status: active
 topics: [server-side, back-end, cli, dashboard]
 ---
@@ -1079,7 +1079,7 @@ Measured on 2026-11-08 between 03:05 and 03:21 UTC on the operator's host (WSL2,
 - Each tier runs with `FLAI_VERIFY_PASSED`: the tiers it waited for that passed, as `<tier>` or `<tier>:all`, and, in a close-out, `step:check` and the reused tiers. It names only what the tier waited for, so it does not depend on timing.
 - `scripts/smoke.sh` skips the template test when the `template` tier passed. It skips the repository check when the close-out's check step passed and the branch changes nothing under `flai/`, since that step runs the running flai's check and `check.sh` runs the tree's. It skips the markdown lint when the `markdown` tier passed whole, or for the paths with no change to the markdownlint configuration or `lint-md.sh`.
 - `scripts/flai-build.sh` builds `bin/flai` into a temporary file and renames it, so tiers at once never run a half-written binary.
-- This repository marks `flaiover`, `integration-changed`, `integration`, and `smoke`. `template` and the cheap per-path tiers stay unmarked, so `smoke` starts after `template` and `markdown` and reads their verdicts.
+- This repository marks `go-test`, `flaiover`, `integration-changed`, `integration`, and `smoke`, in that order, so a close-out runs `go-test` beside `flaiover`. `template` and the cheap per-path tiers stay unmarked, so `smoke` starts after `template` and `markdown` and reads their verdicts.
 
 Measured on 2026-11-09 between 09:07 and 10:31 UTC on the operator's host (WSL2, 24 cores, Go 1.26.0), in S-0610's worktree at 2d0bff408 with the `parallel` marks and the `flai-build.sh` change uncommitted. Each run was `flai test --all --json --max 20` with `CLOSE_OUT_STORY=S-0610` exported. That scopes `check.sh` and `lint-md.sh` to the story and skips the integration tier's whole-monorepo tests, as in a close-out. Before is the installed flai 1.86.1, which ignores `parallel` and sets no `FLAI_VERIFY_PASSED`: the serial run, with smoke running every step, as every close-out ran before. After is `bin/flai` built from the same commit, built before the timed run. The Go and node caches were warm for every run. The two took turns for three rounds. The load is the one-minute average at each run's start and end.
 

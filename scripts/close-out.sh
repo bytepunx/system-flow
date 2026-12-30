@@ -47,11 +47,13 @@
 # suite when one gives all or none gives verify, as the baseline's move to
 # review does (ADR-0312 §2), with CLOSE_OUT_STORY set to the story in their
 # environment (which the scripts and the Go tests a tier runs read to scope
-# themselves, ADR-0085). In this repository those are static, behavior, and
-# integration-changed: the Go tests of the changed packages and of those that
-# import them, on one core. The whole integration suite and smoke, whose
-# check.sh and lint-md.sh check and lint the repository again, run once the
-# story enters the validating lane, and not here (ADR-0409). --record-issues
+# themselves, ADR-0085). In this repository those are static and behavior, whose
+# Go tests are those of the changed packages alone, with -short, on two cores.
+# No integration tier runs here, nor the tests of a package that only imports a
+# changed one (ADR-0411): the integration suite, with those and the Go tests
+# that need real git, and smoke, whose check.sh and lint-md.sh check and lint
+# the repository again, run once the story enters the validating lane
+# (ADR-0409). --record-issues
 # records the check's findings outside the story in design/issues, which the
 # commit step commits (S-0249).
 # While the merge queue can batch for the project, flai verify leaves to its

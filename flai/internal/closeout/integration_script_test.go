@@ -11,7 +11,8 @@ import (
 
 // S-1078, ADR-0409: scripts/integration.sh runs the whole suite on four cores
 // for the validating lane, the packages given after --packages, and no other,
-// on one core without -short for a close-out, and the whole suite under the
+// on one core without -short for flai test --suite integration-changed, which
+// no close-out runs (ADR-0411), and the whole suite under the
 // race detector with --race, each through no-git-identity.sh. --packages with
 // no package runs nothing and exits 2, since go test with none would test the
 // package in flai/ alone and pass.
