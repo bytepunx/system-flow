@@ -59,6 +59,7 @@ func permissionPromptText(hold time.Duration) string {
 	if hold <= 0 {
 		asks = "refuses the write at once, naming the thread, which stays open; the same write made again takes the operator's reply given on it since: allow lets the write through, anything else refuses it with the operator's words as the reason"
 	}
+	asks += ". The operator's confirmation of a recommendation on the thread answers as the recommendation begins, with allow or refuse"
 	return "Claude Code calls this tool itself, through --permission-prompt-tool mcp__flai__permission_prompt, when a tool call would otherwise ask a person: the model need not call it. It approves only an Edit, Write, MultiEdit, or NotebookEdit of a path Claude Code protects inside an in-progress story's worktree, such as a file in a .claude/ folder or .mcp.json, which Claude Code refuses without a person's approval; it never approves a path in .git, nor an Edit, or an edit of a MultiEdit, whose old string ends in a space or a tab and whose new string does not, since Claude Code drops that space from the new string: end both strings on another character. Unless the host auto-approves such writes, it opens a thread on the story showing the change and " + asks + ". Everything else is refused at once. It answers {\"behavior\":\"allow\",\"updatedInput\":...} or {\"behavior\":\"deny\",\"message\":...} as Claude Code expects."
 }
 

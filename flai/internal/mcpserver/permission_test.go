@@ -724,6 +724,9 @@ func TestPermissionPromptHoldsTheBoundItWasBuiltWith(t *testing.T) {
 		if text := permissionPromptText(hold); !strings.Contains(text, want) {
 			t.Errorf("the description for a bound of %s does not say %q: %s", hold, want, text)
 		}
+		if text, want := permissionPromptText(hold), "The operator's confirmation of a recommendation on the thread answers as the recommendation begins, with allow or refuse."; !strings.Contains(text, want) {
+			t.Errorf("the description for a bound of %s does not say %q: %s", hold, want, text)
+		}
 	}
 }
 
@@ -858,15 +861,6 @@ func TestPermissionPromptLeavesTheThreadOpenWhenTheSessionEnds(t *testing.T) {
 	}
 	if back := onlyThread(t, f.repo); back.Open() {
 		t.Errorf("the retry settles the thread: %s", back.Status)
-	}
-}
-
-func TestAllowedReadsTheFirstWord(t *testing.T) {
-	t.Parallel()
-	for text, want := range map[string]bool{"allow": true, "Yes!": true, "OK, go": true, "approved.": true, "allowed": false, "no": false, "": false, "not ok": false} {
-		if ask.Allowed(text) != want {
-			t.Errorf("allowed(%q) = %v", text, !want)
-		}
 	}
 }
 

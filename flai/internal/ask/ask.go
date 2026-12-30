@@ -1,8 +1,8 @@
 // Package ask is the guard's hold-and-ask of ADR-0130, which ADR-0086,
-// ADR-0097, ADR-0124, and ADR-0215 describe for permission_prompt: it holds
-// a write to a protected path, asks the story's owner or the project's owner
-// on a thread on the story, and answers allow or deny within the caller's
-// bound.
+// ADR-0097, ADR-0124, ADR-0215, and ADR-0420 describe for permission_prompt:
+// it holds a write to a protected path, asks the story's owner or the
+// project's owner on a thread on the story, and answers allow or deny within
+// the caller's bound.
 // Any harness's permission handling, or the guard's own hold, calls it.
 package ask
 
@@ -18,9 +18,6 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
-
-// allowWords are the first words of an answer that allow the write.
-var allowWords = []string{"allow", "yes", "approve", "approved", "ok"}
 
 // Request is a write held for an owner's answer.
 type Request struct {
@@ -47,10 +44,11 @@ func (r Request) Text(projectOwner string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s asks to %s `%s` in %s's worktree. %s\n\n", r.Agent, r.Tool, r.Path, r.Story, r.Why)
 	if who := answeredBy(r.Owner, projectOwner); who != "" {
-		fmt.Fprintf(&b, "Reply `allow`, as %s, to let it write. Anything else refuses it, and your words go back to the agent as the reason; a reply by anyone else is not an answer.\n\n", who)
+		fmt.Fprintf(&b, "Reply `allow`, as %s, to let it write. Any other reply refuses it, and your words go back to the agent as the reason; a reply by anyone else is not an answer.\n\n", who)
 	} else {
-		b.WriteString("Reply `allow` to let it write. Anything else refuses it, and your words go back to the agent as the reason.\n\n")
+		b.WriteString("Reply `allow` to let it write. Any other reply refuses it, and your words go back to the agent as the reason.\n\n")
 	}
+	b.WriteString("A recommendation on this thread begins with `allow` or `refuse`, and your confirmation of it answers the same way.\n\n")
 	b.WriteString(r.Change)
 	return b.String()
 }
@@ -81,15 +79,6 @@ func Answerers(owner, projectOwner string) []string {
 	return who
 }
 
-// Allowed reports whether an answer's first word lets the write through.
-func Allowed(text string) bool {
-	words := strings.Fields(strings.ToLower(text))
-	if len(words) == 0 {
-		return false
-	}
-	return slices.Contains(allowWords, strings.TrimRight(words[0], ".,;:!?"))
-}
-
 // Asker holds requests on the threads of one repository.
 type Asker struct {
 	Repo *workitem.Repo
@@ -108,9 +97,11 @@ type Asker struct {
 // the project's owner (ADR-0097; anyone but the agent when neither is named)
 // and resolves the thread with what was decided; it answers whether the
 // write is allowed and, when not, why. The agent's own entry and another
-// agent's are not answers. It asks on the open thread in which the agent
-// asked the same request before, and opens one only when there is none, so
-// an answer given after an earlier call stopped waiting is taken (ADR-0124).
+// agent's are not answers. An owner's confirmation of a recommendation is the
+// answer the recommendation's first word gives (ADR-0420). It asks on the
+// open thread in which the agent asked the same request before, and opens one
+// only when there is none, so an answer given after an earlier call stopped
+// waiting is taken (ADR-0124).
 // Unanswered within bound, or when ctx or Closing ends the wait, it refuses
 // the write and leaves the thread open; a bound of zero or less takes an
 // answer already given and otherwise refuses at once (ADR-0215).
@@ -136,16 +127,43 @@ func (a Asker) Hold(ctx context.Context, req Request, bound time.Duration) (allo
 		// itself hold lines that read as entries.
 		asked = len(th.Entries())
 	}
-	answer, ok := a.await(ctx, th.ID, asked, req.Agent, Answerers(req.Owner, a.Repo.Manifest.Owner), bound)
-	if !ok {
-		return false, fmt.Sprintf("No answer on %s yet, so %s was not written: %s. The thread stays open, and the owner's answer is taken when you make the same write again. Go on with work that does not need this write. When nothing else is left, write your narrative's Current state and Next steps naming %s, and end: flai serve starts you again when it is answered.", th.ID, req.Path, heldFor(bound), th.ID)
+	got := a.await(ctx, th.ID, asked, req.Agent, Answerers(req.Owner, a.Repo.Manifest.Owner), bound)
+	if got.answer == nil {
+		held := heldFor(bound)
+		if got.unclear != "" {
+			held = fmt.Sprintf("%s confirmed a recommendation that does not say allow or refuse, which is no answer, and a plain `allow` on the thread is what lets the write through; %s", got.unclear, held)
+		}
+		return false, fmt.Sprintf("No answer on %s yet, so %s was not written: %s. The thread stays open, and the owner's answer is taken when you make the same write again. Go on with work that does not need this write. When nothing else is left, write your narrative's Current state and Next steps naming %s, and end: flai serve starts you again when it is answered.", th.ID, req.Path, held, th.ID)
 	}
-	if Allowed(answer.Text) {
-		a.settle(th.ID, req.Agent, fmt.Sprintf("allowed by %s: %s may %s %s", answer.Author, req.Agent, req.Tool, req.Path))
+	if got.answer.allows {
+		a.settle(th.ID, req.Agent, fmt.Sprintf("allowed by %s: %s may %s %s", got.answer.by, req.Agent, req.Tool, req.Path))
 		return true, ""
 	}
-	a.settle(th.ID, req.Agent, fmt.Sprintf("refused by %s: %s was not written", answer.Author, req.Path))
-	return false, "the operator refused: " + answer.Text
+	a.settle(th.ID, req.Agent, fmt.Sprintf("refused by %s: %s was not written", got.answer.by, req.Path))
+	return false, "the operator refused: " + got.answer.words
+}
+
+// answer is an owner's decision on a request.
+type answer struct {
+	allows bool
+	// by is who gave it, and whose recommendation they confirmed when they
+	// gave it so.
+	by string
+	// words are the owner's, or those of the recommendation they confirmed.
+	words string
+}
+
+// reading is what a look at a request's thread finds.
+type reading struct {
+	// answer is the owner's; nil when there is none yet.
+	answer *answer
+	// unclear is the owner who confirmed a recommendation that is not found or
+	// says neither allow nor refuse, while there is no answer.
+	unclear string
+	// stranded is true when the newest entry is a confirmation that is no
+	// answer: it marked the thread answered, so the thread no longer awaits
+	// the owner.
+	stranded bool
 }
 
 // heldFor says how long a write is held for an answer, as the refusal does.
@@ -231,13 +249,14 @@ func sameEntries(x, y []threads.Entry) bool {
 	})
 }
 
-// await reads the thread, at once and then every Poll, until an entry after
-// the first asked ones is by one of who, never the agent (by anyone but the
-// agent when who is empty), ctx or Closing ends, or bound passes; with a
-// bound of zero or less it reads it once.
-func (a Asker) await(ctx context.Context, id string, asked int, agent string, who []string, bound time.Duration) (threads.Entry, bool) {
-	if bound <= 0 {
-		return a.answered(id, asked, agent, who)
+// await reads the thread, at once and then every Poll, until answerOn finds
+// an answer on it, ctx or Closing ends, or bound passes; with a bound of zero
+// or less it reads it once. It answers the last reading. A thread it finds
+// stranded it asks the owner on again, once.
+func (a Asker) await(ctx context.Context, id string, asked int, agent string, who []string, bound time.Duration) reading {
+	got, reasked := a.look(id, asked, agent, who, false)
+	if got.answer != nil || bound <= 0 {
+		return got
 	}
 	poll := a.Poll
 	if poll <= 0 {
@@ -248,42 +267,83 @@ func (a Asker) await(ctx context.Context, id string, asked int, agent string, wh
 	tick := time.NewTicker(poll)
 	defer tick.Stop()
 	for {
-		if answer, ok := a.answered(id, asked, agent, who); ok {
-			return answer, true
-		}
 		select {
 		case <-ctx.Done():
-			return threads.Entry{}, false
+			return got
 		case <-a.Closing: // nil, and so never ready, unless the Asker was given one
-			return threads.Entry{}, false
+			return got
 		case <-limit.C:
-			return threads.Entry{}, false
+			return got
 		case <-tick.C:
 		}
-	}
-}
-
-// answered reads the thread once for an answer, as answerOn finds it. An
-// error is the thread being written, or gone for a moment: a held request
-// reads it again on the next tick.
-func (a Asker) answered(id string, asked int, agent string, who []string) (threads.Entry, bool) {
-	th, err := threads.Get(a.Repo, id)
-	if err != nil {
-		return threads.Entry{}, false
-	}
-	return answerOn(th, asked, agent, who)
-}
-
-// answerOn is the first entry after the first asked ones by one of who, never
-// the agent (by anyone but the agent when who is empty).
-func answerOn(th *threads.Thread, asked int, agent string, who []string) (threads.Entry, bool) {
-	entries := th.Entries()
-	for i := asked; i < len(entries); i++ {
-		if by := entries[i].Author; by != agent && (len(who) == 0 || slices.Contains(who, by)) {
-			return entries[i], true
+		if got, reasked = a.look(id, asked, agent, who, reasked); got.answer != nil {
+			return got
 		}
 	}
-	return threads.Entry{}, false
+}
+
+// look reads the thread once, as answerOn does, and asks the owner again on a
+// stranded one unless reasked says that was done; it answers whether it has
+// been now. An error is the thread being written, or gone for a moment: a
+// held request reads it again on the next tick.
+func (a Asker) look(id string, asked int, agent string, who []string, reasked bool) (reading, bool) {
+	th, err := threads.Get(a.Repo, id)
+	if err != nil {
+		return reading{}, reasked
+	}
+	got := answerOn(th, asked, agent, who)
+	if got.stranded && !reasked {
+		a.askAgain(id, agent)
+		reasked = true
+	}
+	return got, reasked
+}
+
+// answerOn finds the answer in th: the first entry after the first asked ones
+// that decides, by one of who, never the agent (by anyone but the agent when
+// who is empty). A confirmation decides as the recommendation it confirms
+// begins, and one that begins with neither word, or is not found after the
+// request, is passed over, as is every confirmation by flai serve's timeout
+// and every recommendation (ADR-0420). Any other entry decides by its own
+// first word.
+func answerOn(th *threads.Thread, asked int, agent string, who []string) reading {
+	var got reading
+	entries := th.Entries()
+	for i := asked; i < len(entries); i++ {
+		e := entries[i]
+		got.stranded = false
+		if e.Author == agent || e.Recommendation {
+			continue
+		}
+		mayAnswer := (len(who) == 0 || slices.Contains(who, e.Author)) && !e.ConfirmsByTimeout()
+		if !e.OpensConfirming() {
+			if mayAnswer {
+				return reading{answer: &answer{allows: threads.ReadPermission(e.Text) == threads.Allows, by: e.Author, words: e.Text}}
+			}
+			continue
+		}
+		if mayAnswer {
+			rec, _ := threads.ConfirmedRecommendation(entries, asked, i)
+			if says := threads.ReadPermission(rec.Text); says != threads.NoPermissionAnswer {
+				return reading{answer: &answer{allows: says == threads.Allows, by: fmt.Sprintf("%s, who confirmed %s's recommendation", e.Author, rec.Author), words: rec.Text}}
+			}
+			got.unclear = e.Author
+		}
+		got.stranded = th.Open()
+	}
+	return got
+}
+
+// askAgain asks for the owner's plain answer, as the agent, on a thread whose
+// newest entry is a confirmation that is no answer: the entry sets the thread
+// back to open, awaiting them.
+func (a Asker) askAgain(id, agent string) {
+	th, err := threads.Reply(a.Repo, id, agent, "The confirmation above is no answer to this request, so the write is still held: only an owner's confirmation counts, of a recommendation that begins with `allow` or `refuse`. Reply `allow` to let it write; any other reply refuses it.", a.now())
+	if err == nil {
+		_ = a.mirror(th)
+	} else if a.Logger != nil {
+		a.Logger.Warn("permission thread not set back to awaiting the owner", "component", "ask", "agent", agent, "thread", id, "err", err.Error())
+	}
 }
 
 // settle resolves the thread as the agent, unless the operator resolved it.

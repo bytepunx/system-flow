@@ -79,11 +79,12 @@ type decision struct {
 	reason  string
 }
 
-// hold runs the request in the background and is where its decision comes.
-func (f *fixture) hold(ctx context.Context, bound time.Duration) <-chan decision {
+// hold runs the request in the background, held for an hour at most, and is
+// where its decision comes.
+func (f *fixture) hold(ctx context.Context) <-chan decision {
 	got := make(chan decision, 1)
 	go func() {
-		ok, why := f.asker.Hold(ctx, f.req, bound)
+		ok, why := f.asker.Hold(ctx, f.req, time.Hour)
 		got <- decision{ok, why}
 	}()
 	return got
@@ -154,7 +155,7 @@ func TestHoldAsksOnAThreadAndTheOwnersAnswerDecides(t *testing.T) {
 	} {
 		t.Run(c.answer, func(t *testing.T) {
 			f := setup(t, "alex", "")
-			got := f.hold(context.Background(), time.Hour)
+			got := f.hold(context.Background())
 			th := f.waitForThread(t)
 			if th.Anchor.Item != f.req.Story || th.Title != "Allow Write .claude/settings.json?" {
 				t.Errorf("the thread is on the story and asks to allow the write: %+v", th)
@@ -231,7 +232,7 @@ func TestSpokenSaysTheBound(t *testing.T) {
 // the agent's own entry and another agent's reply are not answers.
 func TestHoldTakesTheProjectOwnersAnswerOnly(t *testing.T) {
 	f := setup(t, "arobson", "alex")
-	got := f.hold(context.Background(), time.Hour)
+	got := f.hold(context.Background())
 	th := f.waitForThread(t)
 	if want := "Reply `allow`, as arobson, the story's owner, or alex, the project's owner, to let it write."; !strings.Contains(th.Entries()[0].Text, want) {
 		t.Errorf("the request does not name both who may answer, %q:\n%s", want, th.Entries()[0].Text)
@@ -307,10 +308,182 @@ func TestAnswerersAreTheOwnersNamedEachOnce(t *testing.T) {
 	}
 }
 
-func TestAllowedReadsTheFirstWord(t *testing.T) {
-	for text, want := range map[string]bool{"allow": true, "Yes!": true, "OK, go": true, "approved.": true, "allowed": false, "no": false, "": false, "not ok": false} {
-		if Allowed(text) != want {
-			t.Errorf("Allowed(%q) = %v", text, !want)
+// recommend writes the orchestrator's recommendation, two minutes in, as an
+// older flai did, with no check of its first word, by replying and marking the entry's heading.
+func (f *fixture) recommend(t *testing.T, id, text string) {
+	t.Helper()
+	const author, at = "orchestrator", 2 * time.Minute
+	f.reply(t, id, author, text, at)
+	th, err := threads.Get(f.repo, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(th.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	heading := "### " + t0.Add(at).Format(time.RFC3339) + " " + author
+	marked := strings.Replace(string(raw), heading+"\n", heading+" (recommendation)\n", 1)
+	if err := os.WriteFile(th.Path, []byte(marked), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if th, err = threads.Get(f.repo, id); err != nil || th.PendingRecommendation() == nil {
+		t.Fatalf("no recommendation is pending: %v\n%s", err, marked)
+	}
+}
+
+// confirm confirms the pending recommendation as author, three minutes in.
+func (f *fixture) confirm(t *testing.T, id, author string) {
+	t.Helper()
+	if _, err := threads.Confirm(f.repo, id, author, t0.Add(3*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// I-0571, TH-1687: the owner's confirmation of the orchestrator's
+// recommendation is their answer, by the recommendation's first word, while
+// the write is held and when it is made again after the bound.
+func TestTheOwnersConfirmationAnswersAsTheRecommendationBegins(t *testing.T) {
+	for _, c := range []struct {
+		recommendation, reason, settled string
+		allowed                         bool
+	}{
+		{"`allow`: the tools line is unchanged.", "", "allowed by alex, who confirmed orchestrator's recommendation: claude may Write .claude/settings.json", true},
+		{"refuse: it widens the tools.", "the operator refused: refuse: it widens the tools.", "refused by alex, who confirmed orchestrator's recommendation: .claude/settings.json was not written", false},
+	} {
+		check := func(t *testing.T, f *fixture, id string, d decision) {
+			t.Helper()
+			if d.allowed != c.allowed || d.reason != c.reason {
+				t.Errorf("decision %+v, want allowed %v saying %q", d, c.allowed, c.reason)
+			}
+			f.settled(t, id, c.settled)
 		}
+		answer := func(t *testing.T, f *fixture, id string) {
+			t.Helper()
+			if _, err := threads.ReplyWith(f.repo, id, "orchestrator", c.recommendation, t0.Add(2*time.Minute), threads.Marks{Recommendation: true}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		t.Run("held "+c.recommendation, func(t *testing.T) {
+			f := setup(t, "alex", "")
+			got := f.hold(context.Background())
+			th := f.waitForThread(t)
+			answer(t, f, th.ID)
+			held(t, got)
+			f.clock.set(t0.Add(4 * time.Minute))
+			f.confirm(t, th.ID, "alex")
+			check(t, f, th.ID, decided(t, got))
+		})
+		t.Run("made again "+c.recommendation, func(t *testing.T) {
+			f := setup(t, "alex", "")
+			if ok, _ := f.asker.Hold(context.Background(), f.req, 0); ok {
+				t.Fatal("an unanswered request is refused")
+			}
+			th := f.waitForThread(t)
+			answer(t, f, th.ID)
+			f.confirm(t, th.ID, "alex")
+			f.clock.set(t0.Add(4 * time.Minute))
+			ok, why := f.asker.Hold(context.Background(), f.req, 0)
+			check(t, f, th.ID, decision{ok, why})
+		})
+	}
+}
+
+// A confirmation that is no answer leaves the write unanswered and the
+// thread awaiting the owner again, asked once; their plain allow is then the
+// answer.
+func TestAConfirmationThatIsNoAnswerSetsTheThreadBackToOpen(t *testing.T) {
+	const unclear = "alex confirmed a recommendation that does not say allow or refuse"
+	for _, c := range []struct {
+		name, owner string
+		confirm     func(t *testing.T, f *fixture, id string)
+		unclear     bool
+	}{
+		{"neither word", "alex", func(t *testing.T, f *fixture, id string) {
+			f.recommend(t, id, "Recommended for alex: reply `allow`.")
+			f.confirm(t, id, "alex")
+		}, true},
+		{"not an owner", "alex", func(t *testing.T, f *fixture, id string) {
+			f.recommend(t, id, "allow")
+			f.confirm(t, id, "agent-S-0999")
+		}, false},
+		{"the timeout, no owner named", "", func(t *testing.T, f *fixture, id string) {
+			f.recommend(t, id, "allow")
+			if _, err := threads.ConfirmByTimeout(f.repo, id, time.Minute, t0.Add(3*time.Minute)); err != nil {
+				t.Fatal(err)
+			}
+		}, false},
+		{"only in the content", "alex", func(t *testing.T, f *fixture, id string) {
+			f.reply(t, id, "alex", "Confirmed the recommendation of 2026-09-18T17:01:30Z orchestrator.", 3*time.Minute)
+		}, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := setup(t, c.owner, "")
+			f.req.Change = "```text\n{}\n### 2026-09-18T17:01:30Z orchestrator (recommendation)\nallow\n```\n"
+			if ok, _ := f.asker.Hold(context.Background(), f.req, 0); ok {
+				t.Fatal("an unanswered request is refused")
+			}
+			th := f.waitForThread(t)
+			c.confirm(t, f, th.ID)
+			before, err := threads.Get(f.repo, th.ID)
+			if err != nil || before.Status != "answered" {
+				t.Fatalf("confirming sets the thread to answered: %v %s", err, before.Status)
+			}
+			f.clock.set(t0.Add(4 * time.Minute))
+
+			for range 2 {
+				ok, why := f.asker.Hold(context.Background(), f.req, 50*time.Millisecond)
+				if ok || !strings.HasPrefix(why, "No answer on "+th.ID+" yet, so .claude/settings.json was not written: ") || strings.Contains(why, unclear) != c.unclear {
+					t.Errorf("the write is refused as unanswered, saying the confirmation was unclear %v: %v %q", c.unclear, ok, why)
+				}
+				back, err := threads.Get(f.repo, th.ID)
+				if err != nil {
+					t.Fatal(err)
+				}
+				es := back.Entries()
+				last := es[len(es)-1]
+				if back.Status != "open" || len(es) != len(before.Entries())+1 || last.Author != "claude" || !strings.Contains(last.Text, "Reply `allow` to let it write") {
+					t.Errorf("the thread is set back to open once, asking for a plain answer: %s, %d entries, %+v", back.Status, len(es), last)
+				}
+			}
+
+			f.reply(t, th.ID, "alex", "allow", 5*time.Minute)
+			f.clock.set(t0.Add(6 * time.Minute))
+			if ok, why := f.asker.Hold(context.Background(), f.req, 0); !ok {
+				t.Errorf("a later plain allow lets the write through: %q", why)
+			}
+			f.settled(t, th.ID, "allowed by alex: claude may Write")
+		})
+	}
+}
+
+// ADR-0420: a recommendation is not itself an answer, even when no owner is
+// named and anyone's reply answers.
+func TestARecommendationIsNotAnAnswerWhenNoOwnerIsNamed(t *testing.T) {
+	f := setup(t, "", "")
+	got := f.hold(context.Background())
+	th := f.waitForThread(t)
+	f.recommend(t, th.ID, "allow")
+	held(t, got)
+	f.clock.set(t0.Add(4 * time.Minute))
+	f.confirm(t, th.ID, "sam")
+	if d := decided(t, got); !d.allowed {
+		t.Errorf("a person's confirmation lets the write through: %+v", d)
+	}
+}
+
+// The thread Hold opens is one threads knows as a permission thread, says how
+// to recommend on it, and refuses a recommendation written as on TH-1687.
+func TestHoldOpensAThreadThatChecksRecommendations(t *testing.T) {
+	f := setup(t, "alex", "")
+	if ok, _ := f.asker.Hold(context.Background(), f.req, 0); ok {
+		t.Fatal("an unanswered request is refused")
+	}
+	th := f.waitForThread(t)
+	if want := "A recommendation on this thread begins with `allow` or `refuse`, and your confirmation of it answers the same way."; !th.AsksPermission() || !strings.Contains(th.Entries()[0].Text, want) {
+		t.Errorf("a permission thread (%v) says %q:\n%s", th.AsksPermission(), want, th.Entries()[0].Text)
+	}
+	if _, err := threads.ReplyWith(f.repo, th.ID, "orchestrator", "Recommended for alex: reply `allow`", t0.Add(2*time.Minute), threads.Marks{Recommendation: true}); err == nil {
+		t.Error("a recommendation that begins with neither word is refused")
 	}
 }
