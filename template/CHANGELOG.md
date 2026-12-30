@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- S-1088 `CLAUDE.md`: the states an item moves through are those of the project's board, `design/workflows/board.md`, and `validate`, the validating lane, is named among them.
+- S-1088 `design/conventions/strategic-agents.md` and the conventions `README.md`: the assistant and the merger are named beside the planner, the orchestrator, the analyzer, and the curator, with their host actions. Each follows its own role file, and the rules of the convention after its first two bind the other four, as before. The merger's activity document is listed.
+
 ## 1.1.102 - 2026-12-30
 
 - S-1067 A story reaches review with no thread open on it, shows as awaiting the operator while one waits, and flai's send-back thread resolves when the story goes back to review, ending S-1029's deadlock (patch).
