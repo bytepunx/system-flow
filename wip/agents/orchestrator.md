@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2821.0496
-accrued_seconds: 1669068
-tasks_completed: 6830
-last_run: 2026-12-30T10:01:05Z
+accrued_cost: 2821.6091
+accrued_seconds: 1669176
+tasks_completed: 6832
+last_run: 2026-12-30T10:05:46Z
 ---
 
 # Orchestrator activity
@@ -47857,6 +47857,20 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 42
 - Cost: 0.2544 USD, estimated
+
+### 2026-12-30T10:04:51Z
+
+- Summary: Published the release under the threshold policy: count 1 at or over the threshold of 1 (value 150 of 1000). flai 1.136.27 to 1.136.28 (tag flai/v1.136.28) and template 1.1.104 to 1.1.105 (system-flow-template v1.1.105, c93ade5), pushed, bundling S-1090.
+- Items: S-1090
+- Seconds: 53
+- Cost: 0.3177 USD, estimated
+
+### 2026-12-30T10:05:46Z
+
+- Summary: ready-empty: promoted nothing. promote_candidates by wsjf lists 0 candidates: all 14 backlog stories have no cost of delay value, and 10 of them are also held on after. The values wait on the operator's answers on TH-1527 (E-0040, 10h recommended) and TH-1583 (E-0044, 1h recommended). No drafts to finalize, nothing to plan. Applied flai order --by wsjf to the ready column: S-0241 (12.5/h), then S-1014 (no value).
+- Items: S-0241, S-1014
+- Seconds: 55
+- Cost: 0.2418 USD, estimated
 
 ## Refusals
 

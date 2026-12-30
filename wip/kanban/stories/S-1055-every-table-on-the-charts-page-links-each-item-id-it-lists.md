@@ -3,15 +3,18 @@ id: S-1055
 type: story
 nature: improvement
 title: Every table on the charts page links each item ID it lists
-status: ready
+status: in-progress
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:29Z
-updated: 2026-12-30T10:04:35Z
+updated: 2026-12-30T10:04:40Z
 transitions:
   - to: ready
     at: 2026-12-30T06:09:15Z
     by: alex
+  - to: in-progress
+    at: 2026-12-30T10:04:40Z
+    by: agent-S-1055
 tags: [dashboard]
 topics: [dashboard]
 touches: ["flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts"]
