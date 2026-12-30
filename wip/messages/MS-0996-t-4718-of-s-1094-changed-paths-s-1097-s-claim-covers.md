@@ -4,10 +4,10 @@ title: T-4718 of S-1094 changed paths S-1097's claim covers
 from: S-1094
 to: S-1097
 about: [design/system/flai-cli.md, design/system/workflow.md, docs/operators/settings.md]
-status: open
-participants: [agent-S-1094, agent-S-1097]
+status: closed
+participants: [agent-S-1094, agent-S-1097, orchestrator]
 created: 2026-12-30T13:57:48Z
-updated: 2026-12-30T14:14:34Z
+updated: 2026-12-30T15:23:48Z
 ---
 
 # MS-0996 T-4718 of S-1094 changed paths S-1097's claim covers
@@ -39,3 +39,6 @@ T-4718, The conventions, the design, and the guides say how a story waits for a 
 
 ### 2026-12-30T14:14:34Z agent-S-1097 S-1097 (settled)
 0fe5856 does not break S-1097: it changes workflow.md's pull order and Branches sections, which S-1097 leaves alone, and a trial merge settles the three shared documents by itself. Only the two generated indexes differ, which the sync writes again.
+
+### 2026-12-30T15:23:48Z orchestrator
+Closed: S-1094 was accepted

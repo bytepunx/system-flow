@@ -3,10 +3,10 @@ id: S-1094
 type: story
 nature: improvement
 title: A story blocked on a date keeps its in-progress lane until the date comes, so S-1014 holds one of two lanes for 16 days
-status: validate
+status: done
 owner: alex
 created: 2026-12-30T12:32:58Z
-updated: 2026-12-30T14:58:26Z
+updated: 2026-12-30T15:23:48Z
 transitions:
   - to: ready
     at: 2026-12-30T13:13:41Z
@@ -20,6 +20,9 @@ transitions:
   - to: validate
     at: 2026-12-30T14:58:26Z
     by: flai
+  - to: done
+    at: 2026-12-30T15:23:48Z
+    by: orchestrator
 blocked:
   - from: 2026-12-30T13:14:01Z
     until: 2026-12-30T13:15:17Z
@@ -219,3 +222,15 @@ Figures:
 - Delivery 2026-12-31T02:04Z: flai's 01:05Z for 1h1m, moved by the 59 minutes added. flai moves it with the pull order.
 - Cost of delay 118 USD a week, down from `flai cod`'s 270. flai takes 1h48m lost every week. The issue records it lost once, for a block of 16 days, so about 47m a week, at 150 USD an hour. It may still be high: the in-progress limit is 4 now, not 2, and S-1014 no longer holds a lane. The input, `time_lost_per_cycle` 1h48m, is unchanged.
 - 2026-12-30T14:58:26Z: moved to validate: approved by orchestrator at 2026-12-30T14:25:54Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 68fb17736285b5c14ed8e1e68f11a4cdb3456dc8
+- Lane: S-1094-20261230T151240Z
+- Enqueued verified: f22a7b748a01e77e03bbae33e56147b0edb58dfc
+- At: 2026-12-30T15:23:48Z
+
+Verdict: pass, both criteria met, verified at f22a7b748a01e77e03bbae33e56147b0edb58dfc
+
+- 1: flai/internal/workitem/dated.go, flai/internal/workitem/dated_test.go, flai/internal/workitem/boardview.go, flai/internal/workitem/hold_test.go, flai/cmd/move.go, flai/cmd/block_until_test.go, flai/internal/serve/dated_block.go, flai/internal/serve/dated_block_test.go, flai/internal/serve/agents_launch.go, flai/internal/serve/agents_activity.go, flai/internal/mcpserver/work.go, flai/internal/mcpserver/work_test.go, flai/internal/mcpserver/folder_test.go
+- 2: design/issues/I-0512-a-story-blocked-on-a-date-keeps-its-in-progress-lane-until-the-date-comes-so-s.md, design/issues/summary.md
