@@ -1370,9 +1370,11 @@ func answeredSince(b *Begun) string {
 // for the story, never running the close-out script in a turn, read the
 // verdict with flai verify --last, fix what it names, and ask again, running
 // the close-out itself, once, without a pipe or a file, only when verify says
-// flai serve is not running (S-0546, ADR-0229); then, before every move to
-// review, having the verifier review the diff against each criterion and the
-// conventions, every time, whatever the diff's size (review, ADR-0405); and to make independent edits and commands in one turn, and move a
+// flai serve is not running (S-0546, ADR-0229); and, before every move to
+// review, whatever the diff's size, to have the verifier review the diff while
+// that close-out runs, its words standing where the agent acts on them, between
+// the request and the wait and after the verdict (review, ADR-0405, ADR-0416);
+// and to make independent edits and commands in one turn, and move a
 // task it has just written to ready and in-progress in one command (S-0268);
 // and to ask each task sub-agent which acceptance criteria its task meets, and
 // tick them after its review (S-0282, ADR-0379); and to launch every sub-agent
@@ -1407,42 +1409,84 @@ func delegation(r Request) string {
 	if r.Formula != "" || r.verifierOff() {
 		handed = "code, document, and log search across many files to the explorer"
 	}
+	rv := review(r)
 	return fmt.Sprintf(`Keep your own context for decisions and edits, and hand noisy work to sub-agents with the Agent tool: %[6]s. A sub-agent starts with nothing but your prompt: give it %[5]s %[1]s and the task's ID, the question, what you already know, and the shape of the answer you want, and ask for a summary with paths and lines, not raw output. Do it yourself when that is quicker: one file you know, one short command. A sub-agent cannot change work items or threads; a question it returns for the designer is yours to ask with thread_open. Make independent edits and commands in one turn, as several tool calls in one message: consecutive edits to one file, reads of files you already know, and commands that do not wait on each other.
 
 Plan %[1]s's tasks as you write them: give each the paths it touches (--touches) and the tasks of %[1]s it must wait for (--after), so that tasks with no after between them and no path in common form layers that can run together, and record the layers and why each task waits in the narrative's Decisions. Move a task you have just written to ready and in-progress %[4]s a task straight from backlog to in-progress. Work the plan layer by layer, handing each task to a task sub-agent with the Agent tool (a fork where you can), so that its reading stays out of your context; run a layer's tasks at once only when they are long, and then wait for all of them. Launch every sub-agent with the Agent tool's run_in_background set to false, a layer's in one message, so that each result comes back as the tool's result however long the sub-agent runs, and go on from there. Never end your turn while a sub-agent runs in the background: Claude Code ends this session ten minutes after the turn ends, and the sub-agent with it. Never wait for a sub-agent with the flai MCP tool wait_for_events either, which reports work items and threads, not sub-agents, and which flai guard refuses while one runs: wait_for_events is for a thread awaiting the designer or the close-out job's verified event. Name the task's ID in each task sub-agent's description, so that flai measures the task by its calls. A task sub-agent edits only what its task touches, runs only its own tests with flai test, and never commits, syncs, or writes through flai; ask each to name in its final message the acceptance criteria its task meets, by their numbers in flai criteria list %[1]s. A write to a path Claude Code protects, such as a file in a .claude/ folder or .mcp.json, is never a sub-agent's: flai guard refuses it unless the operator has turned on auto-approve, so say so in the prompt of every sub-agent whose task changes such a file, and ask it to return the file's whole new content in its final message. Make those writes yourself once the layer's sub-agents are back, never while a layer runs: permission_prompt opens a thread on %[1]s and holds the write at most four minutes, then refuses it, naming the thread, which stays open. Go on with the work that does not need the write, and once the thread is answered make the same write again, with the same content: an allow lets it through, a refusal refuses it, and with no answer yet it holds the write at most four minutes again. When nothing is left but the answer, write the narrative's Current state and Next steps with flai stream state, naming the thread, and end: flai serve starts you again when the thread is answered, and your first inbox holds the answer. Review each one's work yourself, fix what falls short, close the task with %[2]s and test it as above, then tick the criteria your review verified it meets; only you close tasks, commit, sync the stream, move items, and talk to the designer.
 
-While you work, run only the tests for what you changed, yourself, with flai test and the paths you changed, or the flai MCP tool test with them: it runs the test and lint tiers the manifest's tests declare that those paths select, cheapest first, and answers pass or the first findings. Do not run go test, vitest, golangci-lint, or gofmt by hand and read their logs, and do not hand that run to a sub-agent. Leave the whole suite, the whole lint, and flai check to the close-out before review. Before you move %[1]s to review, %[3]s with %[1]s and its commit message (flai verify %[1]s --job -m "<message>" on the host): it answers the close-out job's id at once, and the job runs the project's close-out script in the worktree, which runs flai verify %[1]s --record-issues and then commits (it refuses a branch that does not contain the main branch), or flai verify %[1]s where it has none. Never run the close-out script in a turn: hold the flai MCP tool wait_for_events, again each time it returns, until it reports verified for %[1]s, then read the verdict and the findings of the step that failed with flai verify %[1]s --last. When the verdict is not passed, fix what it names yourself, commit, and ask again; never hand the close-out to a sub-agent. When verify answers from the record, that is the passing run, at a commit already verified. Only when verify says flai serve is not running, run the close-out yourself, once, in the worktree: as one Bash call with a timeout of 600000 ms, its exit status echoed after it, such as scripts/close-out.sh %[1]s -m "<message>"; echo "exit $?", never piping its output or redirecting it into a file, and read its last line, which names the outcome and the step it stopped at, and the findings of the step that failed. When it stops, fix what it names yourself, commit, and run it again. The passing run, the job's or yours, is the story's run before review: do not repeat it, and read it again with flai verify %[1]s --last. %[7]s`, r.Story, closer, preReview, mover, where, handed, review(r))
+While you work, run only the tests for what you changed, yourself, with flai test and the paths you changed, or the flai MCP tool test with them: it runs the test and lint tiers the manifest's tests declare that those paths select, cheapest first, and answers pass or the first findings. Do not run go test, vitest, golangci-lint, or gofmt by hand and read their logs, and do not hand that run to a sub-agent. Leave the whole suite, the whole lint, and flai check to the close-out before review. Before you move %[1]s to review, %[3]s with %[1]s and its commit message (flai verify %[1]s --job -m "<message>" on the host): it answers the close-out job's id at once, and the job runs the project's close-out script in the worktree, which runs flai verify %[1]s --record-issues and then commits (it refuses a branch that does not contain the main branch), or flai verify %[1]s where it has none. %[7]sNever run the close-out script in a turn: hold the flai MCP tool wait_for_events, again each time it returns, until it reports verified for %[1]s, then read the verdict and the findings of the step that failed with flai verify %[1]s --last. %[8]s Never hand the close-out to a sub-agent. When verify answers from the record, that is the passing run, at a commit already verified. Only when verify says flai serve is not running, run the close-out yourself, once, in the worktree: as one Bash call with a timeout of 600000 ms, its exit status echoed after it, such as scripts/close-out.sh %[1]s -m "<message>"; echo "exit $?", never piping its output or redirecting it into a file, and read its last line, which names the outcome and the step it stopped at, and the findings of the step that failed. %[9]s The passing run, the job's or yours, is the story's run before review: do not repeat it, and read it again with flai verify %[1]s --last. %[10]s`, r.Story, closer, preReview, mover, where, handed, rv.beside, rv.fix, rv.alone, rv.move)
 }
 
 // verifierOff says the project turned the story's verifier off with
 // agent.roles.verify.enabled false (Request.DisabledRoles, ADR-0372 § 4), so
-// that its agent reviews the diff against each criterion itself (ADR-0405
-// §7).
+// that its agent reviews the diff, and each fix, itself while the close-out
+// runs (ADR-0405 §7, ADR-0416 §9).
 func (r Request) verifierOff() bool {
 	return slices.Contains(r.DisabledRoles, conventions.RoleVerify)
 }
 
-// review is what the story's agent does after the passing close-out and
-// before every move to review (ADR-0405, design/conventions/delegation.md):
-// every time, whatever the diff's size, it hands one fresh verifier the diff
-// main...story/<id> at the head the close-out passed at and each acceptance
-// criterion, which names for each the files that meet it or what is missing
-// and reads flai verify --last rather than running the suite (S-0266,
-// S-0270); it unticks each criterion the review finds unmet, which drops its
-// evidence, then fixes it, never through a sub-agent, and closes out and
-// reviews again at the new head, or asks the operator to waive it, and ticks
-// each it finds met again with the files it names as the evidence (ADR-0405
-// §2, §3, §5). With no sub-agents, or with the verifier turned off
-// (verifierOff), it checks each criterion against the diff itself, in the
-// same way (§7); a formula's instance has no diff and needs no review (§6).
-func review(r Request) string {
-	switch {
-	case r.Formula != "":
-		return fmt.Sprintf("%[1]s is a formula's instance, so it needs no verifier's review before the move to review: its steps are flai commands, scripts, or roles, and it has no diff to review.", r.Story)
-	case r.verifierOff():
-		return fmt.Sprintf("Then, every time, whatever the diff's size, check the diff main...story/%[1]s at the head the close-out passed at against each acceptance criterion and the conventions yourself, since the project has turned its verifier off: name for each criterion the files that meet it or what is missing. Untick each criterion you find unmet with the flai MCP tool criteria_tick and its untick (flai criteria untick %[1]s <n> on the host), which drops its evidence, then fix it yourself, never through a sub-agent, commit, ask for the close-out again, and check again at the new head, or ask the operator to waive it. Tick each you find met again with the files that meet it as the evidence.", r.Story)
+// reviewWords are what delegation says of the review of the diff, each where
+// the agent acts on it.
+type reviewWords struct {
+	beside string // once the close-out is asked for, before the wait for verified
+	fix    string // once the verdict is read
+	alone  string // when the agent runs the close-out itself, flai serve not running
+	move   string // what the move to review needs
+}
+
+// review is how the story's agent has its diff reviewed before every move to
+// review, whatever the diff's size (ADR-0405, ADR-0416,
+// design/conventions/delegation.md). While the close-out it asked for runs, a
+// fresh verifier in the foreground reviews main...<commit>, at the commit it
+// asked at, against each criterion and the conventions, and the agent edits
+// nothing in the worktree until verified (ADR-0416 §1–§4). It unticks each
+// criterion found unmet, which drops its evidence (ADR-0405 §2), and fixes what
+// the review and the close-out found itself, in one commit, or asks the
+// operator to waive a criterion. Beside the next close-out a fresh verifier
+// reviews that fix, the findings, and each criterion found met whose named
+// files the fix changed, and the whole diff only when the fix went past the
+// findings (ADR-0416 §5); a close-out that stopped on nothing of the branch's
+// needs no new review (§7). The move needs a pass at the head and reviews that
+// cover the branch's change there (§6), and each criterion ticked with the
+// files its review named (ADR-0405 §3). With no sub-agents, or with the
+// verifier turned off (verifierOff), the agent reviews the diff and each fix
+// itself in the same order (ADR-0416 §9); a formula's instance has no diff and
+// needs no review (ADR-0405 §6).
+func review(r Request) reviewWords {
+	if r.Formula != "" {
+		return reviewWords{
+			fix:   "When the verdict is not passed, fix what it names yourself, commit, and ask again.",
+			alone: "When it stops, fix what it names yourself, commit, and run it again.",
+			move:  fmt.Sprintf("%[1]s is a formula's instance, so it needs no verifier's review before the move to review: its steps are flai commands, scripts, or roles, and it has no diff to review.", r.Story),
+		}
 	}
-	return fmt.Sprintf("Then, every time, whatever the diff's size, hand one fresh verifier the diff main...story/%[1]s at the head the close-out passed at and each acceptance criterion: tell it the run passed, and at which commit, and to read the result with flai verify %[1]s --last rather than running the suite, and ask it to name for each criterion the files that meet it or what is missing, and to check the diff against the conventions. Untick each criterion it finds unmet with the flai MCP tool criteria_tick and its untick (flai criteria untick %[1]s <n> on the host), which drops its evidence, then fix it yourself, never through a sub-agent, commit, ask for the close-out again, and have the review run again at the new head, or ask the operator to waive it. Tick each it finds met again with the files it names as the evidence. Fix a convention it finds broken the same way, and have the review run again at the new head. Where the harness gives you no sub-agents, check each criterion against the diff yourself in the same way.", r.Story)
+	const asked = "the commit you asked at (git rev-parse HEAD, read just before you ask)"
+	first := "launch one fresh verifier in the foreground (run_in_background false) while the close-out runs. Give it " + asked + ", the diff main...<commit> at it, and each acceptance criterion. Tell it the run has not ended, so to leave its result out and run no suite, and to read a file with git show <commit>:<path> once the worktree's head is another commit. Ask it to name for each criterion the files that meet it or what is missing, and to check the diff against the conventions."
+	wait := "Once the review is back, wait for the close-out, which flai guard lets you do then: one that ended meanwhile is reported at that look."
+	again := "have a fresh verifier review the fix"
+	alone := "Launch the verifier and that command in one message where the harness runs them at once, else one after the other, then fix what both found and run it again as above."
+	none := " Where the harness gives you no sub-agents, review the diff, and each fix, yourself while the close-out runs, in the same order."
+	if r.verifierOff() {
+		first = "review the diff yourself while the close-out runs, since the project has turned its verifier off. Check the diff main...<commit>, at " + asked + ", against each acceptance criterion and the conventions, reading a file with git show <commit>:<path> once the worktree's head is another commit, and name for each criterion the files that meet it or what is missing."
+		wait = "Once your review is done, wait for the close-out: one that ended meanwhile is reported at that look."
+		again = "review the fix yourself"
+		alone = "Run that command and review the diff one after the other, then fix what both found and run it again as above."
+		none = ""
+	}
+	commit := "in one commit"
+	if r.inContainer() {
+		commit = "in one commit, made by calling task_done again"
+	}
+	return reviewWords{
+		beside: "Then, every time, whatever the diff's size, " + first + " Edit nothing in the worktree until the close-out has ended, since it commits an edit made while it runs. " + wait + " ",
+		fix: fmt.Sprintf("Untick each criterion the review finds unmet with the flai MCP tool criteria_tick and its untick (flai criteria untick %[1]s <n> on the host), which drops its evidence. When the review or the close-out found something, fix all that both found yourself, never through a sub-agent, %[2]s, or ask the operator to waive an unmet criterion, then ask for the close-out again, and while it runs %[3]s: "+
+			"the fix's diff from the reviewed commit to the new one (git range-diff main <reviewed> <new> shows which commits are the fix's when a sync rebased the branch in between), each criterion found unmet, each other finding, the close-out's among them, and each criterion found met whose named files the fix changed. "+
+			"That review answers for each whether it is now met or settled, naming the files, and names anything the fix broke, which is fixed and reviewed in the same way. The whole diff is reviewed again only when the fix changed a file that no finding named or asked for, the files flai writes itself aside. "+
+			"When a close-out stops with nothing to fix in the branch, such as on a test that fails at random, ask for it again with no new review.", r.Story, commit, again),
+		alone: alone,
+		move: "Before the move to review, a close-out has passed at the branch's head, a review has found every criterion met or the operator has waived it, and the reviews together cover the branch's own change at that head: compare them with git range-diff main <last reviewed commit> HEAD, and have any difference reviewed as a fix is, save in main's lines around a change and in the files flai writes itself. " +
+			"Tick each criterion again with the files its review named as the evidence." + none,
+	}
 }
 
 // rules is what every run working a story is told: how its issues are
