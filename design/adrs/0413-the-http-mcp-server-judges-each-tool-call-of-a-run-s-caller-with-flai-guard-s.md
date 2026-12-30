@@ -6,6 +6,7 @@ date: 2026-12-30
 supersedes: []
 superseded_by: []
 refines: [ADR-0207, ADR-0247, ADR-0348, ADR-0373]
+topics: [mcp, security]
 ---
 
 # ADR-0413 The HTTP MCP server judges each tool call of a run's caller with flai guard's rules, as the role flai serve recorded on the run, before the tool runs
@@ -48,7 +49,7 @@ What decides a call exists already. `guard.Decide` takes a call in no harness's 
 - A tool added to flai is refused to every role over HTTP until a role file lists it, as in the hook.
 - Each call of a run's caller reads the state, the manifest, and the role files. They are a few small files, and `agents.json` is parsed again only when it changed.
 - **What stays open.**
-  - The guard reads a shell line, not what a program does. An interpreter that reads the environment by itself still takes the session's credential, for a role with no gain over its own tools, and for a sub-agent with its session's tools. [S-1087](../../wip/kanban/stories/S-1087-flai-guard-s-reading-of-a-role-s-shell-line-knows-no-interpreter-that-writes.md) works on that reading.
+  - The guard reads a shell line, not what a program does. An interpreter that reads the environment by itself still takes the session's credential, for a role with no gain over its own tools, and for a sub-agent with its session's tools. S-1087 works on that reading.
   - On the host nothing hides `.flai-cache/mcp.token`: a role's process there runs as the operator, and an interpreter can read the file and be served as the operator's session is. On the host that is the assistant with `run_commands` or `run_scripts` on, and a role whose file lets it run such a program. The container is what closes it.
 - A run started before this change is judged by what its record says of it, and a turn of the assistant started before it is allowed only what the settings allow.
 
@@ -58,6 +59,6 @@ What decides a call exists already. `guard.Decide` takes a call in no harness's 
 - **A check in each tool.** It is what `accept` and `resolve` do. A tool added without its check is open, which is how `release_publish` became the third instance, and each check would restate a role file's rule in Go. Rejected.
 - **Judge the role by the name or a header the caller sends.** The caller chooses both. ADR-0348 settled that the run's record says who calls.
 - **Give a sub-agent a credential of its own.** The harness starts a sub-agent inside its session's process, with the same environment. flai has no place to hand it another.
-- **Take the bearer out of the run's environment.** The harness reads the variable when it connects to the server, and its shell inherits it. Claude Code has no setting that keeps one variable from its shell.
+- **Take the bearer out of the run's environment.** The harness reads the variable when it connects to the server, so it is in the environment its shell inherits. Keeping it from the shell would be a feature of each harness, and the gate has to hold on every one.
 - **Refuse the project token over HTTP, or bind it to a role.** ADR-0348 rejected the first: it ends the sessions the operator starts by hand. Nothing in a request tells such a session from a role that read the file.
 - **Leave the container's mounts as they are.** The guard's rule would be all that keeps a role from the project's token, and one line of Python passes it, with every tool as the result. One mount closes it.
