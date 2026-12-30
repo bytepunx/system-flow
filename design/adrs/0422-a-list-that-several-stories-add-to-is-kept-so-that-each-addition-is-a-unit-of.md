@@ -6,6 +6,7 @@ date: 2026-12-30
 supersedes: []
 superseded_by: []
 refines: [ADR-0326]
+topics: [flai, flaiover, code, workflow]
 ---
 
 # ADR-0422 A list that several stories add to is kept so that each addition is a unit of its own: a top-level declaration in Go, a line of one sorted table in the dashboard, a list item in a design document
