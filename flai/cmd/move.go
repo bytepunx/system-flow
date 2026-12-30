@@ -51,9 +51,16 @@ is not cancelled (ADR-0055). Done is final.
 A story's move along the transition with the send-back effect, review to
 in-progress on the baseline, by anyone but flai and the story's own agent
 opens the send back's thread by flai with the reason, or writes on the one
-still open (I-0397). flai serve starts the story's agent on it and resolves
-it once the story is back in review. --json returns its ID as
+still open (I-0397). flai serve starts the story's agent on it, and the
+story's move back to review resolves it. --json returns its ID as
 sent_back_thread.
+
+The move to review also needs every thread on the story, on its tasks, or on
+its narrative resolved, save those the move resolves itself, by the rule
+no-open-question (ADR-0410). A thread open, or answered and not resolved,
+refuses the move, naming each thread, its title, and whom it awaits, and so
+does a thread file that cannot be read. A thread that awaits the operator
+keeps the story in progress until they resolve it.
 
 A story's move from in-progress to review, from a state of the active kind
 to one of the waiting kind, resolves every answered thread its agent opened
@@ -68,6 +75,15 @@ fails refuses the move and writes back the threads resolved before it; a
 save that fails after them undoes the resolves. --json returns them as
 resolved_threads, and the text output adds "resolved TH-..., answered
 threads its agent opened on it".
+
+The same move resolves each of flai's send back threads on the story that
+asks its agent for a fix (ADR-0410): the acceptance's, the rebase and resolve
+job's, a state job's, and one by hand; the forge's failed push or pull
+request; the kluster's failed deploy or checks run; and the thread past the
+agent's automatic restarts. The forge's failed check or requested change and
+the merge queue's failing batch resolve only once the branch's head is not
+the head that failed. A send back that repeats an earlier one awaits the
+operator, and the move leaves it open.
 
 The project's workflow says what a move is (ADR-0301): a story's move along
 the transition with the accept effect is its acceptance, a move to a state of

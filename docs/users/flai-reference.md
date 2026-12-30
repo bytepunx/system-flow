@@ -1,6 +1,6 @@
 ---
 title: flai command reference
-updated: 2026-12-29
+updated: 2026-12-30
 status: active
 ---
 
@@ -3927,9 +3927,13 @@ The orchestrator (FLAI\_ROLE=orchestrate) moves to ready only a story that flai 
 
 An item also moves back one column: ready to backlog, in-progress to ready, review to in-progress, cancelled to backlog, the last only while its parent is not cancelled (ADR-0055). Done is final.
 
-A story's move along the transition with the send-back effect, review to in-progress on the baseline, by anyone but flai and the story's own agent opens the send back's thread by flai with the reason, or writes on the one still open (I-0397). flai serve starts the story's agent on it and resolves it once the story is back in review. --json returns its ID as sent\_back\_thread.
+A story's move along the transition with the send-back effect, review to in-progress on the baseline, by anyone but flai and the story's own agent opens the send back's thread by flai with the reason, or writes on the one still open (I-0397). flai serve starts the story's agent on it, and the story's move back to review resolves it. --json returns its ID as sent\_back\_thread.
+
+The move to review also needs every thread on the story, on its tasks, or on its narrative resolved, save those the move resolves itself, by the rule no-open-question (ADR-0410). A thread open, or answered and not resolved, refuses the move, naming each thread, its title, and whom it awaits, and so does a thread file that cannot be read. A thread that awaits the operator keeps the story in progress until they resolve it.
 
 A story's move from in-progress to review, from a state of the active kind to one of the waiting kind, resolves every answered thread its agent opened on it or its tasks, all or none, with the reason "&lt;answered by ...&gt; and carried out; resolved at S-nnnn's move to review" (ADR-0403). A thread is answered when its newest entry, past flai's own notices, is a plain entry by someone other than the opener, or a confirmation of a recommendation by the operator or by flai serve's timeout. Threads its agent did not open, a planner's or the operator's, threads with a recommendation pending, and threads whose newest entry is the agent's own are left open. A resolve that fails refuses the move and writes back the threads resolved before it; a save that fails after them undoes the resolves. --json returns them as resolved\_threads, and the text output adds "resolved TH-..., answered threads its agent opened on it".
+
+The same move resolves each of flai's send back threads on the story that asks its agent for a fix (ADR-0410): the acceptance's, the rebase and resolve job's, a state job's, and one by hand; the forge's failed push or pull request; the kluster's failed deploy or checks run; and the thread past the agent's automatic restarts. The forge's failed check or requested change and the merge queue's failing batch resolve only once the branch's head is not the head that failed. A send back that repeats an earlier one awaits the operator, and the move leaves it open.
 
 The project's workflow says what a move is (ADR-0301): a story's move along the transition with the accept effect is its acceptance, a move to a state of the cancelled kind is a cancellation, and the transition's by says who may make it. A move its by does not let the mover make is refused, naming the transition, who may make it, and the command that does. The mover is a role when FLAI\_ROLE is set, a story's agent when FLAI\_STORY is set or flai serve started the session, and the operator otherwise.
 
