@@ -6,8 +6,8 @@ sources: [TH-1757]
 topics: [delegation, acceptance, workflow, testing, flai, cli, go, template, conventions, code, all]
 paths: [design/adrs/README.md, design/conventions/work-management.md, template/root/design/conventions/work-management.md, design/conventions/delegation.md, template/root/design/conventions/delegation.md, ".claude/agents/verifier.md", template/root/.claude/agents/verifier.md, template/CHANGELOG.md, flai/internal/harness/harness.go, flai/internal/harness/harness_test.go, design/system/workflow.md, design/system/agent-context.md, design/system/flai-cli.md, design/system/workflow-agents.md, docs/users/flai.md, docs/users/flaiover.md]
 date: 2026-12-30
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0416-a-story-s-agent-has-its-verifier-review-the-diff-while-the-first-close-out-runs.md#decision"
 asked_again: []
 cited: [TH-1757]
 ---

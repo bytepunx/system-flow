@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 1129
-      output: 17080
-      cache_read: 3017162
-      cache_write: 110929
-      cost: 1.837
+      input: 945
+      output: 15250
+      cache_read: 3015569
+      cache_write: 98065
+      cost: 1.6964
 ---
 # T-4694 Close S-1089 out before and after a documents-only commit, and record both runs by step in its narrative
 

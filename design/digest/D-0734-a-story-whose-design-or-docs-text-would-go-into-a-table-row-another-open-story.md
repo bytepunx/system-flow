@@ -2,7 +2,7 @@
 id: D-0734
 title: A story whose design or docs text would go into a table row another open story also edits writes it in a section of its own, since the trial merge conflicts on a row both change even in different words
 kind: decision
-sources: [S-0922, S-0917, S-1030, S-1069]
+sources: [S-0922, S-0917, S-1030, S-1069, S-1050]
 topics: [documentation, git, stream-sync]
 paths: [design/system/flai-cli.md, design/system/workflow.md, design/conventions/work-management.md]
 date: 2026-12-09
@@ -48,3 +48,5 @@ merges cleanly with story/S-1070.
 ```
 
 It took the same care with a list. S-1065 adds a bullet to `design/conventions/work-management.md` right after the "Tick each acceptance criterion" bullet, so S-1069 put its own new bullet one bullet further down. An unchanged bullet then stands between the two insertions (MS-0922).
+
+S-1050 did the same in `design/system/flaiover-dashboard.md`, which several E-0044 stories claim. From its Decisions (`wip/archive/agents/S-1050.md`): "in a paragraph of its own so that sibling stories' edits to that section still merge".

@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 151
-      output: 2286
-      cache_read: 403906
-      cache_write: 14850
-      cost: 0.2459
+      input: 127
+      output: 2041
+      cache_read: 403693
+      cache_write: 13128
+      cost: 0.2271
 ---
 # T-4690 flai verify runs again the tiers the branch's new commits select, and reuses the rest, when the head descends from the last report's commit
 

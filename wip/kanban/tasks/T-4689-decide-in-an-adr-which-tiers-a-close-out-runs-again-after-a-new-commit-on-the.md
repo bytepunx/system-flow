@@ -28,17 +28,17 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 233
-      output: 3528
-      cache_read: 623298
-      cache_write: 22916
-      cost: 0.3795
+      input: 195
+      output: 3150
+      cache_read: 622969
+      cache_write: 20259
+      cost: 0.3505
     - model: claude-sonnet-5-6
-      input: 66
-      output: 63462
-      cache_read: 3257267
-      cache_write: 519387
-      cost: 2.259
+      input: 70
+      output: 61407
+      cache_read: 3255754
+      cache_write: 509139
+      cost: 2.2126
 ---
 # T-4689 Decide in an ADR which tiers a close-out runs again after a new commit on the story's branch, and which it reuses
 

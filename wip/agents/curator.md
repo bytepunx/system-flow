@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 650.2867
-accrued_seconds: 110486
-tasks_completed: 475
-last_run: 2026-12-30T09:23:59Z
+accrued_cost: 651.9746
+accrued_seconds: 111247
+tasks_completed: 476
+last_run: 2026-12-30T10:16:25Z
 ---
 
 # Curator activity
@@ -3810,3 +3810,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0724, D-0732, D-0825, D-0826, D-0827
 - Seconds: 328
 - Cost: 1.7507 USD, estimated
+
+### 2026-12-30T10:16:25Z
+
+- Summary: Took in S-1090 and S-1050: wrote D-0828 (only the owner's first entry after the ask answers a permission thread, so a bare resolve or a confirmed recommendation there refuses the write even when an allow follows); merged S-1090 into D-0743 and D-0827, and S-1050 into D-0732 and D-0734; absorbed D-0825 into ADR-0416 § Decision, having searched the design on all 126 active entries' titles and compared closely only the likeliest matches, among them D-0591, D-0679, D-0694, D-0743, D-0756, D-0757, D-0768, D-0785, D-0802, D-0807, and D-0815, none of which I found stated in full; `flai digest compact` compacted nothing and rewrote the citers of two entries; and left out the stories' other decisions, as ADR-0416 already states them or they were one-off.
+- Trigger: accepted S-1090
+- Items: D-0591, D-0732, D-0734, D-0743, D-0825, D-0826, D-0827, D-0828
+- Seconds: 761
+- Cost: 1.6879 USD, estimated

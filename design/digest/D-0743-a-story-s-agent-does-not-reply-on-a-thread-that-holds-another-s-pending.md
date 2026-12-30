@@ -2,7 +2,7 @@
 id: D-0743
 title: "A story's agent does not reply on a thread that holds another's pending recommendation to the operator, since a plain reply from anyone but the opener marks it answered and the recommendation can no longer be confirmed; it asks on a thread of its own"
 kind: decision
-sources: [S-0917, TH-1419, TH-1433, S-0978, TH-1499, TH-1500, S-1026, TH-1563, I-0515, S-1063]
+sources: [S-0917, TH-1419, TH-1433, S-0978, TH-1499, TH-1500, S-1026, TH-1563, I-0515, S-1063, S-1090, TH-1757]
 topics: [flai, all, threads]
 paths: [flai/internal/threads/threads.go, flai/internal/serve/agents_activity.go, flai/internal/serve/agents_launch.go]
 date: 2026-12-10
@@ -15,6 +15,10 @@ cited: [S-1090]
 # D-0743 A story's agent does not reply on a thread that holds another's pending recommendation to the operator, since a plain reply from anyone but the opener marks it answered and the recommendation can no longer be confirmed; it asks on a thread of its own
 
 Since S-1063 (flai 1.136.14) the agent needs neither a reply nor a thread of its own when a pending recommendation already covers its question: it writes its narrative and ends. The run is judged `asked`, and the operator's confirmation, or `flai serve`'s after `confirm_after`, starts it again ([ADR-0407](../adrs/0407-a-thread-on-a-started-story-is-its-agent-s-and-any-other-its-opener-s-and-an.md) §3 and §5). It still does not reply there, for the reason below. It opens a thread only for a question the pending one does not ask.
+
+S-1090's agent is a case since S-1063. Its planner's question on TH-1757 held the orchestrator's recommendation. The agent wrote no entry there, opened no thread, started no task, and ended. The operator confirmed the recommendation, and the agent went on in the same story. From its Decisions (`wip/archive/agents/S-1090.md`):
+
+> No reply on TH-1757 and no thread of my own: a plain reply would drop the orchestrator's pending recommendation, and that recommendation covers the whole question (D-0743, ADR-0407).
 
 The cases before S-1063 show why.
 
@@ -40,4 +44,4 @@ That second way was a workaround. Before S-1063, `awaitsAnswer` in `flai/interna
 - A planner's thread with nothing recommended on it is not such a question. An agent that waits on one asks on a thread of its own.
 - A reply on any thread on a story in progress starts its agent, so the answer to a planner's thread alone, as on TH-1499, now reaches it.
 
-Sources: S-0917's narrative, § Decisions; TH-1419; TH-1433; S-0978's narrative, § Decisions; TH-1499; TH-1500; S-1026's narrative, `wip/archive/agents/S-1026.md` § Decisions; TH-1563; I-0515; S-1063's narrative, `wip/archive/agents/S-1063.md` § Decisions.
+Sources: S-0917's narrative, § Decisions; TH-1419; TH-1433; S-0978's narrative, § Decisions; TH-1499; TH-1500; S-1026's narrative, `wip/archive/agents/S-1026.md` § Decisions; TH-1563; I-0515; S-1063's narrative, `wip/archive/agents/S-1063.md` § Decisions; S-1090's narrative, § Decisions; TH-1757.

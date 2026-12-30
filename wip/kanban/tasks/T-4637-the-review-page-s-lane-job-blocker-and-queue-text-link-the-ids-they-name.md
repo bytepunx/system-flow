@@ -3,12 +3,18 @@ id: T-4637
 type: task
 nature: improvement
 title: The review page's lane, job, blocker, and queue text link the IDs they name
-status: backlog
+status: in-progress
 parent: S-1082
 owner: agent
 created: 2026-12-29T22:00:05Z
-updated: 2026-12-30T00:21:12Z
-transitions: []
+updated: 2026-12-30T10:26:33Z
+transitions:
+  - to: ready
+    at: 2026-12-30T10:26:32Z
+    by: agent-S-1082
+  - to: in-progress
+    at: 2026-12-30T10:26:33Z
+    by: agent-S-1082
 stream: S-1082
 tags: [dashboard]
 touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts]

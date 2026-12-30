@@ -3,11 +3,11 @@ id: S-1055
 type: story
 nature: improvement
 title: Every table on the charts page links each item ID it lists
-status: in-progress
+status: done
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:29Z
-updated: 2026-12-30T10:04:40Z
+updated: 2026-12-30T10:29:11Z
 transitions:
   - to: ready
     at: 2026-12-30T06:09:15Z
@@ -15,6 +15,15 @@ transitions:
   - to: in-progress
     at: 2026-12-30T10:04:40Z
     by: agent-S-1055
+  - to: review
+    at: 2026-12-30T10:20:47Z
+    by: agent-S-1055
+  - to: validate
+    at: 2026-12-30T10:28:11Z
+    by: flai
+  - to: done
+    at: 2026-12-30T10:29:11Z
+    by: alex
 tags: [dashboard]
 topics: [dashboard]
 touches: ["flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts"]
@@ -25,9 +34,32 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 977
+  priced_by: harness
+  turns:
+    - day: 2026-12-30
+      ceremony: 1
+      work: 40
+  subagents:
+    - type: verifier
+      runs: 1
+      calls: 10
+      cost: 0.28
+      last: 2026-12-30T10:10:58Z
+  models:
+    - model: claude-opus-5-5
+      input: 88
+      output: 15558
+      cache_read: 4834651
+      cache_write: 127075
+      cost: 2.295
+    - model: claude-sonnet-5-6
+      input: 22
+      output: 5563
+      cache_read: 544220
+      cache_write: 67964
+      cost: 0.28
   strategic:
     - kind: planner
       seconds: 519
@@ -70,6 +102,31 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T06:07:56Z
+evidence:
+  - criterion: "The page builds every item link through the module, and its `itemHref` is gone."
+    commit: 0eb0c0be2b4e93bd5e0479e419afd387fe5b1b12
+    files: ["flaiover/src/routes/charts/[kind]/+page.svelte"]
+    test: "itemHref removed; every item link is IdLink; verifier review; close-out passed at 0eb0c0be2"
+    by: agent-S-1055
+    at: 2026-12-30T10:20:42Z
+  - criterion: "These link each item they list: the cost-of-delay order table, the stories it leaves out, the most-revalidated stories per week in the rework table, the usage and cost tables, the timer table, and the completed items table."
+    commit: 0eb0c0be2b4e93bd5e0479e419afd387fe5b1b12
+    files: ["flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts"]
+    test: charts.svelte.test.ts idLinks assertions on cod-order-table, cod-left-out, rework-table, usage-table, usage-strategic, timer-table, completed-table
+    by: agent-S-1055
+    at: 2026-12-30T10:20:42Z
+  - criterion: The tables that link today still link to the same pages.
+    commit: 0eb0c0be2b4e93bd5e0479e419afd387fe5b1b12
+    files: ["flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts"]
+    test: "rework-stories and drift-table still link /items/<id> (charts.svelte.test.ts rework and touches drift tests)"
+    by: agent-S-1055
+    at: 2026-12-30T10:20:42Z
+  - criterion: The page's test finds a link in each of those tables.
+    commit: 0eb0c0be2b4e93bd5e0479e419afd387fe5b1b12
+    files: ["flaiover/src/routes/charts/[kind]/charts.svelte.test.ts"]
+    test: flaiover vitest tier passed in the close-out, with the none and - cases linking nothing
+    by: agent-S-1055
+    at: 2026-12-30T10:20:42Z
 ---
 # S-1055 Every table on the charts page links each item ID it lists
 
@@ -81,10 +138,10 @@ This is table E of E-0044's inventory, with the cost-of-delay order's left-out l
 
 ## Acceptance criteria
 
-- [ ] The page builds every item link through the module, and its `itemHref` is gone.
-- [ ] These link each item they list: the cost-of-delay order table, the stories it leaves out, the most-revalidated stories per week in the rework table, the usage and cost tables, the timer table, and the completed items table.
-- [ ] The tables that link today still link to the same pages.
-- [ ] The page's test finds a link in each of those tables.
+- [x] The page builds every item link through the module, and its `itemHref` is gone.
+- [x] These link each item they list: the cost-of-delay order table, the stories it leaves out, the most-revalidated stories per week in the rework table, the usage and cost tables, the timer table, and the completed items table.
+- [x] The tables that link today still link to the same pages.
+- [x] The page's test finds a link in each of those tables.
 
 ## Tasks
 - T-4479 The charts page builds its item links through the module and links the items in every table
@@ -120,3 +177,4 @@ Figures:
 
 - Forecast 25m, raised from `flai forecast`'s 5m (49 s per unit over size 6, small band). The page is large and the change spans seven places and the two links that move, each with an assertion to add. Delivery is flai's, which moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where the orchestrator's recommendation of `time_lost_per_cycle: 1h` on E-0044 awaits the operator. The value is written once it is set.
+- 2026-12-30T10:28:11Z: moved to validate: approved by alex at 2026-12-30T10:27:05Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

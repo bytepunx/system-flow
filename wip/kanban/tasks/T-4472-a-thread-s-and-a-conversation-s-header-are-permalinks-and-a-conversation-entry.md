@@ -22,9 +22,17 @@ stream: S-1053
 tags: [dashboard]
 touches: [flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/components/Messages.svelte, flaiover/src/lib/components/Messages.svelte.test.ts]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 570
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 52
+      output: 16955
+      cache_read: 3031577
+      cache_write: 109248
+      cost: 1.6611
   strategic:
     - kind: orchestrator
       seconds: 8

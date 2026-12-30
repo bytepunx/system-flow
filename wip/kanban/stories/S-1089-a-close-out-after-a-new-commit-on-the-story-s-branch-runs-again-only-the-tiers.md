@@ -6,7 +6,7 @@ title: A close-out after a new commit on the story's branch runs again only the 
 status: review
 owner: alex
 created: 2026-12-30T07:45:24Z
-updated: 2026-12-30T10:03:11Z
+updated: 2026-12-30T10:25:55Z
 transitions:
   - to: ready
     at: 2026-12-30T07:57:13Z
@@ -17,6 +17,15 @@ transitions:
   - to: review
     at: 2026-12-30T10:03:11Z
     by: agent-S-1089
+  - to: validate
+    at: 2026-12-30T10:07:22Z
+    by: flai
+  - to: in-progress
+    at: 2026-12-30T10:15:09Z
+    by: flai
+  - to: review
+    at: 2026-12-30T10:25:55Z
+    by: agent-S-1089
 blocked:
   - from: 2026-12-30T08:10:10Z
     until: 2026-12-30T08:19:03Z
@@ -26,7 +35,7 @@ blocked:
     reason: awaiting the operator on TH-1761
 tags: [cli]
 topics: [testing, verify, workflow]
-touches: [design/adrs, design/adrs/README.md, flai/internal/verify/story.go, flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go, flai/internal/verifyrecord/record.go, flai/internal/verifyrecord/record_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/accept_suites_test.go, docs/users/flai-reference.md, design/system/workflow.md, design/system/flai-cli.md, design/system/project-manifest.md, docs/users/flai.md, docs/users/flaiover.md, scripts/close-out.sh, wip/agents/S-1089.md, flai/internal/verify/record.go, design/issues/I-0596-some-tiers-paths-leave-out-files-their-result-depends-on-so-a-commit-that.md, design/issues/summary.md, design/adrs/0415-at-a-head-that-descends-from-the-reported-commit-on-the-same-base-commit-flai.md, flai/internal/preview/accept.go, flai/cmd/accept.go, flai/cmd/accept_lane_test.go]
+touches: [design/adrs, design/adrs/README.md, flai/internal/verify/story.go, flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go, flai/internal/verifyrecord/record.go, flai/internal/verifyrecord/record_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, flai/cmd/accept_suites_test.go, docs/users/flai-reference.md, design/system/workflow.md, design/system/flai-cli.md, design/system/project-manifest.md, docs/users/flai.md, docs/users/flaiover.md, scripts/close-out.sh, wip/agents/S-1089.md, flai/internal/verify/record.go, design/issues/I-0596-some-tiers-paths-leave-out-files-their-result-depends-on-so-a-commit-that.md, design/issues/summary.md, design/adrs/0415-at-a-head-that-descends-from-the-reported-commit-on-the-same-base-commit-flai.md, flai/internal/preview/accept.go, flai/cmd/accept.go, flai/cmd/accept_lane_test.go, flai/internal/verify/reuse.go, design/issues/I-0598-the-close-out-runs-testnosourcefileisover2000lines-only-when-the-branch-changes.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -37,32 +46,32 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 6815
+  seconds: 7460
   priced_by: harness
   turns:
     - day: 2026-12-30
       test_runs: 3
       hand_edits: 4
-      work: 129
+      work: 146
   subagents:
     - type: verifier
-      runs: 7
-      calls: 66
-      cost: 5.2373
-      last: 2026-12-30T10:01:05Z
+      runs: 8
+      calls: 77
+      cost: 5.6358
+      last: 2026-12-30T10:18:45Z
   models:
     - model: claude-opus-5-6
-      input: 9430
-      output: 142616
-      cache_read: 25193579
-      cache_write: 926266
-      cost: 15.3389
+      input: 9466
+      output: 152717
+      cache_read: 30199142
+      cache_write: 982066
+      cost: 16.9886
     - model: claude-sonnet-5-6
-      input: 154
-      output: 147136
-      cache_read: 7551898
-      cache_write: 1204187
-      cost: 5.2373
+      input: 178
+      output: 156408
+      cache_read: 8292689
+      cache_write: 1296822
+      cost: 5.6358
   strategic:
     - kind: planner
       seconds: 88
@@ -75,15 +84,15 @@ usage:
           cache_write: 62909
           cost: 0.915
     - kind: orchestrator
-      seconds: 137
+      seconds: 160
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 19
-          output: 179
-          cache_read: 830363
-          cache_write: 133724
-          cost: 1.201
+          input: 27
+          output: 227
+          cache_read: 1049034
+          cache_write: 205282
+          cost: 1.5643
         - model: claude-sonnet-5-6
           input: 7
           output: 51
@@ -109,65 +118,65 @@ finalized:
   at: 2026-12-30T07:45:55Z
 evidence:
   - criterion: "When a story's last verify report holds a suite as passed at a commit the branch's head descends from, with the same base commit, `flai verify` runs again each tier of that suite that the paths changed between that commit and the head select, and runs a tier that another covers by itself when they do not select the covering tier, and reports every other tier the report shows passed or reused as reused, with the time of the run that ran it"
-    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
-    files: [flai/internal/verify/newcommits.go, flai/internal/verify/story.go, flai/internal/verify/newcommits_test.go]
+    commit: 012a72a46ebf8b024d71c5b365df883669554ecc
+    files: [flai/internal/verify/newcommits.go, flai/internal/verify/reuse.go, flai/internal/verify/story.go, flai/internal/verify/newcommits_test.go]
     test: TestVerifyAfterNewCommitsRunsWhatTheirPathsSelect, TestVerifyAfterNewCommitsRunsACoveredTierByItself, TestVerifyAfterNewCommitsRunsATierWithoutPathsAfterAnyChange
     by: agent-S-1089
-    at: 2026-12-30T10:03:00Z
+    at: 2026-12-30T10:25:43Z
   - criterion: "A tier the last report shows failed, not reached, or left to the merge queue runs, as today, and `--fresh` reuses nothing, as today"
-    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
-    files: [flai/internal/verify/story.go, flai/internal/verifyrecord/record.go, flai/internal/verify/newcommits_test.go]
+    commit: 012a72a46ebf8b024d71c5b365df883669554ecc
+    files: [flai/internal/verify/reuse.go, flai/internal/verifyrecord/record.go, flai/internal/verify/newcommits_test.go]
     test: "TestVerifyAfterNewCommitsRunsWhatTheReportDidNotPass; the fresh case of TestVerifyAfterNewCommitsReusesNothingWhereTheRuleDoesNotApply"
     by: agent-S-1089
-    at: 2026-12-30T10:03:00Z
+    at: 2026-12-30T10:25:43Z
   - criterion: "The steps that are not tiers, rebase, sync, narrative, and `flai check`, run in every round, as today"
-    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
+    commit: 012a72a46ebf8b024d71c5b365df883669554ecc
     files: [flai/internal/verify/story.go, flai/internal/verify/newcommits_test.go]
     test: TestVerifyAfterNewCommitsRunsWhatTheirPathsSelect asserts that rebase, sync, narrative, and check ran in the second run
     by: agent-S-1089
-    at: 2026-12-30T10:03:00Z
+    at: 2026-12-30T10:25:43Z
   - criterion: "A reuse holds over several commits: a tier that ran at one commit and was reused at the next is reused again at a third only when the paths changed since the report it is judged against do not select it, shown by a test of three commits"
-    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
+    commit: 012a72a46ebf8b024d71c5b365df883669554ecc
     files: [flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go]
     test: TestVerifyReusesATierOverSeveralCommits
     by: agent-S-1089
-    at: 2026-12-30T10:03:00Z
+    at: 2026-12-30T10:25:43Z
   - criterion: When the head does not descend from the reported commit, as after an amend or a rebase, the rules of ADR-0156 and ADR-0342 decide as they do today, shown by a test
-    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
+    commit: 012a72a46ebf8b024d71c5b365df883669554ecc
     files: [flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go]
     test: "TestVerifyAfterARebaseIsJudgedByThePatchId; the head-does-not-descend case of TestVerifyAfterNewCommitsReusesNothingWhereTheRuleDoesNotApply"
     by: agent-S-1089
-    at: 2026-12-30T10:03:00Z
+    at: 2026-12-30T10:25:43Z
   - criterion: "The report and `flai verify`'s output name, for a tier that ran again, that the branch's new commits selected it, and for a reused one the run it comes from, so a reader can tell why each tier ran or did not"
-    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
-    files: [flai/internal/verify/newcommits.go, flai/internal/verify/story.go, flai/cmd/verify.go, flai/cmd/verify_test.go]
+    commit: 012a72a46ebf8b024d71c5b365df883669554ecc
+    files: [flai/internal/verify/newcommits.go, flai/internal/verify/reuse.go, flai/cmd/verify.go, flai/cmd/verify_test.go]
     test: TestVerifyAfterANewCommitSaysWhyEachTierRanOrDidNot
     by: agent-S-1089
-    at: 2026-12-30T10:03:00Z
+    at: 2026-12-30T10:25:43Z
   - criterion: "In this repository, a close-out after a commit that changes only `design/**` or `docs/**` markdown on a branch that also changes `flaiover/**` runs `markdown` and reuses `flaiover`, and one after such a commit on a branch that changes `flai/**` reuses `go-test`, shown by a test with this repository's manifest"
-    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
+    commit: 012a72a46ebf8b024d71c5b365df883669554ecc
     files: [flai/internal/verify/newcommits.go, flai/internal/verify/newcommits_test.go]
     test: TestThisRepositorysDocumentsRunNeitherFlaioverNorGoTest
     by: agent-S-1089
-    at: 2026-12-30T10:03:00Z
+    at: 2026-12-30T10:25:43Z
   - criterion: "The validating lane and the acceptance judge a story as they do today: nothing they run or require is taken from a reused tier that they would not take today"
-    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
-    files: [flai/internal/verify/newcommits.go, flai/internal/verify/record.go, flai/internal/verify/story.go, flai/internal/verifyrecord/record.go, flai/internal/preview/accept.go, flai/cmd/accept_lane_test.go, flai/cmd/accept_suites_test.go]
+    commit: 012a72a46ebf8b024d71c5b365df883669554ecc
+    files: [flai/internal/verify/newcommits.go, flai/internal/verify/reuse.go, flai/internal/verify/record.go, flai/internal/verify/story.go, flai/internal/verifyrecord/record.go, flai/internal/preview/accept.go, flai/cmd/accept_lane_test.go, flai/cmd/accept_suites_test.go]
     test: TestVerifyInALaneTakesNoTierPassedAtAnEarlierCommit, TestVerifyAsAcceptanceDoesNotReuseByTheNewCommits, TestAHandAcceptanceFromTheLaneNeedsTheLanesSuitesPassedAtTheHead, TestAnAcceptanceReadsACarriedTierAsAnyReusedOne
     by: agent-S-1089
-    at: 2026-12-30T10:03:00Z
+    at: 2026-12-30T10:25:43Z
   - criterion: "A new ADR records the rule and what it refines of ADR-0156 and ADR-0342, and `design/system/workflow.md`, `design/system/flai-cli.md`, `docs/users/flai.md`, and the comments of `scripts/close-out.sh` say what a close-out after a fix runs"
-    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
+    commit: 012a72a46ebf8b024d71c5b365df883669554ecc
     files: [design/adrs/0415-at-a-head-that-descends-from-the-reported-commit-on-the-same-base-commit-flai.md, design/adrs/README.md, design/system/workflow.md, design/system/flai-cli.md, docs/users/flai.md, scripts/close-out.sh]
-    test: the markdown, shellcheck, and check steps of close-out S-1089-20261230T095651Z, and the verifier's reading of each document
+    test: the markdown, shellcheck, and check steps of the close-out at the head, S-1089-20261230T102515Z, and the verifiers' reading of each document
     by: agent-S-1089
-    at: 2026-12-30T10:03:00Z
+    at: 2026-12-30T10:25:43Z
   - criterion: The story's narrative records one close-out of its own after a documents-only commit, by step, beside S-1048's figures in the Goal
-    commit: b9845abcbe006e744d123ff6d9362e9c918e13c2
+    commit: 012a72a46ebf8b024d71c5b365df883669554ecc
     files: [design/system/workflow.md]
     test: "read in the main checkout's narrative wip/agents/S-1089.md, Context, which the branch does not carry: jobs S-1089-20261230T083414Z (5m8.1s) and S-1089-20261230T083936Z (9.7s) by step, beside S-1048's figures; workflow.md quotes the first run's tier times"
     by: agent-S-1089
-    at: 2026-12-30T10:03:10Z
+    at: 2026-12-30T10:25:43Z
 ---
 # S-1089 A close-out after a new commit on the story's branch runs again only the tiers that commit's paths select, and reuses the rest
 
@@ -237,3 +246,5 @@ Written by planner-S-1089 on 2026-12-30. The plan's thread is TH-1761. It asks t
 **Forecast.** 1h15m, `flai forecast`'s figure, unadjusted. It rests on only 4 stories of this size on this model. S-0888, which last changed this rule, took 1h16m of agent time.
 
 **Cost of delay.** 225 USD a week: `flai cod`'s figure, unadjusted, from the 1h30m a cycle asked on TH-1760, which the orchestrator set. It is the tier time the rule would have saved a week, by a replay over the verify reports stored since 16 December, 180 minutes in two weeks. It counts an agent's wait. With criterion 1 as written the replay gives 151.
+- 2026-12-30T10:07:22Z: moved to validate: approved by alex at 2026-12-30T10:05:44Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+- 2026-12-30T10:15:09Z: moved to in-progress: state job S-1089-20261230T100724Z on entering validate: suite integration failed: flai verify S-1089 --all --suite integration exited 1: verify: S-1089 stopped at integration (exit 1); its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1089.state.log

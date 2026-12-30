@@ -3,11 +3,11 @@ id: T-4479
 type: task
 nature: improvement
 title: The charts page builds its item links through the module and links the items in every table
-status: in-progress
+status: done
 parent: S-1055
 owner: alex
 created: 2026-12-23T05:56:47Z
-updated: 2026-12-30T10:05:41Z
+updated: 2026-12-30T10:10:10Z
 transitions:
   - to: ready
     at: 2026-12-30T10:05:41Z
@@ -15,13 +15,30 @@ transitions:
   - to: in-progress
     at: 2026-12-30T10:05:41Z
     by: agent-S-1055
+  - to: done
+    at: 2026-12-30T10:10:10Z
+    by: agent-S-1055
 stream: S-1055
 tags: [dashboard]
 touches: ["flaiover/src/routes/charts/[kind]/+page.svelte", "flaiover/src/routes/charts/[kind]/charts.svelte.test.ts"]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 269
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-5
+      input: 18
+      output: 3182
+      cache_read: 988876
+      cache_write: 25992
+      cost: 0.4694
+    - model: claude-sonnet-5-6
+      input: 22
+      output: 5563
+      cache_read: 544220
+      cache_write: 67964
+      cost: 0.28
   strategic:
     - kind: orchestrator
       seconds: 36

@@ -3,12 +3,18 @@ id: S-1082
 type: story
 nature: improvement
 title: The review page links every artifact ID its lane, job, blocker, evidence, thread, and refusal text names
-status: backlog
+status: in-progress
 parent: E-0044
 owner: agent
 created: 2026-12-29T22:00:03Z
-updated: 2026-12-30T10:03:35Z
-transitions: []
+updated: 2026-12-30T10:26:02Z
+transitions:
+  - to: ready
+    at: 2026-12-30T10:11:37Z
+    by: alex
+  - to: in-progress
+    at: 2026-12-30T10:26:02Z
+    by: agent-S-1082
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/CriterionWaiver.svelte, flaiover/src/lib/components/CriterionWaiver.svelte.test.ts, flaiover/src/lib/components/AcceptFindings.svelte, flaiover/src/lib/components/AcceptFindings.svelte.test.ts, flaiover/src/lib/components/ForgeStatus.svelte, flaiover/src/lib/components/ForgeStatus.svelte.test.ts, flaiover/src/lib/components/VerifySuites.svelte, flaiover/src/lib/components/VerifySuites.svelte.test.ts]

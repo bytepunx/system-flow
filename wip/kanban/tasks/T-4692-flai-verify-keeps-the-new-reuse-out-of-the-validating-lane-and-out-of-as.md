@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 99
-      output: 1501
-      cache_read: 265152
-      cache_write: 9749
-      cost: 0.1614
+      input: 83
+      output: 1340
+      cache_read: 265012
+      cache_write: 8618
+      cost: 0.1491
 ---
 # T-4692 flai verify keeps the new reuse out of the validating lane and out of --as-acceptance, and its help says when a tier is reused after a commit
 

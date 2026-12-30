@@ -9,7 +9,7 @@ date: 2026-12-30
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-1052]
 ---
 
 # D-0826 A shared flaiover renderer that starts to draw links breaks tests of pages outside the task's touches, since they list a page's links or find one by data-id, so the task searches flaiover's tests for both

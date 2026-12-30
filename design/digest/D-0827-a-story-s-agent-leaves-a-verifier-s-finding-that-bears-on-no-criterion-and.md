@@ -2,7 +2,7 @@
 id: D-0827
 title: A story's agent leaves a verifier's finding that bears on no criterion and breaks nothing, and names it in its Decisions, rather than fix it before the move to review, since a fix costs another close-out and review
 kind: decision
-sources: [S-1051, S-1086]
+sources: [S-1051, S-1086, S-1090]
 topics: [delegation, workflow, acceptance]
 paths: [design/conventions/delegation.md, design/conventions/work-management.md]
 date: 2026-12-30
@@ -24,6 +24,11 @@ One was a sentence a design paragraph lacks, the other a comment that now sits a
 
 S-1086's agent also left three minor findings of its last review, and named each in its Decisions (`wip/archive/agents/S-1086.md`). Its reasons were its own: two err on the side of refusing, and the third is a spelling [ADR-0413](../adrs/0413-the-http-mcp-server-judges-each-tool-call-of-a-run-s-caller-with-flai-guard-s.md) does not claim to catch.
 
-So a story's agent leaves such a finding and names it in its Decisions with the reason. This does not cover a criterion found unmet or met in part, which is unticked and then fixed or waived (ADR-0405 §2 and §4), nor a finding that a convention is broken or that the change is wrong. When another finding needs a fix commit anyway, the minor ones cost little more in the same commit. D-0825 holds the operator's answer that narrows the review after a fix, so the cost that is the reason here falls once S-1090 lands.
+So a story's agent leaves such a finding and names it in its Decisions with the reason. This does not cover a criterion found unmet or met in part, which is unticked and then fixed or waived (ADR-0405 §2 and §4), nor a finding that a convention is broken or that the change is wrong. When another finding needs a fix commit anyway, the minor ones cost little more in the same commit. S-1090's agent did that: its verifier found criterion 6 unmet, and also that no test held four of the prompt's instructions. It fixed both in one commit (`wip/archive/agents/S-1090.md`, Decisions).
 
-Sources: S-1051, S-1086.
+Both cases of a finding left were before [ADR-0416](../adrs/0416-a-story-s-agent-has-its-verifier-review-the-diff-while-the-first-close-out-runs.md), which S-1090 wrote. Two things changed with it:
+
+- The agent "fixes what both find in one commit". The ADR does not say whether a finding that bears on no criterion and breaks nothing may be left when it is all that was found.
+- The review after a fix reads the fix, not the whole diff, and runs beside the close-out. S-1090's took 15 s, against 2 min 16 s for the whole diff. So the cost that is the reason here is lower than it was.
+
+Sources: S-1051, S-1086, S-1090.

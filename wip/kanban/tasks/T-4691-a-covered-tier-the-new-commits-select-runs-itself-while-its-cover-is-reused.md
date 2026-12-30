@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 430
-      output: 6510
-      cache_read: 1150048
-      cache_write: 42283
-      cost: 0.7002
+      input: 360
+      output: 5813
+      cache_read: 1149440
+      cache_write: 37379
+      cost: 0.6466
 ---
 # T-4691 A covered tier the new commits select runs itself while its cover is reused, held by a test on this repository's manifest
 

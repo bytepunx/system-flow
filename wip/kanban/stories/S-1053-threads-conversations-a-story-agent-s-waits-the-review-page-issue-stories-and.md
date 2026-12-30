@@ -7,7 +7,7 @@ status: in-progress
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:08Z
-updated: 2026-12-30T09:48:49Z
+updated: 2026-12-30T10:28:37Z
 transitions:
   - to: ready
     at: 2026-12-30T06:08:55Z
@@ -17,6 +17,7 @@ transitions:
     by: agent-S-1053
 blocked:
   - from: 2026-12-30T09:48:49Z
+    until: 2026-12-30T10:28:37Z
     reason: awaiting the operator on TH-1735
 tags: [dashboard]
 topics: [dashboard]
@@ -28,9 +29,26 @@ agent:
   config:
     effort: high
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 2023
+  priced_by: harness
+  turns:
+    - day: 2026-12-30
+      ceremony: 5
+      work: 38
+  subagents:
+    - type: general-purpose
+      runs: 4
+      calls: 91
+      cost: 3.3743
+      last: 2026-12-30T10:12:14Z
+  models:
+    - model: claude-opus-5-5
+      input: 294
+      output: 95814
+      cache_read: 17131324
+      cache_write: 617357
+      cost: 9.3867
   strategic:
     - kind: planner
       seconds: 818
@@ -73,6 +91,37 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T06:07:47Z
+evidence:
+  - criterion: "A thread's own ID in its header in `Threads.svelte` links to `/threads?thread=<id>`, and a conversation's own ID in its header in `Messages.svelte` links to `/messages#<id>`. Each link opens the thread or the conversation it names, whether that is open, resolved, or closed. An ID that either's title names links too."
+    commit: f6c7a47c4db7bdf4f5e15135cc5410a2f76c8207
+    files: [flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Messages.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/components/Messages.svelte.test.ts]
+    test: "flai test on Threads/Messages: vitest (permalink hrefs, title IDs, resolved thread and closed conversation opened, unknown ID, failed read), lint, svelte-check passed"
+    by: agent-S-1053
+    at: 2026-12-30T10:22:11Z
+  - criterion: "`Messages.svelte` links the story each entry was written from."
+    commit: f6c7a47c4db7bdf4f5e15135cc5410a2f76c8207
+    files: [flaiover/src/lib/components/Messages.svelte, flaiover/src/lib/components/Messages.svelte.test.ts]
+    test: "Messages.svelte.test.ts entry story link; flai test passed"
+    by: agent-S-1053
+    at: 2026-12-30T10:22:11Z
+  - criterion: "`StoryAgent.svelte` links the thread a waiting agent asked in and each conversation it waits in. `AgentStopConfirm.svelte` links the thread the agent waits on and the IDs in flai's refusal; the item it acts on stays text."
+    commit: 38177a7cfee1921f04a92a71f9b8c75bc61acb5a
+    files: [flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/AgentStopConfirm.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/AgentStopConfirm.svelte.test.ts]
+    test: "StoryAgent and AgentStopConfirm tests: thread and conversation links, no-thread, refusal IDs linked, refusal with no ID, acted-on story stays text; flai test passed"
+    by: agent-S-1053
+    at: 2026-12-30T10:22:11Z
+  - criterion: "`NewAdrForm.svelte` links each ADR in its supersedes and refines pickers, and a click on the link opens the ADR in a new tab rather than toggling the box."
+    commit: f6c4d1bc155bf6c33731fc1b53757fdba8973440
+    files: [flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/NewAdrForm.svelte.test.ts]
+    test: "NewAdrForm tests: picker links target=_blank, box unchanged on click, both-line ADR links; flai test passed"
+    by: agent-S-1053
+    at: 2026-12-30T10:22:11Z
+  - criterion: "`design/system/flaiover-dashboard.md` gains one paragraph, `Thread and conversation headers`, under `### Links to artifact IDs`."
+    commit: 8d25751edb28db54c7d6016e05e51bca0e292442
+    files: [design/system/flaiover-dashboard.md]
+    test: "flai test markdown and design-routes passed; paragraph Thread and conversation headers under Links to artifact IDs"
+    by: agent-S-1053
+    at: 2026-12-30T10:22:11Z
 ---
 # S-1053 Threads, conversations, a story agent's waits, the review page, issue stories, and the ADR form link every ID they name, and a thread's or conversation's header is its permalink
 
@@ -84,14 +133,14 @@ This is table C of E-0044's inventory, without its front matter row, and the two
 
 ## Acceptance criteria
 
-- [ ] A thread's own ID in its header in `Threads.svelte` links to `/threads?thread=<id>`, and a conversation's own ID in its header in `Messages.svelte` links to `/messages#<id>`. Each link opens the thread or the conversation it names, whether that is open, resolved, or closed. An ID that either's title names links too.
-- [ ] `Messages.svelte` links the story each entry was written from.
-- [ ] `StoryAgent.svelte` links the thread a waiting agent asked in and each conversation it waits in. `AgentStopConfirm.svelte` links the thread the agent waits on and the IDs in flai's refusal; the item it acts on stays text.
+- [x] A thread's own ID in its header in `Threads.svelte` links to `/threads?thread=<id>`, and a conversation's own ID in its header in `Messages.svelte` links to `/messages#<id>`. Each link opens the thread or the conversation it names, whether that is open, resolved, or closed. An ID that either's title names links too.
+- [x] `Messages.svelte` links the story each entry was written from.
+- [x] `StoryAgent.svelte` links the thread a waiting agent asked in and each conversation it waits in. `AgentStopConfirm.svelte` links the thread the agent waits on and the IDs in flai's refusal; the item it acts on stays text.
 - [ ] `Review.svelte` links the issues in the release plan, the issue a story was made from, and the issues no story could be made for. The reviewed story's own ID stays text, as table F says.
 - [ ] `IssueStories.svelte` links the issue a story was made from, the issues no story could be made for, each issue recorded on a story's branch, and the story named in its notes about a story's branch.
-- [ ] `NewAdrForm.svelte` links each ADR in its supersedes and refines pickers, and a click on the link opens the ADR in a new tab rather than toggling the box.
+- [x] `NewAdrForm.svelte` links each ADR in its supersedes and refines pickers, and a click on the link opens the ADR in a new tab rather than toggling the box.
 - [ ] Component tests cover each of these. `AgentStopConfirm.svelte` gains a test file.
-- [ ] `design/system/flaiover-dashboard.md` gains one paragraph, `Thread and conversation headers`, under `### Links to artifact IDs`.
+- [x] `design/system/flaiover-dashboard.md` gains one paragraph, `Thread and conversation headers`, under `### Links to artifact IDs`.
 
 ## Tasks
 - T-4472 A thread's and a conversation's header are permalinks, and a conversation entry links the story it was written from
