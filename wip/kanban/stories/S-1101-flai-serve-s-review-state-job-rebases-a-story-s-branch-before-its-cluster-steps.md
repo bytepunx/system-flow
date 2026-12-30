@@ -6,7 +6,7 @@ title: flai serve's review state job rebases a story's branch before its cluster
 status: ready
 owner: alex
 created: 2026-12-30T12:33:07Z
-updated: 2026-12-30T15:45:41Z
+updated: 2026-12-30T15:51:51Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:17Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T13:33:40Z
 forecast:
   duration: 50m
-  delivery: 2026-12-30T18:47:00Z
-  basis: "Its own forecast of 50m; 4th in the pull order with an in-progress limit of 2, behind S-1054, S-1091, S-1092, S-1103 and S-1098."
+  delivery: 2026-12-30T18:49:00Z
+  basis: "Its own forecast of 50m; 3rd in the pull order with an in-progress limit of 2, behind S-1091, S-1092, S-1103 and S-1098."
   by: flai
-  at: 2026-12-30T15:45:41Z
+  at: 2026-12-30T15:51:51Z
 finalized:
   by: alex
   at: 2026-12-30T14:55:55Z
