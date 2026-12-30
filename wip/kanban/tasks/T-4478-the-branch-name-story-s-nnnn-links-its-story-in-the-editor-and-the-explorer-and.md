@@ -7,7 +7,7 @@ status: backlog
 parent: S-1054
 owner: alex
 created: 2026-12-23T05:56:44Z
-updated: 2026-12-23T07:32:35Z
+updated: 2026-12-30T00:04:46Z
 transitions: []
 stream: S-1054
 tags: [dashboard]
@@ -36,13 +36,16 @@ usage:
 Criteria 5, 6, and 7. It waits for T-4476, since both change flaiover, whose vitest and svelte-check tiers run over the whole project (D-0732); the story waits for S-1048's `IdLink`.
 
 - `DocEditor.svelte`, `explorer/SourcePicker.svelte`, and `explorer/ExampleList.svelte`: in `story/S-nnnn`, `story/` stays text and the ID links.
+- These three links open in a new tab. Each is an `<a>` with `idHref`, since `IdLink` takes no target. Leaving the explorer page loses the answers typed there and the width, and a link followed in the editor's dialog would change the page behind it.
 - `routes/merge/[id]/+page.svelte`: "No rebase merge of S-nnnn is open" links the story. The heading's story stays text, as table F says.
 
 ## Done when
 
 - Each test finds a link for the story it names, and the branch name still reads `story/S-nnnn`.
+- Tests find that the three branch links open in a new tab.
+- Tests also cover a document and an example saved on main, which show no link, and a merge page whose address holds no story ID, which stays text.
 - `flai test` on the changed paths passes.
 
 ## Notes
 
-Drafted by planner-E-0044.
+Drafted by planner-E-0044. Changed by planner-S-1054 on 2026-12-30, as approved on TH-1736.

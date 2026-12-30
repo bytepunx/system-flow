@@ -7,7 +7,7 @@ status: backlog
 parent: S-1055
 owner: alex
 created: 2026-12-23T05:56:47Z
-updated: 2026-12-23T07:35:57Z
+updated: 2026-12-30T00:09:44Z
 transitions: []
 stream: S-1055
 tags: [dashboard]
@@ -18,7 +18,7 @@ usage:
   models: []
   strategic:
     - kind: orchestrator
-      seconds: 24
+      seconds: 36
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -27,6 +27,12 @@ usage:
           cache_read: 383467
           cache_write: 29483
           cost: 0.1558
+        - model: claude-opus-5-6
+          input: 6
+          output: 43
+          cache_read: 222284
+          cache_write: 42825
+          cost: 0.333
 ---
 # T-4479 The charts page builds its item links through the module and links the items in every table
 
@@ -40,6 +46,8 @@ Every criterion. It waits for nothing in this story; the story waits for S-1048'
 ## Done when
 
 - The page's test finds a link in each of those tables, and the rework stories table still links as before.
+- Tests also cover the cases with no story to link: an order that leaves none out still says `none`, and a week with no repeated story still shows `-`, each with no link.
+- Tests find that the drift table still links as before, and that the `usage-strategic` row links its item.
 - `flai test` on the changed paths passes.
 
 ## Notes
@@ -47,3 +55,5 @@ Every criterion. It waits for nothing in this story; the story waits for S-1048'
 Drafted by planner-E-0044.
 
 Revisited by planner-S-1055: the touches and `after` hold. The drift table (`drift-table`) links its stories with its own `resolve('/items/[id]', …)` call rather than `itemHref`. Criterion 1 of S-1055 moves that link onto the module too, with its target unchanged.
+
+Added by planner-S-1055 on 2026-12-30: the second and third items of Done when were approved on TH-1737. The page's test compares the text of these cells and of the left-out line exactly, such as `S-0001 (4)` and `S-0003, S-0004.`, so the links must not change the white space, the separators, or the counts. The completed items table has no `data-testid`.

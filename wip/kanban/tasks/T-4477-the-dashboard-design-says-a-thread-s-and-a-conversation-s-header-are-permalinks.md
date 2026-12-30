@@ -13,6 +13,21 @@ stream: S-1053
 tags: [dashboard]
 touches: [design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 after: [T-4472]
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 7
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 2
+          output: 11
+          cache_read: 64867
+          cache_write: 18469
+          cost: 0.1048
 ---
 # T-4477 The dashboard design says a thread's and a conversation's header are permalinks
 

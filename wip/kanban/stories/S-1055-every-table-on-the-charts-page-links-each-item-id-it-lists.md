@@ -7,7 +7,7 @@ status: backlog
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:29Z
-updated: 2026-12-29T23:55:43Z
+updated: 2026-12-30T00:09:53Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
@@ -24,7 +24,7 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 294
+      seconds: 519
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -33,8 +33,14 @@ usage:
           cache_read: 5178668
           cache_write: 214463
           cost: 2.9524
+        - model: claude-opus-5-6
+          input: 39
+          output: 12599
+          cache_read: 4688895
+          cache_write: 271959
+          cost: 3.3656
     - kind: orchestrator
-      seconds: 105
+      seconds: 253
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -43,6 +49,12 @@ usage:
           cache_read: 1596973
           cache_write: 142968
           cost: 0.6562
+        - model: claude-opus-5-6
+          input: 32
+          output: 222
+          cache_read: 1462470
+          cache_write: 201534
+          cost: 2.0927
 draft: true
 forecast:
   duration: 25m
@@ -82,21 +94,21 @@ Touches, where each came from:
 | `routes/charts/[kind]/+page.svelte` | Declared. Every criterion: table E's rows, the page's `itemHref`, and the explorer's find of the left-out line. |
 | `routes/charts/[kind]/charts.svelte.test.ts` | Declared. Criterion 4. The explorer confirmed the test's path. |
 
-Not taken from co-change: `lib/viz/charts.ts` and its test (61%), which build the charts' series and not the tables' links; `design/system/flaiover-dashboard.md` (37%) and `docs/users/flaiover.md` (34%), since S-1048 describes the rule. `SpendTable.svelte` (10%) lists buckets, not item IDs, and `WaitTable.svelte` links its items already. No folder touch.
+Not taken from co-change: `lib/viz/charts.ts` and its test (57%), which build the charts' series and not the tables' links; `design/system/flaiover-dashboard.md` (36%) and `docs/users/flaiover.md` (34%), since S-1048 describes the rule; `lib/viz/explain.ts` (14%), which holds the charts' explanations. `SpendTable.svelte` lists buckets, not item IDs. `WaitTable.svelte` and `ForecastTable.svelte` (7%) link their items already, and criterion 1 speaks of the page's own links. No folder touch.
 
-Revisited by planner-S-1055 on 2026-12-23 against the page on main (987 lines):
+Revisited by planner-S-1055 on 2026-12-30 against the page on main at `e9b9bc2f0` (1051 lines, last changed by S-1044):
 
-- The tables of criterion 2 are where table E puts them: `cod-order-table` (`p.id`), the `cod-left-out` line (`ordered.left_out.join`), `rework-table`'s most revalidated column (`w.repeated`), `usage-table` and its `usage-strategic` row (`i.id`), `timer-table` (`i.id`), and the completed items table (`i.id`).
-- Two links exist today: `rework-stories` through `itemHref`, and `drift-table`, which calls `resolve('/items/[id]', …)` itself. Criterion 1 moves both onto the module; criterion 3 keeps their targets.
+- The places of criterion 2 are still there and still plain: `cod-order-table` (`p.id`), the `cod-left-out` line (`ordered.left_out.join`), `rework-table`'s most revalidated column (`w.repeated`), `usage-table` and its `usage-strategic` row (`i.id`), `timer-table` (`i.id`), and the completed items table (`i.id`), which has no `data-testid`.
+- Two links exist today: `rework-stories` through `itemHref`, and `drift-table`, which calls `resolve('/items/[id]', …)` itself. Criterion 1 moves both onto the module; criterion 3 keeps their targets. The page's test checks the first and not the second.
+- The page's test compares the text of these cells and of the left-out line exactly, such as `S-0001 (4)` and `S-0003, S-0004.`, so the links keep the separators, the counts, and the white space as they are.
 - `lib/idlinks.ts` and `IdLink.svelte` are not on main yet.
+- The forecast form S-1038 added is S-1083's. A failed read of the statistics, `{error}`, is no table: S-1048's sweep of the inventory gives it a place or a reason to stay text.
 
-Revisited by planner-E-0044 on 2026-12-29: S-1038 and S-1044 changed the page, and each table and the left-out line are still there and still plain. The forecast form they added is S-1083's.
-
-Tasks and layers: one task, T-4479, since both touches change together.
+Tasks and layers: one task, T-4479, since both touches change together. Its Done when gained the cases with no story to link, and the drift table's and the strategic row's links, approved on TH-1737.
 
 `after`: S-1048. This story reads its `lib/idlinks.ts` and `IdLink.svelte`.
 
 Figures:
 
-- Forecast 25m, raised from `flai forecast`'s 5m (49 s per unit over size 6, small band). The page is large and the change spans seven tables, the left-out line, and the drift table's own link, each with an assertion to add. Delivery is flai's, which moves it with the pull order.
+- Forecast 25m, raised from `flai forecast`'s 5m (49 s per unit over size 6, small band). The page is large and the change spans seven places and the two links that move, each with an assertion to add. Delivery is flai's, which moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where the orchestrator's recommendation of `time_lost_per_cycle: 1h` on E-0044 awaits the operator. The value is written once it is set.

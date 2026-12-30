@@ -3,11 +3,11 @@ id: S-1073
 type: story
 nature: remediation
 title: StoryAgentCanRun's reasons tell the operator to run flai serve enable agent and flai serve agent restart, with no action
-status: review
+status: validate
 parent: E-0043
 owner: alex
 created: 2026-12-28T23:35:28Z
-updated: 2026-12-29T23:27:06Z
+updated: 2026-12-30T00:06:33Z
 transitions:
   - to: ready
     at: 2026-12-29T08:09:11Z
@@ -18,6 +18,9 @@ transitions:
   - to: review
     at: 2026-12-29T23:27:06Z
     by: system-flow
+  - to: validate
+    at: 2026-12-30T00:06:33Z
+    by: flai
 tags: []
 topics: [dashboard, agents]
 touches: [flai/internal/serve/resolvejob.go, flai/internal/serve/verifyjob.go, flai/internal/serve/statejob.go, flai/internal/serve/agents_restart_test.go, flai/internal/serve/operator_text_test.go, flai/internal/serve/resolvejob_test.go, flai/internal/serve/statejob_test.go, flai/cmd/accept_stop.go, flai/cmd/accept.go, flai/cmd/root.go, flai/cmd/accept_conflict_test.go, design/system/flai-cli.md, design/system/flaiover-dashboard.md, docs/users/flai.md, docs/users/flaiover.md, design/issues/I-0564-storyagentcanrun-s-reasons-tell-the-operator-to-run-flai-serve-enable-agent-and.md, design/issues/summary.md]
@@ -69,21 +72,21 @@ usage:
           cache_write: 357296
           cost: 4.3148
     - kind: orchestrator
-      seconds: 301
+      seconds: 415
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 23
-          output: 158
-          cache_read: 1139379
-          cache_write: 143174
-          cost: 1.5536
+          input: 37
+          output: 224
+          cache_read: 1707167
+          cache_write: 239697
+          cost: 2.39
         - model: claude-sonnet-5-6
-          input: 6
-          output: 16
-          cache_read: 298638
-          cache_write: 12225
-          cost: 0.1678
+          input: 24
+          output: 110
+          cache_read: 876323
+          cache_write: 129794
+          cost: 0.5442
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 5m
@@ -179,3 +182,4 @@ Figures:
 
 - Forecast 1h46m, as `flai forecast` works it out on 2026-12-29 at size 19 (2 criteria, 17 touches), 333 s per unit over 4 done stories of this kind. It was 44m on 2026-12-28, from fewer such stories. It stands at the new figure: S-1072, the nearest story, was forecast at 57m and took 1h54m, with 23 touches. Delivery is flai's.
 - Cost of delay 12.50 USD a week, as `flai cod` works it out from 5m of time lost per cycle at `planning.hour_rate` 150. It stands. The input rests on one occurrence, so a second would raise it.
+- 2026-12-30T00:06:33Z: moved to validate: approved by orchestrator at 2026-12-29T23:31:11Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

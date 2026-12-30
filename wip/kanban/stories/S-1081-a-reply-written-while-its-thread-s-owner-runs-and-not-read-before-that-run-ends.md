@@ -7,7 +7,7 @@ status: backlog
 parent: E-0045
 owner: alex
 created: 2026-12-29T21:59:48Z
-updated: 2026-12-29T23:55:43Z
+updated: 2026-12-30T00:15:01Z
 transitions: []
 tags: [cli]
 topics: [threads, strategic-agents, workflow, testing]
@@ -25,23 +25,41 @@ usage:
   seconds: 0
   models: []
   strategic:
-    - kind: orchestrator
-      seconds: 28
+    - kind: planner
+      seconds: 320
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 6
-          output: 45
-          cache_read: 287840
-          cache_write: 59877
-          cost: 0.4318
+          input: 42
+          output: 34465
+          cache_read: 3300630
+          cache_write: 206957
+          cost: 3.0052
+    - kind: orchestrator
+      seconds: 223
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 42
+          output: 336
+          cache_read: 1913766
+          cache_write: 249277
+          cost: 2.7112
 draft: true
+cost_of_delay:
+  inputs:
+    time_lost_per_cycle: 15m
+    by: orchestrator
+    at: 2026-12-30T00:14:26Z
+  value: 37.5
+  by: planner-S-1081
+  at: 2026-12-30T00:15:01Z
 forecast:
-  duration: 2h3m
-  delivery: 2026-12-30T15:08:00Z
-  basis: "Its own forecast of 2h3m; 22nd in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052, S-1053, S-1054 and S-1055."
-  by: flai
-  at: 2026-12-29T23:55:43Z
+  duration: 1h56m
+  delivery: 2026-12-30T15:19:00Z
+  basis: "flai forecast's figure at size 22 (7 criteria, 15 touches) over 5 done remediation stories; S-1069 and S-1065, of about the same size, took 1h52m and 1h46m."
+  by: planner-S-1081
+  at: 2026-12-30T00:14:01Z
 ---
 # S-1081 A reply written while its thread's owner runs, and not read before that run ends, starts the owner again
 
@@ -53,9 +71,9 @@ An answer always reaches the agent that owns its thread, even when it is written
 
 - [ ] When a reply on a thread a planner owns is written during a planner run on its item, and that run ends without having read it, `flai serve` starts the planner on the item once, with the trigger `reply TH-nnnn`, under the conditions of any other reply start: the `plan` action on, `orchestration.coalesce` passed, and the thread still open.
 - [ ] When a reply on a thread on a story in progress is written during a run of the story's agent, and that run ends without having read it, `flai serve` starts the agent once, in that run's session, told the thread and who replied, spending no automatic restart.
-- [ ] A reply the run read before it ended starts nothing. A run has read a reply when its agent's last look at its inbox, by `inbox`, `wait_for_events`, or `task_done`, is later than the second the reply was written in, or was in that second and reported it. With no look on record, or one that cannot be read, the reply counts as unread when it was written after the run started. One written before the run started counts as read, as today.
+- [ ] A reply the run read before it ended starts nothing. A run has read a reply when its agent's last look at its inbox, by `inbox`, `wait_for_events`, or `task_done`, is later than the second the reply was written in, or was in that second and reported it. A run has not read a reply written after it ended. A look later than the run's end is not that run's, and the run then counts as having no look on record. With no look on record, or one that cannot be read, the reply counts as unread when it was written after the run started. One written in or before the second the run started counts as read, as today.
 - [ ] An ADR refining ADR-0407 §3 records what counts as read, and why the owner's last look is used rather than its run's start or its run's end.
-- [ ] Tests cover the success path and its failure paths, for a planner and for a story's agent: a reply written during the run and never read starts the owner once, and the next look starts nothing more; one read during the run starts nothing; one written in the second of the last look starts it only when that look did not report it; a missing and a damaged look record fall back to the run's start; a failed planner run still holds the reply back for `planRetry`; an agent the operator stopped, and a story blocked by hand, start nothing.
+- [ ] Tests cover the success path and its failure paths, for a planner and for a story's agent: a reply written during the run and never read starts the owner once, and the next look starts nothing more; one read during the run starts nothing; one written in the second of the last look starts it only when that look did not report it; a missing and a damaged look record fall back to the run's start; a failed planner run still holds the reply back for `planRetry`, and starts the planner once that time has passed, though the failed run had looked at the reply; an agent the operator stopped, and a story blocked by hand, start nothing.
 - [ ] `design/system/strategic-agents.md`, `design/system/flai-cli.md`, `design/system/workflow.md`, and `docs/users/flai.md` say which replies start the owner, as the code now does.
 - [ ] `docs/operators/settings.md` says `flai serve` sets `FLAI_REASONS` for a run of a role the project defines too, and `docs/operators/index.md` no longer says that an answer to a planner that ended asking does not start it again.
 
@@ -75,16 +93,18 @@ E-0045's outcome 1 says that an answer always reaches the agent that owns its th
 
 ### Planning
 
-Planned by planner-E-0045 on 2026-12-29, against main and S-1067's branch.
+Planned by planner-E-0045 on 2026-12-29, against main and S-1067's branch. Revisited by planner-S-1081 on 2026-12-30, against main and S-1067's branch. The orchestrator approved the plan and its wording changes on TH-1738.
 
 What the code does today:
 
 - `replyStarts` (`flai/internal/serve/agents_restart.go`) passes over a reply written before the run's end, less a second. `planReplyAwaits` (`flai/internal/serve/replan.go`) takes a run that ended at or after the reply as its record.
 - The orchestrator compares a reply with its run's start (`coveredBy`), and a project role queues each reply once (`awaitingRole` in `role_events.go`). Neither has the gap, and neither changes.
 - Every look an agent takes at its inbox writes its cursor, `.flai-cache/mcp/<agent>.json`: `seen`, the time of the look, and `keys`, what it reported in that second. That says what a run read, so no extra run is spent on a reply it had read.
+- The cursor is the agent's, not the run's: the next run's look replaces it. After a failed planner run, `planReplyAwaits` judges a reply by an older run, and a rule that knows only the run's start and the cursor would call the reply read because the failed run had looked. So the rule takes the run's end too (criteria 3 and 5, T-4645, T-4647, T-4648, T-4649).
 - `TestAReplyWhileAPlannerRunsStartsNoSecondRun` asserts today's rule. T-4648 changes it.
+- `design/system/strategic-agents.md` ("The run and how it ended") and `docs/users/flai.md` ("Running the planner") also say that an answer does not start a planner again. T-4650 corrects both.
 
-Touches, where each came from:
+Touches, where each came from. All were declared when planner-S-1081 checked them, and none was added:
 
 | Touch | Source |
 |-------|--------|
@@ -100,11 +120,11 @@ Not taken: the other paths `flai touches suggest` lists, such as `docs/users/fla
 
 No folder touch.
 
-No `after`: S-1063, whose owner rule this story builds on, is done. S-1067 is in progress and changes `agents_restart.go`, `inbox.go`, and four of the same documents, but this story reads nothing it writes. A trial merge judges the overlap.
+No `after`: S-1063, whose owner rule this story builds on, is done. S-1067 is in progress and changes `agents_restart.go`, `inbox.go`, and some of the same documents, but this story reads nothing it writes. A trial merge judges the overlap.
 
 Layers: T-4645 and T-4646, then T-4647, then T-4648 and T-4649, then T-4650.
 
 Figures:
 
-- Forecast 2h3m, as `flai forecast` gives it at size 22. It stands unadjusted. It rests on only 4 stories, but S-1069 (size 22) and S-1065 (size 24), done in this epic, took 1h52m and 1h46m of agent time. Delivery is flai's date for it.
-- Cost of delay: no value yet. The story has no input, and TH-1722 asks for one. E-0045 has none either (TH-1627).
+- Forecast 1h56m, as `flai forecast` gives it at size 22, over 5 done stories. It was 2h3m over 4. It stands unadjusted: S-1069 (size 22) and S-1065 (size 24), done in this epic, took 1h52m and 1h46m of agent time, and the changes approved on TH-1738 add test cases but no file. Delivery is flai's date for it.
+- Cost of delay: 37.50 USD a week, as `flai cod` works it out from the 15m of time lost per cycle the orchestrator set on TH-1738, at `planning.hour_rate` 150. It stands unadjusted. If TH-1709 is answered with the documents alone, the input needs another look.

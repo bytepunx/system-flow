@@ -2,7 +2,7 @@
 id: D-0801
 title: A close-out that stops at the flaiover tier with 500s from the write tests may be a torn requests.json, not the story's change
 kind: cause
-sources: [I-0539, I-0543, TH-1643, TH-1708, TH-1710, S-1038, S-1042, S-1045, S-1079, TH-1716, TH-1717, TH-1718]
+sources: [I-0539, I-0543, TH-1643, TH-1708, TH-1710, S-1038, S-1042, S-1045, S-1079, TH-1716, TH-1717, TH-1718, S-1080, S-1071, I-0544]
 topics: [flaiover, flai, testing, code]
 paths: [flai/internal/serve/serve.go, flai/internal/serve/requests.go, flaiover/src/lib/server/testing.ts, flaiover/src/lib/server/writes.test.ts, flaiover/src/routes/api/docs/file/save.test.ts]
 date: 2026-12-28
@@ -37,6 +37,6 @@ flai makes the file again at its next write. One repair serves every story that 
 
 It was torn again at 17:34Z the same day, while the close-outs of S-1071 and S-1075 ran the dashboard's tests at once. S-1071, S-1070, and S-1075 asked again on TH-1716, TH-1717, and TH-1718, and the orchestrator gave the same answer. The file parsed again by 18:44Z, and the threads were resolved with no new answer from the operator.
 
-I-0543, the same fault as seen by `writes.test.ts`, was still open when S-1079 was accepted. S-1080 is its story.
+I-0543 and I-0544, the same fault as seen by `writes.test.ts` and `save.test.ts`, were closed on 2026-12-29 by S-1080. It added a test of the symptom to `writes.test.ts`: 64 refused moves, 8 at once, each get the rule's 400 and keep their run record. D-0816 says how it was shown to catch the fault.
 
-Sources: I-0539, I-0543, TH-1643, TH-1708, TH-1710, TH-1716, TH-1717, TH-1718, S-1038, S-1042, S-1045, S-1079 (`wip/archive/agents/S-1079.md`).
+Sources: I-0539, I-0543, TH-1643, TH-1708, TH-1710, TH-1716, TH-1717, TH-1718, S-1038, S-1042, S-1045, S-1071, S-1079 (`wip/archive/agents/S-1079.md`), S-1080 (`wip/archive/agents/S-1080.md`), I-0544.

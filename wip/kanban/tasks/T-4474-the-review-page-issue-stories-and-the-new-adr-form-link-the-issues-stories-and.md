@@ -13,6 +13,21 @@ stream: S-1053
 tags: [dashboard]
 touches: [flaiover/src/lib/components/Review.svelte, flaiover/src/lib/components/Review.svelte.test.ts, flaiover/src/lib/components/IssueStories.svelte, flaiover/src/lib/components/IssueStories.svelte.test.ts, flaiover/src/lib/components/NewAdrForm.svelte, flaiover/src/lib/components/NewAdrForm.svelte.test.ts]
 after: [T-4473]
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 7
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 2
+          output: 11
+          cache_read: 64867
+          cache_write: 18470
+          cost: 0.1048
 ---
 # T-4474 The review page, issue stories, and the new ADR form link the issues, stories, and ADRs they name
 

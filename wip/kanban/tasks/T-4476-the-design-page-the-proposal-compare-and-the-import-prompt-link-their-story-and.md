@@ -7,7 +7,7 @@ status: backlog
 parent: S-1054
 owner: alex
 created: 2026-12-23T05:56:34Z
-updated: 2026-12-23T07:32:32Z
+updated: 2026-12-30T00:04:42Z
 transitions: []
 stream: S-1054
 tags: [dashboard]
@@ -37,13 +37,14 @@ Criteria 3 (import prompt), 4, and 7. It waits for T-4475, since both change fla
 
 - `routes/design/+page.svelte`: the story whose design system is read links, and the page's `itemHref` gives way to the module's `idHref`.
 - `design/ProposalCompare.svelte`: each mention of the proposal's story links.
-- `ImportPrompt.svelte`: the story an import's formula made links, inside its `<code>`.
+- `ImportPrompt.svelte`: the story an import's formula made links, inside its `<code>`. The link is `projectHref(idHref(story), result.key)`, drawn once `projectState.list` shows that project connected.
 
 ## Done when
 
 - Each test finds a link for the story it names, and the design page has no `itemHref` of its own.
+- Tests also cover an import whose project has not connected, which shows the story as text, and an import that made no story.
 - `flai test` on the changed paths passes.
 
 ## Notes
 
-Drafted by planner-E-0044.
+Drafted by planner-E-0044. Changed by planner-S-1054 on 2026-12-30, as approved on TH-1736.

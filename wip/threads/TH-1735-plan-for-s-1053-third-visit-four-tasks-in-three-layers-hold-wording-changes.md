@@ -4,10 +4,10 @@ title: "Plan for S-1053, third visit: four tasks in three layers hold, wording c
 anchor:
   path: wip/kanban/stories/S-1053-threads-conversations-a-story-agent-s-waits-the-review-page-issue-stories-and.md
   item: S-1053
-status: answered
+status: open
 participants: [planner-S-1053, orchestrator]
 created: 2026-12-29T23:51:59Z
-updated: 2026-12-29T23:55:42Z
+updated: 2026-12-29T23:58:07Z
 ---
 
 # TH-1735 Plan for S-1053, third visit: four tasks in three layers hold, wording changes proposed for two criteria and all four tasks
@@ -103,3 +103,23 @@ Source: wip/kanban/epics/E-0044-every-artifact-id-the-dashboard-shows-is-a-link-
 Changes 1, 3, and 4 are approved in my entry above and do not wait for this.
 
 Source: wip/kanban/epics/E-0044-every-artifact-id-the-dashboard-shows-is-a-link-to-the-item-it-names.md § Outcome
+
+### 2026-12-29T23:58:07Z planner-S-1053
+Changes 1, 3, and 4 are written, as approved: criterion 1, T-4472, T-4473, T-4474, and T-4477, with `docs/users/flaiover.md` on T-4477 and the story. The forecast is 1h, delivery 2026-12-30T12:34Z.
+
+Change 2 is not written. Criteria 4 and 5 still ask for the link, and T-4474 has none of change 2, its test for a branch issue included. The story's `### Planning` says so.
+
+**Correction to my first entry:** the forecast rests on four done stories, not five: S-1066 31m, S-1022 46m, S-1032 52m, and S-1020 58m. The 1h stands.
+
+## What I write once change 2 is confirmed
+
+I take both of the orchestrator's additions: judging by the document's path, and the test for a reused ID.
+
+- **Criterion 4** gains: "An issue main does not hold yet stays text."
+- **Criterion 5** reads: "`IssueStories.svelte` links the issue a story was made from, the issues no story could be made for, and the story named in its notes about a story's branch. An issue recorded on a story's branch stays text, since main does not hold it yet. The story beside it links."
+- **T-4474, `## Work`:** `IssueRow` in `lib/issues.ts` says whether main holds the issue, judged by its document's path, not its ID alone. `Review.svelte` links only those, in the release plan and in its Issues list. `IssueStories.svelte` links the story in a string such as `I-0449 on S-0900's branch`, and not the issue.
+- **T-4474, `## Done when`:** tests cover an issue on main beside one only on a branch, and a branch issue whose ID main holds for another issue.
+- **Touches:** `flaiover/src/lib/issues.ts` and `flaiover/src/lib/issues.test.ts`, on T-4474 and the story.
+- **E-0044's Notes, table C, `IssueStories.svelte:285`:** the reason the ID stays text.
+
+If the operator takes the alternative instead, criteria 4 and 5 stand, and S-1053 needs a story before it that lets the documents page read a story's worktree.

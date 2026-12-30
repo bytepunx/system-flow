@@ -17,7 +17,7 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 5942
+      seconds: 7522
       estimated: true
       models:
         - model: claude-haiku-5-5
@@ -33,13 +33,13 @@ usage:
           cache_write: 1079682
           cost: 19.9746
         - model: claude-opus-5-6
-          input: 300
-          output: 150885
-          cache_read: 33553586
-          cache_write: 1761227
-          cost: 24.8237
+          input: 489
+          output: 266847
+          cache_read: 59316633
+          cache_write: 3131229
+          cost: 43.1098
     - kind: orchestrator
-      seconds: 1871
+      seconds: 2279
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -49,11 +49,11 @@ usage:
           cache_write: 1114728
           cost: 4.8028
         - model: claude-opus-5-6
-          input: 164
-          output: 1167
-          cache_read: 7159440
-          cache_write: 1147798
-          cost: 10.4717
+          input: 256
+          output: 1760
+          cache_read: 11677423
+          cache_write: 1839469
+          cost: 17.0135
         - model: claude-sonnet-5-6
           input: 12
           output: 77

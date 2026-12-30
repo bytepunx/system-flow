@@ -1,9 +1,9 @@
 ---
 kind: planner
-accrued_cost: 2195.1720
-accrued_seconds: 269028
-tasks_completed: 542
-last_run: 2026-12-29T23:49:00Z
+accrued_cost: 2216.4633
+accrued_seconds: 270928
+tasks_completed: 547
+last_run: 2026-12-30T00:21:29Z
 ---
 
 # Planner activity
@@ -4325,3 +4325,43 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: S-1052, T-4467, T-4469, T-4470, T-4471
 - Seconds: 423
 - Cost: 5.2927 USD, estimated
+
+### 2026-12-29T23:59:46Z
+
+- Summary: S-1053 planned, with two answers still needed from the operator: revisited T-4472, T-4473, T-4474, and T-4477 (three layers hold) and created no tasks; T-4472 and criterion 1 now make thread and conversation links open resolved and closed ones too, `docs/users/flaiover.md` joined the touches of T-4477 and the story, and the forecast went from 55m to 1h; still open are TH-1735, where the operator confirms whether an issue held only on a story's branch stays text (criteria 4 and 5 and T-4474 unchanged until then; `flai serve` starts the planner again on the answer), and TH-1583, the cost of delay input on E-0044, without which S-1053 has no value and stays an incomplete draft.
+- Trigger: backlog
+- Items: S-1053, T-4472, T-4473, T-4474, T-4477
+- Seconds: 639
+- Cost: 5.2108 USD, estimated
+
+### 2026-12-30T00:06:16Z
+
+- Summary: Planned S-1054: revisited T-4475, T-4476, and T-4478 and created no tasks; wrote the wording approved on TH-1736 so that cleanup and import links open the right project's story and branch links open in a new tab, added the touch `HostCleanup.examples.json`, and raised the forecast from 45m to 1h; the cost of delay value still waits for the operator's answer on TH-1583.
+- Trigger: backlog
+- Items: S-1054, T-4475, T-4476, T-4478
+- Seconds: 377
+- Cost: 5.1508 USD, estimated
+
+### 2026-12-30T00:10:01Z
+
+- Summary: Revisited S-1055 and its one task, T-4479, and created no tasks: T-4479's Done when gained two test items approved on TH-1737, and S-1055's Planning notes were rewritten, with its two file touches, `after` S-1048, and 25m forecast unchanged; it stays a draft with no cost of delay value until the operator answers TH-1583.
+- Trigger: backlog
+- Items: S-1055, T-4479
+- Seconds: 225
+- Cost: 3.3656 USD, estimated
+
+### 2026-12-30T00:15:35Z
+
+- Summary: Revisited S-1081 and its tasks T-4645, T-4646 (unchanged), T-4647, T-4648, T-4649, and T-4650, and created none: with the orchestrator's approval on TH-1738, the read-reply rule now uses the run's end, so a failed planner run cannot lose a reply; T-4650 also corrects two outdated sentences; the forecast is now 1h56m and the cost of delay 37.50 USD a week; S-1081 stays a draft until the operator answers TH-1709, and the orchestrator needs to resolve TH-1738, which the guard refuses me.
+- Trigger: backlog
+- Items: S-1081, T-4645, T-4647, T-4648, T-4649, T-4650
+- Seconds: 320
+- Cost: 3.0052 USD, estimated
+
+### 2026-12-30T00:21:29Z
+
+- Summary: Planned S-1082: created no tasks; revisited T-4637, T-4638, and T-4639 (three layers) and rewrote their Work and Done when, and the story's goal and criteria 1, 2, 4, 5, and 6, as approved on TH-1739; its ten file touches and `after` S-1048 and S-1049 stand, the forecast is 55m, and it stays a draft with no cost of delay value until the operator answers TH-1583.
+- Trigger: backlog
+- Items: S-1082, T-4637, T-4638, T-4639
+- Seconds: 339
+- Cost: 4.5589 USD, estimated

@@ -7,7 +7,7 @@ status: backlog
 parent: S-1081
 owner: alex
 created: 2026-12-29T22:00:57Z
-updated: 2026-12-29T22:00:57Z
+updated: 2026-12-30T00:15:21Z
 transitions: []
 stream: S-1081
 tags: [cli]
@@ -25,11 +25,16 @@ Say which replies start the owner, as T-4648 and T-4649 built it, and link T-464
 - `design/system/workflow.md`, "An answered agent": "after its run ended" becomes after the run last read its inbox.
 - `docs/users/flai.md`, the paragraphs on an answered agent and on a reply to the planner: the operator may reply while the agent runs, and the reply is not lost.
 
+Correct two more sentences, which S-1063 made untrue. Both say that an answer does not start an `asked` planner again, and that the operator asks for another run:
+
+- `design/system/strategic-agents.md`, "The run and how it ended".
+- `docs/users/flai.md`, "Running the planner".
+
 It waits for T-4648 and T-4649, whose behaviour it describes.
 
 ## Done when
 
-- The four documents agree with the code and with each other, and none still says that only a reply after the run's end starts the owner.
+- The four documents agree with the code and with each other. None still says that only a reply after the run's end starts the owner, or that an answer does not start a planner again.
 - The markdown lint and `flai check --strict` pass.
 
 ## Notes

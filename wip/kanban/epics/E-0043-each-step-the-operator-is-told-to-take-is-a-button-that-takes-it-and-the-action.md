@@ -3,10 +3,10 @@ id: E-0043
 type: epic
 nature: improvement
 title: Each step the operator is told to take is a button that takes it, and the action it starts shows while it runs
-status: in-progress
+status: validate
 owner: alex
 created: 2026-12-23T03:40:07Z
-updated: 2026-12-28T23:35:28Z
+updated: 2026-12-30T00:06:33Z
 transitions:
   - to: ready
     at: 2026-12-23T04:24:59Z
@@ -14,6 +14,12 @@ transitions:
   - to: in-progress
     at: 2026-12-23T04:26:29Z
     by: agent-S-1030
+  - to: review
+    at: 2026-12-30T00:06:33Z
+    by: flai
+  - to: validate
+    at: 2026-12-30T00:06:33Z
+    by: flai
 tags: [dashboard, cli]
 topics: [dashboard]
 touches: [flaiover/src, flai/internal/hostapi, flai/internal/serve, flai/cmd, design/adrs, design/system/flaiover-dashboard.md, docs/operators/index.md]
@@ -116,7 +122,7 @@ usage:
           cache_write: 1331914
           cost: 16.3057
     - kind: orchestrator
-      seconds: 6531
+      seconds: 6645
       estimated: true
       models:
         - model: claude-haiku-5-5
@@ -132,17 +138,17 @@ usage:
           cache_write: 3790400
           cost: 13.194
         - model: claude-opus-5-6
-          input: 458
-          output: 2813
-          cache_read: 19704971
-          cache_write: 3021952
-          cost: 26.0756
+          input: 472
+          output: 2879
+          cache_read: 20272759
+          cache_write: 3118475
+          cost: 26.912
         - model: claude-sonnet-5-6
-          input: 308
-          output: 1605
-          cache_read: 12557798
-          cache_write: 2066578
-          cost: 8.0773
+          input: 326
+          output: 1699
+          cache_read: 13135483
+          cache_write: 2184147
+          cost: 8.4537
 ---
 # E-0043 Each step the operator is told to take is a button that takes it, and the action it starts shows while it runs
 
@@ -251,3 +257,5 @@ The stories go in this order. Each one leaves every other place as it is.
 - The steps ADR-0385 § 5 keeps in a shell.
 - 2026-12-23T04:24:59Z: moved to ready: follows S-1030, which moved to ready
 - 2026-12-23T04:26:29Z: moved to in-progress: follows S-1030, which moved to in-progress
+- 2026-12-30T00:06:33Z: moved to review: follows S-1073, which moved to validate
+- 2026-12-30T00:06:33Z: moved to validate: follows S-1073, which moved to validate

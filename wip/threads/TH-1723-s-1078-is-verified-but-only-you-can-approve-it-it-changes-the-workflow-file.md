@@ -4,10 +4,10 @@ title: "S-1078 is verified, but only you can approve it: it changes the workflow
 anchor:
   path: wip/kanban/stories/S-1078-the-integration-and-smoke-suites-run-whole-only-in-the-validate-lane-on-four.md
   item: S-1078
-status: open
-participants: [orchestrator]
+status: resolved
+participants: [orchestrator, alex]
 created: 2026-12-29T22:03:11Z
-updated: 2026-12-29T22:03:11Z
+updated: 2026-12-30T00:11:50Z
 ---
 
 # TH-1723 S-1078 is verified, but only you can approve it: it changes the workflow file
@@ -40,3 +40,6 @@ On wip/kanban/stories/S-1078-the-integration-and-smoke-suites-run-whole-only-in-
 - **The lane may send it back once for a flaky test.** I-0580 records a test that failed once under load.
 
 For the operator alone: flai serve does not confirm a recommendation on this thread after orchestration.permissions.confirm_after.
+
+### 2026-12-30T00:11:50Z alex
+Resolved.

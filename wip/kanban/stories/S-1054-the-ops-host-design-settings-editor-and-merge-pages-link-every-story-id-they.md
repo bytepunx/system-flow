@@ -7,11 +7,11 @@ status: backlog
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:53:21Z
-updated: 2026-12-29T23:55:43Z
+updated: 2026-12-30T00:06:06Z
 transitions: []
 tags: [dashboard]
 topics: [dashboard]
-touches: [flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/lib/components/HostCleanup.svelte, flaiover/src/lib/components/HostCleanup.svelte.test.ts, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/lib/components/design/ProposalCompare.svelte, flaiover/src/lib/components/design/ProposalCompare.svelte.test.ts, flaiover/src/lib/components/ImportPrompt.svelte, flaiover/src/lib/components/ImportPrompt.svelte.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/explorer/SourcePicker.svelte, flaiover/src/lib/components/explorer/SourcePicker.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts, "flaiover/src/routes/merge/[id]/+page.svelte", flaiover/src/routes/merge/merge.svelte.test.ts]
+touches: [flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/lib/components/HostCleanup.svelte, flaiover/src/lib/components/HostCleanup.svelte.test.ts, design/components/flaiover/src/lib/components/HostCleanup.examples.json, flaiover/src/routes/design/+page.svelte, flaiover/src/routes/design/design.svelte.test.ts, flaiover/src/lib/components/design/ProposalCompare.svelte, flaiover/src/lib/components/design/ProposalCompare.svelte.test.ts, flaiover/src/lib/components/ImportPrompt.svelte, flaiover/src/lib/components/ImportPrompt.svelte.test.ts, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts, flaiover/src/lib/components/DocEditor.svelte, flaiover/src/lib/components/DocEditor.svelte.test.ts, flaiover/src/lib/components/explorer/SourcePicker.svelte, flaiover/src/lib/components/explorer/SourcePicker.svelte.test.ts, flaiover/src/lib/components/explorer/ExampleList.svelte, flaiover/src/lib/components/explorer/ExampleList.svelte.test.ts, "flaiover/src/routes/merge/[id]/+page.svelte", flaiover/src/routes/merge/merge.svelte.test.ts]
 after: [S-1048]
 agent:
   harness: claude-code
@@ -24,7 +24,7 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 380
+      seconds: 757
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -33,8 +33,14 @@ usage:
           cache_read: 3615029
           cache_write: 90133
           cost: 1.7873
+        - model: claude-opus-5-6
+          input: 56
+          output: 37419
+          cache_read: 7534924
+          cache_write: 380220
+          cost: 5.1508
     - kind: orchestrator
-      seconds: 205
+      seconds: 277
       estimated: true
       models:
         - model: claude-opus-5-5
@@ -43,13 +49,19 @@ usage:
           cache_read: 2412732
           cache_write: 173072
           cost: 0.9741
+        - model: claude-opus-5-6
+          input: 16
+          output: 85
+          cache_read: 799206
+          cache_write: 144677
+          cost: 1.1887
 draft: true
 forecast:
-  duration: 45m
-  delivery: 2026-12-30T12:49:00Z
-  basis: "Its own forecast of 45m; 20th in the pull order with an in-progress limit of 4, behind S-1014, S-1067, S-0241, S-1068, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1048, S-1049, S-1050, S-1051, S-1052 and S-1053."
-  by: flai
-  at: 2026-12-29T23:55:43Z
+  duration: 1h
+  delivery: 2026-12-30T13:14:00Z
+  basis: "flai forecast's figure: 124 s per unit over size 29; four done flaiover stories of like size took 31m to 58m of agent time."
+  by: planner-S-1054
+  at: 2026-12-30T00:02:56Z
 ---
 # S-1054 The ops, host, design, settings, editor, and merge pages link every story ID they name
 
@@ -63,7 +75,7 @@ This is table D of E-0044's inventory, with the places the explorer found beside
 
 - [ ] `HostAgentNotice.svelte` links the story an agent was started, failed, or ended for.
 - [ ] `routes/ops/deployments/+page.svelte` links the story whose deploy the limit refused, the story whose kluster job holds the lock, each story in the limit line's holding and kept-from-review lists, and the story of each kluster job it names.
-- [ ] `HostCleanup.svelte` links the story of a cache folder up for removal, and of each one its report lists. `SettingsPanel.svelte` links the story whose shared-path claim was checked. `ImportPrompt.svelte` links the story an import's formula made, still in its code style.
+- [ ] `HostCleanup.svelte` links the story of a cache folder up for removal, and of each one its report lists. `SettingsPanel.svelte` links the story whose shared-path claim was checked. `ImportPrompt.svelte` links the story an import's formula made, still in its code style. A cache folder's story links in the project the folder belongs to. It stays text when the story is gone or the project's key is not known. The import's story links in the new project once that project has connected, and is text until then.
 - [ ] `routes/design/+page.svelte` links the story whose design system is read and uses the module in place of its `itemHref`. `design/ProposalCompare.svelte` links the proposal's story.
 - [ ] `DocEditor.svelte`, `explorer/SourcePicker.svelte`, and `explorer/ExampleList.svelte` link the story ID inside the branch name `story/S-nnnn`, and the rest of the name stays text.
 - [ ] `routes/merge/[id]/+page.svelte` links the story in "No rebase merge of S-nnnn is open". The heading's story stays text, as table F says.
@@ -86,22 +98,29 @@ Touches, where each came from:
 
 | Touch | Source |
 |-------|--------|
-| `HostAgentNotice.svelte`, `routes/ops/deployments/+page.svelte`, `HostCleanup.svelte`, `SettingsPanel.svelte`, and their tests | Criteria 1, 2, 3, and 7: table D's rows and the explorer's finds on the deployments page. |
-| `routes/design/+page.svelte`, `design/ProposalCompare.svelte`, `ImportPrompt.svelte`, and their tests | Criteria 3, 4, and 7: table D's rows, and the design page's `itemHref`, which the epic's outcome 1 retires. |
-| `DocEditor.svelte`, `explorer/SourcePicker.svelte`, `explorer/ExampleList.svelte`, and their tests | Criteria 5 and 7: table D's row and the explorer's find of `ExampleList.svelte`. |
-| `routes/merge/[id]/+page.svelte` and `routes/merge/merge.svelte.test.ts` | Criteria 6 and 7: table D's row. The explorer confirmed the test's path. |
+| `HostAgentNotice.svelte`, `routes/ops/deployments/+page.svelte`, `HostCleanup.svelte`, `SettingsPanel.svelte`, and their tests | Declared. Criteria 1, 2, 3, and 7: table D's rows and the explorer's finds on the deployments page. |
+| `design/components/flaiover/src/lib/components/HostCleanup.examples.json` | Layout, added on 2026-12-30. Criterion 3: the panel reads `/api/settings` too, and the examples give a project's name where flai gives its root folder. |
+| `routes/design/+page.svelte`, `design/ProposalCompare.svelte`, `ImportPrompt.svelte`, and their tests | Declared. Criteria 3, 4, and 7: table D's rows, and the design page's `itemHref`, which the epic's outcome 1 retires. |
+| `DocEditor.svelte`, `explorer/SourcePicker.svelte`, `explorer/ExampleList.svelte`, and their tests | Declared. Criteria 5 and 7: table D's row and the explorer's find of `ExampleList.svelte`. |
+| `routes/merge/[id]/+page.svelte` and `routes/merge/merge.svelte.test.ts` | Declared. Criteria 6 and 7: table D's row. |
 
-Not taken from co-change: `lib/settings.ts` (21%), since the settings data does not change; `docs/users/flaiover.md` (13%) and `design/system/flaiover-dashboard.md` (11%), since S-1048 describes the rule; the flai files (`flai/cmd/serve_actions.go`, `flai/internal/hostapi/`), since no flai behaviour changes. No folder touch. No examples file, since no component's props change.
+Not taken from co-change: `lib/settings.ts` (22%), since the settings data does not change; `docs/users/flaiover.md` (13%) and `design/system/flaiover-dashboard.md` (11%), since S-1048 describes the rule; `lib/server/repo.ts` (12%) and the flai files (`flai/cmd/serve_actions.go`, `flai/internal/hostapi/`), since no flai behaviour or host method changes. No other examples file, since no component's props change. No folder touch.
 
-Revisited by planner-S-1054 on 2026-12-23: `flai touches suggest` lists nothing new for this story's own work. All 22 touches exist on main, and the lines the criteria name are there: the design page's `itemHref` (line 127), `story/{story}` in `DocEditor.svelte`, `SourcePicker.svelte`, and `ExampleList.svelte`, and "No rebase merge of" in the merge page.
+Revisited by planner-S-1054 on 2026-12-30, against main at `e9b9bc2f0`. Every line the criteria name is still plain text there. The branches of S-1014, S-1067, S-1073, and S-1078 change none of these files. Two places name a story of another project, where a link to this project's item page would open the wrong story:
+
+- `HostCleanup.svelte`: flai lists the cache folders of every project it serves, and gives each folder's `project` as that project's root folder, not its key. A folder's story may also be `gone`, with no item to link.
+- `ImportPrompt.svelte`: the story is in the project the import made, which nothing serves until it connects.
+
+Criterion 3 and the three tasks say how, as approved on TH-1736. So do the three branch links of T-4478 that open in a new tab.
+
+Why the limit refused a deploy is S-1050's, and flai's refusals in `SettingsPanel`, `DocEditor`, and `ExampleList` are S-1084's.
 
 Tasks and layers: T-4475, then T-4476, then T-4478, one per layer. They share no path, but all three change flaiover, whose vitest and svelte-check tiers run over the whole project, so a sibling's half-done edit would fail the other's tests (D-0732). Chained on the orchestrator's note on TH-1601.
 
-Revisited by planner-E-0044 on 2026-12-29: every line the criteria name is still plain text on main, and `jobLine` on the deployments page and the cleanup's report joined criteria 2 and 3. Why the limit refused a deploy is S-1050's, and flai's refusals in `SettingsPanel`, `DocEditor`, and `ExampleList` are S-1084's.
-
-`after`: S-1048. This story reads its `IdLink.svelte` and `lib/idlinks.ts`, which S-1048's plan still names (T-4456, T-4458).
+`after`: S-1048. This story reads its `IdLink.svelte` and the `idHref` of its `lib/idlinks.ts`, neither of which is on main yet (T-4456, T-4458).
 
 Figures:
 
-- Forecast 45m, lowered from `flai forecast`'s 1h. Size 29 counts 22 touches, but each component draws an ID it already holds, a line or two beside its test. The chain adds no work, only order. Delivery is flai's, which moves it with the pull order.
+- Forecast 1h, `flai forecast`'s own figure (124 s per unit over size 29, before the examples file), raised from 45m. Most components draw an ID they already hold, but the two that name another project's story each need that project found and its absence tested. Four done flaiover-only stories of like size took 31m to 58m of agent time: S-1066 31m, S-1022 46m, S-1032 52m, S-1020 58m.
+- Delivery 2026-12-30T13:14Z, `flai forecast`'s for 1h. flai moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where the orchestrator's recommendation of `time_lost_per_cycle: 1h` on E-0044 awaits the operator. The value is written once it is set.

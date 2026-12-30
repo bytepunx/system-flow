@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 630.5507
-accrued_seconds: 106149
-tasks_completed: 464
-last_run: 2026-12-29T21:34:30Z
+accrued_cost: 632.3286
+accrued_seconds: 106380
+tasks_completed: 465
+last_run: 2026-12-29T23:59:35Z
 ---
 
 # Curator activity
@@ -3722,3 +3722,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0474, D-0554, D-0632, D-0780, D-0802, D-0810
 - Seconds: 270
 - Cost: 1.5262 USD, estimated
+
+### 2026-12-29T23:59:35Z
+
+- Summary: Took in S-1071 and S-1080: wrote D-0816 (a flaiover test of a random flai fault is proved by many runs against a flai built from before the fix, named in `FLAI_BIN`) and D-0817 (no flai command changes an issue's title, so a wrongly titled issue is recorded again and closed naming the new one); merged both stories into D-0554, D-0738 (with S-1070, I-0576 and I-0584) and D-0801 (with I-0544, now saying I-0543 and I-0544 are closed); absorbed nothing, as none of the design sections I read among the title-search hits states an active entry's fact in full; `flai digest compact` compacted nothing and rewrote the citers of five entries (D-0583, D-0732, D-0793, D-0807 and D-0810 among the changed files); and left out the stories' other decisions, as `design/system/flai-cli.md` and `design/system/flaiover-dashboard.md` already state S-1071's refusal design and the rest was task planning or one-off choices.
+- Trigger: accepted S-1080
+- Items: D-0554, D-0583, D-0732, D-0738, D-0793, D-0801, D-0807, D-0810, D-0816, D-0817
+- Seconds: 231
+- Cost: 1.7779 USD, estimated

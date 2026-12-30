@@ -9,7 +9,7 @@ date: 2026-12-29
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [S-1005, T-4259, TH-1721]
 ---
 
 # D-0807 A story that adds or changes a work-item field raises keptVersion in flai/internal/workitem/kept.go, since a flai that knows the field otherwise reads the item cache an older flai wrote and still reports the field unknown

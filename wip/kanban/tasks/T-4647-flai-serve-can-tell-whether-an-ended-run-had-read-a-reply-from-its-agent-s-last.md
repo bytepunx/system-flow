@@ -7,7 +7,7 @@ status: backlog
 parent: S-1081
 owner: alex
 created: 2026-12-29T22:00:35Z
-updated: 2026-12-29T22:00:35Z
+updated: 2026-12-30T00:15:09Z
 transitions: []
 stream: S-1081
 tags: [cli]
@@ -18,16 +18,17 @@ after: [T-4645]
 
 ## Work
 
-- In `flai/internal/inbox/inbox.go`, export a read-only function that answers whether an agent's cursor has passed an entry on a thread: its `Seen` is later than the entry's second, or is that second and its `Keys` hold the thread's change at that time. It also says when there is no readable cursor. It never writes the cursor.
-- In a new `flai/internal/serve/reply_read.go`, write the one rule the planner's and the story's agent's starts both use: whether a run had read a reply, from the run's agent, its start, and the reply. It follows T-4645's ADR, the fallback to the run's start among it.
+- In `flai/internal/inbox/inbox.go`, export a read-only function that answers whether an agent's cursor has passed an entry on a thread: its `Seen` is later than the entry's second, or is that second and its `Keys` hold the thread's change at that time. It also gives the time of the look, and says when there is no readable cursor. It never writes the cursor.
+- In a new `flai/internal/serve/reply_read.go`, write the one rule the planner's and the story's agent's starts both use: whether a run had read a reply, from the run's agent, its start, its end, and the reply. It follows T-4645's ADR: a reply written after the run's end is unread, a look later than the run's end counts as no look on record, and with none the rule falls back to the run's start.
 
 It waits for T-4645, whose ADR gives the rule.
 
 ## Done when
 
 - Table tests over the rule cover a look after the reply (read), a look before it (unread), a look in its second that reported it (read), and one in its second that did not (unread).
-- They cover the failure cases: no cursor file, a file that is not JSON, a cursor with an empty or malformed `seen`, and a run whose start cannot be parsed. Each falls back as the ADR says and none panics.
-- A reply written before the run started is read whatever the cursor says.
+- They cover a look later than the run's end, for a reply written after that end and for one written during the run: both are unread.
+- They cover the failure cases: no cursor file, a file that is not JSON, a cursor with an empty or malformed `seen`, and a run whose start or end cannot be parsed. Each falls back as the ADR says and none panics.
+- A reply written before the run started, or in the second it started, is read whatever the cursor says.
 - A test shows that asking leaves the cursor file unchanged.
 - `scripts/flai-test.sh` passes for `internal/inbox` and `internal/serve`.
 

@@ -13,6 +13,21 @@ stream: S-1053
 tags: [dashboard]
 touches: [flaiover/src/lib/components/StoryAgent.svelte, flaiover/src/lib/components/StoryAgent.svelte.test.ts, flaiover/src/lib/components/AgentStopConfirm.svelte, flaiover/src/lib/components/AgentStopConfirm.svelte.test.ts]
 after: [T-4472]
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 7
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 2
+          output: 12
+          cache_read: 64867
+          cache_write: 18470
+          cost: 0.1048
 ---
 # T-4473 A story agent's waits and the agent stop dialog link the thread and conversations they name
 

@@ -9,7 +9,7 @@ date: 2026-12-24
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [TH-1581]
 ---
 
 # D-0793 Since S-1033 the image refusals carry Make the image as an action, but a refused agent start, close-out, or checks run passes it to no thread (I-0530), and docs/operators/settings.md and runbooks/agent-container.md still say the refusal names flai image ensure

@@ -12,6 +12,21 @@ transitions: []
 stream: S-1053
 tags: [dashboard]
 touches: [flaiover/src/lib/components/Threads.svelte, flaiover/src/lib/components/Threads.svelte.test.ts, flaiover/src/lib/components/Messages.svelte, flaiover/src/lib/components/Messages.svelte.test.ts]
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 8
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 2
+          output: 12
+          cache_read: 64867
+          cache_write: 18470
+          cost: 0.1048
 ---
 # T-4472 A thread's and a conversation's header are permalinks, and a conversation entry links the story it was written from
 

@@ -7,7 +7,7 @@ status: backlog
 parent: S-1082
 owner: agent
 created: 2026-12-29T22:00:06Z
-updated: 2026-12-29T22:00:06Z
+updated: 2026-12-30T00:21:16Z
 transitions: []
 stream: S-1082
 tags: [dashboard]
@@ -22,14 +22,15 @@ Criteria 3, 4, and 7. It waits for the lane and blocker task, which changes the 
 
 - A criterion's words and its evidence's test line go through `LogText`; the evidence's task is an `IdLink` in its code style.
 - `CriterionWaiver.svelte` draws a waiver's reason and flai's refusal with `LogText`.
-- A thread under a blocker: its title and last entry through `LogText`, and `on S-nnnn` or `on T-nnnn` through `IdLink`. An anchor that is a path stays text.
+- A thread under a blocker: its title and last entry through `LogText`, and `on S-nnnn` or `on T-nnnn` through `IdLink`. Its own link, built by hand, becomes an `IdLink` that leads where it did.
+- The error of a refused reply or resolve on that thread goes through `LogText`.
 
 ## Done when
 
-- The tests find a link for an ID in a criterion, in an evidence line, in a waiver's reason, in a refused waiver, and in a thread's title, and the evidence task's and the thread's item links.
-- A thread on a path draws the path as text.
+- The tests find a link for an ID in a criterion, in an evidence line, in a waiver's reason, in a refused waiver, in a thread's title, in its last entry, and in a refused reply, and the evidence task's and the thread's item links.
+- A thread on the story itself shows no item, and a thread with no entry shows no last line.
 - `flai test` on the changed paths passes.
 
 ## Notes
 
-Drafted by planner-E-0044.
+Drafted by planner-E-0044. planner-S-1082 changed Work and Done when on 2026-12-30, as approved on TH-1739: the page lists only threads on the story and its tasks, so none is on a path.
