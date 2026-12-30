@@ -775,6 +775,7 @@ flai manifest set planning.agent='{"harness":"container","config":{"inner":"clau
 | the main checkout | the same path, the working directory | read-write | the work items, reports, and digest entries the role writes, as on the host |
 | `.git/hooks` of the main checkout | the same path, over the checkout | read-only | a hook written there would run on your host |
 | `.git/config` of the main checkout | the same path, over the checkout | read-only | a command named there would run on your host ([ADR-0281](../../design/adrs/0281-a-strategic-agent-s-container-mounts-the-main-checkout-s-git-config-read-only.md)) |
+| `/dev/null` | `.flai-cache/mcp.token` of the main checkout | read-only | hides the project's MCP token, which would admit the agent as your own session ([ADR-0413](../../design/adrs/0413-the-http-mcp-server-judges-each-tool-call-of-a-run-s-caller-with-flai-guard-s.md)) |
 | `.flai-cache/agents/<role>`, `<role>` one of `plan`, `orchestrate`, `analyze`, `curate`, or the name of a role your project defines | the same path | read-write | as a story's cache folder |
 | the folder `--login` names | `/run/claude-login` | read-only | your Claude login |
 
@@ -1694,6 +1695,19 @@ flai serve mcp clear                        # back to auto
 `flai serve` hands a run whose harness reaches flai over HTTP, such as an agent in a container, the project's server's URL as `FLAI_MCP_URL` and, as `FLAI_MCP_TOKEN`, a credential it makes for that start, not the project's token ([ADR-0348](../../design/adrs/0348-the-http-mcp-server-knows-a-caller-by-a-credential-flai-serve-makes-for-each.md)). They are in the run's environment only, never in its arguments, a start request, or a log. `flai serve` records only the credential's hash on the run, in `agents.json` in its own folder. Every other run, Claude Code on the host among them, gets neither. A start that needs them while the project's server is not running waits for it in `flai serve`, up to two minutes, and then fails, saying to run `flai mcp start`; outside `flai serve` it fails at once. The `container` harness asks for them, for a story's agent and a strategic agent alike, and its docker client gets the URL with its host as `host.docker.internal` ([In a container](#in-a-container-the-container-harness)). While `FLAI_MCP_TOKEN` is set, `flai mcp token` prints it, the run's credential, and reads no file; `--rotate` still replaces the project's token file.
 
 A run's credential admits only while its run runs, and the server checks it on every request, so it stops in an open session too when the run ends; a run started again gets a new one. The server names a caller with a run's credential by its run, whatever `X-Flai-Agent` or the client's name says. Only such a caller gets what its run is owed: the orchestrator's role, with `accept`, `resolve`, `queue_add`, and `release_publish`, for the orchestrator's run, the assistant's role, with `release_publish`, for a turn of your assistant, and `auto-approve` for the story's agent's run. A session that presents the project's token, such as one you start by hand, is served under the name it claims, keeps every other tool, gets no orchestrator role whatever name it claims, and is asked on a thread by `permission_prompt` even under `auto-approve`. A session answers only the kind of caller that opened it, and a run's session only that run's agent; any other request in it is refused with 403.
+
+The server also holds a run to its role (S-1086, [ADR-0413](../../design/adrs/0413-the-http-mcp-server-judges-each-tool-call-of-a-run-s-caller-with-flai-guard-s.md)). Before a tool runs, it judges the call by the rules `flai guard` holds the run's own session to, so a call the agent's shell sends with the credential gets no tool the agent itself would be refused:
+
+| Caller | Served |
+|--------|--------|
+| A strategic agent, or a role your project defines | The tools its role file lists, under the file's conditions and while the permission each needs is on |
+| A turn of your assistant | The same, with what you allowed for that message |
+| A story's agent | The tools `flai guard` leaves it |
+| A session with the project's token | Every tool but the orchestrator's; its calls are not judged |
+
+The server reads the run, the role file, and the permissions at each call, so a permission you turn off holds at the next one. A refused call answers an error with the guard's reason, such as `the planner cannot call story_start: ...`, and is logged as `tool call refused`. If the server cannot read the run or the project, it answers only reads such as `item_get` and `doc_get`.
+
+`flai guard` refuses sub-agents and every agent with a role a shell line that takes either token: one that expands `FLAI_MCP_TOKEN`, reads `.flai-cache/mcp.token`, or prints the whole environment. An agent with a role that runs on your host, not in a container, can still read `.flai-cache/mcp.token` with its harness's Read tool, which no hook sees ([I-0590](../../design/issues/I-0590-on-the-host-a-role-can-read-the-project-s-mcp-token-with-its-harness-s-read.md)).
 
 The server logs each session it opens at `info` and each request at `debug`, with the agent it is served under and `bound`, true for a run's credential; and each refusal at `warn`, with the agent named in `X-Flai-Agent`. It never logs the token, a credential, its hash, or any other header. Its log is the project's `.flai-cache/mcp-http.log`.
 

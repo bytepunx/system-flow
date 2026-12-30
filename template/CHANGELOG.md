@@ -7,6 +7,7 @@
 - S-1088 CLAUDE.md lists the states without validating, and the strategic-agents convention names four roles, not the assistant or the merger (patch).
 - S-1088 `CLAUDE.md`: the states an item moves through are those of the project's board, `design/workflows/board.md`, and `validate`, the validating lane, is named among them.
 - S-1088 `design/conventions/strategic-agents.md` and the conventions `README.md`: the assistant and the merger are named beside the planner, the orchestrator, the analyzer, and the curator, with their host actions. Each follows its own role file, and the rules of the convention after its first two bind the other four, as before. The merger's activity document is listed, in `wip/agents/README.md` too, and the assistant is said to have no start prompt.
+- S-1086 `design/conventions/strategic-agents.md`: a role is held to its rules by `flai guard` and, for a call over HTTP with its run's credential, by flai's MCP server, which applies the same rules (ADR-0413). It needs the flai release that carries S-1086: under an older one the guard alone holds it.
 
 ## 1.1.102 - 2026-12-30
 
