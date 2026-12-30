@@ -958,8 +958,8 @@ func TestAStateJobWhoseBranchMovesEndsAndOneStartsAtTheNewHead(t *testing.T) {
 		fastForward bool
 		says        string
 	}{
-		{name: "rewritten", says: "which does not contain it"},
-		{name: "fast-forward", fastForward: true, says: "which flai serve's kluster pass deploys in its place"},
+		{name: "rewritten", says: "which does not contain it, so this job no longer waits for the deploy"},
+		{name: "fast-forward", fastForward: true, says: "which contains it, so this job no longer waits for the deploy"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -1126,48 +1126,96 @@ func TestAStateJobWhoseBranchMovedOverOnlyWipStillEndsAsMoved(t *testing.T) {
 	}
 }
 
-// ADR-0423: a story sent back for checks that failed and rebased over wip/
-// alone keeps that failure at its head, so the review runs the checks again,
-// alone. While that run is under way, the state job waits for it rather than
-// taking the failure the record still holds for its outcome.
-func TestAStateJobWaitsForTheChecksRunUnderWayNotTheFailureBeforeIt(t *testing.T) {
-	t.Parallel()
+// staleChecksLab is a state lab whose story was deployed at head-0, where the
+// checks flai serve ran failed, and whose state job rebased it over wip/ alone
+// to head-r and waits at its checks step: that failure stands at head-r, and
+// the kluster pass is to run checks again, alone. It answers the job as the
+// lab's story has it, for what klusterSaid tells it.
+func staleChecksLab(t *testing.T, checks ChecksConfig) (*verifyLab, *klusterPass, *fakeKluster, *stateJob) {
+	t.Helper()
 	lab, fake, git := newStateLabOn(t, klusterChecksFlow)
 	fake.answer = passing(lab)
-	gate := filepath.Join(t.TempDir(), "gate")
-	checks := ChecksConfig{Enabled: true, Timeout: time.Minute, Commands: []manifest.NamedCommand{{Name: "held", Command: []string{"sh", "-c", "until [ -e " + gate + " ]; do sleep 0.05; done"}}}}
 	kp, fk := lab.klusterOn(git, klusterBlock, true, &checks)
 	lab.pass.o.Git = treeGit{lab.pass.o.Git.(branchGit), map[string][]string{"head-0 head-r": {"wip/kanban/board.md"}}}
 	kp.o.Git = lab.pass.o.Git
-	root := lab.pass.e.Root
-	writeFakeRecord(root, kluster.Record{Story: lab.story, Commit: "head-0", Outcome: kluster.OutcomePassed, AskedBy: forgeAuthor,
+	writeFakeRecord(lab.pass.e.Root, kluster.Record{Story: lab.story, Commit: "head-0", Outcome: kluster.OutcomePassed, AskedBy: forgeAuthor,
 		ChecksCommit: "head-0", ChecksOutcome: kluster.OutcomeFailed, ChecksAskedBy: forgeAuthor})
 	lab.moveStory(integration)
 	lab.pass.lookStates(context.Background())
 	lab.awaitStep("kluster checks")
-	ran := make(chan struct{})
-	go func() {
-		defer close(ran)
-		klusterRound(kp)
-	}()
-	waitForRunning(t, ChecksOf(root), lab.story)
-	j := &stateJob{branchRebase: branchRebase{p: lab.pass, story: lab.story, worktree: lab.worktree}, state: integration, entry: lab.entered()}
+	return lab, kp, fk, &stateJob{branchRebase: branchRebase{p: lab.pass, story: lab.story, worktree: lab.worktree}, state: integration, entry: lab.entered()}
+}
+
+// ADR-0423: a story sent back for checks that failed and rebased over wip/
+// alone keeps that failure at its head, so the review runs the checks again,
+// alone. While that run is under way, the state job waits for it rather than
+// taking the failure the record still holds for its outcome, and then ends
+// with the run's own: it passes, or fails with the pass's one send-back.
+func TestAStateJobWaitsForTheChecksRunUnderWayNotTheFailureBeforeIt(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, exit, step, outcome string
+		sendBacks                 int
+	}{
+		{name: "passes", exit: "0", step: "passed", outcome: closeout.OutcomeStayedInState},
+		{name: "fails again", exit: "3", step: "failed", outcome: closeout.OutcomeNotSentBack, sendBacks: 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			gate := filepath.Join(t.TempDir(), "gate")
+			lab, kp, fk, j := staleChecksLab(t, ChecksConfig{Enabled: true, Timeout: time.Minute,
+				Commands: []manifest.NamedCommand{{Name: "held", Command: []string{"sh", "-c", "until [ -e " + gate + " ]; do sleep 0.05; done; exit " + c.exit}}}})
+			ran := make(chan struct{})
+			go func() {
+				defer close(ran)
+				klusterRound(kp)
+			}()
+			waitForRunning(t, ChecksOf(lab.pass.e.Root), lab.story)
+			if outcome, reason := j.klusterSaid(workflow.KlusterChecks, "head-r", true); outcome != "" {
+				t.Errorf("while the checks run, the checks step is %s: %s; want it to wait", outcome, reason)
+			}
+			if err := os.WriteFile(gate, nil, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			<-ran
+			lab.wg.Wait()
+			if got := fk.deploys(); len(got) != 0 {
+				t.Errorf("the story was deployed again: %v", got)
+			}
+			job, _ := lab.stateJob()
+			want := []string{"rebase:passed", "kluster deploy:passed", "kluster checks:" + c.step}
+			if !slices.Equal(outcomes(job), want) || job.Outcome != c.outcome || lab.sendBacks() != c.sendBacks {
+				t.Fatalf("the state job: %+v, steps %v, %d send-backs; want %v, %q, and %d", job, outcomes(job), lab.sendBacks(), want, c.outcome, c.sendBacks)
+			}
+		})
+	}
+}
+
+// ADR-0423: a checks run alone that is refused before a check ran, here since
+// the cluster's kubeconfig cannot be healed, leaves the failure of the run
+// before it in the record at the head. The state job does not take that
+// failure for its own, and nothing is sent back for it.
+func TestAStateJobDoesNotTakeAnOlderFailureForARefusedChecksRun(t *testing.T) {
+	t.Parallel()
+	checks, out := nsCheck(t, 0)
+	lab, kp, fk, j := staleChecksLab(t, checks)
+	fk.heal = func() (bool, error) { return false, errors.New("the cluster is down") }
+	klusterRound(kp)
+	if _, err := os.Stat(out); err == nil || fk.healed() != 1 {
+		t.Fatalf("the checks ran: %v, after %d heals; want the run refused at its one heal", err == nil, fk.healed())
+	}
+	ns, _ := kluster.StoryNamespace(lab.story)
+	if tried, ok := readKlusterTried(lab.pass.e.Root, ns); !ok || tried.Head != "head-r" || tried.Outcome != kluster.OutcomeRefused {
+		t.Errorf("what the pass tried: %+v; want a refused run at head-r", tried)
+	}
 	if outcome, reason := j.klusterSaid(workflow.KlusterChecks, "head-r", true); outcome != "" {
-		t.Errorf("while the checks run, the checks step is %s: %s; want it to wait", outcome, reason)
+		t.Errorf("after a refused run, the checks step is %s: %s; want it to take nothing from the failure before", outcome, reason)
 	}
-	if err := os.WriteFile(gate, nil, 0o644); err != nil {
-		t.Fatal(err)
+	if n := lab.sendBacks(); n != 0 {
+		t.Errorf("a refused checks run sent the story back %d times", n)
 	}
-	<-ran
+	lab.moveBranch("head-n") // ends the job
 	lab.wg.Wait()
-	if got := fk.deploys(); len(got) != 0 {
-		t.Errorf("the story was deployed again: %v", got)
-	}
-	job, _ := lab.stateJob()
-	want := []string{"rebase:passed", "kluster deploy:passed", "kluster checks:passed"}
-	if !slices.Equal(outcomes(job), want) || job.Outcome != closeout.OutcomeStayedInState || lab.sendBacks() != 0 {
-		t.Fatalf("the state job: %+v, steps %v; want %v and nothing sent back", job, outcomes(job), want)
-	}
 }
 
 // S-0810 criteria 2 and 4: a deploy, or the checks after it, that fails in

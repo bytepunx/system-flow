@@ -744,6 +744,28 @@ func TestAStoryRebasedOverOnlyWipIsNotDeployedAgain(t *testing.T) {
 	}
 }
 
+// ADR-0423, ADR-0335 §2: a checks run alone that a killed flai serve left said
+// to be running at the head runs again at the next serve's first look, and
+// once it ended is not run again there.
+func TestAChecksRunAKilledServeLeftRunningRunsAgain(t *testing.T) {
+	lab := newKlusterLab(t, klusterBlock)
+	cfg, out := nsCheck(t, 0)
+	lab.withChecks(cfg)
+	story := lab.inReview("Killed", klHeadA)
+	writeFakeRecord(lab.root, kluster.Record{Story: story, Commit: klHeadA, Outcome: kluster.OutcomePassed})
+	lab.pass.tried(lab.repo, klusterTried{Story: story, Head: klHeadA, State: workitem.Review, Outcome: kluster.OutcomeRunning})
+
+	lab.round()
+	if got := lab.kluster.deploys(); len(got) != 0 {
+		t.Errorf("the story was deployed again: %v", got)
+	}
+	reviewChecked(t, lab, story, klHeadA, out)
+	ns, _ := kluster.StoryNamespace(story)
+	if tried, ok := readKlusterTried(lab.root, ns); !ok || tried.Head != klHeadA || tried.Outcome != kluster.OutcomePassed {
+		t.Errorf("what the pass tried: %+v; want the run ended at the head", tried)
+	}
+}
+
 func TestAProjectsDeploysRunOneAtATimeInReviewOrder(t *testing.T) {
 	lab := newKlusterLab(t, klusterBlock)
 	first := lab.inReview("First", klHeadA)

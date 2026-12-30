@@ -625,7 +625,7 @@ describe('klusterView (S-0662)', () => {
 		expect(CHECKS_LOG_HREF).toBe('#review-checks');
 	});
 
-	it('counts a commit followed only by design, docs, and wip changes as at the head', () => {
+	it('counts a commit that differs only under design, docs, and wip as at the head', () => {
 		const since = { commit: OLDER, head: HEAD, at_head: true };
 		const v = klusterView(
 			{
@@ -637,7 +637,7 @@ describe('klusterView (S-0662)', () => {
 		)!;
 		expect(v.deploy).toMatchObject({ commit: '0dd000000000', atHead: true });
 		expect(v.deploy!.head).toBe(
-			'at the head: from 0dd000000000, followed only by changes under design, docs, and wip'
+			'at the head: from 0dd000000000, which differs only under design, docs, and wip'
 		);
 	});
 

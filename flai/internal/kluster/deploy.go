@@ -381,11 +381,11 @@ func StoryHead(git execx.Runner, root, story string) (string, error) {
 // record says its deploy passed at head, the story branch's head, and, while
 // checksOn says the checks host action is on, a checks run against it passed
 // there too. A record's commit is at head as AtHead judges it with git in
-// root and m's layout (ADR-0292 §3): head itself, or a commit followed only
-// by changes under the design, docs, and wip folders. Otherwise reason names
-// the last job, its commit, and its outcome, and for a commit not at head
-// why. Only a record that cannot be read, or a diff git cannot take, is an
-// error.
+// root and m's layout (ADR-0292 §3, ADR-0423): head itself, or a commit that
+// differs from it only under the design, docs, and wip folders. Otherwise
+// reason names the last job, its commit, and its outcome, and for a commit
+// not at head why. Only a record that cannot be read, or a diff git cannot
+// take, is an error.
 func AcceptGate(git execx.Runner, root string, m manifest.Manifest, story, head string, checksOn bool) (ok bool, reason string, err error) {
 	need, reason, err := ReviewNeeds(git, root, m, story, head, checksOn)
 	return err == nil && need == NeedNothing, reason, err
@@ -414,7 +414,7 @@ const (
 // (ADR-0292 §3), and, but for nothing, why, in the words AcceptGate gives
 // (ADR-0254 §5a). checksOn says the checks host action is on. A record's
 // commit is at head as AtHead judges it with git in root and m's layout: head
-// itself, or a commit followed only by changes under the design, docs, and
+// itself, or a commit that differs from it only under the design, docs, and
 // wip folders. A story with no head, no record, a deploy not at the head, or
 // one that did not pass needs a deploy; one whose deploy passed at the head
 // and whose checks failed, never ran, or ran at a commit not at the head

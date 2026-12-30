@@ -313,5 +313,5 @@ func (j HeadJudgement) since() string {
 	if !j.AtHead || j.Exact {
 		return ""
 	}
-	return fmt.Sprintf(" (at %s, followed only by changes under the design, docs, and wip folders)", shortCommit(j.Commit))
+	return fmt.Sprintf(" (at %s, which differs from it only under the design, docs, and wip folders)", shortCommit(j.Commit))
 }

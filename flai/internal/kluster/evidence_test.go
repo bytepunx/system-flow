@@ -293,7 +293,7 @@ func TestEvidenceAtACommitFollowedOnlyByDesignDocsAndWipIsAtTheHead(t *testing.T
 	if !e.Passed || !e.Deploy.Head.AtHead || e.Deploy.Head.Exact || e.Deploy.Head.Commit != evC2 || e.Head != evC3 || !e.Checks.PassedAtHead {
 		t.Fatalf("docs only since: %+v", e.Deploy.Head)
 	}
-	if s := e.Summary(); !strings.Contains(s, "deployed and checked at the head 333333333333 (at 222222222222, followed only by") {
+	if s := e.Summary(); !strings.Contains(s, "deployed and checked at the head 333333333333 (at 222222222222, which differs from it only under the design, docs, and wip folders)") {
 		t.Errorf("summary %q", s)
 	}
 

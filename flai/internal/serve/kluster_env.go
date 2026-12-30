@@ -31,7 +31,7 @@ func KlusterEnv(repo *workitem.Repo, story string, git execx.Runner, enabled fun
 // run passes over a story with none silently; a checks run its agent asks
 // for is refused with why. With atHead, a record is at the head as the
 // acceptance gate judges it (kluster.AtHead, ADR-0292 §3), the head or a
-// commit followed only by changes under the design, docs, and wip folders,
+// commit that differs from it only under the design, docs, and wip folders,
 // as for the checks the review pass runs alone; without it, only at the head
 // itself, as for a checks run a story's agent asks for and flai checks. A
 // block that cannot be read at the record's commit is a *blockUnreadError.

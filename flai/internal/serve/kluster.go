@@ -280,7 +280,7 @@ func (p *klusterPass) refuseOverLimit(file kluster.Request, limit int, format st
 // teardown is tried again only once the story has moved to another column
 // than Teardown names. Outcome is the deploy's, passed or failed; for a checks
 // run alone it is running until the run ends and passed after, the run's own
-// outcome being in the namespace's record. It keeps too the send back a
+// outcome being in the namespace's record, or refused when no check ran. It keeps too the send back a
 // failure at Head made of the story, if one did. A file from before State was
 // kept has none, and stands for every state.
 type klusterTried struct {
@@ -707,18 +707,20 @@ func passedAt(r kluster.Record, head string, checksOn bool) bool {
 // lookReview queues a deploy of each story in a state whose runs name the
 // cluster's deploy, review in the baseline, whose namespace's record did not
 // pass at its branch's head, its checks too while checksOn says they run at
-// that head and the state's runs name them, and that the pass did not try at that head in that state,
-// or that is back in it after a send back, at whatever head; and names them.
+// that head and the state's runs name them, and that the pass did not try at
+// that head in that state, or that is back in it after a send back, at
+// whatever head; and names them.
 // When the namespace's deploy passed at the head and only its checks have
 // not, and in a state whose runs name the checks and no deploy, it queues a
 // checks run alone in place of the deploy, only against a namespace whose
 // deploy passed at the head (kluster.ReviewNeeds). A deploy the agent asked
-// for that passed at the head stands as the state's. At the head is as the acceptance gate judges it with m's layout
-// (ADR-0292 §3): the head, or a commit followed only by changes under the
-// design, docs, and wip folders, so the issues a close-out commits do not
-// deploy the story again. A record or a diff that cannot be read is not at
-// the head: it is logged, and the story deployed. A story whose state job
-// has not reached its cluster steps, or for which no agent namespace is
+// for that passed at the head stands as the state's. At the head is as the
+// acceptance gate judges it with m's layout (ADR-0292 §3, ADR-0423): the
+// head, or a commit that differs from it only under the design, docs, and wip
+// folders, so neither the issues a close-out commits nor a rebase over such
+// changes deploys the story again. A record or a diff that cannot be read is
+// not at the head: it is logged, and the story deployed. A story whose state
+// job has not reached its cluster steps, or for which no agent namespace is
 // available (namespaceUnavailable), is passed over. flow is the project's
 // workflow, and repo the project's.
 func (p *klusterPass) lookReview(ctx context.Context, repo *workitem.Repo, flow workflow.Workflow, items []*workitem.Item, root string) []string {
@@ -1132,7 +1134,7 @@ func (p *klusterPass) runIn(ctx context.Context, repo *workitem.Repo, j klusterJ
 			p.untried(repo, j.story, before, had)
 			return end
 		}
-		p.ranChecks(repo, j)
+		p.ranChecks(repo, j, end.outcome)
 		return end
 	case klusterTeardown:
 		return p.teardown(ctx, repo, j)
@@ -1207,22 +1209,27 @@ func (p *klusterPass) tried(repo *workitem.Repo, t klusterTried) {
 
 // ranChecks keeps that j, a checks run alone the looks queued, has ended: what
 // was tried at its head no longer says it is running, a send back the run
-// made kept with it. The run's own outcome is in the namespace's record.
-func (p *klusterPass) ranChecks(repo *workitem.Repo, j klusterJob) {
+// made kept with it, but passed, the run's own outcome being in the
+// namespace's record, or refused when outcome says that no check ran.
+func (p *klusterPass) ranChecks(repo *workitem.Repo, j klusterJob, outcome string) {
 	ns, _ := kluster.StoryNamespace(j.story)
 	t, ok := readKlusterTried(mainCheckout(repo), ns)
 	if !ok || t.Head != j.head || t.Outcome != kluster.OutcomeRunning {
 		return
 	}
 	t.Outcome = kluster.OutcomePassed
+	if outcome == kluster.OutcomeRefused {
+		t.Outcome = kluster.OutcomeRefused
+	}
 	p.tried(repo, t)
 }
 
 // untried puts what the pass tried for story's namespace back as it stood
 // before a job flai serve's stop cut: before, or nothing when had says there
-// was none. What was tried keeps a head only for a job that ended passed or
-// failed, so the next serve's first look queues the cut one again at the same
-// head (ADR-0335 §2).
+// was none. What was tried keeps a head only for a job that ended, or, as
+// running, for a checks run alone a killed flai serve left, which counts as
+// not tried, so the next serve's first look queues the cut one again at the
+// same head (ADR-0335 §2).
 func (p *klusterPass) untried(repo *workitem.Repo, story string, before klusterTried, had bool) {
 	if had {
 		p.tried(repo, before)

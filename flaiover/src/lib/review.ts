@@ -1055,7 +1055,7 @@ const short = (commit: string | undefined) => (commit ?? '').slice(0, 12);
 function headWords(j: KlusterHeadJudgement): string {
 	if (!j.at_head) return `not at the head: ${j.why ?? 'its commit is not the head'}`;
 	if (j.exact) return 'at the head';
-	return `at the head: from ${short(j.commit)}, followed only by changes under design, docs, and wip`;
+	return `at the head: from ${short(j.commit)}, which differs only under design, docs, and wip`;
 }
 
 const asked = (by: string | undefined) => (by ? `asked by ${by}` : 'who asked is not recorded');
