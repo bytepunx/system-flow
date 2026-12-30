@@ -1,6 +1,6 @@
 ---
 title: Active streams
-updated: 2026-12-30T10:03:39Z
+updated: 2026-12-30T10:04:33Z
 ---
 
 # Active streams
@@ -8,7 +8,6 @@ updated: 2026-12-30T10:03:39Z
 | Stream | Title | Status | Last agent | Updated |
 |--------|-------|--------|------------|---------|
 | [S-1014](S-1014.md) | Compare rework, lead time, and throughput in the weeks before and after the validating lane, and recommend keeping, changing, or dropping it | ready | agent-S-1014 | 2026-12-21T04:37:26Z |
-| [S-1050](S-1050.md) | The orchestrator's decisions, search snippets, inbox notes, acceptance blockers, block reasons, and the dashboard's own notices link the IDs they name | validate | agent-S-1050 | 2026-12-30T09:47:32Z |
 | [S-1052](S-1052.md) | The board card, the merge queue, the publish banner, and the cancel and lane dialogs link every item ID they name | in-progress | agent-S-1052 | 2026-12-30T09:48:33Z |
 | [S-1053](S-1053.md) | Threads, conversations, a story agent's waits, the review page, issue stories, and the ADR form link every ID they name, and a thread's or conversation's header is its permalink | in-progress | agent-S-1053 | 2026-12-30T10:01:30Z |
 | [S-1054](S-1054.md) | The ops, host, design, settings, editor, and merge pages link every story ID they name | review | agent-S-1054 | 2026-12-30T09:57:54Z |

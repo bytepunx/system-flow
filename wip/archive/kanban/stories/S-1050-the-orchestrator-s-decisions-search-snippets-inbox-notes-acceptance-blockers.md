@@ -3,11 +3,11 @@ id: S-1050
 type: story
 nature: improvement
 title: The orchestrator's decisions, search snippets, inbox notes, acceptance blockers, block reasons, and the dashboard's own notices link the IDs they name
-status: validate
+status: done
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:31Z
-updated: 2026-12-30T10:03:39Z
+updated: 2026-12-30T10:04:33Z
 transitions:
   - to: ready
     at: 2026-12-30T06:08:35Z
@@ -21,6 +21,9 @@ transitions:
   - to: validate
     at: 2026-12-30T10:03:39Z
     by: flai
+  - to: done
+    at: 2026-12-30T10:04:33Z
+    by: alex
 tags: [dashboard]
 topics: [dashboard]
 touches: [flaiover/src/lib/components/OrchestratorPanel.svelte, flaiover/src/lib/components/OrchestratorPanel.svelte.test.ts, flaiover/src/routes/search/+page.svelte, flaiover/src/routes/search/search.svelte.test.ts, flaiover/src/lib/components/InboxView.svelte, flaiover/src/lib/components/Inbox.svelte.test.ts, flaiover/src/lib/components/AcceptConfirm.svelte, flaiover/src/lib/components/AcceptConfirm.svelte.test.ts, "flaiover/src/routes/items/[id]/+page.svelte", "flaiover/src/routes/items/[id]/item.svelte.test.ts", flaiover/src/lib/components/PlannerPanel.svelte.test.ts, flaiover/src/lib/components/RolePage.svelte.test.ts, flaiover/src/lib/components/NewItemForm.svelte, flaiover/src/lib/components/NewItemForm.svelte.test.ts, flaiover/src/lib/components/design/ProposeChange.svelte, flaiover/src/lib/components/design/ProposeChange.svelte.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, design/system/flaiover-dashboard.md]

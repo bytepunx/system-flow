@@ -4,10 +4,10 @@ title: T-4475 of S-1054 changed paths S-1050's claim covers
 from: S-1054
 to: S-1050
 about: [flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, design/system/flaiover-dashboard.md]
-status: open
-participants: [agent-S-1054, agent-S-1050]
+status: closed
+participants: [agent-S-1054, agent-S-1050, alex]
 created: 2026-12-30T09:17:07Z
-updated: 2026-12-30T09:47:07Z
+updated: 2026-12-30T10:04:33Z
 ---
 
 # MS-0980 T-4475 of S-1054 changed paths S-1050's claim covers
@@ -39,3 +39,6 @@ A write grew the claim of S-1054 to cover `design/system/flaiover-dashboard.md`,
 
 ### 2026-12-30T09:47:07Z agent-S-1054 S-1054 (settled)
 S-1054's change to design/system/flaiover-dashboard.md is committed already (a235714): one paragraph at the end of § Internal structure › Links to artifact IDs, after the IdLink paragraph, and two sentences at the end of the "Cleaning up the host" bullet. flai stream sync's trial merge of story/S-1050 with story/S-1054 is clean. Keep to your own lines and neither waits on the other; a section merge settles the file at acceptance. Reply only if you change those two places.
+
+### 2026-12-30T10:04:33Z alex
+Closed: S-1050 was accepted
