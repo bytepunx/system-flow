@@ -336,21 +336,18 @@ func (g Guard) refuseIn(words []string, r rules, depth int) (why, needs string) 
 			continue
 		}
 		rest := words[i+1:]
-		switch path.Base(w) {
-		case "sh", "bash", "zsh", "dash", "ksh":
-			for j, f := range rest {
-				if shellFlags.MatchString(f) && j+1 < len(rest) {
-					if _, why, needs := g.script(rest[j+1], r, depth); why != "" {
-						return why, needs
-					}
-					break
+		switch base := path.Base(w); {
+		case slices.Contains(shells, base):
+			if text, ok := commandScript(rest); ok {
+				if _, why, needs := g.script(text, r, depth); why != "" {
+					return why, needs
 				}
 			}
-		case "eval":
+		case base == "eval":
 			if _, why, needs := g.script(strings.Join(rest, " "), r, depth); why != "" {
 				return why, needs
 			}
-		case "flai", "flai.sh":
+		case base == "flai", base == "flai.sh":
 			cmd, sub, args := g.flaiWords(rest)
 			if !slices.Contains(g.Commands, cmd) || g.asksForHelp(cmd, args) {
 				continue
@@ -361,7 +358,7 @@ func (g Guard) refuseIn(words []string, r rules, depth int) (why, needs string) 
 			if cmd != "kluster" || sub != "exec" {
 				i += flaiArguments(rest)
 			}
-		case "git":
+		case base == "git":
 			cmd, args := gitSubcommand(rest)
 			// git takes an alias of any name, which the line may make with -c
 			unread := !subcommand.MatchString(cmd) && (cmd != "" || !gitAsked(words[:i], rest))
@@ -398,9 +395,8 @@ var reservedWords = []string{"!", "do", "elif", "else", "if", "then", "until", "
 // unreadProgram is the program word of a simple command when it holds an
 // expansion, a $ or a backtick, that the line does not substitute, or "": the
 // first word past the reserved words of reservedWords, assignments, and the
-// wrappers that run the next word, env, sudo, command, exec, nohup, nice,
-// time, timeout, stdbuf, and xargs, with their flags and timeout's duration,
-// as programAt finds it.
+// programs of wrappers, which run the next word, with their flags and their
+// own operands, as programAt finds it.
 func unreadProgram(words []string) string {
 	if i := programAt(words); i < len(words) && strings.ContainsAny(words[i], "$`") {
 		return words[i]

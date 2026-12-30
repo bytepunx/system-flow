@@ -665,10 +665,8 @@ func runsKluster(args []string) bool {
 	case name == "kluster":
 		return len(rest) == 0 || rest[0] != "status"
 	case slices.Contains(shells, name):
-		for j, f := range rest {
-			if shellFlags.MatchString(f) && j+1 < len(rest) {
-				return scriptRunsKluster(rest[j+1])
-			}
+		if text, ok := commandScript(rest); ok {
+			return scriptRunsKluster(text)
 		}
 	case name == "eval":
 		return scriptRunsKluster(strings.Join(rest, " "))

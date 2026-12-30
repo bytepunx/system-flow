@@ -9,8 +9,9 @@ import (
 )
 
 // shells are the programs that run a script they read, so that a heredoc fed
-// to one is read as commands.
-var shells = []string{"sh", "bash", "zsh", "dash", "ksh"}
+// to one is read as commands. fish, tcsh, and csh name a command and its
+// words as sh does, which is what the guard reads (ADR-0414).
+var shells = []string{"sh", "bash", "zsh", "dash", "ksh", "fish", "tcsh", "csh"}
 
 // heredoc is a here-document a line opens: the delimiter that ends its body,
 // with quotes removed, and whether <<- strips the body's leading tabs.
@@ -130,7 +131,10 @@ var wholeVariable = regexp.MustCompile(`^\$(?:([A-Za-z_][A-Za-z0-9_]*)|\{([A-Za-
 // begins a word outside quotes begins a comment, which runs to the line's
 // end. A single | feeds the next command a pipe from the one before it, and
 // a shell that reads its script on its standard input is followed by the
-// commands of that script, as fed reads them (ADR-0361).
+// commands of that script, as fed reads them (ADR-0361). The string env -S is
+// given is split into its words, as spliced describes (ADR-0414). A command
+// substitution where a redirection's target is due is that target, as
+// madeName.
 func parse(line string) []simple {
 	var out []simple
 	var cur simple
@@ -191,12 +195,21 @@ func parse(line string) []simple {
 	}
 	split := func() {
 		end()
+		cur.words, cur.args = spliced(cur.words), spliced(cur.args)
 		bind(vars, cur.args, made)
 		if len(cur.words) > 0 {
 			out = append(out, cur)
 			out = append(out, fed(cur)...)
 		}
 		cur, awaits, feeding, made = simple{}, noTarget, noFeed, nil
+	}
+	// substitutes ends the word before a command substitution, which is the
+	// file a redirection waiting for its target writes
+	substitutes := func() {
+		end()
+		if awaits == fileTarget {
+			cur.targets, awaits = append(cur.targets, madeName), noTarget
+		}
 	}
 	for i, r := range line {
 		if i < skip {
@@ -230,6 +243,7 @@ func parse(line string) []simple {
 				inWord = false
 			}
 			opaque = true
+			substitutes()
 			split()
 			subs, quote = append(subs, substitution{backtick: r == '`'}), 0
 			if r == '$' {
@@ -295,6 +309,7 @@ func parse(line string) []simple {
 			var writer *simple
 			if len(cur.words) > 0 {
 				w := cur
+				w.words, w.args = spliced(w.words), spliced(w.args)
 				writer = &w
 			}
 			split()
@@ -304,13 +319,16 @@ func parse(line string) []simple {
 			}
 		case r == ';' || r == '&' || r == '|' || r == '\n' || r == '(' || r == ')' || r == '`' || r == '{' || r == '}':
 			opaque = r == '(' || r == '`'
+			if r == '`' {
+				substitutes()
+			}
 			split()
 			if r == '\n' {
 				start = len(out)
 			}
 		case r == '$' && strings.HasPrefix(line[i+1:], "("):
 			opaque = true
-			end()
+			substitutes()
 		case r == '$' && arith > 0:
 			// arithmetic's words are no command's, so $ ends a word there
 			end()
@@ -331,6 +349,150 @@ func parse(line string) []simple {
 	}
 	at = len(line)
 	split()
+	return out
+}
+
+// madeName stands for a file or a word whose name a command substitution makes.
+const madeName = "$(…)"
+
+// spliced is the words of a simple command with the string env -S is given
+// split into the words env makes of it, in its place, and with the script
+// flock -c is given named to the shell flock runs it in (ADR-0414): env and
+// flock count wherever they stand, as refuse finds a program.
+func spliced(words []string) []string {
+	for i := 0; i < len(words); i++ {
+		switch path.Base(words[i]) {
+		case "env":
+			words = splitEnv(words, i+1)
+		case "flock":
+			at := i + 1
+			for at < len(words) && strings.HasPrefix(words[at], "-") {
+				if wrappers["flock"][words[at]] {
+					at++
+				}
+				at++
+			}
+			if at+2 < len(words) && (words[at+1] == "-c" || words[at+1] == "--command") {
+				words = slices.Concat(words[:at+1], []string{"sh", "-c"}, words[at+2:])
+			}
+		}
+	}
+	return words
+}
+
+// splitEnv is words with each string env's flags from words[at] on give -S,
+// or --split-string, or a shorter form of it, split in its place; the flags
+// written before S in one word, as in -iS, stay a word of their own. A flag
+// with no string after it stays as it is.
+func splitEnv(words []string, at int) []string {
+	for at < len(words) && len(words[at]) > 1 && words[at][0] == '-' && words[at] != "--" {
+		w := words[at]
+		before, text, found := "", "", false
+		after := at + 1
+		if flag, value, valued := strings.Cut(w, "="); strings.HasPrefix(w, "--") {
+			found, text = shortens(flag, "--split-string"), value
+			if !valued && (found || wrappers["env"][flag]) {
+				found = found && after < len(words)
+				if found {
+					text = words[after]
+				}
+				after++
+			}
+		} else if j := strings.IndexAny(w, "SuC"); j > 0 {
+			text = w[j+1:]
+			if text == "" {
+				if after < len(words) {
+					text, found = words[after], w[j] == 'S'
+				}
+				after++
+			} else {
+				found = w[j] == 'S'
+			}
+			if j > 1 {
+				before = w[:j]
+			}
+		}
+		if !found {
+			at = after
+			continue
+		}
+		made := envWords(text)
+		if before != "" {
+			made = append([]string{before}, made...)
+		}
+		words = slices.Concat(words[:at], made, words[after:])
+		if before != "" {
+			at++
+		}
+	}
+	return words
+}
+
+// shortens says whether flag is the long flag long, or a shorter form of it,
+// as getopt takes one.
+func shortens(flag, long string) bool {
+	return len(flag) > 2 && strings.HasPrefix(long, flag)
+}
+
+// envEscapes are what a backslash and a character stand for in env -S's
+// string where it is not the character itself.
+var envEscapes = map[byte]string{'f': "\f", 'n': "\n", 'r': "\r", 't': "\t", 'v': "\v"}
+
+// envWords splits the string env -S is given as env does: at blanks outside
+// quotes, with quotes removed, a backslash's character kept or read as
+// envEscapes says, \_ a blank that splits outside double quotes, and \c, or a
+// # that begins a word, ending it. Within single quotes a backslash escapes
+// only \ and '. A variable, ${NAME}, stays as written.
+func envWords(text string) []string {
+	var out []string
+	var word strings.Builder
+	in := false
+	var quote byte
+	end := func() {
+		if in {
+			out = append(out, word.String())
+		}
+		word.Reset()
+		in = false
+	}
+	for i := 0; i < len(text); i++ {
+		c := text[i]
+		next := byte(0)
+		if i+1 < len(text) {
+			next = text[i+1]
+		}
+		switch {
+		case c == '\\' && next != 0 && (quote != '\'' || next == '\\' || next == '\''):
+			i++
+			switch made, escapes := envEscapes[next]; {
+			case next == 'c' && quote == 0:
+				end()
+				return out
+			case next == '_' && quote == 0, escapes && quote == 0:
+				end()
+				continue
+			case next == '_':
+				word.WriteByte(' ')
+			case escapes:
+				word.WriteString(made)
+			default:
+				word.WriteByte(next)
+			}
+			in = true
+		case quote != 0 && c == quote:
+			quote = 0
+		case quote == 0 && (c == '\'' || c == '"'):
+			quote, in = c, true
+		case quote == 0 && strings.IndexByte(" \t\n\r\f\v", c) >= 0:
+			end()
+		case quote == 0 && c == '#' && !in:
+			return out
+		default:
+			word.WriteByte(c)
+			in = true
+		}
+	}
+	end()
 	return out
 }
 
@@ -569,7 +731,7 @@ func shellScript(rest []string) (file int, stdin bool) {
 				return i + 1, false
 			}
 			return -1, true
-		case shellFlags.MatchString(w):
+		case shellFlags.MatchString(w), commandFlag(w):
 			return -1, false
 		case shellValues[w]:
 			i++
@@ -582,6 +744,34 @@ func shellScript(rest []string) (file int, stdin bool) {
 		}
 	}
 	return -1, true
+}
+
+// commandFlag says whether w is fish's long flag for -c, with its script or
+// before it.
+func commandFlag(w string) bool { return w == "--command" || strings.HasPrefix(w, "--command=") }
+
+// commandScript is the script the words after a shell's name, rest, give it
+// with -c, or with fish's --command, and whether they give one: the first
+// word after the flag that is no flag itself, as in bash -c -e 'x'.
+func commandScript(rest []string) (string, bool) {
+	for i, w := range rest {
+		if _, script, ok := strings.Cut(w, "="); ok && commandFlag(w) {
+			return script, true
+		}
+		if !shellFlags.MatchString(w) && !commandFlag(w) {
+			continue
+		}
+		for i++; i < len(rest); i++ {
+			switch f := rest[i]; {
+			case shellValues[f]:
+				i++
+			case len(f) < 2 || f[0] != '-' && f[0] != '+':
+				return f, true
+			}
+		}
+		return "", false
+	}
+	return "", false
 }
 
 // programAt is the index in words of a simple command's program word: past

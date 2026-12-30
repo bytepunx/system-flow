@@ -165,12 +165,9 @@ func (g Guard) impersonates(c Call, words []string) string {
 				return why
 			}
 		case slices.Contains(shells, base):
-			for j, f := range rest {
-				if shellFlags.MatchString(f) && j+1 < len(rest) {
-					if why := g.impersonatesIn(c, rest[j+1]); why != "" {
-						return why
-					}
-					break
+			if text, ok := commandScript(rest); ok {
+				if why := g.impersonatesIn(c, text); why != "" {
+					return why
 				}
 			}
 		case base == "eval":

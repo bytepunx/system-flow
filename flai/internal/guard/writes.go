@@ -105,19 +105,33 @@ func builtinRoleTools(root, name string) ([]string, bool) {
 }
 
 // wrappers are the programs that run a command given after their own flags,
-// each with its flags that take a value; timeout takes its duration too.
+// each with its flags that take a value; wrapperOperands are the words of
+// their own that some take before it.
 var wrappers = map[string]map[string]bool{
+	"busybox": nil,
+	"chrt":    {"-T": true, "-P": true, "-D": true, "--sched-runtime": true, "--sched-period": true, "--sched-deadline": true},
 	"command": nil,
+	"doas":    {"-u": true, "-C": true},
 	"env":     {"-u": true, "-C": true, "--unset": true, "--chdir": true},
-	"exec":    nil,
-	"nice":    {"-n": true},
+	"exec":    {"-a": true},
+	"flock":   {"-w": true, "-E": true, "--timeout": true, "--wait": true, "--conflict-exit-code": true},
+	"ionice":  {"-c": true, "-n": true, "-p": true, "--class": true, "--classdata": true},
+	"nice":    {"-n": true, "--adjustment": true},
 	"nohup":   nil,
-	"stdbuf":  {"-i": true, "-o": true, "-e": true},
+	"setsid":  nil,
+	"stdbuf":  {"-i": true, "-o": true, "-e": true, "--input": true, "--output": true, "--error": true},
 	"sudo":    {"-u": true, "-g": true, "-C": true, "-D": true, "-p": true, "-U": true},
-	"time":    nil,
+	"taskset": nil,
+	"time":    {"-f": true, "-o": true, "--format": true, "--output": true},
 	"timeout": {"-s": true, "-k": true, "--signal": true, "--kill-after": true},
+	"toybox":  nil,
 	"xargs":   {"-I": true, "-n": true, "-P": true, "-L": true, "-d": true, "-E": true, "-s": true, "-a": true},
 }
+
+// wrapperOperands is how many words of its own a wrapper takes before the
+// command: timeout's duration, chrt's priority, taskset's mask, and flock's
+// file.
+var wrapperOperands = map[string]int{"chrt": 1, "flock": 1, "taskset": 1, "timeout": 1}
 
 // operandValues are the flags that take a value of the programs whose every
 // operand is a file they write.
@@ -162,12 +176,8 @@ func writes(c simple) []string {
 	name, rest := path.Base(c.args[i]), c.args[i+1:]
 	switch {
 	case slices.Contains(shells, name):
-		for j, f := range rest {
-			if shellFlags.MatchString(f) && j+1 < len(rest) {
-				return append(files, writesOf(rest[j+1])...)
-			}
-		}
-		return files
+		script, _ := commandScript(rest)
+		return append(files, writesOf(script)...)
 	case name == "eval":
 		return append(files, writesOf(strings.Join(rest, " "))...)
 	case name == "find":
@@ -236,9 +246,7 @@ func program(args []string) int {
 				i++
 			}
 		}
-		if path.Base(w) == "timeout" {
-			i++
-		}
+		i += wrapperOperands[path.Base(w)]
 	}
 	return len(args)
 }
