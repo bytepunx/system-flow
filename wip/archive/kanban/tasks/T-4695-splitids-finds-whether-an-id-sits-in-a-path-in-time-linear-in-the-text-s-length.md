@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 278
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 14
-      output: 88
-      cache_read: 1838907
-      cache_write: 10182
-      cost: 0.766
+      input: 95
+      output: 2585
+      cache_read: 1846830
+      cache_write: 23394
+      cost: 0.5954
+    - model: claude-sonnet-5-6
+      input: 40
+      output: 17390
+      cache_read: 893190
+      cache_write: 198154
+      cost: 0.7587
 ---
 # T-4695 splitIds finds whether an ID sits in a path in time linear in the text's length
 

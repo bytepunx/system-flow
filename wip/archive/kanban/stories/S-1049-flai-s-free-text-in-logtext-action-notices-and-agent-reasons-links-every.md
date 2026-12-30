@@ -3,11 +3,11 @@ id: S-1049
 type: story
 nature: improvement
 title: flai's free text in LogText, action notices, and agent reasons links every artifact ID it names
-status: review
+status: done
 parent: E-0044
 owner: alex
 created: 2026-12-23T05:52:17Z
-updated: 2026-12-30T08:59:32Z
+updated: 2026-12-30T09:01:51Z
 transitions:
   - to: ready
     at: 2026-12-30T06:08:33Z
@@ -18,6 +18,12 @@ transitions:
   - to: review
     at: 2026-12-30T08:59:32Z
     by: agent-S-1049
+  - to: validate
+    at: 2026-12-30T08:59:59Z
+    by: flai
+  - to: done
+    at: 2026-12-30T09:01:51Z
+    by: alex
 blocked:
   - from: 2026-12-30T07:57:27Z
     until: 2026-12-30T08:07:53Z
@@ -33,25 +39,36 @@ agent:
     effort: high
 usage:
   source: log
-  seconds: 1239
-  estimated: true
-  priced_by: estimate
+  seconds: 3775
+  priced_by: harness
   turns:
     - day: 2026-12-30
-      work: 35
+      ceremony: 4
+      work: 158
   subagents:
     - type: general-purpose
       runs: 2
       calls: 23
-      cost: 0.4105
+      cost: 0.319
       last: 2026-12-30T08:12:00Z
+    - type: verifier
+      runs: 3
+      calls: 17
+      cost: 0.7587
+      last: 2026-12-30T08:58:26Z
   models:
     - model: claude-opus-5-5
-      input: 126
-      output: 728
-      cache_read: 9274520
-      cache_write: 407013
-      cost: 4.011
+      input: 2123
+      output: 58049
+      cache_read: 41466079
+      cache_write: 525261
+      cost: 13.3673
+    - model: claude-sonnet-5-6
+      input: 40
+      output: 17390
+      cache_read: 893190
+      cache_write: 198154
+      cost: 0.7587
   strategic:
     - kind: planner
       seconds: 625
@@ -184,3 +201,4 @@ Figures:
 - Forecast 45m, raised from `flai forecast`'s 38m (124 s per unit over size 18). Each renderer already layers two or three splits, and the ID split has to sit among them without breaking a log path, a file link, or a time. The last twelve done flaiover-only stories of four to six criteria and eight to twenty touches took 10m to 80m of agent time, 39m at the median, so 45m is near what such stories take.
 - Delivery 2026-12-30T10:22Z: flai's 10:14Z for 38m, moved by the added 7m at flai's own pace. flai moves it with the pull order.
 - Cost of delay: none yet. `flai cod` refuses it while neither the story nor E-0044 has inputs. The input is asked on TH-1583, where the orchestrator's recommendation of `time_lost_per_cycle: 1h` on E-0044 awaits the operator. The value is written once it is set.
+- 2026-12-30T08:59:59Z: moved to validate: approved by alex at 2026-12-30T08:59:53Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

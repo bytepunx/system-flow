@@ -3,12 +3,21 @@ id: T-4468
 type: task
 nature: improvement
 title: The dashboard design and the markdown tech page name the ID rule
-status: backlog
+status: done
 parent: S-1051
 owner: alex
 created: 2026-12-23T05:55:57Z
-updated: 2026-12-29T23:41:31Z
-transitions: []
+updated: 2026-12-30T09:01:14Z
+transitions:
+  - to: ready
+    at: 2026-12-30T09:00:37Z
+    by: agent-S-1051
+  - to: in-progress
+    at: 2026-12-30T09:00:37Z
+    by: agent-S-1051
+  - to: done
+    at: 2026-12-30T09:01:14Z
+    by: agent-S-1051
 stream: S-1051
 tags: [dashboard]
 touches: [design/system/flaiover-dashboard.md, design/tech/markdown.md]

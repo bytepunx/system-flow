@@ -3,12 +3,18 @@ id: T-4475
 type: task
 nature: improvement
 title: Host agent notices, the deployments page, host cleanup, and the settings panel link the story they name
-status: backlog
+status: in-progress
 parent: S-1054
 owner: alex
 created: 2026-12-23T05:56:30Z
-updated: 2026-12-30T00:04:39Z
-transitions: []
+updated: 2026-12-30T09:00:42Z
+transitions:
+  - to: ready
+    at: 2026-12-30T09:00:39Z
+    by: agent-S-1054
+  - to: in-progress
+    at: 2026-12-30T09:00:42Z
+    by: agent-S-1054
 stream: S-1054
 tags: [dashboard]
 touches: [flaiover/src/lib/components/HostAgentNotice.svelte, flaiover/src/lib/components/HostAgentNotice.svelte.test.ts, flaiover/src/routes/ops/deployments/+page.svelte, flaiover/src/routes/ops/deployments/deployments.svelte.test.ts, flaiover/src/lib/components/HostCleanup.svelte, flaiover/src/lib/components/HostCleanup.svelte.test.ts, design/components/flaiover/src/lib/components/HostCleanup.examples.json, flaiover/src/lib/components/SettingsPanel.svelte, flaiover/src/lib/components/SettingsPanel.svelte.test.ts]

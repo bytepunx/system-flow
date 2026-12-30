@@ -19,13 +19,12 @@ topics: [dashboard]
 touches: [flaiover/src, design/system/flaiover-dashboard.md, docs/users/flaiover.md]
 usage:
   source: sum
-  seconds: 5616
-  estimated: true
-  priced_by: estimate
+  seconds: 8152
+  priced_by: harness
   turns:
     - day: 2026-12-30
-      ceremony: 6
-      work: 168
+      ceremony: 10
+      work: 291
   subagents:
     - type: explorer
       runs: 1
@@ -35,13 +34,13 @@ usage:
     - type: general-purpose
       runs: 6
       calls: 98
-      cost: 2.3877
+      cost: 2.2962
       last: 2026-12-30T08:12:00Z
     - type: verifier
-      runs: 4
-      calls: 43
-      cost: 2.0592
-      last: 2026-12-30T07:14:01Z
+      runs: 7
+      calls: 60
+      cost: 2.8179
+      last: 2026-12-30T08:58:26Z
   models:
     - model: claude-haiku-5-5
       input: 22
@@ -50,17 +49,17 @@ usage:
       cache_write: 144570
       cost: 0.1421
     - model: claude-opus-5-5
-      input: 2321
-      output: 113060
-      cache_read: 39582785
-      cache_write: 1166087
-      cost: 17.5471
+      input: 4318
+      output: 170381
+      cache_read: 71774344
+      cache_write: 1284335
+      cost: 26.9034
     - model: claude-sonnet-5-6
-      input: 94
-      output: 50449
-      cache_read: 3774490
-      cache_write: 470847
-      cost: 2.0592
+      input: 134
+      output: 67839
+      cache_read: 4667680
+      cache_write: 669001
+      cost: 2.8179
   strategic:
     - kind: planner
       seconds: 8632

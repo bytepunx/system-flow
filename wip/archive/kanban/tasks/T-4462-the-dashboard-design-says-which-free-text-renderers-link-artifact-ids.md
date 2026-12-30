@@ -24,16 +24,16 @@ touches: [design/system/flaiover-dashboard.md]
 after: [T-4460, T-4461]
 usage:
   source: log
-  seconds: 21
+  seconds: 27
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-5
-      input: 4
-      output: 32
-      cache_read: 644788
-      cache_write: 3523
-      cost: 0.2686
+      input: 33
+      output: 906
+      cache_read: 647518
+      cache_write: 8202
+      cost: 0.2087
 ---
 # T-4462 The dashboard design says which free text renderers link artifact IDs
 
