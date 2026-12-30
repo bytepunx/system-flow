@@ -12,6 +12,7 @@
 	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
 	import ForecastEdit from '$lib/components/ForecastEdit.svelte';
 	import Actions from '$lib/components/Actions.svelte';
+	import IdLink from '$lib/components/IdLink.svelte';
 	import type { Action, RunEnd } from '$lib/actions';
 	import type { HostAgent } from '$lib/activity';
 	import {
@@ -127,7 +128,6 @@
 	const s = $derived(report?.summary);
 	/** A duration as the rework tables give it, `-` when flai sends none (S-1009). */
 	const timeOr = (seconds: number | undefined) => (seconds === undefined ? '-' : human(seconds));
-	const itemHref = (id: string) => resolve('/items/[id]', { id });
 	const usageKind = $derived((USAGE_KINDS as readonly string[]).includes(kind));
 	/** A usage chart whose report has no item that carries usage. */
 	const usageNone = $derived(usageKind && !!report && !report.items.some((i) => i.usage));
@@ -563,7 +563,7 @@
 							{@const sent = breakdown(row.sent_back?.total, row.sent_back, REWORK_CAUSES)}
 							<tr>
 								<td class="pr-4">
-									<a class="font-mono underline" href={itemHref(row.id)}>{row.id}</a>
+									<IdLink id={row.id} />
 								</td>
 								<td class="pr-4">{row.title}</td>
 								<td class="pr-4">{row.status}</td>
@@ -590,9 +590,9 @@
 			).join(' · ')}.
 		</p>
 		<p class="text-xs text-muted" data-testid="cod-left-out">
-			Ready stories left out, without a value or a forecast duration: {ordered.left_out.length
-				? ordered.left_out.join(', ')
-				: 'none'}.
+			Ready stories left out, without a value or a forecast duration: {#each ordered.left_out as id, n (id)}{n
+					? ', '
+					: ''}<IdLink {id} />{:else}none{/each}.
 		</p>
 	{/if}
 	{#if codKind && unvalued}
@@ -744,7 +744,7 @@
 						>{#each codOrderRows(report) as p (`${p.by} ${p.id}`)}<tr
 								><td class="pr-4">{ORDER_LABEL[p.by]}</td><td
 									class="pr-4 font-mono whitespace-nowrap">{bucketLabel(p.at, 'hour')}</td
-								><td class="pr-4 font-mono">{p.id}</td><td>{amount(p.incurred)}</td></tr
+								><td class="pr-4"><IdLink id={p.id} /></td><td>{amount(p.incurred)}</td></tr
 							>{/each}</tbody
 					>
 				</table>
@@ -865,7 +865,6 @@
 						{#each report.rework?.weeks ?? [] as w (w.week)}
 							{@const rate = w.revalidations_per_landed}
 							{@const by = breakdown(w.revalidations?.total, w.revalidations?.by, REWORK_ASKERS)}
-							{@const most = (w.repeated ?? []).map((x) => `${x.id} (${x.revalidations})`)}
 							<tr>
 								<td class="pr-4 font-mono">{w.week}</td>
 								<td class="pr-4 font-mono">{w.start}</td>
@@ -875,7 +874,9 @@
 								<td class="pr-4">{breakdown(w.sent_back?.total, w.sent_back, REWORK_CAUSES)}</td>
 								<td class="pr-4">{timeOr(w.rework_seconds)}</td>
 								<td class="pr-4">{timeOr(w.job_seconds)}</td>
-								<td class="font-mono">{most.length > 0 ? most.join(', ') : '-'}</td>
+								<td class="font-mono"
+									>{#each w.repeated ?? [] as x, n (x.id)}{n ? ', ' : ''}<IdLink id={x.id} /> ({x.revalidations}){:else}-{/each}</td
+								>
 							</tr>
 						{/each}
 					</tbody>
@@ -918,9 +919,7 @@
 					><tbody
 						>{#each drifted as d (d.id)}<tr
 								><td class="pr-4"
-									><a class="font-mono underline" href={resolve('/items/[id]', { id: d.id })}
-										>{d.id}</a
-									>
+									><IdLink id={d.id} />
 									{d.title}</td
 								><td class="pr-4 font-mono">{localDate(d.completed)}</td><td class="pr-4"
 									>{d.outside_count}</td
@@ -956,14 +955,14 @@
 						></thead
 					><tbody
 						>{#each spenders as i (i.id)}{#each i.usage?.models ?? [] as m (m.model)}<tr
-									><td class="pr-4 font-mono">{i.id}</td><td class="pr-4"
+									><td class="pr-4"><IdLink id={i.id} /></td><td class="pr-4"
 										>{i.completed ? localDate(i.completed) : '-'}</td
 									><td class="pr-4">{m.model}</td><td class="pr-4">{count(m.tokens)}</td><td
 										class="pr-4">{perMinute(m) !== undefined ? count(perMinute(m)!) : '-'}</td
 									><td>{dollars(m.cost)}{i.usage?.estimated ? '*' : ''}</td></tr
 								>{/each}{#if kind === 'cost' && strategicCost(i) > 0}<tr
 									data-testid="usage-strategic"
-									><td class="pr-4 font-mono">{i.id}</td><td class="pr-4"
+									><td class="pr-4"><IdLink id={i.id} /></td><td class="pr-4"
 										>{i.completed ? localDate(i.completed) : '-'}</td
 									><td class="pr-4">strategic</td><td class="pr-4"
 										>{count((i.usage?.strategic ?? []).reduce((n, x) => n + x.tokens, 0))}</td
@@ -1018,7 +1017,7 @@
 					<tbody>
 						{#each timed as i (i.id)}
 							<tr>
-								<td class="pr-4 font-mono">{i.id}</td>
+								<td class="pr-4"><IdLink id={i.id} /></td>
 								<td class="py-0.5 pr-4"><KindChips nature={i.nature} /></td>
 								<td class="pr-4">{i.completed ? localDate(i.completed) : ''}</td>
 								<td>{human(i.seconds)}</td>
@@ -1027,7 +1026,7 @@
 					</tbody>
 				</table>
 			{:else if report}
-				<table class="min-w-full">
+				<table class="min-w-full" data-testid="completed-table">
 					<thead
 						><tr class="text-left text-muted"
 							><th class="pr-4">item</th><th class="pr-4">nature</th><th class="pr-4">completed</th
@@ -1035,7 +1034,7 @@
 						></thead
 					><tbody
 						>{#each completed as i (i.id)}<tr
-								><td class="pr-4 font-mono">{i.id}</td><td class="py-0.5 pr-4"
+								><td class="pr-4"><IdLink id={i.id} /></td><td class="py-0.5 pr-4"
 									><KindChips nature={i.nature} /></td
 								><td class="pr-4">{i.completed ? localDate(i.completed) : ''}</td><td class="pr-4"
 									>{i.cycle_time_seconds !== undefined ? human(i.cycle_time_seconds) : '-'}</td

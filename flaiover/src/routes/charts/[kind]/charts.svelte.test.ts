@@ -198,6 +198,12 @@ const upgrade = (testid: string) => {
 };
 const cannot = (what: string) => ({ need: `This flai cannot ${what} yet.`, shell: false });
 const WINDOW = '[data-testid="window"]';
+/** Each item a table or a line links, as the ID it shows and where it leads (S-1055). */
+const idLinks = (testid: string) =>
+	[...document.querySelectorAll(`[data-testid="${testid}"] a[data-testid="id-link"]`)].map((a) => [
+		a.textContent,
+		a.getAttribute('href')
+	]);
 
 describe('the charts page (S-0163)', () => {
 	let c: ReturnType<typeof mount> | undefined;
@@ -396,6 +402,16 @@ describe('the charts page (S-0163)', () => {
 			['S-0002', '2026-09-28', 'strategic']
 		]);
 		expect(rows[2][5]).toMatch(/\*$/);
+		// each row links its item, the strategic rows too (S-1055)
+		expect(idLinks('usage-table')).toEqual([
+			['S-0001', '/items/S-0001'],
+			['S-0001', '/items/S-0001'],
+			['S-0002', '/items/S-0002']
+		]);
+		expect(idLinks('usage-strategic')).toEqual([
+			['S-0001', '/items/S-0001'],
+			['S-0002', '/items/S-0002']
+		]);
 	});
 
 	it('keeps the epic and the table per item on the charts of S-0143', async () => {
@@ -1108,6 +1124,11 @@ describe('the claims charts (S-0214)', () => {
 			['S-0001 Story S-0001', '2026-09-22', '0', '0'],
 			['S-0002 Story S-0002', '2026-09-23', '2', '1']
 		]);
+		// each story links its item page, as it did before the module (S-1055)
+		expect(idLinks('drift-table')).toEqual([
+			['S-0001', '/items/S-0001'],
+			['S-0002', '/items/S-0002']
+		]);
 		expect(cells('exact-table')).toEqual([
 			['2026-W39', '2026-09-21', '2', '1', '50%'],
 			['2026-W40', '2026-09-28', '0', '0', '-']
@@ -1542,6 +1563,10 @@ describe('the claims charts (S-0214)', () => {
 		const links = document.querySelectorAll('[data-testid="rework-stories"] a');
 		const hrefs = [...links].map((a) => a.getAttribute('href'));
 		expect(hrefs).toEqual(['/items/S-0001', '/items/S-0002']);
+		expect(idLinks('rework-stories')).toEqual([
+			['S-0001', '/items/S-0001'],
+			['S-0002', '/items/S-0002']
+		]);
 		expect(cells('rework-table')).toEqual([
 			[
 				'2026-W39',
@@ -1556,6 +1581,10 @@ describe('the claims charts (S-0214)', () => {
 			],
 			['2026-W40', '2026-09-28', '0', '1 (flai 1)', '-', '-', '0m', '15m', '-']
 		]);
+		// the most revalidated story of a week links its item; a week with none links nothing (S-1055)
+		expect(idLinks('rework-table')).toEqual([['S-0001', '/items/S-0001']]);
+		const w40Row = document.querySelectorAll('[data-testid="rework-table"] tbody tr')[1];
+		expect(w40Row.querySelector('td:last-child a')).toBeNull();
 	});
 
 	it('says the flai on the host sends no rework when the report has none (S-1009)', async () => {
@@ -2176,6 +2205,11 @@ describe('the cost of delay charts (S-0213)', () => {
 		expect(text('[data-testid="cod-left-out"]')).toBe(
 			'Ready stories left out, without a value or a forecast duration: S-0003, S-0004.'
 		);
+		// each story left out links its item (S-1055)
+		expect(idLinks('cod-left-out')).toEqual([
+			['S-0003', '/items/S-0003'],
+			['S-0004', '/items/S-0004']
+		]);
 		// the order states the counts without a value too, beside the stories it left out
 		expect(text('[data-testid="cod-without-value"]')).toMatch(/^Items without a value now/);
 		expect(rows('cod-order-table')).toEqual([
@@ -2185,6 +2219,15 @@ describe('the cost of delay charts (S-0213)', () => {
 			['by cost of delay', '2026-10-01 17:00 EDT', 'S-0001', '330'],
 			['by WSJF', '2026-09-30 17:00 EDT', 'S-0001', '100'],
 			['by WSJF', '2026-10-01 17:00 EDT', 'S-0002', '360']
+		]);
+		// each pull links its story (S-1055)
+		expect(idLinks('cod-order-table').map(([, href]) => href)).toEqual([
+			'/items/S-0001',
+			'/items/S-0002',
+			'/items/S-0002',
+			'/items/S-0001',
+			'/items/S-0001',
+			'/items/S-0002'
 		]);
 	});
 
@@ -2197,6 +2240,7 @@ describe('the cost of delay charts (S-0213)', () => {
 		expect(text('[data-testid="cod-left-out"]')).toBe(
 			'Ready stories left out, without a value or a forecast duration: none.'
 		);
+		expect(document.querySelector('[data-testid="cod-left-out"] a')).toBeNull();
 	});
 
 	it('puts the chart, the figures it states, the explainer, the controls, and the table in order (S-0485)', async () => {
@@ -2670,6 +2714,7 @@ describe("the charts of the workflow's own timers (S-0754)", () => {
 			[...tr.querySelectorAll('td')].map((td) => td.textContent?.trim())
 		);
 		expect(rows.map((r) => [r[0], r[3]])).toEqual([['S-0001', '12h']]);
+		expect(idLinks('timer-table')).toEqual([['S-0001', '/items/S-0001']]);
 		expect(text('[data-testid="timer-table"] thead')).toContain('Testing Wait');
 	});
 
@@ -2679,6 +2724,9 @@ describe("the charts of the workflow's own timers (S-0754)", () => {
 		expect(links()).toEqual([['Testing Wait', '/charts/timer-testing-wait']]);
 		expect(summaryStrip()!.textContent).toContain('cycle p50');
 		expect(document.querySelector('[data-testid="timer-table"]')).toBeNull();
+		// the completed items table links each item it lists (S-1055)
+		expect(idLinks('completed-table').length).toBeGreaterThan(0);
+		for (const [id, href] of idLinks('completed-table')) expect(href).toBe(`/items/${id}`);
 		unmount(c!);
 		document.body.innerHTML = '';
 		answered = { items };
