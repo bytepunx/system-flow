@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 687.2154
-accrued_seconds: 120737
-tasks_completed: 492
-last_run: 2026-12-31T05:46:57Z
+accrued_cost: 689.9704
+accrued_seconds: 121218
+tasks_completed: 493
+last_run: 2026-12-31T06:22:51Z
 ---
 
 # Curator activity
@@ -3946,3 +3946,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0743, D-0821, D-0830, D-0837
 - Seconds: 519
 - Cost: 2.4603 USD, estimated
+
+### 2026-12-31T06:22:51Z
+
+- Summary: Took in S-1099, the only story with candidates since the last run, and wrote no new entry; merged S-1099 into D-0554, D-0806, D-0821 (with TH-1777), D-0804, and D-0807; absorbed D-0838 into ADR-0424 § Decision, D-0804 into ADR-0424 § Consequences, and D-0807 into `design/system/server-performance.md` § Kept items read one line per item (S-0676), since S-1099 replaced the rules D-0804 and D-0807 held; left out its other decision, that main's fields file is read at `HEAD`, as ADR-0424 already says so; absorbed nothing else, having run a design search on all 130 titles active at the start, judged most by the headings it returned, and compared eight likely entries (D-0736, D-0740, D-0766, D-0768, D-0771, D-0779, D-0803, D-0827) with the ADR sections closest to them; left D-0840 and D-0828 active, since S-1100 has not landed; `flai digest compact` compacted nothing and updated no entry's citers.
+- Trigger: accepted S-1099
+- Items: D-0554, D-0804, D-0806, D-0807, D-0821, D-0838
+- Seconds: 481
+- Cost: 2.7550 USD, estimated

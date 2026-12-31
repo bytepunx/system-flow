@@ -3,16 +3,37 @@ id: T-4748
 type: task
 nature: remediation
 title: I-0571 is closed with what fixed it
-status: backlog
+status: done
 parent: S-1100
 owner: alex
 created: 2026-12-30T13:29:22Z
-updated: 2026-12-31T04:42:15Z
-transitions: []
+updated: 2026-12-31T06:39:33Z
+transitions:
+  - to: ready
+    at: 2026-12-31T06:39:20Z
+    by: agent-S-1100
+  - to: in-progress
+    at: 2026-12-31T06:39:20Z
+    by: agent-S-1100
+  - to: done
+    at: 2026-12-31T06:39:33Z
+    by: agent-S-1100
 stream: S-1100
 tags: [cli]
 touches: [design/issues/I-0571-confirming-the-orchestrator-s-allow-recommendation-on-a-permission-thread.md, design/issues/summary.md]
 after: [T-4746]
+usage:
+  source: log
+  seconds: 13
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 45
+      output: 1513
+      cache_read: 191524
+      cache_write: 16848
+      cost: 0.2035
 ---
 # T-4748 I-0571 is closed with what fixed it
 

@@ -2,7 +2,7 @@
 id: D-0806
 title: "S-1076 cannot pass validate while its file carries evidence and flai serve runs 1.136.1: run TH-1700's untick and tick: Recommended: yes, the first option"
 kind: answer
-sources: [TH-1702, TH-1700, TH-1701, TH-1698, TH-1704, TH-1697, TH-1699, I-0561, I-0574, I-0575, S-1076, S-1069, S-1057, S-1065, S-1097]
+sources: [TH-1702, TH-1700, TH-1701, TH-1698, TH-1704, TH-1697, TH-1699, I-0561, I-0574, I-0575, S-1076, S-1069, S-1057, S-1065, S-1097, S-1099]
 topics: [workflow, flai, release]
 paths: [flai/internal/workitem/front-matter-fields.txt, design/system/work-hierarchy.md, design/system/workflow.md, design/adrs/0404-an-agent-s-tick-of-a-criterion-carries-evidence-the-commit-the-files-and-the.md]
 date: 2026-12-29
@@ -42,6 +42,8 @@ So an agent whose story is held this way changes nothing on its branch. The step
 
 S-1097 took the first remedy and closed I-0574 and I-0575. Since [ADR-0419](../adrs/0419-when-the-manifest-in-a-story-s-worktree-names-flai-command-the-state-job-runs.md), the job runs the `flai verify` of the `flai.command` that the manifest in the story's worktree names, as this repository's does. So once the host runs a flai release that holds S-1097, a story here no longer meets this. The steps above remain for a host on an older flai, for a project whose manifest names no `flai.command`, and for a story worked in a container, whose suites still run with the image's flai.
 
-D-0804 holds the rule for the story that adds such a field.
+S-1099 made the finding itself advisory: since [ADR-0424](../adrs/0424-flai-check-passes-over-a-work-item-s-unknown-field-that-main-or-the-item-s-own.md), `flai check` passes over a field of a work item that main's flai or the flai of the item's own story branch knows. So a host whose flai holds S-1099 no longer sends such a story back in a project that builds flai itself, as this one does. A host on an older flai still does, until it is upgraded.
+
+How a story uses the field it adds is in [work-hierarchy.md](../system/work-hierarchy.md#a-story-uses-the-field-it-adds), which replaced the rule D-0804 held.
 
 Sources: TH-1702, TH-1700, TH-1701, TH-1698, TH-1704, TH-1697, TH-1699, I-0561, I-0574, I-0575, S-1076, S-1069, S-1057, S-1065, S-1097.

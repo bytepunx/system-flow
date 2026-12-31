@@ -6,8 +6,8 @@ sources: [TH-1777]
 topics: [workflow, acceptance, flai, cli, go, code, all]
 paths: [design/adrs/README.md, flai/internal/check/pending_fields.go, flai/internal/check/pending_fields_test.go, flai/internal/check/story.go, flai/internal/check/scope.go, flai/internal/check/scope_test.go, flai/internal/check/check_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/internal/mergequeue/preflight.go, flai/internal/mergequeue/preflight_test.go, flai/cmd/check.go, flai/cmd/check_test.go, docs/users/flai-reference.md, flai/internal/workitem/kept.go, flai/internal/workitem/kept_test.go, design/system/server-performance.md, design/system/work-hierarchy.md, design/system/flai-cli.md, docs/users/flai.md, docs/operators/index.md, design/conventions/code-quality.md, design/issues/I-0561-a-story-that-adds-a-work-item-front-matter-field-cannot-use-it-on-its-own-item.md, design/issues/I-0566-flai-check-finds-item-unknown-field-outside-the-story-at-close-out.md, design/issues/summary.md]
 date: 2026-12-31
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0424-flai-check-passes-over-a-work-item-s-unknown-field-that-main-or-the-item-s-own.md#decision"
 asked_again: []
 cited: [TH-1777]
 ---

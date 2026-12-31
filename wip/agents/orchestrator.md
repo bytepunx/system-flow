@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2910.7007
-accrued_seconds: 1682039
-tasks_completed: 7070
-last_run: 2026-12-31T06:06:39Z
+accrued_cost: 2912.8376
+accrued_seconds: 1682310
+tasks_completed: 7077
+last_run: 2026-12-31T06:38:24Z
 ---
 
 # Orchestrator activity
@@ -49538,6 +49538,55 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 36
 - Cost: 0.2136 USD, estimated
 
+### 2026-12-31T06:15:39Z
+
+- Summary: Published flai 1.136.38 (from 1.136.37, patch), tag flai/v1.136.38, pushed, bundling S-1099. Policy threshold met: 1 accepted story not yet released, count 1 at or over the threshold of 1 (value 90 USD per week, value threshold 1000).
+- Items: S-1099
+- Seconds: 18
+- Cost: 0.2202 USD, estimated
+
+### 2026-12-31T06:16:14Z
+
+- Summary: flai 1.136.38 is released, and its tag `flai/v1.136.38` is pushed. It is a patch over 1.136.37 and contains one story, S-1099.
+- Items: none
+- Seconds: 35
+- Cost: 0.2038 USD, estimated
+
+### 2026-12-31T06:24:52Z
+
+- Summary: Answered TH-1787, citing design/adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md § Decision
+- Items: S-1106
+- Seconds: 22
+- Cost: 0.4397 USD, estimated
+
+### 2026-12-31T06:25:27Z
+
+- Summary: Settled TH-1787: alex confirmed S-1106's source-size test tier, so I replied that the story's agent, not the planner, adds the ADR-0411 exception to T-4770, and resolved the thread. Nothing to finalize: S-1106 is in progress, forecast 33m, value 62.50 USD a week. flai guard refused me `flai serve agents`, a check that the agent was running; I did not retry it, since T-4769's move to in progress showed it.
+- Items: S-1106, T-4770
+- Seconds: 35
+- Cost: 0.1161 USD, estimated
+
+### 2026-12-31T06:26:02Z
+
+- Summary: TH-1787 is settled and resolved. You confirmed the `source-size` test tier for S-1106, and its agent has started building it in T-4769.
+- Items: none
+- Seconds: 35
+- Cost: 0.1249 USD, estimated
+
+### 2026-12-31T06:37:48Z
+
+- Summary: review:S-1106: left in review at 07ea8856d0da, not enqueued. The close-out passed at the branch's head (static and behavior) and the verifier matched both criteria to changed files, with no blocking finding. The accept dry run's only blocker is workflow_file (design/workflows/board.md, one prose table row and the updated date; ADR-0301 §7), so only alex approves it. Opened no thread: there is no finding, and an open thread would block alex's approval. Nothing accepted, so no release evaluated. Policy figure: value 62.5 USD a week, forecast 33m.
+- Items: S-1106
+- Seconds: 90
+- Cost: 0.8575 USD, estimated
+
+### 2026-12-31T06:38:24Z
+
+- Summary: S-1106 is verified and ready for you to approve; I found no reason to hold it. I couldn't enqueue it myself because its branch changes `design/workflows/board.md`, and only you can accept a change to that file (ADR-0301 §7).
+- Items: none
+- Seconds: 36
+- Cost: 0.1747 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -51038,4 +51087,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-31T05:26:07Z
 
 - Call: `git range-diff main 2b7a49f99e91 story/S-1101`
+- Needs: none
+
+### 2026-12-31T06:24:46Z
+
+- Call: `~/.flai/bin/flai serve agents`
 - Needs: none

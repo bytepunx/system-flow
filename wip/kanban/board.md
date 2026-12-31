@@ -8,7 +8,6 @@ wip_limits:
   review: 2
   validate: 1
 order:
-  - S-1100
   - S-1110
   - S-1107
   - S-1104

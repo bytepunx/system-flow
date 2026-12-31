@@ -28,11 +28,17 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 629
-      output: 14871
-      cache_read: 1228442
-      cache_write: 162903
-      cost: 1.8488
+      input: 284
+      output: 9586
+      cache_read: 1213469
+      cache_write: 106750
+      cost: 1.2895
+    - model: claude-sonnet-5-6
+      input: 33
+      output: 17812
+      cache_read: 1169781
+      cache_write: 157813
+      cost: 0.6897
 ---
 # T-4745 A recommendation on a permission thread begins with allow or refuse, by an ADR, and threads finds the one a confirmation confirms
 

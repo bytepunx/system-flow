@@ -3,15 +3,42 @@ id: T-4769
 type: task
 nature: improvement
 title: A source-size tier runs the 2,000-line guard for every changed Go file under flai/, with tests that reproduce I-0598
-status: backlog
+status: done
 parent: S-1106
 owner: alex
 created: 2026-12-30T15:20:43Z
-updated: 2026-12-30T15:20:43Z
-transitions: []
+updated: 2026-12-31T06:26:40Z
+transitions:
+  - to: ready
+    at: 2026-12-31T06:24:08Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-31T06:24:08Z
+    by: system-flow
+  - to: done
+    at: 2026-12-31T06:26:40Z
+    by: agent-S-1106
 stream: S-1106
 tags: [cli, tests]
 touches: [system-flow.yaml, flai/internal/verify/select_test.go, flai/internal/verify/newcommits_test.go, flai/cmd/suites_e2e_test.go]
+usage:
+  source: log
+  seconds: 152
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 510
+      output: 9079
+      cache_read: 1832495
+      cache_write: 147776
+      cost: 1.7323
+    - model: claude-sonnet-5-6
+      input: 17
+      output: 8227
+      cache_read: 351456
+      cache_write: 118489
+      cost: 0.4137
 ---
 # T-4769 A source-size tier runs the 2,000-line guard for every changed Go file under flai/, with tests that reproduce I-0598
 

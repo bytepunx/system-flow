@@ -3,16 +3,31 @@ id: T-4746
 type: task
 nature: remediation
 title: permission_prompt takes the owner's confirmation of an allow recommendation as their allow
-status: backlog
+status: done
 parent: S-1100
 owner: alex
 created: 2026-12-30T13:29:11Z
-updated: 2026-12-31T04:42:24Z
-transitions: []
+updated: 2026-12-31T06:35:58Z
+transitions:
+  - to: ready
+    at: 2026-12-31T06:35:52Z
+    by: agent-S-1100
+  - to: in-progress
+    at: 2026-12-31T06:35:53Z
+    by: agent-S-1100
+  - to: done
+    at: 2026-12-31T06:35:58Z
+    by: agent-S-1100
 stream: S-1100
 tags: [cli]
 touches: [flai/internal/ask/ask.go, flai/internal/ask/ask_test.go, flai/internal/mcpserver/permission.go, flai/internal/mcpserver/permission_test.go]
 after: [T-4745]
+usage:
+  source: log
+  seconds: 5
+  estimated: true
+  priced_by: harness
+  models: []
 ---
 # T-4746 permission_prompt takes the owner's confirmation of an allow recommendation as their allow
 

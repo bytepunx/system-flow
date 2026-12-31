@@ -2,12 +2,12 @@
 id: D-0807
 title: A story that adds or changes a work-item field raises keptVersion in flai/internal/workitem/kept.go, since a flai that knows the field otherwise reads the item cache an older flai wrote and still reports the field unknown
 kind: cause
-sources: [TH-1690, S-1064, S-1076]
+sources: [TH-1690, S-1064, S-1076, S-1099]
 topics: [workflow, flai, go, code]
 paths: [flai/internal/workitem/kept.go, flai/internal/workitem/front-matter-fields.txt]
 date: 2026-12-29
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/server-performance.md#kept-items-read-one-line-per-item-s-0676"
 asked_again: []
 cited: [S-1005, S-1099, T-4259, T-4742, T-4744, TH-1721, TH-1777]
 ---
@@ -29,4 +29,6 @@ The operator, alex, raised `keptVersion` to 3 on main in commit e58fa0e01, and t
 
 So a story that adds a field raises `keptVersion` in the same change as `front-matter-fields.txt`. This clears only the stale cache. The host's own older flai still refuses the field: see D-0806.
 
-Sources: TH-1690, S-1064, S-1076.
+S-1099 replaced this rule on 2026-12-31 and took `keptVersion` to 4. The header of a kept items file now names a hash of the fields its writer reads, so a file written by a flai that reads others is a miss. `keptVersion` is raised only when the file's lines change, or the same front matter is read differently ([server-performance.md](../system/server-performance.md#kept-items-read-one-line-per-item-s-0676)).
+
+Sources: TH-1690, S-1064, S-1076, S-1099.

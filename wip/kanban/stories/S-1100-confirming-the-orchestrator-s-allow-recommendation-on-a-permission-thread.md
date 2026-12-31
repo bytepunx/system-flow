@@ -3,10 +3,10 @@ id: S-1100
 type: story
 nature: remediation
 title: Confirming the orchestrator's allow recommendation on a permission thread refuses the write, since permission_prompt reads the confirmation's first word
-status: ready
+status: review
 owner: alex
 created: 2026-12-30T12:33:05Z
-updated: 2026-12-31T06:14:42Z
+updated: 2026-12-31T06:51:47Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:15Z
@@ -17,13 +17,19 @@ transitions:
   - to: ready
     at: 2026-12-30T15:05:49Z
     by: alex
+  - to: in-progress
+    at: 2026-12-31T06:35:46Z
+    by: agent-S-1100
+  - to: review
+    at: 2026-12-31T06:51:47Z
+    by: agent-S-1100
 blocked:
   - from: 2026-12-30T14:56:37Z
     until: 2026-12-30T15:05:59Z
     reason: awaiting the operator on TH-1778
 tags: [cli]
 topics: [orchestration]
-touches: [design/adrs/README.md, flai/internal/threads/permission.go, flai/internal/threads/permission_test.go, flai/internal/threads/threads.go, flai/internal/ask/ask.go, flai/internal/ask/ask_test.go, flai/internal/mcpserver/permission.go, flai/internal/mcpserver/permission_test.go, docs/users/flai.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/issues/I-0571-confirming-the-orchestrator-s-allow-recommendation-on-a-permission-thread.md, design/issues/summary.md, design/adrs/0420-the-owner-s-confirmation-of-a-recommendation-on-a-permission-thread-is-their.md]
+touches: [design/adrs/README.md, flai/internal/threads/permission.go, flai/internal/threads/permission_test.go, flai/internal/threads/threads.go, flai/internal/ask/ask.go, flai/internal/ask/ask_test.go, flai/internal/mcpserver/permission.go, flai/internal/mcpserver/permission_test.go, docs/users/flai.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/issues/I-0571-confirming-the-orchestrator-s-allow-recommendation-on-a-permission-thread.md, design/issues/summary.md, design/adrs/0420-the-owner-s-confirmation-of-a-recommendation-on-a-permission-thread-is-their.md, design/system/agent-adapters.md, docs/users/flai-reference.md, flai/cmd/thread.go, flai/internal/mcpserver/server.go, design/issues/I-0616-a-thread-entry-whose-text-holds-a-line-like-an-entry-heading-is-read-back-as.md, design/issues/I-0617-confirming-a-recommendation-on-a-thread-confirms-the-newest-one-at-that-moment.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -34,19 +40,34 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 764
+  seconds: 1736
   priced_by: harness
   turns:
     - day: 2026-12-30
       hand_edits: 1
       work: 21
+    - day: 2026-12-31
+      hand_edits: 1
+      work: 21
+  subagents:
+    - type: verifier
+      runs: 2
+      calls: 20
+      cost: 1.0075
+      last: 2026-12-31T06:47:04Z
   models:
     - model: claude-opus-5-6
-      input: 1787
-      output: 42221
-      cache_read: 3487714
-      cache_write: 462503
-      cost: 5.2491
+      input: 1833
+      output: 61786
+      cache_read: 7821497
+      cache_write: 688061
+      cost: 8.3118
+    - model: claude-sonnet-5-6
+      input: 48
+      output: 26019
+      cache_read: 1708813
+      cache_write: 230533
+      cost: 1.0075
   strategic:
     - kind: planner
       seconds: 497
@@ -85,6 +106,19 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T14:55:50Z
+evidence:
+  - criterion: The cause I-0571 describes no longer occurs, with a test that reproduces it where one fits
+    commit: 4b6de128c163975c260d05e5dc6eac2963655d14
+    files: [flai/internal/ask/ask.go, flai/internal/ask/ask_test.go, flai/internal/threads/permission.go, flai/internal/threads/permission_test.go, flai/internal/threads/threads.go]
+    test: "TestTheOwnersConfirmationAnswersAsTheRecommendationBegins reproduces TH-1687, held and made again; close-out S-1100-20261231T064659Z passed"
+    by: agent-S-1100
+    at: 2026-12-31T06:51:38Z
+  - criterion: "I-0571 is closed with `flai issue close I-0571 --reason` saying what fixed it"
+    commit: 4b6de128c163975c260d05e5dc6eac2963655d14
+    files: [design/issues/I-0571-confirming-the-orchestrator-s-allow-recommendation-on-a-permission-thread.md, design/issues/summary.md]
+    test: I-0571 is closed with its reason, and flai check passed in close-out S-1100-20261231T064659Z
+    by: agent-S-1100
+    at: 2026-12-31T06:51:39Z
 ---
 # S-1100 Confirming the orchestrator's allow recommendation on a permission thread refuses the write, since permission_prompt reads the confirmation's first word
 
@@ -93,8 +127,8 @@ finalized:
 This story remediates [I-0571](../../../design/issues/I-0571-confirming-the-orchestrator-s-allow-recommendation-on-a-permission-thread.md), "Confirming the orchestrator's allow recommendation on a permission thread refuses the write, since permission_prompt reads the confirmation's first word". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0571 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0571 is closed with `flai issue close I-0571 --reason` saying what fixed it
+- [x] The cause I-0571 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0571 is closed with `flai issue close I-0571 --reason` saying what fixed it
 
 ## Tasks
 - T-4745 A recommendation on a permission thread begins with allow or refuse, by an ADR, and threads finds the one a confirmation confirms
