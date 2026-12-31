@@ -3,10 +3,10 @@ id: S-1096
 type: story
 nature: improvement
 title: Git state in the main checkout that stops a publish or a landing is put right only in a shell
-status: validate
+status: done
 owner: alex
 created: 2026-12-30T12:33:00Z
-updated: 2026-12-31T19:02:21Z
+updated: 2026-12-31T19:08:58Z
 transitions:
   - to: ready
     at: 2026-12-30T13:16:13Z
@@ -26,6 +26,9 @@ transitions:
   - to: validate
     at: 2026-12-31T19:02:21Z
     by: flai
+  - to: done
+    at: 2026-12-31T19:08:58Z
+    by: orchestrator
 blocked:
   - from: 2026-12-31T13:35:15Z
     until: 2026-12-31T17:59:06Z
@@ -222,3 +225,14 @@ Forecast 5h, raised from flai's 2h48m. The eight finished stories S-1039 to S-10
 Cost of delay 75 USD a week, flai's figure unchanged: 30m a cycle at 150 USD an hour. The issue's first instance measured no cost, so the 30m rests on the second.
 - 2026-12-31T18:20:33Z: moved to in-progress: the operator alex replied on TH-1821: "fix it"
 - 2026-12-31T19:02:21Z: moved to validate: approved by orchestrator at 2026-12-31T19:01:24Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 60ec4b9e27e12bad29aa4080d785e63beb306e0d
+- Lane: S-1096-20261231T190222Z
+- Enqueued verified: 60ec4b9e27e12bad29aa4080d785e63beb306e0d
+- At: 2026-12-31T19:08:58Z
+
+Verdict: criterion 2 is met and the finding of TH-1821 is settled at 60ec4b9e2; criterion 1 is waived by the operator.
+
+- 2: design/issues/I-0490-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md, design/issues/summary.md

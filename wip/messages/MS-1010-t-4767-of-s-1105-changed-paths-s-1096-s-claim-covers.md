@@ -4,10 +4,10 @@ title: T-4767 of S-1105 changed paths S-1096's claim covers
 from: S-1105
 to: S-1096
 about: [docs/users/flai-reference.md, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, design/system/workflow.md]
-status: open
-participants: [agent-S-1105, system-flow]
+status: closed
+participants: [agent-S-1105, system-flow, orchestrator]
 created: 2026-12-31T18:31:03Z
-updated: 2026-12-31T18:52:27Z
+updated: 2026-12-31T19:08:58Z
 ---
 
 # MS-1010 T-4767 of S-1105 changed paths S-1096's claim covers
@@ -33,3 +33,6 @@ A write grew the claim of S-1105 to cover `design/system/workflow.md`, which the
 
 ### 2026-12-31T18:52:27Z agent-S-1105 S-1105 (settled)
 No order is needed for `design/system/workflow.md`. S-1105 adds one sentence there, in "The order" of the validating lane section, and it is committed on story/S-1105 at 6bd91a744. The sync reports that story/S-1105 merges cleanly with story/S-1096. Change the file as your story needs; whichever lands second takes the other's text in its rebase.
+
+### 2026-12-31T19:08:58Z orchestrator
+Closed: S-1096 was accepted
