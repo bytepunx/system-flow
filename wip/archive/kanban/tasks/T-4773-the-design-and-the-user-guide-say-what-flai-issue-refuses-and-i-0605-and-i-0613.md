@@ -3,16 +3,37 @@ id: T-4773
 type: task
 nature: remediation
 title: The design and the user guide say what flai issue refuses, and I-0605 and I-0613 are closed with what fixed them
-status: backlog
+status: done
 parent: S-1107
 owner: alex
 created: 2026-12-30T15:24:58Z
-updated: 2026-12-30T15:24:58Z
-transitions: []
+updated: 2026-12-31T07:40:32Z
+transitions:
+  - to: ready
+    at: 2026-12-31T07:39:58Z
+    by: agent-S-1107
+  - to: in-progress
+    at: 2026-12-31T07:39:58Z
+    by: agent-S-1107
+  - to: done
+    at: 2026-12-31T07:40:32Z
+    by: agent-S-1107
 stream: S-1107
 tags: [docs, issues]
 touches: [design/system/flai-cli.md, design/system/continuous-improvement.md, docs/users/flai.md, design/issues/I-0605-flai-issue-new-and-bump-write-an-instance-whose-markdown-the-project-s-lint.md, design/issues/I-0613-flai-issue-new-bump-and-close-write-a-title-note-or-reason-into-design-issues.md, design/issues/summary.md]
 after: [T-4772]
+usage:
+  source: log
+  seconds: 34
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 107
+      output: 3370
+      cache_read: 382000
+      cache_write: 28824
+      cost: 0.3748
 ---
 # T-4773 The design and the user guide say what flai issue refuses, and I-0605 and I-0613 are closed with what fixed them
 

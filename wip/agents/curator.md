@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 694.0760
-accrued_seconds: 122079
-tasks_completed: 495
-last_run: 2026-12-31T07:19:02Z
+accrued_cost: 696.5978
+accrued_seconds: 122360
+tasks_completed: 496
+last_run: 2026-12-31T07:36:11Z
 ---
 
 # Curator activity
@@ -3970,3 +3970,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0743, D-0821, D-0828, D-0840, D-0841, D-0843
 - Seconds: 306
 - Cost: 1.2277 USD, estimated
+
+### 2026-12-31T07:36:11Z
+
+- Summary: Took in S-1110, the only story with candidates since the last run: wrote D-0844 (a flai Go test's helper goroutine is waited for in a `t.Cleanup`, since one that outlives its test panics the whole test binary, I-0541; I-0619 still open for other tests); merged S-1110 into D-0492, D-0554, and D-0827, the last with I-0619; left out S-1110's other decisions as one-off; absorbed nothing, having run a design search on all 125 titles active at the start, judged most by the headings it returned, and compared ten entries (D-0694, D-0724, D-0744, D-0778, D-0788, D-0800, D-0805, D-0810, D-0815, D-0822) with the design sections closest to them; `flai digest compact` compacted nothing and updated no entry's citers.
+- Trigger: accepted S-1110
+- Items: D-0492, D-0554, D-0827, D-0844
+- Seconds: 281
+- Cost: 2.5218 USD, estimated

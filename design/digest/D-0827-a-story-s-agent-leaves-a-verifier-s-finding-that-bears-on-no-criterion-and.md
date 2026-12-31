@@ -2,7 +2,7 @@
 id: D-0827
 title: A story's agent leaves a verifier's finding that bears on no criterion and breaks nothing, and names it in its Decisions, rather than fix it before the move to review, since a fix costs another close-out and review
 kind: decision
-sources: [S-1051, S-1086, S-1090, S-1089, S-1083, S-1052]
+sources: [S-1051, S-1086, S-1090, S-1089, S-1083, S-1052, S-1110, I-0619]
 topics: [delegation, workflow, acceptance]
 paths: [design/conventions/delegation.md, design/conventions/work-management.md]
 date: 2026-12-30
@@ -37,4 +37,6 @@ S-1083's agent left three texts its verifier saw still drawing an ID as plain te
 
 S-1052's agent drew the line between the two kinds. Its verifier found three sentences of `design/system/flaiover-dashboard.md` that the story had made false. It fixed those and ran the close-out again before review. It left a stale comment in a test and a new-tab link that two dialogs each write by hand, "as neither blocks a criterion and IdLink is outside the touches" (`wip/archive/agents/S-1052.md`, Decisions). So a design sentence the story makes false is fixed, not left.
 
-Sources: S-1051, S-1086, S-1090, S-1089, S-1083, S-1052.
+S-1110's agent left a finding outside its story's scope and recorded it as an issue. Its review named goroutines in other tests with the fault the story fixed in six helpers. From its Decisions (`wip/archive/agents/S-1110.md`): they "are recorded as an issue and left alone: the scope settled on TH-1791 is the six." The issue is I-0619. So a finding that is a defect of its own gets an issue, not only a line in the Decisions.
+
+Sources: S-1051, S-1086, S-1090, S-1089, S-1083, S-1052, S-1110, I-0619.

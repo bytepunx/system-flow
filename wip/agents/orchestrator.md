@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2915.3734
-accrued_seconds: 1682628
-tasks_completed: 7085
-last_run: 2026-12-31T07:22:25Z
+accrued_cost: 2917.3399
+accrued_seconds: 1682878
+tasks_completed: 7089
+last_run: 2026-12-31T08:04:12Z
 ---
 
 # Orchestrator activity
@@ -49643,6 +49643,34 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 35
 - Cost: 0.1827 USD, estimated
 
+### 2026-12-31T07:32:22Z
+
+- Summary: Published flai 1.136.41 (from 1.136.40, patch), tag flai/v1.136.41, pushed, bundling S-1110. Threshold policy met: 1 accepted story is not yet released, and their count, 1, is at or over the threshold of 1; value 50 USD per week of 1000. No warnings.
+- Items: S-1110
+- Seconds: 19
+- Cost: 0.3040 USD, estimated
+
+### 2026-12-31T07:32:57Z
+
+- Summary: I published flai 1.136.41, up from 1.136.40, as a patch release. The tag `flai/v1.136.41` is pushed.
+- Items: none
+- Seconds: 35
+- Cost: 0.1592 USD, estimated
+
+### 2026-12-31T08:03:28Z
+
+- Summary: Verified S-1107 at ffb083e and did not enqueue it: alex had approved it at 2026-12-31T08:00:26Z and flai serve moved it to validate at 08:01:34Z, where job S-1107-20261231T080135Z runs integration and smoke and flai serve lands it if they pass. The close-out passed at that commit, and the verifier found both criteria met. Value 62.50 USD a week, forecast 1h15m. Opened a thread on design/system/flai-cli.md about markdown rules flai's lint does not check (MD011, MD052). flai guard refused my test of that gap with markdownlint, because the program's name was a shell variable (ADR-0361), and I did not retry. No release evaluated, since nothing was accepted in this run.
+- Items: S-1107
+- Seconds: 152
+- Cost: 1.3342 USD, estimated
+
+### 2026-12-31T08:04:12Z
+
+- Summary: S-1107 is in the validating lane on your approval, so I did not enqueue it. `flai serve` lands it if the integration and smoke suites pass there; they were still running when I last looked.
+- Items: none
+- Seconds: 44
+- Cost: 0.1691 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -51148,4 +51176,9 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-31T06:24:46Z
 
 - Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-31T08:03:11Z
+
+- Call: `$B a.md`
 - Needs: none

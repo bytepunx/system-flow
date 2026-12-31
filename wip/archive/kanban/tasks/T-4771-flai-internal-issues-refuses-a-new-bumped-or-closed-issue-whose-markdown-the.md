@@ -23,16 +23,22 @@ tags: [cli, issues, tests]
 touches: [design/adrs/README.md, flai/internal/issues/issues.go, flai/internal/issues/record.go, flai/internal/issues/issues_test.go, flai/internal/issues/record_test.go, flai/internal/issues/fold_test.go, flai/internal/issues/impact_test.go, flai/internal/issues/merge_test.go, flai/internal/issues/same_second_test.go, flai/internal/issues/stories_test.go, flai/internal/issues/usage_test.go, flai/cmd/issue.go, flai/cmd/accept_summary_test.go, flai/cmd/stream_sync_test.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go, flai/internal/mergequeue/batch_test.go, flai/internal/serve/serve_test.go, design/adrs/0425-flai-issue-new-bump-and-close-refuse-an-issue-whose-markdown-the-project-s-lint.md, flai/internal/issues/lint_test.go]
 usage:
   source: log
-  seconds: 606
+  seconds: 614
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 12
-      output: 34
-      cache_read: 1856667
-      cache_write: 32091
-      cost: 1.5326
+      input: 520
+      output: 16339
+      cache_read: 1851973
+      cache_write: 139740
+      cost: 1.8172
+    - model: claude-sonnet-5-6
+      input: 36
+      output: 22265
+      cache_read: 1863086
+      cache_write: 266287
+      cost: 1.0748
 ---
 # T-4771 flai/internal/issues refuses a new, bumped, or closed issue whose markdown the project's lint rejects, writing nothing
 

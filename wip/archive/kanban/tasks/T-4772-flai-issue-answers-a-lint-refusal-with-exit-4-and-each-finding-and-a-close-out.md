@@ -3,16 +3,37 @@ id: T-4772
 type: task
 nature: remediation
 title: flai issue answers a lint refusal with exit 4 and each finding, and a close-out records any finding's words without being refused
-status: backlog
+status: done
 parent: S-1107
 owner: alex
 created: 2026-12-30T15:24:48Z
-updated: 2026-12-30T15:24:48Z
-transitions: []
+updated: 2026-12-31T07:39:48Z
+transitions:
+  - to: ready
+    at: 2026-12-31T07:32:53Z
+    by: agent-S-1107
+  - to: in-progress
+    at: 2026-12-31T07:32:53Z
+    by: agent-S-1107
+  - to: done
+    at: 2026-12-31T07:39:48Z
+    by: agent-S-1107
 stream: S-1107
 tags: [cli, issues, tests]
-touches: [flai/cmd/issue.go, flai/cmd/issue_test.go, flai/cmd/check.go, flai/cmd/check_test.go, flai/internal/mcpserver/issues_test.go, docs/users/flai-reference.md]
+touches: [flai/cmd/issue.go, flai/cmd/issue_test.go, flai/cmd/check.go, flai/cmd/check_test.go, flai/internal/mcpserver/issues_test.go, docs/users/flai-reference.md, flai/cmd/stream.go, flai/cmd/verify_test.go]
 after: [T-4771]
+usage:
+  source: log
+  seconds: 415
+  estimated: true
+  priced_by: harness
+  models:
+    - model: claude-opus-5-6
+      input: 121
+      output: 3787
+      cache_read: 429226
+      cache_write: 32387
+      cost: 0.4212
 ---
 # T-4772 flai issue answers a lint refusal with exit 4 and each finding, and a close-out records any finding's words without being refused
 

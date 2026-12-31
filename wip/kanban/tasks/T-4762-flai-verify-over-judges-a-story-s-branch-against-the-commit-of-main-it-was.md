@@ -3,12 +3,18 @@ id: T-4762
 type: task
 nature: remediation
 title: flai verify --over judges a story's branch against the commit of main it was rebased over, by an ADR
-status: backlog
+status: in-progress
 parent: S-1104
 owner: alex
 created: 2026-12-30T15:13:15Z
-updated: 2026-12-30T15:13:15Z
-transitions: []
+updated: 2026-12-31T08:02:36Z
+transitions:
+  - to: ready
+    at: 2026-12-31T08:02:35Z
+    by: agent-S-1104
+  - to: in-progress
+    at: 2026-12-31T08:02:36Z
+    by: agent-S-1104
 stream: S-1104
 tags: [cli]
 touches: [design/adrs/README.md, flai/internal/verify/story.go, flai/internal/verify/over_test.go, flai/cmd/verify.go, flai/cmd/verify_test.go, docs/users/flai-reference.md, docs/operators/settings.md]
