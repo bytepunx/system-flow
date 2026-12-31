@@ -387,6 +387,29 @@ func TestASecondStopOfTheRebaseOpensANewRound(t *testing.T) {
 	}
 }
 
+// ADR-0428 §2: a merge whose stop went to the story's agent, the rebase
+// still waiting, is finished as superseded, not as aborted; an outcome that
+// is none of the three is refused and leaves the merge open.
+func TestMergeStallEndsARebaseMergeAsSuperseded(t *testing.T) {
+	root, wt, r := stopFixture(t)
+	if _, err := RecordRebase(RebaseOptions{Runner: r, Root: root, Story: rebaseStoryID, Worktree: wt, By: "flai", Now: rebaseNow}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := FinishRebase(root, rebaseStoryID, "handed over", rebaseNow); err == nil || !strings.Contains(err.Error(), `"handed over" is none of completed, aborted, and superseded`) {
+		t.Errorf("FinishRebase with an unknown outcome: %v", err)
+	}
+	if _, err := LoadRebase(root, rebaseStoryID); err != nil {
+		t.Errorf("the refused finish closed the merge: %v", err)
+	}
+	to, err := FinishRebase(root, rebaseStoryID, RebaseSuperseded, rebaseNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := sessionRead(t, to, SessionFile); !strings.Contains(got, `"outcome": "superseded"`) {
+		t.Errorf("the finished merge does not record its outcome:\n%s", got)
+	}
+}
+
 func TestRecordRebaseRefusesWritingNothing(t *testing.T) {
 	root, wt, r := stopFixture(t)
 	r.state = filepath.Join(t.TempDir(), "absent")

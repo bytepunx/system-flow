@@ -89,7 +89,10 @@ import (
 // round and whatever thread holds the story, while its rebase waits in its
 // worktree: the job's flai stream sync continues the rebase and its
 // close-out runs over the result, with the story kept where it waits
-// (ADR-0401 §3, lookContinuations).
+// (ADR-0401 §3, lookContinuations). It asks the same, once per round and
+// while the rebase-merge action is off too, for a merge of such a story that
+// the merger can no longer settle: the job hands its rebase to the story's
+// agent (ADR-0428 §1, §2, lookStalled).
 //
 // MergerCanRun is what the places that rebase a story ask before they record
 // a rebase merge (ADR-0400 §1, §6): whether flai serve serves the project,
@@ -281,17 +284,8 @@ func MergerCanRun(o Options, root string) (bool, string) {
 	if o.Agent != nil {
 		cfg = o.Agent(root)
 	}
-	if !cfg.RebaseMerge {
-		return false, rebaseMergeOff
-	}
-	if _, _, err := mergerAgent(o, root, cfg); err != nil {
-		var no *Refused
-		if errors.As(err, &no) {
-			return false, no.Why
-		}
-		return false, "the merger cannot be started: " + err.Error()
-	}
-	return true, ""
+	why := mergerOut(o, root, cfg)
+	return why == "", why
 }
 
 // servesRoot says whether the flai serve whose state is st serves the
@@ -408,13 +402,17 @@ type mergerWatch struct {
 	// continued are the rounds of stories' rebase merges, by roundKey, whose
 	// continuation the watch asked for (ADR-0401 §3).
 	continued map[string]bool
+	// stalled are the rounds of stories' rebase merges, by roundKey, whose
+	// rebase and resolve the watch asked for because the merge stalled
+	// (ADR-0428 §2).
+	stalled map[string]bool
 }
 
 // newMergerWatch is the merger's watch for project e, starting it with
 // starter, the project's launcher.
 func newMergerWatch(o Options, e Entry, starter *launcher, wg *sync.WaitGroup) *mergerWatch {
 	return &mergerWatch{o: o, e: e, starter: starter, wg: wg, every: mergerWatchEvery, rounds: map[string]bool{}, said: map[string]bool{}, asked: map[string]int{},
-		continued: map[string]bool{}}
+		continued: map[string]bool{}, stalled: map[string]bool{}}
 }
 
 // start looks now and then every few seconds in the background until ctx
@@ -435,7 +433,8 @@ func (w *mergerWatch) start(ctx context.Context) {
 }
 
 // look asks for the continuation of each story's rebase whose merge's round
-// is approved (lookContinuations), then starts the merger at most once: for
+// is approved (lookContinuations) and for the hand-over of each that has
+// stalled (lookStalled), then starts the merger at most once: for
 // the project's open template upgrade session while the template-upgrade
 // host action is on (lookSession), else for a round of a story's rebase
 // merge while the rebase-merge host action is on (lookRebases).
@@ -446,6 +445,7 @@ func (w *mergerWatch) look(ctx context.Context) {
 	if w.o.Agent == nil {
 		return
 	}
+	w.lookStalled()
 	cfg := w.o.Agent(w.e.Root)
 	if cfg.TemplateUpgrade && w.lookSession(ctx) {
 		return
@@ -569,7 +569,8 @@ func (w *mergerWatch) lookContinuations() {
 		if err != nil || !repo.Flow().WaitsBeforeLane(it.Type, it.Status) {
 			continue
 		}
-		asked, why, err := askRebaseContinuation(w.o, w.e, m)
+		asked, why, err := askRebaseContinuation(w.o, w.e, m, fmt.Sprintf("every file of %s is approved, so flai serve asked for its rebase and resolve, which continues the rebase waiting in %s and closes %s out (ADR-0401 §3)",
+			m.Waits(), m.Worktree, m.Story))
 		switch {
 		case err != nil:
 			w.once("rebase continuation not asked", "story", m.Story, "round", m.Round, "err", err)
@@ -582,17 +583,19 @@ func (w *mergerWatch) lookContinuations() {
 }
 
 // askRebaseContinuation asks, as flai, a rebase and resolve of the story of
-// m, its rebase merge in project e whose round has every file approved, so
-// that the job's flai stream sync continues the rebase waiting in its
-// worktree and its close-out runs over the result (ADR-0401 §3): it writes
-// the story's request of kind closeout.KindResolve in the project's jobs
-// folder, as lookBehind's askBehind writes one, and journals that it asked.
+// m, its rebase merge in project e, for the reason detail gives: its round
+// has every file approved, so that the job's flai stream sync continues the
+// rebase waiting in its worktree and its close-out runs over the result
+// (ADR-0401 §3), or it has stalled, so that the job hands the rebase to the
+// story's agent (ADR-0428 §2). It writes the story's request of kind
+// closeout.KindResolve in the project's jobs folder, as lookBehind's
+// askBehind writes one, and journals detail, that it asked and why.
 // It answers whether it asked, and, when it did not, why: no rebase waits in
 // the story's worktree, a job of the story runs, or a request of it waits or
 // is held, which the caller asks again for later. A request it cannot write
 // is an error. It does not judge the story's state or the merge's files: the
 // caller does.
-func askRebaseContinuation(o Options, e Entry, m *upgrade.RebaseMerge) (bool, string, error) {
+func askRebaseContinuation(o Options, e Entry, m *upgrade.RebaseMerge, detail string) (bool, string, error) {
 	story := m.Story
 	if !storygit.RebaseInProgress(gitOf(o), m.Worktree) {
 		return false, fmt.Sprintf("no rebase waits in %s", m.Worktree), nil
@@ -627,10 +630,10 @@ func askRebaseContinuation(o Options, e Entry, m *upgrade.RebaseMerge) (bool, st
 	}
 	if o.Host.Record != nil {
 		o.Host.Record(hostapi.Entry{At: at.Format(time.RFC3339), Action: closeOutAction, Method: resolveMethod, Project: e.Key, Root: e.Root, By: autoResolveBy, Outcome: autoResolveAsked,
-			Detail: fmt.Sprintf("every file of %s is approved, so flai serve asked for its rebase and resolve, which continues the rebase waiting in %s and closes %s out (ADR-0401 §3)", m.Waits(), m.Worktree, story)})
+			Detail: detail})
 	}
 	if o.Logger != nil {
-		o.Logger.Info("rebase continuation asked", "component", "serve", "root", e.Root, "story", story, "round", m.Round)
+		o.Logger.Info("rebase continuation asked", "component", "serve", "root", e.Root, "story", story, "round", m.Round, "reason", detail)
 	}
 	return true, "", nil
 }

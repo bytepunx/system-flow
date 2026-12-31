@@ -46,7 +46,10 @@ import (
 // merge's round is approved, the merger's watch asks the job again
 // (askRebaseContinuation), whose sync continues the rebase it finds waiting
 // and whose close-out runs over the result; a later stop the merger takes
-// again opens the merge's next round. While the merger cannot run, but flai
+// again opens the merge's next round. A merge the merger can no longer settle
+// has stalled, and the watch asks the job for it too: the job ends the merge,
+// puts git's conflicts back, and leaves the rebase waiting for the story's
+// agent (ADR-0428 §2, handStalled). While the merger cannot run, but flai
 // serve can start the story's agent, the job leaves the rebase waiting for
 // the agent instead, and the story stays where it waits too, with the
 // outcome stayed in review and a thread of the story's own titled Rebase
@@ -135,6 +138,10 @@ type branchRebase struct {
 	// worktree for the story's agent, which flai serve starts on a thread of
 	// the story's own, while the merger cannot run (ADR-0401 §3).
 	toAgent bool
+	// settled are the paths of conflicts whose content the merger settled
+	// before the job handed its stalled merge to the story's agent
+	// (ADR-0428 §2); nil otherwise.
+	settled []string
 	// agentRefused is why flai serve cannot start the story's agent on the
 	// stop, StoryAgentCanRun's answer when handToAgent asked and it could
 	// not; nil otherwise. The send-back says it and carries its steps
@@ -221,6 +228,7 @@ func (r *resolveJob) left(ctx context.Context, step string) bool {
 // it hands to the merger while the merger can run (ADR-0400 §5), a rebase it
 // found waiting on the story's open rebase merge included, as the
 // continuation finds it (ADR-0401 §3), or else leaves for the story's agent
+// when that merge has stalled (handStalled, ADR-0428 §2) or
 // while flai serve can start it (handOver), a rebase it found waiting while
 // the agent's thread for it is open included. When the
 // verify pass ends ctx during the sync because the story left review, it
@@ -269,6 +277,11 @@ func (r *branchRebase) rebase(ctx context.Context, out io.Writer) (int, error) {
 		r.conflicts = storygit.Conflicts(git, r.worktree)
 	}
 	branch := storygit.Branch(r.story)
+	// ADR-0428 §2: a rebase found waiting on a merge the merger can no longer
+	// settle goes to the story's agent, or, when it cannot, is aborted
+	if found && !left && !r.noAgent && r.handStalled(out) {
+		return code, nil
+	}
 	// ADR-0401 §3: a rebase found waiting on the story's rebase merge, as the
 	// continuation asks the job for, that stops again, on a round not yet
 	// approved or the next one, stays the merger's
@@ -514,9 +527,14 @@ func OpenRebaseStopped(repo *workitem.Repo, story, text string, now time.Time) (
 }
 
 // rebaseStoppedText is RebaseStoppedText of the job's story, worktree, and
-// paths in conflict.
+// paths in conflict, naming those the merger settled before the job took its
+// stalled merge over (ADR-0428 §2): git still has them unmerged.
 func (r *branchRebase) rebaseStoppedText(who, branch, base, main, state, log string) string {
-	return RebaseStoppedText(r.story, r.worktree, r.conflicts, who, branch, base, main, state, log)
+	text := RebaseStoppedText(r.story, r.worktree, r.conflicts, who, branch, base, main, state, log)
+	if len(r.settled) > 0 {
+		text += fmt.Sprintf(" The merger settled `%s` before it stopped, and each is on disk as it left it: read it, and stage it with the rest once it is right.", strings.Join(r.settled, "`, `"))
+	}
+	return text
 }
 
 // RebaseStoppedText is what story's thread for its rebase's stop tells its
@@ -560,12 +578,21 @@ func (r *branchRebase) mergeOpen() bool {
 // sync recorded before the job aborted its rebase, if it did (ADR-0400 §2);
 // one it cannot finish is said in out, and the next sync finishes it.
 func (r *branchRebase) finishAborted(out io.Writer) {
-	if _, err := upgrade.LoadRebase(r.p.e.Root, r.story); err != nil {
-		return
-	}
-	if _, err := upgrade.FinishRebase(r.p.e.Root, r.story, upgrade.RebaseAborted, r.p.o.Now()); err != nil && !errors.Is(err, upgrade.ErrNoRebaseMerge) {
+	if err := r.endMerge(upgrade.RebaseAborted); err != nil {
 		fmt.Fprintf(out, "%s: %s's rebase merge was not finished as aborted: %v\n", r.source, r.story, err)
 	}
+}
+
+// endMerge finishes the story's rebase merge as outcome, if one is open.
+func (r *branchRebase) endMerge(outcome string) error {
+	// read without the lock first, which leaves a lock file behind
+	if !r.mergeOpen() {
+		return nil
+	}
+	if _, err := upgrade.FinishRebase(r.p.e.Root, r.story, outcome, r.p.o.Now()); err != nil && !errors.Is(err, upgrade.ErrNoRebaseMerge) {
+		return err
+	}
+	return nil
 }
 
 // mergerCanRun says whether the merger can run for the pass's project, and

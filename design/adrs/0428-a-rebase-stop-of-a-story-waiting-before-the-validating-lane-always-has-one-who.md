@@ -29,27 +29,29 @@ topics: [workflow, merge-queue, acceptance, flai]
 An open rebase merge of a story waiting before the lane has stalled when no merger run is live on it and either holds:
 
 - The `rebase-merge` host action is off. The operator cannot settle a block then either, since the action gates that write too (ADR-0400 §7).
-- A pending file has a block with no recorded decision, and the merger's agent cannot be started, or its run for this round has ended with no conversation awaiting it.
+- A pending file waits on the merger alone, and the merger's agent cannot be started, or its run for this round has ended with no conversation awaiting it.
+
+A pending file waits on the merger alone when it has a block with no recorded decision. So does one with no block left open for the operator: a file with no blocks, such as a binary one, and one edited since it was approved.
 
 It has not stalled in these cases, where someone still has it:
 
 - The round waits its turn for the project's one merger run.
 - The budget state holds the merger's start.
-- Every pending block was left open on record for the operator, and the action is on.
+- Every pending file waits on the operator, for a block left open on record, and the action is on.
 
 A merge of a story in progress is not judged. Its agent's own sync says how to take the stop over from a merger that cannot run.
 
 ### 2. The hand-over to the agent
 
-- flai serve's look asks a rebase and resolve of the story, as `flai`, for each stalled merge, once per round. It does so while `rebase-merge` is off too, as it asks for the continuation of ADR-0401 §3.
+- flai serve's look asks a rebase and resolve of the story, as `flai`, for each stalled merge, once per round, and once more when the merger had the merge back in between. It does so while `rebase-merge` is off too, as it asks for the continuation of ADR-0401 §3.
 - The job judges the merge again. When it has stalled, the job ends its record as `superseded`: the rebase still waits, so the record does not say it was aborted.
-- Files already approved stay as they are on disk. In each pending file the job puts git's conflict back, so what the merger wrote there is dropped.
+- Files already approved stay as they are on disk. The job puts each pending file back as git left it at the stop, with its conflict, or, when one side deleted it, the other side's file. What the merger wrote there is dropped.
 - The rebase stays waiting, and the story's agent has it on the thread `Rebase stopped: S-nnnn`, as ADR-0401 §3 says for a merger that cannot run.
 - When the agent cannot be started either, the job aborts the rebase, ends the merge as `aborted`, and sends the story back. It does the same when the record cannot be ended or a path cannot be put back, so that no stop is left with no owner.
 
 ### 3. A later stop starts the agent again
 
-- A stop is an entry by `flai` on the story's `Rebase stopped` thread. flai serve starts the agent once for each, not once for the thread.
+- A stop is an entry by `flai` on the story's `Rebase stopped` thread, save the two that tell of none: the note that resolved the thread, and why a send-back on the operator's reply was refused. flai serve starts the agent once for each, not once for the thread.
 - It starts the agent for a later stop only while a rebase still waits in the worktree. A run live as the stop is written may settle it, and nothing is started beside that run.
 - A close-out resolves the thread only when it ran after the newest stop.
 
@@ -64,10 +66,10 @@ A merge of a story in progress is not judged. Its agent's own sync says how to t
 ### 5. A sync keeps the agent's edits
 
 - Before flai serve aborts its sync of a story in progress, it takes the worktree's unstaged changes to tracked files outside the conflicting paths, as a diff. After the abort it applies the diff, so that an edit returns without main's lines.
-- An edit that does not apply is kept as a patch under the story's folder in `.flai-cache/`, and the file stays as the branch has it.
+- An edit that does not apply is kept as a patch under `.flai-cache/agents/S-nnnn/sync-edits/`, which the story's container mounts, and the file stays as the branch has it.
 - When the diff can be neither taken nor kept, nothing is aborted: the rebase stays waiting.
 - The agent's notice names each file restored, each patch kept, and a rebase left waiting.
-- An edit to a path that is itself in conflict is lost with the abort: flai cannot tell it from git's conflict text.
+- Three edits are still lost with the abort: one to a path that is itself in conflict, which flai cannot tell from git's conflict text; one the agent has staged; and one made between the diff and the abort.
 
 ## Consequences
 
@@ -76,7 +78,7 @@ A merge of a story in progress is not judged. Its agent's own sync says how to t
 - An agent in a container settles a stop with file edits and one MCP call. It needs no git write.
 - An agent that asks for its close-out before it settled the stop learns so from the thread, and nothing is staged. A file resolved wrongly with no marker left is staged, as the agent's own `git add` would, and the close-out judges it.
 - An agent whose run ends without settling its stop, and without failing, is not started again until a new stop is written.
-- ADR-0401's consequence that the race with a working agent costs a skipped sync and not lost work now holds for the abort too, save for a path in conflict.
+- ADR-0401's consequence that the race with a working agent costs a skipped sync and not lost work now holds for the abort too, save for the edits §5 names.
 
 ## Alternatives considered
 

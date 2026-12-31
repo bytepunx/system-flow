@@ -36,7 +36,7 @@ const (
 const (
 	RebaseCompleted  = "completed"  // the rebase finished
 	RebaseAborted    = "aborted"    // the rebase was aborted
-	RebaseSuperseded = "superseded" // another rebase of the story stopped while it was open
+	RebaseSuperseded = "superseded" // another rebase of the story stopped while it was open, or its stop went to the story's agent
 )
 
 // ErrNoRebaseMerge is what the calls on a story's rebase merge answer, wrapped
@@ -610,15 +610,16 @@ func StageRebase(r execx.Runner, root, story string) ([]string, error) {
 	return staged, nil
 }
 
-// FinishRebase ends story's rebase merge in the main checkout at root once
-// its rebase completed or was aborted, as outcome says, at now: it records
-// the outcome and moves the merge's folder under
+// FinishRebase ends story's rebase merge in the main checkout at root, as
+// outcome says, at now: once its rebase completed or was aborted, or, as
+// RebaseSuperseded, once its stop went to the story's agent with the rebase
+// still waiting (ADR-0428 §2). It records the outcome and moves the merge's folder under
 // MergeDir/FinishedDir/<story>/, and answers where it now lies.
 func FinishRebase(root, story, outcome string, now time.Time) (string, error) {
 	switch outcome {
-	case RebaseCompleted, RebaseAborted:
+	case RebaseCompleted, RebaseAborted, RebaseSuperseded:
 	default:
-		return "", fmt.Errorf("finish %s's rebase merge: the outcome %q is neither %s nor %s", story, outcome, RebaseCompleted, RebaseAborted)
+		return "", fmt.Errorf("finish %s's rebase merge: the outcome %q is none of %s, %s, and %s", story, outcome, RebaseCompleted, RebaseAborted, RebaseSuperseded)
 	}
 	st := rebaseStore{root: root, story: story}
 	unlock, err := st.lock()
