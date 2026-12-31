@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 689.9704
-accrued_seconds: 121218
-tasks_completed: 493
-last_run: 2026-12-31T06:22:51Z
+accrued_cost: 692.8483
+accrued_seconds: 121773
+tasks_completed: 494
+last_run: 2026-12-31T07:07:01Z
 ---
 
 # Curator activity
@@ -3954,3 +3954,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0804, D-0806, D-0807, D-0821, D-0838
 - Seconds: 481
 - Cost: 2.7550 USD, estimated
+
+### 2026-12-31T07:07:01Z
+
+- Summary: Took in S-1106, the only story with candidates since the last run, and wrote no new entry; merged S-1106 into D-0554, D-0830, and, with TH-1787, D-0821 (which now says a task that itself waits for the thread's answer is not settled by finalizing the draft), and into D-0842; absorbed D-0830 into `design/system/flai-cli.md` § Internal structure, since S-1106 ended the gap it described, and D-0842 into `design/system/workflow.md` § What a close-out's Go tests run (S-0722); left out S-1106's other decisions, as the design already states them or they were one-off; absorbed nothing else, having run a design search on all 126 titles active at the start, judged most by the headings it returned, read seven entries (D-0678, D-0720, D-0737, D-0743, D-0745, D-0746, D-0757), and searched the design's text for the wording of five of them and nine others; left D-0828 and D-0840 active, since S-1100 has not landed; `flai digest compact` compacted nothing and updated the citers on two entries.
+- Trigger: accepted S-1106
+- Items: D-0554, D-0821, D-0830, D-0842
+- Seconds: 555
+- Cost: 2.8779 USD, estimated

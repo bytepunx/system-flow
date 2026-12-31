@@ -3,10 +3,10 @@ id: S-1100
 type: story
 nature: remediation
 title: Confirming the orchestrator's allow recommendation on a permission thread refuses the write, since permission_prompt reads the confirmation's first word
-status: review
+status: done
 owner: alex
 created: 2026-12-30T12:33:05Z
-updated: 2026-12-31T06:51:47Z
+updated: 2026-12-31T07:13:46Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:15Z
@@ -23,6 +23,12 @@ transitions:
   - to: review
     at: 2026-12-31T06:51:47Z
     by: agent-S-1100
+  - to: validate
+    at: 2026-12-31T07:04:33Z
+    by: flai
+  - to: done
+    at: 2026-12-31T07:13:46Z
+    by: alex
 blocked:
   - from: 2026-12-30T14:56:37Z
     until: 2026-12-30T15:05:59Z
@@ -80,15 +86,15 @@ usage:
           cache_write: 575597
           cost: 7.0229
     - kind: orchestrator
-      seconds: 306
+      seconds: 334
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 46
-          output: 292
-          cache_read: 2253009
-          cache_write: 276473
-          cost: 3.2116
+          input: 56
+          output: 342
+          cache_read: 2595881
+          cache_write: 367330
+          cost: 3.7633
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 45m
@@ -163,3 +169,4 @@ Topic `orchestration`, since the story changes what the orchestrator may recomme
 Forecast 1h4m, flai's figure as it stands, for the whole story. It was 1h9m at the first plan. S-0309 and S-0539, which also changed `permission_prompt`, took 19m and 1h2m of agent time, and this one adds an ADR and a rule in a second package. About 12m of it is spent, from the story's start to the commit of T-4746's code. The confirmation adds no code, so it does not raise the figure.
 
 Cost of delay 112.50 USD a week, the figure `flai cod` gives for the 45m a cycle, unadjusted. It counts one occurrence. The orchestrator has since posted no recommendation on permission threads, to avoid the defect, so a low count does not show it gone.
+- 2026-12-31T07:04:33Z: moved to validate: approved by alex at 2026-12-31T06:55:32Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

@@ -6,7 +6,7 @@ title: TestChecksRunJobWaitsForAFailingRun panics when serveKluster's goroutine 
 status: in-progress
 owner: alex
 created: 2026-12-30T15:05:18Z
-updated: 2026-12-31T06:57:45Z
+updated: 2026-12-31T07:12:33Z
 transitions:
   - to: ready
     at: 2026-12-31T05:17:11Z
@@ -16,7 +16,7 @@ transitions:
     by: agent-S-1110
 tags: [cli, tests]
 topics: [testing]
-touches: [flai/cmd/kluster_test.go, flai/cmd/kluster_container_test.go, flai/cmd/verify_test.go, flai/cmd/accept_resolve_test.go, flai/internal/mcpserver/kluster_test.go, flai/internal/mcpserver/verify_test.go, design/issues/I-0541-testchecksrunjobwaitsforafailingrun-panics-when-servekluster-s-goroutine.md, design/issues/summary.md]
+touches: [flai/cmd/kluster_test.go, flai/cmd/kluster_container_test.go, flai/cmd/verify_test.go, flai/cmd/accept_resolve_test.go, flai/internal/mcpserver/kluster_test.go, flai/internal/mcpserver/verify_test.go, design/issues/I-0541-testchecksrunjobwaitsforafailingrun-panics-when-servekluster-s-goroutine.md, design/issues/summary.md, design/issues/I-0618-testinstalledflaioutputthatisnotaresultisanerror-fails-with-text-file-busy-when.md, design/issues/I-0619-goroutines-in-the-tests-of-the-mcp-server-and-flai-order-can-report-on-a-test.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -26,9 +26,21 @@ agent:
     explore:
       model: claude-haiku-5-5
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 673
+  estimated: true
+  priced_by: estimate
+  turns:
+    - day: 2026-12-31
+      test_runs: 4
+      work: 8
+  models:
+    - model: claude-opus-5-6
+      input: 26
+      output: 119
+      cache_read: 2390009
+      cache_write: 296368
+      cost: 2.1812
   strategic:
     - kind: planner
       seconds: 219

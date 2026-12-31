@@ -2,14 +2,14 @@
 id: D-0842
 title: "Plan for S-1106: two tasks in two layers, forecast 33m, 62.50 USD a week, and one solution to confirm: Recommended: confirm the solution: a small test tier, `source-size`, runs…"
 kind: answer
-sources: [TH-1787]
+sources: [TH-1787, S-1106]
 topics: [testing, docs, flai, cli, go, code, all]
 paths: [system-flow.yaml, flai/internal/verify/select_test.go, flai/internal/verify/newcommits_test.go, flai/cmd/suites_e2e_test.go, design/system/flai-cli.md, design/system/devex.md, design/system/project-manifest.md, design/system/workflow.md, design/conventions/tooling.md, design/issues/I-0598-the-close-out-runs-testnosourcefileisover2000lines-only-when-the-branch-changes.md, design/issues/summary.md]
 date: 2026-12-31
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/workflow.md#what-a-close-outs-go-tests-run-s-0722"
 asked_again: []
-cited: []
+cited: [S-1106]
 ---
 
 # D-0842 Plan for S-1106: two tasks in two layers, forecast 33m, 62.50 USD a week, and one solution to confirm: Recommended: confirm the solution: a small test tier, `source-size`, runs…
@@ -55,4 +55,6 @@ The answer:
 Source: design/adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md § Decision
 ```
 
-Source: TH-1787.
+S-1106 built it as confirmed. The tier passes over test files and `testdata`, "because the guard does too", and a change to the guard's own test file still runs it through `go-test` (`wip/archive/agents/S-1106.md`, Decisions). Measured, it takes 2 to 4 s with the package compiled and 64 s when it has to be compiled first (`design/system/devex.md`).
+
+Sources: TH-1787, S-1106.

@@ -3,15 +3,36 @@ id: T-4781
 type: task
 nature: remediation
 title: The flai serve stand-ins of the MCP server's tests end before the test that started them
-status: backlog
+status: done
 parent: S-1110
 owner: alex
 created: 2026-12-30T15:35:08Z
-updated: 2026-12-30T15:35:08Z
-transitions: []
+updated: 2026-12-31T07:08:33Z
+transitions:
+  - to: ready
+    at: 2026-12-31T06:59:04Z
+    by: system-flow
+  - to: in-progress
+    at: 2026-12-31T06:59:04Z
+    by: system-flow
+  - to: done
+    at: 2026-12-31T07:08:33Z
+    by: agent-S-1110
 stream: S-1110
 tags: [cli, tests]
 touches: [flai/internal/mcpserver/kluster_test.go, flai/internal/mcpserver/verify_test.go]
+usage:
+  source: log
+  seconds: 569
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 5
+      output: 18
+      cache_read: 734496
+      cache_write: 13695
+      cost: 0.6075
 ---
 # T-4781 The flai serve stand-ins of the MCP server's tests end before the test that started them
 

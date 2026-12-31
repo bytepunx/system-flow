@@ -2,17 +2,19 @@
 id: D-0830
 title: The close-out passes a Go file under flai grown past 2,000 lines, so an agent that grows a large one counts its lines before review, since TestNoSourceFileIsOver2000Lines runs only when flai/internal/check changes
 kind: cause
-sources: [S-1089, I-0598, TH-1767, I-0298, S-1101, TH-1797]
+sources: [S-1089, I-0598, TH-1767, I-0298, S-1101, TH-1797, S-1106]
 topics: [flai, go, code, testing, verify]
-paths: [flai/internal/check/sourcesize_test.go, flai/internal/verify/story.go, flai/internal/verify/reuse.go, scripts/close-out.sh, flai/internal/serve/kluster.go, flai/internal/serve/kluster_tried.go]
+paths: [flai/internal/check/sourcesize_test.go, flai/internal/verify/story.go, flai/internal/verify/reuse.go, scripts/close-out.sh, flai/internal/serve/kluster.go, flai/internal/serve/kluster_tried.go, system-flow.yaml]
 date: 2026-12-30
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/system/flai-cli.md#internal-structure"
 asked_again: []
-cited: []
+cited: [S-1106]
 ---
 
 # D-0830 The close-out passes a Go file under flai grown past 2,000 lines, so an agent that grows a large one counts its lines before review, since TestNoSourceFileIsOver2000Lines runs only when flai/internal/check changes
+
+This entry's title no longer holds. Since S-1106 (2026-12-31) a close-out runs `TestNoSourceFileIsOver2000Lines` by name, in the `source-size` tier of `system-flow.yaml`, for any changed Go file under `flai/` that is neither a test nor under `testdata`. A file grown past 2,000 lines now stops the close-out, before `go-test`, and is named there. I-0598 is closed. The limit and the way to split a file over it still stand. What follows is how it was before.
 
 No non-test Go file under `flai/` may be over 2,000 lines (`design/system/flai-cli.md` § Internal structure, [I-0298](../issues/I-0298-five-source-files-under-flai-are-over-2-000-lines.md)). `TestNoSourceFileIsOver2000Lines` holds the limit. It reads every Go file under `flai/`, but it sits in the package `flai/internal/check`, and the close-out's `go-test` tier runs only the packages the branch changed. So a close-out passes over a file that is too long unless the branch also changes that package.
 
@@ -22,6 +24,6 @@ S-1101 met it again a day later. Its branch took `flai/internal/serve/kluster.go
 
 So an agent that adds to a Go file near the limit counts its lines before the close-out. When the file is over, it moves one responsibility unchanged to a new file of the same package, as S-1089 moved what a run reuses of the last report to `flai/internal/verify/reuse.go`. D-0796 is the same limit met in `flai/cmd/accept.go`.
 
-I-0598 is open, with S-1106 to remediate it, and proposes to run the guard for any change to a Go file under `flai/`. This entry no longer holds once that is done.
+S-1106 closed I-0598 with the `source-size` tier, which the operator confirmed on TH-1787 (D-0842).
 
-Sources: S-1089 (`wip/archive/agents/S-1089.md`, Decisions), S-1101 (`wip/archive/agents/S-1101.md`, Decisions), TH-1797, I-0598, TH-1767, I-0298.
+Sources: S-1106 (`wip/archive/agents/S-1106.md`, Decisions), S-1089 (`wip/archive/agents/S-1089.md`, Decisions), S-1101 (`wip/archive/agents/S-1101.md`, Decisions), TH-1797, I-0598, TH-1767, I-0298.

@@ -3,16 +3,37 @@ id: T-4782
 type: task
 nature: remediation
 title: I-0541 is closed, naming the cause, the helpers fixed, and the tests that hold it
-status: backlog
+status: done
 parent: S-1110
 owner: alex
 created: 2026-12-30T15:35:15Z
-updated: 2026-12-30T15:35:15Z
-transitions: []
+updated: 2026-12-31T07:08:50Z
+transitions:
+  - to: ready
+    at: 2026-12-31T07:08:40Z
+    by: agent-S-1110
+  - to: in-progress
+    at: 2026-12-31T07:08:41Z
+    by: agent-S-1110
+  - to: done
+    at: 2026-12-31T07:08:50Z
+    by: agent-S-1110
 stream: S-1110
 tags: [tests]
 touches: [design/issues/I-0541-testchecksrunjobwaitsforafailingrun-panics-when-servekluster-s-goroutine.md, design/issues/summary.md]
 after: [T-4780, T-4781]
+usage:
+  source: log
+  seconds: 9
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 2
+      output: 4
+      cache_read: 308549
+      cache_write: 3523
+      cost: 0.2534
 ---
 # T-4782 I-0541 is closed, naming the cause, the helpers fixed, and the tests that hold it
 
