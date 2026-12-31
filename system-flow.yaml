@@ -87,6 +87,12 @@ tests:
     paths: ["flai/**/*.go", "flai/**/testdata/**"]
     format: golangci-json
     suite: static
+  - name: source-size
+    command: [env, "GOMAXPROCS=2", go, test, "-json", "-p", "1", "-short", "-count=1", "-timeout", "5m", "-run", "^TestNoSourceFileIsOver2000Lines$", "./internal/check"]
+    dir: flai
+    paths: ["flai/**/*.go", "!flai/**/*_test.go", "!flai/**/testdata/**"]
+    format: go-test-json
+    suite: static
   - name: settings-index
     command: [env, "GOMAXPROCS=2", go, test, "-json", "-p", "1", "-short", "-count=1", "-timeout", "5m", "-run", "^(TestSettingsIndex|TestReferenceIsCurrent$|TestFlagIndexIsCurrent$)", "./cmd"]
     dir: flai
@@ -174,7 +180,7 @@ tests:
     format: go-test-json
     suite: integration
     all_only: true
-    covers: [go-test, settings-index, integration-changed]
+    covers: [go-test, source-size, settings-index, integration-changed]
     parallel: true
   - name: smoke
     command: [scripts/smoke.sh]

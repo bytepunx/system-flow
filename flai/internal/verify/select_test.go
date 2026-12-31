@@ -1009,6 +1009,119 @@ func TestRepositoryManifestChecksTheSettingsIndexWhenAVariablesSourceChanges(t *
 	}
 }
 
+// I-0598: this repository's close-out, in progress and in review, runs the
+// guard of the 2,000 lines a source file may hold, TestNoSourceFileIsOver2000Lines,
+// for a Go file in any package, and before go-test, so that a file over the
+// limit is reported first. The guard reads every Go file under flai/, but
+// go-test runs the changed packages alone (ADR-0411), so a branch that took
+// flai/internal/verify/story.go to 2,032 lines never ran it, and the
+// validating lane sent the story back. A file the guard passes over, a test or
+// one under testdata, does not select the tier, nor does a document. Not gated
+// under -short, so that make test catches a manifest that drops the tier.
+func TestRepositoryCloseOutRunsTheSourceSizeGuardForAnyGoSource(t *testing.T) {
+	root := filepath.Join("..", "..", "..")
+	if _, err := os.Stat(filepath.Join(root, "system-flow.yaml")); err != nil {
+		t.Skip("monorepo not present")
+	}
+	tiers, err := CheckoutTiers(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := workflow.Load(root, "design")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// on two cores, as every Go test of a close-out (S-1085)
+	want := []string{"env", "GOMAXPROCS=2", "go", "test", "-json", "-p", "1", "-short", "-count=1", "-timeout", "5m", "-run", "^TestNoSourceFileIsOver2000Lines$", "./internal/check"}
+	for changed, selects := range map[string]bool{
+		"flai/internal/verify/story.go":                     true,
+		"flai/cmd/accept.go":                                true,
+		"flai/pilot/main.go":                                true,
+		"flai/internal/verify/select_test.go":               false,
+		"flai/internal/components/testdata/web/skeleton.go": false,
+		"design/system/flai-cli.md":                         false,
+	} {
+		// no testdata folder holds a Go file today
+		if _, err := os.Stat(filepath.Join(root, changed)); err != nil && !strings.Contains(changed, "/testdata/") {
+			t.Fatalf("%s: %v; name another file of its kind", changed, err)
+		}
+		for _, state := range []string{"in-progress", "review"} {
+			size, goTest := -1, -1
+			var got []string
+			for i, s := range SelectStorySuites(os.DirFS(root), tiers, []string{changed}, NeededSuites(*w, state)) {
+				switch s.Tier.Name {
+				case "source-size":
+					size, got = i, s.Argv
+				case "go-test":
+					goTest = i
+				}
+			}
+			if !selects {
+				if size >= 0 {
+					t.Errorf("%s: the close-out in %s runs source-size, want it left out: the guard does not read the file", changed, state)
+				}
+				continue
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("%s: the close-out in %s runs source-size as %q, want %q", changed, state, got, want)
+			}
+			if goTest < 0 || size > goTest {
+				t.Errorf("%s: the close-out in %s has source-size at %d and go-test at %d, want source-size first", changed, state, size, goTest)
+			}
+		}
+	}
+	covered := ""
+	for _, s := range Select(os.DirFS(root), tiers, nil, true) {
+		if s.Tier.Name == "source-size" {
+			covered = s.CoveredBy
+		}
+	}
+	if covered != "integration" {
+		t.Errorf("under --all source-size is covered by %q, want the integration tier, which runs the guard too", covered)
+	}
+}
+
+// I-0598: go test passes when -run matches no test, so a guard renamed or moved
+// to another package would leave the source-size tier passing and checking
+// nothing. The tier's -run names exactly one test of the guard's file, in the
+// package the tier runs.
+func TestTheSourceSizeTierNamesTheGuard(t *testing.T) {
+	root := filepath.Join("..", "..", "..")
+	if _, err := os.Stat(filepath.Join(root, "system-flow.yaml")); err != nil {
+		t.Skip("monorepo not present")
+	}
+	tiers, err := CheckoutTiers(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, ok := SelectTier(tiers, "source-size")
+	if !ok {
+		t.Fatal("the manifest has no source-size tier")
+	}
+	at := slices.Index(s.Argv, "-run")
+	if at < 0 || at+2 != len(s.Argv)-1 {
+		t.Fatalf("source-size runs %q, want it to end with -run, a pattern, and one package", s.Argv)
+	}
+	run, err := regexp.Compile(s.Argv[at+1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	guard := filepath.Join(root, s.Tier.Dir, s.Argv[at+2], "sourcesize_test.go")
+	data, err := os.ReadFile(guard)
+	if err != nil {
+		t.Fatalf("source-size runs the package %s: %v", s.Argv[at+2], err)
+	}
+	var named []string
+	for _, m := range regexp.MustCompile(`(?m)^func (Test\w+)\(`).FindAllStringSubmatch(string(data), -1) {
+		if run.MatchString(m[1]) {
+			named = append(named, m[1])
+		}
+	}
+	if len(named) != 1 {
+		t.Errorf("source-size's -run %s matches %q in %s, want one test: go test passes when it matches none", run, named, guard)
+	}
+}
+
 // I-0322: this repository's manifest has flai test run design-routes.test.ts
 // when the dashboard's design or a route changes. The test reads
 // design/system/flaiover-dashboard.md and the routes folder from disk and

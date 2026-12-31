@@ -543,7 +543,7 @@ func TestRepositoryCloseOutRunsTheShortGoTestsAndNoIntegrationTier(t *testing.T)
 		return decodeReport(t, out)
 	}
 	for changed, want := range map[string][]string{
-		"flai/x.go":              {"gofmt passed", "vet passed", "golangci-lint passed", "settings-index passed", "go-test passed"},
+		"flai/x.go":              {"gofmt passed", "vet passed", "golangci-lint passed", "source-size passed", "settings-index passed", "go-test passed"},
 		"flai/x.txt":             {"go-test passed"},
 		"template/x.md":          {"markdown passed", "template passed"},
 		"scripts/integration.sh": {"shellcheck passed"},
@@ -610,6 +610,30 @@ func TestRepositoryCloseOutStopsAtAFailingShortGoTest(t *testing.T) {
 		t.Fatalf("flai verify must fail with go-test failing:\n%s%s", out, errOut)
 	}
 	repositoryFailed(t, decodeReport(t, out), "go-test", "TestShort")
+}
+
+// I-0598: a file over the lines a source file may hold stops the close-out at
+// source-size, which names the guard, before the longer Go tests, rather than
+// the validating lane after the review.
+func TestRepositoryCloseOutStopsAtAFileOverTheSourceSizeLimit(t *testing.T) {
+	t.Parallel()
+	const guard = "TestNoSourceFileIsOver2000Lines"
+	root := repositoryFixture(t, func(m, board string) (string, string) {
+		script, err := json.Marshal(repositoryFailure(guard))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return suitesE2EReplace(t, "the manifest", m, "  - name: source-size\n    command: [\"true\"]\n", "  - name: source-size\n    command: [sh, \"-c\", "+string(script)+"]\n"), board
+	})
+	out, errOut, code := runVerify(t, root, changedGit{changed: "flai/x.go\n"}, "verify", "S-004", "--json")
+	if code == 0 {
+		t.Fatalf("flai verify must fail with source-size failing:\n%s%s", out, errOut)
+	}
+	rep := decodeReport(t, out)
+	repositoryFailed(t, rep, "source-size", guard)
+	if got := repositoryTiers(rep); !slices.Contains(got, "go-test not-reached") {
+		t.Errorf("the close-out ran %q, want go-test not reached", got)
+	}
 }
 
 // S-1085: the two kinds of test a story can break that its close-out does not

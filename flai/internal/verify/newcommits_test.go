@@ -540,8 +540,8 @@ func TestThisRepositorysDocumentsRunNeitherFlaioverNorGoTest(t *testing.T) {
 		{"a flaiover branch, a user's guide", "flaiover/src/lib/a.ts", "docs/users/flai.md", []string{"markdown"}, []string{"settings-index", "flaiover"}},
 		{"a flaiover branch, a design document", "flaiover/src/routes/+page.svelte", "design/system/workflow.md", []string{"markdown"}, []string{"flaiover"}},
 		{"a flaiover branch, the dashboard's design", "flaiover/src/routes/+page.svelte", "design/system/flaiover-dashboard.md", []string{"design-routes", "markdown"}, []string{"flaiover"}},
-		{"a flai branch, a user's guide", "flai/internal/x/x.go", "docs/users/flai.md", []string{"markdown"}, []string{"gofmt", "vet", "golangci-lint", "settings-index", "go-test"}},
-		{"a flai branch, a design document", "flai/internal/x/x.go", "design/system/flai-cli.md", []string{"markdown"}, []string{"gofmt", "vet", "golangci-lint", "settings-index", "go-test"}},
+		{"a flai branch, a user's guide", "flai/internal/x/x.go", "docs/users/flai.md", []string{"markdown"}, []string{"gofmt", "vet", "golangci-lint", "source-size", "settings-index", "go-test"}},
+		{"a flai branch, a design document", "flai/internal/x/x.go", "design/system/flai-cli.md", []string{"markdown"}, []string{"gofmt", "vet", "golangci-lint", "source-size", "settings-index", "go-test"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newCommitFixture(t)
