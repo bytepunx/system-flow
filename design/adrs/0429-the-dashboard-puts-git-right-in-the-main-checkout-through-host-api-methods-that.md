@@ -6,6 +6,7 @@ date: 2026-12-31
 supersedes: []
 superseded_by: []
 refines: [ADR-0385, ADR-0402]
+topics: [dashboard, cli, git, release]
 ---
 
 # ADR-0429 The dashboard puts git right in the main checkout through host API methods that try each change first, change nothing on a conflict, and lose no commit, branch, or stash
