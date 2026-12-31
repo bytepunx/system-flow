@@ -6,7 +6,7 @@ title: Confirming the orchestrator's allow recommendation on a permission thread
 status: ready
 owner: alex
 created: 2026-12-30T12:33:05Z
-updated: 2026-12-31T04:38:27Z
+updated: 2026-12-31T04:43:09Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:15Z
@@ -77,11 +77,11 @@ cost_of_delay:
   by: planner-S-1100
   at: 2026-12-30T13:30:02Z
 forecast:
-  duration: 1h9m
-  delivery: 2026-12-31T07:40:00Z
-  basis: "Its own forecast of 1h9m; 2nd in the pull order with an in-progress limit of 2, behind S-1099 and S-1098."
+  duration: 1h4m
+  delivery: 2026-12-31T06:55:00Z
+  basis: "Its own forecast of 1h4m; 2nd in the pull order with an in-progress limit of 2, behind S-1098, S-1099 and S-1106."
   by: flai
-  at: 2026-12-31T04:38:27Z
+  at: 2026-12-31T04:43:09Z
 finalized:
   by: alex
   at: 2026-12-30T14:55:50Z
@@ -108,22 +108,24 @@ Cost of delay inputs set by flai from I-0571. time_lost_per_cycle 45m: 45m per o
 
 ### Planning
 
-Solution proposed on TH-1778 and awaiting the operator's word: the owner's confirmation of a recommendation on a permission thread answers it, by the recommendation's first word, and flai refuses a recommendation there that begins with neither `allow` nor `refuse`.
+Solution, confirmed by alex on TH-1778 at 2026-12-31T04:39:02Z: the owner's confirmation of a recommendation on a permission thread answers it, by the recommendation's first word, and flai refuses a recommendation there that begins with neither `allow` nor `refuse`. The confirmation takes in the orchestrator's two points, which T-4746 and T-4748 hold: a confirmation that is no answer sets the thread back to `open`, and the reason that closes I-0571 names D-0828. I-0597, a bare `Resolved.` read as a refusal, stays out of this story.
 
 Reading the recommendation's first word is not enough alone. The one confirmed on TH-1687 began "Recommended for alex: reply `allow`". Of the six posted on permission threads that proposed an allow, one began with the word.
 
-Touches. The story declared none.
+Where it stands. T-4745 is done, and T-4746's code and tests are committed on `story/S-1100`; its Notes say how to close it. What the confirmation leaves to do is accept ADR-0420, now in T-4747, then the guides and I-0571.
+
+Touches. The story declared none when it was first planned. All it has now are kept.
 
 - Design, from I-0571, ADR-0097, and the code it names: `flai/internal/ask/ask.go` reads the answer, `flai/internal/ask/ask_test.go` holds its tests, and `flai/internal/mcpserver/permission.go` and `permission_test.go` describe and test the tool.
 - Co-change with `ask.go` and `threads.go` in `flai touches suggest`: `docs/users/flai.md` and `design/system/flai-cli.md`, whose text on `permission_prompt` changes, and `design/adrs/README.md`, for the ADR.
-- Layout: `flai/internal/threads/threads.go`, where a recommendation is written, and the new `flai/internal/threads/permission.go` with its test.
+- Layout: `flai/internal/threads/threads.go`, where a recommendation is written, and `flai/internal/threads/permission.go` with its test.
 - Design: `design/system/strategic-agents.md`, § Answering threads (S-0220), which says how the orchestrator recommends.
 - The issue's file and `design/issues/summary.md`, which closing it changes.
-- The ADR's own file has no touch, since its number is known only once `flai adr new` runs. No folder is kept.
-- Left out of what co-change lists: `flai/cmd/thread.go`, `flai/internal/mcpserver/server.go`, and `flai/internal/mcpserver/folder.go`, which pass the recommendation on or serve the tool unchanged, and `docs/users/flai-reference.md`, since no command or flag changes.
+- ADR-0420's file, declared when T-4745 was closed. T-4747 changes it and the index again to accept it. No folder is kept.
+- Left out of what co-change lists: `flai/cmd/thread.go`, `flai/internal/mcpserver/server.go`, and `flai/internal/mcpserver/folder.go`, which pass the recommendation on or serve the tool unchanged; `docs/users/flai-reference.md`, since no command or flag changes; and `docs/operators/index.md`, which does not say how a permission thread is answered.
 
 Topic `orchestration`, since the story changes what the orchestrator may recommend. It waits for no other story.
 
-Forecast 1h9m, flai's figure as it stands. S-0309 and S-0539, which also changed `permission_prompt`, took 19m and 1h2m of agent time, and this one adds an ADR and a rule in a second package.
+Forecast 1h4m, flai's figure as it stands, for the whole story. It was 1h9m at the first plan. S-0309 and S-0539, which also changed `permission_prompt`, took 19m and 1h2m of agent time, and this one adds an ADR and a rule in a second package. About 12m of it is spent, from the story's start to the commit of T-4746's code. The confirmation adds no code, so it does not raise the figure.
 
 Cost of delay 112.50 USD a week, the figure `flai cod` gives for the 45m a cycle, unadjusted. It counts one occurrence. The orchestrator has since posted no recommendation on permission threads, to avoid the defect, so a low count does not show it gone.

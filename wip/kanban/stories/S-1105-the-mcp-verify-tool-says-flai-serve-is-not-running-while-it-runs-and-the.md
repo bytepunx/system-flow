@@ -6,7 +6,7 @@ title: The MCP verify tool says flai serve is not running while it runs, and the
 status: ready
 owner: alex
 created: 2026-12-30T15:04:50Z
-updated: 2026-12-31T04:41:11Z
+updated: 2026-12-31T04:43:09Z
 transitions:
   - to: ready
     at: 2026-12-31T04:41:11Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T15:18:29Z
 forecast:
   duration: 2h3m
-  delivery: 2027-01-01T03:49:00Z
-  basis: "Its own forecast of 2h3m; 19th in the pull order with an in-progress limit of 2, behind S-1099, S-1098, S-1100, S-1102, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1104."
+  delivery: 2026-12-31T11:40:00Z
+  basis: "Its own forecast of 2h3m; 7th in the pull order with an in-progress limit of 2, behind S-1098, S-1099, S-1106, S-1100, S-1107, S-1104, S-1109 and S-1102."
   by: flai
-  at: 2026-12-31T04:38:27Z
+  at: 2026-12-31T04:43:09Z
 finalized:
   by: alex
   at: 2026-12-31T04:41:07Z

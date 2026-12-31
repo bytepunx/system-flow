@@ -3,11 +3,14 @@ id: S-1109
 type: story
 nature: improvement
 title: An older flai refuses to open a project whose board names a rule a newer flai added, so a story cannot add a new rule to this repository's own board
-status: backlog
+status: ready
 owner: alex
 created: 2026-12-30T15:05:13Z
-updated: 2026-12-31T04:42:52Z
-transitions: []
+updated: 2026-12-31T04:43:09Z
+transitions:
+  - to: ready
+    at: 2026-12-31T04:42:56Z
+    by: alex
 tags: [cli]
 topics: [workflow, adr, release]
 touches: [design/adrs/README.md, flai/internal/workflow/workflow.go, flai/internal/workflow/rules.go, flai/internal/workflow/validate.go, flai/internal/workflow/load.go, flai/internal/workflow/workflow_test.go, flai/internal/workflow/rules_test.go, flai/internal/workflow/load_test.go, flai/internal/workflow/baseline_test.go, flai/internal/check/check_workflow.go, flai/internal/check/workflow_test.go, flai/internal/workitem/rules.go, flai/internal/workitem/rules_test.go, flai/internal/workitem/repo.go, flai/internal/workitem/repo_flow_test.go, flai/internal/mcpserver/server_test.go, flai/internal/workflow/fields.go, flai/internal/workflow/fields_test.go, flai/internal/workitem/front-matter-fields.txt, flai/internal/workitem/fields_test.go, design/system/workflow.md, design/system/flai-cli.md, design/system/work-hierarchy.md, docs/users/flai.md, docs/operators/runbooks/change-the-board.md, design/issues/I-0518-an-older-flai-refuses-to-open-a-project-whose-board-names-a-rule-a-newer-flai.md, design/issues/summary.md]
@@ -54,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T15:33:00Z
 forecast:
   duration: 1h15m
-  delivery: 2027-01-01T04:14:00Z
-  basis: "Its own forecast of 1h15m; 23rd in the pull order with an in-progress limit of 2, behind S-1099, S-1098, S-1100, S-1102, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1104, S-1105, S-1106, S-1107 and S-1108."
+  delivery: 2026-12-31T08:47:00Z
+  basis: "Its own forecast of 1h15m; 5th in the pull order with an in-progress limit of 2, behind S-1098, S-1099, S-1106, S-1100, S-1107 and S-1104."
   by: flai
-  at: 2026-12-31T04:38:27Z
+  at: 2026-12-31T04:43:09Z
 finalized:
   by: alex
   at: 2026-12-31T04:42:52Z
