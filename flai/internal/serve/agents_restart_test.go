@@ -3,21 +3,25 @@ package serve
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/inbox"
 	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/sendback"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
+	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workflow"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -350,6 +354,340 @@ func TestAgentFallbackRestartsAnAgentThatEndedBeforeItSettledTheStop(t *testing.
 		t.Errorf("the story is %s; want it kept in review", st.Status)
 	}
 	lab.release(id)
+}
+
+// laterStopGit answers as git what flai serve reads of one story's worktree,
+// dir: its head, and where a waiting rebase keeps its state. A rebase waits
+// while the folder rebase-merge is in state. While broken is set git cannot
+// read the worktree. Any other call goes to the system's git.
+type laterStopGit struct {
+	execx.System
+	dir, state, head string
+	broken           atomic.Bool
+}
+
+func (g *laterStopGit) Run(dir, name string, args ...string) (string, error) {
+	if dir != g.dir || name != "git" || len(args) == 0 || args[0] != "rev-parse" {
+		return g.System.Run(dir, name, args...)
+	}
+	if g.broken.Load() {
+		return "", errors.New("fatal: not a git repository")
+	}
+	if len(args) == 3 && args[1] == "--git-path" {
+		return filepath.Join(g.state, args[2]), nil
+	}
+	return g.head, nil
+}
+
+// laterStopLab is an agent lab with one story in review, whose agent's run
+// ended worked, with a session, an hour ago, and git as laterStopGit answers
+// for its worktree.
+type laterStopLab struct {
+	*agentLab
+	id  string
+	git *laterStopGit
+}
+
+func newLaterStopLab(t *testing.T) *laterStopLab {
+	t.Helper()
+	lab := &laterStopLab{agentLab: newAgentLab(t)}
+	lab.cfg.Command = nil
+	lab.cfg.Harnesses = map[string]harness.Host{harness.ClaudeCode: {Program: lab.stub}}
+	lab.hold()
+	lab.id = lab.putEnded("Its rebase stops twice", AgentRun{Outcome: OutcomeWorked})
+	lab.setAgent(lab.id, &manifest.Agent{Harness: harness.ClaudeCode})
+	lab.move(lab.id, workitem.Review)
+	lab.endedAgo(lab.id, time.Hour)
+	lab.git = &laterStopGit{dir: lab.repo.WorktreePath(lab.id), state: t.TempDir(), head: strings.Repeat("a1", 20)}
+	lab.l.git = lab.git
+	return lab
+}
+
+// rebaseWaits leaves a rebase waiting in the story's worktree, or none.
+func (lab *laterStopLab) rebaseWaits(waits bool) {
+	lab.t.Helper()
+	dir := filepath.Join(lab.git.state, "rebase-merge")
+	err := os.RemoveAll(dir)
+	if waits {
+		err = os.MkdirAll(dir, 0o755)
+	}
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// stops writes a stop of the story's rebase at at, as flai serve's jobs do.
+func (lab *laterStopLab) stops(at time.Time) *threads.Thread {
+	lab.t.Helper()
+	th, err := OpenRebaseStopped(lab.repo, lab.id, "The rebase stopped on conflicts in `src/app.go`.", at)
+	if err != nil {
+		lab.t.Fatal(err)
+	}
+	return th
+}
+
+// writes adds an entry by author on the thread at at.
+func (lab *laterStopLab) writes(thread, author, text string, at time.Time) {
+	lab.t.Helper()
+	if _, err := threads.Reply(lab.repo, thread, author, text, at); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// started looks once and waits until the story's agent runs on the thread.
+func (lab *laterStopLab) started(thread, when string) *AgentRun {
+	lab.t.Helper()
+	lab.l.look(context.Background(), false)
+	waitFor(lab.t, "its agent runs "+when, func() bool { r := lab.run(lab.id); return r.live() && r.SentBack == thread })
+	return lab.run(lab.id)
+}
+
+// startsNothing looks once and fails the test when that starts the agent.
+func (lab *laterStopLab) startsNothing(when string) {
+	lab.t.Helper()
+	was := *lab.run(lab.id)
+	lab.l.look(context.Background(), false)
+	if r := lab.run(lab.id); r.PID != was.PID || r.Started != was.Started || r.live() != was.live() {
+		lab.t.Errorf("the look %s started the agent: %+v, was %+v", when, r, was)
+	}
+}
+
+// ends lets the running agent end, and the next one be held again.
+func (lab *laterStopLab) ends() {
+	lab.t.Helper()
+	lab.release(lab.id)
+	waitFor(lab.t, "its agent ends", func() bool { return !lab.run(lab.id).live() })
+	if r := lab.run(lab.id); r.Outcome != OutcomeWorked {
+		lab.t.Fatalf("its agent ended %+v, want worked", r)
+	}
+	if err := os.Remove(filepath.Join(lab.outDir, "release-"+lab.id)); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// closesOut keeps a close-out that passed at the worktree's head at at.
+func (lab *laterStopLab) closesOut(at time.Time) {
+	lab.t.Helper()
+	if err := verify.KeepAt(lab.repo, lab.git.head, verify.Report{Story: lab.id, Commit: lab.git.head, Passed: true, RanAt: at}); err != nil {
+		lab.t.Fatal(err)
+	}
+}
+
+// I-0520, ADR-0428 §3: the agent started on its rebase's stop, whose run
+// ended worked, is started once more, in its session and spending no
+// automatic restart, for a second stop on the same thread while the rebase
+// waits. A look after each run ends starts nothing.
+func TestLaterStopOnTheOpenThreadStartsTheAgentOnceMore(t *testing.T) {
+	lab := newLaterStopLab(t)
+	now := time.Now()
+	lab.rebaseWaits(true)
+	th := lab.stops(now.Add(-30 * time.Minute))
+	first := lab.started(th.ID, "for the first stop")
+	lab.ends()
+	lab.endedAgo(lab.id, 20*time.Minute)
+	lab.startsNothing("after the run on the first stop")
+
+	if again := lab.stops(now.Add(-10 * time.Minute)); again.ID != th.ID || len(again.Entries()) != 2 {
+		t.Fatalf("the second stop is not a reply on %s: %s %+v", th.ID, again.ID, again.Entries())
+	}
+	second := lab.started(th.ID, "for the second stop")
+	if second.PID == first.PID || second.Agent != first.Agent || second.Session != first.Session || second.AutoRestarts != 0 {
+		t.Errorf("the same agent, in its session, spending no restart: %+v, first %+v", second, first)
+	}
+	if st := lab.storyNow(lab.id); st.Status != workitem.Review {
+		t.Errorf("the story is %s; want it kept in review", st.Status)
+	}
+	lab.ends()
+	lab.startsNothing("after the run on the second stop")
+}
+
+// ADR-0428 §3: nothing is started beside a run live as the second stop is
+// written. Once that run has ended the agent is started for the stop while
+// the rebase still waits, and not when the run settled it.
+func TestLaterStopWrittenUnderALiveRunWaitsForItsEnd(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		settled bool
+	}{{"the rebase still waits", false}, {"the run settled the stop", true}} {
+		t.Run(c.name, func(t *testing.T) {
+			lab := newLaterStopLab(t)
+			lab.rebaseWaits(true)
+			th := lab.stops(time.Now().Add(-30 * time.Minute))
+			lab.started(th.ID, "for the first stop")
+			// entries and runs carry their second only: the stop comes in a
+			// later one than the run's start
+			at := time.Now().Add(time.Second)
+			lab.stops(at)
+			time.Sleep(time.Until(at))
+			lab.startsNothing("while the run is live")
+			if c.settled {
+				lab.rebaseWaits(false)
+			}
+			lab.ends()
+			if c.settled {
+				lab.startsNothing("after the run that settled the stop")
+				return
+			}
+			lab.started(th.ID, "for the second stop")
+			lab.ends()
+		})
+	}
+}
+
+// ADR-0428 §3: only a stop starts the agent again. A reply by anyone but
+// flai is none, nor is what flai writes on the thread that tells of no stop:
+// why it could not send the story back on the operator's reply, and the note
+// that resolved the thread before a reply opened it again. None of them
+// keeps a close-out that passed since the stop from resolving the thread.
+func TestLaterStopIsNoOtherEntryOnTheThread(t *testing.T) {
+	now := time.Now()
+	replied := now.Add(-10 * time.Minute)
+	for name, write := range map[string]func(lab *laterStopLab, thread string){
+		"the operator's reply": func(lab *laterStopLab, thread string) {
+			lab.writes(thread, "alex", "Keep both sides.", replied)
+		},
+		"its agent's reply": func(lab *laterStopLab, thread string) {
+			lab.writes(thread, "builder-"+lab.id, "Settled.", replied)
+		},
+		"flai serve's reply": func(lab *laterStopLab, thread string) {
+			lab.writes(thread, sendback.ServeAuthor, "Noted.", replied)
+		},
+		"flai's refused send back": func(lab *laterStopLab, thread string) {
+			lab.writes(thread, "alex", "Keep both sides.", replied)
+			lab.writes(thread, storygit.SentBackAuthor, refusedText(lab.id, workitem.Review, workitem.InProgress, "alex", lab.id+" is blocked (the CI runner)"), replied.Add(time.Minute))
+		},
+		"flai's resolve, opened again": func(lab *laterStopLab, thread string) {
+			if _, err := threads.Resolve(lab.repo, thread, storygit.SentBackAuthor, "its close-out passed", replied); err != nil {
+				lab.t.Fatal(err)
+			}
+			lab.writes(thread, "alex", "Is this settled?", replied.Add(time.Minute))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			lab := newLaterStopLab(t)
+			stop := now.Add(-30 * time.Minute).UTC().Truncate(time.Second)
+			th := lab.stops(stop)
+			lab.endedAgo(lab.id, -40*time.Minute) // its run ended 20 minutes ago, since the stop
+			write(lab, th.ID)
+			got := lab.threadNow(th.ID)
+			if at, later, ok := newestStop(got); !ok || later || !at.Equal(stop) {
+				t.Errorf("the newest stop is at %s, later %v, read %v; want the first, at %s: %+v", at, later, ok, stop, got.Entries())
+			}
+			lab.rebaseWaits(true)
+			// not a look, which sends the story back on the operator's reply
+			// first (S-1061)
+			lab.l.startRebaseStopped(context.Background(), lab.cfg, lab.repo, lab.state())
+			if r := lab.run(lab.id); r.live() || r.SentBack != "" {
+				t.Errorf("the agent was started: %+v", r)
+			}
+			lab.rebaseWaits(false)
+			lab.closesOut(now.Add(-15 * time.Minute))
+			lab.l.resolveRebaseStopped(lab.repo)
+			if lab.threadNow(th.ID).Open() {
+				t.Errorf("a close-out that passed after the stop did not resolve the thread: %+v", got.Entries())
+			}
+		})
+	}
+}
+
+// ADR-0428 §3: a refusal that a stop joins, both written by flai in one
+// second, is a stop, and a thread with no stop whose time can be read has
+// none.
+func TestLaterStopIsReadFromTheThreadsEntries(t *testing.T) {
+	t.Parallel()
+	refused := refusedText("S-0001", workitem.Review, workitem.InProgress, "alex", "it is blocked")
+	entry := func(at, author, text string) string { return "### " + at + " " + author + "\n" + text + "\n\n" }
+	first := entry("2026-12-20T09:00:00Z", storygit.SentBackAuthor, "The rebase stopped.")
+	for name, c := range map[string]struct {
+		body      string
+		at        string
+		later, ok bool
+	}{
+		"one stop":              {first, "2026-12-20T09:00:00Z", false, true},
+		"two stops":             {first + entry("2026-12-20T10:00:00Z", storygit.SentBackAuthor, "It stopped again."), "2026-12-20T10:00:00Z", true, true},
+		"a refusal":             {first + entry("2026-12-20T10:00:00Z", storygit.SentBackAuthor, refused), "2026-12-20T09:00:00Z", false, true},
+		"a stop on a refusal":   {first + entry("2026-12-20T10:00:00Z", storygit.SentBackAuthor, refused+"\n\nIt stopped again."), "2026-12-20T10:00:00Z", true, true},
+		"no entry of flai's":    {entry("2026-12-20T09:00:00Z", "alex", "Hello."), "", false, false},
+		"a time that is no day": {entry("2026-13-40T09:00:00Z", storygit.SentBackAuthor, "The rebase stopped."), "", false, false},
+	} {
+		at, later, ok := newestStop(&threads.Thread{Body: c.body})
+		if ok != c.ok || later != c.later || (ok && at.Format(time.RFC3339) != c.at) {
+			t.Errorf("%s: at %s, later %v, read %v; want %+v", name, at, later, ok, c)
+		}
+	}
+}
+
+// ADR-0428 §3: while git cannot read the worktree a later stop starts no
+// agent and its thread is not resolved, though a close-out passed since; once
+// git reads it, with the rebase waiting, the agent is started.
+func TestLaterStopInAWorktreeGitCannotReadStartsAndResolvesNothing(t *testing.T) {
+	lab := newLaterStopLab(t)
+	now := time.Now()
+	th := lab.stops(now.Add(-2 * time.Hour))
+	lab.stops(now.Add(-30 * time.Minute))
+	lab.rebaseWaits(true)
+	lab.closesOut(now.Add(-10 * time.Minute))
+	lab.git.broken.Store(true)
+	lab.startsNothing("with the worktree unreadable")
+	if got := lab.threadNow(th.ID); !got.Open() {
+		t.Errorf("the thread was resolved with the worktree unreadable: %+v", got.Entries())
+	}
+	lab.git.broken.Store(false)
+	lab.started(th.ID, "once git reads the worktree")
+	lab.ends()
+}
+
+// ADR-0428 §3: a later stop starts no agent the operator stopped, none of a
+// story blocked by hand, and none that runs elsewhere.
+func TestLaterStopLeavesAnAgentThatMayNotStart(t *testing.T) {
+	for name, hold := range map[string]func(lab *laterStopLab){
+		"stopped by the operator": func(lab *laterStopLab) {
+			lab.l.dir.updateAgent(lab.root, func(s *AgentState) {
+				r := *s.Stories[lab.id]
+				r.Stopped = "alex"
+				s.put(&r)
+			})
+		},
+		"blocked by hand": func(lab *laterStopLab) {
+			it := lab.storyNow(lab.id)
+			if err := workitem.BlockItem(it, "the CI runner", time.Now()); err != nil {
+				lab.t.Fatal(err)
+			}
+			if err := lab.repo.Save(it); err != nil {
+				lab.t.Fatal(err)
+			}
+		},
+		"runs elsewhere": func(lab *laterStopLab) { lab.setAgent(lab.id, &manifest.Agent{Harness: harness.None}) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			lab := newLaterStopLab(t)
+			lab.stops(time.Now().Add(-2 * time.Hour))
+			lab.stops(time.Now().Add(-30 * time.Minute))
+			lab.rebaseWaits(true)
+			hold(lab)
+			lab.startsNothing("for a later stop")
+		})
+	}
+}
+
+// ADR-0428 §3: a close-out that passed at the head before the second stop
+// does not resolve the thread, though no rebase waits, as when the second
+// was aborted; one that passes after it does.
+func TestLaterStopIsResolvedOnlyByACloseOutSinceIt(t *testing.T) {
+	lab := newLaterStopLab(t)
+	now := time.Now()
+	th := lab.stops(now.Add(-30 * time.Minute))
+	lab.closesOut(now.Add(-20 * time.Minute))
+	lab.stops(now.Add(-10 * time.Minute))
+	lab.l.resolveRebaseStopped(lab.repo)
+	if !lab.threadNow(th.ID).Open() {
+		t.Fatal("a close-out from before the second stop resolved the thread")
+	}
+	lab.closesOut(now.Add(-5 * time.Minute))
+	lab.l.resolveRebaseStopped(lab.repo)
+	if got := lab.threadNow(th.ID); got.Open() {
+		t.Errorf("a close-out since the second stop did not resolve the thread: %+v", got.Entries())
+	}
 }
 
 // replyOnFinding opens the orchestrator's finding on the story id now and

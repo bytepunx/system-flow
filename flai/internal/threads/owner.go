@@ -173,7 +173,7 @@ func ReplyToOwner(r *workitem.Repo, th *Thread) (Owner, *Entry) {
 	for i := len(es) - 1; i >= 0; i-- {
 		e := es[i]
 		switch {
-		case own(e.Author), resolves(e), e.Recommendation:
+		case own(e.Author), Resolves(e), e.Recommendation:
 			return o, nil
 		case FlaiAuthor(e.Author) && !e.Confirms():
 			continue

@@ -143,7 +143,7 @@ func TestResolvingAnAskNamesTheWaivers(t *testing.T) {
 	if want := "Resolved: of " + story.ID + ", criteria 2, 3 are waived by alex at 2026-09-17T21:01:00Z."; lastEntry(got) != want || got.Status != "resolved" {
 		t.Errorf("resolved with %q, %s; want %q", lastEntry(got), got.Status, want)
 	}
-	if es := got.Entries(); !resolves(es[len(es)-1]) {
+	if es := got.Entries(); !Resolves(es[len(es)-1]) {
 		t.Error("the entry does not read as a resolve")
 	}
 	if got.WaiverAsk(r).Actions() != nil {

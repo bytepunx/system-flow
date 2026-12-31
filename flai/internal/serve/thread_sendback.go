@@ -119,11 +119,24 @@ func heldBack(w workflow.Workflow, it *workitem.Item, back string) string {
 	return ""
 }
 
+// refusedReplyStart and refusedReplyEnd begin and end what refusedText words,
+// for isRefusedText to know it by.
+const (
+	refusedReplyStart = "flai could not send "
+	refusedReplyEnd   = "flai serve sends it back once nothing stops the move, and this thread stays open until then."
+)
+
+// isRefusedText reports whether text is an entry refusedText worded, and
+// nothing written after it in the same second, which joins its entry.
+func isRefusedText(text string) bool {
+	return strings.HasPrefix(text, refusedReplyStart) && strings.HasSuffix(text, refusedReplyEnd)
+}
+
 // refusedText is what flai writes on the thread of by's reply when story's
 // send back on it from the state from to the state to was refused or held,
 // for the reason refusal: that flai serve sends the story back once nothing
 // stops the move, and that the thread stays open meanwhile.
 func refusedText(story, from, to, by, refusal string) string {
-	return fmt.Sprintf("flai could not send %s back from %s to %s on %s's reply here: %s.\n\nflai serve sends it back once nothing stops the move, and this thread stays open until then.",
-		story, from, to, by, strings.TrimSuffix(refusal, "."))
+	return fmt.Sprintf("%s%s back from %s to %s on %s's reply here: %s.\n\n%s",
+		refusedReplyStart, story, from, to, by, strings.TrimSuffix(refusal, "."), refusedReplyEnd)
 }

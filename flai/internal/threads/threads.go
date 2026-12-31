@@ -1128,7 +1128,7 @@ func OperatorReplies(r *workitem.Repo, story string, since time.Time) ([]Operato
 				flaiAfter = true
 				continue
 			}
-			if AgentAuthor(e.Author) || workitem.IsActivityKind(e.Author) || resolves(e) || !OperatorName(r, story, e.Author) {
+			if AgentAuthor(e.Author) || workitem.IsActivityKind(e.Author) || Resolves(e) || !OperatorName(r, story, e.Author) {
 				continue
 			}
 			out = append(out, OperatorReply{Thread: th.ID, Entry: e, FlaiAfter: flaiAfter})
@@ -1138,9 +1138,9 @@ func OperatorReplies(r *workitem.Repo, story string, since time.Time) ([]Operato
 	return out, nil
 }
 
-// resolves reports whether the entry is the note Resolve writes, "Resolved."
+// Resolves reports whether the entry is the note Resolve writes, "Resolved."
 // or "Resolved: <reason>".
-func resolves(e Entry) bool {
+func Resolves(e Entry) bool {
 	return e.Text == "Resolved." || strings.HasPrefix(e.Text, "Resolved: ")
 }
 

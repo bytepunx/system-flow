@@ -247,8 +247,11 @@ func blockedByHand(it *workitem.Item) bool {
 // is, and how it settles the stop, continues the rebase, and asks for the
 // close-out, in its last run's session where it has one, and in a new one
 // otherwise, a story flai serve never ran an agent for included, since no
-// session works a story in review. It starts once per thread: only when the
-// story's newest run started before the thread was opened and has ended. Like
+// session works a story in review. It starts once per stop: only when the
+// story's newest run started before the thread's newest stop (newestStop) and
+// has ended. For a later stop on the thread it starts only while a rebase
+// still waits in the worktree, since a run live as the stop was written may
+// have settled it; a worktree git cannot read has none (ADR-0428 §3). Like
 // startSentBack, it spends no automatic restart, and it leaves alone a run the
 // operator stopped, a story that nothing can start, and one whose agent runs
 // elsewhere (refuseHarness).
@@ -258,12 +261,15 @@ func (l *launcher) startRebaseStopped(ctx context.Context, cfg AgentConfig, repo
 		if err != nil || it.Type != workitem.Story || !isWaitingBeforeLane(repo.Flow(), it.Status) || blockedByHand(it) {
 			continue
 		}
-		at, err := time.Parse(time.RFC3339, th.Created)
-		if err != nil {
+		at, later, ok := newestStop(th)
+		if !ok {
 			continue
 		}
 		run := st.Stories[it.ID]
 		if run != nil && (run.live() || run.Stopped != "" || !startedBefore(run, at)) {
+			continue
+		}
+		if later && !storygit.RebaseInProgress(l.git, repo.WorktreePath(it.ID)) {
 			continue
 		}
 		agent := cfg.storyAgent(repo, it) // the default under it, ADR-0251, and the built-in, ADR-0261
@@ -282,17 +288,17 @@ func (l *launcher) startRebaseStopped(ctx context.Context, cfg AgentConfig, repo
 
 // resolveRebaseStopped resolves, as flai, each story's open thread for a
 // rebase's stop its agent settles (rebaseStoppedTitle) once no rebase waits
-// in the story's worktree and a close-out that began after the thread was
-// opened has passed at its branch's head, as the verify record keeps it at
-// that commit (ADR-0401 §3), whatever state the story is in. A worktree
-// whose head git cannot read, or a record that cannot be read, resolves
-// nothing; a thread that cannot be resolved is warned of and tried again at
-// the next look.
+// in the story's worktree and a close-out that began after the thread's
+// newest stop (newestStop, ADR-0428 §3) has passed at its branch's head, as
+// the verify record keeps it at that commit (ADR-0401 §3), whatever state the
+// story is in. A worktree whose head git cannot read, or a record that cannot
+// be read, resolves nothing; a thread that cannot be resolved is warned of and
+// tried again at the next look.
 func (l *launcher) resolveRebaseStopped(repo *workitem.Repo) {
 	for _, th := range rebaseStoppedThreads(repo) {
 		id := th.Anchor.Item
-		at, err := time.Parse(time.RFC3339, th.Created)
-		if err != nil {
+		at, _, ok := newestStop(th)
+		if !ok {
 			continue
 		}
 		worktree := repo.WorktreePath(id)
@@ -332,6 +338,35 @@ func rebaseStoppedThreads(repo *workitem.Repo) []*threads.Thread {
 		}
 	}
 	return out
+}
+
+// newestStop is when the newest rebase's stop on th, a story's thread for
+// them (isRebaseStopped), was written, and whether it is a later one than the
+// stop that opened the thread: OpenRebaseStopped writes each later stop as a
+// reply on the thread still open (ADR-0428 §3). ok is false when th holds no
+// stop, or its newest one's time cannot be read.
+func newestStop(th *threads.Thread) (at time.Time, later, ok bool) {
+	var stops []threads.Entry
+	for _, e := range th.Entries() {
+		if isStop(e) {
+			stops = append(stops, e)
+		}
+	}
+	if len(stops) == 0 {
+		return time.Time{}, false, false
+	}
+	at, err := time.Parse(time.RFC3339, stops[len(stops)-1].At)
+	return at, len(stops) > 1, err == nil
+}
+
+// isStop reports whether e, an entry on a story's thread for its rebase's
+// stops, is one: by storygit.SentBackAuthor, but neither of the two other
+// entries flai writes there under that name. One is the note that resolved
+// the thread, which a reply since may have opened again. The other is why
+// flai could not send the story back on the operator's reply there
+// (isRefusedText).
+func isStop(e threads.Entry) bool {
+	return e.Author == storygit.SentBackAuthor && !threads.Resolves(e) && !isRefusedText(e.Text)
 }
 
 // startKlusterSentBack starts the agent of each story flai serve's kluster pass
