@@ -310,6 +310,61 @@ func (lab *verifyLab) turnQueueOn() {
 	lab.pass.o.Host.Enabled = func(action, _ string) bool { return action == hostapi.ActionMergeQueue }
 }
 
+// S-1105: requests are taken beside the look for stories behind main, so
+// something may have the story by the time the look has read git and asks: a
+// job that started, or a request that waits, is held, or is being answered.
+// The look then writes no request and does not remember that it asked, and the
+// look after that is over asks.
+func TestAStoryTakenWhileTheLookReadsGitIsNotAskedFor(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name string
+		take func(lab *verifyLab) (settle func())
+	}{
+		{name: "a job started", take: func(lab *verifyLab) func() {
+			if err := lab.pass.track(lab.story, "other-job", ""); err != nil {
+				lab.t.Fatal(err)
+			}
+			return func() { lab.pass.forget(lab.story, "other-job") }
+		}},
+		{name: "a request is being answered", take: func(lab *verifyLab) func() {
+			if !lab.pass.claim(lab.story, claimRequest) {
+				lab.t.Fatal("the story was not claimed")
+			}
+			return func() { lab.pass.unclaim(lab.story) }
+		}},
+		{name: "a request is held", take: func(lab *verifyLab) func() {
+			held := closeout.File(lab.pass.dir(), lab.story, closeout.HeldSuffix)
+			lab.writeCache(held, `{"story":"`+lab.story+`","kind":"resolve","by":"alex"}`)
+			return func() {
+				if err := os.Remove(held); err != nil {
+					lab.t.Fatal(err)
+				}
+			}
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			lab, _, _ := newBehindLab(t)
+			settle := c.take(lab)
+			// what lookBehind does once it read git, having found the story
+			// free before that
+			lab.pass.askBehind(lab.pass.dir(), lab.story, "main-1", "main moved")
+			if req, ok := lab.autoRequest(); ok {
+				t.Errorf("asked: %+v", req)
+			}
+			if n := len(lab.askedEntries()); n != 0 || lab.pass.auto.asked[lab.story] != "" {
+				t.Errorf("%d asks journaled, remembered %q; want none", n, lab.pass.auto.asked[lab.story])
+			}
+			settle()
+			lab.pass.lookBehind(context.Background())
+			if _, ok := lab.autoRequest(); !ok || lab.pass.busy(lab.story) {
+				t.Errorf("the look after: asked %v, the story busy %v; want it asked and its claim given back", ok, lab.pass.busy(lab.story))
+			}
+		})
+	}
+}
+
 // S-0867 criterion 1: a story behind main is not asked for while a job of it
 // runs, a request of it is held for an upgrade, the merge queue holds it, a
 // rebase waits in its worktree, it is not in review, or flai serve holds new

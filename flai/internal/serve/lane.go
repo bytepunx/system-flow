@@ -261,14 +261,8 @@ func (p *verifyPass) enterLane(repo *workitem.Repo, flow workflow.Workflow, lane
 // moved its head. The caller holds the claim on it, so that no job of flai
 // serve's changes the answer until it has moved.
 func (p *verifyPass) laneJudgedAgain(repo *workitem.Repo, a mergequeue.Approval) (mergequeue.Approval, string, error) {
-	p.mu.Lock()
-	id, running := p.running[a.Story]
-	p.mu.Unlock()
-	if running {
-		return a, "flai serve's job " + id + " of it runs", nil
-	}
-	if requestWaits(p.dir(), a.Story) {
-		return a, "a close-out or a rebase and resolve of it is asked for and waits to start", nil
+	if has := p.underway(a.Story); has != "" {
+		return a, has, nil
 	}
 	q, err := p.lane.queue(gitOf(p.o), repo, p.o.Now())
 	if err != nil {

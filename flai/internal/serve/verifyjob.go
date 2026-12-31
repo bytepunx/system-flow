@@ -210,9 +210,10 @@ type verifyPass struct {
 	running map[string]string // story → id of its job that runs
 	// claims holds each story one of the loops claimed while it decides what
 	// starts or moves next: from before its request is taken until that is
-	// answered, or while the validating lane pulls it. No state job, landing,
-	// or sync of a landing starts for it meanwhile (track, landSyncPass).
-	claims map[string]string // story → what claimed it, claimRequest or claimLane
+	// answered, or while the validating lane pulls it or flai serve asks for
+	// its rebase and resolve. No state job, landing, or sync of a landing
+	// starts for it meanwhile (track, landSyncPass).
+	claims map[string]string // story → what claimed it, claimRequest, claimLane, or claimBehind
 	states map[string]string // story → the state its state job that runs is for
 	// stops holds the stop of each rebase and resolve job whose body runs,
 	// which stopLeft calls when its story left the states its acceptance
@@ -231,7 +232,12 @@ type jobStop struct {
 const (
 	claimRequest = "a close-out or a rebase and resolve of it that was asked for is about to start"
 	claimLane    = "the validating lane is pulling it"
+	claimBehind  = "flai serve is asking for its rebase and resolve"
 )
+
+// requestUnderway is what underway answers for a story a request of which
+// waits or is held.
+const requestUnderway = "a close-out or a rebase and resolve of it is asked for and waits to start"
 
 // errDrainHolds is track's refusal of a job while an upgrade waits on the
 // drain.
@@ -404,8 +410,8 @@ func (p *verifyPass) takeRequests(ctx context.Context) {
 
 // take takes the request at request, in dir, and answers it, its story claimed
 // from before the request is renamed until it is answered: a job it starts is
-// among the running ones by then. A request whose story the validating lane is
-// pulling is left for the next second's look, and one withdrawn first, or that
+// among the running ones by then. A request whose story the loop of the looks
+// has claimed is left for the next second's look, and one withdrawn first, or that
 // another look took, is left to it.
 func (p *verifyPass) take(ctx context.Context, repo *workitem.Repo, dir, request string) {
 	story := strings.TrimSuffix(filepath.Base(request), closeout.RequestSuffix)
@@ -423,8 +429,8 @@ func (p *verifyPass) take(ctx context.Context, repo *workitem.Repo, dir, request
 	}
 }
 
-// claim claims story for by, claimRequest or claimLane, and reports whether it
-// did: false while it is claimed already.
+// claim claims story for by, claimRequest, claimLane, or claimBehind, and
+// reports whether it did: false while it is claimed already.
 func (p *verifyPass) claim(story, by string) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -440,6 +446,23 @@ func (p *verifyPass) unclaim(story string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	delete(p.claims, story)
+}
+
+// underway says what already has story, for the loop of the looks once it
+// claimed it: a job of it that runs, or a request of it that waits or is held;
+// "" when nothing has. The claim keeps the answer true until it is given back,
+// but for a request written meanwhile, which waits for that.
+func (p *verifyPass) underway(story string) string {
+	p.mu.Lock()
+	id, running := p.running[story]
+	p.mu.Unlock()
+	switch {
+	case running:
+		return "flai serve's job " + id + " of it runs"
+	case requestWaits(p.dir(), story):
+		return requestUnderway
+	}
+	return ""
 }
 
 // stopLeft reads the state of the story of each rebase and resolve job whose

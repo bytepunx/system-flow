@@ -340,9 +340,24 @@ func foldersAsk(behind string, paths, own, folders []string) (string, bool) {
 
 // askBehind writes story's rebase and resolve request by flai in dir, the
 // jobs folder, for takeRequests to take, remembers that it asked at head, and
-// journals why it asked. A request written there meanwhile wins, and the
-// story is looked at again at the next look.
+// journals why it asked. Requests are taken beside this look, which read git
+// since it found nothing else had the story, so it claims the story and asks
+// again whether something has (underway): a job of it that runs, or a request
+// of it waiting, held, or being answered, wins, and the story is looked at
+// again at the next look.
 func (p *verifyPass) askBehind(dir, story, head, why string) {
+	left := func(reason string) {
+		p.o.Logger.Info("rebase and resolve not asked for, as something else has the story", "component", "serve", "root", p.e.Root, "story", story, "reason", reason)
+	}
+	if !p.claim(story, claimBehind) {
+		left(claimRequest)
+		return
+	}
+	defer p.unclaim(story)
+	if has := p.underway(story); has != "" {
+		left(has)
+		return
+	}
 	now := p.o.Now().UTC()
 	req := closeout.Request{Story: story, Kind: closeout.KindResolve, By: autoResolveBy, At: now}
 	err := os.MkdirAll(dir, 0o755)
@@ -351,7 +366,7 @@ func (p *verifyPass) askBehind(dir, story, head, why string) {
 	}
 	switch {
 	case errors.Is(err, fs.ErrExist):
-		p.o.Logger.Info("rebase and resolve not asked for a request waiting", "component", "serve", "root", p.e.Root, "story", story)
+		left(requestUnderway)
 		return
 	case err != nil:
 		p.o.Logger.Warn("rebase and resolve not asked", "component", "serve", "root", p.e.Root, "story", story, "err", err.Error())

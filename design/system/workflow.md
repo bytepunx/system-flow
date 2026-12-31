@@ -473,7 +473,7 @@ The passes that rebase, resolve, verify, send back, or wake the orchestrator rea
 - A story whose branch changes the workflow file is approved by the operator alone. The orchestrator's approval of it is refused. The merge queue lists it eligible, so the lane lands it on the operator's approval.
 - The merge queue refuses to approve a story in the lane, which needs no approval.
 
-**The order.** The lane takes approved stories first approved first, then by when each last entered review, then by ID. An approved story that is not eligible at its turn is passed over and keeps its place. A story is eligible as the merge queue judges it ([What waits on an acceptance](#what-waits-on-an-acceptance-s-0296)), less the kluster gate: the lane deploys the story on its entry, and the acceptance judges the deploy there.
+**The order.** The lane takes approved stories first approved first, then by when each last entered review, then by ID. An approved story that is not eligible at its turn is passed over and keeps its place. So is one a job of `flai serve` runs for, or whose close-out or rebase and resolve is asked for, until that is over; `flai serve` checks again just before it moves a story, since the preflight before the move may take a minute (S-1105). A story is eligible as the merge queue judges it ([What waits on an acceptance](#what-waits-on-an-acceptance-s-0296)), less the kluster gate: the lane deploys the story on its entry, and the acceptance judges the deploy there.
 
 **The pull.**
 
