@@ -244,7 +244,7 @@ func TestVerifyPassesTheCheckOnAFieldTheStorysBranchAdds(t *testing.T) {
 			put("wip/kanban/"+item, "tags: []\n", "tags: []\ncolour: blue\n")
 		}
 		f.git.out["show HEAD"+fields] = "item: id title"
-		f.git.out["rev-parse --verify --quiet refs/heads/story/S-004"] = "0123abc"
+		f.git.out["for-each-ref --format=%(refname) refs/heads/story/S-004"] = "refs/heads/story/S-004"
 		f.git.out["show refs/heads/story/S-004"+fields] = branch
 		rep, err := Verify(context.Background(), f.opts)
 		if err != nil {

@@ -463,9 +463,9 @@ func TestTheKeptFieldsChangeWithAnyFieldOrBlocksKey(t *testing.T) {
 	type item struct {
 		ID     string `yaml:"id"`
 		Blocks []block
-		Path   string `yaml:"-"`
+		Unread string `yaml:"-" json:"-"`
 	}
-	type itemNoPath struct {
+	type itemAsKept struct {
 		ID     string `yaml:"id"`
 		Blocks []block
 	}
@@ -478,18 +478,24 @@ func TestTheKeptFieldsChangeWithAnyFieldOrBlocksKey(t *testing.T) {
 		ID     string `yaml:"id"`
 		Blocks []blockWithBy
 	}
+	type itemWithDerived struct {
+		ID     string `yaml:"id"`
+		Blocks []block
+		Body   string `yaml:"-" json:"body"`
+	}
 	type itemWithMap struct {
 		ID     string `yaml:"id"`
 		Blocks map[string]*blockWithBy
 	}
 	was := fieldsOf(reflect.TypeFor[item]())
-	if got := fieldsOf(reflect.TypeFor[itemNoPath]()); got != was {
-		t.Errorf("a field no front matter gives changes the value: %s, was %s", got, was)
+	if got := fieldsOf(reflect.TypeFor[itemAsKept]()); got != was {
+		t.Errorf("a field neither read nor kept changes the value: %s, was %s", got, was)
 	}
 	seen := map[string]string{was: "the item"}
 	for name, typ := range map[string]reflect.Type{
 		"a field more":          reflect.TypeFor[itemWithField](),
 		"a key more in a block": reflect.TypeFor[itemWithKey](),
+		"a kept field more":     reflect.TypeFor[itemWithDerived](),
 		"a map of blocks":       reflect.TypeFor[itemWithMap](),
 	} {
 		got := fieldsOf(typ)

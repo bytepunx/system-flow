@@ -129,8 +129,15 @@ func (p *pendingFields) pending(flow workflow.Workflow, st *workitem.Item, field
 		return fmt.Sprintf("%s, which used it, is cancelled: nothing acts on it", st.ID)
 	}
 	branch := storygit.Branch(st.ID)
-	if storygit.BranchExists(p.r, p.root, branch) {
-		if p.fields("refs/heads/" + branch)[field] {
+	ref := "refs/heads/" + branch
+	// for-each-ref answers nothing for a branch that is not there and fails
+	// when git cannot say, which rev-parse --verify answers alike
+	out, err := p.r.Run(p.root, "git", "for-each-ref", "--format=%(refname)", ref)
+	if err != nil {
+		return ""
+	}
+	if strings.TrimSpace(out) != "" {
+		if p.fields(ref)[field] {
 			return fmt.Sprintf("the flai of %s knows it: a flai released once the story is on main acts on it", branch)
 		}
 		return ""

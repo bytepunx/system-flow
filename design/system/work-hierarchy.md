@@ -280,10 +280,11 @@ A story that adds a front-matter field can use it on its own item before a flai 
 
 The kept items files need nothing: each names the fields its writer reads, so a flai that reads others parses the items again ([server-performance.md](server-performance.md#kept-items-read-one-line-per-item-s-0676)).
 
-These steps do not reach two cases:
+These steps do not reach three cases:
 
 - A story whose agent runs in a container. `wip/` is read-only there, and every write goes through the installed flai.
 - A new key inside a block an older flai already reads, such as `agent`. That flai drops the key when it writes the item.
+- A field flai already reads, let onto a new type of item, as `after` was onto tasks. Every flai without the change reports it as an error, `item.front-matter`.
 
 ## Body structure
 

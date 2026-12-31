@@ -20,12 +20,13 @@ const (
 )
 
 // fieldGit answers the git commands of PendingFields: git show of each fields
-// file files names by its commit, and rev-parse of each branch among them and
-// among bare, which has no such file.
+// file files names by its commit, and for-each-ref of each branch among them
+// and among bare, which has no such file; noRefs fails for-each-ref.
 type fieldGit struct {
-	files map[string]string
-	bare  []string
-	ran   []string
+	files  map[string]string
+	bare   []string
+	noRefs bool
+	ran    []string
 }
 
 func (g *fieldGit) Run(_, name string, args ...string) (string, error) {
@@ -37,10 +38,11 @@ func (g *fieldGit) Run(_, name string, args ...string) (string, error) {
 				return out, nil
 			}
 		}
-	case len(args) == 4 && args[0] == "rev-parse":
-		if _, ok := g.files[args[3]]; ok || slices.Contains(g.bare, args[3]) {
-			return "c0ffee", nil
+	case len(args) == 3 && args[0] == "for-each-ref" && !g.noRefs:
+		if _, ok := g.files[args[2]]; ok || slices.Contains(g.bare, args[2]) {
+			return args[2], nil
 		}
+		return "", nil
 	}
 	return "", errors.New("exit status 128")
 }
@@ -57,11 +59,13 @@ const (
 	taskFile      = "wip/kanban/tasks/T-003-t3.md"
 	cancelledFile = "wip/archive/kanban/stories/S-003-three.md"
 	doneFile      = "wip/archive/kanban/stories/S-001-one.md"
+	archivedTask  = "wip/archive/kanban/tasks/T-009-t9.md" // a cancelled task of S-003
 	flaiProject   = "projects:\n  - name: flai\n    path: flai\n    kind: go\n"
 )
 
 // fieldProject is the good fixture, which flai check finds no error in, as a
-// project with a flai sub-project, each of files carrying the field colour.
+// project with a flai sub-project, each of files carrying the field colour;
+// archivedTask, when it is one of them, is written first.
 func fieldProject(t *testing.T, files ...string) string {
 	t.Helper()
 	root := t.TempDir()
@@ -71,6 +75,16 @@ func fieldProject(t *testing.T, files ...string) string {
 	edit(t, root, "system-flow.yaml", "  wip: wip\n", "  wip: wip\n"+flaiProject)
 	if err := os.MkdirAll(filepath.Join(root, "flai"), 0o755); err != nil {
 		t.Fatal(err)
+	}
+	if slices.Contains(files, archivedTask) {
+		task, err := os.ReadFile(filepath.Join(root, taskFile))
+		if err != nil {
+			t.Fatal(err)
+		}
+		cancelled := strings.NewReplacer("T-003", "T-009", "S-004", "S-003", "status: in-progress", "status: cancelled", "to: in-progress", "to: cancelled").Replace(string(task))
+		if err := os.WriteFile(filepath.Join(root, archivedTask), []byte(cancelled), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for _, f := range files {
 		edit(t, root, f, "tags: []\n", "tags: []\ncolour: blue\n")
@@ -120,8 +134,10 @@ func TestAnUnknownFieldIsAdvisoryWhereTheProjectsFlaiKnowsIt(t *testing.T) {
 		file  string
 		files map[string]string
 		bare  []string
-		edit  func(t *testing.T, root string)
-		want  string // of the advisory message; "" for an error
+		// noRefs has git unable to say whether a branch is there.
+		noRefs bool
+		edit   func(t *testing.T, root string)
+		want   string // of the advisory message; "" for an error
 	}{
 		{name: "main knows an epic's", file: epicFile, files: map[string]string{"HEAD": newFields}, want: "main's flai knows it"},
 		{name: "main knows a story's", file: storyFile, files: map[string]string{"HEAD": newFields}, want: "main's flai knows it"},
@@ -135,6 +151,7 @@ func TestAnUnknownFieldIsAdvisoryWhereTheProjectsFlaiKnowsIt(t *testing.T) {
 		{name: "a cancelled story, archived, with no branch", file: cancelledFile, files: map[string]string{"HEAD": oldFields}, want: "S-003, which used it, is cancelled"},
 		{name: "a cancelled story, its branch without the field", file: cancelledFile, files: map[string]string{"HEAD": oldFields, "refs/heads/story/S-003": oldFields}, want: "S-003, which used it, is cancelled"},
 		{name: "a task of a cancelled story", file: taskFile, files: map[string]string{"HEAD": oldFields}, edit: inState("cancelled"), want: "S-004, which used it, is cancelled"},
+		{name: "an archived task of a cancelled story, archived, with no branch", file: archivedTask, files: map[string]string{"HEAD": oldFields}, want: "S-003, which used it, is cancelled"},
 
 		{name: "no tree names it", file: storyFile, files: map[string]string{"HEAD": oldFields, own: oldFields}},
 		{name: "only another story's branch names it", file: storyFile, files: map[string]string{"HEAD": oldFields, own: oldFields, other: newFields}},
@@ -145,6 +162,7 @@ func TestAnUnknownFieldIsAdvisoryWhereTheProjectsFlaiKnowsIt(t *testing.T) {
 		{name: "main's file has no item line", file: storyFile, files: map[string]string{"HEAD": "thread: colour id\n", own: newFields}},
 		{name: "git fails", file: storyFile},
 		{name: "git cannot read the branch's file", file: storyFile, files: map[string]string{"HEAD": oldFields}, bare: []string{own}},
+		{name: "git cannot say whether the branch is there", file: storyFile, files: map[string]string{"HEAD": oldFields}, noRefs: true},
 		{name: "a project with no flai sub-project", file: storyFile, files: map[string]string{"HEAD": newFields, own: newFields}, edit: func(t *testing.T, root string) {
 			edit(t, root, "system-flow.yaml", "name: flai\n", "name: other\n")
 		}},
@@ -155,7 +173,7 @@ func TestAnUnknownFieldIsAdvisoryWhereTheProjectsFlaiKnowsIt(t *testing.T) {
 				tc.edit(t, root)
 			}
 			before, _ := unknownFields(t, root, &fieldGit{})
-			res, got := unknownFields(t, root, &fieldGit{files: tc.files, bare: tc.bare})
+			res, got := unknownFields(t, root, &fieldGit{files: tc.files, bare: tc.bare, noRefs: tc.noRefs})
 			if len(got) != 1 || got[0].Path != tc.file || !strings.Contains(got[0].Message, `field "colour" is not one this flai knows`) {
 				t.Fatalf("findings %+v, want one on %s naming colour", got, tc.file)
 			}

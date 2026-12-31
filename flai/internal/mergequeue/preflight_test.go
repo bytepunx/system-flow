@@ -212,8 +212,9 @@ func TestThePreflightDoesNotHoldOnAFieldAStorysBranchAdds(t *testing.T) {
 		t.Helper()
 		g := newMainGit(repo.Root, "")
 		g.script(main, "show", "HEAD"+fields)
+		g.script("", "for-each-ref", "--format=%(refname)", "refs/heads/story/S-0001")
 		if branch != "" {
-			g.script("d00d", "rev-parse", "--verify", "--quiet", "refs/heads/story/S-0001")
+			g.script("refs/heads/story/S-0001", "for-each-ref", "--format=%(refname)", "refs/heads/story/S-0001")
 			g.script(branch, "show", "refs/heads/story/S-0001"+fields)
 		}
 		var rules []string
@@ -236,8 +237,9 @@ func TestThePreflightDoesNotHoldOnAFieldAStorysBranchAdds(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeFile(t, repo.Root, "wip/archive/kanban/stories/S-0001-adds-a-field.md", item("cancelled", "transitions:\n  - to: cancelled\n    at: 2026-11-01T00:00:00Z\n    by: a\n"))
+	writeFile(t, repo.Root, "wip/archive/kanban/tasks/T-0001-adds-it.md", "---\nid: T-0001\ntype: task\nnature: feature\ntitle: Adds it\nstatus: cancelled\nparent: S-0001\nowner: a\ncreated: 2026-11-01T00:00:00Z\nupdated: 2026-11-01T00:00:00Z\ntransitions:\n  - to: cancelled\n    at: 2026-11-01T00:00:00Z\n    by: a\ntags: []\ncolour: blue\n---\n\n# T-0001 Adds it\n\n## Work\n\nIt.\n\n## Done when\n\nIt is there.\n\n## Notes\n")
 	if got := held(lacks, ""); len(got) != 0 {
-		t.Errorf("the story was cancelled, archived, and its branch removed: held on %v", got)
+		t.Errorf("the story and its task were cancelled, archived, and its branch removed: held on %v", got)
 	}
 }
 

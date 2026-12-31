@@ -41,8 +41,8 @@ type keptHeader struct {
 // save would drop it from the file (I-0561).
 var keptFields = sync.OnceValue(func() string { return fieldsOf(reflect.TypeFor[Item]()) })
 
-// fieldsOf is a short hash of every field t reads from front matter, with its
-// type, and of those of every type it holds.
+// fieldsOf is a short hash of every field of t that front matter gives or a
+// kept items file holds, with its type, and of those of every type it holds.
 func fieldsOf(t reflect.Type) string {
 	var b strings.Builder
 	writeShape(&b, t)
@@ -51,7 +51,8 @@ func fieldsOf(t reflect.Type) string {
 }
 
 // writeShape writes t's kind, and for a struct each field front matter gives
-// it: its keys in YAML and in JSON and the shape of its type.
+// it or a kept items file holds of it: its keys in YAML and in JSON and the
+// shape of its type.
 func writeShape(b *strings.Builder, t reflect.Type) {
 	b.WriteString(t.Kind().String())
 	switch t.Kind() {
@@ -66,11 +67,11 @@ func writeShape(b *strings.Builder, t reflect.Type) {
 	case reflect.Struct:
 		b.WriteByte('{')
 		for f := range t.Fields() {
-			key := f.Tag.Get("yaml")
-			if !f.IsExported() || key == "-" {
+			inYAML, inJSON := f.Tag.Get("yaml"), f.Tag.Get("json")
+			if !f.IsExported() || inYAML == "-" && inJSON == "-" {
 				continue
 			}
-			b.WriteString(f.Name + " " + key + " " + f.Tag.Get("json") + " ")
+			b.WriteString(f.Name + " " + inYAML + " " + inJSON + " ")
 			writeShape(b, f.Type)
 			b.WriteByte(';')
 		}

@@ -490,8 +490,8 @@ func TestCheckPassesOverAFieldAnotherStorysBranchAdds(t *testing.T) {
 	git := func(branch string) gitScript {
 		return gitScript{changed: "wip/kanban/epics/E-001-epic.md", more: map[string]string{
 			"show HEAD" + fields: "item: id title",
-			"rev-parse --verify --quiet refs/heads/story/S-006": "def",
-			"show refs/heads/story/S-006" + fields:              branch,
+			"for-each-ref --format=%(refname) refs/heads/story/S-006": "refs/heads/story/S-006",
+			"show refs/heads/story/S-006" + fields:                    branch,
 		}}
 	}
 	check := func(branch string, args ...string) (string, int) {
