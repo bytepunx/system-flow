@@ -281,7 +281,7 @@ A `docker run` you type in zsh can mount the main checkout as an empty folder. z
 2. It asks for the close-out with `verify`. It runs neither `git add` nor `flai stream sync`, which cannot write the main checkout's `.git`.
 3. `flai serve` stages the paths on the host, continues the rebase, and closes the story out.
 
-You have nothing to run. When the job ends `stopped` at `rebase`, the thread's newest entry names what is left, and `flai serve` starts the agent once more after its run has ended. When that run does not settle the conflicts either, the story waits in review with the thread open: start the agent again yourself, or send the story back with a reply on the thread. How each close-out ends is in [flai.md](../../users/flai.md#a-stopped-rebase-and-the-close-out).
+You have nothing to run. When the job ends `stopped` at `rebase` with a new entry on the thread, that entry names what is left, and `flai serve` starts the agent once more after its run has ended. With no new entry, the merger has the conflicts. When that run does not settle the conflicts either, the story waits in review with the thread open. Reply on the thread: `flai serve` then sends the story back to in-progress and starts its agent on your reply. How each close-out ends is in [flai.md](../../users/flai.md#a-stopped-rebase-and-the-close-out).
 
 ### The close-out's and the checks' containers
 
