@@ -6,7 +6,7 @@ title: Git state in the main checkout that stops a publish or a landing is put r
 status: in-progress
 owner: alex
 created: 2026-12-30T12:33:00Z
-updated: 2026-12-31T13:36:49Z
+updated: 2026-12-31T18:00:59Z
 transitions:
   - to: ready
     at: 2026-12-30T13:16:13Z
@@ -16,10 +16,16 @@ transitions:
     by: agent-S-1096
 blocked:
   - from: 2026-12-31T13:35:15Z
+    until: 2026-12-31T17:59:06Z
     reason: awaiting the operator on TH-1774
+  - from: 2026-12-31T17:59:06Z
+    until: 2026-12-31T18:00:07Z
+    reason: awaiting the operator on TH-1818
+  - from: 2026-12-31T18:00:25Z
+    reason: awaiting the operator on TH-1818
 tags: [cli, dashboard]
 topics: [dashboard, release, git]
-touches: [design/adrs/README.md, flai/internal/hostapi/main_update.go, flai/internal/hostapi/main_update_test.go, flai/internal/hostapi/main_status.go, flai/internal/hostapi/main_status_test.go, flai/internal/hostapi/main_restore.go, flai/internal/hostapi/main_restore_test.go, flai/internal/hostapi/main_switch.go, flai/internal/hostapi/main_switch_test.go, flai/internal/hostapi/main_remote.go, flai/internal/hostapi/main_remote_test.go, flai/internal/hostapi/forge_branch.go, flai/internal/hostapi/forge_branch_test.go, flai/internal/hostapi/action_spec.go, flai/internal/hostapi/writes_actions.go, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flai/internal/hostapi/writes_test.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/guard/guard_tables.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/release/remote.go, flai/internal/release/remote_test.go, flai/internal/release/release.go, flai/internal/release/release_test.go, flai/internal/preview/push.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/cmd/release.go, flai/cmd/release_moved_test.go, flai/cmd/release_pending_test.go, flai/cmd/release_behind_test.go, flai/cmd/push.go, flai/cmd/push_test.go, flai/cmd/accept_remote.go, flai/cmd/accept_remote_test.go, flai/cmd/forge.go, flai/cmd/forge_test.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, flaiover/src/lib/publish.ts, flaiover/src/lib/components/MainCheckout.svelte, flaiover/src/lib/components/MainCheckout.svelte.test.ts, flaiover/src/lib/components/MainCheckoutNotice.svelte, flaiover/src/lib/components/MainCheckoutNotice.svelte.test.ts, flaiover/src/lib/components/PublishBanner.svelte, flaiover/src/lib/components/PublishBanner.svelte.test.ts, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, flaiover/src/routes/ops/checkout/+page.svelte, flaiover/src/routes/api/checkout/+server.ts, flaiover/src/routes/api/checkout/checkout.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, design/components/flaiover/src/lib/components/MainCheckout.examples.json, design/components/flaiover/src/lib/components/MainCheckoutNotice.examples.json, design/components/flaiover/src/lib/components/PublishBanner.examples.json, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md, docs/users/flai-reference.md, design/issues/I-0490-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md, design/issues/summary.md, design/adrs/0429-the-dashboard-puts-git-right-in-the-main-checkout-through-host-api-methods-that.md]
+touches: [design/adrs/README.md, flai/internal/hostapi/main_update.go, flai/internal/hostapi/main_update_test.go, flai/internal/hostapi/main_status.go, flai/internal/hostapi/main_status_test.go, flai/internal/hostapi/main_restore.go, flai/internal/hostapi/main_restore_test.go, flai/internal/hostapi/main_switch.go, flai/internal/hostapi/main_switch_test.go, flai/internal/hostapi/main_remote.go, flai/internal/hostapi/main_remote_test.go, flai/internal/hostapi/forge_branch.go, flai/internal/hostapi/forge_branch_test.go, flai/internal/hostapi/writes_actions.go, flai/internal/hostapi/reads.go, flai/internal/hostapi/reads_test.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/guardreads_test.go, flai/internal/guard/guard_tables.go, flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/release/remote.go, flai/internal/release/release.go, flai/internal/release/release_test.go, flai/internal/preview/push.go, flai/internal/preview/accept.go, flai/internal/preview/accept_test.go, flai/internal/mergequeue/land.go, flai/internal/mergequeue/land_test.go, flai/internal/serve/mergequeue.go, flai/internal/serve/mergequeue_test.go, flai/internal/serve/forge.go, flai/internal/serve/forge_test.go, flai/internal/serve/forgemerge.go, flai/internal/serve/forgemerge_test.go, flai/cmd/release.go, flai/cmd/release_moved_test.go, flai/cmd/release_pending_test.go, flai/cmd/release_behind_test.go, flai/cmd/push.go, flai/cmd/push_test.go, flai/cmd/accept_remote.go, flai/cmd/accept_remote_test.go, flai/cmd/forge.go, flai/cmd/forge_test.go, flaiover/src/lib/server/agent.ts, flaiover/src/lib/sitemenu.ts, flaiover/src/lib/sitemenu.test.ts, flaiover/src/lib/publish.ts, flaiover/src/lib/components/MainCheckout.svelte, flaiover/src/lib/components/MainCheckout.svelte.test.ts, flaiover/src/lib/components/MainCheckoutNotice.svelte, flaiover/src/lib/components/MainCheckoutNotice.svelte.test.ts, flaiover/src/lib/components/PublishBanner.svelte, flaiover/src/lib/components/PublishBanner.svelte.test.ts, flaiover/src/lib/components/MergeQueue.svelte, flaiover/src/lib/components/MergeQueue.svelte.test.ts, flaiover/src/routes/ops/checkout/+page.svelte, flaiover/src/routes/api/checkout/+server.ts, flaiover/src/routes/api/checkout/checkout.test.ts, flaiover/src/routes/board/+page.svelte, flaiover/src/routes/board/board.svelte.test.ts, design/components/flaiover/src/lib/components/MainCheckout.examples.json, design/components/flaiover/src/lib/components/MainCheckoutNotice.examples.json, design/components/flaiover/src/lib/components/PublishBanner.examples.json, design/system/flaiover-dashboard.md, design/system/flai-cli.md, docs/operators/index.md, docs/users/flai.md, docs/users/flaiover.md, docs/users/flai-reference.md, design/issues/I-0490-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md, design/issues/summary.md, design/adrs/0429-the-dashboard-puts-git-right-in-the-main-checkout-through-host-api-methods-that.md, design/issues/I-0621-git-clean-up-after-a-step-flai-could-not-finish-and-a-push-of-main-outside-a.md, design/issues/I-0622-set-the-changes-aside-fails-on-a-file-whose-deletion-is-staged-though-git-made.md, flai/cmd/hostapi_reads_test.go, flai/internal/hostapi/additions_test.go, flaiover/src/lib/checkout.ts, flaiover/src/routes/ops/checkout/checkout.svelte.test.ts, design/system/workflow.md, docs/operators/runbooks/migrate.md, flai/cmd/release_remote_test.go, flai/internal/hostapi/writes_test.go]
 after: [S-1095]
 agent:
   harness: claude-code
@@ -31,19 +37,31 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 172
-  estimated: true
-  priced_by: estimate
+  seconds: 9120
+  priced_by: harness
   turns:
     - day: 2026-12-31
-      work: 13
+      test_runs: 15
+      work: 118
+  subagents:
+    - type: verifier
+      runs: 5
+      calls: 37
+      cost: 2.4966
+      last: 2026-12-31T15:33:13Z
   models:
     - model: claude-opus-5-6
-      input: 32
-      output: 116
-      cache_read: 1646348
-      cache_write: 415904
-      cost: 1.6915
+      input: 31343
+      output: 277183
+      cache_read: 29824391
+      cache_write: 1634862
+      cost: 24.7128
+    - model: claude-sonnet-5-6
+      input: 84
+      output: 71786
+      cache_read: 3869824
+      cache_write: 556641
+      cost: 2.4966
   strategic:
     - kind: planner
       seconds: 559
@@ -56,15 +74,15 @@ usage:
           cache_write: 426860
           cost: 6.5088
     - kind: orchestrator
-      seconds: 167
+      seconds: 248
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 47
-          output: 332
-          cache_read: 1750220
-          cache_write: 440988
-          cost: 2.776
+          input: 71
+          output: 489
+          cache_read: 2724330
+          cache_write: 662696
+          cost: 4.3064
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 30m
@@ -82,6 +100,18 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T13:16:04Z
+waivers:
+  - criterion: The cause I-0490 describes no longer occurs, with a test that reproduces it where one fits
+    reason: out of scope
+    by: alex
+    at: 2026-12-31T18:00:59Z
+evidence:
+  - criterion: "I-0490 is closed with `flai issue close I-0490 --reason` saying what fixed it"
+    commit: 1c796707233fddb11068fbb9870cc295704bb47b
+    files: [design/issues/I-0490-git-state-in-the-main-checkout-that-stops-a-publish-or-a-landing-is-put-right.md, design/issues/summary.md]
+    test: "flai check in the close-out passed at 565e88115; I-0490 is closed with a reason naming what fixed each instance and I-0621 for the rest"
+    by: agent-S-1096
+    at: 2026-12-31T16:05:55Z
 ---
 # S-1096 Git state in the main checkout that stops a publish or a landing is put right only in a shell
 
@@ -102,7 +132,7 @@ What stays open here:
 
 ## Acceptance criteria
 - [ ] The cause I-0490 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0490 is closed with `flai issue close I-0490 --reason` saying what fixed it
+- [x] I-0490 is closed with `flai issue close I-0490 --reason` saying what fixed it
 
 ## Tasks
 - T-4723 An ADR says how the dashboard puts git right in the main checkout: each change is tried first, a conflict changes nothing, and no commit, branch, or stash is lost
