@@ -15,6 +15,14 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 )
 
+func init() {
+	coverWrites(writeCover{
+		table:   func() map[string]spec { return mainRemoteSpecs(nil) },
+		good:    map[string]goodCall{methodMainRemote: {params: `{"url":"https://example.test/quay.git","request_id":"req-00000001"}`}},
+		refused: map[string][]string{methodMainRemote: {`{"url":"--upload-pack=x","request_id":"req-00000001"}`, `{"url":"ext::sh -c x","request_id":"req-00000001"}`, `{"request_id":"req-00000001"}`, `{"url":"https://example.test/quay.git"}`}},
+	})
+}
+
 // quayURL is the URL the tests add an origin at; without has git read c's bare
 // repository for it.
 const quayURL = "https://example.test/quay.git"

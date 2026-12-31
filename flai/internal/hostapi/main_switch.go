@@ -213,25 +213,44 @@ func (st *MainStatus) backOnMain() []actions.Action {
 
 // takeToMain fast-forwards st's main to the commit checked out at root and
 // puts the checkout on it. The two are the same commit by then, so no file of
-// the checkout changes.
+// the checkout changes. Each move of main names the commit it moves it from, so
+// a main that something else moved meanwhile stays where that put it.
 func takeToMain(r execx.Runner, root string, st MainStatus) *channel.Error {
-	main := "refs/heads/" + st.Main
+	main, step := "refs/heads/"+st.Main, "bring "+st.Main+" to the commits of "+st.where()
 	was, err := commitAt(r, root, main)
 	if err != nil {
 		return mainGitFailed(root, "read "+st.Main, err)
 	}
-	// a fetch from the clone itself moves the branch only forward
-	if out, err := r.Run(root, "git", "fetch", "--quiet", "--no-tags", ".", "HEAD:"+main); err != nil {
-		return mainGitFailed(root, "bring "+st.Main+" to the commits of "+st.where(), errors.New(gitSaid(out, err)))
+	head, err := commitAt(r, root, "HEAD")
+	if err != nil {
+		return mainGitFailed(root, "read the main checkout's commit", err)
 	}
-	if out, err := r.Run(root, "git", "switch", "--quiet", "--no-guess", st.Main); err != nil {
-		if now, nerr := commitAt(r, root, main); nerr == nil {
-			// main goes back to where it was, unless something else moved it since
-			_, _ = r.Run(root, "git", "update-ref", main, was, now)
-		}
-		return mainGitFailed(root, "put the main checkout on "+st.Main, errors.New(gitSaid(out, err)))
+	if out, err := r.Run(root, "git", "merge-base", "--is-ancestor", was, head); err != nil {
+		return mainGitFailed(root, step+", which moved meanwhile", errors.New(gitSaid(out, err)))
+	}
+	if out, err := r.Run(root, "git", "update-ref", "-m", methodMainSwitch+": fast-forward", main, head, was); err != nil {
+		return mainGitFailed(root, step, errors.New(gitSaid(out, err)))
+	}
+	if e := goOnMain(r, root, st.Main); e != nil {
+		_, _ = r.Run(root, "git", "update-ref", "-m", methodMainSwitch+": not switched", main, was, head)
+		return e
 	}
 	return nil
+}
+
+// goOnMain puts the main checkout at root on the branch main with git switch
+// and opts. git switch answers with its post-checkout hook's status too, once
+// it has switched, so a checkout that is on main is never a failure.
+func goOnMain(r execx.Runner, root, main string, opts ...string) *channel.Error {
+	args := append([]string{"switch", "--quiet", "--no-guess"}, opts...)
+	out, err := r.Run(root, "git", append(args, main)...)
+	if err == nil {
+		return nil
+	}
+	if on, serr := r.Run(root, "git", "symbolic-ref", "--quiet", "HEAD"); serr == nil && strings.TrimSpace(on) == "refs/heads/"+main {
+		return nil
+	}
+	return mainGitFailed(root, "put the main checkout on "+main, errors.New(gitSaid(out, err)))
 }
 
 // leaveForMain puts the main checkout at root on st's main, refusing when it
@@ -251,10 +270,7 @@ func leaveForMain(r execx.Runner, root string, st MainStatus) *channel.Error {
 		return mainSwitchRefused(MainSwitchRefusal{Reason: MainSwitchUncommitted, Paths: inTheWay, Actions: []actions.Action{actions.SetChangesAside(actions.HoldMainSwitch, "", inTheWay)}},
 			fmt.Sprintf("going back on %s would overwrite %s, which the main checkout has not committed. The button %s keeps them in a stash, after which the checkout can go back; committing them does the same", st.Main, workitem.Shorten(inTheWay, 10), actions.SetChangesAsideLabel))
 	}
-	if out, err := r.Run(root, "git", "switch", "--quiet", "--no-guess", "--no-overwrite-ignore", st.Main); err != nil {
-		return mainGitFailed(root, "put the main checkout on "+st.Main, errors.New(gitSaid(out, err)))
-	}
-	return nil
+	return goOnMain(r, root, st.Main, "--no-overwrite-ignore")
 }
 
 // checkedOutElsewhere is the folder of the worktree other than the one at root

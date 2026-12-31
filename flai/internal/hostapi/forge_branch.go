@@ -29,7 +29,7 @@ type OriginBranchDeleted struct {
 	Story  string `json:"story"`
 	Branch string `json:"branch"`
 	Commit string `json:"commit"`
-	// Gone says origin had no such branch any more, so nothing was deleted.
+	// Gone says origin had no such branch any more.
 	Gone bool `json:"gone"`
 }
 
@@ -48,6 +48,7 @@ const (
 	OriginBranchMoved    = "moved"     // the branch is at another commit than the one shown
 	OriginBranchOpen     = "open"      // the story is open, and its branch there holds nothing its own lacks
 	OriginBranchPush     = "push"      // origin refused the deletion
+	OriginBranchAsked    = "asked"     // origin did not answer the deletion in time, so it may have been made
 )
 
 func init() {
@@ -136,8 +137,16 @@ func deleteOnOrigin(r execx.Runner, root string, in forgeBranchAsk) (any, *chann
 		}
 	}
 	if _, err := remoteGit(r, root, "push", "--quiet", "--force-with-lease="+ref+":"+in.Commit, "origin", ":"+ref); err != nil {
-		if now, e := originHead(r, root, ref); e == nil && now != "" && now != in.Commit {
+		now, e := originHead(r, root, ref)
+		switch {
+		case e == nil && now == "":
+			answer.Gone = true
+			forgetOriginBranch(r, root, branch)
+			return written(answer)
+		case e == nil && now != in.Commit:
 			return nil, originBranchMoved(r, root, branch, in.Commit, now)
+		case errors.Is(err, errNoAnswer):
+			return nil, &channel.Error{Code: Refused, Message: fmt.Sprintf("whether origin deleted %s is not known: %v, and it may still do it; look again before you delete it", branch, err), Data: OriginBranchRefusal{Reason: OriginBranchAsked}}
 		}
 		return nil, originBranchRefused(OriginBranchPush, "", fmt.Sprintf("origin did not delete %s (%s); give the host's git credentials the right to push there, then delete it again", branch, hostRelative(root, err.Error())))
 	}
@@ -200,7 +209,7 @@ func describeForgeBranch(res any, err *channel.Error) (outcome, detail string) {
 	var a OriginBranchDeleted
 	_ = json.Unmarshal(w.Data, &a)
 	if a.Gone {
-		return "done", "Origin has no " + a.Branch + " any more; nothing was deleted"
+		return "done", "Origin has no " + a.Branch + " any more"
 	}
 	return "done", "Deleted " + a.Branch + " on origin, at " + shortCommit(a.Commit)
 }

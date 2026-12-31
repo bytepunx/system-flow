@@ -567,8 +567,12 @@ func BackOnMain(commits, branch, main string, count int, wip bool) Action {
 	if count == 1 {
 		held = "the commit"
 	}
+	at, kept, stay, leave := "on "+branch, "The branch is kept, and so are uncommitted files.", "They stay on the branch", "Leave them on the branch"
 	if branch == "" {
-		branch = "no branch"
+		held += " checked out on no branch"
+		at, kept, stay, leave = "on no branch", "Uncommitted files are kept.", "A branch or a tag holds them", "Leave them where they are"
+	} else {
+		held += " of " + branch
 	}
 	a := Action{Method: "main.switch", Params: map[string]any{}, Follow: Follow{Kind: FollowRun}}
 	if commits != "" {
@@ -577,16 +581,16 @@ func BackOnMain(commits, branch, main string, count int, wip bool) Action {
 	switch commits {
 	case TakeCommits:
 		a.Label = "Take them to main"
-		a.Confirm = "Bring " + main + " to " + held + " of " + branch + " that it lacks, and put the main checkout on " + main + "? The branch is kept, and so are uncommitted files."
+		a.Confirm = "Bring " + main + " to " + held + " that it lacks, and put the main checkout on " + main + "? " + kept
 	case LeaveCommits:
-		a.Label = "Leave them on the branch"
-		a.Confirm = "Put the main checkout on " + main + " without " + held + " of " + branch + " that it lacks? They stay on the branch, and uncommitted files are kept."
+		a.Label = leave
+		a.Confirm = "Put the main checkout on " + main + " without " + held + " that it lacks? " + stay + ", and uncommitted files are kept."
 		if wip {
 			a.Confirm += " They change files under wip, so the board goes back to what " + main + " holds."
 		}
 	default:
 		a.Label = "Go back on main"
-		a.Confirm = "Put the main checkout, on " + branch + ", back on " + main + "? " + main + " has all its commits, and uncommitted files are kept."
+		a.Confirm = "Put the main checkout, " + at + ", back on " + main + "? " + main + " has all its commits, and uncommitted files are kept."
 	}
 	return a
 }

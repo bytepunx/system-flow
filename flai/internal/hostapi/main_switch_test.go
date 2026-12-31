@@ -2,6 +2,7 @@ package hostapi
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -9,7 +10,16 @@ import (
 	"testing"
 
 	"github.com/bytepunx/system-flow/flai/internal/channel"
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 )
+
+func init() {
+	coverWrites(writeCover{
+		table:   func() map[string]spec { return mainSwitchSpecs(nil) },
+		good:    map[string]goodCall{methodMainSwitch: {params: `{"commits":"take","request_id":"req-00000001"}`}},
+		refused: map[string][]string{methodMainSwitch: {`{"commits":"--force","request_id":"req-00000001"}`, `{"commits":["take"],"request_id":"req-00000001"}`, `{"commits":"take"}`}},
+	})
+}
 
 // authstar is c as I-0490's second instance had authstar's main checkout: left
 // on branch with a commit main lacks, and wip files uncommitted there.
@@ -157,6 +167,11 @@ func TestMainSwitchRefusesAndChangesNothing(t *testing.T) {
 			c.authstar("spike")
 			c.git("worktree", "add", "-q", filepath.Join(c.root, "..", "elsewhere"), "main")
 		}, []string{"main is checked out in another worktree", "elsewhere"}, nil, nil},
+		{"nothing names main", MainSwitchNoMain, "leave", func(c *clone) {
+			c.git("switch", "-q", "-c", "spike")
+			c.git("branch", "-q", "-m", "main", "trunk")
+			c.git("update-ref", "-d", "refs/remotes/origin/main")
+		}, []string{"no branch main or master"}, nil, nil},
 		{"mid-rebase", MainSwitchRebase, "take", func(c *clone) {
 			c.authstar("spike")
 			if err := os.Mkdir(filepath.Join(c.root, ".git", "rebase-merge"), 0o755); err != nil {
@@ -220,5 +235,79 @@ func TestMainSwitchsParamsAndDetail(t *testing.T) {
 	}
 	if d := mainSwitchRan(nil); d != "" {
 		t.Errorf("no answer gives the detail %q", d)
+	}
+}
+
+// S-1096: a post-checkout hook that fails makes git switch fail once it has
+// switched. The main checkout is on main then, with what was asked done.
+func TestMainSwitchWithAHookThatFails(t *testing.T) {
+	for _, commits := range []string{"take", "leave"} {
+		c := realClone(t)
+		c.authstar("spike")
+		want := c.git("rev-parse", map[string]string{"take": "spike", "leave": "main"}[commits])
+		c.write(c.root, ".git/hooks/post-checkout", "#!/bin/sh\nexit 1\n")
+		if err := os.Chmod(filepath.Join(c.root, ".git", "hooks", "post-checkout"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		e := c.call(methodMainSwitch, map[string]any{"commits": commits}, &MainSwitched{})
+		if e != nil || c.branch() != "main" || c.git("rev-parse", "main") != want {
+			t.Errorf("%s: %+v, on %s at %s, want main at %s", commits, e, c.branch(), c.git("rev-parse", "main"), want)
+		}
+		if status := c.git("status", "--porcelain", "--untracked-files=all"); status != authstarFiles {
+			t.Errorf("%s: the uncommitted files are %q", commits, status)
+		}
+	}
+}
+
+// switchless is git that will not switch branches, and that moves main on
+// first when moves says so.
+type switchless struct {
+	execx.System
+	c     *clone
+	moves bool
+}
+
+func (g switchless) Run(dir, name string, args ...string) (string, error) {
+	if args[0] != "switch" {
+		return g.System.Run(dir, name, args...)
+	}
+	if g.moves {
+		g.c.git("update-ref", "refs/heads/main", g.c.git("commit-tree", "-p", "main", "-m", "meanwhile", "main^{tree}"))
+	}
+	return "error: no switch", errors.New("exit status 1")
+}
+
+// S-1096: when git cannot switch, main goes back to where it was, unless
+// something else moved it meanwhile: no commit made there is dropped.
+func TestMainSwitchThatGitCannotMake(t *testing.T) {
+	for _, moves := range []bool{false, true} {
+		c := realClone(t)
+		c.authstar("spike")
+		before := c.state()
+		_, e := switchToMain(switchless{c: c, moves: moves}, c.root, "take")
+		if e == nil || e.Code != channel.CodeInternal || !strings.Contains(e.Message, "no switch") {
+			t.Errorf("moves %t: answered %+v", moves, e)
+		}
+		if after := c.state(); !moves && after != before {
+			t.Errorf("the main checkout was\n%s\nand is\n%s", before, after)
+		}
+		if subject := c.git("log", "-1", "--format=%s", "main"); moves && subject != "meanwhile" {
+			t.Errorf("main is at %q, want the commit made meanwhile", subject)
+		}
+	}
+}
+
+// S-1096: commits checked out on no branch that a tag holds can be left.
+func TestMainSwitchLeavesCommitsATagHolds(t *testing.T) {
+	c := realClone(t)
+	c.git("switch", "-q", "--detach")
+	c.git("commit", "-q", "--allow-empty", "-m", "tagged")
+	c.git("tag", "kept")
+	st := c.status()
+	if len(st.Actions) != 2 || st.Actions[1].Label != "Leave them where they are" || strings.Contains(st.Actions[1].Confirm, "on the branch") {
+		t.Fatalf("main.status gives %+v", st.Actions)
+	}
+	if e := c.call(methodMainSwitch, st.Actions[1].Params, &MainSwitched{}); e != nil || c.branch() != "main" {
+		t.Errorf("leave: %+v, on %q", e, c.branch())
 	}
 }

@@ -220,7 +220,7 @@
 					<li class="text-sm" data-testid="checkout-origin-branch">
 						<p>
 							<IdLink id={b.story} />
-							{b.title}, {b.state}, at
+							<LogText text={b.title} />, {b.state}, at
 							<code class="text-xs text-muted">{b.commit.slice(0, 12)}</code>
 						</p>
 						{#if !forgeOff}

@@ -137,7 +137,7 @@ func addOrigin(r execx.Runner, root, at string) (any, *channel.Error) {
 		return nil, mainGitFailed(root, "add the remote", errors.New(gitSaid(out, err)))
 	}
 	defer release.ForgetRemote(root)
-	if _, err := remoteGit(r, root, "fetch", "--tags", "origin"); err != nil {
+	if _, err := fetchAll(r, root, "origin"); err != nil {
 		if out, rerr := r.Run(root, "git", "remote", "remove", "origin"); rerr != nil {
 			return nil, mainGitFailed(root, "fetch from the origin just added ("+err.Error()+"), nor take it away again", errors.New(gitSaid(out, rerr)))
 		}
@@ -152,6 +152,9 @@ func addOrigin(r execx.Runner, root, at string) (any, *channel.Error) {
 	}
 	return written(added)
 }
+
+// errNoAnswer is a remote that did not answer in time.
+var errNoAnswer = errors.New("it did not answer")
 
 // remoteGit runs git with args, which reach a remote, in the clone at root,
 // and gives its output. A failure is what git said, with no credentials of a
@@ -174,7 +177,7 @@ func remoteGit(r execx.Runner, root string, args ...string) (string, error) {
 		}
 		return res.out, nil
 	case <-time.After(mainFetchTimeout):
-		return "", fmt.Errorf("it did not answer within %s", mainFetchTimeout)
+		return "", fmt.Errorf("%w within %s", errNoAnswer, mainFetchTimeout)
 	}
 }
 

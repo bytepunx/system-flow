@@ -9,7 +9,16 @@ import (
 	"testing"
 
 	"github.com/bytepunx/system-flow/flai/internal/channel"
+	"github.com/bytepunx/system-flow/flai/internal/execx"
 )
+
+func init() {
+	coverWrites(writeCover{
+		table:   func() map[string]spec { return mainRestoreSpecs(nil) },
+		good:    map[string]goodCall{methodMainRestore: {params: `{"commit":"0a1b0a1b0a1b0a1b0a1b0a1b0a1b0a1b0a1b0a1b","request_id":"req-00000001"}`}},
+		refused: map[string][]string{methodMainRestore: {`{"commit":"stash@{0}","request_id":"req-00000001"}`, `{"commit":"--index","request_id":"req-00000001"}`, `{"request_id":"req-00000001"}`, `{"commit":"0a1b0a1b0a1b0a1b0a1b0a1b0a1b0a1b0a1b0a1b"}`}},
+	})
+}
 
 // stashed is c with b.txt committed, and a.txt changed, b.txt deleted, and
 // new/ö.txt made and then set aside by main.stash, whose answer it gives.
@@ -103,7 +112,12 @@ func TestMainRestoreRefusesAndChangesNothing(t *testing.T) {
 		{"an untracked file in the way", MainRestoreUncommitted, func(c *clone, s MainStash) string {
 			c.write(c.root, "new/ö.txt", "mine\n")
 			return s.Commit
-		}, "new/ö.txt", []any{"new/ö.txt"}},
+		}, "a file of its own at new/ö.txt, which the stash holds as new: move it away", []any{"new/ö.txt"}},
+		{"a new file committed since", MainRestoreConflict, func(c *clone, s MainStash) string {
+			c.write(c.root, "new/ö.txt", "landed\n")
+			c.commit(c.root, "since")
+			return s.Commit
+		}, "has had it committed since. No button settles that: in a shell on the host, git show ", []any{"new/ö.txt"}},
 		{"an ignored file in the way", MainRestoreUncommitted, func(c *clone, s MainStash) string {
 			c.write(c.root, ".gitignore", ".flai-cache/\nnew/\n")
 			c.commit(c.root, "ignore new")
@@ -150,4 +164,30 @@ func TestMainRestoreRefusesWhatIsNotACommit(t *testing.T) {
 			t.Errorf("commit %v: %+v, want invalid params", commit, e)
 		}
 	}
+}
+
+// committing is git that commits in the main checkout while a scratch worktree
+// is made.
+type committing struct {
+	execx.System
+	c *clone
+}
+
+func (g committing) Run(dir, name string, args ...string) (string, error) {
+	if args[0] == "worktree" && args[1] == "add" {
+		g.c.git("commit", "-q", "--allow-empty", "-m", "meanwhile")
+	}
+	return g.System.Run(dir, name, args...)
+}
+
+// S-1096: a stash tried on a commit the main checkout has left is not applied.
+func TestMainRestoreIsRefusedWhenTheMainCheckoutMoved(t *testing.T) {
+	c := realClone(t)
+	s := c.stashed()
+	_, e := restoreMain(committing{c: c}, c.root, s.Commit)
+	refusedAs(t, e, MainRestoreMoved)
+	if status := c.git("status", "--porcelain"); status != "" || c.git("log", "-1", "--format=%s") != "meanwhile" {
+		t.Errorf("the working files are %q", status)
+	}
+	c.leftNoScratch()
 }

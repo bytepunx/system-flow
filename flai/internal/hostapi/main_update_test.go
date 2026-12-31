@@ -20,6 +20,14 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/release"
 )
 
+func init() {
+	coverWrites(writeCover{
+		table:   func() map[string]spec { return mainUpdateSpecs(nil) },
+		good:    map[string]goodCall{methodMainUpdate: {params: `{"request_id":"req-00000001"}`}},
+		refused: map[string][]string{methodMainUpdate: {`"--force"`, `["--force"]`, `{}`}},
+	})
+}
+
 // clone is a project with a sub-project cli released as cli/v1.0.0, its main
 // pushed to the bare repository origin, and other, a second clone of it.
 type clone struct {
@@ -476,9 +484,48 @@ func TestGitSaidLeavesCredentialsOut(t *testing.T) {
 		"From https://example.test/r\n ! [rejected] cli/v1.0.0 -> cli/v1.0.0  (would clobber existing tag)": "! [rejected] cli/v1.0.0 -> cli/v1.0.0  (would clobber existing tag)",
 		"hint: x\nfatal: unable to access 'https://olive:s3cret@example.test/r/': refused":                  "unable to access 'https://example.test/r/': refused",
 		"something else": "something else",
+		"fatal: unable to access 'https://olive:s3@cret@example.test/r?token=s3cret': refused": "unable to access 'https://example.test/r': refused",
 	} {
 		if got := gitSaid(out, errors.New("exit status 1")); got != want {
 			t.Errorf("gitSaid(%q) is %q, want %q", out, got, want)
 		}
+	}
+}
+
+// S-1096: a tag the remote has at another commit is kept here and named, and
+// holds back neither the remote's commits nor its other tags.
+func TestMainUpdateKeepsATagTheRemoteHasElsewhere(t *testing.T) {
+	c := realClone(t)
+	c.git("tag", "latest")
+	mine := c.git("rev-parse", "latest")
+	c.theirs("b.txt", "b\n")
+	gitIn(t, c.other, "tag", "latest")
+	gitIn(t, c.other, "tag", "cli/v1.1.0")
+	gitIn(t, c.other, "push", "-q", "origin", "latest", "cli/v1.1.0")
+	got, e := c.update(execx.System{})
+	if e != nil || got.Commits != 1 || !slices.Equal(got.Tags, []string{"cli/v1.1.0"}) || !slices.Equal(got.Kept, []string{"latest"}) || c.git("rev-parse", "latest") != mine {
+		t.Fatalf("answered %+v %+v, with latest at %s", got, e, c.git("rev-parse", "latest"))
+	}
+	if d := c.journal[0].Detail; !strings.HasSuffix(d, ". Kept this clone's tag latest, which the remote has at another commit") {
+		t.Errorf("journalled %q", d)
+	}
+}
+
+// S-1096: a fetch that fails for more than a clashing tag is a failure.
+func TestFetchAllFails(t *testing.T) {
+	const clash = " ! [rejected]        latest     -> latest  (would clobber existing tag)\n"
+	for out, want := range map[string]string{
+		"fatal: no\n":              "no",
+		clash + "fatal: the end\n": "the end",
+		clash + " ! [rejected] a -> b (non-fast-forward)\n": "! [rejected]",
+		"": "exit status 128",
+	} {
+		kept, err := fetchAll(&remoteGitFake{fails: map[string]string{"fetch": out}}, "/srv/quay", "origin")
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: kept %q, %v", out, kept, err)
+		}
+	}
+	if kept, err := fetchAll(&remoteGitFake{fails: map[string]string{"fetch": "From x\n" + clash}}, "/srv/quay", "origin"); err != nil || !slices.Equal(kept, []string{"latest"}) {
+		t.Errorf("a clashing tag alone: %q, %v", kept, err)
 	}
 }

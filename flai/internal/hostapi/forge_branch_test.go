@@ -1,6 +1,7 @@
 package hostapi
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,6 +11,14 @@ import (
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
+
+func init() {
+	coverWrites(writeCover{
+		table:   func() map[string]spec { return forgeBranchSpecs(nil) },
+		good:    map[string]goodCall{methodForgeBranchDelete: {params: `{"id":"S-0001","commit":"0a1b0a1b0a1b0a1b0a1b0a1b0a1b0a1b0a1b0a1b","request_id":"req-00000001"}`}},
+		refused: map[string][]string{methodForgeBranchDelete: {`{"id":"--all","commit":"0a1b0a1b0a1b0a1b0a1b0a1b0a1b0a1b0a1b0a1b","request_id":"req-00000001"}`, `{"id":"main","commit":"0a1b0a1b0a1b0a1b0a1b0a1b0a1b0a1b0a1b0a1b","request_id":"req-00000001"}`, `{"id":"S-0001","commit":"HEAD","request_id":"req-00000001"}`, `{"id":"S-0001","commit":"0a1b0a1b0a1b0a1b0a1b0a1b0a1b0a1b0a1b0a1b"}`}},
+	})
+}
 
 // withStory is a clone whose project has the story S-0001, moved to states,
 // and whose origin has its branch at a commit of its own, which it gives.
@@ -81,7 +90,7 @@ func TestForgeBranchDeleteDeletesAFinishedStorysBranch(t *testing.T) {
 	if e := c.call(button.Method, button.Params, &got); e != nil || !got.Gone {
 		t.Errorf("asked again: %+v %+v", got, e)
 	}
-	if len(c.journal) != 2 || c.journal[0].Action != ActionForge || c.journal[0].Detail != "Deleted story/S-0001 on origin, at "+at[:12] || c.journal[1].Detail != "Origin has no story/S-0001 any more; nothing was deleted" {
+	if len(c.journal) != 2 || c.journal[0].Action != ActionForge || c.journal[0].Detail != "Deleted story/S-0001 on origin, at "+at[:12] || c.journal[1].Detail != "Origin has no story/S-0001 any more" {
 		t.Errorf("journalled %+v", c.journal)
 	}
 }
@@ -176,5 +185,43 @@ func TestForgeBranchDeleteRefusesWhatIsNotAStoryOrACommit(t *testing.T) {
 	}
 	if e := c.call(methodForgeBranchDelete, map[string]any{"id": "S-0999", "commit": whole}, nil); e == nil || e.Code != NotFound {
 		t.Errorf("a story that is not there: %+v", e)
+	}
+}
+
+// vanishing is git whose origin loses story/S-0001 as its deletion is pushed;
+// the push then fails, or takes longer than it may when slow is set.
+type vanishing struct {
+	movingGit
+	slow, keeps bool
+}
+
+func (g *vanishing) Run(dir, name string, args ...string) (string, error) {
+	if args[0] != "push" {
+		return g.System.Run(dir, name, args...)
+	}
+	if !g.keeps {
+		gitIn(g.c.t, g.c.origin, "update-ref", "-d", "refs/heads/story/S-0001")
+	}
+	if g.slow {
+		time.Sleep(mainFetchTimeout + time.Second)
+	}
+	return "error: failed to push some refs", errors.New("exit status 1")
+}
+
+// S-1096: a branch that is gone once its deletion failed is gone, and a
+// deletion origin did not answer in time is not said to have done nothing.
+func TestForgeBranchDeleteThatOriginDoesNotConfirm(t *testing.T) {
+	c, shown := withStory(t, "cancelled")
+	ask := forgeBranchAsk{ID: "S-0001", Commit: shown}
+	defer func(d time.Duration) { mainFetchTimeout = d }(mainFetchTimeout)
+	mainFetchTimeout = 2 * time.Second
+	_, e := deleteOnOrigin(&vanishing{movingGit: movingGit{c: c}, slow: true, keeps: true}, c.root, ask)
+	refusedAs(t, e, OriginBranchAsked)
+	if strings.Contains(e.Message, "nothing was deleted") || !strings.Contains(e.Message, "is not known") {
+		t.Errorf("a deletion with no answer: %q", e.Message)
+	}
+	res, e := deleteOnOrigin(&vanishing{movingGit: movingGit{c: c}}, c.root, ask)
+	if e != nil || !strings.Contains(string(res.(Written).Data), `"gone":true`) || len(c.status().Branches) != 0 {
+		t.Errorf("a branch gone under the push: %+v %+v", res, e)
 	}
 }

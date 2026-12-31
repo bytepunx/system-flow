@@ -44,6 +44,9 @@ type MainUpdate struct {
 	Commits int `json:"commits"`
 	// Tags are the release tags fetched that this clone lacked.
 	Tags []string `json:"tags"`
+	// Kept are the tags of this clone that the remote has at another commit,
+	// which nothing replaces.
+	Kept []string `json:"kept"`
 	// Head is main's commit afterwards.
 	Head string `json:"head"`
 }
@@ -116,8 +119,9 @@ func updateMain(r execx.Runner, root string) (any, *channel.Error) {
 	if err != nil {
 		return nil, mainGitFailed(root, "list the release tags", err)
 	}
-	if e := fetchRemote(r, root, remote); e != nil {
-		return nil, e
+	kept, err := fetchAll(r, root, remote)
+	if err != nil {
+		return nil, mainUpdateRefused(MainUpdateFetch, nil, fmt.Sprintf("nothing was changed: %s could not be fetched from (%s); once it can be, take the remote's commits again", remote, hostRelative(root, err.Error())))
 	}
 	// what the remote was last asked is out of date from here, whatever follows
 	defer release.ForgetRemote(root)
@@ -125,7 +129,7 @@ func updateMain(r execx.Runner, root string) (any, *channel.Error) {
 	if err != nil {
 		return nil, mainGitFailed(root, "list the release tags", err)
 	}
-	took := MainUpdate{Upstream: upstream, Tags: slices.DeleteFunc(have, func(t string) bool { return slices.Contains(had, t) })}
+	took := MainUpdate{Upstream: upstream, Kept: kept, Tags: slices.DeleteFunc(have, func(t string) bool { return slices.Contains(had, t) })}
 	for range mainUpdateTries {
 		moved, e := mergeUpstream(r, root, &took)
 		if e != nil {
@@ -246,13 +250,30 @@ func offMain(p storygit.ProjectMain) string {
 	return "the main checkout is on " + at + ", not on the project's main branch " + p.Main
 }
 
-// fetchRemote fetches remote's branches and tags into the clone at root,
-// refusing when git could not.
-func fetchRemote(r execx.Runner, root, remote string) *channel.Error {
-	if _, err := remoteGit(r, root, "fetch", "--tags", remote); err != nil {
-		return mainUpdateRefused(MainUpdateFetch, nil, fmt.Sprintf("nothing was changed: %s could not be fetched from (%s); once it can be, take the remote's commits again", remote, hostRelative(root, err.Error())))
+// clashingTag is git fetch's line for a tag of the clone that the remote has at
+// another commit. git keeps the clone's and fetches the rest, and fails.
+var clashingTag = regexp.MustCompile(`^\s*! \[rejected\]\s+(\S+)\s+-> .*would clobber existing tag`)
+
+// fetchAll fetches remote's branches and tags into the clone at root, and
+// answers the tags of the clone it kept, since the remote has them at another
+// commit. That alone is no failure: it holds back no commit and no other tag.
+func fetchAll(r execx.Runner, root, remote string) ([]string, error) {
+	out, err := remoteGit(r, root, "fetch", "--tags", remote)
+	kept := []string{}
+	if err == nil {
+		return kept, nil
 	}
-	return nil
+	for _, l := range outLines(out) {
+		if m := clashingTag.FindStringSubmatch(l); m != nil {
+			kept = append(kept, m[1])
+		} else if strings.Contains(l, "! [") || strings.Contains(l, "fatal: ") || strings.Contains(l, "error: ") {
+			return nil, err
+		}
+	}
+	if len(kept) == 0 {
+		return nil, err
+	}
+	return kept, nil
 }
 
 // inScratch runs do in a scratch worktree of the repository at root, checked
@@ -323,11 +344,17 @@ func outLines(out string) []string {
 	return slices.DeleteFunc(strings.Split(out, "\n"), func(l string) bool { return strings.TrimSpace(l) == "" })
 }
 
-// urlCredentials are a name and a password, or either, given in a URL.
-var urlCredentials = regexp.MustCompile(`(://)[^/@\s]+@`)
+// urlCredentials are a name and a password, or either, given in a URL, up to
+// its last @, and urlQuery what follows its path, which may hold a token.
+var (
+	urlCredentials = regexp.MustCompile(`(://)[^/\s]*@`)
+	urlQuery       = regexp.MustCompile(`(://[^\s'"?#]*)[?#][^\s'"]*`)
+)
 
 // withoutCredentials is s with the credentials of each URL in it left out.
-func withoutCredentials(s string) string { return urlCredentials.ReplaceAllString(s, "$1") }
+func withoutCredentials(s string) string {
+	return urlQuery.ReplaceAllString(urlCredentials.ReplaceAllString(s, "$1"), "$1")
+}
 
 // gitSaid is the line of out, a failed git's output, that says what went
 // wrong, else out's first line, else err; with no credentials of a URL.
@@ -369,10 +396,14 @@ func describeMainUpdate(res any, err *channel.Error) (outcome, detail string) {
 	if len(a.Tags) > 0 {
 		took = append(took, plural(len(a.Tags), "the release tag")+" "+strings.Join(a.Tags, ", "))
 	}
+	detail = "Took " + strings.Join(took, " and ")
 	if len(took) == 0 {
-		return "done", "Nothing to take: " + a.Branch + " has all of " + a.Upstream
+		detail = "Nothing to take: " + a.Branch + " has all of " + a.Upstream
 	}
-	return "done", "Took " + strings.Join(took, " and ")
+	if len(a.Kept) > 0 {
+		detail += fmt.Sprintf(". Kept %s %s, which the remote has at another commit", plural(len(a.Kept), "this clone's tag"), strings.Join(a.Kept, ", "))
+	}
+	return "done", detail
 }
 
 // plural is noun for n of them.

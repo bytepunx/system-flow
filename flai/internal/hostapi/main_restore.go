@@ -42,7 +42,7 @@ type MainRestoreRefusal struct {
 // Why main.restore restored nothing.
 const (
 	MainRestoreGone        = "gone"        // no stash main.stash made is at the commit
-	MainRestoreConflict    = "conflict"    // the stash conflicts with the main checkout's commit
+	MainRestoreConflict    = "conflict"    // the stash conflicts with the main checkout's commit, or a new file of it was committed there since
 	MainRestoreUncommitted = "uncommitted" // a file of the stash is changed, or in the way, in the main checkout
 	MainRestoreRebase      = "rebase"      // the main checkout is mid-rebase
 	MainRestoreMerge       = "merge"       // the main checkout is mid-merge
@@ -105,12 +105,8 @@ func restoreMain(r execx.Runner, root, commit string) (any, *channel.Error) {
 		return nil, mainRestoreRefused(MainRestoreGone, nil, "nothing was restored: no stash that flai made is at "+shortCommit(commit)+"; it may have been dropped since, so look again at the stashes")
 	}
 	s := stashes[i]
-	inTheWay, err := overStash(r, root, s)
-	if err != nil {
-		return nil, failed(errors.New(hostRelative(root, err.Error())))
-	}
-	if len(inTheWay) > 0 {
-		return nil, mainRestoreRefused(MainRestoreUncommitted, inTheWay, fmt.Sprintf("nothing was restored: the main checkout has changes of its own to %s, which the stash would overwrite; commit them, then restore the stash", workitem.Shorten(inTheWay, 10)))
+	if e := overStash(r, root, s); e != nil {
+		return nil, e
 	}
 	head, err := commitAt(r, root, "HEAD")
 	if err != nil {
@@ -144,30 +140,56 @@ func tryStash(r execx.Runner, root, head string, s MainStashed) *channel.Error {
 	})
 }
 
-// overStash are the paths of s the main checkout at root has changes of its
-// own to: those uncommitted, and those the stash holds as untracked where a
-// file is already, committed or ignored ones too.
-func overStash(r execx.Runner, root string, s MainStashed) ([]string, error) {
+// overStash refuses s where the main checkout at root has what its files would
+// overwrite: a file that git restores none over, since the stash holds it as
+// new, whether it was committed since, which no button settles, or is
+// uncommitted or ignored; and uncommitted changes to a file the stash changes.
+func overStash(r execx.Runner, root string, s MainStashed) *channel.Error {
 	dirty, err := storygit.DirtyFiles(r, root)
 	if err != nil {
-		return nil, err
+		return failed(errors.New(hostRelative(root, err.Error())))
 	}
-	var untracked []string
+	var made []string
 	if _, err := commitAt(r, root, s.Commit+"^3"); err == nil {
 		out, err := mainRead(r, root, "the untracked files of the stash "+s.Stash, "ls-tree", "-r", "--name-only", s.Commit+"^3")
 		if err != nil {
-			return nil, err
+			return failed(err)
 		}
-		untracked = outLines(out)
+		made = outLines(out)
 	}
-	var over []string
+	out, err := mainRead(r, root, "the files the main checkout has committed", "ls-tree", "-r", "--name-only", "HEAD")
+	if err != nil {
+		return failed(err)
+	}
+	at := outLines(out)
+	var committed, changed, there []string
 	for _, p := range s.Paths {
 		_, err := os.Lstat(filepath.Join(root, filepath.FromSlash(p)))
-		if slices.Contains(dirty, p) || (err == nil && slices.Contains(untracked, p)) {
-			over = append(over, p)
+		switch {
+		case slices.Contains(made, p) && slices.Contains(at, p):
+			committed = append(committed, p)
+		case slices.Contains(made, p) && err == nil:
+			there = append(there, p)
+		case slices.Contains(dirty, p):
+			changed = append(changed, p)
 		}
 	}
-	return over, nil
+	if len(committed) > 0 {
+		return mainRestoreRefused(MainRestoreConflict, committed, fmt.Sprintf("nothing was restored: the stash holds %s as new, and the main checkout has had it committed since. No button settles that: in a shell on the host, git show %s^3:<file> prints the stash's, to bring what you need of it into the main checkout's", workitem.Shorten(committed, 10), shortCommit(s.Commit)))
+	}
+	if len(changed)+len(there) == 0 {
+		return nil
+	}
+	var why []string
+	if len(changed) > 0 {
+		why = append(why, fmt.Sprintf("the main checkout has changes of its own to %s, which the stash would overwrite: commit them", workitem.Shorten(changed, 10)))
+	}
+	if len(there) > 0 {
+		why = append(why, fmt.Sprintf("the main checkout has a file of its own at %s, which the stash holds as new: move it away", workitem.Shorten(there, 10)))
+	}
+	paths := slices.Concat(changed, there)
+	slices.Sort(paths)
+	return mainRestoreRefused(MainRestoreUncommitted, paths, "nothing was restored: "+strings.Join(why, "; ")+"; then restore the changes again")
 }
 
 // mainRestoreRefused is main.restore's refusal for reason, naming paths.

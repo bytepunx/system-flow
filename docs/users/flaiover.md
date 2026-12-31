@@ -1385,13 +1385,13 @@ Main checkout, at `/ops/checkout`, shows how git stands in the project's own che
 **The branch.** The page names the branch checked out. When that is not main, accepted work lands on it unseen, so the [board](#board) says so at its top too, with a link here. The page lists the commits main lacks and says which change the board's files. There are two ways back, and both keep the commits on the branch and your uncommitted files as they are:
 
 - **Take them to main** brings main to those commits and puts the checkout on main. It is offered only while main has no commit of its own since, and never for a story's branch, whose commits reach main when you accept the story.
-- **Leave them on the branch** puts the checkout on main without them. It is not offered when no branch or tag holds them, since they would be lost.
+- **Leave them on the branch** puts the checkout on main without them. When the checkout is on no branch, the button is **Leave them where they are**, and it is offered only when a branch or a tag holds the commits, since they would be lost.
 
 When main lacks no commit, the button is **Go back on main**.
 
 **The remote.** The page shows where publishing pushes. With no remote, type the URL of the repository on your forge, `https://`, `ssh://`, or `user@host:path`, and press **Add the remote**. Leave out any password or token: the host's git credentials sign in, and flai refuses a URL that holds one. It adds the remote once git can read it there, and pushes nothing. It needs the `push` host action.
 
-**Changes set aside.** Each stash that **Set the changes aside** made is listed with the story it was for, when, and its files. **Restore the changes** puts them back in the checkout and keeps the stash. It restores nothing when they conflict with what was committed since, or when you have changed one of the files again, and names those files.
+**Changes set aside.** Each stash that **Set the changes aside** made is listed with the story it was for, when, and its files. **Restore the changes** puts them back in the checkout and keeps the stash. It restores nothing when they conflict with what was committed since, when the stash holds a new file that was committed since, or when you have changed one of the files again. It names those files.
 
 **Branches left on origin.** Each done or cancelled story whose branch is still on `origin`, as the last fetch saw it, has **Delete the branch on origin**. It deletes the branch only while it is at the commit the page shows. When someone pushed to it since, it is kept, and the page shows the new commit. It needs the `forge` host action.
 

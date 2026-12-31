@@ -700,8 +700,8 @@ func TestARepeatedWriteIsAnsweredFromTheJournal(t *testing.T) {
 	p := withStoryInProgress(t)
 	now := time.Date(2026, 9, 20, 9, 0, 0, 0, time.UTC)
 	for name, c := range good {
-		if coveredSpecs()[name].reads {
-			continue
+		if sp := coveredSpecs()[name]; sp.reads || sp.do != nil {
+			continue // a write flai serve makes itself runs no command to count
 		}
 		rec := &recorder{ran: Ran{Stdout: []byte(`{"n":1}`)}}
 		m := writeMethods(rec.run, func() time.Time { return now }, hostFor(name))[name]
