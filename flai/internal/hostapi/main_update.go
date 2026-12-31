@@ -69,8 +69,8 @@ const (
 	MainUpdateMoved       = "moved"       // main kept moving while the merge was tried
 )
 
-// mainFetchTimeout bounds how long main.update waits for the remote. A git
-// that has not answered by then is left to finish on its own.
+// mainFetchTimeout bounds how long a write waits for the remote. A git that
+// has not answered by then is left to finish on its own.
 var mainFetchTimeout = 2 * time.Minute
 
 // mainUpdateTries is how often main.update makes the merge anew because main
@@ -247,27 +247,12 @@ func offMain(p storygit.ProjectMain) string {
 }
 
 // fetchRemote fetches remote's branches and tags into the clone at root,
-// refusing when git could not within mainFetchTimeout.
+// refusing when git could not.
 func fetchRemote(r execx.Runner, root, remote string) *channel.Error {
-	type result struct {
-		out string
-		err error
+	if _, err := remoteGit(r, root, "fetch", "--tags", remote); err != nil {
+		return mainUpdateRefused(MainUpdateFetch, nil, fmt.Sprintf("nothing was changed: %s could not be fetched from (%s); once it can be, take the remote's commits again", remote, hostRelative(root, err.Error())))
 	}
-	ch := make(chan result, 1)
-	go func() {
-		out, err := r.Run(root, "git", "fetch", "--tags", remote)
-		ch <- result{out, err}
-	}()
-	said := fmt.Sprintf("it did not answer within %s", mainFetchTimeout)
-	select {
-	case res := <-ch:
-		if res.err == nil {
-			return nil
-		}
-		said = gitSaid(res.out, res.err)
-	case <-time.After(mainFetchTimeout):
-	}
-	return mainUpdateRefused(MainUpdateFetch, nil, fmt.Sprintf("nothing was changed: %s could not be fetched from (%s); once it can be, take the remote's commits again", remote, hostRelative(root, said)))
+	return nil
 }
 
 // inScratch runs do in a scratch worktree of the repository at root, checked

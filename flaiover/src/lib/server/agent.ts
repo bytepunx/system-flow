@@ -155,6 +155,8 @@ export const METHODS: Readonly<Record<string, string>> = {
 	// (file.save) (ADR-0147)
 	'file.get': '',
 	'file.save': '',
+	// S-1096: a story's branch deleted from origin, behind the forge host action
+	'forge.branch_delete': '1.136.46',
 	// S-1042: a story's branch pushed to the forge, under the forge host action
 	'forge.push': '1.136.3',
 	// S-0394: a story's pull request, its checks and reviews, as flai serve last read them
@@ -228,6 +230,8 @@ export const METHODS: Readonly<Record<string, string>> = {
 	'kluster.workloads': '',
 	// S-0785: a log flai wrote for the project, read from an offset, the log viewer's feed
 	'log.read': '',
+	// S-1096: the project's origin added, behind the push host action
+	'main.remote': '1.136.46',
 	// S-1096: a stash main.stash made, restored into the main checkout, under no host action
 	'main.restore': '1.136.46',
 	// S-1046: the main checkout's changes a dirty-main hold names, set aside in a named stash,

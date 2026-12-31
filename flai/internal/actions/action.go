@@ -592,3 +592,22 @@ func BackOnMain(commits, branch, main string, count int, wip bool) Action {
 }
 
 func init() { example(BackOnMain(LeaveCommits, "template-upgrade", "main", 2, true)) }
+
+// DeleteOriginBranchLabel is DeleteOriginBranch's label, which the words
+// beside it name the button by (ADR-0402 § 3).
+const DeleteOriginBranchLabel = "Delete the branch on origin"
+
+// DeleteOriginBranch is the operator's deletion of story's branch from origin,
+// where it was shown at commit: forge.branch_delete, asked first since the
+// branch's commits may be nowhere else, and followed through run.status.
+func DeleteOriginBranch(story, commit string) Action {
+	return Action{
+		Method:  "forge.branch_delete",
+		Params:  map[string]any{"id": story, "commit": commit},
+		Label:   DeleteOriginBranchLabel,
+		Follow:  Follow{Kind: FollowRun},
+		Confirm: "Delete story/" + story + " on origin, at the commit " + commit + "? Commits that no other branch has go with it. A branch that someone pushed to since is kept.",
+	}
+}
+
+func init() { example(DeleteOriginBranch("S-0001", strings.Repeat("0a1b", 10))) }

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -168,7 +169,7 @@ func TestMainStatusListsTheFinishedStoriesBranchesOnOrigin(t *testing.T) {
 	}
 	got, err := finishedOnOrigin(execx.System{}, c.root, repo)
 	want := OriginBranch{Story: "S-0001", Title: it.Title, State: "cancelled", Branch: "story/S-0001", Commit: c.git("rev-parse", "origin/main")}
-	if err != nil || len(got) != 1 || got[0] != want {
+	if err != nil || len(got) != 1 || !reflect.DeepEqual(got[0], want) {
 		t.Errorf("with S-0001 cancelled: %+v %v, want %+v", got, err, want)
 	}
 }

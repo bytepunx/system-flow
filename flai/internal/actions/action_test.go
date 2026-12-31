@@ -206,6 +206,10 @@ func TestBackOnMain(t *testing.T) {
 	gives(t, BackOnMain("", "", "main", 0, false), Action{Method: "main.switch", Params: map[string]any{}, Label: "Go back on main", Follow: Follow{Kind: FollowRun}, Confirm: "Put the main checkout, on no branch, back on main? main has all its commits, and uncommitted files are kept."})
 }
 
+func TestDeleteOriginBranch(t *testing.T) {
+	gives(t, DeleteOriginBranch("S-0123", "0a1b2c3d"), Action{Method: "forge.branch_delete", Params: map[string]any{"id": "S-0123", "commit": "0a1b2c3d"}, Label: "Delete the branch on origin", Follow: Follow{Kind: FollowRun}, Confirm: "Delete story/S-0123 on origin, at the commit 0a1b2c3d? Commits that no other branch has go with it. A branch that someone pushed to since is kept."})
+}
+
 func TestChecksClear(t *testing.T) {
 	gives(t, ChecksClear(), Action{Method: "settings.checks_clear", Params: map[string]any{}, Label: "Clear the checks", Follow: Follow{Kind: FollowAnswer}, Confirm: "Clear the host-wide checks? The list and its timeout are removed for good and moved into no project."})
 }

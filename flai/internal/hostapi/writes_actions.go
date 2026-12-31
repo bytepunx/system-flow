@@ -16,6 +16,9 @@ import (
 // ADR-0067): publish.run tags what was accepted since each component's last
 // release and pushes the branch and the tags with the operator's own
 // credentials. Publishing is the one way accepted work reaches the remote.
+// main.update and main.remote need it too, since they serve a publish: the one
+// takes the remote's commits into main, and the other adds the remote
+// (ADR-0429).
 const ActionPush = "push"
 
 // ActionForge is the host action under which flai serve pushes each story
@@ -24,7 +27,8 @@ const ActionPush = "push"
 // names for the forge (S-0393, ADR-0165). flai serve does it from what it
 // sees in the project's files. Under it, too, the story's pull request is
 // merged on the forge when the story is accepted (ADR-0170), and accept.run
-// asks for it of a project under pull-request acceptance only. Off, which
+// asks for it of a project under pull-request acceptance only.
+// forge.branch_delete needs it in any project (ADR-0429). Off, which
 // is the default, nothing is pushed or merged. The agents flai serve starts
 // never hold the token, and flai guard refuses them flai forge push.
 const ActionForge = "forge"
@@ -196,8 +200,8 @@ const ActionKluster = "kluster"
 // Actions are the host actions there are, with what each lets a dashboard
 // do, or, for one no dashboard sees (DashboardSees), what it has flai do.
 var Actions = map[string]string{
-	ActionPush:            "publish when you press Publish: tag what was accepted since each component's last release and push the branch and the tags, with your git credentials, never forced; a holder of the dashboard token can then publish everything accepted and unreleased",
-	ActionForge:           "push each story that moves to review, while acceptance.mode in system-flow.yaml is pull-request, to origin with your git credentials, and open its one pull request against the main branch, or update the one it has, with the forge's token from the variable flai serve forge names (GITHUB_TOKEN for GitHub by default, ADR-0165), never forcing a branch but a story's own that a sync rebased, with --force-with-lease; a push or a request that fails is said on a thread on the story and tried again at the next look. The agents flai serve starts never get the token's variable, and flai guard refuses them flai forge push. Accepting a story merges its pull request on the forge by acceptance.merge_method and deletes its branch on origin (ADR-0170): the dashboard's acceptance runs flai accept here, with the token's variable, and an agent's flai accept asks flai serve to merge. Off, or with acceptance.mode local, nothing is pushed or merged, and under pull-request acceptance every acceptance is refused",
+	ActionPush:            "publish when you press Publish: tag what was accepted since each component's last release and push the branch and the tags, with your git credentials, never forced; a holder of the dashboard token can then publish everything accepted and unreleased. It is also what lets the dashboard take the remote's commits and release tags into main, by a merge that changes nothing when it conflicts, and add the project's origin at a URL you give",
+	ActionForge:           "push each story that moves to review, while acceptance.mode in system-flow.yaml is pull-request, to origin with your git credentials, and open its one pull request against the main branch, or update the one it has, with the forge's token from the variable flai serve forge names (GITHUB_TOKEN for GitHub by default, ADR-0165), never forcing a branch but a story's own that a sync rebased, with --force-with-lease; a push or a request that fails is said on a thread on the story and tried again at the next look. The agents flai serve starts never get the token's variable, and flai guard refuses them flai forge push. Accepting a story merges its pull request on the forge by acceptance.merge_method and deletes its branch on origin (ADR-0170): the dashboard's acceptance runs flai accept here, with the token's variable, and an agent's flai accept asks flai serve to merge. It is also what lets you delete a story's branch from origin on the dashboard, only while it is at the commit you were shown. Off, or with acceptance.mode local, nothing is pushed or merged, and under pull-request acceptance every acceptance is refused",
 	ActionAutoPublish:     "has flai push --pending, run in a shell, first tag a release of everything merged and unreleased since each component's last tag; off, pushing releases nothing and what is accepted waits for Publish or flai release --pending. It is the operator's shell tool, outside the workflow (ADR-0067): no dashboard sees or changes it",
 	ActionAutoApprove:     "has flai's MCP tool permission_prompt allow, without asking you, a flai serve agent's Edit or Write of a path Claude Code protects, such as a file in a .claude/ folder (its settings, hooks, and agent definitions) or .mcp.json but never .git, in its own in-progress story's worktree, which Claude Code run headless refuses without a person's approval, and lets that story's sub-agents make those writes too, which flai guard otherwise refuses them; off, permission_prompt asks the story's owner on a thread and waits for allow. A story whose branch changes such a path is accepted by you only, so you read those changes at acceptance (ADR-0106). It is the operator's shell tool (ADR-0067): no dashboard sees or changes it",
 	ActionAutoUpgrade:     "has flai serve ask flai host to install the newest flai release tagged in this project's history, verified as flai host upgrade --version installs it, and restart flai serve and the MCP servers on it, whenever the flai serving the project is older than that release, checked every minute; it waits while a dashboard write runs in flai serve, asks only once the release is published, and asks again for a published release the host refused no sooner than 15 minutes later; off, flai serve asks you on a thread on the project's system-flow.yaml, once for each newer release. It replaces the flai on this host, so it is the operator's shell tool (ADR-0067, ADR-0158, ADR-0392): no dashboard sees or changes it",

@@ -99,6 +99,8 @@ type OriginBranch struct {
 	State  string `json:"state"`
 	Branch string `json:"branch"`
 	Commit string `json:"commit"`
+	// Actions are the button that deletes it from origin.
+	Actions []ServedAction `json:"actions"`
 }
 
 // readMainStatus reads main.status's answer for repo's main checkout at root
@@ -141,6 +143,9 @@ func (st *MainStatus) serve(host Host, root string) {
 	st.Actions = serveActions(host, root, st.backOnMain())
 	for i, s := range st.Stashes {
 		st.Stashes[i].Actions = serveActions(host, root, []actions.Action{actions.RestoreStash(s.Stash, s.Commit)})
+	}
+	for i, b := range st.Branches {
+		st.Branches[i].Actions = serveActions(host, root, []actions.Action{actions.DeleteOriginBranch(b.Story, b.Commit)})
 	}
 }
 

@@ -51,6 +51,7 @@ var hostAPIWrites = []string{
 	"doc.save",                 // write documents and files
 	"file.get",                 // reads, but flai file show is not a guard read
 	"file.save",                // write documents and files
+	"forge.branch_delete",      // deletes a story's branch from origin
 	"forge.push",               // pushes a story's branch to origin and opens or updates its pull request
 	"formula.run",              // makes a story and its tasks from a formula, and commits them
 	"host.autostart",           // change the host's processes or its flai
@@ -89,6 +90,7 @@ var hostAPIWrites = []string{
 	"kluster.up",               // change the cluster or start a port-forward
 	"kluster.workloads",        // reach the cluster with kubectl, not checked as reads
 	"log.read",                 // reads flai serve's logs for the dashboard, kept from agents as images.log is
+	"main.remote",              // adds the project's origin and fetches from it
 	"main.restore",             // applies a stash to the main checkout
 	"main.stash",               // stashes the main checkout's uncommitted changes
 	"main.switch",              // puts the main checkout on main, and may bring main forward

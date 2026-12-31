@@ -26,7 +26,7 @@ type clone struct {
 	t                   *testing.T
 	root, origin, other string
 	journal             []Entry
-	off                 bool
+	off, forge          bool // push is off, and forge is on
 	calls               int
 }
 
@@ -99,8 +99,10 @@ func (c *clone) project() channel.Project {
 
 func (c *clone) host() Host {
 	return Host{
-		Enabled: func(a, root string) bool { return !c.off && a == ActionPush && root == c.root },
-		Record:  func(e Entry) { c.journal = append(c.journal, e) },
+		Enabled: func(a, root string) bool {
+			return root == c.root && (a == ActionPush && !c.off || a == ActionForge && c.forge)
+		},
+		Record: func(e Entry) { c.journal = append(c.journal, e) },
 	}
 }
 

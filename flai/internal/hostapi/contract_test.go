@@ -216,6 +216,9 @@ func init() { needs("stream.open", "") }
 func init() { needs("settings.checks_move", ActionSettings) }
 func init() { needs("settings.checks_clear", ActionSettings) }
 
+// S-1096: a story's branch deleted from origin, under forge
+func init() { needs("forge.branch_delete", ActionForge) }
+
 // S-1042: a story's branch pushed to the forge, under forge
 func init() { needsInPullRequest("forge.push", ActionForge) }
 
