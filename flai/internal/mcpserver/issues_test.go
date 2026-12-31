@@ -73,7 +73,7 @@ func TestIssueStoryMakesAStoryFromAnOpenIssue(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := issues.Close(closed, "fixed", t0); err != nil {
+	if err := issues.Close(f.repo, closed, "fixed", t0); err != nil {
 		t.Fatal(err)
 	}
 	if _, failed := f.call(t, "issue_story", map[string]any{"id": closed.ID}); !strings.Contains(failed, "I-0002 is closed, so no story was made for it") {
@@ -357,7 +357,7 @@ func TestIssueNewAndBumpRefuseAndWriteNothing(t *testing.T) {
 	if after, _ := os.ReadFile(is.Path); string(after) != string(before) {
 		t.Errorf("a refused bump should leave the issue as it was:\n%s", after)
 	}
-	if err := issues.Close(is, "fixed", t0); err != nil {
+	if err := issues.Close(f.repo, is, "fixed", t0); err != nil {
 		t.Fatal(err)
 	}
 	closed, _ := os.ReadFile(is.Path)

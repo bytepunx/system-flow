@@ -26,13 +26,13 @@ func TestAnInstanceNamesItsStory(t *testing.T) {
 	if !strings.Contains(is.Body, "### 2026-09-16T10:00:00Z\nStory: S-0198.\nfirst\n") {
 		t.Errorf("new names its story first:\n%s", is.Body)
 	}
-	if err := Bump(is, "S-0200", "", "second", t0.Add(time.Hour)); err != nil {
+	if err := Bump(r, is, "S-0200", "", "second", t0.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	if err := Bump(is, "", "", "third, for no story", t0.Add(2*time.Hour)); err != nil {
+	if err := Bump(r, is, "", "", "third, for no story", t0.Add(2*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	if err := Bump(is, "S-0198", "", "fourth", t0.Add(3*time.Hour)); err != nil {
+	if err := Bump(r, is, "S-0198", "", "fourth", t0.Add(3*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(is.Body, "### 2026-09-16T11:00:00Z\nStory: S-0200.\nsecond\n\n### 2026-09-16T12:00:00Z\nthird, for no story\n\n") {
@@ -48,7 +48,7 @@ func TestAnInstanceNamesItsStory(t *testing.T) {
 	if _, err := New(r, NewOptions{Title: "x", Class: "defect", Story: "T-0001", Now: t0}); err == nil {
 		t.Error("a task is not a story")
 	}
-	if err := Bump(is, "nonsense", "", "", t0); err == nil || is.Count != 4 {
+	if err := Bump(r, is, "nonsense", "", "", t0); err == nil || is.Count != 4 {
 		t.Errorf("a bad story is refused before anything changes: %v, count %d", err, is.Count)
 	}
 }
@@ -62,7 +62,7 @@ func TestTheSameSecondJoinNamesAStoryOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, b := range []struct{ story, note string }{{"S-0198", "second"}, {"S-0200", "third"}, {"", "fourth"}} {
-		if err := Bump(is, b.story, "", b.note, t0); err != nil {
+		if err := Bump(r, is, b.story, "", b.note, t0); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -80,7 +80,7 @@ func TestRecordedByListsTheIssuesAStoryRecorded(t *testing.T) {
 	a, _ := New(r, NewOptions{Title: "A", Class: "defect", Story: "S-0198", Now: t0})
 	b, _ := New(r, NewOptions{Title: "B", Class: "defect", Now: t0})
 	c, _ := New(r, NewOptions{Title: "C", Class: "defect", Story: "S-0200", Now: t0})
-	if err := Bump(c, "S-0198", "", "again", t0.Add(time.Hour)); err != nil {
+	if err := Bump(r, c, "S-0198", "", "again", t0.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	var got []string
@@ -675,7 +675,7 @@ func TestOnOpenStoriesListsWhatEachStoryRecordedOnItsBranch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := Bump(mainOne, "S-0005", "", "again on the branch", now); err != nil {
+	if err := Bump(r, mainOne, "S-0005", "", "again on the branch", now); err != nil {
 		t.Fatal(err)
 	}
 	record(five, "Harness fails every second run", "S-0005")
@@ -683,7 +683,7 @@ func TestOnOpenStoriesListsWhatEachStoryRecordedOnItsBranch(t *testing.T) {
 	six := branch("S-0006")
 	record(six, "Found in review", "S-0006")
 	closed := record(six, "Fixed on the branch", "S-0006")
-	if err := Close(closed, "fixed", now); err != nil {
+	if err := Close(r, closed, "fixed", now); err != nil {
 		t.Fatal(err)
 	}
 	record(branch("S-0008"), "Ready, not started", "S-0008")

@@ -52,7 +52,7 @@ func TestFoldMovesTheBranchsIssueIntoTheMainBranchsOfTheSameTitle(t *testing.T) 
 	title := "flai check finds `x` outside the story at close-out"
 	onMain := opened(t, r, title, "10m", "S-0001", t0)
 	branch := opened(t, r, title, "30m", "S-0002", t0.Add(time.Hour))
-	if err := Bump(branch, "S-0002", "20m", "Found again.", t0.Add(2*time.Hour)); err != nil {
+	if err := Bump(r, branch, "S-0002", "20m", "Found again.", t0.Add(2*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	folded, paths, err := Fold(r, []string{filepath.Base(onMain.Path)}, t0.Add(3*time.Hour))
@@ -140,7 +140,7 @@ func TestFoldLeavesAlone(t *testing.T) {
 		}},
 		{"an issue of the title of a closed issue on the main branch", func(t *testing.T, r *workitem.Repo) []string {
 			onMain := opened(t, r, "Flaky sync", "10m", "S-0001", t0)
-			if err := Close(onMain, "fixed", t0.Add(time.Minute)); err != nil {
+			if err := Close(r, onMain, "fixed", t0.Add(time.Minute)); err != nil {
 				t.Fatal(err)
 			}
 			opened(t, r, "Flaky sync", "10m", "S-0002", t0.Add(time.Hour))
@@ -149,7 +149,7 @@ func TestFoldLeavesAlone(t *testing.T) {
 		{"a closed issue the branch added", func(t *testing.T, r *workitem.Repo) []string {
 			onMain := opened(t, r, "Flaky sync", "10m", "S-0001", t0)
 			branch := opened(t, r, "Flaky sync", "10m", "S-0002", t0.Add(time.Hour))
-			if err := Close(branch, "a duplicate", t0.Add(2*time.Hour)); err != nil {
+			if err := Close(r, branch, "a duplicate", t0.Add(2*time.Hour)); err != nil {
 				t.Fatal(err)
 			}
 			return []string{filepath.Base(onMain.Path)}

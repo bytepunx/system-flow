@@ -58,7 +58,7 @@ func TestAnAcceptanceWritesTheSummaryAgainFromTheFilesItCommits(t *testing.T) {
 	if err != nil || len(list) != 1 {
 		t.Fatalf("main's issues %v: %v", list, err)
 	}
-	if err := issues.Bump(list[0], "", "", "seen again", now); err != nil {
+	if err := issues.Bump(repo, list[0], "", "", "seen again", now); err != nil {
 		t.Fatal(err)
 	}
 	summary := issues.SummaryPath(repo)

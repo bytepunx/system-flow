@@ -37,7 +37,7 @@ func version(t *testing.T, text string) *Issue {
 func bumped(t *testing.T, text, story, cost, note string, at time.Time) string {
 	t.Helper()
 	is := version(t, text)
-	if err := Bump(is, story, cost, note, at); err != nil {
+	if err := Bump(repo(t), is, story, cost, note, at); err != nil {
 		t.Fatal(err)
 	}
 	return is.Marshal()
@@ -89,12 +89,12 @@ func TestMergeABumpAndACloseIsAClosedIssueHoldingTheBump(t *testing.T) {
 	base := baseIssue(t)
 	ours := bumped(t, base, "S-0002", "20m", "Occurred again.", t0.Add(time.Hour))
 	closing := version(t, base)
-	if err := Close(closing, "fixed by S-0009", t0.Add(2*time.Hour)); err != nil {
+	if err := Close(repo(t), closing, "fixed by S-0009", t0.Add(2*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	got := merged(t, base, ours, closing.Marshal())
 	want := version(t, ours)
-	if err := Close(want, "fixed by S-0009", t0.Add(2*time.Hour)); err != nil {
+	if err := Close(repo(t), want, "fixed by S-0009", t0.Add(2*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if got != want.Marshal() {
@@ -152,7 +152,7 @@ func remediated(t *testing.T, text string, at time.Time) string {
 func closed(t *testing.T, text, reason string, at time.Time) string {
 	t.Helper()
 	is := version(t, text)
-	if err := Close(is, reason, at); err != nil {
+	if err := Close(repo(t), is, reason, at); err != nil {
 		t.Fatal(err)
 	}
 	return is.Marshal()
@@ -301,7 +301,7 @@ func backdated(t *testing.T, text, story, cost, note string, occurred, recorded 
 	t.Helper()
 	is := version(t, text)
 	first, last := is.FirstReported, is.LastReported
-	if err := Bump(is, story, cost, note, occurred); err != nil {
+	if err := Bump(repo(t), is, story, cost, note, occurred); err != nil {
 		t.Fatal(err)
 	}
 	ts := occurred.UTC().Format(workitem.TimeFormat)
@@ -425,7 +425,7 @@ func TestAddOccurrencesFoldsOneIssueIntoAnother(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := Bump(from, "S-0002", "20m", "Branch's second.", t0.Add(2*time.Hour)); err != nil {
+	if err := Bump(r, from, "S-0002", "20m", "Branch's second.", t0.Add(2*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if err := addOccurrences(into, from); err != nil {

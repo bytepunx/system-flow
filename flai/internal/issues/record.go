@@ -8,11 +8,15 @@ import (
 )
 
 // FindOpenByTitle returns the open issue titled exactly title, the lowest
-// numbered when several are, or nil when none is.
+// numbered when several are, or nil when none is. Both titles are compared as
+// workitem.CleanTitle gives them, the form New writes, so that a title given
+// with a full stop at its end finds the issue New wrote without it, and an
+// issue older than that rule is still found (S-1107).
 func FindOpenByTitle(list []*Issue, title string) *Issue {
+	title = workitem.CleanTitle(title)
 	var found *Issue
 	for _, is := range list {
-		if is.Status == "open" && is.Title == title && (found == nil || num(is.ID) < num(found.ID)) {
+		if is.Status == "open" && workitem.CleanTitle(is.Title) == title && (found == nil || num(is.ID) < num(found.ID)) {
 			found = is
 		}
 	}
@@ -89,7 +93,7 @@ func RecordOnce(r *workitem.Repo, opt NewOptions) (*Issue, Outcome, error) {
 	if HasInstance(is, opt.Story, opt.Note) {
 		return is, Already, nil
 	}
-	if err := Bump(is, opt.Story, opt.Cost, opt.Note, opt.Now); err != nil {
+	if err := Bump(r, is, opt.Story, opt.Cost, opt.Note, opt.Now); err != nil {
 		return nil, "", err
 	}
 	return is, Bumped, nil

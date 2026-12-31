@@ -88,7 +88,7 @@ func TestAnIssuesUsageSurvivesAReadAndAWrite(t *testing.T) {
 	if err != nil || back.Marshal() != string(data) {
 		t.Fatalf("round trip: %v\n%s", err, back.Marshal())
 	}
-	if err := Bump(back, "", "", "again", t0.Add(time.Hour)); err != nil {
+	if err := Bump(r, back, "", "", "again", t0.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	after, _ := os.ReadFile(is.Path)

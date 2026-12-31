@@ -2200,7 +2200,11 @@ func testSyncContinuesOverAnIssueTheAgentMergedByHand(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := issues.Bump(is, "S-0002", "", "Again in S-0002.", issueClock.Add(2*time.Hour)); err != nil {
+	repo, err := workitem.Open(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := issues.Bump(repo, is, "S-0002", "", "Again in S-0002.", issueClock.Add(2*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if _, errOut, code := runInAt(t, b, at, "issue", "summary"); code != 0 {

@@ -660,7 +660,7 @@ func recording(t *testing.T, repo *workitem.Repo, at time.Time, adr int) func(id
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := issues.Bump(is, id, "", "Again in "+id+".", at); err != nil {
+		if err := issues.Bump(wt, is, id, "", "Again in "+id+".", at); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := issues.WriteSummary(wt, at); err != nil {
@@ -735,7 +735,7 @@ func TestTheBatchWritesTheGeneratedFilesAgainAtTheRebasedHeadAfterAStopOnThem(t 
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := issues.Bump(is, story, "", note, at); err != nil {
+		if err := issues.Bump(r, is, story, "", note, at); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := issues.WriteSummary(r, at); err != nil {

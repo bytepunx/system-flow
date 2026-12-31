@@ -393,7 +393,7 @@ func (s *server) issueClose(_ context.Context, _ *mcp.CallToolRequest, in IssueC
 		}
 		return nil, IssueFiledOut{}, err
 	}
-	if err := issues.Close(is, in.Reason, s.now()); err != nil {
+	if err := issues.Close(r, is, in.Reason, s.now()); err != nil {
 		return nil, IssueFiledOut{}, err
 	}
 	out, err := s.filed(r, is, story, issueClosed, in.CommitIn, "close")

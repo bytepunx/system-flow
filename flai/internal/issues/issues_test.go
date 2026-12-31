@@ -47,7 +47,7 @@ func TestLifecycle(t *testing.T) {
 	if err != nil || back.Marshal() != string(raw) {
 		t.Fatalf("round trip: %v", err)
 	}
-	if err := Bump(back, "", "15m", "again", t0.Add(time.Hour)); err != nil {
+	if err := Bump(r, back, "", "15m", "again", t0.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if back.Count != 2 || back.Cost != "10m" || back.LastReported != "2026-09-16T11:00:00Z" || back.FirstReported != "2026-09-16T10:00:00Z" {
@@ -56,7 +56,7 @@ func TestLifecycle(t *testing.T) {
 	if !strings.Contains(back.Body, "### 2026-09-16T11:00:00Z\nagain\n\n## Remediation") {
 		t.Errorf("instance not inserted before remediation:\n%s", back.Body)
 	}
-	if err := Bump(back, "", "", "no cost this time", t0.Add(2*time.Hour)); err != nil || back.Count != 3 || back.Cost != "10m" {
+	if err := Bump(r, back, "", "", "no cost this time", t0.Add(2*time.Hour)); err != nil || back.Count != 3 || back.Cost != "10m" {
 		t.Errorf("bump without cost: %v %+v", err, back)
 	}
 	second, _ := New(r, NewOptions{Title: "Two", Class: "defect", Now: t0})
@@ -75,10 +75,10 @@ func TestLifecycle(t *testing.T) {
 	if strings.Index(s, "[I-0001]") > strings.Index(s, "[I-0002]") {
 		t.Error("most expensive first")
 	}
-	if err := Close(back, "fixed by S-010", t0.Add(3*time.Hour)); err != nil || back.Status != "closed" || !strings.Contains(back.Body, "Closed 2026-09-16T13:00:00Z: fixed by S-010") {
+	if err := Close(r, back, "fixed by S-010", t0.Add(3*time.Hour)); err != nil || back.Status != "closed" || !strings.Contains(back.Body, "Closed 2026-09-16T13:00:00Z: fixed by S-010") {
 		t.Errorf("close: %v %+v", err, back)
 	}
-	if err := Bump(back, "", "", "", t0); err == nil {
+	if err := Bump(r, back, "", "", "", t0); err == nil {
 		t.Error("bump on closed should fail")
 	}
 	list, _ = WriteSummary(r, t0)
@@ -130,7 +130,7 @@ func TestAnIssueWithAnUnknownFieldIsListedAndKept(t *testing.T) {
 	if err != nil || len(list) != 1 || len(list[0].Unknown) != 1 || list[0].Unknown[0].Name != "owner" {
 		t.Fatalf("listing: %v %+v", err, list)
 	}
-	if err := Bump(list[0], "", "", "again", t0.Add(time.Hour)); err != nil {
+	if err := Bump(r, list[0], "", "", "again", t0.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	after, _ := os.ReadFile(is.Path)
@@ -203,7 +203,7 @@ func TestChangedIsTheIssueFileEachWriteWrote(t *testing.T) {
 	if got, err := back.Changed(r); err != nil || got == nil || len(got) != 0 {
 		t.Errorf("an issue only read wrote nothing: %q %v", got, err)
 	}
-	if err := Bump(back, "S-0275", "5m", "again", t0.Add(time.Hour)); err != nil {
+	if err := Bump(r, back, "S-0275", "5m", "again", t0.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if got := changed(back); got != file {
@@ -215,13 +215,13 @@ func TestChangedIsTheIssueFileEachWriteWrote(t *testing.T) {
 	if got := changed(back); got != file {
 		t.Errorf("bump with a report: %q, want %q", got, file)
 	}
-	if err := Close(back, "fixed by S-0275", t0.Add(3*time.Hour)); err != nil {
+	if err := Close(r, back, "fixed by S-0275", t0.Add(3*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if got := changed(back); got != file {
 		t.Errorf("close: %q, want %q", got, file)
 	}
-	if err := Bump(back, "", "", "", t0); err == nil || changed(back) != file {
+	if err := Bump(r, back, "", "", "", t0); err == nil || changed(back) != file {
 		t.Errorf("a refused bump wrote, or forgot what the close wrote: %v %q", err, changed(back))
 	}
 	if _, err := WriteSummary(r, t0); err != nil {
@@ -305,7 +305,7 @@ func TestListParsesAgainOnlyTheIssuesThatChanged(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := Bump(got, "", "", "again", t0.Add(time.Hour)); err != nil {
+	if err := Bump(r, got, "", "", "again", t0.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	past(t, r, 50*time.Minute)
@@ -406,7 +406,7 @@ func TestWritesReplaceTheFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := Bump(is, "", "5m", "again", t0.Add(time.Hour)); err != nil {
+	if err := Bump(r, is, "", "5m", "again", t0.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := WriteSummary(r, t0.Add(time.Hour)); err != nil {

@@ -560,7 +560,7 @@ func TestAFlaiIssueAndADRWriteAreSeenAtTheNextFastLook(t *testing.T) {
 	// within a few fast looks, never the slow look an hour away: the bound is
 	// generous for a loaded host, and still far below the slow interval
 	within := 5 * time.Second
-	if err := issues.Bump(is, "", "5m", "again", now.Add(time.Hour)); err != nil {
+	if err := issues.Bump(repo, is, "", "5m", "again", now.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if !seen(reported, rel(is.Path), within) {

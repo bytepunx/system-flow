@@ -194,7 +194,7 @@ func TestBumpAddsAnImpactSection(t *testing.T) {
 	if err := BumpWith(r, is, BumpOptions{Impact: Impact{PenaltyPerWeek: "99.5"}, Now: t0.Add(time.Hour)}); err != nil {
 		t.Fatal(err)
 	}
-	if err := Bump(is, "", "", "third", t0.Add(2*time.Hour)); err != nil {
+	if err := Bump(r, is, "", "", "third", t0.Add(2*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	want := "### 2026-09-16T11:00:00Z\nOccurred again.\n\n### 2026-09-16T12:00:00Z\nthird\n\n## Impact\n- penalty_per_week: 99.5\n\n## Remediation\n"
@@ -202,7 +202,7 @@ func TestBumpAddsAnImpactSection(t *testing.T) {
 		t.Errorf("impact added before Remediation, instances kept in Instances:\n%s", is.Body)
 	}
 	if err := BumpWith(nil, is, BumpOptions{Report: report, Now: t0}); err == nil {
-		t.Error("a report with no project to find it in should be refused")
+		t.Error("a bump with no project to find the report in and lint for should be refused")
 	}
 }
 
@@ -223,7 +223,7 @@ func TestNamingReportFindsTheIssuesThatNameIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	linkReport(linked, r.Root, report)
-	if err := Close(linked, "fixed", t0.Add(time.Hour)); err != nil {
+	if err := Close(r, linked, "fixed", t0.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if err := linked.Save(); err != nil {

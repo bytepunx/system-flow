@@ -69,7 +69,7 @@ func TestRecordOnce(t *testing.T) {
 	if is, outcome, err = RecordOnce(r, opt); err != nil || outcome != Bumped || is.Count != 3 {
 		t.Fatalf("another story: %v %s %+v", err, outcome, is)
 	}
-	if err := Close(is, "fixed", t0.Add(2*time.Hour)); err != nil {
+	if err := Close(r, is, "fixed", t0.Add(2*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if is, outcome, err = RecordOnce(r, opt); err != nil || outcome != Opened || is.ID != "I-0002" || is.Count != 1 {

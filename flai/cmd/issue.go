@@ -610,7 +610,7 @@ story branch checked out.
 			if err != nil {
 				return err
 			}
-			if err := issues.Close(is, reason, a.now()); err != nil {
+			if err := issues.Close(repo, is, reason, a.now()); err != nil {
 				return err
 			}
 			if _, err := issues.WriteSummary(repo, a.now()); err != nil {

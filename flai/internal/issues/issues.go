@@ -160,7 +160,22 @@ func (is *Issue) Marshal() string {
 	return b.String()
 }
 
-// Save writes the issue.
+// saveLinted writes the issue unless its markdown brings a finding of the
+// project's lint that before, the file's text until now, does not have
+// (S-1107, ADR-0425): it then returns the *mdlint.Error and writes nothing.
+// Every writer that takes text from outside saves through it.
+func (is *Issue) saveLinted(r *workitem.Repo, before string) error {
+	if r == nil {
+		return fmt.Errorf("no project given to lint %s in", is.ID)
+	}
+	if err := r.LintGuard(is.Path, before, is.Marshal()); err != nil {
+		return err
+	}
+	return is.Save()
+}
+
+// Save writes the issue as it is, unlinted: for text already in the
+// repository, as a rebase's merge, a fold, or a story's link writes it.
 func (is *Issue) Save() error {
 	is.written = nil
 	if err := os.MkdirAll(filepath.Dir(is.Path), 0o755); err != nil {
@@ -292,7 +307,7 @@ type NewOptions struct {
 // check refuses what New would refuse, before anything is written, and
 // returns the story and the report, normalised, or empty for none.
 func (opt NewOptions) check(r *workitem.Repo) (story, report string, err error) {
-	if strings.TrimSpace(opt.Title) == "" {
+	if workitem.CleanTitle(opt.Title) == "" {
 		return "", "", fmt.Errorf("a title is required")
 	}
 	if !contains(Classes, opt.Class) {
@@ -316,8 +331,11 @@ func (opt NewOptions) check(r *workitem.Repo) (story, report string, err error) 
 }
 
 // New creates an issue file with count 1; the issue's Changed reports it.
-// Anything it refuses leaves nothing written.
+// The title is written as workitem.CleanTitle gives it. Text the project's
+// markdown lint rejects is refused with an *mdlint.Error (S-1107). Anything it
+// refuses leaves nothing written.
 func New(r *workitem.Repo, opt NewOptions) (*Issue, error) {
+	opt.Title = workitem.CleanTitle(opt.Title)
 	story, report, err := opt.check(r)
 	if err != nil {
 		return nil, err
@@ -341,7 +359,10 @@ func New(r *workitem.Repo, opt NewOptions) (*Issue, error) {
 	if err := is.Validate(); err != nil {
 		return nil, err
 	}
-	return is, is.Save()
+	if err := is.saveLinted(r, ""); err != nil {
+		return nil, err
+	}
+	return is, nil
 }
 
 // BumpOptions describe another occurrence of an issue. Story is the story it
@@ -360,19 +381,23 @@ type BumpOptions struct {
 }
 
 // Bump records another occurrence: count, last_reported, averaged cost, and
-// a new instance in the body naming the story it belongs to, if any. The
-// issue's Changed reports the file it wrote.
-func Bump(is *Issue, story, cost, note string, now time.Time) error {
-	return BumpWith(nil, is, BumpOptions{Story: story, Cost: cost, Note: note, Now: now})
+// a new instance in the body naming the story it belongs to, if any. r is the
+// project the issue is in. The issue's Changed reports the file it wrote.
+func Bump(r *workitem.Repo, is *Issue, story, cost, note string, now time.Time) error {
+	return BumpWith(r, is, BumpOptions{Story: story, Cost: cost, Note: note, Now: now})
 }
 
 // BumpWith records another occurrence as Bump does, and with it the impact
-// and the report opt gives. r is the project the issue is in; it may be nil
-// when opt names no report. Anything it refuses leaves the issue as it was.
-// The issue's Changed reports the file it wrote.
+// and the report opt gives. r is the project the issue is in. Text the
+// project's markdown lint rejects is refused with an *mdlint.Error, but not
+// what the issue already held (S-1107). Anything it refuses leaves the issue
+// as it was. The issue's Changed reports the file it wrote.
 func BumpWith(r *workitem.Repo, is *Issue, opt BumpOptions) error {
 	if is.Status != "open" {
 		return fmt.Errorf("%s is closed; reopen it by editing status, or record a new issue", is.ID)
+	}
+	if r == nil {
+		return fmt.Errorf("no project given to bump %s in", is.ID)
 	}
 	story, err := storyID(opt.Story)
 	if err != nil {
@@ -387,54 +412,61 @@ func BumpWith(r *workitem.Repo, is *Issue, opt BumpOptions) error {
 	if err := opt.Impact.Validate(); err != nil {
 		return err
 	}
-	var report string
-	if strings.TrimSpace(opt.Report) != "" {
-		if r == nil {
-			return fmt.Errorf("no project given to find report %q in", opt.Report)
-		}
-		if report, err = reportPath(r, opt.Report); err != nil {
-			return err
-		}
+	report, err := reportPath(r, opt.Report)
+	if err != nil {
+		return err
 	}
+	next := is.clone()
 	ts := opt.Now.UTC().Format(workitem.TimeFormat)
 	if opt.Cost != "" {
-		if is.Cost == "" {
-			is.Cost = normalise(opt.Cost)
+		if next.Cost == "" {
+			next.Cost = normalise(opt.Cost)
 		} else {
-			old, _ := time.ParseDuration(is.Cost)
-			avg := (old*time.Duration(is.Count) + d) / time.Duration(is.Count+1)
-			is.Cost = normalise(avg.Round(time.Minute).String())
+			old, _ := time.ParseDuration(next.Cost)
+			avg := (old*time.Duration(next.Count) + d) / time.Duration(next.Count+1)
+			next.Cost = normalise(avg.Round(time.Minute).String())
 		}
 	}
-	is.Count++
-	is.LastReported, is.Updated = ts, ts
+	next.Count++
+	next.LastReported, next.Updated = ts, ts
 	note := strings.TrimSpace(opt.Note)
 	if note == "" {
 		note = "Occurred again."
 	}
-	is.Body = insertInstance(is.Body, ts, story, projectLine(opt.Project)+reportLine(report)+note)
+	next.Body = insertInstance(next.Body, ts, story, projectLine(opt.Project)+reportLine(report)+note)
 	if !opt.Impact.IsZero() {
-		is.Body = setImpact(is.Body, opt.Impact)
+		next.Body = setImpact(next.Body, opt.Impact)
 	}
 	if report != "" {
-		linkReport(is, r.Root, report)
+		linkReport(next, r.Root, report)
 	}
-	return is.Save()
+	if err := next.saveLinted(r, is.Marshal()); err != nil {
+		return err
+	}
+	*is = *next
+	return nil
 }
 
-// Close marks the issue closed with a reason under Remediation. The file
-// stays where it is; the issue's Changed reports it.
-func Close(is *Issue, reason string, now time.Time) error {
+// Close marks the issue closed with a reason under Remediation. r is the
+// project the issue is in. A reason the project's markdown lint rejects is
+// refused with an *mdlint.Error, leaving the issue as it was (S-1107). The
+// file stays where it is; the issue's Changed reports it.
+func Close(r *workitem.Repo, is *Issue, reason string, now time.Time) error {
 	if strings.TrimSpace(reason) == "" {
 		return fmt.Errorf("--reason is required")
 	}
 	if is.Status == "closed" {
 		return fmt.Errorf("%s is already closed", is.ID)
 	}
+	next := is.clone()
 	ts := now.UTC().Format(workitem.TimeFormat)
-	is.Status, is.Updated = "closed", ts
-	is.Body = strings.TrimRight(is.Body, "\n") + fmt.Sprintf("\nClosed %s: %s\n", ts, strings.TrimSpace(reason))
-	return is.Save()
+	next.Status, next.Updated = "closed", ts
+	next.Body = strings.TrimRight(next.Body, "\n") + fmt.Sprintf("\nClosed %s: %s\n", ts, strings.TrimSpace(reason))
+	if err := next.saveLinted(r, is.Marshal()); err != nil {
+		return err
+	}
+	*is = *next
+	return nil
 }
 
 // insertInstance adds an occurrence at the end of the Instances section,
@@ -484,7 +516,7 @@ func Summary(list []*Issue, now time.Time) string {
 			tot = d * time.Duration(is.Count)
 			avg, total = normalise(is.Cost), normalise(tot.String())
 		}
-		rows = append(rows, row{tot, fmt.Sprintf("| [%s](%s) | %s | %s | %d | %s | %s | %s |", is.ID, filepath.Base(is.Path), is.Class, is.Title, is.Count, avg, total, is.LastReported)})
+		rows = append(rows, row{tot, fmt.Sprintf("| [%s](%s) | %s | %s | %d | %s | %s | %s |", is.ID, filepath.Base(is.Path), is.Class, tableCell(is.Title), is.Count, avg, total, is.LastReported)})
 	}
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i].total > rows[j].total })
 	var b strings.Builder
@@ -492,6 +524,22 @@ func Summary(list []*Issue, now time.Time) string {
 	b.WriteString("| ID | Class | Title | Count | Avg cost | Total cost | Last reported |\n|----|-------|-------|-------|----------|------------|---------------|\n")
 	for _, r := range rows {
 		b.WriteString(r.text + "\n")
+	}
+	return b.String()
+}
+
+// tableCell is text as a cell of a markdown table: each pipe the text does
+// not escape already is escaped, since a pipe ends the cell even inside a code
+// span (MD056, S-1107).
+func tableCell(text string) string {
+	var b strings.Builder
+	escaped := false
+	for _, c := range text {
+		if c == '|' && !escaped {
+			b.WriteByte('\\')
+		}
+		escaped = c == '\\' && !escaped
+		b.WriteRune(c)
 	}
 	return b.String()
 }
