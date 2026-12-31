@@ -6,6 +6,7 @@ date: 2026-12-31
 supersedes: []
 superseded_by: []
 refines: [ADR-0400, ADR-0401]
+topics: [workflow, merge-queue, acceptance, flai]
 ---
 
 # ADR-0428 A rebase stop of a story waiting before the validating lane always has one who can settle it: a stalled merge goes to the story's agent, each later stop starts it again, and its close-out continues the rebase
