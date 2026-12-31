@@ -7,7 +7,7 @@ status: backlog
 parent: E-0048
 owner: alex
 created: 2026-12-31T12:58:53Z
-updated: 2026-12-31T13:20:53Z
+updated: 2026-12-31T13:27:00Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, devex]
@@ -37,22 +37,22 @@ usage:
           cache_write: 282688
           cost: 3.2079
     - kind: orchestrator
-      seconds: 56
+      seconds: 86
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 16
-          output: 94
-          cache_read: 625666
-          cache_write: 157676
-          cost: 1.0056
+          input: 18
+          output: 126
+          cache_read: 772126
+          cache_write: 160924
+          cost: 1.1978
 draft: true
 forecast:
   duration: 30m
-  delivery: 2027-01-02T12:07:00Z
-  basis: "Its own forecast of 30m; 23rd in the pull order with an in-progress limit of 1, behind S-1102, S-1096, S-1105, S-1108, S-1113, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116 and S-1117."
+  delivery: 2027-01-02T05:08:00Z
+  basis: "Its own forecast of 30m; 23rd in the pull order with an in-progress limit of 1, behind S-1102, S-1096, S-1105, S-1108, S-1113, S-1014, S-1117, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115 and S-1116."
   by: flai
-  at: 2026-12-31T13:20:53Z
+  at: 2026-12-31T13:27:00Z
 ---
 # S-1118 A test tier fails a change that makes a domain of flai's code import one it may not
 

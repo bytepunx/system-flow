@@ -7,7 +7,7 @@ status: backlog
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:41Z
-updated: 2026-12-31T11:34:54Z
+updated: 2026-12-31T13:27:00Z
 transitions: []
 tags: [template, cli]
 topics: [communication, delegation, workflow]
@@ -48,10 +48,10 @@ usage:
 draft: true
 forecast:
   duration: 52m
-  delivery: 2027-01-01T23:50:00Z
-  basis: "Its own forecast of 52m; 20th in the pull order with an in-progress limit of 1, behind S-1102, S-1105, S-1096, S-1108, S-1113, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111 and S-1114."
+  delivery: 2027-01-02T01:58:00Z
+  basis: "Its own forecast of 52m; 21st in the pull order with an in-progress limit of 1, behind S-1102, S-1096, S-1105, S-1108, S-1113, S-1014, S-1117, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111 and S-1114."
   by: flai
-  at: 2026-12-31T11:34:54Z
+  at: 2026-12-31T13:27:00Z
 ---
 # S-1115 Before review, a reader with none of the story's context reads what the story wrote for the operator and says what it understood
 
