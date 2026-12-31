@@ -240,12 +240,29 @@ describe('the done lane of a clone missing published tags (S-0174)', () => {
 		document.body.innerHTML = '';
 	});
 
-	it('leaves out the archived cards and says how to fetch the tags', async () => {
+	// S-1096: the board says when the main checkout is off main, and nothing when it cannot be read.
+	it('says when the main checkout is on another branch, and nothing while that is unknown', async () => {
+		const notice = () => document.querySelector('[data-testid="main-checkout-notice"]');
+		await open({ plans: [] });
+		expect(notice()).toBeNull();
+		unmount(c!);
+		api.mockImplementation(async (url: string) => {
+			if (url === '/api/board') return answer(withDone);
+			if (url === '/api/checkout')
+				return answer({ checked: 'template-upgrade', main: 'main', on_main: false });
+			return answer({ plans: [] });
+		});
+		c = mount(BoardPage, { target: document.body });
+		await settle();
+		expect(notice()!.textContent).toContain('template-upgrade');
+	});
+
+	it('leaves out the archived cards and names the tags, with no command', async () => {
 		await open({ plans: [], remote, unplanned: [], push_enabled: true });
 		expect(shown()).toEqual(['S-0002']);
 		const banner = document.querySelector('[data-testid="publish-behind"]')!.textContent!;
 		expect(banner).toContain('cli/v1.4.0');
-		expect(banner).toContain('git fetch --tags origin');
+		expect(banner).not.toContain('git ');
 	});
 
 	it('shows them while the clone is in step', async () => {

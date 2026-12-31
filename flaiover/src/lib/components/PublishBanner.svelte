@@ -7,15 +7,21 @@
 	// verbatim, same as the review page.
 	// Publishing is the one way accepted work reaches the remote (ADR-0067). A clone missing
 	// release tags its remote has (S-0174), or behind its remote branch (S-0195), offers nothing to
-	// publish and names the command that brings it in step; a remote that could not be asked is a
-	// warning over the plan (S-0174). Accepted items no plan covers are named with why (I-0024).
+	// publish and draws flai's Take the remote's commits, main.update, which brings it in step
+	// (S-1096, ADR-0429); once that run ends the board asks for the plan again, so that Publish comes
+	// back. A flai that sends no such action has UpgradeNotice in its place. A remote that could not
+	// be asked is a warning over the plan (S-0174). Accepted items no plan covers are named with why
+	// (I-0024).
 	// Each item the banner names is a link to it, and so is each artifact ID in flai's text, why an
 	// item is left out and a refusal, drawn with LogText (S-1052).
+	import { actionsOf } from '$lib/actions';
 	import { api } from '$lib/api';
+	import Actions from '$lib/components/Actions.svelte';
 	import DismissibleNotice from '$lib/components/DismissibleNotice.svelte';
 	import HostActionNotice from '$lib/components/HostActionNotice.svelte';
 	import IdLink from '$lib/components/IdLink.svelte';
 	import LogText from '$lib/components/LogText.svelte';
+	import UpgradeNotice from '$lib/components/UpgradeNotice.svelte';
 	import { lagging, type RemoteTags, type Unplanned } from '$lib/publish';
 
 	type PendingItem = { id: string; title: string; level: string };
@@ -38,10 +44,12 @@
 		enabled: boolean;
 		remote?: RemoteTags | null;
 		unplanned?: Unplanned[];
-		/** Told after a publish attempt, success or not, and once the push host action is turned on
-		 * here, so the board and the plan can be asked again. */
+		/** Told after a publish attempt or a take of the remote's commits, success or not, and once the
+		 * push host action is turned on here, so the board and the plan can be asked again. */
 		onpublished?: () => void;
 	} = $props();
+
+	const takes = $derived(actionsOf(remote?.actions));
 
 	let publishing = $state(false);
 	let result = $state<string | null>(null);
@@ -107,12 +115,16 @@
 			{/if}
 		</ul>
 		<p class="mt-1">
-			What was accepted since may already be published, so nothing is offered to publish. In the
-			project's checkout on the host, run
-			<code class="rounded bg-surface px-1 text-ink">{remote.fix}</code>{#if remote.branch}
-				(or rebase onto <span class="font-mono">{remote.branch.upstream}</span> instead of merging){/if},
-			then look again.
+			What was accepted since may already be published, so nothing is offered to publish until this
+			clone has them.
 		</p>
+		<div class="mt-1" data-testid="publish-take">
+			{#if takes.length}
+				<Actions actions={takes} onEnded={() => onpublished?.()} />
+			{:else}
+				<UpgradeNotice need={{ what: "take the remote's commits from the dashboard" }} />
+			{/if}
+		</div>
 	</div>
 {/if}
 {#if unplanned.length > 0}

@@ -2,6 +2,7 @@
 // artifact ID in why an item is left out and in a refused publish, a link.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
+import type { Action } from '$lib/actions';
 import PublishBanner from './PublishBanner.svelte';
 
 const api = vi.fn();
@@ -24,6 +25,18 @@ const plans = [
 		]
 	}
 ];
+/** Take the remote's commits, as flai serves it with the preview. */
+const TAKE: Action = {
+	method: 'main.update',
+	params: {},
+	label: "Take the remote's commits",
+	follow: { kind: 'run' },
+	confirm: "Take the remote's commits and release tags into main?",
+	host_action: 'push',
+	enabled: true
+};
+const buttons = () =>
+	[...document.querySelectorAll('[data-testid="action-button"]')].map((b) => b.textContent!.trim());
 const pending = () => document.querySelector<HTMLElement>('[data-testid="publish-pending"]');
 const behind = () => document.querySelector<HTMLElement>('[data-testid="publish-behind"]');
 // The IDs linked under an element, in order, with where each leads.
@@ -144,7 +157,7 @@ describe('PublishBanner', () => {
 		expect(linked(refused)).toEqual(['S-0102 /items/S-0102', 'TH-0042 /threads?thread=TH-0042']);
 	});
 	// S-0174: a clone missing release tags its remote has is told so, with no plan and no button.
-	it('says which release tags the clone is missing and how to fetch them, offering nothing', () => {
+	it('says which release tags the clone is missing, and asks an older flai to be upgraded', () => {
 		const remote = {
 			remote: 'origin',
 			behind: [
@@ -163,21 +176,24 @@ describe('PublishBanner', () => {
 		expect(text).toContain('This clone is behind origin');
 		expect(text).toContain('missing release tag flai/v1.26.3 (here flai/v1.18.0)');
 		expect(text).toContain('flaiover/v0.32.1 (here none)');
-		expect(text).toContain('run git fetch --tags origin, then look again');
-		expect(text).not.toContain('rebase');
+		expect(text).not.toContain('git ');
 		expect(document.querySelector('[data-testid="publish-behind-branch"]')).toBeNull();
 		expect(pending()).toBeNull();
-		expect(document.querySelectorAll('button')).toHaveLength(0);
+		expect(buttons()).toEqual([]);
+		expect(document.querySelector('[data-testid="publish-take"]')!.textContent).toContain(
+			"cannot take the remote's commits from the dashboard yet"
+		);
 	});
 
-	// S-0195: a clone behind its remote branch is told so the same way, with the fetch and merge to
-	// run on the host, no plan, and no Publish.
-	it('says the clone is behind its remote branch and names the fetch and merge, offering nothing', () => {
+	// S-0195, S-1096: a clone behind its remote branch is told so the same way, with the button that
+	// takes the remote's commits, no plan, no Publish, and no command.
+	it('says the clone is behind its remote branch and takes its commits, offering no Publish', () => {
 		const remote = {
 			remote: 'origin',
 			branch: { upstream: 'origin/main', head: '0123456789abcdef0123', fetched: false },
 			fix: 'git fetch origin && git merge origin/main',
-			message: 'origin/main has commits this clone lacks'
+			message: 'origin/main has commits this clone lacks',
+			actions: [TAKE]
 		};
 		c = mount(PublishBanner, {
 			target: document.body,
@@ -189,12 +205,11 @@ describe('PublishBanner', () => {
 		expect(text).toContain(
 			'origin/main has commits this clone lacks (at 0123456789ab, not fetched here)'
 		);
-		expect(text).toContain('git fetch origin && git merge origin/main');
-		expect(text).toContain('or rebase onto origin/main instead of merging');
+		expect(text).not.toContain('git ');
 		expect(document.querySelector('[data-testid="publish-missing-tag"]')).toBeNull();
 		expect(pending()).toBeNull();
 		expect(document.querySelector('[data-testid="publish-now"]')).toBeNull();
-		expect(document.querySelectorAll('button')).toHaveLength(0);
+		expect(buttons()).toEqual(["Take the remote's commits"]);
 	});
 
 	it('says when the remote head is fetched but not merged, beside missing tags', () => {
@@ -203,7 +218,8 @@ describe('PublishBanner', () => {
 			behind: [{ component: 'flai', local: 'flai/v1.18.0', remote: 'flai/v1.26.3' }],
 			branch: { upstream: 'origin/main', head: 'fedcba9876543210', fetched: true },
 			fix: 'git fetch --tags origin && git merge origin/main',
-			message: 'both'
+			message: 'both',
+			actions: [TAKE]
 		};
 		c = mount(PublishBanner, {
 			target: document.body,
@@ -213,8 +229,84 @@ describe('PublishBanner', () => {
 		const text = behind()!.textContent!.replace(/\s+/g, ' ');
 		expect(text).toContain('missing release tag flai/v1.26.3');
 		expect(text).toContain('fetched here but not merged');
-		expect(text).toContain('git fetch --tags origin && git merge origin/main');
-		expect(document.querySelectorAll('button')).toHaveLength(0);
+		expect(text).not.toContain('git ');
+		expect(buttons()).toEqual(["Take the remote's commits"]);
+	});
+
+	// S-1096: the button runs main.update; whatever comes of it, the board asks for the plan again,
+	// and a refusal for a conflict stays beside the button with the files it names.
+	it("takes the remote's commits, and has the plan asked again when it passes or is refused", async () => {
+		const answers: Record<string, unknown>[] = [];
+		api.mockImplementation(async (path: string, init?: { body?: string }) => {
+			if (path !== '/api/actions') {
+				const failed = answers.length > 1;
+				return answer({
+					state: 'ended',
+					outcome: failed ? 'refused' : 'done',
+					detail: failed
+						? 'nothing was changed: the commits conflict in wip/kanban/board.md'
+						: 'Took 2 commits of origin/main'
+				});
+			}
+			answers.push(JSON.parse(init!.body!));
+			return answer({ data: {} });
+		});
+		const onpublished = vi.fn();
+		c = mount(PublishBanner, {
+			target: document.body,
+			props: {
+				plans: [],
+				enabled: true,
+				onpublished,
+				remote: {
+					remote: 'origin',
+					branch: { upstream: 'origin/main', head: '0123456789abcdef', fetched: false },
+					fix: '',
+					message: '',
+					actions: [TAKE]
+				}
+			}
+		});
+		flushSync();
+		const take = async () => {
+			document.querySelector<HTMLButtonElement>('[data-testid="action-button"]')!.click();
+			flushSync();
+			document.querySelector<HTMLButtonElement>('[data-testid="action-confirm-yes"]')!.click();
+			await settle();
+			await settle();
+		};
+		await take();
+		expect(answers[0]).toMatchObject({
+			method: 'main.update',
+			params: {},
+			host_action: 'push'
+		});
+		expect(onpublished).toHaveBeenCalledTimes(1);
+		expect(behind()!.textContent).toContain('Took 2 commits of origin/main');
+		await take();
+		expect(onpublished).toHaveBeenCalledTimes(2);
+		expect(behind()!.textContent).toContain('conflict in wip/kanban/board.md');
+	});
+
+	it('names the push host action in the place of the button while it is off', async () => {
+		api.mockResolvedValue(answer({ here: true }));
+		c = mount(PublishBanner, {
+			target: document.body,
+			props: {
+				plans: [],
+				enabled: false,
+				remote: {
+					remote: 'origin',
+					behind: [{ component: 'flai', remote: 'flai/v1.26.3' }],
+					fix: '',
+					message: '',
+					actions: [{ ...TAKE, enabled: false }]
+				}
+			}
+		});
+		await settle();
+		expect(document.querySelector('[data-testid="action-off"]')!.textContent).toContain('push');
+		expect(buttons()).toEqual(['Turn on push']);
 	});
 
 	// S-0174: a remote that could not be asked leaves the plan in view, warned, with no button.

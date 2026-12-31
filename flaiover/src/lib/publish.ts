@@ -1,9 +1,11 @@
+import type { Action } from '$lib/actions';
+
 /**
  * How this clone's release tags and branch stand against its remote's (S-0174, S-0195, flai's
  * release.RemoteTags): set on the publish preview only when there is something to say. `behind`
  * names the components whose tags here lag the remote's, and `branch` the remote branch with
- * commits this clone lacks; either way the preview offers no plan, and `fix` is the command that
- * brings the clone in step. `unchecked` says why the remote could not be asked, when the plan is
+ * commits this clone lacks; either way the preview offers no plan, `actions` are the buttons that
+ * bring the clone in step (S-1096), absent from an older flai, and `fix` is the command that does. `unchecked` says why the remote could not be asked, when the plan is
  * this clone's tags alone.
  */
 export type RemoteTags = {
@@ -14,6 +16,7 @@ export type RemoteTags = {
 	unchecked?: string;
 	fix: string;
 	message: string;
+	actions?: Action[];
 };
 
 /** An accepted item no plan covers, with why (I-0024, flai's release.Unplanned). */

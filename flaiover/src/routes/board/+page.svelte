@@ -61,7 +61,9 @@
 		type PlanRun,
 		type Share
 	} from '$lib/activity';
+	import MainCheckoutNotice from '$lib/components/MainCheckoutNotice.svelte';
 	import PublishBanner from '$lib/components/PublishBanner.svelte';
+	import type { MainStatus } from '$lib/checkout';
 	import { doneLane, type RemoteTags, type Unplanned } from '$lib/publish';
 	import DismissibleNotice from '$lib/components/DismissibleNotice.svelte';
 	import IdLink from '$lib/components/IdLink.svelte';
@@ -174,6 +176,18 @@
 			// keep what we had: a failed question is not news
 		}
 	}
+	// How git stands in the project's main checkout, for the notice that it is off main (S-1096). A
+	// flai without main.status, or one that could not read it, leaves the notice out.
+	let checkout = $state<MainStatus | null>(null);
+	async function loadCheckout() {
+		try {
+			const r = await api('/api/checkout');
+			const body = r.ok ? await r.json() : null;
+			checkout = typeof body?.main === 'string' ? body : null;
+		} catch {
+			checkout = null;
+		}
+	}
 	// What flai on the host knows of the agents it started (S-0104): the indicators on each card and
 	// the notice above the board, from one answer. An agent ends without changing a file, so while
 	// one runs the board asks again now and then.
@@ -235,6 +249,7 @@
 	onMount(() => {
 		load();
 		void loadPublish();
+		void loadCheckout();
 		void loadAgents();
 		void loadQueue();
 		void boardSearch.run();
@@ -257,6 +272,7 @@
 			follow(['item'], () => {
 				load();
 				void loadPublish();
+				void loadCheckout();
 				void loadQueue();
 				void boardSearch.run();
 			}),
@@ -793,6 +809,7 @@
 		>
 	{/if}
 </div>
+<MainCheckoutNotice status={checkout} />
 <BoardControls>
 	<!-- the notice keeps its own bottom margin elsewhere; in the pane the column's gap spaces it -->
 	<div class="flex flex-col gap-2 [&>[data-testid=host-agent]]:mb-0">

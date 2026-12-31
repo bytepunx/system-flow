@@ -221,16 +221,20 @@
 	// still enqueued (S-0400). A
 	// story whose change would overwrite the main checkout's uncommitted files is held back until they
 	// are clean, and the panel names it and its files (S-0402) with Set the changes aside, which sets
-	// them aside in a stash named for the hold; once it passes, the panel names the stash and has the
-	// page read the queue again, which batches the story (S-1046). While
+	// them aside in a stash named for the hold; once it passes, the panel names the stash, links the
+	// page that restores it, Ops › Main checkout (S-1096), and has the page read the queue again,
+	// which batches the story (S-1046). While
 	// no batch is under way and the next one waits out merge_queue.coalesce, the panel says when that
 	// window ends and how full the batch is, in place of No batch (S-0552). While the landing's
 	// preflight holds the queue, the panel says since when, each file with its findings, and the
 	// thread to the operator (S-0549). Each story the panel names is a link to it, and so is each
 	// artifact ID in flai's text there, drawn with LogText (S-1052).
+	import { resolve } from '$app/paths';
 	import { actionsOf } from '$lib/actions';
 	import { api } from '$lib/api';
 	import { localTime } from '$lib/localtime';
+	import { projectState } from '$lib/project.svelte';
+	import { projectHref } from '$lib/projectlinks';
 	import Actions from './Actions.svelte';
 	import HostActionNotice from './HostActionNotice.svelte';
 	import IdLink from './IdLink.svelte';
@@ -247,6 +251,8 @@
 		onchanged?: () => void;
 	};
 	let { queue, enabled, writable = false, onchanged }: Props = $props();
+
+	const checkoutHref = $derived(projectHref(resolve('/ops/checkout'), projectState.current));
 
 	const eligible = $derived(queue?.eligible ?? []);
 	const ineligible = $derived(queue?.ineligible ?? []);
@@ -546,8 +552,12 @@
 					<li data-story={s.story} data-testid="merge-queue-set-aside-row">
 						Set aside: <IdLink id={s.story} class="text-ink" />'s changes are in the stash
 						<code class="rounded bg-ground px-1 break-all text-ink">{s.stash}</code>. To get them
-						back once it has landed, restore them from that stash, found by its name, in a shell on
-						the host.
+						back once it has landed, restore them on
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- the path is resolve()d; only ?project= is added -->
+						<a class="underline" href={checkoutHref} data-testid="merge-queue-restore"
+							>Main checkout</a
+						>.
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					</li>
 				{/each}
 			</ul>

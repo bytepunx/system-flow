@@ -1,0 +1,87 @@
+{
+  "examples": [
+    {
+      "name": "Off main",
+      "props": {
+        "status": {
+          "checked": "template-upgrade",
+          "main": "main",
+          "on_main": false,
+          "rebase": false,
+          "merge": false,
+          "ahead": [
+            {
+              "commit": "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567",
+              "subject": "chore: accept S-0123",
+              "wip": true
+            },
+            {
+              "commit": "1111111111111111111111111111111111111111",
+              "subject": "docs: the upgrade",
+              "wip": false
+            }
+          ],
+          "ahead_count": 2,
+          "ahead_wip": true,
+          "ahead_kept": true,
+          "fast_forward": true,
+          "actions": [
+            {
+              "method": "main.switch",
+              "params": {
+                "commits": "take"
+              },
+              "label": "Take them to main",
+              "follow": {
+                "kind": "run"
+              },
+              "confirm": "Bring main to the 2 commits of template-upgrade that it lacks, and put the main checkout on main? The branch is kept, and so are uncommitted files.",
+              "host_action": "",
+              "enabled": true
+            },
+            {
+              "method": "main.switch",
+              "params": {
+                "commits": "leave"
+              },
+              "label": "Leave them on the branch",
+              "follow": {
+                "kind": "run"
+              },
+              "confirm": "Put the main checkout on main without the 2 commits of template-upgrade that it lacks? They stay on the branch, and uncommitted files are kept.",
+              "host_action": "",
+              "enabled": true
+            }
+          ],
+          "remote": {
+            "name": "origin",
+            "url": "https://example.com/acme/harbour.git"
+          },
+          "stashes": [],
+          "branches": []
+        }
+      }
+    },
+    {
+      "name": "A merge waits on main",
+      "props": {
+        "status": {
+          "checked": "main",
+          "main": "main",
+          "on_main": true,
+          "rebase": false,
+          "merge": true,
+          "ahead": [],
+          "ahead_count": 0,
+          "ahead_wip": false,
+          "ahead_kept": false,
+          "fast_forward": false,
+          "actions": [],
+          "remote": null,
+          "stashes": [],
+          "branches": []
+        }
+      }
+    }
+  ]
+}

@@ -434,8 +434,9 @@ describe('MergeQueue', () => {
 			expect(onchanged).toHaveBeenCalledOnce();
 			expect(el('merge-queue-set-aside-row')!.dataset.story).toBe('S-0004');
 			expect(text('merge-queue-set-aside-row')).toBe(
-				`Set aside: S-0004's changes are in the stash ${stash}. To get them back once it has landed, restore them from that stash, found by its name, in a shell on the host.`
+				`Set aside: S-0004's changes are in the stash ${stash}. To get them back once it has landed, restore them on Main checkout.`
 			);
+			expect(el('merge-queue-restore')!.getAttribute('href')).toBe('/ops/checkout');
 			// the page read the queue again, which no longer holds S-0004 back
 			props.queue = running;
 			flushSync();
