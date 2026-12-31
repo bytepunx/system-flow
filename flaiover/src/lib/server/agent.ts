@@ -231,8 +231,10 @@ export const METHODS: Readonly<Record<string, string>> = {
 	// S-1046: the main checkout's changes a dirty-main hold names, set aside in a named stash,
 	// under no host action
 	'main.stash': '1.136.3',
+	// S-1096: how git stands in the main checkout, read under no host action
+	'main.status': '1.136.46',
 	// S-1096: the remote's commits and release tags taken into main, behind the push host action
-	'main.update': '1.136.45',
+	'main.update': '1.136.46',
 	// S-1027: merge.*: a story's rebase merge and a file's lines and blocks read under no host
 	// action, and a block restored, approved, or talked about behind the rebase-merge host action
 	// (ADR-0400 §8)

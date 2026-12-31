@@ -243,9 +243,9 @@ func advice(t *RemoteTags) (fix, message string) {
 	}
 	fix = strings.Join(steps, " && ")
 	if t.Branch == nil {
-		return fix, fmt.Sprintf("%s; fetch the tags with %s, then look again", strings.Join(lags, "; and "), fix)
+		return fix, fmt.Sprintf("%s. The button %s fetches the tags; in a shell, fetch the tags with %s, then look again", strings.Join(lags, "; and "), actions.TakeRemoteLabel, fix)
 	}
-	return fix, fmt.Sprintf("%s. Run %s (or rebase onto %s instead of merging), then flai release --pending again", strings.Join(lags, "; and "), fix, t.Branch.Upstream)
+	return fix, fmt.Sprintf("%s. The button %s merges them; in a shell, run %s (or rebase onto %s instead of merging), then flai release --pending again", strings.Join(lags, "; and "), actions.TakeRemoteLabel, fix, t.Branch.Upstream)
 }
 
 // short is a commit's abbreviated name.
