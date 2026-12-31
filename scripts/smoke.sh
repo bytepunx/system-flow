@@ -8,7 +8,8 @@
 # worktree's own commit, not the main checkout's (I-0348); and check that
 # ci-pins.sh fails a release job that runs the tests with the key (I-0418); and
 # check that no-git-identity.sh, which the Go test runs go through, leaves git
-# none of the host's identity (I-0558).
+# none of the host's identity (I-0558); and check that test-cost.sh counts a
+# package's importers and a landed story's packages (S-1117).
 # In this repository a story runs this once it enters the validating lane, and no
 # close-out does (ADR-0409): before the lane, the repository check is flai
 # verify's check step and the markdown lint the markdown tier. Under flai verify,
@@ -120,6 +121,9 @@ echo "smoke: ci-pins.sh fails GoReleaser before hooks and a release-environment 
 
 echo "smoke: no-git-identity.sh runs a command with none of the host's git identity (I-0558)"
 "$ROOT/scripts/no-git-identity-test.sh"
+
+echo "smoke: test-cost.sh prints each package's test time, its importers, and what each landed story selects (S-1117)"
+"$ROOT/scripts/test-cost-test.sh"
 
 if has markdown:all; then
   echo "smoke: markdown lint: skipped, the markdown tier linted every file in this run"
