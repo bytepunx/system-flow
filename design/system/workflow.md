@@ -1,6 +1,6 @@
 ---
 title: Workflow and board policies
-updated: 2026-12-30
+updated: 2026-12-31
 status: active
 topics: [all]
 ---
@@ -594,7 +594,9 @@ So a test of a package that only imports a changed one, and a test that needs re
 
 ### What a close-out's Go tests run (S-0722)
 
-In this repository a close-out's Go tests run on two cores and without the race detector ([ADR-0411](../adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md)). They are the `go-test` tier, in a close-out as in `flai test`: the changed packages alone, with `-short`. A change to Go code other than tests, `docs/operators/settings.md`, or another source of the settings index also runs the `settings-index` tier, a few tests of `./cmd` by name. Both run `go test -p 1` at `GOMAXPROCS=2`: one package at a time, and the go command, the compiler, and each test binary on two threads of Go code. The `integration-changed` tier, `scripts/integration.sh --packages`, runs only when its suite is named: the changed packages and their importers, without `-short`, with `-p 1` at `GOMAXPROCS=1`, on one core. The commands are in [project-manifest.md](project-manifest.md) and [scripts/README.md](../../scripts/README.md).
+In this repository a close-out's Go tests run on two cores and without the race detector ([ADR-0411](../adrs/0411-this-repository-s-close-out-runs-no-integration-tier-it-runs-the-short-go-tests-of.md)). They are the `go-test` tier, in a close-out as in `flai test`: the changed packages alone, with `-short`. A change to Go code other than tests, `docs/operators/settings.md`, or another source of the settings index also runs the `settings-index` tier, a few tests of `./cmd` by name. A change to a Go file under `flai/` that is neither a test nor under `testdata` also runs the `source-size` tier, the one test `TestNoSourceFileIsOver2000Lines` of `./internal/check`. All three run `go test -p 1` at `GOMAXPROCS=2`: one package at a time, and the go command, the compiler, and each test binary on two threads of Go code. The `integration-changed` tier, `scripts/integration.sh --packages`, runs only when its suite is named: the changed packages and their importers, without `-short`, with `-p 1` at `GOMAXPROCS=1`, on one core. The commands are in [project-manifest.md](project-manifest.md) and [scripts/README.md](../../scripts/README.md).
+
+`source-size` is a second exception to ADR-0411 § 2, beside `settings-index`: a test of a package the story did not change that still runs in its close-out. The test reads every Go file under `flai/`, so a change in any package can break it, and it takes seconds. Left to the lane, it sent S-1089 and S-1101 back after their reviews, each for a file grown past 2,000 lines ([I-0598](../issues/I-0598-the-close-out-runs-testnosourcefileisover2000lines-only-when-the-branch-changes.md)).
 
 The bound is by design in a close-out. More than one story usually closes out at once, and three close-outs under `-race` on every core took the 24-core host to a load of 84. S-0722 set it to one core, and S-1085 to two. Measured on this host for the whole suite:
 

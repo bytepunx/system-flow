@@ -923,7 +923,7 @@ flai/
 └── testdata/
 ```
 
-No non-test Go file under `flai/` is over 2,000 lines (I-0298, S-0631). `TestNoSourceFileIsOver2000Lines` in `flai/internal/check/sourcesize_test.go` holds the limit: it names each file over it, with its count. A file that grows past it is split by responsibility within its own package, keeping its name for the part that stays.
+No non-test Go file under `flai/` is over 2,000 lines (I-0298, S-0631). `TestNoSourceFileIsOver2000Lines` in `flai/internal/check/sourcesize_test.go` holds the limit: it names each file over it, with its count. The `source-size` tier runs it by name in `flai test` and in a close-out, for any changed Go file under `flai/` that is neither a test nor under `testdata`, since the guard reads them all and `go-test` runs the changed packages alone (I-0598, [workflow.md](workflow.md#what-a-close-outs-go-tests-run-s-0722)). A file that grows past it is split by responsibility within its own package, keeping its name for the part that stays.
 
 External processes: `git` and `docker` are invoked as subprocesses and must be on `PATH`. See ADR 0010. `flai components list` also runs `node` for each Svelte sub-project it lists (S-0437), and `flai check`, with `flai file save` and `flai doc save` that run it, for each sub-project that has examples files (S-0443); a check without `node` notes it and goes on. `flai kluster` runs `kluster`, which a project with a `kluster:` block needs on `PATH` ([kluster.md](../tech/kluster.md), S-0577). `flai components serve`, and `flai serve` under the `components` host action, run the sub-project's own `node_modules/.bin/vite`, which needs `node` too (S-0438).
 

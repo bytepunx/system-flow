@@ -1,6 +1,6 @@
 ---
 title: Project manifest
-updated: 2026-12-30
+updated: 2026-12-31
 status: active
 topics: [cli, template]
 ---
@@ -230,11 +230,13 @@ Rules:
 
     | Suite | Tiers |
     |-------|-------|
-    | `static` | `gofmt`, `vet`, `golangci-lint`, `shellcheck`, `markdown`, `flaiover-lint`, `svelte-check` |
+    | `static` | `gofmt`, `vet`, `golangci-lint`, `source-size`, `shellcheck`, `markdown`, `flaiover-lint`, `svelte-check` |
     | `behavior` | `go-test`, `settings-index`, `vitest`, `flaiover-flai`, `design-routes`, `template`, `flaiover` |
     | `integration-changed` | `integration-changed` |
     | `integration` | `integration`, `race` |
     | `smoke` | `smoke`, `gateway` |
+
+    `source-size` runs for a changed Go file under `flai/` that is neither a test nor under `testdata` ([workflow.md](workflow.md#what-a-close-outs-go-tests-run-s-0722)).
 
   - `command`, an argument list run as it stands, never through a shell. `{packages}`, `{importers}`, and `{files}`, each as an argument of its own, stand for what the tier's paths selected, and `flai test` fills them. `{packages}` is the Go packages that hold the selected files, and `{files}` is the files. A tier whose placeholder comes to nothing, such as `{packages}` for files no Go package holds, is left out. Under `flai test --all`, with no `all_command`, `{packages}` and `{importers}` are `./...` and `{files}` is `.`. Any other argument that is a word in braces, such as `{story}`, and a placeholder inside a longer argument are refused.
 
