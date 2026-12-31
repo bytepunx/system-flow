@@ -2,12 +2,12 @@
 id: I-0587
 title: "A tagged flai release whose workflow fails is raised to nobody: flai serve says only that the release is not published, and the host stays behind main"
 class: efficiency
-status: open
+status: closed
 count: 1
 cost: 1h
 first_reported: 2026-12-30T05:54:07Z
 last_reported: 2026-12-30T05:54:07Z
-updated: 2026-12-30T12:33:03Z
+updated: 2026-12-31T04:40:13Z
 ---
 
 # I-0587 A tagged flai release whose workflow fails is raised to nobody: flai serve says only that the release is not published, and the host stays behind main
@@ -32,3 +32,4 @@ git tags flai/v1.136.2 (2026-12-24T17:54Z) to flai/v1.136.8 (2026-12-29T06:20Z) 
 Found by the analysis in [2026-12-30-all.md](../analysis/2026-12-30-all.md).
 
 Story S-1098 remediates this issue, created from it at 2026-12-30T12:33:03Z.
+Closed 2026-12-31T04:40:13Z: S-1098 fixed it. Once a tagged flai release has stayed unpublished for an hour, flai serve opens one thread to the operator, naming the tag and linking its workflow run, and resolves it once a release at or above it is published or running (ADR-0421). TestAReleaseNeverPublishedIsRaisedToTheOperator reproduces the cause, with auto-upgrade on and off.
