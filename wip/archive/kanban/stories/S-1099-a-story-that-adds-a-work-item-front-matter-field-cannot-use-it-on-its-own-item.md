@@ -3,10 +3,10 @@ id: S-1099
 type: story
 nature: improvement
 title: A story that adds a work-item front-matter field cannot use it on its own item before the flai that knows it is released
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-30T12:33:04Z
-updated: 2026-12-31T05:23:35Z
+updated: 2026-12-31T06:14:40Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:13Z
@@ -14,6 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-12-31T04:30:10Z
     by: agent-S-1099
+  - to: review
+    at: 2026-12-31T06:03:48Z
+    by: agent-S-1099
+  - to: validate
+    at: 2026-12-31T06:06:55Z
+    by: flai
+  - to: done
+    at: 2026-12-31T06:14:40Z
+    by: orchestrator
 blocked:
   - from: 2026-12-31T04:30:11Z
     until: 2026-12-31T04:33:56Z
@@ -34,31 +43,48 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 3149
-  estimated: true
-  priced_by: estimate
+  seconds: 5625
+  priced_by: harness
   turns:
     - day: 2026-12-31
-      test_runs: 5
-      work: 31
+      test_runs: 7
+      work: 46
+  subagents:
+    - type: verifier
+      runs: 2
+      calls: 17
+      cost: 1.0363
+      last: 2026-12-31T05:58:14Z
   models:
     - model: claude-opus-5-6
-      input: 82
-      output: 576
-      cache_read: 6553844
-      cache_write: 584748
-      cost: 5.7792
+      input: 1851
+      output: 70857
+      cache_read: 12683127
+      cache_write: 644024
+      cost: 9.1134
+    - model: claude-sonnet-5-6
+      input: 38
+      output: 22621
+      cache_read: 1350535
+      cache_write: 269987
+      cost: 1.0363
   strategic:
     - kind: orchestrator
-      seconds: 202
+      seconds: 298
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 33
-          output: 195
-          cache_read: 1446400
-          cache_write: 259704
-          cost: 2.1639
+          input: 43
+          output: 258
+          cache_read: 1762030
+          cache_write: 353436
+          cost: 2.6839
+        - model: claude-sonnet-5-6
+          input: 16
+          output: 125
+          cache_read: 452831
+          cache_write: 114889
+          cost: 0.2983
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 36m
@@ -78,17 +104,17 @@ finalized:
   at: 2026-12-30T14:55:48Z
 evidence:
   - criterion: The cause I-0561 describes no longer occurs, with a test that reproduces it where one fits
-    commit: dd75069e0633d6ead4dbfe1617908e232834a187
-    files: [flai/internal/check/pending_fields.go, flai/internal/mergequeue/preflight.go, flai/internal/workitem/kept.go]
-    test: TestAStoryUsesTheFieldItsBranchAdds, TestThePreflightDoesNotHoldOnAFieldAStorysBranchAdds, TestAKeptFileOfAFlaiWithMoreFieldsLosesNoField
+    commit: d252a246eabd4b5c38260df5630324ad622e72fe
+    files: [flai/internal/check/pending_fields.go, flai/internal/check/pending_fields_test.go, flai/internal/mergequeue/preflight.go, flai/internal/mergequeue/preflight_test.go, flai/internal/workitem/kept.go]
+    test: "TestAStoryUsesTheFieldItsBranchAdds, against git, in flai test --suite integration-changed; TestThePreflightDoesNotHoldOnAFieldAStorysBranchAdds and TestAKeptFileOfAFlaiWithMoreFieldsLosesNoField in the close-out"
     by: agent-S-1099
-    at: 2026-12-31T05:23:32Z
+    at: 2026-12-31T06:03:45Z
   - criterion: "I-0561 is closed with `flai issue close I-0561 --reason` saying what fixed it"
-    commit: dd75069e0633d6ead4dbfe1617908e232834a187
+    commit: d252a246eabd4b5c38260df5630324ad622e72fe
     files: [design/issues/I-0561-a-story-that-adds-a-work-item-front-matter-field-cannot-use-it-on-its-own-item.md]
-    test: "flai issue close I-0561 --reason; flai check --strict --story S-1099"
+    test: "flai check --strict --story S-1099 in the close-out; the verifier read the reason"
     by: agent-S-1099
-    at: 2026-12-31T05:23:35Z
+    at: 2026-12-31T06:03:46Z
 ---
 # S-1099 A story that adds a work-item front-matter field cannot use it on its own item before the flai that knows it is released
 
@@ -150,3 +176,16 @@ Left out, with why:
 Forecast 1h30m: flai gave 59m, a median times the size. Raised, since this is two code changes with real-git tests, an ADR, and six documents. S-1097, with one code change and five documents, is forecast at 1h9m. S-1073, in the same area, took 1h28m of agent time. The delivery moves by the same 31m.
 
 Cost of delay 90 USD a week: flai's figure, unchanged. It may be low, since I-0566 records its occurrences with no time. It may be high, since the second instance is also counted by S-1097's issue. Neither is measured, so neither moves it.
+- 2026-12-31T06:06:55Z: moved to validate: approved by orchestrator at 2026-12-31T06:05:58Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: d252a246eabd4b5c38260df5630324ad622e72fe
+- Lane: S-1099-20261231T060656Z
+- Enqueued verified: d252a246eabd4b5c38260df5630324ad622e72fe
+- At: 2026-12-31T06:14:40Z
+
+Verdict: both criteria are met at d252a246eabd4b5c38260df5630324ad622e72fe and nothing blocks acceptance; the close-out passed every step there. TestAStoryUsesTheFieldItsBranchAdds skips under -short, so the close-out did not run it; the story's agent cites its integration-changed run, which the verifier did not confirm.
+
+- 1: flai/internal/check/pending_fields.go, flai/internal/check/pending_fields_test.go, flai/internal/check/story.go, flai/internal/check/scope.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/internal/mergequeue/preflight.go, flai/internal/mergequeue/preflight_test.go, flai/internal/workitem/kept.go, flai/internal/workitem/kept_test.go, flai/cmd/check_test.go
+- 2: design/issues/I-0561-a-story-that-adds-a-work-item-front-matter-field-cannot-use-it-on-its-own-item.md, design/issues/summary.md

@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 684.7551
-accrued_seconds: 120218
-tasks_completed: 491
-last_run: 2026-12-31T05:22:24Z
+accrued_cost: 687.2154
+accrued_seconds: 120737
+tasks_completed: 492
+last_run: 2026-12-31T05:46:57Z
 ---
 
 # Curator activity
@@ -3938,3 +3938,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0430, D-0435, D-0554, D-0743, D-0773, D-0810, D-0821, D-0839, D-0841
 - Seconds: 451
 - Cost: 1.8219 USD, estimated
+
+### 2026-12-31T05:46:57Z
+
+- Summary: Took in S-1101, the only story with candidates since the last run, and wrote no new entry; merged S-1101 into D-0554, D-0743 (with TH-1779), D-0821 (with TH-1779), and D-0830 (with TH-1797); absorbed D-0837 into ADR-0423 § Decision; left out its other decisions, as ADR-0423 or `design/system/kluster.md` already states them or they were one-off; absorbed nothing else, having run a design search on all 131 titles active at the start, judged most by the headings it returned, and read 12 likely entries in part (D-0709, D-0712, D-0727, D-0728, D-0733, D-0735, D-0759, D-0772, D-0777, D-0779, D-0813, D-0826), five of them (D-0709, D-0712, D-0727, D-0728, D-0735) against excerpts of the design's text; left D-0838 and D-0840 active, since their stories (S-1099, S-1100) have not landed; `flai digest compact` compacted nothing and updated no entry's citers.
+- Trigger: accepted S-1101
+- Items: D-0554, D-0743, D-0821, D-0830, D-0837
+- Seconds: 519
+- Cost: 2.4603 USD, estimated

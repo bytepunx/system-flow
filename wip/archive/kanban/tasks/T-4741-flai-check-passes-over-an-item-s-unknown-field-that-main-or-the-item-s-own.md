@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 2504
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 39
-      output: 280
-      cache_read: 3116180
-      cache_write: 173331
-      cost: 2.6631
+      input: 469
+      output: 17935
+      cache_read: 3210370
+      cache_write: 163016
+      cost: 2.3068
+    - model: claude-sonnet-5-6
+      input: 38
+      output: 22621
+      cache_read: 1350535
+      cache_write: 269987
+      cost: 1.0363
   strategic:
     - kind: orchestrator
       seconds: 24

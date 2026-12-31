@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 233
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 9
-      output: 77
-      cache_read: 595282
-      cache_write: 62482
-      cost: 0.5325
+      input: 94
+      output: 3586
+      cache_read: 641937
+      cache_write: 32596
+      cost: 0.4613
 ---
 # T-4742 The kept items file is a miss for a flai that reads other item fields than the flai that wrote it
 

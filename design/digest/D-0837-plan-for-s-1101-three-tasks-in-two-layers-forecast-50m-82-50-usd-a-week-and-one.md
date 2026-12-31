@@ -6,8 +6,8 @@ sources: [TH-1779]
 topics: [kluster, deployment, flai, cli, go, flaiover, dashboard, sveltekit, code, all]
 paths: [design/adrs/README.md, flai/internal/kluster/evidence.go, flai/internal/kluster/evidence_test.go, flai/internal/kluster/evidence_git_test.go, flai/internal/kluster/deploy_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster_test.go, flai/cmd/verify_test.go, design/system/kluster.md, docs/users/flai.md, docs/operators/index.md, design/issues/I-0528-flai-serve-s-review-state-job-rebases-a-story-s-branch-before-its-cluster-steps.md, design/issues/summary.md, design/adrs/0423-a-kluster-namespace-s-record-is-at-a-story-s-head-when-no-path-outside-the.md, flai/internal/serve/kluster.go, design/system/flai-cli.md, design/system/flaiover-dashboard.md, flai/internal/kluster/deploy.go, flai/internal/serve/kluster_env.go, flaiover/src/lib/review.test.ts, flaiover/src/lib/review.ts, docs/users/flaiover.md]
 date: 2026-12-31
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0423-a-kluster-namespace-s-record-is-at-a-story-s-head-when-no-path-outside-the.md#decision"
 asked_again: []
 cited: []
 ---

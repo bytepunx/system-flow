@@ -24,16 +24,16 @@ touches: [design/issues/I-0561-a-story-that-adds-a-work-item-front-matter-field-
 after: [T-4741, T-4742]
 usage:
   source: log
-  seconds: 545
+  seconds: 583
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 7
-      output: 65
-      cache_read: 784772
-      cache_write: 20355
-      cost: 0.6518
+      input: 157
+      output: 6022
+      cache_read: 1077886
+      cache_write: 54733
+      cost: 0.7745
   strategic:
     - kind: orchestrator
       seconds: 23

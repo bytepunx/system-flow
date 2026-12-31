@@ -24,16 +24,16 @@ touches: [design/system/work-hierarchy.md, design/system/flai-cli.md, design/sys
 after: [T-4741, T-4742]
 usage:
   source: log
-  seconds: 546
+  seconds: 555
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 7
-      output: 65
-      cache_read: 784772
-      cache_write: 20355
-      cost: 0.6518
+      input: 115
+      output: 4390
+      cache_read: 785752
+      cache_write: 39899
+      cost: 0.5646
 ---
 # T-4743 The design, the guides, and the code-quality rules say how a story uses the front-matter field it adds on its own item
 
