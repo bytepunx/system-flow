@@ -6,7 +6,7 @@ title: TestChecksRunJobWaitsForAFailingRun panics when serveKluster's goroutine 
 status: ready
 owner: alex
 created: 2026-12-30T15:05:18Z
-updated: 2026-12-31T06:14:42Z
+updated: 2026-12-31T06:57:38Z
 transitions:
   - to: ready
     at: 2026-12-31T05:17:11Z
@@ -57,10 +57,10 @@ cost_of_delay:
   at: 2026-12-30T15:35:50Z
 forecast:
   duration: 40m
-  delivery: 2026-12-31T08:04:00Z
-  basis: "Its own forecast of 40m; 2nd in the pull order with an in-progress limit of 1, behind S-1106 and S-1100."
+  delivery: 2026-12-31T07:43:00Z
+  basis: "Its own forecast of 40m; 1st in the pull order with an in-progress limit of 1, with nothing ahead of it."
   by: flai
-  at: 2026-12-31T06:14:42Z
+  at: 2026-12-31T06:57:38Z
 finalized:
   by: orchestrator
   at: 2026-12-30T15:45:01Z
