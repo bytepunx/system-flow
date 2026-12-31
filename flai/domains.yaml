@@ -1,7 +1,7 @@
 # The domains of flai's Go code: which domain each package under flai/ is in,
 # and which domains each may import. design/system/code-domains.md says what
 # each domain is for, what it offers the others, and how the imports of test
-# files are judged.
+# files are judged. ADR-0431 decides it.
 #
 # domains     each package once, as its folder under flai/ ("." is the main
 #             package); a package may always import another of its own domain.
