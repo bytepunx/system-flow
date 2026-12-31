@@ -6,7 +6,7 @@ title: The MCP verify tool says flai serve is not running while it runs, and the
 status: backlog
 owner: alex
 created: 2026-12-30T15:04:50Z
-updated: 2026-12-31T04:38:27Z
+updated: 2026-12-31T04:41:07Z
 transitions: []
 tags: [cli]
 topics: [workflow, acceptance]
@@ -44,7 +44,6 @@ usage:
           cache_read: 924221
           cache_write: 146355
           cost: 1.3625
-draft: true
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 25m
@@ -59,6 +58,9 @@ forecast:
   basis: "Its own forecast of 2h3m; 19th in the pull order with an in-progress limit of 2, behind S-1099, S-1098, S-1100, S-1102, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007 and S-1104."
   by: flai
   at: 2026-12-31T04:38:27Z
+finalized:
+  by: alex
+  at: 2026-12-31T04:41:07Z
 ---
 # S-1105 The MCP verify tool says flai serve is not running while it runs, and the request never reaches its journal
 
