@@ -3,12 +3,18 @@ id: T-4771
 type: task
 nature: remediation
 title: flai/internal/issues refuses a new, bumped, or closed issue whose markdown the project's lint rejects, writing nothing
-status: backlog
+status: in-progress
 parent: S-1107
 owner: alex
 created: 2026-12-30T15:24:37Z
-updated: 2026-12-30T15:24:37Z
-transitions: []
+updated: 2026-12-31T07:21:16Z
+transitions:
+  - to: ready
+    at: 2026-12-31T07:21:16Z
+    by: agent-S-1107
+  - to: in-progress
+    at: 2026-12-31T07:21:16Z
+    by: agent-S-1107
 stream: S-1107
 tags: [cli, issues, tests]
 touches: [design/adrs/README.md, flai/internal/issues/issues.go, flai/internal/issues/record.go, flai/internal/issues/issues_test.go, flai/internal/issues/record_test.go, flai/internal/issues/fold_test.go, flai/internal/issues/impact_test.go, flai/internal/issues/merge_test.go, flai/internal/issues/same_second_test.go, flai/internal/issues/stories_test.go, flai/internal/issues/usage_test.go, flai/cmd/issue.go, flai/cmd/accept_summary_test.go, flai/cmd/stream_sync_test.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go, flai/internal/mergequeue/batch_test.go, flai/internal/serve/serve_test.go]

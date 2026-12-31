@@ -25,14 +25,14 @@ usage:
   source: log
   seconds: 563
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
       input: 5
-      output: 18
-      cache_read: 734496
-      cache_write: 13695
-      cost: 0.6075
+      output: 2479
+      cache_read: 719108
+      cache_write: 29080
+      cost: 0.4261
 ---
 # T-4780 The flai serve stand-ins of flai/cmd's tests end before the test that started them
 

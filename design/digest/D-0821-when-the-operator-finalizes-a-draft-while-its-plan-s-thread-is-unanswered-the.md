@@ -2,7 +2,7 @@
 id: D-0821
 title: When the operator finalizes a draft while its plan's thread is unanswered, the story's agent takes the finalized scope as the choice, builds what it says, and records that in its Decisions
 kind: decision
-sources: [S-1081, TH-1709, TH-1724, S-0387, S-0395, TH-0501, S-0458, TH-0553, S-0564, TH-0845, S-0628, TH-0949, S-0893, TH-1378, S-0978, TH-1499, S-1095, TH-1773, S-1094, TH-1772, S-1097, TH-1775, S-1091, TH-1769, S-1092, TH-1770, S-1098, TH-1776, S-1101, TH-1779, S-1099, TH-1777, S-1106, TH-1787]
+sources: [S-1081, TH-1709, TH-1724, S-0387, S-0395, TH-0501, S-0458, TH-0553, S-0564, TH-0845, S-0628, TH-0949, S-0893, TH-1378, S-0978, TH-1499, S-1095, TH-1773, S-1094, TH-1772, S-1097, TH-1775, S-1091, TH-1769, S-1092, TH-1770, S-1098, TH-1776, S-1101, TH-1779, S-1099, TH-1777, S-1106, TH-1787, S-1100, TH-1778]
 topics: [threads, planning, orchestration, all]
 paths: [design/conventions/strategic-agents.md, design/conventions/work-management.md]
 date: 2026-12-30
@@ -38,6 +38,7 @@ Earlier stories did the same, each from its own Decisions:
 - S-1098: "alex finalized S-1098 with the recommended solution in its Notes and tasks and moved it to ready on 2026-12-30. That is taken as choosing it (D-0821)." It built the solution and kept ADR-0421 `proposed`. The operator confirmed the recommendation on TH-1776 at 2026-12-31T04:35:38Z, over 13 hours after the story started, and the agent then accepted the ADR.
 - S-1101 built the solution TH-1779 recommended "before the operator confirmed it: it is on this branch alone and can be undone, and the move to review stays held until the thread is settled." alex had finalized the draft on 2026-12-30. They confirmed the recommendation on TH-1779 at 2026-12-31T04:29:13Z, over 11 hours after the story started, and the agent moved it to review two minutes later.
 - S-1099: "TH-1777 has no written answer. alex moved S-1099 to ready at 2026-12-30T14:56:13Z, after the plan and the orchestrator's recommendation were on the thread, with the solution in its Notes and tasks. As D-0821 says, that is taken as the choice, and the plan is built as written." The operator confirmed the recommendation on TH-1777 at 2026-12-31T04:33:55Z, under four minutes after the story started, so its agent recorded ADR-0424 `accepted` from the start.
+- S-1100: "alex finalized the draft at 2026-12-30T14:55:50Z with the solution written in its tasks and moved it to ready, which is taken as the choice (D-0821)." It built the solution, with the two points the orchestrator had added in its recommendation, since "neither goes against the finalized tasks", and kept ADR-0420 `proposed`. The operator confirmed the recommendation on TH-1778 at 2026-12-31T04:39:02Z, and the agent then accepted the ADR.
 
 This has limits:
 
@@ -47,4 +48,4 @@ This has limits:
 - The agent does not reply on a thread that holds another's pending recommendation (D-0743).
 - An open thread on the story still holds its move to review ([ADR-0410](../adrs/0410-a-story-s-move-to-review-refuses-while-a-thread-on-it-is-open-or-answered-and.md)), so the thread is resolved with this reason by whoever may resolve it. S-1081's agent did so on TH-1724, and the orchestrator on TH-1378 and TH-1709.
 
-Sources: the Decisions of the narratives of S-1081, S-0387, S-0395, S-0458, S-0564, S-0628, S-0893, S-0978, S-1095, S-1094, S-1097, S-1091, S-1092, S-1098, S-1101, S-1099, and S-1106 (`wip/archive/agents/<story>.md`); TH-1709, TH-1724, TH-0501, TH-0553, TH-0845, TH-0949, TH-1378, TH-1499, TH-1773, TH-1772, TH-1775, TH-1769, TH-1770, TH-1776, TH-1779, TH-1777, and TH-1787.
+Sources: the Decisions of the narratives of S-1081, S-0387, S-0395, S-0458, S-0564, S-0628, S-0893, S-0978, S-1095, S-1094, S-1097, S-1091, S-1092, S-1098, S-1101, S-1099, S-1106, and S-1100 (`wip/archive/agents/<story>.md`); TH-1709, TH-1724, TH-0501, TH-0553, TH-0845, TH-0949, TH-1378, TH-1499, TH-1773, TH-1772, TH-1775, TH-1769, TH-1770, TH-1776, TH-1779, TH-1777, TH-1787, and TH-1778.

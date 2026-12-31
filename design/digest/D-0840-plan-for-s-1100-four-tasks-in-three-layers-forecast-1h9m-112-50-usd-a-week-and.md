@@ -6,8 +6,8 @@ sources: [TH-1778]
 topics: [orchestration, flai, cli, go, code, all]
 paths: [design/adrs/README.md, flai/internal/threads/permission.go, flai/internal/threads/permission_test.go, flai/internal/threads/threads.go, flai/internal/ask/ask.go, flai/internal/ask/ask_test.go, flai/internal/mcpserver/permission.go, flai/internal/mcpserver/permission_test.go, docs/users/flai.md, design/system/strategic-agents.md, design/system/flai-cli.md, design/issues/I-0571-confirming-the-orchestrator-s-allow-recommendation-on-a-permission-thread.md, design/issues/summary.md, design/adrs/0420-the-owner-s-confirmation-of-a-recommendation-on-a-permission-thread-is-their.md]
 date: 2026-12-31
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0420-the-owner-s-confirmation-of-a-recommendation-on-a-permission-thread-is-their.md#decision"
 asked_again: []
 cited: []
 ---

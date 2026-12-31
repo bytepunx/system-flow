@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 692.8483
-accrued_seconds: 121773
-tasks_completed: 494
-last_run: 2026-12-31T07:07:01Z
+accrued_cost: 694.0760
+accrued_seconds: 122079
+tasks_completed: 495
+last_run: 2026-12-31T07:19:02Z
 ---
 
 # Curator activity
@@ -3962,3 +3962,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0821, D-0830, D-0842
 - Seconds: 555
 - Cost: 2.8779 USD, estimated
+
+### 2026-12-31T07:19:02Z
+
+- Summary: Took in S-1100, the only story with candidates since the last run: wrote D-0843 (an owner's resolve with no words on a permission thread refuses the write, even when their `allow` follows, I-0597 still open), which replaces the half of D-0828 that still holds; merged S-1100 into D-0554, D-0743, D-0821, and D-0841, the last three with TH-1778; absorbed D-0840 into ADR-0420 § Decision and D-0828 into ADR-0420 § Consequences; left out S-1100's other decisions as one-off; absorbed nothing else, having run a design search on every active title but judged the rest by the headings it returned, without reading those sections; `flai digest compact` compacted nothing and updated no entry's citers.
+- Trigger: accepted S-1100
+- Items: D-0554, D-0743, D-0821, D-0828, D-0840, D-0841, D-0843
+- Seconds: 306
+- Cost: 1.2277 USD, estimated

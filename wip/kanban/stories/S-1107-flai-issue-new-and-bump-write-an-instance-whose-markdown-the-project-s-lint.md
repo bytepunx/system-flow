@@ -3,14 +3,17 @@ id: S-1107
 type: story
 nature: remediation
 title: flai issue new and bump write an instance whose markdown the project's lint rejects, which stops every story entering validate until a branch fixes it
-status: ready
+status: in-progress
 owner: alex
 created: 2026-12-30T15:05:03Z
-updated: 2026-12-31T07:13:49Z
+updated: 2026-12-31T07:19:55Z
 transitions:
   - to: ready
     at: 2026-12-31T04:42:34Z
     by: alex
+  - to: in-progress
+    at: 2026-12-31T07:19:55Z
+    by: agent-S-1107
 tags: [cli, issues]
 topics: [testing, docs, issues, adr]
 touches: [design/adrs/README.md, flai/internal/issues/issues.go, flai/internal/issues/record.go, flai/internal/issues/issues_test.go, flai/internal/issues/record_test.go, flai/internal/issues/fold_test.go, flai/internal/issues/impact_test.go, flai/internal/issues/merge_test.go, flai/internal/issues/same_second_test.go, flai/internal/issues/stories_test.go, flai/internal/issues/usage_test.go, flai/cmd/issue.go, flai/cmd/issue_test.go, flai/cmd/check.go, flai/cmd/check_test.go, flai/cmd/accept_summary_test.go, flai/cmd/stream_sync_test.go, flai/internal/mcpserver/issues.go, flai/internal/mcpserver/issues_test.go, flai/internal/mergequeue/batch_test.go, flai/internal/serve/serve_test.go, docs/users/flai-reference.md, docs/users/flai.md, design/system/flai-cli.md, design/system/continuous-improvement.md, design/issues/I-0605-flai-issue-new-and-bump-write-an-instance-whose-markdown-the-project-s-lint.md, design/issues/I-0613-flai-issue-new-bump-and-close-write-a-title-note-or-reason-into-design-issues.md, design/issues/summary.md]

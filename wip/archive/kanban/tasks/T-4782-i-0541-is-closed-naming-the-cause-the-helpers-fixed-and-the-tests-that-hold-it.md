@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 9
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
       input: 2
-      output: 4
-      cache_read: 308549
-      cache_write: 3523
-      cost: 0.2534
+      output: 1034
+      cache_read: 299942
+      cache_write: 12129
+      cost: 0.1777
 ---
 # T-4782 I-0541 is closed, naming the cause, the helpers fixed, and the tests that hold it
 

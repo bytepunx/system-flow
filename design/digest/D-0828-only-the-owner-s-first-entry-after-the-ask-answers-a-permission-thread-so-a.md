@@ -6,8 +6,8 @@ sources: [S-1090, I-0597, TH-1765, TH-1766, S-1069, I-0571, TH-1687, TH-1692]
 topics: [flai, threads, delegation]
 paths: [flai/internal/ask/ask.go, ".claude/agents"]
 date: 2026-12-30
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/adrs/0420-the-owner-s-confirmation-of-a-recommendation-on-a-permission-thread-is-their.md#consequences"
 asked_again: []
 cited: [S-1100, T-4748, TH-1778]
 ---

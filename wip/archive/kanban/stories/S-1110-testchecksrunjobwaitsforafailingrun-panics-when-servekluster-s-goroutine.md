@@ -3,10 +3,10 @@ id: S-1110
 type: story
 nature: remediation
 title: TestChecksRunJobWaitsForAFailingRun panics when serveKluster's goroutine reports after its test ended
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-30T15:05:18Z
-updated: 2026-12-31T07:12:33Z
+updated: 2026-12-31T07:31:20Z
 transitions:
   - to: ready
     at: 2026-12-31T05:17:11Z
@@ -14,6 +14,15 @@ transitions:
   - to: in-progress
     at: 2026-12-31T06:57:45Z
     by: agent-S-1110
+  - to: review
+    at: 2026-12-31T07:19:48Z
+    by: agent-S-1110
+  - to: validate
+    at: 2026-12-31T07:22:40Z
+    by: flai
+  - to: done
+    at: 2026-12-31T07:31:20Z
+    by: orchestrator
 tags: [cli, tests]
 topics: [testing]
 touches: [flai/cmd/kluster_test.go, flai/cmd/kluster_container_test.go, flai/cmd/verify_test.go, flai/cmd/accept_resolve_test.go, flai/internal/mcpserver/kluster_test.go, flai/internal/mcpserver/verify_test.go, design/issues/I-0541-testchecksrunjobwaitsforafailingrun-panics-when-servekluster-s-goroutine.md, design/issues/summary.md, design/issues/I-0618-testinstalledflaioutputthatisnotaresultisanerror-fails-with-text-file-busy-when.md, design/issues/I-0619-goroutines-in-the-tests-of-the-mcp-server-and-flai-order-can-report-on-a-test.md]
@@ -27,20 +36,31 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 673
-  estimated: true
-  priced_by: estimate
+  seconds: 1334
+  priced_by: harness
   turns:
     - day: 2026-12-31
-      test_runs: 4
-      work: 8
+      test_runs: 5
+      work: 24
+  subagents:
+    - type: verifier
+      runs: 3
+      calls: 15
+      cost: 0.6742
+      last: 2026-12-31T07:19:19Z
   models:
     - model: claude-opus-5-6
-      input: 26
-      output: 119
-      cache_read: 2390009
-      cache_write: 296368
-      cost: 2.1812
+      input: 62
+      output: 29181
+      cache_read: 8464878
+      cache_write: 342314
+      cost: 5.0154
+    - model: claude-sonnet-5-6
+      input: 36
+      output: 14400
+      cache_read: 659154
+      cache_write: 185689
+      cost: 0.6742
   strategic:
     - kind: planner
       seconds: 219
@@ -53,15 +73,21 @@ usage:
           cache_write: 300214
           cost: 3.4478
     - kind: orchestrator
-      seconds: 147
+      seconds: 231
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 22
-          output: 102
-          cache_read: 1305000
-          cache_write: 157100
-          cost: 1.8561
+          input: 32
+          output: 183
+          cache_read: 1612175
+          cache_write: 238855
+          cost: 2.3513
+        - model: claude-sonnet-5-6
+          input: 16
+          output: 95
+          cache_read: 397145
+          cache_write: 77046
+          cost: 0.25
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 20m
@@ -79,6 +105,19 @@ forecast:
 finalized:
   by: orchestrator
   at: 2026-12-30T15:45:01Z
+evidence:
+  - criterion: The cause I-0541 describes no longer occurs, with a test that reproduces it where one fits
+    commit: e16fd487d534e4a3247bc6a9524f1d8e8b1fa458
+    files: [flai/cmd/kluster_test.go, flai/cmd/kluster_container_test.go, flai/cmd/verify_test.go, flai/cmd/accept_resolve_test.go, flai/internal/mcpserver/kluster_test.go, flai/internal/mcpserver/verify_test.go]
+    test: "TestFlaiServeStandInsEndBeforeTheirTest and TestFlaiServeStandInsStopWaitingWhenTheirTestEnds in both packages; the first failed and panicked before the fix"
+    by: agent-S-1110
+    at: 2026-12-31T07:19:41Z
+  - criterion: "I-0541 is closed with `flai issue close I-0541 --reason` saying what fixed it"
+    commit: e16fd487d534e4a3247bc6a9524f1d8e8b1fa458
+    files: [design/issues/I-0541-testchecksrunjobwaitsforafailingrun-panics-when-servekluster-s-goroutine.md, design/issues/summary.md]
+    test: "I-0541 has status closed with its reason, and summary.md no longer lists it; flai check passed in the close-out"
+    by: agent-S-1110
+    at: 2026-12-31T07:19:41Z
 ---
 # S-1110 TestChecksRunJobWaitsForAFailingRun panics when serveKluster's goroutine reports after its test ended
 
@@ -87,8 +126,8 @@ finalized:
 This story remediates [I-0541](../../../design/issues/I-0541-testchecksrunjobwaitsforafailingrun-panics-when-servekluster-s-goroutine.md), "TestChecksRunJobWaitsForAFailingRun panics when serveKluster's goroutine reports after its test ended". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0541 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0541 is closed with `flai issue close I-0541 --reason` saying what fixed it
+- [x] The cause I-0541 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0541 is closed with `flai issue close I-0541 --reason` saying what fixed it
 
 ## Tasks
 - T-4780 The flai serve stand-ins of flai/cmd's tests end before the test that started them
@@ -121,3 +160,16 @@ No touch is a folder. `flai/cmd/checks_test.go`, which holds the test the title 
 - **Forecast, 40m:** raised from flai's 29m. S-1024 fixed this race in one test, and another race in a second test, in 69m of agent time. This story has one known cause and one fix, but six helpers, and it proves the fix with a widened race as S-1024 did.
 - **Cost of delay, 50 USD a week:** flai's figure from the inputs, unchanged. The race is still on main, and one loss of 20m in its first week is all there is to go by.
 - **No `after`:** the story reads no other open story's output. S-1101 also changes `flai/cmd/verify_test.go`, which a trial merge judges.
+- 2026-12-31T07:22:40Z: moved to validate: approved by orchestrator at 2026-12-31T07:21:46Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: e16fd487d534e4a3247bc6a9524f1d8e8b1fa458
+- Lane: S-1110-20261231T072241Z
+- Enqueued verified: e16fd487d534e4a3247bc6a9524f1d8e8b1fa458
+- At: 2026-12-31T07:31:20Z
+
+Verdict: both criteria are met at e16fd487d534e4a3247bc6a9524f1d8e8b1fa458; nothing blocks acceptance.
+
+- 1: flai/cmd/kluster_test.go, flai/cmd/kluster_container_test.go, flai/cmd/verify_test.go, flai/cmd/accept_resolve_test.go, flai/internal/mcpserver/kluster_test.go, flai/internal/mcpserver/verify_test.go
+- 2: design/issues/I-0541-testchecksrunjobwaitsforafailingrun-panics-when-servekluster-s-goroutine.md, design/issues/summary.md
