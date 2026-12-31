@@ -714,11 +714,18 @@ func (j *stateJob) flaiCommand(out io.Writer) string {
 }
 
 // verifyArgv is flai's verify of the job's story for suite, with no tier left
-// to the merge queue, as the executable flai names it.
+// to the merge queue, as the executable flai names it. In the validating lane
+// it judges the branch over the commit of main the job's rebase ran over,
+// when recordBase read it: what main brought in since is mainMoved's to judge
+// alone, so that a move that cannot reach the story does not fail the suite
+// (I-0559, ADR-0426).
 func (j *stateJob) verifyArgv(flai, suite string) []string {
 	argv := []string{flai, "verify", j.story, "--all"}
 	if suite != allSuites {
 		argv = append(argv, "--suite", suite)
+	}
+	if j.over != "" {
+		argv = append(argv, "--over", j.over)
 	}
 	return argv
 }

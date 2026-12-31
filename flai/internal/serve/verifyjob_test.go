@@ -905,6 +905,19 @@ func newContainerLab(t *testing.T, has bool) (*verifyLab, *fakeCloseOut) {
 	t.Helper()
 	lab := newVerifyLab(t, true)
 	lab.release()
+	runsInContainer(t, lab)
+	fake := &fakeCloseOut{}
+	lab.pass.run = fake.run
+	lab.pass.exe = func() (string, error) { return hostFlai, nil }
+	lab.pass.o.Docker = imageDocker{has: has}
+	return lab, fake
+}
+
+// runsInContainer has the project of lab run its agents on the container
+// harness, whose image the host has, and the story's worktree hold its git
+// pointers as git worktree add leaves them.
+func runsInContainer(t *testing.T, lab *verifyLab) {
+	t.Helper()
 	root := lab.repo.Root
 	if err := os.WriteFile(filepath.Join(root, "system-flow.yaml"), []byte("version: 1\nname: t\nkey: t\nlayout:\n  design: design\n  docs: docs\n  wip: wip\nagent:\n  harness: container\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -920,11 +933,7 @@ func newContainerLab(t *testing.T, has bool) (*verifyLab, *fakeCloseOut) {
 		t.Fatal(err)
 	}
 	lab.write(".git", "gitdir: "+reg+"\n")
-	fake := &fakeCloseOut{}
-	lab.pass.run = fake.run
-	lab.pass.exe = func() (string, error) { return hostFlai, nil }
-	lab.pass.o.Docker = imageDocker{has: has}
-	return lab, fake
+	lab.pass.o.Docker = imageDocker{has: true}
 }
 
 // sandboxImage is the image of the inner harness claude-code that the

@@ -1,6 +1,7 @@
 package serve
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -12,7 +13,9 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
+	"github.com/bytepunx/system-flow/flai/internal/harness"
 	"github.com/bytepunx/system-flow/flai/internal/hostapi"
+	"github.com/bytepunx/system-flow/flai/internal/metrics"
 	"github.com/bytepunx/system-flow/flai/internal/preview"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -73,6 +76,34 @@ func (g *mainGit) move(head string, paths ...string) {
 	g.head, g.paths = head, paths
 }
 
+// syncStop is what the sync step of a suite's flai verify, run as argv,
+// finds of main, as cmd's verify judges it: "" while the branch contains main,
+// main moved only under flai's folders, or argv judges the branch over the
+// commit it was rebased over (--over, ADR-0426).
+func (g *mainGit) syncStop(argv []string) string {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if i := slices.Index(argv, "--over"); i >= 0 {
+		if i+1 < len(argv) && argv[i+1] == g.over {
+			return ""
+		}
+		return "the branch does not contain main at " + strings.Join(argv[i+1:], " ")
+	}
+	outside := slices.DeleteFunc(slices.Clone(g.paths), func(p string) bool {
+		return strings.HasPrefix(p, "wip/") || strings.HasPrefix(p, "design/digest/") || strings.HasPrefix(p, "design/issues/")
+	})
+	if g.head == g.over || len(outside) == 0 {
+		return ""
+	}
+	return "the branch does not contain main, 1 commit behind it, which changes paths outside flai's folders: " + strings.Join(outside, ", ")
+}
+
+// laneSuiteArgv is suiteArgv as the job of a story in the validating lane,
+// rebased over the commit over of main, runs it.
+func laneSuiteArgv(story, suite, over string) string {
+	return suiteArgv(story, suite) + " --over " + over
+}
+
 // laneStoryChange is the Go file the lab's story changes, in a package of
 // its own that imports nothing of the project's.
 const laneStoryChange = "flai/internal/a/a.go"
@@ -83,7 +114,8 @@ const laneStoryChange = "flai/internal/a/a.go"
 // passing flai verify recorded, over a merge base of its own that git cannot
 // list main's paths from: the lane's job judges from the commit its rebase
 // ran over. Its suites, integration and smoke, select the project's Go
-// files. When during is given, the job's integration suite runs it once.
+// files, and each stops at its sync step as flai verify does (syncStop). When
+// during is given, the job's integration suite runs it once, past that step.
 func newMainLab(t *testing.T) (*landLab, *mainGit, func(during func())) {
 	t.Helper()
 	lab := newLandLab(t)
@@ -123,10 +155,17 @@ func newMainLab(t *testing.T) (*landLab, *mainGit, func(during func())) {
 	var hook func()
 	pass := passing(lab.verifyLab)
 	lab.fake.answer = func(argv []string, out io.Writer) int {
-		switch strings.Join(argv, " ") {
-		case syncArgv(lab.story):
+		cmd := strings.Join(argv, " ")
+		if cmd == syncArgv(lab.story) {
 			git.rebased()
-		case suiteArgv(lab.story, "integration"):
+		}
+		if strings.Contains(cmd, " verify "+lab.story+" ") {
+			if stop := git.syncStop(argv); stop != "" {
+				_, _ = fmt.Fprintf(out, "failed sync (1ms)\n    %s\nverify: %s stopped at sync (failed)\n", stop, lab.story)
+				return 1
+			}
+		}
+		if strings.Contains(cmd, " --suite integration") {
 			mu.Lock()
 			h := hook
 			hook = nil
@@ -240,5 +279,160 @@ func TestALaneJobRestartsAtMainsNewHeadOverAMoveThatOverlapsTheStory(t *testing.
 	}
 	if n := len(lab.laneEntries(laneRestartedMethod)); n != 1 {
 		t.Errorf("lane.restarted was journalled %d times, want once", n)
+	}
+}
+
+// suitesRun are the flai verify commands the lab ran, in order.
+func (lab *landLab) suitesRun() []string {
+	var out []string
+	for _, argv := range argvs(lab.fake.ran()) {
+		if cmd := strings.Join(argv, " "); strings.Contains(cmd, " verify "+lab.story+" ") {
+			out = append(out, cmd)
+		}
+	}
+	return out
+}
+
+// I-0559, ADR-0426: main gains a commit outside flai's folders, by a path the
+// story does not change, while the lane's job runs its first suite. The next
+// suite judges the branch over the commit the job rebased it over, so it
+// passes, and the story lands: it is not sent back, no thread opens, and
+// nothing restarts. Before S-1104 the next suite judged main's head, stopped
+// at its sync step, and the story was sent back.
+func TestALaneSuiteDoesNotStopOnAMoveOfMainTheJobGoesOnOver(t *testing.T) {
+	t.Parallel()
+	lab, git, during := newMainLab(t)
+	during(func() { git.move("main-1", "system-flow.yaml") })
+	job := lab.inLaneWithJob("alex", nil)
+	want := []string{laneSuiteArgv(lab.story, "integration", "main-0"), laneSuiteArgv(lab.story, "smoke", "main-0")}
+	if got := lab.suitesRun(); !slices.Equal(got, want) {
+		t.Errorf("the suites ran as %q, want %q", got, want)
+	}
+	if job.Verdict != closeout.VerdictPassed || job.Outcome != closeout.OutcomeStayedInState {
+		t.Fatalf("the job = %+v, steps %v; want it passed over main's move", job, outcomes(job))
+	}
+	if status, _ := lab.laneStatus(lab.story); status != workitem.Done || len(lab.landed()) != 1 {
+		t.Errorf("%s is %s after %d landings, want it landed:\n%s", lab.story, status, len(lab.landed()), lab.logs.String())
+	}
+	if back, restarts, threads := lab.sentBackFromLane(), len(lab.laneEntries(laneRestartedMethod)), len(lab.threadsOn()); back+restarts+threads != 0 {
+		t.Errorf("main's move sent the story back %d times, restarted its job %d times, and opened %d threads; want none", back, restarts, threads)
+	}
+}
+
+// ADR-0394 choice 6, ADR-0426: main moves by a path of the story's change
+// after the job's last look and before a suite reads main. The suite judges
+// the branch over the job's commit and passes, and the job then sees the move
+// and restarts at main's new head, the approval kept and nothing sent back.
+// Before S-1104 the suite stopped at its sync step and the story was sent
+// back.
+func TestALaneJobRestartsOverAMoveThatLandsJustBeforeASuite(t *testing.T) {
+	t.Parallel()
+	lab, git, _ := newMainLab(t)
+	answer := lab.fake.answer
+	var once sync.Once
+	lab.fake.answer = func(argv []string, out io.Writer) int {
+		if strings.Contains(strings.Join(argv, " "), " --suite smoke") {
+			once.Do(func() { git.move("main-2", laneStoryChange) })
+		}
+		return answer(argv, out)
+	}
+	first := lab.inLaneWithJob("alex", nil)
+	if first.Outcome != closeout.OutcomeMainMoved || first.StoppedAt != "suite smoke" || first.Thread != "" {
+		t.Fatalf("the job = %+v, steps %v; want it ended at suite smoke as main moved", first, outcomes(first))
+	}
+	if n := lab.sentBackFromLane() + len(lab.threadsOn()); n != 0 || !lab.approved(lab.story) || len(lab.laneEntries(laneRestartedMethod)) != 1 {
+		t.Fatalf("sent back or threads %d, approved %v, restarts %d; want none, kept, and one", n, lab.approved(lab.story), len(lab.laneEntries(laneRestartedMethod)))
+	}
+	lab.lookOnce()
+	if status, _ := lab.laneStatus(lab.story); status != workitem.Done {
+		t.Errorf("%s is %s, want it landed at main's new head:\n%s", lab.story, status, lab.logs.String())
+	}
+	want := []string{
+		laneSuiteArgv(lab.story, "integration", "main-0"), laneSuiteArgv(lab.story, "smoke", "main-0"),
+		laneSuiteArgv(lab.story, "integration", "main-2"), laneSuiteArgv(lab.story, "smoke", "main-2"),
+	}
+	if got := lab.suitesRun(); !slices.Equal(got, want) {
+		t.Errorf("the suites ran as %q, want %q", got, want)
+	}
+}
+
+// ADR-0394 choice 7: a suite whose tier fails after main moved by paths the
+// job goes on over still sends the story back, once, with cause suite.
+func TestALaneSuiteThatFailsAfterMainMovedSendsBackWithCauseSuite(t *testing.T) {
+	t.Parallel()
+	lab, git, during := newMainLab(t)
+	next := lab.laneStory("Next")
+	during(func() { git.move("main-1", "system-flow.yaml") })
+	answer := lab.fake.answer
+	lab.fake.answer = func(argv []string, out io.Writer) int {
+		code := answer(argv, out)
+		if strings.Contains(strings.Join(argv, " "), " --suite smoke") {
+			_, _ = io.WriteString(out, "failed tier smoke\n")
+			return 1
+		}
+		return code
+	}
+	lab.laneApprove(lab.story, "alex", time.Now())
+	lab.laneApprove(next, "alex", time.Now().Add(time.Minute))
+	lab.laneLook()
+	lab.pass.lookStates(context.Background())
+	lab.wg.Wait()
+	if n := lab.sentBackFromLane(); n != 1 {
+		t.Errorf("the story was sent back %d times, want once", n)
+	}
+	lab.checkSentBack(next, metrics.CauseSuite, "suite:smoke")
+}
+
+// ADR-0426: where git cannot say which commit of main the lane's rebase ran
+// over, a suite's command is as before, with no --over.
+func TestALaneSuiteWithNoCommitRebasedOverJudgesMainsHead(t *testing.T) {
+	t.Parallel()
+	lab := newLandLab(t)
+	if job := lab.inLaneWithJob("alex", nil); job.Base != "" || job.Verdict != closeout.VerdictPassed {
+		t.Fatalf("the job = %+v; want it passed with no base", job)
+	}
+	if got := lab.suitesRun(); len(got) == 0 || slices.ContainsFunc(got, func(cmd string) bool { return strings.Contains(cmd, "--over") }) {
+		t.Errorf("the suites ran as %q, want some, none with --over", got)
+	}
+}
+
+// ADR-0426: only the lane's job judges main's moves, so a state that is no
+// lane keeps its suites' command though git says what the rebase ran over.
+func TestAStateThatIsNoLaneRunsItsSuitesWithNoOver(t *testing.T) {
+	t.Parallel()
+	lab, fake, resolve := newStateLab(t)
+	lab.pass.o.Git = &mainGit{resolveGit: resolve, head: "main-0", over: "main-0"}
+	fake.answer = passing(lab)
+	lab.moveStory(integration)
+	lab.lookOnce()
+	want := []string{syncArgv(lab.story), suiteArgv(lab.story, "behavior"), suiteArgv(lab.story, "smoke")}
+	var got []string
+	for _, argv := range argvs(fake.ran()) {
+		got = append(got, strings.Join(argv, " "))
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("the job ran %q, want %q", got, want)
+	}
+}
+
+// ADR-0426: the suites of a story whose agent runs in a container judge the
+// branch over the job's commit there too.
+func TestAContainerStorysLaneSuitesCarryTheCommitRebasedOver(t *testing.T) {
+	t.Parallel()
+	lab, git, during := newMainLab(t)
+	runsInContainer(t, lab.verifyLab)
+	during(func() { git.move("main-1", "system-flow.yaml") })
+	job := lab.inLaneWithJob("alex", nil)
+	if job.Verdict != closeout.VerdictPassed {
+		t.Fatalf("the job = %+v, steps %v; want it passed", job, outcomes(job))
+	}
+	got := lab.suitesRun()
+	if len(got) != 2 {
+		t.Fatalf("the suites ran as %q, want two", got)
+	}
+	for i, suite := range []string{"integration", "smoke"} {
+		if want := " verify " + lab.story + " --all --suite " + suite + " --over main-0"; !strings.HasSuffix(got[i], want) || !strings.Contains(got[i], " --entrypoint "+harness.ImageFlai+" ") {
+			t.Errorf("suite %s ran as %q, want the image's flai with %q", suite, got[i], want)
+		}
 	}
 }

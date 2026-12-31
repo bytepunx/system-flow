@@ -23,7 +23,10 @@ import (
 // the gate verify_behind_main's own paths, leave-outs, and overlap through
 // verify.BehindMainSince (ADR-0395): a move only by paths under flai's
 // folders the branch does not change, or by paths outside the story's
-// change set, changes nothing, and the job goes on and lands over it.
+// change set, changes nothing, and the job goes on and lands over it. This
+// judgement is the job's alone: each suite's flai verify judges the branch
+// over the recorded commit (verifyArgv, ADR-0426), so that it does not stop on
+// a move the job goes on over, nor send back a story the job restarts.
 //
 // Any other move ends the job stopped, closeout.OutcomeMainMoved, its later
 // steps skipped, sending nothing back, opening no thread, and keeping the
@@ -72,9 +75,11 @@ func mainMoveText(story string, m preview.LaneMove) string {
 // recordBase records, for a job in the lane whose rebase passed, the commit
 // of the main branch the rebase ran over: the merge base of the worktree's
 // head and main, which is main's head when the rebase ran though main moved
-// since. It is what main's moves are judged from, and main's head is not
-// judged again until it moves off it. A base git cannot say is warned of,
-// and the job then judges nothing while it runs; its landing still does.
+// since. It is what main's moves are judged from, and what each suite's flai
+// verify judges the branch over, and main's head is not judged again until it
+// moves off it. A base git cannot say is warned of, and the job then judges
+// nothing while it runs, its suites judging main's head themselves; its
+// landing still judges main.
 func (j *stateJob) recordBase() {
 	if !j.lane {
 		return

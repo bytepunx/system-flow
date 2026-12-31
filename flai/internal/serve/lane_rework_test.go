@@ -103,7 +103,7 @@ func TestTheLanesJournalCountsWhereTheReworkSectionSays(t *testing.T) {
 	pass := lab.fake.answer
 	var suites atomic.Int32
 	lab.fake.answer = func(argv []string, out io.Writer) int {
-		if strings.Join(argv, " ") == suiteArgv(lab.story, "integration") {
+		if strings.HasPrefix(strings.Join(argv, " "), suiteArgv(lab.story, "integration")) {
 			switch suites.Add(1) {
 			case 1:
 				clock.advance(entryJob)
