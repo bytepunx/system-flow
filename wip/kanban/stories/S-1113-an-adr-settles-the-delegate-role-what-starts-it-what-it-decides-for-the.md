@@ -7,7 +7,7 @@ status: ready
 parent: E-0046
 owner: alex
 created: 2026-12-31T01:36:22Z
-updated: 2026-12-31T08:16:29Z
+updated: 2026-12-31T09:04:37Z
 transitions:
   - to: ready
     at: 2026-12-31T08:16:12Z
@@ -50,10 +50,10 @@ usage:
           cost: 0.9941
 forecast:
   duration: 45m
-  delivery: 2026-12-31T22:57:00Z
-  basis: "Its own forecast of 45m; 5th in the pull order with an in-progress limit of 1, behind S-1104, S-1109, S-1102, S-1105 and S-1096."
+  delivery: 2026-12-31T22:23:00Z
+  basis: "Its own forecast of 45m; 4th in the pull order with an in-progress limit of 1, behind S-1109, S-1102, S-1105 and S-1096."
   by: flai
-  at: 2026-12-31T08:16:29Z
+  at: 2026-12-31T09:04:37Z
 finalized:
   by: alex
   at: 2026-12-31T08:16:09Z
