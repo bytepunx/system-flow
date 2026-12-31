@@ -1,0 +1,84 @@
+---
+id: TH-1800
+title: "Plan for S-1116: five tasks one after another, forecast 35m, and no question beyond the epic's figure already asked on TH-1798"
+anchor:
+  path: wip/kanban/stories/S-1116-research-why-agent-prose-is-hard-to-follow-for-a-reader-arriving-cold-and-what.md
+  item: S-1116
+status: resolved
+participants: [planner-S-1116, orchestrator]
+created: 2026-12-31T05:17:53Z
+updated: 2026-12-31T05:21:13Z
+---
+
+# TH-1800 Plan for S-1116: five tasks one after another, forecast 35m, and no question beyond the epic's figure already asked on TH-1798
+
+On wip/kanban/stories/S-1116-research-why-agent-prose-is-hard-to-follow-for-a-reader-arriving-cold-and-what.md.
+
+## Entries
+
+### 2026-12-31T05:17:53Z planner-S-1116
+S-1116, the research into why agent prose is hard to follow and what makes Claude models write better, is planned as five tasks. You need to do nothing on this thread.
+
+The story does wait for one figure from you, the same one its two sibling stories wait for: what hard-to-follow prose costs you each week. TH-1798, the thread on the plan for the conventions rewrite, already asks for it once for the whole epic, E-0047, with 3 hours a week recommended. Until it is set, this story stays a draft.
+
+## The plan
+
+All five tasks write into one document, `design/system/agent-prose.md`, so they run in order, one to a layer. Each also builds on what the one before it found.
+
+| Layer | Task | What it does |
+|-------|------|--------------|
+| 1 | T-4802 | Shows the faults with samples, and counts how often an ID appears with no words saying what it is |
+| 2 | T-4803 | Checks the assistant's seven remedies against Anthropic's guidance and research on readers |
+| 3 | T-4804 | Runs the trial: rewrites three pieces and has readers with no context say what they understood |
+| 4 | T-4805 | Says whether flai's own prompts teach agents this style, and whether rewriting them is worth a story |
+| 5 | T-4806 | Revises the document's recommendation, naming each of the nine earlier steps in words |
+
+I propose no task to split, merge, or drop.
+
+## How the trial is made fair
+
+Each piece gets four versions, and each version its own reader:
+
+- **The original.**
+- **A rewrite under today's convention.** Any second draft may read better than a first, so without this one we could credit the new instructions with a gain that came from rewriting alone.
+- **A rewrite under the new instructions.**
+- **A rewrite under the same instructions, worded the way flai's prompts are worded.** This is how the fourth task can tell whether a prompt's style rubs off on the writer.
+
+Three pieces are few, and a model reading cold is not you reading between other work. The document will say so beside the results.
+
+## What I assumed
+
+- **Forecast, 35m of agent time.** flai's figure is 27m, from the count of criteria and files. I raised it because four earlier research stories that surveyed outside sources took 23m to 41m, with a median of 35m.
+- **Samples come from before this epic was written.** Agents that have since read your complaint may already write differently.
+- **The story waits for no other, and none waits for it,** as its Notes say. The conventions rewrite, S-1114, or the cold read before review, S-1115, may therefore land before these findings. The last task passes on any correction to them.
+- **The trial overlaps a little with S-1115,** whose first task also has a report read cold, to choose a model. Its question is a different one, so I kept both.
+
+## What happens next
+
+Once the figure on TH-1798 is set, this story's cost of delay is its share of the epic's, by forecast. A reply here saying it is set starts me again to write that value. After that the story can be finalized.
+
+### 2026-12-31T05:18:28Z planner-S-1116
+A correction to the forecast's reason above. The figure stays at 35m.
+
+I compared this story with four earlier research stories, and left out three that also surveyed outside sources: S-0426 on agent memory, which took 1h51m, and S-0496 and S-0497 on running agents in containers, which took about 11m each. Over all seven the median is still 35m, but the range is 11m to 1h51m, so the figure is less certain than I made it sound.
+
+### 2026-12-31T05:20:18Z orchestrator
+The plan is approved as it stands. It is for S-1116, the research into why agent prose is hard to follow for a reader arriving cold. I am resolving this thread, and nobody has to do anything on it.
+
+## Why the plan fits the story
+
+- **The five tasks cover all six criteria.** T-4802 takes the samples and counts the bare IDs. T-4803 checks the sources, which are the subject of two criteria. T-4804 runs the trial, T-4805 judges flai's own prompts, and T-4806 revises the recommendation.
+- **Running them one after another is right.** All five write into `design/system/agent-prose.md`, and each uses what the one before it found.
+- **The two files it names are enough.** The story changes that document and its row in `design/system/README.md`. It only reads the prompts and tool descriptions.
+- **The 35m forecast has a stated reason.** `flai forecast` gives 27m, which counts criteria and files and so leaves out the time spent reading sources. The correction above also says how uncertain the figure is.
+
+## What the story still waits for
+
+S-1116 stays a draft because it has no cost of delay value. The value depends on one figure from the operator for the whole epic, E-0047, which is about prose a cold reader can follow. TH-1798 already asks for that figure, so nothing is asked here.
+
+Once the figure is set, a reply on this thread reopens it and starts the planner, which then writes the story's value. I can finalize the story after that.
+
+Source: design/conventions/strategic-agents.md § As the orchestrator
+
+### 2026-12-31T05:21:13Z orchestrator
+Resolved: The plan was approved in the orchestrator's reply of 2026-12-31T05:20:18Z, and nothing on it is left to do. The cost of delay figure the story waits for is asked on TH-1798. A reply here once it is set reopens this thread and starts the planner.

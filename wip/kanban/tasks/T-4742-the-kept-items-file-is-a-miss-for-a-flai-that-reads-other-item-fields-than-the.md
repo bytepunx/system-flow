@@ -32,7 +32,7 @@ usage:
       output: 77
       cache_read: 595282
       cache_write: 62482
-      cost: 0.5313
+      cost: 0.5325
 ---
 # T-4742 The kept items file is a miss for a flai that reads other item fields than the flai that wrote it
 

@@ -23,16 +23,16 @@ tags: [cli]
 touches: [design/adrs/README.md, flai/internal/check/pending_fields.go, flai/internal/check/pending_fields_test.go, flai/internal/check/story.go, flai/internal/check/scope.go, flai/internal/check/check_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/internal/mergequeue/preflight.go, flai/internal/mergequeue/preflight_test.go, flai/cmd/check.go, flai/cmd/check_test.go, docs/users/flai-reference.md, flai/cmd/check_stats_test.go, flai/internal/check/check.go, flai/internal/check/check_items.go, flai/internal/check/check_roles.go]
 usage:
   source: log
-  seconds: 233
+  seconds: 2504
   estimated: true
   priced_by: estimate
   models:
     - model: claude-opus-5-6
-      input: 9
-      output: 77
-      cache_read: 595282
-      cache_write: 62482
-      cost: 0.5313
+      input: 39
+      output: 280
+      cache_read: 3116180
+      cache_write: 173331
+      cost: 2.6631
   strategic:
     - kind: orchestrator
       seconds: 24

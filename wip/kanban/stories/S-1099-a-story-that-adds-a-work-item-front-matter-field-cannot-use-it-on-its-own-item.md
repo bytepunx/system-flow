@@ -6,7 +6,7 @@ title: A story that adds a work-item front-matter field cannot use it on its own
 status: in-progress
 owner: alex
 created: 2026-12-30T12:33:04Z
-updated: 2026-12-31T05:12:45Z
+updated: 2026-12-31T05:23:35Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:13Z
@@ -34,20 +34,20 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 284
+  seconds: 3149
   estimated: true
   priced_by: estimate
   turns:
     - day: 2026-12-31
-      test_runs: 1
-      work: 15
+      test_runs: 5
+      work: 31
   models:
     - model: claude-opus-5-6
-      input: 36
-      output: 236
-      cache_read: 2233834
-      cache_write: 418655
-      cost: 2.1424
+      input: 82
+      output: 576
+      cache_read: 6553844
+      cache_write: 584748
+      cost: 5.7792
   strategic:
     - kind: orchestrator
       seconds: 202
@@ -76,6 +76,19 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T14:55:48Z
+evidence:
+  - criterion: The cause I-0561 describes no longer occurs, with a test that reproduces it where one fits
+    commit: dd75069e0633d6ead4dbfe1617908e232834a187
+    files: [flai/internal/check/pending_fields.go, flai/internal/mergequeue/preflight.go, flai/internal/workitem/kept.go]
+    test: TestAStoryUsesTheFieldItsBranchAdds, TestThePreflightDoesNotHoldOnAFieldAStorysBranchAdds, TestAKeptFileOfAFlaiWithMoreFieldsLosesNoField
+    by: agent-S-1099
+    at: 2026-12-31T05:23:32Z
+  - criterion: "I-0561 is closed with `flai issue close I-0561 --reason` saying what fixed it"
+    commit: dd75069e0633d6ead4dbfe1617908e232834a187
+    files: [design/issues/I-0561-a-story-that-adds-a-work-item-front-matter-field-cannot-use-it-on-its-own-item.md]
+    test: "flai issue close I-0561 --reason; flai check --strict --story S-1099"
+    by: agent-S-1099
+    at: 2026-12-31T05:23:35Z
 ---
 # S-1099 A story that adds a work-item front-matter field cannot use it on its own item before the flai that knows it is released
 
@@ -84,8 +97,8 @@ finalized:
 This story remediates [I-0561](../../../design/issues/I-0561-a-story-that-adds-a-work-item-front-matter-field-cannot-use-it-on-its-own-item.md), "A story that adds a work-item front-matter field cannot use it on its own item before the flai that knows it is released". The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0561 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0561 is closed with `flai issue close I-0561 --reason` saying what fixed it
+- [x] The cause I-0561 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0561 is closed with `flai issue close I-0561 --reason` saying what fixed it
 
 ## Tasks
 - T-4741 flai check passes over an item's unknown field that main or the item's own story branch knows, by an ADR

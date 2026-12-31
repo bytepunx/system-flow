@@ -4,11 +4,12 @@ updated: 2026-12-31
 status: active
 wip_limits:
   ready: 10
-  in-progress: 2
+  in-progress: 1
   review: 2
   validate: 1
 order:
   - S-1100
+  - S-1110
   - S-1107
   - S-1104
   - S-1109

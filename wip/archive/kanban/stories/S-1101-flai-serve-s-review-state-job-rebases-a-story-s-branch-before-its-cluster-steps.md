@@ -3,10 +3,10 @@ id: S-1101
 type: story
 nature: improvement
 title: flai serve's review state job rebases a story's branch before its cluster steps, and kluster.AtHead counts no deploy whose commit the rebase took out of the head's history, so a main commit that changes only wip/ redeploys the namespace in place
-status: review
+status: done
 owner: alex
 created: 2026-12-30T12:33:07Z
-updated: 2026-12-31T05:04:28Z
+updated: 2026-12-31T05:38:07Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:17Z
@@ -26,6 +26,12 @@ transitions:
   - to: review
     at: 2026-12-31T05:04:28Z
     by: agent-S-1101
+  - to: validate
+    at: 2026-12-31T05:29:54Z
+    by: flai
+  - to: done
+    at: 2026-12-31T05:38:07Z
+    by: orchestrator
 blocked:
   - from: 2026-12-30T16:52:06Z
     until: 2026-12-31T04:29:14Z
@@ -86,21 +92,21 @@ usage:
           cache_write: 289280
           cost: 3.3011
     - kind: orchestrator
-      seconds: 533
+      seconds: 677
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 62
-          output: 468
-          cache_read: 2355580
-          cache_write: 499617
-          cost: 3.6257
+          input: 76
+          output: 544
+          cache_read: 2929601
+          cache_write: 583586
+          cost: 4.4617
         - model: claude-sonnet-5-6
-          input: 32
-          output: 184
-          cache_read: 1612353
-          cache_write: 149765
-          cost: 0.9351
+          input: 56
+          output: 305
+          cache_read: 2781615
+          cache_write: 337211
+          cost: 1.6491
 cost_of_delay:
   inputs:
     time_lost_per_cycle: 33m
@@ -185,3 +191,16 @@ Cost of delay 82.50 USD a week: flai's figure, unchanged. I-0528 counts one occu
 No `after`: the story reads no other open story's output. S-1097 changes `statejob.go` too, in another function, which a trial merge judges.
 - 2026-12-31T04:47:53Z: moved to validate: approved by alex at 2026-12-31T04:32:29Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
 - 2026-12-31T04:52:50Z: moved to in-progress: state job S-1101-20261231T044754Z on entering validate: suite integration failed: scripts/flai.sh verify S-1101 --all --suite integration exited 1: verify: S-1101 stopped at integration (exit 1); its output is in /home/alex/git/bytepunx/system-flow/.flai-cache/verify/jobs/S-1101.state.log
+- 2026-12-31T05:29:54Z: moved to validate: approved by orchestrator at 2026-12-31T05:28:09Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)
+
+### Accepted by the orchestrator
+
+- Verified: 8e5ca4a934d01a600114691564ba52c84193bc07
+- Lane: S-1101-20261231T052955Z
+- Enqueued verified: bad9b135a9389565102891a07905aa47f0147782
+- At: 2026-12-31T05:38:07Z
+
+Verdict: both criteria are met at bad9b135a9389565102891a07905aa47f0147782; no finding holds the story. The integration and smoke suites are left to the validating lane.
+
+- 1: flai/internal/kluster/evidence.go, flai/internal/kluster/evidence_test.go, flai/internal/kluster/evidence_git_test.go, flai/internal/kluster/deploy_test.go, flai/internal/serve/statejob.go, flai/internal/serve/statejob_test.go, flai/internal/serve/kluster.go, flai/internal/serve/kluster_tried.go, flai/internal/serve/kluster_test.go
+- 2: design/issues/I-0528-flai-serve-s-review-state-job-rebases-a-story-s-branch-before-its-cluster-steps.md, design/issues/summary.md

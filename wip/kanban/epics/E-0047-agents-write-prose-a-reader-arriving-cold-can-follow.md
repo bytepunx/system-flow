@@ -16,25 +16,25 @@ usage:
   models: []
   strategic:
     - kind: planner
-      seconds: 661
+      seconds: 973
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 94
-          output: 47388
-          cache_read: 11864762
-          cache_write: 602800
-          cost: 8.1435
+          input: 140
+          output: 71482
+          cache_read: 15923092
+          cache_write: 913245
+          cost: 11.9208
     - kind: orchestrator
-      seconds: 245
+      seconds: 415
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 50
-          output: 320
-          cache_read: 1710263
-          cache_write: 390551
-          cost: 2.6766
+          input: 80
+          output: 496
+          cache_read: 3096730
+          cache_write: 605938
+          cost: 4.7134
 ---
 # E-0047 Agents write prose a reader arriving cold can follow
 

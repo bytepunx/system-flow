@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2903.7840
-accrued_seconds: 1681084
-tasks_completed: 7053
-last_run: 2026-12-31T05:15:54Z
+accrued_cost: 2909.2676
+accrued_seconds: 1681851
+tasks_completed: 7066
+last_run: 2026-12-31T05:29:09Z
 ---
 
 # Orchestrator activity
@@ -49419,6 +49419,97 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 60
 - Cost: 0.0000 USD
 
+### 2026-12-31T05:17:14Z
+
+- Summary: Published flai 1.136.36 (tag flai/v1.136.36, pushed) after alex accepted S-1098: threshold policy met, count 1 at or over 1, value 150 USD a week against 1000. Items bundled: S-1098.
+- Items: S-1098
+- Seconds: 80
+- Cost: 0.7757 USD, estimated
+
+### 2026-12-31T05:18:06Z
+
+- Summary: Moved S-1110 to ready, first of flai promote --candidates by wsjf at 75/h, into the place S-1106 left (9 of 10 taken), then applied flai order --by wsjf: S-1110 is second, after S-1100 at 105.47/h.
+- Items: S-1110
+- Seconds: 52
+- Cost: 0.0000 USD
+
+### 2026-12-31T05:19:02Z
+
+- Summary: S-1115, the story that has a reader with no context check a story's prose before you see it, is still a draft and needs two answers from you. I also published your S-1098 and moved one story to ready.
+- Items: none
+- Seconds: 56
+- Cost: 0.2756 USD, estimated
+
+### 2026-12-31T05:20:18Z
+
+- Summary: Answered TH-1800, citing design/conventions/strategic-agents.md § As the orchestrator
+- Items: S-1116
+- Seconds: 69
+- Cost: 0.9918 USD, estimated
+
+### 2026-12-31T05:21:19Z
+
+- Summary: Approved the plan of S-1116 (research into why agent prose is hard to follow for a cold reader) on TH-1800 and resolved the thread: its five tasks cover the six criteria, its two touches fit, and its forecast is 35m against flai's 27m. Left S-1116 a draft: flai promote --drafts ranks it 5th by wsjf, incomplete, with no cost of delay value. That waits on E-0047's input, asked on TH-1798, so no second thread was opened. Once it is set, a reply on TH-1800 reopens it and starts the planner for the value. flai guard refused one command holding "flai serve agents"; not retried.
+- Items: S-1116
+- Seconds: 61
+- Cost: 0.3976 USD, estimated
+
+### 2026-12-31T05:22:06Z
+
+- Summary: Planned S-1115 (a cold reader checks a story's prose before review): posted nothing new. Its plan was judged on TH-1799 at 2026-12-31T05:14:54Z, nobody has written there since, and that recommendation awaits the operator. It stays a draft, 4th by wsjf in flai promote --drafts, incomplete with no cost of delay value; forecast 52m.
+- Items: S-1115
+- Seconds: 47
+- Cost: 0.0000 USD
+
+### 2026-12-31T05:22:44Z
+
+- Summary: Applied the wsjf order to ready after the reorder; it was already this order: S-1100 (105.47/h), S-1110 (75/h), S-1107 (50/h) first. Promoted nothing: ready is full at 10 of 10, with S-1108 (13.93/h), the one candidate, waiting for room.
+- Items: none
+- Seconds: 38
+- Cost: 0.0000 USD
+
+### 2026-12-31T05:23:25Z
+
+- Summary: Release due for S-1098: published nothing. release_evaluate says the threshold policy is not met: 0 stories and 0 USD a week pending, against 1 story or 1000 USD a week. S-1098 is already in the local release tag flai/v1.136.36. flai guard refused git ls-remote, so I did not check that the tag is on the remote; not retried.
+- Items: S-1098
+- Seconds: 41
+- Cost: 0.2066 USD, estimated
+
+### 2026-12-31T05:24:04Z
+
+- Summary: I approved the plan for S-1116, the research into why agent prose is hard to follow, and everything else I was started for needed no change. S-1116 and two related drafts now wait on one figure from you.
+- Items: none
+- Seconds: 39
+- Cost: 0.3253 USD, estimated
+
+### 2026-12-31T05:24:56Z
+
+- Summary: Checked the planner's finished run on S-1116 (research into why agent prose is hard to follow for a cold reader) and changed nothing. Its plan was approved and TH-1800 resolved in the run before this one, and the story has not changed since 2026-12-31T05:18:32Z. It stays a draft: flai promote --drafts ranks it 5th by wsjf, incomplete, with no cost of delay value. That value waits on the operator's figure for E-0047, asked on TH-1798 (3h a week recommended), so no second thread was opened. flai guard refused one read command holding "flai serve agents" ("the orchestrator never does it, whatever its permissions"); not retried.
+- Items: S-1116
+- Seconds: 40
+- Cost: 0.6474 USD, estimated
+
+### 2026-12-31T05:25:42Z
+
+- Summary: The plan for S-1116, the research into why agent prose is hard to follow for a reader arriving cold, needed nothing more, so I changed no work item. My previous run had already approved its five tasks and resolved the plan's thread, TH-1800. The story has not been edited since.
+- Items: none
+- Seconds: 46
+- Cost: 0.1607 USD, estimated
+
+### 2026-12-31T05:28:15Z
+
+- Summary: S-1101 (value 82.50 USD a week, forecast 50m): enqueued at 2026-12-31T05:28:09Z, first and only story in the queue, verified at its branch head bad9b135a9389565102891a07905aa47f0147782, where its close-out passed at 05:15:04Z. The verifier found both criteria met, and the acceptance preview listed no blocker. The validating lane had sent it back at integration because flai/internal/serve/kluster.go was over 2,000 lines (TH-1797); b08654efe moves code to kluster_tried.go with no change of behaviour, and kluster.go is now 1,847 lines. Integration and smoke have not run at this head: the lane runs them. Minor, no thread opened: AtHead reads any git cat-file failure as a commit git no longer has, which deploys again, and no test covers it. flai guard refused git range-diff, so the change was not compared across the rebase; the verifier read the whole diff instead.
+- Items: S-1101
+- Seconds: 144
+- Cost: 1.5500 USD, estimated
+
+### 2026-12-31T05:29:09Z
+
+- Summary: S-1101 is enqueued at `bad9b135` and is the only story in the merge queue. The validating lane still has to run the integration and smoke suites on it before it lands.
+- Items: none
+- Seconds: 54
+- Cost: 0.1529 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -50899,4 +50990,24 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-31T05:13:38Z
 
 - Call: `~/.flai/bin/flai board limit`
+- Needs: none
+
+### 2026-12-31T05:19:56Z
+
+- Call: `flai serve agents`
+- Needs: none
+
+### 2026-12-31T05:21:16Z
+
+- Call: `git ls-remote --tags origin flai/v1.136.36`
+- Needs: none
+
+### 2026-12-31T05:24:46Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-31T05:26:07Z
+
+- Call: `git range-diff main 2b7a49f99e91 story/S-1101`
 - Needs: none

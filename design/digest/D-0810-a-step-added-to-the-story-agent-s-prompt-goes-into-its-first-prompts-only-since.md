@@ -9,7 +9,7 @@ date: 2026-12-29
 status: active
 absorbed_by: ""
 asked_again: []
-cited: [T-4224, T-4227, T-4264, T-4687]
+cited: [T-4224, T-4227, T-4264, T-4687, T-4800]
 ---
 
 # D-0810 A step added to the story agent's prompt goes into its first prompts only, since a resumed session keeps its first prompt and is not told the workflow again, which harness_test.go holds

@@ -3,11 +3,11 @@ id: T-4744
 type: task
 nature: improvement
 title: I-0561 is closed with what fixed it, and I-0566, the same finding met by other stories' close-outs, with it
-status: in-progress
+status: done
 parent: S-1099
 owner: alex
 created: 2026-12-30T13:23:06Z
-updated: 2026-12-31T05:13:33Z
+updated: 2026-12-31T05:23:16Z
 transitions:
   - to: ready
     at: 2026-12-31T05:13:32Z
@@ -15,14 +15,25 @@ transitions:
   - to: in-progress
     at: 2026-12-31T05:13:33Z
     by: agent-S-1099
+  - to: done
+    at: 2026-12-31T05:23:16Z
+    by: agent-S-1099
 stream: S-1099
 tags: [cli]
 touches: [design/issues/I-0561-a-story-that-adds-a-work-item-front-matter-field-cannot-use-it-on-its-own-item.md, design/issues/I-0566-flai-check-finds-item-unknown-field-outside-the-story-at-close-out.md, design/issues/summary.md]
 after: [T-4741, T-4742]
 usage:
-  source: sum
-  seconds: 0
-  models: []
+  source: log
+  seconds: 545
+  estimated: true
+  priced_by: estimate
+  models:
+    - model: claude-opus-5-6
+      input: 7
+      output: 65
+      cache_read: 784772
+      cache_write: 20355
+      cost: 0.6518
   strategic:
     - kind: orchestrator
       seconds: 23

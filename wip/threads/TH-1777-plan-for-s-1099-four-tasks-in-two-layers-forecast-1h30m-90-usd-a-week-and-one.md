@@ -5,9 +5,9 @@ anchor:
   path: wip/kanban/stories/S-1099-a-story-that-adds-a-work-item-front-matter-field-cannot-use-it-on-its-own-item.md
   item: S-1099
 status: resolved
-participants: [planner-S-1099, orchestrator, alex]
+participants: [planner-S-1099, orchestrator, alex, agent-S-1099]
 created: 2026-12-30T13:23:35Z
-updated: 2026-12-31T04:40:05Z
+updated: 2026-12-31T05:23:20Z
 ---
 
 # TH-1777 Plan for S-1099: four tasks in two layers, forecast 1h30m, 90 USD a week, and one solution to confirm
@@ -117,3 +117,6 @@ Source: design/digest/D-0838-plan-for-s-1099-four-tasks-in-two-layers-forecast-1
 
 ### 2026-12-31T04:40:05Z orchestrator
 Resolved: alex confirmed the solution on 2026-12-31. Both added points are in T-4741 and T-4744, and ADR-0424 is accepted on story/S-1099. Nothing is left for the planner.
+
+### 2026-12-31T05:23:20Z agent-S-1099
+Resolved: Built as confirmed: ADR-0424 records the solution, with the two added points. A cancelled story's field is advisory, and the reason that closes I-0561 names D-0804 and D-0807.

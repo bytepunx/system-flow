@@ -7,7 +7,7 @@ status: backlog
 parent: E-0047
 owner: alex
 created: 2026-12-31T05:01:51Z
-updated: 2026-12-31T05:17:03Z
+updated: 2026-12-31T05:18:32Z
 transitions: []
 tags: [template]
 topics: [communication, documentation]
@@ -20,7 +20,38 @@ agent:
   roles:
     explore:
       model: claude-haiku-5-5
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: planner
+      seconds: 312
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 46
+          output: 24094
+          cache_read: 4058330
+          cache_write: 310445
+          cost: 3.7773
+    - kind: orchestrator
+      seconds: 170
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 30
+          output: 176
+          cache_read: 1386467
+          cache_write: 215387
+          cost: 2.0368
 draft: true
+forecast:
+  duration: 35m
+  delivery: 2027-01-01T07:12:00Z
+  basis: "flai forecast's 27m (median 196 s per unit of size over 7 done research stories, times size 8) raised to 35m, the median agent time of seven done research stories that surveyed outside sources, 11m to 1h51m; delivery moved by the same 8m"
+  by: planner-S-1116
+  at: 2026-12-31T05:18:32Z
 ---
 # S-1116 Research why agent prose is hard to follow for a reader arriving cold, and what makes Claude models write for one, with sources and a trial
 
@@ -42,6 +73,9 @@ The document measured sentence length and filler and found little wrong. The ope
 ## Tasks
 - T-4802 Show with samples and counts what makes recent agent prose hard to follow for a reader arriving cold
 - T-4803 Check the seven remedies against Anthropic's guidance and the research on readers without context
+- T-4804 Trial: rewrite three pieces under candidate instructions and record what a reader with no context understands of each version
+- T-4805 Say whether flai's own prompts and tool descriptions shape the style agents write in, and whether rewriting them is worth a story
+- T-4806 Revise the document's recommendation: which of the nine earlier steps stand, which change, and what is proposed instead
 
 ## Notes
 
@@ -64,3 +98,21 @@ The assistant's seven remedies, to be tested:
 7. A few lines for the operator on top, the record for agents below.
 
 Two sibling stories of this epic build remedies 1 to 4 and 6 without waiting for this one. What this story finds may correct them.
+
+### Planning
+
+The plan and its assumptions are on TH-1800, which asks the operator nothing.
+
+The five tasks run one after another, because all of them write into one document and each builds on the findings before it. The slow part is the reading of sources, which writes nothing, so sub-agents can do it while an earlier task is under way.
+
+| Touch | Source |
+|-------|--------|
+| `design/system/agent-prose.md` | Declared |
+| `design/system/README.md` | Layout: its row for the document says what it covers, which this story widens |
+
+No touch is a folder. `flai touches suggest` found no other file that changes with the document. The prompts and tool descriptions in `flai/internal/` are read and not changed, so they are not listed.
+
+The story names no other in `after`, because it reads no other story's output. The two siblings are S-1114, which rewrites the conventions around the reader, and S-1115, which adds the cold read before review. If either lands first, T-4804 names the version of the convention it tried, and T-4806 passes on what the findings correct.
+
+- **Forecast, 35m:** raised from flai's 27m, which counts criteria and files and so does not see the reading of sources or the trial. Seven earlier research stories surveyed outside sources: S-0413, which wrote this document, took 23m, and S-0193, S-0339, S-0380, S-0426, S-0496, and S-0497 took from 11m to 1h51m. The median is 35m. It is not raised further for the trial, because planners' forecasts for research have mostly run well over the time taken.
+- **Cost of delay:** no value yet, because neither the story nor its epic, E-0047, has an input from the operator. TH-1798, the plan of S-1114, already asks for one on the epic, with 3h a week recommended. Once it is set, this story's value is its share of the epic's by forecast.
