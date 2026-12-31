@@ -1,6 +1,6 @@
 ---
 title: Server-side response times
-updated: 2026-12-30
+updated: 2026-12-31
 status: active
 topics: [server-side, back-end, cli, dashboard]
 ---
@@ -335,9 +335,10 @@ In the list the per-item work runs on 16 workers, but the whole-file decode does
 
 ### Fix
 
-- The kept items file is `.flai-cache/items-<folder>.jsonl`, version 2. Its first line is a JSON header with the format and the folder's absolute path. Each further line is one item file: its name, size, and modification time, its unknown fields, and its parsed item, apart by tabs. The name, the unknown fields, and the item are JSON, so a tab or newline inside them is escaped and cannot break a line.
+- The kept items file is `.flai-cache/items-<folder>.jsonl`. Its first line is a JSON header with the format's `version`, 2 in S-0676 and 4 since S-1099, and the folder's absolute path, `dir`. Each further line is one item file: its name, size, and modification time, its unknown fields, and its parsed item, apart by tabs. The name, the unknown fields, and the item are JSON, so a tab or newline inside them is escaped and cannot break a line.
 - `readKeptItems` splits the lines and reads only each line's key. An item's JSON is decoded only when its key matches its file, on the list's parse workers.
-- A header that is not this format's, or names another folder, is a miss for the whole file. A line that does not split is a miss for its own file alone.
+- Since S-1099 the header names in `fields` a hash of every field the flai that wrote the file reads of an item, and of every key of its blocks, taken from the code. A field added to an item changes it, so `keptVersion` is raised only when the file's lines change, or the same front matter is read differently.
+- A header that is not this format's, names another folder, or names other fields is a miss for the whole file. A line that does not split is a miss for its own file alone.
 - `Repo.List` lists its six folders at once, each under its own lock. They share one bound of min(GOMAXPROCS, 16) parses at once.
 - A version 1 file, `items-<folder>.json`, is never read. It is left in place, since an older flai on the same host still reads and writes it.
 - Everything else S-0600 promised holds: a restored item equals `ReadItem`'s, the file is written whole through a rename into a `.flai-cache` that exists, and it is written only when what it holds changed.

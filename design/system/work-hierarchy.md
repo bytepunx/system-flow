@@ -1,6 +1,6 @@
 ---
 title: Work item hierarchy and schema
-updated: 2026-12-30
+updated: 2026-12-31
 status: active
 topics: [all]
 ---
@@ -254,10 +254,36 @@ The flai installed on the host serves MCP and starts agents, and it lags the tre
 
 - The paths that read work items, threads, and issues to list or serve them (`workitem.ParseItem`, `threads.Parse`, `issues.Parse`) decode leniently. Each top-level key the struct does not name is kept on the value (`Unknown`, a `workitem.Field` with the key's lines as written), and `workitem.WarnUnknown` logs `front matter has fields this flai does not know` with the file and the fields, once per process for each file and set of fields.
 - A write gives those keys back unchanged: `Marshal` appends them, as written, after the fields it knows. No write drops a field it did not understand.
-- `flai check` stays strict: each unknown key is an error, `item.unknown-field`, `threads.unknown-field`, or `issues.unknown-field`, on the key's line.
+- `flai check` reports each unknown key on the key's line: `item.unknown-field`, `threads.unknown-field`, or `issues.unknown-field`. It is an error, but for a work item's key that the project's own flai knows ([When flai check advises](#when-flai-check-advises)).
 - Reading past a field is not acting on it: a flai that does not know `after` does not hold the story. What keeps the host's flai current is the version check and the minimum: `flai serve`, the MCP `inbox`, and the dashboard say when the host's flai is older than the newest flai release in the project's history, and `flai.minimum` in `system-flow.yaml` stops an older flai before it reads any item ([project-manifest.md](project-manifest.md), [flai-cli.md](flai-cli.md#versions-the-hosts-flai-and-the-tree)).
 - The fields flai reads are listed in `flai/internal/workitem/front-matter-fields.txt`, which a test keeps equal to the code, with the keys of a story's `agent` block and of each of its roles too (S-0189): the lenient read ignores a key it does not know inside `agent`, and a write would drop it. Its `item.types` line names the types of item that carry each field only some types carry (S-0176), from the table `Validate` refuses the others by: a flai that lets a known field onto a new type, as S-0176 did a task's `after`, is one an older flai disagrees with. A story that adds or removes a front-matter field, or changes which types carry one, changes it, and the first publish from the flai release that carries the change, or from a newer flai, raises `flai.minimum` to that release: a publish never raises it past the flai that publishes (I-0107, S-0321).
 - The fields file lists the workflow file's keys too, and those of each mapping in it: a state, its `runs`, a transition, its rule entries and `verify`, a timer, its points, and `verify_at` (S-0806). `workflow.Fields()` takes them from the types the decoders use, and the same test keeps the file equal to it. flai reads the workflow file strictly, so an older flai refuses a file with a key it does not know, with a parse error that names no release. A release that adds or removes a key changes the fields file, so its first publish raises `flai.minimum`, and an older flai stops on the manifest, naming the release, before it reads the workflow file ([workflow.md](workflow.md#suites-a-step-needs-and-runs-adr-0312)).
+
+#### When flai check advises
+
+An `item.unknown-field` is advisory, a warning `--strict` passes over, when the project's own flai knows the field or nothing says it is misspelled ([ADR-0424](../adrs/0424-flai-check-passes-over-a-work-item-s-unknown-field-that-main-or-the-item-s-own.md), S-1099, `check.PendingFields`). It is advisory when one of these holds:
+
+- Main's head names the field on the `item:` line of `flai/internal/workitem/front-matter-fields.txt`.
+- The branch of the item's own story names it there. The own story of a task is its parent. An epic has none.
+- The clone has no such branch, as in CI, and the story is in a state of kind `active` or `waiting`.
+- The story is cancelled.
+
+It is an error otherwise: when no fields file names the field, when only another story's branch does, when git cannot read the file, and in a project with no `flai` sub-project. A check scoped to another story leaves the advisory finding out. The preflight and `flai verify` judge as `flai check` does.
+
+#### A story uses the field it adds
+
+A story that adds a front-matter field can use it on its own item before a flai that knows it is released:
+
+1. Commit the field and its line in `front-matter-fields.txt` on the story's branch.
+2. Write the field with the worktree's flai, `scripts/flai.sh`. The MCP tools are the installed flai's: they have no parameter for the field, and keep it when they write the item.
+3. Write it only on the story's own item and its tasks until the story lands. On any other item it is an error.
+
+The kept items files need nothing: each names the fields its writer reads, so a flai that reads others parses the items again ([server-performance.md](server-performance.md#kept-items-read-one-line-per-item-s-0676)).
+
+These steps do not reach two cases:
+
+- A story whose agent runs in a container. `wip/` is read-only there, and every write goes through the installed flai.
+- A new key inside a block an older flai already reads, such as `agent`. That flai drops the key when it writes the item.
 
 ## Body structure
 
