@@ -6,7 +6,7 @@ title: TestRoundTripRepositoryItems validates items against the baseline workflo
 status: backlog
 owner: alex
 created: 2026-12-30T15:05:08Z
-updated: 2026-12-31T04:43:09Z
+updated: 2026-12-31T05:17:17Z
 transitions: []
 tags: [cli, tests]
 topics: [testing]
@@ -54,10 +54,10 @@ cost_of_delay:
   at: 2026-12-30T15:28:48Z
 forecast:
   duration: 14m
-  delivery: 2027-01-01T02:11:00Z
-  basis: "Its own forecast of 14m; 22nd in the pull order with an in-progress limit of 2, behind S-1098, S-1099, S-1106, S-1100, S-1107, S-1104, S-1109, S-1102, S-1105, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
+  delivery: 2027-01-01T02:51:00Z
+  basis: "Its own forecast of 14m; 22nd in the pull order with an in-progress limit of 2, behind S-1099, S-1106, S-1100, S-1110, S-1107, S-1104, S-1109, S-1102, S-1105, S-1096, S-0241, S-1014, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006 and S-1007."
   by: flai
-  at: 2026-12-31T04:43:09Z
+  at: 2026-12-31T05:17:17Z
 finalized:
   by: orchestrator
   at: 2026-12-30T15:36:40Z
