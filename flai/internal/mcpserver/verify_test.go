@@ -104,7 +104,8 @@ func TestVerifyAsksFlaiServeForTheCloseOutJob(t *testing.T) {
 		listed = true
 		for _, want := range []string{"Ask flai serve for a story's close-out", "as a job", "scripts/close-out.sh S-nnnn -m <message>", "answers at once",
 			"a commit the verify record holds a passing verdict for", "hold wait_for_events until it reports verified", "flai verify S-nnnn --last",
-			"flai serve is not running", "run the close-out script, or flai verify where the project has none, yourself", "acceptance criteria and the conventions"} {
+			"flai serve is not running", "run the close-out script, or flai verify where the project has none, yourself",
+			"when flai serve runs for the project, named by its pid, call verify again", "acceptance criteria and the conventions"} {
 			if !strings.Contains(tool.Description, want) {
 				t.Errorf("the description does not say %q: %s", want, tool.Description)
 			}
@@ -204,6 +205,38 @@ func TestVerifySaysFlaiServeIsNotRunning(t *testing.T) {
 	}
 	if _, err := os.Stat(closeout.File(closeout.Dir(f.repo.CacheDir()), f.story.ID, closeout.RequestSuffix)); !os.IsNotExist(err) {
 		t.Errorf("the request was not withdrawn: %v", err)
+	}
+}
+
+// I-0572, ADR-0430: when flai serve runs for the project, asked by its main
+// checkout, the request it did not take is withdrawn and the call fails
+// saying so and to ask again, not to run the close-out by hand; when it does
+// not run for the project, the call says what it says with no way to tell.
+func TestVerifySaysARunningFlaiServeDidNotTakeTheRequest(t *testing.T) {
+	t.Parallel()
+	var asked string
+	runs := true
+	f := closeOutFixture(t, func(o *Options) {
+		o.CloseOutWait = closeout.Wait{Take: 50 * time.Millisecond, Poll: 5 * time.Millisecond}
+		o.Serves = func(root string) (int, bool) {
+			asked = root
+			return 4242, runs
+		}
+	})
+	_, failed := f.call(t, "verify", map[string]any{"story": f.story.ID})
+	if !strings.Contains(failed, "flai serve (pid 4242) runs for this project") || !strings.HasSuffix(failed, "so ask again") ||
+		strings.Contains(failed, "not running") || strings.Contains(failed, "run the close-out") {
+		t.Errorf("a running flai serve: %q", failed)
+	}
+	if asked != f.repo.Root {
+		t.Errorf("asked whether flai serve runs for %q, want %q", asked, f.repo.Root)
+	}
+	if _, err := os.Stat(closeout.File(closeout.Dir(f.repo.CacheDir()), f.story.ID, closeout.RequestSuffix)); !os.IsNotExist(err) {
+		t.Errorf("the request was not withdrawn: %v", err)
+	}
+	runs = false
+	if _, failed := f.call(t, "verify", map[string]any{"story": f.story.ID}); !strings.Contains(failed, "flai serve is not running") || !strings.Contains(failed, "run the close-out script") {
+		t.Errorf("a flai serve that does not run for the project: %q", failed)
 	}
 }
 

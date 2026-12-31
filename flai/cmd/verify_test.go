@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -16,9 +17,11 @@ import (
 
 	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/buildinfo"
+	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
 	"github.com/bytepunx/system-flow/flai/internal/kluster"
+	"github.com/bytepunx/system-flow/flai/internal/serve"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
 )
@@ -1614,6 +1617,50 @@ func TestVerifyJobWithoutFlaiServeIsRefused(t *testing.T) {
 	out, errOut, code = runVerify(t, root, verifyGit{}, "verify", "S-004", "--job")
 	if code != exitVerifyUnusable || out != "" || !strings.Contains(errOut, "so its close-out cannot run") {
 		t.Errorf("a refusal: exit %d %q\n%s", code, out, errOut)
+	}
+}
+
+// I-0572, ADR-0430: when flai serve runs for the project, flai verify --job,
+// from the main checkout or the story's worktree, withdraws the request it
+// did not take and exits 2 naming its process and saying to ask again, not
+// to run the close-out by hand; one that serves another project keeps the
+// words of none.
+func TestVerifyJobNotTakenByARunningFlaiServeSaysToAskAgain(t *testing.T) {
+	root, worktree := verifyFixture(t, "exit 0")
+	was := verifyJobWait
+	verifyJobWait = closeout.Wait{Take: 50 * time.Millisecond, Poll: 5 * time.Millisecond}
+	t.Cleanup(func() { verifyJobWait = was })
+	writeServeState(t, configOf(t), serve.Status{Connections: map[string]channel.State{root: {}}})
+	want := fmt.Sprintf("flai serve (pid %d) runs for this project but did not take the request for S-004's close-out within 50ms: the request is withdrawn and nothing runs for it, so ask again", os.Getpid())
+	for _, dir := range []string{root, worktree} {
+		out, errOut, code := runVerify(t, dir, verifyGit{}, "verify", "S-004", "--job")
+		if code != exitVerifyUnusable || out != "" || !strings.Contains(errOut, want) || strings.Contains(errOut, "not running") || strings.Contains(errOut, "run the close-out") {
+			t.Errorf("a running flai serve, asked in %s: exit %d %q\n%s", dir, code, out, errOut)
+		}
+	}
+	if _, err := os.Stat(closeout.File(closeout.Dir(openProject(t, root).CacheDir()), "S-004", closeout.RequestSuffix)); !os.IsNotExist(err) {
+		t.Errorf("the request was not withdrawn: %v", err)
+	}
+
+	writeServeState(t, configOf(t), serve.Status{Connections: map[string]channel.State{t.TempDir(): {}}})
+	if _, errOut, code := runVerify(t, root, verifyGit{}, "verify", "S-004", "--job"); code != exitVerifyUnusable || !strings.Contains(errOut, "flai serve is not running") || !strings.Contains(errOut, "run the close-out script") {
+		t.Errorf("a flai serve of another project: exit %d\n%s", code, errOut)
+	}
+}
+
+// ADR-0430: the MCP server over HTTP reads whether flai serve runs for a
+// project from the state beside the host's configuration.
+func TestMCPOverHTTPSaysWhetherFlaiServeRunsForTheProject(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	a := &app{configPath: configOf(t), out: io.Discard, errOut: io.Discard, cwd: root}
+	opt := a.mcpHTTPOptions(nil, "claude", nil, "")
+	if pid, ok := opt.Serves(root); ok {
+		t.Errorf("with no flai serve: pid %d runs", pid)
+	}
+	writeServeState(t, configOf(t), serve.Status{Connections: map[string]channel.State{root: {}}})
+	if pid, ok := opt.Serves(root); !ok || pid != os.Getpid() {
+		t.Errorf("with flai serve serving the project: %d %v, want %d", pid, ok, os.Getpid())
 	}
 }
 

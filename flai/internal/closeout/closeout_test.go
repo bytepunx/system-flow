@@ -133,6 +133,60 @@ func TestAskNotTakenIsWithdrawn(t *testing.T) {
 	}
 }
 
+// I-0572, ADR-0430: a request not taken by a flai serve that runs for the
+// project is withdrawn, and the error names its process and says to ask
+// again, not that flai serve is not running nor to run the close-out by hand.
+func TestAskNotTakenByAFlaiServeThatRunsSaysToAskAgain(t *testing.T) {
+	t.Parallel()
+	cache := t.TempDir()
+	w := quick
+	w.Serving = func() (int, bool) {
+		if _, err := os.Stat(File(Dir(cache), "S-0001", RequestSuffix)); !os.IsNotExist(err) {
+			t.Errorf("asked whether flai serve runs before the request was withdrawn: %v", err)
+		}
+		return 4242, true
+	}
+	_, err := Ask(context.Background(), cache, Request{Story: "S-0001", By: "agent-S-0001"}, w)
+	var busy *ServeBusyError
+	if !errors.As(err, &busy) || busy.PID != 4242 || busy.Story != "S-0001" || busy.Waited != quick.Take || errors.Is(err, ErrServeNotTaking) {
+		t.Fatalf("a request a running flai serve did not take: %v", err)
+	}
+	const want = "flai serve (pid 4242) runs for this project but did not take the request for S-0001's close-out within 50ms: the request is withdrawn and nothing runs for it, so ask again"
+	if err.Error() != want {
+		t.Errorf("the error is %q, want %q", err, want)
+	}
+	if _, err := os.Stat(File(Dir(cache), "S-0001", RequestSuffix)); !os.IsNotExist(err) {
+		t.Errorf("the request was not withdrawn: %v", err)
+	}
+}
+
+// ADR-0430: a caller that says flai serve does not run for the project, or
+// that it cannot tell, keeps ADR-0229 §1's words.
+func TestAskNotTakenKeepsItsWordsWhenFlaiServeIsNotKnownToRun(t *testing.T) {
+	t.Parallel()
+	w := quick
+	w.Serving = func() (int, bool) { return 0, false }
+	_, err := Ask(context.Background(), t.TempDir(), Request{Story: "S-0001"}, w)
+	const want = "flai serve did not take the request for S-0001's close-out within 50ms, so nothing runs: flai serve is not running for this project: run the close-out script, or flai verify where the project has none, yourself"
+	if !errors.Is(err, ErrServeNotTaking) || err.Error() != want {
+		t.Errorf("a request not taken with no flai serve known: %v", err)
+	}
+}
+
+// A request flai serve takes is answered without asking whether it runs.
+func TestAskTakenDoesNotAskWhetherFlaiServeRuns(t *testing.T) {
+	t.Parallel()
+	cache := t.TempDir()
+	take(t, cache, "S-0001", func(r Request) Answer { return Answer{Job: "S-0001-x", Story: r.Story, Started: true} })
+	w := Wait{Take: 5 * time.Second, Answer: 5 * time.Second, Poll: 5 * time.Millisecond, Serving: func() (int, bool) {
+		t.Error("asked whether flai serve runs for a request it took")
+		return 0, false
+	}}
+	if a, err := Ask(context.Background(), cache, Request{Story: "S-0001"}, w); err != nil || a.Job != "S-0001-x" {
+		t.Errorf("a request taken: %+v %v", a, err)
+	}
+}
+
 // A context that ends before flai serve takes the request withdraws it.
 func TestAskStoppedBeforeItIsTakenWithdrawsTheRequest(t *testing.T) {
 	t.Parallel()

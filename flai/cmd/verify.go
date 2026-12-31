@@ -240,9 +240,12 @@ flai verify S-nnnn --last. A job of the story already running is answered
 with its id, and a commit the record holds a passing verdict for is
 answered from the record at once, starting no job. -m/--message is the
 commit message the close-out commits with, and --all and --fresh go to the
-job. A request flai serve does not take within ten seconds is withdrawn:
-flai serve is not running, so run the close-out script, or flai verify where
-the project has none, yourself (ADR-0229).
+job. A request flai serve does not take within ten seconds is withdrawn,
+nothing runs for it, and the exit status is 2. When flai serve is not
+running, or does not serve the project, run the close-out script, or
+flai verify where the project has none, yourself (ADR-0229). When flai serve
+runs for the project, the message names its process: ask again, and do not
+run the close-out yourself (ADR-0430).
 
 The exit status is 0 when every step passed, 1 when a step failed, and 2 when
 flai verify could not answer: the story has no worktree, the manifest's tiers
@@ -1104,9 +1107,10 @@ func (a *app) askCloseOut(cmd *cobra.Command, repo *workitem.Repo, story string,
 	req.Story, req.By = id, a.writer()
 	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	ans, err := closeout.Ask(ctx, repo.CacheDir(), req, verifyJobWait)
+	ans, err := closeout.Ask(ctx, repo.CacheDir(), req, a.servingWait(repo, verifyJobWait))
 	if err != nil {
-		if errors.Is(err, context.Canceled) || errors.Is(err, closeout.ErrServeNotTaking) {
+		var busy *closeout.ServeBusyError
+		if errors.Is(err, context.Canceled) || errors.Is(err, closeout.ErrServeNotTaking) || errors.As(err, &busy) {
 			return &exitError{code: exitVerifyUnusable, msg: err.Error()}
 		}
 		return &exitError{code: exitVerifyUnusable, msg: fmt.Sprintf("ask flai serve for %s's close-out: %v", id, err)}
@@ -1132,6 +1136,21 @@ func (a *app) askCloseOut(cmd *cobra.Command, repo *workitem.Repo, story string,
 		return &exitError{code: 1}
 	}
 	return nil
+}
+
+// servingWait is w, told whether flai serve runs for repo's project when it
+// did not take a close-out request in time.
+func (a *app) servingWait(repo *workitem.Repo, w closeout.Wait) closeout.Wait {
+	root := mainRootOf(repo)
+	w.Serving = func() (int, bool) { return a.serves(root) }
+	return w
+}
+
+// serves says whether flai serve runs on this host for the project whose main
+// checkout is root, and its PID, by the state beside the configuration this
+// command reads.
+func (a *app) serves(root string) (pid int, ok bool) {
+	return a.serveDir().Serves(root, a.now())
 }
 
 // closeOutAnswerText is flai serve's answer to a close-out request as flai

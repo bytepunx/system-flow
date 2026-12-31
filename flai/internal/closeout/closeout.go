@@ -155,8 +155,27 @@ func (s StateStep) Label() string {
 	return s.Name
 }
 
-// ErrServeNotTaking is a close-out request no flai serve took in time.
+// ErrServeNotTaking is a close-out request no flai serve took in time, where
+// none is known to run for the project; ServeBusyError is one where it runs.
 var ErrServeNotTaking = errors.New("flai serve is not running for this project: run the close-out script, or flai verify where the project has none, yourself")
+
+// ServeBusyError is a close-out request that the flai serve running for the
+// project did not take in time. The request is withdrawn, as with
+// ErrServeNotTaking, which it does not match: the asker asks again, and does
+// not run the close-out itself.
+type ServeBusyError struct {
+	// Story is the story asked for, PID the flai serve that runs, and Waited
+	// how long it had to take the request.
+	Story  string
+	PID    int
+	Waited time.Duration
+}
+
+// Error says that flai serve runs, that nothing runs for the request, and to
+// ask again.
+func (e *ServeBusyError) Error() string {
+	return fmt.Sprintf("flai serve (pid %d) runs for this project but did not take the request for %s's close-out within %s: the request is withdrawn and nothing runs for it, so ask again", e.PID, e.Story, e.Waited)
+}
 
 // Request is a story's agent asking flai serve for its close-out.
 type Request struct {
@@ -739,6 +758,12 @@ type Wait struct {
 	Answer time.Duration
 	// Poll is how often the files are looked at: 250ms.
 	Poll time.Duration
+	// Serving says whether flai serve runs for the project, and as which
+	// process, when it did not take the request in time: the caller reads
+	// flai serve's state, which this package does not. nil, or false, which
+	// is also the answer of a caller that cannot tell, has Ask say that flai
+	// serve is not running.
+	Serving func() (pid int, ok bool)
 }
 
 func (w Wait) orDefaults() Wait {
@@ -776,9 +801,10 @@ func JobLogPath(cacheDir string, j Job) string {
 
 // Ask asks flai serve for req.Story's close-out and waits for its answer:
 // the job's id, or the verdict the verify record holds. A request flai serve
-// does not take within w.Take is withdrawn and the error wraps
-// ErrServeNotTaking; one it took but did not answer within w.Answer is an
-// error saying where to look.
+// does not take within w.Take is withdrawn, and the error is a
+// ServeBusyError when w.Serving says flai serve runs for the project, and
+// wraps ErrServeNotTaking otherwise; one it took but did not answer within
+// w.Answer is an error saying where to look.
 func Ask(ctx context.Context, cacheDir string, req Request, w Wait) (Answer, error) {
 	w = w.orDefaults()
 	if req.At.IsZero() {
@@ -816,6 +842,11 @@ func Ask(ctx context.Context, cacheDir string, req Request, w Wait) (Answer, err
 			tookAt = time.Now()
 		case tookAt.IsZero() && time.Since(asked) >= w.Take:
 			if err := os.Remove(request); err == nil {
+				if w.Serving != nil {
+					if pid, ok := w.Serving(); ok {
+						return Answer{}, &ServeBusyError{Story: req.Story, PID: pid, Waited: w.Take}
+					}
+				}
 				return Answer{}, fmt.Errorf("flai serve did not take the request for %s's close-out within %s, so nothing runs: %w", req.Story, w.Take, ErrServeNotTaking)
 			}
 			tookAt = time.Now() // taken as the wait ran out

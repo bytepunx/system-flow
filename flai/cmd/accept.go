@@ -404,7 +404,10 @@ agent on. A request while a
 job of the story runs answers that job and starts nothing. With --json it
 prints {"id", "job", "started", "running", "log", "reason"}. A story not in
 review, one nothing holds, and a request flai serve does not take or refuses
-are refused with exit 4, with --json as {"refused": {"id", "reason"}}. It is
+are refused with exit 4, with --json as {"refused": {"id", "reason"}}. A
+request flai serve does not take within ten seconds is withdrawn, and the
+refusal says to start flai serve when it is not running or does not serve the
+project, and to ask again when it runs, naming its process (ADR-0430). It is
 refused with --dry-run, --yes, --batch, and the flags of an acceptance. It is
 the operator's, and the orchestrator's with --by orchestrator or under
 FLAI_ROLE=orchestrate only while orchestration.permissions.accept_reviews is

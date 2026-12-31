@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -10,7 +11,9 @@ import (
 	"time"
 
 	"github.com/bytepunx/system-flow/flai/internal/actions"
+	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/closeout"
+	"github.com/bytepunx/system-flow/flai/internal/serve"
 	"github.com/bytepunx/system-flow/flai/internal/threads"
 	"github.com/bytepunx/system-flow/flai/internal/verify"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -276,6 +279,30 @@ func TestAcceptResolveWithoutFlaiServeIsRefused(t *testing.T) {
 	}
 	cache := openProject(t, root).CacheDir()
 	if _, err := os.Stat(closeout.File(closeout.Dir(cache), "S-0001", closeout.RequestSuffix)); !os.IsNotExist(err) {
+		t.Errorf("the request was not withdrawn: %v", err)
+	}
+	assertResolveChangedNothing(t, root, head, mainBefore, before)
+}
+
+// I-0572, ADR-0430: when flai serve runs for the project and does not take
+// the request, flai accept --resolve withdraws it and is refused with exit 4,
+// naming flai serve's process and saying to ask again, not to start it; the
+// story stays as it was. It shortens resolveJobWait, so it does not run in
+// parallel.
+func TestAcceptResolveNotTakenByARunningFlaiServeSaysToAskAgain(t *testing.T) {
+	root, head, before := heldStoryInReview(t)
+	mainBefore := gitIn(t, root, "rev-parse", "main")
+	was := resolveJobWait
+	resolveJobWait = closeout.Wait{Take: 50 * time.Millisecond, Poll: 5 * time.Millisecond}
+	t.Cleanup(func() { resolveJobWait = was })
+	writeServeState(t, configOf(t), serve.Status{Connections: map[string]channel.State{root: {}}})
+
+	out, code := resolveS0001(t, root, time.Date(2026, 11, 16, 9, 0, 0, 0, time.UTC))
+	want := resolveRefusal{ID: "S-0001", Reason: fmt.Sprintf("flai serve (pid %d) runs for this project but did not take the request for S-0001's rebase and resolve within 50ms: the request is withdrawn, nothing runs for it, and S-0001 stays in review, so ask again", os.Getpid())}
+	if code != exitDocRefused || !reflect.DeepEqual(refusedOf(t, out), want) {
+		t.Errorf("a running flai serve: exit %d\n%s", code, out)
+	}
+	if _, err := os.Stat(closeout.File(closeout.Dir(openProject(t, root).CacheDir()), "S-0001", closeout.RequestSuffix)); !os.IsNotExist(err) {
 		t.Errorf("the request was not withdrawn: %v", err)
 	}
 	assertResolveChangedNothing(t, root, head, mainBefore, before)

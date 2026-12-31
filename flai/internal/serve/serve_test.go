@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -319,6 +320,61 @@ func TestASharedCredentialDoesNotLetOneProjectAnswerForAnother(t *testing.T) {
 	}
 	if _, rerr := lighthouse.Ask(t, "project.info", `{"project":"harbour"}`); rerr == nil || rerr.Code != channel.CodeUnknownProject {
 		t.Errorf("lighthouse's connection asked for harbour: %+v", rerr)
+	}
+}
+
+// ADR-0430: flai serve runs for a project when its state is fresh, its
+// process is alive, and it keeps a connection for the project's main
+// checkout; with no state, one that does not read, an old one, a dead
+// process, or another project's alone, it does not.
+func TestServesSaysWhetherFlaiServeRunsForTheProject(t *testing.T) {
+	t.Parallel()
+	root, now := t.TempDir(), time.Now()
+	fresh := now.UTC().Format(time.RFC3339)
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(root, link); err != nil {
+		t.Fatal(err)
+	}
+	// a process that has ended and been waited for is not alive
+	gone := exec.Command("git", "--version")
+	if err := gone.Run(); err != nil {
+		t.Fatal(err)
+	}
+	serving := func(pid int, updated, at string) *Status {
+		return &Status{PID: pid, Updated: updated, Connections: map[string]channel.State{at: {}}}
+	}
+	for _, c := range []struct {
+		name string
+		st   *Status
+		ok   bool
+	}{
+		{"no state", nil, false},
+		{"fresh and serving the project", serving(os.Getpid(), fresh, root), true},
+		{"serving the project by a link to it", serving(os.Getpid(), fresh, link), true},
+		{"an old state", serving(os.Getpid(), now.Add(-StaleAfter-2*time.Second).UTC().Format(time.RFC3339), root), false},
+		{"a dead process", serving(gone.Process.Pid, fresh, root), false},
+		{"serving another project", serving(os.Getpid(), fresh, t.TempDir()), false},
+	} {
+		dir := Dir(t.TempDir())
+		if c.st != nil {
+			if err := dir.write(dir.status(), c.st); err != nil {
+				t.Fatal(err)
+			}
+		}
+		want := 0
+		if c.ok {
+			want = os.Getpid()
+		}
+		if pid, ok := dir.Serves(root, now); ok != c.ok || pid != want {
+			t.Errorf("%s: %d %v, want %d %v", c.name, pid, ok, want, c.ok)
+		}
+	}
+	dir := Dir(t.TempDir())
+	if err := os.WriteFile(dir.status(), []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if pid, ok := dir.Serves(root, now); ok || pid != 0 {
+		t.Errorf("a state that does not read: %d %v", pid, ok)
 	}
 }
 

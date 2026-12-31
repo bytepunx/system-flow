@@ -166,6 +166,11 @@ type Options struct {
 	// CloseOutWait is how long the tool verify waits for flai serve to take
 	// and answer its request; zero is closeout's defaults.
 	CloseOutWait closeout.Wait
+	// Serves says whether flai serve runs on this host for the project whose
+	// main checkout is root, and its PID, which the tool verify asks when
+	// flai serve did not take its request in time. nil, as a test or a server
+	// with no host has it, cannot tell, and the tool says it is not running.
+	Serves func(root string) (pid int, ok bool)
 	// KlusterWait is how long the tools kluster_deploy, kluster_checks, and
 	// kluster_teardown wait for flai serve to take and answer their request,
 	// and how often they read the job's state while wait_seconds runs; zero
@@ -310,6 +315,8 @@ type server struct {
 	releases      *Releases
 	closeOutWait  closeout.Wait
 	klusterWait   kluster.Wait
+	// serves is Options' Serves
+	serves func(root string) (pid int, ok bool)
 
 	// when wait_for_work last answered: a thread written to since then wakes it
 	workMu    sync.Mutex
@@ -318,7 +325,7 @@ type server struct {
 
 // newServer is the server for one project, with the defaults filled in.
 func newServer(opt Options, repo *workitem.Repo) *server {
-	s := &server{repo: repo, agent: opt.Agent, now: opt.Now, poll: opt.Poll, maxWait: opt.MaxWait, after: opt.After, beat: opt.Heartbeat, runner: opt.Runner, closing: opt.Closing, agents: opt.Agents, plans: opt.Plans, analyses: opt.Analyses, curations: opt.Curations, roles: opt.Roles, activities: opt.Activities, version: opt.Version, autoApprove: opt.AutoApprove, hostAction: opt.HostAction, servedAgent: opt.ServedAgent, publish: opt.Publish, accepter: opt.Accept, relativePaths: opt.RelativePaths, logger: opt.Logger, installed: opt.Installed, permissionHold: permissionHoldOf(opt), budgets: opt.Budgets, permPoll: opt.PermissionPoll, flaiExe: opt.FlaiExecutable, subprojectEnv: opt.SubprojectEnv, releases: opt.Releases, closeOutWait: opt.CloseOutWait, klusterWait: opt.KlusterWait, mergerCan: opt.MergerCan, hostConfig: opt.HostConfig}
+	s := &server{repo: repo, agent: opt.Agent, now: opt.Now, poll: opt.Poll, maxWait: opt.MaxWait, after: opt.After, beat: opt.Heartbeat, runner: opt.Runner, closing: opt.Closing, agents: opt.Agents, plans: opt.Plans, analyses: opt.Analyses, curations: opt.Curations, roles: opt.Roles, activities: opt.Activities, version: opt.Version, autoApprove: opt.AutoApprove, hostAction: opt.HostAction, servedAgent: opt.ServedAgent, publish: opt.Publish, accepter: opt.Accept, relativePaths: opt.RelativePaths, logger: opt.Logger, installed: opt.Installed, permissionHold: permissionHoldOf(opt), budgets: opt.Budgets, permPoll: opt.PermissionPoll, flaiExe: opt.FlaiExecutable, subprojectEnv: opt.SubprojectEnv, releases: opt.Releases, closeOutWait: opt.CloseOutWait, serves: opt.Serves, klusterWait: opt.KlusterWait, mergerCan: opt.MergerCan, hostConfig: opt.HostConfig}
 	if repo.Git == nil {
 		repo.Git = opt.Runner // item_move asks git whether a story's worktree is committed (S-0140)
 	}

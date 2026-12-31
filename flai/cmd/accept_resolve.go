@@ -121,8 +121,11 @@ func (a *app) resolveAccept(cmd *cobra.Command, repo *workitem.Repo, it *workite
 	}
 	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	ans, err := closeout.Ask(ctx, repo.CacheDir(), closeout.Request{Story: it.ID, Kind: closeout.KindResolve, By: by}, resolveJobWait)
+	ans, err := closeout.Ask(ctx, repo.CacheDir(), closeout.Request{Story: it.ID, Kind: closeout.KindResolve, By: by}, a.servingWait(repo, resolveJobWait))
+	var busy *closeout.ServeBusyError
 	switch {
+	case errors.As(err, &busy):
+		return a.resolveRefused(it.ID, fmt.Sprintf("flai serve (pid %d) runs for this project but did not take the request for %s's rebase and resolve within %s: the request is withdrawn, nothing runs for it, and %s stays in %s, so ask again", busy.PID, it.ID, busy.Waited, it.ID, it.Status))
 	case errors.Is(err, closeout.ErrServeNotTaking):
 		return a.resolveRefused(it.ID, fmt.Sprintf("flai serve did not take the request for %s's rebase and resolve, so nothing runs and %s stays in %s: start flai serve for this project with flai host start serve, and ask again", it.ID, it.ID, it.Status))
 	case err != nil:

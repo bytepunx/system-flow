@@ -223,6 +223,19 @@ func (d Dir) ReadStatus(now time.Time) (Status, bool) {
 	return st, Alive(st.PID)
 }
 
+// Serves reports whether a flai serve runs on this host under d and serves
+// the project whose main checkout is root, and its PID; 0 and false when
+// none runs, by ReadStatus at now, or the one that runs does not serve the
+// project. A caller in a story's worktree gives the main checkout, by which
+// flai serve knows the project.
+func (d Dir) Serves(root string, now time.Time) (pid int, ok bool) {
+	st, alive := d.ReadStatus(now)
+	if !alive || !servesRoot(st, root) {
+		return 0, false
+	}
+	return st.PID, true
+}
+
 // Options configure Run.
 type Options struct {
 	Dir        Dir
