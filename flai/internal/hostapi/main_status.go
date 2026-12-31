@@ -9,11 +9,14 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/bytepunx/system-flow/flai/internal/actions"
 	"github.com/bytepunx/system-flow/flai/internal/channel"
 	"github.com/bytepunx/system-flow/flai/internal/execx"
+	"github.com/bytepunx/system-flow/flai/internal/manifest"
 	"github.com/bytepunx/system-flow/flai/internal/release"
 	"github.com/bytepunx/system-flow/flai/internal/storygit"
 	"github.com/bytepunx/system-flow/flai/internal/workitem"
@@ -47,6 +50,13 @@ type MainStatus struct {
 	// FastForward says Main can be brought to them as they are, since it has
 	// no commit they lack.
 	FastForward bool `json:"fast_forward"`
+	// AheadKept says a branch or a tag holds them, so that leaving them loses
+	// none; a detached HEAD's may be on neither.
+	AheadKept bool `json:"ahead_kept"`
+	// behind is how many commits Main has that the commit checked out lacks.
+	behind int
+	// Actions are the buttons that put the main checkout back on Main.
+	Actions []ServedAction `json:"actions"`
 	// Remote is the remote publishes go to, nil when there is none.
 	Remote *MainRemote `json:"remote"`
 	// Stashes are those main.stash made, newest first.
@@ -78,6 +88,8 @@ type MainStashed struct {
 	Story  string   `json:"story,omitempty"`
 	At     string   `json:"at"`
 	Paths  []string `json:"paths"`
+	// Actions are the button that restores it.
+	Actions []ServedAction `json:"actions"`
 }
 
 // OriginBranch is a finished story's branch as the clone last saw it on origin.
@@ -92,16 +104,9 @@ type OriginBranch struct {
 // readMainStatus reads main.status's answer for repo's main checkout at root
 // through r. A git command that fails is the error, never an empty answer.
 func readMainStatus(r execx.Runner, root string, repo *workitem.Repo) (MainStatus, error) {
-	p, err := storygit.ReadProjectMain(r, root)
+	st, err := readCheckout(r, root, repo.Manifest)
 	if err != nil {
-		return MainStatus{}, errors.New(withoutCredentials(hostRelative(root, err.Error())))
-	}
-	st := MainStatus{Checked: p.Checked, Main: p.Main, OnMain: p.Checked != "" && p.Checked == p.Main,
-		Rebase: storygit.RebaseInProgress(r, root), Merge: mergeInProgress(r, root), Ahead: []MainCommit{}}
-	if !st.OnMain && st.Main != "" {
-		if err := st.readAhead(r, root, strings.TrimSuffix(repo.Manifest.Layout["wip"], "/")); err != nil {
-			return MainStatus{}, err
-		}
+		return MainStatus{}, err
 	}
 	if st.Remote, err = readMainRemote(r, root); err != nil {
 		return MainStatus{}, err
@@ -113,6 +118,30 @@ func readMainStatus(r execx.Runner, root string, repo *workitem.Repo) (MainStatu
 		return MainStatus{}, err
 	}
 	return st, nil
+}
+
+// readCheckout reads the part of main.status's answer on the branch checked
+// out at root, whose manifest is m: which it is, which is main, what waits,
+// and the commits main lacks.
+func readCheckout(r execx.Runner, root string, m manifest.Manifest) (MainStatus, error) {
+	p, err := storygit.ReadProjectMain(r, root)
+	if err != nil {
+		return MainStatus{}, errors.New(withoutCredentials(hostRelative(root, err.Error())))
+	}
+	st := MainStatus{Checked: p.Checked, Main: p.Main, OnMain: p.Checked != "" && p.Checked == p.Main,
+		Rebase: storygit.RebaseInProgress(r, root), Merge: mergeInProgress(r, root), Ahead: []MainCommit{}}
+	if !st.OnMain && st.Main != "" {
+		err = st.readAhead(r, root, strings.TrimSuffix(m.Layout["wip"], "/"))
+	}
+	return st, err
+}
+
+// serve gives st its buttons, served by host for the project at root.
+func (st *MainStatus) serve(host Host, root string) {
+	st.Actions = serveActions(host, root, st.backOnMain())
+	for i, s := range st.Stashes {
+		st.Stashes[i].Actions = serveActions(host, root, []actions.Action{actions.RestoreStash(s.Stash, s.Commit)})
+	}
 }
 
 // mainRead is git's answer in the main checkout at root, or an error that
@@ -154,7 +183,17 @@ func (st *MainStatus) readAhead(r execx.Runner, root, wip string) error {
 	if err != nil {
 		return err
 	}
-	st.FastForward = strings.TrimSpace(lacks) == "0"
+	if st.behind, err = strconv.Atoi(strings.TrimSpace(lacks)); err != nil {
+		return fmt.Errorf("git could not count the commits only %s has: it answered %q", st.Main, lacks)
+	}
+	st.FastForward = st.behind == 0
+	if st.AheadKept = st.Checked != ""; !st.AheadKept {
+		held, err := mainRead(r, root, "the branches that hold the commits checked out", "for-each-ref", "--contains=HEAD", "--count=1", "--format=%(refname)", "refs/heads", "refs/remotes", "refs/tags")
+		if err != nil {
+			return err
+		}
+		st.AheadKept = len(outLines(held)) > 0
+	}
 	return nil
 }
 
@@ -259,12 +298,19 @@ func finishedOnOrigin(r execx.Runner, root string, repo *workitem.Repo) ([]Origi
 	return branches, nil
 }
 
-// mainStatusRead answers main.status.
-func mainStatusRead(ctx context.Context, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
-	if _, e := decode[struct{}](raw); e != nil {
-		return nil, e
+// mainStatusRead is main.status, its buttons served by host.
+func mainStatusRead(host Host) channel.Method {
+	return func(ctx context.Context, p channel.Project, raw json.RawMessage) (any, *channel.Error) {
+		if _, e := decode[struct{}](raw); e != nil {
+			return nil, e
+		}
+		return answer(ctx, p, methodMainStatus, func(r execx.Runner, repo *workitem.Repo, _ *slog.Logger) (any, error) {
+			st, err := readMainStatus(r, p.Root, repo)
+			if err != nil {
+				return nil, err
+			}
+			st.serve(host, p.Root)
+			return st, nil
+		})
 	}
-	return answer(ctx, p, methodMainStatus, func(r execx.Runner, repo *workitem.Repo, _ *slog.Logger) (any, error) {
-		return readMainStatus(r, p.Root, repo)
-	})
 }

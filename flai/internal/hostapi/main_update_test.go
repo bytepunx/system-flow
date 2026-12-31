@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -138,8 +139,44 @@ func (c *clone) leftNoScratch() {
 	}
 }
 
-// refusedAs fails the test unless e is main.update's refusal for reason, and
-// gives its data.
+// call asks method of c with params, less their request_id, and gives its
+// answer in out.
+func (c *clone) call(method string, params map[string]any, out any) *channel.Error {
+	c.t.Helper()
+	c.calls++
+	asked := map[string]any{"request_id": fmt.Sprintf("req-%08d", c.calls)}
+	maps.Copy(asked, params)
+	raw, err := json.Marshal(asked)
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	res, e := MethodsFor("1.0.0", time.Now, c.host())[method](c.t.Context(), c.project(), raw)
+	if e == nil {
+		if err := json.Unmarshal(res.(Written).Data, out); err != nil {
+			c.t.Fatal(err)
+		}
+	}
+	return e
+}
+
+// carried are the buttons a refusal's data carries, each its label and, in
+// brackets, what becomes of the commits.
+func carried(data map[string]any) []string {
+	acts, _ := data["actions"].([]any)
+	var out []string
+	for _, a := range acts {
+		act := a.(map[string]any)
+		label := act["label"].(string)
+		if commits, ok := act["params"].(map[string]any)["commits"]; ok {
+			label += " (" + commits.(string) + ")"
+		}
+		out = append(out, label)
+	}
+	return out
+}
+
+// refusedAs fails the test unless e is a refusal for reason, and gives its
+// data.
 func refusedAs(t *testing.T, e *channel.Error, reason string) map[string]any {
 	t.Helper()
 	if e == nil || e.Code != Refused {

@@ -481,7 +481,7 @@ func readMethods(now func() time.Time, host Host) map[string]channel.Method {
 
 		// main.status: how git stands in the main checkout, asked of the clone
 		// alone (S-1096).
-		methodMainStatus: mainStatusRead,
+		methodMainStatus: mainStatusRead(host),
 
 		// publish.preview: everything release.Pending would release, without
 		// changing anything, so the board can show it before the operator

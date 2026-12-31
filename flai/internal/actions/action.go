@@ -9,6 +9,7 @@
 package actions
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 )
@@ -488,6 +489,9 @@ const (
 	// HoldMainUpdate is main.update's hold on uncommitted files that taking
 	// the remote's commits would overwrite (S-1096).
 	HoldMainUpdate = "main_update"
+	// HoldMainSwitch is main.switch's hold on uncommitted files that going
+	// back on main would overwrite (S-1096).
+	HoldMainSwitch = "main_switch"
 )
 
 // SetChangesAsideLabel is SetChangesAside's label, which the words beside it
@@ -522,3 +526,69 @@ func SetChangesAside(hold, story string, paths []string) Action {
 // the host API's test, which renames each param in turn to see the method read
 // it, could not tell an optional story read from one ignored.
 func init() { example(SetChangesAside(HoldDirtyMain, "", []string{"cli/feature.go"})) }
+
+// MainCheckoutPage is the dashboard's page of how git stands in the main
+// checkout, as words name it.
+const MainCheckoutPage = "Ops › Main checkout"
+
+// RestoreStashLabel is RestoreStash's label, which the words beside it name
+// the button by (ADR-0402 § 3).
+const RestoreStashLabel = "Restore the changes"
+
+// RestoreStash is the operator's restoring into the main checkout of the stash
+// of name name that main.stash made at commit: main.restore, asked first since
+// it changes the operator's working files, and followed through run.status.
+func RestoreStash(name, commit string) Action {
+	return Action{
+		Method:  "main.restore",
+		Params:  map[string]any{"commit": commit},
+		Label:   RestoreStashLabel,
+		Follow:  Follow{Kind: FollowRun},
+		Confirm: "Restore the changes of the stash " + name + " into the main checkout? The stash is kept, and nothing is changed when they conflict with what is there.",
+	}
+}
+
+func init() { example(RestoreStash("flai: dirty_main hold at 2026-12-25T00:20:00Z", "0a1b2c3d")) }
+
+// What becomes of the commits main lacks when the main checkout goes back on
+// main, as BackOnMain and main.switch name it.
+const (
+	TakeCommits  = "take"
+	LeaveCommits = "leave"
+)
+
+// BackOnMain is the operator's putting of a main checkout left on branch, ""
+// for none, back on main: main.switch, asked first since it changes the main
+// checkout, and followed through run.status. commits is what becomes of the
+// count commits there that main lacks, TakeCommits or LeaveCommits, "" when
+// there are none, and wip says that one of them changes the board's files.
+func BackOnMain(commits, branch, main string, count int, wip bool) Action {
+	held := fmt.Sprintf("the %d commits", count)
+	if count == 1 {
+		held = "the commit"
+	}
+	if branch == "" {
+		branch = "no branch"
+	}
+	a := Action{Method: "main.switch", Params: map[string]any{}, Follow: Follow{Kind: FollowRun}}
+	if commits != "" {
+		a.Params["commits"] = commits
+	}
+	switch commits {
+	case TakeCommits:
+		a.Label = "Take them to main"
+		a.Confirm = "Bring " + main + " to " + held + " of " + branch + " that it lacks, and put the main checkout on " + main + "? The branch is kept, and so are uncommitted files."
+	case LeaveCommits:
+		a.Label = "Leave them on the branch"
+		a.Confirm = "Put the main checkout on " + main + " without " + held + " of " + branch + " that it lacks? They stay on the branch, and uncommitted files are kept."
+		if wip {
+			a.Confirm += " They change files under wip, so the board goes back to what " + main + " holds."
+		}
+	default:
+		a.Label = "Go back on main"
+		a.Confirm = "Put the main checkout, on " + branch + ", back on " + main + "? " + main + " has all its commits, and uncommitted files are kept."
+	}
+	return a
+}
+
+func init() { example(BackOnMain(LeaveCommits, "template-upgrade", "main", 2, true)) }

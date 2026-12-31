@@ -183,7 +183,7 @@ func mergeUpstream(r execx.Runner, root string, took *MainUpdate) (moved bool, e
 		return false, mainUpdateRefused(MainUpdateUncommitted, inTheWay, fmt.Sprintf("nothing was changed: taking %s would overwrite %s, which the main checkout has not committed. The button %s keeps them in a stash, after which the commits can be taken; committing them does the same", took.Upstream, workitem.Shorten(inTheWay, 10), actions.SetChangesAsideLabel),
 			actions.SetChangesAside(actions.HoldMainUpdate, "", inTheWay))
 	}
-	if out, err := r.Run(root, "git", "merge", "--ff-only", "--no-autostash", "--quiet", merged); err != nil {
+	if out, err := r.Run(root, "git", "merge", "--ff-only", "--no-autostash", "--no-overwrite-ignore", "--quiet", merged); err != nil {
 		if now, rerr := commitAt(r, root, "HEAD"); rerr == nil && now != head {
 			return true, nil
 		}
@@ -226,7 +226,7 @@ func onMainForUpdate(r execx.Runner, root string) (string, *channel.Error) {
 	main, err := storygit.RequireOnMain(r, root)
 	var off *storygit.OffMainError
 	if errors.As(err, &off) {
-		return "", mainUpdateRefused(MainUpdateOffMain, nil, "nothing was changed: "+offMain(off.ProjectMain)+"; put it back on the main branch, then take the remote's commits")
+		return "", mainUpdateRefused(MainUpdateOffMain, nil, "nothing was changed: "+offMain(off.ProjectMain)+"; put it back on the main branch on the page "+actions.MainCheckoutPage+", then take the remote's commits")
 	}
 	if err != nil {
 		return "", failed(errors.New(hostRelative(root, err.Error())))

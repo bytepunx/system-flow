@@ -89,7 +89,9 @@ var hostAPIWrites = []string{
 	"kluster.up",               // change the cluster or start a port-forward
 	"kluster.workloads",        // reach the cluster with kubectl, not checked as reads
 	"log.read",                 // reads flai serve's logs for the dashboard, kept from agents as images.log is
+	"main.restore",             // applies a stash to the main checkout
 	"main.stash",               // stashes the main checkout's uncommitted changes
+	"main.switch",              // puts the main checkout on main, and may bring main forward
 	"main.update",              // fetches from the remote and merges into the main checkout's main
 	"merge.block",              // writes a story's rebase merge, its worktree, or a block's conversation, and may stage
 	"merge.file",               // reads, but may send an approved file back to pending, saving the story's rebase merge

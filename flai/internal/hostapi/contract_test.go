@@ -187,6 +187,11 @@ func init() { needs("queue.add", ActionMergeQueue) }
 func init() { needs("main.stash", "") }
 func init() { needs("publish.run", ActionPush) }
 
+// S-1096: a stash flai made restored, and the main checkout put back on main,
+// under none, as main.stash is
+func init() { needs("main.restore", "") }
+func init() { needs("main.switch", "") }
+
 // S-1096: the remote's commits taken into main, which serves a publish
 func init() { needs("main.update", ActionPush) }
 func init() { needs("accept.run", "") }

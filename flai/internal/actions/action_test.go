@@ -195,6 +195,17 @@ func TestTakeRemote(t *testing.T) {
 	gives(t, TakeRemote(), Action{Method: "main.update", Params: map[string]any{}, Label: "Take the remote's commits", Follow: Follow{Kind: FollowRun}, Confirm: "Take the remote's commits and release tags into main? flai merges them, and changes nothing when they conflict or would overwrite uncommitted files."})
 }
 
+func TestRestoreStash(t *testing.T) {
+	gives(t, RestoreStash("flai: preflight hold at 2026-12-25T00:20:00Z", "0a1b2c3d"), Action{Method: "main.restore", Params: map[string]any{"commit": "0a1b2c3d"}, Label: "Restore the changes", Follow: Follow{Kind: FollowRun}, Confirm: "Restore the changes of the stash flai: preflight hold at 2026-12-25T00:20:00Z into the main checkout? The stash is kept, and nothing is changed when they conflict with what is there."})
+}
+
+func TestBackOnMain(t *testing.T) {
+	gives(t, BackOnMain(TakeCommits, "template-upgrade", "main", 1, true), Action{Method: "main.switch", Params: map[string]any{"commits": "take"}, Label: "Take them to main", Follow: Follow{Kind: FollowRun}, Confirm: "Bring main to the commit of template-upgrade that it lacks, and put the main checkout on main? The branch is kept, and so are uncommitted files."})
+	gives(t, BackOnMain(LeaveCommits, "template-upgrade", "main", 2, true), Action{Method: "main.switch", Params: map[string]any{"commits": "leave"}, Label: "Leave them on the branch", Follow: Follow{Kind: FollowRun}, Confirm: "Put the main checkout on main without the 2 commits of template-upgrade that it lacks? They stay on the branch, and uncommitted files are kept. They change files under wip, so the board goes back to what main holds."})
+	gives(t, BackOnMain(LeaveCommits, "spike", "trunk", 2, false), Action{Method: "main.switch", Params: map[string]any{"commits": "leave"}, Label: "Leave them on the branch", Follow: Follow{Kind: FollowRun}, Confirm: "Put the main checkout on trunk without the 2 commits of spike that it lacks? They stay on the branch, and uncommitted files are kept."})
+	gives(t, BackOnMain("", "", "main", 0, false), Action{Method: "main.switch", Params: map[string]any{}, Label: "Go back on main", Follow: Follow{Kind: FollowRun}, Confirm: "Put the main checkout, on no branch, back on main? main has all its commits, and uncommitted files are kept."})
+}
+
 func TestChecksClear(t *testing.T) {
 	gives(t, ChecksClear(), Action{Method: "settings.checks_clear", Params: map[string]any{}, Label: "Clear the checks", Follow: Follow{Kind: FollowAnswer}, Confirm: "Clear the host-wide checks? The list and its timeout are removed for good and moved into no project."})
 }
