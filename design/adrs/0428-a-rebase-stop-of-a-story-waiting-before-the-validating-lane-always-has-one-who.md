@@ -47,7 +47,7 @@ A merge of a story in progress is not judged. Its agent's own sync says how to t
 - The job judges the merge again. When it has stalled, the job ends its record as `superseded`: the rebase still waits, so the record does not say it was aborted.
 - Files already approved stay as they are on disk. The job puts each pending file back as git left it at the stop, with its conflict, or, when one side deleted it, the other side's file. What the merger wrote there is dropped.
 - The rebase stays waiting, and the story's agent has it on the thread `Rebase stopped: S-nnnn`, as ADR-0401 §3 says for a merger that cannot run.
-- When the agent cannot be started either, the job aborts the rebase, ends the merge as `aborted`, and sends the story back. It does the same when the record cannot be ended or a path cannot be put back, so that no stop is left with no owner.
+- When the agent cannot be started either, the job aborts the rebase, ends the merge as `aborted`, and sends the story back. It does the same when the record cannot be ended or a path cannot be put back, so that no stop is left with no owner. When git refuses the abort, the rebase still waits, so the merge ends as `superseded` and the send-back says that it waits.
 
 ### 3. A later stop starts the agent again
 
@@ -58,9 +58,11 @@ A merge of a story in progress is not judged. Its agent's own sync says how to t
 ### 4. A close-out continues the rebase
 
 - A close-out asked for with the MCP tool `verify`, or `flai verify S-nnnn --job`, is taken as a rebase and resolve when the story waits before the lane, a rebase waits in its worktree, and its `Rebase stopped` thread is open. It holds for an agent on the host and in a container.
-- The request is the agent's word that it settled the stop. For it alone, the job stages on the host each unmerged path, and each other tracked file changed since the stop, which the sync refuses unstaged too, deleted ones included. It then syncs, which continues the rebase, and closes out.
+- The request is the agent's word that it settled the stop, whoever makes it. For it alone, the job stages on the host each unmerged path, and each other tracked file changed since the stop, which the sync refuses unstaged too, deleted ones included. It then syncs, which continues the rebase, and closes out.
 - The request covers the stop it was made on. When the rebase waits on another by the time the job runs, as after a restart of flai serve, or the merger has it, the job stages nothing.
 - When a path still has a conflict marker, or flai cannot read or stage it, the job stages nothing. It ends stopped at its rebase, the story stays where it waits, and the job's entry on the thread names each such path.
+- When git still reads a staged path as unresolved, such as one with a line of seven equals signs, the rebase stays with the agent too, and the thread names the path.
+- For an agent in a container, flai serve checks the worktree's git pointers before it runs git there ([ADR-0274](0274-the-close-out-of-a-story-whose-agent-runs-in-a-container-runs-its-verify-in.md)). Pointers changed while the job runs stop it, and the story is sent back.
 - A close-out that fails at a step after the rebase was continued sends the story back, as ADR-0313 §6 says of any rebase and resolve.
 - A rebase and resolve that `flai` or the operator asks for stages nothing: neither says the agent is done.
 - A later stop goes where any stop goes: to the merger while it can run, else to the agent, by §3.
@@ -69,7 +71,7 @@ A merge of a story in progress is not judged. Its agent's own sync says how to t
 
 - Before flai serve aborts its sync of a story in progress, it takes the worktree's unstaged changes to tracked files outside the conflicting paths, as a diff. After the abort it applies the diff, so that an edit returns without main's lines.
 - An edit that does not apply is kept as a patch under `.flai-cache/agents/S-nnnn/sync-edits/`, which the story's container mounts, and the file stays as the branch has it.
-- When the diff can be neither taken nor kept, nothing is aborted: the rebase stays waiting.
+- When the diff can be neither taken nor kept, nothing is aborted: the rebase stays waiting. When git refuses the abort, the rebase stays waiting too, and the patches are kept as copies.
 - The agent's notice names each file restored, each patch kept, and a rebase left waiting.
 - Three edits are still lost with the abort: one to a path that is itself in conflict, which flai cannot tell from git's conflict text; one the agent has staged; and one made between the diff and the abort.
 

@@ -923,6 +923,15 @@ The merger edits the round's conflicting paths in that story's worktree under `.
 
 **With the action off.** No merge is recorded and no merger runs on a story's rebase. The story's own sync leaves the rebase for its agent to resolve. A rebase and resolve job of a story in review, the validating lane's rebase, and `flai accept --lane` leave the conflict to the story's agent, as above. A state job outside the lane and `flai accept` without the lane abort the rebase and send the story back, as before. The same holds while no `flai serve` serves the project or the merger's agent is disabled; each place says why the merger did not take the stop.
 
+**Turning it off while a merge is open.** `flai serve` hands each open merge of a story in review to the story's agent, on the thread `Rebase stopped: S-nnnn` ([ADR-0428](../../design/adrs/0428-a-rebase-stop-of-a-story-waiting-before-the-validating-lane-always-has-one-who.md)). A merger run still live on the merge ends first. The story stays in review.
+
+- **What is kept.** The files already approved, by the merger or by you.
+- **What is dropped.** What the merger wrote in the files not yet approved, and every block there it left open for you. Settle those blocks before you turn the action off, if you want to keep them.
+- **When the agent cannot be started.** The rebase is aborted, and the story goes back to in-progress.
+- **A story in progress.** Its merge stays open, and its agent's next `flai stream sync` says how to take the rebase over.
+
+The same hand-over happens with the action on, when the merger cannot be started or ends its run with a file it did not settle. While only blocks it left open for you remain, nothing is handed over, and the merge waits for you. `flai serve journal` lists the hand-over under `resolve.job`, as `asked` and then `handed to its agent`.
+
 **From the dashboard.** The action also lets the dashboard restore a block of a story's merge, approve it as it is, or talk about it on its conversation, through the host method `merge.block`, which runs `flai upgrade block --story` in the main checkout and is journalled under `rebase-merge`. The reads, `merge.status` and `merge.file`, need no host action.
 
 **Where to look.** A run is kept in `serve/agents.json` under `roles`, as `merger`, with `merge` naming the story; its output is in `serve/agents/<key>-merger-<time>.log`, and what it did in `wip/agents/merger.md`. The journal has each start, failure to start, and end under `rebase-merge`. The merge's state is under `.flai-cache/merge/S-nnnn/`, never committed, and a finished one under `.flai-cache/merge/finished/`. If the cache is lost, the rebase still waits in the worktree: `git rebase --abort` there and a fresh sync recover.

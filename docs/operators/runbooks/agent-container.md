@@ -1,6 +1,6 @@
 ---
 title: "Runbook: run a story's agent in a container"
-updated: 2026-12-17
+updated: 2026-12-31
 status: active
 ---
 
@@ -249,7 +249,7 @@ The script and pilot write these to `.flai-cache/agents/S-nnnn/`, which is git-i
 | `system-flow.yaml` of the main checkout | the same path | read-only | by it flai knows the main checkout is there, so `flai verify` runs rather than refusing |
 | `.flai-cache/verify` of the main checkout, made first so it is yours | the same path | read-write | the report `flai verify` writes, which `flai verify --last` reads on the host |
 | `.flai-cache/items-checked.lock` of the main checkout, made first as an empty 0600 file so Docker does not make it a folder | the same path | read-write | the checked-write lock, so `--record-issues` in the container waits for a checked write of a work item on the host ([ADR-0283](../../../design/adrs/0283-a-close-out-s-record-step-confirms-each-finding-outside-the-story-on-a-work.md)) |
-| `.flai-cache/agents/S-nnnn` | the same path | read-write | in `claude/`, the `CLAUDE_CONFIG_DIR`, Claude Code's state: settings, transcript, caches; in `flai/`, the container's flai config and cache |
+| `.flai-cache/agents/S-nnnn` | the same path | read-write | in `claude/`, the `CLAUDE_CONFIG_DIR`, Claude Code's state: settings, transcript, caches; in `flai/`, the container's flai config and cache; in `sync-edits/`, a patch of each edit that `flai serve` could not put back after it aborted a sync ([flai.md](../../users/flai.md#changing-an-item-after-it-was-made)) |
 | `~/.claude` (`FLAI_CLAUDE_LOGIN`) | `/run/claude-login` | read-only | the login; only `.credentials.json` is read |
 
 Nothing else is mounted. The Docker socket is never mounted, so the agent cannot start containers or reach the host's Docker. The two git mounts are [ADR-0246](../../../design/adrs/0246-a-container-that-runs-a-story-s-agent-mounts-the-main-checkout-s-git-read-only.md)'s: git in the worktree reads its history and refreshes its index, so `git status`, `diff`, `log`, and `show` work, and a `git commit`, `stash`, or new branch is refused by git on the read-only objects and refs. Commits are the host's, through `task_done` and the close-out. So are syncs: with `FLAI_STORY` set and the container's flai config in the story's `.flai-cache/agents/S-nnnn`, as here, `flai stream sync` and the shell's `flai task done` refuse before any git call, naming the MCP tools `task_done` and `verify`, which sync on the host. The script refuses to start when the story's registration, `.git/worktrees/S-nnnn`, is missing, and names its path.
@@ -272,6 +272,16 @@ The worktree's `flaiover/node_modules` is inside the worktree mount, so the cont
 #### A mount you type by hand in zsh
 
 A `docker run` you type in zsh can mount the main checkout as an empty folder. zsh reads `$ROOT:r` as a modifier, even inside double quotes, so `-v "$ROOT:$ROOT:ro"` reaches docker as `<ROOT>:<ROOT>o`. Docker then mounts the checkout read-write at `<ROOT>o`, mounts nothing at `<ROOT>`, and `-w "$ROOT"` makes it an empty working directory. `docker inspect --format '{{json .HostConfig.Binds}}' <container>` shows the mangled target. Brace the name before the colon, `-v "${ROOT}:${ROOT}:ro"`, or use `--mount type=bind,src="${ROOT}",dst="${ROOT}",readonly`. This script and `flai serve` build docker's arguments in `sh` and in Go, so they are not affected ([I-0276](../../../design/issues/I-0276-a-docker-run-from-a-story-s-agent-s-shell-mounts-the-main-checkout-as-an-empty.md), S-0667).
+
+### A rebase that stops while the story is in review
+
+`flai serve` can start the story's agent on the thread `Rebase stopped: S-nnnn`, with the rebase waiting in the worktree and the story in review. In a container the agent settles it with file edits and the MCP tool `verify` ([ADR-0428](../../../design/adrs/0428-a-rebase-stop-of-a-story-waiting-before-the-validating-lane-always-has-one-who.md) §4):
+
+1. It resolves each path the thread names by editing it, deletes a file the resolution drops, and leaves no conflict marker.
+2. It asks for the close-out with `verify`. It runs neither `git add` nor `flai stream sync`, which cannot write the main checkout's `.git`.
+3. `flai serve` stages the paths on the host, continues the rebase, and closes the story out.
+
+You have nothing to run. When the job ends `stopped` at `rebase`, the thread's newest entry names what is left, and `flai serve` starts the agent again once its run has ended. How each close-out ends is in [flai.md](../../users/flai.md#a-stopped-rebase-and-the-close-out).
 
 ### The close-out's and the checks' containers
 

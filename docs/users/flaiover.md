@@ -1,6 +1,6 @@
 ---
 title: flaiover dashboard
-updated: 2026-12-30
+updated: 2026-12-31
 status: active
 ---
 
@@ -1113,7 +1113,7 @@ A block you restore or approve, or the merger merges, is settled: it turns gold,
 
 A story's rebase onto main can stop on conflicts flai cannot settle. With the `rebase-merge` host action on, the merger takes them, and the stop becomes the story's rebase merge ([ADR-0400](../../design/adrs/0400-a-story-s-rebase-that-stops-on-conflicts-flai-cannot-settle-becomes-a-rebase.md)). The merge page, at `/merge/S-nnnn`, is where you settle what the merger leaves open. It is not in the rail. Reach it from the story:
 
-- **The board card.** While the merge is open, the card shows a link: `merging: 2 blocks wait for you` in the warning colour, or `merging, as the merger works` while no block waits. Hold the pointer over it to read the round and how many files are not yet approved. The link goes once the rebase completes.
+- **The board card.** While the merge is open, the card shows a link: `merging: 2 blocks wait for you` in the warning colour, or `merging, as the merger works` while no block waits. Hold the pointer over it to read the round and how many files are not yet approved. The link goes once the rebase completes, or once its conflicts go to the story's agent.
 - **The review page.** While the merge is open, a notice under the header says the rebase stopped on conflicts, the round, and how many blocks wait for you. Its **Open the merge page** link leads there.
 
 The page shows the merge as the [Template upgrade](#template-upgrade) page shows an upgrade, with main in the template's place and the story in your project's:
@@ -1125,7 +1125,7 @@ The page shows the merge as the [Template upgrade](#template-upgrade) page shows
 
 The page follows the merge with nothing to refresh: as the merger writes a file or settles a block, the list and the file shown change. The review page's notice goes as soon as the rebase completes. With no merge open, the page says so and links the story's item page and review page.
 
-Settling and discussing need the `rebase-merge` host action. On the [Features](#features) page, tick `rebase-merge` under Host actions; or on the host, run `flai serve enable rebase-merge` in the project ([The rebase-merge host action](../operators/index.md#the-rebase-merge-host-action-the-merger-on-a-storys-rebase-s-1027)). While it is off, the page says so and links Features, and the buttons are greyed out; you can still read the files and the conversations. A write flai refuses because it is off shows the refusal, with **Turn on rebase-merge** ([What a refusal shows](#what-a-refusal-shows)); once it passes, the page reads the merge's state again. Your flai on the host needs to be as new as the dashboard for this page; with an older one, the page says what it cannot do yet and offers [Upgrade flai](#upgrade-flai).
+Settling and discussing need the `rebase-merge` host action. On the [Features](#features) page, tick `rebase-merge` under Host actions; or on the host, run `flai serve enable rebase-merge` in the project ([The rebase-merge host action](../operators/index.md#the-rebase-merge-host-action-the-merger-on-a-storys-rebase-s-1027)). While it is off, the page says so and links Features, and the buttons are greyed out; you can still read the files and the conversations. The merge of a story in review does not stay open while it is off: `flai serve` hands it to the story's agent ([The rebase-merge host action](../operators/index.md#the-rebase-merge-host-action-the-merger-on-a-storys-rebase-s-1027)). A write flai refuses because it is off shows the refusal, with **Turn on rebase-merge** ([What a refusal shows](#what-a-refusal-shows)); once it passes, the page reads the merge's state again. Your flai on the host needs to be as new as the dashboard for this page; with an older one, the page says what it cannot do yet and offers [Upgrade flai](#upgrade-flai).
 
 ## License
 
