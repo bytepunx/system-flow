@@ -405,7 +405,9 @@ func (p *verifyPass) unstoppable(story, id string) {
 // answer answers the request at taken for story's close-out, starting its
 // job when no job of the story runs and the record holds no verdict, or for
 // its rebase and resolve, starting that job when the story is in a state its
-// acceptance leaves from (resolveRefusal) and no job of it runs, never from the record (S-0804); a job it would start
+// acceptance leaves from (resolveRefusal) and no job of it runs, never from the record (S-0804); a
+// close-out asked for while a rebase waits for the story's agent is one of
+// those (agentsStop, ADR-0428 §4); a job it would start
 // while an upgrade waits on the drain is held instead (ADR-0320).
 func (p *verifyPass) answer(ctx context.Context, repo *workitem.Repo, dir, story, taken string) closeout.Answer {
 	refused := func(why string) closeout.Answer {
@@ -477,6 +479,18 @@ func (p *verifyPass) answer(ctx context.Context, repo *workitem.Repo, dir, story
 		}
 		if err != nil {
 			return refused(err.Error())
+		}
+	}
+	// ADR-0428 §4: a story's agent that asks for its close-out while its
+	// rebase waits says it settled the stop, so the job stages and continues
+	// it first; asked before the record, which knows no rebase
+	if req.Kind == "" {
+		if stop := p.agentsStop(repo, story, worktree); stop != "" {
+			req.Kind, req.Settled = closeout.KindResolve, stop
+			if req.Message == "" {
+				req.Message = resolveMessage(story)
+			}
+			p.o.Logger.Info("close-out request taken as a rebase and resolve", "component", "serve", "root", p.e.Root, "story", story, "by", req.By, "stop", stop)
 		}
 	}
 	// a resolve job always rebases first, so the record cannot answer it
@@ -597,11 +611,12 @@ func (p *verifyPass) startJob(ctx context.Context, dir, worktree string, req clo
 	var settle func(*workitem.Repo, *closeout.Job, verify.Report, bool)
 	if req.Kind == closeout.KindResolve {
 		r := newResolveJob(p, story, id, worktree, req.By, ca != nil, body)
+		r.agentStop = req.Settled
 		body, settle = r.run, r.settle
 		command = "flai stream sync " + story + ", then " + command
 	}
 	body = withFixesSaid(body, req.Kind, fixed)
-	job := closeout.Job{ID: id, Story: story, Kind: req.Kind, By: req.By, Message: req.Message, All: req.All, Fresh: req.Fresh, Again: req.Again, Started: started,
+	job := closeout.Job{ID: id, Story: story, Kind: req.Kind, By: req.By, Message: req.Message, All: req.All, Fresh: req.Fresh, Settled: req.Settled, Again: req.Again, Started: started,
 		ServePID: os.Getpid(), ServeStart: Started(os.Getpid())}
 	if !p.track(story, job.ID, "") {
 		// the upgrade began to wait on the drain since answer looked
@@ -893,8 +908,8 @@ func (p *verifyPass) sweep(dir string) bool {
 }
 
 // askAgain writes, at now, the request for interrupted job j's story that
-// asks again for the same job, of its kind, asker, message, all, and fresh,
-// marked again, and reports whether it did (ADR-0320 §5). It writes none for
+// asks again for the same job, of its kind, asker, message, all, fresh, and
+// settled stop, marked again, and reports whether it did (ADR-0320 §5). It writes none for
 // a state job, whose entry runs again; for a job that was itself asked
 // again; while a request or a held request of the story waits, which wins;
 // or for a rebase and resolve of a story no longer in a state its acceptance
@@ -916,7 +931,7 @@ func (p *verifyPass) askAgain(repo *workitem.Repo, dir string, j closeout.Job, n
 			return false
 		}
 	}
-	req := closeout.Request{Story: j.Story, Kind: j.Kind, By: j.By, Message: j.Message, All: j.All, Fresh: j.Fresh, Again: true, At: now}
+	req := closeout.Request{Story: j.Story, Kind: j.Kind, By: j.By, Message: j.Message, All: j.All, Fresh: j.Fresh, Settled: j.Settled, Again: true, At: now}
 	if err := writeNewRequest(dir, req); err != nil {
 		if errors.Is(err, fs.ErrExist) {
 			p.o.Logger.Info("close-out job not asked again for a request waiting", "component", "serve", "root", p.e.Root, "story", j.Story, "job_id", j.ID, "kind", j.Kind)

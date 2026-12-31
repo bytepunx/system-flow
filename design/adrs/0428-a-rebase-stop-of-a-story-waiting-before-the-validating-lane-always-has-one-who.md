@@ -13,11 +13,11 @@ topics: [workflow, merge-queue, acceptance, flai]
 
 ## Context
 
-[ADR-0401](0401-each-landing-rebases-every-story-waiting-before-the-validating-lane-that-it.md) §3 keeps a story whose rebase stops on conflicts where it waits: the merger settles the stop, or, while the merger cannot run, the story's agent does. A send-back is only the fallback for when neither can. [I-0520](../issues/I-0520-a-story-kept-in-review-on-a-rebase-s-stop-can-still-reach-a-send-back-or-a.md) names three cases the two ADRs leave open, and one beside them.
+[ADR-0401](0401-when-main-s-head-moves-flai-serve-rebases-each-story-waiting-before-the.md) §3 keeps a story whose rebase stops on conflicts where it waits: the merger settles the stop, or, while the merger cannot run, the story's agent does. A send-back is only the fallback for when neither can. [I-0520](../issues/I-0520-a-story-kept-in-review-on-a-rebase-s-stop-can-still-reach-a-send-back-or-a.md) names three cases the two ADRs leave open, and one beside them.
 
-- **The merger stops being able to settle a merge it has.** [ADR-0400](0400-a-story-s-rebase-that-stops-on-conflicts-becomes-a-rebase-merge-the-merger.md) §1 asks whether the merger can run once, at the stop. When `rebase-merge` is turned off afterwards, or the merger's run ends with a block it recorded nothing for, no one takes the merge up. The next rebase and resolve finds the rebase waiting and sends the story back.
+- **The merger stops being able to settle a merge it has.** [ADR-0400](0400-a-story-s-rebase-that-stops-on-conflicts-flai-cannot-settle-becomes-a-rebase.md) §1 asks whether the merger can run once, at the stop. When `rebase-merge` is turned off afterwards, or the merger's run ends with a block it recorded nothing for, no one takes the merge up. The next rebase and resolve finds the rebase waiting and sends the story back.
 - **The rebase stops a second time.** The agent continues the rebase, and a later commit stops. flai serve writes the stop on the same thread, and starts the agent once for the thread, not for the stop.
-- **The agent runs in a container.** The main checkout's `.git` is read-only there ([ADR-0246](0246-a-story-s-container-mounts-the-main-checkout-and-its-git-folder-read-only-with.md)), so `git add` of new content fails and `flai stream sync` refuses. A story in review has no open task whose `task_done` would sync on the host.
+- **The agent runs in a container.** The main checkout's `.git` is read-only there ([ADR-0246](0246-a-container-that-runs-a-story-s-agent-mounts-the-main-checkout-s-git-read-only.md)), so `git add` of new content fails and `flai stream sync` refuses. A story in review has no open task whose `task_done` would sync on the host.
 - **A sync of a story in progress is aborted under its agent.** ADR-0401 §4 checks that the worktree is clean before it syncs. An edit the agent makes between that check and the abort is undone by the abort.
 
 ## Decision
@@ -58,8 +58,10 @@ A merge of a story in progress is not judged. Its agent's own sync says how to t
 ### 4. A close-out continues the rebase
 
 - A close-out asked for with the MCP tool `verify`, or `flai verify S-nnnn --job`, is taken as a rebase and resolve when the story waits before the lane, a rebase waits in its worktree, and its `Rebase stopped` thread is open. It holds for an agent on the host and in a container.
-- The request is the agent's word that it settled the stop. For it alone, the job stages on the host each unmerged path with no conflict marker left in it, a deleted one included, and then syncs, which continues the rebase, and closes out.
-- When a path still has a marker, the job stages nothing. It ends stopped at its rebase, and its entry on the thread names each such path.
+- The request is the agent's word that it settled the stop. For it alone, the job stages on the host each unmerged path, and each other tracked file changed since the stop, which the sync refuses unstaged too, deleted ones included. It then syncs, which continues the rebase, and closes out.
+- The request covers the stop it was made on. When the rebase waits on another by the time the job runs, as after a restart of flai serve, or the merger has it, the job stages nothing.
+- When a path still has a conflict marker, or flai cannot read or stage it, the job stages nothing. It ends stopped at its rebase, the story stays where it waits, and the job's entry on the thread names each such path.
+- A close-out that fails at a step after the rebase was continued sends the story back, as ADR-0313 §6 says of any rebase and resolve.
 - A rebase and resolve that `flai` or the operator asks for stages nothing: neither says the agent is done.
 - A later stop goes where any stop goes: to the merger while it can run, else to the agent, by §3.
 

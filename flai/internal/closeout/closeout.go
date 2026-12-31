@@ -171,6 +171,12 @@ type Request struct {
 	// All and Fresh are flai verify's --all and --fresh.
 	All   bool `json:"all,omitempty"`
 	Fresh bool `json:"fresh,omitempty"`
+	// Settled is the stop of the rebase waiting in the story's worktree that
+	// its agent settled, set by flai serve on a close-out it takes as a rebase
+	// and resolve; "" for one flai or the operator asked for. A held or
+	// interrupted request keeps it, so that the job stages that stop alone,
+	// never a later one (ADR-0428 §4).
+	Settled string `json:"settled,omitempty"`
 	// Again is a request flai serve wrote itself, asking again for the job
 	// of the story that its restart interrupted (ADR-0320 §5).
 	Again bool `json:"again,omitempty"`
@@ -227,6 +233,8 @@ type Job struct {
 	Message string `json:"message,omitempty"`
 	All     bool   `json:"all,omitempty"`
 	Fresh   bool   `json:"fresh,omitempty"`
+	// Settled is the request's.
+	Settled string `json:"settled,omitempty"`
 	// Again is a job flai serve started from its own request, asked again
 	// after its restart interrupted the story's job; such a job is not asked
 	// again when it is interrupted too (ADR-0320 §5).

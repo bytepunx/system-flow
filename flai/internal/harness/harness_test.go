@@ -1768,6 +1768,46 @@ func TestTheContainersPromptClosesWithTaskDoneAndVerify(t *testing.T) {
 	}
 }
 
+// ADR-0428 §4, I-0520: the agent of a story that stays in review on its
+// rebase's stop is told in a container to settle the paths with file edits and
+// ask for the close-out with verify, which stages them and continues the
+// rebase on the host, and to do so for each later stop; it is given no command
+// that refuses there. On the host its prompt is, byte for byte, what it was
+// before S-1102.
+func TestTheContainersPromptOfAStoryThatStaysCloseOutContinuesTheRebase(t *testing.T) {
+	const host = "flai serve's rebase of S-0104's branch onto the main branch stopped on conflicts that the merger cannot take, and the rebase waits in S-0104's worktree; flai did not send S-0104 back: it stays in review, and the validating lane holds it until the rebase is finished and a close-out has passed at its head. Thread TH-0003 names the conflicting paths, the commit of the main branch, and the job's log: read it with the flai MCP tool thread_get (flai thread show TH-0003 on the host); your inbox lists it, awaiting you. In the worktree, resolve each path, git add it, and run flai stream sync S-0104, which continues the rebase; then ask for S-0104's close-out with the flai MCP tool verify (flai verify S-0104 --job on the host), wait for its verified event, and end. Do not move S-0104 to in-progress for the conflict alone, and do not move it to review: it is there already. If you cannot settle the conflicts, send S-0104 back yourself with flai move S-0104 in-progress --reason \"<why>\", and then work it to review again. flai serve resolves TH-0003 once no rebase waits in the worktree and a close-out has passed at the branch's head."
+	const neither = "You run in a container, where the main checkout's .git is read-only: run neither git add nor flai stream sync, which cannot write there."
+	for _, resumed := range []bool{false, true} {
+		h := req(&manifest.Agent{Harness: ClaudeCode})
+		h.SentBack = &SentBack{Thread: "TH-0003", Stays: "review", Resumed: resumed}
+		c := h
+		c.Inner = ClaudeCode
+		if p := mustPrompt(t, h); !strings.Contains(p, " work only its rebase's conflicts") || !strings.Contains(p, ". "+host+"\n\n") {
+			t.Errorf("resumed %v: the host's prompt changed:\n%s", resumed, p)
+		}
+		p := mustPrompt(t, c)
+		for _, w := range []string{
+			"work only its rebase's conflicts",
+			"In the worktree, resolve each path by editing it, delete a file the resolution drops, and leave no conflict marker in any.",
+			neither,
+			"Ask for S-0104's close-out with the flai MCP tool verify instead: that says you settled the stop, so flai serve stages the paths and continues the rebase on the host, then closes S-0104 out.",
+			"Hold the flai MCP tool wait_for_events until it reports verified for S-0104.",
+			"When it stopped at rebase, read TH-0003 again: settle what its newest entry names and ask with verify again",
+			"send S-0104 back yourself with the flai MCP tool item_move, to in-progress with the reason",
+		} {
+			if !strings.Contains(p, w) {
+				t.Errorf("resumed %v: the container's prompt lacks %q:\n%s", resumed, w, p)
+			}
+		}
+		rest := strings.ReplaceAll(p, neither, "")
+		for _, never := range []string{"git add it", "run git add", "flai stream sync", "git rebase", "flai verify", "flai thread", "flai move", "flai task done"} {
+			if strings.Contains(rest, never) {
+				t.Errorf("resumed %v: the container's prompt names %q, which refuses there:\n%s", resumed, never, p)
+			}
+		}
+	}
+}
+
 // S-0422: the agent of a formula's instance is told, in a paragraph of its
 // own between the work and the delegation, that its story is an instance of
 // the formula and how its steps are worked; a story with no formula gets the

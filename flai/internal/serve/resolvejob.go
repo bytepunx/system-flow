@@ -55,10 +55,12 @@ import (
 // outcome stayed in review and a thread of the story's own titled Rebase
 // stopped: S-nnnn, which flai serve starts the agent on and resolves once no
 // rebase waits and a close-out has passed at the branch's head (ADR-0401
-// §3). Only when neither can take the stop does the job abort it and send
-// the story back (ADR-0401 §5). A move of the story out of every
-// state where it waits before the lane stops the job, which then sends
-// nothing back (ADR-0325).
+// §3). The agent's own request for the close-out, made while that rebase
+// waits, is a rebase and resolve too: it stages what the agent settled and
+// continues the rebase (ADR-0428 §4, stageStop). Only when neither can take
+// the stop does the job abort it and send the story back (ADR-0401 §5). A
+// move of the story out of every state where it waits before the lane stops
+// the job, which then sends nothing back (ADR-0325).
 
 // resolveFindings is how many of the stopped step's findings the send back's
 // thread lists; it counts the rest.
@@ -151,6 +153,17 @@ type branchRebase struct {
 	// state job out of a state that is not the validating lane, whose story
 	// is sent back with the stop (ADR-0400 §5): only the merger takes it.
 	noAgent bool
+	// agentStop is the stop of the waiting rebase that the story's agent said
+	// it settled, by asking for its close-out (agentsStop), which the job
+	// stages before its sync; "" for a rebase and resolve that flai or the
+	// operator asked for, which stages nothing (ADR-0428 §4).
+	agentStop string
+	// staged is whether the job staged that stop, so that a stop its sync
+	// meets now is a later one.
+	staged bool
+	// uncontinued is why the job did not continue the rebase its agent asked
+	// it to, left waiting with the agent; nil otherwise.
+	uncontinued *uncontinued
 }
 
 // resolveJob is one rebase and resolve job of a story: its run, the job's
@@ -230,7 +243,9 @@ func (r *resolveJob) left(ctx context.Context, step string) bool {
 // continuation finds it (ADR-0401 §3), or else leaves for the story's agent
 // when that merge has stalled (handStalled, ADR-0428 §2) or
 // while flai serve can start it (handOver), a rebase it found waiting while
-// the agent's thread for it is open included. When the
+// the agent's thread for it is open included. A stop the agent said it
+// settled it stages before the sync, and a later one goes to the merger, else
+// to the agent again (stageStop, ADR-0428 §4). When the
 // verify pass ends ctx during the sync because the story left review, it
 // aborts the rebase the sync left waiting in the same way, reading no paths
 // in conflict (ADR-0325 §2); when ctx ends otherwise, as with flai serve, it
@@ -261,6 +276,9 @@ func (r *branchRebase) rebase(ctx context.Context, out io.Writer) (int, error) {
 		env = containerHostEnv(root, r.by, r.id)
 	}
 	found := storygit.RebaseInProgress(git, r.worktree)
+	if found && r.agentStop != "" && !r.stageStop(ctx, out, env) {
+		return 1, nil
+	}
 	code, err := p.run(ctx, r.worktree, env, out, []string{flai, "stream", "sync", r.story})
 	left := errors.Is(context.Cause(ctx), errLeftReview)
 	if err != nil || code == 0 || (ctx.Err() != nil && !left) || !storygit.RebaseInProgress(git, r.worktree) {
@@ -282,10 +300,17 @@ func (r *branchRebase) rebase(ctx context.Context, out io.Writer) (int, error) {
 	if found && !left && !r.noAgent && r.handStalled(out) {
 		return code, nil
 	}
+	// ADR-0428 §4: git did not go on from the stop the job staged for the
+	// story's agent, which settles it further
+	if r.staged && !left && len(r.conflicts) == 0 {
+		r.leaveUnread(out)
+		return code, nil
+	}
 	// ADR-0401 §3: a rebase found waiting on the story's rebase merge, as the
 	// continuation asks the job for, that stops again, on a round not yet
-	// approved or the next one, stays the merger's
-	if found && !left && len(r.conflicts) > 0 && r.mergeOpen() && r.handToMerger(out) {
+	// approved or the next one, stays the merger's; so does a stop met after
+	// the one the job staged for the story's agent (ADR-0428 §4)
+	if found && !left && len(r.conflicts) > 0 && (r.staged || r.mergeOpen()) && r.handToMerger(out) {
 		return code, nil
 	}
 	// and one its agent was started on, whose thread is still open, stays
@@ -541,10 +566,11 @@ func (r *branchRebase) rebaseStoppedText(who, branch, base, main, state, log str
 // agent: that who, flai serve's job or landing, rebased branch onto base at
 // main, its commit, and stopped on each path in conflicts; that the rebase
 // waits in worktree and the story stays in state, where flai left it; how
-// the agent settles the paths, continues the rebase, asks for the close-out,
-// and ends, never moving the story to in-progress for the conflict alone but
-// when it cannot settle it; when flai serve resolves the thread; and, when
-// log is not "", where the job's output is (ADR-0401 §3).
+// the agent settles the paths, continues the rebase, which in a container the
+// close-out does (ADR-0428 §4), asks for the close-out, and ends, never moving
+// the story to in-progress for the conflict alone but when it cannot settle
+// it; when flai serve resolves the thread; and, when log is not "", where the
+// job's output is (ADR-0401 §3).
 func RebaseStoppedText(story, worktree string, conflicts []string, who, branch, base, main, state, log string) string {
 	var b strings.Builder
 	at := ""
@@ -558,6 +584,7 @@ func RebaseStoppedText(story, worktree string, conflicts []string, who, branch, 
 	fmt.Fprintf(&b, "\nThe merger cannot take them, so the rebase waits in `%s` for %s's agent, and flai did not send %s back: it stays in %s, and the validating lane holds it until the rebase is finished and a close-out has passed at its head. "+
 		"This thread is for %s's agent, which settles the conflicts; the operator does not. "+
 		"In the worktree, resolve each path, `git add` it, and run `flai stream sync %s`, which continues the rebase; then ask for the close-out with the MCP tool `verify` or `flai verify %s --job`, and end. "+
+		"In a container, which cannot write the host's git, do neither: resolve each path, leave no conflict marker, and call `verify`, which stages the paths and continues the rebase on the host. "+
 		"Do not move %s to in-progress for the conflict alone. If you cannot settle it, send %s back yourself with `flai move %s in-progress --reason \"<why>\"`. "+
 		"flai serve resolves this thread once no rebase waits in the worktree and a close-out has passed at the branch's head. If you sent %s back, your move of it back to review resolves this thread, once no rebase waits there.",
 		worktree, story, story, state, story, story, story, story, story, story, story)
@@ -737,7 +764,8 @@ const resolveToAgent = "handed to its agent"
 
 // stayForAgent opens the story's thread for the rebase's stop the job left
 // for its agent (openRebaseStopped), naming the paths, the commit of base,
-// and the job's log, and records in job that the story, read again, stays
+// and the job's log, or why the job did not continue the rebase the agent
+// asked it to (uncontinuedText), and records in job that the story, read again, stays
 // where it waits before the validating lane, its approval kept, with the
 // outcome stayed in review and a reason naming the thread, and journals the
 // same (ADR-0401 §3); a story that left those states is recorded as left, as
@@ -754,7 +782,12 @@ func (r *resolveJob) stayForAgent(repo *workitem.Repo, job *closeout.Job, branch
 		if it, gerr := repo.Get(r.story); gerr == nil {
 			state = it.Status
 		}
-		th, err = r.openRebaseStopped(repo, r.rebaseStoppedText("rebase and resolve job "+job.ID+askedBy(job), branch, base, sendback.MainHead(gitOf(p.o), repo), state, log))
+		who := "rebase and resolve job " + job.ID + askedBy(job)
+		text := r.rebaseStoppedText(who, branch, base, sendback.MainHead(gitOf(p.o), repo), state, log)
+		if r.uncontinued != nil {
+			text = r.uncontinuedText(who, state, log)
+		}
+		th, err = r.openRebaseStopped(repo, text)
 	}
 	if err != nil {
 		p.o.Logger.Warn("rebase stop's thread for the story's agent not opened; the job aborts the rebase and sends the story back", "component", "serve", "root", p.e.Root, "story", r.story, "job_id", job.ID, "err", err.Error())
@@ -764,6 +797,10 @@ func (r *resolveJob) stayForAgent(repo *workitem.Repo, job *closeout.Job, branch
 	job.Thread = th.ID
 	stopped := fmt.Sprintf("rebase and resolve job %s: the rebase of %s onto %s stopped on conflicts in %s, which the merger cannot take, so the rebase waits in the worktree for %s's agent, which flai serve starts on %s, %s",
 		job.ID, branch, base, workitem.Shorten(r.conflicts, 10), r.story, th.ID, th.Title)
+	if r.uncontinued != nil {
+		stopped = fmt.Sprintf("rebase and resolve job %s did not continue the rebase of %s onto %s, which waits in the worktree for %s's agent, as %s says: %s",
+			job.ID, branch, base, r.story, th.ID, r.uncontinued.brief)
+	}
 	r.stayAs(repo, job, stopped, "held from the validating lane until its agent has continued the rebase and a close-out has passed at its head; it is not sent back (ADR-0401 §3)")
 	p.journal(hostapi.Entry{Method: resolveMethod, By: autoResolveBy, Outcome: resolveToAgent, Detail: fmt.Sprintf("%s job %s: %s; %s", r.story, job.ID, job.Reason, job.Outcome)})
 	p.o.Logger.Info("rebase and resolve left its story waiting for its agent", "component", "serve", "root", p.e.Root, "story", r.story, "job_id", job.ID,

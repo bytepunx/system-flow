@@ -358,6 +358,16 @@ func (b *SentBack) stays(story string) string {
 	return fmt.Sprintf("flai serve's rebase of %[1]s's branch onto the main branch stopped on conflicts that the merger cannot take, and the rebase waits in %[1]s's worktree; flai did not send %[1]s back: it stays in %[2]s, and the validating lane holds it until the rebase is finished and a close-out has passed at its head. Thread %[3]s names the conflicting paths, the commit of the main branch, and the job's log: read it with the flai MCP tool thread_get (flai thread show %[3]s on the host); your inbox lists it, awaiting you. In the worktree, resolve each path, git add it, and run flai stream sync %[1]s, which continues the rebase; then ask for %[1]s's close-out with the flai MCP tool verify (flai verify %[1]s --job on the host), wait for its verified event, and end. Do not move %[1]s to in-progress for the conflict alone, and do not move it to review: it is there already. If you cannot settle the conflicts, send %[1]s back yourself with flai move %[1]s in-progress --reason \"<why>\", and then work it to review again. flai serve resolves %[3]s once no rebase waits in the worktree and a close-out has passed at the branch's head.", story, b.Stays, b.Thread)
 }
 
+// staysInContainer is stays for an agent in the container harness's
+// container (Request.inContainer), whose main checkout's .git is read-only
+// (ADR-0246): it settles the stop with file edits alone and asks for the
+// close-out, which stages the paths and continues the rebase on the host, and
+// does so again for each later stop (ADR-0428 §4). It names no command that
+// refuses there, but to say that neither is run.
+func (b *SentBack) staysInContainer(story string) string {
+	return fmt.Sprintf("flai serve's rebase of %[1]s's branch onto the main branch stopped on conflicts that the merger cannot take, and the rebase waits in %[1]s's worktree; flai did not send %[1]s back: it stays in %[2]s, and the validating lane holds it until the rebase is finished and a close-out has passed at its head. Thread %[3]s names the conflicting paths, the commit of the main branch, and the job's log: read it with the flai MCP tool thread_get; your inbox lists it, awaiting you. In the worktree, resolve each path by editing it, delete a file the resolution drops, and leave no conflict marker in any. You run in a container, where the main checkout's .git is read-only: run neither git add nor flai stream sync, which cannot write there. Ask for %[1]s's close-out with the flai MCP tool verify instead: that says you settled the stop, so flai serve stages the paths and continues the rebase on the host, then closes %[1]s out. When verify answers running, a job you did not start had the worktree: once it has ended, ask again. Hold the flai MCP tool wait_for_events until it reports verified for %[1]s. When it passed, end. When it stopped at rebase, read %[3]s again: settle what its newest entry names and ask with verify again, for each stop, and when it has no new entry, the merger has the stop, so end. When a later step stopped, flai has sent %[1]s back to in-progress on a thread that says why: fix it and work %[1]s to review again. Do not move %[1]s to in-progress for the conflict alone, and do not move it to review: it is there already. If you cannot settle the conflicts, send %[1]s back yourself with the flai MCP tool item_move, to in-progress with the reason, and then work it to review again. flai serve resolves %[3]s once no rebase waits in the worktree and a close-out has passed at the branch's head.", story, b.Stays, b.Thread)
+}
+
 // from is the state flai sent the story back from: the state whose job
 // sent it back, else review.
 func (b *SentBack) from() string {
@@ -854,9 +864,13 @@ If a change cannot be committed without the designer deciding something, ask wit
 		if b.Resumed {
 			begin = fmt.Sprintf("flai serve started you again in this session for %[1]s, which is in %[2]s: work only its rebase's conflicts.", r.Story, b.Stays)
 		}
+		what := b.stays(r.Story)
+		if r.inContainer() {
+			what = b.staysInContainer(r.Story)
+		}
 		return fmt.Sprintf(`%[1]s %[2]s
 
-%[3]s`, begin, b.stays(r.Story), rules(r)), nil
+%[3]s`, begin, what, rules(r)), nil
 	}
 	if b := r.SentBack; b != nil && b.Resumed && b.ByHand != "" {
 		return fmt.Sprintf(`%[1]s sent %[2]s back from review to in-progress by hand; thread %[3]s holds why. Read it with the flai MCP tool thread_get (flai thread show %[3]s on the host); your inbox lists it, awaiting you. %[4]s
