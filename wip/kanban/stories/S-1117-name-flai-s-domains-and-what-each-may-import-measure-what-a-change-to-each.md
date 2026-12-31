@@ -7,7 +7,7 @@ status: backlog
 parent: E-0048
 owner: alex
 created: 2026-12-31T12:58:26Z
-updated: 2026-12-31T13:20:53Z
+updated: 2026-12-31T13:21:44Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, devex]
@@ -45,13 +45,15 @@ usage:
           cache_read: 1627809
           cache_write: 386080
           cost: 2.5884
-draft: true
 forecast:
   duration: 1h30m
   delivery: 2027-01-02T11:09:00Z
   basis: "Its own forecast of 1h30m; 22nd in the pull order with an in-progress limit of 1, behind S-1102, S-1096, S-1105, S-1108, S-1113, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115 and S-1116."
   by: flai
   at: 2026-12-31T13:20:53Z
+finalized:
+  by: alex
+  at: 2026-12-31T13:21:44Z
 ---
 # S-1117 Name flai's domains and what each may import, measure what a change to each package costs in tests, and propose the seams for serve, cmd, and hostapi
 
