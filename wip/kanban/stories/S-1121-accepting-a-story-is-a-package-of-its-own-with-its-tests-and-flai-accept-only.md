@@ -7,7 +7,7 @@ status: backlog
 parent: E-0048
 owner: agent
 created: 2026-12-31T12:59:40Z
-updated: 2026-12-31T13:46:45Z
+updated: 2026-12-31T13:47:44Z
 transitions: []
 tags: [cli]
 topics: [testing, architecture, acceptance]
@@ -37,22 +37,22 @@ usage:
           cache_write: 401164
           cost: 6.2689
     - kind: orchestrator
-      seconds: 81
+      seconds: 111
       estimated: true
       models:
         - model: claude-opus-5-6
-          input: 20
-          output: 112
-          cache_read: 916903
-          cache_write: 165211
-          cost: 1.3886
+          input: 32
+          output: 184
+          cache_read: 1368443
+          cache_write: 261217
+          cost: 2.0914
 draft: true
 forecast:
   duration: 4h30m
-  delivery: 2027-01-02T16:32:00Z
-  basis: "Over the 3h or so flai forecast gives from 77 touches and 7 criteria: the acceptance's tests run the command 336 times, and each is read and rewritten or split."
-  by: planner-S-1121
-  at: 2026-12-31T13:46:45Z
+  delivery: 2027-01-02T17:54:00Z
+  basis: "Its own forecast of 4h30m; 25th in the pull order with an in-progress limit of 1, behind S-1096, S-1105, S-1108, S-1113, S-1117, S-1014, S-0241, S-0997, S-0998, S-0999, S-1000, S-1001, S-1002, S-1003, S-1004, S-1005, S-1006, S-1007, S-1111, S-1114, S-1115, S-1116, S-1118, S-1119 and S-1120."
+  by: flai
+  at: 2026-12-31T13:47:44Z
 ---
 # S-1121 Accepting a story is a package of its own with its tests, and flai accept only reads flags and prints
 

@@ -13,6 +13,21 @@ stream: S-1121
 tags: [cli]
 touches: [flai/cmd/accept.go, flai/cmd/accept_batch_dirty.go, flai/cmd/accept_install.go, flai/cmd/accept_markdown.go, flai/cmd/accept_merger.go, flai/cmd/accept_overlap.go, flai/cmd/accept_refusal.go, flai/cmd/accept_remote.go, flai/cmd/accept_resolve.go, flai/cmd/accept_stop.go, flai/cmd/branch.go, flai/cmd/move.go, flai/cmd/queue.go, flai/cmd/accept_approve_test.go, flai/cmd/accept_batch_dirty_test.go, flai/cmd/accept_conflict_test.go, flai/cmd/accept_fix_test.go, flai/cmd/accept_markdown_test.go, flai/cmd/accept_orchestrator_test.go, flai/cmd/accept_overlap_test.go, flai/cmd/accept_remote_test.go, flai/cmd/accept_test.go, flai/internal/serve/operator_text_test.go, flai/domains.yaml]
 after: [T-4845]
+usage:
+  source: sum
+  seconds: 0
+  models: []
+  strategic:
+    - kind: orchestrator
+      seconds: 15
+      estimated: true
+      models:
+        - model: claude-opus-5-6
+          input: 6
+          output: 36
+          cache_read: 225770
+          cache_write: 48003
+          cost: 0.3514
 ---
 # T-4818 The logic of an acceptance moves from cmd to a package that a command calls
 

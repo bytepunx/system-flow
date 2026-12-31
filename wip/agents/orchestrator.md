@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2949.5054
-accrued_seconds: 1685928
-tasks_completed: 7166
-last_run: 2026-12-31T13:46:42Z
+accrued_cost: 2950.2081
+accrued_seconds: 1685958
+tasks_completed: 7167
+last_run: 2026-12-31T13:47:23Z
 ---
 
 # Orchestrator activity
@@ -50209,6 +50209,13 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: none
 - Seconds: 37
 - Cost: 0.3839 USD, estimated
+
+### 2026-12-31T13:47:23Z
+
+- Summary: S-1121: checked the edits its planner made after the approval on TH-1810, and resolved the thread. T-4818's three sentences read as approved, flai/cmd/storycommit.go is out of the touches of T-4818 and S-1121, and flai/cmd/formula_stop.go, which the planner also took out, calls only a helper that stays in cmd. The story stays a draft: flai promote --drafts lists it 8th by wsjf, forecast 4h30m, lacking only a cost of delay value, which waits for the operator's answer on TH-1802, so no second thread was opened. Promoted nothing: flai promote --candidates lists none.
+- Items: S-1121, T-4818, TH-1810
+- Seconds: 30
+- Cost: 0.7027 USD, estimated
 
 ## Refusals
 
