@@ -1,0 +1,43 @@
+---
+id: T-4797
+type: task
+nature: feature
+title: An ADR decides who does the cold read, on which model, on which text, and when
+status: backlog
+parent: S-1115
+owner: alex
+created: 2026-12-31T05:11:27Z
+updated: 2026-12-31T05:11:27Z
+transitions: []
+stream: S-1115
+tags: [template]
+touches: [design/adrs/README.md]
+---
+# T-4797 An ADR decides who does the cold read, on which model, on which text, and when
+
+## Work
+
+This comes first because every other task writes down what the ADR decides.
+
+First read the answer on the plan's thread, whose number is in the story's Notes under Planning. If the operator finalized the story without answering, the recommended choices below stand (D-0821, the digest entry on a draft finalized while its thread is unanswered).
+
+Then try the read once on each of two models, `haiku` and `sonnet`. Take one report from a finished story's narrative in `wip/archive/agents/` and give it to a fresh sub-agent on each, with the three questions of criterion 3 and nothing else. Compare which gaps each one found.
+
+Write the ADR with `flai adr new`. It refines ADR-0405 and ADR-0416, which settle the verifier's review before a story goes to review, and it decides:
+
+- **Who reads.** Recommended: a sub-agent of its own, `cold-reader`, defined in `.claude/agents/`. The verifier is ruled out because it is given the diff and the criteria. The explorer is ruled out because its definition has it load the story's context pack.
+- **What it may use.** The text comes in its prompt, so it needs no tool. `flai guard` counts an empty `tools` line as every tool (`ReadOnlyAgents` in `flai/internal/guard/writes.go`), so the definition has to name at least one read-only tool, and its body says not to use it.
+- **On which model.** Recommended: `haiku`, unless the trial shows it misses gaps that `sonnet` finds.
+- **Which text.** The report is the narrative's Current state and Next steps, because that is what the review page shows the operator. The other text is each thread entry the story's agent writes to the operator.
+- **When.** Recommended: a thread entry is read before it is posted, since flai has no command that edits a posted one, and every thread on the story is settled before the move to review (ADR-0410). The report is read once the last close-out has passed, just before the move. It is in the main checkout's `wip/`, so revising it changes nothing on the branch and needs no new close-out.
+- **What the agent does with the answer.** It revises where the reader's account differs from what it meant, or where the reader got lost. It judges each point, since the operator may know a term the reader does not. One read is enough, and nothing is refused.
+- **Where there is nothing to read with.** Say what an agent does whose harness has no sub-agents, and what a formula's instance does.
+
+## Done when
+
+- The ADR is accepted, has its topics, and is in the index.
+- It names the role, the model, the texts, and when each is read, and says why each alternative was not chosen, including having the verifier do it and reading beside the close-out.
+- It records what the trial found on both models.
+- `flai check --strict` and the markdown lint are clean for the story.
+
+## Notes

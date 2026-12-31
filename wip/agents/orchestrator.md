@@ -1,9 +1,9 @@
 ---
 kind: orchestrator
-accrued_cost: 2897.0182
-accrued_seconds: 1680190
-tasks_completed: 7032
-last_run: 2026-12-31T04:41:24Z
+accrued_cost: 2902.7347
+accrued_seconds: 1680936
+tasks_completed: 7051
+last_run: 2026-12-31T05:13:19Z
 ---
 
 # Orchestrator activity
@@ -49272,6 +49272,139 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Seconds: 47
 - Cost: 0.1729 USD, estimated
 
+### 2026-12-31T04:42:24Z
+
+- Summary: Released S-1092 as flai/v1.136.35 and flaiover/v0.78.27, pushed: the threshold policy was met with 1 accepted story unreleased, at or over the count threshold of 1 (value 287.50 USD a week, under the value threshold of 1000).
+- Items: S-1092
+- Seconds: 50
+- Cost: 0.5715 USD, estimated
+
+### 2026-12-31T04:43:17Z
+
+- Summary: Answered TH-1778, citing design/adrs/0097-permission-prompt-takes-an-answer-from-the-story-s-owner-or-the-project-s-owner.md § Decision
+- Items: S-1100
+- Seconds: 53
+- Cost: 0.5678 USD, estimated
+
+### 2026-12-31T04:43:53Z
+
+- Summary: Approved S-1100's plan on TH-1778 and resolved the thread: alex confirmed the solution, and the planner wrote both added points into T-4746 and T-4748 and the acceptance of ADR-0420 into T-4747; forecast 1h4m, 112.50 USD a week. S-1100 was already finalized and is in ready.
+- Items: S-1100
+- Seconds: 36
+- Cost: 0.4040 USD, estimated
+
+### 2026-12-31T04:44:26Z
+
+- Summary: S-1098: nothing left to do. TH-1776 is already approved and resolved, and the planner's change to T-4739 (accept ADR-0421, sync with main first) fits the story, which is in progress; forecast 1h15m, 150 USD a week.
+- Items: S-1098
+- Seconds: 33
+- Cost: 0.0000 USD
+
+### 2026-12-31T04:44:59Z
+
+- Summary: S-1104: finalized nothing, since alex finalized it and moved it to ready at 2026-12-31T04:40:55Z. Its solution still awaits the operator on TH-1784, where my recommendation stands. Promoted nothing: ready is full at 10 of 10, with S-1110 (75/h) and S-1108 (13.93/h) waiting for room. Ordered ready by wsjf: S-1106 (113.64/h) is first, S-1100 (105.47/h) second, S-1104 (43.1/h) fourth.
+- Items: S-1104
+- Seconds: 33
+- Cost: 0.0000 USD
+
+### 2026-12-31T04:45:36Z
+
+- Summary: S-1092 is released and S-1100's plan is approved, but six stories you moved to ready still have a proposed solution waiting for your answer.
+- Items: none
+- Seconds: 37
+- Cost: 0.1968 USD, estimated
+
+### 2026-12-31T04:46:15Z
+
+- Summary: S-1100's replan and TH-1778 needed nothing more: the plan was approved and the thread resolved at 2026-12-31T04:43:52Z, and T-4746 to T-4748 hold what was approved (forecast 1h4m, 112.50 USD a week). Applied the wsjf order to ready after the reorder: S-1106 (113.64/h) first, S-1100 (105.47/h) second, S-1107 (50/h) third; the order was already this one. Promoted nothing: ready is full at 10 of 10, with S-1110 (75/h) and S-1108 (13.93/h) waiting for room. Left draft S-1111, whose solution awaits the operator on TH-1792. flai guard refused one "$F promote --drafts" because its program was a shell variable; "flai promote --drafts" written out ran.
+- Items: S-1100, TH-1778
+- Seconds: 35
+- Cost: 0.7294 USD, estimated
+
+### 2026-12-31T04:46:59Z
+
+- Summary: All three reasons were already settled when this run started, so nothing on the board changed.
+- Items: none
+- Seconds: 44
+- Cost: 0.1817 USD, estimated
+
+### 2026-12-31T04:48:14Z
+
+- Summary: S-1101 (value 82.50 USD a week, forecast 50m): nothing to enqueue or accept. Its close-out passed at its branch head 2f223ce9e4fc4e0da8dcf4dd3a5b05c70d2e5e4e at 2026-12-31T04:38:54Z, after a rebase of the a5ff98594 I had verified. alex enqueued it at 04:32:29Z, and flai serve pulled it into validate at 04:47:53Z. The acceptance preview's one blocker is verify_suites: integration and smoke have not run at that head, and state job S-1101-20261231T044754Z, which the preview lists as a wait, is there to run them. I asked for no second close-out and no resolve. flai guard refused git range-diff, so I did not compare the rebased change with the one the verifier read, and did not retry.
+- Items: S-1101
+- Seconds: 29
+- Cost: 0.5658 USD, estimated
+
+### 2026-12-31T04:48:46Z
+
+- Summary: S-1101 is in the validating lane on your approval, so there was nothing for me to enqueue or accept.
+- Items: none
+- Seconds: 32
+- Cost: 0.2048 USD, estimated
+
+### 2026-12-31T05:05:40Z
+
+- Summary: Recommended an answer on TH-1798, citing design/digest/D-0773-cost-of-delay-input-for-e-0041-recommend-time-lost-per-cycle-4h-on-the-epic.md
+- Items: S-1114
+- Seconds: 32
+- Cost: 0.5072 USD, estimated
+
+### 2026-12-31T05:06:29Z
+
+- Summary: Left S-1114 (rewrite of the communication and documentation conventions) a draft: flai promote --drafts ranks it 3rd by wsjf and lists it incomplete, with no cost of delay value. Its three tasks, nine touches, and 37m forecast fit its eight criteria. On TH-1798, the planner's thread, recommended time_lost_per_cycle 3h on E-0047, for the operator alone, citing D-0773, since the input is asked for on the epic. Opened no second thread.
+- Items: S-1114
+- Seconds: 49
+- Cost: 0.1433 USD, estimated
+
+### 2026-12-31T05:07:29Z
+
+- Summary: S-1114, the story that rewrites the communication and documentation conventions for a reader arriving cold, is still a draft because it has no cost of delay value. The figure has to come from you, so I've put a recommendation on its plan thread, TH-1798.
+- Items: none
+- Seconds: 60
+- Cost: 0.1592 USD, estimated
+
+### 2026-12-31T05:07:48Z
+
+- Summary: Changed nothing on TH-1798 (S-1114's plan): the recommendation posted there at 05:05:40Z, time_lost_per_cycle 3h on E-0047, still awaits the operator, who has not written since. S-1114 stays a draft with no cost of delay value until then. Every other thread awaiting the operator already ends with an orchestrator entry.
+- Items: S-1114
+- Seconds: 14
+- Cost: 0.2293 USD, estimated
+
+### 2026-12-31T05:08:47Z
+
+- Summary: TH-1798, the planner's thread on S-1114 (the rewrite of the communication and documentation conventions), is waiting on one figure from you. I changed nothing this run, because my recommendation from 05:05 UTC is already on the thread and you have not replied since.
+- Items: none
+- Seconds: 59
+- Cost: 0.1352 USD, estimated
+
+### 2026-12-31T05:09:37Z
+
+- Summary: Reason planned:S-1114 needed nothing new: the plan (T-4794, T-4795, T-4796; forecast 37m) was checked and my recommendation posted on TH-1798 at 2026-12-31T05:05:40Z, and nobody has written there since. It waits on alex for E-0047's cost of delay input (time_lost_per_cycle 3h recommended). S-1114 stays a draft: flai promote --drafts lists it incomplete, with no cost of delay value.
+- Items: S-1114
+- Seconds: 21
+- Cost: 0.3817 USD, estimated
+
+### 2026-12-31T05:10:25Z
+
+- Summary: S-1114, the rewrite of the communication and documentation conventions for a reader arriving cold, is planned and waits on one figure from you. This run changed nothing: my recommendation has been on the plan's thread (TH-1798) since 05:05 UTC, and nobody has written there since.
+- Items: none
+- Seconds: 48
+- Cost: 0.1973 USD, estimated
+
+### 2026-12-31T05:12:39Z
+
+- Summary: Edited draft S-1115: left it a draft and opened no thread, because its planner is still running (pid 1238419, started 05:08:19Z). flai promote --drafts lists it 4th by wsjf, incomplete: no forecast duration, no forecast delivery, and no cost of delay value, which that run is still to set. The planner opened TH-1799 with its plan and one choice while I looked; I did not read or answer it, since it is to be judged with the finished plan.
+- Items: S-1115
+- Seconds: 41
+- Cost: 0.3658 USD, estimated
+
+### 2026-12-31T05:13:19Z
+
+- Summary: S-1115, the story that adds a cold read of a story's prose before review, stays a draft because its planner had not finished when I checked.
+- Items: none
+- Seconds: 40
+- Cost: 0.1757 USD, estimated
+
 ## Refusals
 
 ### 2026-10-06T22:33:18Z
@@ -50732,4 +50865,24 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 ### 2026-12-31T04:42:11Z
 
 - Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-31T04:45:54Z
+
+- Call: `$F promote --drafts`
+- Needs: none
+
+### 2026-12-31T04:48:08Z
+
+- Call: `git range-diff --no-color -s main a5ff985942f7cc3abc98d7760453974be1a3abb8 story/S-1101`
+- Needs: none
+
+### 2026-12-31T05:05:21Z
+
+- Call: `~/.flai/bin/flai serve agents`
+- Needs: none
+
+### 2026-12-31T05:13:38Z
+
+- Call: `~/.flai/bin/flai board limit`
 - Needs: none

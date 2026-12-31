@@ -26,14 +26,14 @@ usage:
   source: log
   seconds: 1293
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 464
-      output: 15984
-      cache_read: 1114227
-      cache_write: 120875
-      cost: 1.5114
+      input: 226
+      output: 9472
+      cache_read: 1103543
+      cache_write: 90257
+      cost: 1.1331
 ---
 # T-4738 flai serve tells the operator on one thread of a flai release still unpublished an hour after its tag, by an ADR
 

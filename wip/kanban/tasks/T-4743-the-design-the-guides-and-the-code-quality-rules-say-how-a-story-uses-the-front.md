@@ -3,12 +3,18 @@ id: T-4743
 type: task
 nature: improvement
 title: The design, the guides, and the code-quality rules say how a story uses the front-matter field it adds on its own item
-status: backlog
+status: in-progress
 parent: S-1099
 owner: alex
 created: 2026-12-30T13:23:02Z
-updated: 2026-12-30T13:23:02Z
-transitions: []
+updated: 2026-12-31T05:13:32Z
+transitions:
+  - to: ready
+    at: 2026-12-31T05:13:31Z
+    by: agent-S-1099
+  - to: in-progress
+    at: 2026-12-31T05:13:32Z
+    by: agent-S-1099
 stream: S-1099
 tags: [cli]
 touches: [design/system/work-hierarchy.md, design/system/flai-cli.md, design/system/server-performance.md, docs/users/flai.md, docs/operators/index.md, design/conventions/code-quality.md]

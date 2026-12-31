@@ -9,7 +9,7 @@ date: 2026-12-31
 status: active
 absorbed_by: ""
 asked_again: []
-cited: []
+cited: [TH-1777]
 ---
 
 # D-0838 Plan for S-1099: four tasks in two layers, forecast 1h30m, 90 USD a week, and one solution to confirm: Recommended: confirm the solution: `flai check` treats an unknown field on a work item as…

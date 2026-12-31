@@ -1,9 +1,9 @@
 ---
 kind: curator
-accrued_cost: 680.1415
-accrued_seconds: 119385
-tasks_completed: 489
-last_run: 2026-12-30T16:59:03Z
+accrued_cost: 682.9332
+accrued_seconds: 119767
+tasks_completed: 490
+last_run: 2026-12-31T04:44:50Z
 ---
 
 # Curator activity
@@ -3922,3 +3922,11 @@ flai writes this document, one entry per activity, newest last; do not edit it b
 - Items: D-0554, D-0835
 - Seconds: 258
 - Cost: 2.6231 USD, estimated
+
+### 2026-12-31T04:44:50Z
+
+- Summary: Curated S-1092's narrative and the answers on TH-1770, TH-1776, TH-1777, TH-1778, and TH-1779: wrote no new entry; merged S-1092 into D-0612, D-0800, and D-0821; absorbed D-0612 (`design/conventions/code-quality.md`) and D-0836 (ADR-0422); `flai digest compact` compacted none; left D-0837, D-0838, D-0839, and D-0840 active, since their stories (S-1101, S-1099, S-1098, S-1100) have not landed.
+- Trigger: accepted S-1092
+- Items: D-0430, D-0554, D-0612, D-0622, D-0773, D-0800, D-0821, D-0836, D-0838, D-0840
+- Seconds: 382
+- Cost: 2.7917 USD, estimated

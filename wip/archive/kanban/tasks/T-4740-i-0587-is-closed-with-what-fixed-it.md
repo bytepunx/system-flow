@@ -24,16 +24,16 @@ touches: [design/issues/I-0587-a-tagged-flai-release-whose-workflow-fails-is-rai
 after: [T-4738]
 usage:
   source: log
-  seconds: 36
+  seconds: 86
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 3
-      output: 8
-      cache_read: 380583
-      cache_write: 5386
-      cost: 0.4661
+      input: 181
+      output: 7580
+      cache_read: 883120
+      cache_write: 72229
+      cost: 0.9068
 ---
 # T-4740 I-0587 is closed with what fixed it
 

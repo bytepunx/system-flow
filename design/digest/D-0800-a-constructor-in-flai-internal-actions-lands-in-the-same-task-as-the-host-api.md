@@ -2,7 +2,7 @@
 id: D-0800
 title: A constructor in flai/internal/actions lands in the same task as the host API write it names, since hostapi's contract test builds every example action
 kind: decision
-sources: [S-1042, S-1040, S-1039, S-1046]
+sources: [S-1042, S-1040, S-1039, S-1046, S-1092]
 topics: [flai, go, code, planning, dashboard]
 paths: [flai/internal/actions/action.go, flai/internal/actions/action_test.go, flai/internal/hostapi/contract_test.go, flai/internal/hostapi/action_spec.go]
 date: 2026-12-28
@@ -24,4 +24,6 @@ S-1039 (`actions.ClearHold`) and S-1040 (`actions.ChecksMove`, `actions.ChecksCl
 
 The constructor may also land after the method, in a later task: S-1046 added `main.stash` in T-4449 and `actions.SetChangesAside` in T-4450, which waited for it. Only a constructor that lands before its method fails the test.
 
-Sources: S-1042, S-1040, S-1039, S-1046.
+Since S-1092 ([ADR-0422](../adrs/0422-a-list-that-several-stories-add-to-is-kept-so-that-each-addition-is-a-unit-of.md)), `Examples()` is no list to add to. A constructor gives its own example with `example` in an `init` beside it, and the host action it needs with `needs` in an `init` in `contract_test.go`. The contract test still takes every example, so the order of the tasks stays as above.
+
+Sources: S-1042, S-1040, S-1039, S-1046, S-1092.

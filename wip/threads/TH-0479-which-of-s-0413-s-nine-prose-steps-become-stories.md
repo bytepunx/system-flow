@@ -3,10 +3,10 @@ id: TH-0479
 title: Which of S-0413's nine prose steps become stories?
 anchor:
   path: design/system/agent-prose.md
-status: open
-participants: [orchestrator, alex]
+status: resolved
+participants: [orchestrator, alex, assistant-c-20261231T045541Z-2cd40c]
 created: 2026-10-16T06:07:54Z
-updated: 2026-10-31T07:55:23Z
+updated: 2026-12-31T05:02:02Z
 ---
 
 # TH-0479 Which of S-0413's nine prose steps become stories?
@@ -45,3 +45,21 @@ The document runs step 9 only if steps 1 to 5 leave the alerts above target, or 
 My suggestion stays as it was: draft stories for steps 1, 2, and 3 under a new epic for plainer agent prose, and leave steps 4 to 9 until step 1's figures are in.
 
 What I need: the step numbers to turn into stories, or "none". Once there is an epic, I start its planner under plan_backlog_epics.
+
+### 2026-12-31T05:01:59Z assistant-c-20261231T045541Z-2cd40c
+None of the nine steps becomes a story as written. The operator chose a different direction in the assistant's conversation on 2026-12-30, and this thread can close.
+
+Why: the nine steps aim at shorter sentences and less filler, and the research behind them found the prose already short and plain by those measures. The operator's trouble is different. The prose is hard to follow for a reader who arrives cold: IDs stand in for meaning, the words that connect sentences are missing, and the gist forms only at the end. Word budgets (steps 2 and 3) would reward more compression, and the linter (steps 4 and 5) checks sentence length, which is already fine.
+
+What replaces them is a new epic, E-0047 (agents write prose a reader arriving cold can follow), with three draft stories:
+
+- S-1114 rewrites the communication and documentation conventions around a description of the reader, with a reason for each rule. An ID stays as a link, with a few words beside its first mention saying what it is.
+- S-1115 adds a cold read before review: a reader with none of the story's context says what it understood, and the agent revises.
+- S-1116 is research that extends `design/system/agent-prose.md` with this angle, with sources and a trial. It says which of the nine steps still stand.
+
+The three are drafts for the operator to finalize.
+
+Source: design/system/agent-prose.md § Recommendation
+
+### 2026-12-31T05:02:02Z assistant-c-20261231T045541Z-2cd40c
+Resolved: The operator chose a different direction on 2026-12-30: epic E-0047 and its draft stories S-1114, S-1115, and S-1116 replace the nine steps.

@@ -29,11 +29,11 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 144
-      output: 5506
-      cache_read: 1029703
-      cache_write: 65700
-      cost: 0.8422
+      input: 118
+      output: 4914
+      cache_read: 1034854
+      cache_write: 55208
+      cost: 0.7474
 ---
 # T-4750 The design and the guides say a rebase that changes only design, docs, and wip leaves a namespace at the head
 

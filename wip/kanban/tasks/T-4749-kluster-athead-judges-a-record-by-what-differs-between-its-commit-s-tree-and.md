@@ -28,17 +28,17 @@ usage:
   priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 251
-      output: 9581
-      cache_read: 1791761
-      cache_write: 114322
-      cost: 1.4656
+      input: 205
+      output: 8551
+      cache_read: 1800724
+      cache_write: 96067
+      cost: 1.3005
     - model: claude-sonnet-5-6
-      input: 58
-      output: 30944
-      cache_read: 1848349
-      cache_write: 317467
-      cost: 1.2881
+      input: 70
+      output: 36075
+      cache_read: 2126444
+      cache_write: 384550
+      cost: 1.5349
 ---
 # T-4749 kluster.AtHead judges a record by what differs between its commit's tree and the head's, whatever their history, by an ADR
 

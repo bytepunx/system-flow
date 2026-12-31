@@ -25,14 +25,20 @@ usage:
   source: log
   seconds: 289
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 414
-      output: 14254
-      cache_read: 993636
-      cache_write: 107793
-      cost: 1.3478
+      input: 201
+      output: 8447
+      cache_read: 984108
+      cache_write: 80488
+      cost: 1.0105
+    - model: claude-sonnet-5-6
+      input: 23
+      output: 19582
+      cache_read: 775153
+      cache_write: 187789
+      cost: 0.7429
 ---
 # T-4737 flai can read the GitHub workflow run of a flai release tag
 

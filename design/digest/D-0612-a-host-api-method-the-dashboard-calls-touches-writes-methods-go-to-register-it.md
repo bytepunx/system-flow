@@ -2,12 +2,12 @@
 id: D-0612
 title: A host API method the dashboard calls touches writes_methods.go to register it, guardreads_test.go to list it as a read or a write, and flaiover's agent.ts REQUIRED_METHODS, which hostapi's contract_test.go checks against flai's table
 kind: decision
-sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002, S-0954, T-4037, T-4061, S-0986, T-4201, S-0985, T-4216, S-0983, T-4212, S-1019, T-4328, T-4329, S-1031, T-4383, S-1039, S-1040, S-1041, S-1042, S-1043, S-1044, S-1045, I-0551, S-1046, T-4449]
+sources: [S-0757, T-3181, S-0785, T-3354, S-0804, T-3430, S-0872, T-3717, S-0945, T-3997, S-0946, T-4002, S-0954, T-4037, T-4061, S-0986, T-4201, S-0985, T-4216, S-0983, T-4212, S-1019, T-4328, T-4329, S-1031, T-4383, S-1039, S-1040, S-1041, S-1042, S-1043, S-1044, S-1045, I-0551, S-1046, T-4449, S-1092, TH-1770]
 topics: [flai, flaiover, dashboard, planning]
 paths: [flai/internal/hostapi/writes_methods.go, flai/internal/hostapi/guardreads_test.go, flai/internal/hostapi/contract_test.go, flaiover/src/lib/server/agent.ts, flai/internal/hostapi/writes_actions.go, flai/internal/serve/serve.go, flai/internal/guard/guard_tables.go, flai/internal/hostapi/writes_test.go, design/system/flai-cli.md, flai/internal/serve/assistanthost.go, flai/internal/hostapi/writes_host.go, docs/operators/settings.md, flai/internal/hostapi/upgrade.go, flai/internal/serve/upgradehost.go, flai/internal/hostapi/action_spec.go, flai/internal/actions/action.go]
 date: 2026-11-13
-status: active
-absorbed_by: ""
+status: absorbed
+absorbed_by: "design/conventions/code-quality.md#project-additions"
 asked_again: []
 cited: [S-0785, S-0946, S-0948, S-0954, S-0958, S-0983, S-0984, S-0985, S-1019, S-1021, S-1031, S-1032, S-1039, S-1040, S-1041, S-1043, S-1044, S-1045, S-1046, S-1096, T-3354, T-4037, T-4057, T-4185, T-4212, T-4213, T-4216, T-4328, T-4338, T-4712, T-4724, T-4725, T-4727, T-4728, TH-1468, TH-1591, TH-1770]
 ---
@@ -114,7 +114,13 @@ Second, a `METHOD_RELEASES` row names the next flai release, as `flai release --
 
 S-1041 planned to leave `settings.notify` out of `REQUIRED_METHODS`, so that an older flai would refuse only that section. It put it back, because the contract test fails a write the dashboard does not list.
 
-Every such story appends to the end of the same lists, so each acceptance sent the next story back on a conflict (I-0551). Until that issue is closed, a story puts its table on a line of its own in `writeTables`, as S-1040 did, and settles such a conflict by keeping both stories' entries.
+Every such story appended to the end of the same lists, so each acceptance sent the next story back on a conflict (I-0551). S-1092 closed that issue and changed where each part goes ([ADR-0422](../adrs/0422-a-list-that-several-stories-add-to-is-kept-so-that-each-addition-is-a-unit-of.md)):
+
+- A write's spec goes in a table of its own, registered with `registerWrites` in an `init` beside it, not on a line of `writeTables`.
+- The method and its release are one line of `METHODS` in `agent.ts`, in name order. `REQUIRED_METHODS` is made from it, and `METHOD_RELEASES` is gone.
+- The method's text in `design/system/flai-cli.md` is a list item of its own.
+
+The project's part of [code-quality.md](../conventions/code-quality.md) now lists every place. Where the paragraphs above differ from it, it holds.
 
 S-1046 met it once more with `main.stash` (T-4449). Its planner had put `agent.ts` in the later dashboard task. From `wip/archive/agents/S-1046.md`, Decisions:
 

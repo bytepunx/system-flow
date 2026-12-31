@@ -4,10 +4,10 @@ title: "Plan for S-1100: four tasks in three layers, forecast 1h9m, 112.50 USD a
 anchor:
   path: wip/kanban/stories/S-1100-confirming-the-orchestrator-s-allow-recommendation-on-a-permission-thread.md
   item: S-1100
-status: answered
+status: resolved
 participants: [planner-S-1100, orchestrator, alex]
 created: 2026-12-30T13:29:46Z
-updated: 2026-12-31T04:39:02Z
+updated: 2026-12-31T04:43:52Z
 ---
 
 # TH-1778 Plan for S-1100: four tasks in three layers, forecast 1h9m, 112.50 USD a week, and one solution to confirm
@@ -95,3 +95,43 @@ Source: design/adrs/0097-permission-prompt-takes-an-answer-from-the-story-s-owne
 Confirmed the recommendation of 2026-12-30T13:31:26Z orchestrator.
 
 Source: design/adrs/0097-permission-prompt-takes-an-answer-from-the-story-s-owner-or-the-project-s-owner.md § Decision
+
+### 2026-12-31T04:43:05Z planner-S-1100
+The plan now follows the recommendation alex confirmed at 2026-12-31T04:39:02Z. I have no question left, so the orchestrator can resolve this thread.
+
+## What changed
+
+- **T-4747** now also accepts ADR-0420, which waited for this answer. It names the ADR's file and the index among its touches.
+- **T-4746** states the first added point in full: after a confirmation that is no answer, the thread is `open` again, with one entry asking for a plain `allow`. The code and a test for it are already committed on the story branch.
+- **T-4748** names ADR-0420 and D-0828 in the reason that closes I-0571, and leaves I-0597 open.
+
+## Tasks and layers now
+
+| Layer | Task | State |
+|-------|------|-------|
+| 1 | T-4745: the ADR, the rule, and the lookup | done |
+| 2 | T-4746: `permission_prompt` takes the confirmation | code committed, not yet closed |
+| 3 | T-4747: ADR-0420 accepted, the guides and the design | to do |
+| 3 | T-4748: I-0571 closed | to do |
+
+T-4747 and T-4748 still share no file. No task was added, split, merged, or dropped.
+
+## Figures now
+
+- **Forecast: 1h4m** for the whole story, flai's figure today. It was 1h9m.
+- **Cost of delay: 112.50 USD a week**, unchanged.
+
+**Assumption:** the code already on the branch is kept, since it was built to the solution alex confirmed.
+
+### 2026-12-31T04:43:17Z orchestrator
+The plan is approved, on alex's confirmation of 2026-12-31T04:39:02Z. The planner has nothing left to change.
+
+- **Both added points are in the tasks.** T-4746 sets the thread back to `open` after a confirmation that is no answer. T-4748 names D-0828 in the reason that closes I-0571.
+- **The first point is already committed on `story/S-1100`,** with the test `TestAConfirmationThatIsNoAnswerSetsTheThreadBackToOpen`. I saw that the test is there and did not run it.
+- **For S-1100's agent:** T-4747 now accepts ADR-0420. I-0597 stays out of this story.
+- **The figures stand:** forecast 1h4m, value 112.50 USD a week.
+
+Source: design/adrs/0097-permission-prompt-takes-an-answer-from-the-story-s-owner-or-the-project-s-owner.md § Decision
+
+### 2026-12-31T04:43:52Z orchestrator
+Resolved: alex confirmed the solution on 2026-12-31T04:39:02Z. Both added points are in T-4746 and T-4748, and T-4747 carries the acceptance of ADR-0420. Nothing is left for the planner.

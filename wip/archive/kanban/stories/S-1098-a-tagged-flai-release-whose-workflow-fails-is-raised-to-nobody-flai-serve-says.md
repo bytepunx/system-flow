@@ -3,10 +3,10 @@ id: S-1098
 type: story
 nature: improvement
 title: "A tagged flai release whose workflow fails is raised to nobody: flai serve says only that the release is not published, and the host stays behind main"
-status: in-progress
+status: done
 owner: alex
 created: 2026-12-30T12:33:03Z
-updated: 2026-12-31T04:40:07Z
+updated: 2026-12-31T05:14:17Z
 transitions:
   - to: ready
     at: 2026-12-30T14:56:08Z
@@ -20,6 +20,15 @@ transitions:
   - to: in-progress
     at: 2026-12-31T04:38:43Z
     by: agent-S-1098
+  - to: review
+    at: 2026-12-31T04:59:41Z
+    by: agent-S-1098
+  - to: validate
+    at: 2026-12-31T05:03:44Z
+    by: flai
+  - to: done
+    at: 2026-12-31T05:14:17Z
+    by: alex
 blocked:
   - from: 2026-12-30T14:56:36Z
     until: 2026-12-30T15:05:59Z
@@ -29,7 +38,7 @@ blocked:
     reason: awaiting the operator on TH-1776
 tags: [cli]
 topics: [release]
-touches: [flai/internal/selfupgrade/workflowrun.go, flai/internal/selfupgrade/workflowrun_test.go, design/adrs/README.md, flai/internal/serve/releasewait.go, flai/internal/serve/releasewait_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/serve.go, flai/cmd/serve.go, flai/cmd/serve_actions.go, flai/cmd/serve_actions_test.go, design/system/flai-cli.md, design/tech/ci.md, docs/operators/index.md, docs/operators/runbooks/backup.md, docs/users/flai.md, design/issues/I-0587-a-tagged-flai-release-whose-workflow-fails-is-raised-to-nobody-flai-serve-says.md, design/issues/summary.md, design/adrs/0421-flai-serve-tells-the-operator-on-one-thread-of-a-flai-release-still-unpublished.md]
+touches: [flai/internal/selfupgrade/workflowrun.go, flai/internal/selfupgrade/workflowrun_test.go, design/adrs/README.md, flai/internal/serve/releasewait.go, flai/internal/serve/releasewait_test.go, flai/internal/serve/upgrade.go, flai/internal/serve/upgrade_test.go, flai/internal/serve/serve.go, flai/cmd/serve.go, flai/cmd/serve_actions.go, flai/cmd/serve_actions_test.go, design/system/flai-cli.md, design/tech/ci.md, docs/operators/index.md, docs/operators/runbooks/backup.md, docs/users/flai.md, design/issues/I-0587-a-tagged-flai-release-whose-workflow-fails-is-raised-to-nobody-flai-serve-says.md, design/issues/summary.md, design/adrs/0421-flai-serve-tells-the-operator-on-one-thread-of-a-flai-release-still-unpublished.md, docs/operators/settings.md]
 agent:
   harness: claude-code
   model: claude-opus-5-6
@@ -40,22 +49,35 @@ agent:
       model: claude-haiku-5-5
 usage:
   source: log
-  seconds: 2032
-  estimated: true
-  priced_by: estimate
+  seconds: 3247
+  priced_by: harness
   turns:
     - day: 2026-12-30
       test_runs: 3
       work: 23
     - day: 2026-12-31
-      work: 6
+      ceremony: 1
+      test_runs: 1
+      work: 17
+  subagents:
+    - type: verifier
+      runs: 2
+      calls: 13
+      cost: 0.9712
+      last: 2026-12-31T04:54:21Z
   models:
     - model: claude-opus-5-6
-      input: 2053
-      output: 70254
-      cache_read: 6122013
-      cache_write: 776001
-      cost: 8.4174
+      input: 2081
+      output: 87250
+      cache_read: 10165549
+      cache_write: 831420
+      cost: 10.4378
+    - model: claude-sonnet-5-6
+      input: 30
+      output: 25600
+      cache_read: 1013386
+      cache_write: 245503
+      cost: 0.9712
   strategic:
     - kind: planner
       seconds: 469
@@ -94,6 +116,19 @@ forecast:
 finalized:
   by: alex
   at: 2026-12-30T14:55:45Z
+evidence:
+  - criterion: The cause I-0587 describes no longer occurs, with a test that reproduces it where one fits
+    commit: c98c3970a41bf5a8048ab9985278734f8e3672fb
+    files: [flai/internal/serve/releasewait.go, flai/internal/serve/releasewait_test.go, flai/internal/serve/upgrade.go, flai/internal/selfupgrade/workflowrun.go]
+    test: TestAReleaseNeverPublishedIsRaisedToTheOperator, with auto-upgrade on and off, in the passing close-out
+    by: agent-S-1098
+    at: 2026-12-31T04:59:35Z
+  - criterion: "I-0587 is closed with `flai issue close I-0587 --reason` saying what fixed it"
+    commit: c98c3970a41bf5a8048ab9985278734f8e3672fb
+    files: [design/issues/I-0587-a-tagged-flai-release-whose-workflow-fails-is-raised-to-nobody-flai-serve-says.md, design/issues/summary.md]
+    test: "flai issue close I-0587 --reason names S-1098, ADR-0421, and the test; flai check in the passing close-out"
+    by: agent-S-1098
+    at: 2026-12-31T04:59:37Z
 ---
 # S-1098 A tagged flai release whose workflow fails is raised to nobody: flai serve says only that the release is not published, and the host stays behind main
 
@@ -102,8 +137,8 @@ finalized:
 This story remediates [I-0587](../../../design/issues/I-0587-a-tagged-flai-release-whose-workflow-fails-is-raised-to-nobody-flai-serve-says.md), "A tagged flai release whose workflow fails is raised to nobody: flai serve says only that the release is not published, and the host stays behind main", which the analysis in [2026-12-30-all.md](../../../design/analysis/2026-12-30-all.md) found. The issue recommends no solution yet: propose one from its instances before building it.
 
 ## Acceptance criteria
-- [ ] The cause I-0587 describes no longer occurs, with a test that reproduces it where one fits
-- [ ] I-0587 is closed with `flai issue close I-0587 --reason` saying what fixed it
+- [x] The cause I-0587 describes no longer occurs, with a test that reproduces it where one fits
+- [x] I-0587 is closed with `flai issue close I-0587 --reason` saying what fixed it
 
 ## Tasks
 - T-4737 flai can read the GitHub workflow run of a flai release tag
@@ -160,3 +195,4 @@ Forecast 1h15m: raised from flai's 45m. The story's run on 2026-12-30 took 32m f
 Cost of delay 150 USD a week: flai's figure, unchanged. The 1h a cycle holds: one instance in the week, in which the host stayed behind for four days. I-0558, the failure behind it, is closed, so the figure rests on another release failing.
 
 No `after`: the story reads no other open story's output.
+- 2026-12-31T05:03:44Z: moved to validate: approved by alex at 2026-12-31T05:02:26Z; flai serve pulled it into the validating lane validate, first in approval order among the eligible, the lane then holding 1 of its limit of 1 (ADR-0394)

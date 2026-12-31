@@ -24,16 +24,16 @@ touches: [design/system/flai-cli.md, design/tech/ci.md, docs/operators/index.md,
 after: [T-4738]
 usage:
   source: log
-  seconds: 37
+  seconds: 46
   estimated: true
-  priced_by: estimate
+  priced_by: harness
   models:
     - model: claude-opus-5-6
-      input: 3
-      output: 8
-      cache_read: 380583
-      cache_write: 5386
-      cost: 0.4661
+      input: 75
+      output: 3162
+      cache_read: 368401
+      cache_write: 30131
+      cost: 0.3783
 ---
 # T-4739 The design and the guides say what flai serve does about a flai release that is never published
 

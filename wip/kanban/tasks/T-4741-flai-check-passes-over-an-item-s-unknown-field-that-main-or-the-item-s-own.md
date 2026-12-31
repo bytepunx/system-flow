@@ -3,11 +3,11 @@ id: T-4741
 type: task
 nature: improvement
 title: flai check passes over an item's unknown field that main or the item's own story branch knows, by an ADR
-status: in-progress
+status: done
 parent: S-1099
 owner: alex
 created: 2026-12-30T13:22:43Z
-updated: 2026-12-31T04:31:00Z
+updated: 2026-12-31T05:12:45Z
 transitions:
   - to: ready
     at: 2026-12-31T04:30:59Z
@@ -15,9 +15,12 @@ transitions:
   - to: in-progress
     at: 2026-12-31T04:31:00Z
     by: agent-S-1099
+  - to: done
+    at: 2026-12-31T05:12:44Z
+    by: agent-S-1099
 stream: S-1099
 tags: [cli]
-touches: [design/adrs/README.md, flai/internal/check/pending_fields.go, flai/internal/check/pending_fields_test.go, flai/internal/check/story.go, flai/internal/check/scope.go, flai/internal/check/scope_test.go, flai/internal/check/check_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/internal/mergequeue/preflight.go, flai/internal/mergequeue/preflight_test.go, flai/cmd/check.go, flai/cmd/check_test.go, docs/users/flai-reference.md]
+touches: [design/adrs/README.md, flai/internal/check/pending_fields.go, flai/internal/check/pending_fields_test.go, flai/internal/check/story.go, flai/internal/check/scope.go, flai/internal/check/check_test.go, flai/internal/verify/story.go, flai/internal/verify/story_test.go, flai/internal/mergequeue/preflight.go, flai/internal/mergequeue/preflight_test.go, flai/cmd/check.go, flai/cmd/check_test.go, docs/users/flai-reference.md, flai/cmd/check_stats_test.go, flai/internal/check/check.go, flai/internal/check/check_items.go, flai/internal/check/check_roles.go]
 usage:
   source: log
   seconds: 233
